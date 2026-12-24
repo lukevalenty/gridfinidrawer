@@ -181,14 +181,15 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
   .weights .card{flex-direction:column;align-items:flex-start}
   #front{display:block}
 }
-@media(max-width:600px){
-  h1,.gap,#undo span,#redo span{display:none}
+@media(max-width:700px){
+  h1,.gap,header button span{display:none}
   header{padding:6px 10px;gap:6px}
   header svg{display:block}
-  #undo,#redo{padding:0;width:44px;flex:none;display:grid;place-items:center}
+  header button{padding:0;width:44px;flex:none;display:grid;place-items:center}
   #designs{margin-left:auto}
-  #share{display:none}
-  #designs,#xall{padding-inline:11px;white-space:nowrap}
+  #xall{width:56px}
+}
+@media(max-width:600px){
   #stage{height:34%}
   .typing #stage{height:22%}
   #hud{left:8px;right:8px;bottom:8px;gap:5px}
