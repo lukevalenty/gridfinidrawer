@@ -5,7 +5,7 @@
 const G = root.gfd, I = root.Instructions, DR = root.InstructionsDraw, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)');
 const box = document.createElement('dialog'); box.id = 'howto'; box.setAttribute('aria-labelledby', 'ht-title');
-box.innerHTML = `<div class="ht-head"><h2 id="ht-title"></h2><button type="button" id="ht-pdf">PDF</button><button type="button" id="ht-close" aria-label="Close">✕</button></div>
+box.innerHTML = `<div class="ht-head"><h2 id="ht-title"></h2><button type="button" id="ht-pdf">Print</button><button type="button" id="ht-close" aria-label="Close">✕</button></div>
 <div class="ht-body"><div id="ht-wait" role="status"><p id="ht-say"></p><progress id="ht-bar" max="1" value="0" aria-label="Progress"></progress><button type="button" id="ht-again" hidden>Try again</button></div>
 <div id="ht-parts" tabindex="0" hidden></div><div id="ht-stage" hidden><canvas id="ht-canvas" role="img"></canvas></div>
 <div id="ht-paper" hidden><p id="ht-psay" role="status"></p><div class="ht-papers"><button type="button" data-paper="a4">A4</button><button type="button" data-paper="letter">US Letter</button></div><progress id="ht-pbar" max="1" value="0" aria-label="Progress" hidden></progress><button type="button" id="ht-pclose">Back</button></div></div>
@@ -120,7 +120,7 @@ document.addEventListener('visibilitychange', () => { lastFrame = 0; });
 
 // ---------------------------------------------------------------- the PDF
 const paper = (on, text = '') => { $('ht-paper').hidden = !on; $('ht-psay').textContent = text; if (!on) { if (step()) { place(); play(); } } };
-$('ht-pdf').addEventListener('click', () => { if (!plan || making) return; $('ht-parts').hidden = $('ht-stage').hidden = true; paper(true, 'Which paper?'); const us = /-(US|CA|MX)$/i.test(navigator.language || ''); $('ht-paper').querySelector(`[data-paper=${us ? 'letter' : 'a4'}]`).focus(); });
+$('ht-pdf').addEventListener('click', () => { if (!plan || making) return; $('ht-parts').hidden = $('ht-stage').hidden = true; paper(true, 'This saves a PDF for you to print. Which paper?'); const us = /-(US|CA|MX)$/i.test(navigator.language || ''); $('ht-paper').querySelector(`[data-paper=${us ? 'letter' : 'a4'}]`).focus(); });
 $('ht-pclose').addEventListener('click', () => { $('ht-paper').hidden = true; show(at); });
 for (const b of box.querySelectorAll('[data-paper]')) b.addEventListener('click', () => savePdf(b.dataset.paper));
 async function savePdf(size) {
@@ -128,9 +128,9 @@ async function savePdf(size) {
   try {
     tell('One moment…'); if (H.files === undefined) await Promise.race([H.filesKnown, new Promise(r => setTimeout(r, 8000))]);
     if (!H.files) { tell('This device cannot save files from this page. You can follow the steps right here.'); return; }
-    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, paper: size, say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
+    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, paper: size, link: root.Designs.stepsLink(), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
     root.gfdInstructions = { blob, ms: performance.now() - t };
-    const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}_instructions.pdf`; await H.files.save({ filename: name, data: blob }); tell(`Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB).`);
+    const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}_instructions.pdf`; await H.files.save({ filename: name, data: blob }); tell(`Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB). Open it to print it.`);
   } catch (e) { if (mine === run) { console.error(e); tell('The PDF could not be saved. Try again.'); } }
   finally { making = false; bar.hidden = true; bs.forEach(b => { b.disabled = false; }); $('ht-pdf').disabled = $('ht-next').disabled = false; if (mine === run) $('ht-back').disabled = at === 0; }
 }

@@ -117,12 +117,14 @@ for (const id of ['sh-name', 'sh-who']) $(id).addEventListener('input', () => { 
 const TOLD = { damaged: 'This link is damaged or not complete. Ask for it to be sent again.', newer: 'This design was made with a newer version. Reload the page.' };
 const printer = b => Fit.BEDS[b].name.replace('Bambu Lab ', '');
 let waiting = null;
-function arrive(d, again) {
+// steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
+function arrive(d, again, steps) {
   const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, mine.chosen ? mine.bed : undefined);
   const code = ShareCode.encode(d), last = JSON.parse(recall(LAST) || 'null');
-  if (last && last.code === code && last.now === codeOf(mine)) { if (again) say('This design is already open.'); return; }
+  if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else if (again) say('This design is already open.'); return; }
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
   waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code };
+  if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
   $('in-title').textContent = st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
@@ -148,7 +150,7 @@ $('in-open').addEventListener('click', () => {
 });
 function fromAddress(e) {
   if (!/^#d-/.test(location.hash)) return;
-  try { arrive(ShareCode.find(location.hash), !!e); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
+  try { arrive(ShareCode.find(location.hash), !!e, /-steps$/.test(location.hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
 }
 addEventListener('hashchange', fromAddress);
 function paste() {
@@ -179,5 +181,7 @@ $('filein').addEventListener('change', async () => {
 const files = () => { $('tofile').hidden = !Host.files; };
 Host.filesKnown.then(files); files();
 
-window.Designs = { render, fromAddress, share, get list() { return designs; } };
+// the address on printed instructions: this design, open at its steps. Without the name of who made it
+const stepsLink = () => `${Host.open}#d-${codeOf(G.state, '')}-steps`;
+window.Designs = { stepsLink, render, fromAddress, share, get list() { return designs; } };
 }

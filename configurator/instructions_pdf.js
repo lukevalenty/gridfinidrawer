@@ -1,5 +1,5 @@
 // The instructions as a PDF, written by hand: Helvetica text, lines and arrows as vectors, the pictures as JPEG. No library, no service.
-//   InstructionsPdf.make({ design, kit, plan, pic, paper: 'a4' | 'letter', say(done, all) }) -> Blob
+//   InstructionsPdf.make({ design, kit, plan, pic, paper: 'a4' | 'letter', link, say(done, all) }) -> Blob
 (function (root) {
 'use strict';
 const DR = root.InstructionsDraw, INK = DR.INK, PAPERS = { a4: [595.28, 841.89], letter: [612, 792] }, GREY = '#5c616b';
@@ -10,7 +10,7 @@ const bytes = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.l
 
 class Pdf {
   constructor([w, h]) { this.w = w; this.h = h; this.pages = []; this.images = new Map(); this.obj = []; this.wait = []; }
-  page() { const p = { out: [`1 1 1 rg 0 0 ${num(this.w)} ${num(this.h)} re f`], used: new Set() }; this.pages.push(p); this.cur = p; return this.painter(p); }
+  page() { const p = { out: [`1 1 1 rg 0 0 ${num(this.w)} ${num(this.h)} re f`], used: new Set(), links: [] }; this.pages.push(p); this.cur = p; return this.painter(p); }
   painter(P) {
     const H = this.h, X = v => num(v), Y = v => num(H - v), add = s => P.out.push(s), path = pts => pts.map((q, i) => `${X(q[0])} ${Y(q[1])} ${i ? 'l' : 'm'}`).join(' ');
     const end = (o, d) => { const f = !!o.fill, s = !!o.stroke; if (!f && !s) return; add(`q 1 j ${f ? rgb(o.fill) + ' rg ' : ''}${s ? `${rgb(o.stroke)} RG ${X(o.lw || 1)} w ` : ''}${d} ${f && s ? 'B' : f ? 'f' : 'S'} Q`); }, K = 0.5523;
@@ -18,6 +18,9 @@ class Pdf {
       return `${p(x + r, y)} m ${p(x + w - r, y)} l ${p(x + w - c, y)} ${p(x + w, y + c)} ${p(x + w, y + r)} c ${p(x + w, y + h - r)} l ${p(x + w, y + h - c)} ${p(x + w - c, y + h)} ${p(x + w - r, y + h)} c ${p(x + r, y + h)} l ${p(x + c, y + h)} ${p(x, y + h - c)} ${p(x, y + h - r)} c ${p(x, y + r)} l ${p(x, y + c)} ${p(x + c, y)} ${p(x + r, y)} c h`; };
     const measure = (t, s) => { if (plain(t)) return [...t].reduce((a, c) => a + (c === '×' ? 584 : WIDE[c.charCodeAt(0) - 32]), 0) * s / 1000; const g = Pdf.pen(); g.font = `700 ${s}px ${DR.FONT}`; return g.measureText(t).width; };
     return {
+      link: (x, y, w, h, url) => P.links.push(`<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${X(x)} ${Y(y + h)} ${X(x + w)} ${Y(y)}] /A << /S /URI /URI (${url.replace(/[\\()]/g, '\\$&')}) >> >>`),
+      // all dark modules as one shape: no hairlines between them
+      modules: (M, x, y, w) => { const s = w / M.length, o = []; M.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i]) { let k = i; while (l[k + 1]) k++; o.push(`${(x + i * s).toFixed(3)} ${(H - y - (j + 1) * s).toFixed(3)} ${((k + 1 - i) * s).toFixed(3)} ${s.toFixed(3)} re`); i = k; } }); add(`q 0 0 0 rg ${o.join(' ')} f Q`); },
       rect: (x, y, w, h, o) => end(o, round(x, y, w, h, o.r)), line: (pts, o) => end({ stroke: o.stroke, lw: o.lw }, path(pts)), poly: (pts, o) => end(o, path(pts) + ' h'), circle: (x, y, r, o) => end(o, round(x - r, y - r, 2 * r, 2 * r, r)), measure,
       image: (c, x, y, w, h) => { const im = this.image(c); P.used.add(im); add(`q ${X(w)} 0 0 ${X(h)} ${X(x)} ${Y(y + h)} cm /I${im.n} Do Q`); },
       text: (t, x, y, o) => {
@@ -44,7 +47,7 @@ class Pdf {
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Count ${this.pages.length} /Kids [${this.pages.map((_, i) => `${first + 2 * i} 0 R`).join(' ')}] >>`);
     obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'); obj(4, `<< /Title ${hex(title)} >>`);
     for (const im of ims) obj(4 + im.n, `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>`, im.data);
-    this.pages.forEach((p, i) => { const s = bytes(p.out.join('\n')), k = first + 2 * i; obj(k, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(this.w)} ${num(this.h)}] /Contents ${k + 1} 0 R /Resources << /Font << /F1 3 0 R >> /XObject << ${[...p.used].map(im => `/I${im.n} ${4 + im.n} 0 R`).join(' ')} >> >> >>`); obj(k + 1, `<< /Length ${s.length} >>`, s); });
+    this.pages.forEach((p, i) => { const s = bytes(p.out.join('\n')), k = first + 2 * i; obj(k, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(this.w)} ${num(this.h)}] /Contents ${k + 1} 0 R ${p.links.length ? `/Annots [${p.links.join(' ')}] ` : ''}/Resources << /Font << /F1 3 0 R >> /XObject << ${[...p.used].map(im => `/I${im.n} ${4 + im.n} 0 R`).join(' ')} >> >> >>`); obj(k + 1, `<< /Length ${s.length} >>`, s); });
     n = first + 2 * this.pages.length; const xref = len; let t = `xref\n0 ${n}\n0000000000 65535 f \n`; for (let i = 1; i < n; i++) t += String(at[i]).padStart(10, '0') + ' 00000 n \n';
     put(t + `trailer\n<< /Size ${n} /Root 1 0 R /Info 4 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
     return new Blob(parts, { type: 'application/pdf' });
@@ -56,14 +59,16 @@ Pdf.pen = () => Pdf.g || (Pdf.g = document.createElement('canvas').getContext('2
 function inks(X, q) { const o = [[q.show.paint, 'body']]; for (const i of q.show.inks) o.push([q.show.paint, /\.use$/.test(i) ? 'use' : 'text']); if (q.show.mesh === 'cabinet_bottom' && X.pieces.printed && X.pieces.feet.length) o.push(['feet', 'body']); return o; }
 const codes = (d, X, q) => [...new Set(inks(X, q).map(([p, w]) => root.Paint.filament(d.paint, p, w, d.bed)))];
 
-async function make({ design: d, kit, plan: X, pic, paper = 'a4', say = () => {} }) {
+async function make({ design: d, kit, plan: X, pic, paper = 'a4', link = '', say = () => {} }) {
   const size = PAPERS[paper], [W, H] = size, doc = new Pdf(size), M = 36, dpr = 2.6, stamps = DR.stamper(pic, dpr, 0.9), breath = () => new Promise(r => setTimeout(r)), name = d.name || 'My cabinet', all = X.steps.length + 2;
   let done = 0; const tick = async () => { say(++done, all); await doc.settle(); await breath(); };
   // cover
   let p = doc.page(); const whole = { id: 'whole', done: X.whole, still: [], move: [], bright: true, show: 0, turned: '' }; let s = 34; while (p.measure(name, s) > W - 2 * M && s > 12) s--;
   p.text(name, M, M + 44, { size: s, bold: true }); p.text(`${d.closed.map(Math.round).join(' × ')} mm`, M, M + 66, { size: 13, color: GREY });
   pic.load(whole); { const h = H - 250; p.image(pic.still(pic.fit(pic.corners(whole), 30, 24, W - 2 * M, h, 0.03), dpr, 1.1), M, 120, W - 2 * M, h); }
-  if (!X.tools) DR.noTools(p, M, H - M - 58, 58); await tick();
+  if (!X.tools) DR.noTools(p, M, H - M - 58, 58);
+  if (link) { const w = 92, x = W - M - w, yy = H - M - w; p.modules(root.QR.make(link), x, yy, w); p.text('See every step move', x - 16, yy + 42, { size: 13, bold: true, align: 'right' }); p.text('Scan the code with your phone or tablet', x - 16, yy + 58, { size: 9.5, align: 'right', color: GREY }); p.link(x - 210, yy, w + 210, w, link); }
+  await tick();
   // the parts
   const inv = X.inventory, cols = 4, cw = (W - 2 * M) / cols, fil = d.filaments, foot = 24 + Math.ceil(fil.length / 2) * 17, top = M + 6, rh = Math.max(84, Math.min(118, (H - top - M - foot - 14) / Math.ceil(inv.length / cols))), per = Math.max(1, Math.floor((H - top - M - 14) / rh)) * cols;
   let y = top;

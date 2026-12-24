@@ -5,6 +5,8 @@
 const claude = root.claude && root.claude.use ? root.claude : null;
 // The address that share links start with. Empty: the address the page was opened at. Set it only for a host whose frame hides the public address.
 const ADDRESS = '';
+// The page anybody can open; for printed links when this copy is not on the web.
+const PUBLIC = 'https://lukevalenty.github.io/gridfinidrawer/';
 const use = async name => { try { return await claude.use(name) || null; } catch (_) { return null; } };
 const plain = { async save({ filename, data }) {
   const a = document.createElement('a');
@@ -17,6 +19,8 @@ const Host = {
   filesKnown: null,
   // the address that opens this page, without a # part
   get address() { return ADDRESS || location.href.split('#')[0]; },
+  // the address for paper: this page's own if it is on the web, else the public page's
+  get open() { return claude || location.protocol !== 'https:' || /^(localhost|127\.|\[)|\.(local|localhost|test)$/.test(location.hostname) ? PUBLIC : Host.address; },
   // the browser's own share sheet, where there is one; null elsewhere
   send: !claude && navigator.share && matchMedia('(pointer: coarse)').matches ? text => navigator.share({ text }) : null,
   async copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } },
