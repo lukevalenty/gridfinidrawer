@@ -1,0 +1,11 @@
+# made by configurator/build.sh
+configurator/scad.json
+configurator/presets/
+# made by the checks
+checks/results/
+__pycache__/
+.venv/
+.DS_Store
+*.stl
+*.3mf
+*.gcode
