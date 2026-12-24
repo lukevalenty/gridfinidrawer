@@ -2,6 +2,8 @@
 
 A 3D-printed drawer cabinet for [Gridfinity](https://gridfinity.xyz/) bins. You choose the size, the drawer heights, the labels, and the colors; the parts snap together without screws or glue.
 
+**[Open the configurator](https://lukevalenty.github.io/gridfinidrawer/)**
+
 ![The configurator with a three-drawer cabinet, its top drawer open](docs/images/configurator.jpg)
 
 This repository holds the parametric model (OpenSCAD) and a configurator that runs in the browser and makes a ready-to-print file. The original design is on [MakerWorld](https://makerworld.com/en/models/2243182).
@@ -69,11 +71,8 @@ The first part of a link is the address the page was opened at. A host that hide
 
 - Printers from other brands
 - A print planner that spreads the plates over several printers
-- The configurator as a public web page
 
 ## Licenses
-
-These licenses are a proposal. They become final with the first public version.
 
 - **Code** (configurator, tools, checks): GNU General Public License, version 3 or later. See [LICENSE](LICENSE).
 - **Pictures, printed parts, and the coming manual:** Creative Commons Attribution-ShareAlike 4.0. See [LICENSES/CC-BY-SA-4.0.txt](LICENSES/CC-BY-SA-4.0.txt).
