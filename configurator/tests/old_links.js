@@ -53,7 +53,7 @@ links.forEach(({ link, opens }, i) => {
   // (a setting that came later is not in the old notes; one that is gone shows its stand-in from GONE)
   const standIn = (k, v) => (Design.GONE.options[k] || {})[v] ?? Design.GONE.printers[v] ?? v;
   const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
-  diff(opens, now, '');
+  diff(opens, { ...now, hidden: { ...now.shows, ...now.hidden } }, '');      // (a hidden setting may belong to the visible ones by now)
   // (links from before the symbols had a color of their own: they look like the text)
   for (const p of Paint.PIECES) if (p.use && !((p.k + '.use') in opens.filaments) && now.filaments[p.k + '.use'] !== now.filaments[p.k + '.text']) wrong.push(`link ${i + 1}: the symbols of ${p.k} no longer have the color of its text`);
 });

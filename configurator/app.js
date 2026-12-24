@@ -565,7 +565,7 @@ async function exportAll() {
     const count = plan.reduce((a, e) => a + e.qty, 0), nc = L.filaments.length;
     const what = `${count} part${count > 1 ? 's' : ''} on ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}, ${nc} filament${nc === 1 ? '' : 's'}, ${(bytes.length / 1e6).toFixed(1)} MB, ${((performance.now() - t0) / 1000).toFixed(0)} s`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
-    msg.textContent = `Saved ${name}: ${what}. Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}`;
+    msg.textContent = `Saved ${name}: ${what}. Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}${L.tip ? ' ' + L.tip : ''}`;
     status('Exported all parts', '');
   } catch (err) {
     msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : 'Not exported. This combination of settings cannot be made.';
@@ -630,19 +630,20 @@ function applyFit() {
   for (const [name, max] of [['grid_width', L.width], ['grid_depth', L.depth], ['num_drawers', L.drawers], ['bin_units', L.units]])
     for (const el of [$('p-' + name), $(`p-${name}-n`)]) if (el) el.max = max;
   const cf = Fit.colorFits(bed, value), cu = Fit.colorFits(bed, value, 'use');
-  if (!cf && value('joint_marks') === 'color') { const own = state.params.lever_marks === 'color'; delete state.params.joint_marks; if (!own && state.params.lock_marks === 'inlay') delete state.params.lock_marks; changes.push('part names engraved'); }
-  if (!cu && (state.params.lever_marks === 'color' || value('lock_marks') === 'inlay')) { delete state.params.lever_marks; delete state.params.lock_marks; changes.push('symbols without a second color'); }
+  if (!cf && value('joint_marks') === 'color') { const lever = Paint.leverInk(value); delete state.params.joint_marks; if (lever && !Paint.leverInk(value)) state.params.lever_marks = 'color'; changes.push('part names engraved'); }
+  if (!cu && value('lock_marks') === 'inlay') { delete state.params.lock_marks; changes.push('lock symbols engraved'); }
   const m = markings(), big = what => `This cabinet is too big for ${what} in a second color: the biggest part leaves no room beside it for the tower the printer needs when it changes colors. `;
   for (const o of $('ink').options) o.disabled = o.value === 'color' && !cf;
-  for (const o of $('useink').options) o.disabled = (o.value === 'color' && !cu) || (o.value === 'engraved' && !lockOn());
+  for (const o of $('useink').options) o.disabled = o.value === 'engraved' && !lockOn();
   $('ink').value = m.names; $('useink').value = m.use;
   $('inknote').textContent = (cf ? '' : big('names')) + { color: 'LEFT DRAWER, TOP CABINET and so on, in a second color. Pick it under Colors.', engraved: 'LEFT DRAWER, TOP CABINET and so on, cut into the surface.', none: 'The parts carry no names. The instructions still show which is which.' }[m.names];
   $('h-useink').textContent = lockOn() ? 'Lever and lock symbols' : 'Lever symbols';
   $('useinkwhy').textContent = `For everyday use. They show how to ${lockOn() ? 'open the lock and ' : ''}take a drawer out.`;
   const levers = m.lever ? 'The unlock levers print in a second color.' : 'The unlock levers stay plain.';
-  $('useinknote').textContent = (cu ? '' : big('lock symbols')) + (!lockOn() ? `${levers} Engraved is only for lock symbols, and this cabinet has no lock.`
+  $('useinknote').textContent = !lockOn() ? `${levers} Engraved is only for lock symbols, and this cabinet has no lock.`
+    : m.use === 'color' && !cu ? 'The unlock levers print in a second color. Pick it under Colors. The lock symbols on top are engraved: a top this big leaves no room on the plate for changing colors.'
     : m.use === 'color' ? 'The unlock levers and the lock symbols print in a second color. Pick it under Colors.'
-    : `${{ inlay: 'The lock symbols print in a second color.', engraved: 'The lock symbols are cut into the surface.', none: 'No lock symbols.' }[value('lock_marks')]} ${levers}`);
+    : `${{ inlay: 'The lock symbols print in a second color.', engraved: 'The lock symbols are cut into the surface.', none: 'No lock symbols.' }[value('lock_marks')]} ${levers}`;
   const ff = Fit.flipFits(value), ph = $('p-handle_style');
   if (!ff && value('handle_style') === 'flip_pull') { delete state.params.handle_style; changes.push('the standard handle (fold-out needs a width of 3 or more and drawers of 5 or higher)'); }
   if (ph) for (const o of ph.options) if (o.value === 'flip_pull') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !ff; o.textContent = o.dataset.t + (ff ? '' : ' (needs a width of 3 or more and drawers of 5 or higher)'); }
@@ -678,8 +679,8 @@ $('load').addEventListener('change', () => {
 });
 // The two kinds of markings: names for putting it together, and symbols for everyday use: the slider levers and the lock symbols. use '': a mix, from All settings or an old design.
 function markings() {
-  const lever = Paint.leverInk(value), lock = lockOn() ? value('lock_marks') : '';
-  return { names: value('assembly_marks') ? value('joint_marks') : 'none', lever, lock: value('lock_marks'), use: lever ? (!lock || lock === 'inlay' ? 'color' : '') : !lock ? 'none' : lock === 'inlay' ? '' : lock };
+  const lever = Paint.leverInk(value), lock = lockOn() ? value('lock_marks') : '', most = Fit.colorFits(BEDS[state.bed], value, 'use') ? 'inlay' : 'engraved';      // most: as much color as the lock symbols can have
+  return { names: value('assembly_marks') ? value('joint_marks') : 'none', lever, lock: value('lock_marks'), use: lever ? (!lock || lock === 'inlay' || lock === most ? 'color' : '') : !lock ? 'none' : lock === 'inlay' ? '' : lock };
 }
 // keeps what is not said: names, lever (true: in color), lock
 function setMarks({ names, lever, lock }) {
@@ -691,7 +692,7 @@ function setMarks({ names, lever, lock }) {
   setupChanged();
 }
 $('ink').addEventListener('change', () => setMarks({ ...markings(), names: $('ink').value }));
-$('useink').addEventListener('change', () => { const u = $('useink').value; setMarks({ lever: u === 'color', lock: { color: 'inlay', engraved: 'engraved', none: 'none' }[u] }); });
+$('useink').addEventListener('change', () => { const u = $('useink').value; setMarks({ lever: u === 'color', lock: { color: Fit.colorFits(BEDS[state.bed], value, 'use') ? 'inlay' : 'engraved', engraved: 'engraved', none: 'none' }[u] }); });
 $('xjoin').addEventListener('change', () => { state.join = $('xjoin').checked; save(); });
 $('x3mf').addEventListener('click', exportAll);
 $('xcancel').addEventListener('click', () => { exportCancel = true; Engine.stop(); });

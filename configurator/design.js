@@ -21,7 +21,7 @@ const GONE = {
   filaments: {},                         // product code: { hex, family }; the nearest color of that family's first type is used
 };
 const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer'];      // never part of a design
-const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks'];                                  // automatic values that belong to the printer
+const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks', 'lever_marks'];                                  // automatic values that belong to the printer
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60);
 // what the label font can print
@@ -105,6 +105,7 @@ function Design(defs) {
       if (!ShareCode.AUTO.includes(k) || k in st.params || !belongs(k) || (PRINTERS.includes(k) && st.bed !== made)) continue;
       const ok = sane(def.get(k), v); if (ok !== undefined && !same(ok, look(st, true)(k))) st.params[k] = ok;
     }
+    if (!own(obj(o.auto), 'lever_marks') && !own(st.params, 'lever_marks')) st.params.lever_marks = 'follow';      // (automatic only since the evening of 24 December)
     const under = look(st, true);
     for (const k of Object.keys(st.params)) if (same(st.params[k], under(k))) delete st.params[k];
     st.told = told;

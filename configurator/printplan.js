@@ -126,7 +126,7 @@ async function file(id, res, from, say) {
     const { L, bytes } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { hardware: M.hardware, job });
     const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}.3mf`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
-    say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. Open it in Bambu Studio.`);
+    say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. Open it in Bambu Studio.${L.tip ? ' ' + L.tip : ''}`);
   } catch (e) { console.error(e); say('The file could not be saved. Try again.'); }
   finally { writing = false; }
 }

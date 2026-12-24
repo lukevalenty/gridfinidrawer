@@ -245,7 +245,7 @@ const WORDS = [
   'm4 nuts', 'm5 nuts',
 ];
 // Settings the page chooses by itself (fit.js); a link always carries what they were.
-const AUTO = ['handle_style','covered_drawers','safe_edges','drawer_lock','carry_handle','feet_style','foot_shape','joint_marks','lock_marks','grid_extra_thickness','open_pockets'];
+const AUTO = ['handle_style','covered_drawers','safe_edges','drawer_lock','carry_handle','feet_style','foot_shape','joint_marks','lock_marks','grid_extra_thickness','open_pockets','lever_marks'];
 // The defaults of what one sees, by the time the link was made: a design comes back as it was even if a default has changed since.
 // When a default in the .scad or a color in paint.js changes, add a new table at the end (build.sh asks for it). auto: how many of AUTO.
 // Not here: fit and joint values. Those follow today's parts.
@@ -263,6 +263,7 @@ const DEFAULTS = [
       sbs_enable: true, sbs_tall: false },
     body: { cabinet: '10105', drawer: '10604', slider: '10104', label: '10100', handles: '10604', carry_handle: '10301', ch_dowel: '10102', lock_bar: '10200', lock_portal: '10402', joining: '10401' }, text: '10100' },
 ];
+DEFAULTS.push({ ...DEFAULTS[0], auto: 12 });            // 24 December, evening: the levers' color can be automatic
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

@@ -191,6 +191,39 @@ function towerSpot(rects, bed) {
   return null;
 }
 
+// A spot for the tower inside an opening of a part that takes the whole plate: item {x, y, rot, mesh}; the middle of the roomiest opening, or null.
+const HOLE = 74;      // the tower is 60 wide; around it its brim and a gap to the part
+function towerInside(items, bed) {
+  const C = 2, nx = Math.ceil(bed.w / C), ny = Math.ceil(bed.d / C), full = new Uint8Array(nx * ny);
+  for (const { x, y, rot, mesh } of items) for (const m of [mesh, ...(mesh.subs || [])]) for (let i = 0; i < m.T.length; i += 3) {
+    const p = [0, 1, 2].map(j => { const a = m.V[3 * m.T[i + j]], b = m.V[3 * m.T[i + j] + 1]; return rot === 90 ? [x - b, y + a] : [x + a, y + b]; });
+    const lo = Math.max(0, Math.floor(Math.min(p[0][1], p[1][1], p[2][1]) / C)), hi = Math.min(ny - 1, Math.floor(Math.max(p[0][1], p[1][1], p[2][1]) / C));
+    for (let r = lo; r <= hi; r++) {      // what the triangle covers of each strip of the plate
+      let l = Infinity, h = -Infinity; const see = v => { if (v < l) l = v; if (v > h) h = v; };
+      for (let j = 0; j < 3; j++) {
+        const [ax, ay] = p[j], [bx, by] = p[(j + 1) % 3];
+        if (ay >= r * C && ay <= (r + 1) * C) see(ax);
+        for (const e of [r * C, (r + 1) * C]) if ((ay - e) * (by - e) < 0) see(ax + (bx - ax) * (e - ay) / (by - ay));
+      }
+      for (let c = Math.max(0, Math.floor(l / C)); c <= Math.min(nx - 1, Math.floor(h / C)); c++) full[r * nx + c] = 1;
+    }
+  }
+  const sum = new Uint32Array((nx + 1) * (ny + 1));
+  for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) sum[(r + 1) * (nx + 1) + c + 1] = full[r * nx + c] + sum[r * (nx + 1) + c + 1] + sum[(r + 1) * (nx + 1) + c] - sum[r * (nx + 1) + c];
+  const x0 = Math.ceil(((bed.both ? bed.both[0] : 0) + 8) / C), x1 = Math.floor(((bed.both ? bed.both[1] : bed.w) - 8) / C), y0 = 4, y1 = Math.floor((bed.d - 8) / C);
+  let best = null;
+  for (let n = Math.ceil(HOLE / C); n <= 60; n++) {
+    const spots = [];
+    for (let r = y0; r + n <= y1; r++) for (let c = x0; c + n <= x1; c++) {
+      if (bed.corner && c * C < bed.corner[0] && r * C < bed.corner[1]) continue;
+      if (!(sum[(r + n) * (nx + 1) + c + n] - sum[r * (nx + 1) + c + n] - sum[(r + n) * (nx + 1) + c] + sum[r * (nx + 1) + c])) spots.push([c, r]);
+    }
+    if (!spots.length) break;
+    const [c, r] = spots[spots.length >> 1]; best = [(c + n / 2) * C - 30, (r + n / 2) * C - 30];
+  }
+  return best;
+}
+
 // spec: {objects: [{name, mesh, subs, settings (Bambu per-object print settings)}], instances: [{obj, plate, x, y, rot}], plates: [{name}], bed: {w, d}, title, description,
 //        project (projectSettings() output: printer, filaments and colours), notes (text for Metadata/parts_list.txt)}
 // Bambu Studio gives each build item its own object, so every instance is written as an object of its own (a mesh object
@@ -429,12 +462,13 @@ function layout(plan, meshes, bed, extra) {
   };
   const ext = plan.map((e, i) => fil(e.part, e.piece, i)), subExt = plan.map((e, i) => (e.subs || []).map((sb, k) => fil(sb.part, e.piece, i, k)));
   const box = s => { const m = meshes[s.ref].size, r = s.rot === 90; return { x: s.x, y: s.y, w: m[r ? 1 : 0], d: m[r ? 0 : 1] }; };
-  const plates = [], instances = [], towers = [], noTower = [], over = [];
+  const plates = [], instances = [], towers = [], noTower = [], twoColors = [], over = [];
   const put = (pl, f) => {
-    const i = plates.length, multi = pl.some(s => subExt[s.ref].some(x => x !== f)), t = towerSpot(pl.map(box), bed);
+    const i = plates.length, multi = pl.some(s => subExt[s.ref].some(x => x !== f)), t = towerSpot(pl.map(box), bed) || (multi && towerInside(pl.map(s => ({ ...s, mesh: meshes[s.ref] })), bed));
     const used = new Set([f]);
     plates.push({ fil: f, parts: {} }); towers.push(t || [15, 15]);
     if (multi && !t) noTower.push(i);
+    twoColors.push(multi);
     for (const s of pl) {
       instances.push({ obj: s.ref, plate: i, x: s.x, y: s.y, rot: s.rot });
       const nm = plan[s.ref].name;
@@ -484,6 +518,9 @@ function layout(plan, meshes, bed, extra) {
   if (project && noTower.length) project.enable_prime_tower = '0';
   const tpu = fils.find(f => f.family === 'TPU'), soft75 = !extra.bed || Filaments.has(extra.bed, 'GFU06');
   const list = parts => Object.entries(parts).map(([k, v]) => `${k} ×${v}`).join(', ');
+  // the tower is one switch for the whole file: say where it is missed
+  const want = plates.map((p, i) => i).filter(i => !noTower.includes(i) && towers[i] && twoColors[i]), nums = l => l.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' and $1');
+  const tip = project && noTower.length && want.length ? `Plate ${nums(noTower)} has no room for the prime tower, so it is off. For cleaner colors on plate${want.length > 1 ? 's' : ''} ${nums(want)}, turn it on before slicing (Process, Others, Prime tower), and off again for plate ${nums(noTower)}.` : '';
   const notes = [
     'GridfiniDrawer: every part, plated, from the configurator.',
     `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.`,
@@ -494,6 +531,7 @@ function layout(plan, meshes, bed, extra) {
     ...fils.map((f, i) => `${i + 1}: ${f.label} (${f.code})`),
     ...(tpu && tpu.type !== 'GFU06' ? [soft75 ? `The feet are set to ${tpu.typeName}. TPU 75A is softer and grips best.` : `Bambu Studio has no TPU 75A preset for this printer, so the feet are set to ${tpu.typeName}. For TPU 75A, check the filament maker's settings before printing them.`] : []),
     ...(project && noTower.length ? [`No room for a prime tower beside the two-material part on plate ${noTower.map(i => i + 1).join(', ')}, so it is off in this file.`] : []),
+    ...(tip ? [tip] : []),
     ...(plates.some(p => fils[p.fil - 1].family === 'TPU') ? [plan.some(e => e.bigFeet)
       ? `The feet print in ${tpu.typeName}, pad down. Each large pad fits only its own seat in the bottom panel (left / right, front / back): lay it in, push each anchor plug home by thumb, then press the pad flat into its seat.`
       : `The feet print in ${tpu.typeName}. Push them into the bottom panel’s sockets by thumb.`] : []),
@@ -512,10 +550,10 @@ function layout(plan, meshes, bed, extra) {
     instances, plates: plates.map(p => ({ name: p.name })), bed, notes,
     title: 'GridfiniDrawer', description: 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
-  return { spec, plates, oversize, notes, filaments: fils };
+  return { spec, plates, oversize, notes, tip, filaments: fils };
 }
 
-const api = { parseSTL, pack, packFor, plateColumns, plateOrigin, build3MF, zip, browserDeflate, crc32, partsPlan, layout, projectSettings, towerSpot };
+const api = { parseSTL, pack, packFor, plateColumns, plateOrigin, build3MF, zip, browserDeflate, crc32, partsPlan, layout, projectSettings, towerSpot, towerInside };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);
