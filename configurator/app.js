@@ -18,12 +18,12 @@ const FINISH = {                 // how each finish of a filament (filaments.js)
 };
 
 let D = null;                    // the design rules for this model (design.js)
-let defs = null, files = null, presets = [];
+let defs = null, files = null, presets = [], viewSource = '', built = '';       // viewSource: the model as the live picture uses it (make_view.py)
 let state = { params: {}, paint: { body: {}, text: {}, use: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed: 'h3c', join: false, name: '', shelf: 0, chosen: false };     // (chosen: the user has picked a printer)
-const on = { changed() {}, status() {}, ready() {}, shown() {}, noFiles() {} };         // what ui.js wants to hear about
+const on = { changed() {}, status() {}, ready() {}, shown() {}, noFiles() {}, tab() {} };         // what ui.js wants to hear about
 let engine = 'loading';          // loading | ready | none
-let jobId = 0, latest = 0;
-let busy = false, want = null;   // one render at a time; the newest request waits and replaces older waiting ones
+let busy = false;                // the exact picture is being built
+let making = false;              // parts for printing are being made (one run at a time)
 
 // ---------------------------------------------------------------- status
 function status(text, kind) {
@@ -46,6 +46,7 @@ renderer.toneMapping = THREE.NoToneMapping;       // colors look the way they we
 renderer.physicallyCorrectLights = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;            // only when the cabinet changes (showMesh), not when the camera moves
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -82,23 +83,11 @@ function material(hex) {
   const f = filamentOf(hex), look = FINISH[f ? f.finish : 'basic'] || FINISH.basic;
   return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(f ? f.hex : '#' + hex).convertSRGBToLinear(), ...look, ...(look.transparent ? { opacity: 0.55 + 0.4 * (f.alpha || 1) } : {}) });
 }
-function hexOf(rgba) { return rgba.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); }
+const pieces = Render.Pieces(model, material);
 
 function showMesh(msg) {
-  for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); model.remove(m); }
   clearEdges();
-  meshes = msg.groups.map(g => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(g.position, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(g.normal, 3));
-    geo.computeBoundingSphere();
-    const hex = hexOf(g.rgba);
-    const m = new THREE.Mesh(geo, material(hex));
-    m.castShadow = m.receiveShadow = true;
-    m.userData.hex = hex;
-    model.add(m);
-    return m;
-  });
+  pieces.show(msg); meshes = pieces.meshes;
   if ($('edges').checked) buildEdges();
   const [mn, mx] = msg.box;
   const size = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
@@ -114,6 +103,7 @@ function showMesh(msg) {
   const sc = key.shadow.camera;
   sc.left = sc.bottom = -r * 1.6; sc.right = sc.top = r * 1.6; sc.near = r * 0.5; sc.far = r * 6;
   sc.updateProjectionMatrix();
+  renderer.shadowMap.needsUpdate = true;
   if (!framed || !old || !turned || size.some((s, i) => Math.abs(s - old.size[i]) > 0.3 * Math.max(old.size[i], 40))) frame(frontView);
   on.shown();
   draw();
@@ -147,6 +137,7 @@ function buildEdges() {
   const mat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
   for (const m of meshes) {
     const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), mat);
+    l.position.copy(m.position); l.rotation.copy(m.rotation);
     edgeLines.push(l); model.add(l);
   }
   draw();
@@ -324,6 +315,7 @@ function marks() {
 
 function put(name, v) { if (JSON.stringify(v) === JSON.stringify(defaultOf(name))) delete state.params[name]; else state.params[name] = v; }
 function set(name, v, commit) {
+  lastSet = [name];
   const ok = sane(defs.params.find(p => p.name === name), v);
   if (ok === undefined) { syncControls(); return; }        // an empty box: the value from before stays
   put(name, ok);
@@ -332,6 +324,7 @@ function set(name, v, commit) {
 }
 // several settings at once, as one step for Undo; tag: steps with the same tag soon after each other count as one
 function setMany(o, tag) {
+  lastSet = Object.keys(o);
   for (const [k, v] of Object.entries(o)) { const ok = sane(defs.params.find(p => p.name === k), v); if (ok !== undefined) put(k, ok); }
   done(tag); syncControls();
 }
@@ -340,7 +333,7 @@ function done(tag, dragging) {
   applyFit();
   marks();
   save(tag);
-  request(dragging && $('fastdrag').checked ? 'fast' : 'full', dragging ? 60 : 250);
+  request();
 }
 function noPreset() { state.preset = null; for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', 'false'); }
 
@@ -360,68 +353,85 @@ async function applyPreset(p) {
   paintMeshes();
   save();
   shownKey = null;
-  // the pre-rendered mesh shows at once; the engine then re-renders it from the current sources
-  await loadBin(p).catch(() => {});
-  if (engine === 'ready') request('full', 0);
-}
-async function loadBin(p) {
-  status(`Loading ${p.name}…`, 'busy');
-  const mesh = await (await fetch(`presets/${p.id}.json`)).json();
-  const id = ++jobId;
-  const m = await Engine.prebuilt(mesh);
-  if (id >= latest) {
-    latest = id; showMesh(m);
-    status(`Pre-rendered “${p.name}” · ${fmtInt(m.triangles)} triangles`, '');
-  }
+  request();
 }
 
 // ---------------------------------------------------------------- worker
 const fmtInt = n => n.toLocaleString();
 
-function defines(quality) {
+function defines() {
   const d = ['part="assembly"'];
   for (const [k, v] of Object.entries(settings())) d.push(`${k}=${Customizer.toScad(v)}`);
-  if (quality === 'fast') d.push('$fn=12');
   return d;
 }
 
 // ---------------------------------------------------------------- render requests (latest wins)
-let timer = 0, shownKey = null, shownText = '';        // shownKey: the settings of the picture on screen, at full detail
-function request(quality, delay) {
-  if (engine !== 'ready') {
-    if (engine === 'none') banner('This browser cannot build cabinets, so your changes do not show in the picture. A current Safari, Chrome or Firefox can.');
-    return;
+// Every change shows at once: from units built before, else from OpenSCAD, and if that takes longer than Engine.WAIT from stretched units until it is there.
+let shownKey = null, shownText = '', good = null, count = 0, asked = false, late = 0, standIn = 0;        // shownKey: the settings of the exact picture on screen; good: the last picture that worked
+                                 // late: since when the picture lags behind the settings; standIn: the timer that ends that with a stretched picture
+function request() {
+  if (exporting) { asked = true; return; }                     // (exportAll asks again when it is done)
+  asked = false;
+  const now = settings(), key = JSON.stringify(now), id = ++count;
+  clearTimeout(standIn);
+  if (key === shownKey) { busy = false; late = 0; banner(''); status(shownText, ''); return; }      // already on screen
+  const q = Engine.quick(now, true), t = performance.now();
+  if (q) { showMesh(q); shownKey = null; late = 0; }
+  else {
+    if (!late) late = t;
+    standIn = setTimeout(() => { const p = id === count && Engine.quick(now); if (p) { showMesh(p); shownKey = null; late = 0; } }, engine === 'ready' ? Math.max(0, late + Engine.WAIT - t) : 0);
   }
-  clearTimeout(timer);
-  timer = setTimeout(() => { want = { quality, defs: defines(quality) }; pump(); }, delay);
+  if (engine === 'ready') { render(now, key, id); return; }
+  if (engine === 'none') banner('This browser cannot build cabinets, so your changes do not show in the picture. A current Safari, Chrome or Firefox can.');
 }
-async function pump() {
-  if (busy || !want) return;
-  const w = want; want = null;
-  const key = w.defs.join('\n');
-  if (w.quality !== 'fast' && key === shownKey) { banner(''); status(shownText, ''); return; }      // already on screen
+async function render(now, key, id) {
   busy = true;
-  const id = ++jobId;
-  status(w.quality === 'fast' ? 'Rendering a quick preview…' : 'Rendering…', 'busy');
+  status('Rendering…', 'busy');
   try {
-    const m = await Engine.view(w.defs, w.quality);
-    latest = id;
-    showMesh(m);
+    const m = await Engine.view(now);
+    if (id !== count) return;
+    clearTimeout(standIn); late = 0;
+    showMesh(good = m);
     showLog(m.log);
     const warn = m.log.filter(l => /^WARNING/.test(l)).length;
-    shownKey = w.quality === 'fast' ? null : key;
-    status(shownText = `${w.quality === 'fast' ? 'Quick preview' : 'Rendered'} in ${(m.ms / 1000).toFixed(1)} s · ${fmtInt(m.triangles)} triangles${warn ? ` · ${warn} warning${warn > 1 ? 's' : ''}` : ''}${want ? ' · updating…' : ''}`, want ? 'busy' : '');
+    shownKey = key;
+    busy = false;
+    status(shownText = `Rendered in ${(m.ms / 1000).toFixed(2)} s · ${fmtInt(m.triangles)} triangles${warn ? ` · ${warn} warning${warn > 1 ? 's' : ''}` : ''}`, '');
     banner('');
-    if (w.quality === 'fast' && !want) request('full', 400);
+    Engine.likely(nextSteps());
   } catch (err) {
-    if (err.message !== 'cancelled') {
-      showLog([err.message, ...(err.log || [])]);
-      status('Not rendered: ' + err.message, 'err');
-      banner('This combination does not work. The picture still shows the last one that did.', true);
-    }
+    if (id !== count || err.message === 'cancelled') return;
+    clearTimeout(standIn); late = 0;
+    busy = false;
+    if (good) showMesh(good);
+    shownKey = null;
+    showLog([err.message, ...(err.log || [])]);
+    status('Not rendered: ' + err.message, 'err');
+    banner('This combination does not work. The picture still shows the last one that did.', true);
   }
-  busy = false;
-  pump();
+}
+// The designs one tap away from this one, the likeliest first: the engine builds them ahead when it has nothing else to do.
+let lastSet = [];                // names of the settings changed last
+function nextSteps() {
+  const out = [], u = heights(), bed = BEDS[state.bed], words = labelWords(), n = value('num_drawers');
+  const add = (o, st = {}) => {
+    const s2 = { ...state, ...st, params: { ...state.params, ...o } }, all = { ...Fit.auto(s2, k => k in s2.params ? s2.params[k] : rawDefault(k)), ...s2.params };
+    const g = k => k in all ? all[k] : rawDefault(k), L = Fit.limits(bed, g);
+    if (g('grid_width') > L.width || g('grid_depth') > L.depth || g('num_drawers') > L.drawers || g('grid_width') < 1 || g('grid_depth') < 2 || g('num_drawers') < 1 || heights(g).some(x => x < 4 || x > 20)) return;
+    out.push({ first: Object.keys(o).some(k => lastSet.includes(k)) ? 0 : 1, all });
+  };
+  // (first what cannot be shown by stretching)
+  if (value('drawer_lock') !== 'none') add({ drawer_open: value('drawer_open') ? 0 : 110 });
+  for (const h of ['original', 'flip_pull', 'none']) if (h !== value('handle_style') && (h !== 'flip_pull' || Fit.flipFits(value))) add({ handle_style: h });
+  for (const k of ['covered_drawers', 'safe_edges', 'label_holder', 'feet', 'carry_handle']) if (k !== 'carry_handle' || value(k) || value('grid_width') > 3 && value('grid_depth') > 3) add({ [k]: !value(k) });
+  if (value('drawer_lock') !== 'none' || value('grid_width') > 3) add({ drawer_lock: value('drawer_lock') === 'none' ? 'blade' : 'none' });
+  for (const d of [1, -1]) {
+    add({ grid_width: value('grid_width') + d });
+    add({ grid_depth: value('grid_depth') + d });
+    add({ num_drawers: n + d, drawer_bin_units: d > 0 ? [...u, u[n - 1]] : u.slice(0, -1), label_texts: d > 0 ? words : words.slice(0, -1) });
+    for (let k = n - 1; k >= 0; k--) add({ drawer_bin_units: u.map((x, i) => i === k ? x + d : x) });
+  }
+  return out.sort((a, b) => a.first - b.first).map(x => x.all);
 }
 function showLog(log) {
   $('log').textContent = (log || []).filter(l => !/^(Geometries in cache|Geometry cache size|CGAL Polyhedrons|CGAL cache|Total rendering time|Parsing design|Compiling design|Rendering Polygon|Saving design|Font|Fontconfig)/.test(l)).join('\n') || '—';
@@ -432,11 +442,9 @@ $('xstl').addEventListener('click', async () => {
   const part = $('xpart').value, k = Number($('xdrawer').value) || 0, called = $('xpart').selectedOptions[0].textContent;
   const msg = $('xmsg');
   if (engine !== 'ready') { msg.textContent = 'Still getting ready. Try again in a moment.'; return; }
-  if (busy) { msg.textContent = 'The cabinet is still building. Try again in a moment.'; return; }
   msg.textContent = `Making ${called}…`;
-  const d = defines('full').filter(x => !/^part=/.test(x));
+  const d = defines().filter(x => !/^part=/.test(x));
   d.push(`part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${k}`);
-  busy = true;
   try {
     const m = await Engine.part(d);
     const name = `gridfinidrawer_${part}${k ? '_drawer_' + (k + 1) : ''}.stl`;
@@ -448,8 +456,6 @@ $('xstl').addEventListener('click', async () => {
   } catch (err) {
     if (err.message !== 'cancelled') { msg.textContent = 'This part cannot be made with these settings.'; showLog([err.message, ...(err.log || [])]); }
   }
-  busy = false;
-  pump();
 });
 // ---------------------------------------------------------------- all parts, plated, as one 3MF
 let exporting = false, exportCancel = false;
@@ -488,51 +494,72 @@ function showPlan(plates, oversize) {
 }
 const fileName = t => t.trim().replace(/[^\p{L}\p{N} _.-]+/gu, '').replace(/\s+/g, '_').replace(/^\.+/, '').slice(0, 60);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const designName = () => fileName(state.name) || `gridfinidrawer_${value('grid_width')}x${value('grid_depth')}x${value('num_drawers')}`;
+// may this person save files here? If not, the Print tab says so.
+async function savable(say) {
+  if (Host.files === undefined) { say('One moment…'); await Promise.race([Host.filesKnown, sleep(8000)]); say(''); }
+  if (!Host.files) on.noFiles(true);
+  return !!Host.files;
+}
+// A list of parts in their print position: {meshes, hardware}. over: settings that are different for this; say(i, part): it is being made. One run at a time (making).
+async function makeMeshes(plan, over, say, stopped) {
+  const meshes = [], hardware = [], base = defines().filter(x => !/^part=/.test(x));
+  const render = (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
+  const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))]);
+  for (let i = 0; i < plan.length; i++) {
+    const e = plan[i];
+    say(i, e);
+    const m = await todo[i][0];
+    if (stopped()) throw new Error('cancelled');
+    const mesh = Plater.parseSTL(m.bytes);
+    for (const l of m.log) { const h = /carry handle: (hinge pins are .*)"?$/.exec(l); if (h && !hardware.length) hardware.push('Hardware: ' + h[1].replace(/"$/, '') + '.'); }
+    // parts printed together with this one (printed-in TPU feet): same print pose, so keep the shared origin
+    mesh.subs = [];
+    for (const sb of e.subs || []) {
+      const ms = await todo[i][1 + e.subs.indexOf(sb)];
+      if (stopped()) throw new Error('cancelled');
+      mesh.subs.push(Plater.parseSTL(ms.bytes, mesh.centre));
+    }
+    meshes.push(mesh);
+  }
+  return { meshes, hardware };
+}
+// the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
+async function write3mf(plan, meshes, key, extra) {
+  const bed = { ...BEDS[key] }, pid = bed.profile === undefined ? key : bed.profile;
+  let profile = null;
+  if (pid) try { const r = await fetch(`profiles/${pid}.json`); if (r.ok) profile = await r.json(); } catch (e) { /* plain file below */ }
+  const L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
+  return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate) };
+}
+// for printplan.js; the picture has workers of its own and goes on meanwhile
+async function makeParts(plan, over, say, stopped) {
+  while (engine === 'loading') { if (stopped()) throw new Error('cancelled'); await sleep(200); }
+  if (engine === 'none') throw new Error('no engine');
+  while (making) { if (stopped()) throw new Error('cancelled'); await sleep(100); }
+  making = true;
+  try { return await makeMeshes(plan, over, say, stopped); } catch (e) { Engine.stop(); throw e; } finally { making = false; }
+}
 async function exportAll() {
   const msg = $('xprog');
   if (!state.chosen) { msg.textContent = 'Choose your printer first.'; return; }
-  if (Host.files === undefined) { msg.textContent = 'One moment…'; await Promise.race([Host.filesKnown, sleep(8000)]); msg.textContent = ''; }
-  if (!Host.files) { on.noFiles(true); return; }
+  if (!await savable(t => { msg.textContent = t; })) return;
   if (engine !== 'ready') { msg.textContent = 'Still getting ready. Try again in a moment.'; return; }
   if (exporting) return;
   exporting = true; exportCancel = false;
   $('x3mf').disabled = true; $('xcancel').hidden = false;
-  clearTimeout(timer);
   const t0 = performance.now();
   try {
-    while (busy) await sleep(100);        // let the view's render finish; then hold the engine
-    busy = true;
-    const plan = planNow(), meshes = [], hardware = [];
-    const base = defines('full').filter(x => !/^part=/.test(x));
-    const render = (part, e) => Engine.part([...base.filter(d => !(e.over && d.slice(0, d.indexOf('=')) in e.over)), ...Object.entries(e.over || {}).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]);
-    const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))]);
-    for (let i = 0; i < plan.length; i++) {
-      const e = plan[i];
+    while (busy || making) await sleep(100);        // let the view's render or the planner's parts finish
+    making = true;
+    const plan = planNow();
+    const { meshes, hardware } = await makeMeshes(plan, {}, (i, e) => {
       msg.textContent = `Making part ${i + 1} of ${plan.length}: ${e.name}`;
       status(`Exporting: part ${i + 1} of ${plan.length}`, 'busy');
-      const m = await todo[i][0];
-      if (exportCancel) throw new Error('cancelled');
-      const mesh = Plater.parseSTL(m.bytes);
-      for (const l of m.log) { const h = /carry handle: (hinge pins are .*)"?$/.exec(l); if (h && !hardware.length) hardware.push('Hardware: ' + h[1].replace(/"$/, '') + '.'); }
-      // parts printed together with this one (printed-in TPU feet): same print pose, so keep the shared origin
-      mesh.subs = [];
-      for (const sb of e.subs || []) {
-        const ms = await todo[i][1 + e.subs.indexOf(sb)];
-        if (exportCancel) throw new Error('cancelled');
-        mesh.subs.push(Plater.parseSTL(ms.bytes, mesh.centre));
-      }
-      meshes.push(mesh);
-    }
-    const bed = { ...BEDS[state.bed] };
+    }, () => exportCancel);
     msg.textContent = 'Placing the parts on plates…';
-    // the printer's own Bambu Studio settings, so the file opens with the right printer, materials and colours
-    let profile = null;
-    const pid = bed.profile === undefined ? state.bed : bed.profile;
-    if (pid) try { const r = await fetch(`profiles/${pid}.json`); if (r.ok) profile = await r.json(); } catch (e) { /* plain file below */ }
-    const L = Plater.layout(plan, meshes, bed, { hardware, profile, paint: state.paint, bed: state.bed });
-    const bytes = await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate);
-    const v = paramValues();
-    const name = `${fileName(state.name) || `gridfinidrawer_${v.grid_width}x${v.grid_depth}x${v.num_drawers}`}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}.3mf`;
+    const { L, bytes, profile } = await write3mf(plan, meshes, state.bed, { hardware });
+    const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}.3mf`;
     window.gfdExport = { bytes, name, plates: L.plates, notes: L.notes, ms: performance.now() - t0 };
     showPlan(L.plates, L.oversize);
     const count = plan.reduce((a, e) => a + e.qty, 0), nc = L.filaments.length;
@@ -546,9 +573,9 @@ async function exportAll() {
     status(err.message === 'cancelled' ? 'Export cancelled' : 'Export failed', err.message === 'cancelled' ? '' : 'err');
     Engine.stop();
   }
-  busy = false; exporting = false;
+  making = false; exporting = false;
   $('x3mf').disabled = false; $('xcancel').hidden = true;
-  pump();
+  if (asked) request();
 }
 // ---------------------------------------------------------------- use, printer, weight: they set starting values and limits
 $('use').innerHTML = Object.entries(Fit.USES).map(([k, u]) => `<option value="${k}">${esc(u.name)}</option>`).join('');
@@ -638,7 +665,7 @@ function applyFit() {
   if (changes.length) syncControls();
   return changes;
 }
-function setupChanged() { noPreset(); applyFit(); syncControls(); save(); request('full', 0); }
+function setupChanged() { noPreset(); applyFit(); syncControls(); save(); request(); }
 $('use').addEventListener('change', () => {
   state.use = $('use').value;
   for (const u of Object.values(Fit.USES)) for (const k of Object.keys(u.params)) delete state.params[k];   // the new use decides these
@@ -714,7 +741,7 @@ function show() {
   $('xjoin').checked = state.join;
   paintMeshes();
   for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.id === 'pre-' + state.preset));
-  applyFit(); syncControls(); request('full', 0);
+  applyFit(); syncControls(); request();
 }
 // a design from a file or from the list: it becomes the present one, as one step for Undo
 function open(o, op, bed) { const { told: t, ...st } = D.read(o, bed); Object.assign(state, st); told = t; show(); save(null, op); }
@@ -736,6 +763,7 @@ async function start(hotData) {
     files = src.files; presets = pre;
     defs = Customizer.parse(files, MAIN);
     D = Design(defs.params);
+    Engine.setup(defs.params); viewSource = src.view; built = src.built;
   } catch (err) {
     status('Couldn’t load the model files: ' + err.message, 'err');
     banner('The page could not load its files. Reload it to try again.');
@@ -748,16 +776,14 @@ async function start(hotData) {
   applyFit();
   save();
   on.ready();
-  // first picture: the matching pre-rendered preset (or the default one) while the engine loads
-  const p = presets.find(x => x.id === state.preset) || presets[0];
-  await loadBin(p).catch(err => status('Couldn’t show the preset: ' + err.message, 'err'));
-  const exact = state.preset === p.id;
+  // The first picture comes from units built beforehand (units.json), if they fit this design; the engine loads at the same time.
+  const ready = f => fetch(f).then(r => r.text()).then(t => Render.library(t, built));
+  ready('units.json').then(() => { if (!good) request(); }).catch(() => {});
   try {
-    await Engine.load(files, t => status(t, 'busy'));
+    await Engine.load(files, viewSource, t => status(t, 'busy'));
     engine = 'ready';
-    // the pre-rendered preset may be older than the current sources, so always render once
-    request('full', 0);
-    if (exact) status('Engine ready · re-rendering from the current sources…', 'busy');
+    request();
+    setTimeout(() => ready('units_more.json').catch(() => {}), 1500);       // (not needed, but it saves small devices much building)
   } catch (err) {
     engine = 'none';
     status('Engine unavailable: ' + err.message, 'err');
@@ -795,8 +821,8 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
 }
 window.gfd = { on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get params() { return defs.params; }, value, heights, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
-  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, fileName,
-  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll };
+  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName,
+  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));
 if (hot && hot.ready) hot.ready(d => start(d)); else start(hot && hot.data);

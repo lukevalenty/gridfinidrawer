@@ -1,0 +1,121 @@
+// What the 3D view is made of. The cabinet is built in units (view_unit in gridfinidrawer.scad), each in its own frame. This file says which units a design has,
+// which settings each one depends on, and where each one goes. Two designs with the same key for a unit share that unit's mesh.
+// Checked by tests/units_test.py (every unit from its own few settings against the same unit from all settings; places against the model's) and tests/fresh_test.js.
+(function (root) {
+'use strict';
+const VIEW_ONLY = ['feet_style', 'part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'sbs_show_keys'];
+const EACH = ['grid_depth', 'covered_drawers', 'joint_marks', 'grid_extra_thickness'];                             // most parts of a drawer
+const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape'];               // most parts of the cabinet
+// (feet_style: the picture shows the same feet either way)
+// Unit -> the everyday settings it depends on. An everyday setting that is not named does not matter to the unit; a setting that is not in EVERYDAY counts for all of them.
+// u: the height of its own drawer; heights: of all drawers; kinds: which sliders there are (one kind for all drawers of 5 units and more)
+const DRAWER = {
+  drawer_floor: ['grid_width', ...EACH, 'open_pockets'],
+  drawer_side_left: [...EACH, 'u', 'drawer_lock'],
+  drawer_side_right: ['grid_width', ...EACH, 'u', 'drawer_lock'],
+  drawer_back: ['grid_width', ...EACH, 'u'],
+  drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges'],
+  slider_left: [...EACH, 'kinds', 'lever_marks'],
+  slider_right: [...EACH, 'kinds', 'lever_marks'],
+  handles: ['grid_width', ...EACH, 'u', 'handle_style'],
+  labels: ['grid_width', ...EACH, 'u', 'handle_style', 'label_texts'],
+};
+const CABINET = {
+  cabinet_side_left: WHOLE,
+  cabinet_side_right: ['grid_width', ...WHOLE],
+  cabinet_top: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks'],
+  cabinet_bottom: ['grid_width', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'carry_handle'],
+  cabinet_back: ['grid_width', ...WHOLE, 'carry_handle'],
+  carry_handle: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle'],
+  ch_dowel: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle'],
+  feet: ['grid_width', 'grid_depth', 'covered_drawers', 'heights', 'safe_edges', 'carry_handle', 'drawer_lock', 'feet', 'foot_shape'],
+  lock: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks', 'opened'],
+  joining: ['grid_width', ...WHOLE, 'carry_handle'],
+};
+const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
+
+// params: the model's settings (customizer.js: parse().params); lit(v): a value as OpenSCAD writes it
+function Units(params, lit) {
+  const def = Object.fromEntries(params.map(p => [p.name, p.value])), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // settings: {name: value}, those that differ from the model's defaults at least
+  function design(settings) {
+    const s = { ...def, ...settings }, n = s.num_drawers, l = s.drawer_bin_units || [];
+    s.heights = Array.from({ length: n }, (_, k) => typeof l[k] === 'number' ? l[k] : s.bin_units);
+    s.other = Object.entries(settings).filter(([k, v]) => !EVERYDAY.has(k) && !same(v, def[k])).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    return s;
+  }
+  // the settings of one unit, as the engine gets them, and which drawer it is there
+  function own(s, unit, k) {
+    let slot = 0;
+    const o = {}, put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
+    for (const name of DRAWER[unit] || CABINET[unit]) {
+      if (name === 'heights') { put('num_drawers', s.heights.length); o.drawer_bin_units = lit(s.heights); }
+      else if (name === 'u') {             // its own height, and one other: the lowest, or a higher one (parts are named by height only when heights differ)
+        const u = s.heights[k], low = Math.min(...s.heights), one = s.heights.every(x => x === u);
+        put('num_drawers', one ? 1 : 2); o.drawer_bin_units = lit(one ? [u] : [u, low < u ? low : u + 1]);
+      }
+      else if (name === 'kinds') {
+        // (the bottom drawer's kind stays first: a few of the model's measures are those of the bottom drawer)
+        const kind = u => u < 5 ? u : 6, own = kind(s.heights[k]), low = kind(s.heights[0]), l = [low, ...[...new Set(s.heights.map(kind))].filter(x => x !== low).sort((x, y) => x - y)];
+        put('num_drawers', l.length); o.drawer_bin_units = lit(l); slot = l.indexOf(own);
+      }
+      else if (name === 'label_texts') put(name, [String((s.label_texts || [])[k] ?? '')]);
+      else if (name === 'opened') { if (s.drawer_open > 0) o.drawer_open = '1'; }
+      else put(name, s[name]);
+    }
+    for (const [name, v] of s.other) o[name] = lit(v);
+    return { set: o, slot };
+  }
+  // measures, as gridfinidrawer.scad and lib/stacking.scad work them out
+  function measures(s) {
+    const gu = s.grid_unit, wall = s.wall_thickness, dt = s.rail_thickness || wall - 0.2, wt = dt + 1.25, panel = s.panel_thickness || wall, face = s.face_thickness || wall + s.face_skin;
+    const bt = s.drawer_back_thickness || wall, gw = s.grid_width * gu, gd = s.grid_depth * gu, ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance;
+    const bin = u => 7 * u + (s.bin_stacking_lip ? 4.4 : 0), pitch = u => cov ? 2.5 + ge + bin(u) + s.cover_gap : ge + bin(u) + s.bin_headroom + 2.5 + gap / 2;
+    const open = u => ge + bin(u) + s.bin_headroom + s.drawer_face_clearance / 2 - 7.5, top = u => Math.min(open(u), cov ? pitch(u) - s.cover_gap - 2.5 : pitch(u) - 10), g0 = 4.65 + ge + 2.5;
+    const w0 = u => { const w = top(Math.min(u, 5)) - 4 - g0; return s.slide_max_width > 0 ? Math.min(w, s.slide_max_width) : w; };
+    const slide = u => g0 + (w0(u) + Math.max(0, Math.min(2.2, top(u) - g0 - w0(u) - 1.8))) / 2;
+    const z = [0]; for (const u of s.heights) z.push(z[z.length - 1] + pitch(u));
+    const z0 = cov ? -2.5 - s.cover_gap : -2.5 - gap / 2, z1 = cov ? z[z.length - 1] - 2.5 : z0 + z[z.length - 1];
+    const m = { gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, z0, z1, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
+      y0: -face - 0.1, y1: gd + bt + s.fit + panel + s.panel_overhang, back: gd + bt + s.fit, faceZ: u => -2.5 + (pitch(u) - gap) / 2, faceH: u => pitch(u) - gap };
+    if (s.carry_handle) {
+      const T = s.carry_handle_thickness || Math.min(22, 2 * panel - s.carry_handle_floor - 1.3 - 2.5 - z0), dowel = s.carry_handle_pin === 'printed dowel', e = dowel && T / 2 < 7.5 ? 0.8 : 0;
+      const hp = s.carry_handle_floor + 0.3 + T / 2 + e - panel;
+      m.pivot = [(m.x0 + m.x1) / 2, Math.min((m.y0 + m.y1) / 2, m.back - 8.7 - (s.carry_handle_clearance + s.carry_handle_grip_w - hp + e)), z1 + panel + hp];
+    }
+    return m;
+  }
+  // Everything the picture shows: [{unit, drawer, key, set, slot, at: [x, y, z], turn: degrees about x at `at`}]
+  function plan(settings) {
+    const s = design(settings), m = measures(s), out = [], n = s.heights.length;
+    const add = (unit, drawer, at, turn = 0) => { const { set, slot } = own(s, unit, drawer); out.push({ unit, drawer, set, slot, key: `${unit} ${slot} ${JSON.stringify(set)}`, at, turn }); };
+    for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
+    if (s.feet) add('feet', 0, [0, 0, 0]);
+    if (s.drawer_lock !== 'none') add('lock', 0, [0, 0, 0]);
+    if (s.carry_handle) { add('carry_handle', 0, m.pivot, s.carry_handle_raised ? 90 : 0); add('ch_dowel', 0, m.pivot); }
+    if (s.sbs_enable && s.sbs_show_keys) add('joining', 0, [0, 0, 0]);
+    for (let k = 0; k < n; k++) {
+      const o = k === n - 1 ? s.drawer_open : 0, z = m.z[k], zs = z + m.slide(s.heights[k]);
+      for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) add(unit, k, [0, -o, z]);
+      if (s.handle_style === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
+      if (s.label_holder) add('labels', k, [0, -o, z]);
+      add('slider_left', k, [-m.slider, -o / 2, zs]); add('slider_right', k, [m.gw + m.slider, -o / 2, zs]);
+    }
+    return { units: out, s, m };
+  }
+  // all settings that are not the default, for the model's own checks
+  const all = settings => Object.fromEntries(Object.entries(settings).filter(([k, v]) => k in def && !VIEW_ONLY.includes(k) && !same(v, def[k])).map(([k, v]) => [k, lit(v)]));
+  return { design, own, measures, plan, all, def };
+}
+// The color tag of a body: the model's own (functions pc, pt and pu), so that paint.js knows the piece. body: 0 the part, 1 the text on it, 2 its symbols
+const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', drawer_side_left: 'f2f2e7', drawer_side_right: 'f2f2e8', drawer_back: 'f2f2e9', drawer_floor: 'f2f2ea',
+  slider_left: '1b1b1b', slider_right: '1b1b1c', labels: '1b1b1d' };
+const USE = { slider_left: '1b1b1e', slider_right: '1b1b1f' };
+const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
+  slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030' };
+Units.tag = (unit, body, drawer, s) => unit === 'drawer_face' ? (body ? 'f2f1e' : '4a5fd') + drawer.toString(16)
+  : unit === 'lock' ? body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb'
+  : [BODY, TEXT, USE][body][unit];
+Units.DRAWER = DRAWER; Units.CABINET = CABINET;
+if (typeof module !== 'undefined' && module.exports) module.exports = Units; else root.Units = Units;
+})(typeof self !== 'undefined' ? self : this);

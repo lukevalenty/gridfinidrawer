@@ -15,6 +15,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Drawer slides with stops, and levers to take a drawer out.
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, fold-out drawer pulls, soft TPU feet that also let cabinets stack, and keys that join cabinets side by side.
 - Labels with raised or engraved text.
+- A print planner for several printers: one file per printer, a timeline, and what an extra spool would save.
 - Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
 - A configurator with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.
 
@@ -35,13 +36,13 @@ The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard pro
 You need Python 3 and Node.js. Nothing has to be installed from a package manager.
 
 ```sh
-configurator/build.sh --fast
+configurator/build.sh
 python3 -m http.server -d configurator 8000
 ```
 
 Then open <http://localhost:8000>. The page needs the internet for three.js and its web fonts. The model itself is built in your browser by OpenSCAD.
 
-`build.sh` bundles the model files into `configurator/scad.json` and checks the old share links. Without `--fast` it also renders the example cabinets with the desktop version of OpenSCAD, so that the first picture appears at once. Those files take about 33 MB and can always be made again, so they are not kept in git. Without them, the first picture appears when the engine has started, after a few seconds.
+`build.sh` bundles the model files, builds the pieces for the first pictures ahead (about half a minute), and checks the old share links. Its output can always be made again, so it is not kept in git.
 
 ## Changing the model
 
@@ -51,7 +52,7 @@ Then open <http://localhost:8000>. The page needs the internet for three.js and 
 openscad --backend=manifold -D 'part="drawer_face"' -o drawer_face.stl model/gridfinidrawer.scad
 ```
 
-After a change, run `configurator/build.sh --fast` and reload the page. [CONTRIBUTING.md](CONTRIBUTING.md) has the tests, and [checks/](checks/README.md) has the geometry checks.
+After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.md](CONTRIBUTING.md) has the tests, and [checks/](checks/README.md) has the geometry checks.
 
 | Folder | What is in it |
 |---|---|
@@ -70,7 +71,6 @@ The first part of a link is the address the page was opened at. A host that hide
 ## Roadmap
 
 - Printers from other brands
-- A print planner that spreads the plates over several printers
 
 ## Licenses
 

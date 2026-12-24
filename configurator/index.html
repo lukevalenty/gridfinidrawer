@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="instructions.css">
+<link rel="stylesheet" href="view.css">
 </head>
 <body>
 <header>
@@ -121,23 +122,29 @@
 
       <div class="pane" id="pane-Print" role="tabpanel" aria-labelledby="t-Print" hidden>
         <p class="notice" id="notprinted"><b>Not printed yet:</b> the cabinet’s keys that stop panels going on the wrong way, and the drawers’ softer crush ribs. Good for looking and trying sizes; wait with printing a whole cabinet.</p>
-        <h2>Your print file</h2>
+        <h2 id="h-file">Your print file</h2>
         <div id="askprinter"><p class="warn">Choose your printer first.</p><select id="xbed2" aria-label="Printer"></select></div>
         <h3><label for="dname">Name of this design</label></h3>
         <input type="text" id="dname" maxlength="60" placeholder="My cabinet" autocomplete="off">
+        <div class="onefile">
         <h3 id="h-what">What to print</h3>
         <div class="seg" id="whatseg" role="group" aria-labelledby="h-what"></div>
         <div id="onedrawer" hidden><label class="sr" for="whichdrawer">Which drawer</label><select id="whichdrawer"></select><p class="note">If you changed the height of this drawer, print LEFT CABINET, RIGHT CABINET and BACK CABINET again too: use Some parts.</p></div>
         <div id="someparts" hidden></div>
         <div class="actions"><button class="primary wide" id="x3mf" type="button">Get print file</button><button id="xcancel" type="button" hidden>Cancel</button></div>
         <p id="xprog" role="status" aria-live="polite"></p>
+        <button type="button" class="linkish" id="several">Print on several printers, or several cabinets</button>
+        </div>
+        <div id="planset" hidden></div>
         <div id="nofiles" class="notice calm" hidden><b>This device cannot save the print file.</b> Share your design instead: the person you send it to can open it and make the file.<div class="actions"><button type="button" class="primary sharenow">Share</button></div></div>
         <button type="button" class="wide" id="howtoopen">How to put it together</button>
+        <div class="onefile">
         <h3>You need these filaments</h3>
         <ul class="shop" id="shop2"></ul>
         <p class="note warn" id="swapnote2"></p>
         <div id="xlist" class="xlist"></div>
         <p class="note">One file for Bambu Studio, with every part placed on plates for your printer, in its print position and in the colors you picked. The TPU feet get a plate of their own, unless they print together with the bottom.</p>
+        </div>
       </div>
 
       <div class="pane" id="pane-Designs" hidden>
@@ -172,7 +179,6 @@
         <details id="g-view" class="grp"><summary>View<span class="changed" id="g-view-n"></span></summary>
           <div id="viewfields"></div>
           <div class="field" data-find="outline edges lines"><label class="bool"><input type="checkbox" id="edges"><span class="t">Draw the edges as lines</span></label></div>
-          <div class="field" data-find="fast preview drag"><label class="bool"><input type="checkbox" id="fastdrag" checked><span><span class="t">Fast preview while dragging</span><div class="note">Full detail when you let go.</div></span></label></div>
         </details>
         <details id="g-files" class="grp"><summary>Files and details</summary>
           <div class="field" data-find="stl one part export file"><label for="xpart"><span>One part as an STL</span></label><div class="note">In its print position.</div><select id="xpart"></select>
@@ -186,6 +192,7 @@
     </div>
     <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button></div>
   </aside>
+  <section id="planroom" aria-label="Print plan" hidden></section>
 </main>
 <dialog id="picker" aria-labelledby="pk-title">
   <div class="dhead"><h2 id="pk-title"></h2><button type="button" class="primary" id="pk-done">Done</button></div>
@@ -231,11 +238,19 @@
 <script src="labels.js"></script>
 <script src="sharecode.js"></script>
 <script src="design.js"></script>
+<script src="units.js"></script>
+<script src="stretch.js"></script>
+<script src="render.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 <script src="colors.js"></script>
 <script src="designs.js"></script>
 <script src="ui.js"></script>
+<script src="facts.js"></script>
+<script src="timemodel.js"></script>
+<script src="planner.js"></script>
+<script src="view.js"></script>
+<script src="printplan.js"></script>
 <script src="instructions.js"></script>
 <script src="instructions_draw.js"></script>
 <script src="instructions_pdf.js"></script>

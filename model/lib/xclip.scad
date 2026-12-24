@@ -131,13 +131,13 @@ xf_n = 14; function xf_deg(a) = a * 180 / PI;
 // the spring's middle line from its root: [u, v, turned by (radians)]; k: turn per mm at the root
 function xf_rest(c) = let (n = xf_n, x1 = xf_x2(c) + xf_te / 2, y1 = xf_yb(c, x1) + xf_t / 2, y2 = -xf_up - xf_br)        // ... at rest
     concat([for (i = [0 : n]) let (u = c[8] + (x1 - c[8]) * i / n) [u, xf_yb(c, u) + xf_t / 2]], [for (i = [1 : n]) [x1, y1 + (y2 - y1) * i / n]]);
-function xf_line(c, k) = let (P = xf_rest(c)) xf_walk([[P[0][0], P[0][1], 0]], 1, k, P, c[1]);
-function xf_walk(o, i, k, P, T) = i > 2 * xf_n ? o : let (d = P[i] - P[i - 1], p = o[len(o) - 1], yy = (P[i][1] + P[i - 1][1]) / 2,
-        da = k * norm(d) * (T - yy) / (T - P[0][1]), a = xf_deg(p[2] + da / 2)) xf_walk(concat(o, [[p[0] + d[0] * cos(a) - d[1] * sin(a), p[1] + d[0] * sin(a) + d[1] * cos(a), p[2] + da]]), i + 1, k, P, T);
+function xf_line(c, k) = let (P = xf_rest(c)) xf_walk([P[0][0], P[0][1], 0], k, P, c[1]);
+function xf_walk(p0, k, P, T) = [for (i = 0, p = p0; i <= 2 * xf_n; i = i + 1, p = i > 2 * xf_n ? p : let (d = P[i] - P[i - 1], yy = (P[i][1] + P[i - 1][1]) / 2,
+        da = k * norm(d) * (T - yy) / (T - P[0][1]), a = xf_deg(p[2] + da / 2)) [p[0] + d[0] * cos(a) - d[1] * sin(a), p[1] + d[0] * sin(a) + d[1] * cos(a), p[2] + da]) p];
 function xf_e0(c) = [xf_x2(c) + xf_te / 2, -xf_up - xf_br];                             // where the spring ends in the head
 // Worked out once for each kind of clip and carried in it as c[12], since every walk along the spring takes long and every hook needs many:
 // [turn per mm of the tooth's travel, the spring's end when the head meets the post, the outline as it is drawn (xc_pinch)]
-function xf_tab(c) = let (k1 = 0.001 / (xf_S(c) + xf_b - xf_put(xf_end(c, 0.001), c, [xf_S(c) + xf_b, c[1]])[0]), k = xc_pinch * xf_pin * k1, L = xf_line(c, k)) [k1, xf_end(c, xf_go * k1), [L[len(L) - 1], xf_spring(c, L)]];
+function xf_tab(c) = let (k1 = 0.001 / (xf_S(c) + xf_b - xf_put(xf_end(c, 0.001), c, [xf_S(c) + xf_b, c[1]])[0]), e = xf_end(c, xf_go * k1)) vl ? [k1, e] : let (k = xc_pinch * xf_pin * k1, L = xf_line(c, k)) [k1, e, [L[len(L) - 1], xf_spring(c, L)]];      // (vl: lib/view_light.scad draws no springs)
 function xf_end(c, k) = let (L = xf_line(c, k)) L[len(L) - 1];
 function xf_put(e, c, p) = let (q = p - xf_e0(c), a = xf_deg(e[2])) [e[0] + q[0] * cos(a) - q[1] * sin(a), e[1] + q[0] * sin(a) + q[1] * cos(a)];
 function xf_at(c, s) = s == xf_go ? c[12][1] : xf_end(c, s * xf_k1(c));        // the spring's end after the tooth has moved by s

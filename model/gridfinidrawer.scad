@@ -124,6 +124,20 @@ socket_taper = true;
 /* [Hidden] */
 $fn = 40;
 eps = 0.01;
+// The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
+// height, how far it is open, or a handle's angle. The page puts them in place. Drawer units are for drawer `export_drawer`.
+view_unit = "";
+// Units only: leave out what nobody sees in the finished cabinet and build the rest from few pieces (lib/view_light.scad). Changes no printed part.
+view_light = false;
+vl = view_light && part == "assembly" && view_unit != "";
+// Units only: words in the second color, and the parts after the first in a unit of several, stand this much higher, each once more than the one before.
+// So an STL, which knows no colors, still tells them apart. In the same way pieces of one color that only touch stand apart in x, to either side: joining them
+// is most of the work. To put everything in place: x -= view_apart * round(x / view_apart), the same for z (that round() is the color's number). 0: all in place.
+view_apart = 0;
+// Light view only: how many layers of 0.2 make one step in the sliders' thumb slopes. 1 = as printed; 2 = quicker, a difference only from close up
+view_steps = 1; // [1, 2]
+module vl_up(i) if (vl && view_apart != 0) translate([0, 0, i * view_apart]) children(); else children();
+module vl_by(i) if (vl && view_apart != 0) translate([i * view_apart, 0, 0]) children(); else children();
 
 // ---------------------------------------------------------------- derived
 gu = grid_unit;
@@ -184,6 +198,9 @@ groove_z0 = floor_t + 2.5;              // bottom edge of the slide groove, abov
 // Per-drawer heights. Every height-dependent value is a function of the drawer's bin units u; the zero-argument
 // versions below read the drawer being built ($u, set by in_drawer()). The bottom drawer is the default.
 function drawer_units(k) = k < len(drawer_bin_units) && is_num(drawer_bin_units[k]) ? drawer_bin_units[k] : bin_units;
+// the different heights among the drawers, and which of them each drawer has: what depends on the height is worked out once for each
+du_all = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k)) if (len([for (i = [0 : 1 : k - 1]) if (drawer_units(i) == u) 1]) == 0) u];
+du_of = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k)) [for (i = [0 : len(du_all) - 1]) if (du_all[i] == u) i][0]];
 function cur_u() = is_undef($u) ? drawer_units(0) : $u;
 function bin_h_of(u) = u * bin_unit_h + (bin_stacking_lip ? bin_lip_h : 0);
 // a drawer's ceiling is the next drawer's floor, or for the top drawer the cabinet roof, face_drop + clearance/2 lower.
@@ -316,6 +333,7 @@ xw_mark = 4;                            // height of the walls' own mark: it fit
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
 include <lib/joints_drawer.scad>
+include <lib/view_light.scad>
 
 module jm_marks(name) { jm_drawer(name); jm_cabinet(name); }
 // joint_marks = color: the second colour's body, flush with the part, e.g. part "drawer_floor_jmarks"
@@ -542,11 +560,11 @@ function pc(n) = pc_front(n) ? str("#4a5fd", $drawer_index) : pc_all[search([n],
 function pt(n) = pc_front(n) ? str("#f2f1e", $drawer_index) : pc_all[search([n], pc_all)[0]][2];
 pu_all = [["slider_left", "#1b1b1e"], ["slider_right", "#1b1b1f"], ["cabinet_top", "#f2f2ec"], ["lock_bar", "#f2f2eb"]];
 function pu(n) = pu_all[search([n], pu_all)[0]][1];
-module ink_view(n) { names_view(n); lever_view(n); }
-module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) jm_ink(n, "lever");
-module names_view(n) if (jm_ink && assembly_marks) color(pt(n))
+module ink_view(n) if (vl) { vl_up(1) names_view(n); vl_up(2) lever_view(n); } else { names_view(n); lever_view(n); }
+module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
+module names_view(n) if (jm_ink && assembly_marks) color(pt(n)) if (vl) vl_ink(n); else
     if (joint_dots || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
-module piece(n) { color(pc(n)) part_asm(n); ink_view(n); }
+module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) vl_part(n); else part_asm(n); ink_view(n); }
 module drawer() {
     vp(4) piece("drawer_floor");
     vp(5) {
@@ -732,6 +750,19 @@ module assembly(open = 0) {
     vp(1) side_by_side_assembly();
 }
 
+// The view's units (view_unit, above).
+module view_unit(n) {
+    if (n == "labels") label_insert_in_place_at0();
+    else if (n == "handles") { if (handle_style == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(0); }
+    else if (n == "carry_handle") { if (carry_handle) color("#e8a33a") if (vl) vl_carry_handle(); else carry_handle(); }
+    else if (n == "ch_dowel") { if (carry_handle) color("#9aa0a6") for (m = [0, 1]) mirror([m, 0, 0]) ch_pin_asm(); }
+    else if (n == "feet") { if (vl) vl_feet(); else feet_assembly(); }
+    else if (n == "lock") drawer_lock_assembly();
+    else if (n == "joining") side_by_side_assembly();
+    else piece(n);
+}
+module label_insert_in_place_at0() face_frame() label_insert_in_place();
+
 // ---------------------------------------------------------------- print poses
 // 4×4 matrices taking a part from its assembly position to its print orientation (bed at z = 0, part near the origin).
 // Chosen so that overhangs stay within 45° and clips lie along the layers:
@@ -792,7 +823,8 @@ module coupon_chunk(name, lo, hi) {
 }
 
 // ---------------------------------------------------------------- output
-if (part == "assembly") assembly(drawer_open);
+if (part == "assembly" && view_unit != "") in_drawer(export_drawer) view_unit(view_unit);
+else if (part == "assembly") assembly(drawer_open);
 else in_drawer(export_drawer) export_part(part);
 
 // Single parts. Drawer parts are built for drawer `export_drawer`.

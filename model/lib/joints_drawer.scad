@@ -71,9 +71,9 @@ xh_far = 85;
 // (worked out once per drawer, xd_fz, and handed on in $fz by in_drawer())
 function xd_face_z() = !is_undef($fz) && $fz[0] == cur_u() ? $fz[1] : xd_face_z_();
 function xd_face_z_() = let (H = drawer_height() - xh_m0 - xh_m1 - xh_mw, x2 = H / 4 - xh_w0, two = x2 >= 3.3, x = min(xf_len(xc_deep), two ? x2 : (H - xh_one - 3 * xh_w0 + xh_p - xf_p1) / 3),
-        b = side_z1() - xh_m1 - xh_w0 - x, a = side_z0 + xh_m0 + (two ? xh_w0 + x : xh_one))
-    concat([[a, xh_c(x, two ? 2 : 1)]], b - a > xh_far ? [[(a + b) / 2, xh_c(x)]] : [], [[b, xh_c(x)]]);
-xd_fz = [for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k)) [drawer_units(k), xd_face_z_()]];
+        b = side_z1() - xh_m1 - xh_w0 - x, a = side_z0 + xh_m0 + (two ? xh_w0 + x : xh_one), c = xh_c(x))      // (a lone hook is one of the pair's)
+    concat([[a, two ? c : [for (i = [0 : len(c) - 1]) i == 7 ? 1 : c[i]]]], b - a > xh_far ? [[(a + b) / 2, c]] : [], [[b, c]]);
+xd_fz = let (Q = [for (u = du_all) let ($u = u) [u, xd_face_z_()]]) [for (k = [0 : num_drawers - 1]) Q[du_of[k]]];
 // The keys: solid ribs of the side in pockets of the face, over its lowest pair of hooks and under and over its highest. The first two get longer with
 // every unit of the drawer's height. So a side that is too high or too low by a pair, upside down, or from a drawer of any other height meets solid face with one
 // of them while the hooks are still more than 2 mm from catching. (Every height from 4 to 20 units on every other: checks/check_heights.py.) Turned inside

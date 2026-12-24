@@ -1,4 +1,5 @@
-// From settings to meshes: OpenSCAD (WebAssembly) in workers. The page only uses Engine.load, prebuilt, view, part and stop, and never sees a worker.
+// From settings to meshes: OpenSCAD (WebAssembly) in workers. The page only uses Engine.setup, load, quick, view, likely, part and stop, and never sees a worker.
+// The picture (quick, view, likely) comes from render.js; the parts for printing are made here, each by an engine that starts from nothing.
 {
 'use strict';
 const BUILD = Date.now().toString(36);   // fresh worker script on each page load
@@ -6,23 +7,14 @@ const RECYCLE_AFTER = 6;                 // fresh worker every few renders, so o
 let files = null, wasmModule = null, wasmBytes = null, fonts = {};
 // Every worker holds an engine of its own; a touch device has little memory, so it gets one, and everything goes through it in turn.
 const TOUCH = navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches;
-// a pre-rendered mesh needs no engine: a worker of its own reads it and stops
-function prebuilt(mesh) {
-  return new Promise((resolve, reject) => {
-    const w = new Worker('worker.js?b=' + BUILD, { type: 'module' });
-    w.onmessage = e => { w.terminate(); if (e.data.type === 'error') reject(new Error(e.data.message)); else resolve(e.data); };
-    w.onerror = e => { w.terminate(); reject(new Error(e.message || 'the worker failed')); };
-    w.postMessage({ type: 'mesh', id: 1, mesh });
-  });
-}
-
-// The assembled view comes in PIECES (view_piece in gridfinidrawer.scad), the 3MF in parts; each goes to the next free worker.
+// The 3MF comes in parts; each goes to the next free worker.
 const PIECES = 8, POOL = TOUCH ? (Math.min(screen.width, screen.height) < 600 ? 2 : 4) : Math.max(1, Math.min(PIECES, (navigator.hardwareConcurrency || 4) - 1));
 let pool = [], queue = [];
 function stop() {
   for (const s of pool) { s.w.terminate(); if (s.job) s.job.reject(new Error('cancelled')); }
   for (const q of queue) q.reject(new Error('cancelled'));
   pool = []; queue = [];
+  Render.rest(false);
 }
 function poolWorker() {
   const s = { w: new Worker('worker.js?b=' + BUILD, { type: 'module' }), job: null, n: 0 };
@@ -54,53 +46,42 @@ function poolJob(msg) {
   feed();
   return p;
 }
-// The picture: defines (['name=value', ...]) in, {groups: [{rgba, position, normal}], box: [min, max], triangles, ms, log} out. A group is one color
-// tag of the model (paint.js: ofHex), so the page knows the pieces. quality: 'full' or 'fast' (a coarse one while dragging). Throws with .log.
-async function view(defs, quality) {
-  const t0 = performance.now();
-  let ms;
-  try { ms = await Promise.all(Array.from({ length: PIECES }, (_, i) => poolJob({ type: 'render', defines: [...defs, `view_piece=${i}`], format: 'off' }))); }
-  catch (e) { stop(); throw e; }
-  const box = [[0, 1, 2].map(d => Math.min(...ms.map(m => m.box[0][d]))), [0, 1, 2].map(d => Math.max(...ms.map(m => m.box[1][d])))];
-  const by = new Map();               // one mesh per color, as the view expects
-  for (const m of ms) for (const g of m.groups) { const k = g.rgba.join(); by.has(k) ? by.get(k).push(g) : by.set(k, [g]); }
-  const join = (gs, f) => { const o = new Float32Array(gs.reduce((a, g) => a + g[f].length, 0)); let p = 0; for (const g of gs) { o.set(g[f], p); p += g[f].length; } return o; };
-  const groups = [...by.values()].map(gs => gs.length === 1 ? gs[0] : { rgba: gs[0].rgba, position: join(gs, 'position'), normal: join(gs, 'normal') });
-  return { groups, box, triangles: ms.reduce((a, m) => a + m.triangles, 0), ms: performance.now() - t0, log: [...new Set(ms.flatMap(m => m.log))] };
-}
+// The picture: settings ({name: value}) in, a picture (render.js) out. quick: at once, or null; view: the one from OpenSCAD, throws with .log
+// WAIT: how long (ms) to wait for that one before a stretched one shows: a computer mostly has it by then
+const WAIT = TOUCH ? 0 : 40, quick = (settings, ready) => Render.quick(settings, ready), likely = list => Render.likely(list);
+function view(settings) { idle(); return Render.exact(settings); }
+// after parts have been built, their workers go
+let last = 0;
+function idle() { if (!queue.length && pool.length && pool.every(s => !s.job)) { for (const s of pool) s.w.terminate(); pool = []; } if (!pool.length) Render.rest(false); }
 
 // one part in its print position, as a binary STL: {bytes, log}
-const part = defs => poolJob({ type: 'render', defines: defs, format: 'binstl' });
+function part(defs) {
+  clearTimeout(last); Render.rest(true);
+  const p = poolJob({ type: 'render', defines: defs, format: 'binstl' }), done = () => { clearTimeout(last); last = setTimeout(idle, 1500); };
+  p.then(done, done);
+  return p;
+}
 
-async function fetchProgress(url, label, say) {
+// The engine's code is compiled while it comes in where the browser can do that, and the browser may keep the result for the next visit.
+async function code(url) {
+  if (WebAssembly.compileStreaming) try { return { module: await WebAssembly.compileStreaming(fetch(url)) }; } catch (_) { /* sent under another type: below */ }
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const total = Number(r.headers.get('content-length')) || 0;
-  if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
-  const reader = r.body.getReader();
-  const parts = []; let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value); got += value.length;
-    say(`${label} ${(got / 1e6).toFixed(1)}${total ? ' of ' + (total / 1e6).toFixed(1) : ''} MB`);
-  }
-  const out = new Uint8Array(got); let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
+  const bytes = await r.arrayBuffer();
+  return { module: await WebAssembly.compile(bytes), bytes };
 }
-
-// gets the engine; sources: {path: text}; say(text): progress
-async function load(sources, say) {
-  const [bytes, bold, regular] = await Promise.all([
-    fetchProgress('wasm/openscad.wasm', 'Loading the OpenSCAD engine', say),
-    fetch('fonts/LiberationSans-Bold.ttf').then(r => r.arrayBuffer()),
-    fetch('fonts/LiberationSans-Regular.ttf').then(r => r.arrayBuffer()),
-  ]);
-  say('Starting the OpenSCAD engine…');
-  files = sources; wasmBytes = bytes.buffer;
-  wasmModule = await WebAssembly.compile(bytes);
+// params: the model's settings (customizer.js); from here on quick() works, with the units built beforehand
+function setup(params) { Render.setup(params, Customizer.toScad); }
+// gets the engine; sources: {path: text}, model: the live view's own source; say(text): progress
+async function load(sources, model, say) {
+  say('Loading the OpenSCAD engine…');
+  const font = n => fetch(`fonts/${n}`).then(r => r.arrayBuffer());
+  const [c, bold, regular] = await Promise.all([code('wasm/openscad.wasm'), font('LiberationSans-Bold.ttf'), font('LiberationSans-Regular.ttf')]);
+  files = sources; wasmModule = c.module; wasmBytes = c.bytes;
   fonts = { 'LiberationSans-Bold.ttf': bold, 'LiberationSans-Regular.ttf': regular };
+  // Safari may not take a compiled module into a worker: then the bytes are needed after all
+  if (!wasmBytes) try { const ch = new MessageChannel(); ch.port1.postMessage(wasmModule); ch.port1.close(); } catch (_) { wasmBytes = await (await fetch('wasm/openscad.wasm')).arrayBuffer(); }
+  Render.load({ module: wasmModule, bytes: wasmBytes, model, fonts });
 }
-window.Engine = { load, prebuilt, view, part, stop };
+window.Engine = { WAIT, setup, load, quick, view, likely, part, stop };
 }

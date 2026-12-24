@@ -173,7 +173,7 @@ module label_insert_in_place() if (label_holder) {
     txt = lbl_text(is_undef($drawer_index) ? 0 : $drawer_index);
     translate([lbl_cx(), lbl_y0(), -lbl_d]) {
         color(pc("labels")) label_plate(txt);
-        color(pt("labels")) label_text_body(txt);
+        translate([0, vl ? view_apart : 0, 0]) color(pt("labels")) label_text_body(txt);      // (this frame's y is the cabinet's z: view_apart)
     }
 }
 

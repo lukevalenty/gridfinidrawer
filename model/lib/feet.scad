@@ -118,7 +118,7 @@ function ft_feet() = feet ? [for (x = ft_x(), y = ft_ys()) [x, y]] : [];
 // is y inside a foot's footprint (+ margin)? (side-by-side keys and other panel features keep out)
 // (large pads: only the stems sit in the bands; the legs are kept clear of the pockets in the free bands)
 function ft_blocks_band(b, m = 0.5) = feet && (ft_big()
-    ? len([for (f = ft_feet()) let (st = ft_stem(f)) if (st[2] < b[1] + m && st[3] > b[0] - m) 1]) > 0
+    ? len([for (st = is_undef(ft_stems_t) ? [for (f = ft_feet()) ft_stem(f)] : ft_stems_t) if (st[2] < b[1] + m && st[3] > b[0] - m) 1]) > 0
     : len([for (y = ft_ys()) if (y > b[0] - foot_d / 2 - m && y < b[1] + foot_d / 2 + m) y]) > 0);
 
 // socket profile (r, z) from the panel's underside (z = 0) up; e = radial offset (the foot adds foot_fit)
@@ -294,7 +294,8 @@ function ft_pad(st, stems, pk) = let (
         nl = len(lf) + len(lb),
         label = str(s > 0 ? "left " : "right ", st[1]))
     [concat([stem], lp), concat(sa, la), st, legs, label, nl == 0 ? "bar" : nl == 2 ? "T" : "L"];
-function ft_pads() = let (fs = ft_feet(), stems = [for (f = fs) ft_stem(f)], pk = ft_pockets(stems))
+// (ft_stems_t, ft_pads_t: worked out once, in lib/joints_cabinet.scad, as soon as all they need is known)
+function ft_pads() = !is_undef(ft_pads_t) ? ft_pads_t : let (fs = ft_feet(), stems = is_undef(ft_stems_t) ? [for (f = fs) ft_stem(f)] : ft_stems_t, pk = ft_pockets(stems))
     [for (st = stems) if (ft_stem_ok(st)) ft_pad(st, stems, pk)];
 // outline area (mm²): the rectangles, less each leg's overlap with the stem, less the corner rounds
 function ft_pad_area(p) = let (st = p[2], legs = [for (l = p[3]) if (l[1] > 0) l], w = ft_umax() - ft_us())

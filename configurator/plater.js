@@ -419,14 +419,15 @@ function partsPlan(p, opts) {
 function layout(plan, meshes, bed, extra) {
   extra = extra || {};
   // filaments, in order of first use: [Filaments.get(code)]
-  const fils = (extra.order || []).map(Filaments.get);
-  const fil = (part, piece) => {
-    const o = Paint.ofPart(part, piece), code = Paint.filament(extra.paint || {}, o.k, o.what, extra.bed);
+  // extra.job (Planner.file): plates already packed for this printer, and which filament each part takes there
+  const job = extra.job, fils = ((job || extra).order || []).map(Filaments.get);
+  const fil = (part, piece, at, sub) => {
+    const o = Paint.ofPart(part, piece), code = job ? (sub === undefined ? job.parts[at].body : job.parts[at].subs[sub]) : Paint.filament(extra.paint || {}, o.k, o.what, extra.bed);
     let i = fils.findIndex(f => f.code === code);
     if (i < 0) i = fils.push(Filaments.get(code)) - 1;
     return i + 1;
   };
-  const ext = plan.map(e => fil(e.part, e.piece)), subExt = plan.map(e => (e.subs || []).map(sb => fil(sb.part, e.piece)));
+  const ext = plan.map((e, i) => fil(e.part, e.piece, i)), subExt = plan.map((e, i) => (e.subs || []).map((sb, k) => fil(sb.part, e.piece, i, k)));
   const box = s => { const m = meshes[s.ref].size, r = s.rot === 90; return { x: s.x, y: s.y, w: m[r ? 1 : 0], d: m[r ? 0 : 1] }; };
   const plates = [], instances = [], towers = [], noTower = [], over = [];
   const put = (pl, f) => {
@@ -458,7 +459,8 @@ function layout(plan, meshes, bed, extra) {
     alt.plates.forEach(pl => put(pl, f));
     return [];
   };
-  fils.slice().forEach((fl, k) => {
+  if (job) job.plates.forEach(p => put(p.items, ext[p.items[0].ref]));
+  else fils.slice().forEach((fl, k) => {
     const f = k + 1;
     let items = [];
     plan.forEach((e, i) => { if (ext[i] === f) for (let q = 0; q < e.qty; q++) items.push({ w: meshes[i].size[0], d: meshes[i].size[1], ref: i }); });
@@ -474,7 +476,7 @@ function layout(plan, meshes, bed, extra) {
       items.splice(items.findIndex(it => it.ref === ref), 1);
     }
   });
-  plates.forEach((p, i) => { p.name = `${i + 1} · ${p.material}${fils[p.fil - 1].family === 'TPU' ? ' feet' : ''}`; });
+  plates.forEach((p, i) => { p.name = job ? job.plates[i].name : `${i + 1} · ${p.material}${fils[p.fil - 1].family === 'TPU' ? ' feet' : ''}`; });
   const oversize = over.map(i => plan[i].name);
   const subNo = (part, sub) => { const i = plan.findIndex(e => e.part === part); return subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)]; };
   const filsOf = re => [...new Set(plan.flatMap((e, i) => (e.subs || []).flatMap((sb, k) => re.test(sb.part) ? [subExt[i][k]] : [])))].sort((x, y) => x - y), inkFils = filsOf(/_(jmarks|names)$/), leverFils = filsOf(/_lever$/);

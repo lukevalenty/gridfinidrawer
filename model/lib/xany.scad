@@ -30,8 +30,8 @@ xa_pin = xa_b - xa_fit + 0.1;           // xc_pinch = 1 draws the hooks bent by 
 // A pair: T where the tooth catches, vt the hooks' tips, h their height. (A list in the same order as in lib/xclip.scad: 0 depth r, 1 T, 2 vt, 5 h, 7 hooks, 8 the spring's root, 10 p0.)
 // What the bent spring says about the post and the slot costs time to work out, so every kind of pair does it once and carries it along: 12 turn per mm, 13 where the post
 // meets the head, 14 the post's half width at v = 0 and up there, 15 the panel's half width under it, 16 the same along the slot. Make the kinds once, at the top of a file.
-function xa(T, vt, h) = let (a = xa_(T, vt, h), b = concat(a, [xa_k1_(a)]), c = concat(b, [xa_pv_(b)]), d = concat(c, [[xa_hw_(c, 0), xa_hw_(c, c[13])]]))
-    concat(d, [xa_neck_(d, -0.17), [for (v = xa_nv) xa_neck_(d, v)]]);
+function xa(T, vt, h) = let (a = xa_(T, vt, h), b = concat(a, [xa_k1_(a)]), e = xa_end(b, xa_go * xa_k1(b)), c = concat(b, [xa_put(e, b, [xa_L(b), b[2] - 0.6])[1]]), d = concat(c, [[xa_hw_(c, 0, e), xa_hw_(c, c[13], e)]]))      // e: the spring's end when the head meets the post
+    concat(d, [xa_neck_(d, -0.17, e), [for (v = xa_nv) xa_neck_(d, v, e)]]);
 function xa_high(c, h) = [for (i = [0 : 1 : len(c) - 1]) i == 5 ? h : c[i]];        // the same kind, another height: nothing to work out again
 xa_nv = [-0.17, -xa_r / 3, -2 * xa_r / 3, -xa_r + 0.5];
 function xa_(T, vt, h) = [xa_r, T, vt, xa_st + xa_g + xa_t, xa_b, h, 0, 2, xa_p0 + xa_b - xa_fit + xa_st + 0.7 + xa_X, xa_t, xa_p0, [T, T]];
@@ -46,20 +46,21 @@ xa_fn = 8;                              // segments of the small roundings (radi
 function xa_nn(k) = k == 0 ? 1 : 14; function xa_deg(a) = a * 180 / PI;
 // Drawn bent, the spring is a beam under a side force at the tooth, and the head turns with its end. Its middle line from the root: [u, v, turned by]; k: turn per mm at the root
 function xa_line(c, k) = let (n = xa_nn(k), x1 = xa_x2(c) + xa_t / 2, y0 = xa_yb(c, c[8]) + xa_t / 2, y1 = xa_yb(c, x1) + xa_t / 2, y2 = -xa_up - xa_br)
-    xa_walk([[c[8], y0, 0]], 1, k, [(x1 - c[8]) / n, (y1 - y0) / n], [0, (y2 - y1) / n], [y0, y1], c[1], n);
-function xa_walk(o, i, k, d1, d2, y, T, n) = i > 2 * n ? o : let (leg = i > n, d = leg ? d2 : d1, p = o[len(o) - 1], yy = (leg ? y[1] + (i - n - 0.5) * d[1] : y[0] + (i - 0.5) * d[1]),
-        da = k * norm(d) * (T - yy) / (T - y[0]), a = xa_deg(p[2] + da / 2)) xa_walk(concat(o, [[p[0] + d[0] * cos(a) - d[1] * sin(a), p[1] + d[0] * sin(a) + d[1] * cos(a), p[2] + da]]), i + 1, k, d1, d2, y, T, n);
+    xa_walk([c[8], y0, 0], k, [(x1 - c[8]) / n, (y1 - y0) / n], [0, (y2 - y1) / n], [y0, y1], c[1], n);
+function xa_walk(p0, k, d1, d2, y, T, n) = [for (i = 0, p = p0; i <= 2 * n; i = i + 1, p = i > 2 * n ? p : let (leg = i > n, d = leg ? d2 : d1, yy = (leg ? y[1] + (i - n - 0.5) * d[1] : y[0] + (i - 0.5) * d[1]),
+        da = k * norm(d) * (T - yy) / (T - y[0]), a = xa_deg(p[2] + da / 2)) [p[0] + d[0] * cos(a) - d[1] * sin(a), p[1] + d[0] * sin(a) + d[1] * cos(a), p[2] + da]) p];
 function xa_e0(c) = [xa_x2(c) + xa_t / 2, -xa_up - xa_br];  // where the spring ends in the head
-function xa_move(c, k, p) = let (L = xa_line(c, k), e = L[len(L) - 1], q = p - xa_e0(c), a = xa_deg(e[2])) [e[0] + q[0] * cos(a) - q[1] * sin(a), e[1] + q[0] * sin(a) + q[1] * cos(a)];
+function xa_end(c, k) = let (L = xa_line(c, k)) L[len(L) - 1];
+function xa_put(e, c, p) = let (q = p - xa_e0(c), a = xa_deg(e[2])) [e[0] + q[0] * cos(a) - q[1] * sin(a), e[1] + q[0] * sin(a) + q[1] * cos(a)];
+function xa_move(c, k, p) = xa_put(xa_end(c, k), c, p);
 function xa_k1(c) = c[12];
 function xa_k1_(c) = 0.001 / (xa_S(c) + xa_b - xa_move(c, 0.001, [xa_S(c) + xa_b, c[1]])[0]);            // turn per mm of the tooth's travel
-// a straight face of the bent head that runs through p and q when at rest: where it is at height v
-function xa_face(c, p, q, v, s) = let (k = s * xa_k1(c), a = xa_move(c, k, p), b = xa_move(c, k, q)) a[0] + (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]);
-function xa_back(c, v, s) = xa_face(c, [xa_L(c), 0], [xa_L(c), c[2] - 0.6], v, s);
-function xa_pv(c) = c[13];
-function xa_pv_(c) = xa_move(c, xa_go * xa_k1(c), [xa_L(c), c[2] - 0.6])[1];                    // the post meets the head's back here
-function xa_hw_(c, v) = xa_back(c, v, xa_go) - 0.12 * (1 - v / xa_pv(c));                       // half width of the post ...
-function xa_neck_(c, v) = min(xa_x2(c) - 0.25, xa_face(c, [xa_x2(c), -xa_up], [xa_x2(c), -c[0] + 1.5], v, xa_go) - 0.2);  // ... and of the panel under it
+// a straight face of the bent head that runs through p and q when at rest: where it is at height v (e: the spring's end)
+function xa_face(c, p, q, v, e) = let (a = xa_put(e, c, p), b = xa_put(e, c, q)) a[0] + (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]);
+function xa_back(c, v, e) = xa_face(c, [xa_L(c), 0], [xa_L(c), c[2] - 0.6], v, e);
+function xa_pv(c) = c[13];                                   // the post meets the head's back here
+function xa_hw_(c, v, e) = xa_back(c, v, e) - 0.12 * (1 - v / xa_pv(c));                       // half width of the post ...
+function xa_neck_(c, v, e) = min(xa_x2(c) - 0.25, xa_face(c, [xa_x2(c), -xa_up], [xa_x2(c), -c[0] + 1.5], v, e) - 0.2);  // ... and of the panel under it
 module xa_post_2d(c) let (p = c[13], a = c[14][0], b = c[14][1], e = c[15])
     polygon([[-e, -0.9], [e, -0.9], [e, -0.15], [a, -0.15], [a, 0], [b, p], [b - 0.3, p + 0.4], [0.3 - b, p + 0.4], [-b, p], [-a, 0], [-a, -0.15], [-e, -0.15]]);
 module xa_spring_2d(c, k) let (L = xa_line(c, k), h = xa_t / 2, n = xa_nn(k), B = [for (i = [n : 2 * n]) L[i]], s = atan((xa_dn[1] - xa_dn[0]) / (c[8] - xa_x2(c)))) difference() {

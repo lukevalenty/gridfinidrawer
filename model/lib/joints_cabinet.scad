@@ -33,6 +33,9 @@ xj_hl = [3.4, 4.4];                     // top, where even the pocket has to go 
 
 // ---- places along the walls' top and bottom edge
 xj_big = feet && ft_big();
+ft_stems_t = xj_big ? [for (f = ft_feet()) ft_stem(f)] : [];
+sbs_key_yt = sbs_key_y_();
+ft_pads_t = xj_big ? ft_pads() : [];      // (these are asked for again and again)
 xj_pads = xj_big ? [for (p = ft_pads()) if (p[2][0] > 0) p] : [];                                      // left wall
 xj_rnd = feet && !xj_big ? [for (y = ft_ys()) y] : [];
 // what stands across the edge: [from, to], with solid beside it. Top: recesses for the feet of the next cabinet. Bottom: the feet's anchors (a large foot's seat is so shallow that a pocket passes over it)

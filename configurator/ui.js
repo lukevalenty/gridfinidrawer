@@ -27,6 +27,7 @@ function show(n, keepPlace) {
   if (!keepPlace) $('panes').scrollTop = 0;
   if (n === 'Print') { parts(); G.showPlan(); }
   if (n === 'Designs') Designs.render();
+  G.on.tab(n);
 }
 for (const k of TABS) $('t-' + k).addEventListener('click', () => show(k));
 $('tabs').addEventListener('keydown', e => {
@@ -263,6 +264,6 @@ G.on.changed = refresh;
 G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.ready = () => { ready = true; refresh(); Designs.fromAddress(); };
-window.UI = { show, refresh, get tab() { return tab; } };
+window.UI = { show, refresh, stepper, get tab() { return tab; } };
 show('Start');
 }

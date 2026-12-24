@@ -70,7 +70,8 @@ function wl_m2(g) = max([for (d = g[14]) d[9][0]]) + wl_clear;
 // one height for the words on slider, groove and drawer side: in one line the tail of a g stays 0.8 clear of the groove's lower rail; two lines sit in the middle between the rails
 function wl_mid(g, d) = wl_one(g, d) ? d[5] + 0.87 + 0.7 * (wl_small(d) ? wl_H : wl_R) : (d[5] + d[6]) / 2;
 // flat words: al = left, right, center; v = base line
-module wl_t(t, s, u, v, al = "left") translate([u, v]) offset(max(0, (wl_bold - 0.155 * s) / 2)) text(t, size = s, font = wl_font, spacing = wl_track, halign = al, $fn = 32);
+module wl_t(t, s, u, v, al = "left") let (n = is_undef($wl_fn) ? 32 : $wl_fn) translate([u, v]) wl_fat(max(0, (wl_bold - 0.155 * s) / 2)) text(t, size = s, font = wl_font, spacing = wl_track, halign = al, $fn = n);      // ($wl_fn: coarser, 3D view only)
+module wl_fat(r) if (is_undef($wl_fn)) offset(r) children(); else if (r > 0.02) offset(delta = r) children(); else children();
 module wl_lines(L, s, u, vc, al = "left") let (h = (0.956 + wl_pitch * (len(L) - 1)) * s) for (i = [0 : len(L) - 1]) wl_t(L[i], s, u, vc + h / 2 - 0.956 * s - i * wl_pitch * s, al);
 module wl_box(u0, v0, u1, v1) if (abs(u1 - u0) > 0.1 && v1 > v0) translate([min(u0, u1), v0]) square([abs(u1 - u0), v1 - v0]);
 // a word that sits in the middle of the front line, seen with the front toward the reader
@@ -79,7 +80,7 @@ module wl_frontline(a, b, y) let (w = wl_w(wl_word("front"), wl_H) / 2 + 2.5, c 
     if (c - w - a > 3) { wl_box(a, y - 0.4, c - w, y + 0.4); wl_box(c + w, y - 0.4, b, y + 0.4); }
 }
 // a face of the part: o = origin, u = to the reader's right, v = up, w = out of the part
-module wl_on(o, u, v, w, deep, colour) multmatrix([for (i = [0 : 2]) [u[i], v[i], w[i], o[i]]]) translate([0, 0, -deep]) linear_extrude(deep + (colour == "one" ? 1 : 0)) children();
+module wl_on(o, u, v, w, deep, colour) multmatrix([for (i = [0 : 2]) [u[i], v[i], w[i], o[i]]]) translate([0, 0, is_undef($wl_hover) ? -deep : 0.01]) linear_extrude(is_undef($wl_hover) ? deep + (colour == "one" ? 1 : 0) : 0.02) children();      // ($wl_hover, 3D view only: just over the face)
 module wl_edge(w) wl_t(wl_word(w), wl_H, 0, 1.55, "center");          // on the 6 mm strip under the floor's edge
 // left parts as they are; right parts: the layout mirrored, the letters not
 function wl_al(m) = m > 0 ? "left" : "right";

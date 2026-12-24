@@ -82,7 +82,8 @@ sbs_round = 0.6;                                  // key corner radius, clears t
 // behind the lock's band reach onto it). Of the free lines: the first and the last, and
 // on cabinets 6 or more units deep one near the middle too; sbs_mid_keys: all of them.
 function sbs_free() = [for (k = [1 : 1 : grid_depth - 1]) if (!(lk_on() && k == 1) && !ft_blocks_band([k * gu - 8.55, k * gu + 8.55])) k * gu];
-function sbs_key_y() = let (f = sbs_free(), n = len(f), m = n > 0 ? (f[0] + f[n - 1]) / 2 : 0, d = [for (y = f) abs(y - m)])
+function sbs_key_y() = is_undef(sbs_key_yt) ? sbs_key_y_() : sbs_key_yt;      // (sbs_key_yt: worked out once, in lib/joints_cabinet.scad)
+function sbs_key_y_() = let (f = sbs_free(), n = len(f), m = n > 0 ? (f[0] + f[n - 1]) / 2 : 0, d = [for (y = f) abs(y - m)])
     n <= 2 || sbs_mid_keys ? f : [for (i = [0 : n - 1]) if (i == 0 || i == n - 1 || (grid_depth >= 6 && i == search(min(d), d)[0])) f[i]];
 function sbs_tall_y() = sbs_top_keys && sbs_bottom_keys ? sbs_key_y() : [];      // tall keys
 

@@ -1,6 +1,8 @@
 # made by configurator/build.sh
 configurator/scad.json
-configurator/presets/
+configurator/units.json
+configurator/units_more.json
+model/view/
 # made by the checks
 checks/results/
 __pycache__/

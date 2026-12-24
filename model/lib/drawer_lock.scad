@@ -206,13 +206,14 @@ module lb_slot2(x0) let (ta = tan(lb_a), zs = lg_n0 + lb_L - 0.3, xs = x0 - lg_n
     polygon([[xl, zs], [xs, zs], [xt, zt], [xt, lb_z0], [xt, -3], [lip + 0.4, -3], [lip + 0.4, lb_z0], [lip, lb_z0 + 0.4], [lip, zl - 0.2], [lip + 0.2, zl], [xr, zl],
              [xr, zu], [xu, zu], [xu - (lb_tip - zu) / ta, lb_tip], [xu - (lb_tip - zu) / ta, 9], [xl, 9]]);
 // one step of the rounded edges: d(i) for layer i of n
-lb_gn = round(lb_gr / 0.2); function lb_gd(i) = lb_gr - sqrt(max(0, lb_gr * lb_gr - pow(lb_gr - (i + 0.5) * 0.2, 2)));
+lb_gs = vl ? 0.4 : 0.2;                         // (the light view: two layers in one)
+lb_gn = round(lb_gr / lb_gs); function lb_gd(i) = lb_gr - sqrt(max(0, lb_gr * lb_gr - pow(lb_gr - (i + 0.5) * lb_gs, 2)));
 module lb_grip_2d(d) offset(r = 1.8) offset(delta = -1.8 - d) translate([lb_gx0, 0]) square([lb_gx1 - lb_gx0, lb_gz]);
 module lb_grip() intersection() {
     union() {
         for (i = [0 : lb_gn - 1]) {
-            lk_xz(lb_yf + i * 0.2, lb_yf + (i + 1) * 0.2 + 0.001) lb_grip_2d(lb_gd(i));
-            lk_xz(lb_yr - (i + 1) * 0.2 - 0.001, lb_yr - i * 0.2) lb_grip_2d(lb_gd(i));
+            lk_xz(lb_yf + i * lb_gs, lb_yf + (i + 1) * lb_gs + 0.001) lb_grip_2d(lb_gd(i));
+            lk_xz(lb_yr - (i + 1) * lb_gs - 0.001, lb_yr - i * lb_gs) lb_grip_2d(lb_gd(i));
         }
         lk_xz(lb_yf + lb_gr, lb_yr - lb_gr) lb_grip_2d(0);
     }
@@ -253,8 +254,8 @@ module lb_body() let (xs0 = ll_xs()[1] + lb_e1 + ll_w / 2 + 0.35, xs1 = ll_xs()[
     // scoop, its edges rounded front and back (0.2 mm steps = the print layers)
     lk_xz(lb_yf - 1, lb_yr + 1) lb_scoop_2d();
     for (i = [0 : lb_gn - 1]) let (d = lb_gd(i)) {
-        lk_xz(lb_yf + i * 0.2 - 0.001, lb_yf + (i + 1) * 0.2) lb_scoop_2d(d);
-        lk_xz(lb_yr - (i + 1) * 0.2, lb_yr - i * 0.2 + 0.001) lb_scoop_2d(d);
+        lk_xz(lb_yf + i * lb_gs - 0.001, lb_yf + (i + 1) * lb_gs) lb_scoop_2d(d);
+        lk_xz(lb_yr - (i + 1) * lb_gs, lb_yr - i * lb_gs + 0.001) lb_scoop_2d(d);
     }
     // click track in the back face (depths are whole layers): pockets for LOCK and UNLOCK, a ridge each side
     let (hw = 1.15, rw = 0.6, tr = 0.6, pk = 0.2, a = u - lb_S)
@@ -262,7 +263,7 @@ module lb_body() let (xs0 = ll_xs()[1] + lb_e1 + ll_w / 2 + 0.35, xs1 = ll_xs()[
             [a + hw + rw, tr], [u - hw - rw, tr], [u - hw - rw, lt_ridge], [u - hw, lt_ridge], [u - hw, pk], [u + hw, pk], [u + hw, lt_ridge], [u + hw + rw, lt_ridge],
             [u + hw + rw, tr], [u + lb_e1 + 2.2, tr], [u + lb_e1 + 2.2, 10]]);
     // its name, on the back (hidden in the channel)
-    if (assembly_marks) place([lg_xs()[1] + 19, lb_yr, 3.2], neg(X), Z, Y) model_words("lock_bar", 0, "one");
+    if (assembly_marks && !vl) place([lg_xs()[1] + 19, lb_yr, 3.2], neg(X), Z, Y) model_words("lock_bar", 0, "one");
     if (lock_marks != "none" && lock_marks_place == "front") lb_words();
 }
 module lb_words() if (lock_marks_style == "words") { lb_word("LOCK", face_cx + 13.3, 9.4); lb_word("UNLOCK", face_cx - 25.4, 11.2); }
@@ -378,10 +379,10 @@ module drawer_lock_top_blank() {}
 module drawer_lock_top_cut() if (lk_on()) { lk_top_cut(); if (lock_marks != "none" && lock_marks_place == "top") lt_marks(1); }
 module drawer_lock_top_add() if (lk_on()) lk_tongue_bump();
 module drawer_lock_bottom_cut() if (lk_on()) lk_bottom_cut();
-module drawer_lock_assembly() if (lk_on() && drawer_lock_shown) let (s = lk_view_open() ? lb_S : 0) {
+module drawer_lock_assembly() if (lk_on() && drawer_lock_shown) let (s = lk_view_open() ? lb_S : 0, $wl_fn = vl ? 8 : undef) {
     color("#e2b13c") translate([0, 0, lb_lift(s)]) lp_portal();
-    color("#c0392b") lb_bar(s);
-    if (lock_marks == "inlay") color(pu(lock_marks_place == "top" ? "cabinet_top" : "lock_bar")) if (lock_marks_place == "top") lt_marks(); else translate([s, 0, cab_z1]) lb_marks();
+    vl_up(1) color("#c0392b") lb_bar(s);
+    if (lock_marks == "inlay") vl_up(2) color(pu(lock_marks_place == "top" ? "cabinet_top" : "lock_bar")) if (lock_marks_place == "top") lt_marks(); else translate([s, 0, cab_z1]) lb_marks();
 }
 // portal on its back (y = lk_y1 down); bar on its front face
 M_portal = [[1, 0, 0, -lk_x0], [0, 0, 1, -lk_z0()], [0, -1, 0, lk_y1], [0, 0, 0, 1]];

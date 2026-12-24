@@ -2,7 +2,7 @@
 
 Before you send a change:
 
-1. Run `configurator/build.sh --fast`. It bundles the model and checks the old share links.
+1. Run `configurator/build.sh`. It bundles the model and checks the old share links.
 2. Run `node configurator/tests/open_page.js picture.jpg`. It opens the page in headless Chrome, waits for the first cabinet, and saves a picture. It needs Node 22 or later. Set `CHROME` if Chrome is somewhere unusual.
 3. If you changed a joint, run the [geometry checks](checks/README.md) for a small cabinet, and compare the result with the one from before your change.
 

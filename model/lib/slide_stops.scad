@@ -72,9 +72,12 @@ function ts_slope(b, u, f) = let (m = ts_m(b), v = max(0, min(u, m[5]))) (1 - f)
 function ts_rise(b, u, f) = let (m = ts_m(b), l = m[5], v = max(0, min(u, l))) (1 - f) * m[4] * (v * v / 2 - v * v * v / (6 * m[6])) + max(0, u - l) * ts_slope(b, l, f);
 // The sums above, worked out once per drawer (ts_T) and handed on in $ts, with the drawer's units, by in_drawer() and by ts_cut() and ts_levers().
 // Everything here asks for them hundreds of times: without this a slider takes ten times as long.
-function ts_sums(b) = [ts_p_(b), ts_hh_(b), ts_h_(b), ts_n0_(b), ts_p_(b) / ts_K(ts_L(b)), ts_L(b) - ts_a(ts_L(b)), ts_L(b)];
+function ts_sums(b) = let (L = ts_L(b), a = ts_a(L), K = ts_K(L), H = ts_half(b), p = min(H * (b ? 0.42 : 0.44), 2 * ts_strain * K / 1.2), hh = min(H - p, 6.5), h = max(1.2, min(1.8, 2 * ts_strain * K / p)))
+    [p, hh, h, hh - h, p / K, L - a, L];      // (as ts_p_, ts_hh_, ts_h_ and ts_n0_, each worked out once)
 function ts_known() = !is_undef($ts) && $ts[2] == cur_u();
-function ts_both() = let ($ts = undef, a = [ts_sums(false), ts_sums(true), cur_u()]) concat(a, [ts_zd1_(), ts_zd0_(), ts_zw0_(), ts_ftip_(), ts_btip_(), ts_arm_c(), ts_strap_()]);
+function ts_both() = ts_known() ? $ts : ts_both_();
+function ts_both_() = let ($ts = undef, F = ts_sums(false), B = ts_sums(true), z1 = ts_zd1_(), tip = ts_ftip_(), arm = tip - ts_a(F[6]))
+    [F, B, cur_u(), z1, z1 - F[0] - ts_side, z1 + ts_rib() + B[0] + ts_side, tip, ts_btip_(), arm, min(arm + 1, max(ts_strap_min, arm - ts_strap_len))];
 function ts_m(b) = ts_known() ? $ts[b ? 1 : 0] : ts_sums(b);
 function ts_p(b) = ts_m(b)[0];
 function ts_hh(b) = ts_m(b)[1];
@@ -246,4 +249,4 @@ module ts_bump(b, stop, dir, z_lever, z_far, h) linear_extrude(h)
 module ts_drawer_bump() if (sk) sk_rail(false); else translate([0, 0, -eps]) ts_bump(false, ts_drawer_y(), 1, ts_zd0() + ts_side, ts_zd1() - ts_side, ts_bump_d);
 module ts_wall_bump() if (sk) sk_rail(true); else translate([0, 0, -eps]) ts_bump(true, ts_wall_y(), -1, ts_zw0() - ts_side, ts_zw1() + ts_side, ts_bump_w);
 // one table for each drawer (down here, where everything it needs is known)
-ts_T = [for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k), $ts = undef) ts_both()];
+ts_T = let (Q = [for (u = du_all) let ($u = u, $ts = undef) ts_both_()]) [for (k = [0 : num_drawers - 1]) Q[du_of[k]]];
