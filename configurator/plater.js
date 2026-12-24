@@ -464,7 +464,7 @@ function layout(plan, meshes, bed, extra) {
   const box = s => { const m = meshes[s.ref].size, r = s.rot === 90; return { x: s.x, y: s.y, w: m[r ? 1 : 0], d: m[r ? 0 : 1] }; };
   const plates = [], instances = [], towers = [], noTower = [], twoColors = [], over = [];
   const put = (pl, f) => {
-    const i = plates.length, multi = pl.some(s => subExt[s.ref].some(x => x !== f)), t = towerSpot(pl.map(box), bed) || (multi && towerInside(pl.map(s => ({ ...s, mesh: meshes[s.ref] })), bed));
+    const i = plates.length, multi = pl.some(s => ext[s.ref] !== f || subExt[s.ref].some(x => x !== f)), t = towerSpot(pl.map(box), bed) || (multi && towerInside(pl.map(s => ({ ...s, mesh: meshes[s.ref] })), bed));
     const used = new Set([f]);
     plates.push({ fil: f, parts: {} }); towers.push(t || [15, 15]);
     if (multi && !t) noTower.push(i);

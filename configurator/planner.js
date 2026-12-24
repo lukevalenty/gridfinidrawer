@@ -13,6 +13,7 @@ const USABLE = 950, MARGIN = 1.05;             // grams counted on per 1 kg spoo
 const LEAST = 15, SHARE = 0.03;                // a suggestion must save this many minutes and this share of the time
 // what a plan costs besides its length, in minutes: a spool changed later on, one loaded at the start, a plate, a minute of uneven finishing, a minute a printer stands waiting
 const W = { wait: 0.02, spool: 3, first: 0.3, plate: 1, uneven: 0.01, cabinet: 0.08, stay: 1.5, wander: 6, short: 60 };
+const FEWEST = 180;                            // the same for a plate when the goal is few plates (input.goal: 'plates'): one plate less may cost this many minutes
 
 const label = c => Filaments.get(c).label, clone = o => JSON.parse(JSON.stringify(o));
 const owned = (input, c) => { const n = (input.spools || {})[c]; return n === undefined ? (/^#(000000|ffffff)$/i.test(Filaments.get(c).hex) && Filaments.get(c).family !== 'TPU' ? 2 : 1) : n; };
@@ -131,6 +132,8 @@ function prepare(input) {
   parts.forEach((e, i) => { if (e.feetIn) { const best = allowed[i].filter(p => (Fit.BEDS[P[p].bed].auto || {}).feet_style === 'printed'); if (best.length) allowed[i] = best; } });
   const T = { input, N, P, parts, classes, cls, codes, type, places, goes, tokens, byCode, have, need, plus, cap, allowed, why, holds, contents: new Map(), okP: allowed.map(a => P.map((p, k) => a.includes(k))), nT: tokens.length };
   T.todo = parts.map((e, i) => i).filter(i => allowed[i].length);
+  // parts of different colors may share a plate if they are of one kind of plastic and none is or holds rubber
+  T.solid = classes.map(c => c.parts.map((x, i) => parts[i].feetIn || [x.body, ...x.subs.filter(Boolean)].some(q => Filaments.get(q).family === 'TPU') ? '' : Filaments.get(x.body).family));
   return T;
 }
 function plateOf(cl, list) { return TimeModel.plate(cl.bed, list.map(([i, q]) => ({ c: cl.parts[i].c, q, body: cl.parts[i].body, subs: cl.parts[i].subs }))); }
@@ -152,7 +155,7 @@ function onPrinter(T, c, p, tries = 6) {
   if (r === undefined || (r === null && tries > 6)) {
     const cl = T.classes[k], first = cl.parts[c.list[0][0]].body;
     r = null;
-    if (c.list.every(([i]) => cl.parts[i].body === first)) {
+    if (c.list.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][c.list[0][0]]))) {
       const F = [...new Set(c.list.flatMap(([i]) => cl.parts[i].F))];
       if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q]), F.length > 1, tries)) {
         const m = plateOf(cl, c.list), b = T.codes.indexOf(first);
@@ -264,7 +267,7 @@ function run(T, list, skip, out, home) {
   let M = 0, un = 0;
   for (let p = 0; p < nP; p++) if (ready[p] > M) M = ready[p];
   for (let p = 0; p < nP; p++) if (!P[p].off) un += M - Math.max(0, ready[p]);
-  let cost = M + extra + W.plate * list.length + W.uneven * un;
+  let cost = M + extra + (input.goal === 'plates' ? FEWEST : W.plate) * list.length + W.uneven * un;
   if (N > 1) { const d = finished(T, list, ends); if (out) out.done = d; let s = 0; for (const x of d) s += x; cost += W.cabinet * s / N; }
   run.M = M; run.miss = miss;       // miss: filaments that found no place; such a plan cannot be printed
   if (out) { out.M = M; out.moved = moved; out.ready = ready; out.left = left; if (N === 1) out.done = [M]; }
@@ -349,7 +352,7 @@ function anneal(T, start, opts) {
   const rnd = random(opts.seed || 7), home = opts.home || null, pick = n => Math.floor(rnd() * n), nP = T.P.length, body = c => T.classes[0].parts[c.list[0][0]].body;
   let cur = start.list, skip = start.skip || null, cost = run(T, cur, skip, null, home), best = { list: cur, skip, cost }, i = 0;
   const cap = opts.keep && !run.miss ? run.M + 0.5 : Infinity;          // never longer than the plan it starts from
-  const total = opts.steps, hot = opts.hot * Math.max(60, cost), cold = 0.4, extras = T.tokens.map((t, k) => k).filter(k => T.tokens[k].fix);
+  const total = opts.steps, hot = opts.hot * Math.max(60, cost - (T.input.goal === 'plates' ? FEWEST * 0.8 * cur.length : 0)), cold = 0.4, extras = T.tokens.map((t, k) => k).filter(k => T.tokens[k].fix);
   const add = (c, i, d) => { const l = c.list.map(x => x.slice()), e = l.find(x => x[0] === i); if (e) e[1] += d; else l.push([i, d]); return l.some(x => x[1] > 0) ? content(T, l) : null; };
   function change() {
     const n = cur.length, l = cur.slice(), m = rnd(), a = pick(n), A = l[a];
@@ -375,8 +378,8 @@ function anneal(T, start, opts) {
       const x = add(A.c, i, -1); if (!onPrinter(T, x, A.p)) return null;
       l[a] = { p: A.p, c: x }; l.splice(pick(n + 1), 0, { p, c }); return l;
     }
-    // a part, or several of it, to another plate of its color, or two parts change plates
-    const mates = []; for (let j = 0; j < n; j++) if (j !== a && body(l[j].c) === body(A.c)) mates.push(j);
+    // a part, or several of it, to another plate, mostly one of its color, or two parts change plates
+    const any = rnd() < (T.input.goal === 'plates' ? 0.6 : 0.25), mates = []; for (let j = 0; j < n; j++) if (j !== a && (any || body(l[j].c) === body(A.c))) mates.push(j);
     if (!mates.length) return null;
     const b = mates[pick(mates.length)], B = l[b];
     if (m < 0.80) {
@@ -452,7 +455,7 @@ function describe(T, sol) {
     seen[base] = (seen[base] || 0) + 1;
     
     q.idle += Math.max(0, x.start - (q.plates.length ? x.before + CHANGE : 0)); q.minutes = r1(x.end);
-    q.plates.push({ no: 0, of: 0, name: '', key: base + (seen[base] > 1 ? '#' + seen[base] : ''), body: codes[x.r.F[0]], start: r1(x.start), end: r1(x.end), minutes: r1(x.end - x.start), grams: g,
+    q.plates.push({ no: 0, of: 0, name: '', key: base + (seen[base] > 1 ? '#' + seen[base] : ''), body: codes[x.r.F[0]], colors: [...new Set(x.c.list.map(([i]) => cl.parts[i].body))], start: r1(x.start), end: r1(x.end), minutes: r1(x.end - x.start), grams: g,
       fils: x.r.F.map(f => ({ code: codes[f], place: (x.uses.find(u => tokens[u.t].f === f) || { place: 0 }).place })), parts: x.c.list.map(([i, n]) => ({ id: parts[i].id, name: parts[i].name, qty: n })),
       items: lay.items.map(s => ({ id: parts[x.c.list[s.ref][0]].id, x: s.x, y: s.y, rot: s.rot })), tower: lay.tower, turn: x.turn, cabinets: [...x.cab].sort((a, b) => a - b), before: x.steps,
       runsOut: x.dry ? { code: codes[x.dry.f], place: x.dry.place, next: x.dry.next, auto: x.dry.auto } : null });

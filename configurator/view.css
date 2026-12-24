@@ -65,6 +65,8 @@
 .pv-night-key{display:inline-block;width:22px;height:13px;border:1px solid var(--rule);border-radius:3px;margin-right:7px;vertical-align:-2px}
 .pv-wait{display:grid;place-items:center;font-size:12.5px;color:var(--mute)}
 .pv .pv-plate{container-type:inline-size;min-height:0;padding:0;border-radius:5px;border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);background:linear-gradient(var(--c),var(--c)) bottom/100% 11px no-repeat,var(--panel);overflow:hidden;display:flex;align-items:center;justify-content:center;gap:6px;padding-bottom:11px;line-height:1;white-space:nowrap}
+.pv .pv-plate[style*="--mix"]{background:var(--mix) bottom/100% 11px no-repeat,var(--panel)}
+.pv-goals{max-width:520px;margin:10px 0}
 .pv .pv-plate[aria-pressed=true]{outline:3px solid var(--accent-ink);outline-offset:0;z-index:2}
 .pv .pv-plate:focus-visible{z-index:3}
 .pv-plate b{font-weight:600;font-size:15px}.pv-plate small{display:none;font-size:12.5px;color:var(--mute)}
@@ -78,7 +80,7 @@
 .pv-axis .first{transform:none}
 .pv-ghostname{margin:6px 0 0}
 .pv-bar.ghost{height:20px;margin-top:4px;cursor:default}
-.pv-bar.ghost .pv-plate{padding:0;background:linear-gradient(var(--c),var(--c)) bottom/100% 5px no-repeat,var(--panel);opacity:.8}
+.pv-bar.ghost .pv-plate,.pv-bar.ghost .pv-plate[style*="--mix"]{padding:0;background:linear-gradient(var(--c),var(--c)) bottom/100% 5px no-repeat,var(--panel);opacity:.8}
 .pv-moves{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
 .pv-moves li{display:flex;gap:7px;padding:2px 0}.pv-moves svg{color:var(--accent-ink);margin-top:3px}
 .pv-moves .more{color:var(--mute);padding-left:23px}
@@ -177,7 +179,6 @@
 #planset .sp{display:grid;grid-template-columns:auto minmax(0,1fr) 122px;gap:10px;align-items:center;padding:3px 0}
 #planset .cabs{display:grid;grid-template-columns:minmax(0,1fr) 122px;align-items:center;margin-top:14px}#planset .cabs h3{margin:0}
 #planset .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-#planset .linkish{text-align:left}
 #plansum{display:block;font:400 13.5px/1.4 Inter,sans-serif;color:var(--mute);margin-top:3px}
 #planset>details{border-top:0}
 @media(min-width:861px){#planset summary{display:none}.planning #planroom{grid-column:1;grid-row:1}.planning aside{grid-column:2;grid-row:1}.planning #stage{grid-column:1;grid-row:1}}

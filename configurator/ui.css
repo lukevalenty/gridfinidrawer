@@ -208,7 +208,8 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
 }
 .typing #panes{padding-bottom:60vh}
 button.off{opacity:.45;cursor:default}
-.sharenow.wide{margin-top:10px}
+.sharenow.wide,#howtoopen{margin-top:10px}
+#howmany{margin-top:14px}
 
 .marking{display:flex;gap:12px;align-items:center;margin:20px 0 8px}
 .marking h3{margin:0}.marking small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}

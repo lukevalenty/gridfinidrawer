@@ -13,13 +13,13 @@ const placesOf = bed => PrinterFacts.PLACES[bed] || { places: 4, most: 4 };
 
 // ---------------------------------------------------------------- what this person has
 // rows: [{ id, bed, name, n: how many, places }]; spools: { code: how many }, only where it was changed; work: what was set by hand in the plan
-let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, work: {} }, start = null;
+let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, goal: '', work: {} }, start = null;
 try {
   const o = JSON.parse(localStorage.getItem(STORE) || 'null'), n = (v, lo, hi, or) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : or;
   if (o && typeof o === 'object') {
     me.rows = (Array.isArray(o.rows) ? o.rows : []).filter(r => r && Fit.BEDS[r.bed]).slice(0, 20).map((r, i, a) => ({ id: Number.isInteger(r.id) && !a.slice(0, i).some(q => q.id === r.id) ? r.id : 1000 + i, bed: r.bed, name: String(r.name || nameOf(r.bed)).slice(0, 30), n: n(r.n, 1, 9, 1), places: n(r.places, 1, placesOf(r.bed).most, placesOf(r.bed).places) }));
     for (const [c, k] of Object.entries(o.spools || {})) if (Filaments.get(c)) me.spools[c] = n(k, 0, 20, 1);
-    me.cabinets = n(o.cabinets, 1, 50, 1); me.open = o.open === true;
+    me.cabinets = n(o.cabinets, 1, 50, 1); me.open = o.open === true; me.goal = o.goal === 'plates' ? 'plates' : '';
     if (o.awake && Number.isInteger(o.awake.from) && Number.isInteger(o.awake.to)) me.awake = { from: n(o.awake.from, 0, 1439, 480), to: n(o.awake.to, 0, 1439, 1320) };
     if (o.work && typeof o.work === 'object') me.work = o.work;
   }
@@ -53,7 +53,7 @@ function compose(parts) {
   const P = printers(), codes = new Set(parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)])), w = me.work, has = f => P.some(p => p.id === f.printer) && (codes.has(f.code) || (w.added || {})[f.code]);
   if (P.every(p => p.off)) P.forEach(p => { p.off = false; });
   return { parts, cabinets: me.cabinets, printers: P, spools: { ...me.spools }, added: Object.fromEntries(Object.entries(w.added || {}).filter(([c]) => codes.has(c))), fixed: (w.fixed || []).filter(has), without: (w.without || []).filter(has),
-    awake: me.awake, start, look: looks(w.look || {}, parts, codes, P),
+    awake: me.awake, start, ...(me.goal === 'plates' ? { goal: 'plates' } : {}), look: looks(w.look || {}, parts, codes, P),
     setup: { rows: copy(me.rows) } };
 }
 // what a suggestion changed in the look, as far as it still applies to this design
@@ -67,7 +67,7 @@ function looks(l, parts, codes, P) {
 // a change made in the plan, or taken back there: the setup follows
 function heard(next) {
   input = next;
-  Object.assign(me, { cabinets: next.cabinets, awake: next.awake, spools: { ...next.spools } }, next.setup ? copy(next.setup) : {}); start = next.start;
+  Object.assign(me, { cabinets: next.cabinets, awake: next.awake, goal: next.goal === 'plates' ? 'plates' : '', spools: { ...next.spools } }, next.setup ? copy(next.setup) : {}); start = next.start;
   me.work = { added: next.added, fixed: next.fixed, without: next.without, look: next.look, off: next.printers.filter(p => p.off).map(p => p.id) };
   keep(); side();
 }
@@ -196,6 +196,7 @@ function addRow(bed) {
 const shown = () => UI.tab === 'Print';
 function layout() {
   const now = on && shown(); document.body.classList.toggle('planning', now); $('planroom').hidden = !now; $('planset').hidden = !on;
+  $('oneprinter').setAttribute('aria-pressed', String(!on)); $('several').setAttribute('aria-pressed', String(on));
   $('h-file').textContent = on ? 'Your print files' : 'Your print file';
 }
 function turn(to) {
@@ -209,10 +210,13 @@ function turn(to) {
 }
 {
   const s = make('summary'), t = make('span', '', 'Printers and spools'), m = make('span'); m.id = 'plansum'; t.append(m); s.append(t); set.append(s, rooms);
-  $('planset').append(set, button('linkish', 'Back to one file for one printer', () => { turn(false); $('several').focus(); }));
+  $('planset').append(set);
   const w = make('div'), b = make('progress'), p = make('div'); w.id = 'planwait'; w.setAttribute('role', 'status'); w.append(make('p'), b); w.hidden = true; b.max = 1; p.id = 'plan'; $('planroom').append(w, p);
 }
-$('several').addEventListener('click', () => { const first = !kept(); turn(true); if (first) set.open = true; });
+const several = () => { if (on) return; const first = !kept(); turn(true); if (first) set.open = true; };
+$('several').addEventListener('click', several);
+$('oneprinter').addEventListener('click', () => { if (on) turn(false); });
+$('moreprinters').addEventListener('click', () => { UI.show('Print'); several(); $('several').focus(); });
 // the plan has an Undo of its own; the keys mean that one while the plan is on the screen
 addEventListener('keydown', e => {
   if (!document.body.classList.contains('planning') || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '') || document.querySelector('dialog[open]')) return;

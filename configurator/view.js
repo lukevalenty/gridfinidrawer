@@ -226,6 +226,7 @@ function mount(el, opts) {
   const E = engine(opts.planner), doc = el.ownerDocument;
   const copy = o => JSON.parse(JSON.stringify(o));
   let input = opts.input, base = null, res = null, before = null, diff = null, past = [], turn = 0, busy = '', sug = null, compare = false, auto = null, broken = false;
+  let other = null;                                                  // the plan for the other goal: { key, res }
   let sel = {}, all = {}, tab = '', files = {}, told = {}, end = 0, width = 800, menu = null, drag = null;
   el.classList.add('pv');
   const main = doc.createElement('div'), dlg = doc.createElement('dialog'), sheet = doc.createElement('div');
@@ -247,7 +248,7 @@ function mount(el, opts) {
     let job;
     if (from) {                                                          // after a tap: an answer at once, then a better one only if it is worth new plates
       try { res = E.quick(input, from); count(); draw(); job = E.search(input, res); } catch (e) { fail(e); return; }
-      slices(job, mine, () => { const r = job.result(); if (left1(r) < left1(res) || res.minutes - r.minutes >= WORTH) res = r; settled(); });
+      slices(job, mine, () => { const r = job.result(); if (left1(r) < left1(res) || res.minutes - r.minutes >= WORTH || (few() && plates(r) < plates(res))) res = r; settled(); });
       return;
     }
     // a first plan: nothing on the screen to start from, so the rough one is only shown when the search takes long
@@ -259,7 +260,34 @@ function mount(el, opts) {
   function hints(mine) {
     let job; busy = 'hints'; draw();
     try { job = E.suggest(input, res); } catch (e) { sug = []; busy = ''; draw(); return; }
-    slices(job, mine, () => { sug = job.list(); busy = ''; draw(); });
+    slices(job, mine, () => { sug = job.list(); busy = ''; draw(); second(); });
+  }
+  // the goal: done soonest, or few plates; the plan for the other one is worked out too, so that both can be compared before choosing
+  const few = () => input.goal === 'plates', plates = r => r.printers.reduce((n, p) => n + p.plates.length, 0);
+  const turned = () => { const n = copy(input); if (few()) delete n.goal; else n.goal = 'plates'; return n; };
+  function second() {
+    const want = turned(), key = JSON.stringify(want); if (other && other.key === key) return;
+    const mine = other = { key, res: null }, job = E.search(want, null);
+    const go = () => { if (other !== mine) return; if (busy === 'plan' || JSON.stringify(turned()) !== key) { other = null; return; } if (!job.step(12)) { later(go); return; }
+      const r = other.res = job.result();
+      if (left1(r) === left1(res)) {                                      // the search for few plates sometimes finds the faster plan too: "Done soonest" is never the slower one
+        if (few() && res.minutes < r.minutes) other.res = res;
+        else if (!few() && res.minutes - r.minutes >= 5 && !Object.keys(files).length) { res = r; count(); hints(turn); return; }
+      }
+      draw(); };
+    later(go);
+  }
+  function aim() {
+    const want = turned(), known = other && other.res && other.key === JSON.stringify(want) ? other.res : null, was = { key: JSON.stringify(input), res };
+    note(); before = res; input = want; sel = {}; compare = false; end = 0; sug = null; broken = false; const mine = ++turn;
+    if (known) { res = known; other = busy === 'plan' ? null : was; count(); draw(); hints(mine); } else replan(null);
+    if (opts.onInput) opts.onInput(input);
+  }
+  function goals(ps) {
+    if (!ps.length) return '';
+    const o = other && other.res && other.key === JSON.stringify(turned()) ? other.res : null, line = r => r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}` : 'Working it out…';
+    const one = (on, name, r) => `<button type="button" class="card" data-key="goal-${name}" data-do="goal" data-on="${on}" aria-pressed="${on}"><span><b>${name}</b><small>${line(r)}</small></span></button>`;
+    return `<div class="cards pv-goals" data-key="goals" role="group" aria-label="What matters most">${one(!few(), 'Done soonest', few() ? o : res)}${one(few(), 'Fewest plates', few() ? res : o)}</div>`;
   }
   function count() { diff = before ? { sooner: r5(before.minutes - res.minutes), printers: E.compare(before, res).printers.filter(p => p.changed) } : null; }
   function note() { past.push({ input, res, before, diff, sug, base: copy(base) }); if (past.length > 50) past.shift(); }
@@ -317,13 +345,13 @@ function mount(el, opts) {
       const s = diff.sooner, gone = left1(res) - left1(before), names = diff.printers.map(p => nameOf(res, p.id));
       if (gone > 0) d = `<b>${many(gone, 'part')} fewer in this plan than before.</b>`;
       else if (gone < 0) d = `<b>${many(-gone, 'more part')} in this plan than before.</b>`;
-      else d = `<b class="${s > 0 ? 'good' : ''}">${s ? `${span(Math.abs(s))} ${s > 0 ? 'sooner' : 'later'} than before.` : 'As fast as before.'}</b> ${names.length ? `New plates on ${esc(list(names))}.` : 'No plates changed.'}`;
+      else d = `<b class="${s > 0 ? 'good' : ''}">${s ? `${span(Math.abs(s))} ${s > 0 ? 'sooner' : 'later'} than before.` : 'As fast as before.'}</b> ${plates(res) !== plates(before) ? `${many(Math.abs(plates(res) - plates(before)), 'plate')} ${plates(res) < plates(before) ? 'fewer' : 'more'}. ` : ''}${names.length ? `New plates on ${esc(list(names))}.` : 'No plates changed.'}`;
     }
     return `<section data-key="head" class="pv-head"><div class="pv-line"><h2 class="pv-done" tabindex="-1">${ps.length ? `Done ${esc(when(res.start, res.minutes))}` : 'Nothing to print'}</h2>
       ${past.length || compare || differs() ? `<div class="pv-tools">${past.length ? '<button type="button" data-key="undo" data-do="undo">Undo</button>' : ''}${differs() || compare ? `<button type="button" data-key="cmp" data-do="compare" aria-pressed="${compare}">Compare</button>` : ''}</div>` : ''}</div>
       <p class="pv-total">${ps.length ? `${span(res.minutes)} in all, if you start at ${esc(clock(r5(res.start)))}.` : ''}</p>
       ${n > 1 && ps.length ? `<p>${n > 6 ? `First cabinet complete ${esc(when(res.start, one[0].done))}, second ${esc(when(res.start, one[1].done))}, last ${esc(when(res.start, Math.max(...one.map(c => c.done))))}.` : one.map(c => `<span class="pv-cab">Cabinet ${c.n}: <b>${esc(when(res.start, c.done))}</b></span>`).join(' ')}</p>` : ''}
-      <p class="pv-say" role="status">${d}</p>${busy === 'plan' ? '<p class="pv-busy">Looking for a faster plan…</p>' : `<p class="note pv-est">${ESTIMATE}</p>`}</section>`;
+      ${goals(ps)}<p class="pv-say" role="status">${d}</p>${busy === 'plan' ? '<p class="pv-busy">Looking for a better plan…</p>' : `<p class="note pv-est">${ESTIMATE}</p>`}</section>`;
   }
   // parts that cannot be printed with these spools
   function left() {
@@ -375,8 +403,8 @@ function mount(el, opts) {
     return { moves, idle, html: `<div class="pv-bar${ghost ? ' ghost' : ''}"${ghost ? ' aria-hidden="true"' : ` role="group" aria-label="Plates on ${esc(p.name)}, in order" data-bar="${esc(p.id)}"`}>
       ${X.dark.map(([a, b]) => `<i class="pv-night" style="left:${pc(a)};width:${pc(b - a)}"></i>`).join('')}${X.ticks.map(t => `<i class="pv-tick" style="left:${pc(t.t)}"></i>`).join('')}
       ${idle.map(({ from: a, until: b }) => (b - a) / X.end * X.track > 44 ? `<span class="pv-wait" style="left:${pc(a)};width:${pc(b - a)}">waits</span>` : '').join('')}
-      ${p.plates.map((x, i) => { const css = `left:${pc(x.start)};width:${pc(x.end - x.start)};--c:${fil(x.body).hex}`; return ghost ? `<span class="pv-plate" style="${css}"></span>` :
-        `<button type="button" class="pv-plate" data-key="${esc(x.key)}" data-do="plate" data-p="${esc(p.id)}" data-k="${esc(x.key)}" tabindex="${(cur ? x === cur : !i) ? 0 : -1}" aria-pressed="${x === cur}" style="${css}" aria-label="${esc(`Plate ${x.name}, ${label(x.body)}, starts ${when(res.start, x.start)}, takes ${span(x.minutes)}: ${partsText(x.parts)}`)}"><b>${x.no}</b><small>${span(x.minutes)}</small></button>`; }).join('')}
+      ${p.plates.map((x, i) => { const css = `left:${pc(x.start)};width:${pc(x.end - x.start)};--c:${fil(x.body).hex}${(x.colors || []).length > 1 ? `;--mix:linear-gradient(135deg,${x.colors.map((c, j, l) => `${fil(c).hex} ${Math.round(j / l.length * 100)}% ${Math.round((j + 1) / l.length * 100)}%`).join(',')})` : ''}`; return ghost ? `<span class="pv-plate" style="${css}"></span>` :
+        `<button type="button" class="pv-plate" data-key="${esc(x.key)}" data-do="plate" data-p="${esc(p.id)}" data-k="${esc(x.key)}" tabindex="${(cur ? x === cur : !i) ? 0 : -1}" aria-pressed="${x === cur}" style="${css}" aria-label="${esc(`Plate ${x.name}, ${(x.colors || [x.body]).map(label).join(' and ')}, starts ${when(res.start, x.start)}, takes ${span(x.minutes)}: ${partsText(x.parts)}`)}"><b>${x.no}</b><small>${span(x.minutes)}</small></button>`; }).join('')}
       ${moves.map(m => `<i class="pv-mark ${m.into ? 'in' : 'out'}" style="left:${pc(m.s.at)}">${m.into ? IN : OUT}</i>`).join('')}</div>` };
   }
   function card(p, X) {
@@ -460,7 +488,7 @@ function mount(el, opts) {
 
   // ---- what buttons do
   const act = {
-    undo, compare() { compare = !compare; end = 0; if (compare) reference(); draw(); }, auto: automatic, free: () => change(E.release(input, null, null)),
+    undo, compare() { compare = !compare; end = 0; if (compare) reference(); draw(); }, auto: automatic, goal(b) { if (b.dataset.on !== 'true') aim(); }, free: () => change(E.release(input, null, null)),
     look() { const n = copy(input); n.look = copy(base.look || {}); change(n); }, try: b => change(E.apply(input, sug[+b.dataset.i].change)), fix: b => change(E.apply(input, res.unplaced[+b.dataset.i].fix.change)),
     place: b => openMenu(b.dataset.p, +b.dataset.n), use: b => change(E.use(input, b.dataset.p, b.checked)), allow: b => change(E.release(input, b.dataset.p, b.dataset.c)),
     plate(b) { const { p, k } = b.dataset; sel[p] = sel[p] === k ? '' : k; draw(); }, all(b) { all[b.dataset.p] = !all[b.dataset.p]; draw(); }, tab(b) { tab = b.dataset.p; draw(); }, print() { draw(); root.print(); },
