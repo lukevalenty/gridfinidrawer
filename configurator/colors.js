@@ -25,9 +25,9 @@ const clear = code => { const f = Filaments.get(code), w = Paint.contrast(f.hex,
 function setPaint([, body]) {
   const text = {}, feet = G.state.paint.body.feet;
   if (Object.keys(body).length) for (const g of Paint.GROUPS) if (g.t !== false) text[g.k] = clear(body[g.k] || g.body);
-  return { body: { ...body, ...(feet ? { feet } : {}) }, text, piece: {} };
+  return { body: { ...body, ...(feet ? { feet } : {}) }, text, use: {}, piece: {} };
 }
-const same = (a, b) => { const k = o => JSON.stringify([Object.entries(o.body).filter(x => x[0] !== 'feet').sort(), Object.entries(o.text).sort(), Object.keys(o.piece).length]); return k(a) === k(b); };
+const same = (a, b) => { const k = o => JSON.stringify([Object.entries(o.body).filter(x => x[0] !== 'feet').sort(), Object.entries(o.text).sort(), Object.entries(o.use || {}).sort(), Object.keys(o.piece).length]); return k(a) === k(b); };
 for (const s of SETS) {
   const b = button('card'), dots = make('span', 'dots');
   for (const g of ['cabinet', 'drawer', 'carry_handle']) dots.append(dot(Filaments.get(s[1][g] || Paint.group(g).body)));
@@ -37,10 +37,10 @@ for (const s of SETS) {
   $('themes').append(b);
 }
 
-// ---- one swatch per choice. scope: 'group' (a kind of part), 'all' (all text) or 'piece'; what: 'body' or 'text'
-const own = c => c.scope === 'all' ? G.state.paint.text.all : G.slot(c.scope, c.k, c.what);
-const now = c => c.scope === 'all' ? G.state.paint.text.all || Paint.TEXT : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
-const slotOf = c => c.scope === 'all' ? ['group', 'all', 'text'] : [c.scope, c.k, c.what];
+// ---- one swatch per choice. scope: 'group' (a kind of part), 'all' (all text, all symbols) or 'piece'; what: 'body', 'text' or 'use' (symbols)
+const own = c => c.scope === 'all' ? G.slot('group', 'all', c.what) : G.slot(c.scope, c.k, c.what);
+const now = c => c.scope === 'all' ? own(c) || G.state.paint.text.all || Paint.TEXT : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
+const slotOf = c => c.scope === 'all' ? ['group', 'all', c.what] : [c.scope, c.k, c.what];
 let shown = [];                          // [{b: button, c: choice}]
 function swatch(c) {
   const b = button('sw');
@@ -54,6 +54,15 @@ function row(scope, k, name, text) {
   r.append(h, cell(swatch({ scope, k, what: 'body', name })), cell(text ? swatch({ scope, k, what: 'text', name }) : make('span', 'none', '–')));
   return r;
 }
+// a row with symbols only: what they are and their color
+function useRow(scope, k, name) {
+  const r = make('div', 'crow cuse'); r.id = `r-use-${scope}-${k}`;
+  r.append(make('span', '', name), swatch({ scope, k, what: 'use', name })); return r;
+}
+function lead(what, name, note) {        // the color a kind of marking starts with
+  const r = make('div', 'crow call'), t = make('span', '', name); t.id = 'n-' + what;
+  t.append(make('br'), make('span', 'note', note)); r.append(t, swatch({ scope: 'all', k: 'all', what, name })); return r;
+}
 function head() { const r = make('div', 'crow chead'); r.setAttribute('role', 'row'); for (const t of ['', 'Part', 'Text']) { const s = make('span', '', t); s.setAttribute('role', 'columnheader'); r.append(s); } return r; }
 let key = '';
 function build() {
@@ -64,17 +73,16 @@ function build() {
   const has = g => Paint.PIECES.filter(p => p.g === g.k && !p.of && seen.has(p.k)), text = L => L.some(p => (seen.get(p.k) || {}).text);
   const groups = Paint.GROUPS.filter(g => has(g).length), foc = document.activeElement && document.activeElement.id;
   $('swatches').replaceChildren(); $('fronts').replaceChildren(head()); $('pieces').replaceChildren(head());
-  if (text(groups.flatMap(has))) {
-    const r = make('div', 'crow call'), t = make('span', '', 'All text and symbols');
-    t.append(make('br'), make('span', 'note', 'Unless you pick another below.'));
-    r.append(t, swatch({ scope: 'all', k: 'all', what: 'text', name: 'All text and symbols' })); $('swatches').append(r);
-  }
+  const texts = groups.flatMap(has).filter(p => (seen.get(p.k) || {}).text), names = texts.some(p => p.k !== 'labels'), words = texts.some(p => p.k === 'labels');
+  if (names) $('swatches').append(lead('text', 'Names for putting it together', words ? 'For the drawer labels too, unless you pick another below.' : 'Unless you pick another below.'));
   const table = make('div'); table.setAttribute('role', 'table'); table.setAttribute('aria-label', 'Colors of the parts');
   table.append(head(), ...groups.map(g => row('group', g.k, g.name, text(has(g))))); $('swatches').append(table);
+  const marked = [['slider', 'Slider levers'], ['cabinet', 'Lock symbols'], ['lock_bar', 'Lock symbols']].filter(([g]) => Paint.PIECES.some(p => p.g === g && (seen.get(p.k) || {}).use));
+  if (marked.length) $('swatches').append(lead('use', 'Symbols for everyday use', names ? 'Same as the names until you pick one.' : 'Unless you pick another below.'), ...(marked.length > 1 ? marked.map(([g, n]) => useRow('group', g, n)) : []));
   const fronts = n > 1 ? Paint.PIECES.filter(p => p.of && p.n < n && seen.has(p.k)).reverse() : [];      // the top drawer first, as in the cabinet
   $('fronts').append(...fronts.map(p => row('piece', p.k, G.drawerName(p.n), !!seen.get(p.k).text))); $('frontsbox').hidden = !fronts.length;
   const single = Paint.PIECES.filter(p => seen.has(p.k) && !p.of && has(Paint.group(p.g)).length > 1);
-  $('pieces').append(...single.map(p => row('piece', p.k, p.k === 'drawer_face' ? 'All Drawer Fronts' : p.name, !!seen.get(p.k).text))); $('g-pieces').hidden = !single.length;
+  $('pieces').append(...single.map(p => row('piece', p.k, p.k === 'drawer_face' ? 'All Drawer Fronts' : p.name, !!seen.get(p.k).text)), ...single.filter(p => seen.get(p.k).use && p.g === 'slider').map(p => useRow('piece', p.k, `${p.name}, lever`))); $('g-pieces').hidden = !single.length;
   sync();
   if (foc && /^c-/.test(foc) && $(foc)) $(foc).focus();
 }
@@ -82,17 +90,17 @@ function sync() {
   for (const { b, c } of shown) {
     const f = Filaments.get(now(c));
     if (b.dataset.code !== f.code) { b.dataset.code = f.code; b.replaceChildren(dot(f), make('span', '', f.name)); }
-    b.setAttribute('aria-label', `${c.name}, ${c.what === 'text' ? 'text' : 'part'}: ${f.label}. Change`);
+    b.setAttribute('aria-label', `${c.name}, ${{ text: 'text', use: 'symbols', body: 'part' }[c.what]}: ${f.label}. Change`);
   }
   for (const b of $('themes').children) b.sync();
   // a text color that was picked but cannot be used somewhere
   const seen = G.shownPieces(), P = G.state.paint, off = new Set();
-  for (const [k, q] of seen) {
-    if (!q.text || (k === 'drawer_face' && seen.has('drawer_face_0'))) continue;
-    const p = Paint.piece(k), want = (P.piece[k] || {}).text || (p.of && (P.piece[p.of] || {}).text) || P.text[p.g] || P.text.all;
-    if (want && want !== Paint.filament(P, k, 'text', bed()) && Filaments.has(bed(), Filaments.get(want).type)) off.add(Paint.group(p.g).name);
+  for (const [k, q] of seen) for (const w of ['text', 'use']) {
+    if (!q[w] || (k === 'drawer_face' && seen.has('drawer_face_0'))) continue;
+    const p = Paint.piece(k), of = x => (P.piece[k] || {})[x] || (p.of && (P.piece[p.of] || {})[x]), U = P.use || {}, want = (w === 'use' && (of(w) || U[p.g] || U.all)) || of('text') || P.text[p.g] || P.text.all;
+    if (want && want !== Paint.filament(P, k, w, bed()) && Filaments.has(bed(), Filaments.get(want).type)) off.add(Paint.group(p.g).name);
   }
-  $('cwarn').textContent = off.size ? `The text color you picked would not stick or not show on: ${list([...off])}. Black or white is used there.` : '';
+  $('cwarn').textContent = off.size ? `The color you picked for text or symbols would not stick or not show on: ${list([...off])}. Black or white is used there.` : '';
   const sw = Paint.swapped(P, bed()).map(([a, b]) => `${Filaments.get(b).label} instead of ${Filaments.get(a).label}`);
   $('swapnote').textContent = $('swapnote2').textContent = sw.length ? `Bambu Studio has no settings for some of your filaments on this printer. The file uses ${list(sw)}.` : '';
   shop();
@@ -110,7 +118,7 @@ function shop() {
 // ---- the picker
 let cur = null, type = '', opener = '';
 function families(c) {                   // what text may be made of: what the parts it is on are made of
-  const seen = G.shownPieces(), on = c.scope === 'piece' ? [c.k] : [...seen].filter(([k, q]) => q.text && (c.scope === 'all' || Paint.piece(k).g === c.k)).map(([k]) => k);
+  const seen = G.shownPieces(), on = c.scope === 'piece' ? [c.k] : [...seen].filter(([k, q]) => q[c.what] && (c.scope === 'all' || Paint.piece(k).g === c.k)).map(([k]) => k);
   return [...new Set((on.length ? on : ['cabinet_top']).map(k => Filaments.get(Paint.filament(G.state.paint, k, 'body', bed())).family))];
 }
 function pick(c) {
@@ -121,14 +129,14 @@ function pick(c) {
   $('picker').querySelector('.dbody').scrollTop = 0;
 }
 function fill() {
-  const c = cur, feet = c.k === 'feet', text = c.what === 'text', fams = text ? families(c) : null, f = Filaments.get(now(c));
+  const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c));
   const types = Filaments.typesFor(bed(), feet).filter(t => !text || fams.includes(t.family));
   if (!types.some(t => t.id === type)) type = types[0].id;
   const T = Filaments.type(type), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.v : '';
-  $('pk-title').textContent = text && c.scope !== 'all' ? `${c.name}: text` : c.name;
+  $('pk-title').textContent = text && !use && c.scope !== 'all' ? `${c.name}: text` : c.name;
   $('pk-now').replaceChildren('Now: ', make('b', '', f.label));
-  $('pk-default').hidden = !own(c); $('pk-default').textContent = c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
-  $('pk-why').textContent = text ? `Text has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
+  $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the names again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
+  $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
   const chip = t => { const b = button('', t.name); b.dataset.v = t.id; b.setAttribute('aria-pressed', String(t.id === type)); b.addEventListener('click', () => { type = t.id; fill(); }); return b; };
   $('pk-types').replaceChildren(...types.filter(t => t.tier === 1).map(chip)); $('pk-types2').replaceChildren(...types.filter(t => t.tier !== 1).map(chip));
   $('pk-more').hidden = !types.some(t => t.tier !== 1); if (T.tier !== 1) $('pk-more').open = true;

@@ -57,8 +57,9 @@ function auto(state, get) {
   const e = floorFor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), least);
   const bed = { ...BEDS[state.bed].auto };
   if (bed.joint_marks && !colorFits(BEDS[state.bed], get)) delete bed.joint_marks;
-  // names, levers and lock symbols go together
-  if (((state.params || {}).joint_marks ?? bed.joint_marks ?? get('joint_marks')) === 'color') bed.lock_marks = 'inlay';
+  // the lock symbols go with the levers, and those with the names until the user decides (Start tab)
+  const lever = (state.params || {}).lever_marks ?? 'follow';
+  if (lever === 'color' || (lever === 'follow' && ((state.params || {}).joint_marks ?? bed.joint_marks ?? get('joint_marks')) === 'color')) bed.lock_marks = 'inlay';
   return { ...bed, ...use, grid_extra_thickness: e === null ? 12 : e, open_pockets: e !== null };
 }
 // Print sizes of the big parts, clips included, from the parameters (as gridfinidrawer.scad works them out).
@@ -72,12 +73,14 @@ function sizes(get, w, d, n, u) {
   const W = gu * w + 33.1 + 4 * (rail - 7.3), D = gu * d + face + back + panel + 1.5;
   return { panel: [W, D], back: [W, h + 12.3], side: [h + 12.3, gu * d + back + 6.35] };
 }
-// Coloured joint marks: every big part has to leave room for the prime tower, where all the nozzles reach.
-function colorFits(bed, get) {
+// Names in a second color: every big part has to leave room for the prime tower, where all the nozzles reach.
+// what 'use', the symbols: only the top does, and only if the lock symbols are on it (a slider always leaves room).
+function colorFits(bed, get, what) {
+  if (what === 'use' && (get('drawer_lock') === 'none' || get('lock_marks_place') === 'front')) return true;
   const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4, T = 66;
   const s = sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units'));
   const ok = (x, y) => x <= w && y <= d && (x + T <= w || y + T <= d);
-  return [s.panel, s.back, s.side].every(([a, b]) => ok(a, b) || ok(b, a));
+  return (what === 'use' ? [s.panel] : [s.panel, s.back, s.side]).every(([a, b]) => ok(a, b) || ok(b, a));
 }
 function fits(bed, [a, b]) {
   const w = (bed.reach ? bed.reach[1] - bed.reach[0] : bed.w) - 0.4, d = bed.d - 0.4;

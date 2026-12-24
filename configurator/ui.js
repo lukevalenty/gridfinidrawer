@@ -61,7 +61,7 @@ const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-p
 cards('usecards', [{ v: 'workshop', n: 'Desk or bench', t: 'Stays in one place' }, { v: 'carry', n: 'Carry case', t: 'With a handle and a lock' }], v => { if (v !== G.state.use) drive('use', v); });
 cards('loadcards', [{ v: 'light', n: 'Craft supplies', t: 'up to 1 kg (2 lb)' }, { v: 'medium', n: 'Small tools', t: '1 to 3 kg (2 to 7 lb)' }, { v: 'heavy', n: 'Screws and bolts', t: '3 to 6 kg (7 to 13 lb)' }, { v: 'very_heavy', n: 'Solid metal', t: '6 to 14 kg (13 to 31 lb)' }], v => { if (v !== G.state.load) drive('load', v); });
 cards('handlecards', [{ v: 'original', n: 'Handle' }, { v: 'flip_pull', n: 'Fold-out' }, { v: 'none', n: 'None' }], v => G.setMany({ handle_style: v }));
-for (const [v, n] of [['color', 'Second color'], ['engraved', 'Engraved']]) { const b = button('', n); b.dataset.v = v; b.addEventListener('click', () => drive('ink', v)); $('inkseg').append(b); }
+for (const id of ['ink', 'useink']) for (const o of $(id).options) { const b = button('', o.textContent); b.dataset.v = o.value; b.addEventListener('click', () => drive(id, o.value)); $(id + 'seg').append(b); }
 for (const [v, n] of [['all', 'Everything'], ['drawer', 'One drawer'], ['parts', 'Some parts']]) { const b = button('', n); b.dataset.v = v; b.addEventListener('click', () => choose(v)); $('whatseg').append(b); }
 
 // ---------------------------------------------------------------- steppers. A button that is off stays in reach; the reason stands below.
@@ -152,7 +152,7 @@ const EXTRAS = [
   { p: 'drawer_lock', n: 'Drawer lock', t: 'One sliding bar at the top keeps every drawer shut.', on: 'blade', no: 'none', off: () => V('grid_width') >= 4 ? '' : 'Needs a width of 4 or more.' },
   { p: 'covered_drawers', n: 'Covered drawers', t: 'Each drawer closes the one below, so small things stay in their own drawer when the cabinet tips over.' },
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
-  { p: 'label_holder', n: 'Labels', t: 'A place for a name on every drawer.' },
+  { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
   { p: 'feet', n: 'Rubber feet', t: 'Stop it sliding, and hold stacked cabinets in place.' },
   { p: 'bin_stacking_lip', n: 'Room for stackable bins', t: 'For bins with a stacking rim. Drawers are 4.4 mm taller.' },
   { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', off: () => V('sbs_enable') ? '' : 'The pockets for the keys are switched off under All settings.' },
@@ -213,7 +213,7 @@ canvas.addEventListener('pointerup', e => {
   if (h.drawer !== undefined && tab !== 'Colors') { show('Drawers', tab === 'Drawers'); select(h.drawer); toView(rows[h.drawer].r); return; }
   if (tab !== 'Colors') show('Colors');
   for (const r of document.querySelectorAll('.crow.found')) r.classList.remove('found');
-  const r = (Paint.piece(h.k).of && $(`r-piece-${h.k}`)) || $(`r-group-${Paint.piece(h.k).g}`);
+  const r = (h.what === 'use' && ($(`r-use-group-${Paint.piece(h.k).g}`) || $('n-use').parentNode)) || (Paint.piece(h.k).of && $(`r-piece-${h.k}`)) || $(`r-group-${Paint.piece(h.k).g}`);
   if (r) { r.classList.add('found'); toView(r); }
 });
 function toView(el, place = 0.35) { const p = $('panes'), t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTop = Math.max(0, t - p.clientHeight * place); }
@@ -245,8 +245,8 @@ let ready = false;
 function refresh() {
   if (!ready) return;
   const s = G.state, low = Math.min(...G.heights()) < 5, thin = V('grid_width') < 3;
-  mark('usecards', s.use); mark('loadcards', s.load); mark('handlecards', V('handle_style')); mark('inkseg', $('ink').value);
-  for (const b of $('inkseg').children) b.disabled = [...$('ink').options].find(o => o.value === b.dataset.v).disabled;
+  mark('usecards', s.use); mark('loadcards', s.load); mark('handlecards', V('handle_style'));
+  for (const id of ['ink', 'useink']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
   [...$('handlecards').children].find(b => b.dataset.v === 'flip_pull').disabled = thin || low;
   $('handlewhy').textContent = thin || low ? `The fold-out handle needs ${[thin && 'a width of 3 or more', low && 'drawers of 5 or higher'].filter(Boolean).join(' and ')}.` : '';
   size(); drawers(); sizes(); extras();

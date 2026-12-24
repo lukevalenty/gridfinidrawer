@@ -57,10 +57,16 @@
         <h2 id="h-printer">Which printer?</h2>
         <select id="xbed" aria-labelledby="h-printer"></select>
         <p class="note" id="fitnote"></p>
-        <h3 id="h-ink">Names and symbols on the parts</h3>
-        <select id="ink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option></select>
+        <div class="marking"><svg id="inkpic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><text x="36" y="20">LEFT</text><text x="36" y="33">DRAWER</text></svg>
+          <h3><span id="h-ink">Part names</span><small>For putting it together. Mostly hidden when it is built.</small></h3></div>
+        <select id="ink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option><option value="none">None</option></select>
         <div class="seg" id="inkseg" role="group" aria-labelledby="h-ink"></div>
         <p class="note" id="inknote"></p>
+        <div class="marking"><svg id="useinkpic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><path class="lv" d="M5 12h22a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4H5z"/><path class="mk" d="M37 12h5v11h4l-6.500 9-6.500-9h4z"/><path class="mk" d="M48 22h13v11H48z"/><path class="sh" d="M57.500 22v-4.500a3.500 3.500 0 0 1 7 0V19"/></svg>
+          <h3><span id="h-useink">Lever and lock symbols</span><small id="useinkwhy"></small></h3></div>
+        <select id="useink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option><option value="none">None</option></select>
+        <div class="seg" id="useinkseg" role="group" aria-labelledby="h-useink"></div>
+        <p class="note" id="useinknote"></p>
         <h2>What goes in each drawer?</h2>
         <select id="load" hidden></select>
         <div class="cards weights" id="loadcards"></div>

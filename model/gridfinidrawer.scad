@@ -104,6 +104,8 @@ safe_edge_r = 2.5; // [1:0.25:3.5]
 assembly_marks = true;
 // The names: engraved, or filled flush with a second color
 joint_marks = "engraved"; // [engraved, color]
+// The unlock levers on the sliders, with an arrow and an open padlock, for everyday use: in a second color, or plain. follow: as the names
+lever_marks = "follow"; // [follow, color, none]
 // Also dots (drawer) and bars (cabinet) beside every joint: the same number on both parts that go together
 joint_dots = false;
 // Key the parts so they only go together one way: panels can't be swapped or flipped, sliders can't go in backwards
@@ -299,6 +301,7 @@ fl_t = floor_t + floor_skirt;
 // Dots and bars (joint_dots): the same mark sits on both faces of a joint, between the hooks: dots on the drawer, bars on the cabinet. Panels go on in
 // any order, so the number only says which edges belong together (it is also a good order: 1, 2, 3). Hidden once joined.
 jm_dot = 1.7; jm_gap = 2.2; jm_bar_h = 1.0; jm_bar_gap = 2.0; jm_depth = 0.4;
+lv_ink = lever_marks == "color" || (lever_marks == "follow" && joint_marks == "color" && assembly_marks);      // the levers have a color of their own
 jm_ink = joint_marks == "color"; jm_upright = jm_ink ? 0.8 : jm_depth;   // color on a face that prints upright: two lines deep
 module jm_shape(n, bars, len) for (i = [0 : n - 1]) if (bars) translate([-len / 2, (i - (n - 1) / 2) * jm_bar_gap - jm_bar_h / 2]) square([len, jm_bar_h]);
     else translate([0, (i - (n - 1) / 2) * jm_gap]) circle(d = jm_dot, $fn = 24);
@@ -317,9 +320,11 @@ include <lib/joints_drawer.scad>
 module jm_marks(name) { jm_drawer(name); jm_cabinet(name); }
 // joint_marks = color: the second colour's body, flush with the part, e.g. part "drawer_floor_jmarks"
 jm_parts = ["drawer_floor", "drawer_side_left", "drawer_side_right", "drawer_back", "drawer_face", "cabinet_side_left", "cabinet_side_right", "cabinet_top", "cabinet_bottom", "cabinet_back", "slider_left", "slider_right"];
-module jm_ink(name) if (jm_ink) intersection() { let ($jm_off = true) part_asm(name); union() { jm_marks(name); words(name); lever_ink(name); } }
+// what: "names" (what one needs to put it together), "lever" (what one needs to use it) or "all"
+module jm_ink(name, what = "all") if ((jm_ink && what != "lever") || (lv_ink && what != "names")) intersection() { let ($jm_off = true) part_asm(name);
+    union() { if (jm_ink && what != "lever") { jm_marks(name); words(name); } if (what != "names") lever_ink(name); } }
 // Second colour only: the front release lever, an arrow down and an open padlock (lib/lever_mark.scad)
-module lever_ink(name) if (jm_ink && assembly_marks && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); }
+module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); }
 // The words of a part (lib/line_words.scad), as what is cut out of it: engraved 0.6 deep (sliders 0.4), or 0.4 deep for the second colour
 module words(name) if (assembly_marks && !$jm_off) model_words(name, is_undef($drawer_index) ? 0 : $drawer_index, "one", jm_ink ? 0.4 : undef);
 
@@ -527,7 +532,7 @@ module drawer_face() {
 }
 
 // The assembled view shows the second color too (names, front levers). Every piece has a color of its own, a hair apart from its neighbors:
-// by it the configurator knows the piece and can paint it (configurator/paint.js holds the same table). pc: the piece, pt: its text and symbols
+// by it the configurator knows the piece and can paint it (configurator/paint.js holds the same table). pc: the piece, pt: its text, pu: its symbols for use
 pc_all = [["cabinet_side_left", "#3a3d41", "#f2f2e1"], ["cabinet_side_right", "#3a3d42", "#f2f2e2"], ["cabinet_top", "#3a3d43", "#f2f2e3"], ["cabinet_bottom", "#3a3d44", "#f2f2e4"], ["cabinet_back", "#3a3d45", "#f2f2e5"],
     ["drawer_face", "#4a5fc1", "#f2f2e6"], ["drawer_side_left", "#4a5fc2", "#f2f2e7"], ["drawer_side_right", "#4a5fc3", "#f2f2e8"], ["drawer_back", "#4a5fc4", "#f2f2e9"], ["drawer_floor", "#4a5fc5", "#f2f2ea"],
     ["slider_left", "#d9d4c7", "#1b1b1b"], ["slider_right", "#d9d4c8", "#1b1b1c"], ["labels", "#f2f2ee", "#1b1b1d"], ["handles", "#4a5fc6", "#f2f2ee"], ["lock_bar", "#c0392b", "#f2f2eb"]];
@@ -535,8 +540,12 @@ pc_all = [["cabinet_side_left", "#3a3d41", "#f2f2e1"], ["cabinet_side_right", "#
 function pc_front(n) = n == "drawer_face" && !is_undef($drawer_index);
 function pc(n) = pc_front(n) ? str("#4a5fd", $drawer_index) : pc_all[search([n], pc_all)[0]][1];
 function pt(n) = pc_front(n) ? str("#f2f1e", $drawer_index) : pc_all[search([n], pc_all)[0]][2];
-module ink_view(n) if (jm_ink && assembly_marks) color(pt(n))
-    if (joint_dots || n == "slider_left" || n == "slider_right") jm_ink(n); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
+pu_all = [["slider_left", "#1b1b1e"], ["slider_right", "#1b1b1f"], ["cabinet_top", "#f2f2ec"], ["lock_bar", "#f2f2eb"]];
+function pu(n) = pu_all[search([n], pu_all)[0]][1];
+module ink_view(n) { names_view(n); lever_view(n); }
+module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) jm_ink(n, "lever");
+module names_view(n) if (jm_ink && assembly_marks) color(pt(n))
+    if (joint_dots || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
 module piece(n) { color(pc(n)) part_asm(n); ink_view(n); }
 module drawer() {
     vp(4) piece("drawer_floor");
@@ -803,6 +812,7 @@ else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
+    for (n = ["slider_left", "slider_right"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
     handles_part(part);
     labels_part(part);
     stacking_part(part);

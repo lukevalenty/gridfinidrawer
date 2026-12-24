@@ -1151,6 +1151,14 @@
     "from": 0,
     "step": 0.01
    }
+  ],
+  [
+   "lever_marks",
+   [
+    "follow",
+    "color",
+    "none"
+   ]
   ]
  ],
  "PLACES": [
@@ -1220,7 +1228,15 @@
   "piece.drawer_face_6.body",
   "piece.drawer_face_6.text",
   "piece.drawer_face_7.body",
-  "piece.drawer_face_7.text"
+  "piece.drawer_face_7.text",
+  "use.all",
+  "use.slider",
+  "use.cabinet",
+  "use.lock_bar",
+  "piece.slider_left.use",
+  "piece.slider_right.use",
+  "piece.cabinet_top.use",
+  "piece.lock_bar.use"
  ],
  "FILAMENTS": [
   [

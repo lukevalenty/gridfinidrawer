@@ -395,10 +395,12 @@ function partsPlan(p, opts) {
     t.name += ' + lock marks (2 colors)';
     (t.subs = t.subs || []).push({ part: top ? 'lock_top_marks' : 'lock_bar_marks', name: 'Lock marks' });
   }
+  // the slider levers, for everyday use: a body of their own, so they can have another color than the names
+  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part)) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
   if (p.joint_marks === 'color' && p.assembly_marks)
     // the names on the parts, in the next free filament; the TPU feet stay last
     for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))
-      (e.subs = e.subs || []).unshift({ part: e.part + '_jmarks', name: 'Words' });
+      (e.subs = e.subs || []).unshift({ part: e.part + (/^slider/.test(e.part) ? '_names' : '_jmarks'), name: 'Words' });
   // less filament where it carries little: drawer faces, the backs, and a cabinet top without a handle or lock in it
   const light = { sparse_infill_density: '10%' }, thin = { ...light, top_shell_layers: '4', top_shell_thickness: '0.8' };
   for (const e of out) {
@@ -475,7 +477,7 @@ function layout(plan, meshes, bed, extra) {
   plates.forEach((p, i) => { p.name = `${i + 1} · ${p.material}${fils[p.fil - 1].family === 'TPU' ? ' feet' : ''}`; });
   const oversize = over.map(i => plan[i].name);
   const subNo = (part, sub) => { const i = plan.findIndex(e => e.part === part); return subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)]; };
-  const inkFils = [...new Set(plan.flatMap((e, i) => (e.subs || []).flatMap((sb, k) => /_jmarks$/.test(sb.part) ? [subExt[i][k]] : [])))].sort((x, y) => x - y);
+  const filsOf = re => [...new Set(plan.flatMap((e, i) => (e.subs || []).flatMap((sb, k) => re.test(sb.part) ? [subExt[i][k]] : [])))].sort((x, y) => x - y), inkFils = filsOf(/_(jmarks|names)$/), leverFils = filsOf(/_lever$/);
   const project = extra.profile ? projectSettings(extra.profile, fils, towers) : null;
   if (project && noTower.length) project.enable_prime_tower = '0';
   const tpu = fils.find(f => f.family === 'TPU'), soft75 = !extra.bed || Filaments.has(extra.bed, 'GFU06');
@@ -496,6 +498,7 @@ function layout(plan, meshes, bed, extra) {
     ...(plan.some(e => (e.subs || []).some(sb => sb.part === 'cabinet_bottom_feet')) ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${ext[plan.findIndex(e => e.part === 'cabinet_bottom')]} and the feet in filament ${subNo('cabinet_bottom', 'cabinet_bottom_feet')} (${tpu.typeName}), locked into undercut cavities. Print it on a TPU-capable setup (the H3C's TPU hotend).`] : []),
     ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part)} (${fils[subNo(e.part, sb.part) - 1].label}).`)),
     ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.`] : []),
+    ...(leverFils.length ? [`The unlock levers on the sliders are in a second color: filament ${leverFils.join(', ')}.`] : []),
     ...(plan.some(e => e.part === 'lock_portal') ? ['Lock frame: print it solid, 100 % infill. The 3MF sets this for that object; check it if you import the parts another way.'] : []),
     ...((extra && extra.hardware) || []),
     ...(oversize.length ? ['', 'TOO BIG FOR THIS BED: ' + oversize.join(', ') + ' (each on its own plate; pick a bigger printer or change the size).'] : []),

@@ -10,16 +10,16 @@
 const CELL = 1000, ROW = 8;
 const at = (i, code) => `translate([${(i % ROW) * CELL},${Math.floor(i / ROW) * CELL},0]){${code}}`;
 const inDrawer = (k, code) => `in_drawer(${k})translate([0,0,drawer_z(${k})]){${code}}`;
-const asPart = n => `part_asm("${n}");`, ink = n => `ink_view("${n}");`;
+const asPart = n => `part_asm("${n}");`, ink = n => `names_view("${n}");`, lever = n => `lever_view("${n}");`;
 const slider = (right, code) => `translate([${right ? 'gw+dt+slide_gap/2' : '-dt-slide_gap/2'},0,slide_z()]){${code}}`;
 const SIDES = ['left', 'right'];
 
 // What to render: jobs of [id, scad]. Drawers of one height are the same thing, so each height is made once (h.first); labels are all different.
 function jobs(d) {
-  const v = d.value, two = v('joint_marks') === 'color' && v('assembly_marks'), J = [], add = (...items) => J.push({ items, over: [] });
+  const v = d.value, two = v('joint_marks') === 'color' && v('assembly_marks'), lit = root.Paint.leverInk(v), J = [], add = (...items) => J.push({ items, over: [] });
   const cab = n => { const r = [[n, asPart(n)]]; if (two) r.push([n + '.ink', ink(n)]); return r; };
   const drw = (n, k) => { const r = [[`${n}@${k}`, inDrawer(k, asPart(n))]]; if (two) r.push([`${n}@${k}.ink`, inDrawer(k, ink(n))]); return r; };
-  const sld = (s, k, tag = '') => { const n = 'slider_' + s, r = [[`${n}${tag}@${k}`, inDrawer(k, slider(s === 'right', asPart(n)))]]; if (two) r.push([`${n}${tag}@${k}.ink`, inDrawer(k, slider(s === 'right', ink(n)))]); return r; };
+  const sld = (s, k, tag = '') => { const n = 'slider_' + s, r = [[`${n}${tag}@${k}`, inDrawer(k, slider(s === 'right', asPart(n)))]]; if (two) r.push([`${n}${tag}@${k}.ink`, inDrawer(k, slider(s === 'right', ink(n)))]); if (lit) r.push([`${n}${tag}@${k}.use`, inDrawer(k, slider(s === 'right', lever(n)))]); return r; };
   add(...cab('cabinet_side_left')); add(...cab('cabinet_side_right')); add(...cab('cabinet_back'));
   add(...cab('cabinet_top')); add(...cab('cabinet_bottom'));
   add(...drw('drawer_floor', 0));
@@ -41,7 +41,7 @@ function jobs(d) {
   if (v('carry_handle')) x.push(['carry_handle', 'ch_place(false)carry_handle();'], ['pin_left', 'translate([face_cx,ch_yp,ch_zp])ch_pin_asm();'], ['pin_right', 'translate([face_cx,ch_yp,ch_zp])mirror([1,0,0])ch_pin_asm();']);
   if (v('drawer_lock') === 'blade') {
     x.push(['lock_portal', 'lp_portal();'], ['lock_bar', 'lb_bar(0);']);
-    if (v('lock_marks') === 'inlay') x.push(v('lock_marks_place') === 'front' ? ['lock_bar.ink', 'translate([0,0,cab_z1])lb_marks();'] : ['cabinet_top.ink2', 'lt_marks();']);
+    if (v('lock_marks') === 'inlay') x.push(v('lock_marks_place') === 'front' ? ['lock_bar.use', 'translate([0,0,cab_z1])lb_marks();'] : ['cabinet_top.use', 'lt_marks();']);
   }
   if (d.join) {
     if (v('sbs_top_keys')) x.push(['keys_top', 'for(y=sbs_key_y())translate([panel_x1,y,cab_z1+panel_t-sbs_depth])sbs_key();']);
@@ -181,11 +181,11 @@ async function build(d, say = () => {}) {
 }
 
 // ---------------------------------------------------------------- the pieces, in their places
-// A piece: { mesh, inks: [mesh ids of its second color], paint: [piece in paint.js], at: [x, y, z] from the mesh to its place in the cabinet }.
+// A piece: { mesh, inks: [mesh ids of its second colors: .ink its text, .use its symbols], paint: [piece in paint.js], at: [x, y, z] from the mesh to its place in the cabinet }.
 const FINISHED = [{ t: [0, 0, 0] }], add3 = (a, b) => a.map((v, i) => v + b[i]);
 function pieces(d, kit) {
   const has = id => kit.mesh.has(id), P = kit.P;
-  const make = (mesh, paint, at = [0, 0, 0], more = {}) => ({ mesh, inks: [mesh + '.ink', mesh + '.ink2'].filter(has), paint, at, ...more });
+  const make = (mesh, paint, at = [0, 0, 0], more = {}) => ({ mesh, inks: [mesh + '.ink', mesh + '.use'].filter(has), paint, at, ...more });
   const moved = (p, v) => ({ ...p, at: add3(p.at, v) }), many = n => { const o = []; for (let i = 0; has(`${n}#${i}`); i++) o.push(`${n}#${i}`); return o; };
   const cab = n => make('cabinet_' + n, 'cabinet_' + n), lift = (k, j) => [0, 0, P.z[k] - P.z[j]];
   const drw = (n, k, from) => make(`${n}@${from}`, n === 'drawer_face' ? root.Paint.front(k) : n, lift(k, from));

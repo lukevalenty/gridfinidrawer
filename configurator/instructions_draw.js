@@ -65,7 +65,7 @@ class Pictures {
     let id = 0;
     const put = (p, into, fresh) => {
       id = id % 254 + 1;
-      for (const [mesh, what] of [[p.mesh, 'body'], ...p.inks.map(i => [i, 'text'])]) { const m = new T.Mesh(this.geometry(mesh), this.material(this.color(p, what), id, fresh)); m.position.set(...p.at); m.frustumCulled = false; into.add(m); }
+      for (const [mesh, what] of [[p.mesh, 'body'], ...p.inks.map(i => [i, /\.use$/.test(i) ? 'use' : 'text'])]) { const m = new T.Mesh(this.geometry(mesh), this.material(this.color(p, what), id, fresh)); m.position.set(...p.at); m.frustumCulled = false; into.add(m); }
     };
     for (const p of step.done || []) put(p, this.world, !!step.bright); for (const p of step.still || []) put(p, this.world, true);
     this.movers = (step.move || []).map(m => { const g = new T.Group(); g.matrixAutoUpdate = false; for (const p of m.pieces) put(p, g, !m.old); this.world.add(g); return { m, g }; });

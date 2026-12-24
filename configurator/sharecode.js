@@ -192,6 +192,7 @@ const SETTINGS = [
   ['xa_dn', 'json'],
   ['xa_X', { from: 0, step: 0.01 }],
   ['xa_rg', { from: 0, step: 0.01 }],
+  ['lever_marks', ['follow','color','none']],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -207,6 +208,7 @@ const PLACES = [
   'piece.drawer_face_1.text', 'piece.drawer_face_2.body', 'piece.drawer_face_2.text', 'piece.drawer_face_3.body', 'piece.drawer_face_3.text',
   'piece.drawer_face_4.body', 'piece.drawer_face_4.text', 'piece.drawer_face_5.body', 'piece.drawer_face_5.text', 'piece.drawer_face_6.body',
   'piece.drawer_face_6.text', 'piece.drawer_face_7.body', 'piece.drawer_face_7.text',
+  'use.all', 'use.slider', 'use.cabinet', 'use.lock_bar', 'piece.slider_left.use', 'piece.slider_right.use', 'piece.cabinet_top.use', 'piece.lock_bar.use',
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(
@@ -361,7 +363,7 @@ function encode(d) {
     if (i >= 0) w.num(i, 512); else if (o >= 0) { w.num(ELSEWHERE, 512); w.num(o, 4); w.num(FILAMENTS[o].indexOf(c), 512); } else { w.num(NAMED, 512); w.text(c); }
   };
   const p = d.paint || {}, set = [];
-  for (const k of ['body', 'text']) for (const [g, c] of sorted(p[k])) set.push([`${k}.${g}`, c]);
+  for (const k of ['body', 'text', 'use']) for (const [g, c] of sorted(p[k])) set.push([`${k}.${g}`, c]);
   for (const [g, q] of sorted(p.piece)) for (const [k, c] of sorted(q)) set.push([`piece.${g}.${k}`, c]);
   const known = set.filter(([k]) => PLACES.includes(k)), rest = set.filter(([k]) => !PLACES.includes(k));
   for (const [k, c] of known) { putIndex(w, PLACES.indexOf(k)); color(c); }
@@ -378,7 +380,7 @@ function decode(s) {
   if (s[0] !== '1') late();               // (the checksum stays the same in every version, so this is no damage)
   let n = 0n;
   for (const c of s.slice(1, -2)) n = n * 62n + BigInt(B62.indexOf(c));
-  const r = reader(n), d = { v: 1, auto: {}, params: {}, paint: { body: {}, text: {}, piece: {} } };
+  const r = reader(n), d = { v: 1, auto: {}, params: {}, paint: { body: {}, text: {}, use: {}, piece: {} } };
   const brand = r.num(4), b = r.num(24); d.bed = b ? (BRANDS[brand] || late())[1][b - 1] || late() : null;
   d.use = USES[r.num(4)] || late(); d.load = LOADS[r.num(6)] || late(); d.join = r.get(2) === 1; d.name = r.text(); d.who = r.text();
   d.defaults = r.num(4); for (const k of AUTO.slice(0, (DEFAULTS[d.defaults] || late()).auto)) if (r.get(2)) d.auto[k] = getValue(r, SETTINGS.find(s => s[0] === k)[1]);
@@ -387,7 +389,7 @@ function decode(s) {
   entries(SETTINGS, ([k, how]) => { d.params[k] = getValue(r, how); });
   for (let i = r.count(3, 300); i > 0; i--) { const k = safe(r.text()); let v; try { v = JSON.parse(r.text()); } catch (_) { bad(); } d.params[k] = v; }
   const used = [], color = () => { const u = r.get(used.length + 1); if (u) return used[u - 1]; const i = r.num(512), c = i === NAMED ? r.text() : (FILAMENTS[i === ELSEWHERE ? r.num(4) : brand] || late())[i === ELSEWHERE ? r.num(512) : i] || late(); used.push(c); return c; };
-  const put = (place, c) => { const [k, g, what] = place.split('.'); if (k === 'piece') { safe(g); if (!own(d.paint.piece, g)) d.paint.piece[g] = {}; d.paint.piece[g][safe(what || '')] = c; } else if (k === 'body' || k === 'text') d.paint[k][safe(g || '')] = c; else bad(); };
+  const put = (place, c) => { const [k, g, what] = place.split('.'); if (k === 'piece') { safe(g); if (!own(d.paint.piece, g)) d.paint.piece[g] = {}; d.paint.piece[g][safe(what || '')] = c; } else if (k === 'body' || k === 'text' || k === 'use') d.paint[k][safe(g || '')] = c; else bad(); };
   entries(PLACES, k => put(k, color()));
   for (let i = r.count(3, 300); i > 0; i--) { const k = r.text(); put(k, color()); }
   return r.end() ? d : bad();

@@ -16,7 +16,7 @@ const last = S.DEFAULTS[S.DEFAULTS.length - 1], visible = [...Object.keys(last.s
 // what a link shows: every visible setting and filament, and the hidden settings its maker had changed
 function shows(code) {
   const d = S.decode(code), st = D.read(d), get = D.look(st), hidden = Object.keys(st.params).filter(k => !visible.includes(k)), fil = {};
-  for (const p of Paint.PIECES) { fil[p.k] = Paint.filament(st.paint, p.k, 'body', st.bed); if (Paint.group(p.g).t !== false) fil[p.k + '.text'] = Paint.filament(st.paint, p.k, 'text', st.bed); }
+  for (const p of Paint.PIECES) { fil[p.k] = Paint.filament(st.paint, p.k, 'body', st.bed); if (Paint.group(p.g).t !== false) fil[p.k + '.text'] = Paint.filament(st.paint, p.k, 'text', st.bed); if (p.use) fil[p.k + '.use'] = Paint.filament(st.paint, p.k, 'use', st.bed); }
   return json({ name: st.name, who: d.who, use: st.use, load: st.load, bed: st.chosen ? st.bed : null, join: st.join, shows: sorted(Object.fromEntries(visible.map(k => [k, get(k)]))), hidden: sorted(Object.fromEntries(hidden.map(k => [k, get(k)]))), filaments: fil });
 }
 // ---- the tables only grow
@@ -54,6 +54,8 @@ links.forEach(({ link, opens }, i) => {
   const standIn = (k, v) => (Design.GONE.options[k] || {})[v] ?? Design.GONE.printers[v] ?? v;
   const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
   diff(opens, now, '');
+  // (links from before the symbols had a color of their own: they look like the text)
+  for (const p of Paint.PIECES) if (p.use && !((p.k + '.use') in opens.filaments) && now.filaments[p.k + '.use'] !== now.filaments[p.k + '.text']) wrong.push(`link ${i + 1}: the symbols of ${p.k} no longer have the color of its text`);
 });
 
 if (process.argv.includes('--add') && !wrong.length) {
@@ -62,7 +64,7 @@ if (process.argv.includes('--add') && !wrong.length) {
   const soft = c => F.get(c).family === 'TPU', hard = all.filter(c => !soft(c)), tpu = all.filter(soft), words = [...S.WORDS]; let h = 0, t = 0;
   const word = i => { const w = words.shift(); return w === undefined ? ['', 'Müll & Co', 'ШУРУПЫ', 'A/B: 50%', 'M3 x 12'][i % 5] : i % 4 === 0 ? w.toUpperCase() : i % 4 === 1 ? w : i % 4 === 2 ? w.replace(/(^| )[a-z]/g, c => c.toUpperCase()) : w[0].toUpperCase() + w.slice(1); };
   for (let i = 0; i < N; i++) {
-    const params = {}, paint = { body: {}, text: {}, piece: {} };
+    const params = {}, paint = { body: {}, text: {}, use: {}, piece: {} };
     for (let j = i; j < set.length; j += N) {
       const p = set[j], r = Labels.range(p), v = p.value;
       if (['num_drawers', 'drawer_bin_units', 'label_texts'].includes(p.name)) continue;

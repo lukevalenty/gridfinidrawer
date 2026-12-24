@@ -208,3 +208,13 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
 .typing #panes{padding-bottom:60vh}
 button.off{opacity:.45;cursor:default}
 .sharenow.wide{margin-top:10px}
+
+.marking{display:flex;gap:12px;align-items:center;margin:20px 0 8px}
+.marking h3{margin:0}.marking small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
+.marking svg{flex:none;width:72px;height:44px;fill:var(--panel);stroke:var(--mute);stroke-width:1.4}
+.marking text{font:700 11px sans-serif;text-anchor:middle;stroke:none}
+.marking [data-v=color] text,.marking [data-v=color] .lv,.marking [data-v=color] .mk{fill:var(--accent-ink);stroke:none}.marking [data-v=color] .sh{stroke:var(--accent-ink);stroke-width:2;fill:none}
+.marking [data-v=engraved] text{fill:none;stroke:var(--mute);stroke-width:.7}
+.marking .sh{fill:none}.marking [data-v=none] text,.marking [data-v=none] .mk,.marking [data-v=none] .sh{display:none}
+.crow.cuse{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.crow.call~.crow.call,[role=table]+.crow.call{margin-top:14px}

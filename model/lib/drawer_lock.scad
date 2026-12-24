@@ -381,7 +381,7 @@ module drawer_lock_bottom_cut() if (lk_on()) lk_bottom_cut();
 module drawer_lock_assembly() if (lk_on() && drawer_lock_shown) let (s = lk_view_open() ? lb_S : 0) {
     color("#e2b13c") translate([0, 0, lb_lift(s)]) lp_portal();
     color("#c0392b") lb_bar(s);
-    if (lock_marks == "inlay") color(pt(lock_marks_place == "top" ? "cabinet_top" : "lock_bar")) if (lock_marks_place == "top") lt_marks(); else translate([s, 0, cab_z1]) lb_marks();
+    if (lock_marks == "inlay") color(pu(lock_marks_place == "top" ? "cabinet_top" : "lock_bar")) if (lock_marks_place == "top") lt_marks(); else translate([s, 0, cab_z1]) lb_marks();
 }
 // portal on its back (y = lk_y1 down); bar on its front face
 M_portal = [[1, 0, 0, -lk_x0], [0, 0, 1, -lk_z0()], [0, -1, 0, lk_y1], [0, 0, 0, 1]];

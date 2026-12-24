@@ -3,9 +3,9 @@
 (function (root) {
 'use strict';
 const GROUPS = [
-  { k: 'size', name: 'Size' }, { k: 'drawers', name: 'Drawers' }, { k: 'handles', name: 'Drawer handles' }, { k: 'labels', name: 'Labels' },
+  { k: 'size', name: 'Size' }, { k: 'drawers', name: 'Drawers' }, { k: 'handles', name: 'Drawer handles' }, { k: 'labels', name: 'Drawer labels' },
   { k: 'lock', name: 'Drawer lock' }, { k: 'carry', name: 'Carry handle' }, { k: 'feet', name: 'Feet' }, { k: 'join', name: 'Joining cabinets side by side' },
-  { k: 'walls', name: 'Walls and edges' }, { k: 'names', name: 'Names on the parts' }, { k: 'view', name: 'View' },
+  { k: 'walls', name: 'Walls and edges' }, { k: 'names', name: 'Part names and lever symbols' }, { k: 'view', name: 'View' },
   { k: 'fit', name: 'Fit', note: 'These values come from test prints. They rarely need changing. If you do: change one value by 0.05, print the parts it names, and try them before you print the rest.' },
   { k: 'more', name: 'More settings' },
   { k: 'inside', name: 'Joint shapes', note: 'Internal shapes of the joints and sliders, under the names they have in the model. Changing them can make parts that do not fit together.' },
@@ -45,7 +45,7 @@ const L = {
   label_text_depth: ['labels', 'Text depth', 'How far raised text stands out, or how deep engraved text goes.', '', { r: [0.2, 1.2, 0.2] }],
 
   drawer_lock: ['lock', 'Drawer lock', 'One sliding bar at the top front keeps every drawer shut. Needs a width of 4 or more.', '', { o: { none: 'No lock', blade: 'Sliding bar' } }],
-  lock_marks: ['lock', 'Lock symbols', 'Follows "Names and symbols" on the Start tab until you change it here.', 'padlock marks inlay two color', { o: { engraved: 'Engraved', inlay: 'Second color', none: 'None' } }],
+  lock_marks: ['lock', 'Lock symbols', 'For everyday use. Set together with the levers on the Start tab, or on their own here.', 'padlock marks inlay two color everyday use', { o: { engraved: 'Engraved', inlay: 'Second color', none: 'None' } }],
   lock_marks_style: ['lock', 'Symbols or words', '', 'padlock', { o: { padlocks: 'Padlocks', words: 'LOCK and UNLOCK' } }],
   lock_marks_place: ['lock', 'Place of the symbols', '', '', { o: { top: 'On top, beside the bar', front: 'On the front of the bar' } }],
   lock_marks_depth: ['lock', 'Depth of the symbols', '', '', { r: [0.4, 1, 0.2] }],
@@ -99,8 +99,9 @@ const L = {
   safe_corner_r: ['walls', 'Rounding of the front corners', 'With rounded edges only.', 'radius', { r: [2, 12, 0.5] }],
   safe_edge_r: ['walls', 'Rounding of the other edges', 'With rounded edges only.', 'radius', { r: [1, 3.5, 0.25] }],
 
-  joint_marks: ['names', 'Names and symbols', '', 'two color second color engraved', { link: 'Start' }],
-  assembly_marks: ['names', 'Names on the parts', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks'],
+  joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'Start' }],
+  lever_marks: ['names', 'Unlock levers on the sliders', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
+  assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'Start' }],
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
 
