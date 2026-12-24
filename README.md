@@ -13,6 +13,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Drawer slides with stops, and levers to take a drawer out.
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, fold-out drawer pulls, soft TPU feet that also let cabinets stack, and keys that join cabinets side by side.
 - Labels with raised or engraved text.
+- Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
 - A configurator with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.
 
 ![A carry case with a handle, a lock bar, and fold-out pulls](docs/images/carry-case.jpg)
@@ -68,7 +69,6 @@ The first part of a link is the address the page was opened at. A host that hide
 
 - Printers from other brands
 - A print planner that spreads the plates over several printers
-- Assembly instructions made for your own design
 - The configurator as a public web page
 
 ## Licenses

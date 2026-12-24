@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="instructions.css">
 </head>
 <body>
 <header>
@@ -125,6 +126,7 @@
         <div class="actions"><button class="primary wide" id="x3mf" type="button">Get print file</button><button id="xcancel" type="button" hidden>Cancel</button></div>
         <p id="xprog" role="status" aria-live="polite"></p>
         <div id="nofiles" class="notice calm" hidden><b>This device cannot save the print file.</b> Share your design instead: the person you send it to can open it and make the file.<div class="actions"><button type="button" class="primary sharenow">Share</button></div></div>
+        <button type="button" class="wide" id="howtoopen">How to put it together</button>
         <h3>You need these filaments</h3>
         <ul class="shop" id="shop2"></ul>
         <p class="note warn" id="swapnote2"></p>
@@ -208,7 +210,7 @@
   <div class="dhead"><h2 id="in-title"></h2></div>
   <div class="dbody">
     <p id="in-size"></p><p id="in-drawers"></p><p class="note" id="in-note"></p>
-    <div class="actions"><button type="button" class="primary" id="in-open">Open</button><button type="button" id="in-no">Not now</button></div>
+    <div class="actions"><button type="button" class="primary" id="in-open">Open</button> <button type="button" id="in-build">How to put it together</button> <button type="button" id="in-no">Not now</button></div>
   </div>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -228,5 +230,9 @@
 <script src="colors.js"></script>
 <script src="designs.js"></script>
 <script src="ui.js"></script>
+<script src="instructions.js"></script>
+<script src="instructions_draw.js"></script>
+<script src="instructions_pdf.js"></script>
+<script src="instructions_view.js"></script>
 </body>
 </html>
