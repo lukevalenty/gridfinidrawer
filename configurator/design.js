@@ -1,0 +1,128 @@
+// What a design is, apart from the page: reading one of any age, and writing one so that a later page can still show it as it was.
+// Links (sharecode.js), My designs, files and the browser's own copy all go through read(). Runs in node too (tests/old_links.js).
+//
+// A design object: { v, defaults, auto, name, use, load, bed, chosen, join, shelf, params, paint }
+//   v         1. Before versions: none. A change of this format gets a new number and a step in read(); old steps stay forever.
+//   params    what the user set; everything else is at its default. So that a later change of a default does not change old designs:
+//   defaults  which table of ShareCode.DEFAULTS was in use (visible settings and colors), and
+//   auto      what the page had chosen by itself then (ShareCode.AUTO).
+// Fit and joint values are in neither: parts must fit today's parts, so an old design takes today's value unless the user had set one.
+(function (root) {
+'use strict';
+const node = typeof module !== 'undefined' && module.exports, get = (f, n) => node ? require(f) : root[n];
+const Labels = get('./labels.js', 'Labels'), Fit = get('./fit.js', 'Fit'), Paint = get('./paint.js', 'Paint'), Filaments = get('./filaments.js', 'Filaments'), ShareCode = get('./sharecode.js', 'ShareCode');
+const V = 1;
+// Things that were once offered, and what stands in for them today. Add to this when something goes; never remove from it.
+// Without a rule here a setting that is gone is left out, and an option that is gone goes back to the default.
+const GONE = {
+  settings: {},                          // old name: v => [new name, new value]
+  options: { handle_style: { d_pull: 'original', bar: 'original', knob: 'original', finger_recess: 'original', edge_lip: 'original', slot: 'original', label_lip: 'original', side_grips: 'original' } },      // setting: { old option: today's }
+  printers: {},                          // old key: today's key
+  filaments: {},                         // product code: { hex, family }; the nearest color of that family's first type is used
+};
+const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer'];      // never part of a design
+const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks'];                                  // automatic values that belong to the printer
+const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60);
+// what the label font can print
+const printable = t => String(t === null || t === undefined ? '' : t).normalize('NFC').replace(/[^\u0020-\u007e\u00a1-\u024f\u0370-\u03ff\u0400-\u04ff\u2010-\u2026\u20ac]/g, '').replace(/ {2,}/g, ' ').slice(0, 60);
+
+// defs: the settings of the model (customizer.js: parse().params)
+function Design(defs) {
+  const def = new Map(defs.map(p => [p.name, p])), rawDefault = n => def.has(n) ? def.get(n).value : undefined;
+  const belongs = n => def.has(n) && !SKIP_PARAMS.includes(n) && !SKIP_SECTIONS.includes(def.get(n).section);
+  const isAuto = p => typeof p.value === 'number' && Labels.of(p).opts.auto !== undefined;      // 0 means: worked out by the model
+  // A value the model can take, or undefined when it makes no sense (an emptied box, text for a number, a choice that does not exist).
+  function sane(p, v, units = rawDefault('bin_units')) {
+    const rg = Labels.range(p), o = Labels.of(p).opts;
+    if (o.fixed) return undefined;
+    if (p.options) return p.options.some(x => x.value === v) ? v : undefined;
+    if (typeof p.value === 'boolean') return typeof v === 'boolean' ? v : undefined;
+    if (typeof p.value === 'string') return typeof v === 'string' && v.length <= 100 ? v : undefined;
+    if (typeof p.value === 'number') {
+      if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
+      if (isAuto(p) && v <= 0) return 0;
+      if (o.least && v < o.least) v = o.least;
+      if (rg) v = Math.min(rg[1], Math.max(rg[0], v)); else { const far = 10 * Math.max(1, Math.abs(p.value)); v = Math.min(far, Math.max(-far, v)); }
+      return ['grid_width', 'grid_depth', 'num_drawers', 'bin_units'].includes(p.name) ? Math.round(v) : v;
+    }
+    if (!Array.isArray(v)) return undefined;
+    if (p.name === 'label_texts') return v.slice(0, 8).map(x => printable(typeof x === 'string' || typeof x === 'number' ? x : ''));
+    if (p.name === 'drawer_bin_units') return v.slice(0, 8).map(x => typeof x === 'number' && Number.isFinite(x) ? Math.min(20, Math.max(4, Math.round(x))) : units);
+    return v.length === p.value.length && v.every(x => typeof x === 'number' && Math.abs(x) < 1000) ? v : undefined;
+  }
+  // the value of any setting in a state; under: the value it would have if the user had not set it
+  function look(st, under) {
+    const raw = n => n in st.params ? st.params[n] : rawDefault(n), a = Fit.auto(st, raw);
+    return n => !under && n in st.params ? st.params[n] : n in a ? a[n] : rawDefault(n);
+  }
+  // A design of any age as a state of today, with st.told: what had to be changed, in sentences. Only settings, choices, printers and
+  // filaments that exist get through, whatever is in it. Throws Error('newer') for one from a later version of the page: never half open it.
+  // bed: open it for this printer instead of its own.
+  function read(o, bed) {
+    o = obj(o);
+    if (o.v !== undefined && !(o.v <= V)) throw new Error('newer');
+    if (o.defaults !== undefined && !own(ShareCode.DEFAULTS, String(o.defaults))) throw new Error('newer');
+    const told = [], swap = (t, k) => own(t, k) ? t[k] : k, made = swap(GONE.printers, o.bed), st = { params: {}, paint: null, preset: typeof o.preset === 'string' ? o.preset : null, use: '',
+      load: own(Fit.LOADS, o.load) ? o.load : 'medium', bed: own(Fit.BEDS, bed) ? bed : own(Fit.BEDS, made) ? made : 'h3c', join: o.join === true,
+      name: typeof o.name === 'string' ? plainText(o.name) : '', shelf: Number(o.shelf) > 0 ? Math.min(9999, Number(o.shelf)) : 0, chosen: true };
+    st.chosen = own(Fit.BEDS, bed) || (own(Fit.BEDS, made) && (o.chosen === undefined || !!o.chosen));      // (designs from before this question existed)
+    if (o.chosen !== false && made && !own(Fit.BEDS, made)) told.push('Its printer is no longer in the list. Choose yours.');
+    // ---- before version 1: colors by the old color of a group, lock symbols with a setting of their own, no Use
+    let paint = o.paint, params = { ...obj(o.params) };
+    if (o.v === undefined) {
+      if (!paint) { paint = Paint.migrate(obj(o.colours)); if (params.lock_marks !== 'none') delete params.lock_marks; }
+      if (!own(Fit.USES, o.use) && params.carry_handle) st.use = 'carry';      // a cabinet with the carry handle was the Portable preset
+    }
+    // ---- settings
+    let lost = 0;
+    for (let [k, v] of Object.entries(params)) {
+      if (own(GONE.settings, k)) [k, v] = GONE.settings[k](v);
+      const p = belongs(k) && def.get(k);
+      if (!p) { lost++; continue; }
+      if (p.options && !p.options.some(x => x.value === v)) {
+        const now = obj(GONE.options[k]), to = own(now, String(v)) ? now[v] : undefined, l = Labels.of(p);
+        told.push(`${l.label}: the old choice is gone, so ${to === undefined ? 'the usual one' : `“${(l.opts.o || {})[to] || to}”`} is used.`);
+        v = to;
+      }
+      const ok = sane(p, v);
+      if (ok === undefined) continue;
+      if (typeof ok === 'number' && ok !== v) told.push(`${Labels.of(p).label}: ${ok} instead of ${v}.`);
+      st.params[k] = ok;
+    }
+    if (lost) told.push(`${lost === 1 ? 'One setting' : lost + ' settings'} of this design no longer exist${lost === 1 ? 's' : ''} and ${lost === 1 ? 'was' : 'were'} left out.`);
+    if (!st.use) st.use = own(Fit.USES, o.use) ? o.use : 'workshop';
+    // ---- filaments that are gone
+    st.paint = Paint.clean(paint, st.bed, GONE.filaments);
+    // ---- what was at its default then and has another default today
+    const then = ShareCode.DEFAULTS[o.defaults || 0];
+    for (const [k, v] of Object.entries(then.settings)) if (!(k in st.params) && belongs(k) && !same(v, rawDefault(k))) { const ok = sane(def.get(k), v); if (ok !== undefined) st.params[k] = ok; }
+    for (const [g, c] of Object.entries(then.body)) { const G = Paint.group(g); if (G && !st.paint.body[g] && G.body !== c && !(G.like && st.paint.body[G.like])) st.paint.body[g] = c; }
+    if (!st.paint.text.all && Paint.TEXT !== then.text) st.paint.text.all = then.text;
+    for (let [k, v] of Object.entries(obj(o.auto))) {
+      if (own(GONE.settings, k)) [k, v] = GONE.settings[k](v);
+      const opts = belongs(k) && def.get(k).options; if (opts && !opts.some(x => x.value === v) && own(obj(GONE.options[k]), String(v))) v = GONE.options[k][v];
+      if (!ShareCode.AUTO.includes(k) || k in st.params || !belongs(k) || (PRINTERS.includes(k) && st.bed !== made)) continue;
+      const ok = sane(def.get(k), v); if (ok !== undefined && !same(ok, look(st, true)(k))) st.params[k] = ok;
+    }
+    const under = look(st, true);
+    for (const k of Object.keys(st.params)) if (same(st.params[k], under(k))) delete st.params[k];
+    st.told = told;
+    return st;
+  }
+  // a state as a design object that a later page can read
+  function write(st) {
+    const under = look(st, true), { told, ...s } = st;
+    return JSON.parse(JSON.stringify({ v: V, defaults: ShareCode.DEFAULTS.length - 1, auto: Object.fromEntries(ShareCode.AUTO.map(k => [k, under(k)])), ...s }));
+  }
+  // the same without what only changes the picture, for a link
+  function forLink(st, who) {
+    const o = write(st), params = {};
+    for (const [k, v] of Object.entries(o.params)) if (Labels.of(def.get(k)).group !== 'view') params[k] = v;
+    return { ...o, who: who || '', bed: o.chosen ? o.bed : null, params };
+  }
+  return { sane, look, read, write, forLink, isAuto, rawDefault };
+}
+Object.assign(Design, { V, GONE, SKIP_SECTIONS, SKIP_PARAMS, plainText, printable });
+if (node) module.exports = Design; else root.Design = Design;
+})(typeof self !== 'undefined' ? self : this);

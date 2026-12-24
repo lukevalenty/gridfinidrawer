@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridfiniDrawer configurator</title>
+<meta name="description" content="A live 3D configurator for GridfiniDrawer, a parametric 3D-printed Gridfinity drawer cabinet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header>
+  <h1>GridfiniDrawer</h1>
+  <span class="gap"></span>
+  <button id="undo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg><span>Undo</span></button>
+  <button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg><span>Redo</span></button>
+  <button id="designs" type="button">My designs</button>
+  <button id="share" type="button">Share</button>
+  <button id="xall" class="primary" type="button">Get print file</button>
+  <claude-header></claude-header>
+</header>
+<main>
+  <section id="stage" aria-label="3D view of the cabinet. Drag to turn it, tap a part to select it.">
+    <div id="pill" role="status" aria-live="polite" hidden><i></i><span id="pilltext">Getting ready…</span></div>
+    <div id="banner" role="alert"><span id="bannertext"></span> <button type="button" id="bannerundo" hidden>Undo</button></div>
+    <div id="hud">
+      <div id="dims"></div>
+      <div id="viewbtns">
+        <button id="opendrawer" type="button">Close drawer</button>
+        <button id="front" type="button">Front</button>
+        <button id="fit" type="button">Fit view</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div id="tabs" role="tablist" aria-label="Steps">
+      <button type="button" role="tab" id="t-Start" aria-controls="pane-Start">Start</button>
+      <button type="button" role="tab" id="t-Drawers" aria-controls="pane-Drawers">Drawers</button>
+      <button type="button" role="tab" id="t-Colors" aria-controls="pane-Colors">Colors</button>
+      <button type="button" role="tab" id="t-Extras" aria-controls="pane-Extras">Extras</button>
+      <button type="button" role="tab" id="t-Print" aria-controls="pane-Print">Print</button>
+    </div>
+    <p id="fitchange" class="warn" role="status" aria-live="polite"></p>
+    <div id="panes">
+
+      <div class="pane" id="pane-Start" role="tabpanel" aria-labelledby="t-Start" hidden>
+        <h2>Start from an example</h2>
+        <div class="cards three" id="presets"></div>
+        <p class="note">Pick one and change what you like. It replaces your design; Undo brings it back.</p>
+        <h2>Or make your own: what is it for?</h2>
+        <select id="use" hidden></select>
+        <div class="cards tall" id="usecards"></div>
+        <p class="note" id="usenote"></p>
+        <h2 id="h-printer">Which printer?</h2>
+        <select id="xbed" aria-labelledby="h-printer"></select>
+        <p class="note" id="fitnote"></p>
+        <h3 id="h-ink">Names and symbols on the parts</h3>
+        <select id="ink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option></select>
+        <div class="seg" id="inkseg" role="group" aria-labelledby="h-ink"></div>
+        <p class="note" id="inknote"></p>
+        <h2>What goes in each drawer?</h2>
+        <select id="load" hidden></select>
+        <div class="cards weights" id="loadcards"></div>
+        <p class="note" id="loadnote"></p>
+        <button type="button" class="primary wide next" data-tab="Drawers">Next: Drawers</button>
+      </div>
+
+      <div class="pane" id="pane-Drawers" role="tabpanel" aria-labelledby="t-Drawers" hidden>
+        <h2>How big?</h2>
+        <div class="two">
+          <div><b id="h-w">Width</b><div class="stepper" id="s-width" role="group" aria-labelledby="h-w"></div></div>
+          <div><b id="h-d">Depth</b><div class="stepper" id="s-depth" role="group" aria-labelledby="h-d"></div></div>
+        </div>
+        <p class="note" id="sizewhy" role="status"></p>
+        <h2>Drawers and their labels</h2>
+        <button type="button" class="wide" id="adddrawer">+ Add a drawer on top</button>
+        <div id="cab"></div>
+        <p class="note" id="drawerwhy" role="status"></p>
+        <p class="note">The number is the height of the Gridfinity bins that fit, in steps of 7 mm.</p>
+        <button type="button" class="linkish" id="samesize">Make all drawers the same height</button>
+        <div class="fact"><span id="h-closed">Whole cabinet, closed</span><span id="closed"></span></div>
+        <div class="fact"><label for="shelf">Fit under a shelf of this height</label><span class="row"><input type="number" id="shelf" min="1" step="1" inputmode="numeric" placeholder="–"> mm</span></div>
+        <p id="shelfnote" role="status"></p>
+        <h2>Drawer handles</h2>
+        <div class="cards three" id="handlecards"></div>
+        <p class="note" id="handlewhy"></p>
+        <button type="button" class="primary wide next" data-tab="Colors">Next: Colors</button>
+      </div>
+
+      <div class="pane" id="pane-Colors" role="tabpanel" aria-labelledby="t-Colors" hidden>
+        <h2>Pick a color set</h2>
+        <div class="cards three" id="themes"></div>
+        <h2>Or choose each color</h2>
+        <p class="note">Tap a color to change it. Tap a part of the cabinet to find its color here.</p>
+        <div id="swatches"></div>
+        <p class="note warn" id="cwarn" role="status"></p>
+        <p class="note warn" id="swapnote" role="status"></p>
+        <div id="frontsbox" hidden><h3>Each drawer front</h3><div id="fronts" role="table" aria-label="Colors of each drawer front"></div></div>
+        <details id="g-pieces"><summary>Color single pieces</summary><p class="note">A color set here wins over the one above.</p><div id="pieces" role="table" aria-label="Colors of single pieces"></div></details>
+        <h2>You need these filaments</h2>
+        <ul class="shop" id="shop1"></ul>
+        <p class="note" id="jointnote"></p>
+        <button type="button" class="primary wide next" data-tab="Extras">Next: Extras</button>
+      </div>
+
+      <div class="pane" id="pane-Extras" role="tabpanel" aria-labelledby="t-Extras" hidden>
+        <h2>Extras</h2>
+        <div id="extras"></div>
+        <input type="checkbox" id="xjoin" hidden>
+        <button type="button" class="primary wide next" data-tab="Print">Next: Print</button>
+      </div>
+
+      <div class="pane" id="pane-Print" role="tabpanel" aria-labelledby="t-Print" hidden>
+        <p class="notice" id="notprinted"><b>Not printed yet:</b> the cabinet’s keys that stop panels going on the wrong way, and the drawers’ softer crush ribs. Good for looking and trying sizes; wait with printing a whole cabinet.</p>
+        <h2>Your print file</h2>
+        <div id="askprinter"><p class="warn">Choose your printer first.</p><select id="xbed2" aria-label="Printer"></select></div>
+        <h3><label for="dname">Name of this design</label></h3>
+        <input type="text" id="dname" maxlength="60" placeholder="My cabinet" autocomplete="off">
+        <h3 id="h-what">What to print</h3>
+        <div class="seg" id="whatseg" role="group" aria-labelledby="h-what"></div>
+        <div id="onedrawer" hidden><label class="sr" for="whichdrawer">Which drawer</label><select id="whichdrawer"></select><p class="note">If you changed the height of this drawer, print LEFT CABINET, RIGHT CABINET and BACK CABINET again too: use Some parts.</p></div>
+        <div id="someparts" hidden></div>
+        <div class="actions"><button class="primary wide" id="x3mf" type="button">Get print file</button><button id="xcancel" type="button" hidden>Cancel</button></div>
+        <p id="xprog" role="status" aria-live="polite"></p>
+        <div id="nofiles" class="notice calm" hidden><b>This device cannot save the print file.</b> Share your design instead: the person you send it to can open it and make the file.<div class="actions"><button type="button" class="primary sharenow">Share</button></div></div>
+        <h3>You need these filaments</h3>
+        <ul class="shop" id="shop2"></ul>
+        <p class="note warn" id="swapnote2"></p>
+        <div id="xlist" class="xlist"></div>
+        <p class="note">One file for Bambu Studio, with every part placed on plates for your printer, in its print position and in the colors you picked. The TPU feet get a plate of their own, unless they print together with the bottom.</p>
+      </div>
+
+      <div class="pane" id="pane-Designs" hidden>
+        <button type="button" class="linkish goback">Back to the cabinet</button>
+        <h2>My designs</h2>
+        <label for="savename"><b>Name</b></label>
+        <div class="row"><input type="text" id="savename" maxlength="60" placeholder="My cabinet" autocomplete="off"><button type="button" class="primary" id="savedesign">Save</button></div>
+        <p id="savenote" role="status"></p>
+        <button type="button" class="wide sharenow">Share this design</button>
+        <div id="designlist"></div>
+        <h3><label for="pasted">Open a shared design</label></h3>
+        <p class="note">Paste the message or the link you got.</p>
+        <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
+        <p class="note warn" id="pastenote" role="status"></p>
+        <h3>As a file</h3>
+        <div class="actions"><button type="button" id="tofile">Save to a file</button><button type="button" id="fromfile">Open a file</button><input type="file" id="filein" accept=".json,application/json" hidden></div>
+        <p class="note" id="filenote" role="status"></p>
+        <h3>New</h3>
+        <button type="button" id="reset">Start over</button>
+        <p class="note">Undo brings your design back.</p>
+      </div>
+
+      <div class="pane" id="pane-All" hidden>
+        <button type="button" class="linkish goback">Back to the cabinet</button>
+        <h2>All settings</h2>
+        <p class="note">Everything the model can do. You do not need this page for a good cabinet.</p>
+        <label class="sr" for="find">Search the settings</label>
+        <input type="search" id="find" placeholder="Search, for example: tight, stack, font" autocomplete="off">
+        <label class="bool"><input type="checkbox" id="onlychanged"><span class="t">Show only what I changed</span></label>
+        <p class="note" id="findnote" role="status"></p>
+        <div id="groups"></div>
+        <details id="g-view" class="grp"><summary>View<span class="changed" id="g-view-n"></span></summary>
+          <div id="viewfields"></div>
+          <div class="field" data-find="outline edges lines"><label class="bool"><input type="checkbox" id="edges"><span class="t">Draw the edges as lines</span></label></div>
+          <div class="field" data-find="fast preview drag"><label class="bool"><input type="checkbox" id="fastdrag" checked><span><span class="t">Fast preview while dragging</span><div class="note">Full detail when you let go.</div></span></label></div>
+        </details>
+        <details id="g-files" class="grp"><summary>Files and details</summary>
+          <div class="field" data-find="stl one part export file"><label for="xpart"><span>One part as an STL</span></label><div class="note">In its print position.</div><select id="xpart"></select>
+            <label for="xdrawer" class="sub"><span>For which drawer</span></label><select id="xdrawer"></select>
+            <div class="actions"><button id="xstl" type="button">Get STL</button></div></div>
+          <div class="field" data-find="copy parameters openscad command line json"><button id="xcopy" type="button">Copy all settings for OpenSCAD</button><p class="note" id="xmsg" role="status"></p></div>
+          <div class="field" data-find="openscad output log messages triangles time"><b>Messages from OpenSCAD</b><p class="note" id="statustext"></p><pre id="log">–</pre></div>
+        </details>
+        <p class="note" id="credits">Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, CC BY-SA.</p>
+      </div>
+    </div>
+    <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button></div>
+  </aside>
+</main>
+<dialog id="picker" aria-labelledby="pk-title">
+  <div class="dhead"><h2 id="pk-title"></h2><button type="button" class="primary" id="pk-done">Done</button></div>
+  <div class="dbody">
+    <p id="pk-now"></p>
+    <button type="button" id="pk-default" class="linkish"></button>
+    <p class="note" id="pk-why"></p>
+    <h3 id="pk-h">1. Filament</h3>
+    <div class="chips" id="pk-types" role="group" aria-labelledby="pk-h"></div>
+    <details id="pk-more"><summary>More types</summary><div class="chips" id="pk-types2" role="group" aria-label="More types"></div></details>
+    <p class="note" id="pk-note"></p>
+    <h3 id="pk-h2">2. Color</h3>
+    <div class="grid" id="pk-colors" role="group" aria-labelledby="pk-h2"></div>
+  </div>
+</dialog>
+<dialog id="sharebox" aria-labelledby="sh-title">
+  <div class="dhead"><h2 id="sh-title">Share this design</h2><button type="button" id="sh-close">Close</button></div>
+  <div class="dbody">
+    <label for="sh-name"><b>Name of the design</b></label><input type="text" id="sh-name" maxlength="60" placeholder="My cabinet" autocomplete="off">
+    <label for="sh-who" class="sub"><b>Who made it?</b> <span class="note">You can leave this empty.</span></label><input type="text" id="sh-who" maxlength="40" autocomplete="off">
+    <div class="actions"><button type="button" class="primary" id="sh-send" hidden>Send</button><button type="button" class="primary" id="sh-copy">Copy</button></div>
+    <p id="sh-msg" role="status"></p>
+    <textarea id="sh-text" rows="4" readonly aria-label="The message to send" hidden></textarea>
+    <p class="note">Copies a short message with a link. Whoever opens the link gets a copy of your design. They cannot change yours.</p>
+  </div>
+</dialog>
+<dialog id="incoming" aria-labelledby="in-title">
+  <div class="dhead"><h2 id="in-title"></h2></div>
+  <div class="dbody">
+    <p id="in-size"></p><p id="in-drawers"></p><p class="note" id="in-note"></p>
+    <div class="actions"><button type="button" class="primary" id="in-open">Open</button><button type="button" id="in-no">Not now</button></div>
+  </div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="customizer.js"></script>
+<script src="host.js"></script>
+<script src="filaments.js"></script>
+<script src="paint.js"></script>
+<script src="plater.js"></script>
+<script src="fit.js"></script>
+<script src="labels.js"></script>
+<script src="sharecode.js"></script>
+<script src="design.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script src="colors.js"></script>
+<script src="designs.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

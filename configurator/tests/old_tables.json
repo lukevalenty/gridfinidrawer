@@ -1,0 +1,1802 @@
+{
+ "USES": [
+  "workshop",
+  "carry"
+ ],
+ "LOADS": [
+  "light",
+  "medium",
+  "heavy",
+  "very_heavy"
+ ],
+ "BRANDS": [
+  [
+   "Bambu Lab",
+   [
+    "h3c",
+    "h2d",
+    "h2dp",
+    "h2c",
+    "h2s",
+    "a2l",
+    "a1",
+    "p2s",
+    "p3c",
+    "x2d",
+    "p1s",
+    "p1p",
+    "x1",
+    "x1e",
+    "a1mini"
+   ]
+  ]
+ ],
+ "SETTINGS": [
+  [
+   "grid_width",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "grid_depth",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "num_drawers",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "bin_units",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "drawer_bin_units",
+   "heights"
+  ],
+  [
+   "label_texts",
+   "texts"
+  ],
+  [
+   "handle_style",
+   [
+    "original",
+    "flip_pull",
+    "none"
+   ]
+  ],
+  [
+   "covered_drawers",
+   "yesno"
+  ],
+  [
+   "safe_edges",
+   "yesno"
+  ],
+  [
+   "drawer_lock",
+   [
+    "none",
+    "blade"
+   ]
+  ],
+  [
+   "carry_handle",
+   "yesno"
+  ],
+  [
+   "feet",
+   "yesno"
+  ],
+  [
+   "label_holder",
+   "yesno"
+  ],
+  [
+   "joint_marks",
+   [
+    "engraved",
+    "color"
+   ]
+  ],
+  [
+   "bin_stacking_lip",
+   "yesno"
+  ],
+  [
+   "bin_headroom",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "drawer_face_clearance",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "cover_gap",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "wall_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "rail_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "face_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "face_skin",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "face_chamfer",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "face_back_round",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "panel_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "drawer_back_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "grid_extra_thickness",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "open_pockets",
+   "yesno"
+  ],
+  [
+   "slider_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "slide_gap",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "groove_depth",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "groove_lip",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "groove_undercut",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "groove_lead_in",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "slide_max_width",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "panel_overhang",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "lighten_panels",
+   "yesno"
+  ],
+  [
+   "panel_edge_round",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "panel_edge_chamfer",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "safe_corner_r",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "safe_edge_r",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "assembly_marks",
+   "yesno"
+  ],
+  [
+   "joint_dots",
+   "yesno"
+  ],
+  [
+   "foolproof",
+   "yesno"
+  ],
+  [
+   "fit",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "socket_fit",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "socket_taper",
+   "yesno"
+  ],
+  [
+   "xc_post",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xc_kind",
+   "text"
+  ],
+  [
+   "xc_own",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xc_strain",
+   {
+    "from": 0,
+    "step": 0.001
+   }
+  ],
+  [
+   "pk_on",
+   "yesno"
+  ],
+  [
+   "pk_f",
+   "json"
+  ],
+  [
+   "pk_g",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "pk_w",
+   "json"
+  ],
+  [
+   "pk_v",
+   "json"
+  ],
+  [
+   "pk_e",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "handle_width",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "handle_projection",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "handle_flip_fit",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "label_style",
+   [
+    "raised",
+    "engraved",
+    "blank"
+   ]
+  ],
+  [
+   "label_font",
+   "text"
+  ],
+  [
+   "label_font_size",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "label_width",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "label_height",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "label_position",
+   [
+    "auto",
+    "center",
+    "left",
+    "right"
+   ]
+  ],
+  [
+   "label_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "label_text_depth",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "label_detent",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "feet_style",
+   [
+    "push_in",
+    "printed"
+   ]
+  ],
+  [
+   "foot_shape",
+   [
+    "round",
+    "square",
+    "bar",
+    "L"
+   ]
+  ],
+  [
+   "foot_d",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "foot_w",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "foot_len",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "foot_protrude",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "foot_fit",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "foot_dimples",
+   "yesno"
+  ],
+  [
+   "foot_snap",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "foot_print_gap",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "lock_marks",
+   [
+    "engraved",
+    "inlay",
+    "none"
+   ]
+  ],
+  [
+   "lock_marks_style",
+   [
+    "padlocks",
+    "words"
+   ]
+  ],
+  [
+   "lock_marks_place",
+   [
+    "top",
+    "front"
+   ]
+  ],
+  [
+   "lock_marks_depth",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "lock_slot_floor_gap",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "lock_slot_roof_gap",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "carry_handle_width",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "carry_handle_clearance",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "carry_handle_grip_w",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "carry_handle_thickness",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "carry_handle_pin",
+   [
+    "printed dowel",
+    "M3 screw",
+    "M4 screw",
+    "3 mm rod",
+    "2 mm rod",
+    "1.75 filament"
+   ]
+  ],
+  [
+   "carry_handle_dowel_fit",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "carry_handle_pin_lock",
+   [
+    "snap",
+    "thread"
+   ]
+  ],
+  [
+   "carry_handle_floor",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "carry_handle_reinforce",
+   "yesno"
+  ],
+  [
+   "carry_handle_stack_slot",
+   "yesno"
+  ],
+  [
+   "sbs_enable",
+   "yesno"
+  ],
+  [
+   "sbs_top_keys",
+   "yesno"
+  ],
+  [
+   "sbs_bottom_keys",
+   "yesno"
+  ],
+  [
+   "sbs_mid_keys",
+   "yesno"
+  ],
+  [
+   "sbs_key_len",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "sbs_key_neck",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "sbs_key_end",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "sbs_key_t",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "sbs_fit",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sbs_recess",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "sbs_pry_notch",
+   "yesno"
+  ],
+  [
+   "sbs_tall",
+   "yesno"
+  ],
+  [
+   "sbs_tall_lead",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sbs_tall_clear",
+   {
+    "from": 0,
+    "step": 0.1
+   }
+  ],
+  [
+   "sbs_tall_light",
+   "yesno"
+  ],
+  [
+   "ts_press_f",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "ts_press_b",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "ts_hide",
+   "yesno"
+  ],
+  [
+   "ts_round",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "ts_crown",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "ts_fillet",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "ts_cl",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "ts_abut",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "ts_far",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sk_head",
+   "yesno"
+  ],
+  [
+   "sk_toe",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sk_toe_t",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sk_len",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sk_shelf",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sk_tail",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sk_gap",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "sk_two",
+   "yesno"
+  ],
+  [
+   "wl_font",
+   "text"
+  ],
+  [
+   "wl_N",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_R",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_H",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_S",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_track",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_pitch",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_bold",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_line",
+   "json"
+  ],
+  [
+   "wl_front",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_margin",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_clear",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "wl_gap",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "lv_final",
+   "text"
+  ],
+  [
+   "lv_deep",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "lv_max",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "lv_aw",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "gb_st",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "gb_g",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "gb_m",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "gb_sq",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "kc_on",
+   "yesno"
+  ],
+  [
+   "xw_sk",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xw_skin",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xw_yb",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xw_fg",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xw_end",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xw_droop",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xc_deep",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xt_on",
+   "yesno"
+  ],
+  [
+   "xj_d",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xj_w",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xd_e",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xd_sink",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xd_air",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xd_droop",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xk_kr",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xk_kw",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "pk",
+   "yesno"
+  ],
+  [
+   "kp_sh",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "kp_sn",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xa_play",
+   {
+    "from": 0,
+    "step": 0.001
+   }
+  ],
+  [
+   "xa_sq",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xa_ribs",
+   "yesno"
+  ],
+  [
+   "xa_fit",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xa_p0",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xa_dn",
+   "json"
+  ],
+  [
+   "xa_X",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ],
+  [
+   "xa_rg",
+   {
+    "from": 0,
+    "step": 0.01
+   }
+  ]
+ ],
+ "PLACES": [
+  "body.cabinet",
+  "body.drawer",
+  "body.slider",
+  "body.label",
+  "body.handles",
+  "body.carry_handle",
+  "body.ch_dowel",
+  "body.lock_bar",
+  "body.lock_portal",
+  "body.feet",
+  "body.joining",
+  "text.all",
+  "text.cabinet",
+  "text.drawer",
+  "text.slider",
+  "text.label",
+  "text.lock_bar",
+  "piece.cabinet_side_left.body",
+  "piece.cabinet_side_left.text",
+  "piece.cabinet_side_right.body",
+  "piece.cabinet_side_right.text",
+  "piece.cabinet_top.body",
+  "piece.cabinet_top.text",
+  "piece.cabinet_bottom.body",
+  "piece.cabinet_bottom.text",
+  "piece.cabinet_back.body",
+  "piece.cabinet_back.text",
+  "piece.drawer_face.body",
+  "piece.drawer_face.text",
+  "piece.drawer_side_left.body",
+  "piece.drawer_side_left.text",
+  "piece.drawer_side_right.body",
+  "piece.drawer_side_right.text",
+  "piece.drawer_back.body",
+  "piece.drawer_back.text",
+  "piece.drawer_floor.body",
+  "piece.drawer_floor.text",
+  "piece.slider_left.body",
+  "piece.slider_left.text",
+  "piece.slider_right.body",
+  "piece.slider_right.text",
+  "piece.labels.body",
+  "piece.labels.text",
+  "piece.handles.body",
+  "piece.carry_handle.body",
+  "piece.ch_dowel.body",
+  "piece.lock_bar.body",
+  "piece.lock_bar.text",
+  "piece.lock_portal.body",
+  "piece.feet.body",
+  "piece.joining.body",
+  "piece.drawer_face_0.body",
+  "piece.drawer_face_0.text",
+  "piece.drawer_face_1.body",
+  "piece.drawer_face_1.text",
+  "piece.drawer_face_2.body",
+  "piece.drawer_face_2.text",
+  "piece.drawer_face_3.body",
+  "piece.drawer_face_3.text",
+  "piece.drawer_face_4.body",
+  "piece.drawer_face_4.text",
+  "piece.drawer_face_5.body",
+  "piece.drawer_face_5.text",
+  "piece.drawer_face_6.body",
+  "piece.drawer_face_6.text",
+  "piece.drawer_face_7.body",
+  "piece.drawer_face_7.text"
+ ],
+ "FILAMENTS": [
+  [
+   "10100",
+   "10101",
+   "10102",
+   "10103",
+   "10104",
+   "10105",
+   "10200",
+   "10201",
+   "10202",
+   "10203",
+   "10204",
+   "10205",
+   "10300",
+   "10301",
+   "10400",
+   "10401",
+   "10402",
+   "10501",
+   "10502",
+   "10503",
+   "10601",
+   "10602",
+   "10603",
+   "10604",
+   "10605",
+   "10700",
+   "10701",
+   "10800",
+   "10801",
+   "10802",
+   "11100",
+   "11101",
+   "11102",
+   "11103",
+   "11104",
+   "11200",
+   "11201",
+   "11202",
+   "11203",
+   "11204",
+   "11300",
+   "11400",
+   "11401",
+   "11500",
+   "11501",
+   "11502",
+   "11600",
+   "11601",
+   "11602",
+   "11603",
+   "11700",
+   "11800",
+   "11801",
+   "11802",
+   "11803",
+   "12100",
+   "12101",
+   "12102",
+   "12103",
+   "12104",
+   "12105",
+   "12106",
+   "12107",
+   "12200",
+   "12300",
+   "12301",
+   "12400",
+   "12401",
+   "12500",
+   "12600",
+   "12601",
+   "12700",
+   "13100",
+   "13101",
+   "13102",
+   "13103",
+   "13104",
+   "13105",
+   "13106",
+   "13107",
+   "13108",
+   "13109",
+   "13110",
+   "13200",
+   "13201",
+   "13202",
+   "13203",
+   "13204",
+   "13205",
+   "13206",
+   "13207",
+   "13210",
+   "13211",
+   "13300",
+   "13301",
+   "13400",
+   "13401",
+   "13402",
+   "13403",
+   "13404",
+   "13405",
+   "13410",
+   "13500",
+   "13501",
+   "13502",
+   "13503",
+   "13504",
+   "13505",
+   "13506",
+   "13507",
+   "13510",
+   "13600",
+   "13601",
+   "13602",
+   "13603",
+   "13604",
+   "13610",
+   "13611",
+   "13612",
+   "13700",
+   "13701",
+   "13702",
+   "13710",
+   "13711",
+   "13800",
+   "13801",
+   "15200",
+   "15300",
+   "15400",
+   "15500",
+   "15600",
+   "16100",
+   "16101",
+   "16102",
+   "16103",
+   "16200",
+   "16301",
+   "16400",
+   "16401",
+   "16501",
+   "16600",
+   "16601",
+   "16700",
+   "16800",
+   "17100",
+   "17101",
+   "17200",
+   "17300",
+   "17600",
+   "18100",
+   "18101",
+   "18200",
+   "18400",
+   "18600",
+   "30105",
+   "30106",
+   "30107",
+   "30108",
+   "30201",
+   "30301",
+   "30402",
+   "30403",
+   "30404",
+   "30502",
+   "30503",
+   "30504",
+   "30603",
+   "30604",
+   "30701",
+   "30702",
+   "30800",
+   "32100",
+   "32101",
+   "32200",
+   "32300",
+   "32500",
+   "32501",
+   "32600",
+   "32700",
+   "32800",
+   "33100",
+   "33101",
+   "33102",
+   "33103",
+   "33200",
+   "33300",
+   "33400",
+   "33401",
+   "33500",
+   "33501",
+   "33502",
+   "33600",
+   "33601",
+   "33801",
+   "35100",
+   "35101",
+   "35102",
+   "35200",
+   "35300",
+   "35400",
+   "35500",
+   "35501",
+   "35600",
+   "35601",
+   "35602",
+   "35603",
+   "35700",
+   "35701",
+   "35702",
+   "35703",
+   "35801",
+   "40100",
+   "40101",
+   "40102",
+   "40200",
+   "40300",
+   "40400",
+   "40401",
+   "40402",
+   "40500",
+   "40501",
+   "40502",
+   "40600",
+   "40601",
+   "40602",
+   "40700",
+   "40701",
+   "45100",
+   "45101",
+   "45102",
+   "45200",
+   "45500",
+   "45600",
+   "50100",
+   "50101",
+   "51100",
+   "51101",
+   "51102",
+   "51103",
+   "51105",
+   "51106",
+   "51107",
+   "51200",
+   "51201",
+   "51305",
+   "51400",
+   "51500",
+   "51501",
+   "51600",
+   "51601",
+   "51700",
+   "51800",
+   "53100",
+   "53101",
+   "53102",
+   "53200",
+   "53400",
+   "53500",
+   "53600",
+   "56100",
+   "56200",
+   "56300",
+   "56400",
+   "56401",
+   "56500",
+   "56501",
+   "56600",
+   "56700",
+   "56701",
+   "60100",
+   "60101",
+   "60102",
+   "60103"
+  ]
+ ],
+ "WORDS": [
+  "screws",
+  "nuts",
+  "bolts",
+  "washers",
+  "springs",
+  "nails",
+  "bits",
+  "drill bits",
+  "tools",
+  "anchors",
+  "hooks",
+  "magnets",
+  "wires",
+  "cables",
+  "batteries",
+  "fuses",
+  "resistors",
+  "capacitors",
+  "leds",
+  "diodes",
+  "transistors",
+  "sensors",
+  "switches",
+  "connectors",
+  "terminals",
+  "adapters",
+  "chargers",
+  "usb",
+  "pencils",
+  "pens",
+  "markers",
+  "crayons",
+  "erasers",
+  "paint",
+  "brushes",
+  "glue",
+  "tape",
+  "scissors",
+  "paper",
+  "stickers",
+  "stamps",
+  "beads",
+  "buttons",
+  "thread",
+  "needles",
+  "yarn",
+  "ribbon",
+  "fabric",
+  "pins",
+  "clips",
+  "paper clips",
+  "rubber bands",
+  "staples",
+  "keys",
+  "coins",
+  "cards",
+  "dice",
+  "games",
+  "toys",
+  "lego",
+  "bricks",
+  "cars",
+  "dolls",
+  "puzzles",
+  "wrenches",
+  "sockets",
+  "pliers",
+  "screwdrivers",
+  "hex keys",
+  "files",
+  "blades",
+  "knives",
+  "sandpaper",
+  "clamps",
+  "rulers",
+  "calipers",
+  "tweezers",
+  "solder",
+  "heat shrink",
+  "zip ties",
+  "velcro",
+  "hinges",
+  "brackets",
+  "fittings",
+  "o-rings",
+  "bearings",
+  "rods",
+  "tubes",
+  "hoses",
+  "valves",
+  "nozzles",
+  "filament",
+  "inserts",
+  "heat inserts",
+  "standoffs",
+  "spacers",
+  "wood screws",
+  "machine screws",
+  "wall anchors",
+  "lock nuts",
+  "small",
+  "medium",
+  "large",
+  "misc",
+  "other",
+  "spare parts",
+  "parts",
+  "office",
+  "craft",
+  "crafts",
+  "art",
+  "art supplies",
+  "sewing",
+  "jewelry",
+  "makeup",
+  "hair",
+  "first aid",
+  "medicine",
+  "bandages",
+  "snacks",
+  "candy",
+  "tea",
+  "coffee",
+  "spices",
+  "seeds",
+  "garden",
+  "fishing",
+  "lures",
+  "bike",
+  "car",
+  "camera",
+  "lenses",
+  "memory cards",
+  "sd cards",
+  "headphones",
+  "remotes",
+  "flashlights",
+  "lights",
+  "bulbs",
+  "electronics",
+  "arduino",
+  "raspberry pi",
+  "motors",
+  "servos",
+  "boards",
+  "modules",
+  "relays",
+  "wheels",
+  "gears",
+  "belts",
+  "pulleys",
+  "oil",
+  "cleaning",
+  "cloths",
+  "gloves",
+  "masks",
+  "glasses",
+  "watches",
+  "rings",
+  "earrings",
+  "necklaces",
+  "treasure",
+  "treasures",
+  "rocks",
+  "shells",
+  "crystals",
+  "cars and trucks",
+  "animals",
+  "dinosaurs",
+  "figures",
+  "mini figures",
+  "chalk",
+  "glitter",
+  "clay",
+  "play dough",
+  "colored pencils",
+  "colors",
+  "watercolors",
+  "gems",
+  "sequins",
+  "feathers",
+  "pom poms",
+  "pipe cleaners",
+  "googly eyes",
+  "my cabinet",
+  "cabinet",
+  "toolbox",
+  "workshop",
+  "mom",
+  "dad",
+  "kids",
+  "m2",
+  "m2.5",
+  "m3",
+  "m4",
+  "m5",
+  "m6",
+  "m8",
+  "m10",
+  "m3 screws",
+  "m4 screws",
+  "m5 screws",
+  "m3 nuts",
+  "m4 nuts",
+  "m5 nuts"
+ ],
+ "AUTO": [
+  "handle_style",
+  "covered_drawers",
+  "safe_edges",
+  "drawer_lock",
+  "carry_handle",
+  "feet_style",
+  "foot_shape",
+  "joint_marks",
+  "lock_marks",
+  "grid_extra_thickness",
+  "open_pockets"
+ ],
+ "DEFAULTS": [
+  {
+   "auto": 11,
+   "settings": {
+    "grid_width": 4,
+    "grid_depth": 4,
+    "num_drawers": 3,
+    "bin_units": 6,
+    "drawer_bin_units": [],
+    "label_texts": [
+     "Screws",
+     "Nuts",
+     "Washers"
+    ],
+    "feet": true,
+    "label_holder": true,
+    "bin_stacking_lip": true,
+    "bin_headroom": 2.35,
+    "drawer_face_clearance": 2.5,
+    "cover_gap": 1,
+    "wall_thickness": 7.5,
+    "rail_thickness": 0,
+    "face_thickness": 0,
+    "face_skin": 1.4,
+    "face_chamfer": 2,
+    "face_back_round": 2,
+    "panel_thickness": 0,
+    "drawer_back_thickness": 0,
+    "panel_overhang": 0,
+    "lighten_panels": true,
+    "panel_edge_round": 1,
+    "panel_edge_chamfer": 0.75,
+    "safe_corner_r": 6,
+    "safe_edge_r": 2.5,
+    "assembly_marks": true,
+    "handle_width": 0,
+    "handle_projection": 0,
+    "label_style": "raised",
+    "label_font": "Liberation Sans:style=Bold",
+    "label_font_size": 0,
+    "label_width": 72,
+    "label_height": 12,
+    "label_position": "auto",
+    "label_thickness": 1.6,
+    "label_text_depth": 0.6,
+    "foot_d": 11,
+    "foot_w": 0,
+    "foot_len": 40,
+    "foot_protrude": 1.6,
+    "foot_dimples": true,
+    "lock_marks_style": "padlocks",
+    "lock_marks_place": "top",
+    "lock_marks_depth": 0.6,
+    "carry_handle_width": 0,
+    "carry_handle_clearance": 50,
+    "carry_handle_grip_w": 32,
+    "carry_handle_thickness": 0,
+    "carry_handle_pin": "printed dowel",
+    "carry_handle_pin_lock": "snap",
+    "carry_handle_floor": 2,
+    "carry_handle_reinforce": true,
+    "carry_handle_stack_slot": false,
+    "sbs_enable": true,
+    "sbs_tall": false
+   },
+   "body": {
+    "cabinet": "10105",
+    "drawer": "10604",
+    "slider": "10104",
+    "label": "10100",
+    "handles": "10604",
+    "carry_handle": "10301",
+    "ch_dowel": "10102",
+    "lock_bar": "10200",
+    "lock_portal": "10402",
+    "joining": "10401"
+   },
+   "text": "10100"
+  }
+ ]
+}

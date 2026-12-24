@@ -1,0 +1,785 @@
+// GridfiniDrawer configurator: controls from the .scad Customizer comments, OpenSCAD (wasm) in a worker, three.js view.
+// Works in Safari: single-threaded wasm (no SharedArrayBuffer or cross-origin isolation), module worker, WebGL 2.
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const BEDS = Fit.BEDS;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const STORE = 'gfd-config-v1';
+const MAIN = 'gridfinidrawer.scad';
+const { SKIP_SECTIONS, SKIP_PARAMS, printable, plainText } = Design;
+const LINKED = p => Labels.of(p).opts.link || Labels.of(p).opts.fixed;      // set on another tab, or never: shown without a control
+const FINISH = {                 // how each finish of a filament (filaments.js) looks
+  matte: { roughness: 0.78, clearcoat: 0, metalness: 0 },
+  basic: { roughness: 0.5, clearcoat: 0.08, clearcoatRoughness: 0.6, metalness: 0 },
+  silk: { roughness: 0.28, clearcoat: 0.45, clearcoatRoughness: 0.25, metalness: 0.18 },
+  petg: { roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.15, metalness: 0 },
+  clear: { roughness: 0.2, clearcoat: 0.5, clearcoatRoughness: 0.15, metalness: 0, transparent: true },
+};
+
+let D = null;                    // the design rules for this model (design.js)
+let defs = null, files = null, presets = [];
+let state = { params: {}, paint: { body: {}, text: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed: 'h3c', join: false, name: '', shelf: 0, chosen: false };     // (chosen: the user has picked a printer)
+const on = { changed() {}, status() {}, ready() {}, shown() {}, noFiles() {} };         // what ui.js wants to hear about
+let engine = 'loading';          // loading | ready | none
+let jobId = 0, latest = 0;
+let busy = false, want = null;   // one render at a time; the newest request waits and replaces older waiting ones
+
+// ---------------------------------------------------------------- status
+function status(text, kind) {
+  $('statustext').textContent = text;
+  on.status(kind || '', text);
+}
+function banner(text, undoable) {
+  const b = $('banner');
+  b.className = text ? 'show err' : '';
+  $('bannertext').textContent = text || '';
+  $('bannerundo').hidden = !undoable || !hist.length;
+}
+
+// ---------------------------------------------------------------- three.js scene
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.NoToneMapping;       // colors look the way they were picked
+renderer.physicallyCorrectLights = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.addEventListener('change', () => draw());
+
+const key = new THREE.DirectionalLight(0xffffff, 1.1);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.6;
+scene.add(key, key.target);
+const fill = new THREE.HemisphereLight(0xffffff, 0x9a948a, 0.1);
+scene.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.22 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// The model: OpenSCAD is Z-up, three.js Y-up.
+const model = new THREE.Group();
+model.rotation.x = -Math.PI / 2;
+scene.add(model);
+let meshes = [], edgeLines = [], box = null, framed = false;
+
+// hex: the model's own color of a piece; the filament chosen for that piece decides how it looks
+function filamentOf(hex) { const o = Paint.ofHex(hex); return o ? Filaments.get(Paint.filament(state.paint, o.k, o.what, state.bed)) : null; }
+function material(hex) {
+  const f = filamentOf(hex), look = FINISH[f ? f.finish : 'basic'] || FINISH.basic;
+  return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(f ? f.hex : '#' + hex).convertSRGBToLinear(), ...look, ...(look.transparent ? { opacity: 0.55 + 0.4 * (f.alpha || 1) } : {}) });
+}
+function hexOf(rgba) { return rgba.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); }
+
+function showMesh(msg) {
+  for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); model.remove(m); }
+  clearEdges();
+  meshes = msg.groups.map(g => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(g.position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(g.normal, 3));
+    geo.computeBoundingSphere();
+    const hex = hexOf(g.rgba);
+    const m = new THREE.Mesh(geo, material(hex));
+    m.castShadow = m.receiveShadow = true;
+    m.userData.hex = hex;
+    model.add(m);
+    return m;
+  });
+  if ($('edges').checked) buildEdges();
+  const [mn, mx] = msg.box;
+  const size = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+  const old = box;
+  box = { mn, mx, size };
+  // ground and light follow the model; the camera only moves when the cabinet changes size a lot
+  const r = Math.hypot(...size) / 2;
+  ground.position.set((mn[0] + mx[0]) / 2, mn[2] - 0.05, -(mn[1] + mx[1]) / 2);
+  ground.scale.set(r * 8, r * 8, 1);
+  const c = new THREE.Vector3((mn[0] + mx[0]) / 2, (mn[2] + mx[2]) / 2, -(mn[1] + mx[1]) / 2);
+  key.position.copy(c).add(new THREE.Vector3(-0.55, 1.25, 0.9).multiplyScalar(r * 2.2));
+  key.target.position.copy(c);
+  const sc = key.shadow.camera;
+  sc.left = sc.bottom = -r * 1.6; sc.right = sc.top = r * 1.6; sc.near = r * 0.5; sc.far = r * 6;
+  sc.updateProjectionMatrix();
+  if (!framed || !old || !turned || size.some((s, i) => Math.abs(s - old.size[i]) > 0.3 * Math.max(old.size[i], 40))) frame(frontView);
+  on.shown();
+  draw();
+}
+
+let turned = false, frontView = false;        // turned: the user has moved the camera since the last framing
+controls.addEventListener('start', () => { turned = true; });
+function frame(front) {
+  if (!box) return;
+  const { mn, mx, size } = box, r = Math.hypot(...size) / 2;
+  const c = new THREE.Vector3((mn[0] + mx[0]) / 2, (mn[2] + mx[2]) / 2, -(mn[1] + mx[1]) / 2);
+  const dir = (front ? new THREE.Vector3(0, 0.12, 1) : new THREE.Vector3(0.62, 0.48, 1)).normalize();
+  // the nearest distance from which all eight corners show, with some air
+  const side = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(side), tv = Math.tan(camera.fov * Math.PI / 360) * 0.86, th = tv * camera.aspect;
+  let d = 0;
+  for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) {
+    const p = new THREE.Vector3(i * size[0] / 2, j * size[2] / 2, k * size[1] / 2);
+    d = Math.max(d, p.dot(dir) + Math.max(Math.abs(p.dot(side)) / th, Math.abs(p.dot(up)) / tv));
+  }
+  camera.position.copy(c).addScaledVector(dir, d);
+  camera.near = r / 20; camera.far = r * 40; camera.updateProjectionMatrix();
+  controls.target.copy(c);
+  controls.update();
+  framed = true; turned = false; frontView = !!front;
+  draw();
+}
+
+function clearEdges() { for (const l of edgeLines) { l.geometry.dispose(); model.remove(l); } edgeLines = []; }
+function buildEdges() {
+  clearEdges();
+  const mat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
+  for (const m of meshes) {
+    const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), mat);
+    edgeLines.push(l); model.add(l);
+  }
+  draw();
+}
+
+// The cabinet's outside size with its drawers shut and its handle folded, from the settings (as gridfinidrawer.scad works it out): [width, depth, height] in mm
+function closedSize(get = value) {
+  const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, over = get('panel_overhang');
+  const face = get('face_thickness') || wt + get('face_skin'), back = get('drawer_back_thickness') || wt, cov = get('covered_drawers');
+  const pull = get('handle_style') === 'original' ? get('handle_projection') || 20 : 0;
+  return [42 * get('grid_width') + 4 * rail + 2 * get('slide_gap') + 2.5 + 2 * over, 42 * get('grid_depth') + back + get('fit') + panel + over + face + Math.max(0.1, pull),
+    heights(get).reduce((a, u) => a + pitch(get, u), 0) + (cov ? get('cover_gap') : 0) + 2 * panel + (get('feet') ? get('foot_protrude') : 0)];
+}
+function pitch(get, u) {
+  return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + 2.5 + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2);
+}
+// the drawers' heights, bottom first
+function heights(get = value) { const l = get('drawer_bin_units') || []; return Array.from({ length: get('num_drawers') }, (_, k) => typeof l[k] === 'number' ? l[k] : get('bin_units')); }
+
+let raf = 0;
+function draw() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    if (controls.update()) draw();
+    renderer.render(scene, camera);
+  });
+}
+const ro = new ResizeObserver(() => {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+  if (framed && !turned) frame(frontView); else draw();
+});
+ro.observe(stage);
+window.gfdDebug = () => ({ cam: camera.position.toArray().map(Math.round), target: controls.target.toArray().map(Math.round), up: camera.up.toArray(), box, rot: model.rotation.x });
+
+// ---------------------------------------------------------------- colors: a filament per kind of part, one for all text, and any piece on its own (the controls: colors.js)
+function paintMeshes() { for (const m of meshes) { const o = m.material; m.material = material(m.userData.hex); o.dispose(); } draw(); }
+function shownPieces() {              // pieces in the view, and which of them carry text in a second color
+  const seen = new Map();
+  for (const m of meshes) { const o = Paint.ofHex(m.userData.hex); if (o) for (const k of [o.k, Paint.piece(o.k).of]) if (k) { const q = seen.get(k) || {}; q[o.what] = true; seen.set(k, q); } }
+  return seen;
+}
+function labelWords(get = value) { const l = get('label_texts') || []; return Array.from({ length: get('num_drawers') }, (_, k) => l[k] === undefined ? '' : String(l[k])); }
+function drawerName(k) { const n = value('num_drawers'), t = value('label_holder') && value('label_style') !== 'blank' ? labelWords()[k] : ''; return `Drawer ${k + 1}${n > 1 ? k === 0 ? ', bottom' : k === n - 1 ? ', top' : '' : ''}${t ? `: ${t}` : ''}`; }
+// where a choice is kept in state.paint; v undefined: read it, null: forget it
+function slot(scope, k, what, v) {
+  const box = scope === 'piece' ? (state.paint.piece[k] = state.paint.piece[k] || {}) : state.paint[what], key = scope === 'piece' ? what : k;
+  if (v === undefined) return box[key];
+  if (v === null) delete box[key]; else box[key] = v;
+  if (scope === 'piece' && !Object.keys(box).length) delete state.paint.piece[k];
+}
+$('edges').addEventListener('change', e => { if (e.target.checked) buildEdges(); else { clearEdges(); draw(); } });
+$('fit').addEventListener('click', () => frame(frontView));
+$('front').addEventListener('click', () => frame(!frontView || turned));
+
+// ---------------------------------------------------------------- controls
+function defaultOf(name) { const a = Fit.auto(state, rawValue); if (name in a) return a[name]; return rawDefault(name); }
+function rawDefault(name) { const p = defs.params.find(x => x.name === name); return p ? p.value : undefined; }
+function rawValue(name) { return name in state.params ? state.params[name] : rawDefault(name); }   // without the automatic values
+function value(name) { return name in state.params ? state.params[name] : defaultOf(name); }
+function isModified(p) { return p.name in state.params && JSON.stringify(state.params[p.name]) !== JSON.stringify(defaultOf(p.name)); }
+function numberStep(v) { const s = String(v); const i = s.indexOf('.'); return i < 0 ? 1 : Math.pow(10, -(s.length - i - 1)); }
+
+const isAuto = p => D.isAuto(p), sane = (p, v) => D.sane(p, v, rawValue('bin_units')), look = (st, under) => D.look(st, under);
+function say(p, v) {                  // a value in words
+  const o = Labels.of(p).opts;
+  if (typeof v === 'boolean') return v ? 'on' : 'off';
+  if (isAuto(p) && v === 0) return 'automatic';
+  if (p.options) return (o.o || {})[v] || String((p.options.find(x => x.value === v) || {}).label || v).replace(/_/g, ' ');
+  return Array.isArray(v) ? v.join(', ') || 'empty' : String(v);
+}
+function fieldHTML(p) {
+  const id = 'p-' + p.name, v = value(p.name), { label, help, opts } = Labels.of(p), rg = Labels.range(p);
+  const note = help ? `<div class="note">${esc(help)}</div>` : '', code = p.name === label ? '' : `<code>${esc(p.name)}</code>`;
+  if (opts.fixed) return `<div class="lab"><span>${esc(label)}</span>${code}</div>${note}<b>${esc(opts.fixed(v))}</b>`;
+  if (opts.link) return `<div class="lab"><span>${esc(label)}</span>${code}</div>${note}<button type="button" class="golink" data-tab="${opts.link}">Set it under ${opts.link}</button>`;
+  const back = `<button type="button" class="back" id="${id}-back"></button>`;
+  const head = `<label for="${id}"><span>${esc(label)}</span>${code}</label>${note}`;
+  const lim = rg ? ` min="${rg[0]}" max="${rg[1]}"` : '';
+  if (p.kind === 'bool')
+    return `<label class="bool"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}><span><span class="t">${esc(label)}</span>${note}</span>${code}</label>${back}`;
+  if (p.kind === 'select')
+    return head + `<select id="${id}">${p.options.map(o => `<option value="${esc(o.value)}" ${o.value === v ? 'selected' : ''}>${esc(say(p, o.value))}</option>`).join('')}</select>` + back;
+  const auto = isAuto(p) ? `<label class="auto"><input type="checkbox" id="${id}-a" ${v === 0 ? 'checked' : ''}> Automatic</label>` : '';
+  if (p.kind === 'range' || auto) {
+    const step = (rg && rg[2]) || p.step || numberStep(p.min);
+    return head + auto + `<div class="row"><input type="range" id="${id}"${lim} step="${step}" value="${v}" aria-label="${esc(label)}"><input type="number" id="${id}-n"${lim} step="${step}" value="${v}" aria-label="${esc(label)} value"></div>` + back;
+  }
+  if (p.kind === 'number') return head + `<input type="number" id="${id}"${lim} step="${(rg && rg[2]) || numberStep(p.value)}" value="${v}">` + back;
+  if (p.kind === 'text') return head + `<input type="text" id="${id}" value="${esc(v)}">` + back;
+  if (p.kind === 'list') return head + `<div class="list" id="${id}"></div>` + back;
+  return '';
+}
+
+// list editor: one entry per item; numbers or strings
+function renderList(p) {
+  const el = $('p-' + p.name);
+  if (!el) return;
+  el.innerHTML = value(p.name).map((x, i) => `<input type="number" id="p-${p.name}-${i}" value="${esc(x)}" step="any" aria-label="${esc(p.name)} value ${i + 1}">`).join('');
+  value(p.name).forEach((_, i) => $(`p-${p.name}-${i}`).addEventListener('change', e => {
+    const a = [...value(p.name)];
+    a[i] = e.target.value === '' ? NaN : Number(e.target.value);
+    set(p.name, a, true);
+  }));
+}
+
+function bind(p) {
+  const id = 'p-' + p.name, el = $(id), num = e => e.value === '' ? NaN : Number(e.value);
+  if (!el) return;
+  $(id + '-back').addEventListener('click', () => { const v = defaultOf(p.name); set(p.name, v, true); syncControls(); el.focus(); });
+  const a = $(id + '-a');
+  if (a) a.addEventListener('change', () => { const f = Labels.of(p).opts.auto; set(p.name, a.checked ? 0 : Math.round((typeof f === 'function' ? f(value) : f) * 100) / 100, true); syncControls(); });
+  if (p.kind === 'bool') el.addEventListener('change', () => set(p.name, el.checked, true));
+  else if (p.kind === 'select') el.addEventListener('change', () => {
+    const o = p.options.find(o => String(o.value) === el.value);
+    set(p.name, o ? o.value : el.value, true);
+  });
+  else if ($(id + '-n')) {
+    const n = $(id + '-n');
+    el.addEventListener('input', () => { n.value = el.value; set(p.name, num(el), false); });
+    el.addEventListener('change', () => set(p.name, num(el), true));
+    n.addEventListener('change', () => set(p.name, num(n), true));
+  }
+  else if (p.kind === 'number') el.addEventListener('change', () => set(p.name, num(el), true));
+  else if (p.kind === 'text') el.addEventListener('change', () => set(p.name, el.value, true));
+  else if (p.kind === 'list') renderList(p);
+}
+
+function buildControls() {
+  const shown = defs.params.filter(p => !SKIP_SECTIONS.includes(p.section) && !SKIP_PARAMS.includes(p.name));
+  const order = Object.keys(Labels.L), rank = p => { const i = order.indexOf(p.name); return i < 0 ? 1e3 : i; };
+  const field = p => { const l = Labels.of(p); return `<div class="field" id="f-${p.name}" data-find="${esc([l.label, l.help, l.words, p.name, p.name.replace(/_/g, ' ')].join(' ').toLowerCase())}">${fieldHTML(p)}</div>`; };
+  const of = g => shown.filter(p => Labels.of(p).group === g.k).sort((a, b) => rank(a) - rank(b));
+  $('groups').innerHTML = Labels.GROUPS.filter(g => g.k !== 'view' && of(g).length).map(g =>
+    `<details id="g-${g.k}" class="grp"><summary>${esc(g.name)}<span class="changed" id="g-${g.k}-n"></span></summary>${g.note ? `<p class="note">${esc(g.note)}</p>` : ''}${of(g).map(field).join('')}</details>`).join('');
+  $('viewfields').innerHTML = of({ k: 'view' }).map(field).join('');
+  for (const p of shown) if (!LINKED(p)) bind(p);
+  marks();
+  const part = defs.params.find(p => p.name === 'part');
+  $('xpart').innerHTML = (part && part.options ? part.options : []).filter(o => o.value !== 'assembly')
+    .map(o => `<option value="${esc(o.value)}">${esc(Labels.PARTS[o.value] || o.label.replace(/_/g, ' '))}</option>`).join('');
+}
+
+function syncControls() {
+  for (const p of defs.params) {
+    const el = $('p-' + p.name);
+    if (!el) continue;
+    const v = value(p.name);
+    if (p.kind === 'bool') el.checked = !!v;
+    else if (p.kind === 'list') renderList(p);
+    else {
+      el.value = v;
+      const n = $('p-' + p.name + '-n'), a = $('p-' + p.name + '-a');
+      if (n) n.value = v;
+      if (a) { a.checked = v === 0; el.disabled = n.disabled = v === 0; if (v === 0) n.value = ''; }
+    }
+  }
+  marks();
+}
+
+function marks() {
+  const n = {};
+  for (const p of defs.params) {
+    const f = $('f-' + p.name); if (!f) continue;
+    const m = isModified(p), g = Labels.of(p).group, b = $('p-' + p.name + '-back');
+    f.classList.toggle('mod', m);
+    if (m && g !== 'view') n[g] = (n[g] || 0) + 1;
+    if (b) b.textContent = m ? `Back to ${say(p, defaultOf(p.name))}` : '';
+  }
+  for (const g of Labels.GROUPS) { const c = $(`g-${g.k}-n`); if (c) c.textContent = n[g.k] ? `${n[g.k]} changed` : ''; }
+}
+
+function put(name, v) { if (JSON.stringify(v) === JSON.stringify(defaultOf(name))) delete state.params[name]; else state.params[name] = v; }
+function set(name, v, commit) {
+  const ok = sane(defs.params.find(p => p.name === name), v);
+  if (ok === undefined) { syncControls(); return; }        // an empty box: the value from before stays
+  put(name, ok);
+  done(commit ? undefined : 'p-' + name, !commit);
+  if (commit) syncControls();
+}
+// several settings at once, as one step for Undo; tag: steps with the same tag soon after each other count as one
+function setMany(o, tag) {
+  for (const [k, v] of Object.entries(o)) { const ok = sane(defs.params.find(p => p.name === k), v); if (ok !== undefined) put(k, ok); }
+  done(tag); syncControls();
+}
+function done(tag, dragging) {
+  noPreset();
+  applyFit();
+  marks();
+  save(tag);
+  request(dragging && $('fastdrag').checked ? 'fast' : 'full', dragging ? 60 : 250);
+}
+function noPreset() { state.preset = null; for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', 'false'); }
+
+// ---------------------------------------------------------------- presets
+function buildPresets() {
+  $('presets').innerHTML = presets.filter(p => p.example).map(p => `<button type="button" class="card" id="pre-${esc(p.id)}" aria-pressed="${state.preset === p.id}"><span><b>${esc(p.name)}</b><small id="pre-${esc(p.id)}-t">${esc(p.note)}</small></span></button>`).join('');
+  for (const p of presets.filter(p => p.example)) $('pre-' + p.id).addEventListener('click', () => applyPreset(p));
+}
+async function applyPreset(p) {
+  state.params = {}; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
+  for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
+  if (p.paint) state.paint = Paint.clean(p.paint, state.bed);
+  state.preset = p.id;
+  applyFit();
+  for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.id === 'pre-' + p.id));
+  syncControls();
+  paintMeshes();
+  save();
+  shownKey = null;
+  // the pre-rendered mesh shows at once; the engine then re-renders it from the current sources
+  await loadBin(p).catch(() => {});
+  if (engine === 'ready') request('full', 0);
+}
+async function loadBin(p) {
+  status(`Loading ${p.name}…`, 'busy');
+  const mesh = await (await fetch(`presets/${p.id}.json`)).json();
+  const id = ++jobId;
+  const m = await Engine.prebuilt(mesh);
+  if (id >= latest) {
+    latest = id; showMesh(m);
+    status(`Pre-rendered “${p.name}” · ${fmtInt(m.triangles)} triangles`, '');
+  }
+}
+
+// ---------------------------------------------------------------- worker
+const fmtInt = n => n.toLocaleString();
+
+function defines(quality) {
+  const d = ['part="assembly"'];
+  for (const [k, v] of Object.entries(settings())) d.push(`${k}=${Customizer.toScad(v)}`);
+  if (quality === 'fast') d.push('$fn=12');
+  return d;
+}
+
+// ---------------------------------------------------------------- render requests (latest wins)
+let timer = 0, shownKey = null, shownText = '';        // shownKey: the settings of the picture on screen, at full detail
+function request(quality, delay) {
+  if (engine !== 'ready') {
+    if (engine === 'none') banner('This browser cannot build cabinets, so your changes do not show in the picture. A current Safari, Chrome or Firefox can.');
+    return;
+  }
+  clearTimeout(timer);
+  timer = setTimeout(() => { want = { quality, defs: defines(quality) }; pump(); }, delay);
+}
+async function pump() {
+  if (busy || !want) return;
+  const w = want; want = null;
+  const key = w.defs.join('\n');
+  if (w.quality !== 'fast' && key === shownKey) { banner(''); status(shownText, ''); return; }      // already on screen
+  busy = true;
+  const id = ++jobId;
+  status(w.quality === 'fast' ? 'Rendering a quick preview…' : 'Rendering…', 'busy');
+  try {
+    const m = await Engine.view(w.defs, w.quality);
+    latest = id;
+    showMesh(m);
+    showLog(m.log);
+    const warn = m.log.filter(l => /^WARNING/.test(l)).length;
+    shownKey = w.quality === 'fast' ? null : key;
+    status(shownText = `${w.quality === 'fast' ? 'Quick preview' : 'Rendered'} in ${(m.ms / 1000).toFixed(1)} s · ${fmtInt(m.triangles)} triangles${warn ? ` · ${warn} warning${warn > 1 ? 's' : ''}` : ''}${want ? ' · updating…' : ''}`, want ? 'busy' : '');
+    banner('');
+    if (w.quality === 'fast' && !want) request('full', 400);
+  } catch (err) {
+    if (err.message !== 'cancelled') {
+      showLog([err.message, ...(err.log || [])]);
+      status('Not rendered: ' + err.message, 'err');
+      banner('This combination does not work. The picture still shows the last one that did.', true);
+    }
+  }
+  busy = false;
+  pump();
+}
+function showLog(log) {
+  $('log').textContent = (log || []).filter(l => !/^(Geometries in cache|Geometry cache size|CGAL Polyhedrons|CGAL cache|Total rendering time|Parsing design|Compiling design|Rendering Polygon|Saving design|Font|Fontconfig)/.test(l)).join('\n') || '—';
+}
+
+// ---------------------------------------------------------------- export
+$('xstl').addEventListener('click', async () => {
+  const part = $('xpart').value, k = Number($('xdrawer').value) || 0, called = $('xpart').selectedOptions[0].textContent;
+  const msg = $('xmsg');
+  if (engine !== 'ready') { msg.textContent = 'Still getting ready. Try again in a moment.'; return; }
+  if (busy) { msg.textContent = 'The cabinet is still building. Try again in a moment.'; return; }
+  msg.textContent = `Making ${called}…`;
+  const d = defines('full').filter(x => !/^part=/.test(x));
+  d.push(`part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${k}`);
+  busy = true;
+  try {
+    const m = await Engine.part(d);
+    const name = `gridfinidrawer_${part}${k ? '_drawer_' + (k + 1) : ''}.stl`;
+    if (!Host.files) msg.textContent = 'This device cannot save files from this page.';
+    else {
+      await Host.files.save({ filename: name, data: new Blob([m.bytes], { type: 'model/stl' }) });
+      msg.textContent = `Saved ${name} (${(m.bytes.length / 1e6).toFixed(1)} MB).`;
+    }
+  } catch (err) {
+    if (err.message !== 'cancelled') { msg.textContent = 'This part cannot be made with these settings.'; showLog([err.message, ...(err.log || [])]); }
+  }
+  busy = false;
+  pump();
+});
+// ---------------------------------------------------------------- all parts, plated, as one 3MF
+let exporting = false, exportCancel = false;
+const paramValues = () => Object.fromEntries(defs.params.map(p => [p.name, value(p.name)]));
+const planAll = () => Plater.partsPlan(paramValues(), { joiningKeys: state.join, paint: state.paint, bed: state.bed });
+// What to print. pick: {mode: 'all'}, {mode: 'drawer', drawer: 0 = bottom} or {mode: 'parts', qty: {key: how many}}
+let pick = { mode: 'all' };
+const partKey = e => [e.part, e.drawer, ...(e.drawers || [])].join('.');
+function planNow() {
+  const plan = planAll();
+  if (pick.mode === 'parts') return plan.map(e => ({ ...e, qty: Math.min(e.qty, (pick.qty || {})[partKey(e)] ?? e.qty) })).filter(e => e.qty > 0);
+  if (pick.mode !== 'drawer') return plan;
+  const hs = heights(), k = Math.min(pick.drawer || 0, hs.length - 1), u = hs[k];
+  const own = plan.filter(e => e.part === 'drawer_floor' || (/^drawer_(side|back)/.test(e.part) && hs[e.drawer] === u) || (e.drawers || []).includes(k) || (/^slider_/.test(e.part) && Math.min(hs[e.drawer], 5) === Math.min(u, 5))).map(e => ({ ...e, qty: 1 }));
+  // the label and the fold-out handle print as a set for all drawers: here the set for this drawer alone
+  const over = { num_drawers: 1, bin_units: u, drawer_bin_units: [], label_texts: [labelWords()[k]] };
+  return [...own, ...Plater.partsPlan({ ...paramValues(), ...over }, { paint: state.paint, bed: state.bed }).filter(e => /^(labels|handles)/.test(e.part)).map(e => ({ ...e, over }))];
+}
+// the filaments a list of parts needs, the ones for the most parts first, soft ones last: [Filaments.get(code)]
+function filaments(plan) {
+  const n = new Map(), add = (part, piece, q) => { const o = Paint.ofPart(part, piece), c = Paint.filament(state.paint, o.k, o.what, state.bed); n.set(c, (n.get(c) || 0) + q); };
+  for (const e of plan) { add(e.part, e.piece, e.qty * 100); for (const sb of e.subs || []) add(sb.part, e.piece, 1); }
+  return [...n].sort((a, b) => b[1] - a[1]).map(([c]) => Filaments.get(c)).sort((a, b) => (a.family === 'TPU') - (b.family === 'TPU'));
+}
+function showPlan(plates, oversize) {
+  const el = $('xlist');
+  if (!plates) {
+    const plan = planNow(), count = plan.reduce((a, e) => a + e.qty, 0);
+    el.innerHTML = plan.length ? `<p class="note">${count} part${count === 1 ? '' : 's'}.</p>` + (pick.mode === 'parts' ? '' : '<ol>' +
+      plan.map(e => `<li>${esc(e.name)} ×${e.qty}</li>`).join('') + '</ol>') : '<p class="note">Pick at least one part.</p>';
+    $('x3mf').disabled = !plan.length || exporting || !state.chosen;
+    return;
+  }
+  el.innerHTML = (oversize.length ? `<p class="note warn">Too big for this printer’s bed: ${esc(oversize.join(', '))}. Each is on a plate of its own anyway.</p>` : '') +
+    '<ol>' + plates.map(p => `<li><b>Plate ${esc(p.name)}</b>: ${Object.entries(p.parts).map(([k, v]) => esc(`${k} ×${v}`)).join(', ')}</li>`).join('') + '</ol>';
+}
+const fileName = t => t.trim().replace(/[^\p{L}\p{N} _.-]+/gu, '').replace(/\s+/g, '_').replace(/^\.+/, '').slice(0, 60);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function exportAll() {
+  const msg = $('xprog');
+  if (!state.chosen) { msg.textContent = 'Choose your printer first.'; return; }
+  if (Host.files === undefined) { msg.textContent = 'One moment…'; await Promise.race([Host.filesKnown, sleep(8000)]); msg.textContent = ''; }
+  if (!Host.files) { on.noFiles(true); return; }
+  if (engine !== 'ready') { msg.textContent = 'Still getting ready. Try again in a moment.'; return; }
+  if (exporting) return;
+  exporting = true; exportCancel = false;
+  $('x3mf').disabled = true; $('xcancel').hidden = false;
+  clearTimeout(timer);
+  const t0 = performance.now();
+  try {
+    while (busy) await sleep(100);        // let the view's render finish; then hold the engine
+    busy = true;
+    const plan = planNow(), meshes = [], hardware = [];
+    const base = defines('full').filter(x => !/^part=/.test(x));
+    const render = (part, e) => Engine.part([...base.filter(d => !(e.over && d.slice(0, d.indexOf('=')) in e.over)), ...Object.entries(e.over || {}).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]);
+    const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))]);
+    for (let i = 0; i < plan.length; i++) {
+      const e = plan[i];
+      msg.textContent = `Making part ${i + 1} of ${plan.length}: ${e.name}`;
+      status(`Exporting: part ${i + 1} of ${plan.length}`, 'busy');
+      const m = await todo[i][0];
+      if (exportCancel) throw new Error('cancelled');
+      const mesh = Plater.parseSTL(m.bytes);
+      for (const l of m.log) { const h = /carry handle: (hinge pins are .*)"?$/.exec(l); if (h && !hardware.length) hardware.push('Hardware: ' + h[1].replace(/"$/, '') + '.'); }
+      // parts printed together with this one (printed-in TPU feet): same print pose, so keep the shared origin
+      mesh.subs = [];
+      for (const sb of e.subs || []) {
+        const ms = await todo[i][1 + e.subs.indexOf(sb)];
+        if (exportCancel) throw new Error('cancelled');
+        mesh.subs.push(Plater.parseSTL(ms.bytes, mesh.centre));
+      }
+      meshes.push(mesh);
+    }
+    const bed = { ...BEDS[state.bed] };
+    msg.textContent = 'Placing the parts on plates…';
+    // the printer's own Bambu Studio settings, so the file opens with the right printer, materials and colours
+    let profile = null;
+    const pid = bed.profile === undefined ? state.bed : bed.profile;
+    if (pid) try { const r = await fetch(`profiles/${pid}.json`); if (r.ok) profile = await r.json(); } catch (e) { /* plain file below */ }
+    const L = Plater.layout(plan, meshes, bed, { hardware, profile, paint: state.paint, bed: state.bed });
+    const bytes = await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate);
+    const v = paramValues();
+    const name = `${fileName(state.name) || `gridfinidrawer_${v.grid_width}x${v.grid_depth}x${v.num_drawers}`}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}.3mf`;
+    window.gfdExport = { bytes, name, plates: L.plates, notes: L.notes, ms: performance.now() - t0 };
+    showPlan(L.plates, L.oversize);
+    const count = plan.reduce((a, e) => a + e.qty, 0), nc = L.filaments.length;
+    const what = `${count} part${count > 1 ? 's' : ''} on ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}, ${nc} filament${nc === 1 ? '' : 's'}, ${(bytes.length / 1e6).toFixed(1)} MB, ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+    await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
+    msg.textContent = `Saved ${name}: ${what}. Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}`;
+    status('Exported all parts', '');
+  } catch (err) {
+    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : 'Not exported. This combination of settings cannot be made.';
+    if (err.message !== 'cancelled') showLog([err.message, ...(err.log || [])]);
+    status(err.message === 'cancelled' ? 'Export cancelled' : 'Export failed', err.message === 'cancelled' ? '' : 'err');
+    Engine.stop();
+  }
+  busy = false; exporting = false;
+  $('x3mf').disabled = false; $('xcancel').hidden = true;
+  pump();
+}
+// ---------------------------------------------------------------- use, printer, weight: they set starting values and limits
+$('use').innerHTML = Object.entries(Fit.USES).map(([k, u]) => `<option value="${k}">${esc(u.name)}</option>`).join('');
+$('xbed').innerHTML = '<option value="" disabled>Choose your printer</option>' + Object.entries(BEDS).map(([k, b]) => `<option value="${k}">${esc(b.name)}</option>`).join('');
+$('load').innerHTML = Object.entries(Fit.LOADS).map(([k, l]) => `<option value="${k}">${esc(l.name)}</option>`).join('');
+// every setting that differs from the .scad's own defaults: the automatic ones, then the user's
+function settings() { return { ...Fit.auto(state, rawValue), ...state.params }; }
+// Bring the size within the printer's reach and say what changed.
+// The value of a setting if these were changed too (nothing is changed yet).
+function ifSet(over) {
+  return look({ ...state, params: { ...state.params, ...over } });
+}
+function printable3(get) {            // every big part fits the printer's bed
+  const s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units'));
+  return Fit.fits(BEDS[state.bed], s.panel) && Fit.fits(BEDS[state.bed], s.back) && Fit.fits(BEDS[state.bed], s.side);
+}
+const lowest = (get = value) => get('bin_stacking_lip') ? 4 : 5;           // the slides need this much
+const lockOn = () => value('drawer_lock') !== 'none';
+// Bring the settings within what the model and the printer can do, and say what changed.
+let fitChanges = '';
+function applyFit() {
+  const bed = BEDS[state.bed], changes = [];
+  for (const [k, v] of Object.entries(state.params)) {
+    const p = defs.params.find(x => x.name === k), ok = p && sane(p, v);
+    if (ok === undefined) delete state.params[k]; else state.params[k] = ok;
+  }
+  const move = (name, v, what) => {
+    const old = value(name);
+    if (old === v) return;
+    changes.push(`${what} ${old} to ${v}`);
+    put(name, v);
+  };
+  if (!bed.mixes && value('feet_style') === 'printed') { delete state.params.feet_style; delete state.params.foot_shape; changes.push('feet printed separately'); }
+  const lim = Fit.limits(bed, value);
+  move('grid_width', Math.min(value('grid_width'), lim.width), 'width');
+  move('grid_depth', Math.max(2, Math.min(value('grid_depth'), Fit.limits(bed, value).depth)), 'depth');   // (the sliders' levers need 2)
+  const lo = lowest();
+  if (value('bin_units') < lo) move('bin_units', lo, 'drawer height');
+  if (value('drawer_bin_units').some(u => u < lo)) { put('drawer_bin_units', value('drawer_bin_units').map(u => Math.max(u, lo))); changes.push(`drawers at least ${lo} high`); }
+  move('num_drawers', Math.max(1, Math.min(value('num_drawers'), Fit.limits(bed, value).drawers)), 'drawers');
+  move('bin_units', Math.max(lo, Math.min(value('bin_units'), Fit.limits(bed, value).units)), 'drawer height');
+  while (value('num_drawers') === 1 && heights()[0] > lo && !printable3(value)) put('drawer_bin_units', [heights()[0] - 1]);
+  // what the lock and the carry handle need
+  if (value('grid_width') < 4 && lockOn()) { delete state.params.drawer_lock; changes.push('no lock (it needs a width of 4 or more)'); }
+  if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle')) { delete state.params.carry_handle; delete state.params.carry_handle_raised; changes.push('no carry handle (it needs a width and depth of 4 or more)'); }
+  if (lockOn()) {
+    if (value('grid_extra_thickness') < 5) { delete state.params.grid_extra_thickness; changes.push('drawer floors 5 mm, for the lock'); }
+    if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); changes.push('walls 7.5 mm, for the lock'); }
+    for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2]]) if (value(n) && value(n) < least) { delete state.params[n]; changes.push('walls 7.5 mm, for the lock'); }
+  }
+  const L = Fit.limits(bed, value);
+  for (const [name, max] of [['grid_width', L.width], ['grid_depth', L.depth], ['num_drawers', L.drawers], ['bin_units', L.units]])
+    for (const el of [$('p-' + name), $(`p-${name}-n`)]) if (el) el.max = max;
+  const cf = Fit.colorFits(bed, value), pj = $('ink');
+  if (!cf && value('joint_marks') === 'color') { delete state.params.joint_marks; if (state.params.lock_marks === 'inlay') delete state.params.lock_marks; changes.push('names and symbols engraved'); }
+  for (const o of pj.options) if (o.value === 'color') o.disabled = !cf;
+  pj.value = value('joint_marks');
+  $('inknote').textContent = !cf ? 'This cabinet is too big for a second color: the biggest part leaves no room beside it for the tower the printer needs when it changes colors.'
+    : value('joint_marks') === 'color' ? 'Part names, unlock levers and lock symbols print in a second color. Pick it under Colors.' : 'Part names and lock symbols are cut into the surface. Choose Second color to also mark the unlock levers.';
+  const ff = Fit.flipFits(value), ph = $('p-handle_style');
+  if (!ff && value('handle_style') === 'flip_pull') { delete state.params.handle_style; changes.push('the standard handle (fold-out needs a width of 3 or more and drawers of 5 or higher)'); }
+  if (ph) for (const o of ph.options) if (o.value === 'flip_pull') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !ff; o.textContent = o.dataset.t + (ff ? '' : ' (needs a width of 3 or more and drawers of 5 or higher)'); }
+  const pf = $('p-feet_style');
+  if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !bed.mixes; o.textContent = o.dataset.t + (bed.mixes ? '' : ' (needs a printer that mixes TPU and PLA)'); }
+  $('use').value = state.use; $('xbed').value = state.chosen ? state.bed : ''; $('load').value = state.load;
+  const small = state.use === 'carry' && (value('grid_width') < 4 ? 'The lock and the handle need a width of 4 or more' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more' : '');
+  $('usenote').textContent = Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
+  $('fitnote').textContent = (state.chosen ? '' : 'Choose your printer, so the cabinet fits its bed. ') + `Makes cabinets up to ${L.width} squares wide and ${L.depth} deep. At this size: up to ${L.drawers} drawer${L.drawers > 1 ? 's' : ''} of these heights.`;
+  fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
+  if (told.length) { fitChanges = [...told, fitChanges].filter(Boolean).join(' '); told = []; }
+  $('fitchange').textContent = fitChanges;
+  $('loadnote').textContent = `Drawer floors: ${value('open_pockets') ? `${Math.round((4.65 + value('grid_extra_thickness')) * 10) / 10} mm deep` : 'solid'}. A full 4 × 4 drawer of screws is about 3 kg (6 lb).`;
+  for (const p of presets.filter(x => x.example)) {
+    const b = $('pre-' + p.id); if (!b) continue;
+    const get = n => n in p.params ? p.params[n] : rawDefault(n), l = Fit.limits(bed, get);
+    b.disabled = get('grid_width') > l.width || get('grid_depth') > l.depth || get('num_drawers') > l.drawers;
+    $(`pre-${p.id}-t`).textContent = b.disabled ? 'Too big for your printer.' : p.note;
+  }
+  if (changes.length) syncControls();
+  return changes;
+}
+function setupChanged() { noPreset(); applyFit(); syncControls(); save(); request('full', 0); }
+$('use').addEventListener('change', () => {
+  state.use = $('use').value;
+  for (const u of Object.values(Fit.USES)) for (const k of Object.keys(u.params)) delete state.params[k];   // the new use decides these
+  setupChanged();
+});
+$('xbed').addEventListener('change', () => { state.bed = $('xbed').value; state.chosen = true; paintMeshes(); setupChanged(); });
+$('load').addEventListener('change', () => {
+  state.load = $('load').value; delete state.params.grid_extra_thickness; delete state.params.open_pockets;
+  setupChanged();
+});
+$('ink').addEventListener('change', () => {
+  const c = $('ink').value === 'color', put = (k, v) => { if (v === defaultOf(k)) delete state.params[k]; else state.params[k] = v; };
+  if (value('lock_marks') !== 'none') delete state.params.lock_marks;      // follows (Fit.auto)
+  put('joint_marks', c ? 'color' : 'engraved');
+  setupChanged();
+});
+$('xjoin').addEventListener('change', () => { state.join = $('xjoin').checked; save(); });
+$('x3mf').addEventListener('click', exportAll);
+$('xcancel').addEventListener('click', () => { exportCancel = true; Engine.stop(); });
+$('xcopy').addEventListener('click', async () => {
+  const set = {};
+  for (const [k, v] of Object.entries(settings())) set[k] = typeof v === 'string' ? v : Customizer.toScad(v);
+  const json = JSON.stringify({ fileFormatVersion: '1', parameterSets: { configurator: set } }, null, 2);
+  const cli = 'openscad ' + Object.entries(settings()).map(([k, v]) => `-D '${k}=${Customizer.toScad(v)}'`).join(' ') + ' -D \'part="assembly"\' -o out.stl gridfinidrawer.scad';
+  try {
+    await navigator.clipboard.writeText(`# OpenSCAD Customizer parameter set (save as gridfinidrawer.json next to the .scad)\n${json}\n\n# or on the command line:\n${cli}\n`);
+    $('xmsg').textContent = 'Copied a Customizer parameter set and the matching command line.';
+  } catch (_) { $('xmsg').textContent = 'The clipboard isn’t available here.'; }
+});
+$('reset').addEventListener('click', () => applyPreset(presets[0]));
+
+// ---------------------------------------------------------------- saving
+// Undo: every finished change leaves a copy of the design from before it, and the saved design it changed (if any) from before it.
+// Saved designs live in designs.js; hooks.design(id, d) puts one back (d null: takes it away).
+const hist = [], future = [], hooks = { design() {} };
+let cur = null, lastTag = null, lastTime = 0;
+function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
+// op: {id, before, after}, a change to the list of saved designs
+function save(tag, op) {
+  const s = JSON.stringify(state), t = Date.now();
+  store(STORE, JSON.stringify(D.write(state)));
+  if (cur === null) cur = s;
+  if (s !== cur || op) {
+    if (op || !(tag && tag === lastTag && t - lastTime < 2000)) { hist.push({ s: cur, op }); if (hist.length > 100) hist.shift(); }
+    future.length = 0;
+    cur = s; lastTag = tag || null; lastTime = t;
+  }
+  on.changed();
+}
+function step(from, to) {
+  if (!from.length || exporting) return;
+  const e = from.pop(), op = e.op;
+  to.push({ s: cur, op: op && { id: op.id, before: op.after, after: op.before } });
+  if (op) hooks.design(op.id, op.before);
+  if (e.s !== cur) { Object.assign(state, JSON.parse(e.s)); show(); }
+  cur = JSON.stringify(state); lastTag = null;
+  store(STORE, JSON.stringify(D.write(state)));
+  on.changed();
+}
+const undo = () => step(hist, future), redo = () => step(future, hist);
+// the page as state says
+function show() {
+  $('xjoin').checked = state.join;
+  paintMeshes();
+  for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.id === 'pre-' + state.preset));
+  applyFit(); syncControls(); request('full', 0);
+}
+// a design from a file or from the list: it becomes the present one, as one step for Undo
+function open(o, op, bed) { const { told: t, ...st } = D.read(o, bed); Object.assign(state, st); told = t; show(); save(null, op); }
+// take over a design of any age (design.js); told: what had to be changed for it
+let told = [];
+function adopt(o) { const { told: t, ...st } = D.read(o); Object.assign(state, st); told = t; }
+function restore(hotData) {
+  let s = hotData && hotData.state;
+  if (!s) try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (_) {}
+  if (!s || typeof s !== 'object') return false;
+  try { adopt(s); } catch (_) { return false; }      // (from a later version of the page)
+  return true;
+}
+
+// ---------------------------------------------------------------- start
+async function start(hotData) {
+  try {
+    const [src, pre] = await Promise.all([fetch('scad.json').then(r => r.json()), fetch('presets.json').then(r => r.json())]);
+    files = src.files; presets = pre;
+    defs = Customizer.parse(files, MAIN);
+    D = Design(defs.params);
+  } catch (err) {
+    status('Couldn’t load the model files: ' + err.message, 'err');
+    banner('The page could not load its files. Reload it to try again.');
+    return;
+  }
+  if (!restore(hotData)) for (const [k, v] of Object.entries(presets[0].params)) state.params[k] = v;
+  $('xjoin').checked = state.join;
+  buildPresets();
+  buildControls();
+  applyFit();
+  save();
+  on.ready();
+  // first picture: the matching pre-rendered preset (or the default one) while the engine loads
+  const p = presets.find(x => x.id === state.preset) || presets[0];
+  await loadBin(p).catch(err => status('Couldn’t show the preset: ' + err.message, 'err'));
+  const exact = state.preset === p.id;
+  try {
+    await Engine.load(files, t => status(t, 'busy'));
+    engine = 'ready';
+    // the pre-rendered preset may be older than the current sources, so always render once
+    request('full', 0);
+    if (exact) status('Engine ready · re-rendering from the current sources…', 'busy');
+  } catch (err) {
+    engine = 'none';
+    status('Engine unavailable: ' + err.message, 'err');
+    banner('This browser cannot build cabinets, so your changes do not show in the picture. A current Safari, Chrome or Firefox can.');
+  }
+}
+
+addEventListener('claude:export', e => e.detail.setRows('#groups', defs ? defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section)).map(p => ({
+  Section: p.section, Parameter: p.name, Value: Customizer.toScad(value(p.name)), Default: Customizer.toScad(p.value),
+})) : []));
+
+
+$('bannerundo').addEventListener('click', undo);
+// ---------------------------------------------------------------- for ui.js
+// the part of the cabinet at a point on the screen: {k: the piece (paint.js), drawer: which one (0 = bottom), for parts of a drawer}
+function partAt(x, y) {
+  const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera);
+  const h = ray.intersectObjects(meshes)[0], o = h && Paint.ofHex(h.object.userData.hex);
+  if (!o) return null;
+  const us = heights(), p = Paint.piece(o.k);
+  if (p.of) return { k: o.k, what: o.what, drawer: p.n };
+  if (!['drawer', 'slider', 'label', 'handles'].includes(p.g)) return { k: o.k, what: o.what };
+  let z = h.point.y - box.mn[2] - (value('panel_thickness') || value('wall_thickness')) - (value('feet') ? value('foot_protrude') : 0), k = 0;
+  while (k < us.length - 1 && z > pitch(value, us[k])) z -= pitch(value, us[k++]);
+  return { k: o.k, what: o.what, drawer: k };
+}
+function picture(w = 200, h = 150) {      // a small picture of the cabinet, for the list of designs
+  const c = document.createElement('canvas'), el = renderer.domElement, f = Math.max(w / el.width, h / el.height);
+  c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.fillStyle = '#e4e2dc'; g.fillRect(0, 0, w, h);
+  renderer.render(scene, camera);
+  g.drawImage(el, (w - el.width * f) / 2, (h - el.height * f) / 2, el.width * f, el.height * f);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+window.gfd = { on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+  get exporting() { return exporting; }, get params() { return defs.params; }, value, heights, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
+  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, fileName,
+  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll };
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));
+if (hot && hot.ready) hot.ready(d => start(d)); else start(hot && hot.data);
+}
