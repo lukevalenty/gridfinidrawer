@@ -22,6 +22,7 @@ async function open() {
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;
   try {
     await new Promise(r => setTimeout(r, 30));
+    while (G.engine === 'loading') { await new Promise(r => setTimeout(r, 100)); if (mine !== run || !box.open) return; }      // (a link can get here before the page has loaded everything)
     d = I.design(G); const k = await I.build(d, (n, all) => { if (mine === run) $('ht-bar').value = n / all; });
     if (mine !== run || !box.open) return;
     kit = k; plan = I.steps(d, kit); pic = new DR.Pictures(d, kit); at = 0; dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);

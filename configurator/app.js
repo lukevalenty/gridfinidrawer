@@ -821,7 +821,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   return c.toDataURL('image/jpeg', 0.8);
 }
 window.gfd = { on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
-  get exporting() { return exporting; }, get params() { return defs.params; }, value, heights, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
+  get exporting() { return exporting; }, get engine() { return engine; }, get params() { return defs.params; }, value, heights, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName,
   setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
