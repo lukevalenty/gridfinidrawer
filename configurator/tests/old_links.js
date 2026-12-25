@@ -23,6 +23,7 @@ function shows(code) {
 const tables = json({ USES: S.USES, LOADS: S.LOADS, BRANDS: S.BRANDS, SETTINGS: S.SETTINGS, PLACES: S.PLACES, FILAMENTS: S.FILAMENTS, WORDS: S.WORDS, AUTO: S.AUTO, DEFAULTS: S.DEFAULTS });
 const grown = (was, now, where) => {
   if (Array.isArray(was)) { if (!Array.isArray(now) || now.length < was.length) wrong.push(`${where}: an entry was removed`); else was.forEach((x, i) => grown(x, now[i], `${where}[${i}]`)); }
+  else if (was && typeof was === 'object' && now && typeof now === 'object' && (was.each || was.units)) { const k = was.each ? 'each' : 'units'; grown(was[k], now[k] || null, `${where}.${k}`); }
   else if (!same(was, now)) wrong.push(`${where} was ${JSON.stringify(was).slice(0, 80)}, is ${JSON.stringify(now).slice(0, 80)}`);
 };
 const was = load('old_tables.json'); if (was) grown([was.USES, was.LOADS, was.BRANDS, was.SETTINGS, was.PLACES, was.FILAMENTS, was.WORDS, was.AUTO, was.DEFAULTS], [tables.USES, tables.LOADS, tables.BRANDS, tables.SETTINGS, tables.PLACES, tables.FILAMENTS, tables.WORDS, tables.AUTO, tables.DEFAULTS], 'sharecode.js tables');
@@ -32,6 +33,7 @@ for (const p of mine) if (!['view', 'size'].includes(group(p)) || names.includes
   if (Labels.of(p).opts.fixed) continue;
   has(names.includes(p.name), `the setting ${p.name} is not in SETTINGS of sharecode.js: add it at the end`);
   const how = (S.SETTINGS.find(s => s[0] === p.name) || [])[1];
+  if (Design.EACH[p.name]) for (const o of defs.find(q => q.name === Design.EACH[p.name]).options) has(how.each.includes(o.value), `the option ${p.name}: ${o.value} is not in SETTINGS of sharecode.js: add it at the end of its list`);
   if (p.options && Array.isArray(how)) for (const o of p.options) has(how.includes(o.value), `the option ${p.name} = ${o.value} is not in SETTINGS of sharecode.js: add it at the end of its list`);
 }
 for (const k of Object.keys(Fit.USES)) has(S.USES.includes(k), `the use ${k} is not in USES`);
@@ -79,9 +81,19 @@ if (process.argv.includes('--add') && !wrong.length) {
     const d = D.forLink(st, ['', 'Emma', 'max', 'Zoë'][i % 4]), link = S.encode(d);
     links.push({ made: day, version: 1, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
   }
+  // and links with every choice of single drawers: heights that are words, how each slides, its bottom, its compartments, its handle
+  const opts = n => S.SETTINGS.find(s => s[0] === n)[1].each, Bottoms = require(up('bottoms.js')), M = 10;
+  for (let i = 0; i < M; i++) {
+    const n = 8 - i % 4, row = f => Array.from({ length: n }, (_, k) => f(i + k, k)), B = opts('drawer_bottoms'), H = ['one layer', 6, 'slim', 'one layer', 5, 12];
+    const params = { num_drawers: n, grid_width: 3 + i % 4, grid_depth: 3 + i % 5, covered_drawers: true, label_texts: row(j => word(j)), drawer_bin_units: row(j => H[j % H.length]), drawer_slides: opts('drawer_slides_each')[i % 2], drawer_bottom: B[i % B.length],
+      drawer_slides_each: row(j => ['', ...opts('drawer_slides_each')][j % 3]), drawer_bottoms: row((j, k) => ['', ...B][(j + 3 * k) % (B.length + 1)]), handle_style_each: row(j => ['', ...opts('handle_style_each')][j % 4]), one_layer_groove: i % 3 ? 'round' : 'ridges', simple_stop: i % 4 !== 1 };
+    params.divider_layouts = row((j, k) => j % 2 ? Bottoms.usual(params.grid_width, params.grid_depth) : k % 4 ? [] : Bottoms.parts(Bottoms.usual(params.grid_width, params.grid_depth), 0, 3, params.grid_width * 42, params.grid_depth * 42));
+    const st = D.read({ v: 2, name: 'Drawers ' + (i + 1), use: S.USES[i % S.USES.length], load: S.LOADS[i % S.LOADS.length], bed: beds[i % beds.length], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
+    links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
+  }
   fs.writeFileSync(at('old_links.json'), '[\n' + links.map(l => JSON.stringify(l)).join(',\n') + '\n]\n');
   fs.writeFileSync(at('old_tables.json'), JSON.stringify(tables, null, 1) + '\n');
-  console.log(`added ${N} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
+  console.log(`added ${N + M} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
 }
 if (wrong.length) { console.error(`OLD LINKS: ${wrong.length} problem${wrong.length > 1 ? 's' : ''}\n  ` + wrong.slice(0, 20).join('\n  ')); process.exit(1); }
 console.log(`old links: ${links.length} open as they did, tables only grew`);

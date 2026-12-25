@@ -186,9 +186,9 @@ module handle_cut(style) {
 // Standalone printable parts: "handle" = one fold-out flap, "handles" = all of them. Printed flat, no supports.
 module handles_part(name) {
     if (name == "handle" || name == "handles") {
-        if (handle_style == "flip_pull") {
+        if (len([for (k = [0 : num_drawers - 1]) if (pull_of(k) == "flip_pull") 1]) > 0) {
             // lying on its back, outside up; one per drawer
-            for (i = [0 : (name == "handles" ? num_drawers - 1 : 0)]) in_drawer(name == "handles" ? i : export_drawer) if (fp_ok())
+            for (i = [0 : (name == "handles" ? num_drawers - 1 : 0)]) if (only_drawer < 0 || i == only_drawer) in_drawer(name == "handles" ? i : export_drawer) if (hs() == "flip_pull" && fp_ok() && !ol_())
                 translate([fp_wo + floor(i / 5) * (2 * fp_wo + 5), (i % 5) * fp_step + fp_len(), fp_t - fp_ax]) { fp_flap(); fp_note(); }
         } else echo(str("handles: handle_style '", handle_style, "' has no separate parts (it is part of the drawer face)"));
     }

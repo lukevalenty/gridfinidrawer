@@ -18,7 +18,7 @@
 // PARAMS-BEGIN
 /* [Drawer lock] */
 // Lock blades in both front corners, joined over the drawers and worked by one sliding bar in the top panel's front edge
-drawer_lock = "none"; // [none, blade]
+// (drawer_lock itself: gridfinidrawer.scad)
 // Show the lock parts in the assembly view
 drawer_lock_shown = true;
 // Switch position in the assembly view (auto: unlocked while a drawer is shown open)
@@ -104,7 +104,7 @@ lk_wz1 = -lk_m; lk_wz0 = -4.8;
 lk_ty0 = lk_y1 + lk_cy; lk_T = 8; lk_ty1 = lk_ty0 + lk_T; lk_tx0 = lk_sx1 + 0.3; lk_fil = 0.6;
 lk_tz0 = side_z0 + 0.3; lk_root_h = 11; lk_pc = 0.4;
 function lk_H_k() = min(lk_root_h, (slide_z() - groove_width() / 2 - 3) - lk_pc - 0.8 - lk_tz0);
-function lk_fz_k() = lk_tz0 + lk_fs + lk_h <= lk_tz0 + lk_H_k() - 0.2 ? [lk_tz0, lk_tz0 + lk_fs] : [lk_tz0];
+function lk_fz_k() = th_() ? [th_fz()] : lk_tz0 + lk_fs + lk_h <= lk_tz0 + lk_H_k() - 0.2 ? [lk_tz0, lk_tz0 + lk_fs] : [lk_tz0];
 
 lk_rel_y1 = 4.2;
 function lk_view_open() = drawer_lock_view == "unlocked" || (drawer_lock_view == "auto" && drawer_open > 0);
@@ -117,7 +117,7 @@ if (lk_on()) {
     assert(grid_depth >= 2, "drawer lock: needs a cabinet at least 2 units deep");
     assert(lk_sx1 + lk_d / 2 - 0.4 <= lk_xin - 1.0, "drawer lock: the slot's peak leaves under 1 mm of wall (rail_thickness 7.3 or more)");
     assert(!carry_handle || ch_y0 > lk_band_y1 + 2, "drawer lock: the carry handle's tray runs into the lock");
-    for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k)) assert(lk_H_k() >= lk_fs + lk_h + 0.2, str("drawer lock: not enough room under drawer ", k, "'s slide groove for its tooth"));
+    for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k)) assert(th_() || ol_() || lk_H_k() >= lk_fs + lk_h + 0.2, str("drawer lock: not enough room under drawer ", k, "'s slide groove for its tooth"));
     assert(lt_x() + lb_e1 + 2.2 < lg_xs()[2] - lg_n - lb_S - 0.4 && lt_x() - lb_S - 5.2 > lg_xs()[1] + lg_n + 0.3, "lock bar: too narrow for the click track between the slots");
     assert(ll_xs()[3] + lb_e1 + 1.8 < lb_x1() - 3, "lock bar: too narrow for the ledges");
     assert(lb_S - lb_dL - lb_run >= 1.5, "lock bar: level stretch at UNLOCK under 1.5 mm");
@@ -158,8 +158,8 @@ module lk_tooth() {
 }
 
 // ---------------------------------------------------------------- portal (at LOCK)
-module lk_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) for (zf = lk_fz_k()) let (
-        w0 = drawer_z(k) + zf + lk_wz0, w1 = drawer_z(k) + zf + lk_wz1, e = lk_li, xs = lk_x0 + lk_sp)
+module lk_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) ok_window(k); else for (zf = lk_fz_k()) let (
+        w0 = drawer_z(k) + zf + lk_wz0 + (k > 0 && zf < 0 && th(drawer_units(k - 1)) ? 0.8 : 0), w1 = drawer_z(k) + zf + lk_wz1, e = lk_li, xs = lk_x0 + lk_sp)
     lk_xz(lk_y0 - 1, lk_y1 + 1) polygon([[xs, w0], [lk_x1 - e, w0], [lk_x1 + 1, w0 - e - 1], [lk_x1 + 1, w1 + e + 1], [lk_x1 - e, w1], [xs, w1]]);
 lp_f = 2.8;                      // fillet between leg and crossbar (dips into a notch in the wall's top)
 lp_o = 2.2;                      // round on the portal's outer top corners
@@ -290,18 +290,20 @@ module lk_wall_cut() {
     translate([0, 0, cab_z0 - 1]) linear_extrude(cab_z1 - cab_z0 + 2) lk_slot_2d();
     // the wall's top: room for the portal's corner fillet (open upward and inward; 0.05 past the slot's faces)
     translate([lk_sx0 - 0.05, lk_y0 - lk_cy - 0.05, cab_z1 - lp_f - 0.2]) cube([lk_xin + 1.05 - lk_sx0, lk_d + 2 * lk_cy + 0.1, lp_f + 2]);
-    for (k = [0 : num_drawers - 1]) in_drawer(k) translate([0, 0, drawer_z(k)]) let (sv = lk_sv) {
+    for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) translate([lk_xin, 0, drawer_z(k) - ol_drop()]) ok_pocket(); else translate([0, 0, drawer_z(k)]) let (sv = lk_sv) {
         H = lk_H_k();
         // (from the inner flats' plane lk_sv, so no sliver of wall is left between the slot and the pocket)
-        translate([sv, -1, lk_tz0 - lk_pc]) cube([lk_xin + 1 - sv, lk_ty1 + lk_pc + 1, H + 2 * (lk_pc)]);
+        if (!th_()) translate([sv, -1, lk_tz0 - lk_pc]) cube([lk_xin + 1 - sv, lk_ty1 + lk_pc + 1, H + 2 * (lk_pc)]);
         // 45° lead-ins where the slot's inner side resumes over and under the pocket: a blade lying against that side
         // (the cabinet on its side) is steered back into the slot instead of catching on the pocket's edge
-        for (e = [[lk_tz0 - lk_pc, -1], [lk_tz0 + H + lk_pc, 1]]) let (z = e[0], s = e[1])
+        if (!th_()) for (e = [[lk_tz0 - lk_pc, -1], [lk_tz0 + H + lk_pc, 1]]) let (z = e[0], s = e[1])
             // (0.1 past the slot's faces at both ends: no face of it lies in their planes)
             lk_xz(lk_y0 - lk_cy - 0.1, lk_y1 + lk_cy + 0.1) polygon([[sv - 0.5, z - s * 0.05], [sv + 0.55, z - s * 0.05], [sv - 0.5, z + s * 1.0]]);
+        // slim drawers: the finger's pocket and the groove under it are one opening; behind it the groove's lip starts with a slope
+        if (th_()) let (z = slide_z() + groove_mouth() / 2 - 0.02, y = lk_ty0 + th_lT + lk_pc) translate([lk_xin - groove_depth + 0.02, 0, z]) rotate([90, 0, 90]) linear_extrude(4) polygon([[-1, 0], [y + 1.6, 0], [y, 1.6], [y, 2.4], [-1, 2.4]]);
         for (zf = lk_fz_k()) {
             // (0.05 taller each way than lk_pc: its floor and roof are never in the tooth pocket's planes)
-            translate([lk_tip - lk_pc, -1, zf - lk_pc - 0.05]) cube([sv + 0.5 - (lk_tip - lk_pc), lk_ty1 + lk_pc + 1, lk_h + 2 * (lk_pc + 0.05)]);
+            translate([lk_tip - lk_pc, -1, zf - lk_pc - 0.05]) cube([(th_() ? lk_xin + 1 : sv + 0.5) - (lk_tip - lk_pc), (th_() ? lk_ty0 + th_lT : lk_ty1) + lk_pc + 1, lk_h + 2 * (lk_pc + 0.05)]);
             // 0.5 mm 45° lead-ins (in the wall's print plane) where the pocket's floor and roof meet the slot's front and
             // back faces: a blade sliding flat along those faces passes the pocket's edges without meeting them edge-on
             let (yf = lk_y0 - lk_cy, yb = lk_y1 + lk_cy, z0 = zf - lk_pc - 0.05, z1 = zf + lk_h + lk_pc + 0.05)

@@ -11,3 +11,4 @@ python3 bundle.py
 node prebuild.mjs
 # links people have sent must open forever: this stops the build if one does not
 node tests/old_links.js
+node tests/report_test.js

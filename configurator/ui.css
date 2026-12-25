@@ -220,3 +220,9 @@ button.off{opacity:.45;cursor:default}
 .marking .sh{fill:none}.marking [data-v=none] text,.marking [data-v=none] .mk,.marking [data-v=none] .sh{display:none}
 .crow.cuse{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .crow.call~.crow.call,[role=table]+.crow.call{margin-top:14px}
+
+/* drawer settings */
+.adds{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adds button{padding-inline:6px}
+#dwhich button{min-width:44px}#h-dset{border-top:1px solid var(--rule);padding-top:18px}
+#compcount .stepper{width:138px}
+.strain{margin-top:12px}.strain:empty{display:none}.strain .actions{padding-bottom:0}

@@ -52,7 +52,7 @@ function xj_wall(k, top) = let (m = (k + 0.5) * gu, o = kc_on ? (top ? -1 : 1) :
         lo = max(concat([-3], [for (r = R) if ((r[0] + r[1]) / 2 < m) r[1]])), hi = min(concat([gd + 6], [for (r = R) if ((r[0] + r[1]) / 2 > m) r[0]])),
         a0 = k * gu + (o > 0 ? gu / 2 - 0.05 - xj_len / 2 : gu / 2 + 0.05 - xj_len / 2),
         rl = lk_on() && k == 0 && (top || o < 0) ? lk_y1 + lk_cy + 0.05 + xj_rt - (o > 0 ? xj_ob : xj_op) : -9,           // the first spring's root stays behind the lock
-        l2 = max(lo, rl), room = hi - l2)
+        l2 = max(lo, rl, !top && k == 0 && ol(drawer_units(0)) ? ok_y1 + 1.3 : -9), room = hi - l2)
     room >= xj_len - 0.25 ? xj_put(k, o, room < xj_len ? (l2 + hi - xj_len) / 2 : max(l2, min(hi - xj_len, a0)), xj_hi)
     // no room for all of it: the panel's pair and its block become lower and stand under the recess
     : top && len(F) > 0 ? let (z = [for (r = F) if ((r[0] + r[1]) / 2 > m) r[0]], e = len(z) > 0 && min(z) <= hi + 1e-6 && o < 0) e ? xj_put(k, o, max(l2, a0), xj_hl) : [] : [];

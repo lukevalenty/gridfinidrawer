@@ -7,6 +7,7 @@
 // then two characters of checksum. An index into a table has a fixed radix and an escape for larger ones, so that tables can grow.
 (function (root) {
 'use strict';
+const Bottoms = typeof module !== 'undefined' && module.exports ? require('./bottoms.js') : root.Bottoms;
 const USES = ['workshop','carry'];
 const LOADS = ['light','medium','heavy','very_heavy'];
 // One entry per brand of printers and filaments: [brand, its printers]. Its number is its place here.
@@ -195,6 +196,22 @@ const SETTINGS = [
   ['lever_marks', ['follow','color','none']],
   ['low_drawers', 'yesno'],
   ['closed_floor', 'yesno'],
+  // 25 December: thin and slim drawers, drawers without sliders, bottoms, a handle for each drawer. (each: a list, one of these for every drawer; empty: as the cabinet)
+  ['drawer_bin_units', { units: ['one layer','slim'] }],                 // (used when a height is not a number: a list of numbers goes by the entry further up)
+  ['drawer_slides', ['sliders','simple']],
+  ['drawer_slides_each', { each: ['sliders','simple'] }],
+  ['simple_stop', 'yesno'],
+  ['drawer_bottom', ['gridfinity','flat','pencils','thin_markers','markers','pens','dividers']],
+  ['drawer_bottoms', { each: ['gridfinity','flat','pencils','thin_markers','markers','pens','dividers'] }],
+  ['divider_layouts', 'layouts'],
+  ['divider_height', { from: 0, step: 1 }],
+  ['divider_scoops', 'yesno'],
+  ['flat_floor_thickness', { from: 0, step: 0.2 }],
+  ['handle_style_each', { each: ['original','flip_pull','none'] }],
+  ['one_layer_groove', ['round','ridges']],
+  // room for the larger drawers without sliders in one or two pieces (Drawers.BUILDS). When the model has them: add a new table to DEFAULTS below with both
+  ['simple_drawer_build', ['body_front','one_piece','parts']],
+  ['wall_takes_both', 'yesno'],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -247,7 +264,7 @@ const WORDS = [
   'm4 nuts', 'm5 nuts',
 ];
 // Settings the page chooses by itself (fit.js); a link always carries what they were.
-const AUTO = ['handle_style','covered_drawers','safe_edges','drawer_lock','carry_handle','feet_style','foot_shape','joint_marks','lock_marks','grid_extra_thickness','open_pockets','lever_marks','low_drawers','closed_floor'];
+const AUTO = ['handle_style','covered_drawers','safe_edges','drawer_lock','carry_handle','feet_style','foot_shape','joint_marks','lock_marks','grid_extra_thickness','open_pockets','lever_marks','low_drawers','closed_floor','flat_floor_thickness'];
 // The defaults of what one sees, by the time the link was made: a design comes back as it was even if a default has changed since.
 // When a default in the .scad or a color in paint.js changes, add a new table at the end (build.sh asks for it). auto: how many of AUTO.
 // Not here: fit and joint values. Those follow today's parts.
@@ -267,6 +284,8 @@ const DEFAULTS = [
 ];
 DEFAULTS.push({ ...DEFAULTS[0], auto: 12 });            // 24 December, evening: the levers' color can be automatic
 DEFAULTS.push({ ...DEFAULTS[0], auto: 14 });            // and so can the lower drawer walls and the closed floor
+DEFAULTS.push({ ...DEFAULTS[0], auto: 15,               // 25 December: a flat floor's thickness too; and the new choices of every drawer
+  settings: { ...DEFAULTS[0].settings, drawer_slides: 'sliders', drawer_slides_each: [], simple_stop: true, drawer_bottom: 'gridfinity', drawer_bottoms: [], divider_layouts: [], divider_height: 0, divider_scoops: true, handle_style_each: [], one_layer_groove: 'round' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -316,7 +335,10 @@ function fits(how, v) {
   if (how === 'text') return typeof v === 'string' && v.length < 200;
   if (how === 'heights') return Array.isArray(v) && v.length < 30 && v.every(x => whole(x) && x >= 4);
   if (how === 'texts') return Array.isArray(v) && v.length < 30 && v.every(x => typeof x === 'string' && x.length < 200);
+  if (how === 'layouts') return Bottoms.fitsLayouts(v);
   if (Array.isArray(how)) return how.includes(v);
+  if (how.each) return Array.isArray(v) && v.length < 30 && v.every(x => x === '' || how.each.includes(x));
+  if (how.units) return Array.isArray(v) && v.length < 30 && v.every(x => how.units.includes(x) || (whole(x) && x >= 4));
   return typeof how === 'object' && steps(how, v) >= 0;
 }
 function putValue(w, how, v) {
@@ -324,7 +346,10 @@ function putValue(w, how, v) {
   else if (how === 'text') w.text(v);
   else if (how === 'heights') { w.num(v.length, 8); for (const x of v) w.num(x - 4, 8); }
   else if (how === 'texts') { w.num(v.length, 8); for (const x of v) w.text(x); }
+  else if (how === 'layouts') Bottoms.putLayouts(w, v);
   else if (Array.isArray(how)) w.num(how.indexOf(v), 6);
+  else if (how.each) { w.num(v.length, 8); for (const x of v) w.num(how.each.indexOf(x) + 1, 8); }
+  else if (how.units) { w.num(v.length, 8); for (const x of v) { const i = how.units.indexOf(x); w.put(i < 0 ? 0 : 1, 2); if (i < 0) w.num(x - 4, 8); else w.num(i, 4); } }
   else w.num(steps(how, v), 16);
 }
 function getValue(r, how) {
@@ -332,7 +357,10 @@ function getValue(r, how) {
   if (how === 'text') return r.text();
   if (how === 'heights') return Array.from({ length: r.count(8, 30) }, () => r.num(8) + 4);
   if (how === 'texts') return Array.from({ length: r.count(8, 30) }, () => r.text());
+  if (how === 'layouts') return Bottoms.getLayouts(r);
   if (Array.isArray(how)) { const i = r.num(6); return i < how.length ? how[i] : late(); }
+  if (how.each) return Array.from({ length: r.count(8, 30) }, () => { const i = r.num(8); return i === 0 ? '' : how.each[i - 1] || late(); });
+  if (how.units) return Array.from({ length: r.count(8, 30) }, () => r.get(2) ? how.units[r.num(4)] || late() : r.num(8) + 4);
   return tidy(how.from + r.num(16) * how.step);
 }
 // an entry of a table: 0 ends the list, 1 to 14 the first entries, 15 the others; the last index of all: by name
@@ -356,8 +384,8 @@ function encode(d) {
   }
   const named = [];
   for (const [k, v] of sorted(all)) {
-    const i = SETTINGS.findIndex(s => s[0] === k);
-    if (i < 0 || !fits(SETTINGS[i][1], v)) named.push([k, v]); else { putIndex(w, i); putValue(w, SETTINGS[i][1], v); }
+    const i = SETTINGS.findIndex(s => s[0] === k && fits(s[1], v));      // (a name may stand there twice: the later one can say more)
+    if (i < 0) named.push([k, v]); else { putIndex(w, i); putValue(w, SETTINGS[i][1], v); }
   }
   w.put(0, 16);
   w.num(named.length, 3); for (const [k, v] of named) { w.text(k); w.text(JSON.stringify(v)); }

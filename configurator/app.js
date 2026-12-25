@@ -146,16 +146,13 @@ function buildEdges() {
 // The cabinet's outside size with its drawers shut and its handle folded, from the settings (as gridfinidrawer.scad works it out): [width, depth, height] in mm
 function closedSize(get = value) {
   const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, over = get('panel_overhang');
-  const face = get('face_thickness') || wt + get('face_skin'), back = get('drawer_back_thickness') || wt, cov = get('covered_drawers');
-  const pull = get('handle_style') === 'original' ? get('handle_projection') || 20 : 0;
+  const face = get('face_thickness') || wt + get('face_skin'), back = get('drawer_back_thickness') || wt;
+  const L = drawersOf(get), pull = Math.max(...L.map(d => d.type === 'thin' ? 22 : d.pull === 'original' ? get('handle_projection') || 20 : 0));
   return [42 * get('grid_width') + 4 * rail + 2 * get('slide_gap') + 2.5 + 2 * over, 42 * get('grid_depth') + back + get('fit') + panel + over + face + Math.max(0.1, pull),
-    heights(get).reduce((a, u) => a + pitch(get, u), 0) + (cov ? get('cover_gap') : 0) + 2 * panel + (get('feet') ? get('foot_protrude') : 0)];
+    Drawers.inside(get, L) + 2 * panel + (get('feet') ? get('foot_protrude') : 0)];
 }
-function pitch(get, u) {
-  return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + (get('low_drawers') && !get('covered_drawers') ? 1.1 : 2.5) + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2);
-}
-// the drawers' heights, bottom first
-function heights(get = value) { const l = get('drawer_bin_units') || []; return Array.from({ length: get('num_drawers') }, (_, k) => typeof l[k] === 'number' ? l[k] : get('bin_units')); }
+// the drawers, bottom first (drawers.js), and the settings for other ones
+const drawersOf = (get = value) => Drawers.list(get), settingsFor = L => Drawers.save(L, value);
 
 let raf = 0;
 function draw() {
@@ -413,23 +410,23 @@ async function render(now, key, id) {
 // The designs one tap away from this one, the likeliest first: the engine builds them ahead when it has nothing else to do.
 let lastSet = [];                // names of the settings changed last
 function nextSteps() {
-  const out = [], u = heights(), bed = BEDS[state.bed], words = labelWords(), n = value('num_drawers');
+  const out = [], L0 = drawersOf(), bed = BEDS[state.bed], n = L0.length, low = lowest();
   const add = (o, st = {}) => {
     const s2 = { ...state, ...st, params: { ...state.params, ...o } }, all = { ...Fit.auto(s2, k => k in s2.params ? s2.params[k] : rawDefault(k)), ...s2.params };
     const g = k => k in all ? all[k] : rawDefault(k), L = Fit.limits(bed, g);
-    if (g('grid_width') > L.width || g('grid_depth') > L.depth || g('num_drawers') > L.drawers || g('grid_width') < 1 || g('grid_depth') < 2 || g('num_drawers') < 1 || heights(g).some(x => x < 4 || x > 20)) return;
+    if (g('grid_width') > L.width || g('grid_depth') > L.depth || g('num_drawers') > L.drawers || g('grid_width') < 1 || g('grid_depth') < 2 || g('num_drawers') < 1) return;
     out.push({ first: Object.keys(o).some(k => lastSet.includes(k)) ? 0 : 1, all });
   };
   // (first what cannot be shown by stretching)
   if (value('drawer_lock') !== 'none') add({ drawer_open: value('drawer_open') ? 0 : 110 });
-  for (const h of ['original', 'flip_pull', 'none']) if (h !== value('handle_style') && (h !== 'flip_pull' || Fit.flipFits(value))) add({ handle_style: h });
+  if (!value('handle_style_each').length) for (const h of ['original', 'flip_pull', 'none']) if (h !== value('handle_style') && (h !== 'flip_pull' || Fit.flipFits(value))) add({ handle_style: h });
   for (const k of ['covered_drawers', 'safe_edges', 'label_holder', 'feet', 'carry_handle']) if (k !== 'carry_handle' || value(k) || value('grid_width') > 3 && value('grid_depth') > 3) add({ [k]: !value(k) });
   if (value('drawer_lock') !== 'none' || value('grid_width') > 3) add({ drawer_lock: value('drawer_lock') === 'none' ? 'blade' : 'none' });
   for (const d of [1, -1]) {
     add({ grid_width: value('grid_width') + d });
     add({ grid_depth: value('grid_depth') + d });
-    add({ num_drawers: n + d, drawer_bin_units: d > 0 ? [...u, u[n - 1]] : u.slice(0, -1), label_texts: d > 0 ? words : words.slice(0, -1) });
-    for (let k = n - 1; k >= 0; k--) add({ drawer_bin_units: u.map((x, i) => i === k ? x + d : x) });
+    if (d > 0 || n > 1) add(settingsFor(d > 0 ? [...L0, { ...L0[n - 1], text: '' }] : L0.slice(0, -1)));
+    for (let k = n - 1; k >= 0; k--) { const to = Drawers.step(L0[k], d, low); if (to) add(settingsFor(L0.map((x, i) => i === k ? to : x))); }
   }
   return out.sort((a, b) => a.first - b.first).map(x => x.all);
 }
@@ -454,7 +451,7 @@ $('xstl').addEventListener('click', async () => {
       msg.textContent = `Saved ${name} (${(m.bytes.length / 1e6).toFixed(1)} MB).`;
     }
   } catch (err) {
-    if (err.message !== 'cancelled') { msg.textContent = 'This part cannot be made with these settings.'; showLog([err.message, ...(err.log || [])]); }
+    if (err.message !== 'cancelled') { msg.textContent = 'This part cannot be made with these settings.'; showLog([err.message, ...(err.log || [])]); status('Part not made: ' + err.message, 'err'); }
   }
 });
 // ---------------------------------------------------------------- all parts, plated, as one 3MF
@@ -468,11 +465,11 @@ function planNow() {
   const plan = planAll();
   if (pick.mode === 'parts') return plan.map(e => ({ ...e, qty: Math.min(e.qty, (pick.qty || {})[partKey(e)] ?? e.qty) })).filter(e => e.qty > 0);
   if (pick.mode !== 'drawer') return plan;
-  const hs = heights(), k = Math.min(pick.drawer || 0, hs.length - 1), u = hs[k];
-  const own = plan.filter(e => e.part === 'drawer_floor' || (/^drawer_(side|back)/.test(e.part) && hs[e.drawer] === u) || (e.drawers || []).includes(k) || (/^slider_/.test(e.part) && Math.min(hs[e.drawer], 5) === Math.min(u, 5))).map(e => ({ ...e, qty: 1 }));
+  const k = Math.min(pick.drawer || 0, value('num_drawers') - 1);
+  const own = plan.filter(e => (e.ks || []).includes(k)).map(e => ({ ...e, qty: 1 }));
   // the label and the fold-out handle print as a set for all drawers: here the set for this drawer alone
-  const over = { num_drawers: 1, bin_units: u, drawer_bin_units: [], label_texts: [labelWords()[k]] };
-  return [...own, ...Plater.partsPlan({ ...paramValues(), ...over }, { paint: state.paint, bed: state.bed }).filter(e => /^(labels|handles)/.test(e.part)).map(e => ({ ...e, over }))];
+  const d = drawersOf()[k], one = Plater.partsPlan({ ...paramValues(), label_texts: Array.from({ length: k + 1 }, (_, i) => i === k ? d.text : '') }, { paint: state.paint, bed: state.bed });
+  return [...own, ...one.filter(e => /^labels/.test(e.part) || (e.part === 'handles' && d.type === 'bins' && d.pull === 'flip_pull')).map(e => ({ ...e, over: { only_drawer: k } }))];
 }
 // the filaments a list of parts needs, the ones for the most parts first, soft ones last: [Filaments.get(code)]
 function filaments(plan) {
@@ -590,8 +587,9 @@ function ifSet(over) {
 }
 function printable3(get) {            // every big part fits the printer's bed
   const s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units'));
-  return Fit.fits(BEDS[state.bed], s.panel) && Fit.fits(BEDS[state.bed], s.back) && Fit.fits(BEDS[state.bed], s.side);
+  return Fit.fits(BEDS[state.bed], s.panel) && (!s.one || Fit.fits(BEDS[state.bed], s.one)) && Fit.fits(BEDS[state.bed], s.back) && Fit.fits(BEDS[state.bed], s.side);
 }
+const tooLow = get => { const L = drawersOf(get); return Drawers.thin(L) && Drawers.inside(get, L) + 2 * (get('panel_thickness') || get('wall_thickness')) <= Drawers.NEEDS.height; };
 const lowest = (get = value) => get('bin_stacking_lip') ? 4 : 5;           // the slides need this much
 const lockOn = () => value('drawer_lock') !== 'none';
 // Bring the settings within what the model and the printer can do, and say what changed.
@@ -614,10 +612,26 @@ function applyFit() {
   move('grid_depth', Math.max(2, Math.min(value('grid_depth'), Fit.limits(bed, value).depth)), 'depth');   // (the sliders' levers need 2)
   const lo = lowest();
   if (value('bin_units') < lo) move('bin_units', lo, 'drawer height');
-  if (value('drawer_bin_units').some(u => u < lo)) { put('drawer_bin_units', value('drawer_bin_units').map(u => Math.max(u, lo))); changes.push(`drawers at least ${lo} high`); }
+  if (value('drawer_bin_units').some(u => u < lo)) { put('drawer_bin_units', value('drawer_bin_units').map(u => typeof u === 'number' ? Math.max(u, lo) : u)); changes.push(`drawers at least ${lo} high`); }
+  if (Drawers.thin(drawersOf())) {       // what thin drawers need
+    const N = Drawers.NEEDS;
+    if (state.params.covered_drawers === false) { delete state.params.covered_drawers; changes.push('covered drawers (the drawer above is the lid of a thin drawer)'); }
+    if (value('grid_depth') < N.depth) move('grid_depth', N.depth, 'depth');
+    if (value('grid_width') < N.width) move('grid_width', N.width, 'width');
+    if (value('grid_width') > N.most) move('grid_width', N.most, 'width');
+  }
   move('num_drawers', Math.max(1, Math.min(value('num_drawers'), Fit.limits(bed, value).drawers)), 'drawers');
   move('bin_units', Math.max(lo, Math.min(value('bin_units'), Fit.limits(bed, value).units)), 'drawer height');
-  while (value('num_drawers') === 1 && heights()[0] > lo && !printable3(value)) put('drawer_bin_units', [heights()[0] - 1]);
+  while (value('num_drawers') === 1 && drawersOf()[0].u > lo && !printable3(value)) put('drawer_bin_units', [drawersOf()[0].u - 1]);
+  { // thin drawers alone can make a cabinet too low for its joints; and what only suits other sizes goes
+    let L = drawersOf(), other = false;
+    const redo = f => { L = L.map((d, k) => { const x = f(d, k); if (x !== d) other = true; return x; }); };
+    if (tooLow(value)) { redo((d, k) => k ? d : Drawers.resize(d, lo)); changes.push('an ordinary drawer at the bottom (a cabinet of so few thin drawers is too low for its joints)'); }
+    const W = value('grid_width') * 42, H = value('grid_depth') * 42;
+    redo(d => { if (!d.layout.length) return d; const l = Bottoms.clean(d.layout, W, H) || []; return JSON.stringify(l) === JSON.stringify(d.layout) ? d : { ...d, layout: l }; });
+    if (value('handle_style_each').length) redo((d, k) => { if (d.pull !== 'flip_pull' || d.type !== 'bins' || Fit.flipFits(value, k)) return d; changes.push('the standard handle (fold-out needs a width of 3 or more and drawers of 5 or higher)'); return { ...d, pull: 'original' }; });
+    if (other) for (const [k, v] of Object.entries(settingsFor(L))) if (!['label_texts', 'num_drawers'].includes(k)) put(k, v);
+  }
   // what the lock and the carry handle need
   if (value('grid_width') < 4 && lockOn()) { delete state.params.drawer_lock; changes.push('no lock (it needs a width of 4 or more)'); }
   if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle')) { delete state.params.carry_handle; delete state.params.carry_handle_raised; changes.push('no carry handle (it needs a width and depth of 4 or more)'); }
@@ -645,7 +659,7 @@ function applyFit() {
     : m.use === 'color' && !cu ? 'The unlock levers print in a second color. Pick it under Colors. The lock symbols on top are engraved: a top this big leaves no room on the plate for changing colors.'
     : m.use === 'color' ? 'The unlock levers and the lock symbols print in a second color. Pick it under Colors.'
     : `${{ inlay: 'The lock symbols print in a second color.', engraved: 'The lock symbols are cut into the surface.', none: 'No lock symbols.' }[value('lock_marks')]} ${levers}`;
-  const ff = Fit.flipFits(value), ph = $('p-handle_style');
+  const ff = Fit.flipFits(value) || value('handle_style_each').length > 0, ph = $('p-handle_style');
   if (!ff && value('handle_style') === 'flip_pull') { delete state.params.handle_style; changes.push('the standard handle (fold-out needs a width of 3 or more and drawers of 5 or higher)'); }
   if (ph) for (const o of ph.options) if (o.value === 'flip_pull') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !ff; o.textContent = o.dataset.t + (ff ? '' : ' (needs a width of 3 or more and drawers of 5 or higher)'); }
   const pf = $('p-feet_style');
@@ -657,7 +671,7 @@ function applyFit() {
   fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
   if (told.length) { fitChanges = [...told, fitChanges].filter(Boolean).join(' '); told = []; }
   $('fitchange').textContent = fitChanges;
-  $('loadnote').textContent = `Drawer floors: ${value('open_pockets') ? `${Math.round((4.65 + value('grid_extra_thickness')) * 10) / 10} mm deep${value('closed_floor') ? ', closed at the bottom' : ''}` : 'solid'}. A full 4 × 4 drawer of screws is about 3 kg (6 lb).`;
+  $('loadnote').textContent = !drawersOf().some(d => d.type === 'bins' && d.bottom === 'gridfinity') ? 'The bottoms of the drawers are made for this weight.' : `Drawer floors: ${value('open_pockets') ? `${Math.round((4.65 + value('grid_extra_thickness')) * 10) / 10} mm deep${value('closed_floor') ? ', closed at the bottom' : ''}` : 'solid'}. A full 4 × 4 drawer of screws is about 3 kg (6 lb).`;
   for (const p of presets.filter(x => x.example)) {
     const b = $('pre-' + p.id); if (!b) continue;
     const get = n => n in p.params ? p.params[n] : rawDefault(n), l = Fit.limits(bed, get);
@@ -806,11 +820,11 @@ function partAt(x, y) {
   ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera);
   const h = ray.intersectObjects(meshes)[0], o = h && Paint.ofHex(h.object.userData.hex);
   if (!o) return null;
-  const us = heights(), p = Paint.piece(o.k);
+  const up = Drawers.pitches(value), p = Paint.piece(o.k);
   if (p.of) return { k: o.k, what: o.what, drawer: p.n };
   if (!['drawer', 'slider', 'label', 'handles'].includes(p.g)) return { k: o.k, what: o.what };
   let z = h.point.y - box.mn[2] - (value('panel_thickness') || value('wall_thickness')) - (value('feet') ? value('foot_protrude') : 0), k = 0;
-  while (k < us.length - 1 && z > pitch(value, us[k])) z -= pitch(value, us[k++]);
+  while (k < up.length - 1 && z > up[k]) z -= up[k++];
   return { k: o.k, what: o.what, drawer: k };
 }
 function picture(w = 200, h = 150) {      // a small picture of the cabinet, for the list of designs
@@ -822,8 +836,9 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   return c.toDataURL('image/jpeg', 0.8);
 }
 window.gfd = { on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
-  get exporting() { return exporting; }, get engine() { return engine; }, get params() { return defs.params; }, value, heights, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
+  get exporting() { return exporting; }, get engine() { return engine; }, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName,
+  get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
   setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));

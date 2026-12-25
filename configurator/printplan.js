@@ -91,7 +91,7 @@ async function work() {
     try {
       const m = await G.makeParts(plan, {}, (i, e) => wait(`Making the parts to see how long they take: ${i + 1} of ${plan.length}, ${e.name}`, i / plan.length), () => mine.stop);
       const feats = [];
-      for (let i = 0; i < plan.length; i++) { wait('Working out the print times…', 1); feats.push(TimeModel.features(m.meshes[i], { settings: plan[i].settings, subs: m.meshes[i].subs })); await new Promise(r => setTimeout(r, 0)); }
+      for (let i = 0; i < plan.length; i++) { wait('Working out the print times…', 1); feats.push(TimeModel.features(m.meshes[i], { settings: plan[i].settings, subs: m.meshes[i].subs, lanes: plan[i].lanes })); await new Promise(r => setTimeout(r, 0)); }
       if (!mine.stop) made = { key, ...m, feats };
     } catch (e) {
       if (e.message !== 'cancelled') { console.error(e); making = null; if (shape(partsOf()) === key) { wait('These parts cannot be made here with these settings.'); return; } }

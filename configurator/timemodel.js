@@ -1,5 +1,5 @@
 // Print time and filament of a plate from the part meshes alone (no slicer), calibrated on plates sliced with Bambu Studio.
-//   TimeModel.features(mesh, { settings, subs: [mesh] }) -> feat        plain JSON, once per part
+//   TimeModel.features(mesh, { settings, subs: [mesh], lanes }) -> feat        plain JSON, once per part
 //   TimeModel.part(feat, bed, { body: typeId, subs: [typeId | null], cut: [bool] }) -> c   once per part and printer model; null: without that body, cut: engraved instead
 //   TimeModel.plate(bed, [{ c, q, body: code, subs: [code | null] }]) -> { min, grams: { code: g }, changes }
 //   TimeModel.lastUse(bed, entries) -> { code: minutes into the plate at which this filament is used for the last time }
@@ -101,7 +101,7 @@ function features(mesh, opts) {
   const P = bodies[0].P, al = new Float64Array(L), so = new Float64Array(L);       // material and solid infill per layer, from every third column
   for (let j = 1; j < ny; j += 3) for (let i = 1; i < nx; i += 3) { const o = (j * nx + i) * W; for (let k = 0; k < L; k++) if (M[o + (k >> 5)] >>> (k & 31) & 1) { const p = o + (k >> 5); al[k] += 9 * g * g; if ((C[0][p] | C[1][p] | C[2][p] | C[6][p]) >>> (k & 31) & 1) so[k] += 9 * g * g; } }
   const r = v => Math.round(v * 10) / 10, sum = a => a.reduce((x, y) => x + y, 0);
-  return { layers: L, dens: parseFloat(st.sparse_infill_density || 15) / 100, vol: bodies.map(b => r(b.vol)), wall: bodies.map(b => r(sum(b.P))), wall1: bodies.map(b => r(b.P[0])),
+  return { ...((opts || {}).lanes ? { lanes: 1 } : {}), layers: L, dens: parseFloat(st.sparse_infill_density || 15) / 100, vol: bodies.map(b => r(b.vol)), wall: bodies.map(b => r(sum(b.P))), wall1: bodies.map(b => r(b.P[0])),
     turn: bodies.map((b, i) => Math.round(corners(all[i]))), area: [...area].map(r), edge: [...edge].map(r), own: (bodies[0].layers.at(-1) || 0) + 1, at: bodies.slice(1).map(b => b.layers), P: [...P].map(Math.round), A: [...al].map(Math.round), S: [...so].map(Math.round) };
 }
 
@@ -161,6 +161,9 @@ const TYPE = {
 const K = {Mi1: 0.4028, Mi2: 0.6109, Mso: 2.408, Msb: 7.745, Msp: 1.206, Mbr: 2.475, Mba: 2.448, Mto: 2.493, Mte: 2.119, Mfi: 0.9949, No: 0.3914, So: 1.552, Ni: 0.2686, Si: 1.326, Nso: 0.4738, Sso: 1.245, Nsp: 1.231, Ssp: 0.9541, Sbr: 1.031, Nto: 0.3386, Sto: 1.002, Arc: 1.28, Nfi: 0.3756, Sfi: 1.161, Ga: 0.1286, Gb: 0.1866, Ta: 0.07292, Tb: 0.5494, Tc: 0.7174, Td: 1.609, W1: 2.344, Gf: 0.9357, Gs: 1.374, Gw: 0.02673};
 // Per printer, read off its sliced plates (start.js): seconds before the first layer (heating, bed levelling, loading one filament), seconds per travel move
 const START = { h3c: 440, h2c: 322, p1s: 404, a1: 400, a1mini: 386, p2s: 448, p3c: 445, x1: 465, x1e: 476, h2d: 344, h2dp: 352, h2s: 354, a2l: 425, x2d: 338 }, TRAVEL = { h3c: 0.0304, h2c: 0.0406, p1s: 0.0353, a1: 0.0343, a1mini: 0.0315, p2s: 0.0286, p3c: 0.0293, x1: 0.0337, x1e: 0.0337, h2d: 0.0406, h2dp: 0.0404, h2s: 0.0393, a2l: 0.0533, x2d: 0.0399 };
+// Thin drawers for pencils (features: lanes): the edges in them are long straight strips, so a mm of edge takes far fewer stops and far less travel. The shares of the edges of all
+// infill and of the solid layers just above sparse infill; fitted on 8 sliced plates, 3 others were 4 to 13 percent low. No other part uses them.
+const LANES = [0.3, 0];
 const CUT = [6.61, 0.0403];      // engraving instead of a second color: times the outline, seconds per mm of it
 const CHECKED = ['h3c', 'h2c', 'p1s', 'a1', 'a1mini', 'p2s', 'p3c', 'x1', 'x1e', 'h2d', 'h2dp', 'h2s', 'a2l'];
 const at = (T, k, d) => k in T ? T[k] : d;
@@ -169,7 +172,7 @@ function lines(L, n, v, a) { if (!(L > 0)) return 0; const l = L / Math.max(n, L
 
 // seconds of one body (0: the part, 1..: second colors) by what is printed; share: its share of the areas
 function times(feat, bed, i, f, share) {
-  const B = BED[bed] || BED.p1s, [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map(v => v * share);
+  const B = BED[bed] || BED.p1s, [la, lb] = feat.lanes ? LANES : [1, 1], [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map((v, i) => v * share * (i === 6 ? lb : i === 4 ? 1 : la));
   const v = k => Math.min(B[k][0], f[0] / (B[k][2] * H)), wall = feat.wall[i] - feat.wall1[i], w1 = feat.wall1[i], turn = feat.turn[i], solid = feat.dens >= 0.999;
   return {
     outer: lines(wall, K.No * turn, v('outer'), B.outer[1]) * K.So,
@@ -256,5 +259,5 @@ function lastUse(bed, entries) {
 const sure = bed => CHECKED.includes(bed);
 
 const api = { features, part, plate, lastUse, sure };
-if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { K, START, TRAVEL, BED, TYPE, extra, lay, times }; } else root.TimeModel = api;
+if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, K, START, TRAVEL, BED, TYPE, extra, lay, times }; } else root.TimeModel = api;
 })(typeof self !== 'undefined' ? self : this);

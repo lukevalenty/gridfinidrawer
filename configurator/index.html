@@ -9,8 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="instructions.css">
 <link rel="stylesheet" href="view.css">
+<link rel="stylesheet" href="report.css">
 </head>
 <body>
 <header>
@@ -26,7 +28,7 @@
 <main>
   <section id="stage" aria-label="3D view of the cabinet. Drag to turn it, tap a part to select it.">
     <div id="pill" role="status" aria-live="polite" hidden><i></i><span id="pilltext">Getting ready…</span></div>
-    <div id="banner" role="alert"><span id="bannertext"></span> <button type="button" id="bannerundo" hidden>Undo</button></div>
+    <div id="banner" role="alert"><span id="bannertext"></span> <button type="button" id="bannerundo" hidden>Undo</button> <button type="button" data-report="picture">Report this</button></div>
     <div id="hud">
       <div id="dims"></div>
       <div id="viewbtns">
@@ -73,6 +75,7 @@
         <select id="load" hidden></select>
         <div class="cards weights" id="loadcards"></div>
         <p class="note" id="loadnote"></p>
+        <div class="strain" id="strain0"></div>
         <button type="button" class="primary wide next" data-tab="Drawers">Next: Drawers</button>
       </div>
 
@@ -84,16 +87,40 @@
         </div>
         <p class="note" id="sizewhy" role="status"></p>
         <h2>Drawers and their labels</h2>
-        <button type="button" class="wide" id="adddrawer">+ Add a drawer on top</button>
+        <div class="adds"><button type="button" class="wide" id="adddrawer">+ Add a drawer</button><button type="button" class="wide" id="addthin">+ Add a pencil drawer</button></div>
         <div id="cab"></div>
         <p class="note" id="drawerwhy" role="status"></p>
-        <p class="note">The number is the height of the Gridfinity bins that fit, in steps of 7 mm.</p>
+        <p class="note">The number is the height of the drawer in steps of 7 mm, the same as for Gridfinity bins.</p>
         <button type="button" class="linkish" id="samesize">Make all drawers the same height</button>
         <div class="fact"><span id="h-closed">Whole cabinet, closed</span><span id="closed"></span></div>
         <div class="fact"><label for="shelf">Fit under a shelf of this height</label><span class="row"><input type="number" id="shelf" min="1" step="1" inputmode="numeric" placeholder="–"> mm</span></div>
         <p id="shelfnote" role="status"></p>
-        <h2>Drawer handles</h2>
-        <div class="cards three" id="handlecards"></div>
+        <h2 id="h-dset">Drawer settings</h2>
+        <div class="chips" id="dwhich" role="group" aria-label="Which drawer"></div>
+        <h3 id="h-bottom">Bottom</h3>
+        <div class="bt-kinds" id="bkinds" role="group" aria-labelledby="h-bottom"></div>
+        <div class="bt-seg" id="lanekinds" role="group" aria-label="What goes in the lanes" hidden></div>
+        <p class="note" id="bottomnote"></p>
+        <div class="notice calm" id="thinner" hidden><span></span><div class="actions"><button type="button"></button></div></div>
+        <div id="comps" hidden>
+          <div class="bt-count" id="compcount"></div>
+          <p class="note">Tap a wall to take it out. Tap the dots to put it back. Drag a round grip to move a wall.</p>
+          <div class="bt-ed" id="comped"></div>
+          <p class="note" id="comprooms"></p>
+        </div>
+        <h3 id="h-slides">How this drawer slides</h3>
+        <div class="cards" id="slidecards" role="group" aria-labelledby="h-slides"></div>
+        <p class="note" id="slidenote"></p>
+        <div id="buildbox" hidden>
+          <h3 id="h-build">How a simple drawer is made</h3>
+          <div class="seg" id="buildseg" role="group" aria-labelledby="h-build"></div>
+          <p class="note" id="buildnote"></p>
+        </div>
+        <label class="bool" id="stopbox"><input type="checkbox" id="stop"><span><span class="t">Stop before it falls out (recommended)</span><span class="note" style="display:block">Press both levers to take the drawer out.</span></span></label>
+        <div class="strain" id="strain1"></div>
+        <p class="note xpwhy" id="xpdrawers" role="status"></p>
+        <h3 id="h-pull">Drawer handle</h3>
+        <div class="cards three" id="handlecards" role="group" aria-labelledby="h-pull"></div>
         <p class="note" id="handlewhy"></p>
         <button type="button" class="primary wide next" data-tab="Colors">Next: Colors</button>
       </div>
@@ -130,6 +157,8 @@
         <div id="askprinter"><p class="warn">Choose your printer first.</p><select id="xbed2" aria-label="Printer"></select></div>
         <h3><label for="dname">Name of this design</label></h3>
         <input type="text" id="dname" maxlength="60" placeholder="My cabinet" autocomplete="off">
+        <div class="strain" id="strain2"></div>
+        <div class="notice calm xpnote" hidden></div>
         <div class="onefile">
         <h3 id="h-what">What to print</h3>
         <div class="seg" id="whatseg" role="group" aria-labelledby="h-what"></div>
@@ -137,6 +166,7 @@
         <div id="someparts" hidden></div>
         <div class="actions"><button class="primary wide" id="x3mf" type="button">Get print file</button><button id="xcancel" type="button" hidden>Cancel</button></div>
         <p id="xprog" role="status" aria-live="polite"></p>
+        <button type="button" id="xreport" data-report="export" hidden>Report this problem</button>
         </div>
         <div id="planset" hidden></div>
         <div id="nofiles" class="notice calm" hidden><b>This device cannot save the print file.</b> Share your design instead: the person you send it to can open it and make the file.<div class="actions"><button type="button" class="primary sharenow">Share</button></div></div>
@@ -190,10 +220,11 @@
           <div class="field" data-find="copy parameters openscad command line json"><button id="xcopy" type="button">Copy all settings for OpenSCAD</button><p class="note" id="xmsg" role="status"></p></div>
           <div class="field" data-find="openscad output log messages triangles time"><b>Messages from OpenSCAD</b><p class="note" id="statustext"></p><pre id="log">–</pre></div>
         </details>
+        <button type="button" class="linkish" data-report="">Report a problem</button>
         <p class="note" id="credits"><a href="https://github.com/lukevalenty/gridfinidrawer">Source code and licenses of this page</a>. Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, CC BY-SA.</p>
       </div>
     </div>
-    <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button></div>
+    <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
   </aside>
   <section id="planroom" aria-label="Print plan" hidden></section>
 </main>
@@ -229,12 +260,17 @@
     <div class="actions"><button type="button" class="primary" id="in-open">Open</button> <button type="button" id="in-build">How to put it together</button> <button type="button" id="in-no">Not now</button></div>
   </div>
 </dialog>
+<script src="report.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="customizer.js"></script>
 <script src="host.js"></script>
 <script src="filaments.js"></script>
+<script src="bottoms.js"></script>
+<script src="drawers.js"></script>
+<script src="experimental.js"></script>
+<script src="editor.js"></script>
 <script src="paint.js"></script>
 <script src="plater.js"></script>
 <script src="fit.js"></script>

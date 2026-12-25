@@ -1,0 +1,79 @@
+// What has been test-printed and what has not: the one place that says so. The badges on the page, the note before printing, the printed
+// instructions and the problem report all read this table. When a print comes out well, change its status here and nothing else.
+//   status   'tested' | 'experimental'
+//   why      one short sentence for the person who picks it
+//   used(d)  is it in this design? d: { get(setting), drawers (drawers.js), join (joining keys are wanted) }. Only needed for what can become experimental
+// Runs in node too.
+(function (root) {
+'use strict';
+const node = typeof module !== 'undefined' && module.exports, Drawers = node ? require('./drawers.js') : root.Drawers;
+const NOTE = 'Not test-printed yet. It may need changes.';
+const any = f => d => d.drawers.some(x => f(x, d)), locked = d => (d.get('drawer_lock') || 'none') !== 'none';
+const FEATURES = {
+  joints: { name: 'Snap joints of drawers and cabinet', status: 'tested' },
+  cabinet_keys: { name: 'Keys that make parts fit only the right way', status: 'tested' },
+  sliders: { name: 'Sliders with unlock levers', status: 'tested' },
+  labels: { name: 'Click-in labels', status: 'tested' },
+  lock: { name: 'Drawer lock on ordinary drawers', status: 'tested' },
+  carry_handle: { name: 'Carry handle with the printed pin', status: 'tested' },
+  printed_feet: { name: 'Rubber feet printed with the bottom', status: 'tested' },
+  handle: { name: 'Handle on the drawer front', status: 'tested' },
+  fold_out: { name: 'Fold-out handle', status: 'tested' },
+  low_floors: { name: 'Low drawer floors for light things', status: 'tested' },
+  thin: { name: 'Thin pencil drawers, with and without sliders', status: 'tested' },
+
+  thin_lanes: { name: 'Thin drawers for pens and markers', status: 'experimental', why: 'Only thin drawers for pencils have been printed.', used: any(x => x.type === 'thin' && x.lane !== 'pencils') },
+  slim: { name: 'Slim drawers, 24 mm high', status: 'tested', why: NOTE, used: any(x => x.type === 'slim') },
+  thin_lock: { name: 'Drawer lock with thin or slim drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
+  simple: { name: 'Simple drawers without sliders, 4 units and higher', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.slides === 'simple') },
+  flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
+  lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
+  dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
+  join: { name: 'Keys to join cabinets', status: 'experimental', why: NOTE, used: d => !!d.join },
+  metal_pin: { name: 'Screw, rod or filament as the hinge pin of the carry handle', status: 'experimental', why: 'Only the printed pin has been tested.', used: d => !!d.get('carry_handle') && d.get('carry_handle_pin') !== 'printed dowel' },
+};
+const is = k => !!FEATURES[k] && FEATURES[k].status === 'experimental';
+// the experimental things in a design: [{ k, name, why }]
+function used(get, join) {
+  const d = { get, join, drawers: Drawers.list(get) };
+  return Object.entries(FEATURES).filter(([k, f]) => is(k) && f.used(d)).map(([k, f]) => ({ k, name: f.name, why: f.why }));
+}
+// what choosing this bottom, or no sliders, means for a drawer of this type: the key of a feature, or ''
+const bottomIs = (type, b) => type === 'slim' ? '' : Drawers.isLane(b) || b === 'lanes' ? type === 'thin' ? (b === 'lanes' || b === 'pencils' ? '' : 'thin_lanes') : 'lanes' : b === 'gridfinity' ? '' : b;
+
+const api = { FEATURES, NOTE, is, used, bottomIs };
+if (node) { module.exports = api; return; }
+root.Experimental = api;
+
+// ---------------------------------------------------------------- the page
+const $ = id => document.getElementById(id), make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+// a small badge at the end of el while on. The buttons themselves stay, so the keyboard stays on them
+function badge(el, on) {
+  const b = el && el.querySelector('.xp'); if (!el || !!b === !!on) return;
+  if (b) b.remove(); else { const s = make('small', 'xp', 'Experimental'); s.title = NOTE; el.append(s); }
+}
+const now = () => used(root.gfd.value, root.gfd.state.join);
+// Drawers tab. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
+api.drawers = (L, look, ks) => {
+  const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
+  for (const [id, f] of [['bkinds', v => is(bottomIs(type, v))], ['lanekinds', v => is(bottomIs(type, v))], ['slidecards', v => v === 'simple' && type === 'bins' && is('simple')]])
+    for (const b of $(id).children) badge(id === 'slidecards' ? b.querySelector('span') : b, f(b.dataset.v));
+  const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
+  $('xpdrawers').replaceChildren(...(mine.length ? [make('small', 'xp', 'Experimental'), ' ', mine.map(k => `${FEATURES[k].name}. ${FEATURES[k].why}`).join(' ')] : []));
+};
+// Extras tab: the box of one extra. note: where its text stands
+api.extra = (p, box, note, on) => {
+  const k = p === 'drawer_lock' ? 'thin_lock' : p === '' ? 'join' : '', x = is(k) && (k === 'join' || root.gfd.drawers().some(d => d.type !== 'bins'));
+  if (!k) return;
+  badge(box, x); if (x && on) note.textContent += ' ' + FEATURES[k].why;
+};
+// everywhere: the one note that lists them all, before printing and on the instructions
+api.text = () => { const l = now(); const many = l.length > 1; return !l.length ? null : { lead: many ? 'This design uses experimental parts:' : 'This design uses an experimental part:', names: l.map(x => x.name), tail: many ? 'They are not test-printed yet and may need changes.' : NOTE }; };
+function note(el) {
+  const t = api.text(), key = JSON.stringify(t); if (el.dataset.key === key) return; el.dataset.key = key; el.hidden = !t; el.replaceChildren(); if (!t) return;
+  const ul = make('ul'); ul.append(...t.names.map(n => make('li', '', n))); el.append(make('b', '', t.lead), ul, make('span', '', t.tail));
+}
+api.notes = () => { for (const el of document.querySelectorAll('.xpnote')) note(el); };
+// All settings: options of a list that are experimental say so
+api.settings = () => { const s = $('p-carry_handle_pin'); if (s && is('metal_pin')) for (const o of s.options) if (o.value !== 'printed dowel' && !/experimental/.test(o.textContent)) o.textContent += ' (experimental)'; };
+})(typeof self !== 'undefined' ? self : this);

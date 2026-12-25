@@ -12,7 +12,7 @@ lv_from = ts_flank_d;          // the lever is coloured from here outward: its s
 lv_max = 8.6;                  // arrow and padlock are at most this high, and equally high
 lv_aw = 0.66;                  // the arrow's width, in heights
 lv_pw = 8 / 9.6;               // the padlock body's width, in heights (as on the lock bar's label)
-module lever_mark(right = false, kind = lv_final) {
+module lever_mark(right = false, kind = lv_final) if (ol_()) ol_lever_mark(right); else {
     if (right) mirror(X) lv_left(kind, true); else lv_left(kind, false);
 }
 function lv_has(kind, a) = len([for (w = lv_split(kind)) if (w == a) 1]) > 0;

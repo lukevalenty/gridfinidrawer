@@ -1,0 +1,21 @@
+/* Drawer bottoms: the picture choices and the compartment editor. Colors come from ui.css. */
+.bt-kinds{display:grid;grid-template-columns:1fr 1fr 1fr 1.22fr;gap:7px;margin:8px 0}
+.bt-kinds button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 3px;font-size:13px;letter-spacing:-.01em;line-height:1.2;background:var(--panel)}
+.bt-kinds button[aria-pressed=true],.bt-seg button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.bt-kinds svg{width:100%;max-width:84px;height:auto;display:block}
+.bt-seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bt-seg button{flex:1 1 auto;padding:8px 10px}
+.bt-seg small{display:block;color:var(--mute);font-weight:400;font-size:13px;line-height:1.3}
+.bt-count{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0}
+.bt-count div{display:flex;align-items:center;gap:6px}.bt-count span{margin-right:2px}.bt-count b{min-width:22px;text-align:center;font-size:18px}
+.bt-count button{width:44px;padding:0;font-size:22px;line-height:1}
+.bt-ed{position:relative;margin:6px auto;max-width:460px}
+.bt-ed svg{display:block;width:100%;height:auto;max-height:58vh;touch-action:none;user-select:none;-webkit-user-select:none}
+.bt-ed .floor{fill:var(--field);stroke:var(--mute)}.bt-ed .front{fill:var(--accent)}
+.bt-ed .w{stroke:var(--accent);stroke-width:3;stroke-linecap:round}.bt-ed .w.out{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:.1 4.5;opacity:.8}
+.bt-ed .hit{stroke:transparent;stroke-width:15;cursor:pointer}.bt-ed .hit:hover+.w{stroke-width:4.5}
+.bt-ed .hit:focus-visible{outline:none}.bt-ed .hit:focus-visible+.w{stroke-width:6}
+.bt-ed .grip circle{fill:var(--panel);stroke:var(--accent);stroke-width:1.6}.bt-ed .grip path{stroke:var(--accent);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.bt-ed .grip{cursor:grab}.bt-ed .grip .pad{fill:transparent;stroke:none}
+.bt-ed text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}.bt-ed .ends{fill:#fff;font-weight:600}
+.bt-tools{display:flex;gap:8px;flex-wrap:wrap}.bt-tools button{flex:1 1 auto}
+@media(max-width:480px){.bt-kinds{grid-template-columns:repeat(2,1fr)}.bt-kinds svg{max-width:96px}}

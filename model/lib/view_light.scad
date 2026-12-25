@@ -63,7 +63,7 @@ module vl_floor_body() {
     polyhedron(concat(P, N), concat(F, G, O));
 }
 module vl_floor() difference() {
-    vl_floor_body();
+    if (bt_grid()) vl_floor_body(); else bt_body();
     vl_xy(fl_z0 - 1, fl_z0 + xd_h + xd_air) let (G = vl_xf(xd_c)) vl_poly(concat([for (y = xj_dy, s = [0, 1]) each vl_put(G, [s * gw, y], [0, 1], [2 * s - 1, 0])], [for (x = xj_dx, s = [0, 1]) each vl_put(G, [x, s * gd], [1, 0], [0, 2 * s - 1])]));
     vl_words("drawer_floor");
 }
@@ -85,7 +85,7 @@ module vl_drawer_side_body() let (a = groove_mouth() / 2, b = groove_width() / 2
     }
 }
 module vl_drawer_side_bump() place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump();
-module vl_drawer_side(right) {
+module vl_drawer_side(right) if (sm()) simple_side(right); else {
     difference() {
         if (right) translate([gw, 0, 0]) mirror(X) vl_drawer_side_body(); else vl_drawer_side_body();
         vl_words(right ? "drawer_side_right" : "drawer_side_left");
@@ -109,10 +109,10 @@ module vl_drawer_face() {
     difference() {
         face_blank();
         vl_rim([for (x = xj_dx) [x, 0]], [1, 0], [0, -1], face_z0);
-        face_frame() { handle_cut(handle_style); label_slot_cut(); }
+        face_frame() { handle_cut(hs()); label_slot_cut(); }
         vl_words("drawer_face");
     }
-    vl_by(1) face_frame() if (hd_style(handle_style) == "original") vl_pull();
+    vl_by(1) face_frame() if (hd_style(hs()) == "original") vl_pull();
 }
 // the original pull as one skin: its outline (from the face round the front) once for every inset, from the lower web over the bead to the upper web
 module vl_pull() let (w = ho_w() / 2, R = ho_reach(), web = ho_h / 2 - ho_r, f = max(3, w - ho_slope * R), t = (w - f) / R, k = norm([1, t]), h = atan(t), y0 = -0.5, q = 4,
@@ -319,8 +319,9 @@ module vl_back() difference() {
 }
 // ---- the words in the second color: they float just over the face, so the face needs no cut for them and stays in one piece
 module vl_ink(name) { $wl_hover = true;
-    model_words(name, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4); }
-module vl_lever_ink(name) { if (name == "slider_left") vl_lever_mark(false); if (name == "slider_right") mirror(X) vl_lever_mark(true); }
+    if (ol_wall(name)) ol_wall_words(name == "cabinet_side_right");
+    if (ol_own(name)) ol_words(name); else if (th_own(name)) th_words(name); else model_words(name, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4); }
+module vl_lever_ink(name) if (ol_()) { if (name == "slider_left" || name == "slider_right") oz_lever_mark(name == "slider_right"); } else { if (name == "slider_left") vl_lever_mark(false); if (name == "slider_right") mirror(X) vl_lever_mark(true); }
 // ---- carry handle: without the slits inside its knuckles and without their bores (the dowels fill them)
 // every second point of an outline [x, y, normal x, y, ...], and all points beside a corner or a long line
 function vl_thin(P) = let (n = len(P), J = [for (i = [0 : n]) i == 0 || i == n ? true : let (a = P[i - 1], b = P[i], x = a[0] - b[0], y = a[1] - b[1]) a[2] * b[2] + a[3] * b[3] < 0.97 || x * x + y * y > 9])
@@ -371,9 +372,12 @@ module vl_top_add() if (carry_handle) { if (!ch_dw) top_panel_add(); else {
     ch_catch_add();
 } }
 module vl_top_cut() if (carry_handle) { if (!ch_dw) top_panel_cut(); else { ch_tray_cut(); ch_finger_scoop_cut(); ch_access_cut(); ch_catch_cut(); } }      // (the bores graze the panel only under the blocks)
-// ---- by name
+// ---- by name. Thin and slim drawers, and a cabinet that has any, are the printed parts themselves
+vl_special = len([for (u = du_all) if (u < 4) 1]) > 0;
 module vl_part(name) {
-    if (name == "drawer_floor") vl_floor();
+    if (th_() && search("drawer_", name) != [] && (name == "drawer_floor" || name == "drawer_side_left" || name == "drawer_side_right" || name == "drawer_back" || name == "drawer_face")) part_asm(name);
+    else if (ol_() && (name == "drawer_floor" || name == "slider_left" || name == "slider_right") || vl_special && (name == "cabinet_side_left" || name == "cabinet_side_right" || name == "cabinet_top" || name == "cabinet_bottom" && drawer_units(0) < 4 || name == "cabinet_back")) part_asm(name);
+    else if (name == "drawer_floor") vl_floor();
     else if (name == "drawer_side_left") vl_drawer_side(false);
     else if (name == "drawer_side_right") vl_drawer_side(true);
     else if (name == "drawer_back") vl_drawer_back();
@@ -390,4 +394,4 @@ module vl_part(name) {
 // Where the page puts the units (artifact/render.js works the same out for itself, so that a picture need not wait; tests compare the two): the drawers' floors,
 // the sliders' middles, half the slider's way across, one stage, the carry handle's hinge, the fold-out pull's hinge for each drawer (y, z), outside corners
 module vl_place() echo(str("VIEW_PLACE ", [for (k = [0 : num_drawers - 1]) drawer_z(k)], [for (k = [0 : num_drawers - 1]) slide_z_of(drawer_units(k))], [-dt - slide_gap / 2, gw + dt + slide_gap / 2, face_cx, carry_handle ? ch_yp : 0, carry_handle ? ch_zp : 0],
-    [for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k)) handle_style == "flip_pull" && fp_ok() ? [-face_t + fp_ax, face_cz() + fp_yax()] : [0, 0]], [cab_z0, cab_z1, panel_t]));
+    [for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k), $drawer_index = k) hs() == "flip_pull" && !ol_() && fp_ok() ? [-face_t + fp_ax, face_cz() + fp_yax()] : [0, 0]], [cab_z0, cab_z1, panel_t]));

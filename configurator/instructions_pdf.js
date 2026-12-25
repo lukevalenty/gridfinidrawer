@@ -65,7 +65,9 @@ async function make({ design: d, kit, plan: X, pic, paper = 'a4', link = '', say
   // cover
   let p = doc.page(); const whole = { id: 'whole', done: X.whole, still: [], move: [], bright: true, show: 0, turned: '' }; let s = 34; while (p.measure(name, s) > W - 2 * M && s > 12) s--;
   p.text(name, M, M + 44, { size: s, bold: true }); p.text(`${d.closed.map(Math.round).join(' × ')} mm`, M, M + 66, { size: 13, color: GREY });
-  pic.load(whole); { const h = H - 250; p.image(pic.still(pic.fit(pic.corners(whole), 30, 24, W - 2 * M, h, 0.03), dpr, 1.1), M, 120, W - 2 * M, h); }
+  let head = 120; const xp = root.Experimental.text();
+  if (xp) { const rows = [xp.lead, ...xp.names.map(n => `-  ${n}`), xp.tail]; rows.forEach((t, i) => p.text(t, M, M + 90 + i * 13, { size: 9.5, color: i && i < rows.length - 1 ? INK : GREY })); head += 8 + rows.length * 13; }
+  pic.load(whole); { const h = H - 130 - head; p.image(pic.still(pic.fit(pic.corners(whole), 30, 24, W - 2 * M, h, 0.03), dpr, 1.1), M, head, W - 2 * M, h); }
   if (!X.tools) DR.noTools(p, M, H - M - 58, 58);
   if (link) { const w = 92, x = W - M - w, yy = H - M - w; p.modules(root.QR.make(link), x, yy, w); p.text('See every step move', x - 16, yy + 42, { size: 13, bold: true, align: 'right' }); p.text('Scan the code with your phone or tablet', x - 16, yy + 58, { size: 9.5, align: 'right', color: GREY }); p.link(x - 210, yy, w + 210, w, link); }
   await tick();

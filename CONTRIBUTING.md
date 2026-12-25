@@ -9,6 +9,7 @@ Before you send a change:
 A few rules:
 
 - **Share links open forever.** In `configurator/sharecode.js`, only add to the end of a table. Never edit or remove links in `configurator/tests/old_links.json`. After adding to a table, run `node configurator/tests/old_links.js --add`.
+- **Say what is not test-printed.** A new choice starts as `experimental` in `configurator/experimental.js`. Change it to `tested` when a print of it came out well, and take it off the list in the README.
 - **Joints must print without supports** at 0.2 mm layers, and still work when a printer is slightly off.
 - **Every part prints straight off the bed:** nothing to cut, file, or glue.
 - Say in the pull request what you test-printed, on which printer, and what you did not.

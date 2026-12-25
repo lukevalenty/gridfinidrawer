@@ -13,11 +13,26 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Cabinets from 1 to 8 grid units wide and 2 to 8 deep, with up to 8 drawers. The drawers can differ in height. The printer's bed sets the practical limit.
 - Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
 - Drawer slides with stops, and levers to take a drawer out.
-- Optional: carry handle, sliding lock bar, covered drawers, rounded edges, fold-out drawer pulls, soft TPU feet that also let cabinets stack, and keys that join cabinets side by side.
+- Thin drawers for one layer of pencils, 11 mm each, with or without sliders.
+- Choices for every single drawer: its height, how it slides, its bottom, and its handle.
+- Optional: carry handle, sliding lock bar, covered drawers, rounded edges, fold-out drawer pulls, and soft TPU feet that also let cabinets stack.
 - Labels with raised or engraved text.
 - A print planner for several printers: one file per printer, a timeline, and what an extra spool would save.
 - Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
 - A configurator with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.
+
+### Experimental features
+
+These are in the configurator, but no test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
+
+- Drawers without sliders, 4 units and higher
+- Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
+- Thin drawers for pens and markers (the ones for pencils are printed and work well)
+- The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)
+- Keys that join cabinets side by side
+- A screw, a rod, or filament instead of the printed hinge pin in the carry handle
+
+If you print one of them, please [tell us how it went](#reporting-a-problem). The list is kept in one table, `configurator/experimental.js`.
 
 ![A carry case with a handle, a lock bar, and fold-out pulls](docs/images/carry-case.jpg)
 
@@ -28,6 +43,12 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 3. Print the plates as they are placed.
 
 The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile, without supports. The feet are TPU. The lock frame has to be solid (100 % infill); the 3MF sets that for you.
+
+## Reporting a problem
+
+In the configurator, press **Report a problem** at the bottom of the settings. It opens a new issue on GitHub with the steps to reproduce already filled in: a link to your design, what you pressed last, errors, and your browser and screen size. Add what happened, and send it. Nothing is sent before that. The link includes the words on your labels. The report does not include the name of your design, your saved designs, or your printers and spools.
+
+You can also [open an issue yourself](https://github.com/lukevalenty/gridfinidrawer/issues/new/choose). For a part that does not fit, say which printer and filament you used; a photo helps a lot.
 
 ## Running the configurator on your computer
 

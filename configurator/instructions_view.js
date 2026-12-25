@@ -6,7 +6,7 @@ const G = root.gfd, I = root.Instructions, DR = root.InstructionsDraw, $ = id =>
 const still = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)');
 const box = document.createElement('dialog'); box.id = 'howto'; box.setAttribute('aria-labelledby', 'ht-title');
 box.innerHTML = `<div class="ht-head"><h2 id="ht-title"></h2><button type="button" id="ht-pdf">Print</button><button type="button" id="ht-close" aria-label="Close">✕</button></div>
-<div class="ht-body"><div id="ht-wait" role="status"><p id="ht-say"></p><progress id="ht-bar" max="1" value="0" aria-label="Progress"></progress><button type="button" id="ht-again" hidden>Try again</button></div>
+<div class="ht-body"><div id="ht-wait" role="status"><p id="ht-say"></p><progress id="ht-bar" max="1" value="0" aria-label="Progress"></progress><button type="button" id="ht-again" hidden>Try again</button><button type="button" id="ht-report" data-report="instructions" hidden>Report this problem</button></div>
 <div id="ht-parts" tabindex="0" hidden></div><div id="ht-stage" hidden><canvas id="ht-canvas" role="img"></canvas></div>
 <div id="ht-paper" hidden><p id="ht-psay" role="status"></p><div class="ht-papers"><button type="button" data-paper="a4">A4</button><button type="button" data-paper="letter">US Letter</button></div><progress id="ht-pbar" max="1" value="0" aria-label="Progress" hidden></progress><button type="button" id="ht-pclose">Back</button></div></div>
 <div class="ht-foot"><button type="button" id="ht-back">Back</button><div id="ht-dots" aria-hidden="true"></div><button type="button" class="primary" id="ht-next">Next</button></div><p class="sr" id="ht-live" aria-live="polite"></p>`;
@@ -18,7 +18,7 @@ const canvas = $('ht-canvas'), g = canvas.getContext('2d'), screens = () => 1 + 
 async function open() {
   if (!box.open) box.showModal();
   const mine = ++run; clean(); $('ht-title').textContent = G.state.name || 'How to put it together';
-  for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
+  for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again', 'ht-report']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;
   try {
     await new Promise(r => setTimeout(r, 30));
@@ -28,7 +28,7 @@ async function open() {
     kit = k; plan = I.steps(d, kit); pic = new DR.Pictures(d, kit); at = 0; dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
     if (mine !== run) return; console.error(e);
-    $('ht-say').textContent = 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = false;
+    $('ht-say').textContent = 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = $('ht-report').hidden = false;
   }
 }
 function clean() { cancelAnimationFrame(frame); frame = 0; if (pic) pic.dispose(); pic = kit = plan = base = null; stamps = null; }
@@ -48,6 +48,7 @@ function partsScreen() {
   }
   const f = document.createElement('p'); f.className = 'ht-fil'; for (const x of d.filaments) { const a = document.createElement('span'), u = document.createElement('u'); u.style.background = x.hex; a.append(u, `${root.Filaments.type(x.type).name} ${x.name}`); f.append(a); }
   if (plan.tools) el.append(ul, f); else el.append(none, ul, f);
+  const x = root.Experimental.text(); if (x) { const p = document.createElement('p'); p.className = 'ht-xp'; p.textContent = `${x.lead} ${x.names.join('; ')}. ${x.tail}`; el.prepend(p); }
 }
 function dots() { const el = $('ht-dots'); el.textContent = ''; const b = document.createElement('span'), i = document.createElement('i'); b.className = 'ht-track'; b.append(i); el.append(b); }
 

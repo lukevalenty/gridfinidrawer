@@ -46,23 +46,25 @@ label_detent = 0.5; // [0:0.1:0.8]
 // ---------------------------------------------------------------- derived
 lbl_notch_h = 4;                                        // thumb notch below the label
 lbl_top_gap = 0.2;                                      // label top sits this far below the face's top edge
-function lbl_h() = label_height;   // the main file sizes every face's label band to fit it
+function lbl_h() = ol_() ? 7.6 : label_height;
+function lbl_fh() = ol_() ? ol_ph : face_h();
+//   // the main file sizes every face's label band to fit it
 // keep ~4 mm of wall between the channel and the side-clip sockets (inner edge at x = ±gw/2)
 lbl_w_max = gw - 2 * fit - 8;
-lbl_w = min(lbl_w_max, label_width);
+function lbl_w() = ol_() ? ol_lblw() : th_() ? th_lblw() : min(lbl_w_max, label_width);
 // -1 left, 0 centre, 1 right (per drawer: short drawers may put it to the side)
-function lbl_side() = !label_holder ? 0 : label_position == "left" ? -1 : label_position == "right" ? 1 : label_position == "center" ? 0 :
-    (hd_zone_centre() >= 0 || handle_style == "none" ||
-     lbl_w_max / 2 - lbl_w - 6 < 18) ? 0 : -1;   // (centre when the side would leave the handle under 36 mm)
-function lbl_cx() = lbl_side() * (lbl_w_max - lbl_w) / 2;
-function lbl_inner_x() = abs(lbl_cx()) - lbl_w / 2;          // the label's end nearest the centre
-if (label_holder && lbl_w < label_width) echo(str("labels: this cabinet is too narrow for ", label_width, " mm labels; its labels are ", lbl_w, " mm"));
+function lbl_side() = !label_holder || ol_() ? 0 : th_() ? -1 : label_position == "left" ? -1 : label_position == "right" ? 1 : label_position == "center" ? 0 :
+    (hd_zone_centre() >= 0 || hs() == "none" ||
+     lbl_w_max / 2 - lbl_w() - 6 < 18) ? 0 : -1;   // (centre when the side would leave the handle under 36 mm)
+function lbl_cx() = lbl_side() * (lbl_w_max - lbl_w()) / 2;
+function lbl_inner_x() = abs(lbl_cx()) - lbl_w() / 2;          // the label's end nearest the centre
+if (label_holder && lbl_w() < label_width) echo(str("labels: this cabinet is too narrow for ", label_width, " mm labels; its labels are ", lbl_w(), " mm"));
 lbl_t = label_thickness;
 lbl_d = lbl_t + fit;                                    // channel depth: label front ends up flush
-function lbl_y0() = face_h() / 2 - lbl_top_gap - lbl_h(); // bottom of the seated label (= channel floor)
+function lbl_y0() = lbl_fh() / 2 - lbl_top_gap - lbl_h(); // bottom of the seated label (= channel floor)
 lbl_detent_y = 3;                                       // detent centre above the label's bottom edge
-lbl_ridge_len = min(8, lbl_w / 4);
-lbl_ridge_x = lbl_w / 2 - 12;                           // two ridges, near the ends: there the holder keeps the label down, so they
+function lbl_ridge_len() = min(8, lbl_w() / 4);
+function lbl_ridge_x() = lbl_w() / 2 - 12;                           // two ridges, near the ends: there the holder keeps the label down, so they
                                                         // grip well and don't bend its middle outward
 lbl_play = 0.1;                                         // the label is this much narrower at each side, on top of fit: a tight one bows out
 lbl_foot = 0.3;                                         // its back edges are blunted by this: the first layer spreads
@@ -74,7 +76,7 @@ lbl_lip_n = 9;                                          // no lip this far each 
 lbl_margin = 2;                                         // text margin inside the label's front face
 
 assert(!label_holder || face_t - lbl_d >= 2, "labels: face too thin for the label holder (need 2 mm behind the channel)");
-assert(!label_holder || lbl_h() >= 8, "labels: label band too small");
+assert(!label_holder || ol_() || lbl_h() >= 8, "labels: label band too small");
 
 function lbl_text(i) = i < len(label_texts) ? label_texts[i] : "";
 
@@ -92,7 +94,7 @@ module lbl_ridge(len, h, yc) hull() {
 }
 
 // Everything behind the lip's slope: 45° through (y = 0, z = lbl_t) of the label frame, moved out by g.
-module lbl_lip_clip(g = 0) translate([-lbl_w, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * lbl_w)
+module lbl_lip_clip(g = 0) translate([-lbl_w(), 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * lbl_w())
     polygon([[-lbl_lip, -1], [-lbl_lip, lbl_lip_v + g], [10 - lbl_lip, 10 + lbl_lip_v + g], [200, 10 + lbl_lip_v + g], [200, -1]]);
 // Groove for the detent: as wide as the ridge plus 0.15 each side, but deeper and steeper, so that a sagging roof can't
 // rest on the ridge and push the label's middle out.
@@ -104,18 +106,18 @@ module lbl_groove(len) let (a = label_detent + 0.3) hull() {
 // Text size: cap height ~ 0.55 × label height, shrunk to fit the width of the label's front face.
 function lbl_font_size(txt) =
     label_font_size > 0 ? label_font_size :
-    let (box_w = lbl_w - 2 * lbl_t - 2 * lbl_margin,
+    let (box_w = lbl_w() - 2 * lbl_t - 2 * lbl_margin,
          m = textmetrics(txt, size = 10, font = label_font))
-    min(0.55 * lbl_h(), 10 * box_w / max(m.size.x, eps));
+    min((ol_() ? 0.62 : 0.55) * lbl_h(), 10 * box_w / max(m.size.x, eps));
 
 module lbl_text_2d(txt) text(txt, size = lbl_font_size(txt), font = label_font, halign = "center", valign = "center");
 
 // The face's front edge treatment, carried onto the label: the face's 45° top chamfer is a plane through the
 // face's top edge, face_chamfer behind the front; the seated label keeps to the same plane, so its top front edge
 // continues the chamfer instead of standing proud of it. Label frame (below). Keeps y + z <= lbl_chamfer_yz.
-function lbl_chamfer_yz() = lbl_h() + lbl_top_gap - face_chamfer + lbl_d;
+function lbl_chamfer_yz() = lbl_h() + lbl_top_gap - (ol_() ? 1 : face_chamfer) + lbl_d;
 module lbl_face_clip() let (k = lbl_chamfer_yz())
-    translate([-lbl_w, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * lbl_w)
+    translate([-lbl_w(), 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * lbl_w())
         polygon([[-20, -20], [k + 20, -20], [k - 40, 40], [-20, 40]]);
 
 // ---------------------------------------------------------------- label insert
@@ -123,13 +125,13 @@ module lbl_face_clip() let (k = lbl_chamfer_yz())
 module label_plate(txt = "") {
     difference() {
         intersection() {
-            lbl_dovetail(lbl_w - 2 * lbl_play, lbl_t, -lbl_lip, lbl_h(), 0);
-            translate([-lbl_w / 2 + lbl_play + lbl_foot, -lbl_lip, -1]) linear_extrude(lbl_t + 2) rounded_square([lbl_w - 2 * lbl_play - 2 * lbl_foot, lbl_h() + lbl_lip], 1);
+            lbl_dovetail(lbl_w() - 2 * lbl_play, lbl_t, -lbl_lip, lbl_h(), 0);
+            translate([-lbl_w() / 2 + lbl_play + lbl_foot, -lbl_lip, -1]) linear_extrude(lbl_t + 2) rounded_square([lbl_w() - 2 * lbl_play - 2 * lbl_foot, lbl_h() + lbl_lip], 1);
             lbl_lip_clip();
             lbl_face_clip();
         }
         // V-groove across the back for the detent ridge
-        if (label_detent > 0) translate([0, 0, -eps]) lbl_groove(lbl_w + 2);
+        if (label_detent > 0) translate([0, 0, -eps]) lbl_groove(lbl_w() + 2);
         // the lip makes room for the thumb
         translate([-lbl_lip_n, -lbl_lip - 1, -1]) cube([2 * lbl_lip_n, lbl_lip + 1, lbl_t + 2]);
         if (label_style == "engraved" && txt != "")
@@ -147,8 +149,8 @@ module label_insert(txt = "") { label_plate(txt); label_text_body(txt); }
 // ---------------------------------------------------------------- face interface
 // Geometry cut from the face to make the label holder.
 module label_slot_cut() if (label_holder) translate([lbl_cx(), 0, 0]) {
-    top = face_h() / 2;
-    w = lbl_w + 2 * fit;                    // channel width at the floor
+    top = lbl_fh() / 2;
+    w = lbl_w() + 2 * fit;                    // channel width at the floor
     // the channel, running out through the top edge (taper continues 1 mm above the surface so it cuts cleanly)
     lbl_dovetail(w, lbl_d + 1, lbl_y0(), top + 1, -lbl_d);
     // ... and under the face along the bottom, for the label's lip
@@ -166,7 +168,7 @@ module label_slot_cut() if (label_holder) translate([lbl_cx(), 0, 0]) {
 }
 // Positive geometry added to the face: the detent ridge on the channel floor.
 module label_slot_add() if (label_holder && label_detent > 0)
-    for (s = [-1, 1]) translate([lbl_cx() + s * lbl_ridge_x, 0, -lbl_d - eps]) lbl_ridge(lbl_ridge_len, label_detent + eps, lbl_y0() + lbl_detent_y);
+    for (s = [-1, 1]) translate([lbl_cx() + s * lbl_ridge_x(), 0, -lbl_d - eps]) lbl_ridge(lbl_ridge_len(), label_detent + eps, lbl_y0() + lbl_detent_y);
 
 // The label in its seated position, for the assembly view ($drawer_index picks the text).
 module label_insert_in_place() if (label_holder) {
@@ -181,10 +183,11 @@ module label_insert_in_place() if (label_holder) {
 // All labels laid out flat for printing, bottom drawer's first (front row).
 // print-plate row of drawer i's label (labels differ in height when drawers do)
 function lbl_row_y(i) = i <= 0 ? 0 : lbl_row_y(i - 1) + (let ($u = drawer_units(i - 1)) lbl_h()) + lbl_lip + 4;
+function lbl_which() = only_drawer < 0 ? [for (i = [0 : num_drawers - 1]) i] : [only_drawer];
 module labels_part(name) {
     if (!label_holder && (name == "labels" || name == "labels_plate" || name == "labels_text"))
         echo("labels: label_holder is off, so there are no labels to print");
-    else if (name == "labels") for (i = [0 : num_drawers - 1]) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_insert(lbl_text(i));
-    else if (name == "labels_plate") for (i = [0 : num_drawers - 1]) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_plate(lbl_text(i));
-    else if (name == "labels_text") for (i = [0 : num_drawers - 1]) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_text_body(lbl_text(i));
+    else if (name == "labels") for (i = lbl_which()) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_insert(lbl_text(i));
+    else if (name == "labels_plate") for (i = lbl_which()) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_plate(lbl_text(i));
+    else if (name == "labels_text") for (i = lbl_which()) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_text_body(lbl_text(i));
 }

@@ -2,7 +2,7 @@
 // Links (sharecode.js), My designs, files and the browser's own copy all go through read(). Runs in node too (tests/old_links.js).
 //
 // A design object: { v, defaults, auto, name, use, load, bed, chosen, join, shelf, params, paint }
-//   v         1. Before versions: none. A change of this format gets a new number and a step in read(); old steps stay forever.
+//   v         1 or 2 (see V). Before versions: none. A change of this format gets a new number and a step in read(); old steps stay forever.
 //   params    what the user set; everything else is at its default. So that a later change of a default does not change old designs:
 //   defaults  which table of ShareCode.DEFAULTS was in use (visible settings and colors), and
 //   auto      what the page had chosen by itself then (ShareCode.AUTO).
@@ -10,8 +10,8 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, get = (f, n) => node ? require(f) : root[n];
-const Labels = get('./labels.js', 'Labels'), Fit = get('./fit.js', 'Fit'), Paint = get('./paint.js', 'Paint'), Filaments = get('./filaments.js', 'Filaments'), ShareCode = get('./sharecode.js', 'ShareCode');
-const V = 1;
+const Labels = get('./labels.js', 'Labels'), Fit = get('./fit.js', 'Fit'), Paint = get('./paint.js', 'Paint'), Filaments = get('./filaments.js', 'Filaments'), ShareCode = get('./sharecode.js', 'ShareCode'), Bottoms = get('./bottoms.js', 'Bottoms'), Drawers = get('./drawers.js', 'Drawers');
+const V = 2;      // 2: has thin or slim drawers, or choices for single drawers; every other design is still written as 1, so that an older copy of the page opens it
 // Things that were once offered, and what stands in for them today. Add to this when something goes; never remove from it.
 // Without a rule here a setting that is gone is left out, and an option that is gone goes back to the default.
 const GONE = {
@@ -20,6 +20,7 @@ const GONE = {
   printers: {},                          // old key: today's key
   filaments: {},                         // product code: { hex, family }; the nearest color of that family's first type is used
 };
+const EACH = { drawer_slides_each: 'drawer_slides', drawer_bottoms: 'drawer_bottom', handle_style_each: 'handle_style' };      // lists with a choice for single drawers, and the setting that has the same choices for all
 const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer'];      // never part of a design
 const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks', 'lever_marks'];                                  // automatic values that belong to the printer
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -47,8 +48,10 @@ function Design(defs) {
       return ['grid_width', 'grid_depth', 'num_drawers', 'bin_units'].includes(p.name) ? Math.round(v) : v;
     }
     if (!Array.isArray(v)) return undefined;
+    if (EACH[p.name]) { const opts = def.get(EACH[p.name]).options.map(x => x.value), gone = obj(GONE.options[EACH[p.name]]), l = v.slice(0, 8).map(x => opts.includes(x) ? x : own(gone, x) ? gone[x] : ''); while (l.length && !l[l.length - 1]) l.pop(); return l; }
+    if (p.name === 'divider_layouts') return v.slice(0, 8).map(x => Bottoms.clean(x, 8 * 42, 8 * 42) || []);      // (the page cleans it again for the drawer's own size)
     if (p.name === 'label_texts') return v.slice(0, 8).map(x => printable(typeof x === 'string' || typeof x === 'number' ? x : ''));
-    if (p.name === 'drawer_bin_units') return v.slice(0, 8).map(x => typeof x === 'number' && Number.isFinite(x) ? Math.min(20, Math.max(4, Math.round(x))) : units);
+    if (p.name === 'drawer_bin_units') return v.slice(0, 8).map(x => typeof x === 'number' && Number.isFinite(x) ? Math.min(20, Math.max(4, Math.round(x))) : Drawers.WORDS.includes(x) ? x : units);
     return v.length === p.value.length && v.every(x => typeof x === 'number' && Math.abs(x) < 1000) ? v : undefined;
   }
   // the value of any setting in a state; under: the value it would have if the user had not set it
@@ -116,7 +119,8 @@ function Design(defs) {
   // a state as a design object that a later page can read
   function write(st) {
     const under = look(st, true), { told, ...s } = st;
-    return JSON.parse(JSON.stringify({ v: V, defaults: ShareCode.DEFAULTS.length - 1, auto: Object.fromEntries(ShareCode.AUTO.map(k => [k, under(k)])), ...s }));
+    const more = Object.entries(s.params).some(([k, v]) => own(EACH, k) || k === 'divider_layouts' || (k === 'drawer_bin_units' && v.some(x => typeof x !== 'number')));
+    return JSON.parse(JSON.stringify({ v: more ? V : 1, defaults: ShareCode.DEFAULTS.length - 1, auto: Object.fromEntries(ShareCode.AUTO.map(k => [k, under(k)])), ...s }));
   }
   // the same without what only changes the picture, for a link
   function forLink(st, who) {
@@ -126,6 +130,6 @@ function Design(defs) {
   }
   return { sane, look, read, write, forLink, isAuto, rawDefault };
 }
-Object.assign(Design, { V, GONE, SKIP_SECTIONS, SKIP_PARAMS, plainText, printable });
+Object.assign(Design, { V, EACH, GONE, SKIP_SECTIONS, SKIP_PARAMS, plainText, printable });
 if (node) module.exports = Design; else root.Design = Design;
 })(typeof self !== 'undefined' ? self : this);

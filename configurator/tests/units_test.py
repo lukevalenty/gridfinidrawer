@@ -1,11 +1,11 @@
-"""units.js against the model, with the desktop OpenSCAD: units_test.py N SEED
+"""units.js against the model, with the desktop OpenSCAD: units_test.py N SEED [more]
 For N random designs: every unit built from its own few settings (units.js: own) must be byte for byte the same unit built from all settings, and the places
 units.js works out must be the model's (vl_place). Run it after any change to the .scad files or to units.js. Needs view/view.scad (make_view.py)."""
 import sys,re,subprocess,hashlib,json,os,tempfile
 HERE=os.path.dirname(os.path.abspath(__file__)); V=os.path.join(HERE,'..','..','model','view','view.scad'); CD=tempfile.mkdtemp(prefix='gfd-units-'); VH=''; V=os.path.abspath(V)
 OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad')
 from concurrent.futures import ThreadPoolExecutor
-D=json.loads(subprocess.run(['node',HERE+'/designs.js',sys.argv[1],sys.argv[2]],capture_output=True,text=True,check=True).stdout)
+D=json.loads(subprocess.run(['node',HERE+'/designs.js',*sys.argv[1:]],capture_output=True,text=True,check=True).stdout)
 def raw(unit,k,sett,extra=''):   # sett: OpenSCAD literals
     t=f'use <{V}>\n'+''.join(f'$s_{a}={v};' for a,v in sorted(sett.items()))+f'\n$view_apart=1000;{extra}'+(f'gd_view("{unit}",{k});' if unit else 'vl_place();cube(1);')
     h=hashlib.sha1((VH+t).encode()).hexdigest(); c=f'{CD}/{h}'

@@ -352,48 +352,58 @@ const browserDeflate = typeof CompressionStream === 'undefined' ? null : async u
   new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
 
 // Colors: paint.js. Every part and every second-color body takes the color of the piece it belongs to.
+const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : self.Drawers;
 const Paint = typeof module !== 'undefined' && module.exports ? require('./paint.js') : self.Paint, Filaments = typeof module !== 'undefined' && module.exports ? require('./filaments.js') : self.Filaments;
 
 // ---------------------------------------------------------------- what to print
 // p: every parameter's value (settings over defaults). Returns the renders, each one object in the 3MF:
 // [{part, drawer, qty, name, tpu}], drawer = export_drawer (the first drawer of that height).
 function partsPlan(p, opts) {
-  const n = p.num_drawers | 0, dbu = Array.isArray(p.drawer_bin_units) ? p.drawer_bin_units : [];
-  const u = k => typeof dbu[k] === 'number' ? dbu[k] : p.bin_units;
+  const L = Drawers.list(p), n = L.length;
   const soft = Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
-  const heights = [];                              // [{u, first, count}] in drawer order
-  for (let k = 0; k < n; k++) {
-    const h = heights.find(x => x.u === u(k));
-    if (h) h.count++; else heights.push({ u: u(k), first: k, count: 1 });
-  }
+  // drawers that share a part: groups of their numbers (0 = bottom), in drawer order
+  const groups = (ks, f) => { const m = new Map(); for (const k of ks) { const x = JSON.stringify(f(L[k], k)); if (m.has(x)) m.get(x).push(k); else m.set(x, [k]); } return [...m.values()]; };
+  const ALL = L.map((_, k) => k), kind = t => ALL.filter(k => L[k].type === t), bins = kind('bins'), slim = kind('slim'), low = kind('thin');
   // names as on the parts: a size (depth x height) on drawer parts only in cabinets with several drawer heights; sliders from 5 units up are one part
-  const gd = p.grid_depth | 0, tag = h => heights.length > 1 ? ` ${gd}x${h.u}` : '';
-  const sl = u => `${gd}x${Math.min(u, 5)}`;
+  const gd = p.grid_depth | 0, sizes = new Set([...bins.map(k => L[k].u), ...slim.map(() => 'slim')]), tag = d => sizes.size <= 1 ? '' : d.type === 'slim' ? ' slim' : ` ${gd}x${d.u}`;
+  const which = (g, all) => all.length > 1 ? ` (drawer ${g.map(k => k + 1).join(', ')})` : '';
+  // (first: the drawer whose mesh is made; the same shape in other colors needs only one)
+  const colors = g => (opts && opts.paint ? Paint.sameFronts(opts.paint, g, opts.bed) : [g]).map(x => Object.assign(x, { first: g[0] }));
   const out = [];
+  // ks: the drawers it is for
   const add = (part, qty, name, drawer = 0, tpu = false) => out.push({ part, drawer, qty, name, tpu });
-  add('drawer_floor', n, 'BOTTOM DRAWER');
-  for (const h of heights) {
-    add('drawer_side_left', h.count, 'LEFT DRAWER' + tag(h), h.first);
-    add('drawer_side_right', h.count, 'RIGHT DRAWER' + tag(h), h.first);
-    add('drawer_back', h.count, 'BACK DRAWER' + tag(h), h.first);
-    // fronts of the same height but another color are a part of their own; which: which of these drawers (0 = bottom) are in it
-    const ks = [...Array(n).keys()].filter(k => u(k) === h.u), sets = opts && opts.paint ? Paint.sameFronts(opts.paint, ks, opts.bed) : [ks];
-    for (const s of sets) {
-      add('drawer_face', s.length, 'FRONT DRAWER' + tag(h) + (sets.length > 1 ? ` (drawer ${s.map(k => k + 1).join(', ')})` : ''), h.first);
-      Object.assign(out[out.length - 1], { piece: Paint.front(s[0]), drawers: s });
-    }
+  const own = (part, g, name, more) => { add(part, g.length, name, g.first === undefined ? g[0] : g.first); Object.assign(out[out.length - 1], { ks: g }, more); };
+  { const G = groups(bins, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : 0]); for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, G)); }
+  for (const h of groups(bins, d => d.u)) {
+    // (a drawer without sliders has other sides, one without bins a back without windows)
+    const t = tag(L[h[0]]), S = groups(h, d => d.slides), B = groups(h, d => d.bottom === 'gridfinity');
+    for (const g of S) { own('drawer_side_left', g, 'LEFT DRAWER' + t + which(g, S)); own('drawer_side_right', g, 'RIGHT DRAWER' + t + which(g, S)); }
+    for (const g of B) own('drawer_back', g, 'BACK DRAWER' + t + which(g, B));
+    // fronts of the same height but another color or handle are a part of their own; which: which of these drawers (0 = bottom) are in it
+    const F = groups(h, d => d.pull).flatMap(colors);
+    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
   }
-  for (const n5 of [...new Set(heights.map(h => sl(h.u)))]) {          // sliders: one entry for each real part
-    const hs = heights.filter(h => sl(h.u) === n5), q = hs.reduce((a, h) => a + h.count, 0);
-    add('slider_left', q, `LEFT SLIDER ${n5}`, hs[0].first);
-    add('slider_right', q, `RIGHT SLIDER ${n5}`, hs[0].first);
+  // slim drawers: floor and back in one piece; the front hangs on what is over it
+  if (slim.length) {
+    const G = groups(slim, d => d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
+    for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + t + which(g, G));
+    own('drawer_side_left', slim, 'LEFT DRAWER' + t); own('drawer_side_right', slim, 'RIGHT DRAWER' + t);
+    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
   }
+  // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns
+  for (const h of groups(low, d => d.bottom)) {
+    const F = groups(h, (d, k) => [d.slides, k % 3]).flatMap(colors);
+    for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + which(g, F), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
+  }
+  // sliders: one entry for each real part
+  const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
+  for (const g of groups(run, size)) { const z = size(L[g[0]]), t = z === 'thin' ? (run.length > g.length ? ' (thin drawers)' : '') : z === 'slim' ? ' slim' : ` ${gd}x${z}`; own('slider_left', g, 'LEFT SLIDER' + t); own('slider_right', g, 'RIGHT SLIDER' + t); }
   add('cabinet_side_left', 1, 'LEFT CABINET');
   add('cabinet_side_right', 1, 'RIGHT CABINET');
   add('cabinet_top', 1, 'TOP CABINET');
   add('cabinet_bottom', 1, 'BOTTOM CABINET');
   add('cabinet_back', 1, 'BACK CABINET');
-  if (p.handle_style === 'flip_pull') add('handles', 1, 'DRAWER HANDLE (one per drawer)');
+  if (bins.some(k => L[k].pull === 'flip_pull')) add('handles', 1, 'DRAWER HANDLE (one per drawer)');
   if (p.carry_handle) add('carry_handle', 1, 'CARRY HANDLE');
   if (p.carry_handle && p.carry_handle_pin === 'printed dowel') add('ch_dowel', 2, 'HANDLE PIN');
   if (p.drawer_lock === 'blade') {

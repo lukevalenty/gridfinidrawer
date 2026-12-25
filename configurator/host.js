@@ -23,6 +23,8 @@ const Host = {
   get open() { return claude || location.protocol !== 'https:' || /^(localhost|127\.|\[)|\.(local|localhost|test)$/.test(location.hostname) ? PUBLIC : Host.address; },
   // the browser's own share sheet, where there is one; null elsewhere
   send: !claude && navigator.share && matchMedia('(pointer: coarse)').matches ? text => navigator.share({ text }) : null,
+  // true: the page stands in a frame that may not open other pages, so a link out may do nothing
+  holdsLinks: !!claude,
   async copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } },
   // This person's own list, the same on all their devices: {set(id, doc), remove(id), listen(got(docs, sure), failed())}; null: there is none.
   // sure: false while the answer comes from a cache and may be old or empty.

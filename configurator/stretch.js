@@ -69,12 +69,12 @@ function cells(b, axis, from, to, n) {
 }
 
 function make(p, plan, units, U) {
-  const T = parse(p, U);
+  const T = parse(p, U); if (T.s.special) return null;                 // (thin and slim drawers, and a cabinet for them: OpenSCAD has to make those)
   let best = null, least = Infinity;
   for (const e of units.values()) {
     if (e.unit !== p.unit || !e.bodies.length) continue;
     const S = e.parsed || (e.parsed = parse(e, U));
-    if (S.rest !== T.rest) continue;
+    if (S.rest !== T.rest || S.s.special) continue;
     // the fold-out pull has another shape in a drawer of another height: no stretching
     if (T.s.handle_style === 'flip_pull' && (p.unit === 'handles' || p.unit === 'drawer_face') && S.s.heights[S.slot] !== T.s.heights[T.slot]) continue;
     const d = 3 * Math.abs(S.s.grid_width - T.s.grid_width) + 3 * Math.abs(S.s.grid_depth - T.s.grid_depth) + Math.abs(S.s.grid_extra_thickness - T.s.grid_extra_thickness)

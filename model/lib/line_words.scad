@@ -19,7 +19,7 @@
 wl_names = [["slider_left", "LEFT SLIDER"], ["slider_right", "RIGHT SLIDER"], ["drawer_side_left", "LEFT DRAWER"], ["drawer_side_right", "RIGHT DRAWER"], ["drawer_face", "FRONT DRAWER"],
     ["drawer_back", "BACK DRAWER"], ["drawer_floor", "BOTTOM DRAWER"], ["cabinet_side_left", "LEFT CABINET"], ["cabinet_side_right", "RIGHT CABINET"], ["cabinet_top", "TOP CABINET"],
     ["cabinet_bottom", "BOTTOM CABINET"], ["cabinet_back", "BACK CABINET"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"],
-    ["left", "left slider"], ["right", "right slider"], ["front", "front"], ["bar", "lock bar"], ["frame", "lock frame"], ["x", "x"], ["covered", "covered"],
+    ["left", "left slider"], ["right", "right slider"], ["front", "front"], ["bar", "lock bar"], ["frame", "lock frame"], ["x", "x"], ["slim", "slim"], ["covered", "covered"],
     ["edge_front", "front"], ["edge_back", "back"], ["edge_left", "left"], ["edge_right", "right"]];
 wl_font = "Liberation Sans:style=Bold";
 /* ---------------------------------------------------------------- the design */
@@ -47,7 +47,7 @@ function wl_sizes(units_deep, gw, gd, bottom, top, back, wall = -8, groove = -10
 //   bottom_front  Bottom Cabinet: moves the name this far towards the front, clear of the carry handle's recess
 //   notch         opening in Bottom Cabinet's front edge: [half its width, how far back]     slot   how far back the lock bar's channel goes in Top Cabinet
 function wl_drawer(units, z, slide, half, mouth, rail0, rail1, band, band0, win, top, thin) = [units, z, slide, half, mouth, rail0, rail1, band, band0, win, top, thin];
-//   units, z      height in units, height of the drawer      slide         middle of its slider above z
+//   units, z      height in units (0: a one-layer drawer with its own flat sliders, -1: no sliders), height of the drawer      slide         middle of its slider above z
 //   half          half the slider's height                  mouth         half the groove's width
 //   rail0, rail1  the groove's two rails: upper edge of the lower one, lower edge of the upper one        (from here on: measured from the slider's middle)
 //   band, band0   the slider's rib: upper and lower edge     win           [end of the front lever's window, start of the back lever's window] (y)
@@ -58,15 +58,16 @@ function wl_word(n) = wl_names[search([n], wl_names)[0]][1];
 function wl_w(t, s) = textmetrics(t, size = 10, font = wl_font, spacing = wl_track).advance[0] / 10 * s;
 function wl_part(t, a, b) = chr([for (i = [a : 1 : b - 1]) ord(t[i])]);
 function wl_two(t) = let (w = search(" ", t)[0]) [wl_part(t, 0, w), wl_part(t, w + 1, len(t))];
-function wl_size(g, d) = str(g[0], wl_word("x"), d[0]);                    // a drawer part: its own height
+function wl_size(g, d) = d[0] < 4 ? wl_word("slim") : str(g[0], wl_word("x"), d[0]);                    // a drawer part: its own height
 // a slider, and its groove: one name for one part. From 5 units up all sliders of one depth are the same part: "2x5". Sliders for covered drawers are other parts: "2x5 covered"
 wl_same = 5;
-function wl_slsize(g, d) = str(g[0], wl_word("x"), min(d[0], wl_same), g[15] ? str(" ", wl_word("covered")) : "");
+function wl_slsize(g, d) = d[0] < 1 ? "" : str(g[0], wl_word("x"), max(4, min(d[0], wl_same)), g[15] ? str(" ", wl_word("covered")) : "");
 function wl_small(d) = d[3] < 11;
-function wl_mixed(g) = len([for (d = g[14]) if (d[0] != g[14][0][0]) 1]) > 0;
-// room for name and size in one line in front of the back lever's window? One answer for the whole cabinet, so all its words keep one margin
-function wl_one(g, d) = min([for (c = g[14]) c[9][1] - 3 - (wl_margin + wl_w(wl_word("slider_right"), wl_small(c) ? wl_R : wl_N) + wl_gap + wl_w(wl_slsize(g, c), wl_S))]) > 0;
-function wl_m2(g) = max([for (d = g[14]) d[9][0]]) + wl_clear;
+function wl_like(g, d) = [for (c = g[14]) if ((c[0] > 0) == (d[0] > 0) && (c[0] < 0) == (d[0] < 0)) c];        // ordinary drawers, one-layer ones with sliders, and those without, each keep their own words' places
+function wl_mixed(g) = let (H = [for (d = g[14]) if (d[0] > 0) d[0]]) len([for (h = H) if (h != H[0]) 1]) > 0;
+// room for name and size in one line in front of the back lever's window? One answer for all drawers of a kind, so all their words keep one margin
+function wl_one(g, d) = min([for (c = wl_like(g, d)) c[9][1] - 3 - (wl_margin + wl_w(wl_word("slider_right"), wl_small(c) ? wl_R : wl_N) + wl_gap + wl_w(wl_slsize(g, c), wl_S))]) > 0;
+function wl_m2(g, d) = max([for (c = wl_like(g, d)) c[9][0]]) + wl_clear;
 // one height for the words on slider, groove and drawer side: in one line the tail of a g stays 0.8 clear of the groove's lower rail; two lines sit in the middle between the rails
 function wl_mid(g, d) = wl_one(g, d) ? d[5] + 0.87 + 0.7 * (wl_small(d) ? wl_H : wl_R) : (d[5] + d[6]) / 2;
 // flat words: al = left, right, center; v = base line
@@ -97,12 +98,12 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
     else if (part == "cabinet_side_left" || part == "cabinet_side_right") {
         a = right ? gw : 0; e = concat([g[3]], [for (c = D) each [c[1] + c[2] - c[4] - 1, c[1] + c[2] + c[4] + 1]], [g[4]]);       // the lands between the grooves
         L = [for (i = [0 : n]) [e[2 * i], e[2 * i + 1]]];
-        for (c = D) wl_on([a + m * g[7], 0, c[1] + c[2]], m * Y, Z, m * X, q, colour) {          // in each groove: the name and size of the slider that goes there
+        for (j = [0 : n - 1]) let (c = D[j]) if (c[0] >= 0 && (is_undef(wl_plain) || !wl_plain[j])) wl_on([a + m * g[7], 0, c[1] + c[2]], m * Y, Z, m * X, q, colour) {          // in each groove: the name and size of the slider that goes there
             if (!g[13]) wl_box(m * wl_line[0], -c[4] + 1, m * wl_line[1], c[4] - 1);               // (with a lock its frame's slot runs here)
             wl_slider(wl_word(right ? "right" : "left"), wl_small(c) ? wl_H : wl_R, g, c, m, 1);
         }
-        wl_on([a + m * g[6], 0, 0], m * Y, Z, m * X, q, colour) {
-            two = !wl_one(g, D[0]); y = m * (two ? wl_m2(g) : wl_margin); i = n > 1 ? 1 : 0; c = (L[i][0] + L[i][1]) / 2;        // the name: between the two lowest grooves; one drawer: under the groove
+        if (!ol_wall_named()) wl_on([a + m * g[6], 0, 0], m * Y, Z, m * X, q, colour) {
+            two = !wl_one(g, D[0]); y = m * (two ? wl_m2(g, D[0]) : wl_margin); i = n > 1 ? 1 : 0; c = (L[i][0] + L[i][1]) / 2;        // the name: between the two lowest grooves; one drawer: under the groove
             f = wl_word("frame"); tw = two && n > 1;
             if (n > 1) for (j = [1 : n - 1]) let (z1 = g[13] ? D[j][1] - 3.5 : L[j][1]) if (z1 - L[j][0] > 8) wl_box(m * wl_line[0], L[j][0] + 1.2, m * wl_line[1], z1 - 1.2);
             if (g[13] && n < 3 && !two && n > 1) { wl_t(name, wl_N, y, c + 1.6, al); wl_t(f, wl_R, y, c - 1.6 - 0.956 * wl_R, al); }
@@ -114,7 +115,7 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
     }
     else if (part == "drawer_side_left" || part == "drawer_side_right") let (s = wl_small(d) ? wl_R : wl_N, z = wl_mid(g, d), one = wl_one(g, d))
         wl_on([right ? gw - g[8] : g[8], 0, d[2]], -m * Y, Z, -m * X, q, colour) {          // outside, in the groove, where the slider covers it even while the drawer is open
-            fm = one ? wl_margin : wl_m2(g); u = -m * fm; af = wl_al(-m);          // seen from outside the front is on the other hand: the words still start at the front
+            fm = one ? wl_margin : wl_m2(g, d); u = -m * fm; af = wl_al(-m);          // seen from outside the front is on the other hand: the words still start at the front
             wl_lines(one ? [name] : wl_two(name), s, u, z, af);
             if (mix) if (one) wl_t(wl_size(g, d), wl_small(d) ? wl_H : wl_S, u - m * (wl_w(name, s) + wl_gap), z - 0.48 * s, af);
                 else wl_t(wl_size(g, d), wl_small(d) ? wl_H : wl_S, u, wl_sizebase(d), af);
@@ -154,6 +155,6 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
 function wl_sizebase(d) = (-d[3] + 0.8 + d[8]) / 2 - 0.478 * (wl_small(d) ? wl_H : wl_S);                // lower band of the slider: between its edge (0.8 chamfer) and its rib
 // name and size of a slider, on the slider and in its groove: the same margin, the same heights
 module wl_slider(t, s, g, d, m, groove) let (one = wl_one(g, d), z = wl_mid(g, d), al = wl_al(m), ss = wl_small(d) ? wl_H : wl_S) {
-    wl_lines(one ? [t] : wl_two(t), s, m * (one ? wl_margin : wl_m2(g)), z, al);
-    if (one) wl_t(wl_slsize(g, d), ss, m * (wl_margin + wl_w(t, s) + wl_gap), z - 0.478 * s, al); else wl_t(wl_slsize(g, d), ss, m * wl_m2(g), wl_sizebase(d), al);
+    wl_lines(one ? [t] : wl_two(t), s, m * (one ? wl_margin : wl_m2(g, d)), z, al);
+    if (one) wl_t(wl_slsize(g, d), ss, m * (wl_margin + wl_w(t, s) + wl_gap), z - 0.478 * s, al); else wl_t(wl_slsize(g, d), ss, m * wl_m2(g, d), wl_sizebase(d), al);
 }

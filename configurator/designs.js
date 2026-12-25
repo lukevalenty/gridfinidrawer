@@ -183,5 +183,7 @@ Host.filesKnown.then(files); files();
 
 // the address on printed instructions: this design, open at its steps. Without the name of who made it
 const stepsLink = () => `${Host.open}#d-${codeOf(G.state, '')}-steps`;
-window.Designs = { stepsLink, render, fromAddress, share, get list() { return designs; } };
+// the address in a problem report: this design without its name and its maker
+const reportLink = () => `${Host.open}#d-${codeOf({ ...G.state, name: '' }, '')}`;
+window.Designs = { stepsLink, reportLink, render, fromAddress, share, get list() { return designs; } };
 }

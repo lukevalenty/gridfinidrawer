@@ -21,7 +21,7 @@ function sk_step() = gd - sk_tail - sk_gap;               // where the drawer's 
 // is stopped by 2a, an upside-down and inside-out one by c - a. The extra height makes the two equal.
 function sk_a0() = let (z = -ts_H0() / 2 + ts_rail(false) + ts_low + ts_half(false) + ts_side + ts_rib()) z + (ts_p_(true) + ts_side) / 2;
 function sk_c0() = let (z = -ts_H0() / 2 + ts_rail(false) + ts_low + ts_half(false) + ts_side) -(z - (ts_p_(false) + ts_side) / 2);
-function sk_x_of(u) = !sk ? 0 : sk_extra >= 0 ? sk_extra : max(0, min(sk_x_max, side_z1_sl(u) - groove_z0 - groove_w0_of(u) - sk_strip));
+function sk_x_of(u) = !sk ? 0 : sk_extra >= 0 ? sk_extra : th(u) ? sk_x_max : max(0, min(sk_x_max, side_z1_sl(u) - groove_z0 - groove_w0_of(u) - sk_strip));
 // slider outline seen from the side: square ends, corners broken by 1 mm: the end goes between the groove's lips, which start right at the mouth, and centres itself
 module sk_side_2d(h) { t = 1; b = 1; polygon([[b, -h], [gd - b, -h], [gd, -h + b], [gd, h - t], [gd - t, h], [t, h], [0, h - t], [0, -h + b]]); }
 // The toe: the upper half of the slider's front end sticks out toward the wall, into a recess of the same shape in the wall's front edge.

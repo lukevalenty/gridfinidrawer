@@ -1159,6 +1159,120 @@
     "color",
     "none"
    ]
+  ],
+  [
+   "low_drawers",
+   "yesno"
+  ],
+  [
+   "closed_floor",
+   "yesno"
+  ],
+  [
+   "drawer_bin_units",
+   {
+    "units": [
+     "one layer",
+     "slim"
+    ]
+   }
+  ],
+  [
+   "drawer_slides",
+   [
+    "sliders",
+    "simple"
+   ]
+  ],
+  [
+   "drawer_slides_each",
+   {
+    "each": [
+     "sliders",
+     "simple"
+    ]
+   }
+  ],
+  [
+   "simple_stop",
+   "yesno"
+  ],
+  [
+   "drawer_bottom",
+   [
+    "gridfinity",
+    "flat",
+    "pencils",
+    "thin_markers",
+    "markers",
+    "pens",
+    "dividers"
+   ]
+  ],
+  [
+   "drawer_bottoms",
+   {
+    "each": [
+     "gridfinity",
+     "flat",
+     "pencils",
+     "thin_markers",
+     "markers",
+     "pens",
+     "dividers"
+    ]
+   }
+  ],
+  [
+   "divider_layouts",
+   "layouts"
+  ],
+  [
+   "divider_height",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "divider_scoops",
+   "yesno"
+  ],
+  [
+   "flat_floor_thickness",
+   {
+    "from": 0,
+    "step": 0.2
+   }
+  ],
+  [
+   "handle_style_each",
+   {
+    "each": [
+     "original",
+     "flip_pull",
+     "none"
+    ]
+   }
+  ],
+  [
+   "one_layer_groove",
+   [
+    "round",
+    "ridges"
+   ]
+  ],
+  [
+   "simple_drawer_build",
+   [
+    "body_front",
+    "one_piece",
+    "parts"
+   ]
+  ],
+  [
+   "wall_takes_both",
+   "yesno"
   ]
  ],
  "PLACES": [
@@ -1734,7 +1848,10 @@
   "lock_marks",
   "grid_extra_thickness",
   "open_pockets",
-  "lever_marks"
+  "lever_marks",
+  "low_drawers",
+  "closed_floor",
+  "flat_floor_thickness"
  ],
  "DEFAULTS": [
   {
@@ -1878,6 +1995,172 @@
     "carry_handle_stack_slot": false,
     "sbs_enable": true,
     "sbs_tall": false
+   },
+   "body": {
+    "cabinet": "10105",
+    "drawer": "10604",
+    "slider": "10104",
+    "label": "10100",
+    "handles": "10604",
+    "carry_handle": "10301",
+    "ch_dowel": "10102",
+    "lock_bar": "10200",
+    "lock_portal": "10402",
+    "joining": "10401"
+   },
+   "text": "10100"
+  },
+  {
+   "auto": 14,
+   "settings": {
+    "grid_width": 4,
+    "grid_depth": 4,
+    "num_drawers": 3,
+    "bin_units": 6,
+    "drawer_bin_units": [],
+    "label_texts": [
+     "Screws",
+     "Nuts",
+     "Washers"
+    ],
+    "feet": true,
+    "label_holder": true,
+    "bin_stacking_lip": true,
+    "bin_headroom": 2.35,
+    "drawer_face_clearance": 2.5,
+    "cover_gap": 1,
+    "wall_thickness": 7.5,
+    "rail_thickness": 0,
+    "face_thickness": 0,
+    "face_skin": 1.4,
+    "face_chamfer": 2,
+    "face_back_round": 2,
+    "panel_thickness": 0,
+    "drawer_back_thickness": 0,
+    "panel_overhang": 0,
+    "lighten_panels": true,
+    "panel_edge_round": 1,
+    "panel_edge_chamfer": 0.75,
+    "safe_corner_r": 6,
+    "safe_edge_r": 2.5,
+    "assembly_marks": true,
+    "handle_width": 0,
+    "handle_projection": 0,
+    "label_style": "raised",
+    "label_font": "Liberation Sans:style=Bold",
+    "label_font_size": 0,
+    "label_width": 72,
+    "label_height": 12,
+    "label_position": "auto",
+    "label_thickness": 1.6,
+    "label_text_depth": 0.6,
+    "foot_d": 11,
+    "foot_w": 0,
+    "foot_len": 40,
+    "foot_protrude": 1.6,
+    "foot_dimples": true,
+    "lock_marks_style": "padlocks",
+    "lock_marks_place": "top",
+    "lock_marks_depth": 0.6,
+    "carry_handle_width": 0,
+    "carry_handle_clearance": 50,
+    "carry_handle_grip_w": 32,
+    "carry_handle_thickness": 0,
+    "carry_handle_pin": "printed dowel",
+    "carry_handle_pin_lock": "snap",
+    "carry_handle_floor": 2,
+    "carry_handle_reinforce": true,
+    "carry_handle_stack_slot": false,
+    "sbs_enable": true,
+    "sbs_tall": false
+   },
+   "body": {
+    "cabinet": "10105",
+    "drawer": "10604",
+    "slider": "10104",
+    "label": "10100",
+    "handles": "10604",
+    "carry_handle": "10301",
+    "ch_dowel": "10102",
+    "lock_bar": "10200",
+    "lock_portal": "10402",
+    "joining": "10401"
+   },
+   "text": "10100"
+  },
+  {
+   "auto": 15,
+   "settings": {
+    "grid_width": 4,
+    "grid_depth": 4,
+    "num_drawers": 3,
+    "bin_units": 6,
+    "drawer_bin_units": [],
+    "label_texts": [
+     "Screws",
+     "Nuts",
+     "Washers"
+    ],
+    "feet": true,
+    "label_holder": true,
+    "bin_stacking_lip": true,
+    "bin_headroom": 2.35,
+    "drawer_face_clearance": 2.5,
+    "cover_gap": 1,
+    "wall_thickness": 7.5,
+    "rail_thickness": 0,
+    "face_thickness": 0,
+    "face_skin": 1.4,
+    "face_chamfer": 2,
+    "face_back_round": 2,
+    "panel_thickness": 0,
+    "drawer_back_thickness": 0,
+    "panel_overhang": 0,
+    "lighten_panels": true,
+    "panel_edge_round": 1,
+    "panel_edge_chamfer": 0.75,
+    "safe_corner_r": 6,
+    "safe_edge_r": 2.5,
+    "assembly_marks": true,
+    "handle_width": 0,
+    "handle_projection": 0,
+    "label_style": "raised",
+    "label_font": "Liberation Sans:style=Bold",
+    "label_font_size": 0,
+    "label_width": 72,
+    "label_height": 12,
+    "label_position": "auto",
+    "label_thickness": 1.6,
+    "label_text_depth": 0.6,
+    "foot_d": 11,
+    "foot_w": 0,
+    "foot_len": 40,
+    "foot_protrude": 1.6,
+    "foot_dimples": true,
+    "lock_marks_style": "padlocks",
+    "lock_marks_place": "top",
+    "lock_marks_depth": 0.6,
+    "carry_handle_width": 0,
+    "carry_handle_clearance": 50,
+    "carry_handle_grip_w": 32,
+    "carry_handle_thickness": 0,
+    "carry_handle_pin": "printed dowel",
+    "carry_handle_pin_lock": "snap",
+    "carry_handle_floor": 2,
+    "carry_handle_reinforce": true,
+    "carry_handle_stack_slot": false,
+    "sbs_enable": true,
+    "sbs_tall": false,
+    "drawer_slides": "sliders",
+    "drawer_slides_each": [],
+    "simple_stop": true,
+    "drawer_bottom": "gridfinity",
+    "drawer_bottoms": [],
+    "divider_layouts": [],
+    "divider_height": 0,
+    "divider_scoops": true,
+    "handle_style_each": [],
+    "one_layer_groove": "round"
    },
    "body": {
     "cabinet": "10105",

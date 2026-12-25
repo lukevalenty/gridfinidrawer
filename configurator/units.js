@@ -3,17 +3,19 @@
 // Checked by tests/units_test.py (every unit from its own few settings against the same unit from all settings; places against the model's) and tests/fresh_test.js.
 (function (root) {
 'use strict';
+const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;
 const VIEW_ONLY = ['feet_style', 'part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'sbs_show_keys'];
 const EACH = ['grid_depth', 'covered_drawers', 'joint_marks', 'grid_extra_thickness'];                             // most parts of a drawer
 const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape'];               // most parts of the cabinet
 // (feet_style: the picture shows the same feet either way)
 // Unit -> the everyday settings it depends on. An everyday setting that is not named does not matter to the unit; a setting that is not in EVERYDAY counts for all of them.
-// u: the height of its own drawer; heights: of all drawers; kinds: which sliders there are (one kind for all drawers of 5 units and more)
+// u: the height of its own drawer; heights: of all drawers; kinds: which sliders there are (one kind for all drawers of 5 units and more); slides: with sliders or without
+// (thin and slim drawers, drawers.js: THIN and SLIM below)
 const DRAWER = {
-  drawer_floor: ['grid_width', ...EACH, 'open_pockets'],
-  drawer_side_left: [...EACH, 'u', 'drawer_lock'],
-  drawer_side_right: ['grid_width', ...EACH, 'u', 'drawer_lock'],
-  drawer_back: ['grid_width', ...EACH, 'u'],
+  drawer_floor: ['grid_width', ...EACH, 'open_pockets', 'bottom'],
+  drawer_side_left: [...EACH, 'u', 'drawer_lock', 'slides'],
+  drawer_side_right: ['grid_width', ...EACH, 'u', 'drawer_lock', 'slides'],
+  drawer_back: ['grid_width', ...EACH, 'u', 'bins'],
   drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges'],
   slider_left: [...EACH, 'kinds', 'lever_marks'],
   slider_right: [...EACH, 'kinds', 'lever_marks'],
@@ -21,10 +23,10 @@ const DRAWER = {
   labels: ['grid_width', ...EACH, 'u', 'handle_style', 'label_texts'],
 };
 const CABINET = {
-  cabinet_side_left: WHOLE,
-  cabinet_side_right: ['grid_width', ...WHOLE],
+  cabinet_side_left: [...WHOLE, 'all_slides'],
+  cabinet_side_right: ['grid_width', ...WHOLE, 'all_slides'],
   cabinet_top: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks'],
-  cabinet_bottom: ['grid_width', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'carry_handle'],
+  cabinet_bottom: ['grid_width', 'ground', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'carry_handle'],
   cabinet_back: ['grid_width', ...WHOLE, 'carry_handle'],
   carry_handle: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle'],
   ch_dowel: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle'],
@@ -32,34 +34,57 @@ const CABINET = {
   lock: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks', 'opened'],
   joining: ['grid_width', ...WHOLE, 'carry_handle'],
 };
-const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
+// parts of a thin drawer: the drawer itself is its floor. (It lies in the same place of three alike, because the pulls take turns across the cabinet.) Those of a slim one: its front depends on what is over it
+const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges'], slider_left: [...EACH, 'alike', 'lever_marks'], slider_right: [...EACH, 'alike', 'lever_marks'], labels: ['grid_width', ...EACH, 'alike', 'label_texts'] };
+const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : [])]]));
+SLIM.slider_left = SLIM.slider_right = [...EACH, 'kinds', 'lever_marks'];
+const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'handle_style_each', 'one_layer_groove'];
+const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops'];
+const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...BOTTOM, ...SPECIAL, ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
 
 // params: the model's settings (customizer.js: parse().params); lit(v): a value as OpenSCAD writes it
 function Units(params, lit) {
   const def = Object.fromEntries(params.map(p => [p.name, p.value])), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // settings: {name: value}, those that differ from the model's defaults at least
   function design(settings) {
-    const s = { ...def, ...settings }, n = s.num_drawers, l = s.drawer_bin_units || [];
-    s.heights = Array.from({ length: n }, (_, k) => typeof l[k] === 'number' ? l[k] : s.bin_units);
+    const s = { ...def, ...settings }, L = s.drawers = Drawers.list(s);
+    s.heights = L.map(d => d.v); s.special = Drawers.special(L);
     s.other = Object.entries(settings).filter(([k, v]) => !EVERYDAY.has(k) && !same(v, def[k])).sort((a, b) => a[0] < b[0] ? -1 : 1);
     return s;
   }
   // the settings of one unit, as the engine gets them, and which drawer it is there
   function own(s, unit, k) {
-    let slot = 0;
-    const o = {}, put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
-    for (const name of DRAWER[unit] || CABINET[unit]) {
-      if (name === 'heights') { put('num_drawers', s.heights.length); o.drawer_bin_units = lit(s.heights); }
+    let slot = 0, me = k;
+    const L = s.drawers, d = L[k], o = {}, put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
+    // only these drawers; all: ordinary ones also say how they slide
+    const these = (l, all) => {
+      put('num_drawers', l.length); o.drawer_bin_units = lit(l.map(x => x.v));
+      const e = l.map(x => x.slides === 'simple' && (all || x.type === 'thin') ? 'simple' : ''), b = l.map(x => x.type === 'bins' ? '' : x.bottom);
+      if (e.some(Boolean)) o.drawer_slides_each = lit(e); if (b.some(Boolean)) o.drawer_bottoms = lit(b);
+      if (l.some(x => x.type === 'thin')) put('one_layer_groove', s.one_layer_groove);
+    };
+    const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : DRAWER)[unit] || CABINET[unit];
+    for (const name of uses) {
+      if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
+      else if (name === 'all_slides') continue;
+      else if (name === 'ground') { if (L[0].type !== 'bins') these(L); }
+      else if (name === 'alike') { slot = me = k % 3; these([d, d, d]); }
       else if (name === 'u') {             // its own height, and one other: the lowest, or a higher one (parts are named by height only when heights differ)
-        const u = s.heights[k], low = Math.min(...s.heights), one = s.heights.every(x => x === u);
-        put('num_drawers', one ? 1 : 2); o.drawer_bin_units = lit(one ? [u] : [u, low < u ? low : u + 1]);
+        const H = L.filter(x => x.type === 'bins').map(x => x.u), u = d.u, low = Math.min(...H), one = H.every(x => x === u) && !L.some(x => x.type === 'slim');
+        put('num_drawers', one ? 1 : 2); o.drawer_bin_units = lit(one ? [u] : [u, low < u ? low : u + 1]); me = 0;
       }
+      else if (name === 'slides') { if (d.slides === 'simple') { put('drawer_slides', 'simple'); put('simple_stop', s.simple_stop); } }
+      else if (name === 'handle_style') put(name, d ? d.pull : s.handle_style);
       else if (name === 'kinds') {
         // (the bottom drawer's kind stays first: a few of the model's measures are those of the bottom drawer)
-        const kind = u => u < 5 ? u : 6, own = kind(s.heights[k]), low = kind(s.heights[0]), l = [low, ...[...new Set(s.heights.map(kind))].filter(x => x !== low).sort((x, y) => x - y)];
+        const kind = x => x.type === 'slim' ? s.bin_stacking_lip ? 4 : 'slim' : x.u < 5 ? 4 : 6, own = kind(d), H = L.filter(x => x.type !== 'thin').map(kind), low = H[0], l = [low, ...[...new Set(H)].filter(x => x !== low).sort()];
         put('num_drawers', l.length); o.drawer_bin_units = lit(l); slot = l.indexOf(own);
       }
-      else if (name === 'label_texts') put(name, [String((s.label_texts || [])[k] ?? '')]);
+      else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back only asks whether bins stand in front of it
+        const b = d.bottom; put('drawer_bottom', name === 'bins' && b !== 'gridfinity' ? 'flat' : b);
+        if (name === 'bottom' && b === 'dividers') { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); put('divider_layouts', (s.divider_layouts || [])[k] && s.divider_layouts[k].length ? [s.divider_layouts[k]] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); }
+      }
+      else if (name === 'label_texts') put(name, [...Array(me).fill(''), d.text]);
       else if (name === 'opened') { if (s.drawer_open > 0) o.drawer_open = '1'; }
       else put(name, s[name]);
     }
@@ -74,9 +99,11 @@ function Units(params, lit) {
     const open = u => ge + bin(u) + s.bin_headroom + s.drawer_face_clearance / 2 - 7.5, top = u => Math.min(open(u), cov ? pitch(u) - s.cover_gap - 2.5 : pitch(u) - 10), g0 = 4.65 + ge + 2.5;
     const w0 = u => { const w = top(Math.min(u, 5)) - 4 - g0; return s.slide_max_width > 0 ? Math.min(w, s.slide_max_width) : w; };
     const slide = u => g0 + (w0(u) + Math.max(0, Math.min(2.2, top(u) - g0 - w0(u) - 1.8))) / 2;
-    const z = [0]; for (const u of s.heights) z.push(z[z.length - 1] + pitch(u));
-    const z0 = cov ? -2.5 - s.cover_gap : -2.5 - gap / 2, z1 = cov ? z[z.length - 1] - 2.5 : z0 + z[z.length - 1];
-    const m = { gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, z0, z1, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
+    const L = s.drawers, z = [0]; for (const p of Drawers.pitches(s, L)) z.push(z[z.length - 1] + p);
+    // the grooves of slim and thin drawers start lower; a slim one has the slider of a drawer of 4 units. ox: thin drawers' sliders stand that much further in
+    const slideOf = d => d.type === 'bins' ? slide(d.u) : -0.65 + (28 + 4.4 + s.bin_headroom + s.drawer_face_clearance / 2 - 18.65 + (d.type === 'slim' ? 2.2 : 0)) / 2;
+    const z0 = (cov ? -2.5 - s.cover_gap : -2.5 - gap / 2) - (L[0].type === 'slim' ? 3 : 0), z1 = cov ? z[z.length - 1] - 2.5 : -2.5 - gap / 2 + z[z.length - 1];
+    const m = { gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, slideOf, ox: 5.6, z0, z1, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
       y0: -face - 0.1, y1: gd + bt + s.fit + panel + s.panel_overhang, back: gd + bt + s.fit, faceZ: u => -2.5 + (pitch(u) - gap) / 2, faceH: u => pitch(u) - gap };
     if (s.carry_handle) {
       const T = s.carry_handle_thickness || Math.min(22, 2 * panel - s.carry_handle_floor - 1.3 - 2.5 - z0), dowel = s.carry_handle_pin === 'printed dowel', e = dowel && T / 2 < 7.5 ? 0.8 : 0;
@@ -95,11 +122,11 @@ function Units(params, lit) {
     if (s.carry_handle) { add('carry_handle', 0, m.pivot, s.carry_handle_raised ? 90 : 0); add('ch_dowel', 0, m.pivot); }
     if (s.sbs_enable && s.sbs_show_keys) add('joining', 0, [0, 0, 0]);
     for (let k = 0; k < n; k++) {
-      const o = k === n - 1 ? s.drawer_open : 0, z = m.z[k], zs = z + m.slide(s.heights[k]);
-      for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) add(unit, k, [0, -o, z]);
-      if (s.handle_style === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
+      const d = s.drawers[k], o = k === n - 1 ? s.drawer_open : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
+      for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
+      if (d.type === 'bins' && d.pull === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
       if (s.label_holder) add('labels', k, [0, -o, z]);
-      add('slider_left', k, [-m.slider, -o / 2, zs]); add('slider_right', k, [m.gw + m.slider, -o / 2, zs]);
+      if (d.slides !== 'simple') { add('slider_left', k, [-ox, -o / 2, zs]); add('slider_right', k, [m.gw + ox, -o / 2, zs]); }
     }
     return { units: out, s, m };
   }
@@ -113,7 +140,7 @@ const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabine
 const USE = { slider_left: '1b1b1e', slider_right: '1b1b1f' };
 const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
   slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030' };
-Units.tag = (unit, body, drawer, s) => unit === 'drawer_face' ? (body ? 'f2f1e' : '4a5fd') + drawer.toString(16)
+Units.tag = (unit, body, drawer, s) => unit === 'drawer_face' || (unit === 'drawer_floor' && s.drawers[drawer].type === 'thin') ? (body ? 'f2f1e' : '4a5fd') + drawer.toString(16)
   : unit === 'lock' ? body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb'
   : [BODY, TEXT, USE][body][unit];
 Units.DRAWER = DRAWER; Units.CABINET = CABINET;

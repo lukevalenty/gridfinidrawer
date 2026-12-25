@@ -1,6 +1,7 @@
 // What each use, printer and drawer weight means for the settings: automatic values, and the largest sizes that fit.
 (function (root) {
 'use strict';
+const node = typeof module !== 'undefined' && module.exports, Drawers = node ? require('./drawers.js') : root.Drawers, Bottoms = node ? require('./bottoms.js') : root.Bottoms;
 // Beds from Bambu Studio's printer profiles (printable_area, extruder_printable_area, bed_exclude_area), mm.
 // reach / both: the x range one nozzle (the left) / both nozzles can print. corner: front-left area the printer can't use.
 // mixes: prints TPU and PLA in one job, so the feet can be printed into the bottom panel. auto: settings it starts with.
@@ -54,18 +55,23 @@ function floorPick(kg, w, d, covered, lock) {
   return { grid_extra_thickness: e, open_pockets: true, closed_floor: !covered && old > e, low_drawers: low };
 }
 // The fold-out pull (and the carry case's label lip) needs drawers for bins of 5 units or taller.
-function flipFits(get) { return get('grid_width') >= 3 && Math.min(get('bin_units'), ...(get('drawer_bin_units') || []).filter(x => typeof x === 'number')) >= 5; }
+// k: only this drawer; without it all ordinary ones (thin and slim drawers do not take it)
+function flipFits(get, k) { const u = Drawers.list(get).filter((d, i) => k === undefined ? d.type === 'bins' : i === k).map(d => d.u); return get('grid_width') >= 3 && Math.min(...u, ...(k === undefined ? [get('bin_units')] : [])) >= 5; }
 // The settings chosen for the user; state: {use, bed, load}; get(name): a parameter's value before these.
 function auto(state, get) {
-  const use = { ...USES[state.use].params }, list = get('drawer_bin_units') || [];
+  const use = { ...USES[state.use].params }, L = Drawers.list(get);
   // what small cabinets have no room for (as in makerworld/make_mw.py)
   if (get('grid_width') < 4) delete use.drawer_lock;
   if (get('grid_width') < 4 || get('grid_depth') < 4) { delete use.carry_handle; delete use.carry_handle_raised; }
   if (!flipFits(get)) delete use.handle_style;
   // the lock's tooth on the drawer side needs a floor of 5
   const lock = (state.params || {}).drawer_lock ?? use.drawer_lock ?? get('drawer_lock');
+  if (Drawers.thin(L)) use.covered_drawers = true;                // the drawer above is a thin drawer's lid
   const covered = (state.params || {}).covered_drawers ?? use.covered_drawers ?? get('covered_drawers');
   const floor = floorPick(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none');
+  // no drawer for bins: a flat plate carries the things
+  const own = L.filter(d => d.type === 'bins');
+  if (own.length && own.every(d => d.bottom !== 'gridfinity')) Object.assign(floor, Bottoms.floorFor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none'));
   const bed = { ...BEDS[state.bed].auto };
   const P = state.params || {}, all = n => P[n] ?? use[n] ?? floor[n] ?? get(n);
   // too big for names in a second color: they are engraved, but the levers on the sliders, which are small, keep theirs
@@ -78,13 +84,10 @@ function auto(state, get) {
 // Print sizes of the big parts, clips included, from the parameters (as gridfinidrawer.scad works them out).
 function sizes(get, w, d, n, u) {
   const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, back = get('drawer_back_thickness') || wt;
-  const face = get('face_thickness') || wt + get('face_skin'), gu = get('grid_unit'), cov = get('covered_drawers'), list = get('drawer_bin_units') || [];
-  const pitch = k => 7 * (typeof list[k] === 'number' ? list[k] : u) + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') - 5 +
-    7.5 + (cov ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2);
-  let h = cov ? get('cover_gap') : 0;
-  for (let k = 0; k < n; k++) h += pitch(k);
+  const face = get('face_thickness') || wt + get('face_skin'), gu = get('grid_unit'), h = Drawers.inside(k => k === 'num_drawers' ? n : k === 'bin_units' ? u : k === 'low_drawers' ? false : get(k));      // (lower drawers: 1.4 mm to spare each)
   const W = gu * w + 33.1 + 4 * (rail - 7.3), D = gu * d + face + back + panel + 1.5;
-  return { panel: [W, D], back: [W, h + 12.3], side: [h + 12.3, gu * d + back + 6.35] };
+  const L = Drawers.list(get).filter(x => x.type === 'thin'), one = L.length ? { one: [W, gu * d + Math.max(...L.map(x => Drawers.LONG[x.slides]))] } : {};      // (a thin drawer prints in one piece)
+  return { ...one, panel: [W, D], back: [W, h + 12.3], side: [h + 12.3, gu * d + back + 6.35] };
 }
 // Names in a second color: every big part has to leave room for the prime tower, where all the nozzles reach.
 // what 'use', the lock symbols: only the top does, and only if the lock symbols are on it (a slider always leaves room).
@@ -103,13 +106,14 @@ function fits(bed, [a, b]) {
 // The largest width, depth, drawer count and bin height that still print, each with the other settings as they are.
 function limits(bed, get) {
   const w = get('grid_width'), d = get('grid_depth'), n = get('num_drawers'), u = get('bin_units');
+  const flat = s => fits(bed, s.panel) && (!s.one || fits(bed, s.one));
   const max = (hi, lo, f) => { let v = hi; while (v > lo && !f(v)) v--; return v; };
-  const width = max(8, 1, x => fits(bed, sizes(get, x, 1, 1, 4).panel)), ww = Math.min(w, width);
-  const depth = max(8, 1, x => fits(bed, sizes(get, ww, x, 1, 4).panel)), dd = Math.min(d, depth);
+  const width = max(8, 1, x => flat(sizes(get, x, 1, 1, 4))), ww = Math.min(w, width);
+  const depth = max(8, 1, x => flat(sizes(get, ww, x, 1, 4))), dd = Math.min(d, depth);
   const tall = (nn, uu) => { const s = sizes(get, ww, dd, nn, uu); return fits(bed, s.side) && fits(bed, s.back); };
   const drawers = max(8, 1, x => tall(x, u));
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x)) };
 }
 const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, sizes, fits, colorFits, limits };
-if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fit = api;
+if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

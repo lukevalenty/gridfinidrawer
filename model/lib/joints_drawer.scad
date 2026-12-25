@@ -70,7 +70,7 @@ function xh_c(X, n = 2) = xc(xc_deep, face_t - face_skin, xh_t - 1.5, n = n, X =
 xh_far = 85;
 // (worked out once per drawer, xd_fz, and handed on in $fz by in_drawer())
 function xd_face_z() = !is_undef($fz) && $fz[0] == cur_u() ? $fz[1] : xd_face_z_();
-function xd_face_z_() = let (H = drawer_height() - xh_m0 - xh_m1 - xh_mw, x2 = H / 4 - xh_w0, two = x2 >= 3.3, x = min(xf_len(xc_deep), two ? x2 : (H - xh_one - 3 * xh_w0 + xh_p - xf_p1) / 3),
+function xd_face_z_() = th_() ? [] : let (H = drawer_height() - xh_m0 - xh_m1 - xh_mw, x2 = H / 4 - xh_w0, two = x2 >= 3.3, x = min(xf_len(xc_deep), two ? x2 : (H - xh_one - 3 * xh_w0 + xh_p - xf_p1) / 3),
         b = side_z1() - xh_m1 - xh_w0 - x, a = side_z0 + xh_m0 + (two ? xh_w0 + x : xh_one), c = xh_c(x))      // (a lone hook is one of the pair's)
     concat([[a, two ? c : [for (i = [0 : len(c) - 1]) i == 7 ? 1 : c[i]]]], b - a > xh_far ? [[(a + b) / 2, c]] : [], [[b, c]]);
 xd_fz = let (Q = [for (u = du_all) let ($u = u) [u, xd_face_z_()]]) [for (k = [0 : num_drawers - 1]) Q[du_of[k]]];
@@ -114,7 +114,7 @@ module xd_side_face() for (i = [0 : len(xd_face_z()) - 1]) let (q = xd_face_z()[
 xk_keys = false;                        // false: long spring arms with a 15 degree hook, below (preferred after test prints); true: solid keys hold the side (lib/corner_keys.scad), then both sides go on before the back
 xk_c = let (z = (2 - xd_e / 0.2 + floor(xd_e / 0.2)) % 1 * 0.2) [xc(xc_deep, bt - 1.1, xh_t - 1.5, n = 1, p0 = 1.2, z0 = z), xc(xc_deep, bt - 1.1, xh_t - 1.5, p0 = xh_p, z0 = z)];       // one hook, a pair (z0: they start xd_e before the back's inner face, so its layers lie half a layer off)
 xk_pr = 2.9; xk_pd = xh_t - 0.9;         // the blocks' reach into the side; their pockets' depth (0.7 to spare: the pocket's roof is a bridge, it may sag)
-xk_bot = drawer_height_of(min([for (k = [0 : num_drawers - 1]) drawer_units(k)])) > 38 ? 1.4 : 1.2;    // a strip of the side closes the lowest pocket from below: without it the pocket's roof would end in a free corner over air
+xk_bot = drawer_height_of(min(concat([99], [for (u = du_all) if (u >= 4) u]))) > 38 ? 1.4 : 1.2;    // a strip of the side closes the lowest pocket from below: without it the pocket's roof would end in a free corner over air
 xg_k = [18, 1.26, 1.3, 1.6, xh_t - 1.2, bt - 1.1 - 1.0, 1.9]; xg_p = max(0.25, -xg_in(xg_k) - 0.15);   // the arm (over it 1.5 to click, the rest for parts printed 0.15 fat); its socket's plain side
 function xk_f() = max(-0.2, min(1, (drawer_height() - 36) / 4));          // low drawers: thinner walls between (below 0 only with a floor thinner than usual)
 function xk_wb(f = xk_f()) = 0.8 + 0.4 * f;                                // in the block, either side of the sockets
