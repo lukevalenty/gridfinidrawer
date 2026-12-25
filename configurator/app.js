@@ -721,8 +721,7 @@ $('xcancel').addEventListener('click', () => { exportCancel = true; Engine.stop(
 $('xcopy').addEventListener('click', async () => {
   const set = {};
   for (const [k, v] of Object.entries(settings())) set[k] = typeof v === 'string' ? v : Customizer.toScad(v);
-  const json = JSON.stringify({ fileFormatVersion: '1', parameterSets: { configurator: set } }, null, 2);
-  const cli = 'openscad ' + Object.entries(settings()).map(([k, v]) => `-D '${k}=${Customizer.toScad(v)}'`).join(' ') + ' -D \'part="assembly"\' -o out.stl gridfinidrawer.scad';
+  const { json, cli } = Customizer.copyText(set, settings());
   try {
     await navigator.clipboard.writeText(`# OpenSCAD Customizer parameter set (save as gridfinidrawer.json next to the .scad)\n${json}\n\n# or on the command line:\n${cli}\n`);
     $('xmsg').textContent = 'Copied a Customizer parameter set and the matching command line.';

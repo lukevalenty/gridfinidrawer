@@ -15,3 +15,4 @@ node intro_build.mjs
 node tests/old_links.js
 node tests/report_test.js
 node tests/feet_test.js
+node tests/copy_test.js

@@ -8,7 +8,7 @@
 //   name = [6, 4, 8];                      list
 // Files with a "// PARAMS-BEGIN" ... "// PARAMS-END" block contribute only that block (the libraries);
 // the main file contributes everything above its [Hidden] section.
-window.Customizer = (() => {
+const Customizer = (() => {
   const SECTION = /^\s*\/\*\s*\[([^\]]+)\]\s*\*\/\s*$/;
   const ASSIGN = /^([A-Za-z_$][\w$]*)\s*=\s*(.+?);\s*(?:\/\/\s*(.*))?$/;
 
@@ -99,5 +99,16 @@ window.Customizer = (() => {
     return String(v);
   }
 
-  return { parse, toScad };
+  // The settings as text to copy: a Customizer file and a command line. Labels can come from someone else's link, and the text may be pasted
+  // into a terminal, so nothing in it may mean anything to a shell: no way out of the '...' and no $( ) or ` ` in the "..." of the file.
+  function copyText(set, values) {
+    const json = JSON.stringify({ fileFormatVersion: '1', parameterSets: { configurator: set } }, null, 2)
+      .replace(/[$`!'\u007f-\u009f\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    const quote = t => "'" + t.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/'/g, "'\\''") + "'";
+    return { json, cli: 'openscad ' + Object.entries(values).map(([k, v]) => '-D ' + quote(`${k}=${toScad(v)}`)).join(' ') + ` -D 'part="assembly"' -o out.stl gridfinidrawer.scad` };
+  }
+
+  return { parse, toScad, copyText };
 })();
+if (typeof window !== 'undefined') window.Customizer = Customizer;
+if (typeof module !== 'undefined' && module.exports) module.exports = Customizer;
