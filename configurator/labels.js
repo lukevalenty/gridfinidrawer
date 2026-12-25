@@ -27,6 +27,8 @@ const L = {
   bin_headroom: ['drawers', 'Space above the bins', 'In the top drawer, the tightest one.', 'clearance headroom', { r: [0.5, 20, 0.05] }],
   drawer_face_clearance: ['drawers', 'Gap between drawer fronts', '', 'clearance face', { r: [0.5, 6, 0.1] }],
   grid_extra_thickness: ['drawers', 'Depth of the floor under the bins', 'Chosen from the weight you picked. Deeper is stiffer.', 'strength load weight', { r: [3, 12, 1] }],
+  low_drawers: ['drawers', 'Lower drawers', 'The drawer walls reach only 1.1 mm below the floor, so each drawer takes 1.4 mm less height. Not for covered drawers or with the lock.', 'height thin flat'],
+  closed_floor: ['drawers', 'Closed skin under the floor', 'As stiff as a floor 2 mm deeper. Chosen from the weight you picked.', 'strength load weight thin'],
   open_pockets: ['drawers', 'Open drawer floor', 'Saves plastic. Chosen from the weight you picked.', 'holes solid load weight'],
 
   handle_style: ['handles', 'Handle on each drawer', '', 'pull', { o: { original: 'Handle', flip_pull: 'Fold-out', none: 'None' } }],

@@ -152,7 +152,7 @@ function closedSize(get = value) {
     heights(get).reduce((a, u) => a + pitch(get, u), 0) + (cov ? get('cover_gap') : 0) + 2 * panel + (get('feet') ? get('foot_protrude') : 0)];
 }
 function pitch(get, u) {
-  return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + 2.5 + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2);
+  return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + (get('low_drawers') && !get('covered_drawers') ? 1.1 : 2.5) + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2);
 }
 // the drawers' heights, bottom first
 function heights(get = value) { const l = get('drawer_bin_units') || []; return Array.from({ length: get('num_drawers') }, (_, k) => typeof l[k] === 'number' ? l[k] : get('bin_units')); }
@@ -623,6 +623,7 @@ function applyFit() {
   if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle')) { delete state.params.carry_handle; delete state.params.carry_handle_raised; changes.push('no carry handle (it needs a width and depth of 4 or more)'); }
   if (lockOn()) {
     if (value('grid_extra_thickness') < 5) { delete state.params.grid_extra_thickness; changes.push('drawer floors 5 mm, for the lock'); }
+    if (state.params.low_drawers && value('grid_extra_thickness') < 6) { delete state.params.low_drawers; changes.push('normal bottom edges, for the lock'); }
     if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); changes.push('walls 7.5 mm, for the lock'); }
     for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2]]) if (value(n) && value(n) < least) { delete state.params[n]; changes.push('walls 7.5 mm, for the lock'); }
   }
@@ -656,7 +657,7 @@ function applyFit() {
   fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
   if (told.length) { fitChanges = [...told, fitChanges].filter(Boolean).join(' '); told = []; }
   $('fitchange').textContent = fitChanges;
-  $('loadnote').textContent = `Drawer floors: ${value('open_pockets') ? `${Math.round((4.65 + value('grid_extra_thickness')) * 10) / 10} mm deep` : 'solid'}. A full 4 × 4 drawer of screws is about 3 kg (6 lb).`;
+  $('loadnote').textContent = `Drawer floors: ${value('open_pockets') ? `${Math.round((4.65 + value('grid_extra_thickness')) * 10) / 10} mm deep${value('closed_floor') ? ', closed at the bottom' : ''}` : 'solid'}. A full 4 × 4 drawer of screws is about 3 kg (6 lb).`;
   for (const p of presets.filter(x => x.example)) {
     const b = $('pre-' + p.id); if (!b) continue;
     const get = n => n in p.params ? p.params[n] : rawDefault(n), l = Fit.limits(bed, get);
@@ -674,7 +675,7 @@ $('use').addEventListener('change', () => {
 });
 $('xbed').addEventListener('change', () => { state.bed = $('xbed').value; state.chosen = true; paintMeshes(); setupChanged(); });
 $('load').addEventListener('change', () => {
-  state.load = $('load').value; delete state.params.grid_extra_thickness; delete state.params.open_pockets;
+  state.load = $('load').value; for (const k of ['grid_extra_thickness', 'open_pockets', 'closed_floor', 'low_drawers']) delete state.params[k];
   setupChanged();
 });
 // The two kinds of markings: names for putting it together, and symbols for everyday use: the slider levers and the lock symbols. use '': a mix, from All settings or an old design.

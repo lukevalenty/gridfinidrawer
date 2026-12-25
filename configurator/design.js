@@ -99,6 +99,8 @@ function Design(defs) {
     for (const [k, v] of Object.entries(then.settings)) if (!(k in st.params) && belongs(k) && !same(v, rawDefault(k))) { const ok = sane(def.get(k), v); if (ok !== undefined) st.params[k] = ok; }
     for (const [g, c] of Object.entries(then.body)) { const G = Paint.group(g); if (G && !st.paint.body[g] && G.body !== c && !(G.like && st.paint.body[G.like])) st.paint.body[g] = c; }
     if (!st.paint.text.all && Paint.TEXT !== then.text) st.paint.text.all = then.text;
+    // choices the page did not make then: the cabinet was built without them
+    for (const k of ShareCode.AUTO.slice(then.auto)) if (!(k in st.params) && !(k in obj(o.auto)) && belongs(k) && !same(rawDefault(k), look(st, true)(k))) st.params[k] = rawDefault(k);
     for (let [k, v] of Object.entries(obj(o.auto))) {
       if (own(GONE.settings, k)) [k, v] = GONE.settings[k](v);
       const opts = belongs(k) && def.get(k).options; if (opts && !opts.some(x => x.value === v) && own(obj(GONE.options[k]), String(v))) v = GONE.options[k][v];

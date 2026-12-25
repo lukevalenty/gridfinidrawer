@@ -29,8 +29,6 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile, without supports. The feet are TPU. The lock frame has to be solid (100 % infill); the 3MF sets that for you.
 
-**Not test-printed yet:** the newest keys on the cabinet panels, which stop a panel from going on the wrong way, and the softer crush ribs in the drawers. Print a small cabinet first and wait with a large one.
-
 ## Running the configurator on your computer
 
 You need Python 3 and Node.js. Nothing has to be installed from a package manager.

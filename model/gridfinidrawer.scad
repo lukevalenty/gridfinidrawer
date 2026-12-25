@@ -64,6 +64,12 @@ drawer_back_thickness = 0; // [0:0.1:12]
 grid_extra_thickness = 5;
 // Leave the Gridfinity pockets open at the bottom
 open_pockets = true;
+// Close them with a 0.6 mm skin on the bed (covered drawers always have one of 0.8): a floor with it is about as stiff as an open one that is 2 mm deeper
+closed_floor = false;
+// Lower drawers: the sides, front and back reach 1.1 mm below the floor instead of 2.5, so every drawer takes 1.4 mm less height. The floor and all joints stay
+// as they are. For open drawers only: covered ones need the height for the ribs between their sides and fronts. With the drawer lock the floor has to be
+// 6 or deeper: its tooth needs the height under the slide groove.
+low_drawers = false;
 // The handle on each drawer. Original: a solid pull, part of the face. Fold-out: a flap that sits flush, clicks in and swings out to pull on
 handle_style = "original"; // [original:Original pull, flip_pull:Fold-out pull (flush), none:None]
 
@@ -181,12 +187,13 @@ sk_extra = -1;        // -1: worked out (sk_x_of); else the extra height
 bin_unit_h = 7;
 bin_lip_h = 4.4;
 bin_bottom_z = floor_t - 4.65;
-side_drop = 2.5;                        // drawer sides hang below the floor
+floor_rise = 1.1;                       // the least the floor's underside lies above the sides' bottom edges
+low_on = low_drawers && !covered_drawers;
+side_drop = low_on ? floor_rise : 2.5;  // drawer sides hang below the floor
 // Covered drawers: the faces stop level with the sides' bottom edges (anything lower would catch the bins of the
 // drawer below as it slides out), so each drawer's whole underside sits cover_gap over the drawer below.
 // Covered drawers: the floor comes down to floor_rise above the sides' bottom edges. That rim round it hides the tips of the floor's
 // hooks and closes the pockets of its blocks from below, and both can start on the bed. (Open drawers have 2.5 mm there anyway.)
-floor_rise = 1.1;
 floor_skirt = covered_drawers ? side_drop - floor_rise : 0;
 floor_skin = 0.8;                       // ...and open pockets stop this far above it
 face_drop = side_drop;                  // drawer faces reach this far below their floor: level with the sides' bottom edges
@@ -214,7 +221,7 @@ function side_z1_of(u) = drawer_height_of(u) - side_drop;
 // the slide groove runs up from the floor towards a 4 mm top rail, capped at slide_max_width
 // Covered drawers are a little taller than open ones, but they take the open drawers' sliders: one part for both, and room over the highest groove for the
 // walls' hooks at the top. side_z1_open: where an open drawer's side ends; side_z1_sl: the side's end as the grooves reckon with it.
-function side_z1_open(u) = bin_bottom_z + bin_h_of(u) + bin_headroom + drawer_face_clearance / 2 - 5 - side_drop;
+function side_z1_open(u) = bin_bottom_z + bin_h_of(u) + bin_headroom + drawer_face_clearance / 2 - 5 - 2.5;      // (2.5 also for low drawers, so that they take the same sliders)
 function side_z1_sl(u) = sk ? min(side_z1_of(u), side_z1_open(u)) : side_z1_of(u);
 function groove_w0_of(u) = let (w = side_z1_sl(sk ? min(u, 5) : u) - 4 - groove_z0) slide_max_width > 0 ? min(w, slide_max_width) : w;      // (slider keys: one slider for all drawers of 5 units and more)
 function groove_width_of(u) = groove_w0_of(u) + sk_x_of(u);      // slider keys: a little more height at the top
@@ -436,7 +443,7 @@ module gf_pocket() {
     hull() { lvl(0, top); lvl(2.15, top - 2.15); }
     hull() { lvl(2.15, top - 2.15); lvl(2.15, top - 3.95); }
     hull() { lvl(2.15, top - 3.95); lvl(2.85, top - 4.65); }
-    if (open_pockets) hull() { lvl(2.85, top - 4.65); lvl(2.85, covered_drawers ? -floor_skirt + floor_skin : -1); }
+    if (open_pockets) hull() { lvl(2.85, top - 4.65); lvl(2.85, covered_drawers ? -floor_skirt + floor_skin : closed_floor ? 0.6 : -1); }
 }
 
 module drawer_floor() {

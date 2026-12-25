@@ -42,6 +42,17 @@ function floorFor(kg, w, d, least = 3) {
   for (const e of [3, 4, 5, 7, 9, 12]) if (e >= least && 0.1523 * q * a ** 4 * s / (4.65 + e) ** 3 <= 1 && q * a * a * m / (4.65 + e) ** 2 / 0.1009 <= 0.5) return e;
   return null;
 }
+// The drawer floor chosen from the weight, as stiff as the open floor of floorFor() but lower (all compared with one finite element model of the ribs):
+// a closed 0.6 mm skin under the ribs is worth 2 mm of depth. Covered drawers always have a skin and 1.4 mm more under it.
+//   open:    3 -> 3;  4 -> 3 closed;  5 -> 3 closed (over 3 kg: 4 closed, for full-height hooks);  7 -> 5;  9 -> 7;  12 -> 9 closed
+//   covered: up to 5 -> 3;  7 -> 4;  9 -> 5;  12 -> 7.   With the lock: never below 5.   Solid floors stay as they were.
+// low: the walls' bottom edges reach 1.1 mm below the floor, not 2.5 (open drawers without the lock).
+function floorPick(kg, w, d, covered, lock) {
+  const old = floorFor(kg, w, d), least = lock ? 5 : 3, low = !covered && !lock;
+  if (old === null) return { grid_extra_thickness: 12, open_pockets: false, closed_floor: false, low_drawers: low };
+  const e = Math.max(least, covered ? { 7: 4, 9: 5, 12: 7 }[old] || 3 : { 3: 3, 4: 3, 5: kg > 3 ? 4 : 3, 7: 5, 9: 7, 12: 9 }[old]);
+  return { grid_extra_thickness: e, open_pockets: true, closed_floor: !covered && old > e, low_drawers: low };
+}
 // The fold-out pull (and the carry case's label lip) needs drawers for bins of 5 units or taller.
 function flipFits(get) { return get('grid_width') >= 3 && Math.min(get('bin_units'), ...(get('drawer_bin_units') || []).filter(x => typeof x === 'number')) >= 5; }
 // The settings chosen for the user; state: {use, bed, load}; get(name): a parameter's value before these.
@@ -53,16 +64,16 @@ function auto(state, get) {
   if (!flipFits(get)) delete use.handle_style;
   // the lock's tooth on the drawer side needs a floor of 5
   const lock = (state.params || {}).drawer_lock ?? use.drawer_lock ?? get('drawer_lock');
-  const least = lock !== undefined && lock !== 'none' ? 5 : 3;
-  const e = floorFor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), least);
+  const covered = (state.params || {}).covered_drawers ?? use.covered_drawers ?? get('covered_drawers');
+  const floor = floorPick(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none');
   const bed = { ...BEDS[state.bed].auto };
-  const P = state.params || {}, floor = { grid_extra_thickness: e === null ? 12 : e }, all = n => P[n] ?? use[n] ?? floor[n] ?? get(n);
+  const P = state.params || {}, all = n => P[n] ?? use[n] ?? floor[n] ?? get(n);
   // too big for names in a second color: they are engraved, but the levers on the sliders, which are small, keep theirs
   if (bed.joint_marks && !colorFits(BEDS[state.bed], all)) { delete bed.joint_marks; if (P.joint_marks === undefined && all('assembly_marks') !== false) bed.lever_marks = 'color'; }
   // the lock symbols go with the levers, and those with the names until the user decides (Start tab)
   const lever = P.lever_marks ?? bed.lever_marks ?? 'follow';
   if (lever === 'color' || (lever === 'follow' && (P.joint_marks ?? bed.joint_marks ?? get('joint_marks')) === 'color')) if (colorFits(BEDS[state.bed], all, 'use')) bed.lock_marks = 'inlay';
-  return { ...bed, ...use, grid_extra_thickness: e === null ? 12 : e, open_pockets: e !== null };
+  return { ...bed, ...use, ...floor };
 }
 // Print sizes of the big parts, clips included, from the parameters (as gridfinidrawer.scad works them out).
 function sizes(get, w, d, n, u) {
@@ -99,6 +110,6 @@ function limits(bed, get) {
   const drawers = max(8, 1, x => tall(x, u));
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x)) };
 }
-const api = { BEDS, USES, LOADS, floorFor, flipFits, auto, sizes, fits, colorFits, limits };
+const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, sizes, fits, colorFits, limits };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);
