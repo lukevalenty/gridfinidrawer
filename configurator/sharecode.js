@@ -217,6 +217,7 @@ const SETTINGS = [
   ['one_layer_pull', ['columns','push_button']],
   ['one_layer_stop', 'yesno'],
   ['one_layer_keys', 'yesno'],
+  ['stack_any', 'yesno'],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -303,6 +304,8 @@ DEFAULTS.push({ ...DEFAULTS[3], settings: { ...DEFAULTS[3].settings, simple_draw
 DEFAULTS.push({ ...DEFAULTS[4], settings: { ...DEFAULTS[4].settings, firm_corners: false, one_layer_pull: 'columns', one_layer_stop: false, one_layer_keys: false } });
 // 25 December, evening: which feet a printer starts with (design.js: OLD_FEET). The feet are always in a link; this table only says that it is a new one
 DEFAULTS.push({ ...DEFAULTS[5] });
+// 26 December: the choice to stack on any cabinet of its size
+DEFAULTS.push({ ...DEFAULTS[6], settings: { ...DEFAULTS[6].settings, stack_any: false } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

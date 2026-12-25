@@ -24,6 +24,7 @@ const FEATURES = {
 
   solid_feet: { name: 'Solid feet', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'solid' },
   push_feet: { name: 'Rubber feet that you push in', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'push_in' },
+  stack_any: { name: 'Stacks on any cabinet of its size', status: 'experimental', why: NOTE, used: d => !!d.get('stack_any') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 },
   thin_lanes: { name: 'Thin drawers for pens and markers', status: 'experimental', why: 'Only thin drawers for pencils have been printed.', used: any(x => x.type === 'thin' && x.lane !== 'pencils') },
   slim: { name: 'Slim drawers, 24 mm high', status: 'tested', why: NOTE, used: any(x => x.type === 'slim') },
   thin_lock: { name: 'Drawer lock with thin or slim drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
@@ -61,7 +62,7 @@ function badge(el, on) {
   const b = el && el.querySelector('.xp'); if (!el || !!b === !!on) return;
   if (b) b.remove(); else { const s = make('small', 'xp', 'Experimental'); s.title = NOTE; el.append(s); }
 }
-const now = () => used(root.gfd.value, root.gfd.state.join);
+const now = () => used(root.gfd.value, root.gfd.joined());
 // Drawers tab. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
@@ -78,6 +79,7 @@ api.extra = (p, box, note, on) => {
   badge(box, x); if (x && on) note.textContent += ' ' + FEATURES[k].why;
 };
 // Extras tab: the kinds of feet
+api.stack = on => { badge($('stackbox').querySelector('.t'), is('stack_any')); if (on && is('stack_any')) $('stacknote').textContent += ' ' + NOTE; };
 api.feet = (buttons, now) => { const F = { solid: 'solid_feet', push_in: 'push_feet' }; for (const b of buttons) badge(b, !!F[b.dataset.v] && is(F[b.dataset.v])); if (is(F[now] || '')) $('feetnote').textContent += ' ' + NOTE; };
 // everywhere: the one note that lists them all, before printing and on the instructions
 api.text = () => { const l = now(); const many = l.length > 1; return !l.length ? null : { lead: many ? 'This design uses experimental parts:' : 'This design uses an experimental part:', names: l.map(x => x.name), tail: many ? 'They are not test-printed yet and may need changes.' : NOTE }; };

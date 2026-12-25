@@ -92,6 +92,7 @@ module vl_drawer_side(right) if (sm()) simple_side(right); else {
     difference() {
         if (right) translate([gw, 0, 0]) mirror(X) vl_drawer_side_body(); else vl_drawer_side_body();
         vl_words(right ? "drawer_side_right" : "drawer_side_left");
+        op_lr() op_dip(side_z1(), cover_gap);
     }
     vl_by(1) if (right) translate([gw, 0, 0]) mirror(X) vl_drawer_side_bump(); else vl_drawer_side_bump();
     vl_by(2) drawer_lock_side_add(right);

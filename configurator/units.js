@@ -10,11 +10,12 @@ const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_sh
 // (rubber feet look the same either way they are made: 'solid' only asks whether they are part of the bottom)
 // Unit -> the everyday settings it depends on. An everyday setting that is not named does not matter to the unit; a setting that is not in EVERYDAY counts for all of them.
 // u: the height of its own drawer; heights: of all drawers; kinds: which sliders there are (one kind for all drawers of 5 units and more); slides: with sliders or without
-// (thin and slim drawers, drawers.js: THIN and SLIM below)
+// wide: with stack_any the feet stand elsewhere from 4 units on (lib/feet.scad: STACK ANY), and the wall's hooks make room for them
+// (thin and slim drawers, drawers.js: THIN and SLIM below). mixed: covered ordinary drawers in one piece somewhere in the cabinet (drawers.js)
 const DRAWER = {
   drawer_floor: ['grid_width', ...EACH, 'open_pockets', 'bottom'],
-  drawer_side_left: [...EACH, 'u', 'drawer_lock', 'slides', 'firm_corners'],
-  drawer_side_right: ['grid_width', ...EACH, 'u', 'drawer_lock', 'slides', 'firm_corners'],
+  drawer_side_left: [...EACH, 'u', 'drawer_lock', 'slides', 'firm_corners', 'mixed'],
+  drawer_side_right: ['grid_width', ...EACH, 'u', 'drawer_lock', 'slides', 'firm_corners', 'mixed'],
   drawer_back: ['grid_width', ...EACH, 'u', 'bins', 'firm_corners'],
   drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges', 'firm_corners'],
   slider_left: [...EACH, 'kinds', 'lever_marks', 'firm_corners'],
@@ -23,7 +24,7 @@ const DRAWER = {
   labels: ['grid_width', ...EACH, 'u', 'handle_style', 'label_texts'],
 };
 const CABINET = {
-  cabinet_side_left: [...WHOLE, 'all_slides'],
+  cabinet_side_left: ['wide', ...WHOLE, 'all_slides'],
   cabinet_side_right: ['grid_width', ...WHOLE, 'all_slides'],
   cabinet_top: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks'],
   cabinet_bottom: ['grid_width', 'ground', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'solid', 'carry_handle'],
@@ -35,10 +36,10 @@ const CABINET = {
   joining: ['grid_width', ...WHOLE, 'carry_handle'],
 };
 // parts of a thin drawer: the drawer itself is its floor. (It lies in the same place of three alike, because the pulls take turns across the cabinet.) Those of a slim one: its front depends on what is over it
-const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges'], slider_left: [...EACH, 'alike', 'lever_marks'], slider_right: [...EACH, 'alike', 'lever_marks'], labels: ['grid_width', ...EACH, 'alike', 'label_texts'] };
+const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges', 'mixed'], slider_left: [...EACH, 'alike', 'lever_marks'], slider_right: [...EACH, 'alike', 'lever_marks'], labels: ['grid_width', ...EACH, 'alike', 'label_texts'] };
 const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : [])]]));
 // a simple drawer that is not made of five parts (drawers.js: made): its floor is the whole body, and in one piece also the front
-const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges'] } };
+const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks', 'mixed'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges'] } };
 const standing = d => STANDING[d.made];
 SLIM.slider_left = SLIM.slider_right = DRAWER.slider_left;
 const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
@@ -51,7 +52,7 @@ function Units(params, lit) {
   // settings: {name: value}, those that differ from the model's defaults at least
   function design(settings) {
     const s = { ...def, ...settings }, L = s.drawers = Drawers.list(s);
-    s.heights = L.map(d => d.v); s.special = Drawers.special(L) || L.some(standing) || !!s.firm_corners;
+    s.heights = L.map(d => d.v); s.special = Drawers.special(L) || L.some(standing) || !!s.firm_corners; s.mixed = Drawers.mixed(n => s[n]);
     s.other = Object.entries(settings).filter(([k, v]) => !EVERYDAY.has(k) && !same(v, def[k])).sort((a, b) => a[0] < b[0] ? -1 : 1);
     return s;
   }
@@ -69,7 +70,8 @@ function Units(params, lit) {
     const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : { ...DRAWER, ...standing(d) })[unit] || CABINET[unit];
     for (const name of uses) {
       if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
-      else if (name === 'all_slides') { if (L.some(x => x.made)) for (const n of ['simple_drawer_build', 'wall_takes_both']) put(n, s[n]); }
+      else if (name === 'all_slides') { if (L.some(x => x.made)) for (const n of ['simple_drawer_build', 'wall_takes_both', ...(s.mixed ? ['simple_stop'] : [])]) put(n, s[n]); }
+      else if (name === 'wide') { if (s.stack_any) put('grid_width', s.grid_width < 4 ? 3 : 4); }
       else if (name === 'solid') { if (s.feet && s.feet_style === 'solid') put('feet_style', 'solid'); }
       else if (name === 'ground') { if (L[0].type !== 'bins') these(L); }
       else if (name === 'alike') { slot = me = d.col; these(d.rise && unit === 'drawer_floor' ? [...Array(d.col + 1).fill(d), { v: 6, type: 'bins', slides: 'sliders' }] : [d, d, d]); }      // (rise: a higher one)
@@ -79,6 +81,7 @@ function Units(params, lit) {
         if (d.made === 'one_piece' && unit === 'drawer_floor') { put('num_drawers', 2); o.drawer_bin_units = lit([one ? u : more, u]); slot = me = 1; }      // (the lowest drawer is never in one piece)
         else { put('num_drawers', one ? 1 : 2); o.drawer_bin_units = lit(one ? [u] : [u, more]); me = 0; }
       }
+      else if (name === 'mixed') { if (s.mixed && !(d.type === 'thin' && d.slides !== 'simple')) { o.op_mix_set = '1'; put('simple_stop', s.simple_stop); } }      // (the model works it out from the other drawers, and they are not here)
       else if (name === 'slides') { if (d.slides === 'simple') { put('drawer_slides', 'simple'); put('simple_stop', s.simple_stop); put('simple_drawer_build', d.made); } }
       else if (name === 'handle_style') put(name, d ? d.pull : s.handle_style);
       else if (name === 'kinds') {

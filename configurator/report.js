@@ -84,8 +84,8 @@ function facts(what) {
     f.about.push(`Feet: ${G.value('feet') ? { printed: 'rubber, printed in', push_in: 'rubber, pushed in', solid: 'solid' }[G.value('feet_style')] : 'none'}`);
     L.forEach((d, k) => f.about.push(`Drawer ${k + 1}${n > 1 && !k ? ' (bottom)' : ''}: ${kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}${{ body_front: ', body and front', one_piece: ', all in one piece', parts: ', five parts' }[d.made] || ''}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}` : ''}`));
   });
-  f.changed = attempt(() => G.changed(), []); if (attempt(() => G.state.join, false)) f.changed.push('Keys to join cabinets: on');
-  f.experimental = attempt(() => root.Experimental.used(G.value, G.state.join).map(x => x.name), []);
+  f.changed = attempt(() => G.changed(), []); if (attempt(() => G.joined(), false)) f.changed.push('Keys to join cabinets: on');
+  f.experimental = attempt(() => root.Experimental.used(G.value, G.joined()).map(x => x.name), []);
   const eye = attempt(() => { const v = root.gfdDebug(), [x, y, z] = v.cam.map((c, i) => c - v.target[i]), a = Math.round(Math.atan2(x, z) * 180 / Math.PI), h = Math.round(Math.atan2(y, Math.hypot(x, z)) * 180 / Math.PI); return `${a}° around from the front, ${h}° up`; }, 'no picture');
   f.tech = [['Page version', `${version ? version[1] : 'not published'}, model of ${attempt(() => G.built, '') || 'unknown'}`], ['Browser', browser()], ['Window', `${innerWidth} × ${innerHeight}, pixel ratio ${Math.round(devicePixelRatio * 100) / 100}, ${matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'}, ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}`],
     ['Picture', `seen from ${eye}`], ['Engine', attempt(() => `${G.engine}. ${clean($('statustext').textContent)}`, 'not started')]];

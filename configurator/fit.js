@@ -86,6 +86,8 @@ function auto(state, get) {
 }
 // can this printer print TPU into a part of this size? With two nozzles both have to reach all of it
 const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4; return !!bed.mixes && (a <= w && b <= d || b <= w && a <= d); };
+// is there room for the keys that join cabinets side by side? (2 deep, the feet stand where the only ones would be)
+const joins = get => !(get('grid_width') >= 4 && get('grid_depth') < 3 && (get('stack_any') || get('drawer_lock') === 'blade'));
 const feetIn = (bed, get) => mixFits(bed, ...sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')).panel);
 // Print sizes of the big parts, clips included, from the parameters (as gridfinidrawer.scad works them out).
 function sizes(get, w, d, n, u) {
@@ -120,6 +122,6 @@ function limits(bed, get) {
   const drawers = max(Drawers.MOST, 1, x => tall(x, u));
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x)) };
 }
-const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, mixFits, feetIn, sizes, fits, colorFits, limits };
+const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, joins, mixFits, feetIn, sizes, fits, colorFits, limits };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

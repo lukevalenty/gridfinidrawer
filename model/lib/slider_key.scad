@@ -37,7 +37,7 @@ module sk_head_add() {
 }
 // rail frame as for ts_bump: x along the groove, y height, z out of the groove floor
 module sk_rail(b) {
-    y0 = b ? sk_shelf : ts_drawer_y(); y1 = b ? ts_wall_y() : sk_step();
+    y0 = b ? op_short_rail() ? op_rail_y() : sk_shelf : ts_drawer_y(); y1 = b ? ts_wall_y() : sk_step();
     z0 = b ? ts_zw1() + ts_side : ts_zd0() + ts_side; z1 = b ? ts_zw0() - ts_side : ts_zd1() - ts_side; h = b ? ts_bump_w : ts_bump_d;
     e = 0.2; m = b ? y0 : y1; d = b ? 1 : -1;       // the end at the mouth: edges just broken
     if (b && sk_two) translate([sk_shelf, sk_r2_z(), -eps]) linear_extrude(h) offset(0.2) offset(-0.2) square([sk_r2_len, sk_r2()]);

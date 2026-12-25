@@ -39,7 +39,15 @@ function banner(text, undoable) {
 
 // ---------------------------------------------------------------- three.js scene
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+// No 3D in this browser (WebGL off or not there): the same page without the picture. Settings, sharing and print files don't need it.
+let no3d = false;
+if (!window.THREE) { $('no3d').textContent = 'This page could not load everything it needs. Check your connection, then load it again.'; $('no3d').hidden = false; throw new Error('three.js did not load'); }
+const renderer = (() => {
+  try { return new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (_) {
+    no3d = true; $('no3d').hidden = false; stage.classList.add('flat');
+    return { domElement: document.createElement('canvas'), shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {} };
+  }
+})();
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.NoToneMapping;       // colors look the way they were picked
@@ -50,8 +58,7 @@ renderer.shadowMap.autoUpdate = false;            // only when the cabinet chang
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+if (!no3d) scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -348,7 +355,7 @@ function tellOthers(was, asked) {
   const n = went('joint_marks'), k = went('lock_marks', 'inlay') || went('lock_marks', 'engraved', 'inlay'), ink = n && now.joint_marks === 'color' || !n && now.lock_marks === 'inlay';
   if (n || k) say(`The ${n ? 'part names' : ''}${n && k ? ' and the ' : ''}${k ? 'lock symbols' : ''} ${ink ? 'print in a second color again.' : 'are engraved now: at this size there is no room on the plate for a second color.'}`, /^(part names|lock symbols) engraved/);
   const ways = ['one_piece', 'body_front', 'parts'], parts = ['one piece', 'two parts', 'five parts'], i = ways.indexOf(now[BUILD]), was0 = ways.indexOf(was[BUILD]);
-  if (went(BUILD)) say(`The simple drawers are made ${i ? 'of' : 'in'} ${parts[i]} ${i < was0 ? 'again' : i === 1 && now.covered_drawers && !was.covered_drawers ? 'now: covered drawers cannot be in one piece' : `now: this size is too big for the ${name} in ${i > 1 ? 'one or two' : 'one'}`}.`);
+  if (went(BUILD)) say(`The simple drawers are made ${i ? 'of' : 'in'} ${parts[i]} ${i < was0 ? 'again' : i === 1 && now.covered_drawers && madeBy(n => n === 'covered_drawers' ? false : value(n)) === 'one_piece' ? 'now: covered drawers cannot be in one piece at the bottom, or right over a slim drawer or a thin one with sliders' : `now: this size is too big for the ${name} in ${i > 1 ? 'one or two' : 'one'}`}.`);
   say(went('feet_style', 'printed', 'solid') ? `The feet are solid plastic now: ${feetWhy()}.` : went('feet_style', 'solid', 'printed') ? 'The feet are printed in rubber now.' : '', /^solid feet/);
   const mm = Math.round(now.high - was.high), up = mm > 0 ? 'higher' : 'lower';
   if (went('grid_extra_thickness') && was.L === now.L && Math.abs(mm) >= 1) say('covered_drawers' in asked || 'drawer_lock' in asked ? `The cabinet is ${Math.abs(mm)} mm ${up} now.` : `The floors of the drawers are ${now.grid_extra_thickness > was.grid_extra_thickness ? 'stronger' : 'lighter'} now, so the cabinet is ${Math.abs(mm)} mm ${up}.`);
@@ -494,7 +501,8 @@ $('xstl').addEventListener('click', async () => {
 // ---------------------------------------------------------------- all parts, plated, as one 3MF
 let exporting = false, exportCancel = false;
 const paramValues = () => Object.fromEntries(defs.params.map(p => [p.name, value(p.name)]));
-const planAll = () => Plater.partsPlan(paramValues(), { joiningKeys: state.join, paint: state.paint, bed: state.bed });
+const joined = () => state.join && Fit.joins(value);       // the keys to join cabinets are wanted, and there is room for them
+const planAll = () => Plater.partsPlan(paramValues(), { joiningKeys: joined(), paint: state.paint, bed: state.bed });
 // What to print. pick: {mode: 'all'}, {mode: 'drawer', drawer: 0 = bottom} or {mode: 'parts', qty: {key: how many}}
 let pick = { mode: 'all' };
 const partKey = e => [e.part, e.drawer, ...(e.drawers || [])].join('.');
@@ -867,6 +875,7 @@ function partAt(x, y) {
   return { k: o.k, what: o.what, drawer: k };
 }
 function picture(w = 200, h = 150) {      // a small picture of the cabinet, for the list of designs
+  if (no3d) return '';
   const c = document.createElement('canvas'), el = renderer.domElement, f = Math.max(w / el.width, h / el.height);
   c.width = w; c.height = h;
   const g = c.getContext('2d'); g.fillStyle = '#e4e2dc'; g.fillRect(0, 0, w, h);
@@ -874,9 +883,9 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   g.drawImage(el, (w - el.width * f) / 2, (h - el.height * f) / 2, el.width * f, el.height * f);
   return c.toDataURL('image/jpeg', 0.8);
 }
-window.gfd = { showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+window.gfd = { no3d, showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
-  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy,
+  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
   setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;

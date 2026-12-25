@@ -17,7 +17,7 @@ const canvas = $('ht-canvas'), g = canvas.getContext('2d'), screens = () => 1 + 
 
 async function open() {
   if (!box.open) box.showModal();
-  const mine = ++run; clean(); box.classList.remove('papers'); $('ht-title').textContent = G.state.name || 'How to put it together';
+  const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = G.state.name || 'How to put it together';
   for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again', 'ht-report']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;
   try {
@@ -25,7 +25,7 @@ async function open() {
     while (G.engine === 'loading') { await new Promise(r => setTimeout(r, 100)); if (mine !== run || !box.open) return; }      // (a link can get here before the page has loaded everything)
     d = I.design(G); const k = await I.build(d, (n, all) => { if (mine === run) $('ht-bar').value = n / all; });
     if (mine !== run || !box.open) return;
-    kit = k; plan = I.steps(d, kit); pic = new DR.Pictures(d, kit); at = 0; dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
+    kit = k; plan = I.steps(d, kit); at = 0; if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
     if (mine !== run) return; console.error(e);
     $('ht-say').textContent = 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = $('ht-report').hidden = false;
@@ -33,6 +33,16 @@ async function open() {
 }
 function clean() { cancelAnimationFrame(frame); frame = 0; if (pic) pic.dispose(); pic = kit = plan = base = null; stamps = null; }
 box.addEventListener('close', () => { run++; making = false; clean(); if (coarse.matches) I.forget(); });
+
+// a browser that cannot draw in 3D: every step in words, on one page
+function inWords() {
+  const el = $('ht-parts'), add = (tag, text, to = el) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, list = ps => ps.map(p => `${p.n} × ${p.name}`).join(', ');
+  el.textContent = ''; add('p', 'This browser cannot draw the pictures, so here are the steps in words. Open this page in another browser to see them.');
+  add('h3', 'You need'); add('p', list(plan.inventory) + '.' + (plan.tools ? '' : ' No tools needed.')); add('h3', 'Steps'); const ol = add('ol', '');
+  for (const s of plan.steps) add('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ` Parts: ${list(s.parts)}.` : ''}`, ol);
+  const x = root.Experimental.text(); if (x) { const p = add('p', `${x.lead} ${x.names.join('; ')}. ${x.tail}`); p.className = 'ht-xp'; el.prepend(p); }
+  box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
+}
 
 // ---------------------------------------------------------------- the first screen: what has to be there
 function partsScreen() {
@@ -54,6 +64,7 @@ function dots() { const el = $('ht-dots'); el.textContent = ''; const b = docume
 
 // ---------------------------------------------------------------- a step
 function show(n) {
+  if (!pic) return;
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
   $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; $('ht-back').disabled = at === 0; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : 'Start';
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
@@ -114,7 +125,7 @@ $('ht-parts').addEventListener('touchend', e => { if (!swipe) return; const c = 
 
 $('ht-next').addEventListener('click', next); $('ht-back').addEventListener('click', back); $('ht-close').addEventListener('click', () => box.close()); $('ht-again').addEventListener('click', open);
 box.addEventListener('keydown', e => {
-  if (!plan || e.metaKey || e.ctrlKey || e.altKey) return; e.stopPropagation(); if (!$('ht-paper').hidden) return; const k = e.key;
+  if (!plan || !pic || e.metaKey || e.ctrlKey || e.altKey) return; e.stopPropagation(); if (!$('ht-paper').hidden) return; const k = e.key;
   if (k === 'ArrowRight' || k === 'PageDown') { if (at < screens() - 1) show(at + 1); } else if (k === 'ArrowLeft' || k === 'PageUp') back(); else if (k === 'Home') show(0); else if (k === 'End') show(screens() - 1); else return; e.preventDefault();
 });
 new ResizeObserver(() => { if (box.open && plan && step() && $('ht-paper').hidden && !making) place(); }).observe($('ht-stage'));

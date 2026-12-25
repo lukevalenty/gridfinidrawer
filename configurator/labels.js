@@ -89,6 +89,7 @@ const L = {
   foot_len: ['feet', 'Foot length', 'L feet.', '', { r: [14, 70, 1] }],
   foot_protrude: ['feet', 'How far the feet stand out', '', 'height', { r: [1, 3, 0.1] }],
   foot_dimples: ['feet', 'Dimples in the top for stacking', 'The feet of a cabinet on top sit in them.', 'stack'],
+  stack_any: ['feet', 'Stacks on any cabinet of its size', 'Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn\'t match tops and bottoms printed before. Only matters from a width of 4.', 'stack mix'],
 
   sbs_enable: ['join', 'Pockets for joining keys', 'At the left and right edges, to join cabinets side by side.', 'butterfly'],
   sbs_top_keys: ['join', 'Keys at the top', 'For neighbors of the same height.'],

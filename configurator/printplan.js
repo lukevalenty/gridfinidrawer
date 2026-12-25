@@ -29,7 +29,7 @@ const keep = () => { G.store(STORE, JSON.stringify(me)); };
 
 // ---------------------------------------------------------------- the parts of this design, as the planner needs them
 const partId = e => e.part + (e.drawer ? '_' + e.drawer : '') + (e.piece && e.drawers && e.drawers[0] !== e.drawer ? '_' + e.piece : '');
-const partsOf = over => Plater.partsPlan({ ...G.paramValues(), ...over }, { joiningKeys: G.state.join, paint: G.state.paint, bed: G.state.bed });
+const partsOf = over => Plater.partsPlan({ ...G.paramValues(), ...over }, { joiningKeys: G.state.join && Fit.joins(k => k in over ? over[k] : G.value(k)), paint: G.state.paint, bed: G.state.bed });
 // the settings for a look from a suggestion. Names and symbols are set each by themselves, so engraving the names leaves the levers and the lock symbols as they are.
 function lookSettings(l) {
   const m = G.markings(), names = l.names || m.names;

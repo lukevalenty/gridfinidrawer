@@ -25,6 +25,10 @@ for (const bed of Object.keys(Fit.BEDS)) {
   for (const p of [{ feet_style: 'solid' }, { feet: false }]) { const s2 = state(bed, { ...small, ...p }), look = D.look(s2), all = Object.fromEntries(defs.map(d => [d.name, look(d.name)]));
     const plan = Plater.partsPlan(all, { bed, paint: s2.paint }); if (/tpu|feet|foot/i.test(JSON.stringify(plan.map(e => [e.part, e.name, e.tpu || '', (e.subs || []).map(x => x.part)])))) wrong.push(`${bed}: feet of rubber in the list of parts with ${JSON.stringify(p)}`); }
 }
+// stacking on any cabinet of its size: a choice, off for everybody who did not make it, and links keep it
+{ const st = state('h3c', { grid_width: 5 }), any = x => D.look(x)('stack_any'), sent = x => D.read(S.decode(S.encode(D.forLink(x, ''))));
+  has(any(st), false, 'new design, stacks on any'); has(any(sent(st)), false, 'its link'); has(any(D.read({ params: { grid_width: 5 }, bed: 'h3c', chosen: true })), false, 'saved design without a version');
+  const on = state('h3c', { grid_width: 5, stack_any: true }); has(any(sent(on)), true, 'link of one that does'); }
 // too wide for both nozzles
 has(feet(state('h2c', { grid_width: 7, grid_depth: 7 })), 'solid L', '7 x 7 on the H2C'); has(feet(state('h3c', { grid_width: 7, grid_depth: 7 })), 'printed L', '7 x 7 on the H3C');
 if (wrong.length) { console.error('FEET:\n  ' + wrong.slice(0, 20).join('\n  ')); process.exit(1); }

@@ -45,6 +45,8 @@ input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--acce
 
 #stage{position:relative;background:radial-gradient(120% 95% at 50% 35%,var(--s1) 0%,var(--s2) 100%);overflow:hidden}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#no3d{position:absolute;inset:0;margin:auto;width:min(34em,86%);height:max-content;text-align:center;line-height:1.5;color:var(--ink)}#no3d b{display:block}
+.flat>canvas,.flat #viewbtns{display:none}
 #hud{position:absolute;left:16px;bottom:14px;right:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;pointer-events:none}
 #hud button{pointer-events:auto;background:var(--panel)}
 #dims{background:var(--panel);padding:8px 12px;border-radius:9px;font:600 15px/1.25 Archivo,system-ui,sans-serif;font-stretch:104%}

@@ -9,7 +9,7 @@ if(r()<.6)s.drawer_bin_units=Array.from({length:n},()=>pick([4,5,6,6,7,8,10,14])
 if(s.grid_width>=4&&s.grid_depth>=4&&r()<.5){s.carry_handle=true;s.carry_handle_raised=pick([true,false])}
 if(r()<.4)s.lever_marks=pick(['color','none']);if(s.drawer_lock&&r()<.3)s.lock_marks_place='front';if(r()<.15)s.wall_thickness=pick([7,8,9]);if(r()<.1)s.fit=.2;if(r()<.1)s.label_position='left';if(r()<.1)s.label_width=60;if(r()<.05)s.bin_stacking_lip=false;if(r()<.05)s.label_style=pick(['blank','engraved']);
 if(r()<.6){const K=['','gridfinity','flat','pencils','thin_markers','markers','pens','dividers','dividers'];if(r()<.4)s.drawer_bottom=pick(K.slice(1));s.drawer_bottoms=Array.from({length:n},()=>pick(K));if(r()<.7)s.divider_layouts=Array.from({length:n},()=>pick([[],[3,2,''],[[30],2,'01'],[2,[25,50],'0010001']]));if(r()<.2)s.divider_height=15;if(r()<.2)s.divider_scoops=false;if(r()<.2)s.flat_floor_thickness=5}
-if(MORE)more(s,n);if(r()<.5)s.firm_corners=true;if(MORE){if(r()<.5)s.one_layer_pull='push_button';if(r()<.5)s.one_layer_stop=true;if(r()<.5)s.one_layer_keys=true}return s}
+if(MORE)more(s,n);if(r()<.5)s.firm_corners=true;if(r()<.3)s.stack_any=true;if(MORE){if(r()<.5)s.one_layer_pull='push_button';if(r()<.5)s.one_layer_stop=true;if(r()<.5)s.one_layer_keys=true}return s}
 // thin and slim drawers, drawers without sliders, and handles of their own: designs.js N SEED more
 const TOPS=process.argv[4]==='simple',MORE=process.argv[4]==='more'||TOPS;      // simple: ordinary heights only, so that drawers in one piece come up
 function more(s,n){const D=require(A+'drawers.js');s.grid_width=Math.min(6,Math.max(2,s.grid_width));s.grid_depth=Math.max(3,s.grid_depth);if(s.grid_width<4||s.grid_depth<4)delete s.carry_handle;const lk=!!s.drawer_lock;

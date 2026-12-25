@@ -31,6 +31,7 @@
   <section id="stage" aria-label="3D view of the cabinet. Drag to turn it, tap a part to select it.">
     <div id="pill" role="status" aria-live="polite" hidden><i></i><span id="pilltext">Getting ready…</span></div>
     <div id="banner" role="alert"><span id="bannertext"></span> <button type="button" id="bannerundo" hidden>Undo</button> <button type="button" data-report="picture">Report this</button></div>
+    <p id="no3d" hidden><b>This browser cannot show the 3D picture.</b> Everything else works: change your cabinet, share it, and save the file for printing.</p>
     <div id="hud">
       <div id="dims"></div>
       <div id="viewbtns">
@@ -156,6 +157,7 @@
         <h3 id="h-feet">Feet</h3>
         <div class="seg four" id="feetseg" role="group" aria-labelledby="h-feet"></div>
         <p class="note" id="feetnote"></p>
+        <label class="bool" id="stackbox" hidden><input type="checkbox" id="x-stack"><span><span class="t">Stacks on any cabinet of its size</span><div class="note" id="stacknote"></div></span></label>
         <div id="extras"></div>
         <input type="checkbox" id="xjoin" hidden>
         <button type="button" class="primary wide next" data-tab="Print">Next: Print</button>

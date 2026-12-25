@@ -359,7 +359,7 @@ module lk_rel_plan_r(d) offset(delta = d) offset(r = -lb_rwrv) offset(delta = lb
     translate([panel_x0 - 40, panel_y0 - 30]) square([cabinet_width + 80, 30]);
 }
 module lk_bottom_cut() {
-    for (r = [false, true]) lk_mirror(r) {
+    if (lk_on()) for (r = [false, true]) lk_mirror(r) {
         translate([0, 0, cab_z0 - lk_sock]) linear_extrude(lk_sock + 1) offset(delta = 0.3) lk_sock_2d();
         hull() {
             translate([0, 0, cab_z0 - 0.5]) linear_extrude(0.01) offset(delta = 0.3) lk_sock_2d();
@@ -380,7 +380,7 @@ module drawer_lock_side_add(right) if (lk_on()) lk_mirror(right) lk_tooth();
 module drawer_lock_top_blank() {}
 module drawer_lock_top_cut() if (lk_on()) { lk_top_cut(); if (lock_marks != "none" && lock_marks_place == "top") lt_marks(1); }
 module drawer_lock_top_add() if (lk_on()) lk_tongue_bump();
-module drawer_lock_bottom_cut() if (lk_on()) lk_bottom_cut();
+module drawer_lock_bottom_cut() if (sa_lock()) lk_bottom_cut();
 module drawer_lock_assembly() if (lk_on() && drawer_lock_shown) let (s = lk_view_open() ? lb_S : 0, $wl_fn = vl ? 8 : undef) {
     color("#e2b13c") translate([0, 0, lb_lift(s)]) lp_portal();
     vl_up(1) color("#c0392b") lb_bar(s);

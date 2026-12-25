@@ -51,6 +51,10 @@ foot_protrude = 1.6; // [1:0.1:3]
 foot_fit = 0.15; // [0:0.05:0.4]
 // Dimples in the top panel for the feet of a cabinet stacked on top
 foot_dimples = true;
+// Cabinets of the same width and depth stack in any mix, with or without lock and carry handle. The feet stand where every top has room for
+// them, and every bottom has the room for a lock's grip and a folded handle below. Only matters from 4 units wide (narrower ones have
+// neither). Off: feet right at the front corners, and a cabinet stacks on those with the same lock and handle
+stack_any = false;
 // Lip in each dimple the pad pushes past: a light snap (0 = loose nest)
 foot_snap = 0.2; // [0:0.05:0.5]
 // Printed-in feet: air left round each foot so it stays a body of its own when everything is merged into one mesh
@@ -91,7 +95,13 @@ function ft_x() = [cab_x0 + wt - 0.3, cab_x1 - wt + 0.3];
 ft_hw = 11.95;                           // half the length a place of the wall's hooks keeps from the feet
 function ft_clip_half() = ft_hw + 0.5;
 // band ends: the panel's front/back edge treatment (its plan-view corner round can't reach a foot 8 mm in from the side)
-function ft_edge() = max(pe_r, panel_edge_chamfer) + 0.5;
+// STACK ANY (stack_any): what the feet keep clear of is what ANY cabinet of this size could have there, not only this one: the lock's band
+// at the front, the folded handle, and rounded edges.
+function sa_on() = stack_any && grid_width >= 4 && grid_depth >= 2;
+function sa_lock() = drawer_lock == "blade" || sa_on();
+function sa_pc() = sa_on() ? max(pc_r, min(safe_corner_r, panel_t - 0.5)) : pc_r;
+function sa_pe() = sa_on() ? max(pe_r, panel_edge_round, min(safe_edge_r, panel_t / 2 - 0.5)) : pe_r;
+function ft_edge() = max(sa_pe(), panel_edge_chamfer) + 0.5;
 function ft_front_band() = [panel_y0 + ft_edge(), gu / 2 - ft_clip_half()];
 function ft_back_band() = [(grid_depth - 0.5) * gu + ft_clip_half(), panel_y1 - max(ft_edge(), 3.5)];   // clear of the 45 degree seam to the back (0.6 mm of wall beside the foot's hole)
 // pad shape, centred on the foot (e grows it); y runs along the wall
@@ -112,7 +122,7 @@ function ft_front_y() = let (b = ft_front_band()) min(b[1] - ft_r(), max(b[0] + 
 function ft_back_y() = let (b = ft_back_band()) max(b[0] + ft_r(), min(b[1] - ft_r(), cab_y1));
 // (with the drawer lock on, its blades take the front corners: the front feet move back to the first gap between the
 // wall clips)
-function ft_front_y_lk() = drawer_lock == "blade" && grid_depth >= 2 ? gu : ft_front_y();
+function ft_front_y_lk() = sa_lock() && grid_depth >= 2 ? gu : ft_front_y();
 function ft_ys0() = grid_depth >= 6 ? [ft_front_y_lk(), floor(grid_depth / 2) * gu, ft_back_y()] : [ft_front_y_lk(), ft_back_y()];
 assert(!feet || ft_big() || (ft_front_band()[1] - ft_front_band()[0] >= 2 * ft_r() && ft_back_band()[1] - ft_back_band()[0] >= 2 * ft_r()),
        "feet: no room for a foot between the panel's corner and the first/last wall clip; use a smaller foot_d");
@@ -225,8 +235,9 @@ function ft_obst() = let (hw = ft_hw, sf = socket_fit_() / 2) concat(
     [for (k = [0 : grid_width - 1], top = [true, false]) let (h = (top ? 19 : 18) / 2 + 1.45, c = back_clip_x(k, top))
         [c - h, c + h, back_y0 - sf, back_y0 + panel_t + sf, "a back-panel clip"]],
     lighten_panels ? [[cab_x0 + wt + ft_strip, cab_x1 - wt - ft_strip, ft_strip, cab_y1 - ft_strip, "the lightening windows"]] : [],
-    ch_slot || carry_handle ? [[ch_open_rect[0], ch_open_rect[1], ch_open_rect[2], ch_open_rect[3], "the carry handle"]] : [],
-    lk_on() ? [[panel_x0 - 1, panel_x1 + 1, panel_y0 - 1, lk_rab_y1, "the drawer lock's band"]] : []);
+    // (stack_any: to the next half millimetre, so that a covered cabinet's slightly thinner handle makes no other feet)
+    ch_slot || carry_handle ? [let (a = sa_on()) [ch_open_rect[0], ch_open_rect[1], a ? floor(ch_open_rect[2] * 2 - 0.2) / 2 : ch_open_rect[2], a ? ceil(ch_open_rect[3] * 2 + 0.4) / 2 : ch_open_rect[3], "the carry handle"]] : [],
+    sa_lock() ? [[panel_x0 - 1, panel_x1 + 1, panel_y0 - 1, lk_rab_y1, "the drawer lock's band"]] : []);
 // obstacle r in the wall's u frame: [u0, u1]
 function ft_ou(s, r) = let (xw = ft_xw(s)) s > 0 ? [r[0] - xw, r[1] - xw] : [xw - r[1], xw - r[0]];
 // the lowest entry [value, name]
@@ -251,11 +262,11 @@ function ft_stem(f) = let (s = f[0] < face_cx ? 1 : -1, y = f[1], fb = ft_front_
                            room = kind == "front" ? [fb[0] + K, fb[1] - K] : kind == "back" ? [bb[0] + K, bb[1] - K] : [y - g + K, y + g - K],
                            w = foot_w > 0 ? min(foot_w, room[1] - room[0]) : room[1] - room[0],
                            c = kind == "front" ? room[1] - w / 2 : kind == "back" ? min(room[1] - w / 2, max(room[0] + w / 2, cab_y1)) : y,
-                           uo0 = ft_uo(), rho = pc_r - ft_edge() - K, corner = kind != "gap" && rho > ft_cr,
+                           uo0 = ft_uo(), rho = sa_pc() - ft_edge() - K, corner = kind != "gap" && rho > ft_cr,
                            R = corner ? min(rho, w / 2, (ft_umax() - uo0) / 2) : ft_cr,
                            // the corner circle's centre from the round's centre, inward (both negative: in the corner zone)
-                           ex = uo0 + wt + panel_overhang + R - pc_r,
-                           ey = (kind == "front" ? c - w / 2 - panel_y0 : panel_y1 - (c + w / 2)) + R - pc_r, need = rho - R,
+                           ex = uo0 + wt + panel_overhang + R - sa_pc(),
+                           ey = (kind == "front" ? c - w / 2 - panel_y0 : panel_y1 - (c + w / 2)) + R - sa_pc(), need = rho - R,
                            dx = corner && ex < 0 && ey < 0 && ex * ex + ey * ey > need * need ? (-ey >= need ? -ex : -ex - sqrt(need * need - ey * ey)) : 0,
                            uo = uo0 + dx, r = ft_ray_u(s, [c - w / 2, c + w / 2], uo, ft_umax(), ft_obst()))
     [s, kind, c - w / 2, c + w / 2, uo, r[0], r[1], R];
@@ -267,7 +278,8 @@ function ft_pockets(stems) = !(sbs_enable && (sbs_top_keys || sbs_bottom_keys)) 
 // Leg from stem st along y (dir): [reach past the stem, what stopped it]. It runs at u = ft_us()..ft_umax(), so only
 // off a full-length stem; it stops halfway to the next foot's stem on the same wall.
 function ft_leg(st, dir, stems, pk) = let (from = dir > 0 ? st[3] : st[2],
-                                          want = st[1] == "gap" ? foot_len / 2 - (st[3] - st[2]) / 2 : foot_len - (st[3] - st[2]),
+                                          // (stack_any: the front one reaches forward to the lock's band, so that the cabinet doesn't tip when drawers are open)
+                                          want = st[1] == "gap" ? (sa_on() && dir < 0 && st[2] < gu ? 99 : foot_len / 2 - (st[3] - st[2]) / 2) : foot_len - (st[3] - st[2]),
                                           nxt = [for (o = stems) if (o[0] == st[0] && (dir > 0 ? o[2] > st[3] + 1e-6 : o[3] < st[2] - 1e-6))
                                                      [((dir > 0 ? o[2] - from : from - o[3]) - ft_M()) / 2, "the next foot"]])
     st[5] < ft_umax() - 1e-6 ? [0, str("its stem is cut short by ", st[6])] :

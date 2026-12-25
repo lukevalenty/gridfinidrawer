@@ -151,8 +151,8 @@ function moveTo(at, to, n = 1, tag) {
   }, () => {
     // what else the new place changes: how a simple drawer is made, its handle, and the height by a few mm (thin and slim ones)
     const N = G.drawers(), at2 = N.length - n - to + 1, place = to === N.length - n ? 'at the top' : to === 0 ? 'at the bottom' : `${ORDINAL[at2] || 'number ' + at2} from the top`, who = (k, other) => k === to && n === 1 ? 'It' : named(N, k) || other;
-    const made = N.map((d, k) => ({ d, k, was: L[from[k]].made })).filter(x => x.d.made !== x.was), front = made.find(x => x.d.made === 'body_front'), one = made.find(x => x.d.made === 'one_piece'), mm = Math.round((high(N) - high(L)) * 10) / 10;
-    return `${what} ${n > 1 ? 'are' : 'is'} ${place} now.${front ? ` ${who(front.k, 'The new lowest drawer')} gets a separate front, as the lowest drawer always does.` : ''}${one && one.d.wish !== 'original' ? ` ${who(one.k, 'Another drawer')} is in one piece now and has the standard handle.` : ''}${Math.abs(mm) >= 0.5 ? ` The cabinet is ${Math.abs(mm)} mm ${mm > 0 ? 'higher' : 'lower'}.` : ''}${rule ? ' ' + rule : ''}`;
+    const made = N.map((d, k) => ({ d, k, was: L[from[k]].made })).filter(x => x.d.made !== x.was), fronts = /simple drawers are made/.test(also) ? [] : made.filter(x => x.d.made === 'body_front'), one = made.find(x => x.d.made === 'one_piece'), mm = Math.round((high(N) - high(L)) * 10) / 10;
+    return `${what} ${n > 1 ? 'are' : 'is'} ${place} now.${fronts.map(x => x.k ? ` ${who(x.k, `Drawer ${x.k + 1} from the bottom`)} gets a separate front: it is right over a ${N[x.k - 1].type === 'slim' ? 'slim drawer' : 'thin drawer with sliders'}.` : ` ${who(0, 'The new lowest drawer')} gets a separate front, as the lowest drawer always does.`).join('')}${one && one.d.wish !== 'original' ? ` ${who(one.k, 'Another drawer')} is in one piece now and has the standard handle.` : ''}${Math.abs(mm) >= 0.5 ? ` The cabinet is ${Math.abs(mm)} mm ${mm > 0 ? 'higher' : 'lower'}.` : ''}${rule ? ' ' + rule : ''}`;
   });
   if (window.Report) Report.did(`Moved ${n > 1 ? `${n} drawers` : 'a drawer'} from place ${at + 1} to place ${to + 1} from the bottom`);
   return to;
@@ -413,12 +413,15 @@ function settings(L) {
   const plainOnes = look.filter(k => L[k].made), bed = Fit.BEDS[G.state.bed], made = V('simple_drawer_build'), want = G.rawValue('simple_drawer_build');
   $('buildbox').hidden = !plainOnes.length || !made;
   if (plainOnes.length && made) {
-    const can = b => Drawers.build(n => n === 'covered_drawers' ? false : V(n), s => Fit.fits(bed, s), b) === b, lid = V('covered_drawers'), low = L.every((d, k) => !k || !d.made);      // low: only the lowest drawer is a simple one
-    const no = lid ? `not for covered drawers${Drawers.thin(L) ? ' (thin drawers need them)' : ''}, because the levers need the room under the cover` : low ? 'not for the lowest drawer. It always gets a separate front, because the cabinet\'s lower joint needs the room' : !can('one_piece') ? `too big for the ${printer()} at this size` : '', way = made === 'one_piece' && low ? 'body_front' : made;
+    // one piece: which of these drawers may be (drawers.js: notWhole), and why the others may not
+    const why = plainOnes.map(k => Drawers.notWhole(V, k)), low = why.every(Boolean), over = why.includes('over'), bottom = why.includes('lowest');
+    const rest = over ? `right over a slim drawer or a thin one with sliders${bottom ? ', and not for the lowest drawer' : ''}` : '';
+    const can = b => Drawers.build(n => n === 'covered_drawers' ? false : V(n), s => Fit.fits(bed, s), b) === b;
+    const no = low ? over ? `not ${rest}` : 'not for the lowest drawer. It always gets a separate front, because the cabinet\'s lower joint needs the room' : !can('one_piece') ? `too big for the ${printer()} at this size` : '', way = made === 'one_piece' && low ? 'body_front' : made;
     press('buildseg', [['body_front', 'Body and front'], ['one_piece', 'All in one piece']], way, v => G.setMany({ simple_drawer_build: v }));
     const [two, one1] = $('buildseg').children; two.disabled = !can('body_front'); one1.disabled = !!no;
     $('buildnote').textContent = (way === 'parts' ? `${want === 'parts' && can('body_front') ? 'Made of five parts.' : `At this size the drawer is too big for the ${printer()} in one or two parts, so it is made of five.`}` :
-      way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${L[0].made ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : ''}` :
+      way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${bottom ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : ''}${over ? ` ${bottom ? 'So does' : 'A separate front goes on'} a drawer right over a slim one or a thin one with sliders.` : ''}` :
       'Two parts: the front clicks on. It can have its own color and any handle.') + (no && way !== 'parts' ? ` All in one piece: ${no}.` : '');
   }
   // handle
@@ -467,7 +470,7 @@ const EXTRAS = [
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
   { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
   { p: 'bin_stacking_lip', n: 'Room for stackable bins', t: 'For bins with a stacking rim. Drawers are 4.4 mm taller.' },
-  { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', off: () => V('sbs_enable') ? '' : 'The pockets for the keys are switched off under All settings.' },
+  { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', more: () => mixes() && !V('stack_any') ? ' Both need the same size and the same lock and handle choice.' : '', off: () => !Fit.joins(V) ? 'No room for them in a cabinet that is 4 or more wide and only 2 deep.' : V('sbs_enable') ? '' : 'The pockets for the keys are switched off under All settings.' },
 ];
 for (const x of EXTRAS) {
   const l = make('label', 'bool'), i = make('input'), s = make('span'); x.i = i; x.note = make('div', 'note', x.t);
@@ -486,8 +489,13 @@ function feet() {
   $('feetseg').children[0].disabled = !!why;
   $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '');
   Experimental.feet($('feetseg').children, now);
+  // from 4 wide a cabinet can have a lock and a handle, and those decide where the feet stand
+  const any = !!V('stack_any'), same = 'cabinets of its size with the same lock and handle choice'; $('stackbox').hidden = !mixes(); $('x-stack').checked = any;
+  $('stacknote').textContent = 'Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn\'t match tops and bottoms printed before.' + (any ? '' : ` When this is off, it stacks on ${same}.`); Experimental.stack(any);
 }
-function extras() { feet(); for (const x of EXTRAS) { const must = x.must ? x.must() : '', off = x.off ? x.off() : must; x.i.checked = !!must || !off && (!x.p ? G.state.join : x.on ? V(x.p) === x.on : !!V(x.p)); x.i.disabled = !!off; x.note.textContent = off ? `${x.t} ${off}` : x.t; Experimental.extra(x.p, x.i.parentNode.querySelector('.t'), x.note, x.i.checked); } }
+const mixes = () => V('grid_width') >= 4 && V('grid_depth') >= 2;
+$('x-stack').addEventListener('change', () => G.setMany({ stack_any: $('x-stack').checked }));
+function extras() { feet(); for (const x of EXTRAS) { const must = x.must ? x.must() : '', off = x.off ? x.off() : must; x.i.checked = !!must || !off && (!x.p ? G.state.join : x.on ? V(x.p) === x.on : !!V(x.p)); x.i.disabled = !!off; x.note.textContent = off ? `${x.t} ${off}` : x.t + (x.more ? x.more() : ''); Experimental.extra(x.p, x.i.parentNode.querySelector('.t'), x.note, x.i.checked); } }
 
 // ---------------------------------------------------------------- print
 $('xbed2').innerHTML = $('xbed').innerHTML;

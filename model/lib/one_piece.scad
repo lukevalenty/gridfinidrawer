@@ -22,7 +22,28 @@ op_L = drawer_len;
 op_fh = xd_h + xd_air + 0.8;            // roof over its slots
 function op_parts() = simple_drawer_build == "parts";
 function op_k() = is_undef($drawer_index) ? 0 : $drawer_index;
-function op_one() = simple_drawer_build == "one_piece" && op_k() > 0 && !covered_drawers;      // (not covered ones: no room for the lever under them; not the lowest: the front hangs lower than the runners, and lower grooves would cut through the hooks at the walls' lower edge)
+function op_one() = simple_drawer_build == "one_piece" && op_k() > 0 && (!covered_drawers || op_mix() && op_over(op_k() - 1));      // (not the lowest: the front hangs lower than the runners, and lower grooves would cut through the hooks at the walls' lower edge)
+// Covered drawers in one piece. A pressed lever dips up to 3 mm under the drawer, and its hook has to stay down along the whole of the wall's rail; meanwhile the lever passes over the
+// front below. Covered drawers are only 1 mm apart. So, in cabinets with such drawers (op_mix), and without any more height:
+//   the wall's rail beside a drawer in one piece is only a short stop (op_rail_y): the hook is soon past it
+//   the lever has an arch where it passes over the front below (op_arch): a bridge, as its leaf
+//   the sides of all drawers are lower where the lever's rear end dips (op_dip): behind the front, so nobody sees it. All drawers have it, so they can be in any order
+// Not over a 24.2 mm drawer or a thin one with sliders (op_over): there is no room in their sides. Such a drawer gets a separate front, as the lowest one does.
+op_mix_set = -1;                        // -1: worked out; 0, 1: for the page's units, which are built without the other drawers
+function op_over(k) = !du_th(k) && (!du_ol(k) || slides_of(k) == "simple");
+op_mix_on = covered_drawers && simple_drawer_build == "one_piece"
+    && len([for (k = [1 : 1 : num_drawers - 1]) if (!du_ol(k) && !du_th(k) && slides_of(k) == "simple" && op_over(k - 1)) 1]) > 0;
+function op_mix() = op_mix_set < 0 ? op_mix_on : op_mix_set == 1;
+function op_cuts() = op_mix() && covered_drawers && simple_stop;
+op_room = 3.4;                          // so much is free under the lever
+op_ah = 2.4;                            // the arch's height
+op_as = 3.2;                            // the part of the hook that has to be past the stop
+function op_rail_y() = ts_wall_y() - 12;      // the short rail starts here
+function op_short_rail() = op_cuts() && sm() && op() && op_one();
+module op_arch() if (op_cuts() && op_one()) let (a = op_bt()[1] + 0.8, b = op_open() + ts_wall_y() - op_rail_y() + op_as + 0.4, z = op_z0()) op_yz(-9, 3) polygon([[a, z - 1], [a, z], [a + op_ah, z + op_ah], [b, z + op_ah], [b + op_ah, z], [b + op_ah, z - 1]]);
+function op_dip_y() = max([for (u = [4, 6]) let ($u = u, $ts = undef) ts_wall_y()]) + op_hs + 1.5;
+// z: the side's upper edge; gap: from there to the drawer above
+module op_dip(z, gap) if (op_cuts() && op_room > gap) let (h = op_room - gap, y = op_dip_y()) op_yz(-dt - 1, op_rx[1] + 0.5) polygon([[0, z - h], [y, z - h], [y + h + 1, z + 1], [0, z + 1]]);
 // the print bed's height: over those hooks. A front in one piece with it has to reach the bed itself, at side_z0: such drawers have lower grooves
 function op_z0() = op_one() ? side_z0 : (covered_drawers ? side_z0 - cover_gap : face_z0 - face_gap / 2) + 5;       // (cab_z0, without the room under a slim lowest drawer)
 function op_dz() = op_z0() - fl_z0;       // the floor's joint, on the bed
@@ -224,8 +245,9 @@ module op_body() {
         if (!op_one()) { op_lr() op_corner_cut(); translate([0, 0, op_dz()]) xd_floor_face() xc_own_cut($c, lo = $c[6] - xd_air, hi = 40); }
         else face_frame() label_slot_cut();
         op_words();
+        op_lr() op_dip(side_z1(), cover_gap);
     }
-    if (simple_stop) op_lr() op_rocker();
+    if (simple_stop) op_lr() difference() { op_rocker(); op_arch(); }
     if (!op_one()) { op_lr() op_corner_hook(); if (!vl) translate([0, 0, op_dz()]) xd_floor_face() xd_edge_tines($c); }      // (the live picture has no springs)
     else face_frame() label_slot_add();
     if (lk_on()) op_lr() op_tooth();

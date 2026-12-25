@@ -20,10 +20,9 @@ const LONG = { simple: 43.3, sliders: 38.4 };                              // a 
 // How an ordinary drawer without sliders is made (simple_drawer_build). What the bed must take, mm more than its units: width, depth. The front lies on its own for body_front
 const BUILDS = { body_front: [[21.3, 14.5], [33, 0]], one_piece: [[33.1, 36.4]], parts: [] };
 // the way that is used: the one asked for if the bed takes it (fits: [w, d] => yes or no), else the next one; five parts always do. '': the model does not have this choice
-// (covered drawers have no room under the levers of a drawer in one piece: body and front)
 function build(get, fits, want = get('simple_drawer_build')) {
   if (want === undefined) return '';
-  if (want === 'one_piece' && get('covered_drawers')) want = 'body_front';
+  if (want === 'one_piece' && get('covered_drawers') && !mixed(n => n === 'simple_drawer_build' ? want : get(n))) want = 'body_front';       // (none of them can be)
   const w = get('grid_width') * 42, d = get('grid_depth') * 42, ok = b => BUILDS[b].every(([x, y], i) => fits(i ? [w + x, 60] : [w + x, d + y]));
   return [want, 'body_front'].find(b => BUILDS[b] && ok(b)) || 'parts';
 }
@@ -31,8 +30,16 @@ const STOP_ROOM = 9.3;                                                    // the
 const isLane = b => b in THIN, getter = g => typeof g === 'function' ? g : k => g[k];
 const at = (l, k) => (Array.isArray(l) ? l[k] : '') || '';
 
-// what an ordinary drawer without sliders is made of (lib/one_piece.scad: op, op_one): 'parts' | 'body_front' | 'one_piece'. The lowest one always has a separate front: its groove would cut the joint at the walls' lower edge
-const madeAs = (get, k) => { const b = get('simple_drawer_build') || 'parts'; return b === 'one_piece' && (!k || get('covered_drawers')) ? 'body_front' : b; };
+// WHAT MAY BE IN ONE PIECE: the one place with the rule (the same as op_one and op_over in lib/one_piece.scad). '' or the reason why drawer k may not:
+//   'lowest'  its groove would cut the joint at the walls' lower edge
+//   'over'    covered drawers: right over a slim drawer or a thin one with sliders, whose sides have no room for the levers
+// Asked about the drawers in the settings (get), whatever drawer k is now
+const typeAt = (get, k) => { const v = (get('drawer_bin_units') || [])[k]; return v === ONE ? 'thin' : v === SLIM ? 'slim' : 'bins'; }, slidesAt = (get, k) => at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders';
+const notWhole = (get, k) => { if (!k) return 'lowest'; if (!get('covered_drawers')) return ''; const t = typeAt(get, k - 1); return t === 'slim' || t === 'thin' && slidesAt(get, k - 1) !== 'simple' ? 'over' : ''; };
+// a covered cabinet that has drawers in one piece: a few of its other parts are different too (op_mix)
+const mixed = get => !!get('covered_drawers') && get('simple_drawer_build') === 'one_piece' && Array.from({ length: get('num_drawers') }, (_, k) => k).some(k => typeAt(get, k) === 'bins' && slidesAt(get, k) === 'simple' && !notWhole(get, k));
+// what an ordinary drawer without sliders is made of (lib/one_piece.scad: op): 'parts' | 'body_front' | 'one_piece'
+const madeAs = (get, k) => { const b = get('simple_drawer_build') || 'parts'; return b === 'one_piece' && notWhole(get, k) ? 'body_front' : b; };
 // the handle to keep in the settings: a drawer in one piece shows the standard one, but the one chosen for it comes back when it gets a front again
 const kept = d => d.made === 'one_piece' && d.pull === 'original' && d.wish ? d.wish : d.pull;
 
@@ -114,6 +121,6 @@ const strain = (d, load) => d.type !== 'bins' || d.slides !== 'simple' ? '' : { 
 
 // the model's color tag of a drawer's front (0), of the text on it (1; gridfinidrawer.scad: pc, pt), and of the symbols on a drawer in one piece (2; only the page tells them apart)
 const frontTag = (n, body) => (body === 2 ? n < 10 ? 'f2f30' : 'f2f3' : body ? n < 10 ? 'f2f1e' : 'f2f0' : n < 10 ? '4a5fd' : '4a61') + n;
-const api = { frontTag, MOST, groups, ONE, SLIM, WORDS, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build };
+const api = { frontTag, MOST, groups, ONE, SLIM, WORDS, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build, notWhole, mixed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

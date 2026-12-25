@@ -548,6 +548,7 @@ module drawer_side(right = false) if (ol_()) {} else if (th_()) th_side(right); 
     difference() {
         if (right) translate([gw, 0, 0]) mirror(X) drawer_side_body(); else drawer_side_body();
         words(right ? "drawer_side_right" : "drawer_side_left");
+        op_lr() op_dip(side_z1(), cover_gap);
     }
     drawer_lock_side_add(right);        // lock tooth on the outer face, near the front (lib/drawer_lock.scad)
 }

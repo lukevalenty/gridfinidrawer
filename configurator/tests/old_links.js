@@ -92,9 +92,19 @@ if (process.argv.includes('--add') && !wrong.length) {
     const st = D.read({ v: 2, name: 'Drawers ' + (i + 1), use: S.USES[i % S.USES.length], load: S.LOADS[i % S.LOADS.length], bed: beds[i % beds.length], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
     links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
   }
+  // and covered cabinets with drawers in one piece, with thin and slim drawers and all their choices between them
+  const Q = 8;
+  for (let i = 0; i < Q; i++) {
+    const n = 4 + i % 4, row = f => Array.from({ length: n }, (_, k) => f(i + k, k)), H = [[6, 5, 6, 8], [6, 'one layer', 6, 'one layer', 4], [6, 'slim', 6, 'one layer', 5, 4], ['one layer', 6, 6, 'one layer', 6, 'slim', 8]][i % 4];
+    const params = { num_drawers: n, grid_width: 3 + i % 3, grid_depth: 3 + (i + 1) % 3, covered_drawers: true, simple_drawer_build: 'one_piece', simple_stop: i !== 5, drawer_slides: i % 3 ? 'simple' : 'sliders', label_texts: row(j => word(j)), drawer_bin_units: row((j, k) => H[k % H.length]),
+      drawer_slides_each: row((j, k) => i % 3 ? k % 4 === 3 && i > 3 ? 'sliders' : '' : k ? 'simple' : ''), drawer_bottoms: row(j => ['', 'pencils', 'flat', 'markers'][j % 4]), one_layer_stop: i % 2 > 0, one_layer_keys: i % 4 > 1, one_layer_pull: i > 3 ? 'push_button' : 'columns' };
+    if (params.grid_width > 3 && i % 2) params.drawer_lock = 'blade';
+    const st = D.read({ v: 2, name: 'One piece ' + (i + 1), use: S.USES[i % S.USES.length], load: S.LOADS[i % S.LOADS.length], bed: beds[(i + 3) % beds.length], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
+    links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
+  }
   fs.writeFileSync(at('old_links.json'), '[\n' + links.map(l => JSON.stringify(l)).join(',\n') + '\n]\n');
   fs.writeFileSync(at('old_tables.json'), JSON.stringify(tables, null, 1) + '\n');
-  console.log(`added ${N + M} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
+  console.log(`added ${N + M + Q} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
 }
 if (wrong.length) { console.error(`OLD LINKS: ${wrong.length} problem${wrong.length > 1 ? 's' : ''}\n  ` + wrong.slice(0, 20).join('\n  ')); process.exit(1); }
 console.log(`old links: ${links.length} open as they did, tables only grew`);

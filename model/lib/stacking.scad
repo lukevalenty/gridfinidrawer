@@ -129,7 +129,7 @@ ch_side = ch_g + ch_bo;                         // beyond each arm: the clearanc
 // Auto width: the handle's whole footprint (arms, outer hinge blocks, and the opening round it in the bottom panel of a
 // cabinet on top) stays inside the side walls, and 1 mm clear of the TPU feet that sit over them.
 ch_open_e = 1.5;                                // the bottom-panel opening's clearance round the folded handle
-ch_x_lim = min(cab_x1 - wt - face_cx - 1, feet ? (cab_x1 - wt + 0.3 - face_cx) - foot_d / 2 - 1 : 1e9);
+ch_x_lim = min(cab_x1 - wt - face_cx - 1, feet || sa_on() ? (cab_x1 - wt + 0.3 - face_cx) - foot_d / 2 - 1 : 1e9);
 ch_W_room = 2 * (ch_x_lim - ch_open_e - ch_side);
 ch_W = carry_handle_width > 0 ? carry_handle_width : min(2 * ch_ba + 120, ch_W_room);
 ch_grip_len = ch_W - 2 * ch_ba;                 // room for the hand
@@ -164,7 +164,7 @@ ch_pin_len = ch_screw ? max([for (l = [12, 16, 20, 25, 30, 35, 40]) if (l <= ch_
 // shortest screw: thread mode 6 mm into the outer block; snap mode 4 mm of plain pin in it
 ch_pin_min = ch_pin_room - ch_bo + 1 + (ch_snap ? 4 : 6);
 ch_slot_d = ch_P + 0.5;                         // slot in a bottom panel, from its bottom face
-ch_slot = carry_handle || carry_handle_stack_slot;
+ch_slot = carry_handle || carry_handle_stack_slot || sa_on() && grid_depth >= 4;      // (stack_any: a cabinet below could have a handle)
 
 ch_rect = [face_cx - ch_xo - ch_side, face_cx + ch_xo + ch_side, ch_y0, ch_y1];
 // The opening in the bottom panel of a cabinet stacked on this one: one rounded rectangle round the folded handle and
