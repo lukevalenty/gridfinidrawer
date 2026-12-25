@@ -86,7 +86,7 @@ const SETTINGS = [
   ['label_thickness', { from: 0, step: 0.1 }],
   ['label_text_depth', { from: 0, step: 0.1 }],
   ['label_detent', { from: 0, step: 0.1 }],
-  ['feet_style', ['push_in','printed']],
+  ['feet_style', ['push_in','printed','solid']],
   ['foot_shape', ['round','square','bar','L']],
   ['foot_d', { from: 0, step: 0.1 }],
   ['foot_w', { from: 0, step: 0.1 }],
@@ -301,6 +301,8 @@ DEFAULTS.push({ ...DEFAULTS[0], auto: 15,               // 25 December: a flat f
 // 25 December, later: simple drawers are a body and a front. Links from before do not say how theirs were made, so they get today's way (five parts were the only one then)
 DEFAULTS.push({ ...DEFAULTS[3], settings: { ...DEFAULTS[3].settings, simple_drawer_build: 'body_front', wall_takes_both: true } });
 DEFAULTS.push({ ...DEFAULTS[4], settings: { ...DEFAULTS[4].settings, firm_corners: false, one_layer_pull: 'columns', one_layer_stop: false, one_layer_keys: false } });
+// 25 December, evening: which feet a printer starts with (design.js: OLD_FEET). The feet are always in a link; this table only says that it is a new one
+DEFAULTS.push({ ...DEFAULTS[5] });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

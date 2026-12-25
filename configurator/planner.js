@@ -62,7 +62,7 @@ function prepare(input) {
       classes.push({ key, bed: p.bed, parts: parts.map(e => {
         const body = same[e.body] || e.body, subs = e.subs.map(s => { if ((s.words && look.names) || (s.use && look.symbols)) return null; const c = same[s.fil] || s.fil; return s.words && swap[c] && swap[c] !== body ? swap[c] : c; });
         const type = c => Filaments.get(c).type, has = [body, ...subs.filter(Boolean)].every(c => Filaments.has(p.bed, type(c)));
-        const fits = !!pack(p.bed, [[e.w, e.d, 1]], subs.some(s => s && s !== body), 1), mixes = !e.feetIn || !!Fit.BEDS[p.bed].mixes;
+        const fits = !!pack(p.bed, [[e.w, e.d, 1]], subs.some(s => s && s !== body), 1), mixes = !e.feetIn || Fit.mixFits(Fit.BEDS[p.bed], e.w, e.d);
         const F = [...new Set([body, ...subs.filter(Boolean)])].map(no);
         return { body, subs, F, has, fits, mixes, c: fits ? TimeModel.part(e.feat, p.bed, { body: type(body), subs: subs.map(s => s && type(s)), cut: e.subs.map(s => (s.words && look.names === 'engraved') || (s.use === 'lock' && look.symbols === 'engraved')) }) : null };
       }) });
@@ -513,7 +513,7 @@ function unplaced(T) {
     if (w.kind === 'none') { x.why = `needs ${f}, and no spool of it is listed`; x.fix = { text: `Add a spool of ${f}`, change: { spools: { ...input.spools, [codes[w.f]]: 1 } } }; }
     if (w.kind === 'places') { x.why = `needs more free spool places than ${name} has left`; const mine = (input.fixed || []).filter(q => q.printer === P[w.p].id); if (mine.length) x.fix = { text: `Let the planner decide the spools in ${name}`, change: { fixed: (input.fixed || []).filter(q => q.printer !== P[w.p].id) } }; }
     if (w.kind === 'type') x.why = `Bambu Studio has no settings for ${[...new Set(T.classes.flatMap(c => [c.parts[i].body, ...c.parts[i].subs.filter(Boolean)]))].filter(c => !P.some(p => Filaments.has(p.bed, Filaments.get(c).type))).map(label).join(' and ') || 'its filaments together'} on these printers`;
-    if (w.kind === 'mix') x.why = 'has TPU printed into it, and none of these printers can print two materials in one part';
+    if (w.kind === 'mix') x.why = 'has rubber feet printed into it, and none of these printers can do that at this size';
     if (w.kind === 'size') x.why = 'is too big for these printers';
     return x;
   });

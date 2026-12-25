@@ -429,7 +429,7 @@ function partsPlan(p, opts) {
     const b = out.find(e => e.part === 'cabinet_bottom');
     b.name = 'BOTTOM CABINET + TPU feet (2 materials)';
     (b.subs = b.subs || []).push({ part: 'cabinet_bottom_feet', name: 'Feet - ' + soft });
-  } else if (p.feet) {
+  } else if (p.feet && p.feet_style !== 'solid') {
     add('tpu_feet', 1, 'FOOT - ' + soft, 0, true);
     // large pads (lib/feet.scad: foot_shape bar / L) print pad down, and each one fits only its own seat
     if (['bar', 'L'].includes(p.foot_shape)) out[out.length - 1].bigFeet = true;

@@ -40,7 +40,7 @@ function jobs(d) {
     }
     if (d.list[k].type === 'bins' && d.list[k].pull === 'flip_pull') x.push([`handle@${k}`, inDrawer(k, 'if(fp_ok())face_frame()fp_in_place(0);')]);
   }
-  if (v('feet')) x.push(['feet', 'feet_assembly();']);
+  if (v('feet') && v('feet_style') !== 'solid') x.push(['feet', 'feet_assembly();']);
   if (v('carry_handle')) x.push(['carry_handle', 'ch_place(false)carry_handle();'], ['pin_left', 'translate([face_cx,ch_yp,ch_zp])ch_pin_asm();'], ['pin_right', 'translate([face_cx,ch_yp,ch_zp])mirror([1,0,0])ch_pin_asm();']);
   if (v('drawer_lock') === 'blade') {
     x.push(['lock_portal', 'lp_portal();'], ['lock_bar', 'lb_bar(0);']);

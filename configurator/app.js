@@ -424,6 +424,7 @@ function nextSteps() {
   if (value('drawer_lock') !== 'none') add({ drawer_open: value('drawer_open') ? 0 : 110 });
   if (!value('handle_style_each').length) for (const h of ['original', 'flip_pull', 'none']) if (h !== value('handle_style') && (h !== 'flip_pull' || Fit.flipFits(value))) add({ handle_style: h });
   for (const k of ['covered_drawers', 'safe_edges', 'label_holder', 'feet', 'carry_handle']) if (k !== 'carry_handle' || value(k) || value('grid_width') > 3 && value('grid_depth') > 3) add({ [k]: !value(k) });
+  add({ feet: true, feet_style: value('feet_style') === 'solid' ? 'push_in' : 'solid' });
   if (value('drawer_lock') !== 'none' || value('grid_width') > 3) add({ drawer_lock: value('drawer_lock') === 'none' ? 'blade' : 'none' });
   for (const d of [1, -1]) {
     add({ grid_width: value('grid_width') + d });
@@ -597,6 +598,8 @@ const lowest = (get = value) => get('bin_stacking_lip') ? 4 : 5;           // th
 const lockOn = () => value('drawer_lock') !== 'none';
 // Bring the settings within what the model and the printer can do, and say what changed.
 let fitChanges = '';
+// why rubber feet cannot be printed into the bottom, or ''
+const feetWhy = () => { const b = BEDS[state.bed], n = b.name.replace('Bambu Lab ', ''); return Fit.feetIn(b, value) ? '' : b.mixes ? `the two nozzles of the ${n} cannot both reach all of a bottom this big` : `the ${n} cannot print rubber and hard plastic in one part`; };
 function applyFit() {
   const bed = BEDS[state.bed], changes = [];
   for (const [k, v] of Object.entries(state.params)) {
@@ -609,7 +612,6 @@ function applyFit() {
     changes.push(`${what} ${old} to ${v}`);
     put(name, v);
   };
-  if (!bed.mixes && value('feet_style') === 'printed') { delete state.params.feet_style; delete state.params.foot_shape; changes.push('feet printed separately'); }
   const lim = Fit.limits(bed, value);
   move('grid_width', Math.min(value('grid_width'), lim.width), 'width');
   move('grid_depth', Math.max(2, Math.min(value('grid_depth'), Fit.limits(bed, value).depth)), 'depth');   // (the sliders' levers need 2)
@@ -662,11 +664,13 @@ function applyFit() {
     : m.use === 'color' && !cu ? 'The unlock levers print in a second color. Pick it under Colors. The lock symbols on top are engraved: a top this big leaves no room on the plate for changing colors.'
     : m.use === 'color' ? 'The unlock levers and the lock symbols print in a second color. Pick it under Colors.'
     : `${{ inlay: 'The lock symbols print in a second color.', engraved: 'The lock symbols are cut into the surface.', none: 'No lock symbols.' }[value('lock_marks')]} ${levers}`;
+  const fin = Fit.feetIn(bed, value);
+  if (!fin && value('feet') && value('feet_style') === 'printed') { delete state.params.feet_style; changes.push(`solid feet (${feetWhy()})`); }
   const ff = Fit.flipFits(value) || value('handle_style_each').length > 0, ph = $('p-handle_style');
   if (!ff && value('handle_style') === 'flip_pull') { delete state.params.handle_style; changes.push('the standard handle (fold-out needs a width of 3 or more and drawers of 5 or higher)'); }
   if (ph) for (const o of ph.options) if (o.value === 'flip_pull') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !ff; o.textContent = o.dataset.t + (ff ? '' : ' (needs a width of 3 or more and drawers of 5 or higher)'); }
   const pf = $('p-feet_style');
-  if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !bed.mixes; o.textContent = o.dataset.t + (bed.mixes ? '' : ' (needs a printer that mixes TPU and PLA)'); }
+  if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !fin; o.textContent = o.dataset.t + (fin ? '' : ` (${feetWhy()})`); }
   $('use').value = state.use; $('xbed').value = state.chosen ? state.bed : ''; $('load').value = state.load;
   const small = state.use === 'carry' && (value('grid_width') < 4 ? 'The lock and the handle need a width of 4 or more' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more' : '');
   $('usenote').textContent = Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
@@ -840,7 +844,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
 }
 window.gfd = { on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
-  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName,
+  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
   setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;

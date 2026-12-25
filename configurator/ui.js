@@ -335,7 +335,6 @@ const EXTRAS = [
   { p: 'covered_drawers', n: 'Covered drawers', t: 'Each drawer closes the one below, so small things stay in their own drawer when the cabinet tips over.', must: () => Drawers.thin(G.drawers()) ? 'Thin drawers need this: the drawer above is their lid.' : '' },
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
   { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
-  { p: 'feet', n: 'Rubber feet', t: 'Stop it sliding, and hold stacked cabinets in place.' },
   { p: 'bin_stacking_lip', n: 'Room for stackable bins', t: 'For bins with a stacking rim. Drawers are 4.4 mm taller.' },
   { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', off: () => V('sbs_enable') ? '' : 'The pockets for the keys are switched off under All settings.' },
 ];
@@ -344,7 +343,20 @@ for (const x of EXTRAS) {
   i.type = 'checkbox'; i.id = 'x-' + (x.p || 'join'); s.append(make('span', 't', x.n), x.note); l.append(i, s); $('extras').append(l);
   i.addEventListener('change', () => { if (!x.p) { $('xjoin').checked = i.checked; $('xjoin').dispatchEvent(new Event('change')); } else G.setMany({ [x.p]: i.checked ? x.on || true : x.no || false }); });
 }
-function extras() { for (const x of EXTRAS) { const must = x.must ? x.must() : '', off = x.off ? x.off() : must; x.i.checked = !!must || !off && (!x.p ? G.state.join : x.on ? V(x.p) === x.on : !!V(x.p)); x.i.disabled = !!off; x.note.textContent = off ? `${x.t} ${off}` : x.t; Experimental.extra(x.p, x.i.parentNode.querySelector('.t'), x.note, x.i.checked); } }
+const FEET = {
+  printed: 'Rubber feet, printed into the bottom in one go. They grip the table best. You need a spool of TPU (soft filament) for them.',
+  solid: 'Solid: no rubber needed. The feet are part of the bottom, in its own plastic. The cabinet slides more easily on a smooth table.',
+  push_in: 'Separate rubber feet that you push into the bottom. You need a spool of TPU (soft filament) for them.',
+  none: 'No feet: the bottom is flat, and a cabinet on top is not held in place.',
+};
+function feet() {
+  const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy();
+  press('feetseg', [['printed', 'Rubber, printed in'], ['solid', 'Solid'], ['push_in', 'Rubber, pushed in'], ['none', 'None']], now, v => G.setMany(v === 'none' ? { feet: false } : { feet: true, feet_style: v }));
+  $('feetseg').children[0].disabled = !!why;
+  $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '');
+  Experimental.feet($('feetseg').children, now);
+}
+function extras() { feet(); for (const x of EXTRAS) { const must = x.must ? x.must() : '', off = x.off ? x.off() : must; x.i.checked = !!must || !off && (!x.p ? G.state.join : x.on ? V(x.p) === x.on : !!V(x.p)); x.i.disabled = !!off; x.note.textContent = off ? `${x.t} ${off}` : x.t; Experimental.extra(x.p, x.i.parentNode.querySelector('.t'), x.note, x.i.checked); } }
 
 // ---------------------------------------------------------------- print
 $('xbed2').innerHTML = $('xbed').innerHTML;

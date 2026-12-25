@@ -81,8 +81,8 @@ const L = {
   carry_handle_reinforce: ['carry', 'Stronger top around the hinges', 'Prints solid there, whatever infill you use.'],
   carry_handle_stack_slot: ['carry', 'Room below for the handle of another cabinet', 'For a cabinet that stands on top of one with a carry handle.', 'stack'],
 
-  feet: ['feet', 'Rubber feet', 'Stop the cabinet sliding, and hold stacked cabinets in place. Printed in TPU.', 'tpu'],
-  feet_style: ['feet', 'How the feet are made', 'Printed with the bottom needs a printer that mixes TPU and PLA.', 'tpu', { o: { push_in: 'Push in', printed: 'Printed with the bottom' } }],
+  feet: ['feet', 'Feet', 'Hold stacked cabinets in place. Rubber ones also stop the cabinet sliding.', 'tpu rubber'],
+  feet_style: ['feet', 'How the feet are made', 'Rubber feet need a spool of TPU. Solid ones are part of the bottom, in its own plastic.', 'tpu rubber solid', { o: { push_in: 'Rubber, pushed in', printed: 'Rubber, printed with the bottom', solid: 'Solid' } }],
   foot_shape: ['feet', 'Foot shape', 'Bar and L have the most grip.', '', { o: { round: 'Round', square: 'Square', bar: 'Bar', L: 'L' } }],
   foot_d: ['feet', 'Foot width', 'Round and square feet.', 'diameter', { r: [8, 14, 0.5] }],
   foot_w: ['feet', 'Foot width under the wall', 'Bar and L feet.', '', { r: [0, 22, 0.5], auto: 18 }],

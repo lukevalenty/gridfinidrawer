@@ -61,7 +61,8 @@ SETS={
  'mix4S':['grid_width=4','grid_depth=4','num_drawers=3','drawer_bin_units=[12,6,4]','drawer_lock="blade"','safe_edges=true','sk=true'],
  'min':['grid_width=1','grid_depth=2','num_drawers=1','bin_units=4'],
 }
-def defs(s): return SETS[s] if isinstance(s,str) else list(s)
+def defs(s):          # (a set that does not name its feet means the round ones to push in, whatever the model starts with)
+    d=SETS[s] if isinstance(s,str) else list(s); return [x for x in('feet_style="push_in"','foot_shape="round"') if not any(y.startswith(x.split('=')[0]+'=') for y in d)]+list(d)
 def model_hash(model=MODEL):
     h=hashlib.sha1(); d=os.path.dirname(model)
     for f in sorted(glob.glob(d+'/*.scad')+glob.glob(d+'/lib/*.scad')): h.update(os.path.basename(f).encode()); h.update(open(f,'rb').read())

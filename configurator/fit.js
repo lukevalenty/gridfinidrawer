@@ -4,9 +4,10 @@
 const node = typeof module !== 'undefined' && module.exports, Drawers = node ? require('./drawers.js') : root.Drawers, Bottoms = node ? require('./bottoms.js') : root.Bottoms;
 // Beds from Bambu Studio's printer profiles (printable_area, extruder_printable_area, bed_exclude_area), mm.
 // reach / both: the x range one nozzle (the left) / both nozzles can print. corner: front-left area the printer can't use.
-// mixes: prints TPU and PLA in one job, so the feet can be printed into the bottom panel. auto: settings it starts with.
+// mixes: prints TPU and PLA in one part without changing the filament in a nozzle (two nozzles, or a hotend for each place), so the feet can be printed
+// into the bottom panel: see feetIn(). auto: settings it starts with (feet_style here: of several printers, this one makes that part).
 const BEDS = {
-  h3c: { name: 'Bambu Lab H3C', w: 330, d: 320, mixes: true, auto: { feet_style: 'printed', foot_shape: 'L', joint_marks: 'color' } },
+  h3c: { name: 'Bambu Lab H3C', w: 330, d: 320, mixes: true, auto: { feet_style: 'printed', joint_marks: 'color' } },
   h2d: { name: 'Bambu Lab H2D', w: 350, d: 320, reach: [0, 325], both: [25, 325], mixes: true, auto: { joint_marks: 'color' } },
   h2dp: { name: 'Bambu Lab H2D Pro', w: 350, d: 320, reach: [0, 325], both: [25, 325], mixes: true, auto: { joint_marks: 'color' } },
   h2c: { name: 'Bambu Lab H2C', w: 330, d: 320, reach: [0, 325], both: [25, 325], mixes: true, auto: { joint_marks: 'color' } },
@@ -14,7 +15,7 @@ const BEDS = {
   a2l: { name: 'Bambu Lab A2L', w: 330, d: 320 },
   a1: { name: 'Bambu Lab A1', w: 256, d: 256 },
   p2s: { name: 'Bambu Lab P2S', w: 256, d: 256 },
-  p3c: { name: 'Bambu Lab P3C', w: 256, d: 256 },
+  p3c: { name: 'Bambu Lab P3C', w: 256, d: 256, mixes: true },
   x2d: { name: 'Bambu Lab X2D', w: 256, d: 256, reach: [0, 256], both: [20.5, 256], mixes: true },
   p1s: { name: 'Bambu Lab P1S', w: 256, d: 256, corner: [18, 28] },
   p1p: { name: 'Bambu Lab P1P', w: 256, d: 256, corner: [18, 28], profile: null },
@@ -79,8 +80,13 @@ function auto(state, get) {
   // the lock symbols go with the levers, and those with the names until the user decides (Start tab)
   const lever = P.lever_marks ?? bed.lever_marks ?? 'follow';
   if (lever === 'color' || (lever === 'follow' && (P.joint_marks ?? bed.joint_marks ?? get('joint_marks')) === 'color')) if (colorFits(BEDS[state.bed], all, 'use')) bed.lock_marks = 'inlay';
+  // rubber feet printed into the bottom where the printer can do that, else feet of the cabinet's own plastic
+  bed.feet_style = feetIn(BEDS[state.bed], all) ? 'printed' : 'solid';
   return { ...bed, ...use, ...floor };
 }
+// can this printer print TPU into a part of this size? With two nozzles both have to reach all of it
+const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4; return !!bed.mixes && (a <= w && b <= d || b <= w && a <= d); };
+const feetIn = (bed, get) => mixFits(bed, ...sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')).panel);
 // Print sizes of the big parts, clips included, from the parameters (as gridfinidrawer.scad works them out).
 function sizes(get, w, d, n, u) {
   const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, back = get('drawer_back_thickness') || wt;
@@ -114,6 +120,6 @@ function limits(bed, get) {
   const drawers = max(Drawers.MOST, 1, x => tall(x, u));
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x)) };
 }
-const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, sizes, fits, colorFits, limits };
+const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, mixFits, feetIn, sizes, fits, colorFits, limits };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

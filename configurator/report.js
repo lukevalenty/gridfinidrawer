@@ -44,7 +44,7 @@ const said = e => e && e.message ? `${e.message}${e.stack ? '\n' + String(e.stac
 addEventListener('error', e => { const t = e.target; if (t && t !== root && (t.src || t.href)) heard(`Could not load ${t.src || t.href}`); else heard(e.error ? said(e.error) : `${e.message} (${e.filename}:${e.lineno})`); }, true);
 addEventListener('unhandledrejection', e => heard(said(e.reason)));
 { const was = console.error; console.error = (...a) => { const e = a.find(x => x instanceof Error); if (e) heard(said(e)); was.apply(console, a); }; }
-const GROUPS = { usecards: 'What is it for', loadcards: 'What goes in each drawer', presets: 'Example', inkseg: 'Part names', useinkseg: 'Lever and lock symbols', dwhich: 'Drawer settings for', bkinds: 'Bottom', lanekinds: 'Lanes', slidecards: 'How it slides', buildseg: 'How a simple drawer is made', handlecards: 'Drawer handle', whatseg: 'What to print', 's-width': 'Width', 's-depth': 'Depth' };
+const GROUPS = { usecards: 'What is it for', loadcards: 'What goes in each drawer', presets: 'Example', inkseg: 'Part names', useinkseg: 'Lever and lock symbols', dwhich: 'Drawer settings for', bkinds: 'Bottom', lanekinds: 'Lanes', slidecards: 'How it slides', buildseg: 'How a simple drawer is made', handlecards: 'Drawer handle', feetseg: 'Feet', whatseg: 'What to print', 's-width': 'Width', 's-depth': 'Depth' };
 const NAMES = 'undo redo designs xall opendrawer front fit adddrawer addthin samesize moreprinters oneprinter several x3mf xcancel howtoopen xstl xcopy reset savedesign share allsettings bannerundo ht-again ht-back ht-next ht-pdf in-open in-build'.split(' ');
 function pressed(e) {
   const b = e.target.closest && e.target.closest('button,label.bool'); if (!b) return; let t = '';
@@ -80,6 +80,7 @@ function facts(what) {
   attempt(() => {
     const L = G.drawers(), kind = { thin: 'thin', slim: 'slim' }, bottom = { gridfinity: 'Gridfinity bottom', flat: 'flat bottom', dividers: 'compartments', pencils: 'lanes for pencils', pens: 'lanes for pens', thin_markers: 'lanes for thin markers', markers: 'lanes for markers' }, pull = { original: 'handle', flip_pull: 'fold-out handle', none: 'no handle' };
     f.about.push(`${G.value('grid_width')} wide, ${G.value('grid_depth')} deep, ${n} drawer${n > 1 ? 's' : ''}, for ${G.state.use === 'carry' ? 'a carry case' : 'a desk or bench'}, ${Fit.LOADS[G.state.load].name.split(':')[0].replace(/^U/, 'u')} in each drawer, printer ${bed || 'not chosen'}`);
+    f.about.push(`Feet: ${G.value('feet') ? { printed: 'rubber, printed in', push_in: 'rubber, pushed in', solid: 'solid' }[G.value('feet_style')] : 'none'}`);
     L.forEach((d, k) => f.about.push(`Drawer ${k + 1}${n > 1 && !k ? ' (bottom)' : ''}: ${kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}${{ body_front: ', body and front', one_piece: ', all in one piece', parts: ', five parts' }[d.made] || ''}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}` : ''}`));
   });
   f.changed = attempt(() => G.changed(), []); if (attempt(() => G.state.join, false)) f.changed.push('Keys to join cabinets: on');

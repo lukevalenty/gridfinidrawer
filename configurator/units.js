@@ -4,10 +4,10 @@
 (function (root) {
 'use strict';
 const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;
-const VIEW_ONLY = ['feet_style', 'part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'sbs_show_keys'];
+const VIEW_ONLY = ['part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'sbs_show_keys'];
 const EACH = ['grid_depth', 'covered_drawers', 'joint_marks', 'grid_extra_thickness'];                             // most parts of a drawer
 const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape'];               // most parts of the cabinet
-// (feet_style: the picture shows the same feet either way)
+// (rubber feet look the same either way they are made: 'solid' only asks whether they are part of the bottom)
 // Unit -> the everyday settings it depends on. An everyday setting that is not named does not matter to the unit; a setting that is not in EVERYDAY counts for all of them.
 // u: the height of its own drawer; heights: of all drawers; kinds: which sliders there are (one kind for all drawers of 5 units and more); slides: with sliders or without
 // (thin and slim drawers, drawers.js: THIN and SLIM below)
@@ -26,7 +26,7 @@ const CABINET = {
   cabinet_side_left: [...WHOLE, 'all_slides'],
   cabinet_side_right: ['grid_width', ...WHOLE, 'all_slides'],
   cabinet_top: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks'],
-  cabinet_bottom: ['grid_width', 'ground', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'carry_handle'],
+  cabinet_bottom: ['grid_width', 'ground', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'solid', 'carry_handle'],
   cabinet_back: ['grid_width', ...WHOLE, 'carry_handle'],
   carry_handle: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle'],
   ch_dowel: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle'],
@@ -41,7 +41,7 @@ const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_sid
 const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges'] } };
 const standing = d => STANDING[d.made];
 SLIM.slider_left = SLIM.slider_right = DRAWER.slider_left;
-const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners'];
+const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
 const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops'];
 const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...BOTTOM, ...SPECIAL, ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
 
@@ -70,6 +70,7 @@ function Units(params, lit) {
     for (const name of uses) {
       if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
       else if (name === 'all_slides') { if (L.some(x => x.made)) for (const n of ['simple_drawer_build', 'wall_takes_both']) put(n, s[n]); }
+      else if (name === 'solid') { if (s.feet && s.feet_style === 'solid') put('feet_style', 'solid'); }
       else if (name === 'ground') { if (L[0].type !== 'bins') these(L); }
       else if (name === 'alike') { slot = me = d.col; these([d, d, d]); }
       else if (name === 'u') {             // its own height, and one other: the lowest, or a higher one (parts are named by height only when heights differ)
@@ -122,7 +123,7 @@ function Units(params, lit) {
     const s = design(settings), m = measures(s), out = [], n = s.heights.length;
     const add = (unit, drawer, at, turn = 0) => { const { set, slot } = own(s, unit, drawer); out.push({ unit, drawer, set, slot, key: `${unit} ${slot} ${JSON.stringify(set)}`, at, turn }); };
     for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
-    if (s.feet) add('feet', 0, [0, 0, 0]);
+    if (s.feet && s.feet_style !== 'solid') add('feet', 0, [0, 0, 0]);
     if (s.drawer_lock !== 'none') add('lock', 0, [0, 0, 0]);
     if (s.carry_handle) { add('carry_handle', 0, m.pivot, s.carry_handle_raised ? 90 : 0); add('ch_dowel', 0, m.pivot); }
     if (s.sbs_enable && s.sbs_show_keys) add('joining', 0, [0, 0, 0]);

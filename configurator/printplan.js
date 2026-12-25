@@ -140,7 +140,7 @@ function lead() {
 function leadNote() {
   const bed = G.state.bed, others = [...new Set(me.rows.map(r => r.bed))].filter(b => b !== bed); if (!others.length) return '';
   const differs = n => others.some(b => G.look({ ...G.state, bed: b })(n) !== G.value(n)), t = [];
-  if (G.value('feet') && differs('feet_style')) t.push(G.value('feet_style') === 'printed' ? 'its rubber feet are printed into the bottom panel' : 'its rubber feet are printed separately');
+  if (G.value('feet') && differs('feet_style')) t.push({ printed: 'its rubber feet are printed into the bottom panel', push_in: 'its rubber feet are printed separately', solid: 'its feet are part of the bottom panel, without rubber' }[G.value('feet_style')]);
   if (differs('joint_marks')) t.push(G.value('joint_marks') === 'color' ? 'the names on the parts are in a second color' : 'the names on the parts are engraved');
   return t.length ? `The cabinet is set up for the ${nameOf(bed)}: ${t.join(' and ')}.` : '';
 }

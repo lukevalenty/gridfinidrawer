@@ -15,7 +15,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Drawer slides with stops, and levers to take a drawer out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
-- Optional: carry handle, sliding lock bar, covered drawers, rounded edges, fold-out drawer pulls, and soft TPU feet that also let cabinets stack.
+- Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
+- Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - Labels with raised or engraved text.
 - A print planner for several printers: one file per printer, a timeline, and what an extra spool would save.
 - Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
@@ -32,6 +33,7 @@ These are in the configurator, but no test print is on record yet. They may need
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop you lift to take the drawer out, and flaps that lift the pencils
+- Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Firmer drawer corners, with ribs that keep the parts from going together the wrong way
 - Keys that join cabinets side by side
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle
@@ -46,7 +48,11 @@ If you print one of them, please [tell us how it went](#reporting-a-problem). Th
 2. Press **Get print file** and open the 3MF in Bambu Studio. If it asks, open it as a project.
 3. Print the plates as they are placed.
 
-The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile, without supports. The feet are TPU. The lock frame has to be solid (100 % infill); the 3MF sets that for you.
+The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile, without supports. 
+
+The feet start as TPU printed into the bottom panel where the printer can do that: H3C, H2C, H2D, H2D Pro, X2D, and P3C. You need a spool of TPU for them. All other printers start with solid feet in the cabinet's own plastic, and so do cabinets too big for both nozzles of a printer with two. You can pick another kind under **Extras**. Every kind fits the same cabinet tops.
+
+The lock frame has to be solid (100 % infill); the 3MF sets that for you.
 
 ## Reporting a problem
 

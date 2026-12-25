@@ -1,0 +1,31 @@
+// Which feet a design starts with, and that a choice, an old link and an old saved design keep theirs:  node tests/feet_test.js
+'use strict';
+const fs = require('fs'), path = require('path'), up = f => path.join(__dirname, '..', f);
+globalThis.window = globalThis; require('vm').runInThisContext(fs.readFileSync(up('customizer.js'), 'utf8'));
+const S = require(up('sharecode.js')), Design = require(up('design.js')), Fit = require(up('fit.js')), Plater = require(up('plater.js')), Filaments = require(up('filaments.js'));
+const defs = Customizer.parse(JSON.parse(fs.readFileSync(up('scad.json'))).files, 'gridfinidrawer.scad').params, D = Design(defs);
+const wrong = [], has = (got, want, text) => { if (got !== want) wrong.push(`${text}: ${got} instead of ${want}`); };
+const state = (bed, params = {}) => ({ params, paint: { body: {}, text: {}, use: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed, join: false, name: '', shelf: 0, chosen: true });
+const feet = st => D.look(st)('feet_style') + ' ' + D.look(st)('foot_shape'), MIX = ['h3c', 'h2d', 'h2dp', 'h2c', 'p3c', 'x2d'];
+for (const bed of Object.keys(Fit.BEDS)) {
+  const st = state(bed), lim = Fit.limits(Fit.BEDS[bed], D.look(st)), small = { grid_width: Math.min(3, lim.width), grid_depth: Math.min(3, lim.depth) };
+  has(feet(state(bed, small)), MIX.includes(bed) ? 'printed L' : 'solid L', `new design, ${bed}`);
+  for (const other of Object.keys(Fit.BEDS)) {
+    for (const v of ['solid', 'push_in']) has(feet(D.read(D.write(state(bed, { ...small, feet_style: v })), other)), v + ' L', `chosen ${v}, from ${bed} to ${other}`);
+    for (const v of ['solid', 'push_in', 'printed']) if (other === bed) has(feet(D.read(S.decode(S.encode(D.forLink(state(bed, { ...small, feet_style: v }), ''))))), v + ' L', `new link with ${v}, ${bed}`);
+    has(feet(D.read(D.write(state(bed, small)), other)).split(' ')[0], MIX.includes(other) ? 'printed' : 'solid', `nothing chosen, from ${bed} to ${other}`);
+    has(D.look(D.read(D.write(state(bed, { ...small, feet: false })), other))('feet'), false, `no feet, from ${bed} to ${other}`);
+    // a link from before: what its printer, or the one it is opened for, started with then
+    const then = b => b === 'h3c' ? { feet_style: 'printed', foot_shape: 'L' } : { feet_style: 'push_in', foot_shape: 'round' }, o = D.forLink(state(bed, small), '');
+    const link = S.encode({ ...o, defaults: 5, auto: { ...o.auto, ...then(bed) } });
+    has(feet(D.read(S.decode(link), other)), Object.values(then(other)).join(' '), `old link from ${bed} opened for ${other}`);
+    if (other === bed) { has(feet(D.read(S.decode(link))), Object.values(then(bed)).join(' '), `old link, ${bed}`); const old = { params: small, bed, chosen: true, paint: st.paint }; has(feet(D.read(old)), Object.values(then(bed)).join(' '), `saved design without a version, ${bed}`); }
+  }
+  // no TPU anywhere with solid feet or none
+  for (const p of [{ feet_style: 'solid' }, { feet: false }]) { const s2 = state(bed, { ...small, ...p }), look = D.look(s2), all = Object.fromEntries(defs.map(d => [d.name, look(d.name)]));
+    const plan = Plater.partsPlan(all, { bed, paint: s2.paint }); if (/tpu|feet|foot/i.test(JSON.stringify(plan.map(e => [e.part, e.name, e.tpu || '', (e.subs || []).map(x => x.part)])))) wrong.push(`${bed}: feet of rubber in the list of parts with ${JSON.stringify(p)}`); }
+}
+// too wide for both nozzles
+has(feet(state('h2c', { grid_width: 7, grid_depth: 7 })), 'solid L', '7 x 7 on the H2C'); has(feet(state('h3c', { grid_width: 7, grid_depth: 7 })), 'printed L', '7 x 7 on the H3C');
+if (wrong.length) { console.error('FEET:\n  ' + wrong.slice(0, 20).join('\n  ')); process.exit(1); }
+console.log(`Feet: printed in for ${MIX.join(', ')}; solid for the others; choices, old links and saved designs keep theirs.`);

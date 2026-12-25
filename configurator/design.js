@@ -23,6 +23,8 @@ const GONE = {
 const EACH = { drawer_slides_each: 'drawer_slides', drawer_bottoms: 'drawer_bottom', handle_style_each: 'handle_style' };      // lists with a choice for single drawers, and the setting that has the same choices for all
 const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer'];      // never part of a design
 const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks', 'lever_marks'];                                  // automatic values that belong to the printer
+// Links and saved designs from before DEFAULTS[6]: the feet their printer started with. (Now: Fit.auto.)
+const OLD_FEET = bed => bed === 'h3c' ? { feet_style: 'printed', foot_shape: 'L' } : { feet_style: 'push_in', foot_shape: 'round' };
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60);
 // what the label font can print
@@ -104,6 +106,8 @@ function Design(defs) {
     if (!st.paint.text.all && Paint.TEXT !== then.text) st.paint.text.all = then.text;
     // choices the page did not make then: the cabinet was built without them
     for (const k of ShareCode.AUTO.slice(then.auto)) if (!(k in st.params) && !(k in obj(o.auto)) && belongs(k) && !same(rawDefault(k), look(st, true)(k))) st.params[k] = rawDefault(k);
+    // the feet stay as they were, also for a printer other than the one it was made for
+    if ((o.defaults || 0) < 6) for (const [k, v] of Object.entries(OLD_FEET(st.bed))) if (!(k in st.params) && (st.bed !== made || !own(obj(o.auto), k))) st.params[k] = v;
     for (let [k, v] of Object.entries(obj(o.auto))) {
       if (own(GONE.settings, k)) [k, v] = GONE.settings[k](v);
       const opts = belongs(k) && def.get(k).options; if (opts && !opts.some(x => x.value === v) && own(obj(GONE.options[k]), String(v))) v = GONE.options[k][v];

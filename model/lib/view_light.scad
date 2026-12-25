@@ -292,7 +292,7 @@ module vl_bottom_windows() { w = cab_x1 - cab_x0 - 2 * wt; f1 = ch_open_rect[2] 
         if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0]) translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
     } }
 module vl_bottom() difference() {
-    union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); }
+    union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); if (ft_solid()) vl_feet_solid(); }
     vl_seam(-1, xw_yb, back_y0 + panel_t + 1); xp_rear(false) vl_seam_back(false, false);
     vl_xy(cab_z0 - 4.4, cab_z0 + 1) vl_poly(vl_level(false));
     if (lighten_panels) translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) vl_bottom_windows($fn = 24);
@@ -306,7 +306,8 @@ function vl_foot(f, e) = ft_big() ? [for (i = [0 : 3], j = [0 : 4]) let (r = max
     : ft_shape() == "square" ? let (a = foot_d / 2 - 2, r = 2 + e) [for (i = [0 : 3], j = [0 : 4]) let (w = 45 + 90 * i, v = 90 * i + 22.5 * j) [f[0] + a * sign(cos(w)) + r * cos(v), f[1] + a * sign(sin(w)) + r * sin(v)]]
     : [for (j = [0 : 31]) [f[0] + (foot_d / 2 + e) * cos(11.25 * j), f[1] + (foot_d / 2 + e) * sin(11.25 * j)]];
 function vl_feet_at() = ft_big() ? [for (p = ft_pads(), c = p[0]) c] : ft_feet();
-module vl_feet() let (z = cab_z0 - panel_t) color("#2c2c2c") for (f = vl_feet_at()) vl_loft([[vl_foot(f, -0.6), z - foot_protrude], [vl_foot(f, 0), z - foot_protrude + 0.6], [vl_foot(f, 0), z]]);
+module vl_feet() if (!ft_solid()) let (z = cab_z0 - panel_t) color("#2c2c2c") for (f = vl_feet_at()) vl_loft([[vl_foot(f, -0.6), z - foot_protrude], [vl_foot(f, 0), z - foot_protrude + 0.6], [vl_foot(f, 0), z]]);
+module vl_feet_solid() let (z = cab_z0 - panel_t) for (f = vl_feet_at()) let (q = fs_prof()) vl_loft([for (i = [len(q) - 1 : -1 : 0]) [vl_foot(f, q[i][1]), z - q[i][0]]]);
 module vl_dimples() if (foot_dimples) let (z = cab_z1 + panel_t, s = foot_snap) for (f = vl_feet_at()) vl_loft([for (q = [[-foot_protrude - 0.3, 0.3], [-1.1 - s, 0.3], [-0.8, -s], [1, 1.8 - s]]) [vl_foot(f, q[1]), z + q[0]]]);
 // where a dimple reaches over the back's fingers (kc_feet): each hole as one piece, the slope behind it as a hull
 module vl_kc_feet() let (h = foot_protrude + 0.3, L = [for (f = vl_feet_at()) if ((ft_big() ? f[3] : f[1] + foot_d / 2) > back_y0 - 4) f]) if (foot_dimples && len(L) > 0) intersection() {

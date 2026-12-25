@@ -22,6 +22,8 @@ const FEATURES = {
   low_floors: { name: 'Low drawer floors for light things', status: 'tested' },
   thin: { name: 'Thin pencil drawers, with and without sliders', status: 'tested' },
 
+  solid_feet: { name: 'Solid feet', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'solid' },
+  push_feet: { name: 'Rubber feet that you push in', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'push_in' },
   thin_lanes: { name: 'Thin drawers for pens and markers', status: 'experimental', why: 'Only thin drawers for pencils have been printed.', used: any(x => x.type === 'thin' && x.lane !== 'pencils') },
   slim: { name: 'Slim drawers, 24 mm high', status: 'tested', why: NOTE, used: any(x => x.type === 'slim') },
   thin_lock: { name: 'Drawer lock with thin or slim drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
@@ -75,6 +77,8 @@ api.extra = (p, box, note, on) => {
   if (!k) return;
   badge(box, x); if (x && on) note.textContent += ' ' + FEATURES[k].why;
 };
+// Extras tab: the kinds of feet
+api.feet = (buttons, now) => { const F = { solid: 'solid_feet', push_in: 'push_feet' }; for (const b of buttons) badge(b, !!F[b.dataset.v] && is(F[b.dataset.v])); if (is(F[now] || '')) $('feetnote').textContent += ' ' + NOTE; };
 // everywhere: the one note that lists them all, before printing and on the instructions
 api.text = () => { const l = now(); const many = l.length > 1; return !l.length ? null : { lead: many ? 'This design uses experimental parts:' : 'This design uses an experimental part:', names: l.map(x => x.name), tail: many ? 'They are not test-printed yet and may need changes.' : NOTE }; };
 function note(el) {

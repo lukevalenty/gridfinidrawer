@@ -716,7 +716,7 @@ module cabinet_top() {
 module cabinet_bottom() {
     difference() {
         // prints inner face down: round on the outer (under)side, chamfer on the inner face (bed)
-        union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); }
+        union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); feet_solid(); }
         xp_cut(false);
         if (!$jm_off) jm_marks("cabinet_bottom");
         // lightening windows. With the opening for a folded carry handle (one rounded rectangle, cut in

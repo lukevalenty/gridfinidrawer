@@ -25,12 +25,13 @@
 //
 // PARAMS-BEGIN
 /* [Feet] */
-// Printed TPU feet under the side walls, with matching dimples in the top panel so stacked cabinets nest
+// Feet under the side walls, with matching dimples in the top panel so stacked cabinets nest
 feet = true;
-// push_in: separate TPU feet you push into sockets (any printer). printed: the TPU feet print in place with the bottom
-// panel (a printer that prints TPU and PLA in one job, e.g. the H3C's TPU hotend); each foot's anchor fills an undercut
-// socket, so it is locked in mechanically (TPU doesn't stick to PLA). Export cabinet_bottom + cabinet_bottom_feet.
-feet_style = "push_in"; // [push_in, printed]
+// printed: the TPU feet print in place with the bottom panel (a printer that prints TPU and PLA in one job, e.g. the
+// H3C's TPU hotend); each foot's anchor fills an undercut socket, so it is locked in mechanically (TPU doesn't stick to
+// PLA). Export cabinet_bottom + cabinet_bottom_feet. push_in: separate TPU feet you push into sockets (any printer).
+// solid: no TPU. The feet are part of cabinet_bottom, in its own plastic; they slide more easily on a smooth table.
+feet_style = "printed"; // [push_in, printed, solid]
 // Pad shape. round / square: one pad over each wall (square: 27% more grip area in the same space; push-in square
 // feet keep the round anchor plug).
 // bar: a pad across the wall, as wide as the gap between the wall clips (about 1.7-2.8x the grip area of an 11 mm round).
@@ -38,7 +39,7 @@ feet_style = "push_in"; // [push_in, printed]
 // a foot between two clips (the middle feet of deep cabinets, the front feet with the drawer lock) becomes a T.
 // bar and L sit in a 0.6 mm seat and hold with several undercut anchors, in both styles; anything in the way shortens
 // them (the console lists what each foot became).
-foot_shape = "round"; // [round, square, bar, L]
+foot_shape = "L"; // [round, square, bar, L]
 // Pad width (diameter): round and square
 foot_d = 11; // [8:0.5:14]
 // bar, L: width of the part under the wall, along the wall (0 = as wide as the gap between the wall clips allows)
@@ -56,6 +57,21 @@ foot_snap = 0.2; // [0:0.05:0.5]
 // (MakerWorld); 0 when the feet are exported as a separate part
 foot_print_gap = 0; // [0:0.01:0.2]
 // PARAMS-END
+
+// SOLID FEET (feet_style = solid). They stand where the TPU feet stand and go into the same dimples, but don't give:
+// so they are smaller all round by the dimple's lip and fs_play, and nothing clicks. The bottom prints with its underside
+// up, so they start on the panel. Seen from the panel down: a 45 degree flare (like the dimple's mouth, 0.1 further away),
+// then straight from 0.7 to 1.2 mm: this is what the dimple's lip (0.8 deep) stops sideways; then a rounded tip that finds the dimple.
+// Stacked, panel lies on panel, as with TPU: 0.3 mm stays free under every foot. On a table the corners carry: feet
+// between them are one layer lower, so a cabinet never rocks on a middle foot.
+fs_play = 0.35;                         // to the dimple's lip, per side: up to 0.1 too fat on both parts, 0.3 mm of difference in length between two cabinets
+function ft_solid() = feet && feet_style == "solid";
+function fs_low(y, a) = y > min(a) + 1 && y < max(a) - 1 ? 0.2 : 0;      // a: where all the feet are
+// [how far under the panel, grown by]
+function fs_prof(low = 0) = let (e = -foot_snap - fs_play, h = foot_protrude - low) [[-0.5, e + 0.7], [0, e + 0.7], [0.7, e], [h - 0.4, e], [h - 0.2, e - 0.15], [h, e - 0.55]];
+module fs_slab(q, i) translate([0, 0, cab_z0 - panel_t - q[i][0]]) linear_extrude(eps) children();
+module feet_solid() if (ft_solid()) { if (ft_big()) let (P = ft_pads(), a = [for (p = P) (p[2][2] + p[2][3]) / 2]) for (p = P, c = p[0], q = [fs_prof(fs_low((p[2][2] + p[2][3]) / 2, a))], i = [0 : len(q) - 2]) hull() for (j = [i, i + 1]) fs_slab(q, j) ft_rr(c, q[j][1]);
+    else for (f = ft_feet(), q = [fs_prof(fs_low(f[1], ft_ys()))], i = [0 : len(q) - 2]) hull() for (j = [i, i + 1]) fs_slab(q, j) translate([f[0], f[1]]) ft_shape_2d(q[j][1]); }
 
 // The socket fits the panel. Nominal, from the panel's underside up: a 45° countersink from the pad to the neck (2 mm),
 // the neck (0.8), the anchor's 45° flare (1) and the anchor (1.2): 5 mm, leaving ft_skin of panel above. In thinner
@@ -126,7 +142,7 @@ function ft_prof(e = 0) = let (d = ft_dims(), rD = foot_d / 2 + e, rn = rD - d[0
                                z1 = d[0], z2 = z1 + d[1], z3 = z2 + d[2], z4 = z3 + d[3])
     [[0, 0], [rD, 0], [rn, z1], [rn, z2], [ra, z3], [ra, z4], [0, z4]];
 function ft_depth() = ft_prof()[5][1];
-assert(!feet || ft_big() || ft_depth() <= panel_t - ft_skin + 1e-6, str("feet: panels thinner than ", ft_depth() + ft_skin, " mm (panel_thickness) have no room for the foot sockets; turn feet off"));
+assert(!feet || ft_solid() || ft_big() || ft_depth() <= panel_t - ft_skin + 1e-6, str("feet: panels thinner than ", ft_depth() + ft_skin, " mm (panel_thickness) have no room for the foot sockets; turn feet off"));
 
 module ft_socket(f) translate([f[0], f[1], cab_z0 - panel_t - eps]) rotate_extrude($fn = 48)
     polygon(concat([[0, -1], [foot_d / 2 + 1, -1]], [for (q = ft_prof()) if (q[1] > 0 || q[0] > 0) q]));
@@ -195,7 +211,7 @@ function ft_adims(t) = let (n = t == "big" ? [2, 0.8, 1, 1.2] : [0.8, 0.8, 0.6, 
                             dah = min(c[3], ex2), ex3 = ex2 - dah, dfl = min(c[2], ex3))
     [n[0] - dcs, n[1] - dnl, n[2] - dfl, n[3] - dah];
 function ft_adepth(t) = let (d = ft_adims(t)) d[0] + d[1] + d[2] + d[3];
-assert(!feet || !ft_big() || ft_seat + ft_adepth("big") <= panel_t - ft_skin + 1e-6,
+assert(!feet || ft_solid() || !ft_big() || ft_seat + ft_adepth("big") <= panel_t - ft_skin + 1e-6,
        str("feet: panels thinner than ", ft_seat + ft_adepth("big") + ft_skin, " mm (panel_thickness) have no room for the large pads' anchors; use round feet or turn feet off"));
 // anchor profile (r, z) from the seat's floor up, run 0.1 below it; e = radial offset (the push-in foot adds foot_fit)
 function ft_aprof(t, e = 0) = let (d = ft_adims(t), rD = ft_arad(t) + e, rn = rD - d[0], ra = rn + d[2],
@@ -347,12 +363,12 @@ module ft_big_dimple(p) let (h = foot_protrude + 0.3, s = foot_snap,
 function ft_pad_box(p) = [min([for (c = p[0]) c[0]]), max([for (c = p[0]) c[1]]), min([for (c = p[0]) c[2]]), max([for (c = p[0]) c[3]])];
 
 // ---------------------------------------------------------------- hooks for the main file
-module feet_bottom_cut() if (ft_big()) { for (p = ft_pads()) ft_big_cut(p); }
+module feet_bottom_cut() if (ft_solid()) {} else if (ft_big()) { for (p = ft_pads()) ft_big_cut(p); }
     else for (f = ft_feet()) if (feet_style == "printed") ft_anchor_cavity(f); else ft_socket(f);
 // the printed-in TPU feet as one part, in the bottom panel's frame (assembly coordinates)
 module feet_printed() if (ft_big()) { for (p = ft_pads()) ft_big_printed(p); } else for (f = ft_feet()) ft_printed_foot(f);
 module feet_top_cut() if (foot_dimples) { if (ft_big()) { for (p = ft_pads()) ft_big_dimple(p); } else for (f = ft_feet()) ft_dimple(f); }
-module feet_assembly() color("#2c2c2c")
+module feet_assembly() if (!ft_solid()) color("#2c2c2c")
     if (feet_style == "printed") feet_printed();
     else if (ft_big()) { for (p = ft_pads()) ft_big_tpu(p); }
     else for (f = ft_feet()) translate([f[0], f[1], cab_z0 - panel_t]) tpu_foot();
@@ -363,6 +379,7 @@ module feet_part(name) if (name == "cabinet_bottom_feet") {
     else posed("cabinet_bottom") feet_printed();
 } else if (name == "tpu_feet") {
     if (!feet) echo("feet: feet are off");
+    else if (ft_solid()) echo("feet: solid feet are part of cabinet_bottom");
     else if (feet_style == "printed") echo("feet: printed feet are part cabinet_bottom_feet, printed with the bottom panel");
     else if (ft_big()) let (pads = ft_pads(), n = len(pads), c = ceil(sqrt(n)), bx = [for (p = pads) ft_pad_box(p)],
                             sx = max([for (b = bx) b[1] - b[0]]) + 5, sy = max([for (b = bx) b[3] - b[2]]) + 5)
