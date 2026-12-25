@@ -1,7 +1,7 @@
 // What each drawer is: its height, how it slides, its bottom and its handle. Four choices that do not depend on each other, each with a value for the whole
 // cabinet and a list for single drawers ('' or nothing there: the cabinet's). The same rules as lib/one_layer_sizes.scad and lib/slim_sizes.scad; tests/units_test.py compares
 // the measures with the model's. Nothing here touches the page. Runs in node too.
-// A drawer: { v: its height as the setting has it, type: 'bins' | 'thin' | 'slim', u: units (bins only), slides: 'sliders' | 'simple', bottom, lane: what lies in its lanes or '', layout, pull, text }
+// A drawer: { v: its height as the setting has it, type: 'bins' | 'thin' | 'slim', u: units (bins only), slides: 'sliders' | 'simple', made: how a simple one is made (BUILDS) or '', bottom, lane: what lies in its lanes or '', layout, pull, wish: the pull in the settings, text }
 //   thin  as high as one layer of pencils: one piece, with a lid that is the drawer above. drawer_bin_units has 'one layer'
 //   slim  24.2 mm, four pieces, always with sliders: 'slim'
 (function (root) {
@@ -14,18 +14,26 @@ const THIN = {
   markers: { h: 20.8, pitch: 18.6, part: 'MARKER DRAWER', name: 'markers' }, pens: { h: 14.4, pitch: 12.8, part: 'PEN DRAWER', name: 'pens' } };
 const SLIMS = ['pencils', 'thin_markers', 'markers'];
 const EDGE = { simple: -3, sliders: 12.3 }, SLIM_ROWS = { pencils: [7.7, 8.5, 48], thin_markers: [10.6, 8.5, 72], markers: [18.5, 6, 0] };      // lanes: from a drawer's edge to the first; slim: room for one, edge, a divider about every
+const MOST = 28;                                                          // drawers in a cabinet: as many thin ones as the highest cabinet that a printer here can print (sharecode.js: a list in a link has room for 29)
 const NEEDS = { depth: 3, width: 2, most: 6, height: 45 };                 // thin drawers: least depth, width from and to, and the cabinet higher than this
 const LONG = { simple: 43.3, sliders: 38.4 };                              // a thin drawer with its pull is this much longer than its units
 // How an ordinary drawer without sliders is made (simple_drawer_build). What the bed must take, mm more than its units: width, depth. The front lies on its own for body_front
 const BUILDS = { body_front: [[21.3, 14.5], [33, 0]], one_piece: [[33.1, 36.4]], parts: [] };
 // the way that is used: the one asked for if the bed takes it (fits: [w, d] => yes or no), else the next one; five parts always do. '': the model does not have this choice
+// (covered drawers have no room under the levers of a drawer in one piece: body and front)
 function build(get, fits, want = get('simple_drawer_build')) {
   if (want === undefined) return '';
+  if (want === 'one_piece' && get('covered_drawers')) want = 'body_front';
   const w = get('grid_width') * 42, d = get('grid_depth') * 42, ok = b => BUILDS[b].every(([x, y], i) => fits(i ? [w + x, 60] : [w + x, d + y]));
   return [want, 'body_front'].find(b => BUILDS[b] && ok(b)) || 'parts';
 }
 const isLane = b => b in THIN, getter = g => typeof g === 'function' ? g : k => g[k];
 const at = (l, k) => (Array.isArray(l) ? l[k] : '') || '';
+
+// what an ordinary drawer without sliders is made of (lib/one_piece.scad: op, op_one): 'parts' | 'body_front' | 'one_piece'. The lowest one always has a separate front: its groove would cut the joint at the walls' lower edge
+const madeAs = (get, k) => { const b = get('simple_drawer_build') || 'parts'; return b === 'one_piece' && (!k || get('covered_drawers')) ? 'body_front' : b; };
+// the handle to keep in the settings: a drawer in one piece shows the standard one, but the one chosen for it comes back when it gets a front again
+const kept = d => d.made === 'one_piece' && d.pull === 'original' && d.wish ? d.wish : d.pull;
 
 function list(g) {
   const get = getter(g), U = get('drawer_bin_units') || [], T = get('label_texts') || [], n = get('num_drawers');
@@ -33,9 +41,9 @@ function list(g) {
     const v = typeof U[k] === 'number' || WORDS.includes(U[k]) ? U[k] : get('bin_units'), type = v === ONE ? 'thin' : v === SLIM ? 'slim' : 'bins';
     let bottom = at(get('drawer_bottoms'), k) || get('drawer_bottom') || 'gridfinity';
     if (type === 'thin' && !isLane(bottom) || type === 'slim' && !SLIMS.includes(bottom)) bottom = type === 'slim' && bottom === 'pens' ? 'markers' : 'pencils';
-    const lay = (get('divider_layouts') || [])[k];
-    return { v, type, u: type === 'bins' ? v : 0, slides: type === 'slim' ? 'sliders' : at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders', bottom, lane: isLane(bottom) ? bottom : '',
-      layout: Array.isArray(lay) && lay.length ? lay : [], pull: at(get('handle_style_each'), k) || get('handle_style'), text: T[k] === undefined ? '' : String(T[k]) };
+    const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders', made = type === 'bins' && slides === 'simple' ? madeAs(get, k) : '', wish = at(get('handle_style_each'), k) || get('handle_style');
+    return { v, type, u: type === 'bins' ? v : 0, slides, made, bottom, lane: isLane(bottom) ? bottom : '',
+      layout: Array.isArray(lay) && lay.length ? lay : [], pull: made === 'one_piece' ? 'original' : wish, wish, text: T[k] === undefined ? '' : String(T[k]) };
   });
 }
 // the settings for these drawers; g: today's. A choice that all drawers share becomes the cabinet's.
@@ -46,7 +54,7 @@ function save(L, g) {
   const each = (one, many, f, own = () => true) => { const M = L.filter(own), same = M.length && M.every(d => f(d) === f(M[0])); if (same) o[one] = f(M[0]); const base = o[one] ?? get(one); o[many] = same && M.length === L.length ? [] : trim(L.map(d => own(d) && f(d) !== base ? f(d) : '')); };
   each('drawer_slides', 'drawer_slides_each', d => d.slides, d => d.type !== 'slim');
   each('drawer_bottom', 'drawer_bottoms', d => d.bottom);
-  each('handle_style', 'handle_style_each', d => d.pull, d => d.type === 'bins');
+  each('handle_style', 'handle_style_each', kept, d => d.type === 'bins');
   o.divider_layouts = trim(L.map(d => d.bottom === 'dividers' ? d.layout : []));
   return o;
 }
@@ -72,6 +80,12 @@ const lanes = (d, w) => {
   const [p, e, by] = SLIM_ROWS[d.lane], W = w * 42 - 6.6 - 2 * e, g = by ? Math.max(1, Math.round(W / by)) : 1; return g * Math.max(1, Math.floor((W - (g - 1) * 2) / g / p + 0.001));
 };
 const mm = d => d.type === 'thin' ? THIN[d.lane].h : d.type === 'slim' ? 24.2 : 7 * d.u;
+// drawers of one kind above each other that the page shows as one line: [{ at: the lowest, n }]
+function groups(L) {
+  const out = [];
+  L.forEach((d, k) => { const g = out[out.length - 1], a = L[k - 1]; if (g && g.at + g.n === k && d.type === 'thin' && a.type === 'thin' && a.lane === d.lane && a.slides === d.slides) g.n++; else out.push({ at: k, n: 1 }); });
+  return out.filter(g => g.n > 1);
+}
 // ---- one step lower or higher. Under 4 units there is only what a drawer with lanes can be: slim, then thin
 const ladder = (d, low) => { const l = isLane(d.bottom) ? [ONE, ...(SLIMS.includes(d.bottom) ? [SLIM] : [])] : []; for (let u = low; u <= 20; u++) l.push(u); return l; };
 function step(d, by, low) { const l = ladder(d, low), i = l.indexOf(d.v), to = l[(i < 0 ? l.indexOf(low) : i) + by]; return to === undefined ? null : resize(d, to); }
@@ -82,6 +96,8 @@ const order = L => { const i = L.map((_, k) => k); return [...i.filter(k => L[k]
 // what heavy things in a drawer without sliders mean: '' | 'hint' (gets stiff) | 'warn' (too heavy). load: a key of Fit.LOADS. Thin drawers hold one layer: never
 const strain = (d, load) => d.type !== 'bins' || d.slides !== 'simple' ? '' : { medium: 'hint', heavy: 'warn', very_heavy: 'warn' }[load] || '';
 
-const api = { ONE, SLIM, WORDS, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, order, strain, isLane, BUILDS, build };
+// the model's color tag of a drawer's front (0), of the text on it (1; gridfinidrawer.scad: pc, pt), and of the symbols on a drawer in one piece (2; only the page tells them apart)
+const frontTag = (n, body) => (body === 2 ? n < 10 ? 'f2f30' : 'f2f3' : body ? n < 10 ? 'f2f1e' : 'f2f0' : n < 10 ? '4a5fd' : '4a61') + n;
+const api = { frontTag, MOST, groups, ONE, SLIM, WORDS, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, order, strain, isLane, BUILDS, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -48,10 +48,10 @@ function Design(defs) {
       return ['grid_width', 'grid_depth', 'num_drawers', 'bin_units'].includes(p.name) ? Math.round(v) : v;
     }
     if (!Array.isArray(v)) return undefined;
-    if (EACH[p.name]) { const opts = def.get(EACH[p.name]).options.map(x => x.value), gone = obj(GONE.options[EACH[p.name]]), l = v.slice(0, 8).map(x => opts.includes(x) ? x : own(gone, x) ? gone[x] : ''); while (l.length && !l[l.length - 1]) l.pop(); return l; }
-    if (p.name === 'divider_layouts') return v.slice(0, 8).map(x => Bottoms.clean(x, 8 * 42, 8 * 42) || []);      // (the page cleans it again for the drawer's own size)
-    if (p.name === 'label_texts') return v.slice(0, 8).map(x => printable(typeof x === 'string' || typeof x === 'number' ? x : ''));
-    if (p.name === 'drawer_bin_units') return v.slice(0, 8).map(x => typeof x === 'number' && Number.isFinite(x) ? Math.min(20, Math.max(4, Math.round(x))) : Drawers.WORDS.includes(x) ? x : units);
+    if (EACH[p.name]) { const opts = def.get(EACH[p.name]).options.map(x => x.value), gone = obj(GONE.options[EACH[p.name]]), l = v.slice(0, Drawers.MOST).map(x => opts.includes(x) ? x : own(gone, x) ? gone[x] : ''); while (l.length && !l[l.length - 1]) l.pop(); return l; }
+    if (p.name === 'divider_layouts') return v.slice(0, Drawers.MOST).map(x => Bottoms.clean(x, 8 * 42, 8 * 42) || []);      // (the page cleans it again for the drawer's own size)
+    if (p.name === 'label_texts') return v.slice(0, Drawers.MOST).map(x => printable(typeof x === 'string' || typeof x === 'number' ? x : ''));
+    if (p.name === 'drawer_bin_units') return v.slice(0, Drawers.MOST).map(x => typeof x === 'number' && Number.isFinite(x) ? Math.min(20, Math.max(4, Math.round(x))) : Drawers.WORDS.includes(x) ? x : units);
     return v.length === p.value.length && v.every(x => typeof x === 'number' && Math.abs(x) < 1000) ? v : undefined;
   }
   // the value of any setting in a state; under: the value it would have if the user had not set it

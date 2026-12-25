@@ -17,7 +17,7 @@
 //               a thin line marks the front edge
 /* ---------------------------------------------------------------- words (one table: a translation replaces these) */
 wl_names = [["slider_left", "LEFT SLIDER"], ["slider_right", "RIGHT SLIDER"], ["drawer_side_left", "LEFT DRAWER"], ["drawer_side_right", "RIGHT DRAWER"], ["drawer_face", "FRONT DRAWER"],
-    ["drawer_back", "BACK DRAWER"], ["drawer_floor", "BOTTOM DRAWER"], ["cabinet_side_left", "LEFT CABINET"], ["cabinet_side_right", "RIGHT CABINET"], ["cabinet_top", "TOP CABINET"],
+    ["drawer_back", "BACK DRAWER"], ["drawer_floor", "BOTTOM DRAWER"], ["drawer_body", "DRAWER BODY"], ["drawer_one", "DRAWER"], ["cabinet_side_left", "LEFT CABINET"], ["cabinet_side_right", "RIGHT CABINET"], ["cabinet_top", "TOP CABINET"],
     ["cabinet_bottom", "BOTTOM CABINET"], ["cabinet_back", "BACK CABINET"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"],
     ["left", "left slider"], ["right", "right slider"], ["front", "front"], ["bar", "lock bar"], ["frame", "lock frame"], ["x", "x"], ["slim", "slim"], ["covered", "covered"],
     ["edge_front", "front"], ["edge_back", "back"], ["edge_left", "left"], ["edge_right", "right"]];
@@ -97,16 +97,18 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
     }
     else if (part == "cabinet_side_left" || part == "cabinet_side_right") {
         a = right ? gw : 0; e = concat([g[3]], [for (c = D) each [c[1] + c[2] - c[4] - 1, c[1] + c[2] + c[4] + 1]], [g[4]]);       // the lands between the grooves
-        L = [for (i = [0 : n]) [e[2 * i], e[2 * i + 1]]];
+        low = [for (j = [0 : n - 1]) !is_undef(wl_low) && wl_low[j]]; any = search([true], low)[0] != [];
+        L = [for (i = [0 : n]) [e[2 * i], i < n && low[i] ? D[i][1] + side_z0 - 0.6 : e[2 * i + 1]]];         // (the simple drawers' groove runs along the land's upper part)
         for (j = [0 : n - 1]) let (c = D[j]) if (c[0] >= 0 && (is_undef(wl_plain) || !wl_plain[j])) wl_on([a + m * g[7], 0, c[1] + c[2]], m * Y, Z, m * X, q, colour) {          // in each groove: the name and size of the slider that goes there
             if (!g[13]) wl_box(m * wl_line[0], -c[4] + 1, m * wl_line[1], c[4] - 1);               // (with a lock its frame's slot runs here)
             wl_slider(wl_word(right ? "right" : "left"), wl_small(c) ? wl_H : wl_R, g, c, m, 1);
         }
         if (!ol_wall_named()) wl_on([a + m * g[6], 0, 0], m * Y, Z, m * X, q, colour) {
-            two = !wl_one(g, D[0]); y = m * (two ? wl_m2(g, D[0]) : wl_margin); i = n > 1 ? 1 : 0; c = (L[i][0] + L[i][1]) / 2;        // the name: between the two lowest grooves; one drawer: under the groove
+            two = !any && !wl_one(g, D[0]); y = m * (two ? wl_m2(g, D[0]) : wl_margin); i = n > 1 || low[0] ? 1 : 0; c = (L[i][0] + L[i][1]) / 2;        // the name: between the two lowest grooves; one drawer: under the groove
             f = wl_word("frame"); tw = two && n > 1;
             if (n > 1) for (j = [1 : n - 1]) let (z1 = g[13] ? D[j][1] - 3.5 : L[j][1]) if (z1 - L[j][0] > 8) wl_box(m * wl_line[0], L[j][0] + 1.2, m * wl_line[1], z1 - 1.2);
-            if (g[13] && n < 3 && !two && n > 1) { wl_t(name, wl_N, y, c + 1.6, al); wl_t(f, wl_R, y, c - 1.6 - 0.956 * wl_R, al); }
+            if (any) { wl_t(name, wl_N, y, c - 0.478 * wl_N, al); if (g[13]) wl_t(f, wl_R, y + m * (wl_w(name, wl_N) + 5), c - 0.478 * wl_N, al); }
+            else if (g[13] && n < 3 && !two && n > 1) { wl_t(name, wl_N, y, c + 1.6, al); wl_t(f, wl_R, y, c - 1.6 - 0.956 * wl_R, al); }
             else {
                 wl_lines(tw ? wl_two(name) : [name], wl_N, tw || !two ? y : m * wl_margin, c, al);
                 if (g[13]) let (j = n > 2 ? 2 : i == 1 ? 0 : 1) wl_t(f, wl_R, y, (j > 0 && j < n ? D[j][1] + 3.3 : (L[j][0] + L[j][1]) / 2) - 0.48 * wl_R, al);

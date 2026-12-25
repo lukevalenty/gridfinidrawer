@@ -373,15 +373,20 @@ function partsPlan(p, opts) {
   // ks: the drawers it is for
   const add = (part, qty, name, drawer = 0, tpu = false) => out.push({ part, drawer, qty, name, tpu });
   const own = (part, g, name, more) => { add(part, g.length, name, g.first === undefined ? g[0] : g.first); Object.assign(out[out.length - 1], { ks: g }, more); };
-  { const G = groups(bins, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : 0]); for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, G)); }
+  // simple drawers stand: bottom, sides and back are one part, the DRAWER BODY, or with the front all of it is one, the DRAWER. All others are five parts
+  const stands = d => d.made === 'body_front' || d.made === 'one_piece', flat = bins.filter(k => !stands(L[k]));
+  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : 0]); for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, G)); }
   for (const h of groups(bins, d => d.u)) {
     // (a drawer without sliders has other sides, one without bins a back without windows)
-    const t = tag(L[h[0]]), S = groups(h, d => d.slides), B = groups(h, d => d.bottom === 'gridfinity');
+    const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = groups(f5, d => d.bottom === 'gridfinity'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : 0];
+    { const G = groups(way('body_front'), inside); for (const g of G) own('drawer_body', g, 'DRAWER BODY' + t + which(g, G)); }
+    { const G = groups(way('one_piece'), inside).flatMap(colors); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g }); }
     for (const g of S) { own('drawer_side_left', g, 'LEFT DRAWER' + t + which(g, S)); own('drawer_side_right', g, 'RIGHT DRAWER' + t + which(g, S)); }
     for (const g of B) own('drawer_back', g, 'BACK DRAWER' + t + which(g, B));
     // fronts of the same height but another color or handle are a part of their own; which: which of these drawers (0 = bottom) are in it
-    const F = groups(h, d => d.pull).flatMap(colors);
-    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
+    // (a body's front has other joints than that of five parts)
+    const F = groups(h.filter(k => L[k].made !== 'one_piece'), d => [d.pull, stands(d)]).flatMap(colors), two = f5.length && way('body_front').length;
+    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + (two && stands(L[g[0]]) ? which(g, F).replace('(', '(for DRAWER BODY, ') : which(g, F)), { piece: Paint.front(g[0]), drawers: g });
   }
   // slim drawers: floor and back in one piece; the front hangs on what is over it
   if (slim.length) {
@@ -392,8 +397,11 @@ function partsPlan(p, opts) {
   }
   // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns
   for (const h of groups(low, d => d.bottom)) {
-    const F = groups(h, (d, k) => [d.slides, k % 3]).flatMap(colors);
-    for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + which(g, F), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
+    // named by what one can see: where the pull stands, and without sliders if there are both kinds; only drawers that then still have the same name also get their numbers
+    const F = groups(h, (d, k) => [d.slides, k % 3]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => k % 3)).size > 1;
+    const said = g => [many ? 'handle ' + ['left', 'middle', 'right'][g[0] % 3] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
+    const name = g => { const s = said(g), twin = F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
+    for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
   }
   // sliders: one entry for each real part
   const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
@@ -439,7 +447,7 @@ function partsPlan(p, opts) {
     (t.subs = t.subs || []).push({ part: top ? 'lock_top_marks' : 'lock_bar_marks', name: 'Lock marks' });
   }
   // the slider levers, for everyday use: a body of their own, so they can have another color than the names
-  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part)) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
+  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part) || (e.part === 'drawer_body' && p.simple_stop)) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
   if (p.joint_marks === 'color' && p.assembly_marks)
     // the names on the parts, in the next free filament; the TPU feet stay last
     for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))
@@ -548,7 +556,7 @@ function layout(plan, meshes, bed, extra) {
     ...(plan.some(e => (e.subs || []).some(sb => sb.part === 'cabinet_bottom_feet')) ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${ext[plan.findIndex(e => e.part === 'cabinet_bottom')]} and the feet in filament ${subNo('cabinet_bottom', 'cabinet_bottom_feet')} (${tpu.typeName}), locked into undercut cavities. Print it on a TPU-capable setup (the H3C's TPU hotend).`] : []),
     ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part)} (${fils[subNo(e.part, sb.part) - 1].label}).`)),
     ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.`] : []),
-    ...(leverFils.length ? [`The unlock levers on the sliders are in a second color: filament ${leverFils.join(', ')}.`] : []),
+    ...(leverFils.length ? [`The unlock levers are in a second color: filament ${leverFils.join(', ')}.`] : []),
     ...(plan.some(e => e.part === 'lock_portal') ? ['Lock frame: print it solid, 100 % infill. The 3MF sets this for that object; check it if you import the parts another way.'] : []),
     ...((extra && extra.hardware) || []),
     ...(oversize.length ? ['', 'TOO BIG FOR THIS BED: ' + oversize.join(', ') + ' (each on its own plate; pick a bigger printer or change the size).'] : []),

@@ -17,7 +17,7 @@ const L = {
   grid_unit: ['size', 'Gridfinity square', 'The Gridfinity standard. It never changes.', 'grid unit', { fixed: v => v + ' mm' }],
   grid_width: ['size', 'Width', 'In Gridfinity squares of 42 mm.', 'wide columns', { r: [1, 8, 1] }],
   grid_depth: ['size', 'Depth', 'In Gridfinity squares of 42 mm.', 'deep rows', { r: [2, 8, 1] }],
-  num_drawers: ['size', 'Number of drawers', '', 'count', { r: [1, 8, 1] }],
+  num_drawers: ['size', 'Number of drawers', '', 'count', { r: [1, 28, 1] }],
   bin_units: ['size', 'Height of a new drawer', 'For Gridfinity bins this high, in steps of 7 mm. Drawers without a height of their own use it too.', 'units', { r: [4, 20, 1] }],
   drawer_bin_units: ['size', 'Height of each drawer', '', 'units mixed', { link: 'Drawers' }],
 
@@ -40,6 +40,7 @@ const L = {
   drawer_slides: ['drawers', 'How the drawers slide', '', 'sliders simple rails', { link: 'Drawers', o: { sliders: 'With sliders', simple: 'Simple, no sliders' } }],
   drawer_slides_each: ['drawers', 'How each drawer slides', '', 'sliders simple rails mixed', { link: 'Drawers' }],
   simple_drawer_build: ['drawers', 'How drawers without sliders are made', '', 'simple one piece front', { link: 'Drawers', o: { body_front: 'Body and front', one_piece: 'All in one piece', parts: 'Five parts' } }],
+  wall_takes_both: ['drawers', 'Cabinet walls for both kinds of drawers', 'Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later.', 'groove simple sliders'],
   simple_stop: ['drawers', 'Stop on drawers without sliders', 'Stops a drawer before it falls out. Press both levers to take it out.', 'simple catch', { link: 'Drawers' }],
   open_pockets: ['drawers', 'Open drawer floor', 'Saves plastic. Chosen from the weight you picked.', 'holes solid load weight'],
 
@@ -115,7 +116,7 @@ const L = {
   safe_edge_r: ['walls', 'Rounding of the other edges', 'With rounded edges only.', 'radius', { r: [1, 3.5, 0.25] }],
 
   joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'Start' }],
-  lever_marks: ['names', 'Unlock levers on the sliders', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
+  lever_marks: ['names', 'Unlock levers', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
   assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'Start' }],
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
@@ -158,7 +159,7 @@ function of(p) {
 const range = p => (L[p.name] && L[p.name][4] && L[p.name][4].r) || (p.min !== undefined ? [p.min, p.max, p.step] : null);
 // single parts for the STL list
 const PARTS = {
-  drawer_floor: 'BOTTOM DRAWER', drawer_side_left: 'LEFT DRAWER', drawer_side_right: 'RIGHT DRAWER', drawer_back: 'BACK DRAWER', drawer_face: 'FRONT DRAWER',
+  drawer_floor: 'BOTTOM DRAWER', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'LEFT DRAWER', drawer_side_right: 'RIGHT DRAWER', drawer_back: 'BACK DRAWER', drawer_face: 'FRONT DRAWER',
   slider_left: 'LEFT SLIDER', slider_right: 'RIGHT SLIDER', cabinet_side_left: 'LEFT CABINET', cabinet_side_right: 'RIGHT CABINET', cabinet_top: 'TOP CABINET', cabinet_bottom: 'BOTTOM CABINET', cabinet_back: 'BACK CABINET',
   labels: 'All labels', labels_plate: 'All labels, without the words', labels_text: 'Only the words of the labels', handle: 'One fold-out drawer handle', handles: 'All fold-out drawer handles',
   carry_handle: 'CARRY HANDLE', ch_dowel: 'HANDLE PIN', ch_dowels: 'HANDLE PIN, both', tpu_feet: 'All feet (TPU)', cabinet_bottom_feet: 'Feet for printing with the bottom (TPU)',

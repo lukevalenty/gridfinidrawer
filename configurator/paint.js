@@ -12,7 +12,7 @@ const TEXT = '10100', SEEN = 1.8, BASE = F.TYPES[0].id, BED = Object.keys(F.PRIN
 // body: the filament it starts with (feet: the printer's first TPU, in black); t: false: carries no text; like: takes that group's color until it gets its own
 const GROUPS = [
   { k: 'cabinet', name: 'Cabinet', body: '10105', u: true },
-  { k: 'drawer', name: 'Drawers', body: '10604' },
+  { k: 'drawer', name: 'Drawers', body: '10604', u: true },
   { k: 'slider', name: 'Sliders', body: '10104', u: true },
   { k: 'label', name: 'Drawer labels', body: '10100' },
   { k: 'handles', name: 'Drawer handles', body: '10604', like: 'drawer', t: false },
@@ -29,14 +29,15 @@ const PIECES = [
   P('cabinet_top', 'cabinet', 'Top Cabinet', '3a3d43', 'f2f2e3', 'f2f2ec'), P('cabinet_bottom', 'cabinet', 'Bottom Cabinet', '3a3d44', 'f2f2e4'), P('cabinet_back', 'cabinet', 'Back Cabinet', '3a3d45', 'f2f2e5'),
   P('drawer_face', 'drawer', 'Front Drawer', '4a5fc1', 'f2f2e6'), P('drawer_side_left', 'drawer', 'Left Drawer', '4a5fc2', 'f2f2e7'), P('drawer_side_right', 'drawer', 'Right Drawer', '4a5fc3', 'f2f2e8'),
   P('drawer_back', 'drawer', 'Back Drawer', '4a5fc4', 'f2f2e9'), P('drawer_floor', 'drawer', 'Bottom Drawer', '4a5fc5', 'f2f2ea'),
+  P('drawer_body', 'drawer', 'Drawer Body', '4a5fc7', undefined, 'f2f2ed'),
   P('slider_left', 'slider', 'Left Slider', 'd9d4c7', '1b1b1b', '1b1b1e'), P('slider_right', 'slider', 'Right Slider', 'd9d4c8', '1b1b1c', '1b1b1f'),
   P('labels', 'label', 'Drawer labels', 'f2f2ee', '1b1b1d'), P('handles', 'handles', 'Drawer handles', '4a5fc6'),
   P('carry_handle', 'carry_handle', 'Carry handle', 'e8a33a'), P('ch_dowel', 'ch_dowel', 'Handle pins', '9aa0a6'),
   P('lock_bar', 'lock_bar', 'Lock bar', 'c0392b', undefined, 'f2f2eb'), P('lock_portal', 'lock_portal', 'Lock frame', 'e2b13c'),
   P('feet', 'feet', 'Feet', '2c2c2c'), P('joining', 'joining', 'Joining keys', 'e0a030'),
 ];
-const FRONTS = 8;         // the most drawers a cabinet has
-for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('drawer_face_' + n, 'drawer', `Front Drawer ${n + 1}`, '4a5fd' + n, 'f2f1e' + n), of: 'drawer_face', n });
+const { MOST: FRONTS, frontTag } = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;         // the most drawers a cabinet has
+for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('drawer_face_' + n, 'drawer', `Front Drawer ${n + 1}`, frontTag(n, 0), frontTag(n, 1), frontTag(n, 2)), of: 'drawer_face', n });
 const front = n => 'drawer_face_' + n;
 const piece = k => PIECES.find(p => p.k === k), group = k => GROUPS.find(g => g.k === k);
 const familyTypes = (bed, fam) => F.typesFor(bed, fam === 'TPU').filter(t => t.family === fam).map(t => t.id);

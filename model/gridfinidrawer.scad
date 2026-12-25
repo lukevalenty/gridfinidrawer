@@ -10,7 +10,7 @@
 // the part that receives it subtracts the matching socket from the same placement.
 
 /* [Part] */
-part = "assembly"; // [assembly, drawer_floor, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, release_key, lock_portal, lock_bar, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
+part = "assembly"; // [assembly, drawer_floor, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, release_key, lock_portal, lock_bar, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
 // Export single parts in their print orientation, on the bed (off = in assembly position)
 print_layout = true;
 // Which drawer (0 = bottom) single drawer parts are exported for, when drawers differ in height
@@ -23,7 +23,7 @@ drawer_open = 0; // [0:1:400]
 grid_unit = 42;
 grid_width = 4; // [1:1:8]
 grid_depth = 4; // [2:1:8]
-num_drawers = 3; // [1:1:8]
+num_drawers = 3; // [1:1:28]
 
 /* [Drawer height] */
 // Size the drawers for Gridfinity bins this many height units tall (7 mm per unit)
@@ -96,6 +96,10 @@ drawer_slides = "sliders"; // [sliders:With sliders, simple:Simple without slide
 drawer_slides_each = [];
 // Simple drawers: stop when two thirds open; pressing the two levers on the drawer's sides lets it out
 simple_stop = true;
+// A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; everything in one piece; or five parts (lib/one_piece.scad)
+simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece, parts:Five parts]
+// Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later
+wall_takes_both = true;
 // Thickness of the slider bar (half rides in the drawer side, half in the cabinet wall)
 slider_thickness = 5.6;   // whole 0.2 mm layers
 // Gap between a drawer side and the cabinet wall
@@ -237,7 +241,7 @@ include <lib/one_layer_sizes.scad>       // one-layer drawers: units under 1
 function drawer_units(k) = let (v = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units, s = v == "slim" ? min(ol_kind_of(k), 2) : is_string(v) ? search([v], th_names)[0] : [], o = is_string(v) ? search([v], ol_names)[0] : [], u = is_num(v) ? v : is_num(s) ? s + 1 : bin_units)
     is_num(o) ? ol_code(o, k) : v == "one layer" ? ol_code(ol_kind_of(k), k) : u < 4 ? floor(u) + (k == num_drawers - 1 || th_locked(k) ? 0.25 : 0) + (k == 0 ? 0.5 : 0) : u;
 // (drawer lock: a 24.2 mm drawer right under an ordinary one, or under a one-layer drawer without sliders, gets the highest one's front, 3 mm taller: its finger needs solid leg where the other one has its window)
-function th_locked(k) = lk_on() && k < num_drawers - 1 && (drawer_units(k + 1) >= 4 || ol_simple(drawer_units(k + 1)));
+function th_locked(k) = lk_on() && k < num_drawers - 1 && (!du_ol(k + 1) && !du_th(k + 1) || du_ols(k + 1));
 // the different heights among the drawers, and which of them each drawer has: what depends on the height is worked out once for each
 du_all = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k)) if (len([for (i = [0 : 1 : k - 1]) if (drawer_units(i) == u) 1]) == 0) u];
 du_of = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k)) [for (i = [0 : len(du_all) - 1]) if (du_all[i] == u) i][0]];
@@ -378,20 +382,22 @@ include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
 include <lib/joints_drawer.scad>
 include <lib/bottoms.scad>
+include <lib/one_piece.scad>
 include <lib/slim.scad>
 include <lib/one_layer.scad>
 include <lib/one_layer_lock.scad>
 include <lib/view_light.scad>
 
-module jm_marks(name) { if (!ol_own(name)) jm_drawer(name); jm_cabinet(name); }
+module jm_marks(name) { if (!ol_own(name) && !op()) jm_drawer(name); jm_cabinet(name); }
 // joint_marks = color: the second colour's body, flush with the part, e.g. part "drawer_floor_jmarks"
 jm_parts = ["drawer_floor", "drawer_side_left", "drawer_side_right", "drawer_back", "drawer_face", "cabinet_side_left", "cabinet_side_right", "cabinet_top", "cabinet_bottom", "cabinet_back", "slider_left", "slider_right"];
+// (a simple drawer's body stands: a name in color on its back would cost a change of filament in 22 layers, so it is always engraved)
 // what: "names" (what one needs to put it together), "lever" (what one needs to use it) or "all"
 module jm_ink(name, what = "all") if ((jm_ink && what != "lever") || (lv_ink && what != "names")) intersection() { let ($jm_off = true) part_asm(name);
     union() { if (jm_ink && what != "lever") { jm_marks(name); words(name); if (ol_wall(name)) ol_wall_words(name == "cabinet_side_right"); } if (what != "names") lever_ink(name); } }
 function ol_wall(name) = (name == "cabinet_side_left" || name == "cabinet_side_right") && ol_any() && ol_wall_named();      // the wall's name is on a shelf over a one-layer drawer
 // Second colour only: the front release lever, an arrow down and an open padlock (lib/lever_mark.scad)
-module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); }
+module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); if (name == "drawer_body" || name == "drawer_floor" && op()) op_lever_mark(); }
 // The words of a part (lib/line_words.scad), as what is cut out of it: engraved 0.6 deep (sliders 0.4), or 0.4 deep for the second colour
 module words(name) if (assembly_marks && !$jm_off) if (ol_own(name)) ol_words(name); else if (th_own(name)) th_words(name); else model_words(name, is_undef($drawer_index) ? 0 : $drawer_index, "one", jm_ink ? 0.4 : undef);
 
@@ -488,7 +494,7 @@ module gf_pocket() {
     if (open_pockets) hull() { lvl(2.85, top - 4.65); lvl(2.85, covered_drawers ? -floor_skirt + floor_skin : closed_floor ? 0.6 : -1); }
 }
 
-module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor"); } else if (th_()) th_tray(); else {
+module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor"); } else if (th_()) th_tray(); else if (op()) op_body(); else {
     difference() {
         union() {
             if (!bt_grid()) bt_body(); else difference() {
@@ -587,7 +593,7 @@ module face_blank() {
     }
 }
 
-module drawer_face() if (ol_()) {} else if (th_()) th_face(); else {
+module drawer_face() if (ol_()) {} else if (th_()) th_face(); else if (op()) { if (!op_one()) op_face(); } else {
     difference() {
         face_blank();
         xd_face_cut();
@@ -601,22 +607,24 @@ module drawer_face() if (ol_()) {} else if (th_()) th_face(); else {
 // The assembled view shows the second color too (names, front levers). Every piece has a color of its own, a hair apart from its neighbors:
 // by it the configurator knows the piece and can paint it (configurator/paint.js holds the same table). pc: the piece, pt: its text, pu: its symbols for use
 pc_all = [["cabinet_side_left", "#3a3d41", "#f2f2e1"], ["cabinet_side_right", "#3a3d42", "#f2f2e2"], ["cabinet_top", "#3a3d43", "#f2f2e3"], ["cabinet_bottom", "#3a3d44", "#f2f2e4"], ["cabinet_back", "#3a3d45", "#f2f2e5"],
-    ["drawer_face", "#4a5fc1", "#f2f2e6"], ["drawer_side_left", "#4a5fc2", "#f2f2e7"], ["drawer_side_right", "#4a5fc3", "#f2f2e8"], ["drawer_back", "#4a5fc4", "#f2f2e9"], ["drawer_floor", "#4a5fc5", "#f2f2ea"],
+    ["drawer_face", "#4a5fc1", "#f2f2e6"], ["drawer_side_left", "#4a5fc2", "#f2f2e7"], ["drawer_side_right", "#4a5fc3", "#f2f2e8"], ["drawer_back", "#4a5fc4", "#f2f2e9"], ["drawer_floor", "#4a5fc5", "#f2f2ea"], ["drawer_body", "#4a5fc7", "#f2f2ed"],
     ["slider_left", "#d9d4c7", "#1b1b1b"], ["slider_right", "#d9d4c8", "#1b1b1c"], ["labels", "#f2f2ee", "#1b1b1d"], ["handles", "#4a5fc6", "#f2f2ee"], ["lock_bar", "#c0392b", "#f2f2eb"]];
-// each drawer's front has a color of its own: #4a5fd0 for the bottom drawer, d1 for the next ...; its text #f2f1e0, e1 ...
-function pc_front(n) = (n == "drawer_face" || n == "drawer_floor" && ol_()) && !is_undef($drawer_index);      // (a one-layer drawer is one piece: front and all)
-function pc(n) = pc_front(n) ? str("#4a5fd", $drawer_index) : pc_all[search([n], pc_all)[0]][1];
-function pt(n) = pc_front(n) ? str("#f2f1e", $drawer_index) : pc_all[search([n], pc_all)[0]][2];
-pu_all = [["slider_left", "#1b1b1e"], ["slider_right", "#1b1b1f"], ["cabinet_top", "#f2f2ec"], ["lock_bar", "#f2f2eb"]];
+// each drawer's front has a color of its own: #4a5fd0 for the bottom drawer, d1 for the next ... from the 11th on #4a6110, 11 ...; its text #f2f1e0, e1 ... #f2f010, 11 ... (paint.js: tag)
+function pc_front(n) = (n == "drawer_face" || n == "drawer_floor" && (ol_() || op() && op_one())) && !is_undef($drawer_index);      // (a one-layer drawer is one piece: front and all)
+function pc(n) = pc_front(n) ? str($drawer_index < 10 ? "#4a5fd" : "#4a61", $drawer_index) : pc_all[search([n == "drawer_floor" && op() ? "drawer_body" : n], pc_all)[0]][1];
+function pt(n) = pc_front(n) ? str($drawer_index < 10 ? "#f2f1e" : "#f2f0", $drawer_index) : pc_all[search([n], pc_all)[0]][2];
+pu_all = [["slider_left", "#1b1b1e"], ["slider_right", "#1b1b1f"], ["drawer_floor", "#f2f2ed"], ["cabinet_top", "#f2f2ec"], ["lock_bar", "#f2f2eb"]];
 function pu(n) = pu_all[search([n], pu_all)[0]][1];
 module ink_view(n) if (vl) { vl_up(1) names_view(n); vl_up(2) lever_view(n); } else { names_view(n); lever_view(n); }
-module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
-module names_view(n) if (jm_ink && assembly_marks) color(pt(n)) if (vl) vl_ink(n); else
+module lever_view(n) if (lv_ink && n == "drawer_floor" && op()) color(pu(n)) intersection() { op_lr() op_rocker(); op_lever_mark(); }
+    else if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
+module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op())) color(pt(n)) if (vl) vl_ink(n); else
     if (joint_dots || th_own(n) || ol_own(n) || ol_wall(n) || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
 module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) vl_part(n); else part_asm(n); ink_view(n); }
 module drawer() {
-    vp(4) piece("drawer_floor");
-    vp(5) {
+    if (op()) { vp(4) piece("drawer_floor"); if (!op_one()) vp(5) { piece("drawer_face"); if (hs() == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle); } }
+    else vp(4) piece("drawer_floor");
+    if (!op()) vp(5) {
         for (n = ["drawer_side_left", "drawer_side_right", "drawer_back", "drawer_face"]) piece(n);
         if (hs() == "flip_pull" && fp_ok() && !ol_()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle);
     }
@@ -634,6 +642,7 @@ module cabinet_side_body() {
             polygon([[-1, -1], [1, -1], [-1, 1]]);
         for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) translate([x_in, 0, drawer_z(k) - ol_drop()]) { ol_wall_cut(); if (!lk_on()) ok_pocket(); } else {
             zc = drawer_z(k) + slide_z();
+            op_wall_cut();
             // groove on the inner face: open at the front with a flared lead-in, closed at the back (the slider's back stop)
             place([x_in, -1, zc], neg(X), Z, Y) linear_extrude(gd + 1 + fit) groove_2d();
             // flared lead-in: no lips at the very front, widening 3 mm each way, narrowing to the groove mouth
@@ -826,6 +835,7 @@ function m_rot_x(a) = [[1, 0, 0, 0], [0, cos(a), -sin(a), 0], [0, sin(a), cos(a)
 function m_tr(v) = [[1, 0, 0, v[0]], [0, 1, 0, v[1]], [0, 0, 1, v[2]], [0, 0, 0, 1]];
 function print_pose(name) =
     name == "drawer_floor"       ? m_tr([0, 0, ol_() ? ol_drop() : th_() ? -th_tz : floor_skirt]) :
+    name == "drawer_body"        ? m_tr([-cab_x0, 0, -op_z0()]) :                         // as it stands
     name == "drawer_side_left"   ? m_rot_y(90) * m_tr([th_() ? -th_s : 0, 0, -side_z0]) :                 // inner face (x = 0) down
     name == "drawer_side_right"  ? m_rot_y(-90) * m_tr([-gw + (th_() ? th_s : 0), 0, -side_z0]) :              // inner face (x = gw) down
     name == "drawer_back"        ? m_rot_x(90) * m_tr([0, -gd, -side_z0]) :         // inner face (y = gd) down
@@ -845,6 +855,7 @@ module posed(name) if (print_layout) multmatrix(print_pose(name)) children(); el
 // Any part in its assembly position, by name.
 module part_asm(name) {
     if (name == "drawer_floor") drawer_floor();
+    else if (name == "drawer_body") op_body();
     else if (name == "drawer_side_left") drawer_side();
     else if (name == "drawer_side_right") drawer_side(right = true);
     else if (name == "drawer_back") drawer_back();
@@ -882,6 +893,7 @@ else in_drawer(export_drawer) export_part(part);
 // Single parts. Drawer parts are built for drawer `export_drawer`.
 module export_part(part) {
 if (part == "drawer_floor") posed(part) drawer_floor();
+else if (part == "drawer_body") posed(part) op_body();
 else if (part == "drawer_side_left") posed(part) drawer_side();
 else if (part == "drawer_side_right") posed(part) drawer_side(right = true);
 else if (part == "drawer_back") posed(part) drawer_back();
@@ -896,7 +908,7 @@ else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
-    for (n = ["slider_left", "slider_right"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
+    for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
     handles_part(part);
     labels_part(part);
     stacking_part(part);

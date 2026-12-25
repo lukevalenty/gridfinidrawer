@@ -209,7 +209,7 @@ const SETTINGS = [
   ['flat_floor_thickness', { from: 0, step: 0.2 }],
   ['handle_style_each', { each: ['original','flip_pull','none'] }],
   ['one_layer_groove', ['round','ridges']],
-  // room for the larger drawers without sliders in one or two pieces (Drawers.BUILDS). When the model has them: add a new table to DEFAULTS below with both
+  // the larger drawers without sliders in one or two pieces (Drawers.BUILDS)
   ['simple_drawer_build', ['body_front','one_piece','parts']],
   ['wall_takes_both', 'yesno'],
 ];
@@ -228,6 +228,13 @@ const PLACES = [
   'piece.drawer_face_4.body', 'piece.drawer_face_4.text', 'piece.drawer_face_5.body', 'piece.drawer_face_5.text', 'piece.drawer_face_6.body',
   'piece.drawer_face_6.text', 'piece.drawer_face_7.body', 'piece.drawer_face_7.text',
   'use.all', 'use.slider', 'use.cabinet', 'use.lock_bar', 'piece.slider_left.use', 'piece.slider_right.use', 'piece.cabinet_top.use', 'piece.lock_bar.use',
+  // 25 December, later: the 9th to the 28th drawer
+  'piece.drawer_face_8.body', 'piece.drawer_face_8.text', 'piece.drawer_face_9.body', 'piece.drawer_face_9.text', 'piece.drawer_face_10.body', 'piece.drawer_face_10.text', 'piece.drawer_face_11.body', 'piece.drawer_face_11.text',
+  'piece.drawer_face_12.body', 'piece.drawer_face_12.text', 'piece.drawer_face_13.body', 'piece.drawer_face_13.text', 'piece.drawer_face_14.body', 'piece.drawer_face_14.text', 'piece.drawer_face_15.body', 'piece.drawer_face_15.text',
+  'piece.drawer_face_16.body', 'piece.drawer_face_16.text', 'piece.drawer_face_17.body', 'piece.drawer_face_17.text', 'piece.drawer_face_18.body', 'piece.drawer_face_18.text', 'piece.drawer_face_19.body', 'piece.drawer_face_19.text',
+  'piece.drawer_face_20.body', 'piece.drawer_face_20.text', 'piece.drawer_face_21.body', 'piece.drawer_face_21.text', 'piece.drawer_face_22.body', 'piece.drawer_face_22.text', 'piece.drawer_face_23.body', 'piece.drawer_face_23.text',
+  'piece.drawer_face_24.body', 'piece.drawer_face_24.text', 'piece.drawer_face_25.body', 'piece.drawer_face_25.text', 'piece.drawer_face_26.body', 'piece.drawer_face_26.text', 'piece.drawer_face_27.body', 'piece.drawer_face_27.text',
+  'piece.drawer_body.body', 'piece.drawer_body.use', 'use.drawer',            // simple drawers in one or two pieces
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(
@@ -286,6 +293,8 @@ DEFAULTS.push({ ...DEFAULTS[0], auto: 12 });            // 24 December, evening:
 DEFAULTS.push({ ...DEFAULTS[0], auto: 14 });            // and so can the lower drawer walls and the closed floor
 DEFAULTS.push({ ...DEFAULTS[0], auto: 15,               // 25 December: a flat floor's thickness too; and the new choices of every drawer
   settings: { ...DEFAULTS[0].settings, drawer_slides: 'sliders', drawer_slides_each: [], simple_stop: true, drawer_bottom: 'gridfinity', drawer_bottoms: [], divider_layouts: [], divider_height: 0, divider_scoops: true, handle_style_each: [], one_layer_groove: 'round' } });
+// 25 December, later: simple drawers are a body and a front. Links from before do not say how theirs were made, so they get today's way (five parts were the only one then)
+DEFAULTS.push({ ...DEFAULTS[3], settings: { ...DEFAULTS[3].settings, simple_drawer_build: 'body_front', wall_takes_both: true } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

@@ -80,7 +80,7 @@ function facts(what) {
   attempt(() => {
     const L = G.drawers(), kind = { thin: 'thin', slim: 'slim' }, bottom = { gridfinity: 'Gridfinity bottom', flat: 'flat bottom', dividers: 'compartments', pencils: 'lanes for pencils', pens: 'lanes for pens', thin_markers: 'lanes for thin markers', markers: 'lanes for markers' }, pull = { original: 'handle', flip_pull: 'fold-out handle', none: 'no handle' };
     f.about.push(`${G.value('grid_width')} wide, ${G.value('grid_depth')} deep, ${n} drawer${n > 1 ? 's' : ''}, for ${G.state.use === 'carry' ? 'a carry case' : 'a desk or bench'}, ${Fit.LOADS[G.state.load].name.split(':')[0].replace(/^U/, 'u')} in each drawer, printer ${bed || 'not chosen'}`);
-    L.forEach((d, k) => f.about.push(`Drawer ${k + 1}${n > 1 && !k ? ' (bottom)' : ''}: ${kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}` : ''}`));
+    L.forEach((d, k) => f.about.push(`Drawer ${k + 1}${n > 1 && !k ? ' (bottom)' : ''}: ${kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}${{ body_front: ', body and front', one_piece: ', all in one piece', parts: ', five parts' }[d.made] || ''}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}` : ''}`));
   });
   f.changed = attempt(() => G.changed(), []); if (attempt(() => G.state.join, false)) f.changed.push('Keys to join cabinets: on');
   f.experimental = attempt(() => root.Experimental.used(G.value, G.state.join).map(x => x.name), []);

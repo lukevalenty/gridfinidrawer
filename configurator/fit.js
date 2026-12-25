@@ -111,7 +111,7 @@ function limits(bed, get) {
   const width = max(8, 1, x => flat(sizes(get, x, 1, 1, 4))), ww = Math.min(w, width);
   const depth = max(8, 1, x => flat(sizes(get, ww, x, 1, 4))), dd = Math.min(d, depth);
   const tall = (nn, uu) => { const s = sizes(get, ww, dd, nn, uu); return fits(bed, s.side) && fits(bed, s.back); };
-  const drawers = max(8, 1, x => tall(x, u));
+  const drawers = max(Drawers.MOST, 1, x => tall(x, u));
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x)) };
 }
 const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, sizes, fits, colorFits, limits };

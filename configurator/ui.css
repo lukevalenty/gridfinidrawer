@@ -91,6 +91,16 @@ input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--acce
 .drow.sel{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--accent-ink);z-index:1;position:relative}
 .drow button{background:rgba(255,255,255,.93);color:#15171b;border-color:rgba(0,0,0,.25);padding:0}
 .drow .rm svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;vertical-align:middle}
+.dgroup{display:grid;grid-template-columns:minmax(0,1fr) 138px 58px;gap:8px;align-items:center;padding:8px 6px 8px 9px;border-radius:4px;background:var(--panel);color:var(--ink)}
+.dgroup.sel{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--accent-ink);z-index:1;position:relative}
+.dgroup .gt{display:flex;gap:9px;align-items:stretch;min-width:0}
+.dgroup .gt i{flex:none;width:12px;min-height:38px;border-radius:3px;outline:1px solid rgba(0,0,0,.25)}
+.dgroup b{display:block;line-height:1.2;font-size:15px}
+.dgroup small{display:block;color:var(--mute);font-size:13px}
+.dgroup input{width:100%;min-width:0;text-align:center;font-weight:700;padding-inline:2px;-moz-appearance:textfield;appearance:textfield}
+.dgroup input::-webkit-inner-spin-button{appearance:none;margin:0}
+.dgroup .fold{padding:0 2px;font-size:14px}
+.drow.inband{margin-left:12px}
 .fact{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
 #closed{text-align:right;font-weight:600}
 #closed small{display:block;font-weight:400;color:var(--mute);font-size:13.5px}
@@ -205,6 +215,7 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
   .card svg{width:34px;height:32px}
   .two{gap:10px}
   .drow{grid-template-columns:minmax(0,1fr) 134px 44px;gap:5px;padding-left:6px}
+  .dgroup{grid-template-columns:minmax(0,1fr) 134px 54px;gap:5px;padding-left:6px}
 }
 .typing #panes{padding-bottom:60vh}
 button.off{opacity:.45;cursor:default}

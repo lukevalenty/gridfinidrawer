@@ -56,8 +56,8 @@ links.forEach(({ link, opens }, i) => {
   const standIn = (k, v) => (Design.GONE.options[k] || {})[v] ?? Design.GONE.printers[v] ?? v;
   const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
   diff(opens, { ...now, hidden: { ...now.shows, ...now.hidden } }, '');      // (a hidden setting may belong to the visible ones by now)
-  // (links from before the symbols had a color of their own: they look like the text)
-  for (const p of Paint.PIECES) if (p.use && !((p.k + '.use') in opens.filaments) && now.filaments[p.k + '.use'] !== now.filaments[p.k + '.text']) wrong.push(`link ${i + 1}: the symbols of ${p.k} no longer have the color of its text`);
+  // (links from before the symbols had a color of their own: they look like the text. A piece that came later than the link is no matter)
+  if (!Object.keys(opens.filaments).some(k => /\.use$/.test(k))) for (const p of Paint.PIECES) if (p.use && !((p.k + '.use') in opens.filaments) && now.filaments[p.k + '.use'] !== now.filaments[p.k + '.text']) wrong.push(`link ${i + 1}: the symbols of ${p.k} no longer have the color of its text`);
 });
 
 if (process.argv.includes('--add') && !wrong.length) {
@@ -72,7 +72,8 @@ if (process.argv.includes('--add') && !wrong.length) {
       if (['num_drawers', 'drawer_bin_units', 'label_texts'].includes(p.name)) continue;
       params[p.name] = p.options ? p.options[(i + j) % p.options.length].value : typeof v === 'boolean' ? !v : typeof v === 'number' ? D.sane(p, +(r ? r[0] + Math.round((r[1] - r[0]) / (r[2] || 0.1) * (0.2 + (i % 7) / 10)) * (r[2] || 0.1) : v * 1.25 + 0.05).toFixed(4)) : Array.isArray(v) ? v.map(x => typeof x === 'number' ? x + 1 : x) : v + ' ';
     }
-    const n = 8 - i % 3; params.num_drawers = n; params.label_texts = Array.from({ length: n }, (_, k) => word(i + k)); params.drawer_bin_units = Array.from({ length: n }, (_, k) => 4 + (i + k * 3) % 17);
+    const n = i % 7 === 3 ? 28 : 8 - i % 3;      // (some with many thin drawers)
+     params.num_drawers = n; params.label_texts = Array.from({ length: n }, (_, k) => word(i + k)); params.drawer_bin_units = Array.from({ length: n }, (_, k) => n > 8 && k % 7 ? 'one layer' : 4 + (i + k * 3) % 17);
     for (let k = 0; k < Math.ceil(places.length / 6); k++) {
       const [a, g, w] = places[(i * 5 + k) % places.length].split('.'), feet = g === 'feet', c = feet ? tpu[t++ % tpu.length] : hard[h++ % hard.length];
       if (a === 'piece') (paint.piece[g] = paint.piece[g] || {})[w] = c; else paint[a][g] = c;

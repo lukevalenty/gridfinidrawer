@@ -182,12 +182,14 @@ module label_insert_in_place() if (label_holder) {
 // ---------------------------------------------------------------- printable parts
 // All labels laid out flat for printing, bottom drawer's first (front row).
 // print-plate row of drawer i's label (labels differ in height when drawers do)
-function lbl_row_y(i) = i <= 0 ? 0 : lbl_row_y(i - 1) + (let ($u = drawer_units(i - 1)) lbl_h()) + lbl_lip + 4;
+lbl_rows = 10;                       // so many in a column, then the next one beside it
+lbl_col_x = max([for (i = [0 : num_drawers - 1]) let ($u = drawer_units(i)) lbl_w()]) + 5;
+function lbl_row_y(i) = i % lbl_rows == 0 ? 0 : lbl_row_y(i - 1) + (let ($u = drawer_units(i - 1)) lbl_h()) + lbl_lip + 4;
 function lbl_which() = only_drawer < 0 ? [for (i = [0 : num_drawers - 1]) i] : [only_drawer];
 module labels_part(name) {
     if (!label_holder && (name == "labels" || name == "labels_plate" || name == "labels_text"))
         echo("labels: label_holder is off, so there are no labels to print");
-    else if (name == "labels") for (i = lbl_which()) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_insert(lbl_text(i));
-    else if (name == "labels_plate") for (i = lbl_which()) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_plate(lbl_text(i));
-    else if (name == "labels_text") for (i = lbl_which()) in_drawer(i) translate([0, lbl_row_y(i) + lbl_lip, 0]) label_text_body(lbl_text(i));
+    else if (name == "labels") for (i = lbl_which()) in_drawer(i) translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_insert(lbl_text(i));
+    else if (name == "labels_plate") for (i = lbl_which()) in_drawer(i) translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_plate(lbl_text(i));
+    else if (name == "labels_text") for (i = lbl_which()) in_drawer(i) translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_text_body(lbl_text(i));
 }

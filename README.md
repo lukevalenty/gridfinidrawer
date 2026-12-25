@@ -10,22 +10,24 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 ## Features
 
-- Cabinets from 1 to 8 grid units wide and 2 to 8 deep, with up to 8 drawers. The drawers can differ in height. The printer's bed sets the practical limit.
+- Cabinets from 1 to 8 grid units wide and 2 to 8 deep, with up to 28 drawers. The drawers can differ in height. The printer's bed sets the practical limit.
 - Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
 - Drawer slides with stops, and levers to take a drawer out.
-- Thin drawers for one layer of pencils, 11 mm each, with or without sliders.
+- Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, fold-out drawer pulls, and soft TPU feet that also let cabinets stack.
 - Labels with raised or engraved text.
 - A print planner for several printers: one file per printer, a timeline, and what an extra spool would save.
 - Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
-- A configurator with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.
+- A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.
+
+![The Drawers tab: two ordinary drawers and three pencil drawers in one cabinet](docs/images/pencil-drawers.jpg)
 
 ### Experimental features
 
 These are in the configurator, but no test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
-- Drawers without sliders, 4 units and higher
+- Drawers without sliders, 4 units and higher: as a body with a click-on front, all in one piece, or in five parts
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)

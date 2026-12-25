@@ -77,7 +77,7 @@ function build() {
   if (names) $('swatches').append(lead('text', 'Names for putting it together', words ? 'For the drawer labels too, unless you pick another below.' : 'Unless you pick another below.'));
   const table = make('div'); table.setAttribute('role', 'table'); table.setAttribute('aria-label', 'Colors of the parts');
   table.append(head(), ...groups.map(g => row('group', g.k, g.name, text(has(g))))); $('swatches').append(table);
-  const marked = [['slider', 'Slider levers'], ['cabinet', 'Lock symbols'], ['lock_bar', 'Lock symbols']].filter(([g]) => Paint.PIECES.some(p => p.g === g && (seen.get(p.k) || {}).use));
+  const marked = [['slider', 'Slider levers'], ['drawer', 'Drawer levers'], ['cabinet', 'Lock symbols'], ['lock_bar', 'Lock symbols']].filter(([g]) => Paint.PIECES.some(p => p.g === g && (seen.get(p.k) || {}).use));
   if (marked.length) $('swatches').append(lead('use', 'Symbols for everyday use', names ? 'Same as the names until you pick one.' : 'Unless you pick another below.'), ...(marked.length > 1 ? marked.map(([g, n]) => useRow('group', g, n)) : []));
   const fronts = n > 1 ? Paint.PIECES.filter(p => p.of && p.n < n && seen.has(p.k)).reverse() : [];      // the top drawer first, as in the cabinet
   $('fronts').append(...fronts.map(p => row('piece', p.k, G.drawerName(p.n), !!seen.get(p.k).text))); $('frontsbox').hidden = !fronts.length;

@@ -3,7 +3,7 @@
 /* [Hidden] */
 function slides_of(k) = k < len(drawer_slides_each) && drawer_slides_each[k] != "" ? drawer_slides_each[k] : drawer_slides;
 function bottom_of(k) = k < len(drawer_bottoms) && drawer_bottoms[k] != "" ? drawer_bottoms[k] : drawer_bottom;
-function hs() = is_undef($drawer_index) ? handle_style : pull_of($drawer_index);      // the pull of the drawer being built
+function hs() = is_undef($drawer_index) ? handle_style : op() && op_one() ? "original" : pull_of($drawer_index);      // the pull of the drawer being built (a drawer in one piece with its front has the original one)
 function pull_of(k) = k < len(handle_style_each) && handle_style_each[k] != "" ? handle_style_each[k] : handle_style;
 // Inside, a unit value under 1: 0.1 pencils, 0.2 thin markers, 0.3 markers, 0.4 pens; + 0.001: the cabinet's highest drawer, + 0.002: its lowest, + 0.004: an ordinary or 24.2 mm
 // drawer is over it, + 0.008: no sliders, + 0.016: it has sliders and the drawer over it has none. These flags only place things in the cabinet: all one-layer drawers of a kind
@@ -22,8 +22,13 @@ function ol_bot(u) = ol_bit(u, 2);
 function ol_under(u) = ol_bit(u, 4);
 function ol_simple(u) = ol_bit(u, 8);
 function ol_simple_() = ol_simple(cur_u());
-function ol_code(i, k) = (i + 1) / 10 + (k == num_drawers - 1 ? 0.001 : 0) + (k == 0 ? 0.002 : 0) + (k < num_drawers - 1 && !ol(drawer_units(k + 1)) ? 0.004 : 0)
-    + (slides_of(k) == "simple" ? 0.008 : k < num_drawers - 1 && ol_simple(drawer_units(k + 1)) ? 0.016 : 0);
+// What drawer k is, from its setting alone. (Not from drawer_units(): that one asks about the drawer above, and two questions for every drawer would double the work with each of them.)
+function du_v(k) = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units;
+function du_ol(k) = let (v = du_v(k)) is_num(v) ? v < 1 : v == "one layer" || is_num(search([v], ol_names)[0]);
+function du_th(k) = let (v = du_v(k)) is_num(v) ? v >= 1 && v < 4 : v == "slim" || is_num(search([v], th_names)[0]);
+function du_ols(k) = du_ol(k) && slides_of(k) == "simple";      // one layer, no sliders
+function ol_code(i, k) = (i + 1) / 10 + (k == num_drawers - 1 ? 0.001 : 0) + (k == 0 ? 0.002 : 0) + (k < num_drawers - 1 && !du_ol(k + 1) ? 0.004 : 0)
+    + (slides_of(k) == "simple" ? 0.008 : k < num_drawers - 1 && du_ols(k + 1) ? 0.016 : 0);
 // height = 2.1 under the item + item + 0.3: 10.0 mm for pencils
 function ol_h(u) = ceil((ol_items[ol_kind(u) - 1] + 2.4) / 0.2 - 0.01) * 0.2;
 // 1 mm from its top edge to the floor above. (Other drawers' floors hang 0.8 lower.) The highest: the cabinet's top is the roof of the slider's groove, 0.2 more

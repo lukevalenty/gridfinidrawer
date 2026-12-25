@@ -87,7 +87,7 @@ const pieces = Render.Pieces(model, material);
 
 function showMesh(msg) {
   clearEdges();
-  pieces.show(msg); meshes = pieces.meshes;
+  pieces.show(msg); meshes = pieces.meshes; paintMeshes();      // (a drawer taken out: the pieces that stay can have another drawer's color now)
   if ($('edges').checked) buildEdges();
   const [mn, mx] = msg.box;
   const size = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
@@ -195,9 +195,12 @@ $('front').addEventListener('click', () => frame(!frontView || turned));
 
 // ---------------------------------------------------------------- controls
 function defaultOf(name) { const a = Fit.auto(state, rawValue); if (name in a) return a[name]; return rawDefault(name); }
-function rawDefault(name) { const p = defs.params.find(x => x.name === name); return p ? p.value : undefined; }
+let byName = null, byList = null;           // (asked many thousand times for a cabinet with many drawers)
+function rawDefault(name) { if (byList !== defs.params) { byList = defs.params; byName = new Map(); for (const p of byList) if (!byName.has(p.name)) byName.set(p.name, p); } const p = byName.get(name); return p ? p.value : undefined; }
 function rawValue(name) { return name in state.params ? state.params[name] : rawDefault(name); }   // without the automatic values
-function value(name) { return name in state.params ? state.params[name] : defaultOf(name); }
+function value(name) { return name === BUILD ? madeBy(value) : name in state.params ? state.params[name] : defaultOf(name); }
+// how simple drawers are made: what was chosen (rawValue), or the next way if the printer's bed is too small for it. The model, the list of parts and the picture all get this one
+const BUILD = 'simple_drawer_build', madeBy = (get, st = state) => Drawers.build(n => n === BUILD ? (n in st.params ? st.params[n] : rawDefault(n)) : get(n), s => Fit.fits(BEDS[st.bed], s));
 function isModified(p) { return p.name in state.params && JSON.stringify(state.params[p.name]) !== JSON.stringify(defaultOf(p.name)); }
 function numberStep(v) { const s = String(v); const i = s.indexOf('.'); return i < 0 ? 1 : Math.pow(10, -(s.length - i - 1)); }
 
@@ -413,7 +416,7 @@ function nextSteps() {
   const out = [], L0 = drawersOf(), bed = BEDS[state.bed], n = L0.length, low = lowest();
   const add = (o, st = {}) => {
     const s2 = { ...state, ...st, params: { ...state.params, ...o } }, all = { ...Fit.auto(s2, k => k in s2.params ? s2.params[k] : rawDefault(k)), ...s2.params };
-    const g = k => k in all ? all[k] : rawDefault(k), L = Fit.limits(bed, g);
+    const g = k => k in all ? all[k] : rawDefault(k); all[BUILD] = madeBy(g, s2); const L = Fit.limits(bed, g);
     if (g('grid_width') > L.width || g('grid_depth') > L.depth || g('num_drawers') > L.drawers || g('grid_width') < 1 || g('grid_depth') < 2 || g('num_drawers') < 1) return;
     out.push({ first: Object.keys(o).some(k => lastSet.includes(k)) ? 0 : 1, all });
   };
@@ -579,7 +582,7 @@ $('use').innerHTML = Object.entries(Fit.USES).map(([k, u]) => `<option value="${
 $('xbed').innerHTML = '<option value="" disabled>Choose your printer</option>' + Object.entries(BEDS).map(([k, b]) => `<option value="${k}">${esc(b.name)}</option>`).join('');
 $('load').innerHTML = Object.entries(Fit.LOADS).map(([k, l]) => `<option value="${k}">${esc(l.name)}</option>`).join('');
 // every setting that differs from the .scad's own defaults: the automatic ones, then the user's
-function settings() { return { ...Fit.auto(state, rawValue), ...state.params }; }
+function settings() { return { ...Fit.auto(state, rawValue), ...state.params, [BUILD]: value(BUILD) }; }
 // Bring the size within the printer's reach and say what changed.
 // The value of a setting if these were changed too (nothing is changed yet).
 function ifSet(over) {
@@ -836,7 +839,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   return c.toDataURL('image/jpeg', 0.8);
 }
 window.gfd = { on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
-  get exporting() { return exporting; }, get engine() { return engine; }, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
+  get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
   setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };

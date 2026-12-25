@@ -248,6 +248,7 @@ module vl_wall_body() let (x = cab_x0 + wt) {
         if (safe_edges) translate([cab_x0, 0, cab_z0 - panel_t - 1]) linear_extrude(cabinet_height + 2) polygon([[-1, -1], [1, -1], [-1, 1]]);
         place([x, -1, 0], neg(X), Z, Y) linear_extrude(gd + 1 + fit) for (k = [0 : num_drawers - 1]) in_drawer(k) translate([0, drawer_z(k) + slide_z()]) groove_2d();
         if (sk) for (k = [0 : num_drawers - 1]) in_drawer(k) translate([x, 0, drawer_z(k) + slide_z()]) sk_wall_mouth();
+        if (op_any) for (k = [0 : num_drawers - 1]) in_drawer(k) op_wall_cut();
     }
 }
 module vl_wall_rails() for (k = [0 : num_drawers - 1]) in_drawer(k) xw_rail() place([cab_x0 + wt - groove_depth, 0, drawer_z(k) + slide_z()], Y, Z, X) ts_wall_bump();
@@ -376,6 +377,7 @@ module vl_top_cut() if (carry_handle) { if (!ch_dw) top_panel_cut(); else { ch_t
 vl_special = len([for (u = du_all) if (u < 4) 1]) > 0;
 module vl_part(name) {
     if (th_() && search("drawer_", name) != [] && (name == "drawer_floor" || name == "drawer_side_left" || name == "drawer_side_right" || name == "drawer_back" || name == "drawer_face")) part_asm(name);
+    else if (op() && (name == "drawer_floor" || name == "drawer_face")) part_asm(name);
     else if (ol_() && (name == "drawer_floor" || name == "slider_left" || name == "slider_right") || vl_special && (name == "cabinet_side_left" || name == "cabinet_side_right" || name == "cabinet_top" || name == "cabinet_bottom" && drawer_units(0) < 4 || name == "cabinet_back")) part_asm(name);
     else if (name == "drawer_floor") vl_floor();
     else if (name == "drawer_side_left") vl_drawer_side(false);
