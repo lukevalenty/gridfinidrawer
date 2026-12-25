@@ -73,7 +73,7 @@ function heard(next) {
 }
 // a change made in the setup
 function send() {
-  keep(); side();
+  keep(); layout(); side();
   if (!view) { work(); return; }
   input = compose(input.parts); view.set(input);
 }
@@ -83,7 +83,7 @@ function closePlan() { if (view) { view.destroy(); view = null; } }
 async function work() {
   if (!on || !shown()) return;
   lead();
-  if (!me.rows.length) { closePlan(); wait('Choose your printers first.'); return; }
+  if (!me.rows.length) { closePlan(); return; }
   const plan = partsOf(), key = shape(plan);
   if (made.key !== key) {
     if (making) { if (making.key !== key) { making.stop = true; Engine.stop(); } return; }
@@ -153,8 +153,8 @@ function side() {
   if (!on) return;
   // the control that was in use stays in use: it is drawn again at the same spot
   const all = () => [...rooms.querySelectorAll('button,input,select')], had = all().indexOf(document.activeElement), kids = [];
-  const rowsChanged = () => { lead(); send(); };
-  kids.push(make('h3', '', 'My printers'));
+  const rowsChanged = () => { lead(); send(); }, none = !me.rows.length;
+  if (none) kids.push(make('h3', '', 'Which printers do you have?'), make('p', 'note', 'Start with one. You can add the others then, and you see what prints where and when it is done.')); else kids.push(make('h3', '', 'My printers'));
   for (const r of me.rows) {
     const d = make('div', 'pr'), top = make('div', 'row'), s = make('select'), three = make('div', 'three'), P = placesOf(r.bed);
     s.setAttribute('aria-label', 'Printer model'); s.append(...Object.entries(Fit.BEDS).map(([k, b]) => new Option(b.name, k))); s.value = r.bed;
@@ -168,8 +168,9 @@ function side() {
     three.append(field('Your name for it', n), c, q); d.append(top, three); kids.push(d);
   }
   const add = make('select'); add.id = 'addprinter'; add.setAttribute('aria-label', 'Add a printer');
-  add.append(new Option(me.rows.length ? '+ Add a printer' : 'Choose your printer', ''), ...Object.entries(Fit.BEDS).map(([k, b]) => new Option(b.name, k)));
+  add.append(new Option(none ? 'Choose a printer' : '+ Add a printer', ''), ...Object.entries(Fit.BEDS).map(([k, b]) => new Option(b.name, k)));
   add.addEventListener('change', () => { addRow(add.value); rowsChanged(); }); kids.push(add);
+  if (none) { set.open = true; $('plansum').textContent = 'No printer yet'; rooms.replaceChildren(...kids); return; }        // (the rest has nothing to work with yet)
   const note = leadNote(); if (note) kids.push(make('p', 'note', note));
   const cabs = make('div', 'cabs'); cabs.append(make('h3', '', 'How many cabinets?'), stepper('How many cabinets', me.cabinets, 1, 50, v => { me.cabinets = v; send(); })); kids.push(cabs);
   const codes = input ? [...new Set(input.parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)]))] : [];
@@ -185,7 +186,7 @@ function side() {
   const st = make('div', 'pair'); st.append(field('First plate starts at', timeBox(start, v => { start = v; send(); }))); kids.push(st);
   rooms.replaceChildren(...kids);
   const a = all()[had]; if (had >= 0 && a) a.focus({ preventScroll: true });
-  $('plansum').textContent = `${printers().map(p => p.name).join(', ') || 'No printer yet'}. ${me.cabinets} cabinet${me.cabinets > 1 ? 's' : ''}. ${me.awake ? 'Plates changed only some hours.' : 'Plates changed at any time.'}`;
+  $('plansum').textContent = `${printers().map(p => p.name).join(', ')}. ${me.cabinets} cabinet${me.cabinets > 1 ? 's' : ''}. ${me.awake ? 'Plates changed only some hours.' : 'Plates changed at any time.'}`;
 }
 // one more of a model that is there already only counts
 function addRow(bed) {
@@ -195,7 +196,8 @@ function addRow(bed) {
 
 const shown = () => UI.tab === 'Print';
 function layout() {
-  const now = on && shown(); document.body.classList.toggle('planning', now); $('planroom').hidden = !now; $('planset').hidden = !on;
+  const now = on && shown() && me.rows.length > 0;             // (before there is a printer the picture stays, and the Print tab asks for one)
+  document.body.classList.toggle('several', on); set.classList.toggle('first', !me.rows.length); document.body.classList.toggle('planning', now); $('planroom').hidden = !now; $('planset').hidden = !on;
   $('oneprinter').setAttribute('aria-pressed', String(!on)); $('several').setAttribute('aria-pressed', String(on));
   $('h-file').textContent = on ? 'Your print files' : 'Your print file';
 }

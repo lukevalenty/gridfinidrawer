@@ -79,6 +79,8 @@ input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--acce
 .card{display:flex;gap:10px;align-items:center;text-align:left;padding:9px 11px;min-height:64px;line-height:1.28;background:var(--panel)}
 .tall .card,.three .card{flex-direction:column;align-items:flex-start;gap:6px}
 .card svg{flex:none;width:44px;height:40px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.card img{flex:none;width:72px;height:54px;object-fit:contain;padding:3px;border-radius:7px;background:radial-gradient(120% 95% at 50% 35%,var(--s1) 0%,var(--s2) 100%)}
+#presets .card{padding:7px;gap:9px}
 .card .f{fill:color-mix(in srgb,var(--accent) 32%,transparent)}
 .card b{display:block;font-weight:600}
 .card small{display:block;color:var(--mute);font-size:13px}
@@ -108,12 +110,13 @@ input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--acce
 #cab.drag>.no{opacity:.38}
 .dragging,.dragging *{cursor:grabbing!important}
 @media(prefers-reduced-motion:reduce){#cab.drag>*{transition:none}}
-.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px 5px 6px;background:var(--panel);color:var(--ink);border-radius:4px;margin-top:2px}
+.tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;padding:7px 5px 6px;background:var(--panel);color:var(--ink);border-radius:4px;margin-top:2px}
 .tools.inband{margin-left:12px}
 .tools button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;font-size:13px;line-height:1.2;min-height:50px}
 .dgroup{display:grid;grid-template-columns:minmax(0,1fr) 126px 54px 44px;gap:8px;align-items:center;padding:8px 6px 8px 9px;border-radius:4px;background:var(--panel);color:var(--ink)}
 .dgroup.sel{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--accent-ink);z-index:1;position:relative}
-.dgroup .gt{display:flex;gap:9px;align-items:stretch;min-width:0}
+.tools [aria-expanded=true]{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+.dgroup .gt{display:flex;gap:9px;align-items:stretch;min-width:0;cursor:pointer}
 .dgroup .gt i{flex:none;width:12px;min-height:38px;border-radius:3px;outline:1px solid rgba(0,0,0,.25)}
 .dgroup b{display:block;line-height:1.2;font-size:15px}
 .dgroup small{display:block;color:var(--mute);font-size:13px}
@@ -165,6 +168,7 @@ textarea{font:16px/1.4 ui-monospace,Menlo,monospace;width:100%;background:var(--
 .bool>span:first-of-type{flex:1}
 .bool .t{font-weight:600}
 #extras .bool{border-bottom:1px solid var(--rule);padding:12px 0}
+#stackbox ul{margin:4px 0;padding-left:1.2em}#stackbox .xp{margin-left:0}
 .bool:has(input:disabled){cursor:default}
 .bool:has(input:disabled) .t{opacity:.6}
 
@@ -201,6 +205,7 @@ summary .changed{font:500 13px Inter,sans-serif;color:var(--accent-ink);margin-l
 .list input{width:84px;flex:none}
 pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-radius:8px;padding:10px;overflow-x:auto;max-height:260px;white-space:pre-wrap}
 
+@media(min-width:1900px){main{grid-template-columns:minmax(0,1fr) 500px}#picker{width:500px}}
 @media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 392px}#panes,#foot,#fitchange{padding-inline:15px}#front{display:none}}
 @media(max-width:599px),(max-width:860px) and (max-aspect-ratio:1/1){
   main{display:flex;flex-direction:column}
@@ -232,6 +237,7 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
   .weights .card{flex-direction:row;align-items:center}
   .card{padding:8px}
   .card svg{width:34px;height:32px}
+  .card img{width:60px;height:46px}
   .two{gap:10px}
   .drow{grid-template-columns:minmax(0,1fr) 134px 44px;gap:5px;padding-left:6px}
   .dgroup{grid-template-columns:minmax(0,1fr) 118px 52px 44px;gap:4px;padding-left:6px}
@@ -247,6 +253,7 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
   #fit svg{display:block}#fit span{display:none}
 }
 @media(max-width:379px),(max-height:520px) and (max-width:810px){.sq{display:none}}
+@media(max-width:374px),(max-height:520px) and (max-width:810px){#presets .card{flex-direction:column;align-items:flex-start;gap:5px}}
 @media(max-width:359px){
   #tabs{padding:0 2px}#tabs button{font-size:13px;letter-spacing:-.01em}
   .drow{grid-template-columns:minmax(0,1fr) 118px 44px;gap:4px}.drow .stepper,.dgroup .stepper{grid-template-columns:36px minmax(0,1fr) 36px}.dgroup{grid-template-columns:minmax(0,1fr) 108px 48px 40px}.tools button{font-size:12px}
@@ -291,8 +298,28 @@ button.off{opacity:.45;cursor:default}
 
 /* drawer settings */
 .adds{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adds button{padding-inline:6px}
-#dwhich button{min-width:44px}#h-dset{border-top:1px solid var(--rule);padding-top:18px}
+#dall{margin-top:14px}
+.dshead{border-top:1px solid var(--rule);margin-top:22px;padding-top:18px}
+.dshead h2{margin:0 0 8px;outline:0}
+/* the settings of one drawer stand right under it, inside the cabinet; their first line stays in sight, so they can be closed from anywhere */
+#dset.one{background:var(--panel);color:var(--ink);border-radius:4px;padding:0 10px 14px}
+.one .dshead{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 -10px;padding:7px 10px;border-top:0;border-bottom:1px solid var(--rule);border-radius:4px 4px 0 0;background:var(--panel)}
+.one .dshead h2{margin:0;overflow-wrap:anywhere}
+#dsclose{flex:none;padding-inline:16px;font-weight:600}
+.forall{display:none;font-size:13px;font-weight:400;color:var(--mute)}
+.one .forall{display:block}
+/* the two ways to start: the one not taken is a line */
+.way{border:0}
+.way>summary{padding:0;align-items:center;min-height:44px;margin-top:8px}
+.way h2{margin:0}
+.way summary small{display:block;margin-top:2px;font:400 13px/1.4 Inter,system-ui,sans-serif;color:var(--mute)}
+.way .marking:first-of-type{margin-top:8px}
+.way h3{margin-top:4px}
+.way+.way>summary{margin-top:14px}.way:not([open])+.way>summary{margin-top:0}
 #compcount .stepper{width:138px}
 .strain{margin-top:12px}.strain:empty{display:none}.strain .actions{padding-bottom:0}
 #extras .bool:has(+.fixit:not([hidden])){border-bottom:0;padding-bottom:4px}
 .fixit{margin:0 0 12px 36px}.fixit:not([hidden])+.bool{border-top:1px solid var(--rule)}
+#h-build+.forall{margin:-4px 0 6px}
+@media(min-width:481px){.one .bt-kinds{grid-template-columns:1fr 1fr 1fr 1.14fr;gap:4px}.one .bt-kinds button{font-size:12.5px}.one .bt-kinds .xp{font-size:10px!important;padding:1px 3px}}
+.bare .crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bare .crow>:nth-child(3){display:none}

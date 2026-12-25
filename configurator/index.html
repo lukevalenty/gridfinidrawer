@@ -53,17 +53,21 @@
     <div id="panes">
 
       <div class="pane" id="pane-Start" role="tabpanel" aria-labelledby="t-Start" hidden>
-        <h2>Start from an example</h2>
-        <div class="cards three" id="presets"></div>
-        <p class="note">Pick one and change what you like. It replaces your design; Undo brings it back.</p>
-        <h2>Or make your own: what is it for?</h2>
-        <select id="use" hidden></select>
-        <div class="cards tall" id="usecards"></div>
-        <p class="note" id="usenote"></p>
+        <details class="way" id="way-example" open><summary><h2>Start from an example</h2></summary>
+          <div class="cards" id="presets"></div>
+          <p class="note">Pick one and change what you like. It replaces your design; Undo brings it back.</p>
+        </details>
+        <details class="way" id="way-own" open><summary><h2>Or make your own</h2></summary>
+          <h3 id="h-use">What is it for?</h3>
+          <select id="use" hidden></select>
+          <div class="cards tall" id="usecards" role="group" aria-labelledby="h-use"></div>
+          <p class="note" id="usenote"></p>
+        </details>
         <h2 id="h-printer">Which printer?</h2>
         <select id="xbed" aria-labelledby="h-printer"></select>
         <p class="note" id="fitnote"></p>
         <button type="button" class="linkish" id="moreprinters">I have several printers</button>
+        <details class="way" id="way-marks"><summary><span><h2>Names and symbols on the parts</h2><small id="marksnow"></small></span></summary>
         <div class="marking"><svg id="inkpic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><text x="36" y="20">LEFT</text><text x="36" y="33">DRAWER</text></svg>
           <h3><span id="h-ink">Part names</span><small>For putting it together. Mostly hidden when it is built.</small></h3></div>
         <select id="ink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option><option value="none">None</option></select>
@@ -74,6 +78,7 @@
         <select id="useink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option><option value="none">None</option></select>
         <div class="seg" id="useinkseg" role="group" aria-labelledby="h-useink"></div>
         <p class="note" id="useinknote"></p>
+        </details>
         <h2>What goes in each drawer?</h2>
         <select id="load" hidden></select>
         <div class="cards weights" id="loadcards"></div>
@@ -99,8 +104,10 @@
         <div class="fact"><span id="h-closed">Whole cabinet, closed</span><span id="closed"></span></div>
         <div class="fact"><label for="shelf">Fit under a shelf of this height</label><span class="row"><input type="number" id="shelf" min="1" step="1" inputmode="numeric" placeholder="–"> mm</span></div>
         <p id="shelfnote" role="status"></p>
-        <h2 id="h-dset">Drawer settings</h2>
-        <div class="chips" id="dwhich" role="group" aria-label="Which drawer"></div>
+        <button type="button" class="wide" id="dall" hidden>Settings for all drawers</button>
+        <div id="dset" role="group" aria-labelledby="h-dset">
+        <div class="dshead"><h2 id="h-dset" tabindex="-1">Settings for all drawers</h2><button type="button" id="dsclose" hidden>Done</button></div>
+        <p class="note" id="dsnote">To change only one drawer, tap it in the list above and then Settings.</p>
         <h3 id="h-bottom">Bottom</h3>
         <div class="bt-kinds" id="bkinds" role="group" aria-labelledby="h-bottom"></div>
         <div class="bt-seg" id="lanekinds" role="group" aria-label="What goes in the lanes" hidden></div>
@@ -133,6 +140,7 @@
           <p class="note" id="thinpullnote"></p>
         </div>
         <p class="note xpwhy" id="xpdrawers" role="status"></p>
+        </div>
         <button type="button" class="primary wide next" data-tab="Colors">Next: Colors</button>
       </div>
 
@@ -144,7 +152,7 @@
         <div id="swatches"></div>
         <p class="note warn" id="cwarn" role="status"></p>
         <p class="note warn" id="swapnote" role="status"></p>
-        <div id="frontsbox" hidden><h3>Each drawer front</h3><div id="fronts" role="table" aria-label="Colors of each drawer front"></div></div>
+        <div id="frontsbox" hidden><h3>Each drawer front</h3><p class="note" id="frontsnote"></p><div id="fronts" role="table" aria-label="Colors of each drawer front"></div></div>
         <details id="g-pieces"><summary>Color single pieces</summary><p class="note">A color set here wins over the one above.</p><div id="pieces" role="table" aria-label="Colors of single pieces"></div></details>
         <h2>You need these filaments</h2>
         <ul class="shop" id="shop1"></ul>
@@ -157,7 +165,7 @@
         <h3 id="h-feet">Feet</h3>
         <div class="seg four" id="feetseg" role="group" aria-labelledby="h-feet"></div>
         <p class="note" id="feetnote"></p>
-        <label class="bool" id="stackbox" hidden><input type="checkbox" id="x-stack"><span><span class="t">Stacks on any cabinet of its size</span><div class="note" id="stacknote"></div></span></label>
+        <label class="bool" id="stackbox" hidden><input type="checkbox" id="x-stack"><span><span class="t">Stacks on any cabinet of its size </span><div class="note">Also when only one of the two cabinets has a lock or a carry handle.</div><ul class="note"><li>The front edge gets a notch.</li><li>Without a lock, it tips a little more easily.</li><li>Tops and bottoms printed earlier don't match.</li></ul><div class="note" id="stacknote"></div></span></label>
         <div id="extras"></div>
         <input type="checkbox" id="xjoin" hidden>
         <button type="button" class="primary wide next" data-tab="Print">Next: Print</button>
@@ -186,6 +194,7 @@
         <div id="planset" hidden></div>
         <div id="nofiles" class="notice calm" hidden><b>This device cannot save the print file.</b> Share your design instead: the person you send it to can open it and make the file.<div class="actions"><button type="button" class="primary sharenow">Share</button></div></div>
         <button type="button" class="wide" id="howtoopen">How to put it together</button>
+        <p class="note" id="usetip"></p>
         <div class="onefile">
         <h3>You need these filaments</h3>
         <ul class="shop" id="shop2"></ul>

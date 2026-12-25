@@ -92,6 +92,7 @@ async function make({ design: d, kit, plan: X, pic, paper = 'a4', link = '', say
     const yy = M - 6 + slot * (ch + gap); if (slot) p.line([[M, yy - gap / 2], [W - M, yy - gap / 2]], { stroke: '#c9ccd2', lw: 0.8 });
     DR.card(p, pic, st, M, yy, cwid, ch, { text: 7.6, zoom: true, dpr, line: 0.95, stamps }); slot++; await tick();
   }
+  const tip = root.Instructions.tip(d.n); if (tip) p.text(tip, W / 2, H - 32, { size: 10.5, align: 'center' });
   doc.pages.forEach((q, i) => { if (i) doc.painter(q).text(String(i + 1), W / 2, H - 16, { size: 8.5, align: 'center', color: GREY }); });
   return doc.blob(name);
 }

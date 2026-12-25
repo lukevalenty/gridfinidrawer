@@ -382,5 +382,7 @@ function pose(path, t) {
   const a = path[i], b = path[i + 1] || a, f = time[i + 1] > time[i] ? Math.min(1, Math.max(0, (t - time[i]) / (time[i + 1] - time[i]))) : 1, r = a.r || b.r;
   return { t: a.t.map((v, j) => v + (b.t[j] - v) * f), r: r ? [r[0], r[1], r[2], (a.r ? a.r[3] : 0) * (1 - f) + (b.r ? b.r[3] : 0) * f] : null, c: a.c || b.c || [0, 0, 0] };
 }
-root.Instructions = { design, build, jobs, steps, pieces, pose, plain, forget() { last = null; } };
+// said once, at the end of the instructions and in the Print tab: a light or high cabinet with every drawer open can tip forward
+const tip = n => n > 1 ? 'Open one drawer at a time, and put heavy things in the lowest drawer.' : '';
+root.Instructions = { design, build, jobs, steps, pieces, pose, plain, tip, forget() { last = null; } };
 })(window);

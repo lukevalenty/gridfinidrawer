@@ -167,7 +167,7 @@
 }
 
 /* ---- in the page (printplan.js): the plan takes the place of the picture, the setup stands in the Print tab */
-.planning .onefile,.planning #undo,.planning #redo{display:none}
+.several .onefile,.several #askprinter,.planning #undo,.planning #redo{display:none}
 .planning #stage{visibility:hidden}                 /* (it keeps its size: pictures of the design are taken from it) */
 #planroom{overflow-y:auto;background:var(--panel);overscroll-behavior:contain}
 #planroom>*{max-width:940px;margin:0 auto;padding:4px 24px 40px}
@@ -180,7 +180,7 @@
 #planset .cabs{display:grid;grid-template-columns:minmax(0,1fr) 122px;align-items:center;margin-top:14px}#planset .cabs h3{margin:0}
 #planset .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 #plansum{display:block;font:400 13.5px/1.4 Inter,sans-serif;color:var(--mute);margin-top:3px}
-#planset>details{border-top:0}
+#planset>details{border-top:0}#planset>.first>summary{display:none}
 @media(min-width:861px){#planset summary{display:none}.planning #planroom{grid-column:1;grid-row:1}.planning aside{grid-column:2;grid-row:1}.planning #stage{grid-column:1;grid-row:1}}
 @media(max-width:860px){
   .planning main{display:block;overflow-y:auto}.planning #stage{position:absolute;width:100%;pointer-events:none}.planning aside{display:block;border-top:0;overflow:visible}.planning #panes{overflow:visible;padding-bottom:0}.planning #foot{display:none}

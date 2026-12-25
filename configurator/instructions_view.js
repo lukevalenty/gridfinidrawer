@@ -9,7 +9,7 @@ box.innerHTML = `<div class="ht-head"><h2 id="ht-title"></h2><button type="butto
 <div class="ht-body"><div id="ht-wait" role="status"><p id="ht-say"></p><progress id="ht-bar" max="1" value="0" aria-label="Progress"></progress><button type="button" id="ht-again" hidden>Try again</button><button type="button" id="ht-report" data-report="instructions" hidden>Report this problem</button></div>
 <div id="ht-parts" tabindex="0" hidden></div><div id="ht-stage" hidden><canvas id="ht-canvas" role="img"></canvas></div>
 <div id="ht-paper" hidden><p id="ht-psay" role="status"></p><div class="ht-papers"><button type="button" data-paper="a4">A4</button><button type="button" data-paper="letter">US Letter</button></div><progress id="ht-pbar" max="1" value="0" aria-label="Progress" hidden></progress><button type="button" id="ht-pclose">Back</button></div></div>
-<div class="ht-foot"><button type="button" id="ht-back">Back</button><div id="ht-dots" aria-hidden="true"></div><button type="button" class="primary" id="ht-next">Next</button></div><p class="sr" id="ht-live" aria-live="polite"></p>`;
+<p id="ht-tip" hidden></p><div class="ht-foot"><button type="button" id="ht-back">Back</button><div id="ht-dots" aria-hidden="true"></div><button type="button" class="primary" id="ht-next">Next</button></div><p class="sr" id="ht-live" aria-live="polite"></p>`;
 document.body.append(box);
 
 let d, kit, plan, pic, at = 0, run = 0, frame = 0, L = null, base = null, view = null, home = null, t0 = 0, moving = false, slow = 0, lastFrame = 0, stamps = null, making = false;
@@ -40,6 +40,7 @@ function inWords() {
   el.textContent = ''; add('p', 'This browser cannot draw the pictures, so here are the steps in words. Open this page in another browser to see them.');
   add('h3', 'You need'); add('p', list(plan.inventory) + '.' + (plan.tools ? '' : ' No tools needed.')); add('h3', 'Steps'); const ol = add('ol', '');
   for (const s of plan.steps) add('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ` Parts: ${list(s.parts)}.` : ''}`, ol);
+  const tip = I.tip(d.n); if (tip) add('p', tip);
   const x = root.Experimental.text(); if (x) { const p = add('p', `${x.lead} ${x.names.join('; ')}. ${x.tail}`); p.className = 'ht-xp'; el.prepend(p); }
   box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
 }
@@ -68,8 +69,10 @@ function show(n) {
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
   $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; $('ht-back').disabled = at === 0; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : 'Start';
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
-  const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
+  const tip = last ? I.tip(d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
+  const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
+  if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)
 }
 const next = () => at === screens() - 1 ? box.close() : show(at + 1), back = () => show(at - 1);
 // everything that stands still is drawn once; the big picture anew for every frame
@@ -124,8 +127,9 @@ let swipe = null; $('ht-parts').addEventListener('touchstart', e => { swipe = e.
 $('ht-parts').addEventListener('touchend', e => { if (!swipe) return; const c = e.changedTouches[0], dx = c.clientX - swipe[0], dy = c.clientY - swipe[1]; if (performance.now() - swipe[2] < 320 && dx < -45 && Math.abs(dx) > 1.7 * Math.abs(dy)) next(); }, { passive: true });
 
 $('ht-next').addEventListener('click', next); $('ht-back').addEventListener('click', back); $('ht-close').addEventListener('click', () => box.close()); $('ht-again').addEventListener('click', open);
-box.addEventListener('keydown', e => {
-  if (!plan || !pic || e.metaKey || e.ctrlKey || e.altKey) return; e.stopPropagation(); if (!$('ht-paper').hidden) return; const k = e.key;
+// (on the document: with nothing in the viewer in use, the keys go to the page behind it)
+document.addEventListener('keydown', e => {
+  if (!box.open || !plan || !pic || e.metaKey || e.ctrlKey || e.altKey || !box.contains(e.target) && e.target !== document.body) return; e.stopPropagation(); if (!$('ht-paper').hidden) return; const k = e.key;
   if (k === 'ArrowRight' || k === 'PageDown') { if (at < screens() - 1) show(at + 1); } else if (k === 'ArrowLeft' || k === 'PageUp') back(); else if (k === 'Home') show(0); else if (k === 'End') show(screens() - 1); else return; e.preventDefault();
 });
 new ResizeObserver(() => { if (box.open && plan && step() && $('ht-paper').hidden && !making) place(); }).observe($('ht-stage'));

@@ -21,8 +21,8 @@ const Host = {
   get address() { return ADDRESS || location.href.split('#')[0]; },
   // the address for paper: this page's own if it is on the web, else the public page's
   get open() { return claude || location.protocol !== 'https:' || /^(localhost|127\.|\[)|\.(local|localhost|test)$/.test(location.hostname) ? PUBLIC : Host.address; },
-  // the browser's own share sheet, where there is one; null elsewhere
-  send: !claude && navigator.share && matchMedia('(pointer: coarse)').matches ? text => navigator.share({ text }) : null,
+  // the browser's own share sheet, where there is one; null elsewhere. {title, text, url}: with an address of its own the message shows the link as a card
+  send: !claude && navigator.share && matchMedia('(pointer: coarse)').matches ? what => navigator.share(what) : null,
   // true: the page stands in a frame that may not open other pages, so a link out may do nothing
   holdsLinks: !!claude,
   async copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } },

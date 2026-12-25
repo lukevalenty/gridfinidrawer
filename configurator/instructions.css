@@ -33,3 +33,4 @@
 #in-open[hidden]~#in-build{display:none}
 @media(max-width:420px){#ht-parts ul{grid-template-columns:repeat(2,1fr)}#ht-back,#ht-next{min-width:96px}}
 @media(max-height:460px){#ht-back,#ht-next{min-height:44px}#howto .ht-head{padding-top:4px;padding-bottom:4px}}
+#ht-tip{flex:none;margin:0;padding:9px 16px;border-top:1px solid var(--rule);text-align:center;font-size:15px;line-height:1.35}

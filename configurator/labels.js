@@ -120,9 +120,9 @@ const L = {
   safe_corner_r: ['walls', 'Rounding of the front corners', 'With rounded edges only.', 'radius', { r: [2, 12, 0.5] }],
   safe_edge_r: ['walls', 'Rounding of the other edges', 'With rounded edges only.', 'radius', { r: [1, 3.5, 0.25] }],
 
-  joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'Start' }],
+  joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'Start', at: 'way-marks' }],
   lever_marks: ['names', 'Unlock levers', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
-  assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'Start' }],
+  assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'Start', at: 'way-marks' }],
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
 

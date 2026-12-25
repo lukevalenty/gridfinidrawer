@@ -224,7 +224,7 @@ function fieldHTML(p) {
   const id = 'p-' + p.name, v = value(p.name), { label, help, opts } = Labels.of(p), rg = Labels.range(p);
   const note = help ? `<div class="note">${esc(help)}</div>` : '', code = p.name === label ? '' : `<code>${esc(p.name)}</code>`;
   if (opts.fixed) return `<div class="lab"><span>${esc(label)}</span>${code}</div>${note}<b>${esc(opts.fixed(v))}</b>`;
-  if (opts.link) return `<div class="lab"><span>${esc(label)}</span>${code}</div>${note}<button type="button" class="golink" data-tab="${opts.link}">Set it under ${opts.link}</button>`;
+  if (opts.link) return `<div class="lab"><span>${esc(label)}</span>${code}</div>${note}<button type="button" class="golink" data-tab="${opts.link}"${opts.at ? ` data-at="${opts.at}"` : ''}>Set it under ${opts.link}</button>`;
   const back = `<button type="button" class="back" id="${id}-back"></button>`;
   const head = `<label for="${id}"><span>${esc(label)}</span>${code}</label>${note}`;
   const lim = rg ? ` min="${rg[0]}" max="${rg[1]}"` : '';
@@ -374,14 +374,15 @@ function noPreset() { state.preset = null; for (const b of document.querySelecto
 
 // ---------------------------------------------------------------- presets
 function buildPresets() {
-  $('presets').innerHTML = presets.filter(p => p.example).map(p => `<button type="button" class="card" id="pre-${esc(p.id)}" aria-pressed="${state.preset === p.id}"><span><b>${esc(p.name)}</b><small id="pre-${esc(p.id)}-t">${esc(p.note)}</small></span></button>`).join('');
+  $('presets').innerHTML = presets.filter(p => p.example).map(p => `<button type="button" class="card" id="pre-${esc(p.id)}" aria-pressed="${state.preset === p.id}"><img src="example_${esc(p.id)}.webp" alt="" width="72" height="54" onerror="this.hidden=true"><span><b>${esc(p.name)}</b><small id="pre-${esc(p.id)}-t">${esc(p.note)}</small></span></button>`).join('');
   for (const p of presets.filter(p => p.example)) $('pre-' + p.id).addEventListener('click', () => applyPreset(p));
 }
 async function applyPreset(p) {
-  const own = !state.preset;
+  const own = !state.preset, last = presets.find(x => x.id === state.preset);
   state.params = {}; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
   for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
-  if (p.paint) state.paint = Paint.clean(p.paint, state.bed);
+  // (an example without colors of its own keeps the ones that were picked here, but not those of the example before it)
+  const like = q => JSON.stringify(Paint.clean(q, state.bed)); if (p.paint || last && last.paint && like(last.paint) === like(state.paint)) state.paint = Paint.clean(p.paint || {}, state.bed);
   state.preset = p.id;
   applyFit();
   for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.id === 'pre-' + p.id));
@@ -822,7 +823,9 @@ function restore(hotData) {
 // ---------------------------------------------------------------- start
 async function start(hotData) {
   try {
-    const [src, pre] = await Promise.all([fetch('scad.json').then(r => r.json()), fetch('presets.json').then(r => r.json())]);
+    // (and every script of the page has to be there: the ones after this one are what on.ready() starts)
+    const here = document.readyState === 'loading' ? new Promise(r => addEventListener('DOMContentLoaded', r, { once: true })) : null;
+    const [src, pre] = await Promise.all([fetch('scad.json').then(r => r.json()), fetch('presets.json').then(r => r.json()), here]);
     files = src.files; presets = pre;
     defs = Customizer.parse(files, MAIN);
     D = Design(defs.params);

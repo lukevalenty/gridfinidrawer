@@ -94,7 +94,7 @@ function message() {
   const name = Design.plainText($('sh-name').value), who = Design.plainText($('sh-who').value).slice(0, 40);
   if (who !== (recall(WHO) || '')) G.store(WHO, who);
   if (sharing.mine && name !== G.state.name) { G.state.name = name; G.save('dname'); }
-  return `${name || 'My cabinet'}${who ? `, by ${who}` : ''}: ${Host.address}#d-${codeOf({ ...sharing.st, name }, who)}`;
+  return { title: name || 'My cabinet', text: `${name || 'My cabinet'}${who ? `, by ${who}` : ''}`, url: `${Host.address}#d-${codeOf({ ...sharing.st, name }, who)}` };
 }
 function share(st, who) {
   sharing = { st: st ? read(st) : { ...G.state }, mine: !st };
@@ -105,7 +105,7 @@ function share(st, who) {
 for (const b of document.querySelectorAll('#share, .sharenow')) b.addEventListener('click', () => share());
 $('sh-close').addEventListener('click', () => $('sharebox').close());
 $('sh-copy').addEventListener('click', async () => {
-  const t = message();
+  const m = message(), t = `${m.text}: ${m.url}`;
   if (await Host.copy(t)) { $('sh-text').hidden = true; $('sh-msg').textContent = 'Copied. Paste it into a message.'; return; }
   $('sh-msg').textContent = 'Copy this text and paste it into a message:';
   $('sh-text').hidden = false; $('sh-text').value = t; $('sh-text').focus(); $('sh-text').select();
@@ -138,7 +138,8 @@ function say(text) {
   if (!$('incoming').open) $('incoming').showModal();
 }
 // the link has done its work once somebody has answered: a reload shows the design as it is then, not the question again. (A link to the steps does so as long as the steps are open.)
-function forget() { if (/^#d-/.test(location.hash)) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
+// (whoever has seen a design here does not get the introduction then)
+function forget() { if (/^#d-/.test(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
 $('incoming').addEventListener('close', forget);
 document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
 // the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
