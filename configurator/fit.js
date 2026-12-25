@@ -90,12 +90,20 @@ const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0]
 const joins = get => !(get('grid_width') >= 4 && get('grid_depth') < 3 && (get('stack_any') || get('drawer_lock') === 'blade'));
 const feetIn = (bed, get) => mixFits(bed, ...sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')).panel);
 // Print sizes of the big parts, clips included, from the parameters (as gridfinidrawer.scad works them out).
+// tests/size_test.py compares them with the real parts: run it after any change to the panels, walls or joints.
+// What the carry handle's two sizes can be in this cabinet: [least, most] (lib/stacking.scad: ch_W_most, dw_room, ch_T_least, ch_T_max)
+function handleRoom(get) {
+  const rail = get('rail_thickness') || get('wall_thickness') - 0.2, panel = get('panel_thickness') || get('wall_thickness'), floor = get('carry_handle_floor'), dowel = get('carry_handle_pin') === 'printed dowel', L = Drawers.list(get);
+  const low = get('covered_drawers') ? get('cover_gap') : get('drawer_face_clearance') / 2, z0 = -2.5 - low - (L[0].type === 'slim' ? 3 : 0);
+  const most = Math.min(22, 2 * panel - floor - 1.3 - 2.5 - z0), out = dowel ? 9.9 : /screw/.test(get('carry_handle_pin')) ? 12 : 8;
+  return { carry_handle_thickness: [dowel ? Math.min(most, 2 * (0.5 + panel - floor)) : 5, most], carry_handle_width: [dowel ? 102.4 : 80, get('grid_unit') * get('grid_width') + 2 * rail + 2 * get('slide_gap') - 5.6 - 2 * (1.9 + out)] };
+}
 function sizes(get, w, d, n, u) {
-  const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, back = get('drawer_back_thickness') || wt;
-  const face = get('face_thickness') || wt + get('face_skin'), gu = get('grid_unit'), h = Drawers.inside(k => k === 'num_drawers' ? n : k === 'bin_units' ? u : k === 'low_drawers' ? false : get(k));      // (lower drawers: 1.4 mm to spare each)
-  const W = gu * w + 33.1 + 4 * (rail - 7.3), D = gu * d + face + back + panel + 1.5;
-  const L = Drawers.list(get).filter(x => x.type === 'thin'), one = L.length ? { one: [W, gu * d + Math.max(...L.map(x => Drawers.LONG[x.slides]))] } : {};      // (a thin drawer prints in one piece)
-  return { ...one, panel: [W, D], back: [W, h + 12.3], side: [h + 12.3, gu * d + back + 6.35] };
+  const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, back = get('drawer_back_thickness') || wt, out = get('panel_overhang') || 0;
+  const face = get('face_thickness') || wt + get('face_skin'), gu = get('grid_unit'), h = Drawers.inside(k => k === 'num_drawers' ? n : k === 'bin_units' ? u : get(k)) + 2 * panel;
+  const W = gu * w + 4 * rail + 2.5 + 2 * get('slide_gap') + 2 * out, D = gu * d + face + back + panel + 0.25 + out;
+  const L = Drawers.list(get).filter(x => x.type === 'thin'), one = L.length ? { one: [W - 2 * out, gu * d + face - 8.9 + back - 7.5 + Math.max(...L.map(x => Drawers.LONG[x.slides]))] } : {};      // (a thin drawer prints in one piece)
+  return { ...one, panel: [W, D], back: [W, h], side: [h - 0.6, gu * d + back + panel + 0.15] };
 }
 // Names in a second color: every big part has to leave room for the prime tower, where all the nozzles reach.
 // what 'use', the lock symbols: only the top does, and only if the lock symbols are on it (a slider always leaves room).
@@ -122,6 +130,6 @@ function limits(bed, get) {
   const drawers = max(Drawers.MOST, 1, x => tall(x, u));
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x)) };
 }
-const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, joins, mixFits, feetIn, sizes, fits, colorFits, limits };
+const api = { BEDS, USES, LOADS, floorFor, floorPick, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

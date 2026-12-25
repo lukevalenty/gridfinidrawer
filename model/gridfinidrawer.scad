@@ -197,6 +197,7 @@ dt = rail_t;                            // drawer sides
 bt = drawer_back_thickness > 0 ? drawer_back_thickness : wall_thickness;
 face_t = face_thickness > 0 ? face_thickness : wall_thickness + face_skin;
 face_clip_len = face_t - face_skin - fit;   // clips into a face stop short of its front (socket ends `fit` past the tip)
+assert(rail_t - bt <= 1.75, str("drawer_back_thickness: at least ", rail_t - 1.75, " mm with sides of ", rail_t, " mm, or the drawer's floor touches the cabinet's back"));
 assert(face_t >= face_chamfer + face_back_round + 1, "face too thin for its edge treatment");
 panel_t = panel_thickness > 0 ? panel_thickness : wall_thickness;
 // safe edges: plan-view corner radius of the panels, outer-edge round of the top/bottom panels, and the round on the

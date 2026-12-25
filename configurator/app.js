@@ -212,7 +212,7 @@ const BUILD = 'simple_drawer_build', madeBy = (get, st = state) => Drawers.build
 function isModified(p) { return p.name in state.params && JSON.stringify(state.params[p.name]) !== JSON.stringify(defaultOf(p.name)); }
 function numberStep(v) { const s = String(v); const i = s.indexOf('.'); return i < 0 ? 1 : Math.pow(10, -(s.length - i - 1)); }
 
-const isAuto = p => D.isAuto(p), sane = (p, v) => D.sane(p, v, rawValue('bin_units')), look = (st, under) => D.look(st, under);
+const isAuto = p => D.isAuto(p), sane = (p, v, old) => D.sane(p, v, rawValue('bin_units'), old), look = (st, under) => D.look(st, under);
 function say(p, v) {                  // a value in words
   const o = Labels.of(p).opts;
   if (typeof v === 'boolean') return v ? 'on' : 'off';
@@ -360,7 +360,7 @@ function tellOthers(was, asked) {
   const mm = Math.round(now.high - was.high), up = mm > 0 ? 'higher' : 'lower';
   if (went('grid_extra_thickness') && was.L === now.L && Math.abs(mm) >= 1) say('covered_drawers' in asked || 'drawer_lock' in asked ? `The cabinet is ${Math.abs(mm)} mm ${up} now.` : `The floors of the drawers are ${now.grid_extra_thickness > was.grid_extra_thickness ? 'stronger' : 'lighter'} now, so the cabinet is ${Math.abs(mm)} mm ${up}.`);
   if (!out.length) return;
-  const left = [...new Set(fitted)].filter(c => !fit.some(r => r.test(c))); $('fitchange').textContent = fitChanges = left.length ? `Changed to fit: ${left.join(', ')}.` : '';
+  const left = [...new Set(fitted)].filter(c => !fit.some(r => r.test(c))); $('fitchange').textContent = fitChanges = [left.length ? `Changed to fit: ${left.join(', ')}.` : '', ...poor()].filter(Boolean).join(' ');
   on.also(out.join(' '));
 }
 function done(tag, dragging) {
@@ -639,13 +639,15 @@ const tooLow = get => { const L = drawersOf(get); return Drawers.thin(L) && Draw
 const lowest = (get = value) => get('bin_stacking_lip') ? 4 : 5;           // the slides need this much
 const lockOn = () => value('drawer_lock') !== 'none';
 // Bring the settings within what the model and the printer can do, and say what changed.
+// values of older versions that work badly, in words
+const poor = () => Object.entries(state.params).map(([k, v]) => { const p = defs.params.find(x => x.name === k); return p ? Labels.poor(p, v) : ''; }).filter(Boolean);
 let fitChanges = '', fitted = [];      // fitted: the same, one by one
 // why rubber feet cannot be printed into the bottom, or ''
 const feetWhy = () => { const b = BEDS[state.bed], n = b.name.replace('Bambu Lab ', ''); return Fit.feetIn(b, value) ? '' : b.mixes ? `the two nozzles of the ${n} cannot both reach all of a bottom this big` : `the ${n} cannot print rubber and hard plastic in one part`; };
 function applyFit() {
   const bed = BEDS[state.bed], changes = [];
   for (const [k, v] of Object.entries(state.params)) {
-    const p = defs.params.find(x => x.name === k), ok = p && sane(p, v);
+    const p = defs.params.find(x => x.name === k), ok = p && sane(p, v, true);
     if (ok === undefined) delete state.params[k]; else state.params[k] = ok;
   }
   const move = (name, v, what) => {
@@ -688,6 +690,14 @@ function applyFit() {
     if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); changes.push('walls 7.5 mm, for the lock'); }
     for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2]]) if (value(n) && value(n) < least) { delete state.params[n]; changes.push('walls 7.5 mm, for the lock'); }
   }
+  if (value('drawer_back_thickness') || value('rail_thickness')) {      // (the drawer's floor reaches under its back as far as its sides are thick: a thinner back lets it touch the cabinet's)
+    const need = Math.round(((value('rail_thickness') || value('wall_thickness') - 0.2) - 1.7) * 10) / 10;
+    if ((value('drawer_back_thickness') || value('wall_thickness')) < need) { put('drawer_back_thickness', need); changes.push(`drawer backs ${need} mm`); }
+  }
+  if (value('carry_handle')) for (const [k, [a, b]] of Object.entries(Fit.handleRoom(value))) {
+    const v = value(k); if (!v || (v >= a && v <= b)) continue;
+    if (a > b) { delete state.params[k]; changes.push('carry handle: automatic size'); } else move(k, Math.min(v < a ? Math.ceil(a * 10 - 1e-6) / 10 : 1e9, Math.floor(b * 10 + 1e-6) / 10), k === 'carry_handle_width' ? 'carry handle width' : 'carry handle thickness');
+  }
   const L = Fit.limits(bed, value);
   for (const [name, max] of [['grid_width', L.width], ['grid_depth', L.depth], ['num_drawers', L.drawers], ['bin_units', L.units]])
     for (const el of [$('p-' + name), $(`p-${name}-n`)]) if (el) el.max = max;
@@ -718,6 +728,7 @@ function applyFit() {
   $('usenote').textContent = Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
   $('fitnote').textContent = (state.chosen ? '' : 'Choose your printer, so the cabinet fits its bed. ') + `Makes cabinets up to ${L.width} squares wide and ${L.depth} deep. At this size: up to ${L.drawers} drawer${L.drawers > 1 ? 's' : ''} of these heights.`;
   fitted = changes; fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
+  fitChanges = [fitChanges, ...poor()].filter(Boolean).join(' ');
   if (told.length) { fitChanges = [...told, fitChanges].filter(Boolean).join(' '); told = []; }
   $('fitchange').textContent = fitChanges;
   $('loadnote').textContent = !drawersOf().some(d => d.type === 'bins' && d.bottom === 'gridfinity') ? 'The bottoms of the drawers are made for this weight.' : `Drawer floors: ${value('open_pockets') ? `${Math.round((4.65 + value('grid_extra_thickness')) * 10) / 10} mm deep${value('closed_floor') ? ', closed at the bottom' : ''}` : 'solid'}. A full 4 × 4 drawer of screws is about 3 kg (6 lb).`;

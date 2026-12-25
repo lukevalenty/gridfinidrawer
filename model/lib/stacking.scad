@@ -113,7 +113,11 @@ ch_R = ch_T / 2;
 ch_zf = cab_z1 + carry_handle_floor;            // tray floor
 // Pivot axis: the middle of the folded handle. With the printed dowel and a thin handle (covered drawers) it sits a little
 // higher, to leave more of the knuckle under the dowel when the handle is raised (that is the part that carries).
-ch_e = ch_dw && ch_R < 7.5 ? 0.8 : 0;
+ch_e = ch_dw && (ch_R < 7.5 || carry_handle_floor + 0.3 + ch_R - panel_t < 1.6) ? 0.8 : 0;
+// (the dowel's tail lies on the panel, 1.6 mm under its axis: with less, it would be in the panel)
+ch_T_least = 2 * (1.6 - 0.8 + panel_t - carry_handle_floor - 0.3);
+assert(!carry_handle || !ch_dw || carry_handle_thickness == 0 || ch_T >= min(ch_T_least, ch_T_max) - 1e-6, str("carry handle: carry_handle_thickness ", carry_handle_thickness,
+       " mm is too thin for the printed dowels to lie on the panel; at least ", ch_T_least, " mm with these panels (0 = auto)"));
 ch_zp = ch_zf + 0.3 + ch_R + ch_e;
 ch_hp = ch_zp - ch_ztop;                        // pivot above the top face
 ch_P = ch_hp - ch_e + ch_R;                            // how far the folded handle stands above the top face
@@ -132,6 +136,8 @@ ch_open_e = 1.5;                                // the bottom-panel opening's cl
 ch_x_lim = min(cab_x1 - wt - face_cx - 1, feet || sa_on() ? (cab_x1 - wt + 0.3 - face_cx) - foot_d / 2 - 1 : 1e9);
 ch_W_room = 2 * (ch_x_lim - ch_open_e - ch_side);
 ch_W = carry_handle_width > 0 ? carry_handle_width : min(2 * ch_ba + 120, ch_W_room);
+ch_W_most = 2 * (cab_x1 - wt - face_cx - 2.8 - ch_open_e - ch_side);
+assert(!carry_handle || carry_handle_width <= ch_W_most + 1e-6, str("carry handle: carry_handle_width ", carry_handle_width, " mm does not fit between the walls; at most ", ch_W_most, " mm in this cabinet (0 = auto)"));
 ch_grip_len = ch_W - 2 * ch_ba;                 // room for the hand
 ch_reach = carry_handle_clearance + carry_handle_grip_w / 2 - ch_hp + ch_e;   // pivot to grip centreline
 ch_yi = ch_reach - carry_handle_grip_w / 2;     // grip edges in handle coordinates

@@ -462,7 +462,7 @@ function describe(T, sol) {
   }
   for (const q of printers) { q.idle = r1(q.idle); q.places.sort((a, b) => a.no - b.no); q.plates.forEach((x, i) => { x.no = i + 1; x.of = q.plates.length; x.name = `${i + 1} of ${q.plates.length}`; }); }
   // spools that were loaded early belong to the first plate's steps
-  const spools = codes.map((c, f) => { const grams = r1(printers.reduce((a, q) => a + (q.grams[c] || 0), 0)), need = more[f] ? Math.max(T.need[f], T.have[f]) + more[f] : T.need[f]; return { code: c, grams, have: T.have[f], need, buy: Math.max(0, need - T.have[f]), added: T.plus[f], used: tokens.filter((t, i) => t.f === f && out.plates.some(x => x.uses.some(u => u.t === i))).length }; }).filter(s => s.grams > 0);
+  const spools = codes.map((c, f) => { const grams = r1(printers.reduce((a, q) => a + (q.grams[c] || 0), 0)), need = more[f] ? Math.max(T.need[f], T.have[f]) + more[f] : T.need[f]; return { code: c, grams, have: T.have[f], need, buy: Math.max(0, need - T.have[f]), added: T.plus[f], used: tokens.filter((t, i) => t.f === f && out.plates.some(x => x.uses.some(u => u.t === i))).length }; }).filter(s => s.used > 0);
   const b = bound(T, more), notes = [];
   for (const q of printers) if (q.plates.length && !TimeModel.sure(q.bed)) notes.push(`Times for the ${Fit.BEDS[q.bed].name} are less certain than for the other printers.`);
   return { minutes: r1(out.M), start: T.input.start || 0, cabinets: [...out.done].map((d, i) => ({ n: i + 1, done: r1(d) })), bound: { printers: r1(b.printers), spools: r1(b.spools), each: b.each }, printers, spools, unplaced: unplaced(T), notes: [...new Set(notes)], cost: sol.cost };

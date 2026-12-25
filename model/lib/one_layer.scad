@@ -26,7 +26,7 @@ ol_thin = 0.7; ol_root = 0.35;           // the shelf over a drawer of another k
 ol_pegw = 7; ol_pegh = 3.5; ol_pegl = 4.9;
 function ol_pegx() = [0, 21, 42, 47.6, 40.5, 89.6, 82.5][min(grid_width, 6)];     // between the hooks at the back's lower edge
 ol_T = drawer_len - 0.5;                // (pictures: open this far)
-for (k = [0 : num_drawers - 1]) if (ol(drawer_units(k))) { assert(covered_drawers, "one-layer drawers need covered_drawers = true: the floor above is the lid over the pencils, only then it is closed and 1 mm away"); assert(grid_depth >= 3, "one-layer drawers need a cabinet at least 3 deep"); assert(cabinet_height > 45, "one-layer drawers: the cabinet is too low for its hooks, add a drawer"); }
+for (k = [0 : num_drawers - 1]) if (ol(drawer_units(k))) { assert(covered_drawers, "one-layer drawers need covered_drawers = true: the floor above is the lid over the pencils, only then it is closed and 1 mm away"); assert(grid_depth >= 3, "one-layer drawers need a cabinet at least 3 deep"); assert(grid_width >= 2 && grid_width <= 6, "one-layer drawers need a cabinet 2 to 6 wide"); assert(cabinet_height > 45, "one-layer drawers: the cabinet is too low for its hooks, add a drawer"); }
 
 include <one_layer_round.scad>
 include <one_layer_stop.scad>

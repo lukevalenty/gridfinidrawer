@@ -58,9 +58,9 @@ const L = {
   label_style: ['labels', 'Label text', 'Blank labels are for a pen or for label tape.', '', { o: { raised: 'Raised, in a second color', engraved: 'Engraved', blank: 'Blank' } }],
   label_font: ['labels', 'Font', 'This page has Liberation Sans, in Bold and Regular.', 'typeface'],
   label_font_size: ['labels', 'Text height', 'Automatic makes each word as large as fits.', 'size', { r: [0, 20, 0.5], auto: 6 }],
-  label_width: ['labels', 'Label width', 'The same on every drawer, so labels can swap places.', 'size', { r: [30, 120, 1] }],
+  label_width: ['labels', 'Label width', 'The same on every drawer, so labels can swap places. Beside a fold-out pull there is room for 76 mm.', 'size', { r: [30, 120, 1] }],
   label_height: ['labels', 'Label height', '12 mm label tape fits a blank label of 12 mm.', 'size', { r: [8, 20, 0.5] }],
-  label_position: ['labels', 'Place on the drawer', '', '', { o: { auto: 'Automatic', center: 'Middle', left: 'Left', right: 'Right' } }],
+  label_position: ['labels', 'Place on the drawer', 'With a fold-out pull the label is always in the middle.', '', { o: { auto: 'Automatic', center: 'Middle', left: 'Left', right: 'Right' } }],
   label_thickness: ['labels', 'Label thickness', '', '', { r: [1.2, 2.4, 0.2] }],
   label_text_depth: ['labels', 'Text depth', 'How far raised text stands out, or how deep engraved text goes.', '', { r: [0.2, 1.2, 0.2] }],
 
@@ -71,13 +71,13 @@ const L = {
   lock_marks_depth: ['lock', 'Depth of the symbols', '', '', { r: [0.4, 1, 0.2] }],
 
   carry_handle: ['carry', 'Carry handle', 'Folds down into the top. Needs a width and depth of 4 or more.'],
-  carry_handle_width: ['carry', 'Handle width', 'Automatic leaves a grip of 120 mm where there is room.', '', { r: [0, 340, 1], auto: 152 }],
+  carry_handle_width: ['carry', 'Handle width', 'Automatic leaves a grip of 120 mm where there is room. A wider one must fit between the walls.', '', { r: [0, 340, 1], auto: 152 }],
   carry_handle_clearance: ['carry', 'Room for your hand', 'Under the raised handle.', '', { r: [35, 70, 1] }],
   carry_handle_grip_w: ['carry', 'Grip height', '', '', { r: [22, 40, 1] }],
-  carry_handle_thickness: ['carry', 'Grip thickness', 'Automatic: as thick as fits in the top.', '', { r: [0, 22, 0.5], auto: 11 }],
+  carry_handle_thickness: ['carry', 'Grip thickness', 'Automatic: as thick as fits in the top. With covered drawers there is little choice.', '', { r: [0, 22, 0.5], auto: 11 }],
   carry_handle_pin: ['carry', 'Hinge pin', 'The printed pin needs no hardware. Screws and rods are for people who prefer metal.', 'screw rod dowel', { o: { 'printed dowel': 'Printed pin', '1.75 filament': '1.75 mm filament' } }],
   carry_handle_pin_lock: ['carry', 'What holds a screw or rod in', 'Not used with the printed pin.', '', { o: { snap: 'A printed catch', thread: 'The thread of the screw' } }],
-  carry_handle_floor: ['carry', 'Thickness left under the folded handle', '', '', { r: [0.8, 4, 0.1] }],
+  carry_handle_floor: ['carry', 'Thickness left under the folded handle', '', '', { r: [1.3, 4, 0.1], was: [0.8, 4] }],
   carry_handle_reinforce: ['carry', 'Stronger top around the hinges', 'Prints solid there, whatever infill you use.'],
   carry_handle_stack_slot: ['carry', 'Room below for the handle of another cabinet', 'For a cabinet that stands on top of one with a carry handle.', 'stack'],
 
@@ -104,11 +104,11 @@ const L = {
   sbs_tall_lead: ['join', 'Slope on top of tall keys', '', '', { r: [0.5, 2.5, 0.25] }],
   sbs_tall_light: ['join', 'Easier tall keys', 'Held by their sides only, so they need no push.'],
 
-  wall_thickness: ['walls', 'Wall thickness', 'All other thicknesses follow it. The drawer lock needs 7.5 or more.', '', { r: [5.5, 12, 0.1] }],
-  rail_thickness: ['walls', 'Side walls and drawer sides', 'Automatic follows the wall thickness.', 'rail', { r: [0, 12, 0.1], auto: v => wall(v) - 0.2, least: 5 }],
+  wall_thickness: ['walls', 'Wall thickness', 'All other thicknesses follow it. The drawer lock needs 7.5 or more.', '', { r: [6.8, 9, 0.1], was: [5.5, 12] }],
+  rail_thickness: ['walls', 'Side walls and drawer sides', 'Automatic follows the wall thickness.', 'rail', { r: [0, 9, 0.1], auto: v => wall(v) - 0.2, least: 6.6, was: [5, 12] }],
   face_thickness: ['walls', 'Drawer fronts', 'Automatic follows the wall thickness.', 'face', { r: [0, 14, 0.1], auto: v => wall(v) + v('face_skin'), least: 6.5 }],
-  panel_thickness: ['walls', 'Top, bottom and back', 'Automatic follows the wall thickness.', 'panel', { r: [0, 12, 0.1], auto: wall, least: 5.2 }],
-  drawer_back_thickness: ['walls', 'Drawer backs', 'Automatic follows the wall thickness.', '', { r: [0, 12, 0.1], auto: wall, least: 5.2 }],
+  panel_thickness: ['walls', 'Top, bottom and back', 'Automatic follows the wall thickness.', 'panel', { r: [0, 12, 0.1], auto: wall, least: 6.5, was: [5.2, 12] }],
+  drawer_back_thickness: ['walls', 'Drawer backs', 'Automatic follows the wall thickness. At most 1.7 mm thinner than the drawer sides.', '', { r: [0, 12, 0.1], auto: wall, least: 5.6, was: [5.2, 12] }],
   face_skin: ['walls', 'Solid layer on drawer fronts', 'Hides the joints behind it.', '', { r: [0.8, 3, 0.1] }],
   face_chamfer: ['walls', 'Slope on the front edges of drawer fronts', '', 'chamfer', { r: [0, 4, 0.25] }],
   face_back_round: ['walls', 'Rounding on the back edges of drawer fronts', '', '', { r: [0, 4, 0.25] }],
@@ -171,6 +171,8 @@ const PARTS = {
   release_key: 'Release key', lock_portal: 'LOCK FRAME', lock_bar: 'LOCK BAR', lock_bar_marks: 'Only the symbols of the lock bar', lock_top_marks: 'Only the lock symbols of the top',
   sbs_key: 'One joining key', sbs_keys: 'All joining keys', sbs_plugs: 'Plugs for unused key pockets', sbs_tall_key: 'One tall joining key', sbs_tall_keys: 'All tall joining keys',
 };
-const api = { GROUPS, L, of, range, PARTS };
+// Values that older versions offered and that work badly (opts.was): a design that has one keeps it, with this warning. '' : all is well
+const poor = (p, v) => { const o = of(p).opts; if (!o.was || typeof v !== 'number' || (o.auto !== undefined && v === 0)) return ''; const lo = o.least || o.r[0], hi = o.r[1]; return v >= lo && v <= hi ? '' : `${of(p).label} ${v} mm: parts can come loose or not fit. Use ${lo} to ${hi} mm.`; };
+const api = { GROUPS, L, of, range, poor, PARTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Labels = api;
 })(typeof self !== 'undefined' ? self : this);

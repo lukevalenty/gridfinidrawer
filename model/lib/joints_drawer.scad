@@ -113,7 +113,9 @@ module xy_thin(q) xy_tip(xy_n, q, 0.4);
 // bottom, where their lowest pair leaves room. (45 degrees: the side prints inside down.)
 xy_ww = min(dt - 0.6, 7); function xy_wr() = cur_u() < 5 ? 2.6 : 3.4;  // how wide, and how far it reaches
 // (4 units: this one is short, so a long rib of any other place or drawer stands on the bottom of its pocket)
-function xy_wide() = !(xy_on && firm_corners) ? [] : cur_u() < 5 ? let (q = xy_z()) (covered_drawers ? [] : [q[len(q) - 1]])
+// (Covered drawers without room for stackable bins need that rib in any case: with floors from 5 mm, sides of 6 and 7 units held upside down on their own fronts.)
+xy_low6 = covered_drawers && !bin_stacking_lip;
+function xy_wide() = !(xy_on && (firm_corners || (xy_low6 && cur_u() > 5))) ? [] : cur_u() < 5 ? let (q = xy_z()) (covered_drawers ? [] : [q[len(q) - 1]])
     : covered_drawers && cur_u() > 5 ? let (Q = xd_face_z()[0]) xy_fit(side_z0 + 1.5, Q[0] - xc_P(Q[1]) - xy_w - xy_e, [side_z0 + 1.5, side_z0 + 4]) : [];
 function xy_lean() = xy_on && firm_corners && cur_u() == 5 && !covered_drawers ? let (q = xy_z()) [q[len(q) - 1]] : [];
 module xy_wide_2d(g = 0) let (w = xy_ww + g, r = xy_wr() + (g > 0 ? 0.9 : 0)) polygon(g > 0 ? [[-w, 1], [0.25, 1], [0.25, -r], [-w, -r]] : [[-w, 0.5], [0, 0.5], [0, -r], [1.2 - w, -r], [-w, -0.6]]);   // (the side ends at 0.2; no deeper into it: below the rib lies the slide groove)

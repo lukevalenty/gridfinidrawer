@@ -36,8 +36,9 @@ function Design(defs) {
   const belongs = n => def.has(n) && !SKIP_PARAMS.includes(n) && !SKIP_SECTIONS.includes(def.get(n).section);
   const isAuto = p => typeof p.value === 'number' && Labels.of(p).opts.auto !== undefined;      // 0 means: worked out by the model
   // A value the model can take, or undefined when it makes no sense (an emptied box, text for a number, a choice that does not exist).
-  function sane(p, v, units = rawDefault('bin_units')) {
-    const rg = Labels.range(p), o = Labels.of(p).opts;
+  // old: a value from an older design, which may be outside what the page offers today (Labels: was)
+  function sane(p, v, units = rawDefault('bin_units'), old = false) {
+    const o = Labels.of(p).opts, was = old && o.was, rg = was || Labels.range(p), least = was ? was[0] : o.least;
     if (o.fixed) return undefined;
     if (p.options) return p.options.some(x => x.value === v) ? v : undefined;
     if (typeof p.value === 'boolean') return typeof v === 'boolean' ? v : undefined;
@@ -45,7 +46,7 @@ function Design(defs) {
     if (typeof p.value === 'number') {
       if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
       if (isAuto(p) && v <= 0) return 0;
-      if (o.least && v < o.least) v = o.least;
+      if (least && v < least) v = least;
       if (rg) v = Math.min(rg[1], Math.max(rg[0], v)); else { const far = 10 * Math.max(1, Math.abs(p.value)); v = Math.min(far, Math.max(-far, v)); }
       return ['grid_width', 'grid_depth', 'num_drawers', 'bin_units'].includes(p.name) ? Math.round(v) : v;
     }
@@ -90,7 +91,7 @@ function Design(defs) {
         told.push(`${l.label}: the old choice is gone, so ${to === undefined ? 'the usual one' : `“${(l.opts.o || {})[to] || to}”`} is used.`);
         v = to;
       }
-      const ok = sane(p, v);
+      const ok = sane(p, v, undefined, true);
       if (ok === undefined) continue;
       if (typeof ok === 'number' && ok !== v) told.push(`${Labels.of(p).label}: ${ok} instead of ${v}.`);
       st.params[k] = ok;
@@ -112,7 +113,7 @@ function Design(defs) {
       if (own(GONE.settings, k)) [k, v] = GONE.settings[k](v);
       const opts = belongs(k) && def.get(k).options; if (opts && !opts.some(x => x.value === v) && own(obj(GONE.options[k]), String(v))) v = GONE.options[k][v];
       if (!ShareCode.AUTO.includes(k) || k in st.params || !belongs(k) || (PRINTERS.includes(k) && st.bed !== made)) continue;
-      const ok = sane(def.get(k), v); if (ok !== undefined && !same(ok, look(st, true)(k))) st.params[k] = ok;
+      const ok = sane(def.get(k), v, undefined, true); if (ok !== undefined && !same(ok, look(st, true)(k))) st.params[k] = ok;
     }
     if (!own(obj(o.auto), 'lever_marks') && !own(st.params, 'lever_marks')) st.params.lever_marks = 'follow';      // (automatic only since the evening of 24 December)
     const under = look(st, true);
