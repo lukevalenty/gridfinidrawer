@@ -16,3 +16,4 @@ node tests/old_links.js
 node tests/report_test.js
 node tests/feet_test.js
 node tests/copy_test.js
+node tests/order_test.js

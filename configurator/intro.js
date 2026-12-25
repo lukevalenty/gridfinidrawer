@@ -43,15 +43,22 @@ function build() {
 const behind = () => [...document.querySelectorAll('body>header,body>main')], still = () => { if (box) for (const b of behind()) b.inert = true; };      // on a first visit they are not there yet
 function open() {
   if (box) return; build(); html.classList.add('intro-on'); keep(); document.body.append(bar, box); still(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', still, { once: true }); if (calm.matches) stillPage(); else { measure(); words(); }
-  box.focus({ preventScroll: true }); box.addEventListener('scroll', scrolled, { passive: true }); addEventListener('resize', resized);
+  box.focus({ preventScroll: true }); box.addEventListener('scroll', scrolled, { passive: true }); addEventListener('resize', resized); addEventListener('keydown', keys);
   // the picture needs what the configurator loads anyway (three.js, the filaments, the pieces of the first picture)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', picture, { once: true }); else picture();
 }
 function close() {
-  if (!box) return; const b = box, top = bar; box = bar = null; cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', resized);
+  if (!box) return; const b = box, top = bar; box = bar = null; cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', resized); removeEventListener('keydown', keys);
   html.classList.remove('intro-on'); for (const x of behind()) x.inert = false; if (asked()) history.replaceState(null, '', location.pathname + location.search);
   b.classList.add('leaving'); top.classList.add('leaving'); const s = scene; scene = null; setTimeout(() => { b.remove(); top.remove(); if (s) s.dispose(); }, calm.matches ? 0 : 520);
   const tab = document.querySelector('#tabs [aria-selected=true]'); if (tab) tab.focus({ preventScroll: true });
+}
+
+// Escape goes to the configurator. The page scrolls with the keys by itself while the keyboard is in it; from the button at the top, or from nowhere, they scroll it too
+function keys(e) {
+  if (!box || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return; if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+  if (box.contains(document.activeElement)) return; const h = box.clientHeight, on = document.activeElement !== document.body, by = { ArrowDown: 60, ArrowUp: -60, PageDown: 0.85 * h, PageUp: -0.85 * h, Home: -1e6, End: 1e6, ...(on ? {} : { ' ': (e.shiftKey ? -0.85 : 0.85) * h }) }[e.key];
+  if (by) { e.preventDefault(); box.scrollBy({ top: by, behavior: calm.matches || e.repeat ? 'auto' : 'smooth' }); }
 }
 
 // ---------------------------------------------------------------- the picture

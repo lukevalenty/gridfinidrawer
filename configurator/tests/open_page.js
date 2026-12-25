@@ -28,6 +28,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(JSON.stringify({ id: n, method, params })); });
     const run = async expression => ((await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result || {}).value;
     await send('Runtime.enable'); await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });      // (a first visit would show the introduction)
     await send('Emulation.setDeviceMetricsOverride', { width: +width, height: +height, deviceScaleFactor: 1, mobile: false });
     const text = async () => String(await run(`(document.getElementById('statustext') || {}).textContent || ''`));
     const built = async () => { for (let i = 0; i < 180; i++) { await wait(500); const t = await text(); if (/triangles/.test(t) && !/Pre-rendered/.test(t)) return t; if (/unavailable|Couldn’t load/.test(t)) throw new Error(t); } throw new Error('no cabinet after 90 s: ' + await text()); };

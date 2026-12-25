@@ -20,7 +20,7 @@ const FINISH = {                 // how each finish of a filament (filaments.js)
 let D = null;                    // the design rules for this model (design.js)
 let defs = null, files = null, presets = [], viewSource = '', built = '';       // viewSource: the model as the live picture uses it (make_view.py)
 let state = { params: {}, paint: { body: {}, text: {}, use: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed: 'h3c', join: false, name: '', shelf: 0, chosen: false };     // (chosen: the user has picked a printer)
-const on = { changed() {}, status() {}, ready() {}, shown() {}, noFiles() {}, tab() {} };         // what ui.js wants to hear about
+const on = { changed() {}, status() {}, ready() {}, shown() {}, noFiles() {}, tab() {}, also() {} };         // what ui.js wants to hear about
 let engine = 'loading';          // loading | ready | none
 let busy = false;                // the exact picture is being built
 let making = false;              // parts for printing are being made (one run at a time)
@@ -56,6 +56,7 @@ const camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2;             // never from below the floor: there the cabinet is a black shape
 controls.addEventListener('change', () => draw());
 
 const key = new THREE.DirectionalLight(0xffffff, 1.1);
@@ -316,17 +317,44 @@ function marks() {
 function put(name, v) { if (JSON.stringify(v) === JSON.stringify(defaultOf(name))) delete state.params[name]; else state.params[name] = v; }
 function set(name, v, commit) {
   lastSet = [name];
-  const ok = sane(defs.params.find(p => p.name === name), v);
+  const ok = sane(defs.params.find(p => p.name === name), v), was = others();
   if (ok === undefined) { syncControls(); return; }        // an empty box: the value from before stays
   put(name, ok);
   done(commit ? undefined : 'p-' + name, !commit);
   if (commit) syncControls();
+  tellOthers(was, { [name]: ok });
 }
 // several settings at once, as one step for Undo; tag: steps with the same tag soon after each other count as one
 function setMany(o, tag) {
-  lastSet = Object.keys(o);
+  lastSet = Object.keys(o); const was = others();
   for (const [k, v] of Object.entries(o)) { const ok = sane(defs.params.find(p => p.name === k), v); if (ok !== undefined) put(k, ok); }
-  done(tag); syncControls();
+  done(tag); syncControls(); tellOthers(was, o);
+}
+// ---- what one change did to other things, in sentences, for the message with Undo beside it (ui.js). was: others() from before; asked: what the person set
+function others() {
+  const L = drawersOf(), bins = L.filter(d => d.type === 'bins');
+  return { L: JSON.stringify(L.map(d => [d.type, d.u, d.lane])), drawer_lock: value('drawer_lock') || 'none', carry_handle: !!value('carry_handle'), covered_drawers: !!value('covered_drawers'), handle_style: bins.length ? value('handle_style') : '',
+    joint_marks: value('assembly_marks') ? value('joint_marks') : '', lock_marks: lockOn() ? value('lock_marks') : '', [BUILD]: L.some(d => d.made) ? value(BUILD) : '', feet_style: value('feet') ? value('feet_style') : '', grid_extra_thickness: bins.length ? value('grid_extra_thickness') : 0, high: closedSize()[2] };
+}
+function tellOthers(was, asked) {
+  const now = others(), out = [], fit = [], name = BEDS[state.bed].name.replace('Bambu Lab ', '');
+  const went = (k, from, to) => was[k] !== now[k] && (from === undefined || was[k] === from) && (to === undefined || now[k] === to) && was[k] !== '' && now[k] !== '' && !(k in asked && JSON.stringify(asked[k]) === JSON.stringify(value(k)));
+  const both = (a, b, A, B, one, many) => a && b ? `The ${A} and the ${B} ${many}` : a ? `The ${A} ${one}` : b ? `The ${B} ${one}` : '', say = (t, r) => { if (t) { out.push(t); if (r) fit.push(r); } };
+  const c0 = went('carry_handle', true), c1 = went('carry_handle', false), l0 = went('drawer_lock', undefined, 'none'), l1 = went('drawer_lock', 'none');
+  if (c0 || l0) say(`${both(c0, l0, 'carry handle', 'lock', 'is gone: it needs', 'are gone: they need')} a width ${c0 && !l0 ? 'and a depth ' : ''}of 4 or more.`, /^no (lock|carry handle)/);
+  say(both(c1, l1, 'carry handle', 'lock', 'is back.', 'are back.'));
+  say(went('covered_drawers', false) ? 'The drawers are covered now, because thin drawers need it: the drawer above is their lid.' : went('covered_drawers', true) ? 'The drawers are open at the top again.' : '');
+  say(went('handle_style', 'flip_pull', 'original') ? 'The drawers have the standard handle now: the fold-out one needs a width of 3 or more and drawers of 5 or higher.' : went('handle_style', 'original', 'flip_pull') ? 'The drawers have the fold-out handle again.' : '', /^the standard handle/);
+  const n = went('joint_marks'), k = went('lock_marks', 'inlay') || went('lock_marks', 'engraved', 'inlay'), ink = n && now.joint_marks === 'color' || !n && now.lock_marks === 'inlay';
+  if (n || k) say(`The ${n ? 'part names' : ''}${n && k ? ' and the ' : ''}${k ? 'lock symbols' : ''} ${ink ? 'print in a second color again.' : 'are engraved now: at this size there is no room on the plate for a second color.'}`, /^(part names|lock symbols) engraved/);
+  const ways = ['one_piece', 'body_front', 'parts'], parts = ['one piece', 'two parts', 'five parts'], i = ways.indexOf(now[BUILD]), was0 = ways.indexOf(was[BUILD]);
+  if (went(BUILD)) say(`The simple drawers are made ${i ? 'of' : 'in'} ${parts[i]} ${i < was0 ? 'again' : i === 1 && now.covered_drawers && !was.covered_drawers ? 'now: covered drawers cannot be in one piece' : `now: this size is too big for the ${name} in ${i > 1 ? 'one or two' : 'one'}`}.`);
+  say(went('feet_style', 'printed', 'solid') ? `The feet are solid plastic now: ${feetWhy()}.` : went('feet_style', 'solid', 'printed') ? 'The feet are printed in rubber now.' : '', /^solid feet/);
+  const mm = Math.round(now.high - was.high), up = mm > 0 ? 'higher' : 'lower';
+  if (went('grid_extra_thickness') && was.L === now.L && Math.abs(mm) >= 1) say('covered_drawers' in asked || 'drawer_lock' in asked ? `The cabinet is ${Math.abs(mm)} mm ${up} now.` : `The floors of the drawers are ${now.grid_extra_thickness > was.grid_extra_thickness ? 'stronger' : 'lighter'} now, so the cabinet is ${Math.abs(mm)} mm ${up}.`);
+  if (!out.length) return;
+  const left = [...new Set(fitted)].filter(c => !fit.some(r => r.test(c))); $('fitchange').textContent = fitChanges = left.length ? `Changed to fit: ${left.join(', ')}.` : '';
+  on.also(out.join(' '));
 }
 function done(tag, dragging) {
   noPreset();
@@ -343,6 +371,7 @@ function buildPresets() {
   for (const p of presets.filter(p => p.example)) $('pre-' + p.id).addEventListener('click', () => applyPreset(p));
 }
 async function applyPreset(p) {
+  const own = !state.preset;
   state.params = {}; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
   for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
   if (p.paint) state.paint = Paint.clean(p.paint, state.bed);
@@ -354,6 +383,7 @@ async function applyPreset(p) {
   save();
   shownKey = null;
   request();
+  if (own) on.also(`This is the example ${p.name}. Undo brings your own design back.`);
 }
 
 // ---------------------------------------------------------------- worker
@@ -369,10 +399,13 @@ function defines() {
 // Every change shows at once: from units built before, else from OpenSCAD, and if that takes longer than Engine.WAIT from stretched units until it is there.
 let shownKey = null, shownText = '', good = null, count = 0, asked = false, late = 0, standIn = 0;        // shownKey: the settings of the exact picture on screen; good: the last picture that worked
                                  // late: since when the picture lags behind the settings; standIn: the timer that ends that with a stretched picture
+// which drawer stands open in the picture: the one worked on; null: the top one, as in the model. Not part of the design
+let openWhich = null, openShown = null;
+function showOpen(k) { if (k === openWhich) return; openWhich = k; queueMicrotask(() => { if (defs && openShown !== openWhich) request(); }); }      // (a change of the design in the same moment asks for the picture itself)
 function request() {
   if (exporting) { asked = true; return; }                     // (exportAll asks again when it is done)
-  asked = false;
-  const now = settings(), key = JSON.stringify(now), id = ++count;
+  asked = false; openShown = openWhich;
+  const now = openWhich === null ? settings() : { ...settings(), open_which: openWhich }, key = JSON.stringify(now), id = ++count;
   clearTimeout(standIn);
   if (key === shownKey) { busy = false; late = 0; banner(''); status(shownText, ''); return; }      // already on screen
   const q = Engine.quick(now, true), t = performance.now();
@@ -597,7 +630,7 @@ const tooLow = get => { const L = drawersOf(get); return Drawers.thin(L) && Draw
 const lowest = (get = value) => get('bin_stacking_lip') ? 4 : 5;           // the slides need this much
 const lockOn = () => value('drawer_lock') !== 'none';
 // Bring the settings within what the model and the printer can do, and say what changed.
-let fitChanges = '';
+let fitChanges = '', fitted = [];      // fitted: the same, one by one
 // why rubber feet cannot be printed into the bottom, or ''
 const feetWhy = () => { const b = BEDS[state.bed], n = b.name.replace('Bambu Lab ', ''); return Fit.feetIn(b, value) ? '' : b.mixes ? `the two nozzles of the ${n} cannot both reach all of a bottom this big` : `the ${n} cannot print rubber and hard plastic in one part`; };
 function applyFit() {
@@ -675,7 +708,7 @@ function applyFit() {
   const small = state.use === 'carry' && (value('grid_width') < 4 ? 'The lock and the handle need a width of 4 or more' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more' : '');
   $('usenote').textContent = Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
   $('fitnote').textContent = (state.chosen ? '' : 'Choose your printer, so the cabinet fits its bed. ') + `Makes cabinets up to ${L.width} squares wide and ${L.depth} deep. At this size: up to ${L.drawers} drawer${L.drawers > 1 ? 's' : ''} of these heights.`;
-  fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
+  fitted = changes; fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
   if (told.length) { fitChanges = [...told, fitChanges].filter(Boolean).join(' '); told = []; }
   $('fitchange').textContent = fitChanges;
   $('loadnote').textContent = !drawersOf().some(d => d.type === 'bins' && d.bottom === 'gridfinity') ? 'The bottoms of the drawers are made for this weight.' : `Drawer floors: ${value('open_pockets') ? `${Math.round((4.65 + value('grid_extra_thickness')) * 10) / 10} mm deep${value('closed_floor') ? ', closed at the bottom' : ''}` : 'solid'}. A full 4 × 4 drawer of screws is about 3 kg (6 lb).`;
@@ -694,10 +727,10 @@ $('use').addEventListener('change', () => {
   for (const u of Object.values(Fit.USES)) for (const k of Object.keys(u.params)) delete state.params[k];   // the new use decides these
   setupChanged();
 });
-$('xbed').addEventListener('change', () => { state.bed = $('xbed').value; state.chosen = true; paintMeshes(); setupChanged(); });
+$('xbed').addEventListener('change', () => { const was = others(); state.bed = $('xbed').value; state.chosen = true; paintMeshes(); setupChanged(); tellOthers(was, {}); });
 $('load').addEventListener('change', () => {
-  state.load = $('load').value; for (const k of ['grid_extra_thickness', 'open_pockets', 'closed_floor', 'low_drawers']) delete state.params[k];
-  setupChanged();
+  const was = others(); state.load = $('load').value; for (const k of ['grid_extra_thickness', 'open_pockets', 'closed_floor', 'low_drawers']) delete state.params[k];
+  setupChanged(); tellOthers(was, {});
 });
 // The two kinds of markings: names for putting it together, and symbols for everyday use: the slider levers and the lock symbols. use '': a mix, from All settings or an old design.
 function markings() {
@@ -841,7 +874,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   g.drawImage(el, (w - el.width * f) / 2, (h - el.height * f) / 2, el.width * f, el.height * f);
   return c.toDataURL('image/jpeg', 0.8);
 }
-window.gfd = { on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+window.gfd = { showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),

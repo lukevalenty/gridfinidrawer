@@ -96,11 +96,20 @@ function step(d, by, low) { const l = ladder(d, low), i = l.indexOf(d.v), to = l
 const resize = (d, v) => { const type = v === ONE ? 'thin' : v === SLIM ? 'slim' : 'bins'; return { ...d, v, type, u: type === 'bins' ? v : 0, slides: type === 'slim' ? 'sliders' : type === d.type ? d.slides : type === 'thin' ? 'simple' : 'sliders' }; };
 // thin drawers go over the others: an ordinary drawer's floor does not close their lanes as well as another thin one's. Returns the new order: [old places]
 const order = L => { const i = L.map((_, k) => k); return [...i.filter(k => L[k].type !== 'thin'), ...i.filter(k => L[k].type === 'thin')]; };
+const ORDER_WHY = 'Thin drawers stay on top: the drawer above is their lid.';      // (what the page says when somebody tries another order)
+// moving drawers. The new order once the n drawers from place `at` on start at place `to`: [old places]
+const moved = (L, at, to, n = 1) => { const i = L.map((_, k) => k), m = i.splice(at, n); i.splice(to, 0, ...m); return i; };
+// where they can go: [lowest, highest] place, as far as order() leaves the drawers alone. order() is the only place with a rule about it
+function places(L, at, n = 1) {
+  const ok = to => { const M = moved(L, at, to, n).map(k => L[k]); return order(M).every((k, i) => k === i); };
+  let lo = at, hi = at; while (lo > 0 && ok(lo - 1)) lo--; while (hi < L.length - n && ok(hi + 1)) hi++;
+  return [lo, hi];
+}
 // what heavy things in a drawer without sliders mean: '' | 'hint' (gets stiff) | 'warn' (too heavy). load: a key of Fit.LOADS. Thin drawers hold one layer: never
 const strain = (d, load) => d.type !== 'bins' || d.slides !== 'simple' ? '' : { medium: 'hint', heavy: 'warn', very_heavy: 'warn' }[load] || '';
 
 // the model's color tag of a drawer's front (0), of the text on it (1; gridfinidrawer.scad: pc, pt), and of the symbols on a drawer in one piece (2; only the page tells them apart)
 const frontTag = (n, body) => (body === 2 ? n < 10 ? 'f2f30' : 'f2f3' : body ? n < 10 ? 'f2f1e' : 'f2f0' : n < 10 ? '4a5fd' : '4a61') + n;
-const api = { frontTag, MOST, groups, ONE, SLIM, WORDS, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, order, strain, isLane, BUILDS, build };
+const api = { frontTag, MOST, groups, ONE, SLIM, WORDS, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

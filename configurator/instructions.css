@@ -28,6 +28,7 @@
 .ht-papers{display:flex;gap:12px}
 .ht-papers button{min-width:128px;min-height:64px;font-weight:600;font-size:17px}
 #howto.waiting .ht-foot,#howto.waiting #ht-pdf{visibility:hidden}
+#howto.papers .ht-foot{display:none}                    /* the question about the paper has a Back of its own */
 #in-open[hidden]~#in-build{display:none}
 @media(max-width:420px){#ht-parts ul{grid-template-columns:repeat(2,1fr)}#ht-back,#ht-next{min-width:96px}}
 @media(max-height:460px){#ht-back,#ht-next{min-height:44px}#howto .ht-head{padding-top:4px;padding-bottom:4px}}

@@ -17,7 +17,7 @@ const canvas = $('ht-canvas'), g = canvas.getContext('2d'), screens = () => 1 + 
 
 async function open() {
   if (!box.open) box.showModal();
-  const mine = ++run; clean(); $('ht-title').textContent = G.state.name || 'How to put it together';
+  const mine = ++run; clean(); box.classList.remove('papers'); $('ht-title').textContent = G.state.name || 'How to put it together';
   for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again', 'ht-report']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;
   try {
@@ -55,7 +55,7 @@ function dots() { const el = $('ht-dots'); el.textContent = ''; const b = docume
 // ---------------------------------------------------------------- a step
 function show(n) {
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
-  $('ht-paper').hidden = true; $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; $('ht-back').disabled = at === 0; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : 'Start';
+  $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; $('ht-back').disabled = at === 0; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : 'Start';
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
   const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
@@ -121,7 +121,7 @@ new ResizeObserver(() => { if (box.open && plan && step() && $('ht-paper').hidde
 document.addEventListener('visibilitychange', () => { lastFrame = 0; });
 
 // ---------------------------------------------------------------- the PDF
-const paper = (on, text = '') => { $('ht-paper').hidden = !on; $('ht-psay').textContent = text; if (!on) { if (step()) { place(); play(); } } };
+const paper = (on, text = '') => { $('ht-paper').hidden = !on; box.classList.toggle('papers', on); $('ht-psay').textContent = text; if (!on) { if (step()) { place(); play(); } } };
 $('ht-pdf').addEventListener('click', () => { if (!plan || making) return; $('ht-parts').hidden = $('ht-stage').hidden = true; paper(true, 'This saves a PDF for you to print. Which paper?'); const us = /-(US|CA|MX)$/i.test(navigator.language || ''); $('ht-paper').querySelector(`[data-paper=${us ? 'letter' : 'a4'}]`).focus(); });
 $('ht-pclose').addEventListener('click', () => { $('ht-paper').hidden = true; show(at); });
 for (const b of box.querySelectorAll('[data-paper]')) b.addEventListener('click', () => savePdf(b.dataset.paper));

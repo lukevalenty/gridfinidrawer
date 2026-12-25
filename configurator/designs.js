@@ -59,7 +59,7 @@ function render() {
   if (window.UI && window.UI.tab !== 'Designs') return;
   const L = $('designlist');
   if (renaming && document.activeElement && document.activeElement.id === 'rename') return;
-  L.replaceChildren(make('p', 'note', !kept && !sure ? 'This browser does not keep designs. Share yours, or save it to a file, so you do not lose it.' : account && sure ? 'Saved to your account, on all your devices.' : 'Saved on this device.'),
+  L.replaceChildren(make('p', 'note', !kept && !sure ? 'This browser does not keep designs. Share yours, or save it to a file, so you do not lose it.' : !designs.length ? 'Nothing is saved yet. Give your design a name and press Save.' : account && sure ? 'Saved to your account, on all your devices.' : 'Saved on this device.'),
     ...designs.map(d => {
       const box = make('div', 'design'), img = make('img'), t = make('div'), st = read(d.state), w = st ? words(st) : { size: 'Made with a newer version of this page. Reload the page to open it', labels: [] }, acts = make('div', 'actions');
       img.alt = ''; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden';
@@ -99,8 +99,8 @@ function message() {
 function share(st, who) {
   sharing = { st: st ? read(st) : { ...G.state }, mine: !st };
   $('sh-name').value = sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
-  $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary';
-  $('sharebox').showModal();
+  $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
+  $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
 }
 for (const b of document.querySelectorAll('#share, .sharenow')) b.addEventListener('click', () => share());
 $('sh-close').addEventListener('click', () => $('sharebox').close());
@@ -121,14 +121,14 @@ let waiting = null;
 function arrive(d, again, steps) {
   const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, mine.chosen ? mine.bed : undefined);
   const code = ShareCode.encode(d), last = JSON.parse(recall(LAST) || 'null');
-  if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else if (again) say('This design is already open.'); return; }
+  if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again) say('This design is already open.'); } return; }
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
   waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code };
   if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
   $('in-title').textContent = st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
-  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + 'Your own design is kept under My designs.';
+  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()];
   $('in-open').hidden = false; $('in-no').textContent = 'Not now';
   if (!$('incoming').open) $('incoming').showModal();
 }
@@ -137,11 +137,16 @@ function say(text) {
   $('in-open').hidden = true; $('in-no').textContent = 'OK';
   if (!$('incoming').open) $('incoming').showModal();
 }
+// the link has done its work once somebody has answered: a reload shows the design as it is then, not the question again. (A link to the steps does so as long as the steps are open.)
+function forget() { if (/^#d-/.test(location.hash)) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
+$('incoming').addEventListener('close', forget);
+document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
+// the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
+function own() { if (G.state.preset) return ''; const mine = codeOf({ ...G.state, name: '' }); return designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? 'there' : 'new'; }
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
-  const { d, bed, code } = waiting, mine = codeOf({ ...G.state, name: '' }), id = newId();
-  // the design on screen is kept first, unless it is an untouched example or already in the list
-  const op = G.state.preset || designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? null : change(id, entry(free(G.state.name || 'My cabinet'), id));
+  const { d, bed, code } = waiting, id = newId();
+  const op = own() !== 'new' ? null : change(id, entry(free(G.state.name || 'My cabinet'), id));
   G.open(d, op, bed);
   note = op ? `Your own design is kept as ${op.after.name}.` : '';
   G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));

@@ -49,10 +49,11 @@ const NAMES = 'undo redo designs xall opendrawer front fit adddrawer addthin sam
 function pressed(e) {
   const b = e.target.closest && e.target.closest('button,label.bool'); if (!b) return; let t = '';
   const g = Object.keys(GROUPS).find(id => b.closest('#' + id)), word = () => { const c = (b.querySelector('b') || b).cloneNode(true); for (const x of c.querySelectorAll('small,svg')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
-  if (g) t = `${GROUPS[g]}: ${word()}`; else if (NAMES.includes(b.id)) t = word() || b.getAttribute('aria-label'); else if (/^t-/.test(b.id)) t = `${word()} tab`; else if (b.closest('#cab')) t = b.classList.contains('rm') ? 'Remove a drawer' : `Height of a drawer: ${word()}`; else if (b.matches('#extras label')) { if (!e.target.matches('input')) return; t = `Extras: ${b.querySelector('.t').firstChild.textContent}`; }
-  if (!t) return; const l = trail[trail.length - 1];
-  if (l && l.t === t) l.n++; else trail.push({ t, n: 1 }); if (trail.length > 12) trail.shift();
+  if (g) t = `${GROUPS[g]}: ${word()}`; else if (NAMES.includes(b.id)) t = word() || b.getAttribute('aria-label'); else if (/^t-/.test(b.id)) t = `${word()} tab`; else if (b.closest('#cab')) t = b.matches('.grip') ? 'The grip of a drawer' : b.closest('#tools') ? `Under a drawer: ${word()}` : b.matches('.fold') ? `Labels of thin drawers: ${word()}` : `${b.closest('.dgroup') ? 'Number of thin drawers' : 'Height of a drawer'}: ${word()}`; else if (b.closest('#dsay')) t = 'Undo in the message'; else if (b.matches('.fixit')) t = `Extras: ${word()}`; else if (b.matches('#extras label')) { if (!e.target.matches('input')) return; t = `Extras: ${b.querySelector('.t').firstChild.textContent}`; }
+  if (t) did(t);
 }
+// (ui.js: what was done without a press, like dragging a drawer. Never words that a person typed)
+function did(t) { const l = trail[trail.length - 1]; if (l && l.t === t) l.n++; else trail.push({ t, n: 1 }); if (trail.length > 12) trail.shift(); }
 addEventListener('click', pressed, true);
 
 // ---------------------------------------------------------------- the page as it is now, as facts. Every piece may be missing: the page may have failed half way
@@ -129,5 +130,5 @@ addEventListener('DOMContentLoaded', () => {
     if (x) { if (/^Export failed/.test(text)) x.hidden = false; else if (/^Export/.test(text)) x.hidden = true; }
   };
 });
-root.Report = { open, compose, facts, errors };
+root.Report = { open, compose, facts, errors, did };
 })(typeof self !== 'undefined' ? self : this);

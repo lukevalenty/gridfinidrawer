@@ -36,7 +36,7 @@
       <div id="viewbtns">
         <button id="opendrawer" type="button">Close drawer</button>
         <button id="front" type="button">Front</button>
-        <button id="fit" type="button">Fit view</button>
+        <button id="fit" type="button" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.500 15a7.500 7.500 0 1 0 .6-7.500L5 10"/></svg><span>Reset view</span></button>
       </div>
     </div>
   </section>
@@ -90,6 +90,7 @@
         <p class="note" id="sizewhy" role="status"></p>
         <h2>Drawers and their labels</h2>
         <div class="adds"><button type="button" class="wide" id="adddrawer">+ Add a drawer</button><button type="button" class="wide" id="addthin">+ Add a pencil drawer</button></div>
+        <p class="note" id="addwhy" role="status"></p>
         <div id="cab"></div>
         <p class="note" id="drawerwhy" role="status"></p>
         <p class="note">The number is the height of the drawer in steps of 7 mm, the same as for Gridfinity bins.</p>
@@ -220,6 +221,7 @@
         <input type="search" id="find" placeholder="Search, for example: tight, stack, font" autocomplete="off">
         <label class="bool"><input type="checkbox" id="onlychanged"><span class="t">Show only what I changed</span></label>
         <p class="note" id="findnote" role="status"></p>
+        <div id="findthere"></div>
         <div id="groups"></div>
         <details id="g-view" class="grp"><summary>View<span class="changed" id="g-view-n"></span></summary>
           <div id="viewfields"></div>
@@ -236,6 +238,7 @@
         <p class="note" id="credits"><a href="https://github.com/lukevalenty/gridfinidrawer">Source code and licenses of this page</a>. Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, CC BY-SA.</p>
       </div>
     </div>
+    <p id="dsay" role="status" hidden></p>
     <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button><button type="button" class="linkish" id="watchintro" onclick="Intro.open()">Introduction</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
   </aside>
   <section id="planroom" aria-label="Print plan" hidden></section>
@@ -262,7 +265,7 @@
     <div class="actions"><button type="button" class="primary" id="sh-send" hidden>Send</button><button type="button" class="primary" id="sh-copy">Copy</button></div>
     <p id="sh-msg" role="status"></p>
     <textarea id="sh-text" rows="4" readonly aria-label="The message to send" hidden></textarea>
-    <p class="note">Copies a short message with a link. Whoever opens the link gets a copy of your design. They cannot change yours.</p>
+    <p class="note"><span id="sh-how">Copies</span> a short message with a link. Whoever opens the link gets a copy of your design. They cannot change yours.</p>
   </div>
 </dialog>
 <dialog id="incoming" aria-labelledby="in-title">

@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;
-const VIEW_ONLY = ['part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'sbs_show_keys'];
+const VIEW_ONLY = ['part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'open_which', 'sbs_show_keys'];
 const EACH = ['grid_depth', 'covered_drawers', 'joint_marks', 'grid_extra_thickness'];                             // most parts of a drawer
 const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape'];               // most parts of the cabinet
 // (rubber feet look the same either way they are made: 'solid' only asks whether they are part of the bottom)
@@ -119,6 +119,7 @@ function Units(params, lit) {
     return m;
   }
   // Everything the picture shows: [{unit, drawer, key, set, slot, at: [x, y, z], turn: degrees about x at `at`}]
+  // open_which: the drawer that stands open, for the page only; without it the top one, as in the model
   function plan(settings) {
     const s = design(settings), m = measures(s), out = [], n = s.heights.length;
     const add = (unit, drawer, at, turn = 0) => { const { set, slot } = own(s, unit, drawer); out.push({ unit, drawer, set, slot, key: `${unit} ${slot} ${JSON.stringify(set)}`, at, turn }); };
@@ -128,7 +129,7 @@ function Units(params, lit) {
     if (s.carry_handle) { add('carry_handle', 0, m.pivot, s.carry_handle_raised ? 90 : 0); add('ch_dowel', 0, m.pivot); }
     if (s.sbs_enable && s.sbs_show_keys) add('joining', 0, [0, 0, 0]);
     for (let k = 0; k < n; k++) {
-      const d = s.drawers[k], o = k === n - 1 ? s.drawer_open : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
+      const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? s.drawer_open : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
       for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
       if (d.type === 'bins' && d.pull === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
       if (s.label_holder) add('labels', k, [0, -o, z]);

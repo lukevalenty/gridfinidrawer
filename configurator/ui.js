@@ -26,6 +26,7 @@ function show(n, keepPlace) {
   $('designs').setAttribute('aria-pressed', String(n === 'Designs'));
   $('foot').hidden = n === 'All';
   if (!keepPlace) $('panes').scrollTop = 0;
+  tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
   if (n === 'Designs') Designs.render();
   G.on.tab(n);
@@ -41,7 +42,14 @@ document.querySelector('aside').addEventListener('click', e => {
   const to = b.classList.contains('goback') ? from : b.dataset.tab;
   show(to); $('t-' + to).focus({ preventScroll: true });
 });
-$('xall').addEventListener('click', () => show('Print'));
+// from another tab: to the Print tab. On that tab: the file, or what is still missing for it
+$('xall').addEventListener('click', () => {
+  if (tab !== 'Print') { show('Print'); return; }
+  const plan = !$('planroom').hidden, el = plan ? $('planroom') : !G.state.chosen ? $('askprinter') : $('x3mf').hidden ? $('nofiles') : $('x3mf');
+  if (plan) { el.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' }); return; }
+  toView(el, 0.5, true);
+  if (el === $('askprinter')) $('xbed2').focus({ preventScroll: true }); else if (el === $('x3mf') && !el.disabled) { el.focus({ preventScroll: true }); el.click(); }
+});
 $('designs').addEventListener('click', () => show(tab === 'Designs' ? from : 'Designs'));
 $('allsettings').addEventListener('click', () => show('All'));
 $('undo').addEventListener('click', G.undo); $('redo').addEventListener('click', G.redo);
@@ -81,7 +89,8 @@ function size() {
   grid.forEach((g, i) => {
     const v = V(g.p), least = slim ? i ? N.depth : N.width : g.least, less = slim && v <= least && least > g.least ? `${g.name}: ${least} is the smallest with thin drawers.` : v <= g.least ? `${g.name}: ${g.least} is the smallest${g.least > 1 ? ', because the drawer slides need the room' : ''}.` : '';
     const more = slim && !i && v >= N.most ? `Width: ${N.most} is the largest with thin drawers.` : v >= 8 ? `${g.name}: 8 is the largest.` : !G.fits(G.ifSet({ [g.p]: v + 1 })) ? `${v} squares is as ${g.word} as the ${printer()} can print.` : '';
-    g.set(`${v} square${v > 1 ? 's' : ''}`, `${Math.round(c[i])} mm`, less, more); if (less && least > 1) why.push(less); if (more) why.push(more);
+    const n = make('span', '', String(v)); n.append(make('span', 'sq', ` square${v > 1 ? 's' : ''}`));      // (narrow windows show the number alone)
+    g.set(n, `${Math.round(c[i])} mm`, less, more); if (less && least > 1) why.push(less); if (more) why.push(more);
   });
   $('sizewhy').textContent = why.join(' ');
 }
@@ -97,24 +106,140 @@ function redo(L, from, at, tag) {
 }
 let rows = [], picked = -1, scope = -1, span = 1, left = '';               // scope, span: the drawers in the settings below: -1 all, else the lowest and how many.  // left: said after a label lost characters
 function drawerRow(k) {
-  const r = make('div', 'drow'), i = make('input'), s = make('div', 'stepper'), x = button('rm'), name = `drawer ${k + 1} from the bottom`;
+  const r = make('div', 'drow'), i = make('input'), s = make('div', 'stepper'), name = `drawer ${k + 1} from the bottom`, g = grip(() => ({ at: k, n: 1 }), name);
   r.id = `d-${k}`; i.id = `lab-${k}`; i.type = 'text'; i.maxLength = 60; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.placeholder = 'No label';
-  i.setAttribute('aria-label', `Label of ${name}`); s.setAttribute('role', 'group'); s.setAttribute('aria-label', `Height of ${name}`); x.setAttribute('aria-label', `Remove ${name}`);
-  x.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg>';
+  i.setAttribute('aria-label', `Label of ${name}`); s.setAttribute('role', 'group'); s.setAttribute('aria-label', `Height of ${name}`);
   i.addEventListener('change', () => {
     const was = i.value.trim().replace(/ {2,}/g, ' '), t = Design.printable(i.value).trim(), q = G.labelWords();
     left = t.length < was.normalize('NFC').length ? 'Some characters cannot be printed and were left out.' : ''; q[k] = t; i.value = t; G.setMany({ label_texts: q });
   });
   i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
   i.addEventListener('focus', () => select(k));
-  x.addEventListener('click', () => {
-    const L = G.drawers(); if (L.length < 2) return;
-    picked = scope = -1; redo(L.filter((_, j) => j !== k), L.map((_, j) => j).filter(j => j !== k)); $('adddrawer').focus({ preventScroll: true });
-  });
+  r.addEventListener('click', e => { if (e.target === r) { select(k); near(r); } });
   const set = stepper(s, `Height of ${name}`, d => { const L = G.drawers(), to = Drawers.step(L[k], d, G.lowest()); if (!to) return; select(k); L[k] = to; redo(L, L.map((_, j) => j), k, 'h' + k); });
-  r.append(i, s, x);
-  return { r, i, set, x };
+  r.append(i, s, g);
+  return { r, i, set, g };
 }
+// ---------------------------------------------------------------- the message at the lower edge of the panel: what just happened, with Undo beside it
+const still = matchMedia('(prefers-reduced-motion: reduce)'), cut = (t, n) => [...t].length > n ? [...t].slice(0, n - 1).join('').trimEnd() + '…' : t;
+let saying = 0, saidAt = null, also = '';                       // saidAt: the design it speaks of; also: what the last change did to other things (app.js: tellOthers)
+function tell(text, undoable) {
+  const el = $('dsay'); clearTimeout(saying); el.replaceChildren(); el.hidden = !text; if (!text) return;
+  el.append(make('span', '', text)); saidAt = undoable ? G.stamp : null;
+  if (undoable) { const b = button('', 'Undo'); b.id = 'sayundo'; b.addEventListener('click', e => { G.undo(); tell(''); if (!e.detail) $('redo').focus(); }); el.append(b); }
+  const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
+  saying = setTimeout(gone, Math.max(8000, text.length * 90));
+}
+// a change made here, and the words for it. The change can add some about other things
+function did(f, text) { also = ''; f(); const more = also; tell(`${typeof text === 'function' ? text() : text}${more ? ' ' + more : ''}`, true); }
+
+// ---------------------------------------------------------------- another order: drag the grip, or its arrow keys, or the buttons under the selected drawer. Where a drawer may go: Drawers.places
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, GRIP = svg('<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>'), MORE = svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.6"/>');
+const TOOLS = [['up', 'Up', '<path d="M12 20V5M6 11l6-6 6 6"/>'], ['down', 'Down', '<path d="M12 4v15M6 13l6 6 6-6"/>'], ['copy', 'Copy', '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>'],
+  ['set', 'Settings', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'], ['rm', 'Remove', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>']];
+const named = (L, k) => V('label_holder') && V('label_style') !== 'blank' ? L[k].text : '', called = (L, k) => named(L, k) || `drawer ${k + 1}`;
+const ORDINAL = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+// n drawers from place `at` on go to place `to`, as far as they may. Returns where they are then; null: they stay, and the page says why. tag: steps for Undo with the same tag soon after each other are one
+function moveTo(at, to, n = 1, tag) {
+  const L = G.drawers(), [lo, hi] = Drawers.places(L, at, n), rule = to < lo && lo > 0 || to > hi && hi < L.length - n ? Drawers.ORDER_WHY : '';
+  to = Math.max(lo, Math.min(hi, to)); if (to === at) { if (rule) tell(rule); return null; }
+  const from = Drawers.moved(L, at, to, n), M = from.map(k => L[k]), no = cannot(M); if (no) { tell(`This order does not work. ${no}`); return null; }
+  const what = n > 1 ? `The ${n} ${LANES[L[at].lane]}` : named(L, at) || 'The drawer', p = G.pick, high = l => Drawers.pitches(V, l).reduce((a, b) => a + b, 0);
+  if (p.drawer !== undefined) G.setPick({ ...p, drawer: from.indexOf(p.drawer) });
+  did(() => {
+    if (n > 1) { if (scope >= 0) { scope = to; span = n; } picked = picked < 0 ? -1 : from.indexOf(picked); redo(M, from, undefined, tag); } else { if (scope >= 0) span = 1; redo(M, from, to, tag); }
+  }, () => {
+    // what else the new place changes: how a simple drawer is made, its handle, and the height by a few mm (thin and slim ones)
+    const N = G.drawers(), at2 = N.length - n - to + 1, place = to === N.length - n ? 'at the top' : to === 0 ? 'at the bottom' : `${ORDINAL[at2] || 'number ' + at2} from the top`, who = (k, other) => k === to && n === 1 ? 'It' : named(N, k) || other;
+    const made = N.map((d, k) => ({ d, k, was: L[from[k]].made })).filter(x => x.d.made !== x.was), front = made.find(x => x.d.made === 'body_front'), one = made.find(x => x.d.made === 'one_piece'), mm = Math.round((high(N) - high(L)) * 10) / 10;
+    return `${what} ${n > 1 ? 'are' : 'is'} ${place} now.${front ? ` ${who(front.k, 'The new lowest drawer')} gets a separate front, as the lowest drawer always does.` : ''}${one && one.d.wish !== 'original' ? ` ${who(one.k, 'Another drawer')} is in one piece now and has the standard handle.` : ''}${Math.abs(mm) >= 0.5 ? ` The cabinet is ${Math.abs(mm)} mm ${mm > 0 ? 'higher' : 'lower'}.` : ''}${rule ? ' ' + rule : ''}`;
+  });
+  if (window.Report) Report.did(`Moved ${n > 1 ? `${n} drawers` : 'a drawer'} from place ${at + 1} to place ${to + 1} from the bottom`);
+  return to;
+}
+let holds = 0, held = '';                                                     // held: of all grips together, because the focus goes to another one with every step
+function grip(where, name) {
+  const g = button('grip');
+  // a drawer that has nowhere to go has the same button without the arrows, for what else can be done with it; a group has none
+  g.set = (L, at, n) => {
+    const [lo, hi] = Drawers.places(L, at, n), can = hi > lo; g.hidden = n > 1 && !can; if (g.can === can) return; g.can = can;
+    g.innerHTML = can ? GRIP : MORE; g.classList.toggle('fixed', !can); g.setAttribute('aria-label', can ? `Move ${name}. Drag, or use the up and down arrow keys` : `More for ${name}`);
+  };
+  g.addEventListener('keydown', e => {
+    const by = { ArrowUp: 1, ArrowDown: -1, Home: 1e3, End: -1e3 }[e.key]; if (!by || !g.can || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault();
+    if (!e.repeat || !held) held = 'move' + ++holds;                        // a key held down is one step for Undo
+    const { at, n } = where(), to = moveTo(at, at + by, n, held); if (to === null) return;
+    const b = inBand(to), el = n > 1 || b && !isOpen(b) ? b.g.hidden ? b.r.querySelector('.fold') : b.g : rows[to].g; el.focus({ preventScroll: true }); near(el);
+  });
+  g.addEventListener('click', () => { if (g.dragged) { g.dragged = false; return; } const { at, n } = where(); if (n > 1) return; if (picked === at) { picked = -1; drawers(); } else { select(at); near(tools.hidden ? rows[at].r : tools); } });
+  g.addEventListener('pointerdown', e => { if (g.can && e.isPrimary && !e.button) drag(e, g, where()); });
+  g.addEventListener('touchmove', e => { if (g.dragged && e.cancelable) e.preventDefault(); }, { passive: false });      // Safari now and then scrolls in spite of touch-action, and ends the drag
+  return g;
+}
+// Dragging: only from the grip (touch-action: none there), so the rest of the list still scrolls. The line under the finger moves, the others make room; near the edge of the panel the list scrolls along
+function drag(e0, g, { at, n }) {
+  const L = G.drawers(), [lo, hi] = Drawers.places(L, at, n), pane = $('panes'), cab = $('cab'), all = [...cab.children].filter(el => el !== tools).map(el => ({ el, r: null }));
+  const what = el => { const b = bands.find(b => b.r === el); return b ? { at: b.at, n: b.n, band: b } : { at: rows.findIndex(x => x.r === el), n: 1 }; }, inside = x => x.at >= at && x.at + x.n <= at + n;
+  let on = false, y0 = e0.clientY, y = y0, s0 = 0, raf = 0, to = at, past = 0, mine = [], others = [];
+  const start = () => {
+    on = g.dragged = true; document.body.classList.add('dragging'); cab.classList.add('drag');
+    const was = g.getBoundingClientRect().top; tools.hidden = true; y0 += g.getBoundingClientRect().top - was; s0 = pane.scrollTop;
+    for (const x of all) Object.assign(x, what(x.el), { r: x.el.getBoundingClientRect() });
+    mine = all.filter(x => n > 1 ? inside(x) : x.at === at && !x.band); for (const x of mine) x.el.classList.add('held');
+    // what it can change places with: single drawers; closed groups, and for a group also open ones, as a whole. [{at, n, els, r}]
+    const rest = all.filter(x => !mine.includes(x)), can = x => x.at >= lo && x.at + x.n <= hi + n; for (const x of rest) x.el.classList.toggle('no', !can(x));
+    others = rest.filter(can).flatMap(x => {
+      if (!x.band) return n > 1 && inBand(x.at) ? [] : [{ ...x, els: [x.el] }]; if (!isOpen(x.band)) return [{ ...x, els: [x.el] }]; if (n < 2) return [];
+      const g = rest.filter(y => y === x || !y.band && y.at >= x.at && y.at < x.at + x.n); return [{ ...x, els: g.map(y => y.el), r: { top: Math.min(...g.map(y => y.r.top)), bottom: Math.max(...g.map(y => y.r.bottom)) } }];
+    });
+  };
+  const move = () => {
+    raf = 0; const p = pane.getBoundingClientRect(), c = cab.getBoundingClientRect(), over = y < p.top + 44 ? y - p.top - 44 : y > p.bottom - 44 ? y - p.bottom + 44 : 0;
+    if (over && (over < 0 ? c.top < p.top + 6 : c.bottom > p.bottom - 6)) { pane.scrollTop += Math.max(-14, Math.min(14, over / 3)); raf = requestAnimationFrame(move); }      // (until the end of the list shows)
+    const top = Math.min(...mine.map(x => x.r.top)), bot = Math.max(...mine.map(x => x.r.bottom)), high = bot - top + 4, far = y - y0 + pane.scrollTop - s0;
+    const up = Math.min(top, ...others.map(x => x.r.top)) - top - 10, down = Math.max(bot, ...others.map(x => x.r.bottom)) - bot + 10, dy = Math.max(up, Math.min(down, far)); past = far < up - 12 ? 1 : far > down + 12 ? -1 : 0; to = at;
+    for (const x of others) {
+      const mid = (x.r.top + x.r.bottom) / 2, q = x.at > at && top + dy < mid ? 1 : x.at < at && bot + dy > mid ? -1 : 0; to += q * x.n;
+      for (const el of x.els) el.style.transform = q ? `translateY(${q * high}px)` : '';
+    }
+    for (const x of mine) x.el.style.transform = `translateY(${dy}px)`;
+  };
+  const go = e => { if (e.pointerId !== e0.pointerId) return; y = e.clientY; if (!on) { if (Math.abs(y - y0) < 5) return; start(); } e.preventDefault(); if (!raf) raf = requestAnimationFrame(move); };
+  const end = e => {
+    if (e.pointerId !== undefined && e.pointerId !== e0.pointerId) return;
+    g.removeEventListener('pointermove', go); for (const t of ['pointerup', 'pointercancel']) g.removeEventListener(t, end); removeEventListener('keydown', esc, true); cancelAnimationFrame(raf); if (!on) return;
+    if (raf) { move(); cancelAnimationFrame(raf); }
+    document.body.classList.remove('dragging'); cab.classList.remove('drag'); for (const x of all) { x.el.style.transform = ''; x.el.classList.remove('held', 'no'); }
+    const now = e.type === 'pointerup' ? moveTo(at, past ? past > 0 ? hi + 1 : lo - 1 : to, n) : null; if (now === null) drawers(); else if (n === 1 && !tools.hidden) near(tools); else if (n === 1) near(rows[now].r);
+    setTimeout(() => { g.dragged = false; });
+  };
+  const esc = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end({ type: 'cancel' }); } };
+  g.setPointerCapture(e0.pointerId); g.addEventListener('pointermove', go); for (const t of ['pointerup', 'pointercancel']) g.addEventListener(t, end); addEventListener('keydown', esc, true);
+}
+// the buttons under the selected drawer
+const tools = make('div', 'tools'); tools.id = 'tools'; tools.hidden = true; tools.setAttribute('role', 'group');
+for (const [k, t, d] of TOOLS) { const b = button(''); b.dataset.t = k; b.innerHTML = `${svg(d)}<span>${t}</span>`; b.addEventListener('click', () => use(k, b)); tools.append(b); }
+function use(t, b) {
+  const L = G.drawers(), k = picked, places = L.map((_, j) => j); if (k < 0) return;
+  if (t === 'up' || t === 'down') { moveTo(k, k + (t === 'up' ? 1 : -1)); b.focus({ preventScroll: true }); near(tools); }
+  if (t === 'copy') {
+    const M = [...L.slice(0, k + 1), fresh(L[k]), ...L.slice(k + 1)], no = L.length >= MOST ? `${MOST} drawers is the most.` : cannot(M); if (no) { tell(no); return; }
+    did(() => redo(M, [...places.slice(0, k + 1), k, ...places.slice(k + 1)], k + 1), `Copied ${called(L, k)}. The copy is above it${named(L, k) ? ', without the label' : ''}.`); near(tools);
+  }
+  if (t === 'set') { scope = k; span = 1; drawers(); toView($('h-dset'), 0, true); }
+  if (t === 'rm') {
+    if (L.length < 2) { tell('A cabinet needs one drawer.'); return; }
+    did(() => { picked = scope = -1; redo(L.filter((_, j) => j !== k), places.filter(j => j !== k)); }, `Removed ${called(L, k)}.`); $('adddrawer').focus({ preventScroll: true });
+  }
+}
+function strip(L) {
+  const k = picked, b = k >= 0 && inBand(k), show = k >= 0 && k < rows.length && !(b && !isOpen(b)); tools.hidden = !show; if (!show) return;
+  if (rows[k].r.nextSibling !== tools) { const f = document.activeElement; rows[k].r.after(tools); if (tools.contains(f)) f.focus({ preventScroll: true }); }
+  const [lo, hi] = Drawers.places(L, k), off = (t, x) => { const q = tools.querySelector(`[data-t=${t}]`); q.classList.toggle('off', x); if (x) q.setAttribute('aria-disabled', 'true'); else q.removeAttribute('aria-disabled'); };
+  tools.setAttribute('aria-label', called(L, k)); tools.classList.toggle('inband', !!b); off('up', k >= hi); off('down', k <= lo); off('rm', L.length < 2);
+}
+// the picture opens the drawer that is worked on. For the colors the lowest one: then every front shows
+const watch = () => G.showOpen(tab === 'Colors' ? 0 : tab !== 'Drawers' && tab !== 'All' ? null : picked >= 0 ? picked : scope >= 0 ? scope + span - 1 : null);
 // Several thin drawers of one kind above each other are one line, with their number. Their labels stand below it when it is open: by itself up to 3, or as the user left it
 const LANES = { pencils: 'pencil drawers', thin_markers: 'thin marker drawers', markers: 'marker drawers', pens: 'pen drawers' }, MOST = Drawers.MOST;
 let bands = [], shape = '', opened = {};
@@ -127,7 +252,8 @@ function groupRow(lane) {
   num.addEventListener('change', () => { const v = Math.round(Number(num.value)); if (v >= 1) resize(b, v); num.value = b.n; });
   num.addEventListener('keydown', e => { if (e.key === 'Enter') num.blur(); });
   fold.addEventListener('click', () => { opened[lane] = !isOpen(b); drawers(); });
-  const t = make('div', 'gt'), bar = make('i'), words = make('span'); bar.setAttribute('aria-hidden', 'true'); t.append(bar, words); r.append(t, s, fold);
+  b.g = grip(() => ({ at: b.at, n: b.n }), `the ${name} together`);
+  const t = make('div', 'gt'), bar = make('i'), words = make('span'); bar.setAttribute('aria-hidden', 'true'); t.append(bar, words); r.append(t, s, fold, b.g);
   b.draw = (L, hex, less, more) => {
     const o = isOpen(b), mm = Math.round(Drawers.mm(L[b.at]));
     words.replaceChildren(make('b', '', name[0].toUpperCase() + name.slice(1)), make('small', '', `${mm} mm each`));
@@ -135,6 +261,7 @@ function groupRow(lane) {
     set('', '', less, more); if (document.activeElement !== num) num.value = b.n;
     fold.textContent = o ? 'Hide' : 'Labels'; fold.setAttribute('aria-expanded', String(o)); fold.setAttribute('aria-label', `${o ? 'Hide' : 'Show'} the labels of the ${b.n} ${name}`);
     r.classList.toggle('sel', !o && picked >= b.at && picked <= last());
+    b.g.set(L, b.at, b.n); r.classList.toggle('stuck', b.g.hidden);
   };
   return b;
 }
@@ -156,7 +283,7 @@ function lines(L) {
   const now = JSON.stringify([L.length, bands.map(b => [b.at, b.n, isOpen(b)])]); if (now === shape && $('cab').children.length) return;
   shape = now; const out = [];
   for (let k = 0; k < L.length;) { const b = bands.find(b => b.at === k); if (!b) { out.push(rows[k].r); k++; continue; } if (isOpen(b)) for (let i = k; i < k + b.n; i++) out.push(rows[i].r); out.push(b.r); k += b.n; }
-  const f = document.activeElement; $('cab').replaceChildren(...out.reverse()); if (f && f !== document.activeElement && $('cab').contains(f)) f.focus({ preventScroll: true });
+  const f = document.activeElement; $('cab').replaceChildren(...out.reverse(), tools); tools.hidden = true; if (f && f !== document.activeElement && $('cab').contains(f)) f.focus({ preventScroll: true });
 }
 const inBand = k => bands.find(b => k >= b.at && k < b.at + b.n), every = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // why these drawers cannot be: '' or a sentence
@@ -175,7 +302,7 @@ function drawers() {
   const hex = (k, w) => Paint.color(G.state.paint, k, w, G.state.bed), lab = w => Paint.groupColor(G.state.paint, 'label', w, G.state.bed), why = new Set(), tall = `The cabinet is as tall as the ${printer()} can print.`;
   const swap = (k, d) => L.map((x, j) => j === k ? d : x);
   $('cab').style.setProperty('--cab', hex('cabinet_top', 'body'));
-  rows.forEach(({ r, i, set, x }, k) => {
+  rows.forEach(({ r, i, set, g }, k) => {
     const band = inBand(k); r.classList.toggle('inband', !!band); if (band && !isOpen(band)) return;
     const d = L[k], up = Drawers.step(d, 1, low), down = Drawers.step(d, -1, low), flip = d.type === 'bins' && d.pull === 'flip_pull';
     const more = !up ? '20 is the tallest drawer.' : cannot(swap(k, up));
@@ -184,7 +311,7 @@ function drawers() {
     if (document.activeElement !== i) i.value = d.text;
     i.style.visibility = hold ? '' : 'hidden';
     set(d.type === 'bins' ? String(d.u) : d.type, `${Math.round(Drawers.mm(d))} mm`, less, more);
-    x.disabled = n < 2;
+    g.set(L, k, 1);
     r.style.minHeight = `${40 + Drawers.mm(d) * 4 / 7}px`; r.classList.toggle('sel', k === picked);
     const body = hex(Paint.front(k), 'body');
     r.style.setProperty('--b', body); r.style.setProperty('--t', Paint.contrast(body, '#ffffff') > Paint.contrast(body, '#000000') ? '#fff' : '#000');
@@ -193,16 +320,19 @@ function drawers() {
   const full = l => l.length > MOST ? `${MOST} drawers is the most.` : cannot(l), add = full([...L, another(L)]), slim = full([...L, pencils(L)]);
   for (const b of bands) { const more = full([...L.slice(0, b.at + b.n), fresh(L[b.at]), ...L.slice(b.at + b.n)]); if (more) why.add(more); b.draw(L, hex, '', more); }
   $('adddrawer').disabled = !!add; $('addthin').disabled = !!slim;
-  if (add === tall) { why.add(`There is no room for another drawer: the ${printer()} cannot print the cabinet any taller. Make a drawer lower, or remove one.`); why.delete(tall); } else if (add) why.add(add);
-  if (slim && slim !== tall) why.add(slim);
-  $('drawerwhy').textContent = [left, ...why].filter(Boolean).join(' ');
+  // why one cannot be added stands right under the two buttons
+  const room = new Set(); if (add === tall) { room.add(slim ? `There is no room for another drawer: the ${printer()} cannot print the cabinet any taller. Make a drawer lower, or remove one.` : `Only a pencil drawer still fits: the ${printer()} cannot print the cabinet much taller.`); why.delete(tall); } else if (add) room.add(add);
+  if (slim && slim !== tall) room.add(slim);
+  $('addwhy').textContent = [...room].join(' ');
+  $('drawerwhy').textContent = [left, ...why].filter(t => t && !room.has(t)).join(' ');
+  strip(L); watch();
   const b = L.filter(d => d.type === 'bins'); $('samesize').hidden = !b.length || b.every(d => d.u === b[0].u);
   settings(L);
 }
 // a new drawer: like the highest one of its kind
 const another = L => { const b = L.filter(d => d.type === 'bins').pop(); return b ? fresh(b) : { ...fresh(L[0]), type: 'bins', v: V('bin_units'), u: V('bin_units'), slides: 'sliders', bottom: 'gridfinity', lane: '', layout: [], pull: V('handle_style') }; };
 const pencils = L => { const t = L.filter(d => d.type === 'thin').pop(); return t ? fresh(t) : Drawers.resize({ ...fresh(L[0]), bottom: 'pencils', lane: 'pencils', layout: [] }, Drawers.ONE); };
-function select(k) { if (k === picked && (scope === k && span === 1 || scope < 0)) return; picked = k; if (scope >= 0) { scope = k; span = 1; } rows.forEach((x, j) => x.r.classList.toggle('sel', j === k)); if (scope >= 0) settings(G.drawers()); }
+function select(k) { if (k === picked && (scope === k && span === 1 || scope < 0)) return; picked = k; if (scope >= 0) { scope = k; span = 1; } rows.forEach((x, j) => x.r.classList.toggle('sel', j === k)); strip(G.drawers()); watch(); if (scope >= 0) settings(G.drawers()); }
 for (const [id, f] of [['adddrawer', another], ['addthin', pencils]]) $(id).addEventListener('click', () => { const L = G.drawers(); redo([...L, f(L)], L.map((_, k) => k), L.length); });
 $('samesize').addEventListener('click', () => { const L = G.drawers(), b = L.filter(d => d.type === 'bins'), all = x => L.map(d => d.type === 'bins' ? Drawers.resize(d, x) : d), low = G.lowest(); let x = Math.max(low, Math.round(b.reduce((a, d) => a + d.u, 0) / b.length)); while (x > low && cannot(all(x))) x--; G.setMany(S(all(x))); });
 
@@ -236,8 +366,9 @@ function settings(L) {
   const n = L.length, ks = mine(L), bins = plain(L), look = scope < 0 && bins.length ? bins : ks, W = V('grid_width') * 42, D = V('grid_depth') * 42, one = scope >= 0 && span === 1 ? L[scope] : null;
   // one button for a group whose drawers do not show; its own number for every other drawer
   const which = [], range = (k, m) => [`${k}+${m}`, `<span class="sr">Drawers </span>${k + 1}<span class="sr"> to </span><span aria-hidden="true">–</span>${k + m}`], now = scope < 0 ? '-1' : span > 1 ? `${scope}+${span}` : String(scope);
-  if (n > 1) for (let k = 0; k < n;) { const b = bands.find(b => b.at === k); if (b && b.n < n) which.push(range(k, b.n)); if (b && !isOpen(b)) { k += b.n; continue; } for (const e = k + (b ? b.n : 1); k < e; k++) which.push([String(k), `<span class="sr">Drawer </span>${k + 1}`]); }
-  if (scope >= 0 && !which.some(x => x[0] === now)) which.push(span > 1 ? range(scope, span) : [now, `<span class="sr">Drawer </span>${scope + 1}`]);
+  const single = k => { const t = make('small', '', cut(named(L, k), 14)); return [String(k), `<span class="sr">Drawer </span>${k + 1}${t.textContent ? ' ' + t.outerHTML : ''}`]; };      // (its number, and its label in <small>: report.js leaves that out)
+  if (n > 1) for (let k = 0; k < n;) { const b = bands.find(b => b.at === k); if (b && b.n < n) which.push(range(k, b.n)); if (b && !isOpen(b)) { k += b.n; continue; } for (const e = k + (b ? b.n : 1); k < e; k++) which.push(single(k)); }
+  if (scope >= 0 && !which.some(x => x[0] === now)) which.push(span > 1 ? range(scope, span) : single(scope));
   press('dwhich', [['-1', 'All drawers'], ...which.sort((a, b) => parseInt(b[0], 10) - parseInt(a[0], 10) || b[0].length - a[0].length)], now, v => { const [k, m] = v.split('+'); scope = +k; span = +m || 1; picked = scope; drawers(); });
   // bottom
   const b = alike(L, look, d => d.bottom), lane = Drawers.isLane(b), mix = !b && alike(L, look, d => !!d.lane) === true;
@@ -330,8 +461,8 @@ $('shelf').addEventListener('change', () => { G.state.shelf = Math.min(9999, Mat
 
 // ---------------------------------------------------------------- extras
 const EXTRAS = [
-  { p: 'carry_handle', n: 'Carry handle', t: 'Folds down into the top.', off: () => V('grid_width') >= 4 && V('grid_depth') >= 4 ? '' : 'Needs a width and a depth of 4 or more.' },
-  { p: 'drawer_lock', n: 'Drawer lock', t: 'One sliding bar at the top keeps every drawer shut.', on: 'blade', no: 'none', off: () => V('grid_width') >= 4 ? '' : 'Needs a width of 4 or more.' },
+  { p: 'carry_handle', n: 'Carry handle', t: 'Folds down into the top.', size: { grid_width: 4, grid_depth: 4 }, off: () => V('grid_width') >= 4 && V('grid_depth') >= 4 ? '' : 'Needs a width and a depth of 4 or more.' },
+  { p: 'drawer_lock', n: 'Drawer lock', t: 'One sliding bar at the top keeps every drawer shut.', on: 'blade', no: 'none', size: { grid_width: 4 }, off: () => V('grid_width') >= 4 ? '' : 'Needs a width of 4 or more.' },
   { p: 'covered_drawers', n: 'Covered drawers', t: 'Each drawer closes the one below, so small things stay in their own drawer when the cabinet tips over.', must: () => Drawers.thin(G.drawers()) ? 'Thin drawers need this: the drawer above is their lid.' : '' },
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
   { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
@@ -404,13 +535,18 @@ canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e
 canvas.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return;
   const h = G.partAt(e.clientX, e.clientY); if (!h) return;
-  if (h.drawer !== undefined && tab !== 'Colors') { show('Drawers', tab === 'Drawers'); select(h.drawer); toView(rows[h.drawer].r); return; }
+  if (h.drawer !== undefined && tab !== 'Colors') { show('Drawers', tab === 'Drawers'); select(h.drawer); const b = inBand(h.drawer); toView(b && !isOpen(b) ? b.r : rows[h.drawer].r); return; }
   if (tab !== 'Colors') show('Colors');
   for (const r of document.querySelectorAll('.crow.found')) r.classList.remove('found');
   const r = (h.what === 'use' && ($(`r-use-group-${Paint.piece(h.k).g}`) || $('n-use').parentNode)) || (Paint.piece(h.k).of && $(`r-piece-${h.k}`)) || $(`r-group-${Paint.piece(h.k).g}`);
   if (r) { r.classList.add('found'); toView(r); }
 });
-function toView(el, place = 0.35) { const p = $('panes'), t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTop = Math.max(0, t - p.clientHeight * place); }
+function toView(el, place = 0.35, smooth) { const p = $('panes'), t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTo({ top: Math.max(0, t - p.clientHeight * place), behavior: smooth && !still.matches ? 'smooth' : 'instant' }); }
+// only as far as needed
+function near(el) { const p = $('panes').getBoundingClientRect(), r = el.getBoundingClientRect(), d = r.top < p.top + 8 ? r.top - p.top - 8 : r.bottom > p.bottom - 8 ? Math.min(r.bottom - p.bottom + 8, r.top - p.top - 8) : 0; if (d) $('panes').scrollBy({ top: d, behavior: still.matches ? 'instant' : 'smooth' }); }
+// a small window (a phone held sideways, a page zoomed in a lot) has no room for a line that always shows: it goes to the end of the settings
+const lowWindow = matchMedia('(max-height:520px),(max-width:359px)'), foot = () => { if (lowWindow.matches) $('panes').append($('foot')); else document.querySelector('aside').append($('foot')); };
+lowWindow.addEventListener('change', foot); foot();
 // a keyboard on the screen covers the lower half: the box being typed in moves to the top of its pane
 const touch = matchMedia('(pointer: coarse)').matches, typed = e => /^(text|search|number)$/.test((e && e.type) || '');
 document.addEventListener('focusin', e => {
@@ -430,18 +566,45 @@ function find() {
     g.hidden = !!on && !k; n += k;
     if (on) { if (g.dataset.was === undefined) g.dataset.was = g.open ? '1' : ''; g.open = k > 0; } else if (g.dataset.was !== undefined) { g.open = !!g.dataset.was; delete g.dataset.was; }
   }
-  $('findnote').textContent = !on ? '' : n ? `${n} setting${n > 1 ? 's' : ''}` : only && !q.length ? 'You have not changed anything here.' : 'Nothing found. Try another word.';
+  // things that have a place of their own on the five tabs
+  const there = !q.length || only ? [] : ELSEWHERE.filter(([, , words]) => q.every(w => w.length > 2 && words.split(' ').some(x => x.startsWith(w) || x.length > 3 && w.startsWith(x))));
+  $('findnote').textContent = !on ? '' : n ? `${n} setting${n > 1 ? 's' : ''}` : only && !q.length ? 'You have not changed anything here.' : there.length ? '' : 'Nothing found. Try another word.';
+  $('findthere').replaceChildren(...there.map(([to, what]) => { const p = make('p', '', `${what} `), b = button('golink', `Go to ${to}`); b.dataset.tab = to; p.append(b); return p; }));
 }
+const ELSEWHERE = [      // [tab, what is there, the words people look for]
+  ['Drawers', 'The order of the drawers: drag them, or use Up and Down.', 'order reorder move swap sort drag up down arrange position'],
+  ['Drawers', 'What is written on the labels.', 'label text word name writing'],
+  ['Drawers', 'How many drawers, how high, and what is inside each one.', 'drawer height add remove copy duplicate delete number pencil pen marker compartment divider bottom gridfinity bin slider simple'],
+  ['Drawers', 'There are no holes for magnets: the squares hold the bins.', 'magnet hole'],
+  ['Start', 'What the drawers carry. The floors are made strong enough for it.', 'weight heavy load strong strength screw metal magnet kg lb'],
+  ['Start', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c'],
+  ['Colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme'],
+  ['Extras', 'The lock, the carry handle, covers and feet.', 'lock padlock carry handle cover lid rounded feet foot join connect stack'],
+  ['Print', 'The print file, one drawer or single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
+  ['Print', 'How to put it together.', 'instruction manual assembly assemble build step pdf'],
+];
 $('find').addEventListener('input', find); $('onlychanged').addEventListener('change', find);
+
+// ---------------------------------------------------------------- an extra that this size cannot have: one press makes the cabinet large enough and switches it on
+for (const x of EXTRAS) if (x.size) {
+  x.fix = button('fixit'); x.fix.addEventListener('click', () => { G.setMany({ ...x.want(), [x.p]: x.on || true }); x.i.focus({ preventScroll: true }); });
+  x.want = () => Object.fromEntries(Object.entries(x.size).filter(([k, v]) => V(k) < v)); x.i.closest('label').after(x.fix);
+}
+function fixes() {
+  for (const x of EXTRAS) if (x.size) {
+    const w = x.want(), k = Object.keys(w), can = k.length > 0 && G.fits(G.ifSet(w)); x.fix.hidden = !can;
+    if (can) x.fix.textContent = `Make it ${k.map(n => `${w[n]} ${n === 'grid_width' ? 'wide' : 'deep'}`).join(' and ')}`; else if (k.length) x.note.textContent += ` The ${printer()} cannot print one that big.`;
+  }
+}
 
 // ---------------------------------------------------------------- everything follows the design
 let ready = false;
 function refresh() {
   if (!ready) return;
-  const s = G.state;
+  const s = G.state; if (G.stamp !== saidAt) tell('');       // (its Undo would take back something else)
   mark('usecards', s.use); mark('loadcards', s.load);
   for (const id of ['ink', 'useink']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
-  size(); drawers(); sizes(); extras(); Experimental.notes();
+  size(); drawers(); sizes(); extras(); fixes(); Experimental.notes();
   $('askprinter').hidden = s.chosen; $('xbed2').value = s.chosen ? s.bed : '';
   for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;
   $('opendrawer').textContent = V('drawer_open') > 0 ? 'Close drawer' : 'Open drawer';
@@ -454,7 +617,8 @@ function refresh() {
 G.on.changed = refresh;
 G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
+G.on.also = text => { also = text; tell(text, true); };
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); Designs.fromAddress(); };
-window.UI = { show, refresh, stepper, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { show, refresh, stepper, moveTo, get tab() { return tab; }, get picked() { return picked; } };
 show('Start');
 }

@@ -125,7 +125,7 @@ const L = {
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
 
-  drawer_open: ['view', 'How far the top drawer is open', 'In the picture only. In mm.', '', { r: [0, 300, 1] }],
+  drawer_open: ['view', 'How far the drawer is open', 'In the picture only: the drawer you work on, else the top one. In mm.', '', { r: [0, 300, 1] }],
   carry_handle_raised: ['view', 'Show the carry handle raised', 'In the picture only.'],
   drawer_lock_shown: ['view', 'Show the lock', 'In the picture only.'],
   drawer_lock_view: ['view', 'Lock position', 'In the picture only. Automatic: unlocked while a drawer is open.', '', { o: { auto: 'Automatic', locked: 'Locked', unlocked: 'Unlocked' } }],
