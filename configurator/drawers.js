@@ -27,6 +27,7 @@ function build(get, fits, want = get('simple_drawer_build')) {
   const w = get('grid_width') * 42, d = get('grid_depth') * 42, ok = b => BUILDS[b].every(([x, y], i) => fits(i ? [w + x, 60] : [w + x, d + y]));
   return [want, 'body_front'].find(b => BUILDS[b] && ok(b)) || 'parts';
 }
+const STOP_ROOM = 9.3;                                                    // the stop of a thin drawer without sliders takes this much beside its lanes, on each side (lib/one_layer_stop.scad: wr_zone)
 const isLane = b => b in THIN, getter = g => typeof g === 'function' ? g : k => g[k];
 const at = (l, k) => (Array.isArray(l) ? l[k] : '') || '';
 
@@ -41,9 +42,11 @@ function list(g) {
     const v = typeof U[k] === 'number' || WORDS.includes(U[k]) ? U[k] : get('bin_units'), type = v === ONE ? 'thin' : v === SLIM ? 'slim' : 'bins';
     let bottom = at(get('drawer_bottoms'), k) || get('drawer_bottom') || 'gridfinity';
     if (type === 'thin' && !isLane(bottom) || type === 'slim' && !SLIMS.includes(bottom)) bottom = type === 'slim' && bottom === 'pens' ? 'markers' : 'pencils';
-    const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders', made = type === 'bins' && slides === 'simple' ? madeAs(get, k) : '', wish = at(get('handle_style_each'), k) || get('handle_style');
+    const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders', made = type === 'bins' && slides === 'simple' ? madeAs(get, k) : '', wish = at(get('handle_style_each'), k) || get('handle_style'), thin = type === 'thin';
     return { v, type, u: type === 'bins' ? v : 0, slides, made, bottom, lane: isLane(bottom) ? bottom : '',
-      layout: Array.isArray(lay) && lay.length ? lay : [], pull: made === 'one_piece' ? 'original' : wish, wish, text: T[k] === undefined ? '' : String(T[k]) };
+      layout: Array.isArray(lay) && lay.length ? lay : [], pull: made === 'one_piece' ? 'original' : wish, wish,
+      // of thin drawers: where the pull stands (0 left, 1 middle, 2 right by turns; the push button is at one place on all of them), and the stop
+      col: thin && get('one_layer_pull') !== 'push_button' ? k % 3 : 0, stop: thin && slides === 'simple' && !!get('one_layer_stop'), text: T[k] === undefined ? '' : String(T[k]) };
   });
 }
 // the settings for these drawers; g: today's. A choice that all drawers share becomes the cabinet's.
@@ -75,7 +78,7 @@ const pitches = (g, L = list(g)) => L.map((_, k) => pitch(g, L, k));
 // the height of all drawers with the room under the lowest and over the highest: the inside of the cabinet
 const inside = (g, L = list(g)) => pitches(g, L).reduce((a, b) => a + b, 0) + (getter(g)('covered_drawers') ? getter(g)('cover_gap') : 0) + (L[0].type === 'slim' ? 3 : 0);
 const lanes = (d, w) => {
-  if (d.type === 'thin') return Math.floor((w * 42 - 2 * EDGE[d.slides]) / THIN[d.lane].pitch + 0.001);
+  if (d.type === 'thin') return Math.floor((w * 42 - 2 * EDGE[d.slides] - (d.stop && d.slides === 'simple' ? 2 * STOP_ROOM : 0)) / THIN[d.lane].pitch + 0.001);
   if (d.type !== 'slim') return Bottoms.lanes(d.lane, w);
   const [p, e, by] = SLIM_ROWS[d.lane], W = w * 42 - 6.6 - 2 * e, g = by ? Math.max(1, Math.round(W / by)) : 1; return g * Math.max(1, Math.floor((W - (g - 1) * 2) / g / p + 0.001));
 };

@@ -36,3 +36,6 @@ function ol_h(u) = ceil((ol_items[ol_kind(u) - 1] + 2.4) / 0.2 - 0.01) * 0.2;
 ol_roof = 1.6;
 function ol_pitch(u) = max(ol_h(u) + cover_gap + (ol_under(u) ? 0.8 : ol_bit(u, 16) ? ol_roof : 0), ol_top(u) ? 11.2 : 0);
 ok_y1 = 13.5;                           // rear end of the rib that the lock holds (lib/one_layer_lock.scad); the hooks for the bottom panel stay behind it
+// (the push button's arm and its label, wanted early for the labels' sizes: lib/one_layer_arm.scad, lib/one_layer_pull.scad)
+ma_D = 10; ma_be = -6.4;                // the band: this far out. It ends here beside the hinge: the open arm comes to lie against it
+mp_boss = 2.4;                          // narrow cabinets: the label's place stands out this far, room for its pocket in a 3 mm front

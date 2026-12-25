@@ -18,17 +18,19 @@ module.exports = async c => {
     let exactly=0;const same=(a,b)=>{if(a.position.length===b.position.length&&a.position.every((v,i)=>v===b.position[i])&&a.index.length===b.index.length&&a.index.every((v,i)=>v===b.index[i])){exactly++;return true}
       const s=sums(a),t=sums(b);return Math.abs(s[0]-t[0])<2e-5*t[0]+0.1&&Math.abs(s[1]-t[1])<=2e-5*Math.abs(t[1])+0.5&&covered(a.position,b.position)&&covered(b.position,a.position)};
     let S={drawer_bin_units:[6,6,6],label_texts:['Screws','Nuts','Washers'],num_drawers:3,joint_marks:'color',foot_shape:'L'},bad=[],n=0,pieces=0,built=0,ahead=0;
-    const step=s=>{const o=JSON.parse(JSON.stringify(s)),W=o.grid_width||4,D=o.grid_depth||4;switch(pick(['w','w','d','d','n','h','h','h','text','handle','cov','edges','carry','lock','feet','ink','ge','open','raise','lever','fit','pockets','wall','holder','simple','simple','build','build','stop'])){
+    const step=s=>{const o=JSON.parse(JSON.stringify(s)),W=o.grid_width||4,D=o.grid_depth||4;switch(pick(['w','w','d','d','n','h','h','h','text','handle','cov','edges','carry','lock','feet','ink','ge','open','raise','lever','fit','pockets','wall','holder','simple','simple','build','build','stop','firm','firm','thin','thin','pull','tstop','keys'])){
       case 'w':o.grid_width=Math.max(2,Math.min(8,W+pick([1,-1])));break;case 'd':o.grid_depth=Math.max(2,Math.min(8,D+pick([1,-1])));break;
       case 'n':if(o.num_drawers>1&&r()<.5){o.num_drawers--;o.drawer_bin_units.pop()}else if(o.num_drawers<5){o.num_drawers++;o.drawer_bin_units.push(pick([4,5,6,8]))}break;
-      case 'h':{const k=Math.floor(r()*o.num_drawers);o.drawer_bin_units[k]=Math.max(4,Math.min(12,o.drawer_bin_units[k]+pick([1,-1,2])));break}
+      case 'h':{const k=Math.floor(r()*o.num_drawers);if(o.drawer_bin_units[k]!=='one layer')o.drawer_bin_units[k]=Math.max(4,Math.min(12,o.drawer_bin_units[k]+pick([1,-1,2])));break}
       case 'text':o.label_texts[Math.floor(r()*o.num_drawers)]=pick(['A','Bits','','M3','Long words']);break;case 'handle':o.handle_style=pick(['original','none','flip_pull']);break;
       case 'cov':o.covered_drawers=!o.covered_drawers;break;case 'edges':o.safe_edges=!o.safe_edges;break;case 'carry':o.carry_handle=!o.carry_handle;break;case 'lock':o.drawer_lock=o.drawer_lock==='blade'?'none':'blade';o.lock_marks=pick(['inlay','engraved']);break;
       case 'feet':o.feet=o.feet===false;break;case 'ink':o.joint_marks=pick(['color','engraved']);break;case 'ge':o.grid_extra_thickness=pick([5,7,9]);break;case 'open':o.drawer_open=pick([0,50,110]);break;case 'raise':o.carry_handle_raised=!o.carry_handle_raised;break;
       case 'lever':o.lever_marks=pick(['follow','color','none']);break;
       case 'simple':{const k=Math.floor(r()*o.num_drawers),e=Array.from({length:o.num_drawers},(_,i)=>(o.drawer_slides_each||[])[i]||'');e[k]=e[k]?'':'simple';o.drawer_slides_each=e;break}case 'build':o.simple_drawer_build=pick(['body_front','one_piece','parts']);break;case 'stop':o.simple_stop=o.simple_stop===false;break;
+      case 'firm':o.firm_corners=!o.firm_corners;break;case 'pull':o.one_layer_pull=o.one_layer_pull==='push_button'?'columns':'push_button';break;case 'tstop':o.one_layer_stop=!o.one_layer_stop;break;case 'keys':o.one_layer_keys=!o.one_layer_keys;break;
+      case 'thin':{const k=Math.floor(r()*o.num_drawers);if(k){o.drawer_bin_units[k]=o.drawer_bin_units[k]==='one layer'?6:'one layer';o.drawer_bottom='pencils'}break}
       case 'fit':o.fit=pick([0.15,0.2]);break;case 'pockets':o.open_pockets=o.open_pockets===false;break;case 'wall':o.wall_thickness=pick([7.5,8]);break;case 'holder':o.label_holder=o.label_holder===false}
-      if((o.grid_width||4)<4||(o.grid_depth||4)<4){delete o.carry_handle;delete o.drawer_lock}return o};
+      if((o.grid_width||4)<4||(o.grid_depth||4)<4){delete o.carry_handle;delete o.drawer_lock}if(o.drawer_bin_units.includes('one layer')){o.covered_drawers=true;delete o.fit;delete o.wall_thickness;delete o.wall_takes_both;o.grid_width=Math.min(6,o.grid_width||4);o.grid_depth=Math.max(3,o.grid_depth||4)}return o};
     while(n<${+N || 50}){const T=step(S),before=new Set(Render.units.keys());let pic;try{pic=await Render.exact(T)}catch(e){continue}
       S=T;n++;const all=U.all(S);for(const k of ['drawer_open'])if(S[k])all[k]=U.def[k]===undefined?'0':String(S[k]);const plan=U.plan(S);built+=pic.built;
       const res=await Promise.all(plan.units.map(p=>fresh(p.unit,p.drawer,all)));

@@ -395,11 +395,11 @@ function partsPlan(p, opts) {
     own('drawer_side_left', slim, 'LEFT DRAWER' + t); own('drawer_side_right', slim, 'RIGHT DRAWER' + t);
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
   }
-  // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns
+  // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns, or are the same on all (drawers.js: col)
   for (const h of groups(low, d => d.bottom)) {
     // named by what one can see: where the pull stands, and without sliders if there are both kinds; only drawers that then still have the same name also get their numbers
-    const F = groups(h, (d, k) => [d.slides, k % 3]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => k % 3)).size > 1;
-    const said = g => [many ? 'handle ' + ['left', 'middle', 'right'][g[0] % 3] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
+    const F = groups(h, (d, k) => [d.slides, d.col]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => L[k].col)).size > 1;
+    const said = g => [many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
     const name = g => { const s = said(g), twin = F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
     for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
   }

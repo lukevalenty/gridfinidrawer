@@ -31,6 +31,8 @@ These are in the configurator, but no test print is on record yet. They may need
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)
+- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop you lift to take the drawer out, and flaps that lift the pencils
+- Firmer drawer corners, with ribs that keep the parts from going together the wrong way
 - Keys that join cabinets side by side
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle
 

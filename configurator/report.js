@@ -22,13 +22,13 @@ function body(f, n) {
   if (f.errors.length && n.errors) out.push(`## Errors on the page\n\n\`\`\`\n${f.errors.slice(-n.errors).map(e => cut(e, n.error)).join('\n')}\n\`\`\`\n`);
   if (f.about.length) out.push(`## The design\n\n${list(f.about, n.about, k => `and ${k} more drawers`)}\n`);
   if (f.changed.length && n.changed) out.push(`Settings that are not at their usual value:\n\n${list(f.changed.map(x => cut(x, 120)), n.changed, k => `and ${k} more; the link has them all`)}\n`);
-  out.push(`Experimental features in use: ${f.experimental.length ? f.experimental.join('; ') : 'none'}\n`);
+  out.push(`Experimental features in use: ${!f.experimental.length ? 'none' : f.experimental.slice(0, n.names || 99).join('; ') + (n.names && f.experimental.length > n.names ? `; and ${f.experimental.length - n.names} more` : '')}\n`);
   out.push(`## Page and device\n\n${f.tech.map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n`);
   return out.join('\n');
 }
 const FULL = { link: true, trail: 10, errors: 6, error: 1200, about: 40, changed: 60 };
 // what goes first when the address would be too long: old errors and long lists; the link to the design goes last
-const LESS = [FULL, { ...FULL, errors: 3, error: 500 }, { ...FULL, errors: 2, error: 300, changed: 25, about: 20 }, { ...FULL, trail: 6, errors: 1, error: 240, changed: 12, about: 12 }, { ...FULL, trail: 4, errors: 1, error: 160, changed: 5, about: 6 }, { link: true, trail: 0, errors: 1, error: 120, about: 3, changed: 0 }, { link: false, trail: 4, errors: 1, error: 240, changed: 12, about: 12 }, { link: false, trail: 0, errors: 1, error: 120, changed: 0, about: 2 }];
+const LESS = [FULL, { ...FULL, errors: 3, error: 500 }, { ...FULL, errors: 2, error: 300, changed: 25, about: 20 }, { ...FULL, trail: 6, errors: 1, error: 240, changed: 12, about: 12 }, { ...FULL, trail: 4, errors: 1, error: 160, changed: 5, about: 6 }, { link: true, trail: 0, errors: 1, error: 120, about: 3, changed: 0 }, { link: true, trail: 0, errors: 1, error: 120, about: 2, changed: 0, names: 5 }, { link: false, trail: 4, errors: 1, error: 240, changed: 12, about: 12 }, { link: false, trail: 0, errors: 1, error: 120, changed: 0, about: 2 }];
 function compose(f) {
   const title = cut(f.title, 110), url = b => `${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(b)}`;
   const full = body(f, FULL); let i = 0, u = url(full);

@@ -28,6 +28,11 @@ const FEATURES = {
   body_front: { name: 'Simple drawers as body and front', status: 'experimental', why: NOTE, used: any(x => x.made === 'body_front') },
   one_piece: { name: 'Simple drawers all in one piece', status: 'experimental', why: NOTE, used: any(x => x.made === 'one_piece') },
   parts: { name: 'Simple drawers made of five parts', status: 'experimental', why: NOTE, used: any(x => x.made === 'parts') },
+  thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
+  thin_grip: { name: 'Middle grip on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') < 4) },
+  thin_stop: { name: 'Stop on thin drawers without sliders', status: 'experimental', why: NOTE, used: any(x => x.stop) },
+  thin_keys: { name: 'Flaps to lift the pencils', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && x.lane === 'pencils' && !!d.get('one_layer_keys') && d.get('one_layer_groove') === 'round') },
+  firm_corners: { name: 'Firmer drawer corners', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'bins' && (!x.made || x.made === 'parts') && !!d.get('firm_corners')) },
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
@@ -58,8 +63,9 @@ const now = () => used(root.gfd.value, root.gfd.state.join);
 // Drawers tab. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
-  for (const [id, f] of [['bkinds', v => is(bottomIs(type, v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['slidecards', v => v === 'simple' && type === 'bins' && Object.keys(Drawers.BUILDS).every(is)]])
+  for (const [id, f] of [['bkinds', v => is(bottomIs(type, v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['thinpullseg', v => v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')], ['slidecards', v => v === 'simple' && type === 'bins' && Object.keys(Drawers.BUILDS).every(is)]])
     for (const b of $(id).children) badge(id === 'slidecards' ? b.querySelector('span') : b, f(b.dataset.v));
+  for (const [id, k] of [['keysbox', 'thin_keys'], ['thinstopbox', 'thin_stop'], ['firmbox', 'firm_corners']]) badge($(id).querySelector('.t'), is(k));
   const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
   $('xpdrawers').replaceChildren(...(mine.length ? [make('small', 'xp', 'Experimental'), ' ', mine.map(k => `${FEATURES[k].name}. ${FEATURES[k].why}`).join(' ')] : []));
 };

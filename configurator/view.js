@@ -237,6 +237,10 @@ function mount(el, opts) {
 
   // ---- working in slices
   const later = f => setTimeout(f, 0);
+  // Big jobs have more ways to share the plates than anyone wants to wait for: after this much work (ms) the best plan so far counts, and the page says so
+  const LONGEST = 20000;
+  const clocked = job => { let spent = 0; const o = { cut: false, list: () => job.list(), result: () => { const r = job.result(); if (o.cut) r.cut = true; return r; },
+    step: ms => { const t = performance.now(); if (job.step(ms)) return true; spent += performance.now() - t; return o.cut = spent > LONGEST; } }; return o; };
   function slices(job, mine, done) {
     const go = () => { if (mine !== turn) return; let end; try { end = job.step(12); } catch (e) { fail(e); return; } if (end) done(); else later(go); };
     later(go);
@@ -247,19 +251,19 @@ function mount(el, opts) {
     const settled = () => { busy = ''; count(); draw(); hints(mine); if (compare) reference(); };
     let job;
     if (from) {                                                          // after a tap: an answer at once, then a better one only if it is worth new plates
-      try { res = E.quick(input, from); count(); draw(); job = E.search(input, res); } catch (e) { fail(e); return; }
+      try { res = E.quick(input, from); count(); draw(); job = clocked(E.search(input, res)); } catch (e) { fail(e); return; }
       slices(job, mine, () => { const r = job.result(); if (left1(r) < left1(res) || res.minutes - r.minutes >= WORTH || (few() && plates(r) < plates(res))) res = r; settled(); });
       return;
     }
     // a first plan: nothing on the screen to start from, so the rough one is only shown when the search takes long
     main.style.minHeight = main.offsetHeight + 'px'; res = null; draw();
-    try { job = E.search(input, null); } catch (e) { fail(e); return; }
+    try { job = clocked(E.search(input, null)); } catch (e) { fail(e); return; }
     setTimeout(() => { if (mine !== turn || busy !== 'plan') return; try { const r = job.result(); res = r.printers.some(p => p.plates.length) ? r : E.quick(input, null); } catch (e) { return; } main.style.minHeight = ''; draw(); }, 1500);
     slices(job, mine, () => { res = job.result(); main.style.minHeight = ''; settled(); });
   }
   function hints(mine) {
     let job; busy = 'hints'; draw();
-    try { job = E.suggest(input, res); } catch (e) { sug = []; busy = ''; draw(); return; }
+    try { job = clocked(E.suggest(input, res)); } catch (e) { sug = []; busy = ''; draw(); return; }
     slices(job, mine, () => { sug = job.list(); busy = ''; draw(); second(); });
   }
   // the goal: done soonest, or few plates; the plan for the other one is worked out too, so that both can be compared before choosing
@@ -267,7 +271,7 @@ function mount(el, opts) {
   const turned = () => { const n = copy(input); if (few()) delete n.goal; else n.goal = 'plates'; return n; };
   function second() {
     const want = turned(), key = JSON.stringify(want); if (other && other.key === key) return;
-    const mine = other = { key, res: null }, job = E.search(want, null);
+    const mine = other = { key, res: null }, job = clocked(E.search(want, null));
     const go = () => { if (other !== mine) return; if (busy === 'plan' || JSON.stringify(turned()) !== key) { other = null; return; } if (!job.step(12)) { later(go); return; }
       const r = other.res = job.result();
       if (left1(r) === left1(res)) {                                      // the search for few plates sometimes finds the faster plan too: "Done soonest" is never the slower one
@@ -287,7 +291,7 @@ function mount(el, opts) {
     if (!ps.length) return '';
     const o = other && other.res && other.key === JSON.stringify(turned()) ? other.res : null, line = r => r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}` : 'Working it out…';
     const one = (on, name, r) => `<button type="button" class="card" data-key="goal-${name}" data-do="goal" data-on="${on}" aria-pressed="${on}"><span><b>${name}</b><small>${line(r)}</small></span></button>`;
-    return `<div class="cards pv-goals" data-key="goals" role="group" aria-label="What matters most">${one(!few(), 'Done soonest', few() ? o : res)}${one(few(), 'Fewest plates', few() ? res : o)}</div>`;
+    return `<div class="cards pv-goals" data-key="goals" role="group" aria-label="What matters most">${one(!few(), 'Done soonest', few() ? o : res)}${one(few(), 'Fewest plates', few() ? res : o)}</div>${[res, o].some(r => r && r.cut) ? `<p class="note" data-key="cut">This is a big job, so the planner stopped looking after about ${LONGEST / 1000} seconds. You see the best plans it found. There may be slightly better ones.</p>` : ''}`;
   }
   function count() { diff = before ? { sooner: r5(before.minutes - res.minutes), printers: E.compare(before, res).printers.filter(p => p.changed) } : null; }
   function note() { past.push({ input, res, before, diff, sug, base: copy(base) }); if (past.length > 50) past.shift(); }
@@ -313,7 +317,7 @@ function mount(el, opts) {
   function reference() {
     const want = E.auto(input, base), key = JSON.stringify(want);
     if (auto && auto.key === key) return;
-    auto = { key, res: null }; const mine = auto, job = E.search(want, null);
+    auto = { key, res: null }; const mine = auto, job = clocked(E.search(want, null));
     const go = () => { if (auto !== mine) return; if (job.step(12)) { auto.res = job.result(); draw(); } else later(go); };
     later(go);
   }

@@ -31,6 +31,7 @@ wl_track = 1.05;         // a little air between letters
 wl_pitch = 1.36;         // from line to line, in letter sizes
 wl_bold = 0.6;           // small letters are drawn bolder, toward this stroke
 wl_line = [2.4, 3.2];    // the front line: from .. to behind the front edge
+wl_slline = firm_corners ? [4.0, 4.8] : wl_line;  // the same on a slider: behind its cut-back front end (lib/slider_key.scad)
 wl_front = 6;            // "front" on a slider starts here
 wl_margin = 23;          // common margin of the names on sliders, in grooves and on walls, from the front edge
 wl_clear = 2.3;          // sliders too short for name and size in one line (2 and 3 deep): the common margin lies this far behind the front lever's window, so the size fits under the name
@@ -91,7 +92,7 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
     q = !is_undef(deep) ? deep : colour == "one" && part != "slider_left" && part != "slider_right" ? 0.6 : 0.4; X = [1, 0, 0]; Y = [0, 1, 0]; Z = [0, 0, 1];
     name = wl_word(part); mix = wl_mixed(g);
     if (part == "slider_left" || part == "slider_right") wl_on([m * 2.8, 0, 0], m * Y, Z, m * X, q, colour) {
-        wl_box(m * wl_line[0], d[7] + 1.3, m * wl_line[1], d[3] - 2.2);
+        wl_box(m * wl_slline[0], d[7] + 1.3, m * wl_slline[1], d[3] - 2.2);
         wl_t(wl_word("front"), wl_H, m * wl_front, wl_mid(g, d) - 0.48 * wl_H, al);
         wl_slider(name, wl_small(d) ? wl_R : wl_N, g, d, m, 0);
     }

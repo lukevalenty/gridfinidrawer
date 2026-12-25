@@ -227,6 +227,7 @@ const press = (id, list, on, f) => {          // a row of choices; the buttons s
 cards('slidecards', [{ v: 'sliders', n: 'With sliders', t: 'Opens all the way' }, { v: 'simple', n: 'Simple, no sliders', t: 'Fewer parts' }], v => { const L = G.drawers(); change(mine(L).filter(k => L[k].type !== 'slim' && (scope >= 0 || !plain(L).length || L[k].type === 'bins')), d => ({ ...d, slides: v })); });
 cards('handlecards', [{ v: 'original', n: 'Handle' }, { v: 'flip_pull', n: 'Fold-out' }, { v: 'none', n: 'None' }], v => { const L = G.drawers(); change(plain(L), d => ({ ...d, pull: v })); });
 $('stop').addEventListener('change', () => G.setMany({ simple_stop: $('stop').checked }));
+for (const [id, name] of [['keys', 'one_layer_keys'], ['thinstop', 'one_layer_stop'], ['firm', 'firm_corners']]) $(id).addEventListener('change', () => G.setMany({ [name]: $(id).checked }));
 const counts = [['Side by side', 0], ['Front to back', 1]].map(([t, a]) => {
   const box = make('div'), s = make('div', 'stepper'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); box.append(make('span', '', t), s); $('compcount').append(box);
   return stepper(s, t, d => { const W = V('grid_width') * 42, D = V('grid_depth') * 42, l = layoutNow(), z = Bottoms.shape(l, W, D); setLayout(Bottoms.parts(l, a, (a ? z.ny : z.nx) + d, W, D)); });
@@ -265,27 +266,41 @@ function settings(L) {
   mark('slidecards', slide); $('slidecards').children[1].disabled = slimOnly;
   $('slidenote').textContent = slimOnly ? 'A slim drawer always has sliders.' : !slide ? 'Some drawers have sliders, some do not. A choice here changes all of them.' :
     slide === 'sliders' ? `With sliders: the drawer opens all the way, so you reach everything, and it stays strong while it is open.${thin ? ' It has a few lanes less than without them.' : ''}` :
-    thin ? 'Simple, no sliders: one single part. It slides right out, so you can put the whole drawer on the table.' :
+    thin ? `Simple, no sliders: one single part. ${V('one_layer_stop') ? 'It comes out when you want it to, so' : 'It slides right out, so'} you can put the whole drawer on the table.` :
     `Simple, no sliders: fewer parts and faster to print. It opens ${V('grid_depth') <= 2 ? 'a bit more than half' : 'about two thirds'} of the way, so things at the back are harder to reach. Best for light things.`;
-  // (only the larger drawers have a stop. One for the thin drawers can get its own box here)
   $('stopbox').hidden = !look.some(k => L[k].type === 'bins' && L[k].slides === 'simple'); $('stop').checked = !!V('simple_stop');
+  // what is not test-printed yet, for the drawers that can have it (one setting for all of them)
+  const thins = ks.filter(k => L[k].type === 'thin'), tick = (id, show, name, no, text) => { $(id + 'box').hidden = !show; $(id).disabled = !!no; $(id).checked = !no && !!V(name); $(id + 'note').textContent = no || text; };
+  tick('keys', thins.some(k => L[k].lane === 'pencils'), 'one_layer_keys', V('one_layer_groove') !== 'round' ? 'Only in round grooves. You have ridges, under All settings.' : '',
+    `A small flap under the front end of every pencil. Open the drawer and push one up from below: that pencil rises.${thins.some(k => L[k].lane !== 'pencils') ? ' Only pencil drawers get them.' : ''}`);
+  const thinSimple = L.filter(d => d.type === 'thin' && d.slides === 'simple'), stopped = thinSimple[0] && ['pencils', 'pens', 'thin_markers', 'markers'].filter(v => thinSimple.some(d => d.lane === v)).map(v => [false, true].map(stop => Drawers.lanes({ ...thinSimple.find(d => d.lane === v), stop }, V('grid_width'))));
+  tick('thinstop', thins.some(k => L[k].slides === 'simple'), 'one_layer_stop', '',
+    `To take a drawer out, lift the pads beside its lanes, left and right.${stopped ? ` ${stopped.map(x => `${x[1]} lanes instead of ${x[0]}`).join(', ')}.` : ''} It needs cabinet walls made for it, so print the walls and the drawers with the same choice.`);
+  const fives = look.filter(k => L[k].type === 'bins' && (!L[k].made || L[k].made === 'parts'));
+  tick('firm', fives.length, 'firm_corners', '', 'For drawers made of five parts: tighter upper corners, and ribs that stop a side from going on the wrong way. Sides, back, front and sliders made this way do not mix with ones made without it.');
   // how a simple drawer is made. Shown as soon as the model has the setting
   const plainOnes = look.filter(k => L[k].made), bed = Fit.BEDS[G.state.bed], made = V('simple_drawer_build'), want = G.rawValue('simple_drawer_build');
   $('buildbox').hidden = !plainOnes.length || !made;
   if (plainOnes.length && made) {
     const can = b => Drawers.build(n => n === 'covered_drawers' ? false : V(n), s => Fit.fits(bed, s), b) === b, lid = V('covered_drawers'), low = L.every((d, k) => !k || !d.made);      // low: only the lowest drawer is a simple one
-    const no = lid ? `not for covered drawers${Drawers.thin(L) ? ' (thin drawers need them)' : ''}, because the levers need the room under the cover` : low ? 'not for the lowest drawer, which always gets a separate front' : !can('one_piece') ? `too big for the ${printer()} at this size` : '', way = made === 'one_piece' && low ? 'body_front' : made;
+    const no = lid ? `not for covered drawers${Drawers.thin(L) ? ' (thin drawers need them)' : ''}, because the levers need the room under the cover` : low ? 'not for the lowest drawer. It always gets a separate front, because the cabinet\'s lower joint needs the room' : !can('one_piece') ? `too big for the ${printer()} at this size` : '', way = made === 'one_piece' && low ? 'body_front' : made;
     press('buildseg', [['body_front', 'Body and front'], ['one_piece', 'All in one piece']], way, v => G.setMany({ simple_drawer_build: v }));
     const [two, one1] = $('buildseg').children; two.disabled = !can('body_front'); one1.disabled = !!no;
     $('buildnote').textContent = (way === 'parts' ? `${want === 'parts' && can('body_front') ? 'Made of five parts.' : `At this size the drawer is too big for the ${printer()} in one or two parts, so it is made of five.`}` :
-      way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${L[0].made ? ' The lowest drawer still gets a separate front.' : ''}` :
+      way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${L[0].made ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : ''}` :
       'Two parts: the front clicks on. It can have its own color and any handle.') + (no && way !== 'parts' ? ` All in one piece: ${no}.` : '');
   }
   // handle
   const own = bins.filter(k => L[k].made !== 'one_piece'); mark('handlecards', bins.length ? alike(L, bins, d => d.pull) : ''); $('handlecards').hidden = !own.length;
   const ok = own.length > 0 && own.every(k => Fit.flipFits(V, k)), narrow = V('grid_width') < 3;
   [...$('handlecards').children].find(x => x.dataset.v === 'flip_pull').disabled = !ok;
-  $('handlewhy').textContent = !bins.length ? (one && one.type === 'slim' ? 'A slim drawer has a pull of its own beside the label.' : 'Thin drawers have a pull of their own, in one piece with the drawer.') : !own.length ? 'A drawer in one piece has the standard handle.' : ok ? '' : `The fold-out handle needs ${narrow ? 'a width of 3 or more' : 'drawers of 5 or higher'}.`;
+  $('handlewhy').textContent = !bins.length ? (one && one.type === 'slim' ? 'A slim drawer has a pull of its own beside the label.' : 'Thin drawers have a handle of their own, in one piece with the drawer.') : !own.length ? 'A drawer in one piece has the standard handle.' : ok ? '' : `The fold-out handle needs ${narrow ? 'a width of 3 or more' : 'drawers of 5 or higher'}.`;
+  $('thinpullbox').hidden = !thins.length;
+  if (thins.length) {
+    const wide = V('grid_width') >= 4, way = V('one_layer_pull');
+    press('thinpullseg', [['columns', 'Left, middle, right'], ['push_button', wide ? 'Push button' : 'Middle grip']], way, v => G.setMany({ one_layer_pull: v }));
+    $('thinpullnote').textContent = way === 'columns' ? 'The handles take turns, so there is room for your fingers.' : wide ? 'Every drawer has the same handle in the middle: press the button beside it, and an arm swings out to pull.' : 'Every drawer has the same small grip in the middle. The push button needs a width of 4 or more.';
+  }
   strain(L); Experimental.drawers(L, look, ks);
 }
 // heavy things in a drawer without sliders. Shown beside the weight, beside the choice of slides and before printing

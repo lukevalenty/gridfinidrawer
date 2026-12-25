@@ -31,6 +31,7 @@ function jobs(d) {
   }
   for (const k of d.sliderKinds) for (const s of SIDES) add(...sld(s, k));
   if (!d.light && d.demo >= 0 && d.list[d.demo].type !== 'thin') J.push({ items: SIDES.flatMap(s => sld(s, d.demo, '_pressed')), over: ['ts_press_f=1'] });      // the front levers held down: for taking the top drawer out
+  if (d.button >= 0) J.push({ items: [[`drawer_shut@${d.button}`, inDrawer(d.button, `let($mp_show="body"){${asPart('drawer_floor')}}`)], [`arm@${d.button}`, inDrawer(d.button, 'mp_arm_asm();')]], over: [] });      // the swing arm on its own, to show it swinging
   const x = [];
   for (let k = 0; k < d.n; k++) {
     if (v('label_holder')) {
@@ -61,11 +62,11 @@ function jobs(d) {
 const js = (o) => 'str(' + Object.entries(o).map(([k, e], i) => `"${i ? ',' : '{'}'${k}':",${e}`).join(',') + ',"}")';
 const ECHO = `echo(str("INSTR",${js({
   gw: 'gw', gd: 'gd', gu: 'gu', cab: '[cab_x0,cab_x1,cab_z0,cab_z1,cab_y1]', panel: '[panel_x0,panel_x1,panel_y0,panel_y1,panel_t]', z: '[for(k=[0:num_drawers-1])drawer_z(k)]',
-  units: '[for(k=[0:num_drawers-1])drawer_units(k)]', stage: 'stage', pads: '[for(k=[0:num_drawers-1])in_d(k,5)]', cx: 'face_cx', faceT: 'face_t', backT: 'bt', wall: 'wt', size: '[cabinet_width,cabinet_depth,cabinet_height]',
+  units: '[for(k=[0:num_drawers-1])drawer_units(k)]', stage: 'stage', thin: 'mp_arm()?[face_cx,-ol_ft,(ma_bx+ma_re)/2]:[]', pads: '[for(k=[0:num_drawers-1])in_d(k,5)]', cx: 'face_cx', faceT: 'face_t', backT: 'bt', wall: 'wt', size: '[cabinet_width,cabinet_depth,cabinet_height]',
   slide: '[for(k=[0:num_drawers-1])in_d(k,0)]', lever: '[for(k=[0:num_drawers-1])in_d(k,1)]', hinge: '[for(k=[0:num_drawers-1])in_d(k,2)]', face: '[for(k=[0:num_drawers-1])in_d(k,3)]', label: '[for(k=[0:num_drawers-1])in_d(k,4)]',
   lock: 'lk_on()?[lb_e1,lb_sa,lb_S,lb_L,lb_dL,lb_a,lb_sc,lb_yf,lk_win_hw,lc_yb]:[]', carry: 'carry_handle?[ch_yp,ch_zp,ch_dw?dw_xin(ch_two):-ch_xi+ch_g+ch_bi,ch_xo,ch_reach,ch_ztop]:[]', keys: 'sbs_enable?sbs_key_y():[]' })}));`;
 // (values that hang on the drawer: its slide's height, the middle of its front lever's finger rest, its handle's hinge, its front's middle and height, its label's middle)
-const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==0?z+slide_z():w==5?[op_open(),(op_bt()[0]+op_bt()[1])/2,(op_rx[0]+op_rx[1])/2,z+side_z1()]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
+const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==0?z+slide_z():w==5?ol_()?[wr_open(),wr_yp()-wr_pad/2,ol_s0-ol_lk+ol_lk+0.7,z-ol_drop()+wr_pz(),z-ol_drop(),gr_y0(),ky_y]:[op_open(),(op_bt()[0]+op_bt()[1])/2,(op_rx[0]+op_rx[1])/2,z+side_z1()]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
 
 // ---------------------------------------------------------------- the design, as everything here needs it
 // G: window.gfd. Nothing is changed by reading it.
@@ -78,11 +79,12 @@ function design(G) {
   const sliderKinds = [...new Set(list.map((_, k) => from('slider_left', k)))].filter(k => k >= 0);
   const last = f => { for (let k = n - 1; k >= 0; k--) if (f(list[k])) return k; return -1; }, slides = x => x.slides !== 'simple';
   const lone = last(x => x.type !== 'thin' && slides(x)), demo = lone >= 0 ? lone : last(slides);             // the drawer that shows how one comes out
+  const button = value('one_layer_pull') === 'push_button' && value('grid_width') >= 4 ? last(x => x.type === 'thin') : -1;       // the drawer that shows how the push button works
   const blank = value('label_style') === 'blank', words = us.map((_, k) => blank ? '' : G.labelWords()[k].trim());
   const join = plan.some(e => e.part === 'sbs_keys'), tall = plan.some(e => e.part === 'sbs_tall_keys');
   const defs = G.params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
   const light = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;      // a phone
-  return { light, value, n, us, list, from, ready, last, demo, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), };
+  return { light, value, n, us, list, from, ready, last, demo, button, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), };
 }
 
 // ---------------------------------------------------------------- meshes
@@ -343,7 +345,19 @@ function steps(d, kit) {
   }
   // without sliders: a thin drawer slides right out; a larger one stops when it is about two thirds open, if it has its stop
   const loose = (k, id, title, by, more) => { if (k >= 0) add({ kind: 'use', id, title, done: besides(k), still: slidersOf(k), move: [{ pieces: Q.drawer(k).map(p => Q.moved(p, [0, -by, 0])), path: [{ t: [0, by, 0] }, { t: [0, 0, 0] }], turn: 0, soft: true }], show: 1, marks: ['out', ...(locked ? ['open'] : [])], cam: [30, 26], ...more }); }, bare = d.last(x => x.type === 'bins' && x.slides === 'simple');
-  loose(d.last(x => x.type === 'thin' && x.slides === 'simple'), 'out_thin', 'A thin drawer without sliders slides right out: hold it with both hands', P.gd + P.backT);
+  // the push button: its arm swings out
+  const kb = d.button;
+  if (kb >= 0) {
+    const zb = P.z[kb] + 5, c = [P.cx, P.thin[1] - 4.4, 0], b = [P.cx + P.thin[2], P.thin[1] - 10, zb], arm = Q.make(`arm@${kb}`, root.Paint.front(kb)), shut = [Q.make(`drawer_shut@${kb}`, root.Paint.front(kb)), Q.label(kb)].filter(Boolean);
+    add({ kind: 'use', id: 'button', title: 'Press the button: the arm swings out. Pull the drawer with it, and fold it back when you are done', done: [...besides(kb), ...slidersOf(kb)], still: shut, move: [{ pieces: [arm], path: [{ t: [0, 0, 0], r: [0, 0, 1, 0], c }, { t: [0, 0, 0], r: [0, 0, 1, -80], c }], turn: 0, noArrow: true }], show: 1, marks: locked ? ['open'] : [], cam: [30, 26],
+      zoom: [{ at: [P.cx + 45, P.thin[1] - 14, zb], span: 150, cam: [24, 34], arrow: { from: add3(b, [0, -26, 0]), to: add3(b, [0, -2, 0]) } }] });
+  }
+  // a thin drawer's stop: a pad on each side. Its flaps: one under every pencil
+  const kt = d.last(x => x.type === 'thin' && x.slides === 'simple'), held1 = kt >= 0 && d.list[kt].stop, pt5 = kt >= 0 ? P.pads[kt] : [], away = held1 ? pt5[0] : P.gd + P.backT;
+  const lift = v => { const t = [v < 0 ? pt5[2] : P.gw - pt5[2], pt5[1] - away, pt5[3]]; return { at: add3(t, [0, 0, 5]), span: 80, cam: [v * 32, 34], arrow: { from: add3(t, [v, 0, -3]), to: add3(t, [v, 0, 18]) } }; };
+  loose(kt, 'out_thin', held1 ? 'A thin drawer without sliders stops before it falls out. Lift the pads beside its lanes, left and right, to take it out' : 'A thin drawer without sliders slides right out: hold it with both hands', away, held1 ? { zoom: [lift(-1), lift(1)] } : {});
+  const kf = d.value('one_layer_keys') && d.value('one_layer_groove') === 'round' ? d.last(x => x.type === 'thin' && x.lane === 'pencils') : -1;
+  if (kf >= 0) { const p = P.pads[kf], by = d.list[kf].stop ? p[0] : P.gd * 0.6, t = [P.cx, p[5] + p[6] / 2 - by, p[4]]; loose(kf, 'flaps', 'To take a pencil, open the drawer and push up the flap under its front end from below', by, { zoom: [{ at: add3(t, [0, 0, 4]), span: 80, cam: [24, 40], arrow: { from: add3(t, [0, 0, -26]), to: add3(t, [0, 0, 6]) } }] }); }
   const stops = d.value('simple_stop'), stands = bare >= 0 && d.list[bare].made !== 'parts', at = bare >= 0 ? P.pads[bare] : [], by = stops ? stands ? at[0] : P.gd * 0.62 : P.gd + P.backT;
   // (a standing drawer's levers are pads in the top edges of its sides, just in front of the cabinet)
   const pad = v => { const t = [v < 0 ? at[2] : P.gw - at[2], at[1] - by, at[3]]; return { at: add3(t, [0, 0, 5]), span: 74, cam: [v * 32, 34], arrow: { from: add3(t, [0, 0, 25]), to: add3(t, [0, 0, 2]) } }; };

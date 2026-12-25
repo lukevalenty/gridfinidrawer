@@ -100,6 +100,14 @@ simple_stop = true;
 simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece, parts:Five parts]
 // Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later
 wall_takes_both = true;
+// EXPERIMENTAL, not printed yet: drawers with sliders get firmer corners. Extra ribs keep a side from going on the wrong way, the slide groove is closed in front, two small ribs squeeze each upper corner
+firm_corners = false;
+// EXPERIMENTAL, not printed yet. The pull of thin drawers: handles left, middle and right by turns, or on every drawer the same arm in the middle that a push button swings out (cabinets narrower than 4: a small grip in the middle)
+one_layer_pull = "columns"; // [columns, push_button]
+// EXPERIMENTAL, not printed yet: thin drawers without sliders stop before they fall out. To take one out, lift the two levers beside its lanes
+one_layer_stop = false;
+// EXPERIMENTAL, not printed yet: thin pencil drawers get a small flap under the front end of every pencil. Push one up from below and that pencil's end rises
+one_layer_keys = false;
 // Thickness of the slider bar (half rides in the drawer side, half in the cabinet wall)
 slider_thickness = 5.6;   // whole 0.2 mm layers
 // Gap between a drawer side and the cabinet wall
@@ -469,8 +477,8 @@ module slider_body() {
             place([-t - 2, 0, 0], Y, Z, X) linear_extrude(slider_thickness + 4) slider_side_2d();
         }
         place([t, 0, 0], Y, Z, neg(X)) ts_cut();
-        // front end bevelled on the drawer side, so it finds the returning drawer's groove
-        translate([0, 0, -50]) linear_extrude(100) polygon([[t - 1.5, -1], [t - 1.5, 0], [t, 1.5], [t + 1, 1.5], [t + 1, -1]]);
+        // front end cut back on the drawer side: it finds the returning drawer's groove, and leaves room for that groove's closed end
+        sk_front_cut();
     }
     if (!ts_hide) place([t, 0, 0], Y, Z, neg(X)) ts_levers();
     if (sk && sk_head) sk_head_add();
@@ -518,7 +526,7 @@ module drawer_side_body() {
     difference() {
         translate([-dt, 0, side_z0]) cube([dt, drawer_len, drawer_height()]);
         // dovetail groove along the outer face, with a small lead-in at the back
-        place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d();
+        difference() { place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d(); sk_groove_end(); }      // (closed at the front)
         if (sk) sk_drawer_mouth(); else hull() {
             // starts as the groove mouth (lips intact) and opens to 1.5 mm past the groove at the back end
             place([-dt, drawer_len - 3, slide_z()], X, Z, Y) linear_extrude(eps) translate([-1, -groove_mouth() / 2 + 0.05]) square([groove_lip + 1, groove_mouth() - 0.1]);

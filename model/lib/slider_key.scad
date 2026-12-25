@@ -1,6 +1,6 @@
 // Slider key (test-printed; shape, gaps and lever are settled). The channel goes over the rail, the closed end is the front.
 //   wall:   one rail in the upper half of the groove, from the groove's mouth right to the back lever's stop. Blunt end at the mouth.
-//   drawer: one rail in the lower half of the groove, from the groove's rear mouth to the front lever's stop.
+//   drawer: one rail in the lower half of the groove, from the groove's rear mouth to the front lever's stop. The groove is closed at the front (sk_groove_end).
 //   slider: a channel for each rail. The wall's is open at the rear only (closed in front by the head), the drawer's at the front only.
 // The mouths have a shelf, level with the groove, that a slider's end is laid on; the groove is not widened up or down.
 sk_head = true;
@@ -66,6 +66,24 @@ module sk_drawer_mouth() translate([-dt, 0, slide_z()]) {
         translate([-1, sk_step() - sk_fade, -a + 0.05]) cube([groove_depth + 1 - 0.05, 0.01, 2 * a - 0.1]);
     }
 }
+// The drawer's groove ends in solid plastic just before the side's front end, so nothing goes in there from the front, and no slider falls out. For that the slider's
+// front end is cut back on the drawer's half only (it was a bevel of 1.5): its other half, with head and toe, still ends level with the front.
+// Both shapes in (y, d), d from the slider's face on the drawer's side; 45 degrees and upright, so both print without support. The upright step is what a slider
+// pushed against the end from the front runs up against. The groove's end stays sk_end_c away from the slider's (the drawer's front seats first) and a little
+// under the side's outer face, or its edge would be too thin to print.
+sk_end = firm_corners;
+sk_end_d = 3.8;       // the slope starts this deep at y = 0 (half of the slider is 2.8; the thumb's slope starts at 4.2)
+sk_end_y = 1.5;       // the step: this far behind the front
+sk_end_s = 0.8;       // its height
+sk_end_c = 0.5;       // slider to groove end, along the slider
+function sk_end_p() = let (a = sk_end_d - sk_end_y, b = a - sk_end_s) [[0, sk_end_d], [sk_end_y, a], [sk_end_y, b], [sk_end_y + b, 0]];
+module sk_front_cut() let (P = sk_end_p(), t = slider_thickness / 2) translate([0, 0, -50]) linear_extrude(100)      // slider's frame
+    polygon(sk && sk_end ? concat([[t - sk_end_d, -1]], [for (p = P) [t - p[1], p[0]]], [[t + 1, P[3][0]], [t + 1, -1]])
+                         : [[t - 1.5, -1], [t - 1.5, 0], [t, 1.5], [t + 1, 1.5], [t + 1, -1]]);
+// what stays of the drawer side in its groove; to be taken off groove_2d()'s cut (left side's frame)
+module sk_groove_end() if (sk && sk_end) let (P = sk_end_p(), x = -dt + groove_depth - slider_floor_clear, f = slider_floor_clear + 1, top = groove_depth - slider_floor_clear - 0.25)
+    translate([0, 0, slide_z() - groove_width()]) linear_extrude(2 * groove_width())
+        polygon([[x - top, -2], [x - top, P[1][0] - sk_end_c], [x - P[2][1], P[2][0] - sk_end_c], [x + f, P[3][0] + f - sk_end_c], [x + f, -2]]);
 // slider: the second channel, in the frame of ts_cut()
 module sk_cut2() if (sk && sk_two) translate([sk_len, sk_r2_z() - ts_side - 0.01, ts_web]) cube([gd, sk_r2() + 2 * ts_side, slider_thickness]);
 // The rails are blunt, so the ramp that presses a lever down sits on the lever: the corner of its arm that stands in the channel, next to the root.

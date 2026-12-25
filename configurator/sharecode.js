@@ -212,6 +212,11 @@ const SETTINGS = [
   // the larger drawers without sliders in one or two pieces (Drawers.BUILDS)
   ['simple_drawer_build', ['body_front','one_piece','parts']],
   ['wall_takes_both', 'yesno'],
+  // the choices that are not test-printed yet
+  ['firm_corners', 'yesno'],
+  ['one_layer_pull', ['columns','push_button']],
+  ['one_layer_stop', 'yesno'],
+  ['one_layer_keys', 'yesno'],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -295,6 +300,7 @@ DEFAULTS.push({ ...DEFAULTS[0], auto: 15,               // 25 December: a flat f
   settings: { ...DEFAULTS[0].settings, drawer_slides: 'sliders', drawer_slides_each: [], simple_stop: true, drawer_bottom: 'gridfinity', drawer_bottoms: [], divider_layouts: [], divider_height: 0, divider_scoops: true, handle_style_each: [], one_layer_groove: 'round' } });
 // 25 December, later: simple drawers are a body and a front. Links from before do not say how theirs were made, so they get today's way (five parts were the only one then)
 DEFAULTS.push({ ...DEFAULTS[3], settings: { ...DEFAULTS[3].settings, simple_drawer_build: 'body_front', wall_takes_both: true } });
+DEFAULTS.push({ ...DEFAULTS[4], settings: { ...DEFAULTS[4].settings, firm_corners: false, one_layer_pull: 'columns', one_layer_stop: false, one_layer_keys: false } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

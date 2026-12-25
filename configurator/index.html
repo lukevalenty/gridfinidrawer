@@ -101,6 +101,7 @@
         <div class="bt-kinds" id="bkinds" role="group" aria-labelledby="h-bottom"></div>
         <div class="bt-seg" id="lanekinds" role="group" aria-label="What goes in the lanes" hidden></div>
         <p class="note" id="bottomnote"></p>
+        <label class="bool" id="keysbox" hidden><input type="checkbox" id="keys"><span><span class="t">Flaps to lift the pencils</span><span class="note" id="keysnote" style="display:block"></span></span></label>
         <div class="notice calm" id="thinner" hidden><span></span><div class="actions"><button type="button"></button></div></div>
         <div id="comps" hidden>
           <div class="bt-count" id="compcount"></div>
@@ -117,11 +118,17 @@
           <p class="note" id="buildnote"></p>
         </div>
         <label class="bool" id="stopbox"><input type="checkbox" id="stop"><span><span class="t">Stop before it falls out (recommended)</span><span class="note" style="display:block">Press both levers to take the drawer out.</span></span></label>
+        <label class="bool" id="thinstopbox" hidden><input type="checkbox" id="thinstop"><span><span class="t">Stop before it falls out</span><span class="note" id="thinstopnote" style="display:block"></span></span></label>
+        <label class="bool" id="firmbox" hidden><input type="checkbox" id="firm"><span><span class="t">Firmer corners</span><span class="note" id="firmnote" style="display:block"></span></span></label>
         <div class="strain" id="strain1"></div>
-        <p class="note xpwhy" id="xpdrawers" role="status"></p>
         <h3 id="h-pull">Drawer handle</h3>
         <div class="cards three" id="handlecards" role="group" aria-labelledby="h-pull"></div>
         <p class="note" id="handlewhy"></p>
+        <div id="thinpullbox" hidden>
+          <div class="seg" id="thinpullseg" role="group" aria-label="Handle of thin drawers"></div>
+          <p class="note" id="thinpullnote"></p>
+        </div>
+        <p class="note xpwhy" id="xpdrawers" role="status"></p>
         <button type="button" class="primary wide next" data-tab="Colors">Next: Colors</button>
       </div>
 

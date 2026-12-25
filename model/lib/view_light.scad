@@ -75,7 +75,10 @@ module vl_rim(P, U, V, z0) { h = xf_S(xd_c) + 1.4;
 // ---- drawer side (left): one profile from the face to the rear end
 module vl_drawer_side_body() let (a = groove_mouth() / 2, b = groove_width() / 2, z = slide_z(), z0 = side_z0, z1 = side_z0 + drawer_height(), l = groove_lip, u = groove_lip + groove_undercut) {
     difference() {
-        vl_xz(0, drawer_len) polygon([[0, z0], [0, z1], [-dt, z1], [-dt, z + a], [l - dt, z + a], [u - dt, z + b], [groove_depth - dt, z + b], [groove_depth - dt, z - b], [u - dt, z - b], [l - dt, z - a], [-dt, z - a], [-dt, z0]]);
+        union() {
+            vl_xz(0, drawer_len) polygon([[0, z0], [0, z1], [-dt, z1], [-dt, z + a], [l - dt, z + a], [u - dt, z + b], [groove_depth - dt, z + b], [groove_depth - dt, z - b], [u - dt, z - b], [l - dt, z - a], [-dt, z - a], [-dt, z0]]);
+            intersection() { sk_groove_end(); translate([-dt, 0, z - b - 0.3]) cube([dt, 9, 2 * b + 0.6]); }        // the groove's closed front end
+        }
         if (sk) sk_drawer_mouth();
         vl_xy(-50, 350) polygon([[-0.4, -1], [-0.4, 0], [-dt, xd_tilt], [-dt - 3, xd_tilt], [-dt - 3, -1]]);
         vl_yz(-xh_t + 1, 1) vl_poly(concat([for (q = xd_face_z()) each vl_put(vl_xf(q[1]), [0, q[0]], [0, 1], [-1, 0], q[1][7])],
@@ -218,7 +221,7 @@ module vl_slider(right) { t = slider_thickness / 2;
         difference() {
             intersection() { place([0, 0, 0], X, Z, Y) linear_extrude(gd) slider_2d(); place([-t - 2, 0, 0], Y, Z, X) linear_extrude(slider_thickness + 4) sk_side_2d(slider_height() / 2); }
             place([t, 0, 0], Y, Z, neg(X)) vl_slider_cut($fn = 12);
-            vl_xy(-50, 50) polygon([[t - 1.5, -1], [t - 1.5, 0], [t, 1.5], [t + 1, 1.5], [t + 1, -1]]);
+            sk_front_cut();
         }
     }
 }

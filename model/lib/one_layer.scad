@@ -28,6 +28,8 @@ ol_T = drawer_len - 0.5;                // (pictures: open this far)
 for (k = [0 : num_drawers - 1]) if (ol(drawer_units(k))) { assert(covered_drawers, "one-layer drawers need covered_drawers = true: the floor above is the lid over the pencils, only then it is closed and 1 mm away"); assert(grid_depth >= 3, "one-layer drawers need a cabinet at least 3 deep"); assert(cabinet_height > 45, "one-layer drawers: the cabinet is too low for its hooks, add a drawer"); }
 
 include <one_layer_round.scad>
+include <one_layer_stop.scad>
+include <one_layer_keys.scad>
 module ol_ex(y0, y1) translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) children();        // a section, along the drawer
 module ol_pl(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0) children();                          // a plan (t, y)
 module ol_yz(t0, t1) translate([t0, 0, 0]) rotate([90, 0, 90]) linear_extrude(t1 - t0) children();        // a side view (y, z)
@@ -48,7 +50,8 @@ function ol_rf(t) = ol_rt[0] + (t - ol_gt[0]) * ol_rs + ol_g;     // the groove'
 // how far the mouth opens down and up: half of the shelf there, less its point
 function ol_shelf(u) = ol_pitch(u) - ol_rf(ol_lk);
 function ol_flare(u) = min(7, (ol_shelf(u) - ol_nose) / 2);
-module ol_wall_cut() if (!ol_simple_()) oz_wall_cut(); else let (k = is_undef($drawer_index) ? 0 : $drawer_index, u = cur_u(), up = ol_under(u) || ol_top(u) ? 3 : ol_flare(u), dn = k > 0 && ol_simple(drawer_units(k - 1)) ? ol_flare(drawer_units(k - 1)) : k > 0 && ol(drawer_units(k - 1)) ? 0.4 : 0.7) {
+module ol_wall_cut() if (!ol_simple_()) oz_wall_cut(); else { difference() { ol_wall_cut0(); wr_low(); } wr_recess(); }
+module ol_wall_cut0() let (k = is_undef($drawer_index) ? 0 : $drawer_index, u = cur_u(), up = ol_under(u) || ol_top(u) ? 3 : ol_flare(u), dn = k > 0 && ol_simple(drawer_units(k - 1)) ? ol_flare(drawer_units(k - 1)) : k > 0 && ol(drawer_units(k - 1)) ? 0.4 : 0.7) {
     ol_ex(-1, gd + 0.5) polygon([[0, 0], [ol_lk + 1, 0], [ol_lk + 1, ol_rf(ol_lk + 1)], [0, ol_rf(0)]]);
     // the mouth: straight slopes down to the groove's floor and up to its roof
     hull() { ol_ex(-1, 0) polygon([[0, -dn], [ol_lk + 1, -dn], [ol_lk + 1, ol_rf(ol_lk + 1) + up], [0, ol_rf(0) + up]]); ol_ex(ol_mth, ol_mth + 0.01) polygon([[0, 0], [ol_lk + 1, 0], [ol_lk + 1, ol_rf(ol_lk + 1)], [0, ol_rf(0)]]); }
@@ -61,7 +64,7 @@ function ol_shelves() = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k
 function ol_wall_named() = len(ol_shelves()) >= (lk_on() ? 2 : 1);
 module ol_wall_words(right) if (ol_wall_named()) { L = ol_shelves(); T = concat([right ? "RIGHT CABINET" : "LEFT CABINET"], lk_on() ? ["lock frame"] : []);
     for (i = [0 : len(T) - 1]) if (i < len(L)) let (k = L[i], u = drawer_units(k)) translate([right ? gw - ol_s0 : ol_s0, 0, drawer_z(k) - ol_drop + ol_rf(ol_lk) + ol_shelf(u) / 2])
-        rotate([90, 0, right ? -90 : 90]) translate([right ? -24 : 24, 0, -0.6]) linear_extrude(1) text(T[i], size = 4.6, font = wl_font, halign = right ? "right" : "left", valign = "center", spacing = wl_track); }
+        rotate([90, 0, right ? -90 : 90]) translate([right ? -24 : 24, 0, -0.6 - (ol_stops() ? ol_lk - wr_tip + ol_gt[0] + wr_c[0] : 0)]) linear_extrude(1) text(T[i], size = 4.6, font = wl_font, halign = right ? "right" : "left", valign = "center", spacing = wl_track); }
 function ol_any() = len([for (k = [0 : num_drawers - 1]) if (ol(drawer_units(k))) 1]) > 0;
 // ---------------------------------------------------------------- the cabinet's back: a slot per drawer for its peg, and solid round them. Drawers with sliders have no peg, but
 // they get the slot too: one back for both kinds
@@ -82,8 +85,11 @@ function ol_zb() = 0;
 function ol_zt() = ol_h(cur_u());
 function ol_x0() = ol_simple_() ? ol_in + ol_s0 : oz_in + oz_s0;
 function ol_W_() = gw - 2 * ol_x0();
-function ol_n() = floor(ol_W_() / [7.7, 10.7, 18.6, 12.8][ol_kind(cur_u()) - 1] + 0.001);
-function ol_p() = ol_W_() / ol_n();
+function ol_lz() = wr_on() ? wr_zone : 0;                 // the stop's places beside the lanes (lib/one_layer_stop.scad)
+function ol_lx0() = ol_x0() + ol_lz();
+function ol_lW() = ol_W_() - 2 * ol_lz();
+function ol_n() = floor(ol_lW() / [7.7, 10.7, 18.6, 12.8][ol_kind(cur_u()) - 1] + 0.001);
+function ol_p() = ol_lW() / ol_n();
 function ol_L() = drawer_len - ol_bw + ol_ft - ol_skin;          // inside length
 module ol_runner_2d(g) polygon([[g + 0.4, 0], [ol_lk + ol_sg + 0.1, 0], [ol_lk + ol_sg + 0.1, ol_rt[1]], [g + 0.2, ol_rt[0] + (g + 0.2 - ol_gt[0]) * ol_rs], [g, ol_rt[0] + (g - ol_gt[0]) * ol_rs - 0.2], [g, 0.4]]);
 module ol_runner() let (L = drawer_len, p = ol_pd) {
@@ -111,7 +117,7 @@ function ol_rz() = let (r = ol_items[ol_kind(cur_u()) - 1] / 2, q = pow(r + ol_r
 module ol_bar1(p) translate([0, p[0] + 0.001, 0]) rotate([90, 0, 0]) linear_extrude(0.002) { translate([-ol_rr, ol_f - 0.1]) square([2 * ol_rr, 0.1]); translate([0, p[1] - ol_rr]) circle(ol_rr, $fn = 24); }
 module ol_ridges() let (y0 = -ol_ft + ol_skin - 0.1, y1 = drawer_len - ol_bw + 0.1, H = ol_rz(), a = ol_sy(), b = a + 5 + ol_sq, L = ol_kind(cur_u()) == 3 ? [[y0, H], [y1, H]]
         : concat([[y0, H], [a, H], [a + 5, H - ol_sink]], ol_kind(cur_u()) == 1 && b + 25 < y1 ? [[b, H - ol_sink], [b + 5, H], [y1, H]] : [[y1, H - ol_sink]]))
-    for (i = [1 : ol_n() - 1], j = [1 : len(L) - 1]) translate([ol_x0() + i * ol_p(), 0, 0]) hull() { ol_bar1(L[j - 1]); ol_bar1(L[j]); }
+    for (i = [1 : ol_n() - 1], j = [1 : len(L) - 1]) translate([ol_lx0() + i * ol_p(), 0, 0]) hull() { ol_bar1(L[j - 1]); ol_bar1(L[j]); }
 module ol_front() let (zb = ol_zb(), zt = ol_zt(), c = 1.0) difference() {
     hull() { translate([cab_x0 + c, -ol_ft, zb + c]) cube([face_w - 2 * c, 1, zt - zb - 2 * c]); translate([cab_x0, -ol_ft + c, zb + 0.6]) cube([face_w, ol_ft - c - 0.05, zt - zb - 1.2]); translate([cab_x0 + 0.6, -ol_ft + c, zb]) cube([face_w - 1.2, ol_ft - c - 0.05, zt - zb]); }
     // room for the pencils' ends
@@ -122,24 +128,29 @@ module ol_drawer() translate([0, 0, 0]) {
         union() {
             translate([0, 0, -ol_drop()]) {
                 zb = ol_zb(); h = ol_h(cur_u());
-                ol_front();
+                if (mp_on()) difference() { ol_front(); mp_cut(); } else ol_front();
                 translate([ol_x0() - 0.1, -1, zb]) cube([ol_W_() + 0.2, drawer_len + 1, ol_f - zb]);
                 translate([ol_x0() - 0.1, drawer_len - ol_bw, zb]) cube([ol_W_() + 0.2, ol_bw, h - zb]);
                 if (one_layer_groove == "round") gr_grooves(); else ol_ridges();
-                ol_pull();
+                if (mp_on()) { mp_pull(); if (label_holder) mp_label_boss(); } else ol_pull();
             }
             if (ol_simple_()) ol_peg();
             for (m = [0, 1]) translate([m * gw, 0, 0]) mirror([m, 0, 0]) if (ol_simple_()) ol_side(); else oz_side();
         }
         if (!ol_simple_()) for (m = [0, 1]) translate([m * gw, 0, 0]) mirror([m, 0, 0]) oz_mouth();
         ol_frame() label_slot_cut();
+        ol_left() wr_hole(); ol_right() wr_hole();
+        ky_hole();
     }
+    ol_left() wr_rocker(); ol_right() wr_rocker();
+    ky_keys();
     ol_frame() label_slot_add();
 }
 module ol_drawer_word() let (t = str(["PENCIL", "THIN MARKER", "MARKER", "PEN"][ol_kind(cur_u()) - 1], " DRAWER"))
     translate([gw / 2, drawer_len / 2, -ol_drop()]) rotate([0, 180, 0]) translate([0, 0, -0.4]) linear_extrude(1) text(t, size = min(7, (ol_W_() - 12) / len(t) / 0.95), font = wl_font, halign = "center", valign = "center", spacing = wl_track);
 
 // ---------------------------------------------------------------- the pull: a D with a hole for the fingertips, left, middle or right by turns. The label is on its front.
+include <one_layer_pull.scad>
 ol_pr = 22; ol_pb_ = 5.4; ol_leg = 6; ol_ph = 10;
 function ol_col() = let (k = is_undef($drawer_index) ? 0 : $drawer_index) k % 3;           // left, middle, right, left ...
 function ol_cp() = (face_w - 6) / 3;    // the columns
@@ -164,5 +175,5 @@ module ol_pull() translate([ol_pcx(), -ol_ft, ol_zb()]) let (H = ol_ph - ol_zb()
     for (i = [0 : 5]) translate([0, 0, -1]) linear_extrude(1 + (i + 1) * 0.2) ol_hole_2d(1.2 - i * 0.2);
 }
 // the label's frame: the middle of the pull's front, 10 mm high
-module ol_frame() place([ol_pcx(), -ol_ft - ol_pr, -ol_drop() + ol_ph / 2], X, Z, neg(Y)) children();
-function ol_lblw() = ol_pfw() - 5;
+module ol_frame() place([mp_on() ? mp_lx() : ol_pcx(), -ol_ft - (mp_on() ? mp_out() : ol_pr), -ol_drop() + ol_ph / 2], X, Z, neg(Y)) children();
+function ol_lblw() = mp_on() ? mp_lw() : ol_pfw() - 5;
