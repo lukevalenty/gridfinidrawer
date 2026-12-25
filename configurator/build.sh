@@ -9,6 +9,8 @@ done
 python3 bundle.py
 # the pieces of the first pictures, built with the page's own engine
 node prebuild.mjs
+# the pieces of the introduction that are not among those
+node intro_build.mjs
 # links people have sent must open forever: this stops the build if one does not
 node tests/old_links.js
 node tests/report_test.js

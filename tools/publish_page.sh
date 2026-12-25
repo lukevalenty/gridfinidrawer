@@ -19,7 +19,7 @@ def stamp(path, pattern, least):
     if n < least: sys.exit(f'{path}: {n} addresses found, expected at least {least}')
     open(path, 'w', encoding='utf-8').write(text)
 stamp(out + '/index.html', r'((?:src|href)="[\w/]+\.(?:js|css))(")', 20)
-for f in glob.glob(out + '/*.js'): stamp(f, r"('(?:scad|presets|units|units_more)\.json)(')", 2 if f.endswith('/app.js') else 0)
+for f in glob.glob(out + '/*.js'): stamp(f, r"('(?:(?:scad|presets|units|units_more|intro)\.json|intro_scene\.js))(')", 2 if f.endswith('/app.js') else 0)
 END
 cd "$out"; git init -q -b gh-pages; git add -A
 git -c user.name="$name" -c user.email="$mail" commit -q -m "Configurator built from $rev"

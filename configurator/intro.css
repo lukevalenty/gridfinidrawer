@@ -1,0 +1,44 @@
+/* The introduction (intro.js): a page of its own over the configurator, with the picture standing still behind the words. The colors are those of ui.css. */
+html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
+#intro{position:fixed;inset:0;z-index:20;overflow-x:hidden;overflow-y:scroll;overscroll-behavior:contain;background:var(--bg);color:var(--ink);outline:0;transition:opacity .5s ease;scrollbar-width:thin}
+#intro.leaving,#in3-top.leaving{opacity:0;pointer-events:none}
+#in3-back,#in3-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#in3-back{background:radial-gradient(90% 85% at 34% 44%,var(--s1) 0%,var(--bg) 70%,var(--s2) 100%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #intro{--s1:#3b404b;--s2:var(--bg)}}
+:root[data-theme=dark] #intro{--s1:#3b404b;--s2:var(--bg)}
+#in3-canvas{opacity:0;transition:opacity .9s ease}
+#in3-canvas.on{opacity:1}
+#in3-top{position:fixed;inset:0 0 auto;z-index:21;pointer-events:none;color:var(--ink);transition:opacity .5s ease;display:flex;align-items:center;gap:12px;padding:8px max(26px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));height:calc(61px + env(safe-area-inset-top))}
+#in3-top b{font:750 21px/1.05 Archivo,system-ui,sans-serif;font-stretch:112%;letter-spacing:-.01em;margin-right:auto}
+#intro button,#in3-top button{min-height:48px;padding:10px 20px;border-radius:11px;font-weight:600}
+#in3-top button{min-height:44px;padding:8px 16px;pointer-events:auto}
+#in3-top.leaving button{pointer-events:none}
+#watchintro{margin-left:14px}
+.in3{position:relative;height:calc(var(--long)*100vh);height:calc(var(--long)*100lvh)}
+.in3>div{position:sticky;top:0;height:100vh;height:100dvh;margin-left:62%;padding:61px clamp(24px,4.4vw,72px) 24px 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.in3 h2,.in3 h1{font:760 clamp(36px,3.9vw,60px)/1.03 Archivo,system-ui,sans-serif;font-stretch:108%;letter-spacing:-.022em;margin:0;text-wrap:balance;white-space:normal;display:block}
+.in3 p{font-size:clamp(17px,1.35vw,20px);line-height:1.5;color:var(--mute);margin:20px 0 0;max-width:30em;text-wrap:pretty}
+.in3 .do{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.in3 .do button:not(.primary){background:none;border:2px solid currentColor;color:var(--accent-ink)}
+.in3 .do svg{width:16px;height:16px;margin-left:9px;vertical-align:-2px}
+.in3 img{display:none}
+@media(max-width:1100px){.in3>div{margin-left:60%}}
+@media(pointer:coarse){#in3-top{padding-right:max(16px,env(safe-area-inset-right))}}
+/* phones and tablets held upright: the picture above, the words below */
+@media(max-aspect-ratio:1/1){
+  .in3>div{margin-left:0;justify-content:flex-start;padding:calc(61vh + 6px) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));padding-top:calc(61dvh + 6px)}
+  .in3:last-of-type>div{padding-top:var(--under,calc(61dvh + 6px))}
+  .in3 h2,.in3 h1{font-size:clamp(31px,8.6vw,54px)}
+  .in3 p{margin-top:12px;font-size:clamp(17px,2.5vw,21px);max-width:32em}
+  .in3 .do{margin-top:18px}
+  #in3-back{background:radial-gradient(120% 60% at 50% 34%,var(--s1) 0%,var(--bg) 62%,var(--s2) 100%)}
+}
+@media(max-height:480px){.in3>div{padding-top:56px;padding-right:max(18px,env(safe-area-inset-right));padding-bottom:8px}.in3 h2,.in3 h1{font-size:27px}.in3 p{font-size:16px;margin-top:8px;line-height:1.4}.in3 .do{margin-top:12px}}
+/* still pictures: an ordinary page */
+#intro.still .in3{height:auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:0 4vw;max-width:1360px;margin:0 auto;padding:70px clamp(20px,4vw,64px) 0}
+#intro.still .in3>div{position:static;height:auto;margin:0;padding:0;order:2}
+#intro.still .in3 img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}
+#in3-top.still{background:var(--bg)}
+#intro.still .in3:last-of-type{padding-bottom:90px}
+@media(max-aspect-ratio:1/1){#intro.still .in3{display:block;padding-top:64px}#intro.still .in3>div{padding-top:8px}}
+@media(prefers-reduced-motion:reduce){#intro,#in3-top,#in3-canvas{transition:none}}

@@ -13,8 +13,10 @@
 <link rel="stylesheet" href="instructions.css">
 <link rel="stylesheet" href="view.css">
 <link rel="stylesheet" href="report.css">
+<link rel="stylesheet" href="intro.css">
 </head>
 <body>
+<script src="intro.js"></script>
 <header>
   <h1>GridfiniDrawer</h1>
   <span class="gap"></span>
@@ -234,7 +236,7 @@
         <p class="note" id="credits"><a href="https://github.com/lukevalenty/gridfinidrawer">Source code and licenses of this page</a>. Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, CC BY-SA.</p>
       </div>
     </div>
-    <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
+    <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button><button type="button" class="linkish" id="watchintro" onclick="Intro.open()">Introduction</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
   </aside>
   <section id="planroom" aria-label="Print plan" hidden></section>
 </main>
