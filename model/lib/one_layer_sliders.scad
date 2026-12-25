@@ -163,6 +163,6 @@ module oz_wall_blank() let (z = drawer_z($drawer_index) - oz_drop, u = cur_u(), 
         z1 = ol_top(u) ? 3 : ol_under(u) ? 10.35 : ol_pitch(u) - 1.25, pl = ol_bot(u) ? ok_places() : []) translate([lk_xin - 0.01, 0, z]) difference() {
     union() { translate([0, 0, b]) cube([oz_lk + 0.01, gd, z1 - b]);
         // under another drawer: the roof of the groove, beside that drawer's side
-        if (ol_under(u)) difference() { translate([0, 0, 3]) cube([oz_lk - 0.6, gd, 9.0]); if (lk_on()) translate([-1, -1, 10.3]) cube([9, lk_ty1 + 2.2, 20]); } }
+        if (ol_under(u)) difference() { translate([0, 0, 3]) cube([oz_lk - 0.6, gd, 7.4 + oz_rf]); if (lk_on()) translate([-1, -1, 10.3]) cube([9, lk_ty1 + 2.2, 20]); } }
     for (p = pl) { translate([-1, p[0], b - 1]) cube([oz_lk + 3, p[1] - p[0], 4.5 - b]); for (y = p) translate([-1, y, 1.4]) rotate([45, 0, 0]) translate([0, -0.7, -0.7]) cube([oz_lk + 3, 1.4, 1.4]); }
 }

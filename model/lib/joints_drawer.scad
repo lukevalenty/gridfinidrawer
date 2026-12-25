@@ -93,8 +93,10 @@ xy_7d = firm_corners && !covered_drawers && grid_extra_thickness >= 10;
 xy_p = covered_drawers ? [[0.5, xy_dp ? 99 : 4.4, 0, 1.8], [2.65, firm_corners && grid_extra_thickness >= 10 ? 99 : 2.3, 0, 0], [2.7, 2.0], [xy_dp ? 6 : 4.7, 2.0], 0] : [[0.6, 4.6, 0, 1.8], [0.5, xy_dp ? 99 : 2.3, 0, 1.5], [1.7, 2.1], [xy_dp ? 6 : 4.7, 1.9], 1.5];
 function xy_fit(a, b, r) = let (x = max(a, r[0]), y = min(b, r[1])) y - x >= 1.2 ? [[x, y]] : [];
 xy_on = true;                           // the solid ribs between side and face
+// 5 units, covered: the thick half starts lower where the gap between the hooks (g) is too small for it (floors of 5 to 7 mm without room for stackable bins)
+function xy_low(q, g) = covered_drawers && cur_u() == 5 && g < q[0] + 1.2 ? [g - 1.3, 1.3, q[2], q[3]] : q;
 function xy_z() = !xy_on ? [] : let (Q = xd_face_z(), n = len(Q) - 1, f = xc_P(Q[0][1]) + xy_w + xy_e, a = Q[0][0] + f, m = Q[1][0] - f, b = Q[n - 1][0] + f, c = Q[n][0] - f, d = Q[n][0] + f, t = side_z1() - xy_t, u = cur_u() - 6, p = xy_p)
-    cur_u() < 6 ? let (q = p[cur_u() < 5 ? 0 : 1]) concat(xy_fit(a + q[0], a + q[0] + q[1], [a, m]), xy_fit(d + q[2], d + q[2] + q[3], [d, t]))
+    cur_u() < 6 ? let (q = xy_low(p[cur_u() < 5 ? 0 : 1], m - a)) concat(xy_fit(a + q[0], a + q[0] + q[1], [a, m]), xy_fit(d + q[2], d + q[2] + q[3], [d, t]))
     : let (i = xy_fit(a, a + (xy_7d && cur_u() < 8 ? 3.5 * cur_u() - 16.5 : p[2][0] + p[2][1] * u), [a, m]), k = xy_fit(c - (xy_7 && cur_u() == 7 ? 8.4 : p[3][0] + p[3][1] * u), c, [b, c]))
         concat(n == 1 && len(i) > 0 && len(k) > 0 && k[0][0] - i[0][1] < 1.7 ? [[i[0][0], k[0][1]]] : concat(i, k), xy_fit(d, d + p[4], [d, t]));
 xy_s = 1.2; xy_o = 1.0;                   // the outer side slants back by xy_o from this reach to the tip: room to swing the side on
@@ -103,7 +105,7 @@ module xy_body(q, a) xy_tip(xh_t - a, q, 0.8);
 // 5 units, covered: there is room for this one rib only, and in the middle it fitted a face that is upside down. So it fills the whole gap, thick in its upper
 // half and thin (xy_n) in its lower half: upside down the thick half meets solid face, and no loose hook finds a gap beside the rib.
 xy_n = 1.6; xy_d = min(xy_r + 1.3, gb_d);
-function xy_foot() = covered_drawers && cur_u() == 5 && xy_on ? let (z = xy_z()[0]) [[z[0] - 2.65, z[0] + 0.5]] : [];
+function xy_foot() = covered_drawers && cur_u() == 5 && xy_on ? let (z = xy_z()[0], Q = xd_face_z()[0]) [[max(z[0] - 2.65, Q[0] + xc_P(Q[1]) + xy_w + xy_e), z[0] + 0.5]] : [];
 module xy_thin(q) xy_tip(xy_n, q, 0.4);
 // 4 and 5 units: their ribs lie so evenly round the highest pair of hooks that a side also went on upside down at the front's other end, and a 4-unit side one unit
 // up on a 5-unit front. So the topmost rib, over the slide groove, has a shape of its own: 4 units, a wide one, as wide as the side; 5 units, a wedge that

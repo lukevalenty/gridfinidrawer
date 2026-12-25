@@ -22,6 +22,7 @@ ol_gt = [0.35, 0.5];                    // its tip to the wall: at the pads at i
 ol_pd = 8;                              // the pads' length
 ol_mth = 16;                            // the grooves' mouth: this long
 ol_nose = 1.2;                          // the shelf's point
+ol_thin = 0.7; ol_root = 0.35;           // the shelf over a drawer of another kind: 0.5 of room for that drawer's sides. At the wall it is thicker, this far out
 ol_pegw = 7; ol_pegh = 3.5; ol_pegl = 4.9;
 function ol_pegx() = [0, 21, 42, 47.6, 40.5, 89.6, 82.5][min(grid_width, 6)];     // between the hooks at the back's lower edge
 ol_T = drawer_len - 0.5;                // (pictures: open this far)
@@ -51,7 +52,7 @@ function ol_rf(t) = ol_rt[0] + (t - ol_gt[0]) * ol_rs + ol_g;     // the groove'
 function ol_shelf(u) = ol_pitch(u) - ol_rf(ol_lk);
 function ol_flare(u) = min(7, (ol_shelf(u) - ol_nose) / 2);
 module ol_wall_cut() if (!ol_simple_()) oz_wall_cut(); else { difference() { ol_wall_cut0(); wr_low(); } wr_recess(); }
-module ol_wall_cut0() let (k = is_undef($drawer_index) ? 0 : $drawer_index, u = cur_u(), up = ol_under(u) || ol_top(u) ? 3 : ol_flare(u), dn = k > 0 && ol_simple(drawer_units(k - 1)) ? ol_flare(drawer_units(k - 1)) : k > 0 && ol(drawer_units(k - 1)) ? 0.4 : 0.7) {
+module ol_wall_cut0() let (k = is_undef($drawer_index) ? 0 : $drawer_index, u = cur_u(), up = ol_under(u) || ol_top(u) ? 3 : ol_flare(u), dn = k > 0 && ol_simple(drawer_units(k - 1)) ? ol_flare(drawer_units(k - 1)) : k > 0 && ol(drawer_units(k - 1)) ? 0.4 : k > 0 ? 0 : 0.7) {
     ol_ex(-1, gd + 0.5) polygon([[0, 0], [ol_lk + 1, 0], [ol_lk + 1, ol_rf(ol_lk + 1)], [0, ol_rf(0)]]);
     // the mouth: straight slopes down to the groove's floor and up to its roof
     hull() { ol_ex(-1, 0) polygon([[0, -dn], [ol_lk + 1, -dn], [ol_lk + 1, ol_rf(ol_lk + 1) + up], [0, ol_rf(0) + up]]); ol_ex(ol_mth, ol_mth + 0.01) polygon([[0, 0], [ol_lk + 1, 0], [ol_lk + 1, ol_rf(ol_lk + 1)], [0, ol_rf(0)]]); }

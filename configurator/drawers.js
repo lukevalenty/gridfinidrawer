@@ -38,7 +38,7 @@ const kept = d => d.made === 'one_piece' && d.pull === 'original' && d.wish ? d.
 
 function list(g) {
   const get = getter(g), U = get('drawer_bin_units') || [], T = get('label_texts') || [], n = get('num_drawers');
-  return Array.from({ length: n }, (_, k) => {
+  const L = Array.from({ length: n }, (_, k) => {
     const v = typeof U[k] === 'number' || WORDS.includes(U[k]) ? U[k] : get('bin_units'), type = v === ONE ? 'thin' : v === SLIM ? 'slim' : 'bins';
     let bottom = at(get('drawer_bottoms'), k) || get('drawer_bottom') || 'gridfinity';
     if (type === 'thin' && !isLane(bottom) || type === 'slim' && !SLIMS.includes(bottom)) bottom = type === 'slim' && bottom === 'pens' ? 'markers' : 'pencils';
@@ -48,6 +48,8 @@ function list(g) {
       // of thin drawers: where the pull stands (0 left, 1 middle, 2 right by turns; the push button is at one place on all of them), and the stop
       col: thin && get('one_layer_pull') !== 'push_button' ? k % 3 : 0, stop: thin && slides === 'simple' && !!get('one_layer_stop'), text: T[k] === undefined ? '' : String(T[k]) };
   });
+  L.forEach((d, k) => { d.rise = rise(get, L, k); });       // (mm: it stands under a drawer of another kind)
+  return L;
 }
 // the settings for these drawers; g: today's. A choice that all drawers share becomes the cabinet's.
 function save(L, g) {
@@ -67,10 +69,12 @@ const binPitch = (g, u) => { const get = getter(g); return 7 * u + (get('bin_sta
 const locked = get => (get('drawer_lock') || 'none') !== 'none';
 // a slim front is 3 mm higher: the highest drawer, and with the lock right under an ordinary one or a thin one without sliders
 const highFront = (g, L, k) => { const a = L[k + 1]; return !a || locked(getter(g)) && (a.type === 'bins' || a.type === 'thin' && a.slides === 'simple'); };
+// a thin drawer with sliders under one of another kind: the roof of its sliders' groove needs room beside that drawer's sides, so a pencil drawer is this much higher there (lib/one_layer_sizes.scad: ol_h)
+const rise = (g, L, k) => { const d = L[k], a = L[k + 1]; return d.type === 'thin' && d.slides === 'sliders' && a && a.type !== 'thin' ? Math.max(0, 12.4 - getter(g)('cover_gap') - THIN[d.lane].h) : 0; };
 // how much of the cabinet's height drawer k takes
 function pitch(g, L, k) {
   const get = getter(g), d = L[k], a = L[k + 1], gap = get('cover_gap');
-  if (d.type === 'thin') return Math.max(THIN[d.lane].h + gap + (a && a.type !== 'thin' ? 0.8 : a && d.slides === 'sliders' && a.slides === 'simple' ? 1.6 : 0), a ? 0 : 11.2);
+  if (d.type === 'thin') return Math.max(THIN[d.lane].h + rise(g, L, k) + gap + (a && a.type !== 'thin' ? 0.8 : a && d.slides === 'sliders' && a.slides === 'simple' ? 1.6 : 0), a ? 0 : 11.2);
   if (d.type === 'slim') return 23.2 + (get('covered_drawers') ? gap : get('drawer_face_clearance')) + (highFront(g, L, k) ? 3 : 0);
   return binPitch(get, d.u);
 }
@@ -82,7 +86,7 @@ const lanes = (d, w) => {
   if (d.type !== 'slim') return Bottoms.lanes(d.lane, w);
   const [p, e, by] = SLIM_ROWS[d.lane], W = w * 42 - 6.6 - 2 * e, g = by ? Math.max(1, Math.round(W / by)) : 1; return g * Math.max(1, Math.floor((W - (g - 1) * 2) / g / p + 0.001));
 };
-const mm = d => d.type === 'thin' ? THIN[d.lane].h : d.type === 'slim' ? 24.2 : 7 * d.u;
+const mm = d => d.type === 'thin' ? THIN[d.lane].h + (d.rise || 0) : d.type === 'slim' ? 24.2 : 7 * d.u;
 // drawers of one kind above each other that the page shows as one line: [{ at: the lowest, n }]
 function groups(L) {
   const out = [];

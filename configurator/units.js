@@ -72,7 +72,7 @@ function Units(params, lit) {
       else if (name === 'all_slides') { if (L.some(x => x.made)) for (const n of ['simple_drawer_build', 'wall_takes_both']) put(n, s[n]); }
       else if (name === 'solid') { if (s.feet && s.feet_style === 'solid') put('feet_style', 'solid'); }
       else if (name === 'ground') { if (L[0].type !== 'bins') these(L); }
-      else if (name === 'alike') { slot = me = d.col; these([d, d, d]); }
+      else if (name === 'alike') { slot = me = d.col; these(d.rise && unit === 'drawer_floor' ? [...Array(d.col + 1).fill(d), { v: 6, type: 'bins', slides: 'sliders' }] : [d, d, d]); }      // (rise: a higher one)
       else if (name === 'u') {             // its own height, and one other: the lowest, or a higher one (parts are named by height only when heights differ)
         const H = L.filter(x => x.type === 'bins').map(x => x.u), u = d.u, low = Math.min(...H), one = H.every(x => x === u) && !L.some(x => x.type === 'slim');
         const more = low < u ? low : u + 1;

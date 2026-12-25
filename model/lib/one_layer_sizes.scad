@@ -7,7 +7,7 @@ function hs() = is_undef($drawer_index) ? handle_style : op() && op_one() ? "ori
 function pull_of(k) = k < len(handle_style_each) && handle_style_each[k] != "" ? handle_style_each[k] : handle_style;
 // Inside, a unit value under 1: 0.1 pencils, 0.2 thin markers, 0.3 markers, 0.4 pens; + 0.001: the cabinet's highest drawer, + 0.002: its lowest, + 0.004: an ordinary or 24.2 mm
 // drawer is over it, + 0.008: no sliders, + 0.016: it has sliders and the drawer over it has none. These flags only place things in the cabinet: all one-layer drawers of a kind
-// with the same slides are the same part.
+// with the same slides are the same part, except a pencil drawer with sliders under an ordinary or 24.2 mm one (ol_h).
 ol_kinds = ["pencils", "thin_markers", "markers", "pens"];
 function ol_kind_of(k) = let (i = search([bottom_of(k)], ol_kinds)[0]) is_num(i) ? i : 0;      // (another bottom than lanes: pencils)
 ol_names = ["one layer of pencils", "one layer of thin markers", "one layer of markers", "one layer of pens"];      // (short for: "one layer" and that bottom)
@@ -30,7 +30,11 @@ function du_ols(k) = du_ol(k) && slides_of(k) == "simple";      // one layer, no
 function ol_code(i, k) = (i + 1) / 10 + (k == num_drawers - 1 ? 0.001 : 0) + (k == 0 ? 0.002 : 0) + (k < num_drawers - 1 && !du_ol(k + 1) ? 0.004 : 0)
     + (slides_of(k) == "simple" ? 0.008 : k < num_drawers - 1 && du_ols(k + 1) ? 0.016 : 0);
 // height = 2.1 under the item + item + 0.3: 10.0 mm for pencils
-function ol_h(u) = ceil((ol_items[ol_kind(u) - 1] + 2.4) / 0.2 - 0.01) * 0.2;
+function ol_h0(u) = ceil((ol_items[ol_kind(u) - 1] + 2.4) / 0.2 - 0.01) * 0.2;
+// With sliders under a drawer of another kind: that drawer's sides hang down to beside the slider, where the roof of the slider's groove is. The roof is oz_rf thick and
+// stays 0.6 under them: a pencil drawer with sliders is 1.4 higher there (11.4), front and all; the other ones are high enough
+oz_rf = 1.4;
+function ol_h(u) = ol_under(u) && !ol_simple(u) ? max(ol_h0(u), 10.4 + oz_rf + 0.6 - cover_gap) : ol_h0(u);
 // 1 mm from its top edge to the floor above. (Other drawers' floors hang 0.8 lower.) The highest: the cabinet's top is the roof of the slider's groove, 0.2 more
 // With sliders under one without: the roof of the slider's groove carries the next drawer's runner, so there has to be some
 ol_roof = 1.6;
