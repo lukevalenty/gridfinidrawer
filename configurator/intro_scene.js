@@ -4,7 +4,7 @@
 // frame, labels go down into their fronts, and parts come together along the way they are pushed (instructions.js).
 (function (root) {
 'use strict';
-const T3 = root.THREE, BINS = 2, CARRY = 4, SEEN = 7, WALL = 8, PRINT = 9, SNAP = 10, END = 11,           // the numbers of the scenes (0 the first look, 1 open, 3 pencils, 5 the stack, 6 sizes and colors)
+const T3 = root.THREE, BINS = 2, CARRY = 4, SEEN = 7, WALL = 8, PRINT = 9, SNAP = 10, END = 11, LOCK = 4,           // the numbers of the scenes (0 the first look, 1 open, 3 pencils, 5 the stack, 6 sizes and colors)
    clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };                       // starts and stops with weight
 const span = (T, a, b, f = smooth) => f(clamp((T - a) / (b - a)));
@@ -125,7 +125,7 @@ function make(canvas, o = {}) {
     units = new Map(); for (const u of [...await la, ...await lb]) { const k = `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(k)) units.set(k, u); }
     cabs.hero = cabinet('carry', X.hero, ''); cabs.twin = cabinet('carry', X.twin, 't'); cabs.pencils = cabinet('pencils', X.pencils, ''); W = cabs.first = cabinet('first', X.first, 'w'); await null;
     cabs.end = cabinet('first', X.end, ''); cabs.seen = cabinet('first', X.seen, ''); for (const [n, x] of Object.entries(D.wall.rows)) paintOf[n] = x.paint; paints[4] = paintOf.A;
-    fillBins(); fillMade(); fillSeen(); fillPencils(); shapes(); buildWall(); buildPlates(); levers(); ready = true;
+    fillBins(); fillMade(); fillSeen(); fillPencils(); shapes(); buildWall(); buildPlates(); levers(); layOpen(cabs.hero); ready = true;
   }
   // a cabinet as groups that move: p.top, p.left ..., and for each drawer d: { all (what slides), left, right (sliders), floor, sideL ... }
   function cabinet(name, x, set) {
@@ -147,6 +147,23 @@ function make(canvas, o = {}) {
     }
     return c;
   }
+
+  // ---- the lock, laid open: its frame in a loud color, the right leg cut off where its windows begin, and the teeth of the drawers that go through them
+  let open1 = null;
+  function layOpen(c) {
+    const loud = stuff('#ffa51f', 'silk'), cutFace = stuff('#ffb340', 'matte', { emissive: linear('#a35a00') }), tooth = stuff('#ffffff', 'silk', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), g = group(c.all), CUT = 181.45, m = c.m;
+    const soup = (geo, keep) => { const p = geo.attributes.position, ix = geo.index, P = [], n = ix ? ix.count : p.count, v = i => { const k = ix ? ix.getX(i) : i; return [p.getX(k), p.getY(k), p.getZ(k)]; };
+      for (let i = 0; i < n; i += 3) for (const t of keep([v(i), v(i + 1), v(i + 2)])) P.push(...t.flat()); const q = new T3.BufferGeometry(); q.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); q.computeVertexNormals(); geos.set(q, 1); return q; };
+    // what is left of a triangle on this side of the cut
+    const cut = t => { const o = []; t.forEach((a, i) => { const b = t[(i + 1) % 3], ia = a[0] <= CUT, ib = b[0] <= CUT; if (ia) o.push(a); if (ia !== ib) { const f = (CUT - a[0]) / (b[0] - a[0]); o.push(a.map((v, k) => v + f * (b[k] - v))); } }); return o.slice(2).map((_, i) => [o[0], o[i + 1], o[i + 2]]); };
+    for (const q of c.p.frame.children) put(g, soup(q.geometry, cut), loud);
+    // the cut face, with its windows (lib/drawer_lock.scad: lk_windows)
+    const z = [m.z0 - 1, ...m.z.slice(0, 3).flatMap(z => [z - 7, z - 3.2]), m.z1 + 2.5]; for (let i = 0; i < z.length; i += 2) { const h = z[i + 1] - z[i], q = new T3.PlaneGeometry(4.5, h); q.rotateX(Math.PI / 2); q.rotateZ(Math.PI / 2); q.translate(CUT, 4.75, (z[i] + z[i + 1]) / 2); geos.set(q, 1); put(g, q, cutFace); }
+    const teeth = c.d.map(d => { const t = group(d.parts.side_right); for (const q of d.parts.side_right.children.slice()) if (q.isMesh) { const s = soup(q.geometry, t => t.every(v => v[0] > 175.6) ? [t] : []); if (s.attributes.position.count) put(t, s, tooth); } return t; });
+    open1 = { g, teeth, tooth };
+  }
+  // meshes that turn to glass
+  const ghosts = (list, f, least = 0.09) => { for (const q of list) { if (!q.isMesh) continue; const u = q.userData; if (!u.solid) { u.solid = q.material; u.glass = Object.assign(q.material.clone(), { transparent: true, depthWrite: false, onBeforeCompile: q.material.onBeforeCompile, customProgramCacheKey: q.material.customProgramCacheKey }); mats.push(u.glass); } u.glass.opacity = mix(1, least, f); q.material = f > 0.001 ? u.glass : u.solid; q.castShadow = f < 0.5; } };
 
   // ---- Gridfinity bins in the hero's top drawer, with washers and nuts
   let bins = null;
@@ -399,13 +416,16 @@ function make(canvas, o = {}) {
   // ---------------------------------------------------------------- the story: where everything is at T
   // a drawer d, out by y mm: its sliders go half as far
   const slide = (d, y) => { d.all.position.y = -y; for (const s of ['left', 'right']) if (d.sl[s]) d.sl[s].position.y = -Math.min(y / 2, 88); };
-  function pose(T, opening) {
+  // The part about the lock (LOCK to LOCK + 1) has a clock of its own, k; for all the others the story stands still at CARRY meanwhile. So T here and the times below are without it
+  const told = t => t < LOCK ? t : Math.max(LOCK, t - 1);
+  function pose(t, opening) {
+    const T = told(t), k = clamp(t - LOCK), b = (t0, t1) => span(k, t0, t1);
     const h = cabs.hero, a = (t0, t1) => span(T, t0, t1), show = (c, on) => { c.all.visible = on; };
     const away = T > 3.5;                                  // the first cabinet stands at its second place by then, shut
     show(h, T < 3.1 || (away && T < 5.98)); show(cabs.twin, T > 4.4 && T < 5.98); show(cabs.pencils, T > 2.4 && T < 4.0); show(W, T > 5.4 && T < GONE); show(cabs.end, T > PRINT + 0.74); wallAt(T); platesAt(T); seenAt(T);
 
     // 0 and 1: the top drawer comes out, all the way, and with both levers down off its sliders. There it stays, tilted a little, for its bins
-    const levers = away ? 0 : a(1.14, 1.24) - a(1.50, 1.58), off = away ? 0 : a(1.30, 1.54), up = away ? 0 : a(1.48, 1.72), open = away ? 0 : mix(118 * opening, FULL, a(0.45, 0.98));
+    const tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, levers = away ? 0 : a(1.14, 1.24) - a(1.50, 1.58), off = away ? 0 : a(1.30, 1.54), up = away ? 0 : a(1.48, 1.72), open = away ? 46 * (b(0.20, 0.30) - b(0.32, 0.42)) + 0.3 * tug : mix(118 * opening, FULL, a(0.45, 0.98));
     for (const m of press) m.morphTargetInfluences[0] = levers;
     { const d = h.d[2]; d.all.position.set(0, -(open + 206 * off), 66 * up); d.all.rotation.x = 0.28 * up; for (const s of ['left', 'right']) { const e = d.sl[s], q = e.userData.home; e.position.set(q[0], q[1] - Math.min(88, open / 2), q[2]); } }
     // 2: the ordinary bins go up and away, and the ones made to measure are set down, one after the other
@@ -413,7 +433,7 @@ function make(canvas, o = {}) {
     made.forEach(({ g }, i) => { const f = (T - BINS - 0.15 - 0.07 * i) / 0.17, q = g.userData.home; g.visible = f > 0 && !away; g.position.set(q[0], q[1], q[2] + 620 * (1 - snapDown(f))); });
     { const q = desk[0].userData.home, z = 40 * (a(BINS + 0.02, BINS + 0.10)), n = T > BINS + 0.10 && !away; desk[0].visible = !n; desk[1].visible = n; desk[0].position.z = q[2] + (away ? 0 : z); desk[1].position.z = q[2] + 40 * (1 - snapDown((T - BINS - 0.10) / 0.12)); }
     // 4: the lock bar and its frame (lib/drawer_lock.scad: 12 mm sideways, a slope of 22 degrees after 2.8 mm, 3 mm up)
-    const P = h.p, c4 = CARRY, shut = a(c4 + 0.08, c4 + 0.24), s = 12 * (1 - shut), rise = clamp((s - 2.8) * Math.tan(22 * Math.PI / 180), 0, 3); P.bar.position.set(s, 0, 0); P.frame.position.z = rise;
+    const P = h.p, c4 = CARRY, shut = b(0.46, 0.58), s = 12 * (1 - shut), rise = clamp((s - 2.8) * Math.tan(22 * Math.PI / 180), 0, 3); P.bar.position.set(s, 0, 0); P.frame.position.z = rise;
     // the handle folds up, and off we go; on the other cabinet it folds down again
     const m = h.m, turn = Math.PI / 2 * (a(c4 + 0.38, c4 + 0.54) - a(c4 + 1.36, c4 + 1.50)), high = 2 * m.panel + m.z1 - m.z0, go = a(c4 + 0.68, c4 + 1.10), lift = a(c4 + 0.58, c4 + 0.80), down = a(c4 + 1.05, c4 + 1.30), home = away ? X.carry : X.hero;
     P.handle.position.set(...m.pivot); P.handle.rotation.x = turn; P.pins.position.copy(P.handle.position);
@@ -423,7 +443,8 @@ function make(canvas, o = {}) {
     // it hangs from the hand, a little behind it
     const v = (span(T + 0.01, c4 + 0.68, c4 + 1.10) - span(T - 0.01, c4 + 0.68, c4 + 1.10)) / 0.02, lean = clamp(v * 0.026, -0.12, 0.12) * lift * (1 - a(c4 + 1.0, c4 + 1.1)), hz = m.pivot[2] + 40, hx = m.pivot[0];
     h.all.rotation.y = lean; h.all.position.x += hx - hx * Math.cos(lean) - hz * Math.sin(lean); h.all.position.z += hz - hz * Math.cos(lean) + hx * Math.sin(lean);
-    const glass = a(c4 - 0.08, c4 + 0.05) - a(c4 + 0.28, c4 + 0.38); for (const q of P.right.children) { const u = q.userData; if (!u.solid) { u.solid = q.material; u.glass = Object.assign(q.material.clone(), { transparent: true, depthWrite: false, onBeforeCompile: q.material.onBeforeCompile, customProgramCacheKey: q.material.customProgramCacheKey }); mats.push(u.glass); } u.glass.opacity = mix(1, 0.09, glass); q.material = glass > 0.001 ? u.glass : u.solid; q.castShadow = glass < 0.5; }
+    const glass = away ? b(0.02, 0.12) - b(0.90, 0.99) : 0; for (const n of ['right', 'left', 'top', 'handle', 'pins']) ghosts(P[n].children, glass); for (const d of h.d) for (const n of ['left', 'right']) ghosts(d.sl[n].children, glass, 0.14);
+    open1.g.visible = glass > 0.001; P.frame.visible = !open1.g.visible; open1.g.position.z = rise; for (const t of open1.teeth) t.visible = open1.g.visible;
 
     // 10: the printed parts go together: the bottom, the back and the walls, then the top; the drawers' sides, then their ends; the sliders, and the drawers onto them
     together(cabs.end, T - SNAP);
@@ -473,12 +494,12 @@ function make(canvas, o = {}) {
     }
   }
   const look = { at: new T3.Vector3() };
-  function aim(T) {
+  function aim(t0) { const T = t0;
     let i = 0; while (i < shots.length - 2 && T > shots[i + 1].T) i++; const a = shots[i], b = shots[i + 1], h = b.T - a.T, t = clamp((T - a.T) / h), t2 = t * t, t3 = t2 * t;
     const v = k => (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * h * a['d' + k] + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * h * b['d' + k];
     const rw = v('rw'), rh = v('rh'), far = Math.exp(v('far')); look.at.set(v('x'), v('z'), -v('y')); camera.position.copy(look.at).addScaledVector(dirOf(v('az'), v('el')), far); camera.lookAt(look.at); camera.near = Math.max(8, far * 0.12); camera.far = far + 5200; camera.aspect = rw / rh;
     camera.setViewOffset(rw, rh, -v('rx'), -v('ry'), W0, H0); camera.updateMatrixWorld();
-    const r = clamp(far * 0.42, 210, 620), side = span(T, END - 0.3, END), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).normalize(); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
+    const r = clamp(far * 0.42, 210, 620), side = span(T, END + 0.7, END + 1), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).normalize(); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
     shared.uSpread.value = 17 / r; ground.position.set(look.at.x, tableZ, look.at.z); ground.scale.set(far * 9, far * 9, 1);
   }
   const tableZ = -12.85;                 // under the feet of cabinets with a lock (they stand on the same table as the others)
@@ -503,7 +524,20 @@ function make(canvas, o = {}) {
     shared.uAO.value = ra.texture; R.setRenderTarget(null); R.shadowMap.needsUpdate = auto; R.render(scene, camera); tris += R.info.render.triangles;
   }
   // fine: for a picture that stands still, with much finer light
-  function draw(T, opening = 1, fine = still) { if (!ready) return false; pose(T, opening); aim(T); render(fine); return true; }
+  function draw(T, opening = 1, fine = still, over = null) { if (!ready) return false; pose(T, opening); if (over) magnify(T, fine, over); aim(T); render(fine); return true; }
+  // a magnifying glass over the picture: the tooth of the top drawer and the frame that stops it. over: a 2D canvas as big as the picture
+  let clean = true;
+  function magnify(T, fine, over) {
+    const k = T - LOCK, f = span(k, 0.10, 0.18) - span(k, 0.89, 0.95), x = over.getContext('2d'); if (!clean) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, over.width, over.height); clean = true; } if (!(f > 0.001) || !rects) return;
+    const m = rects.main, wide = m.w < W0 - 1, D = clamp(Math.min(m.w, m.h) * (wide ? 0.43 : 0.5), 150, 400) * mix(0.6, 1, f), R1 = clamp(D * 0.045, 7, 15), cx = m.x + m.w - D / 2 - (wide ? 12 : 10), cy = m.y + m.h - D / 2 - (wide ? 86 : 4), focus = [X.carry + 180.6, 5.6, 109.2];
+    aim(T); const p = new T3.Vector3(focus[0], focus[2], -focus[1]).project(camera), px = (p.x + 1) / 2 * W0, py = (1 - p.y) / 2 * H0;
+    const d = dirOf(62, 9), n = Math.ceil(D), far = 8.6 / Math.tan(15 * Math.PI / 180); look.at.set(focus[0], focus[2], -focus[1]); camera.position.copy(look.at).addScaledVector(d, far); camera.lookAt(look.at); camera.near = 8; camera.far = 5000; camera.aspect = 1; camera.setViewOffset(n, n, 0, 0, W0, H0); camera.updateMatrixWorld();
+    R.setScissor(0, H0 - n, n, n); R.setScissorTest(true); render(fine); R.setScissorTest(false);
+    const q = over.width / W0, u = R.domElement.width / W0; x.setTransform(q, 0, 0, q, 0, 0); clean = false; x.globalAlpha = f; const a = Math.atan2(cy - py, cx - px), line = light() ? '#1c1f26' : '#f4f2ec'; x.lineWidth = 2.5; x.strokeStyle = line;
+    x.beginPath(); x.arc(px, py, R1, 0, 7); x.moveTo(px + R1 * Math.cos(a), py + R1 * Math.sin(a)); x.lineTo(cx - D / 2 * Math.cos(a), cy - D / 2 * Math.sin(a)); x.stroke();
+    x.save(); x.beginPath(); x.arc(cx, cy, D / 2, 0, 7); x.fillStyle = light() ? '#e9e7e1' : '#23262d'; x.fill(); x.clip(); x.drawImage(R.domElement, 0, 0, n * u, n * u, cx - D / 2, cy - D / 2, D, D); x.restore();
+    x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, D / 2, 0, 7); x.stroke(); x.globalAlpha = 1;
+  }
   function dispose() { for (const g of geos.keys()) g.dispose(); for (const m of mats) m.dispose(); for (const x of [dt, ra, rb]) if (x) x.dispose(); scene.environment.dispose(); R.dispose(); R.forceContextLoss(); units = D = null; ready = false; }
   return { load, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get bed() { return bed; }, get ready() { return ready; }, get triangles() { return tris; }, renderer: R, scene, camera, get data() { return D; } };
 }
@@ -521,6 +555,9 @@ const SHOTS = [
   [2.98, at('pencils', 84, 10, 58), [106, 150, 62], 22, 40, 0.90],
   [3.36, at('pencils', 84, -4, 62), [106, 166, 62], 32, 47, 0.94],
   [3.70, at('pencils', 84, 20, 58), [112, 160, 66], 34, 36, 0.86],
+  // (LOCK to LOCK + 1: how the lock works; what comes after it is told one later: see told())
+  [4.10, at('carry', 126, 60, 72), [146, 116, 100], 42, 27, 0.94, 'main', 1],
+  [4.90, at('carry', 126, 60, 72), [146, 116, 100], 44, 27, 0.94, 'main', 1],
   [4.06, at('carry', 92, 70, 104), [106, 106, 80], 40, 29, 0.88],
   [4.28, at('carry', 92, 70, 104), [106, 106, 82], 37, 28, 0.88],
   [4.58, at('carry', 84, 80, 122), [112, 104, 122], 24, 17, 0.86],
@@ -560,5 +597,6 @@ const PAINTS = [
   { body: { cabinet: '10101', drawer: '10400', slider: '10101', label: '10101' }, text: {}, use: {}, piece: {} },
   { body: { cabinet: '10100', drawer: '10204', slider: '10203', label: '10100' }, text: {}, use: {}, piece: {} },
 ];
+for (const s of SHOTS) if (s[0] >= LOCK && !s[7]) s[0] += 1;
 root.IntroScene = { make, SHOTS, PAINTS };
 })(window);

@@ -17,25 +17,26 @@ const STORY = [
   [2.4, 'Open a drawer', 'Drawers that open all the way', 'On sliders, you can reach the bins at the very back. Press the two orange levers and the whole drawer comes out.', 1.5, 1.6],
   [3.0, 'Bins', 'A bin for every thing', 'Tools, tape, batteries, cutlery: pick what you have and answer a question or two. The bin is made to measure, so nothing rolls around.', 2.61],
   [2.0, 'Pencil drawers', 'Thin drawers for pencils', 'Each one holds a single layer, so you see every color at once.', 3.38],
-  [2.7, 'Lock and carry', 'Lock it and take it with you', 'One small bar locks every drawer. The handle folds up to carry, and lies flat when you are done.', 4.57],
-  [1.8, 'Stack', 'Stack them', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 5.36, 5.6],
-  [4.2, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 6.68],
-  [4.4, 'Help from AI', 'Or let an AI assistant plan it', 'Show it photos of your things. It measures them, plans the drawers and bins, and sends you a link to the design.', 7.73],
-  [5.4, 'Build a wall', 'Build a wall of drawers', 'Put cabinets side by side and on top of each other. The page shows you what fits, and small keys hold them together.', 8.78, 8.9],
-  [3.8, 'Plan the printing', 'Plan the printing', 'Say which printers and spools you have, and get one file for each printer, with the parts shared out between them.', 9.7],
-  [3.6, 'Snap it together', 'Then snap it together', 'No screws, no glue, no supports to cut away. The panels go on in any order, and the big parts have their names on them.', 10.66, 10.2],
-  [1.35, 'Your turn', 'Now design your own', 'Change anything you like. Then get a file with all the parts, ready to print.', 11.2],
+  [4.4, 'Lock', 'One bar locks every drawer', 'Slide the red bar, and a frame inside the walls drops down. Now it stands in the way of a small tooth on each drawer. Slide the bar back, and they all open.', 4.74],
+  [2.5, 'Carry', 'Then take it with you', 'The handle folds up to carry, and lies flat when you are done.', 5.57],
+  [1.8, 'Stack', 'Stack them', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 6.36, 6.6],
+  [4.2, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 7.68],
+  [4.4, 'Help from AI', 'Or let an AI assistant plan it', 'Show it photos of your things. It measures them, plans the drawers and bins, and sends you a link to the design.', 8.73],
+  [5.4, 'Build a wall', 'Build a wall of drawers', 'Put cabinets side by side and on top of each other. The page shows you what fits, and small keys hold them together.', 9.78, 9.9],
+  [3.8, 'Plan the printing', 'Plan the printing', 'Say which printers and spools you have, and get one file for each printer, with the parts shared out between them.', 10.7],
+  [3.6, 'Snap it together', 'Then snap it together', 'No screws, no glue, no supports to cut away. The panels go on in any order, and the big parts have their names on them.', 11.66, 11.2],
+  [1.35, 'Your turn', 'Now design your own', 'Change anything you like. Then get a file with all the parts, ready to print.', 12.2],
 ];
-const BINS = 2, PHOTO = 7, WALL = 8, PLAN = 9, CHAPTERS = [['What it does', 0], ['Make it yours', 6], ['Print it', 9]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#with-an-ai-assistant';
+const BINS = 2, LOCK = 4, PHOTO = 8, WALL = 9, PLAN = 10, CHAPTERS = [['What it does', 0], ['Make it yours', 7], ['Print it', 10]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#with-an-ai-assistant';
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids); return e; };
-let box = null, bar = null, next = null, chapters = [], glide = 0, scene = null, canvas = null, raf = 0, T = 0, goal = 0, before = 0, born = 0, edges = [], says = [], isStill = false, slow = 0, ratio = 1, quiet = 0, words = null;
+let box = null, bar = null, next = null, chapters = [], glide = 0, scene = null, canvas = null, over = null, raf = 0, T = 0, goal = 0, before = 0, born = 0, edges = [], says = [], isStill = false, slow = 0, ratio = 1, quiet = 0, words = null;
 
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg>';
 function build() {
   const start = () => el('button', { type: 'button', className: 'primary', textContent: 'Start designing', onclick: close }), skip = el('button', { type: 'button', textContent: 'Skip', title: 'Go to the configurator', onclick: close });
   box = el('div', { id: 'intro', tabIndex: -1, role: 'region', 'aria-label': 'Introduction' });
-  canvas = el('canvas', { id: 'in3-canvas', 'aria-hidden': 'true' });
-  box.append(el('div', { id: 'in3-back' }), canvas);
+  canvas = el('canvas', { id: 'in3-canvas', 'aria-hidden': 'true' }); over = el('canvas', { id: 'in3-over', 'aria-hidden': 'true' });
+  box.append(el('div', { id: 'in3-back' }), canvas, over);
   // beside the page that scrolls, not in it: on a phone a tap in a page that still glides only stops it
   bar = el('div', { id: 'in3-top' }, el('b', { textContent: 'GridfiniDrawer' }), chapters = el('nav', { 'aria-label': 'Chapters' }, ...CHAPTERS.map(([name, n]) => el('button', { type: 'button', onclick: () => play(n) }, el('span', { textContent: name }), el('i')))), skip);
   // the way on: a button that plays the next part of the story. On the first screen it also says that one can scroll
@@ -57,7 +58,7 @@ function stop() { if (glide) cancelAnimationFrame(glide); glide = 0; }
 function play(n) {
   if (!box) return; stop(); const last = STORY.length - 1; n = Math.max(0, Math.min(last, n)); const s = box.querySelectorAll('.in3')[n], most = box.scrollHeight - box.clientHeight;
   if (isStill) { box.scrollTo({ top: s.offsetTop, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
-  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(6500, Math.abs(to - from) / box.clientHeight * 1150)); let t0 = 0;
+  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === LOCK ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * 1150)); let t0 = 0;
   const step = now => { if (!box) return; if (!t0) t0 = now; const t = Math.min(1, (now - t0) / long), k = 0.12, f = t < k ? t * t / (2 * k * (1 - k)) : t > 1 - k ? 1 - (1 - t) ** 2 / (2 * k * (1 - k)) : (t - k / 2) / (1 - k); box.scrollTop = from + (to - from) * f; glide = t < 1 ? requestAnimationFrame(step) : 0; };
   glide = requestAnimationFrame(step);
 }
@@ -124,7 +125,7 @@ function measure() {
     const up = mq('(max-aspect-ratio:1/1)').matches, stage = document.getElementById('stage').getBoundingClientRect(), top = 61;
     const main = up ? { x: 0, y: top - 6, w, h: h * 0.57 - top + 8 } : { x: 0, y: top * 0.6, w: w * (w > 1100 ? 0.62 : 0.60), h: h - top * 0.6 };
     box.style.setProperty('--under', `${Math.round(stage.bottom + 26)}px`);
-    scene.resize(w, h, ratio); scene.plan(root.IntroScene.SHOTS, { main, last: up || stage.right < w * 0.66 || w > 1100 ? { x: stage.x, y: stage.y, w: stage.width, h: stage.height } : main });      // (where the configurator's own picture would be under the words it stays beside them)
+    over.width = w * ratio; over.height = h * ratio; scene.resize(w, h, ratio); scene.plan(root.IntroScene.SHOTS, { main, last: up || stage.right < w * 0.66 || w > 1100 ? { x: stage.x, y: stage.y, w: stage.width, h: stage.height } : main });      // (where the configurator's own picture would be under the words it stays beside them)
   }
   scrolled();
 }
@@ -148,22 +149,22 @@ function tick(now) {
   raf = 0; if (!scene || !box) return; const dt = before ? Math.min(100, now - before) : 16; before = now; if (!born) born = now;
   T += (goal - T) * (1 - Math.exp(-dt / 95)); if (Math.abs(goal - T) < 0.00004) T = goal;
   const opening = Math.min(1, (now - born - 350) / 1900), o = opening <= 0 ? 0 : 1 - (1 - opening) ** 3 * (1 + 3 * opening * 0.6), busy = T !== goal || opening < 1;
-  scene.draw(T, Math.max(0, Math.min(1, o))); filled(Math.max(0, Math.min(1, (T - PLAN - 0.14) / 0.52)));
+  scene.draw(T, Math.max(0, Math.min(1, o)), false, over); filled(Math.max(0, Math.min(1, (T - PLAN - 0.14) / 0.52)));
   // too slow for this device: fewer points while it moves
   if (busy) { clearTimeout(quiet); quiet = 0; slow = slow * 0.92 + dt * 0.08; if (slow > 24 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); slow = 14; const r = T; measure(); T = r; } raf = requestAnimationFrame(tick); }
   // at rest: once more, finely
-  else if (!quiet) quiet = setTimeout(() => { if (scene && !raf) scene.draw(T, 1, true); }, 140);
+  else if (!quiet) quiet = setTimeout(() => { if (scene && !raf) scene.draw(T, 1, true, over); }, 140);
 }
 
 // ---------------------------------------------------------------- still pictures: for people who want less movement, and for browsers without 3D (those get pictures made beforehand)
 function stillPage(ready) {
-  isStill = true; box.classList.add('still'); bar.classList.add('still'); canvas.remove(); for (const d of says) { d.style.opacity = d.style.visibility = ''; }
+  isStill = true; box.classList.add('still'); bar.classList.add('still'); canvas.remove(); over.remove(); for (const d of says) { d.style.opacity = d.style.visibility = ''; }
   [...box.querySelectorAll('.in3')].forEach((s, n) => { if (!s.querySelector('img')) s.append(el('img', { alt: '', loading: 'lazy', ...(ready ? { src: `intro_${n + 1}.webp` } : {}) })); else if (ready) s.querySelector('img').src = `intro_${n + 1}.webp`; });
 }
 async function stills(o) {
   const c = document.createElement('canvas'), s = root.IntroScene.make(c, { ...o, still: true }), mine = box; await s.load(); if (box !== mine) { s.dispose(); return; } bars(s.data);
-  const w = 1120, h = 840; s.resize(w, h, 1); s.plan(root.IntroScene.SHOTS, { main: { x: 0, y: 0, w, h }, last: { x: 0, y: 0, w, h } });
-  for (const [n, img] of [...box.querySelectorAll('.in3 img')].entries()) { if (box !== mine) break; s.draw(STORY[n][5] || STORY[n][4], 1); const b = await new Promise(r => c.toBlob(r, 'image/png')); img.src = URL.createObjectURL(b); await new Promise(r => setTimeout(r)); }
+  const w = 1120, h = 840, lens = document.createElement('canvas'), sum = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d'); s.resize(w, h, 1); s.plan(root.IntroScene.SHOTS, { main: { x: 0, y: 0, w, h }, last: { x: 0, y: 0, w, h } });
+  for (const [n, img] of [...box.querySelectorAll('.in3 img')].entries()) { if (box !== mine) break; lens.width = w; lens.height = h; s.draw(STORY[n][5] || STORY[n][4], 1, true, lens); sum.globalCompositeOperation = 'copy'; sum.drawImage(c, 0, 0); sum.globalCompositeOperation = 'source-over'; sum.drawImage(lens, 0, 0); const b = await new Promise(r => sum.canvas.toBlob(r, 'image/png')); img.src = URL.createObjectURL(b); await new Promise(r => setTimeout(r)); }
   s.dispose();
 }
 
