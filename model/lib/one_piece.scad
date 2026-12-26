@@ -134,6 +134,40 @@ module op_shoulder_0() let (a = op_he() + op_sg, b = a + op_ss + 1.5 * op_sl() *
     op_pl(op_z0(), op_ht()) polygon([[op_si - 0.1, a], [op_rx[1], a], [op_rx[1], b - 1], [op_si - 0.1, b + op_rx[1] - op_si]]);
 }
 
+// What keeps the buttons from wobbling sideways, without touching how they press: inside, next to the bins, a wall stands on the floor right beside the lever and ends under the pad;
+// behind the pad it is joined to the side, and a flat tongue of the pad runs up and down between the two. A second tongue in front of the pad, only behind the side, where the lever is long enough.
+// They come close only at small faces near the top (op_gn), elsewhere there is more room.
+op_gn = 0.25;
+op_gi = [op_rx[1] + 0.6, op_lx + 0.05];          // the wall, its two faces: it stays clear of the bins, as the lever's post does
+op_gs = -dt + op_in1 + op_w;                     // the side's inner face up there
+op_tx = [op_gs + 0.5, op_gi[0] - 0.5];           // the tongue
+op_tl = 2.6;                                     // so far it reaches behind the side
+function op_gv() = 0.6 + op_sw() * (side_z1() - op_zp());        // room behind the pad: it swings back a little
+function op_gy() = [max(op_yc() + 5.6, op_bt()[0]), op_bt()[1] + op_gv(), op_bt()[1] + op_gv() + op_tl];      // the wall's front end; where the side goes on; the tongue's end
+function op_gz(x) = side_z1() - 5 + x - op_rx[1] - op_sw() * (op_bt()[1] - op_yp()) - 0.6;         // under the pad, pressed
+op_gt1 = 1.6;                                    // behind the pad it is this much lower than the side: out of the thumb's way
+module op_tongue() { t = side_z1() - op_gt1 - 0.4; x = op_tx; g = 0.5 - op_gn; a = op_bt()[0]; f = a - 0.6 - op_sw() * max(0, op_zp() - op_zl()); y0 = f - op_tl; y1 = op_gy()[2]; z = op_zl() - 2.4;
+    module land(p, q, r) op_ex(p, q) polygon([[x[0], t - 5], [x[0] - g, t - 5 + g], [x[0] - g, t - 0.4], [x[0], t], [x[1], t], [x[1] + r, t - 0.4], [x[1] + r, t - 5 + r], [x[1], t - 5]]);
+    op_pl(z, t) polygon([[x[0], op_bt()[1] - 1], [x[1], op_bt()[1] - 1], [x[1], y1 - 0.4], [x[1] - 0.4, y1], [x[0] + 0.4, y1], [x[0], y1 - 0.4]]);
+    land(op_gy()[1] + 0.6, y1 - 0.4, g);
+    if (y0 > op_ya()) { op_pl(z, t) polygon([[x[0], a + 1], [x[1], a + 1], [x[1], y0 + 0.4], [x[1] - 0.4, y0], [x[0] + 0.4, y0], [x[0], y0 + 0.4]]); land(y0 + 0.4, f - 0.6, 0); }
+}
+module op_guide() { H = side_z1(); z0 = op_z0(); a = op_gi[0]; b = bt_grid() ? op_gi[1] : op_chx + 0.5; y = op_gy(); t = H - op_gt1; e = y[2] + op_gv(); m = a + 1.1; c = 0.8;
+    // under the pad: its upper edge follows the pad's underside, the edge at the bins is broken
+    op_ex(y[0], e + 0.01) polygon([[a, z0], [b, z0], [b, op_gz(m) - (b - m)], [m, op_gz(m)], [a, op_gz(a)]]);
+    // behind the pad, up to its own top; it rises with a slope
+    op_yz(a, b - c) polygon([[y[1], z0], [e + 1, z0], [e + 1, t], [y[1] + 0.8, t], [y[1], t - 0.8]]);
+    hull() { op_yz(a, b) polygon([[y[1] + c, z0], [e + 1, z0], [e + 1, t - c], [y[1] + c + 0.8, t - c], [y[1] + c, t - c - 0.8]]); op_yz(a, b - c) polygon([[y[1], z0], [e + 1, z0], [e + 1, t], [y[1] + 0.8, t], [y[1], t - 0.8]]); }
+    // and there it is one with the side: over the lever, 45 degrees below
+    intersection() {
+        op_ex(e, e + 12) polygon([[op_gs - 0.4, op_zl() + 1.6], [a + 0.1, op_zl() + 2 + a - op_gs + 0.1], [b, op_zl() + 2 + b - op_gs], [b, t - c], [b - c, t], [op_gs - 0.4, t]]);
+        op_pl(0, 999) polygon([[op_gs - 0.4, e], [b, e], [b, e + 1], [op_gs, e + 1 + b - op_gs], [op_gs - 0.4, e + 1 + b - op_gs]]);
+    }
+    op_pl(z0, op_zl() + 5) polygon([[a, e], [b, e], [b, e + 1], [a, e + 1 + b - a]]);
+    // the two faces that meet the lever
+    for (q = [y[0] + 1.3, op_bt()[1] - 3.9]) hull() for (i = [0, 0.6 - op_gn]) op_ex(q + i, q + 2.6 - i) polygon([[a + 0.1, op_gz(a) - 5], [a, op_gz(a) - 5], [a - i, op_gz(a) - 5 + i], [a - i, op_gz(a) - 0.3 - i], [a, op_gz(a)], [a + 0.1, op_gz(a)]]);
+}
+
 // ---------------------------------------------------------------- the cabinet wall's second groove
 op_rs = (op_rt[1] - op_rt[0]) / (-dt - op_gx - op_gt[0]);
 function op_up(x) = op_z0() + op_rt[0] + (x - op_gx - op_gt[0]) * op_rs;       // the runner's upper side
@@ -247,7 +281,7 @@ module op_body() {
         op_words();
         op_lr() op_dip(side_z1(), cover_gap);
     }
-    if (simple_stop) op_lr() difference() { op_rocker(); op_arch(); }
+    if (simple_stop) op_lr() { difference() { op_rocker(); op_arch(); } op_tongue(); op_guide(); }
     if (!op_one()) { op_lr() op_corner_hook(); if (!vl) translate([0, 0, op_dz()]) xd_floor_face() xd_edge_tines($c); }      // (the live picture has no springs)
     else face_frame() label_slot_add();
     if (lk_on()) op_lr() op_tooth();

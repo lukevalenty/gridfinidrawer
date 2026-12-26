@@ -32,6 +32,7 @@ const FEATURES = {
   slim: { name: 'Slim drawers, 24 mm high', status: 'tested', why: NOTE, used: any(x => x.type === 'slim') },
   thin_lock: { name: 'Drawer lock with thin or slim drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
   body_front: { name: 'Simple drawers as body and front', status: 'tested', why: NOTE, used: any(x => x.made === 'body_front') },
+  firm_buttons: { name: 'Firmer release buttons on simple drawers', status: 'experimental', why: 'The buttons work well in a test print. The new guides beside them have not been printed yet.', used: any((x, d) => x.type === 'bins' && (x.made === 'body_front' || x.made === 'one_piece') && !!d.get('simple_stop')) },
   one_piece: { name: 'Simple drawers all in one piece', status: 'experimental', why: NOTE, used: any(x => x.made === 'one_piece') },
   parts: { name: 'Simple drawers made of five parts', status: 'experimental', why: NOTE, used: any(x => x.made === 'parts') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
