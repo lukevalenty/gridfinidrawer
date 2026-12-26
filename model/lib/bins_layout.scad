@@ -231,7 +231,7 @@ function bn_plan_grooves(P, B, h) = let (kind = "grooves", All = bn_down(bn_groo
         side = max(8, 0.42 * dm), z = floor(bn_clamp(h - max(side, dm), 3.4, 7) / 0.2 + 0.01) * 0.2, drop = z - 0.6, hb = bn_up(min(h, z + side)), fr = 1.8 + max(0, dm - 10) * 0.2, y0 = B[1] + s + fr,
         // the first rail: far enough for a finger in front of it, well before the balance point
         a0 = n > 0 ? bn_clamp(0.25 * G[0][2], 22, 36) : 0, a1 = n > 0 ? bn_clamp(0.25 * G[n - 1][2], 22, 36) : 0, edge = [for (g = G) max(g[1] / 2 + 1.5, bn_tp_side(side + 0.63 * drop - g[1]) + 0.4)],
-        w = [for (i = [0 : 1 : n - 1]) i == 0 ? edge[0] : max(bn_tp + 0.1, 8.7 + max(G[i - 1][1], G[i][1]) / 2)], nx = n > 0 ? bn_sum(w, n) + edge[n - 1] : 0, sp = n > 0 ? max(0, (W - nx) / (n + 1)) : 0, X = [for (i = [0 : 1 : n - 1]) B[0] + bn_sum(w, i + 1) + (i + 1) * sp],
+        w = [for (i = [0 : 1 : n - 1]) i == 0 ? edge[0] : max(bn_tp + 0.1, 8.7 + max(G[i - 1][1], G[i][1]) / 2, (G[i - 1][1] + G[i][1]) / 2 + 2)], nx = n > 0 ? bn_sum(w, n) + edge[n - 1] : 0, sp = n > 0 ? max(0, (W - nx) / (n + 1)) : 0, X = [for (i = [0 : 1 : n - 1]) B[0] + bn_sum(w, i + 1) + (i + 1) * sp],
         k = n < 2 ? 0 : (a1 - a0) / (X[n - 1] - X[0]), aa = [for (x = X) a0 + k * (x - X[0])], r0 = n > 0 ? (named ? 0.66 * G[0][2] : G[0][2] - a0 - 5) : 0, r1 = n > 0 ? (named ? 0.66 * G[n - 1][2] : r0) : 0, rk = n < 2 ? 0 : (r1 - r0) / (X[n - 1] - X[0]),
         N = [for (i = [0 : 1 : n - 1]) [X[i], G[i][1] + 0.6 + pl, z, 1, 0]], ye = [for (g = G) y0 + g[2] + 1.2], gap = n > 0 ? B[3] - bn_most(ye) : 0, lone = n > 0 && !named,
         // the thin ones, in the room that is left behind the short ones
