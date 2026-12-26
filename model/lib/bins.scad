@@ -73,20 +73,11 @@ module bn_dip(way, a, b, m, half, low, T) { n = 24; P = concat([[-half, T + 9]],
 module bn_trough(c, z, rc, rb, rk, T) { f = max(rb, min(rk, T - z)); n = 2 * bn_steps(f) - 2; function s(r, h) = h >= r ? 0 : r - sqrt(max(0, r * r - (r - h) * (r - h)));
     hull() { for (h = [for (i = [0 : n]) f * (1 - cos(90 * i / n))]) let (a = s(rb, h)) bn_flat([c[0] + a, c[1] + a, c[2] - a, c[3] - s(f, h)], max(rc - a, 0.6), z + h); bn_flat(c, rc, T); }
     bn_mouth(T) polygon(bn_rect(c, rc)); }
-// a pocket: straight, then a mouth that guides, l wide at 45 degrees. ears: round holes where a thing has square corners
-bn_guide = 1.4;
-module bn_pocket(p, z, ears, T) { l = min(bn_guide, (T - z) / 3); n = round(l / 0.2);
-    module shape() { polygon(p); for (e = ears) translate(e) circle(d = 3.6, $fn = 20); }
-    translate([0, 0, z]) linear_extrude(T - z + 1) shape(); for (i = [1 : n]) translate([0, 0, T - l + (i - 1) * 0.2]) linear_extrude(l - (i - 1) * 0.2 + 1) offset(r = i * 0.2, $fn = 24) polygon(p); }
-// a round trough across a thing, for thumb and finger: r to both sides along it, reach across it
-module bn_bay(c, r, reach, z, turn, T) { q = min(5, T - z - 1.2); n = bn_steps(q); l = 1;
-    module lvl(i, h) translate([0, 0, h]) linear_extrude(bn_e) hull() for (s = [-1, 1]) translate([s * max(0, reach - r), 0]) circle(r = r - i, $fn = bn_fn());
-    translate([c[0], c[1], 0]) rotate(turn) hull() { if (q > 0.2) for (i = [0 : n]) let (a = 90 * i / n) lvl(q * (1 - sin(a)), z + q * (1 - cos(a))); else lvl(0, z); lvl(0, T - l); lvl(-l, T); lvl(-l, T + 1); } }
 module bn_cut(q, T) { k = q[0];
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T);
-    else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); else if (k == "pocket") bn_pocket(q[1], q[2], q[3], T); else if (k == "bay") bn_bay(q[1], q[2], q[3], q[4], q[5], T); }
+    else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); }
 
 // ---- what stands in a bin
 // a comb seen from the front, i in from its outline: teeth with round tips, a wide mouth for each place
@@ -111,7 +102,18 @@ module bn_seat(x, y, hw, z, top, a) { w = hw / cos(a); t = 1.8; module side(h, b
         translate([0, 2.6, 0]) rotate([-90, 0, 0]) linear_extrude(20) scale([1, -1]) { offset(r = 3, $fn = 24) offset(delta = -3) translate([-w / 2, z]) square([w, 60]); polygon([[-w / 2 - 0.9, z + 5.1], [w / 2 + 0.9, z + 5.1], [w / 2, z + 3.6], [-w / 2, z + 3.6]]); } } }
 // a smooth bump across the floor
 module bn_bar(x0, x1, y, h) translate([x0 - 0.3, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 0.6) { r = min(2.6, 0.45 * h + 0.6); hull() { translate([0, h - r]) circle(r = r, $fn = 48); translate([-h - 1, -0.3]) square([2 * h + 2, 0.3]); } }
-module bn_add(a) { k = a[0]; if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
+// low walls that follow the outlines of things, each with a bed; N: [[outline, height of the bed, top], ...], G: where a hand comes in, down to the floor. All edges are broken
+module bn_nest(N, G, B) { l = 1; T = max([for (n = N) n[2]]); low = min([for (n = N) n[2]]); s = 24;
+    module inside(n) offset(r = 1, $fn = s) offset(r = -1, $fn = s) offset(r = -5, $fn = s) offset(r = 5, $fn = s) polygon(n[0]);
+    module frame() difference() { polygon(bn_rect(bn_in(B, -9), 1)); polygon(bn_rect(B, 2.6)); }
+    module at(z, h) translate([0, 0, z]) linear_extrude(h) children();
+    module gate(down) for (g = G) translate([g[0][0], g[0][1], 0]) rotate([0, 0, g[3]]) translate([g[2], 0, -down - 0.1]) rotate([90, 0, -90]) linear_extrude(2 * g[2]) { f = g[1] * 0.45; r = g[1] - f; polygon(concat([[-g[1], T + 9]], [for (i = [0 : 12]) [-g[1] + r * i / 12, (T + 0.12) * (1 + cos(15 * i)) / 2 - 0.001 * i]], [for (i = [0 : 12]) [f + r * i / 12, (T + 0.12) * (1 - cos(15 * i)) / 2 - 0.001 * (12 - i)]], [[g[1], T + 9]])); }
+    module walls(e) difference() { union() { for (n = N) { at(-0.3, n[2] - l + 0.3) offset(r = bn_nest_w - e, $fn = s) inside(n); for (i = [1 : 5]) at(n[2] - l + (i - 1) * 0.2 - 0.05, 0.25) offset(r = bn_nest_w - max(e, [0, 0, 0.1, 0.25, 0.5][i - 1]), $fn = s) inside(n); }
+            // no narrow slits, neither between two walls nor beside the bin's side
+            if (e == 0) for (q = [[1.1, 0.07], [0.7, 0.4]]) at(-0.3, low - q[0]) offset(delta = -q[1]) intersection() { offset(r = -2.2, $fn = s) offset(r = 2.2, $fn = s) { frame(); for (n = N) offset(r = bn_nest_w, $fn = s) inside(n); } offset(delta = 0.3) polygon(bn_rect(B, 2.6)); for (n = N) offset(r = bn_nest_w + 2, $fn = s) inside(n); } }
+        for (n = N) { at(n[1] - e, 99) offset(r = e, $fn = s) inside(n); for (i = [1 : 5]) at(n[2] - l + (i - 1) * 0.2, 99) offset(r = i * 0.2, $fn = s) inside(n); } }
+    for (e = [[0, 0.4], [0.17, 0.2], [0.35, 0]]) difference() { walls(e[0]); gate(e[1]); } }
+module bn_add(a) { k = a[0]; if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]); else if (k == "nest") bn_nest(a[1], a[2], a[3]);
     else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
 
 // ---- words and symbols

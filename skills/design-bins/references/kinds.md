@@ -85,15 +85,16 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - Brushes: hairs free in the air, nothing touching them; support at the handle only.
 - Broken edges at the **ends** of the grooves too, not only along them*.
 
-### trace: a pocket in the thing's own shape
-*Ideal*: drops in by itself, comes out with two fingers or a push, and an empty place shows its picture.
-- Two notches of 25 to 36 at the balance point, reaching out 16 to 18. 6 is not a grip*.
-- Pocket 0.6 to 0.7 of the thing's height, so that it stands out by 5 or more; flush is only for things that tip.
-- Corners cut out by a round of 1.6 or a play of 1.5: a truly square corner jams in a round one*.
-- One end 5 deeper than the other gives press-to-tip nearly for nothing.
-- Second color floor.
+### trace: a place in the thing's own shape
+*Ideal*: put down anywhere near its outline it finds its place; picked up from the open floor beside it; when it is gone, its shape is still there.
+- A low wall along the outline on an open floor beats a pocket in a block: the free floor is the finger room. A foam maker's guide names free space around a tool as a reason to need no finger holes at all ([Rousseau, page 14](https://www.cisco-eagle.com/uploads/Rousseau-Assembly/Drawer-ToolFoam-TechGuide.pdf)). Same things, same squares: 101 g with walls, 139 to 146 g as a block.
+- Wall 0.6 of the thing's height (at least 4.6, else a flat thing slides out), open at the balance point on both sides, 19 free beside it. The thing lies 2 to 5 higher than the floor, the thinner the higher, so that fingertips get under it.
+- Play 1.0 on each side for sizes from a ruler; 1 to 1.5 more in all for an outline from a photo.
+- Uneven tools (a caliper: 40 + 16 + 21 across the jaws, [Mitutoyo, page D-5](https://www.mitutoyo.com/webfoo/wp-content/uploads/D_section.pdf)) are the reason people want this. Measure left and right of a ruler laid along the tool. Follow the general shape, not every detail: details fit only one copy of one model.
+- Short things share a column beside a long one.
+- A name can stand on the floor of the opening, under the thing: it takes no room and is read when the thing is gone (shadow boards: an outline without a name starts a search). `check.py` calls such a name hidden; judge it in the empty view.
 
-*Mistakes*: outline from a photo with the camera's perspective in it (up to 5 % too big for high things); a pocket for something that will be replaced soon; a full solid block 14 high*.
+*Mistakes*: an outline from a photo taken close by (the upper edge of a thing of height H, seen from D, is too far out by H / (D - H): 46 high from 300 is 18 %, from 1000 is 5 %); for things over 25 high draw round them on card first (Rousseau, page 3). A snug fit: the whole bin comes up with the tool ([example](https://thangs.com/m/62216)). A place for something that is replaced soon, or for a set that comes in sizes. Pressing one end to tip the other up: works for a long thing alone, but short things have no free end.
 
 ## Things that stand
 
