@@ -69,7 +69,7 @@ function Units(params, lit) {
       put('num_drawers', l.length); o.drawer_bin_units = lit(l.map(x => x.v));
       const e = l.map(x => x.slides === 'simple' && (all || x.type === 'thin') ? 'simple' : ''), b = l.map(x => x.type === 'bins' ? '' : x.bottom);
       if (e.some(Boolean)) o.drawer_slides_each = lit(e); if (b.some(Boolean)) o.drawer_bottoms = lit(b);
-      if (l.some(x => x.type === 'thin')) for (const n of ['one_layer_groove', 'one_layer_stop', ...(uses === THIN[unit] ? ['one_layer_pull', 'one_layer_keys'] : [])]) put(n, s[n]);       // (the walls have an edge for the stop)
+      if (l.some(x => x.type === 'thin')) for (const n of ['one_layer_groove', 'one_layer_stop', ...(uses === THIN[unit] ? ['one_layer_pull', 'one_layer_keys'] : [])]) put(n, s[n]);       // (the walls have pockets for the stop)
     };
     const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : { ...DRAWER, ...standing(d) })[unit] || CABINET[unit];
     for (const name of uses) {

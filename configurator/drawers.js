@@ -26,7 +26,7 @@ function build(get, fits, want = get('simple_drawer_build')) {
   const w = get('grid_width') * 42, d = get('grid_depth') * 42, ok = b => BUILDS[b].every(([x, y], i) => fits(i ? [w + x, 60] : [w + x, d + y]));
   return [want, 'body_front'].find(b => BUILDS[b] && ok(b)) || 'parts';
 }
-const STOP_ROOM = 9.3;                                                    // the stop of a thin drawer without sliders takes this much beside its lanes, on each side (lib/one_layer_stop.scad: wr_zone)
+const STOP_ROOM = 2.2, STOP_PITCH = { pencils: 7.68 };                      // the stop of a thin drawer without sliders takes this much beside its lanes, on each side (lib/one_layer_stop.scad: wr_zone), and its pencil lanes may be a little narrower (wr_pitch)
 const isLane = b => b in THIN, getter = g => typeof g === 'function' ? g : k => g[k];
 const at = (l, k) => (Array.isArray(l) ? l[k] : '') || '';
 
@@ -89,7 +89,7 @@ const pitches = (g, L = list(g)) => L.map((_, k) => pitch(g, L, k));
 // the height of all drawers with the room under the lowest and over the highest: the inside of the cabinet
 const inside = (g, L = list(g)) => pitches(g, L).reduce((a, b) => a + b, 0) + (getter(g)('covered_drawers') ? getter(g)('cover_gap') : 0) + (L[0].type === 'slim' ? 3 : 0);
 const lanes = (d, w) => {
-  if (d.type === 'thin') return Math.floor((w * 42 - 2 * EDGE[d.slides] - (d.stop && d.slides === 'simple' ? 2 * STOP_ROOM : 0)) / THIN[d.lane].pitch + 0.001);
+  if (d.type === 'thin') { const stop = d.stop && d.slides === 'simple'; return Math.floor((w * 42 - 2 * EDGE[d.slides] - (stop ? 2 * STOP_ROOM : 0)) / (stop && STOP_PITCH[d.lane] || THIN[d.lane].pitch) + 0.001); }
   if (d.type !== 'slim') return Bottoms.lanes(d.lane, w);
   const [p, e, by] = SLIM_ROWS[d.lane], W = w * 42 - 6.6 - 2 * e, g = by ? Math.max(1, Math.round(W / by)) : 1; return g * Math.max(1, Math.floor((W - (g - 1) * 2) / g / p + 0.001));
 };

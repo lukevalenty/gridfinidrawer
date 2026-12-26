@@ -53,7 +53,7 @@ module ok_wall_blank() for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) i
         z1 = ol_top(u) || ol_under(u) ? min(ol_h(u) - 1, 8.5) : ol_pitch(u) - (ol(up) && !ol_simple(up) ? 0 : 0.5), pl = ol_bot(u) ? ok_places() : []) translate([lk_xin - 0.01, 0, z]) difference() {
     union() { translate([0, 0, b]) cube([ol_lk + 0.01, gd, z1 - b]);
     }
-    ol_wall_corner();
+    ol_wall_corner(); wr_front();
     // over any other drawer: that drawer's sides end just below, so the shelf is thinner than its root there (ol_thin)
     if ($drawer_index > 0 && !ol(drawer_units($drawer_index - 1))) ol_ex(-1, gd + 1) polygon([[0, b], [ol_root, -ol_thin], [ol_lk + 1, -ol_thin], [ol_lk + 1, b - 1], [0, b - 1]]);
     for (p = pl) { translate([-1, p[0], b - 1]) cube([ol_lk + 3, p[1] - p[0], 3.5 - b]); for (y = p) translate([-1, y, 1.4]) rotate([45, 0, 0]) translate([0, -0.7, -0.7]) cube([ol_lk + 3, 1.4, 1.4]); }

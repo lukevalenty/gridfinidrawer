@@ -431,7 +431,7 @@ function settings(L) {
     `A small flap under the front end of every pencil. Open the drawer and push one up from below: that pencil rises.${thins.some(k => L[k].lane !== 'pencils') ? ' Only pencil drawers get them.' : ''}`);
   const thinSimple = L.filter(d => d.type === 'thin' && d.slides === 'simple'), stopped = thinSimple[0] && ['pencils', 'pens', 'thin_markers', 'markers'].filter(v => thinSimple.some(d => d.lane === v)).map(v => [false, true].map(stop => Drawers.lanes({ ...thinSimple.find(d => d.lane === v), stop }, V('grid_width'))));
   tick('thinstop', thins.some(k => L[k].slides === 'simple'), 'one_layer_stop', '',
-    `To take a drawer out, lift the pads beside its lanes, left and right.${stopped ? ` ${stopped.map(x => `${x[1]} lanes instead of ${x[0]}`).join(', ')}.` : ''} It needs cabinet walls made for it, so print the walls and the drawers with the same choice.`);
+    `To take a drawer out, squeeze the pads on its two sides, just in front of the cabinet, and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `Still ${x[0]} lanes` : `${x[1]} lanes instead of ${x[0]}`).join(', ')}.` : ''} It needs cabinet walls made for it, so print the walls and the drawers with the same choice.`);
   const fives = look.filter(k => L[k].type === 'bins' && (!L[k].made || L[k].made === 'parts'));
   tick('firm', fives.length, 'firm_corners', '', 'For drawers made of five parts: tighter upper corners, and ribs that stop a side from going on the wrong way. Sides, back, front and sliders made this way do not mix with ones made without it.');
   // how a simple drawer is made. Shown as soon as the model has the setting

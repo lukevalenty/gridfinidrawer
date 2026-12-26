@@ -106,7 +106,7 @@ wall_takes_both = true;
 firm_corners = false;
 // EXPERIMENTAL, not printed yet. The pull of thin drawers: handles left, middle and right by turns, or on every drawer the same arm in the middle that a push button swings out (cabinets narrower than 4: a small grip in the middle)
 one_layer_pull = "columns"; // [columns, push_button]
-// EXPERIMENTAL, the first print did not hold well: thin drawers without sliders stop before they fall out. To take one out, lift the two levers beside its lanes
+// EXPERIMENTAL, not printed yet (an earlier design did not hold well): thin drawers without sliders stop before they fall out. To take one out, press the two pads on its sides inward, just in front of the cabinet
 one_layer_stop = false;
 // EXPERIMENTAL, not printed yet: thin pencil drawers get a small flap under the front end of every pencil. Push one up from below and that pencil's end rises
 one_layer_keys = false;

@@ -51,7 +51,7 @@ function ol_rf(t) = ol_rt[0] + (t - ol_gt[0]) * ol_rs + ol_g;     // the groove'
 // how far the mouth opens down and up: half of the shelf there, less its point
 function ol_shelf(u) = ol_pitch(u) - ol_rf(ol_lk);
 function ol_flare(u) = min(7, (ol_shelf(u) - ol_nose) / 2);
-module ol_wall_cut() if (!ol_simple_()) oz_wall_cut(); else { difference() { ol_wall_cut0(); wr_low(); } wr_recess(); }
+module ol_wall_cut() if (!ol_simple_()) oz_wall_cut(); else { ol_wall_cut0(); wr_recess(); }
 module ol_wall_cut0() let (k = is_undef($drawer_index) ? 0 : $drawer_index, u = cur_u(), up = ol_under(u) || ol_top(u) ? 3 : ol_flare(u), dn = k > 0 && ol_simple(drawer_units(k - 1)) ? ol_flare(drawer_units(k - 1)) : k > 0 && ol(drawer_units(k - 1)) ? 0.4 : k > 0 ? 0 : 0.7) {
     ol_ex(-1, gd + 0.5) polygon([[0, 0], [ol_lk + 1, 0], [ol_lk + 1, ol_rf(ol_lk + 1)], [0, ol_rf(0)]]);
     // the mouth: straight slopes down to the groove's floor and up to its roof
@@ -65,7 +65,7 @@ function ol_shelves() = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k
 function ol_wall_named() = len(ol_shelves()) >= (lk_on() ? 2 : 1);
 module ol_wall_words(right) if (ol_wall_named()) { L = ol_shelves(); T = concat([right ? "RIGHT CABINET" : "LEFT CABINET"], lk_on() ? ["lock frame"] : []);
     for (i = [0 : len(T) - 1]) if (i < len(L)) let (k = L[i], u = drawer_units(k)) translate([right ? gw - ol_s0 : ol_s0, 0, drawer_z(k) - ol_drop + ol_rf(ol_lk) + ol_shelf(u) / 2])
-        rotate([90, 0, right ? -90 : 90]) translate([right ? -24 : 24, 0, -0.6 - (ol_stops() ? ol_lk - wr_tip + ol_gt[0] + wr_c[0] : 0)]) linear_extrude(1) text(T[i], size = 4.6, font = wl_font, halign = right ? "right" : "left", valign = "center", spacing = wl_track); }
+        rotate([90, 0, right ? -90 : 90]) translate([right ? -24 : 24, 0, -0.6 - (ol_stops() ? ol_lk - wr_tip + wr_c[0] : 0)]) linear_extrude(1) text(T[i], size = 4.6, font = wl_font, halign = right ? "right" : "left", valign = "center", spacing = wl_track); }
 function ol_any() = len([for (k = [0 : num_drawers - 1]) if (ol(drawer_units(k))) 1]) > 0;
 // ---------------------------------------------------------------- the cabinet's back: a slot per drawer for its peg, and solid round them. Drawers with sliders have no peg, but
 // they get the slot too: one back for both kinds
@@ -86,17 +86,18 @@ function ol_zb() = 0;
 function ol_zt() = ol_h(cur_u());
 function ol_x0() = ol_simple_() ? ol_in + ol_s0 : oz_in + oz_s0;
 function ol_W_() = gw - 2 * ol_x0();
-function ol_lz() = wr_on() ? wr_zone : 0;                 // the stop's places beside the lanes (lib/one_layer_stop.scad)
+function ol_lz() = wr_on() ? wr_zone : 0;                 // the stop's arms beside the lanes (lib/one_layer_stop.scad)
 function ol_lx0() = ol_x0() + ol_lz();
 function ol_lW() = ol_W_() - 2 * ol_lz();
-function ol_n() = floor(ol_lW() / [7.7, 10.7, 18.6, 12.8][ol_kind(cur_u()) - 1] + 0.001);
+function ol_n() = floor(ol_lW() / [wr_on() ? wr_pitch : 7.7, 10.7, 18.6, 12.8][ol_kind(cur_u()) - 1] + 0.001);
 function ol_p() = ol_lW() / ol_n();
 function ol_L() = drawer_len - ol_bw + ol_ft - ol_skin;          // inside length
 module ol_runner_2d(g) polygon([[g + 0.4, 0], [ol_lk + ol_sg + 0.1, 0], [ol_lk + ol_sg + 0.1, ol_rt[1]], [g + 0.2, ol_rt[0] + (g + 0.2 - ol_gt[0]) * ol_rs], [g, ol_rt[0] + (g - ol_gt[0]) * ol_rs - 0.2], [g, 0.4]]);
 module ol_runner() let (L = drawer_len, p = ol_pd) {
     ol_ex(-0.01, L) ol_runner_2d(ol_gt[1]);
     // the pads, with long slopes at their ends. The rear one ends where the 45 degree corner starts
-    for (q = [[L - 4.65 - p, 12, 5], [4, 2, 12]]) hull() { ol_ex(q[0], q[0] + p) ol_runner_2d(ol_gt[0]); ol_ex(q[0] - q[1], q[0] + p + q[2]) ol_runner_2d(ol_gt[1]); }
+    // (with the stop the rear one is longer: at the stop it reaches to the cabinet's front, and the drawer turns less)
+    for (q = [let (r = wr_on() ? wr_open() - 1 : L - 4.65 - p) [r, L - 4.65 - r, 12, 5], [4, p, 2, 12]]) hull() { ol_ex(q[0], q[0] + q[1]) ol_runner_2d(ol_gt[0]); ol_ex(q[0] - q[2], q[0] + q[1] + q[3]) ol_runner_2d(ol_gt[1]); }
 }
 module ol_side() ol_left() {
     h = ol_h(cur_u()); L = drawer_len;
@@ -138,6 +139,7 @@ module ol_drawer() translate([0, 0, 0]) {
                 if (mp_on()) { mp_pull(); if (label_holder) mp_label_boss(); } else ol_pull();
             }
             if (ol_simple_()) ol_peg();
+            ol_left() wr_fill(); ol_right() wr_fill();
             for (m = [0, 1]) translate([m * gw, 0, 0]) mirror([m, 0, 0]) if (ol_simple_()) ol_side(); else oz_side();
         }
         if (!ol_simple_()) for (m = [0, 1]) translate([m * gw, 0, 0]) mirror([m, 0, 0]) oz_mouth();
@@ -146,7 +148,7 @@ module ol_drawer() translate([0, 0, 0]) {
         ky_hole();
         if (ol_simple_()) ol_dip();
     }
-    ol_left() wr_rocker(); ol_right() wr_rocker();
+    ol_left() wr_arm(); ol_right() wr_arm();
     ky_keys();
     ol_frame() label_slot_add();
 }

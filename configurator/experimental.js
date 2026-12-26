@@ -37,7 +37,7 @@ const FEATURES = {
   parts: { name: 'Simple drawers made of five parts', status: 'experimental', why: NOTE, used: any(x => x.made === 'parts') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
   thin_grip: { name: 'Middle grip on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') < 4) },
-  thin_stop: { name: 'Stop on thin drawers without sliders', status: 'experimental', why: 'The first test print did not hold well: often only one side caught. A better one is in the works.', used: any(x => x.stop) },
+  thin_stop: { name: 'Stop on thin drawers without sliders', status: 'experimental', why: 'Not printed yet. The first design often caught on one side only; this is a new one, the same on both sides.', used: any(x => x.stop) },
   thin_keys: { name: 'Flaps to lift the pencils', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && x.lane === 'pencils' && !!d.get('one_layer_keys') && d.get('one_layer_groove') === 'round') },
   firm_corners: { name: 'Firmer drawer corners', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && (!x.made || x.made === 'parts') && !!d.get('firm_corners')) },
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },

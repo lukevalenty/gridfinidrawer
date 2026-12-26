@@ -65,7 +65,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `wall_takes_both` | Cabinet walls for both kinds of drawers | yes, no | yes | Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later. |
 | `firm_corners` | Firmer drawer corners | yes, no | no | For drawers made of five parts. Their sides, back, front and sliders go together only with others made this way. |
 | `one_layer_pull` | Handle of thin drawers | `columns` (left, middle, right), `push_button` | `columns` | Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle. |
-| `one_layer_stop` | Stop on thin drawers | yes, no | no | Only without sliders. Lift both pads beside the lanes to take the drawer out. |
+| `one_layer_stop` | Stop on thin drawers | yes, no | no | Only without sliders. Squeeze the pads on both sides to take the drawer out. |
 | `one_layer_keys` | Flaps to lift the pencils | yes, no | no | Thin pencil drawers with round grooves only. |
 
 ### Drawer handles
