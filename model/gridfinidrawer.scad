@@ -100,10 +100,16 @@ bin_label_style = "raised"; // [raised:Raised, engraved:Engraved, color:Flush in
 // No cabinet, only the bins below, for a drawer that you already have
 only_bins = false;
 // Its size in squares of 42 mm
-own_drawer_width = 8; // [1:1:14]
-own_drawer_depth = 10; // [1:1:14]
+own_drawer_width = 8; // [1:1:24]
+own_drawer_depth = 10; // [1:1:24]
 // The bins in it, one list like those above
 own_drawer_things = [];
+// Its true inside in mm, where it is tightest: width, depth, free height (0: not measured). It changes no part, only the picture of the drawer and what is said about its height
+own_drawer_inside_width = 0; // [0:0.1:1100]
+own_drawer_inside_depth = 0; // [0:0.1:1100]
+own_drawer_inside_height = 0; // [0:0.1:500]
+// Where the space beside the squares is, if it is 20 mm or more. A narrower one is shared by both sides
+own_drawer_spare = "right front"; // [right front:Right and front, left front:Left and front, right back:Right and back, left back:Left and back]
 
 /* [Slides] */
 // How the drawers slide. With sliders: open all the way, strong while open. Simple: fewer parts; opens two thirds, for light things (lib/simple_side.scad)

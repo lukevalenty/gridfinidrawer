@@ -35,9 +35,12 @@ const svgEl = (tag, a, p) => { const e = document.createElementNS(SVG, tag); for
 function draw(k) {
   const dr = room(k), list = drag && drag.list || listOf(k), W = dr.W * GU, D = dr.D * GU, focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.bin : undefined, big = Math.max(W, D) / 260;
   view.textContent = '';
-  const v = svgEl('svg', { class: 'bn-pic', viewBox: `${-5 * big} ${-D - 4 * big} ${W + 10 * big} ${D + 24 * big}`, role: 'group', 'aria-label': 'The drawer from above. Tap a bin to select it.' }, view);
-  svgEl('rect', { class: 'floor', x: 0, y: -D, width: W, height: D, rx: 3 }, v); svgEl('rect', { class: 'front', x: -4 * big, y: 2 * big, width: W + 8 * big, height: 15 * big, rx: 3 * big }, v);
-  const f = svgEl('text', { class: 'ends', x: W / 2, y: 9.8 * big, 'font-size': 10 * big }, v); f.textContent = 'Front';
+  const e = dr.edge || { left: 0, right: 0, front: 0, back: 0 }, x0 = -e.left, y0 = -D - e.back, WW = W + e.left + e.right, DD = D + e.front + e.back;
+  const v = svgEl('svg', { class: 'bn-pic', viewBox: `${x0 - 5 * big} ${y0 - 4 * big} ${WW + 10 * big} ${DD + 24 * big}`, role: 'group', 'aria-label': 'The drawer from above. Tap a bin to select it.' }, view);
+  svgEl('rect', { class: 'floor', x: x0, y: y0, width: WW, height: DD, rx: 3 }, v); svgEl('rect', { class: 'front', x: x0 - 4 * big, y: e.front + 2 * big, width: WW + 8 * big, height: 15 * big, rx: 3 * big }, v);
+  const f = svgEl('text', { class: 'ends', x: x0 + WW / 2, y: e.front + 9.8 * big, 'font-size': 10 * big }, v); f.textContent = 'Front';
+  // the space beside the squares of a drawer that is there already, at its true size
+  for (const [k, x, y, w, d] of [['left', x0, -D, e.left, D], ['right', W, -D, e.right, D], ['back', x0, y0, WW, e.back], ['front', x0, 0, WW, e.front]]) { if (e[k] < 0.5) continue; svgEl('rect', { class: 'edge', x, y, width: w, height: d }, v); if (e[k] < 12) continue; const up = w < d, t = svgEl('text', { class: 'mm', 'font-size': Math.min(e[k] * 0.5, 9 * big), transform: `translate(${x + w / 2} ${y + d / 2})${up ? ' rotate(-90)' : ''}` }, v); t.textContent = `${Math.round(e[k])} mm free`; }
   const full = new Set(); for (const q of list) for (let x = 0; x < q[3]; x++) for (let y = 0; y < q[4]; y++) full.add(`${q[1] + x},${q[2] + y}`);
   for (let y = 0; y < dr.D; y++) for (let x = 0; x < dr.W; x++) if (!full.has(`${x},${y}`)) {
     const g = svgEl('g', { class: 'free', transform: `translate(${x * GU} ${-(y + 1) * GU})` }, v); svgEl('rect', { x: 1.5, y: 1.5, width: GU - 3, height: GU - 3, rx: 4 }, g); svgEl('path', { d: 'M21 15v12M15 21h12' }, g);
@@ -78,7 +81,7 @@ const TOOLS = [['Change', '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', act(k => open(
   ['Remove', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => remove()]];
 for (const [t, d, f] of TOOLS) { const b = button('', '', f); b.innerHTML = icon(d) + `<span>${t}</span>`; $('bintools').append(b); }
 $('binadd').addEventListener('click', () => { want = null; open(which(), -1); });
-$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k), n = T.fill(l, dr.W, dr.D, only() || dr.fixed ? 0 : dr.u); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.`, true); });
+$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k), n = T.fill(l, dr.W, dr.D, only() ? T.fillHigh(dr) : dr.fixed ? 0 : dr.u); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.`, true); });
 $('binclear').addEventListener('click', () => { sel = -1; keep(which(), []); UI.tell('The drawer is empty.', true); });
 
 // what is wrong with a bin, in words, and the change that makes it right: [{ text, fix, go }]
@@ -117,18 +120,20 @@ const seg = (id, list, press) => { for (const [v, n] of list) { const b = button
 const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
 seg('binstyle', STYLES, v => G.setMany({ bin_label_style: v }));
 seg('binfixed', [['loose', 'Loose bins'], ['fixed', 'Part of the drawer']], v => { const k = which(), l = listOf(k); keep(k, l, { bottom: v === 'fixed' && l.length ? 'things' : 'gridfinity' }); });
+const inner = p => p.replace('drawer_', 'drawer_inside_'), typed = p => { const v = V(inner(p)); return v && T.squaresIn(v) === V(p) ? v : 0; };      // what was measured, in mm, if the squares still go with it
 for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) {
-  const i = $(id); i.addEventListener('change', () => { const v = Number(i.value); if (!(v >= GU)) { i.value = mms[p] || V(p) * GU; return; } mms[p] = v; const n = Math.max(1, Math.min(T.MOST, Math.floor(v / GU + 0.001))); if (n === V(p)) show(); else G.setMany({ [p]: n }); });
+  const i = $(id); i.addEventListener('change', () => { const v = Math.round(Number(i.value) * 10) / 10; if (!(v >= GU)) { show(); return; } G.setMany({ [p]: T.squaresIn(v), [inner(p)]: v }); });
   i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
 }
-const mms = {};      // what was typed, in mm; the design keeps the squares
+$('ownh').addEventListener('change', () => { const v = Math.round(Number($('ownh').value) * 10) / 10; G.setMany({ own_drawer_inside_height: v > 0 ? v : 0 }); }); $('ownspare').addEventListener('change', () => G.setMany({ own_drawer_spare: $('ownspare').value }));
 function show() {
   const on = only(), k = which(), none = !on && k < 0, box = $('binsbox'); document.body.classList.toggle('onlybins', on); $('binsnone').hidden = !none; $('binsin').hidden = none; if (none) return;
   const list = listOf(k), dr = room(k); if (sel >= list.length) sel = -1;
   $('ownsize').hidden = !on;
   if (on) {
-    for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) { if (mms[p] && Math.min(T.MOST, Math.floor(mms[p] / GU + 0.001)) !== V(p)) delete mms[p]; if (document.activeElement !== $(id)) $(id).value = mms[p] || V(p) * GU; }
-    const over = Object.values(mms).some(v => v >= (T.MOST + 1) * GU); $('ownnote').textContent = `That is room for ${squares(dr.W, dr.D)} of 42 mm.${over ? ` ${T.MOST} squares is the most here. For a bigger drawer, do it in two halves.` : ''}`;
+    for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) { if (document.activeElement !== $(id)) $(id).value = typed(p) || V(p) * GU; }
+    if (document.activeElement !== $('ownh')) $('ownh').value = V('own_drawer_inside_height') || ''; const e = dr.edge; $('ownspot').hidden = !(e && Math.max(e.left, e.right, e.front, e.back) >= 20); $('ownspare').value = V('own_drawer_spare');
+    const over = ['own_drawer_width', 'own_drawer_depth'].some(p => typed(p) >= (T.MOST + 1) * GU); $('ownnote').textContent = `That is room for ${squares(dr.W, dr.D)} of 42 mm.${dr.room < 1e3 ? ` Bins up to ${Math.floor(dr.room / 7)} units (${Math.floor(dr.room / 7) * 7} mm) high fit.` : ''}${over ? ` ${T.MOST} squares is the most here. For a bigger drawer, do it in two halves.` : ''}`;
   }
   // which drawer
   const l = on ? [] : G.drawers(), can = l.map((d, i) => i).filter(i => goesIn(l[i])), chips = $('binwhich'); chips.hidden = can.length < 2;

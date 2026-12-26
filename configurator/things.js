@@ -5,7 +5,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Bins = node ? require('./bins.js') : root.Bins, L = node ? require('./bins_layout.js') : root.BinsLayout;
-const MOST = 14, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), find = (P, k) => { const i = P.findIndex(x => x[0] === k); return i < 0 ? undefined : P[i][1]; };      // MOST: squares of a drawer of your own; MANY: bins in one drawer
+const MOST = 24, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), find = (P, k) => { const i = P.findIndex(x => x[0] === k); return i < 0 ? undefined : P[i][1]; };      // MOST: squares of a drawer of your own; MANY: bins in one drawer
 // ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list. COMMON never grows: links of version 1 count KEYS from its end. An answer for all kinds goes to the end of each list in KEYS
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join'], parts: ['nx', 'ny', 'round'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
@@ -98,6 +98,8 @@ function fill(l, W, D, u, most = [3, 3]) {
   }
   return out;
 }
+// how high plain bins for the rest are in a drawer that was measured. 0: as they are by themselves
+const fillHigh = dr => dr.room < 1e3 ? clamp(Math.floor(dr.room / 7), 2, 6) : 0;
 const squares = l => l.reduce((a, q) => a + q[3] * q[4], 0);
 
 // ---- what a bin is like. A bin on its own (bins.js) from one in a drawer. o: { fixed, style }
@@ -108,8 +110,15 @@ const said = q => { const l = (find(q[6], 'labels') || []).map(t => t.replace(/^
 const title = q => { const K = Bins.KINDS[q[0]], n = setOf(q); return said(q) || (!n || ['plain', 'parts', 'trace'].includes(q[0]) ? K.name : /^[\d.]/.test(n) ? `${K.name} ${n}` : n); };
 // a design's drawer as bins see it: { W, D squares; fixed; u: its height; room: from the bins' underside to the highest a thing may reach; block: how high a fixed holder can be }
 // (block: lib/bins_drawer.scad: bn_side_h(), the least of all ways a drawer is made)
+// a drawer of your own: AIR stays free above the bins. The space beside the squares in mm, { left, right, front, back }: under LANE it is shared by both sides, else it is all on one. null: not measured, or it does not go with the squares
+const AIR = 2, LANE = 20, SQ = 42;
+const squaresIn = mm => clamp(Math.floor(mm / SQ + 1e-6), 1, MOST);
+function edges(get) {
+  const w = get('own_drawer_inside_width'), d = get('own_drawer_inside_depth'), W = get('own_drawer_width'), D = get('own_drawer_depth'), [x, y] = String(get('own_drawer_spare') || 'right front').split(' '); if (!(w >= SQ * W && d >= SQ * D)) return null;
+  const share = (r, first) => { r = round3(r); return r < LANE ? [r / 2, r / 2] : first ? [r, 0] : [0, r]; }, [left, right] = share(w - SQ * W, x === 'left'), [front, back] = share(d - SQ * D, y !== 'back'); return { left, right, front, back };
+}
 function drawer(get, k, d) {
-  if (get('only_bins')) return { W: get('own_drawer_width'), D: get('own_drawer_depth'), fixed: false, u: 0, room: 1e3, block: 1e3 };
+  if (get('only_bins')) { const h = get('own_drawer_inside_height'); return { W: get('own_drawer_width'), D: get('own_drawer_depth'), fixed: false, u: 0, room: h > 0 ? Math.max(0, h - AIR) : 1e3, block: 1e3, edge: edges(get) }; }
   const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: d.u || d.low || 0, room: 7 * (d.u || d.low || 0) + lip, block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
 }
 // everything about one: { high, top, wrong: [{ what, need, have }], plan }. In a drawer (dr) also whether it is too high for it
@@ -207,6 +216,6 @@ const getThings = r => Array.from({ length: r.count(8, 30) }, () => {
 });
 const fitsThings = v => Array.isArray(v) && v.length < 30 && v.every(l => Array.isArray(l) && l.length <= MANY && l.every(q => q && same(bin(q), q)));
 
-const api = { MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, least, groups, spots, worded, putThings, getThings, fitsThings };
+const api = { squaresIn, fillHigh, AIR, MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, least, groups, spots, worded, putThings, getThings, fitsThings };
 if (node) module.exports = api; else root.Things = api;
 })(typeof self !== 'undefined' ? self : this);
