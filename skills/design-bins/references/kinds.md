@@ -6,12 +6,13 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 
 ### plain: boxes with compartments
 *Ideal*: one fingertip draws a screw up the front and out; the last one is as easy as the first; the words tell the size from above.
-- **Depth is the first thing to get right.** Deep, narrow bins "swallow fingers" ([PrintForge](https://printforgehq.com/3d-printed-screw-and-parts-storage/), [gridfinity-eco](https://github.com/jrymk/gridfinity-eco)); 2 to 3 units are advised for loose screws ([Meshra](https://meshra.ai/blog/custom-gridfinity-bins-without-cad)). `Bins.easy` starts a bin at 0.55 of its smallest opening (that factor is judgement), not at the drawer's height.
-- An index finger is up to 23 wide at the middle joint (95 of 100 men; [FAA](https://hf.tc.faa.gov/hfds/download-hfds/hfds_pdfs/App_B_Tech_Ops_Anthropometrics.pdf)): 24 is the smallest opening. 26 (six on four squares) is for one finger, not two.
-- Sides that slope at 30 degrees or more down to a small flat floor, and a curve in front up to the rim. No wide steps: they hold washers.
-- A loose compartment over one foot goes 4.8 down into it: same depth in a lower bin, less plastic. About 26 ml for each square at 21 high (computed).
-- A shelf for words only where there are words; the floor rises under it, so nothing lies there out of sight.
-- Words need size and length: M3 x 8 and M3 x 10 look alike.
+- **Depth is the first thing to get right.** Deep, narrow bins "swallow fingers" ([PrintForge](https://printforgehq.com/3d-printed-screw-and-parts-storage/), [gridfinity-eco](https://github.com/jrymk/gridfinity-eco)). One square: 18.4 high. `Bins.easy` keeps bigger ones at about half of their smallest opening (judgement), not at the drawer's height.
+- **The drawer above is the lid**, 1 mm over a bin of units x 7 + 4.4. So end at 18.4, 25.4 or 32.4 and put the bin into a drawer of that height. Second choice: higher walls ("rise").
+- An index finger is up to 23 wide at the middle joint (95 of 100 men; [FAA](https://hf.tc.faa.gov/hfds/download-hfds/hfds_pdfs/App_B_Tech_Ops_Anthropometrics.pdf)): 24 is the smallest opening.
+- The curve in front starts at 15 degrees (17 long): a flat washer then needs a friction of about 0.40 to be pushed on, at 32 degrees 0.64 (computed). All other slopes 30 or more. Slopes end 12 from the wall under a ledge of 8, so a washer never lies out of a fingertip's reach.
+- A loose compartment over one foot goes 4.8 down into it: same depth in a lower bin, less plastic. In a plain grid all do or none, so that floors are level.
+- A shelf for words only where there are words. With a stacking rim, words and ledges stay 1.0 under it, or the bin above rocks.
+- **Screws**: by thread first, a place for each length, then nuts, washers. One screw beside the words shows what is in it: standing (up to about 10 long at M3) or lying in a strip along the right wall, with a mark every 5 mm. The strip along the side costs the finger nothing from front to back; a groove along the back would cost 5 of 12 mm of flat floor. Everything shown stays under the rim: the ledge lies lower by the head's height.
 
 *Mistakes*: a screw in the back corner under the shelf, out of sight and reach*; as high as the drawer by habit*; a curve with a long flat start on which washers stick; walls so thin and high that they click when touched.
 
