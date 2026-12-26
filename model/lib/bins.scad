@@ -83,19 +83,23 @@ module bn_swept() hull() { children(); translate([0, 0, 70]) children(); }
 module bn_key_plan(q, w) { r = q[4] / 2; e = r + 0.5; S = q[7] - r; x = cos(q[8]); R = 1.3 * bn_key_r(q[5]) + r; m = is_undef($bn_quick) ? 6 : 3; function c(i) = let (f = 90 * i / m) [x * R * (1 - sin(f)), R * (1 - cos(f))];
     translate([q[1], q[2]]) scale([q[9], 1]) intersection() { translate([0.05 - w / 2, -50]) square([99, 150]); union() { polygon([[-w, -e], [x * 0.2 * S, -e], [x * S + 3, -e - 0.065 * S], [x * S + 3, e], [-w, e]]);
         for (i = [0 : m - 1]) hull() for (p = [[0, 0], c(i), c(i + 1)]) translate(p) circle(r = e, $fn = 32); } } }
-module bn_key(q, T) { r = q[4] / 2; w = q[4] + 0.7; za = q[3] + w / 2; v = q[9]; z0 = q[3] - 0.07; far = cos(q[8]) * q[7] + 9;
+module bn_key(q, T) { r = q[4] / 2; f = is_undef(q[10]) ? bn_soft : q[10]; w = q[4] + 0.7; za = q[3] + w / 2; v = q[9]; z0 = q[3] - 0.07; far = cos(q[8]) * q[7] + 9; c = T - f >= za ? w / 2 : sqrt(max(0, w * w / 4 - (za - T + f) * (za - T + f))); in = f > bn_soft + 0.05 ? c - 0.13 : w / 2 + bn_soft - 0.05;
     function slope(x) = q[3] + r - (r + 0.5) / cos(q[8]) + x * tan(q[8]);       // the arm lies on this, 0.5 of play
-    module lane() bn_swept() translate([q[1], q[2] - r + q[6] + 0.8, za]) rotate([90, 0, 0]) cylinder(d = w, h = q[6] + 1.3, $fn = 32);
+    // (its front end 0.04 behind the arm's place, so that no two faces fall together)
+    module lane() bn_swept() translate([q[1], q[2] - r + q[6] + 0.8, za]) rotate([90, 0, 0]) cylinder(d = w, h = q[6] + 1.26, $fn = 32);
     module over() let (x0 = (z0 - slope(0)) / tan(q[8])) translate([q[1], q[2] + 99, 0]) rotate([90, 0, 0]) linear_extrude(198) polygon([for (p = [[-99, z0], [x0, z0], [far, slope(far)], [far, 90], [-99, 90]]) [v * p[0], p[1]]]);
-    lane(); bn_mouth(T) projection(cut = true) translate([0, 0, 0.3 - T]) lane();
+    lane(); if (f <= bn_soft + 0.05) bn_mouth(T) projection(cut = true) translate([0, 0, 0.3 - T]) lane();
+    // the whole lane is a funnel, f to each side at 45 degrees; its two ends stay upright, they hold the key when the drawer is slammed
+    else { translate([q[1], q[2] - r + q[6] + 0.8, 0]) rotate([90, 0, 0]) linear_extrude(q[6] + 1.26) polygon([[-c + 0.07, T - f - 0.07], [c - 0.07, T - f - 0.07], [c + f + 1, T + 1], [-c - f - 1, T + 1]]);
+        hull() for (e = [0, 1.3]) let (x = c + f - 0.33 + e, y = q[2] - r - 0.46 - e) translate([q[1] - x, y, T - 0.3 + e]) cube([2 * x, q[6] + 1.26 + 2 * e, bn_e]); }
     // the arm, and its wide mouth: 1 at 45 degrees. The rib to the next lane stays whole
     n = is_undef($bn_quick) ? 5 : 2; d = 1 / n;
     intersection() { over(); union() { translate([0, 0, -1]) linear_extrude(80) bn_key_plan(q, w);
-        for (i = [1 : n]) translate([0, 0, T - d * i]) linear_extrude(70 + i) intersection() { offset(r = 1.1 - d * i, $fn = 24) bn_key_plan(q, w); translate([q[1] - (v > 0 ? w / 2 + bn_soft - 0.05 : 99), q[2] - 50]) square([98.95 + w / 2 + bn_soft, 150]); } } } }
+        for (i = [1 : n]) translate([0, 0, T - d * i - 0.05]) linear_extrude(70 + i) intersection() { offset(r = 1.1 - d * i, $fn = 24) bn_key_plan(q, w); translate([q[1] - (v > 0 ? in : 99), q[2] - 50]) square([99 + in, 150]); } } } }
 // the key itself
 module bn_lkey(q) { r = q[4] / 2; R = bn_key_r(q[5]) + r; translate([q[1], q[2], q[3]]) rotate([0, q[9] > 0 ? -q[8] : q[8] - 180, 0]) { translate([0, q[6] - r, 0]) rotate([90, 0, 0]) cylinder(d = q[4], h = q[6] - r - R, $fn = 32); translate([R, 0, 0]) rotate([0, 90, 0]) cylinder(d = q[4], h = q[7] - r - R, $fn = 32);
     translate([R, R, 0]) rotate(180) rotate_extrude(angle = 90, $fn = 48) translate([R, 0]) circle(d = q[4], $fn = 32); } }
-module bn_cut(q, T) { k = q[0]; if (k == "key") bn_key(q, T);
+module bn_cut(q, T) { k = q[0]; if (k == "key") bn_key(q, T); if (k == "ridge") translate([q[1], q[2], q[5]]) cube([q[3] - q[1], q[4] - q[2], 9]);
     if (k == "run") bn_run(q[1], q[2], q[3], q[4], q[5], T); else if (k == "bend") bn_bend(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
