@@ -149,9 +149,12 @@ function bn_bin_plan(kind, P, w, d, u) = let (h = u > 0 ? u * 7 - bn_floor : bn_
 module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all", front = "") {
     P = bn_answers(kind, P0, style, lip); L0 = bn_bin_plan(kind, P, w, d, u); T = L0[0]; O = bn_out(w, d); H = T + bn_floor; full = lip ? 7 * ceil((H - 0.01) / 7) : H; S = bn_clicks(kind, style, lip) && T >= 9 ? [for (q = bn_spots(kind, L0, w, d)) if (q[2] > 0) q] : [];
     L = len(S) == 0 ? L0 : [L0[0], L0[1], [for (a = L0[2]) a[0] == "ledge" ? concat([for (i = [0 : 6]) a[i]], [3.2]) : a], [for (t = L0[3]) if (kind == "plain" && !(t[1] > d * bn_gu - 20 && bn_label_w(t[3] + 3) > 0)) t]];
-    look = style == "click" ? "raised" : style;
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
-    module shape() { if (what == "words") translate([0, 0, bn_floor]) bn_marked(L, look, what); else difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); }
+    // pegs on an open floor: with a second color, all that stands above the floor has it. One change of filament, and an empty place shows its peg
+    rise = style == "color" && !lip && len(L[1]) == 1 && (L[1][0][0] == "nuts" || L[1][0][0] == "pegs") && L[1][0][2] == 0; look = style == "click" || rise ? "raised" : style;
+    module above(yes) if (rise) intersection() { children(); translate([-1, -1, yes ? bn_floor + 0.02 : -1]) cube([w * bn_gu + 2, d * bn_gu + 2, yes ? T + 1 : bn_floor + 1.02]); } else if (!yes) children();
+    module shape() { if (what == "words") { translate([0, 0, bn_floor]) bn_marked(L, look, what); above(true) translate([0, 0, bn_floor]) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } else if (what == "body" && rise) above(false) plainly(); else plainly(); }
+    module plainly() { difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); }
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
     module sign(a, b) translate([w * bn_gu / 2, bn_half, (4.75 + H) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, H - 4.75 - 3), front, 0]);

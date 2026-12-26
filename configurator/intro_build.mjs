@@ -28,7 +28,7 @@ const designs = {
 const Bins = require('./bins.js'), Things = require('./things.js');
 const boxes = {
   made: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['rounds', { ...Bins.KINDS.rounds.sets['Screwdriver bits'], count: 15 }, 3, 2, 1, 2, 'Bits']],
-  seen: [['grooves', { sizes: [], count: 4, d: 18.5, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['sizes', '1/4 inch, 4 to 13', 2, 0, 2, 2, 'socket|Sockets'], ['rounds', { d: 14.5, high: 50.5, count: 4, way: 'lie' }, 2, 2, 2, 2, 'battery|AA']],
+  seen: [['grooves', { sizes: [], count: 4, d: 18.5, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['sizes', { ...Bins.KINDS.sizes.sets['1/4 inch, 4 to 13'], sizes: [6, 7, 8, 9, 10, 11, 12, 13] }, 2, 0, 2, 2, 'socket|Sockets'], ['rounds', { d: 14.5, high: 50.5, count: 4, way: 'lie' }, 2, 2, 2, 2, 'battery|AA']],
 };
 const binsets = {};
 for (const [name, l] of Object.entries(boxes)) {

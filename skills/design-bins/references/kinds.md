@@ -117,6 +117,7 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - 13 at the least for fingers, 16 to 20 is good. Straight rows before a zigzag, rather wide than deep.
 - Behind another row a number is seen from above only, and with 1/2 inch or deep sockets not from 30 degrees. One long row is the only full cure.
 - Deep, impact and inch are answers to one question. Extensions lie beside the ratchet in the lane in front.
+- An empty place must be bright, as in two-color foam: the socket hides its whole peg, so pegs and numbers get the second color, and all above the floor is one color (one change of filament).
 - Bits and drills are other kinds: bits stand in `rounds`, drills lie in `grooves`.
 
 *Mistakes*: holes for the outside; order in a zigzag; testing a hollow socket as a solid cylinder.
