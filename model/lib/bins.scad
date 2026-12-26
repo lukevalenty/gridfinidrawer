@@ -73,7 +73,7 @@ module bn_dip(way, a, b, m, half, low, T) { n = 24; P = concat([[-half, T + 9]],
 module bn_run(x, y0, y1, za, d, T) { bn_lane(x, y0, y1, za, d, T); l = min(0.6, d / 6); c = T >= za ? d / 2 : sqrt(max(0, d * d / 4 - (za - T) * (za - T)));
     hull() { translate([x - c, y0, T - l]) cube([2 * c, y1 - y0, bn_e]); translate([x - c - l, y0 - l, T]) cube([2 * (c + l), y1 - y0 + 2 * l, 1]); } }
 module bn_bend(x, y, d, L, S, z, T) { za = z + d / 2; bn_run(x, y - d / 2, y - d / 2 + L, za, d, T); translate([x, y, 0]) rotate(-90) bn_run(0, -d / 2, S - d / 2, za, d, T); }
-module bn_trough(P, half, z0, z1, b, T) { q = min(2, z1 - z0); intersection() { bn_prism(b, bn_r - bn_wall, z0 - 1, T + 9);
+module bn_trough(P, half, z0, z1, b, T) { q = min(2, z1 - z0); intersection() { union() { bn_prism(b, bn_r - bn_wall, z0 - 1, T); bn_mouth(T) polygon(bn_rect(b, bn_r - bn_wall)); }
     union() { for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate([p[0], p[1], 0]) { for (a = [0, 30, 60, 90]) translate([0, 0, z0 + q * (1 - cos(a))]) cylinder(r = half - q * (1 - sin(a)), h = bn_e, $fn = bn_fn()); translate([0, 0, z1]) cylinder(r1 = half, r2 = half + T - z1, h = T - z1, $fn = bn_fn()); }
         for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate([p[0], p[1], T - 0.01]) cylinder(r = half + T - z1, h = 1, $fn = bn_fn()); } } }
 module bn_cut(q, T) { k = q[0];
