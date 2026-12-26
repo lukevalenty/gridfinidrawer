@@ -169,7 +169,7 @@ function shelf(k) {
   look();
 }
 // a plain bin is as high as the drawer and has the size of its picture; everything else is as small as its things allow
-function first(m) { const dr = room(E.k); if (T.heeds([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P)]) && !only() && !dr.fixed) E.u = dr.u; if (E.kind !== 'plain') return; E.w = Math.min(m[0], dr.W); E.d = Math.min(m[1], dr.D); E.hand = true; E.u = only() || dr.fixed ? 0 : dr.u; }
+function first(m) { if (E.kind !== 'plain') return; const dr = room(E.k); E.w = Math.min(m[0], dr.W); E.d = Math.min(m[1], dr.D); E.hand = true; E.u = only() || dr.fixed ? 0 : dr.u; }
 function look() { const w = $('bbfind').value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; } for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); $('bbnone').hidden = n > 0; }
 $('bbfind').addEventListener('input', look);
 $('bbback').addEventListener('click', () => { shelf(E ? E.k : which()); $('bbfind').focus({ preventScroll: true }); });

@@ -98,15 +98,17 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 ## Things that stand
 
 ### rounds: batteries, bits, bottles, jars
-*Ideal*: pick any; the full row looks orderly; it does not matter if one is missing.
-- Hole: one third of the height, 12 or more, play 0.8, so that it leans under 3 degrees. Play 0.8 in only 9 leans 5*.
-- Of many equal things only the next one has to be easy. Rows in twos, or staggered.
-- **Bits**: the tip must be seen and the size read. Rows of one size, or labels in front of each. Hexagon holes with 0.4 to 0.6 of play, 10 deep, 15 or more standing out; leaning 20 degrees towards the hand is better still.
-- **Batteries**: all the same way up; "full" and "used" are two places. 9 V: poles covered or each in its own place, never metal beside them.
-- **Bottles and jars**: caps tell the color from above. One square deep they fall over when the drawer is slammed (0.4 g)*: two rows deep or a lower balance point. Turn labels to the eye: leaning 20 to 30 degrees.
-- Heights: more than 80 with the thing in it fits few drawers: lying in cradles, labels up, stops in front and behind.
+*Ideal*: pick any one with two fingers; caps or labels tell which; nothing rolls, nothing leaks. (Nothing here is printed yet: the numbers are from the evaluator.)
+- **Liquids stand, always.** On its side nail polish settles into the threads of the lid (https://lotsoflacquer.squarespace.com/blog/how-to-properly-store-your-nail-polish); oils attack the rubber of droppers. So these sets do not lie down in a low drawer; they need one of 12 to 16 units, and the page has to say so.
+- **Spice jars lie, label up**: trays that do this did well in a test of organizers, hidden labels on back tiers did badly (https://www.americastestkitchen.com/equipment-reviews/2354-spice-storage-solutions). Buyers complain about jars that roll and rows that do not fill the width. Square 4 oz jars are 43 to 44.5 wide and 101 to 105 high (three squares deep), round ones 45 and about 120 (four squares deep). For fifty jars a full-width tray is better than bins.
+- Lying: two rests with soft waves, the front end free. Press it, the other end rises 11 to 12. The rest in front is the edge it turns on.
+- Standing: holes 0.8 wider than the largest size of the standard (square ones 1.4), a fifth of the height deep, 12 to 19. Too tight and suction are the usual complaints about printed battery bins.
+- Room for two fingers: round things in a square grid, taken across the corners, distance 1.41 x (half the thickness + 7.7); square things are taken from left and right, so rows can be close.
+- **Bits**: a label for each, sizes in reading order, 14 or more for the fingers.
+- **Batteries**: AA up to 14.5 x 50.5, AAA up to 10.5 x 44.5. 9 V: poles covered or each in its own place, never metal beside them.
+- One square deep, tall things fall over when the drawer is pulled: two squares or more from about 65 high.
 
-*Mistakes*: 12 lipsticks where the middle ones have 12 around them*; a drawer of 16 units for paint bottles*; 50 g of plastic per jar for a cradle that touches at two lines*.
+*Mistakes*: laying bottles down to save height (first try); single ring cups in an open tray (8 g less of 66, but slivers at the walls and dust between); rows moved by half a step, so that labels were out of order; 50 g of plastic per jar for a cradle that touches at two lines*.
 
 ### sizes: sockets and other round things in order
 *Ideal*: sizes in a line, read from the front, a missing one shouts.
