@@ -17,7 +17,7 @@ const MORE = [
   ['screwdriver bits', 'rounds', 'Screwdriver bits', 'bits, driver bits'], ['pens', 'grooves', 'Pens', 'pencils, ballpoints'], ['markers', 'grooves', 'Markers', 'highlighters, felt pens'], ['brushes', 'grooves', 'Brushes', 'paint brushes, makeup brushes'],
   ['sticky notes', 'upright', 'Sticky notes', 'post its'], ['bank cards', 'upright', 'Bank cards', 'gift cards, business cards, credit cards'], ['playing cards', 'upright', 'Playing cards', 'cards, card decks, trading cards'], ['SD cards', 'upright', 'SD cards', 'memory cards'],
   ['tape', 'rolls', 'Clear tape', 'clear tape, sticky tape'], ['washi tape', 'rolls', 'Washi tape', ''], ['electrical tape', 'rolls', 'Electrical tape', 'insulating tape'],
-  ['AA batteries', 'rounds', 'AA batteries', 'batteries, aa, aa cells'], ['AAA batteries', 'rounds', 'AAA batteries', 'aaa, aaa cells'], ['coin cells', 'upright', 'Coin cells', 'coin batteries, button cells, cr2032'],
+  ['AA batteries', 'rounds', 'AA batteries', 'batteries, aa, aa cells'], ['AAA batteries', 'rounds', 'AAA batteries', 'aaa, aaa cells'],
   ['paint bottles', 'rounds', 'Craft paint', 'craft paint, paint, paints'], ['small bottles', 'rounds', 'Small bottles, 10 ml', 'bottles, essential oils'], ['nail polish', 'rounds', 'Nail polish', ''], ['lipsticks', 'rounds', 'Lipsticks', ''], ['glue sticks', 'rounds', 'Glue sticks', ''], ['thread', 'rounds', 'Thread', 'sewing thread, spools'],
   ['plain bin', 'plain', '', ''],                                 // (as the page fills a drawer with them: nothing is said about compartments)
   // things that have to say their size
@@ -42,6 +42,7 @@ function phrase(t, near) {
   t = String(t).trim(); if (/^\[.*\]$/s.test(t)) { try { return phrase(JSON.parse(t)); } catch (_) { return { why: 'this is not a bin.' }; } }
   let labels = null, n = 1, m; const i = t.indexOf('='); if (i >= 0) { labels = /\u0002/.test(t) ? t.slice(i + 1).split('\u0002') : t.slice(i + 1).split(';'); labels = labels.map(x => x.trim()); t = t.slice(0, i); }
   t = t.replace(/[\u0001-\u0003]/g, ' ').replace(/[–—]/g, '-').trim(); const said = t, fill = /^(.*?)\s*(?:\b(\d{1,2})\s*u)?$/i.exec(t); if (fill && FILL.includes(canon(fill[1]))) return { fill: true, u: fill[2] === undefined ? null : Math.min(40, +fill[2]) };
+  if (/\b(coin|button)\s*(cells?|batter(y|ies))\b|\bcr\s?\d{4}\b|\blr\s?44\b/i.test(t)) return { why: `“${said}”: there is no open bin for coin batteries. A small child can swallow one, and it can burn their throat within two hours. Keep them in their packs, locked away.` };
   const cut = (re, f) => { m = re.exec(t); if (m) { f(m); t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`.trim(); } return !!m; };
   cut(/^(\d{1,2})\s*[*×]\s*(?=\S)/, m => { n = +m[1]; }); let at = null, turn = null, u = null, size = null, mm = null, rooms = null, drive = null, sizes = null, count = null; const N = '(\\d+(?:\\.\\d+)?)';
   cut(/\bat\s+(\d{1,2})\s*x\s*(\d{1,2})\b/i, m => { at = [+m[1] - 1, +m[2] - 1]; }); cut(/\bturned(?:\s+(\d))?\b/i, m => { turn = m[1] === undefined ? 1 : +m[1] % 4; }); cut(/\b(\d{1,2})\s*u\b/i, m => { u = +m[1]; });

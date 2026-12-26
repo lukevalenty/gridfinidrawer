@@ -32,7 +32,7 @@ export const EXAMPLES = [
   ['A carry case with a lock for heavy sockets, for an H2D', 'name=Sockets&printer=H2D&use=carry&weight=heavy&width=5&depth=4&drawers=8:Sockets,6:Ratchets,5:Bits'],
   ['An art cabinet in blue and white', 'name=Art&printer=X1C&width=4&depth=5&drawers=8:Paint,thin:Pencils:color=Red,thin:Pencils:color=Yellow&colors=cabinet:Blue,drawers:Jade+White'],
   ['Three cabinets, two of them the same: the first with another one on it', 'name=Garage&printer=P1S&width=4&depth=4&cabinet=Screws&drawers=6:M3,6:M4,6:M5&cabinet=Pencils&drawers=6:Pens,3*thin:Pencils&stacks=Screws,Pencils;Screws'],
-  ['Bins in two drawers, for an H2D', 'printer=H2D&width=5&depth=6&drawers=8:Kitchen:cutlery:bin+2x3=Peelers:fill,8:Power:12+AA+batteries:8+AAA+batteries:coin+cells'],
+  ['Bins in two drawers, for an H2D', 'printer=H2D&width=5&depth=6&drawers=8:Kitchen:cutlery:bin+2x3=Peelers:fill,8:Power:12+AA+batteries:8+AAA+batteries:SD+cards'],
   ['Bins for a drawer that is there already', 'own_drawer=340x430x80mm&bins=cutlery,wrenches+8-19,2*bin+2x2=Clips,fill'],
 ];
 const J = { name: 'Garage', printer: 'P1S', width: 4, depth: 4, space: '600x300x500mm', cabinets: { Screws: { drawers: [{ height: 6, label: 'M3 & M4' }, { height: 6, label: 'M5' }] }, Pencils: { drawers: [6, { height: 'thin', label: 'Pencils', count: 3 }] } }, stacks: [['Screws', 'Pencils'], ['Screws']] };

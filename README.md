@@ -91,7 +91,7 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 | `model/` | The OpenSCAD model. `gridfinity_bins.scad` makes Gridfinity bins and holders alone (experimental, not test-printed) |
 | `configurator/` | The web page, its build script, and its tests |
 | `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio |
-| `skills/` | A skill for AI assistants: from photos of your things to a storage plan |
+| `skills/` | Skills for AI assistants: from photos of your things to a storage plan (`organize-from-photos`), designing the best bin for one use (`design-bins`), and judging a bin thoroughly (`evaluate-bins`) |
 | `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
 | `docs/` | Pictures, and the sizes of household things the bins are made for |
 

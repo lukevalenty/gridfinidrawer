@@ -1,0 +1,4 @@
+numpy
+scipy
+manifold3d
+pillow
