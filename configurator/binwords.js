@@ -108,7 +108,7 @@ function read(list, dr, style, near) {
 // ---- bins -> phrases: read() makes the same bins of them again. What no word can say stays as it is in the model: ["plain",0,0,2,2,0,[...],6]
 const num = v => String(v), cut3 = l => l.map(num).join(' ');
 function phraseOf(q, now, dr, style) {
-  const [kind, x, y, w, d, turn, P, u] = q, K = Bins.KINDS[kind], bare = kind === 'plain' && get(P, 'nx') === undefined && get(P, 'ny') === undefined, sets = bare ? [''] : Object.keys(K.sets).filter(s => WORD[`${kind}|${s}`] || kind === 'sizes'), score = s => { const Q = setP(kind, s); return Q.filter(([k, v]) => !same(get(P, k), v)).length * 2 + P.filter(([k]) => get(Q, k) === undefined).length; };
+  const [kind, x, y, w, d, turn, P, u] = q, K = Bins.KINDS[kind], bare = kind === 'plain' && get(P, 'nx') === undefined && get(P, 'ny') === undefined, sets = bare ? [''] : Object.keys(K.sets).filter(s => WORD[`${kind}|${s}`] || kind === 'sizes' && driveOf(s)), score = s => { const Q = setP(kind, s); return Q.filter(([k, v]) => !same(get(P, k), v)).length * 2 + P.filter(([k]) => get(Q, k) === undefined).length; };
   const known = Things.setOf(q), set = bare ? '' : known && sets.includes(known) ? known : sets.sort((a, b) => score(a) - score(b))[0]; if (set === undefined) return null; const Q = setP(kind, set), v = k => get(P, k), b = k => get(Q, k), o = [];
   let name = bare ? 'plain bin' : kind === 'sizes' ? `${driveOf(set)} inch sockets` : WORD[`${kind}|${set}`]; const mm = MM[kind];
   if (kind === 'plain' && !bare && !(v('nx') === 1 && v('ny') === 1) || kind === 'parts' && !same([v('nx'), v('ny')], [b('nx'), b('ny')])) { if (kind === 'plain') { o.push(`compartments ${v('nx')}x${v('ny')}`); name = 'bin'; } else name = `${v('nx')}x${v('ny')} bowls`; }

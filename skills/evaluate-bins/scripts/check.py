@@ -95,6 +95,8 @@ def pinch(t, H, mp, z0, who, neighbours=True):
     reach = {}
     for w in sizes: f, s = ball(w, px); reach[w] = nd.grey_dilation(H, footprint=f, structure=s, mode='constant', cval=-99)
     base = math.degrees(math.atan2(v[1], v[0]))
+    sv = np.linalg.svd(np.c_[xs - cx, ys - cy], compute_uv=False)
+    if sv[1] > .93 * sv[0]: base = 0         # a round or square thing has no long side of its own: straight from front, back and the sides, not from wherever the sum happens to point
     for x, y in sorted(C, key=lambda q: abs((q[0] - cx) * v[0] + (q[1] - cy) * v[1])):
         off = abs((x - cx) * v[0] + (y - cy) * v[1]) / max(half, 1); top = up[y, x]
         for th in (90, 0, 45, 135, 60, 120):
@@ -149,7 +151,7 @@ def run(folder):
         t = T[i]; s = t['solid']; x = s.bounding_box(); q = dict(name=t['name'], loose=bool(t.get('loose')), size=[r1(x[k + 3] - x[k]) for k in range(3)], g=r1(s.volume() * t['density'] / 1000, 0)); others = M.Manifold.batch_boolean([o['solid'] for k, o in enumerate(T) if k != i] + [b], M.OpType.Add)
         q['touches_mm3'] = r1(hits(s, b), 2); q['touches_others_mm3'] = r1(sum(hits(s, o['solid']) for k, o in enumerate(T) if k != i), 2)
         if q['touches_mm3'] < .5:
-            ways = dict(left=(-1, 0, 0), right=(1, 0, 0), front=(0, -1, 0), back=(0, 1, 0)); e = [x[3] - x[0], x[3] - x[0], x[4] - x[1], x[4] - x[1]]; tr = {n: free(s, b, v, 400, min(10, .6 * w_)) for (n, v), w_ in zip(ways.items(), e)}; room = lambda a, k: max(free(s.translate((0, 0, u)), b, ways[a], 8) + free(s.translate((0, 0, u)), b, ways[k], 8) for u in (0, .5, 1) if hits(s.translate((0, 0, u)), b) < .05 or u == 0)      # room: also a little lifted, because a round thing in a cradle always sits tight at its lowest point
+            ways = dict(left=(-1, 0, 0), right=(1, 0, 0), front=(0, -1, 0), back=(0, 1, 0)); e = [x[3] - x[0], x[3] - x[0], x[4] - x[1], x[4] - x[1]]; tr = {n: free(s, b, v, 400, min(2, .3 * w_)) for (n, v), w_ in zip(ways.items(), e)}; room = lambda a, k: max(free(s.translate((0, 0, u)), b, ways[a], 8) + free(s.translate((0, 0, u)), b, ways[k], 8) for u in (0, .5, 1) if hits(s.translate((0, 0, u)), b) < .05 or u == 0)      # room: also a little lifted, because a round thing in a cradle always sits tight at its lowest point
             q['room_x'], q['room_y'] = r1(room('left', 'right'), 2), r1(room('front', 'back'), 2); q['play_x'] = r1(tr['left'] + tr['right'], 2); q['play_y'] = r1(tr['front'] + tr['back'], 2)
             # how high it has to rise before nothing in the bin stops it any more, for each way
             def fence(n):
