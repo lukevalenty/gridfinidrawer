@@ -20,7 +20,7 @@ function cut(q) {
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const add = q => q[0] === 'sheath' ? rect('comb', q[1] - q[6] / 2 - 1.2, q[2], q[1] + q[6] / 2 + 1.2, q[3] + 6, 1) + rect('comb', q[1] - q[5] / 2 - 1.2, q[3], q[1] + q[5] / 2 + 1.2, q[4] + 1.2, 2) : q[0] === 'seat' ? rect('comb', q[1] - q[3] / 2 - 1.8, q[2], q[1] + q[3] / 2 + 1.8, q[2] + 13, 1) : q[0] === 'bar' ? rect('comb', q[1], q[3] - q[4], q[2], q[3] + q[4], 1) : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const add = q => q[0] === 'shadow' ? '' : q[0] === 'cradle' ? rect('comb', q[1], q[3] - q[4] / 2, q[2], q[3] + q[4] / 2, 2) : q[0] === 'sheath' ? rect('comb', q[1] - q[6] / 2 - 1.2, q[2], q[1] + q[6] / 2 + 1.2, q[3] + 6, 1) + rect('comb', q[1] - q[5] / 2 - 1.2, q[3], q[1] + q[5] / 2 + 1.2, q[4] + 1.2, 2) : q[0] === 'seat' ? rect('comb', q[1] - q[3] / 2 - 1.8, q[2], q[1] + q[3] / 2 + 1.8, q[2] + 13, 1) : q[0] === 'bar' ? rect('comb', q[1], q[3] - q[4], q[2], q[3] + q[4], 1) : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);

@@ -6,6 +6,11 @@ has(J(Object.keys(B.KINDS).sort()) === J([...T.ORDER].sort()), 'things.js: ORDER
 const made = (kind, set) => { const q = T.bin([kind, 0, 0, 1, 1, 0, B.pairs(B.KINDS[kind].sets[set]), 0]), m = q && T.least(q); if (m) { q[3] = m[0]; q[4] = m[1]; } return m && q; };
 for (const [k, K] of Object.entries(B.KINDS)) for (const s of Object.keys(K.sets)) { sets++; const q = made(k, s); has(q, `${k}, ${s}: no size`); if (q) { has(!T.look(q).wrong.length, `${k}, ${s}: does not fit at its own size: ${J(T.look(q).wrong)}`); has(T.setOf(q) === s, `${k}, ${s}: taken for ${T.setOf(q)}`); has(J(T.bin(q)) === J(q), `${k}, ${s}: not clean`); } }
 for (const [g, l] of B.SHELF) for (const [k, s, n] of l) has(B.KINDS[k] && B.KINDS[k].sets[s] && n, `${g}: ${k}, ${s} is not in KINDS`);
+// tools: none, one, two and the most, in every stance, with one size for all or a size for each, at their own size, in a tiny bin and in a usual one
+for (const way of ['round', 'flat', 'edge']) for (const count of [0, 1, 2, 16]) for (const own of [false, true]) for (const light of [0, 1]) for (const size of [null, [1, 1], [4, 6]]) {
+  const what = `tools, ${way}, ${count}${own ? ', each its own size' : ''}, ${size || 'as small as it can be'}`, P = [['count', count], ['way', way], ['light', light], ...(own ? [['items', Array.from({ length: count }, () => way === 'round' ? ['a', 218, 36, 0] : ['a', 180, 22, 53])]] : [])];
+  try { const q = ['tools', 0, 0, ...(size || [1, 1]), 0, P, 0], m = size || T.least(q); if (!m) { has(count > 2, what + ': no size'); continue; } q[3] = m[0]; q[4] = m[1]; const see = T.look(q); has(!/null|NaN/.test(J(see)), what + ': a number is missing'); has(see.plan[4].length >= Math.max(1, count), what + ': a tool is missing'); if (!size) has(!see.wrong.length, what + ': does not fit at its own size'); } catch (e) { has(false, `${what}: ${e.message}`); }
+}
 const apart = (l, W, D) => l.every((q, i) => T.inside(q, W, D) && l.every((o, j) => j === i || !T.hits(o, q)));
 let bins = 0;
 for (let n = 0; n < N; n++) {

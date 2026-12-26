@@ -35,14 +35,16 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Mistakes*: each comb the same, so an 11 also goes into the 10's place*; the triangle behind the short ones is lost*; open and ring end not told apart, so the heads collide.
 
 ### tools: screwdrivers, pliers, other handles
-*Ideal*: the handle comes into the palm in the working grip; blades and tips are seen, or named.
-- Handles at the front if the tip tells nothing, tips to the front if handles all look alike. Alternating saves a third of the width: small ones 14 apart, every second turned round and tilted by 4 to 5 degrees so that shafts run under the neighbours' handles, went from 12 to 18 of finger room (C, not printed).
-- Cradle 0.3 to 0.5 of the handle deep, behind it a hollow of 25 or more deep for the fingers under the shaft; that is where the hand really grips.
-- Stop at the tip and at the handle: 13 high for things over 100 g; 3 mm of comb in front of a small screwdriver lets it fly out at a slam*.
-- Pliers: seat that keeps them closed, joint in the deepest place, handles up and free; standing on their noses in 25 x 60 holes in high drawers.
-- One free place of the biggest size.
+*Ideal*: every tool has a place of its own size, a word says which one, the whole hand gets at the handle.
+- **No two handles of a set are alike.** Wiha: 23 thick for 2 to 3.5 mm tips, 30 for 4 and PH1, 36 for 5.5, 6.5 and PH2, 41 for 8; 164 to 324 long ([table](https://digicat.wiha.com/int/en/tools/screwdrivers/vde-screwdrivers/softfinish-electric/slotted/screwdriver-softfinish-electric/00822)). Vessel PH2 34 x 210. Precision: 18 x 150 to 160, the smallest 9 x 134 ([table](https://digicat.wiha.com/detail/2f826354c865a254cf5f7d34e3cdeba6)). "Mine do not fit" is the first complaint about bought trays.
+- **The handle is about 83 longer than it is thick** (18: 101, 23: 104, 30: 111, 36: 118, 41: 124). Wera's are up to 20 shorter. So one can ask for length and thickness only; the second pad stands 12 in front of the handle, under the shaft, and is its stop at a slam.
+- Head to tail, tilted by up to 7 degrees so that a finger beside a handle passes over the neighbor's shaft: five in 4 x 6 squares, all handles in front would need 6 x 6 (computed).
+- **Pliers are taken by both handles at once**: flat, not on edge, if the drawer is low. Closed 44 to 56 wide, 13 to 28 thick; small ones with a spring 62 to 77 wide, 13 thick. Side cutters are the thickest. A pad under the handles with posts that hold them closed, a second one behind the joint, 6 of air below for the fingers.
+- Sunk in a block (5 screwdrivers): 7 x 6 squares, 354 g against 154 g. Only for showing what is missing.
+- From tool foam, without its plastic: the outline of each tool as a line on the floor, 1 wide and 0.4 high. An empty place shows what is missing (about 1 g).
+- Jaws never beside jaws that they can hit. Insulated tools away from sharp ones.
 
-*Mistakes*: 14 apart for small drivers: nobody gets a finger between*; round handles on a flat floor; a waffle floor from hollow feet under tools, where swarf and small bits collect*.
+*Mistakes*: one thickness for a whole set; combs across the bin whose end pieces hold nothing; tall pads of a thin shaft where the finger beside the next handle goes (small ones: 10 instead of 24 left); pliers as a clockwise polygon (the check stops).
 
 ### knives
 *Ideal*: the hand goes to a handle and cannot meet an edge or a point, not even with one knife missing and the eyes elsewhere.

@@ -111,7 +111,17 @@ module bn_seat(x, y, hw, z, top, a) { w = hw / cos(a); t = 1.8; module side(h, b
         translate([0, 2.6, 0]) rotate([-90, 0, 0]) linear_extrude(20) scale([1, -1]) { offset(r = 3, $fn = 24) offset(delta = -3) translate([-w / 2, z]) square([w, 60]); polygon([[-w / 2 - 0.9, z + 5.1], [w / 2 + 0.9, z + 5.1], [w / 2, z + 3.6], [-w / 2, z + 3.6]]); } } }
 // a smooth bump across the floor
 module bn_bar(x0, x1, y, h) translate([x0 - 0.3, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 0.6) { r = min(2.6, 0.45 * h + 0.6); hull() { translate([0, h - r]) circle(r = r, $fn = 48); translate([-h - 1, -0.3]) square([2 * h + 2, 0.3]); } }
-module bn_add(a) { k = a[0]; if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
+// a pad under one tool, x0 to x1, its round or flat place follows the tool's slant (bn_cradle in bins_layout.scad)
+module bn_cradle_pad(x0, x1, y, t, x, w, z, k, top, round) { r = w / 2; c = z + r; half = !round || c < top ? r : sqrt(max(0.01, r * r - (c - top) * (c - top)));
+    module plan(b) offset(r = 2.5 - b, $fn = 32) offset(delta = -2.5) translate([x0, y - t / 2]) square([x1 - x0, t]);
+    difference() { union() { translate([0, 0, -0.5]) linear_extrude(top + 0.1) plan(0); for (i = [1 : 4]) translate([0, 0, top - 0.8 + (i - 1) * 0.2 - 0.01]) linear_extrude(0.21) plan([0.05, 0.15, 0.35, 0.65][i - 1]); }
+        // the front and back edges of a flat place are broken too
+        if (!round) for (s = [-1, 1]) translate([x, y + s * t / 2, z]) rotate([45, 0, 0]) cube([w - 1.6, 0.9, 0.9], center = true);
+        multmatrix([[1, 0, 0, x], [0, 1, 0, y], [0, k, 1, 0], [0, 0, 0, 1]]) rotate([90, 0, 0]) translate([0, 0, -t]) linear_extrude(2 * t) { if (round) { translate([0, c]) circle(r = r, $fn = 72); translate([-r, c]) square([w, 99]); } else translate([0, z]) offset(r = 1.2, $fn = 24) offset(delta = -1.2) translate([-r, 0]) square([w, 99]);
+            polygon([[-half - 0.7, top + 0.01], [half + 0.7, top + 0.01], [half + 5.7, top + 5], [-half - 5.7, top + 5]]); polygon([[-half, top - 0.7], [half, top - 0.7], [half + 0.75, top + 0.05], [-half - 0.75, top + 0.05]]); } } }
+// the shape of a thing as a line on the floor, 1 wide and two layers high
+module bn_shadow(p) translate([0, 0, -0.1]) linear_extrude(0.5) difference() { offset(r = 1.4, $fn = 24) polygon(p); offset(r = 0.4, $fn = 24) polygon(p); }
+module bn_add(a) { k = a[0]; if (k == "shadow") bn_shadow(a[1]); else if (k == "cradle") bn_cradle_pad(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); else if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
     else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
 
 // ---- words and symbols
@@ -146,7 +156,7 @@ module bn_light(w, d, L) intersection() {
         hull() { bn_flat(bn_in(b, 2.15 + a), 1.8, 2.59); bn_flat(bn_in(b, a), bn_r - a, 4.75); } hull() { bn_flat(bn_in(b, a), bn_r - a, 4.74); bn_flat(bn_in(b, a), bn_r - a, bn_floor + 0.02); } }
     translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { A = [for (c = L[1]) if (c[0] == "light") c[1]]; if (len(A) > 0) polygon(bn_rect(A[0], 2)); else for (c = L[1]) if (c[0] == "cell" || c[0] == "trough") polygon(bn_rect(bn_in(c[1], 1), 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
         for (a = L[2]) if (a[0] == "bar") translate([a[1] - 2, a[3] - a[4] - 2]) square([a[2] - a[1] + 4, 2 * a[4] + 4]); else if (a[0] == "seat") translate([a[1] - a[3] / 2 - 4, a[2] - 2]) square([a[3] + 8, 17]); else if (a[0] == "sheath") { translate([a[1] - a[6] / 2 - 4, a[2] - 2]) square([a[6] + 8, a[3] - a[2] + 14]); translate([a[1] - a[5] / 2 - 4, a[3]]) square([a[5] + 8, a[4] - a[3] + 4]); }
-        for (a = L[2]) if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
+        for (a = L[2]) if (a[0] == "cradle") translate([a[1] - 0.6, a[3] - a[4] / 2 - 0.6]) square([a[2] - a[1] + 1.2, a[4] + 1.2]); else if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
 
 // ---- the drawers' click-in labels on a bin's ledge: same plates, same fit (lib/labels.scad has to be there). The label slides in from behind, before the things or the next bin are in its way.
 // One for each compartment at the back of a plain bin; two widths, as on wide and on narrow drawers. All others get raised text.
