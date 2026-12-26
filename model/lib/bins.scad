@@ -69,7 +69,20 @@ module bn_roll(x0, x1, y, za, d, T) { translate([x0, y, 0]) rotate([90, 0, 90]) 
 module bn_poly(p, z, T) { translate([0, 0, z]) linear_extrude(T - z + 1) polygon(p); bn_mouth(T) polygon(p); }
 module bn_dip(way, a, b, m, half, low, T) { n = 24; P = concat([[-half, T + 9]], [for (i = [0 : n]) let (t = 2 * i / n - 1) [t * half, low + (T + 0.02 - low) * (1 - cos(180 * abs(t))) / 2]], [[half, T + 9]]);
     if (way == "x") translate([a, m, 0]) rotate([90, 0, 90]) linear_extrude(b - a) polygon(P); else translate([m, b, 0]) rotate([90, 0, 0]) linear_extrude(b - a) polygon(P); }
+// ... for things that stand
+module bn_cup(q, T) translate([q[1], q[2], 0]) { m = q[6]; translate([0, 0, q[4]]) linear_extrude(T - q[4] + 1) bn_hole_2d(q[3], q[5]);
+    hull() { translate([0, 0, T - m]) linear_extrude(bn_e) bn_hole_2d(q[3], q[5]); translate([0, 0, T]) linear_extrude(bn_e) bn_hole_2d(q[3], q[5], m); translate([0, 0, T + 1]) linear_extrude(bn_e) bn_hole_2d(q[3], q[5], m); } }
+module bn_peg(w, T) { module sq(o, z) translate([0, 0, z]) linear_extrude(bn_e) offset(r = 0.9, $fn = 16) square(w - 1.8 - o, center = true); hull() { sq(0, -bn_e); sq(0.3, T - 1.5); sq(2.2, T - bn_e); } }
+module bn_pegs(b, walls, L, T) { o = bn_in(b, walls > 0 ? 0 : -60); n = bn_wall;
+    difference() { union() { bn_prism(o, walls > 0 ? 2.5 : 1, 0, T + 1); if (walls > 0) bn_mouth(T) polygon(bn_rect(b, 2.5)); else for (i = [0, 1]) difference() { bn_prism(o, 1, -0.4 + 0.2 * i, 0.1); bn_prism(bn_in(b, 0.3 - 0.15 * i - n), bn_r, -1, 1); } } for (p = L) translate([p[0], p[1], 0]) bn_peg(p[2], T); }
+    for (p = L) translate([p[0], p[1], -0.4]) linear_extrude(1) difference() { circle(d = p[3] + 0.2, $fn = bn_fn()); circle(d = p[3] - 1.4, $fn = bn_fn()); } }
+module bn_lap(c, l, r, z, a, m, T) { module lvl(h, o, s = 0) translate([0, h * tan(a), 0]) bn_flat([c[0] - l * o - s, c[1] - s, c[2] + r * o + s, c[3] + s], min(1.2, (c[3] - c[1]) / 3) + s, h); hull() { lvl(0, 0); lvl(z, 1); } hull() { lvl(z, 1); lvl(T - m, 1); } hull() { lvl(T - m, 1); lvl(T, 1, m); lvl(T + 1, 1, m); } }
+// soft waves: 45 degrees or steeper nowhere matters, everything is open to the top; crests at least 2 wide and round
+module bn_cradle(q, T) { b = q[1]; difference() { bn_cell(b, 0, 3, 2, 0, T); for (w = q[2], e = [[0, 0.5], [0.25, 0.25], [0.5, 0]]) translate([0, w[0] + w[1] / 2 - e[0], 0]) rotate([90, 0, 0]) linear_extrude(w[1] - 2 * e[0]) offset(r = 1, $fn = bn_fn()) offset(delta = -1 - e[1]) difference() {
+    translate([b[0] - 6, -2]) square([b[2] - b[0] + 12, T + 2]); for (x = q[3]) translate([x, q[5]]) if (q[6] > 0) { l = min(3, q[4] / 4); polygon([[-q[4] / 2, 0], [q[4] / 2, 0], [q[4] / 2, T - q[5] - l], [q[4] / 2 + l, T - q[5] + 0.1], [-q[4] / 2 - l, T - q[5] + 0.1], [-q[4] / 2, T - q[5] - l]]); } else { r = q[4] / 2; translate([0, r]) circle(r = r, $fn = 2 * bn_fn()); let (x = r * sin(50), z = r * (1 - cos(50)), h = T + 1 - q[5] - z) if (h > 0) polygon([[-x, z], [x, z], [x + h / tan(50), z + h], [-x - h / tan(50), z + h]]); } } } }
+module bn_prof(x0, x1, p) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(p);
 module bn_cut(q, T) { k = q[0];
+    if (k == "cup") bn_cup(q, T); else if (k == "cradle") bn_cradle(q, T); else if (k == "pegs") bn_pegs(q[1], q[2], q[3], T); else if (k == "lap") bn_lap(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "prof") bn_prof(q[1], q[2], q[3]); else
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }

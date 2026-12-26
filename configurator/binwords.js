@@ -100,7 +100,7 @@ function read(list, dr, style, near) {
   for (const t of list) {
     const x = typeof t === 'object' && t && !Array.isArray(t) && t.said !== undefined ? t : phrase(t, near); if (!x) { told.push({ unknown: t }); continue; } if (x.why) { told.push(`${x.why[0].toUpperCase()}${x.why.slice(1)} It was left out.`); continue; }
     if (x.fill) { l = Things.fill(l, W, D, x.u ?? tall); continue; } if (x.read) told.push(`“${x.said}” was read as “${x.read}”.`);
-    for (let i = 0; i < x.n; i++) { if (l.length >= Things.MANY) { told.push(`${Things.MANY} bins are the most in one drawer.`); break; } const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = tall; if (!add(q, x)) break; }
+    for (let i = 0; i < x.n; i++) { if (l.length >= Things.MANY) { told.push(`${Things.MANY} bins are the most in one drawer.`); break; } const q = JSON.parse(JSON.stringify(x.q)); if ((x.plain || Things.heeds(q)) && !x.u) q[7] = tall; if (!add(q, x)) break; }
   }
   return { bins: l, told: told.filter((t, i) => told.findIndex(o => same(o, t)) === i), high };
 }
