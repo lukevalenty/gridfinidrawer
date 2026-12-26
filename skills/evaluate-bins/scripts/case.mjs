@@ -13,14 +13,17 @@ const P = { ...B.KINDS[kind].sets[set], ...answers }, [w, d] = squares ? squares
 const b = B.make(kind, P, { w, d }); if (!b) { console.error('it fits on no 8 x 8 squares'); process.exit(1); }
 const L = B.look(b), plan = L.plan, T = plan[4];
 // what the things weigh, in g per cm3 of the simple solids that stand for them (solid steel 7.8; a handle, a cell or a jar is lighter). Rough on purpose.
-const DENS = { lanes: 2, tools: 2, wrenches: 5, knives: 2, hexkeys: 7, grooves: set.startsWith('Drill') ? 6 : 1, sizes: 5, rounds: /batter/.test(set) ? 2.8 : /bits/.test(set) ? 7 : 1.1, upright: /Coin/.test(set) ? 3 : 1, rolls: 0.9, trace: 2, plain: 5, parts: 5 };
+const DENS = { lanes: 2, tools: 2, wrenches: 5, knives: 2, hexkeys: 7, grooves: set.startsWith('Drill') ? 6 : 1, sizes: 5, rounds: /batter/.test(set) ? 2.8 : /bits/.test(set) ? 7 : 1.1, upright: /Coin/.test(set) ? 3 : 1, rolls: 0.9, trace: 2, pens: P.way === 2 ? 2 : 1, plain: 5, parts: 5 };
 const up = q => { const r = JSON.parse(JSON.stringify(q)), k = r[0]; r[{ box: 2, cyl: 3, ycyl: 4, xcyl: 4, tilt: 4 }[k]] += FLOOR; return r; };
-const per = kind === 'tools' ? (P.way === 'edge' ? 1 : 2) : { wrenches: 3, knives: 2, hexkeys: 2 }[kind] || 1;
+const per = kind === 'tools' ? (P.way === 'edge' ? 1 : 2) : { wrenches: 3, knives: 2, hexkeys: 2, pens: P.way === 1 ? 1 : P.way === 2 || P.head > P.d || (P.items || []).length ? 2 : 1 }[kind] || 1;
 let things = [];
 if (kind === 'lanes') {      // a pile: the one on top (or the last one left) is a handle with a wide end; what lies under it is one block
   T.forEach((q, i) => { const it = (P.items || []).find(x => Math.abs(q[1][2] - q[1][0] - x[3]) < 0.01 && Math.abs(q[1][3] - q[1][1] - x[2]) < 0.01) || ['?', 1, 200, 25, 15, 5], [x0, y0, x1, y1] = q[1], n = state === 'last' ? 1 : it[1], z0 = FLOOR + 2 + (n - 1) * it[5], h = Math.max(2, Math.min(it[4], 12)), xm = (x0 + x1) / 2, hw = Math.min(it[3], 14) / 2, ym = y1 - 0.35 * (y1 - y0);
     if (n > 1) things.push({ name: it[0] + ' below', fixed: true, parts: [['box', [x0, y0, x1, y1], FLOOR + 2, z0 - FLOOR - 2.1, 0]] });
     things.push({ name: String(it[0]).split('|').pop(), parts: [['box', [xm - hw, y0, xm + hw, ym + 1], z0, Math.min(h, 8), 0], ['box', [x0, ym, x1, y1], z0, h, 0]] }); });
+} else if (kind === 'pens' && P.way === 1) {      // loose in lanes: the same. In each lane the one on top (or the last one left); those under it are there, but do not move
+  const n = P.lanes || 3, per = T.length / n; for (let i = 0; i < n; i++) { const l = T.slice(i * per, (i + 1) * per); if (state !== 'last') l.slice(0, -1).filter(q => q[4] < l[per - 1][4] - 1).forEach((q, k) => things.push({ name: `lane ${i + 1} below ${k + 1}`, fixed: true, parts: [up(q)] })); things.push({ name: `lane ${i + 1}`, parts: [up(state === 'last' ? l[0] : l[per - 1])] }); }
+  if (state === 'last') { const q = things[0], c = plan[1][0][1], t = plan[7][0], x = Math.max(q.parts[0][1], c[0] + 10, c[0] + q.parts[0][5] / 2 + 3); q.parts[0][1] = x; q.tip = { about: [x, t[0][1], +(t[0][2] + FLOOR).toFixed(3)], axis: t[1], angle: t[2], press: [x, t[3][1]] }; }      // (the round corner of the floor lets it roll away from the wall)
 } else if (kind === 'plain' || kind === 'parts') {     // small things on the floor: in the middle, and pushed into the back corner of the first compartment
   const c = plan[1][0][1], z = FLOOR + 0.1, r = kind === 'parts' ? 9 : 2.5; things.push({ name: 'M3 x 8 screw in the middle', loose: true, parts: [['ycyl', (c[0] + c[2]) / 2, (c[1] + c[3]) / 2 - 5, (c[1] + c[3]) / 2 + 5, z + 2.75, 5.5]] }, { name: 'M3 x 8 screw in the back corner', corner: true, loose: true, parts: [['ycyl', c[0] + r + 3, c[3] - r - 13, c[3] - r - 3, z + 2.75, 5.5]] });
 } else if (kind === 'trace') { const S = P.shapes.map(q => q[0] === 'at' ? q[4] : q); plan[1].filter(q => q[0] === 'poly').forEach((q, i) => { const k = S[i], X = q[1].map(p => p[0]), Y = q[1].map(p => p[1]), cx = (Math.min(...X) + Math.max(...X)) / 2, cy = (Math.min(...Y) + Math.max(...Y)) / 2, z = q[2] + FLOOR + 0.1;
@@ -28,12 +31,12 @@ if (kind === 'lanes') {      // a pile: the one on top (or the last one left) is
     else things.push(k[0] === 'round' ? { name: k[3] || 'round', parts: [['cyl', cx, cy, z, k[1], k[2], 0]] } : { name: k[4] || 'block', parts: [['box', [cx - k[1] / 2, cy - k[2] / 2, cx + k[1] / 2, cy + k[2] / 2], z, k[3], 0]] }); });
 } else for (let i = 0; i < T.length; i += per) { const lab = plan[3].length === T.length / per ? plan[3][i / per][5] : ''; things.push({ name: lab || `${kind} ${i / per + 1}`, parts: T.slice(i, i + per).map(up) }); }
 // things that are pressed at one end so that the other comes up (plan[7])
-(plan[7] || []).forEach((q, i) => { if (q.length && things[i]) things[i].tip = { about: [q[0][0], q[0][1], +(q[0][2] + FLOOR).toFixed(3)], axis: q[1], angle: q[2], press: q[3] }; });
+if (!(kind === 'pens' && P.way === 1)) (plan[7] || []).forEach((q, i) => { if (q.length && things[i]) things[i].tip = { about: [q[0][0], q[0][1], +(q[0][2] + FLOOR).toFixed(3)], axis: q[1], angle: q[2], press: q[3] }; });
 const lean = +(P.lean ?? (kind === 'upright' ? 10 : 0)), t = Math.tan(lean * Math.PI / 180);
 for (const q of things) { q.density = DENS[kind]; q.out = kind === 'upright' ? [0, +t.toFixed(4), 1] : kind === 'knives' ? [+t.toFixed(4), 0, 1] : [0, 0, 1]; }
 if (state === 'last' && kind !== 'lanes') things = things.slice(0, 1);
 const own = things.filter(q => !q.fixed).length;
-const c = { name: `${kind}: ${set}`, kind, set, state, squares: [b.w, b.d], floor: FLOOR, bin: 'bin.off', words: 'words.off', things, labels: plan[3].filter(q => q[5]).map(q => ({ text: q[5].split('|').pop(), at: [q[0], q[1], +(q[2] + FLOOR).toFixed(2)], room: [q[3], q[4]] })), label_per_thing: own > 1 && plan[3].filter(q => q[5]).length >= own, sharp: kind === 'knives' };
+const c = { name: `${kind}: ${set}`, kind, set, state, squares: [b.w, b.d], floor: FLOOR, bin: 'bin.off', words: 'words.off', things, labels: plan[3].filter(q => q[5]).map(q => ({ text: q[5].split('|').pop(), at: [q[0], q[1], +(q[2] + FLOOR).toFixed(2)], room: [q[3], q[4]] })), label_per_thing: own > 1 && plan[3].filter(q => q[5]).length >= own, sharp: kind === 'knives' || kind === 'pens' && P.way === 2 };
 fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'case.json'), JSON.stringify(c, null, 1));
 const SCAD = process.env.OPENSCAD || ['/opt/homebrew/bin/openscad', '/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD'].find(f => fs.existsSync(f)) || 'openscad';
 for (const [part, f] of [['body', 'bin'], ['words', 'words']]) { const s = path.join(out, f + '.scad'); fs.writeFileSync(s, `include <${REPO}/model/lib/labels_alone.scad>\ninclude <${REPO}/model/lib/bins.scad>\n${B.scad(b, part)}\n`);

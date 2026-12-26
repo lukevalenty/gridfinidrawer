@@ -190,6 +190,9 @@ function words(label, get, set, hint = '') { const r = make('div', 'bb-word'), i
 
 const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: () => E.kind !== 'tools' || val('way') === 'edge' };
 HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
+// pens: only what the way they lie makes a difference to; with a list of their own things count, thickness and length are known
+const own = () => E.kind === 'pens' && val('items').length > 0; for (const k of ['count', 'd', 'length']) { const was = HAS[k]; HAS[k] = () => !own() && was(); }
+HAS.way = () => !own(); HAS.lanes = () => val('way') === 1; HAS.head = () => !own() && val('way') === 0; HAS.blade = () => E.kind !== 'pens' || val('way') === 2;
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
 function ask(q) {
   const [k, label, unit, a, b, step] = q; let r;
@@ -226,7 +229,7 @@ function shapes() {
   const more = q => { if (val('shapes').length >= 20) return; E.P.shapes = [...val('shapes'), q]; fill(); update(); }, adds = make('div', 'actions'); adds.append(button('', '+ A box', () => more(['rect', 50, 30, 12])), button('', '+ Something round', () => more(['round', 30, 12])), button('', '+ A long tool', () => more(['profile', [[0, 30], [80, 30], [100, 12], [170, 12]], 14]))); fill(); return r;
 }
 // the words one can type for this kind: how many, by the plan
-const WORDY = ['plain', 'parts', 'tools', 'knives', 'rounds', 'upright', 'rolls', 'grooves'];
+const WORDY = ['plain', 'parts', 'tools', 'knives', 'rounds', 'upright', 'rolls', 'grooves', 'pens'];
 let live = [], wordN = -1;
 function wordRows() {
   const n = !WORDY.includes(E.kind) || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7])).size); if (n === wordN) return; wordN = n;

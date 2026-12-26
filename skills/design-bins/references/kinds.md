@@ -77,13 +77,21 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - Seat at least 4.6 deep even for the 1.5*.
 - Ball ends and colored sleeves are 1 to 2 thicker. Long and extra long ones: ask.
 
-### grooves: drills, pens, markers, brushes
+### grooves: drills
 *Ideal*: a stroke along the row, a press, and the wanted one stands in the hand.
 - A band across the middle does not help while the neighbours lie 1 to 4 away*. Use press-to-tip at 13 to 15 apart, or every second one offset by a finger's width, or lean them.
-- Pens and markers in a high drawer: standing or 30 degrees leaning cups by color are faster than any groove. The caps up for felt pens that are used daily; lying is best for the ink.
 - Drills: shank to the hand, cutting edge in a seat or against a stop, never where the finger presses. Up to 2.5 mm: standing in holes 15 deep, or a small bowl.
-- Brushes: hairs free in the air, nothing touching them; support at the handle only.
 - Broken edges at the **ends** of the grooves too, not only along them*.
+
+### pens: pens, pencils, markers, crayons, brushes, craft knives
+*Ideal*: the color is seen from above, a press on its near end puts it in the hand, and tidying up needs no aim.
+- **Two ways, not one.** What is missed when gone (pens, alcohol markers, brushes) gets its own place in order: an empty one is seen at once ([teacher's count](https://theartofeducation.edu/2012/05/5-ways-to-save-your-sharpies/)). What comes by the dozen (pencils, crayons, felt pens) lies loose in lanes by color, two layers at most: crafters dislike digging, and dislike a slot for each pencil as well ([forum](https://splitcoaststampers.com/forums/tool-product-talk-128/how-do-u-organize-your-prisma-pencils-351581/), summary only).
+- A color's name in front of each place tells a child where it belongs and which one is missing; an empty groove alone does not say which color.
+- First rail 26 to 30 from the near end, turning by 13 degrees: the far end rises 25 to 38, and a stub of 60 still lies on both rails. In lanes a ridge 3.6 high at the same place finds the last one.
+- No hole around anything. Fit is the commonest complaint about bought holders ([reviews](https://www.kaplanco.com/product/32425/tabletop-marker-stand-holds-up-to-16-markers?c=11)). Thickest usual: pen 11.5, alcohol marker 15.6, felt pen 18.5, crayon 8, woody 15 x 110.
+- Lying is right for dual tips; brush pens with loose ink stand tip up ([overview](https://www.stampnstorage.com/blog/markers-store-vertically-or-horizontally/)). Standing 150 long needs 20 units and more, leaning at 20 degrees 10 or 11.
+- Brushes: only dry ones, hairs over a free floor ([care](https://finearttutorials.com/?p=7963)). Make-up heads are 30 to 40 wide on handles of 8 to 13: space by the head, lift by the handle.
+- Craft knives: never press-to-tip, the blade would rise. Blade upright in a slot 3.6 wide, 4 below the surface; the handle's shoulder stops it, so that the point touches nothing.
 
 ### trace: a pocket in the thing's own shape
 *Ideal*: drops in by itself, comes out with two fingers or a push, and an empty place shows its picture.

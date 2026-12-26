@@ -76,7 +76,11 @@ module bn_bend(x, y, d, L, S, z, T) { za = z + d / 2; bn_run(x, y - d / 2, y - d
 module bn_trough(P, half, z0, z1, b, T) { q = min(2, z1 - z0); intersection() { bn_prism(b, bn_r - bn_wall, z0 - 1, T + 9);
     union() { for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate([p[0], p[1], 0]) { for (a = [0, 30, 60, 90]) translate([0, 0, z0 + q * (1 - cos(a))]) cylinder(r = half - q * (1 - sin(a)), h = bn_e, $fn = bn_fn()); translate([0, 0, z1]) cylinder(r1 = half, r2 = half + T - z1, h = T - z1, $fn = bn_fn()); }
         for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate([p[0], p[1], T - 0.01]) cylinder(r = half + T - z1, h = 1, $fn = bn_fn()); } } }
+// a narrow slot for a blade; its mouth opens at 45 degrees upwards, and at the front, where the blade comes in
+module bn_sheath(x, y0, y1, z, w, T) { m = 2; translate([x - w / 2, y0 - 1, z]) cube([w, y1 - y0 + 1, T]); hull() { translate([x - w / 2, y0 - 1, T - m]) cube([w, y1 - y0 + 1, bn_e]); translate([x - w / 2 - m, y0 - 1, T]) cube([w + 2 * m, y1 - y0 + 1 + m, 1]); }
+    hull() { translate([x - w / 2, y0 + 1.5, z]) cube([w, bn_e, T]); translate([x - w / 2 - 1.4, y0 - 1, z]) cube([w + 2.8, 1 + bn_e, T]); } }
 module bn_cut(q, T) { k = q[0];
+    if (k == "sheath") bn_sheath(q[1], q[2], q[3], q[4], q[5], T);
     if (k == "run") bn_run(q[1], q[2], q[3], q[4], q[5], T); else if (k == "bend") bn_bend(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
