@@ -1,4 +1,4 @@
-// GridfiniDrawer: a parametric Gridfinity drawer cabinet, rebuilt in OpenSCAD from the original Fusion design.
+// GridfiniDrawer: a parametric drawer cabinet for your things, compatible with Gridfinity, rebuilt in OpenSCAD from the original Fusion design.
 // SPDX-License-Identifier: GPL-3.0-or-later OR CC-BY-SA-4.0
 //
 // Assembly frame:

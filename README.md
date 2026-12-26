@@ -39,7 +39,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - Low drawers for bins of 2 or 3 units: the way they slide is that of the thin and slim drawers, which are printed; the drawers themselves are not, nor the hooks between the sides and the bottom of the ones with sliders
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin, slim or low drawers (with ordinary drawers it is printed and works well)
-- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop that lets the drawer out when you squeeze its sides (new, not printed yet: the first one did not hold well), and flaps that lift the pencils
+- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side

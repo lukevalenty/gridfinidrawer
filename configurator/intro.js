@@ -13,21 +13,22 @@ const mq = q => matchMedia(q), calm = mq('(prefers-reduced-motion: reduce)');
 // ---------------------------------------------------------------- the words, in three chapters: what the drawers do, how they become your own, how they are made.
 // [how many screens long, name on the button that leads here, title, text, where in it the button stops (the still picture is taken there too, or at the last number)]
 const STORY = [
-  [1.7, 'Start', 'Drawers for your Gridfinity bins', 'A cabinet you print at home, without supports. You choose the size, the drawers and the colors.', 0.2],
-  [2.4, 'Open a drawer', 'Drawers that open all the way', 'You can reach the bins at the very back. Press the two orange levers, and the whole drawer comes off its sliders.', 1.5, 1.6],
-  [3.0, 'Bins', 'Bins that fit your things', 'Tools, tape, batteries, cutlery: pick what you have and answer a question or two. The bin is made to measure, so nothing rolls around.', 2.61],
+  [1.7, 'Start', 'Storage made for your things', 'You choose the size, the drawers, the bins and the colors. Print it at home and snap it together. It works with Gridfinity.', 0.2],
+  [6.6, 'Open a drawer', 'Drawers that open all the way', 'You can reach the very back, and the drawer stops before it falls out. Press both orange levers down, and it comes off. Push it back on, and it clicks.', 1.812, 1.42],
+  [3.0, 'Bins', 'Bins made to measure', 'Tools, tape, batteries, cutlery: pick what you have and answer a question or two. Everything gets a place of its own, so nothing rolls around.', 2.61],
   [2.0, 'Pencil drawers', 'Every pencil in view', 'Thin drawers hold a single layer, so no color hides under another.', 3.38],
   [4.4, 'Lock', 'One bar locks every drawer', 'Slide the red bar, and the frame inside the walls drops down, all in one piece. Now it stands in the way of a small tooth on each drawer. Slide the bar back, and they all open.', 4.74],
   [2.6, 'Carry', 'Lock it, lift it, go', 'The handle folds up to carry, and lies flat when you are done.', 5.56],
   [1.8, 'Stack', 'Stack one on another', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 6.36, 6.38],
   [3.8, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 7.68],
-  [4.2, 'Help from AI', 'Let an AI plan it from photos', 'Show an assistant photos of your things. It measures them, plans the drawers and bins, and sends you a link to the design.', 8.73],
+  [5.2, 'Start from a photo', 'Take a picture. Get\u00a0it\u00a0organized.', 'Photograph all your things, and get a storage system planned around them: every drawer and every bin, with room to grow.', 8.77],
   [5.2, 'Build a wall', 'Grow it into a wall', 'Put cabinets side by side and on top of each other. The page shows you what fits, and small keys hold them together.', 9.78, 9.9],
   [3.8, 'Plan the printing', 'One file per printer', 'Say which printers and spools you have. The page shares out the parts, so that everything is done sooner.', 10.7],
-  [4.3, 'Snap it together', 'No screws. No\u00a0glue. Just\u00a0snap.', 'Small hooks bend out of the way, then spring back. They slope inward, so a pull draws them tighter. The panels go on in any order.', 11.725, 11.57],
-  [1.35, 'Your turn', 'Now design your own', 'Change anything you like. Then get a file with all the parts, ready to print.', 12.2],
+  [3.9, 'Snap it together', 'No screws. No\u00a0glue. Just\u00a0snap.', 'Small hooks bend out of the way, then spring back. They slope inward, so a pull draws them tighter. The panels go on in any order.', 11.68, 11.5],
+  [4.6, 'Sliders', 'The sliders click in, too', 'Push a slider in from the front. A small lever bends out of the way, then springs back and holds it. The drawers go on the same way.', 12.745, 12.4],
+  [1.35, 'Your turn', 'Now design your own', 'Change anything you like. Then get a file with all the parts, ready to print.', 13.2],
 ];
-const BINS = 2, LOCK = 4, PHOTO = 8, WALL = 9, PLAN = 10, SNAP = 11, CHAPTERS = [['What it does', 0], ['Make it yours', 7], ['Print it', 10]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#with-an-ai-assistant';
+const BINS = 2, LOCK = 4, PHOTO = 8, WALL = 9, PLAN = 10, SNAP = 11, SLIDE = 12, CHAPTERS = [['What it does', 0], ['Make it yours', 7], ['Print it', 10]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#take-a-picture-get-it-organized';
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids); return e; };
 let box = null, bar = null, next = null, chapters = [], glide = 0, scene = null, canvas = null, over = null, raf = 0, T = 0, goal = 0, before = 0, born = 0, edges = [], says = [], isStill = false, slow = 0, ratio = 1, quiet = 0, words = null;
 
@@ -58,7 +59,7 @@ function stop() { if (glide) cancelAnimationFrame(glide); glide = 0; }
 function play(n) {
   if (!box) return; stop(); const last = STORY.length - 1; n = Math.max(0, Math.min(last, n)); const s = box.querySelectorAll('.in3')[n], most = box.scrollHeight - box.clientHeight;
   if (isStill) { box.scrollTo({ top: s.offsetTop, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
-  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === LOCK || n === SNAP ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * (n === SNAP ? 1700 : 1150))); let t0 = 0;
+  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === 1 ? 12000 : n === LOCK || n === PHOTO || n === SNAP || n === SLIDE ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * (n === SNAP || n === SLIDE || n === 1 ? 1700 : 1150))); let t0 = 0;
   const step = now => { if (!box) return; if (!t0) t0 = now; const t = Math.min(1, (now - t0) / long), k = 0.12, f = t < k ? t * t / (2 * k * (1 - k)) : t > 1 - k ? 1 - (1 - t) ** 2 / (2 * k * (1 - k)) : (t - k / 2) / (1 - k); box.scrollTop = from + (to - from) * f; glide = t < 1 ? requestAnimationFrame(step) : 0; };
   glide = requestAnimationFrame(step);
 }

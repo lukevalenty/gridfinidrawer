@@ -28,6 +28,8 @@ The guide: ${PAGE}llms.txt  Every setting: ${PAGE}llms-full.txt
 // the settings of the model, from its own files (in one file: packed with it)
 function definitions() {
   if (typeof PACKED !== 'undefined') return PACKED;                                                     // eslint-disable-line no-undef
+  // bins_layout.js is made from the model and not in the repository: a fresh copy gets it here
+  const conf = path.join(__dirname, '..', 'configurator'); if (!fs.existsSync(path.join(conf, 'bins_layout.js'))) require('child_process').execFileSync(process.execPath, [path.join(conf, 'scad2js.mjs')], { stdio: 'ignore' });
   const dir = path.join(__dirname, '..', 'model'), files = { 'gridfinidrawer.scad': fs.readFileSync(path.join(dir, 'gridfinidrawer.scad'), 'utf8') };
   for (const f of fs.readdirSync(path.join(dir, 'lib'))) if (f.endsWith('.scad')) files['lib/' + f] = fs.readFileSync(path.join(dir, 'lib', f), 'utf8');
   return require('../configurator/customizer.js').parse(files, 'gridfinidrawer.scad').params;
