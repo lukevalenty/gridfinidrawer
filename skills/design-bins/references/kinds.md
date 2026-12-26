@@ -12,7 +12,12 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - The curve in front starts at 15 degrees (17 long): a flat washer then needs a friction of about 0.40 to be pushed on, at 32 degrees 0.64 (computed). All other slopes 30 or more. Slopes end 12 from the wall under a ledge of 8, so a washer never lies out of a fingertip's reach.
 - A loose compartment over one foot goes 4.8 down into it: same depth in a lower bin, less plastic. In a plain grid all do or none, so that floors are level.
 - A shelf for words only where there are words. With a stacking rim, words and ledges stay 1.0 under it, or the bin above rocks.
-- **Screws**: by thread first, a place for each length, then nuts, washers. One screw beside the words shows what is in it: standing (up to about 10 long at M3) or lying in a strip along the right wall, with a mark every 5 mm. The strip along the side costs the finger nothing from front to back; a groove along the back would cost 5 of 12 mm of flat floor. Everything shown stays under the rim: the ledge lies lower by the head's height.
+- **Screws**: by thread first, a place for each length, then nuts and washers. People buy bags: 50 M3, 25 M4 and M5, 15 M6, 10 M8 of a length. So a place is as wide as its bag needs, not all alike; nuts and washers get the narrowest ones.
+- **One screw to look at** stands in the back left corner. Its head reaches over a step in front of its column: thumb on top, a fingertip under the front half of the head. Slots for the widest usual head (countersunk, pan: 2.1 times the thread), and nothing over the rim. A second, lying screw needs a strip 13 to 16 wide and cost M6 a whole row of squares: a printed line as long as the screw, broken every 5 mm, does it for nothing. The line is the length on the box: for countersunk screws with the head, for all others without.
+- The hole only holds. It measures nothing: a round hole does not tell half a millimeter.
+- Say on the page which lengths are too long to stand.
+- **Deep floors under any wall**: the floor goes down into every foot, a ridge at 45 degrees stays over each gap between two feet. Beside a wall nearer than 17 the floor stays up: no finger gets into the groove. Dividing walls go over the gaps where the widths allow it.
+- Hollow feet save nothing where the floor is already down in the foot: the plastic they take out is the same.
 
 *Mistakes*: a screw in the back corner under the shelf, out of sight and reach*; as high as the drawer by habit*; a curve with a long flat start on which washers stick; walls so thin and high that they click when touched.
 

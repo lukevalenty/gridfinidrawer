@@ -20,5 +20,6 @@
   - `loose: true`: poured in, not in a place of its own (screws). Only the grip is measured.
   - `fixed: true`: only in the way (the pile under the top fork).
   - `tip`: for a thing that is pressed at one end so that the other end comes up: `{"about": [x, y, z], "axis": "x", "angle": -18, "press": [x, y]}`. The check turns it in five steps, looks for collisions, tests whether a finger reaches `press`, and measures the pinch in the tipped position.
+  - `under`: `[x, y, z]`, the front edge of a head that sticks out over its rest: it is taken with the thumb on top and a fingertip from the front under it. The check measures how far under it the finger gets; 1.5 is the least.
 - `labels`: the words that belong to things or to the whole bin; `room` is the width and depth of the place the text has.
 - `label_per_thing`: true if every place has its own label.

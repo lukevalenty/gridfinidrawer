@@ -21,6 +21,13 @@ def run(F):
         if up and i == mid and 'tip' in t: q = t['tip']; a = q['about']; v = {'x': [1, 0, 0], 'y': [0, 1, 0]}.get(q.get('axis', 'x')) if isinstance(q.get('axis', 'x'), str) else q['axis']; s = 'translate(%s) rotate(a=%f, v=%s) translate(%s) {%s}' % (a, q['angle'], v, [-k for k in a], s); o = [0, 0, 0]
         return 'color("%s") translate([%f,%f,%f]) {%s}\n' % ('#8f9aa6' if i != mid or not up else '#d9822b', o[0] * up, o[1] * up, o[2] * up, s)
     body = 'color("#ece7da") import("%s/%s");\n' % (F, c['bin']); words = 'color("#1f4e80") import("%s/%s");\n' % (F, c['words']) if c.get('words') and os.path.exists('%s/%s' % (F, c['words'])) else ''
+    # OpenSCAD joins points that are very close, and then leaves the solid out: files without such points
+    try:
+        import numpy as np, binlab
+        def clean(n):
+            m = binlab.read(F + '/' + n).simplify(.0005).to_mesh(); V, T = np.array(m.vert_properties)[:, :3], np.array(m.tri_verts); open(F + '/clean_' + n.rsplit('.', 1)[0] + '.off', 'w').write('OFF\n%d %d 0\n' % (len(V), len(T)) + ''.join('%.9g %.9g %.9g\n' % tuple(v) for v in V) + ''.join('3 %d %d %d\n' % tuple(f) for f in T)); return 'clean_' + n.rsplit('.', 1)[0] + '.off'
+        body = body.replace(c['bin'], clean(c['bin'])); words = words.replace(c['words'], clean(c['words'])) if words else ''
+    except ImportError: pass
     full = body + words + ''.join(thing(i) for i in range(len(c['things']))); up = 0.55 * (H - c.get('floor', 5.8)) + 8; tips = mid >= 0 and 'tip' in c['things'][mid]
     lifted = body + words + ''.join(thing(i, up if i == mid else 0) for i in range(len(c['things'])))
     fing = ''
@@ -34,7 +41,7 @@ def run(F):
          ('6 cut', 'difference(){union(){%s} translate([-9,-9,-9]) cube([%f,999,999]);}' % (full, 9 + (c['cut'] if 'cut' in c else W * .27)), cam(x, y, 15, 80, -65, big * 3)), ('7 fingers', (lifted if tips else full) + fing, cam(x, y, 25, 55, 25, big * 3)), ('8 below', body, cam(x, y, 0, 145, 25, big * 3))]
     def shot(q):
         i, (n, code, cm) = q; s = '%s/v%d.scad' % (F, i); o = '%s/v%d.png' % (F, i); open(s, 'w').write(code); r = subprocess.run([SCAD, '--backend=manifold', '--render', '--imgsize=900,720', '--projection=p', '--colorscheme=Tomorrow', '--camera=' + cm, '-o', o, s], capture_output=True, text=True); os.remove(s)
-        if not os.path.exists(o): raise SystemExit(r.stderr[-600:])
+        if not os.path.exists(o) or 'NotManifold' in r.stderr or 'not closed' in r.stderr: raise SystemExit('%s: a solid is missing in the picture\n%s' % (n, r.stderr[-600:]))
         im = Image.open(o).convert('RGB').resize((640, 512)); ImageDraw.Draw(im).text((10, 8), n, fill=(20, 20, 20), font_size=22); os.remove(o); return im
     with ThreadPoolExecutor(3) as ex: I = list(ex.map(shot, enumerate(V)))
     S = Image.new('RGB', (640 * 4, 512 * 2), 'white')
