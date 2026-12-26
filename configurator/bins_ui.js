@@ -195,7 +195,7 @@ function tick(label, note, get, set) { const r = make('label', 'bool'), i = make
 function words(label, get, set, hint = '') { const r = make('div', 'bb-word'), i = make('input'), t = make('label', '', label); i.id = 'bbn' + ++nid; t.htmlFor = i.id; i.type = 'text'; i.maxLength = 40; i.autocomplete = 'off'; i.value = get(); i.placeholder = hint; i.enterKeyHint = 'done'; i.addEventListener('input', () => { set(Design.printable(i.value)); update(true); }); r.append(t, i); return r; }
 
 const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: () => E.kind !== 'tools' || val('way') === 'edge' };
-HAS.thread = () => false; HAS.nx = HAS.ny = () => E.kind !== 'plain' || !E.P.thread; HAS.sample = () => !['plain', 'parts'].includes(E.kind) || E.P.thread > 0 || (E.P.labels || []).some(t => /^M\d/.test(t));
+HAS.thread = () => false; HAS.nx = HAS.ny = () => E.kind !== 'plain' || !E.P.thread; HAS.sample = () => E.kind !== 'plain' ? E.kind !== 'parts' || E.P.sample > 0 : E.P.thread > 0 || (E.P.labels || []).some(t => /^M\d/.test(t));
 HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
 function ask(q) {

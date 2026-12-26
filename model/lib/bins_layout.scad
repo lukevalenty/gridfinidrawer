@@ -16,7 +16,7 @@
 //             ["roll", x0, x1, y, z of the axis, d]     a cradle, axis from left to right
 //             ["poly", points, z]
 //             ["low", box, corner radius, right, back, z]                 everything free from z up along the right side and along the back
-//             ["hold", middle x, front of the ledge y, its top z, half width]   a finger hold under the front of a ledge
+//             ["grip", middle x, front of the ledge y, its top z, half width]   a finger hold under the front of a ledge
 //             ["dip", "x" or "y", from, to, middle, half, low z]    a soft dip in all walls it runs through ("x": it runs along x)
 //             ["tub", box, z, corner, [left, front, right, back], swell]   a compartment whose sides all slope: small things come to its middle. A side: [how far it reaches in, height it has for it, degrees at its foot];
 //                                                       height 0: straight up at those degrees, else a curve that starts at them. swell: how much rounder its corners get further down. z below 0: it goes down into the foot

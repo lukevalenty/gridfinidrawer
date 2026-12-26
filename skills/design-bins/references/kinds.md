@@ -22,16 +22,18 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Mistakes*: a screw in the back corner under the shelf, out of sight and reach*; as high as the drawer by habit*; a curve with a long flat start on which washers stick; walls so thin and high that they click when touched.
 
 ### parts: bowls
+For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thread and length belong to `plain`.
 *Ideal*: lay one finger on the last washer, pull it toward you, and at the rim it is between finger and thumb.
-- One even slope in front from the floor to the rim (54 degrees at 18 deep), not a curve that ends upright. One finger slides the part up, the thumb waits at the rim: https://patents.google.com/patent/US2899107
-- The floor is round from front to back (radius about 8) and has ridges that run from the back up the front slope: 1.2 high, 2 wide, 4 apart, flat between them. Every washer from 5 across then lies aslant and a nail or a fingertip gets it: missed in 5 % of places for M2 and 0 % for M3; round waves 0.8 high missed 30 % and 6 %, a smooth floor 97 % and 69 % (C, not printed). Shops use round troughs too, 33 to 70 wide: https://www.lista.com/en/products/drawer-cabinets/accessories.html?cc=it . Ridges for the finger: https://patents.google.com/patent/US3201035
-- One bin, one thread: screws from short to long, then nuts, washers. Lengths never mixed. One bowl to a square: smaller ones cannot go down into the foot.
-- Words on a solid ledge at the back. An overhanging one hides parts and catches beads. The ledges lie lower than the rim by the height of a screw's head, so that a shown screw stays under the drawer above.
-- One screw lies beside its bowl in a groove with a mark every 5 mm, one stands in a hole behind it, if it is short enough (M3 to 13 at 18.4 high). Along the side the lying one costs less than along the back: 12.4 cm3 and 31 from front to back, against 11.1 and 26.
-- Only a bowl that is its own bin pours back without its neighbours: lowered corners only there. It gets a finger hold under the front of the ledge, to lift it out from between others.
-- 18.4 high (a drawer of 2 units is its lid): 17 cm3 on one square, 12 to 14 with words and samples; 25.4 high: 24 and 17. 100 screws M3 x 10 need about 30 (C).
+- One even slope in front from the floor to the rim (54 degrees at 18 deep), not a curve that ends upright. One finger slides the part up, the thumb waits at the rim: https://patents.google.com/patent/US2899107 . The other three sides may be steep: that is room.
+- For flat things (washers, nuts, sequins, coins of plastic) ridges from the back up the front slope: 1.2 high, 2 wide, 4 apart, flat between them. A nail or a fingertip then gets under a washer: missed in 1 to 5 % of places for M2 and 0 % from M3 on. 3 apart is worse (8 to 12 % for M2), because the washer then lies level on two ridges. Round waves 0.8 high missed 30 and 6 %, a smooth floor 97 and 69 % (C, not printed). Another test, which counts the first touch only, gave 13 % for M2.
+- Round things (beads) need no ridges: a smooth floor, easy to wipe.
+- Words on a ledge 1.2 thick at its edge, 45 degrees under it; the bowl goes on below and its back slopes to the front, so that things roll out. That is 17.5 cm3 instead of 12.3 with a solid ledge. The ledge is also the hold that lifts a single bowl.
+- A shown screw only where a bowl holds one size of screw. In mixed bowls it takes a third to a half of the room and says nothing.
+- One bowl to a square: smaller ones cannot go down into the foot. Bowls without words need a ledge for a sticky label, or nobody knows which is which.
+- Only a bowl that is its own bin pours back without its neighbours: lowered corners only there.
+- 18.4 high for a drawer of 2 units, 25.4 high for one of 3 (25.6 cm3). In a covered cabinet the drawer above is the lid, with 1 mm open: things thicker than that stay in. Washers up to M5 (0.3 to 1.0 thick) can slip over when the cabinet lies on its side; from M6 (1.6) on they cannot, nor can any nut or bead over 1.
 - Light or contrasting plastic: small parts are seen by contrast.
-- Not for: seed beads that travel, thin washers that travel on their side (1 mm stays open under the drawer above), chips sensitive to static, coin cells or magnets near children. Pins of 36 to 48 want a bowl two squares long.
+- Not for: chips sensitive to static, coin cells or magnets near children. Pins of 36 to 48 want a bowl two squares long.
 
 *Mistakes*: a flat middle; terraces of the layers on slopes under 20 degrees; walls between the bowls so wide that a third of the bin is solid*; promising that a bin with four full bowls can be poured.
 
