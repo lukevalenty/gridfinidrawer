@@ -62,12 +62,18 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - The pile fits the drawer: about 5 per spoon or fork, 3 to 4 per knife. Ask how many.
 - Lanes follow their thing: knives 32 is too narrow for two fingers around a handle*: 45, or the walls dip at the handles (by half, over 80 of length) so that the hand comes from the side. The dip belongs where the **handle** is.
 - Length play so that the pile does not become a saw: thing + 5 to 10, not + 40*. Lanes of two lengths, one behind the other, use the rest.
-- Smooth flat floor, corners round by 6 or more, no combs. In a kitchen: solid floor.
-- A raised step in the middle of the lane, 8 high, tips the last pieces up when their handles are pressed.
-- Cooking tools: wider than long lanes: 60 to 75, one free lane 100 wide for the whisk. Order by grip, not by name.
-- Scissors: a hole for the point, handle rings up and free by 25 all round.
+- Smooth flat floor, corners round by 5, no combs. In a kitchen: solid floor. Printed PLA is for dry, clean cutlery and hand washing, not the dishwasher.
+- All handles to the front, in one line: only handles are touched (food rules for restaurants). So never head to tail, though it saves 20 of width.
+- A smooth bar 9 high at a third of the length, and walls lower than the bar there: one open valley for the hand. Press a handle and the last piece rises 14 or more (computed*). 7 leaves the last fork 14 of finger room instead of 24; 12 costs 15 g more for little.
+- A pile over 45 needs a rim 5 above it, or the top knife gets out at a drawer stop*.
+- The front goes back 3.6 low down, or the pressed handle hits it.
+- A lane ends 3 behind its thing; what is left over becomes a small compartment. More play lets things slide 25 at a drawer stop*.
+- Sizes: forks 184 to 216, table knives 213 to 251, spoons 184 to 229 (makers' tables). Ask for the longest knife, the others follow. Handles up to 8 thick: few fit in a pile.
+- Overlapping tiers save width but hang free by 50 to 80: not without supports.
+- Cooking tools: 60 to 75 wide, whisk or ladle up to 95. Order by grip, not by name.
+- Scissors (`points`): not piles but single things. An open bay for the rings, the blades in a narrow lane with a closed end. They deserve a kind of their own.
 
-*Mistakes*: 300 g of plastic for what three low walls do*; labels where the hands wear them off.
+*Mistakes*: more plastic than three low walls need*; labels where the hands wear them off; a second dip that cuts the lane's end wall: small forks get out*.
 
 ### hexkeys
 *Ideal*: press or pinch, one comes, the size is certain.

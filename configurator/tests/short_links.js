@@ -110,7 +110,7 @@ let tried = 0; for (const d of some.slice(0, 40)) { const c = L.encode(d); for (
     has(G.S.fits('things', [[q]]), 'the test itself: ' + J(q)); const d = put([q, ['plain', 4, 4, 1, 1, 0, [], 0]]), c = G.L.encode(d, LAST); has(full3(G.L.take(c).design) === full3(d), 'a new kind of bin does not travel: ' + J(q)); const o = says(() => L.take(c)); has(o === 'newer' || o === 'opens' && full3(L.take(c).design) === full3(d), `an old page says ${o} to a new bin: ${J(q)}`); }
   has(grown > 20, 'too few designs with bins: ' + grown);
   // a ready set gets better sizes: links that are out keep theirs, and the new sizes travel
-  const Z = page([['bins.js', /'fork\|Forks', 6, 205/g, "'fork|Forks', 7, 209"]]); let same3 = 0;
+  const Z = page([['bins.js', /'fork\|Forks', 6, 212/g, "'fork|Forks', 7, 216"]]); let same3 = 0;
   for (const d of some) if (BINS.some(k => own(d.params, k)) && ++same3 < 120) for (const e of [LAST, 'one']) { let c; try { c = e === 'one' ? S.first(d) : L.encode(d, e); } catch (_) { continue; } const read = x => full3(e === 'one' ? x.S.decode(c) : x.L.take(c).design); has(read(Z) === read({ S, L }), 'a link changes when a ready set gets other sizes'); }
   console.log(`growing: ${M1} epoch${M1 > 1 ? 's' : ''} now; new things take ${(a / news.length).toFixed(1)} signs without a new epoch, ${(b / news.length).toFixed(1)} with one`);
 }

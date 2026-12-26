@@ -1,10 +1,10 @@
-// Random bins for check_bins.py: node bins_cases.mjs HOW_MANY [SEED] > cases.json. Every kind in turn, answers over the whole range that the page allows
+// Random bins for check_bins.py: node bins_cases.mjs HOW_MANY [SEED] > cases.json. ONLY=lanes: only that kind. Every kind in turn, answers over the whole range that the page allows
 import { createRequire } from 'node:module';
 const B = createRequire(import.meta.url)('../configurator/bins_layout.js'), n = +process.argv[2] || 500; let s = +process.argv[3] || 1;
 const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647, num = (a, b, step = 1) => a + step * Math.floor(rnd() * ((b - a) / step + 1)), pick = l => l[Math.floor(rnd() * l.length)], fix = x => +x.toFixed(3), some = (l, least) => { const o = l.filter(() => rnd() < 0.6); return o.length < least ? l.slice(0, least) : o; }, words = ['Screws', 'Nuts', 'AA', 'spoon|Spoons', 'star|', 'M3 x 12', '', 'Very long name of a thing', 'gäéß'];
 const MAKE = {
   plain: () => [['nx', num(1, 4)], ['ny', num(1, 3)], ['curve', pick([0, 14, 25])]], parts: () => [['nx', num(1, 3)], ['ny', num(1, 3)]],
-  lanes: () => [['items', Array.from({ length: num(1, 5) }, () => [pick(words), num(1, 12), num(90, 300), num(12, 95), num(4, 25), num(2, 6)])], ['dip', num(0, 1)]],
+  lanes: () => [['items', Array.from({ length: num(1, 5) }, () => [pick(words), num(1, 12), num(90, 300), num(12, 95), num(4, 25), num(2, 6)])], ['dip', num(0, 1)], ['lift', num(0, 1)], ['people', pick([0, 0, 4, 12])], ['longest', pick([0, 0, 200, 300])], ['points', pick([0, 0, 1])]],
   tools: () => { const l = num(100, 310); return [['count', num(1, 8)], ['handle', num(8, 40)], ['length', l], ['shortest', Math.max(80, l - num(0, 90))], ['way', pick(['round', 'edge'])], ['high', num(30, 70)]]; },
   wrenches: () => [['sizes', some([24, 22, 19, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6], 2)], ['way', pick(['edge', 'flat'])]],
   knives: () => { const l = num(180, 315); return [['count', num(1, 7)], ['length', l], ['shortest', Math.max(180, l - num(0, 100))], ['handle', num(12, 26)], ['blade', num(25, 65)], ['lean', pick([0, 0, 25, 38])]]; },
@@ -18,7 +18,7 @@ const MAKE = {
 };
 const out = [];
 for (let i = 0; out.length < n && i < 40 * n; i++) {
-  const kind = B.kinds[out.length % B.kinds.length], P = [...MAKE[kind](), ['labels', Array.from({ length: 6 }, () => pick(words))], ...(rnd() < 0.15 ? [['strip', 0]] : []), ...(rnd() < 0.1 ? [['play', 0.3]] : []), ...(rnd() < 0.3 ? [['light', num(0, 1)]] : [])].map(([k, v]) => [k, typeof v === 'number' ? fix(v) : v]);
+  const kind = process.env.ONLY || B.kinds[out.length % B.kinds.length], P = [...MAKE[kind](), ['labels', Array.from({ length: 6 }, () => pick(words))], ...(rnd() < 0.15 ? [['strip', 0]] : []), ...(rnd() < 0.1 ? [['play', 0.3]] : []), ...(rnd() < 0.3 ? [['light', num(0, 1)]] : [])].map(([k, v]) => [k, typeof v === 'number' ? fix(v) : v]);
   const style = pick(['raised', 'raised', 'engraved', 'color', 'none', 'click']), lip = rnd() < 0.2;
   let [w, d] = B.least(kind, B.answers(kind, P, style, lip), 200); if (!w) continue;                    // too big for 8 x 8 squares
   if (rnd() < 0.3) { w = Math.min(8, w + num(0, 1)); d = Math.min(8, d + num(0, 1)); }
