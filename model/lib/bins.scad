@@ -95,6 +95,9 @@ module bn_comb_2d(x0, x1, top, N, i) { offset(r = 0.6, $fn = 16) offset(delta = 
     for (n = N) let (w = n[1] / 2, b = n[2]) translate([n[0], b]) rotate(-n[4]) { if (n[3] == 1) { translate([0, w]) circle(r = w, $fn = 64); translate([-w, w]) square([2 * w, 99]); } else { let (r = min(w - 0.05, 1.2)) hull() { translate([w - r, r]) circle(r = r, $fn = 24); translate([r - w, r]) circle(r = r, $fn = 24); translate([-w, 99]) square([2 * w, 1]); } }
         if (n[4] == 0) let (t = top - b, l = min(1.2, w / 2)) polygon([[-w, t - l], [w, t - l], [w + l + 3, t + 3], [-w - l - 3, t + 3]]); } } }
 module bn_comb(x0, x1, y, t, k, top, N) multmatrix([[1, 0, 0, 0], [k, 1, 0, y - k * x0], [0, 0, 1, 0], [0, 0, 0, 1]]) for (q = [[0, 0.5], [0.25, 0.25], [0.5, 0]]) translate([0, t / 2 - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0]) bn_comb_2d(x0, x1, top, N, q[1]);
+// a narrow back rest: as thick at the floor as at its top, wider where it leaves the wall (T), its corners round and its edges broken
+module bn_rest(x0, x1, y, t, a, top, T) bn_lean(0, a) for (q = [[0, 0.4], [0.2, 0.2], [0.4, 0]]) translate([0, y + t - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0]) offset(delta = -q[1]) offset(r = -4, $fn = 32) offset(r = 4) union() {
+    offset(r = min(8, (x1 - x0) / 3), $fn = bn_fn()) offset(delta = -min(8, (x1 - x0) / 3)) translate([x0, T - 9]) square([x1 - x0, top - T + 9]); translate([x0 - 4, -0.2]) square([x1 - x0 + 8, T - 0.4]); }
 // the label ledge: 1.2 thick at its edge, then down to the wall at 45 degrees
 bn_ledge_t = 1.2;
 module bn_ledge(x0, x1, y, s, dp, top, t = bn_ledge_t) translate([x0 - 0.6, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 1.2) scale([s, 1]) polygon([[-0.6, top], [dp - 0.3, top], [dp, top - 0.3], [dp, top - t], [max(-0.6, dp - (top - t + 0.3)), max(-0.3, top - t - dp - 0.6)], [-0.6, -0.3]]);
@@ -113,7 +116,8 @@ module bn_text(t, x, y, most = 99) if (t != "") text(t, size = min(most, bn_fit(
 // the solid shape between the floor and the block's top, without any foot. O: outline, r: its corners
 module bn_body(L, O, r, under) { T = L[0]; difference() {
         union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (c[0] != "dip") bn_cut(c, T); }
-            intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); } }
+            intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] == "ledge") bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
+            for (a = L[2]) if (a[0] == "rest") intersection() { bn_flat(O, r, -0.3, a[6] + 1); bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], T); } }
         for (c = L[1]) if (c[0] == "dip") bn_cut(c, T); } }
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); }
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"

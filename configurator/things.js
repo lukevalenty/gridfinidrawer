@@ -110,14 +110,14 @@ const title = q => { const K = Bins.KINDS[q[0]], n = setOf(q); return said(q) ||
 // (block: lib/bins_drawer.scad: bn_side_h(), the least of all ways a drawer is made)
 function drawer(get, k, d) {
   if (get('only_bins')) return { W: get('own_drawer_width'), D: get('own_drawer_depth'), fixed: false, u: 0, room: 1e3, block: 1e3 };
-  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: d.u, room: 7 * d.u + lip, block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
+  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: d.u, room: 7 * d.u + Bins.over(!!lip, get('covered_drawers') ? get('cover_gap') : 1), block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
 }
 // everything about one: { high, top, wrong: [{ what, need, have }], plan }. In a drawer (dr) also whether it is too high for it
 function look(q, dr, style) {
   const b = own(q, { fixed: dr && dr.fixed, style });
   if (!dr || !dr.fixed) { const r = Bins.look(b); if (dr && Math.max(r.high, r.top) > dr.room + 0.05) r.wrong = [...r.wrong.filter(x => x.what !== 'high'), { what: 'high', need: Math.max(r.high, r.top), have: dr.room }]; return r; }
   const t = q[5], room = [[q[1] === 0, 1.5], [q[2] === 0, 1.5], [q[1] + q[3] >= dr.W, 1.5], [q[2] + q[4] >= dr.D, 1.5]].map(([on, e]) => on ? e : 0), r = [0, 1, 2, 3].map(i => room[(i + t) % 4]);
-  const p = L.plan(q[0], L.answers(q[0], q[6], style === 'click' ? 'raised' : style || 'raised', false), L.room(b.w, b.d, r), dr.block), top = Math.max(p[0], p[5]), w = Bins.wrong(p).filter(x => x.what !== 'high'), most = dr.room + 0.4;
+  const p = L.plan(q[0], L.answers(q[0], q[6], style === 'click' ? 'raised' : style || 'raised', false), L.room(b.w, b.d, r), dr.block), top = Math.max(p[0], p[5]), w = Bins.wrong(p).filter(x => x.what !== 'high'), most = dr.room + 0.3;
   return { high: p[0], top, plan: p, wrong: top > most + 0.05 ? [...w, { what: 'high', need: top, have: most }] : w };
 }
 // the fewest squares for these answers, turned as the bin stands: [w, d], or null
