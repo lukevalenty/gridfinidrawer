@@ -83,15 +83,17 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - Drills: shank to the hand, cutting edge in a seat or against a stop, never where the finger presses. Up to 2.5 mm: standing in holes 15 deep, or a small bowl.
 - Broken edges at the **ends** of the grooves too, not only along them*.
 
-### pens: pens, pencils, markers, crayons, brushes, craft knives
-*Ideal*: the color is seen from above, a press on its near end puts it in the hand, and tidying up needs no aim.
-- **Two ways, not one.** What is missed when gone (pens, alcohol markers, brushes) gets its own place in order: an empty one is seen at once ([teacher's count](https://theartofeducation.edu/2012/05/5-ways-to-save-your-sharpies/)). What comes by the dozen (pencils, crayons, felt pens) lies loose in lanes by color, two layers at most: crafters dislike digging, and dislike a slot for each pencil as well ([forum](https://splitcoaststampers.com/forums/tool-product-talk-128/how-do-u-organize-your-prisma-pencils-351581/), summary only).
-- A color's name in front of each place tells a child where it belongs and which one is missing; an empty groove alone does not say which color.
-- First rail 26 to 30 from the near end, turning by 13 degrees: the far end rises 25 to 38, and a stub of 60 still lies on both rails. In lanes a ridge 3.6 high at the same place finds the last one.
+### pens: pens, markers, crayons, brushes
+*Ideal*: every color is seen, a press on the near end puts it in the hand, and tidying up needs no aim.
+- **First ask whether it should be a bin at all.** One layer in a thin drawer (10 high for pencils, 14.4 for pens, 20.8 for markers) holds about 8 times more pencils, 3 times more pens and twice the markers per volume, all seen. `Drawers.instead` offers it up to 7.6, 12 and 18.3 thick, in covered cabinets 2 to 6 wide, when the bin would take half a drawer. The bin is for a few pens beside other things, for thick markers, brushes, crayons and for cabinets without covers.
+- What is missed when gone gets its own place: an empty one is seen at once ([teacher's count](https://theartofeducation.edu/2012/05/5-ways-to-save-your-sharpies/)). A color's name in front of each place tells a child where it belongs and which one is missing.
+- First rail 20 from the near end, turning by 20 to 22 degrees: the far end rises 25 to 62, and the nearest grip is 28 to 43 behind the pressing finger (at 26 and 13 degrees it was 53 to 68: too far for one hand). A dish before each place shows where to press (`bn_dish`).
+- Low bins end exactly at 18.4, 25.4 or 32.4, so that the drawer above is the lid; rails 8 and ends 12 high keep each one in its place when the cabinet tips over.
+- No loose lanes: a full lane leaves no room for a finger, and only a pile drawn too low hides that.
 - No hole around anything. Fit is the commonest complaint about bought holders ([reviews](https://www.kaplanco.com/product/32425/tabletop-marker-stand-holds-up-to-16-markers?c=11)). Thickest usual: pen 11.5, alcohol marker 15.6, felt pen 18.5, crayon 8, woody 15 x 110.
-- Lying is right for dual tips; brush pens with loose ink stand tip up ([overview](https://www.stampnstorage.com/blog/markers-store-vertically-or-horizontally/)). Standing 150 long needs 20 units and more, leaning at 20 degrees 10 or 11.
-- Brushes: only dry ones, hairs over a free floor ([care](https://finearttutorials.com/?p=7963)). Make-up heads are 30 to 40 wide on handles of 8 to 13: space by the head, lift by the handle.
-- Craft knives: never press-to-tip, the blade would rise. Blade upright in a slot 3.6 wide, 4 below the surface; the handle's shoulder stops it, so that the point touches nothing.
+- Lying is right for dual tips; brush pens with loose ink stand tip up ([overview](https://www.stampnstorage.com/blog/markers-store-vertically-or-horizontally/)).
+- Brushes: only dry ones, hairs over a free floor ([care](https://finearttutorials.com/?p=7963)). Make-up heads are 25 to 40 wide on handles of 8 to 13: space by the head, lift by the handle.
+- **Craft knives: no bin.** The blade is up to 8.8 high, the handle only 8: every opening that takes the blade takes the handle too, so a knife can lie back to front with its blade bare, and the drawer still closes. The advice is a cap, and out of children's reach. Never promise "childproof".
 
 ### trace: a pocket in the thing's own shape
 *Ideal*: drops in by itself, comes out with two fingers or a push, and an empty place shows its picture.

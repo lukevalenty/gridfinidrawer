@@ -15,7 +15,7 @@ const MAKE = {
   upright: () => [['wide', num(11, 120)], ['high', num(15, 130)], ['thick', num(1, 40, 0.5)], ['count', num(1, 12)], ['lean', pick([0, 10, 15])]],
   rolls: () => [['d', num(20, 110)], ['wide', num(8, 50)], ['count', num(1, 6)]],
   trace: () => [['shapes', Array.from({ length: num(1, 6) }, () => pick([() => ['rect', num(10, 90), num(10, 150), num(4, 25), pick(words)], () => ['round', num(8, 70), num(4, 25)], () => ['profile', [[0, num(10, 30)], [60, num(10, 30)], [80, 10], [150, 10]], num(5, 20), 'Tool']])())], ['fingers', num(0, 1)]],
-  pens: () => { const way = pick([0, 0, 1, 2]), l = num(way === 2 ? 110 : 60, 260); return way === 2 ? [['count', num(1, 6)], ['d', num(6, 14, 0.5)], ['length', l], ['way', 2], ['blade', num(15, 45)]] : way === 1 ? [['count', num(1, 48)], ['d', num(6, 20, 0.5)], ['length', l], ['way', 1], ['lanes', num(1, 5)]] : [['count', num(1, 12)], ['d', num(5, 24, 0.5)], ['length', l], ['head', pick([0, 0, num(8, 45)])]]; },
+  pens: () => rnd() < 0.15 ? [['items', Array.from({ length: num(1, 6) }, () => { const d = num(5, 16); return ['', d, num(120, 200), Math.max(d, num(6, 45))]; })]] : [['count', num(1, 14)], ['d', num(5, 40, 0.5)], ['length', num(60, 320)], ['head', pick([0, 0, num(8, 45)])]],
 };
 const out = [];
 for (let i = 0; out.length < n && i < 40 * n; i++) {

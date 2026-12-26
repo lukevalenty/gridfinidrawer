@@ -170,7 +170,8 @@ function shelf(k) {
 }
 // a plain bin is as high as the drawer and has the size of its picture; everything else is as small as its things allow
 function first(m) { if (E.kind !== 'plain') return; const dr = room(E.k); E.w = Math.min(m[0], dr.W); E.d = Math.min(m[1], dr.D); E.hand = true; E.u = only() || dr.fixed ? 0 : dr.u; }
-function look() { const w = $('bbfind').value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; } for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); $('bbnone').hidden = n > 0; }
+const BLADES = /\b(craft|hobby|utility|box|precision|exacto|x-acto)\s*(kni|cutter)|scalpel|exacto|x-acto|snap.?off/;
+function look() { const w = $('bbfind').value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; } for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); const none = $('bbnone'), said = none.dataset.said = none.dataset.said || none.textContent; none.textContent = BLADES.test(w.join(' ')) ? 'There is no bin for craft knives: each one could be put back turned, with its blade bare. Cap them, and keep them out of children’s reach.' : said; none.hidden = n > 0; }
 $('bbfind').addEventListener('input', look);
 $('bbback').addEventListener('click', () => { shelf(E ? E.k : which()); $('bbfind').focus({ preventScroll: true }); });
 
@@ -190,9 +191,9 @@ function words(label, get, set, hint = '') { const r = make('div', 'bb-word'), i
 
 const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: () => E.kind !== 'tools' || val('way') === 'edge' };
 HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
-// pens: only what the way they lie makes a difference to; with a list of their own things count, thickness and length are known
+// pens: with a list of their own things, how many, how thick and how long is known
 const own = () => E.kind === 'pens' && val('items').length > 0; for (const k of ['count', 'd', 'length']) { const was = HAS[k]; HAS[k] = () => !own() && was(); }
-HAS.way = () => !own(); HAS.lanes = () => val('way') === 1; HAS.head = () => !own() && val('way') === 0; HAS.blade = () => E.kind !== 'pens' || val('way') === 2;
+HAS.head = () => !own();
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
 function ask(q) {
   const [k, label, unit, a, b, step] = q; let r;
@@ -259,6 +260,10 @@ function update(quiet) {
   if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
   const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], u); G.setMany(G.settingsFor(l)); update(); }]); }
+  // pens and pencils that would fill half a drawer: a thin drawer holds more of them in less height
+  const t = !only() && (E.kind === 'pens' && !own() && !(val('head') > val('d')) || E.kind === 'grooves' && !val('sizes').length) && Drawers.instead({ d: val('d'), length: val('length'), count: val('count'), squares: b.w * b.d }, V);
+  if (t) { const l = G.drawers(), L2 = [...l, { ...Drawers.resize(l[E.k], Drawers.ONE), text: '', things: [], layout: [], bottom: t.lane, lane: t.lane }], can = L2.length <= Drawers.MOST && G.fits(G.ifSet(G.settingsFor(L2)));
+    if (can) out.unshift([`Better: a drawer of their own, only ${mm(t.h)} high. It holds ${t.holds} side by side, and all of them are seen. This bin holds ${val('count')}.`, 'Make that drawer', () => { UI.redo(L2, [...l.map((_, j) => j), undefined], l.length); box.close(); }, true]); }
   if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();
 }
