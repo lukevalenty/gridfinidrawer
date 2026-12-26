@@ -132,7 +132,7 @@ def seen(at, room, H, mp, z):
 
 def run(folder):
     t0 = time.time(); c = load(folder); b = c['bin_solid'] = c['solid']; w, d = c['squares']; sq = w * d; fl = c.get('floor', 5.8); T = c['things']; bb = b.bounding_box(); R = dict(name=c['name'], squares=[w, d], bin_high=r1(bb[5]))
-    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4) / 7 - .001)      # a drawer of u units is 7 u + 4 mm high inside, less the grid; bins of u units fit
+    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4.4) / 7 - .001)      # with a cover over it, a drawer of u units leaves 7 u + 5.4 over its floor: the cover is 1 mm over a bin of 7 u + 4.4
     R['print'] = printing(b if c['text'] is None else b + c['text'], sq); R['foot_error'] = foot(b, sq); R['edges'] = edges(b, w, d, fl)
     mp = Map((-14, -14, 42 * w + 14, 42 * d + 14), .8); HB = mp.top(b, 0, bb[5]); HB[HB < 0] = -4                      # around the bin: the next bins may be as high as this one
     edge = np.full(HB.shape, True); e = int(14 / .8); edge[e:-e, e:-e] = False; near = HB.copy(); near[edge] = bb[5]

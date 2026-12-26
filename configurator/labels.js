@@ -21,7 +21,7 @@ const L = {
   bin_units: ['size', 'Height of a new drawer', 'For Gridfinity bins this high, in steps of 7 mm. Drawers without a height of their own use it too.', 'units', { r: [4, 20, 1] }],
   drawer_bin_units: ['size', 'Height of each drawer', '', 'units mixed', { link: 'Drawers' }],
 
-  covered_drawers: ['drawers', 'Covered drawers', 'The bottom of each drawer closes the one below, just above its bins, so nothing spills out. Makes the cabinet a little lower, too.', 'lid spill'],
+  covered_drawers: ['drawers', 'Covered drawers', 'The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too.', 'lid spill'],
   cover_gap: ['drawers', 'Space under each cover', 'Covered drawers only.', 'gap clearance', { r: [0.5, 4, 0.1] }],
   bin_stacking_lip: ['drawers', 'Room for stackable bins', 'Bins with a stacking rim need 4.4 mm more. Without it, drawers start at a height of 5.', 'lip'],
   bin_headroom: ['drawers', 'Space above the bins', 'In the top drawer, the tightest one.', 'clearance headroom', { r: [0.5, 20, 0.05] }],
