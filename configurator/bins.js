@@ -33,8 +33,8 @@ const KINDS = {
   rolls: { name: 'Tape', for: 'Rolls on their edge', symbol: 'tape', ask: [COUNT(20), ['d', 'How big is a roll across?', 'mm', 15, 160, 1], ['wide', 'How wide is the tape?', 'mm', 5, 80, 1]], sets: { 'Clear tape': { d: 53, wide: 19, count: 3 }, 'Washi tape': { d: 42, wide: 15, count: 8 }, 'Electrical tape': { d: 70, wide: 19, count: 4 } } },
   trace: { name: 'Pockets', for: 'Your own shapes', symbol: 'heart', list: ['shapes', 'Shapes'], ask: [null, ['fingers', 'Room for fingers', '', 0, 1, 1]], sets: { 'Two shapes': { shapes: [['rect', 60, 40, 12], ['round', 30, 10]] }, 'Long tool': { shapes: [['profile', [[0, 30], [80, 30], [100, 12], [170, 12]], 14]] },
       // a third number: how much of the width is right of a straight line along the thing
-      'Caliper': { shapes: [['profile', [[0, 79, 49], [40, 79, 49], [46, 46, 24], [97, 46, 24], [101, 18, 9], [236, 18, 9]], 15]] }, 'Multimeter': { shapes: [['rect', 84, 167, 46]] },
-      'Pocket tools': { shapes: [['profile', [[0, 26], [30, 26], [40, 19], [168, 19]], 25], ['rect', 38, 102, 20], ['rect', 26, 91, 21]] } } } };
+      'Caliper': { shapes: [['profile', [[0, 79, 79], [40, 79, 79], [46, 46, 54], [97, 46, 54], [101, 18, 39], [236, 18, 39]], 15, 'Caliper']] }, 'Multimeter': { shapes: [['rect', 84, 167, 46, 'Multimeter']] },
+      'Pocket tools': { shapes: [['profile', [[0, 26], [30, 26], [40, 19], [168, 19]], 25, 'Flashlight'], ['rect', 38, 102, 20, 'Multi-tool'], ['rect', 26, 91, 21, 'Knife']] } } } };
 // what a person picks from, by the thing: [kind, set, name, more words to find it by]
 const SHELF = [
   ['Anything', [['plain', 'One big bin', 'Empty bin', 'box anything loose odds'], ['plain', 'Two compartments', 'Two compartments', 'box divider'], ['plain', 'Four compartments', 'Four compartments', 'box divider'], ['parts', 'Four bowls', 'Bowls for small parts', 'screws nuts nails beads buttons clips earrings pins'], ['parts', 'Six bowls', 'Six small bowls', 'screws nuts nails beads buttons clips earrings pins']]],
@@ -53,7 +53,7 @@ const wrong = plan => plan[6].map(([what, need, have]) => ({ what, need: Math.ro
 function least(kind, P, room = 200, most = [8, 8], words = 'raised', lip = false) { const [w, d] = L.least(kind, L.answers(kind, pairs(P), words, !!lip), room, ...most); return w ? [w, d] : null; }
 function plan(b) { const h = b.u > 0 ? b.u * UNIT - FLOOR : L.kind_h(b.kind); return L.plan(b.kind, L.answers(b.kind, pairs(b.P), b.words, !!b.lip), L.room(b.w, b.d), h); }
 // everything about a bin: { high: the bin itself, top: with the things in it, wrong: [...], u: steps of 7 mm it takes }
-function look(b) { const p = plan(b), high = p[0] + FLOOR; return { high: +(b.lip ? Math.ceil((high - 0.01) / UNIT) * UNIT + LIP : high).toFixed(2), top: +(Math.max(p[0], p[5]) + FLOOR).toFixed(2), u: Math.ceil((high - 0.01) / UNIT), wrong: wrong(p), plan: p }; }
+function look(b) { const p = plan(b), high = p[0] + FLOOR; return { high: +(b.lip ? Math.ceil((high - 0.01) / UNIT) * UNIT + LIP : high).toFixed(2), top: +(Math.max(p[0], p[5]) + FLOOR).toFixed(2), u: Math.ceil((high - 0.01) / UNIT), drawer: L.drawer(p), wrong: wrong(p), plan: p }; }
 // a bin from a kind, answers or the name of a set, as small as it can be
 function make(kind, P = {}, o = {}) { const a = typeof P === 'string' ? { ...KINDS[kind].sets[P] } : { ...P }, s = o.w && o.d ? [o.w, o.d] : least(kind, a, o.room, o.most, o.words, o.lip); return s && { kind, P: a, w: s[0], d: s[1], u: o.u || 0, lip: !!o.lip, words: o.words || 'raised', front: o.front || '' }; }
 const q = v => Array.isArray(v) ? `[${v.map(q).join(', ')}]` : JSON.stringify(v);

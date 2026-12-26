@@ -47,7 +47,7 @@ function answers(kind, P) {
   return o;
 }
 const num = (l, a, b) => l.slice(a, b).every(n => typeof n === 'number' && n > 0), text = v => v === undefined || typeof v === 'string';
-const shape = q => Array.isArray(q) && (q[0] === 'rect' ? q.length >= 4 && num(q, 1, 4) && text(q[4]) : q[0] === 'round' ? q.length >= 3 && num(q, 1, 3) && text(q[3]) : q[0] === 'profile' ? Array.isArray(q[1]) && q[1].length > 1 && q[1].every(p => Array.isArray(p) && (p.length === 2 || p.length === 3 && p[2] <= p[1]) && p.every(n => typeof n === 'number')) && q[2] > 0 && text(q[3])
+const shape = q => Array.isArray(q) && (q[0] === 'rect' ? q.length >= 4 && num(q, 1, 4) && text(q[4]) : q[0] === 'round' ? q.length >= 3 && num(q, 1, 3) && text(q[3]) : q[0] === 'profile' ? Array.isArray(q[1]) && q[1].length > 1 && q[1].every(p => Array.isArray(p) && (p.length === 2 || p.length === 3 && p[2] >= 0 && p[2] <= 320) && p.every(n => typeof n === 'number')) && q[2] > 0 && text(q[3])
   : q[0] === 'at' ? q.length === 5 && q.slice(1, 4).every(n => typeof n === 'number') && q[4][0] !== 'at' && shape(q[4]) : false);
 function bin(q) {
   if (!Array.isArray(q) || !Object.prototype.hasOwnProperty.call(KEYS, q[0])) return null;

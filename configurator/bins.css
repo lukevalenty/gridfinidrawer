@@ -45,3 +45,4 @@ body.onlybins #tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 #usecards{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 @media(max-width:640px){#binbox{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#bbask{grid-template-columns:minmax(0,1fr);gap:10px}#bbsee{position:static}#bbpic svg{max-height:34vh}.bb-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.bb-card{font-size:13.5px;padding:8px 4px}.bb-card svg{height:68px}}
 .bb-ms{border:0}.bb-ms summary{padding:9px 0;font:500 14.5px Inter,sans-serif;color:var(--accent-ink);justify-content:flex-start}#bbwhy .notice{margin:0 0 10px}
+.bn-pic .lit path{stroke:var(--ink);stroke-width:2;fill:none}.bn-pic .lit circle{fill:var(--ink)}

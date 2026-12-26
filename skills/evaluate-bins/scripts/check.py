@@ -130,6 +130,15 @@ def seen(at, room, H, mp, z):
         out.append(round(hit / n, 2))
     return dict(above=out[0], from30=out[1], from50=out[2])
 
+def name_under(l, T, HT, near, mp):
+    """a name that lies under its own thing (label "under": the thing's number), as on a shadow board: read when the thing is gone. The other things are in"""
+    i = l['under']; H = np.maximum.reduce([near] + [h for k, h in enumerate(HT) if k != i]); r = seen(l['at'], l['room'], H, mp, l['at'][2]); r['under'] = True
+    if i < len(T):
+        size = lambda t: (lambda b: sorted((b[3] - b[0], b[4] - b[1])) + [b[5] - b[2]])(t['solid'].bounding_box()); own = HT[i] > 0
+        r['thing_seen'] = round(float((HT[i][own] >= H[own]).mean()), 2) if own.any() else 0      # the thing says itself what it is: it has to lie open
+        r['twins'] = [t['name'] for k, t in enumerate(T) if k != i and not t.get('fixed') and max(abs(a - b) for a, b in zip(size(t), size(T[i]))) < 3]
+    return r
+
 def run(folder):
     t0 = time.time(); c = load(folder); b = c['bin_solid'] = c['solid']; w, d = c['squares']; sq = w * d; fl = c.get('floor', 5.8); T = c['things']; bb = b.bounding_box(); R = dict(name=c['name'], squares=[w, d], bin_high=r1(bb[5]))
     own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4) / 7 - .001)      # a drawer of u units is 7 u + 4 mm high inside, less the grid; bins of u units fit
@@ -185,13 +194,13 @@ def run(folder):
                 if hits(big['solid'].translate(mv), b) < .5: same.append('%s in the place of %s' % (big['name'], a['name'])); break
         R['bigger_also_fits'] = same
     # labels
-    R['labels'] = [dict(text=l['text'], **seen(l['at'], l['room'], allH, mp, l['at'][2])) for l in c.get('labels', [])]
+    R['labels'] = [dict(text=l['text'], **name_under(l, T, HT, near, mp)) if 'under' in l else dict(text=l['text'], **seen(l['at'], l['room'], allH, mp, l['at'][2])) for l in c.get('labels', [])]
     if c['text'] is not None and c.get('labels'):
         z = {round(l['at'][2], 2) for l in c['labels']}; hs = []; st = []
-        for l in c['labels']:
+        for l, out in zip(c['labels'], R['labels']):
             x, y, zz = l['at']; a, k = l['room']; k2 = max(k, 5); s = (c['text'] ^ M.Manifold.cube((a + 2, k2 + 2, 2)).translate((x - a / 2 - 1, y - k2 / 2 - 1, zz - .5))); s = s.slice(zz + .2)
             if s.is_empty(): continue
-            g = s.decompose(); h = max(p.bounds()[3] - p.bounds()[1] for p in g); hs.append(h); lost = next((v for v in (.3, .4, .5, .6, .8, 1.) if s.offset(-v / 2, M.JoinType.Round).area() < .12 * s.area()), 1.2); st.append(lost)
+            g = s.decompose(); side = l.get('turn', 0) % 180 == 90; h = max(p.bounds()[2] - p.bounds()[0] if side else p.bounds()[3] - p.bounds()[1] for p in g); hs.append(h); lost = next((v for v in (.3, .4, .5, .6, .8, 1.) if s.offset(-v / 2, M.JoinType.Round).area() < .12 * s.area()), 1.2); st.append(lost); out['letter_mm'] = r1(h, 1); out['line_mm'] = lost
         R['letters'] = dict(lowest_mm=r1(min(hs), 1), thinnest_line_mm=r1(min(st), 2)) if hs else None
     # places a cloth over a finger does not reach
     f, st = ball(16, .8); zz = nd.grey_dilation(HB, footprint=f, structure=st, mode='constant', cval=-99); in_ = nd.binary_erosion(HB > 0, iterations=3); low = in_ & (HB < bb[5] - 2); cl = nd.grey_erosion(zz, footprint=f, structure=-st * 0 + st, mode='nearest') if low.any() else zz
@@ -215,7 +224,7 @@ def gates(R, c):
     g['stays in'] = ['%s gets out at %s m/s, when it has risen %s mm' % (q['name'], q['leaves_at_m_s'], min(q['fence']['front'], q['fence']['back'])) for q in L if 'fence' in q and q['leaves_at_m_s'] < .3]
     g['stays over its squares'] = ['%s sticks out %s mm at the %s' % (n, v, k) for n, k, v in R['sticks_out']]
     g['no sharp edges'] = [] if R['edges']['sharp_mm'] < max(20, .05 * R['edges']['rims_mm']) else ['%s mm of unbroken edge, at heights %s' % (R['edges']['sharp_mm'], R['edges']['at_heights'])]
-    g['labels seen'] = ['"%s" is hidden: %d %% seen from above, %d %% from the front' % (l['text'], 100 * l['above'], 100 * l['from30']) for l in R['labels'] if max(l['above'], l['from30']) < .6]
+    g['labels seen'] = ['"%s" is hidden: %d %% seen from above, %d %% from the front' % (l['text'], 100 * l['above'], 100 * l['from30']) for l in R['labels'] if max(l['above'], l['from30']) < .6] + ['"%s" lies under its thing: %s' % (l['text'], m) for l in R['labels'] if l.get('under') for bad, m in ((l.get('thing_seen', 1) < .6, 'the thing itself is hidden'), (l.get('twins'), 'it looks like %s, only a name that is always seen tells them apart' % ', '.join(l.get('twins') or [])), (l.get('letter_mm', 9) < 3.95, 'letters only %s mm high, 4 is the least' % l.get('letter_mm')), (l.get('line_mm', 9) < .8, 'lines only %s mm wide, 0.8 is the least' % l.get('line_mm'))) if bad]
     R['gates'] = {k: v[:4] + (['and %d more' % (len(v) - 4)] if len(v) > 4 else []) for k, v in g.items()}
 
 def short(R):

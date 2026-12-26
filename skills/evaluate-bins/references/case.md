@@ -21,4 +21,5 @@
   - `fixed: true`: only in the way (the pile under the top fork).
   - `tip`: for a thing that is pressed at one end so that the other end comes up: `{"about": [x, y, z], "axis": "x", "angle": -18, "press": [x, y]}`. The check turns it in five steps, looks for collisions, tests whether a finger reaches `press`, and measures the pinch in the tipped position.
 - `labels`: the words that belong to things or to the whole bin; `room` is the width and depth of the place the text has.
+  - `under`: the number of the thing it lies under, for a name that is read when its thing is gone. It passes if the thing itself lies open, 60 % of the name is seen with that thing out and all others in, letters are 4 or higher with lines of 0.8, and no other thing in the bin has the same size (within 3). `turn`: 90 if it reads along the thing. Test: `scripts/names_under_test.py`.
 - `label_per_thing`: true if every place has its own label.

@@ -49,8 +49,8 @@ function bn_defaults(kind) =
     kind == "rounds" ? [["d", 14.5], ["high", 50.5], ["count", 0], ["sides", 0], ["way", "stand"], ["hold", 0], ["gap", 1.4], ["strip", 7.6]] :
     kind == "upright" ? [["wide", 64], ["high", 89], ["thick", 18], ["count", 4], ["lean", 10], ["hold", 0], ["strip", 7.6]] :
     kind == "rolls" ? [["d", 53], ["wide", 19], ["count", 3], ["strip", 7.6]] :
-    // ["rect", a, b, high] ["round", d, high] ["profile", [[from the end, width], ...], high] (or [from the end, width, how much of it is right of a straight line along the thing]), each with a label after that if wanted; ["at", x, y, turn, shape] to place one yourself
-    [["shapes", [["rect", 60, 40, 12], ["round", 30, 10]]], ["fingers", 1]];
+    // ["rect", a, b, high] ["round", d, high] ["profile", [[from the end, width], ...], high] (or [from the end, width, where it ends on the right, counted from a straight line along the thing]), each with a label after that if wanted; ["at", x, y, turn, shape] to place one yourself
+    [["shapes", [["rect", 60, 40, 12], ["round", 30, 10]]], ["fingers", 1], ["strip", 0]];      // strip: 0: a name lies under its thing, else in front of it
 bn_common = [["strip", 11], ["labels", []], ["play", 0], ["light", 0], ["lip", 0], ["front", ""]];       // strip: depth of the label ledge, 0: none; play: added to every clearance; light: 1: hollow feet, open from above (bins of bn_can_light with a foot): less plastic, but no flat floor
 bn_can_light = concat(["plain", "lanes", "tools", "wrenches", "knives"]);
 function bn_find(L, k, i = 0) = i >= len(L) ? -1 : L[i][0] == k ? i : bn_find(L, k, i + 1);
@@ -289,8 +289,8 @@ function bn_plan_rolls(P, B, h) = let (kind = "rolls", d = bn_get(kind, P, "d"),
 
 // ---------------------------------------------------------------- things in their own shape, placed in rows by themselves or by hand
 function bn_sh(q) = q[0] == "at" ? q[4] : q;
-// a long tool's outline is measured from a straight line along it: how far it goes to the left and to the right of it
-function bn_sh_r(p) = len(p) > 2 ? min(p[1], p[2]) : p[1] / 2;
+// a long tool's outline is measured from a straight line along it: how far it goes to the left and to the right of it (less than 0: it lies all on the other side)
+function bn_sh_r(p) = len(p) > 2 ? p[2] : p[1] / 2;
 function bn_sh_l(p) = p[1] - bn_sh_r(p);
 function bn_sh_lr(s) = [bn_most([for (p = s[1]) bn_sh_l(p)]), bn_most([for (p = s[1]) bn_sh_r(p)])];
 function bn_sh_size(q) = let (s = bn_sh(q)) s[0] == "rect" ? [s[1], s[2], s[3]] : s[0] == "round" ? [s[1], s[1], s[2]] : let (m = bn_sh_lr(s)) [m[0] + m[1], s[1][len(s[1]) - 1][0] - s[1][0][0], s[2]];
@@ -301,43 +301,67 @@ function bn_sh_outline(q, o) = let (s = bn_sh(q), z = bn_sh_size(q), x = z[0] / 
     : let (m = len(s[1]), M = bn_sh_lr(s), c = (M[1] - M[0]) / 2, y0 = s[1][0][0] + z[1] / 2) concat([for (i = [0 : m - 1]) [bn_sh_r(s[1][i]) - c + o, s[1][i][0] - y0 + (i == 0 ? -o : i == m - 1 ? o : 0)]], [for (i = [m - 1 : -1 : 0]) [-bn_sh_l(s[1][i]) - c - o, s[1][i][0] - y0 + (i == 0 ? -o : i == m - 1 ? o : 0)]]);
 // Every thing lies on a low bed of its own shape, inside a low wall that follows its outline. All around is open floor: that is the room for the hand. At the balance point wall and bed open down to the floor,
 // so that thumb and finger get beside and under the thing
-bn_sh_gap = 5;                          // between two things that share one wall
+bn_sh_gap = 5.08;                        // between two things that share one wall
 bn_bay = 19;                            // beside a thing where it is taken. Two neighbors share the room between them: only one hand is there at a time
 bn_nest_w = 2.4;                        // how thick the wall is
 bn_nest_low = 4;                        // the bin's own sides: as low as this
+function bn_nest_flat(r) = max(0.45 * r, r - 8);                  // half of an opening is this wide on the floor; to its ends wall and bed rise in a soft slope
 function bn_sh_play(P) = 1 + bn_get("trace", P, "play") / 2;       // on each side: sizes are taken with a ruler
-function bn_sh_lift(z) = bn_up(bn_clamp(12 - z, 2, 5));             // the bed: higher under thin things
-function bn_sh_wall(z) = bn_up(bn_clamp(0.6 * z, 4.6, max(14, z / 3)));
+function bn_sh_lift(z) = z >= 20 ? 1 : bn_up(bn_clamp(12 - z, 2, 5));             // the bed: higher under thin things
+// the lowest drawer for a bin that is t high over its floor, in steps of 7: inside it is 4 higher than its steps, and its cover (the next drawer) 1.4 higher still
+function bn_units(t) = max(1, ceil((t + bn_floor - 4) / 7 - 0.001));
+function bn_drawer(L) = bn_units(max(L[0], L[5]));                // L: a plan
+// the wall over the bed: 0.85 of the thing, and more than the air over it in that drawer, so that it keeps its place when the cabinet is tipped. air: that air
+function bn_sh_wall(z, air) = bn_up(bn_clamp(max(0.85 * z, min(z, air + 0.6)), 6, max(14, z / 3)));
 // where a thing is taken: [how far from its near end, half as much as opens, left and right of the middle of its room there]
-function bn_sh_grip(q) = let (s = bn_sh(q), z = bn_sh_size(q), l = max(z[0], z[1]), r = bn_clamp(0.36 * l, 8, 17)) s[0] != "profile" ? [z[1] / 2, r, z[0] / 2, z[0] / 2]
+function bn_sh_grip(q) = let (s = bn_sh(q), z = bn_sh_size(q), l = max(z[0], z[1]), r = bn_clamp(0.36 * l, bn_clamp(l / 2, 8, 10), 19)) s[0] != "profile" ? [z[1] / 2, r, z[0] / 2, z[0] / 2]
     : let (p = s[1], n = len(p), A = [for (i = [0 : n - 2]) let (d = p[i + 1][0] - p[i][0], a = p[i][1], b = p[i + 1][1]) [d * (a + b) / 2, d * (a + b) / 2 * (p[i][0] - p[0][0] + (a + b > 0 ? d * (a + 2 * b) / (3 * (a + b)) : 0))]], t = bn_sum([for (a = A) a[0]], n - 1),
         y = bn_clamp(t > 0 ? bn_sum([for (a = A) a[1]], n - 1) / t : z[1] / 2, min(r + 3, z[1] / 2), max(z[1] - r - 3, z[1] / 2)), M = bn_sh_lr(s), c = (M[1] - M[0]) / 2, L = [for (e = p) [e[0] - p[0][0], bn_sh_l(e), bn_sh_r(e)]], Y = [for (d = [-0.55, 0, 0.55]) bn_clamp(y + d * r, 0.01, z[1])])
         [y, r, bn_most([for (d = Y) bn_look(L, d, 1)]) + c, bn_most([for (d = Y) bn_look(L, d, 2)]) - c];
 // free room a thing needs on its [left, right]: where it is narrow at the grip, some of it is inside its own room
 function bn_sh_side(q, f) = let (z = bn_sh_size(q), g = bn_sh_grip(q)) f && z[0] <= z[1] ? [max(bn_sh_gap, bn_bay - z[0] / 2 + g[2]), max(bn_sh_gap, bn_bay - z[0] / 2 + g[3])] : [bn_sh_gap, bn_sh_gap];
-function bn_sh_front(q, f, t) = let (z = bn_sh_size(q)) max(f && z[0] > z[1] ? bn_bay : bn_sh_gap, t && bn_sh_text(q) != "" ? 10.4 : 0);       // t: with words in front of it
+// its name stands in front of it: if wanted (t), or if the letters would get smaller than 4 under it
+function bn_sh_before(q, f, t) = let (e = bn_sh_name(q, f)) bn_sh_text(q) != "" && (t || bn_sh_est(len(bn_sh_text(q)), e[3], e[4]) < 4.2);
+function bn_sh_front(q, f, t) = let (z = bn_sh_size(q)) max(f && z[0] > z[1] ? bn_bay : bn_sh_gap, bn_sh_before(q, f, t) ? 10.4 : 0);
+function bn_sh_more(q, f, t) = bn_sh_before(q, f, t) ? 5.6 : 0;                 // and behind another thing, whose wall must not hide them
 function bn_sh_back(q, f) = let (z = bn_sh_size(q)) f && z[0] > z[1] ? bn_bay : bn_sh_gap;
 // Things stand side by side; short ones share a column, one behind the other, as long as the longest thing's squares have room for them.
 // a column: [first, how many, width, room on the left, on the right, front to back, [middle of each thing from its front]]
-function bn_sh_cols(Z, f, t) = let (n = len(Z), S = [for (q = Z) bn_sh_size(q)], F = [for (q = Z) bn_sh_front(q, f, t)], K = [for (q = Z) bn_sh_back(q, f)], E = [for (q = Z) bn_sh_side(q, f)], U = [for (i = [0 : 1 : n - 1]) S[i][1] + max(K[i], i + 1 < n ? F[i + 1] : 0)], most = bn_most([for (i = [0 : 1 : n - 1]) F[i] + S[i][1] + K[i]]))
+function bn_sh_cols(Z, f, t) = let (n = len(Z), S = [for (q = Z) bn_sh_size(q)], F = [for (q = Z) bn_sh_front(q, f, t)], K = [for (q = Z) bn_sh_back(q, f)], E = [for (q = Z) bn_sh_side(q, f)], U = [for (i = [0 : 1 : n - 1]) S[i][1] + (i + 1 < n ? max(max(K[i], F[i + 1]) + (K[i] >= bn_bay || F[i + 1] >= bn_bay ? bn_nest_w + 1 : 0), F[i + 1] + bn_sh_more(Z[i + 1], f, t)) : K[i])], most = bn_most([for (i = [0 : 1 : n - 1]) F[i] + S[i][1] + K[i]]))
     [for (r = bn_rows(U, ceil((most + 0.9) / 42) * 42 - 0.9 - bn_most(F) + 0.01)) let (a = r[0], b = a + r[1] - 1, w = bn_most([for (i = [a : b]) S[i][0]])) [a, r[1], w, bn_most([for (i = [a : b]) E[i][0] + S[i][0] / 2]) - w / 2, bn_most([for (i = [a : b]) E[i][1] + S[i][0] / 2]) - w / 2,
         F[a] + bn_sum([for (i = [a : b]) U[i]], r[1] - 1) + S[b][1] + K[b], [for (i = [a : b]) F[a] + bn_sum([for (k = [a : b]) U[k]], i - a) + S[i][1] / 2]]];
 // rows of columns: [first, how many, front to back, [from one column's left edge to the next one's], room on the left, all that is needed from left to right]
 function bn_trace_rows(C, W) = let (n = len(C), Q = [for (i = [0 : 1 : n - 1]) C[i][2] + max(C[i][4], i + 1 < n ? C[i + 1][3] : 0)], R = bn_rows(Q, W - bn_most([for (c = C) c[3]])))
     [for (r = R) let (a = r[0], b = a + r[1] - 1) [a, r[1], bn_most([for (i = [a : b]) C[i][5]]), [for (i = [a : b]) Q[i]], C[a][3], C[a][3] + bn_sum([for (i = [a : b]) Q[i]], r[1] - 1) + C[b][2] + C[b][4]]];
+// Where a name lies under its thing, read when the thing is gone: [middle x, y (from the middle of its room), 0: on the floor of the opening, 1: in a sunken field of the bed, room along the name, across it, turn]
+// (raised letters are 0.4 high: on the bed they would lift the thing.) Upright if its letters get 4.5 high, else along the thing where there is most room
+function bn_sh_est(n, l, b) = min(7, b, l / (0.8 * max(n, 1)));             // about how high n letters get
+function bn_sh_spot(m, y0, y1, l, r, n) = let (a = y1 - y0 - 5, w = l + r - 5, x = (r - l) / 2, y = (y0 + y1) / 2 - m) [[x, y, 1, w, a, 0], [x, y, 1, a, w, 90]];
+function bn_sh_name(q, f) = let (s = bn_sh(q), z = bn_sh_size(q), k = bn_sh_grip(q), long = z[0] <= z[1], n = len(bn_sh_text(q)), m = z[1] / 2, r = k[1], p = s[0] == "profile", M = p ? bn_sh_lr(s) : [], c = p ? (M[1] - M[0]) / 2 : 0,
+        open = !f ? [] : [long ? [(k[3] - k[2]) / 2, k[0] - m, 0, k[2] + k[3] - 2, 2 * bn_nest_flat(r) - 3, 0] : [0, 0, 0, 2 * bn_nest_flat(r) - 3, z[1] - 2, 0]],
+        Y = !f ? [[0, z[1]]] : long ? [[0, k[0] - r], [k[0] + r, z[1]]] : [],
+        // (over a stretch of a long tool: as narrow as it gets there)
+        bed = s[0] == "round" ? (f ? [] : bn_sh_spot(m, 0.15 * z[1], 0.85 * z[1], 0.35 * z[0], 0.35 * z[0], n)) : [for (e = Y) if (e[1] - e[0] > 9) each let (T = p ? concat([for (v = e) let (L = [for (g = s[1]) [g[0] - s[1][0][0], bn_sh_l(g), bn_sh_r(g)]], v1 = bn_clamp(v, 0.01, z[1])) [bn_look(L, v1, 1) + c, bn_look(L, v1, 2) - c]], [for (g = s[1]) if (g[0] - s[1][0][0] > e[0] && g[0] - s[1][0][0] < e[1]) [bn_sh_l(g) + c, bn_sh_r(g) - c]]) : [[z[0] / 2, z[0] / 2]])
+            bn_sh_spot(m, e[0], e[1], min([for (t = T) t[0]]), min([for (t = T) t[1]]), n)],
+        wide = f && !long && s[0] == "rect" ? [for (v = [-1, 1]) let (x = v * (z[0] / 2 + r) / 2, w = z[0] / 2 - r - 5) each [[x, 0, 1, w, z[1] - 5, 0], [x, 0, 1, z[1] - 5, w, 90]]] : [],
+        C = [for (e = concat(open, bed, wide)) if (e[3] > 0 && e[4] > 0) e], up = [for (e = C) if (e[5] == 0 && bn_sh_est(n, e[3], e[4]) >= 4.5) e], A = len(up) > 0 ? up : C, E = [for (e = A) bn_sh_est(n, e[3], e[4])], t = bn_most(E))
+    len(A) == 0 ? [0, 0, 0, z[0], z[1], 0] : [for (i = [0 : len(A) - 1]) if (E[i] == t) A[i]][0];
+// its sunken field, as big as the letters want: [along, across]
+function bn_sh_field(e, n) = let (s = bn_sh_est(n, e[3], e[4])) [min(e[3], 0.85 * n * s + 3) + 1.6, min(e[4], s + 2.4) + 1];
 // (front and back need 1 less at the bin's own sides, where a wall is already)
 function bn_plan_trace(P, B, h) = let (kind = "trace", S = bn_get(kind, P, "shapes"), own = [for (q = S) if (q[0] == "at") q], Z = [for (q = S) if (q[0] != "at") q], f = bn_get(kind, P, "fingers") > 0, words = bn_get(kind, P, "strip") > 0, o = bn_sh_play(P), W = B[2] - B[0], D = B[3] - B[1] + 2, C = bn_sh_cols(Z, f, words), R = bn_trace_rows(C, W), m = len(R), need = bn_sum([for (r = R) r[2]], m), g = m > 0 ? max(0, (D - need) / (m + 1)) : 0,
         A = concat([for (j = [0 : 1 : m - 1]) each let (r = R[j], x = max(0, W - r[5]) / (r[1] + 1), y = B[1] - 1 + g * (j + 1) + bn_sum([for (r = R) r[2]], j)) [for (k = [0 : r[1] - 1]) each let (c = C[r[0] + k]) [for (i = [0 : c[1] - 1]) [Z[c[0] + i], [B[0] + x * (k + 1) + r[4] + bn_sum(r[3], k) + c[2] / 2, y + (r[2] - c[5]) / 2 + c[6][i]], 0]]]], [for (q = own) [q, [B[0] + q[1], B[1] + q[2]], q[3]]]),
         // the farthest that things placed by hand reach
         far = [for (i = [0, 1]) bn_most([for (q = own) each [for (p = bn_sh_outline(q, o + bn_nest_w)) q[i + 1] + bn_turn(p, q[3])[i]]])],
-        n = len(A), lift = [for (a = A) bn_sh_lift(bn_sh_size(a[0])[2])], tops = [for (i = [0 : n - 1]) bn_up(min(h, lift[i] + bn_sh_wall(bn_sh_size(A[i][0])[2])))], hb = max(bn_nest_low, bn_most(tops)), high = bn_most([for (i = [0 : n - 1]) lift[i] + bn_sh_size(A[i][0])[2]]) + 0.1,
+        n = len(A), lift = [for (a = A) bn_sh_lift(bn_sh_size(a[0])[2])], high = bn_most([for (i = [0 : n - 1]) lift[i] + bn_sh_size(A[i][0])[2]]) + 0.1, over = 7 * bn_units(high) + 5.4 - bn_floor,
+        tops = [for (i = [0 : n - 1]) let (z = bn_sh_size(A[i][0])[2]) bn_up(min(h, lift[i] + bn_sh_wall(z, over - lift[i] - z)))], hb = max(bn_nest_low, bn_most(tops)),
+        names = [for (i = [0 : n - 1]) if (bn_sh_text(A[i][0]) != "" && !bn_sh_before(A[i][0], f, words)) let (a = A[i], e = bn_sh_name(a[0], f)) [i, e, a[1] + bn_turn([e[0], e[1]], a[2]), a[2] + e[5], lift[i] - 0.6]],
         side = bn_get(kind, P, "lip") > 0 || bn_get(kind, P, "front") != "" ? hb : min(hb, bn_nest_low))
     [hb, concat([["cell", B, 0, 2.6, 1.2, 0]], side < hb ? [["low", side]] : []),
         [["nest", [for (i = [0 : n - 1]) [[for (p = bn_sh_outline(A[i][0], o)) A[i][1] + bn_turn(p, A[i][2])], min(lift[i], tops[i]), tops[i]]],
-            f ? [for (i = [0 : n - 1]) let (a = A[i], z = bn_sh_size(a[0]), k = bn_sh_grip(a[0]), long = z[0] <= z[1], c = long ? [(k[3] - k[2]) / 2, k[0] - z[1] / 2] : [0, 0]) [a[1] + bn_turn(c, a[2]), k[1], (long ? (k[2] + k[3]) / 2 : z[1] / 2) + o + bn_nest_w + 1, a[2] + (long ? 0 : 90)]] : [], B]],
-        words ? [for (i = [0 : n - 1]) let (a = A[i], z = bn_sh_size(a[0]), t = bn_sh_text(a[0])) if (t != "") [a[1][0], a[1][1] - z[1] / 2 - o - bn_nest_w - 3.6, 0, z[0] + 8, 5, t, 0, i]] :
-            // no words in front: on the floor of the opening under the thing (its bed is 2 to 5 higher), read when it is gone
-            f ? [for (i = [0 : n - 1]) let (a = A[i], z = bn_sh_size(a[0]), k = bn_sh_grip(a[0]), t = bn_sh_text(a[0]), long = z[0] <= z[1], c = long ? [(k[3] - k[2]) / 2, k[0] - z[1] / 2] : [0, 0], p = a[1] + bn_turn(c, a[2])) if (t != "") let (u = a[2] + (long ? 0 : 90), l = (long ? k[2] + k[3] : z[1]) - 2, y = 0.9 * k[1] - 3) [p[0], p[1], 0, u == 0 ? l : y, u == 0 ? y : l, t, u, i]] : [],
+            f ? [for (i = [0 : n - 1]) let (a = A[i], z = bn_sh_size(a[0]), k = bn_sh_grip(a[0]), long = z[0] <= z[1], c = long ? [(k[3] - k[2]) / 2, k[0] - z[1] / 2] : [0, 0]) [a[1] + bn_turn(c, a[2]), k[1], (long ? (k[2] + k[3]) / 2 : z[1] / 2) + o + bn_nest_w + 1, a[2] + (long ? 0 : 90)]] : [], B, [for (v = names) if (v[1][2] == 1) let (g = bn_sh_field(v[1], len(bn_sh_text(A[v[0]][0])))) [v[2], g[0], g[1], v[3], v[4]]]]],
+        concat([for (i = [0 : n - 1]) let (a = A[i], z = bn_sh_size(a[0]), t = bn_sh_text(a[0])) if (bn_sh_before(a[0], f, words)) [a[1][0], a[1][1] - z[1] / 2 - o - bn_nest_w - 3.6, 0, z[0] + (f && z[0] <= z[1] ? 16 : 8), 5, t, 0, i]],
+            [for (v = names) let (e = v[1], t = bn_sh_text(A[v[0]][0]), g = e[2] == 1 ? bn_sh_field(e, len(t)) - [1.6, 1] : [e[3], e[4]]) [v[2][0], v[2][1], e[2] == 1 ? v[4] : 0, v[3] == 0 ? g[0] : g[1], v[3] == 0 ? g[1] : g[0], t, v[3], v[0]]]),
         [for (i = [0 : n - 1]) let (a = A[i], z = bn_sh_size(a[0]), y = min(lift[i], tops[i]) + 0.1) bn_sh(a[0])[0] == "round" ? ["cyl", a[1][0], a[1][1], y, z[0], z[2], 0] : ["poly", [for (p = bn_sh_outline(a[0], 0)) a[1] + bn_turn(p, a[2])], y, z[2]]], high,
         concat(max(need, far[1] + 2) > D ? [["deep", max(need, far[1] + 2), D]] : [], let (w = max(far[0], bn_most([for (r = R) r[5]]))) w > W ? [["wide", w, W]] : [], high > h ? [["high", high, h]] : [])];
 

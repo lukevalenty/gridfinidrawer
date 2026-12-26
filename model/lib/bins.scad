@@ -102,18 +102,19 @@ module bn_seat(x, y, hw, z, top, a) { w = hw / cos(a); t = 1.8; module side(h, b
         translate([0, 2.6, 0]) rotate([-90, 0, 0]) linear_extrude(20) scale([1, -1]) { offset(r = 3, $fn = 24) offset(delta = -3) translate([-w / 2, z]) square([w, 60]); polygon([[-w / 2 - 0.9, z + 5.1], [w / 2 + 0.9, z + 5.1], [w / 2, z + 3.6], [-w / 2, z + 3.6]]); } } }
 // a smooth bump across the floor
 module bn_bar(x0, x1, y, h) translate([x0 - 0.3, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 0.6) { r = min(2.6, 0.45 * h + 0.6); hull() { translate([0, h - r]) circle(r = r, $fn = 48); translate([-h - 1, -0.3]) square([2 * h + 2, 0.3]); } }
-// low walls that follow the outlines of things, each with a bed; N: [[outline, height of the bed, top], ...], G: where a hand comes in, down to the floor. All edges are broken
-module bn_nest(N, G, B) { l = 1; T = max([for (n = N) n[2]]); low = min([for (n = N) n[2]]); s = 24;
+// low walls that follow the outlines of things, each with a bed; N: [[outline, height of the bed, top], ...], G: where a hand comes in, down to the floor, F: sunken fields for names [middle, along, across, turn, height].
+// All edges are broken; a round foot outside, so that a wall's free end takes a knock
+module bn_nest(N, G, B, F = []) { l = 1; T = max([for (n = N) n[2]]); low = min([for (n = N) n[2]]); s = 24;
     module inside(n) offset(r = 1, $fn = s) offset(r = -1, $fn = s) offset(r = -5, $fn = s) offset(r = 5, $fn = s) polygon(n[0]);
     module frame() difference() { polygon(bn_rect(bn_in(B, -9), 1)); polygon(bn_rect(B, 2.6)); }
     module at(z, h) translate([0, 0, z]) linear_extrude(h) children();
-    module gate(down) for (g = G) translate([g[0][0], g[0][1], 0]) rotate([0, 0, g[3]]) translate([g[2], 0, -down - 0.1]) rotate([90, 0, -90]) linear_extrude(2 * g[2]) { f = g[1] * 0.45; r = g[1] - f; polygon(concat([[-g[1], T + 9]], [for (i = [0 : 12]) [-g[1] + r * i / 12, (T + 0.12) * (1 + cos(15 * i)) / 2 - 0.001 * i]], [for (i = [0 : 12]) [f + r * i / 12, (T + 0.12) * (1 - cos(15 * i)) / 2 - 0.001 * (12 - i)]], [[g[1], T + 9]])); }
-    module walls(e) difference() { union() { for (n = N) { at(-0.3, n[2] - l + 0.3) offset(r = bn_nest_w - e, $fn = s) inside(n); for (i = [1 : 5]) at(n[2] - l + (i - 1) * 0.2 - 0.05, 0.25) offset(r = bn_nest_w - max(e, [0, 0, 0.1, 0.25, 0.5][i - 1]), $fn = s) inside(n); }
+    module gate(down) for (g = G) translate([g[0][0], g[0][1], 0]) rotate([0, 0, g[3]]) translate([g[2], 0, -down - 0.1]) rotate([90, 0, -90]) linear_extrude(2 * g[2]) { f = bn_nest_flat(g[1]); r = g[1] - f; polygon(concat([[-g[1], T + 9]], [for (i = [0 : 12]) [-g[1] + r * i / 12, (T + 0.12) * (1 + cos(15 * i)) / 2 - 0.001 * i]], [for (i = [0 : 12]) [f + r * i / 12, (T + 0.12) * (1 - cos(15 * i)) / 2 - 0.001 * (12 - i)]], [[g[1], T + 9]])); }
+    module walls(e) difference() { union() { for (n = N) { at(-0.3, n[2] - l + 0.3) offset(r = bn_nest_w - e, $fn = s) inside(n); if (e == 0) for (i = [0 : 3]) at(-0.3, 0.52 + 0.2 * i) offset(r = bn_nest_w + [0.83, 0.53, 0.3, 0.13][i], $fn = s) inside(n); for (i = [1 : 5]) at(n[2] - l + (i - 1) * 0.2 - 0.05, 0.25) offset(r = bn_nest_w - max(e, [0, 0, 0.1, 0.25, 0.5][i - 1]), $fn = s) inside(n); }
             // no narrow slits, neither between two walls nor beside the bin's side
             if (e == 0) for (q = [[1.1, 0.07], [0.7, 0.4]]) at(-0.3, low - q[0]) offset(delta = -q[1]) intersection() { offset(r = -2.2, $fn = s) offset(r = 2.2, $fn = s) { frame(); for (n = N) offset(r = bn_nest_w, $fn = s) inside(n); } offset(delta = 0.3) polygon(bn_rect(B, 2.6)); for (n = N) offset(r = bn_nest_w + 2, $fn = s) inside(n); } }
         for (n = N) { at(n[1] - e, 99) offset(r = e, $fn = s) inside(n); for (i = [1 : 5]) at(n[2] - l + (i - 1) * 0.2, 99) offset(r = i * 0.2, $fn = s) inside(n); } }
-    for (e = [[0, 0.4], [0.17, 0.2], [0.35, 0]]) difference() { walls(e[0]); gate(e[1]); } }
-module bn_add(a) { k = a[0]; if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]); else if (k == "nest") bn_nest(a[1], a[2], a[3]);
+    for (e = [[0, 0.4], [0.17, 0.2], [0.35, 0]]) difference() { walls(e[0]); gate(e[1]); for (g = F, i = [0, 1]) translate([g[0][0], g[0][1], g[4] + 0.4 * i]) rotate(g[3]) linear_extrude(9) offset(r = 1.5 + 0.2 * i, $fn = s) square([g[1] - 3, g[2] - 3], center = true); } }
+module bn_add(a) { k = a[0]; if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]); else if (k == "nest") bn_nest(a[1], a[2], a[3], a[4]);
     else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
 
 // ---- words and symbols
