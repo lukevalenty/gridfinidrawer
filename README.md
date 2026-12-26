@@ -14,6 +14,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
 - Drawer slides with stops, and levers to take a drawer out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
+- [Take a picture of all your things](#take-a-picture-get-it-organized), and get a storage system planned around them, with room to grow (experimental).
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
@@ -45,6 +46,28 @@ These are in the configurator, but no good test print is on record yet. They may
 If you print one of them, please [tell us how it went](#reporting-a-problem). The list is kept in one table, `configurator/experimental.js`.
 
 ![A carry case with a handle, a lock bar, and fold-out pulls](docs/images/carry-case.jpg)
+
+## Take a picture. Get it organized.
+
+Photograph all your things, and get a storage system planned around them: which cabinets, which drawer for what, and a bin made to measure for each thing, with room to grow. You get a link that opens the finished design in 3D, ready to change and print. (Experimental.)
+
+You need an assistant that can see pictures and run Node, such as Claude Code. Tell it:
+
+> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and help me organize my things.
+
+The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: give its bed size if it is not from Bambu Lab.
+
+Many things at once? Spread them on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
+
+So far it has only been tried with computer-made pictures, and the bins are not test-printed. Check the numbered photos it shows you, measure the heights it asks for, and print the small test first.
+
+To keep the skill in Claude Code:
+
+```sh
+git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer ~/gridfinidrawer
+mkdir -p ~/.claude/skills
+ln -s ~/gridfinidrawer/skills/organize-from-photos ~/.claude/skills/
+```
 
 ## Printing
 
@@ -96,7 +119,7 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 | `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
 | `docs/` | Pictures, and the sizes of household things the bins are made for |
 
-## With an AI assistant
+## Let an assistant write the settings
 
 An assistant can design a cabinet, or several that stand together, and answer with a link. Give it the [guide for AI assistants](https://lukevalenty.github.io/gridfinidrawer/llms.txt) and tell it which printer you have, what you want to keep, and how much room there is. The settings stand in the link in plain words:
 
@@ -113,26 +136,6 @@ node tools/cabinet.js sizes --printer P1S
 ```
 
 `configurator/agents.mjs` writes the guide from the page's own tables. `build.sh` runs it, and a test fails if the guide is out of date or one of its examples does not work.
-
-### From photos to drawers (experimental)
-
-Take pictures of the things you want to organize. An assistant that can see pictures and run Node finds the things in them, works out the sizes, and plans the cabinets, drawers and Gridfinity bins, with room to grow. Tell it:
-
-> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and help me organize my things.
-
-The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: give its bed size if it is not from Bambu Lab.
-
-Many things at once? Spread them on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
-
-So far it has only been tried with computer-made pictures, and the bins are not test-printed. Check the numbered photos it shows you, measure the heights it asks for, and print the small test first.
-
-To keep the skill in Claude Code:
-
-```sh
-git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer ~/gridfinidrawer
-mkdir -p ~/.claude/skills
-ln -s ~/gridfinidrawer/skills/organize-from-photos ~/.claude/skills/
-```
 
 ## Share links
 
