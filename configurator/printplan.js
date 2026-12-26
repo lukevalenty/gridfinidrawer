@@ -38,7 +38,7 @@ function lookSettings(l, get) {
   return { assembly_marks: names !== 'none', joint_marks: names === 'color' ? 'color' : 'engraved', lever_marks: m.lever && !l.symbols ? 'color' : 'none', ...(l.symbols && m.lock ? { lock_marks: l.symbols } : {}) };
 }
 // what the shape of the parts depends on: every setting but those of the picture, and which parts there are
-const shape = plan => JSON.stringify([G.params.filter(p => Labels.of(p).group !== 'view').map(p => G.value(p.name)), plan.map(e => [partId(e), (e.subs || []).map(s => s.part)])]);
+const shape = plan => JSON.stringify([G.params.filter(p => Labels.of(p).group !== 'view').map(p => G.value(p.name)), plan.map(e => [partId(e), (e.subs || []).map(s => s.part)]), G.onBack()]);
 let made = { key: null, meshes: null, feats: null, hardware: [] }, cut = { key: null }, making = null;      // the last design, and the same in the look of a suggestion
 const markOf = s => /_(jmarks|names)$/.test(s.part) ? { words: true } : /_lever$/.test(s.part) ? { words: false, use: 'lever' } : /^lock_(top|bar)_marks$/.test(s.part) ? { words: false, use: 'lock' } : { words: false };
 function planParts(plan) {
@@ -322,7 +322,7 @@ function alike(a, b) {
   if (a.length !== b.length) return false;
   for (let n = 0; n < a.length; n += 18) {
     const R = Math.hypot(a[n], a[n + 1], a[n + 2]) / 2 + 1, vol = Math.abs(a[n + 3]) + 1, area = a[n + 4] + 1, near = (i, s) => Math.abs(a[n + i] - b[n + i]) <= s;
-    if (![0, 1, 2].every(i => near(i, 0.01)) || !near(3, 2e-5 * vol) || !near(4, 1e-4 * area) || ![5, 6, 7].every(i => near(i, 2e-5 * vol * R)) || ![8, 9, 10, 11, 12, 13].every(i => near(i, 4e-5 * vol * R * R)) || ![14, 15, 16].every(i => near(i, 1e-4 * area * R)) || !near(17, 2e-4 * area * R * R)) return false;
+    if (![0, 1, 2].every(i => near(i, 0.01)) || !near(3, Math.min(2e-5 * vol, 0.4)) || !near(4, 1e-4 * area) || ![5, 6, 7].every(i => near(i, 2e-5 * vol * R)) || ![8, 9, 10, 11, 12, 13].every(i => near(i, 4e-5 * vol * R * R)) || ![14, 15, 16].every(i => near(i, 1e-4 * area * R)) || !near(17, 2e-4 * area * R * R)) return false;
   }
   return true;
 }
@@ -338,10 +338,11 @@ function gather(job, all) {
   const parts = [], sets = [], twins = new Map(); for (const i of job.items) twins.set(i.name, (twins.get(i.name) || 0) + 1);
   const seen = new Map(), names = new Map(job.items.map(i => { const n = (seen.get(i.name) || 0) + 1; seen.set(i.name, n); return [i.id, twins.get(i.name) > 1 ? `${i.name} (${n})` : i.name]; }));
   for (const { src, E, K } of all) {
+    const code = JSON.stringify(G.onBack(E.st) || '');      // what stands on the outside of the back: another code is another part
     const fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(E.st.paint, o.k, o.what, E.st.bed); }, need = {};
     E.plan.forEach((e, i) => {
       const k = K.parts[i], x = { name: e.name, w: k.w, d: k.d, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
-      const sign = JSON.stringify([e.part, e.name, e.settings, x.body, x.subs]); let p = parts.find(q => q.sign === sign && alike(q.form, k.form));
+      const sign = JSON.stringify([e.part, e.name, e.settings, x.body, x.subs, ...(e.part === 'cabinet_back' ? [code] : [])]); let p = parts.find(q => q.sign === sign && alike(q.form, k.form));
       if (!p) {
         let id = partId(e) + '-' + hash(sign + k.form.slice(0, 5).map(v => Math.round(v)).join()); while (parts.some(q => q.id === id)) id += 'x';
         parts.push(p = { id, ...x, qty: 0, feat: k.feat, tri: k.tri, from: { ...src, part: partId(e) }, sign, form: k.form, base: e.name, of: [] });

@@ -5,25 +5,14 @@
 // Kept in this browser. A link holds the whole arrangement: #s-1-..., see encode().
 'use strict';
 {
-const $ = id => document.getElementById(id), G = window.gfd, STORE = 'gfd-sets-v1', OPENED = 'gfd-opened-v1', MOST = { cols: 12, high: 12, cabs: 60, designs: 36 };
+const $ = id => document.getElementById(id), G = window.gfd, STORE = 'gfd-sets-v1', OPENED = 'gfd-opened-v1';
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const button = (cls, text, click) => { const b = make('button', cls, text); b.type = 'button'; if (click) b.addEventListener('click', click); return b; };
 const recall = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), copy = o => JSON.parse(JSON.stringify(o)), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const plain = t => Design.plainText(String(t || '')), bare = st => { const { preset, name, ...o } = G.design.write(st); return o; };
-const read = o => { try { return G.design.read(o); } catch (_) { return null; } };
+const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const { MOST, newId, copy, plain, goodCab, tidyCab, tidy, prune, sameCab, nth, badOf } = Sets, S = Sets(() => G.design, () => window.Looks), { read, bare, codeOf, facts, board, altered, withParams, byFix, encode, decode } = S;      // (sets.js: what does not touch the page)
 
 // ---------------------------------------------------------------- what is kept
-const goodCab = c => c && typeof c === 'object' && c.state && typeof c.state === 'object';
-const tidyCab = c => ({ id: /^[\w-]{1,60}$/.test(c.id) ? c.id : newId(), name: plain(c.name) || 'Cabinet', who: plain(c.who).slice(0, 40), state: c.state, from: /^[\w-]{1,60}$/.test(c.from) ? c.from : '', at: Number(c.at) || 0 });      // at: when it was taken from there or changed here
-function tidy(s) {
-  if (!s || typeof s !== 'object' || !Array.isArray(s.cabs) || !Array.isArray(s.cols) || !s.cabs.every(goodCab)) return null;
-  const cabs = s.cabs.slice(0, MOST.designs).map(tidyCab); let n = 0;
-  const cols = s.cols.filter(Array.isArray).slice(0, MOST.cols).map(c => c.filter(i => Number.isInteger(i) && i >= 0 && i < cabs.length && ++n <= MOST.cabs).slice(0, MOST.high)).filter(c => c.length);
-  return prune({ v: 1, id: /^[\w-]{1,60}$/.test(s.id) ? s.id : newId(), name: plain(s.name), at: Number(s.at) || 0, ...(s.plugs === true ? { plugs: true } : {}), cabs, cols });
-}
-// designs that stand nowhere go; the numbers follow
-function prune(s) { const used = [...new Set(s.cols.flat())].sort((a, b) => a - b); return { ...s, cabs: used.map(i => s.cabs[i]), cols: s.cols.filter(c => c.length).map(c => c.map(i => used.indexOf(i))) }; }
 const fresh = name => ({ v: 1, id: newId(), name, at: Date.now(), cabs: [], cols: [] });
 let sets = [], cur = null, kept = true, opened = [];
 {
@@ -49,26 +38,15 @@ function remember(d, pic) {
   o.id = 'o' + key.slice(0, 40); opened = [{ ...o, at: Date.now(), pic: pic || (opened.find(x => x.id === o.id) || {}).pic || '' }, ...opened.filter(x => x.id !== o.id)].slice(0, 40);
   if (!G.store(OPENED, JSON.stringify(opened))) { opened = opened.map((x, i) => i < 8 ? x : { ...x, pic: '' }); G.store(OPENED, JSON.stringify(opened)); }
 }
-const codeOf = c => { const st = read({ ...c.state, name: '' }); return st ? ShareCode.encode(G.design.forLink(st, '')) : ''; };
 
 // ---------------------------------------------------------------- the cabinets as settings
-const known = new Map();             // a state's text -> {st, get, size, code}
-function facts(c) {
-  const key = JSON.stringify(c.state); let k = known.get(key);
-  if (!k) { const st = read(c.state); k = st ? { st, get: G.valueOf(st), code: codeOf(c) } : null; if (k) k.size = Together.size(k.get); known.set(key, k); if (known.size > 200) known.delete(known.keys().next().value); }
-  return k;
-}
 const cabAt = ([c, r], s = cur) => s.cabs[s.cols[c][r]], total = s => s.cols.reduce((a, c) => a + c.length, 0);
-const board = s => { try { return Together.board(s.cols.map(c => c.map(i => facts(s.cabs[i]).get))); } catch (e) { console.error(e); return { issues: [], keys: {}, from: {}, joints: [], place: s.cols.map(() => []), size: [0, 0, 0] }; } };
-const nth = n => ['1st', '2nd', '3rd'][n - 1] || n + 'th';
 // how to say which one is meant: by its name, and where it stands if there are several
-function call(at) { const n = cabAt(at).name, twin = cur.cols.flat().filter(i => cur.cabs[i].name === n).length > 1; return twin ? `${n} (${where(at)})` : n; }
-const where = ([c, r]) => [cur.cols.length > 1 ? `${nth(c + 1)} stack` : '', cur.cols[c].length > 1 ? r === 0 ? 'at the bottom' : r === cur.cols[c].length - 1 ? 'on top' : `${nth(r + 1)} from below` : ''].filter(Boolean).join(', ') || 'alone';
+const call = at => Sets.call(at, cur), where = at => Sets.where(at, cur);
 const words = get => `${get('grid_width')} wide, ${get('grid_depth')} deep, ${many(get('num_drawers'), 'drawer')}`;
 
 // ---------------------------------------------------------------- changing the arrangement
 let sel = null, target = null, placing = null, view = 'build', judged = { issues: [], keys: {}, joints: [], size: [0, 0, 0] };       // sel: [column, row]; target: {col, row, fresh: a new column there}
-const sameCab = (a, b) => a.name === b.name && a.who === b.who && JSON.stringify(a.state) === JSON.stringify(b.state);
 // does it go together with its neighbours there?
 function fitsAt(c, g) {
   const get = facts(c).get, at = (col, row) => { const x = cur.cols[col] && cur.cols[col][row]; return x === undefined ? null : facts(cur.cabs[x]).get; }, bad = l => l.some(i => i.level === 'bad'); if (g.fresh) return true;
@@ -118,30 +96,10 @@ function remove(at) { const n = cabAt(at).name; change(s => { s.cols[at[0]].spli
 // new settings for the cabinets at these places. Others of the same design stay as they are. changes: [[cells, f], ...], one step for Undo
 function alter(cells, f) { alterAll([[cells, f]]); }
 function alterAll(changes) { change(s => { const n = altered(s, changes); s.cabs = n.cabs; s.cols = n.cols; }); }
-function altered(s0, changes) {
-  const s = copy(s0);
-  for (const [cells, f] of changes) {
-    const by = new Map(); for (const [c, r] of cells) { const i = s.cols[c][r]; if (!by.has(i)) by.set(i, []); by.get(i).push([c, r]); }
-    for (const [i, at] of by) {
-      const all = s.cols.flat().filter(x => x === i).length === at.length, now = tidyCab({ ...f(copy(s.cabs[i])), id: all ? s.cabs[i].id : '' });
-      let to = s.cabs.findIndex((x, k) => k !== i && sameCab(x, now)); if (to < 0) { if (all) { s.cabs[i] = now; continue; } s.cabs.push(now); to = s.cabs.length - 1; }
-      for (const [c, r] of at) s.cols[c][r] = to;
-    }
-  }
-  return prune(s);
-}
-// everything that can be made to fit, in one step: the first way that is offered for each thing
-const byFix = f => f.changes.map(x => [x.cells, c => withParams(c, x.params)]), badOf = b => b.issues.filter(i => i.level === 'bad').length;
-function fitAll() {
-  let s = cur, b = judged;
-  for (let k = 0; k < 30 && badOf(b); k++) { let next = null; for (const i of b.issues) if (i.level === 'bad' && i.fixes.length) { const n = altered(s, byFix(i.fixes[0])), m = board(n); if (badOf(m) < badOf(b)) { next = [n, m]; break; } } if (!next) break; [s, b] = next; }
-  return s === cur ? null : { set: s, left: badOf(b) };
-}
+const fitAll = () => S.fitAll(cur, judged);
 function fixAll(code) { let s = cur; for (let k = 0; k < 80; k++) { const i = board(s).issues.find(x => x.code === code && x.fixes && x.fixes.length); if (!i) break; const n = altered(s, byFix(i.fixes[0])); if (board(n).issues.filter(x => x.code === code).length >= board(s).issues.filter(x => x.code === code).length) break; s = n; } return s === cur ? null : s; }
-const lookOffers = s => Looks.offers(s, facts, board, altered, sel);
-function lookAll() { let s = cur; for (let k = 0; k < 8; k++) { const o = lookOffers(s).find(x => !x.ask); if (!o) break; const n = altered(s, o.changes); if (JSON.stringify([n.cols, n.cabs.map(c => c.state)]) === JSON.stringify([s.cols, s.cabs.map(c => c.state)])) break; s = n; } return s; }
+const lookOffers = s => S.offers(s, sel), lookAll = () => S.lookAll(cur, sel).set;
 const adopt = (n, more) => change(s => { sel = null; s.cabs = copy(n.cabs); s.cols = copy(n.cols); if (more) Object.assign(s, more); });
-const withParams = (c, params) => { const st = read(c.state); Object.assign(st.params, params); return { ...c, state: bare(read({ ...G.design.write(st) })) }; };
 
 // ---------------------------------------------------------------- changing one of its cabinets with the ordinary page
 let editing = null;       // {cells, name, back: the design that was on the screen}
@@ -343,7 +301,7 @@ function tools() {
   const newer = c.from && Designs.list.find(d => d.id === c.from && d.at > c.at); if (newer && facts(newer) && facts(newer).code !== f.code) { const d = make('div', 'notice calm'), a = make('div', 'actions'); a.append(button('', 'Use the one from My designs', () => alter(all, x => ({ ...x, name: newer.name, state: copy(newer.state) })))); d.append(make('span', '', `${newer.name} under My designs was changed after you put it here.`), a); el.append(d); }
   if (had) { const b = el.querySelector(`[data-k=${had}]`); if (b && !b.disabled) b.focus({ preventScroll: true }); else { const o = [...el.querySelectorAll('button')].find(x => !x.disabled); if (o) o.focus({ preventScroll: true }); } }
 }
-const told = (t, cells) => t.replace(/\{(\d)\}/g, (_, i) => cells[i] ? call(cells[i]) : '');
+const told = (t, cells) => Sets.told(t, cells, cur);
 function check() {
   const el = $('ar-check'), n = cur ? total(cur) : 0; el.replaceChildren(); $('ar-checkbox').hidden = !n; if (!n) return;
   const I = judged.issues, bad = I.filter(i => i.level === 'bad'), warn = I.filter(i => i.level === 'warn'), sum = $('ar-sum');
@@ -381,6 +339,11 @@ function numbers() {
   $('ar-plugsbox').hidden = !K.sbs_plug; $('ar-plugsnote').textContent = K.sbs_plug ? `${many(K.sbs_plug, 'small plug')} for the key holes that stay open on the outside.` : ''; $('ar-plugs').checked = !!cur.plugs;
   $('dims').replaceChildren(t);
 }
+// a small front view, for a design without a picture
+function front(c) {
+  const f = facts(c), L = Drawers.list(f.get), up = Drawers.pitches(f.get, L), col = k => Paint.color(f.st.paint, k, 'body', f.st.bed), k = Math.min(60 / f.size.w, 46 / f.size.h), box = make('span', 'ar-thumb'), cab = make('span'), face = make('span', 'ar-face');
+  Object.assign(cab.style, { width: f.size.w * k + 'px', height: f.size.h * k + 'px', background: col('cabinet_side_left') }); L.forEach((d, i) => { const x = make('i'); x.style.background = col(Paint.front(i)); x.style.flex = String(up[i]); face.prepend(x); }); cab.append(face); box.append(cab); return box;
+}
 let nowPic = '';                    // the cabinet of the ordinary page, for the list
 let paletteKey = '';
 function palette() {
@@ -389,7 +352,7 @@ function palette() {
   const groups = [['The cabinet you are making', Designs.list.some(d => codeOf(d) === code) ? [] : [mine]], ['My designs', Designs.list.map(d => ({ id: d.id, name: d.name, who: d.who, state: d.state, from: d.id, pic: d.pic }))], ['Designs of others you opened', opened]];
   const key = JSON.stringify([target, sel, cur && cur.cols, cur && cur.cabs.map(c => c.state), groups.map(x => x[1].map(d => [d.id, d.name, d.state]))]); if (key === paletteKey) return; paletteKey = key;
   el.replaceChildren(...groups.filter(x => x[1].length).flatMap(([title, list]) => [make('h3', '', title), ...list.map(d => {
-    const r = make('div', 'ar-card'), img = make('img'), t = make('div'), f = facts(d); img.alt = ''; img.draggable = false; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden';
+    const r = make('div', 'ar-card'), t = make('div'), f = facts(d), img = d.pic || !f ? make('img') : front(d); if (d.pic) { img.alt = ''; img.draggable = false; img.src = d.pic; }
     t.append(make('b', '', d.name), make('span', 'note', (f ? words(f.get) : 'Made with a newer version of this page. Reload the page to use it') + (d.who ? `. By ${d.who}` : '')));
     if (f && stand && target) { const ok = fitsAt(d, target); t.append(make('span', ok ? 'ar-yes' : 'ar-no', ok ? 'Fits there' : 'Needs a change to fit there')); }
     const b = button('', 'Add', () => add(d)); b.setAttribute('aria-label', `Add ${d.name}`); b.disabled = !f; r.append(img, t, b); if (f) drag(r, () => ({ cab: d, name: d.name })); return r;
@@ -427,34 +390,15 @@ function mode(v) {
   $('panes').scrollTop = 0;
 }
 
-// ---------------------------------------------------------------- a link with the whole arrangement: #s-1-<stacks>-<name>-<design>-<design>...-<checksum>
-// stacks: one character per cabinet (its number among the designs), bottom first, _ between stacks. name: UTF-8 as base64url. RULE: links with 1 must open forever.
-const D36 = '0123456789abcdefghijklmnopqrstuvwxyz', sumOf = s => { let h = 7; for (const c of s) h = (h * 131 + c.charCodeAt(0)) % 46656; return h.toString(36).padStart(3, '0'); };
-const b64 = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '.').replace(/\//g, '~').replace(/=/g, ''), un64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\./g, '+').replace(/~/g, '/')), c => c.charCodeAt(0)));
+// ---------------------------------------------------------------- a link with the whole arrangement (sets.js: encode, decode)
 // Version 2 (linkmodel.js): #s-<code>, one code for all of it. Version 1 stays for what it cannot say
-function encode(s) {
-  try { return LinkModel.encodeSet({ name: s.name, plugs: s.plugs === true, cols: s.cols, cabs: s.cabs.map(c => G.design.forLink(read({ ...c.state, name: c.name }), c.who)) }); } catch (_) { /* version 1 */ }
-  const body = [s.cols.map(c => c.map(i => D36[i]).join('')).join('_'), b64(s.name), ...s.cabs.map(c => ShareCode.encode(G.design.forLink(read({ ...c.state, name: c.name }), c.who)))].join('-');
-  return `1-${body}-${sumOf(body)}`;
-}
-function decode(t) {
-  const short = LinkModel.findSet(t); if (short) return checked(short, short.cabs);
-  const m = /#?\bs-(\d+)-([0-9A-Za-z._~-]+)/.exec(String(t).slice(0, 60000)); if (!m) return null; if (m[1] !== '1') throw new Error('newer');
-  const p = m[2].replace(/\.$/, '').split('-'), sum = p.pop(); if (p.length < 3 || sumOf(p.join('-')) !== sum) throw new Error('damaged');
-  const designs = p.slice(2).map(c => ShareCode.decode(c)); let name = ''; try { name = un64(p[1]); } catch (_) { /* without a name */ }
-  return checked({ name, cols: p[0].split('_').map(c => [...c].map(x => D36.indexOf(x))) }, designs);
-}
-function checked(a, designs) {
-  const s = tidy({ ...a, at: Date.now(), cabs: designs.map(d => ({ name: d.name, who: d.who, state: (({ name: n, who, ...o }) => o)(d) })) });
-  if (!s || !s.cols.length || s.cabs.some(c => !read(c.state))) throw new Error('damaged'); return s;
-}
 // open one that came as a link: as an arrangement of its own, beside those that are here
 function take(s) {
   if (cur && cur.cols.length && encode(cur) === encode({ ...s, name: cur.name })) { UI.show('Arrange'); say('This arrangement is already open.'); return; }
   sets.unshift(s); cur = s; sel = target = null; for (const c of s.cabs) remember(c); done(); UI.show('Arrange'); mode('build'); say(`${s.name || 'The arrangement'} is open. Your own ones are still here.`);
 }
 function paste() {
-  const n = $('ar-pastenote'), t = $('ar-paste').value; n.textContent = '';
+  const n = $('ar-pastenote'), p = Plain.compact($('ar-paste').value), t = p ? p.hash : $('ar-paste').value; n.textContent = p ? p.why || p.told.join(' ') : ''; if (p && p.why) return;
   try {
     const s = decode(t); if (s) { $('ar-paste').value = ''; take(s); return; }
     const d = ShareCode.find(t); if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
@@ -490,7 +434,7 @@ G.on.tab = n => {
   const now = n === 'Arrange'; document.body.classList.toggle('arranging', now); $('arrange').setAttribute('aria-pressed', String(now)); $('ar-empty').hidden = true;
   if (here && !now) { here = false; drawing++; PrintPlan.show(false); PrintPlan.set(null); document.body.classList.remove('arplan'); $('ar-planroom').hidden = true; pillText(''); clearScene(); group = null; shownBox = ''; Render.hold(new Set()); G.showGuest(null); UI.refresh(); }
   tab(n);
-  if (now && !here) nowPic = G.picture(208, 156);
+  if (now && !here) nowPic = /^Rendered/.test($('statustext').textContent) ? G.picture(208, 156) : '';      // (nothing to see yet right after the page opened)
   if (now) { here = true; paletteKey = ''; mode(cur && cur.cols.length ? view : 'build'); }
 };
 window.Arrange = { remember, decode, encode, take, places, get set() { return cur; }, get sets() { return sets; }, get opened() { return opened; }, get judged() { return judged; }, get editing() { return editing; }, rename(n) { if (cur && n !== cur.name) change(s => { s.name = n; }, 'name'); }, link: () => `${Host.address}#s-${encode(cur)}`, get title() { return (cur && cur.name) || 'My cabinets'; }, words: s => `${many(total(s), 'cabinet')} in ${many(s.cols.length, 'stack')}`, draw, job };

@@ -1,7 +1,7 @@
 """units.js against the model, with the desktop OpenSCAD: units_test.py N SEED [more]
 For N random designs: every unit built from its own few settings (units.js: own) must be the same unit built from all settings, and the places
 units.js works out must be the model's (vl_place). Run it after any change to the .scad files or to units.js. Needs view/view.scad (make_view.py).
-The same: byte for byte, or the same body cut into other triangles (every corner within 0.02 mm of one of the other's, the same volume and surface). Those are counted apart."""
+The same: byte for byte, or the same body cut into other triangles (every corner within 0.02 mm of the other's surface, the same volume and surface). Those are counted apart."""
 import struct,math,sys,re,subprocess,hashlib,json,os,tempfile
 HERE=os.path.dirname(os.path.abspath(__file__)); V=os.path.join(HERE,'..','..','model','view','view.scad'); CD=tempfile.mkdtemp(prefix='gfd-units-'); VH=''; V=os.path.abspath(V)
 OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad')
@@ -22,11 +22,19 @@ def mesh(b):
     T=[struct.unpack_from('<9f',b,96+50*i) for i in range(struct.unpack_from('<I',b,80)[0])]; vol=area=0
     for a,c,d,e,f,g,h,i,j in T:
         x,y,z=(f-c)*(j-d)-(g-d)*(i-c),(g-d)*(h-a)-(e-a)*(j-d),(e-a)*(i-c)-(f-c)*(h-a); vol+=(a*x+c*y+d*z)/6; area+=math.hypot(x,y,z)/2
-    return {tuple(round(v,3)+0.0 for v in t[k:k+3]) for t in T for k in (0,3,6)},vol,area
+    return {tuple(round(v,3)+0.0 for v in t[k:k+3]) for t in T for k in (0,3,6)},vol,area,T
+def dist(p,t):   # from a point to a triangle
+    a,b,c=t[:3],t[3:6],t[6:]; sub=lambda u,v:[x-y for x,y in zip(u,v)]; dot=lambda u,v:sum(x*y for x,y in zip(u,v)); u,v,w=sub(b,a),sub(c,a),sub(p,a)
+    uu,uv,vv,wu,wv=dot(u,u),dot(u,v),dot(v,v),dot(w,u),dot(w,v); D=uu*vv-uv*uv
+    if D>1e-12:
+        s,r=(vv*wu-uv*wv)/D,(uu*wv-uv*wu)/D
+        if s>=0 and r>=0 and s+r<=1: return math.dist(w,[s*x+r*y for x,y in zip(u,v)])
+    def edge(a,b): d=sub(b,a); q=max(0,min(1,dot(sub(p,a),d)/(dot(d,d) or 1))); return math.dist(p,[x+q*y for x,y in zip(a,d)])
+    return min(edge(a,b),edge(b,c),edge(c,a))
 def alike(a,b):
     if len(a)<84 or len(b)<84: return False
-    (p,v,s),(q,w,u)=mesh(a),mesh(b); near=lambda A,B: all(any(math.dist(x,y)<=.02 for y in B) for x in A-B)
-    return abs(v-w)<=.1 and abs(s-u)<=.1 and near(p,q) and near(q,p)
+    (p,v,s,S),(q,w,u,T)=mesh(a),mesh(b); e=.02; near=lambda A,F: all(any(all(min(t[k::3])-e<=x[k]<=max(t[k::3])+e for k in (0,1,2)) and dist(x,t)<=e for t in F) for x in A)
+    return abs(v-w)<=.1 and abs(s-u)<=.1 and near(p-q,T) and near(q-p,S)
 bad={}; n=0; recut=0
 if __name__=='__main__':
   with ThreadPoolExecutor(2) as ex:

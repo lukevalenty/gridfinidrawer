@@ -27,6 +27,7 @@ const FEATURES = {
   stack_any: { name: 'Stacks on any cabinet of its size', status: 'experimental', why: NOTE, used: d => !!d.get('stack_any') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 },
   closed_edge: { name: 'Closed front edge', status: 'experimental', why: NOTE, used: d => !!d.get('bottom_edge_closed') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 && (!!d.get('stack_any') || locked(d)) },
   narrow_fronts: { name: 'Narrower fronts', status: 'experimental', why: NOTE, used: d => d.get('front_side_gap') > 0 },
+  back_code: { name: 'Address and QR code on the back', status: 'experimental', why: NOTE, used: d => ['code', 'link'].includes(d.get('back_code')) },
   thin_lanes: { name: 'Thin drawers for pens and markers', status: 'experimental', why: 'Only thin drawers for pencils have been printed.', used: any(x => x.type === 'thin' && x.lane !== 'pencils') },
   slim: { name: 'Slim drawers, 24 mm high', status: 'tested', why: NOTE, used: any(x => x.type === 'slim') },
   thin_lock: { name: 'Drawer lock with thin or slim drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
@@ -81,6 +82,7 @@ api.extra = (p, box, note, on) => {
   badge(box, x); if (x && on) note.textContent += ' ' + FEATURES[k].why;
 };
 // Extras tab: the kinds of feet
+api.back = on => { badge($('h-backcode').parentElement, is('back_code')); if (on && is('back_code')) $('backcodenote').textContent += ' ' + NOTE; };
 api.stack = on => { badge($('stackbox').querySelector('.t'), is('stack_any')); if (on && is('stack_any')) $('stacknote').textContent += ' ' + NOTE; };
 api.feet = (buttons, now) => { const F = { solid: 'solid_feet', push_in: 'push_feet' }; for (const b of buttons) badge(b, !!F[b.dataset.v] && is(F[b.dataset.v])); if (is(F[now] || '')) $('feetnote').textContent += ' ' + NOTE; };
 // everywhere: the one note that lists them all, before printing and on the instructions

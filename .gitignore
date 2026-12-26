@@ -2,6 +2,7 @@
 configurator/scad.json
 configurator/units.json
 configurator/units_more.json
+configurator/cabinet.js
 model/view/
 # made by the checks
 checks/results/

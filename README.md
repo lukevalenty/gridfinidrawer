@@ -88,9 +88,27 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 |---|---|
 | `model/` | The OpenSCAD model |
 | `configurator/` | The web page, its build script, and its tests |
-| `tools/` | Reads printer presets and filament colors from Bambu Studio |
+| `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio |
 | `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
 | `docs/` | Pictures |
+
+## With an AI assistant
+
+An assistant can design a cabinet, or several that stand together, and answer with a link. Give it the [guide for AI assistants](https://lukevalenty.github.io/gridfinidrawer/llms.txt) and tell it which printer you have, what you want to keep, and how much room there is. The settings stand in the link in plain words:
+
+```
+https://lukevalenty.github.io/gridfinidrawer/#printer=P1S&width=4&depth=4&drawers=6:M3+screws,6:M4+screws,2*thin:Pencils
+```
+
+The page says what it could not use or had to change. `tools/cabinet.js` does the same without a browser, for scripts and assistants that can run Node:
+
+```sh
+node tools/cabinet.js check "printer=P1S&width=4&depth=4&drawers=6:M3+screws,2*thin:Pencils"
+node tools/cabinet.js read LINK
+node tools/cabinet.js sizes --printer P1S
+```
+
+`configurator/agents.mjs` writes the guide from the page's own tables. `build.sh` runs it, and a test fails if the guide is out of date or one of its examples does not work.
 
 ## Share links
 

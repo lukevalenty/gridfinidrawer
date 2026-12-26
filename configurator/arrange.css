@@ -36,7 +36,7 @@
 #ar-check .notice{margin-top:8px}#ar-check .actions{padding:8px 0 0}.ar-info{margin-top:8px}
 #ar-sum{font-weight:600}#ar-sum.note{font-weight:400}
 .ar-card{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
-.ar-card img{width:72px;height:54px;border-radius:7px;object-fit:cover;border:1px solid var(--rule)}.ar-card b,.ar-card .note{display:block;overflow-wrap:anywhere}
+.ar-thumb{width:72px;height:54px;border-radius:7px;border:1px solid var(--rule);background:#e4e2dc;display:grid;place-items:center}.ar-thumb>span{position:relative;border-radius:2px}.ar-thumb .ar-face{inset:2px;gap:1px}.ar-card img{width:72px;height:54px;border-radius:7px;object-fit:cover;border:1px solid var(--rule)}.ar-card b,.ar-card .note{display:block;overflow-wrap:anywhere}
 .ar-yes,.ar-no{display:block;font-size:13px;font-weight:600;color:var(--good)}.ar-no{color:var(--bad)}
 @media(hover:hover) and (pointer:fine){.ar-card{cursor:grab}}
 #ar-size,#ar-count,#ar-keys{text-align:right;font-weight:600;flex:none;max-width:62%}#ar-size small{display:block;font-weight:400;color:var(--mute);font-size:13.5px}.fact small.note{display:block}

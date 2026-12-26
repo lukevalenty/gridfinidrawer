@@ -125,6 +125,7 @@ const L = {
   joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'Start', at: 'way-marks' }],
   lever_marks: ['names', 'Unlock levers', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
   assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'Start', at: 'way-marks' }],
+  back_code: ['names', 'On the back, outside', 'A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts.', 'qr link code address scan outside', { o: { none: 'Nothing', link: 'Name and address', code: 'Address and QR code' } }],
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
 

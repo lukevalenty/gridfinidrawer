@@ -320,8 +320,9 @@ module vl_back() difference() {
     vl_seam(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); for (t = [true, false]) xb_edge(t) vl_seam_back(t, true);
     if (kc_on) vl_kc_feet();
     vl_xz(back_y0 - 1, back_y0 + 4.4) vl_poly(vl_upright());
-    if (lighten_panels) place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24);
+    if (lighten_panels) place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows() x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24);
     vl_words("cabinet_back");
+    bc_cut();
 }
 // ---- the words in the second color: they float just over the face, so the face needs no cut for them and stays in one piece
 module vl_ink(name) { $wl_hover = true;

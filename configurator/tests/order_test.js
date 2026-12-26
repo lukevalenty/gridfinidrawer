@@ -54,7 +54,7 @@ for (let i = 0; i < N; i++) {
     has(J(Drawers.list(Design.look(back)).map(what)) === J(Drawers.list(Design.look(st)).map(what)), 'link', at, to, g);
     // the picture opens one drawer, whichever it is; nothing else moves, and no part is another one
     const shut = U.plan({ ...o, drawer_open: 0 }).units, k = Math.floor(r() * n), open = U.plan({ ...o, drawer_open: 90, open_which: k }).units, top = U.plan({ ...o, drawer_open: 90 }).units;
-    has(open.length === shut.length && open.every((u, j) => { const v = shut[j], d = v.at[1] - u.at[1], own = u.drawer === k && !/^(cabinet_|feet|lock|carry|ch_|joining)/.test(u.unit); return (u.unit === 'lock' || u.key === v.key) && u.at[0] === v.at[0] && u.at[2] === v.at[2] && (own ? d === (/^slider/.test(u.unit) ? 45 : 90) : d === 0); }), 'open', k);
+    has(open.length === shut.length && open.every((u, j) => { const v = shut[j], d = v.at[1] - u.at[1], own = u.drawer === k && !/^(cabinet_|back_code|feet|lock|carry|ch_|joining)/.test(u.unit); return (u.unit === 'lock' || u.key === v.key) && u.at[0] === v.at[0] && u.at[2] === v.at[2] && (own ? d === (/^slider/.test(u.unit) ? 45 : 90) : d === 0); }), 'open', k);
     has(J(U.plan({ ...o, drawer_open: 90, open_which: n - 1 }).units) === J(top) && !('open_which' in U.all({ ...o, open_which: k })), 'the top one');
   }
 }

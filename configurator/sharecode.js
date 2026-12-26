@@ -220,6 +220,7 @@ const SETTINGS = [
   ['stack_any', 'yesno'],
   ['bottom_edge_closed', 'yesno'],
   ['front_side_gap', { from: 0, step: 0.1 }],
+  ['back_code', ['none','link','code']],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -312,6 +313,8 @@ DEFAULTS.push({ ...DEFAULTS[6], settings: { ...DEFAULTS[6].settings, stack_any: 
 DEFAULTS.push({ ...DEFAULTS[7], settings: { ...DEFAULTS[7].settings, bottom_edge_closed: false } });
 // ... and drawer fronts that leave room for a cabinet beside them
 DEFAULTS.push({ ...DEFAULTS[8], settings: { ...DEFAULTS[8].settings, front_side_gap: 0 } });
+// ... and nothing on the outside of the back
+DEFAULTS.push({ ...DEFAULTS[9], settings: { ...DEFAULTS[9].settings, back_code: 'none' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GridfiniDrawer configurator</title>
 <meta name="description" content="A live 3D configurator for GridfiniDrawer, a parametric 3D-printed Gridfinity drawer cabinet.">
+<link rel="alternate" type="text/plain" title="For AI assistants: how to design a cabinet and write a link that opens it here" href="llms.txt">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -17,6 +18,7 @@
 <link rel="stylesheet" href="arrange.css">
 </head>
 <body>
+<script>/* settings after a ? count like settings after a # */ if (!location.hash && /[?&](printer|width|depth|drawers|cabinet)=/i.test(location.search)) history.replaceState(null, '', location.pathname + '#' + location.search.slice(1))</script>
 <script src="intro.js"></script>
 <header>
   <h1>GridfiniDrawer</h1>
@@ -82,6 +84,11 @@
         <select id="useink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option><option value="none">None</option></select>
         <div class="seg" id="useinkseg" role="group" aria-labelledby="h-useink"></div>
         <p class="note" id="useinknote"></p>
+        <div class="marking"><svg id="backcodepic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><path class="mk" d="M27 9h7v7h-7zM38 9h7v7h-7zM27 20h7v7h-7zM37 19h4v4h-4zM42 24h4v4h-4zM28 32h16v2H28z"/></svg>
+          <h3><span id="h-backcode">On the back, outside</span><small>For finding this design again.</small></h3></div>
+        <select id="backcode" hidden><option value="code">QR code</option><option value="link">Address</option><option value="none">Nothing</option></select>
+        <div class="seg" id="backcodeseg" role="group" aria-labelledby="h-backcode"></div>
+        <p class="note" id="backcodenote" role="status"></p>
         </details>
         <h2>What goes in each drawer?</h2>
         <select id="load" hidden></select>
@@ -256,6 +263,8 @@
         <p class="note">Paste the message or the link you got.</p>
         <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
         <p class="note warn" id="pastenote" role="status"></p>
+        <h3>With an AI assistant</h3>
+        <p class="note">Tell your assistant which printer you have, what you want to keep and how much room there is. Give it this page to read: <a href="llms.txt">guide for AI assistants</a>. It answers with a link that opens your cabinet here.</p>
         <h3>As a file</h3>
         <div class="actions"><button type="button" id="tofile">Save to a file</button><button type="button" id="fromfile">Open a file</button><input type="file" id="filein" accept=".json,application/json" hidden></div>
         <p class="note" id="filenote" role="status"></p>
@@ -324,6 +333,7 @@
   <div class="dhead"><h2 id="in-title"></h2></div>
   <div class="dbody">
     <p id="in-size"></p><p id="in-drawers"></p><p class="note" id="in-note"></p>
+    <div id="in-told" hidden><p><b>Not quite as the link asked</b></p><ul id="in-changes"></ul></div>
     <div class="actions"><button type="button" class="primary" id="in-open">Open</button> <button type="button" id="in-build">How to put it together</button> <button type="button" id="in-no">Not now</button></div>
   </div>
 </dialog>
@@ -345,6 +355,11 @@
 <script src="sharecode.js"></script>
 <script src="linkmodel.js"></script>
 <script src="design.js"></script>
+<script src="rules.js"></script>
+<script src="sets.js"></script>
+<script src="plain.js"></script>
+<script src="qr.js"></script>
+<script src="backcode.js"></script>
 <script src="units.js"></script>
 <script src="stretch.js"></script>
 <script src="render.js"></script>
@@ -363,7 +378,6 @@
 <script src="arrange.js"></script>
 <script src="instructions.js"></script>
 <script src="instructions_draw.js"></script>
-<script src="qr.js"></script>
 <script src="instructions_pdf.js"></script>
 <script src="instructions_view.js"></script>
 </body>

@@ -397,6 +397,7 @@ include <lib/one_piece.scad>
 include <lib/slim.scad>
 include <lib/one_layer.scad>
 include <lib/one_layer_lock.scad>
+include <lib/back_code.scad>
 include <lib/view_light.scad>
 
 module jm_marks(name) { if (!ol_own(name) && !op()) jm_drawer(name); jm_cabinet(name); }
@@ -405,7 +406,7 @@ jm_parts = ["drawer_floor", "drawer_side_left", "drawer_side_right", "drawer_bac
 // (a simple drawer's body stands: a name in color on its back would cost a change of filament in 22 layers, so it is always engraved)
 // what: "names" (what one needs to put it together), "lever" (what one needs to use it) or "all"
 module jm_ink(name, what = "all") if ((jm_ink && what != "lever") || (lv_ink && what != "names")) intersection() { let ($jm_off = true) part_asm(name);
-    union() { if (jm_ink && what != "lever") { jm_marks(name); words(name); if (ol_wall(name)) ol_wall_words(name == "cabinet_side_right"); } if (what != "names") lever_ink(name); } }
+    union() { if (jm_ink && what != "lever") { jm_marks(name); words(name); if (name == "cabinet_back") bc_ink(); if (ol_wall(name)) ol_wall_words(name == "cabinet_side_right"); } if (what != "names") lever_ink(name); } }
 function ol_wall(name) = (name == "cabinet_side_left" || name == "cabinet_side_right") && ol_any() && ol_wall_named();      // the wall's name is on a shelf over a one-layer drawer
 // Second colour only: the front release lever, an arrow down and an open padlock (lib/lever_mark.scad)
 module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); if (name == "drawer_body" || name == "drawer_floor" && op()) op_lever_mark(); }
@@ -784,9 +785,10 @@ module cabinet_back() {
         xb_blank();
         xb_cut();
         if (!$jm_off) jm_marks("cabinet_back");
-        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); }
+        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows() x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); }
         ol_back_slots();
         words("cabinet_back");
+        bc_cut();
     }
     xb_tines();
 }
@@ -798,7 +800,7 @@ module cabinet() {
     vp(0) piece("cabinet_side_left");
     vp(1) piece("cabinet_side_right");
     vp(2) { piece("cabinet_top"); piece("cabinet_bottom"); }
-    vp(3) piece("cabinet_back");
+    vp(3) { piece("cabinet_back"); if (jm_ink) color(pt("cabinet_back")) bc_ink(); }
 }
 
 // Sliders sit half in the drawer groove, half in the wall groove.
@@ -831,6 +833,7 @@ module view_unit(n) {
     else if (n == "feet") { if (vl) vl_feet(); else feet_assembly(); }
     else if (n == "lock") drawer_lock_assembly();
     else if (n == "joining") side_by_side_assembly();
+    else if (n == "back_code") bc_view();
     else piece(n);
 }
 module label_insert_in_place_at0() face_frame() label_insert_in_place();

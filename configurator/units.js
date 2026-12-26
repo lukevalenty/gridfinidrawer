@@ -11,7 +11,8 @@ const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_sh
 // Unit -> the everyday settings it depends on. An everyday setting that is not named does not matter to the unit; a setting that is not in EVERYDAY counts for all of them.
 // u: the height of its own drawer; heights: of all drawers; kinds: which sliders there are (one kind for all drawers of 5 units and more); slides: with sliders or without
 // wide: with stack_any the feet stand elsewhere from 4 units on (lib/feet.scad: STACK ANY), and the wall's hooks make room for them
-// handle_feet: large feet keep clear of the carry handle, and the walls' hooks of the feet. solid_back: over rubber feet the back of a cabinet with low drawers makes room for their anchors
+// (the light model of ordinary cabinets leaves out the walls' hooks and the feet's anchors; with a slim or thin drawer the picture has the full panels, and there two more things count:)
+// handle_feet: large feet keep clear of the carry handle (with stack_any: of one below), and the walls' hooks of the feet. solid_back: over rubber feet the back makes room for their anchors
 // low_slim: with a slim drawer at the bottom the carry handle is thicker. beside_slim: with a slim drawer in the cabinet the words on the other drawers' sides stand elsewhere
 // (thin and slim drawers, drawers.js: THIN and SLIM below). mixed: covered ordinary drawers in one piece somewhere in the cabinet (drawers.js)
 const DRAWER = {
@@ -30,7 +31,8 @@ const CABINET = {
   cabinet_side_right: ['grid_width', ...WHOLE, 'all_slides', 'handle_feet'],
   cabinet_top: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks'],
   cabinet_bottom: ['grid_width', 'ground', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'solid', 'carry_handle', 'bottom_edge_closed'],
-  cabinet_back: ['grid_width', ...WHOLE, 'carry_handle', 'solid_back'],
+  cabinet_back: ['grid_width', ...WHOLE, 'carry_handle', 'solid_back', 'back_code', 'back_code_size'],      // (never the code itself: that changes with every setting)
+  back_code: ['grid_width', ...EACH, 'heights', 'drawer_lock', 'back_code', 'back_code_size', 'back_code_ink', 'back_code_rows'],      // the QR code and the words outside on the back (backcode.js)
   carry_handle: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle', 'low_slim'],
   ch_dowel: ['grid_width', 'grid_depth', 'covered_drawers', 'carry_handle', 'low_slim'],
   feet: ['grid_width', 'grid_depth', 'covered_drawers', 'heights', 'safe_edges', 'carry_handle', 'drawer_lock', 'feet', 'foot_shape'],
@@ -76,9 +78,9 @@ function Units(params, lit) {
       else if (name === 'wide') { if (s.stack_any) put('grid_width', s.grid_width < 4 ? 3 : 4); }
       else if (name === 'solid') { if (s.feet && s.feet_style === 'solid') put('feet_style', 'solid'); }
       else if (name === 'solid_back') { if (s.feet && s.feet_style === 'solid' && L.some(x => x.type !== 'bins')) put('feet_style', 'solid'); }
-      else if (name === 'handle_feet') { if (s.feet && /^(bar|L)$/.test(s.foot_shape) && (s.carry_handle || s.carry_handle_stack_slot)) { put('carry_handle', s.carry_handle); put('grid_width', s.grid_width); } }
+      else if (name === 'handle_feet') { if (s.feet && L.some(x => x.type !== 'bins') && /^(bar|L)$/.test(s.foot_shape) && (s.carry_handle || s.carry_handle_stack_slot || (s.stack_any && s.grid_width >= 4 && s.grid_depth >= 4))) { put('carry_handle', s.carry_handle); put('grid_width', s.grid_width); } }
       else if (name === 'low_slim') { if (L[0].type === 'slim') these([L[0]]); }
-      else if (name === 'beside_slim') { if (L.some(x => x.type === 'slim')) { const l = [...JSON.parse(o.drawer_bin_units), 'slim']; put('num_drawers', l.length); o.drawer_bin_units = lit(l); } }
+      else if (name === 'beside_slim') { if (L.some(x => x.type === 'slim')) { const H = L.filter(x => x.type === 'bins').map(x => x.u), low = Math.min(...H), l = [d.u, ...(low < d.u ? [low] : H.some(x => x > d.u) ? [d.u + 1] : []), 'slim']; o.num_drawers = lit(l.length); o.drawer_bin_units = lit(l); } }
       else if (name === 'ground') { if (L[0].type !== 'bins') these(L); }
       else if (name === 'alike') { slot = me = d.col; these(d.rise && unit === 'drawer_floor' ? [...Array(d.col + 1).fill(d), { v: 6, type: 'bins', slides: 'sliders' }] : [d, d, d]); }      // (rise: a higher one)
       else if (name === 'u') {             // its own height, and one other: the lowest, or a higher one (parts are named by height only when heights differ)
@@ -135,6 +137,7 @@ function Units(params, lit) {
     for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
     if (s.feet && s.feet_style !== 'solid') add('feet', 0, [0, 0, 0]);
     if (s.drawer_lock !== 'none') add('lock', 0, [0, 0, 0]);
+    if (s.back_code === 'code' || (s.back_code === 'link' && s.joint_marks === 'color')) add('back_code', 0, [0, 0, 0]);
     if (s.carry_handle) { add('carry_handle', 0, m.pivot, s.carry_handle_raised ? 90 : 0); add('ch_dowel', 0, m.pivot); }
     if (s.sbs_enable && s.sbs_show_keys) add('joining', 0, [0, 0, 0]);
     for (let k = 0; k < n; k++) {
@@ -147,14 +150,14 @@ function Units(params, lit) {
     return { units: out, s, m };
   }
   // all settings that are not the default, for the model's own checks
-  const all = settings => Object.fromEntries(Object.entries(settings).filter(([k, v]) => k in def && !VIEW_ONLY.includes(k) && !same(v, def[k])).map(([k, v]) => [k, lit(v)]));
+  const all = settings => Object.fromEntries(Object.entries(settings).filter(([k, v]) => (k in def || /^back_code_(rows|size)$/.test(k)) && !VIEW_ONLY.includes(k) && !same(v, def[k])).map(([k, v]) => [k, lit(v)]));
   return { design, own, measures, plan, all, def };
 }
 // The color tag of a body: the model's own (functions pc, pt and pu), so that paint.js knows the piece. body: 0 the part, 1 the text on it, 2 its symbols
-const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', drawer_side_left: 'f2f2e7', drawer_side_right: 'f2f2e8', drawer_back: 'f2f2e9', drawer_floor: 'f2f2ea',
+const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', back_code: 'f2f2e5', drawer_side_left: 'f2f2e7', drawer_side_right: 'f2f2e8', drawer_back: 'f2f2e9', drawer_floor: 'f2f2ea',
   slider_left: '1b1b1b', slider_right: '1b1b1c', labels: '1b1b1d' };
 const USE = { slider_left: '1b1b1e', slider_right: '1b1b1f', drawer_floor: 'f2f2ed' };
-const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
+const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
   slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030' };
 Units.tag = (unit, body, drawer, s) => unit === 'drawer_face' || (unit === 'drawer_floor' && (s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece')) ? Drawers.frontTag(drawer, body)
   : unit === 'drawer_floor' && body === 0 && standing(s.drawers[drawer]) ? '4a5fc7'

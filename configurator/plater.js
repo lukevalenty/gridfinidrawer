@@ -464,6 +464,8 @@ function partsPlan(p, opts) {
     // the names on the parts, in the next free filament; the TPU feet stay last
     for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))
       (e.subs = e.subs || []).unshift({ part: e.part + (/^slider/.test(e.part) ? '_names' : '_jmarks'), name: 'Words' });
+  // the code or words on the outside of the back (lib/back_code.scad), without names on the parts
+  if (p.joint_marks === 'color' && !p.assembly_marks && ['code', 'link'].includes(p.back_code)) for (const e of out) if (e.part === 'cabinet_back') (e.subs = e.subs || []).unshift({ part: 'cabinet_back_jmarks', name: 'Words' });
   // less filament where it carries little: drawer faces, the backs, and a cabinet top without a handle or lock in it
   const light = { sparse_infill_density: '10%' }, thin = { ...light, top_shell_layers: '4', top_shell_thickness: '0.8' };
   for (const e of out) {

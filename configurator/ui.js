@@ -77,7 +77,7 @@ function way(k) { for (const x of ['example', 'own']) $('way-' + x).open = x ===
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) stay(b, () => way('example')); });
 cards('usecards', [{ v: 'workshop', n: 'Desk or bench', t: 'Stays in one place' }, { v: 'carry', n: 'Carry case', t: 'With a handle and a lock' }], v => { if (v !== G.state.use) drive('use', v); stay($('usecards'), () => way('own')); });
 cards('loadcards', [{ v: 'light', n: 'Craft supplies', t: 'up to 1 kg (2 lb)' }, { v: 'medium', n: 'Small tools', t: '1 to 3 kg (2 to 7 lb)' }, { v: 'heavy', n: 'Screws and bolts', t: '3 to 6 kg (7 to 13 lb)' }, { v: 'very_heavy', n: 'Solid metal', t: '6 to 14 kg (13 to 31 lb)' }], v => { if (v !== G.state.load) drive('load', v); });
-for (const id of ['ink', 'useink']) for (const o of $(id).options) { const b = button('', o.textContent); b.dataset.v = o.value; b.addEventListener('click', () => drive(id, o.value)); $(id + 'seg').append(b); }
+for (const id of ['ink', 'useink', 'backcode']) for (const o of $(id).options) { const b = button('', o.textContent); b.dataset.v = o.value; b.addEventListener('click', () => drive(id, o.value)); $(id + 'seg').append(b); }
 for (const [v, n] of [['all', 'Everything'], ['drawer', 'One drawer'], ['parts', 'Some parts']]) { const b = button('', n); b.dataset.v = v; b.addEventListener('click', () => choose(v)); $('whatseg').append(b); }
 
 // ---------------------------------------------------------------- steppers. A button that is off stays in reach; the reason stands below.
@@ -636,8 +636,8 @@ function refresh() {
   if (!ready) return;
   const s = G.state; if (G.stamp !== saidAt) tell('');       // (its Undo would take back something else)
   mark('usecards', s.use); mark('loadcards', s.load);
-  for (const id of ['ink', 'useink']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
-  $('marksnow').textContent = [['ink', 'Part names'], ['useink', $('h-useink').textContent]].map(([id, t]) => { const o = $(id).selectedOptions[0]; return `${t}: ${o ? o.textContent.toLowerCase() : 'mixed'}.`; }).join(' ');
+  for (const id of ['ink', 'useink', 'backcode']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
+  $('marksnow').textContent = [['ink', 'Part names'], ['useink', $('h-useink').textContent], ...($('backcode').value === 'none' ? [] : [['backcode', 'On the back']])].map(([id, t]) => { const o = $(id).selectedOptions[0]; return `${t}: ${o ? o.textContent.toLowerCase().replace('qr', 'QR') : 'mixed'}.`; }).join(' ');
   size(); drawers(); if (tab !== 'Arrange') sizes(); extras(); fixes(); Experimental.notes();
   $('askprinter').hidden = s.chosen; $('xbed2').value = s.chosen ? s.bed : '';
   for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;

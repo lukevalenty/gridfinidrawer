@@ -1,0 +1,205 @@
+// What AI assistants (and everybody else who writes links or programs) get from the page's address:
+//   llms.txt        the guide, short enough to read whole
+//   llms-full.txt   every setting, printer and filament
+//   cabinet.js      tools/cabinet.js with everything it needs in one file
+// All of it is made from the page's own tables: change those, not these files.  node agents.mjs   (build.sh runs it);  node agents.mjs --check   stops if llms*.txt are not up to date
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url), here = f => new URL(f, import.meta.url), text = f => readFileSync(here(f), 'utf8');
+const T = require('../tools/cabinet.js'), Fit = require('./fit.js'), Drawers = require('./drawers.js'), Bottoms = require('./bottoms.js'), Labels = require('./labels.js'), Filaments = require('./filaments.js'), X = require('./experimental.js'), Plain = require('./plain.js'), Paint = require('./paint.js'), Design = require('./design.js'), Sets = require('./sets.js');
+const PAGE = T.PAGE, link = s => `${PAGE}#${s}`, defs = T.definitions(), D = Design(defs), cell = t => String(t).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim(), table = (head, rows) => [head, head.map(() => '---'), ...rows].map(r => `| ${r.map(cell).join(' | ')} |`).join('\n');
+const list = (l, and = 'and') => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${and} ${l[l.length - 1]}`, low = t => t[0].toLowerCase() + t.slice(1), MOST = Sets.MOST;
+
+// ---- printers: the largest cabinets, and how many drawers fit into every one of them
+const PR = new Map(), biggest = L => list(L.filter(a => !L.some(b => b !== a && b.width >= a.width && b.depth >= a.depth)).map(s => `${s.width} x ${s.depth}`), 'or');
+for (const k of Object.keys(Fit.BEDS)) {
+  const z = T.sizes({ printer: k }), S = z.sizes, tall = s => Math.floor(s.most_height_mm), high = Math.max(...S.map(tall)), less = S.filter(s => tall(s) < high), fit = u => Math.min(...S.map(s => Math.floor((s.most_height_mm - s.fixed_mm.open) / (7 * u + s.ordinary_adds_mm.open) + 1e-6)));
+  const row = [`${z.bed_mm.width} x ${z.bed_mm.depth} mm`, biggest(S), biggest(S.filter(s => s.thin_drawers)), `${high} mm${less.length ? ` (from a width of ${Math.min(...less.map(s => s.width))} on ${Math.min(...less.map(tall))})` : ''}`, String(fit(6)), String(fit(4))], id = row.join('|');
+  if (!PR.has(id)) PR.set(id, { names: [], row }); PR.get(id).names.push(Plain.printerName(k));
+}
+const printers = table(['Printer (Bambu Lab)', 'Bed', 'Largest, width x depth', 'the same with thin drawers', 'Highest', 'Drawers of 6 that fit at any size', 'of 4'], [...PR.values()].map(p => [p.names.join(', '), ...p.row]));
+// ---- sizes: the same for every printer. If the model changes, this stops instead of telling something wrong
+const Z = T.sizes({ printer: 'H2D' }), one = f => { const l = [...new Set(Z.sizes.map(s => Math.round(f(s))))]; if (l.length !== 1) throw new Error('The sizes in the guide are not one formula any more: ' + l); return l[0]; };
+const wide = one(s => s.size_mm.width - 42 * s.width), deep = one(s => s.size_mm.depth - 42 * s.depth), pull = one(s => s.size_mm.depth - s.size_mm.depth_without_handles), fixed = one(s => s.fixed_mm.open), adds = Math.round(Z.sizes[0].ordinary_adds_mm.open), slim = Math.ceil(Z.drawers.slim.adds_mm.open), thin = Math.ceil(Z.drawers.thin.takes.pencils.adds_mm);
+const most = Math.ceil(Math.max(...Object.keys(Fit.LOADS).flatMap(w => ['no', 'yes'].flatMap(lock => T.sizes({ printer: 'H2S', weight: w, lock }).sizes.map(s => s.ordinary_adds_mm.open)))) - adds), hi = (...u) => fixed + u.reduce((n, x) => n + 7 * x + adds, 0);
+const lane = k => `${Plain.BOTTOM_NAMES[k]} (up to ${Bottoms.LANES[k].d} mm thick)`, laneHigh = k => `${Plain.BOTTOM_NAMES[k]} (up to ${Bottoms.LANES[k].d} mm thick; the drawer is ${Math.round(Z.drawers.thin.takes[Plain.BOTTOM_NAMES[k]].adds_mm)} mm high)`, KIND = Object.keys(Drawers.THIN), xp = Object.values(X.FEATURES).filter(f => f.status === 'experimental').map(f => f.name), done = Object.values(X.FEATURES).filter(f => f.status === 'tested').map(f => f.name);
+const loads = list(Object.entries(Fit.LOADS).map(([k, l]) => `\`${k.replace('_', '+')}\` (up to ${l.kg} kg)`), 'or');
+
+// ---- examples. tests/plain_test.js runs all of them: nothing in them may have to be changed
+export const EXAMPLES = [
+  ['Screws and pencils, for a P1S', 'printer=P1S&width=4&depth=4&drawers=6:M3+screws,6:M4+screws,6:M5+screws,2*thin:Pencils'],
+  ['A cabinet of 200 mm at most for small parts in bins, for an A1 mini', 'printer=A1+mini&width=200mm&depth=3&drawers=4:Nuts,4:Washers,4:Bolts'],
+  ['A carry case with a lock for heavy sockets, for an H2D', 'name=Sockets&printer=H2D&use=carry&weight=heavy&width=5&depth=4&drawers=8:Sockets,6:Ratchets,5:Bits'],
+  ['An art cabinet in blue and white', 'name=Art&printer=X1C&width=4&depth=5&drawers=8:Paint,thin:Pencils:color=Red,thin:Pencils:color=Yellow&colors=cabinet:Blue,drawers:Jade+White'],
+  ['Three cabinets, two of them the same: the first with another one on it', 'name=Garage&printer=P1S&width=4&depth=4&cabinet=Screws&drawers=6:M3,6:M4,6:M5&cabinet=Pencils&drawers=6:Pens,3*thin:Pencils&stacks=Screws,Pencils;Screws'],
+];
+const J = { name: 'Garage', printer: 'P1S', width: 4, depth: 4, space: '600x300x500mm', cabinets: { Screws: { drawers: [{ height: 6, label: 'M3 & M4' }, { height: 6, label: 'M5' }] }, Pencils: { drawers: [6, { height: 'thin', label: 'Pencils', count: 3 }] } }, stacks: [['Screws', 'Pencils'], ['Screws']] };
+export const JSON_EXAMPLE = J;
+
+// ---- the settings
+const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stacks: 'side by side', space: 'not checked', match: 'no', cabinet: '' };
+const fallback = k => { const p = (Plain.KEYS[k] || {}).p; return k in without ? without[k] : p ? { true: 'yes', false: 'no' }[D.rawDefault(p)] || (k === 'sliders' ? 'yes' : D.rawDefault(p)) : ''; };
+const more = { width: ' 1 to 8.', depth: ' 2 to 8.', weight: ` ${loads}. Or a weight: \`4kg\`, \`9lb\`.`, labels: '', height: ` ${Z.drawers.ordinary.heights}, \`thin\` or \`slim\`.` };
+const rows = (K, set) => Object.entries(K).filter(([, o]) => !o.hide).map(([k, o]) => [`\`${k.replace('_', ' ')}\``, o.t + (more[k] || ''), fallback(k)]);
+const usual = 'name printer width depth drawers use weight handle sliders lock covered feet colors'.split(' '), pick = (K, l, not) => Object.fromEntries(Object.entries(K).filter(([k]) => l.includes(k) !== !!not));
+
+const guide = `# GridfiniDrawer: a guide for AI assistants
+
+GridfiniDrawer is a free page that designs 3D-printed cabinets with drawers for Gridfinity bins: ${PAGE}
+
+You design a cabinet by writing its settings into a link. Your user opens it, sees the cabinet in 3D, can change everything and gets the file for the printer. No account, nothing to install.
+
+    ${link(EXAMPLES[0][1])}
+
+This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, with five drawers. The lowest drawer comes first.
+
+## What to do
+
+1. Find out: which 3D printer, what goes into the drawers, how much room there is. **Ask for the printer if you do not know it**: it decides how big a cabinet can be. If nobody can answer, leave \`printer\` out and say that it is chosen on the page.
+2. Choose width, depth and drawers with the rules below.
+3. Write the link. If you can run Node, check it (see "Check it"). Fetching the link shows you nothing: the page draws the design in the browser.
+4. Give your user the link in one piece and clickable. Say in a sentence or two what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user in plain words. Printing time and plastic stand on the page.
+
+## The link
+
+After \`#\` come settings, \`name=value\`, with \`&\` between them. A space is \`+\`. In a label write \`&\` as \`%26\`, \`,\` as \`%2C\`, \`:\` as \`%3A\`, \`+\` as \`%2B\`, \`#\` as \`%23\`, \`%\` as \`%25\` and brackets as \`%28\` \`%29\`.
+
+${table(['Setting', 'What it is', 'Without it'], rows(pick(Plain.KEYS, usual)))}
+
+Every other setting of the page works too: ${PAGE}llms-full.txt
+
+## Drawers
+
+\`drawers=\` lists them **from the bottom up**, with commas. Each one is \`height:label:options\`:
+
+    drawers=8:Drills,6:M3+screws,2*4:Bits,slim:Markers,thin:Pencils
+
+- **height**: ${Z.drawers.ordinary.heights}. A drawer of 6 takes Gridfinity bins up to 6 units high (6 x 7 = 42 mm). For something of N mm, write \`Nmm\`: \`38mm\` gives the next height that has room for it.
+- **thin**: lanes for one layer of ${KIND.map(laneHigh).join(', ')}. Needs a width of ${Drawers.NEEDS.width} to ${Drawers.NEEDS.most} and a depth of ${Drawers.NEEDS.depth} or more, and an ordinary drawer below. Thin drawers stay above all others.
+- **slim**: 24 mm high, with lanes for ${Drawers.SLIMS.map(lane).join(', ')}.
+- The lanes are for pencils unless the label or an option says something else: \`thin:Pens\`, \`slim:Sketching:thin+markers\`. They run from front to back. New pencils are ${Bottoms.LANES.pencils.long} mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
+- **label**: printed on the front, up to 60 letters, best under 15.
+- **options**, in any order: a bottom instead of the Gridfinity one (\`flat\`, ${Object.keys(Bottoms.LANES).map(k => `\`${Plain.BOTTOM_NAMES[k].replace(' ', '+')}\``).join(', ')}, or compartments: \`3x2\` is 3 across and 2 deep), \`no+sliders\`, \`handle=fold-out\`, \`handle=none\`, \`color=Red\`.
+- \`3*6:Screws\` makes three of them. \`drawers=4\` is four drawers of the usual height without labels.
+
+## Sizes
+
+- Outside, with feet and handles: **width = 42 x squares + ${wide} mm**. **Depth = 42 x squares + ${deep} mm**, or ${pull} mm less if no handle stands out: all \`fold-out\` or \`none\`, and no thin drawers.
+- **Height = ${fixed} mm + (7 x height + ${adds} mm) for each drawer.** Drawers of 6, 6 and 4: ${fixed} + ${7 * 6 + adds} + ${7 * 6 + adds} + ${7 * 4 + adds} = ${hi(6, 6, 4)} mm. A slim drawer adds ${slim} mm, a thin one with pencils ${thin} mm. A lock, heavy loads and more than 5 x 5 squares add up to ${most} mm more for each drawer, all together.
+- Stacks and rows simply add up. No room is needed between cabinets.
+- Or write the room there is and get as many squares as fit: \`width=400mm&depth=12in\`.
+- Inside, a drawer is 42 x squares mm wide and deep, and 7 x height + 4 mm high.
+- A 4 x 4 drawer of height 6 full of screws can weigh 4 kg or more: write \`weight=heavy\`.
+- The parts have to fit onto the printer's bed:
+
+${printers}
+
+What is too big becomes smaller, drawers that do not fit are left out, and the page says so. For more, use several cabinets. For a printer that is not in the list write the size of its bed: \`printer=250x210\`.
+
+## Several cabinets
+
+    ${link(EXAMPLES[4][1])}
+
+- What stands before the first \`cabinet=\` counts for all; \`name\` there names the whole. After \`cabinet=Name\` come the settings of that one.
+- \`stacks\` says where they stand, by name: **a comma goes up, a semicolon goes to the next stack on the right**. \`Screws,Pencils;Screws\` is Screws with Pencils on top, and beside them a second cabinet like Screws. Without \`stacks\` they stand side by side.
+- Cabinets in one stack need the same width and depth. Up to ${MOST.cabs} cabinets, ${MOST.designs} different ones, ${MOST.cols} stacks of up to ${MOST.high}.
+- \`space=850x400x600mm\` (width x depth x height) checks whether everything fits in there, for a single cabinet too.
+- \`match=yes\` makes them look like one piece where that is possible: level tops, the same colors, handles and edges.
+- A cabinet stands with its feet in the hollows on top of the one below. Nothing else holds a stack, so it must not be lifted by the upper one. Small keys, not test-printed yet, join cabinets that stand side by side.
+
+## As JSON
+
+The same settings as JSON, encoded, work after the \`#\` too (Python: \`urllib.parse.quote(json.dumps(plan))\`). Drawers and stacks are bottom first here as well.
+
+    ${JSON.stringify(J)}
+
+## Check it
+
+With Node 18 or later. One file, no packages, no network:
+
+    curl -O ${PAGE}cabinet.js
+    node cabinet.js check "${EXAMPLES[0][1]}"
+
+It says what comes out (sizes, room in each drawer), what had to be changed and why, and gives a short link for your user. It also takes a JSON file or \`-\`. \`--json\` prints everything as data. \`node cabinet.js read LINK\` turns any link of the page back into settings, so that you can change a design your user sends you. \`node cabinet.js sizes --printer P1S\` lists what is possible. In a browser, \`Plain.check("...")\` in the page's console does the same as \`check\`.
+
+## Test-printed or not
+
+Prefer what has been test-printed, unless your user wants something else, and tell your user if you use something that has not.
+
+- Test-printed: ${done.map(low).join('; ')}.
+- Not yet: ${xp.map(t => low(t) + (t === X.FEATURES.stack_any.name ? ' (`stack_any`)' : t === X.FEATURES.narrow_fronts.name ? ' (`front_side_gap`)' : '')).join('; ')}. The page and the check name what your design uses.
+- The lock keeps drawers shut when the cabinet is carried or tips. Do not promise that it stops a child.
+
+## Examples
+
+${EXAMPLES.slice(1).filter((_, i) => i < 3).map(([t, s]) => `${t}:\n\n    ${link(s)}`).join('\n\n')}
+`;
+
+// ---- every setting
+const say = (p, v) => { const o = Labels.of(p).opts; return typeof v === 'boolean' ? v ? 'yes' : 'no' : D.isAuto(p) && v === 0 ? 'automatic' : p.options ? `\`${v}\`` : Array.isArray(v) ? v.length ? v.map(x => Array.isArray(x) ? '…' : x).join(', ') : 'empty' : String(v); };
+const values = p => { const { opts } = Labels.of(p), r = Labels.range(p); return p.options ? p.options.map(x => { const w = (opts.o || {})[x.value]; return `\`${x.value}\`${w && Plain.canon(w) !== Plain.canon(x.value) ? ` (${low(w)})` : ''}`; }).join(', ') : typeof p.value === 'boolean' ? 'yes, no' : typeof p.value === 'number' ? r ? `${opts.least || r[0]} to ${r[1]}${opts.auto !== undefined ? ', 0 = automatic' : ''}` : 'a number' : Array.isArray(p.value) ? 'a list' : 'text'; };
+const AUTO = require('./sharecode.js').AUTO, skip = p => Design.SKIP_PARAMS.includes(p.name) || Design.SKIP_SECTIONS.includes(p.section) || Labels.of(p).opts.fixed || Labels.of(p).group === 'view';
+const EACH = ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'drawer_bin_units', 'label_texts', 'drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'drawer_slides', 'drawer_slides_each', 'handle_style_each'];
+const groups = Labels.GROUPS.filter(g => g.k !== 'view' && g.k !== 'inside').map(g => { const P = defs.filter(p => !skip(p) && !EACH.includes(p.name) && Labels.of(p).group === g.k); return P.length ? `### ${g.name}\n\n${g.note ? g.note + '\n\n' : ''}${table(['Setting', 'On the page', 'Possible', 'Usual', 'What it does'], P.map(p => { const l = Labels.of(p); return [`\`${p.name}\``, l.label === p.name ? '' : l.label, values(p), AUTO.includes(p.name) ? 'automatic' : say(p, D.rawDefault(p.name)), l.help || '']; }))}` : ''; }).filter(Boolean).join('\n\n');
+const places = [...Paint.GROUPS.map(g => g.name.replace(/ \(.*/, '')), 'fronts', 'text'];
+const full = `# GridfiniDrawer: every setting
+
+The guide is ${PAGE}llms.txt. Read that first. This file is for looking things up.
+
+## The usual settings
+
+${table(['Setting', 'What it is', 'Without it'], rows(Plain.KEYS))}
+
+For several cabinets:
+
+${table(['Setting', 'What it is', 'Without it'], rows(Plain.WHOLE))}
+
+One drawer, as JSON or as \`name=value\` between colons: ${Object.keys(Plain.DRAWER).map(k => `\`${k.replace('_', ' ')}\``).join(', ')}. Compartments of different sizes: \`40 90x2\` puts walls at 40 and 90 mm from the left and makes 2 rows; as JSON \`{"across": [40, 90], "deep": 2}\`. No room can be smaller than ${Bottoms.MIN} mm.
+
+## All other settings
+
+Write the name in the first column, or the words on the page if only one setting has them: \`wall_thickness=8\` or \`wall+thickness=8\`. Numbers are mm if nothing else is said. "Automatic" depends on the printer, the use, the weight and the size.
+
+${groups}
+
+### Joint shapes
+
+Leave these alone: parts may not fit together any more. They are ${defs.filter(p => !skip(p) && Labels.of(p).group === 'inside').map(p => `\`${p.name}\``).join(', ')}.
+
+## Colors
+
+\`colors=cabinet:Blue,drawers:Jade+White,text:Black\`, or \`drawer color=Blue\`. A color is the name of a filament, with its type if it is not PLA Basic (\`PLA Matte Charcoal\`), its product code, or a color like \`#3366cc\` (then the closest filament is used). ${PAGE} shows them all.
+
+Parts: ${places.map(low).join(', ')}. With \`text\` after it, what is written on that part: \`label text:Black\`.
+
+${Filaments.TYPES.filter(t => t.tier < 2 || t.family === 'TPU').map(t => { const c = Filaments.colorsOf(t.id); return c.length ? `- **${t.name}**${t.family === 'TPU' ? ' (feet only)' : ''}: ${c.map(f => f.name).join(', ')}` : ''; }).filter(Boolean).join('\n')}
+
+## Limits
+
+Up to ${Plain.LONGEST} characters in a link, ${Drawers.MOST} drawers in a cabinet, ${MOST.designs} different cabinets, ${MOST.cabs} in all, ${MOST.cols} stacks of up to ${MOST.high}. Labels and names have up to 60 letters; letters of the Latin, Greek and Cyrillic alphabets can be printed.
+`;
+
+// ---- the tool in one file
+function bundle() {
+  const files = [], add = f => { if (files.includes(f)) return; files.push(f); for (const m of text(f).matchAll(/(?:require|from)\('\.\/([\w-]+\.js)'/g)) add(m[1]); }; add('plain.js'); add('together.js');       // all that these files need
+  const tool = text('../tools/cabinet.js').replace(/^#!.*\n/, '');
+  return `#!/usr/bin/env node
+// GridfiniDrawer cabinets without the page: check settings, get links, read links. The guide: ${PAGE}llms.txt
+// Made by configurator/agents.mjs from tools/cabinet.js and the page's own files. Do not change it here: https://github.com/lukevalenty/gridfinidrawer
+'use strict';
+const PACKED = ${JSON.stringify(defs)};
+const PACKED_LOOKS = function (window, Fit, Drawers, Paint) {
+${text('looks.js')}
+};
+const FILES = {
+${files.map(f => `${JSON.stringify(f)}: function (module, exports, require) {\n${text(f)}\n}`).join(',\n')}
+};
+const ready = {}, packed = name => { const f = name.split('/').pop(); if (!FILES[f]) return require(name); if (!ready[f]) { ready[f] = { exports: {} }; FILES[f](ready[f], ready[f].exports, packed); } return ready[f].exports; };
+(function (require) {
+${tool}
+})(Object.assign(packed, { main: require.main }));
+`;
+}
+const out = { 'llms.txt': guide, 'llms-full.txt': full };
+if (process.argv[2] === '--check') { for (const [f, t] of Object.entries(out)) { let now = ''; try { now = text(f); } catch (_) { /* not there */ } if (now !== t) { console.error(`${f} is not up to date. Run: node configurator/agents.mjs`); process.exit(1); } } }
+else if (process.argv[1] && process.argv[1].endsWith('agents.mjs')) { for (const [f, t] of Object.entries(out)) writeFileSync(here(f), t); const b = bundle(); writeFileSync(here('cabinet.js'), b); console.log(`llms.txt ${guide.split(/\s+/).length} words, llms-full.txt ${full.split(/\s+/).length} words, cabinet.js ${Math.round(b.length / 1024)} KB`); }

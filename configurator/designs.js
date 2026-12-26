@@ -142,6 +142,9 @@ function arriveSet(s) {
   $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own designs and arrangements stay as they are.';
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (!$('incoming').open) $('incoming').showModal();
 }
+// what a link in plain settings asked for and did not get (plain.js)
+function tell(l = []) { $('in-told').hidden = !l.length; $('in-changes').replaceChildren(...[...l.slice(0, 12), ...(l.length > 12 ? [`And ${l.length - 12} more.`] : [])].map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); }
+$('incoming').addEventListener('close', () => tell());
 function say(text) {
   $('in-build').hidden = false; waiting = null; $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
   $('in-open').hidden = true; $('in-no').textContent = 'OK';
@@ -167,6 +170,7 @@ $('in-open').addEventListener('click', () => {
   window.UI.show('Drawers');
 });
 function fromAddress(e) {
+  const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
   const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
   if (/^#s-/.test(hash)) { try { arriveSet(Arrange.decode(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
   if (!/^#d-/.test(hash)) return;
@@ -175,7 +179,8 @@ function fromAddress(e) {
 addEventListener('hashchange', fromAddress);
 function paste() {
   const n = $('pastenote'); n.textContent = '';
-  let d; try { const s = Arrange.decode($('pasted').value); if (s) { $('pasted').value = ''; arriveSet(s); return; } d = ShareCode.find($('pasted').value); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
+  const p = Plain.compact($('pasted').value), t = p ? p.hash : $('pasted').value; if (p && p.why) { n.textContent = p.why; return; } if (p) tell(p.told);
+  let d; try { const s = Arrange.decode(t); if (s) { $('pasted').value = ''; arriveSet(s); return; } d = ShareCode.find(t); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
   if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
   $('pasted').value = ''; arrive(d, true);
 }

@@ -69,6 +69,7 @@ function cells(b, axis, from, to, n) {
 }
 
 function make(p, plan, units, U) {
+  if (p.unit === 'back_code') return code(p, units, U);
   const T = parse(p, U); if (T.s.special) return null;                 // (thin and slim drawers, and a cabinet for them: OpenSCAD has to make those)
   let best = null, least = Infinity;
   for (const e of units.values()) {
@@ -85,6 +86,13 @@ function make(p, plan, units, U) {
   if (!best) return null;
   const S = best.parsed, a = S.m, b = T.m, s = S.s, t = T.s;
   return best.bodies.map(x => { const r = STEP(p.unit, { ...x, from: x.position, box: undefined, geo: null }, s, t, a, b); return { i: x.i, position: r.position, normal: r.normal, index: r.index }; });
+}
+// the QR code on the back differs with every setting: until the new one is there the last one stands in, or none
+function code(p, units, U) {
+  const like = e => ['joint_marks', 'back_code', 'back_code_ink'].map(k => e.set[k]).join(), mine = like(p), last = [...units.values()].reverse().find(e => e.unit === p.unit && e.bodies.length && like(e) === mine);
+  if (!last) return [];
+  const a = (last.parsed || (last.parsed = parse(last, U))).m, b = parse(p, U).m;
+  return last.bodies.map(x => { let r = { ...x, from: x.position, box: undefined, geo: null }; r = shift(shift(shift(r, 0, [[-1e3, (b.x0 + b.x1 - a.x0 - a.x1) / 2]]), 1, [[-1e3, b.back - a.back]]), 2, [[-1e3, (b.z0 + b.z1 - a.z0 - a.z1) / 2]]); return { i: x.i, position: r.position, normal: r.normal, index: r.index }; });
 }
 function parse(e, U) {
   const o = {}; for (const [k, v] of Object.entries(e.set)) o[k] = read(v);
