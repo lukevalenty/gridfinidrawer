@@ -1,7 +1,7 @@
 // Drawers that are there already: a kitchen, a desk, a tool chest. How the 42 mm squares lie in them, the light grid that keeps the bins from sliding, trays for what is left over at the edge, and which things go into which drawer.
 // Bins are made as for cabinets (plan.mjs). Only sizes that the person measured count here: nothing is ever planned with a guessed drawer.
 import { Oops, mm, key } from './job.mjs';
-import { plan, project, cabinet, room, under, open, holders, shaped, spot, used, load, unsafe, pen, real, lying, way, holds, wanted, family, threads, inOrder, contents, FLOOR, LIP } from './plan.mjs';
+import { apart, plan, project, cabinet, room, under, open, holders, shaped, spot, used, load, unsafe, pen, real, lying, way, holds, wanted, family, threads, inOrder, contents, FLOOR, LIP } from './plan.mjs';
 const GU = 42;
 export const HOW = `Measure the inside of the EMPTY drawer with a tape measure, in mm, each at its narrowest place, and round down:
   width: left to right, at the front, in the middle and at the back; at the floor and at the top edge. The smallest counts.
@@ -127,7 +127,7 @@ export function planOwn(inv, about, prior, bed, keepOut = new Set()) {
   const groups = new Map(); for (const q of L) { const g = q[0].group; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(q); } let sets = [...groups].map(([g, L]) => ({ g, L })), nr = 0; for (const s of sets) s.id = nr++;
   const memo = new Map(), make = (s, d, lean, less) => { const L = s.L.filter(q => !less.includes(q[0].key)), k = [s.id, lean, d.W, d.D, d.top, d.hold, less.join('|')].join(); if (!memo.has(k)) { const B = binsOf(lean ? L.map(([t]) => [t, low(t)]) : L, d, bed, about); memo.set(k, { ...s, L, B, F: B.lost.length ? [] : fields(B.bins, d.W, d.D, by) }); } return memo.get(k); };
   const tried = new Map(), into = (d, S, lean) => {      // these groups in this drawer: { cost, bins, trays } or null
-    const k = d.id + ':' + S.map(s => s.id).sort((a, b) => a - b).join() + (lean ? 'l' : ''); if (tried.has(k)) return tried.get(k); let r = null; tried.set(k, null); if (!S.every(s => s.L.every(([t]) => fits(d, t)))) return null;
+    const k = d.id + ':' + S.map(s => s.id).sort((a, b) => a - b).join() + (lean ? 'l' : ''); if (tried.has(k)) return tried.get(k); let r = null; tried.set(k, null); if (!S.every(s => s.L.every(([t]) => fits(d, t))) || apart(about, [...S.flatMap(s => s.L.map(([t]) => t)), ...cells(d).map(c => by[c.item]).filter(Boolean)])) return null;
     const T = intoTrays(S.flatMap(s => s.L.map(([t, w]) => [t, lean ? low(t) : w])), d.trays.filter(t => !t.cells.length), lean), less = [...new Set(T.map(q => q.item))].sort(), M = S.map(s => make(s, d, lean, less)); if (M.some(m => m.B.lost.length)) return null;
     if (load({ bins: [...d.bins, ...M.flatMap(m => m.B.bins)] }, by) + T.reduce((a, q) => a + q.n * 8, 0) / 1000 > d.holds_kg) return null;
     let P = null; if (d.bins.length) { const box = { bins: [...d.bins] }; let ok = true; const mine = []; for (const b of M.flatMap(m => m.B.bins).sort((a, c) => c.w * c.d - a.w * a.d)) { const at = spot(box, b, d.W, d.D); if (!at) { ok = false; break; } const q = put(b, at); box.bins.push(q); mine.push(q); } if (ok) P = { cost: 0, bins: mine }; } else P = lay(M, d, by); if (!P) return null;

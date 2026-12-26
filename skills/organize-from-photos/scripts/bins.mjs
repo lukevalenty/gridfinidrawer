@@ -22,16 +22,21 @@ function installed() {
   for (const c of list) { const r = spawnSync(c, ['--version'], { encoding: 'utf8' }); if (!r.error && /openscad/i.test(r.stdout + r.stderr)) return { c, fast: /20(2[3-9]|[3-9]\d)\./.test(r.stdout + r.stderr) }; } return null;
 }
 let wasm = null;
-async function inside(root, code) {      // the project's own OpenSCAD for browsers, in Node
+async function inside(root, code, more) {      // the project's own OpenSCAD for browsers, in Node
   const dir = path.join(root, 'configurator/wasm'); if (!fs.existsSync(path.join(dir, 'openscad.wasm'))) return null;
   if (!wasm) { const t = fs.mkdtempSync(path.join(os.tmpdir(), 'bins-')); fs.writeFileSync(path.join(t, 'package.json'), '{"type":"module"}'); fs.copyFileSync(path.join(dir, 'openscad.js'), path.join(t, 'openscad.js')); wasm = { make: (await import(pathToFileURL(path.join(t, 'openscad.js')))).default, bin: fs.readFileSync(path.join(dir, 'openscad.wasm')), font: ['Bold'].map(n => path.join(root, `configurator/fonts/LiberationSans-${n}.ttf`)).filter(f => fs.existsSync(f)) }; fs.rmSync(t, { recursive: true, force: true }); }
   const log = [], M = await wasm.make({ noInitialRun: true, wasmBinary: wasm.bin, print: s => log.push(s), printErr: s => log.push(s) });
   try { M.FS.mkdir('/fonts'); } catch { /* there */ } for (const f of wasm.font) M.FS.writeFile('/fonts/' + path.basename(f), fs.readFileSync(f)); M.FS.writeFile('/fonts/fonts.conf', '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir></fontconfig>');
-  M.FS.writeFile('/b.scad', code); let rc; try { rc = M.callMain(['/b.scad', '--backend=manifold', '--export-format=binstl', '-o', '/b.stl']); } catch (e) { rc = String(e); } try { return Buffer.from(M.FS.readFile('/b.stl')); } catch { throw new Error('OpenSCAD: ' + rc + ' ' + log.slice(-3).join(' ')); }
+  if (more) { M.FS.mkdir('/w'); const put = (d, to) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) { M.FS.mkdir(`${to}/${e.name}`); put(path.join(d, e.name), `${to}/${e.name}`); } else if (e.name.endsWith('.scad')) M.FS.writeFile(`${to}/${e.name}`, fs.readFileSync(path.join(d, e.name))); }; put(more.dir, '/w'); } else M.FS.writeFile('/b.scad', code); let rc; try { rc = M.callMain([...(more ? [`/w/${more.name}`, ...more.D] : ['/b.scad']), '--backend=manifold', '--export-format=binstl', '-o', '/b.stl']); } catch (e) { rc = String(e); } try { return Buffer.from(M.FS.readFile('/b.stl')); } catch { throw new Error('OpenSCAD: ' + rc + ' ' + log.slice(-3).join(' ')); }
+}
+// any .scad file of the project with settings, as an STL: with OpenSCAD on this computer, else with the project's own
+let app0; export async function openscad(root, file, defs) {
+  app0 ??= installed() || 0; const D = defs.flatMap(d => ['-D', d]); if (app0) { const t = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'part-')), 'p.stl'), r = spawnSync(app0.c, [...(app0.fast ? ['--backend=manifold', '--export-format=binstl'] : []), '-o', t, ...D, file], { encoding: 'utf8' }); if (!fs.existsSync(t)) throw new Error(`OpenSCAD: ${(r.stderr || '').slice(-300)}`); const b = fs.readFileSync(t); fs.rmSync(path.dirname(t), { recursive: true, force: true }); return b.toString('latin1', 0, 5) === 'solid' && b.readUInt32LE(80) * 50 + 84 !== b.length ? binary(b) : b; }
+  return inside(root, null, { dir: path.dirname(file), name: path.basename(file), D });
 }
 // ---------------------------------------------------------------- all bins of the plan
 export async function make(dir, P, by, about, only, round) {      // round: a name; then only these bins go into one file with that name
-  fs.mkdirSync(dir, { recursive: true }); const kinds = new Map(), list = P ? [...(P.own || []), ...P.drawers].flatMap(d => d.bins.filter(b => !['flat', 'walls', 'space'].includes(b.kind)).map(b => [d, b])) : [], gridPlan = P ? (P.own || []).filter(d => d.bins.length || d.trays.some(t => t.cells.length)).flatMap(gridJobs) : [];
+  fs.mkdirSync(dir, { recursive: true }); const kinds = new Map(), list = P ? [...(P.own || []), ...P.drawers].flatMap(d => d.bins.filter(b => !['flat', 'walls', 'space'].includes(b.kind) && !about.printed?.has(b.id)).map(b => [d, b])) : [], gridPlan = P ? (P.own || []).filter(d => d.bins.length || d.trays.some(t => t.cells.length)).flatMap(gridJobs) : [];
   for (const [d, b] of list) { const s = spec(b, by, about), k = q(s); if (!kinds.has(k)) kinds.set(k, { s, n: 0, bins: [], unsure: false }); const e = kinds.get(k); e.n++; e.bins.push([d.id, b.id]); if (b.cells.some(c => by[c.item] && b.kind !== 'open' && by[c.item].from[0] === 'photo')) e.unsure = true; }
   const jobs = P ? [...gridPlan, ...[...kinds.values()].map(k => ({ ...k, name: `bin-${k.bins[0][1]}` }))] : TEST.map(([name, s]) => ({ name, s, n: 1, bins: [], unsure: false }));
   const app = installed(), { root } = project(); let how = '';
@@ -42,7 +47,7 @@ export async function make(dir, P, by, about, only, round) {      // round: a na
     if (fs.existsSync(f + '.stl')) j.file = j.name + '.stl';
   }
   if (round) for (const j of jobs) j.here = j.bins.filter(b => only.includes(b[1])).length;
-  if (P) for (const f of fs.readdirSync(dir)) if (/^(bin-\d+|(grid|tray)-[a-z0-9-]+)\.(scad|stl)$/.test(f) && !jobs.some(j => f.startsWith(j.name + '.'))) fs.rmSync(path.join(dir, f));      // no longer in the plan
+  if (P) for (const f of fs.readdirSync(dir)) if (/^(bin-\d+|(grid|tray)-[a-z0-9-]+)\.(scad|stl)$/.test(f) && !jobs.some(j => f.startsWith(j.name + '.')) && !about.printed?.has(+(/^bin-(\d+)/.exec(f) || [])[1])) fs.rmSync(path.join(dir, f));      // no longer in the plan
   // one file with everything on plates, for Bambu Lab printers with the settings in it
   let plates = 0, file = ''; const all = round ? jobs.filter(j => j.here).map(j => ({ ...j, n: j.here })) : jobs, done = all.filter(j => /stl$/.test(j.file)); const other = /^\s*\d+\s*x\s*\d+/i.test(about.printer || ''); if (other) { how += '; one STL each: open them together in your slicer and let it arrange them'; for (const f of ['bins.3mf', 'test-print.3mf']) fs.rmSync(path.join(dir, f), { force: true }); } else if (root && done.length && done.length === all.length) try { [file, plates] = plated(root, dir, all, about, round ? `bins-${round}` : P ? 'bins' : 'test-print'); } catch (e) { file = ''; how += ` (no 3MF: ${e.message})`; }
   let cost = null; if (root && file) try { cost = timed(root, dir, all, about); } catch { /* only a number for the person */ }

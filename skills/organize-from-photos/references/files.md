@@ -9,6 +9,9 @@
 | `products.json` | you: what you found out about products, nothing private. Can be copied into the next folder. See [products.md](products.md) |
 | `models/` | the person, or you after asking: 3D models of things, only for measuring |
 | `plan.json` | the tool: every bin, drawer and cabinet. Keep it, it is what makes "later" work |
+| `state.json` | the tool: what is printed. Never by hand; `printed` and `printed --not` write it. See [state.md](state.md) |
+| `print/` | the tool: one print file for each frame, drawer, or lot of new bins |
+| `history/` | the tool: older plans, once something is printed |
 | `my-storage.html`, `inventory.csv` | the tool: for the person |
 | `bins/` | the tool: files to print |
 | `work/` | the tool: pictures to look at. Can be deleted, then run `look` again after deleting `work/` as a whole |
@@ -34,6 +37,8 @@
 | `weight` | `"light"`, `"medium"`, `"heavy"`, `"very heavy"`: how strong the drawers are | from the things |
 | `labels` | `{ "3": "Screws" }` own names for drawers, by number | the group |
 | `fixed` | groups that get walls in the drawer instead of bins: `["Batteries"]` (experimental) | none |
+| `together` | pairs of groups that may share a drawer although it looks odd: `[["Games", "Office"]]` | toys and medicine never lie beside other things |
+| `stands_on` | `"floor"`, `"table"` or `"shelf"`, for all cabinets or by name: `{ "Cabinet 1": "floor" }`. Only written down so far | not known |
 | `flat` | `false`: no drawers with a flat bottom | allowed (experimental) |
 | `rim` | `true`: bins with a stacking rim, to stack them outside a drawer | false |
 | `cabinet` | more settings for the cabinets, handed on as they are: `{ "lock": true, "handle": "fold-out" }`. The project's `configurator/llms-full.txt` lists them | the usual ones |
@@ -55,6 +60,10 @@ A list. `[{ "name": "Desk, top drawer", "inside": "330 x 420 x 48 mm" }]`. How t
 | `spare` | where a wide space beside the squares goes: `"left back"` | right front |
 | `kg` | how much it carries | 10 |
 
+## items.json: places
+
+`{ "Hall cupboard, top": { "kind": "cabinet shelf", "inside": "600x300x250" } }`. Places that are not drawers of the plan. Kinds: cabinet shelf, open shelf, box, bag, bin, drawer, hook, floor. The tool does not check whether something fits there.
+
 ## items.json: items
 
 The name must be the same as in `marks.txt` (capitals do not matter).
@@ -75,6 +84,10 @@ The name must be the same as in `marks.txt` (capitals do not matter).
 | `group`, `use`, `how`, `with`, `careful`, `grams`, `metal`, `grow`, `note` | see organizing.md. `use`: `often`, `sometimes`, `rarely` |
 | `beside`, `order` | the family it stands with (`"1/4 inch drive"`) and its place there, a number. Threads (M3, #8-32, 1/4-20) are read from the name |
 | `at` | the room or furniture it has to stay in (`"Kitchen"`), see `own_drawers` |
+| `now` | the place where it is now, one of `places` |
+| `stays` | `true`: it stays at `now`; the plan leaves it alone |
+| `room` | it belongs in this other room; not planned here |
+| `gone` | `true`: the person does not have it any more |
 | `nest` | things that lie in each other (spoons, bowls): how many mm each more adds |
 | `bin` | `"2x1x6"`: exactly this bin (squares x squares x height) |
 
