@@ -223,7 +223,7 @@ const lengths = () => val('sizes').length ? val('sizes') : (L.usual.find(q => q[
 function fitLengths() { if (E.kind !== 'plain') return; if (!withNuts() && !E.P.sizes) E.P.sizes = [lengths()[2]]; E.hand = false; for (const x of live) if (x.sync) x.sync(); }
 // typed words belong to their length, or to the nuts and washers behind the lengths: they go where it goes
 function newLengths(l) { if (E.kind === 'plain') { const was = lengths(), t = val('labels') || [], out = l.map(x => t[was.indexOf(x)] || ''); out.push(t[was.length] || '', t[was.length + 1] || ''); while (out.length && !out[out.length - 1]) out.pop(); if (out.length) E.P.labels = out; else delete E.P.labels; wordN = -1; } E.P.sizes = l; fitLengths(); }
-const nuts = () => tick('Places for nuts and washers', '', withNuts, v => { if (!v) { E.P.sizes = lengths().slice(); if (E.P.labels) E.P.labels = E.P.labels.slice(0, E.P.sizes.length); } E.P.nx = v ? 2 : 1; E.P.ny = v ? 4 : 1; wordN = -1; fitLengths(); });
+const nuts = () => tick('Places for nuts and washers', 'Washers up to M5 are thinner than the gap of 1 mm under the drawer above. If the cabinet tips over, some can slip into the next place.', withNuts, v => { if (!v) { E.P.sizes = lengths().slice(); if (E.P.labels) E.P.labels = E.P.labels.slice(0, E.P.sizes.length); } E.P.nx = v ? 2 : 1; E.P.ny = v ? 4 : 1; wordN = -1; fitLengths(); });
 function sizes(label) {
   const list = () => E.kind === 'plain' ? lengths() : val('sizes');
   const r = make('div', 'bb-sizes'), chips = make('div', 'bb-chips'), i = make('input'), id = 'bbn' + ++nid, t = make('label', '', E.kind === 'plain' ? 'Add a length in mm' : 'Add a size in mm'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0.5; i.max = 60; i.step = 'any'; i.id = id; t.htmlFor = id;

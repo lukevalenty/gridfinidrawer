@@ -12,13 +12,13 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - The curve in front starts at 15 degrees (17 long): a flat washer then needs a friction of about 0.40 to be pushed on, at 32 degrees 0.64 (computed). All other slopes 30 or more. Slopes end 12 from the wall under a ledge of 8, so a washer never lies out of a fingertip's reach.
 - A loose compartment over one foot goes 4.8 down into it: same depth in a lower bin, less plastic. In a plain grid all do or none, so that floors are level.
 - A shelf for words only where there are words. With a stacking rim, words and ledges stay 1.0 under it, or the bin above rocks.
-- **Screws**: by thread first, a place for each length, then nuts and washers. People buy bags: 50 M3, 25 M4 and M5, 15 M6, 10 M8 of a length. Three quarters of a bag is enough if that saves squares.
+- **Screws**: by thread first, a place for each length, then nuts and washers. People buy bags: 50 M3, 25 M4 and M5, 15 M6, 10 M8 of a length. A place takes one square or two, never something between.
 - **One screw to look at** stands in the back left corner. Its head reaches over a step in front of its column: thumb on top, a fingertip under the front half of the head. Slots for the widest usual head (countersunk, pan: 2.1 times the thread), and nothing over the rim. A second, lying screw needs a strip 13 to 16 wide and cost M6 a whole row of squares: a printed line as long as the screw, broken every 5 mm, does it for nothing. The line is the length on the box: for countersunk screws with the head, for all others without.
 - **Nuts and washers lie flat**: in their places the floor has the bowls' soft ridges from back to front, 1.2 high, 2 wide, 4 apart; a nail gets under, or a press on one side lifts the other. All other places are smooth.
 - The hole only holds. It measures nothing: a round hole does not tell half a millimeter.
 - Say on the page which lengths are too long to stand.
 - **One flat floor in every place** (the owner's decision: flat floors are nicer to live with). A place over one foot goes 4.8 down into it; a place over several feet stays level over them. A floor down in every foot with ridges between them was built and dropped: 20 percent more room, but hard to wipe and restless to look at.
-- Where every length gets one square, all sets from M2 to M6 are the same grid: 8 places in 2 x 4. That beat fitted widths, which need the higher floor and so more squares.
+- Whole squares beat widths fitted to each length: a fitted width needs the higher floor, and so more squares. M2 to M4: 8 places in 2 x 4; M5 and M6: 2 x 5, the two longest lengths get two squares each; M8: 4 x 3.
 - Hollow feet save nothing where the floor is already down in the foot: it is the same plastic. The page then does not offer them.
 
 *Mistakes*: a screw in the back corner under the shelf, out of sight and reach*; as high as the drawer by habit*; a curve with a long flat start on which washers stick; walls so thin and high that they click when touched.
