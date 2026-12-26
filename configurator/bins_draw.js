@@ -18,8 +18,8 @@ function cut(q) {
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const add = q => q[0] === 'mark' ? '' : q[0] === 'steps' ? q[1].map(s => rect('comb', s[0], s[2] - 2, s[1], s[2])).join('') : q[0] === 'pads' ? [...q[1], q[2]].map(b => rect('comb', ...b)).join('') : q[0] === 'finder' ? rect('comb', q[1], q[3], q[2], q[3] + q[5]) + q[7].map(h => round('hole', h[0], h[1], h[2], 0)).join('')
-  : q[0] === 'comb' || q[0] === 'rail' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const add = q => q[0] === 'mark' ? '' : q[0] === 'steps' ? q[1].map(s => rect('comb', s[0], s[2] - 2, s[1], s[2])).join('') : q[0] === 'ground' || q[0] === 'seat' ? '' : q[0] === 'fence' ? q[1].map(s => rect('comb', s[0], s[2] - 1.6, s[1], s[2])).join('') : q[0] === 'scale' ? q[1].slice(1).map((p, i) => poly('comb', [[q[1][i][0], q[1][i][1] - 0.6], [p[0], p[1] - 0.6], [p[0], p[1] + 0.6], [q[1][i][0], q[1][i][1] + 0.6]])).join('')
+  : ['comb', 'rail', 'wave'].includes(q[0]) ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);

@@ -232,7 +232,7 @@ let live = [], wordN = -1;
 const nameFits = () => { const q = asBin(); return T.look([...q.slice(0, 6), [...q[6].filter(x => x[0] !== 'labels'), ['labels', ['x']]], q[7]], null, 'raised').plan[3].some(t => t[5] === 'x'); };
 function wordRows() {
   const n = E.kind === 'drills' ? +nameFits() : !WORDY.includes(E.kind) || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7])).size); if (n === wordN) return; wordN = n;
-  $('bbwords').replaceChildren(...Array.from({ length: n }, (_, j) => { const now = () => (val('labels') || [])[j] || ''; return words(n > 1 ? `Words in ${j + 1}` : 'What should it say?', () => BinsDraw.said(now()), v => { const l = (val('labels') || []).slice(), s = /^[a-z]+\|/.exec(now()); while (l.length <= j) l.push(''); l[j] = (s && v ? s[0] : '') + v; while (l.length && !l[l.length - 1]) l.pop(); E.P.labels = l; }, 'Nothing'); }));
+  $('bbwords').replaceChildren(...Array.from({ length: n }, (_, j) => { const now = () => (val('labels') || [])[j] || ''; return words(n > 1 ? `Words in ${j + 1}` : 'What should it say?', () => BinsDraw.said(now()), v => { const l = (val('labels') || []).slice(), s = /^[a-z]+\|/.exec(now()); while (l.length <= j) l.push(''); l[j] = (s && v ? s[0] : '') + v; while (l.length && !l[l.length - 1]) l.pop(); E.P.labels = l; }, E.kind === 'drills' ? 'As chosen above' : 'Nothing'); }));
 }
 function questions() {
   const K = Bins.KINDS[E.kind], cut = K.ask.indexOf(null), now = K.ask.slice(0, cut < 0 ? undefined : cut), later = cut < 0 ? [] : K.ask.slice(cut + 1), dr = room(E.k), size = [

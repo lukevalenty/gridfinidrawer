@@ -79,10 +79,14 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 
 ### drills: metal, wood, masonry, hexagon shank, hammer, flat bits
 *Ideal*: touch the number, and that drill stands up with its shank ready for the chuck.
-- Nothing may grip: "pulled out with pliers" is the main complaint about cases. Lying on two wave rails, shank in front, pressed at the number; the first rail 3.5 or more before the balance point (0.45 of the length from the shank end, flat bits 0.6)*.
-- Places 9.8 + 0.4 of the thicker diameter apart: then a finger 20 wide gets as low between the neighbours as it has to press*. Under 2.3 thick or 48.5 long nothing tips: those lie behind the short ones across two pads with an open gap*.
-- A wall in steps by length: a longer one does not lie down in a shorter one's place. Lengths by DIN 338, ISO 5468 and makers' lists ([bin-sizes](../../../docs/bin-sizes.md)); hexagon shanks differ by 30 between makers: ask for the longest.
-- The size on the bit wears off: a hole of its size + 0.25 at each number tells where a loose one belongs (as a [drill gauge](https://engineerfix.com/how-to-use-a-drill-bit-gauge-for-accurate-measurement/) does). Its picture on the floor shows in a second color when it is gone. Pictures keep clear of slanted rails, or engraving undercuts them.
+- Nothing may grip: "pulled out with pliers" is the main complaint about cases. Lying on two waves, shank in front, pressed on the colored seat at the number; the first wave 25 behind the shank's end and 3.5 or more before the balance point (0.45 of the length from the shank end, flat bits 0.6)*.
+- Up to the lid: with the drawer above 1 mm over the bin, thick ones lie level with the edge and thin ones 6 deep, the waves' crests at the edge. Then the bits stay apart when the cabinet tips over (crests at 18 of 25 let 8 to 10 mm cross)*.
+- Places 10.4 + 0.3 of the thicker diameter apart: then a finger 20 wide gets as low between the neighbours as it has to press*. Under 2.3 thick or 48.5 long nothing tips: those lie behind the short ones across two waves with an open gap*.
+- The waves are walls 1.6 thick with pointed windows, not blocks: as firm where they carry, a third of the plastic*.
+- Steps by length behind them: a longer one does not lie down in a shorter one's place. Lengths by DIN 338, ISO 5468 and makers' lists ([bin-sizes](../../../docs/bin-sizes.md)); hexagon shanks differ by 20 between makers: take the long ones and 5 more.
+- The size on the bit wears off. Not round holes: printed ones come out 0.1 to 0.3 small, a drill's own hole of +0.25 refuses it. A slot behind the numbers that is as wide as each size at its number needs no more room than a wall: the shank slides along until it stops. Margin at +-0.15 printer error: 0.33 mm for whole sizes, 0.09 for half ones (square holes: 0.07 and 0.07 for half ones)*. Nothing finer than 0.5 or 1/32 inch.
+- The place for the finger behind that slot has to stay 23 deep, or the finger stands on the slot's wall*.
+- Its picture on the floor shows in a second color when it is gone. Pictures keep clear of slanted walls, or engraving undercuts them.
 - Shank to the hand, edges free in the air and never beside the pressing finger; so not every second one turned round, though that is twice as dense.
 - Not for this kind: step, Forstner and router bits, taps (short, heavy heads: stand them), sets of 29 and more, bits that travel: an index is better.
 

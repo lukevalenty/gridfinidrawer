@@ -87,12 +87,12 @@ module bn_cut(q, T) { k = q[0];
 module bn_comb_2d(x0, x1, top, N, i) { offset(r = 0.6, $fn = 16) offset(delta = -0.6 - i) difference() { translate([x0 - 2, -2]) square([x1 - x0 + 4, top + 2]);
     for (n = N) let (w = n[1] / 2, b = n[2]) translate([n[0], b]) rotate(-n[4]) { if (n[3] == 1) { translate([0, w]) circle(r = w, $fn = 64); translate([-w, w]) square([2 * w, 99]); } else { let (r = min(w - 0.05, 1.2)) hull() { translate([w - r, r]) circle(r = r, $fn = 24); translate([r - w, r]) circle(r = r, $fn = 24); translate([-w, 99]) square([2 * w, 1]); } }
         if (n[4] == 0) let (t = top - b, l = min(1.2, w / 2)) polygon([[-w, t - l], [w, t - l], [w + l + 3, t + 3], [-w - l - 3, t + 3]]); } } }
-module bn_comb(x0, x1, y, t, k, top, N) multmatrix([[1, 0, 0, 0], [k, 1, 0, y - k * x0], [0, 0, 1, 0], [0, 0, 0, 1]]) for (q = [[0, 0.5], [0.25, 0.25], [0.5, 0]]) translate([0, t / 2 - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0]) bn_comb_2d(x0, x1, top, N, q[1]);
+module bn_comb(x0, x1, y, t, k, top, N) multmatrix([[1, 0, 0, 0], [k, 1, 0, y - k * x0], [0, 0, 1, 0], [0, 0, 0, 1]]) for (q = [[0, 0.4], [0.2, 0.2], [0.4, 0]]) translate([0, t / 2 - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0]) bn_comb_2d(x0, x1, top, N, q[1]);
 // the same with waves for teeth: 45 degrees down from each crest into the notches
 module bn_rail_2d(x0, x1, top, N, i) { offset(r = 1.8, $fn = 24) offset(delta = -1.8 - i) difference() { translate([x0 - 3, -3]) square([x1 - x0 + 6, top + 3]);
     for (n = N) let (w = n[1] / 2, b = n[2], r = min(w - 0.05, 0.5), t = n[3] == 1 ? b + w : max(b + r, top - 2.4)) { if (n[3] == 1) translate([n[0], b + w]) circle(r = w, $fn = 48); else hull() for (v = [-1, 1]) { translate([n[0] + v * (w - r), b + r]) circle(r = r, $fn = 24); translate([n[0] + v * (w - 0.05), t]) circle(r = 0.05, $fn = 8); }
         translate([n[0], t]) polygon([[-w, 0], [w, 0], [w + 40, 40], [-w - 40, 40]]); } } }
-module bn_rail(x0, x1, y, t, k, top, N) multmatrix([[1, 0, 0, 0], [k, 1, 0, y - k * x0], [0, 0, 1, 0], [0, 0, 0, 1]]) for (q = [[0, 0.5], [0.25, 0.25], [0.5, 0]]) translate([0, t / 2 - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0]) bn_rail_2d(x0, x1, top, N, q[1]);
+module bn_rail(x0, x1, y, t, k, top, N) multmatrix([[1, 0, 0, 0], [k, 1, 0, y - k * x0], [0, 0, 1, 0], [0, 0, 0, 1]]) for (q = [[0, 0.4], [0.2, 0.2], [0.4, 0]]) translate([0, t / 2 - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0]) bn_rail_2d(x0, x1, top, N, q[1]);
 // a flat shape standing up to z, its upper edge broken
 module bn_stand(z0, z) { translate([0, 0, z0]) linear_extrude(z - 0.4 - z0) children(); translate([0, 0, z - 0.41]) linear_extrude(0.21) offset(delta = -0.2) children(); translate([0, 0, z - 0.21]) linear_extrude(0.21) offset(delta = -0.4) children(); }
 module bn_low_wall(P, t, top) bn_stand(-0.3, top) for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate(p) if (P[i][1] == P[i + 1][1] && len(P) == 2) square([0.02, t], center = true); else circle(d = t, $fn = 24);
@@ -101,16 +101,31 @@ module bn_steps_wall(S, y0, dp, t) { n = len(S); module side(i) translate([S[i][
         bn_stand(-0.4, top) translate([q[0] - 0.4, q[2] - dp - t]) square([q[1] - q[0] + 0.8, dp + t]); }
     if (n > 1) for (i = [0 : n - 2]) bn_stand(-0.3, min(S[i][3], S[i + 1][3])) side(i); }
 module bn_rest(x, y, L, d, z, top, w, lb) { r = min(22, L - 10) / 2; difference() { bn_stand(-0.3, top) for (b = [[y - 1.6 - lb, y + L / 2 - r], [y + L / 2 + r, y + L + 2]]) translate([x - w / 2, b[0]]) offset(r = 1.5, $fn = 24) offset(delta = -1.5) square([w, b[1] - b[0]]); bn_run(x, y - 0.6, y + L + 0.7, z + d / 2, d, top); } }
-// two low blocks with a groove across both for each thin thing
-module bn_pads(a, b, top, V) difference() { bn_stand(-0.3, top) for (g = [a, [b]]) offset(r = 1, $fn = 24) offset(delta = -1) for (c = g) translate([c[0], c[1]]) square([c[2] - c[0], c[3] - c[1]]); for (v = V) bn_run(v[0], v[1] - 0.6, v[1] + v[2] + 0.7, v[4] + v[3] / 2, v[3], top); }
+// drills: thin walls with pointed windows, which print without supports. Under a place, up to z
+module bn_window(x, half, z, y0, y1) { a = min(half, z - 0.8); if (a > 1.5) translate([x, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) polygon([[-a, 0.8], [a, 0.8], [a, z - a], [0, z], [-a, z - a]]); }
+function bn_gaps(X, i) = min([4.6, for (j = [i - 1, i + 1]) if (j >= 0 && j < len(X)) abs(X[j] - X[i]) / 2 - 1.5]);
+// a wave with steep sides: a thing lies in it up to its edge. N: [x, width, bottom, 1: round]
+module bn_wave_2d(x0, x1, top, N, i) { offset(r = 0.5, $fn = 16) offset(delta = -0.5 - i) difference() { translate([x0 - 1.1, -3]) square([x1 - x0 + 2.2, top + 3]);
+    for (n = N) let (w = n[1] / 2, b = n[2], r = min(w - 0.05, 0.5), t = n[3] == 1 ? b + w : max(b + r, top - 2.4), g = n[3] == 1 ? 1.7 : 1) { if (n[3] == 1) translate([n[0], b + w]) circle(r = w, $fn = 48); else hull() for (v = [-1, 1]) { translate([n[0] + v * (w - r), b + r]) circle(r = r, $fn = 24); translate([n[0] + v * (w - 0.05), t]) circle(r = 0.05, $fn = 8); }
+        translate([n[0], t]) polygon([[-w, 0], [w, 0], [w + 30 / g, 30], [-w - 30 / g, 30]]); } } }
+module bn_wave(x0, x1, y, t, k, top, N) { X = [for (n = N) n[0]]; multmatrix([[1, 0, 0, 0], [k, 1, 0, y - k * x0], [0, 0, 1, 0], [0, 0, 0, 1]]) difference() { for (q = [[0, 0.4], [0.2, 0.2], [0.4, 0]]) translate([0, t / 2 - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0]) bn_wave_2d(x0, x1, top, N, q[1]);
+    for (i = [0 : len(N) - 1]) bn_window(X[i], min(bn_gaps(X, i), x1 - 1 - X[i]), N[i][2] - 2, -9, 9); } }
+// the steps behind them. S: [x0, x1, y, top, x of the thing, window up to]
+module bn_fence_2d(S, t, top) { n = len(S); for (i = [0 : n - 1]) let (q = S[i]) { if (q[3] == top) translate([q[0] - 0.4, q[2] - t]) square([q[1] - q[0] + 0.8, t]);
+    if (i < n - 1 && min(q[3], S[i + 1][3]) == top) translate([q[1] - 0.4, min(q[2], S[i + 1][2]) - t]) square([1.2, abs(S[i + 1][2] - q[2]) + t]); } }
+module bn_fence(S, t) { a = max([for (q = S) q[3]]); b = min([for (q = S) q[3]]); difference() { union() { bn_stand(-0.3, a) bn_fence_2d(S, t, a); if (b < a) bn_stand(-0.3, b) bn_fence_2d(S, t, b); } for (q = S) bn_window(q[4], min(4.6, q[1] - q[4] - 1.6, q[4] - q[0] - 1.6), q[5], q[2] - t - 1, q[2] + 1); } }
+// a wall along the slot that gets wider: P its middle, V: [x, window up to]
+module bn_scale(P, t, top, V) difference() { bn_low_wall(P, t, top); for (v = V) bn_window(v[0], 4.2, v[1], -9, 999); }
+// where the shank comes down
+module bn_seat(x0, x1, y0, y1, z) bn_stand(-0.3, z) translate([x0, y0]) square([x1 - x0, y1 - y0]);
 // what stands on the floor there: the feet under it stay solid
-module bn_add_2d(a) { k = a[0]; if (k == "rail") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]);
+module bn_slab(r) translate([r[0], r[1]]) square([r[2] - r[0], r[3] - r[1]]);
+module bn_add_2d(a) { k = a[0]; if (k == "wave") let (h = a[4] / 2 + 0.3) polygon([for (q = [[a[1] - 9, -h], [a[2] + (a[8] == 1 ? 1 : 9), -h], [a[2] + (a[8] == 1 ? 1 : 9), h], [a[1] - 9, h]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1]]]);
+    else if (k == "fence") { S = a[1]; n = len(S); for (q = S) translate([q[0] - 0.6, q[2] - a[2] - 0.3]) square([q[1] - q[0] + 1.2, a[2] + 0.6]); if (n > 1) for (i = [0 : n - 2]) translate([S[i][1] - 0.7, min(S[i][2], S[i + 1][2]) - a[2]]) square([1.8, abs(S[i + 1][2] - S[i][2]) + a[2]]); }
+    else if (k == "scale") for (i = [0 : len(a[1]) - 2]) hull() for (p = [a[1][i], a[1][i + 1]]) translate(p) circle(d = a[2] + 0.6, $fn = 16); else if (k == "seat") translate([a[1], a[3]]) square([a[2] - a[1], a[4] - a[3]]); else if (k == "ground") bn_slab(a[1]); else if (k == "mark" && a[3] == 1) offset(delta = 0.4) polygon(a[1]); else if (k == "rail") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]);
     else if (k == "wall") for (i = [0 : len(a[1]) - 2]) hull() for (p = [a[1][i], a[1][i + 1]]) translate(p) square(a[2] + 1.2, center = true); else if (k == "rest") translate([a[1] - a[7] / 2 - 0.6, a[2] - 2.2 - a[8]]) square([a[7] + 1.2, a[3] + a[8] + 5]);
-    else if (k == "pads") { for (c = concat(a[1], [a[2]])) translate([c[0] - 0.6, c[1] - 0.6]) square([c[2] - c[0] + 1.2, c[3] - c[1] + 1.2]); }
     else if (k == "steps") { S = a[1]; n = len(S); for (q = S) translate([q[0] - 1, q[2] - a[4] - 0.6]) square([q[1] - q[0] + 2, a[4] + 1.2]); if (n > 1) for (i = [0 : n - 2]) translate([S[i][1] - 1, S[i][2] - a[4]]) square([2.4, S[i + 1][2] - S[i][2] + a[4]]); } }
-// a ledge with a hole for each size: what goes in is at most that thick
-module bn_finder(x0, x1, y, dp, top, V) difference() { bn_ledge(x0, x1, y, 1, dp, top, 5); for (v = V) { translate([v[0], v[1], -0.1]) cylinder(d = v[2], h = top + 1, $fn = 48); translate([v[0], v[1], top - 0.6]) cylinder(d1 = v[2], d2 = v[2] + 1.4, h = 0.7, $fn = 48); } }
-module bn_add(a) { k = a[0]; if (k == "finder") bn_finder(a[1], a[2], a[3], a[5], a[6], a[7]); else if (k == "rail") bn_rail(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "wall") bn_low_wall(a[1], a[2], a[3]); else if (k == "steps") bn_steps_wall(a[1], a[2], a[3], a[4]); else if (k == "pads") bn_pads(a[1], a[2], a[3], a[4]); else if (k == "rest") bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); }
+module bn_add(a) { k = a[0]; if (k == "wave") bn_wave(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "fence") bn_fence(a[1], a[2]); else if (k == "scale") bn_scale(a[1], a[2], a[3], a[4]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5]); else if (k == "rail") bn_rail(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "wall") bn_low_wall(a[1], a[2], a[3]); else if (k == "steps") bn_steps_wall(a[1], a[2], a[3], a[4]); else if (k == "rest") bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); }
 // the label ledge: 1.2 thick at its edge, then down to the wall at 45 degrees
 bn_ledge_t = 1.2;
 module bn_ledge(x0, x1, y, s, dp, top, t = bn_ledge_t) translate([x0 - 0.6, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 1.2) scale([s, 1]) polygon([[-0.6, top], [dp - 0.3, top], [dp, top - 0.3], [dp, top - t], [max(-0.6, dp - (top - t + 0.3)), max(-0.3, top - t - dp - 0.6)], [-0.6, -0.3]]);
@@ -132,7 +147,7 @@ module bn_body(L, O, r, under) { T = L[0]; difference() {
             intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] != "ledge") bn_add(a); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); } }
         for (c = L[1]) if (c[0] == "dip") bn_cut(c, T); } }
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m);
-    for (a = L[2]) if (a[0] == "mark") translate([0, 0, z0]) linear_extrude(z1 - z0) offset(r = 0.4, $fn = 16) offset(delta = -0.4) polygon(a[1]); }
+    for (a = L[2]) if (a[0] == "mark") translate([0, 0, a[2] + z0]) linear_extrude(z1 - z0) offset(r = 0.4, $fn = 16) offset(delta = -0.4) polygon(a[1]); }
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
 module bn_marked(L, style, what) {
     if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); }
@@ -155,7 +170,7 @@ module bn_spot_cut(kind) { w = lbl_w() + 2 * fit; h = 14.5;
 module bn_spot_add() for (s = [-1, 1]) translate([s * lbl_ridge_x(), 0, -eps]) lbl_ridge(lbl_ridge_len(), label_detent + eps, lbl_detent_y);
 
 // u: height in units of 7 mm, 0: as low as the things allow. lip: another bin can stand on it
-function bn_bin_plan(kind, P, w, d, u) = let (h = u > 0 ? u * 7 - bn_floor : bn_kind_h(kind)) bn_plan(kind, P, bn_room(w, d), h);
+function bn_bin_plan(kind, P, w, d, u) = let (h = u > 0 ? bn_unit_h(kind, u, bn_get(kind, P, "lip") > 0) : bn_kind_h(kind)) bn_plan(kind, P, bn_room(w, d), h);
 // style "click": the ledge has a holder for the drawers' labels. what: "all", "body" (without raised or colored words), "words", "labels" (the plates, flat for printing)
 module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all", front = "") {
     P = bn_answers(kind, P0, style, lip); L0 = bn_bin_plan(kind, P, w, d, u); T = L0[0]; O = bn_out(w, d); H = T + bn_floor; full = lip ? 7 * ceil((H - 0.01) / 7) : H; S = bn_clicks(kind, style, lip) && T >= 9 ? [for (q = bn_spots(kind, L0, w, d)) if (q[2] > 0) q] : [];

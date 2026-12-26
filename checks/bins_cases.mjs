@@ -24,6 +24,6 @@ for (let i = 0; out.length < n && i < 40 * n; i++) {
   let [w, d] = B.least(kind, B.answers(kind, P, style, lip), 200); if (!w) continue;                    // too big for 8 x 8 squares
   if (rnd() < 0.3) { w = Math.min(8, w + num(0, 1)); d = Math.min(8, d + num(0, 1)); }
   const u = kind === 'plain' || kind === 'parts' ? num(2, 10) : 0, edge = Array.from({ length: 4 }, () => rnd() < 0.5 ? 1.5 : 0);
-  out.push({ kind, P, w, d, u, style, lip, edge, plan: B.plan(kind, B.answers(kind, P, style, lip), B.room(w, d), u ? u * 7 - 5.8 : kind === 'plain' ? 22.2 : 200) });
+  out.push({ kind, P, w, d, u, style, lip, edge, plan: B.plan(kind, B.answers(kind, P, style, lip), B.room(w, d), u ? B.unit_h(kind, u, lip) : kind === 'plain' ? 22.2 : 200) });
 }
 console.log(JSON.stringify(out));

@@ -74,7 +74,7 @@ drill_sizes = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 drill_for = 0; // [0:Metal, 1:Wood, 2:Masonry, 3:Hexagon shank, 4:Hammer drill, 5:Flat wood bits]
 // Length of the longest one. 0: the usual length
 drill_longest = 0; // [0:1:300]
-// Holes to find the size of a loose drill
+// A slot that gets wider: a loose drill slides along it, shank down, and stops at its size
 drill_finder = false;
 
 /* [Pens and other round things] */

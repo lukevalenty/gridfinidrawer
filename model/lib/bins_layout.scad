@@ -25,9 +25,10 @@
 //             ["wall", points, thickness, top]          a low wall from point to point
 //             ["steps", [[x0, x1, y, top], ...], y0, depth, thickness]   a wall in steps, its back at y, with a label ledge of that depth towards the front (0: none)
 //             ["rest", x, y, length, d, z, top, width, label]   two little posts for one thin thing, open between them for two fingertips; label: depth in front for its text
-//             ["finder", x0, x1, y, 1, deep, top, [[x, y, hole], ...]]   a front ledge with a hole for each size
-//             ["pads", box, box, top, [[x, y, length, d, z], ...]]   two low blocks, one behind the other, that thin things lie across, each in a groove; between them it is open for fingertips
-//             ["mark", points]                          a flat picture on the floor, drawn like the words: raised, sunk or in the second color
+//             ["wave", x0, x1, y, thickness, slope, top, notches, 1: its right end is free]   a thin rail with steep teeth and pointed windows below. ["fence", steps, thickness]   steps with windows, each [x0, x1, y, top, x of the thing, window up to]
+//             ["scale", points, thickness, top, [[x, window up to], ...]]   the wall behind a slot that gets wider: a round thing slides along it to its size
+//             ["seat", x0, x1, y0, y1, top]   a low block a pressed end comes down on. ["ground", box]   solid floor there, for a word, when the feet are hollow
+//             ["mark", points, z, 1: solid below, also with hollow feet]   a flat picture at height z, drawn like the words: raised, sunk or in the second color
 //   texts     [x, y, z, room x, room y, text, turn, which]          which: number of the label it belongs to
 //   things    ["box", box, z, height, lean] ["cyl", x, y, z, d, height, sides] ["ycyl", x, y0, y1, z of the axis, d] ["xcyl", x0, x1, y, z, d]
 //             ["tilt", x, y0, y1, z, width, height, leaning to the right, how far up from there]
@@ -56,7 +57,7 @@ function bn_defaults(kind) =
     // ["rect", a, b, deep] ["round", d, deep] ["profile", [[from the end, width], ...], deep], each with a label after that if wanted; ["at", x, y, turn, shape] to place one yourself
     [["shapes", [["rect", 60, 40, 12], ["round", 30, 10]]], ["fingers", 1]];
 bn_common = [["strip", 11], ["labels", []], ["play", 0], ["light", 0], ["lip", 0], ["front", ""]];       // strip: depth of the label ledge, 0: none; play: added to every clearance; light: 1: hollow feet, open from above (bins of bn_can_light with a foot): less plastic, but no flat floor
-bn_can_light = concat(["plain", "lanes", "tools", "wrenches", "knives"]);
+bn_can_light = concat(["plain", "lanes", "tools", "wrenches", "knives", "drills"]);
 function bn_find(L, k, i = 0) = i >= len(L) ? -1 : L[i][0] == k ? i : bn_find(L, k, i + 1);
 function bn_get(kind, P, k) = let (i = bn_find(P, k)) i >= 0 ? P[i][1] : let (D = concat(bn_defaults(kind), bn_common), j = bn_find(D, k)) D[j][1];
 function bn_sum(L, n, i = 0) = i >= n ? 0 : L[i] + bn_sum(L, n, i + 1);      // the first n of a list
@@ -256,7 +257,7 @@ function bn_plan_grooves(P, B, h) = let (kind = "grooves", All = bn_down(bn_groo
 // diameter, length. Wood: the longest of Metabo, Makita, Bosch; masonry: ISO 5468, short; hexagon shank: Makita, with the length of what is not shank
 bn_drill_wood = [[3, 61], [4, 75], [5, 87], [6, 97], [7, 109], [8, 117], [9, 125], [10, 133], [12, 151]];
 bn_drill_wall = [[4, 75], [5, 85], [5.5, 85], [6, 100], [7, 100], [8, 120], [10, 120], [11, 150], [15, 150]];
-bn_drill_hex = [[2, 62, 12], [2.5, 64, 14], [3, 64, 14], [3.5, 70, 20], [4, 71, 22], [4.5, 75, 27], [5, 78, 30], [5.5, 78, 30], [6, 80, 32], [6.5, 84, 32], [7, 89, 45], [8, 95, 50], [9, 110, 65], [10, 112, 67], [11, 117, 70], [12, 120, 72], [13, 125, 75]];
+bn_drill_hex = [[2, 64, 14], [3, 74, 24], [4, 85, 36], [5, 97, 46], [6, 101, 50], [7, 111, 60], [8, 119, 70], [9, 127, 80], [10, 135, 88], [11, 142, 94], [12, 151, 101], [13, 151, 101]];
 // [label, diameter, length, shank, length of the shank]
 function bn_drill_of(q, v) = is_list(q) ? let (e = len(q) > 3 ? q[3] : q[1]) [q[0], q[1], q[2], e, (v == 5 ? 0.72 : e == q[1] ? 0.42 : 0.4) * q[2]] : v == 1 ? let (l = bn_look(bn_drill_wood, q, 1)) [str(q), q, l, q, 0.42 * l] : v == 2 ? let (l = bn_look(bn_drill_wall, q, 1)) [str(q), q, l, q, 0.42 * l]
     : v == 3 ? let (l = bn_look(bn_drill_hex, q, 1)) [str(q), q, l, 7.2, l - bn_look(bn_drill_hex, q, 2)] : v == 4 ? [str(q), q, q < 6 ? 110 : 160, 10, 58] : v == 5 ? [str(q), q, 152.4, 7.2, 110] : let (l = bn_look(bn_drill, q, 1)) [str(q), q, l, q, 0.42 * l];
@@ -266,35 +267,45 @@ function bn_drills(P) = let (v = bn_get("drills", P, "what"), A = [for (q = bn_g
 function bn_drill_thin(g) = max(g[1], g[3]) < 2.3 || g[2] < 48.5;
 // from the shank's end to the balance point: the cutting part is 0.63 of a rod, a flat bit's blade 3 thick
 function bn_drill_cg(g, flat) = let (a = g[3] * g[3] * g[4], b = flat ? 1.27 * 3 * g[1] * (g[2] - g[4]) : 0.63 * g[1] * g[1] * (g[2] - g[4])) (a * g[4] / 2 + b * (g[2] + g[4]) / 2) / (a + b);
-function bn_plan_drills(P, B, h) = let (kind = "drills", flat = bn_get(kind, P, "what") == 5, All = bn_drills(P), G = [for (g = All) if (!bn_drill_thin(g)) g], Q = [for (g = All) if (bn_drill_thin(g)) g], n = len(G), m = len(Q), pl = bn_get(kind, P, "play"), W = B[2] - B[0], D = B[3] - B[1],
-        dm = bn_most([for (g = G) g[3]]), L = bn_most([for (g = G) g[2]]), s = n > 0 ? bn_get(kind, P, "strip") : 0, side = max(7, 0.42 * dm), z = floor(bn_clamp(h - max(side, dm), 3.4, 5.6) / 0.2 + 0.01) * 0.2, drop = z - 0.6, hb = n > 0 ? bn_up(min(h, z + side)) : bn_up(min(h, 11)), fr = 1.8 + max(0, dm - 10) * 0.2, fg = bn_get(kind, P, "finder") > 0 && n > 0 && !flat ? bn_most([for (g = G) g[1]]) + 2.6 : 0, y0 = B[1] + s + fg + fr,
+function bn_plan_drills(P, B, h) = let (kind = "drills", what = bn_get(kind, P, "what"), flat = what == 5, All = bn_drills(P), G = [for (g = All) if (!bn_drill_thin(g)) g], Q = [for (g = All) if (bn_drill_thin(g)) g], n = len(G), m = len(Q), pl = bn_get(kind, P, "play"), lt = bn_get(kind, P, "light") > 0, W = B[2] - B[0], D = B[3] - B[1],
+        // up to the drawer above, which is the lid: the thick ones lie level with the edge, the thin ones 6 deep
+        dm = bn_most([for (g = G) max(g[3], flat ? 0 : (g[1] + g[3]) / 2)]), s = n > 0 ? bn_get(kind, P, "strip") : 0, hb = n == 0 ? min(h, 12.6) : max(bn_up(dm + 3.4), bn_get(kind, P, "lip") > 0 ? 15.2 : h > 99 ? 19.6 : min(h, 26.6)), Z = [for (g = G) max(3.4, floor((hb - max(g[3], flat ? 0 : (g[1] + g[3]) / 2, 6, flat ? 0 : 5.6 + (g[3] - g[1]) / 2)) / 0.2 + 0.01) * 0.2)], F = [for (i = [0 : 1 : n - 1]) min(Z[i] - 0.6, what == 3 ? 5.9 : 6.4, 4.5 + 0.28 * G[i][3])],
         // from left to right: a fingertip beside every shank, the numbers beside each other, the wide ends apart
-        tw = [for (g = G) s > 0 ? bn_text_w(g[0]) : 0], edge = [for (i = [0 : 1 : n - 1]) let (g = G[i]) max(g[3] / 2 + 1.5, g[1] / 2 + 1.5, tw[i] / 2, bn_tp_side(side + 0.63 * drop - g[3]) + 0.1)],
-        w = [for (i = [0 : 1 : n - 1]) i == 0 ? edge[0] : max(9.8 + 0.4 * max(G[i - 1][3], G[i][3]), (G[i - 1][1] + G[i][1]) / 2 + (flat ? 3.4 : 2), (tw[i - 1] + tw[i]) / 2)], nx = n > 0 ? bn_sum(w, n) + edge[n - 1] : 0, more = max(0, W - nx), sp = min(more / max(1, n - 1), max(1.2, more / (n + 1))), X = [for (i = [0 : 1 : n - 1]) B[0] + bn_sum(w, i + 1) + i * sp + (more - (n - 1) * sp) / 2],
-        // the first rail: behind the finger, well before the balance point. The second under the cutting part, or under the flat bits' blades
-        A = [for (g = G) max(18.5, min(bn_clamp(0.25 * g[2], 18.5, 36), bn_drill_cg(g, flat) - 3.8))], R = [for (g = G) flat ? g[2] - 25 : 0.66 * g[2]],
+        tw = [for (g = G) s > 0 ? bn_text_w(g[0]) : 0], edge = [for (i = [0 : 1 : n - 1]) let (g = G[i]) max(g[3] / 2 + 1.5, g[1] / 2 + 1.5, tw[i] / 2, bn_tp_side(hb - Z[i] - g[3] + 0.63 * F[i]) + (what == 3 ? 0.7 : 0.25))],
+        w = [for (i = [0 : 1 : n - 1]) i == 0 ? edge[0] : max(10.4 + 0.3 * max(G[i - 1][3], G[i][3]), (G[i - 1][1] + G[i][1]) / 2 + (flat ? 3.4 : 2), (tw[i - 1] + tw[i]) / 2)], nx = n > 0 ? bn_sum(w, n) + edge[n - 1] : 0, more = max(0, W - nx), sp = min(more / max(1, n - 1), max(1.2, more / (n + 1))), X = [for (i = [0 : 1 : n - 1]) B[0] + bn_sum(w, i + 1) + i * sp + (more - (n - 1) * sp) / 2],
+        // the scale: a slot behind the numbers, at each number as wide as that size. A loose one slides along it and stops at its number
+        sc = bn_get(kind, P, "finder") > 0 && n > 1 && !flat, u = [for (g = G) sc ? g[1] + 0.1 : 0], ua = sc ? max(0.9, u[0] - (u[1] - u[0]) / (X[1] - X[0]) * (X[0] - B[0])) : 0, ub = sc ? u[n - 1] + (u[n - 1] - u[n - 2]) / (X[n - 1] - X[n - 2]) * (B[2] - X[n - 1]) : 0, ys = B[1] + s,
+        Y = [for (i = [0 : 1 : n - 1]) sc ? ys + u[i] + 1.2 + max(1.2, 0.26 * G[i][3]) : ys + 1.8 + max(0, dm - 10) * 0.2],
+        // the first wave: behind the finger, well before the balance point. The second under the cutting part, or under the flat bits' blades
+        A = [for (i = [0 : 1 : n - 1]) let (g = G[i]) Y[i] + max(18.5, min(bn_clamp(0.25 * g[2], sc ? 25 : 22, 36), bn_drill_cg(g, flat) - 3.6))], R = [for (i = [0 : 1 : n - 1]) let (g = G[i]) Y[i] + (flat ? g[2] - 25 : 0.66 * g[2])],
         k = n < 2 ? 0 : (A[n - 1] - A[0]) / (X[n - 1] - X[0]), rk = n < 2 ? 0 : (R[n - 1] - R[0]) / (X[n - 1] - X[0]), aa = [for (x = X) A[0] + k * (x - X[0])], rr = [for (x = X) R[0] + rk * (x - X[0])],
-        N1 = [for (i = [0 : 1 : n - 1]) [X[i], G[i][3] + 0.6 + pl, z, 1, 0]], N2 = [for (i = [0 : 1 : n - 1]) let (g = G[i], d = rr[i] < g[4] + 6 ? max(g[1], g[3]) : g[1]) flat ? [X[i], g[1] + 1.4 + pl, z + g[3] / 2 - 1.8, 0, 0] : [X[i], d + 0.6 + pl, z + (g[3] - d) / 2, 1, 0]],
-        // a step behind each, for its length: the next longer one does not lie down in it
-        ye = [for (g = G) let (y = y0 + g[2] + 3.2) y > B[3] + 0.6 ? B[3] + 2.2 : y], up = bn_up(min(hb, z + 6.2 + bn_most([for (g = G) (g[3] - g[1]) / 2]))), S = [for (i = [0 : 1 : n - 1]) [i == 0 ? B[0] - 0.8 : (X[i - 1] + G[i - 1][1] / 2 + X[i] - G[i][1] / 2) / 2, i == n - 1 ? B[2] + 0.8 : (X[i] + G[i][1] / 2 + X[i + 1] - G[i + 1][1] / 2) / 2, ye[i], up]],
-        // the thin ones behind the short ones
-        lb = bn_get(kind, P, "strip") > 0 ? 7.4 : 1.6, qw = [for (q = Q) q[1] + 16.8], qx = bn_sum(qw, m) + 9 - 3.4, vx = m > 0 ? B[0] + 9 + bn_sum(qw, m) - qw[m - 1] / 2 + max(Q[m - 1][1] / 2 + 0.7 + pl / 2, lb > 5 ? min(qw[m - 1] - 3, bn_text_w(Q[m - 1][0])) / 2 + 0.6 : 0) : 0, Z = [for (i = [0 : 1 : n - 1]) if (S[i][0] < vx) S[i]], yt = len(Z) > 0 && m > 0 ? Z[len(Z) - 1][2] - 1 : B[1] - 0.6, qe = len(Z) > 0 ? Z[len(Z) - 1][1] + 0.8 : B[0] + qx, ql = bn_most([for (q = Q) q[2]]), qs = m > 0 ? min([for (q = Q) q[2]]) : 0, hp = n > 0 ? up : min(11, hb),
-        V = [for (i = [0 : 1 : m - 1]) [B[0] + 9 + bn_sum(qw, i) + qw[i] / 2, yt + lb, Q[i][2], Q[i][1] + 0.6 + pl, hp - max(4.8, 0.5 * Q[i][1] + 0.4)]], yq = yt + lb + ql + 3,
+        N1 = [for (i = [0 : 1 : n - 1]) [X[i], G[i][3] + 0.6 + pl, Z[i], 1]], N2 = [for (i = [0 : 1 : n - 1]) let (g = G[i], d = rr[i] - Y[i] < g[4] + 6 ? max(g[1], g[3]) : g[1]) flat ? [X[i], g[1] + 1.4 + pl, Z[i] + g[3] / 2 - 1.8, 0] : [X[i], d + 0.6 + pl, Z[i] + (g[3] - d) / 2, 1]],
+        // a step behind each, for its length, with room for a maker who makes them a little longer
+        ex = [for (i = [0 : 1 : n - 1]) Y[i] + G[i][2]], gap = n > 0 ? bn_clamp(min([for (e = ex) if (e == bn_most(ex)) B[3] - e]), 1.2, what > 2 ? 5 : 1.8) : 0, ye = [for (i = [0 : 1 : n - 1]) let (y = ex[i] + gap + 1.6 + 0.01 * i) y > B[3] - 0.4 ? B[3] + 0.8 : y], S = [for (i = [0 : 1 : n - 1]) [i == 0 ? B[0] - 0.4 : (X[i - 1] + G[i - 1][1] / 2 + X[i] - G[i][1] / 2) / 2, i == n - 1 ? B[2] + 0.4 : (X[i] + G[i][1] / 2 + X[i + 1] - G[i + 1][1] / 2) / 2, ye[i], ye[i] > B[3] ? hb - 1 : hb, X[i], Z[i] - 2 - max(0, (G[i][1] - G[i][3]) / 2)]],
+        // the thin ones behind the short ones, across two waves with room for two fingers between
+        lb = bn_get(kind, P, "strip") > 0 ? 6.4 : 0, qw = [for (q = Q) q[1] + 16.8], qx = bn_sum(qw, m) + 5.6, V = [for (i = [0 : 1 : m - 1]) B[0] + 9 + bn_sum(qw, i) + qw[i] / 2], vx = m > 0 ? V[m - 1] + max(Q[m - 1][1] / 2 + 2, lb > 0 ? min(qw[m - 1] - 3, bn_text_w(Q[m - 1][0])) / 2 + 0.6 : 0) : 0, C = [for (q = S) if (q[0] < vx) q], nc = len(C), qe = nc > 0 && m > 0 ? C[nc - 1][1] + 0.4 : B[0] + qx, y1 = nc > 0 && m > 0 ? C[nc - 1][2] : B[1], qt = hb - 5.6,
+        sq = bn_get(kind, P, "finder") > 0 && m > 1 && lb > 0, uq = [for (q = Q) sq ? q[1] + 0.1 : 0], y2 = y1 + lb + (sq ? uq[m - 1] + 1.2 : 0) + 0.6, ql = bn_most([for (q = Q) q[2]]), qs = m > 0 ? min([for (q = Q) q[2]]) : 0, SQ = [for (i = [0 : 1 : m - 1]) [i == 0 ? B[0] - 0.4 : (V[i - 1] + V[i]) / 2, i == m - 1 ? qe - 0.4 : (V[i] + V[i + 1]) / 2, let (y = y2 + Q[i][2] + 2.4) y > B[3] - 0.4 ? B[3] + 0.8 : y, y2 + Q[i][2] + 2.4 > B[3] - 0.4 ? hb - 1 : hb, V[i], qt - 2]], NQ = [for (i = [0 : 1 : m - 1]) [V[i], Q[i][1] + 0.6 + pl, qt, 1]], yq = y2 + ql + 0.8,
         // the name on the floor, where it is free
-        t = bn_label(P, kind, 0), F = [for (i = [0 : 1 : n - 1]) if (B[3] - ye[i] > 13) S[i][1]], fx = len(F) > 0 ? F[len(F) - 1] - B[0] : 0)
+        t = let (a = bn_label(P, kind, 0)) a != "" ? a : len(bn_get(kind, P, "labels")) == 0 ? ["Metal", "Wood", "Masonry", "Hex shank", "Hammer drill", "Flat bits"][what] : "", E = [for (i = [0 : 1 : n - 1]) if (B[3] - ye[i] > 11 && S[i][1] > (m > 0 ? qe + 1 : 0)) S[i]], f0 = m > 0 ? qe + 1 : B[0] + 1, f1 = len(E) > 0 ? E[len(E) - 1][1] - 1.5 : f0, named = t != "" && f1 - f0 > 18)
     [hb, [["cell", B, 0, 3, 2, 0]],
-        concat(n > 0 ? [["rail", B[0], B[2], y0 + aa[0] + 2.5 + k * (B[0] - X[0]), 5, k, hb, N1], ["rail", B[0], B[2], y0 + rr[0] + 2.5 + rk * (B[0] - X[0]), 5, rk, hb, N2], ["steps", S, B[1], 0, 2]] : [], s + fg > 0 ? [fg > 0 ? ["finder", B[0], B[2], B[1], 1, s + fg, hb, [for (i = [0 : n - 1]) [X[i], B[1] + s + fg / 2 - 0.4, G[i][1] + 0.25]]] : ["ledge", B[0], B[2], B[1], 1, s, hb, side - 1.2]] : [],
-            m > 0 ? [["pads", concat([[B[0] - 0.8, yt, qe, yt + lb + 5.4]], [for (q = Z) [q[0] - 0.8, q[2] - 1, q == Z[len(Z) - 1] ? qe : q[1] + 0.8, yt + lb + 2]]), [B[0] - 0.8, yt + lb + qs - 5, qe, yq], hp, V]] : [],
-            // a picture of each on the floor: covered while it is there
-            [for (i = [0 : 1 : n - 1]) let (g = G[i], c = 0.42 * max(1.6, g[3]), a = y0 + aa[i] + 6.4 + abs(k) * c, b = y0 + (flat ? g[4] + 1 : rr[i] - 1 - abs(rk) * c)) if (b - a > 6) ["mark", [[X[i] - c, a], [X[i] + c, a], [X[i] + c, b], [X[i] - c, b]]]],
-            [for (i = [0 : 1 : n - 1]) let (g = G[i], c = 0.42 * max(1.6, g[1]), a = y0 + rr[i] + 6.4 + abs(rk) * c, b = y0 + g[2] - 1, e = flat ? min(2, c) : c) if (b - a > 4) ["mark", [[X[i] - c, a], [X[i] + c, a], [X[i] + c, b - e], [X[i] + c - e, b], [X[i] - c + e, b], [X[i] - c, b - e]]]],
-            [for (i = [0 : 1 : flat ? n - 1 : -1]) let (g = G[i], c = 0.42 * g[1], a = y0 + g[4] + 1) ["mark", [[X[i] - c, a], [X[i] + c, a], [X[i] + c, y0 + rr[i] - 1], [X[i] - c, y0 + rr[i] - 1]]]]),
+        concat(n > 0 ? [["wave", B[0], B[2], aa[0] + 0.8 + k * (B[0] - X[0]), 1.6, k, hb, N1], ["wave", B[0], B[2], rr[0] + 0.8 + rk * (B[0] - X[0]), 1.6, rk, hb, N2], ["fence", S, 1.2]] : [], s > 0 ? [["ledge", B[0] + 0.1, B[2] - 0.1, B[1], 1, s, hb, sc ? 3 : 1.2]] : [],
+            sc ? [["scale", concat([[B[0] - 1, ys + ua + 0.6]], [for (i = [0 : n - 1]) [X[i], ys + u[i] + 0.6]], [[B[2] + 1, ys + ub + 0.6]]), 1.2, hb, [for (i = [0 : n - 1]) [X[i], hb - 8]]]] : [],
+            named && lt ? [["ground", [f0, B[3] - 11, f1, B[3] + 1]]] : [],
+            // where the shank comes down: a seat in the second color
+            [for (i = [0 : 1 : n - 1]) let (b = min(8, i == 0 ? 8 : X[i] - X[i - 1] - 1.6, i == n - 1 ? 8 : X[i + 1] - X[i] - 1.6) / 2) ["seat", X[i] - b, X[i] + b, sc ? ys + u[i] + 1 : B[1] - 0.2, Y[i] + 7, Z[i] - F[i] - 0.4]],
+            [for (i = [0 : 1 : n - 1]) let (b = min(8, i == 0 ? 8 : X[i] - X[i - 1] - 1.6, i == n - 1 ? 8 : X[i + 1] - X[i] - 1.6) / 2 - 0.6) ["mark", [[X[i] - b, Y[i] - 0.8], [X[i] + b, Y[i] - 0.8], [X[i] + b, Y[i] + 6.4], [X[i] - b, Y[i] + 6.4]], Z[i] - F[i] - 0.4]],
+            m > 0 ? concat(lb > 0 ? (nc > 0 ? [for (q = C) ["ledge", q[0] - (q[0] == C[0][0] ? 0.4 : 0), q[2] == y1 ? qe - 0.6 : q[1], q[2] - 0.4, 1, y1 + lb - q[2] + 0.4, hb, 1.2]] : [["ledge", B[0], qe, B[1], 1, lb, hb, 1.2]]) : [], [["wave", B[0], qe - 0.6, y2 + 1.4, 1.6, 0, hb, NQ, 1], ["wave", B[0], qe - 0.6, y2 + 0.8 * qs, 1.6, 0, hb, NQ, 1], ["fence", SQ, 1.2]],
+                sq ? [["scale", concat([[B[0] - 1, y1 + lb + uq[0] + 0.6]], [for (i = [0 : m - 1]) [V[i], y1 + lb + uq[i] + 0.6]], [[qe - 0.6, y1 + lb + uq[m - 1] + 0.6]]), 1.2, hb, []]] : []) : [],
+            // a picture of each on the floor: covered while it is there (hollow feet: only a piece of it)
+            [for (i = [0 : 1 : n - 1]) let (g = G[i], c = 0.42 * max(1.6, g[3]), a = aa[i] + 3 + abs(k) * c, b = min(flat ? Y[i] + g[4] + 1 : rr[i] - 1.4 - abs(rk) * c, lt ? a + 16 : 999)) if (b - a > 6) ["mark", [[X[i] - c, a], [X[i] + c, a], [X[i] + c, b], [X[i] - c, b]], 0, lt ? 1 : 0]],
+            [for (i = [0 : 1 : lt ? -1 : n - 1]) let (g = G[i], c = 0.42 * max(1.6, g[1]), a = rr[i] + 4 + abs(rk) * c, b = ex[i] - 1, e = flat ? min(2, c) : c) if (b - a > 4) ["mark", [[X[i] - c, a], [X[i] + c, a], [X[i] + c, b - e], [X[i] + c - e, b], [X[i] - c + e, b], [X[i] - c, b - e]], 0]],
+            [for (i = [0 : 1 : flat && !lt ? n - 1 : -1]) let (g = G[i], c = 0.42 * g[1], a = Y[i] + g[4] + 1) ["mark", [[X[i] - c, a], [X[i] + c, a], [X[i] + c, rr[i] - 1], [X[i] - c, rr[i] - 1]], 0]]),
         concat(s > 0 ? [for (i = [0 : n - 1]) [X[i], B[1] + s / 2, hb, 2 * min(i == 0 ? X[0] - B[0] : (X[i] - X[i - 1]) / 2, i == n - 1 ? B[2] - X[i] : (X[i + 1] - X[i]) / 2) - 1, s - 2.6, G[i][0], 0, i]] : [],
-            lb > 5 ? [for (i = [0 : 1 : m - 1]) [V[i][0], yt + lb / 2 + 0.4, hp, qw[i] - 3, 5.6, Q[i][0], 0, n + i]] : [], t != "" && m == 0 && fx > 26 ? [[B[0] + fx / 2, B[3] - 7, 0, fx - 8, 8, t, 0, n + m]] : []),
-        concat([for (i = [0 : 1 : n - 1]) each let (g = G[i], c = z + g[3] / 2 + 0.05, e = y0 + g[4]) [["ycyl", X[i], y0, e, c, g[3]], flat ? ["box", [X[i] - g[1] / 2, e, X[i] + g[1] / 2, y0 + g[2]], c - 1.5, 3, 0] : ["ycyl", X[i], e, y0 + g[2], c, g[1]]]],
-            [for (i = [0 : 1 : m - 1]) each let (q = Q[i], v = V[i], c = v[4] + q[1] / 2 + 0.05) [["ycyl", v[0], v[1], v[1] + 0.4 * q[2], c, q[1]], ["ycyl", v[0], v[1] + 0.4 * q[2], v[1] + q[2], c, q[1]]]]),
-        max(n > 0 ? z + dm : 0, m > 0 ? hp : 0), concat(nx > W ? [["wide", nx, W]] : [], qx > W ? [["wide", qx, W]] : [], n > 0 && y0 - B[1] + L + 1.2 > D ? [["deep", y0 - B[1] + L + 1.2, D]] : [], m > 0 && yq - B[1] > D ? [["deep", yq - B[1], D]] : [], z + dm > h ? [["high", z + dm, h]] : []),
-        concat([for (i = [0 : 1 : n - 1]) [[X[i], y0 + aa[i] + 0.5, z], [1, 0, 0], bn_asin(drop / (aa[i] + 0.5)), [X[i], y0 + 8.4]]], [for (q = Q) []])];
+            lb > 0 ? [for (i = [0 : 1 : m - 1]) [V[i], y1 + lb / 2, hb, qw[i] - 3, 5.4, Q[i][0], 0, n + i]] : [], named ? [[(f0 + f1) / 2, B[3] - 6, 0, f1 - f0 - 2, 8, t, 0, n + m]] : []),
+        concat([for (i = [0 : 1 : n - 1]) each let (g = G[i], c = Z[i] + g[3] / 2 + 0.05, e = Y[i] + g[4]) [["ycyl", X[i], Y[i], e, c, g[3]], flat ? ["box", [X[i] - g[1] / 2, e, X[i] + g[1] / 2, ex[i]], c - 1.5, 3, 0] : ["ycyl", X[i], e, ex[i], c, g[1]]]],
+            [for (i = [0 : 1 : m - 1]) each let (q = Q[i], c = qt + q[1] / 2 + 0.05) [["ycyl", V[i], y2, y2 + 0.4 * q[2], c, q[1]], ["ycyl", V[i], y2 + 0.4 * q[2], y2 + q[2], c, q[1]]]]),
+        max(bn_most([for (i = [0 : 1 : n - 1]) Z[i] + max(G[i][3], flat ? 0 : (G[i][1] + G[i][3]) / 2)]), hb), concat(nx > W ? [["wide", nx, W]] : [], qx > W ? [["wide", qx, W]] : [], n > 0 && bn_most(ex) + (what == 3 ? 5 : 1.2) > B[3] ? [["deep", bn_most(ex) - B[1] + (what == 3 ? 5 : 1.2), D]] : [], m > 0 && yq > B[3] + 0.2 ? [["deep", yq - B[1], D]] : [], hb > h + 0.05 ? [["high", hb, h]] : []),
+        concat([for (i = [0 : 1 : n - 1]) let (r = aa[i] + 0.1 - Y[i]) [[X[i], aa[i] + 0.1, Z[i]], [1, 0, 0], bn_asin(F[i] / r), [X[i], Y[i] + (sc ? 11 : 9)]]], [for (q = Q) []])];
 
 // ---------------------------------------------------------------- holes of different sizes in rows: sockets, bits, drills that stand. [size, the wider end]
 bn_sock_14 = [[4, 13], [8, 13], [9, 14], [10, 14.5], [11, 16], [12, 17], [13, 18], [14, 20], [15, 21.5]];
@@ -390,6 +401,8 @@ function bn_room(w, d, fixed = 0) = let (a = bn_half + bn_wall, q = is_list(fixe
 function bn_ok(kind, P, w, d, h) = len([for (q = bn_plan(kind, P, bn_room(w, d, [bn_edge, bn_edge, bn_edge, bn_edge]), h)[6]) if (q[0] != "high") 1]) == 0;
 function bn_least(kind, P, h, mw = 8, md = 8) = let (F = [for (a = [1 : mw], b = [1 : md]) if (bn_ok(kind, P, a, b, h)) [a * b * 100 + 40 * abs(a - b) + (a > b ? 5 : 0), a, b]], m = len(F) > 0 ? min([for (f = F) f[0]]) : 0) len(F) > 0 ? [for (f = F) if (f[0] == m) [f[1], f[2]]][0] : [0, 0];
 // the height a bin gets when none is asked for, over its floor
+// a bin of u units under the drawer above may be 4.4 higher when no other bin stands on it
+function bn_unit_h(kind, u, lip) = u * 7 - bn_floor + (kind == "drills" && !lip ? 4.4 : 0);
 function bn_kind_h(kind) = kind == "plain" ? 28 - bn_floor : kind == "parts" ? 21 - bn_floor : 200;
 // the drawers' click-in labels on a bin's ledge: which kinds have room for one, and how deep their ledge gets
 bn_click = concat(["plain", "tools", "knives"]);       // only where there is nothing in the way behind the ledge
