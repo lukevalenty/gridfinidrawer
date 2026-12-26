@@ -73,6 +73,9 @@ module bn_dip(way, a, b, m, half, low, T) { n = 24; P = concat([[-half, T + 9]],
 module bn_trough(c, z, rc, rb, rk, T) { f = max(rb, min(rk, T - z)); n = 2 * bn_steps(f) - 2; function s(r, h) = h >= r ? 0 : r - sqrt(max(0, r * r - (r - h) * (r - h)));
     hull() { for (h = [for (i = [0 : n]) f * (1 - cos(90 * i / n))]) let (a = s(rb, h)) bn_flat([c[0] + a, c[1] + a, c[2] - a, c[3] - s(f, h)], max(rc - a, 0.6), z + h); bn_flat(c, rc, T); }
     bn_mouth(T) polygon(bn_rect(c, rc)); }
+// a lane with a roof, along y, w wide, sides h high, its roof rises 2 for 3 to the middle: prints without supports. Its mouth in front is wider
+module bn_tunnel(x, y0, y1, w, z, h) { module sec(o) translate([x, z]) polygon([[-w / 2 - o, 0], [w / 2 + o, 0], [w / 2 + o, h], [0.3, h + (w / 2 + o - 0.3) * 2 / 3], [-0.3, h + (w / 2 + o - 0.3) * 2 / 3], [-w / 2 - o, h]]);
+    translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) sec(0); for (i = [1 : 6]) translate([0, y0 + 3 + (7 - i) * 0.4, 0]) rotate([90, 0, 0]) linear_extrude(3 + (7 - i) * 0.4) sec(i * 0.35); }
 // a pocket: straight, then a mouth that guides, l wide at 45 degrees. ears: round holes where a thing has square corners
 bn_guide = 1.4;
 module bn_pocket(p, z, ears, T) { l = min(bn_guide, (T - z) / 3); n = round(l / 0.2);
@@ -86,7 +89,7 @@ module bn_cut(q, T) { k = q[0];
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T);
-    else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); else if (k == "pocket") bn_pocket(q[1], q[2], q[3], T); else if (k == "bay") bn_bay(q[1], q[2], q[3], q[4], q[5], T); }
+    else if (k == "tunnel") bn_tunnel(q[1], q[2], q[3], q[4], q[5], q[6]); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); else if (k == "pocket") bn_pocket(q[1], q[2], q[3], T); else if (k == "bay") bn_bay(q[1], q[2], q[3], q[4], q[5], T); }
 
 // ---- what stands in a bin
 // a comb seen from the front, i in from its outline: teeth with round tips, a wide mouth for each place
@@ -144,7 +147,8 @@ module bn_marked(L, style, what) {
 module bn_light(w, d, L) intersection() {
     for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, -bn_floor]) let (b = bn_out(1, 1), a = 1.2) { hull() { bn_flat(bn_in(b, 2.95 + a), 1, 0.8); bn_flat(bn_in(b, 2.15 + a), 1.8, 1.6); bn_flat(bn_in(b, 2.15 + a), 1.8, 2.6); }
         hull() { bn_flat(bn_in(b, 2.15 + a), 1.8, 2.59); bn_flat(bn_in(b, a), bn_r - a, 4.75); } hull() { bn_flat(bn_in(b, a), bn_r - a, 4.74); bn_flat(bn_in(b, a), bn_r - a, bn_floor + 0.02); } }
-    translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { A = [for (c = L[1]) if (c[0] == "light") c[1]]; if (len(A) > 0) polygon(bn_rect(A[0], 2)); else for (c = L[1]) if (c[0] == "cell" || c[0] == "trough") polygon(bn_rect(bn_in(c[1], 1), 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
+    translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { A = [for (c = L[1]) if (c[0] == "light") c[1]]; if (len(A) > 0) polygon(bn_rect(A[0], 2)); else for (c = L[1]) if (c[0] == "cell") polygon(bn_rect(bn_in(c[1], 1), 2)); else if (c[0] == "trough" && c[2] == 0) let (b = c[1], e = c[4] + 0.1) polygon(bn_rect([b[0] + e, b[1] + e, b[2] - e, b[3] - max(e, min(c[5], L[0]) + 0.1)], 2));      // only under the flat part of a trough: nothing hangs under its round corners
+         for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
         for (a = L[2]) if (a[0] == "bar") translate([a[1] - 2, a[3] - a[4] - 2]) square([a[2] - a[1] + 4, 2 * a[4] + 4]); else if (a[0] == "seat") translate([a[1] - a[3] / 2 - 4, a[2] - 2]) square([a[3] + 8, 17]); else if (a[0] == "sheath") { translate([a[1] - a[6] / 2 - 4, a[2] - 2]) square([a[6] + 8, a[3] - a[2] + 14]); translate([a[1] - a[5] / 2 - 4, a[3]]) square([a[5] + 8, a[4] - a[3] + 4]); }
         for (a = L[2]) if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
 

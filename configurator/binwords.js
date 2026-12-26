@@ -8,7 +8,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), canon = t => Str
 // [the word in the guide, kind, ready set, other names]
 const MORE = [
   ['bin', 'plain', 'One big bin', 'empty bin, box, tray, big bin'], ['bowls', 'parts', 'Four bowls', 'bowl, small parts, parts, round bin'],
-  ['cutlery', 'lanes', 'Cutlery', 'silverware, flatware, forks, spoons, forks and spoons, knives and forks'], ['cooking tools', 'lanes', 'Cooking tools', 'utensils, kitchen tools, spatulas, cooking utensils'], ['scissors', 'lanes', 'Scissors', ''],
+  ['cutlery', 'lanes', 'Cutlery', 'silverware, flatware, forks, spoons, forks and spoons, knives and forks'], ['cooking tools', 'lanes', 'Cooking tools', 'utensils, kitchen tools, spatulas, cooking utensils'], ['scissors', 'scissors', 'Two pairs', 'shears'], ['big scissors', 'scissors', 'One big pair', 'kitchen shears'], ['small scissors', 'scissors', 'One small pair', 'nail scissors, craft scissors'],
   ['cutlery five lanes', 'lanes', 'Cutlery, five lanes', 'cutlery with teaspoons, large cutlery'], ['kitchen knives', 'knives', 'Kitchen knives', 'knives, chef knives, knife block'], ['small knives', 'knives', 'Small knives', 'paring knives'], ['steak knives', 'knives', 'Steak knives', ''],
   ['spice jars', 'rounds', 'Spice jars, lying', 'spices, jars'], ['tea bags', 'upright', 'Tea bags', 'tea'],
   ['screwdrivers', 'tools', 'Screwdrivers', ''], ['small screwdrivers', 'tools', 'Small screwdrivers', 'precision screwdrivers'], ['pliers', 'tools', 'Pliers', 'cutters'],
