@@ -657,6 +657,8 @@ function quickBest(T, res) {      // also the short search effects() uses, so it
   return a !== EMPTY && len(b) < len(a) ? b : a;
 }
 function quick(input, res, plain) { return res ? describe(prepareOnce(input), quickBest(prepareOnce(input), res), plain) : (T => describe(T, T.todo.length ? firstPlans(T, 20).map(l => variants(T, l)).sort((a, b) => a.cost - b.cost)[0] : EMPTY))(prepare(input)); }
+// the same plates once more, for an input that changed a little (a part more on one, another start): nothing is moved that still goes where it is. For steps.js
+function settle(input, res) { const T = prepare(input); return describe(T, T.todo.length ? variants(T, fromResult(T, res)) : EMPTY); }
 let last = null;
 function prepareOnce(input) { if (!last || last.input !== input) last = prepare(input); return last; }
 
@@ -825,7 +827,7 @@ function file(input, res, printerId, range) {
     plates: q.plates.map(x => ({ name: x.name, items: x.items.map(s => ({ ref: ref.get(s.id), x: s.x, y: s.y, rot: s.rot })) })) };
 }
 
-const api = { plan, quick, file, search, suggest, effects, apply, compare, change: byHand, owned, having, freePlace, CHANGE, LOAD, CARRY };
+const api = { plan, quick, settle, file, search, suggest, effects, apply, compare, change: byHand, owned, having, freePlace, CHANGE, LOAD, CARRY };
 if (node) { module.exports = api; api._ = { prepare, onPrinter, content, run, bound, awakeAt, packed }; } else root.Planner = api;
 
 // ---------------------------------------------------------------- as a worker: one job at a time, a new one takes the place of the old

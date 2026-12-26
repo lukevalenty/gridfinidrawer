@@ -1,0 +1,34 @@
+/* "One drawer at a time" (stepplan.js). Dots, cards and lists come from view.css */
+.bysteps h2{font-size:28px;line-height:1.15;outline:none}
+.bysteps p{margin:6px 0}
+.bysteps .sp-next{margin-top:14px;padding:16px 18px;border:2px solid var(--accent-ink);border-radius:14px;background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+.bysteps .sp-kick{margin:0 0 2px;color:var(--accent-ink);font-weight:600;font-size:14.5px}
+.sp-facts{font-size:17px}
+.sp-do{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 4px}
+.sp-do button{font-weight:600}
+.sp-do .pv-tickbox{padding:0 6px;font-weight:600;font-size:16px}
+.sp-do .pv-tickbox input{width:24px;height:24px}
+.sp-do .pv-tickbox:has(:disabled){opacity:.5;cursor:default}
+.sp-busy{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;color:var(--mute);min-height:30px}
+.sp-busy progress{accent-color:var(--accent);width:min(200px,100%)}
+.bysteps summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.sp-next summary{font-weight:600}
+.sp-plates{margin:0 0 8px;padding:0;list-style:none}.sp-plates li{padding:6px 0;overflow-wrap:anywhere}
+.sp-list,.sp-rows{list-style:none;margin:6px 0 0;padding:0;border-top:1px solid var(--rule)}
+.sp-list>li{position:relative;border-bottom:1px solid var(--rule)}
+.bysteps details{border:0}.sp-next details{border-top:1px solid var(--rule);margin-top:10px}
+.sp-list summary{gap:12px;padding:8px 104px 8px 0;font:inherit;justify-content:flex-start}.sp-list summary>span:nth-child(2){flex:1;min-width:0}.sp-list summary b{overflow-wrap:anywhere}.sp-list summary::after{align-self:center}
+.sp-list summary b{font-weight:600}.sp-list summary small{display:block;color:var(--mute);font-size:14px}
+.sp-list details[open]{padding-bottom:12px}
+.sp-no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--rule);font-weight:600;font-size:14.5px}
+.sp-move{display:flex;gap:4px;position:absolute;right:0;top:8px}
+.sp-move button{width:44px;min-height:44px;padding:0;display:grid;place-items:center}.sp-move button svg{width:20px;height:20px}
+.sp-rows li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-height:48px;border-bottom:1px solid var(--rule);padding:4px 0}
+.sp-rows li>span:first-child{flex:1 1 180px;font-weight:600}
+.sp-ok svg{color:var(--accent-ink);margin-right:8px;width:18px;height:18px;stroke-width:2.6}
+.sp-pace{max-width:640px}
+.bysteps .notice{margin-top:14px}.bysteps .notice button{background:var(--panel)}
+#bitbybit{grid-column:1/-1;flex-direction:row;align-items:center}
+@container pv (max-width:560px){.bysteps h2{font-size:24px}.bysteps .sp-next{padding:13px 14px}.sp-pace{grid-auto-flow:row;grid-template-columns:1fr 1fr}.sp-do>button{flex:1 1 100%}}
+/* the plan comes below the settings here: get there sooner. Every step has its own instructions */
+@media(max-width:860px){.stepwise #h-file,.stepwise #howtoopen{display:none}}

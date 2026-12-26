@@ -1,6 +1,7 @@
 // How to put this cabinet together, as data. Two halves, neither of which draws anything:
 //   Instructions.build(design, say)   every piece of the design as a mesh in its place in the finished cabinet, and the measures the steps need
 //   Instructions.steps(design, kit)   the list of steps: which pieces, from where, along which way, what is there already, how it is looked at
+//   Instructions.only(design, what)   the same design, but only the steps for some of its parts: the frame, or one drawer that goes into a cabinet that stands already (steps.js)
 // Drawing: instructions_draw.js. The PDF: instructions_pdf.js. The viewer: instructions_view.js.
 //
 // The meshes come from the model itself (gridfinidrawer.scad through Engine.part), each piece in its assembled place. A few lines of OpenSCAD, appended to the
@@ -31,11 +32,12 @@ function jobs(d) {
   const made = new Set(), once = (n, k) => { const f = d.from(n, k), id = `${n}@${f}`; if (f < 0 || made.has(id)) return []; made.add(id); return drw(n, f); }, some = (...a) => { if (a.length) add(...a); };
   for (let k = 0; k < d.n; k++) some(...once('drawer_floor', k));
   for (let k = 0; k < d.n; k++) { const f = d.from('drawer_body', k), r = once('drawer_body', k); if (r.length) { if (lit && v('simple_stop') && v('simple_release') !== 'squeeze') r.push([`drawer_body@${f}.use`, inDrawer(f, lever('drawer_floor'))]); add(...r.filter(x => !/\.ink$/.test(x[0]))); } }      // (its name is engraved)
-  for (const h of d.kinds) {
+  const seen = d.seen || d;
+  for (const h of seen.kinds) {
     some(...once('drawer_side_left', h.first), ...once('drawer_back', h.first));
     some(...once('drawer_side_right', h.first), ...once('drawer_face', h.first));
   }
-  for (const k of d.sliderKinds) for (const s of SIDES) add(...sld(s, k));
+  for (const k of seen.sliderKinds) for (const s of SIDES) add(...sld(s, k));
   if (!d.light && d.demo >= 0 && d.list[d.demo].type !== 'thin') J.push({ items: SIDES.flatMap(s => sld(s, d.demo, '_pressed')), over: ['ts_press_f=1'] });      // the front levers held down: for taking the top drawer out
   if (d.button >= 0) J.push({ items: [[`drawer_shut@${d.button}`, inDrawer(d.button, `let($mp_show="body"){${asPart('drawer_floor')}}`)], [`arm@${d.button}`, inDrawer(d.button, 'mp_arm_asm();')]], over: [] });      // the swing arm on its own, to show it swinging
   const x = [];
@@ -95,6 +97,14 @@ function design(G) {
   const defs = G.params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
   const light = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;      // a phone
   return { light, value, n, us, list, from, ready, last, demo, button, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), };
+}
+
+// what: { show: ['frame' | 'carry' | 'drawer' | 'use' | 'keys'], drawer: which one goes in (with 'drawer'), had: [drawers that are in already], carried: the carry handle is on, parts: the list of parts for this (entries of partsPlan) }
+function only(d, what) {
+  const k = what.drawer, o = { ...d, only: { had: [], ...what }, plan: what.parts || d.plan }; if (k === undefined) return o;
+  const x = d.list[k], j = d.from('slider_left', k);
+  const all = [...o.only.had, k];                       // (the drawers that are in already are in the pictures too: jobs)
+  return { ...o, seen: { kinds: d.kinds.filter(h => h.ks.some(q => all.includes(q))), sliderKinds: [...new Set(all.map(q => d.from('slider_left', q)))].filter(q => q >= 0) }, kinds: d.kinds.filter(h => h.ks.includes(k)).map(h => ({ ...h, first: k, ks: [k] })), sliderKinds: j < 0 ? [] : [j], last: f => f(x) ? k : -1, demo: x.slides !== 'simple' ? k : -1, button: d.value('one_layer_pull') === 'push_button' && d.value('grid_width') >= 4 && x.type === 'thin' ? k : -1 };
 }
 
 // ---------------------------------------------------------------- meshes
@@ -174,9 +184,10 @@ function apart(g) {
 
 let last = null;             // the pieces of one design are kept: the viewer and the PDF use the same ones
 async function build(d, say = () => {}) {
-  const J = jobs(d), key = JSON.stringify([d.defs, J.map(j => j.items)]);
-  if (last && last.key === key) return last.kit;
-  const kit = { mesh: new Map(), P: null, ms: 0, triangles: 0, log: [] }, t0 = performance.now(); let done = 0;
+  // (the next step of the same design needs only what is not there yet)
+  const key = JSON.stringify([d.defs, d.light]), more = last && last.key === key ? last : null, had = more ? more.had : new Set(), J = jobs(d).filter(j => (j.echo && !more) || j.items.some(([id]) => id && !had.has(id)));
+  if (more && !J.length) return more.kit;
+  const kit = more ? more.kit : { mesh: new Map(), P: null, ms: 0, triangles: 0, log: [] }, t0 = performance.now(); let done = 0;
   say(0, J.length);
   const run = async (j, again) => {
     const code = `instr=1;${IN_D}${j.echo ? ECHO : ''}${j.items.map(([, c], i) => at(i, c)).join('')}`;
@@ -194,7 +205,8 @@ async function build(d, say = () => {}) {
   if (kit.mesh.has('feet')) { apart(kit.mesh.get('feet')).forEach((g, i) => kit.mesh.set(`foot#${i}`, g)); kit.mesh.delete('feet'); }
   for (const n of ['keys_top', 'keys_bottom', 'plugs_top', 'plugs_bottom', 'tall_keys']) if (kit.mesh.has(n)) { apart(kit.mesh.get(n)).forEach((g, i) => kit.mesh.set(`${n}#${i}`, g)); kit.mesh.delete(n); }
   kit.ms = performance.now() - t0;
-  last = { key, kit };
+  for (const j of J) for (const [id] of j.items) if (id) had.add(id);
+  last = { key, kit, had };
   return kit;
 }
 
@@ -228,13 +240,16 @@ function pieces(d, kit) {
 //   of zero, unless the piece rests elsewhere for a while (the lock bar). turn: pieces with a higher number go after those with a lower one.
 const plain = n => n.replace(/ \+ .*$/, '').replace(/ [-(].*$/, '').trim();       // the name as it is printed on the part
 function steps(d, kit) {
-  const P = kit.P, Q = pieces(d, kit), S = [], n = d.n, top = n - 1, [cx0, cx1, cz0, cz1, cy1] = P.cab, [px0, px1, py0, py1, pt] = P.panel, H = cz1 - cz0 + 2 * pt;
+  const P = kit.P, Q = pieces(d, kit), S = [], n = d.n, [cx0, cx1, cz0, cz1, cy1] = P.cab, [px0, px1, py0, py1, pt] = P.panel, H = cz1 - cz0 + 2 * pt;
   const idx = (part, test = () => true) => d.plan.findIndex(e => e.part === part && test(e)), need = (part, show, count, test) => { const i = idx(part, test); return i < 0 ? null : { i, n: count === undefined ? d.plan[i].qty : count, show }; };
   const go = (ps, ...path) => ({ pieces: ps, path: [...path.map(t => Array.isArray(t) ? { t } : t), ...FINISHED], turn: 0 });
-  const add = s => S.push({ kind: 'build', times: 0, done: [], still: [], move: [], zoom: [], marks: [], cam: [32, 26], show: 0, turned: '', ...s, parts: (s.parts || []).filter(Boolean) });
+  let sect = 'frame'; const w = d.only, add = s => { if (!w || w.show.includes(sect)) S.push({ kind: 'build', times: 0, done: [], still: [], move: [], zoom: [], marks: [], cam: [32, 26], show: 0, turned: '', ...s, parts: (s.parts || []).filter(Boolean) }); };
   const far = (v, f, least, most) => Math.max(least, Math.min(most, v * f)), W = px1 - px0, D = py1 - py0, out = far(W, 0.4, 55, 110);
   const bottom = Q.cab('bottom'), back = Q.cab('back'), wl = Q.cab('side_left'), wr = Q.cab('side_right'), roof = Q.cab('top');
   const base = [bottom, ...Q.feet];
+  // act: the drawers that go in; there: those that stand in the cabinet at the end; inPlace: those that were in it before
+  const ks = [...Array(n).keys()], act = w && w.drawer !== undefined ? [w.drawer] : ks, had = w ? w.had : [], there = w ? [...had, ...(w.drawer !== undefined ? act : [])] : ks, top = act[act.length - 1];
+  const sl = (s, k) => Q.slider(s, k), slidersOf = k => SIDES.map(s => sl(s, k)).filter(Boolean), inPlace = had.flatMap(k => [...Q.drawer(k), ...slidersOf(k)]);
 
   // ---- the cabinet
   if (Q.feet.length && !Q.printed) {
@@ -262,20 +277,22 @@ function steps(d, kit) {
       zoom: [{ at: [P.cx, L[7] + 6, cz1 + pt], span: 105, cam: [14, 44], arrow: { from: [L[6] - 8, L[7] - 15, cz1 + pt], to: [L[6] + 26, L[7] - 15, cz1 + pt] } }], marks: ['open'], cam: [22, 30] });
   } else add({ id: 'top', title: 'Push the top on', done: shell, move: [go([roof], [0, 0, out])], parts: [need('cabinet_top', roof)] });
   const cab = open => locked ? [...shell, roof, barAt(open ? L[2] : 0), portalAt(open ? L[2] : 0)] : [...shell, roof], carry = Q.one('carry_handle', 'carry_handle'), pins = [Q.one('pin_left', 'ch_dowel'), Q.one('pin_right', 'ch_dowel')], held = [];
+  sect = 'carry';
   if (carry) {
     const [yp, zp, xin] = P.carry, b = Q.box([pins[0]]), inward = P.cx + xin - b[0][0] + 0.6, near = { at: [P.cx, yp + 6, zp], span: far(W, 0.75, 120, 190), cam: [18, 46] };
-    add({ id: 'carry_handle', title: 'Lay the carry handle into the top', done: cab(true), move: [go([carry], [0, 0, far(W, 0.35, 60, 90)])], parts: [need('carry_handle', carry)], cam: [28, 36] });
+    add({ id: 'carry_handle', title: 'Lay the carry handle into the top', done: [...cab(true), ...inPlace], move: [go([carry], [0, 0, far(W, 0.35, 60, 90)])], parts: [need('carry_handle', carry)], cam: [28, 36] });
     // one pin at a time: between the hinges there is room for only one that is not in yet
     pins.forEach((p, i) => {
       const s = i ? -1 : 1, metal = d.value('carry_handle_pin') !== 'printed dowel';
-      add({ id: i ? 'pin_right' : 'pin_left', title: `Push the ${i ? 'other' : 'first'} pin through the hinge, from the middle outward`, done: [...cab(true), carry, ...pins.slice(0, i)],
+      add({ id: i ? 'pin_right' : 'pin_left', title: `Push the ${i ? 'other' : 'first'} pin through the hinge, from the middle outward`, done: [...cab(true), ...inPlace, carry, ...pins.slice(0, i)],
         move: [{ pieces: [p], path: [{ t: [s * inward, 0, 42], at: 0 }, { t: [s * inward, 0, 0], at: 0.45 }, { t: [0, 0, 0], at: 1 }], turn: 0, bent: true }],
         parts: [metal ? { i: -1, n: 1, show: p, name: d.value('carry_handle_pin').toUpperCase() } : need('ch_dowel', p, 1)], frame: near, cam: near.cam });
     });
-    held.push(carry, ...pins);
+    if (!w || w.carried) held.push(carry, ...pins);
   }
-  const ks = [...Array(n).keys()], slot = P.gd * 1.06, sl = (s, k) => Q.slider(s, k), slidersOf = k => SIDES.map(s => sl(s, k)).filter(Boolean), allSliders = ks.flatMap(slidersOf), running = ks.filter(k => sl('left', k));
-  if (running.length) add({ id: 'sliders', title: 'Push the sliders in from the front until they click', done: [...cab(true), ...held], move: running.flatMap((k, i) => slidersOf(k).map(p => ({ ...go([p], [0, -slot, 0]), ...(running.length > 8 && ![0, running.length >> 1, running.length - 1].includes(i) ? { noArrow: true } : {}) }))), show: 0.3, cam: [30, 22], marks: locked ? ['open'] : [],
+  sect = 'drawer';
+  const slot = P.gd * 1.06, allSliders = there.flatMap(slidersOf), running = act.filter(k => sl('left', k));
+  if (running.length) add({ id: 'sliders', title: 'Push the sliders in from the front until they click', done: [...cab(true), ...held, ...inPlace], move: running.flatMap((k, i) => slidersOf(k).map(p => ({ ...go([p], [0, -slot, 0]), ...(running.length > 8 && ![0, running.length >> 1, running.length - 1].includes(i) ? { noArrow: true } : {}) }))), show: 0.3, cam: [30, 22], marks: locked ? ['open'] : [],
     parts: d.sliderKinds.flatMap(j => SIDES.map(s => need('slider_' + s, sl(s, j), undefined, e => e.drawer === j))) });
 
   // ---- the drawers. Those with the same parts are made alike; the first kind in two steps, every other one in a single step. Thin ones are ready as they are
@@ -297,7 +314,7 @@ function steps(d, kit) {
       add({ id: `ends@${k}`, title: slim ? 'Push the front on' : 'Push the back and the front on', times, done: [floor, l, r], move: m2, parts: ends(h), cam: [30, 32] });
     } else add({ id: `drawer@${k}`, title: `The same with the ${five.every(x => x.type === 'bins') && new Set(five.map(x => x.u)).size === five.length ? 'drawer of another height' : 'next kind of drawer'}: first the sides${h.low ? ' (press them on 2 cm too far forward, then push them back until they stop)' : ''}, then ${slim ? 'the front' : 'the back and the front'}`, times, still: [floor], move: [...m1, ...m2.map(m => ({ ...m, turn: 1 }))], parts: [fp, ...sideParts(h), ...ends(h)], cam: [30, 32] });
   });
-  const bareOf = k => [Q.floor(k), Q.side('left', k), Q.side('right', k), Q.back(k), Q.face(k)].filter(Boolean), kh = d.last(x => x.type === 'bins' && x.pull === 'flip_pull'), folds = ks.filter(k => Q.handle(k)).length;
+  const bareOf = k => [Q.floor(k), Q.side('left', k), Q.side('right', k), Q.back(k), Q.face(k)].filter(Boolean), kh = d.last(x => x.type === 'bins' && x.pull === 'flip_pull'), folds = act.filter(k => Q.handle(k)).length;
   if (kh >= 0 && Q.handle(kh)) {
     const kd = kh, bare = bareOf(kd);
     const [hy, hz] = P.hinge[kd], c = [P.cx, hy, hz], r = [1, 0, 0, -90], sh = Q.handle(kd), bx = Q.box([sh]);
@@ -308,25 +325,26 @@ function steps(d, kit) {
   const labels = ks.map(k => Q.label(k));
   if (labels[0]) {
     const kl = d.last(x => x.type !== 'thin'), kd = kl < 0 ? top : kl, bare = bareOf(kd), reach = kl < 0 ? P.faceT + 22 : P.faceT;       // (a thin drawer has its label on its pull)
-    const groups = []; ks.slice().reverse().forEach(k => { const g = groups.find(x => d.words[x.k] === d.words[k]); if (g) g.n++; else groups.push({ k, n: 1 }); });
+    const groups = []; act.slice().reverse().forEach(k => { const g = groups.find(x => d.words[x.k] === d.words[k]); if (g) g.n++; else groups.push({ k, n: 1 }); });
     const e = idx('labels_plate') < 0 ? 'labels' : 'labels_plate', [lx, lz, lw] = P.label[kd];
-    add({ id: 'labels', title: 'Slide a label down into each front', times: n > 1 ? n : 0, done: [...bare, Q.handle(kd)].filter(Boolean), move: [go([labels[kd]], [0, 0, 27])], parts: groups.length > 8 ? [{ ...need(e, labels[kd], n), name: 'LABELS' }] : groups.map(g => ({ ...need(e, labels[g.k], g.n) })),      // (many: one picture for all)
+    add({ id: 'labels', title: w ? 'Slide the label down into the front' : 'Slide a label down into each front', times: act.length > 1 ? act.length : 0, done: [...bare, Q.handle(kd)].filter(Boolean), move: [go([labels[kd]], [0, 0, 27])], parts: groups.length > 8 ? [{ ...need(e, labels[kd], n), name: 'LABELS' }] : groups.map(g => ({ ...need(e, labels[g.k], g.n) })),      // (many: one picture for all)
       cam: [26, 24], frame: { at: [lx, -reach, lz + 9], span: far(lw, 2.1, 112, 160), cam: [26, 24] } });
   }
   const inside = P.gd + P.backT, stairs = k => 0.62 + 0.4 * (n - 1 - k) / Math.max(1, n - 1);        // the lower drawers further out, so that one sees into all of them
-  const ready = ks.filter(k => d.ready(d.list[k])), click = k => d.list[k].slides !== 'simple' || (d.list[k].type === 'bins' && !!d.value('simple_stop')), clicks = !ks.some(click) ? '' : ks.every(click) ? ' until they click' : ks.every(k => click(k) === (d.list[k].slides !== 'simple')) ? '. Those with sliders click' : '. Some of them click';
-  add({ id: 'drawers', title: `Push the drawers in${clicks}`,
-    parts: d.plan.map((e, i) => /^drawer_(floor|body)$/.test(e.part) && ready.includes(e.ks[0]) ? { i, n: e.qty, show: Q.floor(e.ks[0]) } : null), done: [...cab(true), ...held, ...allSliders], move: ks.map(k => ({ ...go(Q.drawer(k), [0, -inside * 1.12, 0]), behind: true, ...(n > 8 && ![0, n >> 1, n - 1].includes(k) ? { noArrow: true } : {}), show: n > 1 ? 1 - stairs(k) / 1.12 : 0.2 })), cam: [30, 26], marks: locked ? ['open'] : [] });
+  const ready = act.filter(k => d.ready(d.list[k])), click = k => d.list[k].slides !== 'simple' || (d.list[k].type === 'bins' && !!d.value('simple_stop')), clicks = !act.some(click) ? '' : act.every(click) ? w ? ' until it clicks' : ' until they click' : ks.every(k => click(k) === (d.list[k].slides !== 'simple')) ? '. Those with sliders click' : '. Some of them click';
+  add({ id: 'drawers', title: `Push the drawer${w ? '' : 's'} in${clicks}`,
+    parts: d.plan.map((e, i) => /^drawer_(floor|body)$/.test(e.part) && (w ? ready.length : ready.includes(e.ks[0])) ? { i, n: e.qty, show: Q.floor(w ? top : e.ks[0]) } : null), done: [...cab(true), ...held, ...inPlace, ...act.flatMap(slidersOf)], move: act.map(k => ({ ...go(Q.drawer(k), [0, -inside * 1.12, 0]), behind: true, ...(n > 8 && ![0, n >> 1, n - 1].includes(k) ? { noArrow: true } : {}), show: act.length > 1 ? 1 - stairs(k) / 1.12 : 0.2 })), cam: [30, 26], marks: locked ? ['open'] : [] });
 
   const filled = binsOf(d), kf0 = filled.length ? filled[0][0] : -1;
   if (kf0 >= 0) {
-    const half = d.list[kf0].slides === 'simple' ? inside * 0.3 : P.stage * 0.5, off = [0, -2 * half, 0], own = [...Q.drawer(kf0), ...slidersOf(kf0)], piece = (k, i, n = 'bin') => Q.make(`${n}@${k}.${i}`, n === 'bin' ? 'bins' : 'labels'), rest = [...cab(true), ...held, ...ks.filter(j => j !== kf0).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])];
-    add({ id: 'bins', title: 'Put the bins into the drawers', done: [...rest, ...slidersOf(kf0).map(p => Q.moved(p, [0, -half, 0])), ...Q.drawer(kf0).map(p => Q.moved(p, off))], move: [{ ...go(filled.filter(([k]) => k === kf0).map(([k, i]) => Q.moved(piece(k, i), off)), [0, 0, far(H, 0.5, 60, 110)]), noArrow: filled.length > 6 }], show: 0,
+    const half = d.list[kf0].slides === 'simple' ? inside * 0.3 : P.stage * 0.5, off = [0, -2 * half, 0], own = [...Q.drawer(kf0), ...slidersOf(kf0)], piece = (k, i, n = 'bin') => Q.make(`${n}@${k}.${i}`, n === 'bin' ? 'bins' : 'labels'), rest = [...cab(true), ...held, ...there.filter(j => j !== kf0).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])];
+    add({ id: 'bins', title: w ? 'Put the bins into the drawer' : 'Put the bins into the drawers', done: [...rest, ...slidersOf(kf0).map(p => Q.moved(p, [0, -half, 0])), ...Q.drawer(kf0).map(p => Q.moved(p, off))], move: [{ ...go(filled.filter(([k]) => k === kf0).map(([k, i]) => Q.moved(piece(k, i), off)), [0, 0, far(H, 0.5, 60, 110)]), noArrow: filled.length > 6 }], show: 0,
       parts: d.plan.map((e, i) => /^bin(_body)?$/.test(e.part) || /^bin_labels/.test(e.part) ? { i, n: e.qty, show: piece(e.drawer, e.over.bin_no, /labels/.test(e.part) ? 'binlabel' : 'bin') } : null), cam: [30, 40] });
   }
 
   // ---- cabinets side by side, only with joining keys
-  const all = open => [...cab(open), ...held, ...allSliders, ...ks.flatMap(k => Q.drawer(k))], beside = ps => ps.map(p => Q.moved(p, [W, 0, 0])), pair = () => [...all(false), ...beside(all(false))];
+  sect = 'keys';
+  const all = open => [...cab(open), ...held, ...allSliders, ...there.flatMap(k => Q.drawer(k))], beside = ps => ps.map(p => Q.moved(p, [W, 0, 0])), pair = () => [...all(false), ...beside(all(false))];
   // The pockets on the seam get keys; the ones that stay outside, left on the left cabinet and right on the right one, get plugs.
   // In a block of two by two the tall keys take the place of the top keys of the lower pair, and the top keys close the upper pair.
   if (d.join || d.tall) {
@@ -343,16 +361,17 @@ function steps(d, kit) {
   }
 
   // ---- using it
+  sect = 'use';
   if (locked) {
     const z = open => ({ at: [P.cx, L[7] + 6, cz1 + pt], span: 105, cam: [14, 44], arrow: open ? { from: [L[6] - 8, L[7] - 15, cz1 + pt], to: [L[6] + 26, L[7] - 15, cz1 + pt] } : { from: [L[6] + 20, L[7] - 15, cz1 + pt], to: [L[6] - 14, L[7] - 15, cz1 + pt] } });
-    const rest = open => [...shell, roof, ...held, ...ks.flatMap(k => Q.drawer(k)), ...allSliders];
+    const rest = open => [...shell, roof, ...held, ...there.flatMap(k => Q.drawer(k)), ...allSliders];
     add({ kind: 'use', id: 'lock', title: 'Bar to the left: every drawer is locked', done: rest(), still: [], move: [{ pieces: [barAt(0)], path: [{ t: [L[2], 0, 0], at: 0 }, { t: [0, 0, 0], at: 1 }], turn: 0, noArrow: true }, { pieces: [portalAt(0)], path: [{ t: [0, 0, L[3]], at: 0 }, { t: [0, 0, 0], at: 1 }], turn: 0, noArrow: true, old: true }], show: 1, zoom: [z(false)], marks: ['closed'], cam: [22, 26] });
     const o = rest().filter(p => ![...Q.drawer(top), ...slidersOf(top)].some(q => q.mesh === p.mesh && q.at[2] === p.at[2])), half = P.stage * 0.5;
     add({ kind: 'use', id: 'open', title: 'Bar to the right: the drawers open', done: [...o, portalAt(L[2])], still: [barAt(L[2])], move: [
       { pieces: Q.drawer(top).map(p => Q.moved(p, [0, -2 * half, 0])), path: [{ t: [0, 2 * half, 0] }, { t: [0, 0, 0] }], turn: 0, soft: true }, ...(sl('left', top) ? [{ pieces: slidersOf(top).map(p => Q.moved(p, [0, -half, 0])), path: [{ t: [0, half, 0] }, { t: [0, 0, 0] }], turn: 0, noArrow: true, soft: true }] : [])], show: 1, zoom: [z(true)], marks: ['open'], cam: [22, 26] });
   }
   // taking a drawer out: pulled out as far as it goes the drawer stands at two stages, its sliders at one; both front levers down, and it comes off
-  const besides = k => [...cab(true), ...held, ...ks.filter(j => j !== k).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])], mixed = running.length && running.length < n, kd = d.demo;
+  const besides = k => [...cab(true), ...held, ...there.filter(j => j !== k).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])], mixed = running.length && running.length < n, kd = d.demo;
   if (kd >= 0) {
     const s1 = P.stage, others = besides(kd), full = Q.drawer(kd).map(p => Q.moved(p, [0, -2 * s1, 0])), press = SIDES.map(s => Q.moved(Q.pressed(s), [0, -s1, 0])), [ly, lz] = P.lever[kd], thin = d.list[kd].type === 'thin';
     add({ kind: 'use', id: 'out_open', title: `To take ${mixed ? 'a drawer with sliders' : 'a drawer'} out, pull it out as far as it goes`, done: others, move: [
@@ -403,5 +422,5 @@ function pose(path, t) {
 }
 // said once, at the end of the instructions and in the Print tab: a light or high cabinet with every drawer open can tip forward
 const tip = n => n > 1 ? 'Open one drawer at a time, and put heavy things in the lowest drawer.' : '';
-root.Instructions = { design, build, jobs, steps, pieces, pose, plain, tip, forget() { last = null; } };
+root.Instructions = { design, only, build, jobs, steps, pieces, pose, plain, tip, forget() { last = null; } };
 })(window);

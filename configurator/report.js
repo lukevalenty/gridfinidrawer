@@ -45,7 +45,7 @@ addEventListener('error', e => { const t = e.target; if (t && t !== root && (t.s
 addEventListener('unhandledrejection', e => heard(said(e.reason)));
 { const was = console.error; console.error = (...a) => { const e = a.find(x => x instanceof Error); if (e) heard(said(e)); was.apply(console, a); }; }
 const GROUPS = { usecards: 'What is it for', loadcards: 'What goes in each drawer', presets: 'Example', inkseg: 'Part names', useinkseg: 'Lever and lock symbols', bkinds: 'Bottom', lanekinds: 'Lanes', slidecards: 'How it slides', buildseg: 'How a simple drawer is made', handlecards: 'Drawer handle', feetseg: 'Feet', whatseg: 'What to print', 's-width': 'Width', 's-depth': 'Depth' };
-const NAMES = 'undo redo designs xall opendrawer front fit dall adddrawer addthin samesize moreprinters oneprinter several x3mf xcancel howtoopen xstl xcopy reset savedesign share allsettings bannerundo ht-again ht-back ht-next ht-pdf in-open in-build'.split(' ');
+const NAMES = 'undo redo designs xall opendrawer front fit dall adddrawer addthin samesize moreprinters oneprinter several bitbybit x3mf xcancel howtoopen xstl xcopy reset savedesign share allsettings bannerundo ht-again ht-back ht-next ht-pdf in-open in-build'.split(' ');
 function pressed(e) {
   const b = e.target.closest && e.target.closest('button,label.bool'); if (!b) return; let t = '';
   const g = Object.keys(GROUPS).find(id => b.closest('#' + id)), word = () => { const c = (b.querySelector('b') || b).cloneNode(true); for (const x of c.querySelectorAll('small,svg')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
@@ -73,7 +73,7 @@ function facts(what) {
   f.steps.push(...(bed ? [`Check that the printer on the **Start** tab is ${bed}.`] : []), ...(tab ? [tab === 'All' ? 'Press **All settings**.' : tab === 'Designs' ? 'Press **My designs**.' : `Go to the **${tab}** tab.`] : []));
   const at = attempt(() => U.picked, -1); if (tab === 'Drawers' && at >= 0) f.steps.push(`Select ${ORD(at, n)}.`);
   if (attempt(() => G.value('drawer_open') === 0, false)) f.steps.push('If the button below the picture says **Close drawer**, press it.');
-  if (tab === 'Print' && plan) f.steps.push('Choose **Several printers**. (The report does not say which ones: add that if it matters.)');
+  if (tab === 'Print' && plan) f.steps.push(attempt(() => root.PrintPlan.kit.bySteps(), false) ? 'Choose **One drawer at a time**.' : 'Choose **Several printers**. (The report does not say which ones: add that if it matters.)');
   if (tab === 'Print' && !plan) { const p = attempt(() => G.pick, {}); if (p.mode === 'drawer') f.steps.push(`Under **What to print** choose **One drawer**, ${ORD(p.drawer || 0, n)}.`); if (p.mode === 'parts') f.steps.push('Under **What to print** choose **Some parts**.'); }
   if (what === 'export') f.steps.push('Press **Get print file**.');
   if (what === 'instructions' || howto) f.steps.push(`Press **How to put it together**${howto && howto.at ? ` and go to picture ${howto.at + 1} of ${howto.screens}` : ''}.`);

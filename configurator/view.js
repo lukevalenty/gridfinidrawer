@@ -332,12 +332,14 @@ function mount(el, opts) {
     if (known) { res = known; other = busy === 'plan' ? null : was; count(); draw(); hints(mine); } else replan(null);
     if (opts.onInput) opts.onInput(input);
   }
+  // the third way (stepplan.js) is another page: the card leads there
+  const steps1 = () => opts.onSteps ? `<button type="button" class="card" data-key="goal-steps" data-do="steps" aria-pressed="false"><span><b>One drawer at a time</b><small>First the cabinet, then each drawer, ready to use</small></span></button>` : '';
   function goals(ps) {
     if (!ps.length) return '';
-    if (M) return `<div class="cards pv-goals many" data-key="goals" role="group" aria-label="What matters most">${goalList().map(g => { const r = goalRes(g), on = g === goalNow(), first = r && Math.min(...r.cabinets.filter((c, i) => !input.sets[i].loose).map(c => c.done)); return `<button type="button" class="card" data-key="goal-${g}" data-do="aim" data-g="${g}" aria-pressed="${on}"><span><b>${{ '': 'Done soonest', plates: 'Fewest plates', whole: 'One cabinet after the other' }[g]}</b><small>${r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}${g !== 'plates' && goalList().length > 2 ? `. First cabinet after ${span(first)}` : ''}` : 'Working it out…'}</small></span></button>`; }).join('')}</div>`;
+    if (M) return `<div class="cards pv-goals many" data-key="goals" role="group" aria-label="What matters most">${goalList().map(g => { const r = goalRes(g), on = g === goalNow(), first = r && Math.min(...r.cabinets.filter((c, i) => !input.sets[i].loose).map(c => c.done)); return `<button type="button" class="card" data-key="goal-${g}" data-do="aim" data-g="${g}" aria-pressed="${on}"><span><b>${{ '': 'Done soonest', plates: 'Fewest plates', whole: 'One cabinet after the other' }[g]}</b><small>${r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}${g !== 'plates' && goalList().length > 2 ? `. First cabinet after ${span(first)}` : ''}` : 'Working it out…'}</small></span></button>`; }).join('')}${steps1()}</div>`;
     const o = other && other.res && other.key === JSON.stringify(turned()) ? other.res : null, line = r => r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}` : 'Working it out…';
     const one = (on, name, r) => `<button type="button" class="card" data-key="goal-${name}" data-do="goal" data-on="${on}" aria-pressed="${on}"><span><b>${name}</b><small>${line(r)}</small></span></button>`;
-    return `<div class="cards pv-goals" data-key="goals" role="group" aria-label="What matters most">${one(!few(), 'Done soonest', few() ? o : res)}${one(few(), 'Fewest plates', few() ? res : o)}</div>${[res, o].some(r => r && r.cut) ? `<p class="note" data-key="cut">This is a big job, so the planner stopped looking after about ${LONGEST / 1000} seconds. You see the best plans it found. There may be slightly better ones.</p>` : ''}`;
+    return `<div class="cards pv-goals${opts.onSteps ? ' many' : ''}" data-key="goals" role="group" aria-label="What matters most">${one(!few(), 'Done soonest', few() ? o : res)}${one(few(), 'Fewest plates', few() ? res : o)}${steps1()}</div>${[res, o].some(r => r && r.cut) ? `<p class="note" data-key="cut">This is a big job, so the planner stopped looking after about ${LONGEST / 1000} seconds. You see the best plans it found. There may be slightly better ones.</p>` : ''}`;
   }
   function count() { diff = before ? { sooner: r5(before.minutes - res.minutes), printers: E.compare(before, res).printers.filter(p => p.changed) } : null; }
   function note() { past.push({ input, res, before, diff, sug, base: copy(base) }); if (past.length > 50) past.shift(); }
@@ -574,7 +576,7 @@ function mount(el, opts) {
 
   // ---- what buttons do
   const act = {
-    aim(b) { aimAt(b.dataset.g); }, enough() { if (now) now.take(); }, longer(b) { all['s' + b.dataset.p] = !all['s' + b.dataset.p]; draw(); },
+    aim(b) { aimAt(b.dataset.g); }, steps() { opts.onSteps(); }, enough() { if (now) now.take(); }, longer(b) { all['s' + b.dataset.p] = !all['s' + b.dataset.p]; draw(); },
     tick(b) { ticked([b.dataset.k], b.checked); }, ticks(b) { const p = P(b.dataset.p), f = M.files(p, input)[+b.dataset.i]; ticked(p.plates.slice(f.from, f.to).map(x => x.key), b.checked); },
     rest() { change(input); }, forget() { if (!sure) { sure = true; draw(); setTimeout(() => { sure = false; if (res) draw(); }, 5000); return; } sure = false; input = M.forget(input); past = []; before = null; if (opts.onInput) opts.onInput(input); replan(null); },
     part(b) {
@@ -636,6 +638,6 @@ function mount(el, opts) {
   };
 }
 
-const api = { mount, text, tasks, ready, when, span, kilos };
+const api = { mount, text, tasks, ready, when, span, kilos, runsOut, partsText, goesTo: from };
 if (node) module.exports = api; else root.PlanView = api;
 })(typeof self !== 'undefined' ? self : this);
