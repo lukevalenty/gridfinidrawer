@@ -10,7 +10,7 @@ const MOST = 14, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringif
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour'], parts: ['nx', 'ny', 'round', 'ledge', 'pour'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
-  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way'], trace: ['shapes', 'fingers'] };
+  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends'], trace: ['shapes', 'fingers'] };
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
 const SIGNS = ['', 'spoon', 'fork', 'knife', 'scissors', 'wrench', 'screwdriver', 'hexkey', 'drill', 'socket', 'battery', 'jar', 'pen', 'card', 'tape', 'screw', 'nut', 'cable', 'brush', 'star', 'heart'];      // (the model's symbols, lib/bins_symbols.scad: only ever add at the end)

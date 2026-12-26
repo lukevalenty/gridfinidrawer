@@ -128,12 +128,16 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
 
 ### rolls
-*Ideal*: sits still, comes with thumb and finger through or around it, the free end does not stick to the bin.
-- Cradle over a quarter of the roll's height, radius 1 bigger than the biggest roll, so that thinner ones work too.
-- Side play 1 to 3; more and the roll stands crooked*. Widths differ (12, 19, 24, 48): lanes by widths, or a loose wall.
-- Between the rolls 16, or walls dipped in the middle so that the fingers reach the sides at the core.
-- Electrical tape up to 76 high standing: lay it on a post (24 thick, cone) in low drawers.
-- Better: standing on a post, one can also unroll it. A tear edge has teeth: not in a bin for children.
+*Ideal*: every roll shows its color as a stripe; two fingers around it and it is in the hand, also when it is nearly used up. Bigger ones lie on a hub, so that they fit usual drawers.
+- **Sizes that decide**: washi 15 wide, new 44 across, hole 30 (JetPens, mt), thin ones 37 to 42; clear 19 x 53, hole 26 (tesa); electrical 3/4 inch x 76 ft: 76 across, hole 25 (McMaster 7619A15); packing tape: hole 76, about 104 to 110 across computed from 66 m x 0.048 to 0.054; hook-up wire 100 ft: spool 70 across, 25 between its flanges (Alpha Wire). Check with 2 x sqrt(length x thickness / pi + (hole / 2)^2).
+- **Standing or flat is a question of height**: up to 56 across standing (9 units), bigger ones flat. 44 fits 7 units only with a groove of 0.4 under the roll. Flat hides patterns, and the lower of two rolls. Leaning like roof tiles needs more squares and is higher than two on a hub.
+- **Low cradle**: end walls 0.27 of the diameter, side walls 0.36, dipping in the middle. At 0.34 and 0.42 a nearly empty roll could not be taken*. Bare washi cores still cannot.
+- Lane = width + 1. A 12 in a lane for 19 leans 4.7 degrees and still comes out.
+- **A wall between neighbours**: sticky sides bond to each other (iFixit, Strouse). Flat: a step round the hub carries the core, so that the sticky side stays off the floor.
+- **Hub** 2.6 thinner than the hole (big ones 3.4), top leaning in: any outer size fits, used up or not. Not for ribbon or wire, whose holes are small.
+- **Loose ends**: buyers of ribbon shelves pin the tails (Stamp-n-Storage reviews): slits in the front edge, 4 wide narrowing to 0.4 (J, waits for a print).
+- **No tear edge**: printed teeth are hit and miss, those that work are metal (makers' comments, rasterweb), and a roll of 20 g is pulled out of its cradle.
+- **No rod through several rolls**: the middle one cannot be taken alone; that spools lift out one by one is what buyers praise.
 
 ## The obvious next ones
 
