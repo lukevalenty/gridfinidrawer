@@ -392,7 +392,7 @@ function partsPlan(p, opts) {
   const groups = (ks, f) => { const m = new Map(); for (const k of ks) { const x = JSON.stringify(f(L[k], k)); if (m.has(x)) m.get(x).push(k); else m.set(x, [k]); } return [...m.values()]; };
   const ALL = L.map((_, k) => k), kind = t => ALL.filter(k => L[k].type === t), bins = kind('bins'), slim = kind('slim'), low = kind('thin');
   // names as on the parts: a size (depth x height) on drawer parts only in cabinets with several drawer heights; sliders from 5 units up are one part
-  const gd = p.grid_depth | 0, sizes = new Set([...bins.map(k => L[k].u), ...slim.map(() => 'slim')]), tag = d => sizes.size <= 1 ? '' : d.type === 'slim' ? ' slim' : ` ${gd}x${d.u}`;
+  const gd = p.grid_depth | 0, sizes = new Set([...bins.map(k => L[k].u), ...slim.map(k => L[k].low ? 'low' + L[k].low : 'slim')]), tag = d => sizes.size <= 1 ? '' : d.low ? ` ${gd}x${d.low}` : d.type === 'slim' ? ' slim' : ` ${gd}x${d.u}`;
   const which = (g, all) => all.length > 1 ? ` (drawer ${g.map(k => k + 1).join(', ')})` : '';
   // (first: the drawer whose mesh is made; the same shape in other colors needs only one)
   const colors = g => (opts && opts.paint ? Paint.sameFronts(opts.paint, g, opts.bed) : [g]).map(x => Object.assign(x, { first: g[0] }));
@@ -416,21 +416,22 @@ function partsPlan(p, opts) {
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + (two && stands(L[g[0]]) ? which(g, F).replace('(', '(for DRAWER BODY, ') : which(g, F)), { piece: Paint.front(g[0]), drawers: g });
   }
   // slim drawers: floor and back in one piece; the front hangs on what is over it
-  if (slim.length) {
-    const G = groups(slim, d => d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
+  // (low ones with sliders are made the same way, each height for itself; the bottom of the lowest and the highest one has other keys for the front)
+  for (const slim of groups(kind('slim'), d => d.v)) {
+    const G = groups(slim, (d, k) => d.low ? [k === 0, Drawers.highFront(p, L, k)] : d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
     for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + t + which(g, G));
     own('drawer_side_left', slim, 'LEFT DRAWER' + t); own('drawer_side_right', slim, 'RIGHT DRAWER' + t);
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
   }
   // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns, or are the same on all (drawers.js: col)
-  for (const h of groups(low, d => d.bottom)) {
+  for (const h of groups(low, d => [d.low, d.bottom])) {
     // named by what one can see: where the pull stands, and without sliders if there are both kinds; only drawers that then still have the same name also get their numbers
     const F = groups(h, (d, k) => [d.slides, d.col, d.rise]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => L[k].col)).size > 1;
     const said = g => [many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
     const name = g => { const s = said(g), twin = F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
-    for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
+    for (const g of F) own('drawer_floor', g, (L[h[0]].low ? L[h[0]].low + ' UNIT DRAWER' : Drawers.THIN[L[h[0]].lane].part) + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
   }
-  out.push(...binsPlan(p, bins.filter(k => L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
+  out.push(...binsPlan(p, ALL.filter(k => (L[k].type === 'bins' || L[k].low) && L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
   // sliders: one entry for each real part
   const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
   for (const g of groups(run, size)) { const z = size(L[g[0]]), t = z === 'thin' ? (run.length > g.length ? ' (thin drawers)' : '') : z === 'slim' ? ' slim' : ` ${gd}x${z}`; own('slider_left', g, 'LEFT SLIDER' + t); own('slider_right', g, 'RIGHT SLIDER' + t); }

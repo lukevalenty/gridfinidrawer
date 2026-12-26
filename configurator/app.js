@@ -349,7 +349,7 @@ function setMany(o, tag) {
 // ---- what one change did to other things, in sentences, for the message with Undo beside it (ui.js). was: others() from before; asked: what the person set
 function others() {
   const L = drawersOf(), bins = L.filter(d => d.type === 'bins');
-  return { L: JSON.stringify(L.map(d => [d.type, d.u, d.lane])), drawer_lock: value('drawer_lock') || 'none', carry_handle: !!value('carry_handle'), covered_drawers: !!value('covered_drawers'), handle_style: bins.length ? value('handle_style') : '',
+  return { L: JSON.stringify(L.map(d => [d.type, d.u || d.low, d.lane])), drawer_lock: value('drawer_lock') || 'none', carry_handle: !!value('carry_handle'), covered_drawers: !!value('covered_drawers'), handle_style: bins.length ? value('handle_style') : '',
     joint_marks: value('assembly_marks') ? value('joint_marks') : '', lock_marks: lockOn() ? value('lock_marks') : '', [BUILD]: L.some(d => d.made) ? value(BUILD) : '', feet_style: value('feet') ? value('feet_style') : '', grid_extra_thickness: bins.length ? value('grid_extra_thickness') : 0, high: closedSize()[2] };
 }
 function tellOthers(was, asked) {
@@ -359,7 +359,7 @@ function tellOthers(was, asked) {
   const c0 = went('carry_handle', true), c1 = went('carry_handle', false), l0 = went('drawer_lock', undefined, 'none'), l1 = went('drawer_lock', 'none');
   if (c0 || l0) say(`${both(c0, l0, 'carry handle', 'lock', 'is gone: it needs', 'are gone: they need')} a width ${c0 && !l0 ? 'and a depth ' : ''}of 4 or more.`, /^no (lock|carry handle)/);
   say(both(c1, l1, 'carry handle', 'lock', 'is back.', 'are back.'));
-  say(went('covered_drawers', false) ? 'The drawers are covered now, because thin drawers need it: the drawer above is their lid.' : went('covered_drawers', true) ? 'The drawers are open at the top again.' : '');
+  say(went('covered_drawers', false) ? 'The drawers are covered now, because thin and low drawers need it: the drawer above is their lid.' : went('covered_drawers', true) ? 'The drawers are open at the top again.' : '');
   say(went('handle_style', 'flip_pull', 'original') ? 'The drawers have the standard handle now: the fold-out one needs a width of 3 or more and drawers of 5 or higher.' : went('handle_style', 'original', 'flip_pull') ? 'The drawers have the fold-out handle again.' : '', /^the standard handle/);
   const n = went('joint_marks'), k = went('lock_marks', 'inlay') || went('lock_marks', 'engraved', 'inlay'), ink = n && now.joint_marks === 'color' || !n && now.lock_marks === 'inlay';
   if (n || k) say(`The ${n ? 'part names' : ''}${n && k ? ' and the ' : ''}${k ? 'lock symbols' : ''} ${ink ? 'print in a second color again.' : 'are engraved now: at this size there is no room on the plate for a second color.'}`, /^(part names|lock symbols) engraved/);
