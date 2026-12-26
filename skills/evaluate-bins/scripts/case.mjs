@@ -32,7 +32,9 @@ if (kind === 'lanes') {      // a pile: the one on top (or the last one left) is
 if (plan[1][0] && plan[1][0][0] === 'pegs') things.forEach((q, i) => { const [, x, y, z, D, H] = T[i], v = P.drive < 0.3 ? 6.41 : P.drive < 0.45 ? 9.58 : 12.76, n = Math.min(+T[i].size || +plan[3][i]?.[5] || D * 0.6, 0.83 * (D - 2.4)); q.file = `thing${i}.off`; q.code = `translate([${x},${y},${z + FLOOR}]) difference() { cylinder(d = ${D}, h = ${H}, $fn = 64); translate([0, 0, ${H * 0.45}]) cube([${v}, ${v}, ${H * 0.9 + 0.02}], center = true); translate([0, 0, ${H * 0.5}]) cylinder(d = ${n * 1.155}, h = ${H}, $fn = 6); }`; });
 const lean = +(plan[8] ?? P.lean ?? (kind === 'upright' ? 10 : 0)), t = Math.tan(lean * Math.PI / 180);
 for (const q of things) { q.density = DENS[kind]; q.out = kind === 'upright' ? [0, +t.toFixed(4), 1] : kind === 'knives' ? [+t.toFixed(4), 0, 1] : [0, 0, 1]; }
-if (state === 'last' && kind !== 'lanes') things = things.slice(0, 1);
+// cards in low piles: only the top one of a pile is taken, the others lie under it
+if (kind === 'upright') T.forEach((q, i) => { if (T[i + 1] && T[i + 1][2] > q[2] && Math.abs(T[i + 1][1][0] - q[1][0]) + Math.abs(T[i + 1][1][1] - q[1][1]) < 0.01) things[i].fixed = true; });
+if (state === 'last' && kind !== 'lanes') things = things.slice(0, 1).map(q => ({ ...q, fixed: false }));
 const own = things.filter(q => !q.fixed).length;
 const c = { name: `${kind}: ${set}`, kind, set, state, squares: [b.w, b.d], floor: FLOOR, bin: 'bin.off', words: 'words.off', things, labels: plan[3].filter(q => q[5]).map(q => ({ text: q[5].split('|').pop(), at: [q[0], q[1], +(q[2] + FLOOR).toFixed(2)], room: [q[3], q[4]] })), label_per_thing: own > 1 && plan[3].filter(q => q[5]).length >= own, sharp: kind === 'knives' };
 fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'case.json'), JSON.stringify(c, null, 1));

@@ -119,13 +119,16 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Mistakes*: 12 to 14 of finger room in the front row*; the next bigger one also fits and is not noticed*.
 
 ### upright: cards, packs, bags, notes
-*Ideal*: flick through them like records, take one pack, it falls back into its place.
-- Leaning back 10 to 15 degrees, **inside its own squares**: the last one sticks out over the next bin by height x sin(angle)*.
-- Slot play: thickness + 1 to 2 for boxes, + 20 % for soft packs. Bank cards with 16 of side play lie crooked*: width + 2.
-- Front lower than the back (half), round thumb cut 20 to 24.
-- 64 mm cards need 45 of pocket when they are carried.
-- **Button cells are not a normal set.** Swallowed, they burn a child's throat within two hours (S11). An open rack where a child can take one with two fingers should not be offered*. If at all: in their blister packs, in a closed box that needs two hands, with a plain warning and "high up and locked" beside the button.
-- Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
+*Ideal*: flick through them like records, take one pack, it falls back into its place. From 2026-12-26; nothing printed yet.
+- **A seat for each, not one long trough.** Loose cards left leaning in a half empty box bend; packed tight they do not come out (https://thecardiacs.com/blogs/card-care-protection/how-to-store-trading-cards-best-practices-to-protect-your-collection). Card catalogs had a block with a sloped face (https://patents.google.com/patent/US717490A/en).
+- **Floor at a right angle to the rest.** On a flat floor a leaning pack stands on one edge and its foot slides: it could move 2.8 to 6.3 in the old bins, 0.6 with the slope (C). Costs thickness x sin(angle) of height. Lean 10, less if the row gets too long; the last one stays inside its squares: height x sin(angle).
+- **Three ways in, by the drawer's height**: standing; on the other side; lying in piles of two over a channel 11 longer than the pack at both ends, so that a finger gets under the lowest. A magic shop even says that closed decks should lie (https://vanishingincmagic.com/playing-cards/articles/best-ways-of-storing-playing-cards, summary). Lying takes two to four times the squares.
+- Sizes: deck box 66 x 91 x 17 to 20, bridge 60 wide; sleeve 66 x 91; 100 double sleeved cards 68 thick, 60 single sleeved 34; tea envelopes 60 to 73 wide, 60 to 84 high, 5 thick; US seed packets 83 x 114; bank cards 86 x 54; sticky notes 76 x 76.
+- Tea: buyers complain that wide envelopes do not fit and that no finger gets in (https://www.bestbuy.com/site/reviews/clutch-6-drawer-tea-bag-holder/5173500?rating=3). Soft bags belong in this kind, four of a sort in one place. Only in their envelopes: a print is no food container.
+- Side play 2, sides wider to the top, so that narrow things slide to the middle.
+- **Memory cards** are slots, not seats: 0.8 more than the card's thickness (too tight is the usual complaint, S16). microSD: only 6.6 deep, or no fingertip gets at its sides (C). Turned round means full. Nobody measures them: ready sets.
+- **No bin for coin batteries.** Swallowed, they burn a child's throat within two hours (S11). The set was taken out on purpose; do not bring it back.
+- Not for: valuable cards for years, seeds for more than a season (dry and closed), hundreds of loose cards.
 
 ### rolls
 *Ideal*: sits still, comes with thumb and finger through or around it, the free end does not stick to the bin.

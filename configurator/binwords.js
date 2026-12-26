@@ -15,7 +15,7 @@ const MORE = [
   ['wrenches', 'wrenches', '8 to 19 mm', 'spanners, metric wrenches, combination wrenches'], ['inch wrenches', 'wrenches', '1/4 to 3/4 inch', 'sae wrenches, imperial wrenches, inch spanners'], ['adjustable wrenches', 'wrenches', 'Adjustable, 6 to 10 inch', 'adjustable spanners'],
   ['1/4 inch sockets', 'sizes', '1/4 inch, 4 to 13', 'sockets, socket set'], ['3/8 inch sockets', 'sizes', '3/8 inch, 8 to 19', ''], ['1/2 inch sockets', 'sizes', '1/2 inch, 10 to 24', ''], ['hex keys', 'hexkeys', '1.5 to 8 mm', 'allen keys, hex wrenches, allen wrenches'], ['drill bits', 'grooves', 'Drills 1 to 10 mm', 'drills, twist drills'],
   ['screwdriver bits', 'rounds', 'Screwdriver bits', 'bits, driver bits'], ['pens', 'grooves', 'Pens', 'pencils, ballpoints'], ['markers', 'grooves', 'Markers', 'highlighters, felt pens'], ['brushes', 'grooves', 'Brushes', 'paint brushes, makeup brushes'],
-  ['sticky notes', 'upright', 'Sticky notes', 'post its'], ['bank cards', 'upright', 'Bank cards', 'gift cards, business cards, credit cards'], ['playing cards', 'upright', 'Playing cards', 'cards, card decks, trading cards'], ['SD cards', 'upright', 'SD cards', 'memory cards'],
+  ['sticky notes', 'upright', 'Sticky notes', 'post its'], ['bank cards', 'upright', 'Bank cards', 'gift cards, business cards, credit cards'], ['playing cards', 'upright', 'Playing cards', 'cards, card decks'], ['trading cards', 'upright', 'Trading cards', 'sleeved cards, collector cards'], ['SD cards', 'upright', 'SD cards', 'memory cards'], ['microSD cards', 'upright', 'microSD cards', 'micro sd'], ['CFexpress cards', 'upright', 'CFexpress cards', 'cf cards, xqd cards'], ['seed packets', 'upright', 'Seed packets', 'seeds, garden seeds'],
   ['tape', 'rolls', 'Clear tape', 'clear tape, sticky tape'], ['washi tape', 'rolls', 'Washi tape', ''], ['electrical tape', 'rolls', 'Electrical tape', 'insulating tape'],
   ['AA batteries', 'rounds', 'AA batteries', 'batteries, aa, aa cells'], ['AAA batteries', 'rounds', 'AAA batteries', 'aaa, aaa cells'],
   ['paint bottles', 'rounds', 'Craft paint', 'craft paint, paint, paints'], ['small bottles', 'rounds', 'Small bottles, 10 ml', 'bottles, essential oils'], ['nail polish', 'rounds', 'Nail polish', ''], ['lipsticks', 'rounds', 'Lipsticks', ''], ['glue sticks', 'rounds', 'Glue sticks', ''], ['thread', 'rounds', 'Thread', 'sewing thread, spools'],
@@ -100,7 +100,7 @@ function read(list, dr, style, near) {
   for (const t of list) {
     const x = typeof t === 'object' && t && !Array.isArray(t) && t.said !== undefined ? t : phrase(t, near); if (!x) { told.push({ unknown: t }); continue; } if (x.why) { told.push(`${x.why[0].toUpperCase()}${x.why.slice(1)} It was left out.`); continue; }
     if (x.fill) { l = Things.fill(l, W, D, x.u ?? tall); continue; } if (x.read) told.push(`“${x.said}” was read as “${x.read}”.`);
-    for (let i = 0; i < x.n; i++) { if (l.length >= Things.MANY) { told.push(`${Things.MANY} bins are the most in one drawer.`); break; } const q = JSON.parse(JSON.stringify(x.q)); if ((x.plain || Things.heeds(q)) && !x.u) q[7] = tall; if (!add(q, x)) break; }
+    for (let i = 0; i < x.n; i++) { if (l.length >= Things.MANY) { told.push(`${Things.MANY} bins are the most in one drawer.`); break; } const q = JSON.parse(JSON.stringify(x.q)); if ((x.plain || Things.heeds(q)) && !x.u && !x.exact) q[7] = tall; if (!add(q, x)) break; }
   }
   return { bins: l, told: told.filter((t, i) => told.findIndex(o => same(o, t)) === i), high };
 }
@@ -124,7 +124,7 @@ function phraseOf(q, now, dr, style) {
 }
 // where one phrase puts its bin after the ones that are there
 function again(x, now, dr, style) {
-  const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = dr.fixed || !dr.u ? 0 : dr.u; if (!x.size && q[0] !== 'plain') { const m = Things.least(q, dr, style); if (!m) return null; q[3] = m[0]; q[4] = m[1]; }
+  const q = JSON.parse(JSON.stringify(x.q)); if ((x.plain || Things.heeds(q)) && !x.u && !x.exact) q[7] = dr.fixed || !dr.u ? 0 : dr.u; if (!x.size && q[0] !== 'plain') { const m = Things.least(q, dr, style); if (!m) return null; q[3] = m[0]; q[4] = m[1]; }
   if (x.at) { q[1] = x.at[0]; q[2] = x.at[1]; return Things.free(q, now, dr.W, dr.D) ? q : null; } return Things.spot(q, now, dr.W, dr.D);
 }
 function say(l, dr, style) {

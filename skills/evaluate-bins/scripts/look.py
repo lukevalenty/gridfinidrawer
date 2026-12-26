@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 SCAD = os.environ.get('OPENSCAD') or next((f for f in ('/opt/homebrew/bin/openscad', '/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD') if os.path.exists(f)), 'openscad')
 def part(p):
     k = p[0]
+    if k == 'box' and len(p) > 5 and p[5]: x0, y0, x1, y1 = p[1]; return 'translate([%f,%f,%f]) rotate([%f,0,0]) translate([0,%f,0]) cube([%f,%f,%f]);' % (x0, y1, p[2], -p[4], y0 - y1, x1 - x0, y1 - y0, p[3])
     if k == 'box': x0, y0, x1, y1 = p[1]; a = p[4] if len(p) > 4 else 0; return 'multmatrix([[1,0,0,%f],[0,1,tan(%f),%f],[0,0,1,%f],[0,0,0,1]]) cube([%f,%f,%f]);' % (x0, a, y0, p[2], x1 - x0, y1 - y0, p[3])
     if k == 'cyl': d, h, v = p[4], p[5], p[6] if len(p) > 6 else 0; return 'translate([%f,%f,%f]) %s' % (p[1], p[2], p[3], 'translate([%f,%f,0]) cube([%f,%f,%f]);' % (-d / 2, -d / 2, d, d, h) if v == 4 else 'rotate(30) cylinder(d=%f,h=%f,$fn=6);' % (d / math.cos(math.pi / 6), h) if v == 6 else 'cylinder(d=%f,h=%f,$fn=48);' % (d, h))
     if k == 'ycyl': return 'translate([%f,%f,%f]) rotate([90,0,0]) cylinder(d=%f,h=%f,$fn=48);' % (p[1], p[3], p[4], p[5], p[3] - p[2])

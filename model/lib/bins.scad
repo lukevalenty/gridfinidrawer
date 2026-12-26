@@ -80,9 +80,11 @@ module bn_lap(c, l, r, z, a, m, T) { module lvl(h, o, s = 0) translate([0, h * t
 // soft waves: 45 degrees or steeper nowhere matters, everything is open to the top; crests at least 2 wide and round
 module bn_cradle(q, T) { b = q[1]; difference() { bn_cell(b, 0, 3, 2, 0, T); for (w = q[2], e = [[0, 0.5], [0.25, 0.25], [0.5, 0]]) translate([0, w[0] + w[1] / 2 - e[0], 0]) rotate([90, 0, 0]) linear_extrude(w[1] - 2 * e[0]) offset(r = 1, $fn = bn_fn()) offset(delta = -1 - e[1]) difference() {
     translate([b[0] - 6, -2]) square([b[2] - b[0] + 12, T + 2]); for (x = q[3]) translate([x, q[5]]) if (q[6] > 0) { l = min(3, q[4] / 4); polygon([[-q[4] / 2, 0], [q[4] / 2, 0], [q[4] / 2, T - q[5] - l], [q[4] / 2 + l, T - q[5] + 0.1], [-q[4] / 2 - l, T - q[5] + 0.1], [-q[4] / 2, T - q[5] - l]]); } else { r = q[4] / 2; translate([0, r]) circle(r = r, $fn = 2 * bn_fn()); let (x = r * sin(50), z = r * (1 - cos(50)), h = T + 1 - q[5] - z) if (h > 0) polygon([[-x, z], [x, z], [x + h / tan(50), z + h], [-x - h / tan(50), z + h]]); } } } }
+// ... with a floor at a right angle to the lean, up to the front
+module bn_seat(c, l, r, z, a, m, T) difference() { bn_lap(c, l, r, z, a, m, T); translate([c[0] - l - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(c[2] - c[0] + l + r + 2) polygon([[c[3], 0], [c[1] - 3, (c[3] - c[1] + 3) * tan(a)], [c[1] - 3, -1], [c[3], -1]]); }
 module bn_prof(x0, x1, p) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(p);
 module bn_cut(q, T) { k = q[0];
-    if (k == "cup") bn_cup(q, T); else if (k == "cradle") bn_cradle(q, T); else if (k == "pegs") bn_pegs(q[1], q[2], q[3], T); else if (k == "lap") bn_lap(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "prof") bn_prof(q[1], q[2], q[3]); else
+    if (k == "cup") bn_cup(q, T); else if (k == "cradle") bn_cradle(q, T); else if (k == "pegs") bn_pegs(q[1], q[2], q[3], T); else if (k == "lap") bn_lap(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "seat") bn_seat(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "prof") bn_prof(q[1], q[2], q[3]); else
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
@@ -155,6 +157,6 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
 module bn_fixed(kind, P, w, d, h, room, out, style = "raised", what = "all") { L = bn_plan(kind, P, bn_room(w, d, room), h); o = [for (i = [0 : 3]) room[i] > 0 ? out[i] : -bn_wall / 2];
     bn_marked(L, style, what) bn_body(L, [o[0], o[1], w * bn_gu - o[2], d * bn_gu - o[3]], 0.1, 0.3); }
 // the things themselves, for pictures and tests
-module bn_things(L) for (q = L[4]) if (q[0] == "box") bn_lean(q[2], q[4]) bn_prism(q[1], min(1, (q[1][2] - q[1][0]) / 4), q[2], q[2] + q[3]); else if (q[0] == "cyl") translate([q[1], q[2], q[3]]) linear_extrude(q[5]) bn_hole_2d(q[4], q[6]);
+module bn_things(L) for (q = L[4]) if (q[0] == "box" && len(q) > 5) translate([0, q[1][3], q[2]]) rotate([-q[4], 0, 0]) translate([0, -q[1][3], 0]) bn_prism(q[1], min(1, (q[1][2] - q[1][0]) / 4), 0, q[3]); else if (q[0] == "box") bn_lean(q[2], q[4]) bn_prism(q[1], min(1, (q[1][2] - q[1][0]) / 4), q[2], q[2] + q[3]); else if (q[0] == "cyl") translate([q[1], q[2], q[3]]) linear_extrude(q[5]) bn_hole_2d(q[4], q[6]);
     else if (q[0] == "ycyl") translate([q[1], q[3], q[4]]) rotate([90, 0, 0]) cylinder(d = q[5], h = q[3] - q[2], $fn = 48); else if (q[0] == "tilt") translate([q[1], q[2], q[4]]) rotate([0, q[7], 0]) translate([-q[5] / 2, 0, q[8]]) cube([q[5], q[3] - q[2], q[6]]);
     else translate([q[1], q[3], q[4]]) rotate([0, 90, 0]) cylinder(d = q[5], h = q[2] - q[1], $fn = 64);

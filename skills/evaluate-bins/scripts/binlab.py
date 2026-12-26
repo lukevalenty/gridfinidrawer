@@ -18,6 +18,7 @@ def cyl(h, d, n=48):
     a = np.arange(n) * 2 * math.pi / n; return M.CrossSection([np.c_[np.cos(a), np.sin(a)] * d / 2]).extrude(h)
 def solid(p):
     k = p[0]; t = lambda a: math.tan(math.radians(a))
+    if k == 'box' and len(p) > 5 and p[5]: x0, y0, x1, y1 = p[1]; return M.Manifold.cube((x1 - x0, y1 - y0, p[3])).translate((x0, y0 - y1, 0)).rotate((-p[4], 0, 0)).translate((0, y1, p[2]))      # turned about its lower back edge
     if k == 'box': x0, y0, x1, y1 = p[1]; return M.Manifold.cube((x1 - x0, y1 - y0, p[3])).transform(np.array([[1, 0, 0, x0], [0, 1, t(p[4]) if len(p) > 4 else 0, y0], [0, 0, 1, p[2]]], float))
     if k == 'cyl':
         d, h, v = p[4], p[5], p[6] if len(p) > 6 else 0
