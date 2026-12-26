@@ -40,7 +40,7 @@ const L = {
   one_layer_pull: ['drawers', 'Handle of thin drawers', 'Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle.', 'pull push button arm grip thin pencils experimental', { link: 'Drawers', o: { columns: 'Left, middle, right', push_button: 'Push button' } }],
   one_layer_stop: ['drawers', 'Stop on thin drawers', 'Only without sliders. Lift both pads beside the lanes to take the drawer out.', 'catch thin pencils simple experimental', { link: 'Drawers' }],
   one_layer_keys: ['drawers', 'Flaps to lift the pencils', 'Thin pencil drawers with round grooves only.', 'keys pick up thin pencils experimental', { link: 'Drawers' }],
-  firm_corners: ['drawers', 'Firmer drawer corners', 'For drawers made of five parts. Their sides, back, front and sliders go together only with others made this way.', 'ribs groove joint stiff loose experimental', { link: 'Drawers' }],
+  firm_corners: ['drawers', 'Firmer drawer corners', 'For drawers made of five parts. Their sides, back, front and sliders go together only with others made this way.', 'ribs groove joint stiff loose', { link: 'Drawers' }],
   drawer_slides: ['drawers', 'How the drawers slide', '', 'sliders simple rails', { link: 'Drawers', o: { sliders: 'With sliders', simple: 'Simple, no sliders' } }],
   drawer_slides_each: ['drawers', 'How each drawer slides', '', 'sliders simple rails mixed', { link: 'Drawers' }],
   simple_drawer_build: ['drawers', 'How drawers without sliders are made', '', 'simple one piece front', { link: 'Drawers', o: { body_front: 'Body and front', one_piece: 'All in one piece', parts: 'Five parts' } }],

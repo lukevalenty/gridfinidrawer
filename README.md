@@ -27,15 +27,14 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 ### Experimental features
 
-These are in the configurator, but no test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
+These are in the configurator, but no good test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
-- Drawers without sliders, 4 units and higher: as a body with a click-on front, all in one piece, or in five parts
+- Drawers without sliders, 4 units and higher, all in one piece or in five parts (as a body with a click-on front they are printed and work well)
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)
-- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop you lift to take the drawer out, and flaps that lift the pencils
+- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop (the first test print did not hold well, a better one is in the works), and flaps that lift the pencils
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
-- Firmer drawer corners, with ribs that keep the parts from going together the wrong way
 - Keys that join cabinets side by side
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle
 
