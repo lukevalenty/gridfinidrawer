@@ -59,7 +59,8 @@ function wl_word(n) = wl_names[search([n], wl_names)[0]][1];
 function wl_w(t, s) = textmetrics(t, size = 10, font = wl_font, spacing = wl_track).advance[0] / 10 * s;
 function wl_part(t, a, b) = chr([for (i = [a : 1 : b - 1]) ord(t[i])]);
 function wl_two(t) = let (w = search(" ", t)[0]) [wl_part(t, 0, w), wl_part(t, w + 1, len(t))];
-function wl_size(g, d) = d[0] < 4 ? wl_word("slim") : str(g[0], wl_word("x"), d[0]);                    // a drawer part: its own height
+function wl_size(g, d) = d[0] == 2.5 || d[0] == 3.5 ? str(g[0], wl_word("x"), floor(d[0])) :       // (low drawers)
+    d[0] < 4 ? wl_word("slim") : str(g[0], wl_word("x"), d[0]);                    // a drawer part: its own height
 // a slider, and its groove: one name for one part. From 5 units up all sliders of one depth are the same part: "2x5". Sliders for covered drawers are other parts: "2x5 covered"
 wl_same = 5;
 function wl_slsize(g, d) = d[0] < 1 ? "" : str(g[0], wl_word("x"), max(4, min(d[0], wl_same)), g[15] ? str(" ", wl_word("covered")) : "");

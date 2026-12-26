@@ -82,6 +82,7 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 
 - **height**: ${Z.drawers.ordinary.heights}. A drawer of 6 takes Gridfinity bins up to 6 units high (6 x 7 = 42 mm). For something of N mm, write \`Nmm\`: \`38mm\` gives the next height that has room for it.
 - **thin**: lanes for one layer of ${KIND.map(laneHigh).join(', ')}. Needs a width of ${Drawers.NEEDS.width} to ${Drawers.NEEDS.most} and a depth of ${Drawers.NEEDS.depth} or more, and an ordinary drawer below. Thin drawers stay above all others.
+- **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with \`no+sliders\`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one \`no+sliders\`): good for beads and tiny screws. Not test-printed yet.
 - **slim**: 24 mm high, with lanes for ${Drawers.SLIMS.map(lane).join(', ')}.
 - The lanes are for pencils unless the label or an option says something else: \`thin:Pens\`, \`slim:Sketching:thin+markers\`. They run from front to back. New pencils are ${Bottoms.LANES.pencils.long} mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
 - **label**: printed on the front, up to 60 letters, best under 15.

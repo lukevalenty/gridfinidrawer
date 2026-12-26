@@ -110,7 +110,7 @@ const title = q => { const K = Bins.KINDS[q[0]], n = setOf(q); return said(q) ||
 // (block: lib/bins_drawer.scad: bn_side_h(), the least of all ways a drawer is made)
 function drawer(get, k, d) {
   if (get('only_bins')) return { W: get('own_drawer_width'), D: get('own_drawer_depth'), fixed: false, u: 0, room: 1e3, block: 1e3 };
-  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: d.u, room: 7 * d.u + lip, block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
+  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: d.u || d.low || 0, room: 7 * (d.u || d.low || 0) + lip, block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
 }
 // everything about one: { high, top, wrong: [{ what, need, have }], plan }. In a drawer (dr) also whether it is too high for it
 function look(q, dr, style) {

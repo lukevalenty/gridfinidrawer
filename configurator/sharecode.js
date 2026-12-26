@@ -197,7 +197,7 @@ const SETTINGS = [
   ['low_drawers', 'yesno'],
   ['closed_floor', 'yesno'],
   // 25 December: thin and slim drawers, drawers without sliders, bottoms, a handle for each drawer. (each: a list, one of these for every drawer; empty: as the cabinet)
-  ['drawer_bin_units', { units: ['one layer','slim'] }],                 // (used when a height is not a number: a list of numbers goes by the entry further up)
+  ['drawer_bin_units', { units: ['one layer','slim','low 2','low 3'] }], // (used when a height is not a number: a list of numbers goes by the entry further up)
   ['drawer_slides', ['sliders','simple']],
   ['drawer_slides_each', { each: ['sliders','simple'] }],
   ['simple_stop', 'yesno'],

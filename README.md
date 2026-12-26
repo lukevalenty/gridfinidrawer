@@ -14,6 +14,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
 - Drawer slides with stops, and levers to take a drawer out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
+- Low drawers for Gridfinity bins of 2 and 3 units, 20 to 31 mm each, with or without sliders. The drawer above is the lid of the bins.
 - [Take a picture of all your things](#take-a-picture-get-it-organized), and get a storage system planned around them, with room to grow (experimental).
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
@@ -36,9 +37,10 @@ These are in the configurator, but no good test print is on record yet. They may
 - The guides that keep the release buttons of those drawers from wobbling (the buttons themselves are printed and work well)
 - Squeeze pads instead of the release buttons (thin drawers have the same kind, and it works well there)
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
+- Low drawers for bins of 2 or 3 units: the way they slide is that of the thin and slim drawers, which are printed; the drawers themselves are not, nor the hooks between the sides and the bottom of the ones with sliders
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
-- The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)
-- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop that lets the drawer out when you squeeze its sides (new, not printed yet: the first one did not hold well), and flaps that lift the pencils
+- The lock bar together with thin, slim or low drawers (with ordinary drawers it is printed and works well)
+- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side

@@ -454,6 +454,47 @@ function anneal(T, start, opts) {
 }
 const now = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
 
+// the best way to divide a plate over two on this printer, by the layers its filament changes fall on (timemodel.js): [content, content] or null
+function halves(T, c, p) {
+  const k = T.cls[p], had = c.half || (c.half = []); if (had[k] !== undefined) return had[k];
+  const cl = T.classes[k], s = c.list.length < 2 || c.list.some(([i]) => T.parts[i].feetIn) ? null : TimeModel.apart(cl.bed, c.list.map(([i, q]) => ({ c: cl.parts[i].c, q, body: cl.parts[i].body, subs: cl.parts[i].subs })));
+  return had[k] = s && { two: [s.a, s.b].map(l => content(T, l.map(j => c.list[j]))), changes: s.changes, whole: s.whole, min: s.min };
+}
+// Chance moves parts one by one, but often a plate only gets better once all parts of the first color are off it. So at the end every plate is divided the best way there is,
+// and the half that leaves goes on a plate of its own or beside other parts, if the plan gets better by it
+function divide(T, sol, home) {
+  let list = sol.list, cost = run(T, list, sol.skip, null, home); const miss = run.miss, last = list.length > 60 ? 4 : 12;
+  for (let round = 0; round < last; round++) {
+    let best = null; const test = l => { const v = run(T, l, sol.skip, null, home); if (run.miss <= miss && v < cost - 1 && (!best || v < best.v - 1e-6)) best = { v, l }; };
+    list.forEach(({ p, c }, n) => {
+      const h = halves(T, c, p); if (!h) return;
+      for (const [x, y] of [h.two, h.two.slice().reverse()]) {
+        if (!onPrinter(T, x, p)) continue; const l = list.slice(); l[n] = { p, c: x };
+        for (let q = 0; q < T.P.length; q++) if (onPrinter(T, y, q)) { test([...l.slice(0, n + 1), { p: q, c: y }, ...l.slice(n + 1)]); test([...l, { p: q, c: y }]); }
+        l.forEach((m, j) => { if (j === n) return; const was = onPrinter(T, m.c, m.p), sum = new Map(m.c.list); for (const [i, q] of y.list) sum.set(i, (sum.get(i) || 0) + q); const u = content(T, [...sum]), z = onPrinter(T, u, m.p);
+          if (z && z.min - was.min < h.whole.min - onPrinter(T, x, p).min + (T.input.goal === 'plates' ? FEWEST : 0)) { const o = l.slice(); o[j] = { p: m.p, c: u }; test(o); } });
+      }
+    });
+    if (!best) break; list = best.l; cost = best.v;
+  }
+  return list === sol.list ? null : { list, skip: sol.skip, cost };
+}
+
+// what the filament changes have to do with this plate, in words, where it matters: '' or a sentence
+function sharing(T, all, { p, c, r }) {
+  const h = halves(T, c, p), saved = h ? h.whole.min - h.min : 0, cl = T.classes[T.cls[p]], body = l => cl.parts[l.list[0][0]].body;
+  if (saved >= LEAST) return `All on one plate means ${Plater.changes(h.whole.changes)}. On two plates it would print ${Plater.hours(saved)} faster.`;
+  if (r.F.length < 2 || all.length > 60 || c.list.some(([i]) => T.parts[i].feetIn)) return '';
+  // beside parts of the same color that have fewer colors: would there be room, and what would it take?
+  const mine = plateOf(cl, c.list); let most = null;
+  for (const y of all) {
+    if (y.c === c || body(y.c) !== body(c) || !onPrinter(T, y.c, p) || onPrinter(T, y.c, p).F.length >= r.F.length) continue;
+    const sum = new Map(c.list); for (const [i, q] of y.c.list) sum.set(i, (sum.get(i) || 0) + q);
+    const l = [...sum].sort((a, b) => a[0] - b[0]), one = plateOf(cl, l), less = one.min - mine.min - onPrinter(T, y.c, p).min; if (less >= LEAST && (!most || less > most.less) && onPrinter(T, content(T, l), p)) most = { less, n: one.changes };
+  }
+  return most ? `Kept apart from other parts of this color: ${Plater.changes(mine.changes)} instead of ${most.n}, ${Plater.hours(most.less)} less.` : '';
+}
+
 // ---------------------------------------------------------------- the least any plan can take
 function bound(T, more) {
   const nK = T.classes.length, on = T.P.map((p, k) => k).filter(k => !T.P[k].off), M = T.parts.map((e, i) => T.classes.map((cl, k) => {
@@ -477,7 +518,7 @@ function bound(T, more) {
 }
 
 // ---------------------------------------------------------------- the result people and plater.js read
-function describe(T, sol) {
+function describe(T, sol, plain) {      // plain: without words about the filament changes
   const out = { plates: [] }; run(T, sol.list, sol.skip, out);
   const { P, codes, tokens, parts } = T, r1 = Math.round, more = codes.map(() => 0);
   const printers = P.map((p, k) => ({ id: p.id, name: p.name, bed: p.bed, off: !!p.off, minutes: 0, idle: 0, places: [...Array(p.places).keys()].map(i => ({ no: i + 1, fixed: false, codes: [] })), grams: {}, plates: [] }));
@@ -497,7 +538,7 @@ function describe(T, sol) {
     q.idle += Math.max(0, x.start - (q.plates.length ? x.before + CHANGE : 0)); q.minutes = r1(x.end);
     q.plates.push({ no: 0, of: 0, name: '', key: base + (seen[base] > 1 ? '#' + seen[base] : ''), body: codes[x.r.F[0]], colors: [...new Set(x.c.list.map(([i]) => cl.parts[i].body))], start: r1(x.start), end: r1(x.end), minutes: r1(x.end - x.start), grams: g,
       fils: x.r.F.map(f => ({ code: codes[f], place: (x.uses.find(u => tokens[u.t].f === f) || { place: 0 }).place })), parts: x.c.list.map(([i, n]) => ({ id: parts[i].id, name: parts[i].name, qty: n })),
-      items: lay.items.map(s => ({ id: parts[x.c.list[s.ref][0]].id, x: s.x, y: s.y, rot: s.rot })), tower: lay.tower, turn: x.turn, cabinets: [...x.cab].sort((a, b) => a - b), before: x.steps,
+      items: lay.items.map(s => ({ id: parts[x.c.list[s.ref][0]].id, x: s.x, y: s.y, rot: s.rot })), tower: lay.tower, turn: x.turn, sharing: plain ? '' : sharing(T, out.plates, x), cabinets: [...x.cab].sort((a, b) => a - b), before: x.steps,
       runsOut: x.dry ? { code: codes[x.dry.f], place: x.dry.place, next: x.dry.next, auto: x.dry.auto } : null });
   }
   for (const q of printers) { q.idle = r1(q.idle); q.places.sort((a, b) => a.no - b.no); q.plates.forEach((x, i) => { x.no = i + 1; x.of = q.plates.length; x.name = `${i + 1} of ${q.plates.length}`; }); }
@@ -597,6 +638,7 @@ function search(input, opts) {
         if (!end) return false;
         cur = null; k++;
       }
+      const d = divide(T, best, home); if (d) take(d);
       return done = true;
     },
     result: () => describe(T, best || EMPTY), get progress() { return done ? 1 : (k + (cur ? cur.progress : 0)) / total; },
@@ -614,7 +656,7 @@ function quickBest(T, res) {      // also the short search effects() uses, so it
   const len = s => { run(T, s.list, s.skip); return run.M + run.miss * 1e6; }, a = quickSol(T, res, QUICK), b = quickSol(T, res, SHORT);
   return a !== EMPTY && len(b) < len(a) ? b : a;
 }
-function quick(input, res) { return res ? describe(prepareOnce(input), quickBest(prepareOnce(input), res)) : (T => describe(T, T.todo.length ? firstPlans(T, 20).map(l => variants(T, l)).sort((a, b) => a.cost - b.cost)[0] : EMPTY))(prepare(input)); }
+function quick(input, res, plain) { return res ? describe(prepareOnce(input), quickBest(prepareOnce(input), res), plain) : (T => describe(T, T.todo.length ? firstPlans(T, 20).map(l => variants(T, l)).sort((a, b) => a.cost - b.cost)[0] : EMPTY))(prepare(input)); }
 let last = null;
 function prepareOnce(input) { if (!last || last.input !== input) last = prepare(input); return last; }
 
@@ -648,7 +690,7 @@ const enough = (res, saves) => saves >= LEAST && saves >= SHARE * res.minutes;
 function suggest(input, res) {
   if (input.sets && res.printers.reduce((a, q) => a + q.plates.length, 0) > 40) return suggestMany(input, res);
   const todo = [], found = [], look = input.look || {}, on = input.printers.filter(p => !p.off), T = prepare(input);
-  const tryOut = (s, next) => { const r = quick(next, res), saves = res.minutes - r.minutes; return { ...s, minutes: r.minutes, saves, change: diff(input, next), r }; };
+  const tryOut = (s, next) => { const r = quick(next, res, true), saves = res.minutes - r.minutes; return { ...s, minutes: r.minutes, saves, change: diff(input, next), r }; };
   const keep = s => { if (enough(res, s.saves) && s.r.unplaced.length <= res.unplaced.length) { delete s.r; found.push(s); } return s; };
   // free: what was set by hand, a printer that is left out, a plate changed a little later in the evening
   for (const p of input.printers) if (p.off) todo.push(() => keep(tryOut({ kind: 'free', text: `Use ${p.name} for this job too`, looks: null }, { ...input, printers: input.printers.map(x => x.id === p.id ? { ...x, off: false } : x) })));

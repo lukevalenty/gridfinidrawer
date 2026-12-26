@@ -10,7 +10,7 @@ const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 // ---------------------------------------------------------------- the drawer that is worked on
 let at = -1, was = -1, sel = -1, want = null;      // at: its number; was: the one picked in the list above; sel: the selected bin; want: the square a new one should go to
-const goesIn = d => d.type === 'bins';
+const goesIn = d => d.type === 'bins' || !!d.low;
 function which() {
   if (only()) return 0; const l = G.drawers(), p = UI.picked;
   if (p !== was) { was = p; if (p >= 0 && l[p] && goesIn(l[p])) { if (at !== p) sel = -1; at = p; } }
@@ -95,9 +95,10 @@ const bedName = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', ''), big 
 function tooHigh(k, l) {
   const dr = room(k), H = l.map(q => [q, T.look(q, dr, style()).wrong.find(w => w.what === 'high')]).filter(x => x[1]); if (!H.length) return [];
   const u = Math.max(...H.map(x => higher(k, x[0]))), all = H.every(x => higher(k, x[0])), need = Math.max(...H.map(x => x[1].need)), names = H.map(x => name(x[0]));
-  return [{ text: `${H.length > 2 ? `${H.length} bins are` : H.length === 2 && names[0] !== names[1] ? `${names[0]} and ${names[1]} are` : `${names[0]}:`} too high for this drawer: ${mm(need)} with the things in ${H.length > 1 ? 'them' : 'it'}, and there is room for ${mm(H[0][1].have)}.`, fix: all ? 'Make the drawer higher' : '', go: () => { const L2 = G.drawers().slice(); L2[k] = Drawers.resize(L2[k], u); G.setMany(G.settingsFor(L2)); } }];
+  return [{ text: `${H.length > 2 ? `${H.length} bins are` : H.length === 2 && names[0] !== names[1] ? `${names[0]} and ${names[1]} are` : `${names[0]}:`} too high for this drawer: ${mm(need)} with the things in ${H.length > 1 ? 'them' : 'it'}, and there is room for ${mm(H[0][1].have)}.`, fix: all ? 'Make the drawer higher' : '', go: () => { const L2 = G.drawers().slice(); L2[k] = Drawers.resize(L2[k], heightOf(u)); G.setMany(G.settingsFor(L2)); } }];
 }
-function higher(k, q) { if (only()) return 0; const l = G.drawers(); for (let u = l[k].u + 1; u <= 20; u++) { const L2 = l.slice(); L2[k] = Drawers.resize(l[k], u); if (!T.look(q, T.drawer(V, k, L2[k]), style()).wrong.some(w => w.what === 'high')) return G.fits(G.ifSet(G.settingsFor(L2))) ? u : 0; } return 0; }
+const heightOf = u => Drawers.LOW[u - 2] || u;       // (2 and 3 units: low drawers)
+function higher(k, q) { if (only()) return 0; const l = G.drawers(); for (let u = (l[k].u || l[k].low) + 1; u <= 20; u++) { if (u > 3 && u < G.lowest()) continue; const L2 = l.slice(); L2[k] = Drawers.resize(l[k], heightOf(u)); if (!T.look(q, T.drawer(V, k, L2[k]), style()).wrong.some(w => w.what === 'high')) return G.fits(G.ifSet(G.settingsFor(L2))) ? u : 0; } return 0; }
 // the list with bin i as big as it has to be; the others make room. null: not possible
 function grown(k, l, i) {
   const dr = room(k), m = T.least(l[i], dr, style()); if (!m) return null; const q = l[i].slice(); q[3] = Math.max(m[0], Math.min(q[3], dr.W)); q[4] = Math.max(m[1], Math.min(q[4], dr.D));
@@ -139,7 +140,7 @@ function show() {
   $('binfill').disabled = !left; $('binclear').hidden = !list.length; $('bintools').hidden = sel < 0;
   $('binsel').textContent = sel < 0 ? '' : `${name(list[sel])}: ${squares(list[sel][3], list[sel][4])}, ${mm(T.look(list[sel], dr, style()).high)} high`;
   const P = [...tooHigh(k, list), ...list.flatMap((_, i) => problems(k, i))]; $('binwrong').replaceChildren(...P.map(p => { const d = make('div', 'notice'); d.append(make('span', '', p.text)); if (p.fix) { const a = make('div', 'actions'); a.append(button('primary', p.fix, p.go)); d.append(a); } return d; }));
-  $('binfixbox').hidden = on || !list.length; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
+  $('binfixbox').hidden = on || !list.length || !!G.drawers()[k].low; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
   $('binfixnote').textContent = dr.fixed ? 'Everything is one piece with the bottom of the drawer: nothing moves, and it saves height. Another set needs a new bottom.' : 'Take them out, move them, swap them. They fit every Gridfinity drawer.';
   mark('binstyle', style()); $('binstylenote').textContent = STYLE_NOTE[style()] + (dr.fixed && /color|click/.test(style()) ? ' In bins that are part of the drawer they are raised.' : '');
   $('binxp').hidden = !Experimental.is('bins');

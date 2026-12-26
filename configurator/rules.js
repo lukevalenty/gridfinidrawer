@@ -47,10 +47,15 @@ function fit(D, defs, state) {
   if (value('drawer_bin_units').some(u => u < lo)) { put('drawer_bin_units', value('drawer_bin_units').map(u => typeof u === 'number' ? Math.max(u, lo) : u)); note('drawer_bin_units', `drawers at least ${lo} high`); }
   if (Drawers.thin(drawers())) {       // what thin drawers need
     const N = Drawers.NEEDS;
-    if (P.covered_drawers === false) { del('covered_drawers'); note('covered_drawers', 'covered drawers (the drawer above is the lid of a thin drawer)'); }
+    if (P.covered_drawers === false) { del('covered_drawers'); note('covered_drawers', 'covered drawers (the drawer above is the lid)'); }
     if (value('grid_depth') < N.depth) move('grid_depth', N.depth, 'depth');
     if (value('grid_width') < N.width) move('grid_width', N.width, 'width');
     if (value('grid_width') > N.most) move('grid_width', N.most, 'width');
+  }
+  if (drawers().some(d => d.low) && value('grid_width') < Drawers.LOW_WIDTH) move('grid_width', Drawers.LOW_WIDTH, 'width');
+  if (drawers().some(d => d.low && d.type === 'slim')) {      // (their sides have hooks behind the slide groove)
+    if (value('rail_thickness') && value('rail_thickness') < 7.3) { del('rail_thickness'); note('rail_thickness', 'walls 7.5 mm, for the low drawers'); }
+    if (!value('rail_thickness') && value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the low drawers'); }
   }
   move('num_drawers', Math.max(1, Math.min(value('num_drawers'), Fit.limits(bed, value).drawers)), 'drawers');
   move('bin_units', Math.max(lo, Math.min(value('bin_units'), Fit.limits(bed, value).units)), 'drawer height');
@@ -58,7 +63,7 @@ function fit(D, defs, state) {
   { // thin drawers alone can make a cabinet too low for its joints; and what only suits other sizes goes
     let L = drawers(), other = false;
     const redo = f => { L = L.map((d, k) => { const x = f(d, k); if (x !== d) other = true; return x; }); };
-    if (tooLow(value)) { redo((d, k) => k ? d : Drawers.resize(d, lo)); note('drawer_bin_units', 'an ordinary drawer at the bottom (a cabinet of so few thin drawers is too low for its joints)'); }
+    if (tooLow(value)) { redo((d, k) => k ? d : Drawers.resize(d, lo)); note('drawer_bin_units', 'an ordinary drawer at the bottom (a cabinet of so few thin or low drawers is too low for its joints)'); }
     const W = value('grid_width') * 42, H = value('grid_depth') * 42;
     redo(d => { if (!d.layout.length) return d; const l = Bottoms.clean(d.layout, W, H) || []; return JSON.stringify(l) === JSON.stringify(d.layout) ? d : { ...d, layout: l }; });
     redo(d => d.bottom === 'things' && !d.things.length ? { ...d, bottom: 'gridfinity' } : d);

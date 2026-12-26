@@ -1,4 +1,4 @@
-// GridfiniDrawer: a parametric Gridfinity drawer cabinet, rebuilt in OpenSCAD from the original Fusion design.
+// GridfiniDrawer: a parametric drawer cabinet for your things, compatible with Gridfinity, rebuilt in OpenSCAD from the original Fusion design.
 // SPDX-License-Identifier: GPL-3.0-or-later OR CC-BY-SA-4.0
 //
 // Assembly frame:
@@ -28,7 +28,7 @@ num_drawers = 3; // [1:1:28]
 /* [Drawer height] */
 // Size the drawers for Gridfinity bins this many height units tall (7 mm per unit)
 bin_units = 6; // [4:1:20]
-// Per-drawer bin heights, bottom drawer first, e.g. [6, 6, 4]. Empty, or missing entries, use bin_units. "one layer": as low as the pencils or markers in it allow; "slim": 24.2 mm.
+// Per-drawer bin heights, bottom drawer first, e.g. [6, 6, 4]. Empty, or missing entries, use bin_units. "one layer": as low as the pencils or markers in it allow; "slim": 24.2 mm; "low 2", "low 3": for Gridfinity bins of 2 and 3 units, as low as their slides allow.
 drawer_bin_units = [];
 // Leave room for the bins' stacking lip
 bin_stacking_lip = true;
@@ -268,7 +268,8 @@ include <lib/slim_sizes.scad>            // slim drawers: units under 4
 include <lib/one_layer_sizes.scad>       // one-layer drawers: units under 1
 // Per-drawer heights. Every height-dependent value is a function of the drawer's bin units u; the zero-argument
 // versions below read the drawer being built ($u, set by in_drawer()). The bottom drawer is the default.
-function drawer_units(k) = let (v = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units, s = v == "slim" ? min(ol_kind_of(k), 2) : is_string(v) ? search([v], th_names)[0] : [], o = is_string(v) ? search([v], ol_names)[0] : [], u = is_num(v) ? v : is_num(s) ? s + 1 : bin_units)
+function drawer_units(k) = let (v = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units, w = is_string(v) ? search([v], lw_names)[0] : [], s = v == "slim" ? min(ol_kind_of(k), 2) : is_string(v) ? search([v], th_names)[0] : [], o = is_string(v) ? search([v], ol_names)[0] : [], u = is_num(v) ? v : is_num(s) ? s + 1 : bin_units)
+    is_num(w) ? (slides_of(k) == "simple" ? ol_code(4 + w, k) : 1.1 + w / 10 + (k == num_drawers - 1 || th_locked(k) ? 0.25 : 0) + (k == 0 ? 0.5 : 0)) :
     is_num(o) ? ol_code(o, k) : v == "one layer" ? ol_code(ol_kind_of(k), k) : u < 4 ? floor(u) + (k == num_drawers - 1 || th_locked(k) ? 0.25 : 0) + (k == 0 ? 0.5 : 0) : u;
 // (drawer lock: a 24.2 mm drawer right under an ordinary one, or under a one-layer drawer without sliders, gets the highest one's front, 3 mm taller: its finger needs solid leg where the other one has its window)
 function th_locked(k) = lk_on() && k < num_drawers - 1 && (!du_ol(k + 1) && !du_th(k + 1) || du_ols(k + 1));
@@ -284,7 +285,7 @@ function bin_h_of(u) = u * bin_unit_h + (bin_stacking_lip ? bin_lip_h : 0);
 // sides come up to cover_gap under it.
 function pitch_of(u) = ol(u) ? ol_pitch(u) : th(u) ? th_pitch(u) : covered_drawers ? side_drop + bin_bottom_z + bin_h_of(u) + cover_gap
                                        : bin_bottom_z + bin_h_of(u) + bin_headroom + face_drop + face_gap / 2;
-function drawer_height_of(u) = ol(u) ? ol_h(u) : th(u) ? th_h : covered_drawers ? pitch_of(u) - cover_gap   // side height (from side_z0)
+function drawer_height_of(u) = ol(u) ? ol_h(u) : th(u) ? th_H(u) : covered_drawers ? pitch_of(u) - cover_gap   // side height (from side_z0)
                                                : pitch_of(u) - 5 - face_drop;   // leaves room for the drawer above's sides
 function side_z1_of(u) = drawer_height_of(u) - side_drop;
 // the slide groove runs up from the floor towards a 4 mm top rail, capped at slide_max_width
@@ -414,6 +415,7 @@ include <lib/joints_drawer.scad>
 include <lib/bottoms.scad>
 include <lib/one_piece.scad>
 include <lib/slim.scad>
+include <lib/low_drawer.scad>
 include <lib/one_layer.scad>
 include <lib/bins_drawer.scad>
 include <lib/one_layer_lock.scad>
@@ -527,7 +529,7 @@ module gf_pocket() {
 }
 
 module op_all() { op_body(); if (bt_things()) bn_all_fixed(); }
-module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor"); } else if (th_()) th_tray(); else if (op()) op_all(); else {
+module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor"); } else if (lw_() > 0) difference() { ls_tray(); words("drawer_floor"); } else if (th_()) th_tray(); else if (op()) op_all(); else {
     difference() {
         union() {
             if (!bt_grid()) bt_body(); else difference() {
@@ -627,7 +629,7 @@ module face_blank() {
     }
 }
 
-module drawer_face() if (ol_()) {} else if (th_()) th_face(); else if (op()) { if (!op_one()) op_face(); } else {
+module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()) th_face(); else if (op()) { if (!op_one()) op_face(); } else {
     difference() {
         face_blank();
         xd_face_cut();
@@ -872,10 +874,10 @@ function m_rot_y(a) = [[cos(a), 0, sin(a), 0], [0, 1, 0, 0], [-sin(a), 0, cos(a)
 function m_rot_x(a) = [[1, 0, 0, 0], [0, cos(a), -sin(a), 0], [0, sin(a), cos(a), 0], [0, 0, 0, 1]];
 function m_tr(v) = [[1, 0, 0, v[0]], [0, 1, 0, v[1]], [0, 0, 1, v[2]], [0, 0, 0, 1]];
 function print_pose(name) =
-    name == "drawer_floor"       ? m_tr([0, 0, ol_() ? ol_drop() : th_() ? -th_tz : floor_skirt]) :
+    name == "drawer_floor"       ? m_tr([0, 0, ol_() ? ol_drop() : lw_() > 0 ? -th_z0 : th_() ? -th_tz : floor_skirt]) :
     name == "drawer_body"        ? m_tr([-cab_x0, 0, -op_z0()]) :                         // as it stands
-    name == "drawer_side_left"   ? m_rot_y(90) * m_tr([th_() ? -th_s : 0, 0, -side_z0]) :                 // inner face (x = 0) down
-    name == "drawer_side_right"  ? m_rot_y(-90) * m_tr([-gw + (th_() ? th_s : 0), 0, -side_z0]) :              // inner face (x = gw) down
+    name == "drawer_side_left"   ? m_rot_y(90) * m_tr([th_() ? -th_si() : 0, 0, -side_z0]) :                 // inner face (x = 0) down
+    name == "drawer_side_right"  ? m_rot_y(-90) * m_tr([-gw + (th_() ? th_si() : 0), 0, -side_z0]) :              // inner face (x = gw) down
     name == "drawer_back"        ? m_rot_x(90) * m_tr([0, -gd, -side_z0]) :         // inner face (y = gd) down
     name == "drawer_face"        ? m_tr([-cab_x0, -face_z0_(), 0]) * m_rot_x(-90) :           // flat: inner face (y = 0) down, outside face up
     ol_() && (name == "slider_left" || name == "slider_right") ? m_rot_x(180) * m_tr([0, -gd, slide_z() + oz_drop - oz_top_z]) :

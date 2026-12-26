@@ -23,6 +23,6 @@ module bn_view(i) if (i < len(bn_list())) let (q = bn_list()[i]) bn_turned(q[3],
     if (bin_label_style == "color") color(pt("bins")) vl_up(1) bn_one(q, "words");
     if (bin_label_style == "click") { color(pc("labels")) vl_up(1) bn_one(q, "seated"); color(pt("labels")) vl_up(2) bn_one(q, "seated_text"); if (!bn_clicks(q[0], "click", bn_get(q[0], q[6], "lip") > 0)) color(pc("bins")) bn_one(q, "words"); }
 }
-module bn_all_loose() for (i = [0 : 1 : len(bn_list()) - 1]) translate([bn_list()[i][1] * bn_gu, bn_list()[i][2] * bn_gu, only_bins ? 0 : bin_bottom_z]) bn_view(i);
+module bn_all_loose() for (i = [0 : 1 : len(bn_list()) - 1]) translate([bn_list()[i][1] * bn_gu, bn_list()[i][2] * bn_gu, only_bins ? 0 : lw_() > 0 ? lw_bin_z() : bin_bottom_z]) bn_view(i);
 // parts for printing. bin: all of it; bin_body and bin_words: apart, for two colors; bin_labels: its click-in labels (_plate, _text: apart)
 module bins_part(part) if (bin_no < len(bn_list())) let (q = bn_list()[bin_no], w = search([part], [["bin", "all"], ["bin_body", "body"], ["bin_words", "words"], ["bin_labels", "labels"], ["bin_labels_plate", "labels_plate"], ["bin_labels_text", "labels_text"]])[0]) if (is_num(w)) bn_one(q, ["all", "body", "words", "labels", "labels_plate", "labels_text"][w]);
