@@ -84,12 +84,13 @@ module bn_spout(x, y, a, half, deep, T) { n = is_undef($bn_quick) ? 40 : 8; u = 
     dip(0); difference() { dip(bn_soft); translate([0, 0, T - 9]) linear_extrude(12) difference() { corner(bn_wall - bn_soft, bn_r - bn_soft); corner(bn_soft, 8 + bn_soft); } } }
 // everything over the floor goes, up to the outline and beyond; the floor's own edge is broken
 module bn_clear(b, r, T) { bn_flat(bn_in(b, -1), r, 0, T + 1); difference() { bn_flat(bn_in(b, -1), r, -bn_soft, bn_soft + bn_e); hull() { bn_flat(b, r, -bn_soft - bn_e); bn_flat(bn_in(b, bn_soft), r - bn_soft, bn_e); } } }
-module bn_cut(q, T) { k = q[0]; if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T);
+module bn_cut(q, T) { k = q[0]; if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], q[6]);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
 
 // ---- what stands in a bin
+module bn_trough(x0, x1, y, dp, d, seam) { translate([x0, y, d / 2 - dp]) rotate([0, 90, 0]) cylinder(d = d, h = x1 - x0, $fn = 4 * bn_fn()); translate([x0, seam - 1, -1.8]) cube([x1 - x0, 2, 3]); }
 // a comb seen from the front, i in from its outline: teeth with round tips, a wide mouth for each place
 module bn_comb_2d(x0, x1, top, N, i) { offset(r = 0.6, $fn = 16) offset(delta = -0.6 - i) difference() { translate([x0 - 2, -2]) square([x1 - x0 + 4, top + 2]);
     for (n = N) let (w = n[1] / 2, b = n[2]) translate([n[0], b]) rotate(-n[4]) { if (n[3] == 1) { translate([0, w]) circle(r = w, $fn = 64); translate([-w, w]) square([2 * w, 99]); } else { let (r = min(w - 0.05, 1.2)) hull() { translate([w - r, r]) circle(r = r, $fn = 24); translate([r - w, r]) circle(r = r, $fn = 24); translate([-w, 99]) square([2 * w, 1]); } }
@@ -140,7 +141,12 @@ module bn_marked(L, style, what) {
 module bn_light(w, d, L) intersection() {
     for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, -bn_floor]) let (b = bn_out(1, 1), a = 1.2) { hull() { bn_flat(bn_in(b, 2.95 + a), 1, 0.8); bn_flat(bn_in(b, 2.15 + a), 1.8, 1.6); bn_flat(bn_in(b, 2.15 + a), 1.8, 2.6); }
         hull() { bn_flat(bn_in(b, 2.15 + a), 1.8, 2.59); bn_flat(bn_in(b, a), bn_r - a, 4.75); } hull() { bn_flat(bn_in(b, a), bn_r - a, 4.74); bn_flat(bn_in(b, a), bn_r - a, bn_floor + 0.02); } }
-    translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { for (c = L[1]) if (c[0] == "cell") polygon(bn_rect(bn_in(c[1], 1), 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
+    translate([0, 0, -9]) linear_extrude(9.02) let (o = len([for (c = L[1]) if (c[0] == "clear") 1]) > 0 ? 4.5 : 2) offset(r = o, $fn = 24) offset(delta = -o) difference() { for (c = L[1]) if (c[0] == "cell" && c[2] >= 0 || c[0] == "clear") polygon(bn_rect(bn_in(c[1], 1), 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
+        // what stands on the floor by itself, the grooves rolls lie in, and words on the floor
+        for (a = L[2]) if (a[0] == "fin") polygon(bn_rect(a[1] == "x" ? [a[2] - 0.8, a[4] - a[5] / 2 - 0.8, a[3] + 0.8, a[4] + a[5] / 2 + 0.8] : [a[4] - a[5] / 2 - 0.8, a[2] - 0.8, a[4] + a[5] / 2 + 0.8, a[3] + 0.8], 0.1)); else if (a[0] == "rail") polygon(bn_rect([a[1] - 0.8, a[3] - a[4] / 2 - 0.8, a[2] + 0.8, a[3] + a[4] / 2 + 0.8], 0.1));
+            else if (a[0] == "hub") translate([a[1], a[2]]) difference() { circle(d = max(a[3], a[6]) + 1.6, $fn = 48); if (a[3] > 40) circle(d = a[3] - 4, $fn = 48); } else if (a[0] == "ring") translate([a[1], a[2]]) difference() { circle(d = a[3] + 2 * a[4] + 1.6, $fn = 48); circle(d = a[3] - 1.6, $fn = 48); }
+        for (c = L[1]) if (c[0] == "cell" && c[2] < 0) polygon(bn_rect([c[1][0] - 2, c[1][1], c[1][2] + 2, c[1][3]], 0.1)); else if (c[0] == "trough") let (e = sqrt(c[4] * c[5]) + 0.8) polygon(bn_rect([c[1] - 2, c[3] - e, c[2] + 2, c[3] + e], 0.1));
+        for (q = L[3]) if (q[5] != "" && q[2] < 0.5) translate([q[0], q[1]]) square([min(q[3], 5 * len(q[5]) + 4), q[4] + 1.6], center = true);
         for (a = L[2]) if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
 
 // ---- the drawers' click-in labels on a bin's ledge: same plates, same fit (lib/labels.scad has to be there). The label slides in from behind, before the things or the next bin are in its way.
@@ -153,7 +159,7 @@ module bn_spot_cut(kind) { w = lbl_w() + 2 * fit; h = 14.5;
 module bn_spot_add() for (s = [-1, 1]) translate([s * lbl_ridge_x(), 0, -eps]) lbl_ridge(lbl_ridge_len(), label_detent + eps, lbl_detent_y);
 
 // u: height in units of 7 mm, 0: as low as the things allow. lip: another bin can stand on it
-function bn_bin_plan(kind, P, w, d, u) = let (h = u > 0 ? u * 7 - bn_floor : bn_kind_h(kind)) bn_plan(kind, P, bn_room(w, d), h);
+function bn_bin_plan(kind, P, w, d, u) = bn_plan(kind, P, bn_room(w, d), bn_high(kind, P, u));
 // style "click": the ledge has a holder for the drawers' labels. what: "all", "body" (without raised or colored words), "words", "labels" (the plates, flat for printing)
 module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all", front = "") {
     P = bn_answers(kind, P0, style, lip); L0 = bn_bin_plan(kind, P, w, d, u); T = L0[0]; O = bn_out(w, d); H = T + bn_floor; full = lip ? 7 * ceil((H - 0.01) / 7) : H; S = bn_clicks(kind, style, lip) && T >= 9 ? [for (q = bn_spots(kind, L0, w, d)) if (q[2] > 0) q] : [];
@@ -161,7 +167,7 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     look = style == "click" ? "raised" : style;
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
     module shape() { if (what == "words") translate([0, 0, bn_floor]) bn_marked(L, look, what); else difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L);
-            for (c = L[1]) if (c[0] == "tub" && c[2] < 0) translate([0, 0, bn_floor]) intersection() { bn_cut(c, T); translate([0, 0, -9.3]) cube([w * bn_gu, d * bn_gu, 9]); } }      // the part of a compartment that goes down into its foot
+            for (c = L[1]) if (c[0] == "tub" && c[2] < 0 || c[0] == "trough") translate([0, 0, bn_floor]) intersection() { bn_cut(c, T); translate([0, 0, -9.3]) cube([w * bn_gu, d * bn_gu, 9]); } }      // the part of a compartment that goes down into its foot
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
     module sign(a, b) translate([w * bn_gu / 2, bn_half, (4.75 + H) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, H - 4.75 - 3), front, 0]);

@@ -72,6 +72,18 @@ def free(t, block, d, far, step=None):
         a = b
     return far
 
+def rolls_out(t, n):
+    """how far a thing is followed after its free way. A lying round thing climbs slowly: it is only out when its middle is over the wall. Everything else: 8"""
+    p = t['parts'][0] if len(t.get('parts', [])) == 1 else ['']; round_ = p[0] == 'xcyl' and n in ('front', 'back') or p[0] == 'ycyl' and n in ('left', 'right'); return max(8, p[5] / 2 + 2) if round_ else 8
+
+def fence(s, b, way, play, more):
+    """how high s has to rise before nothing in the bin stops it any more on this way"""
+    if play >= 400: return 0
+    x = s.bounding_box(); go = play + more
+    for up in np.arange(1, x[5] - x[2] + 25, 1.):
+        if free(s.translate((0, 0, up)), b, way, go, 2) >= go: return up
+    return 99.
+
 def ball(w, px):
     """a fingertip from above: w wide, its end 0.6 of a half ball"""
     r = w / 2; n = int(r / px); y, x = np.mgrid[-n:n + 1, -n:n + 1] * px; q = x * x + y * y; f = q <= r * r; return f, np.where(f, -.6 * (r - np.sqrt(np.maximum(0, r * r - q))), 0)
@@ -136,7 +148,7 @@ def seen(at, room, H, mp, z):
 
 def run(folder):
     t0 = time.time(); c = load(folder); b = c['bin_solid'] = c['solid']; w, d = c['squares']; sq = w * d; fl = c.get('floor', 5.8); T = c['things']; bb = b.bounding_box(); R = dict(name=c['name'], squares=[w, d], bin_high=r1(bb[5]))
-    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4) / 7 - .001)      # a drawer of u units is 7 u + 4 mm high inside, less the grid; bins of u units fit
+    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4.45) / 7 - .001)      # a drawer of u units takes things up to 7 u + 4.4, and its lid is 1 higher; bins of u units fit
     R['print'] = printing(b if c['text'] is None else b + c['text'], sq); R['foot_error'] = foot(b, sq); R['edges'] = edges(b, w, d, fl)
     mp = Map((-14, -14, 42 * w + 14, 42 * d + 14), .8); HB = mp.top(b, 0, bb[5]); HB[HB < 0] = -4                      # around the bin: the next bins may be as high as this one
     edge = np.full(HB.shape, True); e = int(14 / .8); edge[e:-e, e:-e] = False; near = HB.copy(); near[edge] = bb[5]
@@ -156,13 +168,7 @@ def run(folder):
             ways = dict(left=(-1, 0, 0), right=(1, 0, 0), front=(0, -1, 0), back=(0, 1, 0)); e = [x[3] - x[0], x[3] - x[0], x[4] - x[1], x[4] - x[1]]; tr = {n: free(s, b, v, 400, min(10, .6 * w_)) for (n, v), w_ in zip(ways.items(), e)}; room = lambda a, k: max(free(s.translate((0, 0, u)), b, ways[a], 8) + free(s.translate((0, 0, u)), b, ways[k], 8) for u in (0, .5, 1) if hits(s.translate((0, 0, u)), b) < .05 or u == 0)      # room: also a little lifted, because a round thing in a cradle always sits tight at its lowest point
             q['room_x'], q['room_y'] = r1(room('left', 'right'), 2), r1(room('front', 'back'), 2); q['play_x'] = r1(tr['left'] + tr['right'], 2); q['play_y'] = r1(tr['front'] + tr['back'], 2)
             # how high it has to rise before nothing in the bin stops it any more, for each way
-            def fence(n):
-                go = tr[n] + 8
-                if tr[n] >= 400: return 0
-                for up in np.arange(1, x[5] - x[2] + 25, 1.):
-                    if free(s.translate((0, 0, up)), b, ways[n], go, 2) >= go: return up
-                return 99.
-            F = {n: fence(n) for n in ways}; q['fence'] = {k: r1(v, 0) for k, v in F.items()}; q['leaves_at_m_s'] = r1(math.sqrt(2 * G * min(F['front'], F['back']) / 1000), 2)
+            F = {n: fence(s, b, ways[n], tr[n], rolls_out(t, n)) for n in ways}; q['fence'] = {k: r1(v, 0) for k, v in F.items()}; q['leaves_at_m_s'] = r1(math.sqrt(2 * G * min(F['front'], F['back']) / 1000), 2)
             q['lean_deg'] = r1(math.degrees(math.atan(max(min(q['play_x'], q['play_y'], 30), 0) / max(4, min(bb[5], x[5]) - x[2]))), 1) if x[5] - x[2] > 1.3 * min(x[3] - x[0], x[4] - x[1]) else None
         out = np.asarray(t['out'], float); lift = [up for up in (1, 2, 4, 7, 11, 16, 23, 32, 45, 60) if up < bb[5] - x[2] + 3 and hits(s.translate(tuple(out * up)), others) > .5]; q['blocked_when_lifted_mm'] = lift[:4]
         if 'tip' in t:
@@ -237,6 +243,9 @@ def test():
     H = np.maximum.reduce([wall] + [mp.top(solid(ring(y, x)), 0, 45) for x in (-32.4, -16.2, 0, 16.2, 32.4) for y in (0, 57.7) if x or y]); see = lambda s: pinch(s, H, mp, 0, 'adult')['finger']; t = dict(parts=[ring(0)]); s = solid(ring(0)); disc = solid(ring(0)[:6])
     print('ring, disc, grip:', see(s), see(disc), see(grip(t, s))); assert see(s) > see(disc), 'the ring alone lets fingers through its hole'; assert see(grip(t, s)) == see(disc) <= 16, (see(grip(t, s)), see(disc))
     flat = solid(['cyl', 0, 0, 0, 76, 19, 0, 25]); assert grip(dict(parts=[['cyl', 0, 0, 0, 76, 19, 0, 25]]), flat) is flat; print('ok: rings are discs for fingers from above', see(s), '->', see(disc))
+    # a worn roll of 40 in a shallow groove between end walls 16 high that were made for 70: it has to climb about 16, not only what its first 8 mm ask for
+    wall = lambda y: M.Manifold.cube((20, 1.2, 16)).translate((-10, y, 0)); b = M.Manifold.cube((20, 80, 1)).translate((-10, -40, -1)) + M.Manifold.cube((20, 27, .4)).translate((-10, 4.5, 0)) + M.Manifold.cube((20, 27, .4)).translate((-10, -31.5, 0)) + wall(31) + wall(-32.2); p = ['xcyl', -7, 7, 0, 20.1, 40, 14]; s = solid(p); t = dict(parts=[p]); w = (0, 1, 0); tr = free(s, b, w, 400, 10)
+    old, new = fence(s, b, w, tr, 8), fence(s, b, w, tr, rolls_out(t, 'back')); assert old < 6 and 15 <= new <= 18, (old, new); print('ok: a worn roll is followed until it is over the wall', old, '->', new)
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--test']: test(); sys.exit()

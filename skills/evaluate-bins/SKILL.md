@@ -29,7 +29,7 @@ python3 scripts/look.py OUT                           # writes OUT/sheet.png, ei
 
 - Run **all** ready sets of a kind, not the prettiest one, plus `--state last` (one thing left) and the awkward cases below. Run at most five at once on a shared computer.
 - For a bin that is not in the project yet, write `case.json` by hand: [references/case.md](references/case.md). Things must have their real shape where the hand goes.
-- A standing roll (`xcyl` with a hole) counts as a full disc for fingers from above. `check.py --test` proves it.
+- A standing roll (`xcyl` with a hole) counts as a full disc for fingers from above. A lying round thing is followed until its middle is over the wall, everything else for 8 mm. `check.py --test` proves both.
 - `check.py` prints NOT CHECKED or `None` for what it could not do. That is not a pass.
 
 What the numbers mean:
