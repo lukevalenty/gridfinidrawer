@@ -141,7 +141,7 @@ function show() {
   const P = [...tooHigh(k, list), ...list.flatMap((_, i) => problems(k, i))]; $('binwrong').replaceChildren(...P.map(p => { const d = make('div', 'notice'); d.append(make('span', '', p.text)); if (p.fix) { const a = make('div', 'actions'); a.append(button('primary', p.fix, p.go)); d.append(a); } return d; }));
   $('binfixbox').hidden = on || !list.length; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
   $('binfixnote').textContent = dr.fixed ? 'Everything is one piece with the bottom of the drawer: nothing moves, and it saves height. Another set needs a new bottom.' : 'Take them out, move them, swap them. They fit every Gridfinity drawer.';
-  mark('binstyle', style()); $('binstylenote').textContent = STYLE_NOTE[style()] + (dr.fixed && /color|click/.test(style()) ? ' In bins that are part of the drawer they are raised.' : '');
+  mark('binstyle', style()); $('binstylenote').textContent = STYLE_NOTE[style()] + (style() === 'color' && list.some(q => q[0] === 'sizes' && T.pegs(q)) ? ' Sockets: raised, and the pegs too, so that an empty place is bright.' : '') + (dr.fixed && /color|click/.test(style()) ? ' In bins that are part of the drawer they are raised.' : '');
   $('binxp').hidden = !Experimental.is('bins');
 }
 

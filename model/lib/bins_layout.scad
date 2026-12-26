@@ -43,7 +43,7 @@ function bn_defaults(kind) =
     // sizes: drills of these diameters; or, if it is empty, `count` things of the same size
     kind == "grooves" ? [["sizes", []], ["count", 8], ["d", 12], ["length", 150], ["unit", ""]] :
     // [label, diameter, height]
-    kind == "sizes" ? [["drive", 0.25], ["sizes", [4, 5, 5.5, 6, 7, 8, 9, 10, 11, 12, 13]], ["items", []], ["post", 0], ["deep", 0], ["bar", 0]] :
+    kind == "sizes" ? [["drive", 0.25], ["sizes", [4, 5, 5.5, 6, 7, 8, 9, 10, 11, 12, 13]], ["items", []], ["post", 0], ["deep", 0], ["bar", 0], ["neck", 0]] :
     kind == "rounds" ? [["d", 14.5], ["high", 50.5], ["count", 0], ["sides", 0], ["way", "stand"], ["hold", 0], ["gap", 1.4], ["strip", 7.6], ["room", 0], ["each", 0]] :
     kind == "upright" ? [["wide", 64], ["high", 89], ["thick", 18], ["count", 4], ["lean", 10], ["hold", 0], ["strip", 7.6], ["way", "stand"]] :
     kind == "rolls" ? [["d", 53], ["wide", 19], ["count", 3], ["strip", 7.6]] :
@@ -212,31 +212,40 @@ bn_sock_long = [50, 63, 83];
 function bn_drive(P) = let (v = bn_get("sizes", P, "drive")) v < 0.3 ? 0 : v < 0.45 ? 1 : 2;
 // sockets are read in lines: as few straight rows as there is room for fingers, all from left to right; only if that does not go, rows that are moved by half a step
 function bn_lat_lines(Q, W, D, s, hi, k) = k < 1 ? [-1, [], 999] : let (a = bn_lat_k(Q, W, D, s, hi, k, 0)) a[0] >= bn_lat_good ? a : bn_lat_lines(Q, W, D, s, hi, k - 1);
-function bn_lat_sock(Q, W, D, s, hi) = let (n = min(len(Q), 16), a = bn_lat_lines(Q, W, D, s, hi, n)) a[0] >= 0 ? a : let (b = bn_lat(Q, W, D, s, hi)) b[0] >= bn_lat_good ? b : let (c = bn_lat_lines(Q, W, D, s, 0, n)) c[0] >= 0 ? c : bn_lat_any(Q, W, D, s, hi);
+// two rows, one behind the other in columns, and all numbers at the front edge: the back row's above the front row's, as the sockets stand. Nothing hides them
+bn_two_gap = 1.8;                       // between the two lines of numbers, or 1/2 over 3/8 looks like one word
+function bn_lat_two(Q, W, D, s) = let (n = len(Q), k = ceil(n / 2), c = [for (i = [0 : k - 1]) max([for (q = concat([Q[i]], k + i < n ? [Q[k + i]] : [])) max(q[0], q[1])])], g = k > 1 ? (W - 2.6 - bn_sum(c, k)) / (k - 1) : 0, a = bn_most([for (i = [0 : k - 1]) Q[i][0]]), b = bn_most([for (i = [k : n - 1]) Q[i][0]]), f = 1.2 + 2 * s + bn_two_gap, need = f + a + 2 + b + 0.6)
+    n < 4 || s <= 0 || g < 0.8 || need > D ? [-1, [], need] : let (e = D - need, m = min(e, 16), y = f + (e - m) / 2, C = [for (i = [0 : n - 1]) [1.3 + bn_sum(c, i % k) + c[i % k] / 2 + (i % k) * g, i < k ? y + a / 2 : y + a + 2 + m + b / 2]]) [min([for (i = [0 : n - 1]) bn_grip(C, Q, i)]), C, need, 1];
+// [room for fingers, places, depth it needs, 0: every number is seen, 1: all numbers at the front edge, 2: some are hidden behind the row in front]
+function bn_lat_sock(Q, W, D, s, hi) = let (n = min(len(Q), 16), a = bn_lat_lines(Q, W, D, s, 1.2 * hi, n)) a[0] >= 0 ? [a[0], a[1], a[2], 0] : let (t = bn_lat_two(Q, W, D, s)) t[0] >= bn_lat_least ? t : let (b = bn_lat(Q, W, D, s, hi)) b[0] >= bn_lat_good ? [b[0], b[1], b[2], 0] : let (c = bn_lat_lines(Q, W, D, s, 0, n), d = c[0] >= 0 ? c : bn_lat_any(Q, W, D, s, hi)) [d[0], d[1], d[2], 2];
 // inch sizes are kept in mm; this is how they are written
 bn_inches = [[3.97, "5/32"], [4.76, "3/16"], [5.56, "7/32"], [6.35, "1/4"], [7.14, "9/32"], [7.94, "5/16"], [8.73, "11/32"], [9.53, "3/8"], [11.11, "7/16"], [12.7, "1/2"], [14.29, "9/16"], [15.88, "5/8"], [17.46, "11/16"], [19.05, "3/4"], [20.64, "13/16"], [22.23, "7/8"], [23.81, "15/16"], [25.4, "1 in"], [26.99, "1 1/16"], [28.58, "1 1/8"], [31.75, "1 1/4"]];
 function bn_size_name(q) = let (T = [for (k = bn_inches) if (abs(k[0] - q) < 0.02) k[1]]) len(T) > 0 ? T[0] : str(q);
 // how thick a socket is at its thickest: the standard for hand sockets (ISO 2725-1) or the thickest maker; for impact sockets from Hazet's sizes
 function bn_sock_wide(P, q) = let (v = bn_drive(P), u = bn_look(v == 0 ? bn_sock_14 : v == 1 ? bn_sock_38 : bn_sock_12, q, 1)) bn_get("sizes", P, "deep") < 2 ? u : v == 0 ? max(u, 1.3 * q + 2.4) : v == 1 ? max(22, 1.35 * q + 3) : max(q < 14.5 ? 25 : 30, 1.3 * q + 4);
 // [label, thickness, height, size]
-function bn_sockets(P) = let (I = bn_get("sizes", P, "items"), v = bn_drive(P), long = bn_get("sizes", P, "deep") % 2 > 0) len(I) > 0 ? [for (i = [0 : len(I) - 1]) [bn_label(P, "sizes", i) != "" ? bn_label(P, "sizes", i) : I[i][0], I[i][1], I[i][2], 0]] : [for (q = bn_get("sizes", P, "sizes")) [bn_size_name(q), bn_sock_wide(P, q), long ? bn_sock_long[v] : v == 0 ? 25 : v == 1 ? (q > 20 ? 35 : 31) : q > 26 ? 45 : 39, q]];
-// the hexagon's depth and the free hole behind it, at the least (ISO 2725-1): [size, depth, hole]
-bn_nut = [[3, 1.4, 1.6], [4, 1.7, 2.1], [5, 2.1, 2.6], [5.5, 2.5, 3.2], [6, 2.9, 3.7], [7, 3.3, 5.3], [8, 4.8, 6.3], [9, 5.1, 6.3], [10, 5.3, 8.4], [12, 6.4, 8.4], [13, 6.9, 10.5], [14, 7.4, 10.5], [15, 8, 12.6], [17, 9.7, 12.6], [18, 10.9, 14.7], [20, 12.4, 14.7], [21, 12.9, 16.8], [24, 14.9, 16.8], [27, 15.9, 21], [32, 18.8, 25.2]];
+function bn_sockets(P) = let (I = bn_get("sizes", P, "items"), v = bn_drive(P), long = bn_get("sizes", P, "deep") % 2 > 0) len(I) > 0 ? [for (i = [0 : len(I) - 1]) [bn_label(P, "sizes", i) != "" ? bn_label(P, "sizes", i) : I[i][0], I[i][1], I[i][2], 0]] : [for (q = bn_get("sizes", P, "sizes")) [bn_size_name(q), bn_sock_wide(P, q), long ? bn_sock_long[v] : v == 0 ? 26 : v == 1 ? (q > 20 ? 38 : q > 15.5 ? 33 : 32) : 40 + 0.76 * max(0, q - 16), q]];
+// the hexagon's depth and the free hole behind it, at the least (the least of ISO 2725-1:2007 and :2017): [size, depth, hole]
+bn_nut = [[3, 1.4, 1.6], [4, 1.7, 2.1], [5, 2.1, 2.6], [5.5, 2.5, 3.2], [6, 2.9, 3.7], [7, 3.3, 4.8], [8, 4.8, 6], [9, 5.1, 6.3], [10, 5.3, 7.2], [11, 5.8, 8.4], [12, 6.4, 8.4], [13, 6.9, 9.6], [14, 7.4, 10.5], [15, 8, 11.3], [16, 8.5, 12.3], [17, 9.7, 12.6], [18, 10.9, 14.4], [20, 12.4, 14.7], [21, 12.9, 16.8], [24, 14.9, 16.8], [27, 15.9, 21], [32, 18.8, 25.2]];
+// inch sizes with a thinner bolt than a metric one of their size has (hole: 1.2 x the bolt, as in the standard of 2007)
+bn_nut_inch = [[7.94, 5], [8.73, 5], [9.53, 5.8], [11.11, 7.6]];
+function bn_bolt_hole(q) = min(concat([bn_look(bn_nut, q, 2)], [for (k = bn_nut_inch) if (abs(k[0] - q) < 0.02) k[1]]));
 bn_nut_play = 0.35;                     // a peg is this much thinner than its nut
 function bn_neck(q, v) = q <= 4 ? 6.9 : q <= 5 ? 6.9 + 1.3 * (q - 4) : 8.2 + 1.2 * (q - 5) + (v > 0 ? 0.7 : 0);      // the working end of the smallest ones, at the most
 // a peg: [x, y, thickness, up to, thickness above, neck, wide end]. The smallest ones are too thin to hold anything: they get a cup
-function bn_nut_peg(x, y, k, v) = let (q = k[3], small = q < 6.9) [x, y, q - bn_nut_play, small ? bn_look(bn_nut, q, 1) - 0.1 : min(6, bn_look(bn_nut, q, 1) - 0.2), small ? 0 : min(q - 1.4, bn_look(bn_nut, q, 2) - 0.7), small ? bn_neck(q, v) : 0, k[1]];
+function bn_nut_peg(x, y, k, v, straight = false) = let (q = k[3], small = q < 6.9) [x, y, q - bn_nut_play, small ? bn_look(bn_nut, q, 1) - 0.1 : min(6, bn_look(bn_nut, q, 1) - 0.2), small ? 0 : min(q - 1.4, bn_bolt_hole(q) - 0.5), small ? (straight ? k[1] : bn_neck(q, v)) : 0, k[1]];
+bn_nut_high = [7.4, 9.2, 10.6];        // a peg's height: lower breaks later, higher holds better
 bn_cup_wall = 1.2; bn_cup_play = 0.7;
 // sockets, each on something of its own: 1 a square post for the drive, 2 a round peg as thick as its nut. A long place for a ratchet in front, if wanted
 bn_bar_deep = [33, 38, 46];
 function bn_plan_posts(P, B0, h) = let (kind = "sizes", I = bn_sockets(P), n = len(I), v = bn_drive(P), nuts = bn_get(kind, P, "post") > 1 && len(bn_get(kind, P, "items")) == 0, bar = bn_get(kind, P, "bar"), lip = bn_get(kind, P, "lip") > 0 || bar > 0, B = bar > 0 ? [B0[0], B0[1] + bn_bar_deep[v], B0[2], B0[3]] : B0,
-        s = bn_get(kind, P, "strip") > 0 ? 7.4 : 0, W = B[2] - B[0], D = B[3] - B[1], hb = bn_up(min(h, bn_post[v][1])),
-        Z = [for (k = I) nuts && k[3] < 6.9 ? max(k[1], v == 0 ? 13 : 0) + bn_cup_play + 2 * bn_cup_wall : k[1]], Q = [for (i = [0 : n - 1]) [Z[i], s > 0 ? 5 * len(I[i][0]) + 1 : 0]], A = bn_lat_sock(Q, floor(W + 0.01), floor(D + 0.01), s, min(40, bn_most([for (k = I) k[2]]))), C = A[1], top = bn_most([for (k = I) k[2]]))
-    [hb, concat([nuts ? ["nuts", B, lip ? 1 : 0, [for (i = [0 : n - 1]) bn_nut_peg(B[0] + C[i][0], B[1] + C[i][1], I[i], v)]] : ["pegs", B, lip ? 1 : 0, [for (i = [0 : n - 1]) [B[0] + C[i][0], B[1] + C[i][1], bn_post[v][0], I[i][1]]]]],
+        s = bn_get(kind, P, "strip") > 0 ? 7.4 : 0, W = B[2] - B[0], D = B[3] - B[1], hb = bn_up(min(h, nuts ? bn_nut_high[v] : bn_post[v][1])),
+        Z = [for (k = I) nuts && k[3] < 6.9 ? max(k[1], v == 0 ? 13 : 0) + bn_cup_play + 2 * bn_cup_wall : k[1]], Q = [for (i = [0 : n - 1]) [Z[i], s > 0 ? 5 * len(I[i][0]) + 1 : 0]], A = bn_lat_sock(Q, floor(W + 0.01), floor(D + 0.01), s, bn_most([for (k = I) k[2]])), C = A[1], both = A[3] == 1, half = ceil(n / 2), top = bn_most([for (k = I) k[2]]))
+    [hb, concat([nuts ? ["nuts", B, lip ? 1 : 0, [for (i = [0 : n - 1]) bn_nut_peg(B[0] + C[i][0], B[1] + C[i][1], I[i], v, bn_get(kind, P, "neck") > 0)]] : ["pegs", B, lip ? 1 : 0, [for (i = [0 : n - 1]) [B[0] + C[i][0], B[1] + C[i][1], bn_post[v][0], I[i][1]]]]],
             bar > 0 ? [["cell", [B0[0], B0[1], B0[2], B[1] - bn_wall], 0, 3, 2, 0]] : []), [],
-        concat(s > 0 ? [for (i = [0 : n - 1]) [B[0] + C[i][0], B[1] + C[i][1] - Z[i] / 2 - 0.8 - s / 2, 0, Q[i][1] + 1, s - 0.4, I[i][0], 0, i]] : [], bar > 0 && s > 0 && B0[2] - B0[0] >= bar + 30 ? [[B0[2] - 14, (B0[1] + B[1]) / 2, 0, 22, s - 0.4, v == 0 ? "1/4 in" : v == 1 ? "3/8 in" : "1/2 in", 0, n]] : []),
-        concat([for (i = [0 : n - 1]) ["cyl", B[0] + C[i][0], B[1] + C[i][1], 0.1, I[i][1], I[i][2], 0]], bar > 0 ? [["xcyl", B0[0] + 2, B0[0] + 2 + bar, (B0[1] + B[1]) / 2, 10.1, 20]] : []), max(top, bar > 0 ? 28 : 0),
-        concat(A[0] < bn_lat_good ? [["deep", max(A[2], D + 1) + B[1] - B0[1], B0[3] - B0[1]]] : [], bar + 4 > W && bar > 0 ? [["wide", bar + 4, W]] : [], top > h + bn_over ? [["high", top, h]] : [])];
+        concat(s > 0 ? [for (i = [0 : n - 1]) [B[0] + C[i][0], both ? B[1] + 0.8 + (i < half ? 0.5 * s : 1.5 * s + bn_two_gap) : B[1] + C[i][1] - Z[i] / 2 - 0.8 - s / 2, 0, Q[i][1] + 1, s - 0.4, I[i][0], 0, i]] : [], bar > 0 && s > 0 && B0[2] - B0[0] >= bar + 30 ? [[B0[2] - 14, (B0[1] + B[1]) / 2, 0, 22, s - 0.4, v == 0 ? "1/4 in" : v == 1 ? "3/8 in" : "1/2 in", 0, n]] : []),
+        concat([for (i = [0 : n - 1]) ["cyl", B[0] + C[i][0], B[1] + C[i][1], 0.1, I[i][1], I[i][2], 0]], bar > 0 ? [["xcyl", B0[0] + 2, B0[0] + 2 + bar, (B0[1] + B[1]) / 2, 10.1, 20]] : []), max(top, bar > 0 ? [28, 33, 40][v] : 0),
+        concat(A[0] < (A[3] == 1 ? bn_lat_least : bn_lat_good) ? [["deep", max(A[2], D + 1) + B[1] - B0[1], B0[3] - B0[1]]] : [], bar + 4 > W && bar > 0 ? [["wide", bar + 4, W]] : [], max(top, bar > 0 ? [28, 33, 40][v] : 0) > h + bn_over ? [["high", max(top, bar > 0 ? [28, 33, 40][v] : 0), h]] : []), [], 0, s > 0 && A[3] == 2 ? 1 : 0];
 function bn_plan_sizes(P, B, h) = bn_get("sizes", P, "post") > 0 ? bn_plan_posts(P, B, h) : let (kind = "sizes", I = bn_sizes(P), s = bn_get(kind, P, "strip") > 0 ? 6 : 0, pl = bn_get(kind, P, "play"), W = B[2] - B[0] - 1, D = B[3] - B[1], Q = bn_size_w(I, s), R = bn_size_rows(P, W), m = len(R), need = bn_sum([for (r = R) r[2]], m), g = max(0, (D - need) / (m + 1)), ht = bn_most([for (k = I) k[2]]),
         hb = bn_up(min(h, bn_clamp(0.42 * ht, 9, 18))),
         C = [for (j = [0 : m - 1]) each let (r = R[j], q = [for (k = [r[0] : r[0] + r[1] - 1]) Q[k]], X = bn_spread(q, W), y = B[1] + g * (j + 1) + bn_sum([for (r = R) r[2]], j)) [for (k = [0 : r[1] - 1]) [B[0] + 0.5 + X[k], y + s + (r[2] - s) / 2, y, r[0] + k, q[k]]]])
@@ -362,8 +371,9 @@ bn_edge = 1.5;                          // ... in an ordinary drawer
 function bn_room(w, d, fixed = 0) = let (a = bn_half + bn_wall, q = is_list(fixed) ? [for (f = fixed) f > 0 ? f : bn_wall / 2] : [a, a, a, a]) [q[0], q[1], w * bn_gu - q[2], d * bn_gu - q[3]];
 // the fewest squares that everything fits on: [width, depth]; at most mw x md. [0, 0]: it does not fit. `h`: the height there is
 function bn_ok(kind, P, w, d, h) = len([for (q = bn_plan(kind, P, bn_room(w, d, [bn_edge, bn_edge, bn_edge, bn_edge]), h)[6]) if (q[0] != "high") 1]) == 0;
-// (sockets are read in lines from left to right: rather wide than deep, but not wider than most drawers)
-function bn_least(kind, P, h, mw = 8, md = 8) = let (F = [for (a = [1 : mw], b = [1 : md]) if (bn_ok(kind, P, a, b, h)) [a * b * 100 + (kind == "sizes" && bn_get(kind, P, "post") > 0 ? 80 * max(0, b - a) + 10 * max(0, a - b) + 80 * max(0, a - 4) : 40 * abs(a - b) + (a > b ? 5 : 0)), a, b]], m = len(F) > 0 ? min([for (f = F) f[0]]) : 0) len(F) > 0 ? [for (f = F) if (f[0] == m) [f[1], f[2]]][0] : [0, 0];
+// (sockets are read in lines from left to right: rather wide than deep. mw, md: the drawer's squares)
+function bn_sock_hides(P, w, d, h) = bn_plan("sizes", P, bn_room(w, d, [bn_edge, bn_edge, bn_edge, bn_edge]), h)[9];
+function bn_least(kind, P, h, mw = 8, md = 8) = let (F = [for (a = [1 : mw], b = [1 : md]) if (bn_ok(kind, P, a, b, h)) [a * b * 100 + (kind == "sizes" && bn_get(kind, P, "post") > 0 ? 250 * bn_sock_hides(P, a, b, h) + 80 * max(0, b - a) + 10 * max(0, a - b) : 40 * abs(a - b) + (a > b ? 5 : 0)), a, b]], m = len(F) > 0 ? min([for (f = F) f[0]]) : 0) len(F) > 0 ? [for (f = F) if (f[0] == m) [f[1], f[2]]][0] : [0, 0];
 // the height a bin gets when none is asked for, over its floor
 function bn_kind_h(kind) = kind == "plain" ? 28 - bn_floor : kind == "parts" ? 21 - bn_floor : 200;
 // the drawers' click-in labels on a bin's ledge: which kinds have room for one, and how deep their ledge gets

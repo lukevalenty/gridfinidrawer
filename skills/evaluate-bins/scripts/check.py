@@ -85,10 +85,11 @@ def balance(s):
 
 def pinch(t, H, mp, z0, who, neighbours=True):
     """the widest fingers that can take thing t between them from above: tried across many points and directions. H: height of everything else"""
-    bb = t.bounding_box(); px = mp.px; dz = min(1., (bb[5] - bb[2]) / 6); Z = np.arange(bb[2] + dz / 2, bb[5], dz); K = [mp.mask(t.slice(z)) for z in Z]; S = np.array(K); up = np.where(S.any(0), Z[len(Z) - 1 - np.argmax(S[::-1], 0)] + dz / 2, -99)
+    bb = t.bounding_box(); px = mp.px; dz = min(1., (bb[5] - bb[2]) / 6); Z = np.arange(bb[2] + dz / 2, bb[5], dz); K = [nd.binary_fill_holes(mp.mask(t.slice(z))) for z in Z];      # (hollow things, sockets, are taken by their outside, not by their rim)
+    S = np.array(K); up = np.where(S.any(0), Z[len(Z) - 1 - np.argmax(S[::-1], 0)] + dz / 2, -99)
     any_ = S.any(0); ys, xs = np.nonzero(any_)
     if len(xs) == 0: return dict(finger=0)
-    cx, cy = xs.mean(), ys.mean(); long = max(np.ptp(xs), np.ptp(ys)) * px; C = {(int(round(cx)), int(round(cy)))}
+    cx, cy = xs.mean(), ys.mean(); long = (max(np.ptp(xs), np.ptp(ys)) + 1) * px; C = {(int(round(cx)), int(round(cy)))}
     n = max(1, int(long / 7)); v = np.linalg.svd(np.c_[xs - cx, ys - cy][:: max(1, len(xs) // 4000)], full_matrices=False)[2][0]; half = max(abs((np.c_[xs - cx, ys - cy] @ v)))
     for k in np.linspace(-.94, .94, 2 * n + 1): C.add((int(round(cx + v[0] * k * half)), int(round(cy + v[1] * k * half))))
     C = [(x, y) for x, y in C if 0 <= x < mp.w and 0 <= y < mp.h and any_[y, x]]; best = dict(finger=0); sizes = [24, 20, 18, 16, 14, 12, 10, 8] if who == 'adult' else [16, 14, 12, 10, 8, 6]
@@ -96,10 +97,12 @@ def pinch(t, H, mp, z0, who, neighbours=True):
     for w in sizes: f, s = ball(w, px); reach[w] = nd.grey_dilation(H, footprint=f, structure=s, mode='constant', cval=-99)
     base = math.degrees(math.atan2(v[1], v[0]))
     sv = np.linalg.svd(np.c_[xs - cx, ys - cy], compute_uv=False)
+    round_ = sv[1] > .97 * sv[0] and abs(any_.sum() * px * px / (math.pi / 4 * long * long) - 1) < .12         # a round thing is taken through its middle, from any side
     if sv[1] > .93 * sv[0]: base = 0         # a round or square thing has no long side of its own: straight from front, back and the sides, not from wherever the sum happens to point
+    if round_: C = [(int(round(cx)), int(round(cy)))]
     for x, y in sorted(C, key=lambda q: abs((q[0] - cx) * v[0] + (q[1] - cy) * v[1])):
         off = abs((x - cx) * v[0] + (y - cy) * v[1]) / max(half, 1); top = up[y, x]
-        for th in (90, 0, 45, 135, 60, 120):
+        for th in ([90 + (k + 1) // 2 * (10 if k % 2 else -10) for k in range(18)] if round_ else (90, 0, 45, 135, 60, 120)):
             a = math.radians(base + th); u = np.array([math.cos(a), math.sin(a)]); R = np.arange(0, 60 / px)
             def ray(sg):
                 X = np.clip((x + sg * u[0] * R).astype(int), 0, mp.w - 1); Y = np.clip((y + sg * u[1] * R).astype(int), 0, mp.h - 1); L = S[:, Y, X]; return np.where(L.all(1), len(R), np.argmin(L, 1)) * px     # length inside the thing at every height

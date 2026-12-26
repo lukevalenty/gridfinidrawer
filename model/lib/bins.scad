@@ -84,7 +84,11 @@ module bn_nut(q, T) { translate([0, 0, -0.5]) cylinder(d = q[2], h = q[3] + 0.1,
         translate([0, 0, 0]) cylinder(d = a, h = T, $fn = 48); translate([0, 0, z]) cylinder(d1 = a, d2 = b, h = m, $fn = 48); translate([0, 0, z + m - bn_e]) cylinder(d = b, h = T, $fn = 64); translate([0, 0, T - 0.6]) cylinder(d1 = b, d2 = b + 1.4, h = 0.7, $fn = 64); }
     if (q[5] > 0) { translate([0, 0, -0.5]) cylinder(d = q[2], h = q[3] + 0.1, $fn = 48); translate([0, 0, q[3] - 0.41]) cylinder(d1 = q[2], d2 = q[2] - 0.8, h = 0.41, $fn = 48); } }
 module bn_nuts(b, walls, L, T) { o = bn_in(b, walls > 0 ? 0 : -60); n = bn_wall;
-    difference() { union() { bn_prism(o, walls > 0 ? 2.5 : 1, 0, T + 1); if (walls > 0) bn_mouth(T) polygon(bn_rect(b, 2.5)); else for (i = [0, 1]) difference() { bn_prism(o, 1, -0.4 + 0.2 * i, 0.1); bn_prism(bn_in(b, 0.3 - 0.15 * i - n), bn_r, -1, 1); } } for (p = L) translate([p[0], p[1], 0]) bn_nut(p, T); } }
+    difference() { union() { bn_prism(o, walls > 0 ? 2.5 : 1, 0, T + 1); if (walls > 0) bn_mouth(T) polygon(bn_rect(b, 2.5)); else for (i = [0, 1]) difference() { bn_prism(o, 1, -0.4 + 0.2 * i, 0.1); bn_prism(bn_in(b, 0.3 - 0.15 * i - n), bn_r, -1, 1); } } for (p = L) translate([p[0], p[1], 0]) bn_nut(p, T); }
+    for (p = L) translate([p[0], p[1], 0]) bn_nut_core(p, T); }
+// a slicer puts walls round every hole: with these, shut above, a thin peg is nearly all walls at any setting, down into the floor: two walls from outside meet two walls from inside
+module bn_nut_core(q, T) if (q[5] == 0 && q[2] < 14.5) { m = q[4] > 8 ? 0.5 : max(0.5, q[4] - 3.48); translate([0, 0, -2.6]) cylinder(d = m, h = T + 1.4 - m / 2, $fn = 24); translate([0, 0, T - 1.2 - m / 2 - bn_e]) cylinder(d1 = m, d2 = 0.4, h = m / 2, $fn = 24);
+    r = q[2] / 2 - 1.7; if (r > 1.2) for (a = [0 : 360 / ceil(3.6 * r) : 359]) rotate(a) translate([r, 0, -2.6]) cylinder(d = 0.5, h = 2.6 + q[3] - 0.8, $fn = 8); }
 module bn_lap(c, l, r, z, a, m, T) { module lvl(h, o, s = 0) translate([0, h * tan(a), 0]) bn_flat([c[0] - l * o - s, c[1] - s, c[2] + r * o + s, c[3] + s], min(1.2, (c[3] - c[1]) / 3) + s, h); hull() { lvl(0, 0); lvl(z, 1); } hull() { lvl(z, 1); lvl(T - m, 1); } hull() { lvl(T - m, 1); lvl(T, 1, m); lvl(T + 1, 1, m); } }
 // soft waves: 45 degrees or steeper nowhere matters, everything is open to the top; crests at least 2 wide and round
 module bn_cradle(q, T) { b = q[1]; difference() { bn_cell(b, 0, 3, 2, 0, T); for (w = q[2], e = [[0, 0.5], [0.25, 0.25], [0.5, 0]]) translate([0, w[0] + w[1] / 2 - e[0], 0]) rotate([90, 0, 0]) linear_extrude(w[1] - 2 * e[0]) offset(r = 1, $fn = bn_fn()) offset(delta = -1 - e[1]) difference() {
@@ -150,11 +154,11 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     P = bn_answers(kind, P0, style, lip); L0 = bn_bin_plan(kind, P, w, d, u); T = L0[0]; O = bn_out(w, d); H = T + bn_floor; full = lip ? 7 * ceil((H - 0.01) / 7) : H; S = bn_clicks(kind, style, lip) && T >= 9 ? [for (q = bn_spots(kind, L0, w, d)) if (q[2] > 0) q] : [];
     L = len(S) == 0 ? L0 : [L0[0], L0[1], [for (a = L0[2]) a[0] == "ledge" ? concat([for (i = [0 : 6]) a[i]], [3.2]) : a], [for (t = L0[3]) if (kind == "plain" && !(t[1] > d * bn_gu - 20 && bn_label_w(t[3] + 3) > 0)) t]];
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
-    // pegs on an open floor: with a second color, all that stands above the floor has it. One change of filament, and an empty place shows its peg
-    rise = style == "color" && !lip && len(L[1]) == 1 && (L[1][0][0] == "nuts" || L[1][0][0] == "pegs") && L[1][0][2] == 0; look = style == "click" || rise ? "raised" : style;
-    module above(yes) if (rise) intersection() { children(); translate([-1, -1, yes ? bn_floor + 0.02 : -1]) cube([w * bn_gu + 2, d * bn_gu + 2, yes ? T + 1 : bn_floor + 1.02]); } else if (!yes) children();
-    module shape() { if (what == "words") { translate([0, 0, bn_floor]) bn_marked(L, look, what); above(true) translate([0, 0, bn_floor]) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } else if (what == "body" && rise) above(false) plainly(); else plainly(); }
-    module plainly() { difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); }
+    // pegs: with a second color, all that stands above the floor has it, walls too. One change of filament, and an empty place shows its peg
+    rise = style == "color" && len(L[1]) > 0 && (L[1][0][0] == "nuts" || L[1][0][0] == "pegs"); look = style == "click" || rise ? "raised" : style;
+    module above(yes) if (rise) intersection() { children(); translate([-1, -1, yes ? bn_floor + 0.02 : -1]) cube([w * bn_gu + 2, d * bn_gu + 2, yes ? full + 6 : bn_floor + 1.02]); } else if (!yes) children();
+    module shape() { if (what == "words") { translate([0, 0, bn_floor]) bn_marked(L, look, what); above(true) plainly("body"); } else if (what == "body" && rise) above(false) plainly(); else plainly(); }
+    module plainly(what = what) { difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); }
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
     module sign(a, b) translate([w * bn_gu / 2, bn_half, (4.75 + H) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, H - 4.75 - 3), front, 0]);

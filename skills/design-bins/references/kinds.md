@@ -115,7 +115,9 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - Below 7 mm the hexagon is too shallow to hold: a cup around the socket, a short peg inside. There a wrong one stands only 1 to 3 mm too high, hard to notice.
 - Second way: working end up on a square post of 6.0 (1/4 in), 9.1 (3/8), 12.3 (1/2), to see the end; needed for bit sockets. It cannot tell sizes apart.
 - 13 at the least for fingers, 16 to 20 is good. Straight rows before a zigzag, rather wide than deep.
-- Behind another row a number is seen from above only, and with 1/2 inch or deep sockets not from 30 degrees. One long row is the only full cure.
+- Behind another row a number is hidden from 30 degrees. One long row is best (5 x 1, 7 x 1). With two rows: in columns, and both rows' numbers at the front edge, the back row's above. Choose by the drawer's width.
+- The free hole differs between the standards of 2007 and 2017: the pin is 0.5 under the smaller one, or the right socket stands too high and looks wrong.
+- Pegs under 9 mm are weak: fine holes inside, shut above, make the slicer's walls meet, a third stronger. A fillet at the foot has no room.
 - Deep, impact and inch are answers to one question. Extensions lie beside the ratchet in the lane in front.
 - An empty place must be bright, as in two-color foam: the socket hides its whole peg, so pegs and numbers get the second color, and all above the floor is one color (one change of filament).
 - Bits and drills are other kinds: bits stand in `rounds`, drills lie in `grooves`.
