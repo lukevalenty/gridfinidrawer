@@ -37,7 +37,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)
-- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop that lets the drawer out when you squeeze its sides (new, not printed yet: the first one did not hold well), and flaps that lift the pencils
+- For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
