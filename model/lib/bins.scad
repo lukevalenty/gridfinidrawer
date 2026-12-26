@@ -67,7 +67,7 @@ module bn_band(p, z, r, T) { n = bn_steps(r) - 1; q = min(r, T - z - 0.2);
 module bn_roll(x0, x1, y, za, d, T) { translate([x0, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) { intersection() { translate([0, za]) circle(d = d, $fn = 4 * bn_fn()); translate([-d, 0]) square([2 * d, 2 * d]); } if (T > za) translate([-d / 2, za]) square([d, T - za + 1]); }
     let (c = T >= za ? d / 2 : sqrt(max(0, d * d / 4 - (za - T) * (za - T)))) bn_mouth(T) translate([x0, y - c]) square([x1 - x0, 2 * c]); }
 module bn_poly(p, z, T) { translate([0, 0, z]) linear_extrude(T - z + 1) polygon(p); bn_mouth(T) polygon(p); }
-module bn_dip(way, a, b, m, half, low, T) { n = 24; P = concat([[-half, T + 9]], [for (i = [0 : n]) let (t = 2 * i / n - 1) [t * half, low + (T + 0.02 - low) * (1 - cos(180 * abs(t))) / 2]], [[half, T + 9]]);
+module bn_dip(way, a, b, m, half, low, T, flat = 0) { n = 24; P = concat([[-half - flat, T + 9]], [for (i = [0 : n]) let (t = 2 * i / n - 1) if (flat == 0 || i != n / 2) [t * half + sign(t) * flat, low + (T + 0.02 - low) * (1 - cos(180 * abs(t))) / 2]], [[half + flat, T + 9]]);
     if (way == "x") translate([a, m, 0]) rotate([90, 0, 90]) linear_extrude(b - a) polygon(P); else translate([m, b, 0]) rotate([90, 0, 0]) linear_extrude(b - a) polygon(P); }
 // a compartment whose floor runs up in a curve of radius rk at the back
 module bn_trough(c, z, rc, rb, rk, T) { f = max(rb, min(rk, T - z)); n = 2 * bn_steps(f) - 2; function s(r, h) = h >= r ? 0 : r - sqrt(max(0, r * r - (r - h) * (r - h)));
@@ -85,7 +85,7 @@ module bn_bay(c, r, reach, z, turn, T) { q = min(5, T - z - 1.2); n = bn_steps(q
 module bn_cut(q, T) { k = q[0];
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
-    else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T);
+    else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T, len(q) > 7 ? q[7] : 0);
     else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); else if (k == "pocket") bn_pocket(q[1], q[2], q[3], T); else if (k == "bay") bn_bay(q[1], q[2], q[3], q[4], q[5], T); }
 
 // ---- what stands in a bin
@@ -120,8 +120,9 @@ module bn_cradle_pad(x0, x1, y, t, x, w, z, k, top, round) { r = w / 2; c = z + 
         multmatrix([[1, 0, 0, x], [0, 1, 0, y], [0, k, 1, 0], [0, 0, 0, 1]]) rotate([90, 0, 0]) translate([0, 0, -t]) linear_extrude(2 * t) { if (round) { translate([0, c]) circle(r = r, $fn = 72); translate([-r, c]) square([w, 99]); } else translate([0, z]) offset(r = 1.2, $fn = 24) offset(delta = -1.2) translate([-r, 0]) square([w, 99]);
             polygon([[-half - 0.7, top + 0.01], [half + 0.7, top + 0.01], [half + 5.7, top + 5], [-half - 5.7, top + 5]]); polygon([[-half, top - 0.7], [half, top - 0.7], [half + 0.75, top + 0.05], [-half - 0.75, top + 0.05]]); } } }
 // the shape of a thing as a line on the floor, 1 wide and two layers high
-module bn_shadow(p) translate([0, 0, -0.1]) linear_extrude(0.5) difference() { offset(r = 1.4, $fn = 24) polygon(p); offset(r = 0.4, $fn = 24) polygon(p); }
-module bn_add(a) { k = a[0]; if (k == "shadow") bn_shadow(a[1]); else if (k == "cradle") bn_cradle_pad(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); else if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
+module bn_shadow(p) translate([0, 0, -bn_e]) linear_extrude(0.4 + bn_e) difference() { offset(r = 1.4, $fn = 24) polygon(p); offset(r = 0.4, $fn = 24) polygon(p); }
+module bn_shadows(L) for (a = L[2]) if (a[0] == "shadow") bn_shadow(a[1]);
+module bn_add(a) { k = a[0]; if (k == "shadow") { } else if (k == "cradle") bn_cradle_pad(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); else if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
     else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
 
 // ---- words and symbols
@@ -130,9 +131,9 @@ function bn_fit(t, x, y) = let (m = textmetrics(t, size = 10, font = bn_font)) m
 // one size for all words of a bin, unless a word is too long for its place
 function bn_size_of(q) = let (a = q[6] == 0 ? q[3] : q[4], b = q[6] == 0 ? q[4] : q[3], m = search("|", q[5]), i = len(m) > 0 ? m[0] : -1, w = i < 0 ? q[5] : bn_part(q[5], i + 1, len(q[5]))) w == "" ? 99 : i < 0 ? bn_fit(w, a, b) : bn_fit(w, a - min(b, 8) - 2, b * 0.8);
 module bn_word(q, most = 99) translate([q[0], q[1]]) rotate(q[6]) { a = q[6] == 0 ? q[3] : q[4]; b = q[6] == 0 ? q[4] : q[3]; t = q[5]; m = search("|", t); i = len(m) > 0 ? m[0] : -1;      // "spoon|Spoons": a symbol, then words
-    if (i < 0) bn_text(t, a, b, most); else { sym = bn_part(t, 0, i); w = bn_part(t, i + 1, len(t)); h = min(b, 8); if (w == "") bn_symbol(sym, min(h, a)); else { s = min(most, bn_fit(w, a - h - 2, b * 0.8)); x = textmetrics(w, size = s, font = bn_font).size.x; translate([-(x + 2) / 2, 0]) bn_symbol(sym, h); translate([(h + 2) / 2, 0]) bn_text(w, a - h - 2, b * 0.8, most); } } }
+    if (i < 0) bn_text(t, a, b, most, len(q) > 8 ? q[8] : 0); else { sym = bn_part(t, 0, i); w = bn_part(t, i + 1, len(t)); h = min(b, 8); if (w == "") bn_symbol(sym, min(h, a)); else { s = min(most, bn_fit(w, a - h - 2, b * 0.8)); x = textmetrics(w, size = s, font = bn_font).size.x; translate([-(x + 2) / 2, 0]) bn_symbol(sym, h); translate([(h + 2) / 2, 0]) bn_text(w, a - h - 2, b * 0.8, most); } } }
 function bn_part(t, a, b) = a >= b ? "" : str(t[a], bn_part(t, a + 1, b));
-module bn_text(t, x, y, most = 99) if (t != "") text(t, size = min(most, bn_fit(t, x, y)), font = bn_font, halign = "center", valign = "center");
+module bn_text(t, x, y, most = 99, line = 0) if (t != "") { m = min(most, bn_fit(t, x, y)); if (line > 0) translate([0, -0.5 * m]) text(t, size = m, font = bn_font, halign = "center", valign = "baseline"); else text(t, size = m, font = bn_font, halign = "center", valign = "center"); }
 
 // ---- together
 // the solid shape between the floor and the block's top, without any foot. O: outline, r: its corners
@@ -149,7 +150,7 @@ module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)];
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
 module bn_marked(L, style, what) {
     if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); }
-    if (what != "body" && style == "raised") bn_words(L, -bn_e, bn_ink); else if (what == "words" && style == "color") bn_words(L, -bn_ink, 0); }
+    if (what != "body" && style == "raised") { bn_words(L, -bn_e, bn_ink); bn_shadows(L); } else if (what == "words" && style == "color") { bn_words(L, -bn_ink, 0); bn_shadows(L); } }
 // hollow feet: a pocket in each one, 1.2 of wall round it and 0.8 under it; solid under all walls and combs. z: 0 is the floor
 module bn_light(w, d, L) intersection() {
     for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, -bn_floor]) let (b = bn_out(1, 1), a = 1.2) { hull() { bn_flat(bn_in(b, 2.95 + a), 1, 0.8); bn_flat(bn_in(b, 2.15 + a), 1.8, 1.6); bn_flat(bn_in(b, 2.15 + a), 1.8, 2.6); }

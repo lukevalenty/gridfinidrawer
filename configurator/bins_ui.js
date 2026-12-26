@@ -195,11 +195,13 @@ for (const k of ['count', 'length', 'shortest', 'blade', 'handle']) { const f = 
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
 function ask(q) {
   const [k, label, unit, a, b, step] = q; let r;
-  if (typeof a === 'object') { const nums = Object.keys(a).every(x => x !== '' && !isNaN(x)); r = choice(label, Object.entries(a), () => val(k), v => { const was = val(k); E.P[k] = nums ? Number(v) : v; if (E.kind === 'tools' && k === 'way' && (was === 'round') !== (v === 'round')) otherTools(v); }); }
+  if (typeof a === 'object') { const nums = Object.keys(a).every(x => x !== '' && !isNaN(x)); r = choice(label, picks(k, a), () => val(k), v => { const was = val(k); E.P[k] = nums ? Number(v) : v; if (E.kind === 'tools' && k === 'way' && (was === 'round') !== (v === 'round')) otherTools(v); }); }
   else if (a === 0 && b === 1 && step === 1) r = tick(label, '', () => val(k), v => { E.P[k] = v ? 1 : 0; });
   else r = number(label, unit, () => val(k), v => { E.P[k] = v; if (k === 'length' && E.P.shortest > v) E.P.shortest = v; if (k === 'shortest' && val('length') < v) E.P.length = v; if (k === 'curve') return; }, a, b, step);
   r.need = () => shown(q); return r;
 }
+// what can be picked: pliers on edge slide and need a high drawer, so they are only offered where a design has them already
+const picks = (k, a) => Object.entries(a).filter(([v]) => v !== 'edge' || E.kind !== 'tools' || val(k) === 'edge');
 // lists: the lanes, the sizes, the shapes
 function lanes() {
   const r = make('div', 'bb-lanes');
@@ -211,7 +213,7 @@ function lanes() {
   const add = button('wide', '+ Add a lane', () => { if (val('items').length >= 12) return; opened[val('items').length] = true; E.P.items = [...val('items'), ['', 4, 150, 30, 15, 5]]; fill(); update(); }); fill(); return r;
 }
 // usual knives, from makers' tables: [name, whole length, length and height of the blade, thickness of the handle]
-const TOOLS_ROUND = [['PH2', 218, 36, 0], ['PH1', 191, 30, 0], ['6.5', 218, 36, 0], ['4', 211, 30, 0], ['2.5', 179, 23, 0], ['Small', 150, 18, 0]], TOOLS_FLAT = [['Flat', 180, 22, 53], ['Long', 200, 19, 56], ['Cutters', 160, 28, 54], ['Pump', 180, 15, 44]];
+const TOOLS_ROUND = [['PH2', 218, 36, 0], ['PH1', 191, 30, 0], ['6.5', 218, 36, 0], ['4', 211, 30, 0], ['2.5', 179, 23, 0], ['Small', 150, 18, 0]], TOOLS_FLAT = [['Flat', 180, 22, 53], ['Long', 200, 19, 56], ['Cutters', 160, 28, 54], ['Pump', 180, 18, 55]];
 const KNIVES = [['Chef', 310, 180, 50, 21], ['Santoku', 300, 170, 48, 21], ['Carving', 320, 200, 35, 20], ['Utility', 220, 110, 24, 13], ['Paring', 189, 80, 20, 12]];
 // screwdrivers instead of pliers, or the other way round: the usual ones of the other sort; going back brings the first list back
 function otherTools(way) { if (!val('items').length) return; const kept = E.kept; E.kept = val('items'); E.P.items = kept || (way === 'round' ? TOOLS_ROUND.slice(0, 5) : TOOLS_FLAT).map(q => q.slice()); questions(); }
@@ -223,7 +225,17 @@ function sized() {
   const row = (it, n) => { const c = make('div', 'bb-lane'), h = make('div', 'bb-head'), i = make('input'); i.type = 'text'; i.maxLength = 30; i.value = it[0]; i.placeholder = 'Name'; i.setAttribute('aria-label', `Name of ${thing()} ${n + 1}`); i.addEventListener('input', () => { put(n, 0, Design.printable(i.value)); update(true); });
     const x = button('', '×', () => { E.P.items = all().filter((_, j) => j !== n); turn(); }); x.setAttribute('aria-label', `Remove ${thing()} ${n + 1}`); x.disabled = all().length < 2; h.append(i, x); c.append(h, number('Whole length', 'mm', () => all()[n][1], v => put(n, 1, v), K ? 100 : 60, 420));
     const ms = make('details', 'bb-ms'); ms.open = !!opened[n]; ms.addEventListener('toggle', () => { opened[n] = ms.open; }); ms.append(make('summary', '', 'Measure it')); (K ? [['Blade: how long', 40, 320], ['Blade: how high', 10, 90], ['Handle: how thick', 8, 40]] : round() ? [['Handle: how thick', 6, 60], ['Handle: how long. 0: usual', 0, 200]] : [['Handles: how thick', 6, 60], ['How wide, closed', 20, 120]]).forEach(([t, a, b], j) => (K || round() && j ? ms : c).append(number(t, 'mm', () => all()[n][j + 2], v => put(n, j + 2, v), a, b))); if (K || round()) c.append(ms); return c; };
-  const fill = () => { const s = make('div', 'actions'); if (all().length) s.append(...(K ? KNIVES : round() ? TOOLS_ROUND : TOOLS_FLAT).map(q => button('', '+ ' + q[0], () => more(q)))); else s.append(button('', `Every ${thing()} its own size`, () => { E.P.items = (K ? L.knives : L.tools)(Object.entries(E.P)).map((q, i) => [(val('labels') || [])[i] || '', ...q.slice(1).map(v => Math.round(v))]); turn(); })); r.replaceChildren(...all().map(row), s); };
+  const alike = s => s.append(button('', `Every ${thing()} its own size`, () => { E.P.items = (K ? L.knives : L.tools)(Object.entries(E.P)).map((q, i) => [(val('labels') || [])[i] || '', ...q.slice(1).map(v => Math.round(v))]); turn(); }));
+  const adds = () => { const s = make('div', 'actions'); if (all().length) s.append(...(K ? KNIVES : round() ? TOOLS_ROUND : TOOLS_FLAT).map(q => button('', '+ ' + q[0], () => more(q)))); else alike(s); return s; };
+  let cards = false;
+  // screwdrivers and pliers: all of them in one line, and the sizes of each one only for those who want them
+  const line = () => { const w = make('div', 'bb-word bb-line'), i = make('textarea'), t = make('label', '', 'Which ones, and how long is each?'); i.id = 'bbn' + ++nid; t.htmlFor = i.id; i.rows = 3; i.value = Bins.toolLine(all()); i.autocomplete = 'off'; i.spellcheck = false;
+    const read = quiet => { const l = Bins.typedTools(Design.printable(i.value.replace(/\n/g, ', ')), val('way'), all()); if (!l.length) return; E.P.items = l; update(quiet); }; i.addEventListener('input', () => read(true)); i.addEventListener('change', () => { read(); if (all().length) fill(); });
+    w.append(t, i, make('span', 'note', 'Name, then the whole length in mm, with commas between. Without a length it gets the usual one.')); return w; };
+  const each = () => { const d = make('details', 'bb-ms'); d.open = cards; d.addEventListener('toggle', () => { cards = d.open; }); d.append(make('summary', '', 'Sizes of each one'), ...all().map(row)); return d; };
+  const fill = () => { const s = adds(); if (K || !all().length) { r.replaceChildren(...all().map(row), s); return; }
+    s.append(button('', 'All about the same size', () => { const l = all(), far = j => l.map(q => q[j]); Object.assign(E.P, { count: l.length, handle: Math.max(...far(2)), length: Math.max(...far(1)), shortest: Math.min(...far(1)), items: [] }); if (!round()) E.P.high = Math.max(...far(3)); E.P.labels = far(0); turn(); }));
+    r.replaceChildren(line(), s, each()); };
   fill(); return r;
 }
 function sizes(label) {
@@ -257,7 +269,7 @@ function questions() {
   $('bbshelf').hidden = true; $('bbask').hidden = $('bbfoot').hidden = false; $('bbback').hidden = false; $('bbback').textContent = E.i < 0 ? 'Back' : 'Another thing'; $('bbtitle').textContent = E.i < 0 ? name(asBin()) : `Change: ${name(listOf(E.k)[E.i])}`; $('bbput').textContent = E.i >= 0 ? 'Done' : only() ? 'Add it' : 'Put it in the drawer'; $('bbbody').scrollTop = 0;
   const first = [...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' || E.kind === 'tools' ? sized() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : val('sizes').length || E.kind !== 'grooves' ? sizes('Sizes') : null] : []), ...now.map(ask)].filter(Boolean); if (E.kind === 'tools') first.unshift(...first.splice(1, 1));      // screwdrivers or pliers? before their list
   const more = [...later.map(ask), ...(['plain', 'parts'].includes(E.kind) ? [] : size), number('Extra room around each thing', 'mm', () => val('play'), v => { E.P.play = v; }, 0, 3, 0.1)];
-  if (!dr.fixed) { if (L.can_light.includes(E.kind)) more.push(tick('Hollow feet', 'Uses less plastic. The floor inside is then not flat between the things.', () => val('light'), v => { E.P.light = v ? 1 : 0; }));
+  if (!dr.fixed) { if (L.can_light.includes(E.kind)) more.push(tick('Hollow feet', E.kind === 'tools' ? 'Uses less plastic. Without them the floor is flat and shows the outline of each tool, in the color of the words.' : 'Uses less plastic. The floor inside is then not flat between the things.', () => val('light'), v => { E.P.light = v ? 1 : 0; }));
     more.push(tick('Another bin can stand on it', 'Adds the Gridfinity rim on top.', () => val('lip'), v => { if (v) E.P.lip = 1; else delete E.P.lip; }), words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
   live = [...first, ...more]; $('bbfirst').replaceChildren(...first); $('bbmore').replaceChildren(...more); $('bbmorebox').open = false; wordN = -1; $('bbroom').replaceChildren(); update();
 }
@@ -273,6 +285,7 @@ function update(quiet) {
   const least = E.hand && Bins.KINDS[E.kind] ? T.least([q[0], 0, 0, 1, 1, 0, q[6], q[7]], dr, style()) : null, out = [];
   if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
+  if (E.kind === 'tools' && !quiet && val('items').length > 2 && !see.wrong.length) { const o = Bins.shorter(E.P, [b.w, b.d]); if (o) out.push([`In another order they need only ${squares(o.w, o.d)}.`, 'Change the order', () => { E.P.items = o.items; E.hand = false; questions(); }, true]); }
   const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], u); G.setMany(G.settingsFor(l)); update(); }]); }
   if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();

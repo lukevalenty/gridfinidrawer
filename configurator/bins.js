@@ -15,9 +15,9 @@ const KINDS = {
     sets: { 'Cutlery': { items: [['fork|Forks', 6, 205, 28, 18, 5], ['knife|Knives', 6, 230, 22, 10, 4], ['spoon|Spoons', 6, 210, 45, 22, 5]] }, 'Cutlery, five lanes': { items: [['fork|Forks', 6, 205, 28, 18, 5], ['knife|Knives', 6, 230, 22, 10, 4], ['spoon|Spoons', 6, 210, 45, 22, 5], ['fork|Cake', 6, 152, 24, 16, 4], ['spoon|Tea', 6, 150, 33, 18, 5]] },
       'Cooking tools': { items: [['Spatulas', 2, 310, 60, 25, 10], ['Tongs', 1, 275, 40, 32, 0], ['Peelers', 2, 185, 32, 25, 12]] }, 'Scissors': { items: [['scissors|Big', 1, 220, 95, 17, 0], ['Small', 2, 155, 58, 11, 10]], lift: 0 } } },
   tools: { name: 'Screwdrivers and pliers', for: 'Every tool in a place of its own size', symbol: 'screwdriver', list: ['items', ['Name', 'Whole length', 'Thickness of the handle', 'Length of the handle, or width of the pliers']], ask: [['way', 'What are they?', '', { round: 'Screwdrivers', flat: 'Pliers', edge: 'Pliers, on edge: narrower, but high' }], COUNT(16), ['handle', 'How thick is the thickest handle?', 'mm', 6, 60, 1], ['length', 'How long is the longest?', 'mm', 60, 320, 5], ['shortest', 'How long is the shortest?', 'mm', 60, 320, 5], null, ['shaft', 'How thick is the thin end?', 'mm', 2, 20, 0.5], ['high', 'How wide are the pliers?', 'mm', 20, 100, 1]],
-    sets: { 'Screwdrivers': { items: [['PH2', 218, 36, 0], ['PH1', 191, 30, 0], ['6.5', 218, 36, 0], ['4', 211, 30, 0], ['2.5', 179, 23, 0]] }, 'Screwdrivers with long blades': { items: [['PH2', 218, 36, 0], ['PH1', 191, 30, 0], ['6.5', 268, 36, 0], ['5.5', 243, 36, 0], ['4', 211, 30, 0], ['2.5', 179, 23, 0]] },
+    sets: { 'Screwdrivers': { items: [['PH2', 218, 36, 0], ['PH1', 191, 30, 0], ['6.5', 218, 36, 0], ['4', 211, 30, 0], ['2.5', 179, 23, 0]] }, 'Screwdrivers with long blades': { items: [['PH2', 218, 36, 0], ['5.5', 243, 36, 0], ['6.5', 268, 36, 0], ['PH1', 191, 30, 0], ['2.5', 179, 23, 0], ['4', 211, 30, 0]] },
       'Small screwdrivers': { items: [['3', 150, 18, 0], ['2.5', 150, 18, 0], ['2', 140, 18, 0], ['1.5', 134, 9, 0], ['PH0', 150, 18, 0], ['PH00', 134, 9, 0]] },
-      'Pliers': { items: [['Flat', 180, 22, 53], ['Long', 200, 19, 56], ['Cutters', 160, 28, 54], ['Pump', 180, 15, 44]], way: 'flat' }, 'Small pliers': { items: [['Cutters', 125, 13, 62], ['Long', 130, 13, 60], ['Flat', 115, 13, 56]], way: 'flat' } } },
+      'Pliers': { items: [['Flat', 180, 22, 53], ['Long', 200, 19, 56], ['Cutters', 160, 28, 54], ['Pump', 180, 18, 55]], way: 'flat' }, 'Small pliers': { items: [['Cutters', 125, 13, 62], ['Long', 130, 13, 60], ['Flat', 115, 13, 56]], way: 'flat' } } },
   wrenches: { name: 'Wrenches', for: 'Combination and adjustable', symbol: 'wrench', list: ['sizes', 'Sizes in mm'], ask: [['way', 'How they stand', '', { edge: 'On edge, saves width', flat: 'Flat, saves height' }], ['longest', 'How long is the longest? 0: usual', 'mm', 0, 320, 5]],
     sets: { '8 to 19 mm': { sizes: [19, 17, 15, 14, 13, 12, 11, 10, 9, 8] }, '8 to 17 mm, six': { sizes: [17, 14, 13, 12, 10, 8] }, '1/4 to 3/4 inch': { sizes: [['3/4', 230, 42, 27.5, 11.5, 16, 7], ['11/16', 210, 40, 26, 11.5, 15, 6.5], ['5/8', 182, 35, 23, 10, 14, 6], ['9/16', 167, 29, 20, 8.5, 12, 5.5], ['1/2', 160, 26, 19, 8.5, 11, 5.5], ['7/16', 135, 24.5, 17, 8, 10, 5], ['3/8', 125, 22, 15, 7, 9, 4.5], ['1/4', 105, 16, 10, 6, 7, 3.5]] },
       'Adjustable, 6 to 10 inch': { sizes: [['10"', 258, 72, 30, 16, 26, 12], ['8"', 208, 59, 25, 13.5, 22, 10], ['6"', 158, 47, 20, 12, 18, 9]], way: 'flat' } } },
@@ -38,7 +38,7 @@ const KINDS = {
 const SHELF = [
   ['Anything', [['plain', 'One big bin', 'Empty bin', 'box anything loose odds'], ['plain', 'Two compartments', 'Two compartments', 'box divider'], ['plain', 'Four compartments', 'Four compartments', 'box divider'], ['parts', 'Four bowls', 'Bowls for small parts', 'screws nuts nails beads buttons clips earrings pins'], ['parts', 'Six bowls', 'Six small bowls', 'screws nuts nails beads buttons clips earrings pins']]],
   ['Kitchen', [['lanes', 'Cutlery', 'Knives, forks, spoons', 'silverware flatware cutlery teaspoon'], ['lanes', 'Cutlery, five lanes', 'Cutlery, five lanes', 'silverware flatware teaspoon dessert fork'], ['lanes', 'Cooking tools', 'Cooking tools', 'spatula tongs peeler whisk ladle utensils'], ['knives', 'Kitchen knives', 'Kitchen knives', 'chef knife block'], ['knives', 'Small knives', 'Small knives', 'paring'], ['knives', 'Steak knives', 'Steak knives', ''], ['rounds', 'Spice jars, lying', 'Spice jars', 'spices herbs lying'], ['upright', 'Tea bags', 'Tea bags', 'packets sachets coffee']]],
-  ['Tools', [['tools', 'Screwdrivers', 'Screwdrivers', ''], ['tools', 'Small screwdrivers', 'Small screwdrivers', 'precision electronics watch'], ['tools', 'Pliers', 'Pliers', 'cutters pincers'], ['wrenches', '8 to 19 mm', 'Wrenches', 'spanner combination metric'], ['wrenches', '1/4 to 3/4 inch', 'Wrenches in inches', 'spanner combination sae'], ['wrenches', 'Adjustable, 6 to 10 inch', 'Adjustable wrenches', 'crescent spanner'], ['sizes', '1/4 inch, 4 to 13', 'Sockets, 1/4 inch', 'ratchet nut'], ['sizes', '3/8 inch, 8 to 19', 'Sockets, 3/8 inch', 'ratchet nut'], ['sizes', '1/2 inch, 10 to 24', 'Sockets, 1/2 inch', 'ratchet nut'],
+  ['Tools', [['tools', 'Screwdrivers', 'Screwdrivers', ''], ['tools', 'Small screwdrivers', 'Small screwdrivers', 'precision electronics watch'], ['tools', 'Screwdrivers with long blades', 'Screwdrivers, long blades', ''], ['tools', 'Pliers', 'Pliers', 'cutters pincers'], ['tools', 'Small pliers', 'Small pliers', 'electronics jewelry side cutters'], ['wrenches', '8 to 19 mm', 'Wrenches', 'spanner combination metric'], ['wrenches', '1/4 to 3/4 inch', 'Wrenches in inches', 'spanner combination sae'], ['wrenches', 'Adjustable, 6 to 10 inch', 'Adjustable wrenches', 'crescent spanner'], ['sizes', '1/4 inch, 4 to 13', 'Sockets, 1/4 inch', 'ratchet nut'], ['sizes', '3/8 inch, 8 to 19', 'Sockets, 3/8 inch', 'ratchet nut'], ['sizes', '1/2 inch, 10 to 24', 'Sockets, 1/2 inch', 'ratchet nut'],
     ['hexkeys', '1.5 to 8 mm', 'Hex keys', 'allen inbus'], ['grooves', 'Drills 1 to 10 mm', 'Drill bits', 'twist drills'], ['rounds', 'Screwdriver bits', 'Screwdriver bits', 'hex torx tips']]],
   ['Desk', [['grooves', 'Pens', 'Pens', 'pencils'], ['grooves', 'Markers', 'Markers', 'felt highlighters'], ['lanes', 'Scissors', 'Scissors', ''], ['upright', 'Sticky notes', 'Sticky notes', 'post notes paper'], ['rolls', 'Clear tape', 'Clear tape', 'sticky roll'], ['rounds', 'Glue sticks', 'Glue sticks', ''], ['upright', 'Bank cards', 'Bank and gift cards', 'credit business'], ['upright', 'Playing cards', 'Playing cards', 'deck games trading']]],
   ['Batteries and gadgets', [['rounds', 'AA batteries', 'AA batteries', 'mignon'], ['rounds', 'AAA batteries', 'AAA batteries', 'micro'], ['upright', 'SD cards', 'SD cards', 'memory camera']]],
@@ -46,6 +46,35 @@ const SHELF = [
   ['Your own shapes', [['trace', 'Two shapes', 'Pockets you measure', 'foam cutout insert custom'], ['trace', 'Long tool', 'Pocket for a long tool', 'foam cutout insert custom']]],
 ];
 const pairs = P => Object.entries(P).filter(([k]) => k !== 'name').map(([k, v]) => [k, v]).concat(P.name && !P.labels ? [['labels', [P.name]]] : []);
+// screwdrivers and pliers typed in one line: "PH2 218, PH1 191, 6.5" gives the list for the model. Each: its name, then the whole length and, if somebody measured it, x how thick x how wide.
+// What is not said is usual for that name: makers' tables, docs/bin-sizes.md. A pad has 3 mm of room to spare, so the usual thickness is enough for most
+function usualTool(name, way, length = 0) {
+  const s = String(name).toLowerCase(), n = Number((/(\d+(?:\.\d+)?)/.exec(s) || [])[1]);
+  if (way !== 'round') return /cut|nip/.test(s) ? [160, 28, 54] : /pump|cobra|grip|slip/.test(s) ? [180, 18, 55] : /long|nose|needle/.test(s) ? [200, 19, 56] : [180, 22, 53];
+  if (/^(ph|pz)\s*0{2,}/.test(s)) return [134, 9, 0]; if (/^(ph|pz)\s*0/.test(s)) return [150, 18, 0];
+  const big = /^(ph|pz)/.test(s) ? [[1, 191, 30], [2, 218, 36], [9, 274, 41]] : /^(tx|t|torx)\s*\d/.test(s) ? [[9, 160, 18], [20, 191, 30], [99, 218, 36]] : /^\d/.test(s) ? [[1.5, 134, 9], [3.5, 179, 23], [4.5, 211, 30], [6.5, 218, 36], [99, 299, 41]] : null;
+  const u = big && n >= 0 ? big.find(q => n <= q[0]) || big[big.length - 1] : [0, 218, 36], l = length || u[1];
+  return [u[1], l <= 165 ? Math.min(u[2], n <= 1.5 && /^\d/.test(s) ? 9 : 18) : big ? u[2] : l < 200 ? 30 : 36, 0];
+}
+function typedTools(line, way, now = []) {
+  return String(line).split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).slice(0, 16).map(t => {
+    const m = /^(.*?\S)\s+(\d+(?:\.\d+)?)\s*(?:mm)?(?:\s*x\s*(\d+(?:\.\d+)?)\s*(?:mm)?)?(?:\s*x\s*(\d+(?:\.\d+)?)\s*(?:mm)?)?$/i.exec(t), ok = m && m[2] >= 60, name = (ok ? m[1] : t).slice(0, 30), was = now.find(q => q[0] === name), len = ok ? Number(m[2]) : was ? was[1] : 0;
+    const u = usualTool(name, way, len), keep = (v, a, b) => Math.max(a, Math.min(b, Number(v)));
+    return [name, keep(len || u[0], 60, 320), keep(ok && m[3] || (was ? was[2] : u[1]), 6, 60), way === 'round' ? was ? was[3] : 0 : keep(ok && m[4] || (was ? was[3] : u[2]), 20, 120)];
+  });
+}
+const toolLine = l => l.map(q => `${q[0]} ${q[1]}`).join(', ');
+// another order of the same tools that needs fewer squares than [w, d]: { items, w, d } or null. Changes two places at a time for as long as that helps
+function shorter(P, [w, d], room = 200) {
+  const I = P.items || []; if (I.length < 3) return null; const all = [], over = (l, a, b) => { const x = look({ kind: 'tools', P: { ...P, items: l }, w: a, d: b, u: 0 }, room).wrong; return x.some(q => q.what === 'deep') ? 999 : x.reduce((s, q) => s + (q.what === 'wide' ? q.need - q.have : 0), 0); };
+  for (let a = 1; a <= 8; a++) for (let b = 1; b <= 8; b++) if (a * b < w * d) all.push([a, b]); all.sort((p, q) => p[0] * p[1] - q[0] * q[1] || Math.abs(p[0] - p[1]) - Math.abs(q[0] - q[1]));
+  for (const [a, b] of all) {
+    let l = I, v = over(l, a, b); if (v >= 60) continue;
+    for (let more = true; more && v > 0;) { more = false; let best = null; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const m = l.slice(); [m[i], m[j]] = [m[j], m[i]]; const c = over(m, a, b); if (c < v - 1e-6) { v = c; best = m; } } if (best) { l = best; more = true; } }
+    if (v <= 0) return { items: l, w: a, d: b };
+  }
+  return null;
+}
 // what does not fit, in words: [{ what: 'wide' | 'deep' | 'high' | 'count', need, have }]
 const wrong = plan => plan[6].map(([what, need, have]) => ({ what, need: Math.round(need * 10) / 10, have: Math.round(have * 10) / 10 }));
 // the smallest [w, d] in squares, or null
@@ -58,6 +87,6 @@ function make(kind, P = {}, o = {}) { const a = typeof P === 'string' ? { ...KIN
 const q = v => Array.isArray(v) ? `[${v.map(q).join(', ')}]` : JSON.stringify(v);
 // a call for lib/bins.scad. what: 'all' | 'body' | 'words' | 'labels'
 const scad = (b, what = 'all') => `bn_bin(${q(b.kind)}, ${q(pairs(b.P))}, ${b.w}, ${b.d}, ${b.u}, ${b.lip}, ${q(b.words)}, ${q(what)}, ${q(b.front)});`;
-const api = { KINDS, SHELF, FLOOR, UNIT, LIP, pairs, least, plan, look, make, scad, wrong };
+const api = { usualTool, typedTools, toolLine, shorter, KINDS, SHELF, FLOOR, UNIT, LIP, pairs, least, plan, look, make, scad, wrong };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bins = api;
 })(typeof self !== 'undefined' ? self : this);

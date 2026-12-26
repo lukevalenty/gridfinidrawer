@@ -40,8 +40,11 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 - **The handle is about 83 longer than it is thick** (18: 101, 23: 104, 30: 111, 36: 118, 41: 124). Wera's are up to 20 shorter. So one can ask for length and thickness only; the second pad stands 12 in front of the handle, under the shaft, and is its stop at a slam.
 - Head to tail, tilted by up to 7 degrees so that a finger beside a handle passes over the neighbor's shaft: five in 4 x 6 squares, all handles in front would need 6 x 6 (computed).
 - **Pliers are taken by both handles at once**: flat, not on edge, if the drawer is low. Closed 44 to 56 wide, 13 to 28 thick; small ones with a spring 62 to 77 wide, 13 thick. Side cutters are the thickest. A pad under the handles with posts that hold them closed, a second one behind the joint, 6 of air below for the fingers.
-- Sunk in a block (5 screwdrivers): 7 x 6 squares, 354 g against 154 g. Only for showing what is missing.
-- From tool foam, without its plastic: the outline of each tool as a line on the floor, 1 wide and 0.4 high. An empty place shows what is missing (about 1 g).
+- Sunk in a block (5 screwdrivers): 7 x 6 squares, 354 g against 109 g. Only for showing what is missing.
+- **Give a pad 3 mm more than the number** (up to 4 in all, less for thin handles): then a handle 3 thicker rises 1.5 instead of 5 to 8 and does not hit the drawer above. The usual thickness by tip size is then enough, and one has to type only name and length.
+- **Hollow feet: 154 to 109 g.** But between two feet the floor is only 1 thick, so the side walls carry a bin that is lifted out full. With walls 6 high a bin 7 squares deep sags 15 mm under 1.5 kg in the middle (computed), with 13 high 2 mm.
+- The order decides the size: six long ones need 5 x 7 or 4 x 7. A finger beside a 9 mm handle needs 14.8 between it and the next one that lies the same way.
+- Under a cover: sides of a pad higher than the room between tool and cover (7 x units + 5.4 over the bed).
 - Jaws never beside jaws that they can hit. Insulated tools away from sharp ones.
 
 *Mistakes*: one thickness for a whole set; combs across the bin whose end pieces hold nothing; tall pads of a thin shaft where the finger beside the next handle goes (small ones: 10 instead of 24 left); pliers as a clockwise polygon (the check stops).

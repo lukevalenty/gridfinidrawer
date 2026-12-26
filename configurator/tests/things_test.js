@@ -11,6 +11,10 @@ for (const way of ['round', 'flat', 'edge']) for (const count of [0, 1, 2, 16]) 
   const what = `tools, ${way}, ${count}${own ? ', each its own size' : ''}, ${size || 'as small as it can be'}`, P = [['count', count], ['way', way], ['light', light], ...(own ? [['items', Array.from({ length: count }, () => way === 'round' ? ['a', 218, 36, 0] : ['a', 180, 22, 53])]] : [])];
   try { const q = ['tools', 0, 0, ...(size || [1, 1]), 0, P, 0], m = size || T.least(q); if (!m) { has(count > 2, what + ': no size'); continue; } q[3] = m[0]; q[4] = m[1]; const see = T.look(q); has(!/null|NaN/.test(J(see)), what + ': a number is missing'); has(see.plan[4].length >= Math.max(1, count), what + ': a tool is missing'); if (!size) has(!see.wrong.length, what + ': does not fit at its own size'); } catch (e) { has(false, `${what}: ${e.message}`); }
 }
+// tools typed in one line: names with numbers, usual sizes, what was measured before stays; and an order that needs fewer squares has the same tools and fits
+{ const t = B.typedTools('PH2 218, PH1 191 mm; 6.5 268 x 34, 5.5, Torx 20 200', 'round', [['PH2', 218, 33, 90]]); has(J(t) === J([['PH2', 218, 33, 90], ['PH1', 191, 30, 0], ['6.5', 268, 34, 0], ['5.5', 218, 36, 0], ['Torx 20', 200, 30, 0]]), 'typed tools: ' + J(t));
+  has(J(B.typedTools('Side cutters 160, Cobra 250 x 14 x 44', 'flat')) === J([['Side cutters', 160, 28, 54], ['Cobra', 250, 14, 44]]), 'typed pliers'); has(!B.typedTools(' , ;', 'round').length, 'nothing typed');
+  const P = { items: [['PH2', 218, 36, 0], ['PH1', 191, 30, 0], ['6.5', 268, 36, 0], ['5.5', 243, 36, 0], ['4', 211, 30, 0], ['2.5', 179, 23, 0]] }, b = B.make('tools', P), o = B.shorter(P, [b.w, b.d]); has(o && o.w * o.d < b.w * b.d && J(o.items.slice().sort()) === J(P.items.slice().sort()) && !B.look(B.make('tools', { items: o.items }, { w: o.w, d: o.d })).wrong.length, 'no shorter order: ' + J(o)); }
 const apart = (l, W, D) => l.every((q, i) => T.inside(q, W, D) && l.every((o, j) => j === i || !T.hits(o, q)));
 let bins = 0;
 for (let n = 0; n < N; n++) {
