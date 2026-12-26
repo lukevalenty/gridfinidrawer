@@ -186,7 +186,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 8 0 R >>
 endobj
 8 0 obj
-<< /Length 26111 >>
+<< /Length 27359 >>
 stream
 0 G 0.992 w 31.181 700.746 m 62.362 700.746 l S
 0 G 0.992 w 243.78 700.746 m 274.961 700.746 l S
@@ -408,9 +408,34 @@ stream
 0 g BT /R 10.488 Tf 52.804 287.433 Td (Stand it in the drawer, this side toward you.) Tj ET
 0 g BT /R 10.488 Tf 81.657 269.858 Td (Push it under the furniture until) Tj ET
 0 g BT /R 10.488 Tf 72.91 252.283 Td (the ramp touches the lowest edge.) Tj ET
-0 g BT /R 10.488 Tf 42.006 234.709 Td (Look from above: read the number at that edge,) Tj ET
-0 g BT /R 10.488 Tf 121.024 217.134 Td (in millimeters.) Tj ET
+0 g BT /R 10.488 Tf 33.563 234.709 Td (Read the number where it touches: that is how high) Tj ET
+0 g BT /R 10.488 Tf 38.823 217.134 Td (the edge is above the drawer floor, in millimeters.) Tj ET
 0 g BT /R 10.488 Tf 72.626 199.559 Td (More than 95? Take the ruler strip.) Tj ET
+0 G 2.268 w 107.717 83.339 m 209.764 162.709 l S
+0 G 2.268 w 209.764 162.709 m 209.764 83.339 l S
+0 G 0.85 w 119.055 92.157 m 124.157 85.638 l S
+0 G 0.85 w 130.394 100.976 m 135.496 94.457 l S
+0 G 0.85 w 141.732 109.795 m 146.835 103.276 l S
+0 G 0.85 w 153.071 118.614 m 158.173 112.094 l S
+0 G 0.85 w 164.409 127.433 m 169.512 120.913 l S
+0 G 0.85 w 175.748 136.252 m 180.85 129.732 l S
+0 G 0.85 w 187.087 145.071 m 192.189 138.551 l S
+0 G 0.85 w 198.425 153.89 m 203.528 147.37 l S
+0 G 1.134 w 96.378 131.843 73.701 34.016 re S
+0 g BT /R 9.071 Tf 116.592 145.449 Td (furniture) Tj ET
+0 G 1.984 w 56.693 83.339 m 249.449 83.339 l S
+0 G 1.984 w 249.449 83.339 m 249.449 123.024 l S
+0 G 0.992 w 85.039 131.843 m 85.039 83.339 l S
+0 G 0.992 w 79.37 131.843 m 96.378 131.843 l S
+0 G 0.992 w 81.638 126.173 m 85.039 131.843 l S
+0 G 0.992 w 88.441 126.173 m 85.039 131.843 l S
+0 G 0.992 w 81.638 89.008 m 85.039 83.339 l S
+0 G 0.992 w 88.441 89.008 m 85.039 83.339 l S
+0 g BT /R 9.071 Tf 60.906 109.165 Td (free) Tj ET
+0 g BT /R 9.071 Tf 51.826 97.827 Td (height) Tj ET
+0 g 167.244 129.008 5.669 5.669 re f
+0 g BT /B 10.488 Tf 189.921 175.181 Td (Read here) Tj ET
+0 G 0.992 w 170.079 131.843 m 187.087 176.882 l S
 0 G 0.425 w 300.472 780.661 m 300.472 11.339 l S
 0 G 0.425 w 430.866 780.661 m 430.866 11.339 l S
 0 G 0.51 w 300.472 69.165 m 314.646 69.165 l S
@@ -723,9 +748,9 @@ xref
 0000000516 00000 n 
 0000007764 00000 n 
 0000007898 00000 n 
-0000034062 00000 n 
+0000035310 00000 n 
 trailer
 << /Size 10 /Root 1 0 R /Info 9 0 R >>
 startxref
-34135
+35383
 %%EOF
