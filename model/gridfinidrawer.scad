@@ -112,6 +112,9 @@ drawer_slides = "sliders"; // [sliders:With sliders, simple:Simple without slide
 drawer_slides_each = [];
 // Simple drawers: stop when two thirds open; pressing the two levers on the drawer's sides lets it out
 simple_stop = true;
+// How a simple drawer (body and front, or one piece) is let out at the stop: press the two buttons in its top edges down, or squeeze the two pads on its sides, as on the thin drawers.
+// EXPERIMENTAL, not printed yet: squeeze (lib/one_piece_clips.scad)
+simple_release = "press"; // [press:Press two buttons down, squeeze:Squeeze two pads on the sides]
 // A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; everything in one piece; or five parts (lib/one_piece.scad)
 simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece, parts:Five parts]
 // Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later

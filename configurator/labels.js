@@ -51,7 +51,8 @@ const L = {
   drawer_slides_each: ['drawers', 'How each drawer slides', '', 'sliders simple rails mixed', { link: 'Drawers' }],
   simple_drawer_build: ['drawers', 'How drawers without sliders are made', '', 'simple one piece front', { link: 'Drawers', o: { body_front: 'Body and front', one_piece: 'All in one piece', parts: 'Five parts' } }],
   wall_takes_both: ['drawers', 'Cabinet walls for both kinds of drawers', 'Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later.', 'groove simple sliders'],
-  simple_stop: ['drawers', 'Stop on drawers without sliders', 'Stops a drawer before it falls out. Press both levers to take it out.', 'simple catch', { link: 'Drawers' }],
+  simple_stop: ['drawers', 'Stop on drawers without sliders', 'Stops a drawer before it falls out.', 'simple catch', { link: 'Drawers' }],
+  simple_release: ['drawers', 'Taking out a drawer without sliders', 'For drawers in one or two parts, with the stop on.', 'simple stop catch clips squeeze press buttons experimental', { link: 'Drawers', o: { press: 'Press two buttons', squeeze: 'Squeeze two pads' } }],
   open_pockets: ['drawers', 'Open drawer floor', 'Saves plastic. Chosen from the weight you picked.', 'holes solid load weight'],
 
   handle_style: ['handles', 'Handle on each drawer', '', 'pull', { o: { original: 'Handle', flip_pull: 'Fold-out', none: 'None' } }],

@@ -425,6 +425,14 @@ function settings(L) {
     thin ? `Simple, no sliders: one single part. ${V('one_layer_stop') ? 'It comes out when you want it to, so' : 'It slides right out, so'} you can put the whole drawer on the table.` :
     `Simple, no sliders: fewer parts and faster to print. It opens ${V('grid_depth') <= 2 ? 'a bit more than half' : 'about two thirds'} of the way, so things at the back are harder to reach. Best for light things.`;
   $('stopbox').hidden = !look.some(k => L[k].type === 'bins' && L[k].slides === 'simple'); $('stop').checked = !!V('simple_stop');
+  // how the stop lets go: only drawers whose sides are part of the body have the choice (drawers.js: made)
+  const standing = look.filter(k => L[k].made && L[k].made !== 'parts'), release = V('simple_release');
+  $('stopnote').textContent = standing.length ? 'It stops by itself every time. You let it go when you want to take it out.' : 'Press both levers to take the drawer out.';
+  $('releasebox').hidden = !standing.length || !V('simple_stop') || !release;
+  if (!$('releasebox').hidden) {
+    press('releaseseg', [['press', 'Press two buttons'], ['squeeze', 'Squeeze two pads']], release, v => G.setMany({ simple_release: v }));
+    $('releasenote').textContent = release === 'squeeze' ? `Squeeze the ribbed pads on its two sides, just in front of the cabinet, and pull. ${V('grid_width') > 2 ? 'Use both hands.' : 'One hand can do it.'}${/heavy/.test(G.state.load) ? ' For heavy things the buttons are the safer choice: they hold on twice the area.' : ''}` : 'Press the two buttons on top of its sides down, just in front of the cabinet, and pull. Use both hands.';
+  }
   $('thinstopbox').querySelector('.t').firstChild.data = $('stopbox').hidden ? 'Stop before it falls out' : 'Thin drawers: stop before it falls out';
   // what is not test-printed yet, for the drawers that can have it (one setting for all of them)
   const thins = ks.filter(k => L[k].type === 'thin'), tick = (id, show, name, no, text) => { $(id + 'box').hidden = !show; $(id).disabled = !!no; $(id).checked = !no && !!V(name); $(id + 'note').textContent = no || text; };
