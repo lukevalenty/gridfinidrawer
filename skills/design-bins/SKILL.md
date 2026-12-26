@@ -80,6 +80,8 @@ What each kind of bin needs, its ideal behaviour, target numbers and typical mis
 
 ## 3. At least three really different concepts
 
+First **map all the ways** people keep these things: ten or more, also outside drawers and without a printer (shops, workshops, professionals' cases, racks, rolls, the makers' own boxes). For each: what it does better than all others, why people give it up, and the one idea worth taking. Magnets and screws count too: get by shape what makes them good. At least one of the concepts below joins the best three or four of these ideas.
+
 Different means a different answer to *how does the thing lie, and how does it get into the hand*, not another spacing. Go through these axes on purpose:
 
 - **Stance**: flat, on edge, leaning (15 to 45 degrees), standing, hanging by its head.
