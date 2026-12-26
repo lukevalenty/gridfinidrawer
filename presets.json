@@ -1,0 +1,172 @@
+[
+  {
+    "id": "workshop",
+    "name": "Workshop",
+    "note": "4 wide, 4 deep, three drawers",
+    "params": {
+      "drawer_open": 110
+    },
+    "use": "workshop"
+  },
+  {
+    "id": "art",
+    "name": "Art supplies",
+    "note": "Small, for every printer",
+    "params": {
+      "grid_width": 3,
+      "grid_depth": 3,
+      "drawer_bin_units": [
+        6,
+        4,
+        4
+      ],
+      "label_texts": [
+        "Paint",
+        "Crayons",
+        "Stickers"
+      ],
+      "drawer_open": 90
+    },
+    "use": "workshop",
+    "load": "light",
+    "example": true,
+    "paint": {
+      "body": {
+        "cabinet": "10100",
+        "drawer": "10204",
+        "carry_handle": "10605",
+        "lock_bar": "10605",
+        "lock_portal": "10400",
+        "slider": "10203",
+        "label": "10100"
+      },
+      "text": {
+        "cabinet": "10101",
+        "drawer": "10101",
+        "slider": "10101",
+        "label": "10101",
+        "lock_bar": "10101"
+      },
+      "piece": {}
+    }
+  },
+  {
+    "id": "pencils",
+    "name": "Pencil cabinet",
+    "note": "Thin drawers, 66 pencils",
+    "params": {
+      "grid_depth": 5,
+      "num_drawers": 4,
+      "drawer_bin_units": [
+        6,
+        "one layer",
+        "one layer",
+        "one layer"
+      ],
+      "drawer_slides_each": [
+        "",
+        "simple",
+        "simple",
+        "simple"
+      ],
+      "drawer_bottoms": [
+        "",
+        "pencils",
+        "pencils",
+        "pencils"
+      ],
+      "label_texts": [
+        "Scissors",
+        "Blues",
+        "Greens",
+        "Reds"
+      ],
+      "drawer_open": 90
+    },
+    "use": "workshop",
+    "load": "light",
+    "example": true,
+    "paint": {
+      "body": {
+        "cabinet": "10100",
+        "drawer": "10400",
+        "carry_handle": "10604",
+        "lock_bar": "10604",
+        "lock_portal": "10104",
+        "slider": "10100",
+        "label": "10100"
+      },
+      "text": {
+        "cabinet": "10101",
+        "drawer": "10101",
+        "slider": "10101",
+        "label": "10101",
+        "lock_bar": "10100"
+      },
+      "piece": {
+        "drawer_face_1": {
+          "body": "10604"
+        },
+        "drawer_face_2": {
+          "body": "10502"
+        },
+        "drawer_face_3": {
+          "body": "10200"
+        }
+      }
+    }
+  },
+  {
+    "id": "mixed",
+    "name": "Workbench",
+    "note": "Screws, bits and tools",
+    "params": {
+      "drawer_bin_units": [
+        6,
+        4,
+        8
+      ],
+      "label_texts": [
+        "Screws",
+        "Bits",
+        "Tools"
+      ],
+      "drawer_open": 90
+    },
+    "use": "workshop",
+    "example": true
+  },
+  {
+    "id": "portable",
+    "name": "Carry case",
+    "note": "With a handle and a lock",
+    "params": {
+      "carry_handle": true,
+      "carry_handle_raised": true,
+      "handle_style": "flip_pull",
+      "covered_drawers": true,
+      "safe_edges": true,
+      "drawer_lock": "blade"
+    },
+    "use": "carry"
+  },
+  {
+    "id": "big",
+    "name": "Big cabinet",
+    "note": "7 wide, four drawers",
+    "params": {
+      "grid_width": 7,
+      "grid_depth": 7,
+      "num_drawers": 4,
+      "label_texts": [
+        "Screws",
+        "Nuts",
+        "Washers",
+        "Springs"
+      ],
+      "drawer_open": 150
+    },
+    "use": "workshop",
+    "example": true
+  }
+]

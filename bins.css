@@ -1,0 +1,47 @@
+/* Bins: the drawer from above, the pictures of the bins and the window to choose one. Colors come from ui.css. */
+.bn-pic{display:block;max-width:100%}
+.bn-pic .block{fill:color-mix(in srgb,var(--ink) 13%,var(--panel));stroke:color-mix(in srgb,var(--ink) 45%,var(--panel));stroke-width:.7}
+.bn-pic .hole{fill:color-mix(in srgb,var(--ink) 27%,var(--panel));stroke:none}
+.bn-pic .line{stroke:color-mix(in srgb,var(--ink) 27%,var(--panel));fill:none;stroke-linejoin:round;stroke-linecap:round}
+.bn-pic .comb{fill:color-mix(in srgb,var(--ink) 10%,var(--panel));stroke:color-mix(in srgb,var(--ink) 40%,var(--panel));stroke-width:.4}
+.bn-pic .thing{fill:color-mix(in srgb,var(--accent) 62%,transparent);stroke:var(--accent);stroke-width:.6}
+.bn-pic text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font-weight:700;pointer-events:none}
+.bn-pic .floor{fill:var(--field);stroke:var(--mute)}.bn-pic .front{fill:var(--accent)}.bn-pic .ends{fill:#fff;font-weight:600}
+.bn-pic .free{cursor:pointer}.bn-pic .free rect{fill:var(--panel);stroke:var(--rule);stroke-width:1.2}.bn-pic .free path{stroke:var(--mute);stroke-width:2;opacity:.55;fill:none;stroke-linecap:round}
+@media(hover:hover){.bn-pic .free:hover rect{stroke:var(--accent)}.bn-pic .free:hover path{stroke:var(--accent-ink);opacity:1}}
+.bn{cursor:grab;outline:none}.bn .ring{fill:transparent;stroke:none}
+.bn.bad .ring{stroke:var(--bad);stroke-width:3;stroke-dasharray:7 4}.bn.sel{touch-action:none}.bn.sel .ring,.bn:focus-visible .ring{stroke:var(--accent-ink);stroke-width:4;stroke-dasharray:none}
+@keyframes bn-in{from{opacity:0}}.bn.new{animation:bn-in .35s ease-out}
+#binplan{margin:8px auto;max-width:460px}#binplan svg{width:100%;height:auto;max-height:62vh;user-select:none;-webkit-user-select:none}
+#binsel{margin:4px 0 6px;font-weight:600;}
+#bintools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+#bintools[hidden]{display:none}
+#bintools button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:13.5px;line-height:1.2}
+#bintools svg,#bbback svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#binstyle{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+#binsbox .notice{margin:8px 0}#binsbox details{margin-top:12px}#ownsize label{font-weight:600}#ownsize .row{display:flex;align-items:center;gap:8px}
+.bb-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.bb-chips[hidden]{display:none}
+.bb-chips button{padding:6px 12px}.bb-chips button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink);font-weight:600}
+.bb-chips button small{margin-left:7px;padding:1px 7px;border-radius:9px;background:var(--rule);font-weight:600}.bb-chips button span{margin-left:8px;color:var(--mute)}
+#binbox{width:min(860px,calc(100vw - 24px));height:min(820px,calc(100dvh - 32px))}
+#binbox .dhead h2{flex:1;margin:0}#bbbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#bblist h3{margin:16px 0 8px}
+.bb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:9px}
+.bb-card{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:7px;padding:10px 6px 9px;background:var(--panel);line-height:1.25;font-size:14.5px;font-weight:600;text-align:center}
+.bb-card[hidden]{display:none}.bb-card svg{height:88px;width:100%}
+#bbask{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;align-items:start}#bbask[hidden]{display:none}
+#bbsee{position:sticky;top:0;text-align:center}#bbpic svg{width:100%;height:auto;max-height:min(52vh,460px)}#bbsize{margin:10px 0 0;font-weight:700;font-size:18px}#bbsizemm{margin:2px 0 0}
+#bbfoot{flex:none;border-top:1px solid var(--rule);padding:10px 18px}#bbfoot .notice{margin:0 0 10px}#bbroom .actions,.bb-lane .actions{flex-wrap:wrap}
+.bb-num{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0}.bb-num[hidden],.bb-choice[hidden]{display:none}
+.bb-step{display:grid;grid-template-columns:44px 62px 24px 44px;gap:3px;align-items:center}.bb-step button{padding:0;font-size:21px;line-height:1}
+.bb-step input{padding:6px 2px;text-align:center;font-weight:600;appearance:textfield;-moz-appearance:textfield}.bb-step input::-webkit-inner-spin-button{display:none}.bb-step .unit{color:var(--mute);font-size:13px}
+.bb-choice{padding:8px 0}.bb-choice b,.bb-sizes b{display:block;margin-bottom:5px;font-weight:500}.bb-choice .seg{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.bb-word{padding:7px 0}.bb-word label{display:block;margin-bottom:3px}
+.bb-lane{border:1px solid var(--rule);border-radius:10px;padding:8px 10px;margin:0 0 9px}.bb-lane .bb-num{padding:3px 0}.bb-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:4px}.bb-head button{padding:0;font-size:20px}.bb-head input{font-weight:600}
+.bb-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:4px 0 8px}.bb-pair{border-top:1px solid var(--rule)}
+body.onlybins #way-marks,body.onlybins #way-marks~h2,body.onlybins #loadcards,body.onlybins #loadnote,body.onlybins .strain,body.onlybins #t-Extras,body.onlybins #opendrawer,body.onlybins #whatseg [data-v=drawer],body.onlybins #onedrawer,body.onlybins #howtoopen,body.onlybins #usetip{display:none}
+body.onlybins #pane-Drawers>:not(#binsbox):not(.next){display:none}
+body.onlybins #tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#usecards{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+@media(max-width:640px){#binbox{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#bbask{grid-template-columns:minmax(0,1fr);gap:10px}#bbsee{position:static}#bbpic svg{max-height:34vh}.bb-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.bb-card{font-size:13.5px;padding:8px 4px}.bb-card svg{height:68px}}
+.bb-ms{border:0}.bb-ms summary{padding:9px 0;font:500 14.5px Inter,sans-serif;color:var(--accent-ink);justify-content:flex-start}#bbwhy .notice{margin:0 0 10px}

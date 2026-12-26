@@ -1,0 +1,514 @@
+// Print on several printers, or several cabinets: the setup in the Print tab, the parts for the planner, and one file per printer.
+// The plan itself is planner.js, what one sees of it view.js. Printers and spools belong to the person, so they are kept on this
+// device and are never part of a design or a link.
+// PrintPlan.set(job) plans an arrangement of different cabinets instead of the design on the screen: see the part about it below.
+'use strict';
+{
+const $ = id => document.getElementById(id), G = window.gfd, STORE = 'gfd-printers-v1';
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const button = (cls, text, click) => { const b = make('button', cls, text); b.type = 'button'; b.addEventListener('click', click); return b; };
+const copy = o => JSON.parse(JSON.stringify(o)), sum = o => Object.values(o || {}).reduce((a, n) => a + n, 0), nameOf = bed => Fit.BEDS[bed].name.replace('Bambu Lab ', '');
+const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, minutes = v => { const [h, m] = v.split(':'); return h * 60 + +m; };
+const now = () => { const d = new Date(); return Math.ceil((d.getHours() * 60 + d.getMinutes()) / 5) * 5 % 1440; };
+const placesOf = bed => PrinterFacts.PLACES[bed] || { places: 4, most: 4 };
+
+// ---------------------------------------------------------------- what this person has
+// rows: [{ id, bed, name, n: how many, places }]; spools: { code: how many }, only where it was changed; work: what was set by hand in the plan
+let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, goal: '', work: {} }, start = null;
+try {
+  const o = JSON.parse(localStorage.getItem(STORE) || 'null'), n = (v, lo, hi, or) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : or;
+  if (o && typeof o === 'object') {
+    me.rows = (Array.isArray(o.rows) ? o.rows : []).filter(r => r && Fit.BEDS[r.bed]).slice(0, 20).map((r, i, a) => ({ id: Number.isInteger(r.id) && !a.slice(0, i).some(q => q.id === r.id) ? r.id : 1000 + i, bed: r.bed, name: String(r.name || nameOf(r.bed)).slice(0, 30), n: n(r.n, 1, 9, 1), places: n(r.places, 1, placesOf(r.bed).most, placesOf(r.bed).places) }));
+    for (const [c, k] of Object.entries(o.spools || {})) if (Filaments.get(c)) me.spools[c] = n(k, 0, 99, 1);
+    me.cabinets = n(o.cabinets, 1, 50, 1); me.open = o.open === true; me.goal = o.goal === 'plates' ? 'plates' : '';
+    if (o.awake && Number.isInteger(o.awake.from) && Number.isInteger(o.awake.to)) me.awake = { from: n(o.awake.from, 0, 1439, 480), to: n(o.awake.to, 0, 1439, 1320) };
+    if (o.work && typeof o.work === 'object') me.work = o.work;
+  }
+} catch (_) { /* a new start */ }
+const kept = () => { try { return !!localStorage.getItem(STORE); } catch (_) { return false; } };
+const keep = () => { G.store(STORE, JSON.stringify(me)); };
+
+// ---------------------------------------------------------------- the parts of this design, as the planner needs them
+let J = null;                          // the arrangement that is planned, or null: the design on the screen
+const partId = e => e.part + (e.drawer ? '_' + e.drawer : '') + (e.piece && e.drawers && e.drawers[0] !== e.drawer ? '_' + e.piece : '');
+const partsOf = over => Plater.partsPlan({ ...G.paramValues(), ...over }, { joiningKeys: G.state.join && Fit.joins(k => k in over ? over[k] : G.value(k)), paint: G.state.paint, bed: G.state.bed });
+// the settings for a look from a suggestion. Names and symbols are set each by themselves, so engraving the names leaves the levers and the lock symbols as they are.
+function lookSettings(l, get) {
+  const m = get ? { names: get('assembly_marks') ? get('joint_marks') : 'none', lever: Paint.leverInk(get), lock: get('lock_marks') } : G.markings(), names = l.names || m.names;
+  return { assembly_marks: names !== 'none', joint_marks: names === 'color' ? 'color' : 'engraved', lever_marks: m.lever && !l.symbols ? 'color' : 'none', ...(l.symbols && m.lock ? { lock_marks: l.symbols } : {}) };
+}
+// what the shape of the parts depends on: every setting but those of the picture, and which parts there are
+const shape = plan => JSON.stringify([G.params.filter(p => Labels.of(p).group !== 'view').map(p => G.value(p.name)), plan.map(e => [partId(e), (e.subs || []).map(s => s.part)]), G.onBack()]);
+let made = { key: null, meshes: null, feats: null, hardware: [] }, cut = { key: null }, making = null;      // the last design, and the same in the look of a suggestion
+const markOf = s => /_(jmarks|names)$/.test(s.part) ? { words: true } : /_lever$/.test(s.part) ? { words: false, use: 'lever' } : /^lock_(top|bar)_marks$/.test(s.part) ? { words: false, use: 'lock' } : { words: false };
+function planParts(plan) {
+  const { paint, bed } = G.state, fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(paint, o.k, o.what, bed); };
+  return plan.map((e, i) => ({ id: partId(e), name: e.name, qty: e.qty, w: made.meshes[i].size[0], d: made.meshes[i].size[1], body: fil(e.part, e.piece),
+    subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet'), feat: made.feats[i] }));
+}
+
+// ---------------------------------------------------------------- the plan
+let view = null, input = null, on = false;
+const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan
+const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: r.n > 1 ? `${r.name} ${k + 1}` : r.name, bed: r.bed, places: r.places, off: !!(mine().work.off || []).includes(id) }; }));
+// everything the planner gets. setup: what belongs to this page only; it travels along so that Undo in the plan can bring it back
+function compose(parts) {
+  const P = printers(), codes = new Set(parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)])), w = mine().work, has = f => P.some(p => p.id === f.printer) && (codes.has(f.code) || (w.added || {})[f.code]);
+  if (P.every(p => p.off)) P.forEach(p => { p.off = false; });
+  return { parts, cabinets: me.cabinets, printers: P, spools: { ...me.spools }, added: Object.fromEntries(Object.entries(w.added || {}).filter(([c]) => codes.has(c))), fixed: (w.fixed || []).filter(has), without: (w.without || []).filter(has),
+    awake: me.awake, start, ...(mine().goal ? { goal: mine().goal } : {}), look: looks(w.look || {}, parts, codes, P),
+    setup: { rows: copy(me.rows), ...(J ? { made: J.mem.made } : {}) }, ...(J ? restOf(parts) : {}) };
+}
+// what a suggestion changed in the look, as far as it still applies to this design
+function looks(l, parts, codes, P) {
+  const o = {}, some = (t, ok) => { const e = Object.entries(t || {}).filter(([k]) => ok(k)); return e.length ? Object.fromEntries(e) : null; };
+  const has = f => parts.some(p => p.subs.some(f));
+  if (['engraved', 'none'].includes(l.names) && has(s => s.words)) o.names = l.names; if (['engraved', 'none'].includes(l.symbols) && has(s => s.use)) o.symbols = l.symbols;
+  const t = some(l.textAs, p => P.some(q => q.id === p)), m = some(l.same, c => codes.has(c)); if (t) o.textAs = t; if (m) o.same = m;
+  return o;
+}
+// a change made in the plan, or taken back there: the setup follows
+function heard(next) {
+  input = next;
+  if (J) {
+    Object.assign(me, { awake: next.awake, spools: { ...me.spools, ...next.spools } }, next.setup && next.setup.rows ? { rows: copy(next.setup.rows) } : {}); start = next.start;
+    Object.assign(J.mem, { goal: next.goal || '', made: (next.setup || {}).made || {}, work: { added: next.added, fixed: next.fixed, without: next.without, look: next.look, off: next.printers.filter(p => p.off).map(p => p.id) } });
+    keep(); saveJob(); side(); return;
+  }
+  Object.assign(me, { cabinets: next.cabinets, awake: next.awake, goal: next.goal === 'plates' ? 'plates' : '', spools: { ...next.spools } }, next.setup ? copy(next.setup) : {}); start = next.start;
+  me.work = { added: next.added, fixed: next.fixed, without: next.without, look: next.look, off: next.printers.filter(p => p.off).map(p => p.id) };
+  keep(); side();
+}
+// a change made in the setup
+function send() {
+  if (J) { keep(); side(); planJob(); return; }
+  keep(); layout(); side();
+  if (!view) { work(); return; }
+  input = compose(input.parts); view.set(input);
+}
+const wait = (text, part, stop) => { const w = $('planwait'); w.hidden = !text; if (text) { w.querySelector('p').textContent = text; const b = w.querySelector('progress'); b.hidden = part === undefined; if (part !== undefined) b.value = part; const x = w.querySelector('button'); x.hidden = !stop; x.textContent = typeof stop === 'string' ? stop : 'Stop'; } $('plan').hidden = !!text; };
+function closePlan() { if (view) { view.destroy(); view = null; } }
+// brings what is on the screen up to date with the design. The parts are only made when their shape changed.
+async function work() {
+  if (J) { planJob(); return; }
+  if (!on || !shown()) return;
+  lead();
+  if (!me.rows.length) { closePlan(); return; }
+  const plan = partsOf(), key = shape(plan);
+  if (made.key !== key) {
+    if (making) { if (making.key !== key) { making.stop = true; Engine.stop(); } return; }
+    closePlan(); const mine = making = { key, stop: false }; wait('Getting ready…');
+    try {
+      const m = await G.makeParts(plan, {}, (i, e) => wait(`Making the parts to see how long they take: ${i + 1} of ${plan.length}, ${e.name}`, i / plan.length), () => mine.stop);
+      const feats = [];
+      for (let i = 0; i < plan.length; i++) { wait('Working out the print times…', 1); feats.push(TimeModel.features(m.meshes[i], { settings: plan[i].settings, subs: m.meshes[i].subs, lanes: plan[i].lanes })); await new Promise(r => setTimeout(r, 0)); }
+      if (!mine.stop) made = { key, ...m, feats };
+    } catch (e) {
+      if (e.message !== 'cancelled') { console.error(e); making = null; if (shape(partsOf()) === key) { wait('These parts cannot be made here with these settings.'); return; } }
+    }
+    making = null; work(); return;
+  }
+  const parts = planParts(plan);
+  if (view && JSON.stringify(parts) === JSON.stringify(input.parts)) return;
+  input = compose(parts); wait('');
+  if (view) view.set(input);
+  else view = PlanView.mount($('plan'), { input, look: {}, get title() { return G.state.name || 'Print plan'; }, onInput: heard, onFile: file, noFiles: () => Host.files === null });
+  side();
+}
+
+// ---------------------------------------------------------------- the file for one printer
+let writing = false;
+async function file(id, res, from, say, part) {
+  if (writing) { say('One file at a time. Try again in a moment.'); return; }
+  if (J) { await fileOf(id, res, from, say, part); return; }
+  writing = true;
+  try {
+    if (!await G.savable(say)) { say('This device cannot save files.'); return; }
+    const p = from.printers.find(q => q.id === id), job = Planner.file(from, res, id), all = partsOf(), ids = all.map(partId); let plan = all, M = made;
+    if (from.look.names || from.look.symbols) {                   // other parts than the ones the plan was made with
+      const over = lookSettings(from.look), key = made.key + JSON.stringify(over); plan = partsOf(over);
+      if (cut.key !== key) cut = { key, ...await G.makeParts(plan, over, (i, e) => say(`Making the parts in the new look: ${i + 1} of ${plan.length}`), () => false) };
+      M = cut; job.parts = job.parts.map(x => ({ ...x, subs: x.subs.filter(Boolean) }));
+    }
+    say('Making the file…');
+    const at = job.use.map(i => plan.findIndex(e => partId(e) === from.parts[i].id));
+    const left = i => from.parts[i].subs.filter(s => !(s.words && from.look.names) && !(s.use && from.look.symbols)).map(s => s.part).join();
+    if (at.includes(-1) || from.parts.some((x, i) => x.id !== ids[i]) || job.use.some((i, k) => (plan[at[k]].subs || []).map(s => s.part).join() !== left(i))) throw new Error('the parts of the plan and of the design differ');
+    const { L, bytes } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { hardware: M.hardware, job });
+    const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}.3mf`;
+    await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
+    say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. Open it in Bambu Studio.${L.tip ? ' ' + L.tip : ''}`);
+  } catch (e) { console.error(e); say('The file could not be saved. Try again.'); }
+  finally { writing = false; }
+}
+
+// ---------------------------------------------------------------- the setup in the Print tab
+// The automatic settings of a design follow one printer. That is the H3C when there is one: it can print the feet into the bottom panel.
+function lead() {
+  if (J) return;                       // (every cabinet of an arrangement has a printer of its own, see bedFor)
+  const beds = me.rows.map(r => r.bed), to = beds.includes('h3c') ? 'h3c' : beds.includes(G.state.bed) && G.state.chosen ? G.state.bed : beds[0];
+  if (to && (to !== G.state.bed || !G.state.chosen)) { $('xbed').value = to; $('xbed').dispatchEvent(new Event('change')); }
+}
+function leadNote() {
+  const bed = G.state.bed, others = [...new Set(me.rows.map(r => r.bed))].filter(b => b !== bed); if (!others.length) return '';
+  const differs = n => others.some(b => G.look({ ...G.state, bed: b })(n) !== G.value(n)), t = [];
+  if (G.value('feet') && differs('feet_style')) t.push({ printed: 'its rubber feet are printed into the bottom panel', push_in: 'its rubber feet are printed separately', solid: 'its feet are part of the bottom panel, without rubber' }[G.value('feet_style')]);
+  if (differs('joint_marks')) t.push(G.value('joint_marks') === 'color' ? 'the names on the parts are in a second color' : 'the names on the parts are engraved');
+  return t.length ? `The cabinet is set up for the ${nameOf(bed)}: ${t.join(' and ')}.` : '';
+}
+const set = make('details'), rooms = make('div'), narrow = matchMedia('(max-width:860px)');
+set.open = !narrow.matches; narrow.addEventListener('change', () => { set.open = !narrow.matches; });
+function stepper(name, v, lo, hi, change, small = '') { const s = make('div', 'stepper'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', name); UI.stepper(s, name, d => change(v + d))(String(v), small, v <= lo ? 'This is the least' : '', v >= hi ? 'This is the most' : ''); return s; }
+const field = (text, el) => { const l = make('label', 'lb', text); l.append(el); return l; };
+const timeBox = (v, change) => { const i = make('input'); i.type = 'time'; i.value = clock(v); i.addEventListener('change', () => { if (i.value) change(minutes(i.value)); }); return i; };
+function side() {
+  if (!on && !J) return;
+  // the control that was in use stays in use: it is drawn again at the same spot
+  const all = () => [...rooms.querySelectorAll('button,input,select')], had = all().indexOf(document.activeElement), kids = [];
+  const rowsChanged = () => { lead(); send(); }, none = !me.rows.length;
+  if (none) kids.push(make('h3', '', 'Which printers do you have?'), make('p', 'note', 'Start with one. You can add the others then, and you see what prints where and when it is done.')); else kids.push(make('h3', '', 'My printers'));
+  for (const r of me.rows) {
+    const d = make('div', 'pr'), top = make('div', 'row'), s = make('select'), three = make('div', 'three'), P = placesOf(r.bed);
+    s.setAttribute('aria-label', 'Printer model'); s.append(...Object.entries(Fit.BEDS).map(([k, b]) => new Option(b.name, k))); s.value = r.bed;
+    s.addEventListener('change', () => { if (r.name === nameOf(r.bed)) r.name = nameOf(s.value); r.bed = s.value; r.places = placesOf(r.bed).places; rowsChanged(); });
+    top.append(s);
+    if (me.rows.length > 1) { const x = button('', 'Remove', () => { me.rows = me.rows.filter(q => q !== r); rowsChanged(); }); x.setAttribute('aria-label', `Remove ${r.name}`); top.append(x); }
+    const n = make('input'); n.type = 'text'; n.maxLength = 30; n.value = r.name; n.addEventListener('change', () => { r.name = G.plainText(n.value) || nameOf(r.bed); send(); });
+    const c = make('div'), q = make('div');
+    c.append(make('span', 'lb', 'How many'), stepper(`How many ${r.name}`, r.n, 1, 9, v => { r.n = v; send(); }));
+    q.append(make('span', 'lb', 'Spool places'), stepper(`Spool places of ${r.name}`, r.places, 1, P.most, v => { r.places = v; send(); }, r.places === 1 ? 'no AMS' : ''));
+    three.append(field('Your name for it', n), c, q); d.append(top, three); kids.push(d);
+  }
+  const add = make('select'); add.id = 'addprinter'; add.setAttribute('aria-label', 'Add a printer');
+  add.append(new Option(none ? 'Choose a printer' : '+ Add a printer', ''), ...Object.entries(Fit.BEDS).map(([k, b]) => new Option(b.name, k)));
+  add.addEventListener('change', () => { addRow(add.value); rowsChanged(); }); kids.push(add);
+  if (none) { set.open = true; $('plansum').textContent = 'No printer yet'; rooms.replaceChildren(...kids); return; }        // (the rest has nothing to work with yet)
+  const note = J ? '' : leadNote(); if (note) kids.push(make('p', 'note', note));
+  if (!J) { const cabs = make('div', 'cabs'); cabs.append(make('h3', '', 'How many cabinets?'), stepper('How many cabinets', me.cabinets, 1, 50, v => { me.cabinets = v; send(); })); kids.push(cabs); }
+  const codes = input ? [...new Set(input.parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)]))] : [];
+  if (codes.length) {
+    kids.push(make('h3', '', 'My spools'), make('p', 'note', J ? 'How many you have of the filaments in these cabinets. The plan says how many more to buy.' : 'How many you have of the filaments in this cabinet.'));
+    for (const c of codes) { const f = Filaments.get(c), d = make('div', 'sp'), o = make('i', 'dot'); o.style.setProperty('--c', f.hex); d.append(o, make('span', '', f.label), stepper(`Spools of ${f.label}`, Planner.owned(me, c), 0, J ? 99 : 20, v => { me.spools[c] = v; send(); })); kids.push(d); }
+  }
+  kids.push(make('h3', '', 'When can you change plates?'));
+  const seg = make('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'When can you change plates?');
+  for (const [v, t] of [[null, 'Any time'], [{ from: 480, to: 1320 }, 'Only some hours']]) { const b = button('', t, () => { if (!!me.awake !== !!v) { me.awake = v; send(); } }); b.setAttribute('aria-pressed', String(!!v === !!me.awake)); seg.append(b); }
+  kids.push(seg);
+  if (me.awake) { const d = make('div', 'pair'); d.append(field('From', timeBox(me.awake.from, v => { me.awake = { ...me.awake, from: v }; send(); })), field('To', timeBox(me.awake.to, v => { me.awake = { ...me.awake, to: v }; send(); }))); kids.push(d); }
+  const st = make('div', 'pair'); st.append(field('First plate starts at', timeBox(start, v => { start = v; send(); }))); kids.push(st);
+  rooms.replaceChildren(...kids);
+  const a = all()[had]; if (had >= 0 && a) a.focus({ preventScroll: true });
+  $('plansum').textContent = `${printers().map(p => p.name).join(', ')}. ${J ? '' : `${me.cabinets} cabinet${me.cabinets > 1 ? 's' : ''}. `}${me.awake ? 'Plates changed only some hours.' : 'Plates changed at any time.'}`;
+}
+// one more of a model that is there already only counts
+function addRow(bed) {
+  const r = me.rows.find(r => r.bed === bed);
+  if (r) r.n = Math.min(9, r.n + 1); else me.rows.push({ id: Math.max(0, ...me.rows.map(r => r.id)) + 1, bed, name: nameOf(bed), n: 1, places: placesOf(bed).places });
+}
+
+const shown = () => UI.tab === 'Print';
+function layout() {
+  if (J && seen) { set.classList.toggle('first', !me.rows.length); document.body.classList.remove('planning'); $('planroom').hidden = $('planset').hidden = false; return; }
+  const now = on && shown() && me.rows.length > 0;             // (before there is a printer the picture stays, and the Print tab asks for one)
+  document.body.classList.toggle('several', on); set.classList.toggle('first', !me.rows.length); document.body.classList.toggle('planning', now); $('planroom').hidden = !now; $('planset').hidden = !on;
+  $('oneprinter').setAttribute('aria-pressed', String(!on)); $('several').setAttribute('aria-pressed', String(on));
+  $('h-file').textContent = on ? 'Your print files' : 'Your print file';
+}
+function turn(to) {
+  on = me.open = to;
+  if (to) {
+    if (start === null) start = now();
+    if (!me.rows.length && G.state.chosen) addRow(G.state.bed);
+    side();
+  } else closePlan();
+  keep(); layout(); if (to) work();
+}
+{
+  const s = make('summary'), t = make('span', '', 'Printers and spools'), m = make('span'); m.id = 'plansum'; t.append(m); s.append(t); set.append(s, rooms);
+  $('planset').append(set);
+  const w = make('div'), b = make('progress'), p = make('div'); w.id = 'planwait'; w.setAttribute('role', 'status'); w.append(make('p'), b, button('', 'Stop', e => { if (!J) return; if (J.making) { J.making.user = J.making.stop = true; Engine.stop(); return; } if (e.target.textContent === 'Start over') { J.mem.made = {}; J.mem.done = {}; } planJob(); })); w.hidden = true; b.max = 1; p.id = 'plan'; $('planroom').append(w, p);
+}
+const several = () => { if (on) return; const first = !kept(); turn(true); if (first) set.open = true; };
+$('several').addEventListener('click', several);
+$('oneprinter').addEventListener('click', () => { if (on) turn(false); });
+$('moreprinters').addEventListener('click', () => { UI.show('Print'); several(); $('several').focus(); });
+// the plan has an Undo of its own; the keys mean that one while the plan is on the screen
+addEventListener('keydown', e => {
+  if (!document.body.classList.contains('planning') || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '') || document.querySelector('dialog[open]')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (view) view.undo();
+}, true);
+G.on.tab = () => {
+  if (J) return;
+  if (making && !shown()) { making.stop = true; Engine.stop(); }          // the picture needs the engine now
+  layout(); if (on) { side(); work(); }
+};
+const changed = G.on.changed; let soon = 0;
+G.on.changed = () => { changed(); if (on && !J) { clearTimeout(soon); soon = setTimeout(() => { side(); work(); }, 300); } };
+const ready = G.on.ready; G.on.ready = () => { ready(); if (me.open && !J) turn(true); };
+// ---------------------------------------------------------------- an arrangement of different cabinets
+// PrintPlan.set(job): { id, name, items: [{ id, name, state, qty }], extras: [{ part: 'sbs_key' | 'sbs_tall_key' | 'sbs_plug', qty, id }] }, or null: the design on the screen again
+// PrintPlan.show(true, { setup, plan }): the elements that take the printers and the plan. show(false): they go back, and nothing is worked on.
+// PrintPlan.on.job(s): { phase: 'printers' | 'making' | 'planning' | 'ready' | 'error', text, part: 0..1, plates, printed, minutes, cabinets: [{ id, name, copy, done }] }
+const KEEP = 'gfd-set-', FILE_PLATES = 12, FILE_SIZE = navigator.maxTouchPoints > 1 ? 8e5 : 1.5e6;      // one file: at most this many plates and triangles, so that it opens well and an iPad can make it
+const heardBy = { job: null }, homes = [], soft = { t: 0 }; let seen = false, serial = 0;
+const tell = (phase, text = '', part) => {
+  if (!heardBy.job || !J) return; const res = view && view.result, P = res ? res.printers.flatMap(p => p.plates) : [];
+  try { heardBy.job({ phase, text, part, plates: P.length, printed: P.filter(x => J.mem.done[x.key]).length, minutes: res ? res.minutes : 0, cabinets: res && input.sets ? input.sets.map((s, i) => ({ id: s.item, name: s.name, copy: s.copy, done: res.cabinets[i] ? res.cabinets[i].done : null })) : [] }); } catch (e) { console.error(e); }
+};
+
+// ---- the planner in a worker, one job after the other; what the menu of a spool place asks comes first
+const remote = (() => {
+  let w = null, cur = null, line = [], n = 0, held = false, broken = false;
+  const next = () => { if (held || cur || !line.length) return; cur = line.shift(); start1(cur); };
+  function start1(j) {
+    if (!w && !broken) try {
+      w = new Worker(document.querySelector('script[src*="planner.js"]').src);
+      w.onmessage = ({ data: m }) => { const j = cur; if (!j || m.id !== j.id) return; if (m.progress !== undefined) j.progress = m.progress; if (m.first) j.first = m.first; if (m.error) { console.error(m.error); j.error = m.error; } if (m.done !== undefined) j.done = m.done; if (m.done !== undefined || m.error) { cur = null; next(); } };
+      w.onerror = e => { console.error(e.message || 'the planner could not start'); w = null; broken = true; if (cur) start1(cur); };
+    } catch (e) { broken = true; }
+    if (w) { w.postMessage({ id: j.id, kind: j.kind, input: j.input, from: j.from, res: j.res, at: j.at }); return; }
+    // (no worker: in the page, in small steps)
+    const s = j.kind === 'search' ? Planner.search(j.input, j.from ? { from: j.from } : {}) : j.kind === 'suggest' ? Planner.suggest(j.input, j.res) : { step: () => true, list: () => Planner.effects(j.input, j.res, j.at) };
+    const go = () => { if (cur !== j) return; try { const end = s.step(12) || j.enough; if (end) { j.done = j.kind === 'search' ? s.result() : s.list(); cur = null; next(); return; } j.progress = s.progress || 0; if (j.kind === 'search' && !j.first) j.first = s.result(); } catch (e) { console.error(e); j.error = String(e); cur = null; next(); return; } setTimeout(go, 0); };
+    go();
+  }
+  const add = (j, urgent) => {
+    Object.assign(j, { id: ++n, progress: 0, first: null, done: undefined, step() { if (j.error) throw new Error(j.error); return j.done !== undefined; }, result: () => j.done || j.first, list: () => j.done,
+      stop() { line = line.filter(x => x !== j); if (cur === j) { if (w) w.postMessage({ stop: j.id }); cur = null; next(); } }, take() { j.enough = true; if (cur === j && w) w.postMessage({ take: j.id }); } });
+    if (urgent && cur) { const c = cur; if (w) w.postMessage({ stop: c.id }); cur = null; line.unshift(j, c); } else if (urgent) line.unshift(j); else line.push(j);
+    next(); return j;
+  };
+  return { search: (input, from) => add({ kind: 'search', input, from }), suggest: (input, res) => add({ kind: 'suggest', input, res }), effects: (input, res, at) => add({ kind: 'effects', input, res, at }, true),
+    hold(v) { held = v; if (v && cur) { line.unshift(cur); cur = null; if (w) { w.terminate(); w = null; } } else if (!v) next(); }, end() { line = []; cur = null; if (w) { w.terminate(); w = null; } } };
+})();
+
+// ---- the parts
+// the printer a cabinet is set up for: one that can print rubber feet into the bottom, else its own, else the first one that is big enough
+function bedFor(state) {
+  const has = [...new Set(me.rows.map(r => r.bed))], order = [...new Set(['h3c', state.bed, ...has])].filter(b => has.includes(b));
+  const big = bed => { const get = G.valueOf({ ...state, bed }), s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')); return [s.panel, s.back, s.side, ...(s.one ? [s.one] : [])].every(x => Fit.fits(Fit.BEDS[bed], x)); };
+  return order.find(big) || order[0];
+}
+const valuesOf = (st, over) => { const get = G.valueOf(st); return { ...Object.fromEntries(G.params.map(p => [p.name, get(p.name)])), sbs_tall: false, ...over }; };
+const NAMES = { sbs_key: 'JOINING KEY', sbs_tall_key: 'TALL JOINING KEY', sbs_plug: 'JOINING PLUG' };
+// what one item needs: { st, over, plan, key }; over: settings that differ from its own
+function entriesOf(job, src, look) {
+  const item = job.items.find(i => i.id === src.item), bed = bedFor(item.state), st = { ...item.state, bed, join: false };
+  const over = { ...(src.extra ? { sbs_enable: true } : {}), ...(look ? lookSettings(look, G.valueOf(st)) : {}) }, v = valuesOf(st, over);
+  const plan = src.extra ? [{ part: src.extra, drawer: 0, qty: src.qty, name: NAMES[src.extra] || src.extra }] : Plater.partsPlan(v, { paint: st.paint, bed });
+  return { st, over, plan, key: JSON.stringify([src.extra || '', G.params.filter(p => Labels.of(p).group !== 'view').map(p => v[p.name]), plan.map(e => [partId(e), (e.subs || []).map(s => s.part)])]) };
+}
+// The meshes: only as many as fit in this budget (triangles) stay; the others are made again for a file
+const meshes = new Map(), KEEP_TRIANGLES = navigator.maxTouchPoints > 1 ? 2e6 : 6e6; let held = 0;
+const weight = m => m.T.length / 3 + (m.subs || []).reduce((a, s) => a + s.T.length / 3, 0);
+function stow(k, m) { if (meshes.has(k)) return; meshes.set(k, m); held += weight(m); for (const [q, x] of meshes) { if (held <= KEEP_TRIANGLES || q === k) break; meshes.delete(q); held -= weight(x); } }
+const kinds = new Map();               // key of entriesOf -> [{ w, d, feat, tri, form }] and the hardware
+// Numbers that describe a shape and do not depend on how it is cut into triangles: two parts with the same ones are the same part
+function form(m) {
+  const V = m.V, T = m.T, o = new Float64Array(15);
+  for (let i = 0; i < T.length; i += 3) {
+    const a = 3 * T[i], b = 3 * T[i + 1], c = 3 * T[i + 2], ax = V[a], ay = V[a + 1], az = V[a + 2], bx = V[b], by = V[b + 1], bz = V[b + 2], cx = V[c], cy = V[c + 1], cz = V[c + 2];
+    const v = (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6, x = ax + bx + cx, y = ay + by + cy, z = az + bz + cz;
+    const s = Math.hypot((by - ay) * (cz - az) - (bz - az) * (cy - ay), (bz - az) * (cx - ax) - (bx - ax) * (cz - az), (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
+    o[0] += v; o[1] += s; o[2] += v * x / 4; o[3] += v * y / 4; o[4] += v * z / 4;
+    o[5] += v * (ax * ax + bx * bx + cx * cx + x * x) / 20; o[6] += v * (ay * ay + by * by + cy * cy + y * y) / 20; o[7] += v * (az * az + bz * bz + cz * cz + z * z) / 20;
+    o[8] += v * (ax * ay + bx * by + cx * cy + x * y) / 20; o[9] += v * (ay * az + by * bz + cy * cz + y * z) / 20; o[10] += v * (ax * az + bx * bz + cx * cz + x * z) / 20;
+    o[11] += s * x / 3; o[12] += s * y / 3; o[13] += s * z / 3; o[14] += s * z * z / 9;
+  }
+  return [...m.size, ...o];
+}
+// as lengths: moments are compared relative to the size of the part, to a few thousandths of a millimeter
+function alike(a, b) {
+  if (a.length !== b.length) return false;
+  for (let n = 0; n < a.length; n += 18) {
+    const R = Math.hypot(a[n], a[n + 1], a[n + 2]) / 2 + 1, vol = Math.abs(a[n + 3]) + 1, area = a[n + 4] + 1, near = (i, s) => Math.abs(a[n + i] - b[n + i]) <= s;
+    if (![0, 1, 2].every(i => near(i, 0.01)) || !near(3, Math.min(2e-5 * vol, 0.4)) || !near(4, 1e-4 * area) || ![5, 6, 7].every(i => near(i, 2e-5 * vol * R)) || ![8, 9, 10, 11, 12, 13].every(i => near(i, 4e-5 * vol * R * R)) || ![14, 15, 16].every(i => near(i, 1e-4 * area * R)) || !near(17, 2e-4 * area * R * R)) return false;
+  }
+  return true;
+}
+const hash = t => { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 0x01000193); b = Math.imul(b ^ t.charCodeAt(i), 0x85ebca6b) ^ b >>> 13; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+// makes what is missing of this item's parts; pick: only these entries
+async function makeOf(E, pick, say, stopped) {
+  const need = E.plan.filter(e => pick(e) && !meshes.has(E.key + partId(e))); if (!need.length) return;
+  const m = await G.makeParts(need, E.over, (i, e) => say(i, need.length, e), stopped, E.st);
+  need.forEach((e, i) => stow(E.key + partId(e), m.meshes[i])); return m;
+}
+// the parts of all cabinets for the planner: the same part of several cabinets is one entry. sets: one for each cabinet, and one for the loose keys
+function gather(job, all) {
+  const parts = [], sets = [], twins = new Map(); for (const i of job.items) twins.set(i.name, (twins.get(i.name) || 0) + 1);
+  const seen = new Map(), names = new Map(job.items.map(i => { const n = (seen.get(i.name) || 0) + 1; seen.set(i.name, n); return [i.id, twins.get(i.name) > 1 ? `${i.name} (${n})` : i.name]; }));
+  for (const { src, E, K } of all) {
+    const code = JSON.stringify(G.onBack(E.st) || '');      // what stands on the outside of the back: another code is another part
+    const fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(E.st.paint, o.k, o.what, E.st.bed); }, need = {};
+    E.plan.forEach((e, i) => {
+      const k = K.parts[i], x = { name: e.name, w: k.w, d: k.d, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
+      const sign = JSON.stringify([e.part, e.name, e.settings, x.body, x.subs, ...(e.part === 'cabinet_back' ? [code] : [])]); let p = parts.find(q => q.sign === sign && alike(q.form, k.form));
+      if (!p) {
+        let id = partId(e) + '-' + hash(sign + k.form.slice(0, 5).map(v => Math.round(v)).join()); while (parts.some(q => q.id === id)) id += 'x';
+        parts.push(p = { id, ...x, qty: 0, feat: k.feat, tri: k.tri, from: { ...src, part: partId(e) }, sign, form: k.form, base: e.name, of: [] });
+      }
+      need[p.id] = (need[p.id] || 0) + e.qty; p.qty += e.qty * (src.extra ? 1 : job.items.find(i => i.id === src.item).qty); const o = src.extra ? '' : names.get(src.item); if (!p.of.includes(o)) p.of.push(o);
+    });
+    if (src.extra) { let s = sets.find(s => s.loose); if (!s) sets.push(s = { item: '', name: 'Joining keys', copy: 1, of: 1, loose: true, need: {} }); for (const id in need) s.need[id] = (s.need[id] || 0) + need[id]; }
+    else { const n = job.items.find(i => i.id === src.item).qty; for (let c = 1; c <= n; c++) sets.push({ item: src.item, name: names.get(src.item), copy: c, of: n, need: { ...need } }); }
+  }
+  // parts with the same name that are not the same: with the name of their cabinet
+  const by = new Map(); for (const p of parts) (by.get(p.base) || by.set(p.base, []).get(p.base)).push(p);
+  for (const l of by.values()) if (l.length > 1) for (const p of l) {
+    const short = p.of.length > 3 ? `${p.of.slice(0, 2).join(', ')} and ${p.of.length - 2} more` : p.of.join(', '), clear = l.every(q => q === p || q.of.length < 4 || q.of.slice(0, 2).join() !== p.of.slice(0, 2).join()), who = clear ? short : p.of.join(', '), [, head, tail] = /^([^(+]+?)( *[(+].*)?$/.exec(p.base) || [0, p.base, ''];
+    if (who) p.name = /^ *\(/.test(tail || '') ? `${head} (${who}, ${tail.trim().slice(1)}` : `${head} (${who})${tail || ''}`;
+  }
+  return { parts: parts.map(({ sign, form, base, of, ...p }) => p), sets };
+}
+// less what is printed already: the first cabinets in the list get those parts
+function restOf(parts) {
+  const left = { ...J.mem.made }, sets = J.sets.map(s => { const need = {}; for (const [id, q] of Object.entries(s.need)) { const have = Math.min(q, left[id] || 0); if (have) left[id] -= have; if (q > have) need[id] = q - have; } return { ...s, need }; }).filter(s => Object.keys(s.need).length);
+  const want = {}; for (const s of sets) for (const id in s.need) want[id] = (want[id] || 0) + s.need[id];
+  return { cabinets: 1, sets, parts: J.parts.filter(p => want[p.id]).map(p => ({ ...p, qty: want[p.id] })) };
+}
+const lookOf = l => l && (l.names || l.symbols) ? l : null;
+
+// ---- the plan
+const signOf = job => hash(JSON.stringify([job.items.map(i => { const s = { ...i.state }; for (const k of ['name', 'join', 'preset', 'shelf', 'told', 'chosen']) delete s[k]; return [i.id, i.name, i.qty, bedFor(i.state), s]; }), job.extras]));
+const slotOf = job => KEEP + hash(String(job.id === undefined ? job.name : job.id));
+function readJob(job) { try { const o = JSON.parse(localStorage.getItem(slotOf(job)) || 'null'); return o && o.v === 1 ? o : null; } catch (_) { return null; } }
+// kept on this device: the plan with the parts it is for, so that it is there at once next time, and which plates are printed
+function saveJob() {
+  if (!J) return; const k = slotOf(J.job), known = view && input && input.sets && view.known, o = { v: 1, at: Date.now(), sign: J.sign, mem: J.mem, parts: J.parts, sets: J.sets, ...(known ? { input, known } : {}) };
+  if (!J.parts && !Object.keys(J.mem.done).length && !Object.keys(J.mem.made).length) return;
+  for (const t of [o, { ...o, known: known && { res: known.res, others: [], sug: known.sug } }]) { try { localStorage.setItem(k, JSON.stringify(t)); return; } catch (_) { /* full: without the oldest of the others */
+    try { const old = Object.keys(localStorage).filter(x => x.startsWith(KEEP) && x !== k).map(x => ({ x, at: (JSON.parse(localStorage.getItem(x) || '{}') || {}).at || 0 })).sort((a, b) => a.at - b.at); while (old.length) { localStorage.removeItem(old.shift().x); try { localStorage.setItem(k, JSON.stringify(t)); return; } catch (_) { /* go on */ } } } catch (_) { return; } } }
+}
+function setJob(job) {
+  clearTimeout(soft.t);
+  if (!job || !job.items || !job.items.some(i => i.qty > 0)) { if (J) { saveJob(); drop(); J = null; input = null; if (!seen) { layout(); if (on) { side(); work(); } } else { wait(''); $('plan').hidden = true; } } return; }
+  const next = copy({ id: job.id, name: job.name || 'Print plan', items: job.items.filter(i => i.qty > 0), extras: (job.extras || []).filter(x => x.qty > 0) }), same = J && slotOf(J.job) === slotOf(next);
+  if (same && JSON.stringify(J.job) === JSON.stringify(next)) return;
+  if (!same) { if (J) saveJob(); else if (making) { making.stop = true; Engine.stop(); } drop(); const was = readJob(next); J = { job: next, mem: { goal: '', work: {}, done: {}, made: {}, ...((was || {}).mem || {}) }, parts: null, sets: null, sign: '', was }; input = null; }
+  else {                                // changed: what is printed stays printed, the rest is planned again
+    if (view && input && Object.keys(J.mem.done).length) fold(input, view.result);
+    J.job = next;
+  }
+  if (seen) soft.t = setTimeout(planJob, 300);
+}
+function drop() { serial++; if (J && J.making) { J.making.stop = true; Engine.stop(); } remote.end(); closePlan(); wait(''); }
+function show(to, at) {
+  if (to) {
+    if (!homes.length) for (const id of ['planset', 'planroom']) { const mark = document.createComment(id); $(id).before(mark); homes.push([id, mark]); }
+    if (at && at.setup && $('planset').parentNode !== at.setup) at.setup.append($('planset')); if (at && at.plan && $('planroom').parentNode !== at.plan) at.plan.append($('planroom'));
+    const had = seen; seen = true; if (start === null) start = now(); if (!me.rows.length && G.state.chosen) { addRow(G.state.bed); keep(); }
+    if (!J) return; if (!had) closeOwn(); layout(); side(); remote.hold(false); clearTimeout(soft.t); soft.t = setTimeout(planJob, had ? 300 : 0);
+  } else if (seen) {
+    seen = false; clearTimeout(soft.t); saveJob(); if (J && J.making) { J.making.stop = true; Engine.stop(); } remote.hold(true);
+    for (const [id, mark] of homes) mark.after($(id)); if (J) { $('planroom').hidden = $('planset').hidden = true; } else { layout(); if (on) { side(); work(); } }
+  }
+}
+function closeOwn() { if (view && !(input && input.sets)) closePlan(); }
+// printed plates of the plan on the screen become parts that are there
+function fold(from, res) {
+  const made = { ...J.mem.made }; for (const p of res ? res.printers : []) for (const x of p.plates) if (J.mem.done[x.key]) for (const e of x.parts) made[e.id] = (made[e.id] || 0) + e.qty;
+  J.mem.made = made; J.mem.done = {}; start = now(); return made;
+}
+const ticks = { has: k => !!J.mem.done[k], set(keys, v) { for (const k of keys) if (v) J.mem.done[k] = 1; else delete J.mem.done[k]; saveJob(); tell('ready'); } };
+// a printer's plates in files
+function chunks(p, from) {
+  const tri = new Map(from.parts.map(e => [e.id, e.tri || 0])), out = []; let a = 0, w = 0;
+  p.plates.forEach((x, i) => { const t = x.parts.reduce((s, e) => s + e.qty * tri.get(e.id), 0); if (i > a && (i - a >= FILE_PLATES || w + t > FILE_SIZE)) { out.push({ from: a, to: i }); a = i; w = 0; } w += t; });
+  if (p.plates.length) out.push({ from: a, to: p.plates.length });
+  return out;
+}
+const again = () => ({ ...compose(J.parts), start });
+async function planJob() {
+  if (!J || !seen) return;
+  if (!me.rows.length) { closePlan(); side(); tell('printers'); return; }
+  if (G.engine === 'loading') { wait('Getting ready…'); soft.t = setTimeout(planJob, 300); return; }
+  const job = J.job, sign = signOf(job), was = J.was; J.was = null;
+  if (was && was.sign === sign && was.parts && !J.parts) {                    // from last time
+    J.parts = was.parts; J.sets = was.sets; J.sign = sign;
+    if (was.known && was.input) {
+      const going = Object.keys(J.mem.done).length > 0; if (going) start = was.input.start; const next = again();
+      if (same(next, was.input) && (going || !me.awake)) { if (!going) was.known.res.start = start; else next.start = was.input.start; openView(next, was.known); return; }
+      // other printers or spools than then: what is printed counts, the rest is planned again
+      if (going) fold(was.input, was.known.res);
+    }
+  }
+  if (J.sign !== sign || !J.parts) {
+    if (J.making) { if (J.making.sign === sign) return; J.making.stop = true; Engine.stop(); while (J && J.making) await new Promise(r => setTimeout(r, 50)); if (!J || J.job !== job || !seen) return; }
+    const mine = J.making = { sign, stop: false }, stopped = () => mine.stop; if (!view) wait('Getting ready…'); remote.hold(true);
+    let bad = null;
+    try {
+      const srcs = [...job.items.map(i => ({ item: i.id })), ...job.extras.map(x => ({ item: job.items.some(i => i.id === x.id) ? x.id : job.items[0].id, extra: x.part, qty: x.qty }))], all = [];
+      for (const src of srcs) all.push({ src, E: entriesOf(job, src) });
+      const todo = [...new Map(all.filter(x => !kinds.has(x.E.key)).map(x => [x.E.key, x])).values()], total = todo.reduce((a, x) => a + x.E.plan.length, 0); let before = 0, k = 0;
+      for (const { E, src } of todo) {
+        const name = src.extra ? 'the keys' : job.items.find(i => i.id === src.item).name; k++;
+        bad = name; const parts = [], text = i => `Making the parts to see how long they take. ${name}: part ${i} of ${E.plan.length}${todo.length > 1 ? ` (${k} of ${todo.length} different cabinets)` : ''}`;
+        const m = await G.makeParts(E.plan, E.over, i => { const s = (before + i) / total; view ? tell('making', text(i + 1), s) : wait(text(i + 1), s, true); tell('making', text(i + 1), s); }, stopped, E.st);
+        for (let i = 0; i < E.plan.length; i++) {
+          const x = m.meshes[i], e = E.plan[i]; parts.push({ w: x.size[0], d: x.size[1], tri: weight(x), form: [x, ...x.subs].flatMap(form), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes }) });
+          stow(E.key + partId(e), x); await new Promise(r => setTimeout(r, 0)); if (mine.stop) throw new Error('cancelled');
+        }
+        kinds.set(E.key, { parts, hardware: m.hardware }); if (kinds.size > 60) kinds.delete(kinds.keys().next().value); before += E.plan.length;
+      }
+      if (mine.stop) throw new Error('cancelled');
+      Object.assign(J, gather(job, all.map(x => ({ ...x, K: kinds.get(x.E.key) })))); J.sign = sign;
+    } catch (e) {
+      if (J) J.making = null;
+      if (e.message !== 'cancelled') { console.error(e); closePlan(); wait(`The parts of ${bad || 'these cabinets'} cannot be made here with their settings.`); tell('error', $('planwait').querySelector('p').textContent); }
+      else if (mine.user) { wait('Stopped. Nothing is planned yet.', undefined, 'Go on'); }
+      remote.hold(!seen); return;
+    }
+    J.making = null; remote.hold(!seen); if (!seen) { saveJob(); return; }
+  }
+  const next = again(); if (view && same(next, input)) { side(); return; }
+  if (view && Object.keys(J.mem.done).length) { fold(input, view.result); openView(again()); return; }
+  openView(next);
+}
+const same = (a, b) => { const k = o => JSON.stringify(Object.entries({ ...o, start: me.awake ? o.start : 0, setup: 0 }).filter(e => e[1] !== undefined).sort((x, y) => x[0] < y[0] ? -1 : 1)); return k(a) === k(b); };
+function openView(next, known) {
+  input = next; wait('');
+  if (!next.parts.length) { closePlan(); $('plan').hidden = true; wait('Everything is printed.', undefined, 'Start over'); tell('ready'); return; }
+  if (view) view.set(input);
+  else view = PlanView.mount($('plan'), { input, look: {}, get title() { return J ? J.job.name : 'Print plan'; }, onInput: heard, onFile: file, onKnown: saveJob, noFiles: () => Host.files === null,
+    many: { ...remote, known, ticks, files: chunks, writing: () => writing ? file.at : '', cancel: () => { file.stop = true; Engine.stop(); }, started: () => !!J && Object.keys(J.mem.done).length > 0, made: i => Object.values((i.setup || {}).made || {}).reduce((a, n) => a + n, 0),
+      // printed plates out of a new input; everything there is to print again
+      before(next, res) { const made = fold(input, res), x = restOf(); return { ...next, ...x, start, setup: { ...next.setup, made } }; },
+      forget(next) { J.mem.made = {}; J.mem.done = {}; start = now(); return { ...next, ...restOf(), start, setup: { ...next.setup, made: {} } }; } } });
+  side(); watch(++serial);
+}
+// tells the page how far it is, and keeps the plan when it is there
+function watch(mine) {
+  if (mine !== serial || !J || !view) return;
+  const r = view.running, b = view.busy; if (seen) { if (r || !view.result) tell('planning', 'Working out the plan', r ? r.progress : 0); else if (watch.had !== view.result) { watch.had = view.result; saveJob(); tell('ready'); } }
+  setTimeout(watch, b ? 300 : 1000, mine);
+}
+// ---- one file with some plates of one printer
+async function fileOf(id, res, from, say, part = 0) {
+  writing = true; file.at = id + part; file.stop = false;
+  try {
+    if (!await G.savable(say)) { say('This device cannot save files.'); return; }
+    const p = from.printers.find(q => q.id === id), q = res.printers.find(q => q.id === id), F = chunks(q, from), f = F[part], job = Planner.file(from, res, id, [f.from, f.to]), look = lookOf(from.look), here = J.job, stopped = () => file.stop;
+    const plan = [], M = [], hardware = [], groups = new Map(); let n = 0;
+    job.use.forEach((i, k) => { const s = from.parts[i].from, g = JSON.stringify([s.item, s.extra]); (groups.get(g) || groups.set(g, []).get(g)).push({ i, k, s }); });
+    for (const l of groups.values()) {
+      const E = entriesOf(here, l[0].s, look), m = await makeOf(E, e => l.some(x => x.s.part === partId(e)), (i, c) => say(`Making the parts: ${n + i + 1} of ${job.use.length}`), stopped);
+      if (m) hardware.push(...m.hardware); n += l.length;
+      for (const { i, k, s } of l) {
+        const e = E.plan.find(e => partId(e) === s.part), x = from.parts[i], subs = x.subs.map((s, j) => ({ s, j })).filter(({ s }) => !(s.words && from.look.names) && !(s.use && from.look.symbols)), mesh = meshes.get(E.key + s.part);
+        if (!e || !mesh || (e.subs || []).map(s => s.part).join() !== subs.map(o => o.s.part).join()) throw new Error('the parts of the plan and of the cabinets differ');
+        plan[k] = { ...e, name: x.name, qty: job.qty[k] }; M[k] = mesh; job.parts[k] = { ...job.parts[k], subs: subs.map(o => job.parts[k].subs[o.j]) };
+      }
+    }
+    say('Making the file…'); await new Promise(r => setTimeout(r, 30));
+    const { L, bytes } = await G.write3mf(plan, M, p.bed, { hardware: [...new Set(hardware)], job, stream: true, title: here.name, description: `Plates ${f.from + 1} to ${f.to} of ${q.plates.length} for ${p.name}, from the print plan ${here.name}.` });
+    if (file.stop) throw new Error('cancelled');
+    const name = `${G.fileName(here.name) || 'cabinets'}_${G.fileName(p.name) || 'printer'}${F.length > 1 ? f.to > f.from + 1 ? `_plates_${f.from + 1}-${f.to}` : `_plate_${f.to}` : ''}.3mf`;
+    await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
+    writing = false; say(`Saved ${name}, ${(bytes.size / 1e6 || bytes.length / 1e6).toFixed(0)} MB. Open it in Bambu Studio.${L.tip ? ' ' + L.tip : ''}`);
+  } catch (e) { writing = false; if (e.message === 'cancelled' || file.stop) say('Cancelled.'); else { console.error(e); say('The file could not be saved. Try again.'); } }
+  finally { writing = false; }
+}
+Host.filesKnown.then(() => { if (view) view.redraw(); });
+window.PrintPlan = { turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
+  set: setJob, show, on: heardBy, get job() { return J && J.job; } };
+}

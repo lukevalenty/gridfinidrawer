@@ -1,0 +1,264 @@
+// Draws the steps of instructions.js: line art over the parts' own colors, what is there already faded, straight views without perspective.
+// One layout for the screen and for paper: card() puts the number, the parts, the picture and the close-ups into any rectangle, through a painter
+// that is either a 2D canvas or a PDF page (instructions_pdf.js).
+(function (root) {
+'use strict';
+const I = root.Instructions, INK = '#16181c', PAPER = '#ffffff', RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------------------------------------------------------------- pictures
+// Two passes. First every visible point's color, direction (normal), piece number and depth; then lines where the piece, the direction or the depth jumps.
+const VERT = `out vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const FRAG = `precision highp float; in vec3 vN; uniform vec3 uColor; uniform float uId, uNew; layout(location=0) out vec4 oColor; layout(location=1) out vec4 oInfo;
+void main(){ vec3 n = normalize(vN); float l = clamp(dot(n, normalize(vec3(-0.35, 0.75, 0.55))), 0.0, 1.0), f = clamp(n.z, 0.0, 1.0), lum = dot(uColor, vec3(0.3, 0.59, 0.11));
+  vec3 c = mix(uColor, vec3(1.0), 0.17 * (1.0 - lum) * (1.0 - lum)); c = c * (0.76 + 0.17 * l + 0.05 * f) + 0.05 * l * (1.0 - lum);
+  if (uNew < 0.5) c = mix(vec3(0.935, 0.94, 0.95) * (0.9 + 0.1 * l + 0.02 * f), c, 0.2);
+  oColor = vec4(c, 1.0); oInfo = vec4(n.xy * 0.5 + 0.5, uId, uNew < 0.5 ? 0.5 : 1.0); }`;
+const POST = `precision highp float; uniform sampler2D tColor, tInfo, tDepth; uniform vec2 uTexel; uniform float uSS, uRange, uMm, uSil, uCrease; in vec2 vUv; out vec4 o;
+vec3 nrm(vec4 i){ vec2 q = i.xy * 2.0 - 1.0; return vec3(q, sqrt(max(0.0, 1.0 - dot(q, q)))); }
+vec4 one(vec2 uv){
+  vec4 c = texture(tColor, uv), i = texture(tInfo, uv); float d = texture(tDepth, uv).r * uRange; bool bg = c.a < 0.5; vec3 n = nrm(i); if (bg) c = vec4(1.0);
+  float sil = 0.0, silNew = 0.0, cr = 0.0;
+  for (int k = 0; k < 4; k++) { float a = 0.7854 * float(k); vec2 v = vec2(cos(a), sin(a)) * uTexel; float dd[2];
+    for (int s = 0; s < 2; s++) { vec2 w = s == 0 ? v : -v; vec4 ii = texture(tInfo, uv + w * uSil); float ca = texture(tColor, uv + w * uSil).a; bool b2 = ca < 0.5;
+      if (bg != b2 || (!bg && abs(ii.z - i.z) > 0.002)) { sil = 1.0; silNew = max(silNew, max(bg ? 0.0 : i.w, b2 ? 0.0 : ii.w)); }
+      vec4 i3 = texture(tInfo, uv + w * uCrease); float d3 = texture(tDepth, uv + w * uCrease).r * uRange; bool same = !bg && texture(tColor, uv + w * uCrease).a > 0.5 && abs(i3.z - i.z) < 0.002; dd[s] = same ? d3 : d;
+      if (same && dot(nrm(i3), n) < 0.86) cr = 1.0; }
+    if (!bg && abs(dd[0] + dd[1] - 2.0 * d) > max(0.7, 5.0 * uMm * uCrease) / max(n.z, 0.12)) cr = 1.0; }
+  float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11)); vec3 col = c.rgb;
+  if (sil > 0.5) return vec4(mix(col, silNew > 0.75 ? vec3(0.07, 0.075, 0.09) : vec3(0.5, 0.52, 0.56), silNew > 0.75 ? 1.0 : 0.85), 1.0);
+  if (cr > 0.5) { if (i.w > 0.75) col = lum < 0.42 ? mix(col, vec3(1.0), 0.42) : mix(col, vec3(0.07, 0.075, 0.09), 0.72); else col = mix(col, vec3(0.55, 0.57, 0.62), 0.62); }
+  return vec4(col, 1.0); }
+void main(){ vec4 s = vec4(0.0); int k = int(uSS + 0.5); for (int y = 0; y < k; y++) for (int x = 0; x < k; x++) s += one(vUv + (vec2(float(x), float(y)) - 0.5 * (uSS - 1.0)) * uTexel); o = s / (uSS * uSS); }`;
+
+class Pictures {
+  constructor(design, kit) {
+    const T = root.THREE, r = this.renderer = new T.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+    r.outputEncoding = T.LinearEncoding; r.toneMapping = T.NoToneMapping; r.autoClear = false; r.setPixelRatio(1);
+    this.d = design; this.kit = kit; this.geo = new Map(); this.mats = [];
+    this.scene = new T.Scene(); this.scene.matrixWorldAutoUpdate = true; this.world = new T.Group(); this.scene.add(this.world);
+    this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.cam.up.set(0, 0, 1);
+    this.postMat = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'out vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: POST, depthTest: false, depthWrite: false,
+      uniforms: { tColor: { value: null }, tInfo: { value: null }, tDepth: { value: null }, uTexel: { value: new T.Vector2() }, uSS: { value: 1 }, uRange: { value: 1 }, uMm: { value: 1 }, uSil: { value: 1 }, uCrease: { value: 1 } } });
+    this.quad = new T.Scene(); this.quad.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.postMat)); this.flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.maxSize = Math.min(r.capabilities.maxTextureSize, 4096);
+  }
+  color(piece, what) { return root.Paint.color(this.d.paint, piece.paint, what, this.d.bed); }
+  geometry(id) {
+    if (!this.geo.has(id)) {
+      const T = root.THREE, m = this.kit.mesh.get(id), g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(m.position, 3)); g.setAttribute('normal', new T.BufferAttribute(m.normal, 4, true)); g.setIndex(new T.BufferAttribute(m.index, 1));
+      this.geo.set(id, g);
+    }
+    return this.geo.get(id);
+  }
+  material(hex, id, fresh) {
+    const T = root.THREE, c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    let m = this.mats.find(x => !x.used);
+    if (!m) { m = { used: false, mat: new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { uColor: { value: new T.Vector3() }, uId: { value: 0 }, uNew: { value: 1 } } }) }; this.mats.push(m); }
+    m.used = true; m.mat.uniforms.uColor.value.set(...c); m.mat.uniforms.uId.value = id / 255; m.mat.uniforms.uNew.value = fresh ? 1 : 0; m.mat.uniformsNeedUpdate = true;
+    return m.mat;
+  }
+  // step: what to show. Returns the groups that move, so that the viewer can put them anywhere on their way.
+  load(step) {
+    const T = root.THREE; this.world.clear(); for (const m of this.mats) m.used = false;
+    this.world.rotation.set(step.turned === 'over' ? Math.PI : step.turned === 'back' ? -Math.PI / 2 : 0, 0, 0); this.world.updateMatrixWorld(true);
+    let id = 0;
+    const put = (p, into, fresh) => {
+      id = id % 254 + 1;
+      for (const [mesh, what] of [[p.mesh, 'body'], ...p.inks.map(i => [i, /\.use$/.test(i) ? 'use' : 'text'])]) { const m = new T.Mesh(this.geometry(mesh), this.material(this.color(p, what), id, fresh)); m.position.set(...p.at); m.frustumCulled = false; into.add(m); }
+    };
+    for (const p of step.done || []) put(p, this.world, !!step.bright); for (const p of step.still || []) put(p, this.world, true);
+    this.movers = (step.move || []).map(m => { const g = new T.Group(); g.matrixAutoUpdate = false; for (const p of m.pieces) put(p, g, !m.old); this.world.add(g); return { m, g }; });
+    this.step = step; this.set(step, null); return this.movers;
+  }
+  // t: null: as on paper; else the time (0 to 1) of the whole movement; movers with a turn of their own go one after the other
+  set(step, t) {
+    const turns = Math.max(0, ...step.move.map(m => m.turn || 0)) + 1;
+    for (const { m, g } of this.movers) { const show = (m.show === undefined ? step.show : m.show) || 0, from = show > 0.9 ? 0 : show, f = t === null ? show : from + (1 - from) * clamp(t * turns - (m.turn || 0), 0, 1); g.matrix.copy(this.matrix(I.pose(m.path, f))); g.matrixWorldNeedsUpdate = true; }
+  }
+  matrix(p) {
+    const T = root.THREE, m = new T.Matrix4().makeTranslation(...p.t);
+    if (p.r) m.multiply(new T.Matrix4().makeTranslation(...p.c)).multiply(new T.Matrix4().makeRotationAxis(new T.Vector3(p.r[0], p.r[1], p.r[2]).normalize(), p.r[3] * RAD)).multiply(new T.Matrix4().makeTranslation(...p.c.map(v => -v)));
+    return m;
+  }
+  // a view: { az, el, at: the middle, px: pixels for a mm }. The corners of all that is to be seen decide size and place.
+  basis(az, el) { const a = az * RAD, e = el * RAD, to = [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)], ri = [Math.cos(a), Math.sin(a), 0], up = [-Math.sin(a) * Math.sin(e), Math.cos(a) * Math.sin(e), Math.cos(e)]; return { to, ri, up }; }
+  corners(step, extra = []) {
+    const T = root.THREE, out = [], v = new T.Vector3(), box = (p, M) => { const g = this.kit.mesh.get(p.mesh).box; for (let i = 0; i < 8; i++) { v.set(g[i & 1][0] + p.at[0], g[i >> 1 & 1][1] + p.at[1], g[i >> 2][2] + p.at[2]); if (M) v.applyMatrix4(M); v.applyMatrix4(this.world.matrixWorld); out.push([v.x, v.y, v.z]); } };
+    for (const p of [...(step.done || []), ...(step.still || [])]) box(p);
+    for (const m of step.move || []) for (const f of [m.show === undefined ? step.show || 0 : m.show, 1]) { const M = this.matrix(I.pose(m.path, f)); for (const p of m.pieces) box(p, M); }
+    for (const q of extra) { v.set(...q).applyMatrix4(this.world.matrixWorld); out.push([v.x, v.y, v.z]); }
+    return out;
+  }
+  fit(points, az, el, w, h, pad = 0.05) {
+    const { ri, up, to } = this.basis(az, el), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], lo = [1e9, 1e9], hi = [-1e9, -1e9];
+    for (const p of points) [dot(p, ri), dot(p, up)].forEach((q, i) => { lo[i] = Math.min(lo[i], q); hi[i] = Math.max(hi[i], q); });
+    const cx = (lo[0] + hi[0]) / 2, cy = (lo[1] + hi[1]) / 2, mid = points.reduce((a, p) => a + dot(p, to), 0) / points.length;
+    return { az, el, at: [0, 1, 2].map(i => ri[i] * cx + up[i] * cy + to[i] * mid), px: Math.min(w * (1 - 2 * pad) / (hi[0] - lo[0]), h * (1 - 2 * pad) / (hi[1] - lo[1])), w, h };
+  }
+  look(q, span, cam, w, h) { const v = new root.THREE.Vector3(...q).applyMatrix4(this.world.matrixWorld); return { az: cam[0], el: cam[1], at: [v.x, v.y, v.z], px: Math.min(w, h) / span, w, h }; }
+  // where a point of the cabinet lands in a view, in its pixels
+  spot(q, view) { const v = new root.THREE.Vector3(...q).applyMatrix4(this.world.matrixWorld), { ri, up } = this.basis(view.az, view.el), e = [v.x - view.at[0], v.y - view.at[1], v.z - view.at[2]]; const d = b => e[0] * b[0] + e[1] * b[1] + e[2] * b[2]; return [view.w / 2 + d(ri) * view.px, view.h / 2 - d(up) * view.px]; }
+  // draw into the canvas of this.renderer. dpr: canvas pixels for a pixel of the view; line: line width in view pixels; ss: samples each way
+  draw(view, dpr, line = 1, ss = 2) {
+    const T = root.THREE, r = this.renderer, W = Math.max(1, Math.round(view.w * dpr)), H = Math.max(1, Math.round(view.h * dpr)); while (ss > 1 && Math.max(W, H) * ss > this.maxSize) ss--;
+    if (this.size !== W + 'x' + H) { r.setSize(W, H, false); this.size = W + 'x' + H; }
+    if (!this.rt || this.rt.key !== `${W}x${H}x${ss}`) {
+      if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); }
+      this.rt = new T.WebGLMultipleRenderTargets(W * ss, H * ss, 2); for (const t of this.rt.texture) { t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; }
+      this.rt.depthTexture = new T.DepthTexture(W * ss, H * ss, T.UnsignedIntType); this.rt.key = `${W}x${H}x${ss}`;
+    }
+    const { to } = this.basis(view.az, view.el), R = 4000, c = this.cam, hw = view.w / view.px / 2, hh = view.h / view.px / 2;
+    c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.near = 0; c.far = 2 * R; c.position.set(...view.at.map((v, i) => v + to[i] * R)); c.lookAt(...view.at); c.updateProjectionMatrix();
+    r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(); r.render(this.scene, c);
+    const u = this.postMat.uniforms, k = dpr * ss * line; u.tColor.value = this.rt.texture[0]; u.tInfo.value = this.rt.texture[1]; u.tDepth.value = this.rt.depthTexture; u.uTexel.value.set(1 / (W * ss), 1 / (H * ss)); u.uSS.value = ss; u.uRange.value = 2 * R; u.uMm.value = 1 / (view.px * dpr * ss); u.uSil.value = Math.max(1, 0.95 * k); u.uCrease.value = Math.max(0.75, 0.42 * k);
+    r.setRenderTarget(null); r.render(this.quad, this.flat);
+    return r.domElement;
+  }
+  still(view, dpr, line, ss) { const el = this.draw(view, dpr, line, ss), c = document.createElement('canvas'); c.width = el.width; c.height = el.height; c.getContext('2d').drawImage(el, 0, 0); return c; }
+  // one piece on its own, for the list of parts
+  thumb(piece, w, h, cam, dpr, line) { const s = { id: '', done: [], still: [piece], move: [], show: 0, turned: '' }; this.load(s); return this.still(this.fit(this.corners(s), cam[0], cam[1], w, h, 0.04), dpr, line); }
+  dispose() { for (const g of this.geo.values()) g.dispose(); for (const m of this.mats) m.mat.dispose(); if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); } this.postMat.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss && this.renderer.forceContextLoss(); }
+}
+
+// ---------------------------------------------------------------- arrows: [{ pts: points of the cabinet, thin }], from the ways of the movers
+function arrows(step, kit) {
+  const o = [], sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, f = 1) => a.map((v, i) => v + b[i] * f), len = a => Math.hypot(...a);
+  const many = step.move.some(m => m.turn);
+  for (const m of step.move) {
+    const first = o.length; if (m.noArrow) continue;
+    const box = ps => { const b = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]; for (const p of ps) kit.mesh.get(p.mesh).box.forEach((q, j) => q.forEach((v, i) => { b[0][i] = Math.min(b[0][i], v + p.at[i]); b[1][i] = Math.max(b[1][i], v + p.at[i]); })); return b; };
+    if (m.bent) {                                                // laid down, then pushed along: one arrow with a bend, just in front of the part
+      const b = box(m.pieces), c = [(b[0][0] + b[1][0]) / 2, b[0][1] - 1, (b[0][2] + b[1][2]) / 2], a = m.path[0].t; const s = add(c, a);
+      o.push({ pts: [add(s, sub(m.path[1].t, a), 0.22), add(c, m.path[1].t), add(c, m.path[2].t)] }); continue;
+    }
+    const each = m.each ? m.pieces.map(p => [p]) : [m.pieces], f = m.show === undefined ? step.show : m.show;
+    for (const ps of each) {
+      const b = box(ps), c = b[0].map((v, i) => (v + b[1][i]) / 2);
+      for (let i = 0; i < m.path.length - 1; i++) {
+        const p = m.path[i], q = m.path[i + 1];
+        if (p.r && (!q.r || q.r[3] !== p.r[3])) {              // turning: an arc, drawn along the way of the edge that swings furthest
+          const e = [c[0] + (b[1][0] - b[0][0]) * 0.5 + 9, b[0][1], b[0][2]], pts = [];
+          for (let s = 0; s <= 12; s++) { const a = p.r[3] * (1 - s / 12 * 0.92) * RAD, y = e[1] - p.c[1], z = e[2] - p.c[2]; pts.push([e[0], p.c[1] + y * Math.cos(a) - z * Math.sin(a), p.c[2] + y * Math.sin(a) + z * Math.cos(a)]); }
+          o.push({ pts }); continue;
+        }
+        const from = m.path.length === 2 ? I.pose(m.path, f).t : p.t, v = sub(q.t, from), L = len(v); if (L < 0.5) continue;
+        const d = v.map(x => x / L), ext = Math.abs((b[1][0] - b[0][0]) * d[0]) + Math.abs((b[1][1] - b[0][1]) * d[1]) + Math.abs((b[1][2] - b[0][2]) * d[2]), at = add(c, from);
+        if (m.aside) { const s = add(at, m.aside); o.push({ pts: [s, add(s, v)] }); }
+        else if (m.soft) { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, -L * 0.1), add(s, d, clamp(L * 0.5, 28, 80))] }); }      // pulled: it goes ahead of the part
+        else if (m.behind || (ext > 1.15 * L && ext > 40)) { const s = add(at, d, -ext / 2), k = clamp(0.4 * L, 26, 70); o.push({ pts: [add(s, d, -k - 5), add(s, d, -5)] }); }              // long parts: pushed from behind
+        else { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, L * 0.1), add(s, d, L * 0.86)] }); }
+      }
+    }
+    if (many) for (let i = first; i < o.length; i++) o[i].n = (m.turn || 0) + 1;
+  }
+  return o;
+}
+// all arrows of a step in a view that stands at x, y; where some come first, they carry a small number
+function allArrows(p, pic, step, v, x, y, w, alpha = 1) {
+  for (const a of arrows(step, pic.kit)) {
+    const pts = a.pts.map(q => { const s = pic.spot(q, v); return [x + s[0], y + s[1]]; }); arrow(p, pts, w, alpha);
+    if (a.n) { const [q, r] = pts, l = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, c = [q[0] - (r[0] - q[0]) / l * w * 1.9, q[1] - (r[1] - q[1]) / l * w * 1.9]; p.circle(c[0], c[1], w * 1.95, { fill: INK, stroke: PAPER, lw: w * 0.4, alpha }); p.text(String(a.n), c[0], c[1] + w * 1.0, { size: w * 2.8, bold: true, align: 'center', color: PAPER }); }
+  }
+}
+function arrow(p, pts, w, alpha = 1) {
+  const n = pts.length, h = w * 3.1, L = pts.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0); if (L < w * 2.2) return;
+  const head = Math.min(h, L * 0.6), end = pts[n - 1]; let rest = head, i = n - 1; const cut = pts.slice();
+  while (i > 0) { const a = cut[i - 1], b = cut[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > rest) { cut[i] = [b[0] + (a[0] - b[0]) * rest / l, b[1] + (a[1] - b[1]) * rest / l]; break; } rest -= l; cut.pop(); i--; }
+  const nk = cut[cut.length - 1], dx = end[0] - nk[0], dy = end[1] - nk[1], l = Math.hypot(dx, dy) || 1, u = [dx / l, dy / l], v = [-u[1], u[0]], hw = head * 0.6, tip = [end, [nk[0] + v[0] * hw, nk[1] + v[1] * hw], [nk[0] - v[0] * hw, nk[1] - v[1] * hw]], shaft = [...cut.slice(0, -1), [nk[0] + u[0] * head * 0.15, nk[1] + u[1] * head * 0.15]];
+  p.line(shaft, { stroke: PAPER, lw: w * 1.75, alpha }); p.poly(tip, { fill: PAPER, stroke: PAPER, lw: w * 0.75, alpha }); p.line(shaft, { stroke: INK, lw: w, alpha }); p.poly(tip, { fill: INK, alpha });
+}
+
+// ---------------------------------------------------------------- small signs, drawn in a square of side s at x, y
+const SIGN = {
+  over(p, x, y, s) {                    // turn it over: a plate, and an arrow round it
+    const w = s * 0.055, c = [x + s / 2, y + s * 0.62], arc = []; for (let a = 200; a <= 335; a += 15) arc.push([c[0] + Math.cos(a * RAD) * s * 0.4, c[1] + Math.sin(a * RAD) * s * 0.46]);
+    p.rect(x + s * 0.14, y + s * 0.62, s * 0.72, s * 0.13, { r: s * 0.03, fill: '#dfe2e6', stroke: INK, lw: w * 0.8 }); arrow(p, arc, w);
+  },
+  pad(p, x, y, s, open) {
+    const w = s * 0.09, bw = s * 0.52, bh = s * 0.4, bx = x + (s - bw) / 2 - (open ? s * 0.1 : 0), by = y + s * 0.5, r = bw * 0.33, cx = bx + bw / 2 + (open ? 2 * r : 0), top = y + s * 0.3, pts = [];
+    pts.push([cx - r, open ? by : by]); for (let a = 180; a <= 360; a += 15) pts.push([cx + Math.cos(a * RAD) * r, top + Math.sin(a * RAD) * r]); pts.push([cx + r, open ? by - s * 0.1 : by]);
+    p.line(pts, { stroke: INK, lw: w }); p.rect(bx, by, bw, bh, { r: s * 0.05, fill: INK });
+  },
+  open(p, x, y, s) { SIGN.pad(p, x, y, s, true); }, closed(p, x, y, s) { SIGN.pad(p, x, y, s, false); },
+  out(p, x, y, s) {                     // a drawer comes out
+    const w = s * 0.055; p.rect(x + s * 0.08, y + s * 0.14, s * 0.84, s * 0.42, { r: s * 0.04, stroke: INK, lw: w }); p.rect(x + s * 0.17, y + s * 0.23, s * 0.66, s * 0.24, { r: s * 0.02, fill: '#dfe2e6', stroke: INK, lw: w * 0.7 }); arrow(p, [[x + s / 2, y + s * 0.5], [x + s / 2, y + s * 0.97]], w * 1.5);
+  },
+  pair(p, x, y, s) { for (const i of [0, 1]) { const q = x + s * (0.06 + 0.45 * i); p.rect(q, y + s * 0.25, s * 0.43, s * 0.55, { r: s * 0.03, fill: '#dfe2e6', stroke: INK, lw: s * 0.05 }); for (const j of [1, 2]) p.line([[q, y + s * (0.25 + 0.183 * j)], [q + s * 0.43, y + s * (0.25 + 0.183 * j)]], { stroke: INK, lw: s * 0.035 }); } },
+};
+// no tools: a screwdriver and a hammer, crossed out
+function noTools(p, x, y, s) {
+  const c = s / 100, L = (pts, o) => p.line(pts.map(q => [x + q[0] * c, y + q[1] * c]), o), P = (pts, o) => p.poly(pts.map(q => [x + q[0] * c, y + q[1] * c]), o);
+  P([[24, 16], [36, 16], [37, 44], [32, 49], [28, 49], [23, 44]], { fill: '#dfe2e6', stroke: INK, lw: 3 * c }); L([[30, 49], [30, 78]], { stroke: INK, lw: 4.5 * c }); P([[26, 76], [34, 76], [32, 86], [28, 86]], { fill: INK });
+  L([[66, 34], [66, 86]], { stroke: INK, lw: 7 * c }); P([[50, 18], [76, 18], [86, 26], [86, 34], [50, 34]], { fill: '#dfe2e6', stroke: INK, lw: 3 * c });
+  L([[10, 90], [92, 10]], { stroke: PAPER, lw: 11 * c }); L([[10, 90], [92, 10]], { stroke: '#c62828', lw: 6 * c });
+}
+// do this so many times: a loop with the number in it
+function times(p, x, y, s, n) { const pts = []; for (let a = -50; a <= 235; a += 15) pts.push([x + s / 2 + Math.cos(-a * RAD) * s * 0.4, y + s / 2 + Math.sin(-a * RAD) * s * 0.4]); arrow(p, pts.reverse(), s * 0.06); p.text(`${n}×`, x + s / 2 + s * 0.02, y + s / 2 + s * 0.115, { size: s * 0.33, align: 'center', bold: true }); }
+
+// ---------------------------------------------------------------- the layout of one step in w by h
+// o: { text: smallest text, zoom: close-ups wanted }. Returns the places; nothing is drawn yet.
+function layout(p, step, w, h, o) {
+  const u = Math.min(w / 540, h / 385, 1.6), t = Math.max(o.text, 9.2 * u), m = Math.max(8, 10 * u), no = step.no ? Math.max(28, 44 * u) : 0, L = { u, t, m, w, h, no, cells: [] };
+  const numW = step.no ? p.measure(String(step.no), no, true) + 14 * u : 0, signs = [...step.marks.map(k => [k])]; L.sign = Math.max(34, 46 * u);
+  let right = w - m; L.signs = []; for (const [k] of signs.slice().reverse()) { right -= L.sign; L.signs.unshift({ k, x: right, y: m * 0.6 }); right -= 8 * u; }
+  if (step.times) { right -= L.sign * 1.15; L.times = { x: right, y: m * 0.6, s: L.sign * 1.15 }; right -= 8 * u; }
+  // the parts: thumbs with number and name, in as many rows as they need
+  const wide = w > 1.85 * h && step.parts.length > 0, x0 = m + numW, room = wide ? w * 0.36 - x0 : right - x0, base = Math.max(46, 62 * u), n = step.parts.length, place = k => {
+    const th = base * k, cells = []; let x = x0, y = m, row = 0, rows = 1;
+    for (const q of step.parts) { const nw = p.measure(q.name, t * k2, true), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * 2.75; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
+    return { cells, rows, bottom: n ? y + th + t * 2.75 : 0 };
+  }, k2 = 1;
+  let f = 1, a = place(f); while (n && a.bottom > h * (wide ? 0.97 : w > h ? 0.36 : 0.3) && f > 0.55) a = place(f -= 0.08);
+  L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
+  const z = o.zoom ? step.zoom.length : 0; let main = { x: m, y: L.head, w: w - 2 * m, h: h - L.head - m * 0.6 };
+  if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
+  L.zooms = [];
+  if (z) {
+    if (main.w > main.h * 1.05) { const s = Math.min(main.w * 0.32, (main.h - 6 * u * (z - 1)) / z, main.h * 0.72); main.w -= s + 8 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + main.w + 8 * u, y: main.y + (main.h - z * s - (z - 1) * 6 * u) / 2 + i * (s + 6 * u), s }); }
+    else { const s = Math.min(main.h * 0.3, (main.w - 8 * u * (z - 1)) / z, main.w * 0.5); main.h -= s + 6 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + (main.w - z * s - (z - 1) * 8 * u) / 2 + i * (s + 8 * u), y: main.y + main.h + 6 * u, s }); }
+  }
+  if (step.frame && main.h > main.w * 0.95) { const f = main.w * 0.95; main = { ...main, y: main.y + (main.h - f) * 0.35, h: f }; }
+  L.main = main; return L;
+}
+// everything of a step but its big picture
+function furniture(p, pic, step, L, x, y, dpr, stamps) {
+  const { u, t } = L;
+  if (step.no) p.text(String(step.no), x + L.m, y + L.m + L.no * 0.76, { size: L.no, bold: true });
+  if (L.times) times(p, x + L.times.x, y + L.times.y, L.times.s, step.times);
+  for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
+  for (const c of L.cells) {
+    const im = stamps(c.q, c.w, c.th, step); p.image(im, x + c.x, y + c.y, c.w, c.th);
+    p.text(`${c.q.n}×`, x + c.x + c.w / 2, y + c.y + c.th + t * 1.25, { size: t * 1.3, bold: true, align: 'center' }); p.text(c.q.name, x + c.x + c.w / 2, y + c.y + c.th + t * 2.4, { size: t, bold: true, align: 'center' });
+  }
+}
+function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
+  L.zooms.forEach((z, i) => {
+    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, atTime);
+    const c = pic.still(v, dpr, line), g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(c.width / 2, c.height / 2, c.width / 2 - 1, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
+    p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) });
+    if (q.arrow) arrow(p, [q.arrow.from, q.arrow.to].map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), Math.max(3, 4.6 * L.u));
+  });
+}
+function view(pic, step, w, h) { const A = arrows(step, pic.kit); return step.frame ? { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) } : pic.fit(pic.corners(step, step.zoom.length ? [] : A.flatMap(a => a.pts)), step.cam[0], step.cam[1], w, h); }
+// a whole step, still, as on paper
+function card(p, pic, step, x, y, w, h, o) {
+  const L = layout(p, step, w, h, o); furniture(p, pic, step, L, x, y, o.dpr, o.stamps); pic.load(step);
+  const v = view(pic, step, L.main.w, L.main.h), im = pic.still(v, o.dpr, o.line); p.image(im, x + L.main.x, y + L.main.y, L.main.w, L.main.h); if (step.frame) p.rect(x + L.main.x, y + L.main.y, L.main.w, L.main.h, { r: 6, stroke: INK, lw: Math.max(1.2, 1.6 * L.u) });
+  allArrows(p, pic, step, v, x + L.main.x, y + L.main.y, Math.max(3.4, 5.4 * L.u));
+  zooms(p, pic, step, L, x, y, o.dpr, o.line, null);
+}
+// small pictures of parts, each made once for a size
+function stamper(pic, dpr, line) { const have = new Map(); return (q, w, h, step) => { const cam = /^(slider|label|handle|lock_bar|pin)/.test(q.show.mesh) ? (/^slider_left/.test(q.show.mesh) ? [64, 24] : /^slider/.test(q.show.mesh) ? [-64, 24] : [22, 30]) : [32, 28], k = [q.show.mesh, q.show.paint, Math.round(w), Math.round(h)].join(); if (!have.has(k)) have.set(k, pic.thumb(q.show, w, h, cam, dpr, line * (q.show.mesh === "lock_portal" ? 0.25 : /^(lock|pin|handle|foot|key|plug|tall)/.test(q.show.mesh) ? 0.55 : 0.75))); return have.get(k); }; }
+
+// ---------------------------------------------------------------- the painter for a 2D canvas (g is scaled so that a unit is a CSS pixel)
+const FONT = '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif';
+function canvasPainter(g) {
+  const on = (o, f) => { g.save(); if (o.alpha !== undefined) g.globalAlpha = o.alpha; f(); if (o.fill) { g.fillStyle = o.fill; g.fill(); } if (o.stroke) { g.strokeStyle = o.stroke; g.lineWidth = o.lw || 1; g.lineJoin = 'round'; g.lineCap = o.cap || 'butt'; g.stroke(); } g.restore(); }, path = pts => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); };
+  const font = (s, b) => `${b ? 700 : 400} ${s}px ${FONT}`;
+  return { rect: (x, y, w, h, o) => on(o, () => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, o.r || 0) : g.rect(x, y, w, h); }), line: (pts, o) => on(o, () => path(pts)), poly: (pts, o) => on(o, () => { path(pts); g.closePath(); }), circle: (x, y, r, o) => on(o, () => { g.beginPath(); g.arc(x, y, r, 0, 7); }),
+    image: (c, x, y, w, h) => g.drawImage(c, x, y, w, h), measure: (t, s, b) => { g.font = font(s, b); return g.measureText(t).width; },
+    text: (t, x, y, o) => { g.font = font(o.size, o.bold); g.fillStyle = o.color || INK; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y); } };
+}
+root.InstructionsDraw = { Pictures, layout, furniture, zooms, view, arrows, arrow, allArrows, card, stamper, canvasPainter, noTools, SIGN, INK, PAPER, FONT };
+})(window);

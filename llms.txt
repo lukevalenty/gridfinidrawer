@@ -1,0 +1,139 @@
+# GridfiniDrawer: a guide for AI assistants
+
+GridfiniDrawer is a free page that designs 3D-printed cabinets with drawers for Gridfinity bins: https://lukevalenty.github.io/gridfinidrawer/
+
+You design a cabinet by writing its settings into a link. Your user opens it, sees the cabinet in 3D, can change everything and gets the file for the printer. No account, nothing to install.
+
+    https://lukevalenty.github.io/gridfinidrawer/#printer=P1S&width=4&depth=4&drawers=6:M3+screws,6:M4+screws,6:M5+screws,2*thin:Pencils
+
+This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, with five drawers. The lowest drawer comes first.
+
+## What to do
+
+1. Find out: which 3D printer, what goes into the drawers, how much room there is. **Ask for the printer if you do not know it**: it decides how big a cabinet can be. If nobody can answer, leave `printer` out and say that it is chosen on the page.
+2. Choose width, depth and drawers with the rules below.
+3. Write the link. If you can run Node, check it (see "Check it"). Fetching the link shows you nothing: the page draws the design in the browser.
+4. Give your user the link in one piece and clickable. Say in a sentence or two what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user in plain words. Printing time and plastic stand on the page.
+
+## The link
+
+After `#` come settings, `name=value`, with `&` between them. A space is `+`. In a label write `&` as `%26`, `,` as `%2C`, `:` as `%3A`, `+` as `%2B`, `#` as `%23`, `%` as `%25` and brackets as `%28` `%29`.
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `name` | The name of the cabinet, or of the whole arrangement if it stands before the first `cabinet=`. |  |
+| `printer` | The printer it has to fit. | the user chooses it |
+| `use` | `workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers, rounded edges). | workshop |
+| `weight` | How heavy the fullest drawer gets. `light` (up to 1 kg), `medium` (up to 3 kg), `heavy` (up to 6 kg) or `very+heavy` (up to 14 kg). Or a weight: `4kg`, `9lb`. | medium |
+| `width` | In Gridfinity squares of 42 mm. Or an outside size, `400mm` or `16in`: then as many squares as fit into it. 1 to 8. | 4 |
+| `depth` | The same, front to back. 2 to 8. | 4 |
+| `drawers` | A number, or every drawer from the bottom up. | 3 |
+| `sliders` | `yes` or `no`, for all drawers. | yes |
+| `handle` | The handle of all drawers: `standard`, `fold-out` (lies flat) or `none` (nothing to pull on). | standard (carry case: fold-out) |
+| `colors` | Filaments by part. | the usual colors |
+| `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more. | no (carry case: yes) |
+| `covered` | Every drawer closes the one below, so nothing spills. | no (carry case or thin drawers: yes) |
+| `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
+
+Every other setting of the page works too: https://lukevalenty.github.io/gridfinidrawer/llms-full.txt
+
+## Drawers
+
+`drawers=` lists them **from the bottom up**, with commas. Each one is `height:label:options`:
+
+    drawers=8:Drills,6:M3+screws,2*4:Bits,slim:Markers,thin:Pencils
+
+- **height**: 4 to 20. A drawer of 6 takes Gridfinity bins up to 6 units high (6 x 7 = 42 mm). For something of N mm, write `Nmm`: `38mm` gives the next height that has room for it.
+- **thin**: lanes for one layer of pencils (up to 7.6 mm thick; the drawer is 11 mm high), thin markers (up to 10.5 mm thick; the drawer is 14 mm high), markers (up to 18.3 mm thick; the drawer is 22 mm high), pens (up to 12 mm thick; the drawer is 15 mm high). Needs a width of 2 to 6 and a depth of 3 or more, and an ordinary drawer below. Thin drawers stay above all others.
+- **slim**: 24 mm high, with lanes for pencils (up to 7.6 mm thick), thin markers (up to 10.5 mm thick), markers (up to 18.3 mm thick).
+- The lanes are for pencils unless the label or an option says something else: `thin:Pens`, `slim:Sketching:thin+markers`. They run from front to back. New pencils are 178 mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
+- **label**: printed on the front, up to 60 letters, best under 15.
+- **options**, in any order: a bottom instead of the Gridfinity one (`flat`, `pencils`, `pens`, `thin+markers`, `markers`, or compartments: `3x2` is 3 across and 2 deep), `no+sliders`, `handle=fold-out`, `handle=none`, `color=Red`.
+- `3*6:Screws` makes three of them. `drawers=4` is four drawers of the usual height without labels.
+
+## Bins for what lies in the drawers
+
+Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make bins that fit things exactly (not test-printed yet). Write them as options of a drawer:
+
+    https://lukevalenty.github.io/gridfinidrawer/#printer=H2D&width=5&depth=6&drawers=8:Kitchen:cutlery:bin+2x3=Peelers:fill,8:Power:12+AA+batteries:8+AAA+batteries:coin+cells
+
+- The words, each with the squares it takes / the lowest drawer for it: **Kitchen**: `cutlery` 3x6/8, `cutlery five lanes` 5x6/8, `cooking tools` 4x8/6, `kitchen knives` 3x8/8, `small knives` 3x6/5, `steak knives` 3x7/5, `spice jars` 4x4/7, `tea bags` 2x3/13. **Tools**: `screwdrivers` 5x6/6, `small screwdrivers` 2x4/4, `pliers` 3x6/9, `wrenches` 3x6/7, `inch wrenches` 3x6/7, `adjustable wrenches` 4x7/4, `1/4 inch sockets` 2x2/4, `3/8 inch sockets` 2x3/5, `1/2 inch sockets` 4x2/6, `hex keys` 3x3/4, `drill bits` 3x4/4, `screwdriver bits` 2x1/4. **Desk**: `pens` 3x4/4, `markers` 4x4/4, `scissors` 4x6/4, `sticky notes` 2x3/11, `tape` 2x2/8, `glue sticks` 3x1/14, `bank cards` 3x2/8, `playing cards` 2x3/13. **Batteries and gadgets**: `AA batteries` 1x3/8, `AAA batteries` 1x2/7, `coin cells` 1x2/4, `SD cards` 1x2/5. **Craft and bathroom**: `brushes` 3x6/4, `paint bottles` 2x3/16, `thread` 2x2/9, `washi tape` 2x3/7, `electrical tape` 3x2/11, `nail polish` 2x3/12, `small bottles` 4x1/13, `lipsticks` 2x2/12.
+- How many: `8 AA batteries`. Which sizes: `wrenches 8-19`, `hex keys 2 3 4`, `3/8 inch sockets 8-19`. Anything else, in mm: `6 round things 30x80mm` (thick x high), `4 flat things 66x91x20mm` (wide x high x thick), `pocket 60x40x12mm` (wide x deep x high).
+- `bin 2x3=Keys` is an empty bin, 2 squares wide and 3 deep, that says Keys. `bin 2x2 compartments 3x1=A;B;C`, `6 bowls`, `3*bin 1x2`. `fill` at the end fills what is left. `=` works after every word.
+- They go to the next free squares, each as small as possible (`cutlery 4x6` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
+- `built in` makes the bins of a drawer part of it. `pens` or `markers` alone are lanes in the whole drawer; with a number, `8 pens`, a bin.
+- In JSON: `{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}`. Without a height the drawer gets as high as they need.
+- Only bins, for a drawer your user has already: measure its inside.
+
+    https://lukevalenty.github.io/gridfinidrawer/#own_drawer=340x430x80mm&bins=cutlery,wrenches+8-19,2*bin+2x2=Clips,fill
+
+## Sizes
+
+- Outside, with feet and handles: **width = 42 x squares + 33 mm**. **Depth = 42 x squares + 44 mm**, or 20 mm less if no handle stands out: all `fold-out` or `none`, and no thin drawers.
+- **Height = 17 mm + (7 x height + 12 mm) for each drawer.** Drawers of 6, 6 and 4: 17 + 54 + 54 + 40 = 165 mm. A slim drawer adds 26 mm, a thin one with pencils 11 mm. A lock, heavy loads and more than 5 x 5 squares add up to 11 mm more for each drawer, all together.
+- Stacks and rows simply add up. No room is needed between cabinets.
+- Or write the room there is and get as many squares as fit: `width=400mm&depth=12in`.
+- Inside, a drawer is 42 x squares mm wide and deep, and 7 x height + 4 mm high.
+- A 4 x 4 drawer of height 6 full of screws can weigh 4 kg or more: write `weight=heavy`.
+- The parts have to fit onto the printer's bed:
+
+| Printer (Bambu Lab) | Bed | Largest, width x depth | the same with thin drawers | Highest | Drawers of 6 that fit at any size | of 4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| H3C, A2L | 330 x 320 mm | 7 x 7 | 6 x 6 | 331 mm (from a width of 7 on 321) | 5 | 7 |
+| H2D, H2D Pro | 350 x 320 mm | 6 x 7 | 6 x 6 | 326 mm | 5 | 7 |
+| H2C | 330 x 320 mm | 6 x 7 | 6 x 6 | 326 mm | 5 | 7 |
+| H2S | 340 x 320 mm | 7 x 7 | 6 x 7 | 341 mm (from a width of 7 on 321) | 5 | 7 |
+| A1, P2S, P3C, X2D | 256 x 256 mm | 5 x 5 | 5 x 5 | 257 mm | 4 | 6 |
+| P1S, P1P, X1 / X1 Carbon, X1E | 256 x 256 mm | 5 x 5 | 4 x 5 or 5 x 4 | 257 mm (from a width of 5 on 239) | 4 | 5 |
+| A1 mini | 180 x 180 mm | 3 x 3 | 3 x 3 | 181 mm | 3 | 4 |
+
+What is too big becomes smaller, drawers that do not fit are left out, and the page says so. For more, use several cabinets. For a printer that is not in the list write the size of its bed: `printer=250x210`.
+
+## Several cabinets
+
+    https://lukevalenty.github.io/gridfinidrawer/#name=Garage&printer=P1S&width=4&depth=4&cabinet=Screws&drawers=6:M3,6:M4,6:M5&cabinet=Pencils&drawers=6:Pens,3*thin:Pencils&stacks=Screws,Pencils;Screws
+
+- What stands before the first `cabinet=` counts for all; `name` there names the whole. After `cabinet=Name` come the settings of that one.
+- **Never repeat settings.** What all have in common goes before the first `cabinet=`. `like=Screws` after a cabinet gives it all settings of Screws, and only what differs follows: `cabinet=Bits&like=Screws&color=Red`. Its own `drawers` replace all of the others; its `colors` change only the parts they name. One that is like another can itself be the model for a third. In JSON: `"like":"Screws"`.
+- `stacks` says where they stand, by name: **a comma goes up, a semicolon goes to the next stack on the right**. `Screws,Pencils;Screws` is Screws with Pencils on top, and beside them a second cabinet like Screws. Without `stacks` they stand side by side.
+- Cabinets in one stack need the same width and depth. Up to 60 cabinets, 36 different ones, 12 stacks of up to 12.
+- `space=850x400x600mm` (width x depth x height) checks whether everything fits in there, for a single cabinet too.
+- `match=yes` makes them look like one piece where that is possible: level tops, the same colors, handles and edges.
+- A cabinet stands with its feet in the hollows on top of the one below. Nothing else holds a stack, so it must not be lifted by the upper one. Small keys, not test-printed yet, join cabinets that stand side by side.
+
+## As JSON
+
+The same settings as JSON, encoded, work after the `#` too (Python: `urllib.parse.quote(json.dumps(plan))`). Drawers and stacks are bottom first here as well.
+
+    {"name":"Garage","printer":"P1S","width":4,"depth":4,"space":"600x300x500mm","cabinets":{"Screws":{"drawers":[{"height":6,"label":"M3 & M4"},{"height":6,"label":"M5"}]},"Pencils":{"drawers":[6,{"height":"thin","label":"Pencils","count":3}]}},"stacks":[["Screws","Pencils"],["Screws"]]}
+
+## Check it
+
+With Node 18 or later. One file, no packages, no network:
+
+    curl -O https://lukevalenty.github.io/gridfinidrawer/cabinet.js
+    node cabinet.js check "printer=P1S&width=4&depth=4&drawers=6:M3+screws,6:M4+screws,6:M5+screws,2*thin:Pencils"
+
+It says what comes out (sizes, room in each drawer), what had to be changed and why, and gives a short link for your user. It also takes a JSON file or `-`. `--json` prints everything as data. `node cabinet.js read LINK` turns any link of the page back into settings, so that you can change a design your user sends you. `node cabinet.js sizes --printer P1S` lists what is possible. In a browser, `Plain.check("...")` in the page's console does the same as `check`.
+
+## Test-printed or not
+
+Prefer what has been test-printed, unless your user wants something else, and tell your user if you use something that has not.
+
+- Test-printed: snap joints of drawers and cabinet; keys that make parts fit only the right way; sliders with unlock levers; click-in labels; drawer lock on ordinary drawers; carry handle with the printed pin; rubber feet printed with the bottom; handle on the drawer front; fold-out handle; low drawer floors for light things; thin pencil drawers, with and without sliders; slim drawers, 24 mm high; simple drawers as body and front; firmer drawer corners.
+- Not yet: solid feet; rubber feet that you push in; stacks on any cabinet of its size (`stack_any`); closed front edge; narrower fronts (`front_side_gap`); address and QR code on the back; thin drawers for pens and markers; drawer lock with thin or slim drawers; firmer release buttons on simple drawers; simple drawers all in one piece; simple drawers made of five parts; push-button handle on thin drawers; middle grip on thin drawers; stop on thin drawers without sliders; flaps to lift the pencils; flat bottom; pencil and pen lanes in ordinary drawers; compartments; bins for household things; bins built into a drawer; keys to join cabinets; screw, rod or filament as the hinge pin of the carry handle. The page and the check name what your design uses.
+- The lock keeps drawers shut when the cabinet is carried or tips. Do not promise that it stops a child.
+
+## Examples
+
+A cabinet of 200 mm at most for small parts in bins, for an A1 mini:
+
+    https://lukevalenty.github.io/gridfinidrawer/#printer=A1+mini&width=200mm&depth=3&drawers=4:Nuts,4:Washers,4:Bolts
+
+A carry case with a lock for heavy sockets, for an H2D:
+
+    https://lukevalenty.github.io/gridfinidrawer/#name=Sockets&printer=H2D&use=carry&weight=heavy&width=5&depth=4&drawers=8:Sockets,6:Ratchets,5:Bits
+
+An art cabinet in blue and white:
+
+    https://lukevalenty.github.io/gridfinidrawer/#name=Art&printer=X1C&width=4&depth=5&drawers=8:Paint,thin:Pencils:color=Red,thin:Pencils:color=Yellow&colors=cabinet:Blue,drawers:Jade+White

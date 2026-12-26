@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridfiniDrawer configurator</title>
+<meta name="description" content="A live 3D configurator for GridfiniDrawer, a parametric 3D-printed Gridfinity drawer cabinet.">
+<link rel="alternate" type="text/plain" title="For AI assistants: how to design a cabinet and write a link that opens it here" href="llms.txt">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css?v=af869c1">
+<link rel="stylesheet" href="editor.css?v=af869c1">
+<link rel="stylesheet" href="bins.css?v=af869c1">
+<link rel="stylesheet" href="instructions.css?v=af869c1">
+<link rel="stylesheet" href="view.css?v=af869c1">
+<link rel="stylesheet" href="report.css?v=af869c1">
+<link rel="stylesheet" href="intro.css?v=af869c1">
+<link rel="stylesheet" href="arrange.css?v=af869c1">
+</head>
+<body>
+<script>/* settings after a ? count like settings after a # */ if (!location.hash && /[?&](printer|width|depth|drawers|cabinet)=/i.test(location.search)) history.replaceState(null, '', location.pathname + '#' + location.search.slice(1))</script>
+<script src="intro.js?v=af869c1"></script>
+<header>
+  <h1>GridfiniDrawer</h1>
+  <span class="gap"></span>
+  <button id="undo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg><span>Undo</span></button>
+  <button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg><span>Redo</span></button>
+  <button id="arrange" class="arrange" type="button" aria-label="Arrange several cabinets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9M3 16h9M15.500 7.500h2M15.500 16.500h2"/></svg><span>Arrange</span></button>
+  <button id="designs" type="button" aria-label="My designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My designs</span></button>
+  <button id="share" type="button" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
+  <button id="xall" class="primary" type="button" aria-label="Get print file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/></svg><span>Get print file</span></button>
+  <claude-header></claude-header>
+</header>
+<main>
+  <section id="stage" aria-label="3D view of the cabinet. Drag to turn it, tap a part to select it.">
+    <div id="pill" role="status" aria-live="polite" hidden><i></i><span id="pilltext">Getting ready…</span></div>
+    <div id="banner" role="alert"><span id="bannertext"></span> <button type="button" id="bannerundo" hidden>Undo</button> <button type="button" data-report="picture">Report this</button></div>
+    <p id="no3d" hidden><b>This browser cannot show the 3D picture.</b> Everything else works: change your cabinet, share it, and save the file for printing.</p>
+    <p id="ar-empty" hidden><b>Place your first cabinet</b>Choose one from the list. It shows here, and you can put others beside it and on top.</p>
+    <div id="hud">
+      <div id="dims"></div>
+      <div id="viewbtns">
+        <button id="opendrawer" type="button">Close drawer</button>
+        <button id="front" type="button">Front</button>
+        <button id="fit" type="button" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.500 15a7.500 7.500 0 1 0 .6-7.500L5 10"/></svg><span>Reset view</span></button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div id="ar-bar" hidden><span>You are changing <b id="ar-barname"></b> of your arrangement.</span><button type="button" id="ar-cancel">Cancel</button><button type="button" class="primary" id="ar-done">Done</button></div>
+    <div id="tabs" role="tablist" aria-label="Steps">
+      <button type="button" role="tab" id="t-Start" aria-controls="pane-Start">Start</button>
+      <button type="button" role="tab" id="t-Drawers" aria-controls="pane-Drawers">Drawers</button>
+      <button type="button" role="tab" id="t-Colors" aria-controls="pane-Colors">Colors</button>
+      <button type="button" role="tab" id="t-Extras" aria-controls="pane-Extras">Extras</button>
+      <button type="button" role="tab" id="t-Print" aria-controls="pane-Print">Print</button>
+    </div>
+    <p id="fitchange" class="warn" role="status" aria-live="polite"></p>
+    <div id="panes">
+
+      <div class="pane" id="pane-Start" role="tabpanel" aria-labelledby="t-Start" hidden>
+        <details class="way" id="way-example" open><summary><h2>Start from an example</h2></summary>
+          <div class="cards" id="presets"></div>
+          <p class="note">Pick one and change what you like. It replaces your design; Undo brings it back.</p>
+        </details>
+        <details class="way" id="way-own" open><summary><h2>Or make your own</h2></summary>
+          <h3 id="h-use">What is it for?</h3>
+          <select id="use" hidden></select>
+          <div class="cards tall" id="usecards" role="group" aria-labelledby="h-use"></div>
+          <p class="note" id="usenote"></p>
+        </details>
+        <h2 id="h-printer">Which printer?</h2>
+        <select id="xbed" aria-labelledby="h-printer"></select>
+        <p class="note" id="fitnote"></p>
+        <button type="button" class="linkish" id="moreprinters">I have several printers</button>
+        <details class="way" id="way-marks"><summary><span><h2>Names and symbols on the parts</h2><small id="marksnow"></small></span></summary>
+        <div class="marking"><svg id="inkpic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><text x="36" y="20">LEFT</text><text x="36" y="33">DRAWER</text></svg>
+          <h3><span id="h-ink">Part names</span><small>For putting it together. Mostly hidden when it is built.</small></h3></div>
+        <select id="ink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option><option value="none">None</option></select>
+        <div class="seg" id="inkseg" role="group" aria-labelledby="h-ink"></div>
+        <p class="note" id="inknote"></p>
+        <div class="marking"><svg id="useinkpic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><path class="lv" d="M5 12h22a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4H5z"/><path class="mk" d="M37 12h5v11h4l-6.500 9-6.500-9h4z"/><path class="mk" d="M48 22h13v11H48z"/><path class="sh" d="M57.500 22v-4.500a3.500 3.500 0 0 1 7 0V19"/></svg>
+          <h3><span id="h-useink">Lever and lock symbols</span><small id="useinkwhy"></small></h3></div>
+        <select id="useink" hidden><option value="color">Second color</option><option value="engraved">Engraved</option><option value="none">None</option></select>
+        <div class="seg" id="useinkseg" role="group" aria-labelledby="h-useink"></div>
+        <p class="note" id="useinknote"></p>
+        <div class="marking"><svg id="backcodepic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><path class="mk" d="M27 9h7v7h-7zM38 9h7v7h-7zM27 20h7v7h-7zM37 19h4v4h-4zM42 24h4v4h-4zM28 32h16v2H28z"/></svg>
+          <h3><span id="h-backcode">On the back, outside</span><small>For finding this design again.</small></h3></div>
+        <select id="backcode" hidden><option value="code">QR code</option><option value="link">Address</option><option value="none">Nothing</option></select>
+        <div class="seg" id="backcodeseg" role="group" aria-labelledby="h-backcode"></div>
+        <p class="note" id="backcodenote" role="status"></p>
+        </details>
+        <h2>How heavy are the things in a drawer?</h2>
+        <select id="load" hidden></select>
+        <div class="cards weights" id="loadcards"></div>
+        <p class="note" id="loadnote"></p>
+        <div class="strain" id="strain0"></div>
+        <button type="button" class="primary wide next" data-tab="Drawers">Next: Drawers</button>
+      </div>
+
+      <div class="pane" id="pane-Drawers" role="tabpanel" aria-labelledby="t-Drawers" hidden>
+        <h2>How big?</h2>
+        <div class="two">
+          <div><b id="h-w">Width</b><div class="stepper" id="s-width" role="group" aria-labelledby="h-w"></div></div>
+          <div><b id="h-d">Depth</b><div class="stepper" id="s-depth" role="group" aria-labelledby="h-d"></div></div>
+        </div>
+        <p class="note" id="sizewhy" role="status"></p>
+        <h2>Drawers and their labels</h2>
+        <div class="adds"><button type="button" class="wide" id="adddrawer">+ Add a drawer</button><button type="button" class="wide" id="addthin">+ Add a pencil drawer</button></div>
+        <p class="note" id="addwhy" role="status"></p>
+        <div id="cab"></div>
+        <p class="note" id="drawerwhy" role="status"></p>
+        <p class="note">The number is the height of the drawer in steps of 7 mm, the same as for Gridfinity bins.</p>
+        <button type="button" class="linkish" id="samesize">Make all drawers the same height</button>
+        <div id="binsbox">
+          <h2>What goes inside <small class="xp" id="binxp" title="Not test-printed yet. It may need changes.">Experimental</small></h2>
+          <div id="ownsize" hidden>
+            <p class="note">Measure your drawer inside, at the bottom.</p>
+            <div class="two"><div><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div></div>
+            <p class="note" id="ownnote" role="status"></p>
+          </div>
+          <p class="note" id="binsnone" hidden>Bins go in drawers of 4 or higher. Add one above.</p>
+          <div id="binsin">
+            <div class="bb-chips" id="binwhich" role="group" aria-label="Which drawer" hidden></div>
+            <p class="note" id="binsay" role="status"></p>
+            <div id="binplan"></div>
+            <p id="binsel" role="status"></p>
+            <div id="bintools" hidden></div>
+            <div id="binwrong" role="status"></div>
+            <div class="two"><button type="button" class="primary" id="binadd">+ Add a bin</button><button type="button" id="binfill">Fill the rest</button></div>
+            <div id="binfixbox"><h3 id="h-binfixed">Loose or built in?</h3><div class="seg" id="binfixed" role="group" aria-labelledby="h-binfixed"></div><p class="note" id="binfixnote"></p></div>
+            <details id="binmore"><summary>More</summary><h3 id="h-binstyle">Words on the bins</h3><div class="seg" id="binstyle" role="group" aria-labelledby="h-binstyle"></div><p class="note" id="binstylenote"></p><button type="button" class="wide" id="binclear">Take everything out</button></details>
+          </div>
+        </div>
+        <div class="fact"><span id="h-closed">Whole cabinet, closed</span><span id="closed"></span></div>
+        <div class="fact"><label for="shelf">Fit under a shelf of this height</label><span class="row"><input type="number" id="shelf" min="1" step="1" inputmode="numeric" placeholder="–"> mm</span></div>
+        <p id="shelfnote" role="status"></p>
+        <button type="button" class="wide" id="dall" hidden>Settings for all drawers</button>
+        <div id="dset" role="group" aria-labelledby="h-dset">
+        <div class="dshead"><h2 id="h-dset" tabindex="-1">Settings for all drawers</h2><button type="button" id="dsclose" hidden>Done</button></div>
+        <p class="note" id="dsnote">To change only one drawer, tap it in the list above and then Settings.</p>
+        <h3 id="h-bottom">Bottom</h3>
+        <div class="bt-kinds" id="bkinds" role="group" aria-labelledby="h-bottom"></div>
+        <div class="bt-seg" id="lanekinds" role="group" aria-label="What goes in the lanes" hidden></div>
+        <p class="note" id="bottomnote"></p>
+        <label class="bool" id="keysbox" hidden><input type="checkbox" id="keys"><span><span class="t">Flaps to lift the pencils</span><span class="note" id="keysnote" style="display:block"></span></span></label>
+        <div class="notice calm" id="thinner" hidden><span></span><div class="actions"><button type="button"></button></div></div>
+        <div id="comps" hidden>
+          <div class="bt-count" id="compcount"></div>
+          <p class="note">Tap a wall to take it out. Tap the dots to put it back. Drag a round grip to move a wall.</p>
+          <div class="bt-ed" id="comped"></div>
+          <p class="note" id="comprooms"></p>
+        </div>
+        <h3 id="h-slides">How this drawer slides</h3>
+        <div class="cards" id="slidecards" role="group" aria-labelledby="h-slides"></div>
+        <p class="note" id="slidenote"></p>
+        <div id="buildbox" hidden>
+          <h3 id="h-build">How a simple drawer is made</h3>
+          <div class="seg" id="buildseg" role="group" aria-labelledby="h-build"></div>
+          <p class="note" id="buildnote"></p>
+        </div>
+        <label class="bool" id="stopbox"><input type="checkbox" id="stop"><span><span class="t">Stop before it falls out (recommended)</span><span class="note" style="display:block">Press both levers to take the drawer out.</span></span></label>
+        <label class="bool" id="thinstopbox" hidden><input type="checkbox" id="thinstop"><span><span class="t">Stop before it falls out</span><span class="note" id="thinstopnote" style="display:block"></span></span></label>
+        <label class="bool" id="firmbox" hidden><input type="checkbox" id="firm"><span><span class="t">Firmer corners</span><span class="note" id="firmnote" style="display:block"></span></span></label>
+        <div class="strain" id="strain1"></div>
+        <h3 id="h-pull">Drawer handle</h3>
+        <div class="cards three" id="handlecards" role="group" aria-labelledby="h-pull"></div>
+        <p class="note" id="handlewhy"></p>
+        <div id="thinpullbox" hidden>
+          <div class="seg" id="thinpullseg" role="group" aria-label="Handle of thin drawers"></div>
+          <p class="note" id="thinpullnote"></p>
+        </div>
+        <p class="note xpwhy" id="xpdrawers" role="status"></p>
+        </div>
+        <button type="button" class="primary wide next" data-tab="Colors">Next: Colors</button>
+      </div>
+
+      <div class="pane" id="pane-Colors" role="tabpanel" aria-labelledby="t-Colors" hidden>
+        <h2>Pick a color set</h2>
+        <div class="cards three" id="themes"></div>
+        <h2>Or choose each color</h2>
+        <p class="note">Tap a color to change it. Tap a part of the cabinet to find its color here.</p>
+        <div id="swatches"></div>
+        <p class="note warn" id="cwarn" role="status"></p>
+        <p class="note warn" id="swapnote" role="status"></p>
+        <div id="frontsbox" hidden><h3>Each drawer front</h3><p class="note" id="frontsnote"></p><div id="fronts" role="table" aria-label="Colors of each drawer front"></div></div>
+        <details id="g-pieces"><summary>Color single pieces</summary><p class="note">A color set here wins over the one above.</p><div id="pieces" role="table" aria-label="Colors of single pieces"></div></details>
+        <h2>You need these filaments</h2>
+        <ul class="shop" id="shop1"></ul>
+        <p class="note" id="jointnote"></p>
+        <button type="button" class="primary wide next" data-tab="Extras">Next: Extras</button>
+      </div>
+
+      <div class="pane" id="pane-Extras" role="tabpanel" aria-labelledby="t-Extras" hidden>
+        <h2>Extras</h2>
+        <h3 id="h-feet">Feet</h3>
+        <div class="seg four" id="feetseg" role="group" aria-labelledby="h-feet"></div>
+        <p class="note" id="feetnote"></p>
+        <label class="bool" id="stackbox" hidden><input type="checkbox" id="x-stack"><span><span class="t">Stacks on any cabinet of its size </span><div class="note">Also when only one of the two cabinets has a lock or a carry handle.</div><ul class="note"><li>The front edge gets a notch.</li><li>Without a lock, it tips a little more easily.</li><li>Tops and bottoms printed earlier don't match.</li></ul><div class="note" id="stacknote"></div></span></label>
+        <div id="extras"></div>
+        <input type="checkbox" id="xjoin" hidden>
+        <button type="button" class="primary wide next" data-tab="Print">Next: Print</button>
+      </div>
+
+      <div class="pane" id="pane-Print" role="tabpanel" aria-labelledby="t-Print" hidden>
+        <div class="cards tall" id="howmany" role="group" aria-label="One printer or several">
+          <button type="button" class="card" id="oneprinter" aria-pressed="true"><svg viewBox="0 0 44 40" aria-hidden="true"><path d="M10 35V6h24v29M7 35h30M10 12h24M22 12v7"/><path class="f" d="M16 35V25h12v10z"/></svg><span><b>One printer</b><small>One print file</small></span></button>
+          <button type="button" class="card" id="several" aria-pressed="false"><svg viewBox="0 0 44 40" aria-hidden="true"><path d="M3 35V12h16v23M1 35h42M3 17h16M11 17v5M25 35V12h16v23M25 17h16M33 17v5"/><path class="f" d="M7 35v-8h8v8zM29 35v-8h8v8z"/></svg><span><b>Several printers</b><small>Or several cabinets, with a print plan</small></span></button>
+        </div>
+        <h2 id="h-file">Your print file</h2>
+        <div id="askprinter"><p class="warn">Choose your printer first.</p><select id="xbed2" aria-label="Printer"></select></div>
+        <h3><label for="dname">Name of this design</label></h3>
+        <input type="text" id="dname" maxlength="60" placeholder="My cabinet" autocomplete="off">
+        <div class="strain" id="strain2"></div>
+        <div class="notice calm xpnote" hidden></div>
+        <div class="onefile">
+        <h3 id="h-what">What to print</h3>
+        <div class="seg" id="whatseg" role="group" aria-labelledby="h-what"></div>
+        <div id="onedrawer" hidden><label class="sr" for="whichdrawer">Which drawer</label><select id="whichdrawer"></select><p class="note">If you changed the height of this drawer, print LEFT CABINET, RIGHT CABINET and BACK CABINET again too: use Some parts.</p></div>
+        <div id="someparts" hidden></div>
+        <div class="actions"><button class="primary wide" id="x3mf" type="button">Get print file</button><button id="xcancel" type="button" hidden>Cancel</button></div>
+        <p id="xprog" role="status" aria-live="polite"></p>
+        <button type="button" id="xreport" data-report="export" hidden>Report this problem</button>
+        </div>
+        <div id="planset" hidden></div>
+        <div id="nofiles" class="notice calm" hidden><b>This device cannot save the print file.</b> Share your design instead: the person you send it to can open it and make the file.<div class="actions"><button type="button" class="primary sharenow">Share</button></div></div>
+        <button type="button" class="wide" id="howtoopen">How to put it together</button>
+        <p class="note" id="usetip"></p>
+        <div class="onefile">
+        <h3>You need these filaments</h3>
+        <ul class="shop" id="shop2"></ul>
+        <p class="note warn" id="swapnote2"></p>
+        <div id="xlist" class="xlist"></div>
+        <p class="note">One file for Bambu Studio, with every part placed on plates for your printer, in its print position and in the colors you picked.</p>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-Arrange" hidden>
+        <button type="button" class="linkish goback">Back to one cabinet</button>
+        <div class="seg" id="ar-seg" role="group" aria-label="Arrange or print"><button type="button" data-v="build">Arrange</button><button type="button" data-v="plan">Print all of it</button></div>
+        <p id="ar-notkept" class="note warn" hidden>This browser does not keep arrangements. Share yours, so you do not lose it.</p>
+        <div id="ar-build">
+          <div class="ar-top"><h2 id="ar-h">Your cabinets, from the front</h2><button type="button" id="ar-undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg></button><button type="button" id="ar-redo" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg></button></div>
+          <div id="ar-placebar" role="status" hidden><span>Where should <b id="ar-placename"></b> go? Tap a +.</span><button type="button" id="ar-cancelplace">Cancel</button></div>
+          <div id="ar-scroll"><div id="ar-board"></div></div>
+          <p id="ar-say" class="note" role="status"></p>
+          <div id="ar-tools" hidden></div>
+          <div id="ar-checkbox"><h2>Do they fit together?</h2><p id="ar-sum" role="status"></p><div id="ar-check"></div></div>
+          <div id="ar-lookbox"><h2>Do they look good together?</h2><p id="ar-looksum" class="note" role="status"></p><div id="ar-looks"></div></div>
+          <h2 id="ar-add">Add a cabinet</h2>
+          <p class="note" id="ar-goal" role="status"></p>
+          <div id="ar-list"></div>
+          <h3><label for="ar-paste">From a message or a link</label></h3>
+          <div class="row"><input type="text" id="ar-paste" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here"><button type="button" id="ar-openpaste">Add</button></div>
+          <p class="note warn" id="ar-pastenote" role="status"></p>
+          <div id="ar-facts"><h2>All together</h2>
+            <div class="fact"><span>Size, closed</span><span id="ar-size"></span></div>
+            <div class="fact"><span>What it is</span><span id="ar-count"></span></div>
+            <div class="fact"><span>Joining keys<small class="note" id="ar-keysnote"></small></span><span id="ar-keys"></span></div>
+            <label class="bool" id="ar-plugsbox"><input type="checkbox" id="ar-plugs"><span><span class="t">Close the open key holes</span><span class="note" id="ar-plugsnote" style="display:block"></span></span></label>
+          </div>
+          <div id="ar-named"><h3><label for="ar-name">Name of this arrangement</label></h3><input type="text" id="ar-name" maxlength="60" placeholder="My cabinets" autocomplete="off"><p class="note">It is saved on this device by itself.</p></div>
+          <div id="ar-more"><h3><label for="ar-which">My arrangements</label></h3><select id="ar-which"></select>
+            <div class="actions"><button type="button" id="ar-new">New</button><button type="button" id="ar-copy">Copy this one</button><button type="button" id="ar-del">Delete this one</button></div></div>
+          <button type="button" class="primary wide next" id="ar-next">Next: Print all of it</button>
+        </div>
+        <div id="ar-plan" hidden>
+          <p class="notice" id="ar-planwarn" hidden>Some of these cabinets do not go together yet. See under Arrange what to change before you print.</p>
+          <div id="ar-planset"></div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-Designs" hidden>
+        <button type="button" class="linkish goback">Back to the cabinet</button>
+        <h2>My designs</h2>
+        <label for="savename"><b>Name</b></label>
+        <div class="row"><input type="text" id="savename" maxlength="60" placeholder="My cabinet" autocomplete="off"><button type="button" class="primary" id="savedesign">Save</button></div>
+        <p id="savenote" role="status"></p>
+        <button type="button" class="wide sharenow">Share this design</button>
+        <button type="button" class="wide arrange" style="margin-top:10px">Arrange several cabinets together</button>
+        <div id="designlist"></div>
+        <h3><label for="pasted">Open a shared design</label></h3>
+        <p class="note">Paste the message or the link you got.</p>
+        <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
+        <p class="note warn" id="pastenote" role="status"></p>
+        <h3>With an AI assistant</h3>
+        <p class="note">Tell your assistant which printer you have, what you want to keep and how much room there is. Give it this page to read: <a href="llms.txt">guide for AI assistants</a>. It answers with a link that opens your cabinet here.</p>
+        <h3>As a file</h3>
+        <div class="actions"><button type="button" id="tofile">Save to a file</button><button type="button" id="fromfile">Open a file</button><input type="file" id="filein" accept=".json,application/json" hidden></div>
+        <p class="note" id="filenote" role="status"></p>
+        <h3>New</h3>
+        <button type="button" id="reset">Start over</button>
+        <p class="note">Undo brings your design back.</p>
+      </div>
+
+      <div class="pane" id="pane-All" hidden>
+        <button type="button" class="linkish goback">Back to the cabinet</button>
+        <h2>All settings</h2>
+        <p class="note">Everything the model can do. You do not need this page for a good cabinet.</p>
+        <label class="sr" for="find">Search the settings</label>
+        <input type="search" id="find" placeholder="Search, for example: tight, stack, font" autocomplete="off">
+        <label class="bool"><input type="checkbox" id="onlychanged"><span class="t">Show only what I changed</span></label>
+        <p class="note" id="findnote" role="status"></p>
+        <div id="findthere"></div>
+        <div id="groups"></div>
+        <details id="g-view" class="grp"><summary>View<span class="changed" id="g-view-n"></span></summary>
+          <div id="viewfields"></div>
+          <div class="field" data-find="outline edges lines"><label class="bool"><input type="checkbox" id="edges"><span class="t">Draw the edges as lines</span></label></div>
+        </details>
+        <details id="g-files" class="grp"><summary>Files and details</summary>
+          <div class="field" data-find="stl one part export file"><label for="xpart"><span>One part as an STL</span></label><div class="note">In its print position.</div><select id="xpart"></select>
+            <label for="xdrawer" class="sub"><span>For which drawer</span></label><select id="xdrawer"></select>
+            <div class="actions"><button id="xstl" type="button">Get STL</button></div></div>
+          <div class="field" data-find="copy parameters openscad command line json"><button id="xcopy" type="button">Copy all settings for OpenSCAD</button><p class="note" id="xmsg" role="status"></p></div>
+          <div class="field" data-find="openscad output log messages triangles time"><b>Messages from OpenSCAD</b><p class="note" id="statustext"></p><pre id="log">–</pre></div>
+        </details>
+        <button type="button" class="linkish" data-report="">Report a problem</button>
+        <p class="note" id="credits"><a href="https://github.com/lukevalenty/gridfinidrawer">Source code and licenses of this page</a>. Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, CC BY-SA.</p>
+      </div>
+    </div>
+    <p id="dsay" role="status" hidden></p>
+    <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button><button type="button" class="linkish" id="watchintro" onclick="Intro.open()">Introduction</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
+  </aside>
+  <section id="ar-planroom" aria-label="Print plan for all cabinets" hidden></section>
+  <section id="planroom" aria-label="Print plan" hidden></section>
+</main>
+<dialog id="picker" aria-labelledby="pk-title">
+  <div class="dhead"><h2 id="pk-title"></h2><button type="button" class="primary" id="pk-done">Done</button></div>
+  <div class="dbody">
+    <p id="pk-now"></p>
+    <button type="button" id="pk-default" class="linkish"></button>
+    <p class="note" id="pk-why"></p>
+    <h3 id="pk-h">1. Filament</h3>
+    <div class="chips" id="pk-types" role="group" aria-labelledby="pk-h"></div>
+    <details id="pk-more"><summary>More types</summary><div class="chips" id="pk-types2" role="group" aria-label="More types"></div></details>
+    <p class="note" id="pk-note"></p>
+    <h3 id="pk-h2">2. Color</h3>
+    <div class="grid" id="pk-colors" role="group" aria-labelledby="pk-h2"></div>
+  </div>
+</dialog>
+<dialog id="binbox" aria-labelledby="bbtitle">
+  <div class="dhead"><button type="button" id="bbback" hidden>Back</button><h2 id="bbtitle">What goes in?</h2><button type="button" id="bbclose">Close</button></div>
+  <div class="dbody" id="bbbody">
+    <div id="bbshelf"><label class="sr" for="bbfind">Find a thing</label><input type="search" id="bbfind" placeholder="Find: spoons, batteries, wrenches…" autocomplete="off"><p class="note" id="bbnone" role="status" hidden>Nothing found. Take an empty bin, or make pockets you measure.</p><div id="bblist"></div></div>
+    <div id="bbask" hidden>
+      <div id="bbsee"><div id="bbpic"></div><p id="bbsize" aria-live="polite"></p><p class="note" id="bbsizemm"></p></div>
+      <div id="bbqs"><div id="bbwhy" role="status"></div><div id="bbfirst"></div><div id="bbwords"></div><details id="bbmorebox"><summary>More</summary><div id="bbmore"></div></details></div>
+    </div>
+  </div>
+  <div id="bbfoot" hidden><div id="bbroom"></div><button type="button" class="primary wide" id="bbput">Put it in the drawer</button></div>
+</dialog>
+<dialog id="sharebox" aria-labelledby="sh-title">
+  <div class="dhead"><h2 id="sh-title">Share this design</h2><button type="button" id="sh-close">Close</button></div>
+  <div class="dbody">
+    <label for="sh-name"><b id="sh-namelabel">Name of the design</b></label><input type="text" id="sh-name" maxlength="60" placeholder="My cabinet" autocomplete="off">
+    <div id="sh-whobox"><label for="sh-who" class="sub"><b>Who made it?</b> <span class="note">You can leave this empty.</span></label><input type="text" id="sh-who" maxlength="40" autocomplete="off"></div>
+    <div class="actions"><button type="button" class="primary" id="sh-send" hidden>Send</button><button type="button" class="primary" id="sh-copy">Copy</button></div>
+    <p id="sh-msg" role="status"></p>
+    <textarea id="sh-text" rows="4" readonly aria-label="The message to send" hidden></textarea>
+    <p class="note"><span id="sh-how">Copies</span> a short message with a link. Whoever opens the link gets a copy of your design. They cannot change yours.</p>
+  </div>
+</dialog>
+<dialog id="incoming" aria-labelledby="in-title">
+  <div class="dhead"><h2 id="in-title"></h2></div>
+  <div class="dbody">
+    <p id="in-size"></p><p id="in-drawers"></p><p class="note" id="in-note"></p>
+    <div id="in-told" hidden><p><b>Not quite as the link asked</b></p><ul id="in-changes"></ul></div>
+    <div class="actions"><button type="button" class="primary" id="in-open">Open</button> <button type="button" id="in-build">How to put it together</button> <button type="button" id="in-no">Not now</button></div>
+  </div>
+</dialog>
+<script src="report.js?v=af869c1"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="customizer.js?v=af869c1"></script>
+<script src="host.js?v=af869c1"></script>
+<script src="filaments.js?v=af869c1"></script>
+<script src="bins_layout.js?v=af869c1"></script>
+<script src="bins.js?v=af869c1"></script>
+<script src="things.js?v=af869c1"></script>
+<script src="binwords.js?v=af869c1"></script>
+<script src="bins_draw.js?v=af869c1"></script>
+<script src="bottoms.js?v=af869c1"></script>
+<script src="drawers.js?v=af869c1"></script>
+<script src="experimental.js?v=af869c1"></script>
+<script src="editor.js?v=af869c1"></script>
+<script src="paint.js?v=af869c1"></script>
+<script src="plater.js?v=af869c1"></script>
+<script src="fit.js?v=af869c1"></script>
+<script src="labels.js?v=af869c1"></script>
+<script src="sharecode.js?v=af869c1"></script>
+<script src="linkmodel.js?v=af869c1"></script>
+<script src="design.js?v=af869c1"></script>
+<script src="rules.js?v=af869c1"></script>
+<script src="sets.js?v=af869c1"></script>
+<script src="plain.js?v=af869c1"></script>
+<script src="qr.js?v=af869c1"></script>
+<script src="backcode.js?v=af869c1"></script>
+<script src="units.js?v=af869c1"></script>
+<script src="stretch.js?v=af869c1"></script>
+<script src="render.js?v=af869c1"></script>
+<script src="engine.js?v=af869c1"></script>
+<script src="app.js?v=af869c1"></script>
+<script src="colors.js?v=af869c1"></script>
+<script src="designs.js?v=af869c1"></script>
+<script src="ui.js?v=af869c1"></script>
+<script src="bins_ui.js?v=af869c1"></script>
+<script src="facts.js?v=af869c1"></script>
+<script src="timemodel.js?v=af869c1"></script>
+<script src="planner.js?v=af869c1"></script>
+<script src="view.js?v=af869c1"></script>
+<script src="printplan.js?v=af869c1"></script>
+<script src="together.js?v=af869c1"></script>
+<script src="looks.js?v=af869c1"></script>
+<script src="arrange.js?v=af869c1"></script>
+<script src="instructions.js?v=af869c1"></script>
+<script src="instructions_draw.js?v=af869c1"></script>
+<script src="instructions_pdf.js?v=af869c1"></script>
+<script src="instructions_view.js?v=af869c1"></script>
+</body>
+</html>

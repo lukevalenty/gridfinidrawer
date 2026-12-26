@@ -1,0 +1,607 @@
+// Plater: turns print-oriented part meshes into one Bambu Studio multi-plate 3MF.
+//   parseSTL(bytes)                   binary STL -> indexed mesh, recentred (bbox centre at x = y = 0, bottom at z = 0)
+//   pack(items, bed, opts)            MaxRects plating with 90° turns about Z; returns plates of placements
+//   build3MF(spec)                    the 3MF package files (model, Bambu plate metadata, parts list)
+//   zip(files, deflateRaw)            a ZIP archive (deflate where it helps)
+// A plain script: a global `Plater` in the page, and module.exports for the Node test harness.
+(function (root) {
+'use strict';
+
+// ---------------------------------------------------------------- STL
+// centre: recentre by this [x, y, z0] instead of the mesh's own bbox (parts that must keep a shared origin)
+function parseSTL(bytes, centre) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const n = dv.getUint32(80, true);
+  if (84 + 50 * n !== u8.byteLength) throw new Error('not a binary STL');
+  const key = new Map(), V = [], T = new Uint32Array(3 * n);
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    const o = 84 + 50 * i + 12;
+    for (let j = 0; j < 3; j++) {
+      const x = dv.getFloat32(o + 12 * j, true), y = dv.getFloat32(o + 12 * j + 4, true), z = dv.getFloat32(o + 12 * j + 8, true);
+      const k = Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
+      let vi = key.get(k);
+      if (vi === undefined) { vi = V.length / 3; key.set(k, vi); V.push(x, y, z); }
+      T[t++] = vi;
+    }
+  }
+  // drop triangles that collapsed in the merge
+  const keep = [];
+  for (let i = 0; i < T.length; i += 3) if (T[i] !== T[i + 1] && T[i + 1] !== T[i + 2] && T[i] !== T[i + 2]) keep.push(T[i], T[i + 1], T[i + 2]);
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < V.length; i += 3) for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a], V[i + a]); max[a] = Math.max(max[a], V[i + a]); }
+  const c = centre || [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]];
+  const Vf = new Float32Array(V.length);
+  for (let i = 0; i < V.length; i += 3) { Vf[i] = V[i] - c[0]; Vf[i + 1] = V[i + 1] - c[1]; Vf[i + 2] = V[i + 2] - c[2]; }
+  return { V: Vf, T: Uint32Array.from(keep), size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]], centre: c };
+}
+
+// ---------------------------------------------------------------- plating (MaxRects, best short side fit)
+function Bin(W, H) { this.free = [{ x: 0, y: 0, w: W, h: H }]; }
+Bin.prototype.find = function (w, h) {
+  let best = null;
+  for (const r of this.free) for (const [ww, hh, rot] of [[w, h, 0], [h, w, 90]]) {
+    if (ww > r.w + 1e-9 || hh > r.h + 1e-9) continue;
+    const s = Math.min(r.w - ww, r.h - hh), l = Math.max(r.w - ww, r.h - hh);
+    if (!best || s < best.s || (s === best.s && l < best.l)) best = { x: r.x, y: r.y, w: ww, h: hh, rot, s, l };
+  }
+  return best;
+};
+Bin.prototype.place = function (n) {
+  const out = [];
+  for (const r of this.free) {
+    if (n.x >= r.x + r.w || n.x + n.w <= r.x || n.y >= r.y + r.h || n.y + n.h <= r.y) { out.push(r); continue; }
+    if (n.x > r.x) out.push({ x: r.x, y: r.y, w: n.x - r.x, h: r.h });
+    if (n.x + n.w < r.x + r.w) out.push({ x: n.x + n.w, y: r.y, w: r.x + r.w - n.x - n.w, h: r.h });
+    if (n.y > r.y) out.push({ x: r.x, y: r.y, w: r.w, h: n.y - r.y });
+    if (n.y + n.h < r.y + r.h) out.push({ x: r.x, y: n.y + n.h, w: r.w, h: r.y + r.h - n.y - n.h });
+  }
+  // drop free rects contained in others
+  this.free = out.filter((a, i) => !out.some((b, j) => j !== i && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w &&
+                                                  a.y + a.h <= b.y + b.h && (j < i || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h)));
+};
+
+// items: [{w, d, ref}] footprints (x by y, mm). bed: {w, d}. Returns {plates: [[{ref, x, y, rot}]], oversize: [ref]}
+// with x, y the footprint centre in plate coordinates (0..bed.w, 0..bed.d). Parts that only fit inside the normal
+// edge margin get plates of their own packed with a 0.2 mm margin (a 7×7 panel is 327 mm on a 330 mm bed); parts bigger
+// than the bed itself get a plate each, centred, and are reported in `oversize`.
+function pack(items, bed, opts) {
+  const margin = (opts && opts.margin) || 5, gap = (opts && opts.gap) || 4, tight = 0.2;
+  const fits = (it, m) => { const W = bed.w - 2 * m, H = bed.d - 2 * m; return (it.w <= W && it.d <= H) || (it.d <= W && it.w <= H); };
+  // opts.tries: also try that many shuffled orders and keep the one with the fewest plates; opts.reserve: keep a corner
+  // of every plate free for the prime tower
+  const group = (list, m) => {
+    let best = null, seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const least = Math.ceil(list.reduce((a, it) => a + (it.w + gap) * (it.d + gap), 0) / ((bed.w - 2 * m + gap) * (bed.d - 2 * m + gap)));
+    for (let t = 0; t < ((opts && opts.tries) || 1); t++) {
+      const p = group1(list, m, t ? () => rnd() * 0.9 + 0.1 : null); if (p && (!best || p.length < best.length)) best = p;
+      if (best && best.length <= least) break;
+    }
+    return best || [];
+  };
+  const group1 = (list, m, noise) => {
+    const W = bed.w - 2 * m + gap, H = bed.d - 2 * m + gap, plates = [];
+    const key = new Map(list.map(it => [it, noise ? Math.max(it.w, it.d) * noise() : 0]));
+    let rest = list.slice().sort((a, b) => noise ? key.get(b) - key.get(a) : Math.max(b.w, b.d) - Math.max(a.w, a.d) || b.w * b.d - a.w * a.d);
+    while (rest.length) {
+      const bin = new Bin(W, H), here = [], left = [];
+      if (opts && opts.reserve) bin.place({ x: W - gap - 62, y: 0, w: 62 + gap, h: 62 + gap });
+      for (const it of rest) {
+        const n = bin.find(it.w + gap, it.d + gap);
+        if (!n) { left.push(it); continue; }
+        bin.place(n);
+        here.push({ ref: it.ref, rot: n.rot, x: m + n.x + (n.w - gap) / 2, y: m + n.y + (n.h - gap) / 2 });
+      }
+      if (!here.length) return null;   // an item that doesn't fit beside the reserved corner
+      plates.push(here);
+      rest = left;
+    }
+    return plates;
+  };
+  const normal = items.filter(it => fits(it, margin)), close = items.filter(it => !fits(it, margin) && fits(it, tight));
+  const over = items.filter(it => !fits(it, tight));
+  const plates = [...group(normal, margin), ...group(close, tight)];
+  for (const it of over) plates.push([{ ref: it.ref, rot: it.w > bed.w && it.d <= bed.w ? 90 : 0, x: bed.w / 2, y: bed.d / 2 }]);
+  return { plates, oversize: over.map(it => it.ref) };
+}
+
+// Bambu Studio lays plates out in a grid: columns from the plate count, each plate the bed size plus a fifth apart.
+function plateColumns(n) { const v = Math.sqrt(n), r = Math.round(v); return v > r ? r + 1 : r; }
+function plateOrigin(i, n, bed) {
+  const cols = plateColumns(n);
+  return [(i % cols) * bed.w * 1.2, -Math.floor(i / cols) * bed.d * 1.2];
+}
+
+// ---------------------------------------------------------------- 3MF
+const xmlEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+const TRIES = 1500;      // packing orders tried per colour (layout's repack)
+// Pack for a printer (fit.js BEDS). bed.both / bed.reach: the x range both nozzles, or one nozzle, can print (H2D, H2C):
+// parts go where both reach if they fit there, else within one nozzle's reach. bed.corner: [w, d] at the front left that
+// the printer can't use (P1, X1): plates are mirrored or moved clear of it.
+function packFor(items, bed, opts) {
+  const part = {}; items.forEach(it => { part[it.ref] = it; });
+  let res;
+  if (bed.both) {
+    const [a, b] = bed.both, [r0, r1] = bed.reach, inner = { w: b - a, d: bed.d }, one = { w: r1 - r0, d: bed.d };
+    const ok = it => (it.w <= inner.w - 0.4 && it.d <= bed.d - 0.4) || (it.d <= inner.w - 0.4 && it.w <= bed.d - 0.4);
+    const p = pack(items.filter(ok), inner, opts), q = pack(items.filter(it => !ok(it)), one, opts);
+    const move = (r, dx) => r.plates.map(pl => pl.map(s => ({ ...s, x: s.x + dx })));
+    res = { plates: [...move(p, a), ...move(q, r0)], oversize: [...p.oversize, ...q.oversize] };
+  } else res = pack(items, bed, opts);
+  if (!bed.corner) return res;
+  const [cw, cd] = bed.corner, size = s => s.rot === 90 ? [part[s.ref].d, part[s.ref].w] : [part[s.ref].w, part[s.ref].d];
+  const blocked = s => { const [w, d] = size(s); return s.x - w / 2 < cw && s.y - d / 2 < cd; };
+  const clear = pl => {
+    const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+    for (const s of pl) { const [w, d] = size(s); lo[0] = Math.min(lo[0], s.x - w / 2); lo[1] = Math.min(lo[1], s.y - d / 2); hi[0] = Math.max(hi[0], s.x + w / 2); hi[1] = Math.max(hi[1], s.y + d / 2); }
+    const dx = Math.max(0, bed.w - 0.2 - hi[0]), dy = Math.max(0, bed.d - 0.2 - hi[1]);
+    const tries = [];
+    for (const fx of [0, 1]) for (const fy of [0, 1]) tries.push(pl.map(s => ({ ...s, x: fx ? bed.w - s.x : s.x, y: fy ? bed.d - s.y : s.y })));
+    tries.push(pl.map(s => ({ ...s, x: s.x + dx })), pl.map(s => ({ ...s, y: s.y + dy })), pl.map(s => ({ ...s, x: s.x + dx, y: s.y + dy })));
+    if (pl.length === 1) { const [w, d] = size(pl[0]); if (d <= bed.w - 0.4 && w <= bed.d - 0.4) tries.push([{ ...pl[0], rot: pl[0].rot === 90 ? 0 : 90, x: bed.w - 0.2 - d / 2, y: bed.d - 0.2 - w / 2 }]); }
+    return tries.find(t => !t.some(blocked));
+  };
+  const plates = [], moved = [];
+  for (const pl of res.plates) {
+    const c = clear(pl);
+    if (c) { plates.push(c); continue; }
+    if (pl.length === 1) { plates.push(pl); continue; }     // (a part that can't avoid the corner at all)
+    const rest = pl.filter(s => !blocked(s)); moved.push(...pl.filter(blocked)); if (rest.length) plates.push(rest);
+  }
+  for (const s of moved) { const [w, d] = size(s), pl = [{ ...s, x: bed.w - 5 - w / 2, y: bed.d - 5 - d / 2 }]; plates.push(clear(pl) || pl); }
+  return { plates, oversize: res.oversize };
+}
+
+const num = v => { const r = Math.round(v * 1e4) / 1e4; return Object.is(r, -0) ? '0' : String(r); };
+
+// Bambu Studio project settings for a printer's own profiles (configurator/profiles/<id>.json, made by tools/make_filaments.py):
+// without them a 3MF only names filament numbers, and the parts take whatever colours the open project has.
+// fils: [Filaments.get(code)], filament 1 first; prof.filaments: Bambu's type id -> preset (all but GFA00: only what differs from it, null = not there); towers: [[x, y]] per plate (the prime tower).
+function projectSettings(prof, fils, towers) {
+  const preset = id => Object.fromEntries(Object.entries({ ...prof.filaments.GFA00, ...(id === 'GFA00' ? {} : prof.filaments[id]) }).filter(([, v]) => v !== null));
+  const F = fils.map(f => preset(f.type)), n = F.length, col = fils.map(f => f.hex.toUpperCase()), out = { ...prof.base };
+  for (const k of new Set(F.flatMap(f => Object.keys(f)))) {
+    if (k === 'name' || k === 'filament_id') continue;
+    const v = F.map(f => k in f ? f[k] : F.find(g => k in g)[k]);
+    out[k] = v.every(Array.isArray) ? v.flat() : v[0];
+  }
+  const L = c => 0.3 * parseInt(c.slice(1, 3), 16) / 255 + 0.59 * parseInt(c.slice(3, 5), 16) / 255 + 0.11 * parseInt(c.slice(5, 7), 16) / 255;
+  const purge = (a, b) => a === b ? 0 : Math.round(180 + 380 * Math.max(0, L(b) - L(a)) + 60 * Math.abs(L(a) - L(b)));   // more into a light colour from a dark one
+  const nz = prof.base.nozzle_diameter.length, S = (v, k) => Array(k).fill(v);
+  return Object.assign(out, {
+    from: 'project', name: 'project_settings', version: '02.09.02.60', printer_settings_id: prof.machine, print_settings_id: prof.process,
+    filament_settings_id: F.map(f => f.name), filament_ids: F.map(f => f.filament_id || ''), filament_colour: col, filament_multi_colour: col, filament_colour_type: S('1', n),
+    filament_self_index: F.flatMap((f, i) => S(String(i + 1), (f.filament_extruder_variant || ['']).length)),
+    filament_map: S('1', n), filament_map_mode: 'Auto For Flush', curr_bed_type: 'Textured PEI Plate',
+    flush_volumes_matrix: S(0, nz).flatMap(() => col.flatMap(a => col.map(b => String(purge(a, b))))), flush_volumes_vector: S('140', 2 * n), flush_multiplier: S('1', nz),
+    different_settings_to_system: S('', n + 2), inherits_group: S('', n + 2),
+    ...(towers ? { wipe_tower_x: towers.map(t => num(t[0])), wipe_tower_y: towers.map(t => num(t[1])) } : {}),
+  });
+}
+
+// A free spot for the prime tower on a plate: rects [{x, y, w, d}] (centres), returns its lower-left corner or null.
+const TOWER = 50;
+function towerSpot(rects, bed) {
+  const x1 = (bed.both ? bed.both[1] : bed.w) - 8, x0 = (bed.both ? bed.both[0] : 0) + 8;
+  for (let x = x1 - TOWER; x >= x0; x -= 4) for (let y = 8; y <= bed.d - 8 - TOWER; y += 4) {
+    if (bed.corner && x < bed.corner[0] && y < bed.corner[1]) continue;
+    if (rects.every(r => r.x + r.w / 2 + 3 <= x || r.x - r.w / 2 - 3 >= x + TOWER || r.y + r.d / 2 + 3 <= y || r.y - r.d / 2 - 3 >= y + TOWER)) return [x + 3, y + 3];
+  }
+  return null;
+}
+
+// A spot for the tower inside an opening of a part that takes the whole plate: item {x, y, rot, mesh}; the middle of the roomiest opening, or null.
+const HOLE = 74;      // the tower is 60 wide; around it its brim and a gap to the part
+function towerInside(items, bed) {
+  const C = 2, nx = Math.ceil(bed.w / C), ny = Math.ceil(bed.d / C), full = new Uint8Array(nx * ny);
+  for (const { x, y, rot, mesh } of items) for (const m of [mesh, ...(mesh.subs || [])]) for (let i = 0; i < m.T.length; i += 3) {
+    const p = [0, 1, 2].map(j => { const a = m.V[3 * m.T[i + j]], b = m.V[3 * m.T[i + j] + 1]; return rot === 90 ? [x - b, y + a] : [x + a, y + b]; });
+    const lo = Math.max(0, Math.floor(Math.min(p[0][1], p[1][1], p[2][1]) / C)), hi = Math.min(ny - 1, Math.floor(Math.max(p[0][1], p[1][1], p[2][1]) / C));
+    for (let r = lo; r <= hi; r++) {      // what the triangle covers of each strip of the plate
+      let l = Infinity, h = -Infinity; const see = v => { if (v < l) l = v; if (v > h) h = v; };
+      for (let j = 0; j < 3; j++) {
+        const [ax, ay] = p[j], [bx, by] = p[(j + 1) % 3];
+        if (ay >= r * C && ay <= (r + 1) * C) see(ax);
+        for (const e of [r * C, (r + 1) * C]) if ((ay - e) * (by - e) < 0) see(ax + (bx - ax) * (e - ay) / (by - ay));
+      }
+      for (let c = Math.max(0, Math.floor(l / C)); c <= Math.min(nx - 1, Math.floor(h / C)); c++) full[r * nx + c] = 1;
+    }
+  }
+  const sum = new Uint32Array((nx + 1) * (ny + 1));
+  for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) sum[(r + 1) * (nx + 1) + c + 1] = full[r * nx + c] + sum[r * (nx + 1) + c + 1] + sum[(r + 1) * (nx + 1) + c] - sum[r * (nx + 1) + c];
+  const x0 = Math.ceil(((bed.both ? bed.both[0] : 0) + 8) / C), x1 = Math.floor(((bed.both ? bed.both[1] : bed.w) - 8) / C), y0 = 4, y1 = Math.floor((bed.d - 8) / C);
+  let best = null;
+  for (let n = Math.ceil(HOLE / C); n <= 60; n++) {
+    const spots = [];
+    for (let r = y0; r + n <= y1; r++) for (let c = x0; c + n <= x1; c++) {
+      if (bed.corner && c * C < bed.corner[0] && r * C < bed.corner[1]) continue;
+      if (!(sum[(r + n) * (nx + 1) + c + n] - sum[r * (nx + 1) + c + n] - sum[(r + n) * (nx + 1) + c] + sum[r * (nx + 1) + c])) spots.push([c, r]);
+    }
+    if (!spots.length) break;
+    const [c, r] = spots[spots.length >> 1]; best = [(c + n / 2) * C - 30, (r + n / 2) * C - 30];
+  }
+  return best;
+}
+
+// spec: {objects: [{name, mesh, subs, settings (Bambu per-object print settings)}], instances: [{obj, plate, x, y, rot}], plates: [{name}], bed: {w, d}, title, description,
+//        project (projectSettings() output: printer, filaments and colours), notes (text for Metadata/parts_list.txt)}
+// Bambu Studio gives each build item its own object, so every instance is written as an object of its own (a mesh object
+// plus a component object that holds it, the layout Bambu Studio writes itself; copies reuse the mesh text), one build
+// item each, and Metadata/model_settings.config assigns them to plates by position in Bambu's plate grid.
+function build3MF(spec) {
+  const { objects, instances, plates, bed } = spec;
+  const xmlOf = m => {
+    const V = m.V, T = m.T, vs = new Array(V.length / 3), ts = new Array(T.length / 3);
+    for (let i = 0, j = 0; i < V.length; i += 3, j++) vs[j] = `<vertex x="${num(V[i])}" y="${num(V[i + 1])}" z="${num(V[i + 2])}"/>`;
+    for (let i = 0, j = 0; i < T.length; i += 3, j++) ts[j] = `<triangle v1="${T[i]}" v2="${T[i + 1]}" v3="${T[i + 2]}"/>`;
+    return '<mesh><vertices>' + vs.join('') + '</vertices><triangles>' + ts.join('') + '</triangles></mesh>';
+  };
+  // each object's parts: [{xml, name, extruder}]; the first is the object's own mesh (its own filament), then any sub-meshes
+  // that share its origin (e.g. printed-in TPU feet, filament 2)
+  const partsOf = objects.map(o => [{ xml: xmlOf(o.mesh), name: o.name, extruder: o.extruder || 1 },
+    ...(o.subs || []).map(sb => ({ xml: xmlOf(sb.mesh), name: sb.name, extruder: sb.extruder || 2 }))]);
+  const nfil = Math.max(1, ...partsOf.flat().map(pt => pt.extruder));
+  const total = objects.map(() => 0), nth = instances.map(it => ++total[it.obj]);
+  const label = (it, j) => total[it.obj] > 1 ? `${objects[it.obj].name} (${nth[j]} of ${total[it.obj]})` : objects[it.obj].name;
+  let next = 1;
+  const ids = instances.map(it => ({ parts: partsOf[it.obj].map(() => next++), holder: next++ }));
+  const parts = [];
+  parts.push('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">\n');
+  parts.push(` <metadata name="Title">${xmlEsc(spec.title || 'GridfiniDrawer')}</metadata>\n <metadata name="Application">${spec.project ? 'BambuStudio-02.09.02.60' : 'GridfiniDrawer configurator'}</metadata>\n${spec.project ? ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n' : ''}`);
+  if (spec.description) parts.push(` <metadata name="Description">${xmlEsc(spec.description)}</metadata>\n`);
+  parts.push(' <resources>\n');
+  instances.forEach((it, j) => {
+    partsOf[it.obj].forEach((pt, k) => parts.push(`  <object id="${ids[j].parts[k]}" type="model">`, pt.xml, '</object>\n'));
+    parts.push(`  <object id="${ids[j].holder}" type="model"><components>`,
+               ids[j].parts.map(id => `<component objectid="${id}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>`).join(''), '</components></object>\n');
+  });
+  parts.push(' </resources>\n <build>\n');
+  instances.forEach((it, j) => {
+    const [ox, oy] = plateOrigin(it.plate, plates.length, bed);
+    const r = it.rot === 90 ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1';
+    parts.push(`  <item objectid="${ids[j].holder}" transform="${r} ${num(ox + it.x)} ${num(oy + it.y)} 0" printable="1"/>\n`);
+  });
+  parts.push(' </build>\n</model>\n');
+
+  const cfg = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'];
+  instances.forEach((it, j) => {
+    cfg.push(`  <object id="${ids[j].holder}">\n    <metadata key="name" value="${xmlEsc(label(it, j))}"/>\n    <metadata key="extruder" value="${objects[it.obj].extruder || 1}"/>\n`,
+      ...Object.entries(objects[it.obj].settings || {}).map(([k, v]) => `    <metadata key="${k}" value="${xmlEsc(v)}"/>\n`));   // per-object print settings
+    partsOf[it.obj].forEach((pt, k) => cfg.push(
+      `    <part id="${ids[j].parts[k]}" subtype="normal_part">\n      <metadata key="name" value="${xmlEsc(k ? pt.name : label(it, j))}"/>\n`,
+      '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n',
+      `      <metadata key="extruder" value="${pt.extruder}"/>\n    </part>\n`));
+    cfg.push('  </object>\n');
+  });
+  plates.forEach((p, i) => {
+    cfg.push(`  <plate>\n    <metadata key="plater_id" value="${i + 1}"/>\n    <metadata key="plater_name" value="${xmlEsc(p.name || '')}"/>\n    <metadata key="locked" value="false"/>\n`);
+    // two filaments in the file (a two-material part): let Bambu Studio match filaments to nozzles, as its own files do
+    if (nfil > 1) cfg.push('    <metadata key="filament_map_mode" value="Auto For Match"/>\n',
+                           `    <metadata key="filament_maps" value="${Array(nfil).fill(1).join(' ')}"/>\n`);
+    instances.forEach((it, j) => {
+      if (it.plate !== i) return;
+      cfg.push(`    <model_instance>\n      <metadata key="object_id" value="${ids[j].holder}"/>\n      <metadata key="instance_id" value="0"/>\n      <metadata key="identify_id" value="${1000 + j}"/>\n    </model_instance>\n`);
+    });
+    cfg.push('  </plate>\n');
+  });
+  cfg.push('  <assemble>\n  </assemble>\n</config>\n');
+
+  const files = {
+    '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n' +
+      ' <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n' +
+      ' <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n' +
+      ' <Default Extension="txt" ContentType="text/plain"/>\n</Types>\n',
+    '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n' +
+      ' <Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n</Relationships>\n',
+    '3D/3dmodel.model': parts,
+    'Metadata/model_settings.config': cfg.join(''),
+  };
+  if (spec.project) files['Metadata/project_settings.config'] = JSON.stringify(spec.project, null, 1);
+  if (spec.notes) files['Metadata/parts_list.txt'] = spec.notes;
+  return files;
+}
+
+// ---------------------------------------------------------------- ZIP
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8, c) { c = (c ^ -1) >>> 0; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+
+// files: {name: string | string[] | Uint8Array}. deflateRaw: async (Uint8Array) => Uint8Array, or null to store.
+// stream (for very big files): what is in pieces is packed piece by piece and never lies in memory as a whole; the result is a Blob then
+async function zip(files, deflateRaw, stream) {
+  const enc = new TextEncoder(), chunks = [], central = [];
+  let off = 0;
+  for (const [name, content] of Object.entries(files)) {
+    let data, packed = null;
+    if (stream && Array.isArray(content)) { packed = await stream(content.length, i => enc.encode(content[i]), crc32); data = { length: packed.size }; }
+    else if (content instanceof Uint8Array) data = content;
+    else if (Array.isArray(content)) {             // big text in pieces: encode piecewise, then concatenate
+      const bufs = content.map(s => enc.encode(s));
+      data = new Uint8Array(bufs.reduce((a, b) => a + b.length, 0));
+      let o = 0; for (const b of bufs) { data.set(b, o); o += b.length; }
+    } else data = enc.encode(content);
+    const crc = packed ? packed.crc : crc32(data);
+    let body = packed ? { length: packed.length } : data, method = packed ? 8 : 0;
+    if (!packed && deflateRaw && data.length > 256) {
+      try { const d = await deflateRaw(data); if (d.length < data.length) { body = d; method = 8; } } catch (_) {}
+    }
+    const nb = enc.encode(name);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, body.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(lh.buffer), nb, ...(packed ? packed.chunks : [body]));
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, body.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true);
+    ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), nb);
+    off += 30 + nb.length + body.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, Object.keys(files).length, true); end.setUint16(10, Object.keys(files).length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  const all = [...chunks, ...central, new Uint8Array(end.buffer)];
+  if (stream) return new Blob(all);
+  const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let o = 0; for (const b of all) { out.set(b, o); o += b.length; }
+  return out;
+}
+
+// Browser deflate (CompressionStream 'deflate-raw'; Safari 16.4+, Chrome 103+); null where missing, so zip() stores.
+const browserDeflate = typeof CompressionStream === 'undefined' ? null : async u8 =>
+  new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+
+// n pieces, piece(i) -> bytes: deflated one after the other, with the checksum of all of them
+const browserStream = typeof CompressionStream === 'undefined' ? null : async (n, piece, crc32) => {
+  const s = new CompressionStream('deflate-raw'), w = s.writable.getWriter(), r = s.readable.getReader(), chunks = []; let crc = 0, size = 0, length = 0;
+  const read = (async () => { for (;;) { const { done, value } = await r.read(); if (done) return; chunks.push(value); length += value.length; } })();
+  for (let i = 0; i < n; i++) { const b = piece(i); if (!b.length) continue; crc = crc32(b, crc); size += b.length; await w.write(b); }
+  await w.close(); await read;
+  return { crc, size, length, chunks };
+};
+
+// Colors: paint.js. Every part and every second-color body takes the color of the piece it belongs to.
+const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : self.Drawers;
+const Paint = typeof module !== 'undefined' && module.exports ? require('./paint.js') : self.Paint, Filaments = typeof module !== 'undefined' && module.exports ? require('./filaments.js') : self.Filaments;
+
+// ---------------------------------------------------------------- what to print
+// p: every parameter's value (settings over defaults). Returns the renders, each one object in the 3MF:
+// [{part, drawer, qty, name, tpu}], drawer = export_drawer (the first drawer of that height).
+const Things = typeof module !== 'undefined' && module.exports ? require('./things.js') : self.Things;
+// loose bins: equal ones are one entry, wherever they stand. Ls: [[drawer, its bins]]; per: how many of them each drawer has
+function binsPlan(p, Ls) {
+  const G = Things.groups(Ls), names = G.map(g => { const t = Things.title(g.q); return `${/bin$/i.test(t) ? t.toUpperCase() : 'BIN ' + t} ${g.w}x${g.d}`; }), out = [], style = p.bin_label_style;
+  G.forEach((g, i) => {
+    const twin = names.filter(n => n === names[i]).length > 1, words = /raised|engraved|none/.test(style) ? 0 : style === 'click' ? 2 : Things.worded(g.q) ? 1 : 0;
+    const e = { part: words === 1 ? 'bin_body' : 'bin', drawer: g.first[0], qty: g.n, name: names[i] + (twin ? ` (${names.slice(0, i + 1).filter(n => n === names[i]).length})` : ''), tpu: false, ks: Object.keys(g.per).map(Number), per: g.per, over: { bin_no: g.first[1] } };
+    if (words === 1) e.subs = [{ part: 'bin_words', name: 'Words' }];
+    out.push(e);
+    const spots = words === 2 ? Things.spots(g.q) : [], said = p.label_style === 'raised' && spots.some(s => String(s[3]).replace(/^[a-z]+\|/, '').trim());
+    if (spots.length) out.push({ ...e, part: said ? 'bin_labels_plate' : 'bin_labels', name: `${spots.length > 1 ? 'LABELS' : 'LABEL'} of ${e.name}${said ? ' (2 colors)' : ''}`, ...(said ? { subs: [{ part: 'bin_labels_text', name: 'Label text' }] } : {}) });
+  });
+  return out;
+}
+function partsPlan(p, opts) {
+  if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
+  const L = Drawers.list(p), n = L.length;
+  const soft = Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
+  // drawers that share a part: groups of their numbers (0 = bottom), in drawer order
+  const groups = (ks, f) => { const m = new Map(); for (const k of ks) { const x = JSON.stringify(f(L[k], k)); if (m.has(x)) m.get(x).push(k); else m.set(x, [k]); } return [...m.values()]; };
+  const ALL = L.map((_, k) => k), kind = t => ALL.filter(k => L[k].type === t), bins = kind('bins'), slim = kind('slim'), low = kind('thin');
+  // names as on the parts: a size (depth x height) on drawer parts only in cabinets with several drawer heights; sliders from 5 units up are one part
+  const gd = p.grid_depth | 0, sizes = new Set([...bins.map(k => L[k].u), ...slim.map(() => 'slim')]), tag = d => sizes.size <= 1 ? '' : d.type === 'slim' ? ' slim' : ` ${gd}x${d.u}`;
+  const which = (g, all) => all.length > 1 ? ` (drawer ${g.map(k => k + 1).join(', ')})` : '';
+  // (first: the drawer whose mesh is made; the same shape in other colors needs only one)
+  const colors = g => (opts && opts.paint ? Paint.sameFronts(opts.paint, g, opts.bed) : [g]).map(x => Object.assign(x, { first: g[0] }));
+  const out = [];
+  // ks: the drawers it is for
+  const add = (part, qty, name, drawer = 0, tpu = false) => out.push({ part, drawer, qty, name, tpu });
+  const own = (part, g, name, more) => { add(part, g.length, name, g.first === undefined ? g[0] : g.first); Object.assign(out[out.length - 1], { ks: g }, more); };
+  // simple drawers stand: bottom, sides and back are one part, the DRAWER BODY, or with the front all of it is one, the DRAWER. All others are five parts
+  const stands = d => d.made === 'body_front' || d.made === 'one_piece', flat = bins.filter(k => !stands(L[k]));
+  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : d.bottom === 'things' ? [d.u, d.things] : 0]); for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, G)); }
+  for (const h of groups(bins, d => d.u)) {
+    // (a drawer without sliders has other sides, one without bins a back without windows)
+    const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = groups(f5, d => d.bottom === 'gridfinity'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : d.bottom === 'things' ? d.things : 0];
+    { const G = groups(way('body_front'), inside); for (const g of G) own('drawer_body', g, 'DRAWER BODY' + t + which(g, G)); }
+    { const G = groups(way('one_piece'), inside).flatMap(colors); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g }); }
+    for (const g of S) { own('drawer_side_left', g, 'LEFT DRAWER' + t + which(g, S)); own('drawer_side_right', g, 'RIGHT DRAWER' + t + which(g, S)); }
+    for (const g of B) own('drawer_back', g, 'BACK DRAWER' + t + which(g, B));
+    // fronts of the same height but another color or handle are a part of their own; which: which of these drawers (0 = bottom) are in it
+    // (a body's front has other joints than that of five parts)
+    const F = groups(h.filter(k => L[k].made !== 'one_piece'), d => [d.pull, stands(d)]).flatMap(colors), two = f5.length && way('body_front').length;
+    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + (two && stands(L[g[0]]) ? which(g, F).replace('(', '(for DRAWER BODY, ') : which(g, F)), { piece: Paint.front(g[0]), drawers: g });
+  }
+  // slim drawers: floor and back in one piece; the front hangs on what is over it
+  if (slim.length) {
+    const G = groups(slim, d => d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
+    for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + t + which(g, G));
+    own('drawer_side_left', slim, 'LEFT DRAWER' + t); own('drawer_side_right', slim, 'RIGHT DRAWER' + t);
+    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
+  }
+  // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns, or are the same on all (drawers.js: col)
+  for (const h of groups(low, d => d.bottom)) {
+    // named by what one can see: where the pull stands, and without sliders if there are both kinds; only drawers that then still have the same name also get their numbers
+    const F = groups(h, (d, k) => [d.slides, d.col, d.rise]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => L[k].col)).size > 1;
+    const said = g => [many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
+    const name = g => { const s = said(g), twin = F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
+    for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
+  }
+  out.push(...binsPlan(p, bins.filter(k => L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
+  // sliders: one entry for each real part
+  const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
+  for (const g of groups(run, size)) { const z = size(L[g[0]]), t = z === 'thin' ? (run.length > g.length ? ' (thin drawers)' : '') : z === 'slim' ? ' slim' : ` ${gd}x${z}`; own('slider_left', g, 'LEFT SLIDER' + t); own('slider_right', g, 'RIGHT SLIDER' + t); }
+  add('cabinet_side_left', 1, 'LEFT CABINET');
+  add('cabinet_side_right', 1, 'RIGHT CABINET');
+  add('cabinet_top', 1, 'TOP CABINET');
+  add('cabinet_bottom', 1, 'BOTTOM CABINET');
+  add('cabinet_back', 1, 'BACK CABINET');
+  if (bins.some(k => L[k].pull === 'flip_pull')) add('handles', 1, 'DRAWER HANDLE (one per drawer)');
+  if (p.carry_handle) add('carry_handle', 1, 'CARRY HANDLE');
+  if (p.carry_handle && p.carry_handle_pin === 'printed dowel') add('ch_dowel', 2, 'HANDLE PIN');
+  if (p.drawer_lock === 'blade') {
+    // the portal carries its load in thin beams: solid (written as a per-object setting in the 3MF, and in its name)
+    add('lock_portal', 1, 'LOCK FRAME (100 % infill)');
+    out[out.length - 1].settings = { sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' };   // (Bambu Studio refuses 100 % with the default grid pattern)
+    add('lock_bar', 1, 'LOCK BAR');
+  }
+  if (opts && opts.joiningKeys && p.sbs_enable) { add('sbs_keys', 1, 'JOINING KEY'); add('sbs_plugs', 1, 'JOINING PLUG'); }
+  // tall joining keys (2 x 2 blocks): only when asked for (sbs_tall, off by default), and only where the top and bottom
+  // pockets line up and stacked panels sit face to face, i.e. with the TPU feet (lib/side_by_side.scad)
+  if (p.sbs_enable && p.sbs_tall && p.feet && p.sbs_top_keys && p.sbs_bottom_keys) add('sbs_tall_keys', 1, 'TALL JOINING KEY (2 x 2 blocks)');
+  if (p.feet && p.feet_style === 'printed') {
+    // the feet print with the bottom panel, in TPU (filament 2), in the panel's own coordinates
+    const b = out.find(e => e.part === 'cabinet_bottom');
+    b.name = 'BOTTOM CABINET + TPU feet (2 materials)';
+    (b.subs = b.subs || []).push({ part: 'cabinet_bottom_feet', name: 'Feet - ' + soft });
+  } else if (p.feet && p.feet_style !== 'solid') {
+    add('tpu_feet', 1, 'FOOT - ' + soft, 0, true);
+    // large pads (lib/feet.scad: foot_shape bar / L) print pad down, and each one fits only its own seat
+    if (['bar', 'L'].includes(p.foot_shape)) out[out.length - 1].bigFeet = true;
+  }
+  if (p.label_holder) {
+    // raised text prints in a second colour: the plates in filament 1, the text in the next free filament
+    const two = p.label_style === 'raised' && (p.label_texts || []).slice(0, n).some(t => String(t).trim() !== '');
+    add(two ? 'labels_plate' : 'labels', 1, two ? 'LABEL + text (2 colors)' : 'LABEL (one per drawer)');
+    if (two) out[out.length - 1].subs = [{ part: 'labels_text', name: 'Label text' }];
+  }
+  if (p.drawer_lock === 'blade' && p.lock_marks === 'inlay') {
+    // the lock / unlock marks inlaid in the cabinet's top (or the lock bar's front), in a second colour (the next free filament)
+    const top = p.lock_marks_place !== 'front', t = out.find(e => e.part === (top ? 'cabinet_top' : 'lock_bar'));
+    t.name += ' + lock marks (2 colors)';
+    (t.subs = t.subs || []).push({ part: top ? 'lock_top_marks' : 'lock_bar_marks', name: 'Lock marks' });
+  }
+  // the slider levers, for everyday use: a body of their own, so they can have another color than the names
+  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part) || (e.part === 'drawer_body' && p.simple_stop)) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
+  if (p.joint_marks === 'color' && p.assembly_marks)
+    // the names on the parts, in the next free filament; the TPU feet stay last
+    for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))
+      (e.subs = e.subs || []).unshift({ part: e.part + (/^slider/.test(e.part) ? '_names' : '_jmarks'), name: 'Words' });
+  // the code or words on the outside of the back (lib/back_code.scad), without names on the parts
+  if (p.joint_marks === 'color' && !p.assembly_marks && ['code', 'link'].includes(p.back_code)) for (const e of out) if (e.part === 'cabinet_back') (e.subs = e.subs || []).unshift({ part: 'cabinet_back_jmarks', name: 'Words' });
+  // less filament where it carries little: drawer faces, the backs, and a cabinet top without a handle or lock in it
+  const light = { sparse_infill_density: '10%' }, thin = { ...light, top_shell_layers: '4', top_shell_thickness: '0.8' };
+  for (const e of out) {
+    const st = /^(cabinet|drawer)_back$/.test(e.part) ? thin
+      : e.part === 'drawer_face' || (e.part === 'cabinet_top' && !p.carry_handle && p.drawer_lock !== 'blade') ? light : null;
+    if (st) e.settings = { ...st, ...(e.settings || {}) };
+  }
+  return out;
+}
+
+// plan: partsPlan() output; meshes: parseSTL() of each render, same order; bed: {w, d, name}; extra: {hardware: [text],
+// profile: the printer's artifact/profiles JSON, paint: the chosen filaments (paint.js), bed: the printer's key (fit.js),
+// order: product codes that must come first, in this order (several files that share spools)}. One filament per product code.
+// Packs the parts onto plates, one main filament per plate, then TPU parts onto plates of their own. Returns {spec (for
+// build3MF), plates (summary), oversize (part names), notes}.
+function layout(plan, meshes, bed, extra) {
+  extra = extra || {};
+  // filaments, in order of first use: [Filaments.get(code)]
+  // extra.job (Planner.file): plates already packed for this printer, and which filament each part takes there
+  const job = extra.job, fils = ((job || extra).order || []).map(Filaments.get);
+  const fil = (part, piece, at, sub) => {
+    const o = Paint.ofPart(part, piece), code = job ? (sub === undefined ? job.parts[at].body : job.parts[at].subs[sub]) : Paint.filament(extra.paint || {}, o.k, o.what, extra.bed);
+    let i = fils.findIndex(f => f.code === code);
+    if (i < 0) i = fils.push(Filaments.get(code)) - 1;
+    return i + 1;
+  };
+  const ext = plan.map((e, i) => fil(e.part, e.piece, i)), subExt = plan.map((e, i) => (e.subs || []).map((sb, k) => fil(sb.part, e.piece, i, k)));
+  const box = s => { const m = meshes[s.ref].size, r = s.rot === 90; return { x: s.x, y: s.y, w: m[r ? 1 : 0], d: m[r ? 0 : 1] }; };
+  const plates = [], instances = [], towers = [], noTower = [], twoColors = [], over = [];
+  const put = (pl, f) => {
+    const i = plates.length, multi = pl.some(s => ext[s.ref] !== f || subExt[s.ref].some(x => x !== f)), t = towerSpot(pl.map(box), bed) || (multi && towerInside(pl.map(s => ({ ...s, mesh: meshes[s.ref] })), bed));
+    const used = new Set([f]);
+    plates.push({ fil: f, parts: {} }); towers.push(t || [15, 15]);
+    if (multi && !t) noTower.push(i);
+    twoColors.push(multi);
+    for (const s of pl) {
+      instances.push({ obj: s.ref, plate: i, x: s.x, y: s.y, rot: s.rot });
+      const nm = plan[s.ref].name;
+      plates[i].parts[nm] = (plates[i].parts[nm] || 0) + 1;
+      subExt[s.ref].forEach(x => used.add(x));
+    }
+    plates[i].material = [...used].map(x => fils[x - 1].label).join(' + ');
+  };
+  // the plates of an order with fewer of them than the plain one gives, put down at once ([]: nothing left), or the items as they were
+  const repack = (items, f) => {
+    const isMulti = s => subExt[s.ref].some(x => x !== f), cramped = pl => pl.length > 1 && pl.some(isMulti) && !towerSpot(pl.map(box), bed);
+    if (items.length < 2) return items;
+    let plain = 0, its = items.slice();
+    while (its.length) {
+      const r = packFor(its, bed), bad = r.plates.find(cramped);
+      if (!bad) { plain += r.plates.length; break; }
+      its.splice(its.findIndex(it => it.ref === bad.find(isMulti).ref), 1); plain++;
+    }
+    const alt = [false, true].map(reserve => packFor(items, bed, { tries: TRIES, reserve }))
+      .filter(r => r.plates.flat().length === items.length && !r.oversize.length && !r.plates.some(cramped)).sort((a, b) => a.plates.length - b.plates.length)[0];
+    if (!alt || alt.plates.length >= plain) return items;
+    alt.plates.forEach(pl => put(pl, f));
+    return [];
+  };
+  if (job) job.plates.forEach(p => put(p.items, ext[p.items[0].ref]));
+  else fils.slice().forEach((fl, k) => {
+    const f = k + 1;
+    let items = [];
+    plan.forEach((e, i) => { if (ext[i] === f) for (let q = 0; q < e.qty; q++) items.push({ w: meshes[i].size[0], d: meshes[i].size[1], ref: i }); });
+    // look for an order that needs fewer plates
+    items = repack(items, f);
+    // a plate with a two-material part needs room for the prime tower: if it is short of it, that part goes on its own
+    while (items.length) {
+      const r = packFor(items, bed), isMulti = s => subExt[s.ref].some(x => x !== f);
+      const bad = r.plates.find(pl => pl.length > 1 && pl.some(isMulti) && !towerSpot(pl.map(box), bed));
+      if (!bad) { r.plates.forEach(pl => put(pl, f)); over.push(...r.oversize); break; }
+      const ref = bad.find(isMulti).ref, one = packFor([items.find(it => it.ref === ref)], bed);
+      one.plates.forEach(pl => put(pl, f)); over.push(...one.oversize);
+      items.splice(items.findIndex(it => it.ref === ref), 1);
+    }
+  });
+  plates.forEach((p, i) => { p.name = job ? job.plates[i].name : `${i + 1} · ${p.material}${fils[p.fil - 1].family === 'TPU' ? ' feet' : ''}`; });
+  const oversize = over.map(i => plan[i].name);
+  const subNo = (part, sub, at) => { const i = at === undefined ? plan.findIndex(e => e.part === part) : at; return subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)]; };
+  const filsOf = re => [...new Set(plan.flatMap((e, i) => (e.subs || []).flatMap((sb, k) => re.test(sb.part) ? [subExt[i][k]] : [])))].sort((x, y) => x - y), inkFils = filsOf(/_(jmarks|names)$/), leverFils = filsOf(/_lever$/);
+  const project = extra.profile ? projectSettings(extra.profile, fils, towers) : null;
+  if (project && noTower.length) project.enable_prime_tower = '0';
+  const tpu = fils.find(f => f.family === 'TPU'), soft75 = !extra.bed || Filaments.has(extra.bed, 'GFU06');
+  const list = parts => Object.entries(parts).map(([k, v]) => `${k} ×${v}`).join(', ');
+  // the tower is one switch for the whole file: say where it is missed
+  const want = plates.map((p, i) => i).filter(i => !noTower.includes(i) && towers[i] && twoColors[i]), nums = l => l.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' and $1');
+  const tip = project && noTower.length && want.length ? `Plate ${nums(noTower)} has no room for the prime tower, so it is off. For cleaner colors on plate${want.length > 1 ? 's' : ''} ${nums(want)}, turn it on before slicing (Process, Others, Prime tower), and off again for plate ${nums(noTower)}.` : '';
+  const notes = [
+    'GridfiniDrawer: every part, plated, from the configurator.',
+    `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.`,
+    '',
+    ...plates.map((p, i) => `Plate ${i + 1} (filament ${p.fil}, ${p.material}): ${list(p.parts)}`),
+    '',
+    'Filaments (Bambu Lab, with product code):',
+    ...fils.map((f, i) => `${i + 1}: ${f.label} (${f.code})`),
+    ...(tpu && tpu.type !== 'GFU06' ? [soft75 ? `The feet are set to ${tpu.typeName}. TPU 75A is softer and grips best.` : `Bambu Studio has no TPU 75A preset for this printer, so the feet are set to ${tpu.typeName}. For TPU 75A, check the filament maker's settings before printing them.`] : []),
+    ...(project && noTower.length ? [`No room for a prime tower beside the two-material part on plate ${noTower.map(i => i + 1).join(', ')}, so it is off in this file.`] : []),
+    ...(tip ? [tip] : []),
+    ...(plates.some(p => fils[p.fil - 1].family === 'TPU') ? [plan.some(e => e.bigFeet)
+      ? `The feet print in ${tpu.typeName}, pad down. Each large pad fits only its own seat in the bottom panel (left / right, front / back): lay it in, push each anchor plug home by thumb, then press the pad flat into its seat.`
+      : `The feet print in ${tpu.typeName}. Push them into the bottom panel’s sockets by thumb.`] : []),
+    ...(plan.some(e => (e.subs || []).some(sb => sb.part === 'cabinet_bottom_feet')) ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${ext[plan.findIndex(e => e.part === 'cabinet_bottom')]} and the feet in filament ${subNo('cabinet_bottom', 'cabinet_bottom_feet')} (${tpu.typeName}), locked into undercut cavities. Print it on a TPU-capable setup (the H3C's TPU hotend).`] : []),
+    ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part, i)} (${fils[subNo(e.part, sb.part, i) - 1].label}).`)),
+    ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.`] : []),
+    ...(leverFils.length ? [`The unlock levers are in a second color: filament ${leverFils.join(', ')}.`] : []),
+    ...(plan.some(e => e.part === 'lock_portal') ? ['Lock frame: print it solid, 100 % infill. The 3MF sets this for that object; check it if you import the parts another way.'] : []),
+    ...((extra && extra.hardware) || []),
+    ...(oversize.length ? ['', 'TOO BIG FOR THIS BED: ' + oversize.join(', ') + ' (each on its own plate; pick a bigger printer or change the size).'] : []),
+  ].join('\n') + '\n';
+  const spec = {
+    objects: plan.map((e, i) => ({ name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name, mesh: meshes[i], settings: e.settings, extruder: ext[i],
+                                   subs: (e.subs || []).map((sb, k) => ({ name: sb.name, mesh: meshes[i].subs[k], extruder: subExt[i][k] })) })),
+    project,
+    instances, plates: plates.map(p => ({ name: p.name })), bed, notes,
+    title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
+  };
+  return { spec, plates, oversize, notes, tip, filaments: fils };
+}
+
+const api = { parseSTL, pack, packFor, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, layout, projectSettings, towerSpot, towerInside };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Plater = api;
+})(typeof self !== 'undefined' ? self : this);

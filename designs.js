@@ -1,0 +1,215 @@
+// My designs, and sharing one. A saved design is one small object: {v: 1, id, name, who, at (ms), state, pic}.
+// They are kept in this browser at once and, where the page has the person's own list (host.js), on all their devices.
+'use strict';
+{
+const $ = id => document.getElementById(id), G = window.gfd, LIST = 'gfd-designs-v1', WHO = 'gfd-who', LAST = 'gfd-last-shared';
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const recall = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const good = d => d && typeof d === 'object' && /^[\w-]{1,60}$/.test(d.id) && d.state && typeof d.state === 'object';
+const tidy = d => ({ v: 1, id: d.id, name: Design.plainText(String(d.name || '')) || 'My cabinet', who: Design.plainText(String(d.who || '')).slice(0, 40), at: Number(d.at) || 0, state: d.state,
+  pic: typeof d.pic === 'string' && /^data:image\/jpeg;base64,[\w+/=]+$/.test(d.pic) && d.pic.length < 20000 ? d.pic : '', sent: !!d.sent });
+let designs = [], kept = true, account = null, sure = false;       // sent: the account has it
+try { designs = JSON.parse(recall(LIST) || '[]').filter(good).map(tidy); } catch (_) {}
+function keep() { designs.sort((a, b) => b.at - a.at); kept = G.store(LIST, JSON.stringify(designs)); }
+
+// ---- the account's list
+const line = new Map();                  // one write at a time per design
+function write(id, f) { const p = (line.get(id) || Promise.resolve()).then(f).catch(() => { sure = false; render(); }); line.set(id, p); return p; }
+function send(d) {
+  if (!account) return;
+  const { sent, ...doc } = d;
+  write(d.id, async () => { await account.set(d.id, JSON.parse(JSON.stringify(doc))); const e = designs.find(x => x.id === d.id); if (e && e.at === d.at) { e.sent = true; keep(); } });
+}
+function got(docs, certain) {
+  docs = docs.filter(good).map(d => ({ ...tidy(d), sent: true }));
+  const there = new Map(docs.map(d => [d.id, d]));
+  // a cached answer can be old or empty: it only adds. A certain one also takes away what another device removed.
+  const mine = designs.filter(d => !there.has(d.id) && !(certain && d.sent)), newer = designs.filter(d => there.has(d.id) && d.at > there.get(d.id).at);
+  for (const d of newer) there.set(d.id, d);
+  designs = [...there.values(), ...mine]; keep();
+  if (certain) { sure = true; for (const d of [...mine, ...newer]) if (!d.sent) send(d); }
+  render();
+}
+Host.account().then(a => { account = a; if (a) a.listen(got, () => { sure = false; render(); }); }).catch(() => {});
+
+// ---- changing the list; d null: remove. Returns the step for Undo.
+function change(id, d) {
+  const before = designs.find(x => x.id === id) || null;
+  designs = designs.filter(x => x.id !== id);
+  if (d) { d = { ...tidy(d), sent: false }; designs.push(d); send(d); }
+  else if (account) write(id, () => account.remove(id));
+  keep(); render();
+  return { id, before, after: d };
+}
+G.hooks.design = (id, d) => { note = ''; change(id, d && { ...d, at: Date.now() }); };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const bare = st => { const { preset, name, ...o } = G.design.write(st); return o; };
+const read = (o, bed) => { try { return G.design.read(o, bed); } catch (_) { return null; } };      // null: from a later version of this page
+const entry = (name, id) => ({ id, name, who: Design.plainText(recall(WHO) || ''), at: Date.now(), state: bare(G.state), pic: G.picture(208, 156) });
+const free = name => { let n = name, i = 2; while (designs.some(d => d.name === n)) n = `${name} ${i++}`; return n; };
+
+// ---- what a design is, in words
+function words(st) {
+  const get = G.look(st), n = get('num_drawers'), t = (get('label_holder') ? G.labelWords(get) : []).filter(Boolean);
+  if (get('only_bins')) return { size: `${get('own_drawer_things').length} bins for a drawer of ${get('own_drawer_width')} × ${get('own_drawer_depth')} squares`, labels: [] };
+  return { size: `${get('grid_width')} wide, ${get('grid_depth')} deep, ${n} drawer${n > 1 ? 's' : ''}${st.use === 'carry' ? ', carry case' : ''}`, labels: t };
+}
+let note = '', renaming = '';
+function render() {
+  $('savenote').textContent = note;
+  if (window.UI && window.UI.tab !== 'Designs') return;
+  const L = $('designlist');
+  if (renaming && document.activeElement && document.activeElement.id === 'rename') return;
+  L.replaceChildren(make('p', 'note', !kept && !sure ? 'This browser does not keep designs. Share yours, or save it to a file, so you do not lose it.' : !designs.length ? 'Nothing is saved yet. Give your design a name and press Save.' : account && sure ? 'Saved to your account, on all your devices.' : 'Saved on this device.'),
+    ...designs.map(d => {
+      const box = make('div', 'design'), img = make('img'), t = make('div'), st = read(d.state), w = st ? words(st) : { size: 'Made with a newer version of this page. Reload the page to open it', labels: [] }, acts = make('div', 'actions');
+      img.alt = ''; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden';
+      const act = (label, f) => { const b = make('button', '', label); b.type = 'button'; b.setAttribute('aria-label', `${label}: ${d.name}`); b.addEventListener('click', f); acts.append(b); };
+      if (st) act('Open', () => { G.open({ ...d.state, name: d.name }); note = ''; window.UI.show('Drawers'); });
+      if (st) act('Share', () => share({ ...d.state, name: d.name }, d.who));
+      if (st) act('Copy', () => { const n = free(d.name + ' copy'), id = newId(); G.save(null, change(id, { ...d, id, name: n, at: Date.now() })); note = `Copied as ${n}.`; render(); });
+      act('Rename', () => { renaming = d.id; render(); const i = $('rename'); i.focus(); i.select(); });
+      act('Remove', () => { G.save(null, change(d.id, null)); note = `Removed ${d.name}. Undo brings it back.`; render(); $('savedesign').focus({ preventScroll: true }); });
+      if (renaming === d.id) {
+        const i = make('input'); i.type = 'text'; i.id = 'rename'; i.maxLength = 60; i.value = d.name; i.setAttribute('aria-label', 'New name'); i.enterKeyHint = 'done';
+        const done = () => { if (renaming !== d.id) return; renaming = ''; const n = Design.plainText(i.value); if (n && n !== d.name) { G.save(null, change(d.id, { ...d, name: n, at: Date.now() })); note = `Renamed to ${n}.`; } setTimeout(render); };
+        i.addEventListener('keydown', e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') { renaming = ''; setTimeout(render); } }); i.addEventListener('blur', done);
+        t.append(i);
+      } else t.append(make('b', '', d.name));
+      t.append(make('span', 'note', w.size + (w.labels.length ? ': ' + w.labels.join(', ') : '') + (st && d.who ? `. By ${d.who}` : '')), acts);
+      box.append(img, t);
+      return box;
+    }));
+}
+$('savedesign').addEventListener('click', () => {
+  const name = Design.plainText($('savename').value) || 'My cabinet', old = designs.find(d => d.name === name), id = old ? old.id : newId();
+  G.state.name = name;
+  G.save(null, change(id, entry(name, id)));
+  note = old ? `Saved. It replaced the older ${name}.` : `Saved as ${name}.`; render();
+});
+
+// ---- sharing: the design as a message with a link
+const codeOf = (st, who) => ShareCode.same(G.design.forLink(st, who)), linkOf = (st, who) => ShareCode.encode(G.design.forLink(st, who));      // (to compare; to send)
+let sharing = null;
+function message() {
+  if (sharing.set) { const t = Design.plainText($('sh-name').value); Arrange.rename(t); return { title: t || 'My cabinets', text: t || 'My cabinets', url: Arrange.link() }; }
+  const name = Design.plainText($('sh-name').value), who = Design.plainText($('sh-who').value).slice(0, 40);
+  if (who !== (recall(WHO) || '')) G.store(WHO, who);
+  if (sharing.mine && name !== G.state.name) { G.state.name = name; G.save('dname'); }
+  return { title: name || 'My cabinet', text: `${name || 'My cabinet'}${who ? `, by ${who}` : ''}`, url: `${Host.address}#d-${linkOf({ ...sharing.st, name }, who)}` };
+}
+function share(st, who) {
+  const set = !st && window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length; $('sh-title').textContent = set ? 'Share this arrangement' : 'Share this design'; $('sh-namelabel').textContent = set ? 'Name of the arrangement' : 'Name of the design'; $('sh-whobox').hidden = !!set;
+  sharing = { set: !!set, st: st ? read(st) : { ...G.state }, mine: !st };
+  $('sh-name').value = set ? Arrange.set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
+  $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
+  LinkModel.load(); $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
+}
+for (const b of document.querySelectorAll('#share, .sharenow')) b.addEventListener('click', () => share());
+$('sh-close').addEventListener('click', () => $('sharebox').close());
+$('sh-copy').addEventListener('click', async () => {
+  const m = message(), t = `${m.text}: ${m.url}`;
+  if (await Host.copy(t)) { $('sh-text').hidden = true; $('sh-msg').textContent = 'Copied. Paste it into a message.'; return; }
+  $('sh-msg').textContent = 'Copy this text and paste it into a message:';
+  $('sh-text').hidden = false; $('sh-text').value = t; $('sh-text').focus(); $('sh-text').select();
+});
+$('sh-send').addEventListener('click', async () => { try { await Host.send(message()); $('sh-msg').textContent = ''; } catch (e) { if (e.name !== 'AbortError') $('sh-msg').textContent = 'That did not work. Use Copy instead.'; } });
+for (const id of ['sh-name', 'sh-who']) $(id).addEventListener('input', () => { $('sh-msg').textContent = ''; $('sh-text').hidden = true; });
+
+// ---- opening a shared design. Nothing in it is trusted: read() in design.js keeps only settings, choices and filaments that exist.
+const { TOLD } = LinkModel;
+const printer = b => Fit.BEDS[b].name.replace('Bambu Lab ', '');
+let waiting = null;
+// steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
+function arrive(d, again, steps) {
+  const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, mine.chosen ? mine.bed : undefined);
+  const code = ShareCode.same(d), last = JSON.parse(recall(LAST) || 'null');
+  if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again) say('This design is already open.'); } return; }
+  const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
+  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code };
+  if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
+  $('in-build').hidden = !!(d.params || {}).only_bins;
+  $('in-title').textContent = st.name || 'A shared design';
+  $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
+  $('in-drawers').textContent = w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
+  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()];
+  $('in-open').hidden = false; $('in-no').textContent = 'Not now';
+  if (!$('incoming').open) $('incoming').showModal();
+}
+// a whole arrangement of cabinets
+function arriveSet(s) {
+  $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
+  $('in-title').textContent = s.name || 'An arrangement of cabinets'; $('in-size').textContent = `${Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
+  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own designs and arrangements stay as they are.';
+  $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (!$('incoming').open) $('incoming').showModal();
+}
+// what a link in plain settings asked for and did not get (plain.js)
+function tell(l = []) { $('in-told').hidden = !l.length; $('in-changes').replaceChildren(...[...l.slice(0, 12), ...(l.length > 12 ? [`And ${l.length - 12} more.`] : [])].map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); }
+$('incoming').addEventListener('close', () => tell());
+function say(text) {
+  $('in-build').hidden = false; waiting = null; $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
+  $('in-open').hidden = true; $('in-no').textContent = 'OK';
+  if (!$('incoming').open) $('incoming').showModal();
+}
+// the link has done its work once somebody has answered: a reload shows the design as it is then, not the question again. (A link to the steps does so as long as the steps are open.)
+// (whoever has seen a design here does not get the introduction then)
+function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
+$('incoming').addEventListener('close', forget);
+document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
+// the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
+function own() { if (G.state.preset) return ''; const mine = codeOf({ ...G.state, name: '' }); return designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? 'there' : 'new'; }
+$('in-no').addEventListener('click', () => $('incoming').close());
+$('in-open').addEventListener('click', () => {
+  if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); Arrange.take(s); return; }
+  const { d, bed, code } = waiting, id = newId();
+  Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
+  const op = own() !== 'new' ? null : change(id, entry(free(G.state.name || 'My cabinet'), id));
+  G.open(d, op, bed);
+  note = op ? `Your own design is kept as ${op.after.name}.` : '';
+  G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));
+  $('incoming').close();
+  window.UI.show('Drawers');
+});
+async function fromAddress(e) {
+  const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
+  const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
+  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash))); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
+  if (!/^#d-/.test(hash)) return;
+  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
+}
+addEventListener('hashchange', fromAddress);
+async function paste() {
+  const n = $('pastenote'); n.textContent = '';
+  const p = Plain.compact($('pasted').value), t = p ? p.hash : $('pasted').value; if (p && p.why) { n.textContent = p.why; return; } if (p) tell(p.told);
+  let d; try { const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { $('pasted').value = ''; arriveSet(s); return; } d = await LinkModel.open(() => ShareCode.find(t)); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
+  if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
+  $('pasted').value = ''; arrive(d, true);
+}
+$('openpasted').addEventListener('click', paste);
+$('pasted').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
+
+// ---- files, as an extra
+$('tofile').addEventListener('click', async () => {
+  const name = G.state.name || 'My cabinet';
+  try { await Host.files.save({ filename: `${G.fileName(name) || 'cabinet'}.json`, data: new Blob([JSON.stringify({ gridfinidrawer: 1, name, state: bare(G.state) })], { type: 'application/json' }) }); $('filenote').textContent = 'Saved.'; }
+  catch (_) { $('filenote').textContent = 'Not saved.'; }
+});
+$('fromfile').addEventListener('click', () => $('filein').click());
+$('filein').addEventListener('change', async () => {
+  const f = $('filein').files[0]; $('filein').value = '';
+  if (!f) return;
+  try {
+    if (f.size > 1e6) throw new Error('too big');
+    const o = JSON.parse(await f.text()); if (!o || !o.gridfinidrawer || !o.state || typeof o.state !== 'object') throw new Error('not ours');
+    $('filenote').textContent = ''; arrive(G.design.forLink(G.design.read({ ...o.state, name: o.name }), ''), true);
+  } catch (e) { $('filenote').textContent = e.message === 'newer' ? TOLD.newer : 'This is not a design from this page.'; }
+});
+const files = () => { $('tofile').hidden = !Host.files; };
+Host.filesKnown.then(files); files();
+
+// the address on printed instructions: this design, open at its steps. Without the name of who made it
+const stepsLink = () => `${Host.open}#d-${linkOf(G.state, '')}-steps`;
+// the address in a problem report: this design without its name and its maker
+const reportLink = () => `${Host.open}#d-${linkOf({ ...G.state, name: '' }, '')}`;
+window.Designs = { stepsLink, reportLink, render, fromAddress, share, get list() { return designs; } };
+}

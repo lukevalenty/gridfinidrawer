@@ -1,0 +1,36 @@
+/* How to put it together: the viewer (instructions_view.js). The paper is white in the dark look too: the parts keep their colors. */
+#howto{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;margin:0;overflow:hidden}
+#howto .ht-head,#howto .ht-foot{display:flex;align-items:center;gap:10px;flex:none;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+#howto .ht-head{padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--rule)}
+#howto .ht-foot{padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--rule)}
+#howto .ht-head h2{flex:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ht-close{width:44px;padding:0}
+#ht-back,#ht-next{min-width:112px;min-height:52px;font-weight:600;font-size:17px}
+#ht-dots{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ht-track{display:block;width:min(100%,260px);height:5px;border-radius:9px;background:var(--rule);overflow:hidden}
+.ht-track i{display:block;height:100%;background:var(--accent)}
+.ht-body{flex:1;min-height:0;position:relative;display:flex}
+#ht-stage,#ht-parts{flex:1;background:#fff;color:#16181c}
+#ht-stage{overflow:hidden}
+#ht-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#ht-canvas:active{cursor:grabbing}
+#ht-parts{overflow:auto;padding:16px;overscroll-behavior:contain;outline-offset:-4px;text-align:center}
+#ht-parts ul{list-style:none;margin:8px auto 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 8px;max-width:1080px}
+#ht-parts li{display:flex;flex-direction:column;align-items:center}
+#ht-parts li b{font-size:18px;line-height:1.3}
+#ht-parts li span{font-size:12.5px;font-weight:650;line-height:1.3;font-feature-settings:"calt" 0}
+#ht-parts u{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #16181c;text-decoration:none}
+#ht-parts .ht-ink{display:flex;gap:4px;margin-top:4px}
+#ht-parts .ht-fil{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;margin:26px 0 8px;font-size:14px}
+#ht-parts .ht-fil span{display:flex;gap:7px;align-items:center}
+#ht-wait,#ht-paper{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+#ht-wait progress,#ht-paper progress{width:min(300px,80%);accent-color:var(--accent)}
+.ht-papers{display:flex;gap:12px}
+.ht-papers button{min-width:128px;min-height:64px;font-weight:600;font-size:17px}
+#howto.waiting .ht-foot,#howto.waiting #ht-pdf,#howto.words #ht-pdf{visibility:hidden}
+#howto.papers .ht-foot{display:none}                    /* the question about the paper has a Back of its own */
+#howto.words .ht-foot{display:none}#howto.words #ht-parts{text-align:left;padding:16px max(16px,calc(50% - 21em))}#howto.words #ht-parts li{display:list-item;margin:0 0 9px;line-height:1.45}#howto.words h3{margin:18px 0 6px}
+#in-open[hidden]~#in-build{display:none}
+@media(max-width:420px){#ht-parts ul{grid-template-columns:repeat(2,1fr)}#ht-back,#ht-next{min-width:96px}}
+@media(max-height:460px){#ht-back,#ht-next{min-height:44px}#howto .ht-head{padding-top:4px;padding-bottom:4px}}
+#ht-tip{flex:none;margin:0;padding:9px 16px;border-top:1px solid var(--rule);text-align:center;font-size:15px;line-height:1.35}
