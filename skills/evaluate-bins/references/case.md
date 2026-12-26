@@ -14,7 +14,7 @@
 - `bin`, `words`: `.off` or `.stl`. `words`: only raised or colored text; leave it out if there is none.
 - `floor`: the height where the things' floor is (5.8 over the bed in this project).
 - `things`: every one, in its place, as it rests. 0.1 mm of air under it, or it counts as touching.
-  - `parts` make one solid thing out of simple solids: `["box", [x0, y0, x1, y1], z, height, lean]` (leans to the back, degrees), `["cyl", x, y, z, d, height, sides]` (sides 0 round, 4 square, 6 hexagon; d flat to flat), `["ycyl", x, y0, y1, z of the axis, d]`, `["xcyl", x0, x1, y, z of the axis, d]`, `["tilt", x, y0, y1, z, width, height, leaning to the right, how far up]`. `["poly", [[x, y], ...], z, height]`. Or `"file": "thing.stl"`.
+  - `parts` make one solid thing out of simple solids: `["box", [x0, y0, x1, y1], z, height, lean]` (leans to the back, degrees), `["cyl", x, y, z, d, height, sides]` (sides 0 round, 4 square, 6 hexagon; d flat to flat; one more number: a hole of that size through it, also for `xcyl`), `["ycyl", x, y0, y1, z of the axis, d]`, `["xcyl", x0, x1, y, z of the axis, d]`, `["tilt", x, y0, y1, z, width, height, leaning to the right, how far up]`. `["poly", [[x, y], ...], z, height]`. Or `"file": "thing.stl"`.
   - Give the shape that matters for the hand: a fork is a narrow handle and a wide end, not one block.
   - `out`: the direction it leaves in, `[0, 0, 1]` straight up. `density`: g per cm3 of the simple solids.
   - `loose: true`: poured in, not in a place of its own (screws). Only the grip is measured.

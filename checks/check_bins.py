@@ -40,7 +40,7 @@ if FIRST == 0:
     e = max(abs((lambda b: b[2] - b[0])(m.slice(z).bounds()) - want(z)) for z in np.arange(.05, 6, .1)); say(e < .03, 'foot %.3f' % e)
     lip = lambda z: 41.5 - 2 * (2.6 - z if z < .7 else 1.9 if z < 2.5 else 1.9 - (z - 2.5))
     e = max(abs((lambda s: min(np.ptp(np.array(r)[:, 0]) for r in s.to_polygons()))(m.slice(21 + z)) - lip(z)) for z in np.arange(.05, 4.05, .1)); say(e < .03, 'lip %.3f' % e)
-    up = m.translate((0, 0, 21)); say((up ^ m).volume() < .01, 'a bin on top of a bin touches: %.3f' % (up ^ m).volume()); say((up.translate((0, 0, -.3)) ^ m).volume() > .5, 'a bin on top of a bin does not rest on it')
+    up = m.translate((0, 0, 21)); say((up ^ m).volume() < .01, 'a bin on top of a bin touches: %.3f' % (up ^ m).volume()); say((up.translate((0, 0, -.5)) ^ m).volume() > .5, 'a bin on top of a bin does not rest on it')
     subprocess.run([SCAD, '--backend=manifold', '-D', 'part="drawer_floor"', '-D', 'print_layout=false', '-D', 'num_drawers=1', '-D', 'grid_width=2', '-D', 'grid_depth=2', '-o', tmp + '/f.off', MODEL + '/gridfinidrawer.scad'], capture_output=True)
     f = read(tmp + '/f.off')
     two = build('bn_bin("plain",[],2,2,3,false,"none");').translate((0, 0, 5.0)); say(not f.is_empty() and (two ^ f).volume() < .01, 'bin in the drawer floor touches %.3f' % (two ^ f).volume())

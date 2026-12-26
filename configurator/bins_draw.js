@@ -11,6 +11,8 @@ const round = (c, x, y, d, sides) => sides === 4 ? rect(c, x - d / 2, y - d / 2,
 function cut(q) {
   const k = q[0];
   if (k === 'cell' || k === 'slot') return rect('hole', ...q[1], Math.min(q[3], 6));
+  if (k === 'tub') { const b = q[1], a = q[4].map(v => v[0] * 0.8), r = Math.min(q[3], 8); return rect('hole', ...b, r) + rect('hole', b[0] + a[0], b[1] + a[1], b[2] - a[2], b[3] - a[3], r + q[5] * Math.min(...a)); }      // (its floor inside its slopes)
+  if (k === 'clear') return rect('hole', q[1][0] + 0.8, q[1][1] + 0.8, q[1][2] - 0.8, q[1][3] - 0.8, q[2]);
   if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
@@ -18,11 +20,11 @@ function cut(q) {
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const add = q => q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const add = q => q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);
-  if (k === 'cyl') return round('thing', q[1], q[2], q[4], q[6]);
+  if (k === 'cyl') return round('thing', q[1], q[2], q[4], q[6]) + (q[7] ? round('hole', q[1], q[2], q[7], 0) : '');
   if (k === 'ycyl') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], Math.min(q[5] / 3, 3));
   if (k === 'xcyl') return rect('thing', q[1], q[3] - q[5] / 2, q[2], q[3] + q[5] / 2, Math.min(q[5] / 3, 3));
   if (k === 'tilt') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1.5);

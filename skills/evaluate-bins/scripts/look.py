@@ -9,9 +9,9 @@ SCAD = os.environ.get('OPENSCAD') or next((f for f in ('/opt/homebrew/bin/opensc
 def part(p):
     k = p[0]
     if k == 'box': x0, y0, x1, y1 = p[1]; a = p[4] if len(p) > 4 else 0; return 'multmatrix([[1,0,0,%f],[0,1,tan(%f),%f],[0,0,1,%f],[0,0,0,1]]) cube([%f,%f,%f]);' % (x0, a, y0, p[2], x1 - x0, y1 - y0, p[3])
-    if k == 'cyl': d, h, v = p[4], p[5], p[6] if len(p) > 6 else 0; return 'translate([%f,%f,%f]) %s' % (p[1], p[2], p[3], 'translate([%f,%f,0]) cube([%f,%f,%f]);' % (-d / 2, -d / 2, d, d, h) if v == 4 else 'rotate(30) cylinder(d=%f,h=%f,$fn=6);' % (d / math.cos(math.pi / 6), h) if v == 6 else 'cylinder(d=%f,h=%f,$fn=48);' % (d, h))
+    if k == 'cyl': d, h, v = p[4], p[5], p[6] if len(p) > 6 else 0; return 'translate([%f,%f,%f]) %s' % (p[1], p[2], p[3], 'translate([%f,%f,0]) cube([%f,%f,%f]);' % (-d / 2, -d / 2, d, d, h) if v == 4 else 'rotate(30) cylinder(d=%f,h=%f,$fn=6);' % (d / math.cos(math.pi / 6), h) if v == 6 else 'difference() {cylinder(d=%f,h=%f,$fn=48); translate([0,0,-1]) cylinder(d=%f,h=%f,$fn=48);}' % (d, h, p[7], h + 2) if len(p) > 7 else 'cylinder(d=%f,h=%f,$fn=48);' % (d, h))
     if k == 'ycyl': return 'translate([%f,%f,%f]) rotate([90,0,0]) cylinder(d=%f,h=%f,$fn=48);' % (p[1], p[3], p[4], p[5], p[3] - p[2])
-    if k == 'xcyl': return 'translate([%f,%f,%f]) rotate([0,90,0]) cylinder(d=%f,h=%f,$fn=64);' % (p[1], p[3], p[4], p[5], p[2] - p[1])
+    if k == 'xcyl': return 'translate([%f,%f,%f]) rotate([0,90,0]) difference() {cylinder(d=%f,h=%f,$fn=64); translate([0,0,-1]) cylinder(d=%f,h=%f,$fn=48);}' % (p[1], p[3], p[4], p[5], p[2] - p[1], p[6] if len(p) > 6 else 0.001, p[2] - p[1] + 2)
     if k == 'poly': return 'translate([0,0,%f]) linear_extrude(%f) polygon(%s);' % (p[2], p[3], json.dumps(p[1]))
     return 'translate([%f,%f,%f]) rotate([0,%f,0]) translate([%f,0,%f]) cube([%f,%f,%f]);' % (p[1], p[2], p[4], p[7], -p[5] / 2, p[8], p[5], p[3] - p[2], p[6])
 def run(F):
