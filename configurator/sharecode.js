@@ -458,7 +458,7 @@ const alike = (a, b) => { const x = said(a).steps, y = said(b).steps; return x.l
 // Version 2 (linkmodel.js) is much shorter. Version 1 stays for the links that are out there, and for a design that version 2 cannot say
 const Short = () => typeof module !== 'undefined' && module.exports ? require('./linkmodel.js') : root.LinkModel;
 function encode(d, epoch) { const long = first(d); try { const s = Short().encode(d, epoch); return s.length < long.length ? s : long; } catch (_) { return long; } }
-// the same design always has the same code here, whatever comes later: for comparing two, and for what is printed on a back. The links to send are encode()'s: they get shorter with new rules
+// the same design always has the same code here, whatever comes later: for comparing two. The links to send, and the code on a cabinet's back, are encode()'s: they get shorter with new rules
 const same = d => encode(d, 0);
 // the design again, with nothing checked but the code itself: whoever uses the values has to check them. Throws if the code is damaged.
 function decode(s) {

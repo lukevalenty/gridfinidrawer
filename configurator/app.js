@@ -603,6 +603,7 @@ async function exportAll() {
   $('x3mf').disabled = true; $('xcancel').hidden = false;
   const t0 = performance.now();
   try {
+    if (value('back_code') === 'code') await LinkModel.load();        // (onBack: the code must not change between two parts)
     while (busy || making) await sleep(100);        // let the view's render or the planner's parts finish
     making = true;
     const plan = planNow();
@@ -641,7 +642,12 @@ function settings() { return { ...Fit.auto(state, rawValue), ...state.params, [B
 // what the page says about the outside of the back; backSaid: the model's messages of the last picture (what found room)
 let backSaid = null;
 function backNote() { $('backcode').value = value('back_code'); $('backcodenote').textContent = BackCode.hint(value, backSaid, state.paint, state.bed); Experimental.back(value('back_code') !== 'none'); }
-function onBack(st) { return BackCode.extra(valueOf(st), () => ShareCode.same(D.forLink({ ...st, name: '' }, '')), st.paint, st.bed); }
+// the shortest link there is: a smaller code has bigger dots. Until its rules have come (linkmodel.js: load) a longer one that opens the same stands there; then the picture is made again
+const shortest = () => !!(window.LinkRefs && window.LinkWords);
+function onBack(st) {
+  if (valueOf(st)('back_code') === 'code' && !shortest()) LinkModel.load().then(ok => { if (ok) request(); });
+  return BackCode.extra(valueOf(st), () => ShareCode.encode(D.forLink({ ...st, name: '' }, '')), st.paint, st.bed);
+}
 // Bring the size within the printer's reach and say what changed.
 // The value of a setting if these were changed too (nothing is changed yet).
 function ifSet(over) {

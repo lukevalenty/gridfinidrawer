@@ -49,6 +49,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     if (await run(`ShareCode.encode(ShareCode.decode(${JSON.stringify(one)}))`) !== S.encode(of(lists.opened[0]))) throw new Error('the page writes another link than node');
     await run(`document.getElementById('incoming').close()`);
     if (picture) fs.writeFileSync(picture, Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 })).data, 'base64'));
+    // the QR code on the back holds the shortest link: a page that has just opened gets the rules for it by itself, and makes the picture again
+    await run('localStorage.clear()'); await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/?back` }); await built();
+    if (await run('!!window.LinkRefs')) throw new Error('the newest rules were there before the back needed them');
+    await run(`(() => { const b = document.getElementById('backcode'); b.value = 'code'; b.dispatchEvent(new Event('change', { bubbles: true })); return 0; })()`);
+    let back = false; for (let i = 0; i < 40 && !back; i++) { await wait(250); back = await run('!!(window.LinkRefs && window.LinkWords)'); } await wait(500); await built();
+    const [design, rows] = JSON.parse(await run(`JSON.stringify([ShareCode.encode({ ...gfd.design.forLink({ ...gfd.state, name: '' }, '') }), gfd.onBack().back_code_rows])`) || '[]'), short = S.encode(S.decode(design));
+    const want = require('../qr.js').make(require('../backcode.js').HOME + '#' + L.toDigits(short), 'M').map(r => r.map(Number).join(''));
+    if (!back || S.decode(short).params.back_code !== 'code' || JSON.stringify(rows && rows[0]) !== JSON.stringify(want) || short.length > S.encode(S.decode(design), 0).length) throw new Error('the code on the back is not the shortest link');
     if (errors.length) throw new Error('errors in the page:\n' + errors.join('\n'));
     console.log('page opened: ' + said + '; links by the newest rules open');
   } catch (e) { failed = e.message; } finally {
