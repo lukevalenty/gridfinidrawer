@@ -102,7 +102,7 @@ module bn_fin_wall(way, a, b, m, t, top, low) translate(way == "x" ? [0, m, 0] :
 module bn_ring(x, y, d, t, top) translate([x, y, 0]) rotate_extrude($fn = 2 * bn_fn()) translate([d / 2, 0]) polygon([[0, -0.3], [t, -0.3], [t, top - 0.4], [t - 0.4, top], [0.4, top], [0, top - 0.4]]);
 module bn_post(x, y, d, top) translate([x, y, 0]) rotate_extrude($fn = bn_fn()) polygon(concat([[0, -0.3], [d / 2, -0.3], [d / 2, top - 4]], [for (i = [1 : 6]) [d / 2 - 4 + 4 * cos(15 * i), top - 4 + 4 * sin(15 * i)]], [[0, top]]));
 // a tube, 1.2 thick: its top 4 lean in, so that a roll finds it blind. step: a low plate round it
-module bn_hub(x, y, d, top, step, ds) { q = min(4, top / 3); t = 1.2; r = d / 2; translate([x, y, 0]) rotate_extrude($fn = (d > 40 ? 3 : 2) * bn_fn()) { polygon([[r - t, -0.3], [r, -0.3], [r, top - q], [r - 0.45 * q, top - 0.4], [r - 0.45 * q - 0.4, top], [r - 0.45 * q - t + 0.4, top], [r - 0.45 * q - t, top - 0.4], [r - t, top - q - 0.4]]);
+module bn_hub(x, y, d, top, step, ds) { q = min(4, top / 3); t = 1.2; r = d / 2; translate([x, y, 0]) rotate_extrude($fn = (d > 40 ? 3 : 2) * bn_fn()) { polygon([[r - t, -0.3], [r, -0.3], [r, top - q], [r - 0.45 * q, top - 0.4], [r - 0.45 * q - 0.5, top], [r - 0.45 * q - t + 0.5, top], [r - 0.45 * q - t, top - 0.4], [r - t, top - q - 0.4]]);
     if (step > 0) polygon([[r - t / 2, -0.3], [ds / 2, -0.3], [ds / 2, step - 0.2], [ds / 2 - 0.2, step], [r - t / 2, step]]); } }
 // slits: 4 wide above, 0.4 below, 10 deep or most of the wall
 module bn_rail(x0, x1, y, t, top, X) { dp = min(10, top - 5); for (q = [[0, 0.4], [0.2, 0.2], [0.4, 0]]) translate([0, y + t / 2 - q[0], 0]) rotate([90, 0, 0]) linear_extrude(t - 2 * q[0])

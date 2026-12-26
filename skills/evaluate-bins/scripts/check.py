@@ -83,6 +83,10 @@ def turn(s, at, ax, deg):
 def balance(s):
     m = s.to_mesh(); V = np.asarray(m.vert_properties, float)[:, :3]; a, b, c = (V[np.asarray(m.tri_verts)[:, k]] for k in range(3)); v = np.einsum('ij,ij->i', a, np.cross(b, c)); return (v[:, None] * (a + b + c)).sum(0) / (4 * v.sum())
 
+def grip(t, s):
+    """what fingers from above meet: a standing ring is a full disc for them, because they cannot get into its hole (test: python3 check.py --test)"""
+    return s if 'tip' in t or not any(p[0] == 'xcyl' and len(p) > 6 for p in t.get('parts', [])) else M.Manifold.batch_boolean([solid(p[:6] if p[0] == 'xcyl' else p) for p in t['parts']], M.OpType.Add)
+
 def pinch(t, H, mp, z0, who, neighbours=True):
     """the widest fingers that can take thing t between them from above: tried across many points and directions. H: height of everything else"""
     bb = t.bounding_box(); px = mp.px; dz = min(1., (bb[5] - bb[2]) / 6); Z = np.arange(bb[2] + dz / 2, bb[5], dz); K = [mp.mask(t.slice(z)) for z in Z]; S = np.array(K); up = np.where(S.any(0), Z[len(Z) - 1 - np.argmax(S[::-1], 0)] + dz / 2, -99)
@@ -167,8 +171,8 @@ def run(folder):
                 s2 = turn(s, at, ax, p['angle'] * k / 5); v = hits(s2, others)
                 if v > .5: bad.append([r1(p['angle'] * k / 5), r1(v)])
             X, Y = mp.at(*p['press']); f, st = ball(ADULT, .8); H = np.maximum.reduce([near] + [h for k, h in enumerate(HT) if k != i]); zz = nd.grey_dilation(H, footprint=f, structure=st, mode='constant', cval=-99)[Y, X]; side = np.cross(ax, [0, 0, 1.]); lever = lambda P: float(np.dot(np.asarray(P, float)[:2] - at[:2], side[:2])); lb, lp = lever(balance(s)), lever(p['press']); needs = abs(lp) * math.sin(math.radians(abs(p['angle']))); q['tip'] = dict(touches=bad, rises_mm=r1(s2.bounding_box()[5] - s.bounding_box()[5]), balance_behind_mm=r1(-lb if lp > 0 else lb), press_needs_mm=r1(needs), finger_reaches_press=bool(zz <= HT[i][Y, X]), press_goes_down_mm=r1((HT[i][Y, X] - zz))); s = s2
-        zt = s.bounding_box(); H = np.maximum.reduce([near] + [h for k, h in enumerate(HT) if k != i]); q['adult'] = pinch(s, H, mp, fl, 'adult'); q['child'] = pinch(s, H, mp, fl, 'child')
-        q['adult_neighbours_gone'] = pinch(s, near, mp, fl, 'adult')['finger'] if q['adult']['finger'] < ADULT else q['adult']['finger']; R['things'].append(q)
+        zt = s.bounding_box(); H = np.maximum.reduce([near] + [h for k, h in enumerate(HT) if k != i]); g = grip(t, s); q['adult'] = pinch(g, H, mp, fl, 'adult'); q['child'] = pinch(g, H, mp, fl, 'child')
+        q['adult_neighbours_gone'] = pinch(g, near, mp, fl, 'adult')['finger'] if q['adult']['finger'] < ADULT else q['adult']['finger']; R['things'].append(q)
     # what leans or sticks out over the next bin's squares, higher than 1 mm over this bin's own foot
     out_ = []
     for t in own:
@@ -227,7 +231,15 @@ def short(R):
     for k, v in R['gates'].items(): print('  gate %-15s %s' % (k, 'ok' if not v else 'FAILED: ' + '; '.join(v)))
     print('  (%s s)' % R.get('seconds'), flush=True)
 
+def test():
+    """two rows of rings, 13.7 apart: a finger must find the same room as between two full discs, and a flat ring keeps its hole"""
+    ring = lambda y, x=0: ['xcyl', x - 7.5, x + 7.5, y, 22.1, 44, 30]; mp = Map((-48, -40, 48, 100), .8); wall = mp.mask(M.CrossSection.square((96, 2)).translate((-48, -37.7))) * 40.      # a neighbour in front, as near
+    H = np.maximum.reduce([wall] + [mp.top(solid(ring(y, x)), 0, 45) for x in (-32.4, -16.2, 0, 16.2, 32.4) for y in (0, 57.7) if x or y]); see = lambda s: pinch(s, H, mp, 0, 'adult')['finger']; t = dict(parts=[ring(0)]); s = solid(ring(0)); disc = solid(ring(0)[:6])
+    print('ring, disc, grip:', see(s), see(disc), see(grip(t, s))); assert see(s) > see(disc), 'the ring alone lets fingers through its hole'; assert see(grip(t, s)) == see(disc) <= 16, (see(grip(t, s)), see(disc))
+    flat = solid(['cyl', 0, 0, 0, 76, 19, 0, 25]); assert grip(dict(parts=[['cyl', 0, 0, 0, 76, 19, 0, 25]]), flat) is flat; print('ok: rings are discs for fingers from above', see(s), '->', see(disc))
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--test']: test(); sys.exit()
     if len(sys.argv) < 2: raise SystemExit(__doc__)
     for f in sys.argv[1:]:
         try: run(f)
