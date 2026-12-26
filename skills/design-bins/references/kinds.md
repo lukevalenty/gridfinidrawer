@@ -5,14 +5,15 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 ## Loose parts
 
 ### plain: boxes with compartments
-*Ideal*: a finger draws one screw up the front and out; the last one is as easy as the first; the label tells the size from above.
-- Scoop in front, radius 12 to 20, over the whole width. Inside corners round by 3 to 4.
-- The compartment is 45 wide or more for two fingers, or shallow (20), or has a scoop that one finger can use alone. 39 (one square) and 21 deep needs the scoop.
-- Label ledge: over the side where the finger does *not* work. It hides what lies beneath: 11 of ledge over a compartment 40 long is a quarter of it. Keep 14 clear beneath, or let the floor rise to its back edge so that nothing stays there.
-- Six compartments on four squares are 26 wide: fine for poured-in small things, useless for two fingers. Say so, or offer them lower.
-- Can be poured out: a corner without a ledge.
+*Ideal*: one fingertip draws a screw up the front and out; the last one is as easy as the first; the words tell the size from above.
+- **Depth is the first thing to get right.** Deep, narrow bins "swallow fingers" ([PrintForge](https://printforgehq.com/3d-printed-screw-and-parts-storage/), [gridfinity-eco](https://github.com/jrymk/gridfinity-eco)); 2 to 3 units are advised for loose screws ([Meshra](https://meshra.ai/blog/custom-gridfinity-bins-without-cad)). `Bins.easy` starts a bin at 0.55 of its smallest opening (that factor is judgement), not at the drawer's height.
+- An index finger is up to 23 wide at the middle joint (95 of 100 men; [FAA](https://hf.tc.faa.gov/hfds/download-hfds/hfds_pdfs/App_B_Tech_Ops_Anthropometrics.pdf)): 24 is the smallest opening. 26 (six on four squares) is for one finger, not two.
+- Sides that slope at 30 degrees or more down to a small flat floor, and a curve in front up to the rim. No wide steps: they hold washers.
+- A loose compartment over one foot goes 4.8 down into it: same depth in a lower bin, less plastic. About 26 ml for each square at 21 high (computed).
+- A shelf for words only where there are words; the floor rises under it, so nothing lies there out of sight.
+- Words need size and length: M3 x 8 and M3 x 10 look alike.
 
-*Mistakes*: a screw in the back corner lies under the ledge, out of sight and reach*; a scoop with a long flat start on which washers stick; walls so thin and high that they click when touched; compartments all alike when one of them always holds the most.
+*Mistakes*: a screw in the back corner under the shelf, out of sight and reach*; as high as the drawer by habit*; a curve with a long flat start on which washers stick; walls so thin and high that they click when touched.
 
 ### parts: bowls
 *Ideal*: beads, pins and screws run together in the middle, one fingertip slides any of them out along the side.
