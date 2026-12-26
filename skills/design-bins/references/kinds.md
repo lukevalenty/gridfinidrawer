@@ -19,13 +19,14 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 ### parts: bowls
 *Ideal*: lay one finger on the last washer, pull it toward you, and at the rim it is between finger and thumb.
 - One even slope in front from the floor to the rim (54 degrees at 18 deep), not a curve that ends upright. One finger slides the part up, the thumb waits at the rim: https://patents.google.com/patent/US2899107
-- The floor is round from front to back (radius about 8) and has waves that run from the back up the front slope, 0.8 high, 4 apart. A flat washer then never lies flat and a nail gets under it: 0.4 or more of room in 90 to 98 % of places for M3, against 41 to 45 % in a bowl with a flat middle and none in a box; M2 33 to 67 % (C, not printed). Shops use round troughs too, 33 to 70 wide: https://www.lista.com/en/products/drawer-cabinets/accessories.html?cc=it . Ridges for the finger: https://patents.google.com/patent/US3201035
-- Words on a solid ledge at the back. An overhanging one hides parts and catches beads.
-- Only a bowl that is its own bin pours back without its neighbours. Lowered corners for that.
-- A hole for one screw beside "M3" shows what is inside and tests a stray one: it belongs to the smallest hole it goes into.
-- 17 to 18 cm3 on one square at 19 high; 100 screws M3 x 10 need about 30 (C).
+- The floor is round from front to back (radius about 8) and has ridges that run from the back up the front slope: 1.2 high, 2 wide, 4 apart, flat between them. Every washer from 5 across then lies aslant and a nail or a fingertip gets it: missed in 5 % of places for M2 and 0 % for M3; round waves 0.8 high missed 30 % and 6 %, a smooth floor 97 % and 69 % (C, not printed). Shops use round troughs too, 33 to 70 wide: https://www.lista.com/en/products/drawer-cabinets/accessories.html?cc=it . Ridges for the finger: https://patents.google.com/patent/US3201035
+- One bin, one thread: screws from short to long, then nuts, washers. Lengths never mixed. One bowl to a square: smaller ones cannot go down into the foot.
+- Words on a solid ledge at the back. An overhanging one hides parts and catches beads. The ledges lie lower than the rim by the height of a screw's head, so that a shown screw stays under the drawer above.
+- One screw lies beside its bowl in a groove with a mark every 5 mm, one stands in a hole behind it, if it is short enough (M3 to 13 at 18.4 high). Along the side the lying one costs less than along the back: 12.4 cm3 and 31 from front to back, against 11.1 and 26.
+- Only a bowl that is its own bin pours back without its neighbours: lowered corners only there. It gets a finger hold under the front of the ledge, to lift it out from between others.
+- 18.4 high (a drawer of 2 units is its lid): 17 cm3 on one square, 12 to 14 with words and samples; 25.4 high: 24 and 17. 100 screws M3 x 10 need about 30 (C).
 - Light or contrasting plastic: small parts are seen by contrast.
-- Not for: seed beads that travel (no lid), chips sensitive to static, coin cells or magnets near children. Pins of 36 to 48 want a bowl two squares long.
+- Not for: seed beads that travel, thin washers that travel on their side (1 mm stays open under the drawer above), chips sensitive to static, coin cells or magnets near children. Pins of 36 to 48 want a bowl two squares long.
 
 *Mistakes*: a flat middle; terraces of the layers on slopes under 20 degrees; walls between the bowls so wide that a third of the bin is solid*; promising that a bin with four full bowls can be poured.
 
