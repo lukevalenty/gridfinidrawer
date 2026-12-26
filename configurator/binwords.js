@@ -16,7 +16,7 @@ const MORE = [
   ['1/4 inch sockets', 'sizes', '1/4 inch, 4 to 13', 'sockets, socket set'], ['3/8 inch sockets', 'sizes', '3/8 inch, 8 to 19', ''], ['1/2 inch sockets', 'sizes', '1/2 inch, 10 to 24', ''], ['hex keys', 'hexkeys', '1.5 to 8 mm', 'allen keys, hex wrenches, allen wrenches'], ['drill bits', 'grooves', 'Drills 1 to 10 mm', 'drills, twist drills'],
   ['screwdriver bits', 'rounds', 'Screwdriver bits', 'bits, driver bits'], ['pens', 'grooves', 'Pens', 'pencils, ballpoints'], ['markers', 'grooves', 'Markers', 'highlighters, felt pens'], ['brushes', 'grooves', 'Brushes', 'paint brushes, makeup brushes'],
   ['sticky notes', 'upright', 'Sticky notes', 'post its'], ['bank cards', 'upright', 'Bank cards', 'gift cards, business cards, credit cards'], ['playing cards', 'upright', 'Playing cards', 'cards, card decks, trading cards'], ['SD cards', 'upright', 'SD cards', 'memory cards'],
-  ['tape', 'rolls', 'Clear tape', 'clear tape, sticky tape'], ['washi tape', 'rolls', 'Washi tape', ''], ['electrical tape', 'rolls', 'Electrical tape', 'insulating tape'], ['small electrical tape', 'rolls', 'Electrical tape, small rolls', 'small insulating tape'], ['packing tape', 'rolls', 'Packing tape', 'parcel tape'], ['ribbon', 'rolls', 'Ribbon', 'gift ribbon, ribbon spools'], ['wire spools', 'rolls', 'Wire spools', 'hook-up wire, wire'],
+  ['tape', 'rolls', 'Clear tape', 'clear tape, sticky tape, scotch tape, sellotape, double sided tape'], ['washi tape', 'rolls', 'Washi tape', ''], ['electrical tape', 'rolls', 'Electrical tape', 'insulating tape'], ['small electrical tape', 'rolls', 'Electrical tape, small rolls', 'small insulating tape'], ['packing tape', 'rolls', 'Packing tape', 'parcel tape'], ['ribbon', 'rolls', 'Ribbon', 'gift ribbon, ribbon spools, string, twine'], ['wire spools', 'rolls', 'Wire spools', 'hook-up wire, wire, solder, solder spools'],
   ['AA batteries', 'rounds', 'AA batteries', 'batteries, aa, aa cells'], ['AAA batteries', 'rounds', 'AAA batteries', 'aaa, aaa cells'],
   ['paint bottles', 'rounds', 'Craft paint', 'craft paint, paint, paints'], ['small bottles', 'rounds', 'Small bottles, 10 ml', 'bottles, essential oils'], ['nail polish', 'rounds', 'Nail polish', ''], ['lipsticks', 'rounds', 'Lipsticks', ''], ['glue sticks', 'rounds', 'Glue sticks', ''], ['thread', 'rounds', 'Thread', 'sewing thread, spools'],
   ['plain bin', 'plain', '', ''],                                 // (as the page fills a drawer with them: nothing is said about compartments)
@@ -91,6 +91,7 @@ const NEEDS = (q, m) => m && (m[0] > q[3] || m[1] > q[4]);
 // phrases -> { bins, told: sentences, high: the bins that are too high for this drawer [{ what, need, have, q }] }. dr: Things.drawer(); style: how words are on bins; near: see phrase()
 function read(list, dr, style, near) {
   const told = [], high = []; let l = [], lost = 0; const { W, D } = dr, tall = dr.fixed || !dr.u ? 0 : dr.u, add = (q, x) => {
+    if (dr.low && !x.size) q = Things.suit(q, dr, style);      // (somebody said how high the drawer is)
     const m = Things.least(q, dr, style);
     if (!x.size && q[0] !== 'plain') { if (!m) { told.push(`“${x.said}” is too big for a bin, so it was left out.`); return false; } q[3] = m[0]; q[4] = m[1]; }
     const s = x.at ? Things.inside(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), W, D) && Things.free(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), l, W, D) ? Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }) : null : null, p = s || (x.exact ? null : Things.spot(q, l, W, D));
@@ -124,7 +125,7 @@ function phraseOf(q, now, dr, style) {
 }
 // where one phrase puts its bin after the ones that are there
 function again(x, now, dr, style) {
-  const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = dr.fixed || !dr.u ? 0 : dr.u; if (!x.size && q[0] !== 'plain') { const m = Things.least(q, dr, style); if (!m) return null; q[3] = m[0]; q[4] = m[1]; }
+  const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = dr.fixed || !dr.u ? 0 : dr.u; if (!x.size && q[0] !== 'plain') { const m = Things.least(q, dr, style); if (!m || Things.suit(q, dr, style)[7] !== q[7]) return null; q[3] = m[0]; q[4] = m[1]; }
   if (x.at) { q[1] = x.at[0]; q[2] = x.at[1]; return Things.free(q, now, dr.W, dr.D) ? q : null; } return Things.spot(q, now, dr.W, dr.D);
 }
 function say(l, dr, style) {

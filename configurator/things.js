@@ -103,14 +103,14 @@ const squares = l => l.reduce((a, q) => a + q[3] * q[4], 0);
 // ---- what a bin is like. A bin on its own (bins.js) from one in a drawer. o: { fixed, style }
 const own = (q, o = {}) => ({ kind: q[0], P: Object.fromEntries(q[6]), w: q[5] % 2 ? q[4] : q[3], d: q[5] % 2 ? q[3] : q[4], u: q[7], lip: !o.fixed && find(q[6], 'lip') > 0, words: o.style || 'raised', front: find(q[6], 'front') || '' });
 // the set these answers are, or null; and its name
-const setOf = q => { const K = Bins.KINDS[q[0]]; for (const [n, s] of Object.entries(K.sets)) { const b = answers(q[0], Bins.pairs(s)); if (same(b.filter(x => !COMMON.includes(x[0])), q[6].filter(x => !COMMON.includes(x[0])))) return n; } return ''; };
+const setOf = q => { const K = Bins.KINDS[q[0]], mine = x => !COMMON.includes(x[0]) && !(q[0] === 'rolls' && x[0] === 'way'); for (const [n, s] of Object.entries(K.sets)) { const b = answers(q[0], Bins.pairs(s)); if (same(b.filter(mine), q[6].filter(mine))) return n; } return ''; };
 const said = q => { const l = (find(q[6], 'labels') || []).map(t => t.replace(/^[a-z]+\|/, '').trim()).filter(Boolean); return l.length === 1 ? l[0] : ''; };
 const title = q => { const K = Bins.KINDS[q[0]], n = setOf(q); return said(q) || (!n || ['plain', 'parts', 'trace'].includes(q[0]) ? K.name : /^[\d.]/.test(n) ? `${K.name} ${n}` : n); };
 // a design's drawer as bins see it: { W, D squares; fixed; u: its height; room: from the bins' underside to the highest a thing may reach; block: how high a fixed holder can be }
 // (block: lib/bins_drawer.scad: bn_side_h(), the least of all ways a drawer is made)
 function drawer(get, k, d) {
-  if (get('only_bins')) return { W: get('own_drawer_width'), D: get('own_drawer_depth'), fixed: false, u: 0, room: 1e3, block: 1e3 };
-  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: d.u, room: 7 * d.u + lip, block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
+  if (get('only_bins')) return { W: get('own_drawer_width'), D: get('own_drawer_depth'), fixed: false, u: 0, room: 1e3, block: 1e3 };      // low: somebody said this height
+  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', low: !!d.low, u: d.u, room: 7 * d.u + lip, block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
 }
 // everything about one: { high, top, wrong: [{ what, need, have }], plan }. In a drawer (dr) also whether it is too high for it
 function look(q, dr, style) {
@@ -124,6 +124,11 @@ function look(q, dr, style) {
 const known = new Map();
 // rolls stand or lie flat by the height there is, so they need more squares in a low drawer. (Batteries with "Standing if there is room" should do the same.)
 const tall = (q, dr) => q[0] !== 'rolls' ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high('rolls', find(q[6], 'lip') > 0 ? [['lip', 1]] : [], q[7]) : 200;
+// rolls that would stand too high in this drawer: the same bin, made for a drawer of this height. They lie flat then, if that is low enough
+const suit = (q, dr, style) => {
+  if (q[0] !== 'rolls' || !dr || dr.fixed || !dr.u) return q; const at = u => { const n = q.slice(); n[7] = u; const m = least(n, dr, style); if (m) { n[3] = m[0]; n[4] = m[1]; } return [n, !!m && !look(n, dr, style).wrong.length]; }, a = at(0); if (a[1]) return a[0];
+  const b = at(Math.max(1, Math.floor((dr.room - 4.35) / 7))); return b[1] ? b[0] : a[0];
+};
 const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr)]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
 const fewest = (q, dr, style) => { const m = Bins.least(q[0], Object.fromEntries(q[6]), tall(q, dr), [MOST, MOST], dr && dr.fixed && style === 'click' ? 'raised' : style, !(dr && dr.fixed) && find(q[6], 'lip') > 0, !(dr && dr.fixed)); return m && (q[5] % 2 ? [m[1], m[0]] : m); };
 
@@ -209,6 +214,6 @@ const getThings = r => Array.from({ length: r.count(8, 30) }, () => {
 });
 const fitsThings = v => Array.isArray(v) && v.length < 30 && v.every(l => Array.isArray(l) && l.length <= MANY && l.every(q => q && same(bin(q), q)));
 
-const api = { MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, least, groups, spots, worded, putThings, getThings, fitsThings };
+const api = { MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, suit, least, groups, spots, worded, putThings, getThings, fitsThings };
 if (node) module.exports = api; else root.Things = api;
 })(typeof self !== 'undefined' ? self : this);
