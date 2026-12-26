@@ -2,9 +2,9 @@
 //   work/floor.json   the photos, the markers, the things with their numbers, the parts. Numbers and parts stay when photos are added
 //   floor/A3.txt      what the things in part A3 are, written by whoever looks at it. One file for each part, so several can work at the same time
 import fs from 'node:fs'; import path from 'node:path';
-import * as P from './picture.mjs'; import * as Q from './measure.mjs'; import { SIDE } from './markers.mjs'; import { solve, project, ground, eye, cornersOf } from './solve.mjs'; import { pieces, link, outline } from './things.mjs'; import { choose } from './video.mjs';
+import * as P from './picture.mjs'; import * as Q from './measure.mjs'; import { SIDE, SMALL } from './markers.mjs'; import { solve, project, ground, eye, cornersOf } from './solve.mjs'; import { pieces, link, outline } from './things.mjs'; import { choose } from './video.mjs';
 const MOST = 40, BIG = 900, EDGE = 45, r1 = v => Math.round(v * 10) / 10, sum = (l, f) => l.reduce((s, x) => s + f(x), 0), median = l => [...l].sort((a, b) => a - b)[l.length >> 1];
-export const sideOf = J => { const m = J.about.marker; return id => id > 24 ? SIDE : +m > 40 && +m < 200 ? +m : SIDE; };      // the printed ones (25 and up) always come out right; paper may not
+export const sideOf = J => { const m = J.about.marker, paper = +m > 40 && +m < 200 ? +m : SIDE; return id => id > 56 ? SMALL : id > 48 ? SMALL * paper / SIDE : id > 24 ? SIDE : paper; };      // the printed ones (25 and up) always come out right; paper may not
 const letter = i => i < 26 ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] : letter(i / 26 - 1 | 0) + letter(i % 26);
 const photoOf = (J, p) => { let q = P.readPhoto(p.path ? J.f(p.path) : path.join(J.f('photos'), p.file)); if (Math.max(q.w, q.h) > 4600) q = P.shrink(q, 4600); return q; };
 

@@ -116,7 +116,8 @@
         <div id="binsbox">
           <h2>What goes inside <small class="xp" id="binxp" title="Not test-printed yet. It may need changes.">Experimental</small></h2>
           <div id="ownsize" hidden>
-            <p class="note">Measure your drawer inside with a tape, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
+            <button type="button" class="primary wide" id="ownmeasure">Measure my drawer with a photo</button>
+            <p class="note">No tape measure needed. Or type the numbers in: inside, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
             <div class="two"><div><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownh">Free height</label><span class="row"><input type="number" id="ownh" min="0" step="1" inputmode="numeric"> mm</span></div><div id="ownspot" hidden><label for="ownspare">Space left over</label><select id="ownspare"><option value="right front">Right and front</option><option value="left front">Left and front</option><option value="right back">Right and back</option><option value="left back">Left and back</option></select></div></div>
             <p class="note" id="ownnote" role="status"></p>
           </div>

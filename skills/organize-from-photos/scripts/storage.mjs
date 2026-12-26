@@ -2,7 +2,7 @@
 // From photos to drawers. Node only, nothing to install, nothing is sent anywhere. See ../SKILL.md
 import fs from 'node:fs'; import path from 'node:path';
 import * as P from './picture.mjs'; import { open, look, ruled, study, inventory, questions, save, say, Oops, mm, key } from './job.mjs';
-import * as Floor from './floor.mjs'; import { project, families, takes } from './plan.mjs'; import { planAll, three, cellsOf, gridCost, HOW } from './own.mjs'; import * as Products from './products.mjs'; import { make, plastic } from './bins.mjs'; import { page } from './page.mjs';
+import * as Floor from './floor.mjs'; import { project, families, takes } from './plan.mjs'; import { planAll, three, cellsOf, gridCost, HOW } from './own.mjs'; import * as Products from './products.mjs'; import { make, plastic } from './bins.mjs'; import { page } from './page.mjs'; import { measured, pieces } from './drawer.mjs';
 const HELP = `node storage.mjs COMMAND FOLDER      FOLDER: a private folder with the photos in FOLDER/photos
   look FOLDER            read new photos, cut them into pieces with a ruler (FOLDER/work)
   part FOLDER A1 A2      floors with markers: the pictures of these parts and what the program found there. No part named: what is still to do
@@ -12,7 +12,9 @@ const HELP = `node storage.mjs COMMAND FOLDER      FOLDER: a private folder with
   check FOLDER           read marks.txt and items.json: what is missing, doubled, not yet known? Draws the marks
   plan FOLDER            a place for everything, and the page my-storage.html. What has a place keeps it; --fresh starts over
   bins FOLDER [numbers]  files to print; --test: one small test print instead; --cabinet 3: only what goes into cabinet 3, as a file of its own; --drawer A: the same for a drawer you have already
-  measure                how to measure a drawer that is there already ("own_drawers" in items.json)
+  measure                how to measure a drawer that is there already, without a tape measure
+  drawer FOLDER          its width and depth from the photos in FOLDER/drawers, with the four cards in the corners
+  pieces FOLDER P1S      the cards as pieces to 3D print, with a wedge for the height; --one-color: raised black fields
   where FOLDER "name" 60x20x10 [pieces] [group] [sharp]     would it fit, and where? Changes nothing
   markers FOLDER P1S     floor markers to 3D print, for this printer (paper ones are ready in assets/markers-a4.pdf and markers-letter.pdf)
   doctor                 what this computer can do`;
@@ -74,7 +76,9 @@ async function main() {
   if (cmd === 'doctor') { const c = P.converters(), p = project(); say(`Photos: ${c.length ? 'JPEG and others through ' + c.join(', ') : 'only PNG. Install one of: Pillow for Python, ImageMagick, ffmpeg'}\nCabinets: ${p.tool || 'cabinet.js not found. Get a copy of the project, or set GRIDFINIDRAWER to it'}\nBins: ${p.root ? 'STL and 3MF files' : 'STL files if OpenSCAD is installed, else .scad files'}`); return; }
   if (cmd === 'measure') return say(HOW);
   if (cmd === 'markers') { if (!dir) throw new Oops('markers FOLDER P1S [numbers 25 to 36]'); const n = rest.filter(a => /^\d+$/.test(a)).map(Number), m = await plastic(path.join(dir, 'markers'), rest.find(a => !/^\d+$/.test(a)), n.length ? n : Array.from({ length: 12 }, (_, i) => 25 + i)); return say(m.stl ? `Markers in ${path.join(dir, 'markers')}: one STL each (change to black at 0.6 mm height)${m.file ? `, and ${m.file} with ${m.plates} plate(s) in white and black` : ''}.` : 'OpenSCAD is needed for that, or a copy of the project. The paper markers are in assets.'); }
+  if (cmd === 'pieces') { if (!dir) throw new Oops('pieces FOLDER P1S [--one-color]'); const f = pieces(dir, rest.find(a => !a.startsWith('--')), flag('--one-color')); return say(f ? `${f}: four corner pieces and a wedge, about 40 g.${flag('--one-color') ? ' Change to a dark filament at 1 mm, or paint the high fields black.' : ' A light and a dark filament.'} Not test-printed yet.` : 'That works for printers from Bambu Lab. For others: open model/drawer_markers.scad of the project in OpenSCAD, or use the paper cards in assets.'); }
   const J = load();
+  if (cmd === 'drawer') { if (measured(J, rest.filter(a => !a.startsWith('--')), say).some(r => !r.width)) process.exitCode = 1; return; }
   if (cmd === 'look') {
     const fresh = look(J); if (!fs.existsSync(J.f('marks.txt'))) fs.writeFileSync(J.f('marks.txt'), '# photo | left top right bottom | name | number        or:  photo | scale card | left top right bottom\n'); if (!fs.existsSync(J.f('items.json'))) save(J.f('items.json'), { about: { name: 'My storage', printer: '', space: '', units: 'mm', children: false }, items: {} });
     if (!J.photos.length && !J.floor.photos.length) throw new Oops(`Put the photos into ${J.f('photos')} first.`); if (J.floor.photos.length) { Floor.report(J, say); toDo(J); if (!fresh.length) return; say(`\nPhotos without a marker, for the usual way (marks.txt): ${fresh.length}. If they are only close-ups of things on the floor, use them to read labels and mark nothing.`); } if (!fresh.length) say('No new photos.');
