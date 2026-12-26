@@ -51,7 +51,7 @@ const usual = 'name printer width depth drawers use weight handle sliders lock c
 
 const guide = `# GridfiniDrawer: a guide for AI assistants
 
-GridfiniDrawer is a free page that designs 3D-printed cabinets with drawers for Gridfinity bins: ${PAGE}
+GridfiniDrawer is a free page that designs fully customizable 3D-printed storage for people's things: cabinets, drawers and bins, compatible with Gridfinity: ${PAGE}
 
 You design a cabinet by writing its settings into a link. Your user opens it, sees the cabinet in 3D, can change everything and gets the file for the printer. No account, nothing to install.
 

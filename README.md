@@ -1,6 +1,6 @@
 # GridfiniDrawer
 
-A 3D-printed drawer cabinet for [Gridfinity](https://gridfinity.xyz/) bins. You choose the size, the drawer heights, the labels, and the colors; the parts snap together without screws or glue.
+A storage system for your things that you design yourself and print at home. You choose the size, every drawer and what goes inside it, the labels, and the colors; the parts snap together without screws or glue. It is compatible with [Gridfinity](https://gridfinity.xyz/), so bins you already have fit too.
 
 **[Open the configurator](https://lukevalenty.github.io/gridfinidrawer/)**
 
@@ -15,6 +15,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Drawer slides with stops, and levers to take a drawer out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
+- Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - Labels with raised or engraved text.
