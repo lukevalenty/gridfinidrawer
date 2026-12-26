@@ -158,7 +158,9 @@ function make(canvas, o = {}) {
     const cut = t => { const o = []; t.forEach((a, i) => { const b = t[(i + 1) % 3], ia = a[0] <= CUT, ib = b[0] <= CUT; if (ia) o.push(a); if (ia !== ib) { const f = (CUT - a[0]) / (b[0] - a[0]); o.push(a.map((v, k) => v + f * (b[k] - v))); } }); return o.slice(2).map((_, i) => [o[0], o[i + 1], o[i + 2]]); };
     for (const q of c.p.frame.children) put(g, soup(q.geometry, cut), loud);
     // the cut face, with its windows (lib/drawer_lock.scad: lk_windows)
-    const z = [m.z0 - 1, ...m.z.slice(0, 3).flatMap(z => [z - 7, z - 3.2]), m.z1 + 2.5]; for (let i = 0; i < z.length; i += 2) { const h = z[i + 1] - z[i], q = new T3.PlaneGeometry(4.5, h); q.rotateX(Math.PI / 2); q.rotateZ(Math.PI / 2); q.translate(CUT, 4.75, (z[i] + z[i + 1]) / 2); geos.set(q, 1); put(g, q, cutFace); }
+    const z = [m.z0 - 1, ...m.z.slice(0, 3).flatMap(z => [z - 7, z - 3.2]), m.z1 + 2.5]; for (let i = 0; i < z.length; i += 2) { const h = z[i + 1] - z[i], q = new T3.PlaneGeometry(2.9, h); q.rotateX(Math.PI / 2); q.rotateZ(Math.PI / 2); q.translate(CUT, 5.55, (z[i] + z[i + 1]) / 2); geos.set(q, 1); put(g, q, cutFace); }
+    // the skin that runs past all windows on the outside: its front part stays, so that one sees that the frame is one piece
+    { const h = m.z1 + 2.2 - (m.z0 - 0.4), q = new T3.BoxGeometry(0.9, 1.6, h); q.translate(CUT + 0.41, 3.3, m.z0 - 0.4 + h / 2); geos.set(q, 1); put(g, q, loud); }
     const teeth = c.d.map(d => { const t = group(d.parts.side_right); for (const q of d.parts.side_right.children.slice()) if (q.isMesh) { const s = soup(q.geometry, t => t.every(v => v[0] > 175.6) ? [t] : []); if (s.attributes.position.count) put(t, s, tooth); } return t; });
     open1 = { g, teeth, tooth };
   }

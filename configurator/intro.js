@@ -17,7 +17,7 @@ const STORY = [
   [2.4, 'Open a drawer', 'Drawers that open all the way', 'On sliders, you can reach the bins at the very back. Press the two orange levers and the whole drawer comes out.', 1.5, 1.6],
   [3.0, 'Bins', 'A bin for every thing', 'Tools, tape, batteries, cutlery: pick what you have and answer a question or two. The bin is made to measure, so nothing rolls around.', 2.61],
   [2.0, 'Pencil drawers', 'Thin drawers for pencils', 'Each one holds a single layer, so you see every color at once.', 3.38],
-  [4.4, 'Lock', 'One bar locks every drawer', 'Slide the red bar, and a frame inside the walls drops down. Now it stands in the way of a small tooth on each drawer. Slide the bar back, and they all open.', 4.74],
+  [4.4, 'Lock', 'One bar locks every drawer', 'Slide the red bar, and the frame inside the walls drops down, all in one piece. Now it stands in the way of a small tooth on each drawer. Slide the bar back, and they all open.', 4.74],
   [2.5, 'Carry', 'Then take it with you', 'The handle folds up to carry, and lies flat when you are done.', 5.57],
   [1.8, 'Stack', 'Stack them', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 6.36, 6.6],
   [4.2, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 7.68],
