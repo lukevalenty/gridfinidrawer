@@ -46,8 +46,8 @@ const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_sid
 const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks', 'mixed'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges', 'front_side_gap'] } };
 const standing = d => STANDING[d.made];
 SLIM.slider_left = SLIM.slider_right = DRAWER.slider_left;
-const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
-const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops', 'drawer_things', 'bin_label_style', 'only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things'];
+const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_release', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
+const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops', 'drawer_things', 'bin_label_style', 'only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things', 'own_drawer_inside_width', 'own_drawer_inside_depth', 'own_drawer_inside_height', 'own_drawer_spare'];
 const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...BOTTOM, ...SPECIAL, ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
 
 // params: the model's settings (customizer.js: parse().params); lit(v): a value as OpenSCAD writes it
@@ -70,11 +70,12 @@ function Units(params, lit) {
       const e = l.map(x => x.slides === 'simple' && (all || x.type === 'thin') ? 'simple' : ''), b = l.map(x => x.type === 'bins' ? '' : x.bottom);
       if (e.some(Boolean)) o.drawer_slides_each = lit(e); if (b.some(Boolean)) o.drawer_bottoms = lit(b);
       if (l.some(x => x.type === 'thin')) for (const n of ['one_layer_groove', 'one_layer_stop', ...(uses === THIN[unit] ? ['one_layer_pull', 'one_layer_keys'] : [])]) put(n, s[n]);       // (the walls have pockets for the stop)
+      if (l.some(x => x.low && x.type === 'thin')) put('simple_stop', s.simple_stop);
     };
     const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : { ...DRAWER, ...standing(d) })[unit] || CABINET[unit];
     for (const name of uses) {
       if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
-      else if (name === 'all_slides') { if (L.some(x => x.made)) for (const n of ['simple_drawer_build', 'wall_takes_both', ...(s.mixed ? ['simple_stop'] : [])]) put(n, s[n]); }
+      else if (name === 'all_slides') { if (L.some(x => x.made)) for (const n of ['simple_drawer_build', 'wall_takes_both', ...(s.mixed ? ['simple_stop', 'simple_release'] : [])]) put(n, s[n]); }
       else if (name === 'wide') { if (s.stack_any) put('grid_width', s.grid_width < 4 ? 3 : 4); }
       else if (name === 'solid') { if (s.feet && s.feet_style === 'solid') put('feet_style', 'solid'); }
       else if (name === 'solid_back') { if (s.feet && s.feet_style === 'solid' && L.some(x => x.type !== 'bins')) put('feet_style', 'solid'); }
@@ -89,8 +90,8 @@ function Units(params, lit) {
         if (d.made === 'one_piece' && unit === 'drawer_floor') { put('num_drawers', 2); o.drawer_bin_units = lit([one ? u : more, u]); slot = me = 1; }      // (the lowest drawer is never in one piece)
         else { put('num_drawers', one ? 1 : 2); o.drawer_bin_units = lit(one ? [u] : [u, more]); me = 0; }
       }
-      else if (name === 'mixed') { if (s.mixed && !(d.type === 'thin' && d.slides !== 'simple')) { o.op_mix_set = '1'; put('simple_stop', s.simple_stop); } }      // (the model works it out from the other drawers, and they are not here)
-      else if (name === 'slides') { if (d.slides === 'simple') { put('drawer_slides', 'simple'); put('simple_stop', s.simple_stop); put('simple_drawer_build', d.made); } }
+      else if (name === 'mixed') { if (s.mixed && !(d.type === 'thin' && d.slides !== 'simple')) { o.op_mix_set = '1'; put('simple_stop', s.simple_stop); put('simple_release', s.simple_release); } }      // (the model works it out from the other drawers, and they are not here)
+      else if (name === 'slides') { if (d.slides === 'simple') { put('drawer_slides', 'simple'); put('simple_stop', s.simple_stop); put('simple_drawer_build', d.made); if (standing(d) && s.simple_stop) put('simple_release', s.simple_release); } }
       else if (name === 'handle_style') put(name, d ? d.pull : s.handle_style);
       else if (name === 'kinds') {
         // (the bottom drawer's kind stays first: a few of the model's measures are those of the bottom drawer)
@@ -154,7 +155,7 @@ function Units(params, lit) {
     for (let k = 0; k < n; k++) {
       const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? s.drawer_open : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
       for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
-      if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, -o, z + s.grid_extra_thickness]);
+      if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(d)]); else if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, -o, z + s.grid_extra_thickness]);
       if (d.type === 'bins' && d.pull === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
       if (s.label_holder) add('labels', k, [0, -o, z]);
       if (d.slides !== 'simple') { add('slider_left', k, [-ox, -o / 2, zs]); add('slider_right', k, [m.gw + ox, -o / 2, zs]); }

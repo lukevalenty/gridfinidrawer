@@ -473,6 +473,8 @@ function binsOf(T, o, p, d, { get, H, tidy }) {
 function all(c, M, a, isSet) { return run(c, M, a, isSet).made; }
 function run(c, M, a, isSet) { const T = new Said(c); T.made = tree(T, c, M, a, isSet); return T; }
 function tree(T, c, M, a, isSet) {
+  // (drawers with more than SIDE squares came later: their links are written by version 1)
+  if (c.writes && (isSet ? a.cabs : [a]).some(d => ['own_drawer_width', 'own_drawer_depth'].some(k => d.params[k] > SIDE) || list(d.params.own_drawer_things).some(q => Array.isArray(q) && (q[1] + q[3] > SIDE || q[2] + q[4] > SIDE)))) noRoom();
   c.allow(4e5); T.past = []; T.used = []; if (c.writes && (isSet ? a.cabs : [a]).reduce((n, d) => n + (Array.isArray(d.params.label_texts) ? d.params.label_texts.join('').length : 0), 0) > MOST_LETTERS) noRoom(); T.old = { say: (v, kind) => T.text(v, kind) }; if (!isSet) return cabinet(T, M, a);
   const o = { name: T.text(a && a.name, 'name'), plugs: c.flag(a && a.plugs, 40), cols: [], cabs: [] }, n = c.num(a && a.cols.length - 1) + 1; let seen = 0, again = 0; if (n > 60) bad();
   for (let i = 0; i < n; i++) {

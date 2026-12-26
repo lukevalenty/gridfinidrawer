@@ -1,4 +1,4 @@
-"""units.js against the model, with the desktop OpenSCAD: units_test.py N SEED [more | simple | bins]
+"""units.js against the model, with the desktop OpenSCAD: units_test.py N SEED [more | simple | low | bins]
 For N random designs: every unit built from its own few settings (units.js: own) must be the same unit built from all settings, and the places
 units.js works out must be the model's (vl_place). Run it after any change to the .scad files or to units.js. Needs view/view.scad (make_view.py).
 The same: byte for byte, or the same body cut into other triangles (every corner within 0.02 mm of the other's surface, the same volume and surface). Those are counted apart."""

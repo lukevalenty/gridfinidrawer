@@ -6,6 +6,7 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 
 ### plain: boxes with compartments
 *Ideal*: one fingertip draws a screw up the front and out; the last one is as easy as the first; the words tell the size from above.
+*Order*: by thread first. Everything M3 stays together (a place for each length from short to long, then nuts, washers, inserts), then everything M4, and so on; never all nuts in one place and all washers in another. The places are compartments of one bin or small bins side by side, both are fine. A bin that can be lifted out alone carries its full name (M3x8). One bin holds several threads only when each has a single kind of thing.
 - **Depth is the first thing to get right.** Deep, narrow bins "swallow fingers" ([PrintForge](https://printforgehq.com/3d-printed-screw-and-parts-storage/), [gridfinity-eco](https://github.com/jrymk/gridfinity-eco)). One square: 18.4 high. `Bins.easy` keeps bigger ones at about half of their smallest opening (judgement), not at the drawer's height.
 - **The drawer above is the lid**, 1 mm over a bin of units x 7 + 4.4. So end at 18.4, 25.4 or 32.4 and put the bin into a drawer of that height. Second choice: higher walls ("rise").
 - An index finger is up to 23 wide at the middle joint (95 of 100 men; [FAA](https://hf.tc.faa.gov/hfds/download-hfds/hfds_pdfs/App_B_Tech_Ops_Anthropometrics.pdf)): 24 is the smallest opening.

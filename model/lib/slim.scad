@@ -8,6 +8,7 @@
 // have a front that is th_e taller (upwards / downwards), because the cabinet's walls need that much beside their hooks; all other parts are the same.
 /* [Hidden] */
 th_s = 3.3;                             // the sides' inner face, in from the other drawers'
+function th_si() = lw_() > 0 ? 0 : th_s; // (low drawers for bins: where it is on other drawers)
 th_rise = 1.6;                          // the bottom sits this far above the sides' lower edge
 th_tz = th_z0 + th_rise;                // its underside
 th_f = 1.2;                             // floor
@@ -44,13 +45,13 @@ th_rz = [th_z0 + 1.5, th_fz - xc_P(th_fc) - 1.4];                             //
 th_rx = [-dt + groove_depth + 0.2, th_s - 0.2];                                 // ... across
 th_sq = 0.1;                             // how much the squash ribs are squashed (as gb_sq in lib/guide_block.scad)
 th_rr = 5.4; th_rp = 6.1; th_re = 0.3;                                         // its reach, the pocket's depth, room round it
-module th_rib() hull() { translate([th_rx[0], -th_rr + 1.2, th_rz[0]]) cube([th_rx[1] - th_rx[0], th_rr + 0.8, th_rz[1] - th_rz[0]]);
-    translate([th_rx[0] + 0.8, -th_rr, th_rz[0] + 0.7]) cube([th_rx[1] - th_rx[0] - 1.6, 1, th_rz[1] - th_rz[0] - 1.4]); }
-module th_rib_pocket() let (e = th_re, w = th_rx[1] - th_rx[0], h = th_rz[1] - th_rz[0]) difference() {
-    union() { translate([th_rx[0] - e, -th_rp, th_rz[0] - e]) cube([w + 2 * e, th_rp + 1, h + 2 * e]);
-        hull() { translate([th_rx[0] - e, -0.6, th_rz[0] - e]) cube([w + 2 * e, 1, h + 2 * e]); translate([th_rx[0] - e - 0.6, 0, th_rz[0] - e - 0.6]) cube([w + 2 * e + 1.2, 1, h + 2 * e + 1.2]); } }
+module th_rib(rx = th_rx) hull() { translate([rx[0], -th_rr + 1.2, th_rz[0]]) cube([rx[1] - rx[0], th_rr + 0.8, th_rz[1] - th_rz[0]]);
+    translate([rx[0] + 0.8, -th_rr, th_rz[0] + 0.7]) cube([rx[1] - rx[0] - 1.6, 1, th_rz[1] - th_rz[0] - 1.4]); }
+module th_rib_pocket(rx = th_rx) let (e = th_re, w = rx[1] - rx[0], h = th_rz[1] - th_rz[0]) difference() {
+    union() { translate([rx[0] - e, -th_rp, th_rz[0] - e]) cube([w + 2 * e, th_rp + 1, h + 2 * e]);
+        hull() { translate([rx[0] - e, -0.6, th_rz[0] - e]) cube([w + 2 * e, 1, h + 2 * e]); translate([rx[0] - e - 0.6, 0, th_rz[0] - e - 0.6]) cube([w + 2 * e + 1.2, 1, h + 2 * e + 1.2]); } }
     // crush ribs: they take up the play in the last 3 mm
-    for (x = [th_rx[0] + 1.6, th_rx[1] - 1.6], s = [0, 1]) translate([x - 0.3, -4.4, s == 0 ? th_rz[0] - e - 0.01 : th_rz[1] - th_sq]) hull() { cube([0.6, 2.6, e + 0.01 + th_sq]); translate([0, 0, s == 0 ? 0 : e + th_sq - 0.01]) cube([0.6, 3.4, 0.01]); }
+    for (x = [rx[0] + 1.6, rx[1] - 1.6], s = [0, 1]) translate([x - 0.3, -4.4, s == 0 ? th_rz[0] - e - 0.01 : th_rz[1] - th_sq]) hull() { cube([0.6, 2.6, e + 0.01 + th_sq]); translate([0, 0, s == 0 ? 0 : e + th_sq - 0.01]) cube([0.6, 3.4, 0.01]); }
 }
 
 // ---------------------------------------------------------------- lanes. [pitch at least, slope margin, valley over the floor, crest, length of an item, dividers about every]
@@ -96,7 +97,7 @@ module th_tray() {
             difference() { hull_y(-th_tg, -th_tg + 0.6, 0.4) intersection() { th_floor_2d(); translate([th_px + 0.4, 0]) square([th_x1 - th_x0 - 2 * th_px - 0.8, 20]); } th_mid_zone(0.4); }
             th_mid_boss(); th_mid() translate([0, 0, th_T - th_cap]) linear_extrude(th_cap - th_hh + 0.01) xd_cap_2d($c);
             // back wall, with ends that sit in the sides
-            translate([th_x0 - th_bt, drawer_len - th_bw, th_tz]) cube([th_x1 - th_x0 + 2 * th_bt, th_bw, th_z0 + th_h - th_tz]);
+            translate([th_x0 - th_bt, drawer_len - th_bw, th_tz]) cube([th_x1 - th_x0 + 2 * th_bt, th_bw, th_z0 + th_H(cur_u()) - th_tz]);
             translate([th_x0, drawer_len - th_bw, th_ft]) rotate([90, 0, 90]) linear_extrude(th_x1 - th_x0) polygon([[-1.6, -0.2], [-1.6, 0], [0, 1.6], [0.2, 1.6], [0.2, -0.2]]);
             if (bt_things()) bn_all_fixed(); else th_inside();
             th_lr() { th_blk(false); th_edge() translate([0, 0, th_T - th_cap]) linear_extrude(th_cap - th_hh + 0.01) xd_cap_2d($c); }
@@ -105,7 +106,7 @@ module th_tray() {
         th_mid() xc_own_cut($c, lo = $c[6] - xd_air, hi = 40);
         for (x = th_keys()) translate([gw / 2 + x, 0, th_tz - 1]) linear_extrude(th_f + 1.02) polygon([[-th_kw / 2 - 1.1, -th_tg - 1], [-th_kw / 2 - 1.1, -th_tg], [-th_kw / 2 - 0.3, -th_tg + 0.8], [-th_kw / 2 - 0.3, -0.2], [th_kw / 2 + 0.3, -0.2], [th_kw / 2 + 0.3, -th_tg + 0.8], [th_kw / 2 + 1.1, -th_tg], [th_kw / 2 + 1.1, -th_tg - 1]]);
         // the back wall's upper edge
-        for (s = [0, 1]) translate([0, drawer_len - th_bw / 2 + (s == 0 ? -1 : 1) * th_bw / 2, th_z0 + th_h]) rotate([0, 90, 0]) translate([0, 0, -50]) linear_extrude(gw + 100) rotate(45) square(0.8, center = true);
+        for (s = [0, 1]) translate([0, drawer_len - th_bw / 2 + (s == 0 ? -1 : 1) * th_bw / 2, th_z0 + th_H(cur_u())]) rotate([0, 90, 0]) translate([0, 0, -50]) linear_extrude(gw + 100) rotate(45) square(0.8, center = true);
         words("drawer_floor");
     }
     th_lr() th_edge() xd_edge_tines($c);
@@ -116,23 +117,24 @@ module hull_y(y0, y1, e) { difference() { th_xz(y0, 0.01) children(); translate(
 // ---------------------------------------------------------------- side (left; the right one is its mirror image)
 module th_side_body() {
     difference() {
-        translate([-dt, 0, th_z0]) cube([dt + th_s, drawer_len, th_h]);
+        translate([-dt, 0, th_z0]) cube([dt + th_s, drawer_len, th_H(cur_u())]);
         place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d();
         sk_drawer_mouth();
         th_blk(true);
         th_edge() th_edge_mouth();
         th_face_pair() xc_own_cut($c);
         // the back wall's end
-        translate([th_s - th_bt - 0.3, drawer_len - th_bw - 0.25, th_tz - 0.3]) cube([th_bt + 2, th_bw + 2, th_h]);
+        translate([th_s - th_bt - 0.3, drawer_len - th_bw - 0.25, th_tz - 0.3]) cube([th_bt + 2, th_bw + 2, th_H(cur_u())]);
         // upper inner edge, where fingers go
-        translate([th_s, -1, th_z0 + th_h]) rotate([-90, 0, 0]) linear_extrude(drawer_len + 2) rotate(45) square(1.4, center = true);
+        translate([th_s, -1, th_z0 + th_H(cur_u())]) rotate([-90, 0, 0]) linear_extrude(drawer_len + 2) rotate(45) square(1.4, center = true);
     }
     place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump();
     th_rib();
     th_face_pair() xc_tines($c);
 }
+module th_side_any(right) if (lw_() > 0) ls_side_body(right); else th_side_body();
 module th_side(right) {
-    difference() { if (right) translate([gw, 0, 0]) mirror(X) th_side_body(); else th_side_body(); words(right ? "drawer_side_right" : "drawer_side_left"); }
+    difference() { if (right) translate([gw, 0, 0]) mirror(X) th_side_any(true); else th_side_any(false); words(right ? "drawer_side_right" : "drawer_side_left"); }
     if (lk_on()) lk_mirror(right) th_tooth();
 }
 
@@ -141,7 +143,7 @@ module th_face() {
     difference() {
         face_blank();
         // pocket for the floor's tongue and the ends of long pencils; its floor is the ledge that carries the bottom's front edge
-        let (z0 = th_tz - 0.2, z1 = th_z0 + th_h - 2.0, a = th_x0 + th_px, b = th_x1 - th_px) difference() {
+        let (z0 = th_tz - 0.2, z1 = th_z0 + th_H(cur_u()) - 2.0, a = th_x0 + th_px, b = th_x1 - th_px) difference() {
             translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) polygon([[1, z0 - 0.0], [1, z1 + 0.6], [0, z1 + 0.6], [-0.6, z1], [-th_pd + 1.5, z1], [-th_pd, z1 - 1.5], [-th_pd, z0]]);
             for (x = th_keys()) translate([gw / 2 + x - th_kw / 2, -th_pd - 0.1, z0 - 0.01]) hull() { cube([th_kw, th_pd - 0.9, th_f + 0.2]); translate([0.8, 0, 0]) cube([th_kw - 1.6, th_pd - 0.1, th_f + 0.2]); }
             for (x = [a + 12 : (b - a - 24) / max(2, grid_width) : b - 11]) translate([x - 0.4, -th_pd - 0.1, z0 - 0.01]) hull() { cube([0.8, th_pd - 1.4, 0.21 + th_sq]); cube([0.8, th_pd - 0.6, 0.01]); }      // (the bottom rests on these)
@@ -194,7 +196,7 @@ module th_tongue() { h = 8.0; web = 4.6; difference() { th_solid(-h / 2, h / 2, 
 module th_arch() { w = min(66, th_pw()) / 2; h = 8; translate([0, 0, -h / 2]) difference() { union() for (i = [0 : 7]) hull() for (q = [0, 1]) let (r = 2.4, b = 12.857 * (i + q)) translate([0, 0, r * (1 - cos(b))]) linear_extrude(h - 2 * r * (1 - cos(b)) + 0.001) offset(delta = -r * (1 - sin(b))) th_arch_2d(w, 0);
         translate([0, 0, -1]) linear_extrude(h + 2) th_arch_2d(w, 6.5); } }
 module th_arch_2d(w, s) intersection() { offset(delta = -s) offset(r = 6, $fn = 48) offset(delta = -6) polygon([[-w, -20], [-w, 4], [-7, w - 3], [7, w - 3], [w, 4], [w, -20]]); translate([-99, -0.5]) square([198, 99]); }
-module th_pull(k = slim_pull) translate([th_pcx(), th_z0 + th_h / 2 - face_cz(), 0]) th_foot() rotate([-90, 0, 0]) mirror([0, 1, 0]) if (k == "hook") th_hook(); else if (k == "tongue") th_tongue(); else th_arch();
+module th_pull(k = slim_pull) translate([th_pcx(), th_z0 + th_H(cur_u()) / 2 - face_cz(), 0]) th_foot() rotate([-90, 0, 0]) mirror([0, 1, 0]) if (k == "hook") th_hook(); else if (k == "tongue") th_tongue(); else th_arch();
 
 // ---------------------------------------------------------------- the lock's tooth: one finger on the strip over the groove (there is no room under it)
 th_lT = 12;                             // longer than the other drawers' fingers (8), which come in twos
@@ -210,12 +212,12 @@ module th_tooth() let (z = th_fz(), xo = -dt) {
 // ---------------------------------------------------------------- words
 function th_place() = let (u = cur_u()) num_drawers < 2 ? "" : th_bot(u) ? "lowest" : th_top(u) ? ($drawer_index < num_drawers - 1 ? "tall" : "highest") : "";      // these two have a taller front
 function th_own(name) = th_() && (name == "drawer_floor" || name == "drawer_face" || name == "drawer_back");
-module th_words(name) if (assembly_marks) { q = 0.4; c = "one";
+module th_words(name) if (assembly_marks) if (lw_() > 0 && name == "drawer_floor") ls_words(); else { q = 0.4; c = "one";
     if (name == "drawer_floor") {
         wl_on([gw / 2, drawer_len / 2, th_tz], -X, Y, -Z, q, c) wl_t(gw > 50 ? wl_word(name) : wl_two(wl_word(name))[0], wl_R, 0, -0.48 * wl_R, "center");
         n = grid_width; for (x = n % 2 == 1 ? [gw / 2] : [gw / 2 - gu / 2, gw / 2 + gu / 2]) { wl_on([x, 0, th_tz], -X, Y, -Z, q, c) wl_edge("edge_front"); wl_on([x, drawer_len, th_tz], X, -Y, -Z, q, c) wl_edge("edge_back"); }
         wl_on([th_x0, gu / 2, th_tz], Y, X, -Z, q, c) wl_edge("edge_left"); wl_on([th_x1, gu / 2, th_tz], -Y, -X, -Z, q, c) wl_edge("edge_right");
         if (th_place() != "") wl_on([gw / 2, drawer_len / 2 - 8, th_tz], -X, Y, -Z, q, c) wl_t(th_place(), wl_H, 0, -0.48 * wl_H, "center");
-    } else if (name == "drawer_face") { if (th_place() != "") wl_on([gw + dt + 5.0, 0, th_z0 + th_h / 2], neg(Z), neg(X), Y, q, c) wl_t(th_place(), 2.6, 0, -1.3, "center");       // behind the front's left end, hidden by the slider and the cabinet's wall: two short lines, on end
-        for (i = [0, 1]) wl_on([-dt - 3.2 - i * 3.9, 0, th_z0 + th_h / 2], Z, X, Y, q, c) wl_t(wl_two(wl_word(name))[i], 2.6, 0, 0, "center"); }
+    } else if (name == "drawer_face") { if (th_place() != "") wl_on([gw + dt + 5.0, 0, th_z0 + th_H(cur_u()) / 2], neg(Z), neg(X), Y, q, c) wl_t(th_place(), 2.6, 0, -1.3, "center");       // behind the front's left end, hidden by the slider and the cabinet's wall: two short lines, on end
+        for (i = [0, 1]) wl_on([-dt - 3.2 - i * 3.9, 0, th_z0 + th_H(cur_u()) / 2], Z, X, Y, q, c) wl_t(wl_two(wl_word(name))[i], 2.6, 0, 0, "center"); }
 }

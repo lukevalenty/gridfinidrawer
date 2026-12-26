@@ -26,7 +26,8 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `covered` | Every drawer closes the one below, so nothing spills. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
-| `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with the height too if it matters: `340x430x80mm`). | a cabinet is made |
+| `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with its free height: `340x430x80mm`). Then the page shows it at its true size. Ask for the sizes, never guess them. | a cabinet is made |
+| `own drawer_space` | Where the space beside the bins of that drawer is, if it is 20 mm or more: `right front`, `left front`, `right back` or `left back`. |  |
 | `bins` | The bins in that drawer: `cutlery,12 AA batteries,bin 2x3=Keys,fill`. (For a cabinet, write them with each drawer.) | none |
 | `joining keys` | Adds the keys that join two cabinets to the print file of this one. An arrangement does that by itself. | no |
 
@@ -68,10 +69,15 @@ Write the name in the first column, or the words on the page if only one setting
 | `drawer_things` | Bins in the drawers | a list | empty |  |
 | `bin_label_style` | Words on the bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `raised` | Click-in labels only on plain bins and on bins for tools and knives; the others get raised words then. |
 | `only_bins` | Only bins, no cabinet | yes, no | no | For a drawer you already have. |
-| `own_drawer_width` | Width of your own drawer | 1 to 14 | 8 |  |
-| `own_drawer_depth` | Depth of your own drawer | 1 to 14 | 10 |  |
+| `own_drawer_width` | Width of your own drawer | 1 to 24 | 8 |  |
+| `own_drawer_depth` | Depth of your own drawer | 1 to 24 | 10 |  |
 | `own_drawer_things` | Bins in your own drawer | a list | empty |  |
-| `simple_stop` | Stop on drawers without sliders | yes, no | yes | Stops a drawer before it falls out. Press both levers to take it out. |
+| `own_drawer_inside_width` | Your own drawer: width inside | 0 to 1100 | 0 | In mm, where it is narrowest. |
+| `own_drawer_inside_depth` | Your own drawer: depth inside | 0 to 1100 | 0 | In mm, where it is shortest. |
+| `own_drawer_inside_height` | Your own drawer: free height | 0 to 500 | 0 | In mm, from its floor to the lowest edge above it. |
+| `own_drawer_spare` | Your own drawer: space beside the bins | `right front`, `left front`, `right back`, `left back` | `right front` | Where it is, if it is 20 mm or more. |
+| `simple_stop` | Stop on drawers without sliders | yes, no | yes | Stops a drawer before it falls out. |
+| `simple_release` | Taking out a drawer without sliders | `press` (press two buttons), `squeeze` (squeeze two pads) | `press` | For drawers in one or two parts, with the stop on. |
 | `simple_drawer_build` | How drawers without sliders are made | `body_front` (body and front), `one_piece` (all in one piece), `parts` (five parts) | `body_front` |  |
 | `wall_takes_both` | Cabinet walls for both kinds of drawers | yes, no | yes | Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later. |
 | `firm_corners` | Firmer drawer corners | yes, no | no | For drawers made of five parts. Their sides, back, front and sliders go together only with others made this way. |

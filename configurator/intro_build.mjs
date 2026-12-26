@@ -24,17 +24,18 @@ const designs = {
   carry: full({ carry_handle: true, drawer_lock: 'blade', grid_extra_thickness: 3, closed_floor: true, low_drawers: false }),
   pencils: full({ num_drawers: 6, drawer_bin_units: [4, thin, thin, thin, thin, thin], drawer_slides_each: ['', 'simple', 'simple', 'simple', 'simple', 'simple'], label_texts: ['Paper', 'Pinks', 'Purples', 'Blues', 'Greens', 'Reds'] }),
 };
-// two drawers full of bins for household things (bins.js): the ones that are set down into the first cabinet's drawer, and the ones for the things an assistant has seen in a photo
+// drawers with bins for household things (bins.js): the one that is set down into the first cabinet's drawer, and the two for the things in a photo (seen: the top one, with a free place; under: the one below)
 const Bins = require('./bins.js'), Things = require('./things.js');
 const boxes = {
   made: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['rounds', { ...Bins.KINDS.rounds.sets['Screwdriver bits'], count: 15 }, 3, 2, 1, 2, 'Bits']],
-  seen: [['grooves', { sizes: [], count: 4, d: 18.5, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['sizes', '1/4 inch, 4 to 13', 2, 0, 2, 2, 'socket|Sockets'], ['rounds', { d: 14.5, high: 50.5, count: 4, way: 'lie' }, 2, 2, 2, 2, 'battery|AA']],
+  seen: [['grooves', { sizes: [], count: 4, d: 18.5, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['sizes', '1/4 inch, 4 to 13', 2, 2, 2, 2, 'socket|Sockets']],
+  under: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rounds', { d: 14.5, high: 50.5, count: 4, way: 'lie' }, 2, 2, 2, 2, 'battery|AA'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape']],
 };
 const binsets = {};
 for (const [name, l] of Object.entries(boxes)) {
   const all = l.map(([kind, P, x, y, w, d, word]) => { const { name: _, ...a } = typeof P === 'string' ? Bins.KINDS[kind].sets[P] : P, b = Bins.make(kind, { ...a, labels: [word] }, { w, d }), k = Bins.look(b); if (k.wrong.length || k.top > 46) throw new Error(`intro: ${kind} does not fit: ${JSON.stringify(k.wrong)} ${k.top}`);
     return { kind, sizes: a.sizes, q: [kind, x, y, w, d, 0, Things.answers(kind, Bins.pairs(b.P)), 0], things: k.plan[4].map(t => t.map(v => Array.isArray(v) ? v.map(c => +c.toFixed(2)) : typeof v === 'number' ? +v.toFixed(2) : v)) }; });
-  const p = U.plan({ ...designs.first, bin_label_style: 'color', drawer_things: [[], [], all.map(b => b.q)] }), us = p.units.filter(u => u.unit === 'bin'); if (us.length !== all.length) throw new Error('intro: bins ' + us.length);
+  const p = U.plan({ ...designs.first, bin_label_style: 'color', drawer_things: name === 'under' ? [[], all.map(b => b.q), []] : [[], [], all.map(b => b.q)] }), us = p.units.filter(u => u.unit === 'bin'); if (us.length !== all.length) throw new Error('intro: bins ' + us.length);
   binsets[name] = all.map((b, i) => ({ kind: b.kind, sizes: b.sizes, things: b.things, floor: Bins.FLOOR, key: us[i].key, at: us[i].at }));
   binsets[name].units = us;
 }
@@ -62,7 +63,7 @@ for (const l of Object.values(binsets)) for (const u of l.units) await build(u.k
 // other words for the labels of these cabinets. more: for the wall
 const words = { first: [], carry: [], more: [], mixed: [] };
 for (const [name, w] of Object.entries({ more: ['Tape', 'Glue', 'Cables', 'Batteries', 'Knobs', 'Springs', 'Beads', 'Yarn', 'Keys', 'Magnets', 'Buttons', 'Pens'] })) for (let k = 0; k < w.length; k += 3) for (const u of U.plan({ ...designs.first, label_texts: w.slice(k, k + 3) }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
-for (const [name, w] of Object.entries({ first: ['Paint', 'Crayons', 'Stickers'], carry: ['Sensors', 'Wires', 'Motors'], mixed: ['Paper', 'Paint', 'Desk'] })) for (const u of U.plan({ ...(designs[name] || designs.carry), label_texts: w }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
+for (const [name, w] of Object.entries({ first: ['Paint', 'Crayons', 'Stickers'], carry: ['Sensors', 'Wires', 'Motors'], mixed: ['Paper', 'Tools', 'Desk'] })) for (const u of U.plan({ ...(designs[name] || designs.carry), label_texts: w }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
 
 // ---------------------------------------------------------------- the wall: nine cabinets, the keys between them, and the plan to print it all on three printers
 // Its cabinets differ from the first one in their drawers only, so the page makes their pieces by stretching (stretch.js). The keys come out of the model like the other pieces
@@ -137,6 +138,60 @@ function pack3(t) {
   const lo = [0, 1, 2].map(d => Math.min(...t.filter((_, i) => i % 3 === d))), hi = [0, 1, 2].map(d => Math.max(...t.filter((_, i) => i % 3 === d))), id = new Map(), p = [], x = [];
   for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round((t[i + d] - (d < 2 ? (lo[d] + hi[d]) / 2 : lo[2])) * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x };
 }
-fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, bins: binsets, units: units.map(({ key, ...u }) => u) }));
+// ---------------------------------------------------------------- one snap joint between the right wall and the top (lib/xany.scad), cut open through its hooks, seen from inside the cabinet.
+// wall: without its hooks; bent: the hooks, pressed together by 0, 0.1, 0.2 ... mm; path: how far the top is above its place, and which of these the hooks then need to get out of its way
+const JOINT = `
+hk = ""; hk_t = 0; hk_q = xj_wt[1][1]; hk_x = cab_x1 - wt; hk_c = 3;
+module hk_box() translate([hk_x + hk_c, hk_q - 12, cab_z1 - 13]) cube([12, 24, 26]);
+translate([-hk_x - hk_c, -hk_q, -cab_z1]) {
+  if (hk == "wall") intersection() { let ($xt = 1) cabinet_side(right = true); hk_box(); }
+  if (hk == "top") intersection() { cabinet_top(); hk_box(); }
+  if (hk == "bent") xe_wall(hk_x, cab_z1, 1) translate([hk_q, 0, 0]) xe_swap() xa_sides() translate([0, 0, hk_c]) linear_extrude(xc_w[5] - hk_c) xa_2d(xc_w, hk_t / xa_pin);
+}`;
+// ---- a slider in the cabinet's wall (b) and in the drawer, cut open along its middle and seen from the right, the front at the left (lib/slide_stops.scad, lib/slider_key.scad).
+// Its lever is a piece of its own here: at rest (sl_f 0) up to pressed clear (1)
+const SLIDE = `
+sl = ""; sl_b = false; sl_f = 0; sl_q = 3.2;
+module sl_see(m = 0) { t = slider_thickness / 2; if (sl_b) translate([t - sl_q, 0, 0]) children(); else mirror(X) translate([-t + sl_q, 0, 0]) children(); }
+module sl_keep(y0, y1) translate([-5, y0, -30]) cube([5, y1 - y0, 60]);
+if (sl != "") in_drawer(num_drawers - 1) {
+  if (sl == "slider") let ($jm_off = true) intersection() { sl_see() slider_body(); sl_keep(sl_b ? 78 : -1, sl_b ? 200 : 80); }
+  if (sl == "drawer") let ($jm_off = true) intersection() { sl_see() translate([dt + slide_gap / 2, 0, -slide_z()]) drawer_side_body(); sl_keep(80, 200); }
+  if (sl == "wall") let ($jm_off = true) intersection() { sl_see() translate([dt + slide_gap / 2, 0, -drawer_z(num_drawers - 1) - slide_z()]) cabinet_side(); sl_keep(-2, 95); }
+  if (sl == "lever") let ($ts = ts_both()) place([sl_b ? 0.4 - sl_q : -sl_q, 0, 0], Y, Z, X) linear_extrude(sl_b ? sl_q - 0.4 : sl_q) if (sl_b) ts_back() ts_arm_2d(true, sl_f, sk); else ts_front() ts_arm_2d(false, sl_f, sk);
+}`;
+async function jointed() {
+  fs.writeFileSync(path.join(dir, 'worker.js'), read('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')) + '?joint');
+  await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: { ...src.files, 'gridfinidrawer.scad': src.files['gridfinidrawer.scad'] + JOINT + SLIDE }, fonts: {} });
+  const defs = Object.entries(U.all(designs.first)).map(([k, v]) => `${k}=${v}`), get = async (n, t = 0) => { const b = Buffer.from((await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, 'part="none"', ...(Array.isArray(n) ? n : [`hk="${n}"`, `hk_t=${t}`])] })).bytes), N = b.readUInt32LE(80), o = []; for (let i = 0; i < N; i++) for (let c = 0; c < 9; c++) o.push(b.readFloatLE(84 + 50 * i + 12 + 4 * c)); return o; };
+  // the outline of what is cut: the edges that only one triangle in the cut has
+  const outline = t => { const m = new Map(); for (let i = 0; i < t.length; i += 9) if (Math.max(Math.abs(t[i]), Math.abs(t[i + 3]), Math.abs(t[i + 6])) < 1e-3) for (let k = 0; k < 3; k++) { const p = [t[i + 3 * k + 1], t[i + 3 * k + 2]], q = [t[i + 3 * ((k + 1) % 3) + 1], t[i + 3 * ((k + 1) % 3) + 2]], n = [p, q].map(v => v.map(x => x.toFixed(3)).join()).sort().join(' '); m.has(n) ? m.delete(n) : m.set(n, [p, q]); } return [...m.values()]; };
+  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), cross = (A, B, z) => A.some(([a, b]) => B.some(([p, q]) => { const c = [p[0], p[1] + z], d = [q[0], q[1] + z]; return side(a, b, c) * side(a, b, d) < -1e-9 && side(c, d, a) * side(c, d, b) < -1e-9; }));
+  const wall = await get('wall'), top = await get('top'), bent = []; for (let i = 0; i <= 15; i++) bent.push(await get('bent', i / 10));
+  const T = outline(top), H = bent.map(outline), path1 = []; if (!T.length || H.some(h => !h.length)) throw new Error('The joint: nothing is cut');
+  for (let z = 7; z > -0.001; z -= 0.05) { const i = H.findIndex(h => !cross(h, T, z)); if (i < 0) throw new Error(`The joint: the hooks can't get out of the way ${z.toFixed(2)} above`); path1.push([+z.toFixed(2), i / 10]); }
+  if (path1.at(-1)[1] || !path1.some(p => p[1] > 1)) throw new Error('The joint: no snap ' + JSON.stringify(path1));
+  console.log('joint:', path1.filter((p, i) => !i || p[1] !== path1[i - 1][1]).map(p => p.join(':')).join(' ')); 
+  const mesh = t => { const id = new Map(), p = [], x = []; for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round(t[i + d] * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x }; };
+  // one of the two hooks (the other one is its mirror image) as a closed line, [along the edge, up]; how far it reaches behind the cut
+  const loop = l => { const k = p => p.map(v => v.toFixed(3)).join(), at = new Map(); for (const [a, b] of l) if (a[0] > 0 && b[0] > 0) at.set(k(a), [...(at.get(k(a)) || []), b]), at.set(k(b), [...(at.get(k(b)) || []), a]); const o = [], seen = new Set(); let c = l.find(([a, b]) => a[0] > 0 && b[0] > 0)[0]; while (c) { seen.add(k(c)); o.push(...c.map(v => Math.round(v * 100))); c = (at.get(k(c)) || []).find(n => !seen.has(k(n))); } if (seen.size !== at.size) throw new Error('The joint: a hook in pieces'); return o; };
+  // the sliders. bent: the lever, more and more pressed; path: how far the slider is from its place in the wall (or the drawer from its place on the slider), and which of these the lever then needs at least
+  const STEPS = 16, slides = {}, along = l => { const k = p => p.map(v => v.toFixed(3)).join(), at = new Map(); for (const [a, b] of l) { at.set(k(a), [...(at.get(k(a)) || []), b]); at.set(k(b), [...(at.get(k(b)) || []), a]); } const o = [], seen = new Set(); let c = l[0][0]; while (c) { seen.add(k(c)); o.push(...c.map(v => Math.round(v * 100))); c = at.get(k(c)).find(n => !seen.has(k(n))); } if (seen.size !== at.size) throw new Error('The slider: a lever in pieces');
+    for (let i = 0; i < o.length && o.length > 12;) { const n = o.length, [ax, ay, bx, by, cx, cy] = [-2, -1, 0, 1, 2, 3].map(k => o[(i + k + n) % n]); if (Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) < 1.2 * Math.hypot(cx - ax, cy - ay)) o.splice(i, 2); else i += 2; } return o; };
+  const shift = (l, y) => l.map(e => e.map(([a, b]) => [a + y, b]));
+  for (const [name, b, from, to, stop] of [['wall', true, -190, 0, -88.05], ['drawer', false, -190, 0, -88.05]]) {
+    const part = (n, ...more) => get([`sl="${n}"`, `sl_b=${b}`, ...more]), slider = await part('slider', 'ts_hide=true'), other = await part(name), bent = []; for (let i = 0; i <= STEPS; i++) bent.push(await part('lever', `sl_f=${i / STEPS}`));
+    const S = outline(slider), O = outline(other), L = bent.map(outline), way = []; if (!S.length || !O.length || L.some(l => !l.length)) throw new Error(`The slider (${name}): nothing is cut`);
+    // what moves: the slider in the wall, the drawer on the slider
+    const meet = (l, y) => b ? cross(shift(l, y), O, 0) : cross(l, shift(O, y), 0);
+    for (let n = from * 20; n <= to * 20; n++) { const y = n / 20; if (meet(S, y)) throw new Error(`The slider (${name}) runs through its block at ${y}`); const i = L.findIndex(l => !meet(l, y)); if (i < 0) throw new Error(`The slider (${name}): its lever can't get out of the way at ${y}`); if (!way.length || way.at(-1)[1] !== i) way.push([y, i]); }
+    // it has to be pressed clear on the way in, to stand free where the drawer is all the way out, and to stop what is pulled farther
+    const need = y => way.filter(w => w[0] <= y + 1e-6).at(-1)[1]; if (need(stop + 0.1) || need(stop + 0.5) || need(stop - 0.1) < 2 || need(stop - 3) < STEPS - 3) throw new Error(`The slider (${name}): no stop ${JSON.stringify(way)}`);
+    console.log(`slider, ${name}:`, way.map(w => w.join(':')).join(' ')); slides[name] = { slider: mesh(slider), other: mesh(other), bent: L.map(along), deep: Math.round((b ? 2.8 : 3.2) * 100), path: way };
+  }
+  return { slides, wall: mesh(wall), top: mesh(top), bent: H.map(loop), deep: Math.round(Math.max(...bent[0].filter((_, i) => i % 3 === 0)) * 100), path: path1 };
+}
+const joint = await jointed();
+fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, joint, bins: binsets, units: units.map(({ key, ...u }) => u) }));
 console.log(`intro.json: ${units.length} units, ${(fs.statSync(path.join(HERE, 'intro.json')).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read('intro.json')).length / 1e3).toFixed(0)} kB`);
 fs.rmSync(dir, { recursive: true, force: true });

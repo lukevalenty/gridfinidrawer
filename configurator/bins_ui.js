@@ -10,7 +10,7 @@ const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 // ---------------------------------------------------------------- the drawer that is worked on
 let at = -1, was = -1, sel = -1, want = null;      // at: its number; was: the one picked in the list above; sel: the selected bin; want: the square a new one should go to
-const goesIn = d => d.type === 'bins';
+const goesIn = d => d.type === 'bins' || !!d.low;
 function which() {
   if (only()) return 0; const l = G.drawers(), p = UI.picked;
   if (p !== was) { was = p; if (p >= 0 && l[p] && goesIn(l[p])) { if (at !== p) sel = -1; at = p; } }
@@ -35,9 +35,12 @@ const svgEl = (tag, a, p) => { const e = document.createElementNS(SVG, tag); for
 function draw(k) {
   const dr = room(k), list = drag && drag.list || listOf(k), W = dr.W * GU, D = dr.D * GU, focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.bin : undefined, big = Math.max(W, D) / 260;
   view.textContent = '';
-  const v = svgEl('svg', { class: 'bn-pic', viewBox: `${-5 * big} ${-D - 4 * big} ${W + 10 * big} ${D + 24 * big}`, role: 'group', 'aria-label': 'The drawer from above. Tap a bin to select it.' }, view);
-  svgEl('rect', { class: 'floor', x: 0, y: -D, width: W, height: D, rx: 3 }, v); svgEl('rect', { class: 'front', x: -4 * big, y: 2 * big, width: W + 8 * big, height: 15 * big, rx: 3 * big }, v);
-  const f = svgEl('text', { class: 'ends', x: W / 2, y: 9.8 * big, 'font-size': 10 * big }, v); f.textContent = 'Front';
+  const e = dr.edge || { left: 0, right: 0, front: 0, back: 0 }, x0 = -e.left, y0 = -D - e.back, WW = W + e.left + e.right, DD = D + e.front + e.back;
+  const v = svgEl('svg', { class: 'bn-pic', viewBox: `${x0 - 5 * big} ${y0 - 4 * big} ${WW + 10 * big} ${DD + 24 * big}`, role: 'group', 'aria-label': 'The drawer from above. Tap a bin to select it.' }, view);
+  svgEl('rect', { class: 'floor', x: x0, y: y0, width: WW, height: DD, rx: 3 }, v); svgEl('rect', { class: 'front', x: x0 - 4 * big, y: e.front + 2 * big, width: WW + 8 * big, height: 15 * big, rx: 3 * big }, v);
+  const f = svgEl('text', { class: 'ends', x: x0 + WW / 2, y: e.front + 9.8 * big, 'font-size': 10 * big }, v); f.textContent = 'Front';
+  // the space beside the squares of a drawer that is there already, at its true size
+  for (const [k, x, y, w, d] of [['left', x0, -D, e.left, D], ['right', W, -D, e.right, D], ['back', x0, y0, WW, e.back], ['front', x0, 0, WW, e.front]]) { if (e[k] < 0.5) continue; svgEl('rect', { class: 'edge', x, y, width: w, height: d }, v); if (e[k] < 12) continue; const up = w < d, t = svgEl('text', { class: 'mm', 'font-size': Math.min(e[k] * 0.5, 9 * big), transform: `translate(${x + w / 2} ${y + d / 2})${up ? ' rotate(-90)' : ''}` }, v); t.textContent = `${Math.round(e[k])} mm free`; }
   const full = new Set(); for (const q of list) for (let x = 0; x < q[3]; x++) for (let y = 0; y < q[4]; y++) full.add(`${q[1] + x},${q[2] + y}`);
   for (let y = 0; y < dr.D; y++) for (let x = 0; x < dr.W; x++) if (!full.has(`${x},${y}`)) {
     const g = svgEl('g', { class: 'free', transform: `translate(${x * GU} ${-(y + 1) * GU})` }, v); svgEl('rect', { x: 1.5, y: 1.5, width: GU - 3, height: GU - 3, rx: 4 }, g); svgEl('path', { d: 'M21 15v12M15 21h12' }, g);
@@ -78,7 +81,7 @@ const TOOLS = [['Change', '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', act(k => open(
   ['Remove', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => remove()]];
 for (const [t, d, f] of TOOLS) { const b = button('', '', f); b.innerHTML = icon(d) + `<span>${t}</span>`; $('bintools').append(b); }
 $('binadd').addEventListener('click', () => { want = null; open(which(), -1); });
-$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k), n = T.fill(l, dr.W, dr.D, only() || dr.fixed ? 0 : dr.u); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.`, true); });
+$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k), n = T.fill(l, dr.W, dr.D, only() ? T.fillHigh(dr) : dr.fixed ? 0 : dr.u); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.`, true); });
 $('binclear').addEventListener('click', () => { sel = -1; keep(which(), []); UI.tell('The drawer is empty.', true); });
 
 // what is wrong with a bin, in words, and the change that makes it right: [{ text, fix, go }]
@@ -95,11 +98,16 @@ const bedName = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', ''), big 
 function tooHigh(k, l) {
   const dr = room(k), H = l.map(q => [q, T.look(q, dr, style()).wrong.find(w => w.what === 'high')]).filter(x => x[1]); if (!H.length) return [];
   const u = Math.max(...H.map(x => higher(k, x[0]))), all = H.every(x => higher(k, x[0])), need = Math.max(...H.map(x => x[1].need)), names = H.map(x => name(x[0]));
-  return [{ text: `${H.length > 2 ? `${H.length} bins are` : H.length === 2 && names[0] !== names[1] ? `${names[0]} and ${names[1]} are` : `${names[0]}:`} too high for this drawer: ${mm(need)} with the things in ${H.length > 1 ? 'them' : 'it'}, and there is room for ${mm(H[0][1].have)}.`, fix: all ? 'Make the drawer higher' : '', go: () => { const L2 = G.drawers().slice(); L2[k] = Drawers.resize(L2[k], u); G.setMany(G.settingsFor(L2)); } }];
+  return [{ text: `${H.length > 2 ? `${H.length} bins are` : H.length === 2 && names[0] !== names[1] ? `${names[0]} and ${names[1]} are` : `${names[0]}:`} too high for this drawer: ${mm(need)} with the things in ${H.length > 1 ? 'them' : 'it'}, and there is room for ${mm(H[0][1].have)}.`, fix: all ? 'Make the drawer higher' : '', go: () => { const L2 = G.drawers().slice(); L2[k] = Drawers.resize(L2[k], heightOf(u)); G.setMany(G.settingsFor(L2)); } }];
 }
+const heightOf = u => Drawers.LOW[u - 2] || u;       // (2 and 3 units: low drawers)
+// all drawers when drawer k has room for bins of u units, or null when there is no such drawer or it could not stay in its place
+function withHeight(k, u) { if (u < 2 || u > 3 && u < G.lowest()) return null; const L2 = G.drawers().slice(); L2[k] = Drawers.resize(L2[k], heightOf(u)); return Drawers.order(L2).every((x, i) => x === i) ? L2 : null; }
+function works(L) { const thin = Drawers.thin(L), get = G.ifSet({ ...G.settingsFor(L), ...(thin ? { covered_drawers: true } : {}) }), N = Drawers.NEEDS, w = V('grid_width');
+  return !(thin && (V('grid_depth') < N.depth || w < N.width || w > N.most)) && !(L.some(d => d.low) && w < Drawers.LOW_WIDTH) && !G.tooLow(get) && G.fits(get); }
 // the lowest drawer that everything in drawer k and the bin q (instead of bin i) fit in, or 0
-function lower(k, q, i) { if (only()) return 0; const l = G.drawers(), all = [...l[k].things.filter((_, j) => j !== i), q]; for (let u = G.lowest(); u < l[k].u; u++) { const L2 = l.slice(); L2[k] = Drawers.resize(l[k], u); const dr = T.drawer(V, k, L2[k]); if (all.every(x => !T.look(x, dr, style()).wrong.some(w => w.what === 'high'))) return G.fits(G.ifSet(G.settingsFor(L2))) ? u : 0; } return 0; }
-function higher(k, q) { if (only()) return 0; const l = G.drawers(); for (let u = l[k].u + 1; u <= 20; u++) { const L2 = l.slice(); L2[k] = Drawers.resize(l[k], u); if (!T.look(q, T.drawer(V, k, L2[k]), style()).wrong.some(w => w.what === 'high')) return G.fits(G.ifSet(G.settingsFor(L2))) ? u : 0; } return 0; }
+function lower(k, q, i) { if (only()) return 0; const d = G.drawers()[k], all = [...d.things.filter((_, j) => j !== i), q]; for (let u = 2; u < (d.u || d.low); u++) { const L2 = withHeight(k, u); if (!L2) continue; const dr = T.drawer(V, k, L2[k]); if (all.every(x => !T.look(x, dr, style()).wrong.some(w => w.what === 'high')) && works(L2)) return u; } return 0; }
+function higher(k, q) { if (only()) return 0; const d = G.drawers()[k]; for (let u = (d.u || d.low) + 1; u <= 20; u++) { const L2 = withHeight(k, u); if (L2 && !T.look(q, T.drawer(V, k, L2[k]), style()).wrong.some(w => w.what === 'high')) return works(L2) ? u : 0; } return 0; }
 // the list with bin i as big as it has to be; the others make room. null: not possible
 function grown(k, l, i) {
   const dr = room(k), m = T.least(l[i], dr, style()); if (!m) return null; const q = l[i].slice(); q[3] = Math.max(m[0], Math.min(q[3], dr.W)); q[4] = Math.max(m[1], Math.min(q[4], dr.D));
@@ -118,18 +126,20 @@ const seg = (id, list, press) => { for (const [v, n] of list) { const b = button
 const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
 seg('binstyle', STYLES, v => G.setMany({ bin_label_style: v }));
 seg('binfixed', [['loose', 'Loose bins'], ['fixed', 'Part of the drawer']], v => { const k = which(), l = listOf(k); keep(k, l, { bottom: v === 'fixed' && l.length ? 'things' : 'gridfinity' }); });
+const inner = p => p.replace('drawer_', 'drawer_inside_'), typed = p => { const v = V(inner(p)); return v && T.squaresIn(v) === V(p) ? v : 0; };      // what was measured, in mm, if the squares still go with it
 for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) {
-  const i = $(id); i.addEventListener('change', () => { const v = Number(i.value); if (!(v >= GU)) { i.value = mms[p] || V(p) * GU; return; } mms[p] = v; const n = Math.max(1, Math.min(T.MOST, Math.floor(v / GU + 0.001))); if (n === V(p)) show(); else G.setMany({ [p]: n }); });
+  const i = $(id); i.addEventListener('change', () => { const v = Math.round(Number(i.value) * 10) / 10; if (!(v >= GU)) { show(); return; } G.setMany({ [p]: T.squaresIn(v), [inner(p)]: v }); });
   i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
 }
-const mms = {};      // what was typed, in mm; the design keeps the squares
+$('ownh').addEventListener('change', () => { const v = Math.round(Number($('ownh').value) * 10) / 10; G.setMany({ own_drawer_inside_height: v > 0 ? v : 0 }); }); $('ownspare').addEventListener('change', () => G.setMany({ own_drawer_spare: $('ownspare').value }));
 function show() {
   const on = only(), k = which(), none = !on && k < 0, box = $('binsbox'); document.body.classList.toggle('onlybins', on); $('binsnone').hidden = !none; $('binsin').hidden = none; if (none) return;
   const list = listOf(k), dr = room(k); if (sel >= list.length) sel = -1;
   $('ownsize').hidden = !on;
   if (on) {
-    for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) { if (mms[p] && Math.min(T.MOST, Math.floor(mms[p] / GU + 0.001)) !== V(p)) delete mms[p]; if (document.activeElement !== $(id)) $(id).value = mms[p] || V(p) * GU; }
-    const over = Object.values(mms).some(v => v >= (T.MOST + 1) * GU); $('ownnote').textContent = `That is room for ${squares(dr.W, dr.D)} of 42 mm.${over ? ` ${T.MOST} squares is the most here. For a bigger drawer, do it in two halves.` : ''}`;
+    for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) { if (document.activeElement !== $(id)) $(id).value = typed(p) || V(p) * GU; }
+    if (document.activeElement !== $('ownh')) $('ownh').value = V('own_drawer_inside_height') || ''; const e = dr.edge; $('ownspot').hidden = !(e && Math.max(e.left, e.right, e.front, e.back) >= 20); $('ownspare').value = V('own_drawer_spare');
+    const over = ['own_drawer_width', 'own_drawer_depth'].some(p => typed(p) >= (T.MOST + 1) * GU); $('ownnote').textContent = `That is room for ${squares(dr.W, dr.D)} of 42 mm.${dr.room < 1e3 ? ` Bins up to ${Math.floor(dr.room / 7)} units (${Math.floor(dr.room / 7) * 7} mm) high fit.` : ''}${over ? ` ${T.MOST} squares is the most here. For a bigger drawer, do it in two halves.` : ''}`;
   }
   // which drawer
   const l = on ? [] : G.drawers(), can = l.map((d, i) => i).filter(i => goesIn(l[i])), chips = $('binwhich'); chips.hidden = can.length < 2;
@@ -141,7 +151,7 @@ function show() {
   $('binfill').disabled = !left; $('binclear').hidden = !list.length; $('bintools').hidden = sel < 0;
   $('binsel').textContent = sel < 0 ? '' : `${name(list[sel])}: ${squares(list[sel][3], list[sel][4])}, ${mm(T.look(list[sel], dr, style()).high)} high`;
   const P = [...tooHigh(k, list), ...list.flatMap((_, i) => problems(k, i))]; $('binwrong').replaceChildren(...P.map(p => { const d = make('div', 'notice'); d.append(make('span', '', p.text)); if (p.fix) { const a = make('div', 'actions'); a.append(button('primary', p.fix, p.go)); d.append(a); } return d; }));
-  $('binfixbox').hidden = on || !list.length; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
+  $('binfixbox').hidden = on || !list.length || !!G.drawers()[k].low; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
   $('binfixnote').textContent = dr.fixed ? 'Everything is one piece with the bottom of the drawer: nothing moves, and it saves height. Another set needs a new bottom.' : 'Take them out, move them, swap them. They fit every Gridfinity drawer.';
   mark('binstyle', style()); $('binstylenote').textContent = STYLE_NOTE[style()] + (dr.fixed && /color|click/.test(style()) ? ' In bins that are part of the drawer they are raised.' : '');
   $('binxp').hidden = !Experimental.is('bins');
@@ -274,13 +284,13 @@ function update(quiet) {
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
   // a plain bin is low so that fingers reach the floor. In a drawer of its own height the drawer above is its lid
   if (E.kind === 'plain' && !only() && !dr.fixed && !E.P.lip && dr.room - see.high > 3) {
-    const u = lower(E.k, q, E.i), own = Math.ceil((see.high - 4.4) / 7 - 0.01), l = G.drawers(), after = u ? T.drawer(V, E.k, Drawers.resize(l[E.k], u)).room - see.high : 0, lid = V('covered_drawers');
-    out.push([`This bin is made for a drawer ${own} units high. This drawer has ${dr.u}: ${mm(dr.room - see.high)} stay open above the bin${lid ? ', and small things can jump over the walls when the cabinet is carried' : ''}.${u ? after > 3 ? ` The lowest one that works here has ${u}, then ${mm(after)} stay open.` : '' : dr.u <= G.lowest() ? ' Lower drawers for bins cannot be made yet.' : ' Something else in this drawer, or the cabinet, needs this height.'}`,
-      u && 'Make the drawer lower', () => { const l2 = G.drawers().slice(); l2[E.k] = Drawers.resize(l2[E.k], u); G.setMany(G.settingsFor(l2)); update(); }, true, lid && dr.room >= 7 * dr.u + Bins.LIP && ['Make the walls higher', () => { E.easy = false; E.u = dr.u; E.P.rise = 1; update(); }]]);
+    const u = lower(E.k, q, E.i), own = Math.ceil((see.high - 4.4) / 7 - 0.01), l = G.drawers(), after = u ? T.drawer(V, E.k, Drawers.resize(l[E.k], heightOf(u))).room - see.high : 0, lid = V('covered_drawers');
+    out.push([`This bin is made for a drawer ${own} units high. This drawer has ${dr.u}: ${mm(dr.room - see.high)} stay open above the bin${lid ? ', and small things can jump over the walls when the cabinet is carried' : ''}.${u ? after > 3 ? ` The lowest one that works here has ${u}, then ${mm(after)} stay open.` : u < 4 ? ` A low drawer of ${u} fits (experimental).` : '' : ' Something else in this drawer, or the cabinet, needs this height.'}`,
+      u && 'Make the drawer lower', () => { const l2 = G.drawers().slice(); l2[E.k] = Drawers.resize(l2[E.k], heightOf(u)); G.setMany(G.settingsFor(l2)); update(); }, true, lid && dr.room >= 7 * dr.u + Bins.LIP && ['Make the walls higher', () => { E.easy = false; E.u = dr.u; E.P.rise = 1; update(); }]]);
   }
   // screws that are too long to stand there: say so
   if (E.kind === 'plain' && E.P.thread > 0 && val('sample')) { const up = see.plan[1].filter(c => c[0] === 'hold').map(c => c[7]), no = lengths().filter(x => !up.includes(x)); if (no.length) out.push([`No screw stands there to be looked at for M${E.P.thread} × ${no.join(', ')}: too long for the height of this bin${no.includes(4) ? ', or too short to be taken out' : ''}. The line under the words is as long as the screw.`, '', null, true]); }
-  const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], u); G.setMany(G.settingsFor(l)); update(); }]); }
+  const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], heightOf(u)); G.setMany(G.settingsFor(l)); update(); }]); }
   if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();
 }
