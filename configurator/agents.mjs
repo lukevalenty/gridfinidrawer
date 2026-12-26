@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), here = f => new URL(f, import.meta.url), text = f => readFileSync(here(f), 'utf8');
-const T = require('../tools/cabinet.js'), Fit = require('./fit.js'), Drawers = require('./drawers.js'), Bottoms = require('./bottoms.js'), Labels = require('./labels.js'), Filaments = require('./filaments.js'), X = require('./experimental.js'), Plain = require('./plain.js'), Paint = require('./paint.js'), Design = require('./design.js'), Sets = require('./sets.js');
+const T = require('../tools/cabinet.js'), Fit = require('./fit.js'), Drawers = require('./drawers.js'), Bottoms = require('./bottoms.js'), Labels = require('./labels.js'), Filaments = require('./filaments.js'), X = require('./experimental.js'), Plain = require('./plain.js'), Paint = require('./paint.js'), Design = require('./design.js'), Sets = require('./sets.js'), Things = require('./things.js'), Words = require('./binwords.js');
 const PAGE = T.PAGE, link = s => `${PAGE}#${s}`, defs = T.definitions(), D = Design(defs), cell = t => String(t).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim(), table = (head, rows) => [head, head.map(() => '---'), ...rows].map(r => `| ${r.map(cell).join(' | ')} |`).join('\n');
 const list = (l, and = 'and') => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${and} ${l[l.length - 1]}`, low = t => t[0].toLowerCase() + t.slice(1), MOST = Sets.MOST;
 
@@ -32,12 +32,18 @@ export const EXAMPLES = [
   ['A carry case with a lock for heavy sockets, for an H2D', 'name=Sockets&printer=H2D&use=carry&weight=heavy&width=5&depth=4&drawers=8:Sockets,6:Ratchets,5:Bits'],
   ['An art cabinet in blue and white', 'name=Art&printer=X1C&width=4&depth=5&drawers=8:Paint,thin:Pencils:color=Red,thin:Pencils:color=Yellow&colors=cabinet:Blue,drawers:Jade+White'],
   ['Three cabinets, two of them the same: the first with another one on it', 'name=Garage&printer=P1S&width=4&depth=4&cabinet=Screws&drawers=6:M3,6:M4,6:M5&cabinet=Pencils&drawers=6:Pens,3*thin:Pencils&stacks=Screws,Pencils;Screws'],
+  ['Bins in two drawers, for an H2D', 'printer=H2D&width=5&depth=6&drawers=8:Kitchen:cutlery:bin+2x3=Peelers:fill,8:Power:12+AA+batteries:8+AAA+batteries:coin+cells'],
+  ['Bins for a drawer that is there already', 'own_drawer=340x430x80mm&bins=cutlery,wrenches+8-19,2*bin+2x2=Clips,fill'],
 ];
 const J = { name: 'Garage', printer: 'P1S', width: 4, depth: 4, space: '600x300x500mm', cabinets: { Screws: { drawers: [{ height: 6, label: 'M3 & M4' }, { height: 6, label: 'M5' }] }, Pencils: { drawers: [6, { height: 'thin', label: 'Pencils', count: 3 }] } }, stacks: [['Screws', 'Pencils'], ['Screws']] };
 export const JSON_EXAMPLE = J;
 
+// ---- the words for bins, with the squares they take and the lowest drawer that is high enough
+const drawerOf = u => Things.drawer(k => D.rawDefault(k), 0, { u, bottom: 'gridfinity' }), binOf = w => { const q = Words.phrase(w).q, m = Things.least(q); [q[3], q[4]] = m; let u = 4; while (u < 20 && Things.look(q, drawerOf(u), 'raised').wrong.length) u++; if (Things.look(q, drawerOf(u), 'raised').wrong.length) throw new Error(`${w}: no drawer is high enough`); return { w, size: m.join('x'), u }; };
+const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket/i.test(w)).map(binOf)]).filter(x => x[1].length);
+
 // ---- the settings
-const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stacks: 'side by side', space: 'not checked', match: 'no', cabinet: '' };
+const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stacks: 'side by side', own_drawer: 'a cabinet is made', bins: 'none', space: 'not checked', match: 'no', cabinet: '' };
 const fallback = k => { const p = (Plain.KEYS[k] || {}).p; return k in without ? without[k] : p ? { true: 'yes', false: 'no' }[D.rawDefault(p)] || (k === 'sliders' ? 'yes' : D.rawDefault(p)) : ''; };
 const more = { width: ' 1 to 8.', depth: ' 2 to 8.', weight: ` ${loads}. Or a weight: \`4kg\`, \`9lb\`.`, labels: '', height: ` ${Z.drawers.ordinary.heights}, \`thin\` or \`slim\`.` };
 const rows = (K, set) => Object.entries(K).filter(([, o]) => !o.hide).map(([k, o]) => [`\`${k.replace('_', ' ')}\``, o.t + (more[k] || ''), fallback(k)]);
@@ -82,6 +88,22 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 - **options**, in any order: a bottom instead of the Gridfinity one (\`flat\`, ${Object.keys(Bottoms.LANES).map(k => `\`${Plain.BOTTOM_NAMES[k].replace(' ', '+')}\``).join(', ')}, or compartments: \`3x2\` is 3 across and 2 deep), \`no+sliders\`, \`handle=fold-out\`, \`handle=none\`, \`color=Red\`.
 - \`3*6:Screws\` makes three of them. \`drawers=4\` is four drawers of the usual height without labels.
 
+## Bins for what lies in the drawers
+
+Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make bins that fit things exactly (not test-printed yet). Write them as options of a drawer:
+
+    ${link(EXAMPLES[5][1])}
+
+- The words, each with the squares it takes / the lowest drawer for it: ${BINS.map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ')}.
+- How many: \`8 AA batteries\`. Which sizes: \`wrenches 8-19\`, \`hex keys 2 3 4\`, \`3/8 inch sockets 8-19\`. Anything else, in mm: \`6 round things 30x80mm\` (thick x high), \`4 flat things 66x91x20mm\` (wide x high x thick), \`pocket 60x40x12mm\` (wide x deep x high).
+- \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word.
+- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
+- \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
+- In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
+- Only bins, for a drawer your user has already: measure its inside.
+
+    ${link(EXAMPLES[6][1])}
+
 ## Sizes
 
 - Outside, with feet and handles: **width = 42 x squares + ${wide} mm**. **Depth = 42 x squares + ${deep} mm**, or ${pull} mm less if no handle stands out: all \`fold-out\` or \`none\`, and no thin drawers.
@@ -101,6 +123,7 @@ What is too big becomes smaller, drawers that do not fit are left out, and the p
     ${link(EXAMPLES[4][1])}
 
 - What stands before the first \`cabinet=\` counts for all; \`name\` there names the whole. After \`cabinet=Name\` come the settings of that one.
+- **Never repeat settings.** What all have in common goes before the first \`cabinet=\`. \`like=Screws\` after a cabinet gives it all settings of Screws, and only what differs follows: \`cabinet=Bits&like=Screws&color=Red\`. Its own \`drawers\` replace all of the others; its \`colors\` change only the parts they name. One that is like another can itself be the model for a third. In JSON: \`"like":"Screws"\`.
 - \`stacks\` says where they stand, by name: **a comma goes up, a semicolon goes to the next stack on the right**. \`Screws,Pencils;Screws\` is Screws with Pencils on top, and beside them a second cabinet like Screws. Without \`stacks\` they stand side by side.
 - Cabinets in one stack need the same width and depth. Up to ${MOST.cabs} cabinets, ${MOST.designs} different ones, ${MOST.cols} stacks of up to ${MOST.high}.
 - \`space=850x400x600mm\` (width x depth x height) checks whether everything fits in there, for a single cabinet too.
@@ -153,6 +176,8 @@ ${table(['Setting', 'What it is', 'Without it'], rows(Plain.KEYS))}
 For several cabinets:
 
 ${table(['Setting', 'What it is', 'Without it'], rows(Plain.WHOLE))}
+
+Bins in words (they are in the guide). After the word: \`2x3\` squares, \`at 1x4\` its front left square (1x1 is the front left corner), \`turned\` or \`turned 2\` quarter turns to the left, \`6u\` its height in steps of 7 mm, \`=LABEL\` or \`=A;B;C\`. What no word can say is written as the page keeps it: \`["rounds",0,0,2,2,0,[["d",22],["high",40],["count",6]],0]\`.
 
 One drawer, as JSON or as \`name=value\` between colons: ${Object.keys(Plain.DRAWER).map(k => `\`${k.replace('_', ' ')}\``).join(', ')}. Compartments of different sizes: \`40 90x2\` puts walls at 40 and 90 mm from the left and makes 2 rows; as JSON \`{"across": [40, 90], "deep": 2}\`. No room can be smaller than ${Bottoms.MIN} mm.
 

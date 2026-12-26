@@ -13,6 +13,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `weight` | How heavy the fullest drawer gets. `light` (up to 1 kg), `medium` (up to 3 kg), `heavy` (up to 6 kg) or `very+heavy` (up to 14 kg). Or a weight: `4kg`, `9lb`. | medium |
 | `width` | In Gridfinity squares of 42 mm. Or an outside size, `400mm` or `16in`: then as many squares as fit into it. 1 to 8. | 4 |
 | `depth` | The same, front to back. 2 to 8. | 4 |
+| `like` | For several cabinets: the name of another one that this one is like. It gets all its settings; write only what differs. |  |
 | `drawers` | A number, or every drawer from the bottom up. | 3 |
 | `height` | The height of drawers that do not say their own, in steps of 7 mm. 4 to 20, `thin` or `slim`. | 6 |
 | `labels` | The words on the drawers from the bottom up, if they are not in `drawers`. `no`: no label holders. | empty labels |
@@ -25,6 +26,8 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `covered` | Every drawer closes the one below, so nothing spills. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
+| `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with the height too if it matters: `340x430x80mm`). | a cabinet is made |
+| `bins` | The bins in that drawer: `cutlery,12 AA batteries,bin 2x3=Keys,fill`. (For a cabinet, write them with each drawer.) | none |
 | `joining keys` | Adds the keys that join two cabinets to the print file of this one. An arrangement does that by itself. | no |
 
 For several cabinets:
@@ -36,7 +39,9 @@ For several cabinets:
 | `space` | The room there is, outside, as width x depth x height: `850x400x600mm`. It is checked, nothing is changed for it. | not checked |
 | `match` | `yes`: makes the cabinets look like one piece (level tops, the same colors, handles and edges) where that is possible. | no |
 
-One drawer, as JSON or as `name=value` between colons: `height`, `label`, `bottom`, `sliders`, `handle`, `color`, `text color`, `count`. Compartments of different sizes: `40 90x2` puts walls at 40 and 90 mm from the left and makes 2 rows; as JSON `{"across": [40, 90], "deep": 2}`. No room can be smaller than 20 mm.
+Bins in words (they are in the guide). After the word: `2x3` squares, `at 1x4` its front left square (1x1 is the front left corner), `turned` or `turned 2` quarter turns to the left, `6u` its height in steps of 7 mm, `=LABEL` or `=A;B;C`. What no word can say is written as the page keeps it: `["rounds",0,0,2,2,0,[["d",22],["high",40],["count",6]],0]`.
+
+One drawer, as JSON or as `name=value` between colons: `height`, `label`, `bottom`, `sliders`, `handle`, `bins`, `color`, `text color`, `count`. Compartments of different sizes: `40 90x2` puts walls at 40 and 90 mm from the left and makes 2 rows; as JSON `{"across": [40, 90], "deep": 2}`. No room can be smaller than 20 mm.
 
 ## All other settings
 

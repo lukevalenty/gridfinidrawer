@@ -89,21 +89,21 @@ $('savedesign').addEventListener('click', () => {
 });
 
 // ---- sharing: the design as a message with a link
-const codeOf = (st, who) => ShareCode.encode(G.design.forLink(st, who));
+const codeOf = (st, who) => ShareCode.same(G.design.forLink(st, who)), linkOf = (st, who) => ShareCode.encode(G.design.forLink(st, who));      // (to compare; to send)
 let sharing = null;
 function message() {
   if (sharing.set) { const t = Design.plainText($('sh-name').value); Arrange.rename(t); return { title: t || 'My cabinets', text: t || 'My cabinets', url: Arrange.link() }; }
   const name = Design.plainText($('sh-name').value), who = Design.plainText($('sh-who').value).slice(0, 40);
   if (who !== (recall(WHO) || '')) G.store(WHO, who);
   if (sharing.mine && name !== G.state.name) { G.state.name = name; G.save('dname'); }
-  return { title: name || 'My cabinet', text: `${name || 'My cabinet'}${who ? `, by ${who}` : ''}`, url: `${Host.address}#d-${codeOf({ ...sharing.st, name }, who)}` };
+  return { title: name || 'My cabinet', text: `${name || 'My cabinet'}${who ? `, by ${who}` : ''}`, url: `${Host.address}#d-${linkOf({ ...sharing.st, name }, who)}` };
 }
 function share(st, who) {
   const set = !st && window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length; $('sh-title').textContent = set ? 'Share this arrangement' : 'Share this design'; $('sh-namelabel').textContent = set ? 'Name of the arrangement' : 'Name of the design'; $('sh-whobox').hidden = !!set;
   sharing = { set: !!set, st: st ? read(st) : { ...G.state }, mine: !st };
   $('sh-name').value = set ? Arrange.set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
   $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
-  $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
+  LinkModel.load(); $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
 }
 for (const b of document.querySelectorAll('#share, .sharenow')) b.addEventListener('click', () => share());
 $('sh-close').addEventListener('click', () => $('sharebox').close());
@@ -117,13 +117,13 @@ $('sh-send').addEventListener('click', async () => { try { await Host.send(messa
 for (const id of ['sh-name', 'sh-who']) $(id).addEventListener('input', () => { $('sh-msg').textContent = ''; $('sh-text').hidden = true; });
 
 // ---- opening a shared design. Nothing in it is trusted: read() in design.js keeps only settings, choices and filaments that exist.
-const TOLD = { damaged: 'This link is damaged or not complete. Ask for it to be sent again.', newer: 'This design was made with a newer version. Reload the page.' };
+const { TOLD } = LinkModel;
 const printer = b => Fit.BEDS[b].name.replace('Bambu Lab ', '');
 let waiting = null;
 // steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
 function arrive(d, again, steps) {
   const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, mine.chosen ? mine.bed : undefined);
-  const code = ShareCode.encode(d), last = JSON.parse(recall(LAST) || 'null');
+  const code = ShareCode.same(d), last = JSON.parse(recall(LAST) || 'null');
   if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again) say('This design is already open.'); } return; }
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
   waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code };
@@ -170,18 +170,18 @@ $('in-open').addEventListener('click', () => {
   $('incoming').close();
   window.UI.show('Drawers');
 });
-function fromAddress(e) {
+async function fromAddress(e) {
   const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
   const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
-  if (/^#s-/.test(hash)) { try { arriveSet(Arrange.decode(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
+  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash))); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
   if (!/^#d-/.test(hash)) return;
-  try { arrive(ShareCode.find(hash), !!e, /-steps$/.test(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
+  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
 }
 addEventListener('hashchange', fromAddress);
-function paste() {
+async function paste() {
   const n = $('pastenote'); n.textContent = '';
   const p = Plain.compact($('pasted').value), t = p ? p.hash : $('pasted').value; if (p && p.why) { n.textContent = p.why; return; } if (p) tell(p.told);
-  let d; try { const s = Arrange.decode(t); if (s) { $('pasted').value = ''; arriveSet(s); return; } d = ShareCode.find(t); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
+  let d; try { const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { $('pasted').value = ''; arriveSet(s); return; } d = await LinkModel.open(() => ShareCode.find(t)); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
   if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
   $('pasted').value = ''; arrive(d, true);
 }
@@ -208,8 +208,8 @@ const files = () => { $('tofile').hidden = !Host.files; };
 Host.filesKnown.then(files); files();
 
 // the address on printed instructions: this design, open at its steps. Without the name of who made it
-const stepsLink = () => `${Host.open}#d-${codeOf(G.state, '')}-steps`;
+const stepsLink = () => `${Host.open}#d-${linkOf(G.state, '')}-steps`;
 // the address in a problem report: this design without its name and its maker
-const reportLink = () => `${Host.open}#d-${codeOf({ ...G.state, name: '' }, '')}`;
+const reportLink = () => `${Host.open}#d-${linkOf({ ...G.state, name: '' }, '')}`;
 window.Designs = { stepsLink, reportLink, render, fromAddress, share, get list() { return designs; } };
 }

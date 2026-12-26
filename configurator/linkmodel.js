@@ -4,18 +4,20 @@
 // answer is, given all it knows by then, and the coder spends log2(1/chance) bits: what is usual costs next to nothing. The same walk() writes and reads, so the two cannot differ.
 // All of it is whole numbers below 2^53 and BigInt, so it is the same in every browser.
 //
-// FROZEN FROM THE FIRST RELEASE ON (links must open forever): every table of an epoch that is out, guess(), walk() and walkSet() with their numbers, the text functions, the coder and the
-//   checksums. tests/short_links.js fails if one changes. Until that release the model may still change: change it, delete tests/short_links.json, run tests/short_links.js --add.
-//   After it, never delete or change a line of short_links.json.
+// EPOCHS. Every link begins with the number of the rules it was written by. Epoch 0 is all in here. From epoch 1 on linkrefs.js has the rules, with linkwords.js: there anything can start from
+//   something like it further up in the link. A page loads those two when it first needs them. Until then links are written by epoch 0. put() takes the shortest, so new rules never make a link longer.
+// FROZEN (links must open forever): every table of an epoch that is out, guess(), walk() and walkSet() with their numbers, the text functions, the coder and the checksums; linkrefs.js and
+//   linkwords.js. tests/short_links.js fails if one changes. Never delete or change a line of short_links.json.
 // TO ADD SOMETHING
 //   A setting, option, printer, place, filament: only at the end of its table in sharecode.js. Nothing to do here; it takes about one character more than with an epoch.
 //   A new kind of value (second column of SETTINGS): also a line in value(). Without it such designs get the longer version 1.
 //   A word, or better chances for what is new: an epoch at the end of EPOCHS that lists only what it adds or changes, for example { settings: 203, set: { new_setting: 60 }, words: { tools: 'awls' } }.
-//   settings, places, filaments and defaults say how much of the tables it knows. One epoch for many new things is enough. New rules in walk(): only behind M.epoch >= n. Then run --add.
+//   settings, places, filaments and defaults say how much of the tables it knows. One epoch for many new things is enough. New rules: in linkrefs.js, only behind M.epoch >= n. (There the words of an
+//   epoch change nothing; for more words it needs a file of its own beside linkwords.js: tests/learn_links.js.) Then run tests/short_links.js --add.
 //   The number of the epoch is the first thing in a link. A page that does not know it says 'newer'.
 (function (root) {
 'use strict';
-const S = typeof module !== 'undefined' && module.exports ? require('./sharecode.js') : root.ShareCode;
+const node = typeof module !== 'undefined' && module.exports, S = node ? require('./sharecode.js') : root.ShareCode;
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), sum = l => { let n = 0; for (let i = 0; i < l.length; i++) n += l[i]; return n; };
 const bad = () => { throw new Error('damaged'); }, late = () => { throw new Error('newer'); }, noRoom = () => { throw new Error('no room'); };
 const ONE = 'one layer', SLIM = 'slim';
@@ -58,6 +60,9 @@ const EPOCHS = [{
   },
   // how things that are spelled out look; only for guessing letters
   spelled: 'M3x8 M3x10 M3x12 M3x16 M4x10 M4x20 M5x16 M6x20 M8x30 M2x6 M3 M4 10mm 12mm 20mm 25mm 1/4 1/2 3/8 5/16 3/4 1/4" 1/8 0603 0805 1206 10k 100k 1k 100nF 10uF #8 #10 1 2 3 4 5 6 7 8 9 10 20 100 1.5 2.5 5V 12V AAA AA 9V',
+}, {
+  // 1, December 2026: the rules of linkrefs.js, and what had come to the tables by then
+  settings: 207, places: 122, defaults: 11, set: { back_code: 40 },
 }];
 const TEXTS = ['cabinet', 'drawer', 'slider', 'label', 'lock_bar'];
 
@@ -106,6 +111,7 @@ const shared = c => Object.assign(c, {
   num(v) { let k = 0; if (c.writes) { if (!Number.isInteger(v) || v < 0 || v > 1e6) noRoom(); while (2 ** (k + 1) <= v + 1) k++; } k = c.pick(SIZES, k); return 2 ** k - 1 + c.flat(2 ** k, v + 1 - 2 ** k); },
   // one of the names in odds; what is not there comes from the longer table of today
   one(odds, v, table) { const names = Object.keys(odds), i = names.indexOf(v), k = c.pick([...names.map(n => odds[n]), 1], i < 0 ? names.length : i); return k < names.length ? names[k] : c.row(table, v); },
+  bit: (v, p) => c.pick([65536 - p, p], v ? 1 : 0),        // p of 65536: how likely a 1 is
   row(table, v) { const i = table.indexOf(v); if (c.writes && i < 0) noRoom(); const n = c.num(i); return n < table.length ? table[n] : late(); },
 });
 // Arithmetic coding: a design is a place on the line from 0 to 1. Every step cuts the piece it is in into parts as long as they are likely and goes on in one of them; the code is
@@ -113,11 +119,11 @@ const shared = c => Object.assign(c, {
 const LEAST = 2 ** 36, TURN = 2 ** 16, EIGHT = 62n ** 8n;
 function writer() {
   let more = 0, range = 2 ** 52, bits = 52;
-  const low = [], steps = [], cut = (at, w, all) => {
-    if (steps.push([at, w, all]) > STEPS) noRoom(); const r = Math.floor(range / all); more += at * r; range = r * w;
+  let most = STEPS; const low = [], steps = [], cut = (at, w, all) => {
+    if (steps.push([at, w, all]) > most) noRoom(); const r = Math.floor(range / all); more += at * r; range = r * w;
     while (range < LEAST) { low.push(BigInt(more)); more = 0; range *= TURN; bits += 16; }
   };
-  return shared({ writes: true, steps,
+  return shared({ writes: true, steps, allow: n => { most = n; },
     pick(w, i) { let at = 0; for (let k = 0; k < i; k++) at += w[k]; if (!(w[i] > 0)) noRoom(); let all = at; for (let k = i; k < w.length; k++) all += w[k]; cut(at, w[i], all); return i; },
     flat(n, v) { if (n > 1) cut(v, 1, n); return v; },
     done: () => shortest(joined([...low, BigInt(more)], 65536n), range, bits) });
@@ -133,9 +139,9 @@ function shortest(low, range, bits) {
 }
 function reader(v, all) {
   // the number as a fraction in hex, a little longer than a link of this length can need. x: how far it is from the start of the piece
-  const most = 4 * Math.ceil(all.toString(16).length / 4 + 8), hex = ((v << BigInt(4 * most)) / all).toString(16).padStart(most, '0'); let range = 2 ** 52, steps = 0, bits = 52, x = parseInt(hex.slice(0, 13), 16);
-  const cut = (at, w, r) => { x -= at * r; range = r * w; while (range < LEAST) { if (bits / 4 + 4 > most) bad(); x = x * TURN + parseInt(hex.slice(bits / 4, bits / 4 + 4), 16); range *= TURN; bits += 16; } if (++steps > STEPS) bad(); };
-  return shared({ writes: false,
+  const most = 4 * Math.ceil(all.toString(16).length / 4 + 8), hex = ((v << BigInt(4 * most)) / all).toString(16).padStart(most, '0'); let range = 2 ** 52, steps = 0, bits = 52, x = parseInt(hex.slice(0, 13), 16), limit = STEPS;
+  const cut = (at, w, r) => { x -= at * r; range = r * w; while (range < LEAST) { if (bits / 4 + 4 > most) bad(); x = x * TURN + parseInt(hex.slice(bits / 4, bits / 4 + 4), 16); range *= TURN; bits += 16; } if (++steps > limit) bad(); };
+  return shared({ writes: false, allow: n => { limit = n; },
     pick(w) { const r = Math.floor(range / sum(w)), at = Math.floor(x / r); let i = 0, a = 0; while (i < w.length && at >= a + w[i]) a += w[i++]; if (i === w.length) bad(); cut(a, w[i], r); return i; },
     flat(n) { if (n <= 1) return 0; const r = Math.floor(range / n), i = Math.floor(x / r); if (i >= n) bad(); cut(i, 1, r); return i; },
     done: () => shortest((v << BigInt(bits)) / all - BigInt(x), range, bits) });          // (what the writer must have written: anything else is no link)
@@ -157,6 +163,7 @@ function parse(M, t) {
   return out;
 }
 function text(c, M, v, s, kind) {
+  if (s.say) return s.say(v, kind);          // (from epoch 1 on: linkrefs.js)
   if (!c.pick(HOW[kind], v ? 1 : 0)) return '';
   const T = c.writes ? parse(M, v) : [], styles = [60, 22, 10, 12]; let style = 0, out = '';
   if (s.style >= 0) styles[s.style] += 900;
@@ -369,33 +376,54 @@ function walkSet(c, M, a) {
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', AGES = [64, 32, 24, 16, 14, 12, 10, 8, 8, 8, 8, 8, 8, 8, 8, 20], MOST = 24000;
 const check = s => { let h = 7; for (const c of s) h = (h * 131 + c.charCodeAt(0)) % 3844; return B62[Math.floor(h / 62)] + B62[h % 62]; };
 const third = s => { let h = 11; for (const c of s) h = (h * 7919 + c.charCodeAt(0)) % 1000003; return B62[h % 62]; }, sealed = s => { s += third(s); return s + check(s); }, intact = t => t.length > 3 && sealed(t.slice(0, -3)) === t;
-function put(x, isSet) {
-  const M = model(EPOCHS.length - 1), c = writer(); c.pick(AGES, M.epoch); c.flag(!isSet, 236); if (isSet) walkSet(c, M, x); else walk(c, M, x, undefined, talk());
-  const s = c.done(); return s.length > MOST - 3 ? noRoom() : { code: sealed(s), steps: c.steps };
+// ---- the rules from epoch 1 on: linkrefs.js with linkwords.js. A page gets them when it first needs them; until then, and without them, links are written by epoch 0 (longer, but as good)
+const at = node ? '' : (root.document && root.document.currentScript || {}).src || '', rules = () => node ? require('./linkrefs.js') : root.LinkRefs && root.LinkWords ? root.LinkRefs : null; let wait = null;
+const fetched = f => new Promise((ok, no) => { const x = root.document.createElement('script'); x.src = at ? at.replace(/[^/?]+(?=\?|$)/, f) : f; x.onload = ok; x.onerror = no; setTimeout(no, 20000); root.document.head.append(x); });
+// true once they are there, false if they cannot be had now (asking again tries again)
+function load() {
+  if (!node && !rules() && !wait) wait = Promise.all(['linkwords.js', 'linkrefs.js'].map(fetched)).then(() => { setTimeout(() => rules().knowledge(), 100); }, () => {}).then(() => { wait = null; return !!rules(); });
+  return wait || Promise.resolve(!!rules());
 }
-// { design } or { set: an arrangement }; throws 'damaged' or 'newer'
-function take(t) {
+// f() reads links; if it needs the rules for that, they are loaded first
+async function open(f) { try { return f(); } catch (e) { if (e.message !== 'rules' || !await load()) throw e; return f(); } }
+const TOLD = { damaged: 'This link is damaged or not complete. Ask for it to be sent again.', newer: 'This was made with a newer version. Reload the page.', rules: 'A part of the page that this link needs did not load. Check your connection, then open the link again.' };
+// { code, steps, epoch } by each epoch that can say it, or only by one; the shortest first
+function put(x, isSet, only) {
+  const l = [];
+  for (let e = 0; e < EPOCHS.length; e++) if ((only === undefined || only === e) && (!e || rules())) try {
+    const M = model(e), c = writer(); c.pick(AGES, e); c.flag(!isSet, 236); if (e) rules().all(c, M, x, isSet); else if (isSet) walkSet(c, M, x); else walk(c, M, x, undefined, talk());
+    const s = c.done(); if (s.length <= MOST - 3) l.push({ code: sealed(s), steps: c.steps, epoch: e });
+  } catch (err) { if (!e && err.message !== 'no room') throw err; }          // (what these rules cannot say, the first ones can)
+  return l.sort((a, b) => a.code.length - b.code.length);
+}
+// a link -> [its number, how many there are of its length]
+function number(t) {
   if (typeof t !== 'string' || t.length > MOST || !/^[2-9A-Za-z][0-9A-Za-z]+$/.test(t) || !intact(t)) bad();
-  const v = joined([B62.indexOf(t[0]) - 2, ...[...t.slice(1, -3)].map(x => B62.indexOf(x))].map(BigInt), 62n), all = 60n * 62n ** BigInt(t.length - 4);
-  const c = reader(v, all), e = c.pick(AGES); if (e >= EPOCHS.length) late();
-  let o; const M = model(e); try { o = c.flag(undefined, 236) ? { design: walk(c, M, undefined, undefined, talk()) } : { set: walkSet(c, M) }; } catch (x) { return x.message === 'newer' ? late() : bad(); }
+  return [joined([B62.indexOf(t[0]) - 2, ...[...t.slice(1, -3)].map(x => B62.indexOf(x))].map(BigInt), 62n), 60n * 62n ** BigInt(t.length - 4)];
+}
+// { design } or { set: an arrangement }; throws 'damaged', 'newer' or 'rules': they are not there yet, see load()
+function take(t) {
+  const c = reader(...number(t)), e = c.pick(AGES); if (e >= EPOCHS.length) late(); if (e && !rules()) throw new Error('rules');
+  let o; const M = model(e); try { const one = c.flag(undefined, 236), x = e ? rules().all(c, M, undefined, !one) : one ? walk(c, M, undefined, undefined, talk()) : walkSet(c, M); o = one ? { design: x } : { set: x }; } catch (x) { return x.message === 'newer' ? late() : bad(); }
   return c.done() === t.slice(0, -3) ? o : bad();
 }
+// (every epoch begins with these two steps)
+const holdsSet = t => { try { const c = reader(...number(t)); c.pick(AGES); return !c.flag(undefined, 236); } catch (_) { return false; } };
 const complete = d => ({ ...d, defaults: d.defaults === undefined ? S.DEFAULTS.length - 1 : d.defaults, name: d.name || '', who: d.who || '', join: !!d.join, bed: d.bed || null, params: d.params || {}, paint: { body: {}, text: {}, use: {}, piece: {}, ...d.paint } });
-// Both read back what they wrote and compare (version 1 writes equal designs alike): a link that does not open as it should never leaves the page. Throw if there is one
-const twin = (a, b) => S.first(a) === S.first(b);
-function encode(d) { const o = complete(d), { code } = put(o); return twin(take(code).design, o) ? code : noRoom(); }
+// Both read back what they wrote and compare (version 1 writes equal designs alike): a link that does not open as it should never leaves the page. Throw if there is none
+const twin = S.alike, sound = (l, f) => { for (const { code } of l) try { if (f(take(code))) return code; } catch (_) { /* the next one */ } return noRoom(); };
+function encode(d, only) { const o = complete(d); return sound(put(o, false, only), x => twin(x.design, o)); }
 // a: { name, plugs, cols, cabs }: the cabinets get the numbers in which they first come up
-function encodeSet(a) {
-  const order = [...new Set(a.cols.flat())], o = { name: a.name || '', plugs: !!a.plugs, cols: a.cols.map(l => l.map(i => order.indexOf(i))), cabs: order.map(i => complete(a.cabs[i])) }, { code } = put(o, true), { set } = take(code);
-  return set.name === o.name && set.plugs === o.plugs && same(set.cols, o.cols) && set.cabs.every((x, i) => twin(x, o.cabs[i])) ? code : noRoom();
+function encodeSet(a, only) {
+  const order = [...new Set(a.cols.flat())], o = { name: a.name || '', plugs: !!a.plugs, cols: a.cols.map(l => l.map(i => order.indexOf(i))), cabs: order.map(i => complete(a.cabs[i])) };
+  return sound(put(o, true, only), ({ set }) => set.name === o.name && set.plugs === o.plugs && same(set.cols, o.cols) && set.cabs.every((x, i) => twin(x, o.cabs[i])));
 }
 // the arrangement in whatever was pasted (#s-...), also if a mail program has broken the link into lines. null: there is none
 function findSet(t) {
   let err = null;
   for (const m of fromDigits(t).matchAll(/#?\bs-(?=[2-9A-Za-z])/g)) {
     let c = '', n = 0;
-    for (const part of m.input.slice(m.index + m[0].length).split(/\s+/)) { const x = /^[0-9A-Za-z]*/.exec(part)[0]; c += x; if (intact(c)) try { const { set } = take(c); if (set) return set; } catch (e) { if (!err || e.message === 'newer') err = e; } if (x.length < part.length || ++n > 400) break; }
+    for (const part of m.input.slice(m.index + m[0].length).split(/\s+/)) { const x = /^[0-9A-Za-z]*/.exec(part)[0]; c += x; if (intact(c)) try { const { set } = take(c); if (set) return set; } catch (e) { if (!err || e.message !== 'damaged') err = e; } if (x.length < part.length || ++n > 400) break; }
     if (!err) err = new Error('damaged');
   }
   if (err) throw err; return null;
@@ -405,8 +433,9 @@ const toDigits = code => String(joined([...code].map(c => BigInt(B62.indexOf(c))
 // any text with such a link in it, as the link with letters: #d-..., #s-..., #d-...-steps (a number that is no link stays, unless it is all there is)
 const fromDigits = t => String(t).slice(0, 60000).replace(/#(i?)(\d{6,43000})(?![\dA-Za-z])/g, (all, i, l, at) => {
   let n = BigInt(l), s = ''; for (; n >= EIGHT; n /= EIGHT) { let x = Number(n % EIGHT); for (let j = 0; j < 8; j++) { s = B62[x % 62] + s; x = Math.floor(x / 62); } } for (; n > 0n; n /= 62n) s = B62[Number(n % 62n)] + s;
-  if (at && !(s[0] === '1' ? check(s.slice(0, -2)) === s.slice(-2) : intact(s))) return all; let set = false; try { set = s[0] !== '1' && !!take(s).set; } catch (_) { /* whoever opens it says so */ } return `#${set ? 's' : 'd'}-${s}${i && '-steps'}`;
+  if (at && !(s[0] === '1' ? check(s.slice(0, -2)) === s.slice(-2) : intact(s))) return all; return `#${s[0] !== '1' && holdsSet(s) ? 's' : 'd'}-${s}${i && '-steps'}`;
 });
-const api = { encode, encodeSet, take, findSet, toDigits, fromDigits, put, sealed, complete, model, EPOCHS, FLOORS, PLATES, guess };
+const parts = { value, layout, neat, guess, entries, printer, count, EACH, HEIGHTS, WIDTHS, COUNTS, LARGE, BOTTOMS, DRAWERS, NEEDS, ONE, SLIM, kindOf };
+const api = { parts, writer, reader, load, open, TOLD, encode, encodeSet, take, findSet, toDigits, fromDigits, put, sealed, complete, model, EPOCHS, FLOORS, PLATES, guess };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LinkModel = api;
 })(typeof self !== 'undefined' ? self : this);

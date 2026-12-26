@@ -394,16 +394,16 @@ function mode(v) {
 // Version 2 (linkmodel.js): #s-<code>, one code for all of it. Version 1 stays for what it cannot say
 // open one that came as a link: as an arrangement of its own, beside those that are here
 function take(s) {
-  if (cur && cur.cols.length && encode(cur) === encode({ ...s, name: cur.name })) { UI.show('Arrange'); say('This arrangement is already open.'); return; }
+  if (cur && cur.cols.length && encode(cur, 0) === encode({ ...s, name: cur.name }, 0)) { UI.show('Arrange'); say('This arrangement is already open.'); return; }
   sets.unshift(s); cur = s; sel = target = null; for (const c of s.cabs) remember(c); done(); UI.show('Arrange'); mode('build'); say(`${s.name || 'The arrangement'} is open. Your own ones are still here.`);
 }
-function paste() {
+async function paste() {
   const n = $('ar-pastenote'), p = Plain.compact($('ar-paste').value), t = p ? p.hash : $('ar-paste').value; n.textContent = p ? p.why || p.told.join(' ') : ''; if (p && p.why) return;
   try {
-    const s = decode(t); if (s) { $('ar-paste').value = ''; take(s); return; }
-    const d = ShareCode.find(t); if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
+    const s = await LinkModel.open(() => decode(t)); if (s) { $('ar-paste').value = ''; take(s); return; }
+    const d = await LinkModel.open(() => ShareCode.find(t)); if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
     const st = G.design.read(d); $('ar-paste').value = ''; remember({ name: st.name || 'Shared design', who: d.who, state: bare(st) }); paletteKey = ''; add(opened[0]);
-  } catch (e) { n.textContent = e.message === 'newer' ? 'This was made with a newer version. Reload the page.' : 'This link is damaged or not complete. Ask for it to be sent again.'; }
+  } catch (e) { n.textContent = LinkModel.TOLD[e.message] || LinkModel.TOLD.damaged; }
 }
 
 // ---------------------------------------------------------------- buttons

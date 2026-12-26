@@ -8,7 +8,7 @@
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, from = (f, n) => node ? require(f) : root[n];
 const Fit = from('./fit.js', 'Fit'), Drawers = from('./drawers.js', 'Drawers'), Bottoms = from('./bottoms.js', 'Bottoms'), Labels = from('./labels.js', 'Labels'), Paint = from('./paint.js', 'Paint'), Filaments = from('./filaments.js', 'Filaments');
-const ShareCode = from('./sharecode.js', 'ShareCode'), Design = from('./design.js', 'Design'), Experimental = from('./experimental.js', 'Experimental'), Rules = from('./rules.js', 'Rules'), Sets = from('./sets.js', 'Sets'), Things = from('./things.js', 'Things');
+const ShareCode = from('./sharecode.js', 'ShareCode'), Design = from('./design.js', 'Design'), Experimental = from('./experimental.js', 'Experimental'), Rules = from('./rules.js', 'Rules'), Sets = from('./sets.js', 'Sets'), Things = from('./things.js', 'Things'), BinWords = from('./binwords.js', 'BinWords');
 const LONGEST = 30000, MANY = 400;            // characters in a link; settings in it
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), obj = v => v && typeof v === 'object' && !Array.isArray(v);
 const canon = t => String(t).toLowerCase().replace(/colour/g, 'color').replace(/grey/g, 'gray').replace(/[^\p{L}\p{N}]/gu, ''), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, ranges = l => { const out = []; for (let i = 0, j; i < l.length; i = j + 1) { j = i; while (l[j + 1] === l[j] + 1) j++; if (j > i + 1) out.push(`${l[i]} to ${l[j]}`); else { j = i; out.push(String(l[i])); } } return out; }, list = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`;
@@ -25,6 +25,7 @@ const KEYS = {
   weight: { also: ['load', 'weightperdrawer', 'drawerweight', 'maxweight'], t: 'How heavy the fullest drawer gets.' },
   width: { p: 'grid_width', also: ['wide', 'w', 'columns', 'cols', 'gridwidth', 'unitswide', 'gridx'], t: 'In Gridfinity squares of 42 mm. Or an outside size, `400mm` or `16in`: then as many squares as fit into it.' },
   depth: { p: 'grid_depth', also: ['deep', 'd', 'rows', 'griddepth', 'unitsdeep', 'gridy', 'length'], t: 'The same, front to back.' },
+  like: { also: ['sameas', 'basedon', 'copyof', 'copy', 'from', 'inherit', 'inherits', 'extends', 'base'], t: 'For several cabinets: the name of another one that this one is like. It gets all its settings; write only what differs.' },
   size: { also: ['gridsize', 'grid'], hide: true },
   drawers: { p: 'num_drawers', also: ['drawer', 'numberofdrawers', 'drawercount', 'numdrawers', 'drawerbinunits', 'drawerheights', 'heights'], t: 'A number, or every drawer from the bottom up.' },
   height: { p: 'bin_units', also: ['drawerheight', 'binunits', 'binheight', 'units'], t: 'The height of drawers that do not say their own, in steps of 7 mm.' },
@@ -38,6 +39,8 @@ const KEYS = {
   covered: { p: 'covered_drawers', also: ['cover', 'covers', 'lids'], t: 'Every drawer closes the one below, so nothing spills.' },
   rounded: { p: 'safe_edges', also: ['roundededges', 'round', 'roundedges', 'childsafe'], t: 'Rounded edges.' },
   feet: { p: 'feet', also: ['foot', 'feetstyle'], t: '`yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below.' },
+  own_drawer: { also: ['mydrawer', 'existingdrawer', 'yourdrawer', 'insideofmydrawer', 'drawerinside'], t: 'No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with the height too if it matters: `340x430x80mm`).' },
+  bins: { also: ['contents', 'inside', 'things', 'whatsinside', 'bin'], t: 'The bins in that drawer: `cutlery,12 AA batteries,bin 2x3=Keys,fill`. (For a cabinet, write them with each drawer.)' },
   joining_keys: { also: ['join', 'joinkeys', 'joinedkeys', 'keys'], t: 'Adds the keys that join two cabinets to the print file of this one. An arrangement does that by itself.' },
 };
 const WHOLE = {                  // for everything together
@@ -48,10 +51,10 @@ const WHOLE = {                  // for everything together
   match: { also: ['matching', 'samelook', 'match looks'], t: '`yes`: makes the cabinets look like one piece (level tops, the same colors, handles and edges) where that is possible.' },
 };
 const SETWIDE = ['stacks', 'space', 'match', 'cabinets'];
-const DRAWER = { height: ['units', 'h', 'binunits', 'unit', 'type', 'kind', 'size'], label: ['name', 'text', 'title', 'labeltext'], bottom: ['floor', 'compartments', 'dividers', 'lanes', 'layout', 'compartment'], sliders: ['slides', 'slider', 'rails'], handle: ['pull', 'handlestyle'], color: ['frontcolor', 'filament', 'colors'], text_color: ['textcolor', 'labelcolor'], count: ['times', 'number', 'qty', 'quantity', 'repeat'] };
+const DRAWER = { height: ['units', 'h', 'binunits', 'unit', 'type', 'kind', 'size'], label: ['name', 'text', 'title', 'labeltext'], bottom: ['floor', 'compartments', 'dividers', 'lanes', 'layout', 'compartment'], sliders: ['slides', 'slider', 'rails'], handle: ['pull', 'handlestyle'], bins: ['contents', 'inside', 'things', 'holds'], color: ['frontcolor', 'filament', 'colors'], text_color: ['textcolor', 'labelcolor'], count: ['times', 'number', 'qty', 'quantity', 'repeat'] };
 const YES = ['yes', 'true', 'on', '1', 'y', 'with'], NO = ['no', 'false', 'off', '0', 'n', 'none', 'without'];
 const HEIGHTS = { thin: Drawers.ONE, onelayer: Drawers.ONE, thindrawer: Drawers.ONE, singlelayer: Drawers.ONE, pencildrawer: Drawers.ONE, slim: Drawers.SLIM, slimdrawer: Drawers.SLIM };
-const BOTTOMS = { bins: 'gridfinity', gridfinitybins: 'gridfinity', grid: 'gridfinity', baseplate: 'gridfinity', flatbottom: 'flat', smooth: 'flat', pencil: 'pencils', pen: 'pens', marker: 'markers', thinmarker: 'thin_markers', divider: 'dividers', compartments: 'dividers', compartment: 'dividers' };
+const BOTTOMS = { builtin: 'things', builtinbins: 'things', fixedbins: 'things', bins: 'gridfinity', gridfinitybins: 'gridfinity', grid: 'gridfinity', baseplate: 'gridfinity', flatbottom: 'flat', smooth: 'flat', pencil: 'pencils', pen: 'pens', marker: 'markers', thinmarker: 'thin_markers', divider: 'dividers', compartments: 'dividers', compartment: 'dividers' };
 for (const k of Bottoms.KINDS) { BOTTOMS[canon(k)] = k; BOTTOMS[canon(Labels.L.drawer_bottom[4].o[k])] = k; }
 const HANDLES = { standard: 'original', original: 'original', normal: 'original', handle: 'original', standardhandle: 'original', yes: 'original', true: 'original', dhandle: 'original', foldout: 'flip_pull', foldouthandle: 'flip_pull', fold: 'flip_pull', folding: 'flip_pull', flip: 'flip_pull', flippull: 'flip_pull', hinged: 'flip_pull', none: 'none', no: 'none', false: 'none', nohandle: 'none', withouthandle: 'none' };
 const SLIDES = { sliders: 'sliders', slider: 'sliders', withsliders: 'sliders', yes: 'sliders', true: 'sliders', on: 'sliders', simple: 'simple', nosliders: 'simple', noslider: 'simple', withoutsliders: 'simple', simplenosliders: 'simple', no: 'simple', none: 'simple', false: 'simple', off: 'simple' };
@@ -62,7 +65,7 @@ const printerName = Rules.nameOf;
 // parts that can have a filament of their own: what is written -> [scope, key] in paint (paint.js)
 const done = (why, l) => `So that they ${why}, this was done: ${l.map(t => `“${t.replace(/\.$/, '')}”`).join(', ')}.`;
 const SOME = ['Jade White', 'Black', 'Gray', 'Red', 'Orange', 'Yellow', 'Bambu Green', 'Blue', 'Purple', 'Brown'].filter(n => Filaments.colorsOf('GFA00').some(f => f.name === n));
-const PLACES = { body: 'cabinet', case: 'cabinet', drawer: 'drawer', slider: 'slider', label: 'label', handle: 'handles', pull: 'handles', carryhandle: 'carry_handle', pin: 'ch_dowel', pins: 'ch_dowel', lock: 'lock_bar', lockframe: 'lock_portal', foot: 'feet', key: 'joining', keys: 'joining' };
+const PLACES = { body: 'cabinet', case: 'cabinet', drawer: 'drawer', slider: 'slider', label: 'label', labels: 'label', handle: 'handles', pull: 'handles', carryhandle: 'carry_handle', pin: 'ch_dowel', pins: 'ch_dowel', lock: 'lock_bar', lockframe: 'lock_portal', foot: 'feet', key: 'joining', keys: 'joining' };
 for (const g of Paint.GROUPS) { PLACES[canon(g.k)] = g.k; PLACES[canon(g.name.replace(/ \(.*/, ''))] = g.k; PLACES[canon(g.name.replace(/ \(.*/, '')).replace(/s$/, '')] = PLACES[canon(g.name.replace(/ \(.*/, ''))]; }
 const PIECE = { fronts: 'drawer_face', front: 'drawer_face', drawerfronts: 'drawer_face', drawerfront: 'drawer_face', faces: 'drawer_face' };
 for (const p of Paint.PIECES) if (!own(PLACES, canon(p.name))) PIECE[canon(p.name)] = p.k;
@@ -225,7 +228,7 @@ function Plain({ design, defs, looks, address }) {
       if (p.options) { const c = words(v), f = p.options.find(x => canon(x.value) === c || canon((o.o || {})[x.value] || x.label) === c); if (!f) { cant(n, v, `Possible: ${list(p.options.map(x => nice(x.value)))}.`); return; } ok = f.value; }
       else if (typeof p.value === 'boolean') { ok = yes(v); if (ok === undefined) { cant(n, v, 'Write yes or no.'); return; } }
       else if (typeof p.value === 'number') { const x = words(v) === 'auto' || words(v) === 'automatic' ? { n: 0 } : num(v); if (!x || x.u === 'kg') { cant(n, v, rg ? `Write a number from ${rg[0]} to ${rg[1]}.` : 'Write a number.'); return; } ok = design().sane(p, x.n); if (ok !== x.n) tell(`${n}: ${ok} instead of ${round(x.n, 3)}.${rg ? ` Possible: ${o.least || rg[0]} to ${rg[1]}${o.auto !== undefined ? ', or 0 for automatic' : ''}.` : ''}`); }
-      else if (/^(own_)?drawer_things$/.test(p.name)) { let a = v; if (typeof v === 'string') try { a = JSON.parse(flat(v)); } catch { a = 0; } ok = Array.isArray(a) ? design().sane(p, a) : undefined; if (!ok || !ok.length && a.length) { cant(n, v, 'Bins are easiest made on the page itself: Drawers, What goes inside.'); return; } }
+      else if (/^(own_)?drawer_things$/.test(p.name)) { let a = v; if (typeof v === 'string') try { a = JSON.parse(flat(v)); } catch { a = 0; } ok = Array.isArray(a) ? design().sane(p, a) : undefined; if (!ok || !ok.length && a.length) { cant(n, v, 'Write bins in words: drawers=6:Kitchen:cutlery, or make them on the page: Drawers, What goes inside.'); return; } }
       else if (typeof p.value === 'string') ok = design().sane(p, flat(String(v))); else { const a = Array.isArray(v) ? v : typeof v === 'string' ? parts(v, ',').map(x => x !== '' && Number.isFinite(Number(x)) ? Number(x) : flat(x)) : undefined; ok = a && design().sane(p, a); }
       if (ok === undefined) { cant(n, v, 'It has another form.'); return; } want(p.name, ok);
     }
@@ -251,11 +254,24 @@ function Plain({ design, defs, looks, address }) {
     function slides(v, d, where) { const k = get0(SLIDES, words(v)); if (k) d.slides = k; else cant(where, v, 'Write yes or no.'); }
     function pull(v, d, where) { const k = get0(HANDLES, words(v)); if (k) d.pull = k; else cant(where, v, 'Possible: standard, fold-out, none.'); }
     function paintOf(v, d, what, where) { const f = filament(v, false, st.bed); if (f) { d[what] = f.code; if (f.said) tell(f.said); } else unknownColor(v, where); }
+    // what stands there for bins -> a list of phrases (binwords.js). An object: { bin: 'cutlery', size: '3x6', label: 'Mine' }
+    function binList(v, where) {
+      const l = typeof v === 'string' ? parts(v, ',') : Array.isArray(v) && !(typeof v[0] === 'string' && typeof v[1] === 'number') ? v : [v]; const ALSO = { bin: ['name', 'kind', 'type', 'thing', 'what', 'bins'], size: ['squares', 'grid'], compartments: ['rooms'], label: ['labels', 'text', 'words'], count: ['times', 'number', 'qty', 'quantity'], at: ['place', 'position'] };
+      return l.slice(0, 200).filter(x => x !== '' && x !== null).map(x => {
+        if (!obj(x)) return Array.isArray(x) ? x : String(x); const o = {}; for (const [k0, y] of Object.entries(x)) { const c = canon(k0), k = Object.keys(ALSO).find(k => k === c || ALSO[k].includes(c)); if (k) o[k] = y; else tell(`${where}: ${q(k0)} is not a setting of a bin, so it was left out. Possible: ${list(Object.keys(ALSO))}.`); }
+        const n = Number(o.count) || 1; return `${n > 1 ? `${n}*` : ''}${flat(String(o.bin ?? 'bin'))}${o.compartments ? ` compartments ${flat(String(o.compartments))}` : ''}${o.size ? ` ${flat(String(o.size))}` : ''}${o.at ? ` at ${flat(String(o.at))}` : ''}${o.label !== undefined ? `=${(Array.isArray(o.label) ? o.label : [o.label]).map(t => flat(String(t))).join(SEP[';'])}` : ''}`;
+      });
+    }
+    // phrases -> bins, and what there is to tell about them. d: the drawer; get: the settings
+    function binsOf(words, get, k, d, where, loud) {
+      const r = BinWords.read(words, Things.drawer(get, k, d), get('bin_label_style'), close); if (loud) for (const t of r.told) if (typeof t === 'string') tell(`${where}: ${t}`); else { const n = close(canon(flat(String(t.unknown))), BinWords.names()).near; tell(`${where}: ${q(t.unknown)} is not a bin that is known here, so it was left out. ${n.length ? `Perhaps you mean ${n.map(x => `“${x}”`).join(' or ')}. ` : ''}For an empty bin with these words on it: bin 2x2=${short(t.unknown)}.`); }
+      return r;
+    }
     // one drawer: 6, "thin", "6:Screws:3x2:no sliders:color=Red" or { height, label, bottom, ... }
     function drawer(v, i) {
-      const d = { ...base, v: H, text: '' }, where = `Drawer ${i + 1}`, use = (k, x) => {
-        if (k === 'height') { const h = height(x, where); if (h !== undefined) { d.v = h; d.said = true; } } else if (k === 'label') d.text = flat(String(x)); else if (k === 'bottom') { if (typeof x === 'string' && words(x) === 'none') return; bottom(x, d, where); }
-        else if (k === 'sliders') slides(x, d, where); else if (k === 'handle') pull(x, d, where); else if (k === 'color') paintOf(x, d, 'color', where); else if (k === 'text_color') paintOf(x, d, 'ink', where); else if (k === 'count') { const n = num(x); d.count = n ? Math.max(1, Math.min(Drawers.MOST, Math.round(n.n))) : 1; } };
+      const d = { ...base, v: H, text: '', said: has('height') }, where = `Drawer ${i + 1}`, use = (k, x) => {
+        if (k === 'height') { if (['', 'auto', 'automatic'].includes(words(x))) return; const h = height(x, where); if (h !== undefined) { d.v = h; d.said = true; } } else if (k === 'label') d.text = flat(String(x)); else if (k === 'bottom') { if (typeof x === 'string' && words(x) === 'none') return; bottom(x, d, where); }
+        else if (k === 'sliders') slides(x, d, where); else if (k === 'handle') pull(x, d, where); else if (k === 'color') paintOf(x, d, 'color', where); else if (k === 'text_color') paintOf(x, d, 'ink', where); else if (k === 'bins') d.words = [...(d.words || []), ...binList(x, where)]; else if (k === 'count') { const n = num(x); d.count = n ? Math.max(1, Math.min(Drawers.MOST, Math.round(n.n))) : 1; } };
       const named = k0 => { const c = canon(k0); return Object.keys(DRAWER).find(k => canon(k) === c || DRAWER[k].includes(c)); };
       if (typeof v === 'number') use('height', v);
       else if (typeof v === 'string') {
@@ -263,9 +279,9 @@ function Plain({ design, defs, looks, address }) {
         parts(t, ':').forEach((x, j) => {
           const e = /^([\w -]{2,16}?)\s*=\s*(.*)$/.exec(x), k = e && named(e[1]); if (k) { use(k, e[2]); return; }
           if (j === 0) { use('height', x); return; } if (j === 1) { d.text = flat(x); return; } if (!x) return;
-          const c = words(x); if (layout(x) || get0(BOTTOMS, c)) use('bottom', x); else if (!['yes', 'no', 'none', 'true', 'false', 'on', 'off'].includes(c) && get0(SLIDES, c)) use('sliders', x); else if (!['yes', 'no', 'true', 'false'].includes(c) && get0(HANDLES, c)) use('handle', x); else { const f = filament(x, false, st.bed); if (f) d.color = f.code; else tell(`${where}: ${q(x)} was not understood, so it was left out. After the height and the label come the bottom (${list(Object.values(BOTTOM_NAMES))} or 3x2), no sliders, fold-out, no handle or color=Red. A colon inside a label is %3A.`); }
+          const c = words(x); if (layout(x) || get0(BOTTOMS, c)) use('bottom', x); else if (!['yes', 'no', 'none', 'true', 'false', 'on', 'off'].includes(c) && get0(SLIDES, c)) use('sliders', x); else if (!['yes', 'no', 'true', 'false'].includes(c) && get0(HANDLES, c)) use('handle', x); else if (BinWords.phrase(x)) use('bins', [x]); else { const f = filament(x, false, st.bed); if (f) d.color = f.code; else if (BinWords.phrase(x, close)) use('bins', [x]); else { const n = close(canon(flat(x)), BinWords.names()).near; tell(`${where}: ${q(x)} was not understood, so it was left out. ${n.length ? `Perhaps you mean ${n.map(x => `“${x}”`).join(' or ')}. ` : ''}After the height and the label come the bottom (${list(Object.values(BOTTOM_NAMES))} or 3x2), no sliders, fold-out, no handle, color=Red, or bins (cutlery, 12 AA batteries, bin 2x3=Keys). A colon inside a label is %3A.`); } }
         });
-      } else if (obj(v)) for (const [k0, x] of Object.entries(v)) { if (x === null) continue; const k = named(k0) || (n => { const s = close(canon(k0), Object.keys(DRAWER)).sure; if (s) tell(`${where}: ${q(k0)} was read as “${s.replace('_', ' ')}”.`); return s; })(); if (k) use(k, k === 'label' && typeof x !== 'string' && typeof x !== 'number' ? '' : x); else tell(`${where}: ${q(k0)} is not a setting of a drawer, so it was left out. Possible: ${list(Object.keys(DRAWER).map(x => x.replace('_', ' ')))}.`); }
+      } else if (obj(v)) for (const [k0, x] of Object.entries(v)) { if (x === null) continue; const k = named(canon(k0) === 'bin' ? 'bins' : k0) || (n => { const s = close(canon(k0), Object.keys(DRAWER)).sure; if (s) tell(`${where}: ${q(k0)} was read as “${s.replace('_', ' ')}”.`); return s; })(); if (k) use(k, k === 'label' && typeof x !== 'string' && typeof x !== 'number' ? '' : x); else tell(`${where}: ${q(k0)} is not a setting of a drawer, so it was left out. Possible: ${list(Object.keys(DRAWER).map(x => x.replace('_', ' ')))}.`); }
       else cant(where, v, 'Write its height, or its settings.');
       return Array.from({ length: d.count || 1 }, () => ({ ...d }));
     }
@@ -275,8 +291,16 @@ function Plain({ design, defs, looks, address }) {
       if (n && !(typeof v === 'string' && /[\u0001\u0003,:]/.test(v))) { const c = Math.round(n.n); L = Array.from({ length: Math.max(1, Math.min(Drawers.MOST, c)) }, () => ({ ...base, v: H, text: '' })); if (c < 1 || c > Drawers.MOST) tell(`Drawers: ${L.length} instead of ${c}. Possible: 1 to ${Drawers.MOST}.`); }
       else { const l = Array.isArray(v) ? v.slice(0, 200) : obj(v) ? [v] : parts(String(v), ',').slice(0, 200).filter((x, i, a) => x || i < a.length - 1); L = l.flatMap((x, i) => drawer(x, i)); if (L.length > Drawers.MOST) { tell(`Drawers: ${Drawers.MOST} is the most in one cabinet. The upper ${L.length - Drawers.MOST} were left out.`); L = L.slice(0, Drawers.MOST); } }
     }
-    if (!L || !L.length) { const n = labelsOnly && labelsOnly.length ? Math.min(Drawers.MOST, labelsOnly.length) : 3; L = Array.from({ length: n }, () => ({ ...base, v: H, text: '' })); if (!has('size') || !/\d\D+\d\D+\d/.test(flat(String(V('size'))))) if (!P.only_bins) notes.push(`The number of drawers is not said, so there are ${n}.`); }
+    if (!L || !L.length) { const n = labelsOnly && labelsOnly.length ? Math.min(Drawers.MOST, labelsOnly.length) : 3; L = Array.from({ length: n }, () => ({ ...base, v: H, text: '' })); if (!has('size') || !/\d\D+\d\D+\d/.test(flat(String(V('size'))))) if (!P.only_bins && !has('own_drawer')) notes.push(`The number of drawers is not said, so there are ${n}.`); }
     if (labelsOnly) { labelsOnly.forEach((t, i) => { if (L[i]) L[i].text = t; }); if (labelsOnly.length > L.length) tell(`There are ${labelsOnly.length} labels for ${many(L.length, 'drawer')}. Left out: ${labelsOnly.slice(L.length).map(q).join(', ')}.`); }
+    // bins without a cabinet, in a drawer that is there already
+    let own1 = null; if (has('own_drawer')) {
+      const v = V('own_drawer'), t = flat(typeof v === 'string' ? v : ''), m = /^\s*(\d{1,2})\s*[x×]\s*(\d{1,2})\s*$/i.exec(t), z = m ? null : sizes(v), y = yes(v); let s = m ? [+m[1], +m[2]] : z && z[0] && z[1] ? [0, 1].map(i => Math.floor(z[i] / 42 + 1e-6)) : null; if (z && z[0] < 42 && z[1] < 42) s = z.slice(0, 2);
+      if (!s && y === undefined) cant('Own drawer', v, 'Write its inside, in squares: 8x10, or in mm: 340x430mm.'); else if (y !== false) {
+        want('only_bins', true); own1 = { height: z && z[2] || 0 }; if (s) { const e = s.map(x => Math.max(1, Math.min(Things.MOST, Math.round(x)))); if (!same(e, s)) tell(`Own drawer: ${e.join(' x ')} squares instead of ${s.join(' x ')}. Possible: 1 to ${Things.MOST}.`); else if (z && z[0] >= 42) notes.push(`Own drawer: ${e.join(' x ')} squares, ${e.map(x => x * 42).join(' x ')} mm of ${round(z[0])} x ${round(z[1])} mm.`); want('own_drawer_width', e[0]); want('own_drawer_depth', e[1]); }
+        if (L.some(d => d.words)) tell('Own drawer: this is for bins without a cabinet, so what is written under drawers is not made.'); }
+    }
+    const inOwn = has('bins') ? binList(V('bins'), 'Bins') : null; if (inOwn && !P.only_bins) { if (has('drawers') && L.length === 1 && !L[0].words) L[0].words = inOwn; else tell('Bins: say which drawer they are for, like drawers=6:Kitchen:cutlery. Or write own_drawer=8x10 for a drawer that you have already.'); }
     // width and depth, in squares or as an outside size
     const mm = [];      // [setting, its word, the most in mm outside, what was written]
     if (has('size')) { const v = flat(String(V('size'))), m = /^\s*(\d)\s*[x×]\s*(\d)\s*(?:[x×]\s*(\d{1,2}))?\s*$/i.exec(v); if (!m) cant('Size', v, 'Write width and depth, in squares: width=4&depth=4.'); else { if (!has('width')) want('grid_width', +m[1]); if (!has('depth')) want('grid_depth', +m[2]); if (m[3] && !has('drawers')) while (L.length < Math.min(Drawers.MOST, +m[3])) L.push({ ...L[L.length - 1] }); if (m[3] && !has('drawers')) L = L.slice(0, Math.max(1, +m[3])); } }
@@ -286,6 +310,7 @@ function Plain({ design, defs, looks, address }) {
       const u = Math.max(least, Math.min(8, Math.round(n.n))); if (u !== n.n) tell(`${N}: ${u} instead of ${round(n.n)}. Possible: ${least} to 8 squares.`); want(p, u);
     }
     // thin drawers on top; then all of them as settings
+    L.forEach((d, i) => { if (!d.words) return; const N = `Drawer ${i + 1}`, thin = d.v === Drawers.ONE || d.v === Drawers.SLIM; if (thin) { tell(`${N}: a ${d.v === Drawers.ONE ? 'thin' : 'slim'} drawer has no room for bins, so they were left out.`); d.words = null; return; } if (d.bottom && !['gridfinity', 'things'].includes(d.bottom)) tell(`${N}: bins need a bottom for Gridfinity, or they are built in, so the bottom is not ${BOTTOM_NAMES[d.bottom] || 'compartments'}.`); if (d.bottom !== 'things') d.bottom = 'gridfinity'; });
     if (P.drawer_things) L = L.map((d, i) => ({ ...d, things: P.drawer_things[i] || [] }));
     const T = L.map(d => ({ type: d.v === Drawers.ONE ? 'thin' : d.v === Drawers.SLIM ? 'slim' : 'bins' })), order = Drawers.order(T); if (order.some((k, i) => k !== i)) { tell(Drawers.ORDER_WHY); L = order.map(k => L[k]); if (P.drawer_things) want('drawer_things', L.slice(0, 1 + L.findLastIndex(d => d.things.length)).map(d => d.things)); }
     L = L.map(d => { const type = d.v === Drawers.ONE ? 'thin' : d.v === Drawers.SLIM ? 'slim' : 'bins', lanes = b => type === 'bins' || Drawers.isLane(b); return { ...d, type, u: type === 'bins' ? d.v : 0, asked: { bottom: d.bottom, slides: d.slides, pull: d.pull, layout: d.layout }, layout: d.layout || [], bottom: d.bottom && (lanes(d.bottom) || d.bottom !== base.bottom) ? d.bottom : type === 'bins' ? d.bottom || 'gridfinity' : laneOf(d.text, type === 'thin') || 'pencils' }; });
@@ -298,7 +323,12 @@ function Plain({ design, defs, looks, address }) {
       if (o > most + 0.05) tell(`${label(p)}: the smallest cabinet is ${Math.round(o)} mm ${l}. That is more than ${round(most)} mm.`); else if (u > lim && most < Infinity) tell(`${label(p)}: ${q(v)} is more than ${who} can print in one cabinet. This one is ${Math.round(o)} mm ${l} (${lim} squares). ${i ? '' : 'Put others beside it to fill the space.'}`.trim()); else notes.push(`${label(p)} ${P[p]}: ${Math.round(o)} mm outside.`);
     }
     if (L.some(d => d.type === 'thin')) for (const [p, least, most] of [['grid_width', Drawers.NEEDS.width, Drawers.NEEDS.most], ['grid_depth', Drawers.NEEDS.depth, 8]]) { const v = look(p), ok = Math.min(most, Math.max(least, v)); if (ok !== v) { tell(`${label(p)}: ${ok} instead of ${v}. A cabinet with thin drawers is ${least} to ${most} ${p === 'grid_width' ? 'wide' : 'deep'}.`); want(p, ok); } }
-    drawersIn();        // (what is automatic can depend on the size)
+    // the bins that are said in words. A drawer that does not say its height gets as high as they need
+    const binsIn = (get, now, loud) => now.forEach((d, i) => {
+      const w = L[i]; if (!w.words) return; const N = `Drawer ${i + 1}${d.text ? ` ${q(d.text)}` : ''}`, r = binsOf(w.words, get, i, d, N, loud), enough = u => { const dr = Things.drawer(get, i, { ...d, u }); return r.high.every(h => !Things.look(h.q, dr, get('bin_label_style')).wrong.some(x => x.what === 'high')); };
+      if (r.high.length) { let u = d.u + 1; while (u < 20 && !enough(u)) u++; const names = list([...new Set(r.high.map(h => q(h.what)))]); if (!loud && !w.said && enough(u)) { w.v = w.u = u; notes.push(`${N}: ${u} high, so that there is room for ${names}.`); w.things = binsOf(w.words, get, i, { ...d, u }, N).bins; return; } if (loud) tell(`${N}: ${names} ${r.high.length > 1 ? 'are' : 'is'} up to ${round(Math.max(...r.high.map(h => h.need)))} mm high with the things in ${r.high.length > 1 ? 'them' : 'it'}. ${enough(u) ? `That needs a drawer of ${u}, not ${d.u}.` : 'That is too high for every drawer.'}`); } w.things = r.bins;
+    });
+    if (L.some(d => d.words)) binsIn(look, L); drawersIn();        // (what is automatic can depend on the size)
     // ---- colors
     function place(t) {            // what is written -> [[scope, key, what]]
       let c = canon(t), what = 'body'; if (/(text|words|writing|letters)$/.test(c)) { what = 'text'; c = c.replace(/(text|words|writing|letters)$/, ''); } else if (/(symbols?|levers?|marks?)$/.test(c)) { what = 'use'; c = c.replace(/(symbols?|levers?|marks?)$/, ''); }
@@ -319,10 +349,12 @@ function Plain({ design, defs, looks, address }) {
     if (st.feetWish) { const w = st.feetWish; delete st.feetWish; const g = Rules.valueOf(design(), st), can = Fit.feetIn(Fit.BEDS[st.bed], g); setP('feet_style', w === 'rubber' ? can ? 'printed' : 'push_in' : w); if (w === 'rubber' && !can) notes.push(`Rubber feet that you push in: ${Rules.feetWhy(g, st.bed)}.`); wanted.set('feet_style', P.feet_style || w); } delete st.feetWish;
     // ---- what works and can be printed
     const asked = { params: Sets.copy(P), told: told.slice() }, nBefore = L.length, changes = Rules.fit(design(), defs(), st), get = Rules.valueOf(design(), st), now = Drawers.list(get), by = new Set(changes.map(c => c.k)), whoBed = st.chosen ? `the ${printerName(st.bed)}` : 'the largest printer in the list';
-    const plainChanges = changes.filter(c => !(c.k === 'num_drawers')).map(c => c.t), big = ['grid_width', 'grid_depth'].some(k => by.has(k)), lim = Fit.limits(Fit.BEDS[st.bed], get);
+    const plainChanges = changes.filter(c => !(c.k === 'num_drawers') && !(c.k === 'drawer_things' && L.some(d => d.words))).map(c => c.t), big = ['grid_width', 'grid_depth'].some(k => by.has(k)), lim = Fit.limits(Fit.BEDS[st.bed], get);
     if (plainChanges.length) tell(`Changed to fit: ${[...new Set(plainChanges)].join(', ')}.${!big ? '' : Drawers.thin(now) ? ` With thin drawers, a cabinet for ${whoBed} that is ${get('grid_width')} wide can be ${lim.depth} deep.` : ` Cabinets for ${whoBed} are up to ${lim.width} wide and ${lim.depth} deep. For more room, use several cabinets.`}`);
     if (now.length < nBefore) { const gone = L.slice(now.length).map(d => d.text).filter(Boolean); tell(`Too tall for ${whoBed}: only ${now.length} of ${nBefore} drawers fit${gone.length ? `. Left out: ${gone.map(q).join(', ')}` : ''}. Put the others into a second cabinet.`); }
     now.forEach((d, i) => { const w = L[i], f = Paint.front(i); for (const [what, c] of [['body', w.color], ['text', w.ink]]) if (c) (st.paint.piece[f] = st.paint.piece[f] || {})[what] = c; });
+    if (L.some(d => d.words)) { binsIn(get, now, true); P.drawer_things = now.slice(0, 1 + now.findLastIndex((_, i) => L[i].things && L[i].things.length)).map((_, i) => L[i].things || []); if (!P.drawer_things.length) delete P.drawer_things; }
+    if (inOwn && P.only_bins) { const r = binsOf(inOwn, get, 0, null, 'Bins', true); P.own_drawer_things = r.bins; if (own1 && own1.height) for (const b of r.bins) { const s = Things.look(b, Things.drawer(get, 0), get('bin_label_style')), h = Math.max(s.high, s.top); if (h > own1.height + 0.05) tell(`Bins: ${q(Things.title(b))} is ${round(h)} mm high with the things in it. The drawer has ${round(own1.height)} mm.`); } }
     // what was asked for and is not so in the end, and is not said yet
     const say = (k, v) => { const p = def(k), o = Labels.of(p).opts; return typeof v === 'boolean' ? v ? 'yes' : 'no' : p.options ? nice((o.o || {})[v] || v) : /things$/.test(k) ? many((k === 'drawer_things' ? v.flat() : v).length, 'bin') : Array.isArray(v) ? v.join(', ') : String(v); };
     for (const [k, v] of wanted) if (!by.has(k) && !same(get(k), v) && !(k === 'simple_drawer_build' && !now.some(d => d.made))) tell(`${label(k)}: ${say(k, get(k))} instead of ${say(k, v)}.`);
@@ -335,7 +367,7 @@ function Plain({ design, defs, looks, address }) {
         if (!A.bottom) hint(i, `lanes for ${BOTTOM_NAMES[d.bottom]}, up to ${Bottoms.LANES[d.bottom].d} mm thick.`); }
       else {
         if (A.pull && A.pull !== d.wish && !by.has('handle_style') && !by.has('handle_style_each')) tell(`${N}: ${HANDLE_NAMES[d.wish]} handle instead of ${HANDLE_NAMES[A.pull]}.`); if (A.pull && A.pull !== 'original' && d.wish === A.pull && d.pull !== A.pull) tell(`${N}: a drawer in one piece has the standard handle.`);
-        if (A.layout && !same(d.layout, A.layout)) tell(`${N}: compartments ${layoutText(d.layout.length ? d.layout : Bottoms.usual(get('grid_width'), get('grid_depth')))} instead of ${layoutText(A.layout)}. Each needs at least ${Bottoms.MIN} mm.`);
+        if (A.layout && A.bottom === 'dividers' && !same(d.layout, A.layout)) tell(`${N}: compartments ${layoutText(d.layout.length ? d.layout : Bottoms.usual(get('grid_width'), get('grid_depth')))} instead of ${layoutText(A.layout)}. Each needs at least ${Bottoms.MIN} mm.`);
       }
     });
     if (st.use === 'carry') { const off = [get('grid_width') < 4 && get('drawer_lock') === 'none' && !wanted.has('drawer_lock') ? 'the lock' : '', (get('grid_width') < 4 || get('grid_depth') < 4) && !get('carry_handle') && !wanted.has('carry_handle') ? 'the carry handle' : ''].filter(Boolean); if (off.length) tell(`A carry case without ${off.join(' and ')}: ${off.length > 1 ? 'they need' : 'it needs'} a width ${off.join().includes('carry') ? 'and a depth ' : ''}of 4 or more.`); }
@@ -358,14 +390,30 @@ function Plain({ design, defs, looks, address }) {
     if (W.has('space')) { space = sizes(W.get('space')); if (!space) tell(`Space: ${q(W.get('space'))} was not understood. Write width x depth x height, like 850x400x600mm.`); }
     if (W.has('match')) { const y = yes(W.get('match')); if (y === undefined) tell(`Match: ${q(W.get('match'))} is not possible. Write yes or no.`); else match = match || y; }
     const several = R.cabs.length > 1 || W.has('stacks'), one = (c, title, lists) => { const x = cabinet(lists, title), pre = several ? `${x.st.name || title}: ` : ''; for (const t of x.told) tell(pre + t); for (const t of x.notes) notes.push(pre + t); return { st: x.st, who: x.who, name: x.st.name }; };
-    if (!several) { const c = one(null, R.cabs.length ? R.cabs[0].ref : '', R.cabs.length ? [R.shared, R.cabs[0].list] : [R.shared]); return { set: null, cabs: [c], told, notes, space }; }
+    if (!several) { for (const l of [R.shared, ...R.cabs.map(c => c.list)]) for (let i = l.length - 1; i >= 0; i--) { const w = key(canon(l[i][0])); if (w && w.k === 'like') { l.splice(i, 1); tell('Like: there is no other cabinet here, so it was left out.'); } }
+      const c = one(null, R.cabs.length ? R.cabs[0].ref : '', R.cabs.length ? [R.shared, R.cabs[0].list] : [R.shared]); return { set: null, cabs: [c], told, notes, space }; }
     // before the first cabinet: the name of the whole, and what counts for all
     const isName = x => { const w = key(canon(x[0])); return w && w.k === 'name'; }, name = (R.shared.find(isName) || [])[1], shared = R.shared.filter(x => !isName(x));
     if (!R.cabs.length) R.cabs.push({ ref: typeof name === 'string' ? flat(name) : 'Cabinet', list: [] });
     // a printer or a maker that only one of them names is everybody's
     for (const w of ['printer', 'by']) { const is = x => { const k = key(canon(x[0])); return k && k.k === w; }; if (!shared.some(is)) { const l = R.cabs.flatMap(c => c.list.filter(is)); if (l.length && new Set(l.map(x => JSON.stringify(x[1]))).size === 1) shared.push(l[0]); } }
     if (R.cabs.length > Sets.MOST.designs) { tell(`An arrangement holds up to ${Sets.MOST.designs} different cabinets. The others were left out.`); R.cabs.length = Sets.MOST.designs; }
-    const seen = new Set(), cabs = R.cabs.map((c, i) => { let ref = Design.plainText(flat(String(c.ref || ''))) || `Cabinet ${i + 1}`; if (seen.has(canon(ref))) { tell(`Two cabinets are called ${q(ref)}. Give each its own name, and write a name twice under stacks for two of the same.`); ref = `${ref} ${i + 1}`; } seen.add(canon(ref)); return { ref, ...one(c, ref, [shared, c.list]) }; });
+    // like=Screws: all settings of that one, and then its own. Its own drawers replace the others; its colors are added to the others
+    const about = (x, k) => { const w = key(canon(x[0])); return !!w && w.k === k; }, nameOf = c => flat(String(c.ref || '')) || `Cabinet ${R.cabs.indexOf(c) + 1}`, called = c => canon(nameOf(c)), base = c => (c.list.filter(x => about(x, 'like')).pop() || [])[1];
+    if (shared.some(x => about(x, 'like'))) { tell('Like: write it after a cabinet, with the name of another one.'); shared.splice(0, shared.length, ...shared.filter(x => !about(x, 'like'))); }
+    const chain = c => {
+      const lists = [], been = new Set([c]); let drawers = false;
+      for (let x = c; x;) {
+        let own = x.list.filter(e => !about(e, 'like') && (x === c || !about(e, 'name'))); if (drawers) own = own.filter(e => !about(e, 'drawers')); drawers = drawers || own.some(e => about(e, 'drawers')); lists.unshift(own);
+        const b = base(x); if (b === undefined || b === null) break; const w = canon(flat(String(b))); let y = R.cabs.find(z => called(z) === w);
+        if (!y) { const n = close(w, R.cabs.filter(z => z !== x).map(nameOf)); if (n.sure) { y = R.cabs.find(z => nameOf(z) === n.sure); tell(`Like: ${q(b)} was read as ${q(n.sure)}.`); } }
+        if (!y) tell(`Like: there is no cabinet called ${q(b)}, so ${q(nameOf(c))} has only its own settings.`); else if (been.has(y)) { tell(`Like: ${q(nameOf(c))} goes round in a circle, so it stops at ${q(nameOf(x))}.`); y = null; }
+        been.add(y); x = y;
+      }
+      const is = e => about(e, 'colors'), C = lists.flat().filter(is).map(([, v]) => { if (obj(v)) return Object.entries(v); const l = parts(String(v), ',').map(x => { const [a, ...r] = parts(x, ':'); return r.length ? [a, r.join(':')] : ['all', a]; }); return l.length > 1 && l.some(x => x[0] === 'all') ? null : l; });
+      return lists.length > 1 && C.length > 1 && !C.includes(null) ? [...lists.map(l => l.filter(e => !is(e))), [['colors', Object.fromEntries(C.flat())]]] : lists;
+    };
+    const seen = new Set(), cabs = R.cabs.map((c, i) => { let ref = Design.plainText(flat(String(c.ref || ''))) || `Cabinet ${i + 1}`; if (seen.has(canon(ref))) { tell(`Two cabinets are called ${q(ref)}. Give each its own name, and write a name twice under stacks for two of the same.`); ref = `${ref} ${i + 1}`; } seen.add(canon(ref)); return { ref, ...one(c, ref, [shared, ...chain(c)]) }; });
     const find1 = (t, quiet) => { const c = canon(flat(String(t))), i = cabs.findIndex(x => canon(x.ref) === c); if (i >= 0) return i; const j = cabs.findIndex(x => canon(x.name) === c); if (j >= 0) return j; const n = quiet ? {} : close(c, cabs.map(x => x.ref)); if (n.sure) { tell(`Stacks: ${q(t)} was read as ${q(n.sure)}.`); return cabs.findIndex(x => x.ref === n.sure); } return -1; };
     let cols = [];
     if (W.has('stacks')) {
@@ -438,10 +486,13 @@ function Plain({ design, defs, looks, address }) {
     if (c.name && !bare) o.name = c.name; if (c.who) o.by = c.who; if (st.chosen) o.printer = printerName(st.bed).split(' / ').pop(); if (st.use !== 'workshop') o.use = st.use; if (st.load !== 'medium') o.weight = nice(st.load); o.width = get('grid_width'); o.depth = get('grid_depth');
     const base = 'handle_style' in P ? P.handle_style : undefined, auto = design().look(st, true)('handle_style'); const usual = base ?? auto; if (base !== undefined || st.use === 'carry') o.handle = HANDLE_NAMES[usual];
     o.drawers = L.map((d, k) => { const x = { height: d.type === 'thin' ? 'thin' : d.type === 'slim' ? 'slim' : d.u }, f = q0.piece[Paint.front(k)] || {}; if (d.text) x.label = d.text; if (d.bottom !== (d.type === 'bins' ? 'gridfinity' : laneOf(d.text, d.type === 'thin') || 'pencils')) x.bottom = d.bottom === 'dividers' ? d.layout.length ? layoutText(d.layout) : 'compartments' : BOTTOM_NAMES[d.bottom];
-      if (d.type !== 'slim' && d.slides !== (d.type === 'thin' ? 'simple' : 'sliders')) x.sliders = d.slides === 'sliders'; if (d.type === 'bins' && d.pull !== usual) x.handle = HANDLE_NAMES[d.pull]; if (f.body) x.color = colorName(f.body); if (f.text) x.text_color = colorName(f.text); return Object.keys(x).length === 1 ? x.height : x; });
+      if (d.type !== 'slim' && d.slides !== (d.type === 'thin' ? 'simple' : 'sliders')) x.sliders = d.slides === 'sliders'; if (d.type === 'bins' && d.pull !== usual) x.handle = HANDLE_NAMES[d.pull]; if (f.body) x.color = colorName(f.body); if (f.text) x.text_color = colorName(f.text); if (d.things.length) x.bins = BinWords.say(d.things, Things.drawer(get, k, d), get('bin_label_style')); return Object.keys(x).length === 1 ? x.height : x; });
     for (const [k, n] of [['drawer_lock', 'lock'], ['carry_handle', 'carry_handle'], ['covered_drawers', 'covered'], ['safe_edges', 'rounded'], ['label_holder', 'labels']]) if (k in P) { o[n] = k === 'drawer_lock' ? P[k] !== 'none' : P[k]; done.push(k); }
     if (st.use === 'carry') { if (!('lock' in o) && get('drawer_lock') === 'none') o.lock = false; if (!('carry_handle' in o) && !get('carry_handle')) o.carry_handle = false; }
-    if (st.join) o.joining_keys = true;
+    if (st.join) o.joining_keys = true; done.push('drawer_things');
+    if (get('only_bins')) {      // (the cabinet that is not made is only said if it is another one than the first)
+      const usual = design().look({ ...st, params: { only_bins: true } }); for (const [k, n] of [['grid_width', 'width'], ['grid_depth', 'depth']]) if (get(k) === usual(k)) delete o[n]; if (same(o.drawers, [6, 6, 6])) delete o.drawers;
+      o.own_drawer = `${get('own_drawer_width')}x${get('own_drawer_depth')}`; if (get('own_drawer_things').length) o.bins = BinWords.say(get('own_drawer_things'), Things.drawer(get, 0), get('bin_label_style')); done.push('only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things'); }
     for (const [k, v] of Object.entries(P)) if (!done.includes(k) && def(k) && Labels.of(def(k)).group !== 'view') o[k] = k === 'simple_drawer_build' ? get(k) : v;
     const col = {}, G = { drawer: 'drawers', slider: 'sliders', label: 'labels', lock_bar: 'lock bar', lock_portal: 'lock frame', ch_dowel: 'handle pins', carry_handle: 'carry handle', joining: 'joining keys', all: '' }, g1 = k => G[k] ?? k;
     for (const [w, t] of [['body', ''], ['text', 'text'], ['use', 'symbols']]) for (const [k, v] of Object.entries(q0[w] || {})) col[`${g1(k)} ${t}`.trim()] = colorName(v);
@@ -453,13 +504,22 @@ function Plain({ design, defs, looks, address }) {
     if (!r.set) return writeOne(r.cabs[0]); const o = r.set.name ? { name: r.set.name } : {}, names = [], used = new Map();
     const C = r.cabs.map((c, i) => { let n = c.name || `Cabinet ${i + 1}`; while (names.some(x => canon(x) === canon(n))) { const k = (used.get(c.name) || 1) + 1; used.set(c.name, k); n = `${c.name} ${k}`; } names.push(n); const x = writeOne(c, true); return n === c.name ? x : { name: c.name, ...x }; });
     for (const k of ['by', 'printer', 'use', 'weight', 'width', 'depth', 'handle', 'colors']) if (C.length > 1 && C.every(c => k in c && same(c[k], C[0][k]))) { o[k] = C[0][k]; for (const c of C) delete c[k]; }
-    o.cabinets = Object.fromEntries(C.map((c, i) => [names[i], c])); o.stacks = r.set.cols.map(c => c.map(i => names[i])); return o;
+    // like: the one before that spares the most. It gives all its settings, so it must have none that this one does not have
+    const long = x => text(x).length, brief = C.map((c, i) => {
+      let best = c; for (let j = 0; j < i; j++) {
+        const b = C[j], x = { ...(c.name ? { name: c.name } : {}), like: names[j] }; if (Object.keys(b).some(k => k !== 'name' && !(k in c)) || (b.colors && Object.keys(b.colors).some(k => !(k in c.colors)))) continue;
+        for (const [k, v] of Object.entries(c)) if (k === 'colors' && b.colors) { const l = Object.entries(v).filter(([g, f]) => b.colors[g] !== f); if (l.length) x.colors = Object.fromEntries(l); } else if (k !== 'name' && !same(v, b[k])) x[k] = v;
+        if (long(x) + 8 < long(best)) best = x;
+      } return best;
+    });
+    o.cabinets = Object.fromEntries(brief.map((c, i) => [names[i], c])); o.stacks = r.set.cols.map(c => c.map(i => names[i])); return o;
   }
   // plain settings as the part of a link behind the #. (With one separator that is not encoded, the encoded ones are part of the names: that is what single ; and : at the end are for)
   function text(o) {
     const esc = t => encodeURIComponent(String(t)).replace(/%20/g, '+').replace(/[!'()*~]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()), val = v => v === true ? 'yes' : v === false ? 'no' : Array.isArray(v) && v.some(Array.isArray) ? esc(JSON.stringify(v)) : Array.isArray(v) ? v.map(esc).join(',') : esc(v);
-    const dr = d => { if (!obj(d)) return esc(d); const x = [esc(d.height ?? 6), esc(d.label || '')]; if (d.bottom !== undefined) x.push(esc(typeof d.bottom === 'string' ? d.bottom : layoutText(layout(d.bottom) || [1, 1, '']))); if (d.sliders !== undefined) x.push(d.sliders ? 'sliders' : 'no+sliders'); if (d.handle) x.push(`handle=${esc(d.handle)}`); if (d.color) x.push(`color=${esc(d.color)}`); if (d.text_color) x.push(`text+color=${esc(d.text_color)}`); while (x[x.length - 1] === '') x.pop(); return x.join(':'); };
-    const pair = ([k, v]) => { if (k === 'drawers') { if (!Array.isArray(v)) return `drawers=${val(v)}`; const l = v.map(dr); return `drawers=${l.join(',')}${l.length === 1 && !l[0].includes(':') ? ':' : ''}`; } if (k === 'colors' && obj(v)) return `colors=${Object.entries(v).map(([a, b]) => `${esc(a)}:${esc(b)}`).join(',')}`; return `${k}=${val(v)}`; };
+    const bin = b => typeof b === 'string' ? esc(b).replace(/%3D/g, '=').replace(/%2A/g, '*') : esc(JSON.stringify(b));       // (= and * can stay)
+    const dr = d => { if (!obj(d)) return esc(d); const x = [esc(d.height ?? 6), esc(d.label || '')]; if (d.bottom !== undefined) x.push(esc(typeof d.bottom === 'string' ? d.bottom : layoutText(layout(d.bottom) || [1, 1, '']))); if (d.sliders !== undefined) x.push(d.sliders ? 'sliders' : 'no+sliders'); if (d.handle) x.push(`handle=${esc(d.handle)}`); if (d.color) x.push(`color=${esc(d.color)}`); if (d.text_color) x.push(`text+color=${esc(d.text_color)}`); if (d.bins) x.push(...d.bins.map(b => (typeof b === 'string' && get0(BOTTOMS, canon(b)) ? 'bins=' : '') + bin(b))); while (x[x.length - 1] === '') x.pop(); return x.join(':'); };
+    const pair = ([k, v]) => { if (k === 'drawers') { if (!Array.isArray(v)) return `drawers=${val(v)}`; const l = v.map(dr); return `drawers=${l.join(',')}${l.length === 1 && !l[0].includes(':') ? ':' : ''}`; } if (k === 'colors' && obj(v)) return `colors=${Object.entries(v).map(([a, b]) => `${esc(a)}:${esc(b)}`).join(',')}`; if (k === 'bins') { const l = v.map(bin); return `bins=${v.every(b => typeof b === 'string') && (l.length > 1 || !/%(2C|3A|3B)/.test(l[0])) ? l.join(',') : esc(JSON.stringify(v))}`; } return `${k}=${val(v)}`; };
     const { cabinets, stacks, ...rest } = o, out = Object.entries(rest).map(pair); if (cabinets) for (const [n, c] of Object.entries(cabinets)) out.push(`cabinet=${esc(n)}`, ...Object.entries(c).map(pair)); if (stacks) out.push(`stacks=${stacks.map(c => c.map(esc).join(',')).join(';')}${stacks.length === 1 && stacks[0].length === 1 ? ';' : ''}`); return out.join('&');
   }
 

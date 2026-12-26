@@ -1,4 +1,4 @@
-// Opens the configurator in headless Chrome, waits for the first cabinet built by the OpenSCAD engine, and stops with an error if none comes.
+// Opens the configurator in headless Chrome, waits for the first cabinet built by the OpenSCAD engine, and stops with an error if none comes. Then it opens links by the newest rules, which the page has to load first.
 //   node configurator/tests/open_page.js [picture.jpg] [preset id] [width] [height]      (preset ids: presets.json; run build.sh first)
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
@@ -39,9 +39,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       await send('Page.reload'); await wait(1000); said = await built();
     }
     await wait(1500);
+    // the newest rules for links (linkmodel.js: load): not there at first; without them a clear word; with them links open, and what goes out is as short as here
+    const L = require('../linkmodel.js'), S = require('../sharecode.js'), last = L.EPOCHS.length - 1, lists = require('./link_designs.json'), set = lists.sets[1], of = c => S.decode(c), ask = async (hash, want) => { await run(`document.getElementById('incoming').close()`); await wait(300); await run(`(location.hash = ${JSON.stringify(hash)}, 0)`); let t = ''; for (let i = 0; i < 40; i++) { await wait(250); t = String(await run(`document.getElementById('incoming').open ? document.getElementById('in-title').textContent + ' / ' + document.getElementById('in-size').textContent : ''`)); if (t.includes(want)) return; } throw new Error(`the link ${hash.slice(0, 30)}... says “${t}”, not “${want}”`); };
+    const one = L.encode(of(lists.opened[0]), last), all = L.encodeSet({ ...set, cabs: set.cabs.map(of) }, last), named = L.encode({ ...of(lists.opened[1]), name: 'Zebra box' }, last);
+    if (await run('!!window.LinkRefs || !!window.LinkWords')) throw new Error('the newest rules for links were loaded before a link needed them');
+    await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*linkwords.js*'] }); await ask('#d-' + named, 'did not load'); await send('Network.setBlockedURLs', { urls: [] });
+    await ask('#d-' + named, 'Zebra box'); await ask('#s-' + all, set.name); await ask('#' + L.toDigits(all), set.name); await ask('#s-' + all.slice(0, -1), 'damaged');
+    const binned = require('./short_links.json').filter(x => x.opens.design && /drawer_things/.test(JSON.stringify(x.opens))).pop(); await ask('#d-' + L.encode({ ...binned.opens.design, name: 'Zebra bins' }, last), 'Zebra bins'); await ask('#printer=H2D&width=5&depth=6&name=Zebra+words&drawers=8:Kitchen:cutlery:fill', 'Zebra words');
+    if (await run(`ShareCode.encode(ShareCode.decode(${JSON.stringify(one)}))`) !== S.encode(of(lists.opened[0]))) throw new Error('the page writes another link than node');
+    await run(`document.getElementById('incoming').close()`);
     if (picture) fs.writeFileSync(picture, Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 })).data, 'base64'));
     if (errors.length) throw new Error('errors in the page:\n' + errors.join('\n'));
-    console.log('page opened: ' + said);
+    console.log('page opened: ' + said + '; links by the newest rules open');
   } catch (e) { failed = e.message; } finally {
     chrome.kill(); server.close(); await wait(500); fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }

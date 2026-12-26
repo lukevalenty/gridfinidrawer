@@ -6,7 +6,7 @@
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Bins = node ? require('./bins.js') : root.Bins, L = node ? require('./bins_layout.js') : root.BinsLayout;
 const MOST = 14, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), find = (P, k) => { const i = P.findIndex(x => x[0] === k); return i < 0 ? undefined : P[i][1]; };      // MOST: squares of a drawer of your own; MANY: bins in one drawer
-// ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list
+// ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list. COMMON never grows: links of version 1 count KEYS from its end. An answer for all kinds goes to the end of each list in KEYS
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join'], parts: ['nx', 'ny', 'round'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
@@ -136,10 +136,27 @@ function groups(Ls) {
   return [...m.values()];
 }
 
-// ---- in a link (sharecode.js): w its writer, r its reader. NEVER CHANGE THESE; a new way gets a new kind of value. From the general to the particular: the kind, one of its ready sets (Bins.KINDS: sets,
-// by their place: never change or reorder one, only add), then only the answers that are different; a bin like the one before it, and one right beside it, take almost nothing.
+// ---- in a link (sharecode.js): w its writer, r its reader. NEVER CHANGE THESE; a new way gets a new kind of value. From the general to the particular: the kind, one of its ready sets
+// as they were on 2026-12-26 (SAID, frozen), then only the answers that are different; a bin like the one before it, and one right beside it, take almost nothing.
 const COLS = 16, whole = v => Number.isInteger(v) && v >= 0;
-const setsOf = kind => { const S = Bins.KINDS[kind].sets; return Object.keys(S).map(n => answers(kind, Bins.pairs(S[n]))); };
+// What links call the ready sets. FROZEN, also for linkrefs.js: never change or reorder one, only add at the end of a list. The sets people pick from (Bins.KINDS) are free to change:
+// a set that is not here any more as it is now takes a few signs more, and links that are out keep the sizes they were made with.
+const SAID = {
+  plain: [[["nx",1],["ny",1]],[["nx",2],["ny",1]],[["nx",2],["ny",2]],[["nx",3],["ny",2]]],
+  parts: [[["nx",2],["ny",2]],[["nx",3],["ny",2]],[["nx",1],["ny",1]]],
+  lanes: [[["items",[["knife|Knives",6,230,22,10,4],["fork|Forks",6,205,28,18,5],["spoon|Spoons",6,210,45,22,5]]]],[["items",[["knife|Knives",6,230,22,10,4],["fork|Forks",6,205,28,18,5],["spoon|Spoons",6,210,45,22,5],["Tea",6,150,33,18,5],["Cake",6,152,24,16,4]]]],[["items",[["Spatulas",2,310,60,25,10],["Tongs",1,275,40,32,0],["Peelers",2,185,32,25,12]]]],[["items",[["scissors|Big",1,220,95,17,0],["Small",2,155,58,11,10]]]]],
+  tools: [[["count",5],["handle",34],["length",220],["shortest",180]],[["count",6],["handle",10],["length",140],["shortest",120],["shaft",4]],[["count",4],["handle",21],["length",200],["shortest",160],["way","edge"],["high",55]]],
+  wrenches: [[["sizes",[19,17,15,14,13,12,11,10,9,8]]],[["sizes",[17,14,13,12,10,8]]],[["sizes",[["3/4",230,42,27.5,11.5,16,7],["11/16",210,40,26,11.5,15,6.5],["5/8",182,35,23,10,14,6],["9/16",167,29,20,8.5,12,5.5],["1/2",160,26,19,8.5,11,5.5],["7/16",135,24.5,17,8,10,5],["3/8",125,22,15,7,9,4.5],["1/4",105,16,10,6,7,3.5]]]],[["sizes",[["10\"",258,72,30,16,26,12],["8\"",208,59,25,13.5,22,10],["6\"",158,47,20,12,18,9]]],["way","flat"]]],
+  knives: [[["count",4],["handle",21],["length",310],["blade",50],["shortest",190]],[["count",5],["handle",13],["length",220],["blade",25],["shortest",185]],[["count",6],["handle",14],["length",245],["blade",27],["shortest",225]]],
+  hexkeys: [[["sizes",[8,6,5,4,3,2.5,2,1.5]]],[["sizes",[10,8,6,5,4,3,2.5,2,1.5]]],[["sizes",[6,5,4,3,2.5,2]]]],
+  grooves: [[["sizes",[10,9,8,7,6,5,4,3,2,1]]],[["sizes",[8,7,6,5,4,3,2]]],[["sizes",[]],["count",8],["d",11],["length",150]],[["sizes",[]],["count",8],["d",18.5],["length",142]],[["sizes",[]],["count",8],["d",9],["length",200]]],
+  sizes: [[["drive",0.25],["sizes",[4,5,5.5,6,7,8,9,10,11,12,13]]],[["drive",0.375],["sizes",[8,10,11,12,13,14,15,16,17,18,19]]],[["drive",0.5],["sizes",[10,12,13,14,15,17,19,21,22,24]]]],
+  rounds: [[["labels",["battery|AA"]],["d",14.5],["high",50.5],["count",12],["sides",0]],[["labels",["battery|AAA"]],["d",10.5],["high",44.5],["count",12],["sides",0]],[["labels",["screwdriver|Bits"]],["d",6.6],["high",25],["count",20],["sides",6],["gap",4]],[["labels",["jar|Spices"]],["d",45],["high",114],["count",3],["sides",0],["way","lie"]],[["d",34],["high",105],["count",6],["sides",0]],[["d",30],["high",82],["count",6],["sides",0]],[["d",25],["high",83],["count",6],["sides",0]],[["d",21.5],["high",76],["count",8],["sides",0]],[["d",20],["high",56],["count",9],["sides",0]],[["d",27],["high",95],["count",4],["sides",0]]],
+  upright: [[["wide",66],["high",91],["thick",20],["count",4]],[["wide",86],["high",54],["thick",8],["count",4]],[["labels",["SD"]],["wide",24],["high",32],["thick",2.1],["count",10]],[["labels",["CR2032"]],["wide",20],["high",20],["thick",3.2],["count",10]],[["wide",73],["high",85],["thick",25],["count",4]],[["wide",76],["high",76],["thick",20],["count",4]]],
+  rolls: [[["d",53],["wide",19],["count",3]],[["d",42],["wide",15],["count",8]],[["d",70],["wide",19],["count",4]]],
+  trace: [[["shapes",[["rect",60,40,12],["round",30,10]]]],[["shapes",[["profile",[[0,30],[80,30],[100,12],[170,12]],14]]]]],
+};
+const setsOf = kind => SAID[kind] || [];
 function putV(w, v, base) {
   if (base !== undefined && same(v, base)) return w.put(0, 8);
   if (whole(v)) { w.put(1, 8); return w.num(v, 32); }
@@ -188,8 +205,8 @@ const getThings = r => Array.from({ length: r.count(8, 30) }, () => {
     return was = q;
   });
 });
-const fitsThings = v => Array.isArray(v) && v.length < 30 && v.every(l => Array.isArray(l) && l.length <= MANY && l.every(q => same(bin(q), q)));
+const fitsThings = v => Array.isArray(v) && v.length < 30 && v.every(l => Array.isArray(l) && l.length <= MANY && l.every(q => q && same(bin(q), q)));
 
-const api = { MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, drawer, look, least, groups, spots, worded, putThings, getThings, fitsThings };
+const api = { MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, least, groups, spots, worded, putThings, getThings, fitsThings };
 if (node) module.exports = api; else root.Things = api;
 })(typeof self !== 'undefined' ? self : this);

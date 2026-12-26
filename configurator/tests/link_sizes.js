@@ -7,8 +7,8 @@ const entropy = steps => steps.reduce((a, [, w, all]) => a + Math.log2(all / w),
 const mean = l => (l.reduce((a, b) => a + b, 0) / l.length).toFixed(1), line = (name, l) => console.log(name.padEnd(34) + l.map(x => String(x).padStart(9)).join(''));
 const sizes = (d, kind = 'd') => {
   let old, now, steps;
-  if (kind === 'd') { old = S.first(d); now = S.encode(d); steps = L.put(L.complete(d)).steps; }
-  else { const D36 = '0123456789abcdefghijklmnopqrstuvwxyz', order = [...new Set(d.cols.flat())]; old = ['1', d.cols.map(c => c.map(i => D36[i]).join('')).join('_'), Buffer.from(d.name).toString('base64').replace(/=/g, ''), ...d.cabs.map(S.first), 'sum'].join('-'); now = L.encodeSet(d); steps = L.put({ ...d, plugs: false, cols: d.cols.map(c => c.map(i => order.indexOf(i))), cabs: order.map(i => L.complete(d.cabs[i])) }, true).steps; }
+  if (kind === 'd') { old = S.first(d); now = S.encode(d); steps = L.put(L.complete(d))[0].steps; }
+  else { const D36 = '0123456789abcdefghijklmnopqrstuvwxyz', order = [...new Set(d.cols.flat())]; old = ['1', d.cols.map(c => c.map(i => D36[i]).join('')).join('_'), Buffer.from(d.name).toString('base64').replace(/=/g, ''), ...d.cabs.map(S.first), 'sum'].join('-'); now = L.encodeSet(d); steps = L.put({ ...d, plugs: false, cols: d.cols.map(c => c.map(i => order.indexOf(i))), cabs: order.map(i => L.complete(d.cabs[i])) }, true)[0].steps; }
   return [old.length, now.length, entropy(steps).toFixed(1), qr(`${PAGE}#${kind}-${old}`), qr(`${PAGE}#${kind}-${now}`), qr(PAGE + '#' + L.toDigits(now))];
 };
 line('', ['before', 'now', 'entropy', 'QR before', 'QR now', 'QR digits']);

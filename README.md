@@ -134,7 +134,7 @@ ln -s ~/gridfinidrawer/skills/organize-from-photos ~/.claude/skills/
 
 ## Share links
 
-A share link holds the whole design as a short code after the `#`. Nothing is stored on a server. Links that people have sent must keep opening as the same design, so the tables in `configurator/sharecode.js` may only grow at the end. `configurator/tests/old_links.js` opens a set of older links on every build and stops the build if one has changed.
+A share link holds the whole design as a short code after the `#`. Nothing is stored on a server. Cabinets that are alike share what they have in common, so a link to a whole wall stays short. Links that people have sent must keep opening as the same design, so the tables in `configurator/sharecode.js` may only grow at the end. `configurator/tests/old_links.js` opens a set of older links on every build and stops the build if one has changed.
 
 The first part of a link is the address the page was opened at. A host that hides its public address can set `ADDRESS` in `configurator/host.js`.
 

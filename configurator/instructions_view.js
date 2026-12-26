@@ -16,7 +16,7 @@ let d, kit, plan, pic, at = 0, run = 0, frame = 0, L = null, base = null, view =
 const canvas = $('ht-canvas'), g = canvas.getContext('2d'), screens = () => 1 + plan.steps.length, step = () => plan.steps[at - 1];
 
 async function open() {
-  if (!box.open) box.showModal();
+  if (!box.open) box.showModal(); root.LinkModel.load();
   const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = G.state.name || 'How to put it together';
   for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again', 'ht-report']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;

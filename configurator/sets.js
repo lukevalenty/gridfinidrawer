@@ -29,7 +29,7 @@ const badOf = b => b.issues.filter(i => i.level === 'bad').length;
 
 function Sets(design, looks) {
   const read = o => { try { return design().read(o); } catch (_) { return null; } }, bare = st => { const { preset, name, ...o } = design().write(st); return o; };
-  const codeOf = c => { const st = read({ ...c.state, name: '' }); return st ? ShareCode.encode(design().forLink(st, '')) : ''; };
+  const codeOf = c => { const st = read({ ...c.state, name: '' }); return st ? ShareCode.same(design().forLink(st, '')) : ''; };
   // the cabinets as settings
   const known = new Map();             // a state's text -> {st, get, size, code}
   function facts(c) {
@@ -74,8 +74,9 @@ function Sets(design, looks) {
   const b64 = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '.').replace(/\//g, '~').replace(/=/g, ''), un64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\./g, '+').replace(/~/g, '/')), c => c.charCodeAt(0)));
   // Version 2 (linkmodel.js): #s-<code>, one code for all of it. Version 1 stays for what it cannot say
   const Short = () => node ? require('./linkmodel.js') : root.LinkModel, linked = s => s.cabs.map(c => design().forLink(read({ ...c.state, name: c.name }), c.who));
-  function encode(s) {
-    try { return Short().encodeSet({ name: s.name, plugs: s.plugs === true, cols: s.cols, cabs: linked(s) }); } catch (_) { /* version 1 */ }
+  // epoch: only by these rules (0: always the same code for the same arrangement)
+  function encode(s, epoch) {
+    try { return Short().encodeSet({ name: s.name, plugs: s.plugs === true, cols: s.cols, cabs: linked(s) }, epoch); } catch (_) { /* version 1 */ }
     const body = [s.cols.map(c => c.map(i => D36[i]).join('')).join('_'), b64(s.name), ...s.cabs.map(c => ShareCode.encode(design().forLink(read({ ...c.state, name: c.name }), c.who)))].join('-');
     return `1-${body}-${sumOf(body)}`;
   }

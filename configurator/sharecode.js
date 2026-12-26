@@ -347,7 +347,9 @@ function writer() {
     put(4, 5); num(b.length, 16); for (const x of b) put(x, 256);
     return undefined;
   }
-  return { put, num, text, done() { let n = 0n; for (let i = steps.length - 1; i >= 0; i--) n = n * BigInt(steps[i][1]) + BigInt(steps[i][0]); return n; } };
+  // (folded in halves: quick for long ones too)
+  const fold = (a, b) => { if (b - a > 24) { const m = (a + b) >> 1, [n, r] = fold(a, m), [o, q] = fold(m, b); return [n + r * o, r * q]; } let n = 0n, r = 1n; for (let i = b - 1; i >= a; i--) { const R = BigInt(steps[i][1]); n = n * R + BigInt(steps[i][0]); r *= R; } return [n, r]; };
+  return { put, num, text, steps, done: () => fold(0, steps.length)[0] };
 }
 function reader(n) {
   const get = r => { const R = BigInt(r), v = Number(n % R); n /= R; return v; };
@@ -416,7 +418,7 @@ const NAMED = 100000, ELSEWHERE = 100001;       // instead of a filament's index
 const check = s => { let h = 7; for (const c of s) h = (h * 131 + c.charCodeAt(0)) % 3844; return B62[Math.floor(h / 62)] + B62[h % 62]; };
 
 // design: a design object (design.js) with who: { v, defaults, auto, name, who, use, load, bed (a printer's key in fit.js, or null: not chosen), join, params: {setting: value}, paint: {body, text, piece} (paint.js) }
-function first(d) {
+function said(d) {
   const w = writer(), at = (t, v) => Math.max(0, t.indexOf(v));
   const brand = Math.max(0, BRANDS.findIndex(x => x[1].includes(d.bed)));      // the printer's, and that of most filaments
   w.num(brand, 4); w.num(d.bed ? BRANDS[brand][1].indexOf(d.bed) + 1 : 0, 24); w.num(at(USES, d.use), 4); w.num(at(LOADS, d.load), 6); w.put(d.join ? 1 : 0, 2);
@@ -446,14 +448,18 @@ function first(d) {
   for (const [k, c] of known) { putIndex(w, PLACES.indexOf(k)); color(c); }
   w.put(0, 16);
   w.num(rest.length, 3); for (const [k, c] of rest) { w.text(k); color(c); }
-  let n = w.done(), s = '';
-  while (n > 0n) { s = B62[Number(n % 62n)] + s; n /= 62n; }
-  s = '1' + (s || '0');
-  return s + check(s);
+  return w;
 }
+const EIGHT = [62n ** 8n], power = k => EIGHT[k] || (EIGHT[k] = power(k - 1) * power(k - 1));        // 62 to the 8, 16, 32 ...
+const digits = (n, k) => { if (k) return digits(n / power(k - 1), k - 1) + digits(n % power(k - 1), k - 1); let v = Number(n), s = ''; for (let i = 0; i < 8; i++) { s = B62[v % 62] + s; v = Math.floor(v / 62); } return s; };
+function first(d) { const n = said(d).done(); let k = 0; while (n >= power(k)) k++; const s = '1' + (digits(n, k).replace(/^0+/, '') || '0'); return s + check(s); }
+// would version 1 write the two the same way? Then they are the same design
+const alike = (a, b) => { const x = said(a).steps, y = said(b).steps; return x.length === y.length && x.every(([v, r], i) => v === y[i][0] && r === y[i][1]); };
 // Version 2 (linkmodel.js) is much shorter. Version 1 stays for the links that are out there, and for a design that version 2 cannot say
 const Short = () => typeof module !== 'undefined' && module.exports ? require('./linkmodel.js') : root.LinkModel;
-function encode(d) { const long = first(d); try { const s = Short().encode(d); return s.length < long.length ? s : long; } catch (_) { return long; } }
+function encode(d, epoch) { const long = first(d); try { const s = Short().encode(d, epoch); return s.length < long.length ? s : long; } catch (_) { return long; } }
+// the same design always has the same code here, whatever comes later: for comparing two, and for what is printed on a back. The links to send are encode()'s: they get shorter with new rules
+const same = d => encode(d, 0);
 // the design again, with nothing checked but the code itself: whoever uses the values has to check them. Throws if the code is damaged.
 function decode(s) {
   if (typeof s === 'string' && /^[2-9A-Za-z]/.test(s)) return Short().take(s).design || bad();
@@ -479,7 +485,7 @@ function decode(s) {
 function find(t) {
   t = Short().fromDigits(t).slice(0, 20000);
   let err = null;
-  const attempt = c => { try { return decode(c); } catch (e) { if (!err || e.message === 'newer') err = e; return null; } };
+  const attempt = c => { try { return decode(c); } catch (e) { if (!err || e.message !== 'damaged') err = e; return null; } };
   for (const m of t.matchAll(/#?\bd-(?=[0-9A-Za-z])/g)) {
     let c = '';                                 // (a mail program may have broken the link into lines)
     for (const part of t.slice(m.index + m[0].length).split(/\s+/).slice(0, 12)) {
@@ -492,6 +498,6 @@ function find(t) {
   if (err) throw err;
   return null;
 }
-const api = { encode, first, decode, find, fits, SETTINGS, PLACES, FILAMENTS, USES, LOADS, BRANDS, WORDS, AUTO, DEFAULTS };
+const api = { encode, same, alike, first, decode, find, fits, SETTINGS, PLACES, FILAMENTS, USES, LOADS, BRANDS, WORDS, AUTO, DEFAULTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ShareCode = api;
 })(typeof self !== 'undefined' ? self : this);

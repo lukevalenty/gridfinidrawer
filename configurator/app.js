@@ -641,7 +641,7 @@ function settings() { return { ...Fit.auto(state, rawValue), ...state.params, [B
 // what the page says about the outside of the back; backSaid: the model's messages of the last picture (what found room)
 let backSaid = null;
 function backNote() { $('backcode').value = value('back_code'); $('backcodenote').textContent = BackCode.hint(value, backSaid, state.paint, state.bed); Experimental.back(value('back_code') !== 'none'); }
-function onBack(st) { return BackCode.extra(valueOf(st), () => ShareCode.encode(D.forLink({ ...st, name: '' }, '')), st.paint, st.bed); }
+function onBack(st) { return BackCode.extra(valueOf(st), () => ShareCode.same(D.forLink({ ...st, name: '' }, '')), st.paint, st.bed); }
 // Bring the size within the printer's reach and say what changed.
 // The value of a setting if these were changed too (nothing is changed yet).
 function ifSet(over) {
