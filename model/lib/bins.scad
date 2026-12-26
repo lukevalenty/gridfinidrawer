@@ -73,7 +73,7 @@ module bn_dip(way, a, b, m, half, low, T) { n = 24; P = concat([[-half, T + 9]],
 function bn_side_end(v) = min(82, max(v[2] + 2, 2 * atan(v[1] / max(v[0], 0.1)) - v[2]));
 function bn_side_high(v) = v[0] * tan(v[1] == 0 ? v[2] : (v[2] + bn_side_end(v)) / 2);
 function bn_side_in(v, t) = t >= bn_side_high(v) ? 0 : v[1] == 0 ? v[0] - t / tan(v[2]) : let (b = bn_side_end(v), r = v[0] / (sin(b) - sin(v[2])), c = cos(v[2]) - t / r) r * (sin(b) - sqrt(max(0, 1 - c * c)));
-module bn_tub(c, z, rc, S, swell, T) { n = is_undef($bn_quick) ? 9 : 4; Z = concat([0], [for (v = S, i = [1 : v[1] == 0 ? 1 : n]) let (h = bn_side_high(v)) h * (v[1] == 0 ? 1 : i / n) * (v[1] == 0 ? 1 : (1 + i / n) / 2)]);
+module bn_tub(c, z, rc, S, swell, T) { n = is_undef($bn_quick) ? 9 : 4; Z = concat([0], [for (v = S, i = [1 : v[1] == 0 ? 1 : n]) let (h = bn_side_high(v)) h * (v[1] == 0 ? 1 : i / n) * (v[1] == 0 ? 1 : i / n)]);
     hull() { for (t = Z) if (z + t < T - 0.02) let (a = [for (v = S) bn_side_in(v, t)]) bn_flat([c[0] + a[0], c[1] + a[1], c[2] - a[2], c[3] - a[3]], rc + swell * min(a), z + t);
         let (a = [for (v = S) bn_side_in(v, T - z)]) bn_flat([c[0] + a[0], c[1] + a[1], c[2] - a[2], c[3] - a[3]], rc, T); }
     bn_mouth(T) polygon(bn_rect(c, rc)); }
@@ -131,7 +131,7 @@ module bn_marked(L, style, what) {
 module bn_light(w, d, L) intersection() {
     for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, -bn_floor]) let (b = bn_out(1, 1), a = 1.2) { hull() { bn_flat(bn_in(b, 2.95 + a), 1, 0.8); bn_flat(bn_in(b, 2.15 + a), 1.8, 1.6); bn_flat(bn_in(b, 2.15 + a), 1.8, 2.6); }
         hull() { bn_flat(bn_in(b, 2.15 + a), 1.8, 2.59); bn_flat(bn_in(b, a), bn_r - a, 4.75); } hull() { bn_flat(bn_in(b, a), bn_r - a, 4.74); bn_flat(bn_in(b, a), bn_r - a, bn_floor + 0.02); } }
-    translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { for (c = L[1]) if (c[0] == "cell") polygon(bn_rect(bn_in(c[1], 1), 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
+    translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { for (c = L[1]) if (c[0] == "cell") polygon(bn_rect(bn_in(c[1], 1), 2)); else if (c[0] == "tub" && c[2] == 0) polygon(bn_rect([c[1][0] + c[4][0][0], c[1][1] + c[4][1][0], c[1][2] - c[4][2][0], c[1][3] - c[4][3][0]], 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
         for (a = L[2]) if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
 
 // ---- the drawers' click-in labels on a bin's ledge: same plates, same fit (lib/labels.scad has to be there). The label slides in from behind, before the things or the next bin are in its way.

@@ -40,7 +40,12 @@ if FIRST == 0:
     e = max(abs((lambda b: b[2] - b[0])(m.slice(z).bounds()) - want(z)) for z in np.arange(.05, 6, .1)); say(e < .03, 'foot %.3f' % e)
     lip = lambda z: 41.5 - 2 * (2.6 - z if z < .7 else 1.9 if z < 2.5 else 1.9 - (z - 2.5))
     e = max(abs((lambda s: min(np.ptp(np.array(r)[:, 0]) for r in s.to_polygons()))(m.slice(21 + z)) - lip(z)) for z in np.arange(.05, 4.05, .1)); say(e < .03, 'lip %.3f' % e)
-    up = m.translate((0, 0, 21)); say((up ^ m).volume() < .01, 'a bin on top of a bin touches: %.3f' % (up ^ m).volume()); say((up.translate((0, 0, -.5)) ^ m).volume() > .5, 'a bin on top of a bin does not rest on it')
+    # a bin on top of a bin: it goes 0.35 down between the slopes of the rim and rests there on all four sides, not on words or a ledge
+    def rests(low, up, what):
+        lo, hi = -1.5, 1.5
+        while hi - lo > .005: mid = (lo + hi) / 2; lo, hi = (lo, mid) if (up.translate((0, 0, 21 - mid)) ^ low).volume() > .02 else (mid, hi)
+        b, o = (up.translate((0, 0, 21 - hi - .05)) ^ low).bounding_box(), low.bounding_box(); say(abs(lo - .35) <= .05, '%s: a bin on top goes %.2f down, not 0.35' % (what, lo)); say(b[0] < 5 and b[1] < 5 and o[3] - b[3] < 5 and o[4] - b[4] < 5, '%s: a bin on top does not rest on all four sides' % what)
+    rests(m, m, 'empty'); two = build('bn_bin("plain",[["nx",2],["labels",["M3","M4"]]],2,1,3,true,"raised");'); rests(two, two, 'with words')
     subprocess.run([SCAD, '--backend=manifold', '-D', 'part="drawer_floor"', '-D', 'print_layout=false', '-D', 'num_drawers=1', '-D', 'grid_width=2', '-D', 'grid_depth=2', '-o', tmp + '/f.off', MODEL + '/gridfinidrawer.scad'], capture_output=True)
     f = read(tmp + '/f.off')
     two = build('bn_bin("plain",[],2,2,3,false,"none");').translate((0, 0, 5.0)); say(not f.is_empty() and (two ^ f).volume() < .01, 'bin in the drawer floor touches %.3f' % (two ^ f).volume())
