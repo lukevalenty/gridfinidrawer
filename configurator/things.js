@@ -9,7 +9,7 @@ const MOST = 14, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringif
 // ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list. COMMON never grows: links of version 1 count KEYS from its end. An answer for all kinds goes to the end of each list in KEYS
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join'], parts: ['nx', 'ny', 'round'], lanes: ['items', 'dip', 'lift'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
-  knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
+  knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand', 'room'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
   upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count'], trace: ['shapes', 'fingers'] };
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];

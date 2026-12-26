@@ -84,6 +84,7 @@ $('binclear').addEventListener('click', () => { sel = -1; keep(which(), []); UI.
 // what is wrong with a bin, in words, and the change that makes it right: [{ text, fix, go }]
 function problems(k, i) {
   const l = listOf(k), q = l[i], dr = room(k), out = [];
+  if (q[0] === 'knives' && carried() && l.findIndex(x => x[0] === 'knives') === i) out.push({ text: NO_CARRY, fix: 'Take them out', go: () => { sel = -1; keep(k, l.filter(x => x[0] !== 'knives')); } });
   for (const w of T.look(q, dr, style()).wrong) {
     if (w.what !== 'high') { const n = grown(k, l, i); if (!out.some(x => x.size)) out.push({ size: true, text: `${name(q)}: not everything fits in ${squares(q[3], q[4])}.`, fix: n ? 'Make it bigger' : '', go: () => keep(k, n) }); if (!n) out[out.length - 1].text += ' There is no room to make it bigger.'; }
   }
@@ -91,6 +92,11 @@ function problems(k, i) {
   return out;
 }
 const bedName = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', ''), big = (q, k) => !room(k).fixed && !Fit.fits(Fit.BEDS[G.state.bed], [q[3] * GU, q[4] * GU]);      // (one that is part of a drawer is no bigger than the drawer)
+// knives and the cabinet. Turned over, as a carry case can be, small knives leave their sheaths
+const carried = () => !only() && (!!V('carry_handle') || G.state.use === 'carry'), NO_CARRY = 'No knives in a cabinet with a carry handle: tipped over, they come out of their sheaths.';
+const deepest = () => { for (let D = 8; D > V('grid_depth'); D--) if (G.fits(G.ifSet({ grid_depth: D }))) return D; return V('grid_depth'); };
+// how far the edge stands out if one is put in upside down, of the worst: [name, mm] or null
+const upside = P => { const l = L.knives(P).map(k => [k[0], L.knife_up(k)]).filter(x => x[1] > 10).sort((a, b) => b[1] - a[1]); return l.length ? [l[0][0], Math.round(l[0][1] - 3)] : null; };
 // a long bin for knives as two that a smaller printer can print: one with the seats for the handles, one with the sheaths. null: not possible, or no help
 function twoParts(q, k) {
   const b = T.own(q), P = q[6].filter(x => x[0] !== 'part'), c = q[0] === 'knives' && !(q[5] % 4) ? L.knife_cut(P, b.d) : []; if (!c.length) return null;
@@ -171,15 +177,16 @@ function shelf(k) {
     const g = make('div', 'bb-cards'), h = make('h3', '', title); g.setAttribute('role', 'group'); g.setAttribute('aria-label', title); $('bblist').append(h, g);
     for (const [kind, set, t, more] of l) {
       const q = T.bin([kind, 0, 0, 1, 1, 0, Bins.pairs(Bins.KINDS[kind].sets[set]), 0]), m = kind === 'plain' && set === 'One big bin' ? [2, 2] : T.least(q); q[3] = m[0]; q[4] = m[1];
-      const b = button('bb-card', '', () => { E = { k: Number($('bbshelf').dataset.k), i: -1, kind, P: Object.fromEntries(q[6]), w: 0, d: 0, u: 0, turn: 0, hand: false }; first(m); questions(); });
-      b.innerHTML = BinsDraw.card(q, T.look(q)); b.append(make('span', '', t)); g.append(b); cards.set(b, { h, find: `${t} ${set} ${more} ${title} ${Bins.KINDS[kind].name} ${Bins.KINDS[kind].for}`.toLowerCase() });
+      const b = button('bb-card', '', () => { E = { k: Number($('bbshelf').dataset.k), i: -1, kind, P: Object.fromEntries(q[6]), w: 0, d: 0, u: 0, turn: 0, hand: false }; if (kind === 'knives' && only()) E.P.room = 80; first(m); questions(); });
+      b.innerHTML = BinsDraw.card(q, T.look(q)); b.append(make('span', '', t)); g.append(b); cards.set(b, { h, kind, find: `${t} ${set} ${more} ${title} ${Bins.KINDS[kind].name} ${Bins.KINDS[kind].for}`.toLowerCase() });
     }
   }
+  for (const [b, c] of cards) c.off = c.kind === 'knives' && carried(); $('bbnone').dataset.knives = carried() ? '1' : '';
   look();
 }
 // a plain bin is as high as the drawer and has the size of its picture; everything else is as small as its things allow
 function first(m) { if (E.kind !== 'plain') return; const dr = room(E.k); E.w = Math.min(m[0], dr.W); E.d = Math.min(m[1], dr.D); E.hand = true; E.u = only() || dr.fixed ? 0 : dr.u; }
-function look() { const w = $('bbfind').value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; } for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); $('bbnone').hidden = n > 0; }
+function look() { const w = $('bbfind').value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = c.off || !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; } for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); const kn = $('bbnone').dataset.knives && w.some(x => 'knives knife chef paring steak'.includes(x)); $('bbnone').hidden = n > 0 && !kn; $('bbnone').textContent = kn ? NO_CARRY : 'Nothing found. Take an empty bin, or make pockets you measure.'; }
 $('bbfind').addEventListener('input', look);
 $('bbback').addEventListener('click', () => { shelf(E ? E.k : which()); $('bbfind').focus({ preventScroll: true }); });
 
@@ -201,6 +208,7 @@ const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: (
 HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
 // knives: every one with its own sizes, or some that are alike
 for (const k of ['count', 'length', 'shortest', 'blade', 'handle']) { const f = HAS[k]; HAS[k] = () => (!f || f()) && !(E.kind === 'knives' && val('items').length); }
+HAS.room = () => only();
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
 function ask(q) {
   const [k, label, unit, a, b, step] = q; let r;
@@ -220,14 +228,16 @@ function lanes() {
   const add = button('wide', '+ Add a lane', () => { if (val('items').length >= 12) return; opened[val('items').length] = true; E.P.items = [...val('items'), ['', 4, 150, 30, 15, 5]]; fill(); update(); }); fill(); return r;
 }
 // usual knives, from makers' tables: [name, whole length, length and height of the blade, thickness of the handle]
-const KNIVES = [['Chef', 335, 200, 50, 21], ['Small chef', 290, 160, 45, 21], ['Santoku', 300, 170, 48, 21], ['Bread', 335, 205, 33, 20], ['Carving', 320, 200, 35, 20], ['Utility', 220, 110, 24, 13], ['Paring', 189, 80, 20, 12]];
+const KNIVES = [['Chef', 344, 200, 59, 21], ['Small chef', 290, 160, 45, 21], ['Santoku', 300, 170, 48, 21], ['Bread', 341, 210, 33, 20], ['Carving', 320, 200, 35, 20], ['Utility', 220, 110, 24, 13], ['Paring', 189, 80, 20, 12]];
 function knives() {
-  const r = make('div', 'bb-lanes'), opened = {}, all = () => val('items'), put = (n, j, v) => { E.P.items = all().map((x, m) => m === n ? x.map((o, p) => p === j ? v : o) : x); };
+  const r = make('div', 'bb-lanes'), all = () => val('items'), put = (n, j, v) => { E.P.items = all().map((x, m) => m === n ? x.map((o, p) => p === j ? v : o) : x); };
   const turn = () => { fill(); for (const q of live) if (q.need) q.hidden = !q.need(); update(); }, more = q => { if (all().length >= 12) return; E.P.items = [...all(), q.slice()]; turn(); };
   const row = (it, n) => { const c = make('div', 'bb-lane'), h = make('div', 'bb-head'), i = make('input'); i.type = 'text'; i.maxLength = 30; i.value = it[0]; i.placeholder = 'Name'; i.setAttribute('aria-label', `Name of knife ${n + 1}`); i.addEventListener('input', () => { put(n, 0, Design.printable(i.value)); update(true); });
     const x = button('', '×', () => { E.P.items = all().filter((_, j) => j !== n); turn(); }); x.setAttribute('aria-label', `Remove knife ${n + 1}`); x.disabled = all().length < 2; h.append(i, x); c.append(h, number('Whole length', 'mm', () => all()[n][1], v => put(n, 1, v), 100, 420));
-    const ms = make('details', 'bb-ms'); ms.open = !!opened[n]; ms.addEventListener('toggle', () => { opened[n] = ms.open; }); ms.append(make('summary', '', 'Measure it')); [['Blade: how long', 40, 320], ['Blade: how high', 10, 90], ['Handle: how thick', 8, 40]].forEach(([t, a, b], j) => ms.append(number(t, 'mm', () => all()[n][j + 2], v => put(n, j + 2, v), a, b))); c.append(ms); return c; };
-  const fill = () => { const s = make('div', 'actions'); if (all().length) s.append(...KNIVES.map(q => button('', '+ ' + q[0], () => more(q)))); else s.append(button('', 'Every knife its own size', () => { E.P.items = L.knives(Object.entries(E.P)).map((q, i) => [(val('labels') || [])[i] || '', ...q.slice(1).map(v => Math.round(v))]); turn(); })); r.replaceChildren(...all().map(row), s); };
+    [['Blade, how long', 40, 320], ['Blade, how high', 10, 90], ['Handle, how thick', 8, 40]].forEach(([t, a, b], j) => c.append(number(t, 'mm', () => all()[n][j + 2], v => put(n, j + 2, v), a, b))); return c; };
+  // what to measure: a knife from the side, its edge below
+  const how = () => { const d = make('div', 'bb-how'); d.innerHTML = '<svg viewBox="0 0 300 104" role="img" aria-label="A knife from the side, edge down. Whole length: from the end of the handle to the point. Blade, how long: from the heel to the point. Blade, how high: at its highest place."><path class="h" d="M14 34q0-8 8-8h88v22q-30 6-50 2t-38 2q-8 0-8-8z"/><path class="b" d="M110 26h110q40 2 62 26-34 22-80 22h-76v-26h-16z"/><path class="m" d="M14 12h268M14 7v10M282 7v10M126 88h156M126 83v10M282 83v10M140 30v40M136 30h8M136 70h8"/><text x="148" y="9" text-anchor="middle">whole length</text><text x="204" y="102" text-anchor="middle">blade, how long</text><text x="150" y="54">blade, how high</text></svg>'; d.append(make('p', 'note', 'Measure your own knives: makers differ by a centimeter and more. In doubt, type a little more. If a handle later does not go all the way down, that knife is longer than what you typed.')); return d; };
+  const fill = () => { const s = make('div', 'actions'); if (all().length) s.append(...KNIVES.map(q => button('', '+ ' + q[0], () => more(q)))); else s.append(button('', 'Every knife its own size', () => { E.P.items = L.knives(Object.entries(E.P)).map((q, i) => [(val('labels') || [])[i] || '', ...q.slice(1).map(v => Math.round(v))]); turn(); })); r.replaceChildren(...(all().length ? [how()] : []), ...all().map(row), s); };
   fill(); return r;
 }
 function sizes(label) {
@@ -251,42 +261,60 @@ function shapes() {
 const WORDY = ['plain', 'parts', 'tools', 'knives', 'rounds', 'upright', 'rolls', 'grooves'];
 let live = [], wordN = -1;
 function wordRows() {
-  const n = !WORDY.includes(E.kind) || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7])).size); if (n === wordN) return; wordN = n;
+  const n = !WORDY.includes(E.kind) || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7]).filter(x => x >= 0)).size); if (n === wordN) return; wordN = n;
   $('bbwords').replaceChildren(...Array.from({ length: n }, (_, j) => { const now = () => (val('labels') || [])[j] || ''; return words(n > 1 ? `Words in ${j + 1}` : 'What should it say?', () => BinsDraw.said(now()), v => { const l = (val('labels') || []).slice(), s = /^[a-z]+\|/.exec(now()); while (l.length <= j) l.push(''); l[j] = (s && v ? s[0] : '') + v; while (l.length && !l[l.length - 1]) l.pop(); E.P.labels = l; }, 'Nothing'); }));
 }
 function questions() {
-  const K = Bins.KINDS[E.kind], cut = K.ask.indexOf(null), now = K.ask.slice(0, cut < 0 ? undefined : cut), later = cut < 0 ? [] : K.ask.slice(cut + 1), dr = room(E.k), size = [
+  const K = Bins.KINDS[E.kind], cut = K.ask.indexOf(null), now = K.ask.slice(0, cut < 0 ? undefined : cut), later = cut < 0 ? [] : K.ask.slice(cut + 1).filter(q => !(E.kind === 'knives' && (q[0] === 'room' || q[0] === 'hand' && val('items').length))), dr = room(E.k), size = [
     number('Squares wide', '', () => sizeNow()[0], v => { hold(); E.w = v; }, 1, T.MOST), number('Squares deep', '', () => sizeNow()[1], v => { hold(); E.d = v; }, 1, T.MOST)];
   if (!dr.fixed) size.push(number('Height in steps of 7 mm. 0: as low as it can be', '', () => E.u, v => { E.u = v; }, 0, 30));
   $('bbshelf').hidden = true; $('bbask').hidden = $('bbfoot').hidden = false; $('bbback').hidden = false; $('bbback').textContent = E.i < 0 ? 'Back' : 'Another thing'; $('bbtitle').textContent = E.i < 0 ? name(asBin()) : `Change: ${name(listOf(E.k)[E.i])}`; $('bbput').textContent = E.i >= 0 ? 'Done' : only() ? 'Add it' : 'Put it in the drawer'; $('bbbody').scrollTop = 0;
-  const first = [...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' ? knives() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : val('sizes').length || E.kind !== 'grooves' ? sizes('Sizes') : null] : []), ...now.map(ask)].filter(Boolean);
+  const extra = k => ask(K.ask.find(q => q && q[0] === k)), knife = E.kind === 'knives';      // (knives: a drawer of one's own is measured first; the hand is asked at once when there is only the list)
+  const first = [...(knife && only() ? [ownSide('How deep is your drawer inside?', 'own_drawer_depth'), ownSide('How wide?', 'own_drawer_width'), extra('room')] : []), ...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' ? knives() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : val('sizes').length || E.kind !== 'grooves' ? sizes('Sizes') : null] : []), ...now.map(ask), ...(knife && val('items').length ? [extra('hand')] : [])].filter(Boolean);
   const more = [...later.map(ask), ...(['plain', 'parts'].includes(E.kind) ? [] : size), number('Extra room around each thing', 'mm', () => val('play'), v => { E.P.play = v; }, 0, 3, 0.1)];
   if (!dr.fixed) { if (L.can_light.includes(E.kind)) more.push(tick('Hollow feet', 'Uses less plastic. The floor inside is then not flat between the things.', () => val('light'), v => { E.P.light = v ? 1 : 0; }));
     more.push(tick('Another bin can stand on it', 'Adds the Gridfinity rim on top.', () => val('lip'), v => { if (v) E.P.lip = 1; else delete E.P.lip; }), words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
   live = [...first, ...more]; $('bbfirst').replaceChildren(...first); $('bbmore').replaceChildren(...more); $('bbmorebox').open = false; wordN = -1; $('bbroom').replaceChildren(); update();
 }
-const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), m = q && T.least(q, room(E.k), style()); return m || [E.w || 1, E.d || 1]; };
+// one side of a drawer of one's own, asked again where it decides
+const ownSide = (label, p) => number(label, 'mm', () => mms[p] || V(p) * GU, v => { mms[p] = v; G.setMany({ [p]: Math.max(1, Math.min(T.MOST, Math.floor(v / GU + 0.001))) }); }, GU, 700, 1);
+const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), m = q && (T.least(q, room(E.k), style()) || flat(q)); return m || [E.w || 1, E.d || 1]; };
+// knives too high for a drawer of one's own, also leaning: the size they need in a higher one
+const flat = q => q[0] === 'knives' && val('room') && T.least([...q.slice(0, 6), q[6].filter(x => x[0] !== 'room'), q[7]], room(E.k), style());
 const hold = () => { if (!E.hand) { [E.w, E.d] = sizeNow(); E.hand = true; } };
 const asBin = () => { const [w, d] = sizeNow(), t = E.turn, o = E.at ? [0, ...E.at] : E.i >= 0 ? listOf(E.k)[E.i] : [0, 0, 0]; return T.bin([E.kind, o[1], o[2], ...(t % 2 ? [d, w] : [w, d]), t, Object.entries(E.P), E.u]) || T.bin([E.kind, 0, 0, w, d, 0, [], E.u]); };
 // after every answer. quiet: letters are being typed
 function update(quiet) {
   if (!quiet) { wordRows(); for (const r of live) { if (r.sync) r.sync(); if (r.need) r.hidden = !r.need(); } }
-  const q = asBin(), dr = room(E.k), see = T.look(q, dr, style()), b = T.own(q), W = b.w * GU, D = b.d * GU, m = { ...see, plan: see.plan.slice() }, many = new Set(see.plan[3].map(t => t[7])).size > 1;
+  const q = asBin(), dr = room(E.k), see = T.look(q, dr, style()), b = T.own(q), W = b.w * GU, D = b.d * GU, m = { ...see, plan: see.plan.slice() }, many = new Set(see.plan[3].map(t => t[7]).filter(x => x >= 0)).size > 1;
   m.plan[3] = see.plan[3].map(t => t[5] || !many || !WORDY.includes(E.kind) ? t : [...t.slice(0, 5), String(t[7] + 1), ...t.slice(6)]);
   $('bbpic').innerHTML = BinsDraw.card(q, m); $('bbsize').textContent = `${b.w} × ${b.d} squares`; $('bbsizemm').textContent = `${W} × ${D} mm, ${mm(see.high)} high${see.top > see.high + 1 ? `, ${mm(see.top)} with the things in it` : ''}`;
   const least = E.hand && Bins.KINDS[E.kind] ? T.least([q[0], 0, 0, 1, 1, 0, q[6], q[7]], dr, style()) : null, out = [];
-  if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
+  const low = !E.hand && E.kind === 'knives' && val('room') && !T.least(q, dr, style()) && flat(q); if (low) out.push([`Your drawer is too low for these knives, also when they lean. Take out the highest blade, or use a drawer ${mm(T.look(T.bin(['knives', 0, 0, ...low, 0, q[6].filter(x => x[0] !== 'room'), 0]), null, style()).high + 1)} high inside.`]);
+  else if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
-  const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], u); G.setMany(G.settingsFor(l)); update(); }]); }
+  const h = see.wrong.find(w => w.what === 'high'); if (h && only() && !low) out.push([`It is ${mm(h.need)} high with the knives in it. Your drawer has room for ${mm(h.have)}. Use lower knives, or a higher drawer.`]);
+  if (h && !only() && !(E.kind === 'knives' && b.d > deepest())) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], u); G.setMany(G.settingsFor(l)); update(); }]); }
+  if (E.kind === 'knives') knifeWords(q, b, see, out);
   if (inTwo(q)) out.push(['It is printed in two parts: one for the handles, one for the blades. Between them the drawer stays empty, which saves plastic.', '', null, true]);
-  else if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
+  else if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${E.kind === 'knives' ? ' A sheath cannot be cut in half: only shorter knives, or a larger printer, help here.' : b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();
 }
+// what has to be said about knives before the button: care, the wrong way in, and where such a long bin can go at all
+function knifeWords(q, b, see, out) {
+  const up = upside(Object.entries(E.P)); if (carried()) out.push([NO_CARRY]);
+  out.push([`${Bins.KINDS.knives.care}${up ? ` Upside down, the edge of ${up[0] ? `“${up[0]}”` : 'the highest blade'} stands ${up[1]} mm out of its sheath: turn it over at once.` : ''}`, '', null, true]);
+  if (only()) { const dr = room(E.k); if (b.d > dr.D || b.w > dr.W) out.unshift([`These knives need a drawer at least ${b.w * GU} mm wide and ${b.d * GU} mm deep inside.`]); return; }
+  const most = deepest(); if (b.d <= most) return;
+  const bin = P => T.bin(['knives', 0, 0, 1, 1, 0, Bins.pairs(P), 0]), ok = Object.entries(Bins.KINDS.knives.sets).find(([, P]) => { const m = T.least(bin(P), room(E.k), style()); return m && m[1] <= most && m[0] <= 8; });
+  out.unshift([`These knives need a drawer ${b.d} squares deep. The deepest cabinet your ${bedName()} can make has ${most}. They do fit in a drawer you already have, if it is at least ${b.w * GU} mm wide, ${b.d * GU} mm deep and ${Math.ceil(see.high + 1)} mm high inside.`, 'Use a drawer I have', () => {
+    const P = { ...E.P, room: 80 }; G.setMany({ only_bins: true, own_drawer_width: Math.max(V('own_drawer_width'), b.w), own_drawer_depth: Math.max(V('own_drawer_depth'), b.d) }); sel = -1; E = { k: 0, i: -1, kind: 'knives', P, w: 0, d: 0, u: 0, turn: 0, hand: false }; questions(); }, false, ok && `Take “${ok[0]}” instead`, ok && (() => { E.P = Object.fromEntries(Bins.pairs(ok[1])); E.hand = false; questions(); })]);
+}
 const inTwo = q => (E.half >= 0 || big(q, E.k)) && twoParts(q, E.k);
-function notice([text, fix, go, calm]) { const d = make('div', `notice${calm ? ' calm' : ''}`); d.append(make('span', '', text)); if (fix) { const a = make('div', 'actions'); a.append(button('', fix, go)); d.append(a); } return d; }
+function notice([text, fix, go, calm, fix2, go2]) { const d = make('div', `notice${calm ? ' calm' : ''}`); d.append(make('span', '', text)); if (fix) { const a = make('div', 'actions'); a.append(button('', fix, go)); if (fix2) a.append(button('', fix2, go2)); d.append(a); } return d; }
 // into the drawer; when there is no room, what could be done
 $('bbput').addEventListener('click', () => {
-  const q = asBin(), k = E.k, i = E.i, l = listOf(k), dr = room(k), two = inTwo(q);
+  const q = asBin(), k = E.k, i = E.i, l = listOf(k), dr = room(k), two = inTwo(q); if (E.kind === 'knives' && carried()) { $('bbroom').replaceChildren(notice([NO_CARRY])); return; }
   if (two || E.half >= 0) { const rest = l.filter((_, j) => j !== i && j !== E.half), s = T.spot(q, rest, dr.W, dr.D, E.at || want || undefined); if (s) { const n = [...rest, ...(twoParts(s, k) || [s])]; if (!two || n.length > rest.length + 1) { sel = n.length - 1; finish(() => G.setMany({ ...wide(), ...settingsWith(k, n) })); return; } } }
   const n = two ? null : place(l, i, q, dr); if (n) { sel = i < 0 ? n.length - 1 : i; finish(() => G.setMany({ ...wide(), ...settingsWith(k, n) })); return; }
   const out = [], L0 = G.drawers();
@@ -295,7 +323,7 @@ $('bbput').addEventListener('click', () => {
     const base = two ? l.filter((_, j) => j !== i && j !== E.half) : l, big = wider(base, two ? -1 : i, q); if (big && two) big.list = [...base, ...(twoParts(big.list[big.list.length - 1], k) || [])]; if (big) out.push([`Make the cabinet ${big.W} wide and ${big.D} deep`, () => { sel = two ? big.list.length - 1 : i < 0 ? l.length : i; G.setMany({ ...wide(), grid_width: big.W, grid_depth: big.D, ...settingsWith(k, big.list) }); }]);
     if (i < 0 && T.spot(q, [], dr.W, dr.D)) { const nd = { ...L0[k], text: '', things: two && twoParts(T.spot(q, [], dr.W, dr.D), k) || [T.spot(q, [], dr.W, dr.D)], bottom: 'gridfinity', lane: '', layout: [] }, L2 = [...L0.slice(0, k + 1), nd, ...L0.slice(k + 1)]; if (L2.length <= Drawers.MOST && G.fits(G.ifSet(G.settingsFor(L2)))) out.push(['Put it in a new drawer', () => { at = k + 1; was = UI.picked; sel = 0; UI.redo(L2, [...L0.map((_, j) => j).slice(0, k + 1), undefined, ...L0.map((_, j) => j).slice(k + 1)]); }]); }
   }
-  const d = make('div', 'notice'), a = make('div', 'actions'); d.append(make('b', '', 'No room for it'), make('div', '', `It needs ${squares(q[3], q[4])}.${out.length ? '' : only() ? ' Take something out first, or make it smaller.' : ' Take something out first.'}`)); for (const [t, f] of out) a.append(button('', t, () => finish(f))); d.append(a); d.setAttribute('role', 'alert'); $('bbroom').replaceChildren(d); d.scrollIntoView({ block: 'nearest' });
+  const d = make('div', 'notice'), a = make('div', 'actions'); d.append(make('b', '', 'No room for it'), make('div', '', `It needs ${squares(q[3], q[4])}.${out.length ? '' : !l.some((_, j) => j !== i && j !== E.half) ? ` This drawer has ${squares(dr.W, dr.D)}.${only() ? ' If yours is bigger, type its size first.' : ''}` : only() ? ' Take something out first, or make it smaller.' : ' Take something out first.'}`)); for (const [t, f] of out) a.append(button('', t, () => finish(f))); d.append(a); d.setAttribute('role', 'alert'); $('bbroom').replaceChildren(d); d.scrollIntoView({ block: 'nearest' });
 });
 const wide = () => only() || V('drawer_open') !== 110 ? {} : { drawer_open: Math.min(300, V('grid_depth') * GU - 20) };
 const finish = f => { const put = E.i < 0; f(); want = null; box.close(); const e = view.querySelector('.bn.sel'); if (e) e.focus({ preventScroll: true }); if (put && !still.matches) { const s = view.querySelector('.bn.sel'); if (s) s.classList.add('new'); } }, still = matchMedia('(prefers-reduced-motion: reduce)');

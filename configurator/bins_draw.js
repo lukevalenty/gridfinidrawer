@@ -21,7 +21,7 @@ function cut(q) {
   return '';
 }
 const turned = (x, y, a, svg) => a ? `<g transform="rotate(${n1(-a)} ${n1(x)} ${n1(-y)})">${svg}</g>` : svg;      // (to the left, about a point of the bin)
-const sheath = ([, x, y, a, , b, e, w, h]) => turned(x, y, a, rect('comb', x - h / 2 - 1.2, y + b - 16, x + h / 2 + 1.2, y + b + 2, 1) + rect('comb', x - w / 2 - 1.2, y + b, x + w / 2 + 1.2, y + e + 1.2, 2));
+const sheath = ([, x, y, a, , b, e, w, h]) => turned(x, y, a, rect('comb', x - h / 2 - 1.2, y + b - 25, x + h / 2 + 1.2, y + b + 2, 1) + rect('comb', x - w / 2 - 1.2, y + b, x + w / 2 + 1.2, y + e + 1.2, 2));
 const add = q => q[0] === 'sheath' ? sheath(q) : q[0] === 'seat' ? turned(q[1], q[2], q[3], rect('comb', q[1] - q[5] / 2 - 1.8, q[2] - 2, q[1] + q[5] / 2 + 1.8, q[2] + 13, 1)) : q[0] === 'flag' ? turned(q[1], q[2], q[3], rect('comb', q[1] + q[4] - Math.max(q[6], 0), q[2] + q[5], q[1] + q[4] - Math.min(q[6], 0), q[2] + q[5] + q[7], 2)) : q[0] === 'bar' ? rect('comb', q[1], q[3] - q[4], q[2], q[3] + q[4], 1) : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];

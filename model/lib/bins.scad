@@ -103,16 +103,18 @@ module bn_leant(a) multmatrix([[1, 0, tan(a), 0], [0, 1, 0, 0], [0, 0, 1, 0], [0
 // where a knife is: its end at x, y, turned to the left by g, leaning to the right by a
 module bn_along(x, y, g, a) translate([x, y, 0]) rotate(g) bn_leant(a) children();
 // a knife's sheath. A cup goes round the front of the handle, closed below it and narrow behind it, so that no finger gets to the heel; then a slot as wide as w, to ye. Its mouth is wide, so that the blade finds its way.
-// At the bottom of its far end is a low gate: crumbs and water run out
-module bn_sheath(x, y, g, a, b, ye, sw, hw, T, U, yb, zb) { ca = cos(a); top = T * ca; zu = a != 0 ? U * ca + hw / 2 * abs(sin(a)) : U * ca - 2; t = (top > 45 ? 1.35 : bn_wall) / ca; w = sw / ca / 2; v = max(hw / ca / 2, w + 0.1); v2 = min(v, 6.4 / ca); l = 1.6; ya = b - bn_cup; foot = 2;
-    module slot(o, y0) offset(delta = o) polygon([[w + 2, y0], [w, y0 + 7], [w, ye - w], [w * 0.4, ye], [-w * 0.4, ye], [-w, ye - w], [-w, y0 + 7], [-w - 2, y0]]);
-    module inside(o) offset(delta = o) offset(r = -2.5, $fn = 32) offset(delta = 2.5) polygon([[-v, ya - 9], [v, ya - 9], [v, b - 7], [v2, b - 5.5], [w, b + 10], [w, ye - w], [w * 0.4, ye], [-w * 0.4, ye], [-w, ye - w], [-w, b + 10], [-v2, b - 5.5], [-v, b - 7]]);
+// Low gates along the bottom of its sides, never at its end: water and crumbs run out, a point does not
+module bn_sheath(x, y, g, a, b, ye, sw, hw, T, U, yb, zb) { ca = cos(a); top = T * ca; zu = a != 0 ? U * ca + hw / 2 * abs(sin(a)) : U * ca - 2; t = (top > 45 ? 1.35 : bn_wall) / ca; w = sw / ca / 2; v = max(hw / ca / 2, w + 0.1); v2 = min(v, max(w + 0.6, min(6.4, hw / 2 - 2)) / ca);      // (narrower than the handle: its front stops there)
+    l = 1.6; ya = b - bn_cup; foot = 2;
+    // below the handle: a wall in front, then a slot for a heel that comes early
+    module slot(o) offset(delta = o) polygon([[w + 2, ya + 3.6], [w + 2, b - 1], [w, b + 6], [w, ye - w], [w * 0.4, ye], [-w * 0.4, ye], [-w, ye - w], [-w, b + 6], [-w - 2, b - 1], [-w - 2, ya + 3.6]]);
+    module inside(o) offset(delta = o) offset(r = -2.5, $fn = 32) offset(delta = 2.5) polygon([[-v, ya - 9], [v, ya - 9], [v, b - 4.5], [v2, b - 3], [w, b + 6], [w, ye - w], [w * 0.4, ye], [-w * 0.4, ye], [-w, ye - w], [-w, b + 6], [-v2, b - 3], [-v, b - 4.5]]);
     module outside(o) intersection() { offset(r = 1, $fn = 24) offset(delta = -1) inside(o + t); translate([-99, ya]) square([198, 999]); }
     module ring(o, i, c = 0) offset(r = 0.5 - c, $fn = 16) offset(delta = -0.5) difference() { outside(o); inside(i); }
-    module closed(o, c = 0) offset(r = 0.5, $fn = 16) offset(delta = -0.5) difference() { outside(o); translate([-v, ya - 9]) square([2 * v, 9 + bn_cup - 7.2 + c]); slot(0, b - 3.5 - c); if (c > 0) translate([-w - c, b - 3.5 - c]) square([2 * (w + c), 12 + c]); }
+    module closed(o, c = 0) offset(r = 0.5, $fn = 16) offset(delta = -0.5) difference() { outside(o); slot(0); if (c > 0) intersection() { slot(c); translate([-v, ya]) square([2 * v, bn_cup - 1]); } }
     module level(z0, z1, o) { if (zu > 3 && z0 < zu) translate([0, 0, z0]) linear_extrude(min(z1, zu) - z0 - (z1 >= zu ? a != 0 ? -0.01 : 0.38 : -0.01)) closed(o); if (zu <= 3 || z1 > zu) let (q = zu <= 3 ? z0 : max(z0, zu)) translate([0, 0, q]) linear_extrude(z1 - q + 0.01) ring(o, 0); }
     bn_along(x, y, g, a) { difference() { union() { translate([0, 0, -0.5]) level(0, 0.5, foot); if (zu > 3 && a == 0) for (i = [1, 2]) translate([0, 0, zu - 0.6 + 0.2 * i]) linear_extrude(0.21) closed(0, 0.2 * i); for (i = [0 : 4]) level(0.4 * i, 0.4 * (i + 1), foot - 0.4 * i); level(foot, top - l, 0); for (i = [1 : 8]) translate([0, 0, top - l + (i - 1) * 0.2]) linear_extrude(0.21) ring(min(i, 6) * 0.35, min(i, 6) * 0.2, i == 8 ? 0.55 : i == 7 ? 0.25 : 0); }
-            translate([0, ye + 9, 0]) rotate([90, 0, 0]) linear_extrude(2 * w + 9) polygon([[-w * 0.8, 0], [w * 0.8, 0], [w * 0.8, 3.4], [0.3, 3.4 + w * 0.8], [-0.3, 3.4 + w * 0.8], [-w * 0.8, 3.4]]);
+            for (q = concat([ye - 10], [for (q = [b + 16 : 26 : ye - 28]) if (abs(q - yb) > 9) q])) translate([-w - 9, q, 0]) rotate([90, 0, 90]) linear_extrude(2 * w + 18) polygon([[-3.8, 0], [3.8, 0], [3.8, 0.6], [0.3, 4.1], [-0.3, 4.1], [-3.8, 0.6]]);
             if (a != 0) intersection() { linear_extrude(99) inside(0); bn_leant(-a) rotate([0, a, 0]) translate([-hw / 2 - 5, ya - 9, U - 2]) cube([hw + 10, bn_cup + 20, 99]); } }
         bn_bar(-w - 0.4, w + 0.4, yb, zb * ca - 1.3 * abs(sin(a))); } }
 // where the end of a knife's handle lies: a seat with low sides, and a stop that keeps the knife in when the drawer is pulled open
