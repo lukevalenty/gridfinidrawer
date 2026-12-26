@@ -43,7 +43,6 @@ function build() {
   next = el('button', { type: 'button', id: 'in3-next', className: 'primary', onclick: () => play(here() + 1) }, el('span'), el('em', { innerHTML: ARROW })); chapters = [...chapters.children];
   STORY.forEach(([long, , title, text], n) => {
     const say = el('div', {}, el(n ? 'h2' : 'h1', { textContent: title }), el('p', { textContent: text })), s = el('section', { className: 'in3' }, say); s.style.setProperty('--long', long);
-    if (TESTED[n]) say.append(tested(TESTED[n]));
     if (n === BINS) say.append(note('bins', 'The bins are experimental: not test-printed yet.'));
     if (n === PHOTO) say.append(note('', 'Experimental. ', el('a', { href: SKILL, target: '_blank', rel: 'noopener', textContent: 'How it works' })));
     if (n === WALL) say.append(note('join', 'The keys and the narrower fronts are experimental: not test-printed yet.'));
@@ -52,10 +51,6 @@ function build() {
   });
   says = [...box.querySelectorAll('.in3>div')];
 }
-// what was printed and held up in the hand. Only for parts whose shown design was really printed: not the bins, the stack, the wall or the photos
-const TICK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.6 12 13 4.5"/></svg>';
-const TESTED = { 1: 'the sliders and their levers.', 3: 'a thin drawer like these.', [LOCK]: 'the sliding lock.', 5: 'the hinge. Even its pins are printed.', [SNAP]: 'a small cabinet with these hooks.' };
-const tested = what => el('p', { className: 'in3-tested' }, el('i', { innerHTML: TICK }), el('span', {}, el('b', { textContent: 'Printed and tested: ' }), what));
 const note = (what, ...words) => el('p', { className: 'in3-note', 'data-what': what }, ...words);
 // ---- the way through the story: where a part stands best, and the way there as if somebody scrolled at an easy pace
 const here = () => { if (!box) return 0; if (!isStill) return Math.min(STORY.length - 1, Math.floor(goal + 0.0001)); const y = box.scrollTop + 0.45 * box.clientHeight; let i = 0; [...box.querySelectorAll('.in3')].forEach((s, n) => { if (s.offsetTop <= y) i = n; }); return i; };

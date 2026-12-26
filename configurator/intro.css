@@ -34,10 +34,6 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 .in3 h2,.in3 h1{font:760 clamp(36px,3.9vw,60px)/1.03 Archivo,system-ui,sans-serif;font-stretch:108%;letter-spacing:-.022em;margin:0;text-wrap:balance;white-space:normal;display:block}
 .in3 p{font-size:clamp(17px,1.35vw,20px);line-height:1.5;color:var(--mute);margin:20px 0 0;max-width:30em;text-wrap:pretty}
 .in3 .in3-note{font-size:15px;margin-top:14px;padding-left:13px;border-left:2px solid currentColor}
-.in3 .in3-tested{font-size:15px;line-height:1.4;margin-top:16px;display:flex;gap:10px;align-items:flex-start;color:var(--ink)}
-.in3-tested b{font-weight:650}
-.in3-tested i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1d8a4e;color:#fff}
-.in3-tested svg{width:13px;height:13px}
 /* the first words come one after the other, with the light */
 @media(prefers-reduced-motion:no-preference){.in3:first-of-type h1,.in3:first-of-type p{animation:in3-in .9s cubic-bezier(.2,.7,.2,1) .15s both}.in3:first-of-type p{animation-delay:.4s}}
 @keyframes in3-in{from{opacity:0;transform:translateY(22px)}}
@@ -62,12 +58,12 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
   .in3 h2,.in3 h1{font-size:clamp(31px,8.6vw,54px)}
   .in3 p{margin-top:12px;font-size:clamp(17px,2.5vw,21px);max-width:32em}
   .in3 .do{margin-top:18px}
-  .in3-plan{margin-top:12px;max-width:none}.in3-row{margin-top:5px}.in3-row>div{height:16px}.in3 .in3-plan p{font-size:15px;line-height:1.4;margin-top:8px}.in3 .in3-note,.in3 .in3-tested{margin-top:10px}
+  .in3-plan{margin-top:12px;max-width:none}.in3-row{margin-top:5px}.in3-row>div{height:16px}.in3 .in3-plan p{font-size:15px;line-height:1.4;margin-top:8px}.in3 .in3-note{margin-top:10px}
   #in3-back{background:radial-gradient(120% 60% at 50% 34%,var(--s1) 0%,var(--bg) 62%,var(--s2) 100%)}
 }
 @media(max-height:480px){.in3>div{padding-top:56px;padding-right:max(18px,env(safe-area-inset-right));padding-bottom:8px}.in3 h2,.in3 h1{font-size:27px}.in3 p{font-size:16px;margin-top:8px;line-height:1.4}.in3 .do{margin-top:12px}}
 @media(max-aspect-ratio:1/1) and (max-height:780px){.in3-days{display:none}.in3-row>div{height:12px}.in3-row{margin-top:3px}.in3 h2,.in3 h1{font-size:29px}.in3 p{margin-top:8px;font-size:16px;line-height:1.4}.in3 .in3-plan p{font-size:14px;margin-top:6px}}
-@media(max-height:480px){.in3-plan{margin-top:8px}.in3-row{margin-top:3px}.in3-row>div{height:12px}.in3-days{display:none}.in3 .in3-plan p,.in3 .in3-note,.in3 .in3-tested{font-size:14px;margin-top:6px}}
+@media(max-height:480px){.in3-plan{margin-top:8px}.in3-row{margin-top:3px}.in3-row>div{height:12px}.in3-days{display:none}.in3 .in3-plan p,.in3 .in3-note{font-size:14px;margin-top:6px}}
 /* still pictures: an ordinary page */
 #intro.still .in3{height:auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:0 4vw;max-width:1360px;margin:0 auto;padding:70px clamp(20px,4vw,64px) 0}
 #intro.still .in3>div{position:static;height:auto;margin:0;padding:0;order:2}
