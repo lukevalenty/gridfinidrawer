@@ -91,6 +91,11 @@ def pinch(t, H, mp, z0, who, neighbours=True):
     cx, cy = xs.mean(), ys.mean(); long = max(np.ptp(xs), np.ptp(ys)) * px; C = {(int(round(cx)), int(round(cy)))}
     n = max(1, int(long / 7)); v = np.linalg.svd(np.c_[xs - cx, ys - cy][:: max(1, len(xs) // 4000)], full_matrices=False)[2][0]; half = max(abs((np.c_[xs - cx, ys - cy] @ v)))
     for k in np.linspace(-.94, .94, 2 * n + 1): C.add((int(round(cx + v[0] * k * half)), int(round(cy + v[1] * k * half))))
+    # a part that stands up over the rest (the short arm of a hex key) is a handle, and the straight line above can miss it: try the middle of every 3 x 3 mm of its highest 6 mm too
+    u = up[ys, xs]; high = u > u.max() - 6
+    if u.max() - np.median(u) > 6 and high.mean() < .3:
+        q = max(1, int(3 / px)); X, Y = xs[high], ys[high]; cell = (X // q) * 100000 + Y // q
+        for c in np.unique(cell): k = cell == c; j = np.argmin((X[k] - X[k].mean()) ** 2 + (Y[k] - Y[k].mean()) ** 2); C.add((int(X[k][j]), int(Y[k][j])))
     C = [(x, y) for x, y in C if 0 <= x < mp.w and 0 <= y < mp.h and any_[y, x]]; best = dict(finger=0); sizes = [24, 20, 18, 16, 14, 12, 10, 8] if who == 'adult' else [16, 14, 12, 10, 8, 6]
     reach = {}
     for w in sizes: f, s = ball(w, px); reach[w] = nd.grey_dilation(H, footprint=f, structure=s, mode='constant', cval=-99)

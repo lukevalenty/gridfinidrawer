@@ -27,6 +27,11 @@ def solid(p):
     if k == 'xcyl': return cyl(p[2] - p[1], p[5]).rotate((0, 90, 0)).translate((p[1], p[3], p[4]))
     if k == 'tilt': return M.Manifold.cube((p[5], p[3] - p[2], p[6])).translate((-p[5] / 2, 0, p[8])).rotate((0, p[7], 0)).translate((p[1], p[2], p[4]))
     if k == 'poly': return M.CrossSection([np.array(p[1], float)]).extrude(p[3]).translate((0, 0, p[2]))
+    if k == 'lkey':       # a hex key: x, y (both axes at the bend), z, thickness, size, long, short, lean, side. Its bend is round inside with the key's own size, 1.5 at least (ISO 2936)
+        x, y, z, d, s, L, S, a, v = p[1:10]; r = d / 2; R = max(1.5, s) + r; a = math.radians(a); U = np.array([v * math.cos(a), 0, math.sin(a)]); Y = np.array([0, 1., 0]); N = np.cross(U, Y); w = np.arange(24) * math.pi / 12
+        ring = lambda c, e: np.array([np.array([x, y, z]) + c + r * (math.cos(i) * N + math.sin(i) * e) for i in w]); P = [ring((L - r) * Y, U), ring(R * Y, U)]
+        for f in np.linspace(0, math.pi / 2, 9)[1:-1]: P.append(ring(R * (1 - math.sin(f)) * Y + R * (1 - math.cos(f)) * U, math.cos(f) * U + math.sin(f) * Y))
+        P += [ring(R * U, Y), ring((S - r) * U, Y)]; return M.Manifold.batch_boolean([M.Manifold.hull_points(np.r_[A, B]) for A, B in zip(P, P[1:])], M.OpType.Add)
     raise SystemExit('unknown part ' + str(k))
 def load(folder):
     c = json.load(open(os.path.join(folder, 'case.json'))); c['folder'] = folder; c['solid'] = read(os.path.join(folder, c['bin']))

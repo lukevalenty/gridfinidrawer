@@ -70,15 +70,19 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Mistakes*: 300 g of plastic for what three low walls do*; labels where the hands wear them off.
 
 ### hexkeys
-*Ideal*: press or pinch, one comes, the size is certain.
+*Ideal*: grab the one with the right number, and only it comes; an empty place says which one is missing.
 - People stop putting keys back when a holder clamps them: too tight or too loose is the commonest complaint, and clamping holes wear out ([one builder's account](https://hackaday.io/project/12379-improved-allen-wrench-hex-key-holder/discussion-93111)). Let weight and shape hold the key.
+- **The key brings its own handle: its short arm.** Lay the long arm in a deep lane from front to back and turn the key about it, so that the short arm leans up and out of the block. Handles to the right and to the left in turns (a fir tree), the big keys in the middle: no arm crosses a lane, and only keys on the same side need room for fingers between them. Eight keys on 2 x 4 squares (2 x 3 closer together), in a drawer of 4 units. (C, not printed)
+- All handles end at one height (about 15 over the block): the lean follows from it, about 25 degrees for an 8 and up to 65 for the small ones. 16 to 21 between two handles; the page takes 21 when there is room.
+- Compared by measuring rough models of eight keys: side by side and flat, 12 squares, and the long arm has to be dug out; handles all to one side, 10 squares; slanted stand at 45 degrees, 122 high and front-heavy; one inside the other, 0 of finger room; press the bend, 9 squares, scored 52 to 68 of 100 by an independent judge, and the press had to be known.
+- **Real keys are not two rods.** The bend is round inside: about 1 x size, at least 1.5 ([ISO 2936](https://cdn.standards.iteh.ai/samples/7983/e3b3c70f3ea946138c2b0f8d102ffd0f/ISO-2936-1983.pdf)); some makers bend to 95 degrees. Model them so, leave room outside and inside the bend, and let the lane flare towards the front.
 - Lengths differ more than sizes. The 5 mm key is 85, 120 or 165 long ([ISO 2936](https://amesweb.info/Tools/Hexagon-Socket-Screw-Key-Chart.aspx)); [Wera's sleeved keys](https://www.wera.de/en/tools/950-spkl-l-key-multicolour-metric) are 90 to 224 with shorter short arms; Bondhus' long 1.5 is 77, not 63.5. **Ask how long the 5 mm key is**: nearly every set has it.
-- Nested L shapes are beautiful and nobody gets a finger between them: 8 to 12 apart is not a grip*. Now: **press the bend** ([features.md](features.md)), bends in a slanted row over one trough; experimental until printed. Second answer: short arm standing as a handle, sure to work, drawer of 7 units.
-- Up to 2.2 mm a key is too thin to press: it holds its short arm up, 10 mm of it.
-- Marks on keys rub off ([review after three years](https://cyclingweekly.com/reviews/workshop-tools-lubricants-and-cleaners/wera-hex-plus-nine-piece-l-key-set)): label 5 high at the end of the short arm, always.
-- A groove cannot tell 2.5 mm from 3/32 inch (0.12 mm). Metric, inch and Torx get bins of their own; a size may carry its own name: `["3/16", 4.76]`, or `["T25", thickness, long, short]`.
-- Seat at least 4.6 deep even for the 1.5*. Colored sleeves are thicker; no maker says by how much, so the page asks.
+- Marks on keys rub off ([review after three years](https://cyclingweekly.com/reviews/workshop-tools-lubricants-and-cleaners/wera-hex-plus-nine-piece-l-key-set)): a label 5 high in front of the root of each handle, always.
+- A lane cannot tell 2.5 mm from 3/32 inch (0.12 mm). Metric, inch and Torx get bins of their own; a size may carry its own name: `["3/16", 4.76]`, or `["T25", thickness, long, short]`.
+- Lanes 1.0 wider than the key, at least 5 deep even for the 1.5. Colored sleeves are thicker; no maker says by how much, so the page asks.
 - T-handles do not belong here (handle sizes unknown). Folding sets and makers' blocks: a plain bin.
+
+*Mistakes*: measuring grip along the lean, where fingers slip: only in front of and behind the arm counts*; labels wider than the block at its edge*.
 
 ### grooves: drills, pens, markers, brushes
 *Ideal*: a stroke along the row, a press, and the wanted one stands in the hand.

@@ -68,9 +68,12 @@ knife_lean = 0; // [0:1:40]
 key_sizes = [8, 6, 5, 4, 3, 2.5, 2, 1.5];
 // The 5 mm key is how long?
 key_length = 0; // [0:Up to 85 mm, 1:Up to 120 mm, 2:Up to 165 mm]
-key_pick = 0; // [0:Press the bend and both ends rise, 1:By the short arm that stands up]
+// How high may the short arms stand up?
+key_pick = 0; // [0:Low, 1:High, 2:Lowest]
 // Colored sleeves make each key thicker by
 key_sleeve = 0; // [0:0.5:4]
+// Short arms closer together, for a smaller bin
+key_close = false;
 
 /* [Drills or pens] */
 // Drills of these diameters, big to small. Empty: things of one size, as below
@@ -115,7 +118,7 @@ include <lib/bins.scad>
 answers = concat([["labels", labels], ["play", extra_play]], label_ledge ? [] : [["strip", 0]], light_floor ? [["light", 1]] : [],
     kind == "plain" ? [["nx", across], ["ny", deep], ["curve", front_curve]] : kind == "parts" ? [["nx", across], ["ny", deep]] : kind == "lanes" ? [["items", lanes]]
     : kind == "tools" ? [["count", tool_count], ["handle", tool_handle], ["length", tool_longest], ["shortest", tool_shortest], ["way", tool_way], ["high", tool_width]] : kind == "wrenches" ? [["sizes", wrench_sizes], ["way", wrench_way], ["longest", wrench_longest]]
-    : kind == "knives" ? [["count", knife_count], ["length", knife_longest], ["shortest", knife_shortest], ["handle", knife_handle], ["blade", knife_blade], ["lean", knife_lean]] : kind == "hexkeys" ? [["sizes", key_sizes], ["arm", key_length], ["up", key_pick], ["sleeve", key_sleeve]]
+    : kind == "knives" ? [["count", knife_count], ["length", knife_longest], ["shortest", knife_shortest], ["handle", knife_handle], ["blade", knife_blade], ["lean", knife_lean]] : kind == "hexkeys" ? [["sizes", key_sizes], ["arm", key_length], ["up", key_pick], ["sleeve", key_sleeve], ["close", key_close ? 1 : 0]]
     : kind == "grooves" ? [["sizes", drill_sizes], ["count", pen_count], ["d", pen_thick], ["length", pen_long]] : kind == "sizes" ? [["drive", socket_drive], ["sizes", socket_sizes], ["items", hole_list]]
     : kind == "rounds" ? [["d", round_thick], ["high", round_high], ["count", round_count], ["sides", round_shape], ["way", round_way]] : kind == "upright" ? [["wide", card_wide], ["high", card_high], ["thick", card_thick], ["count", card_count]]
     : kind == "rolls" ? [["d", roll_thick], ["wide", roll_wide], ["count", roll_count]] : [["shapes", shapes], ["fingers", finger_room ? 1 : 0]]);

@@ -12,6 +12,8 @@ def part(p):
     if k == 'cyl': d, h, v = p[4], p[5], p[6] if len(p) > 6 else 0; return 'translate([%f,%f,%f]) %s' % (p[1], p[2], p[3], 'translate([%f,%f,0]) cube([%f,%f,%f]);' % (-d / 2, -d / 2, d, d, h) if v == 4 else 'rotate(30) cylinder(d=%f,h=%f,$fn=6);' % (d / math.cos(math.pi / 6), h) if v == 6 else 'cylinder(d=%f,h=%f,$fn=48);' % (d, h))
     if k == 'ycyl': return 'translate([%f,%f,%f]) rotate([90,0,0]) cylinder(d=%f,h=%f,$fn=48);' % (p[1], p[3], p[4], p[5], p[3] - p[2])
     if k == 'xcyl': return 'translate([%f,%f,%f]) rotate([0,90,0]) cylinder(d=%f,h=%f,$fn=64);' % (p[1], p[3], p[4], p[5], p[2] - p[1])
+    if k == 'lkey':
+        x, y, z, d, s, L, S, a, v = p[1:10]; r = d / 2; R = max(1.5, s) + r; return 'translate([%f,%f,%f]) rotate([0,%f,0]) { translate([0,%f,0]) rotate([90,0,0]) cylinder(d=%f,h=%f,$fn=32); translate([%f,0,0]) rotate([0,90,0]) cylinder(d=%f,h=%f,$fn=32); translate([%f,%f,0]) rotate(180) rotate_extrude(angle=90,$fn=48) translate([%f,0]) circle(d=%f,$fn=32); }' % (x, y, z, -a if v > 0 else a - 180, L - r, d, L - r - R, R, d, S - r - R, R, R, R, d)
     if k == 'poly': return 'translate([0,0,%f]) linear_extrude(%f) polygon(%s);' % (p[2], p[3], json.dumps(p[1]))
     return 'translate([%f,%f,%f]) rotate([0,%f,0]) translate([%f,0,%f]) cube([%f,%f,%f]);' % (p[1], p[2], p[4], p[7], -p[5] / 2, p[8], p[5], p[3] - p[2], p[6])
 def run(F):

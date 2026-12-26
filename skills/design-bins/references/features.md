@@ -4,14 +4,14 @@ Each one: what it is for, when to use it and when not, its geometry, how it prin
 
 ## Getting things into the hand
 
-**Press one end, the other stands up (rocker seat)** (start.scad). *For*: long things lying close together: pens, drills, wrenches, hex keys, files, brushes. It takes the hand room out of the plan: the thing brings itself up. *Not for*: loose piles, blades (the edge would come up), things whose middle is weak.
+**Press one end, the other stands up (rocker seat)** (start.scad). *For*: long things lying close together: pens, drills, wrenches, files, brushes. It takes the hand room out of the plan: the thing brings itself up. *Not for*: loose piles, blades (the edge would come up), things whose middle is weak.
 - The thing lies on a ridge and on its far end. Between the ridge and the near end the floor drops away (the well).
 - Ridge at `a` from the near end; the balance point must be behind the ridge, by 10 % of the length or more, or it stands up by itself. For an even rod: `a` = 0.25 to 0.33 x length.
 - The far end rises by `press x (L - a) / a`. With a = 0.28 L and 6 pressed: 15. Aim at 12 or more, so that a finger gets under it. (C)
 - Well: deep enough for thing + press + 0.5, open to the side by a finger (16 or more long), so that the pressing finger goes down with it.
 - Pressing finger 20 wide against neighbours: places at least 10.5 + half the thing apart, 13.6 for a 6 mm drill, 15 for a 9 mm pen. Closer, two come up. (C: the finger's round end dips between them)
 - The far end needs an end wall 4 or higher, or a pocket: it swings up along an arc, `1.0` of room behind it.
-- Bent things (hex keys): lie them in their L. A pit under the **bend**, 19 to 24 across and only 3 to 4 deep; each arm rests outside the pit. Pressing the bend lifts both ends (the ridge is the slanted line between the two edges of the pit). Bends 13 to 15 apart along the slanted line. In the trial it worked down to 2 mm keys. (C, not printed)
+- Bent things (hex keys): do not press them. Their short arm is a handle already: turn it up (hexkeys in [kinds.md](kinds.md)).
 - Under 2.5 thick or 55 long a finger covers too much of the thing: stand those in holes or give them a small bowl.
 - Seat at least 4.6 deep, thin things too, or they jump out when the drawer is slammed; a little more side play for bent things (0.13 x thickness + 1.3), they turn as they rise.
 - Prints: everything is a hole from above. The ridge needs no more than a broken edge.

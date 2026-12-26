@@ -76,7 +76,26 @@ module bn_bend(x, y, d, L, S, z, T) { za = z + d / 2; bn_run(x, y - d / 2, y - d
 module bn_trough(P, half, z0, z1, b, T) { q = min(2, z1 - z0); intersection() { union() { bn_prism(b, bn_r - bn_wall, z0 - 1, T); bn_mouth(T) polygon(bn_rect(b, bn_r - bn_wall)); }
     union() { for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate([p[0], p[1], 0]) { for (a = [0, 30, 60, 90]) translate([0, 0, z0 + q * (1 - cos(a))]) cylinder(r = half - q * (1 - sin(a)), h = bn_e, $fn = bn_fn()); translate([0, 0, z1]) cylinder(r1 = half, r2 = half + T - z1, h = T - z1, $fn = bn_fn()); }
         for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate([p[0], p[1], T - 0.01]) cylinder(r = half + T - z1, h = 1, $fn = bn_fn()); } } }
-module bn_cut(q, T) { k = q[0];
+// ---- a place for a hex key: a lane for the long arm, a slope for the short one, room for the round bend; all open straight up. x, y, z: the key's lowest line under its bend
+function bn_key_r(s) = max(1.5, s);     // inside radius of a bend, ISO 2936
+module bn_swept() hull() { children(); translate([0, 0, 70]) children(); }
+// where the short arm goes, seen from above: wider to the front for keys bent to 95 degrees; every bend from a sharp corner to 1.3 x the size has room
+module bn_key_plan(q, w) { r = q[4] / 2; e = r + 0.5; S = q[7] - r; x = cos(q[8]); R = 1.3 * bn_key_r(q[5]) + r; m = is_undef($bn_quick) ? 6 : 3; function c(i) = let (f = 90 * i / m) [x * R * (1 - sin(f)), R * (1 - cos(f))];
+    translate([q[1], q[2]]) scale([q[9], 1]) intersection() { translate([0.05 - w / 2, -50]) square([99, 150]); union() { polygon([[-w, -e], [x * 0.2 * S, -e], [x * S + 3, -e - 0.065 * S], [x * S + 3, e], [-w, e]]);
+        for (i = [0 : m - 1]) hull() for (p = [[0, 0], c(i), c(i + 1)]) translate(p) circle(r = e, $fn = 32); } } }
+module bn_key(q, T) { r = q[4] / 2; w = q[4] + 0.7; za = q[3] + w / 2; v = q[9]; z0 = q[3] - 0.07; far = cos(q[8]) * q[7] + 9;
+    function slope(x) = q[3] + r - (r + 0.5) / cos(q[8]) + x * tan(q[8]);       // the arm lies on this, 0.5 of play
+    module lane() bn_swept() translate([q[1], q[2] - r + q[6] + 0.8, za]) rotate([90, 0, 0]) cylinder(d = w, h = q[6] + 1.3, $fn = 32);
+    module over() let (x0 = (z0 - slope(0)) / tan(q[8])) translate([q[1], q[2] + 99, 0]) rotate([90, 0, 0]) linear_extrude(198) polygon([for (p = [[-99, z0], [x0, z0], [far, slope(far)], [far, 90], [-99, 90]]) [v * p[0], p[1]]]);
+    lane(); bn_mouth(T) projection(cut = true) translate([0, 0, 0.3 - T]) lane();
+    // the arm, and its wide mouth: 1 at 45 degrees. The rib to the next lane stays whole
+    n = is_undef($bn_quick) ? 5 : 2; d = 1 / n;
+    intersection() { over(); union() { translate([0, 0, -1]) linear_extrude(80) bn_key_plan(q, w);
+        for (i = [1 : n]) translate([0, 0, T - d * i]) linear_extrude(70 + i) intersection() { offset(r = 1.1 - d * i, $fn = 24) bn_key_plan(q, w); translate([q[1] - (v > 0 ? w / 2 + bn_soft - 0.05 : 99), q[2] - 50]) square([98.95 + w / 2 + bn_soft, 150]); } } } }
+// the key itself
+module bn_lkey(q) { r = q[4] / 2; R = bn_key_r(q[5]) + r; translate([q[1], q[2], q[3]]) rotate([0, q[9] > 0 ? -q[8] : q[8] - 180, 0]) { translate([0, q[6] - r, 0]) rotate([90, 0, 0]) cylinder(d = q[4], h = q[6] - r - R, $fn = 32); translate([R, 0, 0]) rotate([0, 90, 0]) cylinder(d = q[4], h = q[7] - r - R, $fn = 32);
+    translate([R, R, 0]) rotate(180) rotate_extrude(angle = 90, $fn = 48) translate([R, 0]) circle(d = q[4], $fn = 32); } }
+module bn_cut(q, T) { k = q[0]; if (k == "key") bn_key(q, T);
     if (k == "run") bn_run(q[1], q[2], q[3], q[4], q[5], T); else if (k == "bend") bn_bend(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
@@ -169,6 +188,6 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
 module bn_fixed(kind, P, w, d, h, room, out, style = "raised", what = "all") { L = bn_plan(kind, P, bn_room(w, d, room), h); o = [for (i = [0 : 3]) room[i] > 0 ? out[i] : -bn_wall / 2];
     bn_marked(L, style, what) bn_body(L, [o[0], o[1], w * bn_gu - o[2], d * bn_gu - o[3]], 0.1, 0.3); }
 // the things themselves, for pictures and tests
-module bn_things(L) for (q = L[4]) if (q[0] == "box") bn_lean(q[2], q[4]) bn_prism(q[1], min(1, (q[1][2] - q[1][0]) / 4), q[2], q[2] + q[3]); else if (q[0] == "cyl") translate([q[1], q[2], q[3]]) linear_extrude(q[5]) bn_hole_2d(q[4], q[6]);
+module bn_things(L) for (q = L[4]) if (q[0] == "lkey") bn_lkey(q); else if (q[0] == "box") bn_lean(q[2], q[4]) bn_prism(q[1], min(1, (q[1][2] - q[1][0]) / 4), q[2], q[2] + q[3]); else if (q[0] == "cyl") translate([q[1], q[2], q[3]]) linear_extrude(q[5]) bn_hole_2d(q[4], q[6]);
     else if (q[0] == "ycyl") translate([q[1], q[3], q[4]]) rotate([90, 0, 0]) cylinder(d = q[5], h = q[3] - q[2], $fn = 48); else if (q[0] == "tilt") translate([q[1], q[2], q[4]]) rotate([0, q[7], 0]) translate([-q[5] / 2, 0, q[8]]) cube([q[5], q[3] - q[2], q[6]]);
     else translate([q[1], q[3], q[4]]) rotate([0, 90, 0]) cylinder(d = q[5], h = q[2] - q[1], $fn = 64);

@@ -18,6 +18,7 @@
 //             ["dip", "x" or "y", from, to, middle, half, low z]    a soft dip in all walls it runs through ("x": it runs along x)
 //             ["run", x, y0, y1, z of the axis, d]      like groove, its ends broken at the top too
 //             ["bend", x, y, d, long, short, z]         like ell, its ends broken at the top too
+//             ["key", x, y, z, d, size, long, short, lean, 1 to the right | -1 to the left]    a place for a hex key turned about its long arm; x, y: the middle of both arms at the bend
 //             ["trough", points, half, z0, z1, box]     a soft channel from point to point, `half` wide to each side up to z1, then opening at 45 degrees; only inside the box
 //   adds      ["comb", x0, x1, y, thickness, slope, top, notches]   notches: [[x, width, bottom, 0 slot | 1 round, lean]]; slope: mm to the back per mm to the right
 //             ["ledge", x0, x1, y, 1 from the front wall | -1 from the back wall, depth, top]
@@ -28,6 +29,7 @@
 //   texts     [x, y, z, room x, room y, text, turn, which]          which: number of the label it belongs to
 //   things    ["box", box, z, height, lean] ["cyl", x, y, z, d, height, sides] ["ycyl", x, y0, y1, z of the axis, d] ["xcyl", x0, x1, y, z, d]
 //             ["tilt", x, y0, y1, z, width, height, leaning to the right, how far up from there]
+//             ["lkey", x, y, z of the long arm's axis, d, size, long, short, lean, side]   a hex key with its round bend; see the cut "key"
 //   tips      (only of some kinds) for each thing [] or [the point it turns about, the axis, degrees, where the finger presses]
 //   warnings  ["wide" | "deep" | "high" | "count", what it needs, what there is]
 bn_kinds = concat(["plain", "parts", "lanes", "tools", "wrenches", "knives", "hexkeys", "grooves", "sizes", "rounds", "upright", "rolls", "trace"]);      // only ever add at the end
@@ -40,7 +42,7 @@ function bn_defaults(kind) =
     // a number: a combination wrench of that size; or [label, length, head width, other end's width, head thickness, shank width, shank thickness]
     kind == "wrenches" ? [["sizes", [19, 17, 15, 14, 13, 12, 11, 10, 9, 8]], ["way", "edge"], ["longest", 0], ["light", 1]] :
     kind == "knives" ? [["count", 5], ["handle", 21], ["length", 310], ["blade", 50], ["shortest", 190], ["lean", 0], ["light", 1]] :
-    kind == "hexkeys" ? [["sizes", [8, 6, 5, 4, 3, 2.5, 2, 1.5]], ["arm", 0], ["up", 0], ["sleeve", 0]] :
+    kind == "hexkeys" ? [["sizes", [8, 6, 5, 4, 3, 2.5, 2, 1.5]], ["arm", 0], ["up", 0], ["sleeve", 0], ["close", 0]] :
     // sizes: drills of these diameters; or, if it is empty, `count` things of the same size
     kind == "grooves" ? [["sizes", []], ["count", 8], ["d", 12], ["length", 150], ["unit", ""]] :
     // [label, diameter, height]
@@ -113,7 +115,7 @@ function bn_plan_tools(P, B, h) = let (kind = "tools", n = bn_get(kind, P, "coun
         [for (x = X) each edge ? [["box", [B[0] + x - d / 2, y0, B[0] + x + d / 2, y0 + L], 0.1, H, 0]] : [["ycyl", B[0] + x, y0, y0 + 0.45 * L, za, d], ["ycyl", B[0] + x, y0 + 0.45 * L, y0 + L, za, f]]],
         edge ? H : d + 0.6, concat(n * (d + (edge ? 3.6 : 2)) > W ? [["wide", n * (d + (edge ? 3.6 : 2)), W]] : [], L + 3 + s > D ? [["deep", L + 3 + s, D]] : [], H > h ? [["high", H, h]] : [])];
 
-// ---------------------------------------------------------------- press one end and the other rises: wrenches, hex keys, drills, pens
+// ---------------------------------------------------------------- press one end and the other rises: wrenches, drills, pens
 // The thing rests on two rails. In front of the first the floor is low: a finger on that end pushes it down, and the far end stands up over its neighbours.
 bn_tp = 10;                             // half a fingertip
 function bn_asin(v) = 57.2958 * (v + v * v * v / 6 + 0.075 * v * v * v * v * v + 0.0446 * v * v * v * v * v * v * v);      // good up to 0.6; asin() is not in the small language
@@ -191,38 +193,48 @@ function bn_look(T, x, c, i = 1) = x <= T[0][0] ? T[0][c] : i >= len(T) ? T[len(
 // a size is a number in mm, or a key with a name of its own: ["3/16", 4.76], or ["T25", its thickness, long arm, short arm]
 function bn_hexkeys(P) = let (e = bn_get("hexkeys", P, "sleeve"), a = bn_get("hexkeys", P, "arm")) [for (k = bn_get("hexkeys", P, "sizes")) let (q = is_list(k) ? k[1] : k, own = is_list(k) && len(k) > 3)
     [q, own ? k[2] : bn_look(bn_hex, q, 1 + a), own ? k[3] : bn_look(bn_hex, q, 4), (own ? q : 1.14 * q) + e, is_list(k) ? k[0] : str(k)]];      // size, long, short, across the corners, name
-// Flat, the bends in a slanted row with a soft trough under them: press a bend, and both arms rise. A fingertip needs this much from one bend to the next, to the right and to the back:
-function bn_hex_at(K, i, g) = i <= 0 ? 0 : bn_hex_at(K, i - 1, g) + 8.5 + (K[i - 1][3] > K[i][3] ? K[i - 1][3] : K[i][3]) / 2 + g;
-bn_hex_thin = 2.2;                      // up to here a key is too thin and short to be pressed: it holds its short arm up, to be picked like a flower
-bn_hex_half = 8.5;                      // half the trough
-bn_hex_up = 10.5;                       // so far the short arm stands out
-function bn_hex_word(P) = max(9.6, bn_most([for (k = bn_hexkeys(P)) 4.0 * len(k[4]) - 0.5]));      // as wide as the longest name wants to be, letters 5 high
-function bn_hex_label(P) = bn_get("hexkeys", P, "strip") > 0 ? bn_hex_word(P) + 1.4 : 1.5;
-function bn_plan_hexkeys(P, B, h) = bn_get("hexkeys", P, "up") > 0 ? bn_plan_hex_up(P, B, h) : let (kind = "hexkeys", All = bn_down(bn_hexkeys(P), 0), K = [for (q = All) if (q[0] > bn_hex_thin) q], Q = [for (q = All) if (q[0] <= bn_hex_thin) q], n = len(K), m = len(Q), W = B[2] - B[0], D = B[3] - B[1], pl = bn_get(kind, P, "play"), t = bn_hex_label(P), lw = bn_hex_word(P),
-        cm = bn_most([for (k = All) k[3]]), seat = [for (k = K) max(4.6, 0.62 * k[3])], low = max(4.6, 0.62 * cm), drop = bn_clamp(h - low - 0.5, 2.4, 3), hb = bn_up(n > 0 ? low + drop + 0.5 : 9),
-        at = [for (i = [0 : 1 : n - 1]) bn_hex_at(K, i, 0)], c0 = n > 0 ? max(K[0][3] / 2 + 1.6, 0.9 * K[0][3] - 2.4) : 0, nx = c0 + bn_most([for (i = [0 : 1 : n - 1]) at[i] + K[i][2]]) + t, ny = c0 + bn_most([for (i = [0 : 1 : n - 1]) at[i] - K[i][3] / 2 + K[i][1]]) + 2.4,
-        g = n > 1 && m == 0 ? bn_clamp(min((W - nx) / (n - 1), (D - ny) / (n - 1)), 0, 2) : 0, C = [for (i = [0 : 1 : n - 1]) [B[0] + c0 + at[i] + i * g, B[1] + c0 + at[i] + i * g]],
-        // what the flat ones take, and the thin ones in what is left
-        R = [for (i = [0 : 1 : n - 1]) each [[C[i][0] - K[i][3] / 2 - 2, C[i][1] - 6, C[i][0] + K[i][3] / 2 + 6.6, C[i][1] + K[i][1] + 2], [C[i][0], C[i][1] - K[i][3] / 2 - 2, C[i][0] + K[i][2] + t + 0.5, C[i][1] + max(K[i][3] / 2 + 2, 4)]]],
-        far = n > 0 ? C[n - 1] : [0, 0], Z = bn_places([for (q = Q) [17, q[1] + 10 + (t > 5 ? 0 : -6)]], concat(R, n > 0 ? [[far[0] - 6, far[1] - 6, far[0] + 14, far[1] + 14]] : []), B), V = [for (i = [0 : 1 : m - 1]) if (len(Z[i]) > 0) [Z[i][0] + 8.5, Z[i][1] + (t > 5 ? 9 : 3) + Q[i][3] / 2, i]],
-        dg = [for (q = Q) bn_clamp(q[2] - bn_hex_up, 5, hb - 0.8)],
-        hf = [for (q = seat) bn_hex_half + low - q], ang = [for (i = [0 : 1 : n - 1]) (K[i][3] > 11 ? 0.88 : 1) * bn_asin(min(0.5, 15.5 / (K[i][1] - 13), drop / hf[i]))])
-    [hb, concat([for (i = [0 : 1 : n - 1]) ["bend", C[i][0], C[i][1], 1.1 * K[i][3] + 1 + pl, K[i][1] + 1.3 + 0.05 * K[i][3], K[i][2] + 1.3 + 0.05 * K[i][3], hb - seat[i]]],
-            n > 0 ? [["trough", concat([C[0] - [6, 6]], C, [far + [3, 3]]), bn_hex_half, hb - low - drop, hb - low, [B[0], B[1], B[2], B[3]]]] : [],
-            [for (v = V) let (q = Q[v[2]], z = hb - dg[v[2]]) ["run", v[0], v[1] - q[3] / 2 - 0.5, v[1] - q[3] / 2 + q[1] + 0.6, z + q[3] / 2, q[3] + 0.6 + pl]]),
-        [], bn_get(kind, P, "strip") > 0 ? concat([for (i = [0 : 1 : n - 1]) [C[i][0] + K[i][2] + 1.6 + lw / 2, C[i][1], hb, lw, 5.6, K[i][4], 0, i]], [for (v = V) [v[0], v[1] - 6, hb, min(lw + 0.4, 16.4), 5.6, Q[v[2]][4], 0, n + v[2]]]) : [],
-        concat([for (i = [0 : 1 : n - 1]) each let (z = hb - seat[i] + K[i][3] / 2 + 0.05, d = K[i][3]) [["ycyl", C[i][0], C[i][1] - d / 2, C[i][1] - d / 2 + K[i][1], z, d], ["xcyl", C[i][0], C[i][0] - d / 2 + K[i][2], C[i][1], z, d]]],
-            [for (v = V) each let (q = Q[v[2]], z = hb - dg[v[2]] + 0.05, d = q[3]) [["ycyl", v[0], v[1] - d / 2, v[1] - d / 2 + q[1], z + d / 2, d], ["cyl", v[0], v[1], z + d / 2, d, q[2] - d / 2, 0]]]),
-        hb + max(0.4 * cm, m > 0 ? bn_hex_up : 0), concat(nx > W ? [["wide", nx, W]] : [], ny > D ? [["deep", ny, D]] : [], bn_missed(Z) > 0 ? [["wide", W + 18, W]] : []),
-        concat([for (i = [0 : 1 : n - 1]) [[C[i][0] + 0.7071 * hf[i] - 0.3, C[i][1] + 0.7071 * hf[i] - 0.3, hb - seat[i]], [1, -1, 0], ang[i], [C[i][0] + 1, C[i][1] + 1]]], [for (v = V) []])];
-// all short arms up, as handles: the long arms side by side, the handles in a slanted row
-function bn_plan_hex_up(P, B, h) = let (kind = "hexkeys", K = bn_down(bn_hexkeys(P), 0), n = len(K), W = B[2] - B[0], D = B[3] - B[1], pl = bn_get(kind, P, "play"), t = bn_get(kind, P, "strip") > 0 ? 8.6 : 1.4, stp = 12.5,
-        w = [for (i = [0 : n - 1]) i == 0 ? max(K[0][3] / 2 + 2, 5) : max((K[i][3] + K[i - 1][3]) / 2 + 3, 8)], nx = bn_sum(w, n) + 6, g = max(0, (W - nx) / (n + 1)), dy = n < 2 ? 0 : bn_clamp(min([for (i = [1 : n - 1]) (D - t - 1.6 - K[i][1]) / i]), stp, 15), ny = bn_most([for (i = [0 : n - 1]) i * stp + K[i][1]]) + t + 1.6,
-        hb = bn_up(max(9.4, 0.8 * K[0][3] + 1)), z = 0.8, C = [for (i = [0 : n - 1]) [B[0] + bn_sum(w, i + 1) + (i + 1) * g, B[1] + t + i * dy + K[i][3] / 2]], top = z + bn_most([for (k = K) k[2]]))
-    [hb, [for (i = [0 : n - 1]) let (zi = max(z, min(hb - 5, hb - K[i][2] + bn_hex_up))) ["run", C[i][0], C[i][1] - K[i][3] / 2 - 0.5, C[i][1] - K[i][3] / 2 + K[i][1] + 0.6, zi + K[i][3] / 2, K[i][3] + 0.6 + pl]], [],
-        t > 5 ? [for (i = [0 : n - 1]) [C[i][0], C[i][1] - K[i][3] / 2 - 4.3, hb, i == 0 ? 2 * w[0] - 1 : 2 * (w[i] + g) - K[i - 1][3] - 2, 5.6, K[i][4], 0, i]] : [],
-        [for (i = [0 : n - 1]) each let (zi = max(z, min(hb - 5, hb - K[i][2] + bn_hex_up)) + 0.05, d = K[i][3]) [["ycyl", C[i][0], C[i][1] - d / 2, C[i][1] - d / 2 + K[i][1], zi + d / 2, d], ["cyl", C[i][0], C[i][1], zi + d / 2, d, K[i][2] - d / 2, 0]]],
-        top, concat(nx > W ? [["wide", nx, W]] : [], ny > D ? [["deep", ny, D]] : [], top > h ? [["high", top, h]] : [])];
+// Every key lies with its long arm in a lane from front to back, and turned about that arm: its short arm leans up, to the right or to the left, and is the handle. All handles end at one height.
+// The biggest lanes are in the middle, so that no arm crosses a lane. Only keys of the same side need room for fingers between them.
+bn_hk_cap = 65;                         // no steeper: then its own weight keeps the arm down on its slope
+bn_hk_out = 9.6;                        // so far a handle stands over the block, at the least
+bn_hk_deep = 11.2;                      // height of the block: what lies 11 deep stays in when the drawer is slammed
+bn_hk_gap = 18.6; bn_hk_tight = 16.2;  // between two handles, one behind the other: a finger of 18, or of 16 if a small bin matters more
+bn_hk_best = 21.4;                      // ... and one of 20
+bn_hk_rib = 1.2;
+function bn_hk_asin(v) = v < 0.55 ? bn_asin(v) : 90 - 2 * bn_asin(sqrt((1 - min(v, 1)) / 2));
+// how high the handles may end. The answer `up`: 0 a drawer of 4, 1 a high drawer, 2 a drawer of 3
+function bn_hk_top(P, h) = let (u = bn_get("hexkeys", P, "up")) min(u == 1 ? 33 : u == 2 ? 19 : 26, h);
+// one key: [lean, how deep it lies: z of its lowest point, how far its handle reaches out, z of its highest point]
+function bn_hk_lean(k, top, hb) = let (r = k[3] / 2, s = max(1, k[2] - r), m = sin(bn_hk_cap), a = bn_hk_asin(bn_clamp((top - 1.85 * r) / s, 0.02, m)), b = bn_hk_asin(bn_clamp((top - r - r * cos(a)) / s, 0.02, m)), c = bn_hk_asin(bn_clamp((top - r - r * cos(b)) / s, 0.02, m)),
+        up = r + s * sin(c) + r * cos(c), z = bn_clamp(top - up, 0, max(0, hb - bn_clamp(up - bn_hk_out, 3.6, max(5, 0.62 * k[3]))))) [c, z, s * cos(c) + r * sin(c), z + up];
+// ways to share the keys out, 0 right, 1 left: in turns; the same with the last two changed; the first k to the right and then in turns, or all others to the left
+function bn_hk_ways(n) = concat([[for (i = [0 : n - 1]) i % 2], [for (i = [0 : n - 1]) i < n - 2 ? i % 2 : 1 - i % 2]], [for (k = [2 : 1 : n - 1]) [for (i = [0 : n - 1]) i < k ? 0 : (i - k + 1) % 2]], [for (k = [2 : 1 : n]) [for (i = [0 : n - 1]) i < k ? 0 : 1]]);
+function bn_hk_on(w, v) = [for (i = [0 : len(w) - 1]) if (w[i] == v) i];
+// room a size needs in letters 5 high: a point or a stroke is half as wide as a figure
+function bn_hk_word(t) = 3.9 * (len(t) - 0.5 * len([for (i = [0 : 1 : len(t) - 1]) if (t[i] == "." || t[i] == "/") i])) + 0.6;
+// lanes of one side, from the middle out: x of each
+function bn_hk_x(I, K, j) = j <= 0 ? bn_hk_rib / 2 + (K[I[0]][3] + 0.7) / 2 : bn_hk_x(I, K, j - 1) + (K[I[j - 1]][3] + K[I[j]][3]) / 2 + 0.7 + bn_hk_rib;
+function bn_hk_side(I, K, A) = bn_most([for (j = [0 : 1 : len(I) - 1]) bn_hk_x(I, K, j) + max(A[I[j]][2] + 0.5, K[I[j]][3] / 2 + 1, bn_hk_word(K[I[j]][4]) - 0.6 - K[I[j]][3] / 2)]);
+// what a way needs. even: the bends of both sides stand in rows; else each side is as close as it can be. [to the right, to the left, how thick each row is on each side, room there is between two rows, depth it needs with the least room, way, even]
+function bn_hk_try(w, even, K, A, D, front, gap) = let (S = [bn_hk_on(w, 0), bn_hk_on(w, 1)], m = max(len(S[0]), len(S[1])), row = [for (j = [0 : m - 1]) bn_most([for (s = S) if (j < len(s)) K[s[j]][3]])], R = [for (s = S) [for (j = [0 : 1 : len(s) - 1]) even ? row[j] : K[s[j]][3]]],
+        E = [for (v = [0, 1]) each let (s = S[v]) [for (j = [0 : 1 : len(s) - 1]) [j, front + bn_sum(R[v], j) + (R[v][j] - K[s[j]][3]) / 2 + K[s[j]][1] + 0.7]]], g = [for (e = E) e[0] > 0 ? (D - e[1]) / e[0] : D - e[1] >= -0.01 ? 99 : -99])
+    [bn_hk_side(S[0], K, A), bn_hk_side(S[1], K, A), R, min(g), bn_most([for (e = E) e[1] + e[0] * gap]), w, even];
+function bn_plan_hexkeys(P, B, h) = let (kind = "hexkeys", K = bn_down(bn_hexkeys(P), 0), n = len(K), W = B[2] - B[0], D = B[3] - B[1], pl = bn_get(kind, P, "play"), named = bn_get(kind, P, "strip") > 0, front = named ? 6.9 : 1.2, 
+        // (three squares and wider: 16 will do, so that the 3 x 3 bins people already have on their links stay right)
+        gap = bn_get(kind, P, "close") > 0 || W > 100 ? bn_hk_tight : bn_hk_gap,
+        top = bn_hk_top(P, h), hb = bn_up(bn_clamp(top - bn_hk_out - 0.2, 5, bn_hk_deep)), A = [for (k = K) bn_hk_lean(k, top, hb)], ways = n < 2 ? [[0]] : bn_hk_ways(n), Q = [for (v = [true, false], w = ways) bn_hk_try(w, v, K, A, D, front, gap)],
+        // the first that fits with room for a whole finger, else the one with the most room
+        mark = [for (i = [0 : len(Q) - 1]) let (q = Q[i], over = max(0, q[0] + q[1] - W)) (over > 0 ? -1000 - over : 0) + (q[3] < gap ? -300 : 0) + 10 * bn_clamp(q[3], -20, bn_hk_best) - (q[6] ? 0 : 8) - i / 100], m = max(mark), b = [for (i = [0 : len(Q) - 1]) if (mark[i] == m) i][0],
+        q = Q[b], w = q[5], g = bn_clamp(q[3], 5, bn_hk_best), x0 = B[0] + q[1] + max(0, W - q[0] - q[1]) / 2, S = [bn_hk_on(w, 0), bn_hk_on(w, 1)],
+        // [key, 1 right | -1 left, x, y of the bend]
+        C = [for (v = [0, 1], j = [0 : 1 : len(S[v]) - 1]) [S[v][j], 1 - 2 * v, x0 + (1 - 2 * v) * bn_hk_x(S[v], K, j), B[1] + front + bn_sum(q[2][v], j) + q[2][v][j] / 2 + j * g]],
+        // depth that is left over: a small open tray at the back, for the odd key
+        end = bn_most([for (c = C) c[3] - K[c[0]][3] / 2 + K[c[0]][1] + 0.7]), spare = B[3] - end - bn_wall >= 18 ? [["cell", [B[0], end + bn_wall, B[2], B[3]], 0, 4, 3, 0]] : [],
+        wide = min([for (e = Q) e[0] + e[1]]), deep = min([for (e = Q) if (e[0] + e[1] <= max(W, wide) + 0.01) e[4]]), high = bn_most([for (a = A) a[3]]))
+    [hb, concat([for (c = C) let (k = K[c[0]], a = A[c[0]]) ["key", c[2], c[3], a[1], k[3] + pl, k[0], k[1], k[2], a[0], c[1]]], spare), [],
+        named ? [for (c = C) let (k = K[c[0]], own = bn_hk_word(k[4])) [c[1] > 0 ? min(c[2] + own / 2 + 0.6, B[2] + 0.6 - own / 2) : max(c[2] - own / 2 - 0.6, B[0] - 0.6 + own / 2), c[3] - k[3] / 2 - 4.2, hb, own, 5, k[4], 0, c[0]]] : [],
+        [for (c = C) let (k = K[c[0]], a = A[c[0]]) ["lkey", c[2], c[3], a[1] + k[3] / 2 + 0.05, k[3], k[0], k[1], k[2], a[0], c[1]]], high,
+        concat(wide > W ? [["wide", wide, W]] : [], deep > D ? [["deep", deep, D]] : [], high - hb < 6 ? [["high", hb + bn_hk_out, h]] : [])];
 
 // ---------------------------------------------------------------- round lanes for drills, pens, brushes. DIN 338: diameter, length
 bn_drill = [[1, 34], [1.5, 40], [2, 49], [2.5, 57], [3, 61], [3.5, 70], [4, 75], [4.5, 80], [5, 86], [5.5, 93], [6, 93], [6.5, 101], [7, 109], [8, 117], [9, 125], [10, 133], [11, 142], [12, 151], [13, 151]];
