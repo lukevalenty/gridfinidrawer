@@ -538,7 +538,10 @@ function make(canvas, o = {}) {
     const q = over.width / W0, u = R.domElement.width / W0; x.setTransform(q, 0, 0, q, 0, 0); clean = false; x.globalAlpha = f; const a = Math.atan2(cy - py, cx - px), line = light() ? '#1c1f26' : '#f4f2ec'; x.lineWidth = 2.5; x.strokeStyle = line;
     x.beginPath(); x.arc(px, py, R1, 0, 7); x.moveTo(px + R1 * Math.cos(a), py + R1 * Math.sin(a)); x.lineTo(cx - D / 2 * Math.cos(a), cy - D / 2 * Math.sin(a)); x.stroke();
     x.save(); x.beginPath(); x.arc(cx, cy, D / 2, 0, 7); x.fillStyle = light() ? '#e9e7e1' : '#23262d'; x.fill(); x.clip(); x.drawImage(R.domElement, 0, 0, n * u, n * u, cx - D / 2, cy - D / 2, D, D); x.restore();
-    x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, D / 2, 0, 7); x.stroke(); x.globalAlpha = 1;
+    x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, D / 2, 0, 7); x.stroke();
+    // it says that the frame is cut here: a real one has no slot that one can see through
+    { const say = 'Cut open', z = clamp(D * 0.046, 13, 17), r = z * 0.95, y = cy + D / 2 - r * 0.7; x.font = `650 ${z}px Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = x.measureText(say).width / 2 + z * 0.8; x.fillStyle = line; x.beginPath(); x.arc(cx - w + r, y, r, Math.PI / 2, 1.5 * Math.PI); x.arc(cx + w - r, y, r, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fill(); x.fillStyle = light() ? '#ffffff' : '#1c1f26'; x.fillText(say, cx, y + 0.5); }
+    x.globalAlpha = 1;
   }
   function dispose() { for (const g of geos.keys()) g.dispose(); for (const m of mats) m.dispose(); for (const x of [dt, ra, rb]) if (x) x.dispose(); scene.environment.dispose(); R.dispose(); R.forceContextLoss(); units = D = null; ready = false; }
   return { load, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get bed() { return bed; }, get ready() { return ready; }, get triangles() { return tris; }, renderer: R, scene, camera, get data() { return D; } };
