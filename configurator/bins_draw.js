@@ -12,6 +12,7 @@ function cut(q) {
   const k = q[0];
   if (k === 'cell' || k === 'slot') return rect('hole', ...q[1], Math.min(q[3], 6));
   if (k === 'tub') { const b = q[1], a = q[4].map(v => v[0] * 0.8), r = Math.min(q[3], 8); return rect('hole', ...b, r) + rect('hole', b[0] + a[0], b[1] + a[1], b[2] - a[2], b[3] - a[3], r + q[5] * Math.min(...a)); }      // (its floor inside its slopes)
+  if (k === 'shell') { const b = q[1], a = q[3], r = Math.min(9, (b[2] - b[0]) / 3), m = (b[0] + b[2]) / 2, y0 = b[1] + a[1] * 0.35, y1 = b[3] - a[3] * 0.7, o = []; if (q[5] > 0) for (let i = -9; i < 9; i++) { const x = m + (i + 0.5) * q[6]; if (x > b[0] + a[0] && x < b[2] - a[2]) o.push(`<path class="line" stroke-width="0.6" d="M${n1(x)} ${n1(-y0)}V${n1(-y1)}"/>`); } return rect('hole', ...b, r) + rect('hole', b[0] + a[0] * 0.7, y0, b[2] - a[2] * 0.7, y1, 5) + o.join(''); }      // (a bowl: its floor, and the waves up to its front)
   if (k === 'clear') return rect('hole', q[1][0] + 0.8, q[1][1] + 0.8, q[1][2] - 0.8, q[1][3] - 0.8, q[2]);
   if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);

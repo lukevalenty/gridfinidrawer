@@ -77,6 +77,25 @@ module bn_tub(c, z, rc, S, swell, T) { n = is_undef($bn_quick) ? 9 : 4; Z = conc
     hull() { for (t = Z) if (z + t < T - 0.02) let (a = [for (v = S) bn_side_in(v, t)]) bn_flat([c[0] + a[0], c[1] + a[1], c[2] - a[2], c[3] - a[3]], rc + swell * min(a), z + t);
         let (a = [for (v = S) bn_side_in(v, T - z)]) bn_flat([c[0] + a[0], c[1] + a[1], c[2] - a[2], c[3] - a[3]], rc, T); }
     bn_mouth(T) polygon(bn_rect(c, rc)); }
+// a bowl. Its floor is the middle rectangle, c less the four reaches g; from there every side is an arc and then straight up to the rim, on lines that spread out from the floor's edge. Corners of the rim: soft (a power of 3).
+// Waves: ridges from the back to the front, over the floor and up the front slope; they fade out before the rim and beside the other sides. One solid, made of points: rows t from the floor's edge (0) to the rim (1)
+function bn_bowl_z(d, g, H, r0) = let (r = min(r0, 0.65 * g, 0.65 * H), a = atan2(H - r, g) + asin(min(1, r / norm([g, H - r]))), s = r * sin(a)) d < s ? r - sqrt(max(0, r * r - d * d)) : r * (1 - cos(a)) + (d - s) * tan(a);
+module bn_shell(c, z, g, r, wave, gap, T) { H = T - z; quick = !is_undef($bn_quick); x0 = c[0] + g[0]; x1 = c[2] - g[2]; y0 = c[1] + g[1]; y1 = c[3] - g[3]; xm = (c[0] + c[2]) / 2;
+    na = quick ? 4 : 10; w = x1 - x0; nx = wave > 0 ? max(2, ceil(w / gap * (quick ? 4 : 8))) : 2; R = concat([0.02], [for (i = [1 : (quick ? 5 : 12)]) 0.02 + 0.98 * pow(i / (quick ? 5 : 12), 1.15)]);
+    X = [for (i = [0 : nx]) x0 + w * i / nx];
+    // the way round: [point of the floor's edge, reach to the side, reach to front or back]; front from left to right, corner, back from right to left, corner
+    function pw(v) = v <= 0.0001 ? 0 : pow(v, 2 / 3);
+    E = concat([for (x = X) [x, y0, 0, -g[1]]], [for (i = [1 : na]) let (a = 90 * i / na) [x1, y0, g[2] * pw(sin(a)), -g[1] * pw(cos(a))]],
+        [for (i = [0 : na - 1]) let (a = 90 * i / na) [x1, y1, g[2] * pw(cos(a)), g[3] * pw(sin(a))]], [for (i = [nx : -1 : 0]) [X[i], y1, 0, g[3]]],
+        [for (i = [1 : na]) let (a = 90 * i / na) [x0, y1, -g[0] * pw(sin(a)), g[3] * pw(cos(a))]], [for (i = [0 : na - 1]) let (a = 90 * i / na) [x0, y0, -g[0] * pw(cos(a)), -g[1] * pw(sin(a))]]);
+    k = len(E); m = len(R);
+    function up(x, front, t) = wave <= 0 ? 0 : let (e = min(1, max(0, min(x - x0, x1 - x) + 0.5) / 2.5), f = front ? min(1, (1 - t) / 0.15) : max(0, 1 - t / 0.35)) wave * e * f * (1 + cos(360 * (x - xm) / gap)) / 2;
+    pts = concat([for (t = R, e = E) let (l = norm([e[2], e[3]])) [e[0] + t * e[2], e[1] + t * e[3], t > 0.999 ? T : min(T - 0.01 * (1 - t), z + bn_bowl_z(t * l, l, H, r) + (abs(e[2]) < 0.01 ? up(e[0], e[3] < 0, t) : 0))]], [for (e = E) [e[0] + e[2], e[1] + e[3], T + 1]]);
+    b0 = nx + na + na + 1;      // where the back begins (its right end)
+    polyhedron(pts, concat([for (j = [0 : m - 1], i = [0 : k - 1]) let (p = j * k + i, q = j * k + (i + 1) % k) each [[p, p + k, q], [q, p + k, q + k]]],
+        [for (i = [0 : nx - 1]) let (a = i, b = i + 1, d = b0 + nx - i, e = b0 + nx - i - 1) each [[a, b, d], [b, e, d]]],
+        [[for (i = [nx : b0]) i], [for (i = [b0 + nx : k]) i % k]], [[for (i = [k - 1 : -1 : 0]) m * k + i]]));
+    bn_mouth(T) polygon([for (e = E) [e[0] + e[2], e[1] + e[3]]]); }
 // a lower rim at a corner: a soft dip across it, its edges broken. o: the bin's outline there is bn_wall outside the compartment, round by bn_r
 module bn_spout(x, y, a, half, deep, T) { n = is_undef($bn_quick) ? 40 : 8; u = [cos(a) > 0 ? 1 : -1, sin(a) > 0 ? 1 : -1];
     module dip(o) translate([x, y, 0]) rotate([90, 0, a + 90]) translate([0, 0, -half - 5]) linear_extrude(2 * half + 10) polygon(concat([[-half, T + 9]], [for (i = [0 : n]) let (t = 2 * i / n - 1) [t * half, T + 0.02 - (o + deep) * (1 + cos(180 * t)) / 2]], [[half, T + 9]]));
@@ -84,7 +103,7 @@ module bn_spout(x, y, a, half, deep, T) { n = is_undef($bn_quick) ? 40 : 8; u = 
     dip(0); difference() { dip(bn_soft); translate([0, 0, T - 9]) linear_extrude(12) difference() { corner(bn_wall - bn_soft, bn_r - bn_soft); corner(bn_soft, 8 + bn_soft); } } }
 // everything over the floor goes, up to the outline and beyond; the floor's own edge is broken
 module bn_clear(b, r, T) { bn_flat(bn_in(b, -1), r, 0, T + 1); difference() { bn_flat(bn_in(b, -1), r, -bn_soft, bn_soft + bn_e); hull() { bn_flat(b, r, -bn_soft - bn_e); bn_flat(bn_in(b, bn_soft), r - bn_soft, bn_e); } } }
-module bn_cut(q, T) { k = q[0]; if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T);
+module bn_cut(q, T) { k = q[0]; if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "shell") bn_shell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
@@ -152,7 +171,7 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     look = style == "click" ? "raised" : style;
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
     module shape() { if (what == "words") translate([0, 0, bn_floor]) bn_marked(L, look, what); else difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L);
-            for (c = L[1]) if (c[0] == "tub" && c[2] < 0) translate([0, 0, bn_floor]) intersection() { bn_cut(c, T); translate([0, 0, -9.3]) cube([w * bn_gu, d * bn_gu, 9]); } }      // the part of a compartment that goes down into its foot
+            for (c = L[1]) if ((c[0] == "tub" || c[0] == "shell") && c[2] < 0) translate([0, 0, bn_floor]) intersection() { bn_cut(c, T); translate([0, 0, -9.3]) cube([w * bn_gu, d * bn_gu, 9]); } }      // the part of a compartment that goes down into its foot
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
     module sign(a, b) translate([w * bn_gu / 2, bn_half, (4.75 + H) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, H - 4.75 - 3), front, 0]);
