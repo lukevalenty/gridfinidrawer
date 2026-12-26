@@ -13,6 +13,8 @@ function cut(q) {
   if (k === 'cell' || k === 'slot') return rect('hole', ...q[1], Math.min(q[3], 6));
   if (k === 'tub') { const b = q[1], a = q[4].map(v => v[0] * 0.8), r = Math.min(q[3], 8); return rect('hole', ...b, r) + rect('hole', b[0] + a[0], b[1] + a[1], b[2] - a[2], b[3] - a[3], r + q[5] * Math.min(...a)); }      // (its floor inside its slopes)
   if (k === 'clear') return rect('hole', q[1][0] + 0.8, q[1][1] + 0.8, q[1][2] - 0.8, q[1][3] - 0.8, q[2]);
+  if (k === 'stand') return round('hole', q[1], q[2], q[3] + 0.4, 0);
+  if (k === 'lie') return rect('hole', q[1] - q[4] / 2 - 0.2, q[2], q[1] + q[4] / 2 + 0.2, q[2] + q[5] + 0.6, 0.5) + rect('hole', q[1] - q[6] / 2 - 0.2, q[2] - q[7] - 0.6, q[1] + q[6] / 2 + 0.2, q[2], 0.5);
   if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
@@ -20,7 +22,8 @@ function cut(q) {
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const add = q => q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const late = c => c[0] === 'lie' || c[0] === 'stand';      // cut into the ledges
+const add = q => q[0] === 'side' ? rect('comb', q[3] - q[4], q[1], q[3], q[2]) : q[0] === 'block' ? rect('comb', q[1] + 0.6, q[2], q[3], q[4] - 0.6) : q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);
@@ -39,7 +42,7 @@ function words(q, up = 0) {
 }
 function bin(q, look, up) {
   const b = T.own(q), p = look.plan, W = b.w * GU, D = b.d * GU;
-  return rect('block', 0.25, 0.25, W - 0.25, D - 0.25, 3.75) + p[1].map(cut).join('') + p[2].map(add).join('') + p[4].map(thing).join('') + p[3].map(t => words(t, up)).join('');
+  return rect('block', 0.25, 0.25, W - 0.25, D - 0.25, 3.75) + p[1].filter(c => !late(c)).map(cut).join('') + p[2].map(add).join('') + p[1].filter(late).map(cut).join('') + p[4].map(thing).join('') + p[3].map(t => words(t, up)).join('');
 }
 // turned as it stands: into its squares of the drawer, front left corner at 0, 0
 function placed(q, look) {

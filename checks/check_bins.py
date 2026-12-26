@@ -61,6 +61,9 @@ for k, c in enumerate(mine):
     a = '"%s",%s,%d,%d,%d,%s,"%s"' % (c['kind'], q(c['P']), c['w'], c['d'], c['u'], str(c['lip']).lower(), c['style']); name = '%s %s' % (k * EVERY + FIRST, a)
     try:
         b = build('bn_bin(%s);' % a); say(b.status() == M.Error.NoError and not b.is_empty(), 'solid ' + name); say(len([x for x in b.decompose() if x.volume() > .01]) == 1, 'in %d pieces: %s' % (len(b.decompose()), name)); x = b.bounding_box(); say(x[0] > .24 and x[1] > .24 and x[3] < 42 * c['w'] - .24 and x[4] < 42 * c['d'] - .24 and abs(x[2]) < .001, 'outside ' + name)
+        # a screw that is shown, standing (its head is as high as its thread is thick) or lying, stays under the rim: the drawer above is only 1 mm away
+        for s in c['plan'][1]:
+            if s[0] in ('stand', 'lie'): over = (s[5] + s[3] if s[0] == 'stand' else s[3] - .3 + s[6] / 2) - c['plan'][0]; say(over <= 0, 'the shown screw is %.1f over the rim: %s' % (over, name))
         bad = air(b, True); say(not bad, 'over air %s %s' % (bad[:4], name))
         t = build('translate([0,0,bn_floor]) bn_things(bn_bin_plan("%s",bn_answers("%s",%s,"%s",%s),%d,%d,%d));' % (c['kind'], c['kind'], q(c['P']), c['style'], str(c['lip']).lower(), c['w'], c['d'], c['u']))
         lean = dict(c['P']).get('lean', 0) if c['kind'] == 'knives' else 0
