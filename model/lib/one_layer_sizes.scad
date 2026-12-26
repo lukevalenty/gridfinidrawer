@@ -24,13 +24,14 @@ function ol_simple(u) = ol_bit(u, 8);
 function ol_simple_() = ol_simple(cur_u());
 // What drawer k is, from its setting alone. (Not from drawer_units(): that one asks about the drawer above, and two questions for every drawer would double the work with each of them.)
 function du_v(k) = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units;
-function du_ol(k) = let (v = du_v(k)) is_num(v) ? v < 1 : v == "one layer" || is_num(search([v], ol_names)[0]);
-function du_th(k) = let (v = du_v(k)) is_num(v) ? v >= 1 && v < 4 : v == "slim" || is_num(search([v], th_names)[0]);
+function du_ol(k) = let (v = du_v(k)) is_num(v) ? v < 1 : v == "one layer" || du_lw(k) && slides_of(k) == "simple" || is_num(search([v], ol_names)[0]);
+function du_th(k) = let (v = du_v(k)) is_num(v) ? v >= 1 && v < 4 : v == "slim" || du_lw(k) && slides_of(k) != "simple" || is_num(search([v], th_names)[0]);
+function du_lw(k) = is_num(search([du_v(k)], lw_names)[0]);
 function du_ols(k) = du_ol(k) && slides_of(k) == "simple";      // one layer, no sliders
 function ol_code(i, k) = (i + 1) / 10 + (k == num_drawers - 1 ? 0.001 : 0) + (k == 0 ? 0.002 : 0) + (k < num_drawers - 1 && !du_ol(k + 1) ? 0.004 : 0)
     + (slides_of(k) == "simple" ? 0.008 : k < num_drawers - 1 && du_ols(k + 1) ? 0.016 : 0);
 // height = 2.1 under the item + item + 0.3: 10.0 mm for pencils
-function ol_h0(u) = ceil((ol_items[ol_kind(u) - 1] + 2.4) / 0.2 - 0.01) * 0.2;
+function ol_h0(u) = lw(u) > 0 ? ceil((lw_f + bin_h_of(lw(u))) / 0.2 - 0.01) * 0.2 : ceil((ol_items[ol_kind(u) - 1] + 2.4) / 0.2 - 0.01) * 0.2;
 // With sliders under a drawer of another kind: that drawer's sides hang down to beside the slider, where the roof of the slider's groove is. The roof is oz_rf thick and
 // stays 0.6 under them: a pencil drawer with sliders is 1.4 higher there (11.4), front and all; the other ones are high enough
 oz_rf = 1.4;

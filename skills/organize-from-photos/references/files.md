@@ -6,6 +6,8 @@
 | `marks.txt` | you: what is seen where (photos of a table) |
 | `floor/A1.txt` ... | you: what the numbered things on a floor with markers are, one file for each part. See [floor.md](floor.md) |
 | `items.json` | you: what the things are |
+| `products.json` | you: what you found out about products, nothing private. Can be copied into the next folder. See [products.md](products.md) |
+| `models/` | the person, or you after asking: 3D models of things, only for measuring |
 | `plan.json` | the tool: every bin, drawer and cabinet. Keep it, it is what makes "later" work |
 | `my-storage.html`, `inventory.csv` | the tool: for the person |
 | `bins/` | the tool: files to print |
@@ -41,7 +43,7 @@ The name must be the same as in `marks.txt` (capitals do not matter).
 | Field | Meaning |
 |---|---|
 | `size` | `[length, width, height]` as it lies; mm, or text like `"2 1/2 in"`. `null` for what is not known |
-| `from` | `standard`, `published`, or `told` (the person measured it). Different for each number: `["photo", "standard", "standard"]`. Photo sizes need no entry |
+| `from` | `standard`, `published` (the maker), `shop`, or `told` (the person measured it). Different for each number: `["photo", "standard", "standard"]`. Photo sizes need no entry |
 | `source` | where the size is from: `"IEC LR6"`, a web address |
 | `plus_minus` | how far off it may be, mm |
 | `checked` | `true`: the size is right although the photo says something else |
@@ -52,7 +54,36 @@ The name must be the same as in `marks.txt` (capitals do not matter).
 | `unknown` | `true`: not identified |
 | `label` | short text for the bin |
 | `group`, `use`, `how`, `with`, `careful`, `grams`, `metal`, `grow`, `note` | see organizing.md. `use`: `often`, `sometimes`, `rarely` |
+| `beside`, `order` | the family it stands with (`"1/4 inch drive"`) and its place there, a number. Threads (M3, #8-32, 1/4-20) are read from the name |
 | `bin` | `"2x1x6"`: exactly this bin (squares x squares x height) |
+
+For things with a brand (all optional; older lists work as before):
+
+| Field | Meaning |
+|---|---|
+| `product` | the name of its entry in `products.json`. Everything there counts here too, unless this list says something else |
+| `sure` | `"exact"`, `"line"` (the series, not the version) or `"kind"` |
+| `read`, `guessed` | what was printed on it; what you concluded |
+| `store` | `"box"` (it stays in its own box) or `"contents"` (taken out, the box is not stored) |
+| `seen`, `there` | how many pieces the photo shows; how many the person says. A number, or `{ "Markers": 20 }` |
+| `private` | `true`: never searched for |
+
+## products.json
+
+`{ "Name": { ... } }`. The same fields may stand in `items.json` directly, for a thing that will not come again.
+
+| Field | Meaning |
+|---|---|
+| `maker`, `model`, `codes` | brand; model or part number; barcodes |
+| `size`, `from`, `source`, `round`, `grams`, `metal`, `what`, `careful` | as above, for the whole thing in its box |
+| `package` | size of the packaging it was sold in. Only noted |
+| `pieces` | number of pieces the maker names. `check` compares |
+| `contents` | list of `{ "name", "count", "size", "sizes", "from", "source" }`, and `round`, `grams`, `how`, `with`, `beside`, `order`, `group`, `label`, `grow`, `careful`, `metal`, `bin` where they differ from the set. `size` is one piece (the biggest), `sizes` the names of all: `["8 mm", "10 mm"]`; without `count` there is one of each |
+| `others` | what other pages say: `{ "size", "source", "why" }` |
+| `model_3d` | `{ "file": "models/x.stl", "source", "license" }`. Used after `model FOLDER` checked its scale |
+| `looked_up`, `not_found` | the date; `true` if the search gave nothing |
+
+In `plan.json` a piece of a set is called `"name of the set: name of the piece"`.
 
 ## The bins
 

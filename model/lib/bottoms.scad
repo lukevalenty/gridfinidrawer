@@ -7,7 +7,7 @@
 bt_names = concat(["gridfinity", "flat", "pencils", "thin_markers", "markers", "pens", "dividers", "things"]);
 bt_rim = 2 + 0.15;                      // (sums, so that the page does not take these for settings)
 function bt_i() = is_undef($drawer_index) ? 0 : $drawer_index;
-function bt_kind_of(i) = i < len(drawer_bottoms) && len(search([drawer_bottoms[i]], bt_names)) > 0 && search([drawer_bottoms[i]], bt_names)[0] != [] ? drawer_bottoms[i] : drawer_bottom;
+function bt_kind_of(i) = du_lw(i) ? "gridfinity" : i < len(drawer_bottoms) && len(search([drawer_bottoms[i]], bt_names)) > 0 && search([drawer_bottoms[i]], bt_names)[0] != [] ? drawer_bottoms[i] : drawer_bottom;
 function bt_things() = bt_kind_of(bt_i()) == "things";                      // bins as part of the bottom: a flat one, and lib/bins_drawer.scad on it
 function bt_kind() = bt_things() ? "flat" : bt_kind_of(bt_i());
 function bt_grid() = bt_kind() == "gridfinity";

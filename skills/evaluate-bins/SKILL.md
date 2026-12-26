@@ -80,6 +80,7 @@ Go through these for every kind; note only what happens, not that you did it.
 - **The biggest maker's thing on a fat printer, the smallest on a thin one.** Change the answers (`--answers '{"d": 15}'`) or the case's things by the spread in the design skill's size table.
 - **One left. Three of ten left. The middle one missing.**
 - **The wrong one in the wrong place. Upside down. Back to front.** Does it go in, does it hurt, is it noticed?
+- **Covered or not**: judge shut drawers twice, with the drawer above as the lid (1 mm over a bin of the drawer's full height, more over a lower one) and without one. Things that stay under the cover cannot be thrown out by shutting the drawer.
 - **Slam** at 0.8 m/s; **carry** the drawer tilted by 20 degrees; **knock** the bin over.
 - **In the dark, with wet hands, with gloves, with the other hand full.**
 - **A child of three** opens the drawer: what can be reached, swallowed, cut?

@@ -30,9 +30,9 @@ wr_ln = 0.12;           // lean of the tooth's face and the pocket's end
 wr_c = [0.65, 0.6, 0.65];   // the tooth's room in the pocket: at its tip, under it, over it
 wr_ra = [1.5, 7];       // the slope at the wall's front: from this t to the shelf's face, over this length
 wr_pitch = 7.68;        // pencils: a lane may be this narrow, 0.02 less than elsewhere (ol_n)
-function wr_on() = one_layer_stop && ol_simple_();
-function ol_stops() = one_layer_stop && len([for (k = [0 : num_drawers - 1]) if (du_ols(k)) 1]) > 0;      // the walls have pockets for it somewhere
-function wr_open() = min(drawer_len - wr_in, max(wr_far, 0.66 * drawer_len));
+function wr_on() = ol_simple_() && (lw_() > 0 ? simple_stop : one_layer_stop);      // (low drawers for bins: with the setting of the other simple drawers)
+function ol_stops() = len([for (k = [0 : num_drawers - 1]) if (du_ols(k) && (du_lw(k) ? simple_stop : one_layer_stop)) 1]) > 0;      // the walls have pockets for it somewhere
+function wr_open() = min(drawer_len - (lw_() > 0 ? lo_keep : wr_in), max(wr_far, 0.66 * drawer_len));
 function wr_d() = wr_open() + wr_ys;                    // the tooth's face at its tip
 function wr_ya() = wr_open() - wr_root;                 // the opening's front end: the arm's root
 function wr_yb() = wr_d() + wr_tl[1] + 0.8;             // its rear end
@@ -41,7 +41,7 @@ function wr_t1() = ol_in + ol_lk + wr_zone;             // the lanes begin
 function wr_pz() = 9.6;                                 // the arm's top: 0.4 under the drawer's, in taller drawers as high as in the pencil drawers
 module wr_box(t0, t1, y0, y1, z0, z1) translate([t0, y0, z0]) cube([t1 - t0, y1 - y0, z1 - z0]);
 // beside the lanes: as high as they are
-module wr_fill() if (wr_on()) let (r = one_layer_groove == "round", t = ol_in + ol_lk - 0.1, h = r ? gr()[1] + gr_h() + gr_e() : ol_rz(), y = r ? gr_ya() : 0) {
+module wr_fill() if (wr_on() && lw_() == 0) let (r = one_layer_groove == "round", t = ol_in + ol_lk - 0.1, h = r ? gr()[1] + gr_h() + gr_e() : ol_rz(), y = r ? gr_ya() : 0) {
     wr_box(t, wr_t1(), gr_y0() - 0.1, drawer_len - 0.5, 0, r ? gr_ff() : ol_f);
     ol_ex(y, drawer_len - 0.5) polygon([[t, 0], [t, h], [wr_t1(), h], [wr_t1(), 0]]);
 }

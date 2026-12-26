@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GridfiniDrawer configurator</title>
-<meta name="description" content="A live 3D configurator for GridfiniDrawer, a parametric 3D-printed Gridfinity drawer cabinet.">
+<meta name="description" content="Design your own 3D-printed storage: cabinets, drawers and bins made for your things, in your size and colors. Snaps together, compatible with Gridfinity.">
 <link rel="alternate" type="text/plain" title="For AI assistants: how to design a cabinet and write a link that opens it here" href="llms.txt">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -284,8 +284,10 @@
         <p class="note">Paste the message or the link you got.</p>
         <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
         <p class="note warn" id="pastenote" role="status"></p>
-        <h3>With an AI assistant</h3>
-        <p class="note">Tell your assistant which printer you have, what you want to keep and how much room there is. Give it this page to read: <a href="llms.txt">guide for AI assistants</a>. It answers with a link that opens your cabinet here.</p>
+        <h3>Take a picture. Get it organized.</h3>
+        <p class="note">Photograph all your things, and get a storage system planned around them, with room to grow. You need an assistant that can see pictures, such as Claude Code. <a href="https://github.com/lukevalenty/gridfinidrawer#take-a-picture-get-it-organized" target="_blank" rel="noopener">How it works</a> (experimental)</p>
+        <h3>Let an assistant write the settings</h3>
+        <p class="note">Tell your assistant which printer you have, what you want to keep and how much room there is. Give it this page to read: <a href="llms.txt">guide for assistants</a>. It answers with a link that opens your cabinet here.</p>
         <h3>As a file</h3>
         <div class="actions"><button type="button" id="tofile">Save to a file</button><button type="button" id="fromfile">Open a file</button><input type="file" id="filein" accept=".json,application/json" hidden></div>
         <p class="note" id="filenote" role="status"></p>

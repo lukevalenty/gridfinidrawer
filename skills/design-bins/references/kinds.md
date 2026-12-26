@@ -6,6 +6,7 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 
 ### plain: boxes with compartments
 *Ideal*: a finger draws one screw up the front and out; the last one is as easy as the first; the label tells the size from above.
+*Order*: by thread first. Everything M3 stays together (a place for each length from short to long, then nuts, washers, inserts), then everything M4, and so on; never all nuts in one place and all washers in another. The places are compartments of one bin or small bins side by side, both are fine. A bin that can be lifted out alone carries its full name (M3x8). One bin holds several threads only when each has a single kind of thing.
 - Scoop in front, radius 12 to 20, over the whole width. Inside corners round by 3 to 4.
 - The compartment is 45 wide or more for two fingers, or shallow (20), or has a scoop that one finger can use alone. 39 (one square) and 21 deep needs the scoop.
 - Label ledge: over the side where the finger does *not* work. It hides what lies beneath: 11 of ledge over a compartment 40 long is a quarter of it. Keep 14 clear beneath, or let the floor rise to its back edge so that nothing stays there.

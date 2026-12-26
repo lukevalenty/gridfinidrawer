@@ -2,7 +2,7 @@
 html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 #intro{position:fixed;inset:0;z-index:20;overflow-x:hidden;overflow-y:scroll;overscroll-behavior:contain;background:var(--bg);color:var(--ink);outline:0;transition:opacity .5s ease;scrollbar-width:thin}
 #intro.leaving,#in3-top.leaving{opacity:0;pointer-events:none}
-#in3-back,#in3-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#in3-back,#in3-canvas,#in3-over{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #in3-back{background:radial-gradient(90% 85% at 34% 44%,var(--s1) 0%,var(--bg) 70%,var(--s2) 100%)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) #intro{--s1:#3b404b;--s2:var(--bg)}}
 :root[data-theme=dark] #intro{--s1:#3b404b;--s2:var(--bg)}
@@ -34,6 +34,9 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 .in3 h2,.in3 h1{font:760 clamp(36px,3.9vw,60px)/1.03 Archivo,system-ui,sans-serif;font-stretch:108%;letter-spacing:-.022em;margin:0;text-wrap:balance;white-space:normal;display:block}
 .in3 p{font-size:clamp(17px,1.35vw,20px);line-height:1.5;color:var(--mute);margin:20px 0 0;max-width:30em;text-wrap:pretty}
 .in3 .in3-note{font-size:15px;margin-top:14px;padding-left:13px;border-left:2px solid currentColor}
+/* the first words come one after the other, with the light */
+@media(prefers-reduced-motion:no-preference){.in3:first-of-type h1,.in3:first-of-type p{animation:in3-in .9s cubic-bezier(.2,.7,.2,1) .15s both}.in3:first-of-type p{animation-delay:.4s}}
+@keyframes in3-in{from{opacity:0;transform:translateY(22px)}}
 .in3-plan{width:100%;max-width:470px;margin-top:28px}
 .in3-row{display:grid;grid-template-columns:5em 1fr;align-items:center;font-size:14px;color:var(--mute);margin-top:7px;white-space:nowrap}
 .in3-row>div{position:relative;height:20px;border-radius:4px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
