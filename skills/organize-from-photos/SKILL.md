@@ -1,6 +1,6 @@
 ---
 name: organize-from-photos
-description: Turns photos of somebody's things (tools, craft supplies, screws, desk stuff, toys) into a complete list with sizes and a matching GridfiniDrawer storage system - cabinets, drawers, Gridfinity bins and holders to 3D print, with room to grow. Use it when a person wants to organize, sort or store things from pictures, asks for a drawer or bin layout for what they own, wants an inventory from photos, or asks where a new thing goes in a system made this way.
+description: Turns photos of somebody's things (tools, craft supplies, screws, desk stuff, toys; a few on a table, or hundreds on the floor between printed markers, also as a video) into a complete list with sizes and a matching GridfiniDrawer storage system - cabinets, drawers, Gridfinity bins and holders to 3D print, with room to grow. Use it when a person wants to organize, sort or store things from pictures, asks for a drawer or bin layout for what they own, wants an inventory from photos, or asks where a new thing goes in a system made this way.
 license: GPL-3.0-or-later
 ---
 
@@ -24,7 +24,7 @@ You do the looking and the deciding. `scripts/storage.mjs` (Node, nothing to ins
 
 Run `node <skill>/scripts/storage.mjs doctor`. It says what works here. If `cabinet.js` is missing, get the same copy of the project. No code, no pictures or no internet: read [references/without-tools.md](references/without-tools.md).
 
-Make a folder outside any repository, for example `my-storage`, with the photos in `my-storage/photos`. No photos yet: give the person the short guide in [references/photos.md](references/photos.md).
+Make a folder outside any repository, for example `my-storage`, with the photos in `my-storage/photos`. No photos yet: ask how much it is. Up to about 30 things: a table, a bank card and the short guide in [references/photos.md](references/photos.md). More (a drawer, a box, a workshop, 500 things): the floor with numbered markers, photos or a video, [references/floor.md](references/floor.md).
 
 Ask only this, in one message; guess what is obvious and say so:
 1. Which printer? If it is not from Bambu Lab: how big is its bed, in mm? (Write `"250x210"` as the printer. The parts are then planned small enough for it.)
@@ -33,6 +33,8 @@ Ask only this, in one message; guess what is obvious and say so:
 4. Anything you use every day, or that must stay together?
 
 ## 2. Find every thing
+
+**Photos with markers on the floor** go another, quicker way: read [references/floor.md](references/floor.md), then go on here with step 3. `look` says which photos these are. The rest of this step is for photos of a table.
 
 `storage.mjs look FOLDER` numbers the photos and cuts them into pieces with a ruler in photo pixels.
 
@@ -98,6 +100,7 @@ Tell the person in a few lines: how many things and pieces, how many cabinets an
 
 ## Later
 
+- **Big plans** (more than three cabinets): the page says in which order to print, one cabinet with its bins at a time. `bins FOLDER --cabinet 3` makes the bins of one round. Tell the person to print and use one round before the next. Several walls: `"walls": ["2000 x 400 x 1800 mm", "900 x 300 x 2000 mm"]` in `about` instead of `space`; each wall gets its own link.
 - **"I bought this, where does it go?"** `storage.mjs where FOLDER "Craft knife" 150x20x15 1 Tools sharp` (size in the units of the page, or `5x0.5x0.5in`; pieces, group, dangers). For more of what is in the list, the name and the number are enough. It answers without changing anything. To keep it, add it to `items.json` with a `"count"` and run `plan` (without `--fresh`).
 - **More photos**: put them into `photos/`, run `look`, add lines to `marks.txt`, run `check`, add the new kinds to `items.json` in the groups that are there, and run `plan`. Mark things you had before with the same name; if their photo does not share a table with the old ones, write the real number as `"count"`. Numbers and places of what is there stay.
 - `plan` never moves what already has a place, and never changes a cabinet that exists. `--fresh` does: ask first if something is printed already.

@@ -1,6 +1,6 @@
 // Bins to print: one .scad file for each kind with its settings in it, an STL where OpenSCAD can be found (installed, or the one inside a copy of the project), and one 3MF with all of them
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { spawnSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
-import { room, FLOOR, project, way } from './plan.mjs';
+import { room, FLOOR, project, way } from './plan.mjs'; import * as Marks from './markers.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url), q = v => JSON.stringify(v);
 
 // ---------------------------------------------------------------- what a bin of the plan is in bin.scad
@@ -30,7 +30,7 @@ async function inside(root, code) {      // the project's own OpenSCAD for brows
   M.FS.writeFile('/b.scad', code); let rc; try { rc = M.callMain(['/b.scad', '--backend=manifold', '--export-format=binstl', '-o', '/b.stl']); } catch (e) { rc = String(e); } try { return Buffer.from(M.FS.readFile('/b.stl')); } catch { throw new Error('OpenSCAD: ' + rc + ' ' + log.slice(-3).join(' ')); }
 }
 // ---------------------------------------------------------------- all bins of the plan
-export async function make(dir, P, by, about, only) {
+export async function make(dir, P, by, about, only, round) {      // round: a name; then only these bins go into one file with that name
   fs.mkdirSync(dir, { recursive: true }); const kinds = new Map(), list = P ? P.drawers.flatMap(d => d.bins.filter(b => b.kind !== 'flat' && b.kind !== 'walls').map(b => [d, b])) : [];
   for (const [d, b] of list) { const s = spec(b, by, about), k = q(s); if (!kinds.has(k)) kinds.set(k, { s, n: 0, bins: [], unsure: false }); const e = kinds.get(k); e.n++; e.bins.push([d.id, b.id]); if (b.cells.some(c => by[c.item] && b.kind !== 'open' && by[c.item].from[0] === 'photo')) e.unsure = true; }
   const jobs = P ? [...kinds.values()].map(k => ({ ...k, name: `bin-${k.bins[0][1]}` })) : TEST.map(([name, s]) => ({ name, s, n: 1, bins: [], unsure: false }));
@@ -41,9 +41,10 @@ export async function make(dir, P, by, about, only) {
     if (app) { const r = spawnSync(app.c, [...(app.fast ? ['--backend=manifold', '--export-format=binstl'] : []), '-o', f + '.stl', f + '.scad'], { encoding: 'utf8' }); if (r.status !== 0 || !fs.existsSync(f + '.stl')) throw new Error(`${j.name}: ${r.stderr}`); how = 'OpenSCAD on this computer'; } else if (root) { const b = await inside(root, code); if (b) { fs.writeFileSync(f + '.stl', b); how = "the project's own OpenSCAD"; } }
     if (fs.existsSync(f + '.stl')) j.file = j.name + '.stl';
   }
+  if (round) for (const j of jobs) j.here = j.bins.filter(b => only.includes(b[1])).length;
   if (P) for (const f of fs.readdirSync(dir)) if (/^bin-\d+\.(scad|stl)$/.test(f) && !jobs.some(j => f.startsWith(j.name + '.'))) fs.rmSync(path.join(dir, f));      // no longer in the plan
   // one file with everything on plates, for Bambu Lab printers with the settings in it
-  let plates = 0, file = ''; const done = jobs.filter(j => /stl$/.test(j.file)); const other = /^\s*\d+\s*x\s*\d+/i.test(about.printer || ''); if (other) { how += '; one STL each: open them together in your slicer and let it arrange them'; for (const f of ['bins.3mf', 'test-print.3mf']) fs.rmSync(path.join(dir, f), { force: true }); } else if (root && done.length && done.length === jobs.length) try { [file, plates] = plated(root, dir, jobs, about, P ? 'bins' : 'test-print'); } catch (e) { file = ''; how += ` (no 3MF: ${e.message})`; }
+  let plates = 0, file = ''; const all = round ? jobs.filter(j => j.here).map(j => ({ ...j, n: j.here })) : jobs, done = all.filter(j => /stl$/.test(j.file)); const other = /^\s*\d+\s*x\s*\d+/i.test(about.printer || ''); if (other) { how += '; one STL each: open them together in your slicer and let it arrange them'; for (const f of ['bins.3mf', 'test-print.3mf']) fs.rmSync(path.join(dir, f), { force: true }); } else if (root && done.length && done.length === all.length) try { [file, plates] = plated(root, dir, all, about, round ? `bins-${round}` : P ? 'bins' : 'test-print'); } catch (e) { file = ''; how += ` (no 3MF: ${e.message})`; }
   return { jobs, how, file, plates };
 }
 function plated(root, dir, jobs, about, name) {
@@ -52,6 +53,17 @@ function plated(root, dir, jobs, about, name) {
   const pla = Object.values(Filaments.LIST || Filaments.ALL || {}).find(f => /PLA Basic/.test(f.label || '')) || Filaments.get('10101'), files = Plater.build3MF({ objects: jobs.map((j, i) => ({ name: j.name, mesh: mesh[i] })), instances: R.plates.flatMap((p, k) => p.map(s => ({ obj: s.ref, plate: k, x: s.x, y: s.y, rot: s.rot }))), plates: R.plates.map((_, i) => ({ name: `Bins ${i + 1}` })), bed, title: 'Bins', description: 'Gridfinity bins, not test-printed yet', project: prof && Plater.projectSettings(prof, [pla], R.plates.map(() => [15, 15])) });
   const z = zipped(files), f = name + '.3mf'; fs.writeFileSync(path.join(dir, f), z); return [f, R.plates.length];
 }
+// the floor markers to print in plastic: one STL each for any printer, and for Bambu Lab printers a 3MF with both colors
+export async function plastic(dir, printer, list) {
+  fs.mkdirSync(dir, { recursive: true }); const app = installed(), { root } = project(), stl = async (n, part) => { const f = path.join(dir, `marker-${n}${part === 'both' ? '' : '-' + part}`), code = Marks.scad(n, part); fs.writeFileSync(f + '.scad', code); if (app) spawnSync(app.c, [...(app.fast ? ['--backend=manifold', '--export-format=binstl'] : []), '-o', f + '.stl', f + '.scad']); else if (root) { const b = await inside(root, code); if (b) fs.writeFileSync(f + '.stl', b); } if (!fs.existsSync(f + '.stl')) return null; if (part !== 'both') { const b = fs.readFileSync(f + '.stl'); fs.rmSync(f + '.stl'); fs.rmSync(f + '.scad'); return b.toString('latin1', 0, 5) === 'solid' ? binary(b) : b; } fs.rmSync(f + '.scad'); return true; };
+  const made = []; for (const n of list) made.push(await stl(n, 'both')); if (made.some(m => !m)) return { file: '', plates: 0, stl: false };
+  const c = f => require(path.join(root, 'configurator', f)), id = root && !/^\s*\d+\s*x\s*\d+/i.test(printer || '') && printerId(c('fit.js'), printer); if (!id) return { file: '', plates: 0, stl: true };
+  const Plater = c('plater.js'), Fit = c('fit.js'), Filaments = c('filaments.js'), bed = Fit.BEDS[id], pf = bed.profile !== null && path.join(root, 'configurator/profiles', (bed.profile || id) + '.json'), prof = pf && fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : null, objects = [];
+  for (const n of list) { const w = Plater.parseSTL(await stl(n, 'white')), at = [42, 34, 0]; objects.push({ name: `Marker ${n}`, mesh: Plater.parseSTL(await stl(n, 'white'), at) || w, extruder: 1, subs: [{ name: 'black', mesh: Plater.parseSTL(await stl(n, 'black'), at), extruder: 2 }] }); }
+  const R = Plater.packFor(objects.map((o, i) => ({ w: 104, d: 120, ref: i })), { ...bed, d: bed.d - 45 }, { tries: 100 }), towers = R.plates.map(() => [bed.w / 2 - 30, bed.d - 45]), files = Plater.build3MF({ objects, instances: R.plates.flatMap((p, k) => p.map(s => ({ obj: s.ref, plate: k, x: s.x, y: s.y, rot: s.rot }))), plates: R.plates.map((_, i) => ({ name: `Markers ${i + 1}` })), bed, title: 'Floor markers', description: 'Numbered markers for photos of things on the floor', project: prof && Plater.projectSettings(prof, [Filaments.get('11100'), Filaments.get('11101')], towers) });
+  fs.writeFileSync(path.join(dir, 'markers.3mf'), zipped(files)); return { file: 'markers.3mf', plates: R.plates.length, stl: true };
+}
+const printerId = (Fit, name) => { const want = String(name || 'P1S').toLowerCase().replace(/bambu( lab)?|\s|-/g, ''); return Object.keys(Fit.BEDS).find(k => k === want || Fit.BEDS[k].name.toLowerCase().replace(/bambu lab|\s|-/g, '') === want) || (/^x1c/.test(want) ? 'x1' : ''); };
 // a plain ZIP file
 const T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = b => { let c = 0xffffffff; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 export function zipped(files) {

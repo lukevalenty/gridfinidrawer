@@ -119,6 +119,8 @@ Take pictures of the things you want to organize. An assistant that can see pict
 
 The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: give its bed size if it is not from Bambu Lab.
 
+Many things at once? Spread them on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
+
 So far it has only been tried with computer-made pictures, and the bins are not test-printed. Check the numbered photos it shows you, measure the heights it asks for, and print the small test first.
 
 To keep the skill in Claude Code:

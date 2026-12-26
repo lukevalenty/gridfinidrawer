@@ -2,8 +2,9 @@
 
 | File | Who writes it |
 |---|---|
-| `photos/` | the person. JPEG, PNG, HEIC (HEIC only where the computer can open it) |
-| `marks.txt` | you: what is seen where |
+| `photos/` | the person. Videos of a floor with markers too. JPEG, PNG, HEIC (HEIC only where the computer can open it) |
+| `marks.txt` | you: what is seen where (photos of a table) |
+| `floor/A1.txt` ... | you: what the numbered things on a floor with markers are, one file for each part. See [floor.md](floor.md) |
 | `items.json` | you: what the things are |
 | `plan.json` | the tool: every bin, drawer and cabinet. Keep it, it is what makes "later" work |
 | `my-storage.html`, `inventory.csv` | the tool: for the person |
@@ -17,6 +18,8 @@
 | `name` | title of the page and the design | My storage |
 | `printer` | `"P1S"`, `"A1 mini"`, `"H2D"` ... or a bed size `"220x220"` | needed |
 | `space` | room for all of it, width x depth x height: `"800 x 300 x 600 mm"`, `"30 x 12 x 24 in"` | no limit, stacks up to half a metre |
+| `walls` | instead of `space`, for more than one place: `["2000 x 400 x 1800 mm", "900 x 300 x 2000 mm"]` | one place |
+| `marker` | how wide the black square of the paper markers really is, mm | 84 |
 | `units` | `"mm"` or `"in"` on the page | mm |
 | `children` | `true`: small children live there | false |
 | `width`, `depth` | size of all cabinets in 42 mm squares | the tool chooses |

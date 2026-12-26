@@ -2,7 +2,7 @@
 //   photos/        the pictures                 marks.txt   where each thing is seen, and what gives the scale
 //   items.json     what the things are, their sizes, and the answers of the person
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-import * as P from './picture.mjs'; import * as Q from './measure.mjs';
+import * as P from './picture.mjs'; import * as Q from './measure.mjs'; import { find as findMarkers } from './markers.mjs'; import * as Floor from './floor.mjs'; import * as Video from './video.mjs';
 
 export const say = (...a) => console.log(...a);
 export class Oops extends Error {}
@@ -18,7 +18,7 @@ export const inRepo = d => { for (let p = path.resolve(d); ; p = path.dirname(p)
 
 export function open(dir) {
   if (inRepo(dir)) throw new Oops('This folder is inside the GridfiniDrawer project. Photos and lists are private: use a folder outside it.');
-  const f = n => path.join(dir, n), J = { dir, f, photos: read(f('work/photos.json'), []), items: read(f('items.json'), { about: {}, items: {} }), marksText: fs.existsSync(f('marks.txt')) ? fs.readFileSync(f('marks.txt'), 'utf8') : '' };
+  const f = n => path.join(dir, n), J = { dir, f, photos: read(f('work/photos.json'), []), floor: read(f('work/floor.json'), { photos: [], floors: [] }), items: read(f('items.json'), { about: {}, items: {} }), marksText: fs.existsSync(f('marks.txt')) ? fs.readFileSync(f('marks.txt'), 'utf8') : '' };
   J.about = J.items.about || {}; J.things = Object.fromEntries(Object.entries(J.items.items || {}).map(([n, t]) => [key(n), { name: n.trim(), ...t }]));
   return J;
 }
@@ -27,12 +27,17 @@ export function open(dir) {
 const TILE = 1300;
 export function look(J) {
   fs.mkdirSync(J.f('photos'), { recursive: true }); fs.mkdirSync(J.f('work'), { recursive: true });
-  const files = fs.readdirSync(J.f('photos')).filter(n => /\.(jpe?g|png|heic|heif|webp|tiff?|bmp)$/i.test(n)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), fresh = [];
+  const pic = n => /\.(jpe?g|png|heic|heif|webp|tiff?|bmp)$/i.test(n) && !n.startsWith('.'), is = n => pic(n) || Video.isVideo(n), order = (a, b) => a.localeCompare(b, 'en', { numeric: true }), top = fs.readdirSync(J.f('photos'), { withFileTypes: true }), files = [...top.filter(e => !e.isDirectory() && is(e.name)).map(e => e.name).sort(order), ...top.filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort(order).flatMap(d => fs.readdirSync(path.join(J.f('photos'), d)).filter(is).sort(order).map(n => `${d}/${n}`))], fresh = [], now = {}, both = () => [...J.photos, ...J.floor.photos];
+  // a video: its good pictures are put into work/video, and then used like photos
+  const from = {}; for (const n of files.filter(Video.isVideo)) { const dir = `work/video/${n.replace(/[^\w]+/g, '_')}`, r = Video.frames(path.join(J.f('photos'), n), J.f(dir)); if (!r.files.length) { say(`${n}: this computer cannot read videos here${r.note ? ` (${r.note})` : ''}. Open assets/video-frames.html in a browser, choose the video, and put the pictures that it saves into ${path.dirname(n) === '.' ? 'photos/' : `photos/${path.dirname(n)}/`}. Then move the video out of there.`); continue; } say(`${n}: ${r.files.length} sharp pictures read with ${r.how}${r.note ? ` (${r.note})` : ''}`); for (const f of r.files) { const k = `${path.dirname(n) === '.' ? '' : path.dirname(n) + '/'}${f}`; from[k] = `${dir}/${f}`; files.push(k); } }
   for (const n of files) {
-    const b = fs.readFileSync(path.join(J.f('photos'), n)), hash = crypto.createHash('sha1').update(b).digest('hex').slice(0, 12), old = J.photos.find(p => p.hash === hash); if (old) { if (old.file !== n && !files.includes(old.file)) old.file = n; continue; }
-    let p; try { p = P.readPhoto(path.join(J.f('photos'), n)); } catch (e) { say(`${n}: NOT READ. ${e.message}`); continue; }
+    if (Video.isVideo(n)) continue;
+    const full = from[n] ? J.f(from[n]) : path.join(J.f('photos'), n), b = fs.readFileSync(full), hash = crypto.createHash('sha1').update(b).digest('hex').slice(0, 12), old = both().find(p => p.hash === hash); if (old) { if (old.file !== n && !files.includes(old.file)) old.file = n; continue; }
+    let p; try { p = P.readPhoto(full); } catch (e) { say(`${n}: NOT READ. ${e.message}`); continue; }
     if (Math.max(p.w, p.h) > 4600) p = { ...P.shrink(p, 4600), f35: p.f35 };
-    const id = 'p' + (J.photos.reduce((m, q) => Math.max(m, +q.id.slice(1)), 0) + 1), me = { id, file: n, hash, w: p.w, h: p.h, f35: p.f35 }; J.photos.push(me); fresh.push(me);
+    const id = 'p' + (both().reduce((m, q) => Math.max(m, +q.id.slice(1)), 0) + 1), me = { id, file: n, hash, w: p.w, h: p.h, f35: p.f35 }, marks = findMarkers(p), clip = /^video-/.test(path.basename(n)) ? path.basename(n).replace(/-[^-]*$/, '') : '';
+    if (marks.length || clip) { J.floor.photos.push({ ...me, load: path.dirname(n) === '.' ? '' : path.dirname(n), clip, ...(from[n] ? { path: from[n] } : {}), ...(clip ? { blur: +Video.blur(p, marks).toFixed(1) } : {}), marks: marks.map(m => ({ id: m.id, side: Math.round(m.side), twice: m.twice, q: m.q.map(v => v.map(x => +x.toFixed(2))) })) }); if (Object.keys(now).length < 8) now[id] = p; if (!clip) say(`${n}: markers ${marks.map(m => m.id).join(' ')}`); continue; }      // a floor with markers: see floor.mjs
+    J.photos.push(me); fresh.push(me);
     P.writePNG(J.f(`work/${id}.png`), p, 3);
     const s = Q.spots(p); save(J.f(`work/${id}.spots.json`), { plain: s.plain, share: +s.share.toFixed(3), spots: s.spots.map(o => ({ box: o.box.map(Math.round), area: Math.round(o.area), edge: o.edge, pts: Q.simpler(o.pts, 1.2).map(q => q.map(v => Math.round(v * 10) / 10)) })) });
     // pieces: about TILE pixels each, a fifth of overlap
@@ -41,8 +46,11 @@ export function look(J) {
     if (X.length * Y.length > 1) Y.forEach(([y0, y1], j) => X.forEach(([x0, x1], i) => { const t = `${id}-${'ABCDEFGHIJ'[j]}${i + 1}`; me.tiles.push([t, x0, y0, x1, y1]); P.writePNG(J.f(`work/${t}.png`), ruled(P.crop(p, x0, y0, x1, y1), x0, y0, 1)); }));
     me.plain = s.plain;
   }
-  save(J.f('work/photos.json'), J.photos); return fresh;
+  save(J.f('work/photos.json'), J.photos); J.floor.photos = J.floor.photos.filter(p => files.includes(p.file));
+  if (J.floor.photos.length || J.floor.floors.length) { fs.mkdirSync(J.f('floor'), { recursive: true }); if (Floor.build(J, say, now)) keepFloor(J); if (Floor.draw(J).length) keepFloor(J); }
+  return fresh;
 }
+export const keepFloor = J => fs.writeFileSync(J.f('work/floor.json'), JSON.stringify(J.floor));
 // a white edge with numbers in photo pixels, and faint crosses in the picture
 export function ruled(p, x0, y0, k) {
   const L = 46, T = 20, q = P.blank(p.w + L, p.h + T); P.paste(q, p, L, T); const step = [50, 100, 200, 500, 1000].find(s => s / k >= 90) || 2000;
@@ -75,11 +83,18 @@ export function marks(J) {
 
 const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), size = b => (b[2] - b[0]) * (b[3] - b[1]), mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], wide = (b, by) => [b[0] - by, b[1] - by, b[2] + by, b[3] + by];
 export const median = l => { const s = [...l].sort((a, b) => a - b), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+// the middle value, where a sure measurement counts more than an unsure one: [[value, ±]]
+export const middle = l => { const s = [...l].sort((a, b) => a[0] - b[0]), w = ([, e]) => 1 / Math.max(1, e) ** 2, half = s.reduce((a, q) => a + w(q), 0) / 2; let a = 0; for (const [i, q] of s.entries()) { a += w(q); if (Math.abs(a - half) < 1e-9 && s[i + 1]) return (q[0] + s[i + 1][0]) / 2; if (a > half) return q[0]; } return s[s.length - 1][0]; };
 const inside = (p, q) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > q[1] !== p[j][1] > q[1] && q[0] < (p[j][0] - p[i][0]) * (q[1] - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 
 // ---------------------------------------------------------------- everything known from the pictures
 // Heights first: a thing that two photos show from two places seems to move against the table, the more the higher it is. Then everything else, with these heights
-export function study(J) { const a = look2(J, {}), high = heights(J, a); return Object.keys(high).length ? { ...look2(J, high), high } : { ...a, high }; }
+export function study(J) { const a = look2(J, {}), high = heights(J, a); return withFloor(J, Object.keys(high).length ? { ...look2(J, high), high } : { ...a, high }); }
+// what lies on floors with markers comes into the same list
+function withFloor(J, st) {
+  const f = Floor.list(J, key), top = Math.max(0, J.floor.last || 0, ...f.list.map(c => c.no)); st.floor = f; if (!f.parts.length) return st; for (const c of st.list) c.no += top; st.list.push(...f.list); st.notes.push(...f.notes); st.left.push(...f.left); const by = {}; for (const c of f.list) if (c.high) (by[c.key] ||= []).push(c.high);
+  for (const [k, L] of Object.entries(by)) { const v = L.map(q => [q.h, q.e]), h = middle(v), e = Math.max(Math.min(...L.map(q => q.e)), L.length > 2 ? 1.5 * middle(L.map(q => [Math.abs(q.h - h), q.e])) : 0); if (!st.high[k] && e < 5 + 0.4 * h) st.high[k] = { h: +h.toFixed(1), e: +e.toFixed(1) }; } return st;
+}
 export const disc = (t, l, w) => !!t.round && l < 1.25 * w;
 function heights(J, st) {
   // length and width if it is h high
@@ -222,17 +237,20 @@ export function inventory(J, st = study(J)) {
   const out = [];
   for (const [k, C] of names) {
     const t = J.things[k] || {}, said = (Array.isArray(t.size) ? t.size : []).map(mm), M = C.flatMap(c => c.seen).filter(s => s.lw), n = t.count ?? C.reduce((a, c) => a + c.n, 0), name = t.name || C[0].name; if (!C.length && !t.count) { st.notes.push(`"${name}" is in items.json but in no mark and has no "count". It is left out.`); continue; }
-    const usual = [0, 1].map(i => median(M.map(s => s.pm[i]))), spread = [0, 1].map(i => Math.max(...M.map(s => s.lw[i])) - Math.min(...M.map(s => s.lw[i]))), torn = [0, 1].map(i => M.length > 1 && M.length < 4 && spread[i] > Math.max(6, 2.5 * usual[i], 0.12 * median(M.map(s => s.lw[i])))), pic = M.length ? [0, 1].map(i => torn[i] ? Math.max(...M.map(s => s.lw[i])) : median(M.map(s => s.lw[i]))) : null, pm = pic && [0, 1].map(i => Math.max(torn[i] ? spread[i] / 3 : 0,median(M.map(s => s.pm[i])), M.length > 2 ? 1.5 * median(M.map(s => Math.abs(s.lw[i] - pic[i]))) : 0)), S = [said[0] ?? pic?.[0] ?? null, said[1] ?? pic?.[1] ?? null, said[2] ?? null]; if (t.round && S[2] === null && S[1] && !disc(t, S[0], S[1])) S[2] = S[1]; const up = S[2] === null ? st.high[k] : null; if (up) S[2] = up.h; if (torn.some((v, i) => v && said[i] == null)) st.notes.push(`${name}: the photos do not agree (${torn[0] ? 'length' : 'width'} ${Math.round(Math.min(...M.map(s => s.lw[torn[0] ? 0 : 1])))} to ${Math.round(Math.max(...M.map(s => s.lw[torn[0] ? 0 : 1])))} mm). The largest is taken, for a thing half seen looks too small. Look at them, or ask.`);
+    const usual = [0, 1].map(i => median(M.map(s => s.pm[i]))), floor = M.length > 0 && M.every(s => s.where), spread = [0, 1].map(i => Math.max(...M.map(s => s.lw[i])) - Math.min(...M.map(s => s.lw[i]))), torn = [0, 1].map(i => !floor && M.length > 1 && M.length < 4 && spread[i] > Math.max(6, 2.5 * usual[i], 0.12 * median(M.map(s => s.lw[i])))), pic = M.length ? [0, 1].map(i => torn[i] ? Math.max(...M.map(s => s.lw[i])) : floor ? middle(M.map(s => [s.lw[i], s.pm[i]])) : median(M.map(s => s.lw[i]))) : null, pm = pic && [0, 1].map(i => Math.max(torn[i] ? spread[i] / 3 : 0, floor ? Math.min(...M.map(s => s.pm[i])) : median(M.map(s => s.pm[i])), M.length > 2 ? 1.5 * median(M.map(s => Math.abs(s.lw[i] - pic[i]))) : 0)), S = [said[0] ?? pic?.[0] ?? null, said[1] ?? pic?.[1] ?? null, said[2] ?? null]; if (t.round && S[2] === null && S[1] && !disc(t, S[0], S[1])) S[2] = S[1]; const up = S[2] === null ? st.high[k] : null; if (up) S[2] = up.h; if (torn.some((v, i) => v && said[i] == null)) st.notes.push(`${name}: the photos do not agree (${torn[0] ? 'length' : 'width'} ${Math.round(Math.min(...M.map(s => s.lw[torn[0] ? 0 : 1])))} to ${Math.round(Math.max(...M.map(s => s.lw[torn[0] ? 0 : 1])))} mm). The largest is taken, for a thing half seen looks too small. Look at them, or ask.`);
     const from = [0, 1, 2].map(i => said[i] != null ? (Array.isArray(t.from) ? t.from[i] : t.from) || 'told' : S[i] != null ? 'photo' : ''), own = +t.plus_minus || (/standard|published/.test(String(t.from || '')) ? 0.3 : 1), off = [0, 1, 2].map(i => S[i] == null ? null : said[i] != null ? own : i === 2 && up ? up.e : +(pm[Math.min(i, 1)]).toFixed(1));
     // a book size that the photo does not confirm: perhaps it is another thing
     if (pic && said[0] && said[1]) { const A = [said[0], said[1]].sort((a, b) => b - a), B = [said[0], said[2] || said[1]].sort((a, b) => b - a), far = q => Math.max(...[0, 1].map(i => (Math.abs(pic[i] - q[i]) - 1.5 * pm[i] - 1.5) / q[i])); if (Math.min(far(A), far(B)) > 0.12 && !t.checked) st.notes.push(`"${name}": the list says ${said.slice(0, 2).map(v => +v.toFixed(1)).join(' x ')} mm, the photo says ${pic.map(v => v.toFixed(0)).join(' x ')} mm (+-${pm.map(v => v.toFixed(0)).join(', ')}). Is it really that? If yes, write "checked": true.`); }
     out.push({ key: k, name, n, about: t.count === undefined && C.some(c => c.about), size: S.map(v => v == null ? null : +v.toFixed(1)), off, from, source: t.source || '', pic, pm, places: C, new: !J.things[k], unknown: !!t.unknown || /^unknown/i.test(name), what: t.what || '', round: !!t.round, grams: t.grams ?? null, group: t.group || '', use: t.use || 'sometimes', careful: t.careful || [], how: t.how || '', with: t.with || '', bin: t.bin || '', metal: !!t.metal, label: t.label || name, grow: t.grow, outline: (M.find(s => s.outline && !s.cut) || {}).outline || null, note: t.note || '' });
   }
+  // known things all come out too long, or all too short, on a floor with paper markers: the printer changed their size
+  const R = out.filter(t => t.pic && t.from[0] !== 'photo' && /standard|published|told/.test(String(t.from[0])) && t.places.some(c => c.seen.some(s => s.where)) && t.size[0] > 45).map(t => t.pic[0] / t.size[0]), r = R.length > 2 ? median(R) : 1;
+  if (Math.abs(r - 1) > 0.02 && median(R.map(v => Math.abs(v - r))) < 0.6 * Math.abs(r - 1)) st.notes.push(`On the floor map ${R.length} things of known size come out about ${Math.abs(100 * (r - 1)).toFixed(0)} % too ${r > 1 ? 'long' : 'short'}. Were the paper markers printed at another size? Measure a black square with a ruler (perhaps it is about ${((J.about.marker || 84) / r).toFixed(0)} mm) and write down what you measured: "about": { "marker": ... }. Names, numbers and parts stay.`);
   return out.sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
 }
 // what to ask the person, the most useful first
 export function questions(inv) {      // edge: a few mm decide whether a bin (or the drawer) one square shorter will do
   const edge = t => [2, 3, 4, 5, 6, 7].some(k => t.size[0] - t.off[0] < 42 * k - 5.9 && t.size[0] + t.off[0] > 42 * k - 5.9);
-  const q = []; for (const t of inv) { if (t.how === 'outside') continue; if (t.unknown) q.push([3, t, `What is this: ${t.name.replace(/^unknown:?\s*/i, '') || 'thing without a name'}? (${[...new Set(t.places.map(c => 'no. ' + c.no))].join(', ')})`]); if (t.size[0] == null || t.size[1] == null) q.push([4, t, `${t.name}: how long, wide and high is it?`]); else if (t.size[2] == null) q.push([t.size[0] > 300 ? 0.4 : 2 + Math.min(1, t.size[0] / 200), t, `${t.name}: how high is it at its highest point, lying as in the photo?`]); else if (t.off[0] > 4 && t.from[0] === 'photo' && (t.off[0] > 8 || edge(t))) q.push([edge(t) && t.size[0] > 110 ? 2.6 : 1.2, t, `${t.name}: how long is it exactly? The photo says ${Math.round(t.size[0])} mm, give or take ${Math.round(t.off[0])}.`]); if (t.from[2] === 'photo' && t.off[2] > 5 && !t.round) q.push([1.9 + t.off[2] / 40, t, `${t.name}: how high is it at its highest point, lying as in the photo? A knob on top is not seen well. Two photos say ${Math.round(t.size[2])} mm, give or take ${Math.round(t.off[2])}.`]); if (t.about) q.push([0.5, t, `${t.name}: about how many are there? I guess ${t.n}.`]); }
+  const q = []; for (const t of inv) { if (t.how === 'outside') continue; if (t.unknown) q.push([3, t, `What is this: ${t.name.replace(/^unknown:?\s*/i, '') || 'thing without a name'}? (${[...new Set(t.places.map(c => 'no. ' + c.no))].join(', ')})`]); if (t.size[0] == null || t.size[1] == null) q.push([7, t, `${t.name}: how long, wide and high is it?`]); else if (t.size[2] == null) q.push([t.size[0] > 300 ? 0.4 : 5 + Math.min(1, t.size[0] / 200), t, `${t.name}: how high is it at its highest point, lying as in the photo?`]); else if (t.off[0] > 4 && t.from[0] === 'photo' && (t.off[0] > 8 || edge(t))) q.push([edge(t) && t.size[0] > 110 ? 2.6 : 1.2, t, `${t.name}: how long is it exactly? The photo says ${Math.round(t.size[0])} mm, give or take ${Math.round(t.off[0])}.`]); if (t.from[2] === 'photo' && t.off[2] > 5 && !t.round) q.push([1.9 + t.off[2] / 40, t, `${t.name}: how high is it at its highest point, lying as in the photo? The photos say ${Math.round(t.size[2])} mm, give or take ${Math.round(t.off[2])}.`]); if (t.about) q.push([0.5, t, `${t.name}: about how many are there? I guess ${t.n}.`]); }
   return q.sort((a, b) => b[0] + (b[1].use === 'often') - a[0] - (a[1].use === 'often')).map(([, t, text]) => ({ key: t.key, text }));
 }

@@ -1,6 +1,6 @@
 # Taking the pictures
 
-Give the person this, in their language:
+More than about 30 things? Use the floor and markers: [floor.md](floor.md). For a table, give the person this, in their language:
 
 > 1. Clear a table with **one plain color** that differs from most of your things. A bed sheet or a big sheet of paper works.
 > 2. Lay the things out in **one layer, with a finger of space** between them. Nothing on top of something else. Small equal things (screws): a flat heap with a note of how many, or photograph the packet.

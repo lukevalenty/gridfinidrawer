@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pictures from a video</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 18px;color:#1d2733;background:#fff}h1{font-size:26px}button,input::file-selector-button{font:inherit;padding:10px 18px;border:0;border-radius:8px;background:#1767c2;color:#fff;cursor:pointer;margin-right:12px}progress{width:100%;height:18px}#all{display:flex;flex-wrap:wrap;gap:6px}#all img{height:90px;border-radius:4px}.s{color:#566}@media(prefers-color-scheme:dark){body{background:#14191f;color:#e6ebf0}.s{color:#9aa6b2}}</style>
+<h1>Pictures from a video</h1>
+<p>Takes the sharp pictures out of your video, for sorting your things. Nothing leaves this computer: this page works without internet.</p>
+<p><input type="file" id="f" accept="video/*,.mov,.mp4,.m4v,.webm"></p>
+<p id="say" class="s">Choose the video.</p><progress id="p" value="0" max="1" hidden></progress><p id="get"></p><div id="all"></div><video id="v" muted playsinline style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01"></video>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), v = $('v'), RATE = 6, MOST = 150; let run = 0;
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const wait = (on, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), ms); v.addEventListener(on, () => { clearTimeout(t); ok(); }, { once: true }); });
+const go = async t => { if (Math.abs(v.currentTime - t) < 1e-4) return; const w = wait('seeked', 15000); v.currentTime = t; await w; };
+const small = canvas(270, 270), g = small.getContext('2d', { willReadFrequently: true });
+function sharp() { g.drawImage(v, 0, 0, 270, 270); const d = g.getImageData(0, 0, 270, 270).data, W = 270; let s = 0; for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) { const i = 4 * (y * W + x) + 1; s += Math.abs(4 * d[i] - d[i - 4] - d[i + 4] - d[i - 4 * W] - d[i + 4 * W]); } return s; }
+// a plain ZIP file, not compressed (the pictures are already small)
+const T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n >>> 0; }), crc = b => { let c = ~0; for (const x of b) c = T[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; };
+function zip(L) { const out = [], dir = []; let at = 0; const n = (v, k) => Array.from({ length: k }, (_, i) => v / 2 ** (8 * i) & 255); for (const { name, data } of L) { const N = new TextEncoder().encode(name), m = [...n(20, 2), 0, 0, 0, 0, ...n(0, 2), ...n(0x21, 2), ...n(crc(data), 4), ...n(data.length, 4), ...n(data.length, 4), ...n(N.length, 2), 0, 0]; out.push(new Uint8Array([80, 75, 3, 4, ...m, ...N]), data); dir.push(new Uint8Array([80, 75, 1, 2, 20, 0, ...m, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...n(at, 4), ...N])); at += 30 + N.length + data.length; } const D = dir.reduce((s, d) => s + d.length, 0); return new Blob([...out, ...dir, new Uint8Array([80, 75, 5, 6, 0, 0, 0, 0, ...n(L.length, 2), ...n(L.length, 2), ...n(D, 4), ...n(at, 4), 0, 0])], { type: 'application/zip' }); }
+$('f').onchange = async () => {
+  const file = $('f').files[0], me = ++run; if (!file) return; $('all').textContent = $('get').textContent = ''; $('p').hidden = false; $('p').value = 0; $('say').textContent = 'Reading the video ...'; if (v.src) URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(file);
+  try { if (!(v.readyState > 1)) await wait('loadeddata', 20000); if (!v.videoWidth) throw 0; } catch { $('p').hidden = true; $('say').textContent = 'This browser cannot open this video. iPhone videos (HEVC) open in Safari, and in Chrome or Edge on most computers. Or set the phone to "Most Compatible" (Settings, Camera, Formats) and film again.'; return; }
+  const name = file.name.replace(/\.\w+$/, '').replace(/[^\w]+/g, '_'), long = v.duration, n = Math.max(1, Math.floor(long * RATE)), step = Math.max(4, Math.ceil(n / MOST)), full = canvas(v.videoWidth, v.videoHeight), L = [];
+  for (let i = 0; i < n; i += step) {
+    let best = -1, at = 0; for (let j = i; j < Math.min(n, i + step); j++) { try { await go(j / RATE); } catch { continue; } if (me !== run) return; const s = sharp(); if (s > best) { best = s; at = j / RATE; } } if (best < 0) continue;
+    await go(at); full.getContext('2d').drawImage(v, 0, 0); const b = await new Promise(ok => full.toBlob(ok, 'image/jpeg', 0.93)); L.push({ name: `video-${name}-${String(Math.round(at * 1000)).padStart(7, '0')}.jpg`, data: new Uint8Array(await b.arrayBuffer()) });
+    const im = new Image(); im.src = URL.createObjectURL(b); im.alt = ''; $('all').append(im); $('p').value = i / n; $('say').textContent = `${L.length} pictures so far`;
+  }
+  $('p').hidden = true; $('say').textContent = `${L.length} sharp pictures. Save them, unpack the ZIP file and put the pictures into the folder photos. Keep their names.`; const b = document.createElement('button'), url = URL.createObjectURL(zip(L)); b.textContent = 'Save the pictures'; b.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = `video-${name}.zip`; a.click(); }; $('get').append(b); window.done = { n: L.length, zip: url };
+};
+</script></html>
