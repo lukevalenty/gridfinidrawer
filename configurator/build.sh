@@ -13,7 +13,11 @@ node prebuild.mjs
 node intro_build.mjs
 # links people have sent must open forever: this stops the build if one does not
 node tests/old_links.js
+node tests/short_links.js
 node tests/report_test.js
 node tests/feet_test.js
 node tests/copy_test.js
 node tests/order_test.js
+# several cabinets: what fits, and that no part is lost in a print plan
+node tests/together_test.js
+node tests/set_test.js

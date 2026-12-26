@@ -119,8 +119,8 @@ module ol_bar1(p) translate([0, p[0] + 0.001, 0]) rotate([90, 0, 0]) linear_extr
 module ol_ridges() let (y0 = -ol_ft + ol_skin - 0.1, y1 = drawer_len - ol_bw + 0.1, H = ol_rz(), a = ol_sy(), b = a + 5 + ol_sq, L = ol_kind(cur_u()) == 3 ? [[y0, H], [y1, H]]
         : concat([[y0, H], [a, H], [a + 5, H - ol_sink]], ol_kind(cur_u()) == 1 && b + 25 < y1 ? [[b, H - ol_sink], [b + 5, H], [y1, H]] : [[y1, H - ol_sink]]))
     for (i = [1 : ol_n() - 1], j = [1 : len(L) - 1]) translate([ol_lx0() + i * ol_p(), 0, 0]) hull() { ol_bar1(L[j - 1]); ol_bar1(L[j]); }
-module ol_front() let (zb = ol_zb(), zt = ol_zt(), c = 1.0) difference() {
-    hull() { translate([cab_x0 + c, -ol_ft, zb + c]) cube([face_w - 2 * c, 1, zt - zb - 2 * c]); translate([cab_x0, -ol_ft + c, zb + 0.6]) cube([face_w, ol_ft - c - 0.05, zt - zb - 1.2]); translate([cab_x0 + 0.6, -ol_ft + c, zb]) cube([face_w - 1.2, ol_ft - c - 0.05, zt - zb]); }
+module ol_front() let (zb = ol_zb(), zt = ol_zt(), c = 1.0, x0 = cab_x0 + front_side_gap, w = face_w - 2 * front_side_gap) difference() {
+    hull() { translate([x0 + c, -ol_ft, zb + c]) cube([w - 2 * c, 1, zt - zb - 2 * c]); translate([x0, -ol_ft + c, zb + 0.6]) cube([w, ol_ft - c - 0.05, zt - zb - 1.2]); translate([x0 + 0.6, -ol_ft + c, zb]) cube([w - 1.2, ol_ft - c - 0.05, zt - zb]); }
     // room for the pencils' ends
     translate([ol_x0(), -ol_ft + ol_skin, ol_f]) cube([ol_W_(), 20, 99]);
 }

@@ -91,14 +91,16 @@ $('savedesign').addEventListener('click', () => {
 const codeOf = (st, who) => ShareCode.encode(G.design.forLink(st, who));
 let sharing = null;
 function message() {
+  if (sharing.set) { const t = Design.plainText($('sh-name').value); Arrange.rename(t); return { title: t || 'My cabinets', text: t || 'My cabinets', url: Arrange.link() }; }
   const name = Design.plainText($('sh-name').value), who = Design.plainText($('sh-who').value).slice(0, 40);
   if (who !== (recall(WHO) || '')) G.store(WHO, who);
   if (sharing.mine && name !== G.state.name) { G.state.name = name; G.save('dname'); }
   return { title: name || 'My cabinet', text: `${name || 'My cabinet'}${who ? `, by ${who}` : ''}`, url: `${Host.address}#d-${codeOf({ ...sharing.st, name }, who)}` };
 }
 function share(st, who) {
-  sharing = { st: st ? read(st) : { ...G.state }, mine: !st };
-  $('sh-name').value = sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
+  const set = !st && window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length; $('sh-title').textContent = set ? 'Share this arrangement' : 'Share this design'; $('sh-namelabel').textContent = set ? 'Name of the arrangement' : 'Name of the design'; $('sh-whobox').hidden = !!set;
+  sharing = { set: !!set, st: st ? read(st) : { ...G.state }, mine: !st };
+  $('sh-name').value = set ? Arrange.set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
   $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
   $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
 }
@@ -125,6 +127,7 @@ function arrive(d, again, steps) {
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
   waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code };
   if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
+  $('in-build').hidden = false;
   $('in-title').textContent = st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
@@ -132,21 +135,30 @@ function arrive(d, again, steps) {
   $('in-open').hidden = false; $('in-no').textContent = 'Not now';
   if (!$('incoming').open) $('incoming').showModal();
 }
+// a whole arrangement of cabinets
+function arriveSet(s) {
+  $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
+  $('in-title').textContent = s.name || 'An arrangement of cabinets'; $('in-size').textContent = `${Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
+  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own designs and arrangements stay as they are.';
+  $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (!$('incoming').open) $('incoming').showModal();
+}
 function say(text) {
-  waiting = null; $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
+  $('in-build').hidden = false; waiting = null; $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
   $('in-open').hidden = true; $('in-no').textContent = 'OK';
   if (!$('incoming').open) $('incoming').showModal();
 }
 // the link has done its work once somebody has answered: a reload shows the design as it is then, not the question again. (A link to the steps does so as long as the steps are open.)
 // (whoever has seen a design here does not get the introduction then)
-function forget() { if (/^#d-/.test(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
+function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
 $('incoming').addEventListener('close', forget);
 document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
 // the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
 function own() { if (G.state.preset) return ''; const mine = codeOf({ ...G.state, name: '' }); return designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? 'there' : 'new'; }
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
+  if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); Arrange.take(s); return; }
   const { d, bed, code } = waiting, id = newId();
+  Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
   const op = own() !== 'new' ? null : change(id, entry(free(G.state.name || 'My cabinet'), id));
   G.open(d, op, bed);
   note = op ? `Your own design is kept as ${op.after.name}.` : '';
@@ -155,13 +167,15 @@ $('in-open').addEventListener('click', () => {
   window.UI.show('Drawers');
 });
 function fromAddress(e) {
-  if (!/^#d-/.test(location.hash)) return;
-  try { arrive(ShareCode.find(location.hash), !!e, /-steps$/.test(location.hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
+  const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
+  if (/^#s-/.test(hash)) { try { arriveSet(Arrange.decode(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
+  if (!/^#d-/.test(hash)) return;
+  try { arrive(ShareCode.find(hash), !!e, /-steps$/.test(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
 }
 addEventListener('hashchange', fromAddress);
 function paste() {
   const n = $('pastenote'); n.textContent = '';
-  let d; try { d = ShareCode.find($('pasted').value); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
+  let d; try { const s = Arrange.decode($('pasted').value); if (s) { $('pasted').value = ''; arriveSet(s); return; } d = ShareCode.find($('pasted').value); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
   if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
   $('pasted').value = ''; arrive(d, true);
 }

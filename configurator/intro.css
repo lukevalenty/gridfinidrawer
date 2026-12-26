@@ -18,6 +18,15 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 .in3>div{position:sticky;top:0;height:100vh;height:100dvh;margin-left:62%;padding:61px clamp(24px,4.4vw,72px) 24px 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .in3 h2,.in3 h1{font:760 clamp(36px,3.9vw,60px)/1.03 Archivo,system-ui,sans-serif;font-stretch:108%;letter-spacing:-.022em;margin:0;text-wrap:balance;white-space:normal;display:block}
 .in3 p{font-size:clamp(17px,1.35vw,20px);line-height:1.5;color:var(--mute);margin:20px 0 0;max-width:30em;text-wrap:pretty}
+.in3 .in3-note{font-size:15px;margin-top:14px;padding-left:13px;border-left:2px solid currentColor}
+.in3-plan{width:100%;max-width:470px;margin-top:28px}
+.in3-row{display:grid;grid-template-columns:5em 1fr;align-items:center;font-size:14px;color:var(--mute);margin-top:7px;white-space:nowrap}
+.in3-row>div{position:relative;height:20px;border-radius:4px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.in3-row b{position:absolute;inset:0;clip-path:inset(0 var(--left,0%) 0 0 round 4px)}
+.in3-row i{position:absolute;top:0;bottom:0;border-radius:2px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 26%,transparent)}
+.in3-days>div{background:none}
+.in3-days div span{position:absolute;top:0;font-size:13px}
+.in3 .in3-plan p{font-size:16px;margin-top:16px}
 .in3 .do{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
 .in3 .do button:not(.primary){background:none;border:2px solid currentColor;color:var(--accent-ink)}
 .in3 .do svg{width:16px;height:16px;margin-left:9px;vertical-align:-2px}
@@ -31,9 +40,12 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
   .in3 h2,.in3 h1{font-size:clamp(31px,8.6vw,54px)}
   .in3 p{margin-top:12px;font-size:clamp(17px,2.5vw,21px);max-width:32em}
   .in3 .do{margin-top:18px}
+  .in3-plan{margin-top:12px;max-width:none}.in3-row{margin-top:5px}.in3-row>div{height:16px}.in3 .in3-plan p{font-size:15px;line-height:1.4;margin-top:8px}.in3 .in3-note{margin-top:10px}
   #in3-back{background:radial-gradient(120% 60% at 50% 34%,var(--s1) 0%,var(--bg) 62%,var(--s2) 100%)}
 }
 @media(max-height:480px){.in3>div{padding-top:56px;padding-right:max(18px,env(safe-area-inset-right));padding-bottom:8px}.in3 h2,.in3 h1{font-size:27px}.in3 p{font-size:16px;margin-top:8px;line-height:1.4}.in3 .do{margin-top:12px}}
+@media(max-aspect-ratio:1/1) and (max-height:780px){.in3-days{display:none}.in3-row>div{height:12px}.in3-row{margin-top:3px}.in3 h2,.in3 h1{font-size:29px}.in3 p{margin-top:8px;font-size:16px;line-height:1.4}.in3 .in3-plan p{font-size:14px;margin-top:6px}}
+@media(max-height:480px){.in3-plan{margin-top:8px}.in3-row{margin-top:3px}.in3-row>div{height:12px}.in3-days{display:none}.in3 .in3-plan p,.in3 .in3-note{font-size:14px;margin-top:6px}}
 /* still pictures: an ordinary page */
 #intro.still .in3{height:auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:0 4vw;max-width:1360px;margin:0 auto;padding:70px clamp(20px,4vw,64px) 0}
 #intro.still .in3>div{position:static;height:auto;margin:0;padding:0;order:2}

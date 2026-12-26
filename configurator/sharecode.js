@@ -218,6 +218,8 @@ const SETTINGS = [
   ['one_layer_stop', 'yesno'],
   ['one_layer_keys', 'yesno'],
   ['stack_any', 'yesno'],
+  ['bottom_edge_closed', 'yesno'],
+  ['front_side_gap', { from: 0, step: 0.1 }],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -306,6 +308,10 @@ DEFAULTS.push({ ...DEFAULTS[4], settings: { ...DEFAULTS[4].settings, firm_corner
 DEFAULTS.push({ ...DEFAULTS[5] });
 // 26 December: the choice to stack on any cabinet of its size
 DEFAULTS.push({ ...DEFAULTS[6], settings: { ...DEFAULTS[6].settings, stack_any: false } });
+// ... and the lowest cabinet's front edge without a notch
+DEFAULTS.push({ ...DEFAULTS[7], settings: { ...DEFAULTS[7].settings, bottom_edge_closed: false } });
+// ... and drawer fronts that leave room for a cabinet beside them
+DEFAULTS.push({ ...DEFAULTS[8], settings: { ...DEFAULTS[8].settings, front_side_gap: 0 } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -391,7 +397,7 @@ const NAMED = 100000, ELSEWHERE = 100001;       // instead of a filament's index
 const check = s => { let h = 7; for (const c of s) h = (h * 131 + c.charCodeAt(0)) % 3844; return B62[Math.floor(h / 62)] + B62[h % 62]; };
 
 // design: a design object (design.js) with who: { v, defaults, auto, name, who, use, load, bed (a printer's key in fit.js, or null: not chosen), join, params: {setting: value}, paint: {body, text, piece} (paint.js) }
-function encode(d) {
+function first(d) {
   const w = writer(), at = (t, v) => Math.max(0, t.indexOf(v));
   const brand = Math.max(0, BRANDS.findIndex(x => x[1].includes(d.bed)));      // the printer's, and that of most filaments
   w.num(brand, 4); w.num(d.bed ? BRANDS[brand][1].indexOf(d.bed) + 1 : 0, 24); w.num(at(USES, d.use), 4); w.num(at(LOADS, d.load), 6); w.put(d.join ? 1 : 0, 2);
@@ -426,10 +432,14 @@ function encode(d) {
   s = '1' + (s || '0');
   return s + check(s);
 }
+// Version 2 (linkmodel.js) is much shorter. Version 1 stays for the links that are out there, and for a design that version 2 cannot say
+const Short = () => typeof module !== 'undefined' && module.exports ? require('./linkmodel.js') : root.LinkModel;
+function encode(d) { const long = first(d); try { const s = Short().encode(d); return s.length < long.length ? s : long; } catch (_) { return long; } }
 // the design again, with nothing checked but the code itself: whoever uses the values has to check them. Throws if the code is damaged.
 function decode(s) {
+  if (typeof s === 'string' && /^[2-9A-Za-z]/.test(s)) return Short().take(s).design || bad();
   if (typeof s !== 'string' || s.length < 4 || s.length > LONGEST || !/^[0-9A-Za-z]+$/.test(s) || check(s.slice(0, -2)) !== s.slice(-2)) bad();
-  if (s[0] !== '1') late();               // (the checksum stays the same in every version, so this is no damage)
+  if (s[0] !== '1') bad();
   let n = 0n;
   for (const c of s.slice(1, -2)) n = n * 62n + BigInt(B62.indexOf(c));
   const r = reader(n), d = { v: 1, auto: {}, params: {}, paint: { body: {}, text: {}, use: {}, piece: {} } };
@@ -448,7 +458,7 @@ function decode(s) {
 }
 // the design in whatever was pasted: a whole message, the link or the code alone. null: there is none; throws like decode()
 function find(t) {
-  t = String(t).slice(0, 20000);
+  t = Short().fromDigits(t).slice(0, 20000);
   let err = null;
   const attempt = c => { try { return decode(c); } catch (e) { if (!err || e.message === 'newer') err = e; return null; } };
   for (const m of t.matchAll(/#?\bd-(?=[0-9A-Za-z])/g)) {
@@ -463,6 +473,6 @@ function find(t) {
   if (err) throw err;
   return null;
 }
-const api = { encode, decode, find, SETTINGS, PLACES, FILAMENTS, USES, LOADS, BRANDS, WORDS, AUTO, DEFAULTS };
+const api = { encode, first, decode, find, fits, SETTINGS, PLACES, FILAMENTS, USES, LOADS, BRANDS, WORDS, AUTO, DEFAULTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ShareCode = api;
 })(typeof self !== 'undefined' ? self : this);

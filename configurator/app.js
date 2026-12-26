@@ -92,12 +92,27 @@ function material(hex) {
   return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(f ? f.hex : '#' + hex).convertSRGBToLinear(), ...look, ...(look.transparent ? { opacity: 0.55 + 0.4 * (f.alpha || 1) } : {}) });
 }
 const pieces = Render.Pieces(model, material);
+// Another picture in place of the cabinet: several cabinets together (arrange.js). group: in the model's own frame (z up); b: [min, max]; null: the cabinet again
+let guest = null;
+function showGuest(group, b, stay) {
+  if (guest && guest.group !== group) scene.remove(guest.group);
+  if (!group) { if (guest) { guest = null; model.visible = true; if (own) { framed = false; place(own); } } return; }
+  if (!guest || guest.group !== group) { group.rotation.x = -Math.PI / 2; scene.add(group); framed = false; }
+  guest = { group }; model.visible = false; place(b, stay);
+}
 
 function showMesh(msg) {
   clearEdges();
   pieces.show(msg); meshes = pieces.meshes; paintMeshes();      // (a drawer taken out: the pieces that stay can have another drawer's color now)
   if ($('edges').checked) buildEdges();
-  const [mn, mx] = msg.box;
+  own = msg.box;
+  if (!guest) place(own);
+  on.shown();
+  draw();
+}
+// ground, light and camera for a picture of this size. stay: leave the camera where it is
+let own = null;
+function place([mn, mx], stay) {
   const size = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
   const old = box;
   box = { mn, mx, size };
@@ -112,8 +127,7 @@ function showMesh(msg) {
   sc.left = sc.bottom = -r * 1.6; sc.right = sc.top = r * 1.6; sc.near = r * 0.5; sc.far = r * 6;
   sc.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
-  if (!framed || !old || !turned || size.some((s, i) => Math.abs(s - old.size[i]) > 0.3 * Math.max(old.size[i], 40))) frame(frontView);
-  on.shown();
+  if (!framed || !old || !turned || size.some((s, i) => Math.abs(s - old.size[i]) > 0.3 * Math.max(old.size[i], 40))) { if (!stay || !framed) frame(frontView); }
   draw();
 }
 
@@ -209,6 +223,7 @@ function rawValue(name) { return name in state.params ? state.params[name] : raw
 function value(name) { return name === BUILD ? madeBy(value) : name in state.params ? state.params[name] : defaultOf(name); }
 // how simple drawers are made: what was chosen (rawValue), or the next way if the printer's bed is too small for it. The model, the list of parts and the picture all get this one
 const BUILD = 'simple_drawer_build', madeBy = (get, st = state) => Drawers.build(n => n === BUILD ? (n in st.params ? st.params[n] : rawDefault(n)) : get(n), s => Fit.fits(BEDS[st.bed], s));
+const valueOf = st => { const get = D.look(st); return n => n === BUILD ? madeBy(get, st) : get(n); };      // value() of any design
 function isModified(p) { return p.name in state.params && JSON.stringify(state.params[p.name]) !== JSON.stringify(defaultOf(p.name)); }
 function numberStep(v) { const s = String(v); const i = s.indexOf('.'); return i < 0 ? 1 : Math.pow(10, -(s.length - i - 1)); }
 
@@ -545,8 +560,9 @@ async function savable(say) {
   return !!Host.files;
 }
 // A list of parts in their print position: {meshes, hardware}. over: settings that are different for this; say(i, part): it is being made. One run at a time (making).
-async function makeMeshes(plan, over, say, stopped) {
-  const meshes = [], hardware = [], base = defines().filter(x => !/^part=/.test(x));
+// st: the parts of another design (a whole state), not of the one on the screen
+async function makeMeshes(plan, over, say, stopped, st) {
+  const meshes = [], hardware = [], base = st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
   const render = (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
   const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))]);
   for (let i = 0; i < plan.length; i++) {
@@ -573,15 +589,15 @@ async function write3mf(plan, meshes, key, extra) {
   let profile = null;
   if (pid) try { const r = await fetch(`profiles/${pid}.json`); if (r.ok) profile = await r.json(); } catch (e) { /* plain file below */ }
   const L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
-  return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate) };
+  return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate, extra.stream ? Plater.browserStream : null) };
 }
 // for printplan.js; the picture has workers of its own and goes on meanwhile
-async function makeParts(plan, over, say, stopped) {
+async function makeParts(plan, over, say, stopped, st) {
   while (engine === 'loading') { if (stopped()) throw new Error('cancelled'); await sleep(200); }
   if (engine === 'none') throw new Error('no engine');
   while (making) { if (stopped()) throw new Error('cancelled'); await sleep(100); }
   making = true;
-  try { return await makeMeshes(plan, over, say, stopped); } catch (e) { Engine.stop(); throw e; } finally { making = false; }
+  try { return await makeMeshes(plan, over, say, stopped, st); } catch (e) { Engine.stop(); throw e; } finally { making = false; }
 }
 async function exportAll() {
   const msg = $('xprog');
@@ -625,6 +641,7 @@ $('use').innerHTML = Object.entries(Fit.USES).map(([k, u]) => `<option value="${
 $('xbed').innerHTML = '<option value="" disabled>Choose your printer</option>' + Object.entries(BEDS).map(([k, b]) => `<option value="${k}">${esc(b.name)}</option>`).join('');
 $('load').innerHTML = Object.entries(Fit.LOADS).map(([k, l]) => `<option value="${k}">${esc(l.name)}</option>`).join('');
 // every setting that differs from the .scad's own defaults: the automatic ones, then the user's
+const settingsOf = st => { const raw = n => n in st.params ? st.params[n] : rawDefault(n); return { ...Fit.auto(st, raw), ...st.params, [BUILD]: valueOf(st)(BUILD) }; };
 function settings() { return { ...Fit.auto(state, rawValue), ...state.params, [BUILD]: value(BUILD) }; }
 // Bring the size within the printer's reach and say what changed.
 // The value of a setting if these were changed too (nothing is changed yet).
@@ -897,7 +914,8 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   g.drawImage(el, (w - el.width * f) / 2, (h - el.height * f) / 2, el.width * f, el.height * f);
   return c.toDataURL('image/jpeg', 0.8);
 }
-window.gfd = { no3d, showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+window.gfd = { no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
+   showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),

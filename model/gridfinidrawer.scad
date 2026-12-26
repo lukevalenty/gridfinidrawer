@@ -57,6 +57,8 @@ face_skin = 1.4; // [0.8:0.1:3]
 // Front edges of the drawer faces: 45° chamfer; back edges: round
 face_chamfer = 2; // [0:0.25:4]
 face_back_round = 2; // [0:0.25:4]
+// The faces are this much narrower at their left and right ends, for cabinets that stand side by side: their faces would touch. Nothing else moves
+front_side_gap = 0; // [0:0.1:1]
 // Overrides, 0 = wall_thickness
 panel_thickness = 0; // [0:0.1:12]
 drawer_back_thickness = 0; // [0:0.1:12]
@@ -584,7 +586,7 @@ module face_blank() {
     // safe edges: the outer front ends are rounded (rf) to stay inside the panels' rounded corners
     rf = safe_edges ? min(max(c, pc_r - panel_overhang), face_t - r - 0.5) : 0;
     // slab at depth y, inset by i on the sides and top, by ib along the bottom edge, and by is more on the sides
-    module slab(y, i, ib, is = 0) translate([cab_x0 + i + is, y, face_z0_() + ib]) cube([face_w - 2 * (i + is), eps, face_h() - i - ib]);
+    module slab(y, i, ib, is = 0) translate([cab_x0 + front_side_gap + i + is, y, face_z0_() + ib]) cube([face_w - 2 * (front_side_gap + i + is), eps, face_h() - i - ib]);
     hull() {
         if (rf > 0)                     // round ends, 45° chamfer top and bottom
             for (d = [0 : rf / 8 : rf]) let (ch = max(0, c - d), rd = rf - sqrt(max(0, rf * rf - (rf - d) * (rf - d))))

@@ -42,7 +42,7 @@ const engine = (P = root.Planner) => {
 // ---- words
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/(about )?(\d) (am|pm|h|min|g)\b/g, (m, a, n, u) => `${a ? 'about\u00a0' : ''}${n}\u00a0${u}`).replace(/about (?=\d)/g, 'about\u00a0');
 const r5 = m => Math.round(m / 5) * 5;
-const span = m => { m = r5(Math.max(0, m)); const h = Math.floor(m / 60), k = m % 60; return h ? `${h} h${k ? ` ${k} min` : ''}` : `${k} min`; };
+const span = m => { m = r5(Math.max(0, m)); if (m >= 1440) { const h = Math.round(m / 60); return `${many(Math.floor(h / 24), 'day')}${h % 24 ? ` ${h % 24} h` : ''}`; } const h = Math.floor(m / 60), k = m % 60; return h ? `${h} h${k ? ` ${k} min` : ''}` : `${k} min`; };
 const day = d => d <= 0 ? '' : d === 1 ? 'tomorrow' : `day ${d + 1}`;
 const clock = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), k = String(m % 60).padStart(2, '0'); return `${h % 12 || 12}:${k} ${h < 12 ? 'am' : 'pm'}`; };
 // minutes after the start -> 'about 2:10 pm', 'tomorrow, about 8:00 am'
@@ -54,7 +54,15 @@ const fil = code => Fil().get(code) || { code, label: code, name: code, typeName
 const label = code => fil(code).label;
 const grams = g => `about ${g < 95 ? Math.max(5, Math.round(g / 5) * 5) : (Math.round(g / 10) * 10).toLocaleString('en-US')} g`;
 const partsText = ps => ps.map(p => `${p.name} ×${p.qty}`).join(', ');
-const cabs = (plate, n) => n > 1 && plate.cabinets && plate.cabinets.length ? `For cabinet${plate.cabinets.length > 1 ? 's' : ''} ${list(plate.cabinets)}.` : '';
+// an arrangement (sets): the names of the cabinets, each with which of its copies if there are several: "Tools (1 and 2 of 4) and Paint"
+function setNames(input, nos) {
+  const by = new Map(); for (const n of nos) { const s = input.sets[n - 1]; if (!s) continue; (by.get(s.item) || by.set(s.item, []).get(s.item)).push(s); }
+  return list([...by.values()].map(l => l[0].of > 1 && l.length < l[0].of ? `${l[0].name} (${list(runs(l.map(s => s.copy)))} of ${l[0].of})` : l[0].name));
+}
+// 1 2 3 5 -> 1 to 3, 5
+function runs(l) { const out = []; for (const n of l.slice().sort((a, b) => a - b)) { const o = out[out.length - 1]; if (o && o[1] === n - 1) o[1] = n; else out.push([n, n]); } return out.map(([a, b]) => a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a} to ${b}`); }
+const kilos = g => g < 1000 ? `${Math.max(5, Math.round(g / 5) * 5)} g` : `${(g / 1000).toFixed(g < 9950 ? 1 : 0)} kg`;
+const cabs = (plate, n, input) => input && input.sets ? `For ${setNames(input, plate.cabinets || [])}.` : n > 1 && plate.cabinets && plate.cabinets.length ? `For cabinet${plate.cabinets.length > 1 ? 's' : ''} ${list(plate.cabinets)}.` : '';
 const working = res => res.printers.filter(p => !p.off && p.plates.length);
 const nameOf = (res, id) => (res.printers.find(p => p.id === id) || { name: id }).name;
 const newSpools = (a, b) => Object.entries(b || {}).reduce((n, [c, k]) => n + Math.max(0, k - ((a || {})[c] || 0)), 0);
@@ -138,7 +146,7 @@ function inUse(res, input, code) {
 function ready(res, input) {
   return (res.spools || []).map(s => {
     const has = s.have, added = s.added || 0, total = has + (s.buy || 0) + added, n = Math.min(Math.max(1, s.need || 1, inUse(res, input, s.code)), Math.max(1, total)), extra = Math.max(0, Math.min(added, n - has - (s.buy || 0))), notes = [];
-    if (s.buy > 0) notes.push(`Buy ${s.buy} more: this plan uses more than ${has === 1 ? 'one spool holds' : has ? `${has} spools hold` : 'you have'}.`);
+    if (s.buy > 0) notes.push(`Buy ${s.buy} more: this plan uses more than ${has === 1 ? 'one spool holds' : has ? `${has} spools hold` : 'you have'}.${input.sets && s.buy > 2 ? ` That is ${kilos(s.grams)} in all.` : ''}`);
     if (added) notes.push(extra ? `${extra === 1 ? 'One is' : `${extra} are`} added in this plan, only to save time.` : 'The one you added is not used.');
     else if (!s.buy && n > Math.max(1, s.need)) notes.push(s.need > 1 ? `${s.need} have enough filament. ${n - s.need === 1 ? 'One more' : `${n - s.need} more`} only saves time.` : n === 2 ? 'One has enough filament. The second only saves time.' : 'One has enough filament. The others only save time.');
     return { ...s, n, notes };
@@ -147,12 +155,21 @@ function ready(res, input) {
 const WORTH = 10;                       // minutes a better plan must save to replace the one on the screen
 const ESTIMATE = 'Times are estimates, about 15 percent either way. A printer waits if nobody is there to change the plate.';
 
+// when the cabinets of an arrangement are complete, a line for each kind
+function done(res, input) {
+  const by = new Map(); res.cabinets.forEach((c, i) => { const s = input.sets[i]; (by.get(s.item) || by.set(s.item, []).get(s.item)).push(c.done); });
+  return [...by].map(([item, l]) => { const s = input.sets.find(x => x.item === item), a = Math.min(...l), b = Math.max(...l); return { name: s.name, n: l.length, at: a, text: l.length < 2 ? `complete ${when(res.start, a)}` : `the first of ${l.length} complete ${when(res.start, a)}, all of them ${when(res.start, b)}` }; }).sort((a, b) => a.at - b.at);
+}
+const cabinetsOf = (res, input) => input.sets ? input.sets.filter(s => !s.loose).length : res.cabinets ? res.cabinets.length : 1;
+const unplacedFor = (u, input) => input.sets && u.cabinets ? ` For ${setNames(input, u.cabinets)}.` : '';
+
 function text(res, input = {}) {
-  const L = [], ps = working(res), n = res.cabinets ? res.cabinets.length : 1;
+  const L = [], ps = working(res), n = cabinetsOf(res, input);
   L.push('Print plan', `${many(n, 'cabinet')} on ${many(ps.length, 'printer')}. Start at ${clock(r5(res.start))}.`, `Everything is done ${when(res.start, res.minutes)}, after ${span(res.minutes)}.`);
-  if (n > 1) for (const c of res.cabinets) L.push(`Cabinet ${c.n} is complete ${when(res.start, c.done)}.`);
+  if (input.sets) for (const x of done(res, input)) L.push(`${x.name}: ${x.text}.`);
+  else if (n > 1) for (const c of res.cabinets) L.push(`Cabinet ${c.n} is complete ${when(res.start, c.done)}.`);
   L.push(ESTIMATE);
-  if ((res.unplaced || []).length) { L.push('', 'Not in this plan'); for (const u of res.unplaced) L.push(`- ${u.name} ×${u.qty}. ${reason(u.why)}`.trim()); }
+  if ((res.unplaced || []).length) { L.push('', 'Not in this plan'); for (const u of res.unplaced) L.push(`- ${u.name} ×${u.qty}. ${reason(u.why)}${unplacedFor(u, input)}`.trim()); }
   L.push('', 'Have ready');
   for (const s of ready(res, input)) L.push(`- ${label(s.code)}: ${many(s.n, 'spool')}, ${grams(s.grams)}.${s.notes.length ? ' ' + s.notes.join(' ') : ''}`);
   for (const p of ps) {
@@ -160,7 +177,7 @@ function text(res, input = {}) {
     for (const x of tasks(res, p, input)) {
       L.push(`${cap(when(res.start, x.t))}: ${x.text}`);
       if (x.plate) L.push(`    ${about(res, x.plate)}`, `    On it: ${partsText(x.plate.parts)}.`, `    Filament: ${x.plate.fils.map(f => from(p, f)).join(', ')}.`,
-        ...[cabs(x.plate, n), x.plate.runsOut && runsOut(p, x.plate)].filter(Boolean).map(s => '    ' + s));
+        ...[cabs(x.plate, n, input), x.plate.runsOut && runsOut(p, x.plate)].filter(Boolean).map(s => '    ' + s));
     }
   }
   return L.join('\n') + '\n';
@@ -210,20 +227,21 @@ function nights(awake, start, end) {
 
 // ---- the plan on paper: black on white, one sheet per printer
 function paper(res, input, title) {
-  const ps = working(res), n = res.cabinets.length, end = Math.max(1, res.minutes), box = '<i class="pv-box"></i>', pc = t => (t / end * 100).toFixed(2);
+  const ps = working(res), n = cabinetsOf(res, input), end = Math.max(1, res.minutes), box = '<i class="pv-box"></i>', pc = t => (t / end * 100).toFixed(2);
   const bars = ps.map(p => `<tr><th>${esc(p.name)}</th><td><div class="pv-pbar">${p.plates.map(x => `<span style="left:${pc(x.start)}%;width:${pc(x.end - x.start)}%">${(x.end - x.start) / end > .03 ? `<b>${x.no}</b>` : ''}</span>`).join('')}</div></td><td>done ${esc(when(res.start, p.minutes))}</td></tr>`).join('');
   return `<section><h1>${esc(title || 'Print plan')}</h1>
   <p>${many(n, 'cabinet')} on ${many(ps.length, 'printer')}. Start at ${esc(clock(r5(res.start)))}. Everything is done <b>${esc(when(res.start, res.minutes))}</b>, after ${span(res.minutes)}.</p>
-  ${n > 1 ? `<p>${res.cabinets.map(c => `Cabinet ${c.n} is complete ${esc(when(res.start, c.done))}.`).join('<br>')}</p>` : ''}
+  ${input.sets ? `<p>${done(res, input).map(x => `<b>${esc(x.name)}</b>: ${esc(x.text)}.`).join('<br>')}</p>` : n > 1 ? `<p>${res.cabinets.map(c => `Cabinet ${c.n} is complete ${esc(when(res.start, c.done))}.`).join('<br>')}</p>` : ''}
   ${ps.length > 1 ? `<table class="pv-bars">${bars}</table><p class="pv-small">The numbers are the plates. The list for each printer is on the next pages.</p>` : ''}
-  ${res.unplaced.length ? `<h2>Not in this plan</h2><ul>${res.unplaced.map(u => `<li>${esc(u.name)} ×${u.qty}. ${esc(reason(u.why))}</li>`).join('')}</ul>` : ''}
+  ${res.unplaced.length ? `<h2>Not in this plan</h2><ul>${res.unplaced.map(u => `<li>${esc(u.name)} ×${u.qty}. ${esc(reason(u.why) + unplacedFor(u, input))}</li>`).join('')}</ul>` : ''}
   <h2>Have ready</h2><table class="pv-ready"><tbody>${ready(res, input).map(s => `<tr><td>${box}</td><td>${esc(label(s.code))}<small> ${esc(s.code)}</small></td><td>${many(s.n, 'spool')}</td><td>${grams(s.grams)}</td><td>${s.notes.map(esc).join(' ')}</td></tr>`).join('')}</tbody></table>
   <p class="pv-small">${ESTIMATE}</p></section>` + ps.map(p => `<section class="pv-sheet-p"><table class="pv-steps"><thead><tr><th colspan="3"><h2>${esc(p.name)}</h2><p>${many(p.plates.length, 'plate')}, done ${esc(when(res.start, p.minutes))}. Work from top to bottom.</p></th></tr></thead><tbody>${tasks(res, p, input).map(x =>
-    `<tr class="${x.kind}"><td>${x.kind === 'gone' || x.kind === 'wait' ? '' : box}</td><td>${esc(cap(when(res.start, x.t)))}</td><td><b>${esc(x.text)}</b>${x.plate ? `<p>${esc(about(res, x.plate))}</p><p>On it: ${esc(partsText(x.plate.parts))}. ${esc(cabs(x.plate, n))}</p><p>Filament: ${x.plate.fils.map(f => esc(from(p, f))).join(', ')}.</p>${x.plate.runsOut ? `<p>${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></section>`).join('');
+    `<tr class="${x.kind}"><td>${x.kind === 'gone' || x.kind === 'wait' ? '' : box}</td><td>${esc(cap(when(res.start, x.t)))}</td><td><b>${esc(x.text)}</b>${x.plate ? `<p>${esc(about(res, x.plate))}</p><p>On it: ${esc(partsText(x.plate.parts))}. ${esc(cabs(x.plate, n, input))}</p><p>Filament: ${x.plate.fils.map(f => esc(from(p, f))).join(', ')}.</p>${x.plate.runsOut ? `<p>${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></section>`).join('');
 }
 
 function mount(el, opts) {
-  const E = engine(opts.planner), doc = el.ownerDocument;
+  // opts.many: an arrangement of cabinets. { search, suggest, effects: the planner in a worker; ticks: { has, set }, files(printer) -> [{ from, to }], before(input, res), known: a plan from before }
+  const E = engine(opts.planner), doc = el.ownerDocument, M = opts.many || null;
   const copy = o => JSON.parse(JSON.stringify(o));
   let input = opts.input, base = null, res = null, before = null, diff = null, past = [], turn = 0, busy = '', sug = null, compare = false, auto = null, broken = false;
   let other = null;                                                  // the plan for the other goal: { key, res }
@@ -236,13 +254,13 @@ function mount(el, opts) {
   base = { look: copy(opts.look || input.look || {}) };            // opts.look: the look of the design itself
 
   // ---- working in slices
-  const later = f => setTimeout(f, 0);
+  const later = f => setTimeout(f, M ? 100 : 0);
   // Big jobs have more ways to share the plates than anyone wants to wait for: after this much work (ms) the best plan so far counts, and the page says so
   const LONGEST = 20000;
-  const clocked = job => { let spent = 0; const o = { cut: false, list: () => job.list(), result: () => { const r = job.result(); if (o.cut) r.cut = true; return r; },
+  const clocked = job => { if (M) return job; let spent = 0; const o = { cut: false, list: () => job.list(), result: () => { const r = job.result(); if (o.cut) r.cut = true; return r; },
     step: ms => { const t = performance.now(); if (job.step(ms)) return true; spent += performance.now() - t; return o.cut = spent > LONGEST; } }; return o; };
   function slices(job, mine, done) {
-    const go = () => { if (mine !== turn) return; let end; try { end = job.step(12); } catch (e) { fail(e); return; } if (end) done(); else later(go); };
+    const go = () => { if (mine !== turn) { if (job.stop) job.stop(); return; } let end; try { end = job.step(12); if (M && busy === 'plan') { if (job.first && !job.seen) { job.seen = true; res = job.first; main.style.minHeight = ''; count(); draw(); } progress(job.progress); } } catch (e) { fail(e); return; } if (end) done(); else later(go); };
     later(go);
   }
   function fail(e) { busy = ''; broken = true; if (root.console) root.console.error(e); draw(); }
@@ -250,6 +268,11 @@ function mount(el, opts) {
     const mine = ++turn; broken = false; sug = null; busy = 'plan'; end = 0;
     const settled = () => { busy = ''; count(); draw(); hints(mine); if (compare) reference(); };
     let job;
+    if (M) {                                                             // in a worker: its first plan shows as soon as it is there
+      other = null; now = job = M.search(input, from); if (!from) res = null; draw();
+      slices(job, mine, () => { now = null; res = job.result(); main.style.minHeight = ''; settled(); });
+      return;
+    }
     if (from) {                                                          // after a tap: an answer at once, then a better one only if it is worth new plates
       try { res = E.quick(input, from); count(); draw(); job = clocked(E.search(input, res)); } catch (e) { fail(e); return; }
       slices(job, mine, () => { const r = job.result(); if (left1(r) < left1(res) || res.minutes - r.minutes >= WORTH || (few() && plates(r) < plates(res))) res = r; settled(); });
@@ -261,15 +284,37 @@ function mount(el, opts) {
     setTimeout(() => { if (mine !== turn || busy !== 'plan') return; try { const r = job.result(); res = r.printers.some(p => p.plates.length) ? r : E.quick(input, null); } catch (e) { return; } main.style.minHeight = ''; draw(); }, 1500);
     slices(job, mine, () => { res = job.result(); main.style.minHeight = ''; settled(); });
   }
+  let now = null;
+  const progress = v => { const b = main.querySelector('.pv-run progress'); if (b) b.value = v; };
   function hints(mine) {
     let job; busy = 'hints'; draw();
-    try { job = clocked(E.suggest(input, res)); } catch (e) { sug = []; busy = ''; draw(); return; }
+    try { job = clocked(M ? M.suggest(input, res) : E.suggest(input, res)); } catch (e) { sug = []; busy = ''; draw(); return; }
     slices(job, mine, () => { sug = job.list(); busy = ''; draw(); second(); });
   }
   // the goal: done soonest, or few plates; the plan for the other one is worked out too, so that both can be compared before choosing
   const few = () => input.goal === 'plates', plates = r => r.printers.reduce((n, p) => n + p.plates.length, 0);
   const turned = () => { const n = copy(input); if (few()) delete n.goal; else n.goal = 'plates'; return n; };
+  // an arrangement has a third goal: one cabinet after the other. The plans for the others are worked out one by one
+  const GOALS = ['', 'plates', 'whole'], withGoal = g => { const n = copy(input); if (g) n.goal = g; else delete n.goal; return n; }, others = new Map(), goalNow = () => input.goal || '';
+  const goalKey = g => JSON.stringify({ ...input, goal: g, setup: 0, start: input.awake ? input.start : 0 }), goalRes = g => g === goalNow() ? res : (others.get(goalKey(g)) || {}).res || null;
+  const goalList = () => cabinetsOf(res, input) > 1 ? GOALS : GOALS.slice(0, 2);
+  function rest() {
+    if (paused) return;
+    const g = goalList().find(g => !goalRes(g)); if (g === undefined) return;
+    const key = goalKey(g), mine = turn, job = M.search(withGoal(g), null);
+    const go = () => { if (mine !== turn) { job.stop(); return; } let end; try { end = job.step(); } catch (e) { return; } if (!end) { later(go); return; } if (others.size > 8) others.clear(); others.set(key, { res: job.result() }); draw(); if (opts.onKnown) opts.onKnown(); rest(); };
+    later(go);
+  }
+  function aimAt(g) {
+    if (g === goalNow()) return;
+    const known = goalRes(g), was = [goalKey(goalNow()), res], next = withGoal(g);
+    if (M.started()) { const n = opts.many.before(next, res); if (n !== next) { past = []; before = null; input = n; replan(null); if (opts.onInput) opts.onInput(input); return; } }
+    note(); before = res; input = next; sel = {}; compare = false; end = 0; sug = null; broken = false; if (busy !== 'plan') others.set(was[0], { res: was[1] });
+    const mine = ++turn; if (known) { res = known; if (!input.awake) res.start = input.start; count(); draw(); hints(mine); } else replan(null);
+    if (opts.onInput) opts.onInput(input);
+  }
   function second() {
+    if (M) { rest(); return; }
     const want = turned(), key = JSON.stringify(want); if (other && other.key === key) return;
     const mine = other = { key, res: null }, job = clocked(E.search(want, null));
     const go = () => { if (other !== mine) return; if (busy === 'plan' || JSON.stringify(turned()) !== key) { other = null; return; } if (!job.step(12)) { later(go); return; }
@@ -289,6 +334,7 @@ function mount(el, opts) {
   }
   function goals(ps) {
     if (!ps.length) return '';
+    if (M) return `<div class="cards pv-goals many" data-key="goals" role="group" aria-label="What matters most">${goalList().map(g => { const r = goalRes(g), on = g === goalNow(), first = r && Math.min(...r.cabinets.filter((c, i) => !input.sets[i].loose).map(c => c.done)); return `<button type="button" class="card" data-key="goal-${g}" data-do="aim" data-g="${g}" aria-pressed="${on}"><span><b>${{ '': 'Done soonest', plates: 'Fewest plates', whole: 'One cabinet after the other' }[g]}</b><small>${r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}${g !== 'plates' && goalList().length > 2 ? `. First cabinet after ${span(first)}` : ''}` : 'Working it out…'}</small></span></button>`; }).join('')}</div>`;
     const o = other && other.res && other.key === JSON.stringify(turned()) ? other.res : null, line = r => r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}` : 'Working it out…';
     const one = (on, name, r) => `<button type="button" class="card" data-key="goal-${name}" data-do="goal" data-on="${on}" aria-pressed="${on}"><span><b>${name}</b><small>${line(r)}</small></span></button>`;
     return `<div class="cards pv-goals" data-key="goals" role="group" aria-label="What matters most">${one(!few(), 'Done soonest', few() ? o : res)}${one(few(), 'Fewest plates', few() ? res : o)}</div>${[res, o].some(r => r && r.cut) ? `<p class="note" data-key="cut">This is a big job, so the planner stopped looking after about ${LONGEST / 1000} seconds. You see the best plans it found. There may be slightly better ones.</p>` : ''}`;
@@ -296,6 +342,7 @@ function mount(el, opts) {
   function count() { diff = before ? { sooner: r5(before.minutes - res.minutes), printers: E.compare(before, res).printers.filter(p => p.changed) } : null; }
   function note() { past.push({ input, res, before, diff, sug, base: copy(base) }); if (past.length > 50) past.shift(); }
   function change(next) {
+    if (M && M.started()) { next = M.before(next, res); past = []; before = null; input = next; replan(null); if (opts.onInput) opts.onInput(input); return; }      // some of it is printed already: the rest is planned anew
     note(); before = res; input = next; replan(res);
     if (opts.onInput) opts.onInput(input);
   }
@@ -311,13 +358,14 @@ function mount(el, opts) {
   function automatic() {
     const want = E.auto(input, base), known = auto && auto.res && auto.key === JSON.stringify(want) ? auto.res : null; compare = false;
     if (!known) { change(want); return; }
+    if (M && M.started()) { change(want); return; }
     note(); before = res; input = want; res = known; end = 0; sug = null; broken = false; count(); hints(++turn);
     if (opts.onInput) opts.onInput(input);
   }
   function reference() {
     const want = E.auto(input, base), key = JSON.stringify(want);
     if (auto && auto.key === key) return;
-    auto = { key, res: null }; const mine = auto, job = clocked(E.search(want, null));
+    auto = { key, res: null }; const mine = auto, job = M ? M.search(want, null) : clocked(E.search(want, null));
     const go = () => { if (auto !== mine) return; if (job.step(12)) { auto.res = job.result(); draw(); } else later(go); };
     later(go);
   }
@@ -327,7 +375,7 @@ function mount(el, opts) {
 
   // ---- drawing
   function draw() {
-    if (!res) { paint(main, broken ? `<p class="pv-quiet">The plan could not be made.</p>` : '<p class="pv-quiet pv-first" role="status">Working out the plan…</p>'); return; }
+    if (!res) { paint(main, broken ? `<p class="pv-quiet">The plan could not be made.</p>` : M ? `<div class="pv-first">${running('Working out the plan')}</div>` : '<p class="pv-quiet pv-first" role="status">Working out the plan…</p>'); return; }
     const ps = working(res), solo = !many1(), had = doc.activeElement, inside = had && main.contains(had);
     end = Math.max(end, 1, ...res.printers.map(p => p.minutes), ...(compare && auto && auto.res ? auto.res.printers.map(p => p.minutes) : []));
     const track = Math.max(200, width - 26), ticks = solo ? [] : scale(res.start, end * 1.02, track), dark = nights(input.awake, res.start, end * 1.02);
@@ -338,7 +386,24 @@ function mount(el, opts) {
       readyBox() + (solo ? (sug && sug.length ? hintsBox() : '') : stepsBox(ps)) + (ps.length ? '<div class="actions" data-key="print"><button type="button" data-do="print">Print this plan on paper</button></div>' : ''));
     if (inside && !main.contains(had)) { const h = main.querySelector('.pv-done'); if (h) h.focus({ preventScroll: true }); }
     sheet.classList.toggle('on', !!el.offsetParent);
-    sheet.innerHTML = paper(res, input, opts.title);
+    if (!M) sheet.innerHTML = paper(res, input, opts.title);
+  }
+  if (M) root.addEventListener('beforeprint', onPaper);
+  function onPaper() { if (res && el.offsetParent) sheet.innerHTML = paper(res, input, opts.title); }
+  // a search in the worker: how far it is, and a way to end it
+  const running = t => `<div class="pv-run" role="status"><span>${t}…</span><progress max="1" value="${now ? now.progress : 0}"></progress>${res ? '<button type="button" data-do="enough">Stop looking</button>' : ''}</div>`;
+  // what is printed already, and what is still to do
+  const isDone = x => !!M && M.ticks.has(x.key), openOf = p => p.plates.filter(x => !isDone(x));
+  function todo() {
+    const all = plates(res), open = res.printers.flatMap(openOf), g = open.reduce((a, x) => a + Object.values(x.grams).reduce((b, v) => b + v, 0), 0), old = M.made(input);
+    const time = Math.max(0, ...res.printers.map(p => { const o = openOf(p); return o.length ? p.minutes - o[0].start : 0; })), some = open.length < all;
+    return `<div class="pv-todo"><p>${some ? `<b>${open.length ? `Still to print: ${open.length} of ${many(all, 'plate')}` : 'Everything is printed'}</b>${open.length ? `, about ${span(time)}, ${kilos(g)} of filament` : ''}.` : `${many(all, 'plate')}, ${kilos(g)} of filament${buys() ? `, ${many(buys(), 'spool')} to buy` : ''}.`}${old ? ` ${many(old, 'part')} from an earlier plan ${old === 1 ? 'is' : 'are'} already printed.` : ''}</p>
+      ${some ? `<progress max="${all}" value="${all - open.length}"></progress>` : ''}${some && open.length ? '<button type="button" data-do="rest">Plan the rest again, from now</button> ' : ''}${some || old ? `<button type="button" class="linkish" data-do="forget">${sure ? 'Tap again to forget what is printed' : 'Nothing is printed yet: start over'}</button>` : ''}</div>`;
+  }
+  const buys = () => (res.spools || []).reduce((a, s) => a + Math.max(0, s.buy || 0) + (s.added || 0), 0);
+  function whenDone() {
+    const l = done(res, input).map(x => `<li><b>${esc(x.name)}</b> ${esc(x.text)}</li>`);
+    return l.length < 2 && cabinetsOf(res, input) < 2 ? '' : `<details class="pv-when" data-key="when"${l.length < 5 ? ' open' : ''}><summary>When each cabinet is complete</summary><ul>${l.join('')}</ul></details>`;
   }
   const left1 = r => r.unplaced.reduce((n, u) => n + u.qty, 0);
   function head(ps) {
@@ -354,14 +419,14 @@ function mount(el, opts) {
     return `<section data-key="head" class="pv-head"><div class="pv-line"><h2 class="pv-done" tabindex="-1">${ps.length ? `Done ${esc(when(res.start, res.minutes))}` : 'Nothing to print'}</h2>
       ${past.length || compare || differs() ? `<div class="pv-tools">${past.length ? '<button type="button" data-key="undo" data-do="undo">Undo</button>' : ''}${differs() || compare ? `<button type="button" data-key="cmp" data-do="compare" aria-pressed="${compare}">Compare</button>` : ''}</div>` : ''}</div>
       <p class="pv-total">${ps.length ? `${span(res.minutes)} in all, if you start at ${esc(clock(r5(res.start)))}.` : ''}</p>
-      ${n > 1 && ps.length ? `<p>${n > 6 ? `First cabinet complete ${esc(when(res.start, one[0].done))}, second ${esc(when(res.start, one[1].done))}, last ${esc(when(res.start, Math.max(...one.map(c => c.done))))}.` : one.map(c => `<span class="pv-cab">Cabinet ${c.n}: <b>${esc(when(res.start, c.done))}</b></span>`).join(' ')}</p>` : ''}
-      ${goals(ps)}<p class="pv-say" role="status">${d}</p>${busy === 'plan' ? '<p class="pv-busy">Looking for a better plan…</p>' : `<p class="note pv-est">${ESTIMATE}</p>`}</section>`;
+      ${M ? ps.length ? todo() + whenDone() : '' : n > 1 && ps.length ? `<p>${n > 6 ? `First cabinet complete ${esc(when(res.start, one[0].done))}, second ${esc(when(res.start, one[1].done))}, last ${esc(when(res.start, Math.max(...one.map(c => c.done))))}.` : one.map(c => `<span class="pv-cab">Cabinet ${c.n}: <b>${esc(when(res.start, c.done))}</b></span>`).join(' ')}</p>` : ''}
+      ${goals(ps)}<p class="pv-say" role="status">${d}</p>${busy === 'plan' ? M ? running('Looking for a better plan') : '<p class="pv-busy">Looking for a better plan…</p>' : `<p class="note pv-est">${ESTIMATE}</p>`}</section>`;
   }
   // parts that cannot be printed with these spools
   function left() {
     if (!res.unplaced.length) return '';
     const by = new Map(); for (const u of res.unplaced) { const k = (u.why || '') + '|' + (u.fix ? u.fix.text : ''); (by.get(k) || by.set(k, []).get(k)).push(u); }
-    return `<section data-key="left" class="notice calm pv-left"><b>These parts are not in the plan</b>${[...by.values()].map(us => `<div><p>${esc(partsText(us))}</p><p class="note">${esc(reason(us[0].why))}</p>${us[0].fix ? `<button type="button" data-do="fix" data-i="${res.unplaced.indexOf(us[0])}">${esc(us[0].fix.text)}</button>` : ''}</div>`).join('')}</section>`;
+    return `<section data-key="left" class="notice calm pv-left"><b>These parts are not in the plan</b>${[...by.values()].map(us => `<div>${M ? us.map(u => `<p>${esc(partsText([u]) + '.' + unplacedFor(u, input))}</p>`).join('') : `<p>${esc(partsText(us))}</p>`}<p class="note">${esc(reason(us[0].why))}</p>${us[0].fix ? `<button type="button" data-do="fix" data-i="${res.unplaced.indexOf(us[0])}">${esc(us[0].fix.text)}</button>` : ''}</div>`).join('')}</section>`;
   }
   function look() {
     const l = input.look || {}, b = base.look || {}, t = [];
@@ -408,7 +473,7 @@ function mount(el, opts) {
       ${X.dark.map(([a, b]) => `<i class="pv-night" style="left:${pc(a)};width:${pc(b - a)}"></i>`).join('')}${X.ticks.map(t => `<i class="pv-tick" style="left:${pc(t.t)}"></i>`).join('')}
       ${idle.map(({ from: a, until: b }) => (b - a) / X.end * X.track > 44 ? `<span class="pv-wait" style="left:${pc(a)};width:${pc(b - a)}">waits</span>` : '').join('')}
       ${p.plates.map((x, i) => { const css = `left:${pc(x.start)};width:${pc(x.end - x.start)};--c:${fil(x.body).hex}${(x.colors || []).length > 1 ? `;--mix:linear-gradient(135deg,${x.colors.map((c, j, l) => `${fil(c).hex} ${Math.round(j / l.length * 100)}% ${Math.round((j + 1) / l.length * 100)}%`).join(',')})` : ''}`; return ghost ? `<span class="pv-plate" style="${css}"></span>` :
-        `<button type="button" class="pv-plate" data-key="${esc(x.key)}" data-do="plate" data-p="${esc(p.id)}" data-k="${esc(x.key)}" tabindex="${(cur ? x === cur : !i) ? 0 : -1}" aria-pressed="${x === cur}" style="${css}" aria-label="${esc(`Plate ${x.name}, ${(x.colors || [x.body]).map(label).join(' and ')}, starts ${when(res.start, x.start)}, takes ${span(x.minutes)}: ${partsText(x.parts)}`)}"><b>${x.no}</b><small>${span(x.minutes)}</small></button>`; }).join('')}
+        `<button type="button" class="pv-plate${isDone(x) ? ' printed' : ''}" data-key="${esc(x.key)}" data-do="plate" data-p="${esc(p.id)}" data-k="${esc(x.key)}" tabindex="${(cur ? x === cur : !i) ? 0 : -1}" aria-pressed="${x === cur}" style="${css}" aria-label="${esc(`Plate ${x.name}, ${(x.colors || [x.body]).map(label).join(' and ')}, starts ${when(res.start, x.start)}, takes ${span(x.minutes)}: ${partsText(x.parts)}`)}"><b>${x.no}</b><small>${span(x.minutes)}</small></button>`; }).join('')}
       ${moves.map(m => `<i class="pv-mark ${m.into ? 'in' : 'out'}" style="left:${pc(m.s.at)}">${m.into ? IN : OUT}</i>`).join('')}</div>` };
   }
   function card(p, X) {
@@ -422,9 +487,17 @@ function mount(el, opts) {
       ${using && no.length ? no.map(w => `<p class="pv-without">${dot(w.code)}<span>No ${esc(label(w.code))} here: you removed it.</span><button type="button" class="linkish" data-do="allow" data-p="${esc(p.id)}" data-c="${esc(w.code)}">Allow it again</button></p>`).join('') : ''}
       ${b ? `${b.html}<div class="pv-axis" aria-hidden="true">${X.ticks.map(t => `<span${t.t ? '' : ' class="first"'} style="left:${(t.t / X.end * 100).toFixed(3)}%">${t.text}</span>`).join('')}</div>${g ? `<p class="note pv-ghostname">Automatic plan: ${g.plates.length ? `done ${esc(when(auto.res.start, g.minutes))}` : 'nothing here'}</p>${g.plates.length ? bar(g, X, true).html : ''}` : ''}
         ${lines(b)}
-        ${cur ? `<div class="pv-cur" role="status"><b>Plate ${esc(cur.name)}</b> <span class="note">${esc(cap(when(res.start, cur.start)))} to ${esc(when(res.start, cur.end).replace(/^about /, ''))}</span><p>${esc(partsText(cur.parts))}. ${esc(cabs(cur, res.cabinets.length))}</p><p class="pv-fils">${cur.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}</span>`).join('')}</p>${cur.runsOut ? `<p>${esc(runsOut(p, cur))}</p>` : ''}</div>` : ''}` : ''}
-      ${has && !(opts.noFiles && opts.noFiles()) ? `<div class="pv-get"><button type="button"${X.solo ? ' class="primary wide"' : ''} data-do="file" data-p="${esc(p.id)}"${X.solo ? '' : ` aria-label="Get print file for ${esc(p.name)}"`}>Get print file</button><span class="note" role="status">${old ? 'The plan changed since you got this file. Get it again.' : esc(told[p.id] || '')}</span></div>` : ''}
+        ${cur ? `<div class="pv-cur" role="status"><b>Plate ${esc(cur.name)}</b> <span class="note">${esc(cap(when(res.start, cur.start)))} to ${esc(when(res.start, cur.end).replace(/^about /, ''))}</span><p>${esc(partsText(cur.parts))}. ${esc(cabs(cur, res.cabinets.length, input))}</p>${M ? tick(cur) : ''}<p class="pv-fils">${cur.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}</span>`).join('')}</p>${cur.runsOut ? `<p>${esc(runsOut(p, cur))}</p>` : ''}</div>` : ''}` : ''}
+      ${M && has ? fileList(p) : has && !(opts.noFiles && opts.noFiles()) ? `<div class="pv-get"><button type="button"${X.solo ? ' class="primary wide"' : ''} data-do="file" data-p="${esc(p.id)}"${X.solo ? '' : ` aria-label="Get print file for ${esc(p.name)}"`}>Get print file</button><span class="note" role="status">${old ? 'The plan changed since you got this file. Get it again.' : esc(told[p.id] || '')}</span></div>` : ''}
       ${has && X.solo ? steps(p) : ''}</article>`;
+  }
+  const tick = x => `<label class="pv-tickbox"><input type="checkbox" data-do="tick" data-k="${esc(x.key)}"${isDone(x) ? ' checked' : ''}><span>Printed<span class="sr"> plate ${x.no}</span></span></label>`;
+  // the files of one printer, a few plates in each, and which of them are printed
+  function fileList(p) {
+    const F = M.files(p, input), no = opts.noFiles && opts.noFiles(), old = files[p.id] && files[p.id] !== sign(p), n = p.plates.length - openOf(p).length;
+    return `<div class="pv-files" data-key="f-${esc(p.id)}">${F.map((f, i) => { const l = p.plates.slice(f.from, f.to), d = l.filter(isDone).length, t = `${F.length > 1 ? `File ${i + 1} of ${F.length}: ` : ''}${l.length > 1 ? `plates ${f.from + 1} to ${f.to}` : `plate ${f.to}`}`, at = M.writing() === p.id + i;
+      return `<div class="pv-file"><span class="pv-fname">${cap(t)}<small>${d === l.length ? 'Printed' : `Prints from ${esc(when(res.start, l[0].start).replace(/^about /, ''))}${d ? `, ${d} printed` : ''}`}</small></span>${no ? '' : `<button type="button" data-do="part" data-p="${esc(p.id)}" data-i="${i}" aria-label="Get print file for ${esc(p.name)}, ${t}">${at ? 'Cancel' : 'Get print file'}</button>`}<label class="pv-tickbox"><input type="checkbox" data-do="ticks" data-p="${esc(p.id)}" data-i="${i}"${d === l.length ? ' checked' : ''}><span>${l.length > 1 ? 'All printed' : 'Printed'}</span></label></div>`; }).join('')}
+      <p class="note" role="status">${old ? 'The plan changed since you got a file for this printer. Get it again.' : esc(told[p.id] || (n ? `${n} of ${many(p.plates.length, 'plate')} printed.` : ''))}</p></div>`;
   }
   // under the bar: what the printer waits for, and the spools that come and go, in order
   function lines(b) {
@@ -435,9 +508,15 @@ function mount(el, opts) {
   }
   const sign = p => JSON.stringify([p.plates.map(x => [x.key, x.fils]), p.places.map(x => x.codes)]);
   function steps(p) {
-    let last = '';
-    return `<ol class="pv-steplist" data-key="s-${esc(p.id)}">${tasks(res, p, input).map(x => { const w = cap(when(res.start, x.t)), t = w === last ? '' : w; last = w;
-      return `<li class="${x.kind}"><span class="pv-time">${t ? esc(t) : `<span class="sr">${esc(w)}</span>`}</span><div><span class="pv-do">${x.step ? dot(x.step.code) : x.kind === 'wait' ? CLOCK : ''}<span>${esc(x.text)}</span></span>${x.plate ? `<p class="pv-on">${x.plate.parts.map(q => `<span>${esc(q.name)} ×${q.qty}</span>`).join('')}</p><p class="note">${esc(about(res, x.plate))} ${esc(cabs(x.plate, res.cabinets.length))}</p><p class="note pv-fils">${x.plate.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}, ${spot(p, f.place).replace('the ', '')}</span>`).join('')}</p>${x.plate.runsOut ? `<p class="pv-out">${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</div></li>`; }).join('')}</ol>`;
+    let last = '', T = tasks(res, p, input), more = '';
+    if (M) {                                                             // a long list: what is printed is left out, and the first plates of the rest come first
+      const open = openOf(p), a = open.length ? T.findIndex(x => x.plate === open[0]) : T.length, was = a < 1 ? -1 : T.slice(0, a).map(x => !!x.plate).lastIndexOf(true), n = all['s' + p.id] ? open.length : 10;
+      let k = 0; T = T.slice(was + 1).filter(x => { const ok = k < n || (k === n && !x.plate && n === open.length); if (x.plate) k++; return ok && !(x.plate && isDone(x.plate)); });
+      if (!open.length) return `<p class="pv-quiet" data-key="s-${esc(p.id)}">Everything for ${esc(p.name)} is printed.</p>`;
+      if (open.length > 10) more = `<button type="button" class="linkish" data-key="m-${esc(p.id)}" data-do="longer" data-p="${esc(p.id)}">${n > 10 ? 'Show only the next 10 plates' : `Show all ${open.length} plates`}</button>`;
+    }
+    return `<ol class="pv-steplist" data-key="s-${esc(p.id)}">${T.map(x => { const w = cap(when(res.start, x.t)), t = w === last ? '' : w; last = w;
+      return `<li class="${x.kind}"><span class="pv-time">${t ? esc(t) : `<span class="sr">${esc(w)}</span>`}</span><div><span class="pv-do">${x.step ? dot(x.step.code) : x.kind === 'wait' ? CLOCK : ''}<span>${esc(x.text)}</span></span>${x.plate ? `<p class="pv-on">${x.plate.parts.map(q => `<span>${esc(q.name)} ×${q.qty}</span>`).join('')}</p><p class="note">${esc(about(res, x.plate))} ${esc(cabs(x.plate, res.cabinets.length, input))}</p>${M ? tick(x.plate) : ''}<p class="note pv-fils">${x.plate.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}, ${spot(p, f.place).replace('the ', '')}</span>`).join('')}</p>${x.plate.runsOut ? `<p class="pv-out">${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</div></li>`; }).join('')}</ol>${more}`;
   }
   function stepsBox(ps) {
     if (!ps.length) return '';
@@ -446,7 +525,9 @@ function mount(el, opts) {
   }
   function readyBox() {
     if (!res.spools.some(s => s.grams > 0)) return '';
-    return `<section data-key="ready"><h3>Have ready</h3><ul class="pv-readylist">${ready(res, input).map(s => `<li>${dot(s.code)}<div>${esc(label(s.code))} <small class="note">${esc(s.code)}</small>${s.notes.map(t => `<span class="note${/^Buy/.test(t) ? ' pv-buy' : ''}">${esc(t)}</span>`).join('')}</div><span class="pv-n"><b>${many(s.n, 'spool')}</b><span class="note">${grams(s.grams)}</span></span></li>`).join('')}</ul></section>`;
+    const rest = {}; if (M) for (const p of res.printers) for (const x of openOf(p)) for (const c in x.grams) rest[c] = (rest[c] || 0) + x.grams[c];
+    const some = M && res.printers.some(p => openOf(p).length < p.plates.length);
+    return `<section data-key="ready"><h3>Have ready</h3><ul class="pv-readylist">${ready(res, input).map(s => `<li>${dot(s.code)}<div>${esc(label(s.code))} <small class="note">${esc(s.code)}</small>${s.notes.map(t => `<span class="note${/^Buy/.test(t) ? ' pv-buy' : ''}">${esc(t)}</span>`).join('')}</div><span class="pv-n"><b>${many(s.n, 'spool')}</b><span class="note">${some ? `${kilos(rest[s.code] || 0)} still to print` : grams(s.grams)}</span></span></li>`).join('')}</ul></section>`;
   }
   function versus() {
     const a = auto && auto.res; if (!a) return '<section data-key="versus" class="pv-versus"><p class="pv-quiet">Working out the automatic plan…</p></section>';
@@ -469,6 +550,7 @@ function mount(el, opts) {
     menu = { p: pid, n, code: here(P(pid), n).codes[0] || null, best: null };
     drawMenu(); if (!dlg.open) dlg.showModal(); dlg.querySelector('.dbody').scrollTop = 0;
     const m = menu;
+    if (M) { const job = M.effects(input, res, { printer: pid, place: n }), go = () => { if (menu !== m) { job.stop(); return; } try { if (!job.step()) { later(go); return; } m.best = job.list(); } catch (e) { m.best = []; } drawMenu(); }; later(go); return; }
     setTimeout(() => { if (menu !== m) return; try { m.best = E.effects(input, res, { printer: pid, place: n }) || []; } catch (e) { m.best = []; } drawMenu(); }, 30);
   }
   function drawMenu() {
@@ -492,6 +574,14 @@ function mount(el, opts) {
 
   // ---- what buttons do
   const act = {
+    aim(b) { aimAt(b.dataset.g); }, enough() { if (now) now.take(); }, longer(b) { all['s' + b.dataset.p] = !all['s' + b.dataset.p]; draw(); },
+    tick(b) { ticked([b.dataset.k], b.checked); }, ticks(b) { const p = P(b.dataset.p), f = M.files(p, input)[+b.dataset.i]; ticked(p.plates.slice(f.from, f.to).map(x => x.key), b.checked); },
+    rest() { change(input); }, forget() { if (!sure) { sure = true; draw(); setTimeout(() => { sure = false; if (res) draw(); }, 5000); return; } sure = false; input = M.forget(input); past = []; before = null; if (opts.onInput) opts.onInput(input); replan(null); },
+    part(b) {
+      const p = P(b.dataset.p), i = +b.dataset.i; if (M.writing() === p.id + i) { M.cancel(); return; }
+      if (busy === 'plan') { say('One moment: the plan is still being worked out.'); return; }
+      const s = files[p.id] = sign(p); told[p.id] = ''; opts.onFile(p.id, res, input, t => { if (files[p.id] === s) { told[p.id] = t; draw(); } }, i); draw();
+    },
     undo, compare() { compare = !compare; end = 0; if (compare) reference(); draw(); }, auto: automatic, goal(b) { if (b.dataset.on !== 'true') aim(); }, free: () => change(E.release(input, null, null)),
     look() { const n = copy(input); n.look = copy(base.look || {}); change(n); }, try: b => change(E.apply(input, sug[+b.dataset.i].change)), fix: b => change(E.apply(input, res.unplaced[+b.dataset.i].fix.change)),
     place: b => openMenu(b.dataset.p, +b.dataset.n), use: b => change(E.use(input, b.dataset.p, b.checked)), allow: b => change(E.release(input, b.dataset.p, b.dataset.c)),
@@ -501,6 +591,8 @@ function mount(el, opts) {
     keep() { const m = menu; shut(); change(E.keep(input, m.p, m.n, m.code)); }, release() { const m = menu; shut(); change(E.release(input, m.p, m.code)); }, out() { const m = menu; shut(); change(E.remove(input, m.p, m.code)); },
     to(b) { const m = menu; shut(); change(E.move(input, m.p, b.dataset.p, +b.dataset.n, m.code)); }, bring(b) { const m = menu; shut(); change(E.move(input, b.dataset.p, m.p, m.n, b.dataset.c)); }, add(b) { const m = menu; shut(); change(E.add(input, m.p, m.n, b.dataset.c)); },
   };
+  let sure = false;                      // asked once whether all ticks may go
+  function ticked(keys, on) { M.ticks.set(keys, on); draw(); if (opts.onKnown) opts.onKnown(); }
   function click(e) {
     if (e.target === dlg) { shut(); return; }
     let b = e.target.closest('[data-do]'); const track = e.target.closest('[data-bar]');
@@ -524,24 +616,26 @@ function mount(el, opts) {
   main.addEventListener('dragend', () => { drag = null; for (const x of main.querySelectorAll('.pv-place.over')) x.classList.remove('over'); });
   const eye = root.ResizeObserver ? new ResizeObserver(() => { const w = main.clientWidth; if (w && Math.abs(w - width) > 8) { width = w; if (res) draw(); } }) : null;
   width = main.clientWidth || 800; if (eye) eye.observe(main);
-  replan(null);
+  let paused = false;
+  if (M && M.known) { res = M.known.res; for (const [k, v] of M.known.others || []) others.set(k, { res: v }); sug = M.known.sug || null; draw(); if (sug) rest(); else hints(turn); } else replan(null);
 
   return {
     // a new input from outside (another design, more cabinets, a spool count): nothing to compare with before
     set(next) {
       if (res) note();
-      const same = JSON.stringify(next.parts) === JSON.stringify(input.parts) && next.cabinets === input.cabinets;
+      const same = JSON.stringify(next.parts) === JSON.stringify(input.parts) && next.cabinets === input.cabinets && JSON.stringify(next.sets) === JSON.stringify(input.sets);
       if (!opts.look && JSON.stringify(next.look || {}) !== JSON.stringify(input.look || {})) base.look = copy(next.look || {});
       before = same ? res : null; diff = null; if (!same) sel = {};
       if (JSON.stringify(next.parts) !== JSON.stringify(input.parts)) past = [];      // (another design: nothing to go back to)
       input = next;
       replan(same ? res : null);
     },
-    undo, redraw: draw, get input() { return input; }, get result() { return res; }, get busy() { return !!busy; },
-    destroy() { ++turn; auto = null; if (eye) eye.disconnect(); main.remove(); dlg.remove(); sheet.remove(); el.classList.remove('pv'); },
+    undo, redraw: draw, get input() { return input; }, get result() { return res; }, get busy() { return !!busy; }, get running() { return now; },
+    get known() { return res && busy !== 'plan' ? { res, sug, others: [...others].filter(([k]) => goalList().some(g => goalKey(g) === k)).map(([k, v]) => [k, v.res]) } : null; },
+    destroy() { ++turn; auto = null; if (M) root.removeEventListener('beforeprint', onPaper); if (eye) eye.disconnect(); main.remove(); dlg.remove(); sheet.remove(); el.classList.remove('pv'); },
   };
 }
 
-const api = { mount, text, tasks, ready, when, span };
+const api = { mount, text, tasks, ready, when, span, kilos };
 if (node) module.exports = api; else root.PlanView = api;
 })(typeof self !== 'undefined' ? self : this);

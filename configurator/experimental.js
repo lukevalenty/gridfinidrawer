@@ -25,6 +25,8 @@ const FEATURES = {
   solid_feet: { name: 'Solid feet', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'solid' },
   push_feet: { name: 'Rubber feet that you push in', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'push_in' },
   stack_any: { name: 'Stacks on any cabinet of its size', status: 'experimental', why: NOTE, used: d => !!d.get('stack_any') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 },
+  closed_edge: { name: 'Closed front edge', status: 'experimental', why: NOTE, used: d => !!d.get('bottom_edge_closed') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 && (!!d.get('stack_any') || locked(d)) },
+  narrow_fronts: { name: 'Narrower fronts', status: 'experimental', why: NOTE, used: d => d.get('front_side_gap') > 0 },
   thin_lanes: { name: 'Thin drawers for pens and markers', status: 'experimental', why: 'Only thin drawers for pencils have been printed.', used: any(x => x.type === 'thin' && x.lane !== 'pencils') },
   slim: { name: 'Slim drawers, 24 mm high', status: 'tested', why: NOTE, used: any(x => x.type === 'slim') },
   thin_lock: { name: 'Drawer lock with thin or slim drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },

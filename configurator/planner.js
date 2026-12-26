@@ -1,6 +1,8 @@
 // Print planner: splits the parts of one or more cabinets over several printers so that the last printer is done as early as possible.
 // Input, result and calls: README.md. A plain script: a global `Planner` in the page (load plater.js, fit.js, filaments.js, timemodel.js and
 // facts.js first), module.exports in node. The same input always gives the same plan: fixed random seed, fixed number of steps.
+// As a worker (new Worker('planner.js')) it plans arrangements of many cabinets, see the end of this file.
+if (typeof importScripts === 'function') importScripts(...['bottoms', 'drawers', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel'].map(f => f + '.js' + self.location.search));
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, get = (f, n) => node ? require(f) : root[n];
@@ -13,6 +15,7 @@ const USABLE = 950, MARGIN = 1.05;             // grams counted on per 1 kg spoo
 const LEAST = 15, SHARE = 0.03;                // a suggestion must save this many minutes and this share of the time
 // what a plan costs besides its length, in minutes: a spool changed later on, one loaded at the start, a plate, a minute of uneven finishing, a minute a printer stands waiting
 const W = { wait: 0.02, spool: 3, first: 0.3, plate: 1, uneven: 0.01, cabinet: 0.08, stay: 1.5, wander: 6, short: 60 };
+const WHOLE = 1.5;                             // instead of W.cabinet when the goal is to finish one cabinet after the other (input.goal: 'whole')
 const FEWEST = 180;                            // the same for a plate when the goal is few plates (input.goal: 'plates'): one plate less may cost this many minutes
 
 const label = c => Filaments.get(c).label, clone = o => JSON.parse(JSON.stringify(o));
@@ -50,9 +53,10 @@ function pack(bed, sizes, multi, tries) {
 
 // ---------------------------------------------------------------- the task in numbers
 function prepare(input) {
-  const N = Math.max(1, input.cabinets | 0 || 1), look = input.look || {}, same = look.same || {}, P = input.printers, codes = [], codeNo = new Map();
+  // sets: different cabinets instead of `cabinets` times the same one, in the order they are wanted: [{ name, need: { part id: how many } }]; a part's qty is then the number for all of them
+  const sets = input.sets && input.sets.length ? input.sets : null, N = sets ? sets.length : Math.max(1, input.cabinets | 0 || 1), look = input.look || {}, same = look.same || {}, P = input.printers, codes = [], codeNo = new Map();
   const no = c => { if (!codeNo.has(c)) { codeNo.set(c, codes.length); codes.push(c); } return codeNo.get(c); };
-  const parts = input.parts.map(p => ({ ...p, all: p.qty * N }));
+  const parts = input.parts.map(p => ({ ...p, all: sets ? p.qty : p.qty * N }));
   // printers of one model with the same text colors work alike: a class
   const classes = [], cls = P.map(p => {
     const swap = (look.textAs || {})[p.id] || {}, key = p.bed + JSON.stringify(swap);
@@ -130,7 +134,8 @@ function prepare(input) {
   const allowed = parts.map((e, i) => P.map((p, k) => k).filter(p => !why(p, i)));
   // printed-in TPU feet: on the printer that starts with them (H3C) when there is one that can
   parts.forEach((e, i) => { if (e.feetIn) { const best = allowed[i].filter(p => (Fit.BEDS[P[p].bed].auto || {}).feet_style === 'printed'); if (best.length) allowed[i] = best; } });
-  const T = { input, N, P, parts, classes, cls, codes, type, places, goes, tokens, byCode, have, need, plus, cap, allowed, why, holds, contents: new Map(), okP: allowed.map(a => P.map((p, k) => a.includes(k))), nT: tokens.length };
+  const T = { input, N, P, parts, classes, cls, codes, type, places, goes, tokens, byCode, have, need, plus, cap, allowed, why, holds, contents: new Map(), okP: allowed.map(a => P.map((p, k) => a.includes(k))), nT: tokens.length, sets,
+    marks: sets && parts.map(e => { let n = 0; return sets.flatMap((s, k) => s.need[e.id] ? [{ k, from: n, to: n += s.need[e.id] }] : []); }) };
   T.todo = parts.map((e, i) => i).filter(i => allowed[i].length);
   // parts of different colors may share a plate if they are of one kind of plastic and none is or holds rubber
   T.solid = classes.map(c => c.parts.map((x, i) => parts[i].feetIn || [x.body, ...x.subs.filter(Boolean)].some(q => Filaments.get(q).family === 'TPU') ? '' : Filaments.get(x.body).family));
@@ -143,6 +148,7 @@ function content(T, list) {
   list = list.filter(x => x[1] > 0).sort((a, b) => a[0] - b[0]);
   const key = list.map(x => x[0] + 'x' + x[1]).join('+');
   let c = T.contents.get(key);
+  if (!c && T.sets && T.contents.size > 40000) T.contents.clear();
   if (!c) T.contents.set(key, c = { key, list, on: [], fit: [] });
   return c;
 }
@@ -155,7 +161,8 @@ function onPrinter(T, c, p, tries = 6) {
   if (r === undefined || (r === null && tries > 6)) {
     const cl = T.classes[k], first = cl.parts[c.list[0][0]].body;
     r = null;
-    if (c.list.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][c.list[0][0]]))) {
+    const lone = c.list.some(([i]) => T.parts[i].feetIn) && c.list.some(([i]) => cl.parts[i].body !== first);      // (rubber: only with parts of the same color)
+    if (!lone && c.list.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][c.list[0][0]]))) {
       const F = [...new Set(c.list.flatMap(([i]) => cl.parts[i].F))];
       if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q]), F.length > 1, tries)) {
         const m = plateOf(cl, c.list), b = T.codes.indexOf(first);
@@ -179,20 +186,23 @@ const awakeAt = (input, t) => {
 };
 // list: [{p: printer, c: content}] in the order of deciding; every printer takes its plates in this order. skip: spools set by hand that stay unused.
 // Returns the cost; with `out` also the times and steps.
-function run(T, list, skip, out, home) {
+// mem: go on from where an earlier call with the same beginning of the list stopped ({ n, ... }); keep: an empty object that takes that state
+function run(T, list, skip, out, home, mem, keep) {
   const { P, tokens, byCode, places, goes, cap, input, N } = T, nP = P.length, nT = T.nT, MAX = 32, nC = T.codes.length;
   const loc = new Int16Array(nT), plc = new Int16Array(nT), free = new Float64Array(nT), used = new Uint8Array(nT), left = new Float64Array(nT);
   const occ = new Int16Array(nP * MAX).fill(-1), was = new Uint8Array(nP * MAX), place = new Int16Array(nP * nC), ready = new Float64Array(nP).fill(-1);
   for (let t = 0; t < nT; t++) { const x = tokens[t]; loc[t] = x.p; plc[t] = x.k; left[t] = cap[x.f]; if (x.p >= 0) { occ[x.p * MAX + x.k] = t; was[x.p * MAX + x.k] = 1; if (!place[x.p * nC + x.f]) place[x.p * nC + x.f] = x.k; } }
   let extra = 0, moved = 0, miss = 0;
-  const ends = N > 1 ? new Float64Array(list.length) : null, now = [];
-  for (let n = 0; n < list.length; n++) {
+  const ends = N > 1 ? new Float64Array(list.length) : null, now = [], all = { loc, plc, free, used, left, occ, was, place, ready };
+  if (mem) { for (const k in all) all[k].set(mem[k]); if (ends) ends.set(mem.ends); ({ extra, moved, miss } = mem); }
+  for (let n = mem ? mem.n : 0; n < list.length; n++) {
     const p = list[n].p, r = onPrinter(T, list[n].c, p), first = ready[p] < 0, base = first ? 0 : ready[p] + CHANGE;
     let start = base, loads = 0, dry = null; now.length = 0;
     const put = (f, g, second) => {
       // the spool that is here, else the one that can be here first
-      let best = -1, bs = Infinity;
+      let best = -1, bs = Infinity, shelf = false, shop = false;
       for (const t of byCode[f]) {
+        if (loc[t] < 0 && !used[t] && !tokens[t].fix && !(skip && skip.has(t))) { if (tokens[t].buy ? shop : shelf) continue; if (tokens[t].buy) shop = true; else shelf = true; }      // new spools are all alike: the first one will do
         if (left[t] < 3 || now.includes(t) || (skip && skip.has(t))) continue;
         let s;
         if (loc[t] === p) s = base - 1; else { if (tokens[t].fix) continue; s = Math.max(base, used[t] ? awakeAt(input, free[t]) + CARRY : 0) + (loc[t] < 0 ? 0.5 : 0.7); }
@@ -264,11 +274,12 @@ function run(T, list, skip, out, home) {
     ready[p] = end;
     if (home && !home.has(p + ':' + list[n].c.key)) extra += W.stay;
   }
+  if (keep) Object.assign(keep, all, { ends, extra, moved, miss, n: list.length });
   let M = 0, un = 0;
   for (let p = 0; p < nP; p++) if (ready[p] > M) M = ready[p];
   for (let p = 0; p < nP; p++) if (!P[p].off) un += M - Math.max(0, ready[p]);
   let cost = M + extra + (input.goal === 'plates' ? FEWEST : W.plate) * list.length + W.uneven * un;
-  if (N > 1) { const d = finished(T, list, ends); if (out) out.done = d; let s = 0; for (const x of d) s += x; cost += W.cabinet * s / N; }
+  if (N > 1) { const d = finished(T, list, ends); if (out) out.done = d; let s = 0; for (const x of d) s += x; cost += (input.goal === 'whole' ? WHOLE : W.cabinet) * s / N; }
   run.M = M; run.miss = miss;       // miss: filaments that found no place; such a plan cannot be printed
   if (out) { out.M = M; out.moved = moved; out.ready = ready; out.left = left; if (N === 1) out.done = [M]; }
   return cost;
@@ -276,6 +287,7 @@ function run(T, list, skip, out, home) {
 // when the first, second, ... cabinet has all its parts
 function finished(T, list, ends) {
   const n = T.parts.length, sum = new Int32Array(n), done = new Float64Array(T.N), order = [...ends.keys()].sort((a, b) => ends[a] - ends[b]);
+  if (T.sets) { for (const j of order) for (const [i, q] of list[j].c.list) { const a = sum[i], b = sum[i] += q; for (const m of T.marks[i]) if (m.to > a && m.to <= b && ends[j] > done[m.k]) done[m.k] = ends[j]; } return done; }
   for (const j of order) for (const [i, q] of list[j].c.list) {
     const e = T.parts[i].qty; let k = Math.floor(sum[i] / e); sum[i] += q;
     for (const to = Math.floor(sum[i] / e); k < to; k++) if (ends[j] > done[k]) done[k] = ends[j];
@@ -300,6 +312,26 @@ function platesFor(T, todo, p, tries) {
     const alone = bad.map(s => s.ref).sort((a, b) => T.parts[b].w * T.parts[b].d - T.parts[a].w * T.parts[a].d)[0];
     out.push(count([alone])); rest.splice(rest.indexOf(alone), 1);
   }
+  for (const i of rest) out.push(count([i]));
+  return out;
+}
+// the same for hundreds of parts: plates that work stay, and only what is left over is packed again
+function platesMany(T, todo, p, tries) {
+  const out = [], cl = T.classes[T.cls[p]], B = Fit.BEDS[cl.bed], item = i => ({ w: T.parts[i].w, d: T.parts[i].d, ref: i }), multi = i => cl.parts[i].F.length > 1;
+  const count = l => { const m = new Map(); for (const i of l) m.set(i, (m.get(i) || 0) + 1); return content(T, [...m]); };
+  const wide = new Map(todo.map(([i]) => [i, !Plater.packFor([item(i)], B, { tries: 1, reserve: true }).plates.length]));      // no room for the prime tower beside it where it usually stands
+  for (const big of [true, false]) {
+    let rest = todo.flatMap(([i, q]) => wide.get(i) === big ? Array(q).fill(i) : []);
+    while (rest.length) {
+      const next = [], had = rest.length;
+      for (const pl of Plater.packFor(rest.map(item), B, { tries, reserve: !big && rest.some(multi) }).plates) {
+        const l = pl.map(s => s.ref).sort((a, b) => T.parts[b].w * T.parts[b].d - T.parts[a].w * T.parts[a].d);
+        while (l.length > 1 && !onPrinter(T, count(l), p, 7)) next.push(l.pop());
+        out.push(count(l));
+      }
+      rest = next.length < had ? next : [];
+    }
+  }
   return out;
 }
 function groups(T, todo) {
@@ -311,6 +343,12 @@ const area = (T, p) => { const b = Fit.BEDS[T.P[p].bed]; return (b.both ? b.both
 // put plates down one by one, each on the printer where the plan costs least
 function greedy(T, list, todo, skip, home) {
   const l = list.slice();
+  if (T.sets) {                         // hundreds of plates: go on from the state so far instead of going through all of them again
+    let mem = {}; run(T, l, skip, null, home, null, mem);
+    const put = c => { let best = null; for (let p = 0; p < T.P.length; p++) { if (!onPrinter(T, c, p)) continue; l.push({ p, c }); const v = run(T, l, skip, null, home, mem); l.pop(); if (!best || v < best.v - 1e-9) best = { v, p }; } if (!best) return false; l.push({ p: best.p, c }); const next = {}; run(T, l, skip, null, home, mem, next); mem = next; return true; };
+    for (const c of todo) if (!put(c)) for (const [i, q] of c.list) for (let k = 0; k < q; k++) put(content(T, [[i, 1]]));
+    return l;
+  }
   for (const c of todo) {
     let best = null;
     for (let p = 0; p < T.P.length; p++) { if (!onPrinter(T, c, p)) continue; l.push({ p, c }); const v = run(T, l, skip, null, home); l.pop(); if (!best || v < best.v - 1e-9) best = { v, p }; }
@@ -323,12 +361,14 @@ function greedyOne(T, l, c, skip) { let best = null; for (const p of T.allowed[c
 const longest = T => (a, b) => time(T, b) - time(T, a) || (a.key < b.key ? -1 : 1), time = (T, c) => { for (let p = 0; p < T.P.length; p++) { const r = onPrinter(T, c, p); if (r) return r.min; } return 0; };
 function firstPlans(T, tries) {
   const all = n => T.todo.map(i => [i, T.parts[i].qty * n]), out = [];
-  const build = (n, pick) => groups(T, all(n)).flatMap(g => { const ps = T.allowed[g[0][0]].slice().sort((a, b) => pick * (area(T, a) - area(T, b)) || a - b); return platesFor(T, g, ps[0], tries); }).sort(longest(T));
+  if (T.sets) tries = Math.max(4, Math.round(tries * Math.min(1, 60 / size(T))));
+  const build = (n, pick) => groups(T, T.sets ? T.sets[n] ? T.todo.map(i => [i, T.sets[n].need[T.parts[i].id] || 0]) : T.todo.map(i => [i, T.parts[i].all]) : all(n)).flatMap(g => { const ps = T.allowed[g[0][0]].slice().sort((a, b) => pick * (area(T, a) - area(T, b)) || a - b); return (T.sets ? platesMany : platesFor)(T, g, ps[0], tries); }).sort(longest(T));
   const big = build(T.N, 1); out.push(greedy(T, [], big));
   // plates of one color together
   out.push(greedy(T, [], big.slice().sort((a, b) => T.parts[a.list[0][0]].body < T.parts[b.list[0][0]].body ? -1 : T.parts[a.list[0][0]].body > T.parts[b.list[0][0]].body ? 1 : longest(T)(a, b))));
   if (new Set(T.P.filter(p => !p.off).map(p => p.bed)).size > 1) out.push(greedy(T, [], build(T.N, -1)));
-  if (T.N > 1) { const one = build(1, 1); let l = []; for (let n = 0; n < T.N; n++) l = greedy(T, l, one); out.push(l); }
+  if (T.sets) { if (T.N > 1) { let l = []; for (let n = 0; n < T.N; n++) l = greedy(T, l, build(n, 1)); out.push(l); } }
+  else if (T.N > 1) { const one = build(1, 1); let l = []; for (let n = 0; n < T.N; n++) l = greedy(T, l, one); out.push(l); }
   return out;
 }
 // an earlier result as a start: the same plates where they still go, the rest put down again
@@ -343,7 +383,7 @@ function fromResult(T, res) {
     else if (T.P.some((_, q) => onPrinter(T, c, q, 40))) later.push(c);
     else l.forEach(([i, q]) => { left[i] += q; });
   }
-  const rest = groups(T, left.map((q, i) => [i, q])).flatMap(g => platesFor(T, g, T.allowed[g[0][0]].slice().sort((a, b) => area(T, a) - area(T, b))[0], 30));
+  const rest = groups(T, left.map((q, i) => [i, q])).flatMap(g => (T.sets ? platesMany : platesFor)(T, g, T.allowed[g[0][0]].slice().sort((a, b) => area(T, a) - area(T, b))[0], 30));
   return greedy(T, list, [...later, ...rest].sort(longest(T)));
 }
 
@@ -447,7 +487,7 @@ function describe(T, sol) {
   for (const x of out.plates) for (const u of x.uses) note(x.p, u.place, tokens[u.t].f);
   tokens.forEach((t, i) => { if (t.buy && out.plates.some(x => x.uses.some(u => u.t === i))) more[t.f]++; });
   const seen = {}, sum = new Map(), ordered = out.plates.slice().sort((a, b) => a.end - b.end);
-  for (const x of ordered) { x.cab = new Set(); for (const [i, q] of x.c.list) { const s = sum.get(i) || 0; for (let j = s; j < s + q; j++) x.cab.add(Math.floor(j / parts[i].qty) + 1); sum.set(i, s + q); } }
+  for (const x of ordered) { x.cab = new Set(); for (const [i, q] of x.c.list) { const s = sum.get(i) || 0; if (T.sets) { for (const m of T.marks[i]) if (m.from < s + q && m.to > s) x.cab.add(m.k + 1); } else for (let j = s; j < s + q; j++) x.cab.add(Math.floor(j / parts[i].qty) + 1); sum.set(i, s + q); } }
   for (const x of out.plates) {
     const q = printers[x.p], cl = T.classes[T.cls[x.p]], g = {}, base = q.id + ':' + x.c.list.map(([i, n]) => parts[i].id + '×' + n).join('+');
     x.r.F.forEach((f, j) => { g[codes[f]] = Math.round(x.r.G[j] * 10) / 10; q.grams[codes[f]] = Math.round(((q.grams[codes[f]] || 0) + x.r.G[j]) * 10) / 10; });
@@ -465,7 +505,7 @@ function describe(T, sol) {
   const spools = codes.map((c, f) => { const grams = r1(printers.reduce((a, q) => a + (q.grams[c] || 0), 0)), need = more[f] ? Math.max(T.need[f], T.have[f]) + more[f] : T.need[f]; return { code: c, grams, have: T.have[f], need, buy: Math.max(0, need - T.have[f]), added: T.plus[f], used: tokens.filter((t, i) => t.f === f && out.plates.some(x => x.uses.some(u => u.t === i))).length }; }).filter(s => s.used > 0);
   const b = bound(T, more), notes = [];
   for (const q of printers) if (q.plates.length && !TimeModel.sure(q.bed)) notes.push(`Times for the ${Fit.BEDS[q.bed].name} are less certain than for the other printers.`);
-  return { minutes: r1(out.M), start: T.input.start || 0, cabinets: [...out.done].map((d, i) => ({ n: i + 1, done: r1(d) })), bound: { printers: r1(b.printers), spools: r1(b.spools), each: b.each }, printers, spools, unplaced: unplaced(T), notes: [...new Set(notes)], cost: sol.cost };
+  return { minutes: r1(out.M), start: T.input.start || 0, cabinets: [...out.done].map((d, i) => ({ n: i + 1, done: r1(d), ...(T.sets ? { name: T.sets[i].name } : {}) })), bound: { printers: r1(b.printers), spools: r1(b.spools), each: b.each }, printers, spools, unplaced: unplaced(T), notes: [...new Set(notes)], cost: sol.cost };
 }
 // The steps for a person: load, move, take out. Every spool stays in a place from its first to its last use there; from these stays follows
 // who has to be done when. A spool goes straight from printer to printer when the first one stands still then, else it is taken out at a plate change before.
@@ -506,7 +546,7 @@ function unplaced(T) {
   const { P, parts, codes, input } = T, rank = ['without', 'fixed', 'off', 'none', 'places', 'type', 'mix', 'size'];
   return parts.map((e, i) => i).filter(i => !T.allowed[i].length).map(i => {
     const w = P.map((p, k) => ({ ...T.why(k, i), k })).sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind))[0] || { kind: 'off' }, f = w.f === undefined ? '' : label(codes[w.f]), name = w.p === undefined ? '' : P[w.p].name;
-    const x = { id: parts[i].id, name: parts[i].name, qty: parts[i].all, why: '', fix: null };
+    const x = { id: parts[i].id, name: parts[i].name, qty: parts[i].all, why: '', fix: null, ...(T.sets ? { cabinets: T.marks[i].map(m => m.k + 1) } : {}) };
     if (w.kind === 'without') { x.why = `needs ${f}, which is kept out of ${name}`; x.fix = { text: `Allow ${f} in ${name} again`, change: { without: (input.without || []).filter(q => !(q.printer === P[w.p].id && q.code === codes[w.f])) } }; }
     if (w.kind === 'fixed') { x.why = `needs ${f}, which is set to stay in another printer`; x.fix = { text: `Let the planner decide where ${f} goes`, change: { fixed: (input.fixed || []).filter(q => q.code !== codes[w.f]) } }; }
     if (w.kind === 'off') { x.why = 'no printer that can print it is part of this job'; if (w.p !== undefined) x.fix = { text: `Use ${name} for this job`, change: { printers: P.map(p => p.id === P[w.p].id ? { ...p, off: false } : p) } }; }
@@ -606,6 +646,7 @@ function freePlace(input, res, printer, code) {
 }
 const enough = (res, saves) => saves >= LEAST && saves >= SHARE * res.minutes;
 function suggest(input, res) {
+  if (input.sets && res.printers.reduce((a, q) => a + q.plates.length, 0) > 40) return suggestMany(input, res);
   const todo = [], found = [], look = input.look || {}, on = input.printers.filter(p => !p.off), T = prepare(input);
   const tryOut = (s, next) => { const r = quick(next, res), saves = res.minutes - r.minutes; return { ...s, minutes: r.minutes, saves, change: diff(input, next), r }; };
   const keep = s => { if (enough(res, s.saves) && s.r.unplaced.length <= res.unplaced.length) { delete s.r; found.push(s); } return s; };
@@ -687,6 +728,33 @@ function suggest(input, res) {
     },
   };
 }
+// the same for many cabinets, where trying a change means planning all of it again: only the few changes that can save days
+function suggestMany(input, res) {
+  const T = prepare(input), look = input.look || {}, on = input.printers.filter(p => !p.off), found = [], todo = []; let cur = null, at = null, n = 0;
+  const add = (s, next) => todo.push([s, next]);
+  // one spool in every printer, of the filaments that nearly all of it needs
+  const users = f => input.printers.filter((p, k) => !p.off && T.parts.some((e, i) => T.okP[i][k] && T.classes[T.cls[k]].parts[i].F.includes(f))).length;
+  const lack = T.codes.map((c, f) => ({ c, all: users(f) === on.length, more: users(f) - T.byCode[f].filter(t => !T.tokens[t].buy).length, hold: (res.bound.each || {})[c] || 0 })).filter(x => x.more > 0 && x.hold > 0.4 * res.bound.printers && res.spools.some(s => s.code === x.c));
+  if (lack.length) add({ kind: 'spool', text: `Have ${lack.length > 1 ? 'spools' : 'a spool'} of ${lack.map(x => label(x.c)).join(' and ')} for every printer${lack.every(x => x.all) ? '' : ' that needs it'}`, looks: null }, { ...input, added: { ...input.added, ...Object.fromEntries(lack.map(x => [x.c, ((input.added || {})[x.c] || 0) + x.more])) } });
+  for (const p of input.printers) if (p.off) add({ kind: 'free', text: `Use ${p.name} for this job too`, looks: null }, { ...input, printers: input.printers.map(x => x.id === p.id ? { ...x, off: false } : x) });
+  if (T.parts.some(e => e.subs.some(s => s.words)) && !look.names) add({ kind: 'look', text: 'Engrave the part names instead of printing them in a second color', looks: 'The part names are cut into the parts, in the color of the part.' }, { ...input, look: { ...look, names: 'engraved' } });
+  const all = todo.length;
+  return {
+    get progress() { return all ? (n + (cur ? cur.progress : 0)) / all : 1; },
+    step(ms) {
+      const until = now() + ms;
+      while (cur || todo.length) {
+        if (!cur) { at = todo.shift(); cur = search(at[1]); }
+        if (!cur.step(Math.max(1, until - now()))) return false;
+        const r = cur.result(), saves = res.minutes - r.minutes; cur = null; n++;
+        if (enough(res, saves) && r.unplaced.length <= res.unplaced.length) found.push({ ...at[0], minutes: r.minutes, saves, change: diff(input, at[1]) });
+        if (now() > until) return !todo.length;
+      }
+      return true;
+    },
+    list: () => found.slice().sort((a, b) => b.saves - a.saves),
+  };
+}
 const count = (T, cl, c) => cl.parts.reduce((a, e, i) => a + (e.subs.includes(c) ? T.parts[i].all : 0), 0);
 const gramsAt = (r, id, code) => (r.printers.find(q => q.id === id).grams[code] || 0), use = (res, c) => (res.spools.find(s => s.code === c) || { grams: 0 }).grams;
 const clock = m => { const r = Math.round(m / 5) * 5, h = Math.floor(r / 60) % 24; return `${h % 12 || 12}:${String(r % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
@@ -705,8 +773,9 @@ function effects(input, res, { printer, place }) {
 }
 
 // what plater.js needs for the 3MF of one printer. partIds: input.parts ids in the order of the plan given to Plater.layout; parts that are not in this file stay out of `use`.
-function file(input, res, printerId) {
-  const q = res.printers.find(x => x.id === printerId), T = prepare(input), cl = T.classes[T.cls[input.printers.findIndex(p => p.id === printerId)]];
+// range: [first, end] of its plates, for a file with only some of them.
+function file(input, res, printerId, range) {
+  const all = res.printers.find(x => x.id === printerId), q = range ? { ...all, plates: all.plates.slice(range[0], range[1]) } : all, T = prepare(input), cl = T.classes[T.cls[input.printers.findIndex(p => p.id === printerId)]];
   const use = [...new Set(q.plates.flatMap(x => x.parts.map(e => e.id)))].map(id => input.parts.findIndex(p => p.id === id)).sort((a, b) => a - b), ref = new Map(use.map((i, k) => [input.parts[i].id, k]));
   const order = []; for (const x of q.places) for (const c of x.codes) if (!order.includes(c) && q.plates.some(y => y.fils.some(f => f.code === c))) order.push(c);
   return { bed: q.bed, order, use, qty: use.map(i => q.plates.reduce((a, x) => a + ((x.parts.find(e => e.id === input.parts[i].id) || {}).qty || 0), 0)),
@@ -716,4 +785,28 @@ function file(input, res, printerId) {
 
 const api = { plan, quick, file, search, suggest, effects, apply, compare, change: byHand, owned, having, freePlace, CHANGE, LOAD, CARRY };
 if (node) { module.exports = api; api._ = { prepare, onPrinter, content, run, bound, awakeAt, packed }; } else root.Planner = api;
+
+// ---------------------------------------------------------------- as a worker: one job at a time, a new one takes the place of the old
+// in: { id, kind: 'search' | 'suggest' | 'effects', input, from, res, at }, { take: id } (stop looking, the best so far will do) or { stop: id }
+// out: { id, progress }, { id, first: result }, { id, done: result or list } or { id, error }
+if (typeof importScripts === 'function') {
+  let cur = null, told = 0;
+  const say = m => root.postMessage(m), go = me => {
+    if (cur !== me) return;
+    try {
+      const end = me.job.step(50) || me.take;
+      if (end) { cur = null; say({ id: me.id, done: me.kind === 'search' ? me.job.result() : me.job.list() }); return; }
+      if (me.kind === 'search' && !me.shown) { me.shown = true; say({ id: me.id, first: me.job.result() }); }
+      if (now() - told > 200) { told = now(); say({ id: me.id, progress: me.job.progress || 0 }); }
+    } catch (e) { cur = null; say({ id: me.id, error: String(e && e.stack || e) }); return; }
+    setTimeout(go, 0, me);
+  };
+  root.onmessage = ({ data: m }) => {
+    if (m.take || m.stop) { if (cur && cur.id === (m.take || m.stop)) { if (m.take) cur.take = true; else cur = null; } return; }
+    try {
+      const job = m.kind === 'search' ? search(m.input, m.from ? { from: m.from } : {}) : m.kind === 'suggest' ? suggest(m.input, m.res) : { step: () => true, list: () => effects(m.input, m.res, m.at) };
+      cur = { id: m.id, kind: m.kind, job }; go(cur);
+    } catch (e) { say({ id: m.id, error: String(e && e.stack || e) }); }
+  };
+}
 })(typeof self !== 'undefined' ? self : this);

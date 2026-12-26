@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="view.css">
 <link rel="stylesheet" href="report.css">
 <link rel="stylesheet" href="intro.css">
+<link rel="stylesheet" href="arrange.css">
 </head>
 <body>
 <script src="intro.js"></script>
@@ -22,6 +23,7 @@
   <span class="gap"></span>
   <button id="undo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg><span>Undo</span></button>
   <button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg><span>Redo</span></button>
+  <button id="arrange" class="arrange" type="button" aria-label="Arrange several cabinets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9M3 16h9M15.500 7.500h2M15.500 16.500h2"/></svg><span>Arrange</span></button>
   <button id="designs" type="button" aria-label="My designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My designs</span></button>
   <button id="share" type="button" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
   <button id="xall" class="primary" type="button" aria-label="Get print file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/></svg><span>Get print file</span></button>
@@ -32,6 +34,7 @@
     <div id="pill" role="status" aria-live="polite" hidden><i></i><span id="pilltext">Getting ready…</span></div>
     <div id="banner" role="alert"><span id="bannertext"></span> <button type="button" id="bannerundo" hidden>Undo</button> <button type="button" data-report="picture">Report this</button></div>
     <p id="no3d" hidden><b>This browser cannot show the 3D picture.</b> Everything else works: change your cabinet, share it, and save the file for printing.</p>
+    <p id="ar-empty" hidden><b>Place your first cabinet</b>Choose one from the list. It shows here, and you can put others beside it and on top.</p>
     <div id="hud">
       <div id="dims"></div>
       <div id="viewbtns">
@@ -42,6 +45,7 @@
     </div>
   </section>
   <aside>
+    <div id="ar-bar" hidden><span>You are changing <b id="ar-barname"></b> of your arrangement.</span><button type="button" id="ar-cancel">Cancel</button><button type="button" class="primary" id="ar-done">Done</button></div>
     <div id="tabs" role="tablist" aria-label="Steps">
       <button type="button" role="tab" id="t-Start" aria-controls="pane-Start">Start</button>
       <button type="button" role="tab" id="t-Drawers" aria-controls="pane-Drawers">Drawers</button>
@@ -204,6 +208,41 @@
         </div>
       </div>
 
+      <div class="pane" id="pane-Arrange" hidden>
+        <button type="button" class="linkish goback">Back to one cabinet</button>
+        <div class="seg" id="ar-seg" role="group" aria-label="Arrange or print"><button type="button" data-v="build">Arrange</button><button type="button" data-v="plan">Print all of it</button></div>
+        <p id="ar-notkept" class="note warn" hidden>This browser does not keep arrangements. Share yours, so you do not lose it.</p>
+        <div id="ar-build">
+          <div class="ar-top"><h2 id="ar-h">Your cabinets, from the front</h2><button type="button" id="ar-undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg></button><button type="button" id="ar-redo" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg></button></div>
+          <div id="ar-placebar" role="status" hidden><span>Where should <b id="ar-placename"></b> go? Tap a +.</span><button type="button" id="ar-cancelplace">Cancel</button></div>
+          <div id="ar-scroll"><div id="ar-board"></div></div>
+          <p id="ar-say" class="note" role="status"></p>
+          <div id="ar-tools" hidden></div>
+          <div id="ar-checkbox"><h2>Do they fit together?</h2><p id="ar-sum" role="status"></p><div id="ar-check"></div></div>
+          <div id="ar-lookbox"><h2>Do they look good together?</h2><p id="ar-looksum" class="note" role="status"></p><div id="ar-looks"></div></div>
+          <h2 id="ar-add">Add a cabinet</h2>
+          <p class="note" id="ar-goal" role="status"></p>
+          <div id="ar-list"></div>
+          <h3><label for="ar-paste">From a message or a link</label></h3>
+          <div class="row"><input type="text" id="ar-paste" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here"><button type="button" id="ar-openpaste">Add</button></div>
+          <p class="note warn" id="ar-pastenote" role="status"></p>
+          <div id="ar-facts"><h2>All together</h2>
+            <div class="fact"><span>Size, closed</span><span id="ar-size"></span></div>
+            <div class="fact"><span>What it is</span><span id="ar-count"></span></div>
+            <div class="fact"><span>Joining keys<small class="note" id="ar-keysnote"></small></span><span id="ar-keys"></span></div>
+            <label class="bool" id="ar-plugsbox"><input type="checkbox" id="ar-plugs"><span><span class="t">Close the open key holes</span><span class="note" id="ar-plugsnote" style="display:block"></span></span></label>
+          </div>
+          <div id="ar-named"><h3><label for="ar-name">Name of this arrangement</label></h3><input type="text" id="ar-name" maxlength="60" placeholder="My cabinets" autocomplete="off"><p class="note">It is saved on this device by itself.</p></div>
+          <div id="ar-more"><h3><label for="ar-which">My arrangements</label></h3><select id="ar-which"></select>
+            <div class="actions"><button type="button" id="ar-new">New</button><button type="button" id="ar-copy">Copy this one</button><button type="button" id="ar-del">Delete this one</button></div></div>
+          <button type="button" class="primary wide next" id="ar-next">Next: Print all of it</button>
+        </div>
+        <div id="ar-plan" hidden>
+          <p class="notice" id="ar-planwarn" hidden>Some of these cabinets do not go together yet. See under Arrange what to change before you print.</p>
+          <div id="ar-planset"></div>
+        </div>
+      </div>
+
       <div class="pane" id="pane-Designs" hidden>
         <button type="button" class="linkish goback">Back to the cabinet</button>
         <h2>My designs</h2>
@@ -211,6 +250,7 @@
         <div class="row"><input type="text" id="savename" maxlength="60" placeholder="My cabinet" autocomplete="off"><button type="button" class="primary" id="savedesign">Save</button></div>
         <p id="savenote" role="status"></p>
         <button type="button" class="wide sharenow">Share this design</button>
+        <button type="button" class="wide arrange" style="margin-top:10px">Arrange several cabinets together</button>
         <div id="designlist"></div>
         <h3><label for="pasted">Open a shared design</label></h3>
         <p class="note">Paste the message or the link you got.</p>
@@ -252,6 +292,7 @@
     <p id="dsay" role="status" hidden></p>
     <div id="foot"><button type="button" class="linkish" id="allsettings">All settings</button><button type="button" class="linkish" id="watchintro" onclick="Intro.open()">Introduction</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
   </aside>
+  <section id="ar-planroom" aria-label="Print plan for all cabinets" hidden></section>
   <section id="planroom" aria-label="Print plan" hidden></section>
 </main>
 <dialog id="picker" aria-labelledby="pk-title">
@@ -271,8 +312,8 @@
 <dialog id="sharebox" aria-labelledby="sh-title">
   <div class="dhead"><h2 id="sh-title">Share this design</h2><button type="button" id="sh-close">Close</button></div>
   <div class="dbody">
-    <label for="sh-name"><b>Name of the design</b></label><input type="text" id="sh-name" maxlength="60" placeholder="My cabinet" autocomplete="off">
-    <label for="sh-who" class="sub"><b>Who made it?</b> <span class="note">You can leave this empty.</span></label><input type="text" id="sh-who" maxlength="40" autocomplete="off">
+    <label for="sh-name"><b id="sh-namelabel">Name of the design</b></label><input type="text" id="sh-name" maxlength="60" placeholder="My cabinet" autocomplete="off">
+    <div id="sh-whobox"><label for="sh-who" class="sub"><b>Who made it?</b> <span class="note">You can leave this empty.</span></label><input type="text" id="sh-who" maxlength="40" autocomplete="off"></div>
     <div class="actions"><button type="button" class="primary" id="sh-send" hidden>Send</button><button type="button" class="primary" id="sh-copy">Copy</button></div>
     <p id="sh-msg" role="status"></p>
     <textarea id="sh-text" rows="4" readonly aria-label="The message to send" hidden></textarea>
@@ -302,6 +343,7 @@
 <script src="fit.js"></script>
 <script src="labels.js"></script>
 <script src="sharecode.js"></script>
+<script src="linkmodel.js"></script>
 <script src="design.js"></script>
 <script src="units.js"></script>
 <script src="stretch.js"></script>
@@ -316,6 +358,9 @@
 <script src="planner.js"></script>
 <script src="view.js"></script>
 <script src="printplan.js"></script>
+<script src="together.js"></script>
+<script src="looks.js"></script>
+<script src="arrange.js"></script>
 <script src="instructions.js"></script>
 <script src="instructions_draw.js"></script>
 <script src="qr.js"></script>

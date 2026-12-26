@@ -24,7 +24,7 @@ const units = new Map();         // key -> {unit, set, slot, bodies, bytes}, the
 function keep(key, e) {
   units.delete(key); units.set(key, e);
   let sum = 0; for (const x of units.values()) sum += x.bytes;
-  if (sum > KEEP) for (const [k, x] of units) { if (x.shown) continue; units.delete(k); drop(x); if ((sum -= x.bytes) < KEEP * 0.8) break; }
+  if (sum > KEEP) for (const [k, x] of units) { if (x.shown || x.held) continue; units.delete(k); drop(x); if ((sum -= x.bytes) < KEEP * 0.8) break; }
 }
 function entry({ unit, set, slot }, bodies) {
   let bytes = 0;
@@ -147,6 +147,17 @@ async function exact(settings) {
   current = null;
   return Object.assign(compose(plan, list, true), { ms: performance.now() - t, log: c.log, built });
 }
+// What one sees of a closed cabinet from outside, for pictures of several (arrange.js): fewer pieces, and nothing here ends the work on another picture
+const HIDDEN = /^(slider|drawer_side|drawer_back|ch_dowel)/;
+async function outside(settings) {
+  const plan = U.plan({ ...settings, drawer_open: 0 });
+  plan.units = plan.units.filter(p => !HIDDEN.test(p.unit) && !(p.unit === 'drawer_floor' && plan.s.drawers[p.drawer].type !== 'thin' && plan.s.drawers[p.drawer].made !== 'one_piece'));
+  const jobs = plan.units.map(p => unit(p, false).done); feed();
+  return compose(plan, await Promise.all(jobs), true);
+}
+// units that a picture outside of Pieces shows: they are kept. one: may be asked for the geometry of a body
+let holding = new Set();
+function hold(entries) { const now = new Set(entries); for (const e of holding) if (!now.has(e)) e.held = false; for (const e of now) e.held = true; holding = now; }
 let ahead = 0, low = false;      // low: running on a battery that is getting empty
 if (navigator.getBattery) navigator.getBattery().then(b => { const f = () => { low = !b.charging && b.level < 0.3; }; f(); b.onchargingchange = b.onlevelchange = f; }).catch(() => {});
 function likely(list) {
@@ -181,21 +192,21 @@ function rest(on) {
 }
 
 // ---------------------------------------------------------------- three.js
+function geometry(b) {
+  if (b.geo) return b.geo;
+  const g = b.geo = new root.THREE.BufferGeometry();
+  g.setAttribute('position', new root.THREE.BufferAttribute(b.position, 3));
+  g.setAttribute('normal', new root.THREE.InterleavedBufferAttribute(new root.THREE.InterleavedBuffer(b.normal, 4), 3, 0, true));
+  g.setIndex(new root.THREE.BufferAttribute(b.index, 1));
+  const [n, x] = b.box;
+  g.boundingBox = new root.THREE.Box3(new root.THREE.Vector3(...n), new root.THREE.Vector3(...x));
+  g.boundingSphere = g.boundingBox.getBoundingSphere(new root.THREE.Sphere());
+  return g;
+}
 // model: the group to fill; material(hex): the material of a piece
 function Pieces(model, material) {
   const by = new Map(), T = root.THREE;
   let shown = [];
-  function geometry(b) {
-    if (b.geo) return b.geo;
-    const g = b.geo = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(b.position, 3));
-    g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(b.normal, 4), 3, 0, true));
-    g.setIndex(new T.BufferAttribute(b.index, 1));
-    const [n, x] = b.box;
-    g.boundingBox = new T.Box3(new T.Vector3(...n), new T.Vector3(...x));
-    g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere());
-    return g;
-  }
   return {
     get meshes() { return [...by.values()]; },
     show(pic) {
@@ -212,13 +223,13 @@ function Pieces(model, material) {
       }
       for (const [id, m] of by) if (!seen.has(id)) { model.remove(m); m.material.dispose(); by.delete(id); }
       const now = new Set(pic.units);
-      for (const e of shown) if (!now.has(e)) { e.shown = false; if (e.guess) drop(e); }
+      for (const e of shown) if (!now.has(e)) { e.shown = false; if (e.guess && !e.held) drop(e); }
       for (const e of now) e.shown = true;
       shown = [...now];
       // buffers on the graphics card: only for units on screen and those seen lately
-      let n = 0; for (const e of [...units.values()].reverse()) if (!e.shown && e.bodies.some(b => b.geo) && ++n > 120) drop(e);
+      let n = 0; for (const e of [...units.values()].reverse()) if (!e.shown && !e.held && e.bodies.some(b => b.geo) && ++n > 120) drop(e);
     },
   };
 }
-root.Render = { compose, entry, get U() { return U; }, setup, load, quick, exact, likely, library, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
+root.Render = { compose, entry, get U() { return U; }, setup, load, quick, exact, outside, hold, geometry, likely, library, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
 })(self);

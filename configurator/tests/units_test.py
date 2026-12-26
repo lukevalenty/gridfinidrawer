@@ -1,7 +1,8 @@
 """units.js against the model, with the desktop OpenSCAD: units_test.py N SEED [more]
-For N random designs: every unit built from its own few settings (units.js: own) must be byte for byte the same unit built from all settings, and the places
-units.js works out must be the model's (vl_place). Run it after any change to the .scad files or to units.js. Needs view/view.scad (make_view.py)."""
-import sys,re,subprocess,hashlib,json,os,tempfile
+For N random designs: every unit built from its own few settings (units.js: own) must be the same unit built from all settings, and the places
+units.js works out must be the model's (vl_place). Run it after any change to the .scad files or to units.js. Needs view/view.scad (make_view.py).
+The same: byte for byte, or the same body cut into other triangles (every corner within 0.02 mm of one of the other's, the same volume and surface). Those are counted apart."""
+import struct,math,sys,re,subprocess,hashlib,json,os,tempfile
 HERE=os.path.dirname(os.path.abspath(__file__)); V=os.path.join(HERE,'..','..','model','view','view.scad'); CD=tempfile.mkdtemp(prefix='gfd-units-'); VH=''; V=os.path.abspath(V)
 OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad')
 from concurrent.futures import ThreadPoolExecutor
@@ -17,14 +18,25 @@ def raw(unit,k,sett,extra=''):   # sett: OpenSCAD literals
     b=open(o,'rb').read() if os.path.exists(o) and unit else (b'EMPTY' if unit and 'top level object is empty' in r.stderr else r.stderr.encode())
     if os.path.exists(o): os.remove(o)
     os.remove(f); open(c+'.w','wb').write(b); os.replace(c+'.w',c2); return b
-bad={}; n=0
+def mesh(b):
+    T=[struct.unpack_from('<9f',b,96+50*i) for i in range(struct.unpack_from('<I',b,80)[0])]; vol=area=0
+    for a,c,d,e,f,g,h,i,j in T:
+        x,y,z=(f-c)*(j-d)-(g-d)*(i-c),(g-d)*(h-a)-(e-a)*(j-d),(e-a)*(i-c)-(f-c)*(h-a); vol+=(a*x+c*y+d*z)/6; area+=math.hypot(x,y,z)/2
+    return {tuple(round(v,3)+0.0 for v in t[k:k+3]) for t in T for k in (0,3,6)},vol,area
+def alike(a,b):
+    if len(a)<84 or len(b)<84: return False
+    (p,v,s),(q,w,u)=mesh(a),mesh(b); near=lambda A,B: all(any(math.dist(x,y)<=.02 for y in B) for x in A-B)
+    return abs(v-w)<=.1 and abs(s-u)<=.1 and near(p,q) and near(q,p)
+bad={}; n=0; recut=0
 if __name__=='__main__':
   with ThreadPoolExecutor(2) as ex:
     J=[(i,u,ex.submit(raw,u['unit'],u['slot'],u['set']),ex.submit(raw,u['unit'],u['drawer'],d['settings'])) for i,d in enumerate(D) for u in d['units']]
     P=[ex.submit(raw,'',0,d['settings']) for d in D]
     for i,u,a,b in J:
         n+=1
-        if a.result()!=b.result(): bad.setdefault(u['unit'],[]).append((i,u['drawer'],len(a.result()),len(b.result()),u['set'],D[i]['settings']))
+        if a.result()==b.result(): continue
+        if alike(a.result(),b.result()): recut+=1
+        else: bad.setdefault(u['unit'],[]).append((i,u['drawer'],len(a.result()),len(b.result()),u['set'],D[i]['settings']))
     pb=0
     for d,p in zip(D,P):
         t=p.result().decode(); m=re.search(r'VIEW_PLACE (.*)"',t); 
@@ -32,6 +44,6 @@ if __name__=='__main__':
         q=json.loads('['+m.group(1).replace('][','],[')+']'); w=d['place']
         a=q[0]+q[1]+q[2][:2]+(q[2][2:] if w['pivot'] else [])+q[4]; b=w['z'][:-1]+w['slide']+w['x']+(w['pivot'] or [])+w['cab']
         if len(a)!=len(b) or max(abs(x-y) for x,y in zip(a,b))>2e-3: pb+=1; print('PLACE',a,b,d['settings'])
-  print('units compared',n,'different',sum(map(len,bad.values())),'places wrong',pb,'of',len(D))
+  print('units compared',n,'different',sum(map(len,bad.values())),'same body in other triangles',recut,'places wrong',pb,'of',len(D))
   for k,v in bad.items(): print(k,len(v),str(v[0])[:900])
   import shutil; shutil.rmtree(CD,ignore_errors=True); sys.exit(1 if bad or pb else 0)

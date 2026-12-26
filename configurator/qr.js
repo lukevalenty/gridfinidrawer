@@ -20,12 +20,15 @@ function check(data, n) {
 const MASK = [(x, y) => (x + y) % 2, (x, y) => y % 2, (x, y) => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
 
 function make(text) {
-  const bytes = [...new TextEncoder().encode(text)]; let v = 1;
-  while (v <= 40 && 4 + (v < 10 ? 8 : 16) + 8 * bytes.length > 8 * dataBytes(v)) v++;
+  // a long row of digits at the end goes by threes, 10 bits each; everything before it as bytes
+  const num = (/\d{12,}$/.exec(text) || [''])[0], bytes = [...new TextEncoder().encode(text.slice(0, text.length - num.length))]; let v = 1;
+  const need = v => 4 + (v < 10 ? 8 : 16) + 8 * bytes.length + (num ? 4 + (v < 10 ? 10 : v < 27 ? 12 : 14) + Math.ceil(num.length * 10 / 3) : 0);
+  while (v <= 40 && need(v) > 8 * dataBytes(v)) v++;
   if (v > 40) throw new Error('too long');
   // the text as bits, filled up
   const bits = [], put = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push(x >>> i & 1); }, cap = 8 * dataBytes(v);
   put(4, 4); put(bytes.length, v < 10 ? 8 : 16); for (const b of bytes) put(b, 8);
+  if (num) { put(1, 4); put(num.length, v < 10 ? 10 : v < 27 ? 12 : 14); for (let i = 0; i < num.length; i += 3) { const g = num.slice(i, i + 3); put(+g, [0, 4, 7, 10][g.length]); } }
   put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8); for (let p = 0xec; bits.length < cap; p ^= 0xec ^ 0x11) put(p, 8);
   const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
   // blocks, each with its error correction; then all first bytes, all second bytes...

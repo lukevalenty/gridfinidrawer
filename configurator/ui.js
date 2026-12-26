@@ -16,7 +16,7 @@ const printer = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', '');
 const drive = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); };
 
 // ---------------------------------------------------------------- tabs
-const TABS = ['Start', 'Drawers', 'Colors', 'Extras', 'Print'], PANES = [...TABS, 'Designs', 'All'];
+const TABS = ['Start', 'Drawers', 'Colors', 'Extras', 'Print'], PANES = [...TABS, 'Designs', 'All', 'Arrange'];
 let tab = 'Start', from = 'Start';
 function show(n, keepPlace) {
   if (TABS.includes(tab)) from = tab;
@@ -24,7 +24,7 @@ function show(n, keepPlace) {
   for (const k of PANES) $('pane-' + k).hidden = k !== n;
   for (const k of TABS) { const t = $('t-' + k); t.setAttribute('aria-selected', String(k === n)); t.tabIndex = k === (TABS.includes(n) ? n : from) ? 0 : -1; }
   $('designs').setAttribute('aria-pressed', String(n === 'Designs'));
-  $('foot').hidden = n === 'All';
+  $('foot').hidden = n === 'All' || n === 'Arrange';
   if (!keepPlace) $('panes').scrollTop = 0;
   tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
@@ -45,6 +45,7 @@ document.querySelector('aside').addEventListener('click', e => {
 });
 // from another tab: to the Print tab. On that tab: the file, or what is still missing for it
 $('xall').addEventListener('click', () => {
+  if (tab === 'Arrange') { $('ar-next').click(); return; }
   if (tab !== 'Print') { show('Print'); return; }
   const plan = !$('planroom').hidden, ask = document.body.classList.contains('several') ? $('planset') : $('askprinter'), el = plan ? $('planroom') : !G.state.chosen ? ask : $('x3mf').hidden ? $('nofiles') : $('x3mf');
   if (plan) { el.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' }); return; }
@@ -637,7 +638,7 @@ function refresh() {
   mark('usecards', s.use); mark('loadcards', s.load);
   for (const id of ['ink', 'useink']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
   $('marksnow').textContent = [['ink', 'Part names'], ['useink', $('h-useink').textContent]].map(([id, t]) => { const o = $(id).selectedOptions[0]; return `${t}: ${o ? o.textContent.toLowerCase() : 'mixed'}.`; }).join(' ');
-  size(); drawers(); sizes(); extras(); fixes(); Experimental.notes();
+  size(); drawers(); if (tab !== 'Arrange') sizes(); extras(); fixes(); Experimental.notes();
   $('askprinter').hidden = s.chosen; $('xbed2').value = s.chosen ? s.bed : '';
   for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;
   $('opendrawer').textContent = V('drawer_open') > 0 ? 'Close drawer' : 'Open drawer';

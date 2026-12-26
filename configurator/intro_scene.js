@@ -1,14 +1,15 @@
-// The moving pictures of the introduction: one table with four cabinets on it, one camera, one number that says where in the story we are (T: scene + how far through it).
+// The moving pictures of the introduction: one table with everything on it, one camera, one number that says where in the story we are (T: scene + how far through it).
 // IntroScene.make(canvas, o) loads the meshes (units.json, intro.json) and gives { draw(T), resize(), ... }; intro.js owns the page, the words and the scrolling.
 // Every movement is the real one: a slider goes half as far as its drawer, a drawer leaves its sliders only with both levers down, the lock bar's slope lifts and lowers the
 // frame, labels go down into their fronts, and parts come together along the way they are pushed (instructions.js).
 (function (root) {
 'use strict';
-const T3 = root.THREE, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+const T3 = root.THREE, WALL = 7, PRINT = 8, END = 9,           // the numbers of the last scenes
+   clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };                       // starts and stops with weight
 const span = (T, a, b, f = smooth) => f(clamp((T - a) / (b - a)));
 const snap = t => { t = clamp(t); return t < 0.86 ? 0.965 * smooth(t / 0.86) : 0.965 + 0.035 * ((t - 0.86) / 0.14) ** 3; };     // a part arrives, feels its hook, and clicks home
-const AWAY = 900, X = { hero: 0, twin: -AWAY, pencils: -2 * AWAY, first: -3 * AWAY };                     // where the cabinets stand on the table
+const AWAY = 900, X = { hero: 0, twin: -AWAY, pencils: -2 * AWAY, first: -3 * AWAY, plates: -3 * AWAY, end: -4250 };       // where the cabinets stand on the table
 const FULL = 174, STAIR = 46;                                                                             // how far a drawer comes out on its sliders (176.1 at most)
 
 // ---------------------------------------------------------------- light and material
@@ -68,10 +69,11 @@ function make(canvas, o = {}) {
   // ---------------------------------------------------------------- colors: the configurator's own filaments. The last cabinet has two sets of materials' colors: now and next
   const twinPaint = { body: { drawer: '10503', carry_handle: '10100', lock_bar: '10300' }, text: {}, use: { slider: '10300' }, piece: {} };
   const F = root.Filaments, P = root.Paint, BED = 'h3c', plainPaint = { body: {}, text: {}, use: { slider: '10300' }, piece: {} };
+  const paintOf = { t: twinPaint };                        // (and the rows of the wall: A, M, P)
   const filament = (paint, k, what) => F.get(P.filament(paint, k, what, BED));
   const tags = new Map(), of = (hex, group) => {             // group: '' everything but the last cabinet
     const id = group + hex; if (tags.has(id)) return tags.get(id);
-    const q = P.ofHex(hex) || { k: 'cabinet_top', what: 'body' }, f = filament(group === 't' ? twinPaint : plainPaint, q.k, q.what), m = stuff(f.hex, f.finish); m.userData = { k: q.k, what: q.what, group };
+    const q = P.ofHex(hex) || { k: 'cabinet_top', what: 'body' }, f = filament(paintOf[group] || plainPaint, q.k, q.what), m = stuff(f.hex, f.finish); m.userData = { k: q.k, what: q.what, group };
     if (group === 'w') { const next = { uNext: { value: new T3.Color() } }; m.defines = { ...m.defines, WASHED: '' }; patch(m, next); m.customProgramCacheKey = () => 'introwash'; m.userData.next = next.uNext.value; }
     tags.set(id, m); return m;
   };
@@ -122,7 +124,8 @@ function make(canvas, o = {}) {
     const la = library(a), lb = library(b); D = JSON.parse(a); D.units = null;
     units = new Map(); for (const u of [...await la, ...await lb]) { const k = `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(k)) units.set(k, u); }
     cabs.hero = cabinet('carry', X.hero, ''); cabs.twin = cabinet('carry', X.twin, 't'); cabs.pencils = cabinet('pencils', X.pencils, ''); W = cabs.first = cabinet('first', X.first, 'w'); await null;
-    fillBins(); fillPencils(); shapes(); levers(); ready = true;
+    cabs.end = cabinet('first', X.end, ''); for (const [n, x] of Object.entries(D.wall.rows)) paintOf[n] = x.paint; paints[4] = paintOf.A;
+    fillBins(); fillPencils(); shapes(); buildWall(); buildPlates(); levers(); ready = true;
   }
   // a cabinet as groups that move: p.top, p.left ..., and for each drawer d: { all (what slides), left, right (sliders), floor, sideL ... }
   function cabinet(name, x, set) {
@@ -227,6 +230,91 @@ function make(canvas, o = {}) {
     });
   }
 
+  // ---- the wall: the last cabinet gets eight more round it. Their pieces are its own, stretched; a row's three cabinets are drawn at once
+  let wall = null, bed = null; const kit = new Map();
+  // the geometries of a piece of a row's cabinet: [[geometry, color tag]]
+  function pieceOf(n, unit, drawer = 0) {
+    if (!pieceOf.A) pieceOf.A = o.units.plan(D.wall.rows.A.params);
+    const id = `${n} ${unit} ${drawer}`; if (kit.has(id)) return kit.get(id);
+    const U = o.units, params = D.wall.rows[n].params, plan = kit.get(n) || U.plan(params); kit.set(n, plan); const s = U.design(params), p = plan.units.find(u => u.unit === unit && u.drawer === drawer), e = units.get(p.key);
+    if (!buildWall.own) buildWall.own = new Map([...D.plans.first.units, ...pieceOf.A.units].map(u => [u.key, units.get(u.key)]).map(([k, u]) => [k, { unit: u.unit, set: u.set, slot: u.slot, bodies: u.bodies }]));
+    const bodies = e ? e.bodies : root.Stretch.make(p, plan, buildWall.own, U); if (!bodies) throw new Error('no piece ' + id);
+    const l = bodies.map(b => [geometry(b), root.Units.tag(unit, b.i, drawer, s)]); l.at = p.at; kit.set(id, l); return l;
+  }
+  function keyGeo(k) { const { p, x } = D.wall.keyset[k], P = new Float32Array(3 * x.length); x.forEach((v, i) => { for (let d = 0; d < 3; d++) P[3 * i + d] = p[3 * v + d] / 100; }); const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.computeVertexNormals(); geos.set(g, 1); return g; }
+  function buildWall() {
+    const { place, rows, joints } = D.wall, names = Object.keys(rows), home = place[1][0], all = group(world, X.first); wall = { all, rows: [], keys: [] };
+    const words = [[...D.words.carry, null, null, null, ...D.words.first], D.words.more.slice(0, 6), D.words.more.slice(6)], z0 = D.plans.first.m, face = u => o.units.measures(o.units.design(D.designs.first)).faceZ(u), base = face(6);
+    names.forEach((n, r) => {
+      const plan = pieceOf(n, 'cabinet_top') && kit.get(n), many = r ? 3 : 2, row = { cells: [], sets: [] }; wall.rows.push(row);
+      for (const c of [0, 1, 2]) if (r || c !== 1) { const g = group(all); row.cells.push({ g, c, at: place[c][r].map((v, i) => v - home[i]) }); }
+      for (const u of plan.units) {
+        if (!/^(cabinet_(side|top|bottom)|feet|drawer_face)/.test(u.unit)) continue;             // (shut, and with their backs to the table's other side: nothing else shows)
+        for (const [geo, tag] of pieceOf(n, u.unit, u.drawer)) { const i = new T3.InstancedMesh(geo, of(tag, n), many); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.position.set(...u.at); all.add(i); row.sets.push(i); }
+      }
+      const L = plan.units.filter(u => u.unit === 'labels'), k = L.length;
+      row.cells.forEach(({ g, c }) => L.forEach((u, d) => { const e = units.get(words[r][k * c + d]), up = face(rows[n].params.drawer_bin_units[d]) - base; for (const b of e.bodies) put(group(g, u.at[0], u.at[1], u.at[2] + up), geometry(b), of(root.Units.tag('labels', b.i, d), n)); }));
+    });
+    // the first cabinet's own fronts, as narrow as those of its neighbors
+    wall.fronts = cabs.first.d.map((d, k) => { const g = group(d.all, ...d.parts.face.userData.home); for (const [geo, tag] of pieceOf('A', 'drawer_face', k)) put(g, geo, of(tag, 'w')); return [d.parts.face, g]; });
+    // the keys: in the middle of a joint, from the bottom of the upper key hole
+    const orange = stuff('#ff6a13'), g = { key: keyGeo('sbs_keys'), tall: keyGeo('sbs_tall_keys') };
+    for (const j of joints) if (j.z > 10) { const m = put(all, g[j.kind], orange), at = [j.x - home[0], j.y - home[1], j.z - home[2] - 4.3]; m.position.set(...at); wall.keys.push({ m, at, row: j.z < 200 ? 0 : j.z < 330 ? 1 : 2 }); }
+    wall.keys.sort((a, b) => a.row - b.row || b.at[0] - a.at[0] || a.at[1] - b.at[1]);
+  }
+  const still4 = new T3.Matrix4();
+  function wallAt(T) {
+    const on = T > WALL - 0.05 && T < END - 0.02; wall.all.visible = on; const shut = T > WALL + 0.02;
+    for (const d of cabs.first.d) { for (const [n, g] of Object.entries(d.parts)) if (n !== 'face' && n !== 'labels') g.visible = !shut; for (const g of Object.values(d.sl)) g.visible = !shut; }
+    for (const [wide, narrow] of wall.fronts) { wide.visible = T < WALL; narrow.visible = !wide.visible; }
+    if (!on) return; const t = (T - WALL) / 0.86;
+    // one neighbour comes along the table from behind, the other is set down (behind it would cross the words); both close the last gap sideways; the rows above come straight down onto the keys
+    const side = [0.01, 0, 0.17], put3 = (row, r) => { row.cells.forEach((q, i) => {
+      const c = q.c, f = r ? snapDown((t - [0.49, 0.72][r - 1] - [0.035, 0, 0.07][c]) / 0.12) : clamp((t - side[c]) / 0.22), away = 1 - f;
+      if (r) q.g.position.set(q.at[0], q.at[1], q.at[2] + 480 * away); else q.g.position.set(q.at[0] + (c - 1) * 34 * (1 - smooth((f - 0.72) / 0.28)), c ? 0 : 1500 * (1 - snapDown(f / 0.8)), c ? 620 * (1 - snapDown(f / 0.7)) : 0); q.g.visible = f > 0;
+      for (const s of row.sets) { s.setMatrixAt(i, still4.makeTranslation(q.g.position.x, q.g.position.y, q.g.visible ? q.g.position.z : -9000)); } }); for (const s of row.sets) { s.instanceMatrix.needsUpdate = true; s.visible = row.cells.some(q => q.g.visible); } };
+    wall.rows.forEach(put3); const n = [0, 0, 0];
+    for (const k of wall.keys) { const i = n[k.row]++, f = snap((t - [0.40, 0.66, 0.89][k.row] - 0.014 * i) / 0.07); k.m.visible = f > 0; k.m.position.set(k.at[0], k.at[1], k.at[2] + 90 * (1 - f)); k.m.scale.setScalar(Math.max(0.01, smooth(f / 0.3))); }
+  }
+  const snapDown = t => { t = clamp(t); return 1 - (1 - t) ** 3 * (1 + 0.6 * t); };            // comes down fast, sets itself down softly
+
+  // ---- the plates of three printers, one printer beside the other, its first plate in front. The parts lie as the planner puts them (intro_build.mjs)
+  function buildPlates() {
+    const { plan, turns, rows } = D.wall, all = group(world, X.plates), steel = stuff('#3a3d43', 'matte', { roughness: 0.62 }), rim = stuff('#6d727b', 'matte', { roughness: 0.55 }); bed = { all, parts: [], plates: [] };
+    const GAP = 46, FRONT = -1420, wide = plan.printers.reduce((a, p) => a + p.w + GAP, -GAP); let x = 84 - wide / 2;
+    const slab = (w, d, h) => { const s = new T3.Shape(), a = 9; s.moveTo(a, 0); s.lineTo(w / 2 - 46, 0); s.lineTo(w / 2 - 38, -13); s.lineTo(w / 2 + 38, -13); s.lineTo(w / 2 + 46, 0); s.lineTo(w - a, 0); s.absarc(w - a, a, a, -Math.PI / 2, 0); s.lineTo(w, d - a); s.absarc(w - a, d - a, a, 0, Math.PI / 2); s.lineTo(a, d); s.absarc(a, d - a, a, Math.PI / 2, Math.PI); s.lineTo(0, a); s.absarc(a, a, a, Math.PI, 1.5 * Math.PI); return new T3.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: 0.8, bevelThickness: 0.8, bevelSegments: 2, curveSegments: 8 }); };
+    const orange = stuff('#ff6a13'), keys = { sbs_keys: keyGeo('sbs_keys'), sbs_tall_keys: keyGeo('sbs_tall_keys') }, words = [...D.words.first, ...D.words.carry, ...D.words.more]; let word = 0;
+    plan.printers.forEach((p, i) => {
+      p.plates.slice(0, 3).forEach((q, k) => {
+        const g = group(all, x, FRONT + k * (p.d + GAP), tableZ); put(g, slab(p.w, p.d, 3.4), steel); g.position.z += 0.8; bed.plates.push({ g, k, i, x });
+        const line = new T3.BufferGeometry(), P = []; for (let a = 1; a * 40 < p.w; a++) P.push(a * 40, 8, 4.35, a * 40, p.d - 8, 4.35); for (let a = 1; a * 40 < p.d; a++) P.push(8, a * 40, 4.35, p.w - 8, a * 40, 4.35); line.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); const lm = new T3.LineBasicMaterial({ color: linear('#5d626c'), transparent: true, opacity: 0.55 }); mats.push(lm); g.add(new T3.LineSegments(line, lm)); geos.set(line, 1);
+        q.items.forEach((it, j) => {
+          const h = group(all), inner = group(h), turn = new T3.Quaternion(...(turns[/^labels/.test(it.part) ? 'drawer_face' : it.part] || [0, 0, 0, 1])), box = new T3.Box3(), add = (geo, mat, x = 0, y = 0) => { const m = put(inner, geo, mat); m.position.set(x, y, 0); geo.computeBoundingBox(); return m; };
+          if (keys[it.part]) for (let a = 0; a < it.many; a++) add(keys[it.part], orange, 25 * (a % 2), 18.6 * (a >> 1));
+          else if (/^labels/.test(it.part)) for (let a = 0; a < rows[it.n].params.num_drawers; a++) { const e = units.get(words[word++ % words.length]); for (const b of e.bodies) put(group(inner, 0, 0, 17.1 * a), geometry(b), of(root.Units.tag('labels', b.i, 0), it.n)); }
+          else { for (const [geo, tag] of pieceOf(it.n, it.part, it.drawer)) add(geo, of(tag, it.n)); if (it.part === 'cabinet_bottom') for (const [geo, tag] of pieceOf(it.n, 'feet')) add(geo, of(tag, it.n)); }
+          // turned as it prints, then moved so that its middle is where the planner has it, and its lowest point on the plate
+          const end = new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 0, 1), it.rot * Math.PI / 180).multiply(turn), v = new T3.Vector3();
+          inner.updateMatrixWorld(true); const back = h.matrixWorld.clone().invert(), local = new T3.Matrix4(); const mid = new T3.Box3(); inner.traverse(m => { if (m.isMesh) { local.multiplyMatrices(back, m.matrixWorld); const a = m.geometry.attributes.position; for (let c = 0; c < a.count; c += 3) mid.expandByPoint(v.fromBufferAttribute(a, c).applyMatrix4(local)); } });
+          const c = mid.getCenter(new T3.Vector3()); inner.position.copy(c).negate(); inner.updateMatrixWorld(true);
+          inner.traverse(m => { if (m.isMesh) { local.multiplyMatrices(back, m.matrixWorld); const a = m.geometry.attributes.position; for (let e = 0; e < a.count; e++) box.expandByPoint(v.fromBufferAttribute(a, e).applyMatrix4(local).applyQuaternion(end)); } });
+          bed.parts.push({ h, end, start: q.start + j * 9 + i, to: [g.position.x + it.x - (box.min.x + box.max.x) / 2, g.position.y + it.y - (box.min.y + box.max.y) / 2, g.position.z + 4.2 - box.min.z] });
+        });
+      }); x += p.w + GAP;
+    });
+    bed.parts.sort((a, b) => a.start - b.start); bed.parts.forEach((p, i) => { p.n = i; p.from = [X.first - X.plates + 84 + 105 * ((i * 2) % 5 - 2), 330 + 60 * (i % 3), 60 + 40 * (i % 2)]; });
+  }
+  const i3 = [2, 1, 0], upright = new T3.Quaternion();
+  function platesAt(T) {
+    const t = T - PRINT, on = t > -0.02 && T < END - 0.01; bed.all.visible = on; if (!on) return; const N = bed.parts.length;
+    for (const p of bed.plates) { const f = clamp((t - 0.09 - 0.02 * (2 - p.k) - 0.008 * i3[p.i]) / 0.13); p.g.visible = f > 0; p.g.position.x = p.x - 2600 * (1 - snapDown(f)); }
+    for (const p of bed.parts) {
+      const f = clamp((t - 0.13 - 0.40 * p.n / N) / 0.17); p.h.visible = f > 0; if (!p.h.visible) continue;
+      const go = smooth((f - 0.16) / 0.72), down = f < 0.5 ? 1 : 1 - smooth((f - 0.52) / 0.48), up = smooth(f / 0.36), high = 560 + 75 * (p.n % 3);       // up behind the wall, over it, and down
+      p.h.position.set(mix(p.from[0], p.to[0], go), mix(p.from[1], p.to[1], go), f < 0.5 ? mix(p.from[2], high, up) : mix(p.to[2], high, down)); p.h.quaternion.copy(upright).slerp(p.end, smooth((f - 0.1) / 0.62));
+    }
+  }
+
   // ---------------------------------------------------------------- colors of the last cabinet: from one set to the next, as a line that runs over it
   const paints = [plainPaint, o.paints && o.paints[0] || plainPaint, o.paints && o.paints[1] || plainPaint, o.paints && o.paints[2] || plainPaint, { body: {}, text: {}, use: {}, piece: {} }];
   function wash(T) {
@@ -241,7 +329,7 @@ function make(canvas, o = {}) {
   const slide = (d, y) => { d.all.position.y = -y; for (const s of ['left', 'right']) if (d.sl[s]) d.sl[s].position.y = -Math.min(y / 2, 88); };
   function pose(T, opening) {
     const h = cabs.hero, a = (t0, t1) => span(T, t0, t1), ab = (o0, o1, i0, i1) => a(o0, o1) * (1 - snap((T - i0) / (i1 - i0))), show = (c, on) => { c.all.visible = on; };          // ab: away, and back until it clicks
-    show(h, T < 4.98); show(cabs.twin, T > 3.4 && T < 4.98); show(cabs.pencils, T > 4.4 && T < 6.0); show(W, T > 5.4);
+    show(h, T < 4.98); show(cabs.twin, T > 3.4 && T < 4.98); show(cabs.pencils, T > 4.4 && T < 6.0); show(W, T > 5.4 && T < END - 0.02); show(cabs.end, T > PRINT + 0.705); wallAt(T); platesAt(T);
 
     // 1 and 2: the top drawer comes out, all the way, and with both levers down off its sliders
     const levers = a(1.14, 1.24) - a(1.50, 1.58), off = a(1.30, 1.54), up = a(1.48, 1.72), open = mix(118 * opening, FULL, a(0.45, 0.98)), together = T > 2.3;
@@ -274,8 +362,8 @@ function make(canvas, o = {}) {
 
     // 6: pencils: the lower a drawer, the farther it comes out, so that one sees into all of them
     cabs.pencils.d.forEach((d, k) => slide(d, k ? (34 + 27 * (5 - k)) * (span(T, 4.88 + 0.04 * (5 - k), 5.12 + 0.04 * (5 - k)) - a(5.58, 5.74)) : 0));
-    // 7: another size, another color; then the drawers stand like stairs for new labels. At the end the drawer opens that is open in the configurator
-    sizesAt(T); const stairs = a(6.47, 6.56) - a(6.80, 6.89), last = a(6.88, 7.0); W.d.forEach((d, k) => slide(d, (STAIR * (2 - k) + 22) * stairs + (k === 2 ? 110 * last : 0)));
+    // 7: another size, another color; then the drawers stand like stairs for new labels. At the very end the drawer opens that is open in the configurator
+    sizesAt(T); const stairs = a(6.47, 6.56) - a(6.80, 6.89), last = a(END - 0.14, END - 0.01); W.d.forEach((d, k) => slide(d, (STAIR * (2 - k) + 22) * stairs)); slide(cabs.end.d[2], 110 * last);
     labelsAt(T); wash(T);
   }
   let swap = null;
@@ -313,7 +401,7 @@ function make(canvas, o = {}) {
     const v = k => (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * h * a['d' + k] + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * h * b['d' + k];
     const rw = v('rw'), rh = v('rh'), far = Math.exp(v('far')); look.at.set(v('x'), v('z'), -v('y')); camera.position.copy(look.at).addScaledVector(dirOf(v('az'), v('el')), far); camera.lookAt(look.at); camera.near = Math.max(8, far * 0.12); camera.far = far + 5200; camera.aspect = rw / rh;
     camera.setViewOffset(rw, rh, -v('rx'), -v('ry'), W0, H0); camera.updateMatrixWorld();
-    const r = clamp(far * 0.42, 210, 620), side = span(T, 6.55, 7), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).normalize(); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
+    const r = clamp(far * 0.42, 210, 620), side = span(T, END - 0.3, END), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).normalize(); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
     shared.uSpread.value = 17 / r; ground.position.set(look.at.x, tableZ, look.at.z); ground.scale.set(far * 9, far * 9, 1);
   }
   const tableZ = -12.85;                 // under the feet of cabinets with a lock (they stand on the same table as the others)
@@ -340,7 +428,7 @@ function make(canvas, o = {}) {
   // fine: for a picture that stands still, with much finer light
   function draw(T, opening = 1, fine = still) { if (!ready) return false; pose(T, opening); aim(T); render(fine); return true; }
   function dispose() { for (const g of geos.keys()) g.dispose(); for (const m of mats) m.dispose(); for (const x of [dt, ra, rb]) if (x) x.dispose(); scene.environment.dispose(); R.dispose(); R.forceContextLoss(); units = D = null; ready = false; }
-  return { load, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get ready() { return ready; }, get triangles() { return tris; }, renderer: R, scene, camera, get data() { return D; } };
+  return { load, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get bed() { return bed; }, get ready() { return ready; }, get triangles() { return tris; }, renderer: R, scene, camera, get data() { return D; } };
 }
 // ---------------------------------------------------------------- where the camera is. [T, looks at, half the size it must show, turn, height, how much of the room that fills, which room]
 const at = (n, x, y, z) => [X[n] + x, y, z];
@@ -369,8 +457,18 @@ const SHOTS = [
   [6.36, at('first', 84, 70, 94), [160, 136, 106], 31, 21, 0.88],
   [6.54, at('first', 84, 40, 80), [112, 146, 92], 27, 25, 0.90],
   [6.74, at('first', 84, 40, 80), [112, 146, 92], 33, 25, 0.90],
-  [7.00, at('first', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
-  [8.00, at('first', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
+  [7.00, at('first', 90, 40, 84), [270, 120, 100], 28, 24, 0.92],
+  [7.13, at('first', 116, 60, 100), [350, 110, 106], 30, 28, 0.98],
+  [7.28, at('first', 104, 60, 104), [334, 110, 106], 24, 31, 0.98],
+  [7.40, at('first', 84, 60, 120), [312, 110, 110], 19, 33, 0.98],
+  [7.53, at('first', 84, 70, 190), [312, 104, 170], 26, 20, 0.93],
+  [7.68, at('first', 84, 70, 225), [312, 104, 190], 25, 16, 0.93],
+  [7.84, at('first', 84, 70, 186), [312, 104, 204], 19, 9, 0.92],
+  [7.98, at('first', 84, 70, 186), [312, 104, 204], 17, 9, 0.92],
+  [8.20, at('first', 84, -625, 150), [580, 830, 220], 11, 28, 1],
+  [8.70, at('first', 84, -630, 100), [572, 825, 190], 5, 38, 1],
+  [9.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
+  [10.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
 ];
 // the colors it tries on, in the filaments the configurator has
 const PAINTS = [

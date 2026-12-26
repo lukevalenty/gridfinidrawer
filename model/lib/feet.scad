@@ -55,6 +55,9 @@ foot_dimples = true;
 // them, and every bottom has the room for a lock's grip and a folded handle below. Only matters from 4 units wide (narrower ones have
 // neither). Off: feet right at the front corners, and a cabinet stacks on those with the same lock and handle
 stack_any = false;
+// The lowest cabinet of a stack: the bottom's front edge goes all the way across, without the notch for the lock's grip of a cabinet below. Everything else stays
+// the same, so the other parts do not change. Such a cabinet stands on a table, not on a cabinet with a lock
+bottom_edge_closed = false;
 // Lip in each dimple the pad pushes past: a light snap (0 = loose nest)
 foot_snap = 0.2; // [0:0.05:0.5]
 // Printed-in feet: air left round each foot so it stays a body of its own when everything is merged into one mesh

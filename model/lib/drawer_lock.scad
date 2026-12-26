@@ -355,7 +355,7 @@ module lk_tongue_bump() let (x = lt_x(), o = lw_y0 - lt_tip, w = o / tan(lt_f)) 
 // bottom panel: sockets and (no rabbet: nothing stands proud below) finger relief as the shaft lock's (same window width)
 lb_rel_hw = 21.5; lb_rwch = 2.0; lb_rwrv = 2.5;
 module lk_rel_plan_r(d) offset(delta = d) offset(r = -lb_rwrv) offset(delta = lb_rwrv) union() {
-    offset(r = 1.5) offset(delta = -1.5) translate([face_cx - lb_rel_hw, panel_y0 - 10]) square([2 * lb_rel_hw, lk_rel_y1 - panel_y0 + 10]);
+    if (!bottom_edge_closed) offset(r = 1.5) offset(delta = -1.5) translate([face_cx - lb_rel_hw, panel_y0 - 10]) square([2 * lb_rel_hw, lk_rel_y1 - panel_y0 + 10]);
     translate([panel_x0 - 40, panel_y0 - 30]) square([cabinet_width + 80, 30]);
 }
 module lk_bottom_cut() {

@@ -90,6 +90,8 @@ const L = {
   foot_protrude: ['feet', 'How far the feet stand out', '', 'height', { r: [1, 3, 0.1] }],
   foot_dimples: ['feet', 'Dimples in the top for stacking', 'The feet of a cabinet on top sit in them.', 'stack'],
   stack_any: ['feet', 'Stacks on any cabinet of its size', 'Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn\'t match tops and bottoms printed before. Only matters from a width of 4.', 'stack mix'],
+  bottom_edge_closed: ['feet', 'Closed front edge', 'For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can\'t stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”.', 'stack notch lowest'],
+  front_side_gap: ['drawers', 'Narrower fronts', 'For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same.', 'gap neighbor beside join', { r: [0, 1, 0.1] }],
 
   sbs_enable: ['join', 'Pockets for joining keys', 'At the left and right edges, to join cabinets side by side.', 'butterfly'],
   sbs_top_keys: ['join', 'Keys at the top', 'For neighbors of the same height.'],

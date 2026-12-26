@@ -307,20 +307,22 @@ const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n+
 function crc32(u8, c) { c = (c ^ -1) >>> 0; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
 
 // files: {name: string | string[] | Uint8Array}. deflateRaw: async (Uint8Array) => Uint8Array, or null to store.
-async function zip(files, deflateRaw) {
+// stream (for very big files): what is in pieces is packed piece by piece and never lies in memory as a whole; the result is a Blob then
+async function zip(files, deflateRaw, stream) {
   const enc = new TextEncoder(), chunks = [], central = [];
   let off = 0;
   for (const [name, content] of Object.entries(files)) {
-    let data;
-    if (content instanceof Uint8Array) data = content;
+    let data, packed = null;
+    if (stream && Array.isArray(content)) { packed = await stream(content.length, i => enc.encode(content[i]), crc32); data = { length: packed.size }; }
+    else if (content instanceof Uint8Array) data = content;
     else if (Array.isArray(content)) {             // big text in pieces: encode piecewise, then concatenate
       const bufs = content.map(s => enc.encode(s));
       data = new Uint8Array(bufs.reduce((a, b) => a + b.length, 0));
       let o = 0; for (const b of bufs) { data.set(b, o); o += b.length; }
     } else data = enc.encode(content);
-    const crc = crc32(data);
-    let body = data, method = 0;
-    if (deflateRaw && data.length > 256) {
+    const crc = packed ? packed.crc : crc32(data);
+    let body = packed ? { length: packed.length } : data, method = packed ? 8 : 0;
+    if (!packed && deflateRaw && data.length > 256) {
       try { const d = await deflateRaw(data); if (d.length < data.length) { body = d; method = 8; } } catch (_) {}
     }
     const nb = enc.encode(name);
@@ -328,7 +330,7 @@ async function zip(files, deflateRaw) {
     lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
     lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true);
     lh.setUint32(18, body.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
-    chunks.push(new Uint8Array(lh.buffer), nb, body);
+    chunks.push(new Uint8Array(lh.buffer), nb, ...(packed ? packed.chunks : [body]));
     const ch = new DataView(new ArrayBuffer(46));
     ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
     ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true);
@@ -342,6 +344,7 @@ async function zip(files, deflateRaw) {
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, Object.keys(files).length, true); end.setUint16(10, Object.keys(files).length, true);
   end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
   const all = [...chunks, ...central, new Uint8Array(end.buffer)];
+  if (stream) return new Blob(all);
   const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
   let o = 0; for (const b of all) { out.set(b, o); o += b.length; }
   return out;
@@ -350,6 +353,15 @@ async function zip(files, deflateRaw) {
 // Browser deflate (CompressionStream 'deflate-raw'; Safari 16.4+, Chrome 103+); null where missing, so zip() stores.
 const browserDeflate = typeof CompressionStream === 'undefined' ? null : async u8 =>
   new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+
+// n pieces, piece(i) -> bytes: deflated one after the other, with the checksum of all of them
+const browserStream = typeof CompressionStream === 'undefined' ? null : async (n, piece, crc32) => {
+  const s = new CompressionStream('deflate-raw'), w = s.writable.getWriter(), r = s.readable.getReader(), chunks = []; let crc = 0, size = 0, length = 0;
+  const read = (async () => { for (;;) { const { done, value } = await r.read(); if (done) return; chunks.push(value); length += value.length; } })();
+  for (let i = 0; i < n; i++) { const b = piece(i); if (!b.length) continue; crc = crc32(b, crc); size += b.length; await w.write(b); }
+  await w.close(); await read;
+  return { crc, size, length, chunks };
+};
 
 // Colors: paint.js. Every part and every second-color body takes the color of the piece it belongs to.
 const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : self.Drawers;
@@ -530,7 +542,7 @@ function layout(plan, meshes, bed, extra) {
   });
   plates.forEach((p, i) => { p.name = job ? job.plates[i].name : `${i + 1} · ${p.material}${fils[p.fil - 1].family === 'TPU' ? ' feet' : ''}`; });
   const oversize = over.map(i => plan[i].name);
-  const subNo = (part, sub) => { const i = plan.findIndex(e => e.part === part); return subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)]; };
+  const subNo = (part, sub, at) => { const i = at === undefined ? plan.findIndex(e => e.part === part) : at; return subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)]; };
   const filsOf = re => [...new Set(plan.flatMap((e, i) => (e.subs || []).flatMap((sb, k) => re.test(sb.part) ? [subExt[i][k]] : [])))].sort((x, y) => x - y), inkFils = filsOf(/_(jmarks|names)$/), leverFils = filsOf(/_lever$/);
   const project = extra.profile ? projectSettings(extra.profile, fils, towers) : null;
   if (project && noTower.length) project.enable_prime_tower = '0';
@@ -554,7 +566,7 @@ function layout(plan, meshes, bed, extra) {
       ? `The feet print in ${tpu.typeName}, pad down. Each large pad fits only its own seat in the bottom panel (left / right, front / back): lay it in, push each anchor plug home by thumb, then press the pad flat into its seat.`
       : `The feet print in ${tpu.typeName}. Push them into the bottom panel’s sockets by thumb.`] : []),
     ...(plan.some(e => (e.subs || []).some(sb => sb.part === 'cabinet_bottom_feet')) ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${ext[plan.findIndex(e => e.part === 'cabinet_bottom')]} and the feet in filament ${subNo('cabinet_bottom', 'cabinet_bottom_feet')} (${tpu.typeName}), locked into undercut cavities. Print it on a TPU-capable setup (the H3C's TPU hotend).`] : []),
-    ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part)} (${fils[subNo(e.part, sb.part) - 1].label}).`)),
+    ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part, i)} (${fils[subNo(e.part, sb.part, i) - 1].label}).`)),
     ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.`] : []),
     ...(leverFils.length ? [`The unlock levers are in a second color: filament ${leverFils.join(', ')}.`] : []),
     ...(plan.some(e => e.part === 'lock_portal') ? ['Lock frame: print it solid, 100 % infill. The 3MF sets this for that object; check it if you import the parts another way.'] : []),
@@ -566,12 +578,12 @@ function layout(plan, meshes, bed, extra) {
                                    subs: (e.subs || []).map((sb, k) => ({ name: sb.name, mesh: meshes[i].subs[k], extruder: subExt[i][k] })) })),
     project,
     instances, plates: plates.map(p => ({ name: p.name })), bed, notes,
-    title: 'GridfiniDrawer', description: 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
+    title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
   return { spec, plates, oversize, notes, tip, filaments: fils };
 }
 
-const api = { parseSTL, pack, packFor, plateColumns, plateOrigin, build3MF, zip, browserDeflate, crc32, partsPlan, layout, projectSettings, towerSpot, towerInside };
+const api = { parseSTL, pack, packFor, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, layout, projectSettings, towerSpot, towerInside };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -18,7 +18,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - Labels with raised or engraved text.
-- A print planner for several printers: one file per printer, a timeline, and what an extra spool would save.
+- Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
+- A print planner for one cabinet or all of them on several printers: one file per printer, a timeline, and what an extra spool would save.
 - Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
 - A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.
 

@@ -1,6 +1,6 @@
 // The meshes of the introduction (intro_scene.js) that the first picture (units.json) does not have: intro.json. Built with the page's own engine and worker, like
 // prebuild.mjs, whose packing it shares: node intro_build.mjs. Only needed again when the model changes how the cabinet looks.
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(HERE, f)), require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 require('./customizer.js');
@@ -44,9 +44,84 @@ for (const [name, d] of Object.entries(designs)) {
   plans[name] = { m: { ...p.m, slide: undefined }, units: p.units.map(u => ({ unit: u.unit, drawer: u.drawer, key: u.key, at: u.at })) };
   for (const u of p.units) await build(u.key, u.unit, u.slot, u.set);
 }
-// other words for the labels of these cabinets
-const words = { first: [], carry: [] };
+// other words for the labels of these cabinets. more: for the wall
+const words = { first: [], carry: [], more: [] };
+for (const [name, w] of Object.entries({ more: ['Tape', 'Glue', 'Cables', 'Batteries', 'Knobs', 'Springs', 'Beads', 'Yarn', 'Keys', 'Magnets', 'Buttons', 'Pens'] })) for (let k = 0; k < w.length; k += 3) for (const u of U.plan({ ...designs.first, label_texts: w.slice(k, k + 3) }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
 for (const [name, w] of Object.entries({ first: ['Paint', 'Crayons', 'Stickers'], carry: ['Sensors', 'Wires', 'Motors'] })) for (const u of U.plan({ ...designs[name], label_texts: w }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
-fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, units: units.map(({ key, ...u }) => u) }));
+
+// ---------------------------------------------------------------- the wall: nine cabinets, the keys between them, and the plan to print it all on three printers
+// Its cabinets differ from the first one in their drawers only, so the page makes their pieces by stretching (stretch.js). The keys come out of the model like the other pieces
+const Together = require('./together.js'), Paint = require('./paint.js'), WHITE = '11100', BLACK = '11101', ORANGE = '10300';
+const paint = c => ({ body: { cabinet: '11103', drawer: c, slider: BLACK, label: WHITE }, text: { cabinet: BLACK, label: BLACK, slider: WHITE, drawer: WHITE }, use: { slider: ORANGE }, piece: {} });
+const rows = { A: { drawer_bin_units: [6, 6, 6], paint: paint('11602') }, M: { drawer_bin_units: [6, 6], paint: paint('11600') }, P: { drawer_bin_units: [4, 4], paint: paint('11603') } };
+for (const r of Object.values(rows)) r.params = { ...designs.first, front_side_gap: 0.5, num_drawers: r.drawer_bin_units.length, drawer_bin_units: r.drawer_bin_units };
+const look = d => k => k in d ? d[k] : U.def[k], cols = [0, 1, 2].map(() => Object.keys(rows)), board = Together.board(cols.map(c => c.map(n => look(rows[n].params))));
+if (board.issues.length) throw new Error('The wall does not fit together: ' + JSON.stringify(board.issues));
+// (its fronts are a little narrower, so that neighbors do not rub: pieces of their own)
+for (const u of U.plan(rows.A.params).units) await build(u.key, u.unit, u.slot, u.set);
+const wall = { rows: Object.fromEntries(Object.entries(rows).map(([n, r]) => [n, { params: r.params, paint: r.paint }])), cols, place: board.place, size: board.size, joints: board.joints.map(({ kind, x, y, z }) => ({ kind, x, y, z })), keys: board.keys };
+
+const soup = m => { const o = new Float64Array(3 * m.T.length); m.T.forEach((v, i) => { for (let d = 0; d < 3; d++) o[3 * i + d] = m.V[3 * v + d]; }); return o; };
+const KEYFILES = ['worker.js', 'plater.js', 'planner.js', 'timemodel.js', 'facts.js', 'fit.js', 'paint.js', 'filaments.js', 'drawers.js'], BEDS = ['h3c', 'h2c', 'h2c'];
+const stamp = createHash('sha256').update(JSON.stringify([src.files, wall, BEDS, 4])).update(KEYFILES.map(f => read(f)).join('')).digest('hex').slice(0, 16);
+let was = null; try { was = JSON.parse(read('intro.json')).wall; } catch (_) { /* the first time */ }
+if (was && was.stamp === stamp) Object.assign(wall, { stamp, turns: was.turns, plan: was.plan, keyset: was.keyset }); else Object.assign(wall, { stamp }, await planned());
+async function planned() {
+  // every part of it, as it lies on the plate, by the engine that makes the print files (a minute and a half)
+  fs.writeFileSync(path.join(dir, 'worker.js'), read('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')));
+  await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: src.files, fonts: { 'LiberationSans-Bold.ttf': font('LiberationSans-Bold.ttf'), 'LiberationSans-Regular.ttf': font('LiberationSans-Regular.ttf') } });
+  for (const f of ['filaments', 'drawers', 'bottoms', 'paint', 'fit', 'plater', 'facts', 'timemodel', 'planner']) vm.runInThisContext(String(read(f + '.js')), { filename: f + '.js' });      // as in the page, not as node modules
+  const { Plater, Planner, TimeModel, PrinterFacts } = self, parts = [], info = new Map(), turns = {}, flat = new Map(units.concat(JSON.parse(read('units.json')).units.map(u => ({ ...u, key: `${u.unit} ${u.slot} ${JSON.stringify(u.set)}` }))).map(u => [u.key, u]));
+  const make = async (defs, part, drawer) => (await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, `part="${part}"`, 'print_layout=true', `export_drawer=${drawer}`] })).bytes;
+  const wide = { sbs_keys: 'JOINING KEY', sbs_tall_keys: 'TALL JOINING KEY' }, need = { sbs_keys: board.keys.sbs_key, sbs_tall_keys: board.keys.sbs_tall_key }, keyset = {};
+  for (const [n, r] of Object.entries(rows)) {
+    const full = { ...U.def, ...r.params }, list = Plater.partsPlan(full, { paint: r.paint, bed: BEDS[0] }), defs = Object.entries(U.all(r.params)).map(([k, v]) => `${k}=${v}`);
+    if (n === 'A') for (const k in wide) list.push({ part: k, drawer: 0, qty: 0, name: wide[k] });
+    for (const [i, e] of list.entries()) {
+      const fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(r.paint, o.k, o.what, BEDS[0]); }, mesh = Plater.parseSTL(await make(defs, e.part, e.drawer)), subs = [], key = e.part in wide;
+      for (const s of e.subs || []) subs.push(Plater.parseSTL(await make(defs, s.part, e.drawer), mesh.centre));
+      const many = key ? pieces(mesh) : 1; if (key) { keyset[e.part] = pack3(split(mesh)[0]); }
+      parts.push({ id: n + i, name: e.name, qty: key ? Math.ceil(need[e.part] / many) : e.qty * 3, w: mesh.size[0], d: mesh.size[1], body: key ? ORANGE : fil(e.part, e.piece), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet'), feat: TimeModel.features(mesh, { settings: e.settings, subs, lanes: e.lanes }),
+        subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...(/_(jmarks|names)$/.test(s.part) ? { words: true } : /_lever$/.test(s.part) ? { words: false, use: 'lever' } : { words: false }) })) });
+      info.set(n + i, { n, part: e.part, drawer: e.drawer, many });
+      if (n === 'A' && !key && !/^labels/.test(e.part) && !turns[e.part]) turns[e.part] = turnOf(e.part, mesh);
+      console.log(n, e.part, e.name);
+    }
+  }
+  // how a part turns from its place in the cabinet to the plate: the one of 24 turns after which the piece looks like the print
+  function turnOf(part, mesh) {
+    const u = flat.get(U.plan(rows.A.params).units.find(u => u.unit === part).key); if (!u) throw new Error('no piece for ' + part);
+    const inflate = (b, planes) => { const a = zlib.inflateRawSync(Buffer.from(b, 'base64')), n = a.length / planes, o = Buffer.alloc(a.length); for (let p = 0; p < planes; p++) for (let i = 0; i < n; i++) o[i * planes + p] = a[p * n + i]; return new Uint32Array(o.buffer, o.byteOffset, n); };
+    const tris = []; for (const b of u.bodies) { const q = inflate(b.p, 4), x = inflate(b.x, 4), n = q.length / 3, P = [new Float64Array(n), new Float64Array(n), new Float64Array(n)]; for (let d = 0, k = 0; d < 3; d++) for (let i = 0, v = 0; i < n; i++, k++) { v += q[k] & 1 ? -(q[k] + 1) / 2 : q[k] / 2; P[d][i] = v / 1000; }
+      let top = 0; const ix = new Uint32Array(x.length); for (let i = 0; i < x.length; i++) { ix[i] = x[i] ? top - x[i] : top++; } for (const i of ix) tris.push(P[0][i], P[1][i], P[2][i]); }
+    const facts = t => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < t.length; i++) { lo[i % 3] = Math.min(lo[i % 3], t[i]); hi[i % 3] = Math.max(hi[i % 3], t[i]); }
+      const mid = lo.map((v, d) => (v + hi[d]) / 2), c = [0, 0, 0], m = [0, 0, 0]; let A = 0; for (let i = 0; i < t.length; i += 9) { const e = [0, 1, 2].map(d => t[i + 3 + d] - t[i + d]), f = [0, 1, 2].map(d => t[i + 6 + d] - t[i + d]), a = Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]); A += a; for (let d = 0; d < 3; d++) { const g = (t[i + d] + t[i + 3 + d] + t[i + 6 + d]) / 3 - mid[d]; c[d] += a * g; m[d] += a * g ** 3; } }
+      return [...hi.map((v, d) => v - lo[d]), ...c.map(v => 4 * v / A), ...m.map(v => 8 * Math.cbrt(v / A))]; };
+    const want = facts(soup(mesh)), res = []; const s = Math.SQRT1_2, qs = [[0, 0, 0, 1], [s, 0, 0, s], [1, 0, 0, 0], [-s, 0, 0, s], [0, s, 0, s], [0, -s, 0, s]], zs = [[0, 0, 0, 1], [0, 0, s, s], [0, 0, 1, 0], [0, 0, -s, s]];
+    const mul = ([a, b, c, w], [x, y, z, v]) => [w * x + a * v + b * z - c * y, w * y - a * z + b * v + c * x, w * z + a * y - b * x + c * v, w * v - a * x - b * y - c * z];
+    for (const q of qs) for (const z of zs) { const [a, b, c, w] = mul(z, q), M = [1 - 2 * (b * b + c * c), 2 * (a * b - c * w), 2 * (a * c + b * w), 2 * (a * b + c * w), 1 - 2 * (a * a + c * c), 2 * (b * c - a * w), 2 * (a * c - b * w), 2 * (b * c + a * w), 1 - 2 * (a * a + b * b)], t = new Float64Array(tris.length);
+      for (let i = 0; i < t.length; i += 3) for (let d = 0; d < 3; d++) t[i + d] = M[3 * d] * tris[i] + M[3 * d + 1] * tris[i + 1] + M[3 * d + 2] * tris[i + 2]; const f = facts(t); res.push({ q: [a, b, c, w], off: Math.sqrt(f.reduce((k, v, i) => k + ((v - want[i]) * [10, 10, 10, 4, 4, 14, 0.05, 0.05, 0.2][i]) ** 2, 0)) }); }
+    res.sort((a, b) => a.off - b.off); console.log('  turn', part, res[0].q.map(v => v.toFixed(2)).join(), 'off', res[0].off.toFixed(2), 'next', res[1].off.toFixed(2)); return res[0].q.map(v => Math.round(v * 1e6) / 1e6);
+  }
+  const ask4 = beds => Planner.plan({ parts, cabinets: 1, printers: beds.map((bed, i) => ({ id: 'p' + i, name: `Printer ${i + 1}`, bed, places: PrinterFacts.PLACES[bed].places, off: false })), spools: {}, added: {}, fixed: [], without: [], awake: { from: 480, to: 1320 }, start: 480, look: {} });
+  const r = ask4(BEDS), one = ask4(BEDS.slice(0, 1)); if (r.unplaced.length || one.unplaced.length) throw new Error('not everything finds a place: ' + JSON.stringify(r.unplaced));
+  const plan = { minutes: r.minutes, start: 480, one: one.minutes, parts: parts.reduce((a, p) => a + p.qty * (info.get(p.id).many || 1), 0), spools: r.spools.reduce((a, s) => a + s.used, 0), printers: r.printers.map(p => ({ w: Fit.BEDS[p.bed].w, d: Fit.BEDS[p.bed].d, minutes: p.minutes,
+    plates: p.plates.map((x, k) => ({ start: x.start, end: x.end, body: x.body, ...(k < 3 ? { items: x.items.map(s => { const { n, part, drawer, many } = info.get(s.id); return { n, part, drawer, ...(many > 1 ? { many } : {}), x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10, rot: s.rot }; }) } : {}) })) })) };
+  console.log('plan:', r.minutes, 'min on three,', one.minutes, 'on one;', r.printers.map(p => p.plates.length).join('+'), 'plates');
+  return { turns, plan, keyset };
+}
+// ---- the keys as they lie on the plate: apart from each other, and one as numbers: points in hundredths of a mm, corners
+function split(mesh) {
+  const t = soup(mesh), id = new Map(), at = [], up = []; const root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let i = 0; i < t.length; i += 3) { const k = [0, 1, 2].map(d => Math.round(t[i + d] * 100)).join(); if (!id.has(k)) { id.set(k, up.length); up.push(up.length); } at.push(id.get(k)); }
+  for (let i = 0; i < at.length; i += 3) { up[root(at[i])] = root(at[i + 1]); up[root(at[i + 1])] = root(at[i + 2]); }
+  const l = new Map(); for (let i = 0; i < at.length; i += 3) { const r = root(at[i]); if (!l.has(r)) l.set(r, []); for (let j = 0; j < 9; j++) l.get(r).push(t[3 * i + j]); } return [...l.values()];
+}
+function pieces(mesh) { return split(mesh).length; }
+function pack3(t) {
+  const lo = [0, 1, 2].map(d => Math.min(...t.filter((_, i) => i % 3 === d))), hi = [0, 1, 2].map(d => Math.max(...t.filter((_, i) => i % 3 === d))), id = new Map(), p = [], x = [];
+  for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round((t[i + d] - (d < 2 ? (lo[d] + hi[d]) / 2 : lo[2])) * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x };
+}
+fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, units: units.map(({ key, ...u }) => u) }));
 console.log(`intro.json: ${units.length} units, ${(fs.statSync(path.join(HERE, 'intro.json')).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read('intro.json')).length / 1e3).toFixed(0)} kB`);
 fs.rmSync(dir, { recursive: true, force: true });
