@@ -1,6 +1,6 @@
 # What stays from one day to the next
 
-Everything is on disk. `storage.mjs status FOLDER` says how things stand: places, what is printed, what is not and what it costs. The commands here work alone and in any order. None of them says what to do first: that is up to you and the person.
+Everything is on disk. `storage.mjs status FOLDER` says how things stand: places, what is printed, what is not and what it costs. `status FOLDER "Tape"` says where one thing goes, and what must be printed before it can lie there. The commands here work alone and in any order. None of them says what to do first: that is up to you and the person.
 
 ## Rooms
 
@@ -12,7 +12,7 @@ The person decides what belongs in a room. If something clearly does not (toy br
 
 ## Places that are not drawers
 
-`place FOLDER "Hall cupboard, top" "cabinet shelf"`, then `put FOLDER "Webcam" "Hall cupboard, top"` for where it is now, with `--stays` if that is a good home. What stays is not planned, but the page and `status` find it. Its size is not needed. After `--stays` for a thing that had a place in the plan, run `plan`.
+`place FOLDER "Hall cupboard, top" "cabinet shelf"`, then `put FOLDER "Webcam" "Hall cupboard, top"` for where it is now, with `--stays` if that is a good home. What stays is not planned, but the page and `status` find it. `put` takes things that are not in the list, too. Their size is not needed. After `--stays` for a thing that had a place in the plan, run `plan`.
 
 ## Printed
 
@@ -26,7 +26,7 @@ The person decides what belongs in a room. If something clearly does not (toy br
 
 ## More, fewer, new, gone
 
-`add FOLDER "Marker | +6" "Old cable | gone" "Tape | -2" "Glue gun | 1 | 180x150x40 | Glue | rarely"`. For something new: name, number, length x width x height, group, words (`round loose soft often rarely sharp battery magnet heavy`). Many lines: `--file new.txt`. It only shows what would happen; `--yes` does it.
+`add FOLDER "Marker | +6" "Old cable | gone" "Tape | -2" "Glue gun | 1 | 180x150x40 | Glue | rarely"`. For something new: name, number, length x width x height, group, words (`round loose soft often rarely sharp battery magnet heavy`; `round` also for rolls and discs lying flat). Many lines: `--file new.txt`. It only shows what would happen; `--yes` does it.
 
 It looks for a free compartment or lane, a bigger bin in the same drawer, room in the drawer of the group, a free drawer, and only then for a new drawer or cabinet. A cabinet for a few things is seldom worth it. Ask whether a shelf or a box will do.
 
