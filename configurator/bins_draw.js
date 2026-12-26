@@ -18,7 +18,10 @@ function cut(q) {
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const add = q => q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+// what stands in a wrench bin: rails, steps with their label ledges, low walls. Marks and pads are not drawn
+const stands = { mark: () => '', pad: () => '', wall: q => q[1].slice(1).map((b, i) => rect('comb', Math.min(q[1][i][0], b[0]), Math.min(q[1][i][1], b[1]) - q[2] / 2, Math.max(q[1][i][0], b[0]), Math.max(q[1][i][1], b[1]) + q[2] / 2)).join(''),
+  steps: q => q[1].map(([x0, x1, y]) => rect('comb', x0, y - q[3] - q[4], x1, y)).join(''), rail: q => add(['comb', ...q.slice(1)]) };
+const add = q => stands[q[0]] ? stands[q[0]](q) : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);
