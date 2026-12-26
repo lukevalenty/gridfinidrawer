@@ -130,9 +130,18 @@ def seen(at, room, H, mp, z):
         out.append(round(hit / n, 2))
     return dict(above=out[0], from30=out[1], from50=out[2])
 
+def fence_of(way, rest, high, leave):
+    """how high a thing has to rise before nothing holds it any more on one side. way(up, go): how far it gets there, lifted by up, at most go; rest: the same where it lies.
+    Its place can be roomy, or its floor slope: then it goes some way without being out. So that way counts from the wall it meets when it is lifted by 1 to 3, just off its floor"""
+    if rest >= 400: return 0
+    inner = max([rest] + [v for v in (way(up, leave) for up in (1., 2., 3.)) if v < leave]); go = min(leave, inner + 8) if leave > rest else rest + 8
+    for up in np.arange(1, high + 25, 1.):
+        if way(up, go) >= go: return up
+    return 99.
+
 def run(folder):
     t0 = time.time(); c = load(folder); b = c['bin_solid'] = c['solid']; w, d = c['squares']; sq = w * d; fl = c.get('floor', 5.8); T = c['things']; bb = b.bounding_box(); R = dict(name=c['name'], squares=[w, d], bin_high=r1(bb[5]))
-    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4) / 7 - .001)      # a drawer of u units is 7 u + 4 mm high inside, less the grid; bins of u units fit
+    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4.5) / 7 - .01)      # the bottom of the drawer above is at 7 u + 5.4 over the foot of a bin; 0.9 of air stays
     R['print'] = printing(b if c['text'] is None else b + c['text'], sq); R['foot_error'] = foot(b, sq); R['edges'] = edges(b, w, d, fl)
     mp = Map((-14, -14, 42 * w + 14, 42 * d + 14), .8); HB = mp.top(b, 0, bb[5]); HB[HB < 0] = -4                      # around the bin: the next bins may be as high as this one
     edge = np.full(HB.shape, True); e = int(14 / .8); edge[e:-e, e:-e] = False; near = HB.copy(); near[edge] = bb[5]
@@ -152,12 +161,8 @@ def run(folder):
             ways = dict(left=(-1, 0, 0), right=(1, 0, 0), front=(0, -1, 0), back=(0, 1, 0)); e = [x[3] - x[0], x[3] - x[0], x[4] - x[1], x[4] - x[1]]; tr = {n: free(s, b, v, 400, min(10, .6 * w_)) for (n, v), w_ in zip(ways.items(), e)}; room = lambda a, k: max(free(s.translate((0, 0, u)), b, ways[a], 8) + free(s.translate((0, 0, u)), b, ways[k], 8) for u in (0, .5, 1) if hits(s.translate((0, 0, u)), b) < .05 or u == 0)      # room: also a little lifted, because a round thing in a cradle always sits tight at its lowest point
             q['room_x'], q['room_y'] = r1(room('left', 'right'), 2), r1(room('front', 'back'), 2); q['play_x'] = r1(tr['left'] + tr['right'], 2); q['play_y'] = r1(tr['front'] + tr['back'], 2)
             # how high it has to rise before nothing in the bin stops it any more, for each way
-            def fence(n):
-                go = tr[n] + 8
-                if tr[n] >= 400: return 0
-                for up in np.arange(1, x[5] - x[2] + 25, 1.):
-                    if free(s.translate((0, 0, up)), b, ways[n], go, 2) >= go: return up
-                return 99.
+            leave = dict(left=x[3] + 1, right=bb[3] - x[0] + 1, front=x[4] + 1, back=bb[4] - x[1] + 1)      # so far until it is beside the bin
+            def fence(n): return fence_of(lambda up, go: free(s.translate((0, 0, up)), b, ways[n], go, 2), tr[n], x[5] - x[2], leave[n])
             F = {n: fence(n) for n in ways}; q['fence'] = {k: r1(v, 0) for k, v in F.items()}; q['leaves_at_m_s'] = r1(math.sqrt(2 * G * min(F['front'], F['back']) / 1000), 2)
             q['lean_deg'] = r1(math.degrees(math.atan(max(min(q['play_x'], q['play_y'], 30), 0) / max(4, min(bb[5], x[5]) - x[2]))), 1) if x[5] - x[2] > 1.3 * min(x[3] - x[0], x[4] - x[1]) else None
         out = np.asarray(t['out'], float); lift = [up for up in (1, 2, 4, 7, 11, 16, 23, 32, 45, 60) if up < bb[5] - x[2] + 3 and hits(s.translate(tuple(out * up)), others) > .5]; q['blocked_when_lifted_mm'] = lift[:4]
