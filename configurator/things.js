@@ -8,7 +8,7 @@ const node = typeof module !== 'undefined' && module.exports, Bins = node ? requ
 const MOST = 14, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), find = (P, k) => { const i = P.findIndex(x => x[0] === k); return i < 0 ? undefined : P[i][1]; };      // MOST: squares of a drawer of your own; MANY: bins in one drawer
 // ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list. COMMON never grows: links of version 1 count KEYS from its end. An answer for all kinds goes to the end of each list in KEYS
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
-const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour'], parts: ['nx', 'ny', 'round', 'ledge', 'pour', 'waves', 'sample'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
+const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour'], parts: ['nx', 'ny', 'round', 'ledge', 'pour', 'waves', 'sample', 'thread', 'sizes', 'rise'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
   upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way'], trace: ['shapes', 'fingers'] };
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace'];
@@ -128,7 +128,7 @@ const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[
 const fewest = (q, dr, style) => { const m = Bins.least(q[0], Object.fromEntries(q[6]), tall(q, dr), [MOST, MOST], dr && dr.fixed && style === 'click' ? 'raised' : style, !(dr && dr.fixed) && find(q[6], 'lip') > 0); return m && (q[5] % 2 ? [m[1], m[0]] : m); };
 
 // the click-in labels of a loose bin, as in the model: [[middle, lower edge, width, text], ...]
-function spots(q) { const b = own(q), P = L.answers(q[0], q[6], 'click', b.lip); if (!L.clicks(q[0], 'click', b.lip)) return []; const p = L.plan(q[0], P, L.room(b.w, b.d), b.u > 0 ? b.u * 7 - Bins.FLOOR : L.kind_h(q[0])); return p[0] >= 9 ? L.spots(q[0], p, b.w, b.d).filter(s => s[2] > 0) : []; }
+function spots(q) { const b = own(q), P = L.answers(q[0], q[6], 'click', b.lip); if (!L.clicks(q[0], 'click', b.lip)) return []; const p = L.plan(q[0], P, L.room(b.w, b.d), b.u > 0 ? b.u * 7 - Bins.FLOOR : L.kind_h(q[0], P)); return p[0] >= 9 ? L.spots(q[0], p, b.w, b.d).filter(s => s[2] > 0) : []; }
 // is there any word on it (texts of its plan, sizes too, or on its front)?
 const worded = q => !!(own(q).front.trim() || look(q, null, 'color').plan[3].some(t => String(t[5]).trim()));
 // ---- for printing: equal loose bins, however they stand. Ls: [[drawer, its bins]] => [{ q, first: [drawer, number], n, per: { drawer: how many } }]

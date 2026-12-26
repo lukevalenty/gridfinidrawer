@@ -81,15 +81,15 @@ module bn_tub(c, z, rc, S, swell, T) { n = is_undef($bn_quick) ? 9 : 4; Z = conc
 // Waves: ridges from the back to the front, over the floor and up the front slope; they fade out before the rim and beside the other sides. One solid, made of points: rows t from the floor's edge (0) to the rim (1)
 function bn_bowl_z(d, g, H, r0) = let (r = min(r0, 0.65 * g, 0.65 * H), a = atan2(H - r, g) + asin(min(1, r / norm([g, H - r]))), s = r * sin(a)) d < s ? r - sqrt(max(0, r * r - d * d)) : r * (1 - cos(a)) + (d - s) * tan(a);
 module bn_shell(c, z, g, r, wave, gap, T) { H = T - z; quick = !is_undef($bn_quick); x0 = c[0] + g[0]; x1 = c[2] - g[2]; y0 = c[1] + g[1]; y1 = c[3] - g[3]; xm = (c[0] + c[2]) / 2;
-    na = quick ? 4 : 10; w = x1 - x0; nx = wave > 0 ? max(2, ceil(w / gap * (quick ? 4 : 8))) : 2; R = concat([0.02], [for (i = [1 : (quick ? 5 : 12)]) 0.02 + 0.98 * pow(i / (quick ? 5 : 12), 1.15)]);
-    X = [for (i = [0 : nx]) x0 + w * i / nx];
+    na = quick ? 4 : 10; w = x1 - x0; nr = floor((w / 2 + bn_wave_wide / 2) / gap); nj = quick ? 1 : 4; R = concat([0.02], [for (i = [1 : (quick ? 5 : 12)]) 0.02 + 0.98 * pow(i / (quick ? 5 : 12), 1.15)]);
+    X = wave > 0 ? concat([x0], [for (i = [-nr : nr], j = [-nj : nj]) let (x = xm + i * gap + j * bn_wave_wide / 2 / nj) if (x > x0 + 0.05 && x < x1 - 0.05) x], [x1]) : [x0, xm, x1]; nx = len(X) - 1;
     // the way round: [point of the floor's edge, reach to the side, reach to front or back]; front from left to right, corner, back from right to left, corner
     function pw(v) = v <= 0.0001 ? 0 : pow(v, 2 / 3);
     E = concat([for (x = X) [x, y0, 0, -g[1]]], [for (i = [1 : na]) let (a = 90 * i / na) [x1, y0, g[2] * pw(sin(a)), -g[1] * pw(cos(a))]],
         [for (i = [0 : na - 1]) let (a = 90 * i / na) [x1, y1, g[2] * pw(cos(a)), g[3] * pw(sin(a))]], [for (i = [nx : -1 : 0]) [X[i], y1, 0, g[3]]],
         [for (i = [1 : na]) let (a = 90 * i / na) [x0, y1, -g[0] * pw(sin(a)), g[3] * pw(cos(a))]], [for (i = [0 : na - 1]) let (a = 90 * i / na) [x0, y0, -g[0] * pw(cos(a)), -g[1] * pw(sin(a))]]);
     k = len(E); m = len(R);
-    function up(x, front, t) = wave <= 0 ? 0 : let (e = min(1, max(0, min(x - x0, x1 - x) + 0.5) / 2.5), f = front ? min(1, (1 - t) / 0.15) : max(0, 1 - t / 0.35)) wave * e * f * (1 + cos(360 * (x - xm) / gap)) / 2;
+    function up(x, front, t) = wave <= 0 ? 0 : let (e = min(1, max(0, min(x - x0, x1 - x) + 0.5) / 2.5), f = front ? min(1, (1 - t) / 0.15) : max(0, 1 - t / 0.35)) wave * e * f * (1 + cos(360 * min(0.5, abs((x - xm) / gap - round((x - xm) / gap)) * gap / bn_wave_wide))) / 2;
     pts = concat([for (t = R, e = E) let (l = norm([e[2], e[3]])) [e[0] + t * e[2], e[1] + t * e[3], t > 0.999 ? T : min(T - 0.01 * (1 - t), z + bn_bowl_z(t * l, l, H, r) + (abs(e[2]) < 0.01 ? up(e[0], e[3] < 0, t) : 0))]], [for (e = E) [e[0] + e[2], e[1] + e[3], T + 1]]);
     b0 = nx + na + na + 1;      // where the back begins (its right end)
     polyhedron(pts, concat([for (j = [0 : m - 1], i = [0 : k - 1]) let (p = j * k + i, q = j * k + (i + 1) % k) each [[p, p + k, q], [q, p + k, q + k]]],
@@ -103,7 +103,19 @@ module bn_spout(x, y, a, half, deep, T) { n = is_undef($bn_quick) ? 40 : 8; u = 
     dip(0); difference() { dip(bn_soft); translate([0, 0, T - 9]) linear_extrude(12) difference() { corner(bn_wall - bn_soft, bn_r - bn_soft); corner(bn_soft, 8 + bn_soft); } } }
 // everything over the floor goes, up to the outline and beyond; the floor's own edge is broken
 module bn_clear(b, r, T) { bn_flat(bn_in(b, -1), r, 0, T + 1); difference() { bn_flat(bn_in(b, -1), r, -bn_soft, bn_soft + bn_e); hull() { bn_flat(b, r, -bn_soft - bn_e); bn_flat(bn_in(b, bn_soft), r - bn_soft, bn_e); } } }
-module bn_cut(q, T) { k = q[0]; if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "shell") bn_shell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T);
+// a lying screw: a groove with upright sides, a bit deeper than half the shaft (it cannot climb out when the drawer is shut), the hole for its head, and a mark every 5 mm from under the head, every second one longer
+module bn_lie_cut(x, y, top, d, L, head, hh, room) { w = d + 0.4; g = d / 2 + 0.3; hw = head + 0.4; hd = 0.3 + head / 2 + room; x1 = x + w / 2 + 0.7;
+    module bed(w, l, y0, z) translate([0, y0, 0]) { translate([-w / 2, 0, -z]) cube([w, l, z]); hull() { translate([-w / 2, 0, -0.3]) cube([w, l, 0.1]); translate([-w / 2 - 0.4, -0.4, 0.1]) cube([w + 0.8, l + 0.8, 9]); } }
+    translate([x, y, top]) { bed(w, L + 0.7, -0.1, g); bed(hw, hh + 0.6, -hh - 0.6, hd); }
+    for (i = [1 : 1 : floor(L / 5 + 0.01)]) translate([x - w / 2 - 0.7 - (i % 2 == 0 ? 2.2 : 1.3), y + 5 * i - 0.3, top - 0.4]) cube([i % 2 == 0 ? 2.2 : 1.3, 0.6, 1]); }
+// a finger hold under the front of a ledge: its roof at 45 degrees; under it the back of the bowl goes on, so that nothing stays there
+module bn_hold(x, y, Z, half) for (p = [[[y - 1.4, Z - 0.5], [y - 1.4, Z - 1.2], [y + 1.8, Z - 4.4], [y - 4.8, Z - 9.3], [y - 7, Z - 9.3], [y - 7, Z - 0.5]], [[y - 7, Z + 1], [y + 0.1, Z + 1], [y - 1.4, Z - 0.5], [y - 7, Z - 0.5]]])
+    hull() for (e = [0, 1.2]) translate([x - half - e, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * (half + e)) offset(delta = -0.4 * e) polygon(p);
+// the ledges of a bowl are lower than its rim: everything free over them, l from the back wall and e from the right wall; the rim comes down to them at 45 degrees
+module bn_low(c, r, e, l, z, T) { module free(i) { translate([c[0] - i, 0, 0]) rotate([90, 0, 90]) linear_extrude(c[2] - c[0] + 2 * i) polygon([[c[3] - l + 1, z - 1], [c[3] + i, z - 1], [c[3] + i, T + 1], [c[3] - l - T - 1 + z, T + 1]]);
+        if (e > 0) translate([0, c[3] + i, 0]) rotate([90, 0, 0]) linear_extrude(c[3] - c[1] + 2 * i) polygon([[c[2] - e + 1, z - 1], [c[2] + i, z - 1], [c[2] + i, T + 1], [c[2] - e - T - 1 + z, T + 1]]); }
+    intersection() { bn_flat(c, r, z, T + 1); free(0); } intersection() { bn_mouth(T) polygon(bn_rect(c, r)); free(1); } }
+module bn_cut(q, T) { k = q[0]; if (k == "low") bn_low(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hold") bn_hold(q[1], q[2], q[3], q[4]); else if (k == "lie") bn_lie_cut(q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]); else if (k == "stand") bn_hole(["hole", q[1], q[2], q[3] + 0.4, q[4], 0], q[5]); if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "shell") bn_shell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
@@ -163,7 +175,7 @@ module bn_spot_cut(kind) { w = lbl_w() + 2 * fit; h = 14.5;
 module bn_spot_add() for (s = [-1, 1]) translate([s * lbl_ridge_x(), 0, -eps]) lbl_ridge(lbl_ridge_len(), label_detent + eps, lbl_detent_y);
 
 // u: height in units of 7 mm, 0: as low as the things allow. lip: another bin can stand on it
-function bn_bin_plan(kind, P, w, d, u) = let (h = u > 0 ? u * 7 - bn_floor : bn_kind_h(kind)) bn_plan(kind, P, bn_room(w, d), h);
+function bn_bin_plan(kind, P, w, d, u) = let (h = u > 0 ? u * 7 - bn_floor : bn_kind_h(kind, P)) bn_plan(kind, P, bn_room(w, d), h);
 // style "click": the ledge has a holder for the drawers' labels. what: "all", "body" (without raised or colored words), "words", "labels" (the plates, flat for printing)
 module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all", front = "") {
     P = bn_answers(kind, P0, style, lip); L0 = bn_bin_plan(kind, P, w, d, u); T = L0[0]; O = bn_out(w, d); H = T + bn_floor; full = lip ? 7 * ceil((H - 0.01) / 7) : H; S = bn_clicks(kind, style, lip) && T >= 9 ? [for (q = bn_spots(kind, L0, w, d)) if (q[2] > 0) q] : [];

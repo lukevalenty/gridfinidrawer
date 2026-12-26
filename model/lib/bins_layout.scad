@@ -15,10 +15,12 @@
 //             ["band", [4 points], z, fillet]           a trough to reach under things
 //             ["roll", x0, x1, y, z of the axis, d]     a cradle, axis from left to right
 //             ["poly", points, z]
+//             ["low", box, corner radius, right, back, z]                 everything free from z up along the right side and along the back
+//             ["hold", middle x, front of the ledge y, its top z, half width]   a finger hold under the front of a ledge
 //             ["dip", "x" or "y", from, to, middle, half, low z]    a soft dip in all walls it runs through ("x": it runs along x)
 //             ["tub", box, z, corner, [left, front, right, back], swell]   a compartment whose sides all slope: small things come to its middle. A side: [how far it reaches in, height it has for it, degrees at its foot];
 //                                                       height 0: straight up at those degrees, else a curve that starts at them. swell: how much rounder its corners get further down. z below 0: it goes down into the foot
-//             ["shell", box, z, [left, front, right, back], round, waves, apart]     a bowl: how far each side reaches in; round: radius where floor and sides meet; waves: height of the soft waves that run
+//             ["shell", box, z, [left, front, right, back], round, waves, apart]     a bowl: how far each side reaches in; round: radius where floor and sides meet; waves: height of the ridges that run
 //                                                       from the floor up the front, so many mm apart (0: smooth). z below 0: it goes down into the foot
 //             ["spout", x, y, turn, half, depth]        the rim is lower at a corner of the bin, to pour. x, y: the corner of the compartment; turn: where it looks
 //             ["clear", box, corner]                    no walls: only what stands on the floor. box: the bin's outline
@@ -33,8 +35,8 @@
 //   warnings  ["wide" | "deep" | "high" | "count", what it needs, what there is]
 bn_kinds = concat(["plain", "parts", "lanes", "tools", "wrenches", "knives", "hexkeys", "grooves", "sizes", "rounds", "upright", "rolls", "trace"]);      // only ever add at the end
 function bn_defaults(kind) =
-    kind == "plain" ? [["nx", 1], ["ny", 1], ["xs", []], ["ys", []], ["join", []], ["curve", 14], ["strip", 8], ["ledge", 0], ["pour", 0]] :
-    kind == "parts" ? [["nx", 2], ["ny", 2], ["round", 14], ["strip", 8], ["ledge", 0], ["pour", 1], ["waves", 1], ["sample", 0]] :
+    kind == "plain" ? [["nx", 1], ["ny", 1], ["xs", []], ["ys", []], ["join", []], ["curve", 14], ["strip", 8], ["ledge", 0], ["pour", 0], ["thread", 0], ["sizes", []], ["sample", 0], ["rise", 0]] :
+    kind == "parts" ? [["nx", 2], ["ny", 2], ["round", 14], ["strip", 8], ["ledge", 0], ["pour", 1], ["waves", 1], ["sample", 0], ["thread", 0], ["sizes", []], ["rise", 0]] :
     // [name, how many, length, width, height of the first, more for each one on top]
     kind == "lanes" ? [["items", [["Knives", 6, 230, 22, 10, 4], ["Forks", 6, 205, 28, 18, 5], ["Spoons", 6, 205, 45, 22, 5]]], ["dip", 1]] :
     kind == "tools" ? [["count", 5], ["handle", 34], ["length", 220], ["shortest", 180], ["shaft", 10], ["way", "round"], ["high", 52], ["light", 1]] :
@@ -59,7 +61,11 @@ function bn_sum(L, n, i = 0) = i >= n ? 0 : L[i] + bn_sum(L, n, i + 1);      // 
 function bn_most(L) = len(L) == 0 ? 0 : max(L);
 function bn_clamp(v, a, b) = max(a, min(b, v));
 bn_finger = 24;                         // a compartment smaller than this is no good for fingers
-function bn_label(P, kind, i) = let (L = bn_get(kind, P, "labels")) i < len(L) ? L[i] : "";
+function bn_label(P, kind, i) = let (L = bn_get(kind, P, "labels")) i < len(L) && L[i] != "" ? L[i] : kind == "plain" || kind == "parts" ? bn_thread_word(P, i) : "";
+// Screws of one thread in a plain bin ("thread" in mm): a place for each length, then nuts, then washers. The words follow
+bn_usual = [[2, [4, 5, 6, 8, 10, 12]], [2.5, [4, 5, 6, 8, 10, 12]], [3, [6, 8, 10, 12, 16, 20]], [4, [8, 10, 12, 16, 20, 25]], [5, [8, 10, 12, 16, 20, 25]], [6, [10, 12, 16, 20, 25, 30]], [8, [10, 12, 16, 20, 25, 30]]];
+function bn_lengths(P) = let (d = bn_get("plain", P, "thread"), L = bn_get("plain", P, "sizes")) d <= 0 ? [] : len(L) > 0 ? L : [for (q = bn_usual) if (q[0] == d) q[1]][0];
+function bn_thread_word(P, i) = let (d = bn_get("plain", P, "thread"), L = bn_lengths(P), n = len(L)) d <= 0 || i > n + 1 ? "" : i < n ? str("M", d, "x", L[i]) : i == n ? str("M", d, " nuts") : str("M", d, " washers");
 function bn_text_w(t) = 2.75 * len(t) + 1.2;                                 // least width for a size on a label ledge
 function bn_up(v) = ceil(v / 0.2 - 0.01) * 0.2;                              // whole layers
 bn_wall = 1.2;
@@ -81,6 +87,25 @@ bn_sink_side = 5;                       // its sides start this far in, at 45 de
 function bn_sinks(c, B) = bn_loose(B) && floor(c[0] / bn_gu) == floor((c[2] - 0.01) / bn_gu) && floor(c[1] / bn_gu) == floor((c[3] - 0.01) / bn_gu) && c[2] - c[0] >= 18 && c[3] - c[1] >= 24;
 // A ledge only where there are words on it, where one was asked for, or a click-in label goes; not where the opening would get too small for fingers
 function bn_ledge_of(P, kind, B, c, h, i) = let (s = bn_get(kind, P, "strip"), y = c[3] - c[1]) s <= 0 || h < s - 1 || y < s + 22 ? 0 : bn_label(P, kind, i) != "" || bn_get(kind, P, "ledge") > 0 || s > 12 && c[3] > B[3] - 1 ? s : 0;
+// With a stacking rim the words, ledges and dividing walls stay 1.0 under it: the feet of the bin above come down to 0.35 under it, raised words are 0.4 high
+function bn_under_lip(P, kind, h) = bn_get(kind, P, "lip") <= 0 ? h : min(h, 7 * ceil((h + bn_floor - 0.01) / 7) - bn_floor - 1);
+// ---- one screw to look at (made for plain bins and bowls alike). It can stand in a hole, or lie in a groove with a mark every 5 mm.
+// thread, the widest usual head (a hexagon, over its corners), the highest usual head (a socket head)
+bn_heads = [[2, 4.4, 2], [2.5, 5.5, 2.5], [3, 6.1, 3], [4, 7.8, 4], [5, 9, 5], [6, 11.1, 6], [8, 14.4, 8]];
+function bn_head(d) = let (F = [for (q = bn_heads) if (q[0] == d) q]) len(F) > 0 ? F[0] : [0, 0, 0];
+function bn_show_down(d) = bn_head(d)[2] + 0.2;                       // the ledge stays this far under the rim: a standing or lying screw then does not reach over it
+function bn_lie_w(d) = bn_head(d)[1] + 1.9;                           // how wide the ledge for a lying screw is
+function bn_lie_l(d, L) = L + bn_head(d)[2] + 1.2 + 2.6;              // how much length it needs: in front 1.8 of wall for the round corner of the bin, behind 0.8
+function bn_lie_t(d) = bn_head(d)[1] / 2 + 3.1;                       // how thick that ledge has to be
+// A lying screw along a wall on its right. x: that wall, y: the front end of the ledge, top: the ledge's surface. The head is in front, over a hole that is 2 deeper than it: press the head, and the tail comes up.
+// (A screw shorter than 2.5 times its thread would tip by itself: its head lies on the ground of the hole.) ["lie", middle of the shaft x, where the shaft starts y, top, d, L, head, its height, room under the head]
+function bn_lie(x, y, top, d, L) = ["lie", x - bn_head(d)[1] / 2 - 0.5, y + 1.8 + bn_head(d)[2] + 0.6, top, d, L, bn_head(d)[1], bn_head(d)[2], L >= 2.5 * d ? 2 : 0.2];
+// A standing screw in the corner of two walls. x: the left wall, y: the back wall. low: how deep it can go. ["stand", x, y, d, bottom, top]
+function bn_stand(x, y, top, d, low) = let (a = bn_head(d)[1] / 2 + 0.4) ["stand", x + a, y - a, d, low, top];
+function bn_stand_w(d) = bn_head(d)[1] + 1.2;
+// the thread in a word like M3, M4x10 or M5 x 20, or 0
+function bn_word_is(t, a, i = 0) = i >= len(a) || i < len(t) && t[i] == a[i] && bn_word_is(t, a, i + 1);
+function bn_word_thread(t) = bn_most([for (q = bn_heads) let (a = str("M", q[0]), n = len(a)) if (bn_word_is(t, a) && (len(t) == n || t[n] == "x" || bn_word_is(t, str(a, " x")))) q[0]]);
 // The sides of a compartment. Nothing flatter than 30 degrees but the floor itself: no wide terraces that hold a washer. Under a ledge the floor rises, so that nothing stays there
 function bn_plan_cells(kind, P, B, h) = let (C = bn_cells(kind, P, B, h), n = len(C), flat = bn_get(kind, P, "light") > 0, r = bn_get(kind, P, "curve"), pour = bn_get(kind, P, "pour") > 0 && bn_get(kind, P, "lip") <= 0 && bn_loose(B) && h >= 12,
         L = [for (i = [0 : n - 1]) bn_ledge_of(P, kind, B, C[i], h, i)], small = min([for (c = C) min(c[2] - c[0], c[3] - c[1])]))
@@ -96,19 +121,32 @@ function bn_plan_cells(kind, P, B, h) = let (C = bn_cells(kind, P, B, h), n = le
 
 // ---------------------------------------------------------------- bowls. One finger pulls a thing over the floor and up the long front slope to the rim, where the thumb waits. The floor is round from front to back
 // and has soft waves from back to front: a washer never lies flat, so a nail gets under it. Words stand on a solid ledge at the back: nothing can hide under it.
-bn_wave = 0.8; bn_wave_gap = 4;         // height: whole layers
-bn_threads = [["M2", 2], ["M2.5", 2.5], ["M3", 3], ["M4", 4], ["M5", 5], ["M6", 6]];
-function bn_starts(t, k, i = 0) = i >= len(k) || (i < len(t) && t[i] == k[i] && bn_starts(t, k, i + 1));
-// "M3", "M3x10", "M3 x 10": 3. All other words, also "M3 nuts": 0
-function bn_thread(t) = bn_most([for (q = bn_threads) let (n = len(q[0])) if (bn_starts(t, q[0]) && (len(t) == n || t[n] == "x" || bn_starts(t, str(q[0], " x")))) q[1]]);
-function bn_plan_bowls(P, B, h) = let (kind = "parts", C = bn_cells(kind, P, B, h), n = len(C), s = bn_get(kind, P, "strip"), r = bn_clamp(bn_get(kind, P, "round"), 4, 30), wave = bn_get(kind, P, "waves") > 0 ? bn_wave : 0, pour = bn_get(kind, P, "pour") > 0 && bn_get(kind, P, "lip") <= 0 && bn_loose(B) && h >= 12,
-        L = [for (i = [0 : n - 1]) bn_ledge_of(P, kind, B, C[i], h, i)], M = [for (i = [0 : n - 1]) L[i] > 0 && bn_get(kind, P, "sample") > 0 && h >= 10 && C[i][2] - C[i][0] >= 24 ? bn_thread(bn_label(P, kind, i)) : 0], small = min([for (c = C) min(c[2] - c[0], c[3] - c[1])]))
-    [h, concat([for (i = [0 : n - 1]) let (c = C[i], x = c[2] - c[0], y = c[3] - c[1] - L[i], low = bn_sinks(c, B), z = low ? -bn_sink : 0, H = h - z, a = low ? 7 : 3, gx = bn_clamp(0.74 * r, a, min(x / 2 - 3, H)), gf = bn_clamp(1.23 * r, a, min(0.53 * y, 1.15 * H)), gb = bn_clamp(0.8 * r, a, min(0.36 * y, H)))
-                ["shell", [c[0], c[1], c[2], c[3] - L[i]], z, [gx, gf, gx, gb], min(0.56 * r, 0.65 * H), wave, bn_wave_gap]],
-            [for (i = [0 : n - 1]) if (M[i] > 0) ["hole", C[i][0] + 5, C[i][3] - s / 2, M[i] + 0.4, max(0.4, h - 16), 0]],
-            pour ? [for (i = [0 : n - 1], q = [[0, 1, 225], [2, 1, 315], [2, 3, 45], [0, 3, 135]]) if (abs(C[i][q[0]] - B[q[0]]) < 0.1 && abs(C[i][q[1]] - B[q[1]]) < 0.1 && (q[1] == 1 || L[i] == 0)) ["spout", C[i][q[0]], C[i][q[1]], q[2], 10, 4]] : []),
-        [], [for (i = [0 : n - 1]) if (L[i] > 0) let (m = M[i] > 0 ? 8 : 0) [(C[i][0] + C[i][2] + m) / 2, C[i][3] - s / 2, h, C[i][2] - C[i][0] - 3 - m, s - 3, bn_label(P, kind, i), 0, i]],
+bn_wave = 1.2; bn_wave_wide = 2; bn_wave_gap = 4;         // height: whole layers. Every flat ring from 5 mm across (M2 washers) lies on one of them, or on two, never on the floor between them
+// The bowls are cut out of the full block: the ledge for the words behind them, and the one for a lying screw on their right, just stay there.
+// the length in words like M3x12 or M4 x 16, or 0
+function bn_digit(c) = let (D = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], F = [for (i = [0 : 9]) if (D[i] == c) i]) len(F) > 0 ? F[0] : -1;
+function bn_number(t, i, v = 0) = i >= len(t) || bn_digit(t[i]) < 0 ? v : bn_number(t, i + 1, 10 * v + bn_digit(t[i]));
+function bn_word_length(t) = let (d = bn_word_thread(t), a = str("M", d), n = len(a)) d <= 0 || len(t) < n + 2 ? 0 : t[n] == "x" ? bn_number(t, n + (t[n + 1] == " " ? 2 : 1)) : bn_number(t, n + 2 + (len(t) > n + 2 && t[n + 2] == " " ? 1 : 0));
+// what bowl i shows: [thread, length or 0]
+function bn_bowl_shows(P, i) = bn_get("parts", P, "sample") <= 0 ? [0, 0] : let (t = bn_label(P, "parts", i)) [bn_word_thread(t), bn_word_length(t)];
+function bn_plan_bowls(P, B, h0) = let (kind = "parts", lip = bn_get(kind, P, "lip") > 0, h = bn_under_lip(P, kind, bn_get(kind, P, "rise") > 0 && !lip && bn_loose(B) ? h0 + 4.4 : h0), C = bn_cells(kind, P, B, h), n = len(C), s = bn_get(kind, P, "strip"), r = bn_clamp(bn_get(kind, P, "round"), 4, 30), wave = bn_get(kind, P, "waves") > 0 ? bn_wave : 0,
+        K = [for (i = [0 : n - 1]) bn_ledge_of(P, kind, B, C[i], h, i)], Q = [for (i = [0 : n - 1]) let (q = bn_bowl_shows(P, i)) K[i] > 0 && q[0] > 0 && h >= bn_show_down(q[0]) + 5 ? q : [0, 0]],
+        down = bn_most([for (q = Q) if (q[0] > 0) bn_show_down(q[0])]), Z = h - down,                                    // all ledges of a bin are equally high: so low that no screw's head comes over the rim
+        low_at = [for (c = C) bn_sinks(c, B) ? -bn_sink : 0.4],                                                            // how deep a standing screw may go (1 further in, the foot has room for thin ones)
+        E = [for (i = [0 : n - 1]) let (q = Q[i], c = C[i]) q[0] > 0 && q[1] > 0 && c[2] - c[0] - bn_lie_w(q[0]) >= 24 && c[3] - c[1] >= bn_lie_l(q[0], q[1]) && Z >= bn_lie_t(q[0]) - 1 ? bn_lie_w(q[0]) + 0.3 : 0],
+        G = [for (i = [0 : n - 1]) let (q = Q[i]) q[0] > 0 && C[i][2] - C[i][0] - E[i] - bn_stand_w(q[0]) >= 20 && C[i][3] - C[i][1] >= max(K[i], bn_stand_w(q[0])) + 21 && (q[1] == 0 || Z - q[1] - 0.3 >= low_at[i]) ? bn_stand_w(q[0]) + (q[0] < 4 ? 1 : 0) : 0],
+        L = [for (i = [0 : n - 1]) K[i] > 0 ? max(K[i], G[i]) : 0],
+        small = min([for (c = C) min(c[2] - c[0], c[3] - c[1])]), pour = n == 1 && bn_get(kind, P, "pour") > 0 && !lip && bn_loose(B) && h >= 12)
+    [h, concat([for (i = [0 : n - 1]) let (c = C[i], x = c[2] - c[0] - E[i], y = c[3] - c[1] - L[i], low = bn_sinks(c, B), z = low ? -bn_sink : 0, H = h - z, a = low ? 7 : 3, gx = bn_clamp(0.74 * r, a, min(max(a, x / 2 - 8), H)), gf = bn_clamp(1.23 * r, a, min(0.53 * y, 1.15 * H)), gb = bn_clamp(0.8 * r, a, min(0.36 * y, H)))
+                each concat([["shell", [c[0], c[1], c[2] - E[i], c[3] - L[i]], z, [gx, gf, gx, gb], min(0.56 * r, 0.65 * H), wave, bn_wave_gap]],
+                    down > 0 && L[i] > 0 ? [["low", [c[0], c[1], c[2], c[3]], 3, E[i] > 0 ? E[i] + 0.2 * gx : 0, L[i] + 0.5 * gb, Z]] : [],
+                    n == 1 && L[i] > 0 && low && Z >= 7 ? [["hold", (c[0] + c[2] - E[i]) / 2, c[3] - L[i], Z, 10]] : [])],
+            [for (i = [0 : n - 1]) if (E[i] > 0) bn_lie(C[i][2] - 0.3, C[i][1], Z, Q[i][0], Q[i][1])], [for (i = [0 : n - 1]) if (G[i] > 0) bn_stand(C[i][0] + (Q[i][0] < 4 ? 1 : 0), C[i][3] - (Q[i][0] < 4 ? 1 : 0), Z, Q[i][0], Q[i][1] > 0 ? Z - Q[i][1] - 0.3 : max(low_at[i], Z - 10))],
+            pour ? [for (q = [[0, 1, 225], [2, 1, 315], [2, 3, 45], [0, 3, 135]]) if ((q[1] == 1 || L[0] == 0) && (q[0] == 0 || E[0] == 0)) ["spout", C[0][q[0]], C[0][q[1]], q[2], 10, 4]] : []),
+        [], [for (i = [0 : n - 1]) if (L[i] > 0) [(C[i][0] + G[i] + C[i][2] - E[i]) / 2, C[i][3] - L[i] / 2, Z, C[i][2] - E[i] - C[i][0] - G[i] - 3, s - 3, bn_label(P, kind, i), 0, i]],
         [], h, concat(small < bn_finger ? [["count", bn_finger, small]] : [],
+            // screws of one thread: the longest has to lie flat in its place
+            bn_get(kind, P, "thread") > 0 ? let (T = bn_lengths(P), d = bn_get(kind, P, "thread"), F = [for (i = [0 : 1 : min(n, len(T)) - 1]) let (c = C[i], v = max(c[2] - c[0] - E[i], c[3] - c[1] - L[i]) - 2 - T[i] - bn_head(d)[2]) if (v < 0) -v]) len(F) > 0 ? [["wide", B[2] - B[0] + max(F), B[2] - B[0]]] : [] : [],
             let (Y = [for (i = [0 : n - 1]) if (s > 0 && bn_label(P, kind, i) != "" && L[i] == 0) C[i][3] - C[i][1]]) len(Y) > 0 ? [["deep", s + 22, min(Y)]] : [])];
 
 // ---------------------------------------------------------------- lanes: cutlery, kitchen tools, scissors. Two short kinds share a lane, one behind the other
@@ -307,9 +345,11 @@ bn_edge = 1.5;                          // ... in an ordinary drawer
 function bn_room(w, d, fixed = 0) = let (a = bn_half + bn_wall, q = is_list(fixed) ? [for (f = fixed) f > 0 ? f : bn_wall / 2] : [a, a, a, a]) [q[0], q[1], w * bn_gu - q[2], d * bn_gu - q[3]];
 // the fewest squares that everything fits on: [width, depth]; at most mw x md. [0, 0]: it does not fit. `h`: the height there is
 function bn_ok(kind, P, w, d, h) = len([for (q = bn_plan(kind, P, bn_room(w, d, [bn_edge, bn_edge, bn_edge, bn_edge]), h)[6]) if (q[0] != "high") 1]) == 0;
-function bn_least(kind, P, h, mw = 8, md = 8) = let (F = [for (a = [1 : mw], b = [1 : md]) if (bn_ok(kind, P, a, b, h)) [a * b * 100 + 40 * abs(a - b) + (a > b ? 5 : 0), a, b]], m = len(F) > 0 ? min([for (f = F) f[0]]) : 0) len(F) > 0 ? [for (f = F) if (f[0] == m) [f[1], f[2]]][0] : [0, 0];
+// bowls that cannot all go down into the feet: two more squares are better, if that is all it takes (six: 3 x 2)
+function bn_uneven(kind, P, w, d, h) = kind != "parts" ? 0 : let (B = bn_room(w, d), C = bn_cells(kind, P, B, h), k = len([for (c = C) if (bn_sinks(c, B)) 1])) len(C) > 1 && k < len(C) ? 250 : 0;
+function bn_least(kind, P, h, mw = 8, md = 8) = let (F = [for (a = [1 : mw], b = [1 : md]) if (bn_ok(kind, P, a, b, h)) [a * b * 100 + 40 * abs(a - b) + (a > b ? 5 : 0) + bn_uneven(kind, P, a, b, h), a, b]], m = len(F) > 0 ? min([for (f = F) f[0]]) : 0) len(F) > 0 ? [for (f = F) if (f[0] == m) [f[1], f[2]]][0] : [0, 0];
 // the height a bin gets when none is asked for, over its floor
-function bn_kind_h(kind) = kind == "plain" ? 21 - bn_floor : kind == "parts" ? 19 - bn_floor : 200;
+function bn_kind_h(kind, P = []) = kind == "plain" ? 21 - bn_floor : kind == "parts" ? (bn_get(kind, P, "sample") > 0 && bn_most([for (i = [0 : 63]) bn_bowl_shows(P, i)[0]]) >= 6 ? 25.4 : 18.4) - bn_floor : 200;
 // the drawers' click-in labels on a bin's ledge: which kinds have room for one, and how deep their ledge gets
 bn_click = concat(["plain", "tools", "knives"]);       // only where there is nothing in the way behind the ledge
 bn_click_s = 13.6;                      // depth of the ledge for it
