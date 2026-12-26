@@ -18,6 +18,7 @@ function cut(q) {
   if (k === 'shell') { const b = q[1], a = q[3], r = Math.min(9, (b[2] - b[0]) / 3), m = (b[0] + b[2]) / 2, y0 = b[1] + a[1] * 0.35, y1 = b[3] - a[3] * 0.7, o = []; if (q[5] > 0) for (let i = -9; i < 9; i++) { const x = m + (i + 0.5) * q[6]; if (x > b[0] + a[0] && x < b[2] - a[2]) o.push(`<path class="line" stroke-width="0.6" d="M${n1(x)} ${n1(-y0)}V${n1(-y1)}"/>`); } return rect('hole', ...b, r) + rect('hole', b[0] + a[0] * 0.7, y0, b[2] - a[2] * 0.7, y1, 5) + o.join(''); }      // (a bowl: its floor, and the waves up to its front)
   if (k === 'clear') return rect('hole', q[1][0] + 0.8, q[1][1] + 0.8, q[1][2] - 0.8, q[1][3] - 0.8, q[2]);
   if (k === 'stand') return round('hole', q[1], q[2], q[3] + 0.4, 0);
+  if (k === 'hold') return round('hole', q[1], q[2], q[3] + 0.4, 0);
   if (k === 'lie') return rect('hole', q[1] - q[4] / 2 - 0.2, q[2], q[1] + q[4] / 2 + 0.2, q[2] + q[5] + 0.6, 0.5) + rect('hole', q[1] - q[6] / 2 - 0.2, q[2] - q[7] - 0.6, q[1] + q[6] / 2 + 0.2, q[2], 0.5);
   if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
@@ -26,8 +27,8 @@ function cut(q) {
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const late = c => c[0] === 'lie' || c[0] === 'stand';      // cut into the ledges
-const add = q => q[0] === 'side' ? rect('comb', q[3] - q[4], q[1], q[3], q[2]) : q[0] === 'block' ? rect('comb', q[1] + 0.6, q[2], q[3], q[4] - 0.6) : q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const late = c => c[0] === 'lie' || c[0] === 'stand' || c[0] === 'hold';      // cut into the ledges
+const add = q => q[0] === 'ridge' ? '' : q[0] === 'side' ? rect('comb', q[3] - q[4], q[1], q[3], q[2]) : q[0] === 'block' ? rect('comb', q[1] + 0.6, q[2], q[3], q[4] - 0.6) : q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);

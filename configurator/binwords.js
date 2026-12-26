@@ -7,7 +7,8 @@ const node = typeof module !== 'undefined' && module.exports, Bins = node ? requ
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), canon = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), get = (P, k) => Things.find(P, k), put = (P, k, v) => { const i = P.findIndex(x => x[0] === k); if (i >= 0) P[i] = [k, v]; else P.push([k, v]); };
 // [the word in the guide, kind, ready set, other names]
 const MORE = [
-  ['bin', 'plain', 'One big bin', 'empty bin, box, tray, big bin'], ['bowls', 'parts', 'Four bowls', 'bowl, small parts, parts, round bin'],
+  ['bin', 'plain', 'One big bin', 'empty bin, box, tray, big bin'], ['bowls', 'parts', 'Four bowls', 'bowl, small parts, parts, round bin, bowls for small parts'], ['six bowls', 'parts', 'Six bowls', 'six small bowls'], ['one bowl', 'parts', 'One bowl', 'one bowl to lift out and pour'],
+ 
   ['cutlery', 'lanes', 'Cutlery', 'silverware, flatware, forks, spoons, forks and spoons, knives and forks'], ['cooking tools', 'lanes', 'Cooking tools', 'utensils, kitchen tools, spatulas, cooking utensils'], ['scissors', 'lanes', 'Scissors', ''],
   ['cutlery five lanes', 'lanes', 'Cutlery, five lanes', 'cutlery with teaspoons, large cutlery'], ['kitchen knives', 'knives', 'Kitchen knives', 'knives, chef knives, knife block'], ['small knives', 'knives', 'Small knives', 'paring knives'], ['steak knives', 'knives', 'Steak knives', ''],
   ['spice jars', 'rounds', 'Spice jars, lying', 'spices, jars'], ['tea bags', 'upright', 'Tea bags', 'tea'],

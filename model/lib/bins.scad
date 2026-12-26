@@ -109,13 +109,13 @@ module bn_lie_cut(x, y, top, d, L, head, hh, room) { w = d + 0.4; g = d / 2 + 0.
     translate([x, y, top]) { bed(w, L + 0.7, -0.1, g); bed(hw, hh + 0.6, -hh - 0.6, hd); }
     for (i = [1 : 1 : floor(L / 5 + 0.01)]) translate([x - w / 2 - 0.7 - (i % 2 == 0 ? 2.2 : 1.3), y + 5 * i - 0.3, top - 0.4]) cube([i % 2 == 0 ? 2.2 : 1.3, 0.6, 1]); }
 // a finger hold under the front of a ledge: its roof at 45 degrees; under it the back of the bowl goes on, so that nothing stays there
-module bn_hold(x, y, Z, half) for (p = [[[y - 0.9, Z - 0.5], [y - 0.9, Z - 1.2], [y + 1.8, Z - 3.9], [y - 4.8, Z - 9.3], [y - 7, Z - 9.3], [y - 7, Z - 0.5]], [[y - 7, Z + 1], [y + 0.6, Z + 1], [y - 0.9, Z - 0.5], [y - 7, Z - 0.5]]])
+module bn_grip(x, y, Z, half) for (p = [[[y - 0.9, Z - 0.5], [y - 0.9, Z - 1.2], [y + 1.8, Z - 3.9], [y - 4.8, Z - 9.3], [y - 7, Z - 9.3], [y - 7, Z - 0.5]], [[y - 7, Z + 1], [y + 0.6, Z + 1], [y - 0.9, Z - 0.5], [y - 7, Z - 0.5]]])
     hull() for (e = [0, 1.2]) translate([x - half - e, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * (half + e)) offset(delta = -0.4 * e) polygon(p);
 // the ledges of a bowl are lower than its rim: everything free over them, l from the back wall and e from the right wall; the rim comes down to them at 45 degrees
 module bn_low(c, r, e, l, z, T) { module free(i) { translate([c[0] - i, 0, 0]) rotate([90, 0, 90]) linear_extrude(c[2] - c[0] + 2 * i) polygon([[c[3] - l + 1, z - 1], [c[3] + i, z - 1], [c[3] + i, T + 1], [c[3] - l - T - 1 + z, T + 1]]);
         if (e > 0) translate([0, c[3] + i, 0]) rotate([90, 0, 0]) linear_extrude(c[3] - c[1] + 2 * i) polygon([[c[2] - e + 1, z - 1], [c[2] + i, z - 1], [c[2] + i, T + 1], [c[2] - e - T - 1 + z, T + 1]]); }
     intersection() { bn_flat(c, r, z, T + 1); free(0); } intersection() { bn_mouth(T) polygon(bn_rect(c, r)); free(1); } }
-module bn_cut(q, T) { k = q[0]; if (k == "open") bn_open(q[1], q[2], q[3], q[4], q[5], T); else if (k == "low") bn_low(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hold") bn_hold(q[1], q[2], q[3], q[4]); else if (k == "lie") bn_lie_cut(q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]); else if (k == "stand") bn_hole(["hole", q[1], q[2], q[3] + 0.4, q[4], 0], q[5]); if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "shell") bn_shell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T);
+module bn_cut(q, T) { k = q[0]; if (k == "hold") { bn_hold(q[1], q[2], q[3], q[4], q[5]); let (s = bn_hold_step(q[5], q[4])) { translate([q[8], q[10] - 3, q[5] - s]) cube([q[9] - q[8], q[2] - q[10] + 3, s + 9]); if (len(q) > 11) translate([q[9], q[12], q[11]]) rotate([90, 0, 0]) linear_extrude(q[12] - q[10] + 0.01) polygon([[-0.1, -0.5], [0.5, 0.1], [-0.1, 0.1]]); } } else if (k == "open") bn_open(q[1], q[2], q[3], q[4], q[5], T); else if (k == "lie") bn_lie_cut(q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8]); else if (k == "stand") bn_hole(["hole", q[1], q[2], q[3] + 0.4, q[4], 0], q[5]); if (k == "low") bn_low(q[1], q[2], q[3], q[4], q[5], T); else if (k == "grip") bn_grip(q[1], q[2], q[3], q[4]); else if (k == "shell") bn_shell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "tub") bn_tub(q[1], q[2], q[3], q[4], q[5], T); else if (k == "spout") bn_spout(q[1], q[2], q[3], q[4], q[5], T); else if (k == "clear") bn_clear(q[1], q[2], T);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
@@ -136,7 +136,11 @@ module bn_post(x, y, d, top) translate([x, y, 0]) rotate_extrude($fn = bn_fn()) 
 module bn_block(a) hull() { translate([a[1], a[2], -9]) cube([a[3] - a[1], a[4] - a[2], 8.7 + a[5]]); translate([a[1] + 0.3, a[2] + 0.3, -9]) cube([a[3] - a[1] - 0.6, a[4] - a[2] - 0.3, 9 + a[5]]); }
 // everything free over a ledge along the back (l deep) and one along the right (e wide), from z up
 module bn_open(c, r, e, l, z, T) intersection() { bn_flat(c, r, z, T + 1); union() { translate([c[0], c[3] - l, z]) cube([c[2] - c[0], l, T + 1 - z]); translate([c[2] - e, c[1], z]) cube([e, c[3] - c[1], T + 1 - z]); } }
-module bn_add(a) if (a[0] == "block") bn_block(a); else if (a[0] == "side") rotate(90) bn_ledge(a[1], a[2], -a[3], 1, a[4], a[5], a[6]); else if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] == "fin") bn_fin_wall(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] == "ring") bn_ring(a[1], a[2], a[3], a[4], a[5]); else if (a[0] == "post") bn_post(a[1], a[2], a[3], a[4]); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t);
+// a ridge over the gap between two feet, inside a compartment that goes down into both
+module bn_ridge(a) { u = len(a) > 5 ? a[5] : 0; v = len(a) > 6 ? a[6] : 0; p = concat(u > 0 ? [[-u, -0.1], [-u, -5.3]] : [[-5.2, -5.3]], v > 0 ? [[v, -5.3], [v, -0.1]] : [[5.2, -5.3]], u > 0 || v > 0 ? [[0, -0.1]] : [[0, -0.1]]); if (a[1] == "x") translate([a[2], a[4] + 0.6, 0]) rotate([90, 0, 0]) linear_extrude(a[4] - a[3] + 1.2) polygon(p); else translate([a[3] - 0.6, a[2], 0]) rotate([90, 0, 90]) linear_extrude(a[4] - a[3] + 1.2) polygon(p); }
+module bn_deep(L) for (a = L[2]) if (a[0] == "block") bn_block(a); else if (a[0] == "ridge") bn_ridge(a);      // what stands in the feet too
+module bn_hold(x, y, r, low, top) translate([x, y, 0]) { translate([0, 0, low]) cylinder(r = r, h = top + 9 - low, $fn = 48); translate([0, 0, top - 0.4]) cylinder(r1 = r, r2 = r + 0.6, h = 0.6, $fn = 48); }
+module bn_add(a) if (a[0] == "ridge") bn_ridge(a); else if (a[0] == "block") bn_block(a); else if (a[0] == "side") rotate(90) bn_ledge(a[1], a[2], -a[3], 1, a[4], a[5], a[6]); else if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] == "fin") bn_fin_wall(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] == "ring") bn_ring(a[1], a[2], a[3], a[4], a[5]); else if (a[0] == "post") bn_post(a[1], a[2], a[3], a[4]); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t);
 // the label ledge: 1.2 thick at its edge, then down to the wall at 45 degrees
 bn_ledge_t = 1.2;
 module bn_ledge(x0, x1, y, s, dp, top, t = bn_ledge_t) translate([x0 - 0.6, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 1.2) scale([s, 1]) polygon([[-0.6, top], [dp - 0.3, top], [dp, top - 0.3], [dp, top - t], [max(-0.6, dp - (top - t + 0.3)), max(-0.3, top - t - dp - 0.6)], [-0.6, -0.3]]);
@@ -153,12 +157,14 @@ module bn_text(t, x, y, most = 99) if (t != "") text(t, size = min(most, bn_fit(
 
 // ---- together
 // the solid shape between the floor and the block's top, without any foot. O: outline, r: its corners
-function bn_late(c) = c[0] == "dip" || c[0] == "lie" || c[0] == "stand";      // cut out of the ledges and combs too
+function bn_late(c) = c[0] == "dip" || c[0] == "lie" || c[0] == "stand" || c[0] == "hold";      // cut out of the ledges and combs too
 module bn_body(L, O, r, under) { T = L[0]; difference() {
         union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (!bn_late(c)) bn_cut(c, T); }
-            intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) bn_add(a); } intersection() { bn_prism(O, r, -under, T); for (a = L[2]) if (a[0] == "block") bn_block(a); } }
+            intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) bn_add(a); } intersection() { bn_prism(O, r, -under, T); bn_deep(L); } }
         for (c = L[1]) if (bn_late(c)) bn_cut(c, T); } }
-module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); }
+module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); if (len(L) > 7) for (q = L[7]) translate([q[0], q[1], q[2] + z0]) linear_extrude(z1 - z0) bn_length_line(q[3]); }
+// a line as long as the screw, in pieces of 5 mm
+module bn_length_line(l) for (i = [0 : ceil(l / 5 - 0.01) - 1]) let (a = 5 * i + (i > 0 ? 0.35 : 0), b = min(l, 5 * i + 5) - (5 * i + 5 < l - 0.01 ? 0.35 : 0)) translate([a, 0]) square([b - a, 1]);
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
 module bn_marked(L, style, what) {
     if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); }
@@ -188,7 +194,7 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     look = style == "click" ? "raised" : style;
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
     module shape() { if (what == "words") translate([0, 0, bn_floor]) bn_marked(L, look, what); else difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L);
-            for (c = L[1]) if ((c[0] == "tub" || c[0] == "shell") && c[2] < 0 || kind == "parts" && c[0] == "stand" && c[4] < 0) translate([0, 0, bn_floor]) difference() { intersection() { bn_cut(c, T); translate([0, 0, -9.3]) cube([w * bn_gu, d * bn_gu, 9]); } for (a = L[2]) if (a[0] == "block") bn_block(a); } }      // the part of a compartment that goes down into its foot
+            for (c = L[1]) if ((c[0] == "tub" || c[0] == "shell") && c[2] < 0 || kind == "parts" && c[0] == "stand" && c[4] < 0) translate([0, 0, bn_floor]) difference() { intersection() { bn_cut(c, T); translate([0, 0, -9.3]) cube([w * bn_gu, d * bn_gu, 9]); } bn_deep(L); } for (c = L[1]) if (c[0] == "hold") translate([0, 0, bn_floor]) bn_cut(c, T); }      // the part of a compartment that goes down into its foot
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
     module sign(a, b) translate([w * bn_gu / 2, bn_half, (4.75 + H) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, H - 4.75 - 3), front, 0]);
