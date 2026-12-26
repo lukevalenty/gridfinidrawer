@@ -15,7 +15,7 @@
 
 **No program that opens JPEG** (`doctor` says so): ask for PNG files, or for the person's permission to install Pillow.
 
-**No web search**: use sizes.md and the photo; ask the person to read sizes from packets.
+**No web search**: use sizes.md and the photo; write no model that you did not read; ask the person to read sizes from packets.
 
 **Pictures only in small resolution**: ask for closer photos of smaller areas. Less than about 3 pixels per mm is not enough for small screws.
 
