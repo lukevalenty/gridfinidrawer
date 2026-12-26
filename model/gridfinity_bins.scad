@@ -5,7 +5,7 @@
 // Pick a kind, answer the questions in its section, leave the size at 0 to get the smallest bin that fits. What does not fit is reported in the console.
 
 /* [Bin] */
-kind = "plain"; // [plain:Plain bin, parts:Bowls for small parts, lanes:Lanes for cutlery and long things, tools:Screwdrivers and pliers, wrenches:Wrenches, knives:Kitchen knives, hexkeys:Hex keys, grooves:Drills or pens, sizes:Sockets, rounds:Batteries or jars or bits, upright:Cards and flat things, rolls:Tape rolls, trace:Pockets in simple shapes]
+kind = "plain"; // [plain:Plain bin, parts:Bowls for small parts, lanes:Lanes for cutlery and long things, tools:Screwdrivers and pliers, wrenches:Wrenches, knives:Kitchen knives, hexkeys:Hex keys, grooves:Pens and other round things, sizes:Sockets, rounds:Batteries or jars or bits, upright:Cards and flat things, rolls:Tape rolls, trace:Pockets in simple shapes, drills:Drill bits]
 // Squares of 42 mm, left to right and front to back. 0: as few as possible
 squares_wide = 0; // [0:1:8]
 squares_deep = 0; // [0:1:8]
@@ -68,9 +68,16 @@ knife_lean = 0; // [0:1:40]
 key_sizes = [8, 6, 5, 4, 3, 2.5, 2, 1.5];
 key_length = 0; // [0:Usual, 1:Long, 2:Extra long]
 
-/* [Drills or pens] */
-// Drills of these diameters, big to small. Empty: things of one size, as below
-drill_sizes = [];
+/* [Drill bits] */
+// Their sizes in mm. Or ["1/4", thick, long] for one of your own
+drill_sizes = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+drill_for = 0; // [0:Metal, 1:Wood, 2:Masonry, 3:Hexagon shank, 4:Hammer drill, 5:Flat wood bits]
+// Length of the longest one. 0: the usual length
+drill_longest = 0; // [0:1:300]
+// Holes to find the size of a loose drill
+drill_finder = false;
+
+/* [Pens and other round things] */
 pen_count = 8; // [1:1:40]
 pen_thick = 12; // [3:0.5:40]
 pen_long = 150; // [20:1:320]
@@ -112,7 +119,7 @@ answers = concat([["labels", labels], ["play", extra_play]], label_ledge ? [] : 
     kind == "plain" ? [["nx", across], ["ny", deep], ["curve", front_curve]] : kind == "parts" ? [["nx", across], ["ny", deep]] : kind == "lanes" ? [["items", lanes]]
     : kind == "tools" ? [["count", tool_count], ["handle", tool_handle], ["length", tool_longest], ["shortest", tool_shortest], ["way", tool_way], ["high", tool_width]] : kind == "wrenches" ? [["sizes", wrench_sizes], ["way", wrench_way], ["longest", wrench_longest]]
     : kind == "knives" ? [["count", knife_count], ["length", knife_longest], ["shortest", knife_shortest], ["handle", knife_handle], ["blade", knife_blade], ["lean", knife_lean]] : kind == "hexkeys" ? [["sizes", key_sizes], ["arm", key_length]]
-    : kind == "grooves" ? [["sizes", drill_sizes], ["count", pen_count], ["d", pen_thick], ["length", pen_long]] : kind == "sizes" ? [["drive", socket_drive], ["sizes", socket_sizes], ["items", hole_list]]
+    : kind == "drills" ? [["sizes", drill_sizes], ["what", drill_for], ["longest", drill_longest], ["finder", drill_finder ? 1 : 0]] : kind == "grooves" ? [["count", pen_count], ["d", pen_thick], ["length", pen_long]] : kind == "sizes" ? [["drive", socket_drive], ["sizes", socket_sizes], ["items", hole_list]]
     : kind == "rounds" ? [["d", round_thick], ["high", round_high], ["count", round_count], ["sides", round_shape], ["way", round_way]] : kind == "upright" ? [["wide", card_wide], ["high", card_high], ["thick", card_thick], ["count", card_count]]
     : kind == "rolls" ? [["d", roll_thick], ["wide", roll_wide], ["count", roll_count]] : [["shapes", shapes], ["fingers", finger_room ? 1 : 0]]);
 least = bn_least(kind, bn_answers(kind, answers, words, stacking_lip), 200); bin_w = squares_wide > 0 ? squares_wide : max(1, least[0]); bin_d = squares_deep > 0 ? squares_deep : max(1, least[1]);

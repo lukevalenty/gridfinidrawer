@@ -13,7 +13,8 @@ const MORE = [
   ['spice jars', 'rounds', 'Spice jars, lying', 'spices, jars'], ['tea bags', 'upright', 'Tea bags', 'tea'],
   ['screwdrivers', 'tools', 'Screwdrivers', ''], ['small screwdrivers', 'tools', 'Small screwdrivers', 'precision screwdrivers'], ['pliers', 'tools', 'Pliers', 'cutters'],
   ['wrenches', 'wrenches', '8 to 19 mm', 'spanners, metric wrenches, combination wrenches'], ['inch wrenches', 'wrenches', '1/4 to 3/4 inch', 'sae wrenches, imperial wrenches, inch spanners'], ['adjustable wrenches', 'wrenches', 'Adjustable, 6 to 10 inch', 'adjustable spanners'],
-  ['1/4 inch sockets', 'sizes', '1/4 inch, 4 to 13', 'sockets, socket set'], ['3/8 inch sockets', 'sizes', '3/8 inch, 8 to 19', ''], ['1/2 inch sockets', 'sizes', '1/2 inch, 10 to 24', ''], ['hex keys', 'hexkeys', '1.5 to 8 mm', 'allen keys, hex wrenches, allen wrenches'], ['drill bits', 'grooves', 'Drills 1 to 10 mm', 'drills, twist drills'],
+  ['1/4 inch sockets', 'sizes', '1/4 inch, 4 to 13', 'sockets, socket set'], ['3/8 inch sockets', 'sizes', '3/8 inch, 8 to 19', ''], ['1/2 inch sockets', 'sizes', '1/2 inch, 10 to 24', ''], ['hex keys', 'hexkeys', '1.5 to 8 mm', 'allen keys, hex wrenches, allen wrenches'], ['drill bits', 'drills', 'Drills 1 to 10 mm', 'drills, twist drills, metal drills'], ['drill bits half sizes', 'drills', 'Drills 1 to 10 mm, half sizes too', ''], ['inch drill bits', 'drills', 'Drills 1/16 to 1/2 inch', 'inch drills, fractional drill bits'],
+  ['wood drill bits', 'drills', 'Wood drills 3 to 10 mm', 'wood drills, brad point bits'], ['flat wood bits', 'drills', 'Flat wood bits 12 to 32 mm', 'spade bits, paddle bits'], ['inch flat wood bits', 'drills', 'Flat wood bits 3/8 to 1 inch', 'inch spade bits'], ['masonry drill bits', 'drills', 'Masonry drills 4 to 12 mm', 'masonry drills, stone drills'], ['hammer drill bits', 'drills', 'Hammer drill bits 5 to 12 mm', 'sds bits, sds drills'], ['hex shank drill bits', 'drills', 'Drills with hexagon shank, 2 to 10 mm', 'hex shank drills'],
   ['screwdriver bits', 'rounds', 'Screwdriver bits', 'bits, driver bits'], ['pens', 'grooves', 'Pens', 'pencils, ballpoints'], ['markers', 'grooves', 'Markers', 'highlighters, felt pens'], ['brushes', 'grooves', 'Brushes', 'paint brushes, makeup brushes'],
   ['sticky notes', 'upright', 'Sticky notes', 'post its'], ['bank cards', 'upright', 'Bank cards', 'gift cards, business cards, credit cards'], ['playing cards', 'upright', 'Playing cards', 'cards, card decks, trading cards'], ['SD cards', 'upright', 'SD cards', 'memory cards'],
   ['tape', 'rolls', 'Clear tape', 'clear tape, sticky tape'], ['washi tape', 'rolls', 'Washi tape', ''], ['electrical tape', 'rolls', 'Electrical tape', 'insulating tape'],
@@ -33,7 +34,7 @@ const DRIVES = { '1/4': '1/4 inch, 4 to 13', '3/8': '3/8 inch, 8 to 19', '1/2': 
 const setP = (kind, set) => !set ? [] : Things.answers(kind, Bins.pairs(Bins.KINDS[kind].sets[set]));
 // sizes from a to b: those of the ready set, and beyond its ends every whole one
 function range(a, b, S) { const lo = Math.min(...S), hi = Math.max(...S), l = new Set([a, b, ...S.filter(x => x >= a && x <= b)]); for (let x = Math.ceil(a); x <= b && l.size < 60; x++) if (x < lo || x > hi) l.add(x); return [...l]; }
-const usual = (kind, set) => kind === 'sizes' ? get(setP(kind, set), 'sizes') : [...new Set(Object.keys(Bins.KINDS[kind].sets).flatMap(s => get(setP(kind, s), 'sizes') || []))].filter(x => typeof x === 'number');
+const usual = (kind, set) => kind === 'sizes' || kind === 'drills' ? get(setP(kind, set), 'sizes') : [...new Set(Object.keys(Bins.KINDS[kind].sets).flatMap(s => get(setP(kind, s), 'sizes') || []))].filter(x => typeof x === 'number');
 const FILL = ['fill', 'fillup', 'rest', 'fillwithbins', 'binsfortherest', 'fillrest', 'fillwithemptybins'];
 
 // one phrase -> { q: a bin without its place, size: said, at, n, fill } or { why } (it is a bin, but something is not possible) or null: nothing that is known here. near: words that are close (plain.js: close())
@@ -69,7 +70,7 @@ function phrase(t, near) {
   if (before !== null) {
     if (kind === 'parts') { const s = Object.keys(K.sets).find(s => { const Q = setP(kind, s); return get(Q, 'nx') * get(Q, 'ny') === before; }); if (!s) return why('write bowls like 3x2 bowls.'); P = setP(kind, s).map(x => x.slice()); }
     else if (kind === 'plain') { if (before > 60) return why('that is too many.'); n = before; }
-    else if (sized) { const s = Object.keys(K.sets).find(s => { const l = get(setP(kind, s), 'sizes'); return l.length === before && (kind !== 'sizes' || s === set); }); if (!s) return why('write their sizes, like 8-19 or 8 10 13.'); if (!sizes) P = setP(kind, s).map(x => x.slice()); }
+    else if (sized) { const s = Object.keys(K.sets).find(s => { const l = get(setP(kind, s), 'sizes'); return l.length === before && (kind !== 'sizes' || s === set) && (kind !== 'drills' || get(setP(kind, s), 'what') === get(P, 'what')); }); if (!s) return why('write their sizes, like 8-19 or 8 10 13.'); if (!sizes) P = setP(kind, s).map(x => x.slice()); }
     else if (!q0) return why('write it without a number. For two of the same bin: 2*' + is.w + '.'); else if (before < 1 || before > q0[4]) return why(`up to ${q0[4]} fit in one bin.`); else put(P, 'count', before);
   }
   if (rooms) { if (kind !== 'plain' && kind !== 'parts') return why('only empty bins and bowls have compartments.'); put(P, 'nx', rooms[0]); put(P, 'ny', rooms[1]); }

@@ -13,9 +13,9 @@ const P = { ...B.KINDS[kind].sets[set], ...answers }, [w, d] = squares ? squares
 const b = B.make(kind, P, { w, d }); if (!b) { console.error('it fits on no 8 x 8 squares'); process.exit(1); }
 const L = B.look(b), plan = L.plan, T = plan[4];
 // what the things weigh, in g per cm3 of the simple solids that stand for them (solid steel 7.8; a handle, a cell or a jar is lighter). Rough on purpose.
-const DENS = { lanes: 2, tools: 2, wrenches: 5, knives: 2, hexkeys: 7, grooves: set.startsWith('Drill') ? 6 : 1, sizes: 5, rounds: /batter/.test(set) ? 2.8 : /bits/.test(set) ? 7 : 1.1, upright: /Coin/.test(set) ? 3 : 1, rolls: 0.9, trace: 2, plain: 5, parts: 5 };
+const DENS = { lanes: 2, tools: 2, wrenches: 5, knives: 2, hexkeys: 7, grooves: set.startsWith('Drill') ? 6 : 1, drills: 6, sizes: 5, rounds: /batter/.test(set) ? 2.8 : /bits/.test(set) ? 7 : 1.1, upright: /Coin/.test(set) ? 3 : 1, rolls: 0.9, trace: 2, plain: 5, parts: 5 };
 const up = q => { const r = JSON.parse(JSON.stringify(q)), k = r[0]; r[{ box: 2, cyl: 3, ycyl: 4, xcyl: 4, tilt: 4 }[k]] += FLOOR; return r; };
-const per = kind === 'tools' ? (P.way === 'edge' ? 1 : 2) : { wrenches: 3, knives: 2, hexkeys: 2 }[kind] || 1;
+const per = kind === 'tools' ? (P.way === 'edge' ? 1 : 2) : { wrenches: 3, knives: 2, hexkeys: 2, drills: 2, grooves: (P.sizes || []).length ? 2 : 1 }[kind] || 1;
 let things = [];
 if (kind === 'lanes') {      // a pile: the one on top (or the last one left) is a handle with a wide end; what lies under it is one block
   T.forEach((q, i) => { const it = (P.items || []).find(x => Math.abs(q[1][2] - q[1][0] - x[3]) < 0.01 && Math.abs(q[1][3] - q[1][1] - x[2]) < 0.01) || ['?', 1, 200, 25, 15, 5], [x0, y0, x1, y1] = q[1], n = state === 'last' ? 1 : it[1], z0 = FLOOR + 2 + (n - 1) * it[5], h = Math.max(2, Math.min(it[4], 12)), xm = (x0 + x1) / 2, hw = Math.min(it[3], 14) / 2, ym = y1 - 0.35 * (y1 - y0);
@@ -26,7 +26,7 @@ if (kind === 'lanes') {      // a pile: the one on top (or the last one left) is
 } else if (kind === 'trace') { const S = P.shapes.map(q => q[0] === 'at' ? q[4] : q); plan[1].filter(q => q[0] === 'poly').forEach((q, i) => { const k = S[i], X = q[1].map(p => p[0]), Y = q[1].map(p => p[1]), cx = (Math.min(...X) + Math.max(...X)) / 2, cy = (Math.min(...Y) + Math.max(...Y)) / 2, z = q[2] + FLOOR + 0.1;
     if (k[0] === 'profile') { const l = k[1][k[1].length - 1][0], pts = [...k[1].map(([a, w]) => [cx + w / 2, cy - l / 2 + a]), ...[...k[1]].reverse().map(([a, w]) => [cx - w / 2, cy - l / 2 + a])]; things.push({ name: k[3] || 'tool', parts: [['poly', pts.filter((p, j) => j === 0 || Math.hypot(p[0] - pts[j - 1][0], p[1] - pts[j - 1][1]) > 0.01), z, k[2]]] }); }
     else things.push(k[0] === 'round' ? { name: k[3] || 'round', parts: [['cyl', cx, cy, z, k[1], k[2], 0]] } : { name: k[4] || 'block', parts: [['box', [cx - k[1] / 2, cy - k[2] / 2, cx + k[1] / 2, cy + k[2] / 2], z, k[3], 0]] }); });
-} else for (let i = 0; i < T.length; i += per) { const lab = plan[3].length === T.length / per ? plan[3][i / per][5] : ''; things.push({ name: lab || `${kind} ${i / per + 1}`, parts: T.slice(i, i + per).map(up) }); }
+} else for (let i = 0; i < T.length; i += per) { const lab = plan[3].length >= T.length / per && per === 2 && ['drills', 'grooves'].includes(kind) || plan[3].length === T.length / per ? plan[3][i / per][5] : ''; things.push({ name: lab || `${kind} ${i / per + 1}`, parts: T.slice(i, i + per).map(up) }); }
 // things that are pressed at one end so that the other comes up (plan[7])
 (plan[7] || []).forEach((q, i) => { if (q.length && things[i]) things[i].tip = { about: [q[0][0], q[0][1], +(q[0][2] + FLOOR).toFixed(3)], axis: q[1], angle: q[2], press: q[3] }; });
 const lean = +(P.lean ?? (kind === 'upright' ? 10 : 0)), t = Math.tan(lean * Math.PI / 180);

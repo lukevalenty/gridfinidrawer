@@ -15,6 +15,7 @@ const MAKE = {
   upright: () => [['wide', num(11, 120)], ['high', num(15, 130)], ['thick', num(1, 40, 0.5)], ['count', num(1, 12)], ['lean', pick([0, 10, 15])]],
   rolls: () => [['d', num(20, 110)], ['wide', num(8, 50)], ['count', num(1, 6)]],
   trace: () => [['shapes', Array.from({ length: num(1, 6) }, () => pick([() => ['rect', num(10, 90), num(10, 150), num(4, 25), pick(words)], () => ['round', num(8, 70), num(4, 25)], () => ['profile', [[0, num(10, 30)], [60, num(10, 30)], [80, 10], [150, 10]], num(5, 20), 'Tool']])())], ['fingers', num(0, 1)]],
+  drills: () => [['sizes', some([13, 12, 11, 10, 9.5, 9, 8, 7, 6.5, 6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1], 1)], ['what', num(0, 5)], ['longest', rnd() < 0.3 ? num(60, 250) : 0], ['finder', num(0, 1)]],
 };
 const out = [];
 for (let i = 0; out.length < n && i < 40 * n; i++) {

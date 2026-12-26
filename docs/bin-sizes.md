@@ -337,6 +337,17 @@ Twist drills DIN 338 (Ruko type N).
 | 12 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 13 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 
+Other drill bits, overall lengths in mm. P: read on the page or in the standard, S: from a search summary.
+
+| kind | diameter: length | basis | source |
+|---|---|---|---|
+| Wood, brad point | 3: 61, 4: 75, 5: 86, 6: 93 to 97, 8: 115 to 117, 10: 120 to 133 | S | https://www.metabo.com/uk/en/accessories/drilling-chiselling/wood-drill-bits/drill-bits-for-wood-cv |
+| Masonry, ISO 5468 short | 4: 75, 5: 85, 6 and 7: 100, 8 to 10: 120, 11 to 15: 150 | P | https://cdn.standards.iteh.ai/samples/69201/cb845c28089a44df814c2862a886798d/ISO-5468-2017.pdf |
+| Metal, 1/4 inch hexagon shank | 2: 62, 3: 64, 4: 71, 5: 78, 6: 80, 8: 95, 10: 112 (other makers up to 30 longer) | P | https://www.makita.co.nz/accessories/item/drilling-2501 |
+| SDS-plus | 110 or 160, shank 10 | S | https://www.bosch-diy.com/za/en/p/sds-plus-hammer-drill-bits-2762904 |
+| Flat wood bits | 12 to 32 wide: all 152, hexagon shank | S | https://www.screwfix.com/p/bosch-expert-selfcut-speed-hex-shank-flat-wood-spade-drill-bit-set-8-pieces/464cr |
+| Inch, jobber length | 5/64: 51, 1/8: 71, 3/16: 89, 1/4: 102, 5/16: 114, 3/8: 127, 7/16: 140, 1/2: 152 | P | https://cdn.automationdirect.com/static/specs/vikingjobberdrillbits.pdf |
+
 ## 7. Batteries, bottles, pens
 
 | battery | diameter mm | length mm | basis | source |
