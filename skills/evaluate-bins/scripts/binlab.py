@@ -27,6 +27,7 @@ def solid(p):
     if k == 'xcyl': return cyl(p[2] - p[1], p[5]).rotate((0, 90, 0)).translate((p[1], p[3], p[4]))
     if k == 'tilt': return M.Manifold.cube((p[5], p[3] - p[2], p[6])).translate((-p[5] / 2, 0, p[8])).rotate((0, p[7], 0)).translate((p[1], p[2], p[4]))
     if k == 'poly': return M.CrossSection([np.array(p[1], float)]).extrude(p[3]).translate((0, 0, p[2]))
+    if k == 'rod': _, x, y0, z0, y1, z1, d = p; n = 48; a = np.arange(n) * 2 * math.pi / n; return M.Manifold.hull_points(np.array([[x + d / 2 * math.cos(q), y, z + d / 2 * math.sin(q)] for y, z in ((y0, z0), (y1, z1)) for q in a]))
     raise SystemExit('unknown part ' + str(k))
 def load(folder):
     c = json.load(open(os.path.join(folder, 'case.json'))); c['folder'] = folder; c['solid'] = read(os.path.join(folder, c['bin']))

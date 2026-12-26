@@ -14,17 +14,21 @@ function cut(q) {
   if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
-  if (k === 'band' || k === 'poly') return poly('hole', q[1]);
+  if (k === 'band' || k === 'poly' || k === 'pocket') return poly('hole', q[1]);
+  if (k === 'trough') return rect('hole', ...q[1], Math.min(q[3], 6));
+  if (k === 'bay') { const [x, y] = q[1], R = Math.max(q[2], q[3]); return `<g transform="rotate(${n1(-q[5])} ${n1(x)} ${n1(-y)})">${rect('hole', x - R, y - q[2], x + R, y + q[2], q[2])}</g>`; }
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const add = q => q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const add = q => q[0] === 'sheath' ? rect('comb', q[1] - q[6] / 2 - 1.2, q[2], q[1] + q[6] / 2 + 1.2, q[3] + 6, 1) + rect('comb', q[1] - q[5] / 2 - 1.2, q[3], q[1] + q[5] / 2 + 1.2, q[4] + 1.2, 2) : q[0] === 'seat' ? rect('comb', q[1] - q[3] / 2 - 1.8, q[2], q[1] + q[3] / 2 + 1.8, q[2] + 13, 1) : q[0] === 'bar' ? rect('comb', q[1], q[3] - q[4], q[2], q[3] + q[4], 1) : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);
   if (k === 'cyl') return round('thing', q[1], q[2], q[4], q[6]);
   if (k === 'ycyl') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], Math.min(q[5] / 3, 3));
   if (k === 'xcyl') return rect('thing', q[1], q[3] - q[5] / 2, q[2], q[3] + q[5] / 2, Math.min(q[5] / 3, 3));
+  if (k === 'poly') return poly('thing', q[1]);
+  if (k === 'rod') return rect('thing', q[1] - q[6] / 2, Math.min(q[2], q[4]), q[1] + q[6] / 2, Math.max(q[2], q[4]), Math.min(q[6] / 3, 3));
   if (k === 'tilt') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1.5);
   return '';
 }
