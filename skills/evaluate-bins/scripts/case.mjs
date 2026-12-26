@@ -1,16 +1,16 @@
 // Makes the input for check.py from one of the project's own bins:
-//   node case.mjs KIND "NAME OF THE READY SET" OUT_FOLDER [--state full|last] [--squares 3x6] [--answers '{"count":6}'] [--repo FOLDER]
+//   node case.mjs KIND "NAME OF THE READY SET" OUT_FOLDER [--state full|last] [--squares 3x6] [--answers '{"count":6}'] [--height 6: made for a drawer of 6 units] [--repo FOLDER]
 //   node case.mjs --list
 // It writes OUT_FOLDER/case.json, bin.off (the bin), words.off (raised or colored text) and view.scad. Needs node and OpenSCAD (OPENSCAD=... if it is not found).
 // For a new bin that is not in the project yet, write case.json by hand: references/case.md
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), av = process.argv.slice(2), opt = (n, d) => { const i = av.indexOf('--' + n); return i < 0 ? d : av.splice(i, 2)[1]; };
-const REPO = path.resolve(opt('repo', path.join(HERE, '../../..'))), state = opt('state', 'full'), squares = opt('squares', ''), answers = JSON.parse(opt('answers', '{}'));
+const REPO = path.resolve(opt('repo', path.join(HERE, '../../..'))), state = opt('state', 'full'), squares = opt('squares', ''), answers = JSON.parse(opt('answers', '{}')), u = +opt('height', 0);
 const B = createRequire(import.meta.url)(path.join(REPO, 'configurator/bins.js')), FLOOR = B.FLOOR;
 if (av[0] === '--list') { for (const [k, v] of Object.entries(B.KINDS)) for (const s of Object.keys(v.sets)) console.log(`${k}\t${s}`); process.exit(); }
 const [kind, set, out] = av; if (!B.KINDS[kind] || !B.KINDS[kind].sets[set] || !out) { console.error('usage: node case.mjs KIND "SET" OUT_FOLDER. Kinds and sets: --list'); process.exit(2); }
 const P = { ...B.KINDS[kind].sets[set], ...answers }, [w, d] = squares ? squares.split('x').map(Number) : [];
-const b = B.make(kind, P, { w, d }); if (!b) { console.error('it fits on no 8 x 8 squares'); process.exit(1); }
+const b = B.make(kind, P, { w, d, u }); if (!b) { console.error('it fits on no 8 x 8 squares'); process.exit(1); }
 const L = B.look(b), plan = L.plan, T = plan[4];
 // what the things weigh, in g per cm3 of the simple solids that stand for them (solid steel 7.8; a handle, a cell or a jar is lighter). Rough on purpose.
 const DENS = { lanes: 2, tools: 2, wrenches: 5, knives: 2, hexkeys: 7, grooves: set.startsWith('Drill') ? 6 : 1, sizes: 5, rounds: /batter/.test(set) ? 2.8 : /bits/.test(set) ? 7 : 1.1, upright: /Coin/.test(set) ? 3 : 1, rolls: 0.9, trace: 2, plain: 5, parts: 5 };
