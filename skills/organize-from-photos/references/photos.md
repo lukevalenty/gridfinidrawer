@@ -12,7 +12,7 @@ More than about 30 things? Use the floor and markers: [floor.md](floor.md). For 
 >
 > Nothing is uploaded by the tool. It works on your computer. (The assistant itself sees the pictures you show it.)
 
-Things that stay in a packet or a box of their own are one thing: the box.
+Things that stay in a packet or a box of their own are one thing: the box. Open a set for one more photo, so that it shows what is there and what is missing, and take the side with the model number or the barcode too.
 
 ## What can give the scale
 
