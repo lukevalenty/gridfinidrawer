@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, from = (f, n) => node ? require(f) : root[n];
-const Fit = from('./fit.js', 'Fit'), Drawers = from('./drawers.js', 'Drawers'), Bottoms = from('./bottoms.js', 'Bottoms'), Paint = from('./paint.js', 'Paint');
+const Fit = from('./fit.js', 'Fit'), Drawers = from('./drawers.js', 'Drawers'), Bottoms = from('./bottoms.js', 'Bottoms'), Paint = from('./paint.js', 'Paint'), Things = from('./things.js', 'Things');
 const BUILD = 'simple_drawer_build', nameOf = bed => Fit.BEDS[bed].name.replace('Bambu Lab ', ''), FOLD = 'the standard handle (fold-out needs a width of 3 or more and drawers of 5 or higher)';
 // how simple drawers are made: what was chosen, or the next way if the printer's bed is too small for it
 const madeBy = (get, bed) => Drawers.build(get, s => Fit.fits(Fit.BEDS[bed], s));
@@ -12,6 +12,7 @@ const madeBy = (get, bed) => Drawers.build(get, s => Fit.fits(Fit.BEDS[bed], s))
 function valueOf(D, st) { const get = D.look(st); return n => n === BUILD ? madeBy(get, st.bed) : get(n); }
 // The cabinet's outside size with its drawers shut and its handle folded, from the settings (as gridfinidrawer.scad works it out): [width, depth, height] in mm
 function outside(get) {
+  if (get('only_bins')) { const dr = Things.drawer(get, 0); return [42 * dr.W, 42 * dr.D, Math.max(0, ...(get('own_drawer_things') || []).map(q => Things.look(q, dr, get('bin_label_style')).high))]; }      // (a drawer of your own: its squares, and the highest bin)
   const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, over = get('panel_overhang');
   const face = get('face_thickness') || wt + get('face_skin'), back = get('drawer_back_thickness') || wt, L = Drawers.list(get);
   return [42 * get('grid_width') + 4 * rail + 2 * get('slide_gap') + 2.5 + 2 * over, 42 * get('grid_depth') + back + get('fit') + panel + over + face + pull(get, L),
@@ -60,9 +61,13 @@ function fit(D, defs, state) {
     if (tooLow(value)) { redo((d, k) => k ? d : Drawers.resize(d, lo)); note('drawer_bin_units', 'an ordinary drawer at the bottom (a cabinet of so few thin drawers is too low for its joints)'); }
     const W = value('grid_width') * 42, H = value('grid_depth') * 42;
     redo(d => { if (!d.layout.length) return d; const l = Bottoms.clean(d.layout, W, H) || []; return JSON.stringify(l) === JSON.stringify(d.layout) ? d : { ...d, layout: l }; });
+    redo(d => d.bottom === 'things' && !d.things.length ? { ...d, bottom: 'gridfinity' } : d);
+    let lost = 0; redo(d => { if (!d.things.length) return d; const s = Things.settle(d.things, value('grid_width'), value('grid_depth')); lost += s.gone.length; return s.moved || s.gone.length ? { ...d, things: s.list } : d; });      // (bins of a drawer that is smaller now)
+    if (lost) note('drawer_things', `${lost === 1 ? 'one bin' : lost + ' bins'} less (no room for ${lost === 1 ? 'it' : 'them'} at this size)`);
     if (value('handle_style_each').length) redo((d, k) => { if (d.pull !== 'flip_pull' || d.type !== 'bins' || Fit.flipFits(value, k)) return d; note('handle_style_each', FOLD); return { ...d, pull: 'original' }; });
     if (other) for (const [k, v] of Object.entries(Drawers.save(L, value))) if (!['label_texts', 'num_drawers'].includes(k)) put(k, v);
   }
+  { const s = Things.settle(value('own_drawer_things') || [], value('own_drawer_width'), value('own_drawer_depth')); if (s.moved || s.gone.length) put('own_drawer_things', s.list); if (s.gone.length) note('own_drawer_things', `${s.gone.length === 1 ? 'one bin' : s.gone.length + ' bins'} less (no room at this size)`); }
   // what the lock and the carry handle need
   if (value('grid_width') < 4 && lockOn()) { del('drawer_lock'); note('drawer_lock', 'no lock (it needs a width of 4 or more)'); }
   if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle')) { del('carry_handle'); del('carry_handle_raised'); note('carry_handle', 'no carry handle (it needs a width and depth of 4 or more)'); }

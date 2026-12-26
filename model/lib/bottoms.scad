@@ -4,11 +4,12 @@
 //   the plate     closes the hooks' slots from above with 0.8 (bt_least()), thicker for heavy things (flat_floor_thickness). Two skins and infill: stiff for little filament
 //   the rim       a Gridfinity pocket's edge: 2.15 wide, its upper end slanting out to the walls at the floor's full height; the blocks are rooted in it
 // Things lie on the plate, bt_top().
-bt_names = concat(["gridfinity", "flat", "pencils", "thin_markers", "markers", "pens", "dividers"]);
+bt_names = concat(["gridfinity", "flat", "pencils", "thin_markers", "markers", "pens", "dividers", "things"]);
 bt_rim = 2 + 0.15;                      // (sums, so that the page does not take these for settings)
 function bt_i() = is_undef($drawer_index) ? 0 : $drawer_index;
 function bt_kind_of(i) = i < len(drawer_bottoms) && len(search([drawer_bottoms[i]], bt_names)) > 0 && search([drawer_bottoms[i]], bt_names)[0] != [] ? drawer_bottoms[i] : drawer_bottom;
-function bt_kind() = bt_kind_of(bt_i());
+function bt_things() = bt_kind_of(bt_i()) == "things";                      // bins as part of the bottom: a flat one, and lib/bins_drawer.scad on it
+function bt_kind() = bt_things() ? "flat" : bt_kind_of(bt_i());
 function bt_grid() = bt_kind() == "gridfinity";
 function bt_least() = xd_h + xd_air + 0.8;                        // the plate's least thickness
 function bt_t() = min(max(bt_least(), ceil(flat_floor_thickness / 0.2 - 0.01) * 0.2), fl_t - 1.2);
@@ -54,6 +55,7 @@ module bt_plate() difference() {
 module bt_body() {
     bt_plate();
     k = bt_kind();
+    if (bt_things()) bn_all_fixed();
     if (k == "dividers") bt_dividers();
     else if (k != "flat") let (i = search([k], bt_names)[0] - 2, r = bt_rim) intersection() {
         translate([r, r, bt_top()]) bl_lanes(i, gw - 2 * r, gd - 2 * r);

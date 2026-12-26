@@ -51,7 +51,7 @@ function lbl_fh() = ol_() ? ol_ph : face_h();
 //   // the main file sizes every face's label band to fit it
 // keep ~4 mm of wall between the channel and the side-clip sockets (inner edge at x = ±gw/2)
 lbl_w_max = gw - 2 * fit - 8;
-function lbl_w() = ol_() ? ol_lblw() : th_() ? th_lblw() : min(lbl_w_max, label_width, lbl_flip() ? 2 * (fp_wi - fp_grip) : 1e9);      // (between a fold-out pull's arms: up to its hinge bores)
+function lbl_w() = !is_undef($lbl_w) ? $lbl_w : ol_() ? ol_lblw() : th_() ? th_lblw() : min(lbl_w_max, label_width, lbl_flip() ? 2 * (fp_wi - fp_grip) : 1e9);      // (between a fold-out pull's arms: up to its hinge bores; $lbl_w: on a bin, lib/bins.scad)
 function lbl_flip() = hs() == "flip_pull" && fp_ok();
 // -1 left, 0 centre, 1 right (per drawer: short drawers may put it to the side)
 function lbl_side() = !label_holder || ol_() ? 0 : th_() ? -1 : lbl_flip() ? 0 : label_position == "left" ? -1 : label_position == "right" ? 1 : label_position == "center" ? 0 :

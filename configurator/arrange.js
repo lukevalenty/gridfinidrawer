@@ -349,7 +349,7 @@ let paletteKey = '';
 function palette() {
   const el = $('ar-list'), mine = { id: 'now', name: plain(G.state.name) || 'My cabinet', who: '', state: bare(G.state), from: '', pic: nowPic }, code = codeOf(mine), stand = !!(cur && cur.cols.length);
   $('ar-goal').textContent = !stand ? 'Take the first one.' : target ? 'Choose the cabinet for the place you marked.' : 'Press Add, then choose its place. Or tap a + above first.';
-  const groups = [['The cabinet you are making', Designs.list.some(d => codeOf(d) === code) ? [] : [mine]], ['My designs', Designs.list.map(d => ({ id: d.id, name: d.name, who: d.who, state: d.state, from: d.id, pic: d.pic }))], ['Designs of others you opened', opened]];
+  const groups = /* (bins without a cabinet do not stand in an arrangement) */ [['The cabinet you are making', Designs.list.some(d => codeOf(d) === code) || G.value('only_bins') ? [] : [mine]], ['My designs', Designs.list.filter(d => !(d.state.params || {}).only_bins).map(d => ({ id: d.id, name: d.name, who: d.who, state: d.state, from: d.id, pic: d.pic }))], ['Designs of others you opened', opened]];
   const key = JSON.stringify([target, sel, cur && cur.cols, cur && cur.cabs.map(c => c.state), groups.map(x => x[1].map(d => [d.id, d.name, d.state]))]); if (key === paletteKey) return; paletteKey = key;
   el.replaceChildren(...groups.filter(x => x[1].length).flatMap(([title, list]) => [make('h3', '', title), ...list.map(d => {
     const r = make('div', 'ar-card'), t = make('div'), f = facts(d), img = d.pic || !f ? make('img') : front(d); if (d.pic) { img.alt = ''; img.draggable = false; img.src = d.pic; }

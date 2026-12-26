@@ -51,6 +51,7 @@ const free = name => { let n = name, i = 2; while (designs.some(d => d.name === 
 // ---- what a design is, in words
 function words(st) {
   const get = G.look(st), n = get('num_drawers'), t = (get('label_holder') ? G.labelWords(get) : []).filter(Boolean);
+  if (get('only_bins')) return { size: `${get('own_drawer_things').length} bins for a drawer of ${get('own_drawer_width')} × ${get('own_drawer_depth')} squares`, labels: [] };
   return { size: `${get('grid_width')} wide, ${get('grid_depth')} deep, ${n} drawer${n > 1 ? 's' : ''}${st.use === 'carry' ? ', carry case' : ''}`, labels: t };
 }
 let note = '', renaming = '';
@@ -127,7 +128,7 @@ function arrive(d, again, steps) {
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
   waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code };
   if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
-  $('in-build').hidden = false;
+  $('in-build').hidden = !!(d.params || {}).only_bins;
   $('in-title').textContent = st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';

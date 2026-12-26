@@ -71,7 +71,7 @@ open_pockets = true;
 // Close them with a 0.6 mm skin on the bed (covered drawers always have one of 0.8): a floor with it is about as stiff as an open one that is 2 mm deeper
 closed_floor = false;
 // What the inside of the drawers' bottoms is like. All of them fit the same walls. Lanes are for one layer of pencils, pens or markers, from front to back
-drawer_bottom = "gridfinity"; // [gridfinity:Gridfinity pockets, flat:Flat, pencils:Pencil lanes, thin_markers:Thin marker lanes, markers:Marker lanes, pens:Pen lanes, dividers:Compartments]
+drawer_bottom = "gridfinity"; // [gridfinity:Gridfinity pockets, flat:Flat, pencils:Pencil lanes, thin_markers:Thin marker lanes, markers:Marker lanes, pens:Pen lanes, dividers:Compartments, things:Bins as part of the bottom]
 // Per drawer, bottom drawer first, e.g. ["dividers", "", "pencils"]. Empty, or missing entries, use drawer_bottom.
 drawer_bottoms = [];
 // Compartments, per drawer: [[lines, mm from the left], [lines, mm from the front], "walls taken out"], see lib/bottoms.scad; or how many equal parts each way, e.g. [3, 2, ""]. Empty: one per unit of width, two units deep
@@ -90,6 +90,20 @@ low_drawers = false;
 handle_style = "original"; // [original:Original pull, flip_pull:Fold-out pull (flush), none:None]
 // The same drawer by drawer, bottom drawer first. Empty, or missing entries, use handle_style. (One-layer drawers have a pull of their own)
 handle_style_each = [];
+
+/* [Bins] */
+// EXPERIMENTAL, not printed yet. The bins in each drawer, bottom drawer first: [[kind, x, y, squares wide, squares deep, quarter turns, answers, height], ...], for example ["wrenches", 0, 0, 2, 5, 0, [["sizes", [13, 10, 8]]], 0]; see lib/bins_drawer.scad.
+// With the bottom "gridfinity" they are loose bins, with "things" part of the drawer
+drawer_things = [];
+// The words on them. Click: a holder for the drawers' click-in labels, on the kinds that have room for it
+bin_label_style = "raised"; // [raised:Raised, engraved:Engraved, color:Flush in a second color, click:Click-in labels, none:None]
+// No cabinet, only the bins below, for a drawer that you already have
+only_bins = false;
+// Its size in squares of 42 mm
+own_drawer_width = 8; // [1:1:14]
+own_drawer_depth = 10; // [1:1:14]
+// The bins in it, one list like those above
+own_drawer_things = [];
 
 /* [Slides] */
 // How the drawers slide. With sliders: open all the way, strong while open. Simple: fewer parts; opens two thirds, for light things (lib/simple_side.scad)
@@ -170,6 +184,8 @@ drawer_lock = "none"; // [none, blade]
 /* [Hidden] */
 // Print the labels and fold-out pulls of this drawer only (0: the lowest). -1: of all
 only_drawer = -1;
+// parts and view units of single bins: which one of its drawer
+bin_no = 0;
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -396,6 +412,7 @@ include <lib/bottoms.scad>
 include <lib/one_piece.scad>
 include <lib/slim.scad>
 include <lib/one_layer.scad>
+include <lib/bins_drawer.scad>
 include <lib/one_layer_lock.scad>
 include <lib/back_code.scad>
 include <lib/view_light.scad>
@@ -506,7 +523,8 @@ module gf_pocket() {
     if (open_pockets) hull() { lvl(2.85, top - 4.65); lvl(2.85, covered_drawers ? -floor_skirt + floor_skin : closed_floor ? 0.6 : -1); }
 }
 
-module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor"); } else if (th_()) th_tray(); else if (op()) op_body(); else {
+module op_all() { op_body(); if (bt_things()) bn_all_fixed(); }
+module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor"); } else if (th_()) th_tray(); else if (op()) op_all(); else {
     difference() {
         union() {
             if (!bt_grid()) bt_body(); else difference() {
@@ -621,7 +639,7 @@ module drawer_face() if (ol_()) {} else if (th_()) th_face(); else if (op()) { i
 // by it the configurator knows the piece and can paint it (configurator/paint.js holds the same table). pc: the piece, pt: its text, pu: its symbols for use
 pc_all = [["cabinet_side_left", "#3a3d41", "#f2f2e1"], ["cabinet_side_right", "#3a3d42", "#f2f2e2"], ["cabinet_top", "#3a3d43", "#f2f2e3"], ["cabinet_bottom", "#3a3d44", "#f2f2e4"], ["cabinet_back", "#3a3d45", "#f2f2e5"],
     ["drawer_face", "#4a5fc1", "#f2f2e6"], ["drawer_side_left", "#4a5fc2", "#f2f2e7"], ["drawer_side_right", "#4a5fc3", "#f2f2e8"], ["drawer_back", "#4a5fc4", "#f2f2e9"], ["drawer_floor", "#4a5fc5", "#f2f2ea"], ["drawer_body", "#4a5fc7", "#f2f2ed"],
-    ["slider_left", "#d9d4c7", "#1b1b1b"], ["slider_right", "#d9d4c8", "#1b1b1c"], ["labels", "#f2f2ee", "#1b1b1d"], ["handles", "#4a5fc6", "#f2f2ee"], ["lock_bar", "#c0392b", "#f2f2eb"]];
+    ["slider_left", "#d9d4c7", "#1b1b1b"], ["slider_right", "#d9d4c8", "#1b1b1c"], ["labels", "#f2f2ee", "#1b1b1d"], ["bins", "#d9d4c9", "#1b1b20"], ["handles", "#4a5fc6", "#f2f2ee"], ["lock_bar", "#c0392b", "#f2f2eb"]];
 // each drawer's front has a color of its own: #4a5fd0 for the bottom drawer, d1 for the next ... from the 11th on #4a6110, 11 ...; its text #f2f1e0, e1 ... #f2f010, 11 ... (paint.js: tag)
 function pc_front(n) = (n == "drawer_face" || n == "drawer_floor" && (ol_() || op() && op_one())) && !is_undef($drawer_index);      // (a one-layer drawer is one piece: front and all)
 function pc(n) = pc_front(n) ? str($drawer_index < 10 ? "#4a5fd" : "#4a61", $drawer_index) : pc_all[search([n == "drawer_floor" && op() ? "drawer_body" : n], pc_all)[0]][1];
@@ -635,6 +653,7 @@ module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op
     if (joint_dots || th_own(n) || ol_own(n) || ol_wall(n) || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
 module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) vl_part(n); else part_asm(n); ink_view(n); }
 module drawer() {
+    if (bt_grid() && !only_bins) bn_all_loose();
     if (op()) { vp(4) piece("drawer_floor"); if (!op_one()) vp(5) { piece("drawer_face"); if (hs() == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle); } }
     else vp(4) piece("drawer_floor");
     if (!op()) vp(5) {
@@ -834,6 +853,7 @@ module view_unit(n) {
     else if (n == "lock") drawer_lock_assembly();
     else if (n == "joining") side_by_side_assembly();
     else if (n == "back_code") bc_view();
+    else if (n == "bin") bn_view(bin_no);
     else piece(n);
 }
 module label_insert_in_place_at0() face_frame() label_insert_in_place();
@@ -870,7 +890,7 @@ module posed(name) if (print_layout) multmatrix(print_pose(name)) children(); el
 // Any part in its assembly position, by name.
 module part_asm(name) {
     if (name == "drawer_floor") drawer_floor();
-    else if (name == "drawer_body") op_body();
+    else if (name == "drawer_body") op_all();
     else if (name == "drawer_side_left") drawer_side();
     else if (name == "drawer_side_right") drawer_side(right = true);
     else if (name == "drawer_back") drawer_back();
@@ -902,13 +922,14 @@ module coupon_chunk(name, lo, hi) {
 
 // ---------------------------------------------------------------- output
 if (part == "assembly" && view_unit != "") in_drawer(export_drawer) view_unit(view_unit);
+else if (part == "assembly" && only_bins) bn_all_loose();
 else if (part == "assembly") assembly(drawer_open);
 else in_drawer(export_drawer) export_part(part);
 
 // Single parts. Drawer parts are built for drawer `export_drawer`.
 module export_part(part) {
 if (part == "drawer_floor") posed(part) drawer_floor();
-else if (part == "drawer_body") posed(part) op_body();
+else if (part == "drawer_body") posed(part) op_all();
 else if (part == "drawer_side_left") posed(part) drawer_side();
 else if (part == "drawer_side_right") posed(part) drawer_side(right = true);
 else if (part == "drawer_back") posed(part) drawer_back();
@@ -930,5 +951,6 @@ else {
     side_by_side_part(part);
     feet_part(part);
     drawer_lock_part(part);
+    bins_part(part);
 }
 }

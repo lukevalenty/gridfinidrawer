@@ -515,13 +515,13 @@ const joined = () => state.join && Fit.joins(value);       // the keys to join c
 const planAll = () => Plater.partsPlan(paramValues(), { joiningKeys: joined(), paint: state.paint, bed: state.bed });
 // What to print. pick: {mode: 'all'}, {mode: 'drawer', drawer: 0 = bottom} or {mode: 'parts', qty: {key: how many}}
 let pick = { mode: 'all' };
-const partKey = e => [e.part, e.drawer, ...(e.drawers || [])].join('.');
+const partKey = e => [e.part, e.drawer, ...(e.drawers || []), ...(e.per ? ['b' + e.over.bin_no] : [])].join('.');
 function planNow() {
   const plan = planAll();
   if (pick.mode === 'parts') return plan.map(e => ({ ...e, qty: Math.min(e.qty, (pick.qty || {})[partKey(e)] ?? e.qty) })).filter(e => e.qty > 0);
-  if (pick.mode !== 'drawer') return plan;
+  if (pick.mode !== 'drawer' || value('only_bins')) return plan;
   const k = Math.min(pick.drawer || 0, value('num_drawers') - 1);
-  const own = plan.filter(e => (e.ks || []).includes(k)).map(e => ({ ...e, qty: 1 }));
+  const own = plan.filter(e => (e.ks || []).includes(k)).map(e => ({ ...e, qty: e.per ? e.per[k] : 1 }));
   // the label and the fold-out handle print as a set for all drawers: here the set for this drawer alone
   const d = drawersOf()[k], one = Plater.partsPlan({ ...paramValues(), label_texts: Array.from({ length: k + 1 }, (_, i) => i === k ? d.text : '') }, { paint: state.paint, bed: state.bed });
   return [...own, ...one.filter(e => /^labels/.test(e.part) || (e.part === 'handles' && d.type === 'bins' && d.pull === 'flip_pull')).map(e => ({ ...e, over: { only_drawer: k } }))];
@@ -546,7 +546,7 @@ function showPlan(plates, oversize) {
 }
 const fileName = t => t.trim().replace(/[^\p{L}\p{N} _.-]+/gu, '').replace(/\s+/g, '_').replace(/^\.+/, '').slice(0, 60);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const designName = () => fileName(state.name) || `gridfinidrawer_${value('grid_width')}x${value('grid_depth')}x${value('num_drawers')}`;
+const designName = () => fileName(state.name) || (value('only_bins') ? 'gridfinity_bins' : '') || `gridfinidrawer_${value('grid_width')}x${value('grid_depth')}x${value('num_drawers')}`;
 // may this person save files here? If not, the Print tab says so.
 async function savable(say) {
   if (Host.files === undefined) { say('One moment…'); await Promise.race([Host.filesKnown, sleep(8000)]); say(''); }
@@ -681,8 +681,8 @@ function applyFit() {
   if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !fin; o.textContent = o.dataset.t + (fin ? '' : ` (${feetWhy()})`); }
   $('use').value = state.use; $('xbed').value = state.chosen ? state.bed : ''; $('load').value = state.load;
   const small = state.use === 'carry' && (value('grid_width') < 4 ? 'The lock and the handle need a width of 4 or more' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more' : '');
-  $('usenote').textContent = Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
-  $('fitnote').textContent = (state.chosen ? '' : 'Choose your printer, so the cabinet fits its bed. ') + `Makes cabinets up to ${L.width} squares wide and ${L.depth} deep. At this size: up to ${L.drawers} drawer${L.drawers > 1 ? 's' : ''} of these heights.`;
+  $('usenote').textContent = value('only_bins') ? 'Bins that fit the drawer you have. No cabinet.' : Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
+  $('fitnote').textContent = value('only_bins') ? (state.chosen ? '' : 'Choose your printer, so every bin fits its bed.') : (state.chosen ? '' : 'Choose your printer, so the cabinet fits its bed. ') + `Makes cabinets up to ${L.width} squares wide and ${L.depth} deep. At this size: up to ${L.drawers} drawer${L.drawers > 1 ? 's' : ''} of these heights.`;
   fitted = changes; fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
   fitChanges = [fitChanges, ...poor()].filter(Boolean).join(' ');
   if (told.length) { fitChanges = [...told, fitChanges].filter(Boolean).join(' '); told = []; }

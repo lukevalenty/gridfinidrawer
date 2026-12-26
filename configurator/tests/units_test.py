@@ -1,4 +1,4 @@
-"""units.js against the model, with the desktop OpenSCAD: units_test.py N SEED [more]
+"""units.js against the model, with the desktop OpenSCAD: units_test.py N SEED [more | simple | bins]
 For N random designs: every unit built from its own few settings (units.js: own) must be the same unit built from all settings, and the places
 units.js works out must be the model's (vl_place). Run it after any change to the .scad files or to units.js. Needs view/view.scad (make_view.py).
 The same: byte for byte, or the same body cut into other triangles (every corner within 0.02 mm of the other's surface, the same volume and surface). Those are counted apart."""
@@ -38,7 +38,7 @@ def alike(a,b):
 bad={}; n=0; recut=0
 if __name__=='__main__':
   with ThreadPoolExecutor(2) as ex:
-    J=[(i,u,ex.submit(raw,u['unit'],u['slot'],u['set']),ex.submit(raw,u['unit'],u['drawer'],d['settings'])) for i,d in enumerate(D) for u in d['units']]
+    J=[(i,u,ex.submit(raw,u['unit'],u['slot'],u['set']),ex.submit(raw,u['unit'],u['drawer'],{**d['settings'],'bin_no':u['bin']} if 'bin' in u else d['settings'])) for i,d in enumerate(D) for u in d['units']]
     P=[ex.submit(raw,'',0,d['settings']) for d in D]
     for i,u,a,b in J:
         n+=1

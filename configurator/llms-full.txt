@@ -60,6 +60,12 @@ Write the name in the first column, or the words on the page if only one setting
 | `divider_scoops` | Curved front in every compartment | yes, no | yes | Lets you slide small things up with a finger. |
 | `flat_floor_thickness` | Thickness of a flat bottom | 3.8 to 12, 0 = automatic | automatic | Chosen from the weight you picked. For every bottom but Gridfinity. |
 | `low_drawers` | Lower drawers | yes, no | automatic | The drawer walls reach only 1.1 mm below the floor, so each drawer takes 1.4 mm less height. Not for covered drawers or with the lock. |
+| `drawer_things` | Bins in the drawers | a list | empty |  |
+| `bin_label_style` | Words on the bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `raised` | Click-in labels only on plain bins and on bins for tools and knives; the others get raised words then. |
+| `only_bins` | Only bins, no cabinet | yes, no | no | For a drawer you already have. |
+| `own_drawer_width` | Width of your own drawer | 1 to 14 | 8 |  |
+| `own_drawer_depth` | Depth of your own drawer | 1 to 14 | 10 |  |
+| `own_drawer_things` | Bins in your own drawer | a list | empty |  |
 | `simple_stop` | Stop on drawers without sliders | yes, no | yes | Stops a drawer before it falls out. Press both levers to take it out. |
 | `simple_drawer_build` | How drawers without sliders are made | `body_front` (body and front), `one_piece` (all in one piece), `parts` (five parts) | `body_front` |  |
 | `wall_takes_both` | Cabinet walls for both kinds of drawers | yes, no | yes | Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later. |
@@ -214,7 +220,7 @@ Leave these alone: parts may not fit together any more. They are `xc_post`, `xc_
 
 `colors=cabinet:Blue,drawers:Jade+White,text:Black`, or `drawer color=Blue`. A color is the name of a filament, with its type if it is not PLA Basic (`PLA Matte Charcoal`), its product code, or a color like `#3366cc` (then the closest filament is used). https://lukevalenty.github.io/gridfinidrawer/ shows them all.
 
-Parts: cabinet, drawers, sliders, drawer labels, drawer handles, carry handle, handle pins, lock bar, lock frame, feet, joining keys, fronts, text. With `text` after it, what is written on that part: `label text:Black`.
+Parts: cabinet, drawers, sliders, drawer labels, drawer handles, carry handle, handle pins, lock bar, lock frame, feet, joining keys, bins, fronts, text. With `text` after it, what is written on that part: `label text:Black`.
 
 - **PLA Basic**: Jade White, Black, Silver, Gray, Light Gray, Dark Gray, Red, Beige, Magenta, Pink, Hot Pink, Maroon Red, Orange, Pumpkin Orange, Yellow, Gold, Sunflower Yellow, Bambu Green, Mistletoe Green, Bright Green, Blue, Blue Gray, Cyan, Cobalt Blue, Turquoise, Purple, Indigo Purple, Brown, Bronze, Cocoa Brown
 - **PLA Matte**: Ivory White, Charcoal, Ash Gray, Bone White, Nardo Gray, Scarlet Red, Sakura Pink, Dark Red, Terracotta, Plum, Mandarin Orange, Lemon Yellow, Desert Tan, Grass Green, Dark Green, Apple Green, Marine Blue, Ice Blue, Dark Blue, Sky Blue, Lilac Purple, Latte Brown, Dark Brown, Dark Chocolate, Caramel

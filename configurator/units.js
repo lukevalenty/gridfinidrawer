@@ -47,7 +47,7 @@ const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'botto
 const standing = d => STANDING[d.made];
 SLIM.slider_left = SLIM.slider_right = DRAWER.slider_left;
 const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
-const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops'];
+const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops', 'drawer_things', 'bin_label_style', 'only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things'];
 const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...BOTTOM, ...SPECIAL, ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
 
 // params: the model's settings (customizer.js: parse().params); lit(v): a value as OpenSCAD writes it
@@ -99,6 +99,7 @@ function Units(params, lit) {
       }
       else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back only asks whether bins stand in front of it
         const b = d.bottom; put('drawer_bottom', name === 'bins' && b !== 'gridfinity' ? 'flat' : b);
+        if (name === 'bottom' && b === 'things') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('drawer_things', [...Array(slot).fill([]), d.things]); put('bin_label_style', /^(color|click)$/.test(s.bin_label_style) ? 'raised' : s.bin_label_style); }      // (there they are raised)
         if (name === 'bottom' && b === 'dividers') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('divider_layouts', (s.divider_layouts || [])[k] && s.divider_layouts[k].length ? [...Array(slot).fill([]), s.divider_layouts[k]] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); }
       }
       else if (name === 'label_texts') put(name, [...Array(me).fill(''), d.text]);
@@ -107,6 +108,13 @@ function Units(params, lit) {
     }
     for (const [name, v] of s.other) o[name] = lit(v);
     return { set: o, slot };
+  }
+  // one loose bin, by itself at the front left corner: the same bin anywhere else is the same unit
+  function bin(s, q) {
+    const o = {}, put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
+    put('drawer_things', [[[q[0], 0, 0, ...q.slice(3)]]]); put('bin_label_style', s.bin_label_style);
+    for (const [name, v] of s.other) o[name] = lit(v);
+    return { set: o, slot: 0 };
   }
   // measures, as gridfinidrawer.scad and lib/stacking.scad work them out
   function measures(s) {
@@ -134,6 +142,9 @@ function Units(params, lit) {
   function plan(settings) {
     const s = design(settings), m = measures(s), out = [], n = s.heights.length;
     const add = (unit, drawer, at, turn = 0) => { const { set, slot } = own(s, unit, drawer); out.push({ unit, drawer, set, slot, key: `${unit} ${slot} ${JSON.stringify(set)}`, at, turn }); };
+    // bin: which one of its drawer
+    const bins = (list, k, x) => list.forEach((q, i) => { const { set, slot } = bin(s, q); out.push({ unit: 'bin', drawer: k, bin: i, set, slot, key: `bin ${slot} ${JSON.stringify(set)}`, at: [42 * q[1], 42 * q[2] + x[1], x[2]], turn: 0 }); });
+    if (s.only_bins) { bins(s.own_drawer_things, 0, [0, 0, 0]); return { units: out, s, m }; }
     for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
     if (s.feet && s.feet_style !== 'solid') add('feet', 0, [0, 0, 0]);
     if (s.drawer_lock !== 'none') add('lock', 0, [0, 0, 0]);
@@ -143,6 +154,7 @@ function Units(params, lit) {
     for (let k = 0; k < n; k++) {
       const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? s.drawer_open : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
       for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
+      if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, -o, z + s.grid_extra_thickness]);
       if (d.type === 'bins' && d.pull === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
       if (s.label_holder) add('labels', k, [0, -o, z]);
       if (d.slides !== 'simple') { add('slider_left', k, [-ox, -o / 2, zs]); add('slider_right', k, [m.gw + ox, -o / 2, zs]); }
@@ -158,9 +170,10 @@ const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabine
   slider_left: '1b1b1b', slider_right: '1b1b1c', labels: '1b1b1d' };
 const USE = { slider_left: '1b1b1e', slider_right: '1b1b1f', drawer_floor: 'f2f2ed' };
 const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
-  slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030' };
+  slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030' };
 Units.tag = (unit, body, drawer, s) => unit === 'drawer_face' || (unit === 'drawer_floor' && (s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece')) ? Drawers.frontTag(drawer, body)
   : unit === 'drawer_floor' && body === 0 && standing(s.drawers[drawer]) ? '4a5fc7'
+  : unit === 'bin' && body ? s.bin_label_style === 'click' ? ['', 'f2f2ee', '1b1b1d'][body] : '1b1b20'
   : unit === 'lock' ? body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb'
   : [BODY, TEXT, USE][body][unit];
 Units.DRAWER = DRAWER; Units.CABINET = CABINET;

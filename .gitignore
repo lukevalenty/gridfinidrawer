@@ -3,6 +3,7 @@ configurator/scad.json
 configurator/units.json
 configurator/units_more.json
 configurator/cabinet.js
+configurator/bins_layout.js
 model/view/
 # made by the checks
 checks/results/

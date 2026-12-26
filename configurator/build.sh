@@ -6,6 +6,8 @@ cd "$(dirname "$0")"
 for f in wasm/openscad.js wasm/openscad.wasm fonts/LiberationSans-Bold.ttf fonts/LiberationSans-Regular.ttf; do
   [ -f "$f" ] || { echo "missing $f (see wasm/README.txt)"; exit 1; }
 done
+# where things go in a bin, for the page and for scripts: from the model's own file
+node scad2js.mjs
 python3 bundle.py
 # the guide for AI assistants (llms.txt, llms-full.txt) and the tool in one file (cabinet.js)
 node agents.mjs
@@ -15,6 +17,8 @@ node prebuild.mjs
 node intro_build.mjs
 # links people have sent must open forever: this stops the build if one does not
 node tests/old_links.js
+# bins: what can be picked fits, and comes back from a link
+node tests/things_test.js
 node tests/plain_test.js
 node tests/short_links.js
 node tests/report_test.js

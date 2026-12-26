@@ -2,7 +2,7 @@
 // Input, result and calls: README.md. A plain script: a global `Planner` in the page (load plater.js, fit.js, filaments.js, timemodel.js and
 // facts.js first), module.exports in node. The same input always gives the same plan: fixed random seed, fixed number of steps.
 // As a worker (new Worker('planner.js')) it plans arrangements of many cabinets, see the end of this file.
-if (typeof importScripts === 'function') importScripts(...['bottoms', 'drawers', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel'].map(f => f + '.js' + self.location.search));
+if (typeof importScripts === 'function') importScripts(...['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel'].map(f => f + '.js' + self.location.search));
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, get = (f, n) => node ? require(f) : root[n];

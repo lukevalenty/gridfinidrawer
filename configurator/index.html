@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="bins.css">
 <link rel="stylesheet" href="instructions.css">
 <link rel="stylesheet" href="view.css">
 <link rel="stylesheet" href="report.css">
@@ -90,7 +91,7 @@
         <div class="seg" id="backcodeseg" role="group" aria-labelledby="h-backcode"></div>
         <p class="note" id="backcodenote" role="status"></p>
         </details>
-        <h2>What goes in each drawer?</h2>
+        <h2>How heavy are the things in a drawer?</h2>
         <select id="load" hidden></select>
         <div class="cards weights" id="loadcards"></div>
         <p class="note" id="loadnote"></p>
@@ -112,6 +113,26 @@
         <p class="note" id="drawerwhy" role="status"></p>
         <p class="note">The number is the height of the drawer in steps of 7 mm, the same as for Gridfinity bins.</p>
         <button type="button" class="linkish" id="samesize">Make all drawers the same height</button>
+        <div id="binsbox">
+          <h2>What goes inside <small class="xp" id="binxp" title="Not test-printed yet. It may need changes.">Experimental</small></h2>
+          <div id="ownsize" hidden>
+            <p class="note">Measure your drawer inside, at the bottom.</p>
+            <div class="two"><div><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div></div>
+            <p class="note" id="ownnote" role="status"></p>
+          </div>
+          <p class="note" id="binsnone" hidden>Bins go in drawers of 4 or higher. Add one above.</p>
+          <div id="binsin">
+            <div class="bb-chips" id="binwhich" role="group" aria-label="Which drawer" hidden></div>
+            <p class="note" id="binsay" role="status"></p>
+            <div id="binplan"></div>
+            <p id="binsel" role="status"></p>
+            <div id="bintools" hidden></div>
+            <div id="binwrong" role="status"></div>
+            <div class="two"><button type="button" class="primary" id="binadd">+ Add a bin</button><button type="button" id="binfill">Fill the rest</button></div>
+            <div id="binfixbox"><h3 id="h-binfixed">Loose or built in?</h3><div class="seg" id="binfixed" role="group" aria-labelledby="h-binfixed"></div><p class="note" id="binfixnote"></p></div>
+            <details id="binmore"><summary>More</summary><h3 id="h-binstyle">Words on the bins</h3><div class="seg" id="binstyle" role="group" aria-labelledby="h-binstyle"></div><p class="note" id="binstylenote"></p><button type="button" class="wide" id="binclear">Take everything out</button></details>
+          </div>
+        </div>
         <div class="fact"><span id="h-closed">Whole cabinet, closed</span><span id="closed"></span></div>
         <div class="fact"><label for="shelf">Fit under a shelf of this height</label><span class="row"><input type="number" id="shelf" min="1" step="1" inputmode="numeric" placeholder="–"> mm</span></div>
         <p id="shelfnote" role="status"></p>
@@ -318,6 +339,17 @@
     <div class="grid" id="pk-colors" role="group" aria-labelledby="pk-h2"></div>
   </div>
 </dialog>
+<dialog id="binbox" aria-labelledby="bbtitle">
+  <div class="dhead"><button type="button" id="bbback" hidden>Back</button><h2 id="bbtitle">What goes in?</h2><button type="button" id="bbclose">Close</button></div>
+  <div class="dbody" id="bbbody">
+    <div id="bbshelf"><label class="sr" for="bbfind">Find a thing</label><input type="search" id="bbfind" placeholder="Find: spoons, batteries, wrenches…" autocomplete="off"><p class="note" id="bbnone" role="status" hidden>Nothing found. Take an empty bin, or make pockets you measure.</p><div id="bblist"></div></div>
+    <div id="bbask" hidden>
+      <div id="bbsee"><div id="bbpic"></div><p id="bbsize" aria-live="polite"></p><p class="note" id="bbsizemm"></p></div>
+      <div id="bbqs"><div id="bbwhy" role="status"></div><div id="bbfirst"></div><div id="bbwords"></div><details id="bbmorebox"><summary>More</summary><div id="bbmore"></div></details></div>
+    </div>
+  </div>
+  <div id="bbfoot" hidden><div id="bbroom"></div><button type="button" class="primary wide" id="bbput">Put it in the drawer</button></div>
+</dialog>
 <dialog id="sharebox" aria-labelledby="sh-title">
   <div class="dhead"><h2 id="sh-title">Share this design</h2><button type="button" id="sh-close">Close</button></div>
   <div class="dbody">
@@ -344,6 +376,10 @@
 <script src="customizer.js"></script>
 <script src="host.js"></script>
 <script src="filaments.js"></script>
+<script src="bins_layout.js"></script>
+<script src="bins.js"></script>
+<script src="things.js"></script>
+<script src="bins_draw.js"></script>
 <script src="bottoms.js"></script>
 <script src="drawers.js"></script>
 <script src="experimental.js"></script>
@@ -368,6 +404,7 @@
 <script src="colors.js"></script>
 <script src="designs.js"></script>
 <script src="ui.js"></script>
+<script src="bins_ui.js"></script>
 <script src="facts.js"></script>
 <script src="timemodel.js"></script>
 <script src="planner.js"></script>

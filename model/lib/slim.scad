@@ -98,7 +98,7 @@ module th_tray() {
             // back wall, with ends that sit in the sides
             translate([th_x0 - th_bt, drawer_len - th_bw, th_tz]) cube([th_x1 - th_x0 + 2 * th_bt, th_bw, th_z0 + th_h - th_tz]);
             translate([th_x0, drawer_len - th_bw, th_ft]) rotate([90, 0, 90]) linear_extrude(th_x1 - th_x0) polygon([[-1.6, -0.2], [-1.6, 0], [0, 1.6], [0.2, 1.6], [0.2, -0.2]]);
-            th_inside();
+            if (bt_things()) bn_all_fixed(); else th_inside();
             th_lr() { th_blk(false); th_edge() translate([0, 0, th_T - th_cap]) linear_extrude(th_cap - th_hh + 0.01) xd_cap_2d($c); }
         }
         th_lr() th_edge() xc_own_cut($c, lo = $c[6] - xd_air, hi = 40);

@@ -83,7 +83,7 @@ if (process.argv.includes('--add') && !wrong.length) {
     links.push({ made: day, version: 1, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
   }
   // and links with every choice of single drawers: heights that are words, how each slides, its bottom, its compartments, its handle
-  const opts = n => S.SETTINGS.find(s => s[0] === n)[1].each, Bottoms = require(up('bottoms.js')), M = 10;
+  const opts2 = n => S.SETTINGS.find(s => s[0] === n)[1], opts = n => S.SETTINGS.find(s => s[0] === n)[1].each, Bottoms = require(up('bottoms.js')), M = 10;
   for (let i = 0; i < M; i++) {
     const n = 8 - i % 4, row = f => Array.from({ length: n }, (_, k) => f(i + k, k)), B = opts('drawer_bottoms'), H = ['one layer', 6, 'slim', 'one layer', 5, 12];
     const params = { num_drawers: n, grid_width: 3 + i % 4, grid_depth: 3 + i % 5, covered_drawers: true, label_texts: row(j => word(j)), drawer_bin_units: row(j => H[j % H.length]), drawer_slides: opts('drawer_slides_each')[i % 2], drawer_bottom: B[i % B.length],
@@ -102,9 +102,17 @@ if (process.argv.includes('--add') && !wrong.length) {
     const st = D.read({ v: 2, name: 'One piece ' + (i + 1), use: S.USES[i % S.USES.length], load: S.LOADS[i % S.LOADS.length], bed: beds[(i + 3) % beds.length], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
     links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
   }
+  // and bins: every ready set once, loose and as part of the bottom, and without a cabinet
+  const Bins = require(up('bins.js')), T = require(up('things.js')), all53 = T.ORDER.flatMap(k => Object.keys(Bins.KINDS[k].sets).map(s => [k, s])), Z = Math.ceil(all53.length / 6);
+  for (let i = 0; i < Z; i++) {
+    const L = [[], [], []]; all53.slice(6 * i, 6 * i + 6).forEach(([k, s], j) => { const q = T.bin([k, 0, 0, 1, 1, 0, Bins.pairs(Bins.KINDS[k].sets[s]), j % 5 ? 0 : 4]), m = T.least(q); q[3] = m[0]; q[4] = m[1]; if (j === 1) q[6] = T.answers(k, [...q[6].filter(a => a[0] !== 'labels'), ['labels', [word(i)]], ['play', 0.4]]); for (const l of L) { const o = T.spot(j % 2 ? T.turned(q, 8, 8) : q, l, 8, 8); if (o) { l.push(o); break; } } });
+    const params = i % 3 === 2 ? { only_bins: true, own_drawer_width: 8, own_drawer_depth: 8, own_drawer_things: T.fill(L[0], 8, 8, 6), bin_label_style: opts2('bin_label_style')[i % 5] } : { num_drawers: 3, grid_width: 8, grid_depth: 8, drawer_things: L, drawer_bottoms: L.map((l, k) => l.length && (i + k) % 2 ? 'things' : ''), bin_label_style: opts2('bin_label_style')[i % 5] };
+    const st = D.read({ v: 2, name: 'Bins ' + (i + 1), use: 'workshop', load: 'light', bed: 'h2c', chosen: true, params, paint: { body: { bins: hard[i] } } }), link = S.encode(D.forLink(st, ''));
+    links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
+  }
   fs.writeFileSync(at('old_links.json'), '[\n' + links.map(l => JSON.stringify(l)).join(',\n') + '\n]\n');
   fs.writeFileSync(at('old_tables.json'), JSON.stringify(tables, null, 1) + '\n');
-  console.log(`added ${N + M + Q} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
+  console.log(`added ${N + M + Q + Z} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
 }
 if (wrong.length) { console.error(`OLD LINKS: ${wrong.length} problem${wrong.length > 1 ? 's' : ''}\n  ` + wrong.slice(0, 20).join('\n  ')); process.exit(1); }
 console.log(`old links: ${links.length} open as they did, tables only grew`);

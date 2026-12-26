@@ -8,6 +8,7 @@ const ICON = {
   workshop: '<path d="M4 34h36M8 34v5M36 34v5"/><rect class="f" x="12" y="10" width="20" height="24" rx="1.5"/><path d="M12 18h20M12 26h20M20 14h4M20 22h4M20 30h4"/>',
   carry: '<path d="M15 12V7a3 3 0 013-3h8a3 3 0 013 3v5"/><rect class="f" x="8" y="12" width="28" height="24" rx="4"/><path d="M8 20h28M8 28h28M19 16h6M19 24h6M19 32h6"/>',
   light: '<path class="f" d="M8 32l3-9L28 6l6 6-17 17z"/><path d="M25 9l6 6"/>', medium: '<path class="f" d="M27 6a8 8 0 00-7 11L7 30l5 5 13-13a8 8 0 0011-8l-5 4-5-5z"/>',
+  bins: '<rect x="3" y="4" width="38" height="32" rx="2"/><path class="f" d="M7 8h12v24H7zM23 8h14v10H23zM23 22h14v10H23z"/><path d="M11 12v16M15 12v16"/>',
   heavy: '<path class="f" d="M14 6h16v6H14z"/><path d="M18 12v20l4 5 4-5V12M18 18l8 3M18 24l8 3M18 30l8 3"/>', very_heavy: '<path class="f" d="M9 6h8v15a5 5 0 0010 0V6h8v15a13 13 0 01-26 0z"/><path d="M9 13h8M27 13h8"/>',
   sliders: '<path d="M4 8h36M4 36h36"/><path d="M10 12h28M10 32h28" stroke-width="3.4"/><path class="f" d="M4 16h28v12H4z"/>', simple: '<path d="M14 11h26M14 33h26"/><path class="f" d="M4 15h28v14H4z"/>',
   original: '<rect x="3" y="8" width="38" height="24" rx="2"/><path class="f" d="M13 18h18l-3 7H16z"/>', flip_pull: '<rect x="3" y="8" width="38" height="24" rx="2"/><path class="f" d="M13 14h18v9a4 4 0 01-4 4H17a4 4 0 01-4-4z"/><path d="M18 14v7h8v-7"/>', none: '<rect x="3" y="8" width="38" height="24" rx="2"/>',
@@ -33,9 +34,9 @@ function show(n, keepPlace) {
 }
 for (const k of TABS) $('t-' + k).addEventListener('click', () => show(k));
 $('tabs').addEventListener('keydown', e => {
-  const i = TABS.indexOf(document.activeElement.id.slice(2)), to = { ArrowRight: (i + 1) % 5, ArrowLeft: (i + 4) % 5, Home: 0, End: 4 }[e.key];
+  const T = TABS.filter(k => k !== 'Extras' || !V('only_bins')), n = T.length, i = T.indexOf(document.activeElement.id.slice(2)), to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
   if (to === undefined || i < 0) return;
-  e.preventDefault(); show(TABS[to]); $('t-' + TABS[to]).focus();
+  e.preventDefault(); show(T[to]); $('t-' + T[to]).focus();
 });
 document.querySelector('aside').addEventListener('click', e => {
   const b = e.target.closest('.next, .golink, .goback'); if (!b) return;
@@ -75,7 +76,7 @@ function stay(el, f) { const p = $('panes'), y = el.getBoundingClientRect().top;
 // two ways to start: an example, or one's own. The one that was taken stays open, the other becomes a line that can be opened again
 function way(k) { for (const x of ['example', 'own']) $('way-' + x).open = x === k; }
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) stay(b, () => way('example')); });
-cards('usecards', [{ v: 'workshop', n: 'Desk or bench', t: 'Stays in one place' }, { v: 'carry', n: 'Carry case', t: 'With a handle and a lock' }], v => { if (v !== G.state.use) drive('use', v); stay($('usecards'), () => way('own')); });
+cards('usecards', [{ v: 'workshop', n: 'Desk or bench', t: 'Stays in one place' }, { v: 'carry', n: 'Carry case', t: 'With a handle and a lock' }, { v: 'bins', n: 'Only bins', t: 'For a drawer you already have' }], v => { if (v === 'bins') { if (!V('only_bins')) G.setMany({ only_bins: true }); } else { if (V('only_bins')) G.setMany({ only_bins: false }); if (v !== G.state.use) drive('use', v); } stay($('usecards'), () => way('own')); });
 cards('loadcards', [{ v: 'light', n: 'Craft supplies', t: 'up to 1 kg (2 lb)' }, { v: 'medium', n: 'Small tools', t: '1 to 3 kg (2 to 7 lb)' }, { v: 'heavy', n: 'Screws and bolts', t: '3 to 6 kg (7 to 13 lb)' }, { v: 'very_heavy', n: 'Solid metal', t: '6 to 14 kg (13 to 31 lb)' }], v => { if (v !== G.state.load) drive('load', v); });
 for (const id of ['ink', 'useink', 'backcode']) for (const o of $(id).options) { const b = button('', o.textContent); b.dataset.v = o.value; b.addEventListener('click', () => drive(id, o.value)); $(id + 'seg').append(b); }
 for (const [v, n] of [['all', 'Everything'], ['drawer', 'One drawer'], ['parts', 'Some parts']]) { const b = button('', n); b.dataset.v = v; b.addEventListener('click', () => choose(v)); $('whatseg').append(b); }
@@ -358,7 +359,7 @@ function drawers() {
   settings(L);
 }
 // a new drawer: like the highest one of its kind
-const another = L => { const b = L.filter(d => d.type === 'bins').pop(); return b ? fresh(b) : { ...fresh(L[0]), type: 'bins', v: V('bin_units'), u: V('bin_units'), slides: 'sliders', bottom: 'gridfinity', lane: '', layout: [], pull: V('handle_style') }; };
+const another = L => { const b = L.filter(d => d.type === 'bins').pop(); return b ? { ...fresh(b), things: [], bottom: b.bottom === 'things' ? 'gridfinity' : b.bottom } : { ...fresh(L[0]), type: 'bins', v: V('bin_units'), u: V('bin_units'), slides: 'sliders', bottom: 'gridfinity', lane: '', layout: [], pull: V('handle_style') }; };
 const pencils = L => { const t = L.filter(d => d.type === 'thin').pop(); return t ? fresh(t) : Drawers.resize({ ...fresh(L[0]), bottom: 'pencils', lane: 'pencils', layout: [] }, Drawers.ONE); };
 // (the settings of the drawer that was selected before close: the line that was touched stays under the finger)
 function select(k) { if (k === picked) return; picked = k; whole = scope = -1; const b = inBand(k); stay(b && !isOpen(b) ? b.r : rows[k].r, drawers); }
@@ -373,7 +374,7 @@ function change(ks, f, tag) { const L = G.drawers(); stay(dset, () => redo(L.map
 // a bottom for the drawers shown. Thin and slim drawers can only have lanes: with another bottom one becomes an ordinary drawer; for all drawers at once they stay as they are
 function setBottom(b) {
   const L = G.drawers(), lane = Drawers.isLane(b), usual = () => Bottoms.usual(V('grid_width'), V('grid_depth')), ks = scope >= 0 || (lane && !plain(L).length) ? mine(L) : plain(L);
-  change(ks, d => ({ ...(d.type !== 'bins' && !lane || d.type === 'slim' && !Drawers.SLIMS.includes(b) ? Drawers.resize(d, G.lowest()) : d), bottom: b, lane: lane ? b : '', layout: b === 'dividers' ? d.layout.length ? d.layout : usual() : [] }));
+  change(ks, d => ({ ...(d.type !== 'bins' && !lane || d.type === 'slim' && !Drawers.SLIMS.includes(b) ? Drawers.resize(d, G.lowest()) : d), bottom: b, lane: lane ? b : '', layout: b === 'dividers' ? d.layout.length ? d.layout : usual() : [] })); if (b !== 'gridfinity' && ks.some(k => L[k].things.length)) tell('The bins of that drawer are gone with its squares.', true);
 }
 const layoutNow = () => { const L = G.drawers(), d = L[mine(L).find(k => L[k].bottom === 'dividers')], u = Bottoms.usual(V('grid_width'), V('grid_depth')); return d && d.layout.length ? d.layout : u; };
 const setLayout = l => change(mine(G.drawers()).filter(k => G.drawers()[k].bottom === 'dividers'), d => ({ ...d, layout: l }));
@@ -400,7 +401,7 @@ function settings(L) {
   $('lanekinds').hidden = !lane && !mix;
   if (lane || mix) press('lanekinds', ['pencils', 'pens', 'thin_markers', 'markers'].map(v => { const m = Drawers.lanes({ ...L[look[0]], bottom: v, lane: v, type: L[look[0]].type === 'slim' && v === 'pens' ? 'bins' : L[look[0]].type }, V('grid_width')); return [v, `${Bottoms.LANES[v].name}<small>${m} lanes</small>`]; }), b, setBottom);
   const long = lane && !Bottoms.longEnough(b, V('grid_depth')), others = scope < 0 && bins.length && bins.length < n ? ' Thin and slim drawers keep their lanes. To change one, tap it and then Settings.' : '';
-  $('bottomnote').textContent = (!b && !mix ? 'Your drawers have different bottoms. A choice here changes all of them.' : b === 'gridfinity' ? 'For Gridfinity bins, which you print or already have.' : b === 'flat' ? 'Smooth and closed. Needs no bins, but takes a little more filament than an open Gridfinity bottom.' : b === 'dividers' ? '' :
+  $('bottomnote').textContent = (b === 'things' ? 'The bins are part of the bottom. See "What goes inside". Another choice here takes them out.' : !b && !mix ? 'Your drawers have different bottoms. A choice here changes all of them.' : b === 'gridfinity' ? 'For Gridfinity bins, which you print or already have.' : b === 'flat' ? 'Smooth and closed. Needs no bins, but takes a little more filament than an open Gridfinity bottom.' : b === 'dividers' ? '' :
     `Each lane holds ${b === 'pencils' || mix ? 'a pencil' : b === 'pens' ? 'a pen' : 'a marker'}${lane ? `, up to ${Bottoms.LANES[b].d} mm thick` : ''}.${long ? b === 'pencils' ? ` New pencils are up to ${Bottoms.LANES.pencils.long} mm long. This drawer is ${D} mm deep, so choose a depth of 5 for them.` : ` Many are longer than this drawer (${D} mm).` : ''}`) + others;
   // one layer of pencils in a higher drawer wastes its height
   const waste = look.filter(k => L[k].lane && L[k].type !== 'thin'), thinned = L.map((d, k) => waste.includes(k) ? Drawers.resize(d, Drawers.ONE) : d), t = $('thinner');
@@ -477,6 +478,7 @@ function strain(L) {
 }
 const inch = v => (v / 25.4).toFixed(1);
 function sizes() {
+  if (V('only_bins')) { const c = G.closedSize(), n = V('own_drawer_things').length; $('dims').replaceChildren(`${n} ${n === 1 ? 'bin' : 'bins'}`, make('small', '', n ? `for ${c.slice(0, 2).join(' × ')} mm, up to ${Math.round(c[2])} mm high` : 'Add one under Bins')); return; }
   const c = G.closedSize(), t = `${c.map(Math.round).join(' × ')} mm`, i = `${c.map(inch).join(' × ')} in`;
   $('dims').replaceChildren(t, make('small', '', `${i}. Width, depth, height, closed`));
   $('closed').replaceChildren(t, make('small', '', i));
@@ -561,7 +563,7 @@ G.on.status = (kind, text) => {
   if (kind === 'busy') { const e = /^Exporting: (.*)/.exec(text); pill(e ? `Making the print file: ${e[1]}` : first ? 'Getting ready…' : 'Building your cabinet…'); return; }
   pill(''); if (/^(Rendered|Quick)/.test(text)) first = false;
 };
-$('opendrawer').addEventListener('click', () => G.setMany({ drawer_open: V('drawer_open') > 0 ? 0 : 110 }));
+$('opendrawer').addEventListener('click', () => G.setMany({ drawer_open: V('drawer_open') > 0 ? 0 : BinsUI.far() }));
 let down = null;
 const canvas = $('stage').querySelector('canvas');
 canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; });
@@ -608,6 +610,7 @@ const ELSEWHERE = [      // [tab, what is there, the words people look for]
   ['Drawers', 'The order of the drawers: drag them, or use Up and Down.', 'order reorder move swap sort drag up down arrange position'],
   ['Drawers', 'What is written on the labels.', 'label text word name writing'],
   ['Drawers', 'How many drawers, how high, and what is inside each one.', 'drawer height add remove copy duplicate delete number pencil pen marker compartment divider bottom gridfinity bin slider simple'],
+  ['Drawers', 'Bins for cutlery, tools, batteries and other things.', 'bins cutlery spoons forks silverware tools wrenches screwdrivers sockets batteries spices tape cards holder organizer insert gridfinity inside'],
   ['Drawers', 'There are no holes for magnets: the squares hold the bins.', 'magnet hole'],
   ['Start', 'What the drawers carry. The floors are made strong enough for it.', 'weight heavy load strong strength screw metal magnet kg lb'],
   ['Start', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c'],
@@ -635,10 +638,11 @@ let ready = false;
 function refresh() {
   if (!ready) return;
   const s = G.state; if (G.stamp !== saidAt) tell('');       // (its Undo would take back something else)
-  mark('usecards', s.use); mark('loadcards', s.load);
+  { const on = V('only_bins'), n = $('pane-Colors').querySelector('.next'); $('t-Drawers').textContent = on ? 'Bins' : 'Drawers'; $('pane-Start').querySelector('.next').textContent = on ? 'Next: Bins' : 'Next: Drawers'; n.dataset.tab = on ? 'Print' : 'Extras'; n.textContent = `Next: ${n.dataset.tab}`; if (on && tab === 'Extras') show('Drawers'); }      // (only bins: no extras)
+  mark('usecards', V('only_bins') ? 'bins' : s.use); mark('loadcards', s.load);
   for (const id of ['ink', 'useink', 'backcode']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
   $('marksnow').textContent = [['ink', 'Part names'], ['useink', $('h-useink').textContent], ...($('backcode').value === 'none' ? [] : [['backcode', 'On the back']])].map(([id, t]) => { const o = $(id).selectedOptions[0]; return `${t}: ${o ? o.textContent.toLowerCase().replace('qr', 'QR') : 'mixed'}.`; }).join(' ');
-  size(); drawers(); if (tab !== 'Arrange') sizes(); extras(); fixes(); Experimental.notes();
+  size(); drawers(); if (tab !== 'Arrange') sizes(); BinsUI.show(); extras(); fixes(); Experimental.notes();
   $('askprinter').hidden = s.chosen; $('xbed2').value = s.chosen ? s.bed : '';
   for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;
   $('opendrawer').textContent = V('drawer_open') > 0 ? 'Close drawer' : 'Open drawer';
@@ -653,6 +657,6 @@ G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.also = text => { also = text; tell(text, true); };
 G.on.ready = () => { ready = true; if (!G.state.preset) way('own'); else if ($('pre-' + G.state.preset)) way('example'); Experimental.settings(); refresh(); Designs.fromAddress(); };
-window.UI = { show, refresh, stepper, moveTo, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { show, refresh, stepper, moveTo, redo, tell, get tab() { return tab; }, get picked() { return picked; } };
 show('Start');
 }

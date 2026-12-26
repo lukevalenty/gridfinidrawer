@@ -43,6 +43,8 @@ const FEATURES = {
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
+  bins: { name: 'Bins for household things', status: 'experimental', why: NOTE, used: d => d.get('only_bins') ? (d.get('own_drawer_things') || []).length > 0 : d.drawers.some(x => x.things.length && x.bottom === 'gridfinity') },
+  bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
   join: { name: 'Keys to join cabinets', status: 'experimental', why: NOTE, used: d => !!d.join },
   metal_pin: { name: 'Screw, rod or filament as the hinge pin of the carry handle', status: 'experimental', why: 'Only the printed pin has been tested.', used: d => !!d.get('carry_handle') && d.get('carry_handle_pin') !== 'printed dowel' },
 };
@@ -50,7 +52,7 @@ const is = k => !!FEATURES[k] && FEATURES[k].status === 'experimental';
 // the experimental things in a design: [{ k, name, why }]
 function used(get, join) {
   const d = { get, join, drawers: Drawers.list(get) };
-  return Object.entries(FEATURES).filter(([k, f]) => is(k) && f.used(d)).map(([k, f]) => ({ k, name: f.name, why: f.why }));
+  return Object.entries(FEATURES).filter(([k, f]) => is(k) && (k === 'bins' || !get('only_bins')) && f.used(d)).map(([k, f]) => ({ k, name: f.name, why: f.why }));
 }
 // what choosing this bottom, or no sliders, means for a drawer of this type: the key of a feature, or ''
 const bottomIs = (type, b) => type === 'slim' ? '' : Drawers.isLane(b) || b === 'lanes' ? type === 'thin' ? (b === 'lanes' || b === 'pencils' ? '' : 'thin_lanes') : 'lanes' : b === 'gridfinity' ? '' : b;

@@ -7,14 +7,14 @@
 // then two characters of checksum. An index into a table has a fixed radix and an escape for larger ones, so that tables can grow.
 (function (root) {
 'use strict';
-const Bottoms = typeof module !== 'undefined' && module.exports ? require('./bottoms.js') : root.Bottoms;
+const Bottoms = typeof module !== 'undefined' && module.exports ? require('./bottoms.js') : root.Bottoms, Things = typeof module !== 'undefined' && module.exports ? require('./things.js') : root.Things;
 const USES = ['workshop','carry'];
 const LOADS = ['light','medium','heavy','very_heavy'];
 // One entry per brand of printers and filaments: [brand, its printers]. Its number is its place here.
 const BRANDS = [
   ['Bambu Lab', ['h3c','h2d','h2dp','h2c','h2s','a2l','a1','p2s','p3c','x2d','p1s','p1p','x1','x1e','a1mini']],
 ];
-// [setting, how its value is written]: 'yesno', 'text', 'heights' (of drawers), 'texts' (labels), a list of options, or {from, step} for a number.
+// [setting, how its value is written]: 'yesno', 'text', 'heights' (of drawers), 'texts' (labels), 'layouts' (compartments), 'things' (bins, things.js), 'things1' (those of one drawer), a list of options, or {from, step} for a number.
 // The first 14 take the least room.
 const SETTINGS = [
   ['grid_width', { from: 0, step: 1 }],
@@ -201,8 +201,8 @@ const SETTINGS = [
   ['drawer_slides', ['sliders','simple']],
   ['drawer_slides_each', { each: ['sliders','simple'] }],
   ['simple_stop', 'yesno'],
-  ['drawer_bottom', ['gridfinity','flat','pencils','thin_markers','markers','pens','dividers']],
-  ['drawer_bottoms', { each: ['gridfinity','flat','pencils','thin_markers','markers','pens','dividers'] }],
+  ['drawer_bottom', ['gridfinity','flat','pencils','thin_markers','markers','pens','dividers','things']],
+  ['drawer_bottoms', { each: ['gridfinity','flat','pencils','thin_markers','markers','pens','dividers','things'] }],
   ['divider_layouts', 'layouts'],
   ['divider_height', { from: 0, step: 1 }],
   ['divider_scoops', 'yesno'],
@@ -221,6 +221,13 @@ const SETTINGS = [
   ['bottom_edge_closed', 'yesno'],
   ['front_side_gap', { from: 0, step: 0.1 }],
   ['back_code', ['none','link','code']],
+  // bins (things.js)
+  ['drawer_things', 'things'],
+  ['bin_label_style', ['raised','engraved','color','click','none']],
+  ['only_bins', 'yesno'],
+  ['own_drawer_width', { from: 0, step: 1 }],
+  ['own_drawer_depth', { from: 0, step: 1 }],
+  ['own_drawer_things', 'things1'],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -244,6 +251,7 @@ const PLACES = [
   'piece.drawer_face_20.body', 'piece.drawer_face_20.text', 'piece.drawer_face_21.body', 'piece.drawer_face_21.text', 'piece.drawer_face_22.body', 'piece.drawer_face_22.text', 'piece.drawer_face_23.body', 'piece.drawer_face_23.text',
   'piece.drawer_face_24.body', 'piece.drawer_face_24.text', 'piece.drawer_face_25.body', 'piece.drawer_face_25.text', 'piece.drawer_face_26.body', 'piece.drawer_face_26.text', 'piece.drawer_face_27.body', 'piece.drawer_face_27.text',
   'piece.drawer_body.body', 'piece.drawer_body.use', 'use.drawer',            // simple drawers in one or two pieces
+  'body.bins', 'text.bins', 'piece.bins.body', 'piece.bins.text',      // bins
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(
@@ -315,6 +323,8 @@ DEFAULTS.push({ ...DEFAULTS[7], settings: { ...DEFAULTS[7].settings, bottom_edge
 DEFAULTS.push({ ...DEFAULTS[8], settings: { ...DEFAULTS[8].settings, front_side_gap: 0 } });
 // ... and nothing on the outside of the back
 DEFAULTS.push({ ...DEFAULTS[9], settings: { ...DEFAULTS[9].settings, back_code: 'none' } });
+// ... and bins
+DEFAULTS.push({ ...DEFAULTS[10], settings: { ...DEFAULTS[10].settings, drawer_things: [], bin_label_style: 'raised', only_bins: false, own_drawer_width: 8, own_drawer_depth: 10, own_drawer_things: [] }, body: { ...DEFAULTS[10].body, bins: '10104' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -365,6 +375,8 @@ function fits(how, v) {
   if (how === 'heights') return Array.isArray(v) && v.length < 30 && v.every(x => whole(x) && x >= 4);
   if (how === 'texts') return Array.isArray(v) && v.length < 30 && v.every(x => typeof x === 'string' && x.length < 200);
   if (how === 'layouts') return Bottoms.fitsLayouts(v);
+  if (how === 'things') return Things.fitsThings(v);
+  if (how === 'things1') return Things.fitsThings([v]);      // the bins of one drawer
   if (Array.isArray(how)) return how.includes(v);
   if (how.each) return Array.isArray(v) && v.length < 30 && v.every(x => x === '' || how.each.includes(x));
   if (how.units) return Array.isArray(v) && v.length < 30 && v.every(x => how.units.includes(x) || (whole(x) && x >= 4));
@@ -376,6 +388,8 @@ function putValue(w, how, v) {
   else if (how === 'heights') { w.num(v.length, 8); for (const x of v) w.num(x - 4, 8); }
   else if (how === 'texts') { w.num(v.length, 8); for (const x of v) w.text(x); }
   else if (how === 'layouts') Bottoms.putLayouts(w, v);
+  else if (how === 'things') Things.putThings(w, v);
+  else if (how === 'things1') Things.putThings(w, [v]);
   else if (Array.isArray(how)) w.num(how.indexOf(v), 6);
   else if (how.each) { w.num(v.length, 8); for (const x of v) w.num(how.each.indexOf(x) + 1, 8); }
   else if (how.units) { w.num(v.length, 8); for (const x of v) { const i = how.units.indexOf(x); w.put(i < 0 ? 0 : 1, 2); if (i < 0) w.num(x - 4, 8); else w.num(i, 4); } }
@@ -387,6 +401,8 @@ function getValue(r, how) {
   if (how === 'heights') return Array.from({ length: r.count(8, 30) }, () => r.num(8) + 4);
   if (how === 'texts') return Array.from({ length: r.count(8, 30) }, () => r.text());
   if (how === 'layouts') return Bottoms.getLayouts(r);
+  if (how === 'things') return Things.getThings(r);
+  if (how === 'things1') return Things.getThings(r)[0] || [];
   if (Array.isArray(how)) { const i = r.num(6); return i < how.length ? how[i] : late(); }
   if (how.each) return Array.from({ length: r.count(8, 30) }, () => { const i = r.num(8); return i === 0 ? '' : how.each[i - 1] || late(); });
   if (how.units) return Array.from({ length: r.count(8, 30) }, () => r.get(2) ? how.units[r.num(4)] || late() : r.num(8) + 4);

@@ -10,7 +10,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, get = (f, n) => node ? require(f) : root[n];
-const Labels = get('./labels.js', 'Labels'), Fit = get('./fit.js', 'Fit'), Paint = get('./paint.js', 'Paint'), Filaments = get('./filaments.js', 'Filaments'), ShareCode = get('./sharecode.js', 'ShareCode'), Bottoms = get('./bottoms.js', 'Bottoms'), Drawers = get('./drawers.js', 'Drawers');
+const Labels = get('./labels.js', 'Labels'), Fit = get('./fit.js', 'Fit'), Paint = get('./paint.js', 'Paint'), Filaments = get('./filaments.js', 'Filaments'), ShareCode = get('./sharecode.js', 'ShareCode'), Bottoms = get('./bottoms.js', 'Bottoms'), Drawers = get('./drawers.js', 'Drawers'), Things = get('./things.js', 'Things');
 const V = 2;      // 2: has thin or slim drawers, or choices for single drawers; every other design is still written as 1, so that an older copy of the page opens it
 // Things that were once offered, and what stands in for them today. Add to this when something goes; never remove from it.
 // Without a rule here a setting that is gone is left out, and an option that is gone goes back to the default.
@@ -48,11 +48,13 @@ function Design(defs) {
       if (isAuto(p) && v <= 0) return 0;
       if (least && v < least) v = least;
       if (rg) v = Math.min(rg[1], Math.max(rg[0], v)); else { const far = 10 * Math.max(1, Math.abs(p.value)); v = Math.min(far, Math.max(-far, v)); }
-      return ['grid_width', 'grid_depth', 'num_drawers', 'bin_units'].includes(p.name) ? Math.round(v) : v;
+      return ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'own_drawer_width', 'own_drawer_depth'].includes(p.name) ? Math.round(v) : v;
     }
     if (!Array.isArray(v)) return undefined;
     if (EACH[p.name]) { const opts = def.get(EACH[p.name]).options.map(x => x.value), gone = obj(GONE.options[EACH[p.name]]), l = v.slice(0, Drawers.MOST).map(x => opts.includes(x) ? x : own(gone, x) ? gone[x] : ''); while (l.length && !l[l.length - 1]) l.pop(); return l; }
     if (p.name === 'divider_layouts') return v.slice(0, Drawers.MOST).map(x => Bottoms.clean(x, 8 * 42, 8 * 42) || []);      // (the page cleans it again for the drawer's own size)
+    if (p.name === 'drawer_things') return Things.cleanAll(v, Drawers.MOST);      // (rules.js: they find places in the drawer's own size)
+    if (p.name === 'own_drawer_things') return Things.cleanAll([v], 1)[0] || [];
     if (p.name === 'label_texts') return v.slice(0, Drawers.MOST).map(x => printable(typeof x === 'string' || typeof x === 'number' ? x : ''));
     if (p.name === 'drawer_bin_units') return v.slice(0, Drawers.MOST).map(x => typeof x === 'number' && Number.isFinite(x) ? Math.min(20, Math.max(4, Math.round(x))) : Drawers.WORDS.includes(x) ? x : units);
     return v.length === p.value.length && v.every(x => typeof x === 'number' && Math.abs(x) < 1000) ? v : undefined;

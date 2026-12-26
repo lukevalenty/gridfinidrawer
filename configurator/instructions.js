@@ -14,6 +14,12 @@ const asPart = n => `part_asm("${n}");`, ink = n => `names_view("${n}");`, lever
 const slider = (right, thin, code) => `translate([${right ? 'gw+dt+slide_gap/2' : '-dt-slide_gap/2'}${thin ? right ? '-oz_lk' : '+oz_lk' : ''},0,slide_z()]){${code}}`;
 const SIDES = ['left', 'right'];
 
+// the bins that are drawn: [[drawer, number], ...]
+function binsOf(d) {
+  const k0 = d.last(x => x.bottom === 'gridfinity' && x.things.length), o = k0 < 0 ? [] : d.list[k0].things.map((_, i) => [k0, i]);
+  for (const e of d.plan) if (/^bin(_body)?$/.test(e.part) && e.drawer !== k0) o.push([e.drawer, e.over.bin_no]);
+  return o;
+}
 // What to render: jobs of [id, scad]. A part that several drawers share is made once, with the first of them (d.from, from the list of parts); labels are all different.
 function jobs(d) {
   const v = d.value, two = v('joint_marks') === 'color' && v('assembly_marks'), lit = root.Paint.leverInk(v), J = [], add = (...items) => J.push({ items, over: [] });
@@ -53,6 +59,10 @@ function jobs(d) {
     if (v('sbs_bottom_keys')) x.push(['plugs_bottom', 'for(e=sbs_edges(),y=sbs_key_y())translate([e[0],y,cab_z0-panel_t+sbs_depth])scale([e[1],1,-1])sbs_plug();']);
   }
   if (d.tall) x.push(['tall_keys', 'for(y=sbs_tall_y())translate([panel_x1,y,cab_z1+panel_t-sbs_depth])sbs_tall_key();']);
+  // loose bins: all of the drawer that is shown, and one of each kind that is only in the others
+  const cl = v('bin_label_style') === 'click', bins = binsOf(d).flatMap(([k, i]) => { const q = `bn_list()[${i}]`, put = c => inDrawer(k, `translate([${q}[1]*bn_gu,${q}[2]*bn_gu,bin_bottom_z])bn_turned(${q}[3],${q}[4],${q}[5]){${c}}`), id = `bin@${k}.${i}`, t = d.list[k].things[i];
+    return [[id, put(`bn_one(${q},"all");${cl ? `bn_one(${q},"seated");` : ''}`)], ...(cl && root.Things.spots(t).length ? [[`binlabel@${k}.${i}`, inDrawer(k, `bn_one(${q},"labels_plate");`)], ...(root.Things.spots(t).some(s => root.BinsDraw.said(s[3]).trim()) ? [[`binlabel@${k}.${i}.ink`, inDrawer(k, `bn_one(${q},"labels_text");`)]] : [])] : []), ...(v('bin_label_style') === 'color' && root.Things.worded(t) ? [[id + '.ink', put(`bn_one(${q},"words");`)]] : [])]; });
+  for (let i = 0; i < bins.length; i += 8) J.push({ items: bins.slice(i, i + 8), over: [] });
   J.push({ items: [['', 'cube(1);'], ...x], over: [], echo: true });          // (the cube: a run that makes nothing is an error)
   // a phone has few workers, and every run first reads the whole model: fewer, longer runs there
   if (d.light) for (let i = J.length - 3; i >= 0; i -= 2) J.splice(i, 2, { items: [...J[i].items, ...J[i + 1].items], over: [] });
@@ -305,6 +315,13 @@ function steps(d, kit) {
   const ready = ks.filter(k => d.ready(d.list[k])), click = k => d.list[k].slides !== 'simple' || (d.list[k].type === 'bins' && !!d.value('simple_stop')), clicks = !ks.some(click) ? '' : ks.every(click) ? ' until they click' : ks.every(k => click(k) === (d.list[k].slides !== 'simple')) ? '. Those with sliders click' : '. Some of them click';
   add({ id: 'drawers', title: `Push the drawers in${clicks}`,
     parts: d.plan.map((e, i) => /^drawer_(floor|body)$/.test(e.part) && ready.includes(e.ks[0]) ? { i, n: e.qty, show: Q.floor(e.ks[0]) } : null), done: [...cab(true), ...held, ...allSliders], move: ks.map(k => ({ ...go(Q.drawer(k), [0, -inside * 1.12, 0]), behind: true, ...(n > 8 && ![0, n >> 1, n - 1].includes(k) ? { noArrow: true } : {}), show: n > 1 ? 1 - stairs(k) / 1.12 : 0.2 })), cam: [30, 26], marks: locked ? ['open'] : [] });
+
+  const filled = binsOf(d), kf0 = filled.length ? filled[0][0] : -1;
+  if (kf0 >= 0) {
+    const half = d.list[kf0].slides === 'simple' ? inside * 0.3 : P.stage * 0.5, off = [0, -2 * half, 0], own = [...Q.drawer(kf0), ...slidersOf(kf0)], piece = (k, i, n = 'bin') => Q.make(`${n}@${k}.${i}`, n === 'bin' ? 'bins' : 'labels'), rest = [...cab(true), ...held, ...ks.filter(j => j !== kf0).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])];
+    add({ id: 'bins', title: 'Put the bins into the drawers', done: [...rest, ...slidersOf(kf0).map(p => Q.moved(p, [0, -half, 0])), ...Q.drawer(kf0).map(p => Q.moved(p, off))], move: [{ ...go(filled.filter(([k]) => k === kf0).map(([k, i]) => Q.moved(piece(k, i), off)), [0, 0, far(H, 0.5, 60, 110)]), noArrow: filled.length > 6 }], show: 0,
+      parts: d.plan.map((e, i) => /^bin(_body)?$/.test(e.part) || /^bin_labels/.test(e.part) ? { i, n: e.qty, show: piece(e.drawer, e.over.bin_no, /labels/.test(e.part) ? 'binlabel' : 'bin') } : null), cam: [30, 40] });
+  }
 
   // ---- cabinets side by side, only with joining keys
   const all = open => [...cab(open), ...held, ...allSliders, ...ks.flatMap(k => Q.drawer(k))], beside = ps => ps.map(p => Q.moved(p, [W, 0, 0])), pair = () => [...all(false), ...beside(all(false))];

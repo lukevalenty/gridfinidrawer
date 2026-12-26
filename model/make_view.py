@@ -91,6 +91,7 @@ def build(root=HERE):
                 elif name == 'view_light': v = 'is_undef($s_view_light)?true:$s_view_light'
                 elif name == 'view_apart': v = 'is_undef($view_apart)?0:$view_apart'
                 elif name == 'op_mix_set': v = 'is_undef($s_op_mix_set)?-1:$s_op_mix_set'      # units are built without the other drawers
+                elif name == 'bin_no': v = 'is_undef($s_bin_no)?0:$s_bin_no'      # which bin of its drawer
                 elif name in ('back_code_rows', 'back_code_size'): v = f'is_undef($s_{name})?{v}:$s_{name}'      # from the page (backcode.js)
                 elif name == 'view_steps': v = 'is_undef($view_steps)?1:$view_steps'
                 elif first < a < last and literal.match(v): names.append(name); v = f'is_undef($s_{name})?{v}:$s_{name}'

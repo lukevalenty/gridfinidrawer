@@ -1,12 +1,12 @@
 // What each drawer is: its height, how it slides, its bottom and its handle. Four choices that do not depend on each other, each with a value for the whole
 // cabinet and a list for single drawers ('' or nothing there: the cabinet's). The same rules as lib/one_layer_sizes.scad and lib/slim_sizes.scad; tests/units_test.py compares
 // the measures with the model's. Nothing here touches the page. Runs in node too.
-// A drawer: { v: its height as the setting has it, type: 'bins' | 'thin' | 'slim', u: units (bins only), slides: 'sliders' | 'simple', made: how a simple one is made (BUILDS) or '', bottom, lane: what lies in its lanes or '', layout, pull, wish: the pull in the settings, text }
+// A drawer: { v: its height as the setting has it, type: 'bins' | 'thin' | 'slim', u: units (bins only), slides: 'sliders' | 'simple', made: how a simple one is made (BUILDS) or '', bottom, lane: what lies in its lanes or '', layout, things: the bins in it (things.js), pull, wish: the pull in the settings, text }
 //   thin  as high as one layer of pencils: one piece, with a lid that is the drawer above. drawer_bin_units has 'one layer'
 //   slim  24.2 mm, four pieces, always with sliders: 'slim'
 (function (root) {
 'use strict';
-const Bottoms = typeof module !== 'undefined' && module.exports ? require('./bottoms.js') : root.Bottoms;
+const Bottoms = typeof module !== 'undefined' && module.exports ? require('./bottoms.js') : root.Bottoms, NO_THINGS = [];
 const ONE = 'one layer', SLIM = 'slim', WORDS = [ONE, SLIM];                                   // (go into links: only ever add at the end)
 // thin drawers: height, room for one, name on the part, lanes lost at the sides without and with sliders (mm of the drawer's width)
 const THIN = {
@@ -51,7 +51,7 @@ function list(g) {
     if (type === 'thin' && !isLane(bottom) || type === 'slim' && !SLIMS.includes(bottom)) bottom = type === 'slim' && bottom === 'pens' ? 'markers' : 'pencils';
     const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders', made = type === 'bins' && slides === 'simple' ? madeAs(get, k) : '', wish = at(get('handle_style_each'), k) || get('handle_style'), thin = type === 'thin';
     return { v, type, u: type === 'bins' ? v : 0, slides, made, bottom, lane: isLane(bottom) ? bottom : '',
-      layout: Array.isArray(lay) && lay.length ? lay : [], pull: made === 'one_piece' ? 'original' : wish, wish,
+      layout: Array.isArray(lay) && lay.length ? lay : [], things: type === 'bins' && (bottom === 'gridfinity' || bottom === 'things') && (get('drawer_things') || NO_THINGS)[k] || NO_THINGS, pull: made === 'one_piece' ? 'original' : wish, wish,
       // of thin drawers: where the pull stands (0 left, 1 middle, 2 right by turns; the push button is at one place on all of them), and the stop
       col: thin && get('one_layer_pull') !== 'push_button' ? k % 3 : 0, stop: thin && slides === 'simple' && !!get('one_layer_stop'), text: T[k] === undefined ? '' : String(T[k]) };
   });
@@ -67,6 +67,7 @@ function save(L, g) {
   each('drawer_slides', 'drawer_slides_each', d => d.slides, d => d.type !== 'slim');
   each('drawer_bottom', 'drawer_bottoms', d => d.bottom);
   each('handle_style', 'handle_style_each', kept, d => d.type === 'bins');
+  o.drawer_things = trim(L.map(d => d.type === 'bins' && (d.bottom === 'gridfinity' || d.bottom === 'things') && d.things || NO_THINGS));
   o.divider_layouts = trim(L.map(d => d.bottom === 'dividers' ? d.layout : []));
   return o;
 }

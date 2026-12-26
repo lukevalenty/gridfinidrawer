@@ -4,7 +4,7 @@
 //   (wall by wall from the front, each from the left). Zeros at the end are left off.
 (function (root) {
 'use strict';
-const KINDS = ['gridfinity', 'flat', 'pencils', 'thin_markers', 'markers', 'pens', 'dividers'];      // (sharecode.js has them too: only ever add at the end)
+const KINDS = ['gridfinity', 'flat', 'pencils', 'thin_markers', 'markers', 'pens', 'dividers', 'things'];      // things: bins as part of the bottom (things.js). (sharecode.js has them too: only ever add at the end)
 const LANES = {                         // thickest thing, room for one, usual length
   pencils: { name: 'Pencils', d: 7.6, pitch: 7.7, long: 178 }, pens: { name: 'Pens', d: 12, pitch: 12.8, long: 150 },
   thin_markers: { name: 'Thin markers', d: 10.5, pitch: 10.7, long: 165 }, markers: { name: 'Markers', d: 18.3, pitch: 18.6, long: 142 } };

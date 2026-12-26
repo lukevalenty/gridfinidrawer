@@ -19,4 +19,6 @@ The set-ups (`min`, `two`, `std`, `carry`, ...) are listed in `bld.py`. Each scr
 | `REF` | An older `gridfinidrawer.scad` to compare with, in `check_bodies.py` and `check_voids.py` |
 | `OPENSCAD`, `PYTHON` | The programs to use |
 
+`check_bins.py` checks the bins and holders by itself, on random ones: `"$PYTHON" checks/check_bins.py 60`.
+
 Some lines say BAD for the current model and are known: narrow necks (`check_print.py`) and overhanging corners (`check_overhang.py`) in the cabinet panels; slits that close around cabinet hooks when parts are printed 0.15 mm too fat (`check_hooks.py`); thin walls (`check_voids.py`); one low drawer under a side load (`check_load.py`); and the label, which also goes in upside down (`check_small.py`). So compare before and after a change instead of expecting zero.

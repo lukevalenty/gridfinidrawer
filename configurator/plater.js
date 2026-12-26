@@ -370,7 +370,22 @@ const Paint = typeof module !== 'undefined' && module.exports ? require('./paint
 // ---------------------------------------------------------------- what to print
 // p: every parameter's value (settings over defaults). Returns the renders, each one object in the 3MF:
 // [{part, drawer, qty, name, tpu}], drawer = export_drawer (the first drawer of that height).
+const Things = typeof module !== 'undefined' && module.exports ? require('./things.js') : self.Things;
+// loose bins: equal ones are one entry, wherever they stand. Ls: [[drawer, its bins]]; per: how many of them each drawer has
+function binsPlan(p, Ls) {
+  const G = Things.groups(Ls), names = G.map(g => { const t = Things.title(g.q); return `${/bin$/i.test(t) ? t.toUpperCase() : 'BIN ' + t} ${g.w}x${g.d}`; }), out = [], style = p.bin_label_style;
+  G.forEach((g, i) => {
+    const twin = names.filter(n => n === names[i]).length > 1, words = /raised|engraved|none/.test(style) ? 0 : style === 'click' ? 2 : Things.worded(g.q) ? 1 : 0;
+    const e = { part: words === 1 ? 'bin_body' : 'bin', drawer: g.first[0], qty: g.n, name: names[i] + (twin ? ` (${names.slice(0, i + 1).filter(n => n === names[i]).length})` : ''), tpu: false, ks: Object.keys(g.per).map(Number), per: g.per, over: { bin_no: g.first[1] } };
+    if (words === 1) e.subs = [{ part: 'bin_words', name: 'Words' }];
+    out.push(e);
+    const spots = words === 2 ? Things.spots(g.q) : [], said = p.label_style === 'raised' && spots.some(s => String(s[3]).replace(/^[a-z]+\|/, '').trim());
+    if (spots.length) out.push({ ...e, part: said ? 'bin_labels_plate' : 'bin_labels', name: `${spots.length > 1 ? 'LABELS' : 'LABEL'} of ${e.name}${said ? ' (2 colors)' : ''}`, ...(said ? { subs: [{ part: 'bin_labels_text', name: 'Label text' }] } : {}) });
+  });
+  return out;
+}
 function partsPlan(p, opts) {
+  if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
   const L = Drawers.list(p), n = L.length;
   const soft = Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
   // drawers that share a part: groups of their numbers (0 = bottom), in drawer order
@@ -387,10 +402,10 @@ function partsPlan(p, opts) {
   const own = (part, g, name, more) => { add(part, g.length, name, g.first === undefined ? g[0] : g.first); Object.assign(out[out.length - 1], { ks: g }, more); };
   // simple drawers stand: bottom, sides and back are one part, the DRAWER BODY, or with the front all of it is one, the DRAWER. All others are five parts
   const stands = d => d.made === 'body_front' || d.made === 'one_piece', flat = bins.filter(k => !stands(L[k]));
-  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : 0]); for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, G)); }
+  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : d.bottom === 'things' ? [d.u, d.things] : 0]); for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, G)); }
   for (const h of groups(bins, d => d.u)) {
     // (a drawer without sliders has other sides, one without bins a back without windows)
-    const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = groups(f5, d => d.bottom === 'gridfinity'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : 0];
+    const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = groups(f5, d => d.bottom === 'gridfinity'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : d.bottom === 'things' ? d.things : 0];
     { const G = groups(way('body_front'), inside); for (const g of G) own('drawer_body', g, 'DRAWER BODY' + t + which(g, G)); }
     { const G = groups(way('one_piece'), inside).flatMap(colors); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g }); }
     for (const g of S) { own('drawer_side_left', g, 'LEFT DRAWER' + t + which(g, S)); own('drawer_side_right', g, 'RIGHT DRAWER' + t + which(g, S)); }
@@ -415,6 +430,7 @@ function partsPlan(p, opts) {
     const name = g => { const s = said(g), twin = F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
     for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
   }
+  out.push(...binsPlan(p, bins.filter(k => L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
   // sliders: one entry for each real part
   const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
   for (const g of groups(run, size)) { const z = size(L[g[0]]), t = z === 'thin' ? (run.length > g.length ? ' (thin drawers)' : '') : z === 'slim' ? ' slim' : ` ${gd}x${z}`; own('slider_left', g, 'LEFT SLIDER' + t); own('slider_right', g, 'RIGHT SLIDER' + t); }

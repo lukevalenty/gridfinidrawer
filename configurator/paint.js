@@ -22,6 +22,7 @@ const GROUPS = [
   { k: 'lock_portal', name: 'Lock frame (inside)', body: '10402', t: false },
   { k: 'feet', name: 'Feet', body: null, t: false },
   { k: 'joining', name: 'Joining keys', body: '10401', t: false },
+  { k: 'bins', name: 'Bins', body: '10104' },
 ];
 const P = (k, g, name, body, text, use) => ({ k, g, name, body, text, use });
 const PIECES = [
@@ -34,7 +35,7 @@ const PIECES = [
   P('labels', 'label', 'Drawer labels', 'f2f2ee', '1b1b1d'), P('handles', 'handles', 'Drawer handles', '4a5fc6'),
   P('carry_handle', 'carry_handle', 'Carry handle', 'e8a33a'), P('ch_dowel', 'ch_dowel', 'Handle pins', '9aa0a6'),
   P('lock_bar', 'lock_bar', 'Lock bar', 'c0392b', undefined, 'f2f2eb'), P('lock_portal', 'lock_portal', 'Lock frame', 'e2b13c'),
-  P('feet', 'feet', 'Feet', '2c2c2c'), P('joining', 'joining', 'Joining keys', 'e0a030'),
+  P('feet', 'feet', 'Feet', '2c2c2c'), P('joining', 'joining', 'Joining keys', 'e0a030'), P('bins', 'bins', 'Bins', 'd9d4c9', '1b1b20'),
 ];
 const { MOST: FRONTS, frontTag } = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;         // the most drawers a cabinet has
 for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('drawer_face_' + n, 'drawer', `Front Drawer ${n + 1}`, frontTag(n, 0), frontTag(n, 1), frontTag(n, 2)), of: 'drawer_face', n });
@@ -87,6 +88,7 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (part === 'labels_text') return { k: 'labels', what: 'text' };
   if (part === 'labels_plate') return { k: 'labels', what: 'body' };
   if (part === 'cabinet_bottom_feet' || part === 'tpu_feet') return { k: 'feet', what: 'body' };
+  if (/^bin(_|$)/.test(part)) return { k: /labels/.test(part) ? 'labels' : 'bins', what: /_(words|text)$/.test(part) ? 'text' : 'body' };
   if (/^sbs_/.test(part)) return { k: 'joining', what: 'body' };
   const w = /_(jmarks|names|lever)$/.exec(part), k = w ? part.slice(0, w.index) : part;
   if (!piece(k)) throw new Error(`No color is set for part ${part}`);

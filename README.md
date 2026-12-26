@@ -35,6 +35,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin or slim drawers (with ordinary drawers it is printed and works well)
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a stop that lets the drawer out when you squeeze its sides (new, not printed yet: the first one did not hold well), and flaps that lift the pencils
+- Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle
@@ -86,12 +87,12 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 
 | Folder | What is in it |
 |---|---|
-| `model/` | The OpenSCAD model |
+| `model/` | The OpenSCAD model. `gridfinity_bins.scad` makes Gridfinity bins and holders alone (experimental, not test-printed) |
 | `configurator/` | The web page, its build script, and its tests |
 | `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio |
 | `skills/` | A skill for AI assistants: from photos of your things to a storage plan |
 | `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
-| `docs/` | Pictures |
+| `docs/` | Pictures, and the sizes of household things the bins are made for |
 
 ## With an AI assistant
 
