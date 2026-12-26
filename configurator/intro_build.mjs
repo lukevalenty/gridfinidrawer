@@ -24,6 +24,20 @@ const designs = {
   carry: full({ carry_handle: true, drawer_lock: 'blade', grid_extra_thickness: 3, closed_floor: true, low_drawers: false }),
   pencils: full({ num_drawers: 6, drawer_bin_units: [4, thin, thin, thin, thin, thin], drawer_slides_each: ['', 'simple', 'simple', 'simple', 'simple', 'simple'], label_texts: ['Paper', 'Pinks', 'Purples', 'Blues', 'Greens', 'Reds'] }),
 };
+// two drawers full of bins for household things (bins.js): the ones that are set down into the first cabinet's drawer, and the ones for the things an assistant has seen in a photo
+const Bins = require('./bins.js'), Things = require('./things.js');
+const boxes = {
+  made: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['upright', 'Coin cells', 3, 2, 1, 2, 'Cells']],
+  seen: [['grooves', { sizes: [], count: 4, d: 18.5, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['sizes', '1/4 inch, 4 to 13', 2, 0, 2, 2, 'socket|Sockets'], ['rounds', { d: 14.5, high: 50.5, count: 4, way: 'lie' }, 2, 2, 2, 2, 'battery|AA']],
+};
+const binsets = {};
+for (const [name, l] of Object.entries(boxes)) {
+  const all = l.map(([kind, P, x, y, w, d, word]) => { const { name: _, ...a } = typeof P === 'string' ? Bins.KINDS[kind].sets[P] : P, b = Bins.make(kind, { ...a, labels: [word] }, { w, d }), k = Bins.look(b); if (k.wrong.length || k.top > 46) throw new Error(`intro: ${kind} does not fit: ${JSON.stringify(k.wrong)} ${k.top}`);
+    return { kind, sizes: a.sizes, q: [kind, x, y, w, d, 0, Things.answers(kind, Bins.pairs(b.P)), 0], things: k.plan[4].map(t => t.map(v => Array.isArray(v) ? v.map(c => +c.toFixed(2)) : typeof v === 'number' ? +v.toFixed(2) : v)) }; });
+  const p = U.plan({ ...designs.first, bin_label_style: 'color', drawer_things: [[], [], all.map(b => b.q)] }), us = p.units.filter(u => u.unit === 'bin'); if (us.length !== all.length) throw new Error('intro: bins ' + us.length);
+  binsets[name] = all.map((b, i) => ({ kind: b.kind, sizes: b.sizes, things: b.things, floor: Bins.FLOOR, key: us[i].key, at: us[i].at }));
+  binsets[name].units = us;
+}
 const plain = (a, planes) => { const b = Buffer.from(a.buffer), n = b.length / planes, o = Buffer.alloc(b.length); for (let p = 0; p < planes; p++) for (let i = 0; i < n; i++) o[p * n + i] = b[i * planes + p]; return zlib.deflateRawSync(o, { level: 9 }).toString('base64'); };
 function pack({ i, position, index }) {
   const at = new Map(), points = [], back = new Uint32Array(index.length), last = [0, 0, 0];
@@ -44,10 +58,11 @@ for (const [name, d] of Object.entries(designs)) {
   plans[name] = { m: { ...p.m, slide: undefined }, units: p.units.map(u => ({ unit: u.unit, drawer: u.drawer, key: u.key, at: u.at })) };
   for (const u of p.units) await build(u.key, u.unit, u.slot, u.set);
 }
+for (const l of Object.values(binsets)) for (const u of l.units) await build(u.key, u.unit, u.slot, u.set);
 // other words for the labels of these cabinets. more: for the wall
-const words = { first: [], carry: [], more: [] };
+const words = { first: [], carry: [], more: [], mixed: [] };
 for (const [name, w] of Object.entries({ more: ['Tape', 'Glue', 'Cables', 'Batteries', 'Knobs', 'Springs', 'Beads', 'Yarn', 'Keys', 'Magnets', 'Buttons', 'Pens'] })) for (let k = 0; k < w.length; k += 3) for (const u of U.plan({ ...designs.first, label_texts: w.slice(k, k + 3) }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
-for (const [name, w] of Object.entries({ first: ['Paint', 'Crayons', 'Stickers'], carry: ['Sensors', 'Wires', 'Motors'] })) for (const u of U.plan({ ...designs[name], label_texts: w }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
+for (const [name, w] of Object.entries({ first: ['Paint', 'Crayons', 'Stickers'], carry: ['Sensors', 'Wires', 'Motors'], mixed: ['Paper', 'Paint', 'Desk'] })) for (const u of U.plan({ ...(designs[name] || designs.carry), label_texts: w }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
 
 // ---------------------------------------------------------------- the wall: nine cabinets, the keys between them, and the plan to print it all on three printers
 // Its cabinets differ from the first one in their drawers only, so the page makes their pieces by stretching (stretch.js). The keys come out of the model like the other pieces
@@ -122,6 +137,6 @@ function pack3(t) {
   const lo = [0, 1, 2].map(d => Math.min(...t.filter((_, i) => i % 3 === d))), hi = [0, 1, 2].map(d => Math.max(...t.filter((_, i) => i % 3 === d))), id = new Map(), p = [], x = [];
   for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round((t[i + d] - (d < 2 ? (lo[d] + hi[d]) / 2 : lo[2])) * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x };
 }
-fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, units: units.map(({ key, ...u }) => u) }));
+fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, bins: binsets, units: units.map(({ key, ...u }) => u) }));
 console.log(`intro.json: ${units.length} units, ${(fs.statSync(path.join(HERE, 'intro.json')).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read('intro.json')).length / 1e3).toFixed(0)} kB`);
 fs.rmSync(dir, { recursive: true, force: true });
