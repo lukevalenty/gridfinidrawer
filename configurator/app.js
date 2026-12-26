@@ -542,7 +542,7 @@ function showPlan(plates, oversize) {
     return;
   }
   el.innerHTML = (oversize.length ? `<p class="note warn">Too big for this printer’s bed: ${esc(oversize.join(', '))}. Each is on a plate of its own anyway.</p>` : '') +
-    '<ol>' + plates.map(p => `<li><b>Plate ${esc(p.name)}</b>: ${Object.entries(p.parts).map(([k, v]) => esc(`${k} ×${v}`)).join(', ')}</li>`).join('') + '</ol>';
+    '<ol>' + plates.map(p => `<li><b>Plate ${esc(p.name)}</b>: ${Object.entries(p.parts).map(([k, v]) => esc(`${k} ×${v}`)).join(', ')}${p.why ? `<br><span class="note">${esc(p.why)}</span>` : ''}</li>`).join('') + '</ol>';
 }
 const fileName = t => t.trim().replace(/[^\p{L}\p{N} _.-]+/gu, '').replace(/\s+/g, '_').replace(/^\.+/, '').slice(0, 60);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
