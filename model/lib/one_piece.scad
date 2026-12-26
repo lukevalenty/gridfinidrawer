@@ -235,7 +235,7 @@ module op_pocket() { r0 = 4; top = floor_t;
 }
 op_x0 = -dt + op_w - 0.1;
 module op_floor() {
-    z0 = op_z0(); y0 = op_one() ? -1 : 0;
+    z0 = op_z0(); y0 = op_one() ? op_fy() : 0;      // (in one piece the floor runs on into the front)
     if (bt_grid()) difference() {
         union() { translate([op_x0, y0, z0]) cube([gw - 2 * op_x0, gd - y0 + 0.01, floor_t - z0]); translate([op_x0, gd, z0]) cube([gw - 2 * op_x0, op_L - gd - 0.5, 1.6]); }
         for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1]) translate([i * gu, k * gu, eps]) op_pocket();
