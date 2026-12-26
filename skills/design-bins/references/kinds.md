@@ -100,15 +100,21 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 ### rounds: batteries, bits, bottles, jars
 *Ideal*: pick any one with two fingers; caps or labels tell which; nothing rolls, nothing leaks. (Nothing here is printed yet: the numbers are from the evaluator.)
 - **Liquids stand, always.** On its side nail polish settles into the threads of the lid (https://lotsoflacquer.squarespace.com/blog/how-to-properly-store-your-nail-polish); oils attack the rubber of droppers. So these sets do not lie down in a low drawer; they need one of 12 to 16 units, and the page has to say so.
-- **Spice jars lie, label up**: trays that do this did well in a test of organizers, hidden labels on back tiers did badly (https://www.americastestkitchen.com/equipment-reviews/2354-spice-storage-solutions). Buyers complain about jars that roll and rows that do not fill the width. Square 4 oz jars are 43 to 44.5 wide and 101 to 105 high (three squares deep), round ones 45 and about 120 (four squares deep). For fifty jars a full-width tray is better than bins.
-- Lying: two rests with soft waves, the front end free. Press it, the other end rises 11 to 12. The rest in front is the edge it turns on.
-- Standing: holes 0.8 wider than the largest size of the standard (square ones 1.4), a fifth of the height deep, 12 to 19. Too tight and suction are the usual complaints about printed battery bins.
+- **Spice jars lie, label up**: trays that do this did well in a test of organizers, hidden labels on back tiers did badly (https://www.americastestkitchen.com/equipment-reviews/2354-spice-storage-solutions). Buyers complain about jars that roll and rows that do not fill the width. Square 4 oz jars are 43 to 44.5 wide and 101 to 105 high (three squares deep), round ones 45 and about 120 (three squares deep without a name strip). For fifty jars a full-width tray is better than bins.
+- Lying: two rests with soft waves. Up to 22 thick the front end is free: press it, the other end rises 7 to 12; a dip in the front wall shows where. Thicker or square things are simply taken from both sides and lie 5 lower.
+- Standing whenever the drawer is high enough: lying takes up to three times the ground. `Bins.choose(kind, answers, free height)` decides, and says when a person has to be asked (liquids lie down only then).
+- Alike things (batteries) need no room round each one: take from the open side. Different things do.
+- Bottles are taken by the cap: a cap of 20 on a bottle of 35 lets them stand 39 apart instead of 50 (2x3 squares instead of a row of 1x6).
+- Jars with their own name on them need no name strip: 3 squares deep instead of 4.
+- A hole leaves 11 of the thing out, and is at least 5 deep. Things under 14 high cannot have both: bowls for small parts are better.
+- Shorter than one and a half times the thickness: it always stands, lying it would tip up by itself.
+- Standing: holes 0.8 wider than the largest size of the standard (square ones 1.4), a fifth of the height deep, 12 to 19 (bits 10). Too tight and suction are the usual complaints about printed battery bins.
 - Room for two fingers: round things in a square grid, taken across the corners, distance 1.41 x (half the thickness + 7.7); square things are taken from left and right, so rows can be close.
 - **Bits**: a label for each, sizes in reading order, 14 or more for the fingers.
 - **Batteries**: AA up to 14.5 x 50.5, AAA up to 10.5 x 44.5. 9 V: poles covered or each in its own place, never metal beside them.
 - One square deep, tall things fall over when the drawer is pulled: two squares or more from about 65 high.
 
-*Mistakes*: laying bottles down to save height (first try); single ring cups in an open tray (8 g less of 66, but slivers at the walls and dust between); rows moved by half a step, so that labels were out of order; 50 g of plastic per jar for a cradle that touches at two lines*.
+*Mistakes*: rows leaning back like roof tiles (they help in exactly one drawer height); laying bottles down to save height (first try); single ring cups in an open tray (8 g less of 66, but slivers at the walls and dust between); rows moved by half a step, so that labels were out of order; 50 g of plastic per jar for a cradle that touches at two lines*.
 
 ### sizes: sockets and other round things in order
 *Ideal*: sizes in a line, read from the front, a missing one shouts.

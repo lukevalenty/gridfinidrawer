@@ -29,6 +29,8 @@ if (kind === 'lanes') {      // a pile: the one on top (or the last one left) is
 } else for (let i = 0; i < T.length; i += per) { const lab = plan[3].length === T.length / per ? plan[3][i / per][5] : ''; things.push({ name: lab || `${kind} ${i / per + 1}`, parts: T.slice(i, i + per).map(up) }); }
 // a plan can say which things come up when their front end is pressed; sockets have a square hole below: they stand on posts
 (plan[7] || []).forEach(([x, y, z, a, px, py], i) => { if (things[i]) things[i].tip = { about: [x, y, z + FLOOR], axis: 'x', angle: a, press: [px, py] }; });
+// bottles that are taken by a narrower cap: the cap is the upper two fifths
+if (kind === 'rounds' && P.cap > 0 && P.cap < P.d) things.forEach(q => { const [k, x, y, z, D, H, v] = q.parts[0]; if (k === 'cyl') q.parts = [['cyl', x, y, z, D, 0.6 * H, v], ['cyl', x, y, z + 0.6 * H, P.cap, 0.4 * H, 0]]; });
 if (plan[1][0] && plan[1][0][0] === 'pegs') things.forEach((q, i) => { const [, x, y, z, D, H] = T[i], v = P.drive < 0.3 ? 6.41 : P.drive < 0.45 ? 9.58 : 12.76, n = Math.min(+T[i].size || +plan[3][i]?.[5] || D * 0.6, 0.83 * (D - 2.4)); q.file = `thing${i}.off`; q.code = `translate([${x},${y},${z + FLOOR}]) difference() { cylinder(d = ${D}, h = ${H}, $fn = 64); translate([0, 0, ${H * 0.45}]) cube([${v}, ${v}, ${H * 0.9 + 0.02}], center = true); translate([0, 0, ${H * 0.5}]) cylinder(d = ${n * 1.155}, h = ${H}, $fn = 6); }`; });
 const lean = +(plan[8] ?? P.lean ?? (kind === 'upright' ? 10 : 0)), t = Math.tan(lean * Math.PI / 180);
 for (const q of things) { q.density = DENS[kind]; q.out = kind === 'upright' ? [0, +t.toFixed(4), 1] : kind === 'knives' ? [+t.toFixed(4), 0, 1] : [0, 0, 1]; }
