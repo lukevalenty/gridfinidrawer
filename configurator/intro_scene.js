@@ -9,7 +9,8 @@ const T3 = root.THREE, BINS = 2, CARRY = 4, SEEN = 7, WALL = 8, PRINT = 9, SNAP 
 const smooth = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };                       // starts and stops with weight
 const span = (T, a, b, f = smooth) => f(clamp((T - a) / (b - a)));
 const snap = t => { t = clamp(t); return t < 0.86 ? 0.965 * smooth(t / 0.86) : 0.965 + 0.035 * ((t - 0.86) / 0.14) ** 3; };     // a part arrives, feels its hook, and clicks home
-const AWAY = 900, X = { hero: 0, pencils: -AWAY, carry: -2 * AWAY, twin: -3 * AWAY, first: -4 * AWAY, plates: -4 * AWAY, seen: -5300, end: -6600 };       // where the cabinets stand on the table
+// where the cabinets stand on the table: far enough apart that a neighbor is not in the picture, near enough that the way from one to the next is never empty
+const X = { hero: 0, pencils: -780, carry: -1420, twin: -2320, first: -3120, plates: -3120, seen: -4120, end: -4370 };
 const FULL = 174, STAIR = 46;                                                                             // how far a drawer comes out on its sliders (176.1 at most)
 
 // ---------------------------------------------------------------- light and material
@@ -125,7 +126,7 @@ function make(canvas, o = {}) {
     units = new Map(); for (const u of [...await la, ...await lb]) { const k = `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(k)) units.set(k, u); }
     cabs.hero = cabinet('carry', X.hero, ''); cabs.twin = cabinet('carry', X.twin, 't'); cabs.pencils = cabinet('pencils', X.pencils, ''); W = cabs.first = cabinet('first', X.first, 'w'); await null;
     cabs.end = cabinet('first', X.end, ''); cabs.seen = cabinet('first', X.seen, ''); for (const [n, x] of Object.entries(D.wall.rows)) paintOf[n] = x.paint; paints[4] = paintOf.A;
-    fillBins(); fillMade(); fillSeen(); fillPencils(); shapes(); buildWall(); buildPlates(); levers(); layOpen(cabs.hero); ready = true;
+    fillBins(); fillMade(); fillSeen(); fillPencils(); shapes(); buildWall(); buildPlates(); levers(); layOpen(cabs.hero); jointed(); ready = true;
   }
   // a cabinet as groups that move: p.top, p.left ..., and for each drawer d: { all (what slides), left, right (sliders), floor, sideL ... }
   function cabinet(name, x, set) {
@@ -164,6 +165,20 @@ function make(canvas, o = {}) {
     const teeth = c.d.map(d => { const t = group(d.parts.side_right); for (const q of d.parts.side_right.children.slice()) if (q.isMesh) { const s = soup(q.geometry, t => t.every(v => v[0] > 175.6) ? [t] : []); if (s.attributes.position.count) put(t, s, tooth); } return t; });
     open1 = { g, teeth, tooth };
   }
+  // ---- one snap joint cut open, eight times as big, far above everything else: only the magnifying glass sees it (intro_build.mjs). The wall with its two hooks is orange, the top grey
+  let joint = null; const JZ = 5000;
+  function jointed() {
+    const J = D.joint, g = group(world, 0, 0, JZ), top = group(g), loud = [stuff('#ffa51f', 'matte', { emissive: linear('#6b3a00') }), stuff('#c8690a', 'matte')], calm = [stuff('#8f9bb0', 'matte', { emissive: linear('#3a4150') }), stuff('#566074', 'matte')]; g.scale.setScalar(8); g.visible = false;
+    const flat3 = (parent, { p, x }, [cut, body]) => { const A = [], B = []; for (let i = 0; i < x.length; i += 3) { const t = [0, 1, 2].map(k => p.slice(3 * x[i + k], 3 * x[i + k] + 3).map(v => v / 100)); (t.every(v => Math.abs(v[0]) < 0.006) ? A : B).push(...t.flat()); }
+      for (const [l, mat] of [[A, cut], [B, body]]) { const q = new T3.BufferGeometry(); q.setAttribute('position', new T3.Float32BufferAttribute(l, 3)); q.computeVertexNormals(); geos.set(q, 1); put(parent, q, mat); } };
+    flat3(g, J.wall, loud); flat3(top, J.top, calm);
+    const hooks = J.bent.map(l => { const h = group(g), P = []; for (let i = 0; i < l.length; i += 2) P.push([l[i] / 100, l[i + 1] / 100]); for (const m of [1, -1]) { const q = new T3.ExtrudeGeometry(new T3.Shape(P.map(([a, b]) => new T3.Vector2(m * a, b))), { depth: J.deep / 100, bevelEnabled: false }), at = q.attributes.position; for (let i = 0; i < at.count; i++) at.setXYZ(i, at.getZ(i), at.getX(i), at.getY(i)); q.computeVertexNormals(); geos.set(q, 1); put(h, q, loud); } return h; });
+    joint = { g, top, hooks };
+  }
+  // the top, z mm above its place: the hooks give way as far as they must there, and spring back when the top is home
+  function jointAt(z) { const l = D.joint.path; let b = 0; if (z < l[0][0]) { let i = 0; while (i < l.length - 1 && l[i + 1][0] >= z) i++; b = l[i][1]; } const n = Math.round(b * 10); joint.top.position.z = z; joint.hooks.forEach((h, i) => { h.visible = i === n; }); }
+  // how far the last cabinet's top is above its place, t: how far into that part of the story
+  const lid = t => { if (t < 0.30) return mix(222, 9, smooth((t - 0.21) / 0.09)); const u = clamp((t - 0.30) / 0.20); return u < 0.92 ? mix(9, 0.35, smooth(u / 0.92)) : 0.35 * (1 - ((u - 0.92) / 0.08) ** 2); };
   // meshes that turn to glass
   const ghosts = (list, f, least = 0.09) => { for (const q of list) { if (!q.isMesh) continue; const u = q.userData; if (!u.solid) { u.solid = q.material; u.glass = Object.assign(q.material.clone(), { transparent: true, depthWrite: false, onBeforeCompile: q.material.onBeforeCompile, customProgramCacheKey: q.material.customProgramCacheKey }); mats.push(u.glass); } u.glass.opacity = mix(1, least, f); q.material = f > 0.001 ? u.glass : u.solid; q.castShadow = f < 0.5; } };
 
@@ -322,7 +337,7 @@ function make(canvas, o = {}) {
   }
 
   // ---- the wall: the last cabinet gets eight more round it. Their pieces are its own, stretched; a row's three cabinets are drawn at once
-  const GONE = SNAP + 0.03; let wall = null, bed = null; const kit = new Map();
+  const GONE = SNAP - 0.02; let wall = null, bed = null; const kit = new Map();
   // the geometries of a piece of a row's cabinet: [[geometry, color tag]]
   function pieceOf(n, unit, drawer = 0) {
     if (!pieceOf.A) pieceOf.A = o.units.plan(D.wall.rows.A.params);
@@ -365,7 +380,7 @@ function make(canvas, o = {}) {
       if (r) q.g.position.set(q.at[0], q.at[1], q.at[2] + 480 * away); else q.g.position.set(q.at[0] + (c - 1) * 34 * (1 - smooth((f - 0.72) / 0.28)), c ? 0 : 1500 * (1 - snapDown(f / 0.8)), c ? 620 * (1 - snapDown(f / 0.7)) : 0); q.g.visible = f > 0;
       for (const s of row.sets) { s.setMatrixAt(i, still4.makeTranslation(q.g.position.x, q.g.position.y, q.g.visible ? q.g.position.z : -9000)); } }); for (const s of row.sets) { s.instanceMatrix.needsUpdate = true; s.visible = row.cells.some(q => q.g.visible); } };
     wall.rows.forEach(put3); const n = [0, 0, 0];
-    for (const k of wall.keys) { const i = n[k.row]++, f = snap((t - [0.40, 0.66, 0.89][k.row] - 0.014 * i) / 0.07); k.m.visible = f > 0; k.m.position.set(k.at[0], k.at[1], k.at[2] + 90 * (1 - f)); k.m.scale.setScalar(Math.max(0.01, smooth(f / 0.3))); }
+    for (const k of wall.keys) { const i = n[k.row]++, f = snap((t - [0.40, 0.66, 0.915][k.row] - 0.014 * i) / 0.07); k.m.visible = f > 0; k.m.position.set(k.at[0], k.at[1], k.at[2] + 90 * (1 - f)); k.m.scale.setScalar(Math.max(0.01, smooth(f / 0.3))); }
   }
   const snapDown = t => { t = clamp(t); return 1 - (1 - t) ** 3 * (1 + 0.6 * t); };            // comes down fast, sets itself down softly
 
@@ -424,10 +439,13 @@ function make(canvas, o = {}) {
     const T = told(t), k = clamp(t - LOCK), b = (t0, t1) => span(k, t0, t1);
     const h = cabs.hero, a = (t0, t1) => span(T, t0, t1), show = (c, on) => { c.all.visible = on; };
     const away = T > 3.5;                                  // the first cabinet stands at its second place by then, shut
-    show(h, T < 3.1 || (away && T < 5.98)); show(cabs.twin, T > 4.4 && T < 5.98); show(cabs.pencils, T > 2.4 && T < 4.0); show(W, T > 5.4 && T < GONE); show(cabs.end, T > PRINT + 0.74); wallAt(T); platesAt(T); seenAt(T);
+    show(h, T < 3.1 || (away && T < 5.98)); show(cabs.twin, T > 4.4 && T < 5.98); show(cabs.pencils, T > 2.4 && t < LOCK + 0.08); show(W, T > 5.4 && T < GONE); show(cabs.end, T > PRINT + 0.74); wallAt(T); platesAt(T); seenAt(T);
 
     // 0 and 1: the top drawer comes out, all the way, and with both levers down off its sliders. There it stays, tilted a little, for its bins
-    const tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, levers = away ? 0 : a(1.14, 1.24) - a(1.50, 1.58), off = away ? 0 : a(1.30, 1.54), up = away ? 0 : a(1.48, 1.72), open = away ? 46 * (b(0.20, 0.30) - b(0.32, 0.42)) + 0.3 * tug : mix(118 * opening, FULL, a(0.45, 0.98));
+    const tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, levers = away ? 0 : a(1.14, 1.24) - a(1.50, 1.58), off = away ? 0 : a(1.30, 1.54), up = away ? 0 : a(1.48, 1.72), open = away ? 46 * (b(0.20, 0.30) - b(0.32, 0.42)) + 0.3 * tug : mix(118 * span(opening, 0.40, 0.92), FULL, a(0.45, 0.98));
+    // the very first moment: the drawers greet one after the other, from the bottom up, and the top one stays open
+    for (const n of [0, 1]) slide(h.d[n], away || opening >= 1 ? 0 : [44, 58][n] * Math.sin(Math.PI * clamp((opening - 0.10 - 0.16 * n) / 0.36)) ** 2);
+    { const there = away || T < 2.15; for (const n of ['bottom', 'back', 'left', 'right', 'top', 'bar', 'handle', 'pins']) h.p[n].visible = there; for (const n of [0, 1]) h.d[n].all.visible = there; for (const d of h.d) for (const s of ['left', 'right']) d.sl[s].visible = there; }
     for (const m of press) m.morphTargetInfluences[0] = levers;
     { const d = h.d[2]; d.all.position.set(0, -(open + 206 * off), 66 * up); d.all.rotation.x = 0.28 * up; for (const s of ['left', 'right']) { const e = d.sl[s], q = e.userData.home; e.position.set(q[0], q[1] - Math.min(88, open / 2), q[2]); } }
     // 2: the ordinary bins go up and away, and the ones made to measure are set down, one after the other
@@ -446,21 +464,21 @@ function make(canvas, o = {}) {
     const v = (span(T + 0.01, c4 + 0.68, c4 + 1.10) - span(T - 0.01, c4 + 0.68, c4 + 1.10)) / 0.02, lean = clamp(v * 0.026, -0.12, 0.12) * lift * (1 - a(c4 + 1.0, c4 + 1.1)), hz = m.pivot[2] + 40, hx = m.pivot[0];
     h.all.rotation.y = lean; h.all.position.x += hx - hx * Math.cos(lean) - hz * Math.sin(lean); h.all.position.z += hz - hz * Math.cos(lean) + hx * Math.sin(lean);
     const glass = away ? b(0.02, 0.12) - b(0.90, 0.99) : 0; for (const n of ['right', 'left', 'top', 'handle', 'pins']) ghosts(P[n].children, glass); for (const d of h.d) for (const n of ['left', 'right']) ghosts(d.sl[n].children, glass, 0.14);
-    open1.g.visible = glass > 0.001; P.frame.visible = !open1.g.visible; open1.g.position.z = rise; for (const t of open1.teeth) t.visible = open1.g.visible;
+    open1.g.visible = glass > 0.001; P.frame.visible = !open1.g.visible && (away || T < 2.15); open1.g.position.z = rise; for (const t of open1.teeth) t.visible = open1.g.visible;
 
     // 10: the printed parts go together: the bottom, the back and the walls, then the top; the drawers' sides, then their ends; the sliders, and the drawers onto them
     together(cabs.end, T - SNAP);
 
     // 3: pencils: the lower a drawer, the farther it comes out, so that one sees into all of them
-    cabs.pencils.d.forEach((d, k) => slide(d, k ? (34 + 27 * (5 - k)) * (span(T, 2.88 + 0.04 * (5 - k), 3.12 + 0.04 * (5 - k)) - a(3.58, 3.74)) : 0));
+    cabs.pencils.d.forEach((d, k) => slide(d, k ? (34 + 27 * (5 - k)) * (span(T, 2.88 + 0.04 * (5 - k), 3.12 + 0.04 * (5 - k)) - a(3.54, 3.70)) : 0));
     // 6: another size, another color; then the drawers stand like stairs for new labels. At the very end the drawer opens that is open in the configurator
     sizesAt(T); const stairs = a(6.47, 6.56) - a(6.80, 6.89), last = a(END - 0.16, END - 0.01); W.d.forEach((d, k) => slide(d, (STAIR * (2 - k) + 22) * stairs)); if (last > 0) slide(cabs.end.d[2], 110 * last);
     labelsAt(T); wash(T);
   }
   function together(c, t) {
-    if (t < -0.3) return; const f = (from, long) => 1 - snap((t - from) / long), P = c.p; P.back.position.y = 120 * f(0.12, 0.07); P.left.position.x = -120 * f(0.155, 0.07); P.right.position.x = 120 * f(0.19, 0.07); P.top.position.z = 222 * f(0.25, 0.08);
+    if (t < -0.3) return; const f = (from, long) => 1 - snap((t - from) / long), P = c.p; P.back.position.y = 120 * f(0.08, 0.06); P.left.position.x = -120 * f(0.115, 0.06); P.right.position.x = 120 * f(0.15, 0.06); P.top.position.z = lid(t);
     c.d.forEach((d, k) => {
-      const p = d.parts, sides = f(0.12 + 0.02 * k, 0.07), ends = f(0.20 + 0.02 * k, 0.08), word = f(0.29 + 0.02 * k, 0.05), sl = f(0.36 + 0.015 * k, 0.07), all = 1 - snap((t - 0.44 - 0.03 * k) / 0.13);
+      const p = d.parts, sides = f(0.07 + 0.015 * k, 0.06), ends = f(0.135 + 0.015 * k, 0.06), word = f(0.20 + 0.015 * k, 0.05), sl = f(0.51 + 0.010 * k, 0.045), all = 1 - snap((t - 0.565 - 0.02 * k) / 0.11);
       for (const [n, x, y] of [['side_left', -62, 0], ['side_right', 62, 0], ['back', 0, 62], ['face', 0, -62], ['labels', 0, -62]]) { const q = p[n].userData.home, g = x ? sides : ends; p[n].position.set(q[0] + x * g, q[1] + y * g, q[2] + (n === 'labels' ? 26 * word : 0)); }
       d.all.position.set(0, -386 * all, [-6, 64, 134][k] * smooth((all - 0.62) / 0.36));
       for (const s of ['left', 'right']) { const e = d.sl[s], q = e.userData.home; e.position.set(q[0], q[1] - 186 * sl, q[2]); }
@@ -496,12 +514,14 @@ function make(canvas, o = {}) {
     }
   }
   const look = { at: new T3.Vector3() };
-  function aim(t0) { const T = t0;
+  // the light in the studio, 0 .. 1
+  let lit = 1; function lamp(f) { if (f === lit) return; lit = f; key.intensity = 1.75 * mix(0.35, 1, f); for (const m of mats) if (m.isMeshStandardMaterial) m.envMapIntensity = mix(0.22, 1, f); }
+  let first = 1; function aim(t0) { const T = t0, late = (1 - smooth(1 - (1 - first) ** 1.6)) * (1 - span(T, 0.1, 0.6));      // late: how much of the very first movement is still to come
     let i = 0; while (i < shots.length - 2 && T > shots[i + 1].T) i++; const a = shots[i], b = shots[i + 1], h = b.T - a.T, t = clamp((T - a.T) / h), t2 = t * t, t3 = t2 * t;
     const v = k => (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * h * a['d' + k] + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * h * b['d' + k];
-    const rw = v('rw'), rh = v('rh'), far = Math.exp(v('far')); look.at.set(v('x'), v('z'), -v('y')); camera.position.copy(look.at).addScaledVector(dirOf(v('az'), v('el')), far); camera.lookAt(look.at); camera.near = Math.max(8, far * 0.12); camera.far = far + 5200; camera.aspect = rw / rh;
+    const rw = v('rw'), rh = v('rh'), far = Math.exp(v('far')) * (1 + 0.16 * late); look.at.set(v('x'), v('z'), -v('y')); camera.position.copy(look.at).addScaledVector(dirOf(v('az') + 30 * late, v('el') - 9 * late), far); camera.lookAt(look.at); camera.near = Math.max(8, far * 0.12); camera.far = far + 5200; camera.aspect = rw / rh;
     camera.setViewOffset(rw, rh, -v('rx'), -v('ry'), W0, H0); camera.updateMatrixWorld();
-    const r = clamp(far * 0.42, 210, 620), side = span(T, END + 0.7, END + 1), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).normalize(); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
+    const r = clamp(far * 0.42, 210, 620), side = span(T, END + 0.7, END + 1), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).lerp(new T3.Vector3(1.1, 0.5, -0.1), late).normalize(); lamp(1 - late); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
     shared.uSpread.value = 17 / r; ground.position.set(look.at.x, tableZ, look.at.z); ground.scale.set(far * 9, far * 9, 1);
   }
   const tableZ = -12.85;                 // under the feet of cabinets with a lock (they stand on the same table as the others)
@@ -526,20 +546,30 @@ function make(canvas, o = {}) {
     shared.uAO.value = ra.texture; R.setRenderTarget(null); R.shadowMap.needsUpdate = auto; R.render(scene, camera); tris += R.info.render.triangles;
   }
   // fine: for a picture that stands still, with much finer light
-  function draw(T, opening = 1, fine = still, over = null) { if (!ready) return false; pose(T, opening); if (over) magnify(T, fine, over); aim(T); render(fine); return true; }
-  // a magnifying glass over the picture: the tooth of the top drawer and the frame that stops it. over: a 2D canvas as big as the picture
+  function draw(T, opening = 1, fine = still, over = null) { if (!ready) return false; first = opening; pose(T, opening); if (over) magnify(T, fine, over); aim(T); render(fine); return true; }
+  // a magnifying glass over the picture: the tooth of the top drawer and the frame that stops it; later a snap joint. over: a 2D canvas as big as the picture
   let clean = true;
   function magnify(T, fine, over) {
-    const k = T - LOCK, f = span(k, 0.10, 0.18) - span(k, 0.89, 0.95), x = over.getContext('2d'); if (!clean) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, over.width, over.height); clean = true; } if (!(f > 0.001) || !rects) return;
-    const m = rects.main, wide = m.w < W0 - 1, D = clamp(Math.min(m.w, m.h) * (wide ? 0.43 : 0.5), 150, 400) * mix(0.6, 1, f), R1 = clamp(D * 0.045, 7, 15), cx = m.x + m.w - D / 2 - (wide ? 12 : 10), cy = m.y + m.h - D / 2 - (wide ? 86 : 4), focus = [X.carry + 180.6, 5.6, 109.2];
-    aim(T); const p = new T3.Vector3(focus[0], focus[2], -focus[1]).project(camera), px = (p.x + 1) / 2 * W0, py = (1 - p.y) / 2 * H0;
-    const d = dirOf(62, 9), n = Math.ceil(D), far = 8.6 / Math.tan(15 * Math.PI / 180); look.at.set(focus[0], focus[2], -focus[1]); camera.position.copy(look.at).addScaledVector(d, far); camera.lookAt(look.at); camera.near = 8; camera.far = 5000; camera.aspect = 1; camera.setViewOffset(n, n, 0, 0, W0, H0); camera.updateMatrixWorld();
-    R.setScissor(0, H0 - n, n, n); R.setScissorTest(true); render(fine); R.setScissorTest(false);
+    const x = over.getContext('2d'); if (!clean) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, over.width, over.height); clean = true; } if (!rects) return;
+    const k = T - LOCK, t = told(T) - SNAP, f = span(k, 0.10, 0.18) - span(k, 0.89, 0.95), g = span(t, 0.225, 0.275) - span(t, 0.78, 0.85);
+    if (f > 0.001) lens(T, fine, over, x, f, [X.carry + 180.6, 5.6, 109.2], [X.carry + 180.6, 5.6, 109.2], 62, 9, 8.6);
+    if (g > 0.001) { const m = cabs.end.m, on = scene.children.concat(world.children).filter(c => c.visible && c !== world && !c.isLight && c !== joint.g && c !== key.target); jointAt(Math.max(0, lid(t)));
+      lens(T, fine, over, x, g, [X.end + m.x1, 55.6, m.z1 + 1 + lid(t) / 2], [0, 0, JZ + 8 * 0.2], -80, 9, 8 * 9.4, on, span(t, 0.497, 0.56, u => u)); }
+  }
+  // spot: what the ring in the picture goes round. look at: what the glass shows, from the turn az and the height el, half: half as much as it shows. off: what must not be in it
+  function lens(T, fine, over, x, f, spot, to, az, el, half, off, click = 0) {
+    const m = rects.main, wide = m.w < W0 - 1, D = clamp(Math.min(m.w, m.h) * (wide ? 0.43 : 0.5), 150, 400) * mix(0.6, 1, f), R1 = clamp(D * 0.045, 7, 15), cx = m.x + m.w - D / 2 - (wide ? 12 : 10), cy = m.y + m.h - D / 2 - (wide ? 86 : 4);
+    aim(T); const p = new T3.Vector3(spot[0], spot[2], -spot[1]).project(camera), px = (p.x + 1) / 2 * W0, py = (1 - p.y) / 2 * H0;
+    const d = dirOf(az, el), n = Math.ceil(D), far = half / Math.tan(15 * Math.PI / 180); look.at.set(to[0], to[2], -to[1]); camera.position.copy(look.at).addScaledVector(d, far); camera.lookAt(look.at); camera.near = 8; camera.far = 5000; camera.aspect = 1; camera.setViewOffset(n, n, 0, 0, W0, H0); camera.updateMatrixWorld();
+    if (off) { for (const c of off) c.visible = false; joint.g.visible = true; const c = key.shadow.camera; key.target.position.copy(look.at); key.position.copy(look.at).add(new T3.Vector3(-700, 1150, 420)); c.left = c.bottom = -190; c.right = c.top = 190; c.near = 900; c.far = 1900; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld(); shared.uSpread.value = 0.03; }
+    R.setScissor(0, H0 - n, n, n); R.setScissorTest(true); render(fine); R.setScissorTest(false); if (off) { for (const c of off) c.visible = true; joint.g.visible = false; }
     const q = over.width / W0, u = R.domElement.width / W0; x.setTransform(q, 0, 0, q, 0, 0); clean = false; x.globalAlpha = f; const a = Math.atan2(cy - py, cx - px), line = light() ? '#1c1f26' : '#f4f2ec'; x.lineWidth = 2.5; x.strokeStyle = line;
     x.beginPath(); x.arc(px, py, R1, 0, 7); x.moveTo(px + R1 * Math.cos(a), py + R1 * Math.sin(a)); x.lineTo(cx - D / 2 * Math.cos(a), cy - D / 2 * Math.sin(a)); x.stroke();
+    // the moment it clicks: a ring goes out from there, once
+    if (click > 0 && click < 1) { x.globalAlpha = f * (1 - click); x.lineWidth = 3; x.beginPath(); x.arc(px, py, R1 * (1 + 2.2 * click), 0, 7); x.stroke(); x.beginPath(); x.arc(cx, cy, D / 2 + 16 * click, 0, 7); x.stroke(); x.globalAlpha = f; }
     x.save(); x.beginPath(); x.arc(cx, cy, D / 2, 0, 7); x.fillStyle = light() ? '#e9e7e1' : '#23262d'; x.fill(); x.clip(); x.drawImage(R.domElement, 0, 0, n * u, n * u, cx - D / 2, cy - D / 2, D, D); x.restore();
     x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, D / 2, 0, 7); x.stroke();
-    // it says that the frame is cut here: a real one has no slot that one can see through
+    // it says that the parts are cut here: real ones have no slot that one can see through
     { const say = 'Cut open', z = clamp(D * 0.046, 13, 17), r = z * 0.95, y = cy + D / 2 - r * 0.7; x.font = `650 ${z}px Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = x.measureText(say).width / 2 + z * 0.8; x.fillStyle = line; x.beginPath(); x.arc(cx - w + r, y, r, Math.PI / 2, 1.5 * Math.PI); x.arc(cx + w - r, y, r, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fill(); x.fillStyle = light() ? '#ffffff' : '#1c1f26'; x.fillText(say, cx, y + 0.5); }
     x.globalAlpha = 1;
   }
@@ -553,32 +583,37 @@ const SHOTS = [
   [0.42, at('hero', 84, 36, 80), [104, 160, 92], 33, 23, 0.92],
   [0.98, at('hero', 84, -8, 92), [104, 184, 80], 43, 27, 0.88],
   [1.20, at('hero', 92, -10, 104), [96, 162, 66], 50, 25, 0.90],
-  [1.60, at('hero', 84, -90, 116), [112, 290, 110], 46, 24, 0.90],
+  [1.60, at('hero', 84, -90, 116), [128, 310, 110], 46, 24, 0.90],
   [1.84, at('hero', 84, -150, 150), [104, 230, 90], 40, 30, 0.90],
   [2.24, at('hero', 84, -300, 200), [112, 104, 50], 30, 44, 0.92],
   [2.62, at('hero', 84, -300, 196), [106, 100, 44], 37, 47, 0.94],
+  [2.80, at('pencils', 380, -110, 100), [450, 190, 90], 28, 38, 0.92],
   [2.98, at('pencils', 84, 10, 58), [106, 150, 62], 22, 40, 0.90],
   [3.36, at('pencils', 84, -4, 62), [106, 166, 62], 32, 47, 0.94],
-  [3.70, at('pencils', 84, 20, 58), [112, 160, 66], 34, 36, 0.86],
+  [3.62, at('pencils', 84, 20, 58), [112, 160, 66], 34, 36, 0.86],
+  [3.80, at('carry', 340, 40, 66), [390, 130, 84], 38, 30, 0.92],
   // (LOCK to LOCK + 1: how the lock works; what comes after it is told one later: see told())
-  [4.10, at('carry', 126, 60, 72), [146, 116, 100], 42, 27, 0.94, 'main', 1],
+  [4.03, at('carry', 126, 60, 72), [146, 116, 100], 42, 27, 0.94, 'main', 1],
   [4.90, at('carry', 126, 60, 72), [146, 116, 100], 44, 27, 0.94, 'main', 1],
   [4.06, at('carry', 92, 70, 104), [106, 106, 80], 40, 29, 0.88],
   [4.28, at('carry', 92, 70, 104), [106, 106, 82], 37, 28, 0.88],
   [4.58, at('carry', 84, 80, 122), [112, 104, 122], 24, 17, 0.86],
-  [4.76, at('carry', 20, 80, 236), [150, 110, 236], 22, 14, 0.90],
-  [4.90, at('twin', 330, 80, 215), [230, 110, 215], 22, 11, 0.90],
-  [5.08, at('twin', 84, 80, 204), [122, 110, 208], 25, 9, 0.88],
-  [5.22, at('twin', 84, 80, 200), [122, 110, 204], 27, 9, 0.88],
+  [4.76, at('carry', 20, 80, 240), [150, 110, 240], 22, 14, 0.84],
+  [4.90, at('twin', 330, 80, 215), [230, 110, 222], 22, 11, 0.84],
+  [5.08, at('twin', 84, 80, 206), [122, 110, 214], 25, 9, 0.84],
+  [5.22, at('twin', 84, 80, 202), [122, 110, 210], 27, 9, 0.84],
   [5.60, at('twin', 84, 80, 182), [122, 112, 188], 35, 15, 0.86],
+  [5.82, at('first', 470, 75, 130), [500, 110, 150], 31, 16, 0.92],
   [6.02, at('first', 84, 70, 74), [120, 110, 88], 26, 20, 0.80],
   [6.36, at('first', 84, 70, 94), [160, 136, 106], 31, 21, 0.88],
   [6.54, at('first', 84, 40, 80), [112, 146, 92], 27, 25, 0.90],
   [6.74, at('first', 84, 40, 80), [112, 146, 92], 33, 25, 0.90],
+  [6.86, at('seen', 565, -130, 50), [560, 200, 74], 18, 42, 0.92],
   [6.98, at('seen', 85, -331, 0), [186, 122, 26], 8, 56, 0.94],
   [7.24, at('seen', 85, -331, 0), [186, 122, 26], 4, 60, 0.94],
   [7.42, at('seen', 85, -190, 60), [190, 262, 92], 14, 38, 0.92],
-  [7.72, at('seen', 92, -100, 92), [136, 190, 88], 26, 44, 0.92],
+  [7.75, at('seen', 92, -100, 92), [136, 190, 88], 26, 44, 0.92],
+  [7.89, at('seen', 555, -20, 76), [560, 130, 90], 27, 33, 0.92],
   [8.00, at('first', 90, 40, 84), [270, 120, 100], 28, 24, 0.92],
   [8.13, at('first', 116, 60, 100), [350, 110, 106], 30, 28, 0.98],
   [8.28, at('first', 104, 60, 104), [334, 110, 106], 24, 31, 0.98],
@@ -589,10 +624,11 @@ const SHOTS = [
   [8.98, at('first', 84, 70, 186), [312, 104, 204], 17, 9, 0.92],
   [9.20, at('first', 84, -625, 150), [580, 830, 220], 11, 28, 1],
   [9.70, at('first', 84, -630, 100), [572, 825, 190], 5, 38, 1],
-  [10.06, at('end', 84, -90, 160), [200, 330, 190], 38, 24, 0.94],
-  [10.40, at('end', 84, -110, 130), [165, 330, 145], 34, 23, 0.94],
-  [10.52, at('end', 84, -110, 112), [140, 320, 125], 33, 22, 0.92],
-  [10.68, at('end', 84, 30, 84), [116, 150, 96], 31, 22, 0.84],
+  [9.84, at('first', -560, -300, 120), [760, 460, 190], 22, 31, 0.96],
+  [9.99, at('end', 84, -90, 160), [200, 330, 190], 38, 24, 0.94],
+  [10.30, at('end', 104, -110, 118), [165, 330, 145], 30, 22, 0.94],
+  [10.52, at('end', 124, -110, 96), [176, 320, 130], 32, 22, 0.92],
+  [10.74, at('end', 138, 10, 64), [170, 150, 118], 31, 22, 0.84],
   [11.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
   [12.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
 ];

@@ -137,6 +137,34 @@ function pack3(t) {
   const lo = [0, 1, 2].map(d => Math.min(...t.filter((_, i) => i % 3 === d))), hi = [0, 1, 2].map(d => Math.max(...t.filter((_, i) => i % 3 === d))), id = new Map(), p = [], x = [];
   for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round((t[i + d] - (d < 2 ? (lo[d] + hi[d]) / 2 : lo[2])) * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x };
 }
-fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, bins: binsets, units: units.map(({ key, ...u }) => u) }));
+// ---------------------------------------------------------------- one snap joint between the right wall and the top (lib/xany.scad), cut open through its hooks, seen from inside the cabinet.
+// wall: without its hooks; bent: the hooks, pressed together by 0, 0.1, 0.2 ... mm; path: how far the top is above its place, and which of these the hooks then need to get out of its way
+const JOINT = `
+hk = ""; hk_t = 0; hk_q = xj_wt[1][1]; hk_x = cab_x1 - wt; hk_c = 3;
+module hk_box() translate([hk_x + hk_c, hk_q - 12, cab_z1 - 13]) cube([12, 24, 26]);
+translate([-hk_x - hk_c, -hk_q, -cab_z1]) {
+  if (hk == "wall") intersection() { let ($xt = 1) cabinet_side(right = true); hk_box(); }
+  if (hk == "top") intersection() { cabinet_top(); hk_box(); }
+  if (hk == "bent") xe_wall(hk_x, cab_z1, 1) translate([hk_q, 0, 0]) xe_swap() xa_sides() translate([0, 0, hk_c]) linear_extrude(xc_w[5] - hk_c) xa_2d(xc_w, hk_t / xa_pin);
+}`;
+async function jointed() {
+  fs.writeFileSync(path.join(dir, 'worker.js'), read('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')) + '?joint');
+  await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: { ...src.files, 'gridfinidrawer.scad': src.files['gridfinidrawer.scad'] + JOINT }, fonts: {} });
+  const defs = Object.entries(U.all(designs.first)).map(([k, v]) => `${k}=${v}`), get = async (n, t = 0) => { const b = Buffer.from((await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, 'part="none"', `hk="${n}"`, `hk_t=${t}`] })).bytes), N = b.readUInt32LE(80), o = []; for (let i = 0; i < N; i++) for (let c = 0; c < 9; c++) o.push(b.readFloatLE(84 + 50 * i + 12 + 4 * c)); return o; };
+  // the outline of what is cut: the edges that only one triangle in the cut has
+  const outline = t => { const m = new Map(); for (let i = 0; i < t.length; i += 9) if (Math.max(Math.abs(t[i]), Math.abs(t[i + 3]), Math.abs(t[i + 6])) < 1e-3) for (let k = 0; k < 3; k++) { const p = [t[i + 3 * k + 1], t[i + 3 * k + 2]], q = [t[i + 3 * ((k + 1) % 3) + 1], t[i + 3 * ((k + 1) % 3) + 2]], n = [p, q].map(v => v.map(x => x.toFixed(3)).join()).sort().join(' '); m.has(n) ? m.delete(n) : m.set(n, [p, q]); } return [...m.values()]; };
+  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), cross = (A, B, z) => A.some(([a, b]) => B.some(([p, q]) => { const c = [p[0], p[1] + z], d = [q[0], q[1] + z]; return side(a, b, c) * side(a, b, d) < -1e-9 && side(c, d, a) * side(c, d, b) < -1e-9; }));
+  const wall = await get('wall'), top = await get('top'), bent = []; for (let i = 0; i <= 15; i++) bent.push(await get('bent', i / 10));
+  const T = outline(top), H = bent.map(outline), path1 = []; if (!T.length || H.some(h => !h.length)) throw new Error('The joint: nothing is cut');
+  for (let z = 7; z > -0.001; z -= 0.05) { const i = H.findIndex(h => !cross(h, T, z)); if (i < 0) throw new Error(`The joint: the hooks can't get out of the way ${z.toFixed(2)} above`); path1.push([+z.toFixed(2), i / 10]); }
+  if (path1.at(-1)[1] || !path1.some(p => p[1] > 1)) throw new Error('The joint: no snap ' + JSON.stringify(path1));
+  console.log('joint:', path1.filter((p, i) => !i || p[1] !== path1[i - 1][1]).map(p => p.join(':')).join(' ')); 
+  const mesh = t => { const id = new Map(), p = [], x = []; for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round(t[i + d] * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x }; };
+  // one of the two hooks (the other one is its mirror image) as a closed line, [along the edge, up]; how far it reaches behind the cut
+  const loop = l => { const k = p => p.map(v => v.toFixed(3)).join(), at = new Map(); for (const [a, b] of l) if (a[0] > 0 && b[0] > 0) at.set(k(a), [...(at.get(k(a)) || []), b]), at.set(k(b), [...(at.get(k(b)) || []), a]); const o = [], seen = new Set(); let c = l.find(([a, b]) => a[0] > 0 && b[0] > 0)[0]; while (c) { seen.add(k(c)); o.push(...c.map(v => Math.round(v * 100))); c = (at.get(k(c)) || []).find(n => !seen.has(k(n))); } if (seen.size !== at.size) throw new Error('The joint: a hook in pieces'); return o; };
+  return { wall: mesh(wall), top: mesh(top), bent: H.map(loop), deep: Math.round(Math.max(...bent[0].filter((_, i) => i % 3 === 0)) * 100), path: path1 };
+}
+const joint = await jointed();
+fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, joint, bins: binsets, units: units.map(({ key, ...u }) => u) }));
 console.log(`intro.json: ${units.length} units, ${(fs.statSync(path.join(HERE, 'intro.json')).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read('intro.json')).length / 1e3).toFixed(0)} kB`);
 fs.rmSync(dir, { recursive: true, force: true });

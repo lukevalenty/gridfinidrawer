@@ -13,21 +13,21 @@ const mq = q => matchMedia(q), calm = mq('(prefers-reduced-motion: reduce)');
 // ---------------------------------------------------------------- the words, in three chapters: what the drawers do, how they become your own, how they are made.
 // [how many screens long, name on the button that leads here, title, text, where in it the button stops (the still picture is taken there too, or at the last number)]
 const STORY = [
-  [1.7, 'Start', 'Drawers for your Gridfinity bins', 'A cabinet you print at home. You choose the size, the drawers and the colors.', 0.2],
-  [2.4, 'Open a drawer', 'Drawers that open all the way', 'On sliders, you can reach the bins at the very back. Press the two orange levers and the whole drawer comes out.', 1.5, 1.6],
-  [3.0, 'Bins', 'A bin for every thing', 'Tools, tape, batteries, cutlery: pick what you have and answer a question or two. The bin is made to measure, so nothing rolls around.', 2.61],
-  [2.0, 'Pencil drawers', 'Thin drawers for pencils', 'Each one holds a single layer, so you see every color at once.', 3.38],
+  [1.7, 'Start', 'Drawers for your Gridfinity bins', 'A cabinet you print at home, without supports. You choose the size, the drawers and the colors.', 0.2],
+  [2.4, 'Open a drawer', 'Drawers that open all the way', 'You can reach the bins at the very back. Press the two orange levers, and the whole drawer comes off its sliders.', 1.5, 1.6],
+  [3.0, 'Bins', 'Bins that fit your things', 'Tools, tape, batteries, cutlery: pick what you have and answer a question or two. The bin is made to measure, so nothing rolls around.', 2.61],
+  [2.0, 'Pencil drawers', 'Every pencil in view', 'Thin drawers hold a single layer, so no color hides under another.', 3.38],
   [4.4, 'Lock', 'One bar locks every drawer', 'Slide the red bar, and the frame inside the walls drops down, all in one piece. Now it stands in the way of a small tooth on each drawer. Slide the bar back, and they all open.', 4.74],
-  [2.5, 'Carry', 'Then take it with you', 'The handle folds up to carry, and lies flat when you are done.', 5.57],
-  [1.8, 'Stack', 'Stack them', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 6.36, 6.6],
-  [4.2, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 7.68],
-  [4.4, 'Help from AI', 'Or let an AI assistant plan it', 'Show it photos of your things. It measures them, plans the drawers and bins, and sends you a link to the design.', 8.73],
-  [5.4, 'Build a wall', 'Build a wall of drawers', 'Put cabinets side by side and on top of each other. The page shows you what fits, and small keys hold them together.', 9.78, 9.9],
-  [3.8, 'Plan the printing', 'Plan the printing', 'Say which printers and spools you have, and get one file for each printer, with the parts shared out between them.', 10.7],
-  [3.6, 'Snap it together', 'Then snap it together', 'No screws, no glue, no supports to cut away. The panels go on in any order, and the big parts have their names on them.', 11.66, 11.2],
+  [2.6, 'Carry', 'Lock it, lift it, go', 'The handle folds up to carry, and lies flat when you are done.', 5.56],
+  [1.8, 'Stack', 'Stack one on another', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 6.36, 6.38],
+  [3.8, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 7.68],
+  [4.2, 'Help from AI', 'Let an AI plan it from photos', 'Show an assistant photos of your things. It measures them, plans the drawers and bins, and sends you a link to the design.', 8.73],
+  [5.2, 'Build a wall', 'Grow it into a wall', 'Put cabinets side by side and on top of each other. The page shows you what fits, and small keys hold them together.', 9.78, 9.9],
+  [3.8, 'Plan the printing', 'One file per printer', 'Say which printers and spools you have. The page shares out the parts, so that everything is done sooner.', 10.7],
+  [4.3, 'Snap it together', 'No screws. No\u00a0glue. Just\u00a0snap.', 'Small hooks bend out of the way, then spring back. They slope inward, so a pull draws them tighter. The panels go on in any order.', 11.725, 11.57],
   [1.35, 'Your turn', 'Now design your own', 'Change anything you like. Then get a file with all the parts, ready to print.', 12.2],
 ];
-const BINS = 2, LOCK = 4, PHOTO = 8, WALL = 9, PLAN = 10, CHAPTERS = [['What it does', 0], ['Make it yours', 7], ['Print it', 10]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#with-an-ai-assistant';
+const BINS = 2, LOCK = 4, PHOTO = 8, WALL = 9, PLAN = 10, SNAP = 11, CHAPTERS = [['What it does', 0], ['Make it yours', 7], ['Print it', 10]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#with-an-ai-assistant';
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids); return e; };
 let box = null, bar = null, next = null, chapters = [], glide = 0, scene = null, canvas = null, over = null, raf = 0, T = 0, goal = 0, before = 0, born = 0, edges = [], says = [], isStill = false, slow = 0, ratio = 1, quiet = 0, words = null;
 
@@ -43,6 +43,7 @@ function build() {
   next = el('button', { type: 'button', id: 'in3-next', className: 'primary', onclick: () => play(here() + 1) }, el('span'), el('em', { innerHTML: ARROW })); chapters = [...chapters.children];
   STORY.forEach(([long, , title, text], n) => {
     const say = el('div', {}, el(n ? 'h2' : 'h1', { textContent: title }), el('p', { textContent: text })), s = el('section', { className: 'in3' }, say); s.style.setProperty('--long', long);
+    if (TESTED[n]) say.append(tested(TESTED[n]));
     if (n === BINS) say.append(note('bins', 'The bins are experimental: not test-printed yet.'));
     if (n === PHOTO) say.append(note('', 'Experimental. ', el('a', { href: SKILL, target: '_blank', rel: 'noopener', textContent: 'How it works' })));
     if (n === WALL) say.append(note('join', 'The keys and the narrower fronts are experimental: not test-printed yet.'));
@@ -51,6 +52,10 @@ function build() {
   });
   says = [...box.querySelectorAll('.in3>div')];
 }
+// what was printed and held up in the hand. Only for parts whose shown design was really printed: not the bins, the stack, the wall or the photos
+const TICK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.6 12 13 4.5"/></svg>';
+const TESTED = { 1: 'the sliders and their levers.', 3: 'a thin drawer like these.', [LOCK]: 'the sliding lock.', 5: 'the hinge. Even its pins are printed.', [SNAP]: 'a small cabinet with these hooks.' };
+const tested = what => el('p', { className: 'in3-tested' }, el('i', { innerHTML: TICK }), el('span', {}, el('b', { textContent: 'Printed and tested: ' }), what));
 const note = (what, ...words) => el('p', { className: 'in3-note', 'data-what': what }, ...words);
 // ---- the way through the story: where a part stands best, and the way there as if somebody scrolled at an easy pace
 const here = () => { if (!box) return 0; if (!isStill) return Math.min(STORY.length - 1, Math.floor(goal + 0.0001)); const y = box.scrollTop + 0.45 * box.clientHeight; let i = 0; [...box.querySelectorAll('.in3')].forEach((s, n) => { if (s.offsetTop <= y) i = n; }); return i; };
@@ -58,7 +63,7 @@ function stop() { if (glide) cancelAnimationFrame(glide); glide = 0; }
 function play(n) {
   if (!box) return; stop(); const last = STORY.length - 1; n = Math.max(0, Math.min(last, n)); const s = box.querySelectorAll('.in3')[n], most = box.scrollHeight - box.clientHeight;
   if (isStill) { box.scrollTo({ top: s.offsetTop, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
-  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === LOCK ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * 1150)); let t0 = 0;
+  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === LOCK || n === SNAP ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * (n === SNAP ? 1700 : 1150))); let t0 = 0;
   const step = now => { if (!box) return; if (!t0) t0 = now; const t = Math.min(1, (now - t0) / long), k = 0.12, f = t < k ? t * t / (2 * k * (1 - k)) : t > 1 - k ? 1 - (1 - t) ** 2 / (2 * k * (1 - k)) : (t - k / 2) / (1 - k); box.scrollTop = from + (to - from) * f; glide = t < 1 ? requestAnimationFrame(step) : 0; };
   glide = requestAnimationFrame(step);
 }
@@ -142,14 +147,14 @@ function scrolled() {
 }
 words = () => {
   const y = box.scrollTop, h = box.clientHeight, late = box.clientWidth > h ? 0.24 : 0.07;                 // (upright the words would rise into the picture: they go before that)
-  says.forEach((d, i) => { const e = edges[i]; if (!e) return; const a = i ? (y - e.from + 0.22 * h) / (0.20 * h) : 1, b = i < edges.length - 1 ? (e.from + e.len - h - y + late * h) / (0.20 * h) : 1, o = Math.max(0, Math.min(1, a, b)); d.style.opacity = o; d.style.visibility = o < 0.01 ? 'hidden' : ''; });
+  says.forEach((d, i) => { const e = edges[i]; if (!e) return; const a = i ? (y - e.from + 0.12 * h) / (0.20 * h) : 1, b = i < edges.length - 1 ? (e.from + e.len - h - y + late * h) / (0.20 * h) : 1, o = Math.max(0, Math.min(1, a, b)); d.style.opacity = o; d.style.visibility = o < 0.01 ? 'hidden' : ''; });
 };
 function wake() { if (!raf && scene) { before = 0; raf = requestAnimationFrame(tick); } }
 function tick(now) {
   raf = 0; if (!scene || !box) return; const dt = before ? Math.min(100, now - before) : 16; before = now; if (!born) born = now;
   T += (goal - T) * (1 - Math.exp(-dt / 95)); if (Math.abs(goal - T) < 0.00004) T = goal;
-  const opening = Math.min(1, (now - born - 350) / 1900), o = opening <= 0 ? 0 : 1 - (1 - opening) ** 3 * (1 + 3 * opening * 0.6), busy = T !== goal || opening < 1;
-  scene.draw(T, Math.max(0, Math.min(1, o)), false, over); filled(Math.max(0, Math.min(1, (T - PLAN - 0.14) / 0.52)));
+  const opening = Math.max(0, Math.min(1, (now - born - 200) / 2600)), busy = T !== goal || opening < 1;
+  scene.draw(T, opening, false, over); filled(Math.max(0, Math.min(1, (T - PLAN - 0.14) / 0.52)));
   // too slow for this device: fewer points while it moves
   if (busy) { clearTimeout(quiet); quiet = 0; slow = slow * 0.92 + dt * 0.08; if (slow > 24 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); slow = 14; const r = T; measure(); T = r; } raf = requestAnimationFrame(tick); }
   // at rest: once more, finely
