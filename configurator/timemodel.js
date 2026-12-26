@@ -3,6 +3,8 @@
 //   TimeModel.part(feat, bed, { body: typeId, subs: [typeId | null], cut: [bool] }) -> c   once per part and printer model; null: without that body, cut: engraved instead
 //   TimeModel.plate(bed, [{ c, q, body: code, subs: [code | null] }]) -> { min, grams: { code: g }, changes }
 //   TimeModel.lastUse(bed, entries) -> { code: minutes into the plate at which this filament is used for the last time }
+//   TimeModel.colors(mesh, { subs: [mesh] }) -> c   only which color is on which layer, in a few ms: plate() then gives the changes, and the minutes of the start, the changes and the tower
+//   TimeModel.apart(bed, entries) -> { a, b, min, changes, whole } | null   the best way to divide them over two plates (a, b: numbers of entries), and what one plate takes; null: one plate, whatever a plate change costs
 //   TimeModel.sure(bed) -> bool   false: not checked on sliced plates, only worked out from the printer's profile
 // The time is a sum over what the printer does: walls, solid layers, sparse infill, bridges, first layer, travel, each with the
 // speed and acceleration of the printer's own profile; plus the start, the filament changes and the prime tower.
@@ -207,7 +209,7 @@ function part(feat, bed, fil) {
     grams.push(feat.vol[i + 1] / 1000 * q[1]); layers.push(on);
   });
   let min = 0; for (const x of lt) min += x;
-  return { min: min / 60, own: feat.own, grams, lt, layers, least: f0[2], slow: Math.max(1, Math.min(200, f0[0] / 0.084) / f0[3]), soft: sub.map(q => !!q && q[0] <= 12) };
+  return { min: min / 60, own: feat.own, edge: feat.wall1[0], grams, lt, layers, least: f0[2], slow: Math.max(1, Math.min(200, f0[0] / 0.084) / f0[3]), soft: sub.map(q => !!q && q[0] <= 12) };
 }
 
 const LT = new Float64Array(2000), ON = new Int32Array(2000);
@@ -215,22 +217,24 @@ const LT = new Float64Array(2000), ON = new Int32Array(2000);
 function lay(bed, entries) {
   let L = 0, least = 0, slow = 1; for (const { c } of entries) { if (c.lt.length > L) L = c.lt.length; if (c.least > least) least = c.least; if (c.slow > slow) slow = c.slow; }
   for (let k = 0; k < L; k++) { LT[k] = 0; ON[k] = 0; }
-  const codes = [], grams = {}, no = c => { let i = codes.indexOf(c); if (i < 0) { i = codes.push(c) - 1; grams[c] = 0; } return i; }; let multi = false, soft = 0;
+  const edge = [], codes = [], grams = {}, no = c => { let i = codes.indexOf(c); if (i < 0) { i = codes.push(c) - 1; grams[c] = 0; } return i; }; let soft = 0;
   for (const e of entries) {
     const c = e.c, q = e.q, l = c.lt, b = 1 << no(e.body); grams[e.body] += q * c.grams[0];
     for (let k = 0; k < l.length; k++) LT[k] += q * l[k];
-    for (let k = 0; k < c.own; k++) ON[k] |= b;
-    for (let i = 0; i < c.layers.length; i++) { const s = (e.subs || [])[i]; if (s == null || !c.layers[i].length) continue; const m = 1 << no(s); grams[s] += q * c.grams[i + 1]; if (c.soft[i]) soft |= m; if (m !== b) { multi = true; for (const k of c.layers[i]) if (k < L) ON[k] |= m; } }
+    for (let k = 0; k < c.own; k++) ON[k] |= b; const i = codes.indexOf(e.body); edge[i] = Math.min(edge[i] || Infinity, c.edge || Infinity);
+    for (let i = 0; i < c.layers.length; i++) { const s = (e.subs || [])[i]; if (s == null || !c.layers[i].length) continue; const m = 1 << no(s); grams[s] += q * c.grams[i + 1]; if (c.soft[i]) soft |= m; if (m !== b) for (const k of c.layers[i]) if (k < L) ON[k] |= m; }
   }
   let sum = 0; for (let k = 0; k < L; k++) { if (LT[k] < least) LT[k] = Math.min(least, LT[k] * slow); sum += LT[k]; }      // short layers are printed slower, to cool
   // the order of the filaments on each layer: go on with the one in the nozzle, end with one the next layer needs
   let changes = 0, last = 0, softs = 0, purge = null;      // softs: changes to or from TPU; purge: how often each filament comes new into the nozzle
-  if (multi) {
+  if (codes.length > 1) {      // (two parts of one color each are two colors too)
+    // the color Bambu Studio starts with is the one of the smallest thing on layer 1: that is a second color, or else the smallest part
+    let first = ON[0] & (ON[0] - 1); if (first && !entries.some(e => e.c.layers.some((l, i) => l[0] === 0 && (e.subs || [])[i] != null && e.subs[i] !== e.body))) { let m = -1; for (let i = 0; i < codes.length; i++) if (ON[0] >> i & 1 && edge[i] < Infinity && (m < 0 || edge[i] < edge[m])) m = i; if (m >= 0) first = 1 << m; }
     let cur = 0; purge = codes.map(() => 0);
     const go = (to, k) => { if (cur && cur !== to) { changes++; last = k + 1; if ((cur | to) & soft) softs++; purge[31 - Math.clz32(to)]++; } cur = to; };
     for (let k = 0; k < L; k++) {
       let s = ON[k]; if (s === cur || !s) continue;
-      const next = k + 1 < L ? ON[k + 1] : s, start = cur & s ? cur : s & (s - 1) && !cur ? (s & (s - 1)) & -(s & (s - 1)) : s & -s;      // (on layer 1 Bambu Studio starts with the second color)
+      const next = k + 1 < L ? ON[k + 1] : s, start = cur & s ? cur : !cur && first ? first & -first : s & -s;
       go(start, k); s &= ~start;
       while (s) { const rest = s & (s - 1) ? s & ~(next & -next) || s : s, to = rest & -rest; go(to, k); s &= ~to; }
     }
@@ -256,8 +260,30 @@ function lastUse(bed, entries) {
   for (let k = 0, t = s0; k < r.L; k++) { t += LT[k] + (k < r.last ? more : 0); for (let i = 0; i < r.codes.length; i++) if (ON[k] >> i & 1) out[r.codes[i]] = t / 60; }
   return out;
 }
+// What a part does to the filament changes of a plate, and nothing else: its layers take no time and it weighs nothing
+function colors(mesh, opts) {
+  const all = [mesh, ...((opts || {}).subs || []).map(m => m || { V: [], T: [] })]; let top = 0; for (const m of all) for (let i = 2; i < m.V.length; i += 3) if (m.V[i] > top) top = m.V[i];
+  const L = Math.max(1, Math.round(top / H)), at = all.map(m => { const V = m.V, T = m.T, on = new Uint8Array(L), out = [];
+    for (let t = 0; t < T.length; t += 3) { const a = V[T[t] * 3 + 2], b = V[T[t + 1] * 3 + 2], c = V[T[t + 2] * 3 + 2]; for (let k = Math.max(0, Math.ceil(Math.min(a, b, c) / H - 0.5)), e = Math.min(L, Math.max(a, b, c) / H - 0.5); k < e; k++) on[k] = 1; }
+    for (let k = 0; k < L; k++) if (on[k]) out.push(k); return out; });
+  return { min: 0, own: at[0].length ? at[0][at[0].length - 1] + 1 : 0, grams: all.map(() => 0), lt: new Float64Array(L), layers: at.slice(1), least: 0, slow: 1, soft: all.slice(1).map(() => false), rough: true };
+}
+// Entries leave the plate one after the other, always the one after which both plates together take least; the best moment on the way counts. So two bins of the first color can leave
+// although it saves nothing until the second one is gone
+function apart(bed, entries) {
+  if (entries.length < 2) return null;
+  const whole = plate(bed, entries); if (!whole.changes) return null;
+  if (extra(bed, lay(bed, entries)) <= 2 * at(START, bed, 420)) return null;      // (all changes together are cheaper than one more start)
+  const a = entries.map((_, i) => i), b = []; let best = null;
+  while (a.length > 1) {
+    let one = null;
+    for (const i of a) { const x = plate(bed, a.filter(j => j !== i).map(j => entries[j])), y = plate(bed, [...b, i].map(j => entries[j])), min = x.min + y.min; if (!one || min < one.min - 1e-9) one = { i, min, changes: [x.changes, y.changes] }; }
+    a.splice(a.indexOf(one.i), 1); b.push(one.i); if (!best || one.min < best.min - 1e-9) best = { a: a.slice(), b: b.slice(), min: one.min, changes: one.changes };
+  }
+  return best.min < whole.min ? { ...best, whole } : null;
+}
 const sure = bed => CHECKED.includes(bed);
 
-const api = { features, part, plate, lastUse, sure };
+const api = { features, colors, part, plate, apart, lastUse, sure };
 if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, K, START, TRAVEL, BED, TYPE, extra, lay, times }; } else root.TimeModel = api;
 })(typeof self !== 'undefined' ? self : this);
