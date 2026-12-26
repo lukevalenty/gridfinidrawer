@@ -11,7 +11,7 @@ export function project() {
   for (const d of dirs) for (const f of [d, path.join(d, 'tools/cabinet.js'), path.join(d, 'cabinet.js'), path.join(d, 'configurator/cabinet.js')]) if (/cabinet\.js$/.test(f) && fs.existsSync(f)) return { tool: f, root: fs.existsSync(path.join(d, 'configurator/plater.js')) ? d : '' };
   return { tool: '', root: '' };
 }
-function cabinet(args, input) {
+export function cabinet(args, input) {
   const { tool } = project(); if (!tool) throw new Oops('The GridfiniDrawer tool cabinet.js was not found. Get a copy of the project (git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer) into this folder, or set GRIDFINIDRAWER to where it is.');
   const conf = path.join(path.dirname(tool), '../configurator'); if (!fs.existsSync(path.join(conf, 'bins_layout.js')) && fs.existsSync(path.join(conf, 'scad2js.mjs'))) spawnSync(process.execPath, [path.join(conf, 'scad2js.mjs')]);      // a fresh copy from GitHub does not have this file yet: it is made from the model
   const r = spawnSync(process.execPath, [tool, ...args, '--json'], { input, encoding: 'utf8', maxBuffer: 1 << 26 }); let j; try { j = JSON.parse(r.stdout); } catch { throw new Oops('cabinet.js gave no answer: ' + (r.stderr || r.stdout || r.error || '').toString().slice(0, 400)); } if (j.error) throw new Oops(j.error); return j;
@@ -19,12 +19,14 @@ function cabinet(args, input) {
 
 // ---------------------------------------------------------------- measures of a bin (the same in bin.scad)
 export const WALL = 1.2, FLOOR = 6, LIP = 4.4;                       // floor: 6 mm over the underside of the feet
-export const room = (w, d, nx, ny, u) => ({ x: (w * GU - 0.5 - WALL * (nx + 1)) / nx, y: (d * GU - 0.5 - WALL * (ny + 1)) / ny, z: u * 7 - FLOOR + LIP - 1 });       // (bins have no stacking rim, but the drawer keeps the room for one)
-const lying = t => { const w = way(t); return w === 'loose' || w === 'soft' ? w : 'lie'; };
-const HEIGHTS = Array.from({ length: 17 }, (_, i) => i + 4);
+let TOP = Infinity, HEIGHTS = Array.from({ length: 17 }, (_, i) => i + 4);
+export const room = (w, d, nx, ny, u) => ({ x: (w * GU - 0.5 - WALL * (nx + 1)) / nx, y: (d * GU - 0.5 - WALL * (ny + 1)) / ny, z: Math.min(u * 7 - FLOOR + LIP - 1, TOP - FLOOR) });       // (bins have no stacking rim, but the drawer keeps the room for one)
+// the same for a drawer that is there already (own.mjs): nothing may stand higher than top, in mm over the bins' underside, and bins can be low
+export function under(top, f) { const was = [TOP, HEIGHTS]; TOP = top; HEIGHTS = Array.from({ length: 19 }, (_, i) => i + 2); try { return f(HEIGHTS); } finally { [TOP, HEIGHTS] = was; } }
+export const lying = t => { const w = way(t); return w === 'loose' || w === 'soft' ? w : 'lie'; };
 // things to write and paint with lie in lanes, if there are three or more: said so ("how": "lanes"), or long, thin, round and called like it
-const pen = t => t.how === 'lanes' || !t.how && !t.metal && (t.round || t.size[1] < 1.4 * t.size[2] && t.size[2] < 1.4 * t.size[1]) && t.size[0] >= 100 && t.size[0] / t.size[1] > 6 && /pen|marker|brush|crayon|highlighter|chalk|stift|pinsel|kreide|crayon|feutre|stylo|pinceau|lápiz|rotulador|pincel|matita|pennarell/i.test(`${t.name} ${t.what || ''}`);
-const real = t => t.size.map((v, i) => v + Math.min(t.off[i] || 0, i === 2 ? 1e9 : 0.12 * v + 1.5));          // as big as it may be
+export const pen = t => t.how === 'lanes' || !t.how && !t.metal && (t.round || t.size[1] < 1.4 * t.size[2] && t.size[2] < 1.4 * t.size[1]) && t.size[0] >= 100 && t.size[0] / t.size[1] > 6 && /pen|marker|brush|crayon|highlighter|chalk|stift|pinsel|kreide|crayon|feutre|stylo|pinceau|lápiz|rotulador|pincel|matita|pennarell/i.test(`${t.name} ${t.what || ''}`);
+export const real = t => t.size.map((v, i) => v + Math.min(t.off[i] || 0, i === 2 ? 1e9 : 0.12 * v + 1.5));          // as big as it may be
 // room for more of the same: from 4 pieces on, or for small things. (Two pairs of scissors do not need room for a third)
 // What came out of a box that is no longer full gets room for a full one
 export const wanted = (t, about) => Math.max(t.full || 0, t.n === 1 || t.n < 4 && t.grow == null && t.size[0] > 40 ? t.n : Math.ceil(t.n * (1 + (t.grow ?? about.grow ?? 25) / 100) - 1e-9));
@@ -33,7 +35,7 @@ export function holds(t, how, c) {
   const [l, w, h] = real(t), long = Math.max(c.x, c.y), short = Math.min(c.x, c.y); if (h > c.z) return 0;
   if (how === 'soft') return 0.55 * l > long || (h > 8 ? 0.8 : 0.4) * w > short ? 0 : Math.floor(0.7 * c.x * c.y * c.z / (l * w * h * 0.7));      // cloth, rubber bands, cables: they give way
   if (how === 'loose') return l + 2 > long || w + 2 > short ? 0 : Math.floor(0.4 * c.x * c.y * c.z / (l * w * h * (t.round ? 0.785 : 1)));
-  const layers = Math.min(Math.floor(c.z / h), h < 5 ? 10 : h < 16 ? 3 : t.n > 1 ? 2 : 1), side = (a, b) => l + 3 > a ? 0 : Math.max(1, Math.floor((b - 2) / (w + 1.5))) * Math.floor(a / (l + 3)) * (w + 2 <= b ? 1 : 0), n = Math.max(side(c.x, c.y), side(c.y, c.x));
+  const layers = t.nest > 0 && t.nest < h ? Math.min(12, 1 + Math.floor((c.z - h) / t.nest)) : Math.min(Math.floor(c.z / h), h < 5 ? 10 : h < 16 ? 3 : t.n > 1 ? 2 : 1), side = (a, b) => l + 3 > a ? 0 : Math.max(1, Math.floor((b - 2) / (w + 1.5))) * Math.floor(a / (l + 3)) * (w + 2 <= b ? 1 : 0), n = Math.max(side(c.x, c.y), side(c.y, c.x));
   let most = 0; if (n) return n * layers; for (let a = 4; a <= 45; a++) { const q = a * Math.PI / 180, fits = n => { const b = n * (w + 1.5) - 1.5; return l * Math.cos(q) + b * Math.sin(q) + 2 <= long && l * Math.sin(q) + b * Math.cos(q) + 2 <= short; }; let k = 0; while (k < 30 && fits(k + 1)) k++; most = Math.max(most, k); } return most * layers;      // a little across, side by side
 }
 export const way = t => ['loose', 'soft', 'lie', 'stand', 'shape', 'lanes', 'outside'].includes(t.how) ? t.how : t.size[0] <= 35 && t.n >= 6 ? 'loose' : t.careful.includes('battery') && t.round && t.size[0] > 1.5 * t.size[1] && t.size[0] <= 95 && t.n >= 4 ? 'stand' : 'lie';
@@ -46,8 +48,8 @@ export function family(t) {
   const long = m[3] ? mm(m[1] || /[a-z"]/i.test(m[3]) ? m[3] : m[3] + ' in') : 0, name = m[1] ? 'M' + m[1] : m[0].trim().split(/\s*[x×]\s*/)[0], left = s.replace(m[0].trim(), ' ').replace(/\b(screws?|bolts?)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   return { fam: name, size: m[1] ? +m[1] : m[2][0] === '#' ? 25.4 * (0.06 + 0.013 * +m[2].slice(1)) : mm(m[2] + ' in'), rank: k ?? 0, second: long || 0, rest: left, short: m[3] ? `${name}x${m[3].replace(/mm/i, '').trim()}${left ? ' ' + left : ''}` : '' };
 }
-const inOrder = (a, b) => a.size - b.size || a.fam.localeCompare(b.fam, 'en', { numeric: true }) || a.rank - b.rank || a.second - b.second || a.rest.localeCompare(b.rest, 'en', { numeric: true });
-const threads = L => { const n = new Map(); for (const t of L) { const f = family(t); if (f) n.set(f.fam, (n.get(f.fam) || 0) + 1); } return n; };
+export const inOrder = (a, b) => a.size - b.size || a.fam.localeCompare(b.fam, 'en', { numeric: true }) || a.rank - b.rank || a.second - b.second || a.rest.localeCompare(b.rest, 'en', { numeric: true });
+export const threads = L => { const n = new Map(); for (const t of L) { const f = family(t); if (f) n.set(f.fam, (n.get(f.fam) || 0) + 1); } return n; };
 // things with the same "with" share one place (hex keys of all sizes): planned as one thing with several pieces, as big as the biggest
 export function families(inv) {
   const F = new Map(), out = []; for (const t of inv) { if (!t.with || t.size.some(v => v == null)) { out.push(t); continue; } const k = 'with ' + t.with.trim().toLowerCase(); if (!F.has(k)) { const f = { ...t, key: k, name: t.with, label: t.with, parts: [], n: 0, full: 0, careful: [], places: [], grams: 0 }; F.set(k, f); out.push(f); } const f = F.get(k), sum = f.n + t.n; t.home = k; f.parts.push(t);
@@ -55,6 +57,8 @@ export function families(inv) {
   return out;
 }
 
+// deep and narrow: no hand gets in to something low
+const blind = (c, t) => (c.z > 14 + 1.2 * Math.min(c.x, c.y) || c.z > 70) && t.size[2] + 14 < c.z;
 // ---------------------------------------------------------------- things -> bins
 // what one bin costs: the space it takes in the cabinets
 const cost = (w, d, u) => w * d * (100 + u);      // the squares count; the height of the drawer is chosen for all of a group together, see house()
@@ -65,19 +69,19 @@ function rowsOfBins(L, W, D, most) {
     const best = Array(L.length + 1).fill(null); best[L.length] = { cost: 0, squares: 0, bins: [] };
     for (let i = L.length - 1; i >= 0; i--) for (let w = 1; w <= W; w++) for (let nx = 1; nx <= 4; nx++) for (let ny = 1; ny <= 4; ny++) {
       const c = room(w, d, nx, ny, most); if (nx * ny > 1 && Math.min(c.x, c.y) < 18 || nx * ny > 12) continue; const cells = []; let apart = 0;
-      for (let j = i; j < L.length; j++) { const [t, want] = L[j]; if ((c.z > 14 + 1.2 * Math.min(c.x, c.y) || c.z > 70) && t.size[2] + 14 < c.z) break; const cap = holds(t, lying(t), c), k = cap ? Math.ceil(want / cap) : 99; if (cells.length + k > nx * ny) break; apart += k - 1; for (let q = 0; q < k; q++) cells.push({ item: t.key, n: Math.min(cap, want - q * cap), cap }); const r = best[j + 1]; if (!r) continue; const cost = r.cost + 100 * w * d + 10 + nx * ny + 5 * (nx * ny - cells.length) + 40 * apart; if (!best[i] || cost < best[i].cost) best[i] = { cost, squares: r.squares + w * d, bins: [{ kind: 'open', w, d, u: most, nx, ny, group: t.group, cells: [...cells], row: true }, ...r.bins] }; }
+      for (let j = i; j < L.length; j++) { const [t, want] = L[j]; if (blind(c, t)) break; const cap = holds(t, lying(t), c), k = cap ? Math.ceil(want / cap) : 99; if (cells.length + k > nx * ny) break; apart += k - 1; for (let q = 0; q < k; q++) cells.push({ item: t.key, n: Math.min(cap, want - q * cap), cap }); const r = best[j + 1]; if (!r) continue; const cost = r.cost + 100 * w * d + 10 + nx * ny + 5 * (nx * ny - cells.length) + 40 * apart; if (!best[i] || cost < best[i].cost) best[i] = { cost, squares: r.squares + w * d, bins: [{ kind: 'open', w, d, u: most, nx, ny, group: t.group, cells: [...cells], row: true }, ...r.bins] }; }
     }
     if (best[0] && (!win || best[0].cost < win.cost)) win = best[0];
   } return win && win.bins;
 }
-function open(things, W, D, about, most = 20) {
+export function open(things, W, D, about, most = 20) {
   const many = about.threads || threads(things.map(q => q[0])), tag = t => { const f = family(t); return !f ? '' : many.get(f.fam) > 1 ? f.fam : 'one of a thread'; };      // one bin with several threads: only if each has a single kind of thing
   let loose = 0; const bins = [], sets = new Map(); for (const q of things) if (tag(q[0]) && !q[0].bin) { const k = q[0].group + '|' + tag(q[0]); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(q); } for (const L of sets.values()) { L.sort((a, b) => inOrder(family(a[0]), family(b[0]))); const make = Q => { for (let u = most; u >= 4; u--) { const b = rowsOfBins(Q, W, D, u); if (b) return b; } return null; }, one = b => { let x = 0, y = b[0].d; for (const q of b) { if (x + q.w > W) { x = 0; y += q.d; } x += q.w; } return y <= D; };      /* (very high and narrow bins are refused: then lower ones) */ let B = make(L); if (B && !one(B)) { const C = make(L.map(([t]) => [t, Math.max(t.n, t.full || 0)])); if (C && one(C)) B = C; }      /* all of a thread in one drawer is worth more than room for a quarter more */ if (!B) loose += L.length; if (B) { bins.push(...B); things = things.filter(q => !L.includes(q)); } }
   const M = [...menu(W, D, most)], no = [], pick = [], part = b => b.w * b.d / (b.nx * b.ny);
   for (const [t, want] of things) {
     const how = lying(t); let best = null;
     if (t.bin) { const m = /^(\d+)x(\d+)x(\d+)$/.exec(t.bin); if (m) { const [w, d, u] = m.slice(1).map(Number); if (u > most || !(w <= W && d <= D || w <= D && d <= W)) { no.push(t); continue; } bins.push({ kind: 'open', w, d, u, nx: 1, ny: 1, cells: [{ item: t.key, n: want, cap: Math.max(1, holds(t, how, room(w, d, 1, 1, u))) }], group: t.group, asked: true }); continue; } }
-    for (const m of M) { if ((m.c.z > 14 + 1.2 * Math.min(m.c.x, m.c.y) || m.c.z > 70) && t.size[2] + 14 < m.c.z) continue;      /* deep and narrow: no hand gets in */ const cap = holds(t, how, m.c); if (!cap) continue; const k = Math.ceil(want / cap); if (k > 6) continue; const part = cost(m.w, m.d, m.u) / (m.nx * m.ny), price = k * part + 10 * (k - 1) + (m.nx * m.ny > k ? 0.02 * cost(m.w, m.d, m.u) : 0) + m.w * m.d * 0.5; if (!best || price < best.price - 1e-9) best = { ...m, cap, k, price }; }
+    for (const m of M) { if (blind(m.c, t)) continue; const cap = holds(t, how, m.c); if (!cap) continue; const k = Math.ceil(want / cap); if (k > 6) continue; const part = cost(m.w, m.d, m.u) / (m.nx * m.ny), price = k * part + (TOP < Infinity ? 60 : 10) * (k - 1) + (m.nx * m.ny > k ? 0.02 * cost(m.w, m.d, m.u) : 0) + m.w * m.d * 0.5; if (!best || price < best.price - 1e-9) best = { ...m, cap, k, price }; }
     if (best) pick.push({ t, want, how, ...best }); else no.push(t);
   }
   // things with the same kind of compartment share bins; what would sit alone in a bin of many compartments looks for a free one or a smaller bin
@@ -87,9 +91,9 @@ function open(things, W, D, about, most = 20) {
   const find = k => things.find(([t]) => t.key === k)[0], free = b => b.nx * b.ny - b.cells.length;
   for (const b of [...bins].sort((a, c) => c.nx * c.ny - a.nx * a.ny)) {
     if (b.asked || b.row || free(b) < 1 || b.cells.length > (b.nx * b.ny) / 2) continue; const moves = [];
-    for (const c of b.cells) { const t = find(c.item), o = bins.find(q => q !== b && !q.asked && !q.row && q.group === b.group && part(q) <= 3 * part(b) && free(q) - moves.filter(m => m === q).length > 0 && holds(t, lying(t), room(q.w, q.d, q.nx, q.ny, q.u)) >= c.n); if (!o) { moves.length = 0; break; } moves.push(o); }
+    for (const c of b.cells) { const t = find(c.item), o = bins.find(q => q !== b && !q.asked && !q.row && q.group === b.group && !blind(room(q.w, q.d, q.nx, q.ny, q.u), t) && part(q) <= 3 * part(b) && free(q) - moves.filter(m => m === q).length > 0 && holds(t, lying(t), room(q.w, q.d, q.nx, q.ny, q.u)) >= c.n); if (!o) { moves.length = 0; break; } moves.push(o); }
     if (moves.length) { b.cells.forEach((c, i) => { const t = find(c.item); moves[i].cells.push({ ...c, cap: holds(t, lying(t), room(moves[i].w, moves[i].d, moves[i].nx, moves[i].ny, moves[i].u)) }); }); bins.splice(bins.indexOf(b), 1); continue; }
-    let best = null; const now = cost(b.w, b.d, b.u); for (const m of M) { if (m.nx * m.ny < b.cells.length || m.nx * m.ny > b.cells.length + 1) continue; const p = cost(m.w, m.d, m.u) + 0.5 * m.nx * m.ny; if (p < now && (!best || p < best.p) && b.cells.every(c => { const t = find(c.item); return holds(t, lying(t), m.c) >= c.n; })) best = { ...m, p }; }
+    let best = null; const now = cost(b.w, b.d, b.u); for (const m of M) { if (m.nx * m.ny < b.cells.length || m.nx * m.ny > b.cells.length + 1) continue; const p = cost(m.w, m.d, m.u) + 0.5 * m.nx * m.ny; if (p < now && (!best || p < best.p) && b.cells.every(c => { const t = find(c.item); return !blind(m.c, t) && holds(t, lying(t), m.c) >= c.n; })) best = { ...m, p }; }
     if (best) { Object.assign(b, { w: best.w, d: best.d, u: best.u, nx: best.nx, ny: best.ny }); for (const c of b.cells) { const t = find(c.item); c.cap = holds(t, lying(t), best.c); } }
   }
   return { bins, no, loose };
@@ -99,10 +103,10 @@ const CLEAR = 0.6, BETWEEN = 1.8, spread = (list, W, D) => {      // rows of hol
   const out = []; let x = 0, y = 0, row = 0; for (const p of list) { if (x + p.a > W + 1e-6) { x = 0; y += row + BETWEEN; row = 0; } if (p.a > W || y + p.b > D + 1e-6) return null; out.push({ ...p, x: x + p.a / 2, y: y + p.b / 2 }); x += p.a + BETWEEN; row = Math.max(row, p.b); }
   const wide = Math.max(...out.map(p => p.x + p.a / 2)), deep = y + row; return out.map(p => ({ ...p, x: +(p.x + (W - wide) / 2).toFixed(2), y: +(p.y + (D - deep) / 2).toFixed(2) }));
 };
-function holders(things, W, D, most = 20) {
+export function holders(things, W, D, most = 20) {
   const bins = [], no = [], groups = new Map(); for (const [t, want] of things) { const g = t.group; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([t, want]); }
   for (const [group, L] of groups) {
-    let list = L.filter(([t, want]) => { const ok = real(t)[0] <= Math.min(12, most) * 7 - FLOOR + LIP - 1;      /* (standing higher than 12 steps would make a very high drawer: those lie) */ if (!ok) no.push(t); return ok; }).flatMap(([t, want]) => { const [l, w, h] = real(t), c = CLEAR + (t.from[1] === 'photo' ? Math.min(1.5, t.off[1]) : 0); return Array.from({ length: want }, () => ({ item: t.key, round: !!t.round, a: +(w + c).toFixed(1), b: +((t.round ? w : h) + c).toFixed(1), depth: +Math.min(l * 0.55, 40).toFixed(1), l })); }).sort((p, q) => q.a - p.a || q.l - p.l || (p.item < q.item ? -1 : 1));
+    let list = L.filter(([t, want]) => { const ok = real(t)[0] <= room(1, 1, 1, 1, TOP < Infinity ? most : Math.min(12, most)).z;      /* (standing higher than 12 steps would make a very high drawer: those lie) */ if (!ok) no.push(t); return ok; }).flatMap(([t, want]) => { const [l, w, h] = real(t), c = CLEAR + (t.from[1] === 'photo' ? Math.min(1.5, t.off[1]) : 0); return Array.from({ length: want }, () => ({ item: t.key, round: !!t.round, a: +(w + c).toFixed(1), b: +((t.round ? w : h) + c).toFixed(1), depth: +Math.min(l * 0.55, 40).toFixed(1), l })); }).sort((p, q) => q.a - p.a || q.l - p.l || (p.item < q.item ? -1 : 1));
     while (list.length) {
       let best = null, all = null; for (let w = 1; w <= Math.min(W, 4); w++) for (let d = 1; d <= Math.min(D, 4); d++) { const inX = w * GU - 0.5 - 4, inY = d * GU - 0.5 - 4; let k = list.length, at = null; while (k && !(at = spread(list.slice(0, k), inX, inY))) k = k > 40 ? k - 8 : k - 1; if (!k) continue; const u = HEIGHTS.find(v => Math.max(...at.map(p => p.l)) <= v * 7 - FLOOR + LIP - 1), price = cost(w, d, u) / k + (w !== d ? 0.01 : 0) + w * d * 0.3; if (!best || price < best.price) best = { w, d, u, at, k, price }; if (k === list.length && (!all || price < all.price)) all = { w, d, u, at, k, price }; }
       if (all && all.price < 1.35 * best.price) best = all;      // all together beats a second small holder
@@ -113,7 +117,7 @@ function holders(things, W, D, most = 20) {
   }
   return { bins, no };
 }
-function shaped(t, want, W, D) {
+export function shaped(t, want, W, D) {
   const [l, w, h] = real(t), depth = Math.min(Math.max(h * 0.6, 4), 25), u = HEIGHTS.find(v => FLOOR + h + 1 <= v * 7 + LIP), need = [l + 5, w + 5].map(v => Math.ceil((v + 0.5) / GU)); if (!u) return null; const [a, b] = need[0] <= W && need[1] <= D ? need : need[1] <= W && need[0] <= D ? [need[1], need[0]] : [0, 0]; if (!a) return null;
   const turn = a === need[0] && need[0] <= W ? 0 : 90, out = t.outline && t.from[0] !== '' && t.outline.length > 4 ? t.outline : null;
   return Array.from({ length: want }, () => ({ kind: 'shape', w: a, d: b, u, group: t.group, cells: [{ item: t.key, n: 1, cap: 1 }], pockets: [{ x: (a * GU - 0.5) / 2, y: (b * GU - 0.5) / 2, a: +(l + 1).toFixed(1), b: +(w + 1).toFixed(1), depth: +depth.toFixed(1), turn, ...(out ? { outline: out } : {}), finger: true }] }));
@@ -123,15 +127,15 @@ const LANE = [[7.6, 'pencils'], [10.5, 'thin markers'], [18.3, 'markers']], PITC
 
 // ---------------------------------------------------------------- bins -> drawers
 const grid = (d, W, D) => { const g = Array.from({ length: D }, () => Array(W).fill(0)); for (const b of d.bins) for (let j = 0; j < b.d; j++) for (let i = 0; i < b.w; i++) g[b.y + j][b.x + i] = 1; return g; };
-function spot(d, b, W, D) {      // the place that leaves the biggest whole piece free: along walls and other bins. Turned if it only fits so
-  const g = grid(d, W, D); for (const t of [0, 1]) { const w = t ? b.d : b.w, h = t ? b.w : b.d; if (t && (w === h || b.kind !== 'open')) continue; let best = null;
+export function spot(d, b, W, D) {      // the place that leaves the biggest whole piece free: along walls and other bins. Turned if it only fits so
+  const g = grid(d, W, D); for (const t of [0, 1]) { const w = t ? b.d : b.w, h = t ? b.w : b.d; if (t && (w === h || !['open', 'space'].includes(b.kind))) continue; let best = null;
     for (let y = 0; y + h <= D; y++) for (let x = 0; x + w <= W; x++) { let ok = true, touch = 0; for (let j = -1; j <= h && ok; j++) for (let i = -1; i <= w; i++) { const X = x + i, Y = y + j, inb = i >= 0 && j >= 0 && i < w && j < h, wall = X < 0 || Y < 0 || X >= W || Y >= D; if (inb) { if (g[Y][X]) { ok = false; break; } } else if ((i === -1 || i === w) !== (j === -1 || j === h) && (wall || g[Y][X])) touch++; } if (ok && (!best || touch / (w + h) > best.touch + 1e-9)) best = { x, y, touch: touch / (w + h), t }; } if (best) return best; }
   return null;
 }
-const used = d => d.bins.reduce((a, b) => a + b.w * b.d, 0);
+export const used = d => d.bins.reduce((a, b) => a + b.w * b.d, 0);
 export function grams(t) { return t.grams ?? (t.size.every(v => v) ? t.size[0] * t.size[1] * t.size[2] / 1000 * (t.round ? 0.785 : 1) * (t.careful.includes('heavy') || t.metal ? (t.size[0] * t.size[1] * t.size[2] < 8000 ? 3 : 1.5) : 0.9) : 20); }
-const load = (d, by) => d.bins.reduce((a, b) => a + (b.kind === 'flat' || b.kind === 'walls' ? 0 : 30 * b.w * b.d) + b.cells.reduce((s, c) => s + (c.item && by[c.item] ? Math.max(c.n, 0) * grams(by[c.item]) : 0), 0), (d.lanes || []).reduce((s, c) => s + c.n * 8, 0)) / 1000;
-const unsafe = t => t.careful.some(c => /sharp|child|poison|magnet|coin cell|blade/.test(c));
+export const load = (d, by) => d.bins.reduce((a, b) => a + (['flat', 'walls', 'space'].includes(b.kind) ? 0 : 30 * b.w * b.d) + b.cells.reduce((s, c) => s + (c.item && by[c.item] ? Math.max(c.n, 0) * grams(by[c.item]) : 0), 0), (d.lanes || []).reduce((s, c) => s + c.n * 8, 0)) / 1000;
+export const unsafe = t => t.careful.some(c => /sharp|child|poison|magnet|coin cell|blade/.test(c));
 
 // threads (and other families) that lie in more than one drawer, counted for each drawer more
 const twice = (trays, by) => { const F = trays.flatMap(d => [...new Set(d.bins.flatMap(b => b.cells).filter(c => by[c.item] && family(by[c.item])).map(c => family(by[c.item]).fam))]); return F.length - new Set(F).size; };
@@ -200,7 +204,7 @@ export function titles(drawers, by, own = {}) {
   return decide;
 }
 // one thread in several groups: thread first
-const scattered = by => { const G = {}; for (const t of Object.values(by)) { const f = !t.beside && family(t); if (f) (G[f.fam] ||= new Set()).add(t.group); } return Object.entries(G).filter(([, g]) => g.size > 1).map(([f, g]) => `${f} things are in ${g.size} groups (${[...g].join(', ')}). Thread first: put the screws, nuts, washers and inserts of ${f} into one group.`); };
+export const scattered = by => { const G = {}; for (const t of Object.values(by)) { const f = !t.beside && family(t); if (f) (G[f.fam] ||= new Set()).add(t.group); } return Object.entries(G).filter(([, g]) => g.size > 1).map(([f, g]) => `${f} things are in ${g.size} groups (${[...g].join(', ')}). Thread first: put the screws, nuts, washers and inserts of ${f} into one group.`); };
 const torn = P => { const F = {}; for (const d of P.drawers) for (const c of d.bins.flatMap(b => b.cells)) { const f = c.item && P.by[c.item] && family(P.by[c.item]); if (f) (F[f.fam] ||= new Set()).add(d.id); } return Object.entries(F).filter(([, s]) => s.size > 1).map(([f, s]) => `${f} is too much for one drawer: no. ${[...s].join(', ')}. Wider cabinets ("width", "depth") may hold it in one.`); };
 // the lowest drawer of a stack is the least handy one
 const atBottom = P => P.stacks.map(s => P.cabinets.find(c => c.name === s[0])).filter(c => c && P.stacks.length + c.drawers.length > 2).map(c => P.drawers.find(d => d.id === c.drawers[0])).filter(d => d && contents(d, P.by).some(t => t.use === 'often')).map(d => `Drawer ${d.id} ("${d.label}") is used often and is the lowest one. If that is a nuisance: more stacks side by side ("columns"), or other groups.`);
@@ -211,7 +215,7 @@ export const nearlyEmpty = (drawers, by, squares) => drawers.filter(d => d.kind 
 function attempt(inv, S, about, prior) {
   about = { ...about, threads: threads(inv) };
   const { W, D, row } = S, by = Object.fromEntries(inv.map(t => [t.key, t])), rank = id => { const c = prior.cabinets.find(q => q.drawers.includes(id)); return c && c.drawers.length > 1 ? c.drawers.indexOf(id) / (c.drawers.length - 1) : 1; }, drawers = prior ? prior.drawers.map(d => ({ ...d, old: true, rank: rank(d.id), bins: d.bins.map(b => ({ ...b, cells: b.cells.map(c => by[c.item] || !c.item ? { ...c } : { item: null, n: 0, cap: 0, was: c.item }) })), lanes: d.lanes ? d.lanes.map(c => ({ ...c })) : undefined })) : [], out = [], wait = [], changes = [];
-  let next = drawers.reduce((m, d) => Math.max(m, d.id), 0) + 1, nextBin = drawers.flatMap(d => d.bins).reduce((m, b) => Math.max(m, b.id), 0) + 1; const make = u => { const d = { id: next++, kind: 'bins', u, bins: [] }; drawers.push(d); return d; }, todo = { loose: [], stand: [], shape: [], lanes: [] };
+  let next = drawers.reduce((m, d) => Math.max(m, d.id), 0) + 1, nextBin = drawers.flatMap(d => d.bins).reduce((m, b) => Math.max(m, b.id), about.first_bin || 0) + 1; const make = u => { const d = { id: next++, kind: 'bins', u, bins: [] }; drawers.push(d); return d; }, todo = { loose: [], stand: [], shape: [], lanes: [] };
   for (const t of inv) {
     if (t.how === 'outside') { out.push([t.key, t.note || 'you said so']); continue; } if (t.size.some(v => v == null)) { wait.push([t.key, t.size[0] == null ? 'its size is not known' : 'its height is not known']); continue; }
     // what has a home already
@@ -333,6 +337,7 @@ export function audit(P, S) {
 }
 // one line per thing about why it is where it is
 export function why(t, P) {
-  const d = P.drawers.find(q => q.bins.some(b => b.cells.some(c => c.item === t.key)) || (q.lanes || []).some(c => c.item === t.key)); if (!d) return ''; const b = d.bins.find(q => q.cells.some(c => c.item === t.key)), cap = d.bins.flatMap(q => q.cells).concat(d.lanes || []).filter(c => c.item === t.key).reduce((a, c) => a + c.cap, 0), more = cap - t.n;
-  const how = !b ? 'one lane each, easy to see' : b.kind === 'holder' ? 'stand in a holder: easy to count and to pick' : b.kind === 'shape' ? 'a pocket in its own shape: you see at once if it is missing' : way(t) === 'loose' ? 'loose in a bin: small and many' : t.n > 1 ? `side by side in ${b.kind === 'flat' ? 'the drawer itself' : b.kind === 'walls' ? 'a compartment' : 'a bin'}` : `lies in ${b.kind === 'flat' ? 'the drawer itself' : b.kind === 'walls' ? 'a compartment' : 'a bin'}`; return how + (more > 0 && t.n > 1 ? more > 2 * t.n + 5 ? ', plenty of room for more' : `, room for ${more} more` : '') + '.';
+  const has = L => L.some(c => c.item === t.key), d = [...(P.own || []), ...P.drawers].find(q => q.bins.some(b => has(b.cells)) || has(q.lanes || []) || (q.trays || []).some(r => has(r.cells))); if (!d) return '';
+  const tray = !d.bins.some(b => has(b.cells)) && (d.trays || []).find(r => has(r.cells)); if (tray) return `in tray ${tray.id}, in the space at the edge.`; const b = d.bins.find(q => q.cells.some(c => c.item === t.key)), cap = d.bins.flatMap(q => q.cells).concat(d.lanes || []).filter(c => c.item === t.key).reduce((a, c) => a + c.cap, 0), more = cap - t.n;
+  const how = !b ? 'one lane each, easy to see' : b.kind === 'space' ? t.n > 1 ? 'side by side on the grid, with no bin to print' : 'lies in its own place between the bins, with no bin to print' : b.kind === 'holder' ? 'stand in a holder: easy to count and to pick' : b.kind === 'shape' ? 'a pocket in its own shape: you see at once if it is missing' : way(t) === 'loose' ? 'loose in a bin: small and many' : t.n > 1 ? `side by side in ${b.kind === 'flat' ? 'the drawer itself' : b.kind === 'walls' ? 'a compartment' : 'a bin'}` : `lies in ${b.kind === 'flat' ? 'the drawer itself' : b.kind === 'walls' ? 'a compartment' : 'a bin'}`; return how + (more > 0 && t.n > 1 ? more > 2 * t.n + 5 ? ', plenty of room for more' : `, room for ${more} more` : '') + '.';
 }
