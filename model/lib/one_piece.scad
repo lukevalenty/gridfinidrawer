@@ -8,6 +8,7 @@
 //   front    the floor's hooks and guide blocks are those of the five-part drawer, only moved by op_dz(): they start on the bed. The slider drawer's
 //            side hooks can't be printed standing, so a tall straight hook in each front corner holds the front above them.
 // Frame: the model's; everything is drawn for the left side and mirrored.
+include <one_piece_clips.scad>
 /* [Hidden] */
 op_w = 1.7;                             // the side: four lines
 op_bw = 1.7;                            // the back
@@ -34,7 +35,7 @@ function op_over(k) = !du_th(k) && (!du_ol(k) || slides_of(k) == "simple");
 op_mix_on = covered_drawers && simple_drawer_build == "one_piece"
     && len([for (k = [1 : 1 : num_drawers - 1]) if (!du_ol(k) && !du_th(k) && slides_of(k) == "simple" && op_over(k - 1)) 1]) > 0;
 function op_mix() = op_mix_set < 0 ? op_mix_on : op_mix_set == 1;
-function op_cuts() = op_mix() && covered_drawers && simple_stop;
+function op_cuts() = op_mix() && covered_drawers && simple_stop && simple_release != "squeeze";      // (squeeze clips need none of this)
 op_room = 3.4;                          // so much is free under the lever
 op_ah = 2.4;                            // the arch's height
 op_as = 3.2;                            // the part of the hook that has to be past the stop
@@ -55,7 +56,7 @@ module op_pl(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0) children();  
 module op_yz(x0, x1) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) children();        // a side view
 module op_lr() { children(); translate([gw, 0, 0]) mirror(X) children(); }
 
-// ---------------------------------------------------------------- the stop: press down on both sides' tops, just in front of the cabinet, and pull
+// ---------------------------------------------------------------- the stop, simple_release = "press" (for "squeeze": lib/one_piece_clips.scad): press down on both sides' tops, just in front of the cabinet, and pull
 // A lever stands inside each side, on the print bed. A flat strip near its front end (the leaf) is its hinge: a short bridge over the bed, its lines run along it. It lies a little higher than
 // the hook: so a pull on the hook draws it up, behind the stop, and never lets it slip down (a hinge on the bed would do the opposite). The middle of the lever
 // comes up into the side's top edge as a pad; its rear end carries a hook that reaches out through a window of the side, behind the solid stop that every wall has in the slider's
@@ -68,7 +69,7 @@ op_sg = 0.3;                            // hook to shoulder
 function op_wy() = ts_wall_y();         // the wall's stop
 op_keep = grid_depth < 3 ? 40 : 56;     // at the stop at least this much of the drawer stays in the cabinet
 // (all of this hangs on the drawer's own height: in a cabinet with several, the walls' stops do not stand in one line)
-function op_open() = min(op_L - op_keep, max(op_far, 0.66 * op_L), gd - 0.5 - op_hs - op_sg - op_ss - ts_wall_y());
+function op_open() = cl_on() ? cl_open() : min(op_L - op_keep, max(op_far, 0.66 * op_L), gd - 0.5 - op_hs - op_sg - op_ss - ts_wall_y());
 function op_d() = op_open() + ts_wall_y();           // the hook's face, in the drawer
 op_rx = [-5.2, -2.9];                   // the lever, its two faces
 op_si = -dt + op_w;                     // the side's inner face
@@ -211,7 +212,7 @@ op_cl = 3.4;                            // the front's ledge
 op_cr = op_cb + 0.05;
 op_tc = tan(12);
 function op_cz() = op_zl() - op_cb - 9;                       // the tooth: from here to op_zl()
-module op_corner() op_pl(op_z0(), op_zl()) polygon([[-dt, 0.2], [-dt + 0.2, 0], [0, 0], [0, op_cy + 3], [-dt + op_w - 0.5, op_root() - 0.4], [-dt, op_root() - 0.4]]);
+module op_corner() op_pl(op_z0(), op_zl()) let (r = cl_on() ? cl_ya() : op_root()) polygon([[-dt, 0.2], [-dt + 0.2, 0], [0, 0], [0, op_cy + 3], [-dt + op_w - 0.5, r - 0.4], [-dt, r - 0.4]]);
 module op_corner_cut() let (x = op_cx[0], t = op_cx[1]) op_pl(op_z0() - 1, op_zl() + 1) {
     polygon([[x - 0.8, -1], [x - 0.8, op_cy - 0.4], [x - 0.4, op_cy], [x, op_cy], [x, -1]]);
     polygon([[x + t, -1], [x + t, op_cy], [x + t + 1.6, op_cy], [x + t + 1.6, -1]]); }
@@ -269,19 +270,20 @@ module op_body() {
         union() {
             difference() { op_box(0, op_one() ? -1 : 0, op_L, 0.01); op_box(op_w, op_fy(), op_L - op_bw, 3); }
             op_floor();
-            op_lr() { op_runner(); if (simple_stop) { op_shoulder(); op_anchor(); }
-                if (!bt_grid() && simple_stop) op_pl(op_z0(), side_z1()) let (x = op_chx + 0.2, a = min(op_yc(), op_ya()) - 3, e = op_he() + 1.5) polygon([[-dt + 2.5, a - 7], [x, a - 1.2], [x, e + 0.8], [-dt + 2.5, e + 6.6], [-dt + 2.5, e + 8.2], [x + 1.2, e + 1.4], [x + 1.2, a - 1.8], [-dt + 2.5, a - 8.6]]);     // keeps things off the rocker
+            op_lr() { op_runner(); if (cl_on()) { cl_shoulder(); cl_anchor(); cl_fence(); } if (op_lev()) { op_shoulder(); op_anchor(); }
+                if (!bt_grid() && op_lev()) op_pl(op_z0(), side_z1()) let (x = op_chx + 0.2, a = min(op_yc(), op_ya()) - 3, e = op_he() + 1.5) polygon([[-dt + 2.5, a - 7], [x, a - 1.2], [x, e + 0.8], [-dt + 2.5, e + 6.6], [-dt + 2.5, e + 8.2], [x + 1.2, e + 1.4], [x + 1.2, a - 1.8], [-dt + 2.5, a - 8.6]]);     // keeps things off the rocker
                 if (!op_one()) op_corner(); }
             if (op_one()) op_front();
             else translate([0, 0, op_dz()]) { xd_lugs_face(false); xd_floor_face() translate([0, 0, fl_t - xd_cap]) linear_extrude(xd_cap - xd_h + 0.01) xd_cap_2d($c); }
         }
-        if (simple_stop) op_lr() op_slot();
+        if (op_lev()) op_lr() op_slot(); if (cl_on()) op_lr() cl_slot();
         if (!op_one()) { op_lr() op_corner_cut(); translate([0, 0, op_dz()]) xd_floor_face() xc_own_cut($c, lo = $c[6] - xd_air, hi = 40); }
         else face_frame() label_slot_cut();
         op_words();
         op_lr() op_dip(side_z1(), cover_gap);
     }
-    if (simple_stop) op_lr() { difference() { op_rocker(); op_arch(); } op_tongue(); op_guide(); }
+    if (op_lev()) op_lr() { difference() { op_rocker(); op_arch(); } op_tongue(); op_guide(); }
+    if (cl_on()) op_lr() cl_arm();
     if (!op_one()) { op_lr() op_corner_hook(); if (!vl) translate([0, 0, op_dz()]) xd_floor_face() xd_edge_tines($c); }      // (the live picture has no springs)
     else face_frame() label_slot_add();
     if (lk_on()) op_lr() op_tooth();
@@ -309,7 +311,7 @@ module op_words() if (assembly_marks && !$jm_off) let (g = model_sizes(), n = wl
     wl_on([gw / 2, op_L, op_z0()], neg(X), Z, Y, 0.6, "one") { wl_t(n, wl_N, -w / 2, 4, "center"); if (w > 0) wl_t(s, wl_S, (wl_w(n, wl_N) - w) / 2 + wl_gap, 4); }
 // second color: the pads of the two levers, with an arrow (press) and an open padlock left out of it. They lie flat, so it is two layers for all of it
 op_ml = 0.4;
-module op_lever_mark() if (simple_stop && op()) let (x0 = -dt + op_in1, x1 = op_rx[1] + 2.3, c = (x0 + x1) / 2, h = min(4.2, (x1 - x0 - 1) / 1.14), ha = op_bt()[1] - op_bt()[0] - h - 4, y = op_bt()[0] + 1.5)
+module op_lever_mark() if (op_lev() && op()) let (x0 = -dt + op_in1, x1 = op_rx[1] + 2.3, c = (x0 + x1) / 2, h = min(4.2, (x1 - x0 - 1) / 1.14), ha = op_bt()[1] - op_bt()[0] - h - 4, y = op_bt()[0] + 1.5)
     difference() {
         op_lr() op_pl(side_z1() - 0.5 - op_ml, side_z1()) translate([x0 - 1, op_bt()[0] - 0.4]) square([x1 - x0 + 1.4, op_bt()[1] - op_bt()[0] + 0.8]);
         for (m = [c, gw - c]) translate([m, y, 0]) op_pl(side_z1() - 2, side_z1() + 1) { translate([0, ha / 2]) lv_arrow_2d(ha); translate([-0.16 * h, ha + 1 + h / 2]) lb_padlock_2d(true, h, lv_pw * h); }

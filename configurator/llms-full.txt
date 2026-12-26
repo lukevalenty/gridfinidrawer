@@ -76,7 +76,8 @@ Write the name in the first column, or the words on the page if only one setting
 | `own_drawer_inside_depth` | Your own drawer: depth inside | 0 to 1100 | 0 | In mm, where it is shortest. |
 | `own_drawer_inside_height` | Your own drawer: free height | 0 to 500 | 0 | In mm, from its floor to the lowest edge above it. |
 | `own_drawer_spare` | Your own drawer: space beside the bins | `right front`, `left front`, `right back`, `left back` | `right front` | Where it is, if it is 20 mm or more. |
-| `simple_stop` | Stop on drawers without sliders | yes, no | yes | Stops a drawer before it falls out. Press both levers to take it out. |
+| `simple_stop` | Stop on drawers without sliders | yes, no | yes | Stops a drawer before it falls out. |
+| `simple_release` | Taking out a drawer without sliders | `press` (press two buttons), `squeeze` (squeeze two pads) | `press` | For drawers in one or two parts, with the stop on. |
 | `simple_drawer_build` | How drawers without sliders are made | `body_front` (body and front), `one_piece` (all in one piece), `parts` (five parts) | `body_front` |  |
 | `wall_takes_both` | Cabinet walls for both kinds of drawers | yes, no | yes | Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later. |
 | `firm_corners` | Firmer drawer corners | yes, no | no | For drawers made of five parts. Their sides, back, front and sliders go together only with others made this way. |

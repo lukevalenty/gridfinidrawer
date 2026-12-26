@@ -35,6 +35,7 @@ These are in the configurator, but no good test print is on record yet. They may
 
 - Drawers without sliders, 4 units and higher, all in one piece or in five parts (as a body with a click-on front they are printed and work well)
 - The guides that keep the release buttons of those drawers from wobbling (the buttons themselves are printed and work well)
+- Squeeze pads instead of the release buttons (thin drawers have the same kind, and it works well there)
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
 - Low drawers for bins of 2 or 3 units: the way they slide is that of the thin and slim drawers, which are printed; the drawers themselves are not, nor the hooks between the sides and the bottom of the ones with sliders
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
