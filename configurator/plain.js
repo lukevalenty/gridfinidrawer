@@ -36,7 +36,7 @@ const KEYS = {
   colors: { also: ['color', 'filament', 'filaments', 'paint'], t: 'Filaments by part.' },
   lock: { p: 'drawer_lock', also: ['drawerlock', 'locked'], t: 'A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more.' },
   carry_handle: { p: 'carry_handle', also: [], t: 'A handle on top that folds down.' },
-  covered: { p: 'covered_drawers', also: ['cover', 'covers', 'lids'], t: 'Every drawer closes the one below, so nothing spills.' },
+  covered: { p: 'covered_drawers', also: ['cover', 'covers', 'lids'], t: 'Every drawer closes the one below. Only washers and other very thin things can change places if it tips over.' },
   rounded: { p: 'safe_edges', also: ['roundededges', 'round', 'roundedges', 'childsafe'], t: 'Rounded edges.' },
   feet: { p: 'feet', also: ['foot', 'feetstyle'], t: '`yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below.' },
   own_drawer: { also: ['mydrawer', 'existingdrawer', 'yourdrawer', 'insideofmydrawer', 'drawerinside'], t: 'No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with its free height: `340x430x80mm`). Then the page shows it at its true size. Ask for the sizes, never guess them.' },

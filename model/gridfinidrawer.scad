@@ -96,7 +96,7 @@ handle_style_each = [];
 // With the bottom "gridfinity" they are loose bins, with "things" part of the drawer
 drawer_things = [];
 // The words on them. Click: a holder for the drawers' click-in labels, on the kinds that have room for it
-bin_label_style = "raised"; // [raised:Raised, engraved:Engraved, color:Flush in a second color, click:Click-in labels, none:None]
+bin_label_style = "engraved"; // [raised:Raised, engraved:Engraved, color:Flush in a second color, click:Click-in labels, none:None]
 // No cabinet, only the bins below, for a drawer that you already have
 only_bins = false;
 // Its size in squares of 42 mm

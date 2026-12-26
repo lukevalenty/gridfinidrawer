@@ -25,12 +25,23 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Mistakes*: a screw in the back corner under the shelf, out of sight and reach*; as high as the drawer by habit*; a curve with a long flat start on which washers stick; walls so thin and high that they click when touched.
 
 ### parts: bowls
-*Ideal*: beads, pins and screws run together in the middle, one fingertip slides any of them out along the side.
-- A curved shape on all four sides, flat spot 10 to 14, inside depth 15 to 20, last part of the side 60 to 75 degrees.
-- Second color or a light color inside: small parts are seen by contrast.
-- Pour corner. A lid, or a bin above that closes it, for things that must not mix when it is carried.
+For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thread and length belong to `plain`.
+*Ideal*: lay one finger on the last washer, pull it toward you, and at the rim it is between finger and thumb.
+- One even slope in front from the floor to the rim (54 degrees at 18 deep), not a curve that ends upright. One finger slides the part up, the thumb waits at the rim: https://patents.google.com/patent/US2899107 . The other three sides may be steep: that is room.
+- The floor is smooth by default. Only where washers and nuts are the content: ridges from the back up the front slope: 1.2 high, 2 wide, 4 apart, flat between them. A nail or a fingertip then gets under a washer: missed in 1 to 5 % of places for M2 and 0 % from M3 on. 3 apart is worse (8 to 12 % for M2), because the washer then lies level on two ridges. Round waves 0.8 high missed 30 and 6 %, a smooth floor 97 and 69 % (C, not printed). Another test, which counts the first touch only, gave 13 % for M2.
+- Everything else slides up a smooth floor under one finger: with 0.3 between thing and plastic the finger needs 0.47 for an M3 washer, 0.55 for a shirt button, 0.5 to 0.66 for a paper clip (C, frictions assumed). Beads roll.
+- Words on a ledge 1.2 thick at its edge, 45 degrees under it; the bowl goes on below, and its back slope begins 6 in front of the ledge: a bead, a nut, or a push pin then comes to rest 3 or more in front of it, is seen from 50 degrees and has room for a finger 16 thick (C). With the slope only 3 in front, a third of a bead was hidden from above. 16.7 cm3 instead of 12.3 with a solid ledge. The ledge is also the hold that lifts a single bowl.
+- A shown screw only where a bowl holds one size of screw. In mixed bowls it takes a third to a half of the room and says nothing.
+- One bowl to a square: smaller ones cannot go down into the foot. Bowls without words need a ledge for a sticky label, or nobody knows which is which.
+- Only a bowl that is its own bin pours back without its neighbours: lowered corners only there.
+- 18.4 high for a drawer of 2 units, 25.4 high for one of 3 (24.5 cm3). In a covered cabinet the drawer above is the lid, with 1 mm open: things thicker than that stay in. Washers up to M5 (0.3 to 1.0 thick) can slip over when the cabinet lies on its side; from M6 (1.6) on they cannot, nor can any nut or bead over 1.
+- Light or contrasting plastic: small parts are seen by contrast.
+- Never pins, push pins, or needles: a bowl asks for a sweep of the finger, and a lying point is right in its way. A pincushion or a closed box is better.
+- Measure in real packs: 100 shirt buttons or 100 paper clips take about 55 ml, 12 binder clips of 19 mm 50; one square 25.4 high holds 22 to 2 under the rim, a bowl three squares wide 56 (C, pack sizes estimated). The page says what goes in.
+- Start with words that fit the contents, to be changed; an empty ledge is a choice.
+- Not for: chips sensitive to static, coin cells or magnets near children.
 
-*Mistakes*: terraces of the layers near the flat spot that hold needles; walls between the bowls so wide that a third of the bin is solid*; round bowls in square places (the corners are lost).
+*Mistakes*: a flat middle; terraces of the layers on slopes under 20 degrees; walls between the bowls so wide that a third of the bin is solid*; promising that a bin with four full bowls can be poured.
 
 ## Long things that lie
 

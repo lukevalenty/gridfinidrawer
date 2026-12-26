@@ -13,7 +13,7 @@ function bn_side_out() = th_() ? [th_s + 0.6, 0.4, th_s + 0.6, -5] : op() ? let 
 function bn_own(L, t) = [for (i = [0 : 3]) L[(i + t) % 4]];
 module bn_turned(w, d, t) translate(t == 1 ? [w * bn_gu, 0, 0] : t == 2 ? [w * bn_gu, d * bn_gu, 0] : t == 3 ? [0, d * bn_gu, 0] : [0, 0, 0]) rotate(90 * t) children();
 module bn_all_fixed(what = "all") translate([0, 0, bn_side_z()]) for (q = bn_things_of(bt_i())) let (t = len(q) > 5 ? q[5] : 0, P = len(q) > 6 ? q[6] : [], w = t % 2 == 0 ? q[3] : q[4], d = t % 2 == 0 ? q[4] : q[3], R = bn_side_room(), O = bn_side_out(),
-        at = [q[1] == 0, q[2] == 0, q[1] + q[3] >= grid_width, q[2] + q[4] >= grid_depth], r = [for (i = [0 : 3]) at[i] ? R[i] : 0]) translate([q[1] * bn_gu, q[2] * bn_gu, 0]) bn_turned(q[3], q[4], t) bn_fixed(q[0], P, w, d, bn_side_h(), bn_own(r, t), bn_own(O, t), bin_label_style == "color" || bin_label_style == "click" ? "raised" : bin_label_style, what);
+        at = [q[1] == 0, q[2] == 0, q[1] + q[3] >= grid_width, q[2] + q[4] >= grid_depth], r = [for (i = [0 : 3]) at[i] ? R[i] : 0]) translate([q[1] * bn_gu, q[2] * bn_gu, 0]) bn_turned(q[3], q[4], t) bn_fixed(q[0], P, w, d, bn_side_h(), bn_own(r, t), bn_own(O, t), bin_label_style == "color" || bin_label_style == "click" ? "engraved" : bin_label_style, what);
 function bn_list() = only_bins ? own_drawer_things : bn_things_of(bt_i());
 // one loose bin as it prints, its front to the front
 module bn_one(q, what = "all") let (t = q[5], P = q[6]) bn_bin(q[0], P, t % 2 == 0 ? q[3] : q[4], t % 2 == 0 ? q[4] : q[3], len(q) > 7 ? q[7] : 0, bn_get(q[0], P, "lip") > 0, bin_label_style, what, bn_get(q[0], P, "front"));

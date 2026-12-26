@@ -23,7 +23,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `colors` | Filaments by part. | the usual colors |
 | `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more. | no (carry case: yes) |
 | `carry handle` | A handle on top that folds down. | no (carry case: yes) |
-| `covered` | Every drawer closes the one below, so nothing spills. | no (carry case or thin drawers: yes) |
+| `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
 | `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with its free height: `340x430x80mm`). Then the page shows it at its true size. Ask for the sizes, never guess them. | a cabinet is made |
@@ -55,7 +55,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `bin_stacking_lip` | Room for stackable bins | yes, no | yes | Bins with a stacking rim need 4.4 mm more. Without it, drawers start at a height of 5. |
 | `bin_headroom` | Space above the bins | 0.5 to 20 | 2.35 | In the top drawer, the tightest one. |
 | `drawer_face_clearance` | Gap between drawer fronts | 0.5 to 6 | 2.5 |  |
-| `covered_drawers` | Covered drawers | yes, no | automatic | The bottom of each drawer closes the one below, just above its bins, so nothing spills out. Makes the cabinet a little lower, too. |
+| `covered_drawers` | Covered drawers | yes, no | automatic | The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too. |
 | `cover_gap` | Space under each cover | 0.5 to 4 | 1 | Covered drawers only. |
 | `one_layer_groove` | Lanes of thin drawers | `round` (round grooves), `ridges` | `round` | Round grooves hold a pencil best. Ridges stand on a flat floor. |
 | `front_side_gap` | Narrower fronts | 0 to 1 | 0 | For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same. |

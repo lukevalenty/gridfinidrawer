@@ -121,7 +121,7 @@ function place(l, i, q, dr) {
 
 // ---------------------------------------------------------------- the box on the page
 const STYLES = [['raised', 'Raised'], ['engraved', 'Engraved'], ['color', '2nd color'], ['click', 'Labels'], ['none', 'None']];
-const STYLE_NOTE = { raised: 'Raised a little, in the color of the bin.', engraved: 'Cut in a little.', color: 'Flush, in a second color.', click: 'Labels that click in, like the ones on the drawers. For plain bins, tools and knives; the other bins get raised words.', none: 'No words.' };
+const STYLE_NOTE = { raised: 'Raised a little, in the color of the bin. Hard to read in soft light: engraved is clearer.', engraved: 'Cut in 1 mm deep. In one color this is the easiest to read.', color: 'Flush, in a second color: the easiest to read of all.', click: 'Labels that click in, like the ones on the drawers. For plain bins, tools and knives; the other bins get engraved words.', none: 'No words.' };
 const seg = (id, list, press) => { for (const [v, n] of list) { const b = button('', n, () => press(v)); b.dataset.v = v; $(id).append(b); } };
 const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
 seg('binstyle', STYLES, v => G.setMany({ bin_label_style: v }));
@@ -153,7 +153,7 @@ function show() {
   const P = [...tooHigh(k, list), ...list.flatMap((_, i) => problems(k, i))]; $('binwrong').replaceChildren(...P.map(p => { const d = make('div', 'notice'); d.append(make('span', '', p.text)); if (p.fix) { const a = make('div', 'actions'); a.append(button('primary', p.fix, p.go)); d.append(a); } return d; }));
   $('binfixbox').hidden = on || !list.length || !!G.drawers()[k].low; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
   $('binfixnote').textContent = dr.fixed ? 'Everything is one piece with the bottom of the drawer: nothing moves, and it saves height. Another set needs a new bottom.' : 'Take them out, move them, swap them. They fit every Gridfinity drawer.';
-  mark('binstyle', style()); $('binstylenote').textContent = STYLE_NOTE[style()] + (dr.fixed && /color|click/.test(style()) ? ' In bins that are part of the drawer they are raised.' : '');
+  mark('binstyle', style()); $('binstylenote').textContent = STYLE_NOTE[style()] + (dr.fixed && /color|click/.test(style()) ? ' In bins that are part of the drawer they are engraved.' : '');
   $('binxp').hidden = !Experimental.is('bins');
 }
 
@@ -205,7 +205,7 @@ function tick(label, note, get, set) { const r = make('label', 'bool'), i = make
 function words(label, get, set, hint = '') { const r = make('div', 'bb-word'), i = make('input'), t = make('label', '', label); i.id = 'bbn' + ++nid; t.htmlFor = i.id; i.type = 'text'; i.maxLength = 40; i.autocomplete = 'off'; i.value = get(); i.placeholder = hint; i.enterKeyHint = 'done'; i.addEventListener('input', () => { set(Design.printable(i.value)); update(true); }); r.append(t, i); return r; }
 
 const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: () => E.kind !== 'tools' || val('way') === 'edge' };
-HAS.thread = () => false; HAS.nx = HAS.ny = () => E.kind !== 'plain' || !E.P.thread; HAS.sample = () => E.kind !== 'plain' || E.P.thread > 0 || (E.P.labels || []).some(t => /^M\d/.test(t));
+HAS.thread = () => false; HAS.nx = HAS.ny = () => E.kind !== 'plain' || !E.P.thread; HAS.sample = () => E.kind !== 'plain' ? E.kind !== 'parts' || E.P.sample > 0 : E.P.thread > 0 || (E.P.labels || []).some(t => /^M\d/.test(t));
 HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
 function ask(q) {
@@ -233,7 +233,7 @@ const lengths = () => val('sizes').length ? val('sizes') : (L.usual.find(q => q[
 function fitLengths() { if (E.kind !== 'plain') return; if (!withNuts() && !E.P.sizes) E.P.sizes = [lengths()[2]]; E.hand = false; for (const x of live) if (x.sync) x.sync(); }
 // typed words belong to their length, or to the nuts and washers behind the lengths: they go where it goes
 function newLengths(l) { if (E.kind === 'plain') { const was = lengths(), t = val('labels') || [], out = l.map(x => t[was.indexOf(x)] || ''); out.push(t[was.length] || '', t[was.length + 1] || ''); while (out.length && !out[out.length - 1]) out.pop(); if (out.length) E.P.labels = out; else delete E.P.labels; wordN = -1; } E.P.sizes = l; fitLengths(); }
-const nuts = () => tick('Places for nuts and washers', 'Washers up to M5 are thinner than the gap of 1 mm under the drawer above. If the cabinet tips over, some can slip into the next place.', withNuts, v => { if (!v) { E.P.sizes = lengths().slice(); if (E.P.labels) E.P.labels = E.P.labels.slice(0, E.P.sizes.length); } E.P.nx = v ? 2 : 1; E.P.ny = v ? 4 : 1; wordN = -1; fitLengths(); });
+const nuts = () => tick('Places for nuts and washers', '', withNuts, v => { if (!v) { E.P.sizes = lengths().slice(); if (E.P.labels) E.P.labels = E.P.labels.slice(0, E.P.sizes.length); } E.P.nx = v ? 2 : 1; E.P.ny = v ? 4 : 1; wordN = -1; fitLengths(); });
 function sizes(label) {
   const list = () => E.kind === 'plain' ? lengths() : val('sizes');
   const r = make('div', 'bb-sizes'), chips = make('div', 'bb-chips'), i = make('input'), id = 'bbn' + ++nid, t = make('label', '', E.kind === 'plain' ? 'Add a length in mm' : 'Add a size in mm'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0.5; i.max = 60; i.step = 'any'; i.id = id; t.htmlFor = id;
@@ -283,13 +283,25 @@ function update(quiet) {
   if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
   // a plain bin is low so that fingers reach the floor. In a drawer of its own height the drawer above is its lid
-  if (E.kind === 'plain' && !only() && !dr.fixed && !E.P.lip && dr.room - see.high > 3) {
+  if (['plain', 'parts'].includes(E.kind) && !only() && !dr.fixed && !E.P.lip && dr.room - see.high > 3) {
     const u = lower(E.k, q, E.i), own = Math.ceil((see.high - 4.4) / 7 - 0.01), l = G.drawers(), after = u ? T.drawer(V, E.k, Drawers.resize(l[E.k], heightOf(u))).room - see.high : 0, lid = V('covered_drawers');
     out.push([`This bin is made for a drawer ${own} units high. This drawer has ${dr.u}: ${mm(dr.room - see.high)} stay open above the bin${lid ? ', and small things can jump over the walls when the cabinet is carried' : ''}.${u ? after > 3 ? ` The lowest one that works here has ${u}, then ${mm(after)} stay open.` : u < 4 ? ` A low drawer of ${u} fits (experimental).` : '' : ' Something else in this drawer, or the cabinet, needs this height.'}`,
       u && 'Make the drawer lower', () => { const l2 = G.drawers().slice(); l2[E.k] = Drawers.resize(l2[E.k], heightOf(u)); G.setMany(G.settingsFor(l2)); update(); }, true, lid && dr.room >= 7 * dr.u + Bins.LIP && ['Make the walls higher', () => { E.easy = false; E.u = dr.u; E.P.rise = 1; update(); }]]);
   }
+  // how much goes in, what does not belong there, and what can get from one place into the next
+  if (['plain', 'parts'].includes(E.kind)) {
+    const many = Bins.holds(E.P, see.plan), n = see.plan[1].filter(c => c[0] === 'tub' || c[0] === 'shell').length, open = Math.max(0, dr.room - see.high), gap = (V('cover_gap') || 1) + open; if (many) out.push([many, '', null, true]);
+    if (E.kind === 'plain' && see.plan[7] && see.plan[7].length) out.push(['The measure under each name is as long as the screw, with a gap at every 5 mm. Hold a stray screw against it to see where it belongs. Countersunk screws count with their head, all others without.', '', null, true]);
+    if (!only() && n > 1 && !V('covered_drawers')) out.push(['Nothing closes this bin from above. If the cabinet tips over, small things get into the next place. With covered drawers, the drawer above is the lid.', 'Cover the drawers', () => { G.setMany({ covered_drawers: true }); update(); }, true]);
+    else if (!only() && open <= 3) { const t = Bins.thinner(E.P, gap + 0.5, n); if (t) out.push([`If the cabinet tips over, ${t} can slip through the gap of ${Math.round(gap * 10) / 10} mm under the drawer above into the next place.`, '', null, true]); }
+  }
+  if (E.kind === 'parts') {
+    if ((val('labels') || []).some(t => /^pins?$|(push|sewing|straight|safety|map) ?pin|needle|thumb ?tack/i.test(BinsDraw.said(t)))) out.push(['Pins and needles prick a finger that feels for them in a bowl. A pincushion or a closed box is better.']);
+  }
+  // the drawers' names are in a second color already: then the bins' words can be too
+  if (['raised', 'engraved'].includes(style()) && !dr.fixed && !only() && see.plan[3].some(t => t[5]) && V('label_style') === 'raised' && G.labelWords().some(t => String(t).trim())) out.push(['The names on your drawers use a second color. Words on bins are the easiest to read that way too.', 'Use the second color', () => { G.setMany({ bin_label_style: 'color' }); update(); }, true]);
   // screws that are too long to stand there: say so
-  if (E.kind === 'plain' && E.P.thread > 0 && val('sample')) { const up = see.plan[1].filter(c => c[0] === 'hold').map(c => c[7]), no = lengths().filter(x => !up.includes(x)); if (no.length) out.push([`No screw stands there to be looked at for M${E.P.thread} × ${no.join(', ')}: too long for the height of this bin${no.includes(4) ? ', or too short to be taken out' : ''}. The line under the words is as long as the screw.`, '', null, true]); }
+  if (E.kind === 'plain' && E.P.thread > 0 && val('sample')) { const up = see.plan[1].filter(c => c[0] === 'hold').map(c => c[7]), no = lengths().filter(x => !up.includes(x)); if (no.length) out.push([`No screw stands there to be looked at for M${E.P.thread} × ${no.join(', ')}: too long for the height of this bin${no.includes(4) ? ', or too short to be taken out' : ''}.`, '', null, true]); }
   const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], heightOf(u)); G.setMany(G.settingsFor(l)); update(); }]); }
   if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();
