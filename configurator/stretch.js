@@ -87,12 +87,12 @@ function make(p, plan, units, U) {
   const S = best.parsed, a = S.m, b = T.m, s = S.s, t = T.s;
   return best.bodies.map(x => { const r = STEP(p.unit, { ...x, from: x.position, box: undefined, geo: null }, s, t, a, b); return { i: x.i, position: r.position, normal: r.normal, index: r.index }; });
 }
-// the QR code on the back differs with every setting: until the new one is there the last one stands in, or none
+// the QR code on the back differs with every setting: until the new one is there the last one stands in, or none. It keeps to its corner: low x, low z
 function code(p, units, U) {
   const like = e => ['joint_marks', 'back_code', 'back_code_ink'].map(k => e.set[k]).join(), mine = like(p), last = [...units.values()].reverse().find(e => e.unit === p.unit && e.bodies.length && like(e) === mine);
   if (!last) return [];
   const a = (last.parsed || (last.parsed = parse(last, U))).m, b = parse(p, U).m;
-  return last.bodies.map(x => { let r = { ...x, from: x.position, box: undefined, geo: null }; r = shift(shift(shift(r, 0, [[-1e3, (b.x0 + b.x1 - a.x0 - a.x1) / 2]]), 1, [[-1e3, b.back - a.back]]), 2, [[-1e3, (b.z0 + b.z1 - a.z0 - a.z1) / 2]]); return { i: x.i, position: r.position, normal: r.normal, index: r.index }; });
+  return last.bodies.map(x => { let r = { ...x, from: x.position, box: undefined, geo: null }; r = shift(shift(shift(r, 0, [[-1e3, b.x0 - a.x0]]), 1, [[-1e3, b.back - a.back]]), 2, [[-1e3, b.z0 - a.z0]]); return { i: x.i, position: r.position, normal: r.normal, index: r.index }; });
 }
 function parse(e, U) {
   const o = {}; for (const [k, v] of Object.entries(e.set)) o[k] = read(v);

@@ -23,7 +23,10 @@ bc_line = 3.2; bc_gap = 4;       // letters of the address; air between code and
 function bc_on() = back_code == "code" || back_code == "link";
 function bc_y() = back_y0 + panel_t;
 // the free part of the outside: inside the walls, top and bottom, clear of the openings behind thin drawers. [x0, x1, z0, z1]
-function bc_box() = [ol_any() ? ol_pegx() + ol_pegw / 2 + 3 : cab_x0 + wt + 1.5, cab_x1 - wt - 1.5, cab_z0 + 1.5, cab_z1 - 1.5];
+// (openings that begin higher than the code and its words reach, bc_high, are not in the way)
+bc_high = 95;
+function bc_by_openings() = len([for (k = [0 : num_drawers - 1]) if (du_ol(k) && drawer_z(k) - cab_z0 < bc_high) k]) > 0;
+function bc_box() = [bc_by_openings() ? ol_pegx() + ol_pegw / 2 + 3 : cab_x0 + wt + 1.5, cab_x1 - wt - 1.5, cab_z0 + 1.5, cab_z1 - 1.5];
 function bc_w() = bc_box()[1] - bc_box()[0];
 function bc_h() = bc_box()[3] - bc_box()[2];
 // words: [size of the name, lines of the address, their width, their height]
@@ -38,9 +41,11 @@ function bc_lay_of(k) = let (w = bc_w(), h = bc_h(), T = back_code_size)
 function bc_text_of() = let (w = bc_w(), h = bc_h(), a = [for (s = [6.2, 5, 4], u = [true, false]) let (q = bc_words(s, u)) if (q[2] <= w && q[3] <= h) [4, 0, q, q[2], q[3]]], b = [for (s = [6.2, 5, 4], u = [true, false]) let (q = bc_words(s, u)) if (q[3] <= w && q[2] <= h) [5, 0, q, q[3], q[2]]])
     len(a) > 0 && a[0][2][1] ? a[0] : len(b) > 0 && b[0][2][1] ? b[0] : len(a) > 0 ? a[0] : len(b) > 0 ? b[0] : [6, 0, [0, false, 0, 0], 0, 0];
 bc_Lc = let (A = [for (k = [0 : 4]) bc_lay_of(k)], a = [for (t = [0.75 * back_code_size, 38, 29 * bc_min + 6], l = A) if (l[1] >= t) l]) len(a) > 0 ? a[0] : [6, 0, [0, false, 0, 0], 0, 0];
-// the middle of it all: the back's middle, unless the openings behind thin drawers are in the way
-function bc_cx_of(L) = let (b = bc_box()) min(b[1] - L[3] / 2, max(b[0] + L[3] / 2, face_cx));
-bc_cz = (cab_z0 + cab_z1) / 2;
+// the middle of it all: in the back's lower right corner, seen from behind (that is at low x), bc_edge from both edges where there is room for that.
+// Openings behind thin drawers are on that side too: then it stands beside them
+bc_edge = 5;
+function bc_cx_of(L) = let (b = bc_box()) b[0] + L[3] / 2 + max(0, min(bc_edge, (bc_w() - L[3]) / 2));
+function bc_cz_of(L) = let (b = bc_box()) b[2] + L[4] / 2 + max(0, min(bc_edge, (bc_h() - L[4]) / 2));
 // ---- which code: the exact one while its dots are big enough, else the project's
 bc_deepest = min(bc_deep, panel_t - 3);
 // (cut deep it has to stay clear of the pockets round the edge: they end 4.5 inside the walls, top and bottom)
@@ -48,13 +53,13 @@ function bc_room(L) = jm_ink ? 1e3 : let (c = bc_code_at(L)) 2 * min(c[0] - cab_
 function bc_dot(R, L = bc_L) = let (n = len(R), t = L[1], a = t / (n + 8)) min(bc_room(L) / n, a >= 1.68 ? 1.68 : a >= 1.26 ? 1.26 : a >= 1.1 ? a : max(a, t / (n + 6)));      // (whole lines of 0.42, else a single dot keeps a hole in its middle; small backs: 3 dots of border instead of 4)
 function bc_fits(R, least, L = bc_L) = L[1] > 0 && len(R) > 0 && bc_dot(R, L) >= least;
 bc_L = !bc_on() ? [6, 0, [0, false, 0, 0], 0, 0] : back_code == "code" && bc_fits(bc_home[1], bc_min, bc_Lc) ? bc_Lc : bc_text_of();
-bc_cx = bc_cx_of(bc_L);
+bc_cx = bc_cx_of(bc_L); bc_cz = bc_cz_of(bc_L);
 bc_pick = bc_L[1] <= 0 ? [] : let (E = back_code_rows, H = bc_home, a = [for (c = [if (len(E) > 0) [E[0], bc_ok], if (len(E) > 1) [E[1], bc_min], if (len(E) > 0) [E[0], bc_min], [H[0], bc_ok], [H[1], bc_min]]) if (bc_fits(c[0], c[1])) c[0]]) len(a) > 0 ? a[0] : [];
 bc_exact = len(bc_pick) > 0 && len(back_code_rows) > 0 && (bc_pick == back_code_rows[0] || bc_pick == back_code_rows[1]);
 if (bc_on()) echo(str("BACK_CODE ", bc_L[1] > 0 && len(bc_pick) > 0 ? bc_exact ? "design" : "project" : "none", " ", bc_L[0] == 3 || bc_L[0] == 6 ? "bare" : bc_L[2][1] ? "address" : "name", " ", len(bc_pick), " ", len(bc_pick) > 0 ? bc_dot(bc_pick) : 0));
 // ---- drawn as seen from behind: u to the reader's right, v up, 0,0 = bc_cx, bc_cz
 function bc_code_uv(L = bc_L) = let (k = L[0], W = L[3], H = L[4], t = L[1]) k == 0 ? [0, H / 2 - t / 2] : k == 1 || k == 2 ? [-W / 2 + t / 2, 0] : [0, 0];
-function bc_code_at(L) = [bc_cx_of(L) - bc_code_uv(L)[0], bc_cz + bc_code_uv(L)[1]];
+function bc_code_at(L) = [bc_cx_of(L) - bc_code_uv(L)[0], bc_cz_of(L) + bc_code_uv(L)[1]];
 module bc_face(deep, colour) let ($wl_hover = undef) wl_on([bc_cx, bc_y(), bc_cz], neg(X), Z, Y, deep, colour) children();
 module bc_words_2d() let (k = bc_L[0], W = bc_L[3], H = bc_L[4], t = bc_L[1], q = bc_L[2], s = q[0]) if (k != 3 && k != 6) {
     if (k == 2) translate([W / 2 - 0.02 * s, 0]) rotate(90) wl_t(bc_name, s, 0, 0, "center");
@@ -67,12 +72,26 @@ module bc_lines(q, u, H, al) { wl_t(bc_name, q[0], u, H / 2 - 0.97 * q[0], al); 
 module bc_dots(R, d, grow) let (n = len(R)) offset(delta = grow) translate([-n * d / 2, n * d / 2]) for (y = [0 : n - 1]) let (r = R[y]) for (x = [0 : n - 1])
     if (r[x] == "1" && (x == 0 || r[x - 1] != "1")) let (e = [for (i = [x : n - 1]) if (r[i] != "1") i], z = len(e) > 0 ? min(e) : n) translate([x * d, -(y + 1) * d]) square([(z - x) * d, d]);
 module bc_tile(t) offset(r = 2.4) square(t - 4.8, center = true);
-module bc_code_2d() if (len(bc_pick) > 0) let (R = bc_pick, d = bc_dot(R), t = min(bc_L[1], (len(R) + 8) * d)) translate(bc_code_uv())
+module bc_code_2d() if (len(bc_pick) > 0) let (R = bc_pick, d = bc_dot(R), t = bc_L[1]) translate(bc_code_uv())
     if (!jm_ink) bc_dots(R, d, -0.03); else if (back_code_ink == "dark") bc_dots(R, d, 0.02); else difference() { bc_tile(t); bc_dots(R, d, 0.02); }
 // ---- for the model
-// what stays solid behind it, between the X-shaped windows; in the windows' plane (x, z)
-module bc_solid_2d() if (bc_L[0] < 6) translate([bc_cx, bc_cz]) offset(r = 3) square([max(2, bc_L[3]), max(2, bc_L[4])], center = true);
-module bc_windows() if (!bc_on()) children(); else offset(r = 3) offset(delta = -3) difference() { children(); translate([-cab_x0 - wt, -cab_z0]) bc_solid_2d(); }
+// What stays solid behind it, and the windows of the back drawn to suit: the corner is solid up to bc_pad past code and words. One brace runs from the opposite corner
+// exactly into the solid corner's own corner; the other one, across it, only where it passes well clear. In the windows' plane: x, z from the walls' and bottom's inside
+bc_pad = 7; bc_slit = 28;       // what would be left narrower than this beside or over the corner stays closed
+function bc_solid() = [bc_cx - cab_x0 - wt + bc_L[3] / 2 + bc_pad, bc_cz - cab_z0 + bc_L[4] / 2 + bc_pad];
+module bc_windows(w, h, border = 11.6, strut = 8, r = 3) {
+    a = border; x = w - border; z = h - border; Q = bc_solid(); s = [x - Q[0] < bc_slit, z - Q[1] < bc_slit]; P = [s[0] ? x : Q[0], s[1] ? z : Q[1]]; D = [x - a, z - a]; far = ((P - [a, z]) * [D[1], D[0]]) / norm(D);      // the corner's distance to the other brace, below 0: clear of it
+    module bar(p, q) hull() for (c = [p, q]) translate(c) circle(d = strut * 1.4);
+    module left() difference() {
+        translate([a, a]) square([max(0.01, x - a), max(0.01, z - a)]);
+        translate([-1, -1]) square([P[0] + 1, P[1] + 1]);
+        if (!s[0] && !s[1]) bar([x, z], P - [strut, strut] / 2);
+        else if (s[0] != s[1]) let (q = s[0] ? [a, P[1]] : [P[0], a]) if (min(x - q[0], z - q[1]) > 40) bar([x, z], q);      // one window: a brace across it
+        if (!s[0] && !s[1] && far < -26) bar([a, z], [x, a]);
+    }
+    if (!bc_on() || bc_L[0] == 6) children();
+    else offset(r = r) offset(delta = -r) intersection() { left(); offset(delta = 6) offset(delta = -6) left(); }      // (nothing narrower than 12)
+}
 module bc_cut() if (bc_on() && !$jm_off) {
     if (!vl) { bc_face(jm_ink ? bc_flat : bc_deepest, "one") bc_code_2d(); bc_face(bc_flat, "one") bc_words_2d(); }
     else if (!jm_ink) { bc_face(bc_flat, "one") bc_words_2d(); if (bc_L[1] > 0) bc_face(1.2, "one") bc_plate_2d(); }
