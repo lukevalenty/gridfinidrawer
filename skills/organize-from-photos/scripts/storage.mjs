@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+// From photos to drawers. Node only, nothing to install, nothing is sent anywhere. See ../SKILL.md
+import fs from 'node:fs'; import path from 'node:path';
+import * as P from './picture.mjs'; import { open, look, ruled, study, inventory, questions, save, say, Oops, mm, key } from './job.mjs';
+import { plan as makePlan0, project, families } from './plan.mjs'; import { make } from './bins.mjs'; import { page } from './page.mjs';
+const HELP = `node storage.mjs COMMAND FOLDER      FOLDER: a private folder with the photos in FOLDER/photos
+  look FOLDER            read new photos, cut them into pieces with a ruler (FOLDER/work)
+  check FOLDER           read marks.txt and items.json: what is missing, doubled, not yet known? Draws the marks
+  plan FOLDER            a place for everything, and the page my-storage.html. What has a place keeps it; --fresh starts over
+  bins FOLDER [numbers]  files to print; --test: one small test print instead
+  where FOLDER "name" 60x20x10 [pieces] [group] [sharp]     would it fit, and where? Changes nothing
+  doctor                 what this computer can do`;
+const [, , cmd, dir, ...rest] = process.argv, flag = f => rest.includes(f);
+const makePlan = (inv, about, old) => makePlan0(families(inv), about, old), everybody = inv => Object.fromEntries([...inv, ...families(inv)].map(t => [t.key, t]));
+const load = () => { if (!dir) throw new Oops('Say which folder.\n' + HELP); const J = open(dir), sp = J.about.space; if (sp) { const l = (Array.isArray(sp) ? sp : String(sp).replace(/(mm|cm|in|inch|inches|")\s*$/i, '').split(/\s*[x×]\s*/).map(v => v + ' ' + ((/(mm|cm|in|inch|inches|")\s*$/i.exec(String(sp)) || ['', 'mm'])[1]))).map(mm); if (l.length !== 3 || l.some(v => !v)) throw new Oops('"space" must be width x depth x height, for example "800 x 300 x 600 mm"'); J.about.space_mm = l; } return J; };
+const plain = J => { const p = J.f('plan.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; }, binsOf = J => { const p = J.f('bins/list.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+
+function check(J, quiet) {
+  const st = study(J), inv = inventory(J, st), ask = questions(inv); if (quiet) return { st, inv, ask };
+  for (const p of J.photos) {      // the marks on the photo and its pieces; what nobody has marked is framed in yellow
+    const full = P.readPNG(fs.readFileSync(J.f(`work/${p.id}.png`))), draw = (q, x0, y0, k) => { for (const c of st.list) for (const s of c.seen) if (s.photo === p.id) { const b = s.box.map((v, i) => (v - (i % 2 ? y0 : x0)) / k); if (b[2] < 12 || b[3] < 12 || b[0] > q.w - 12 || b[1] > q.h - 12) continue; P.frame(q, ...b.map(Math.round), [230, 0, 76], 2); P.letters(q, c.no, b[0], b[1] - 8, 2); } st.left.forEach((l, i) => { if (l.photo !== p.id) return; const b = l.box.map((v, j) => Math.round((v - (j % 2 ? y0 : x0)) / k)); if (b[2] < 4 || b[3] < 4 || b[0] > q.w - 4 || b[1] > q.h - 4) return; P.frame(q, ...b.map((v, j) => v + (j < 2 ? -4 : 4)), [255, 210, 0], 3); P.letters(q, 'L' + (i + 1), b[0], b[3] + 6, 2, [0, 0, 0], [255, 210, 0]); }); return q; };
+    const small = P.shrink({ ...full, d: Uint8Array.from(full.d) }, 1500); P.writePNG(J.f(`work/${p.id}-all-check.png`), ruled(draw(small, 0, 0, p.w / small.w), 0, 0, p.w / small.w)); for (const [t, x0, y0, x1, y1] of p.tiles || []) P.writePNG(J.f(`work/${t}-check.png`), ruled(draw(P.crop(full, x0, y0, x1, y1), x0, y0, 1), x0, y0, 1));
+  }
+  const pieces = inv.reduce((a, t) => a + t.n, 0); say(`${J.photos.length} photos, ${st.seen.length} marks, ${inv.length} kinds of things, ${pieces} pieces.`);
+  for (const [k, v] of Object.entries(st.views)) say(`${k}: scale from ${v.kind}${v.note ? ` (${v.note})` : ''}, camera ${Math.round(v.up)} mm above the table${v.lens ? '' : ' (guessed: the photo does not say which lens)'}, tilted ${Math.round(v.tilt)} degrees${st.table[k].g !== k ? `, same table as ${st.table[k].g}` : ''}.${v.weak ? ' Rough scale.' : ''}`);
+  const no = J.photos.filter(p => !st.views[p.id]); if (no.length) say(`No scale: ${no.map(p => p.id).join(', ')}. Nothing can be measured there, and things that are also in other photos are counted twice.`);
+  if (st.left.length) say(`\nNOT MARKED (yellow frames L1, L2 ... in work/*-check.png). Mark each one, or write it down as "nothing":\n` + st.left.map((l, i) => `  L${i + 1} ${l.photo} | ${l.box.join(' ')}${l.edge ? '   (cut off by the edge)' : ''}`).join('\n')); else if (Object.values(st.plain).some(Boolean)) say('\nThe program finds nothing that is not marked.');
+  if (st.notes.length) say('\nLOOK AGAIN:\n' + [...new Set(st.notes)].map(s => '  ' + s).join('\n'));
+  say('\nTHINGS (size as it lies; ± how far off it may be)'); for (const t of inv) say(`  ${t.name} | ${t.about ? '~' : ''}${t.n} | ${t.size.map((v, i) => v == null ? '?' : v + (t.from[i] === 'photo' ? '±' + t.off[i] : '')).join(' x ')} | ${t.group || 'NO GROUP'}${t.new ? ' | NOT IN items.json' : ''}${t.pic && t.from[0] !== 'photo' ? ` | photo ${t.pic.map(v => v.toFixed(0)).join(' x ')}` : ''} | no. ${t.places.map(c => c.no).join(' ')}`);
+  if (ask.length) say('\nASK (all in one go, these first)\n' + ask.slice(0, 8).map(q => '  ' + q.text).join('\n') + (ask.length > 8 ? '\nand if the person has time:\n' + ask.slice(8).map(q => '  ' + q.text).join('\n') : ''));
+  return { st, inv, ask };
+}
+const write = (J, r, P0) => { page(J, r.st, r.inv, P0, P0 ? binsOf(J) : null, r.ask); say(`\nPage: ${J.f('my-storage.html')}`); };
+
+async function main() {
+  if (!cmd || /help|^-h$/.test(cmd)) return say(HELP);
+  if (cmd === 'doctor') { const c = P.converters(), p = project(); say(`Photos: ${c.length ? 'JPEG and others through ' + c.join(', ') : 'only PNG. Install one of: Pillow for Python, ImageMagick, ffmpeg'}\nCabinets: ${p.tool || 'cabinet.js not found. Get a copy of the project, or set GRIDFINIDRAWER to it'}\nBins: ${p.root ? 'STL and 3MF files' : 'STL files if OpenSCAD is installed, else .scad files'}`); return; }
+  const J = load();
+  if (cmd === 'look') {
+    const fresh = look(J); if (!fs.existsSync(J.f('marks.txt'))) fs.writeFileSync(J.f('marks.txt'), '# photo | left top right bottom | name | number        or:  photo | scale card | left top right bottom\n'); if (!fs.existsSync(J.f('items.json'))) save(J.f('items.json'), { about: { name: 'My storage', printer: '', space: '', units: 'mm', children: false }, items: {} });
+    if (!J.photos.length) throw new Oops(`Put the photos into ${J.f('photos')} first.`); if (!fresh.length) say('No new photos.');
+    for (const p of fresh) say(`${p.id}: ${p.file}, ${p.w} x ${p.h}${p.plain ? '' : ' (the table is not plain: the program cannot help to find forgotten things)'}\n  whole: work/${p.id}-all.png\n  pieces: ${p.tiles.map(t => `work/${t[0]}.png`).join(' ')}`); return;
+  }
+  if (cmd === 'check') { const r = check(J); return write(J, r, plain(J)); }
+  if (cmd === 'plan') {
+    if (!J.about.printer) throw new Oops('Which printer? Write it into items.json: "about": { "printer": "P1S" } (or the bed size, "220x220").'); const r = check(J, true), old = flag('--fresh') ? null : plain(J), v = makePlan(r.inv, J.about, old); save(J.f('plan.json'), v);
+    if (v.wait.length) say(`ONLY A PART OF THE PLAN: ${v.wait.length} of ${r.inv.length} kinds of things have no place yet, because a size is not known (WAITS). Get these sizes before anybody prints a cabinet; the plan will change.\n`);
+    const full = v.drawers.filter(d => d.bins.length || d.lanes), mixed = full.filter(d => new Set([...(d.lanes || []), ...d.bins.flatMap(b => b.cells)].map(c => c.item && everybody(r.inv)[c.item]?.group).filter(Boolean)).size > 1).length, high = full.filter(d => d.above > 14 && d.u > 4); say(`Drawers with more than one group: ${mixed} of ${full.length}. Drawers with more than 14 mm of air over the highest thing (the lowest kind, height 4, not counted): ${high.length}${high.length ? ` (${high.map(d => `no. ${d.id}: ${d.above} mm`).join(', ')})` : ''}.`);
+    say(`${v.cabinets.length} cabinet(s) of ${v.W} x ${v.D} squares, ${v.drawers.length} drawers, ${v.drawers.reduce((a, d) => a + (d.bottom ? 0 : d.bins.length), 0)} bins. ${v.link}`); for (const c of v.cabinets) { const S = v.stacks.find(q => q.includes(c.name)) || [], at = S.indexOf(c.name); say(`${c.name}${at > 0 ? `, on top of ${S[at - 1]}` : ''} ${c.link}`); for (const i of [...c.drawers].reverse()) { const d = v.drawers.find(q => q.id === i); say(`  drawer ${d.id}, ${d.kind === 'bins' ? 'height ' + d.u + (d.bottom ? `, ${d.bottom === 'flat' ? 'flat bottom' : d.bottom + ' compartments'}` : '') : d.kind + ' with lanes for ' + d.lane}, "${d.label || 'free'}", ${d.kg} kg: ${d.lanes ? d.lanes.map(q => `${q.item} ${q.n}/${q.cap}`).join(', ') + ` of ${d.rows} lanes` : d.bins.map(b => `[${b.id}: ${b.w}x${b.d}x${b.u}${b.kind !== 'holder' && b.kind !== 'shape' ? b.nx * b.ny > 1 ? ` in ${b.nx * b.ny}` : '' : ' ' + b.kind}: ${b.cells.map(q => q.item ? `${q.item} ${q.n}/${q.cap}` : 'free').join(', ')}]`).join(' ')}`); } }
+    if (v.changes.length) say('\nNEW\n' + v.changes.map(s => '  ' + s).join('\n')); if (v.out.length) say('\nSTAYS OUTSIDE\n' + v.out.map(o => `  ${o[0]}: ${o[1]}`).join('\n')); if (v.wait.length) say('\nWAITS\n' + v.wait.map(o => `  ${o[0]}: ${o[1]}`).join('\n')); if (v.decide.length) say('\nTO DECIDE (a tidy person would not do it like this)\n' + v.decide.map(q => '  ' + q).join('\n')); if (v.problems.length) say('\nPROBLEMS\n' + v.problems.map(s => '  ' + s).join('\n')); if (v.notes.length) say('\nNOTES\n' + v.notes.map(s => '  ' + s).join('\n'));
+    if (r.st.left.length) say(`\n${r.st.left.length} spots in the photos are not marked yet: run check.`); fs.rmSync(J.f('bins/list.json'), { force: true }); write(J, r, v); process.exitCode = v.problems.length || v.decide.length || v.wait.length ? 1 : 0; return;
+  }
+  if (cmd === 'bins') {
+    const r = check(J, true), v = plain(J), by = everybody(r.inv); if (flag('--test')) { const m = await make(J.f('bins/test'), null, {}, J.about); say(`Test print (${m.how || 'only .scad files: no OpenSCAD here'}): ${J.f('bins/test')} ${m.file || m.jobs.map(j => j.file).join(', ')}`); return; }
+    if (!v) throw new Oops('Make a plan first.'); const only = rest.filter(a => /^\d+$/.test(a)).map(Number), m = await make(J.f('bins'), v, by, J.about, only.length ? only : null); save(J.f('bins/list.json'), m); say(`${m.jobs.length} kinds of bins, ${m.jobs.reduce((a, j) => a + j.n, 0)} in all, in ${J.f('bins')} (${m.how || 'only .scad files: open them in OpenSCAD, press F6, then export'}).${m.file ? ` All on ${m.plates} plate(s): ${m.file}` : ''}`); const u = m.jobs.filter(j => j.unsure); if (u.length) say(`Measure before printing, the holes come from the photo: ${u.map(j => j.name).join(', ')}`); return write(J, r, v);
+  }
+  if (cmd === 'where') {
+    const v = plain(J), words = rest.filter(w => !w.startsWith('--')), name = words.shift(), k = key(name || ''), r = check(J, true), is = r.inv.find(t => t.key === k), i = words.findIndex(w => /\d\s*x\s*\d/i.test(w)), size = i < 0 ? is && is.size : words.splice(i, 1)[0].split(/\s*x\s*/i).map(q => mm(/[a-z"]/i.test(q) || J.about.units !== 'in' ? q : q + ' in')), j = words.findIndex(w => /^\d+$/.test(w)), n = j < 0 ? 1 : +words.splice(j, 1)[0], danger = /^(sharp|battery|coin cell|magnet|poison|child|heavy)$/i, careful = words.filter(w => danger.test(w)).map(w => w.toLowerCase()), group = words.find(w => !danger.test(w));
+    if (!v || !name || !size || size.length !== 3 || size.some(s => !s)) throw new Oops('where FOLDER "name" 60x20x10 [pieces] [group] [sharp|magnet|battery|child ...]   (a plan must exist; without a size only for things that are in the list with all sizes)');
+    const g = J.things[k] || {}; J.things[k] = { ...g, name: g.name || name, ...(i < 0 ? {} : { size, from: 'told' }), count: n + (is?.n || 0), group: group || g.group || 'New', careful: [...new Set([...(g.careful || []), ...careful])] }; const inv = inventory(J, r.st), p = makePlan(inv, J.about, v), me = inv.find(t => t.key === k), home = p.drawers.filter(d => [...d.bins.flatMap(b => b.cells), ...(d.lanes || [])].some(c => c.item === k || c.item === 'with ' + (me.with || '').trim().toLowerCase())), at = d => { const c = p.cabinets.find(q => q.drawers.includes(d.id)); return `${c.name}, drawer ${c.drawers.length - c.drawers.indexOf(d.id)} from the top ("${d.label || 'free'}", no. ${d.id})`; };
+    p.out.filter(o => o[0] === k).forEach(o => say(`No place: ${o[1]}`)); if (home.length) say(`${me.name}: ${home.map(at).join(' and ')}.`); say(p.changes.length ? p.changes.join('\n') : home.length ? 'There is room where the others of its kind are.' : ''); if (p.cabinets.length > v.cabinets.length) say('That needs a new cabinet.'); say('Nothing was changed. To keep it: write it into items.json (with "count": ' + me.n + '), then run plan.'); return;
+  }
+  throw new Oops(HELP);
+}
+main().catch(e => { console.error(e instanceof Oops ? e.message : e); process.exitCode = 2; });

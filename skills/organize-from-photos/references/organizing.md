@@ -1,0 +1,48 @@
+# Deciding where things go
+
+**One group, one drawer.** The tool never puts two groups into one drawer, so the groups you write are the drawers people get. For each group:
+- The name says what is in it, exactly ("Tape measures", not "Tape"; "Screws + Magnets" if magnets are in it; not "Desk", where everything is). It is what a person would write on the drawer: "Screws", "Batteries", "Screwdrivers", "Baking". One or two words, a child understands them. No "Things 2", no "Misc".
+- Everything in it belongs under that name. The test: somebody who has never seen the drawers looks for the tweezers. Which name do they open first?
+- Families stay together: all screwdrivers, screws with their nuts and washers, pens with pens.
+- Two small groups that belong together may share a drawer if the name says so: "Tape + Glue".
+- What nobody can name goes into a group "To sort" of its own, not into the nearest drawer.
+- One single small thing is no drawer. Find where people would look for it, or ask.
+- A group too big for one drawer: split it by what people look for ("Screws", "Drill bits"), not by number. The tool says TO DECIDE when that is needed.
+
+Half empty is good: that is the room for what comes. Mixed is not.
+
+**Heights.** Each drawer gets the lowest height that takes its group with the least room in all. One tall thing makes its whole drawer tall: if a drawer stands out, look whether that thing belongs elsewhere, or lies instead of stands.
+
+**Which kind of place** (`"how"`; leave it out and the tool chooses):
+
+| | For | Cost |
+|---|---|---|
+| `lie` | most things: side by side in a bin | cheap, easy to change |
+| `loose` | many small equal pieces: screws, buttons, beads | cheap |
+| `soft` | rubber bands, cloth, coiled cables: they give way | cheap |
+| `lanes` | pencils, pens, markers and slim brushes side by side in a slim drawer, 24 mm high. From three pieces of a group on the tool does it by itself; `"lanes"` says it for things it does not recognize (chopsticks, knitting needles). Up to 18.3 mm thick | the lowest drawer there is |
+| `stand` | pieces standing in holes: batteries, bits, glue sticks. Good if you want to see how many are left | more plastic, fits only this size |
+| `shape` | a pocket cut to the shape of one tool. Only for something used often that must not go missing | most plastic, fits only this thing |
+| `outside` | too big, or better on a hook. Say why in `"note"` | |
+
+Start with plain bins. A holder has to earn its place.
+
+**Pens and what goes with them.** The lanes hold only pens and the like. Eraser, sharpener and glue go into "Office" or "Glue + Scissors", or `"how": "lie"` on the pens puts all of it into one drawer with bins.
+
+**Drawers without bins.** Things too long for a bin, or a bin as big as the whole drawer: the tool gives that drawer a flat bottom. `"fixed": ["Batteries"]` in `about` gives a group walls printed into the drawer instead of bins: less plastic and more room, but the walls stay as they are. Both are experimental: built into the project, not test-printed yet. `"flat": false` keeps to bins.
+
+**No leftovers.** A name that joins two things only because both were left ("Chopsticks + Brush", "Baking + Timer") is a sign of a wrong group. Ask where the person would look: the brush with the baking things, the chopsticks with the spoons, the timer with the tools used every day. Then look at the plan again: if that group now needs two drawers or one more cabinet, the old way may be the better one.
+
+**Families.** Things of one kind in many sizes that nobody needs apart (hex keys, drill bits, USB sticks): give them all the same `"with": "Hex keys"`. They share one compartment. Only for things of about the same width: the plan reckons with their average, so the "room for more" is wrong for unlike things (peeler and can opener).
+
+**Weight.** Heavy drawers go low; the tool does that. Give `"grams"` for heavy things (or `"metal": true`) so that it knows. A drawer holds 6 kg at most in these plans.
+
+**Often used.** Fill in `"use"` for everything: `"often"` or `"rarely"`, nothing for in between. Then the daily drawers come into the upper cabinets and to the top, the rare ones down, heavy ones below. Do not put one daily thing among rare ones: the whole drawer moves up for it. They should not be the lowest drawer. If one is, say so and try other groups.
+
+**Safety.** `"careful"`: `"sharp"`, `"battery"`, `"coin cell"`, `"magnet"`, `"poison"`, `"child"` (dangerous for small children), `"heavy"`. With `"children": true` the tool puts a drawer with such things as high as it can. Give them a group of their own ("Blades", "Magnets"), or a whole drawer moves up because of one thing. So mark what is really dangerous, not everything; and mark small things to choke on (buttons, dice, beads) all together or not at all. That is no child lock. Coin cells and strong magnets can kill a small child who swallows them: say plainly that they belong in a locked place out of reach. Lithium cells: contacts covered, nothing metal loose beside them.
+
+**Room to grow.** Already in the plan: a quarter more of everything that comes in fours or more (`"grow"` in %), 15 % free squares in each drawer where that costs no extra drawer (`"room"`), one free drawer in eight (`"spare"`). For a hobby that grows, set `"grow": 100` on those things.
+
+**Cabinets side by side.** The tool makes the drawer fronts 0.5 mm narrower at each end, so that neighbors do not rub. Experimental: not test-printed yet.
+
+**Labels.** Short words: `"label": "AA"`. The drawer gets the name of its group. Other names: `"labels": { "3": "Screws" }` in `about`, by drawer number. They are in the link, so nothing private.

@@ -1,0 +1,61 @@
+// Bins to print: one .scad file for each kind with its settings in it, an STL where OpenSCAD can be found (installed, or the one inside a copy of the project), and one 3MF with all of them
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { spawnSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import { room, FLOOR, project, way } from './plan.mjs';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url), q = v => JSON.stringify(v);
+
+// ---------------------------------------------------------------- what a bin of the plan is in bin.scad
+const fitText = (s, mm) => { let t = String(s || '').replace(/["\\]/g, ''); const size = n => Math.min(6, (mm - 3) / (0.68 * n)); while (t.length > 2 && size(t.length) < 3.4) t = t.slice(0, -1).trimEnd(); return [t, +size(Math.max(1, t.length)).toFixed(1)]; };
+export function spec(b, by, about = {}) {
+  if (b.kind !== 'open') { const deep = Math.max(...b.pockets.map(p => p.depth)); return { w: b.w, d: b.d, u: b.u, block: Math.ceil((FLOOR + deep) * 5) / 5, pockets: b.pockets.map(p => [p.x, p.y, p.a, p.b, p.depth, p.round ? 1 : 0, p.turn || 0, p.outline || 0, p.finger ? 1 : 0]) }; }
+  const c = room(b.w, b.d, b.nx, b.ny, b.u), T = b.cells.map(x => by[x.item]).filter(Boolean), z = b.u * 7 - FLOOR - 0.6 - 1, loose = T.length > 0 && T.every(t => way(t) === 'loose');
+  // the ledge must not lie over things that need the whole length
+  const ledge = c.y >= 34 && T.every(t => way(t) === 'loose' ? t.size[0] < c.y - 12 || t.size[0] < c.x - 2 : t.size[2] <= z - 11 || Math.min(t.size[0], t.size[1]) + 14 < c.y && (t.size[0] + 3 <= c.x || t.size[0] + 14 < c.y));
+  return { w: b.w, d: b.d, u: b.u, rim: !!about.rim, nx: b.nx, ny: b.ny, tab: ledge, scoop: loose && c.y >= 30, labels: ledge ? Array.from({ length: b.nx * b.ny }, (_, i) => { const t = b.cells[i] && by[b.cells[i].item]; return t ? fitText(t.label, c.x) : ['', 1]; }) : [] };
+}
+export const scad = s => { const code = fs.readFileSync(path.join(HERE, 'bin.scad'), 'utf8'), names = Object.keys(s); return code.replace(/^(w|d|u|rim|nx|ny|labels|tab|scoop|block|pockets) = [^;]*;/gm, (l, n) => names.includes(n) ? `${n} = ${q(s[n])};` : l); };
+export const TEST = [['test-bin', { w: 1, d: 1, u: 3, nx: 1, ny: 1, tab: true, scoop: true, labels: [['TEST', 6]] }], ['test-holder', { w: 1, d: 1, u: 2, block: 14, pockets: [[11, 11, 15.1, 15.1, 8, 1, 0, 0, 0], [30, 11, 11.1, 11.1, 8, 1, 0, 0, 0], [20.75, 31, 25, 3, 8, 0, 0, 0, 0]] }]];
+
+// ---------------------------------------------------------------- OpenSCAD
+function installed() {
+  if (process.env.OPENSCAD === 'none') return null;
+  const list = [process.env.OPENSCAD, 'openscad', '/opt/homebrew/bin/openscad', '/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD', 'openscad-nightly', 'C:\\Program Files\\OpenSCAD (Nightly)\\openscad.com', 'C:\\Program Files\\OpenSCAD\\openscad.com'].filter(Boolean);
+  for (const c of list) { const r = spawnSync(c, ['--version'], { encoding: 'utf8' }); if (!r.error && /openscad/i.test(r.stdout + r.stderr)) return { c, fast: /20(2[3-9]|[3-9]\d)\./.test(r.stdout + r.stderr) }; } return null;
+}
+let wasm = null;
+async function inside(root, code) {      // the project's own OpenSCAD for browsers, in Node
+  const dir = path.join(root, 'configurator/wasm'); if (!fs.existsSync(path.join(dir, 'openscad.wasm'))) return null;
+  if (!wasm) { const t = fs.mkdtempSync(path.join(os.tmpdir(), 'bins-')); fs.writeFileSync(path.join(t, 'package.json'), '{"type":"module"}'); fs.copyFileSync(path.join(dir, 'openscad.js'), path.join(t, 'openscad.js')); wasm = { make: (await import(pathToFileURL(path.join(t, 'openscad.js')))).default, bin: fs.readFileSync(path.join(dir, 'openscad.wasm')), font: ['Bold'].map(n => path.join(root, `configurator/fonts/LiberationSans-${n}.ttf`)).filter(f => fs.existsSync(f)) }; fs.rmSync(t, { recursive: true, force: true }); }
+  const log = [], M = await wasm.make({ noInitialRun: true, wasmBinary: wasm.bin, print: s => log.push(s), printErr: s => log.push(s) });
+  try { M.FS.mkdir('/fonts'); } catch { /* there */ } for (const f of wasm.font) M.FS.writeFile('/fonts/' + path.basename(f), fs.readFileSync(f)); M.FS.writeFile('/fonts/fonts.conf', '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/fonts</dir></fontconfig>');
+  M.FS.writeFile('/b.scad', code); let rc; try { rc = M.callMain(['/b.scad', '--backend=manifold', '--export-format=binstl', '-o', '/b.stl']); } catch (e) { rc = String(e); } try { return Buffer.from(M.FS.readFile('/b.stl')); } catch { throw new Error('OpenSCAD: ' + rc + ' ' + log.slice(-3).join(' ')); }
+}
+// ---------------------------------------------------------------- all bins of the plan
+export async function make(dir, P, by, about, only) {
+  fs.mkdirSync(dir, { recursive: true }); const kinds = new Map(), list = P ? P.drawers.flatMap(d => d.bins.filter(b => b.kind !== 'flat' && b.kind !== 'walls').map(b => [d, b])) : [];
+  for (const [d, b] of list) { const s = spec(b, by, about), k = q(s); if (!kinds.has(k)) kinds.set(k, { s, n: 0, bins: [], unsure: false }); const e = kinds.get(k); e.n++; e.bins.push([d.id, b.id]); if (b.cells.some(c => by[c.item] && b.kind !== 'open' && by[c.item].from[0] === 'photo')) e.unsure = true; }
+  const jobs = P ? [...kinds.values()].map(k => ({ ...k, name: `bin-${k.bins[0][1]}` })) : TEST.map(([name, s]) => ({ name, s, n: 1, bins: [], unsure: false }));
+  const app = installed(), { root } = project(); let how = '';
+  // the same settings as last time: the file is still good
+  for (const j of jobs) {
+    const code = scad(j.s), f = path.join(dir, j.name), same = fs.existsSync(f + '.scad') && fs.readFileSync(f + '.scad', 'utf8') === code && fs.existsSync(f + '.stl'); j.file = j.name + '.scad'; if (only && !j.bins.some(b => only.includes(b[1]))) { if (same) j.file = j.name + '.stl'; continue; } if (same) { j.file = j.name + '.stl'; how ||= 'kept'; continue; } fs.writeFileSync(f + '.scad', code); fs.rmSync(f + '.stl', { force: true });
+    if (app) { const r = spawnSync(app.c, [...(app.fast ? ['--backend=manifold', '--export-format=binstl'] : []), '-o', f + '.stl', f + '.scad'], { encoding: 'utf8' }); if (r.status !== 0 || !fs.existsSync(f + '.stl')) throw new Error(`${j.name}: ${r.stderr}`); how = 'OpenSCAD on this computer'; } else if (root) { const b = await inside(root, code); if (b) { fs.writeFileSync(f + '.stl', b); how = "the project's own OpenSCAD"; } }
+    if (fs.existsSync(f + '.stl')) j.file = j.name + '.stl';
+  }
+  if (P) for (const f of fs.readdirSync(dir)) if (/^bin-\d+\.(scad|stl)$/.test(f) && !jobs.some(j => f.startsWith(j.name + '.'))) fs.rmSync(path.join(dir, f));      // no longer in the plan
+  // one file with everything on plates, for Bambu Lab printers with the settings in it
+  let plates = 0, file = ''; const done = jobs.filter(j => /stl$/.test(j.file)); const other = /^\s*\d+\s*x\s*\d+/i.test(about.printer || ''); if (other) { how += '; one STL each: open them together in your slicer and let it arrange them'; for (const f of ['bins.3mf', 'test-print.3mf']) fs.rmSync(path.join(dir, f), { force: true }); } else if (root && done.length && done.length === jobs.length) try { [file, plates] = plated(root, dir, jobs, about, P ? 'bins' : 'test-print'); } catch (e) { file = ''; how += ` (no 3MF: ${e.message})`; }
+  return { jobs, how, file, plates };
+}
+function plated(root, dir, jobs, about, name) {
+  const c = f => require(path.join(root, 'configurator', f)), Plater = c('plater.js'), Fit = c('fit.js'), Filaments = c('filaments.js'), want = String(about.printer || 'P1S').toLowerCase().replace(/bambu( lab)?|\s|-/g, ''), id = Object.keys(Fit.BEDS).find(k => k === want || Fit.BEDS[k].name.toLowerCase().replace(/bambu lab|\s|-/g, '') === want) || (/^x1c/.test(want) ? 'x1' : ''), bed = Fit.BEDS[id]; if (!bed) throw new Error('unknown printer');
+  const mesh = jobs.map(j => { const b = fs.readFileSync(path.join(dir, j.name + '.stl')); return Plater.parseSTL(b.toString('latin1', 0, 5) === 'solid' && b.readUInt32LE(80) * 50 + 84 !== b.length ? binary(b) : b); }), items = jobs.flatMap((j, i) => Array.from({ length: j.n }, () => ({ w: mesh[i].size[0], d: mesh[i].size[1], ref: i }))), R = Plater.packFor(items, bed, { tries: 200 }), pf = id && bed.profile !== null && path.join(root, 'configurator/profiles', (bed.profile || id) + '.json'), prof = pf && fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf)) : null;
+  const pla = Object.values(Filaments.LIST || Filaments.ALL || {}).find(f => /PLA Basic/.test(f.label || '')) || Filaments.get('10101'), files = Plater.build3MF({ objects: jobs.map((j, i) => ({ name: j.name, mesh: mesh[i] })), instances: R.plates.flatMap((p, k) => p.map(s => ({ obj: s.ref, plate: k, x: s.x, y: s.y, rot: s.rot }))), plates: R.plates.map((_, i) => ({ name: `Bins ${i + 1}` })), bed, title: 'Bins', description: 'Gridfinity bins, not test-printed yet', project: prof && Plater.projectSettings(prof, [pla], R.plates.map(() => [15, 15])) });
+  const z = zipped(files), f = name + '.3mf'; fs.writeFileSync(path.join(dir, f), z); return [f, R.plates.length];
+}
+// a plain ZIP file
+const T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = b => { let c = 0xffffffff; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+export function zipped(files) {
+  const out = [], dir = []; let at = 0; for (const [n, v] of Object.entries(files)) { const b = Buffer.isBuffer(v) ? v : Buffer.from(Array.isArray(v) ? v.join('') : v), z = zlib.deflateRawSync(b), name = Buffer.from(n), h = Buffer.alloc(30), c = Buffer.alloc(46), sum = crc(b); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x800, 6); h.writeUInt16LE(8, 8); h.writeUInt16LE(33, 12); h.writeUInt32LE(sum, 14); h.writeUInt32LE(z.length, 18); h.writeUInt32LE(b.length, 22); h.writeUInt16LE(name.length, 26); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); h.copy(c, 6, 4, 30); c.writeUInt32LE(at, 42); out.push(h, name, z); dir.push(c, name); at += 30 + name.length + z.length; }
+  const d = Buffer.concat(dir), e = Buffer.alloc(22), n = Object.keys(files).length; e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(n, 8); e.writeUInt16LE(n, 10); e.writeUInt32LE(d.length, 12); e.writeUInt32LE(at, 16); return Buffer.concat([...out, d, e]);
+}
+function binary(b) { const n = [...b.toString('latin1').matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)], o = Buffer.alloc(84 + n.length / 3 * 50); o.writeUInt32LE(n.length / 3, 80); n.forEach((m, i) => [1, 2, 3].forEach(k => o.writeFloatLE(+m[k], 84 + (i / 3 | 0) * 50 + 12 + (i % 3) * 12 + (k - 1) * 4))); return o; }

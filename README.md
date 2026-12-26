@@ -89,6 +89,7 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 | `model/` | The OpenSCAD model |
 | `configurator/` | The web page, its build script, and its tests |
 | `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio |
+| `skills/` | A skill for AI assistants: from photos of your things to a storage plan |
 | `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
 | `docs/` | Pictures |
 
@@ -109,6 +110,24 @@ node tools/cabinet.js sizes --printer P1S
 ```
 
 `configurator/agents.mjs` writes the guide from the page's own tables. `build.sh` runs it, and a test fails if the guide is out of date or one of its examples does not work.
+
+### From photos to drawers (experimental)
+
+Take pictures of the things you want to organize. An assistant that can see pictures and run Node finds the things in them, works out the sizes, and plans the cabinets, drawers and Gridfinity bins, with room to grow. Tell it:
+
+> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and help me organize my things.
+
+The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: give its bed size if it is not from Bambu Lab.
+
+So far it has only been tried with computer-made pictures, and the bins are not test-printed. Check the numbered photos it shows you, measure the heights it asks for, and print the small test first.
+
+To keep the skill in Claude Code:
+
+```sh
+git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer ~/gridfinidrawer
+mkdir -p ~/.claude/skills
+ln -s ~/gridfinidrawer/skills/organize-from-photos ~/.claude/skills/
+```
 
 ## Share links
 
