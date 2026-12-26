@@ -9,7 +9,7 @@ const MOST = 14, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringif
 // ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list. COMMON never grows: links of version 1 count KEYS from its end. An answer for all kinds goes to the end of each list in KEYS
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join'], parts: ['nx', 'ny', 'round'], lanes: ['items', 'dip', 'lift'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
-  knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
+  knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
   upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count'], trace: ['shapes', 'fingers'] };
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
@@ -24,7 +24,7 @@ function tidy(v, depth = 0) {
   if (Array.isArray(v) && depth < 4 && v.length <= 60) { const o = v.map(x => tidy(x, depth + 1)); return o.includes(undefined) ? undefined : o; }
   return undefined;
 }
-const LISTS = { items: 24, sizes: 40, shapes: 30, labels: 64, xs: 12, ys: 12, join: 64 }, LONG = { lanes: 6, wrenches: 7, sizes: 3 };
+const LISTS = { part: 2, items: 24, sizes: 40, shapes: 30, labels: 64, xs: 12, ys: 12, join: 64 }, LONG = { lanes: 6, wrenches: 7, sizes: 3 };
 const limits = {}; for (const [kind, K] of Object.entries(Bins.KINDS)) { limits[kind] = {}; for (const q of K.ask) if (q) limits[kind][q[0]] = typeof q[3] === 'object' ? Object.keys(q[3]) : [q[3], q[4]]; }
 function answers(kind, P) {
   if (!Array.isArray(P)) return null;
@@ -37,6 +37,7 @@ function answers(kind, P) {
     else if (m && typeof m[0] === 'string') { if (!m.includes(String(v))) return null; }
     else if (typeof v !== 'number') { if (!(k === 'way' && WAYS.includes(v))) return null; }
     else if (m) v = clamp(v, m[0], m[1]);
+    if (k === 'part' && !(v.length === 0 || v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= MOST) && v[1] < v[0])) return null;
     if (k === 'labels' && !v.every(x => typeof x === 'string')) return null;
     if (k === 'items' && !v.every(x => Array.isArray(x) && typeof x[0] === 'string' && x.slice(1).every(n => typeof n === 'number') && (kind === 'lanes' ? x.length === 6 && x[1] >= 1 && x[2] >= 10 && x[3] >= 3 && x[4] >= 1 : kind === 'knives' ? x.length === 5 && x[1] >= 60 && x[2] >= 10 && x[3] >= 5 && x[4] >= 4 : x.length >= 3 && x[1] >= 1 && x[2] >= 1))) return null;
     if (k === 'sizes' && !v.every(x => typeof x === 'number' ? x >= 0.5 && x <= 60 : kind === 'wrenches' && Array.isArray(x) && x.length === 7 && typeof x[0] === 'string' && x.slice(1).every(n => typeof n === 'number' && n > 0))) return null;

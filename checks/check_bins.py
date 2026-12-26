@@ -58,10 +58,10 @@ for k, c in enumerate(mine):
         b = build('bn_bin(%s);' % a); say(b.status() == M.Error.NoError and not b.is_empty(), 'solid ' + name); say(len([x for x in b.decompose() if x.volume() > .01]) == 1, 'in %d pieces: %s' % (len(b.decompose()), name)); x = b.bounding_box(); say(x[0] > .24 and x[1] > .24 and x[3] < 42 * c['w'] - .24 and x[4] < 42 * c['d'] - .24 and abs(x[2]) < .001, 'outside ' + name)
         bad = air(b, True); say(not bad, 'over air %s %s' % (bad[:4], name))
         t = build('translate([0,0,bn_floor]) bn_things(bn_bin_plan("%s",bn_answers("%s",%s,"%s",%s),%d,%d,%d));' % (c['kind'], c['kind'], q(c['P']), c['style'], str(c['lip']).lower(), c['w'], c['d'], c['u']))
-        lean = dict(c['P']).get('lean', 0) if c['kind'] == 'knives' else 0
+        kn = c['plan'][4][0] if c['kind'] == 'knives' else [0] * 10; lx, ly = [np.tan(np.radians(kn[7])) * f(np.radians(kn[9])) for f in (np.cos, np.sin)]      # knives come out the way they lean, and that way is turned with them
         back = dict(c['P']).get('lean', 10) if c['kind'] == 'upright' else 0
         if not t.is_empty():
-            for up in (0, 1.5, 6, 12): v = (t.translate((up * np.tan(np.radians(lean)), up * np.tan(np.radians(back)), up)) ^ b).volume(); say(v < .5, 'things touch by %.1f mm3 at %s: %s' % (v, up, name))
+            for up in (0, 1.5, 6, 12): v = (t.translate((up * lx, up * (ly + np.tan(np.radians(back))), up)) ^ b).volume(); say(v < .5, 'things touch by %.1f mm3 at %s: %s' % (v, up, name))
         e = c['edge']; g = build('bn_fixed("%s",%s,%d,%d,%s,%s,[.3,.3,.3,.3],"%s");' % (c['kind'], q(c['P']), c['w'], c['d'], c['u'] * 7 - 5.8 if c['u'] else 120, q(e), 'raised' if c['style'] == 'click' else c['style'])); say(not g.is_empty() and g.status() == M.Error.NoError, 'fixed ' + name)
         bad = air(g); say(not bad, 'fixed, over air %s %s' % (bad[:3], name))
     except Exception as x: say(False, '%s: %s' % (name, x))

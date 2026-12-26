@@ -45,17 +45,19 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Mistakes*: 14 apart for small drivers: nobody gets a finger between*; round handles on a flat floor; a waffle floor from hollow feet under tools, where swarf and small bits collect*.
 
 ### knives
-*Ideal*: the hand goes to a handle and cannot meet an edge or a point, not even with one knife missing and the eyes elsewhere.
-- Edge down in a slot of its own, the whole blade covered to its back, **walls on both sides over the full length, not only at combs**. Slot 1.5 to 2 wider than the back; heel to point.
-- The edge must not rest on plastic: the knife hangs by its back's thickness or on its handle and on a ledge under the bolster; or the slot's floor is lowest under the edge.
-- Handles all at the same end, 25 of free height under and beside them. The point ends behind a wall.
-- Handle side of the slot open in front so that the knife is lifted, not pulled along the edge.
-- Points: a closed end with 5 or more of plastic behind it.
-- Longest knife 340 and more: 9 squares or on the diagonal. Say plainly if it does not fit.
-- Can be washed: slots 3 wide do not take a finger. A slot open at its bottom end, or split, or 8 wide.
-- Hand it over with the warning: fold-in for children's reach is the cabinet's lock, not the bin.
+*Ideal*: you see handles and names, never a blade; each one lifts straight out of a sheath made for it. No hand meets an edge or a point, not even with one knife missing and the eyes elsewhere.
+- **A sheath for each blade**: walls on both sides from before the heel to behind the point, 3 higher than the back. Slot 5: takes every usual back (1.8 to 2.6) and keeps the thinnest test finger (5.6, a small child's) out. Closed under the front of the handle too, or a finger from below gets to the heel.
+- **Edge down, hanging free.** What dulls a stored knife is the edge dragged along something ([test by America's Test Kitchen](https://www.americastestkitchen.com/how-tos/6694-knife-storage)), not lying still. So: straight up and down, never along a slot; the knife lies with the end of its handle in a seat and on one round bar a hand's breadth into the blade. Edge up is a little kinder, but then every mistake shows an edge.
+- **Trays fail at the handles, not at the blades**: thick handles make people skip every second slot. Pitch = half of this handle + half of the next + 14 to 16 for a finger.
+- **Lengths**: a "20 cm" chef's knife is 325 to 344 long, a bread knife 335 to 355: too long for eight squares (333 inside). Lay them at a slant, 15 degrees at the most. Points away from the hand's side: to the left for right-handers.
+- **Two parts**: hardly any printer makes a bin eight squares deep. A rail with the handle seats, one square deep, and the sheaths as a second bin; nothing between them. Less plastic, and the sheaths lift out to be washed.
+- A stop of 13 or more behind the handle's end, or the knives slide out when the drawer is slammed.
+- A low opening at the point's end lets crumbs and water out. Dry, clean knives only; wash by hand.
+- Name beside the blade, seen with the knife in and when it is missing.
+- Low drawer: lean them over; costs a square of width or more.
+- **Not** protection from children: that is a latch on the drawer ([KidsHealth](https://kidshealth.org/NAPNAP/en/parents/safety-cuts.html)). Not for cleavers over 90 high in usual drawers.
 
-*Mistakes*: a third of the blade stands free above the combs and between them*; two knives in one slot; magnets.
+*Mistakes*: a third of the blade above combs and between them; two knives in one slot; a finger's way to the heel below the handle; a set without a bread knife; slits in the sheath for air (3 % of plastic saved, crumbs caught, weaker walls).
 
 ### lanes: cutlery, cooking tools, scissors
 *Ideal*: a table is laid for four in four grips; the last fork is as easy as the first; crumbs come out with a cloth.

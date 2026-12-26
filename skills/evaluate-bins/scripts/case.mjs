@@ -15,7 +15,7 @@ const L = B.look(b), plan = L.plan, T = plan[4];
 // what the things weigh, in g per cm3 of the simple solids that stand for them (solid steel 7.8; a handle, a cell or a jar is lighter). Rough on purpose.
 const DENS = { lanes: 2, tools: 2, wrenches: 5, knives: 2, hexkeys: 7, grooves: set.startsWith('Drill') ? 6 : 1, sizes: 5, rounds: /batter/.test(set) ? 2.8 : /bits/.test(set) ? 7 : 1.1, upright: /Coin/.test(set) ? 3 : 1, rolls: 0.9, trace: 2, plain: 5, parts: 5 };
 const up = q => { const r = JSON.parse(JSON.stringify(q)), k = r[0]; if (k === 'rod') { r[3] += FLOOR; r[5] += FLOOR; return r; } r[{ box: 2, cyl: 3, ycyl: 4, xcyl: 4, tilt: 4, poly: 2 }[k]] += FLOOR; return r; };
-const per = kind === 'tools' ? (P.way === 'edge' || P.way === 'flat' ? 1 : 2) : { wrenches: 3, knives: 2, hexkeys: 2 }[kind] || 1;
+const per = kind === 'tools' ? (P.way === 'edge' || P.way === 'flat' ? 1 : 2) : { wrenches: 3, knives: 3, hexkeys: 2 }[kind] || 1;
 let things = [];
 if (kind === 'lanes') {      // a pile: narrow handles in front, wide ends behind. With a bar under the handles they lie on it. The one on top (or the last one left) is measured, what lies under it is one block
   const bars = plan[2].filter(a => a[0] === 'bar');
@@ -32,7 +32,7 @@ if (kind === 'lanes') {      // a pile: narrow handles in front, wide ends behin
     else things.push(k[0] === 'round' ? { name: k[3] || 'round', parts: [['cyl', cx, cy, z, k[1], k[2], 0]] } : { name: k[4] || 'block', parts: [['box', [cx - k[1] / 2, cy - k[2] / 2, cx + k[1] / 2, cy + k[2] / 2], z, k[3], 0]] }); });
 } else for (let i = 0; i < T.length; i += per) { const lab = plan[3].length === T.length / per ? plan[3][i / per][5] : ''; things.push({ name: lab || `${kind} ${i / per + 1}`, parts: T.slice(i, i + per).map(up) }); }
 const lean = +(P.lean ?? (kind === 'upright' ? 10 : 0)), t = Math.tan(lean * Math.PI / 180);
-for (const q of things) { q.density = DENS[kind]; q.out = kind === 'upright' ? [0, +t.toFixed(4), 1] : kind === 'knives' ? [+t.toFixed(4), 0, 1] : [0, 0, 1]; }
+for (const q of things) { q.density = DENS[kind]; q.out = kind === 'upright' ? [0, +t.toFixed(4), 1] : kind === 'knives' ? (p => { const a = Math.tan(p[7] * Math.PI / 180), g = (p[9] || 0) * Math.PI / 180; return [+(a * Math.cos(g)).toFixed(4), +(a * Math.sin(g)).toFixed(4), 1]; })(q.parts[0]) : [0, 0, 1]; }
 if (state === 'last' && kind !== 'lanes') things = things.slice(0, 1);
 const own = things.filter(q => !q.fixed).length;
 const c = { name: `${kind}: ${set}`, kind, set, state, squares: [b.w, b.d], floor: FLOOR, bin: 'bin.off', words: 'words.off', things, labels: plan[3].filter(q => q[5]).map(q => ({ text: q[5].split('|').pop(), at: [q[0], q[1], +(q[2] + FLOOR).toFixed(2)], room: [q[3], q[4]] })), label_per_thing: own > 1 && plan[3].filter(q => q[5]).length >= own, sharp: kind === 'knives' };

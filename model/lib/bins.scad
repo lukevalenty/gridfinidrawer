@@ -100,18 +100,33 @@ module bn_ledge(x0, x1, y, s, dp, top, t = bn_ledge_t) translate([x0 - 0.6, y, 0
 
 // leaning to the right by a degrees, from the floor up
 module bn_leant(a) multmatrix([[1, 0, tan(a), 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) children();
-// a knife's sheath: a cup for the end of its handle from ya, then a slot from yb to yc; sw, hw: how wide they are. Its mouth is wide, so that the blade finds its way
-module bn_sheath(x, ya, yb, yc, sw, hw, top, a) { t = (top > 45 ? 1.3 : bn_wall) / cos(a); w = sw / cos(a) / 2; v = hw / cos(a) / 2; l = 2;
-    module inside(o) offset(delta = o) polygon([[-v, ya - 9], [v, ya - 9], [v, yb], [w, yb + v - w], [w, yc - w], [w * 0.4, yc], [-w * 0.4, yc], [-w, yc - w], [-w, yb + v - w], [-v, yb]]);
-    module ring(o, b = 0) offset(r = 0.5 - b, $fn = 16) offset(delta = -0.5) difference() { intersection() { offset(r = 1, $fn = 24) offset(delta = -1) inside(o * 1.15 + t); translate([-99, ya]) square([198, 999]); } inside(o); }
-    translate([x, 0, 0]) bn_leant(a) { translate([0, 0, -0.5]) linear_extrude(top - l + 0.51) ring(0); for (i = [1 : 10]) translate([0, 0, top - l + (i - 1) * 0.2]) linear_extrude(0.21) ring(min(i, 9) * 0.2, i == 10 ? 0.45 : i == 9 ? 0.2 : 0); } }
-// where the end of a knife's handle lies: a seat with low sides and a back that keeps the knife in when the drawer is pulled open
-module bn_seat(x, y, hw, z, top, a) { w = hw / cos(a); t = 1.8; module side(h, b) translate([0, 0, -0.5]) linear_extrude(h + 0.5) offset(r = 1.2 - b, $fn = 24) offset(delta = -1.2) children();
-    translate([x, y, 0]) bn_leant(a) difference() { union() { for (b = [0, 0.4]) { side(z + 5 - (0.4 - b), b) translate([-w / 2 - t, 0]) square([w + 2 * t, 13]); side(top - (0.4 - b), b) translate([-w / 2 - t, 0]) square([w + 2 * t, 2.8]); } }
-        translate([0, 2.6, 0]) rotate([-90, 0, 0]) linear_extrude(20) scale([1, -1]) { offset(r = 3, $fn = 24) offset(delta = -3) translate([-w / 2, z]) square([w, 60]); polygon([[-w / 2 - 0.9, z + 5.1], [w / 2 + 0.9, z + 5.1], [w / 2, z + 3.6], [-w / 2, z + 3.6]]); } } }
+// where a knife is: its end at x, y, turned to the left by g, leaning to the right by a
+module bn_along(x, y, g, a) translate([x, y, 0]) rotate(g) bn_leant(a) children();
+// a knife's sheath. A cup goes round the front of the handle, closed below it and narrow behind it, so that no finger gets to the heel; then a slot as wide as w, to ye. Its mouth is wide, so that the blade finds its way.
+// At the bottom of its far end is a low gate: crumbs and water run out
+module bn_sheath(x, y, g, a, b, ye, sw, hw, T, U, yb, zb) { ca = cos(a); top = T * ca; zu = a != 0 ? U * ca + hw / 2 * abs(sin(a)) : U * ca - 2; t = (top > 45 ? 1.35 : bn_wall) / ca; w = sw / ca / 2; v = max(hw / ca / 2, w + 0.1); v2 = min(v, 6.4 / ca); l = 1.6; ya = b - bn_cup; foot = 2;
+    module slot(o, y0) offset(delta = o) polygon([[w + 2, y0], [w, y0 + 7], [w, ye - w], [w * 0.4, ye], [-w * 0.4, ye], [-w, ye - w], [-w, y0 + 7], [-w - 2, y0]]);
+    module inside(o) offset(delta = o) offset(r = -2.5, $fn = 32) offset(delta = 2.5) polygon([[-v, ya - 9], [v, ya - 9], [v, b - 7], [v2, b - 5.5], [w, b + 10], [w, ye - w], [w * 0.4, ye], [-w * 0.4, ye], [-w, ye - w], [-w, b + 10], [-v2, b - 5.5], [-v, b - 7]]);
+    module outside(o) intersection() { offset(r = 1, $fn = 24) offset(delta = -1) inside(o + t); translate([-99, ya]) square([198, 999]); }
+    module ring(o, i, c = 0) offset(r = 0.5 - c, $fn = 16) offset(delta = -0.5) difference() { outside(o); inside(i); }
+    module closed(o, c = 0) offset(r = 0.5, $fn = 16) offset(delta = -0.5) difference() { outside(o); translate([-v, ya - 9]) square([2 * v, 9 + bn_cup - 7.2 + c]); slot(0, b - 3.5 - c); if (c > 0) translate([-w - c, b - 3.5 - c]) square([2 * (w + c), 12 + c]); }
+    module level(z0, z1, o) { if (zu > 3 && z0 < zu) translate([0, 0, z0]) linear_extrude(min(z1, zu) - z0 - (z1 >= zu ? a != 0 ? -0.01 : 0.38 : -0.01)) closed(o); if (zu <= 3 || z1 > zu) let (q = zu <= 3 ? z0 : max(z0, zu)) translate([0, 0, q]) linear_extrude(z1 - q + 0.01) ring(o, 0); }
+    bn_along(x, y, g, a) { difference() { union() { translate([0, 0, -0.5]) level(0, 0.5, foot); if (zu > 3 && a == 0) for (i = [1, 2]) translate([0, 0, zu - 0.6 + 0.2 * i]) linear_extrude(0.21) closed(0, 0.2 * i); for (i = [0 : 4]) level(0.4 * i, 0.4 * (i + 1), foot - 0.4 * i); level(foot, top - l, 0); for (i = [1 : 8]) translate([0, 0, top - l + (i - 1) * 0.2]) linear_extrude(0.21) ring(min(i, 6) * 0.35, min(i, 6) * 0.2, i == 8 ? 0.55 : i == 7 ? 0.25 : 0); }
+            translate([0, ye + 9, 0]) rotate([90, 0, 0]) linear_extrude(2 * w + 9) polygon([[-w * 0.8, 0], [w * 0.8, 0], [w * 0.8, 3.4], [0.3, 3.4 + w * 0.8], [-0.3, 3.4 + w * 0.8], [-w * 0.8, 3.4]]);
+            if (a != 0) intersection() { linear_extrude(99) inside(0); bn_leant(-a) rotate([0, a, 0]) translate([-hw / 2 - 5, ya - 9, U - 2]) cube([hw + 10, bn_cup + 20, 99]); } }
+        bn_bar(-w - 0.4, w + 0.4, yb, zb * ca - 1.3 * abs(sin(a))); } }
+// where the end of a knife's handle lies: a seat with low sides, and a stop that keeps the knife in when the drawer is pulled open
+module bn_seat(x, y, g, a, hw, z0, top0) { ca = cos(a); w = hw / ca; z = z0 * ca; top = top0 * ca; t = 1.8; module side(h, b) translate([0, 0, -0.5]) linear_extrude(h + 0.5) offset(r = 1.2 - b, $fn = 24) offset(delta = -1.2) children();
+    translate([x, y, 0]) rotate(g) difference() { bn_leant(a) for (b = [0, 0.25, 0.5]) { e = b > 0.4 ? 0 : b > 0 ? 0.2 : 0.4; side(z + 5 - e, b) translate([-w / 2 - t, -3.2]) square([w + 2 * t, 16.2]); side(top - e, b) translate([-w / 2 - t, -3.2]) square([w + 2 * t, 2.7]); }
+        rotate([0, a, 0]) translate([0, -0.51, 0]) rotate([-90, 0, 0]) linear_extrude(20) scale([1, -1]) { offset(r = 3, $fn = 24) offset(delta = -3) translate([-hw / 2, z0]) square([hw, 60]); if (a == 0) polygon([[-w / 2 - 0.9, z + 5.1], [w / 2 + 0.9, z + 5.1], [w / 2, z + 3.6], [-w / 2, z + 3.6]]); } } }
+// a small shelf for a word, held by the wall beside it at 45 degrees
+module bn_flag(x, y, g, q, s, w, d, top, a = 0) { W = abs(w); ta = tan(a); D = min(top - 1, W + 3.4); module plate(i, h) translate([0, 0, h]) linear_extrude(0.21) offset(r = 2 - i, $fn = 24) offset(delta = -2) translate([-3, 0]) square([W + 3, d]);
+    translate([x, y, 0]) rotate(g) translate([q, s, 0]) mirror([w > 0 ? 1 : 0, 0, 0]) intersection() { multmatrix([[1, 0, -ta, top * ta], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) translate([-0.3, -1, 0]) cube([W + 1, d + 2, 99]); union() { plate(0.55, top - 0.2); plate(0.25, top - 0.4); hull() { plate(0, top - 0.6); plate(0, top - 1.4); translate([D * ta - 3, 0, top - D]) cube([3, d, 0.2]); } } } }
+// where one of these stands, from above: solid feet under it
+module bn_knife_foot(q) translate([q[1], q[2], 0]) rotate(q[3]) if (q[0] == "seat") translate([-q[5] / 2 - 4, -4]) square([q[5] + 8, 20]); else if (q[0] == "sheath") { translate([-q[8] / 2 - 4, q[5] - bn_cup - 2]) square([q[8] + 8, bn_cup + 14]); translate([-q[7] / 2 - 4, q[5]]) square([q[7] + 8, q[6] - q[5] + 4]); }
 // a smooth bump across the floor
 module bn_bar(x0, x1, y, h) translate([x0 - 0.3, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 0.6) { r = min(2.6, 0.45 * h + 0.6); hull() { translate([0, h - r]) circle(r = r, $fn = 48); translate([-h - 1, -0.3]) square([2 * h + 2, 0.3]); } }
-module bn_add(a) { k = a[0]; if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
+module bn_add(a) { k = a[0]; if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "flag") bn_flag(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
     else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
 
 // ---- words and symbols
@@ -145,7 +160,7 @@ module bn_light(w, d, L) intersection() {
     for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, -bn_floor]) let (b = bn_out(1, 1), a = 1.2) { hull() { bn_flat(bn_in(b, 2.95 + a), 1, 0.8); bn_flat(bn_in(b, 2.15 + a), 1.8, 1.6); bn_flat(bn_in(b, 2.15 + a), 1.8, 2.6); }
         hull() { bn_flat(bn_in(b, 2.15 + a), 1.8, 2.59); bn_flat(bn_in(b, a), bn_r - a, 4.75); } hull() { bn_flat(bn_in(b, a), bn_r - a, 4.74); bn_flat(bn_in(b, a), bn_r - a, bn_floor + 0.02); } }
     translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { A = [for (c = L[1]) if (c[0] == "light") c[1]]; if (len(A) > 0) polygon(bn_rect(A[0], 2)); else for (c = L[1]) if (c[0] == "cell" || c[0] == "trough") polygon(bn_rect(bn_in(c[1], 1), 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
-        for (a = L[2]) if (a[0] == "bar") translate([a[1] - 2, a[3] - a[4] - 2]) square([a[2] - a[1] + 4, 2 * a[4] + 4]); else if (a[0] == "seat") translate([a[1] - a[3] / 2 - 4, a[2] - 2]) square([a[3] + 8, 17]); else if (a[0] == "sheath") { translate([a[1] - a[6] / 2 - 4, a[2] - 2]) square([a[6] + 8, a[3] - a[2] + 14]); translate([a[1] - a[5] / 2 - 4, a[3]]) square([a[5] + 8, a[4] - a[3] + 4]); }
+        for (a = L[2]) if (a[0] == "bar") translate([a[1] - 2, a[3] - a[4] - 2]) square([a[2] - a[1] + 4, 2 * a[4] + 4]); else if (a[0] == "seat" || a[0] == "sheath") bn_knife_foot(a);
         for (a = L[2]) if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
 
 // ---- the drawers' click-in labels on a bin's ledge: same plates, same fit (lib/labels.scad has to be there). The label slides in from behind, before the things or the next bin are in its way.
@@ -168,7 +183,8 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     module shape() { if (what == "words") translate([0, 0, bn_floor]) bn_marked(L, look, what); else difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); }
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
-    module sign(a, b) translate([w * bn_gu / 2, bn_half, (4.75 + H) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, H - 4.75 - 3), front, 0]);
+    Hs = min(H, bn_block(L) + bn_floor);        // (as high as the front wall itself is; too low for words: none)
+    module sign(a, b) if (Hs - 7.75 > 3.4) translate([w * bn_gu / 2, bn_half, (4.75 + Hs) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, Hs - 4.75 - 3), front, 0]);
     if (what == "labels") for (i = [0 : 1 : len(S) - 1]) translate([0, 18 * i, 0]) let ($lbl_w = S[i][2]) label_insert(S[i][3]);
     else if (what == "labels_plate" || what == "labels_text") for (i = [0 : 1 : len(S) - 1]) translate([0, 18 * i, 0]) let ($lbl_w = S[i][2]) if (what == "labels_text") label_text_body(S[i][3]); else label_plate(S[i][3]);
     else if (what == "seated" || what == "seated_text") for (q = S) bn_spot(q, H) if (what == "seated_text") label_text_body(q[3]); else label_plate(q[3]);
@@ -179,6 +195,6 @@ module bn_fixed(kind, P, w, d, h, room, out, style = "raised", what = "all") { L
     bn_marked(L, style, what) bn_body(L, [o[0], o[1], w * bn_gu - o[2], d * bn_gu - o[3]], 0.1, 0.3); }
 // the things themselves, for pictures and tests
 module bn_things(L) for (q = L[4]) if (q[0] == "box") bn_lean(q[2], q[4]) bn_prism(q[1], min(1, (q[1][2] - q[1][0]) / 4), q[2], q[2] + q[3]); else if (q[0] == "cyl") translate([q[1], q[2], q[3]]) linear_extrude(q[5]) bn_hole_2d(q[4], q[6]);
-    else if (q[0] == "ycyl") translate([q[1], q[3], q[4]]) rotate([90, 0, 0]) cylinder(d = q[5], h = q[3] - q[2], $fn = 48); else if (q[0] == "tilt") translate([q[1], q[2], q[4]]) rotate([0, q[7], 0]) translate([-q[5] / 2, 0, q[8]]) cube([q[5], q[3] - q[2], q[6]]);
+    else if (q[0] == "ycyl") translate([q[1], q[3], q[4]]) rotate([90, 0, 0]) cylinder(d = q[5], h = q[3] - q[2], $fn = 48); else if (q[0] == "tilt") translate([q[1], q[2], q[4]]) rotate(len(q) > 9 ? q[9] : 0) rotate([0, q[7], 0]) translate([-q[5] / 2, 0, q[8]]) cube([q[5], q[3] - q[2], q[6]]);
     else if (q[0] == "poly") translate([0, 0, q[2]]) linear_extrude(q[3]) polygon(q[1]); else if (q[0] == "rod") hull() for (e = [[q[2], q[3]], [q[4], q[5]]]) translate([q[1], e[0], e[1]]) rotate([90, 0, 0]) cylinder(d = q[6], h = 0.01, $fn = 48);
     else translate([q[1], q[3], q[4]]) rotate([0, 90, 0]) cylinder(d = q[5], h = q[2] - q[1], $fn = 64);

@@ -14,7 +14,7 @@ def part(p):
     if k == 'xcyl': return 'translate([%f,%f,%f]) rotate([0,90,0]) cylinder(d=%f,h=%f,$fn=64);' % (p[1], p[3], p[4], p[5], p[2] - p[1])
     if k == 'poly': return 'translate([0,0,%f]) linear_extrude(%f) polygon(%s);' % (p[2], p[3], json.dumps(p[1]))
     if k == 'rod': return 'hull() {%s}' % ''.join('translate([%f,%f,%f]) rotate([90,0,0]) cylinder(d=%f,h=.01,$fn=48);' % (p[1], y, z, p[6]) for y, z in ((p[2], p[3]), (p[4], p[5])))
-    return 'translate([%f,%f,%f]) rotate([0,%f,0]) translate([%f,0,%f]) cube([%f,%f,%f]);' % (p[1], p[2], p[4], p[7], -p[5] / 2, p[8], p[5], p[3] - p[2], p[6])
+    return 'translate([%f,%f,%f]) rotate([0,%f,%f]) translate([%f,0,%f]) cube([%f,%f,%f]);' % (p[1], p[2], p[4], p[7], p[9] if len(p) > 9 else 0, -p[5] / 2, p[8], p[5], p[3] - p[2], p[6])
 def run(F):
     F = os.path.abspath(F); c = json.load(open(F + '/case.json')); R = json.load(open(F + '/check.json')) if os.path.exists(F + '/check.json') else {}; w, d = c['squares']; W, D = 42 * w, 42 * d; H = R.get('high_with_things', 40); own = [i for i, t in enumerate(c['things']) if not t.get('fixed')]; mid = own[len(own) // 2] if own else -1
     def thing(i, up=0):
