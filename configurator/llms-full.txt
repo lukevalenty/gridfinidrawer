@@ -26,6 +26,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `covered` | Every drawer closes the one below, so nothing spills. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
+| `stands` | `table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and, for a stack or with children around, tie it to the wall. | table |
 | `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with its free height: `340x430x80mm`). Then the page shows it at its true size. Ask for the sizes, never guess them. | a cabinet is made |
 | `own drawer_space` | Where the space beside the bins of that drawer is, if it is 20 mm or more: `right front`, `left front`, `right back` or `left back`. |  |
 | `bins` | The bins in that drawer: `cutlery,12 AA batteries,bin 2x3=Keys,fill`. (For a cabinet, write them with each drawer.) | none |
@@ -146,6 +147,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `foot_dimples` | Dimples in the top for stacking | yes, no | yes | The feet of a cabinet on top sit in them. |
 | `stack_any` | Stacks on any cabinet of its size | yes, no | no | Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn't match tops and bottoms printed before. Only matters from a width of 4. |
 | `bottom_edge_closed` | Closed front edge | yes, no | no | For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can't stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”. |
+| `floor_base` | Where it stands | `none` (table or shelf), `low` (floor, low base (40 mm)), `high` (floor, high base (60 mm)) | `none` | On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one. |
 
 ### Joining cabinets side by side
 

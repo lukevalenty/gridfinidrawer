@@ -23,6 +23,7 @@ node tests/plain_test.js
 node tests/short_links.js
 node tests/report_test.js
 node tests/feet_test.js
+node tests/base_test.js
 node tests/copy_test.js
 node tests/order_test.js
 # several cabinets: what fits, and that no part is lost in a print plan

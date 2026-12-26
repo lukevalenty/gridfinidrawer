@@ -47,6 +47,7 @@ const FEATURES = {
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
   bins: { name: 'Bins for household things', status: 'experimental', why: NOTE, used: d => d.get('only_bins') ? (d.get('own_drawer_things') || []).length > 0 : d.drawers.some(x => x.things.length && x.bottom === 'gridfinity') },
   bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
+  floor_base: { name: 'Floor base', status: 'experimental', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },
   join: { name: 'Keys to join cabinets', status: 'experimental', why: NOTE, used: d => !!d.join },
   metal_pin: { name: 'Screw, rod or filament as the hinge pin of the carry handle', status: 'experimental', why: 'Only the printed pin has been tested.', used: d => !!d.get('carry_handle') && d.get('carry_handle_pin') !== 'printed dowel' },
 };
@@ -88,6 +89,7 @@ api.extra = (p, box, note, on) => {
 };
 // Extras tab: the kinds of feet
 api.back = on => { badge($('h-backcode').parentElement, is('back_code')); if (on && is('back_code')) $('backcodenote').textContent += ' ' + NOTE; };
+api.floor = (button, on) => { badge(button, is('floor_base')); if (on && is('floor_base')) $('standnote').textContent += ' ' + NOTE; };
 api.stack = on => { badge($('stackbox').querySelector('.t'), is('stack_any')); if (on && is('stack_any')) $('stacknote').textContent += ' ' + NOTE; };
 api.feet = (buttons, now) => { const F = { solid: 'solid_feet', push_in: 'push_feet' }; for (const b of buttons) badge(b, !!F[b.dataset.v] && is(F[b.dataset.v])); if (is(F[now] || '')) $('feetnote').textContent += ' ' + NOTE; };
 // everywhere: the one note that lists them all, before printing and on the instructions
