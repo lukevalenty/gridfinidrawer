@@ -36,7 +36,7 @@ const SECTIONS = [
   ['cab', 'size', 'Size and drawers', () => [mine.newer, up('s-width', '.nums'), ...holder('sizewhy', 'fitnote', 'fitprinter'), mine.addcab, ...holder('addwhy'), up('closed', '.fact'), up('shelf', '.fact'), $('shelfnote')], true, () => G.closedSize().map(Math.round).join(' × ') + ' mm', () => !V('only_bins')],
   ['own', 'ownsize', 'Your drawer inside', () => holder('ownsize'), true],
   ['own', 'ownbins', 'Bins', () => [], true],
-  ['cab', 'every', 'What the drawers share', () => [mine.every], false, () => { const S = Shared.drawers(G.drawers(), G.state.paint, G.state.bed, { drawer_slides: V('drawer_slides'), handle_style: V('handle_style') }), n = new Set(Object.values(S).flatMap(s => s.odd)).size; return n ? { of: 'odd' + n, dots: [make('i', 'odd'), `${n} different`] } : Object.values(S).every(s => s.ks.length < 2 || s.some) && new Set(G.drawers().map(d => d.v)).size === 1 ? 'All alike' : ''; }, () => G.drawers().length > 1],
+  ['cab', 'every', 'What the drawers share', () => [mine.every], false, () => { const S = Shared.drawers(G.drawers(), G.state.paint, G.state.bed, { drawer_slides: V('drawer_slides'), handle_style: V('handle_style'), label_holder: V('label_holder') }), n = new Set(Object.values(S).flatMap(s => s.odd)).size; return n ? { of: 'odd' + n, dots: [make('i', 'odd'), `${n} different`] } : Object.values(S).every(s => s.ks.length < 2 || s.some) && new Set(G.drawers().map(d => d.v)).size === 1 ? 'All alike' : ''; }, () => G.drawers().length > 1],
   ['cab', 'extras', 'Lock, handle on top and more', () => [...holder('use', 'usecards', 'usenote', 'extras', 'xjoin')], false, () => [V('carry_handle') && 'Carry handle', V('drawer_lock') !== 'none' && 'Lock', V('covered_drawers') && 'Covers'].filter(Boolean).join(', ') || 'None'],
   ['cab', 'colors', 'Colors', () => [...holder('themes', 'swatches', 'cwarn', 'swapnote', 'frontsbox', 'g-pieces'), make('h3', '', 'You need these filaments'), ...holder('shop1', 'jointnote')], false, () => inUse()],
   ['cab', 'load', 'How heavy are the things?', () => holder('load', 'loadcards', 'loadnote', 'strain0'), false, () => ({ light: 'Craft supplies', medium: 'Small tools', heavy: 'Screws and bolts', very_heavy: 'Solid metal' })[G.state.load]],
@@ -45,7 +45,7 @@ const SECTIONS = [
   ['cab', 'others', 'The other cabinets', () => [mine.others], false, null, () => Project.now.cols.flat().length > 1],
   ['drawer', 'base', 'Height, sliders, handle and color', () => [base], true, null, null, true],
   ['drawer', 'inside', 'What goes inside', () => [inside, plan], true, () => insideNow()],
-  ['drawer', 'more', 'More about how it slides', () => [extra], false],
+  ['drawer', 'more', 'Label and more', () => [extra], false],
   ['bin', 'above', 'Where it stands', () => [mine.binhint], true, null, null, true],
   ['bin', 'ask', 'This bin', () => [mine.binsize, ask], true, null, () => !sel.is],
   ['bin', 'many', 'These bins', () => [mine.binmany], true, null, () => !!sel.is],
@@ -61,7 +61,7 @@ function build() {
   }
   secs.length = 0; mine.addcab = mine.addcab || make('div', 'it-group');
   if (!wideNow) { for (const s of SECTIONS) { const el = $(`sec-${s[0]}-${s[1]}`), own = s[0] === 'project' && s[1] !== 'printer'; el.hidden = true; if (own) { el.querySelector('.secin').append(...s[3]()); secs.push({ who: s[0], key: s[1], el, say: s[5], when: s[6] }); } } return; }
-  for (const [to, l] of [[base, ['row-height', 'row-slides', 'row-pull', 'row-colors']], [inside, ['h-bottom', 'bkinds', 'lanekinds', 'thinner', 'keysbox', 'comps', 'bottomnote']], [extra, ['strain1', 'slidenote', 'thinpullnote', 'buildbox', 'stopbox', 'thinstopbox', 'firmbox', 'xpdrawers']]]) for (const e of l) lend($(e), to);
+  for (const [to, l] of [[base, ['row-height', 'row-slides', 'row-pull', 'row-colors']], [inside, ['h-bottom', 'bkinds', 'lanekinds', 'thinner', 'keysbox', 'comps', 'bottomnote']], [extra, ['row-label', 'row-words', 'strain1', 'slidenote', 'thinpullnote', 'buildbox', 'stopbox', 'thinstopbox', 'firmbox', 'xpdrawers']]]) for (const e of l) lend($(e), to);
   for (const e of ['binsay', 'binplan', 'binsel', 'binodd', 'binwrong']) lend($(e), plan); lend($('binadd').parentNode, plan); for (const e of ['binfixbox', 'binclear']) lend($(e), plan);
   for (const s of SECTIONS) { const el = $(`sec-${s[0]}-${s[1]}`), into = el.querySelector('.secin'); for (const e of s[3]()) if (moved.some(m => m[0] === e) || !e.isConnected || !into.contains(e)) { if (e.isConnected && !pane.contains(e)) lend(e, into); else into.append(e); } secs.push({ who: s[0], key: s[1], el, say: s[5], when: s[6] }); }
   mine.addcab.replaceChildren(); for (const id of ['adddrawer', 'addthin', 'samesize']) lend($(id), mine.addcab);

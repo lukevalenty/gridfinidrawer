@@ -186,6 +186,7 @@ const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabine
 Units.tag = (unit, body, drawer, s, ink) => unit === 'drawer_floor' && body === 3 ? s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece' ? Drawers.frontTag(drawer, 3) : standing(s.drawers[drawer]) ? 'f2f491' : 'f2f490'
   : unit === 'bin' && body === 1 && ink && s.bin_label_style !== 'click' ? 'ink:' + ink
   : unit === 'drawer_face' || (unit === 'drawer_floor' && (s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece')) ? Drawers.frontTag(drawer, body)
+  : unit === 'labels' ? Drawers.labelTag(drawer, body)
   : unit === 'drawer_floor' && body === 0 && standing(s.drawers[drawer]) ? '4a5fc7'
   : unit === 'base_feet' ? s.feet && s.feet_style !== 'solid' ? '2c2c2c' : '3a3d46'
   : unit === 'bin' && body ? s.bin_label_style === 'click' ? ['', 'f2f2ee', '1b1b1d'][body] : '1b1b20'

@@ -302,6 +302,14 @@ const PLACES = [
   'piece.drawer_body.body', 'piece.drawer_body.use', 'use.drawer',            // simple drawers in one or two pieces
   'body.bins', 'text.bins', 'piece.bins.body', 'piece.bins.text',      // bins
   'piece.floor_base.body',
+  // the label of a single drawer
+  'piece.labels_0.body', 'piece.labels_0.text', 'piece.labels_1.body', 'piece.labels_1.text', 'piece.labels_2.body', 'piece.labels_2.text', 'piece.labels_3.body', 'piece.labels_3.text',
+  'piece.labels_4.body', 'piece.labels_4.text', 'piece.labels_5.body', 'piece.labels_5.text', 'piece.labels_6.body', 'piece.labels_6.text', 'piece.labels_7.body', 'piece.labels_7.text',
+  'piece.labels_8.body', 'piece.labels_8.text', 'piece.labels_9.body', 'piece.labels_9.text', 'piece.labels_10.body', 'piece.labels_10.text', 'piece.labels_11.body', 'piece.labels_11.text',
+  'piece.labels_12.body', 'piece.labels_12.text', 'piece.labels_13.body', 'piece.labels_13.text', 'piece.labels_14.body', 'piece.labels_14.text', 'piece.labels_15.body', 'piece.labels_15.text',
+  'piece.labels_16.body', 'piece.labels_16.text', 'piece.labels_17.body', 'piece.labels_17.text', 'piece.labels_18.body', 'piece.labels_18.text', 'piece.labels_19.body', 'piece.labels_19.text',
+  'piece.labels_20.body', 'piece.labels_20.text', 'piece.labels_21.body', 'piece.labels_21.text', 'piece.labels_22.body', 'piece.labels_22.text', 'piece.labels_23.body', 'piece.labels_23.text',
+  'piece.labels_24.body', 'piece.labels_24.text', 'piece.labels_25.body', 'piece.labels_25.text', 'piece.labels_26.body', 'piece.labels_26.text', 'piece.labels_27.body', 'piece.labels_27.text',
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(

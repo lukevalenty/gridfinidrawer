@@ -182,8 +182,8 @@ function moveDrawers(a, ks, b, at, leave) {
   const other = sizeOf(A).join() !== [w, d].join(), N = D.map(x => ({ ...x, layout: other ? [] : x.layout })); let L = [...LB.slice(0, at), ...N, ...LB.slice(at)], from = [...LB.map((_, k) => k).slice(0, at), ...N.map(() => undefined), ...LB.map((_, k) => k).slice(at)], mark = L.map((_, k) => k >= at && k < at + N.length ? k - at : -1);
   const o = Drawers.order(L); L = o.map(k => L[k]); from = o.map(k => from[k]); mark = o.map(k => mark[k]);
   const thin = Drawers.thin(L), NE = Drawers.NEEDS; if (thin && (d < NE.depth || w < NE.width || w > NE.most)) return no(`Thin drawers need a cabinet with a depth of ${NE.depth} or more and a width of ${NE.width} to ${NE.most}.`);
-  const pa = item(a).state.paint || {}, colors = ks.map(k => (pa.piece || {})[Paint.front(k)]);
-  let sb = withL(item(b), L, from, n => { const q = { ...(n.state.paint.piece || {}) }; mark.forEach((m, k) => { if (m >= 0 && colors[m]) q[Paint.front(k)] = colors[m]; }); n.state = { ...n.state, paint: { ...n.state.paint, piece: q } }; if (thin) n.state = S.withParams(n, { covered_drawers: true }).state; });
+  const pa = item(a).state.paint || {}, colors = ks.map(k => [Paint.front, Paint.label].map(of => (pa.piece || {})[of(k)]));
+  let sb = withL(item(b), L, from, n => { const q = { ...(n.state.paint.piece || {}) }; mark.forEach((m, k) => { if (m >= 0) [Paint.front, Paint.label].forEach((of, i) => { if (colors[m][i]) q[of(k)] = colors[m][i]; }); }); n.state = { ...n.state, paint: { ...n.state.paint, piece: q } }; if (thin) n.state = S.withParams(n, { covered_drawers: true }).state; });
   const f = S.facts({ state: sb }); if (!f || !Rules.prints(f.get, f.st.bed)) return no(`${call(b)} would be too tall for your printer with it.`);
   const rest = LA.filter((_, k) => !ks.includes(k)), sa = leave ? null : withL(item(a), rest, LA.map((_, k) => k).filter(k => !ks.includes(k))), to = mark.indexOf(0), name = D[0].text || (ks.length > 1 ? `${ks.length} drawers` : 'The drawer');
   change(q => { if (sa) item(a, q).state = sa; item(b, q).state = sb; q.active = b; }, `${name} ${ks.length > 1 ? 'are' : 'is'} in ${call(b)} now.`); return to;

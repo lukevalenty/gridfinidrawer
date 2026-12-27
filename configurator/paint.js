@@ -2,7 +2,7 @@
 // The model gives every piece its own slightly different color (gridfinidrawer.scad: pc, pt); from it the page knows which piece it is drawing.
 // body: the piece; text: the names on it (and the words on a label); use: the symbols for everyday use, on the slider levers and by the lock.
 // paint = { body: {group: code}, text: {all: code, group: code}, use: {all: code, group: code}, piece: {key: {body, text, use}} }: only what the user changed; code: a Bambu Lab
-// product code or another maker's filament (filaments.js). Drawer fronts: 'drawer_face' is all of them, 'drawer_face_0' the bottom drawer's, 'drawer_face_1' the next one's ...
+// product code or another maker's filament (filaments.js). Drawer fronts: 'drawer_face' is all of them, 'drawer_face_0' the bottom drawer's, 'drawer_face_1' the next one's ... Their labels: 'labels', 'labels_0' ...
 // A piece takes its own filament, else (a front) that of all fronts, else its group's; its text its own, its group's, the default text color,
 // its symbols their own, their group's, the default for symbols, or whatever its text has; black or white where that would not stick (another family) or not show. filament() decides, for everybody.
 (function (root) {
@@ -38,9 +38,10 @@ const PIECES = [
   P('lock_bar', 'lock_bar', 'Lock bar', 'c0392b', undefined, 'f2f2eb'), P('lock_portal', 'lock_portal', 'Lock frame', 'e2b13c'),
   P('feet', 'feet', 'Feet', '2c2c2c'), P('joining', 'joining', 'Joining keys', 'e0a030'), P('bins', 'bins', 'Bins', 'd9d4c9', '1b1b20'),
 ];
-const { MOST: FRONTS, frontTag } = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;         // the most drawers a cabinet has
+const { MOST: FRONTS, frontTag, labelTag } = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;         // the most drawers a cabinet has
 for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('drawer_face_' + n, 'drawer', `Front Drawer ${n + 1}`, frontTag(n, 0), frontTag(n, 1), frontTag(n, 2)), of: 'drawer_face', n });
-const front = n => 'drawer_face_' + n;
+for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('labels_' + n, 'label', `Drawer Label ${n + 1}`, labelTag(n, 0), labelTag(n, 1)), of: 'labels', n });
+const front = n => 'drawer_face_' + n, label = n => 'labels_' + n;
 const piece = k => PIECES.find(p => p.k === k), group = k => GROUPS.find(g => g.k === k);
 const familyTypes = (bed, fam) => F.typesFor(bed, fam === 'TPU').filter(t => t.family === fam).map(t => t.id);
 const typeName = id => F.type(id).name;
@@ -91,8 +92,8 @@ const ofHex = hex => HEX.get(hex) || (String(hex).startsWith('ink:') ? { k: 'bin
 function ofPart(part, own) {            // own: the drawer front it is, when fronts differ
   if (part === 'lock_top_marks') return { k: 'cabinet_top', what: 'use' };
   if (part === 'lock_bar_marks') return { k: 'lock_bar', what: 'use' };
-  if (part === 'labels_text') return { k: 'labels', what: 'text' };
-  if (part === 'labels_plate') return { k: 'labels', what: 'body' };
+  if (part === 'labels_text') return { k: own || 'labels', what: 'text' };
+  if (part === 'labels_plate') return { k: own || 'labels', what: 'body' };
   if (part === 'base_foot' || part === 'base_shim') return { k: 'floor_base', what: 'body' };
   if (part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
   if (/^bin(_|$)/.test(part)) return { k: /labels/.test(part) ? 'labels' : 'bins', what: /_(words|text)$/.test(part) ? part === 'bin_words' && /^ink:/.test(own || '') ? 'text:' + own.slice(4) : 'text' : 'body' };
@@ -102,11 +103,13 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (!piece(k)) throw new Error(`No color is set for part ${part}`);
   return { k: own || k, what: !w ? 'body' : w[1] === 'lever' ? 'use' : 'text' };
 }
-// a drawer was taken out or put in: every front keeps its color. from: for each drawer now, which one it was (undefined: a new one)
+// a drawer was taken out or put in: every front and label keeps its color. from: for each drawer now, which one it was (undefined: a new one)
 function moveFronts(paint, from) {
   const o = { ...paint, piece: { ...paint.piece } };
-  for (let n = 0; n < FRONTS; n++) delete o.piece[front(n)];
-  from.forEach((was, n) => { const q = was === undefined ? null : (paint.piece || {})[front(was)]; if (q) o.piece[front(n)] = q; });
+  for (const of of [front, label]) {
+    for (let n = 0; n < FRONTS; n++) delete o.piece[of(n)];
+    from.forEach((was, n) => { const q = was === undefined ? null : (paint.piece || {})[of(was)]; if (q) o.piece[of(n)] = q; });
+  }
   return o;
 }
 // drawers whose fronts print alike: [[0, 2], [1]]; ks: the drawers to sort
@@ -149,6 +152,6 @@ function clean(p, bed, gone = {}) {      // gone: { code: { hex, family } }, for
 }
 // whether the slider levers have a color of their own (lv_ink in the model); get(name): a setting's value
 const leverInk = get => get('lever_marks') === 'color' || ((get('lever_marks') || 'follow') === 'follow' && get('joint_marks') === 'color' && !!get('assembly_marks'));
-const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, front, moveFronts, sameFronts, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, typeName, ofHex, ofPart, contrast, migrate, clean };
+const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, front, label, moveFronts, sameFronts, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, typeName, ofHex, ofPart, contrast, migrate, clean };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Paint = api;
 })(typeof self !== 'undefined' ? self : this);

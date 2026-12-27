@@ -44,7 +44,7 @@ for (const s of SETS) {
 const own = c => c.get ? c.get() : c.scope === 'all' ? G.slot('group', 'all', c.what) : G.slot(c.scope, c.k, c.what);
 const onto = k => { const q = G.shownPieces().get(k); return q && !q.body && q.on; };      // (words on bins that are part of a drawer: which piece they are on)
 const now = c => c.get ? Paint.filament(G.state.paint, 'bins', own(c) ? 'text:' + own(c) : 'text', bed()) : c.k === 'bins' && c.what === 'text' && (c.on || onto('bins')) ? Paint.filament(G.state.paint, c.on || onto('bins'), 'words', bed()) : c.scope === 'all' ? own(c) || G.state.paint.text.all || Filaments.start(Paint.TEXT, bed()) : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
-const word = c => c.scope === 'piece' && Paint.piece(c.k).of ? 'part name' : 'text';      // (what stands on a drawer front)
+const word = c => c.scope === 'piece' && Paint.piece(c.k).of === 'drawer_face' ? 'part name' : 'text';      // (what stands on a drawer front)
 const slotOf = c => c.scope === 'all' ? ['group', 'all', c.what] : [c.scope, c.k, c.what];
 let shown = [];                          // [{b: button, c: choice}]
 function swatch(c) {
@@ -84,7 +84,7 @@ function build() {
   table.append(head(), ...groups.map(g => row('group', g.k, g.name, text(has(g)), has(g).some(p => (seen.get(p.k) || {}).body)))); $('swatches').append(table);
   const marked = [['slider', 'Slider levers'], ['drawer', 'Drawer levers'], ['cabinet', 'Lock symbols'], ['lock_bar', 'Lock symbols']].filter(([g]) => Paint.PIECES.some(p => p.g === g && (seen.get(p.k) || {}).use));
   if (marked.length) $('swatches').append(lead('use', $('h-useink').textContent, names ? 'For everyday use. Same as the part names until you pick a color.' : 'Unless you pick another below.'), ...(marked.length > 1 ? marked.map(([g, n]) => useRow('group', g, n)) : []));
-  const fronts = n > 1 ? Paint.PIECES.filter(p => p.of && p.n < n && seen.has(p.k)).reverse() : [];      // the top drawer first, as in the cabinet
+  const fronts = n > 1 ? Paint.PIECES.filter(p => p.of === 'drawer_face' && p.n < n && seen.has(p.k)).reverse() : [];      // the top drawer first, as in the cabinet
   $('fronts').append(...fronts.map(p => row('piece', p.k, G.drawerName(p.n), !!seen.get(p.k).text))); $('frontsbox').hidden = !fronts.length;
   const inside = fronts.some(p => seen.get(p.k).text); $('fronts').classList.toggle('bare', !inside);
   $('frontsnote').textContent = [inside ? 'The part name is on the inside of the front.' : '', words ? 'The labels have their color above, under Drawer labels.' : ''].filter(Boolean).join(' ');
@@ -103,7 +103,7 @@ function sync() {
   // a text color that was picked but cannot be used somewhere
   const seen = G.shownPieces(), P = G.state.paint, off = new Set();
   for (const [k, q] of seen) for (const w of ['text', 'use']) {
-    if (!q[w] || (k === 'drawer_face' && seen.has('drawer_face_0'))) continue;
+    if (!q[w] || ['drawer_face', 'labels'].includes(k) && seen.has(k + '_0')) continue;
     const p = Paint.piece(k), of = x => (P.piece[k] || {})[x] || (p.of && (P.piece[p.of] || {})[x]), U = P.use || {}, want = (w === 'use' && (of(w) || U[p.g] || U.all)) || of('text') || P.text[p.g] || P.text.all;
     if (want && want !== Paint.filament(P, k, w, bed()) && Filaments.has(bed(), Filaments.get(want).type)) off.add(Paint.group(p.g).name);
   }

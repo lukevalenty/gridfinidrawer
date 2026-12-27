@@ -226,7 +226,7 @@ function pieces(d, kit) {
   const drw = (n, k) => { const j = d.from(n, k); return j < 0 ? null : make(`${n}@${j}`, n === 'drawer_face' || d.ready(d.list[k]) ? root.Paint.front(k) : n, lift(k, j)); };
   const o = {
     make, moved, cab, floor: k => drw('drawer_floor', k) || drw('drawer_body', k), side: (s, k) => drw('drawer_side_' + s, k), back: k => drw('drawer_back', k), face: k => drw('drawer_face', k),
-    handle: k => has(`handle@${k}`) ? make(`handle@${k}`, 'handles') : null, label: k => has(`label@${k}`) ? make(`label@${k}`, 'labels') : null,
+    handle: k => has(`handle@${k}`) ? make(`handle@${k}`, 'handles') : null, label: k => has(`label@${k}`) ? make(`label@${k}`, root.Paint.label(k)) : null,
     slider: (s, k) => { const j = d.from('slider_' + s, k); return j < 0 ? null : make(`slider_${s}@${j}`, 'slider_' + s, lift(k, j)); }, pressed: s => has(`slider_${s}_pressed@${d.demo}`) ? make(`slider_${s}_pressed@${d.demo}`, 'slider_' + s) : o.slider(s, d.demo),
     feet: many('foot').map(i => make(i, 'feet')), printed: d.value('feet') && d.value('feet_style') === 'printed',
     base: many('base_foot').map(i => make(i, d.value('feet_style') === 'solid' ? 'floor_base' : 'feet')),
@@ -332,9 +332,9 @@ function steps(d, kit) {
   const labels = ks.map(k => Q.label(k));
   if (labels[0]) {
     const kl = d.last(x => x.type !== 'thin'), kd = kl < 0 ? top : kl, bare = bareOf(kd), reach = kl < 0 ? P.faceT + 22 : P.faceT;       // (a thin drawer has its label on its pull)
-    const groups = []; mk.slice().reverse().forEach(k => { const g = groups.find(x => d.words[x.k] === d.words[k]); if (g) g.n++; else groups.push({ k, n: 1 }); });
-    const e = idx('labels_plate') < 0 ? 'labels' : 'labels_plate', [lx, lz, lw] = P.label[kd];
-    add({ id: 'labels', title: w ? 'Slide the label down into the front' : 'Slide a label down into each front', times: mk.length > 1 ? mk.length : 0, done: [...bare, Q.handle(kd)].filter(Boolean), move: [go([labels[kd]], [0, 0, 27])], parts: groups.length > 8 ? [{ ...need(e, labels[kd], n), name: 'LABELS' }] : groups.map(g => ({ ...need(e, labels[g.k], g.n) })),      // (many: one picture for all)
+    const apart = d.plan.some(e => e.label !== undefined), groups = []; mk.slice().reverse().forEach(k => { const g = groups.find(x => d.words[x.k] === d.words[k] && !apart); if (g) g.n++; else groups.push({ k, n: 1 }); });
+    const of = (k, n) => { const i = d.plan.findIndex(e => /^labels/.test(e.part) && (e.label ?? k) === k); return i < 0 ? {} : { i, n, show: labels[k] }; }, [lx, lz, lw] = P.label[kd];      // (labels in different colors are a print each)
+    add({ id: 'labels', title: w ? 'Slide the label down into the front' : 'Slide a label down into each front', times: mk.length > 1 ? mk.length : 0, done: [...bare, Q.handle(kd)].filter(Boolean), move: [go([labels[kd]], [0, 0, 27])], parts: groups.length > 8 ? [{ ...of(kd, n), name: 'LABELS' }] : groups.map(g => of(g.k, g.n)),      // (many: one picture for all)
       cam: [26, 24], frame: { at: [lx, -reach, lz + 9], span: far(lw, 2.1, 112, 160), cam: [26, 24] } });
   }
   const inside = P.gd + P.backT, stairs = k => 0.62 + 0.4 * (n - 1 - k) / Math.max(1, n - 1);        // the lower drawers further out, so that one sees into all of them

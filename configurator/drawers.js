@@ -142,6 +142,8 @@ function instead(o, get) {
   const lane = ['pencils', 'thin_markers', 'pens', 'markers'].find(k => o.d <= Bottoms.LANES[k].d); if (!lane) return null;
   const holds = lanes({ type: 'thin', lane, slides: 'simple', stop: !!get('one_layer_stop') }, W); return holds < o.count ? null : { lane, holds, h: THIN[lane].h, covers: !get('covered_drawers') };
 }
-const api = { frontTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, least, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+// the same for the label of drawer n: 0 the label, 1 the words on it
+const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '0');
+const api = { frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, least, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

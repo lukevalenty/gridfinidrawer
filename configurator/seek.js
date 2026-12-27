@@ -29,6 +29,7 @@ const SETTINGS = [
   ['Rounded edges', 'round smooth edge corners soft', 'cab', 'extras', extra('safe_edges')],
   ['Room for stackable bins', 'stacking rim lip gridfinity higher taller', 'cab', 'extras', extra('bin_stacking_lip')],
   ['Name on the label', 'label name text word write rename title', 'drawer', '', id('it-name')],
+  ['Color of a label', 'label color colour words text tag sign drawer', 'drawer', 'more', id('row-label')],
   ['Height of a drawer', 'height tall high low lower higher taller size mm', 'drawer', 'base', id('row-height')],
   ['What goes inside a drawer', 'bottom floor squares gridfinity flat open lanes pencils pens markers dividers compartments sections inside bins', 'drawer', 'inside'],
   ['Handle of a drawer', 'handle pull fold flip grip knob none', 'drawer', 'base', id('row-pull')],
