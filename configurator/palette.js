@@ -116,9 +116,9 @@ function tap(e) {
     giveKind(K, c, h.id, l.length > 1 && just ? [[`Only ${just}`, () => { change([h.id], J => ({ paint: solve({ ...J, paint: was }, new Map([[`${o.k}|body`, c]])).paint })); UI.tell(`${cap(just.replace('this side', p.name.toLowerCase().replace(' cabinet', ' side')).replace(/^(left|right) side/, 'the $1 side').replace('left ones', 'left sliders').replace('right ones', 'right sliders'))}${where(h.id)} ${g === 'slider' ? 'are' : 'is'} ${F(c).name} now.`, true); }]] : []); }
   return true;
 }
-// nothing in the hand: the row of its color, and a drawer opens, so that one can reach the inside
+// nothing in the hand: the row of its color, and a drawer opens, so that one can reach the inside. Once more: it is shut again
 function look(h, o) {
-  if (!h) return; quiet = true; try { const s = h.k !== undefined ? { type: 'drawer', id: h.id, k: h.k } : { type: 'cab', id: h.id }, w = Workspace.sel; if (s.type === 'drawer' && w.type === 'drawer' && w.id === s.id && w.k === s.k) Stage.press(); else Workspace.select(s, { quiet: true, stayPage: true }); } finally { quiet = false; } draw();
+  if (!h) return; quiet = true; try { const s = h.k !== undefined ? { type: 'drawer', id: h.id, k: h.k } : { type: 'cab', id: h.id }, w = Workspace.sel; if (s.type === 'drawer' && w.type === 'drawer' && w.id === s.id && w.k === s.k && Stage.out > 0) Workspace.select({ type: 'cab', id: s.id }, { quiet: true, stayPage: true }); else Workspace.select(s, { quiet: true, stayPage: true }); } finally { quiet = false; } draw();
   const I = info(h.id), r = o && box.querySelector(`[data-c="${has(I.paint, { k: o.k, what: o.what }, I.bed)}"]`); if (r) { r.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); r.classList.remove('foundit'); void r.offsetWidth; r.classList.add('foundit'); }
 }
 function over(e) { if (!on) return false; const h = trying ? null : Stage.hit(e.clientX, e.clientY); canvas.style.cursor = !h ? '' : brush ? `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><circle cx="14" cy="14" r="11" fill="${F(brush).hex}" stroke="#fff" stroke-width="3"/><circle cx="14" cy="14" r="13" fill="none" stroke="#000" stroke-opacity=".5"/></svg>`)}") 14 14, crosshair` : 'pointer'; return true; }

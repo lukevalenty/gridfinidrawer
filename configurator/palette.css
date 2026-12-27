@@ -1,6 +1,6 @@
 /* Colors, color first (palette.js): the panel in place of the settings, the pill over the picture and the button that opens it */
 body.palette-on :is(#panes,#pagebar,#foot,#fitchange,#colorsgo,#lone){display:none!important}
-#palette{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 16px 32px}
+#palette{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:64px 0 8px;padding:0 16px 32px}
 .pal-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -16px;padding:10px 16px 8px;background:var(--panel)}
 .pal-top h2{margin:0;font-size:22px}.pal-top h2:focus{outline:none}.pal-at{flex:1;min-width:0;color:var(--mute);font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #palette h3{margin:20px 0 8px;font-size:15.5px}
