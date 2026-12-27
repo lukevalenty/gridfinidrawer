@@ -650,7 +650,7 @@ const ELSEWHERE = [      // [tab, what is there, the words people look for]
   ['Print', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c prusa creality ender snapmaker anycubic elegoo qidi flashforge sovol voron other brand slicer'],
   ['Colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme brand spool prusament polymaker esun sunlu overture'],
   ['Extras', 'The lock, the carry handle, covers, feet and a base for the floor.', 'floor base kickboard toe kick plinth lock padlock carry handle cover lid rounded feet foot join connect stack'],
-  ['Print', 'The print file, one drawer or single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
+  ['Print', 'One drawer at a time, everything at once, single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
   ['Extras', 'The names and symbols on the parts, and the code on the back.', 'names marks symbols engraved qr code back address letters'],
   ['Print', 'How to put it together.', 'instruction manual assembly assemble build step pdf'],
 ];

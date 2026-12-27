@@ -1,5 +1,6 @@
 // "How to put it together": the viewer. One step on a screen, Back and Next, a short looping movement, free turning; the PDF is made from here too.
 //   InstructionsView.open()   builds the pictures of the design on the page and shows them
+//   InstructionsView.open({ design(), title, file, link })   the same for a part of a design, or another one: design() gives what Instructions.design or .only gives (stepplan.js)
 (function (root) {
 'use strict';
 const G = root.gfd, I = root.Instructions, DR = root.InstructionsDraw, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -15,15 +16,17 @@ document.body.append(box);
 let d, kit, plan, pic, at = 0, run = 0, frame = 0, L = null, base = null, view = null, home = null, t0 = 0, moving = false, slow = 0, lastFrame = 0, stamps = null, making = false;
 const canvas = $('ht-canvas'), g = canvas.getContext('2d'), screens = () => 1 + plan.steps.length, step = () => plan.steps[at - 1];
 
-async function open() {
+let how = null;                        // what open() was asked to show; null: the design on the page
+async function open(what) {
+  if (what !== 'again') how = what && what.design ? what : null;
   if (!box.open) box.showModal(); root.LinkModel.load();
-  const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = G.state.name || 'How to put it together';
+  const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = how ? how.title : G.state.name || 'How to put it together';
   for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again', 'ht-report']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;
   try {
     await new Promise(r => setTimeout(r, 30));
     while (G.engine === 'loading') { await new Promise(r => setTimeout(r, 100)); if (mine !== run || !box.open) return; }      // (a link can get here before the page has loaded everything)
-    d = I.design(G); const k = await I.build(d, (n, all) => { if (mine === run) $('ht-bar').value = n / all; });
+    d = how ? how.design() : I.design(G); const k = await I.build(d, (n, all) => { if (mine === run) $('ht-bar').value = n / all; });
     if (mine !== run || !box.open) return;
     kit = k; plan = I.steps(d, kit); at = 0; if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
@@ -40,7 +43,7 @@ function inWords() {
   el.textContent = ''; add('p', 'This browser cannot draw the pictures, so here are the steps in words. Open this page in another browser to see them.');
   add('h3', 'You need'); add('p', list(plan.inventory) + '.' + (plan.tools ? '' : ' No tools needed.')); add('h3', 'Steps'); const ol = add('ol', '');
   for (const s of plan.steps) add('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ` Parts: ${list(s.parts)}.` : ''}`, ol);
-  const tip = I.tip(d.n); if (tip) add('p', tip);
+  const tip = I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n); if (tip) add('p', tip);
   const x = root.Experimental.text(); if (x) { const p = add('p', `${x.lead} ${x.names.join('; ')}. ${x.tail}`); p.className = 'ht-xp'; el.prepend(p); }
   box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
 }
@@ -69,7 +72,7 @@ function show(n) {
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
   $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; $('ht-back').disabled = at === 0; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : 'Start';
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
-  const tip = last ? I.tip(d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
+  const tip = last ? I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
   const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
   if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)
@@ -126,7 +129,7 @@ function zoom(f) { view.px = clamp(view.px * f, home.px * 0.6, home.px * 6); red
 let swipe = null; $('ht-parts').addEventListener('touchstart', e => { swipe = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY, performance.now()] : null; }, { passive: true });
 $('ht-parts').addEventListener('touchend', e => { if (!swipe) return; const c = e.changedTouches[0], dx = c.clientX - swipe[0], dy = c.clientY - swipe[1]; if (performance.now() - swipe[2] < 320 && dx < -45 && Math.abs(dx) > 1.7 * Math.abs(dy)) next(); }, { passive: true });
 
-$('ht-next').addEventListener('click', next); $('ht-back').addEventListener('click', back); $('ht-close').addEventListener('click', () => box.close()); $('ht-again').addEventListener('click', open);
+$('ht-next').addEventListener('click', next); $('ht-back').addEventListener('click', back); $('ht-close').addEventListener('click', () => box.close()); $('ht-again').addEventListener('click', () => open('again'));
 // (on the document: with nothing in the viewer in use, the keys go to the page behind it)
 document.addEventListener('keydown', e => {
   if (!box.open || !plan || !pic || e.metaKey || e.ctrlKey || e.altKey || !box.contains(e.target) && e.target !== document.body) return; e.stopPropagation(); if (!$('ht-paper').hidden) return; const k = e.key;
@@ -145,9 +148,9 @@ async function savePdf(size) {
   try {
     tell('One moment…'); if (H.files === undefined) await Promise.race([H.filesKnown, new Promise(r => setTimeout(r, 8000))]);
     if (!H.files) { tell('This device cannot save files from this page. You can follow the steps right here.'); return; }
-    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, paper: size, link: root.Designs.stepsLink(), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
+    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, paper: size, link: how ? how.link || '' : root.Designs.stepsLink(), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
     root.gfdInstructions = { blob, ms: performance.now() - t };
-    const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}_instructions.pdf`; await H.files.save({ filename: name, data: blob }); tell(`Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB). Open it to print it.`);
+    const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}${how ? '_' + how.file : ''}_instructions.pdf`; await H.files.save({ filename: name, data: blob }); tell(`Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB). Open it to print it.`);
   } catch (e) { if (mine === run) { console.error(e); tell('The PDF could not be saved. Try again.'); } }
   finally { making = false; bar.hidden = true; bs.forEach(b => { b.disabled = false; }); $('ht-pdf').disabled = $('ht-next').disabled = false; if (mine === run) $('ht-back').disabled = at === 0; }
 }
