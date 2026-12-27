@@ -15,8 +15,7 @@ Make a folder outside any repository, for example `my-storage`, with the photos 
 Ask only this, in one message; guess what is obvious and say so:
 1. Which printer? If it is not from Bambu Lab: how big is its bed, in mm? (Write `"250x210"` as the printer. The parts are then planned small enough for it.)
 2. New cabinets, drawers you already have, both, or nothing new, only boxes and shelves you have? For cabinets: where will they stand, and how much space is there (width x depth x height)? For your own drawers: how many, and what is each one for? Then send how to measure them (`storage.mjs measure`): print the cards, lay them in, one photo per drawer, and read the free height on the paper ramp. Numbers they know already are fine too.
-3. Do small children live there?
-4. Anything you use every day, or that must stay exactly as it is?
+3. Anything you use every day, or that must stay exactly as it is?
 
 Existing drawers: read [own-drawers.md](own-drawers.md) now. For a full plan with exact counts, everything comes out once, one drawer at a time.
 
@@ -55,9 +54,9 @@ If `check` says a table is not plain, it cannot search that photo: do one more r
 Write `FOLDER/items.json`. All fields: [references/files.md](files.md).
 
 ```json
-{ "about": { "name": "Workbench", "printer": "P1S", "space": "800 x 300 x 600 mm", "units": "mm", "children": false },
+{ "about": { "name": "Workbench", "printer": "P1S", "space": "800 x 300 x 600 mm", "units": "mm" },
   "items": {
-    "AA battery": { "size": [50.5, 14.5, 14.5], "from": "standard", "source": "IEC LR6", "round": true, "group": "Batteries", "careful": ["battery"] },
+    "AA battery": { "size": [50.5, 14.5, 14.5], "from": "standard", "source": "IEC LR6", "round": true, "group": "Batteries", "hint": ["battery"] },
     "Pliers": { "size": [null, null, 14], "from": "told", "group": "Tools", "use": "often" } } }
 ```
 

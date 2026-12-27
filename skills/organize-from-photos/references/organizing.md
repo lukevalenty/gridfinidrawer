@@ -9,7 +9,7 @@
 The tool puts these into common drawers where that saves plastic, up to four in one, each in its own corner. The drawer says "Tape + Glue", or the name you give if there are more. Groups you do not name there are never mixed. Test: would the person, looking for one of them, open this drawer? The name must say what is in it.
 
 For each group:
-- The name says what is in it, exactly ("Tape measures", not "Tape"; "Screws + Magnets" if magnets are in it; not "Desk", where everything is). It is what a person would write on the drawer: "Screws", "Batteries", "Screwdrivers", "Baking". One or two words, a child understands them. No "Things 2", no "Misc".
+- The name says what is in it, exactly ("Tape measures", not "Tape"; "Screws + Hooks" if hooks are in it; not "Desk", where everything is). It is what a person would write on the drawer: "Screws", "Batteries", "Screwdrivers", "Baking". One or two words, a child understands them. No "Things 2", no "Misc".
 - Everything in it belongs under that name. The test: somebody who has never seen the drawers looks for the tweezers. Which name do they open first?
 - Families stay together: all screwdrivers, screws with their nuts and washers, pens with pens.
 - What nobody can name goes into a group "To sort" of its own, not into the nearest drawer.
@@ -52,7 +52,9 @@ The same for everything with a main size and a second one: sockets by drive, the
 
 **Often used.** Fill in `"use"` for everything: `"often"` or `"rarely"`, nothing for in between. This decides more than any other field. A group too big for one drawer is parted by it, the drawers with daily things come into one cabinet and to the top, and that cabinet is the first step. Heavy ones stay below. They should not be the lowest drawer. If one is, say so and try other groups.
 
-**Coin batteries** (button cells) never get an open bin or rack: a small child can swallow one, and it can burn their throat within two hours. Say so, and leave them in their packs, locked away (`how: "outside"`). **Safety.** `"careful"`: `"sharp"`, `"battery"`, `"coin cell"`, `"magnet"`, `"poison"`, `"child"` (dangerous for small children), `"heavy"`. With `"children": true` the tool puts a drawer with such things as high as it can. Give them a group of their own ("Blades", "Magnets"), or a whole drawer moves up because of one thing. So mark what is really dangerous, not everything; and mark small things to choke on (buttons, dice, beads) all together or not at all. That is no child lock. Coin cells and strong magnets can kill a small child who swallows them: say plainly that they belong in a locked place out of reach. Lithium cells: contacts covered, nothing metal loose beside them.
+**Wishes.** What goes where is for the person to decide. "Keep the scissors up high": `"at": "top"` on that thing, and its drawer comes as high as it can. Give such things a group of their own, or a whole drawer moves up because of one thing. An own drawer that is meant for them gets `"at": "top"` too.
+
+**Hints.** `"hint": ["battery"]`: round batteries stand in a holder from four pieces on. `"hint": ["heavy"]`: heavier than its size says.
 
 **Room to grow.** Already in the plan: a quarter more of everything that comes in fours or more (`"grow"` in %), but never a bin or a drawer only for what may come. Free squares (`"room"`: 15) and free drawers (`"spare"`: 2) only if somebody wants them now: another drawer or cabinet can be printed any time, and all bins move into it as they are. For a hobby that grows, set `"grow": 100` on those things.
 

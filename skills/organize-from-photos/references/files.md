@@ -28,7 +28,6 @@
 | `walls` | instead of `space`, for more than one place: `["2000 x 400 x 1800 mm", "900 x 300 x 2000 mm"]` | one place |
 | `marker` | how wide the black square of the paper markers really is, mm | 84 |
 | `units` | `"mm"` or `"in"` on the page | mm |
-| `children` | `true`: small children live there | false |
 | `width`, `depth` | size of all cabinets in 42 mm squares | the tool chooses |
 | `room` | % of each drawer that stays free | 0: bins may fill it |
 | `grow` | % more of everything that comes in fours or more, where that takes no more than a square | 25 |
@@ -53,7 +52,6 @@ A list. `[{ "name": "Desk, top drawer", "inside": "330 x 420 x 48 mm" }]`. How t
 | `at` | the room or piece of furniture: `"Kitchen"`. A thing with the same `"at"` goes only there | anywhere |
 | `for` | groups that belong here: `["Cutlery"]` | any |
 | `reach` | `"easy"`, `"low"` or `"high"` | not known |
-| `safe` | `true`: small children cannot get to it | false |
 | `hold` | `"mat"` (non-slip mat), `"grid"` (printed) or `"none"` | mat |
 | `mat` | how thick the mat is, mm | 2 |
 | `spare` | where a wide space beside the squares goes: `"left back"` | right front |
@@ -84,7 +82,7 @@ The name must be the same as in `marks.txt` (capitals do not matter).
 | `what` | what it is, one line for the person |
 | `unknown` | `true`: not identified |
 | `label` | short text for the bin |
-| `group`, `use`, `how`, `with`, `careful`, `grams`, `metal`, `grow`, `note` | see organizing.md. `use`: `often`, `sometimes`, `rarely` |
+| `group`, `use`, `how`, `with`, `hint`, `grams`, `metal`, `grow`, `note` | see organizing.md. `use`: `often`, `sometimes`, `rarely` |
 | `beside`, `order` | the family it stands with (`"1/4 inch drive"`) and its place there, a number. Threads (M3, #8-32, 1/4-20) are read from the name |
 | `at` | the room or furniture it has to stay in (`"Kitchen"`), see `own_drawers` |
 | `now` | the place where it is now, one of `places` |
@@ -112,10 +110,10 @@ For things with a brand (all optional; older lists work as before):
 | Field | Meaning |
 |---|---|
 | `maker`, `model`, `codes` | brand; model or part number; barcodes |
-| `size`, `from`, `source`, `round`, `grams`, `metal`, `what`, `careful` | as above, for the whole thing in its box |
+| `size`, `from`, `source`, `round`, `grams`, `metal`, `what`, `hint` | as above, for the whole thing in its box |
 | `package` | size of the packaging it was sold in. Only noted |
 | `pieces` | number of pieces the maker names. `check` compares |
-| `contents` | list of `{ "name", "count", "size", "sizes", "from", "source" }`, and `round`, `grams`, `how`, `with`, `beside`, `order`, `group`, `label`, `grow`, `careful`, `metal`, `bin` where they differ from the set. `size` is one piece (the biggest), `sizes` the names of all: `["8 mm", "10 mm"]`; without `count` there is one of each |
+| `contents` | list of `{ "name", "count", "size", "sizes", "from", "source" }`, and `round`, `grams`, `how`, `with`, `beside`, `order`, `group`, `label`, `grow`, `hint`, `metal`, `bin` where they differ from the set. `size` is one piece (the biggest), `sizes` the names of all: `["8 mm", "10 mm"]`; without `count` there is one of each |
 | `others` | what other pages say: `{ "size", "source", "why" }` |
 | `model_3d` | `{ "file": "models/x.stl", "source", "license" }`. Used after `model FOLDER` checked its scale |
 | `looked_up`, `not_found` | the date; `true` if the search gave nothing |

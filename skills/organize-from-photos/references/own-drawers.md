@@ -33,7 +33,7 @@ A picture of the full drawer is good for ideas (what belongs here, what is used)
 
 ## What the plan does
 
-- The drawers that are there are filled first. Everyday things go where `reach` is `"easy"`, heavy ones not up high, dangerous ones only into drawers with `"safe": true` if small children live there. High things go into high drawers.
+- The drawers that are there are filled first. Everyday things go where `reach` is `"easy"`, heavy ones not up high, things with `"at": "top"` only into drawers that have it too. High things go into high drawers.
 - Bins are the same as for cabinets. A long tool that no bin on this printer can hold, or that would waste a big bin, gets a place between the bins and nothing is printed for it ("no bin" in the output).
 - A drawer in which everything just lies well gets nothing at all. Say so: "This one needs no printing."
 - If not everything fits, the output says what share fits and what one or more new cabinets would take. Ask before you change to `"storage": "both"`.

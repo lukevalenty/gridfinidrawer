@@ -10,7 +10,7 @@ The first answer is in [SKILL.md](../SKILL.md). Here is the rest: read it before
 
 **A place that sticks or jams:** find the thing that catches; else it is too full by one layer, or the runner needs candle wax.
 
-**A big mixed heap** is never sorted. Take out one kind, the one they need most, ten minutes, into a box of its own; small parts and batteries closed if small children are about. After that the heap shrinks by use: whoever digs for a butterfly puts every butterfly they meet into the butterfly box.
+**A big mixed heap** is never sorted. Take out one kind, the one they need most, ten minutes, into a box of its own. After that the heap shrinks by use: whoever digs for a butterfly puts every butterfly they meet into the butterfly box.
 
 **One lost thing** (a check, a ring): that comes first. Name the two or three likeliest spots; ten minutes. Not found: ten minutes more another day, then the place itself gets its turn. If there is a date, the date goes first, and the lost thing is looked for only in what passes through the hands anyway.
 
@@ -22,7 +22,7 @@ Only after a yes. Read these from the picture and what was said. Ask what is ope
 
 - **The printer:** which one (a photo will do), which filament is on it and roughly how much, who runs it and when it may run. If they pay by the gram: how much it may cost in all. How the file gets there: say it in steps the first time.
 - **The number that decides:** in a drawer the free height, up to the lowest thing above; on a shelf the depth and the height; for one thing its longest or widest side. Bins stay 5 mm under the free height, 7 mm if they stand on a mat.
-- **The place:** PLA goes soft at about 55 C (130 F). Damp or sunny indoors, or a motor home that is lived in: PETG, away from the windows. Anything on wheels that stands in the sun: nothing printed in PLA; closed bought boxes. (ASA would stand the heat but gives off fumes: only for somebody who prints it already, in a room nobody sits in.) On the road or at sea: boxes with lids, wedged so that nothing rattles; heavy things low. Things that get rinsed: bought parts that drain and can be scrubbed. Near food: printed parts only for things that are washed or stay in their packet, never for loose food. Small children: no small parts, nothing that breaks small.
+- **The place:** PLA goes soft at about 55 C (130 F). Damp or sunny indoors, or a motor home that is lived in: PETG, away from the windows. Anything on wheels that stands in the sun: nothing printed in PLA; closed bought boxes. (ASA stands the heat, if they print it already.) On the road or at sea: boxes with lids, wedged so that nothing rattles; heavy things low. Things that get rinsed: bought parts that drain and can be scrubbed.
 - **How it should look**, if it will be seen or they care about looks: say now, before anything else is planned, that prints show fine lines and look like plastic. Then the choice: one sample; prints only where they are covered or out of sight; or **buy or build this one**, with your drawing and its measurements for wood, bamboo or metal. If they already know they don't want plastic, go straight to the last.
 
 ### 4. Printing
@@ -79,6 +79,14 @@ Shown when they say what it should be like and more is needed than the first fix
 | **The busy part** | printed bins for what you use most; the rest stays as it is | + about 15 minutes, a night, 170 g. 40 things have a place, in 6 bins |
 | **Everything fitted** | a place for each thing, room for more, the grid that holds it; for a room also cabinets | + about 40 minutes, 3 or 4 nights, 850 g. All 90 things have a place, nothing lies on top of anything else |
 
+For a whole room it looks like this. An office with 51 kinds of things, 18 of them used often, for an H2D; new cabinets, nothing there to use (an invented room, calculated with `levels`):
+
+| | Things with a place of their own | Takes, all in all |
+|---|---|---|
+| **With what you have** | the 18 kinds used often, in front | about 30 minutes |
+| **The busy part** | 17 kinds used often, in 4 drawers in 1 cabinet; the pencils stay in front | about 3.8 kg, 97 hours of printing, 1.5 hours by hand |
+| **Everything fitted** | all 51 kinds, in 15 drawers in 3 cabinets | about 11.8 kg, 305 hours of printing, 5 hours by hand |
+
 - Each stop is good by itself. Each contains the one before: nothing is printed twice, "+" means what comes on top.
 - Give what it takes (their minutes, nights of printing, grams, money if they pay) and what it gives, in facts from the pictures: how many things get a place of their own, in how many places a kind is now and will be, what lies on top of what, how much room stays free. No time saved per week, no promises.
 - For a whole room, say apart what goes into places they have and what needs a new cabinet; the first is far cheaper.
@@ -112,14 +120,12 @@ Also when they send measurements or a list unasked, or want everything. Then the
 - **The printer is down:** a step without printing, or nothing. A failed print: one likely reason, one thing to change, print again.
 - **Things were put back wrong:** say or show what goes where. The second time the place or the label is wrong, not the people: change that. The one whose things they are puts them back the old way: then the old way it is.
 - **They want another color or shape:** what is there stays in use; one sample first; say the grams.
-- **An allergy or something poisonous comes in:** before anything else. Everything with it in it goes into closed boxes, where the person or child concerned doesn't help themselves, for a child out of climbing reach. Which food has it: the label on the packet, not you. The old boxes and shelf are washed first.
-- **They are moving, within about three months:** nothing printed for furniture they leave or for a home nobody has measured. Start with one box today: "First evening. Open this first", with a list on its lid for things in use until the last day. Blades wrapped, and written on the box. Then label as they pack: what is in it, which room. If the same few things move back and forth every year (a dorm, a season), loose bins that fit into one box with a lid are just right.
+- **They are moving, within about three months:** nothing printed for furniture they leave or for a home nobody has measured. Start with one box today: "First evening. Open this first", with a list on its lid for things in use until the last day. Then label as they pack: what is in it, which room. If the same few things move back and forth every year (a dorm, a season), loose bins that fit into one box with a lid are just right.
 
 ### 11. Leave alone
 
 - **Throwing away** is never your topic. If there is more than fits, say how much fits, and where the rest can live: "This takes about fifteen pens. The other twenty go into a box on the top shelf."
 - **An order somebody likes** stays, in every detail, also if you would do it differently.
-- **Medicines** stay in their own packs. Offer places: two that look alike apart, daily ones in front, each person's apart, dry (not beside the shower). Ask once whether children ever come to the house; then all of it goes behind something they can't open or reach, also during a visit. Lids too tight, names changed: ask the pharmacist. Never print a medicine's name on a bin. No sorting of pills or doses.
 - **Papers:** no pictures that show what is in them. One tray for what is urgent, one folder for what gets looked up (insurance, contracts), one box for each year and each owner (a club's papers never among private ones), no sheet by sheet; for a date, only what belongs to it.
 - **Things that were someone else's:** only the ones the person names, at their pace. If they want to keep some of it in sight, make that place early and leave it empty; they fill it when they like. Say nothing about the rest.
 - **"You don't need anything printed"**: it works already; large, soft or few things; ten cheap boxes do it in an hour; the printing would take longer than they have. Say it first.

@@ -18,7 +18,7 @@ The last one says: "Batteries: stays at Left drawer." `note ... --gone 1` takes 
 
 The person decides what belongs in a room. If something clearly does not (toy bricks in an office), ask one short question, then `aside FOLDER "Toy brick" "Kids' room"`. It leaves this plan and waits in `rooms.json`. When that room is started, it is in its list already.
 
-`plan` says under TO DECIDE if a drawer holds things nobody would keep together. It knows only toys, medicine, food and chemicals, from English names. For everything else, look yourself.
+`plan` says under TO DECIDE if a drawer holds things nobody would keep together. It knows only toys, from English names. For everything else, look yourself.
 
 ## Places that are not drawers
 
@@ -36,7 +36,7 @@ The person decides what belongs in a room. If something clearly does not (toy br
 
 ## More, fewer, new, gone
 
-`add FOLDER "Marker | +6" "Old cable | gone" "Tape | -2" "Glue gun | 1 | 180x150x40 | Glue | rarely"`. For something new: name, number, length x width x height, group, words (`round loose soft often rarely sharp battery magnet heavy`; `round` also for rolls and discs lying flat). Many lines: `--file new.txt`. It only shows what would happen; `--yes` does it.
+`add FOLDER "Marker | +6" "Old cable | gone" "Tape | -2" "Glue gun | 1 | 180x150x40 | Glue | rarely"`. For something new: name, number, length x width x height, group, words (`round loose soft often rarely battery heavy`; `round` also for rolls and discs lying flat). Many lines: `--file new.txt`. It only shows what would happen; `--yes` does it.
 
 It looks for a free compartment or lane, a bigger bin in the same drawer, room in the drawer of the group, a free drawer, and only then for a new drawer or cabinet. A cabinet for a few things is seldom worth it. Ask whether a shelf or a box will do.
 
