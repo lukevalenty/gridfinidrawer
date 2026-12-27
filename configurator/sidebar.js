@@ -1,16 +1,16 @@
-// The list of the project comes from the left: one button with three lines, always the first one at the top of the page.
-//   wide (iPad, computer): the list stands beside the picture; the button folds it away and brings it back.
-//   phone: it slides in over the page. Beside it, a swipe to the left, Back, Escape or a tap on a thing closes it. The keyboard and the screen reader stay inside while it is open.
+// The list of the project comes from the left: one button for it is always in sight.
+//   wide (iPad, computer): the list stands beside the picture; the button with three lines at the top left folds it away and brings it back.
+//   phone: My project in the bar at the bottom; it slides in over the page and keeps its place. A choice closes it. Beside it, a swipe to the left, Back, Escape or a tap on a thing closes it. The keyboard and the screen reader stay inside while it is open.
 //   Sidebar.open(by), close(), form(wide), shown
 'use strict';
 {
-const $ = id => document.getElementById(id), G = window.gfd, side = $('side'), dim = $('sideback'), burger = $('burger'), main = document.querySelector('main'), FOLD = 'gfd-list-folded', still = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = id => document.getElementById(id), G = window.gfd, side = $('side'), dim = $('sideback'), burger = $('burger'), tab = $('t-list'), main = document.querySelector('main'), FOLD = 'gfd-list-folded', still = matchMedia('(prefers-reduced-motion: reduce)');
 let wide = true, shown = false, by = null, marked = false, folded = (() => { try { return localStorage.getItem(FOLD) === '1'; } catch (_) { return false; } })();
 const others = () => [document.querySelector('header'), ...[...main.children].filter(e => e !== side && e !== dim && e.id !== 'wsmenu')], say = $('dsay'), home = document.createComment('dsay');
-function state() { burger.setAttribute('aria-expanded', String(wide ? !folded : shown)); burger.setAttribute('aria-label', wide ? folded ? 'Show the list of your project' : 'Hide the list of your project' : 'Your project'); burger.title = burger.getAttribute('aria-label'); document.body.classList.toggle('foldleft', wide && folded); }
+function state() { burger.setAttribute('aria-expanded', String(!folded)); tab.setAttribute('aria-expanded', String(shown)); burger.setAttribute('aria-label', folded ? 'Show the list of your project' : 'Hide the list of your project'); burger.title = burger.getAttribute('aria-label'); document.body.classList.toggle('foldleft', wide && folded); }
 function form(v) { if (shown) close(true); wide = v; side.classList.toggle('slides', !v); if (v) { for (const a of ['role', 'aria-modal']) side.removeAttribute(a); side.inert = false; } else { side.setAttribute('role', 'dialog'); side.inert = true; } state(); }
 function open(from) {
-  if (wide) { if (folded) burger.click(); Tree.focus(); return; } if (shown) return; shown = true; by = from && from.isConnected ? from : burger; side.inert = false; side.setAttribute('aria-modal', 'true'); dim.hidden = false; void side.offsetWidth; document.body.classList.add('sideopen'); for (const e of others()) e.inert = true;
+  if (wide) { if (folded) burger.click(); Tree.focus(); return; } if (shown) return; shown = true; by = from && from.isConnected ? from : tab; side.inert = false; side.setAttribute('aria-modal', 'true'); dim.hidden = false; void side.offsetWidth; document.body.classList.add('sideopen'); for (const e of others()) e.inert = true;
   $('dsay').replaceWith(home); side.append(say); state(); Tree.near(); Tree.focus();
   try { history.pushState({ ...(history.state || {}), side: 1 }, ''); marked = true; } catch (_) { marked = false; }
 }
@@ -21,8 +21,8 @@ function close(back) {
   setTimeout(() => { if (!shown) dim.hidden = true; }, still.matches ? 0 : 240); if (by && by.isConnected && (document.activeElement === document.body || side.contains(document.activeElement) || !document.activeElement)) by.focus({ preventScroll: true, focusVisible: false }); by = null;
 }
 G.hooks.back = () => { if (!shown) return false; close(true); return true; };      // (the browser's Back, ui.js)
-burger.addEventListener('click', () => { if (!wide) { open(burger); return; } folded = !folded; G.store(FOLD, folded ? '1' : ''); state(); });
-$('sideclose').addEventListener('click', () => close()); dim.addEventListener('click', () => close());
+burger.addEventListener('click', () => { folded = !folded; G.store(FOLD, folded ? '1' : ''); state(); });
+tab.addEventListener('click', () => open(tab)); $('sideclose').addEventListener('click', () => close()); dim.addEventListener('click', () => close());
 side.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-report]'); if (!b) return; const to = b.dataset.go; close(); if (to === 'How') $('howtoopen').click(); else if (to === 'Intro') Intro.open(); else if (to) { UI.show(to); const h = document.querySelector(`#pane-${to} h2`); if (h) { h.tabIndex = -1; UI.focusOn(h); } } }, true);
 side.addEventListener('keydown', e => {
   if (!shown) return; if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); return; } if (e.key !== 'Tab') return;

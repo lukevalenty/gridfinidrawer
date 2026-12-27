@@ -105,7 +105,7 @@ const adopt = (n, more) => change(s => { sel = null; s.cabs = copy(n.cabs); s.co
 let editing = null;       // {cells, name, back: the design that was on the screen}
 function edit(cells) {
   const c = cabAt(cells[0]); editing = { set: cur.id, cells, name: c.name, back: { ...bare(G.state), name: G.state.name, preset: G.state.preset } };
-  G.open({ ...c.state, name: c.name }); UI.show('Drawers'); bar();
+  G.open({ ...c.state, name: c.name }); UI.show('Item'); bar();
 }
 function bar() {
   $('ar-bar').hidden = !editing; if (!editing) return;
@@ -435,12 +435,12 @@ $('ar-plugs').addEventListener('change', () => { const v = $('ar-plugs').checked
 $('ar-openpaste').addEventListener('click', paste); $('ar-paste').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
 $('ar-next').addEventListener('click', () => mode('plan')); for (const b of $('ar-seg').children) b.addEventListener('click', () => mode(b.dataset.v));
 $('ar-done').addEventListener('click', () => leave(true)); $('ar-cancel').addEventListener('click', () => leave(false));
-for (const b of document.querySelectorAll('.arrange')) b.addEventListener('click', () => { if (editing) leave(true); else UI.show('Arrange'); });
+for (const b of document.querySelectorAll('.arrange')) b.addEventListener('click', () => { if (editing) leave(true); else Workspace.select({ type: 'project' }, { force: true }); });
 addEventListener('resize', () => { if (UI.tab === 'Arrange' && view === 'build') { drawBoard(); } });
 // the page came here or left. (hooked in after printplan.js)
 const tab = G.on.tab; let here = false;
 G.on.tab = n => {
-  const now = n === 'Arrange'; document.body.classList.toggle('arranging', now); $('arrange').setAttribute('aria-pressed', String(now)); $('ar-empty').hidden = true;
+  const now = n === 'Arrange'; document.body.classList.toggle('arranging', now); $('ar-empty').hidden = true;
   if (here && !now) { here = false; drawing++; PrintPlan.show(false); PrintPlan.set(null); document.body.classList.remove('arplan'); $('ar-planroom').hidden = true; pillText(''); clearScene(); group = null; shownBox = ''; Render.hold(new Set()); G.showGuest(null); UI.refresh(); }
   tab(n);
   if (now && !here) nowPic = /^Rendered/.test($('statustext').textContent) ? G.picture(208, 156) : '';      // (nothing to see yet right after the page opened)

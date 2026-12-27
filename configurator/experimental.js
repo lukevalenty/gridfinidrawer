@@ -76,7 +76,7 @@ function badge(el, on) {
 const other = () => { const s = root.gfd.state, l = [...new Set([...(s.chosen ? [s.bed] : []), ...(root.PrintPlan ? root.PrintPlan.beds : [])])].map(k => root.Printers.get(k)).filter(Boolean).map(p => p.own ? 'printer you described' : `${p.b} ${p.n}`); return l.length > 2 ? `${l[0]} and ${l.length - 1} others` : l.join(' and the '); };
 // (printing a whole project: of all its cabinets, desk.js)
 const now = () => { const l = root.gfd.hooks.gets && root.gfd.hooks.gets(); if (!l) return used(root.gfd.value, root.gfd.joined(), other()); const all = l.flatMap(get => used(get, true, other())); return all.filter((x, i) => all.findIndex(y => y.k === x.k) === i); };
-// Drawers tab. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
+// the settings of a drawer. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
   const low = look.every(k => L[k].low), flat = v => low && (v === 'flat' || v === 'dividers') ? 'low_flat' : bottomIs(type, v);
@@ -86,13 +86,13 @@ api.drawers = (L, look, ks) => {
   const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && !FEATURES[k].used({ get: root.gfd.value, drawers: [] }) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
   $('xpdrawers').replaceChildren(...(mine.length ? [make('small', 'xp', 'Experimental'), ' ', mine.map(k => `${FEATURES[k].name}. ${FEATURES[k].why}`).join(' ')] : []));
 };
-// Extras tab: the box of one extra. note: where its text stands
+// the settings of a cabinet: the box of one extra. note: where its text stands
 api.extra = (p, box, note, on) => {
   const k = p === 'drawer_lock' ? 'thin_lock' : p === '' ? 'join' : '', x = is(k) && (k === 'join' || root.gfd.drawers().some(lockNew));
   if (!k) return;
   badge(box, x); if (x && on) note.textContent += ' ' + FEATURES[k].why;
 };
-// Extras tab: the kinds of feet
+// the settings of a cabinet: the kinds of feet
 api.back = on => { badge($('h-backcode').parentElement, is('back_code')); if (on && is('back_code')) $('backcodenote').textContent += ' ' + NOTE; };
 api.floor = (button, on) => { badge(button, is('floor_base')); if (on && is('floor_base')) $('standnote').textContent += ' ' + NOTE; };
 api.stack = on => { badge($('stackbox').querySelector('.t'), is('stack_any')); if (on && is('stack_any')) $('stacknote').textContent += ' ' + NOTE; };
