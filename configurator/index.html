@@ -149,9 +149,9 @@
 
       <div class="pane" id="pane-Drawers" role="tabpanel" aria-labelledby="t-Drawers" hidden>
         <h2>How big?</h2>
-        <div class="two">
-          <div><b id="h-w">Width</b><div class="stepper" id="s-width" role="group" aria-labelledby="h-w"></div></div>
-          <div><b id="h-d">Depth</b><div class="stepper" id="s-depth" role="group" aria-labelledby="h-d"></div></div>
+        <div class="nums">
+          <div class="num"><span><b id="h-w">Width</b><small id="mm-w"></small></span><div class="stepper" id="s-width" role="group" aria-labelledby="h-w"></div></div>
+          <div class="num"><span><b id="h-d">Depth</b><small id="mm-d"></small></span><div class="stepper" id="s-depth" role="group" aria-labelledby="h-d"></div></div>
         </div>
         <p class="note" id="sizewhy" role="status"></p>
         <p class="note" id="fitnote"></p>
@@ -174,8 +174,14 @@
         <button type="button" class="wide" id="dall" hidden>Settings for all drawers</button>
         <div id="dset" role="group" aria-labelledby="h-dset">
         <div class="dshead"><h2 id="h-dset" tabindex="-1">Settings for all drawers</h2><button type="button" id="dsfold" aria-expanded="true" aria-controls="dset">Hide</button><button type="button" id="dsclose" hidden>Done</button></div>
-        <p class="note" id="dsnote">To change only one drawer, tap it in the list above and then Settings.</p>
-        <h3 id="h-bottom">Bottom</h3>
+        <p class="note" id="dsnote">To change only one, tap it above and then Settings.</p>
+        <div id="dbase">
+          <div class="num dset" id="row-height"><span><b id="h-height">Height</b><small id="heightsay"></small></span><div class="dsetin"><div class="stepper" id="dheight" role="group" aria-label="Height"></div></div></div>
+          <div class="num dset" id="row-slides"><span><b id="h-slides">How it slides</b><small id="slidesay"></small></span><div class="dsetin"><div class="seg" id="slidecards" role="group" aria-labelledby="h-slides"></div></div></div>
+          <div class="num dset" id="row-pull"><span><b id="h-pull">Handle</b><small id="pullsay"></small></span><div class="dsetin"><div class="seg" id="handlecards" role="group" aria-labelledby="h-pull"></div><div class="seg" id="thinpullseg" role="group" aria-label="Handle of thin drawers"></div><p id="ownpull" hidden></p></div></div>
+          <div class="num dset" id="row-colors"><span><b id="h-front">Color</b><small id="frontsay"></small></span><div class="dsetin"><div class="quicks" id="frontdots" role="group" aria-label="Color of the front"></div></div></div>
+        </div>
+        <h3 id="h-bottom">What goes inside</h3>
         <div class="bt-kinds" id="bkinds" role="group" aria-labelledby="h-bottom"></div>
         <div class="bt-seg" id="lanekinds" role="group" aria-label="What goes in the lanes" hidden></div>
         <div class="notice calm" id="thinner" hidden><span></span><div class="actions"><button type="button" class="primary"></button></div></div>
@@ -187,9 +193,10 @@
           <div class="bt-ed" id="comped"></div>
           <p class="note" id="comprooms"></p>
         </div>
-        <h3 id="h-slides">How this drawer slides</h3>
-        <div class="cards" id="slidecards" role="group" aria-labelledby="h-slides"></div>
+        <details id="dmore"><summary>More about how it slides</summary><div id="dmorein">
+        <div class="strain" id="strain1"></div>
         <p class="note" id="slidenote"></p>
+        <p class="note" id="thinpullnote"></p>
         <div id="buildbox" hidden>
           <h3 id="h-build">How a simple drawer is made</h3>
           <div class="seg" id="buildseg" role="group" aria-labelledby="h-build"></div>
@@ -198,15 +205,8 @@
         <label class="bool" id="stopbox"><input type="checkbox" id="stop"><span><span class="t">Stop before it falls out (recommended)</span><span class="note" id="stopnote" style="display:block"></span></span></label>
         <label class="bool" id="thinstopbox" hidden><input type="checkbox" id="thinstop"><span><span class="t">Stop before it falls out (recommended)</span><span class="note" id="thinstopnote" style="display:block"></span></span></label>
         <label class="bool" id="firmbox" hidden><input type="checkbox" id="firm"><span><span class="t">Firmer corners</span><span class="note" id="firmnote" style="display:block"></span></span></label>
-        <div class="strain" id="strain1"></div>
-        <h3 id="h-pull">Drawer handle</h3>
-        <div class="cards three" id="handlecards" role="group" aria-labelledby="h-pull"></div>
-        <p class="note" id="handlewhy"></p>
-        <div id="thinpullbox" hidden>
-          <div class="seg" id="thinpullseg" role="group" aria-label="Handle of thin drawers"></div>
-          <p class="note" id="thinpullnote"></p>
-        </div>
         <p class="note xpwhy" id="xpdrawers" role="status"></p>
+        </div></details>
         </div>
         <button type="button" class="primary wide next" data-tab="Bins">Next: Bins</button>
       </div>
@@ -217,7 +217,7 @@
           <div id="ownsize" hidden><details id="ownbox" open><summary><span>Your drawer <small id="ownsum" class="note"></small></span></summary>
             <button type="button" class="primary wide" id="ownmeasure">Measure my drawer with a photo</button>
             <p class="note">No tape measure needed. Or type the numbers in: inside, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
-            <div class="two"><div><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownh">Free height</label><span class="row"><input type="number" id="ownh" min="0" step="1" inputmode="numeric"> mm</span></div><div id="ownspot" hidden><label for="ownspare">Space left over</label><select id="ownspare"><option value="right front">Right and front</option><option value="left front">Left and front</option><option value="right back">Right and back</option><option value="left back">Left and back</option></select></div></div>
+            <div class="nums"><div class="num"><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div class="num"><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div><div class="num"><label for="ownh">Free height</label><span class="row"><input type="number" id="ownh" min="0" step="1" inputmode="numeric"> mm</span></div><div id="ownspot" class="num" hidden><label for="ownspare">Space left over</label><select id="ownspare"><option value="right front">Right and front</option><option value="left front">Left and front</option><option value="right back">Right and back</option><option value="left back">Left and back</option></select></div></div>
             <p class="note" id="ownnote" role="status"></p>
           </details></div>
           <div id="binsnone" hidden><p class="note">Bins go in drawers of 4 or higher. This cabinet has none yet.</p><button type="button" class="golink" data-tab="Drawers">Go to Drawers</button></div>
@@ -244,7 +244,7 @@
         <div id="swatches"></div>
         <p class="note warn" id="cwarn" role="status"></p>
         <p class="note warn" id="swapnote" role="status"></p>
-        <div id="frontsbox" hidden><h3>Each drawer front</h3><p class="note" id="frontsnote"></p><div id="fronts" role="table" aria-label="Colors of each drawer front"></div></div>
+        <details id="frontsbox" hidden><summary>Each drawer front</summary><p class="note" id="frontsnote"></p><div id="fronts" role="table" aria-label="Colors of each drawer front"></div></details>
         <details id="g-pieces"><summary>Color single pieces</summary><p class="note">A color set here wins over the one above.</p><div id="pieces" role="table" aria-label="Colors of single pieces"></div></details>
         <h2>You need these filaments</h2>
         <ul class="shop" id="shop1"></ul>

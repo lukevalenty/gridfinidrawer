@@ -20,7 +20,7 @@ const isOpen = (key, usual) => open[key] ?? usual, setOpen = (key, v) => { open[
 
 // ---------------------------------------------------------------- what the lines say
 const nameOfDrawer = (d, k) => d.text || `Drawer ${k + 1}`, count = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-function inside(d, get) { if (d.things.length) return count(d.things.length, 'bin', 'bins'); if (d.bottom === 'flat') return 'open'; if (Drawers.isLane(d.bottom)) return count(Drawers.lanes(d, get('grid_width')), 'lane', 'lanes'); if (d.bottom === 'dividers') { const z = Bottoms.shape(d.layout.length ? d.layout : Bottoms.usual(get('grid_width'), get('grid_depth')), get('grid_width') * 42, get('grid_depth') * 42); return count(z.rooms, 'part', 'parts'); } return ''; }
+function inside(d, get) { if (d.things.length) return count(d.things.length, 'bin', 'bins'); if (d.bottom === 'flat') return 'open'; if (Drawers.isLane(d.bottom)) return count(Drawers.lanes(d, get('grid_width')), 'lane', 'lanes'); if (d.bottom === 'dividers') { const z = Bottoms.shape(d.layout.length ? d.layout : Bottoms.usual(get('grid_width'), get('grid_depth')), get('grid_width') * 42, get('grid_depth') * 42); return count(z.rooms, 'compartment', 'compartments'); } return ''; }
 function lines() {
   const P = Project.now, out = [{ key: 'p', s: { type: 'project' }, level: 1, icon: 'project', name: Project.title, blank: !P.name, meta: '', kids: false }], few = P.items.reduce((n, i) => n + (Project.isOwn(i.state) ? 0 : Drawers.list(Project.facts(i.id).get).reduce((m, d) => m + d.things.length, 0)), 0) <= 12, add = (key, level, text, what, s) => out.push({ key: '+' + key, add: what, s, level, icon: 'plus', name: text, meta: '' });
   const bins = (id, k, list, level) => list.forEach((q, i) => out.push({ key: `b:${id}:${k}:${i}`, s: { type: 'bin', id, k, i }, level, icon: 'bin', name: BinsUI.name(q), meta: `${q[3]} × ${q[4]}`, chip: Paint.groupColor(Project.item(id).state.paint, 'bins', 'body', G.state.bed) }));
@@ -32,7 +32,7 @@ function lines() {
   };
   P.cols.forEach(c => c.slice().reverse().forEach(cab)); P.own.forEach(cab); add('c', 2, 'Add a cabinet', 'cab', { type: 'project' }); return out;
 }
-const picked = (l, s = now) => !l.add && (l.key === keyOf(s) || !!s.ks && l.s.type === 'drawer' && l.s.id === s.id && s.ks.includes(l.s.k));
+const picked = (l, s = now) => !l.add && (l.key === keyOf(s) || !!s.ks && l.s.type === 'drawer' && l.s.id === s.id && s.ks.includes(l.s.k) || !!s.is && l.s.type === 'bin' && l.s.id === s.id && (l.s.k || 0) === (s.k || 0) && s.is.includes(l.s.i));
 
 // ---------------------------------------------------------------- drawing them
 function row(l) {

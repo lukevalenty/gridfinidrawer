@@ -111,20 +111,20 @@ body.ws #panes .goback{display:none}
 #it-do:empty{display:none}
 #it-do button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12.5px;padding:5px 2px;min-height:52px;white-space:nowrap}
 #it-name{font:700 18px/1.2 Archivo,system-ui,sans-serif;font-stretch:104%;margin-top:3px;padding:4px 10px}#it-name::placeholder{color:var(--ink);opacity:.75}
-#it-do{margin:12px 0 14px}
+#it-do{margin:10px 0 12px}
 .sec{border-top:1px solid var(--rule)}
 .sec>summary{display:flex;align-items:baseline;gap:10px;min-height:48px;padding:13px 0 11px;cursor:pointer;list-style:none;font:650 15.5px/1.3 Archivo,system-ui,sans-serif;font-stretch:104%}
 .sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:none!important}
 .sec>summary::before{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2.2px 2.2px 0;transform:rotate(-45deg) translate(-1px,-1px);flex:none;transition:transform .12s}
 .sec[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
 .sec>summary small{margin-left:auto;font:400 13px/1.3 Inter,system-ui,sans-serif;color:var(--mute);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sec[open]>summary small{visibility:hidden}
+#sec-cab-size[open]>summary small{visibility:hidden}.sec>summary small .dot{display:inline-block;width:17px;height:17px;margin-left:4px;vertical-align:-3px}
 .secin{padding-bottom:16px}.secin>:first-child,.secin>.it-group:first-child>:first-child{margin-top:0}
 .sec.bare{border:0}.sec.bare>summary{display:none}
 .sec.found>summary{animation:found 1.6s}
 @keyframes found{0%,60%{background:var(--sel)}}
 .it-group:empty{display:none}
-#sec-drawer-pull #h-pull,#sec-drawer-slides #h-slides,#sec-drawer-inside #h-bottom{display:none}
+#sec-drawer-inside #h-bottom{display:none}
 .stepper.big{max-width:240px}
 .quicks{display:flex;flex-wrap:wrap;gap:6px}
 .quick{width:44px;padding:0;display:grid;place-items:center;border-radius:12px}
@@ -217,7 +217,7 @@ body.ws.wsplan #panes,body.ws.planning #panes{overflow-y:auto;padding-bottom:40p
 #dk-projects>.wide{margin-top:12px}#dk-projects>h3:first-child{margin-top:8px}
 #pane-Designs>.arrange{display:none}
 #dk-addlist>h3:first-child{margin-top:0}#dk-add .ar-card{cursor:default}
-#it-multi{margin:-4px 0 12px;font-size:14.5px;line-height:1.4}#it-multi .linkish{padding:0;min-height:32px}#it-multi.on{background:var(--sel);color:var(--sel-ink);border-radius:10px;padding:7px 12px}
+#it-multi{margin:-8px 0 2px;font-size:14.5px;line-height:1.4}#it-multi .linkish{padding:0;min-height:32px}#it-multi.on{background:var(--sel);color:var(--sel-ink);border-radius:10px;padding:7px 12px}
 @media(pointer:coarse){#it-multi .linkish{min-height:44px}}
 /* Home beside the list: the printer has its place in the project, and other cabinets are added there */
 body.ws #pane-Home #h-printer,body.ws #pane-Home .arrange{display:none}
@@ -225,17 +225,21 @@ body.ws #pane-Home #h-printer,body.ws #pane-Home .arrange{display:none}
 @media(max-height:520px){#sidehead{position:absolute;right:0;top:0;padding:6px 4px;z-index:1}#sidehead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#side #sidetop{padding:6px 52px 6px 8px;gap:5px}#side #sidetop button{font-size:13.5px;padding-inline:6px}#side #sidetop svg{display:none}#sidefoot{flex-wrap:nowrap;column-gap:12px;overflow:hidden;padding-block:0}#sidefoot .linkish{font-size:13px;white-space:nowrap;min-height:38px}#sidefoot [data-go=Intro]{display:none}}
 body.ws #presets{grid-template-columns:1fr}body.ws #presets .card{flex-direction:row;align-items:center;gap:12px}
 [data-sel=project] #opendrawer{display:none}
-#it-binsize:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}#it-binsize b{display:block;font-size:14.5px;margin-bottom:3px}
+#it-binsize{margin-bottom:6px}
 body.ws #bbstyle{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
-/* two steppers side by side are too narrow for "4 squares" in a narrow column */
 #panes{container-type:inline-size}
-@container (max-width:345px){body.ws #sec-cab-size .two{grid-template-columns:1fr;gap:8px}body.ws #sec-cab-size .two>*{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center}body.ws .bt-kinds{grid-template-columns:1fr 1fr}body.ws .bt-kinds svg{max-width:92px}body.ws #it-do{gap:3px}body.ws #it-do button{font-size:12px;letter-spacing:-.01em;padding-inline:0}body.ws #panes .pr .three{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}body.ws #panes .pr .three>:first-child{grid-column:1/-1}}
+@container (max-width:345px){body.ws #it-do{gap:3px}body.ws #it-do button{font-size:12px;letter-spacing:-.01em;padding-inline:0}body.ws #panes .pr .three{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}body.ws #panes .pr .three>:first-child{grid-column:1/-1}}
 body.onedrawer #howmany,body.onedrawer #h-howmany{display:none}
 body.ws #pill:not([hidden])~#hud #dims{visibility:hidden}
 #it-do button{max-width:130px}
-/* a number without a unit: the box takes the room of the unit, so the two buttons stand evenly beside it */
-@supports selector(:has(*)){.bb-step .unit:empty{display:none}.bb-step input:has(+.unit:empty){grid-column:span 2;width:100%}}
-@container (max-width:345px){body.ws .bb-step{grid-template-columns:44px 46px 0 44px}body.ws .bb-step:has(.unit:not(:empty)){grid-template-columns:44px 40px 22px 44px;gap:2px}body.ws .bb-step input:has(+.unit:empty){grid-column:auto}body.ws .bb-step:has(.unit:empty){grid-template-columns:44px 62px 44px}}
 /* a design made for another printer: what would change, and the one tap for it (desk.js) */
 #dk-guest{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 18px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--accent) 9%,var(--panel));font-size:14.5px;line-height:1.4}#dk-guest:empty{display:none}
 #dk-guest>div{flex:1 1 180px;min-width:0}#dk-guest b,#dk-guest .note{display:block;margin:0}#dk-guest button{flex:none;min-height:44px}#dk-guest summary{min-height:44px;padding:10px 0}#dk-guest ul{margin:0 0 6px;padding-left:18px;max-height:30vh;overflow:auto}
+
+/* a bin: where it stands comes first, then its questions */
+#pane-Item[data-type=bin] :is(#binsay,#binsel,#binfixbox,#binclear){display:none}#it-binhint{margin:0 0 4px;text-align:center}#pane-Item[data-type=bin] #sec-bin-above .secin{padding-bottom:6px}
+#it-ask #bbwords.one,#it-ask #bbask.plain #bbsee{display:none}#pane-Item[data-type=bin] #binplan .bn-pic{max-height:min(38vh,330px)}#it-binmany .wide{margin-top:8px}#it-binmany [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+/* a narrow list: the name of the selected line comes before its ... (all of that is on the right too) */
+@container (max-width:330px){.trow.sel:not(:hover):not(:focus-visible) .tmore{display:none}@media(pointer:fine){.trow.sel .tgrip{width:16px;margin:0 -4px 0 -8px}}}
+/* narrower windows: small words under the signs of the bar */
+@media(max-width:1279px) and (min-width:701px){body.ws header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share){flex-direction:column;gap:1px;padding:2px 5px!important;font-size:11.5px;line-height:1.1;justify-content:center}body.ws header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share) span{display:block!important}body.ws header button:is(#topphoto,#designs,#tophow,#share) svg{width:20px;height:20px}body.ws #seek{min-width:92px;flex:1 1 150px}}
