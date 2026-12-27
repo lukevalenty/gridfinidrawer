@@ -7,14 +7,14 @@ No picture yet? Ask for it in one sentence. A few words about the place work too
 ## 1. Your first answer: about 80 words
 
 1. What you see, in half a line, so that a mistake shows.
-2. **One thing to do now that helps today.** Ten minutes at most, nothing to print, nothing to buy. Often one thing jams or lies on top. Say where it lives from now on.
-3. One question: "And what should it be like?"
+2. **One thing to do now that helps today.** Ten minutes at most, nothing to print, nothing to buy. Often one thing lies on top of what they need, or does not belong there. Say where it lives from now on. Only what the picture shows: you cannot see whether something jams.
+3. **One question: what should it be like?** Give them two or three answers to choose from, made for this picture. One is that it is good enough now, another that you plan bins for it.
 
-> The kitchen drawer with batteries, tape, menus and keys. The tape measure lies on top of the tape rolls, and that is what catches. Hang it on a hook by the door and let it live there. Then the drawer closes today.
+> The shelf by the front door with gloves, bike lights, dog things and chargers. The dog's towel covers half of it. Hang it on a hook beside the leash, and let it live there from now on. Then you see the rest.
 >
-> And what should it be like?
+> What should the shelf be like? Is it good enough now? Or shall each person find their things at once? For that I can plan bins that you print.
 
-No list of everything they own. Nobody has to empty, count or sort anything for you. Is it good like this? Then that was it.
+No list of everything they own. Nobody has to empty, count or sort anything for you. If it is good enough, that was it. "I don't know"? Suggest the smallest of your answers.
 
 ## 2. If they want more
 
@@ -43,7 +43,7 @@ After `#` come settings, `name=value`, with `&` between them. A space is `+`. In
 
 - `printer`: the usual name, from any maker (`A1+mini`, `Ender+3`, `Prusa+MK4S`), or the size of its bed (`250x210`).
 - **Bins.** One square is 42 mm. `bin 2x3=Keys` is a plain bin, 2 squares wide and 3 deep, that says Keys. Inside it is squares x 42 - 3 mm: pens need 4, new pencils 5. `bin 2x2 compartments 2x1=Clips;Pins` is divided, `3*bin 1x2` is three of them. `fill` at the end fills what is left with plain bins.
-- **Bins made for a thing**, with the squares they take: `cutlery` 3x6, `cutlery five lanes` 5x6, `cooking tools` 4x8, `small knives` 4x6, `kitchen knives` 6x8, `steak knives` 5x6, `spice jars` 4x3, `square spice jars` 4x3, `tea bags` 2x3, `screwdrivers` 5x6, `small screwdrivers` 2x4, `pliers` 3x6, `wrenches` 3x6, `inch wrenches` 3x6, `adjustable wrenches` 4x7, `1/4 inch sockets` 2x2, `3/8 inch sockets` 2x3, `1/2 inch sockets` 4x2, `hex keys` 3x3, `drill bits` 3x4, `screwdriver bits` 2x2, `screws` 2x4, `M3 screws` 2x4, `pens` 3x4, `markers` 4x4, `scissors` 4x6, `sticky notes` 2x3, `tape` 2x2, `glue sticks` 3x3, `bank cards` 3x2, `playing cards` 2x3, `AA batteries` 1x3, `AAA batteries` 1x2, `SD cards` 1x2, `brushes` 3x6, `paint bottles` 2x3, `dropper bottles` 3x3, `paint pots` 2x3, `thread` 2x5, `washi tape` 2x3, `electrical tape` 3x2, `nail polish` 2x3, `small bottles` 2x3, `lipsticks` 5x2. A number or sizes before or after work: `8 AAA batteries`, `wrenches 8-19`. Anything else in mm: `6 round things 30x80mm` (thick x high).
+- **Bins made for a thing**, with the squares they take: `cutlery` 3x6, `cutlery five lanes` 5x6, `cooking tools` 4x8, `small knives` 4x6, `kitchen knives` 6x8, `steak knives` 5x6, `spice jars` 4x3, `square spice jars` 4x3, `tea bags` 2x3, `screwdrivers` 5x6, `small screwdrivers` 2x4, `pliers` 3x6, `wrenches` 3x6, `inch wrenches` 3x6, `adjustable wrenches` 4x7, `1/4 inch sockets` 5x1, `3/8 inch sockets` 4x2, `1/2 inch sockets` 4x3, `sockets with ratchet` 5x2, `deep sockets` 4x3, `impact sockets` 4x3, `inch sockets` 5x1, `large inch sockets` 4x2, `torx sockets` 2x2, `hex keys` 2x4, `ball end hex keys` 2x7, `inch hex keys` 2x4, `torx keys` 2x4, `long torx keys` 2x5, `drill bits` 3x4, `screwdriver bits` 2x2, `screws` 2x4, `M3 screws` 2x4, `pens` 3x4, `markers` 4x4, `scissors` 4x6, `sticky notes` 2x3, `tape` 2x2, `glue sticks` 3x3, `bank cards` 3x2, `playing cards` 2x3, `packing tape` 3x3, `AA batteries` 1x3, `AAA batteries` 1x2, `SD cards` 1x2, `brushes` 3x6, `paint bottles` 2x3, `dropper bottles` 3x3, `paint pots` 2x3, `thread` 2x5, `washi tape` 2x3, `ribbon` 3x2, `wire spools` 2x2, `electrical tape` 4x4, `small electrical tape` 4x3, `nail polish` 2x3, `small bottles` 2x3, `lipsticks` 5x2. A number or sizes before or after work: `8 AAA batteries`, `wrenches 8-19`. Anything else in mm: `6 round things 30x80mm` (thick x high).
 - **A cabinet** is 42 x squares + 33 mm wide and 42 x squares + 44 mm deep. Up to 5 x 5 squares on most printers, 3 x 3 on small ones, 6 x 7 on large ones. A drawer of height 6 holds things up to 42 mm high, one of 8 up to 56 mm. `thin:Pencils` is a drawer for one layer of pencils, and thin ones stay on top. Is there a space it has to fit in? `width=400mm&depth=12in` takes as many squares as fit.
 - `drawer_color=Blue`, `name=Kitchen` and more: https://lukevalenty.github.io/gridfinidrawer/llms.txt
 

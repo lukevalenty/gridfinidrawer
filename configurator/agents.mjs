@@ -230,14 +230,14 @@ No picture yet? Ask for it in one sentence. A few words about the place work too
 ## 1. Your first answer: about 80 words
 
 1. What you see, in half a line, so that a mistake shows.
-2. **One thing to do now that helps today.** Ten minutes at most, nothing to print, nothing to buy. Often one thing jams or lies on top. Say where it lives from now on.
-3. One question: "And what should it be like?"
+2. **One thing to do now that helps today.** Ten minutes at most, nothing to print, nothing to buy. Often one thing lies on top of what they need, or does not belong there. Say where it lives from now on. Only what the picture shows: you cannot see whether something jams.
+3. **One question: what should it be like?** Give them two or three answers to choose from, made for this picture. One is that it is good enough now, another that you plan bins for it.
 
-> The kitchen drawer with batteries, tape, menus and keys. The tape measure lies on top of the tape rolls, and that is what catches. Hang it on a hook by the door and let it live there. Then the drawer closes today.
+> The shelf by the front door with gloves, bike lights, dog things and chargers. The dog's towel covers half of it. Hang it on a hook beside the leash, and let it live there from now on. Then you see the rest.
 >
-> And what should it be like?
+> What should the shelf be like? Is it good enough now? Or shall each person find their things at once? For that I can plan bins that you print.
 
-No list of everything they own. Nobody has to empty, count or sort anything for you. Is it good like this? Then that was it.
+No list of everything they own. Nobody has to empty, count or sort anything for you. If it is good enough, that was it. "I don't know"? Suggest the smallest of your answers.
 
 ## 2. If they want more
 
