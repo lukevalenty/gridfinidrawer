@@ -264,7 +264,7 @@ function make(canvas, o = {}) {
   }
   // ---- what an assistant sees: things on the table between printed markers, a frame round each one, and the cabinet it has worked out for them
   const LAID = { grooves: [[-34, -338, 82], [2, -330, 99], [43, -341, 77], [78, -331, 94]], rounds: [[122, -262, 24], [166, -276, -38], [186, -302, 8], [212, -258, 71], [228, -296, 84]],
-    tools: [[-206, -372, 96], [-184, -384, 84], [-160, -368, 93], [-136, -380, 81], [-112, -366, 97], [-84, -384, 88]], rolls: [[264, -270], [288, -314], [259, -354], [299, -372]],
+    tools: [[-206, -372, 96], [-166, -384, 84], [-124, -368, 93], [-136, -380, 81], [-112, -366, 97], [-84, -384, 88]], rolls: [[264, -270], [288, -314], [259, -354], [299, -372]],
     sizes: [[112, -379], [138, -377], [162, -377], [183, -380], [213, -379], [117, -345], [143, -344], [173, -342], [202, -344], [133, -317], [189, -321]] };
   function fillSeen() {
     const c = cabs.seen; c.d[2].parts.labels.visible = false; word(c.d[2], ''); c.d[1].parts.labels.visible = false; word(c.d[1], '', 1); const bins = [...setDown(c.d[2], D.bins.seen, ['#f1efe9', '#ff8a1f']).map(b => ({ ...b, k: 2 })), ...setDown(c.d[1], D.bins.under, ['#c9ced6', '#f1efe9', '#ff8a1f']).map(b => ({ ...b, k: 1 }))], all = group(world, X.seen, 0, tableZ); seen = { all, list: [], signs: [], bins, cards: [] };
@@ -274,7 +274,7 @@ function make(canvas, o = {}) {
     const card = new T3.BoxGeometry(38, 38, 0.6), one = new T3.BoxGeometry(5, 5, 0.3); geos.set(card, 1); geos.set(one, 1);
     [[-236, -240], [322, -240], [-236, -424], [322, -424]].forEach(([x, y], n) => { const g = group(all, x, y, 0.4); seen.cards.push(g); g.rotation.z = [0.05, -0.08, -0.04, 0.09][n]; put(g, card, paper); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if (i % 5 === 0 || j % 5 === 0 || (i * 7 + j * 3 + n * 5 + i * j * n) % 3 === 0) put(g, one, ink).position.set(5 * i - 12.5, 5 * j - 12.5, 0.4); });
     for (const { b, k } of bins) thingsOf(b).forEach((t, i) => {
-      const [x, y, a = 0] = LAID[b.kind][i], g = group(all), turn = (a - 90) * Math.PI / 180, w = t.half[0] + 5, h = t.half[1] + 5, f = put(all, frame(w, h, 1.7), line); g.add(t.g); f.castShadow = f.receiveShadow = false; f.rotation.z = a ? turn : 0; f.position.set(x - (t.mid || 0) * Math.sin(f.rotation.z), y + (t.mid || 0) * Math.cos(f.rotation.z), 0.7); g.rotation.order = 'ZYX';
+      const [x, y, a = 0] = LAID[b.kind][i], g = group(all), turn = (a - 90 + (t.mid < 0 ? 180 : 0)) * Math.PI / 180, w = t.half[0] + 5, h = t.half[1] + 5, f = put(all, frame(w, h, 1.7), line); g.add(t.g); f.castShadow = f.receiveShadow = false; f.rotation.z = a ? turn : 0; f.position.set(x - (t.mid || 0) * Math.sin(f.rotation.z), y + (t.mid || 0) * Math.cos(f.rotation.z), 0.7); g.rotation.order = 'ZYX';
       seen.list.push({ g, f, x, y, turn: a ? turn : 0, r: t.r, i, k, flat: t.flat || 0, lean: b.kind === 'tools' ? t.lean : 0, kind: b.kind, home: [b.at[0] + t.at[0], b.at[1] + t.at[1], b.at[2] + b.floor + t.at[2]] });
     });
     seen.list.sort((a, b) => b.y - a.y); // one kind of things after the other, so that none meets another on its way
