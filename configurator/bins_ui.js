@@ -486,7 +486,7 @@ function update(quiet) {
   if (!quiet) { wordRows(); marksRow(); for (const r of live) { if (r.sync) r.sync(); if (r.need) r.hidden = !r.need(); } }
   const q = asBin(), dr = room(E.k), see = T.look(q, dr, style()), b = T.own(q), W = b.w * GU, D = b.d * GU, m = { ...see, plan: see.plan.slice() }, many = new Set(see.plan[3].map(t => t[7]).filter(x => x >= 0)).size > 1;
   m.plan[3] = see.plan[3].map(t => t[5] || !many || !wordy() ? t : [...t.slice(0, 5), String(t[7] + 1), ...t.slice(6)]);
-  $('bbpic').innerHTML = BinsDraw.card(q, m); $('bbsize').textContent = squares(...stood([b.w, b.d])); $('bbsizemm').textContent = `${stood([W, D]).join(' × ')} mm, ${mm(see.high)} high${see.top > see.high + 1 ? `, ${mm(see.top)} with the things in it` : ''}`;
+  $('bbpic').innerHTML = BinsDraw.card(q, m, true); $('bbsize').textContent = squares(...stood([b.w, b.d])); $('bbsizemm').textContent = `${stood([W, D]).join(' × ')} mm, ${mm(see.high)} high${see.top > see.high + 1 ? `, ${mm(see.top)} with the things in it` : ''}`;
   const least = E.hand && Bins.KINDS[E.kind] ? T.least([q[0], 0, 0, 1, 1, 0, q[6], q[7]], dr, style()) : null, out = [];
   const long = E.kind === 'tools' ? val('items').filter(q => q[1] > T.MOST * GU - 15) : [];
   if (long.length) out.push([`${long[0][0] || 'The longest'} is ${mm(long[0][1])} long, longer than the largest bin (${T.MOST} squares). Take it out of the list and keep it somewhere else.`]);

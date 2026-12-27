@@ -77,7 +77,7 @@ function placed(q, look) {
   const b = T.own(q), W = b.w * GU, D = b.d * GU, t = q[5], to = [[0, 0], [D, 0], [W, -D], [0, -W]].map((v, i) => i === 1 ? [D, 0] : v)[t];
   return `<g transform="translate(${to[0]} ${t === 2 ? -D : t === 3 ? -W : 0}) rotate(${-90 * t})">${bin(q, look, 90 * t)}</g>`;
 }
-const card = (q, look) => { const b = T.own(q), W = b.w * GU, D = b.d * GU; return `<svg class="bn-pic" viewBox="-1 ${-D - 1} ${W + 2} ${D + 2}" aria-hidden="true">${bin(q, look)}</svg>`; };
+const card = (q, look, stands) => { const b = T.own(q), t = stands ? q[5] : 0, [w, d] = t % 2 ? [b.d, b.w] : [b.w, b.d], W = w * GU, D = d * GU; return `<svg class="bn-pic" viewBox="-1 ${-D - 1} ${W + 2} ${D + 2}" aria-hidden="true">${t ? placed(q, look) : bin(q, look)}</svg>`; };      // (stands: turned as it is in the drawer)
 const api = { bin, placed, card, said, GU };
 if (node) module.exports = api; else root.BinsDraw = api;
 })(typeof self !== 'undefined' ? self : this);
