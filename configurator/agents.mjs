@@ -70,7 +70,7 @@ This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, w
 1. Find out: which 3D printer, what goes into the drawers, how much room there is. **Ask for the printer if you do not know it**: it decides how big a cabinet can be. If nobody can answer, leave \`printer\` out and say that it is chosen on the page.
 2. Choose width, depth and drawers with the rules below.
 3. Write the link. If you can run Node, check it (see "Check it"). Fetching the link shows you nothing: the page draws the design in the browser.
-4. Give your user the link in one piece and clickable. Say in a sentence or two what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user in plain words. Printing time and plastic stand on the page.
+4. Give your user the link in one piece and clickable. Say in a sentence or two what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user in plain words.
 
 ## The link
 
@@ -88,7 +88,7 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 
 - **height**: ${Z.drawers.ordinary.heights}. A drawer of 6 takes bins up to 6 units high (6 x 7 = 42 mm). \`38mm\` gives the next height with room for 38 mm.
 - **thin**: lanes for one layer of ${KIND.map(laneHigh).join(', ')}. Needs a width of ${Drawers.NEEDS.width} to ${Drawers.NEEDS.most} and a depth of ${Drawers.NEEDS.depth} or more, and an ordinary drawer below. Thin drawers stay above all others.
-- **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with \`no+sliders\`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one \`no+sliders\`): good for beads and tiny screws. Not test-printed yet.
+- **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with \`no+sliders\`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one \`no+sliders\`): good for beads and tiny screws.
 - **slim**: 24 mm high, with lanes for ${Drawers.SLIMS.map(lane).join(', ')}.
 - The lanes are for pencils unless the label or an option says something else: \`thin:Pens\`, \`slim:Sketching:thin+markers\`. They run from front to back. New pencils are ${Bottoms.LANES.pencils.long} mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
 - **label**: printed on the front, up to 60 letters, best under 15.
@@ -116,7 +116,6 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - Outside, with feet and handles: **width = 42 x squares + ${wide} mm**. **Depth = 42 x squares + ${deep} mm**, or ${pull} mm less if no handle stands out: all \`fold-out\` or \`none\`, and no thin drawers.
 - **Height = ${fixed} mm + (7 x height + ${adds} mm) for each drawer.** Drawers of 6, 6 and 4: ${fixed} + ${7 * 6 + adds} + ${7 * 6 + adds} + ${7 * 4 + adds} = ${hi(6, 6, 4)} mm. A slim drawer adds ${slim} mm, a thin one with pencils ${thin} mm. A lock, heavy loads and more than 5 x 5 squares add up to ${most} mm more for each drawer, all together.
 - Stacks and rows simply add up.
-- Or write the room there is and get as many squares as fit: \`width=400mm&depth=12in\`.
 - Inside, a drawer is 42 x squares mm wide and deep, and 7 x height + 4 mm high.
 - A 4 x 4 drawer of height 6 full of screws can weigh 4 kg or more: write \`weight=heavy\`.
 - The parts have to fit onto the printer's bed:
@@ -159,7 +158,6 @@ Prefer what has been test-printed, unless your user wants something else, and te
 
 - Test-printed: ${done.map(low).join('; ')}.
 - Not yet: ${xp.map(t => low(t) + (t === X.FEATURES.stack_any.name ? ' (`stack_any`)' : t === X.FEATURES.narrow_fronts.name ? ' (`front_side_gap`)' : '')).join('; ')}. The page and the check name what your design uses.
-- The lock keeps drawers shut when a cabinet tips. It does not stop a child.
 
 ## Examples
 
