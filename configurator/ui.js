@@ -668,8 +668,11 @@ const EXTRAS = [
 for (const x of EXTRAS) {
   const l = make('label', 'bool'), i = make('input'), s = make('span'); x.i = i; x.note = make('div', 'note', x.t);
   i.type = 'checkbox'; i.id = 'x-' + (x.p || 'join'); s.append(make('span', 't', x.n), x.note); l.append(i, s); $('extras').append(l);
-  i.addEventListener('change', () => { if (!x.p) { $('xjoin').checked = i.checked; $('xjoin').dispatchEvent(new Event('change')); } else G.setMany({ [x.p]: i.checked ? x.on || true : x.no || false }); });
+  i.addEventListener('change', () => { if (!x.p) { $('xjoin').checked = i.checked; $('xjoin').dispatchEvent(new Event('change')); } else switchTo(x, i.checked); });
 }
+function switchTo(x, on) { G.setMany({ [x.p]: on ? x.on || true : x.no || false }); }
+// the same from the picture (grips.js): { off: why it cannot be, add() }
+const extra = p => { const x = EXTRAS.find(x => x.p === p); return { off: x.off ? x.off() : '', set: on => did(() => switchTo(x, on), `${x.n} ${on ? 'added' : 'taken off'}.`) }; };
 const FEET = {
   printed: 'Rubber feet, printed into the bottom in one go. They grip the table best. You need a spool of TPU (soft filament) for them.',
   solid: 'Solid: no rubber needed. The feet are part of the bottom, in its own plastic. The cabinet slides more easily on a smooth table.',
@@ -841,7 +844,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

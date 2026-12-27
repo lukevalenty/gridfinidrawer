@@ -10,7 +10,7 @@
 const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n), svg = Tree.svg, FORM = 'gfd-workspace-v1';
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const button = (cls, text, f) => { const b = make('button', cls, text); b.type = 'button'; if (f) b.addEventListener('click', f); return b; };
-const I = { copy: '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>', rm: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', up: '<path d="M12 20V5M6 11l6-6 6 6"/>', down: '<path d="M12 4v15M6 13l6 6 6-6"/>', to: '<path d="M4 12h13M12 6l6 6-6 6M20 4v16"/>', name: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', brush: '<path d="M14 3l7 7-8 8-7-7zM6 11l-3 10 10-3"/>', several: '<path d="M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM17 14v6M14 17h6"/>', turn: '<path d="M5 5v5h5M5.500 15a7.500 7.500 0 1 0 .6-7.500L5 10"/>', print: '<path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', other: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>' };
+const I = { copy: '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>', rm: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', up: '<path d="M12 20V5M6 11l6-6 6 6"/>', down: '<path d="M12 4v15M6 13l6 6 6-6"/>', to: '<path d="M4 12h13M12 6l6 6-6 6M20 4v16"/>', name: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', color: '<path d="M12 3c4 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2-6 6-11z"/>', open: '<path d="M3.500 3.500h17v7h-17zM10 7h4M12 13.500V21M8.500 17.500L12 21l3.500-3.500"/>', shut: '<path d="M3.500 3.500h17v7h-17zM10 7h4M12 21v-7.500M8.500 17l3.500-3.500 3.500 3.500"/>', handle: '<path d="M4 18v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6"/>', brush: '<path d="M14 3l7 7-8 8-7-7zM6 11l-3 10 10-3"/>', several: '<path d="M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM17 14v6M14 17h6"/>', turn: '<path d="M5 5v5h5M5.500 15a7.500 7.500 0 1 0 .6-7.500L5 10"/>', print: '<path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', other: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>' };
 let form = (() => { try { return JSON.parse(localStorage.getItem(FORM)) || {}; } catch (_) { return {}; } })(); const keepForm = () => G.store(FORM, JSON.stringify(form));
 let on = false, wideNow = false, sel = { type: 'project' }, quiet = false;
 const wide = matchMedia('(min-width:701px) and (min-height:521px)'), ITEM = ['Drawers', 'Bins', 'Colors', 'Extras'], pane = $('pane-Item'), panes = $('panes');
@@ -211,9 +211,27 @@ function path() {
 }
 
 // ---------------------------------------------------------------- what can be done
+// the common things to do with it: in its menu in the list and in the one in the picture (right click, or a finger held on it). One list of them, the same words and commands as in the settings
+function common(s, more) {
+  const cmd = actions(s).map(([k, t, off]) => ({ k, t, icon: I[k], off, f: () => act(k, s, more) })), pick = (...l) => l.flatMap(k => cmd.filter(x => x.k === k)), one = !s.ks && !s.is, name = { t: 'Rename', icon: I.name, f: () => rename(s, more) };
+  if (s.type === 'project') return [name]; if (s.type === 'cab') {
+    if (isOwn(s.id)) return [name, { t: 'Add a bin', icon: PLUS, f: () => act('add bin', s) }, ...pick('copy', 'print', 'rm')]; const mine = s.id === Project.now.active, X = UI.extra('carry_handle'), has = mine && V('carry_handle'), full = mine && $('adddrawer').disabled;
+    return [name, { t: 'Color', icon: I.color, f: () => { select(s, { force: true }); if (wideNow) reveal('cab-colors'); else UI.show('Colors'); } }, { t: 'Add a drawer', icon: PLUS, off: full, sub: full ? 'There is no room for another one.' : '', f: () => act('add drawer', s) },
+      ...(mine ? [{ t: has ? 'Take the handle off the top' : 'Handle on top', icon: I.handle, off: !has && !!X.off, sub: has ? '' : X.off, f: () => X.set(!has) }] : []), ...pick('copy', 'to', 'print', 'rm')];
+  }
+  if (s.type === 'bin') return [...(one && BinsUI.word(s.k || 0, s.i) ? [name] : []), ...pick('several', 'other', 'turn', 'copy', 'to', 'rm')];
+  const out = same(sel, s) && Stage.out > 0; return [...(one ? [{ t: out ? 'Close' : 'Open', icon: out ? I.shut : I.open, f: () => { if (same(sel, s)) Stage.press(); else select(s); } }, name] : []), { t: 'Color', icon: I.color, f: () => { select(s); UI.frontColor(); } }, ...pick('copy'),
+    ...(one ? [{ t: 'Copy its settings', sub: 'Height, sliders, handle, color', icon: I.brush, f: () => act('take', s) }] : []), ...(looks ? [{ t: `Settings of ${looks.name}`, sub: 'Put them on this drawer', icon: I.brush, f: () => act('give', s) }] : []), ...pick('to', 'print', 'rm')];
+}
+const PLUS = '<path d="M12 5v14M5 12h14"/>', titleOf = s => s.ks ? `${s.ks.length} drawers` : s.is ? `${s.is.length} bins` : s.type === 'project' ? Project.title : s.type === 'cab' ? Project.call(s.id) : s.type === 'drawer' ? Tree.nameOfDrawer(drawersOf(s.id)[s.k], s.k) : BinsUI.name(binsAt(s.id, s.k || 0)[s.i]);
+// a new name: where one can see it. In the list for one who opened the menu there; from the picture on the drawer's label itself, or in the settings
+function rename(s, by) {
+  if (!by || !by.spot) { Tree.rename(s); return; } if (s.type === 'drawer' && Grips.write(s)) return; if (wideNow) { act('words', s); return; }
+  if (s.type === 'bin') { BinsUI.open(s.k || 0, s.i); return; } Sidebar.open(); Tree.rename(s);
+}
 const places = s => { const out = []; for (const id of [...Project.now.cols.flat(), ...Project.now.own]) { if (isOwn(id)) { if (!(id === s.id)) out.push({ id, k: 0, text: Project.call(id) }); continue; } const L = drawersOf(id); for (let k = L.length - 1; k >= 0; k--) if ((L[k].type === 'bins' || L[k].low) && !(id === s.id && k === s.k)) out.push({ id, k, text: Tree.nameOfDrawer(L[k], k), of: Project.now.items.length > 1 ? Project.call(id) : '' }); } return out; };
 function act(what, s, more) {
-  if (what === 'menu') { menu((s.type === 'bin' && (s.is || !BinsUI.word(s.k || 0, s.i)) ? [] : [{ t: 'Rename', icon: I.name, f: () => Tree.rename(s) }]).concat(actions(s).map(([k, t, off]) => ({ t, icon: I[k], off, f: () => act(k, s, more) }))).concat(s.type !== 'drawer' ? [] : [...(s.ks ? [] : [{ t: 'Copy its settings', sub: 'Height, sliders, handle, color', icon: I.brush, f: () => act('take', s) }]), ...(looks ? [{ t: `Settings of ${looks.name}`, sub: 'Put them on this drawer', icon: I.brush, f: () => act('give', s) }] : [])]), more); return; }
+  if (what === 'menu') { menu(common(s, more), more, titleOf(s)); return; }
   if (what === 'settings') { select(s); const q = [...pane.querySelectorAll('input,button,select,summary')].find(e => e.offsetParent && !e.disabled); if (q) q.focus(); return; }
   if (what === 'name') { nameIt(s, more); return; } if (what === 'words') { select(s); const i = wideNow && [$('it-name'), ...ask.querySelectorAll('input[type=text]')].find(e => e.offsetParent); if (i) { i.focus(); i.select(); } return; }
   if (what === 'add bin' && !wideNow) { select(s); if (s.type === 'drawer') { UI.show('Bins'); BinsUI.choose(s.k, -1); } BinsUI.add(s.type === 'cab' ? 0 : s.k, more); return; }      // (more: the square that was tapped in the picture)
@@ -292,11 +310,19 @@ function put(g) { const p = placing; if (!p) return; endPlace(); if (p.c) { cons
 const list = make('div'); list.id = 'wsmenu'; list.hidden = true; list.setAttribute('role', 'menu'); document.body.append(list); let menuBy = null;
 let born = 0;            // (the finger that held a row and let go is not a tap on what has just come up under it)
 function menu(items, by, title) {
-  born = performance.now(); menuBy = by && by.getBoundingClientRect ? by : null; list.replaceChildren(...(title ? [make('p', '', title)] : []), ...items.map(x => { const b = button('', '', e => { if (e.detail && performance.now() - born < 300) return; shut(); x.f(); }); b.setAttribute('role', 'menuitem'); b.disabled = !!x.off; b.innerHTML = x.icon ? svg(x.icon) : ''; const t = make('span', '', x.t); if (x.sub) t.append(make('small', '', x.sub)); b.append(t); return b; })); list.hidden = false;
-  const r = menuBy ? menuBy.getBoundingClientRect() : { left: innerWidth / 2 - 120, right: innerWidth / 2 + 120, top: innerHeight / 3, bottom: innerHeight / 3 }, w = list.offsetWidth, h = list.offsetHeight; list.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w > 8 && r.left + w > innerWidth - 8 ? r.right - w : r.left))}px`; list.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`; const f = list.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true, focusVisible: false });
+  born = performance.now(); menuBy = by && by.getBoundingClientRect ? by : null; list.style.maxHeight = ''; list.replaceChildren(...(title ? [make('p', '', title)] : []), ...items.map(x => { const b = button('', '', e => { if (e.detail && performance.now() - born < 300) return; shut(); x.f(); }); b.setAttribute('role', 'menuitem'); b.disabled = !!x.off; b.innerHTML = x.icon ? svg(x.icon) : ''; const t = make('span', '', x.t); if (x.sub) t.append(make('small', '', x.sub)); b.append(t); return b; })); list.hidden = false;
+  const f = list.querySelector('button:not(:disabled)'); if (by && by.spot) { besides(by); if (f) f.focus({ preventScroll: true, focusVisible: !!by.keys }); return; }
+  const r = menuBy ? menuBy.getBoundingClientRect() : { left: innerWidth / 2 - 120, right: innerWidth / 2 + 120, top: innerHeight / 3, bottom: innerHeight / 3 }, w = list.offsetWidth, h = list.offsetHeight; list.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w > 8 && r.left + w > innerWidth - 8 ? r.right - w : r.left))}px`; list.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`; if (f) f.focus({ preventScroll: true, focusVisible: false });
+}
+// beside a point of the picture, never under the finger: where there is the most room of below, above, right and left of it
+function besides({ spot: [x, y], finger }) {
+  const g = finger ? 30 : 4, W = innerWidth, H = innerHeight, w = list.offsetWidth, h = list.offsetHeight, at = v => Math.max(8, Math.min(H - h - 8, v)), left = Math.max(8, Math.min(W - w - 8, finger ? x - w / 2 : x + 4));
+  const [X, Y, high] = y + g + h <= H - 8 ? [left, y + g] : x + g + w <= W - 8 ? [x + g, at(y - h / 2)] : x - g - w >= 8 ? [x - g - w, at(y - h / 2)] : y - g - h >= 8 ? [left, y - g - h] : H - y > y ? [left, y + g, H - 8 - y - g] : [left, 8, y - g - 8];
+  if (high) list.style.maxHeight = `${high}px`; list.style.left = `${X}px`; list.style.top = `${Y}px`;
 }
 function shut(back) { if (list.hidden) return; list.hidden = true; if (back && menuBy && menuBy.isConnected) menuBy.focus({ preventScroll: true }); }
-addEventListener('pointerdown', e => { if (!list.contains(e.target)) shut(); }, true); addEventListener('resize', () => shut()); addEventListener('keydown', e => { if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); shut(true); } }, true);      // (Escape takes away the menu first, then the list)
+let closing = false;      // (a tap beside the menu only takes it away)
+addEventListener('pointerdown', e => { closing = !list.hidden && !list.contains(e.target); if (closing) shut(); }, true); addEventListener('resize', () => shut()); addEventListener('keydown', e => { if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); shut(true); } }, true);      // (Escape takes away the menu first, then the list)
 list.addEventListener('keydown', e => { const B = [...list.querySelectorAll('button:not(:disabled)')], i = B.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1 + B.length, Home: 0, End: B.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); B[to % B.length].focus(); } else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); shut(true); } });
 
 // ---------------------------------------------------------------- the picture: tapping selects one level deeper than what is selected, or the thing beside it; twice: the thing itself
@@ -306,14 +332,35 @@ function next(h, deep) {
   if (sel.type === 'project') return Project.now.items.length > 1 ? cab : dr || b && own && b || cab; if (sel.id !== h.id) return cab; if (own) return b || cab; if (sel.type === 'cab') return dr || cab;
   if (dr && h.k === sel.k && !sel.ks) return b || dr; return dr || cab;
 }
+// ---- the menu in the picture. A click with the right button (Ctrl and a click on a Mac), or a finger that is held still. Whoever moves before that turns or shifts the view as always
+const MAC = /Mac/.test(navigator.platform || ''), asks = e => e.pointerType === 'mouse' && (e.button === 2 || MAC && e.button === 0 && e.ctrlKey);
+function menuAt(x, y, more = {}) {
+  if (!on || !Stage.on || G.no3d || G.view.guest || placing || Grips.held || document.querySelector('dialog[open]')) return false; const sq = more.keys ? null : Grips.square(x, y, more.finger), h = Stage.hit(x, y), by = { spot: [x, y], ...more };
+  if (sq) { const s = sel; menu([{ t: 'Add a bin here', icon: PLUS, f: () => act('add bin', s, [sq.x, sq.y]) }, ...(clip && clip.type === 'bin' ? [{ t: 'Paste', icon: I.copy, f: paste }] : [])], by, 'Empty square'); return true; }
+  if (!h) { menu([{ t: 'Add a cabinet', icon: PLUS, f: () => act('add cab', { type: 'project' }, by) }, { t: 'Reset view', icon: I.turn, f: () => $('fit').click() }], by, Project.title); return true; }
+  const own = isOwn(h.id), s = h.i !== undefined ? { type: 'bin', id: h.id, k: own ? 0 : h.k, i: h.i } : h.k !== undefined && !own ? { type: 'drawer', id: h.id, k: h.k } : { type: 'cab', id: h.id }, all = beside(s, sel) && group(sel).length > 1 && group(sel).includes(num(s)); if (!all && !same(s, sel)) select(s, { menu: true }); menu(common(sel, by), by, titleOf(sel)); return true;
+}
+{ const stage = $('stage'), canvas = stage.querySelector('canvas'); let ask = null, timer = 0; const stop = () => { clearTimeout(timer); timer = 0; ask = null; };
+  // (before everybody else: the click that asks for the menu is not one that selects)
+  stage.addEventListener('pointerdown', e => {
+    stop(); if (e.target !== canvas) return; if (asks(e)) { ask = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } if (e.pointerType === 'mouse' || !e.isPrimary || Grips.over(e)) return; const { pointerId: id, clientX: x, clientY: y } = e; ask = { id, x, y, finger: true };
+    timer = setTimeout(() => { stop(); if (Grips.held || !menuAt(x, y, { finger: true })) return; down = null; Grips.quit(); G.view.controls.enabled = false; if (navigator.vibrate) navigator.vibrate(10); const up = v => { if (v.pointerId !== id) return; for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, up, true); G.view.controls.enabled = true; }; /* (nor is it a click, which would take the keyboard away from the menu) */ canvas.addEventListener('touchend', v => { if (v.cancelable) v.preventDefault(); }, { once: true, passive: false }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, up, true); }, 480);
+  }, true);
+  addEventListener('pointerdown', e => { if (ask && !e.isPrimary) stop(); }, true); addEventListener('pointercancel', stop, true);
+  addEventListener('pointermove', e => { if (ask && e.pointerId === ask.id && Math.hypot(e.clientX - ask.x, e.clientY - ask.y) > (ask.finger ? 9 : 5)) stop(); }, true);
+  addEventListener('pointerup', e => { const a = ask; stop(); if (a && !a.finger && e.pointerId === a.id && e.target === canvas) { down = null; menuAt(a.x, a.y); } }, true);
+  stage.addEventListener('contextmenu', e => { if (e.target === canvas) e.preventDefault(); });
+  // the menu key, while nothing else has the keyboard: for what is selected, in the middle of it
+  addEventListener('keydown', e => { if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey) || e.defaultPrevented || !on || !(document.activeElement === document.body || document.activeElement === canvas) || !list.hidden) return; const r = stage.getBoundingClientRect(); if (sel.type !== 'project' && !Stage.on) return; e.preventDefault(); const p = Stage.middle() || [r.width / 2, r.height / 2]; menu(sel.type === 'project' ? [{ t: 'Rename', icon: I.name, f: () => rename(sel) }, { t: 'Add a cabinet', icon: PLUS, f: () => act('add cab', { type: 'project' }) }] : common(sel, { spot: p }), { spot: [r.left + p[0], r.top + p[1]], keys: true }, titleOf(sel)); });
+}
 let down = null, tapped = 0;
 canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; }); 
 canvas.addEventListener('pointerup', e => {
-  if (!on || !wideNow || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return; const h = Stage.hit(e.clientX, e.clientY); if (h && h.g) { put(h.g); return; } if (placing) return; if (Grips.tap()) { tapped = 0; return; }
+  if (!on || !wideNow || !down || closing || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return; const h = Stage.hit(e.clientX, e.clientY); if (h && h.g) { put(h.g); return; } if (placing) return; if (Grips.tap()) { tapped = 0; return; }
   const twice = Date.now() - tapped < 350; tapped = Date.now(); if (!h) { if (!twice) higher(); return; } const s = next(h, twice), part = PARTS[h.unit]; select(s, { more: (e.metaKey || e.ctrlKey) && (s.type === 'drawer' || s.type === 'bin'), to: e.shiftKey, ...(part && s.type === 'cab' && same(sel, s) ? { open: 'cab-' + part } : {}) });
 });
 // on a phone the page's own rule stays (ui.js: a tap shows where this part has its settings). Only another cabinet, the places for a new one, the hands (grips.js) and a bin of the open drawer come first
-G.hooks.tap = e => { if (!on || wideNow) return false; const h = Stage.hit(e.clientX, e.clientY); if (h && h.g) { put(h.g); return true; } if (placing || Grips.tap()) return true; if (h && h.i !== undefined && h.id === Project.now.active && UI.tab !== 'Colors' && (isOwn(h.id) || (sel.type === 'drawer' || sel.type === 'bin') && sel.k === h.k)) { select({ type: 'bin', id: h.id, k: isOwn(h.id) ? 0 : h.k, i: h.i }); return true; }      // (a bin of the drawer one works on)
+G.hooks.tap = e => { if (!on || wideNow) return false; if (!list.hidden || closing) return true; /* (the finger that asked for the menu) */ const h = Stage.hit(e.clientX, e.clientY); if (h && h.g) { put(h.g); return true; } if (placing || Grips.tap()) return true; if (h && h.i !== undefined && h.id === Project.now.active && UI.tab !== 'Colors' && (isOwn(h.id) || (sel.type === 'drawer' || sel.type === 'bin') && sel.k === h.k)) { select({ type: 'bin', id: h.id, k: isOwn(h.id) ? 0 : h.k, i: h.i }); return true; }      // (a bin of the drawer one works on)
   if (h && h.i === undefined && sel.type === 'bin' && UI.tab === 'Bins' && h.id === sel.id && (isOwn(h.id) || h.k === sel.k)) { BinsUI.choose(sel.k || 0, -1); return true; }      // (beside the bin: the drawer again)
   if (!h || h.id === Project.now.active) return false; select({ type: 'cab', id: h.id }); return true; };
 let sight = 0; canvas.addEventListener('pointermove', e => { if (!on || !wideNow || e.pointerType !== 'mouse' || e.buttons || Stage.turning || performance.now() - sight < 70) return; sight = performance.now(); const h = Stage.hit(e.clientX, e.clientY), s = h && !h.g ? next(h) : null; canvas.style.cursor = h ? 'pointer' : ''; Stage.hover(s && !same(s, sel) ? s : null); }); canvas.addEventListener('pointerleave', () => { if (on) Stage.hover(null); });
@@ -358,5 +405,5 @@ const plainWay = () => {
   if (sel.type === 'project') out.push(`${list} press the first line, the project.`); else if (sel.type === 'cab') out.push(`${list} press the ${isOwn(sel.id) ? 'drawer' : 'cabinet'}.`); else out.push(`${list} press ${sel.ks ? `the drawers ${sel.ks.map(k => k + 1).join(', ')} (from the bottom)` : isOwn(sel.id) ? 'the drawer' : `drawer ${sel.k + 1} from the bottom`}${sel.type === 'bin' ? `, then bin ${sel.i + 1} under it` : ''}.`);
   return out;
 };
-window.Workspace = { can: (what, s) => actions(s).some(([k, , off]) => k === what && !off), menu, places, plainWay, select, act, place, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
+window.Workspace = { menuAt, can: (what, s) => actions(s).some(([k, , off]) => k === what && !off), menu, places, plainWay, select, act, place, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
 }
