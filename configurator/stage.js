@@ -111,7 +111,7 @@ void main(){ vec2 c = texture2D(m, v).rg, a = max(ring(1.), ring(1.9)), b = max(
   float inn = a.r * (1. - c.r), out1 = b.r * (1. - max(a.r, c.r)), h = max(a.g, 0.) * (1. - c.g) * (1. - max(inn, out1)) * (1. - c.r), h2 = ring(3.).g * (1. - max(a.g, c.g)) * (1. - max(inn, out1)) * (1. - c.r);
   vec4 o = vec4(vec3(1.) * inn, inn) + vec4(line * out1, out1); o += vec4(vec3(1.) * h, h) * .95 + vec4(line * h2, h2) * .75; gl_FragColor = o; }` });
 function paint() {
-  renderer.render(scene, camera); if (!on || !(marked || hinted)) return;
+  renderer.render(scene, camera); if (!on || G.no3d || !(marked || hinted)) return;
   const size = renderer.getDrawingBufferSize(new T.Vector2()); if (!mask || mask.width !== size.x || mask.height !== size.y) { if (mask) mask.dispose(); mask = new T.WebGLRenderTarget(size.x, size.y, { samples: 4 }); }
   const auto = renderer.autoClear, layers = camera.layers.mask, hidden = scene.children.filter(o => o.isMesh && o.visible && !sheets.includes(o)); for (const o of hidden) o.visible = false;
   renderer.setRenderTarget(mask); renderer.autoClear = false; renderer.clear(); camera.layers.set(0); scene.overrideMaterial = ALL; renderer.render(scene, camera);

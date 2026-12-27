@@ -44,7 +44,7 @@ function row(l) {
   return r;
 }
 function fill(r, l) {
-  r.l = l; r.setAttribute('aria-level', l.level); r.style.setProperty('--in', l.level - 1); const [i, c, n, m] = ['ticon', 'tchip', 'tname', 'tmeta'].map(k => r.querySelector('.' + k)), on = picked(l);
+  r.l = l; { const kind = { project: 'project', cab: 'cabinet', drawer: 'drawer', bin: 'bin' }[l.s.type]; r.setAttribute('aria-label', [l.name, l.add || l.name.toLowerCase().includes(kind) || l.icon === 'own' ? '' : kind, l.meta].filter(Boolean).join(', ')); } r.setAttribute('aria-level', l.level); r.style.setProperty('--in', l.level - 1); const [i, c, n, m] = ['ticon', 'tchip', 'tname', 'tmeta'].map(k => r.querySelector('.' + k)), on = picked(l);
   if (i.dataset.i !== l.icon) { i.dataset.i = l.icon; i.innerHTML = svg(ICONS[l.icon]); } c.hidden = !l.chip; if (l.chip) c.style.background = l.chip; if (editing !== r) { if (n.textContent !== l.name) n.textContent = l.name; } n.classList.toggle('blank', !!l.blank); { const [a, ...b] = l.meta.split(/ (?=[a-z])/); m.replaceChildren(a, ...(b.length ? [make('span', '', ' ' + b.join(' '))] : [])); }
   if (l.add) return; const f = r.querySelector('.tfold'); f.style.visibility = l.kids ? '' : 'hidden'; if (l.kids) r.setAttribute('aria-expanded', String(l.open)); else r.removeAttribute('aria-expanded');
   r.classList.toggle('sel', on); r.classList.toggle('within', !on && (now.type !== 'project') && (l.key === `c:${now.id}` || now.type === 'bin' && l.key === `d:${now.id}:${now.k}`)); r.setAttribute('aria-selected', String(on)); r.querySelector('.tgrip').hidden = !l.drag && l.s.type !== 'bin' || !on; r.title = l.name.length > 18 ? l.name : '';
