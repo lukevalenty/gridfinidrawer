@@ -61,8 +61,8 @@ function ofBin(s) {
     return {
       move(e) {
         const p = onFloor(rayAt(e), at.z), dx = p ? lim(p.x - p0.x, list, 1, dr.W) : 0, dy = p ? lim(p.y - p0.y, list, 2, dr.D) : 0;
-        // held a square or more outside for a moment: it is on its way to another drawer
-        if (!free && P.length) { if (p && Math.hypot(p.x - p0.x - dx, p.y - p0.y - dy) < GU) since = 0; else { const t = performance.now(); since = since || t; if (t - since > 350) { free = true; to = list; lift(); } } }
+        // held half a square outside for a moment, or outside at the edge of the picture: it is on its way to another drawer
+        if (!free && P.length) { const far = p ? Math.hypot(p.x - p0.x - dx, p.y - p0.y - dy) : 1e3, R = stage.getBoundingClientRect(), edge = Math.min(e.clientX - R.left, R.right - e.clientX, e.clientY - R.top, R.bottom - e.clientY) < 24; if (far < (edge ? 6 : GU / 2)) since = 0; else { const t = performance.now(); since = since || t; if (t - since > 400) { free = true; to = list; lift(); } } }
         if (free) { carry(e); return false; }
         if (!p) return true; const n = BinsUI.plan(k, s.i, s.is, q[1] + Math.round(dx / GU), q[2] + Math.round(dy / GU)); if (n) to = n;
         send(M, v3(dx, dy, 7)); for (const i of rest) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3((to[i][1] - list[i][1]) * GU, (to[i][2] - list[i][2]) * GU, 0)); return since > 0;
