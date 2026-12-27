@@ -19,8 +19,8 @@ const isOwn = id => { const i = Project.item(id); return !!i && Project.isOwn(i.
 
 // ---------------------------------------------------------------- the settings, each in its one place
 const holder = (...ids) => ids.map(q => typeof q === 'string' ? $(q) : q).filter(Boolean), up = (id, q) => $(id).closest(q);
-const inside = make('div', 'it-group'), slides = make('div', 'it-group'), pull = make('div', 'it-group'), plan = make('div', 'it-group'), ask = make('div', 'it-group'), mine = {}; ask.id = 'it-ask';
-for (const n of ['height', 'binsize', 'colors', 'drawerdo', 'cabsize', 'addmore', 'fits', 'looks', 'stands', 'every', 'bindo', 'bincolor', 'projdo', 'standing', 'numbers', 'others', 'newer']) { mine[n] = make('div', 'it-group'); mine[n].id = 'it-' + n; }
+const inside = make('div', 'it-group'), base = make('div', 'it-group'), extra = make('div', 'it-group'), plan = make('div', 'it-group'), ask = make('div', 'it-group'), mine = {}; ask.id = 'it-ask';
+for (const n of ['binsize', 'drawerdo', 'cabsize', 'addmore', 'fits', 'looks', 'stands', 'every', 'bindo', 'bincolor', 'projdo', 'standing', 'numbers', 'others', 'newer']) { mine[n] = make('div', 'it-group'); mine[n].id = 'it-' + n; }
 // [for, its key, its title, what is in it, open from the start, how it is now in a few words]
 const SECTIONS = [
   ['project', 'cabs', 'What is in it', () => [mine.addmore], true],
@@ -35,16 +35,14 @@ const SECTIONS = [
   ['own', 'ownbins', 'Bins', () => [], true],
   ['cab', 'every', 'All drawers at once', () => [mine.every], false, () => { const L = G.drawers(), s = new Set(L.filter(d => d.type === 'bins').map(d => d.pull)); return s.size === 1 ? { original: 'Handles', flip_pull: 'Fold-out handles', none: 'No handles' }[[...s][0]] : ''; }, () => G.drawers().length > 1],
   ['cab', 'extras', 'Lock, handle on top and more', () => [...holder('use', 'usecards', 'usenote', 'extras', 'xjoin')], false, () => [V('carry_handle') && 'Carry handle', V('drawer_lock') !== 'none' && 'Lock', V('covered_drawers') && 'Covers'].filter(Boolean).join(', ') || 'None'],
-  ['cab', 'colors', 'Colors', () => [...holder('themes', 'swatches', 'cwarn', 'swapnote', 'frontsbox', 'g-pieces'), make('h3', '', 'You need these filaments'), ...holder('shop1', 'jointnote')], true],
+  ['cab', 'colors', 'Colors', () => [...holder('themes', 'swatches', 'cwarn', 'swapnote', 'frontsbox', 'g-pieces'), make('h3', '', 'You need these filaments'), ...holder('shop1', 'jointnote')], false, () => inUse()],
   ['cab', 'load', 'How heavy are the things?', () => holder('load', 'loadcards', 'loadnote', 'strain0'), false, () => ({ light: 'Craft supplies', medium: 'Small tools', heavy: 'Screws and bolts', very_heavy: 'Solid metal' })[G.state.load]],
   ['cab', 'stand', 'Where it stands, and feet', () => holder('standseg', 'standhigh', 'standnote', mine.standing, 'h-feet', 'feetseg', 'feetnote', 'stackbox'), false, () => `${Drawers.BASES[V('floor_base')] ? 'Floor' : 'Table or shelf'}, ${V('feet') ? { printed: 'rubber feet', push_in: 'rubber feet', solid: 'solid feet' }[V('feet_style')] || 'feet' : 'no feet'}`],
   ['cab', 'marks', 'Names and symbols on the parts', () => [...$('way-marks').children].filter(e => e.tagName !== 'SUMMARY'), false, () => { const o = $('ink').selectedOptions[0]; return o ? o.textContent : ''; }],
   ['cab', 'others', 'The other cabinets', () => [mine.others], false, null, () => Project.now.cols.flat().length > 1],
+  ['drawer', 'base', 'Height, sliders, handle and color', () => [base], true, null, null, true],
   ['drawer', 'inside', 'What goes inside', () => [inside, plan], true, () => insideNow()],
-  ['drawer', 'height', 'Height', () => [mine.height], true, () => { const L = G.drawers(), m = new Set(ks().map(k => Math.round(Drawers.mm(L[k])))); return m.size > 1 ? 'Mixed' : `${[...m][0]} mm`; }],
-  ['drawer', 'pull', 'Handle', () => [pull], true, () => { const L = G.drawers(), m = new Set(ks().map(k => L[k].type === 'bins' && L[k].made !== 'one_piece' ? L[k].pull : 'own')); return m.size > 1 ? 'Mixed' : { original: 'Standard', flip_pull: 'Folds out', none: 'None', own: 'Built in' }[[...m][0]] || ''; }],
-  ['drawer', 'colors', 'Color', () => [mine.colors], true, () => { const m = new Set(ks().map(k => Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed))), f = m.size === 1 && Filaments.get([...m][0]); return f ? f.name : 'Mixed'; }],
-  ['drawer', 'slides', 'How it slides', () => [slides], false, () => { const L = G.drawers(), s = new Set(ks().map(k => (L[k] || {}).slides)); return s.size > 1 ? 'Mixed' : s.has('sliders') ? 'With sliders' : 'Simple, no sliders'; }],
+  ['drawer', 'more', 'More about how it slides', () => [extra], false],
   ['bin', 'ask', 'This bin', () => [mine.binsize, ask], true, null, null, true],
   ['bin', 'above', 'Where it stands', () => [], true],
   ['bin', 'colors', 'Color of all bins', () => [mine.bincolor], false],
@@ -59,7 +57,7 @@ function build() {
   }
   secs.length = 0; mine.addcab = mine.addcab || make('div', 'it-group');
   if (!wideNow) { for (const s of SECTIONS) { const el = $(`sec-${s[0]}-${s[1]}`), own = s[0] === 'project' && s[1] !== 'printer'; el.hidden = true; if (own) { el.querySelector('.secin').append(...s[3]()); secs.push({ who: s[0], key: s[1], el, say: s[5], when: s[6] }); } } return; }
-  for (const e of ['h-bottom', 'bkinds', 'lanekinds', 'thinner', 'bottomnote', 'keysbox', 'comps', 'xpdrawers']) lend($(e), inside); for (const e of ['h-slides', 'slidecards', 'slidenote', 'buildbox', 'stopbox', 'thinstopbox', 'firmbox', 'strain1']) lend($(e), slides); for (const e of ['h-pull', 'handlecards', 'handlewhy', 'thinpullbox']) lend($(e), pull);
+  for (const [to, l] of [[base, ['row-height', 'row-slides', 'row-pull', 'row-colors']], [inside, ['h-bottom', 'bkinds', 'lanekinds', 'thinner', 'keysbox', 'comps', 'bottomnote']], [extra, ['strain1', 'slidenote', 'thinpullnote', 'buildbox', 'stopbox', 'thinstopbox', 'firmbox', 'xpdrawers']]]) for (const e of l) lend($(e), to);
   for (const e of ['binsay', 'binplan', 'binsel', 'binwrong']) lend($(e), plan); lend($('binadd').parentNode, plan); for (const e of ['binfixbox', 'binclear']) lend($(e), plan);
   for (const s of SECTIONS) { const el = $(`sec-${s[0]}-${s[1]}`), into = el.querySelector('.secin'); for (const e of s[3]()) if (moved.some(m => m[0] === e) || !e.isConnected || !into.contains(e)) { if (e.isConnected && !pane.contains(e)) lend(e, into); else into.append(e); } secs.push({ who: s[0], key: s[1], el, say: s[5], when: s[6] }); }
   mine.addcab.replaceChildren(); for (const id of ['adddrawer', 'addthin', 'samesize']) lend($(id), mine.addcab);
@@ -90,55 +88,36 @@ function panel() {
   { const m = $('it-multi'), n = sel.type === 'drawer' ? G.drawers().length : 0; if (n < 2) multi = false; m.hidden = n < 2; m.classList.toggle('on', multi || !!sel.ks); m.querySelector('span').textContent = sel.ks ? 'What you change here is for all of them.' : multi ? 'Tap the other drawers in the list or in the picture.' : ''; m.querySelector('button').textContent = multi || sel.ks ? 'Only one again' : 'Change several drawers together'; }
   // what drawers share with each other stands under the drawer, or for all of them under the cabinet
   const put = (el, id) => { const to = document.querySelector(`#sec-${id} .secin`); if (el.parentNode !== to) to.append(el); };
-  if (wideNow) { if (who === 'cab') { mine.every.append(pull, inside, slides); } else if (who === 'drawer') { put(inside, 'drawer-inside'); put(slides, 'drawer-slides'); put(pull, 'drawer-pull'); } if (who === 'own') put(plan, 'own-ownbins'); else if (who === 'bin') put(plan, 'bin-above'); else { put(plan, 'drawer-inside'); } }
+  if (wideNow) { if (who === 'cab') { mine.every.append(base, inside, extra); } else if (who === 'drawer') { put(base, 'drawer-base'); put(inside, 'drawer-inside'); put(extra, 'drawer-more'); } if (who === 'own') put(plan, 'own-ownbins'); else if (who === 'bin') put(plan, 'bin-above'); else { put(plan, 'drawer-inside'); } }
   const L = G.drawers(), takes = who === 'drawer' && !sel.ks && (L[sel.k].type === 'bins' || L[sel.k].low); plan.hidden = who === 'drawer' && !takes;
   // one without squares shows its own bottom first. The way to bins comes after it, small: they would take its bottom away
   if (who === 'drawer') {
     const d = L[sel.k], other = takes && !['gridfinity', 'things'].includes(d.bottom), at = [sel.id, d.bottom, d.text, sel.k].join(); if (!mine.tobins) { mine.tobins = button('linkish', 'Put bins in it instead', () => { binsFor = binsFor ? '' : mine.tobins.at; panel(); if (binsFor) UI.toView(plan, 0.02); }); mine.tobins.id = 'it-tobins'; }
     if (binsFor !== at) binsFor = ''; mine.tobins.at = at; mine.tobins.hidden = !other; mine.tobins.setAttribute('aria-expanded', String(!!binsFor)); if (other) { inside.after(mine.tobins, plan); plan.hidden = !binsFor; } else if (takes) inside.after(plan);
   }
-  if (who === 'drawer') { height(L); colors(L); } if (who === 'project') project(); if (who === 'bin') bin(); if (who === 'cab') { Desk.others(mine.others, sel.id); Desk.newerNote(mine.newer, sel.id); }
-  for (const s of secs) { const show = s.who === who && (!s.when || s.when()); s.el.hidden = !show; if (show) { const t = s.say ? s.say() : '', m = s.el.querySelector('summary small'); if (m.textContent !== (t || '')) m.textContent = t || ''; } }
+  if (who === 'drawer' || who === 'cab') UI.front(); if (who === 'project') project(); if (who === 'bin') bin(); if (who === 'cab') { Desk.others(mine.others, sel.id); Desk.newerNote(mine.newer, sel.id); }
+  for (const s of secs) { const show = s.who === who && (!s.when || s.when()); s.el.hidden = !show; if (show) { const t = s.say ? s.say() : '', m = s.el.querySelector('summary small'); if (t && t.dots) { if (m.dataset.of !== t.of) { m.dataset.of = t.of; m.replaceChildren(...t.dots); } } else if (m.textContent !== (t || '') || m.dataset.of) { delete m.dataset.of; m.textContent = t || ''; } } }
   $('it-all').hidden = !wideNow || who === 'project' || who === 'bin';
 }
-let binsFor = '', heightSet = null, lowDraw = null, swatches = [];
+let binsFor = '';
+// the colors a cabinet has now, as dots
+function inUse() { const l = UI.usedNow([]).slice(0, 6); return { of: l.map(f => f.code).join(), dots: [make('span', 'sr', l.map(f => f.name).join(', ')), ...l.map(f => Colors.dot(f))] }; }
 // what a drawer holds, in a few words
 function insideNow() {
   const L = G.drawers(), D = ks().map(k => L[k]), same = f => new Set(D.map(f)).size === 1; if (!same(d => d.bottom)) return 'Mixed'; const d = D[0], n = d.things.length;
   if (d.bottom === 'dividers') return 'Compartments'; if (d.bottom === 'flat') return 'Open, flat bottom'; if (d.lane) return `${same(x => Drawers.lanes(x, V('grid_width'))) ? Drawers.lanes(d, V('grid_width')) + ' ' : ''}${Bottoms.LANES[d.lane].name.toLowerCase()}`;
   if (D.length > 1) return ''; const free = V('grid_width') * V('grid_depth') - Things.squares(d.things); return n ? `${n} ${n > 1 ? 'bins' : 'bin'}, ${free ? `${free} ${free > 1 ? 'squares' : 'square'} free` : 'full'}` : 'Empty';
 }
-function height(L) {
-  if (!heightSet) { const s = make('div', 'stepper'), r = make('div', 'num'), t = make('span'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Height'); t.append(make('small', '', 'In steps of 7 mm, as Gridfinity bins are')); r.append(t, s); const box = make('div'); mine.height.append(r, box, mine.why = make('p', 'note')); lowDraw = UI.lowHeights(box, (M, ks) => UI.redo(M, M.map((_, j) => j), sel.ks ? undefined : ks[0])); heightSet = UI.stepper(s, 'Height', d => { const L = G.drawers(), low = G.lowest(), to = ks().map(k => Drawers.step(L[k], d, low)); if (to.some(x => !x)) return; ks().forEach((k, i) => { L[k] = to[i]; }); UI.resized(L, ks(), () => UI.redo(L, L.map((_, j) => j), sel.ks ? undefined : sel.k, 'h' + ks().join())); },
-    t => { const r = UI.typedHeight(G.drawers(), ks(), t); if (r.no) return r.no; UI.resized(r.L, ks(), () => UI.redo(r.L, r.L.map((_, j) => j), sel.ks ? undefined : sel.k), r.said); return ''; }); }
-  const low = G.lowest(), one = L[ks()[0]], all = ks().map(k => L[k]), D = d => { const N = all.map(x => Drawers.step(x, d, low)); if (N.some(x => !x)) return d > 0 ? '20 is the tallest drawer.' : all.length < 2 ? UI.lowestWhy(one, low) : 'This is as low as they can be together.'; const M = L.slice(); ks().forEach((k, i) => { M[k] = N[i]; }); return UI.cannot(M); };
-  const less = D(-1), more = D(1), u = new Set(all.map(d => d.type === 'bins' ? d.u : d.low || d.type)); heightSet(u.size > 1 ? 'Mixed' : String([...u][0]), u.size > 1 ? '' : `${Math.round(Drawers.mm(one))} mm`, less, more); const said = lowDraw(L, ks()); mine.why.textContent = [said ? '' : less, more].filter(Boolean).join(' ');
-}
-// the colors one uses already are one tap away; all others behind the button
-function usedNow() { const out = [], P = G.state.paint, seen = new Set(), add = f => { if (f && !seen.has(f.code) && f.family !== 'TPU') { seen.add(f.code); out.push(f); } }; for (const k of ks()) add(Filaments.get(Paint.filament(P, Paint.front(k), 'body', G.state.bed))); for (const s of Paint.GROUPS) if (['drawer', 'cabinet'].includes(s.k)) add(Filaments.get(Paint.groupFilament(P, s.k, 'body', G.state.bed))); return out; }
-const HANDY = ['10100', '10101', '10200', '10300', '10400', '10501', '10603', '10601', '10700', '10204', '10800'];
-function dots(el, list, now, take, more) {
-  const key = JSON.stringify([list.map(f => f.code), now]); if (el.dataset.key === key) { el.take = take; el.more = more; return; } el.dataset.key = key; el.take = take; el.more = more;
-  el.replaceChildren(...list.map(f => { const b = button('quick', '', () => el.take(f.code)); b.append(Colors.dot(f)); b.title = f.name; b.setAttribute('aria-label', f.name); b.setAttribute('aria-pressed', String(f.code === now)); return b; }), (() => { const b = button('quickmore', 'More colors', () => el.more()); return b; })());
-}
-let row = { of: '' };         // (the dots stay where they are while one tries them)
-const handy = () => { const of = JSON.stringify([sel, G.state.bed]), used = usedNow(); if (row.of !== of || used.some(f => !row.l.some(x => x.code === f.code))) row = { of, l: handyNow() }; return row.l; };
-const handyNow = () => { const seen = new Set(), out = []; for (const f of [...usedNow(), ...HANDY.map(c => Filaments.get(Filaments.other(G.state.bed) ? Filaments.start(c, G.state.bed) : c))]) if (f && !seen.has(f.code) && out.length < 12) { seen.add(f.code); out.push(f); } return out; };
-function colors(L) {
-  if (!mine.front) { mine.colors.append(mine.front = make('div', 'quicks'), mine.frontnow = make('p', 'note')); mine.front.setAttribute('role', 'group'); mine.front.setAttribute('aria-label', 'Color of the front'); }
-  const P = G.state.paint, now = new Set(ks().map(k => Paint.filament(P, Paint.front(k), 'body', G.state.bed))), code = now.size === 1 ? [...now][0] : '', each = ks().map(k => ({ scope: 'piece', k: Paint.front(k), what: 'body', name: 'Drawer front' }));
-  dots(mine.front, handy(), code, c => { for (const x of each) G.slot('piece', x.k, 'body', c); G.repaint(); G.save(); }, () => Colors.pick({ ...each[0], name: sel.ks ? 'Drawer fronts' : `Front of ${names().title}`, each })); mine.frontnow.textContent = code ? '' : 'Different colors now. A choice here is for all of them.';
-}
 // wider or deeper: the same answers as under More (bins_ui.js), always in sight. Kinds whose first question is their size have them there already
 const SIZES = [['Wide', 'Squares wide', 3], ['Deep', 'Squares deep', 4]]; let sizers = null;
 function binSize() {
-  const g = mine.binsize; if (!sizers) sizers = SIZES.map(([t, name]) => { const w = make('div', 'bz'), s = make('div', 'stepper'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); w.append(make('b', '', t), s); g.append(w); return UI.stepper(s, t, d => { const b = ask.querySelector(`[aria-label="${name} ${d > 0 ? 'more' : 'less'}"]`); if (b) b.click(); }); });
+  const g = mine.binsize; if (!sizers) sizers = SIZES.map(([t, name]) => { const w = make('div', 'num'), s = make('div', 'stepper'), h = make('span'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); h.append(make('b', '', t)); w.append(h, s); g.append(w); return UI.stepper(s, t, d => { const b = ask.querySelector(`[aria-label="${name} ${d > 0 ? 'more' : 'less'}"]`); if (b) b.click(); }, x => { const i = [...ask.querySelectorAll('.bb-num')].find(e => e.querySelector('label').textContent === name), v = Math.round(Number(x.replace(',', '.'))); if (!i || !(v > 0)) return 'Type a number of squares, for example 2.'; const f = i.querySelector('input'); f.value = v; f.dispatchEvent(new Event('change')); return ''; }); });
   const q = BinsUI.list(sel.k)[sel.i], b = ask.querySelector('[aria-label="Squares wide more"]'); g.hidden = !q || !b || !b.closest('#bbmore'); if (g.hidden) return;
   SIZES.forEach(([, name, n], i) => { const v = q[n], off = x => { const e = ask.querySelector(`[aria-label="${name} ${x}"]`); return !e || e.disabled ? 'No' : ''; }; sizers[i](String(v), `${v * 42} mm`, off('less'), off('more')); });
 }
 function bin() {
   BinsUI.ask(sel.k, sel.i, ask); binSize(); if (!mine.bins) { mine.bincolor.append(mine.bins = make('div', 'quicks')); mine.bins.setAttribute('role', 'group'); mine.bins.setAttribute('aria-label', 'Color of all bins'); }
-  dots(mine.bins, handy(), Paint.groupFilament(G.state.paint, 'bins', 'body', G.state.bed), c => { G.slot('group', 'bins', 'body', c); G.repaint(); G.save(); }, () => Colors.pick({ scope: 'group', k: 'bins', what: 'body', name: 'Bins' }));
+  UI.dots(mine.bins, UI.handy('bins', [], 12), Paint.groupFilament(G.state.paint, 'bins', 'body', G.state.bed), c => { G.slot('group', 'bins', 'body', c); G.repaint(); G.save(); }, () => Colors.pick({ scope: 'group', k: 'bins', what: 'body', name: 'Bins' }));
 }
 // ---- the project
 function project() {
@@ -207,6 +186,8 @@ function after() {
   const v = valid(sel); if (v !== sel) { sel = v; tellPage(); } draw(); Stage.refresh(); Stage.show(sel, { stay: sel.id === was });
 }
 { const c = G.on.changed; G.on.changed = () => { c(); after(); }; }
+// on a phone: another drawer in the list is another one in the picture and in the line above it
+G.on.picked = () => { if (on && !wideNow && !guard && UI.tab === 'Drawers' && !same(derive(), sel)) follow(); };
 BinsUI.seen = (k, i) => { if (!on || guard) return; if (!wideNow) { if (UI.tab === 'Bins') follow(); return; } const own = isOwn(Project.now.active); if (i >= 0) { const s = { type: 'bin', id: Project.now.active, k, i }; if (!same(sel, s)) { sel = s; draw({ top: true }); Stage.show(sel); } } else if (sel.type === 'bin') { sel = own ? { type: 'cab', id: sel.id } : { type: 'drawer', id: sel.id, k: sel.k }; draw(); Stage.show(sel, { stay: true }); } };
 
 // ---------------------------------------------------------------- where one is
@@ -227,7 +208,7 @@ function act(what, s, more) {
   if (what === 'add bin') { if (sel.id !== s.id || sel.type === 'project') select(s); BinsUI.open(s.type === 'cab' ? 0 : s.k, -1); return; }
   if (what === 'add drawer') { select({ type: 'cab', id: s.id }); addDrawer(); return; } if (what === 'add cab') { newCabinet(more); return; } if (what === 'add own') { const id = Project.add({ name: '', state: Project.ownDrawer() }, null, 'Your drawer is there now. Say how big it is inside.'); if (id) select({ type: 'cab', id }, { force: true }); return; }
   if (s.type !== 'project' && s.id !== Project.now.active) select(s, { stayPage: false, quiet: true });
-  if (what === 'colors') { if (wideNow) { const at = { cab: 'cab-colors', drawer: 'drawer-colors', bin: 'bin-colors' }[isOwn(s.id) && s.type === 'cab' ? '' : s.type]; if (at && $('sec-' + at)) reveal(at); } return; }
+  if (what === 'colors') { if (wideNow) { const at = { cab: 'cab-colors', drawer: 'drawer-base', bin: 'bin-colors' }[isOwn(s.id) && s.type === 'cab' ? '' : s.type]; if (at && $('sec-' + at)) reveal(at); } return; }
   if (what === 'print') { Desk.print(s.id, s.type === 'drawer' ? s.k : undefined); if (window.Sidebar) Sidebar.close(); return; }
   if (s.type === 'cab') {
     if (what === 'share') { Desk.share(s.id); return; }

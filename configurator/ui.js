@@ -91,15 +91,22 @@ for (const id of ['ink', 'useink', 'backcode']) for (const o of $(id).options) {
 for (const [v, n] of [['all', 'Everything'], ['drawer', 'One drawer'], ['parts', 'Some parts']]) { const b = button('', n); b.dataset.v = v; b.addEventListener('click', () => choose(v)); $('whatseg').append(b); }
 
 // ---------------------------------------------------------------- numbers: minus, the number, plus. A button that is off stays in reach; the reason stands below. Holding one goes on and on.
+// A button that is off says why when it is tapped.
+function holding(b, f) {
+  let t = 0, ran = false; const stop = () => { clearTimeout(t); t = 0; }, go = () => { if (b.why || b.disabled || !b.isConnected) return stop(); ran = true; f(); t = setTimeout(go, 130); };
+  b.addEventListener('pointerdown', e => { ran = false; stop(); if (!e.button) t = setTimeout(go, 500); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) b.addEventListener(e, stop);
+  b.addEventListener('contextmenu', e => { if (t) e.preventDefault(); }); b.addEventListener('click', e => { stop(); if (ran && e.detail) { ran = false; return; } if (b.why) tell(b.why, false, b.fix); else f(); });
+}
+// a field for a number that is there already gets the same box. by: one step; from: where plus begins while it is empty
+function boxed(i, name, unit, by = 1, from) {
+  const s = make('div', 'stepper typed'), less = button('', '−'), more = button('', '+'), face = make('div', 'face'); (i.closest('.row') || i).replaceWith(s);
+  const go = d => { const v = i.value === '' ? null : Number(i.value); if (v === null && !(d > 0 && from)) return; const to = v === null ? from() : Math.max(i.min === '' ? 0 : Number(i.min), Math.min(i.max === '' ? 9999 : Number(i.max), d > 0 ? (Math.floor(v / by + 1e-6) + 1) * by : (Math.ceil(v / by - 1e-6) - 1) * by)); if (to !== v) { i.value = to; i.dispatchEvent(new Event('change', { bubbles: true })); } };
+  less.setAttribute('aria-label', `${name}: less`); more.setAttribute('aria-label', `${name}: more`); holding(less, () => go(-1)); holding(more, () => go(1)); i.addEventListener('focus', () => i.select()); face.append(i, make('small', '', unit)); face.addEventListener('click', e => { if (e.target !== i) i.focus(); }); s.append(less, face, more); return s;
+}
 // type: what a typed text does ('' or why it does not go). With it the number is a field: tap it and type over it
 function stepper(el, name, change, type) {
   const less = button('', '−'), out = make('output'), more = button('', '+'), small = make('small'), big = type ? make('input') : make('span'); let was = '';
-  const hold = (b, by) => {
-    let t = 0, ran = false; const stop = () => { clearTimeout(t); t = 0; }, go = () => { if (b.why || !b.isConnected) return stop(); ran = true; change(by); t = setTimeout(go, 130); };
-    b.addEventListener('pointerdown', e => { ran = false; stop(); if (!e.button) t = setTimeout(go, 500); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) b.addEventListener(e, stop);
-    b.addEventListener('contextmenu', e => { if (t) e.preventDefault(); }); b.addEventListener('click', e => { stop(); if (ran && e.detail) { ran = false; return; } if (!b.why) change(by); });
-  };
-  hold(less, -1); hold(more, 1); el.classList.toggle('typed', !!type);
+  holding(less, () => change(-1)); holding(more, () => change(1)); el.classList.toggle('typed', !!type);
   if (type) {
     const put = () => { const t = big.value.trim(); if (!t || t === was) { big.value = was; return; } const no = type(t); if (no || big.value === t) big.value = was; if (no) tell(no); };
     big.type = 'text'; big.inputMode = 'numeric'; big.autocomplete = 'off'; big.enterKeyHint = 'done'; big.maxLength = 12; big.setAttribute('aria-label', name);
@@ -107,7 +114,7 @@ function stepper(el, name, change, type) {
     big.addEventListener('keydown', e => { if (e.key === 'Enter') big.blur(); else if (e.key === 'Escape') { big.value = was; big.blur(); e.stopPropagation(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { const b = e.key === 'ArrowUp' ? more : less; e.preventDefault(); if (!b.why) { change(b === more ? 1 : -1); big.value = was; big.select(); } } });
     small.setAttribute('role', 'status'); const face = make('div', 'face'); face.append(big, small); face.addEventListener('click', e => { if (e.target !== big) big.focus(); }); el.append(less, face, more);
   } else { out.setAttribute('aria-live', 'polite'); el.append(less, out, more); }
-  const set = (b, word, why) => { b.why = why; b.classList.toggle('off', !!why); b.setAttribute('aria-label', `${name}: ${word}${why ? '. ' + why : ''}`); if (why) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); };
+  const set = (b, word, no) => { const why = no && no.no || no || ''; b.why = why; b.fix = no && no.fix;  b.classList.toggle('off', !!why); b.setAttribute('aria-label', `${name}: ${word}${why ? '. ' + why : ''}`); if (why) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); };
   return (v, s, whyLess, whyMore) => { if (type) { was = String(v); if (document.activeElement !== big || big.value === was) big.value = was; if (small.textContent !== s) small.textContent = s; } else out.replaceChildren(v, make('small', '', s)); set(less, 'less', whyLess); set(more, 'more', whyMore); };
 }
 // a typed number: 6, "42 mm", "1.5 in". -> { n } without a unit, { mm } with one, or null
@@ -115,10 +122,22 @@ function read(t) { const m = /^(\d+(?:[.,]\d+)?)\s*(mm|cm|in|inch|inches|")?$/i.
 // a height typed for drawers ks of L: { L: the drawers then, said: what became of it if it is another height } or { no: why not }
 function typedHeight(L, ks, t) {
   const r = read(t), low = G.lowest(); if (!r) return { no: 'Type a number, for example 6 or 42 mm.' };
-  const at = v => L.map((d, k) => { if (!ks.includes(k)) return d; const l = [...Drawers.lows(d).filter(x => Drawers.LOW.includes(x)).reverse(), ...Array.from({ length: 21 }, (_, i) => i).filter(i => i >= Drawers.least(d, low))], size = x => typeof x === 'number' ? x : Drawers.lowOf(x);
-    const x = r.mm ? l.find(x => Drawers.mm(Drawers.resize(d, x)) >= r.mm - 0.5) || 20 : l.filter(x => size(x) <= Math.min(v, 20)).pop() || l[0]; return x === d.v ? d : Drawers.resize(d, x); });
-  const want = Math.round(r.n || 0), M = at(want), no = cannot(M); if (no) return { no }; const got = M[ks[0]], n = got.low || got.u;
-  return { L: M, said: r.n && n !== want ? `${n} is the ${n > want ? 'lowest' : 'tallest'} here.` : r.mm ? `${n} units: ${Math.round(Drawers.mm(got))} mm.` : '' };
+  const size = x => typeof x === 'number' ? x : Drawers.lowOf(x) || (x === Drawers.SLIM ? 3 : 2);
+  const at = v => L.map((d, k) => { if (!ks.includes(k)) return d; const l = Drawers.ladder(d, low), x = r.mm ? l.find(x => Drawers.mm(Drawers.resize(d, x)) >= r.mm - 0.5) || 20 : l.filter(x => size(x) <= Math.min(v, 20)).pop() || l[0]; return x === d.v ? d : Drawers.resize(d, x); });
+  const want = Math.round(r.n || 0), M = at(want), no = cannot(M); if (no) return { no, fix: withSliders(M, ks) }; const got = M[ks[0]], n = got.low || got.u, mm = `${Math.round(Drawers.mm(got))} mm`; if (!n) return { L: M, said: `A ${got.type} drawer: ${mm}.` };
+  return { L: M, said: r.n && n !== want ? `${n} is the ${n > want ? 'lowest' : 'tallest'} here.` : r.mm ? `${n} units: ${mm}.` : '' };
+}
+// what somebody typed as the height of drawers ks. -> why it does not go, or ''
+function typeIn(ks, t, first = () => {}) {
+  const L = G.drawers(), r = typedHeight(L, ks, t), go = (M, said) => { first(); resized(M, ks, M => redo(M, M.map((_, j) => j), alone(ks)), said); };
+  if (r.no) { tell(r.no, false, r.fix && ['Use sliders', () => go(r.fix)]); return ''; } go(r.L, r.said); return '';
+}
+const alone = ks => ks.length === 1 && picked >= 0 ? ks[0] : undefined;
+// one step lower or higher for drawers ks; one that is at its end already waits for the others. -> { M: the drawers then } or { no: why not, fix: the way out, for a message }
+function onward(L, ks, by) {
+  const low = G.lowest(), M = L.map((d, k) => ks.includes(k) ? Drawers.step(d, by, low) || d : d), all = ks.map(k => L[k]);
+  if (ks.every(k => M[k] === L[k])) return { no: by > 0 ? '20 is the tallest drawer.' : ks.length < 2 ? lowestWhy(all[0], low) : all.every(d => d.low) ? 'They are as low as a drawer can be.' : `They are as low as they can be. ${lowestWhy(all.find(d => !d.low) || all[0], low)}` };
+  const no = cannot(M), fix = no && withSliders(M, ks); return no ? { no, fix: fix && ['Use sliders', () => resized(fix, ks, M => redo(M, M.map((_, j) => j), alone(ks)))] } : { M };
 }
 // other heights for drawers ks. Low ones go to the top with that: never without a word
 function resized(M, ks, go, said = '') { const o = Drawers.order(M), up = o.some((k, i) => k !== i && ks.includes(k) && i > k); if (up || said) did(() => go(M, ks), [said, up && `${ks.length > 1 ? 'They are' : 'It is'} at the top now. ${Drawers.ORDER_WHY}`].filter(Boolean).join(' ')); else go(M, ks); }
@@ -166,18 +185,19 @@ function drawerRow(k) {
   i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
   i.addEventListener('focus', () => select(k));
   r.addEventListener('click', e => { if (e.target === r) { select(k); near(r); } });
-  const set = stepper(s, `Height of ${name}`, d => { const L = G.drawers(), to = Drawers.step(L[k], d, G.lowest()); if (!to) return; select(k); L[k] = to; resized(L, [k], () => redo(L, L.map((_, j) => j), k, 'h' + k)); },
-    t => { const r = typedHeight(G.drawers(), [k], t); if (r.no) return r.no; select(k); resized(r.L, [k], () => redo(r.L, r.L.map((_, j) => j), k), r.said); return ''; });
+  const set = stepper(s, `Height of ${name}`, d => { const r = onward(G.drawers(), [k], d); if (r.no) return; select(k); resized(r.M, [k], M => redo(M, M.map((_, j) => j), k, 'h' + k)); }, t => typeIn([k], t, () => select(k)));
   r.append(i, s, g);
   return { r, i, set, g };
 }
 // ---------------------------------------------------------------- the message at the lower edge of the panel: what just happened, with Undo beside it
 const still = matchMedia('(prefers-reduced-motion: reduce)'), cut = (t, n) => [...t].length > n ? [...t].slice(0, n - 1).join('').trimEnd() + '…' : t;
 let saying = 0, saidAt = null, also = '';                       // saidAt: the design it speaks of; also: what the last change did to other things (app.js: tellOthers)
-function tell(text, undoable) {
+// fix: [words, what it does]: the one next step it offers
+function tell(text, undoable, fix) {
   const el = $('dsay'); clearTimeout(saying); el.replaceChildren(); el.hidden = !text; if (!text) return;
   el.append(make('span', '', text)); saidAt = undoable ? G.stamp : null;
   if (undoable) { const b = button('', 'Undo'); b.id = 'sayundo'; b.addEventListener('click', e => { G.undo(); tell(''); if (!e.detail) $('redo').focus(); }); el.append(b); }
+  if (fix) { const b = button('', fix[0]); b.id = 'sayfix'; b.addEventListener('click', () => { tell(''); fix[1](); }); el.append(b); }
   const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
   saying = setTimeout(gone, Math.max(8000, text.length * 90));
 }
@@ -270,7 +290,6 @@ function drag(e0, g, { at, n }) {
 // the buttons under the selected drawer
 const tools = make('div', 'tools'); tools.id = 'tools'; tools.hidden = true; tools.setAttribute('role', 'group');
 for (const [k, t, d] of TOOLS) { const b = button(''); b.dataset.t = k; b.innerHTML = `${svg(d)}<span>${t}</span>`; b.addEventListener('click', () => use(k, b)); tools.append(b); }
-const lowbox = make('div'); tools.append(lowbox); const lowDraw = lowHeights(lowbox, (M, ks) => redo(M, M.map((_, j) => j), ks.length > 1 ? undefined : ks[0]));
 // the group that is selected: as one, or by a drawer whose line does not show
 const chosen = () => bands.find(b => b.at === whole) || bands.find(b => !isOpen(b) && picked >= b.at && picked < b.at + b.n);
 function together(at) { const on = whole === at; picked = scope = -1; whole = on ? -1 : at; stay(bands.find(b => b.at === at).r, drawers); if (!on) near(tools); }
@@ -290,7 +309,6 @@ function use(t, b) {
 function strip(L) {
   if (bench) { tools.hidden = true; return; }
   const g = chosen(), k = g ? g.at : picked, n = g ? g.n : 1, b = !g && k >= 0 && inBand(k), show = k >= 0 && k < rows.length; tools.hidden = !show; if (scope >= 0) { scope = show ? k : -1; span = n; } settle(L); if (!show) return;
-  lowDraw(L, Array.from({ length: n }, (_, i) => k + i));
   const [lo, hi] = Drawers.places(L, k, n), but = t => tools.querySelector(`[data-t=${t}]`), off = (t, x) => { const q = but(t); q.classList.toggle('off', x); if (x) q.setAttribute('aria-disabled', 'true'); else q.removeAttribute('aria-disabled'); };
   tools.setAttribute('aria-label', g ? `The ${n} ${LANES[g.lane]} together` : called(L, k)); tools.classList.toggle('inband', !!b); off('up', k >= hi); off('down', k <= lo); off('rm', L.length <= n); but('copy').hidden = !!g;
   but('set').setAttribute('aria-expanded', String(scope >= 0));
@@ -311,10 +329,10 @@ $('dsclose').addEventListener('click', shut);
 $('cab').addEventListener('keydown', e => { if (e.key === 'Escape' && scope >= 0 && !e.defaultPrevented) { e.preventDefault(); shut(); } });
 $('dall').addEventListener('click', () => { scope = -1; unfolded = true; drawers(); toView(dset, 0, true); $('h-dset').focus({ preventScroll: true }); });
 // what is one choice for all drawers says so while the settings of one drawer are open
-for (const [q, how] of [['#h-build', 'after'], ['#stopbox .t', 'after'], ['#thinstopbox .t', 'after'], ['#firmbox .t', 'after'], ['#keysbox .t', 'after'], ['#thinpullbox', 'prepend']]) document.querySelector(q)[how](make('small', 'forall', 'The same for all drawers'));
+for (const [q, how] of [['#h-build', 'after'], ['#stopbox .t', 'after'], ['#thinstopbox .t', 'after'], ['#firmbox .t', 'after'], ['#keysbox .t', 'after']]) document.querySelector(q)[how](make('small', 'forall', 'The same for all drawers'));
 // the picture opens the drawer that is worked on. For the colors the lowest one: then every front shows
 let latest = 0;      // the drawer somebody worked on last
-const watch = () => { const g = chosen(), k = tab === 'Colors' ? 0 : tab === 'Bins' && ready && !V('only_bins') && BinsUI.at >= 0 ? BinsUI.at : tab !== 'Drawers' && tab !== 'All' ? null : picked >= 0 ? picked : g ? g.at + g.n - 1 : null; if (k !== null && tab !== 'Colors') latest = k; G.showOpen(k); };
+const watch = () => { const g = chosen(), k = tab === 'Colors' ? 0 : tab === 'Bins' && ready && !V('only_bins') && BinsUI.at >= 0 ? BinsUI.at : tab !== 'Drawers' && tab !== 'All' ? null : picked >= 0 ? picked : g ? g.at + g.n - 1 : null; if (k !== null && tab !== 'Colors') latest = k; G.showOpen(k); if (G.on.picked) G.on.picked(); };
 // Several thin drawers of one kind above each other are one line, with their number. Their labels stand below it when it is open: by itself up to 3, or as the user left it
 const LANES = { pencils: 'pencil drawers', thin_markers: 'thin marker drawers', markers: 'marker drawers', pens: 'pen drawers' }, MOST = Drawers.MOST;
 let bands = [], shape = '', opened = {};
@@ -377,25 +395,6 @@ function lowestWhy(d, low) {
   if (d.low) return `2 units is the lowest drawer${d.bottom === 'gridfinity' ? ' for bins' : ' with this bottom'}.`; if (d.type === 'thin') return 'A thin drawer cannot be any lower.';
   return `With bins that are part of the bottom, ${Drawers.least(d, low)} is the lowest. With loose bins a drawer can be 3 or 2 units high.`;
 }
-// The low heights as buttons, with their real height, beside every place that sets a height. One that cannot be had now stays there and says why. -> draw(the drawers, which ones they are for): true if it says why the next step down does not go
-const LOWNAME = { [Drawers.LOW[1]]: '3 units', [Drawers.LOW[0]]: '2 units', [Drawers.SLIM]: 'Slim', [Drawers.ONE]: 'Thin' };
-function lowHeights(el, go) {
-  const t = make('span', 'lowt', 'Lower'), row = make('div', 'lowrow'), note = make('p', 'note'), say = make('span'), fix = button('', 'Use sliders'); el.classList.add('lows'); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Low heights'); note.setAttribute('role', 'status'); note.append(say, fix); el.append(t, row, note);
-  let asked = '', of = '', bs = [], last = null;
-  const take = (M, ks) => resized(M, ks, go);
-  const at = (L, ks, v) => L.map((d, k) => ks.includes(k) ? d.v === v ? d : Drawers.resize(d, v) : d);
-  const high = (M, k) => { const o = Drawers.order(M); return Math.round(Drawers.mm(Drawers.list(G.ifSet({ ...S(o.map(i => M[i])), ...(Drawers.thin(M) ? { covered_drawers: true } : {}) }))[o.indexOf(k)])); };
-  const draw = (L, ks) => {
-    last = [L, ks]; const all = ks.map(k => L[k]), low = G.lowest(), l = Drawers.lows(all[0]).filter(v => all.every(d => Drawers.lows(d).includes(v))), now = JSON.stringify([ks, L.map(d => [d.v, d.slides, d.bottom]), V('grid_width'), V('grid_depth'), G.state.bed]); if (now !== of) { of = now; asked = ''; }
-    if (el.dataset.key !== l.join()) { el.dataset.key = l.join(); bs = l.map(v => { const b = button('', LOWNAME[v]); b.append(make('small')); b.addEventListener('click', () => { const [L, ks] = last, M = at(L, ks, v); if (b.why) { asked = v; draw(L, ks); } else if (!ks.every(k => L[k].v === v)) take(M, ks); }); return b; }); row.replaceChildren(...bs); }
-    const down = all.map(d => Drawers.step(d, -1, low)), next = down.every(d => d && l.includes(d.v)) && new Set(down.map(d => d.v)).size === 1 ? down[0].v : '';
-    l.forEach((v, i) => { const b = bs[i], M = at(L, ks, v), is = all.every(d => d.v === v), mm = `${high(M, ks[0])} mm`; b.why = is ? '' : cannot(M); b.lastChild.textContent = mm; b.setAttribute('aria-pressed', String(is)); b.classList.toggle('off', !!b.why); b.setAttribute('aria-label', `${LOWNAME[v]}, ${mm}${b.why ? '. ' + b.why : ''}`); if (b.why) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });
-    const v = asked || next, b = v && bs[l.indexOf(v)], why = b && b.why || '', M = why && withSliders(at(L, ks, v), ks), end = !l.length && all.every(d => d.type === 'bins') && all.some(d => d.u <= Drawers.least(d, low));
-    const text = why || (end ? new Set(all.map(d => d.bottom)).size > 1 ? 'These drawers have different bottoms. Each kind has its own lowest height.' : lowestWhy(all.find(d => d.u <= Drawers.least(d, low)), low) : '');
-    t.hidden = row.hidden = !l.length; if (say.textContent !== text) say.textContent = text; note.hidden = !text; fix.hidden = !M; fix.onclick = () => take(M, ks); el.hidden = !l.length && !text; return !!text && (end || v === next);
-  };
-  return draw;
-}
 function drawers() {
   const L = G.drawers(), n = L.length, low = G.lowest(), hold = V('label_holder') && V('label_style') !== 'blank';
   if (rows.length !== n) { rows = L.map((_, k) => drawerRow(k)); bands = []; }
@@ -403,17 +402,14 @@ function drawers() {
   // (a group can become part of a larger one, or stop being one)
   if (whole >= 0 && !bands.some(b => b.at === whole)) { const b = inBand(whole); if (!b && scope >= 0 && whole < n) picked = whole; whole = b ? b.at : -1; }
   const hex = (k, w) => Paint.color(G.state.paint, k, w, G.state.bed), lab = w => Paint.groupColor(G.state.paint, 'label', w, G.state.bed), why = new Set(), tall = `The cabinet is as tall as the ${printer()} can print.`;
-  const swap = (k, d) => L.map((x, j) => j === k ? d : x);
   $('cab').style.setProperty('--cab', hex('cabinet_top', 'body'));
   rows.forEach(({ r, i, set, g }, k) => {
     const band = inBand(k); r.classList.toggle('inband', !!band); if (band && !isOpen(band)) return;
-    const d = L[k], up = Drawers.step(d, 1, low), down = Drawers.step(d, -1, low);
-    const more = !up ? '20 is the tallest drawer.' : cannot(swap(k, up));
-    const less = !down ? lowestWhy(d, low) : cannot(swap(k, down));
-    if (less && (bench || k !== picked)) why.add(less); if (more) why.add(more);
+    const d = L[k], up = onward(L, [k], 1), less = onward(L, [k], -1), more = up.no || '';
+    if (more) why.add(more);      // (why it goes no lower is said when somebody tries)
     if (document.activeElement !== i) i.value = d.text;
     i.style.visibility = hold ? '' : 'hidden';
-    set(d.type === 'bins' ? String(d.u) : d.low ? String(d.low) : d.type, `${Math.round(Drawers.mm(d))} mm`, less, more);
+    set(d.type === 'bins' ? String(d.u) : d.low ? String(d.low) : d.type, `${Math.round(Drawers.mm(d))} mm`, less.no && less, more);
     g.set(L, k, 1);
     r.style.minHeight = `${40 + Drawers.mm(d) * 4 / 7}px`; r.classList.toggle('sel', k === picked);
     const body = hex(Paint.front(k), 'body');
@@ -461,16 +457,19 @@ const setLayout = l => change(mine(G.drawers()).filter(k => G.drawers()[k].botto
 let editor = null;
 const edit = () => editor ? editor.draw() : editor = BottomEditor($('comped'), { get w() { return V('grid_width'); }, get d() { return V('grid_depth'); }, get: layoutNow, set: setLayout });
 const press = (id, list, on, f) => {          // a row of choices; the buttons stay, so the keyboard stays on them
-  const el = $(id), key = JSON.stringify(list); if (el.dataset.key !== key) { el.dataset.key = key; el.replaceChildren(...list.map(([v, html]) => { const b = button(''); b.innerHTML = html; b.dataset.v = v; b.addEventListener('click', () => el.go(v)); return b; })); }
+  const el = $(id), key = JSON.stringify(list); if (el.dataset.key !== key) { el.dataset.key = key; el.replaceChildren(...list.map(([v, html]) => { const b = button(''); b.innerHTML = html; b.dataset.v = v; b.addEventListener('click', () => { if (b.why) tell(b.why); else el.go(v); }); return b; })); }
   el.go = f; mark(id, String(on));
 };
-cards('slidecards', [{ v: 'sliders', n: 'With sliders', t: 'Opens all the way' }, { v: 'simple', n: 'Simple, no sliders', t: 'Fewer parts' }], v => { const L = G.drawers(); change(mine(L).filter(k => L[k].v !== Drawers.SLIM && (scope >= 0 || !plain(L).length || L[k].type === 'bins')), d => Drawers.slid(d, v)); });
-cards('handlecards', [{ v: 'original', n: 'Handle' }, { v: 'flip_pull', n: 'Fold-out' }, { v: 'none', n: 'None' }], v => { const L = G.drawers(); change(plain(L), d => ({ ...d, pull: v })); });
+const setHeight = stepper($('dheight'), 'Height', d => { const L = G.drawers(), ks = mine(L), r = onward(L, ks, d); if (!r.no) stay(dset, () => resized(r.M, ks, M => redo(M, M.map((_, j) => j), alone(ks), 'h' + ks.join()))); }, t => typeIn(mine(G.drawers()), t));
+const setSlides = v => { const L = G.drawers(), l = mine(L), ks = l.filter(k => L[k].v !== Drawers.SLIM && (scope >= 0 || !plain(L).length || L[k].type === 'bins')), M = L.map((d, k) => ks.includes(k) ? Drawers.slid(d, v) : d), no = cannot(M); if (no) tell(no); else change(ks, d => Drawers.slid(d, v)); };
+// a choice in a row that does not go now stays there, gray, and says why when it is tapped
+const shut1 = (b, why) => { b.why = why; b.classList.toggle('off', !!why); if (why) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); };
 $('stop').addEventListener('change', () => G.setMany({ simple_stop: $('stop').checked }));
 for (const [id, name] of [['keys', 'one_layer_keys'], ['thinstop', 'one_layer_stop'], ['firm', 'firm_corners']]) $(id).addEventListener('change', () => G.setMany({ [name]: $(id).checked }));
 const counts = [['Side by side', 0], ['Front to back', 1]].map(([t, a]) => {
-  const box = make('div'), s = make('div', 'stepper'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); box.append(make('span', '', t), s); $('compcount').append(box);
-  return stepper(s, t, d => { const W = V('grid_width') * 42, D = V('grid_depth') * 42, l = layoutNow(), z = Bottoms.shape(l, W, D); setLayout(Bottoms.parts(l, a, (a ? z.ny : z.nx) + d, W, D)); });
+  const box = make('div', 'num'), s = make('div', 'stepper'), h = make('span'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); h.append(make('b', '', t)); box.append(h, s); $('compcount').append(box);
+  const to = f => { const W = V('grid_width') * 42, D = V('grid_depth') * 42, l = layoutNow(), z = Bottoms.shape(l, W, D), n = Math.max(1, Math.min(Bottoms.most(a ? D : W), f(a ? z.ny : z.nx))); setLayout(Bottoms.parts(l, a, n, W, D)); return n; };
+  return stepper(s, t, d => to(n => n + d), x => { const r = read(x); if (!r || !r.n) return 'Type a number, for example 3.'; const n = to(() => Math.round(r.n)); return n === Math.round(r.n) ? '' : `${n} is the most that has room here.`; });
 });
 // what a low drawer's floor holds. One with squares always has the same thickness, a flat one gets thicker with the weight, up to this (fit.js: lowMost)
 const lowMost = d => { const kg = Fit.lowMost(d, V('grid_width'), V('grid_depth')); return `At this size it holds about ${kg} kg (${Math.round(kg * 2.2)} lb).`; };
@@ -484,7 +483,7 @@ function settings(L) {
   if (lane || mix) press('lanekinds', ['pencils', 'pens', 'thin_markers', 'markers'].map(v => { const m = Drawers.lanes({ ...L[look[0]], bottom: v, lane: v, type: L[look[0]].type === 'slim' && v === 'pens' ? 'bins' : L[look[0]].type }, V('grid_width')); return [v, `${Bottoms.LANES[v].name}<small>${m} lanes</small>`]; }), b, setBottom);
   const long = lane && !Bottoms.longEnough(b, V('grid_depth')), others = scope < 0 && !many && bins.length && bins.length < n ? ' Thin, slim and low drawers keep their bottoms. To change one, tap it and then Settings.' : '';
   const lowToo = one && one.low ? `${V('covered_drawers') ? ' The floor of the drawer above is its lid.' : ''} ${lowMost(one)}` : '';
-  $('bottomnote').textContent = (b === 'things' ? 'The bins are part of the bottom. See "What goes inside". Another choice here takes them out.' : !b && !mix ? 'Your drawers have different bottoms. A choice here changes all of them.' : b === 'gridfinity' ? one && one.low ? `For Gridfinity bins of ${one.low} units (${7 * one.low} mm and the rim). ${V('covered_drawers') ? `The floor of the drawer above is their lid: it lies ${V('cover_gap')} mm over them, so beads and screws stay in their bins. Only flat washers thinner than that can slip through.${one.type === 'slim' && scope === n - 1 ? ' As the highest drawer with sliders it has 4 mm there, so choose no sliders for the highest one, or put another drawer above it.' : ''}` : 'With covered drawers the floor of the drawer above would be their lid.'}${V('drawer_lock') !== 'none' ? ' The lock holds it too (not printed yet).' : ''} ${lowMost(one)}` : 'For Gridfinity bins, which you print or already have.' : b === 'flat' ? `Smooth and closed. Needs no bins${one && one.low ? '.' : ', but takes a little more filament than an open Gridfinity bottom.'}${lowToo}` : b === 'dividers' ? lowToo.trim() :
+  $('bottomnote').textContent = (b === 'things' ? 'The bins are part of the bottom. Another choice here takes them out.' : !b && !mix ? 'Your drawers have different bottoms. A choice here changes all of them.' : b === 'gridfinity' ? one && one.low ? `For Gridfinity bins of ${one.low} units (${7 * one.low} mm and the rim). ${V('covered_drawers') ? `The floor of the drawer above is their lid: it lies ${V('cover_gap')} mm over them, so beads and screws stay in their bins. Only flat washers thinner than that can slip through.${one.type === 'slim' && scope === n - 1 ? ' As the highest drawer with sliders it has 4 mm there, so choose no sliders for the highest one, or put another drawer above it.' : ''}` : 'With covered drawers the floor of the drawer above would be their lid.'}${V('drawer_lock') !== 'none' ? ' The lock holds it too (not printed yet).' : ''} ${lowMost(one)}` : '' : b === 'flat' ? `Smooth and closed. Needs no bins${one && one.low ? '.' : ', but takes a little more filament than an open Gridfinity bottom.'}${lowToo}` : b === 'dividers' ? lowToo.trim() :
     `Each lane holds ${b === 'pencils' || mix ? 'a pencil' : b === 'pens' ? 'a pen' : 'a marker'}${lane ? `, up to ${Bottoms.LANES[b].d} mm thick` : ''}.${long ? b === 'pencils' ? ` New pencils are up to ${Bottoms.LANES.pencils.long} mm long. This drawer is ${D} mm deep, so choose a depth of 5 for them.` : ` Many are longer than this drawer (${D} mm).` : ''}`) + others;
   // one layer of pencils in a higher drawer wastes its height
   const waste = look.filter(k => L[k].lane && L[k].type === 'bins'), t = $('thinner'); t.hidden = !waste.length;
@@ -501,8 +500,9 @@ function settings(L) {
   }
   // slides
   const slide = alike(L, look, d => d.slides), slimOnly = look.every(k => L[k].v === Drawers.SLIM), thin = look.every(k => L[k].type === 'thin' && !L[k].low), low = look.every(k => L[k].low);
-  $('h-slides').textContent = scope < 0 ? 'How the drawers slide' : span > 1 ? 'How these drawers slide' : 'How this drawer slides';
-  mark('slidecards', slide); $('slidecards').children[1].disabled = slimOnly;
+    press('slidecards', [['sliders', 'With sliders'], ['simple', 'Simple']], slide, setSlides); shut1($('slidecards').children[1], slimOnly ? 'A slim drawer always has sliders.' : ''); const deep = V('grid_depth');
+  const heavy = slide === 'simple' && ks.map(k => Drawers.strain(L[k], G.state.load)).filter(Boolean).sort().pop();
+  $('slidesay').textContent = heavy ? heavy === 'warn' ? 'Too weak for heavy things' : 'Stiff with heavy things' : !slide ? 'Mixed' : slide === 'sliders' ? 'Opens fully' : thin && !V('one_layer_stop') ? 'Slides right out' : thin ? 'No sliders' : deep <= (low ? 3 : 2) ? 'Opens over half' : 'Opens two thirds';
   $('slidenote').textContent = slimOnly ? 'A slim drawer always has sliders.' : !slide ? 'Some drawers have sliders, some do not. A choice here changes all of them.' :
     slide === 'sliders' ? `With sliders: the drawer opens all the way, so you reach everything, and it stays strong while it is open.${thin ? ' It has a few lanes less than without them.' : ''}` :
     low ? `Simple, no sliders: one single part, and 4 mm lower than with sliders. It opens ${V('grid_depth') <= 3 ? 'a bit more than half' : 'about two thirds'} of the way.` :
@@ -531,18 +531,34 @@ function settings(L) {
     $('buildnote').textContent = way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${bottom ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : ''}` :
       `Two parts: the front clicks on. It can have its own color and any handle.${only ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : big ? ` All in one piece it is too big for the ${printer()} at this size.` : ''}`;
   }
-  // handle
-  const own = bins.filter(k => L[k].made !== 'one_piece'); mark('handlecards', bins.length ? alike(L, bins, d => d.pull) : ''); $('handlecards').hidden = !own.length;
-  const ok = own.length > 0 && own.every(k => Fit.flipFits(V, k)), narrow = V('grid_width') < 3;
-  [...$('handlecards').children].find(x => x.dataset.v === 'flip_pull').disabled = !ok;
-  $('handlewhy').textContent = !bins.length ? (one && one.type === 'slim' ? one.low ? 'A low drawer with sliders has a pull of its own beside the label.' : 'A slim drawer has a pull of its own beside the label.' : one && one.low ? 'A low drawer without sliders has a handle of its own, in one piece with the drawer.' : 'Thin drawers have a handle of their own, in one piece with the drawer.') : !own.length ? 'A drawer in one piece has the standard handle.' : ok ? '' : `The fold-out handle needs ${narrow ? 'a width of 3 or more' : 'drawers of 5 or higher'}.`;
-  $('thinpullbox').hidden = !thins.length;
-  if (thins.length) {
-    const wide = V('grid_width') >= 4, way = V('one_layer_pull');
-    press('thinpullseg', [['columns', 'Left, middle, right'], ['push_button', wide ? 'Push button' : 'Middle grip']], way, v => G.setMany({ one_layer_pull: v }));
-    $('thinpullnote').textContent = way === 'columns' ? 'The handles take turns, so there is room for your fingers.' : wide ? 'Every drawer has the same handle in the middle: press the button beside it, and an arm swings out to pull.' : 'Every drawer has the same small grip in the middle. The push button needs a width of 4 or more.';
-  }
+  // handle. A drawer with only one says which
+  const own = bins.filter(k => L[k].made !== 'one_piece'), other = ks.filter(k => !own.includes(k)), pull = own.length ? alike(L, own, d => d.pull) : '', flat = ks.filter(k => L[k].type === 'thin' && !L[k].low), wide = V('grid_width') >= 4, way = V('one_layer_pull');
+  press('handlecards', [['original', 'Standard'], ['flip_pull', 'Folds out'], ['none', 'None']], pull, v => { const L = G.drawers(); change(plain(L), d => ({ ...d, pull: v })); }); $('handlecards').hidden = !own.length;
+  shut1($('handlecards').children[1], own.length && own.every(k => Fit.flipFits(V, k)) ? '' : `The fold-out handle needs ${V('grid_width') < 3 ? 'a width of 3 or more' : 'drawers of 5 or higher'}.`);
+  press('thinpullseg', [['columns', 'Left, middle, right'], ['push_button', wide ? 'Push button' : 'Middle grip']], way, v => G.setMany({ one_layer_pull: v })); $('thinpullseg').hidden = !flat.length || own.length > 0;
+  $('thinpullnote').textContent = !flat.length || own.length ? '' : `Handles of thin drawers: ${way === 'columns' ? 'they take turns, so there is room for your fingers.' : wide ? 'every drawer has the same one in the middle. Press the button beside it, and an arm swings out to pull.' : 'every drawer has the same small grip in the middle. The push button needs a width of 4 or more.'}`;
+  const first = L[other[0]], only = $('ownpull'); only.hidden = own.length > 0 || flat.length > 0; only.textContent = only.hidden ? '' : first.type === 'bins' ? 'Standard, one part with the drawer' : first.slides === 'sliders' ? 'Built in, beside the label' : 'Built in, one part with the drawer';
+  $('pullsay').textContent = own.length ? pull ? '' : 'Mixed' : flat.length ? 'All thin drawers' : '';
+  // height
+  const tall = new Set(ks.map(k => L[k].v)), h0 = L[ks[0]], less = onward(L, ks, -1), more = onward(L, ks, 1), mm = `${Math.round(Drawers.mm(h0))} mm`;
+  setHeight(tall.size > 1 ? 'Mixed' : h0.type === 'bins' ? String(h0.u) : h0.low ? String(h0.low) : h0.type === 'slim' ? 'Slim' : 'Thin', tall.size > 1 ? '' : mm, less.no && less, more.no && more); $('heightsay').textContent = 'Steps of 7 mm'; front();
   strain(L); Experimental.drawers(L, look, ks);
+}
+// ---- the color of the fronts: the ones in use already are one tap away, all others behind the button
+function usedNow(ks) { const out = [], P = G.state.paint, seen = new Set(), add = f => { if (f && !seen.has(f.code) && f.family !== 'TPU') { seen.add(f.code); out.push(f); } }; for (const k of ks) add(Filaments.get(Paint.filament(P, Paint.front(k), 'body', G.state.bed))); for (const s of Paint.GROUPS) if (['drawer', 'cabinet'].includes(s.k)) add(Filaments.get(Paint.groupFilament(P, s.k, 'body', G.state.bed))); return out; }
+const HANDY = ['10100', '10101', '10200', '10300', '10400', '10501', '10603', '10601', '10700', '10204', '10800'];
+function dots(el, list, now, take, more) {
+  const key = JSON.stringify([list.map(f => f.code), now]); el.take = take; el.more = more; if (el.dataset.key === key) return; el.dataset.key = key; const at = [...el.children].indexOf(document.activeElement);
+  el.replaceChildren(...list.map(f => { const b = button('quick'); b.addEventListener('click', () => el.take(f.code)); b.append(Colors.dot(f)); b.title = f.name; b.setAttribute('aria-label', f.name); b.setAttribute('aria-pressed', String(f.code === now)); return b; }), (() => { const b = button('quickmore', 'More colors'); b.addEventListener('click', () => el.more()); return b; })()); if (at >= 0 && el.children[at]) el.children[at].focus({ preventScroll: true });
+}
+const rowsOf = {};         // (the dots stay where they are while one tries them)
+function handy(name, ks, most) {
+  const of = JSON.stringify([name, ks, G.state.bed, G.design && G.state.id]), used = usedNow(ks), was = rowsOf[name]; if (was && was.of === of && used.slice(0, most).every(f => was.l.some(x => x.code === f.code))) return was.l;
+  const seen = new Set(), l = []; for (const f of [...used, ...HANDY.map(c => Filaments.get(Filaments.other(G.state.bed) ? Filaments.start(c, G.state.bed) : c))]) if (f && !seen.has(f.code) && l.length < most) { seen.add(f.code); l.push(f); } rowsOf[name] = { of, l }; return l;
+}
+function front() {
+  const L = G.drawers(), ks = mine(L), now = new Set(ks.map(k => Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed))), code = now.size === 1 ? [...now][0] : '', each = ks.map(k => ({ scope: 'piece', k: Paint.front(k), what: 'body', name: 'Drawer front' })), f = code && Filaments.get(code); if (!each.length) return;
+  dots($('frontdots'), handy('front', ks, 4), code, c => { for (const x of each) G.slot('piece', x.k, 'body', c); G.repaint(); G.save(); front(); }, () => Colors.pick({ ...each[0], name: ks.length > 1 ? 'Drawer fronts' : `Front of ${called(L, ks[0])}`, each })); $('frontsay').textContent = f ? f.name : 'Mixed';
 }
 // heavy things in a drawer without sliders. Shown beside the weight, beside the choice of slides and before printing
 const STRAIN = { warn: 'These things are too heavy for a simple drawer. It gets hard to pull, and it can break if someone leans on it while it is open. Sliders open all the way and stay strong.', hint: 'With this weight a simple drawer gets stiff when it is far open. Sliders run easier.' };
@@ -569,6 +585,7 @@ function sized() {
   s.textContent = !sh ? '' : d < 0 ? `${-d} mm too tall. Make a drawer lower, or remove one.` : `Fits, with ${d} mm to spare.`;
   s.className = 'note ' + (d < 0 ? 'warn' : 'good');
 }
+boxed($('shelf'), 'Height of the shelf', 'mm', 10, () => Math.ceil(G.closedSize()[2] / 10) * 10);
 $('shelf').addEventListener('change', () => { G.state.shelf = Math.min(9999, Math.max(0, Math.round(Number($('shelf').value) || 0))); G.save(); });
 
 // ---------------------------------------------------------------- extras
@@ -757,7 +774,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { typedHeight, resized, lowHeights, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

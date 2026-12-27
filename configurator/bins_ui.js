@@ -162,6 +162,7 @@ const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-p
 seg('binstyle', STYLES, v => G.setMany({ bin_label_style: v })); seg('bbstyle', STYLES, v => { G.setMany({ bin_label_style: v }); update(); });
 seg('binfixed', [['loose', 'Loose bins'], ['fixed', 'Part of the drawer']], v => { const k = which(), l = listOf(k); keep(k, l, { bottom: v === 'fixed' && l.length ? 'things' : 'gridfinity' }); });
 const inner = p => p.replace('drawer_', 'drawer_inside_'), typed = p => { const v = V(inner(p)); return v && T.squaresIn(v) === V(p) ? v : 0; };      // what was measured, in mm, if the squares still go with it
+for (const [id, t] of [['ownw', 'Width inside'], ['ownd', 'Depth inside'], ['ownh', 'Free height']]) UI.boxed($(id), t, 'mm', 1, () => 40);
 for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) {
   const i = $(id); i.addEventListener('change', () => { const v = Math.round(Number(i.value) * 10) / 10; if (!(v >= GU)) { show(); return; } G.setMany({ [p]: T.squaresIn(v), [inner(p)]: v }); });
   i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
@@ -192,7 +193,7 @@ function show() {
   mark('binwhich', String(k));
   draw(k);
   const left = dr.W * dr.D - T.squares(list), other = !on && !['gridfinity', 'things'].includes(l[k].bottom);
-  $('binsay').textContent = other ? 'This drawer has another bottom now. With a bin in it, it gets one with squares for bins.' : !list.length ? 'Tap an empty square to put something there.' : left ? `${left} of ${dr.W * dr.D} squares are free. Tap one to put something there.` : 'The drawer is full.';
+  $('binsay').textContent = other ? 'This drawer has another bottom now. With a bin in it, it gets one with squares for bins.' : !list.length ? 'Tap an empty square to put something there.' : left ? `${left} of ${dr.W * dr.D} squares are free. Tap one to fill it.` : 'The drawer is full.';
   $('binfill').disabled = !left; $('binclear').hidden = !list.length; $('bintools').hidden = sel < 0;
   turnTool.hidden = sel >= 0 && !!T.find(list[sel][6], 'part') && !(list[sel][5] % 4);      // (two parts that belong together: one turned alone would no longer fit the other)
   moveTool.setAttribute('aria-pressed', String(moving));
@@ -275,10 +276,10 @@ $('bbback').addEventListener('click', () => { shelf(E ? E.k : which()); $('bbfin
 let nid = 0;
 function number(label, unit, get, set, a, b, step = 1) {
   const r = make('div', 'bb-num'), id = 'bbn' + ++nid, t = make('label', '', label), i = make('input'); t.htmlFor = id; i.id = id; i.type = 'number'; i.inputMode = 'decimal'; i.min = a; i.max = b; i.step = step; i.value = get();
-  const go = v => { v = Math.round(Math.max(a, Math.min(b, v)) * 1000) / 1000; set(v); i.value = get(); update(); };
-  const less = button('', '−', () => go(Math.ceil((get() - step) / step - 1e-6) * step)), more = button('', '+', () => go(Math.floor((get() + step) / step + 1e-6) * step)); less.setAttribute('aria-label', `${label} less`); more.setAttribute('aria-label', `${label} more`);
-  i.addEventListener('change', () => { const v = Number(String(i.value).replace(',', '.')); if (i.value === '' || !Number.isFinite(v)) i.value = get(); else go(v); }); i.addEventListener('focus', () => i.select());
-  const s = make('span', 'bb-step'); s.append(less, i, make('span', 'unit', unit), more); r.append(t, s); r.sync = () => { if (document.activeElement !== i) i.value = get(); }; return r;
+  const go = v => { v = Math.round(Math.max(a, Math.min(b, v)) * 1000) / 1000; set(v); i.value = get(); update(); }, small = make('small', 'unit'), says = () => { const t = typeof unit === 'function' ? unit() : unit; if (small.textContent !== t) small.textContent = t; };
+  const less = button('', '−'), more = button('', '+'), face = make('span', 'face'); UI.holding(less, () => go(Math.ceil((get() - step) / step - 1e-6) * step)); UI.holding(more, () => go(Math.floor((get() + step) / step + 1e-6) * step)); less.setAttribute('aria-label', `${label} less`); more.setAttribute('aria-label', `${label} more`);
+  i.addEventListener('change', () => { const v = Number(String(i.value).replace(',', '.')); if (i.value === '' || !Number.isFinite(v)) i.value = get(); else go(v); }); i.addEventListener('focus', () => i.select()); i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
+  const s = make('span', 'stepper typed bb-step'); face.append(i, small); s.append(less, face, more); says(); r.append(t, s); r.sync = () => { if (document.activeElement !== i) i.value = get(); says(); }; return r;
 }
 function choice(label, options, get, set) { const r = make('div', 'bb-choice'), s = make('div', 'seg'); r.append(make('b', '', label)); s.setAttribute('role', 'group'); s.setAttribute('aria-label', label); const paint = () => { for (const b of s.children) b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))); };
   for (const [v, n] of options) { const b = button('', n, () => { set(v); paint(); update(); }); b.dataset.v = v; s.append(b); } paint(); r.append(s); r.sync = paint; return r; }
@@ -458,10 +459,16 @@ function lowOffer(q) {
   const nd = { ...Drawers.resize(d, low), text: '', things: [T.spot(q, [], room(k).W, room(k).D)] }, L2 = [...l.slice(0, k + 1), nd, ...l.slice(k + 1)]; if (!G.fits(G.ifSet(G.settingsFor(L2)))) return null;
   return [say, 'Put it in a new low drawer', () => finish(() => { at = k + 1; was = UI.picked; sel = 0; UI.redo(L2, [...l.map((_, j) => j).slice(0, k + 1), undefined, ...l.map((_, j) => j).slice(k + 1)]); }), true];
 }
+// how high a bin is: by itself, or as somebody says. A plain one is by itself as high as a finger reaches in easily
+function heights() {
+  const own = () => { easy(); return E.u > 0 && !E.easy; }, dr = room(E.k), able = E.kind === 'plain' && !only(), n = number('Height', () => `${7 * (E.u || 1)} mm`, () => { easy(); return E.u || 1; }, v => { E.u = v; E.easy = false; }, 1, 30); n.need = own;
+  return [choice('How high?', [...(able ? [['easy', 'Easy to reach in']] : []), ['low', 'As low as it can'], ['own', 'I choose']], () => own() ? 'own' : E.easy ? 'easy' : 'low', v => {
+    if (v === 'own') { E.u = E.u || Math.max(1, Math.ceil((T.look(asBin(), dr, style()).high - 4.4) / 7 - 0.01)); E.easy = false; } else { E.easy = v === 'easy'; E.u = 0; if (v === 'low') delete E.P.rise; } }), n];
+}
 function questions() {
   const K = Bins.KINDS[E.kind], cut = K.ask.indexOf(null), now = K.ask.slice(0, cut < 0 ? undefined : cut), later = cut < 0 ? [] : K.ask.slice(cut + 1).filter(q => !(E.kind === 'knives' && q[0] === 'hand' && val('items').length)), dr = room(E.k), size = [
     number('Squares wide', '', () => stood(sizeNow())[0], v => { hold(); E[E.turn % 2 ? 'd' : 'w'] = v; }, 1, T.MOST), number('Squares deep', '', () => stood(sizeNow())[1], v => { hold(); E[E.turn % 2 ? 'w' : 'd'] = v; }, 1, T.MOST)];
-  if (!dr.fixed) size.push(number('Height in steps of 7 mm. 0: as low as it can be', '', () => { easy(); return E.u; }, v => { E.u = v; E.easy = false; }, 0, 30));
+  if (!dr.fixed) size.push(...heights());
   $('bbask').classList.toggle('long', K.list && K.list[0] === 'shapes'); $('bbshelf').hidden = true; $('bbask').hidden = $('bbfoot').hidden = false; $('bbback').hidden = false; $('bbback').textContent = E.i < 0 ? 'Back' : 'Another thing'; $('bbtitle').textContent = E.i < 0 ? E.title || name(asBin()) : `Change: ${name(listOf(E.k)[E.i])}`; $('bbput').textContent = E.i >= 0 ? 'Done' : only() ? 'Add it' : 'Put it in the drawer'; $('bbbody').scrollTop = 0;
   const first = [...(E.kind === 'plain' && E.P.thread > 0 ? [thread()] : []), ...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' || E.kind === 'tools' ? sized() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : E.kind === 'plain' ? (E.P.thread > 0 ? [sizes('Lengths'), nuts()] : null) : val('sizes').length || E.kind !== 'grooves' && !(E.kind === 'sizes' && val('items').length) ? sizes('Sizes') : null] : []), ...(E.kind === 'lanes' ? [] : now.map(ask)), ...(E.kind === 'knives' && val('items').length ? [ask(K.ask.find(q => q && q[0] === 'hand'))] : []), ...(E.kind === 'hexkeys' ? [measures()] : [])].flat().filter(Boolean);      // (the hand is asked at once when there is only the list)
   if (E.kind === 'tools') first.unshift(...first.splice(1, 1));      // screwdrivers or pliers? before their list
