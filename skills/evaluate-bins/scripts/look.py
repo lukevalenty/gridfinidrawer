@@ -9,9 +9,9 @@ SCAD = os.environ.get('OPENSCAD') or next((f for f in ('/opt/homebrew/bin/opensc
 def part(p):
     k = p[0]
     if k == 'box': x0, y0, x1, y1 = p[1]; a = p[4] if len(p) > 4 else 0; return 'multmatrix([[1,0,0,%f],[0,1,tan(%f),%f],[0,0,1,%f],[0,0,0,1]]) cube([%f,%f,%f]);' % (x0, a, y0, p[2], x1 - x0, y1 - y0, p[3])
-    if k == 'cyl': d, h, v = p[4], p[5], p[6] if len(p) > 6 else 0; return 'translate([%f,%f,%f]) %s' % (p[1], p[2], p[3], 'translate([%f,%f,0]) cube([%f,%f,%f]);' % (-d / 2, -d / 2, d, d, h) if v == 4 else 'rotate(30) cylinder(d=%f,h=%f,$fn=6);' % (d / math.cos(math.pi / 6), h) if v == 6 else 'cylinder(d=%f,h=%f,$fn=48);' % (d, h))
+    if k == 'cyl': d, h, v = p[4], p[5], p[6] if len(p) > 6 else 0; return 'translate([%f,%f,%f]) %s' % (p[1], p[2], p[3], 'translate([%f,%f,0]) cube([%f,%f,%f]);' % (-d / 2, -d / 2, d, d, h) if v == 4 else 'rotate(30) cylinder(d=%f,h=%f,$fn=6);' % (d / math.cos(math.pi / 6), h) if v == 6 else 'difference() {cylinder(d=%f,h=%f,$fn=48); translate([0,0,-1]) cylinder(d=%f,h=%f,$fn=48);}' % (d, h, p[7], h + 2) if len(p) > 7 else 'cylinder(d=%f,h=%f,$fn=48);' % (d, h))
     if k == 'ycyl': return 'translate([%f,%f,%f]) rotate([90,0,0]) cylinder(d=%f,h=%f,$fn=48);' % (p[1], p[3], p[4], p[5], p[3] - p[2])
-    if k == 'xcyl': return 'translate([%f,%f,%f]) rotate([0,90,0]) cylinder(d=%f,h=%f,$fn=64);' % (p[1], p[3], p[4], p[5], p[2] - p[1])
+    if k == 'xcyl': return 'translate([%f,%f,%f]) rotate([0,90,0]) difference() {cylinder(d=%f,h=%f,$fn=64); translate([0,0,-1]) cylinder(d=%f,h=%f,$fn=48);}' % (p[1], p[3], p[4], p[5], p[2] - p[1], p[6] if len(p) > 6 else 0.001, p[2] - p[1] + 2)
     if k == 'poly': return 'translate([0,0,%f]) linear_extrude(%f) polygon(%s);' % (p[2], p[3], json.dumps(p[1]))
     return 'translate([%f,%f,%f]) rotate([0,%f,0]) translate([%f,0,%f]) cube([%f,%f,%f]);' % (p[1], p[2], p[4], p[7], -p[5] / 2, p[8], p[5], p[3] - p[2], p[6])
 def run(F):
@@ -20,7 +20,14 @@ def run(F):
         t = c['things'][i]; o = t.get('out', [0, 0, 1]); s = ('import("%s/%s");' % (F, t['file'])) if 'file' in t else ' '.join(part(p) for p in t['parts'])
         if up and i == mid and 'tip' in t: q = t['tip']; a = q['about']; v = {'x': [1, 0, 0], 'y': [0, 1, 0]}.get(q.get('axis', 'x')) if isinstance(q.get('axis', 'x'), str) else q['axis']; s = 'translate(%s) rotate(a=%f, v=%s) translate(%s) {%s}' % (a, q['angle'], v, [-k for k in a], s); o = [0, 0, 0]
         return 'color("%s") translate([%f,%f,%f]) {%s}\n' % ('#8f9aa6' if i != mid or not up else '#d9822b', o[0] * up, o[1] * up, o[2] * up, s)
-    body = 'color("#ece7da") import("%s/%s");\n' % (F, c['bin']); words = 'color("#1f4e80") import("%s/%s");\n' % (F, c['words']) if c.get('words') and os.path.exists('%s/%s' % (F, c['words'])) else ''
+    body = 'color("#ece7da") import("%s/%s");\n' % (F, c['bin']); words = 'color("%s") ' % ('#1f4e80' if c.get('words_color') else '#ece7da') + 'import("%s/%s");\n' % (F, c['words']) if c.get('words') and os.path.exists('%s/%s' % (F, c['words'])) else ''
+    # OpenSCAD joins points that are very close, and then leaves the solid out: files without such points
+    try:
+        import numpy as np, binlab
+        def clean(n):
+            m = binlab.read(F + '/' + n).simplify(.0005).to_mesh(); V, T = np.array(m.vert_properties)[:, :3], np.array(m.tri_verts); open(F + '/clean_' + n.rsplit('.', 1)[0] + '.off', 'w').write('OFF\n%d %d 0\n' % (len(V), len(T)) + ''.join('%.9g %.9g %.9g\n' % tuple(v) for v in V) + ''.join('3 %d %d %d\n' % tuple(f) for f in T)); return 'clean_' + n.rsplit('.', 1)[0] + '.off'
+        body = body.replace(c['bin'], clean(c['bin'])); words = words.replace(c['words'], clean(c['words'])) if words else ''
+    except ImportError: pass
     full = body + words + ''.join(thing(i) for i in range(len(c['things']))); up = 0.55 * (H - c.get('floor', 5.8)) + 8; tips = mid >= 0 and 'tip' in c['things'][mid]
     lifted = body + words + ''.join(thing(i, up if i == mid else 0) for i in range(len(c['things'])))
     fing = ''
@@ -34,7 +41,7 @@ def run(F):
          ('6 cut', 'difference(){union(){%s} translate([-9,-9,-9]) cube([%f,999,999]);}' % (full, 9 + (c['cut'] if 'cut' in c else W * .27)), cam(x, y, 15, 80, -65, big * 3)), ('7 fingers', (lifted if tips else full) + fing, cam(x, y, 25, 55, 25, big * 3)), ('8 below', body, cam(x, y, 0, 145, 25, big * 3))]
     def shot(q):
         i, (n, code, cm) = q; s = '%s/v%d.scad' % (F, i); o = '%s/v%d.png' % (F, i); open(s, 'w').write(code); r = subprocess.run([SCAD, '--backend=manifold', '--render', '--imgsize=900,720', '--projection=p', '--colorscheme=Tomorrow', '--camera=' + cm, '-o', o, s], capture_output=True, text=True); os.remove(s)
-        if not os.path.exists(o): raise SystemExit(r.stderr[-600:])
+        if not os.path.exists(o) or 'NotManifold' in r.stderr or 'not closed' in r.stderr: raise SystemExit('%s: a solid is missing in the picture\n%s' % (n, r.stderr[-600:]))
         im = Image.open(o).convert('RGB').resize((640, 512)); ImageDraw.Draw(im).text((10, 8), n, fill=(20, 20, 20), font_size=22); os.remove(o); return im
     with ThreadPoolExecutor(3) as ex: I = list(ex.map(shot, enumerate(V)))
     S = Image.new('RGB', (640 * 4, 512 * 2), 'white')

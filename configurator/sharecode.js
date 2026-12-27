@@ -228,6 +228,13 @@ const SETTINGS = [
   ['own_drawer_width', { from: 0, step: 1 }],
   ['own_drawer_depth', { from: 0, step: 1 }],
   ['own_drawer_things', 'things1'],
+  // how the stop of drawers without sliders lets go
+  ['simple_release', ['press','squeeze']],
+  // the true inside of a drawer that is there already, and where the space beside its squares is
+  ['own_drawer_inside_width', { from: 0, step: 0.1 }],
+  ['own_drawer_inside_depth', { from: 0, step: 0.1 }],
+  ['own_drawer_inside_height', { from: 0, step: 0.1 }],
+  ['own_drawer_spare', ['right front','left front','right back','left back']],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -325,6 +332,12 @@ DEFAULTS.push({ ...DEFAULTS[8], settings: { ...DEFAULTS[8].settings, front_side_
 DEFAULTS.push({ ...DEFAULTS[9], settings: { ...DEFAULTS[9].settings, back_code: 'none' } });
 // ... and bins
 DEFAULTS.push({ ...DEFAULTS[10], settings: { ...DEFAULTS[10].settings, drawer_things: [], bin_label_style: 'raised', only_bins: false, own_drawer_width: 8, own_drawer_depth: 10, own_drawer_things: [] }, body: { ...DEFAULTS[10].body, bins: '10104' } });
+// ... and the clips on simple drawers
+DEFAULTS.push({ ...DEFAULTS[11], settings: { ...DEFAULTS[11].settings, simple_release: 'press' } });
+// ... and the true inside of a drawer that is there already
+DEFAULTS.push({ ...DEFAULTS[12], settings: { ...DEFAULTS[12].settings, own_drawer_inside_width: 0, own_drawer_inside_depth: 0, own_drawer_inside_height: 0, own_drawer_spare: 'right front' } });
+// ... and engraved words on bins: easier to read in one color
+DEFAULTS.push({ ...DEFAULTS[13], settings: { ...DEFAULTS[13].settings, bin_label_style: 'engraved' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

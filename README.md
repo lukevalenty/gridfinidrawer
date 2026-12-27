@@ -35,6 +35,7 @@ These are in the configurator, but no good test print is on record yet. They may
 
 - Drawers without sliders, 4 units and higher, all in one piece or in five parts (as a body with a click-on front they are printed and work well)
 - The guides that keep the release buttons of those drawers from wobbling (the buttons themselves are printed and work well)
+- Squeeze pads instead of the release buttons (thin drawers have the same kind, and it works well there)
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
 - Low drawers for bins of 2 or 3 units: the way they slide is that of the thin and slim drawers, which are printed; the drawers themselves are not, nor the hooks between the sides and the bottom of the ones with sliders
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
@@ -56,6 +57,8 @@ Photograph all your things, and get a storage system planned around them: which 
 You need an assistant that can see pictures and run Node, such as Claude Code. Tell it:
 
 > Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and help me organize my things.
+
+**Drawers you already have** work too: a kitchen, a desk, a tool chest. Measure width, depth and free height inside, and the plan fills these first. It adds a light printed grid that keeps the bins in place and takes no height, and trays for the space at the edge. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
 
 The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: give its bed size if it is not from Bambu Lab.
 

@@ -96,14 +96,20 @@ handle_style_each = [];
 // With the bottom "gridfinity" they are loose bins, with "things" part of the drawer
 drawer_things = [];
 // The words on them. Click: a holder for the drawers' click-in labels, on the kinds that have room for it
-bin_label_style = "raised"; // [raised:Raised, engraved:Engraved, color:Flush in a second color, click:Click-in labels, none:None]
+bin_label_style = "engraved"; // [raised:Raised, engraved:Engraved, color:Flush in a second color, click:Click-in labels, none:None]
 // No cabinet, only the bins below, for a drawer that you already have
 only_bins = false;
 // Its size in squares of 42 mm
-own_drawer_width = 8; // [1:1:14]
-own_drawer_depth = 10; // [1:1:14]
+own_drawer_width = 8; // [1:1:24]
+own_drawer_depth = 10; // [1:1:24]
 // The bins in it, one list like those above
 own_drawer_things = [];
+// Its true inside in mm, where it is tightest: width, depth, free height (0: not measured). It changes no part, only the picture of the drawer and what is said about its height
+own_drawer_inside_width = 0; // [0:0.1:1100]
+own_drawer_inside_depth = 0; // [0:0.1:1100]
+own_drawer_inside_height = 0; // [0:0.1:500]
+// Where the space beside the squares is, if it is 20 mm or more. A narrower one is shared by both sides
+own_drawer_spare = "right front"; // [right front:Right and front, left front:Left and front, right back:Right and back, left back:Left and back]
 
 /* [Slides] */
 // How the drawers slide. With sliders: open all the way, strong while open. Simple: fewer parts; opens two thirds, for light things (lib/simple_side.scad)
@@ -112,6 +118,9 @@ drawer_slides = "sliders"; // [sliders:With sliders, simple:Simple without slide
 drawer_slides_each = [];
 // Simple drawers: stop when two thirds open; pressing the two levers on the drawer's sides lets it out
 simple_stop = true;
+// How a simple drawer (body and front, or one piece) is let out at the stop: press the two buttons in its top edges down, or squeeze the two pads on its sides, as on the thin drawers.
+// EXPERIMENTAL, not printed yet: squeeze (lib/one_piece_clips.scad)
+simple_release = "press"; // [press:Press two buttons down, squeeze:Squeeze two pads on the sides]
 // A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; everything in one piece; or five parts (lib/one_piece.scad)
 simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece, parts:Five parts]
 // Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later

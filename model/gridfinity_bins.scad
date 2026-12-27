@@ -75,7 +75,7 @@ drill_for = 0; // [0:Metal, 1:Wood, 2:Masonry, 3:Hexagon shank, 4:Hammer drill, 
 // Length of the longest one. 0: the usual length
 drill_longest = 0; // [0:1:300]
 // A square hole at each number: the smallest one a loose drill goes into is its size
-drill_finder = false;
+drill_finder = true;
 
 /* [Pens and other round things] */
 pen_count = 8; // [1:1:40]

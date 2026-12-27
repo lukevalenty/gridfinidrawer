@@ -18,6 +18,7 @@ node intro_build.mjs
 # links people have sent must open forever: this stops the build if one does not
 node tests/old_links.js
 # bins: what can be picked fits, and comes back from a link
+node tests/careful_test.js
 node tests/things_test.js
 node tests/plain_test.js
 node tests/short_links.js

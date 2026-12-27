@@ -10,7 +10,7 @@ export function spec(b, by, about = {}) {
   const c = room(b.w, b.d, b.nx, b.ny, b.u), T = b.cells.map(x => by[x.item]).filter(Boolean), z = b.u * 7 - FLOOR - 0.6 - 1, loose = T.length > 0 && T.every(t => way(t) === 'loose');
   // the ledge must not lie over things that need the whole length
   const ledge = c.y >= 34 && T.every(t => way(t) === 'loose' ? t.size[0] < c.y - 12 || t.size[0] < c.x - 2 : t.size[2] <= z - 11 || Math.min(t.size[0], t.size[1]) + 14 < c.y && (t.size[0] + 3 <= c.x || t.size[0] + 14 < c.y));
-  return { w: b.w, d: b.d, u: b.u, rim: !!about.rim, nx: b.nx, ny: b.ny, tab: ledge, scoop: loose && c.y >= 30, labels: ledge ? Array.from({ length: b.nx * b.ny }, (_, i) => { const t = b.cells[i] && by[b.cells[i].item]; return t ? fitText(t.label, c.x) : ['', 1]; }) : [] };
+  return { w: b.w, d: b.d, u: b.u, rim: false, nx: b.nx, ny: b.ny, tab: ledge, scoop: loose && c.y >= 30, labels: ledge ? Array.from({ length: b.nx * b.ny }, (_, i) => { const t = b.cells[i] && by[b.cells[i].item]; return t ? fitText(t.label, c.x) : ['', 1]; }) : [] };
 }
 export const scad = s => { const code = fs.readFileSync(path.join(HERE, 'bin.scad'), 'utf8'), names = Object.keys(s); return code.replace(/^(w|d|u|rim|nx|ny|labels|tab|scoop|block|pockets) = [^;]*;/gm, (l, n) => names.includes(n) ? `${n} = ${q(s[n])};` : l); };
 export const TEST = [['test-bin', { w: 1, d: 1, u: 3, nx: 1, ny: 1, tab: true, scoop: true, labels: [['TEST', 6]] }], ['test-holder', { w: 1, d: 1, u: 2, block: 14, pockets: [[11, 11, 15.1, 15.1, 8, 1, 0, 0, 0], [30, 11, 11.1, 11.1, 8, 1, 0, 0, 0], [20.75, 31, 25, 3, 8, 0, 0, 0, 0]] }]];
@@ -31,21 +31,30 @@ async function inside(root, code) {      // the project's own OpenSCAD for brows
 }
 // ---------------------------------------------------------------- all bins of the plan
 export async function make(dir, P, by, about, only, round) {      // round: a name; then only these bins go into one file with that name
-  fs.mkdirSync(dir, { recursive: true }); const kinds = new Map(), list = P ? P.drawers.flatMap(d => d.bins.filter(b => b.kind !== 'flat' && b.kind !== 'walls').map(b => [d, b])) : [];
+  fs.mkdirSync(dir, { recursive: true }); const kinds = new Map(), list = P ? [...(P.own || []), ...P.drawers].flatMap(d => d.bins.filter(b => !['flat', 'walls', 'space'].includes(b.kind)).map(b => [d, b])) : [], gridPlan = P ? (P.own || []).filter(d => d.bins.length || d.trays.some(t => t.cells.length)).flatMap(gridJobs) : [];
   for (const [d, b] of list) { const s = spec(b, by, about), k = q(s); if (!kinds.has(k)) kinds.set(k, { s, n: 0, bins: [], unsure: false }); const e = kinds.get(k); e.n++; e.bins.push([d.id, b.id]); if (b.cells.some(c => by[c.item] && b.kind !== 'open' && by[c.item].from[0] === 'photo')) e.unsure = true; }
-  const jobs = P ? [...kinds.values()].map(k => ({ ...k, name: `bin-${k.bins[0][1]}` })) : TEST.map(([name, s]) => ({ name, s, n: 1, bins: [], unsure: false }));
+  const jobs = P ? [...gridPlan, ...[...kinds.values()].map(k => ({ ...k, name: `bin-${k.bins[0][1]}` }))] : TEST.map(([name, s]) => ({ name, s, n: 1, bins: [], unsure: false }));
   const app = installed(), { root } = project(); let how = '';
   // the same settings as last time: the file is still good
   for (const j of jobs) {
-    const code = scad(j.s), f = path.join(dir, j.name), same = fs.existsSync(f + '.scad') && fs.readFileSync(f + '.scad', 'utf8') === code && fs.existsSync(f + '.stl'); j.file = j.name + '.scad'; if (only && !j.bins.some(b => only.includes(b[1]))) { if (same) j.file = j.name + '.stl'; continue; } if (same) { j.file = j.name + '.stl'; how ||= 'kept'; continue; } fs.writeFileSync(f + '.scad', code); fs.rmSync(f + '.stl', { force: true });
+    const code = j.grid ? gridScad(j.s) : scad(j.s), f = path.join(dir, j.name), same = fs.existsSync(f + '.scad') && fs.readFileSync(f + '.scad', 'utf8') === code && fs.existsSync(f + '.stl'); j.file = j.name + '.scad'; if (only && !j.bins.some(b => only.includes(b[1]))) { if (same) j.file = j.name + '.stl'; continue; } if (same) { j.file = j.name + '.stl'; how ||= 'kept'; continue; } fs.writeFileSync(f + '.scad', code); fs.rmSync(f + '.stl', { force: true });
     if (app) { const r = spawnSync(app.c, [...(app.fast ? ['--backend=manifold', '--export-format=binstl'] : []), '-o', f + '.stl', f + '.scad'], { encoding: 'utf8' }); if (r.status !== 0 || !fs.existsSync(f + '.stl')) throw new Error(`${j.name}: ${r.stderr}`); how = 'OpenSCAD on this computer'; } else if (root) { const b = await inside(root, code); if (b) { fs.writeFileSync(f + '.stl', b); how = "the project's own OpenSCAD"; } }
     if (fs.existsSync(f + '.stl')) j.file = j.name + '.stl';
   }
   if (round) for (const j of jobs) j.here = j.bins.filter(b => only.includes(b[1])).length;
-  if (P) for (const f of fs.readdirSync(dir)) if (/^bin-\d+\.(scad|stl)$/.test(f) && !jobs.some(j => f.startsWith(j.name + '.'))) fs.rmSync(path.join(dir, f));      // no longer in the plan
+  if (P) for (const f of fs.readdirSync(dir)) if (/^(bin-\d+|(grid|tray)-[a-z0-9-]+)\.(scad|stl)$/.test(f) && !jobs.some(j => f.startsWith(j.name + '.'))) fs.rmSync(path.join(dir, f));      // no longer in the plan
   // one file with everything on plates, for Bambu Lab printers with the settings in it
   let plates = 0, file = ''; const all = round ? jobs.filter(j => j.here).map(j => ({ ...j, n: j.here })) : jobs, done = all.filter(j => /stl$/.test(j.file)); const other = /^\s*\d+\s*x\s*\d+/i.test(about.printer || ''); if (other) { how += '; one STL each: open them together in your slicer and let it arrange them'; for (const f of ['bins.3mf', 'test-print.3mf']) fs.rmSync(path.join(dir, f), { force: true }); } else if (root && done.length && done.length === all.length) try { [file, plates] = plated(root, dir, all, about, round ? `bins-${round}` : P ? 'bins' : 'test-print'); } catch (e) { file = ''; how += ` (no 3MF: ${e.message})`; }
-  return { jobs, how, file, plates };
+  let cost = null; if (root && file) try { cost = timed(root, dir, all, about); } catch { /* only a number for the person */ }
+  return { jobs, how, file, plates, cost };
+}
+// the grid of a drawer that is there already, piece by piece, and the trays beside it
+const gridJobs = d => [...(d.grid ? d.grid.pieces.map(p => ({ name: `grid-${d.id.toLowerCase()}-${p.name.replace(/\W+/g, '-')}`, s: { frame: d.grid.frame, region: p.region, holes: p.holes, tabs: p.tabs, sockets: p.sockets, words: p.words }, size: p.size, what: `${d.name}: grid, ${p.name}` })) : []), ...d.trays.map(t => ({ name: `tray-${t.id.toLowerCase()}`, s: { tray: [t.w, t.d, t.h] }, size: [t.w, t.d], what: `${d.name}: tray at the ${t.side}` }))].map(j => ({ ...j, grid: true, n: 1, bins: [[d.id, 'grid ' + d.id]], unsure: false }));
+export const gridScad = s => fs.readFileSync(path.join(HERE, 'grid.scad'), 'utf8').replace(/^(frame|region|holes|tabs|sockets|words|tray) = [^;]*;/gm, (l, n) => n in s ? `${n} = ${q(s[n])};` : l);
+// minutes and grams from the project's own time model, everything on plates of one color
+function timed(root, dir, jobs, about) {
+  const c = f => require(path.join(root, 'configurator', f)), M = c('timemodel.js'), id = printerId(c('fit.js'), about.printer), body = c('filaments.js').get('10101').type, sum = L => { let min = 0, g = 0; for (const j of L) { const f = M.features(c('plater.js').parseSTL(fs.readFileSync(path.join(dir, j.name + '.stl'))), { settings: {}, subs: [] }), r = M.plate(id, [{ c: M.part(f, id, { body, subs: [], cut: [] }), q: j.n, body: 'a', subs: [] }]), none = M.plate(id, [{ c: M.part(f, id, { body, subs: [], cut: [] }), q: 0, body: 'a', subs: [] }]); min += r.min - none.min; g += r.grams.a; } return { min: Math.round(min), g: Math.round(g) }; };
+  return { all: sum(jobs), grid: sum(jobs.filter(j => j.grid)) };
 }
 function plated(root, dir, jobs, about, name) {
   const c = f => require(path.join(root, 'configurator', f)), Plater = c('plater.js'), Fit = c('fit.js'), Filaments = c('filaments.js'), want = String(about.printer || 'P1S').toLowerCase().replace(/bambu( lab)?|\s|-/g, ''), id = Object.keys(Fit.BEDS).find(k => k === want || Fit.BEDS[k].name.toLowerCase().replace(/bambu lab|\s|-/g, '') === want) || (/^x1c/.test(want) ? 'x1' : ''), bed = Fit.BEDS[id]; if (!bed) throw new Error('unknown printer');

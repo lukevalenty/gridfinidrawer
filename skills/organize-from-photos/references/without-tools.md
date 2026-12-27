@@ -9,6 +9,8 @@
 6. The cabinet: write a link by hand and ask the person to open it. After the `#` come settings, for example
    `https://lukevalenty.github.io/gridfinidrawer/#printer=P1S&width=4&depth=4&drawers=6:Screws,4:Batteries,4`
    (drawers bottom first, height:label). Say that you could not check it; the page says if something does not fit.
+   A drawer that is there already: ask for width, depth and free height inside, measured where they are tightest. Squares = width / 42 and depth / 42, rounded down; what is left over goes to the edges. Highest bin = (free height - 2 mm) / 7, rounded down. Never use a guessed size. The link: `#printer=P1S&own_drawer=412x471x62mm&bins=cutlery,wrenches+8-19,fill`. It shows the drawer at its true size, with the space at the edges.
+   Against sliding, a piece of non-slip mat under the bins (it takes about 2 mm), or a printed Gridfinity baseplate (about 5 mm). The light grid that takes no height needs this skill's tool.
    For bins, any Gridfinity bin of the right size works, for example from a free generator.
 
 **No `cabinet.js`** (no copy of the project and no internet): `look`, `check` and `bins --test` work. `plan` needs it. The person can download the project as a ZIP from https://github.com/lukevalenty/gridfinidrawer (green button "Code") and give you the folder; set `GRIDFINIDRAWER` to it.

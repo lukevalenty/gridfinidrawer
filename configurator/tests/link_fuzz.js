@@ -8,7 +8,9 @@ const go = (kind, s, was) => { if (s === was) return; const t = performance.now(
 const one = n => (r(2) ? A[19 + r(3)] : 'N' + A[r(20)]) + n;            // (such a link begins like this: a design, an arrangement)
 const pick0 = i => ['00', 'zz', '0z', 'V0', 'Az', '5U', 'mk', 'Hh'][i - 12];
 const binned = JSON.parse(fs.readFileSync(path.join(__dirname, 'short_links.json'))).map(x => x.opens).filter(o => /drawer_things|own_drawer_things/.test(JSON.stringify(o)));
-const codes = [...lists.unseen, ...lists.opened].map(c => L.encode(S.decode(c))).concat(lists.sets.map(s => L.encodeSet({ ...s, cabs: s.cabs.map(c => S.decode(c)) })), binned.map(o => o.design ? L.encode(o.design) : L.encodeSet(o.set)));
+// (what version 2 cannot say, for example drawers of more than 14 squares, is written by version 1)
+const short = f => { try { return [f()]; } catch (_) { return []; } };
+const codes = [...lists.unseen, ...lists.opened].flatMap(c => short(() => L.encode(S.decode(c)))).concat(lists.sets.map(s => L.encodeSet({ ...s, cabs: s.cabs.map(c => S.decode(c)) })), binned.flatMap(o => short(() => o.design ? L.encode(o.design) : L.encodeSet(o.set))));
 for (let i = 0; i < N; i++) {
   const c = codes[i % codes.length], k = r(c.length), j = r(c.length - 1), x = [...c]; for (let n = 0; n < 3; n++) x[r(x.length)] = A[r(62)];
   go('one changed', c.slice(0, k) + A[r(62)] + c.slice(k + 1), c); go('two swapped', c.slice(0, j) + c[j + 1] + c[j] + c.slice(j + 2), c); go('one lost', c.slice(0, k) + c.slice(k + 1), c); go('one more', c.slice(0, k) + A[r(62)] + c.slice(k), c); go('cut off', c.slice(0, 1 + r(c.length - 1)), c); go('three changed', x.join(''), c);
