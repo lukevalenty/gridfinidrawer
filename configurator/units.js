@@ -102,7 +102,7 @@ function Units(params, lit) {
       }
       else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back only asks whether bins stand in front of it
         const b = d.bottom; put('drawer_bottom', name === 'bins' && b !== 'gridfinity' ? 'flat' : b);
-        if (name === 'bottom' && b === 'things') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('drawer_things', [...Array(slot).fill([]), d.things]); put('bin_label_style', /^(color|click)$/.test(s.bin_label_style) ? 'raised' : s.bin_label_style); }      // (there they are raised)
+        if (name === 'bottom' && b === 'things') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('drawer_things', [...Array(slot).fill([]), d.things]); put('bin_label_style', /^(color|click)$/.test(s.bin_label_style) ? 'engraved' : s.bin_label_style); }      // (there they are engraved)
         if (name === 'bottom' && b === 'dividers') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('divider_layouts', (s.divider_layouts || [])[k] && s.divider_layouts[k].length ? [...Array(slot).fill([]), s.divider_layouts[k]] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); }
       }
       else if (name === 'label_texts') put(name, [...Array(me).fill(''), d.text]);

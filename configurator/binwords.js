@@ -3,11 +3,14 @@
 // Nothing here touches the page. Runs in node too.
 (function (root) {
 'use strict';
-const node = typeof module !== 'undefined' && module.exports, Bins = node ? require('./bins.js') : root.Bins, Things = node ? require('./things.js') : root.Things;
+const node = typeof module !== 'undefined' && module.exports, Bins = node ? require('./bins.js') : root.Bins, Things = node ? require('./things.js') : root.Things, Careful = node ? require('./careful.js') : root.Careful;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), canon = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), get = (P, k) => Things.find(P, k), put = (P, k, v) => { const i = P.findIndex(x => x[0] === k); if (i >= 0) P[i] = [k, v]; else P.push([k, v]); };
 // [the word in the guide, kind, ready set, other names]
 const MORE = [
-  ['bin', 'plain', 'One big bin', 'empty bin, box, tray, big bin'], ['bowls', 'parts', 'Four bowls', 'bowl, small parts, parts, round bin'],
+  ['bin', 'plain', 'One big bin', 'empty bin, box, tray, big bin'], ['bowls', 'parts', 'Four bowls', 'bowl, small parts, parts, round bin, bowls for small parts'], ['six bowls', 'parts', 'Six bowls', 'six small bowls'], ['one bowl', 'parts', 'One bowl', 'one bowl to lift out and pour'],
+ 
+  ['screws', 'plain', 'Screws, M3 to M8', 'machine screws, bolts, assorted screws, mixed screws, metric screws'],
+  ['M3 screws', 'plain', 'M3 screws by length', 'm3, m3 bolts, m3 screws by length, m3 screws nuts and washers, m3 hardware'], ['M4 screws', 'plain', 'M4 screws by length', 'm4, m4 bolts, m4 screws by length, m4 screws nuts and washers, m4 hardware'], ['M5 screws', 'plain', 'M5 screws by length', 'm5, m5 bolts, m5 screws by length, m5 screws nuts and washers, m5 hardware'], ['M6 screws', 'plain', 'M6 screws by length', 'm6, m6 bolts, m6 screws by length, m6 screws nuts and washers, m6 hardware'], ['M8 screws', 'plain', 'M8 screws by length', 'm8, m8 bolts, m8 screws by length, m8 screws nuts and washers, m8 hardware'], ['M2 screws', 'plain', 'M2 screws by length', 'm2, m2 bolts, m2 screws by length, m2 screws nuts and washers, m2 hardware'], ['M2.5 screws', 'plain', 'M2.5 screws by length', 'm2.5, m2.5 bolts, m2.5 screws by length, m2.5 screws nuts and washers, m2.5 hardware'],
   ['cutlery', 'lanes', 'Cutlery', 'silverware, flatware, forks, spoons, forks and spoons, knives and forks'], ['cooking tools', 'lanes', 'Cooking tools', 'utensils, kitchen tools, spatulas, cooking utensils'], ['scissors', 'lanes', 'Scissors', ''],
   ['cutlery five lanes', 'lanes', 'Cutlery, five lanes', 'cutlery with teaspoons, large cutlery'], ['kitchen knives', 'knives', 'Kitchen knives', 'knives, chef knives, knife block'], ['small knives', 'knives', 'Small knives', 'paring knives'], ['steak knives', 'knives', 'Steak knives', ''],
   ['spice jars', 'rounds', 'Spice jars, lying', 'spices, jars'], ['tea bags', 'upright', 'Tea bags', 'tea'],
@@ -42,7 +45,7 @@ function phrase(t, near) {
   t = String(t).trim(); if (/^\[.*\]$/s.test(t)) { try { return phrase(JSON.parse(t)); } catch (_) { return { why: 'this is not a bin.' }; } }
   let labels = null, n = 1, m; const i = t.indexOf('='); if (i >= 0) { labels = /\u0002/.test(t) ? t.slice(i + 1).split('\u0002') : t.slice(i + 1).split(';'); labels = labels.map(x => x.trim()); t = t.slice(0, i); }
   t = t.replace(/[\u0001-\u0003]/g, ' ').replace(/[–—]/g, '-').trim(); const said = t, fill = /^(.*?)\s*(?:\b(\d{1,2})\s*u)?$/i.exec(t); if (fill && FILL.includes(canon(fill[1]))) return { fill: true, u: fill[2] === undefined ? null : Math.min(40, +fill[2]) };
-  if (/\b(coin|button)\s*(cells?|batter(y|ies))\b|\bcr\s?\d{4}\b|\blr\s?44\b/i.test(t)) return { why: `“${said}”: there is no open bin for coin batteries. A small child can swallow one, and it can burn their throat within two hours. Keep them in their packs, locked away.` };
+  for (const w of [t, ...(labels || [])]) { const x = Careful.all(w).find(x => x.never); if (x) return { why: `“${w}”: ${x.say}` }; }      // no bin for these, whatever the bin is called
   const cut = (re, f) => { m = re.exec(t); if (m) { f(m); t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`.trim(); } return !!m; };
   cut(/^(\d{1,2})\s*[*×]\s*(?=\S)/, m => { n = +m[1]; }); let at = null, turn = null, u = null, size = null, mm = null, rooms = null, drive = null, sizes = null, count = null; const N = '(\\d+(?:\\.\\d+)?)';
   cut(/\bat\s+(\d{1,2})\s*x\s*(\d{1,2})\b/i, m => { at = [+m[1] - 1, +m[2] - 1]; }); cut(/\bturned(?:\s+(\d))?\b/i, m => { turn = m[1] === undefined ? 1 : +m[1] % 4; }); cut(/\b(\d{1,2})\s*u\b/i, m => { u = +m[1]; });
@@ -57,6 +60,7 @@ function phrase(t, near) {
     cut(new RegExp(`^${N}(?=\\s)`), m => { count = +m[1]; }); if (count === null || !sizes) { const l = []; while (cut(new RegExp(`(?:^|\\s)${N}\\s*(?:mm\\b)?$`), m => l.unshift(+m[1]))); if (l.length === 1 && count === null && !sizes) count = l[0], sizes = sizes || null; else if (l.length && !sizes) sizes = { list: l }; if (l.length === 1 && count === l[0]) count = { after: l[0] }; }
     is = about(t); if (!is && count === null) { const w = t; if (cut(new RegExp(`\\s${N}\\s`), m => { count = +m[1]; })) { is = about(t); if (!is) { t = w; count = null; } } } if (!is && drive && !canon(t)) is = NAMES.get('sockets');
   }
+  if (!is) { const x = Careful.of(said); if (x) return { why: `“${said}”: ${x.say}` }; }      // before it is read as something that is only written nearly the same
   let read = null; if (!is && near && canon(t)) { const s = near(canon(t), [...NAMES.keys()]); if (s && s.sure) { is = NAMES.get(canon(s.sure)); read = is.w; } }
   if (!is) return null;
   // ---- the answers
@@ -84,17 +88,18 @@ function phrase(t, near) {
   const w = size || [1, 1], q = Things.bin([kind, 0, 0, w[0], w[1], turn || 0, P, u === null ? 0 : u]); if (!q) return why('this is not possible.');
   for (const [k, v] of mm ? MM[kind] ? mm.map((x, i) => [MM[kind][i], x]) : [] : []) if (get(q[6], k) !== v) return why(`${v} mm is not possible. ${Bins.KINDS[kind].ask.filter(x => x && x[0] === k).map(x => `From ${x[3]} to ${x[4]} mm.`).join('')}`);
   if (n < 1 || n > 60) return why('that is too many.');
-  return { q, size: !!size, at, turned: turn !== null, u: u !== null, n, plain: kind === 'plain', read, w: is.w, said };
+  return { q, size: !!size, at, turned: turn !== null, u: u !== null, n, plain: kind === 'plain' && !get(P, 'thread') && !get(P, 'sample'), read, w: is.w, said };
 }
 
 const NEEDS = (q, m) => m && (m[0] > q[3] || m[1] > q[4]);
-// phrases -> { bins, told: sentences, high: the bins that are too high for this drawer [{ what, need, have, q }] }. dr: Things.drawer(); style: how words are on bins; near: see phrase()
+// phrases -> { bins, told: sentences, notes: what is better kept somewhere else, high: the bins that are too high for this drawer [{ what, need, have, q }] }. dr: Things.drawer(); style: how words are on bins; near: see phrase()
 function read(list, dr, style, near) {
-  const told = [], high = []; let l = [], lost = 0; const { W, D } = dr, tall = dr.fixed || !dr.u ? 0 : dr.u, add = (q, x) => {
+  const told = [], notes = [], high = []; let l = [], lost = 0; const { W, D } = dr, tall = dr.fixed || !dr.u ? 0 : dr.u, add = (q, x) => {
     const m = Things.least(q, dr, style);
-    if (!x.size && q[0] !== 'plain') { if (!m) { told.push(`“${x.said}” is too big for a bin, so it was left out.`); return false; } q[3] = m[0]; q[4] = m[1]; }
+    if (!x.size && (q[0] !== 'plain' || x.plain === false)) { if (!m) { told.push(`“${x.said}” is too big for a bin, so it was left out.`); return false; } q[3] = m[0]; q[4] = m[1]; }
     const s = x.at ? Things.inside(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), W, D) && Things.free(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), l, W, D) ? Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }) : null : null, p = s || (x.exact ? null : Things.spot(q, l, W, D));
     if (x.at && !s && p) told.push(`“${x.said}”: that place is not free, so it stands at ${p[1] + 1}x${p[2] + 1}.`); if (!p) { lost++; const size = `${q[3]} x ${q[4]}`; told.push(`There is no room for ${x.said ? `“${x.said}”` : `a bin`} (${size} squares) in ${W} x ${D}, so it was left out.`); return false; }
+    for (const w of (get(p[6], 'labels') || []).concat(get(p[6], 'front') || [])) if (typeof w === 'string') for (const c of Careful.all(w)) notes.push(`“${w}” on a bin: ${c.say}`);
     l.push(p); const see = Things.look(p, dr, style), w = see.wrong.find(w => w.what === 'high'); if (w) high.push({ ...w, q: p, what: x.said || Things.title(p) }); if (see.wrong.some(w => w.what !== 'high')) told.push(`“${x.said || Things.title(p)}” does not fit in ${p[3]} x ${p[4]} squares.${m ? ` It needs ${p[5] % 2 !== q[5] % 2 ? `${m[1]} x ${m[0]}` : `${m[0]} x ${m[1]}`}.` : ''}`); return true;
   };
   for (const t of list) {
@@ -102,7 +107,7 @@ function read(list, dr, style, near) {
     if (x.fill) { l = Things.fill(l, W, D, x.u ?? tall); continue; } if (x.read) told.push(`“${x.said}” was read as “${x.read}”.`);
     for (let i = 0; i < x.n; i++) { if (l.length >= Things.MANY) { told.push(`${Things.MANY} bins are the most in one drawer.`); break; } const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = tall; if (!add(q, x)) break; }
   }
-  return { bins: l, told: told.filter((t, i) => told.findIndex(o => same(o, t)) === i), high };
+  return { bins: l, told: told.filter((t, i) => told.findIndex(o => same(o, t)) === i), notes: [...new Set(notes)], high };
 }
 
 // ---- bins -> phrases: read() makes the same bins of them again. What no word can say stays as it is in the model: ["plain",0,0,2,2,0,[...],6]
@@ -124,7 +129,7 @@ function phraseOf(q, now, dr, style) {
 }
 // where one phrase puts its bin after the ones that are there
 function again(x, now, dr, style) {
-  const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = dr.fixed || !dr.u ? 0 : dr.u; if (!x.size && q[0] !== 'plain') { const m = Things.least(q, dr, style); if (!m) return null; q[3] = m[0]; q[4] = m[1]; }
+  const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = dr.fixed || !dr.u ? 0 : dr.u; if (!x.size && (q[0] !== 'plain' || x.plain === false)) { const m = Things.least(q, dr, style); if (!m) return null; q[3] = m[0]; q[4] = m[1]; }
   if (x.at) { q[1] = x.at[0]; q[2] = x.at[1]; return Things.free(q, now, dr.W, dr.D) ? q : null; } return Things.spot(q, now, dr.W, dr.D);
 }
 function say(l, dr, style) {
