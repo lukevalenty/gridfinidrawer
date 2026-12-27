@@ -88,7 +88,8 @@ Go through these for every kind; note only what happens, not that you did it.
 - **A year later**: crumbs, swarf, oil; two new sizes bought.
 - **The neighbour bin** is as high as this one and pressed against it.
 - **Drawer height**: the thing at its highest point and the drawer above. In how many of the usual drawers (2 to 8 units) does it fit?
-- **The answers at their limits**: smallest and biggest allowed, with label and without, loose and as part of the drawer's floor, with a stacking lip.
+- **The answers at their limits**: smallest and biggest allowed, with label and without, loose and as part of the drawer's floor.
+- **At a glance** (the owner's hard rule): a stacking rim, a tray above other bins, or different things lying over each other in one bin means "not ready"; only identical things may lie on each other.
 
 ## 5. Score
 

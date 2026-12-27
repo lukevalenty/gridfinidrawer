@@ -36,7 +36,7 @@ const KEYS = {
   colors: { also: ['color', 'filament', 'filaments', 'paint'], t: 'Filaments by part.' },
   lock: { p: 'drawer_lock', also: ['drawerlock', 'locked'], t: 'A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more.' },
   carry_handle: { p: 'carry_handle', also: [], t: 'A handle on top that folds down.' },
-  covered: { p: 'covered_drawers', also: ['cover', 'covers', 'lids'], t: 'Every drawer closes the one below, so nothing spills.' },
+  covered: { p: 'covered_drawers', also: ['cover', 'covers', 'lids'], t: 'Every drawer closes the one below. Only washers and other very thin things can change places if it tips over.' },
   rounded: { p: 'safe_edges', also: ['roundededges', 'round', 'roundedges', 'childsafe'], t: 'Rounded edges.' },
   feet: { p: 'feet', also: ['foot', 'feetstyle'], t: '`yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below.' },
   stands: { p: 'floor_base', also: ['standson', 'floorbase', 'kickboard', 'toekick', 'plinth', 'onfloor'], t: '`table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and, for a stack or with children around, tie it to the wall.' },
