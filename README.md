@@ -39,7 +39,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - Drawers without sliders, 4 units and higher, all in one piece (as a body with a click-on front they are printed and work well)
 - The squeeze pads that let those drawers out at their stop (thin drawers have the same kind, and it works well there)
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
-- Low drawers with a flat bottom or dividers (with sliders and squares for bins they are printed and work well)
+- Low drawers with a flat bottom or compartments (with sliders and squares for bins they are printed and work well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
