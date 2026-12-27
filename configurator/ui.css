@@ -364,7 +364,8 @@ aside .bool:not(#pane-Print .bool):not(#pane-All .bool) input[type=checkbox]:che
 @media(max-width:385px){.num.dset{grid-template-columns:80px minmax(0,1fr);gap:8px}.num.dset>span b{font-size:14px}.dsetin .seg{grid-auto-columns:minmax(min-content,1fr)}.dsetin .seg button{font-size:13px;padding-inline:4px}}
 
 /* the orange dot: here something is not as in the other drawers (or bins). It always comes with words, or with a title and a name for screen readers */
-.odd{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:#e8830c;box-shadow:0 0 0 1px var(--panel)}
+:root{--odd:#cf6a00}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--odd:#f0901c}}:root[data-theme=dark]{--odd:#f0901c}
+.odd{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--odd);box-shadow:0 0 0 1px var(--panel)}
 .odd[hidden]{display:none}
 .only{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:0;margin:0;padding:1px 0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
 .only::after{content:"";position:absolute;inset:-22px -10px -8px}      /* (large enough for a finger: over the name of the setting too) */

@@ -191,16 +191,18 @@ function drawerRow(k) {
 }
 // ---------------------------------------------------------------- the message at the lower edge of the panel: what just happened, with Undo beside it
 const still = matchMedia('(prefers-reduced-motion: reduce)'), cut = (t, n) => [...t].length > n ? [...t].slice(0, n - 1).join('').trimEnd() + '…' : t;
-let saying = 0, saidAt = null, also = '';                       // saidAt: the design it speaks of; also: what the last change did to other things (app.js: tellOthers)
+let saying = 0, saidAt = null, born = 0, also = '';                       // saidAt: the design it speaks of; also: what the last change did to other things (app.js: tellOthers)
 // fix: [words, what it does]: the one next step it offers
 function tell(text, undoable, fix) {
   const el = $('dsay'); clearTimeout(saying); el.replaceChildren(); el.hidden = !text; if (!text) return;
-  el.append(make('span', '', text)); saidAt = undoable ? G.stamp : null;
+  el.append(make('span', '', text)); saidAt = undoable ? G.stamp : null; born = performance.now();
   if (undoable) { const b = button('', 'Undo'); b.id = 'sayundo'; b.addEventListener('click', e => { G.undo(); tell(''); if (!e.detail) $('redo').focus(); }); el.append(b); }
   if (fix) { const b = button('', fix[0]); b.id = 'sayfix'; b.addEventListener('click', () => { tell(''); fix[1](); }); el.append(b); }
   const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
   saying = setTimeout(gone, Math.max(8000, text.length * 90));
 }
+// Another thing is selected (workspace.js): what was said about the one before goes, with its buttons. A change often selects something itself (a copy, a new drawer): its own words, said just now, stay
+const moved = () => { const el = $('dsay'); if (!el.hidden && el.querySelector('button') && performance.now() - born > 700) tell(''); };
 // a change made here, and the words for it. The change can add some about other things
 function did(f, text) { also = ''; f(); const more = also; tell(`${typeof text === 'function' ? text() : text}${more ? ' ' + more : ''}`, true); }
 
@@ -575,7 +577,7 @@ function settings(L) {
   odd1($('pullsay'), 'pull', L, own, own.length ? pull ? '' : 'Mixed' : flat.length ? 'All thin drawers' : '');
   // height
   const tall = new Set(ks.map(k => L[k].v)), h0 = L[ks[0]], less = onward(L, ks, -1), more = onward(L, ks, 1), mm = `${Math.round(Drawers.mm(h0))} mm`;
-  setHeight(tall.size > 1 ? 'Mixed' : h0.type === 'bins' ? String(h0.u) : h0.low ? String(h0.low) : h0.type === 'slim' ? 'Slim' : 'Thin', tall.size > 1 ? '' : mm, less.no && less, more.no && more); $('heightsay').textContent = ks.every(k => L[k].type === 'bins' || L[k].low) ? 'Steps of 7 mm' : ''; front();
+  setHeight(tall.size > 1 ? 'Different' : h0.type === 'bins' ? String(h0.u) : h0.low ? String(h0.low) : h0.type === 'slim' ? 'Slim' : 'Thin', tall.size > 1 ? 'heights' : mm, less.no && less, more.no && more); $('heightsay').textContent = ks.every(k => L[k].type === 'bins' || L[k].low) ? 'Steps of 7 mm' : ''; front();
   strain(L); Experimental.drawers(L, look, ks);
 }
 // ---- the color of the fronts: the ones in use already are one tap away, all others behind the button
@@ -808,7 +810,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { moved, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

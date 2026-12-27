@@ -36,7 +36,7 @@ const SECTIONS = [
   ['cab', 'size', 'Size and drawers', () => [mine.newer, up('s-width', '.nums'), ...holder('sizewhy', 'fitnote', 'fitprinter'), mine.addcab, ...holder('addwhy'), up('closed', '.fact'), up('shelf', '.fact'), $('shelfnote')], true, () => G.closedSize().map(Math.round).join(' × ') + ' mm', () => !V('only_bins')],
   ['own', 'ownsize', 'Your drawer inside', () => holder('ownsize'), true],
   ['own', 'ownbins', 'Bins', () => [], true],
-  ['cab', 'every', 'What the drawers share', () => [mine.every], false, () => { const S = Shared.drawers(G.drawers(), G.state.paint, G.state.bed, { drawer_slides: V('drawer_slides'), handle_style: V('handle_style') }), n = new Set(Object.values(S).flatMap(s => s.odd)).size; return n ? { of: 'odd' + n, dots: [make('i', 'odd'), `${n} different`] } : Object.values(S).every(s => s.ks.length < 2 || s.some) ? 'All alike' : ''; }, () => G.drawers().length > 1],
+  ['cab', 'every', 'What the drawers share', () => [mine.every], false, () => { const S = Shared.drawers(G.drawers(), G.state.paint, G.state.bed, { drawer_slides: V('drawer_slides'), handle_style: V('handle_style') }), n = new Set(Object.values(S).flatMap(s => s.odd)).size; return n ? { of: 'odd' + n, dots: [make('i', 'odd'), `${n} different`] } : Object.values(S).every(s => s.ks.length < 2 || s.some) && new Set(G.drawers().map(d => d.v)).size === 1 ? 'All alike' : ''; }, () => G.drawers().length > 1],
   ['cab', 'extras', 'Lock, handle on top and more', () => [...holder('use', 'usecards', 'usenote', 'extras', 'xjoin')], false, () => [V('carry_handle') && 'Carry handle', V('drawer_lock') !== 'none' && 'Lock', V('covered_drawers') && 'Covers'].filter(Boolean).join(', ') || 'None'],
   ['cab', 'colors', 'Colors', () => [...holder('themes', 'swatches', 'cwarn', 'swapnote', 'frontsbox', 'g-pieces'), make('h3', '', 'You need these filaments'), ...holder('shop1', 'jointnote')], false, () => inUse()],
   ['cab', 'load', 'How heavy are the things?', () => holder('load', 'loadcards', 'loadnote', 'strain0'), false, () => ({ light: 'Craft supplies', medium: 'Small tools', heavy: 'Screws and bolts', very_heavy: 'Solid metal' })[G.state.load]],
@@ -188,7 +188,8 @@ G.hooks.dims = () => { if (on) dims(); };
 // one cabinet in the picture without the others, and back
 function loneButton() { const b = $('lone'), show = wideNow && Project.now.cols.flat().length > 1 && (Stage.alone || sel.type !== 'project' && !isOwn(sel.id)); b.hidden = !show; const t = Stage.alone ? 'Show all cabinets' : 'Only this cabinet'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', String(Stage.alone)); }
 $('lone').addEventListener('click', () => { Stage.alone = !Stage.alone; loneButton(); });
-function draw(how = {}) { document.body.dataset.sel = sel.type; Tree.draw(sel); path(); panel(); if (sel.type !== 'cab') dims(); else UI.sized(); loneButton(); if (how.top) panes.scrollTop = 0; }
+let last = ''; const whatIs = () => JSON.stringify([sel.type, sel.id, sel.k, sel.ks, sel.i, sel.is]);
+function draw(how = {}) { { const now = whatIs(); if (last && now !== last) UI.moved(); last = now; } document.body.dataset.sel = sel.type; Tree.draw(sel); path(); panel(); if (sel.type !== 'cab') dims(); else UI.sized(); loneButton(); if (how.top) panes.scrollTop = 0; }
 // the design changed: the numbers of drawers and bins can be others now
 function after() {
   if (!on) return; if (!wideNow) { if (guard) return; const was = sel.id; sel = derive(); draw(); Stage.refresh(); Stage.show(sel, { stay: sel.id === was }); return; } const own = sel.type !== 'project' && isOwn(sel.id), was = sel.id; if (sel.type !== 'project' && sel.id !== Project.now.active) sel = { type: 'cab', id: Project.now.active };
