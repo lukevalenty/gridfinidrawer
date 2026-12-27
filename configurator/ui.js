@@ -356,16 +356,18 @@ const LOWNAME = { [Drawers.LOW[1]]: '3 units', [Drawers.LOW[0]]: '2 units', [Dra
 function lowHeights(el, go) {
   const t = make('span', 'lowt', 'Lower'), row = make('div', 'lowrow'), note = make('p', 'note'), say = make('span'), fix = button('', 'Use sliders'); el.classList.add('lows'); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Low heights'); note.setAttribute('role', 'status'); note.append(say, fix); el.append(t, row, note);
   let asked = '', of = '', bs = [], last = null;
+  // (some go to the top with that: never without a word)
+  const take = (M, ks) => { const up = Drawers.order(M).some((k, i) => k !== i && ks.includes(k)); if (up) did(() => go(M, ks), `${ks.length > 1 ? 'They are' : 'It is'} at the top now. ${Drawers.ORDER_WHY}`); else go(M, ks); };
   const at = (L, ks, v) => L.map((d, k) => ks.includes(k) ? d.v === v ? d : Drawers.resize(d, v) : d);
   const high = (M, k) => { const o = Drawers.order(M); return Math.round(Drawers.mm(Drawers.list(G.ifSet({ ...S(o.map(i => M[i])), ...(Drawers.thin(M) ? { covered_drawers: true } : {}) }))[o.indexOf(k)])); };
   const draw = (L, ks) => {
     last = [L, ks]; const all = ks.map(k => L[k]), low = G.lowest(), l = Drawers.lows(all[0]).filter(v => all.every(d => Drawers.lows(d).includes(v))), now = JSON.stringify([ks, L.map(d => [d.v, d.slides, d.bottom]), V('grid_width'), V('grid_depth'), G.state.bed]); if (now !== of) { of = now; asked = ''; }
-    if (el.dataset.key !== l.join()) { el.dataset.key = l.join(); bs = l.map(v => { const b = button('', LOWNAME[v]); b.append(make('small')); b.addEventListener('click', () => { const [L, ks] = last, M = at(L, ks, v); if (b.why) { asked = v; draw(L, ks); } else if (!ks.every(k => L[k].v === v)) go(M, ks); }); return b; }); row.replaceChildren(...bs); }
+    if (el.dataset.key !== l.join()) { el.dataset.key = l.join(); bs = l.map(v => { const b = button('', LOWNAME[v]); b.append(make('small')); b.addEventListener('click', () => { const [L, ks] = last, M = at(L, ks, v); if (b.why) { asked = v; draw(L, ks); } else if (!ks.every(k => L[k].v === v)) take(M, ks); }); return b; }); row.replaceChildren(...bs); }
     const down = all.map(d => Drawers.step(d, -1, low)), next = down.every(d => d && l.includes(d.v)) && new Set(down.map(d => d.v)).size === 1 ? down[0].v : '';
     l.forEach((v, i) => { const b = bs[i], M = at(L, ks, v), is = all.every(d => d.v === v), mm = `${high(M, ks[0])} mm`; b.why = is ? '' : cannot(M); b.lastChild.textContent = mm; b.setAttribute('aria-pressed', String(is)); b.classList.toggle('off', !!b.why); b.setAttribute('aria-label', `${LOWNAME[v]}, ${mm}${b.why ? '. ' + b.why : ''}`); if (b.why) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });
     const v = asked || next, b = v && bs[l.indexOf(v)], why = b && b.why || '', M = why && withSliders(at(L, ks, v), ks), end = !l.length && all.every(d => d.type === 'bins') && all.some(d => d.u <= Drawers.least(d, low));
     const text = why || (end ? new Set(all.map(d => d.bottom)).size > 1 ? 'These drawers have different bottoms. Each kind has its own lowest height.' : lowestWhy(all.find(d => d.u <= Drawers.least(d, low)), low) : '');
-    t.hidden = row.hidden = !l.length; if (say.textContent !== text) say.textContent = text; note.hidden = !text; fix.hidden = !M; fix.onclick = () => go(M, ks); el.hidden = !l.length && !text; return !!text && (end || v === next);
+    t.hidden = row.hidden = !l.length; if (say.textContent !== text) say.textContent = text; note.hidden = !text; fix.hidden = !M; fix.onclick = () => take(M, ks); el.hidden = !l.length && !text; return !!text && (end || v === next);
   };
   return draw;
 }
@@ -724,7 +726,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { lowHeights, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { lowHeights, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }
