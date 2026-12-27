@@ -291,7 +291,10 @@ function bn_top_of(L) = let (A = [for (c = L[1]) if (c[0] == "top") c[1]]) len(A
 module bn_body(L, O, r, under) { T = L[0]; Tb = bn_top_of(L); difference() {
         union() { difference() { union() { children(); bn_prism(O, r, -under, Tb - 0.4); hull() { bn_flat(O, r, Tb - 0.42); bn_flat(O, r, Tb - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), Tb - bn_e); } } for (c = L[1]) if (!bn_late(c)) bn_cut(c, Tb, O, r); }
             intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) bn_add(a); } intersection() { union() { children(); bn_prism(O, r, -under, Tb); } bn_deep(L); } }
-        for (c = L[1]) if (bn_late(c)) bn_cut(c, T, O, r); }
+        for (c = L[1]) if (bn_late(c)) bn_cut(c, T, O, r);
+        // the edges that a wide dip leaves are broken as well
+        if (len([for (c = L[1]) if (c[0] == "trough" || c[0] == "dip" && len(c) > 7) 1]) > 0) for (k = [[0.4, 0.17], [0.2, 0.35]]) intersection() { translate([0, 0, -k[0]]) for (c = L[1]) if (c[0] == "dip") bn_cut(c, T);
+            linear_extrude(T + 9) { for (c = L[1]) if (c[0] == "trough" || c[0] == "cell") polygon(bn_rect(bn_in(c[1], -k[1]), c[3] + k[1])); difference() { polygon(bn_rect(bn_in(O, -9), 1)); polygon(bn_rect(bn_in(O, k[1]), max(r - k[1], 0.1))); } } } }
     for (a = L[2]) if (a[0] == "slope") bn_slope(a[1], a[2], a[3], a[4], a[5]); else if (a[0] == "kerb") bn_kerb(a[1], a[2], a[3], a[4]); }      // (higher than the block itself)
 module bn_words(L, z0, z1, low = 0) {      // low: no text on a floor goes deeper than this (0: as deep as the others). A text with a 9th number lies on a slope of that angle: there is room below, so it is cut twice as deep and looks darker
     S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") let (a = low > 0 && t[2] < 2 ? max(z0, -low) : z0, k = len(t) > 8 ? t[8] : 0) if (k > 0) translate([t[0], t[1], t[2]]) rotate([k, 0, 0]) let (a = a < -0.9 ? 2 * a : a) translate([0, 0, a]) linear_extrude(z1 - a) bn_word([0, 0, 0, t[3], t[4], t[5], t[6]], m); else translate([0, 0, t[2] + a]) linear_extrude(z1 - a) bn_word(t, m);
