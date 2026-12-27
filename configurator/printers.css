@@ -37,6 +37,7 @@
 #pk-hues button{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
 #pk-hues button .dot{width:30px;height:30px}
 #pk-hues button[aria-pressed=true]{border-color:var(--accent-ink);box-shadow:0 0 0 2px var(--accent-ink)}
+#pk-mine button{display:flex;align-items:center;gap:8px;text-align:left}
 #pk-hues .all{width:auto;padding:0 12px;border-radius:22px}
 #pk-colors small,#pk-mine small{display:block;color:var(--mute);font-size:12px}
 #pk-maker{margin:4px 0 10px}

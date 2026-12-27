@@ -1,4 +1,4 @@
-// The five tabs, My designs and All settings around the picture. Settings, rendering and files are in app.js (window.gfd).
+// The five steps (tabs), and the pages around them: Home (home.js), Take a picture (photo.js), My designs, All settings, Arrange. Settings, rendering and files are in app.js (window.gfd).
 'use strict';
 {
 const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n);
@@ -8,7 +8,6 @@ const ICON = {
   workshop: '<path d="M4 34h36M8 34v5M36 34v5"/><rect class="f" x="12" y="10" width="20" height="24" rx="1.5"/><path d="M12 18h20M12 26h20M20 14h4M20 22h4M20 30h4"/>',
   carry: '<path d="M15 12V7a3 3 0 013-3h8a3 3 0 013 3v5"/><rect class="f" x="8" y="12" width="28" height="24" rx="4"/><path d="M8 20h28M8 28h28M19 16h6M19 24h6M19 32h6"/>',
   light: '<path class="f" d="M8 32l3-9L28 6l6 6-17 17z"/><path d="M25 9l6 6"/>', medium: '<path class="f" d="M27 6a8 8 0 00-7 11L7 30l5 5 13-13a8 8 0 0011-8l-5 4-5-5z"/>',
-  bins: '<rect x="3" y="4" width="38" height="32" rx="2"/><path class="f" d="M7 8h12v24H7zM23 8h14v10H23zM23 22h14v10H23z"/><path d="M11 12v16M15 12v16"/>',
   heavy: '<path class="f" d="M14 6h16v6H14z"/><path d="M18 12v20l4 5 4-5V12M18 18l8 3M18 24l8 3M18 30l8 3"/>', very_heavy: '<path class="f" d="M9 6h8v15a5 5 0 0010 0V6h8v15a13 13 0 01-26 0z"/><path d="M9 13h8M27 13h8"/>',
   sliders: '<path d="M4 8h36M4 36h36"/><path d="M10 12h28M10 32h28" stroke-width="3.4"/><path class="f" d="M4 16h28v12H4z"/>', simple: '<path d="M14 11h26M14 33h26"/><path class="f" d="M4 15h28v14H4z"/>',
   original: '<rect x="3" y="8" width="38" height="24" rx="2"/><path class="f" d="M13 18h18l-3 7H16z"/>', flip_pull: '<rect x="3" y="8" width="38" height="24" rx="2"/><path class="f" d="M13 14h18v9a4 4 0 01-4 4H17a4 4 0 01-4-4z"/><path d="M18 14v7h8v-7"/>', none: '<rect x="3" y="8" width="38" height="24" rx="2"/>',
@@ -17,31 +16,43 @@ const printer = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', '');
 const drive = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); };
 
 // ---------------------------------------------------------------- tabs
-const TABS = ['Start', 'Drawers', 'Colors', 'Extras', 'Print'], PANES = [...TABS, 'Designs', 'All', 'Arrange'];
-let tab = 'Start', from = 'Start';
-function show(n, keepPlace) {
-  if (TABS.includes(tab)) from = tab;
-  tab = n;
+const TABS = ['Drawers', 'Bins', 'Colors', 'Extras', 'Print'], PANES = ['Home', ...TABS, 'Photo', 'Designs', 'All', 'Arrange'];
+let tab = 'Home', from = 'Drawers', before = 'Home';       // from: the last step; before: where a page was opened from, for its Back
+const level = n => n === 'Home' ? 0 : TABS.includes(n) ? 1 : 2, steps = () => TABS.filter(k => !V('only_bins') || !['Drawers', 'Extras'].includes(k));
+// The browser's own Back (a button or a swipe on a phone) goes the same way as the page's: from a page to the step, from a step to Home, and only from Home out of here. Steps take each other's place
+const past = (how, n, lv) => { try { history[how]({ ...(history.state || {}), pane: n, lv }, ''); } catch (_) { /* a frame that keeps no history */ } };
+function visit(n) { const s = history.state || {}, lv = s.lv || 0, to = level(n); if (s.pane === n) return; past(to > lv ? 'pushState' : 'replaceState', n, to); }
+addEventListener('popstate', e => { const n = (e.state || {}).pane || (location.hash ? '' : 'Home'); if (!n || !PANES.includes(n)) return; if (n === tab) { if (!document.documentElement.classList.contains('intro-on')) history.back(); return; } show(n, false, true); });
+function show(n, keepPlace, quiet) {
+  if (n === 'Start' || !PANES.includes(n)) n = 'Home'; if (ready && TABS.includes(n) && !steps().includes(n)) n = 'Bins';      // (only bins: no drawers and no extras)
+  if (TABS.includes(tab)) from = tab; if (level(n) === 2 && level(tab) < 2) before = tab;
+  tab = n; if (!quiet) { visit(n); if (!ready) landing = n; } document.body.dataset.pane = n;
   for (const k of PANES) $('pane-' + k).hidden = k !== n;
   for (const k of TABS) { const t = $('t-' + k); t.setAttribute('aria-selected', String(k === n)); t.tabIndex = k === (TABS.includes(n) ? n : from) ? 0 : -1; }
-  $('designs').setAttribute('aria-pressed', String(n === 'Designs'));
-  $('foot').hidden = n === 'All' || n === 'Arrange';
-  if (!keepPlace) $('panes').scrollTop = 0;
+  $('designs').setAttribute('aria-pressed', String(n === 'Designs')); if (n === 'Home') $('home').setAttribute('aria-current', 'page'); else $('home').removeAttribute('aria-current');
+  $('foot').hidden = ['Home', 'Photo', 'All', 'Arrange'].includes(n);
+  if (!keepPlace) $('panes').scrollTop = document.querySelector('main').scrollTop = 0;
   tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
   if (n === 'Designs') Designs.render();
+  if (n === 'Bins' && ready) BinsUI.show();
+  if (n === 'Home' && window.Home) Home.show(); if (n === 'Photo' && window.Photo) Photo.show();
   G.on.tab(n);
 }
 for (const k of TABS) $('t-' + k).addEventListener('click', () => show(k));
+// the keyboard and the screen reader go along. The ring is for people who use the keys: Safari would show it after every tap
+let touched = false; for (const [e, on] of [['pointerdown', true], ['keydown', false]]) addEventListener(e, () => { touched = on; }, true);
+const focusOn = el => el.focus({ preventScroll: true, ...(touched ? { focusVisible: false } : {}) });
+$('home').addEventListener('click', () => { show('Home'); focusOn($('h-home')); });
 $('tabs').addEventListener('keydown', e => {
-  const T = TABS.filter(k => k !== 'Extras' || !V('only_bins')), n = T.length, i = T.indexOf(document.activeElement.id.slice(2)), to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+  const T = steps(), n = T.length, i = T.indexOf(document.activeElement.id.slice(2)), to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
   if (to === undefined || i < 0) return;
   e.preventDefault(); show(T[to]); $('t-' + T[to]).focus();
 });
 document.querySelector('aside').addEventListener('click', e => {
   const b = e.target.closest('.next, .golink, .goback'); if (!b) return;
-  const to = b.classList.contains('goback') ? from : b.dataset.tab; if (!to) return;      // (the arrangement's own Next has no tab)
-  show(to); $('t-' + to).focus({ preventScroll: true });
+  const to = !b.classList.contains('goback') ? b.dataset.tab : b.dataset.tab ? from : before; if (!to) return;      // (the arrangement's own Next has no tab; its way back is always one cabinet)
+  show(to); focusOn(to === 'Home' ? $('h-home') : $('t-' + tab));
   if (b.dataset.at) { const f = $(b.dataset.at); f.open = true; toView(f, 0); }            // (to something folded away there)
 });
 // from another tab: to the Print tab. On that tab: the file, or what is still missing for it
@@ -53,7 +64,7 @@ $('xall').addEventListener('click', () => {
   toView(el, 0.5, true);
   if (el === ask) ask.querySelector('select').focus({ preventScroll: true }); else if (el === $('x3mf') && !el.disabled) { el.focus({ preventScroll: true }); el.click(); }
 });
-$('designs').addEventListener('click', () => show(tab === 'Designs' ? from : 'Designs'));
+$('designs').addEventListener('click', () => show(tab === 'Designs' ? before : 'Designs'));
 $('allsettings').addEventListener('click', () => show('All'));
 $('undo').addEventListener('click', G.undo); $('redo').addEventListener('click', G.redo);
 addEventListener('keydown', e => {
@@ -73,10 +84,7 @@ function cards(id, list, press) {
 const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
 // what el shows stays where it is on the screen while f changes the things above it
 function stay(el, f) { const p = $('panes'), y = el.getBoundingClientRect().top; f(); const d = el.getBoundingClientRect().top - y; if (d && el.isConnected) p.scrollTop += d; }
-// two ways to start: an example, or one's own. The one that was taken stays open, the other becomes a line that can be opened again
-function way(k) { for (const x of ['example', 'own']) $('way-' + x).open = x === k; }
-$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) stay(b, () => way('example')); });
-cards('usecards', [{ v: 'workshop', n: 'Desk or bench', t: 'Stays in one place' }, { v: 'carry', n: 'Carry case', t: 'With a handle and a lock' }, { v: 'bins', n: 'Only bins', t: 'For a drawer you already have' }], v => { if (v === 'bins') { if (!V('only_bins')) G.setMany({ only_bins: true }); } else { if (V('only_bins')) G.setMany({ only_bins: false }); if (v !== G.state.use) drive('use', v); } stay($('usecards'), () => way('own')); });
+cards('usecards', [{ v: 'workshop', n: 'Desk or bench', t: 'Stays in one place' }, { v: 'carry', n: 'Carry case', t: 'With a handle and a lock' }], v => { if (v !== G.state.use) drive('use', v); });
 cards('loadcards', [{ v: 'light', n: 'Craft supplies', t: 'up to 1 kg (2 lb)' }, { v: 'medium', n: 'Small tools', t: '1 to 3 kg (2 to 7 lb)' }, { v: 'heavy', n: 'Screws and bolts', t: '3 to 6 kg (7 to 13 lb)' }, { v: 'very_heavy', n: 'Solid metal', t: '6 to 14 kg (13 to 31 lb)' }], v => { if (v !== G.state.load) drive('load', v); });
 for (const id of ['ink', 'useink', 'backcode']) for (const o of $(id).options) { const b = button('', o.textContent); b.dataset.v = o.value; b.addEventListener('click', () => drive(id, o.value)); $(id + 'seg').append(b); }
 for (const [v, n] of [['all', 'Everything'], ['drawer', 'One drawer'], ['parts', 'Some parts']]) { const b = button('', n); b.dataset.v = v; b.addEventListener('click', () => choose(v)); $('whatseg').append(b); }
@@ -256,17 +264,22 @@ function strip(L) {
 const dset = $('dset'), after = (at, el) => { if (at.nextSibling === el) return; const f = document.activeElement; at.after(el); if (el.contains(f)) f.focus({ preventScroll: true }); };
 function settle(L) {
   const g = chosen(), one = scope >= 0, r = g ? g.r : picked >= 0 && rows[picked] && rows[picked].r; if (r) after(r, tools);
-  after(one ? tools : $('dall'), dset); dset.hidden = false; dset.classList.toggle('one', one); $('dsclose').hidden = !one; $('dall').hidden = !one || L.length <= span; $('dsnote').hidden = one || L.length < 2;
+  after(one ? tools : $('dall'), dset); dset.hidden = false; dset.classList.toggle('one', one); $('dsclose').hidden = !one; $('dsfold').hidden = one; dset.classList.toggle('shut', !one && !unfolded); $('dsfold').textContent = unfolded ? 'Hide' : 'Show'; $('dsfold').setAttribute('aria-expanded', String(unfolded)); $('dall').hidden = !one || L.length <= span; $('dsnote').hidden = one || L.length < 2;
   $('h-dset').textContent = `Settings for ${one ? g ? `the ${g.n} ${LANES[g.lane]}` : cut(called(L, scope), 30) : L.length > 1 ? 'all drawers' : 'the drawer'}`;
 }
+// on a phone the settings of all drawers are one line until somebody wants them: most people never need them, and the way to the next step is short
+let unfolded = !matchMedia('(max-width:600px)').matches;
+const unfold = on => { unfolded = on; settle(G.drawers()); };
+$('dsfold').addEventListener('click', () => unfold(!unfolded));
 function shut() { if (scope < 0) return; scope = -1; stay(tools, drawers); tools.querySelector('[data-t=set]').focus({ preventScroll: true }); near(tools); }
 $('dsclose').addEventListener('click', shut);
 $('cab').addEventListener('keydown', e => { if (e.key === 'Escape' && scope >= 0 && !e.defaultPrevented) { e.preventDefault(); shut(); } });
-$('dall').addEventListener('click', () => { scope = -1; drawers(); toView(dset, 0, true); $('h-dset').focus({ preventScroll: true }); });
+$('dall').addEventListener('click', () => { scope = -1; unfolded = true; drawers(); toView(dset, 0, true); $('h-dset').focus({ preventScroll: true }); });
 // what is one choice for all drawers says so while the settings of one drawer are open
 for (const [q, how] of [['#h-build', 'after'], ['#stopbox .t', 'after'], ['#thinstopbox .t', 'after'], ['#firmbox .t', 'after'], ['#keysbox .t', 'after'], ['#thinpullbox', 'prepend']]) document.querySelector(q)[how](make('small', 'forall', 'The same for all drawers'));
 // the picture opens the drawer that is worked on. For the colors the lowest one: then every front shows
-const watch = () => { const g = chosen(); G.showOpen(tab === 'Colors' ? 0 : tab !== 'Drawers' && tab !== 'All' ? null : picked >= 0 ? picked : g ? g.at + g.n - 1 : null); };
+let latest = 0;      // the drawer somebody worked on last
+const watch = () => { const g = chosen(), k = tab === 'Colors' ? 0 : tab === 'Bins' && ready && !V('only_bins') && BinsUI.at >= 0 ? BinsUI.at : tab !== 'Drawers' && tab !== 'All' ? null : picked >= 0 ? picked : g ? g.at + g.n - 1 : null; if (k !== null && tab !== 'Colors') latest = k; G.showOpen(k); };
 // Several thin drawers of one kind above each other are one line, with their number. Their labels stand below it when it is open: by itself up to 3, or as the user left it
 const LANES = { pencils: 'pencil drawers', thin_markers: 'thin marker drawers', markers: 'marker drawers', pens: 'pen drawers' }, MOST = Drawers.MOST;
 let bands = [], shape = '', opened = {};
@@ -547,8 +560,10 @@ $('x-stack').addEventListener('change', () => G.setMany({ stack_any: $('x-stack'
 function extras() { feet(); for (const x of EXTRAS) { const must = x.must ? x.must() : '', off = x.off ? x.off() : must; x.i.checked = !!must || !off && (!x.p ? G.state.join : x.on ? V(x.p) === x.on : !!V(x.p)); x.i.disabled = !!off; x.note.textContent = off ? `${x.t} ${off}` : x.t + (x.more ? x.more() : ''); Experimental.extra(x.p, x.i.parentNode.querySelector('.t'), x.note, x.i.checked); } }
 
 // ---------------------------------------------------------------- print
-function choose(mode) { G.setPick({ mode, drawer: G.pick.drawer || 0, qty: G.pick.qty || {} }); $('xprog').textContent = ''; again(); }
+function choose(mode) { G.setPick({ mode, drawer: G.pick.drawer ?? Math.min(latest, V('num_drawers') - 1), qty: G.pick.qty || {} }); $('xprog').textContent = ''; again(); }
 function again() { parts(); G.showPlan(); Colors.shop(); }
+// how it went stands below the button: into view
+new MutationObserver(() => { if (tab === 'Print' && $('xprog').textContent) $('xprog').scrollIntoView({ block: 'nearest' }); }).observe($('xprog'), { childList: true, characterData: true, subtree: true });
 $('whichdrawer').addEventListener('change', () => { G.setPick({ ...G.pick, drawer: Number($('whichdrawer').value) }); again(); });
 let partKeys = '', partRows = [];
 function options(sel, v) { sel.replaceChildren(...G.drawers().map((_, k) => { const o = make('option', '', G.drawerName(k)); o.value = k; return o; }).reverse()); sel.value = Math.min(v, V('num_drawers') - 1); }
@@ -590,26 +605,29 @@ canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e
 canvas.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return;
   const h = G.partAt(e.clientX, e.clientY); if (!h) return;
+  if (V('only_bins')) { if (tab !== 'Colors') show('Bins', tab === 'Bins'); return; }
+  if (tab === 'Bins' && h.drawer !== undefined && BinsUI.takes(h.drawer)) { select(h.drawer); BinsUI.show(); toView($('binwhich'), 0.02); return; }
   if (h.drawer !== undefined && tab !== 'Colors') { show('Drawers', tab === 'Drawers'); select(h.drawer); const b = inBand(h.drawer); toView(b && !isOpen(b) ? b.r : rows[h.drawer].r); return; }
   if (tab !== 'Colors') show('Colors');
   for (const r of document.querySelectorAll('.crow.found')) r.classList.remove('found');
   const r = (h.what === 'use' && ($(`r-use-group-${Paint.piece(h.k).g}`) || $('n-use').parentNode)) || (Paint.piece(h.k).of && $(`r-piece-${h.k}`)) || $(`r-group-${Paint.piece(h.k).g}`);
   if (r) { r.classList.add('found'); toView(r); }
 });
-function toView(el, place = 0.35, smooth) { const p = $('panes'), t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTo({ top: Math.max(0, t - p.clientHeight * place), behavior: smooth && !still.matches ? 'smooth' : 'instant' }); }
+function toView(el, place = 0.35, smooth) { const p = $('panes'), bar = document.querySelector('#panes>.pane:not([hidden])>.goback'), over = bar && !bar.contains(el) ? bar.offsetHeight + 12 : 0, t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTo({ top: Math.max(0, t - Math.max(over, p.clientHeight * place)), behavior: smooth && !still.matches ? 'smooth' : 'instant' }); }
 // only as far as needed
 function near(el) { const p = $('panes').getBoundingClientRect(), r = el.getBoundingClientRect(), d = r.top < p.top + 8 ? r.top - p.top - 8 : r.bottom > p.bottom - 8 ? Math.min(r.bottom - p.bottom + 8, r.top - p.top - 8) : 0; if (d) $('panes').scrollBy({ top: d, behavior: still.matches ? 'instant' : 'smooth' }); }
-// a small window (a phone held sideways, a page zoomed in a lot) has no room for a line that always shows: it goes to the end of the settings
-const lowWindow = matchMedia('(max-height:520px),(max-width:359px)'), foot = () => { if (lowWindow.matches) $('panes').append($('foot')); else document.querySelector('aside').append($('foot')); };
+// a small window (a phone, a page zoomed in a lot) has no room for a line that always shows: it goes to the end of the settings
+const lowWindow = matchMedia('(max-height:520px),(max-width:600px)'), foot = () => { if (lowWindow.matches) $('panes').append($('foot')); else document.querySelector('aside').append($('foot')); };
 lowWindow.addEventListener('change', foot); foot();
 // a keyboard on the screen covers the lower half: the box being typed in moves to the top of its pane
 const touch = matchMedia('(pointer: coarse)').matches, typed = e => /^(text|search|number)$/.test((e && e.type) || '');
 document.addEventListener('focusin', e => {
   const typing = touch && !!e.target.closest('#panes') && typed(e.target);
-  document.body.classList.toggle('typing', typing);
+  if (typing) document.body.classList.add('typing');
   if (typing) setTimeout(() => { if (document.activeElement === e.target) toView(e.target, 0.06); }, 60);
 });
-document.addEventListener('focusout', () => setTimeout(() => { if (!typed(document.activeElement)) document.body.classList.remove('typing'); }, 50));
+// (not at once: a tap on a button beside the box takes the focus before it counts as a tap, and the button would have moved away)
+document.addEventListener('focusout', () => setTimeout(() => { if (!typed(document.activeElement)) document.body.classList.remove('typing'); }, 150));
 
 // ---------------------------------------------------------------- all settings
 function find() {
@@ -630,13 +648,14 @@ const ELSEWHERE = [      // [tab, what is there, the words people look for]
   ['Drawers', 'The order of the drawers: drag them, or use Up and Down.', 'order reorder move swap sort drag up down arrange position'],
   ['Drawers', 'What is written on the labels.', 'label text word name writing'],
   ['Drawers', 'How many drawers, how high, and what is inside each one.', 'drawer height add remove copy duplicate delete number pencil pen marker compartment divider bottom gridfinity bin slider simple'],
-  ['Drawers', 'Bins for cutlery, tools, batteries and other things.', 'bins cutlery spoons forks silverware tools wrenches screwdrivers sockets batteries spices tape cards holder organizer insert gridfinity inside'],
-  ['Drawers', 'There are no holes for magnets: the squares hold the bins.', 'magnet hole'],
-  ['Start', 'What the drawers carry. The floors are made strong enough for it.', 'weight heavy load strong strength screw metal magnet kg lb'],
-  ['Start', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c prusa creality ender snapmaker anycubic elegoo qidi flashforge sovol voron other brand slicer'],
+  ['Bins', 'Bins for cutlery, tools, batteries and other things.', 'bins cutlery spoons forks silverware tools wrenches screwdrivers sockets batteries spices tape cards holder organizer insert gridfinity inside'],
+  ['Bins', 'There are no holes for magnets: the squares hold the bins.', 'magnet hole'],
+  ['Drawers', 'What the drawers carry. The floors are made strong enough for it.', 'weight heavy load strong strength screw metal magnet kg lb'],
+  ['Print', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c prusa creality ender snapmaker anycubic elegoo qidi flashforge sovol voron other brand slicer'],
   ['Colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme brand spool prusament polymaker esun sunlu overture'],
   ['Extras', 'The lock, the carry handle, covers, feet and a base for the floor.', 'floor base kickboard toe kick plinth lock padlock carry handle cover lid rounded feet foot join connect stack'],
   ['Print', 'One drawer at a time, everything at once, single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
+  ['Extras', 'The names and symbols on the parts, and the code on the back.', 'names marks symbols engraved qr code back address letters'],
   ['Print', 'How to put it together.', 'instruction manual assembly assemble build step pdf'],
 ];
 $('find').addEventListener('input', find); $('onlychanged').addEventListener('change', find);
@@ -658,12 +677,13 @@ let ready = false;
 function refresh() {
   if (!ready) return;
   const s = G.state; if (G.stamp !== saidAt) tell('');       // (its Undo would take back something else)
-  { const on = V('only_bins'), n = $('pane-Colors').querySelector('.next'); $('t-Drawers').textContent = on ? 'Bins' : 'Drawers'; $('pane-Start').querySelector('.next').textContent = on ? 'Next: Bins' : 'Next: Drawers'; n.dataset.tab = on ? 'Print' : 'Extras'; n.textContent = `Next: ${n.dataset.tab}`; if (on && tab === 'Extras') show('Drawers'); }      // (only bins: no extras)
-  mark('usecards', V('only_bins') ? 'bins' : s.use); mark('loadcards', s.load);
+  $('bins-empty').hidden = !V('only_bins') || V('own_drawer_things').length > 0; $('ownmeasure').classList.toggle('primary', !V('own_drawer_inside_width'));      // (its size is there already: measuring is not the next thing to do)
+  { const on = V('only_bins'), n = $('pane-Colors').querySelector('.next'); n.dataset.tab = on ? 'Print' : 'Extras'; n.textContent = `Next: ${n.dataset.tab}`; if (TABS.includes(tab) && !steps().includes(tab)) show('Bins'); if (!steps().includes(from)) from = 'Bins'; }      // (only bins: no drawers and no extras)
+  mark('usecards', s.use); mark('loadcards', s.load);
   for (const id of ['ink', 'useink', 'backcode']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
   $('marksnow').textContent = [['ink', 'Part names'], ['useink', $('h-useink').textContent], ...($('backcode').value === 'none' ? [] : [['backcode', 'On the back']])].map(([id, t]) => { const o = $(id).selectedOptions[0]; return `${t}: ${o ? o.textContent.toLowerCase().replace('qr', 'QR') : 'mixed'}.`; }).join(' ');
   size(); drawers(); if (tab !== 'Arrange') sizes(); BinsUI.show(); extras(); fixes(); Experimental.notes();
-  $('askprinter').hidden = s.chosen;
+  $('askprinter').hidden = s.chosen; $('fitprinter').hidden = s.chosen; if (tab === 'Home') Home.show(); if (tab === 'Photo') Photo.show();
   for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;
   $('opendrawer').textContent = V('drawer_open') > 0 ? 'Close drawer' : 'Open drawer';
   $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo; $('usetip').textContent = Instructions.tip(V('num_drawers'));
@@ -676,7 +696,10 @@ G.on.changed = refresh;
 G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.also = text => { also = text; tell(text, true); };
-G.on.ready = () => { ready = true; if (!G.state.preset) way('own'); else if ($('pre-' + G.state.preset)) way('example'); Experimental.settings(); refresh(); Designs.fromAddress(); };
-window.UI = { show, refresh, stepper, moveTo, redo, tell, get tab() { return tab; }, get picked() { return picked; } };
-show('Start');
+G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
+window.UI = { top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+// where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
+const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
+function begin() { show(landing, false, landing === was); }
+show('Home', false, true);
 }
