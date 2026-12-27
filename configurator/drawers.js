@@ -63,6 +63,8 @@ function save(L, g) {
   each('drawer_slides', 'drawer_slides_each', d => d.slides, d => d.v !== SLIM);
   each('drawer_bottom', 'drawer_bottoms', d => d.bottom, d => !d.low);
   each('handle_style', 'handle_style_each', kept, d => d.type === 'bins');
+  // (one that is low, slim or thin has a pull of its own; the one it had before waits for the day it is higher again)
+  { const base = o.handle_style ?? get('handle_style'); if (L.some(d => d.type !== 'bins' && kept(d) !== base)) o.handle_style_each = trim(L.map(d => kept(d) === base ? '' : kept(d))); }
   o.drawer_things = trim(L.map(d => (d.type === 'bins' || d.low) && (d.bottom === 'gridfinity' || d.bottom === 'things') && d.things || NO_THINGS));
   o.divider_layouts = trim(L.map(d => d.bottom === 'dividers' ? d.layout : []));
   return o;
@@ -103,8 +105,12 @@ function groups(L) {
   return out.filter(g => g.n > 1);
 }
 // ---- one step lower or higher. Under 4 units a drawer with lanes can be slim, then thin; one for bins 3 and 2 units (low)
-const ladder = (d, low) => { const l = d.low || d.bottom === 'gridfinity' ? [...LOW] : isLane(d.bottom) ? [ONE, ...(SLIMS.includes(d.bottom) ? [SLIM] : [])] : []; for (let u = low; u <= 20; u++) l.push(u); return l; };
-function step(d, by, low) { const l = ladder(d, low), i = l.indexOf(d.v), to = l[(i < 0 ? l.indexOf(low) : i) + by]; return to === undefined ? null : resize(d, to); }
+// the lowest height in units: the fold-out handle needs 5 (lib/handles.scad: fp_ok). low, slim and thin ones have pulls of their own, so that ends there
+const least = (d, low) => d.pull === 'flip_pull' && d.made !== 'one_piece' ? Math.max(5, low) : low;
+// the heights under that which its bottom allows, the higher one first
+const lows = d => d.low || d.bottom === 'gridfinity' ? [LOW[1], LOW[0]] : isLane(d.bottom) ? [...(SLIMS.includes(d.bottom) ? [SLIM] : []), ONE] : [];
+const ladder = (d, low) => { const l = lows(d).reverse(); for (let u = least(d, low); u <= 20; u++) l.push(u); return l; };
+function step(d, by, low) { const l = ladder(d, low), i = l.indexOf(d.v), to = l[(i < 0 ? l.findIndex(x => typeof x === 'number') : i) + by]; return to === undefined ? null : resize(d, to); }
 // the same drawer with sliders or without: a low one changes its family with that
 const slid = (d, slides) => ({ ...d, slides, type: typeOf(d.v, slides) });
 // a thin drawer starts without sliders, every other one with them; between low and higher ones for bins that stays as it is
@@ -132,6 +138,6 @@ function instead(o, get) {
   const lane = ['pencils', 'thin_markers', 'pens', 'markers'].find(k => o.d <= Bottoms.LANES[k].d); if (!lane) return null;
   const holds = lanes({ type: 'thin', lane, slides: 'simple', stop: !!get('one_layer_stop') }, W); return holds < o.count ? null : { lane, holds, h: THIN[lane].h, covers: !get('covered_drawers') };
 }
-const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, least, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);
