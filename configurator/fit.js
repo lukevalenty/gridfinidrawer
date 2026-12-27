@@ -98,7 +98,7 @@ function auto(state, get) {
   const P = state.params || {}, all = n => P[n] ?? use[n] ?? floor[n] ?? get(n);
   // too big for names in a second color: they are engraved, but the levers on the sliders, which are small, keep theirs
   if (bed.joint_marks && !colorFits(BEDS[state.bed], all)) { delete bed.joint_marks; if (P.joint_marks === undefined && all('assembly_marks') !== false) bed.lever_marks = 'color'; }
-  // the lock symbols go with the levers, and those with the names until the user decides (Start tab)
+  // the lock symbols go with the levers, and those with the names until the person decides
   const lever = P.lever_marks ?? bed.lever_marks ?? 'follow';
   if (lever === 'color' || (lever === 'follow' && (P.joint_marks ?? bed.joint_marks ?? get('joint_marks')) === 'color')) if (colorFits(BEDS[state.bed], all, 'use')) bed.lock_marks = 'inlay';
   // rubber feet printed into the bottom where the printer can do that, else feet of the cabinet's own plastic

@@ -1,11 +1,11 @@
 /* The print view (printroom.js): the plate, the cabinet and the card side by side, the timeline under them. On a phone one under the other, and the time runs down */
-#modes{flex:none;margin:0 6px 0 10px;width:176px}#modes button{min-height:38px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}body:not(.ws) #modes{display:none}
+#modes{flex:none;margin:0 6px 0 10px;width:176px}#modes button{min-height:38px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}body:not(.roomy) #modes{display:none}
 #room[hidden],#rm-back[hidden],#rm-peek[hidden]{display:none!important}
 body.roomon #stage,body.roomon aside>#pagebar,body.roomon #dk-planroom,body.roomon #planroom{display:none!important}
-body.roomon.ws aside{display:none!important}body.roomon.ws #room{grid-area:1/2/2/4}body.roomon.ws.foldleft #room{grid-area:1/1/2/3}
-body.roomon.ws.wstall main{grid-template:minmax(0,1fr)/200px minmax(0,1fr)!important}body.roomon.ws.wstall #side{grid-area:1/1;border-top:0}body.roomon.ws.wstall #room{grid-area:1/2}body.roomon.ws.wstall.foldleft main{grid-template-columns:minmax(0,1fr)!important}body.roomon.ws.wstall.foldleft #room{grid-area:1/1}
+body.roomon.roomy aside{display:none!important}body.roomon.roomy #room{grid-area:1/2/2/4}body.roomon.roomy.foldleft #room{grid-area:1/1/2/3}
+body.roomon.roomy.wstall main{grid-template:minmax(0,1fr)/200px minmax(0,1fr)!important}body.roomon.roomy.wstall #side{grid-area:1/1;border-top:0}body.roomon.roomy.wstall #room{grid-area:1/2}body.roomon.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)!important}body.roomon.roomy.wstall.foldleft #room{grid-area:1/1}
 body.roomon #xall{display:none}
-body.roomon:not(.ws) #pane-Print>:not(#room){display:none!important}
+body.roomon:not(.roomy) #pane-Print>:not(#room){display:none!important}
 #rm-back{position:fixed;right:18px;bottom:18px;z-index:40;background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #room{--card:300px;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);overflow:hidden}
 #room h2,#room h3,#room h4,#room p{margin:0}
@@ -70,10 +70,10 @@ body.rmsingle :is(#several,#bitbybit){display:none!important}
 .rm-wall{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:12px}.rm-wall button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;height:100%;padding:8px;text-align:left;font-size:13.5px;font-weight:450;background:var(--field);border-color:transparent;opacity:1}.rm-wall .rm-pic{width:100%;height:auto;aspect-ratio:1;border-radius:8px;margin-bottom:4px}.rm-wall small{color:var(--mute);font-size:12.5px}.rm-wall small.ok{color:var(--good);font-weight:600}.rm-wall small.run{color:var(--accent-ink);font-weight:600}
 .tmark{font-size:12px;font-weight:600}[data-mark=done] .tmark{color:var(--good)}[data-mark=now] .tmark{color:var(--accent-ink)}.trow.sel .tmark{color:inherit}
 @media(max-width:1180px){#room{--card:264px}}
-body.ws.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-auto-rows:max-content;overflow-y:auto}body.ws.wstall #room>*{grid-column:1/3}body.ws.wstall #room:not(.bare) .rm-main{display:contents}body.ws.wstall .rm-main figure{height:320px;margin:0 5px 12px 18px;order:1}body.ws.wstall .rm-main .rm-world{margin:0 18px 12px 5px}body.ws.wstall .rm-time{order:2;grid-column:1/3}body.ws.wstall .rm-card{order:3;grid-column:1/3;overflow:visible;padding:12px 18px 24px;border-top:1px solid var(--rule)}body.ws.wstall .rm-top{flex-direction:column;flex-wrap:nowrap;gap:8px}body.ws.wstall .rm-tools{max-width:none;justify-content:flex-start}
+body.roomy.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-auto-rows:max-content;overflow-y:auto}body.roomy.wstall #room>*{grid-column:1/3}body.roomy.wstall #room:not(.bare) .rm-main{display:contents}body.roomy.wstall .rm-main figure{height:320px;margin:0 5px 12px 18px;order:1}body.roomy.wstall .rm-main .rm-world{margin:0 18px 12px 5px}body.roomy.wstall .rm-time{order:2;grid-column:1/3}body.roomy.wstall .rm-card{order:3;grid-column:1/3;overflow:visible;padding:12px 18px 24px;border-top:1px solid var(--rule)}body.roomy.wstall .rm-top{flex-direction:column;flex-wrap:nowrap;gap:8px}body.roomy.wstall .rm-tools{max-width:none;justify-content:flex-start}
 @media(min-width:701px) and (max-height:760px){.rm-row{height:52px}#room .rm-block{height:42px;top:4px}.rm-pic{width:39px;height:39px}}
 /* a phone: the plate first, the cabinet one tap away, the time from top to bottom */
-#room.tall{overflow:visible}#room.tall .rm-top>div:first-child,body.ws.wstall .rm-top>div:first-child{flex:none}#room.tall .rm-top{flex-direction:column;flex-wrap:nowrap;gap:10px;padding:12px 0 8px}#room.tall .rm-tools{justify-content:flex-start}#room.tall .rm-tools button{min-height:44px}
+#room.tall{overflow:visible}#room.tall .rm-top>div:first-child,body.roomy.wstall .rm-top>div:first-child{flex:none}#room.tall .rm-top{flex-direction:column;flex-wrap:nowrap;gap:10px;padding:12px 0 8px}#room.tall .rm-tools{justify-content:flex-start}#room.tall .rm-tools button{min-height:44px}
 #room.tall .rm-main{display:block;padding:0 0 10px}#room.tall .rm-which button{flex:1}#room.tall .rm-which{display:flex;margin-bottom:8px}#room.tall figure{height:min(82vw,380px)}#room.tall .rm-world,#room.tall.cabinet .rm-plate{display:none}#room.tall.cabinet .rm-world{display:block}#room.tall .rm-card{padding:12px 0 6px;overflow:visible}#room.tall .rm-parts button{min-height:44px}#room.tall .rm-more .linkish{min-height:44px}
 #room.tall .rm-bar{padding:4px 0 8px;flex-wrap:wrap}#room.tall .rm-scale{width:100%}#room.tall .rm-scale button{min-height:44px}
 #room.tall .rm-lanes{overflow:visible;padding:0}#room.tall .rm-track{display:flex;width:auto;gap:4px;padding-top:58px;position:relative}#room.tall .rm-line{display:block;flex:1 1 0;min-width:0;position:relative}#room.tall .rm-who{position:absolute;top:-56px;left:0;right:0;width:auto;height:52px;padding:0 2px;font-size:12px}#room.tall .rm-who input{font-size:16px;min-height:28px;margin:0;padding:0 3px;text-overflow:ellipsis}#room.tall .rm-who .linkish{min-height:24px}
@@ -87,5 +87,5 @@ body.ws.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1.2f
 .rm-files1{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.rm-files1 span{flex:1;min-width:200px}
 #room.tall #rm-list .rm-pic{width:64px;height:64px;flex:none;aspect-ratio:auto}
 /* the switch Design/Print needs room in the bar at the top: the other buttons there show only their pictures sooner (their names stay for screen readers) */
-@media(max-width:1429px){body.ws :is(#topphoto,#tophow,#designs) span{display:none}body.ws :is(#topphoto,#tophow,#designs){padding:0 11px}}
-@media(max-width:960px){body.ws #xall span{display:none}body.ws #xall{padding:0 11px}}
+@media(max-width:1429px){body.roomy :is(#topphoto,#tophow,#designs) span{display:none}body.roomy :is(#topphoto,#tophow,#designs){padding:0 11px}}
+@media(max-width:960px){body.roomy #xall span{display:none}body.roomy #xall{padding:0 11px}}

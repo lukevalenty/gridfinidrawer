@@ -48,7 +48,7 @@ node tests/steps_test.js 25
 node tests/day_test.js 20
 # other makers' printers and filaments, and a print file for every slicer
 node tests/printers_test.js
-# the print view in a real browser, as on a computer and as on a phone and the page at the printer (about seven minutes; needs Google Chrome, Node 22 and, for three.js, the internet). BROWSER=0 sh build.sh leaves it out
+# the settings on a phone, and the print view, in a real browser, as on a computer and as on a phone and the page at the printer (about seven minutes; needs Google Chrome, Node 22 and, for three.js, the internet). BROWSER=0 sh build.sh leaves it out
 if [ "${BROWSER:-1}" = 0 ]; then echo "The browser test of the print view was left out: node tests/printroom_test.js, node tests/atprinter_test.js";
-elif [ -n "$CHROME" ] || [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] || command -v google-chrome > /dev/null; then node tests/printroom_test.js 1440 900; node tests/printroom_test.js 390 844; node tests/atprinter_test.js;
+elif [ -n "$CHROME" ] || [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] || command -v google-chrome > /dev/null; then node tests/phone_test.js 390 844; node tests/phone_test.js 320 568; node tests/printroom_test.js 1440 900; node tests/printroom_test.js 390 844; node tests/atprinter_test.js;
 else echo "No Chrome here: the browser test of the print view was not run (node tests/printroom_test.js)"; fi

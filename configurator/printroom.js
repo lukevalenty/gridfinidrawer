@@ -50,7 +50,7 @@ function words(v) { inWords = v; $('rm-list').hidden = !v; room.classList.toggle
 // all of the project, or one cabinet of it
 { const s = q('.rm-what select'); s.addEventListener('change', () => { const b = $('dk-pick'); b.value = s.value; b.dispatchEvent(new Event('change')); if (G.pick.mode === 'all') { day = null; where = null; at = null; start(); } }); }
 function what() { const b = $('dk-pick'), l = q('.rm-what'), s = l.querySelector('select'); l.hidden = Project.now.items.length < 2; if (l.hidden || !b) return; const k = b.dataset.key || ''; if (s.dataset.key !== k) { s.dataset.key = k; s.innerHTML = b.innerHTML; } s.value = b.value; }
-function leave() { const s = Workspace.sel; UI.show('Drawers'); if (Workspace.wide) Workspace.select(s, { force: true }); }
+function leave() { Workspace.select(Workspace.sel, { force: true }); }
 { const t = G.on.tab; G.on.tab = n => { if (n !== 'Print') { listed = false; if (body.classList.contains('rmsingle')) { body.classList.remove('rmsingle'); PrintPlan.turn(true); } } else if (can() && !listed) K.room = true; t(n); check(); }; }
 { const c = G.on.changed; G.on.changed = () => { c(); check(); if (on) { where = null; refresh(); } }; }
 { const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); pick(x); }; Tree.on.act = (what, x, el) => { if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }

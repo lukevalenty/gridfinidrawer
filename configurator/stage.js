@@ -87,7 +87,7 @@ function shown() {
 // what the picture shows open: the selected drawer, as far as it goes. Only the picture: the design does not change
 function forPicture(s) {
   if (!on) return s; const P = Project.now, p = spot.get(P.active), o = { ...s };
-  if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = isOwn(sel.id) ? 0 : out(); } else if (sel.type === 'project' || Workspace.wide) { delete o.open_which; o.drawer_open = 0; }      // (a cabinet on a phone: as its step wants it)
+  if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = isOwn(sel.id) ? 0 : out(); } else { delete o.open_which; o.drawer_open = 0; }
   if (P.items.length > 1 && !isOwn(P.active)) o.floor_base = p && p.row ? 'none' : Project.board().base || 'none';
   return o;
 }
@@ -138,7 +138,7 @@ function target(s) {
   if (s.type === 'drawer' || s.type === 'bin') {
     const some = s.type === 'bin' && s.is && !isOwn(s.id), b = s.type === 'bin' && !some ? measure([s.k], s.i) : measure(s.ks || [s.k]); if (b) { if (s.type === 'bin' && !some) { const c = isOwn(s.id) ? null : measure([s.k]), z = c ? c.getSize(new T.Vector3()).length() * 0.5 : 150, t = b.getSize(new T.Vector3()).length(); return { b, up: 0.98, fill: 0.7 * Math.min(1, t / Math.max(t, z)) }; } return { b, up: 0.78, fill: 0.7 }; } return null;      // (not in the picture yet)
   }
-  const [lo, hi] = boxOf(s.type === 'project' || !spot.has(s.id) ? [...spot.keys()] : [s.id]), b = new T.Box3().setFromPoints([world(lo), world(hi)]); if (s.type === 'cab' && s.inside) b.max.z += 90; if (s.type === 'cab' && !Workspace.wide && s.id === Project.now.active && !isOwn(s.id) && !waiting) { const o = measure(G.drawers().map((_, k) => k)); if (o) b.union(o); } if (s.type === 'cab' && s.id === Project.now.active && !waiting && handleUp()) for (const m of V3.meshes) if (/^carry_handle/.test(m.userData.id)) b.union(new T.Box3().setFromObject(m)); return { b, up: isOwn(s.id) ? 0.8 : 0.41, fill: 0.84 };
+  const [lo, hi] = boxOf(s.type === 'project' || !spot.has(s.id) ? [...spot.keys()] : [s.id]), b = new T.Box3().setFromPoints([world(lo), world(hi)]); if (s.type === 'cab' && s.inside) b.max.z += 90; if (s.type === 'cab' && s.id === Project.now.active && !waiting && handleUp()) for (const m of V3.meshes) if (/^carry_handle/.test(m.userData.id)) b.union(new T.Box3().setFromObject(m)); return { b, up: isOwn(s.id) ? 0.8 : 0.41, fill: 0.84 };
 }
 // the place of the camera that shows this box: from the side it looks from now if that is in front, never lower than up (radians over the table)
 function goal(t, how) {
@@ -211,15 +211,15 @@ function offer(list, dims) {
 
 // ---------------------------------------------------------------- from outside
 const open = x => x.type === 'drawer' || x.type === 'bin' ? `d${x.k}` : x.inside ? 'in' : '';
-const drawerOn = () => on && (sel.type === 'drawer' || sel.type === 'bin') && !isOwn(sel.id), opened = () => drawerOn() ? pulled !== 0 : G.value('drawer_open') > 0, button = () => { document.getElementById('opendrawer').textContent = opened() ? 'Close drawer' : 'Open drawer'; };
+const drawerOn = () => on && (sel.type === 'drawer' || sel.type === 'bin') && !isOwn(sel.id);
 function show(s, how = {}) {
-  const was = sel; sel = s || { type: 'project' }; if (!how.stay && open(was) + was.id !== open(sel) + sel.id) pulled = null; button(); if (!on) return; stand(); tip(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
+  const was = sel; sel = s || { type: 'project' }; if (!how.stay && open(was) + was.id !== open(sel) + sel.id) pulled = null; if (!on) return; stand(); tip(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
   if (again) { wants = { ...how }; G.request(); }      /* (the camera goes there as soon as the picture shows it: shown, still) */ else look(how); G.draw();
 }
-// the button in the picture: the drawer one looks at, else the one of the cabinet
-function press() { if (drawerOn()) { pulled = opened() ? 0 : null; wants = pulled === 0 ? null : {}; button(); G.request(); } else { const o = opened(); if (on && !o) wants = {}; G.setMany({ drawer_open: o ? 0 : BinsUI.far() }); } }
+// open or close the drawer one looks at
+function press() { if (!drawerOn()) return; pulled = pulled !== 0 ? 0 : null; wants = pulled === 0 ? null : {}; G.request(); }
 // the hand has pulled the drawer to here, in mm; the picture goes there. null: all the way
-function pull(mm) { if (!drawerOn()) return; pulled = mm === null || mm >= BinsUI.far(sel.k || 0) ? null : Math.max(0, Math.round(mm)); button(); G.request(); }
+function pull(mm) { if (!drawerOn()) return; pulled = mm === null || mm >= BinsUI.far(sel.k || 0) ? null : Math.max(0, Math.round(mm)); G.request(); }
 // the handle on top to this angle. done: it stays there, and the camera makes room for it
 function raise(deg, done) { lift = Math.max(0, Math.min(90, deg)); tip(); renderer.shadowMap.needsUpdate = true; G.draw(); if (done) grown(); }
 function turn(v) {
@@ -230,5 +230,5 @@ function turn(v) {
 const offer2 = () => { places = null; for (const o of boxes.children.slice()) boxes.remove(o); };
 { const s = G.on.shown; G.on.shown = () => { shown(); s(); }; }
 // meshes(s): the pieces of the picture that are this thing; forget: the next picture comes without gliding (the hand has moved the pieces there: grips.js); from: it glides from where the pieces are now; moving: the camera is on its way
-window.Stage = { plain(v) { if (plain !== v) { plain = v; G.draw(); } }, photo, overview, back, meshes: s => V3.meshes.filter(m => fits(m, s)), follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, from() { cancelAnimationFrame(slide); for (const m of V3.meshes) before.set(m.userData.id, m.position.y); }, get moving() { return !!tween; }, middle() { const t = target(sel); if (!t) return null; const p = t.b.getCenter(new T.Vector3()).project(camera); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight]; }, press, pull, raise, under, get out() { return drawerOn() ? out() : 0; }, get handle() { return handleUp(); }, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
+window.Stage = { plain(v) { if (plain !== v) { plain = v; G.draw(); } }, photo, overview, back, meshes: s => V3.meshes.filter(m => fits(m, s)), follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, from() { cancelAnimationFrame(slide); for (const m of V3.meshes) before.set(m.userData.id, m.position.y); }, get moving() { return !!tween; }, middle() { const t = target(sel); if (!t) return null; const p = t.b.getCenter(new T.Vector3()).project(camera); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight]; }, press, pull, raise, under, get out() { return drawerOn() ? out() : 0; }, get handle() { return handleUp(); }, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
 }

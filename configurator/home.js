@@ -1,4 +1,4 @@
-// Home: "What would you like to do?" The ways into the page, each by its name, and one button to go on with what is there. The steps themselves are in ui.js.
+// Home: "What would you like to do?" The ways into the page, each by its name, and one button to go on with what is there. The pages themselves are in ui.js.
 //   Home.show()     brings its words up to date
 //   gfdStart(way)   'picture' or 'design': where the introduction lets people go on
 'use strict';
@@ -12,19 +12,19 @@ function show() {
   $('goonname').textContent = `Go on with ${many ? Project.title : named()}`; $('goonwhat').textContent = p ? '' : many ? Desk.words(Project.now) : Designs.words(G.state).size;
   $('ownname').textContent = p ? 'Design your own' : 'Design a new one'; $('ownwhat').textContent = p ? 'Choose the size, drawers and colors' : 'It starts as a plain cabinet';
 }
-// the button that was pressed is gone with Home: the keyboard and the screen reader go on at the step, or at the title of the page
-const land = () => { const t = $('t-' + UI.tab) || $('pane-' + UI.tab).querySelector('h2'); if (!t.matches('button')) t.tabIndex = -1; UI.focusOn(t); };
+// the button that was pressed is gone with Home: the keyboard and the screen reader go on at the button of that page, or at its title
+const land = () => { const t = Workspace.wide && UI.tab === 'Item' && $('it-title') || $('t-' + UI.tab) || $('pane-' + UI.tab).querySelector('h2'); if (!t.matches('button')) t.tabIndex = -1; UI.focusOn(t); };
 const go = (id, f) => $(id).addEventListener('click', () => { const was = UI.tab; f(); if (UI.tab !== was && !document.documentElement.classList.contains('intro-on')) land(); });
 // after the introduction: at the question
 new MutationObserver(() => { const a = document.activeElement; if (UI.tab === 'Home' && !document.documentElement.classList.contains('intro-on') && (!a || a === document.body || a.closest('#intro,#in3-top'))) $('h-home').focus({ preventScroll: true }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-go('goon', () => { if (window.Workspace && !Workspace.wide && G.hooks.several && G.hooks.several() && UI.last === 'Drawers') UI.show('Item'); else UI.show(UI.last); }); go('go-photo', () => UI.show('Photo')); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
-go('go-own', () => { if (!plain()) G.plain(); UI.show('Drawers'); UI.top(); });
+go('goon', () => UI.show(UI.last)); go('go-photo', () => UI.show('Photo')); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
+go('go-own', () => { if (!plain()) G.plain(); UI.show('Item'); UI.top(); });
 // bins without a cabinet, in a drawer that is there already. A cabinet of one's own goes under My projects first
 function bins() { if (!V('only_bins')) { const op = G.hooks.keep(), st = G.design.write(G.state); G.open({ ...st, preset: null, name: '', params: { ...st.params, only_bins: true } }, op, Project.mine || undefined); if (op) UI.kept(op.after.name); } }
-go('go-bins', () => { bins(); UI.show('Bins'); UI.top(); });
+go('go-bins', () => { bins(); UI.show('Item'); UI.top(); });
 go('go-measure', () => BinsUI.measure());
 go('fitprinter', () => $('printernow').click());
 // the two ways on at the end of the introduction (intro.js): a picture first, or one's own design. What is on the screen already stays
-window.gfdStart = way => { UI.show(way === 'picture' ? 'Photo' : 'Drawers'); land(); };
+window.gfdStart = way => { UI.show(way === 'picture' ? 'Photo' : 'Item'); land(); };
 window.Home = { show };
 }

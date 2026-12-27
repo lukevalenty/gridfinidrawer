@@ -197,7 +197,7 @@ function shutAll(stay) { if (!on) return; end(false); on = false; brush = ''; as
 addEventListener('keydown', e => { if (e.key !== 'Escape' || !on || document.querySelector('dialog[open]') || !$('wsmenu').hidden || html.classList.contains('intro-on')) return; e.preventDefault(); e.stopImmediatePropagation(); if (trying) end(false); else if (asked) { asked = null; draw(); } else if (brush) { brush = ''; draw(); } else shutAll(); }, true);
 // another thing in the list, or another page: the colors close
 $('tree').addEventListener('click', () => shutAll(true), true); small.addEventListener('change', draw);
-{ const c = G.on.changed; G.on.changed = () => { if (trying && !mine) { trying = null; delete G.hooks.trial; G.repaint(); } c(); draw(); }; const s = G.on.shown; G.on.shown = () => { s(); draw(); }; const t = G.on.tab; G.on.tab = n => { t(n); if (quiet) return; if (n === 'Colors') { if (!Workspace.wide) open(); } else if (!Workspace.wide || !['Item', 'Drawers', 'Bins', 'Extras'].includes(n)) shutAll(true); }; }
+{ const c = G.on.changed; G.on.changed = () => { if (trying && !mine) { trying = null; delete G.hooks.trial; G.repaint(); } c(); draw(); }; const s = G.on.shown; G.on.shown = () => { s(); draw(); }; const t = G.on.tab; G.on.tab = n => { t(n); if (!quiet && n !== 'Item') shutAll(true); }; }
 Project.on(() => draw());
 window.Palette = { open, close: () => shutAll(true), tap, over, get on() { return on; }, get brush() { return brush; }, get trying() { return trying && trying[0]; }, solve, info, uses: id => [...uses(info(id || active()))] };
 const o = $('colorsopen'); if (o) o.addEventListener('click', open); draw();

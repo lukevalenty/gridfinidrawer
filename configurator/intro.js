@@ -92,7 +92,7 @@ function close() {
   if (!box) return; const b = box, top = bar, go = next; stop(); box = bar = next = null; cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', resized); removeEventListener('keydown', keys);
   html.classList.remove('intro-on'); for (const x of behind()) x.inert = false; if (asked()) history.replaceState(null, '', location.pathname + location.search);
   b.classList.add('leaving'); top.classList.add('leaving'); go.classList.add('gone'); const s = scene; scene = null; setTimeout(() => { b.remove(); top.remove(); go.remove(); plan = null; if (s) s.dispose(); }, calm.matches ? 0 : 520);
-  const tab = document.querySelector('#tabs [aria-selected=true]'); if (tab) tab.focus({ preventScroll: true });
+  const tab = document.querySelector('#tabs [aria-current]'); if (tab) tab.focus({ preventScroll: true });
 }
 
 // Escape goes to the configurator. The page scrolls with the keys by itself while the keyboard is in it; from the button at the top, or from nowhere, they scroll it too

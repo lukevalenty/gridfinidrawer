@@ -1,24 +1,25 @@
-/* The project's list (tree.js, sidebar.js) on every screen, and the workspace for large screens (workspace.js): the list on the left, the picture in the middle, the settings of the selected thing on the right */
+/* The project: its list (tree.js, sidebar.js), the picture, and the settings of the selected thing (workspace.js), the same on every screen. body.roomy (iPad, computer): the list on the left, the picture in the middle, the settings on the right */
 :root{--ring:#2f4bd8;--sel:#e4e8fb;--sel-ink:#26378f;--place:#2f9e63}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}}
 :root[data-theme=dark]{--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}
-.ws:not(body){display:none}
-body.ws .ws:not(body){display:flex}
+.ws{display:none}
+body.roomy .ws{display:flex}
+body:not(.roomy) #burger{display:none}
 #burger{width:44px;padding:0;flex:none;display:grid;place-items:center;border-color:transparent;background:none;color:var(--ink)}
 #burger svg{display:block;width:24px;height:24px;stroke-width:2.2}
-body.ws #burger{margin-left:-6px;padding:0;justify-content:center}
-body.ws header{gap:6px;padding:6px 12px}
-body.ws header .gap:not(.ws){display:none}
-body.ws header button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-weight:550;font-size:14.5px;background:none;border-color:transparent}
-body.ws header button:not(.primary):hover:not(:disabled){background:var(--field)}
-body.ws header button.primary{background:var(--accent);border-color:var(--accent)}
-body.ws header svg{display:block;width:21px;height:21px;flex:none}
-body.ws header #home{display:flex;padding:0;width:44px;justify-content:center}body.ws header #home span{display:none}
-body.ws header .arrange,body.ws #undo span,body.ws #redo span{display:none}
-body.ws #undo,body.ws #redo{padding:0 11px}
-body.ws header h1{display:block;flex:none;font-size:18px;margin-right:2px}
+body.roomy #burger{margin-left:-6px;padding:0;justify-content:center}
+body.roomy header{gap:6px;padding:6px 12px}
+body.roomy header .gap:not(.ws){display:none}
+body.roomy header button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-weight:550;font-size:14.5px;background:none;border-color:transparent}
+body.roomy header button:not(.primary):hover:not(:disabled){background:var(--field)}
+body.roomy header button.primary{background:var(--accent);border-color:var(--accent)}
+body.roomy header svg{display:block;width:21px;height:21px;flex:none}
+body.roomy header #home{display:flex;padding:0;width:44px;justify-content:center}body.roomy header #home span{display:none}
+body.roomy #undo span,body.roomy #redo span{display:none}
+body.roomy #undo,body.roomy #redo{padding:0 11px}
+body.roomy header h1{display:block;flex:none;font-size:18px;margin-right:2px}
 #seek{position:relative;flex:0 1 280px;min-width:110px}
-#seek>svg{position:absolute;left:10px;top:11px;color:var(--mute);pointer-events:none}
+#seek>svg{position:absolute;left:10px;top:11px;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--mute);pointer-events:none}
 #seek input{padding-left:38px;font-size:15px}
 #seeklist{position:absolute;left:0;top:calc(100% + 6px);z-index:80;width:max(100%,330px);max-height:min(70vh,520px);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
 .sopt{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 10px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1.25}
@@ -29,13 +30,13 @@ body.ws header h1{display:block;flex:none;font-size:18px;margin-right:2px}
 .foundit{animation:foundit 2.1s;border-radius:9px}@keyframes foundit{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
 @media(prefers-reduced-motion:reduce){.foundit{animation-timing-function:step-end}}
 
-body.ws main{display:grid;grid-template:minmax(0,1fr)/var(--left,264px) minmax(0,1fr) var(--right,372px)}
-body.ws.foldleft main{grid-template-columns:minmax(0,1fr) var(--right,372px)}body.ws.foldleft #side{display:none}
-body.ws aside{position:relative;display:flex}
-body.ws #sidetop,body.ws #sideclose,body.ws #sideback,body.ws #tabs,body.ws .next,body.ws #ar-bar,body.ws #goonbar,body.ws #foot{display:none!important}
-body.ws #panes{padding:0 16px 40px;scrollbar-width:thin;overscroll-behavior:contain}
-body.ws #stage{height:auto}
-body.ws aside{min-width:0}
+body.roomy main{display:grid;grid-template:minmax(0,1fr)/var(--left,264px) minmax(0,1fr) var(--right,372px)}
+body.roomy.foldleft main{grid-template-columns:minmax(0,1fr) var(--right,372px)}body.roomy.foldleft #side{display:none}
+body.roomy aside{position:relative;display:flex}
+body.roomy #sidetop,body.roomy #sideclose,body.roomy #sideback,body.roomy #tabs,body.roomy #ar-bar,body.roomy #goonbar{display:none!important}
+body.roomy #panes{padding:0 16px 40px;scrollbar-width:thin;overscroll-behavior:contain}
+body.roomy #stage{height:auto}
+body.roomy aside{min-width:0}
 .splitter{position:absolute;top:0;bottom:0;width:11px;cursor:col-resize;z-index:3;touch-action:none}
 .splitter::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:1px}
 .splitter:hover::after,.splitter:focus-visible::after{background:var(--accent-ink);width:3px;left:4px}
@@ -93,14 +94,13 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 #path i{color:var(--mute);font-style:normal}
 @media(hover:hover){#path button:hover{background:var(--field)}}
 @media(pointer:coarse){#path button{min-height:44px}}
-body.ws #pill{top:auto;bottom:70px;left:50%;transform:translateX(-50%)}
-body.ws #opendrawer,body.ws #front{display:none}
+body.roomy #pill{top:auto;bottom:70px;left:50%;transform:translateX(-50%)}
 
 /* the settings of the selected thing */
-body.ws #pane-Drawers,body.ws #pane-Bins,body.ws #pane-Colors,body.ws #pane-Extras{display:none}
+
 #pagebar{border-bottom:1px solid var(--rule);padding:4px 8px}
 #pageback{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent-ink);font-weight:600;padding:0 10px 0 4px}
-body.ws #panes .goback{display:none}
+body.roomy #panes .goback{display:none}
 #pane-Item{padding-top:12px}
 .it-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
 .it-head>div:nth-child(2){flex:1;min-width:120px}
@@ -142,15 +142,15 @@ body.ws #panes .goback{display:none}
 @media(hover:hover){#wsmenu button:hover:not(:disabled){background:var(--field)}}
 
 /* narrower windows: the words of the buttons go first */
-@media(max-width:1279px){body.ws header h1{display:none}body.ws #topphoto span,body.ws #tophow span,body.ws #designs span{display:none}body.ws #topphoto,body.ws #tophow,body.ws #designs{padding:0 11px}}
-@media(max-width:860px){body.ws header{gap:3px;padding-inline:10px}body.ws #xall{padding:0 13px 0 10px}body.ws #share span{display:none}body.ws #share{padding:0 11px}}
+@media(max-width:1279px){body.roomy header h1{display:none}body.roomy #topphoto span,body.roomy #tophow span,body.roomy #designs span{display:none}body.roomy #topphoto,body.roomy #tophow,body.roomy #designs{padding:0 11px}}
+@media(max-width:860px){body.roomy header{gap:3px;padding-inline:10px}body.roomy #xall{padding:0 13px 0 10px}body.roomy #share span{display:none}body.roomy #share{padding:0 11px}}
 /* an upright iPad: the picture on top over the whole width, the list and the settings side by side below it. Nothing covers the picture */
-body.ws.wstall main{grid-template:minmax(0,44fr) minmax(0,56fr)/var(--left,284px) minmax(0,1fr)}
-body.ws.wstall #stage{grid-area:1/1/2/3}
-body.ws.wstall #side{grid-area:2/1;border-top:1px solid var(--rule)}
-body.ws.wstall aside{grid-area:2/2;border-top:1px solid var(--rule);border-left:0;width:auto;height:auto}
-body.ws.wstall #setsplit{display:none}
-body.ws.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.ws.wstall.foldleft #stage{grid-area:1/1}body.ws.wstall.foldleft aside{grid-area:2/1}
+body.roomy.wstall main{grid-template:minmax(0,44fr) minmax(0,56fr)/var(--left,284px) minmax(0,1fr)}
+body.roomy.wstall #stage{grid-area:1/1/2/3}
+body.roomy.wstall #side{grid-area:2/1;border-top:1px solid var(--rule)}
+body.roomy.wstall aside{grid-area:2/2;border-top:1px solid var(--rule);border-left:0;width:auto;height:auto}
+body.roomy.wstall #setsplit{display:none}
+body.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.roomy.wstall.foldleft #stage{grid-area:1/1}body.roomy.wstall.foldleft aside{grid-area:2/1}
 
 /* the questions about a bin, beside the picture: one under the other (in their own window they stand in two columns: bins.css) */
 #it-ask #bbask{display:block;padding:0}
@@ -159,7 +159,8 @@ body.ws.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.ws.wstall.
 #sec-bin-ask .secin{padding-top:14px}
 .it-head{margin-bottom:12px}#it-do:empty+.sec{margin-top:0}#it-add>*+*,#sec-cab-size .wide+.wide,#sec-project-do .wide+.wide{margin-top:7px}#sec-cab-size .fact{margin-top:10px}
 
-/* on a phone the list slides in from the left, over the page. The button for it is always the first one at the top */
+/* on a phone the list slides in from the left, over the page: My project in the bar at the bottom. Its first lines are Home, Take a picture and My projects, then Find anything */
+#side #seek{flex:none;margin:10px 12px 8px;min-width:0}#side #seek input{font-size:16px;min-height:44px}#side #seeklist{width:100%;max-height:max(150px,36vh)}
 #side.slides{position:fixed;left:0;top:0;bottom:0;width:min(85vw,372px);z-index:80;border:0;border-radius:0 16px 16px 0;padding:max(4px,env(safe-area-inset-top)) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.7,.3,1),visibility 0s .22s;box-shadow:0 0 40px rgba(0,0,0,.3);overflow:hidden}
 .sideopen #side.slides{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.2,.7,.3,1)}
 #side.slides.held{transition:none}
@@ -177,32 +178,30 @@ body.ws.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.ws.wstall.
 #side.slides .tfold{width:34px;min-height:44px;margin-left:-10px}
 #side.slides #sidefoot{padding:4px 18px 6px;column-gap:18px}#side.slides #sidefoot .linkish{min-height:44px;font-size:14.5px}
 #side.slides #dsay{margin:0;padding-left:18px}
-body:not(.ws) #path{left:8px;top:8px;max-width:calc(100% - 16px);padding:0;background:color-mix(in srgb,var(--panel) 88%,transparent);flex-wrap:nowrap}
-body:not(.ws) #path button{display:flex;align-items:center;gap:6px;max-width:100%;min-height:34px;padding:0 11px;position:relative}
-body:not(.ws) #path button::after{content:"";position:absolute;inset:-5px 0}
-body:not(.ws) #path span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 2 auto;min-width:26px}
-body:not(.ws) #path span:last-child{color:var(--ink);font-weight:650;flex-shrink:1}
-body:not(.ws) #pill{top:50px}
-body:not(.ws) #pane-Item .it-head{margin-top:2px}
-@media(max-width:700px){header #home{display:none!important}header #burger{margin-left:-4px}}
-@media(max-height:520px) and (min-width:560px){header #home{display:none!important}#side.slides{width:min(56vw,372px)}#side.slides #sidetop button{flex-direction:row;min-height:44px;gap:7px}}
+/* the way to the selected thing: what stands above it gives room first, its own name last */
+body:not(.roomy) #path{left:8px;top:8px;max-width:calc(100% - 16px);flex-wrap:nowrap;padding:0 3px;background:color-mix(in srgb,var(--panel) 90%,transparent)}
+body:not(.roomy) #path button{flex:0 100 auto;min-width:34px;min-height:36px;padding:0 6px;position:relative}body:not(.roomy) #path button::after{content:"";position:absolute;inset:-4px 0}
+body:not(.roomy) #path button[aria-current]{flex-shrink:0;max-width:64%}body:not(.roomy) #path>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(.roomy) #pill{top:50px}
+body:not(.roomy) #pane-Item .it-head{margin-top:2px}
+@media(max-height:520px) and (min-width:560px){#side.slides{width:min(56vw,372px)}#side.slides #sidetop button{flex-direction:row;min-height:44px;gap:7px}}
 @media(prefers-reduced-motion:reduce){#side.slides,#sideback{transition:none!important}}
 
 /* the print plan of the whole project (desk.js) stands where the picture is */
 #dk-what{margin:12px 0 4px}#dk-what label{display:block;font-weight:650;margin-bottom:6px}#dk-pick{width:100%}#dk-what .notice{margin-bottom:0}
 .wsplan #stage{visibility:hidden}
 :is(.wsplan,.wsset) #pane-Print>:not(#room):not(#dk-what):not(#dk-planset):not(#howtoopen):not(.xpnote):not(.goback){display:none!important}
-#dk-planroom,body.ws #planroom{overflow-y:auto;min-height:0;background:var(--panel);overscroll-behavior:contain}
-body.ws #side{grid-area:1/1}body.ws #stage,body.ws #dk-planroom,body.ws #planroom,body.ws.planning #planroom{grid-area:1/2}body.ws aside,body.ws.planning aside{grid-area:1/3}
-body.ws.foldleft #stage,body.ws.foldleft #dk-planroom,body.ws.foldleft #planroom{grid-area:1/1}body.ws.foldleft aside{grid-area:1/2}
-body.ws.wsplan #stage,body.ws.planning #stage{position:relative;width:auto}
-body.ws.wstall.wsplan main,body.ws.wstall.planning main{grid-template-rows:minmax(0,58fr) minmax(0,42fr)}
-body.ws.wstall.wsplan #dk-planroom,body.ws.wstall.planning #planroom,body.ws.wstall.wsplan #stage,body.ws.wstall.planning #stage{grid-area:1/1/2/3}
-body.ws.wstall.wsplan aside,body.ws.wstall.planning aside{grid-area:2/2;display:flex}body.ws.wstall.foldleft.wsplan aside,body.ws.wstall.foldleft.planning aside{grid-area:2/1}
-body.ws.wsplan #panes,body.ws.planning #panes{overflow-y:auto;padding-bottom:40px}
+#dk-planroom,body.roomy #planroom{overflow-y:auto;min-height:0;background:var(--panel);overscroll-behavior:contain}
+body.roomy #side{grid-area:1/1}body.roomy #stage,body.roomy #dk-planroom,body.roomy #planroom,body.roomy.planning #planroom{grid-area:1/2}body.roomy aside,body.roomy.planning aside{grid-area:1/3}
+body.roomy.foldleft #stage,body.roomy.foldleft #dk-planroom,body.roomy.foldleft #planroom{grid-area:1/1}body.roomy.foldleft aside{grid-area:1/2}
+body.roomy.wsplan #stage,body.roomy.planning #stage{position:relative;width:auto}
+body.roomy.wstall.wsplan main,body.roomy.wstall.planning main{grid-template-rows:minmax(0,58fr) minmax(0,42fr)}
+body.roomy.wstall.wsplan #dk-planroom,body.roomy.wstall.planning #planroom,body.roomy.wstall.wsplan #stage,body.roomy.wstall.planning #stage{grid-area:1/1/2/3}
+body.roomy.wstall.wsplan aside,body.roomy.wstall.planning aside{grid-area:2/2;display:flex}body.roomy.wstall.foldleft.wsplan aside,body.roomy.wstall.foldleft.planning aside{grid-area:2/1}
+body.roomy.wsplan #panes,body.roomy.planning #panes{overflow-y:auto;padding-bottom:40px}
 @media(max-width:600px),(max-width:860px) and (max-height:520px){
   /* a phone: one list, as with the plan of one cabinet (home.css) */
-  #pane-Print>#dk-what{order:0}.wsplan #foot{display:none}
+  #pane-Print>#dk-what{order:0}
   .wsplan main{display:flex!important;flex-direction:column;overflow-y:auto;background:var(--panel)}.wsplan #stage{position:absolute;width:100%;pointer-events:none}.wsplan aside,.wsplan #panes,.wsplan #pane-Print:not([hidden]){display:contents}
   .wsplan #pane-Print>*{margin-inline:14px;flex:none}.wsplan #pane-Print>#dk-what{order:0}.wsplan #pane-Print>#dk-planset{order:1}.wsplan #dk-planroom{order:2;flex:none;overflow:visible}.wsplan #dk-planroom #planroom{overflow:visible}.wsplan #dk-planroom>#planroom>*{padding-bottom:16px}.wsplan #pane-Print>#howtoopen{order:3;width:auto;margin-bottom:20px}
   .wsplan #tabs{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto}
@@ -224,34 +223,34 @@ body.ws.wsplan #panes,body.ws.planning #panes{overflow-y:auto;padding-bottom:40p
 #dk-addlist>h3:first-child{margin-top:0}#dk-add .ar-card{cursor:default}
 #it-multi{margin:-8px 0 2px;font-size:14.5px;line-height:1.4}#it-multi .linkish{padding:0;min-height:32px}#it-multi.on{background:var(--sel);color:var(--sel-ink);border-radius:10px;padding:7px 12px}
 @media(pointer:coarse){#it-multi .linkish{min-height:44px}}
-/* Home beside the list: the printer has its place in the project, and other cabinets are added there */
-body.ws #pane-Home #h-printer,body.ws #pane-Home .arrange{display:none}
+/* Home beside the list: other cabinets are added there */
+body.roomy #pane-Home .arrange{display:none}
 /* a phone held sideways: the list gets the height */
 @media(max-height:520px){#sidehead{position:absolute;right:0;top:0;padding:6px 4px;z-index:1}#sidehead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#side #sidetop{padding:6px 52px 6px 8px;gap:5px}#side #sidetop button{font-size:13.5px;padding-inline:6px}#side #sidetop svg{display:none}#sidefoot{flex-wrap:nowrap;column-gap:12px;overflow:hidden;padding-block:0}#sidefoot .linkish{font-size:13px;white-space:nowrap;min-height:38px}#sidefoot [data-go=Intro]{display:none}}
-body.ws #presets{grid-template-columns:1fr}body.ws #presets .card{flex-direction:row;align-items:center;gap:12px}
-[data-sel=project] #opendrawer{display:none}
+body.roomy #presets{grid-template-columns:1fr}body.roomy #presets .card{flex-direction:row;align-items:center;gap:12px}
+
 #it-binsize{margin-bottom:6px}
-body.ws #bbstyle{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+#bbstyle{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
 #panes{container-type:inline-size}
-@container (max-width:345px){body.ws #it-do{gap:3px}body.ws #it-do button{font-size:12px;letter-spacing:-.01em;padding-inline:0}body.ws #panes .pr .three{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}body.ws #panes .pr .three>:first-child{grid-column:1/-1}}
+@container (max-width:345px){#it-do{gap:3px}#it-do button{font-size:12px;letter-spacing:-.01em;padding-inline:0}#panes .pr .three{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}#panes .pr .three>:first-child{grid-column:1/-1}}
 body.onedrawer #howmany,body.onedrawer #h-howmany{display:none}
-body.ws #pill:not([hidden])~#hud #dims{visibility:hidden}
+body.roomy #pill:not([hidden])~#hud #dims{visibility:hidden}
 #it-do button{max-width:130px}
 /* a design made for another printer: what would change, and the one tap for it (desk.js) */
 #dk-guest{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 18px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--accent) 9%,var(--panel));font-size:14.5px;line-height:1.4}#dk-guest:empty{display:none}
 #dk-guest>div{flex:1 1 180px;min-width:0}#dk-guest b,#dk-guest .note{display:block;margin:0}#dk-guest button{flex:none;min-height:44px}#dk-guest summary{min-height:44px;padding:10px 0}#dk-guest ul{margin:0 0 6px;padding-left:18px;max-height:30vh;overflow:auto}
 
 /* a bin: where it stands comes first, then its questions */
-#pane-Item[data-type=bin] :is(#binsay,#binsel,#binfixbox,#binclear){display:none}#it-binhint{margin:0 0 4px;text-align:center}#pane-Item[data-type=bin] #sec-bin-above .secin{padding-bottom:6px}
+#binxp{float:right;margin:0 0 4px 8px}#pane-Item[data-type=bin] :is(#binxp,#binsay,#binfixbox,#binclear){display:none}#it-binhint{margin:0 0 4px;text-align:center}#pane-Item[data-type=bin] #sec-bin-above .secin{padding-bottom:6px}
 #it-ask #bbwords.one,#it-ask #bbask.plain #bbsee{display:none}#pane-Item[data-type=bin] #binplan .bn-pic{max-height:min(38vh,330px)}#it-binmany .wide{margin-top:8px}#it-binmany [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 /* a narrow list: the name of the selected line comes before its ... (all of that is on the right too) */
 @container (max-width:330px){.trow.sel:not(:hover):not(:focus-visible) .tmore{display:none}@media(pointer:fine){.trow.sel .tgrip{width:16px;margin:0 -4px 0 -8px}}}
 /* narrower windows: small words under the signs of the bar */
-@media(max-width:1279px) and (min-width:701px){body.ws header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share){flex-direction:column;gap:1px;padding:2px 5px!important;font-size:11.5px;line-height:1.1;justify-content:center}body.ws header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share) span{display:block!important}body.ws header button:is(#topphoto,#designs,#tophow,#share) svg{width:20px;height:20px}body.ws #seek{min-width:92px;flex:1 1 150px}}
+@media(max-width:1279px) and (min-width:701px){body.roomy header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share){flex-direction:column;gap:1px;padding:2px 5px!important;font-size:11.5px;line-height:1.1;justify-content:center}body.roomy header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share) span{display:block!important}body.roomy header button:is(#topphoto,#designs,#tophow,#share) svg{width:20px;height:20px}body.roomy #seek{min-width:92px;flex:1 1 150px}}
 .trow .odd{margin:0 3px 0 1px}.sec summary small .odd{margin-right:6px}
 /* an iPad held upright: Instructions is at the foot of the list too, and Take a picture stands big on Home, so the last button of the bar is whole */
-@media(max-width:920px) and (min-width:601px){body.ws #tophow{display:none}}
-@media(max-width:767px) and (min-width:701px){body.ws #topphoto{display:none}}
+@media(max-width:920px) and (min-width:601px){body.roomy #tophow{display:none}}
+@media(max-width:767px) and (min-width:701px){body.roomy #topphoto{display:none}}
 /* hands in the 3D picture (grips.js): a small button with arrows on what is selected, 44 px for the finger and calmer to look at. Pulled: the squares, and where it will stand */
 #grips{position:absolute;inset:0;pointer-events:none;overflow:hidden}#grips>svg{position:absolute;inset:0;width:100%;height:100%}
 .grip3{position:absolute;left:0;top:0;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
