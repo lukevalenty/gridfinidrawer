@@ -53,7 +53,7 @@ Keep a short list: which place holds what, what the person corrected, the bin he
 
 When the same kind turns up in three places, say it once, with a proposal for one home.
 
-**A cabinet** is worth offering when small things for two drawers or more have no good place and loose bins are already in use, or when the person wants one. Before the frame:
+**A cabinet** is worth offering when small things for two drawers or more have no good place and loose bins are already in use, or when the person wants one. Before the first drawer is printed:
 - Its width and depth can't be changed later, and all cabinets of the room follow it. So this one time, ask to see the other places in the room that hold small things, opened, one picture each, nothing taken out.
 - The person says where it stands. An empty carton of its size stands there for some days first.
 - Say what it costs in all, frame and drawers, bins apart. One square is 42 mm:
@@ -67,7 +67,7 @@ When the same kind turns up in three places, say it once, with a proposal for on
 - If the room would take more than one, say "at least".
 - Say what the first drawer is for. What the others will hold is decided when their turn comes; a rough guess is wrong for one drawer in four.
 
-Frame and first drawer come together, then one drawer at a time, the most annoying place first. Two kinds that are used together share a drawer; no drawer for a single small kind, no spare drawers printed ahead. Openings without a drawer hold something that belongs there, or get a piece of cardboard.
+**The order: bins, then the drawer for them, then the cabinet.** First the bins of the first drawer, for the most annoying place: they are in use at once, in any drawer or on the table. Then the drawer for them, which stands on the table as a tray. Then the cabinet, with that drawer's sliders. Then the next drawer's bins, its drawer with sliders, and so on. Each step is of use if nothing follows. Two kinds that are used together share a drawer; no drawer for a single small kind, no spare drawers printed ahead. Openings without a drawer hold something that belongs there, or get a piece of cardboard.
 
 ### 7. How far it can go
 

@@ -26,7 +26,7 @@ The person decides what belongs in a room. If something clearly does not (toy br
 
 ## Printed
 
-`printed FOLDER frame 1 drawer 3 bin 12`. A drawer counts with its bins (`--no-bins`: without them; `--not` takes it back). Then:
+`printed FOLDER drawer 3 frame 1 bin 12`. A drawer counts with its bins (`--no-bins`: without them; `--not` takes it back). Then:
 
 - A printed **frame** fixes its size and the number, order and heights of its drawers, for the grooves are in its sides. What goes into each drawer stays open.
 - A printed **drawer** keeps its height and its place. Its bins can change.
@@ -42,6 +42,6 @@ It looks for a free compartment or lane, a bigger bin in the same drawer, room i
 
 ## Print files
 
-`levels FOLDER` shows the stops with what is still to print. `print FOLDER first` makes the files of the first step, `print FOLDER level 2` of a whole stop. Single parts: `print FOLDER frame 1`, `print FOLDER drawer 3`, `print FOLDER bin 5 6`, `print FOLDER new`. Files are in `print/`. Frames and drawers need a copy of the whole project. For printers that are not from Bambu Lab, spread the parts over plates again in the slicer.
+`levels FOLDER` shows the stops with what is still to print. `print FOLDER first` makes the files of the first step, `print FOLDER level 2` of a whole stop. The order is bins, the drawer for them, the cabinet, the next drawer. A drawer printed before its cabinet comes without sliders; `print FOLDER frame 1` brings them for all drawers that are marked as printed by then. Single parts: `print FOLDER drawer 3` (a file with its bins, one with the drawer), `print FOLDER frame 1`, `print FOLDER bin 5 6`, `print FOLDER new`. Files are in `print/`. Frames and drawers need a copy of the whole project. For printers that are not from Bambu Lab, spread the parts over plates again in the slicer.
 
 Costs before a file is made are estimates for a P1S and PLA, usually within 10 %; heavy drawers need about 14 % more. An H2D takes about as long. Say "about".

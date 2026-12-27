@@ -88,9 +88,9 @@ For lists, sizes, cabinets, or a whole room. Steps 1 to 3 (the pictures, finding
 
 `storage.mjs plan FOLDER` finds the plan with the least plastic for the printer and the space, puts what is used often together, and says first how far it can go: three stops with hours and grams. Then be the tidy person who opens each drawer: does everything in it belong there, would they look for it there? Change the list and run `plan FOLDER --fresh` until you agree. Exit code 1 means a problem, something TO DECIDE, or `ONLY A PART OF THE PLAN`: get the sizes first. Say what STAYS OUTSIDE.
 
-For cabinets: width and depth can't be changed later. See the other places in the room first, let an empty carton of that size stand there for some days, and say "at least" when it will be more than one. Promise what goes into the first drawer only.
+For cabinets: width and depth can't be changed later. See the other places in the room first, let an empty carton of that size stand there for some days, and say "at least" when it will be more than one. Promise what goes into the first drawer only. **The order: bins, then the drawer for them, then the cabinet.** The bins are in use at once, in any drawer or on the table; the drawer stands there as a tray; the cabinet brings its sliders. Then the next drawer's bins, and so on.
 
-**5. Files and the page.** One small piece first, to check the fit (`bins FOLDER --test`), then an order in which each print is of use, one place finished before the next. `print FOLDER first` makes the first step, `print FOLDER frame 1`, `drawer 3` or `bin 5 6` one part, `print FOLDER level 2` a whole stop, `bins FOLDER` all bins. `FOLDER/my-storage.html` is up to date after each command: numbered photos, list, drawers from above, the stops, links. Look at it once before you hand it over.
+**5. Files and the page.** One small piece first, to check the fit (`bins FOLDER --test`), then an order in which each print is of use, one place finished before the next. `print FOLDER first` makes the first step in this order, `print FOLDER drawer 3` its bins and the drawer, `frame 1` the cabinet, `bin 5 6` single bins, `print FOLDER level 2` a whole stop, `bins FOLDER` all bins. `FOLDER/my-storage.html` is up to date after each command: numbered photos, list, drawers from above, the stops, links. Look at it once before you hand it over.
 
 ## Later
 
@@ -98,5 +98,5 @@ For cabinets: width and depth can't be changed later. See the other places in th
 - **You take over:** `status FOLDER` first.
 - **"Where does this go?"** `where FOLDER "Craft knife" 150x20x15 1 Tools` answers and changes nothing.
 - **More, fewer, gone, new:** `add FOLDER "Marker | +6" "Glue gun | 1 | 180x150x40 | Glue"` shows where they go and what it costs; `--yes` does it. New photos: `look`, `marks.txt`, `check`, `items.json`, then `add FOLDER`.
-- **Printed:** `printed FOLDER frame 1 drawer 3` as soon as they say so. No later plan changes these parts, not even `--fresh`.
+- **Printed:** `printed FOLDER drawer 3 frame 1` as soon as they say so. No later plan changes these parts, not even `--fresh`.
 - **It belongs elsewhere:** a shelf or box that works: `place`, `put --stays`. Another room: ask once, then `aside`. All commands work in any order: [references/state.md](references/state.md).
