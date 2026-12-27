@@ -4,14 +4,14 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 const HERE = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(HERE, f)), require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 require('./customizer.js');
-const Units = require('./units.js'), Fit = require('./fit.js'), src = JSON.parse(read('scad.json')), presets = JSON.parse(read('presets.json'));
+const Units = require('./units.js'), Fit = require('./fit.js'), Cache = require('./enginecache.js'), src = JSON.parse(read('scad.json')), presets = JSON.parse(read('presets.json'));
 const U = Units(Customizer.parse(src.files, 'gridfinidrawer.scad').params, Customizer.toScad);
 // the worker's code, in a folder where node takes it for a module
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-units-'));
 fs.mkdirSync(path.join(dir, 'wasm')); fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-fs.writeFileSync(path.join(dir, 'viewworker.js'), read('viewworker.js')); fs.writeFileSync(path.join(dir, 'wasm', 'openscad.js'), read('wasm/openscad.js'));
+fs.writeFileSync(path.join(dir, 'viewworker.js'), Cache.wrap('viewworker.js')); fs.writeFileSync(path.join(dir, 'wasm', 'openscad.js'), read('wasm/openscad.js'));
 let answer = null;
-globalThis.self = { postMessage(m) { answer = m; } };
+globalThis.self = { engineStore: Cache, postMessage(m) { answer = m; } };
 await import(pathToFileURL(path.join(dir, 'viewworker.js')));
 const ask = async m => { await self.onmessage({ data: m }); if (answer.type === 'error') throw new Error(answer.message); return answer; };
 const font = n => { const b = read('fonts/' + n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };

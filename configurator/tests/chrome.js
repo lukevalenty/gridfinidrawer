@@ -1,27 +1,37 @@
 // Headless Chrome for the tests and the picture makers: one place that starts it, serves the page's folder, and always ends it.
 //   const { open } = require('./chrome.js'), web = await open({ dir }), page = await web.page(); await page.send('Page.navigate', { url: web.url }); await page.run('1 + 1'); await web.close();
+//   engine: 'real' starts the engine as people have it; without it, what was built once is taken from a cache (enginecache.js)
 //   CHROME=/path/to/chrome   SOFTWARE=1: draw without the graphics chip   LIMIT=900: seconds until a test that hangs is ended     Needs Node 22 or later (WebSocket)
 // - It draws with the graphics chip where there is one. Where there is none (other machines, CI) Chrome draws in software, and one line says so.
 // - It never outlives the test: Chrome ends itself when the pipe it was started with closes, and the system closes that when this process ends, however it ends (error, Ctrl+C, kill -9).
 //   A folder left behind by a killed test is removed by the next one.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), Cache = require('../enginecache.js'), PAGE = path.join(__dirname, '..');
 const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf', webp: 'image/webp' };
 const wait = ms => new Promise(r => setTimeout(r, ms)), NAME = 'gfd-chrome-', running = new Map();
-const serve = dir => new Promise(r => { const s = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { a.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); a.end(e ? '' : b); }); }).listen(0, '127.0.0.1', () => r(s)); });
+// The page's folder. The workers that run OpenSCAD come with a cache around them (enginecache.js), unless engine is 'real': pieces that were built before are there at once
+const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q, a) => {
+  const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u), say = (n, b = '', type = 'text/plain') => { a.writeHead(n, { 'content-type': type }); a.end(b); }, key = /^\/__engine\/([0-9a-f]{64})$/.exec(u);
+  if (key && q.method === 'PUT') { const l = []; q.on('data', d => l.push(d)); q.on('end', () => { Cache.later(key[1], Buffer.concat(l)); say(200); }); return; }
+  if (key) { const b = Cache.get(key[1]); say(b ? 200 : 204, b || ''); return; }
+  if (engine !== 'real' && /^\/(viewworker|worker)\.js$/.test(u) && path.resolve(dir) === PAGE) { say(200, Cache.wrap(u.slice(1)), TYPES.js); return; }
+  // (nor does the page build ahead what its user may want next: for one change it is some seven pieces nobody looks at in a test, and on ten workers most of the work)
+  if (engine !== 'real' && u === '/render.js' && path.resolve(dir) === PAGE) { say(200, fs.readFileSync(f) + '\n;Render.likely = () => {};\n', TYPES.js); return; }
+  fs.readFile(f, (e, b) => say(e ? 404 : 200, e ? '' : b, TYPES[f.split('.').pop()]));
+}).listen(0, '127.0.0.1', () => r(s)); });
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const remove = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }); } catch (_) { /* the next test removes it */ } };
 function sweep() { for (const f of fs.readdirSync(os.tmpdir())) { const m = /^gfd-chrome-(\d+)-/.exec(f); if (m && !alive(+m[1])) remove(path.join(os.tmpdir(), f)); } }
 const end = () => { for (const [c, profile] of running) { try { c.kill('SIGKILL'); } catch (_) { /* it has ended */ } remove(profile); } running.clear(); };
 process.on('exit', end); for (const [s, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) process.on(s, () => { end(); process.exit(128 + n); });
 
-async function open({ dir = null, flags = [], quiet = false } = {}) {
+async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run', '--enable-unsafe-swiftshader', ...(process.env.SOFTWARE ? ['--use-angle=swiftshader'] : []), ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   running.set(chrome, profile); for (const s of chrome.stdio) if (s) s.on('error', () => {}); chrome.stdio[4].resume(); let gone = null; const over = new Promise(r => { chrome.on('exit', () => { gone = gone || 'Chrome ended'; running.delete(chrome); r(); }); chrome.on('error', e => { gone = e.message; running.delete(chrome); r(); }); });
   const limit = setTimeout(() => { console.error(`BAD  the test took longer than ${process.env.LIMIT || 900} s`); process.exit(1); }, 1000 * (process.env.LIMIT || 900)); limit.unref();
-  const server = dir ? await serve(dir) : null; let port;
+  const server = dir ? await serve(dir, engine) : null; let port;
   const close = async () => { clearTimeout(limit); if (server) { server.closeAllConnections(); server.close(); } chrome.kill('SIGKILL'); await over; remove(profile); };
   for (let t = Date.now(); !port; await wait(50)) { try { port = +fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (_) { /* not yet */ } if (!port && (gone || Date.now() - t > 60000)) { await close(); throw new Error('Chrome did not start: ' + (gone || 'no answer for 60 s')); } }
   const get = async (what, more) => (await fetch(`http://127.0.0.1:${port}/json${what}`, more)).json(); let first = true;

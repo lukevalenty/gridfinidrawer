@@ -4,12 +4,12 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 const HERE = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(HERE, f)), require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 require('./customizer.js');
-const Units = require('./units.js'), Fit = require('./fit.js'), src = JSON.parse(read('scad.json')), presets = JSON.parse(read('presets.json'));
+const Units = require('./units.js'), Fit = require('./fit.js'), Cache = require('./enginecache.js'), src = JSON.parse(read('scad.json')), presets = JSON.parse(read('presets.json'));
 const U = Units(Customizer.parse(src.files, 'gridfinidrawer.scad').params, Customizer.toScad);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-intro-'));
 fs.mkdirSync(path.join(dir, 'wasm')); fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-fs.writeFileSync(path.join(dir, 'viewworker.js'), read('viewworker.js')); fs.writeFileSync(path.join(dir, 'wasm', 'openscad.js'), read('wasm/openscad.js'));
-let answer = null; globalThis.self = { postMessage(m) { answer = m; } };
+fs.writeFileSync(path.join(dir, 'viewworker.js'), Cache.wrap('viewworker.js')); fs.writeFileSync(path.join(dir, 'wasm', 'openscad.js'), read('wasm/openscad.js'));
+let answer = null; globalThis.self = { engineStore: Cache, postMessage(m) { answer = m; } };
 await import(pathToFileURL(path.join(dir, 'viewworker.js')));
 const ask = async m => { await self.onmessage({ data: m }); if (answer.type === 'error') throw new Error(answer.message + '\n' + (answer.log || []).join('\n')); return answer; };
 const font = n => { const b = read('fonts/' + n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
@@ -83,7 +83,7 @@ let was = null; try { was = JSON.parse(read('intro.json')).wall; } catch (_) { /
 if (was && was.stamp === stamp) Object.assign(wall, { stamp, turns: was.turns, plan: was.plan, keyset: was.keyset }); else Object.assign(wall, { stamp }, await planned());
 async function planned() {
   // every part of it, as it lies on the plate, by the engine that makes the print files (a minute and a half)
-  fs.writeFileSync(path.join(dir, 'worker.js'), read('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')));
+  fs.writeFileSync(path.join(dir, 'worker.js'), Cache.wrap('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')));
   await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: src.files, fonts: { 'LiberationSans-Bold.ttf': font('LiberationSans-Bold.ttf'), 'LiberationSans-Regular.ttf': font('LiberationSans-Regular.ttf') } });
   for (const f of ['bins_layout', 'bins', 'things', 'printers_data', 'printers', 'filaments_data', 'filaments', 'drawers', 'bottoms', 'paint', 'fit', 'plater', 'facts', 'timemodel', 'planner']) vm.runInThisContext(String(read(f + '.js')), { filename: f + '.js' });      // as in the page, not as node modules
   const { Plater, Planner, TimeModel, PrinterFacts } = self, parts = [], info = new Map(), turns = {}, flat = new Map(units.concat(JSON.parse(read('units.json')).units.map(u => ({ ...u, key: `${u.unit} ${u.slot} ${JSON.stringify(u.set)}` }))).map(u => [u.key, u]));
@@ -160,7 +160,7 @@ if (sl != "") in_drawer(num_drawers - 1) {
   if (sl == "lever") let ($ts = ts_both()) place([sl_b ? 0.4 - sl_q : -sl_q, 0, 0], Y, Z, X) linear_extrude(sl_b ? sl_q - 0.4 : sl_q) if (sl_b) ts_back() ts_arm_2d(true, sl_f, sk); else ts_front() ts_arm_2d(false, sl_f, sk);
 }`;
 async function jointed() {
-  fs.writeFileSync(path.join(dir, 'worker.js'), read('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')) + '?joint');
+  fs.writeFileSync(path.join(dir, 'worker.js'), Cache.wrap('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')) + '?joint');
   await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: { ...src.files, 'gridfinidrawer.scad': src.files['gridfinidrawer.scad'] + JOINT + SLIDE }, fonts: {} });
   const defs = Object.entries(U.all(designs.first)).map(([k, v]) => `${k}=${v}`), get = async (n, t = 0) => { const b = Buffer.from((await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, 'part="none"', ...(Array.isArray(n) ? n : [`hk="${n}"`, `hk_t=${t}`])] })).bytes), N = b.readUInt32LE(80), o = []; for (let i = 0; i < N; i++) for (let c = 0; c < 9; c++) o.push(b.readFloatLE(84 + 50 * i + 12 + 4 * c)); return o; };
   // the outline of what is cut: the edges that only one triangle in the cut has

@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), { open, wait } = require('./chrome.js');
 const [,, picture, preset, width = 1440, height = 900] = process.argv, dir = path.join(__dirname, '..');
 (async () => {
-  const web = await open({ dir }), { send, run, errors } = web.first; let failed = '';
+  const web = await open({ dir, engine: 'real' }), { send, run, errors } = web.first; let failed = '';
   try {
     await send('Runtime.enable'); await send('Page.enable');
     await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });      // (a first visit would show the introduction)
