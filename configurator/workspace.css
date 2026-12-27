@@ -225,3 +225,5 @@ body.ws #pane-Home #h-printer,body.ws #pane-Home .arrange{display:none}
 @media(max-height:520px){#sidehead{position:absolute;right:0;top:0;padding:6px 4px;z-index:1}#sidehead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#side #sidetop{padding:6px 52px 6px 8px;gap:5px}#side #sidetop button{font-size:13.5px;padding-inline:6px}#side #sidetop svg{display:none}#sidefoot{flex-wrap:nowrap;column-gap:12px;overflow:hidden;padding-block:0}#sidefoot .linkish{font-size:13px;white-space:nowrap;min-height:38px}#sidefoot [data-go=Intro]{display:none}}
 body.ws #presets{grid-template-columns:1fr}body.ws #presets .card{flex-direction:row;align-items:center;gap:12px}
 [data-sel=project] #opendrawer{display:none}
+#it-binsize:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}#it-binsize b{display:block;font-size:14.5px;margin-bottom:3px}
+body.ws #bbstyle{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
