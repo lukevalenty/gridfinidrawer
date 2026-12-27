@@ -398,7 +398,7 @@ function binsPlan(p, Ls) {
   G.forEach((g, i) => {
     const twin = names.filter(n => n === names[i]).length > 1, words = /raised|engraved|none/.test(style) ? 0 : style === 'click' ? 2 : Things.worded(g.q) ? 1 : 0;
     const e = { part: words === 1 ? 'bin_body' : 'bin', drawer: g.first[0], qty: g.n, name: names[i] + (twin ? ` (${names.slice(0, i + 1).filter(n => n === names[i]).length})` : ''), tpu: false, ks: Object.keys(g.per).map(Number), per: g.per, over: { bin_no: g.first[1] } };
-    if (words === 1) e.subs = [{ part: 'bin_words', name: 'Words' }];
+    if (words === 1) { e.subs = [{ part: 'bin_words', name: 'Words' }]; const ink = Things.find(g.q[6], 'ink'); if (ink) e.piece = 'ink:' + ink; }
     out.push(e);
     const spots = words === 2 ? Things.spots(g.q) : [], said = p.label_style === 'raised' && spots.some(s => String(s[3]).replace(/^[a-z]+\|/, '').trim());
     if (spots.length) out.push({ ...e, part: said ? 'bin_labels_plate' : 'bin_labels', name: `${spots.length > 1 ? 'LABELS' : 'LABEL'} of ${e.name}${said ? ' (2 colors)' : ''}`, ...(said ? { subs: [{ part: 'bin_labels_text', name: 'Label text' }] } : {}) });
@@ -510,6 +510,8 @@ function partsPlan(p, opts) {
     // the names on the parts, in the next free filament; the TPU feet stay last
     for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))
       (e.subs = e.subs || []).unshift({ part: e.part + (/^slider/.test(e.part) ? '_names' : '_jmarks'), name: 'Words' });
+  // words and marks on bins that are part of the drawer
+  if (p.bin_label_style === 'color') for (const e of out) if (/^drawer_(floor|body)$/.test(e.part)) { const d = L[(e.ks || [e.drawer])[0]]; if (d.bottom === 'things' && d.things.some(q => Things.worded(q, true))) (e.subs = e.subs || []).push({ part: e.part + '_things', name: 'Words on the bins' }); }
   // the code or words on the outside of the back (lib/back_code.scad), without names on the parts
   if (p.joint_marks === 'color' && !p.assembly_marks && ['code', 'link'].includes(p.back_code)) for (const e of out) if (e.part === 'cabinet_back') (e.subs = e.subs || []).unshift({ part: 'cabinet_back_jmarks', name: 'Words' });
   // less filament where it carries little: drawer faces, the backs, and a cabinet top without a handle or lock in it

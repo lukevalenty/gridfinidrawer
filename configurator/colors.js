@@ -40,8 +40,10 @@ for (const s of SETS) {
 }
 
 // ---- one swatch per choice. scope: 'group' (a kind of part), 'all' (all text, all symbols) or 'piece'; what: 'body', 'text' or 'use' (symbols)
-const own = c => c.scope === 'all' ? G.slot('group', 'all', c.what) : G.slot(c.scope, c.k, c.what);
-const now = c => c.scope === 'all' ? own(c) || G.state.paint.text.all || Filaments.start(Paint.TEXT, bed()) : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
+// ('bin': the words on one bin alone. It says itself where its color is kept: get, set. bins_ui.js)
+const own = c => c.get ? c.get() : c.scope === 'all' ? G.slot('group', 'all', c.what) : G.slot(c.scope, c.k, c.what);
+const onto = k => { const q = G.shownPieces().get(k); return q && !q.body && q.on; };      // (words on bins that are part of a drawer: which piece they are on)
+const now = c => c.get ? Paint.filament(G.state.paint, 'bins', own(c) ? 'text:' + own(c) : 'text', bed()) : c.k === 'bins' && c.what === 'text' && (c.on || onto('bins')) ? Paint.filament(G.state.paint, c.on || onto('bins'), 'words', bed()) : c.scope === 'all' ? own(c) || G.state.paint.text.all || Filaments.start(Paint.TEXT, bed()) : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
 const word = c => c.scope === 'piece' && Paint.piece(c.k).of ? 'part name' : 'text';      // (what stands on a drawer front)
 const slotOf = c => c.scope === 'all' ? ['group', 'all', c.what] : [c.scope, c.k, c.what];
 let shown = [];                          // [{b: button, c: choice}]
@@ -51,10 +53,10 @@ function swatch(c) {
   shown.push({ b, c });
   return b;
 }
-function row(scope, k, name, text) {
+function row(scope, k, name, text, body = true) {
   const r = make('div', 'crow'), h = make('span', '', name), cell = x => { const s = make('span'); s.setAttribute('role', 'cell'); s.append(x); return s; };
   r.setAttribute('role', 'row'); r.id = `r-${scope}-${k}`; h.setAttribute('role', 'rowheader');
-  r.append(h, cell(swatch({ scope, k, what: 'body', name })), cell(text ? swatch({ scope, k, what: 'text', name }) : make('span', 'none', '–')));
+  r.append(h, cell(body ? swatch({ scope, k, what: 'body', name }) : make('span', 'none', '–')), cell(text ? swatch({ scope, k, what: 'text', name }) : make('span', 'none', '–')));
   return r;
 }
 // a row with symbols only: what they are and their color
@@ -79,7 +81,7 @@ function build() {
   const texts = groups.flatMap(has).filter(p => (seen.get(p.k) || {}).text), names = texts.some(p => p.k !== 'labels'), words = texts.some(p => p.k === 'labels');
   if (names) $('swatches').append(lead('text', 'Part names', words ? 'For the drawer labels too, unless you pick another below.' : 'Unless you pick another below.'));
   const table = make('div'); table.setAttribute('role', 'table'); table.setAttribute('aria-label', 'Colors of the parts');
-  table.append(head(), ...groups.map(g => row('group', g.k, g.name, text(has(g))))); $('swatches').append(table);
+  table.append(head(), ...groups.map(g => row('group', g.k, g.name, text(has(g)), has(g).some(p => (seen.get(p.k) || {}).body)))); $('swatches').append(table);
   const marked = [['slider', 'Slider levers'], ['drawer', 'Drawer levers'], ['cabinet', 'Lock symbols'], ['lock_bar', 'Lock symbols']].filter(([g]) => Paint.PIECES.some(p => p.g === g && (seen.get(p.k) || {}).use));
   if (marked.length) $('swatches').append(lead('use', $('h-useink').textContent, names ? 'For everyday use. Same as the part names until you pick a color.' : 'Unless you pick another below.'), ...(marked.length > 1 ? marked.map(([g, n]) => useRow('group', g, n)) : []));
   const fronts = n > 1 ? Paint.PIECES.filter(p => p.of && p.n < n && seen.has(p.k)).reverse() : [];      // the top drawer first, as in the cabinet
@@ -123,7 +125,7 @@ function shop() {
 // ---- the picker
 let cur = null, type = '', opener = '', maker = '', hue = '';
 function families(c) {                   // what text may be made of: what the parts it is on are made of
-  const seen = G.shownPieces(), on = c.scope === 'piece' ? [c.k] : [...seen].filter(([k, q]) => q[c.what] && (c.scope === 'all' || Paint.piece(k).g === c.k)).map(([k]) => k);
+  const seen = G.shownPieces(), on = c.on ? [c.on] : c.get || c.scope === 'group' && c.k === 'bins' ? [onto('bins') || 'bins'] : c.scope === 'piece' ? [c.k] : [...seen].filter(([k, q]) => q[c.what] && (c.scope === 'all' || Paint.piece(k).g === c.k)).map(([k]) => k);
   return [...new Set((on.length ? on : ['cabinet_top']).map(k => Filaments.get(Paint.filament(G.state.paint, k, 'body', bed())).family))];
 }
 // ---- color first: a dozen kinds of colors, then the maker, then the line. Or typed
@@ -145,7 +147,7 @@ function allowed(c) {
 const typesOf = (m, ok) => (m === 'bambu' && !Filaments.other(bed()) ? Filaments.typesFor(bed(), cur.k === 'feet') : linesOf(m)).filter(ok);
 const everywhere = ok => [...new Set([Filaments.home(bed()), 'bambu', ...MAKERS.map(m => m[0])])].flatMap(m => typesOf(m, ok));
 function pick(c) {
-  cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; opener = `c-${c.scope}-${c.k}-${c.what}`;
+  cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; opener = c.id || `c-${c.scope}-${c.k}-${c.what}`;
   $('pk-more').open = false; $('pk-another').open = false;
   fill();
   if (!$('picker').open) $('picker').showModal();
@@ -156,16 +158,17 @@ function typical(v) {
   const ok = allowed(cur), want = HUES.find(h => h[0] === v)[1], in1 = L => L.flatMap(t => Filaments.colorsOf(t.id)).filter(x => hueOf(x.hex) === v).map(x => [Filaments.dist(x.hex, want), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])[0];
   const T = maker === 'all' ? everywhere(ok) : typesOf(maker, ok); return in1(T.filter(t => t.id === type)) || T.map(t => in1([t])).find(Boolean);
 }
-function take(code) { MyPrinters.spool(code); G.slot(...slotOf(cur), code); after(); }
+const keep = v => { if (cur.set) cur.set(v); else { G.slot(...slotOf(cur), v); after(); } if (cur.then) cur.then(); if ($('picker').open) fill(); };
+function take(code) { MyPrinters.spool(code); keep(code); }
 function fill() {
   const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c)), ok = allowed(c), q = $('pk-q').value.trim();
   const makers = MAKERS.filter(([m]) => typesOf(m, ok).length), home = Filaments.home(bed()); if (!makers.some(m => m[0] === maker) && maker !== 'all') maker = makers.some(m => m[0] === home) ? home : makers[0][0];
   const types = maker === 'all' ? [] : typesOf(maker, ok);
   if (types.length && !types.some(t => t.id === type)) type = types[0].id;
   const T = Filaments.type(type), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.v : '';
-  $('pk-title').textContent = text && !use && c.scope !== 'all' ? `${c.name}: ${word(c)}` : c.name;
+  $('pk-title').textContent = text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
   $('pk-now').replaceChildren('Now: ', make('b', '', f.label));
-  $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
+  $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
   $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
   $('pk-hues').replaceChildren(...[['', 'All'], ...HUES].map(([v, hex]) => { const b = button(v ? '' : 'all', v ? undefined : 'All'); if (v) { b.append(dot({ hex, alpha: 1, finish: 'basic' })); b.title = v; b.setAttribute('aria-label', v); } b.dataset.v = 'hue-' + v; b.setAttribute('aria-pressed', String(hue === v)); b.addEventListener('click', () => { hue = v; $('pk-q').value = ''; const x = v && v !== hueOf(Filaments.get(now(cur)).hex) && typical(v); if (x) take(x.code); else fill(); }); return b; }));
   const mine = MyPrinters.spools.map(Filaments.get).filter(x => x && ok(Filaments.type(x.type))).slice(0, 8); $('pk-minebox').hidden = !mine.length || !!q;
@@ -199,11 +202,13 @@ $('pk-q').addEventListener('input', () => { hue = ''; fill(); }); $('pk-q').addE
 $('pk-maker').addEventListener('change', () => { maker = $('pk-maker').value; fill(); });
 $('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) { const q = $('pk-q').value.trim(); if (q && !/^#/.test(q) && !$('pk-name').value) $('pk-name').value = q.slice(0, 40); } if ($('pk-another').open) $('pk-another').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 $('pk-form').addEventListener('submit', e => { e.preventDefault(); const code = Filaments.mine($('pk-mat').value, $('pk-hex').value, $('pk-name').value); take(code); $('pk-another').open = false; $('picker').querySelector('.dbody').scrollTop = 0; });
-$('pk-default').addEventListener('click', () => { G.slot(...slotOf(cur), null); after(); $('pk-done').focus(); });
+$('pk-default').addEventListener('click', () => { keep(null); $('pk-done').focus(); });
 $('pk-done').addEventListener('click', () => $('picker').close());
 $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });
 $('picker').addEventListener('close', () => { const b = $(opener); if (b) b.focus(); });
 function after() { G.repaint(); G.save(); }
 
-window.Colors = { build, sync, shop };
+// a button that shows a filament and opens the picker, for other places of the page. c: { id, scope, k, what, name } or { id, k, what, name, get, set }
+function button2(c) { const f = Filaments.get(now(c)), b = button('sw'); b.id = c.id; b.append(dot(f), make('span', '', f.name)); b.setAttribute('aria-label', `${c.name}: ${f.label}. Change`); b.addEventListener('click', () => pick(c)); return b; }
+window.Colors = { build, sync, shop, button: button2 };
 }

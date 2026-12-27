@@ -14,7 +14,7 @@ const need = createRequire(import.meta.url), B = need(path.join(REPO, 'configura
 if (av[0] === '--list') { for (const [k, v] of Object.entries(B.KINDS)) for (const s of Object.keys(v.sets)) console.log(`${k}\t${s}`); process.exit(); }
 const [kind, set, out] = av; if (!B.KINDS[kind] || !B.KINDS[kind].sets[set] || !out) { console.error('usage: node case.mjs KIND "SET" OUT_FOLDER. Kinds and sets: --list'); process.exit(2); }
 const P = { ...B.KINDS[kind].sets[set], ...answers }, [w, d] = squares ? squares.split('x').map(Number) : [];
-const b = B.make(kind, P, { w, d, u: units, room: units ? units * 7 - FLOOR : 200, lip }); if (!b) stop('it fits on no 8 x 8 squares'); b.words = style;
+const b = B.make(kind, P, { w, d, u: units, room: units ? units * 7 - FLOOR : 200, lip }); if (!b) stop('it fits on no 8 x 8 squares'); b.words = style; if (P.front) b.front = P.front;
 const L = B.look(b), plan = L.plan, T = plan[4];
 // what the things weigh, in g per cm3 of the simple solids that stand for them (solid steel 7.8; a handle, a cell or a jar is lighter). Rough on purpose.
 // pliers lying flat stand open: the plan has their outline; from the joint on (0.36 of the length) it is two arms with a gap, 12 wide each, thick ones 16. Shape assumed, not measured. (On edge they stay one block)
@@ -84,7 +84,7 @@ if (state === 'last' && kind !== 'lanes') things = things.slice(0, 1).map(q => (
 const under = q => { const o = kind === 'trace' && T[q[7]]; return o && (o[0] === 'cyl' || o[0] === 'poly') && q[1] > (o[0] === 'cyl' ? o[2] - o[4] / 2 : Math.min(...o[1].map(p => p[1]))) ? { under: q[7], turn: q[6] } : {}; };
 const own = things.filter(q => !q.fixed && !q.sample).length, labels = plan[3].filter(q => q[5]).map(q => ({ text: q[5].split('|').pop(), at: [q[0], q[1], +(q[2] + FLOOR).toFixed(2)], room: [q[3], q[4]], ...under(q) }));
 const c = { name: `${kind}: ${set}`, kind, set, state, squares: [b.w, b.d], floor: FLOOR, ...(lip ? { stacks_at: Math.ceil((plan[0] + FLOOR - 0.01) / 7) * 7 } : {}), ...(units ? { units } : {}), bin: 'bin.off', words: 'words.off', files: ['bin.stl', 'words.stl'], things: things.map(({ code, ...q }) => q), labels, label_per_thing: own > 1 && labels.length >= own, sharp: kind === 'knives' || kind === 'scissors' };
-fs.mkdirSync(out, { recursive: true }); for (const f of ['bin.off', 'bin.stl', 'words.off', 'words.stl', 'check.json']) fs.rmSync(path.join(out, f), { force: true });      // (nothing old may stay behind)
+fs.mkdirSync(out, { recursive: true }); for (const f of ['bin.off', 'bin.stl', 'words.off', 'words.stl', 'mark_body.off', 'mark_ink.off', 'check.json']) fs.rmSync(path.join(out, f), { force: true });      // (nothing old may stay behind)
 const SCAD = process.env.OPENSCAD || ['/opt/homebrew/bin/openscad', '/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD'].find(f => fs.existsSync(f)) || 'openscad';
 function make(code, names) { const s = path.join(out, 'x_' + names[0] + '.scad'), files = names.map(n => path.join(out, n)); fs.writeFileSync(s, code); let r;
   for (let n = 0; n < 3; n++) { r = spawnSync(SCAD, ['--backend=manifold', ...files.flatMap(f => ['-o', f]), s], { encoding: 'utf8' }); if (!r.signal && !r.error) break; }      // (a busy computer may stop it: then once more)
@@ -92,6 +92,9 @@ function make(code, names) { const s = path.join(out, 'x_' + names[0] + '.scad')
 const apart = style === 'raised' || style === 'color'; if (!apart) { delete c.words; c.files = ['bin.stl']; }      // engraved words are part of the bin
 for (const [part, f] of [['body', 'bin'], ['words', 'words']].slice(0, apart ? 2 : 1)) { const e = make(`include <${REPO}/model/lib/labels_alone.scad>\ninclude <${REPO}/model/lib/bins.scad>\n${B.scad(b, part)}\n`, [f + '.off', f + '.stl']);
   if (e && (part === 'body' || c.labels.length)) stop(`the ${part === 'body' ? 'bin' : 'words'} could not be made: ${e}`); if (e) { delete c.words; c.files = ['bin.stl']; for (const x of ['.off', '.stl']) fs.rmSync(path.join(out, f + x), { force: true }); } }
+// the same with words and marks in a second color: check.py (marks.py) looks whether every one of them is a body of its own
+{ const ink = { ...b, words: 'color' }, p = B.plan(ink), words = p[3].filter(q => String(q[5]).split('|').pop().trim()); c.marks = { body: 'mark_body.off', texts: words.map(q => ({ text: q[5].split('|').pop(), at: [q[0], q[1], +(q[2] + FLOOR).toFixed(2)] })), ...(String(b.front || '').trim() && (!LAY.front_room || LAY.front_room(p)) ? { front: b.front } : {}) };
+  for (const [part, f] of [['body', 'mark_body.off'], ['words', 'mark_ink.off']]) { const e = make(`include <${REPO}/model/lib/labels_alone.scad>\ninclude <${REPO}/model/lib/bins.scad>\n${B.scad(ink, part)}\n`, [f]); if (e && part === 'body') stop(`the bin with a second color could not be made: ${e}`); if (!e && part === 'words') c.marks.ink = f; } }
 for (const q of things) if (q.code) { const e = make(q.code, [q.file]); if (e) stop(`${q.name} could not be made: ${e}`); }
 fs.writeFileSync(path.join(out, 'case.json'), JSON.stringify(c, null, 1));
 console.log(`${out}: ${b.w} x ${b.d} squares, bin ${L.high} mm, with things ${L.top} mm, ${things.length} things`);
