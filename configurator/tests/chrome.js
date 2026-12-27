@@ -34,6 +34,7 @@ function watch() {
   const real = setTimeout, clear = clearTimeout, frame = requestAnimationFrame, noFrame = cancelAnimationFrame, now = performance.now.bind(performance), timers = new Map(), frames = new Set(); let open = 0, held = false, free = 0;
   // (how long a finger or the mouse stays down is real time, and so is the time between two taps on the picture: two quick ones are a double tap; a menu that has just come takes none for 0.3 s)
   addEventListener('pointerdown', () => { held = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { held = false; free = now() + (e.target instanceof HTMLCanvasElement ? 400 : 310); }, true);
+  addEventListener('scroll', () => { free = Math.max(free, now() + 100); }, true);      // (also a list that glides to its place)
   window.setTimeout = (f, ms = 0, ...a) => { const id = real(() => { timers.delete(id); if (typeof f === 'function') f(...a); else (0, eval)(f); }, ms); timers.set(id, now() + (+ms || 0)); return id; };
   window.clearTimeout = id => { timers.delete(id); clear(id); }; window.requestAnimationFrame = f => { const id = frame(t => { frames.delete(id); f(t); }); frames.add(id); return id; }; window.cancelAnimationFrame = id => { frames.delete(id); noFrame(id); };
   const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };

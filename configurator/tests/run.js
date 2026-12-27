@@ -23,6 +23,8 @@ const TESTS = [
   ...[[], ['more']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
   // standard bins go all the way down in every square of every kind of drawer
   { name: 'bin_fit', cmd: ['python3', '-I', 'configurator/tests/bin_fit_test.py'], also: ['model', 'configurator/tests/bin_fit_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
+  // and every part of a drawer stands in the picture where the model has it
+  { name: 'places', cmd: ['python3', '-I', 'configurator/tests/places_test.py'], also: ['model', 'configurator/tests/units_test.py', 'configurator/tests/places_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // in a real browser. open_page and export start the engine as people have it; the others take pieces from the cache
   T('open_page', ['open_page.js'], web), T('export', ['export_test.js'], web), ...['main', 'projects', 'controls', 'hands'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
   T('colors_wide', ['colors_test.js', '1280', '800'], web), T('colors_phone', ['colors_test.js', '390', '844'], { ...web, quick: false }), T('room_wide', ['printroom_test.js', '1440', '900'], web), T('room_phone', ['printroom_test.js', '390', '844'], { ...web, quick: false }),
