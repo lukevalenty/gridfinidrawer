@@ -10,10 +10,11 @@ const poly = (c, p) => `<path class="${c}" d="M${p.map(([x, y]) => `${n1(x)} ${n
 const round = (c, x, y, d, sides) => sides === 4 ? rect(c, x - d / 2, y - d / 2, x + d / 2, y + d / 2, d / 8) : sides === 6 ? poly(c, [0, 1, 2, 3, 4, 5].map(i => [x + d / 1.732 * Math.cos((i + 0.5) * Math.PI / 3), y + d / 1.732 * Math.sin((i + 0.5) * Math.PI / 3)])) : `<circle class="${c}" cx="${n1(x)}" cy="${n1(-y)}" r="${n1(d / 2)}"/>`;
 function cut(q) {
   const k = q[0];
-  if (k === 'cell' || k === 'slot') return rect('hole', ...q[1], Math.min(q[3], 6));
+  if (k === 'cell' || k === 'slot' || k === 'under') return rect('hole', ...q[1], Math.min(q[3], 6));
   if (k === 'hole' || k === 'cup') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'cradle') return rect('hole', ...q[1], 3) + q[2].map(([y, t]) => rect('comb', q[1][0], y - t / 2, q[1][2], y + t / 2)).join('');
   if (k === 'lap') return rect('hole', q[1][0] - q[2], q[1][1], q[1][2] + q[3], q[1][3], 1.5);
+  if (k === 'nuts') return q[3].map(p => round('comb', p[0], p[1], p[5] ? p[6] + 3 : p[2], 0)).join('');
   if (k === 'pegs') return q[3].map(p => round('comb', p[0], p[1], p[2], 4)).join('');
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
@@ -21,7 +22,7 @@ function cut(q) {
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
-const add = q => q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const add = q => q[0] === 'slope' ? rect('comb', q[1], q[3], q[2], q[3] + q[5]) : q[0] === 'rail' ? rect('comb', q[1], q[3] - 0.8, q[2], q[3] + 0.8) : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);
