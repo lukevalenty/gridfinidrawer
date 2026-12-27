@@ -2,24 +2,17 @@
 //   node configurator/tests/workspace_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open, wait } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = path.join(__dirname, '..');
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0;
+let bad = 0;
 const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir });
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } } if (!page) throw new Error('Chrome did not start');
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(JSON.stringify({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
+    const { send, run, errors } = web.first;
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
-    const load = async q => { await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run("!!(window.Workspace && Workspace.on && document.getElementById('statustext') && (/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent) || gfd.value('only_bins') && !gfd.value('own_drawer_things').length))")) break; } await wait(400); };
+    const load = async q => { await send('Page.navigate', { url: web.url + q }); for (let i = 0; i < 200; i++) { await wait(200); if (await run("!!(window.Workspace && Workspace.on && document.getElementById('statustext') && (/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent) || gfd.value('only_bins') && !gfd.value('own_drawer_things').length))")) break; } await wait(400); };
     const mouse = (type, x, y, buttons = 0) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1 }), touch = (type, p) => send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
     const drag = async (a, b) => { const T = phone; if (T) await touch('touchStart', a); else { await mouse('mouseMoved', ...a); await mouse('mousePressed', ...a, 1); } for (let i = 1; i <= 10; i++) { const p = [a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10]; if (T) await touch('touchMove', p); else await mouse('mouseMoved', ...p, 1); await wait(16); } await wait(60); if (T) await touch('touchEnd'); else await mouse('mouseReleased', ...b); await wait(450); };
     const key = async (k, code, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: code, modifiers, ...(type === 'keyDown' && k === 'Enter' ? { text: '\r' } : {}) }); await wait(220); };
@@ -75,7 +68,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     }
     const C = process.env.CASES, more = { ok, run, load, key, send, wait, touch, phone, errors };
     if (C !== 'hands') await require('./projects_cases.js')(more); if (C !== 'hands' && C !== 'projects') await require('./controls_cases.js')(more); if (C !== 'projects') await require('./grips_cases.js')(more);
-    ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n')); ws.close();
-  } catch (e) { bad++; console.error(e); } finally { chrome.kill(); server.close(); await wait(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) { /* still closing */ } }
+    ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n'));
+  } catch (e) { bad++; console.error(e); } finally { await web.close(); }
   console.log(bad ? `workspace (${width} x ${height}): ${bad} problems` : `workspace (${width} x ${height}): the list, the project and its links work`); process.exit(bad ? 1 : 0);
 })();
