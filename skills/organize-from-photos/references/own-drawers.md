@@ -15,7 +15,7 @@ Ask for every drawer: what it is called, what it is for, whether it is easy to r
 
 `storage.mjs drawer FOLDER` gives width and depth, rounded down, and a picture with a green line. **Look at that picture**: the line must follow the walls. It says in one sentence what to do again if a photo is not good enough. For the height it says what to take off the number.
 
-With a 3D printer: `storage.mjs pieces FOLDER P1S` makes four flat pieces and a wedge instead (about 55 g, one plate, `--one-color` for one filament). Any piece goes into any corner. They are also good as markers on a table or a small piece of floor (numbers 57 to 60).
+With a 3D printer: `storage.mjs pieces FOLDER P1S` makes four flat pieces and a wedge instead (about 65 g, one plate, `--one-color` for one filament). Any piece goes into any corner. They are also good as markers on a table or a small piece of floor (numbers 57 to 60).
 
 People on their phone can do all of it on the page, `https://lukevalenty.github.io/gridfinidrawer/?measure`, and tell you the three numbers. The picture stays on the phone.
 
