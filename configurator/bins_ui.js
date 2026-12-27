@@ -9,7 +9,7 @@ const only = () => !!V('only_bins'), style = () => V('bin_label_style'), same = 
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 // ---------------------------------------------------------------- the drawer that is worked on
-let at = -1, was = -1, sel = -1, want = null;      // at: its number; was: the one picked in the list above; sel: the selected bin; want: the square a new one should go to
+let at = -1, was = -1, sel = -1, also = [], want = null;      // at: its number; was: the one picked in the list above; sel: the selected bin; want: the square a new one should go to
 const goesIn = d => d.type === 'bins' || !!d.low;
 function which() {
   if (only()) return 0; const l = G.drawers(), p = UI.picked;
@@ -26,7 +26,28 @@ function settingsWith(k, list, more = {}) {
   l[k] = d; return G.settingsFor(l);
 }
 const keep = (k, list, more, tag) => G.setMany(settingsWith(k, list, more), tag);
-const name = q => { const s = T.setOf(q), e = Bins.SHELF.flatMap(g => g[1]).find(x => x[0] === q[0] && x[1] === s); return T.said(q) || (e ? e[2] : Bins.KINDS[q[0]].name); };
+// what a bin is called: by its words, by the things it is for, or by its compartments
+const name = q => {
+  const s = T.setOf(q), e = Bins.SHELF.flatMap(g => g[1]).find(x => x[0] === q[0] && x[1] === s), W = (T.find(q[6], 'labels') || []).map(t => BinsDraw.said(t).trim()).filter(Boolean), n = (T.find(q[6], 'nx') || 1) * (T.find(q[6], 'ny') || 1); if (W.length === 1) return W[0];
+  if (e && q[0] !== 'plain') return e[2]; if (W.length > 1) { const [a, z] = [W[0], W[W.length - 1]], head = t => /^\D*(?=\d)/.exec(t); return head(a) && head(z) && head(a)[0] === head(z)[0] ? `${a} to ${z}` : W.length === 2 ? `${a} and ${z}` : `${a}, ${W[1]} and ${W.length - 2} more`; }
+  if (q[0] !== 'plain') return Bins.KINDS[q[0]].name; const thread = T.find(q[6], 'thread'); return thread ? `M${thread} screws` : n > 1 ? `${n} compartments` : 'Bin';
+};
+const the = q => (t => /^(Bin|\d+ compartments)$/.test(t) ? 'The bin' : t)(name(q));
+// how many places for words a bin has, by its plan
+const places = q => WORDY.includes(q[0]) && !T.find(q[6], 'thread') && !(q[0] === 'tools' && (T.find(q[6], 'items') || []).length) && !(q[0] === 'grooves' && (T.find(q[6], 'sizes') || []).length) ? new Set(T.look(q, null, 'raised').plan[3].map(t => t[7]).filter(x => x >= 0)).size : 0;
+// the one word of a bin that has room for one: it is its name. -> { text, set(new) } or null
+function word(k, i) {
+  const q = listOf(k)[i]; if (!q || places(q) !== 1) return null; const now = (T.find(q[6], 'labels') || [])[0] || '';
+  return { text: BinsDraw.said(now), set(v) { const l = listOf(k).slice(), s = /^[a-z]+\|/.exec(now), t = v && s ? s[0] + v : v; if (t === now) return; l[i] = T.bin([...q.slice(0, 6), [...q[6].filter(x => x[0] !== 'labels'), ...(t ? [['labels', [t]]] : [])], q[7]]); keep(k, l, {}, `word${k}.${i}`); } };
+}
+// several bins at once
+const some = () => also.length > 1 && also.includes(sel) ? also : [];
+function pick(i, e) {
+  if (e && (e.metaKey || e.ctrlKey || e.shiftKey) || api.adding && api.adding()) { const s = new Set(some().length ? also : sel >= 0 ? [sel] : []); if (s.has(i) && s.size > 1) s.delete(i); else s.add(i); also = [...s].sort((a, b) => a - b); sel = s.has(i) ? i : also[0]; if (also.length < 2) also = []; }
+  else { sel = i; also = []; } show();
+}
+// all of them the same way. null: something is there, or the drawer ends
+function shift(l, is, x, y, dr) { const n = l.map((q, j) => is.includes(j) ? T.at(q, q[1] + x, q[2] + y) : q); return is.every(j => T.free(n[j], n, dr.W, dr.D)) ? n : null; }
 const mm = v => `${Math.round(v)} mm`, squares = (w, d) => `${w} × ${d} squares`;
 
 // ---------------------------------------------------------------- the drawer from above
@@ -47,22 +68,23 @@ function draw(k) {
     g.addEventListener('click', () => { if (moving) { goTo(k, x, y); return; } want = [x, y]; open(k, -1); });
   }
   list.forEach((q, i) => {
-    const see = T.look(q, dr, style()), g = svgEl('g', { class: `bn${i === sel ? ' sel' : ''}${see.wrong.length ? ' bad' : ''}`, transform: `translate(${q[1] * GU} ${-q[2] * GU})`, tabindex: 0, role: 'button', 'aria-pressed': i === sel, 'aria-label': `${name(q)}, ${squares(q[3], q[4])}${see.wrong.length ? '. Does not fit' : ''}` }, v);
+    const see = T.look(q, dr, style()), g = svgEl('g', { class: `bn${i === sel || some().includes(i) ? ' sel' : ''}${see.wrong.length ? ' bad' : ''}`, transform: `translate(${q[1] * GU} ${-q[2] * GU})`, tabindex: 0, role: 'button', 'aria-pressed': i === sel || some().includes(i), 'aria-label': `${name(q)}, ${squares(q[3], q[4])}${see.wrong.length ? '. Does not fit' : ''}` }, v);
     g.dataset.bin = i; g.innerHTML = BinsDraw.placed(q, see) + `<rect class="ring" x="1" y="${-q[4] * GU + 1}" width="${q[3] * GU - 2}" height="${q[4] * GU - 2}" rx="4"/>`;
     g.addEventListener('pointerdown', e => grab(e, v, k, i)); g.addEventListener('keydown', e => key(e, k, i)); g.addEventListener('dblclick', () => open(k, i));
-    g.addEventListener('click', e => { if (moving) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(v.getScreenCTM().inverse()); goTo(k, Math.floor(p.x / GU), Math.floor(-p.y / GU)); return; } if (sel !== i && !drag) { sel = i; show(); } });
+    g.addEventListener('click', e => { if (moving) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(v.getScreenCTM().inverse()); goTo(k, Math.floor(p.x / GU), Math.floor(-p.y / GU)); return; } if (e.detail && by === 'mouse') return; if ((sel !== i || some().length || api.adding && api.adding()) && !drag) pick(i, e); });      // (a mouse has picked it already: grab)
     if (i === sel && !moving) g.addEventListener('touchstart', e => { if (e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });      // (the finger moves the bin, not the page. The style touch-action is not enough inside a picture)
   });
   if (focus !== undefined) { const e = view.querySelector(`[data-bin="${sel >= 0 ? sel : focus}"]`); if (e) e.focus({ preventScroll: true }); }
 }
+let by = '';
 // moving one: at once with a mouse; with a finger it is selected first, so that the page can still be scrolled from anywhere
 function grab(e, v, k, i) {
-  if (moving || e.button || e.pointerType !== 'mouse' && i !== sel) return;
+  by = e.pointerType; if (moving || e.button || e.pointerType !== 'mouse' && i !== sel && !some().includes(i)) return; const many = some().includes(i) ? also : null;
   const m = v.getScreenCTM().inverse(), p0 = new DOMPoint(e.clientX, e.clientY).matrixTransform(m), list = listOf(k), q = list[i], dr = room(k); let to = null, moved = false; e.preventDefault();
   const go = ev => { if (ev.pointerId !== e.pointerId) return; const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m), x = Math.round(q[1] + (p.x - p0.x) / GU), y = Math.round(q[2] - (p.y - p0.y) / GU);
-    if (Math.hypot(p.x - p0.x, p.y - p0.y) > 6) moved = true; if (!moved) return; const n = T.put(list, i, x, y, dr.W, dr.D); if (n && (!to || !same(n, to))) { to = n; sel = i; drag = { list: n }; draw(k); } };
+    if (Math.hypot(p.x - p0.x, p.y - p0.y) > 6) moved = true; if (!moved) return; const n = many ? shift(list, many, x - q[1], y - q[2], dr) : T.put(list, i, x, y, dr.W, dr.D); if (n && (!to || !same(n, to))) { to = n; if (!many) { sel = i; also = []; } drag = { list: n }; draw(k); } };
   const end = ev => { if (ev.pointerId !== e.pointerId) return; removeEventListener('pointermove', go); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); drag = null; const ok = ev.type === 'pointerup';
-    if (ok && to && !same(to, list)) keep(k, to); else { if (ok) sel = i; show(); } };
+    if (ok && to && !same(to, list)) keep(k, to); else if (ok && !moved && ev.pointerType === 'mouse') pick(i, ev); else show(); };
   addEventListener('pointermove', go); addEventListener('pointerup', end); addEventListener('pointercancel', end);
 }
 // the selected one to the square that was tapped: it covers that square, as near to its middle as the drawer allows
@@ -75,23 +97,24 @@ function goTo(k, x, y) {
 const again = () => { const e = view.querySelector('.bn.sel'); if (e && document.activeElement !== e) e.focus({ preventScroll: true }); };
 function key(e, k, i) {
   const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], list = listOf(k), dr = room(k);
-  if (by) { e.preventDefault(); sel = i; const n = T.put(list, i, list[i][1] + by[0], list[i][2] + by[1], dr.W, dr.D); if (n) { keep(k, n, {}, 'binkey'); again(); } }
-  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === i) open(k, i); else { sel = i; show(); again(); } } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); sel = i; remove(); }
+  if (by) { e.preventDefault(); const many = some().includes(i) ? also : null; if (!many) { sel = i; also = []; } const n = many ? shift(list, many, ...by, dr) : T.put(list, i, list[i][1] + by[0], list[i][2] + by[1], dr.W, dr.D); if (n) { keep(k, n, {}, 'binkey'); again(); } }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === i && !some().length && !e.shiftKey) open(k, i); else { pick(i, e); again(); } } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (!some().includes(i)) { sel = i; also = []; } remove(); }
 }
 
 // ---------------------------------------------------------------- what can be done with the selected one
 const act = f => () => { const k = which(), l = listOf(k); if (l[sel]) f(k, l, room(k)); }; let moveTool;
-const remove = act((k, l) => { const n = name(l[sel]), i = sel; sel = -1; keep(k, l.filter((_, j) => j !== i)); UI.tell(`${n} is gone.`, true); });
+const remove = act((k, l) => { if (some().length) { const s = also, n = s.length; sel = -1; also = []; keep(k, l.filter((_, j) => !s.includes(j))); UI.tell(`${n} bins are gone.`, true); return; } const n = the(l[sel]), i = sel; sel = -1; keep(k, l.filter((_, j) => j !== i)); UI.tell(`${n} is gone.`, true); });
 let turnTool;
 const TOOLS = [['Move', '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', act(() => { moving = !moving; show(); })], ['Change', '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', act(k => open(k, sel))],
   ['Turn', '<path d="M5 5v5h5M5.500 15a7.500 7.500 0 1 0 .6-7.500L5 10"/>', act((k, l, dr) => {
     const t = T.turned(l[sel], dr.W, dr.D); if (!T.inside(t, dr.W, dr.D)) { UI.tell('There is no room to turn it.'); return; }
     const a = l.slice(); a[sel] = t; const n = T.put(a, sel, t[1], t[2], dr.W, dr.D); if (n) keep(k, n); else UI.tell('There is no room to turn it. Take something out first.'); })],
-  ['Copy', '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>', act((k, l, dr) => { const q = T.spot(l[sel], l, dr.W, dr.D); if (!q) { UI.tell('There is no room for another one in this drawer.'); return; } sel = l.length; keep(k, [...l, q]); })],
+  ['Copy', '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>', act((k, l, dr) => { if (some().length) { const n = l.slice(); for (const j of also) { const q = T.spot(l[j], n, dr.W, dr.D); if (!q) { UI.tell('There is no room for another set of them in this drawer.'); return; } n.push(q); } also = n.map((_, j) => j).slice(l.length); sel = also[0]; keep(k, n); return; } const q = T.spot(l[sel], l, dr.W, dr.D); if (!q) { UI.tell('There is no room for another one in this drawer.'); return; } sel = l.length; keep(k, [...l, q]); })],
   ['Remove', '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', () => remove()]];
 for (const [t, d, f] of TOOLS) { const b = button('', '', f); b.innerHTML = icon(d) + `<span>${t}</span>`; $('bintools').append(b); if (t !== 'Move') b.addEventListener('click', () => { moving = false; }, true); if (t === 'Turn') turnTool = b; if (t === 'Move') moveTool = b; }
 $('binadd').addEventListener('click', () => { want = null; open(which(), -1); });
-$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k), n = T.fill(l, dr.W, dr.D, only() ? T.fillHigh(dr) : dr.fixed ? 0 : dr.u); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.`, true); });
+// with a bin selected: as many more of it as there is room for. Without: plain ones
+$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k); if (sel >= 0) { const n = l.slice(); for (let q; n.length < T.MANY && (q = T.spot(l[sel], n, dr.W, dr.D));) n.push(q); if (n.length === l.length) { UI.tell('No other one has room here.'); return; } keep(k, n); UI.tell(`${n.length - l.length} more ${n.length - l.length === 1 ? 'is' : 'are'} in the drawer.`, true); return; } const n = T.fill(l, dr.W, dr.D, only() ? T.fillHigh(dr) : dr.fixed ? 0 : dr.u); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.`, true); });
 $('binclear').addEventListener('click', () => { sel = -1; keep(which(), []); UI.tell('The drawer is empty.', true); });
 
 // what is wrong with a bin, in words, and the change that makes it right: [{ text, fix, go }]
@@ -177,7 +200,7 @@ $('ownmeasure').addEventListener('click', measureIt); if (/[?&]measure\b/.test(l
 let filled = null;
 function show() {
   const on = only(), k = which(), none = !on && k < 0, box = $('binsbox'); document.body.classList.toggle('onlybins', on); $('binsnone').hidden = !none; $('binsin').hidden = none; if (none) return;
-  const list = listOf(k), dr = room(k); if (sel >= list.length) sel = -1; if (sel < 0) moving = false;
+  const list = listOf(k), dr = room(k); if (sel >= list.length) sel = -1; also = some().filter(i => i < list.length); if (also.length < 2) also = []; if (sel < 0) moving = false;
   $('ownsize').hidden = !on;
   if (on) {
     for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) { if (document.activeElement !== $(id)) $(id).value = typed(p) || V(p) * GU; }
@@ -194,7 +217,7 @@ function show() {
   draw(k);
   const left = dr.W * dr.D - T.squares(list), other = !on && !['gridfinity', 'things'].includes(l[k].bottom);
   $('binsay').textContent = other ? 'This drawer has another bottom now. With a bin in it, it gets one with squares for bins.' : !list.length ? 'Tap an empty square to put something there.' : left ? `${left} of ${dr.W * dr.D} squares are free. Tap one to fill it.` : 'The drawer is full.';
-  $('binfill').disabled = !left; $('binclear').hidden = !list.length; $('bintools').hidden = sel < 0;
+  $('binfill').disabled = !left; $('binfill').textContent = sel >= 0 ? 'Fill with this one' : 'Fill the rest'; $('binfill').hidden = also.length > 1; $('binclear').hidden = !list.length; $('bintools').hidden = sel < 0;
   turnTool.hidden = sel >= 0 && !!T.find(list[sel][6], 'part') && !(list[sel][5] % 4);      // (two parts that belong together: one turned alone would no longer fit the other)
   moveTool.setAttribute('aria-pressed', String(moving));
   $('binsel').textContent = sel < 0 ? '' : `${name(list[sel])}: ${squares(list[sel][3], list[sel][4])}, ${mm(T.look(list[sel], dr, style()).high)} high`; $('binhow').hidden = sel < 0; $('binhow').textContent = moving ? 'Now tap the new place in the drawer.' : 'Slide it to a new place, or press Move.';
@@ -202,7 +225,7 @@ function show() {
   $('binfixbox').hidden = on || !list.length || !!G.drawers()[k].low; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
   $('binfixnote').textContent = dr.fixed ? 'Everything is one piece with the bottom of the drawer: nothing moves, and it saves height. Another set needs a new bottom.' : 'Take them out, move them, swap them. They fit every Gridfinity drawer.';
   mark('binstyle', style()); $('binstylenote').textContent = styleNote(dr.fixed); $('binink').replaceChildren(...inks('binink-', dr.fixed));
-  $('binxp').hidden = !Experimental.is('bins'); if (api.seen) api.seen(k, sel);
+  warmUp(); $('binxp').hidden = !Experimental.is('bins'); if (api.seen) api.seen(k, sel);
 }
 
 // ---------------------------------------------------------------- the window: first the thing, then a few questions
@@ -229,23 +252,47 @@ function ask1(k, i, el) {
 let first0 = '';
 function leave() {
   const i = E && !$('bbask').hidden ? E.i : -1; if (i < 0 || JSON.stringify(E) === first0) { box.close(); return; }
-  const t = name(listOf(E.k)[i]), was = JSON.stringify(listOf(E.k)); put(); if (!box.open) { if (JSON.stringify(listOf(E.k)) !== was) UI.tell(`${t} is changed.`, true); return; }
-  box.close(); UI.tell(`There was no room for the change. ${t} is as it was.`);
+  const t = name(listOf(E.k)[i]), was = JSON.stringify(listOf(E.k)); put(); if (!box.open) { if (JSON.stringify(listOf(E.k)) !== was) UI.tell(`${/^(Bin|\d+ compartments)$/.test(t) ? 'The bin' : t} is changed.`, true); return; }
+  box.close(); UI.tell(`There was no room for the change. ${/^(Bin|\d+ compartments)$/.test(t) ? 'The bin' : t} is as it was.`);
 }
 $('bbclose').addEventListener('click', leave); box.addEventListener('cancel', e => { e.preventDefault(); leave(); }); box.addEventListener('close', () => { want = null; show(); });
 box.addEventListener('click', e => { if (e.target === box) leave(); });
 const cards = new Map(); let rows = [], most = 99;      // rows: the groups of the shelf, [title, cards]; most: how many squares deep a bin for this drawer can be (lanes longer than that are not shown)
-function shelf(k) {
-  $('bbtitle').textContent = 'What goes in?'; $('bbback').hidden = true; $('bbfoot').hidden = true; $('bbask').hidden = true; $('bbshelf').hidden = false; $('bbbody').scrollTop = 0; $('bbfind').value = ''; $('bbshelf').dataset.k = k;
-  most = only() ? 99 : deepest(); if (!cards.size) for (const [title, l] of Bins.SHELF) {
+// the cards are drawn one by one while nothing else happens, so that the window opens at once
+const making = (function* () {
+  for (const [title, l] of Bins.SHELF) {
     const g = make('div', 'bb-cards'), h = make('h3', '', title); g.setAttribute('role', 'group'); g.setAttribute('aria-label', title); $('bblist').append(h, g); rows.push([h, g]);
     for (const [kind, set, t, more] of l) {
       const q = T.bin([kind, 0, 0, 1, 1, 0, Bins.pairs(Bins.KINDS[kind].sets[set]), 0]), m = kind === 'plain' && set === 'One big bin' ? [2, 2] : T.least(q); q[3] = m[0]; q[4] = m[1];
-      const b = button('bb-card', '', () => { E = { k: Number($('bbshelf').dataset.k), i: instead, kind, P: Object.fromEntries(q[6]), w: 0, d: 0, u: 0, turn: 0, hand: false, title: t }; first(m); questions(); if (quick) put(); });
-      b.innerHTML = BinsDraw.card(q, T.look(q)); b.append(make('span', '', t)); g.append(b); cards.set(b, { h, set, name: t.toLowerCase(), group: `${set} ${title}`.toLowerCase(), nth: cards.size, deep: kind === 'lanes' ? m[1] : 0, find: `${t} ${set} ${more} ${title} ${Bins.KINDS[kind].name} ${Bins.KINDS[kind].for}`.toLowerCase() });
+      const b = button('bb-card', '', () => { const c = cards.get(b); c.make(); const higher1 = quick && c.fit && c.fit.u; if (higher1) { raise(c.fit); return; } questions(); if (quick) put(); });
+      const make1 = () => { E = { k: Number($('bbshelf').dataset.k), i: instead, kind, P: Object.fromEntries(q[6]), w: 0, d: 0, u: 0, turn: 0, hand: false, title: t }; first(m); }, say = make('small', 'fit');
+      b.innerHTML = BinsDraw.card(q, T.look(q)); b.append(make('span', '', t), say); g.append(b); cards.set(b, { make: make1, say, h, set, name: t.toLowerCase(), group: `${set} ${title}`.toLowerCase(), nth: cards.size, deep: kind === 'lanes' ? m[1] : 0, find: `${t} ${set} ${more} ${title} ${Bins.KINDS[kind].name} ${Bins.KINDS[kind].for}`.toLowerCase() });
+      yield 1;
     }
   }
-  look();
+})();
+const calmly = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8, didTimeout: false }), 60)), warm = t => { let done = false; do done = making.next().done; while (!done && t.timeRemaining() > 6); if (!done) calmly(warm, { timeout: 200 }); };
+let warmed = false; const warmUp = () => { if (warmed) return; warmed = true; setTimeout(() => calmly(warm, { timeout: 200 }), 2500); };
+function shelf(k) {
+  $('bbtitle').textContent = `What goes in ${only() ? 'your drawer' : (t => !t || [...t].length > 24 ? `drawer ${k + 1}` : t)(V('label_holder') && V('label_style') !== 'blank' ? G.labelWords()[k] : '')}?`; $('bbback').hidden = true; $('bbfoot').hidden = true; $('bbask').hidden = true; $('bbshelf').hidden = false; $('bbbody').scrollTop = 0; $('bbfind').value = ''; $('bbshelf').dataset.k = k; if (matchMedia('(hover:hover) and (pointer:fine)').matches) queueMicrotask(() => { if (box.open && !$('bbshelf').hidden) $('bbfind').focus({ preventScroll: true }); });
+  most = only() ? 99 : deepest(); while (!making.next().done);
+  fitting(k); look();
+}
+// how each one goes into drawer k, said on its card: it fits; the drawer gets higher for it; or no room. fit: { rank, u: the height the drawer needs, q }
+let fitOf = '';
+function fitting(k) {
+  const l = listOf(k), key = JSON.stringify([k, instead, l, only() ? [V('own_drawer_inside_height'), V('own_drawer_width'), V('own_drawer_depth')] : [G.settingsFor(G.drawers()), V('grid_width'), V('grid_depth')], G.state.bed, style()]); if (fitOf === key) return; fitOf = key;
+  const dr = room(k), was = E, rest = l.filter((_, j) => j !== instead);
+  for (const [, c] of cards) {
+    c.make(); const q = asBin(), look = T.look(q, dr, style()).wrong, on = T.goesOn([q[3], q[4]], dr) || T.goesOn([q[4], q[3]], dr), size = `${q[3]} × ${q[4]}`, is = (rank, t, u) => { c.fit = { rank, u, q }; c.say.textContent = `${size}, ${t}`; c.say.dataset.rank = rank; };
+    if (!on || look.some(w => w.what !== 'high')) is(3, 'too big here'); else if (!T.spot(q, rest, dr.W, dr.D)) is(2, 'no room left'); else if (look.length) { const u = higher(k, q); if (u) is(1, 'drawer gets higher', u); else is(3, 'too high here'); } else is(0, 'fits');
+  }
+  E = was;
+}
+// into the drawer, which gets as high as this needs. One step for Undo
+function raise({ q, u }) {
+  const k = E.k, d = Drawers.resize(G.drawers()[k], heightOf(u)), dr = T.drawer(V, k, d), l = listOf(k), n = place(l, E.i, T.fitted(q, dr, style()), dr), { things, ...more } = d; if (!n) { questions(); put(); return; }
+  sel = E.i < 0 ? n.length - 1 : E.i; finish(() => { G.setMany({ ...wide(), ...settingsWith(k, n, more) }); UI.tell(`The drawer is ${mm(Drawers.mm(d))} high now, so that it fits.`, true); });
 }
 // a plain bin is as high as a finger reaches in easily (Bins.easy), never higher than the drawer, until somebody sets its height; it has the size of its picture; everything else is as small as its things allow
 function first(m) { if (E.kind !== 'plain') return; const dr = room(E.k); E.w = Math.min(m[0], dr.W); E.d = Math.min(m[1], dr.D); E.hand = true; E.u = 0; E.easy = !only() && !dr.fixed; easy(); }
@@ -261,7 +308,7 @@ const THINS = [[/pencil/, 'pencils', 7.6, 'New pencils are 175 to 190 mm long', 
 // what is called so comes before what only goes in there too. "M3x16" finds M3
 function look() {
   const w = $('bbfind').value.toLowerCase().replace(/\b(m\d+(?:\.\d)?)\s*[x×]\s*\d+/g, '$1').split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = c.deep > most || !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; c.best = !w.length ? 0 : Math.min(...w.map(x => { const y = x.length > 3 ? x.replace(/e?s$/, '') : x, t = c.name.split(/[^a-z0-9.]+/); return t.some(o => o === x || o.replace(/e?s$/, '') === y) ? 0 : c.name.includes(y) || c.group.includes(y) ? 1 : 2; })); }
-  const by = (a, b) => cards.get(a).best - cards.get(b).best || cards.get(a).nth - cards.get(b).nth; for (const q of rows) q[1].append(...[...q[1].children].sort(by)); $('bblist').append(...rows.map((q, i) => [w.length ? Math.min(2, ...[...q[1].children].filter(b => !b.hidden).map(b => cards.get(b).best)) : 0, i, q]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).flatMap(x => x[2]));
+  const by = (a, b) => cards.get(a).best - cards.get(b).best || (cards.get(a).fit || {}).rank - (cards.get(b).fit || {}).rank || cards.get(a).nth - cards.get(b).nth; for (const q of rows) q[1].append(...[...q[1].children].sort(by)); $('bblist').append(...rows.map((q, i) => [w.length ? Math.min(2, ...[...q[1].children].filter(b => !b.hidden).map(b => cards.get(b).best)) : 0, i, q]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).flatMap(x => x[2]));
   for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); 
   // a drawer of their own may be better than any bin
   const said = $('bbfind').value.trim().toLowerCase(), x = THINS.find(q => q[0].test(said)), deep = V('grid_depth') * GU - 8, t = x && !only() && Drawers.instead({ d: x[2], length: Math.min(x[4], deep), count: 1, squares: 99 }, V), go = t && thinDrawer(t.lane);
@@ -284,7 +331,7 @@ function number(label, unit, get, set, a, b, step = 1) {
 function choice(label, options, get, set) { const r = make('div', 'bb-choice'), s = make('div', 'seg'); r.append(make('b', '', label)); s.setAttribute('role', 'group'); s.setAttribute('aria-label', label); const paint = () => { for (const b of s.children) b.setAttribute('aria-pressed', String(b.dataset.v === String(get()))); };
   for (const [v, n] of options) { const b = button('', n, () => { set(v); paint(); update(); }); b.dataset.v = v; s.append(b); } paint(); r.append(s); r.sync = paint; return r; }
 function tick(label, note, get, set) { const r = make('label', 'bool'), i = make('input'), s = make('span'); i.type = 'checkbox'; i.checked = !!get(); s.append(make('span', 't', label), make('span', 'note', note)); s.lastChild.style.display = 'block'; r.append(i, s); i.addEventListener('change', () => { set(i.checked); update(); }); return r; }
-function words(label, get, set, hint = '') { const r = make('div', 'bb-word'), i = make('input'), t = make('label', '', label); i.id = 'bbn' + ++nid; t.htmlFor = i.id; i.type = 'text'; i.maxLength = 40; i.autocomplete = 'off'; i.value = get(); i.placeholder = hint; i.enterKeyHint = 'done'; i.addEventListener('input', () => { set(Design.printable(i.value)); update(true); }); r.append(t, i); return r; }
+function words(label, get, set, hint = '') { const r = make('div', 'bb-word'), i = make('input'), t = make('label', '', label); i.id = 'bbn' + ++nid; t.htmlFor = i.id; i.type = 'text'; i.maxLength = 40; i.autocomplete = 'off'; i.value = get(); i.placeholder = hint; i.enterKeyHint = 'done'; i.addEventListener('input', () => { set(Design.printable(i.value)); update(true); }); i.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const l = [...r.parentNode.querySelectorAll('.bb-word input')].filter(x => x.offsetParent), n = l[l.indexOf(i) + 1]; if (n) { n.focus(); n.select(); } else i.blur(); }); r.append(t, i); return r; }
 
 const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: () => E.kind !== 'tools' || val('way') !== 'round' && !val('items').length, shaft: () => val('way') === 'round', outline: () => !val('light') && val('way') !== 'edge' };
 // knives: every one with its own sizes, or some that are alike
@@ -448,6 +495,7 @@ const nameFits = () => { const q = asBin(); return T.look([...q.slice(0, 6), [..
 let live = [], wordN = -1;
 function wordRows() {
   const n = E.kind === 'drills' ? +nameFits() : !wordy() || E.kind === 'tools' && val('items').length || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7]).filter(x => x >= 0)).size); if (n + (E.P.thread || 0) * 100 + String(E.P.sizes || '') === wordN) return; wordN = n + (E.P.thread || 0) * 100 + String(E.P.sizes || '');
+  $('bbwords').classList.toggle('one', n === 1 && places(asBin()) === 1);
   $('bbwords').replaceChildren(...Array.from({ length: n }, (_, j) => { const now = () => (val('labels') || [])[j] || ''; return words(E.P.thread ? `Words for ${L.thread_word(Object.entries(E.P), j) || j + 1}` : n > 1 ? `Words in ${j + 1}` : 'What should it say?', () => BinsDraw.said(now()), v => { const l = (val('labels') || []).slice(), s = /^[a-z]+\|/.exec(now()); while (l.length <= j) l.push(''); l[j] = (s && v ? s[0] : '') + v; while (l.length && !l[l.length - 1]) l.pop(); E.P.labels = l; }, E.kind === 'plain' && L.thread_word(Object.entries(E.P), j) || (E.kind === 'drills' ? 'As chosen above' : 'Nothing')); }));
 }
 // drill bits belong in a low drawer: its lid is just above them, so none hops out of its place. This drawer, if nothing else is in it, or a new one
@@ -469,7 +517,7 @@ function questions() {
   const K = Bins.KINDS[E.kind], cut = K.ask.indexOf(null), now = K.ask.slice(0, cut < 0 ? undefined : cut), later = cut < 0 ? [] : K.ask.slice(cut + 1).filter(q => !(E.kind === 'knives' && q[0] === 'hand' && val('items').length)), dr = room(E.k), size = [
     number('Squares wide', '', () => stood(sizeNow())[0], v => { hold(); E[E.turn % 2 ? 'd' : 'w'] = v; }, 1, T.MOST), number('Squares deep', '', () => stood(sizeNow())[1], v => { hold(); E[E.turn % 2 ? 'w' : 'd'] = v; }, 1, T.MOST)];
   if (!dr.fixed) size.push(...heights());
-  $('bbask').classList.toggle('long', K.list && K.list[0] === 'shapes'); $('bbshelf').hidden = true; $('bbask').hidden = $('bbfoot').hidden = false; $('bbback').hidden = false; $('bbback').textContent = E.i < 0 ? 'Back' : 'Another thing'; $('bbtitle').textContent = E.i < 0 ? E.title || name(asBin()) : `Change: ${name(listOf(E.k)[E.i])}`; $('bbput').textContent = E.i >= 0 ? 'Done' : only() ? 'Add it' : 'Put it in the drawer'; $('bbbody').scrollTop = 0;
+  $('bbask').classList.toggle('plain', E.kind === 'plain' && places(asBin()) <= 1); $('bbask').classList.toggle('long', K.list && K.list[0] === 'shapes'); $('bbshelf').hidden = true; $('bbask').hidden = $('bbfoot').hidden = false; $('bbback').hidden = false; $('bbback').textContent = E.i < 0 ? 'Back' : 'Another thing'; $('bbtitle').textContent = E.i < 0 ? E.title || name(asBin()) : `Change: ${name(listOf(E.k)[E.i])}`; $('bbput').textContent = E.i >= 0 ? 'Done' : only() ? 'Add it' : 'Put it in the drawer'; $('bbbody').scrollTop = 0;
   const first = [...(E.kind === 'plain' && E.P.thread > 0 ? [thread()] : []), ...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' || E.kind === 'tools' ? sized() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : E.kind === 'plain' ? (E.P.thread > 0 ? [sizes('Lengths'), nuts()] : null) : val('sizes').length || E.kind !== 'grooves' && !(E.kind === 'sizes' && val('items').length) ? sizes('Sizes') : null] : []), ...(E.kind === 'lanes' ? [] : now.map(ask)), ...(E.kind === 'knives' && val('items').length ? [ask(K.ask.find(q => q && q[0] === 'hand'))] : []), ...(E.kind === 'hexkeys' ? [measures()] : [])].flat().filter(Boolean);      // (the hand is asked at once when there is only the list)
   if (E.kind === 'tools') first.unshift(...first.splice(1, 1));      // screwdrivers or pliers? before their list
   if (E.kind === 'lanes') first.unshift(...now.map(ask));
@@ -505,9 +553,9 @@ function update(quiet) {
   if (E.kind === 'tools' && val('way') === 'round' && !see.wrong.length && E.typed && E.typed[1] === JSON.stringify(val('items'))) { const t = Bins.toolTexts(Design.printable(E.typed[0])).map(s => Bins.readTool(s, 'round')).find(x => x.guess && x.item[1] + 10.5 + (x.item[2] < 20 ? 5 : 11) > b.d * GU - 3); if (t) out.push([`Measure ${t.item[0]} before you print, from end to end. I guessed ${mm(t.item[1])}, and there is no room behind it if yours is longer.`]); }
   // a plain bin is low so that fingers reach the floor. In a drawer of its own height the drawer above is its lid
   if (['plain', 'parts'].includes(E.kind) && !only() && !dr.fixed && dr.room - see.high > 3) {
-    const u = lower(E.k, q, E.i), own = Math.ceil((see.high - 4.4) / 7 - 0.01), l = G.drawers(), after = u ? T.drawer(V, E.k, Drawers.resize(l[E.k], heightOf(u))).room - see.high : 0, lid = V('covered_drawers');
-    out.push([`This bin is made for a drawer ${own} units high. This drawer has ${dr.u}: ${mm(dr.room - see.high)} stay open above the bin${lid ? ', and small things can jump over the walls when the cabinet is carried' : ''}.${u ? after > 3 ? ` The lowest one that works here has ${u}, then ${mm(after)} stay open.` : u < 4 ? ` A low drawer of ${u} fits (experimental).` : '' : ' Something else in this drawer, or the cabinet, needs this height.'}`,
-      u && 'Make the drawer lower', () => { const l2 = G.drawers().slice(); l2[E.k] = Drawers.resize(l2[E.k], heightOf(u)); G.setMany(G.settingsFor(l2)); update(); }, true, E.kind === 'plain' && lid && dr.room >= 7 * dr.u + Bins.LIP && ['Make the walls higher', () => { E.easy = false; E.u = dr.u; E.P.rise = 1; update(); }]]);
+    const u = lower(E.k, q, E.i), lid = V('covered_drawers');
+    out.push([`${mm(dr.room - see.high)} stay open above this bin.${u ? '' : ' Something else in this drawer, or the cabinet, needs this height.'}`,
+      u && `Make the drawer lower: ${7 * u} mm${u < 4 ? ' (experimental)' : ''}`, () => { const l2 = G.drawers().slice(); l2[E.k] = Drawers.resize(l2[E.k], heightOf(u)); G.setMany(G.settingsFor(l2)); update(); }, true, E.kind === 'plain' && lid && dr.room >= 7 * dr.u + Bins.LIP && ['Make the walls higher', () => { E.easy = false; E.u = dr.u; E.P.rise = 1; update(); }]]);
   }
   // a place in a thing's own shape: sometimes an empty bin does it as well
   if (E.kind === 'trace') { const plain = Bins.plainer(E.P), go = (kind, set) => () => { E = { k: E.k, i: E.i, kind, P: Object.fromEntries(Bins.pairs(Bins.KINDS[kind].sets[set])), w: 0, d: 0, u: 0, turn: 0, hand: false, set: '' }; first([2, 2]); questions(); };
@@ -548,7 +596,7 @@ function update(quiet) {
   const thin = !only() && (E.kind === 'pens' && !(val('head') > val('d')) || E.kind === 'grooves' && !val('sizes').length) && Drawers.instead({ d: val('d'), length: val('length'), count: val('count'), squares: b.w * b.d }, V), go = thin && thinDrawer(thin.lane);
   if (go) out.unshift([`Better: a drawer of their own, only ${mm(thin.h)} high. It holds ${thin.holds} side by side, and all of them are seen. This bin holds ${val('count')}.${thin.covers ? CLOSES : ''}`, 'Make that drawer', go, true]);
   // said at once, not only at the button; the button then shows what can be done
-  if (!inTwo(q) && !see.wrong.length && !big(q, E.k) && !placeIt(E.k, E.i, q, dr)) out.unshift([`${T.spot(q, [], dr.W, dr.D) ? 'No room for it beside the other things in this drawer' : `This drawer is too small for it: it has ${squares(dr.W, dr.D)}`}.`, '', null, true]);
+  if (!(E.kind === 'knives' && b.d > deepest()) && !inTwo(q) && !see.wrong.length && !big(q, E.k) && !placeIt(E.k, E.i, q, dr)) out.unshift([`${T.spot(q, [], dr.W, dr.D) ? 'No room for it beside the other things in this drawer' : `This drawer is too small for it: it has ${squares(dr.W, dr.D)}`}.`, '', null, true]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren(); if (beside) keepIt(quiet);
 }
 // beside the picture: this answer is part of the design now
@@ -600,7 +648,7 @@ function put() {
     const base = two ? l.filter((_, j) => j !== i && j !== E.half) : l, big = wider(base, two ? -1 : i, q); if (big && two) big.list = [...base, ...(twoParts(big.list[big.list.length - 1], k) || [])]; if (big) out.push([`Make the cabinet ${big.W} wide and ${big.D} deep`, () => { sel = two ? big.list.length - 1 : i < 0 ? l.length : i; G.setMany({ ...wide(), grid_width: big.W, grid_depth: big.D, ...settingsWith(k, big.list) }); }]);
     if (i < 0 && T.spot(q, [], dr.W, dr.D)) { const nd = { ...L0[k], text: '', things: two && twoParts(T.spot(q, [], dr.W, dr.D), k) || [T.spot(q, [], dr.W, dr.D)], bottom: 'gridfinity', lane: '', layout: [] }, L2 = [...L0.slice(0, k + 1), nd, ...L0.slice(k + 1)]; if (L2.length <= Drawers.MOST && G.fits(G.ifSet(G.settingsFor(L2)))) out.push(['Put it in a new drawer', () => { at = k + 1; was = UI.picked; sel = 0; UI.redo(L2, [...L0.map((_, j) => j).slice(0, k + 1), undefined, ...L0.map((_, j) => j).slice(k + 1)]); }]); }
   }
-  const d = make('div', 'notice'), a = make('div', 'actions'); d.append(make('b', '', 'No room for it'), make('div', '', `It needs ${squares(q[3], q[4])}.${out.length ? '' : !l.some((_, j) => j !== i && j !== E.half) ? ` This drawer has ${squares(dr.W, dr.D)}.${only() ? ' If yours is bigger, type its size first.' : ''}` : only() ? ' Take something out first, or make it smaller.' : ' Take something out first.'}`)); for (const [t, f] of out) a.append(button('', t, () => finish(f))); d.append(a); d.setAttribute('role', 'alert'); $('bbroom').replaceChildren(d); d.scrollIntoView({ block: 'nearest' });
+  const d = make('div', 'notice'), a = make('div', 'actions'), never = !T.spot(q, [], dr.W, dr.D); d.append(make('b', '', 'No room for it'), make('div', '', `It needs ${squares(q[3], q[4])}.${out.length ? '' : never && !only() ? ` This drawer has ${squares(dr.W, dr.D)}.` : !l.some((_, j) => j !== i && j !== E.half) ? ` This drawer has ${squares(dr.W, dr.D)}.${only() ? ' If yours is bigger, type its size first.' : ''}` : only() ? ' Take something out first, or make it smaller.' : ' Take something out first.'}`)); for (const [t, f] of out) a.append(button('', t, () => finish(f))); d.append(a); d.setAttribute('role', 'alert'); $('bbroom').replaceChildren(d); d.scrollIntoView({ block: 'nearest' });
 }
 const wide = () => only() || document.body.classList.contains('ws') || !V('drawer_open') ? {} : { drawer_open: far(E ? E.k : which()) };
 const finish = f => { if (beside) { f(); return; } const put = E.i < 0; f(); want = null; box.close(); const e = view.querySelector('.bn.sel'); if (e) e.focus({ preventScroll: true }); if (put && !still.matches) { const s = view.querySelector('.bn.sel'); if (s) s.classList.add('new'); } }, still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -612,6 +660,11 @@ function wider(l, i, q) {
 }
 
 // how far the picture opens drawer k: as far as the real one goes (units.js knows how far that is)
+// one height for several bins. -> [what they have now, in units: null if it differs, in mm, set(units; 0: as low as each can be)]
+function together(k, is) {
+  const l = listOf(k), dr = room(k), high = is.map(i => T.look(l[i], dr, style()).high), u = is.map((i, j) => l[i][7] || Math.max(1, Math.ceil((high[j] - 4.4) / 7 - 0.01)));
+  return [u.every(x => x === u[0]) ? u[0] : null, high.every(x => Math.abs(x - high[0]) < 0.5) ? high[0] : null, v => keep(k, l.map((q, i) => { if (!is.includes(i)) return q; const o = q.slice(); o[7] = v; if (!v) o[6] = q[6].filter(x => x[0] !== 'rise'); return T.fitted(T.bin(o), dr, style()); }), {}, 'high' + is.join()), is.every(i => !l[i][7])];
+}
 const far = (k = V('num_drawers') - 1) => { const d = !only() && G.drawers()[k]; return d ? Math.ceil(Render.U.opens(G.paramValues(), d)) : 0; };
-const api = window.BinsUI = { seen: null, ask: ask1, home: atHome, choose(k, i) { at = k; was = UI.picked; sel = i; show(); }, get sel() { return sel; }, tools: { remove, ...Object.fromEntries(['Turn', 'Copy'].map(n => [n.toLowerCase(), () => TOOLS.find(x => x[0] === n)[2]()])) }, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
+const api = window.BinsUI = { seen: null, ask: ask1, home: atHome, choose(k, i, is) { at = k; was = UI.picked; sel = i; also = is ? is.slice() : []; show(); }, get sel() { return sel; }, get also() { return some().slice(); }, word, heights: together, tools: { remove, ...Object.fromEntries(['Turn', 'Copy'].map(n => [n.toLowerCase(), () => TOOLS.find(x => x[0] === n)[2]()])) }, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
 }

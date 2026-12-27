@@ -87,7 +87,7 @@ function forPicture(s) {
 }
 
 // ---------------------------------------------------------------- the line round what is selected
-const fits = (m, s) => { const [unit, d, , b] = m.userData.id.split(' '), k = Number(d); if (!s || s.type === 'project') return false; if (s.type === 'cab') return true; if (isOwn(s.id)) return s.type === 'bin' && Number(b) === s.i; if (!BODY.test(unit)) return false; return s.type === 'drawer' ? (s.ks || [s.k]).includes(k) : unit === 'bin' && k === s.k && Number(b) === s.i; };
+const fits = (m, s) => { const [unit, d, , b] = m.userData.id.split(' '), k = Number(d); if (!s || s.type === 'project') return false; if (s.type === 'cab') return true; const mine = b => (s.is || [s.i]).includes(Number(b)); if (isOwn(s.id)) return s.type === 'bin' && mine(b); if (!BODY.test(unit)) return false; return s.type === 'drawer' ? (s.ks || [s.k]).includes(k) : unit === 'bin' && k === s.k && mine(b); };
 let marked = 0, hinted = 0;
 // the squares of a drawer's floor are holes: a sheet that only the mask sees closes them, so the line goes round the drawer and not round every hole
 const sheets = [0, 1].map(i => { const m = new T.Mesh(new T.PlaneGeometry(1, 1)); m.rotation.x = -Math.PI / 2; m.layers.set(i + 1); m.visible = false; scene.add(m); return m; });
@@ -128,7 +128,7 @@ const measure = (ks, i) => { const b = new T.Box3(), one = new T.Box3(); model.u
 function target(s) {
   if (s.type === 'box') return s.t;
   if (s.type === 'drawer' || s.type === 'bin') {
-    const b = s.type === 'bin' ? measure([s.k], s.i) : measure(s.ks || [s.k]); if (b) { if (s.type === 'bin') { const c = isOwn(s.id) ? null : measure([s.k]), z = c ? c.getSize(new T.Vector3()).length() * 0.5 : 150, t = b.getSize(new T.Vector3()).length(); return { b, up: 0.98, fill: 0.7 * Math.min(1, t / Math.max(t, z)) }; } return { b, up: 0.78, fill: 0.7 }; } return null;      // (not in the picture yet)
+    const some = s.type === 'bin' && s.is && !isOwn(s.id), b = s.type === 'bin' && !some ? measure([s.k], s.i) : measure(s.ks || [s.k]); if (b) { if (s.type === 'bin' && !some) { const c = isOwn(s.id) ? null : measure([s.k]), z = c ? c.getSize(new T.Vector3()).length() * 0.5 : 150, t = b.getSize(new T.Vector3()).length(); return { b, up: 0.98, fill: 0.7 * Math.min(1, t / Math.max(t, z)) }; } return { b, up: 0.78, fill: 0.7 }; } return null;      // (not in the picture yet)
   }
   const [lo, hi] = boxOf(s.type === 'project' || !spot.has(s.id) ? [...spot.keys()] : [s.id]), b = new T.Box3().setFromPoints([world(lo), world(hi)]); if (s.type === 'cab' && s.inside) b.max.z += 90; if (s.type === 'cab' && !Workspace.wide && s.id === Project.now.active && !isOwn(s.id) && !waiting) { const o = measure(G.drawers().map((_, k) => k)); if (o) b.union(o); } return { b, up: isOwn(s.id) ? 0.8 : 0.41, fill: 0.84 };
 }

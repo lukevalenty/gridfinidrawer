@@ -231,14 +231,14 @@ function say(p, v) {                  // a value in words
 }
 function fieldHTML(p) {
   const id = 'p-' + p.name, v = value(p.name), { label, help, opts } = Labels.of(p), rg = Labels.range(p);
-  const note = help ? `<div class="note">${esc(help)}</div>` : '', code = p.name === label ? '' : `<code>${esc(p.name)}</code>`;
-  if (opts.fixed) return `<div class="lab"><span>${esc(label)}</span>${code}</div>${note}<b>${esc(opts.fixed(v))}</b>`;
-  if (opts.link) return `<div class="lab"><span>${esc(label)}</span>${code}</div>${note}<button type="button" class="golink" data-tab="${opts.link}"${opts.at ? ` data-at="${opts.at}"` : ''}>Set it under ${opts.link}</button>`;
+  const note = help ? `<div class="note">${esc(help)}</div>` : '';
+  if (opts.fixed) return `<div class="lab"><span>${esc(label)}</span></div>${note}<b>${esc(opts.fixed(v))}</b>`;
+  if (opts.link) return `<div class="lab"><span>${esc(label)}</span></div>${note}<button type="button" class="golink" data-tab="${opts.link}"${opts.at ? ` data-at="${opts.at}"` : ''}>Set it under ${opts.link}</button>`;
   const back = `<button type="button" class="back" id="${id}-back"></button>`;
-  const head = `<label for="${id}"><span>${esc(label)}</span>${code}</label>${note}`;
+  const head = `<label for="${id}"><span>${esc(label)}</span></label>${note}`;
   const lim = rg ? ` min="${rg[0]}" max="${rg[1]}"` : '';
   if (p.kind === 'bool')
-    return `<label class="bool"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}><span><span class="t">${esc(label)}</span>${note}</span>${code}</label>${back}`;
+    return `<label class="bool"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}><span><span class="t">${esc(label)}</span>${note}</span></label>${back}`;
   if (p.kind === 'select')
     return head + `<select id="${id}">${p.options.map(o => `<option value="${esc(o.value)}" ${o.value === v ? 'selected' : ''}>${esc(say(p, o.value))}</option>`).join('')}</select>` + back;
   const auto = isAuto(p) ? `<label class="auto"><input type="checkbox" id="${id}-a" ${v === 0 ? 'checked' : ''}> Automatic</label>` : '';
@@ -256,7 +256,7 @@ function fieldHTML(p) {
 function renderList(p) {
   const el = $('p-' + p.name);
   if (!el) return;
-  el.innerHTML = value(p.name).map((x, i) => `<input type="number" id="p-${p.name}-${i}" value="${esc(x)}" step="any" aria-label="${esc(p.name)} value ${i + 1}">`).join('');
+  el.innerHTML = value(p.name).map((x, i) => `<input type="number" id="p-${p.name}-${i}" value="${esc(x)}" step="any" aria-label="${esc(Labels.of(p).label)}, ${i + 1}">`).join('');
   value(p.name).forEach((_, i) => $(`p-${p.name}-${i}`).addEventListener('change', e => {
     const a = [...value(p.name)];
     a[i] = e.target.value === '' ? NaN : Number(e.target.value);

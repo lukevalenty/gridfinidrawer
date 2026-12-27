@@ -495,7 +495,7 @@ function settings(L) {
   }
   $('comps').hidden = b !== 'dividers';
   if (b === 'dividers') {
-    const z = Bottoms.shape(layoutNow(), W, D); [[z.nx, W], [z.ny, D]].forEach(([m, len], a) => counts[a](String(m), m > 1 ? 'parts' : 'part', m < 2 ? 'One is the least' : '', m >= Bottoms.most(len) ? 'No room for more' : ''));
+    const z = Bottoms.shape(layoutNow(), W, D); [[z.nx, W], [z.ny, D]].forEach(([m, len], a) => counts[a](String(m), a ? 'deep' : 'across', m < 2 ? 'One is the least' : '', m >= Bottoms.most(len) ? 'No room for more' : ''));
     edit(); $('comprooms').textContent = `${z.rooms} ${z.rooms === 1 ? 'compartment' : 'compartments'}. Sizes in mm.${scope < 0 && new Set(look.map(k => JSON.stringify(L[k].layout))).size > 1 ? ' Your drawers have different compartments: a change here makes them all like this one.' : ''}`;
   }
   // slides
@@ -541,7 +541,7 @@ function settings(L) {
   $('pullsay').textContent = own.length ? pull ? '' : 'Mixed' : flat.length ? 'All thin drawers' : '';
   // height
   const tall = new Set(ks.map(k => L[k].v)), h0 = L[ks[0]], less = onward(L, ks, -1), more = onward(L, ks, 1), mm = `${Math.round(Drawers.mm(h0))} mm`;
-  setHeight(tall.size > 1 ? 'Mixed' : h0.type === 'bins' ? String(h0.u) : h0.low ? String(h0.low) : h0.type === 'slim' ? 'Slim' : 'Thin', tall.size > 1 ? '' : mm, less.no && less, more.no && more); $('heightsay').textContent = 'Steps of 7 mm'; front();
+  setHeight(tall.size > 1 ? 'Mixed' : h0.type === 'bins' ? String(h0.u) : h0.low ? String(h0.low) : h0.type === 'slim' ? 'Slim' : 'Thin', tall.size > 1 ? '' : mm, less.no && less, more.no && more); $('heightsay').textContent = ks.every(k => L[k].type === 'bins' || L[k].low) ? 'Steps of 7 mm' : ''; front();
   strain(L); Experimental.drawers(L, look, ks);
 }
 // ---- the color of the fronts: the ones in use already are one tap away, all others behind the button
