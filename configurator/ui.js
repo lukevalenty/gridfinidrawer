@@ -510,15 +510,15 @@ function settings(L) {
     `Simple, no sliders: fewer parts and faster to print. It opens ${V('grid_depth') <= 2 ? 'a bit more than half' : 'about two thirds'} of the way, so things at the back are harder to reach. Best for light things.`;
   const pads = look.some(k => L[k].low && L[k].slides === 'simple'), higher = look.some(k => L[k].type === 'bins' && L[k].slides === 'simple');
   $('stopbox').hidden = !pads && !higher; $('stop').checked = !!V('simple_stop');
-  $('stopnote').textContent = `Recommended. To take it out, squeeze the pads on its two sides and pull.${pads ? ' Print the cabinet walls with the same choice.' : ''}`;
-  $('thinstopbox').querySelector('.t').firstChild.data = $('stopbox').hidden ? 'Stops before it falls out' : 'Thin drawers stop before they fall out';
+  $('stopnote').textContent = `To take it out, squeeze the pads on its two sides and pull.${pads ? ' Print the cabinet walls with the same choice.' : ''}`;
+  $('thinstopbox').querySelector('.t').firstChild.data = $('stopbox').hidden ? 'Stop before it falls out (recommended)' : 'Thin drawers: stop before it falls out (recommended)';
   // what is not test-printed yet, for the drawers that can have it (one setting for all of them)
   const thins = ks.filter(k => L[k].type === 'thin'), tick = (id, show, name, no, text) => { $(id + 'box').hidden = !show; $(id).disabled = !!no; $(id).checked = !no && !!V(name); $(id + 'note').textContent = no || text; };
   tick('keys', thins.some(k => L[k].lane === 'pencils'), 'one_layer_keys', V('one_layer_groove') !== 'round' ? 'Only in round grooves. You have ridges, under All settings.' : '',
     `Push a flap up from below, and that pencil rises.${thins.some(k => L[k].lane !== 'pencils') ? ' Only pencil drawers get them.' : ''}`);
   const thinSimple = L.filter(d => d.type === 'thin' && d.slides === 'simple' && !d.low), stopped = thinSimple[0] && ['pencils', 'pens', 'thin_markers', 'markers'].filter(v => thinSimple.some(d => d.lane === v)).map(v => [false, true].map(stop => Drawers.lanes({ ...thinSimple.find(d => d.lane === v), stop }, V('grid_width'))));
   tick('thinstop', thins.some(k => L[k].slides === 'simple' && !L[k].low), 'one_layer_stop', '',
-    `To take it out, squeeze the pads on its two sides and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `Still ${x[0]} lanes` : `${x[1]} lanes instead of ${x[0]}`).join(', ')}.` : ''} Print the cabinet walls with the same choice.`);
+    `To take it out, squeeze the pads on its two sides and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `${x[1]} lanes, as many as without it` : `${x[1]} lanes, ${x[0]} without it`).join('; ')}.` : ''} Print the cabinet walls with the same choice.`);
   const fives = look.filter(k => L[k].type === 'bins' && !L[k].made);
   tick('firm', fives.length, 'firm_corners', '', 'Tighter upper corners, and no side can go on the wrong way. These parts do not mix with ones printed without it.');
   // how a simple drawer is made. Shown as soon as the model has the setting
