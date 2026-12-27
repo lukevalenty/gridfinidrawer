@@ -110,10 +110,11 @@ vec2 ring(float d){ vec2 b = vec2(0.); for (int i = 0; i < 16; i++) { float a = 
 void main(){ vec2 c = texture2D(m, v).rg, a = max(ring(1.), ring(1.9)), b = max(ring(3.), ring(4.3));
   float inn = a.r * (1. - c.r), out1 = b.r * (1. - max(a.r, c.r)), h = max(a.g, 0.) * (1. - c.g) * (1. - max(inn, out1)) * (1. - c.r), h2 = ring(3.).g * (1. - max(a.g, c.g)) * (1. - max(inn, out1)) * (1. - c.r);
   vec4 o = vec4(vec3(1.) * inn, inn) + vec4(line * out1, out1); o += vec4(vec3(1.) * h, h) * .95 + vec4(line * h2, h2) * .75; gl_FragColor = o; }` });
-function paint() {
+function paint() { paint1(); if (window.Grips) Grips.place(); }
+function paint1() {
   renderer.render(scene, camera); if (!on || G.no3d || !(marked || hinted)) return;
   const size = renderer.getDrawingBufferSize(new T.Vector2()); if (!mask || mask.width !== size.x || mask.height !== size.y) { if (mask) mask.dispose(); mask = new T.WebGLRenderTarget(size.x, size.y, { samples: 4 }); }
-  const auto = renderer.autoClear, layers = camera.layers.mask, hidden = scene.children.filter(o => o.isMesh && o.visible && !sheets.includes(o)); for (const o of hidden) o.visible = false;
+  const auto = renderer.autoClear, layers = camera.layers.mask, hidden = scene.children.filter(o => (o.isMesh || o.userData.light) && o.visible && !sheets.includes(o)); for (const o of hidden) o.visible = false;
   renderer.setRenderTarget(mask); renderer.autoClear = false; renderer.clear(); camera.layers.set(0); scene.overrideMaterial = ALL; renderer.render(scene, camera);
   if (marked) { camera.layers.set(1); scene.overrideMaterial = ONE; renderer.render(scene, camera); } if (hinted) { camera.layers.set(2); scene.overrideMaterial = TWO; renderer.render(scene, camera); }
   scene.overrideMaterial = null; camera.layers.mask = layers; for (const o of hidden) o.visible = true; renderer.setRenderTarget(null);
@@ -152,7 +153,7 @@ function look(how = {}) {
   const a = camera.position.clone().sub(controls.target), from = { target: controls.target.clone(), s: new T.Spherical().setFromVector3(a.length() > 1 ? a : g.dir) }, to = { target: g.target.clone(), s: new T.Spherical().setFromVector3(g.dir.clone().multiplyScalar(g.d)) };
   const put = e => { const s = new T.Spherical(from.s.radius + (to.s.radius - from.s.radius) * e, from.s.phi + (to.s.phi - from.s.phi) * e, from.s.theta + (to.s.theta - from.s.theta) * e); controls.target.lerpVectors(from.target, to.target, e); camera.position.setFromSpherical(s).add(controls.target); controls.update(); G.draw(); };
   if (how.now || still.matches || document.hidden) { tween = null; put(1); return; }
-  const t0 = performance.now(), me = tween = { from, to }, f = t => { if (tween !== me) return; const x = Math.min(1, Math.max(0, (t - t0) / 380)); put(x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2); if (x < 1) requestAnimationFrame(f); else tween = null; }; f(t0);
+  const t0 = performance.now(), me = tween = { from, to }, f = t => { if (tween !== me) return; const x = Math.min(1, Math.max(0, (t - t0) / 380)); put(x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2); if (x < 1) requestAnimationFrame(f); else { tween = null; G.draw(); } }; f(t0);
 }
 let size = ''; new ResizeObserver(() => { const s = [canvas.clientWidth, canvas.clientHeight].join(); if (s === size) return; const first = !size; size = s; if (on) requestAnimationFrame(() => { if (!turned || first) look({ now: true, reset: true }); else G.draw(); }); }).observe(document.getElementById('stage'));
 
@@ -193,5 +194,6 @@ function turn(v) {
 }
 const offer2 = () => { places = null; for (const o of boxes.children.slice()) boxes.remove(o); };
 { const s = G.on.shown; G.on.shown = () => { shown(); s(); }; }
-window.Stage = { press, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
+// meshes(s): the pieces of the picture that are this thing; forget: the next picture comes without gliding (the hand has moved the pieces there: grips.js); moving: the camera is on its way
+window.Stage = { meshes: s => V3.meshes.filter(m => fits(m, s)), follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, get moving() { return !!tween; }, press, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
 }

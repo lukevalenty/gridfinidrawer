@@ -146,12 +146,20 @@ function typedSize(p, name, least, t) {
   const r = read(t); if (!r) return 'Type a number of squares, for example 4.'; const slim = Drawers.thin(G.drawers()), N = Drawers.NEEDS, wide = p === 'grid_width', lo = slim ? Math.max(least, wide ? N.width : N.depth) : least, hi = slim && wide ? N.most : 8;
   const want = Math.round(r.n || r.mm / 42); let v = Math.max(lo, Math.min(hi, want)); while (v > lo && !G.fits(G.ifSet({ [p]: v }))) v--; const said = v === want ? '' : `${name}: ${v} is the ${v > want ? 'smallest' : 'largest'} here.`;
   if (v === V(p)) return said; if (said) did(() => G.setMany({ [p]: v }), said); else G.setMany({ [p]: v }); return ''; }
+// the smallest size, and why it goes no smaller or no larger than v ('': it does). -> [least, less, more]
+function sizeWhy(g, i, v) {
+  const slim = Drawers.thin(G.drawers()), low = G.drawers().some(d => d.type === 'thin' && !d.low) ? 'thin' : 'low simple', N = Drawers.NEEDS;
+  const least = slim ? i ? N.depth : N.width : g.least, less = slim && v <= least && least > g.least ? `${g.name}: ${least} is the smallest with ${low} drawers.` : v <= g.least ? `${g.name}: ${g.least} is the smallest${g.least > 1 ? ', because the drawer slides need the room' : ''}.` : '';
+  const more = slim && !i && v >= N.most ? `Width: ${N.most} is the largest with ${low} drawers.` : v >= 8 ? `${g.name}: 8 is the largest.` : !G.fits(G.ifSet({ [g.p]: v + 1 })) ? `${v} squares is as ${g.word} as the ${printer()} can print.` : '';
+  return [least, less, more];
+}
+// the same for the hand that pulls a side of the cabinet in the picture (grips.js): from the smallest to the largest, with the reasons
+function sizeEnds(p) { const i = grid.findIndex(g => g.p === p), g = grid[i]; let lo = V(p), hi = lo; while (!sizeWhy(g, i, lo)[1]) lo--; while (!sizeWhy(g, i, hi)[2]) hi++; return { lo, hi, least: sizeWhy(g, i, lo)[1], most: sizeWhy(g, i, hi)[2] }; }
+const sizeTo = (p, v) => { const g = grid.find(g => g.p === p), no = typedSize(p, g.name, g.least, String(v)); if (no) tell(no); };
 function size() {
   const c = G.closedSize(), why = [];
-  const slim = Drawers.thin(G.drawers()), low = G.drawers().some(d => d.type === 'thin' && !d.low) ? 'thin' : 'low simple', N = Drawers.NEEDS;
   grid.forEach((g, i) => {
-    const v = V(g.p), least = slim ? i ? N.depth : N.width : g.least, less = slim && v <= least && least > g.least ? `${g.name}: ${least} is the smallest with ${low} drawers.` : v <= g.least ? `${g.name}: ${g.least} is the smallest${g.least > 1 ? ', because the drawer slides need the room' : ''}.` : '';
-    const more = slim && !i && v >= N.most ? `Width: ${N.most} is the largest with ${low} drawers.` : v >= 8 ? `${g.name}: 8 is the largest.` : !G.fits(G.ifSet({ [g.p]: v + 1 })) ? `${v} squares is as ${g.word} as the ${printer()} can print.` : '';
+    const v = V(g.p), [least, less, more] = sizeWhy(g, i, v);
     g.set(String(v), v > 1 ? 'squares' : 'square', less, more); $(i ? 'mm-d' : 'mm-w').textContent = `${Math.round(c[i])} mm outside`; if (less && least > 1) why.push(less); if (more) why.push(more);
   });
   if (V('grid_depth') < 3 && V('grid_width') > 4) why.push('Wide and shallow: push it shut in the middle.');
@@ -826,7 +834,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { sizeEnds, sizeTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }
