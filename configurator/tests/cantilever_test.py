@@ -7,7 +7,7 @@ cantilever_known.json: the ones somebody has looked at, with the reason they are
 """
 import hashlib,json,os,re,shutil,subprocess,sys,tempfile,zipfile
 from concurrent.futures import Future,ThreadPoolExecutor
-HERE=os.path.dirname(os.path.abspath(__file__)); MODEL=os.environ.get('MODEL',os.path.abspath(HERE+'/../../model/gridfinidrawer.scad')); BINS=os.path.dirname(MODEL)+'/gridfinity_bins.scad'
+HERE=os.path.dirname(os.path.abspath(__file__)); MODEL=os.path.abspath(HERE+'/../../model/gridfinidrawer.scad'); BINS=os.path.dirname(MODEL)+'/gridfinity_bins.scad'
 OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad'); APP=os.environ.get('BAMBU','/Applications/BambuStudio.app/Contents/MacOS/BambuStudio'); T=tempfile.mkdtemp(prefix='gfd-cant-'); KEEP=os.environ.get('KEEP')
 KNOWN=json.load(open(HERE+'/cantilever_known.json'))
 def cantilevers(f,plate=1):

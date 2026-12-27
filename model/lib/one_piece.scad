@@ -145,7 +145,8 @@ module op_floor() {
     }
     if (!op_one()) {      // the front edge: the roof over the hooks' slots, and the ledge the blocks are rooted in. (The bins start behind it: op_sy)
         h = op_bh() + 0.2; r = op_hh() + xd_air + 0.8; y = bt_grid() ? xc_deep + 0.8 : xd_band;
-        translate([0, 0, z0]) cube([gw, y, r]); hull() { translate([0, 0, z0]) cube([gw, 2.2, h]); translate([0, 0, z0]) cube([gw, min(y, 2.2 + h - r), r]); }
+        t = bt_grid() ? max(0, y + z0 + r - (op_gy() + floor_t - xd_sink + 0.3)) : 0;      // (over a thin floor the roof's back corner is beveled a little, along the slope of the bins' feet)
+        hull() { translate([0, 0, z0]) cube([gw, y, r - t]); translate([0, 0, z0]) cube([gw, y - t, r]); } hull() { translate([0, 0, z0]) cube([gw, 2.2, h]); translate([0, 0, z0]) cube([gw, min(y, 2.2 + h - r), r]); }
         if (bt_grid() && op_bz() - z0 > 0.7) translate([0, 0, z0]) cube([gw, op_fb, op_bz() - z0]);
     }
 }
