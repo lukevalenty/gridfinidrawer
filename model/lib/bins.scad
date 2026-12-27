@@ -326,6 +326,7 @@ module bn_light(w, d, L) intersection() {
         for (c = L[1]) if (c[0] == "cell" && c[2] < 0) polygon(bn_rect([c[1][0] - 2, c[1][1], c[1][2] + 2, c[1][3]], 0.1));
         for (q = L[3]) if (q[5] != "" && q[2] < 0.5) translate([q[0], q[1]]) square([min(q[3], 5 * len(q[5]) + 4), q[4] + 1.6], center = true);
         for (a = L[2]) if (a[0] == "shelf") let (e = a[5] - (a[6] - bn_ledge_t + 0.3) + 0.8) if (e > 0.8) polygon(bn_rect([a[1] - 1.4, a[4] > 0 ? a[3] - 1 : a[3] - e, a[2] + 1.4, a[4] > 0 ? a[3] + e : a[3] + 1], 0.1));
+        for (a = L[2]) if (a[0] == "bar") polygon(bn_rect([a[1] - 0.6, a[3] - a[4] - 1.8, a[2] + 0.6, a[3] + a[4] + 1.8], 0.1));
         for (a = L[2]) if (a[0] == "cradle") translate([a[1] - 0.6, a[3] - a[4] / 2 - 0.6]) square([a[2] - a[1] + 1.2, a[4] + 1.2]); else if (a[0] == "tip") translate([a[1] - 0.6, min(a[3], a[5]) - 0.6]) square([a[2] - a[1] + 1.2, abs(a[5] - a[3]) + 1.2]); else if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
 
 // ---- the drawers' click-in labels on a bin's ledge: same plates, same fit (lib/labels.scad has to be there). The label slides in from behind, before the things or the next bin are in its way.
