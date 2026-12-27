@@ -64,10 +64,12 @@ const CAME = 'gfd-stand-v1', MADE = 'gfd-stand-made-v1', read = k => { try { ret
 const ids = () => [...new Set(StepPlan.state.S.all.flatMap(s => s.full.map(e => e.id)))].sort(), pairs = l => { const m = new Map(); for (const e of l) if (e.qty > 0) m.set(e.id, (m.get(e.id) || 0) + e.qty); return [...m]; };
 // every plate that was printed or is printing, with all that is on it (f: and with the places of its good parts, for the way back)
 const record = f => Printed.now.plates.filter(x => ['started', 'printed', 'failed'].includes(x.state)).map(x => { const q = R.me.plates[x.id]; return f(x, q || { no: 0, title: x.title, parts: x.parts }, x.state === 'started', Math.round((x.started || x.ended || 0) / 60000)); });
+// (y, in the link: where the cabinets of earlier codes for this project stand now. A phone that still has taps for one of those finds their places by it)
+const moved = (cabs, c) => Object.fromEntries(Object.entries(read(MADE)).filter(([k, l]) => k !== c && l.some(x => cabs.includes(x))).slice(-5).map(([k, l]) => [k, l.map(x => cabs.indexOf(x))]));
 async function link(open, back) {
   const I = ids(), at1 = new Map(I.map((x, i) => [x, i])), Q = K.printers(), pr = x => Math.max(0, Q.findIndex(p => p.id === x)), parts = l => pairs(l).filter(e => at1.has(e[0])).map(([e, n]) => [at1.get(e), n]), T0 = Math.min(now(), ...R.day.plates.map(p => p.start)), mine1 = came()[Project.now.id], cabs = cabsNow(), c = mine1 ? mine1.c : K.hash(cabs.join()).slice(0, 5);
   if (!mine1) { const m = read(MADE); delete m[c]; m[c] = cabs; gfd.store(MADE, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-30)))); }
-  const o = { v: 1, j: mine1 ? mine1.j : Project.now.id, c, i: K.hash(I.join()).slice(0, 6), o: pr(open), r: K.rows().map(r => [r.bed, r.name, r.n, r.places, (r.units || []).slice(0, r.n).map(u => ({ ...u }))]), x: Q.map((p, i) => p.off ? i : -1).filter(i => i >= 0), w: R.me.when, g: R.me.goal, t: T0,
+  const y = mine1 ? {} : moved(cabs, c), o = { v: 1, j: mine1 ? mine1.j : Project.now.id, c, ...(Object.keys(y).length ? { y } : {}), i: K.hash(I.join()).slice(0, 6), o: pr(open), r: K.rows().map(r => [r.bed, r.name, r.n, r.places, (r.units || []).slice(0, r.n).map(u => ({ ...u }))]), x: Q.map((p, i) => p.off ? i : -1).filter(i => i >= 0), w: R.me.when, g: R.me.goal, t: T0,
     p: R.day.plates.filter(p => p.state !== 'started').map(p => [p.no, pr(p.printer), p.start - T0, parts(p.parts)]),
     d: record((x, q, run, t) => [q.no, pr(x.printer), run ? 1 : 0, t, parts(q.parts), q.title, ...(x.state === 'failed' || q.sum ? [parts(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))), ...(q.sum ? [q.sum] : [])] : [])]) };
   if (back) { const S = StepPlan.state.S.all, where = e => { const s = S.find(s => s.full.some(y => y.id === e.id) && String(s.place) === e.cab && (e.drawer < 0 || s.k === e.drawer)) || S.find(s => s.full.some(y => y.id === e.id)); return s ? R.nameOfStep(s) : ''; };
@@ -93,6 +95,17 @@ function show(at1) {
 }
 function open(pr) { if (pr) id = pr; over = null; asking = false; busy = ''; shown = ''; if (!box.open) box.showModal(); draw(); top(); }
 // ---------------------------------------------------------------- opened with such a link
+// what was tapped on this phone in the copy k of a project, and did not come from the computer. As the way back has it, with the number of the cabinet in its project
+function tapped(k) {
+  const r = Printed.all.find(r => r.projects.includes(k)), p = Project.now.id === k ? Project.now : (Project.list().find(x => x.id === k) || {}).p; if (!r || !p) return []; const cabs = [...p.cols.flat(), ...(p.own || [])];
+  return r.plates.filter(x => ['started', 'printed', 'failed'].includes(x.state) && R.me.plates[x.id] && R.me.plates[x.id].no && R.me.plates[x.id].came !== x.state).map(x => { const q = R.me.plates[x.id]; return { no: q.no, title: q.title, sum: q.sum, printer: x.printer, bed: q.bed, run: x.state === 'started', t: x.started && x.state === 'started' ? x.started : x.ended || 0, parts: pairs(q.parts).map(([id, qty]) => ({ id, qty })), bad: pairs(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))).map(([id, qty]) => ({ id, qty })),
+    places: x.parts.map(e => { const [cab, no] = String(e.cab || '').split('#'), i = p.items.find(i => i.id === cab); return { id: e.id, qty: e.qty - (e.failed || 0), at: cabs.indexOf(cab), copy: no || '1', drawer: e.drawer, name: e.name, where: i ? i.name || `Cabinet ${i.no}` : '' }; }).filter(e => e.qty > 0) }; });
+}
+const misfit = (c, l, t) => { const u = make('ul', 'st-rest'); for (const e of l) u.append(make('li', '', `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.where ? `, ${e.where}` : ''} (plate ${e.no})`)); c.append(h('', t), u); };
+// the steps are there, and they are those of the project on the screen: for a moment after another one is opened they are not
+const fresh = () => { const S = StepPlan.state.S, l = cabsNow(); return !!(S && S.made && S.check && (!S.all.length || S.all.some(s => l.includes(String(s.place).split('#')[0])))); };
+// the print view for the project that was just opened. (It is told when somebody comes to it, not when it is there already)
+const plan = () => { const there = UI.tab === 'Print'; UI.show('Print'); if (there) K.work(); };
 const until = async f => { for (let i = 0; i < 1200; i++) { if (f()) return true; await new Promise(r => setTimeout(r, 250)); } return false; };
 function waiting(t) { asking = true; if (!box.open) box.showModal(); who.replaceChildren(); draw1([Object.assign(make('h2', 'st-all', t), { id: 'st-name' })]); }
 async function arrive() {
@@ -101,24 +114,32 @@ async function arrive() {
   let set; try { set = await LinkModel.open(() => Arrange.decode(l)); } catch (_) { set = null; } if (!o || !set) { fail1('This code cannot be opened. Make a new one on the computer.'); return; }
   // its own project is opened, a copy only on another device
   const has = x => Project.now.id === x || Project.list().some(k => k.id === x), go = x => { if (Project.now.id !== x) Project.open(Project.list().find(k => k.id === x).p); }, m = came(), home = has(o.j), old = Object.keys(m).find(k => m[k].j === o.j && m[k].l === l && has(k));
-  if (home) go(o.j); else if (old) { go(old); m[old].c = o.c; gfd.store(CAME, JSON.stringify(m)); } else { Project.openSet(set); m[Project.now.id] = { j: o.j, l, c: o.c }; gfd.store(CAME, JSON.stringify(m)); }
+  // older copies on this phone, with taps that the computer may not have: they go along if it is known where their cabinets are now. If not, this person can send them first
+  const late = home ? [] : Object.keys(m).filter(k => k !== old && m[k].j === o.j && !m[k].moved && has(k)).map(k => ({ k, l: tapped(k), y: m[k].c === o.c ? true : (o.y || {})[m[k].c] })).filter(x => x.l.length);
+  for (const x of late.filter(x => !x.y)) { go(x.k); plan(); if (!await until(() => R.on && fresh() && R.day && R.day.final)) continue;
+    await new Promise(r => { asking = true; const note = h('', ''); note.setAttribute('role', 'status'); draw1([Object.assign(make('h2', 'st-all', 'The computer may not know yet what you tapped here'), { id: 'st-name' }), h('', `${many(x.l.length, 'plate')} on this phone: ${list(x.l.map(q => String(q.no)))}. Send that first, then make a new code on the computer.`), note], [big('primary', 'Send it to the computer', async () => { await send(); note.textContent = busy; }, 'send'), big('', 'Go on without it', r, 'on')]); }); busy = ''; waiting('Getting your plan…'); }
+  if (home) go(o.j); else if (old) { go(old); m[old].c = o.c; delete m[old].moved; gfd.store(CAME, JSON.stringify(m)); } else { Project.openSet(set); m[Project.now.id] = { j: o.j, l, c: o.c }; gfd.store(CAME, JSON.stringify(m)); }
   // the printers: those of the computer. Somebody who has others here is asked
   const sig = r => JSON.stringify(r.map(x => [x.bed, x.name, x.n, x.places, Array.from({ length: x.n }, (_, i) => ((x.units || [])[i] || {}).name || '')])), rows = o.r.map(([bed, name, n, places, units], i) => ({ id: i + 1, bed, name, n, places, units })), had = K.rows();
   let use = home || !had.length || sig(had) === sig(rows); const same = had.length > 0 && use;
   if (!use) use = await new Promise(r => { draw1([Object.assign(make('h2', 'st-all', 'This phone knows other printers'), { id: 'st-name' }), h('', `The plan is for ${list(o.r.map(x => x[2] > 1 ? `${x[2]} × ${x[1]}` : (x[4][0] || {}).name || x[1]))}. Use them here from now on?`)], [big('primary', 'Yes, use them', () => r(true), 'yes'), big('', 'No, go back', () => r(false), 'no')]); });
   if (!use) { box.close(); return; } waiting('Getting your plan…');
   if (!same) { K.me.rows = rows; Object.assign(R.me, { when: P.clean(o.w), goal: o.g }); }
-  UI.show('Print'); if (!same) K.rowsChanged(); if (!await until(() => R.on && StepPlan.state.S && StepPlan.state.S.made && StepPlan.state.S.check && (R.day || !StepPlan.state.S.order.length))) { fail1('That took too long. Try the code once more.'); return; }
+  plan(); if (!same) K.rowsChanged(); if (!await until(() => R.on && fresh() && (R.day || !StepPlan.state.S.order.length))) { fail1('That took too long. Try the code once more.'); return; }
   const Q = K.printers(), who1 = p => ({ printer: (Q[p] || Q[0]).id, bed: (Q[p] || Q[0]).bed }), qty = l => l.map(([i, n]) => ({ id: i, qty: n }));
   if (home) {
     const cabs = read(MADE)[o.c] || cabsNow(), res = R.takeBack((o.b || []).map(q => ({ no: q.no, title: q.title, ...who1(q.pr), run: q.run, t: q.t * 60000, sum: q.sum, parts: qty(q.parts), bad: qty(q.bad), places: q.places.map(([i, n, c, k, drawer, name, where]) => ({ id: i, qty: n, cab: `${cabs[c] || ''}#${k}`, drawer, name, where })) })));
     await until(() => R.day && R.day.final); id = (Q[o.o] || Q[0]).id; if (touch) { open(id); return; } box.close(); R.say(res.n ? 'What is printed came over from the phone.' : 'Nothing new came from the phone.');
-    if (res.rest.length) R.sheet('From your phone', c => { const u = make('ul', 'st-rest'); for (const e of res.rest) u.append(make('li', '', `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.where ? `, ${e.where}` : ''} (plate ${e.no})`)); c.append(h('', 'The design was changed after the code was made. What is still the same counts as printed. These parts were printed too, but they do not fit the design any more, so they do not count:'), u); }); return;
+    if (res.rest.length) R.sheet('From your phone', c => misfit(c, res.rest, 'The design was changed after the code was made. What is still the same counts as printed. These parts were printed too, but they do not fit the design any more, so they do not count:')); return;
   }
   const I = ids(); if (K.hash(I.join()).slice(0, 6) !== o.i) { fail1('This page is another version than the one on the computer. Reload both and make a new code.'); return; }
   const back = l => (l || []).map(([i, n]) => ({ id: I[i], qty: n })).filter(e => e.id);
   R.takeOver({ plates: o.p.map(([no, p, t, l]) => ({ no, ...who1(p), start: o.t + t, parts: back(l) })), done: o.d.map(([no, p, run, t, l, title, bad, sum]) => ({ no, ...who1(p), run: !!run, t: t * 60000, parts: back(l), title, bad: back(bad), sum })) });
-  await until(() => R.day && R.day.final); id = (Q[o.o] || Q[0]).id; if (touch) open(id); else { box.close(); R.say('This is the plan from your other device.'); }
+  await until(() => R.day && R.day.final); const got = { n: 0, rest: [] }, mine2 = cabsNow();
+  for (const x of late.filter(x => x.y)) { const r = R.takeBack(x.l.map(q => ({ ...q, places: q.places.map(e => ({ ...e, cab: `${mine2[x.y === true ? e.at : x.y[e.at]] || ''}#${e.copy}` })) })), true); got.n += r.n; got.rest.push(...r.rest); const m2 = came(); m2[x.k].moved = 1; gfd.store(CAME, JSON.stringify(m2)); await until(() => R.day && R.day.final); }
+  id = (Q[o.o] || Q[0]).id; if (touch) open(id);
+  if (got.n || got.rest.length) R.sheet('What you tapped before', c => { const t = 'What you tapped on this phone before is in the new plan too. The computer does not know it yet.'; if (got.n) c.append(h('', t)); if (got.rest.length) misfit(c, got.rest, 'These parts were printed, but they do not fit the changed design, so they do not count:'); const note = h('note', ''); note.setAttribute('role', 'status'); if (touch && got.n) c.append(button('primary', 'Send it to the computer', async () => { await send(); note.textContent = busy; }), note); });
+  if (touch) return; else { box.close(); R.say('This is the plan from your other device.'); }
 }
 box.querySelector('.st-x').addEventListener('click', () => box.close()); box.addEventListener('close', () => { shown = ''; over = null; asking = false; });
 // a finger sideways: the next printer. (The picture turns with a finger, so not there)
