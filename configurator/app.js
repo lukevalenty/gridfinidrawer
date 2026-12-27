@@ -334,10 +334,10 @@ function set(name, v, commit) {
   lastSet = [name];
   const ok = sane(defs.params.find(p => p.name === name), v), was = others();
   if (ok === undefined) { syncControls(); return; }        // an empty box: the value from before stays
-  put(name, ok);
+  const own = name === 'handle_style' && value('handle_style_each').some(Boolean); put(name, ok); if (own) put('handle_style_each', []);      // (for all drawers: also for the ones that had another one)
   done(commit ? undefined : 'p-' + name, !commit);
   if (commit) syncControls();
-  tellOthers(was, { [name]: ok });
+  tellOthers(was, { [name]: ok }); if (own) on.also('All drawers have this handle now.', true);
 }
 // several settings at once, as one step for Undo; tag: steps with the same tag soon after each other count as one
 function setMany(o, tag) {
@@ -774,15 +774,23 @@ function example() {
 const hist = [], future = [], hooks = { design() {}, keep() { return null; } };      // keep: one's own design goes into the list before another takes its place (null: nothing to keep)
 // The workspace for large screens adds more of them (project.js, stage.js): at() and step(entry): which cabinet of the project a step belongs to; view(settings): the settings for the picture only;
 // place(box), frame(front), paint(): ground and light, the camera, and drawing, when the cabinet is one of several or something in it is selected
-let cur = null, lastTag = null, lastTime = 0;
+let cur = null, lastTag = null, lastTime = 0, visit = null;
+// two copies of the design that say the same: the order in which its choices were made does not count
+const sorted = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, sorted(x[k])])) : x, alike = (a, b) => a === b || a.length === b.length && JSON.stringify(sorted(JSON.parse(a))) === JSON.stringify(sorted(JSON.parse(b)));
+// everything that is changed until within(null) is one step for Undo, however long it takes: one visit to the picker, with all the colors that were tried there
+const within = name => { visit = name ? `${name} ${Date.now()}` : null; lastTag = null; };
 function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
 // op: {id, before, after}, a change to the list of saved designs
 function save(tag, op) {
   const s = JSON.stringify(state), t = Date.now();
   store(STORE, JSON.stringify(D.write(state)));
   if (cur === null) cur = s;
+  if (!tag && !op) tag = visit;
+  if (!op && s !== cur && alike(s, cur)) cur = s;              // (nothing to take back)
   if (s !== cur || op) {
-    if (op || !(tag && tag === lastTag && t - lastTime < 2000)) { hist.push({ s: cur, op, at: hooks.at && hooks.at() }); if (hist.length > 100) hist.shift(); }
+    const more = !op && tag && tag === lastTag && (tag === visit || t - lastTime < 2000), last = hist[hist.length - 1];
+    if (more && last && !last.op && alike(last.s, s)) { hist.pop(); tag = null; }      // (back to where it began)
+    else if (!more) { hist.push({ s: cur, op, at: hooks.at && hooks.at() }); if (hist.length > 100) hist.shift(); }
     future.length = 0;
     cur = s; lastTag = tag || null; lastTime = t;
   }
@@ -894,7 +902,7 @@ window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).i
    view: { scene, camera, controls, renderer, model, place, frame, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
    also, showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
-  shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
+  shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
   setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;

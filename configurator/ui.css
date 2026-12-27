@@ -130,6 +130,7 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
 #picker{margin:0 0 0 auto;height:100%;max-height:none;width:min(420px,100vw);border-radius:0}
 #picker::backdrop{background:transparent}
 #pk-more{margin-top:8px}
+#picker .dhead h2{flex:1}.sw .dots{flex:none}.sw .dots .dot{width:22px;height:22px}.sw .dots .dot+.dot{margin-left:-11px}
 textarea{font:16px/1.4 ui-monospace,Menlo,monospace;width:100%;background:var(--field);color:var(--ink);border:1px solid var(--rule);border-radius:9px;padding:9px}
 .notice.calm{background:color-mix(in srgb,var(--accent) 9%,var(--panel));border-color:var(--accent-ink)}
 

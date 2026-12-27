@@ -101,13 +101,29 @@ module op_corner_socket() let (x = op_cx[0], t = op_cx[1], z = op_zl() + 0.4, v 
 // ---------------------------------------------------------------- floor
 function op_plate() = max(flat_floor_thickness, max(gw, gd) > 150 ? 3.0 : 2.4);
 function op_top() = op_z0() + op_plate();
-module op_pocket() { r0 = 4; top = floor_t;
+module op_pocket(low) {      // low: how deep under the bins; else open, or down to the closed skin
+    r0 = 4; top = floor_t;
     module lvl(i, z) translate([i, i, z]) linear_extrude(eps) rounded_square([gu - 2 * i, gu - 2 * i], max(0.8, r0 - i));
     hull() { lvl(0, top); lvl(2.15, top - 2.15); } hull() { lvl(2.15, top - 2.15); lvl(2.15, top - 3.95); } hull() { lvl(2.15, top - 3.95); lvl(2.85, top - 4.65); }
-    hull() { lvl(2.85, top - 4.65); lvl(1.3, top - 6.2); }           // under the bins the ribs are thinner
-    hull() { lvl(1.3, top - 6.2); lvl(1.3, covered_drawers || closed_floor ? op_z0() + 0.8 : op_z0() - 1); }
+    if (!is_undef(low)) hull() { lvl(2.85, top - 4.65); lvl(2.85, low); }
+    else { hull() { lvl(2.85, top - 4.65); lvl(1.3, top - 6.2); }           // under the bins the ribs are thinner
+    hull() { lvl(1.3, top - 6.2); lvl(1.3, covered_drawers || closed_floor ? op_z0() + 0.8 : op_z0() - 1); } }
 }
 op_x0 = -dt + op_w - 0.1;
+// The joint with the front. This floor starts higher than other drawers' floors, and the bins stand as low as in those: with a thin floor their feet end where the print bed is. So nothing of
+// the joint can lie under a bin. It stands op_jy further forward than on other floors: a ledge in front of the drawer, in a shallow recess of the front. Its hooks' springs then lie in front of the
+// bins' feet (these start 2.4 behind the squares' edge), and end where a foot spreads to the front
+op_jy = 1.65;                     
+op_fb = 8;                              // where there is room under the bins, the floor is solid this far behind the hooks
+function op_low(z) = floor((z - op_z0()) / 0.2 + 0.01) * 0.2;      // whole layers
+function op_bz() = op_z0() + op_low(bin_bottom_z - xd_sink);
+function op_hh() = min(op_h0, op_low(bin_bottom_z - xd_sink + 2.65));
+op_h0 = 3.2;                            // the hooks' height; under a thin floor a little less
+function op_cap() = min(xd_cap, op_bh());
+function op_bh() = op_low(floor_t - 0.2);                         // the ledge, and the blocks on it
+module op_hooks() translate([0, -op_jy, 0]) xd_floor_face() let ($c = xd_put(xd_c, op_hh(), fl_t - op_hh())) children();
+module op_feet() difference() { children(); if (bt_grid()) translate([0, 2.4, op_bz() - op_dz()]) cube([gw, 10, 40]); }      // the ends of the hooks' springs would stand in the bins' feet
+module op_blocks(p) let ($bh = op_bh()) translate([0, -op_jy, 0]) xd_lugs_face(p);
 module op_floor() {
     z0 = op_z0(); y0 = op_one() ? op_fy() : 0;      // (in one piece the floor runs on into the front)
     if (bt_grid()) difference() {
@@ -119,10 +135,14 @@ module op_floor() {
         if (k != "flat" && k != "dividers") let (a = op_chx + 1.3, n = op_iy()) translate([a, n[0], op_top()]) bl_lanes(i, gw - 2 * a, n[1] - n[0]);
         if (k == "dividers") op_dividers();
     }
-    if (!op_one()) {      // the front edge: roof over the hooks' slots, and the ledge the blocks are rooted in
-        translate([0, 0, z0]) cube([gw, xd_band, op_fh]);
-        h = xd_bh + 0.2;
-        hull() { translate([0, 0, z0]) cube([gw, 2.2, h]); translate([0, 0, z0]) cube([gw, 2.2 + h - op_fh, op_fh]); }
+    if (!op_one()) {      // the front edge: the ledge with the joint, and the roof over the hooks' slots
+        translate([0, -op_jy, z0]) cube([gw, op_jy + 0.1, op_bh()]);
+        difference() {
+            if (bt_grid()) translate([0, 0, z0]) cube([gw, xd_band - op_jy, floor_t - z0]);
+            else let (h = op_hh() + xd_air + 0.8, y = xd_band - op_jy, e = max(0, h - op_plate())) hull() { translate([0, 0, z0]) cube([gw, y - min(e, 1), h]); translate([0, 0, z0]) cube([gw, y, h - min(e, 1)]); }
+            if (bt_grid()) for (i = [0 : grid_width - 1]) translate([i * gu, 0, eps]) op_pocket(z0 - 1);
+        }
+        if (bt_grid() && op_bz() - z0 > 0.7) translate([0, 0, z0]) cube([gw, op_fb, op_bz() - z0]);
     }
 }
 module op_dividers() { L = bt_layout(); a = op_top(); H = side_z1() - a - 0.4; dz = 0.2; c0 = divider_scoops ? min(bt_scoop, H) : bt_cove;
@@ -146,15 +166,17 @@ module op_body() {
             op_lr() { op_runner(); if (cl_on()) { cl_shoulder(); cl_anchor(); cl_fence(); }
                 if (!op_one()) op_corner(); }
             if (op_one()) op_front();
-            else translate([0, 0, op_dz()]) { xd_lugs_face(false); xd_floor_face() translate([0, 0, fl_t - xd_cap]) linear_extrude(xd_cap - xd_h + 0.01) xd_cap_2d($c); }
+            else translate([0, 0, op_dz()]) { op_blocks(false); op_feet() op_hooks() translate([0, 0, fl_t - op_cap()]) linear_extrude(op_cap() - op_hh() + 0.01) xd_cap_2d($c); }
         }
         if (cl_on()) op_lr() cl_slot();
-        if (!op_one()) { op_lr() op_corner_cut(); translate([0, 0, op_dz()]) xd_floor_face() xc_own_cut($c, lo = $c[6] - xd_air, hi = 40); }
+        if (!op_one()) { op_lr() op_corner_cut(); translate([0, 0, op_dz()]) op_hooks() { r = op_hh() + xd_air; xc_own_cut($c, lo = fl_t - r, hi = 40);
+            // no thin film over the slots beside a bin's foot: open from where the roof would be under 0.8
+            if (bt_grid()) let (y = min(2.1, floor_t - op_z0() - r - 0.8) + op_jy) intersection() { xc_own_cut($c, lo = -1, hi = 40); translate([-50, -50 - y, -50]) cube([100, 50, 150]); } } }
         else face_frame() label_slot_cut();
         op_words();
     }
     if (cl_on()) op_lr() cl_arm();
-    if (!op_one()) { op_lr() op_corner_hook(); if (!vl) translate([0, 0, op_dz()]) xd_floor_face() xd_edge_tines($c); }      // (the live picture has no springs)
+    if (!op_one()) { op_lr() op_corner_hook(); if (!vl) translate([0, 0, op_dz()]) op_feet() op_hooks() xd_edge_tines($c); }      // (the live picture has no springs)
     else face_frame() label_slot_add();
     if (lk_on()) op_lr() op_tooth();
 }
@@ -183,7 +205,10 @@ module op_words() if (assembly_marks && !$jm_off) let (g = model_sizes(), n = wl
 module op_face() {
     difference() {
         face_blank();
-        translate([0, 0, op_dz()]) { xd_lugs_face(true); xd_floor_face() xd_edge_socket(); }
+        translate([0, 0, op_dz()]) intersection() {      // 0.4 free before the blocks and the hooks, 1.15 of the front stays
+            translate([-50, 0.3 - op_jy - gb_d, -50]) cube([gw + 100, 50, 200]);
+            union() { op_blocks(true); translate([0, -op_jy, 0]) xd_floor_face() xd_edge_socket(); } }
+        translate([-0.3, -op_jy - 0.2, op_z0() - 0.3]) cube([gw + 0.6, op_jy + 1.2, op_bh() + 0.6]);      // the ledge's recess
         op_lr() op_corner_socket();
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         words("drawer_face");
