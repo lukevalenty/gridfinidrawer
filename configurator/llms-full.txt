@@ -68,7 +68,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `flat_floor_thickness` | Thickness of a flat bottom | 3.8 to 12, 0 = automatic | automatic | Chosen from the weight you picked. For every bottom but Gridfinity. |
 | `low_drawers` | Lower drawers | yes, no | automatic | The drawer walls reach only 1.1 mm below the floor, so each drawer takes 1.4 mm less height. Not for covered drawers or with the lock. |
 | `drawer_things` | Bins in the drawers | a list | empty |  |
-| `bin_label_style` | Words on the bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `engraved` | Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then. |
+| `bin_label_style` | Words and marks on bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `engraved` | Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then. |
 | `only_bins` | Only bins, no cabinet | yes, no | no | For a drawer you already have. |
 | `own_drawer_width` | Width of your own drawer | 1 to 24 | 8 |  |
 | `own_drawer_depth` | Depth of your own drawer | 1 to 24 | 10 |  |

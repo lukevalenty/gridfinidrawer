@@ -161,7 +161,7 @@ function fill() {
   const types = maker === 'all' ? [] : typesOf(maker, ok);
   if (types.length && !types.some(t => t.id === type)) type = types[0].id;
   const T = Filaments.type(type), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.v : '';
-  $('pk-title').textContent = text && !use && c.scope !== 'all' ? `${c.name}: ${word(c)}` : c.name;
+  $('pk-title').textContent = text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
   $('pk-now').replaceChildren('Now: ', make('b', '', f.label));
   $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again'  : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
   $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
