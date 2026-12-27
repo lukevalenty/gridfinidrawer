@@ -94,11 +94,11 @@ const lanes = (d, w) => {
   if (d.type !== 'slim') return Bottoms.lanes(d.lane, w);
   const [p, e, by] = SLIM_ROWS[d.lane], W = w * 42 - 6.6 - 2 * e, g = by ? Math.max(1, Math.round(W / by)) : 1; return g * Math.max(1, Math.floor((W - (g - 1) * 2) / g / p + 0.001));
 };
-// a thin drawer that does better than a bin for `count` round things: { lane, holds, h }, or null. squares: what the bin takes. Less than half a drawer: then the bin shares it with other things, and that is what it is for
+// a thin drawer that does better than a bin for `count` round things: { lane, holds, h, covers }, or null. covers: the drawers are open today, and a thin one makes each close the one below it (fit.js does it). squares: what the bin takes. Less than half a drawer: then the bin shares it with other things, and that is what it is for
 function instead(o, get) {
-  const W = get('grid_width'), D = get('grid_depth'); if (!get('covered_drawers') || W < NEEDS.width || W > NEEDS.most || D < NEEDS.depth || o.length > D * 42 - 8 || 2 * o.squares < W * D) return null;
+  const W = get('grid_width'), D = get('grid_depth'); if (W < NEEDS.width || W > NEEDS.most || D < NEEDS.depth || o.length > D * 42 - 8 || 2 * o.squares < W * D) return null;
   const lane = ['pencils', 'thin_markers', 'pens', 'markers'].find(k => o.d <= Bottoms.LANES[k].d); if (!lane) return null;
-  const holds = lanes({ type: 'thin', lane, slides: 'simple', stop: !!get('one_layer_stop') }, W); return holds < o.count ? null : { lane, holds, h: THIN[lane].h };
+  const holds = lanes({ type: 'thin', lane, slides: 'simple', stop: !!get('one_layer_stop') }, W); return holds < o.count ? null : { lane, holds, h: THIN[lane].h, covers: !get('covered_drawers') };
 }
 const mm = d => d.type === 'thin' ? THIN[d.lane].h + (d.rise || 0) : d.type === 'slim' ? 24.2 : 7 * d.u;
 // drawers of one kind above each other that the page shows as one line: [{ at: the lowest, n }]

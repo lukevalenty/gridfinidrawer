@@ -15,7 +15,7 @@ const MAKE = {
   upright: () => [['wide', num(11, 120)], ['high', num(15, 130)], ['thick', num(1, 40, 0.5)], ['count', num(1, 12)], ['lean', pick([0, 10, 15])]],
   rolls: () => [['d', num(20, 110)], ['wide', num(8, 50)], ['count', num(1, 6)]],
   trace: () => [['shapes', Array.from({ length: num(1, 6) }, () => pick([() => ['rect', num(10, 90), num(10, 150), num(4, 25), pick(words)], () => ['round', num(8, 70), num(4, 25)], () => ['profile', [[0, num(10, 30)], [60, num(10, 30)], [80, 10], [150, 10]], num(5, 20), 'Tool']])())], ['fingers', num(0, 1)]],
-  pens: () => rnd() < 0.15 ? [['items', Array.from({ length: num(1, 6) }, () => { const d = num(5, 16); return ['', d, num(120, 200), Math.max(d, num(6, 45))]; })]] : [['count', num(1, 14)], ['d', num(5, 40, 0.5)], ['length', num(60, 320)], ['head', pick([0, 0, num(8, 45)])]],
+  pens: () => [['count', num(1, 14)], ['d', num(5, 40, 0.5)], ['length', num(60, 320)], ['head', pick([0, 0, num(8, 45)])]],
 };
 const out = [];
 for (let i = 0; out.length < n && i < 40 * n; i++) {

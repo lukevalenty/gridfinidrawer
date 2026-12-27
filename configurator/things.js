@@ -11,7 +11,7 @@ const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join'], parts: ['nx', 'ny', 'round'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean'], hexkeys: ['sizes', 'arm', 'up'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap'],
   upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count'], trace: ['shapes', 'fingers'],
-  pens: ['count', 'd', 'length', 'head', 'items'] };
+  pens: ['count', 'd', 'length', 'head'] };
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace', 'pens'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
 const SIGNS = ['', 'spoon', 'fork', 'knife', 'scissors', 'wrench', 'screwdriver', 'hexkey', 'drill', 'socket', 'battery', 'jar', 'pen', 'card', 'tape', 'screw', 'nut', 'cable', 'brush', 'star', 'heart'];      // (the model's symbols, lib/bins_symbols.scad: only ever add at the end)
@@ -129,7 +129,8 @@ const fewest = (q, dr, style) => { const m = Bins.least(q[0], Object.fromEntries
 // the click-in labels of a loose bin, as in the model: [[middle, lower edge, width, text], ...]
 function spots(q) { const b = own(q), P = L.answers(q[0], q[6], 'click', b.lip); if (!L.clicks(q[0], 'click', b.lip)) return []; const p = L.plan(q[0], P, L.room(b.w, b.d), b.u > 0 ? b.u * 7 - Bins.FLOOR : L.kind_h(q[0])); return p[0] >= 9 ? L.spots(q[0], p, b.w, b.d).filter(s => s[2] > 0) : []; }
 // is there any word on it (texts of its plan, sizes too, or on its front)?
-const worded = q => !!(own(q).front.trim() || look(q, null, 'color').plan[3].some(t => String(t[5]).trim()));
+// has it anything for the second color? Words, or signs where to press (bn_presses in lib/bins.scad)
+const worded = q => { if (own(q).front.trim()) return true; const p = look(q, null, 'color').plan; return p[3].some(t => String(t[5]).trim()) || p[2].some(a => a[0] === 'front'); };
 // ---- for printing: equal loose bins, however they stand. Ls: [[drawer, its bins]] => [{ q, first: [drawer, number], n, per: { drawer: how many } }]
 function groups(Ls) {
   const m = new Map();

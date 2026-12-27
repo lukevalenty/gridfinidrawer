@@ -15,7 +15,7 @@ const MORE = [
   ['wrenches', 'wrenches', '8 to 19 mm', 'spanners, metric wrenches, combination wrenches'], ['inch wrenches', 'wrenches', '1/4 to 3/4 inch', 'sae wrenches, imperial wrenches, inch spanners'], ['adjustable wrenches', 'wrenches', 'Adjustable, 6 to 10 inch', 'adjustable spanners'],
   ['1/4 inch sockets', 'sizes', '1/4 inch, 4 to 13', 'sockets, socket set'], ['3/8 inch sockets', 'sizes', '3/8 inch, 8 to 19', ''], ['1/2 inch sockets', 'sizes', '1/2 inch, 10 to 24', ''], ['hex keys', 'hexkeys', '1.5 to 8 mm', 'allen keys, hex wrenches, allen wrenches'], ['drill bits', 'grooves', 'Drills 1 to 10 mm', 'drills, twist drills'],
   ['screwdriver bits', 'rounds', 'Screwdriver bits', 'bits, driver bits'], ['pens', 'pens', 'Pens', 'pencils, ballpoints'], ['markers', 'pens', 'Markers', 'highlighters, felt pens'], ['brushes', 'pens', 'Brushes', 'paint brushes'],
-  ['a place for each color', 'pens', 'Markers, a place for each color', 'markers with names'], ['crayons', 'pens', 'Crayons', 'wax crayons'], ['make-up brushes', 'pens', 'Make-up brushes', 'makeup brushes'],
+  ['a place for each color', 'pens', 'Markers, a place for each color', 'markers with names'],
   ['sticky notes', 'upright', 'Sticky notes', 'post its'], ['bank cards', 'upright', 'Bank cards', 'gift cards, business cards, credit cards'], ['playing cards', 'upright', 'Playing cards', 'cards, card decks, trading cards'], ['SD cards', 'upright', 'SD cards', 'memory cards'],
   ['tape', 'rolls', 'Clear tape', 'clear tape, sticky tape'], ['washi tape', 'rolls', 'Washi tape', ''], ['electrical tape', 'rolls', 'Electrical tape', 'insulating tape'],
   ['AA batteries', 'rounds', 'AA batteries', 'batteries, aa, aa cells'], ['AAA batteries', 'rounds', 'AAA batteries', 'aaa, aaa cells'],

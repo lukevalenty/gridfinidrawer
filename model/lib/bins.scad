@@ -102,10 +102,13 @@ module bn_steps_wall(S, y0, dp, t) { n = len(S); module side(i) translate([S[i][
     if (n > 1) for (i = [0 : n - 2]) bn_stand(-0.3, min(S[i][3], S[i + 1][3])) side(i); }
 module bn_rest(x, y, L, d, z, top, w, lb) { r = min(22, L - 10) / 2; difference() { bn_stand(-0.3, top) for (b = [[y - 1.6 - lb, y + L / 2 - r], [y + L / 2 + r, y + L + 2]]) translate([x - w / 2, b[0]]) offset(r = 1.5, $fn = 24) offset(delta = -1.5) square([w, b[1] - b[0]]); bn_run(x, y - 0.6, y + L + 0.7, z + d / 2, d, top); } }
 // what stands on the floor there: the feet under it stay solid
-module bn_add_2d(a) { k = a[0]; if (k == "rail") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]);
+module bn_add_2d(a) { k = a[0]; if (k == "front") polygon(bn_rect([a[1] - 9, a[3] - 9, a[2] + 9, a[3] + a[6] + 0.6], 0.1)); else if (k == "ramp") polygon(bn_rect([a[1] - 9, a[3], a[2] + 9, a[4]], 0.1)); else if (k == "rail") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]);
     else if (k == "wall") for (i = [0 : len(a[1]) - 2]) hull() for (p = [a[1][i], a[1][i + 1]]) translate(p) square(a[2] + 1.2, center = true); else if (k == "rest") translate([a[1] - a[7] / 2 - 0.6, a[2] - 2.2 - a[8]]) square([a[7] + 1.2, a[3] + a[8] + 5]);
     else if (k == "steps") { S = a[1]; n = len(S); for (q = S) translate([q[0] - 1, q[2] - a[4] - 0.6]) square([q[1] - q[0] + 2, a[4] + 1.2]); if (n > 1) for (i = [0 : n - 2]) translate([S[i][1] - 1, S[i][2] - a[4]]) square([2.4, S[i + 1][2] - S[i][2] + a[4]]); } }
-module bn_add(a) { k = a[0]; if (k == "rail") bn_rail(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "wall") bn_low_wall(a[1], a[2], a[3]); else if (k == "steps") bn_steps_wall(a[1], a[2], a[3], a[4]); else if (k == "rest") bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); }
+// pens: the front edge. Below, the pens' ends stand against it; above, it gives way to them when they are pressed. The dishes show where. The slope behind the rail
+module bn_front(x0, x1, y, s, e, st, zb, z1, top, D) let (c = min(0.5, e / 2)) difference() { translate([x0 - 0.6, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 1.2) polygon([[-0.6, -0.3], [st, -0.3], [st, zb - c], [st - c, zb + c * (min(z1, top - 1) - zb) / e], [st - e, min(z1, top - 1)], [st - e, top - 0.4], [st - e - 0.4, top], [-0.6, top]]); for (q = D) bn_dish(q[0], y + s, q[1], top); }
+module bn_ramp(x0, x1, y0, y1, z) translate([x0 - 0.6, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 1.2) polygon([[y0, -0.3], [y0, z], [y1, 0], [y1, -0.3]]);
+module bn_add(a) { k = a[0]; if (k == "front") bn_front(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); else if (k == "ramp") bn_ramp(a[1], a[2], a[3], a[4], a[5]); else if (k == "rail") bn_rail(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "wall") bn_low_wall(a[1], a[2], a[3]); else if (k == "steps") bn_steps_wall(a[1], a[2], a[3], a[4]); else if (k == "rest") bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); }
 // the label ledge: 1.2 thick at its edge, then down to the wall at 45 degrees
 bn_ledge_t = 1.2;
 // the sign for "press here": a dish in the edge of a ledge, in front of the end that goes down
@@ -126,13 +129,17 @@ module bn_text(t, x, y, most = 99) if (t != "") text(t, size = min(most, bn_fit(
 // the solid shape between the floor and the block's top, without any foot. O: outline, r: its corners
 module bn_body(L, O, r, under) { T = L[0]; difference() {
         union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (c[0] != "dip") bn_cut(c, T); }
-            intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] != "ledge") bn_add(a); else difference() { bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); if (len(a) > 8) for (q = a[8]) bn_dish(q[0], a[3] + a[4] * a[5], q[1], a[6]); } } }
+            intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] != "ledge") bn_add(a); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); } }
         for (c = L[1]) if (c[0] == "dip") bn_cut(c, T); } }
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); }
+// the signs where to press, for a second color: a flush crescent 0.8 wide round every dish, in the same layers as the words
+module bn_presses(L, z0, z1) for (a = L[2]) if (a[0] == "front") translate([0, 0, a[9] + z0]) linear_extrude(z1 - z0) intersection() {
+    translate([a[1] - 0.8, a[3] - 9]) square([a[2] - a[1] + 1.6, 9 + a[4] - 0.5]);
+    for (q = a[10]) difference() { translate([q[0], a[3] + a[4]]) scale([7.4, q[1] + 0.8]) circle(1, $fn = 48); translate([q[0], a[3] + a[4]]) scale([6.62, q[1] + 0.02]) circle(1, $fn = 48); } }
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
 module bn_marked(L, style, what) {
-    if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); }
-    if (what != "body" && style == "raised") bn_words(L, -bn_e, bn_ink); else if (what == "words" && style == "color") bn_words(L, -bn_ink, 0); }
+    if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); if (style == "color" && what == "body") bn_presses(L, -bn_ink, 1); }
+    if (what != "body" && style == "raised") bn_words(L, -bn_e, bn_ink); else if (what == "words" && style == "color") { bn_words(L, -bn_ink, 0); bn_presses(L, -bn_ink, 0); } }
 // hollow feet: a pocket in each one, 1.2 of wall round it and 0.8 under it; solid under all walls and combs. z: 0 is the floor
 module bn_light(w, d, L) intersection() {
     for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, -bn_floor]) let (b = bn_out(1, 1), a = 1.2) { hull() { bn_flat(bn_in(b, 2.95 + a), 1, 0.8); bn_flat(bn_in(b, 2.15 + a), 1.8, 1.6); bn_flat(bn_in(b, 2.15 + a), 1.8, 2.6); }
@@ -172,5 +179,5 @@ module bn_fixed(kind, P, w, d, h, room, out, style = "raised", what = "all") { L
     bn_marked(L, style, what) bn_body(L, [o[0], o[1], w * bn_gu - o[2], d * bn_gu - o[3]], 0.1, 0.3); }
 // the things themselves, for pictures and tests
 module bn_things(L) for (q = L[4]) if (q[0] == "box") bn_lean(q[2], q[4]) bn_prism(q[1], min(1, (q[1][2] - q[1][0]) / 4), q[2], q[2] + q[3]); else if (q[0] == "cyl") translate([q[1], q[2], q[3]]) linear_extrude(q[5]) bn_hole_2d(q[4], q[6]);
-    else if (q[0] == "ycyl") translate([q[1], q[3], q[4]]) rotate([90, 0, 0]) cylinder(d = q[5], h = q[3] - q[2], $fn = 48); else if (q[0] == "tilt") translate([q[1], q[2], q[4]]) rotate([0, q[7], 0]) translate([-q[5] / 2, 0, q[8]]) cube([q[5], q[3] - q[2], q[6]]);
+    else if (q[0] == "ycyl") translate([q[1], q[2], q[4] - q[5] / 2]) rotate([len(q) > 6 ? -atan(q[6]) : 0, 0, 0]) translate([0, q[3] - q[2], q[5] / 2]) rotate([90, 0, 0]) cylinder(d = q[5], h = q[3] - q[2], $fn = 48); else if (q[0] == "tilt") translate([q[1], q[2], q[4]]) rotate([0, q[7], 0]) translate([-q[5] / 2, 0, q[8]]) cube([q[5], q[3] - q[2], q[6]]);
     else translate([q[1], q[3], q[4]]) rotate([0, 90, 0]) cylinder(d = q[5], h = q[2] - q[1], $fn = 64);
