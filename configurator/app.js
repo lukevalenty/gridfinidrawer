@@ -424,7 +424,7 @@ function request() {
   asked = false; openShown = openWhich;
   const set = openWhich === null ? settings() : { ...settings(), open_which: openWhich }, now = hooks.view ? hooks.view(set) : set, key = JSON.stringify(now), id = ++count;
   clearTimeout(standIn);
-  if (key === shownKey) { busy = false; late = 0; banner(''); status(shownText, ''); return; }      // already on screen
+  if (key === shownKey) { busy = false; late = 0; banner(''); status(shownText, ''); if (hooks.still) hooks.still(); return; }      // already on screen
   const q = Engine.quick(now, true), t = performance.now();
   if (q) { showMesh(q); shownKey = null; late = 0; }
   else {
@@ -790,6 +790,8 @@ function save(tag, op) {
   }
   on.changed();
 }
+// a change of the project that comes from the step just made (another printer: project.js) belongs to that step: one Undo for both
+function also(op) { const e = hist[hist.length - 1]; if (!e || e.op && e.op.id !== op.id) { save(null, op); return; } if (!e.op) e.op = op; future.length = 0; on.changed(); }
 function step(from, to) {
   if (!from.length || exporting) return;
   if (hooks.step) hooks.step(from[from.length - 1]);           // (of several cabinets in a project: the one it belongs to comes first)
@@ -892,7 +894,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
 }
 window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    view: { scene, camera, controls, renderer, model, place, frame, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
-   showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+   also, showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),

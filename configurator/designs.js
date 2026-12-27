@@ -63,7 +63,7 @@ function render() {
   if (window.UI && window.UI.tab !== 'Designs') return;
   const L = $('designlist');
   if (renaming && document.activeElement && document.activeElement.id === 'rename') return;
-  L.replaceChildren(make('p', 'note', !kept && !sure ? 'This browser does not keep designs. Share yours, or save it to a file, so you do not lose it.' : !designs.length ? 'Nothing is saved yet. Give your design a name and press Save.' : account && sure ? 'Saved to your account, on all your devices.' : 'Saved on this device.'),
+  L.replaceChildren(make('p', 'note', !kept && !sure ? 'This browser does not keep designs. Share yours, or save it to a file, so you do not lose it.' : !designs.length ? 'No cabinet is saved by itself yet. Give it a name and press Save.' : account && sure ? 'Saved to your account, on all your devices.' : 'Saved on this device.'),
     ...designs.map(d => {
       const box = make('div', 'design'), img = make('img'), t = make('div'), st = read(d.state), w = st ? words(st) : { size: 'Made with a newer version of this page. Reload the page to open it', labels: [] }, acts = make('div', 'actions');
       img.alt = ''; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden';

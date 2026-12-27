@@ -63,6 +63,7 @@ box.addEventListener('click', e => {
   const r = rowAt(e); if (!r || editing === r && !e.target.closest('.tfold') || dragged) { dragged = false; return; } const l = r.l;
   if (e.target.closest('.tfold') && l.kids) { setOpen(l.key, !l.open); draw(now, { still: true }); return; }
   if (l.add) { on.act('add ' + l.add, l.s, r); return; } if (e.target.closest('.tmore')) { on.select(l.s, { quiet: true }); on.act('menu', l.s, rows.get(l.key).querySelector('.tmore')); return; }
+  const c = r.querySelector('.tchip'), q = c && !c.hidden && c.getBoundingClientRect(); if (q && e.detail && Math.abs(e.clientX - q.x - q.width / 2) < 13 && !e.metaKey && !e.ctrlKey && !e.shiftKey) { on.select(l.s, {}); on.act('colors', l.s); return; }      // (its color: straight to the colors)
   on.select(l.s, { more: e.metaKey || e.ctrlKey, to: e.shiftKey });
 });
 box.addEventListener('dblclick', e => { const r = rowAt(e); if (r && !r.l.add && !e.target.closest('.tfold,.tmore')) rename(r.l.s); });

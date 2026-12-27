@@ -91,7 +91,7 @@ const fits = (m, s) => { const [unit, d, , b] = m.userData.id.split(' '), k = Nu
 let marked = 0, hinted = 0;
 // the squares of a drawer's floor are holes: a sheet that only the mask sees closes them, so the line goes round the drawer and not round every hole
 const sheets = [0, 1].map(i => { const m = new T.Mesh(new T.PlaneGeometry(1, 1)); m.rotation.x = -Math.PI / 2; m.layers.set(i + 1); m.visible = false; scene.add(m); return m; });
-function close(m, s) { m.visible = false; if (!s || s.type !== 'drawer' || s.id !== Project.now.active) return; const b = new T.Box3(), one = new T.Box3(); model.updateMatrixWorld(true); for (const x of V3.meshes) if (/^drawer_floor /.test(x.userData.id) && fits(x, { ...s, ks: [s.k] })) { if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); b.union(one.copy(x.geometry.boundingBox).applyMatrix4(x.matrixWorld)); } if (b.isEmpty()) return; m.visible = true; m.scale.set(b.max.x - b.min.x - 2, b.max.z - b.min.z - 2, 1); m.position.set((b.max.x + b.min.x) / 2, b.min.y + 1.5, (b.max.z + b.min.z) / 2); }
+function close(m, s) { m.visible = false; if (!s || s.type !== 'drawer' || s.id !== Project.now.active) return; const b = new T.Box3(), one = new T.Box3(); model.updateMatrixWorld(true); for (const x of V3.meshes) if (/^drawer_floor /.test(x.userData.id) && fits(x, { ...s, ks: [s.k] })) { if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); b.union(one.copy(x.geometry.boundingBox).applyMatrix4(x.matrixWorld)); } if (b.isEmpty()) return; const deep = Math.min(b.max.z - b.min.z - 2, 42 * G.value('grid_depth') + 2); /* (a thin drawer's handle is part of its floor, and there is air beside it) */ m.visible = true; m.scale.set(b.max.x - b.min.x - 2, deep, 1); m.position.set((b.max.x + b.min.x) / 2, b.min.y + 1.5, b.min.z + 1 + deep / 2); }
 function tag() {
   marked = hinted = 0; const P = Project.now, lone = P.items.length < 2, put = (m, s, layer) => { const y = s && fits(m, s); if (y) m.layers.enable(layer); else m.layers.disable(layer); return y ? 1 : 0; };
   const a = sel.type === 'cab' && lone ? null : sel;        // (a cabinet alone in the picture needs no line)
@@ -130,7 +130,7 @@ function target(s) {
   if (s.type === 'drawer' || s.type === 'bin') {
     const b = s.type === 'bin' ? measure([s.k], s.i) : measure(s.ks || [s.k]); if (b) { if (s.type === 'bin') { const c = isOwn(s.id) ? null : measure([s.k]), z = c ? c.getSize(new T.Vector3()).length() * 0.5 : 150, t = b.getSize(new T.Vector3()).length(); return { b, up: 0.98, fill: 0.7 * Math.min(1, t / Math.max(t, z)) }; } return { b, up: 0.78, fill: 0.7 }; } return null;      // (not in the picture yet)
   }
-  const [lo, hi] = boxOf(s.type === 'project' || !spot.has(s.id) ? [...spot.keys()] : [s.id]), b = new T.Box3().setFromPoints([world(lo), world(hi)]); if (s.type === 'cab' && s.inside) b.max.z += 90; return { b, up: isOwn(s.id) ? 0.8 : 0.41, fill: 0.84 };
+  const [lo, hi] = boxOf(s.type === 'project' || !spot.has(s.id) ? [...spot.keys()] : [s.id]), b = new T.Box3().setFromPoints([world(lo), world(hi)]); if (s.type === 'cab' && s.inside) b.max.z += 90; if (s.type === 'cab' && !Workspace.wide && s.id === Project.now.active && !isOwn(s.id) && !waiting) { const o = measure(G.drawers().map((_, k) => k)); if (o) b.union(o); } return { b, up: isOwn(s.id) ? 0.8 : 0.41, fill: 0.84 };
 }
 // the place of the camera that shows this box: from the side it looks from now if that is in front, never lower than up (radians over the table)
 function goal(t, how) {
@@ -144,6 +144,7 @@ function good(t, g) {
   const v = camera.position.clone().sub(controls.target), d = camera.position.distanceTo(t.b.getCenter(new T.Vector3())), el = Math.asin(v.y / v.length()); if (el < t.up - 0.14 || !turned && el > t.up + 0.2 || Math.abs(Math.atan2(v.x, v.z)) > 1.35 || d > g.d * 1.32 || d < g.d * 0.74) return false;
   camera.updateMatrixWorld(); for (const x of [t.b.min.x, t.b.max.x]) for (const y of [t.b.min.y, t.b.max.y]) for (const z of [t.b.min.z, t.b.max.z]) { const p = new T.Vector3(x, y, z).project(camera); if (Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.86) return false; } return true;
 }
+G.hooks.still = () => { if (on && waiting) shown(); };      // (the picture asked for is the one that is there already)
 function look(how = {}) {
   if (!on || G.no3d || V3.guest || !spot.size) return; const s = how.at || sel, t = target(s); if (!t) { wants = how; return; } const g = goal(t, how); if (how.reset) turned = false; if (!how.reset && !how.now && good(t, g)) return;
   const all = boxOf([...spot.keys()]), R = Math.hypot(...all[0].map((v, i) => all[1][i] - v)) / 2 + 200; camera.near = Math.max(2, Math.min(g.d, 400) / 20); camera.far = Math.max(R, g.d) * 30; camera.updateProjectionMatrix();

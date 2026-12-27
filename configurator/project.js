@@ -30,13 +30,13 @@ function sync() {
   const a = active(), st = S.bare(G.state); if (!a) return; a.state = st; a.name = G.state.name;
   if (isOwn(st) !== P.own.includes(a.id)) { P.cols = P.cols.map(c => c.filter(x => x !== a.id)).filter(c => c.length); P.own = P.own.filter(x => x !== a.id); if (isOwn(st)) P.own.push(a.id); else P.cols.push([a.id]); }
   // (a printer belongs to the person, not to a cabinet. Another one: what does not fit it is brought down in every cabinet, not only in the one on the screen, and with one Undo for all of it)
-  for (const i of P.items) if (i !== a && (i.state.bed !== st.bed || i.state.chosen !== st.chosen)) { const was = { ...i.state, bed: st.bed, chosen: st.chosen }, [now, n] = st.chosen && i.state.bed !== st.bed ? fitted(was, st.bed) : [was, 0]; if (n) shrunk.push([i.id, was]); i.state = now; }
+  for (const i of P.items) if (i !== a && (i.state.bed !== st.bed || i.state.chosen !== st.chosen)) { const was = { ...i.state, bed: st.bed, chosen: st.chosen }, [now, n] = st.chosen && i.state.bed !== st.bed ? fitted(was, st.bed) : [was, 0]; if (n) shrunk.push([i.id, was, n]); i.state = now; }
 }
 let shrunk = [];
 // a cabinet as this printer can make it, by the page's own rules (rules.js), and how many things changed
-function fitted(st, bed) { try { const s = S.bare(G.design.read(st, bed)), n = Rules.fit(G.design, G.params, s).length; return n ? [{ ...s, bed }, n] : [st, 0]; } catch (_) { return [st, 0]; } }
-const were = ids => `${ids.length > 3 ? `${ids.length} cabinets` : ids.map(call).join(' and ')} ${ids.length > 1 ? 'were' : 'was'} changed to fit your printer.`;
-function tellShrunk() { const l = shrunk; shrunk = []; if (!l.length) return; const before = copy(P); for (const [id, st] of l) { const i = item(id, before); if (i) i.state = st; } setTimeout(() => { G.save(null, { id: 'project', before: { p: before } }); UI.tell(were(l.map(x => x[0]).filter(id => item(id))), true); }); }
+function fitted(st, bed) { try { const s = S.bare(G.design.read(st, bed)), n = [...new Set(Rules.fit(G.design, G.params, s).map(c => c.t))]; return n.length ? [{ ...s, bed }, n] : [st, 0]; } catch (_) { return [st, 0]; } }
+const were = (ids, how) => `${ids.length > 3 ? `${ids.length} cabinets` : ids.map(call).join(' and ')} ${ids.length > 1 ? 'were' : 'was'} changed to fit your printer${how && how.length < 3 ? ': ' + how.join(', ') : ''}.`;
+function tellShrunk() { const l = shrunk; shrunk = []; if (!l.length) return; const before = copy(P); for (const [id, st] of l) { const i = item(id, before); if (i) i.state = st; } setTimeout(() => { G.also({ id: 'project', before: { p: before } }); UI.tell(were(l.map(x => x[0]).filter(id => item(id)), [...new Set(l.flatMap(x => x[2]))]), true); }); }
 const say = (what) => { if (what === 'swap' && window.UI) UI.aim(undefined, true); for (const f of heard) f(what); };      // (another cabinet: no drawer of the one before stays picked)
 
 // ---------------------------------------------------------------- one after the other: which is active, and one step back
@@ -51,7 +51,7 @@ function change(f, text) {
 {
   const design = G.hooks.design, first = G.hooks.keep;
   G.hooks.at = () => P ? P.active : undefined;
-  G.hooks.step = e => { if (e.op && e.op.id === 'project') { sync(); e.op.after = { ...(e.op.after || {}), p: copy(P) }; say('swap'); } else if (e.at && P && e.at !== P.active) activate(e.at); };
+  G.hooks.step = e => { if (e.op && e.op.id === 'project') { sync(); e.op.after = { ...(e.op.after || {}), p: copy(P) }; if (e.s !== J(G.state)) say('swap'); } else if (e.at && P && e.at !== P.active) activate(e.at); };
   G.hooks.design = (id, d) => { if (id !== 'project') { design(id, d); return; } P = copy(d.p); if (d.kept) { kept = copy(d.kept); store(); } if (d.more) design(...d.more); };
   // something else takes the place of all of it: a project of several is kept as one, a single cabinet goes under My designs as always
   G.hooks.keep = () => {
@@ -67,6 +67,8 @@ function stash() { kept = [{ p: copy(P), at: Date.now() }, ...kept.filter(k => k
 // ---------------------------------------------------------------- names, and how they stand
 const title = () => P.name || (many() ? 'My project' : 'My project');
 function call(id) { const i = item(id); if (!i) return ''; if (i.name) return i.name; if (isOwn(i.state)) { const n = P.own.filter(x => !item(x).name).indexOf(id); return P.own.length > 1 && n ? `My drawer ${n + 1}` : 'My drawer'; } return `Cabinet ${i.no}`; }
+// outside, with the handles: as deep as the deepest cabinet in it
+const size = () => { const [w, d, h] = Project.board().size; return [w, Math.max(d, ...P.cols.flat().map(id => Rules.outside(facts(id).get)[1])), h]; };
 const spot = id => { for (let c = 0; c < P.cols.length; c++) { const r = P.cols[c].indexOf(id); if (r >= 0) return [c, r]; } return null; };
 const facts = id => S.facts(item(id));
 // as an arrangement: every cabinet by itself (merge: those that are alike share one entry, as links have them)
@@ -171,7 +173,7 @@ function open(p) {
 }
 const openSet = s => { const p = fromSet(s); for (const c of s.cabs) Arrange.remember(c); return open(p); };
 // projects of several cabinets that are kept here, the arrangements from before this workspace too
-const list = () => [...kept.map(k => ({ id: k.p.id, name: k.p.name || 'My project', at: k.at, p: k.p })), ...Arrange.sets.filter(s => s.cols.length && s.id !== P.id && !kept.some(k => k.p.id === s.id)).map(s => ({ id: s.id, name: s.name || 'My cabinets', at: s.at, p: fromSet(s) }))].filter(x => x.p && x.id !== P.id);
+const list = () => [...kept.map(k => ({ id: k.p.id, name: k.p.name || '', at: k.at, p: k.p })), ...Arrange.sets.filter(s => s.cols.length && s.id !== P.id && !kept.some(k => k.p.id === s.id)).map(s => ({ id: s.id, name: s.name || 'My cabinets', at: s.at, p: fromSet(s) }))].filter(x => x.p && x.id !== P.id);
 // a second one like the one on the screen, under My designs
 function copyOut() { const before = { p: copy(P), kept: copy(kept) }, p = { ...copy(P), id: newId(), name: `${title()} copy`.slice(0, 60) }; kept = [{ p, at: Date.now() }, ...kept].slice(0, 30); store(); G.save(null, { id: 'project', before, after: { kept: copy(kept) } }); UI.tell(`The copy is under My designs: ${p.name}.`, true); }
 function forget(id) { const old = Arrange.sets.find(s => s.id === id); if (old && !kept.some(k => k.p.id === id)) { kept = [{ p: fromSet(old), at: old.at }, ...kept]; } if (old) Arrange.forget(id); const before = { p: copy(P), kept: copy(kept) }; kept = kept.filter(k => k.p.id !== id); store(); G.save(null, { id: 'project', before, after: { kept: copy(kept) } }); }
@@ -195,6 +197,6 @@ function start() {
   G.on.ready = () => { start(); ready(); };
   G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellShrunk(); };
 }
-window.Project = { get now() { return P; }, get many() { return many(); }, get title() { return title(); }, S, item, call, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, moveDrawers, moveBin,
+window.Project = { get now() { return P; }, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, moveDrawers, moveBin,
   told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, link, whole, job };
 }

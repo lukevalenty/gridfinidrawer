@@ -454,10 +454,10 @@ async function planJob() {
     try {
       const srcs = [...job.items.map(i => ({ item: i.id })), ...job.extras.map(x => ({ item: job.items.some(i => i.id === x.id) ? x.id : job.items[0].id, extra: x.part, qty: x.qty, over: x.over }))], all = [];
       for (const src of srcs) all.push({ src, E: entriesOf(job, src) });
-      const todo = [...new Map(all.filter(x => !kinds.has(x.E.key)).map(x => [x.E.key, x])).values()], total = todo.reduce((a, x) => a + x.E.plan.length, 0); let before = 0, k = 0;
+      const todo = [...new Map(all.filter(x => !kinds.has(x.E.key)).map(x => [x.E.key, x])).values()], total = todo.reduce((a, x) => a + x.E.plan.length, 0); const cabs = todo.filter(x => !x.src.extra).length; let before = 0, k = 0;
       for (const { E, src } of todo) {
         const name = src.extra ? src.over ? 'the floor base' : 'the keys' : job.items.find(i => i.id === src.item).name; k++;
-        bad = name; const parts = [], text = i => `Making the parts to see how long they take. ${name}: part ${i} of ${E.plan.length}${todo.length > 1 ? ` (${k} of ${todo.length} different cabinets)` : ''}`;
+        bad = name; const parts = [], text = i => `Making the parts to see how long they take. ${name}: part ${i} of ${E.plan.length}${!src.extra && cabs > 1 ? ` (${k} of ${cabs} different cabinets)` : ''}`;
         const m = await G.makeParts(E.plan, E.over, i => { const s = (before + i) / total; view ? tell('making', text(i + 1), s) : wait(text(i + 1), s, true); tell('making', text(i + 1), s); }, stopped, E.st);
         for (let i = 0; i < E.plan.length; i++) {
           const x = m.meshes[i], e = E.plan[i]; parts.push({ w: x.size[0], d: x.size[1], tri: weight(x), form: [x, ...x.subs].flatMap(form), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes }) });
@@ -524,7 +524,7 @@ async function fileOf(id, res, from, say, part = 0) {
   finally { writing = false; }
 }
 Host.filesKnown.then(() => { if (view) view.redraw(); });
-window.PrintPlan = { get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
+window.PrintPlan = { get ready() { return me.rows.length > 0; }, get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; },
   // for stepplan.js
   kit: { get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
