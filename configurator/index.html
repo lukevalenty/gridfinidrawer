@@ -116,7 +116,8 @@
         <div id="binsbox">
           <h2>What goes inside <small class="xp" id="binxp" title="Not test-printed yet. It may need changes.">Experimental</small></h2>
           <div id="ownsize" hidden>
-            <p class="note">Measure your drawer inside with a tape, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
+            <button type="button" class="primary wide" id="ownmeasure">Measure my drawer with a photo</button>
+            <p class="note">No tape measure needed. Or type the numbers in: inside, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
             <div class="two"><div><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownh">Free height</label><span class="row"><input type="number" id="ownh" min="0" step="1" inputmode="numeric"> mm</span></div><div id="ownspot" hidden><label for="ownspare">Space left over</label><select id="ownspare"><option value="right front">Right and front</option><option value="left front">Left and front</option><option value="right back">Right and back</option><option value="left back">Left and back</option></select></div></div>
             <p class="note" id="ownnote" role="status"></p>
           </div>
@@ -199,6 +200,10 @@
 
       <div class="pane" id="pane-Extras" role="tabpanel" aria-labelledby="t-Extras" hidden>
         <h2>Extras</h2>
+        <h3 id="h-stand">Where does it stand?</h3>
+        <div class="seg" id="standseg" role="group" aria-labelledby="h-stand"></div>
+        <div class="seg" id="standhigh" role="group" aria-label="Height of the floor base" hidden></div>
+        <p class="note" id="standnote"></p>
         <h3 id="h-feet">Feet</h3>
         <div class="seg four" id="feetseg" role="group" aria-labelledby="h-feet"></div>
         <p class="note" id="feetnote"></p>
@@ -253,6 +258,7 @@
           <div id="ar-tools" hidden></div>
           <div id="ar-checkbox"><h2>Do they fit together?</h2><p id="ar-sum" role="status"></p><div id="ar-check"></div></div>
           <div id="ar-lookbox"><h2>Do they look good together?</h2><p id="ar-looksum" class="note" role="status"></p><div id="ar-looks"></div></div>
+          <div id="ar-standbox"><h2 id="h-arstand">Where do they stand?</h2><div class="seg" id="ar-stand" role="group" aria-labelledby="h-arstand"><button type="button" data-v="none">Table or shelf</button><button type="button" data-v="low">Floor, low base</button><button type="button" data-v="high">Floor, high base</button></div><p class="note" id="ar-standnote"></p></div>
           <h2 id="ar-add">Add a cabinet</h2>
           <p class="note" id="ar-goal" role="status"></p>
           <div id="ar-list"></div>
@@ -349,7 +355,7 @@
 <dialog id="binbox" aria-labelledby="bbtitle">
   <div class="dhead"><button type="button" id="bbback" hidden>Back</button><h2 id="bbtitle">What goes in?</h2><button type="button" id="bbclose">Close</button></div>
   <div class="dbody" id="bbbody">
-    <div id="bbshelf"><label class="sr" for="bbfind">Find a thing</label><input type="search" id="bbfind" placeholder="Find: spoons, batteries, wrenches…" autocomplete="off"><p class="note" id="bbnone" role="status" hidden>Nothing found. Take an empty bin, or make pockets you measure.</p><p class="notice" id="bbcare" role="status" hidden></p><div id="bblist"></div></div>
+    <div id="bbshelf"><label class="sr" for="bbfind">Find a thing</label><input type="search" id="bbfind" placeholder="Find: spoons, batteries, wrenches…" autocomplete="off"><p class="note" id="bbnone" role="status" hidden>Nothing found. Take an empty bin, or make pockets you measure.</p><div id="bblist"></div></div>
     <div id="bbask" hidden>
       <div id="bbsee"><div id="bbpic"></div><p id="bbsize" aria-live="polite"></p><p class="note" id="bbsizemm"></p></div>
       <div id="bbqs"><div id="bbwhy" role="status"></div><div id="bbfirst"></div><div id="bbwords"></div><details id="bbmorebox"><summary>More</summary><div id="bbmore"></div></details></div>
@@ -386,7 +392,6 @@
 <script src="bins_layout.js"></script>
 <script src="bins.js"></script>
 <script src="things.js"></script>
-<script src="careful.js"></script>
 <script src="binwords.js"></script>
 <script src="bins_draw.js"></script>
 <script src="bottoms.js"></script>

@@ -235,6 +235,8 @@ const SETTINGS = [
   ['own_drawer_inside_depth', { from: 0, step: 0.1 }],
   ['own_drawer_inside_height', { from: 0, step: 0.1 }],
   ['own_drawer_spare', ['right front','left front','right back','left back']],
+  // where the cabinet stands: a base for the floor
+  ['floor_base', ['none','low','high']],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -259,6 +261,7 @@ const PLACES = [
   'piece.drawer_face_24.body', 'piece.drawer_face_24.text', 'piece.drawer_face_25.body', 'piece.drawer_face_25.text', 'piece.drawer_face_26.body', 'piece.drawer_face_26.text', 'piece.drawer_face_27.body', 'piece.drawer_face_27.text',
   'piece.drawer_body.body', 'piece.drawer_body.use', 'use.drawer',            // simple drawers in one or two pieces
   'body.bins', 'text.bins', 'piece.bins.body', 'piece.bins.text',      // bins
+  'piece.floor_base.body',
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(

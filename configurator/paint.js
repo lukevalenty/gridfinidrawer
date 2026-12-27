@@ -28,6 +28,7 @@ const P = (k, g, name, body, text, use) => ({ k, g, name, body, text, use });
 const PIECES = [
   P('cabinet_side_left', 'cabinet', 'Left Cabinet', '3a3d41', 'f2f2e1'), P('cabinet_side_right', 'cabinet', 'Right Cabinet', '3a3d42', 'f2f2e2'),
   P('cabinet_top', 'cabinet', 'Top Cabinet', '3a3d43', 'f2f2e3', 'f2f2ec'), P('cabinet_bottom', 'cabinet', 'Bottom Cabinet', '3a3d44', 'f2f2e4'), P('cabinet_back', 'cabinet', 'Back Cabinet', '3a3d45', 'f2f2e5'),
+  P('floor_base', 'cabinet', 'Floor base', '3a3d46'),
   P('drawer_face', 'drawer', 'Front Drawer', '4a5fc1', 'f2f2e6'), P('drawer_side_left', 'drawer', 'Left Drawer', '4a5fc2', 'f2f2e7'), P('drawer_side_right', 'drawer', 'Right Drawer', '4a5fc3', 'f2f2e8'),
   P('drawer_back', 'drawer', 'Back Drawer', '4a5fc4', 'f2f2e9'), P('drawer_floor', 'drawer', 'Bottom Drawer', '4a5fc5', 'f2f2ea'),
   P('drawer_body', 'drawer', 'Drawer Body', '4a5fc7', undefined, 'f2f2ed'),
@@ -87,7 +88,8 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (part === 'lock_bar_marks') return { k: 'lock_bar', what: 'use' };
   if (part === 'labels_text') return { k: 'labels', what: 'text' };
   if (part === 'labels_plate') return { k: 'labels', what: 'body' };
-  if (part === 'cabinet_bottom_feet' || part === 'tpu_feet') return { k: 'feet', what: 'body' };
+  if (part === 'base_foot' || part === 'base_shim') return { k: 'floor_base', what: 'body' };
+  if (part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
   if (/^bin(_|$)/.test(part)) return { k: /labels/.test(part) ? 'labels' : 'bins', what: /_(words|text)$/.test(part) ? 'text' : 'body' };
   if (/^sbs_/.test(part)) return { k: 'joining', what: 'body' };
   const w = /_(jmarks|names|lever)$/.exec(part), k = w ? part.slice(0, w.index) : part;

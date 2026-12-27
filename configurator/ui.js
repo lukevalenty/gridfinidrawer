@@ -40,7 +40,7 @@ $('tabs').addEventListener('keydown', e => {
 });
 document.querySelector('aside').addEventListener('click', e => {
   const b = e.target.closest('.next, .golink, .goback'); if (!b) return;
-  const to = b.classList.contains('goback') ? from : b.dataset.tab;
+  const to = b.classList.contains('goback') ? from : b.dataset.tab; if (!to) return;      // (the arrangement's own Next has no tab)
   show(to); $('t-' + to).focus({ preventScroll: true });
   if (b.dataset.at) { const f = $(b.dataset.at); f.open = true; toView(f, 0); }            // (to something folded away there)
 });
@@ -523,7 +523,16 @@ const FEET = {
   push_in: 'Separate rubber feet that you push into the bottom. You need a spool of TPU (soft filament) for them.',
   none: 'No feet: the bottom is flat, and a cabinet on top is not held in place.',
 };
+// where it stands: a base with room for the toes for a cabinet on the floor
+function stand() {
+  const now = Drawers.BASES[V('floor_base')] ? V('floor_base') : 'none', on = now !== 'none', tip = on ? Together.tips(V) : '';
+  press('standseg', [['none', 'Table or shelf'], ['low', 'Floor']], on ? 'low' : 'none', v => { if ((v !== 'none') !== on) G.setMany(v === 'none' ? { floor_base: 'none' } : { floor_base: v, feet: true }); });
+  $('standhigh').hidden = !on; if (on) press('standhigh', Object.entries(Drawers.BASES).map(([k, mm]) => [k, `${{ low: 'Low', high: 'High' }[k]}, ${mm} mm`]), now, v => G.setMany({ floor_base: v }));
+  $('standnote').textContent = !on ? '' : `A base with room for your toes. It keeps the cabinet off a wet floor. Open one drawer at a time.${tip ? ` This cabinet is ${tip}: it can fall forward when a full drawer is open. Tie it to the wall with an anti-tip strap.` : ' An anti-tip strap to the wall keeps it from falling forward.'}`;
+  Experimental.floor($('standseg').children[1], on);
+}
 function feet() {
+  stand();
   const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy();
   press('feetseg', [['printed', 'Rubber, printed in'], ['solid', 'Solid'], ['push_in', 'Rubber, pushed in'], ['none', 'None']], now, v => G.setMany(v === 'none' ? { feet: false } : { feet: true, feet_style: v }));
   $('feetseg').children[0].disabled = !!why;
@@ -628,7 +637,7 @@ const ELSEWHERE = [      // [tab, what is there, the words people look for]
   ['Start', 'What the drawers carry. The floors are made strong enough for it.', 'weight heavy load strong strength screw metal magnet kg lb'],
   ['Start', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c'],
   ['Colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme'],
-  ['Extras', 'The lock, the carry handle, covers and feet.', 'lock padlock carry handle cover lid rounded feet foot join connect stack'],
+  ['Extras', 'The lock, the carry handle, covers, feet and a base for the floor.', 'floor base kickboard toe kick plinth lock padlock carry handle cover lid rounded feet foot join connect stack'],
   ['Print', 'The print file, one drawer or single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
   ['Print', 'How to put it together.', 'instruction manual assembly assemble build step pdf'],
 ];

@@ -37,12 +37,11 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Only a bowl that is its own bin pours back without its neighbours: lowered corners only there. They leave 5 open under the drawer above, so they are a choice: the ready single bowl has a level rim, which pours over a corner too.
 - 18.4 high for a drawer of 2 units, 25.4 high for one of 3 (24.5 cm3). In a covered cabinet the drawer above is the lid, with 1 mm open: things thicker than that stay in. Washers up to M5 (0.3 to 1.0 thick) can slip over when the cabinet lies on its side; from M6 (1.6) on they cannot, nor can any nut or bead over 1.
 - Light or contrasting plastic: small parts are seen by contrast.
-- What is dangerous is in one list for the whole project, `configurator/careful.js`: coin batteries get no bin of any kind.
-- Never pins, push pins, or needles: a bowl asks for a sweep of the finger, and a lying point is right in its way. A pincushion or a closed box is better.
+- Pins and needles are better in lanes or behind a steep front than in a bowl, where a finger sweeps.
 - Be fair: straight compartments of the same room take about a third less plastic, and a bead box with lids is better for tiny beads, many colors, or to take along. The page says so.
 - Measure in real packs: 100 shirt buttons or 100 paper clips take about 55 ml, 12 binder clips of 19 mm 50; one square 25.4 high holds 22 to 2 under the rim, a bowl three squares wide 56 (C, pack sizes estimated). The page says what goes in.
 - Start with words that fit the contents, to be changed; an empty ledge is a choice.
-- Not for: chips sensitive to static, coin cells or magnets near children.
+- Not for: chips sensitive to static.
 
 *Mistakes*: a flat middle; terraces of the layers on slopes under 20 degrees; walls between the bowls so wide that a third of the bin is solid*; promising that a bin with four full bowls can be poured.
 
@@ -69,17 +68,21 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Mistakes*: 14 apart for small drivers: nobody gets a finger between*; round handles on a flat floor; a waffle floor from hollow feet under tools, where swarf and small bits collect*.
 
 ### knives
-*Ideal*: the hand goes to a handle and cannot meet an edge or a point, not even with one knife missing and the eyes elsewhere.
-- Edge down in a slot of its own, the whole blade covered to its back, **walls on both sides over the full length, not only at combs**. Slot 1.5 to 2 wider than the back; heel to point.
-- The edge must not rest on plastic: the knife hangs by its back's thickness or on its handle and on a ledge under the bolster; or the slot's floor is lowest under the edge.
-- Handles all at the same end, 25 of free height under and beside them. The point ends behind a wall.
-- Handle side of the slot open in front so that the knife is lifted, not pulled along the edge.
-- Points: a closed end with 5 or more of plastic behind it.
-- Longest knife 340 and more: 9 squares or on the diagonal. Say plainly if it does not fit.
-- Can be washed: slots 3 wide do not take a finger. A slot open at its bottom end, or split, or 8 wide.
-- Hand it over with the warning: fold-in for children's reach is the cabinet's lock, not the bin.
+*Ideal*: you see handles and names, never a blade; each one lifts straight out of a sheath made for it. No hand meets an edge or a point, not even with one knife missing and the eyes elsewhere.
+- **A sheath for each blade**: walls on both sides from 25 before the heel (many begin 10 to 20 earlier than people measure) to 6 or more behind the point, 3 higher than the back. Slot 5: takes every usual back (1.8 to 2.6) and keeps the thinnest test finger (5.6) out. Closed under the front of the handle too, or a finger from below gets to the heel.
+- **Somebody will put one in upside down.** From above a knife has the same outline either way, so no slot refuses it. In the seat its edge then stands (height of the blade - height of the handle) above where its back should be: 4 to 6 for paring, utility, bread and steak knives. Make those sheaths 3 higher than that. For a chef's blade (20 to 30 too high) this makes a bin nobody has a drawer for: print "edge down" beside the blade and say it on the page. The corner at the heel stays within reach of a finger pushed along the handle; honest limit.
+- **Two knives will change places.** A sheath is as long as the longest knife whose handle goes into its cup, not only as long as its own: otherwise a utility knife in the paring knife's place shows its point and 10 to 26 of its edge.
+- **Edge down, hanging free.** What dulls a stored knife is the edge dragged along something ([test by America's Test Kitchen](https://www.americastestkitchen.com/how-tos/6694-knife-storage)), not lying still. So: straight up and down, never along a slot; the knife lies with the end of its handle in a seat and on one round bar a hand's breadth into the blade. Edge up is a little kinder, but then every mistake shows an edge.
+- **Trays fail at the handles, not at the blades**: thick handles make people skip every second slot. Pitch = half of this handle + half of the next + 18 or more for a finger.
+- **Lengths**: a "20 cm" chef's knife is 325 to 344 long, a bread knife 335 to 355: too long for eight squares (333 inside). Lay them at a slant: 24 degrees for 344 on 6 x 8 squares. Points away from the hand's side: to the left for right-handers.
+- **Two parts**: hardly any printer makes a bin eight squares deep. A rail with the handle seats, one square deep, and the sheaths as a second bin; nothing between them. Less plastic, and the sheaths lift out to be washed. Both need a Gridfinity plate under them: say so, and never let one of them be turned alone.
+- A stop of 13 or more behind the handle's end, or the knives slide out when the drawer is slammed.
+- Low openings (7.6 wide, 4.1 high, pointed so that they print) along both sides of the sheath let crumbs and water out, never one at the end: a knife that is longer than entered comes out there with its point. A few openings in the low front let the water out of the bin itself. Dry, clean knives only; wash by hand.
+- Name beside the blade, seen with the knife in and when it is missing.
+- Low drawer: lean them over, 35 degrees at the most (at 40 the seats hang in the air); costs a square of width or more. Ask the drawer's height and depth first.
+- Not for cleavers over 90 high in usual drawers.
 
-*Mistakes*: a third of the blade stands free above the combs and between them*; two knives in one slot; magnets.
+*Mistakes*: a third of the blade above combs and between them; two knives in one slot; a finger's way to the heel below the handle; a set without a bread knife; slits in the sheath for air (3 % of plastic saved, crumbs caught, weaker walls).
 
 ### lanes: cutlery, cooking tools, scissors
 *Ideal*: a table is laid for four in four grips; the last fork is as easy as the first; crumbs come out with a cloth.
@@ -108,10 +111,8 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Places 10.4 + 0.3 of the thicker diameter apart: then a finger 20 wide gets as low between the neighbours as it has to press*. Under 2.3 thick or 48.5 long nothing tips: those lie behind the short ones across two waves with an open gap*.
 - The waves are walls 1.6 thick with pointed windows, not blocks: as firm where they carry, a third of the plastic*.
 - Steps by length behind them: a longer one does not lie down in a shorter one's place. Lengths by DIN 338, ISO 5468 and makers' lists ([bin-sizes](../../../docs/bin-sizes.md)); hexagon shanks differ by 20 between makers: places for the longest, shorter ones slide.
-- The size on the bit wears off. The gauge: a square hole for each size between its number and the bit, 0.25 wider than the drill (stone and hammer bits 0.8: their tips are 0.15 to 0.45 over their name, ISO 5468). The round shank goes in; with a hexagon shank or a stone bit the tip. The smallest hole it drops into is its size. At +-0.15 printer error the right one has 0.07 to spare and the next half size is stopped by 0.07*. Held askew it never reads too big, it only does not go in. Never round, never a slot. Every set has them, inch and masonry for one square more; flat bits need none.
-- Why square: the corner is 0.2 of the drill away from it, so rounded corners and the seam do not touch from 2 mm on. Hexagon corners are that free only from 5 mm, octagon from 8; a triangle is as sure but 1.7 times as wide. Sure for halves in 99 of 100 prints from 2 mm, about 94 at 1.5 and 71 at 1 (blobs up to 0.35, computed)*. Nothing finer than 0.5.
-- The holes end at the seat's height and have a little way out there, narrower than the shank: chips go out with a brush.
-- Behind the gauge the place for the finger stays 23 deep, or the finger stands on it*. The shank has 3 in all to slide*.
+- No holes to measure a loose bit, and no other gauge: the bits say their size themselves, and more exactly (the owner's decision). The number stands in front of each place, 5 or more high.
+- The place for the finger is 25 deep up to the first wave (18.5 at the shortest): at 22 a finger 20 wide could not press far enough beside its neighbours*. The shank has 3 in all to slide*.
 - "Press here": the seat runs right across the bin in the second color, so it shows between the shanks; on the free floor a small picture, a finger on the low end of a bar.
 - Its picture on the floor shows in a second color when it is gone. Pictures keep clear of slanted walls, or engraving undercuts them.
 - Shank to the hand, edges free in the air and never beside the pressing finger; so not every second one turned round, though that is twice as dense.
@@ -137,15 +138,26 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 ## Things that stand
 
 ### rounds: batteries, bits, bottles, jars
-*Ideal*: pick any; the full row looks orderly; it does not matter if one is missing.
-- Hole: one third of the height, 12 or more, play 0.8, so that it leans under 3 degrees. Play 0.8 in only 9 leans 5*.
-- Of many equal things only the next one has to be easy. Rows in twos, or staggered.
-- **Bits**: the tip must be seen and the size read. Rows of one size, or labels in front of each. Hexagon holes with 0.4 to 0.6 of play, 10 deep, 15 or more standing out; leaning 20 degrees towards the hand is better still.
-- **Batteries**: all the same way up; "full" and "used" are two places. 9 V: poles covered or each in its own place, never metal beside them.
-- **Bottles and jars**: caps tell the color from above. One square deep they fall over when the drawer is slammed (0.4 g)*: two rows deep or a lower balance point. Turn labels to the eye: leaning 20 to 30 degrees.
-- Heights: more than 80 with the thing in it fits few drawers: lying in cradles, labels up, stops in front and behind.
+*Ideal*: pick any one with two fingers; caps or labels tell which; nothing rolls, nothing leaks. (Nothing here is printed yet: the numbers are from the evaluator.)
+- **Liquids stand, always.** On its side nail polish settles into the threads of the lid (https://lotsoflacquer.squarespace.com/blog/how-to-properly-store-your-nail-polish); oils attack the rubber of droppers. So these sets do not lie down in a low drawer; they need one of 12 to 16 units, and the page has to say so.
+- **Spice jars lie, label up**: trays that do this did well in a test of organizers, hidden labels on back tiers did badly (https://www.americastestkitchen.com/equipment-reviews/2354-spice-storage-solutions). Buyers complain about jars that roll and rows that do not fill the width. Square 4 oz jars are 43 to 44.5 wide and 101 to 105 high (three squares deep), round ones 45 and about 120 (three squares deep without a name strip). For fifty jars a full-width tray is better than bins.
+- Lying: two rests with soft waves. Up to 30 thick the front end is free: press it, the other end rises (7 to 12; over 22 thick at least 11, or fingers do not get round it); a dip in the front wall shows where. Thicker or square things are simply taken from both sides, 7.5 or 14 apart, and lie 5 lower.
+- Standing whenever the drawer is high enough: lying takes up to three times the ground. `Bins.choose(kind, answers, free height)` decides, and says when a person has to be asked (liquids lie down only then).
+- **Identical things (one name and a count) stand close and are taken from an edge**; nobody wants one from the middle, and after the first there is always a gap beside the next. Things that differ (colors, bits, spices) each keep room of their own.
+- So batteries stand in columns, two to a raised bar, a lane for fingers beside every pair and a lower shelf with the name in front: the steps in the shape show where to take one. 12 AAA on 1x2, 12 AA on 1x3, 24 and 16 on 2x2. Everyone has a hole of its own, a third of its height deep (16 to 18): the last one stands as well as the first.
+- The two rules for a fingertip f on round things d thick, with full bins of the same all round: lane squared + row squared at least (d + f) squared; and inside a pair the two finger places may lie up to 15 degrees before the middle (skin on plastic holds that easily; 30 and more slips). Square things are taken by their flat sides, so every column has a lane of its own.
+- In a drawer too low to stand in they lie in rests. A plain bay holds hardly more (one layer: 8 AA on 3x2), they roll about, and a finger finds no gap; a sloped bay needs 8 to 11 more height, which a low drawer does not have.
+- Bottles are taken by the cap: a cap of 20 on a bottle of 35 lets them stand 39 apart instead of 50 (2x3 squares instead of a row of 1x6).
+- Jars with their own name on them need no name strip: 3 squares deep instead of 4.
+- A hole leaves 11 of the thing out, and is at least 5 deep. Things under 14 high cannot have both: bowls for small parts are better.
+- Shorter than one and a half times the thickness, or than 22: it always stands. Lying it would tip up by itself, or has no end to press. The same under 9 thick: a finger presses the neighbors too.
+- Standing: holes 0.8 wider than the largest size of the standard (square ones 1.4), a fifth of the height deep, 12 to 19 (bits 10). Too tight and suction are the usual complaints about printed battery bins.
+- Room for two fingers: round things in a square grid, taken across the corners, distance 1.41 x (half the thickness + 7.7); square things are taken from left and right, so rows can be close.
+- **Bits**: a label for each, sizes in reading order, 14 or more for the fingers.
+- **Batteries**: AA up to 14.5 x 50.5, AAA up to 10.5 x 44.5. 9 V: poles covered or each in its own place, never metal beside them.
+- One square deep, tall things fall over when the drawer is pulled: two squares or more from about 65 high.
 
-*Mistakes*: 12 lipsticks where the middle ones have 12 around them*; a drawer of 16 units for paint bottles*; 50 g of plastic per jar for a cradle that touches at two lines*.
+*Mistakes*: glue sticks of 27 without tipping, 4 apart: a middle one could not be taken*; rows leaning back like roof tiles (they help in exactly one drawer height); laying bottles down to save height (first try); single ring cups in an open tray (8 g less of 66, but slivers at the walls and dust between); rows moved by half a step, so that labels were out of order; 50 g of plastic per jar for a cradle that touches at two lines*.
 
 ### sizes: sockets and other round things in order
 *Ideal*: sizes in a line, read from the front, a missing one shouts.
@@ -163,7 +175,7 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Slot play: thickness + 1 to 2 for boxes, + 20 % for soft packs. Bank cards with 16 of side play lie crooked*: width + 2.
 - Front lower than the back (half), round thumb cut 20 to 24.
 - 64 mm cards need 45 of pocket when they are carried.
-- **Button cells are not a normal set.** Swallowed, they burn a child's throat within two hours (S11). An open rack where a child can take one with two fingers should not be offered*. If at all: in their blister packs, in a closed box that needs two hands, with a plain warning and "high up and locked" beside the button.
+- Button cells: a slot of 1.2 over their thickness, standing, with the number in front.
 - Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
 
 ### rolls

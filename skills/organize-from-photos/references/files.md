@@ -39,7 +39,7 @@
 
 ## items.json: own_drawers
 
-A list. `[{ "name": "Desk, top drawer", "inside": "330 x 420 x 48 mm" }]`. How to measure and what to choose: [own-drawers.md](own-drawers.md).
+A list. `[{ "name": "Desk, top drawer", "inside": "330 x 420 x 48 mm" }]`. How to measure (cards and a photo) and what to choose: [own-drawers.md](own-drawers.md).
 
 | Field | Meaning | If left out |
 |---|---|---|

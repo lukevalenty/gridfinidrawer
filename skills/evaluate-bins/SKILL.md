@@ -25,24 +25,31 @@ node scripts/case.mjs --list                          # all kinds and ready sets
 node scripts/case.mjs wrenches "8 to 19 mm" OUT       # bin, words and things of a ready set
 python3 scripts/check.py OUT                          # about 2 to 20 seconds; writes OUT/check.json
 python3 scripts/look.py OUT                           # writes OUT/sheet.png, eight pictures
+python3 tests/run.py                                  # tests the instruments with shapes whose answers are known; under a minute
 ```
+
+- **Another copy of the project** is judged with these same scripts, never with its own: `--repo FOLDER` after `case.mjs`, or the environment variable `BINS_REPO=FOLDER`. Nothing is written into that folder. Only so can results of different designers be compared. Its `configurator/bins_layout.js` has to be there and newer than `model/lib/bins_layout.scad` (`node configurator/scad2js.mjs` in that folder); `case.mjs` warns.
+- More options of `case.mjs`: `--units 5` for a drawer of 5 units, `--squares 3x6`, `--answers '{...}'`, `--lip` with an edge to stack on (then `check.py` also puts the bin on itself).
 
 - Run **all** ready sets of a kind, not the prettiest one, plus `--state last` (one thing left) and the awkward cases below. Run at most five at once on a shared computer.
 - For a bin that is not in the project yet, write `case.json` by hand: [references/case.md](references/case.md). Things must have their real shape where the hand goes.
-- `check.py` prints NOT CHECKED or `None` for what it could not do. That is not a pass.
+- `check.py` prints NOT CHECKED, NOT JUDGED or `None` for what it could not do. That is not a pass: with no label "labels seen" has nothing to see, and of loose things "comes out" says nothing.
 
 What the numbers mean:
 
 | Printed | Meaning | Good |
 |---|---|---|
 | room x, y | how far the thing can be moved about in its seat, all in all | 0.6 to 1.6; under 0.3 it jams on a bad printer |
-| slides | free way from front to back | 3 or less |
+| slides | free way from front to back, standing straight | 3 or less |
 | fence f/b | how high it must rise to leave over the front or back | 13 for heavy things, 5 for light ones |
 | gets out at | speed of a sudden stop that throws it out | over 0.5 m/s |
-| leans | how crooked it can stand | under 3 degrees |
+| leans | how crooked it can stand: by its slide, and by turning with its foot free to slide as long as its balance point does not rise | under 3 degrees |
+| FALLS OVER | from what stop a standing thing tips by 30 degrees when nothing is beside it: how high its balance point has to rise on the easiest way, sliding foot included, without friction. Shown when under 0.3 m/s to the front or back, or when it falls sideways nearly by itself. Packs that get used up are tried half and a quarter as thick too. No gate, but take "still" down. Only of things that are all alike, one that falls by itself when the others are gone fails "comes out" | not there |
 | fingers | the widest pair of fingertips that can take it with all neighbours in; "alone": with none | 20; 16 is fine; 13 the gate |
 | tip | things that rise when one end is pressed: hits, rise, how far a finger gets | no hits, 12 or more, `press_goes_down` over `press_needs` |
-| labels | share seen from above, 30 and 50 degrees | 1.0 |
+| labels | share seen from above, 30 and 50 degrees. A name under its thing counts as seen when the thing alone hides it, no other thing looks like that one, and letters are 4 high with lines of 0.8 | 1.0 |
+| under its head | how deep a fingertip 14 or 10 wide gets under a head | 3 |
+| covered drawer of n | lowest drawer with another one above it: the bin ends at 7 n + 4.4 at the most, things at 7 n + 4.5 (`over()` in `check.py`, from the room for stacking and the gap of the cabinet) | as few as the thing allows |
 | not reached | share of the floor a cloth on a finger does not reach | under 0.2 |
 | next bigger one also goes in | the place does not show a wrong size | none, or a label that is always seen |
 | tips over at | the full bin falls over its front at so many g | over 1 |
@@ -52,10 +59,16 @@ What the numbers mean:
 - *Bowls and scoops*: things are pushed up along the side, not pinched. The finger number is meaningless; use the cut picture and the slopes.
 - *Piles* (cutlery): only the top one is measured. Judge the last one with `--state last`.
 - *Fingers are modelled as round posts, 20 wide.* Real ones are flatter and bend. 13 to 15 works but feels tight; 12 and less does not.
-- *Of equal things* the gate asks only for one that is easy. Look at the lowest number all the same: the outer ones are often shut in by the next bin, which is taken to be as high as this one.
+- *Fingers go round a thing through its middle, on its body, its cap or its post*, not inside a hole narrower than a finger. A thing longer than a hand (75) is not taken at its two ends.
+- *An arm that leans* (a hex key in a fir tree) is taken across its lean, never along it: there fingers slip.
+- *Scissors under a roof*: `lifted at one end by 5 degrees and pulled 33 it comes out` is a way that was found step by step without touching. What is not looked at: the front wall of the drawer.
+- *Things to be seen* (`sample`: a screw glued or laid beside a name) must fit; that fingers cannot take them is printed, but is no gate.
+- *A fingertip* may press up to 15 degrees off square, each: two fingers hold a round thing from one side a little that way. Nothing is called too tight before every place was tried so.
+- *Things that are all alike* (one name with a count) are taken in turn as one does it: the easiest one from the full bin, then the next, down to the last. The line `taken in turn` gives the narrowest step, and the gate asks for 13 there. Nobody takes a battery from the middle, so its own low number is no fault. Room round every single one is only asked for where things differ.
+- *Pliers* are solid blocks here. That is right when their handles lie close together. For pliers that spring open, a finger may go into the gap: give them two arms in `case.json` (three `poly`), and one arm is tried too.
 - *Things are smooth simple shapes.* Clips, pocket ends, springs, soft packs, heads of wrenches are not in it.
-- *A blade* counts as a thing like any other. Danger is judged by you.
-- *Plastic and hours* are rough, good for comparing only. Sizes come from tables, not from the person's own things.
+- *A blade* counts as a thing like any other.
+- *Plastic and hours* are rough, good for comparing only. A smooth flat floor is the standard and never a fault: look at the grams *over the floor*, and only for what nobody needs. Sizes come from tables, not from the person's own things.
 - A finding that surprises you is checked in a picture before it goes into the report. In the trial of this skill several first surprises (sliding out, no room in a cradle) were mistakes of the instrument, and one that looked like a mistake (raw edges at the ends of grooves) was real.
 
 ## 3. Look
@@ -67,7 +80,7 @@ Open every `sheet.png` at full size. In each picture answer the question, in wor
 3. *Empty*: Would a stranger know what belongs here? Does it look made on purpose, one idea, same radii?
 4. *One half out / end pressed*: Where are my fingers now? What do they touch?
 5. *Front edge*: Is every edge a hand meets broken or round? Do label, wall and thing keep apart?
-6. *Cut*: Where does it touch? What carries the weight? Where is solid plastic for nothing? Where does dirt go?
+6. *Cut*: Where does it touch? What carries the weight? Where, over the flat floor, is solid plastic for nothing? Where does dirt go?
 7. *Fingers*: Is this really how one would take it? If not, the number is worth nothing.
 8. *Below*: the standard foot and nothing else.
 
@@ -83,7 +96,6 @@ Go through these for every kind; note only what happens, not that you did it.
 - **Covered or not**: judge shut drawers twice, with the drawer above as the lid (1 mm over a bin of the drawer's full height, more over a lower one) and without one. Things that stay under the cover cannot be thrown out by shutting the drawer.
 - **Slam** at 0.8 m/s; **carry** the drawer tilted by 20 degrees; **knock** the bin over.
 - **In the dark, with wet hands, with gloves, with the other hand full.**
-- **A child of three** opens the drawer: what can be reached, swallowed, cut?
 - **An old hand** that cannot pinch hard: can it be pushed or tipped instead?
 - **A year later**: crumbs, swarf, oil; two new sizes bought.
 - **The neighbour bin** is as high as this one and pressed against it.

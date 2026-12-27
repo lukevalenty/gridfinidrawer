@@ -38,6 +38,8 @@ const CABINET = {
   feet: ['grid_width', 'grid_depth', 'covered_drawers', 'heights', 'safe_edges', 'carry_handle', 'drawer_lock', 'feet', 'foot_shape'],
   lock: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks', 'opened'],
   joining: ['grid_width', ...WHOLE, 'carry_handle'],
+  floor_base: ['grid_width', 'grid_depth', 'covered_drawers', 'heights', 'safe_edges', 'carry_handle', 'drawer_lock', 'feet', 'foot_shape', 'floor_base'],      // (its hollows are those of the cabinet's top)
+  base_feet: ['grid_width', 'grid_depth', 'covered_drawers', 'heights', 'safe_edges', 'feet', 'floor_base', 'solid'],
 };
 // parts of a thin drawer: the drawer itself is its floor. (It lies in the same place of three alike, because the pulls take turns across the cabinet.) Those of a slim one: its front depends on what is over it
 const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges', 'mixed', 'front_side_gap'], slider_left: [...EACH, 'alike', 'lever_marks'], slider_right: [...EACH, 'alike', 'lever_marks'], labels: ['grid_width', ...EACH, 'alike', 'label_texts'] };
@@ -148,6 +150,7 @@ function Units(params, lit) {
     if (s.only_bins) { bins(s.own_drawer_things, 0, [0, 0, 0]); return { units: out, s, m }; }
     for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
     if (s.feet && s.feet_style !== 'solid') add('feet', 0, [0, 0, 0]);
+    if (Drawers.BASES[s.floor_base]) { add('floor_base', 0, [0, 0, 0]); add('base_feet', 0, [0, 0, 0]); }
     if (s.drawer_lock !== 'none') add('lock', 0, [0, 0, 0]);
     if (s.back_code === 'code' || (s.back_code === 'link' && s.joint_marks === 'color')) add('back_code', 0, [0, 0, 0]);
     if (s.carry_handle) { add('carry_handle', 0, m.pivot, s.carry_handle_raised ? 90 : 0); add('ch_dowel', 0, m.pivot); }
@@ -171,9 +174,10 @@ const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabine
   slider_left: '1b1b1b', slider_right: '1b1b1c', labels: '1b1b1d' };
 const USE = { slider_left: '1b1b1e', slider_right: '1b1b1f', drawer_floor: 'f2f2ed' };
 const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
-  slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030' };
+  slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030', floor_base: '3a3d46' };
 Units.tag = (unit, body, drawer, s) => unit === 'drawer_face' || (unit === 'drawer_floor' && (s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece')) ? Drawers.frontTag(drawer, body)
   : unit === 'drawer_floor' && body === 0 && standing(s.drawers[drawer]) ? '4a5fc7'
+  : unit === 'base_feet' ? s.feet && s.feet_style !== 'solid' ? '2c2c2c' : '3a3d46'
   : unit === 'bin' && body ? s.bin_label_style === 'click' ? ['', 'f2f2ee', '1b1b1d'][body] : '1b1b20'
   : unit === 'lock' ? body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb'
   : [BODY, TEXT, USE][body][unit];
