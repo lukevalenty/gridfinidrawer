@@ -306,5 +306,12 @@ Object.assign(Tree.on, { select, act, hover: s => Stage.hover(s), drop(what, d) 
   if (what === 'lift' && Project.now.cols.flat().length > 1 && !isOwn(d.id)) place(null, Project.call(d.id), d.id); if (what === 'land') { const h = placing && Stage.hit(d.x, d.y); if (h && h.g) put(h.g); } if (what === 'away') endPlace();
 } });
 { const r = G.on.ready; G.on.ready = () => { r(); turn(wide.matches); wide.addEventListener('change', () => turn(wide.matches)); }; }
-window.Workspace = { select, act, place, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
+// for a problem report (report.js): how somebody else gets to where one is, without the names people gave their things
+const plainWay = () => {
+  const P = Project.now, n = P.cols.flat().length, o = P.own.length, C = P.cols.findIndex(c => c.includes(sel.id)), list = wideNow ? 'In the list on the left' : 'Press the button with three lines at the top left, and in the list', out = [];
+  if (P.items.length > 1) out.push(`The project has ${n} cabinet${n === 1 ? '' : 's'}${o ? ` and ${o} drawer${o === 1 ? '' : 's'} of the person` : ''}. The link opens the one that was in use${C >= 0 && n > 1 ? `: number ${P.cols[C].indexOf(sel.id) + 1} from the bottom in row ${C + 1} from the left` : ''}.`);
+  if (sel.type === 'project') out.push(`${list} press the first line, the project.`); else if (sel.type === 'cab') out.push(`${list} press the ${isOwn(sel.id) ? 'drawer' : 'cabinet'}.`); else out.push(`${list} press ${sel.ks ? `the drawers ${sel.ks.map(k => k + 1).join(', ')} (from the bottom)` : isOwn(sel.id) ? 'the drawer' : `drawer ${sel.k + 1} from the bottom`}${sel.type === 'bin' ? `, then bin ${sel.i + 1} under it` : ''}.`);
+  return out;
+};
+window.Workspace = { plainWay, select, act, place, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
 }
