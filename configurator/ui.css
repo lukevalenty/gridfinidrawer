@@ -261,11 +261,11 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
 @media(max-width:300px){.cards:not(.three){grid-template-columns:1fr}#tabs button{font-size:11.5px}.tools{gap:3px}.tools button{font-size:11px;letter-spacing:-.02em}#cab{border-width:3px}}
 /* low windows: a phone held sideways, a half window, a laptop at 200 %. The settings stand beside the picture, from top to bottom; the header is above the picture alone */
 @media(max-height:520px) and (min-width:560px){
-  body:not(.planning){display:grid;grid-template-columns:minmax(0,1fr) minmax(352px,min(47%,460px));grid-template-rows:auto minmax(0,1fr)}
-  body:not(.planning) main{display:contents}
-  body:not(.planning) header{grid-column:1;grid-row:1;border-bottom:0}
-  body:not(.planning) #stage{grid-column:1;grid-row:2;height:auto}
-  body:not(.planning) aside{grid-column:2;grid-row:1/3;border-top:0;border-left:1px solid var(--rule)}
+  body:not(.planning):not(.wsplan){display:grid;grid-template-columns:minmax(0,1fr) minmax(352px,min(47%,460px));grid-template-rows:auto minmax(0,1fr)}
+  body:not(.planning):not(.wsplan) main{display:contents}
+  body:not(.planning):not(.wsplan) header{grid-column:1;grid-row:1;border-bottom:0}
+  body:not(.planning):not(.wsplan) #stage{grid-column:1;grid-row:2;height:auto}
+  body:not(.planning):not(.wsplan) aside{grid-column:2;grid-row:1/3;border-top:0;border-left:1px solid var(--rule)}
   h1,.gap,header button span{display:none}
   header{padding:4px;gap:4px}header svg{display:block}
   header button{padding:0;flex:1 1 0;max-width:46px;display:grid;place-items:center}#designs{margin-left:auto}#xall{flex-grow:1.2;max-width:56px}

@@ -22,7 +22,7 @@ const level = n => n === 'Home' ? 0 : TABS.includes(n) ? 1 : 2, steps = () => TA
 // The browser's own Back (a button or a swipe on a phone) goes the same way as the page's: from a page to the step, from a step to Home, and only from Home out of here. Steps take each other's place
 const past = (how, n, lv) => { try { history[how]({ ...(history.state || {}), pane: n, lv }, ''); } catch (_) { /* a frame that keeps no history */ } };
 function visit(n) { const s = history.state || {}, lv = s.lv || 0, to = level(n); if (s.pane === n) return; past(to > lv ? 'pushState' : 'replaceState', n, to); }
-addEventListener('popstate', e => { const n = (e.state || {}).pane || (location.hash ? '' : 'Home'); if (!n || !PANES.includes(n)) return; if (n === tab) { if (!document.documentElement.classList.contains('intro-on')) history.back(); return; } show(n, false, true); });
+addEventListener('popstate', e => { if (G.hooks.back && G.hooks.back()) return; const n = (e.state || {}).pane || (location.hash ? '' : 'Home'); if (!n || !PANES.includes(n)) return; if (n === tab) { if (!document.documentElement.classList.contains('intro-on')) history.back(); return; } show(n, false, true); });
 function show(n, keepPlace, quiet) {
   if (n === 'Start' || !PANES.includes(n)) n = 'Home'; if (n === 'Arrange' && window.Workspace) n = 'Item';      // (several cabinets are the project now)
   if (ready && TABS.includes(n) && !steps().includes(n)) n = 'Bins';      // (only bins: no drawers and no extras)
@@ -128,7 +128,7 @@ function redo(L, from, at, tag) {
 let rows = [], picked = -1, whole = -1, scope = -1, span = 1, left = '';
 // The workspace for large screens (workspace.js) has a list of its own and says which drawers the settings are for: null: all of them, else their numbers
 let bench = false, many = null;
-function aim(ks) { bench = !!ks || ks === null; many = ks && ks.length > 1 ? ks.slice().sort((a, b) => a - b) : null; whole = -1; picked = ks && ks.length === 1 ? ks[0] : -1; scope = ks && ks.length ? Math.min(...ks) : -1; span = ks && ks.length ? ks.length : 1; if (ready) drawers(); }
+function aim(ks, still) { bench = !!ks || ks === null; many = ks && ks.length > 1 ? ks.slice().sort((a, b) => a - b) : null; whole = -1; picked = ks && ks.length === 1 ? ks[0] : -1; scope = ks && ks.length ? Math.min(...ks) : -1; span = ks && ks.length ? ks.length : 1; if (ready && !still) drawers(); }
 function drawerRow(k) {
   const r = make('div', 'drow'), i = make('input'), s = make('div', 'stepper'), name = `drawer ${k + 1} from the bottom`, g = grip(() => ({ at: k, n: 1 }), name);
   r.id = `d-${k}`; i.id = `lab-${k}`; i.type = 'text'; i.maxLength = 60; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.placeholder = 'No label';

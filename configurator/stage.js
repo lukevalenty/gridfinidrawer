@@ -33,6 +33,7 @@ async function gather() {
   for (const id of [...made.keys()]) if (solo || !Project.item(id)) drop(id);
   if (solo) { Render.hold(new Set()); return; }
   for (const i of P.items) {
+    if (!Project.item(i.id)) return;      // (another project meanwhile)
     const s = spot.get(i.id), base = s && !s.own && !s.row ? b.base || 'none' : 'none', f = Project.facts(i.id), key = JSON.stringify([f.code, f.st.bed, base, f.st.paint]), had = made.get(i.id); if (had && had.key === key) continue;
     let pic; try { pic = await Arrange.picture({ state: i.state }, base); } catch (e) { if (e.message !== 'cancelled') console.error(e); try { pic = await Arrange.picture({ state: i.state }, base); } catch (_) { continue; } } if (me !== round || !on) return;
     drop(i.id); const g = new T.Group(), mat = Arrange.materials(f.st); g.userData.member = i.id;

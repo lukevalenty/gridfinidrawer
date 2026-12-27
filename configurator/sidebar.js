@@ -20,7 +20,7 @@ function close(back) {
   if (marked && !back) try { const { side: _, ...s } = history.state || {}; history.replaceState(s, ''); } catch (_) { /* a frame that keeps no history */ } marked = false;      // (what is left is a step to the same page: ui.js goes over it)
   setTimeout(() => { if (!shown) dim.hidden = true; }, still.matches ? 0 : 240); if (by && by.isConnected && (document.activeElement === document.body || side.contains(document.activeElement) || !document.activeElement)) by.focus({ preventScroll: true, focusVisible: false }); by = null;
 }
-addEventListener('popstate', e => { if (shown) { e.stopImmediatePropagation(); close(true); } }, true);
+G.hooks.back = () => { if (!shown) return false; close(true); return true; };      // (the browser's Back, ui.js)
 burger.addEventListener('click', () => { if (!wide) { open(burger); return; } folded = !folded; G.store(FOLD, folded ? '1' : ''); state(); });
 $('sideclose').addEventListener('click', () => close()); dim.addEventListener('click', () => close());
 side.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-report]'); if (!b) return; const to = b.dataset.go; close(); if (to === 'How') $('howtoopen').click(); else if (to === 'Intro') Intro.open(); else if (to) { UI.show(to); const h = document.querySelector(`#pane-${to} h2`); if (h) { h.tabIndex = -1; UI.focusOn(h); } } }, true);

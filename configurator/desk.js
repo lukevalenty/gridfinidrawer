@@ -33,13 +33,14 @@ function print(one, k) {
 }
 
 // ---------------------------------------------------------------- sharing: several cabinets are one link. What cannot be in it has a link of its own
-G.hooks.whole = () => several() ? { name: Project.now.name, title: 'Share this project', label: 'Name of the project', link: Project.link, rename: n => { if (n !== Project.now.name) Project.rename(null, n); } } : null;
+const more = () => Project.now.items.length > 1;
+G.hooks.whole = () => more() ? { name: Project.now.name, title: 'Share this project', label: 'Name of the project', link: Project.link, rename: n => { if (n !== Project.now.name) Project.rename(null, n); } } : null;
 const also = make('p', 'note'); also.id = 'dk-also'; $('sh-msg').after(also);
 const single = id => { const i = Project.item(id); $('sharebox').close(); Designs.share({ ...i.state, name: Project.call(id) }, i.who); };
 new MutationObserver(() => {
-  if (!$('sharebox').open) return; const whole = $('sh-title').textContent === 'Share this project', left = whole ? Project.now.own : $('sh-title').textContent === 'Share this design' && !several() ? Project.now.items.map(i => i.id).filter(id => id !== Project.now.active) : [];
+  if (!$('sharebox').open) return; const whole = $('sh-title').textContent === 'Share this project', left = whole ? Project.whole() ? [] : Project.now.own : $('sh-title').textContent === 'Share this design' && !more() ? Project.now.items.map(i => i.id).filter(id => id !== Project.now.active) : [];
   also.hidden = !left.length; also.replaceChildren(); if (left.length) also.append(whole ? 'Only the cabinets are in this link. ' : `Only ${Project.call(Project.now.active)} is in this link. `, 'Share on its own: ', ...left.flatMap((id, i) => [i ? ', ' : '', button('linkish', Project.call(id), () => single(id))]));
-  if (!$('sh-name').value && !several() && $('sh-title').textContent === 'Share this design') $('sh-name').value = Project.now.items.length < 2 ? Project.now.name : '';
+  if (!$('sh-name').value && !more() && $('sh-title').textContent === 'Share this design') $('sh-name').value = Project.now.items.length < 2 ? Project.now.name : '';
 }).observe($('sharebox'), { attributes: true, attributeFilter: ['open'] });
 
 // ---------------------------------------------------------------- the page of the project: do the cabinets go together, do they look like one piece, where do they stand, how big is it all
@@ -112,7 +113,7 @@ $('dk-pasted').addEventListener('click', paste); $('dk-paste').addEventListener(
 const front = () => Workspace.select(several() ? { type: 'project' } : { type: 'cab', id: Project.now.active }, { force: true });
 function take(s) {
   const same = Project.now.cols.length && Project.link() === `${Host.address}#s-${Project.S.encode({ ...s, name: Project.now.name })}`; if (same) { Workspace.select({ type: 'project' }, { force: true }); UI.tell('This project is open already.'); return; }
-  const had = Project.now.items.length > 1; if (!Project.openSet(s)) return; front(); UI.tell(`${s.name || 'The project'} is open.${had ? ' Yours is kept under My designs.' : ''}`, true);
+  const had = Project.now.items.length > 1, ok = Project.openSet(s); if (!ok) return; front(); UI.tell(`${s.name || 'The project'} is open.${typeof ok === 'string' ? ' ' + ok : ''}${had ? ' Yours is kept under My designs.' : ''}`, true);
 }
 G.hooks.take = take; G.hooks.several = () => Project.now.items.length > 1 || !!Project.now.name;
 // a design from My designs opens by itself, as always. Beside it: into this project
@@ -127,10 +128,12 @@ const fresh = () => { G.plain(); Workspace.select({ type: 'cab', id: Project.now
 function projects() {
   const P = Project.now, L = Project.list(), row = (name, p, note, acts) => { const d = make('div', 'dk-row'), t = make('div'), i = make('span', 'dk-icon'), a = make('div', 'actions'); i.innerHTML = svg(Tree.ICONS.project); t.append(make('b', '', name), make('span', 'note', [words(p), note].filter(Boolean).join('. ')), a); a.append(...acts.map(([x, f]) => { const b = button('', x, f); b.setAttribute('aria-label', `${x}: ${name}`); return b; })); d.append(i, t); return d; }, when = at => at ? new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   desk.replaceChildren(make('h3', '', 'Projects'), row(Project.title, P, 'On the screen now', [['Open', () => Workspace.select({ type: 'project' }, { force: true })], ['Copy', () => { Project.copyOut(); projects(); }]]),
-    ...L.map(x => row(x.name, x.p, when(x.at), [['Open', () => { Project.open(x.p); front(); UI.tell(`${x.name} is open.`, true); }], ['Remove', () => { Project.forget(x.id); projects(); UI.tell(`${x.name} is removed.`, true); }]])), button('wide', 'Start a new project', fresh), make('h3', '', 'One cabinet by itself'));
+    ...L.map(x => row(x.name, x.p, when(x.at), [['Open', () => { const ok = Project.open(x.p); front(); UI.tell(`${x.name} is open.${typeof ok === 'string' ? ' ' + ok : ''}`, true); }], ['Remove', () => { Project.forget(x.id); projects(); UI.tell(`${x.name} is removed.`, true); }]])), button('wide', 'Start a new project', fresh), make('h3', '', 'One cabinet by itself'));
   const now = Project.call(P.active); desk.append(make('p', 'note', P.items.length > 1 ? `Save ${now} to use it again in other projects. It is the one you worked on last.` : 'Save this one to use it again in other projects.'));
 }
 { const t = G.on.tab; G.on.tab = n => { t(n); if (n === 'Designs') projects(); }; const c = G.on.changed; G.on.changed = () => { c(); if (UI.tab === 'Designs') projects(); }; }
 
-window.Desk = { print, plan, share: single, fits, looks, stands, numbers, others, newerNote, choose, join, take, words, get all() { return all; } };
+// an arrangement in words: drawers one has already are not cabinets
+const setWords = s => { const l = s.cols.flat().map(i => s.cabs[i]), own = l.filter(c => Project.isOwn(c.state)).length, n = l.length - own; return [n && many(n, 'cabinet'), own && many(own, 'drawer') + ' that you have'].filter(Boolean).join(' and '); };
+window.Desk = { setWords, print, plan, share: single, fits, looks, stands, numbers, others, newerNote, choose, join, take, words, get all() { return all; } };
 }

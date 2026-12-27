@@ -20,6 +20,14 @@ body.ws header h1{display:block;font-size:18px;margin-right:2px}
 #seek{position:relative;flex:0 1 280px;min-width:110px}
 #seek>svg{position:absolute;left:10px;top:11px;color:var(--mute);pointer-events:none}
 #seek input{padding-left:38px;font-size:15px}
+#seeklist{position:absolute;left:0;top:calc(100% + 6px);z-index:80;width:max(100%,330px);max-height:min(70vh,520px);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.sopt{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 10px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1.25}
+.sopt svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}.sopt small{display:block;font-size:13px;color:var(--mute)}
+.sopt[aria-selected=true]{background:var(--sel);color:var(--sel-ink)}.sopt[aria-selected=true] :is(svg,small){color:inherit}
+@media(hover:hover){.sopt:hover{background:var(--field)}.sopt[aria-selected=true]:hover{background:var(--sel)}}
+#seeklist .note{margin:8px 10px}
+.foundit{animation:foundit 2.1s;border-radius:9px}@keyframes foundit{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
+@media(prefers-reduced-motion:reduce){.foundit{animation-timing-function:step-end}}
 
 body.ws main{display:grid;grid-template:minmax(0,1fr)/var(--left,264px) minmax(0,1fr) var(--right,372px)}
 body.ws.foldleft main{grid-template-columns:minmax(0,1fr) var(--right,372px)}body.ws.foldleft #side{display:none}
@@ -52,9 +60,10 @@ body.ws aside{min-width:0}
 .trow[aria-level="1"] .tfold{display:none}.trow[aria-level="1"]{padding-left:6px}
 .ticon{display:grid;color:var(--mute);flex:none}
 .tchip{width:13px;height:13px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.16)}
-.tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 0}
+.tw{flex:1;min-width:0;display:flex;flex-wrap:wrap;column-gap:8px;height:30px;line-height:30px;overflow:hidden}
+.tname{flex:1 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tname.blank{font-weight:400}
-.tname input{min-height:30px;padding:2px 7px;font-size:14.5px;border-color:var(--accent)}
+.tname:has(input){flex:1 1 100%}.tname input{height:30px;min-height:30px;padding:2px 7px;font-size:14.5px;border-color:var(--accent)}
 .tmeta{font-size:12.5px;font-weight:400;color:var(--mute);white-space:nowrap;padding-right:5px}
 .tmore,.tgrip{display:none;width:30px;min-height:32px;height:32px;padding:0;border:0;background:none;place-items:center;color:inherit;flex:none;border-radius:7px}
 .tgrip{touch-action:none;cursor:grab;width:26px}
@@ -136,11 +145,11 @@ body.ws #panes .goback{display:none}
 @media(max-width:1279px){body.ws header h1{display:none}body.ws #topphoto span,body.ws #tophow span,body.ws #designs span{display:none}body.ws #topphoto,body.ws #tophow,body.ws #designs{padding:0 11px}}
 @media(max-width:860px){body.ws header{gap:3px;padding-inline:10px}body.ws #xall{padding:0 13px 0 10px}body.ws #share span{display:none}body.ws #share{padding:0 11px}}
 /* an upright iPad: the picture on top over the whole width, the list and the settings side by side below it. Nothing covers the picture */
-body.ws.wstall main{grid-template:minmax(0,44fr) minmax(0,56fr)/minmax(230px,37%) minmax(0,1fr)}
+body.ws.wstall main{grid-template:minmax(0,44fr) minmax(0,56fr)/var(--left,284px) minmax(0,1fr)}
 body.ws.wstall #stage{grid-area:1/1/2/3}
 body.ws.wstall #side{grid-area:2/1;border-top:1px solid var(--rule)}
 body.ws.wstall aside{grid-area:2/2;border-top:1px solid var(--rule);border-left:0;width:auto;height:auto}
-body.ws.wstall .splitter{display:none}
+body.ws.wstall #setsplit{display:none}
 body.ws.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.ws.wstall.foldleft #stage{grid-area:1/1}body.ws.wstall.foldleft aside{grid-area:2/1}
 
 /* the questions about a bin, beside the picture: one under the other (in their own window they stand in two columns: bins.css) */
@@ -208,3 +217,9 @@ body.ws.wsplan #panes,body.ws.planning #panes{overflow-y:auto;padding-bottom:40p
 #dk-projects>.wide{margin-top:12px}#dk-projects>h3:first-child{margin-top:8px}
 #pane-Designs>.arrange{display:none}
 #dk-addlist>h3:first-child{margin-top:0}#dk-add .ar-card{cursor:default}
+#it-multi{margin:-4px 0 12px;font-size:14.5px;line-height:1.4}#it-multi .linkish{padding:0;min-height:32px}#it-multi.on{background:var(--sel);color:var(--sel-ink);border-radius:10px;padding:7px 12px}
+@media(pointer:coarse){#it-multi .linkish{min-height:44px}}
+/* Home beside the list: the printer has its place in the project, and other cabinets are added there */
+body.ws #pane-Home #h-printer,body.ws #pane-Home .arrange{display:none}
+/* a phone held sideways: the list gets the height */
+@media(max-height:520px){#sidehead{position:absolute;right:0;top:0;padding:6px 4px;z-index:1}#sidehead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#side #sidetop{padding:6px 52px 6px 8px;gap:5px}#side #sidetop button{font-size:13.5px;padding-inline:6px}#side #sidetop svg{display:none}#sidefoot{flex-wrap:nowrap;column-gap:12px;overflow:hidden;padding-block:0}#sidefoot .linkish{font-size:13px;white-space:nowrap;min-height:38px}#sidefoot [data-go=Intro]{display:none}}

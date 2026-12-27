@@ -29,9 +29,15 @@ function keep() { G.store(STORE, J(P)); }
 function sync() {
   const a = active(), st = S.bare(G.state); if (!a) return; a.state = st; a.name = G.state.name;
   if (isOwn(st) !== P.own.includes(a.id)) { P.cols = P.cols.map(c => c.filter(x => x !== a.id)).filter(c => c.length); P.own = P.own.filter(x => x !== a.id); if (isOwn(st)) P.own.push(a.id); else P.cols.push([a.id]); }
-  for (const i of P.items) if (i !== a && (i.state.bed !== st.bed || i.state.chosen !== st.chosen)) i.state = { ...i.state, bed: st.bed, chosen: st.chosen };      // (a printer belongs to the person, not to a cabinet)
+  // (a printer belongs to the person, not to a cabinet. Another one: what does not fit it is brought down in every cabinet, not only in the one on the screen, and with one Undo for all of it)
+  for (const i of P.items) if (i !== a && (i.state.bed !== st.bed || i.state.chosen !== st.chosen)) { const was = { ...i.state, bed: st.bed, chosen: st.chosen }, [now, n] = st.chosen && i.state.bed !== st.bed ? fitted(was, st.bed) : [was, 0]; if (n) shrunk.push([i.id, was]); i.state = now; }
 }
-const say = (what) => { for (const f of heard) f(what); };
+let shrunk = [];
+// a cabinet as this printer can make it, by the page's own rules (rules.js), and how many things changed
+function fitted(st, bed) { try { const s = S.bare(G.design.read(st, bed)), n = Rules.fit(G.design, G.params, s).length; return n ? [{ ...s, bed }, n] : [st, 0]; } catch (_) { return [st, 0]; } }
+const were = ids => `${ids.length > 3 ? `${ids.length} cabinets` : ids.map(call).join(' and ')} ${ids.length > 1 ? 'were' : 'was'} changed to fit your printer.`;
+function tellShrunk() { const l = shrunk; shrunk = []; if (!l.length) return; const before = copy(P); for (const [id, st] of l) { const i = item(id, before); if (i) i.state = st; } setTimeout(() => { G.save(null, { id: 'project', before: { p: before } }); UI.tell(were(l.map(x => x[0]).filter(id => item(id))), true); }); }
+const say = (what) => { if (what === 'swap' && window.UI) UI.aim(undefined, true); for (const f of heard) f(what); };      // (another cabinet: no drawer of the one before stays picked)
 
 // ---------------------------------------------------------------- one after the other: which is active, and one step back
 function activate(id) { if (id === P.active || !item(id)) return false; sync(); P.active = id; const a = item(id); say('swap'); G.swap({ ...a.state, name: a.name }); return true; }
@@ -64,8 +70,9 @@ function call(id) { const i = item(id); if (!i) return ''; if (i.name) return i.
 const spot = id => { for (let c = 0; c < P.cols.length; c++) { const r = P.cols[c].indexOf(id); if (r >= 0) return [c, r]; } return null; };
 const facts = id => S.facts(item(id));
 // as an arrangement: every cabinet by itself (merge: those that are alike share one entry, as links have them)
-function asSet(merge) {
-  const list = [], cols = P.cols.map(c => c.map(id => { const i = item(id), c1 = { id: i.id, name: merge ? i.name : call(id), who: i.who, state: i.state, from: i.from, at: i.at }; if (merge) { const n = list.findIndex(x => Sets.sameCab(x, c1)); if (n >= 0) return n; } list.push(c1); return list.length - 1; }));
+// all: the drawers one has already too, each as a stack of its own behind the cabinets (a project sorts them out again: tidy)
+function asSet(merge, all) {
+  const list = [], cols = [...P.cols, ...(all ? P.own.map(id => [id]) : [])].map(c => c.map(id => { const i = item(id), c1 = { id: i.id, name: merge ? i.name : call(id), who: i.who, state: i.state, from: i.from, at: i.at }; if (merge) { const n = list.findIndex(x => Sets.sameCab(x, c1)); if (n >= 0) return n; } list.push(c1); return list.length - 1; }));
   return { v: 1, id: P.id, name: P.name, at: P.at, cabs: list, cols, ...(P.plugs ? { plugs: true } : {}) };
 }
 function look() { sync(); const key = J([P.cols, P.cols.flat().map(id => [item(id).state, item(id).name])]); if (!seen || seen.key !== key) { const set = asSet(); seen = { key, set, board: P.cols.length ? S.board(set) : { issues: [], keys: {}, from: {}, joints: [], place: [], size: [0, 0, 0], base: '' } }; } return seen; }
@@ -156,8 +163,11 @@ function moveBin(a, k, i, b, k2, leave) {
 // ---------------------------------------------------------------- other projects, links, and the print plan
 const fromSet = s => { const items = [], cols = s.cols.map(c => c.map(i => { const x = s.cabs[i], id = newId(); items.push({ id, no: items.length + 1, name: x.name === 'Cabinet' ? '' : x.name, who: x.who || '', state: copy(x.state), from: x.from || '', at: 0 }); return id; })); return tidy({ id: s.id, name: s.name, items, cols, own: [], active: items[0].id, plugs: s.plugs }); };
 function open(p) {
-  p = tidy(copy(p)); if (!p) return false; sync(); const before = { p: copy(P), kept: copy(kept) }, op = G.hooks.keep(); kept = kept.filter(k => k.p.id !== p.id); store(); P = p; const a = active(); say('swap');
-  G.open({ ...a.state, name: a.name }, op ? { ...op, after: { ...op.after, kept: copy(kept) } } : { id: 'project', before, after: { kept: copy(kept) } }, G.state.chosen ? G.state.bed : undefined); return true;
+  p = tidy(copy(p)); if (!p) return false; sync(); const before = { p: copy(P), kept: copy(kept) }, op = G.hooks.keep(), size = b => { const B = Fit.BEDS[b]; return B ? (B.w || 0) * (B.d || 0) : 0; };
+  // one printer for all: the person's, else the biggest one of these cabinets
+  const bed = G.state.chosen ? G.state.bed : p.items.map(i => i.state.bed).filter(b => Fit.BEDS[b]).sort((x, y) => size(y) - size(x))[0], small = []; if (bed) for (const i of p.items) { const chosen = G.state.chosen || !!i.state.chosen, [st, n] = fitted({ ...i.state, bed }, bed); i.state = { ...st, bed, chosen }; if (n) small.push(i.id); }
+  kept = kept.filter(k => k.p.id !== p.id); store(); P = p; const a = active(); say('swap');
+  G.open({ ...a.state, name: a.name }, op ? { ...op, after: { ...op.after, kept: copy(kept) } } : { id: 'project', before, after: { kept: copy(kept) } }, G.state.chosen ? G.state.bed : undefined); return small.length ? were(small) : true;
 }
 const openSet = s => { const p = fromSet(s); for (const c of s.cabs) Arrange.remember(c); return open(p); };
 // projects of several cabinets that are kept here, the arrangements from before this workspace too
@@ -165,7 +175,8 @@ const list = () => [...kept.map(k => ({ id: k.p.id, name: k.p.name || 'My projec
 // a second one like the one on the screen, under My designs
 function copyOut() { const before = { p: copy(P), kept: copy(kept) }, p = { ...copy(P), id: newId(), name: `${title()} copy`.slice(0, 60) }; kept = [{ p, at: Date.now() }, ...kept].slice(0, 30); store(); G.save(null, { id: 'project', before, after: { kept: copy(kept) } }); UI.tell(`The copy is under My designs: ${p.name}.`, true); }
 function forget(id) { const old = Arrange.sets.find(s => s.id === id); if (old && !kept.some(k => k.p.id === id)) { kept = [{ p: fromSet(old), at: old.at }, ...kept]; } if (old) Arrange.forget(id); const before = { p: copy(P), kept: copy(kept) }; kept = kept.filter(k => k.p.id !== id); store(); G.save(null, { id: 'project', before, after: { kept: copy(kept) } }); }
-const link = () => `${Host.address}#s-${S.encode(asSet(true))}`;
+const whole = () => P.cols.length + P.own.length <= MOST.cols && P.items.length <= MOST.designs;      // (a link has room for that many)
+const link = () => `${Host.address}#s-${S.encode(asSet(true, whole()))}`;
 function job() {
   if (!P.cols.length) return null; const s = asSet(true), b = board(), K = b.keys || {}, flat = s.cols.flat(), f = i => S.facts(s.cabs[i]), noBase = st => { const { floor_base, ...params } = st.params; return { ...st, params }; };
   const names = s.cabs.map((c, i) => c.name || (() => { const ids = P.cols.flat().filter((_, n) => flat[n] === i); return call(ids[0]); })()), items = s.cabs.map((c, i) => ({ id: c.id, name: names[i], state: { ...noBase(f(i).st), name: names[i] }, qty: flat.filter(x => x === i).length }));
@@ -182,8 +193,8 @@ function start() {
 {
   const ready = G.on.ready, changed = G.on.changed;
   G.on.ready = () => { start(); ready(); };
-  G.on.changed = () => { if (P) { sync(); keep(); } changed(); };
+  G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellShrunk(); };
 }
 window.Project = { get now() { return P; }, get many() { return many(); }, get title() { return title(); }, S, item, call, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, moveDrawers, moveBin,
-  told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, link, job };
+  told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, link, whole, job };
 }

@@ -146,7 +146,7 @@ function arrive(d, again, steps, plan) {
 // a whole arrangement of cabinets
 function arriveSet(s, plan) {
   look(plan, s.name); $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
-  $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'An arrangement of cabinets'; $('in-size').textContent = `${Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
+  $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${window.Desk ? Desk.setWords(s) : Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
   $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own projects and designs stay as they are.';
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting); if (!$('incoming').open) $('incoming').showModal();
 }

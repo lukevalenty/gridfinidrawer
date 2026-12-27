@@ -38,7 +38,8 @@ const picked = (l, s = now) => !l.add && (l.key === keyOf(s) || !!s.ks && l.s.ty
 function row(l) {
   const r = make('div', l.add ? 'tadd' : 'trow'); r.dataset.key = l.key; r.tabIndex = -1; r.setAttribute('role', 'treeitem');
   if (!l.add) { const f = make('button', 'tfold'); f.type = 'button'; f.tabIndex = -1; f.innerHTML = svg(ICONS.fold); f.setAttribute('aria-hidden', 'true'); r.append(f); }
-  const i = make('span', 'ticon'), c = make('i', 'tchip'), n = make('span', 'tname'), m = make('span', 'tmeta'); r.append(i, c, n, m);
+  const i = make('span', 'ticon'), c = make('i', 'tchip'), n = make('span', 'tname'), m = make('span', 'tmeta'), w = make('span', 'tw'); w.append(n, m); r.append(i, c, w);      // (tw: the count goes away before the name is cut)
+ 
   if (!l.add) { const g = make('span', 'tgrip'), b = make('button', 'tmore'); g.innerHTML = svg(ICONS.grip); g.setAttribute('aria-hidden', 'true'); b.type = 'button'; b.tabIndex = -1; b.innerHTML = svg(ICONS.more); b.setAttribute('aria-label', 'More'); r.append(b, g); }
   return r;
 }
