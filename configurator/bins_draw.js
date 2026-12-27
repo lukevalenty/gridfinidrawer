@@ -11,25 +11,33 @@ const round = (c, x, y, d, sides) => sides === 4 ? rect(c, x - d / 2, y - d / 2,
 function cut(q) {
   const k = q[0];
   if (k === 'cell' || k === 'slot') return rect('hole', ...q[1], Math.min(q[3], 6));
+  if (k === 'tub') { const b = q[1], a = q[4].map(v => v[0] * 0.8), r = Math.min(q[3], 8); return rect('hole', ...b, r) + rect('hole', b[0] + a[0], b[1] + a[1], b[2] - a[2], b[3] - a[3], r + q[5] * Math.min(...a)); }      // (its floor inside its slopes)
+  if (k === 'low' || k === 'grip') return '';
+  if (k === 'stand') return round('hole', q[1], q[2], q[3] + 0.4, 0);
+  if (k === 'lie') return rect('hole', q[1] - q[4] / 2 - 0.2, q[2], q[1] + q[4] / 2 + 0.2, q[2] + q[5] + 0.6, 0.5) + rect('hole', q[1] - q[6] / 2 - 0.2, q[2] - q[7] - 0.6, q[1] + q[6] / 2 + 0.2, q[2], 0.5);
+  if (k === 'shell') { const b = q[1], a = q[3], r = Math.min(9, (b[2] - b[0]) / 3), m = (b[0] + b[2]) / 2, y0 = b[1] + a[1] * 0.35, y1 = b[3] - a[3] * 0.7, o = []; if (q[5] > 0) for (let i = -9; i < 9; i++) { const x = m + (i + 0.5) * q[6]; if (x > b[0] + a[0] && x < b[2] - a[2]) o.push(`<path class="line" stroke-width="0.6" d="M${n1(x)} ${n1(-y0)}V${n1(-y1)}"/>`); } return rect('hole', ...b, r) + rect('hole', b[0] + a[0] * 0.7, y0, b[2] - a[2] * 0.7, y1, 5) + o.join(''); }      // (a bowl: its floor, and the waves up to its front)
+  if (k === 'clear') return rect('hole', q[1][0] + 0.8, q[1][1] + 0.8, q[1][2] - 0.8, q[1][3] - 0.8, q[2]);
+  if (k === 'stand') return round('hole', q[1], q[2], q[3] + 0.4, 0);
+  if (k === 'hold') return round('hole', q[1], q[2], q[3] + 0.4, 0);
+  if (k === 'lie') return rect('hole', q[1] - q[4] / 2 - 0.2, q[2], q[1] + q[4] / 2 + 0.2, q[2] + q[5] + 0.6, 0.5) + rect('hole', q[1] - q[6] / 2 - 0.2, q[2] - q[7] - 0.6, q[1] + q[6] / 2 + 0.2, q[2], 0.5);
   if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
   if (k === 'band' || k === 'poly') return poly('hole', q[1]);
-  if (k === 'trough') return rect('hole', ...q[1], Math.min(q[3], 6));
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
 }
+const late = c => c[0] === 'lie' || c[0] === 'stand' || c[0] === 'hold';      // cut into the ledges
 const nest = q => q[1].map(([p]) => `<path class="comb" style="stroke-width:5;stroke-linejoin:round" d="M${p.map(([x, y]) => `${n1(x)} ${n1(-y)}`).join('L')}z"/>`).join('') + q[1].map(([p]) => poly('block', p)).join('')
   + q[2].map(([c, h, r, t]) => `<g transform="translate(${n1(c[0])} ${n1(-c[1])}) rotate(${-t})">${rect('hole', -r, -h * 0.7, r, h * 0.7, 2)}</g>`).join('');      // walls that follow things, open where a hand comes in
-const add = q => q[0] === 'nest' ? nest(q) : q[0] === 'sheath' ? rect('comb', q[1] - q[6] / 2 - 1.2, q[2], q[1] + q[6] / 2 + 1.2, q[3] + 6, 1) + rect('comb', q[1] - q[5] / 2 - 1.2, q[3], q[1] + q[5] / 2 + 1.2, q[4] + 1.2, 2) : q[0] === 'seat' ? rect('comb', q[1] - q[3] / 2 - 1.8, q[2], q[1] + q[3] / 2 + 1.8, q[2] + 13, 1) : q[0] === 'bar' ? rect('comb', q[1], q[3] - q[4], q[2], q[3] + q[4], 1) : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const add = q => q[0] === 'nest' ? nest(q) : q[0] === 'side' ? rect('comb', q[3] - q[4], q[1], q[3], q[2]) : q[0] === 'block' ? rect('comb', q[1] + 0.6, q[2], q[3], q[4] - 0.6) : q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);
-  if (k === 'cyl') return round('thing', q[1], q[2], q[4], q[6]);
+  if (k === 'cyl') return round('thing', q[1], q[2], q[4], q[6]) + (q[7] ? round('hole', q[1], q[2], q[7], 0) : '');
   if (k === 'ycyl') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], Math.min(q[5] / 3, 3));
-  if (k === 'xcyl') return rect('thing', q[1], q[3] - q[5] / 2, q[2], q[3] + q[5] / 2, Math.min(q[5] / 3, 3));
   if (k === 'poly') return poly('thing', q[1]);
-  if (k === 'rod') return rect('thing', q[1] - q[6] / 2, Math.min(q[2], q[4]), q[1] + q[6] / 2, Math.max(q[2], q[4]), Math.min(q[6] / 3, 3));
+  if (k === 'xcyl') return rect('thing', q[1], q[3] - q[5] / 2, q[2], q[3] + q[5] / 2, Math.min(q[5] / 3, 3));
   if (k === 'tilt') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1.5);
   return '';
 }
@@ -42,7 +50,7 @@ function words(q, up = 0) {
 }
 function bin(q, look, up) {
   const b = T.own(q), p = look.plan, W = b.w * GU, D = b.d * GU;
-  return rect('block', 0.25, 0.25, W - 0.25, D - 0.25, 3.75) + p[1].map(cut).join('') + p[2].map(add).join('') + p[4].map(thing).join('') + p[3].map(t => words(t, up)).join('');
+  return rect('block', 0.25, 0.25, W - 0.25, D - 0.25, 3.75) + p[1].filter(c => !late(c)).map(cut).join('') + p[2].map(add).join('') + p[1].filter(late).map(cut).join('') + p[4].map(thing).join('') + p[3].map(t => words(t, up)).join('');
 }
 // turned as it stands: into its squares of the drawer, front left corner at 0, 0
 function placed(q, look) {

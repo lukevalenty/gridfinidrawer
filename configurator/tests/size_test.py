@@ -9,15 +9,15 @@ HERE = os.path.dirname(os.path.abspath(__file__)); N = int(sys.argv[1]) if len(s
 MODEL = sys.argv[3] if len(sys.argv) > 3 else os.path.normpath(os.path.join(HERE, '../../model/gridfinidrawer.scad')); SCAD = os.environ.get('OPENSCAD', '/opt/homebrew/bin/openscad')
 def design():
     r = random.random; n = random.choice([1, 2, 3, 5, 8]); cov = r() < .5; s = {'grid_width': random.randint(2, 6), 'grid_depth': random.randint(3, 6), 'num_drawers': n, 'covered_drawers': cov}
-    s['drawer_bin_units'] = [random.choice([4, 5, 6, 9, 14, 'slim'] + (['one layer'] * 2 if cov else [])) for _ in range(n)]
-    if cov and all(x == 'one layer' for x in s['drawer_bin_units']): s['drawer_bin_units'][0] = 6
-    if cov: s['drawer_slides_each'] = [random.choice(['sliders', 'simple']) if x == 'one layer' else '' for x in s['drawer_bin_units']]
+    s['drawer_bin_units'] = [random.choice([4, 5, 6, 9, 14, 'slim', 'low 2'] + (['one layer', 'one layer', 'low 3'] if cov else [])) for _ in range(n)]
+    if cov and all(x == 'one layer' or str(x)[:3] == 'low' for x in s['drawer_bin_units']): s['drawer_bin_units'][0] = 6
+    if cov: s['drawer_slides_each'] = [random.choice(['sliders', 'simple']) if x == 'one layer' or str(x)[:3] == 'low' else '' for x in s['drawer_bin_units']]
     if s['grid_width'] >= 4 and s['grid_depth'] >= 4 and r() < .5: s.update(carry_handle=True, carry_handle_raised=True)
     if s['grid_width'] >= 4 and r() < .4: s.update(drawer_lock='blade', grid_extra_thickness=5)
     for k, v, p in (('feet_style', ['push_in', 'solid', 'printed'], .7), ('safe_edges', [True], .4), ('wall_thickness', [7, 9], .25), ('rail_thickness', [6.5, 8.5], .15), ('panel_thickness', [6.5, 8.5], .15), ('drawer_back_thickness', [6.5, 8.5], .15), ('face_thickness', [9, 11], .15),
                     ('panel_overhang', [0, 3], .15), ('cover_gap', [2.5], .1), ('slide_gap', [1.0], .1), ('low_drawers', [not cov and s.get('drawer_lock') is None], .2), ('sbs_enable', [False], .2), ('bin_headroom', [3], .1), ('one_layer_pull', ['push_button'], .3)):
         if r() < p: s[k] = random.choice(v)
-    if 'drawer_lock' in s:                      # (what the lock needs: app.js applyFit)
+    if 'drawer_lock' in s or 'low' in str(s['drawer_bin_units']):                      # (what the lock needs: app.js applyFit)
         for k, least in (('wall_thickness', 7.5), ('rail_thickness', 7.3), ('panel_thickness', 7.2)):
             if s.get(k, 99) < least: del s[k]
     side, back = s.get('rail_thickness', s.get('wall_thickness', 7.5) - .2), s.get('drawer_back_thickness', s.get('wall_thickness', 7.5))
@@ -30,7 +30,7 @@ def box(s, part, k=0):
         if q.returncode or not os.path.exists(o): return None
         L = open(o).read().split(); n = int(L[1]); V = [float(x) for x in L[4:4 + 3 * n]]; return max(V[0::3]) - min(V[0::3]), max(V[1::3]) - min(V[1::3])
 def one(s):
-    thin = [k for k, x in enumerate(s['drawer_bin_units']) if x == 'one layer']
+    thin = [k for k, x in enumerate(s['drawer_bin_units']) if x == 'one layer' or str(x)[:3] == 'low' and s.get('drawer_slides_each', [''] * 99)[k] == 'simple']
     return {**{p: box(s, p) for p in PARTS}, **({'drawer_floor': box(s, 'drawer_floor', thin[0])} if thin else {})}
 if __name__ == '__main__':
     D = [design() for _ in range(N)]

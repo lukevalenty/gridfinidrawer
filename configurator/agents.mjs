@@ -40,7 +40,7 @@ export const JSON_EXAMPLE = J;
 
 // ---- the words for bins, with the squares they take and the lowest drawer that is high enough
 const drawerOf = u => Things.drawer(k => D.rawDefault(k), 0, { u, bottom: 'gridfinity' }), binOf = w => { const q = Words.phrase(w).q, m = Things.least(q); [q[3], q[4]] = m; let u = 4; while (u < 20 && Things.look(q, drawerOf(u), 'raised').wrong.length) u++; if (Things.look(q, drawerOf(u), 'raised').wrong.length) throw new Error(`${w}: no drawer is high enough`); return { w, size: m.join('x'), u }; };
-const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket/i.test(w)).map(binOf)]).filter(x => x[1].length);
+const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket|^remote$|^glasses$/i.test(w)).map(binOf)]).filter(x => x[1].length);
 
 // ---- the settings
 const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stacks: 'side by side', own_drawer: 'a cabinet is made', bins: 'none', space: 'not checked', match: 'no', cabinet: '' };
@@ -51,7 +51,7 @@ const usual = 'name printer width depth drawers use weight handle sliders lock c
 
 const guide = `# GridfiniDrawer: a guide for AI assistants
 
-GridfiniDrawer is a free page that designs 3D-printed cabinets with drawers for Gridfinity bins: ${PAGE}
+GridfiniDrawer is a free page that designs fully customizable 3D-printed storage for people's things: cabinets, drawers and bins, compatible with Gridfinity: ${PAGE}
 
 You design a cabinet by writing its settings into a link. Your user opens it, sees the cabinet in 3D, can change everything and gets the file for the printer. No account, nothing to install.
 
@@ -82,6 +82,7 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 
 - **height**: ${Z.drawers.ordinary.heights}. A drawer of 6 takes Gridfinity bins up to 6 units high (6 x 7 = 42 mm). For something of N mm, write \`Nmm\`: \`38mm\` gives the next height that has room for it.
 - **thin**: lanes for one layer of ${KIND.map(laneHigh).join(', ')}. Needs a width of ${Drawers.NEEDS.width} to ${Drawers.NEEDS.most} and a depth of ${Drawers.NEEDS.depth} or more, and an ordinary drawer below. Thin drawers stay above all others.
+- **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with \`no+sliders\`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one \`no+sliders\`): good for beads and tiny screws. Not test-printed yet.
 - **slim**: 24 mm high, with lanes for ${Drawers.SLIMS.map(lane).join(', ')}.
 - The lanes are for pencils unless the label or an option says something else: \`thin:Pens\`, \`slim:Sketching:thin+markers\`. They run from front to back. New pencils are ${Bottoms.LANES.pencils.long} mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
 - **label**: printed on the front, up to 60 letters, best under 15.
@@ -97,10 +98,10 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - The words, each with the squares it takes / the lowest drawer for it: ${BINS.map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ')}.
 - How many: \`8 AA batteries\`. Which sizes: \`wrenches 8-19\`, \`hex keys 2 3 4\`, \`3/8 inch sockets 8-19\`. Anything else, in mm: \`6 round things 30x80mm\` (thick x high), \`4 flat things 66x91x20mm\` (wide x high x thick), \`pocket 60x40x12mm\` (wide x deep x high).
 - \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word.
-- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
+- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out. Many things are long: a depth of 6 needs a large printer.
 - \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
 - In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
-- Only bins, for a drawer your user has already: measure its inside.
+- Only bins, for a drawer they have already: measure its inside.
 
     ${link(EXAMPLES[6][1])}
 

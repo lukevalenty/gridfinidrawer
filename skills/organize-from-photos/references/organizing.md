@@ -35,6 +35,10 @@ Start with plain bins. A holder has to earn its place.
 
 **Families.** Things of one kind in many sizes that nobody needs apart (hex keys, drill bits, USB sticks): give them all the same `"with": "Hex keys"`. They share one compartment. Only for things of about the same width: the plan reckons with their average, so the "room for more" is wrong for unlike things (peeler and can opener).
 
+**Thread first.** Screws, nuts, washers and inserts belong together by thread, not by kind: all M3 (screws from short to long, one length by its head type, then nuts, washers, inserts), then all M4. Not all nuts here and all washers there. Put them into one group ("Screws"), or one group for each thread if there are many ("M3"), and name them in full: "M3 x 8 screw", "M3 nut", "M4 x 12 button head screw". The tool reads the thread from the name, keeps each thread together in one drawer in this order, and gives every length a place of its own: a bin or a compartment, whichever needs less room. To keep a thread in one drawer it gives up the room for more, if it must; a thread that is still too big is named in the notes. Several threads share a bin only if each has a single kind of thing. No `"with"` for these. A bin that is carried to the work, or a big stock of one size: ask for a separate bin with `"bin": "1x1x6"`. Such a bin is placed on its own, so check that it stands near its thread.
+
+The same for everything with a main size and a second one: sockets by drive, then size; drill bits by type, then diameter. Say it with `"beside": "1/4 inch drive"` and `"order": 8` (the second size as a number).
+
 **Weight.** Heavy drawers go low; the tool does that. Give `"grams"` for heavy things (or `"metal": true`) so that it knows. A drawer holds 6 kg at most in these plans.
 
 **Often used.** Fill in `"use"` for everything: `"often"` or `"rarely"`, nothing for in between. Then the daily drawers come into the upper cabinets and to the top, the rare ones down, heavy ones below. Do not put one daily thing among rare ones: the whole drawer moves up for it. They should not be the lowest drawer. If one is, say so and try other groups.
@@ -42,6 +46,8 @@ Start with plain bins. A holder has to earn its place.
 **Coin batteries** (button cells) never get an open bin or rack: a small child can swallow one, and it can burn their throat within two hours. Say so, and leave them in their packs, locked away (`how: "outside"`). **Safety.** `"careful"`: `"sharp"`, `"battery"`, `"coin cell"`, `"magnet"`, `"poison"`, `"child"` (dangerous for small children), `"heavy"`. With `"children": true` the tool puts a drawer with such things as high as it can. Give them a group of their own ("Blades", "Magnets"), or a whole drawer moves up because of one thing. So mark what is really dangerous, not everything; and mark small things to choke on (buttons, dice, beads) all together or not at all. That is no child lock. Coin cells and strong magnets can kill a small child who swallows them: say plainly that they belong in a locked place out of reach. Lithium cells: contacts covered, nothing metal loose beside them.
 
 **Room to grow.** Already in the plan: a quarter more of everything that comes in fours or more (`"grow"` in %), 15 % free squares in each drawer where that costs no extra drawer (`"room"`), one free drawer in eight (`"spare"`). For a hobby that grows, set `"grow": 100` on those things.
+
+What comes out of a box gets room for a full one, also if some are missing today.
 
 **Cabinets side by side.** The tool makes the drawer fronts 0.5 mm narrower at each end, so that neighbors do not rub. Experimental: not test-printed yet.
 

@@ -141,7 +141,7 @@ def name_under(l, T, HT, near, mp):
 
 def run(folder):
     t0 = time.time(); c = load(folder); b = c['bin_solid'] = c['solid']; w, d = c['squares']; sq = w * d; fl = c.get('floor', 5.8); T = c['things']; bb = b.bounding_box(); R = dict(name=c['name'], squares=[w, d], bin_high=r1(bb[5]))
-    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4) / 7 - .001)      # a drawer of u units is 7 u + 4 mm high inside, less the grid; bins of u units fit
+    own = [t for t in T if not t.get('fixed')]; high = max([bb[5]] + [t['solid'].bounding_box()[5] for t in T]); R['high_with_things'] = r1(high); R['drawer_units'] = math.ceil((high - 4.4) / 7 - .001)      # with a cover over it, a drawer of u units leaves 7 u + 5.4 over its floor: the cover is 1 mm over a bin of 7 u + 4.4
     R['print'] = printing(b if c['text'] is None else b + c['text'], sq); R['foot_error'] = foot(b, sq); R['edges'] = edges(b, w, d, fl)
     mp = Map((-14, -14, 42 * w + 14, 42 * d + 14), .8); HB = mp.top(b, 0, bb[5]); HB[HB < 0] = -4                      # around the bin: the next bins may be as high as this one
     edge = np.full(HB.shape, True); e = int(14 / .8); edge[e:-e, e:-e] = False; near = HB.copy(); near[edge] = bb[5]
@@ -170,6 +170,16 @@ def run(folder):
             F = {n: fence(n) for n in ways}; q['fence'] = {k: r1(v, 0) for k, v in F.items()}; q['leaves_at_m_s'] = r1(math.sqrt(2 * G * min(F['front'], F['back']) / 1000), 2)
             q['lean_deg'] = r1(math.degrees(math.atan(max(min(q['play_x'], q['play_y'], 30), 0) / max(4, min(bb[5], x[5]) - x[2]))), 1) if x[5] - x[2] > 1.3 * min(x[3] - x[0], x[4] - x[1]) else None
         out = np.asarray(t['out'], float); lift = [up for up in (1, 2, 4, 7, 11, 16, 23, 32, 45, 60) if up < bb[5] - x[2] + 3 and hits(s.translate(tuple(out * up)), others) > .5]; q['blocked_when_lifted_mm'] = lift[:4]
+        if 'under' in t:      # a head that sticks out in front: thumb on top, a fingertip from the front under it. How far under it gets (the end of the finger 14 or 10 wide and 3 thick, 4 behind that 7 thick; 8 farther on it is bent up)
+            ux, uy, uz = t['under']; head = s.slice(uz + .2); q['under_mm'] = {}
+            for w in (14, 10):
+                most = 0
+                for o in range(-4, 9, 2):
+                    for y in np.arange(0, 8, .25):
+                        r = w / 2; tipf = cyl(2.9, w).translate((ux + o, uy + y - r, uz - 3)) + M.Manifold.cube((w, 8, 7)).translate((ux + o - r, uy + y - 12, uz - 7.1))
+                        if (tipf ^ c['solid']).volume() > .5: break
+                        e = (M.CrossSection([np.c_[np.cos(np.arange(48) * math.pi / 24), np.sin(np.arange(48) * math.pi / 24)] * r]).translate((ux + o, uy + y - r)) ^ head); b_ = e.bounds() if not e.is_empty() else None; most = max(most, b_[3] - b_[1] if b_ and b_[2] - b_[0] > 2.5 else 0)
+                q['under_mm'][w] = r1(most)
         if 'tip' in t:
             p = t['tip']; at = np.array(p['about'], float); bad = []; ax = np.array({'x': (1, 0, 0), 'y': (0, 1, 0)}.get(p.get('axis', 'x')) if isinstance(p.get('axis', 'x'), str) else p['axis'], float); ax /= np.linalg.norm(ax)
             for k in range(1, 6):
@@ -217,7 +227,7 @@ def gates(R, c):
     g['prints'] = [] if p['pieces'] == 1 and not p['starts_in_air'] and not p['overhangs'] and p['longest_bridge'] <= 15 else ['%d pieces, in the air %s, overhangs %s, longest bridge %s mm' % (p['pieces'], p['starts_in_air'], p['overhangs'], p['longest_bridge'])]
     g['standard foot'] = [] if R['foot_error'] <= .05 else ['foot is off by %s mm' % R['foot_error']]
     L = [q for q in T if not q['loose']]; g['fits'] = ['%s touches the bin by %s mm3' % (q['name'], q['touches_mm3']) for q in L if q['touches_mm3'] >= .5] + ['%s: only %s mm of room in all, 0.3 is the printer\'s error alone' % (q['name'], min(q['room_x'], q['room_y'])) for q in L if 'room_x' in q and min(q['room_x'], q['room_y']) < .3] + ['%s touches its neighbour' % q['name'] for q in L if q['touches_others_mm3'] >= .5]
-    g['comes out'] = ['%s is blocked %s mm up' % (q['name'], q['blocked_when_lifted_mm'][0]) for q in L if q['blocked_when_lifted_mm'] and 'tip' not in q] + ['%s: only fingers up to %s mm can take it, 13 is the least' % (q['name'], q['adult']['finger']) for q in L if q['adult']['finger'] < 13 and not (R['all_the_same'] and max(o['adult']['finger'] for o in T) >= 13)]      # of many equal things only the next one has to be easy
+    g['comes out'] = ['%s is blocked %s mm up' % (q['name'], q['blocked_when_lifted_mm'][0]) for q in L if q['blocked_when_lifted_mm'] and 'tip' not in q] + ['%s: only fingers up to %s mm can take it, 13 is the least' % (q['name'], q['adult']['finger']) for q in L if q['adult']['finger'] < 13 and min(q.get('under_mm', {0: 0}).values()) < 1.5 and not (R['all_the_same'] and max(o['adult']['finger'] for o in T) >= 13)]      # of many equal things only the next one has to be easy
     for q in T:
         t = q.get('tip')
         if t: g['comes out'] += [q['name'] + ': ' + m for bad, m in ((t['touches'], 'touches something on its way up'), (t['balance_behind_mm'] < 3, 'stands up by itself, the balance point is only %s mm behind the ridge' % t['balance_behind_mm']), (not t['finger_reaches_press'] or t['press_goes_down_mm'] < t['press_needs_mm'], 'a finger 20 wide gets %s mm down, it has to press %s' % (t['press_goes_down_mm'], t['press_needs_mm']))) if bad]
@@ -229,7 +239,7 @@ def gates(R, c):
 
 def short(R):
     p = R['print']; print('\n%s: %d x %d squares, %s mm high (%s with the things), drawer of %d. About %s g, %s h (rough). Longest bridge %s, thin walls %s mm3, edges broken by %s mm, not broken %s mm, tips over at %s g' % (R['name'], *R['squares'], R['bin_high'], R['high_with_things'], R['drawer_units'], p['plastic_g'], p['hours'], p['longest_bridge'], p['thin_walls_mm3'], R['edges']['broken_by_mm'], R['edges']['sharp_mm'], R['tips_at_g']))
-    for q in R['things']: print('  %-26s room x %-5s y %-5s  slides %-5s fence f/b %s/%s  leans %-5s fingers %s%s child %s' % (q['name'][:26], q.get('room_x'), q.get('room_y'), q.get('play_y'), q.get('fence', {}).get('front'), q.get('fence', {}).get('back'), q.get('lean_deg'), q['adult']['finger'], (' (alone %s)' % q['adult_neighbours_gone'] if q['adult']['finger'] < ADULT else '') + ' at %s' % q['adult'].get('off_middle'), q['child']['finger']) + (' tip %s' % q['tip'] if 'tip' in q else ''))
+    for q in R['things']: print('  %-26s room x %-5s y %-5s  slides %-5s fence f/b %s/%s  leans %-5s fingers %s%s child %s' % (q['name'][:26], q.get('room_x'), q.get('room_y'), q.get('play_y'), q.get('fence', {}).get('front'), q.get('fence', {}).get('back'), q.get('lean_deg'), q['adult']['finger'], (' (alone %s)' % q['adult_neighbours_gone'] if q['adult']['finger'] < ADULT else '') + ' at %s' % q['adult'].get('off_middle'), q['child']['finger']) + (' under the head %s' % q['under_mm'] if 'under_mm' in q else '') + (' tip %s' % q['tip'] if 'tip' in q else ''))
     if R['labels']: print('  labels: letters %s; least seen from above %s, 30 deg %s, 50 deg %s' % (R.get('letters'), *(min(l[k] for l in R['labels']) for k in ('above', 'from30', 'from50'))))
     if R.get('bigger_also_fits'): print('  the next bigger one also goes in: ' + '; '.join(R['bigger_also_fits']))
     print('  cleaning %s  space %s' % (R['cleaning'], R['space']))

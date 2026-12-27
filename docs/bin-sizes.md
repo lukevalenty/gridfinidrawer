@@ -547,3 +547,5 @@ gridfinity.xyz/specification itself holds no profile numbers (read: it only give
 | Multi-tool Leatherman Wave | 102 | 38 wide, 18-20 thick | S | https://int.leatherman.com/products/wave |
 | Pocket knife Victorinox Huntsman | 91 | 26 wide, 21 thick | S | https://www.victorinox.com/global/en/Products/Swiss-Army-Knives/Medium-Pocket-Knives/Huntsman/p/1.3713.942 |
 | Flashlight Mini Maglite 2 AA | 146 (old) - 168 (LED) | body 18, head 25.4 | S | https://maglite.com/collections/led/products/mini-maglite-led-2aa-flashlight |
+| TV remote | 180 | 46 wide, 24 high. MEASURE | E | estimate (no source looked for) |
+| Glasses, folded | 145 | 48 wide, 38 high. MEASURE | E | estimate (no source looked for) |

@@ -177,7 +177,7 @@ function text(res, input = {}) {
     for (const x of tasks(res, p, input)) {
       L.push(`${cap(when(res.start, x.t))}: ${x.text}`);
       if (x.plate) L.push(`    ${about(res, x.plate)}`, `    On it: ${partsText(x.plate.parts)}.`, `    Filament: ${x.plate.fils.map(f => from(p, f)).join(', ')}.`,
-        ...[cabs(x.plate, n, input), x.plate.runsOut && runsOut(p, x.plate)].filter(Boolean).map(s => '    ' + s));
+        ...[cabs(x.plate, n, input), x.plate.sharing, x.plate.runsOut && runsOut(p, x.plate)].filter(Boolean).map(s => '    ' + s));
     }
   }
   return L.join('\n') + '\n';
@@ -236,7 +236,7 @@ function paper(res, input, title) {
   ${res.unplaced.length ? `<h2>Not in this plan</h2><ul>${res.unplaced.map(u => `<li>${esc(u.name)} ×${u.qty}. ${esc(reason(u.why) + unplacedFor(u, input))}</li>`).join('')}</ul>` : ''}
   <h2>Have ready</h2><table class="pv-ready"><tbody>${ready(res, input).map(s => `<tr><td>${box}</td><td>${esc(label(s.code))}<small> ${esc(s.code)}</small></td><td>${many(s.n, 'spool')}</td><td>${grams(s.grams)}</td><td>${s.notes.map(esc).join(' ')}</td></tr>`).join('')}</tbody></table>
   <p class="pv-small">${ESTIMATE}</p></section>` + ps.map(p => `<section class="pv-sheet-p"><table class="pv-steps"><thead><tr><th colspan="3"><h2>${esc(p.name)}</h2><p>${many(p.plates.length, 'plate')}, done ${esc(when(res.start, p.minutes))}. Work from top to bottom.</p></th></tr></thead><tbody>${tasks(res, p, input).map(x =>
-    `<tr class="${x.kind}"><td>${x.kind === 'gone' || x.kind === 'wait' ? '' : box}</td><td>${esc(cap(when(res.start, x.t)))}</td><td><b>${esc(x.text)}</b>${x.plate ? `<p>${esc(about(res, x.plate))}</p><p>On it: ${esc(partsText(x.plate.parts))}. ${esc(cabs(x.plate, n, input))}</p><p>Filament: ${x.plate.fils.map(f => esc(from(p, f))).join(', ')}.</p>${x.plate.runsOut ? `<p>${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></section>`).join('');
+    `<tr class="${x.kind}"><td>${x.kind === 'gone' || x.kind === 'wait' ? '' : box}</td><td>${esc(cap(when(res.start, x.t)))}</td><td><b>${esc(x.text)}</b>${x.plate ? `<p>${esc(about(res, x.plate))}</p><p>On it: ${esc(partsText(x.plate.parts))}. ${esc(cabs(x.plate, n, input))}</p><p>Filament: ${x.plate.fils.map(f => esc(from(p, f))).join(', ')}.</p>${x.plate.sharing ? `<p>${esc(x.plate.sharing)}</p>` : ''}${x.plate.runsOut ? `<p>${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></section>`).join('');
 }
 
 function mount(el, opts) {
@@ -487,7 +487,7 @@ function mount(el, opts) {
       ${using && no.length ? no.map(w => `<p class="pv-without">${dot(w.code)}<span>No ${esc(label(w.code))} here: you removed it.</span><button type="button" class="linkish" data-do="allow" data-p="${esc(p.id)}" data-c="${esc(w.code)}">Allow it again</button></p>`).join('') : ''}
       ${b ? `${b.html}<div class="pv-axis" aria-hidden="true">${X.ticks.map(t => `<span${t.t ? '' : ' class="first"'} style="left:${(t.t / X.end * 100).toFixed(3)}%">${t.text}</span>`).join('')}</div>${g ? `<p class="note pv-ghostname">Automatic plan: ${g.plates.length ? `done ${esc(when(auto.res.start, g.minutes))}` : 'nothing here'}</p>${g.plates.length ? bar(g, X, true).html : ''}` : ''}
         ${lines(b)}
-        ${cur ? `<div class="pv-cur" role="status"><b>Plate ${esc(cur.name)}</b> <span class="note">${esc(cap(when(res.start, cur.start)))} to ${esc(when(res.start, cur.end).replace(/^about /, ''))}</span><p>${esc(partsText(cur.parts))}. ${esc(cabs(cur, res.cabinets.length, input))}</p>${M ? tick(cur) : ''}<p class="pv-fils">${cur.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}</span>`).join('')}</p>${cur.runsOut ? `<p>${esc(runsOut(p, cur))}</p>` : ''}</div>` : ''}` : ''}
+        ${cur ? `<div class="pv-cur" role="status"><b>Plate ${esc(cur.name)}</b> <span class="note">${esc(cap(when(res.start, cur.start)))} to ${esc(when(res.start, cur.end).replace(/^about /, ''))}</span><p>${esc(partsText(cur.parts))}. ${esc(cabs(cur, res.cabinets.length, input))}</p>${M ? tick(cur) : ''}<p class="pv-fils">${cur.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}</span>`).join('')}</p>${cur.sharing ? `<p class="note">${esc(cur.sharing)}</p>` : ''}${cur.runsOut ? `<p>${esc(runsOut(p, cur))}</p>` : ''}</div>` : ''}` : ''}
       ${M && has ? fileList(p) : has && !(opts.noFiles && opts.noFiles()) ? `<div class="pv-get"><button type="button"${X.solo ? ' class="primary wide"' : ''} data-do="file" data-p="${esc(p.id)}"${X.solo ? '' : ` aria-label="Get print file for ${esc(p.name)}"`}>Get print file</button><span class="note" role="status">${old ? 'The plan changed since you got this file. Get it again.' : esc(told[p.id] || '')}</span></div>` : ''}
       ${has && X.solo ? steps(p) : ''}</article>`;
   }
@@ -516,7 +516,7 @@ function mount(el, opts) {
       if (open.length > 10) more = `<button type="button" class="linkish" data-key="m-${esc(p.id)}" data-do="longer" data-p="${esc(p.id)}">${n > 10 ? 'Show only the next 10 plates' : `Show all ${open.length} plates`}</button>`;
     }
     return `<ol class="pv-steplist" data-key="s-${esc(p.id)}">${T.map(x => { const w = cap(when(res.start, x.t)), t = w === last ? '' : w; last = w;
-      return `<li class="${x.kind}"><span class="pv-time">${t ? esc(t) : `<span class="sr">${esc(w)}</span>`}</span><div><span class="pv-do">${x.step ? dot(x.step.code) : x.kind === 'wait' ? CLOCK : ''}<span>${esc(x.text)}</span></span>${x.plate ? `<p class="pv-on">${x.plate.parts.map(q => `<span>${esc(q.name)} ×${q.qty}</span>`).join('')}</p><p class="note">${esc(about(res, x.plate))} ${esc(cabs(x.plate, res.cabinets.length, input))}</p>${M ? tick(x.plate) : ''}<p class="note pv-fils">${x.plate.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}, ${spot(p, f.place).replace('the ', '')}</span>`).join('')}</p>${x.plate.runsOut ? `<p class="pv-out">${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</div></li>`; }).join('')}</ol>${more}`;
+      return `<li class="${x.kind}"><span class="pv-time">${t ? esc(t) : `<span class="sr">${esc(w)}</span>`}</span><div><span class="pv-do">${x.step ? dot(x.step.code) : x.kind === 'wait' ? CLOCK : ''}<span>${esc(x.text)}</span></span>${x.plate ? `<p class="pv-on">${x.plate.parts.map(q => `<span>${esc(q.name)} ×${q.qty}</span>`).join('')}</p><p class="note">${esc(about(res, x.plate))} ${esc(cabs(x.plate, res.cabinets.length, input))}</p>${M ? tick(x.plate) : ''}<p class="note pv-fils">${x.plate.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}, ${spot(p, f.place).replace('the ', '')}</span>`).join('')}</p>${x.plate.sharing ? `<p class="note">${esc(x.plate.sharing)}</p>` : ''}${x.plate.runsOut ? `<p class="pv-out">${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</div></li>`; }).join('')}</ol>${more}`;
   }
   function stepsBox(ps) {
     if (!ps.length) return '';

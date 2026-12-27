@@ -102,6 +102,14 @@ if (process.argv.includes('--add') && !wrong.length) {
     const st = D.read({ v: 2, name: 'One piece ' + (i + 1), use: S.USES[i % S.USES.length], load: S.LOADS[i % S.LOADS.length], bed: beds[(i + 3) % beds.length], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
     links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
   }
+  // and low drawers for bins of 2 and 3 units, with sliders and without, bins in them
+  const LO = 4;
+  for (let i = 0; i < LO; i++) {
+    const n = 4 + i, H = [6, 'low 3', 'low 2', 'one layer', 'slim', 'low 2'], T = require(up('things.js')), q = T.bin(['plain', i, 0, 1, 1, 0, [], 2]);
+    const params = { num_drawers: n, grid_width: 4, grid_depth: 3 + i % 2, covered_drawers: true, label_texts: Array.from({ length: n }, (_, k) => word(i + k)), drawer_bin_units: Array.from({ length: n }, (_, k) => H[(k + i) % H.length]), drawer_slides_each: Array.from({ length: n }, (_, k) => k > 1 && k % 2 ? 'simple' : ''), drawer_things: [[], [q], [q]], simple_stop: i !== 3 };
+    const st = D.read({ v: 2, name: 'Low ' + (i + 1), use: S.USES[i % S.USES.length], load: 'light', bed: beds[i], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
+    links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
+  }
   // and bins: every ready set once, loose and as part of the bottom, and without a cabinet
   const Bins = require(up('bins.js')), T = require(up('things.js')), all53 = T.ORDER.flatMap(k => Object.keys(Bins.KINDS[k].sets).map(s => [k, s])), Z = Math.ceil(all53.length / 6);
   for (let i = 0; i < Z; i++) {
@@ -112,7 +120,7 @@ if (process.argv.includes('--add') && !wrong.length) {
   }
   fs.writeFileSync(at('old_links.json'), '[\n' + links.map(l => JSON.stringify(l)).join(',\n') + '\n]\n');
   fs.writeFileSync(at('old_tables.json'), JSON.stringify(tables, null, 1) + '\n');
-  console.log(`added ${N + M + Q + Z} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
+  console.log(`added ${N + M + Q + LO + Z} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
 }
 if (wrong.length) { console.error(`OLD LINKS: ${wrong.length} problem${wrong.length > 1 ? 's' : ''}\n  ` + wrong.slice(0, 20).join('\n  ')); process.exit(1); }
 console.log(`old links: ${links.length} open as they did, tables only grew`);

@@ -7,7 +7,8 @@ const node = typeof module !== 'undefined' && module.exports, Bins = node ? requ
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), canon = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), get = (P, k) => Things.find(P, k), put = (P, k, v) => { const i = P.findIndex(x => x[0] === k); if (i >= 0) P[i] = [k, v]; else P.push([k, v]); };
 // [the word in the guide, kind, ready set, other names]
 const MORE = [
-  ['bin', 'plain', 'One big bin', 'empty bin, box, tray, big bin'], ['bowls', 'parts', 'Four bowls', 'bowl, small parts, parts, round bin'],
+  ['bin', 'plain', 'One big bin', 'empty bin, box, tray, big bin'], ['bowls', 'parts', 'Four bowls', 'bowl, small parts, parts, round bin, bowls for small parts'], ['six bowls', 'parts', 'Six bowls', 'six small bowls'], ['one bowl', 'parts', 'One bowl', 'one bowl to lift out and pour'],
+ 
   ['cutlery', 'lanes', 'Cutlery', 'silverware, flatware, forks, spoons, forks and spoons, knives and forks'], ['cooking tools', 'lanes', 'Cooking tools', 'utensils, kitchen tools, spatulas, cooking utensils'], ['scissors', 'lanes', 'Scissors', ''],
   ['cutlery five lanes', 'lanes', 'Cutlery, five lanes', 'cutlery with teaspoons, large cutlery'], ['kitchen knives', 'knives', 'Kitchen knives', 'knives, chef knives, knife block'], ['small knives', 'knives', 'Small knives', 'paring knives'], ['steak knives', 'knives', 'Steak knives', ''],
   ['spice jars', 'rounds', 'Spice jars, lying', 'spices, jars'], ['tea bags', 'upright', 'Tea bags', 'tea'],
@@ -20,8 +21,9 @@ const MORE = [
   ['AA batteries', 'rounds', 'AA batteries', 'batteries, aa, aa cells'], ['AAA batteries', 'rounds', 'AAA batteries', 'aaa, aaa cells'],
   ['paint bottles', 'rounds', 'Craft paint', 'craft paint, paint, paints'], ['small bottles', 'rounds', 'Small bottles, 10 ml', 'bottles, essential oils'], ['nail polish', 'rounds', 'Nail polish', ''], ['lipsticks', 'rounds', 'Lipsticks', ''], ['glue sticks', 'rounds', 'Glue sticks', ''], ['thread', 'rounds', 'Thread', 'sewing thread, spools'],
   ['plain bin', 'plain', '', ''],                                 // (as the page fills a drawer with them: nothing is said about compartments)
+  ['remote', 'trace', 'TV remote', 'tv remote, remote control, remotes, tv remotes'], ['glasses', 'trace', 'Glasses', 'eyeglasses, reading glasses, sunglasses, spectacles'], ['pocket tools', 'trace', 'Pocket tools', 'multitool, multi tool, multitools, flashlight, pocket knife, pocketknife'], ['caliper', 'trace', 'Caliper', 'calipers, vernier caliper'], ['multimeter', 'trace', 'Multimeter', 'multimeters'],
   // things that have to say their size
-  ['round things', 'rounds', 'Craft paint', 'round thing, cans, tubes, cylinders', 1], ['flat things', 'upright', 'Playing cards', 'flat thing, boxes, packs', 1], ['pocket', 'trace', 'Two shapes', 'pockets, cutout, recess', 1],
+  ['round things', 'rounds', 'Craft paint', 'round thing, cans, tubes, cylinders', 1], ['flat things', 'upright', 'Playing cards', 'flat thing, boxes, packs', 1], ['pocket', 'trace', 'One thing', 'pockets, cutout, recess', 1],
 ];
 // (the same words in another order are the same: “batteries AA”)
 const NAMES = new Map(), WORD = {}, bag = t => String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => w.replace(/s$/, '')).sort().join(' '), name1 = (t, x) => { for (const c of [canon(t), canon(t).replace(/s$/, ''), bag(t)]) if (c && !NAMES.has(c)) NAMES.set(c, x); };
@@ -42,7 +44,6 @@ function phrase(t, near) {
   t = String(t).trim(); if (/^\[.*\]$/s.test(t)) { try { return phrase(JSON.parse(t)); } catch (_) { return { why: 'this is not a bin.' }; } }
   let labels = null, n = 1, m; const i = t.indexOf('='); if (i >= 0) { labels = /\u0002/.test(t) ? t.slice(i + 1).split('\u0002') : t.slice(i + 1).split(';'); labels = labels.map(x => x.trim()); t = t.slice(0, i); }
   t = t.replace(/[\u0001-\u0003]/g, ' ').replace(/[–—]/g, '-').trim(); const said = t, fill = /^(.*?)\s*(?:\b(\d{1,2})\s*u)?$/i.exec(t); if (fill && FILL.includes(canon(fill[1]))) return { fill: true, u: fill[2] === undefined ? null : Math.min(40, +fill[2]) };
-  if (/\b(coin|button)\s*(cells?|batter(y|ies))\b|\bcr\s?\d{4}\b|\blr\s?44\b/i.test(t)) return { why: `“${said}”: there is no open bin for coin batteries. A small child can swallow one, and it can burn their throat within two hours. Keep them in their packs, locked away.` };
   const cut = (re, f) => { m = re.exec(t); if (m) { f(m); t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`.trim(); } return !!m; };
   cut(/^(\d{1,2})\s*[*×]\s*(?=\S)/, m => { n = +m[1]; }); let at = null, turn = null, u = null, size = null, mm = null, rooms = null, drive = null, sizes = null, count = null; const N = '(\\d+(?:\\.\\d+)?)';
   cut(/\bat\s+(\d{1,2})\s*x\s*(\d{1,2})\b/i, m => { at = [+m[1] - 1, +m[2] - 1]; }); cut(/\bturned(?:\s+(\d))?\b/i, m => { turn = m[1] === undefined ? 1 : +m[1] % 4; }); cut(/\b(\d{1,2})\s*u\b/i, m => { u = +m[1]; });
@@ -75,11 +76,10 @@ function phrase(t, near) {
   if (rooms) { if (kind !== 'plain' && kind !== 'parts') return why('only empty bins and bowls have compartments.'); put(P, 'nx', rooms[0]); put(P, 'ny', rooms[1]); }
   if (mm) {
     if (kind === 'plain' || kind === 'parts') { if (size) return why('it has two sizes.'); size = mm.slice(0, 2).map(x => Math.ceil((x + 3) / 42)); }
-    else if (kind === 'trace') { put(P, 'shapes', [mm.length === 3 ? ['rect', ...mm] : ['round', ...mm]]); }
+    else if (kind === 'trace') { put(P, 'shapes', [[...(mm.length === 3 ? ['rect', ...mm] : ['round', ...mm]), ...(labels && labels[0] ? [labels.join(' ').slice(0, 40)] : [])]]); labels = null; }
     else if (!MM[kind] || mm.length > MM[kind].length) return why(MM[kind] ? `write its size as ${MM_IS[kind]}, in mm.` : 'its size in mm cannot be said here.');
     else { if (kind === 'grooves') put(P, 'sizes', []), get(P, 'count') === undefined && put(P, 'count', 8); mm.forEach((x, i) => put(P, MM[kind][i], x)); if (kind === 'tools' || kind === 'knives') { const l = get(P, 'length'); if (get(P, 'shortest') > l) put(P, 'shortest', l); } }
   } else if (is.sized) return why(`its size is missing. Write ${MM_IS[kind]}, in mm, like ${kind === 'rounds' ? '6 round things 30x80mm' : kind === 'trace' ? 'pocket 60x40x12mm' : '4 flat things 66x91x20mm'}.`);
-  if (kind === 'knives' && get(P, 'items') && ['count', 'length', 'blade'].some(k => get(P, k) !== undefined)) P = P.filter(x => x[0] !== 'items');      // so many knives that are alike, instead of the ones of the ready set
   if (is.sized || mm && get(P, 'labels') && kind === 'rounds') P = P.filter(x => x[0] !== 'labels');
   if (labels) { if (labels.length > 1 || labels[0]) put(P, 'labels', labels); else P = P.filter(x => x[0] !== 'labels'); }
   const w = size || [1, 1], q = Things.bin([kind, 0, 0, w[0], w[1], turn || 0, P, u === null ? 0 : u]); if (!q) return why('this is not possible.');
@@ -89,13 +89,14 @@ function phrase(t, near) {
 }
 
 const NEEDS = (q, m) => m && (m[0] > q[3] || m[1] > q[4]);
-// phrases -> { bins, told: sentences, high: the bins that are too high for this drawer [{ what, need, have, q }] }. dr: Things.drawer(); style: how words are on bins; near: see phrase()
+// phrases -> { bins, told: sentences, notes: when something simpler does it as well, high: the bins that are too high for this drawer [{ what, need, have, q }] }. dr: Things.drawer(); style: how words are on bins; near: see phrase()
 function read(list, dr, style, near) {
-  const told = [], high = []; let l = [], lost = 0; const { W, D } = dr, tall = dr.fixed || !dr.u ? 0 : dr.u, add = (q, x) => {
+  const told = [], notes = [], high = []; let l = [], lost = 0; const { W, D } = dr, tall = dr.fixed || !dr.u ? 0 : dr.u, add = (q, x) => {
     const m = Things.least(q, dr, style);
     if (!x.size && q[0] !== 'plain') { if (!m) { told.push(`“${x.said}” is too big for a bin, so it was left out.`); return false; } q[3] = m[0]; q[4] = m[1]; }
     const s = x.at ? Things.inside(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), W, D) && Things.free(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), l, W, D) ? Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }) : null : null, p = s || (x.exact ? null : Things.spot(q, l, W, D));
     if (x.at && !s && p) told.push(`“${x.said}”: that place is not free, so it stands at ${p[1] + 1}x${p[2] + 1}.`); if (!p) { lost++; const size = `${q[3]} x ${q[4]}`; told.push(`There is no room for ${x.said ? `“${x.said}”` : `a bin`} (${size} squares) in ${W} x ${D}, so it was left out.`); return false; }
+    if (p[0] === 'trace') { const t = Bins.plainer(Object.fromEntries(p[6])); if (t) notes.push(`${x.said ? `“${x.said}”` : 'A place in a thing’s own shape'}: ${t}`); }
     l.push(p); const see = Things.look(p, dr, style), w = see.wrong.find(w => w.what === 'high'); if (w) high.push({ ...w, q: p, what: x.said || Things.title(p) }); if (see.wrong.some(w => w.what !== 'high')) told.push(`“${x.said || Things.title(p)}” does not fit in ${p[3]} x ${p[4]} squares.${m ? ` It needs ${p[5] % 2 !== q[5] % 2 ? `${m[1]} x ${m[0]}` : `${m[0]} x ${m[1]}`}.` : ''}`); return true;
   };
   for (const t of list) {
@@ -103,7 +104,7 @@ function read(list, dr, style, near) {
     if (x.fill) { l = Things.fill(l, W, D, x.u ?? tall); continue; } if (x.read) told.push(`“${x.said}” was read as “${x.read}”.`);
     for (let i = 0; i < x.n; i++) { if (l.length >= Things.MANY) { told.push(`${Things.MANY} bins are the most in one drawer.`); break; } const q = JSON.parse(JSON.stringify(x.q)); if (x.plain && !x.u) q[7] = tall; if (!add(q, x)) break; }
   }
-  return { bins: l, told: told.filter((t, i) => told.findIndex(o => same(o, t)) === i), high };
+  return { bins: l, told: told.filter((t, i) => told.findIndex(o => same(o, t)) === i), notes: [...new Set(notes)], high };
 }
 
 // ---- bins -> phrases: read() makes the same bins of them again. What no word can say stays as it is in the model: ["plain",0,0,2,2,0,[...],6]
@@ -111,13 +112,13 @@ const num = v => String(v), cut3 = l => l.map(num).join(' ');
 function phraseOf(q, now, dr, style) {
   const [kind, x, y, w, d, turn, P, u] = q, K = Bins.KINDS[kind], bare = kind === 'plain' && get(P, 'nx') === undefined && get(P, 'ny') === undefined, sets = bare ? [''] : Object.keys(K.sets).filter(s => WORD[`${kind}|${s}`] || kind === 'sizes'), score = s => { const Q = setP(kind, s); return Q.filter(([k, v]) => !same(get(P, k), v)).length * 2 + P.filter(([k]) => get(Q, k) === undefined).length; };
   const known = Things.setOf(q), set = bare ? '' : known && sets.includes(known) ? known : sets.sort((a, b) => score(a) - score(b))[0]; if (set === undefined) return null; const Q = setP(kind, set), v = k => get(P, k), b = k => get(Q, k), o = [];
-  let name = bare ? 'plain bin' : kind === 'sizes' ? `${driveOf(set)} inch sockets` : WORD[`${kind}|${set}`]; const mm = MM[kind];
+  let called = '', name = bare ? 'plain bin' : kind === 'sizes' ? `${driveOf(set)} inch sockets` : WORD[`${kind}|${set}`]; const mm = MM[kind];
   if (kind === 'plain' && !bare && !(v('nx') === 1 && v('ny') === 1) || kind === 'parts' && !same([v('nx'), v('ny')], [b('nx'), b('ny')])) { if (kind === 'plain') { o.push(`compartments ${v('nx')}x${v('ny')}`); name = 'bin'; } else name = `${v('nx')}x${v('ny')} bowls`; }
   if (v('count') !== undefined && v('count') !== b('count')) name = `${v('count')} ${name}`;
   if (v('sizes') && v('sizes').length && !same(v('sizes'), b('sizes')) && typeof v('sizes')[0] === 'number') { const l = v('sizes').slice().sort((a, b) => a - b), r = b('sizes').length ? range(l[0], l[l.length - 1], usual(kind, set)) : []; name += ` ${l.length > 2 && same(r.sort((a, b) => a - b), l) ? `${l[0]}-${l[l.length - 1]}` : cut3(l)}`; if (l.length === 1) name = name.replace(/ (\S+)$/, ' $1mm'); }
-  if (kind === 'trace' && !same(v('shapes'), b('shapes')) && v('shapes').length === 1 && v('shapes')[0].slice(1).every(n => typeof n === 'number') && /^(rect|round)$/.test(v('shapes')[0][0])) { name = 'pocket'; o.push(`${v('shapes')[0].slice(1).join('x')}mm`); }
+  if (kind === 'trace' && !same(v('shapes'), b('shapes')) && v('shapes').length === 1 && /^(rect|round)$/.test(v('shapes')[0][0]) && !/[;=]/.test(v('shapes')[0][v('shapes')[0][0] === 'rect' ? 4 : 3] || '')) { const s = v('shapes')[0], n = s[0] === 'rect' ? 4 : 3; name = 'pocket'; o.push(`${s.slice(1, n).join('x')}mm`); called = s[n] || ''; }
   else if (mm && mm.some(k => v(k) !== b(k)) && mm.every(k => v(k) !== undefined)) o.push(`${mm.map(v).join('x')}mm`);
-  const L = v('labels'), lab = same(L, b('labels')) ? '' : L ? `=${L.map(t => t.replace(/[;=]/g, ' ')).join(';')}` : '=', say = more => [name, ...o, ...more].join(' ') + lab;
+  const L = v('labels'), lab = called ? `=${called}` : same(L, b('labels')) ? '' : L ? `=${L.map(t => t.replace(/[;=]/g, ' ')).join(';')}` : '=', say = more => [name, ...o, ...more].join(' ') + lab;
   // as little as it takes: the size, the place, a turn, the height
   const tries = [[], [`${w}x${d}`], [`${w}x${d}`, `${u}u`], [`${w}x${d}`, `at ${x + 1}x${y + 1}`], ...(turn ? [[`${w}x${d}`, `turned ${turn}`], [`${w}x${d}`, `turned ${turn}`, `${u}u`]] : []), [`${w}x${d}`, `at ${x + 1}x${y + 1}`, ...(turn ? [`turned ${turn}`] : []), `${u}u`]];
   for (const t of tries) { const s = say(t), p = phrase(s); if (!p || p.why || p.fill) continue; const r = again(p, now, dr, style); if (r && same(r, q)) return s; }
