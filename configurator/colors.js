@@ -153,6 +153,11 @@ function pick(c) {
   if (!$('picker').open) $('picker').showModal();
   $('picker').querySelector('.dbody').scrollTop = 0;
 }
+// the color a dot stands for: of the kind of filament in use if it has one, else of the first kind that does. The other ones of that color are listed below it
+function typical(v) {
+  const ok = allowed(cur), want = HUES.find(h => h[0] === v)[1], in1 = L => L.flatMap(t => Filaments.colorsOf(t.id)).filter(x => hueOf(x.hex) === v).map(x => [Filaments.dist(x.hex, want), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])[0];
+  const T = maker === 'all' ? everywhere(ok) : typesOf(maker, ok); return in1(T.filter(t => t.id === type)) || T.map(t => in1([t])).find(Boolean);
+}
 const keep = v => { if (cur.set) cur.set(v); else { G.slot(...slotOf(cur), v); after(); } if (cur.then) cur.then(); if ($('picker').open) fill(); };
 function take(code) { MyPrinters.spool(code); keep(code); }
 function fill() {
@@ -163,9 +168,9 @@ function fill() {
   const T = Filaments.type(type), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.v : '';
   $('pk-title').textContent = text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
   $('pk-now').replaceChildren('Now: ', make('b', '', f.label));
-  $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again'  : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
+  $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
   $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
-  $('pk-hues').replaceChildren(...[['', 'All'], ...HUES].map(([v, hex]) => { const b = button(v ? '' : 'all', v ? undefined : 'All'); if (v) { b.append(dot({ hex, alpha: 1, finish: 'basic' })); b.title = v; b.setAttribute('aria-label', v); } b.dataset.v = 'hue-' + v; b.setAttribute('aria-pressed', String(hue === v)); b.addEventListener('click', () => { hue = v; $('pk-q').value = ''; fill(); }); return b; }));
+  $('pk-hues').replaceChildren(...[['', 'All'], ...HUES].map(([v, hex]) => { const b = button(v ? '' : 'all', v ? undefined : 'All'); if (v) { b.append(dot({ hex, alpha: 1, finish: 'basic' })); b.title = v; b.setAttribute('aria-label', v); } b.dataset.v = 'hue-' + v; b.setAttribute('aria-pressed', String(hue === v)); b.addEventListener('click', () => { hue = v; $('pk-q').value = ''; const x = v && v !== hueOf(Filaments.get(now(cur)).hex) && typical(v); if (x) take(x.code); else fill(); }); return b; }));
   const mine = MyPrinters.spools.map(Filaments.get).filter(x => x && ok(Filaments.type(x.type))).slice(0, 8); $('pk-minebox').hidden = !mine.length || !!q;
   $('pk-mine').replaceChildren(...mine.map(x => { const b = button('spool'); b.dataset.v = 'my-' + x.code; b.append(dot(x), make('span', '', x.label)); b.setAttribute('aria-pressed', String(x.code === f.code)); b.addEventListener('click', () => take(x.code)); return b; }));
   const others = makers.filter(m => m[0] !== home); $('pk-maker').replaceChildren(...makers.filter(m => m[0] === home).map(([m, n]) => new Option(n, m)), new Option('All makers', 'all'), ...others.map(([m, n]) => new Option(n, m))); $('pk-maker').value = maker; $('pk-maker').parentNode.querySelector('#pk-h').hidden = $('pk-maker').hidden = !!q;

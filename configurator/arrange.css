@@ -4,7 +4,7 @@
 .arplan #stage{visibility:hidden}
 #ar-planroom{overflow-y:auto;min-height:0;background:var(--panel);overscroll-behavior:contain}
 .arplan #ar-planroom{grid-column:1;grid-row:1}.arplan aside{grid-column:2;grid-row:1}.arplan #stage{grid-column:1;grid-row:1}
-#ar-empty{position:absolute;inset:0;margin:auto;width:min(26em,80%);height:max-content;text-align:center;line-height:1.5}#ar-empty b{display:block;font:700 19px/1.3 Archivo,system-ui,sans-serif}
+#ar-empty,#bins-empty{position:absolute;inset:0;margin:auto;width:min(26em,80%);height:max-content;text-align:center;line-height:1.5}#ar-empty b,#bins-empty b{display:block;font:700 19px/1.3 Archivo,system-ui,sans-serif}
 #ar-bar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:color-mix(in srgb,var(--accent) 14%,var(--panel));border-bottom:1px solid var(--accent-ink);flex:none;font-size:14px;line-height:1.3}#ar-bar span{flex:1}#ar-bar button{flex:none}
 #ar-seg{margin:2px 0 6px}
 .ar-top{display:flex;align-items:center;gap:6px;margin-top:10px}.ar-top h2{flex:1;margin:0}
