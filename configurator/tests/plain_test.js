@@ -109,5 +109,7 @@ is('words are not settings', P.compact('Here is x=1, and a & b'), null); is('nor
 const run = (...a) => { const r = spawnSync('node', [path.join(__dirname, '../../tools/cabinet.js'), ...a], { encoding: 'utf8', input: '{"printer":"P1S","drawers":2}' }); return [r.status, r.stdout, r.stderr]; };
 is('exit 0', run('check', typed)[0], 0); is('exit 1', run('check', 'printer=P1S&foo=1')[0], 1); is('exit 2', run('check', 'nothing here')[0], 2); is('stdin', JSON.parse(run('check', '-', '--json')[1]).cabinets[0].drawers.length, 2); is('sizes', JSON.parse(run('sizes', '--printer', 'P1S', '--json')[1]).sizes.length > 10, true); is('read', JSON.parse(run('read', T.check(typed).link, '--json')[1]).printer, 'P1S');
 
+// a place in a thing's own shape: what stands behind = is its name, whatever it is, and no word is said about it
+for (const [t, name] of [['pocket 20x3mm=CR2032', 'CR2032'], ['pocket 60x40x12mm=Tape', 'Tape']]) { const r = require('../binwords.js').read([t], { W: 8, D: 8, u: 6, room: 46 }, 'engraved'), s = r.bins.length && r.bins[0][6].find(x => x[0] === 'shapes')[1][0]; if (!s || s[s.length - 1] !== name || r.told.length || r.notes.length) no(`“${t}” gives ${JSON.stringify(r)}`); }
 if (bad.length) { console.error(`${bad.length} of ${n} checks failed:\n\n${bad.slice(0, 12).join('\n\n').slice(0, 9000)}`); process.exit(1); }
 console.log(`plain settings: ${n} checks, all good; ${alike} arrangements written with like=`);

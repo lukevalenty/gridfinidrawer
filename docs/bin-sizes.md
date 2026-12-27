@@ -538,3 +538,20 @@ gridfinity.xyz/specification itself holds no profile numbers (read: it only give
 | Toys, second source | model cars, action figures, art supplies | S | https://lowes.com/n/how-to/organize-toys-art-supplies-and-more |
 | Bathroom | dental, hair and beauty things, paper goods; daily things on top | S | https://www.publicstorage.com/blog/public-storage/how-to-organize-your-bathroom-vanity.html |
 | Office | pens, clips, sticky notes, stapler, tape, chargers (no list with a source found) | E | estimate (no source found) |
+
+## 13. Instruments and gadgets (added 2026-12-26)
+
+| thing | length mm | width / other mm | basis | source |
+|---|---|---|---|---|
+| Digital caliper 150 | 229-236 | 77 over the jaws (40 + 16 beam + 21) | P | https://www.mitutoyo.com/webfoo/wp-content/uploads/D_section.pdf (page D-5) |
+| Digital caliper 200 | 288-290 | 90.5 over the jaws (50 + 16 beam + 24.5) | P | same |
+| Thickness of a digital caliper at its display | - | 15. MEASURE | E | estimate (no source found) |
+| Multimeter Fluke 117 | 167 | 84 wide, 46 high | S | https://www.fluke.com/en-sg/product/electrical-testing/digital-multimeters/fluke-117 |
+| Multimeter, small (Fluke 101) | 130 | 65 wide, 27 high; another page of the maker says 146 x 62 x 34 | S | https://www.fluke.com/en-in/product/electrical-testing/digital-multimeters/fluke-101 |
+| Multimeter, large (Fluke 87V with holster) | 201 | 98 wide, 52 high | S | https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-87v |
+| Two test leads, coiled and tied | 130 | 50 wide, 25 high. MEASURE | E | estimate (no source found) |
+| Multi-tool Leatherman Wave | 102 | 38 wide, 18-20 thick | S | https://int.leatherman.com/products/wave |
+| Pocket knife Victorinox Huntsman | 91 | 26 wide, 21 thick | S | https://www.victorinox.com/global/en/Products/Swiss-Army-Knives/Medium-Pocket-Knives/Huntsman/p/1.3713.942 |
+| Flashlight Mini Maglite 2 AA | 146 (old) - 168 (LED) | body 18, head 25.4 | S | https://maglite.com/collections/led/products/mini-maglite-led-2aa-flashlight |
+| TV remote | 180 | 46 wide, 24 high. MEASURE | E | estimate (no source looked for) |
+| Glasses, folded | 145 | 48 wide, 38 high. MEASURE | E | estimate (no source looked for) |

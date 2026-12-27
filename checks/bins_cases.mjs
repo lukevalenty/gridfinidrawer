@@ -15,7 +15,7 @@ const MAKE = {
   rounds: () => [['d', num(5, 60, 0.5)], ['high', num(15, 120)], ['count', num(1, 24)], ['sides', pick([0, 0, 4, 6])], ['way', pick(['stand', 'lie', 'auto'])], ['gap', num(1.4, 4, 0.2)], ['room', pick([0, 1, 1])], ['each', pick([0, 0, 1])], ['cap', pick([0, 0, 15])]],
   upright: () => [['wide', num(11, 120)], ['high', num(15, 130)], ['thick', num(1, 40, 0.5)], ['count', num(1, 12)], ['lean', pick([0, 10, 15])], ['way', pick(['stand', 'lie', 'flat', 'auto', 'auto', 'auto'])]],
   rolls: () => [['d', num(20, 110)], ['wide', num(8, 50)], ['count', num(1, 9)], ['way', pick(['auto', 'auto', 'stand', 'flat', 'pile'])], ['core', pick([0, 0, 14, 25, 30])], ['ends', num(0, 1)], ['narrow', pick([0, 0, num(1, 4)])], ['thin', pick([0, 0, num(8, 30)])]],
-  trace: () => [['shapes', Array.from({ length: num(1, 6) }, () => pick([() => ['rect', num(10, 90), num(10, 150), num(4, 25), pick(words)], () => ['round', num(8, 70), num(4, 25)], () => ['profile', [[0, num(10, 30)], [60, num(10, 30)], [80, 10], [150, 10]], num(5, 20), 'Tool']])())], ['fingers', num(0, 1)]],
+  trace: () => [['shapes', Array.from({ length: num(1, 6) }, () => pick([() => ['rect', num(10, 90), num(10, 150), num(4, 25), pick(words)], () => ['profile', [[0, 60, 36], [30, 60, 36], [38, 30, 15], [80, 30, 15], [84, 14, 4], [num(120, 180), 14, 4]], num(4, 40)], () => ['round', num(8, 70), num(4, 25)], () => ['profile', [[0, num(10, 30)], [60, num(10, 30)], [80, 10], [150, 10]], num(5, 20), 'Tool']])())], ['fingers', num(0, 1)]],
 };
 const out = [];
 for (let i = 0; out.length < n && i < 40 * n; i++) {

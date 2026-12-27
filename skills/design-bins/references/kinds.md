@@ -153,15 +153,21 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Brushes: hairs free in the air, nothing touching them; support at the handle only.
 - Broken edges at the **ends** of the grooves too, not only along them*.
 
-### trace: a pocket in the thing's own shape
-*Ideal*: drops in by itself, comes out with two fingers or a push, and an empty place shows its picture.
-- Two notches of 25 to 36 at the balance point, reaching out 16 to 18. 6 is not a grip*.
-- Pocket 0.6 to 0.7 of the thing's height, so that it stands out by 5 or more; flush is only for things that tip.
-- Corners cut out by a round of 1.6 or a play of 1.5: a truly square corner jams in a round one*.
-- One end 5 deeper than the other gives press-to-tip nearly for nothing.
-- Second color floor.
+### trace: a place in the thing's own shape
+*Ideal*: put down anywhere near its outline it finds its place; picked up from the open floor beside it; when it is gone, its shape is still there.
+- A low wall along the outline on an open floor beats a pocket in a block: the free floor is the finger room. A foam maker's guide names free space around a tool as a reason to need no finger holes at all ([Rousseau, page 14](https://www.cisco-eagle.com/uploads/Rousseau-Assembly/Drawer-ToolFoam-TechGuide.pdf)). Same things, same squares: 101 g with walls, 139 to 146 g as a block.
+- Wall 0.85 of the thing's height, 6 to 14 (a third for things over 42), and always more than the air over the thing in its lowest drawer: then it stays in its place when a cabinet with covers is tipped. 0.6 let a caliper leave its place one drawer higher.
+- Open at the balance point on both sides, half an opening 8 to 19, 17 to 19 free beside it: 19 if that takes no more squares, else down to 17, but never beside things shorter than 45: there it left 14 for the fingers instead of 24 (a remote 47 wide then needs two squares, not three), 23 if a neighbor's wall stands there. Walls 3.2 thick, their top edge opens 2 wider than the place on every side: a thing finds its place without aiming. A round foot of 0.8 along the walls. A round thing under 18 across would roll out of its opening: leave a sill there, a fifth of its thickness and at most 1.3 above the bed.
+- Things of 20 and more lie 1 higher than the floor, thinner ones 2 to 5, so that fingertips get under them. 1 instead of 2 saved a whole drawer step for the flashlight and for the multimeter.
+- Play 1.0 on each side for sizes from a ruler; 1 to 1.5 more in all for an outline from a photo.
+- Uneven tools (a caliper: 40 + 16 + 21 across the jaws, [Mitutoyo, page D-5](https://www.mitutoyo.com/webfoo/wp-content/uploads/D_section.pdf)) are the reason people want this. Never ask for left and right of a line. Known tools by a few named sizes (a caliper: seven, with the depth of its jaws and the end of its display, which differ most between makers); all others on a sheet of paper, one end on its lower edge, and at each place where it begins and ends from the left edge. Light up in the drawing what is being typed, never sort the rows while somebody types (the next numbers land at the wrong place), and offer the outline on paper at full size with a 100 mm line, to lay the tool on before anything is printed. Follow the general shape, not every detail: details fit only one copy of one model.
+- Multimeters with their covers on: 65 x 130 x 27 ([small](https://www.fluke.com/en-in/product/electrical-testing/digital-multimeters/fluke-101)), 84 x 167 x 46 ([middle](https://www.fluke.com/en-ph/product/electrical-testing/digital-multimeters/fluke-117)), 98 x 201 x 52 ([large](https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-87v)). Ask for the three numbers first, offer these to begin with, no brand names on buttons. Its two leads need a place too: coiled and tied about 50 x 130 x 25 (estimate).
+- Short things share a column beside a long one.
+- Its name lies under it and is read when the thing is gone (shadow boards: an outline without a name starts a search). Raised letters would lift the thing: put them on a plate 0.6 high on the floor of the opening, which is lower than the bed, or in a field 0.6 deep in the bed. The plate lets engraved letters go 1.0 deep where the bin is only 1.05 thick between two feet. Engraved is what one reads in one color. Letters 4 or more, else the name goes in front. It also goes in front if another thing in the bin has the same size (within 3): with both in, nobody could tell which is which. `check.py` reads such a name with its own thing out and all others in (label `under`), and refuses it if two things look alike.
 
-*Mistakes*: outline from a photo with the camera's perspective in it (up to 5 % too big for high things); a pocket for something that will be replaced soon; a full solid block 14 high*.
+- Say when an empty bin does it better: chargers and cables (replaced soon, another shape next time), one remote or phone alone.
+
+*Mistakes*: an outline from a photo taken close by (the upper edge of a thing of height H, seen from D, is too far out by H / (D - H): 46 high from 300 is 18 %, from 1000 is 5 %); for things over 25 high draw round them on card first (Rousseau, page 3). A snug fit: the whole bin comes up with the tool ([example](https://thangs.com/m/62216)). A place for something that is replaced soon, or for a set that comes in sizes. Pressing one end to tip the other up: works for a long thing alone, but short things have no free end.
 
 ## Things that stand
 

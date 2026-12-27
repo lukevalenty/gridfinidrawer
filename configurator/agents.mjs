@@ -44,7 +44,7 @@ export const JSON_EXAMPLE = J;
 
 // ---- the words for bins, with the squares they take and the lowest drawer that is high enough
 const drawerOf = u => Things.drawer(k => D.rawDefault(k), 0, { u, bottom: 'gridfinity' }), binOf = w => { const q = Words.phrase(w).q, m = Things.least(q); [q[3], q[4]] = m; let u = 4; while (u < 20 && Things.look(q, drawerOf(u), 'raised').wrong.length) u++; if (Things.look(q, drawerOf(u), 'raised').wrong.length) throw new Error(`${w}: no drawer is high enough`); return { w, size: m.join('x'), u }; };
-const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket/i.test(w)).map(binOf)]).filter(x => x[1].length);
+const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket|^remote$|^glasses$/i.test(w)).map(binOf)]).filter(x => x[1].length);
 // these are only in llms-full.txt, so that the guide stays short
 const RARE = 'small electrical tape;wire spools;sockets with ratchet;deep sockets;impact sockets;inch sockets;large inch sockets;torx sockets;ball end hex keys;inch hex keys;long torx keys;long screwdrivers;small pliers;big scissors;small scissors;square spice jars;cutlery five lanes;ratcheting wrenches;open-end wrenches;microSD cards;CFexpress cards;CR2025 batteries;LR44 batteries'.split(';'), listed = rare => BINS.map(([g, l]) => [g, l.filter(x => RARE.includes(x.w) === rare)]).filter(x => x[1].length).map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ');
 
@@ -104,10 +104,10 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - The words, each with the squares it takes / the lowest drawer for it: ${listed(false)}. More, like \`deep sockets\`: llms-full.txt.
 - How many: \`8 AA batteries\`. Which sizes: \`wrenches 8-19\`, \`hex keys 2 3 4\`, \`3/8 inch sockets 8-19\`. Anything else, in mm: \`6 round things 30x80mm\` (thick x high), \`4 flat things 66x91x20mm\` (wide x high x thick), \`pocket 60x40x12mm\` (wide x deep x high).
 - \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word.
-- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
+- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out. Many things are long: a depth of 6 needs a large printer.
 - \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
 - In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
-- Only bins, for a drawer your user has already: they measure it with printed cards and a photo at ${PAGE}?measure, or tell you its inside.
+- Only bins, for a drawer they have already: they measure it with printed cards and a photo at ${PAGE}?measure, or tell you its inside.
 
     ${link(EXAMPLES[6][1])}
 
