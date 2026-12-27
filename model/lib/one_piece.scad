@@ -180,13 +180,15 @@ module op_body() {
     else face_frame() label_slot_add();
     if (lk_on()) op_lr() op_tooth();
 }
+// (test-printed 27 December, works: leave its shape and fit)
 // the lock's upper finger, standing: under it 45 degrees. The lower one would lie under the bed, so this one is bigger: as high and as long as the blade's window lets it pass
 op_ft = lk_x0 + 1.15;                   // its tip: 0.35 from the window's back
 op_fu = 1.35;                           // its height at the tip
+op_tb = 1.2;                             // the rear upper edges are beveled: pushed in with its front lifted (the groove leaves room for 0.75), the drawer would meet the wall with a flat face there
 module op_tooth() intersection() { op_pl(op_z0(), 99) translate([-20, -20]) square(60);
-    union() { lk_yz(lk_tx0, -dt + 0.5) lk_root_2d(lk_H_k()); a = lk_ty0; b = lk_ty1 - 0.6; xr = lk_tx0; q = 0.3; r = 0.8;
+    union() { lk_yz(lk_tx0, -dt + 0.5) difference() { lk_root_2d(lk_H_k()); translate([lk_ty1, lk_tz0 + lk_H_k()]) rotate(45) square([op_tb * sqrt(2), 9], center = true); } a = lk_ty0; b = lk_ty1 - 0.6; xr = lk_tx0; q = 0.3; r = 0.8;
         for (z = lk_fz_k()) if (z > op_z0() + 1) hull() {
-            for (e = [[0, z + op_fu - q], [q, z + op_fu]]) translate([0, 0, e[1] - 0.01]) linear_extrude(0.01) polygon([[op_ft, a + e[0] + 0.2], [op_ft + 0.2, a + e[0]], [xr + 0.5, a + e[0]], [xr + 0.5, b - e[0]], [op_ft, b - e[0]]]);
+            for (e = [[0, 0, z + op_fu - 0.8], [0, 0.5, z + op_fu - q], [q, 0.8, z + op_fu]]) translate([0, 0, e[2] - 0.01]) linear_extrude(0.01) polygon([[op_ft, a + e[0] + 0.2], [op_ft + 0.2, a + e[0]], [xr + 0.5, a + e[0]], [xr + 0.5, b - e[1]], [op_ft, b - e[1]]]);
             translate([0, 0, z]) linear_extrude(0.01) polygon([[op_ft, a + 0.2], [op_ft + 0.2, a], [xr + 0.5, a], [xr + 0.5, b], [op_ft, b]]);
             translate([0, 0, z - (xr - op_ft)]) linear_extrude(0.01) polygon([[xr, a], [xr + 0.5, a], [xr + 0.5, b], [xr, b]]); } }
 }
