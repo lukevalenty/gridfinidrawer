@@ -307,10 +307,10 @@ function next(h, deep) {
   if (dr && h.k === sel.k && !sel.ks) return b || dr; return dr || cab;
 }
 let down = null, tapped = 0;
-canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; }); 
+canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, e.timeStamp] : null; }); 
 canvas.addEventListener('pointerup', e => {
-  if (!on || !wideNow || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return; const h = Stage.hit(e.clientX, e.clientY); if (h && h.g) { put(h.g); return; } if (placing) return; if (Grips.tap()) { tapped = 0; return; }
-  const twice = Date.now() - tapped < 350; tapped = Date.now(); if (!h) { if (!twice) higher(); return; } const s = next(h, twice), part = PARTS[h.unit]; select(s, { more: (e.metaKey || e.ctrlKey) && (s.type === 'drawer' || s.type === 'bin'), to: e.shiftKey, ...(part && s.type === 'cab' && same(sel, s) ? { open: 'cab-' + part } : {}) });
+  if (!on || !wideNow || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || e.timeStamp - down[2] > 600) return; const h = Stage.hit(e.clientX, e.clientY); if (h && h.g) { put(h.g); return; } if (placing) return; if (Grips.tap()) { tapped = 0; return; }
+  const twice = e.timeStamp - tapped < 350; tapped = e.timeStamp; if (!h) { if (!twice) higher(); return; } const s = next(h, twice), part = PARTS[h.unit]; select(s, { more: (e.metaKey || e.ctrlKey) && (s.type === 'drawer' || s.type === 'bin'), to: e.shiftKey, ...(part && s.type === 'cab' && same(sel, s) ? { open: 'cab-' + part } : {}) });
 });
 // on a phone the page's own rule stays (ui.js: a tap shows where this part has its settings). Only another cabinet, the places for a new one, the hands (grips.js) and a bin of the open drawer come first
 G.hooks.tap = e => { if (!on || wideNow) return false; const h = Stage.hit(e.clientX, e.clientY); if (h && h.g) { put(h.g); return true; } if (placing || Grips.tap()) return true; if (h && h.i !== undefined && h.id === Project.now.active && UI.tab !== 'Colors' && (isOwn(h.id) || (sel.type === 'drawer' || sel.type === 'bin') && sel.k === h.k)) { select({ type: 'bin', id: h.id, k: isOwn(h.id) ? 0 : h.k, i: h.i }); return true; }      // (a bin of the drawer one works on)
