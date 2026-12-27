@@ -3,7 +3,7 @@
 
   python3 tests/stack_test.py [MODEL.scad] [part of a name]      needs OpenSCAD (OPENSCAD=...), numpy and manifold3d. About 10 minutes; JOBS=2: two at a time
 
-Kinds: ordinary (4 and 6 units; with sliders, five parts without, body and front, one piece), 24.2 mm, thin with and without sliders for pencils, thin markers, markers.
+Kinds: ordinary (4 and 6 units; with sliders; without them as body and front, and one piece), 24.2 mm, thin with and without sliders for pencils, thin markers, markers.
 Covered simple ones in one piece too, over and under every kind.
 Cabinets: tall ones in which every kind stands right over every other one, and small ones with each kind lowest and highest; without and with the drawer lock.
 """
