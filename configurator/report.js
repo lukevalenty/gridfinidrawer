@@ -69,13 +69,16 @@ function facts(what) {
   const G = root.gfd, U = root.UI, I = root.InstructionsView, f = { steps: [], about: [], changed: [], experimental: [], tech: [], errors: [...errors], trail: trail.map(x => x.n > 1 ? `${x.t} (${x.n} times)` : x.t) };
   f.link = attempt(() => root.Designs.reportLink(), '');
   const tab = attempt(() => U.tab, ''), n = attempt(() => G.value('num_drawers'), 0), howto = attempt(() => $('howto').open && I.state, null), plan = attempt(() => !$('planroom').hidden, false);
-  const mine = attempt(() => root.Printers.get(G.state.bed), null), bed = attempt(() => !G.state.chosen ? '' : mine && mine.own ? `not in the list (${mine.w} × ${mine.d} × ${mine.h} mm)` : Fit.BEDS[G.state.bed].name, '');
+  const nameOf = k => { const p = root.Printers.get(k); return p && p.own ? `not in the list (${p.w} × ${p.d} × ${p.h} mm)` : Fit.BEDS[k].name; }, bed = attempt(() => G.state.chosen ? nameOf(G.state.bed) : '', '');
+  // how it printed: on the printers of other makers in the plan, or on the chosen one; and the program for each
+  const others = attempt(() => [...new Set(root.PrintPlan.beds)].filter(k => root.Printers.get(k)), []), on = others.length ? others : attempt(() => G.state.chosen ? [G.state.bed] : [], []);
+  const program = k => attempt(() => root.Printers.get(k) ? root.Slicers.V[root.MyPrinters.slicer(k)].name : 'Bambu Studio', 'not known');
   f.steps.push(...(bed ? [`Check that the printer on the **Start** tab is ${bed}.`] : []), ...(tab ? [tab === 'All' ? 'Press **All settings**.' : tab === 'Designs' ? 'Press **My designs**.' : `Go to the **${tab}** tab.`] : []));
   const at = attempt(() => U.picked, -1); if (tab === 'Drawers' && at >= 0) f.steps.push(`Select ${ORD(at, n)}.`);
   if (attempt(() => G.value('drawer_open') === 0, false)) f.steps.push('If the button below the picture says **Close drawer**, press it.');
   if (tab === 'Print' && plan) f.steps.push('Choose **Several printers**. (The report does not say which ones: add that if it matters.)');
   if (tab === 'Print' && !plan) { const p = attempt(() => G.pick, {}); if (p.mode === 'drawer') f.steps.push(`Under **What to print** choose **One drawer**, ${ORD(p.drawer || 0, n)}.`); if (p.mode === 'parts') f.steps.push('Under **What to print** choose **Some parts**.'); }
-  if (what === 'printed') f.steps = [`Printer: ${bed}`, `Program: ${attempt(() => root.Slicers.V[root.MyPrinters.slicer(G.state.bed)].name, 'not known')}`, 'Filament: (which one did you use?)', 'What I printed: (one drawer, the whole cabinet, ...)', 'Did the file open, with the parts in place? (yes or no)', 'Do the parts click together? (too tight, too loose, or just right)'];
+  if (what === 'printed') f.steps = [`Printer: ${on.map(nameOf).join(' or ')}`, `Slicer program: ${[...new Set(on.map(program))].join(' or ')}`, 'Filament: (which one did you use?)', 'What I printed: (one drawer, the whole cabinet, ...)', 'Did the file open, with the parts in place? (yes or no)', 'Do the parts click together? (too tight, too loose, or just right)'];
   if (what === 'export') f.steps.push('Press **Get print file**.');
   if (what === 'instructions' || howto) f.steps.push(`Press **How to put it together**${howto && howto.at ? ` and go to picture ${howto.at + 1} of ${howto.screens}` : ''}.`);
   f.steps = f.steps.filter(Boolean); if (what !== 'printed') f.steps.push('Look for the problem described above.');
@@ -88,12 +91,13 @@ function facts(what) {
     L.forEach((d, k) => f.about.push(`Drawer ${k + 1}${n > 1 && !k ? ' (bottom)' : ''}: ${d.low ? `low, ${d.low} units` : kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}${{ body_front: ', body and front', one_piece: ', all in one piece', parts: ', five parts' }[d.made] || ''}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}` : ''}${d.things.length ? `, bins: ${what(d.things)}` : ''}`));
   });
   f.changed = attempt(() => G.changed(), []); if (attempt(() => G.joined(), false)) f.changed.push('Keys to join cabinets: on');
-  f.experimental = attempt(() => root.Experimental.used(G.value, G.joined(), mine ? bed : '').map(x => x.name), []);
+  if (on.some(k => attempt(() => root.Printers.get(k), null))) f.tech.push(['Printer and slicer program', on.map(k => `${nameOf(k)}, ${program(k)}`).join('; ')]);
+  f.experimental = attempt(() => root.Experimental.used(G.value, G.joined(), attempt(() => root.Printers.get(G.state.bed), null) ? bed : '').map(x => x.name), []);
   const eye = attempt(() => { const v = root.gfdDebug(), [x, y, z] = v.cam.map((c, i) => c - v.target[i]), a = Math.round(Math.atan2(x, z) * 180 / Math.PI), h = Math.round(Math.atan2(y, Math.hypot(x, z)) * 180 / Math.PI); return `${a}° around from the front, ${h}° up`; }, 'no picture');
   f.tech = [['Page version', `${version ? version[1] : 'not published'}, model of ${attempt(() => G.built, '') || 'unknown'}`], ['Browser', browser()], ['Window', `${innerWidth} × ${innerHeight}, pixel ratio ${Math.round(devicePixelRatio * 100) / 100}, ${matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'}, ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}`],
     ['Picture', `seen from ${eye}`], ['Engine', attempt(() => `${G.engine}. ${clean($('statustext').textContent)}`, 'not started')]];
   const size = attempt(() => `${G.value('grid_width')}×${G.value('grid_depth')}, ${n} drawer${n > 1 ? 's' : ''}`, '');
-  if (what === 'printed') f.title = `How it printed: ${bed}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My designs' }[tab] || tab} ${TABBED.includes(tab) ? 'tab' : 'page'}` : ''}`}${size ? ` (${size})` : ''}`;
+  if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My designs' }[tab] || tab} ${TABBED.includes(tab) ? 'tab' : 'page'}` : ''}`}${size ? ` (${size})` : ''}`;
   return f;
 }
 const TABBED = ['Start', 'Drawers', 'Colors', 'Extras', 'Print'];

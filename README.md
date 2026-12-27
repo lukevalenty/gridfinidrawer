@@ -100,7 +100,7 @@ The lock frame has to be solid (100 % infill); the 3MF sets that for you.
 | PrusaSlicer | One 3MF for each plate, with colors and infill. You choose the printer and its 0.20 mm settings | Not yet |
 | Cura or any other | One 3MF for each plate, only the parts | Not yet |
 
-**Printers of other makers than Bambu Lab are experimental.** Their sizes and settings come from the makers' pages and from OrcaSlicer, but the project has printed on Bambu Lab printers only. Print one drawer first: it shows whether the joints fit. Then please [tell us how it went](https://github.com/lukevalenty/gridfinidrawer/issues/new/choose), good or bad.
+**Printers of other makers than Bambu Lab are experimental.** Their sizes and settings come from the makers' pages and from OrcaSlicer, but the project has printed on Bambu Lab printers only. Print one drawer first: it shows whether the joints fit. Then please tell us how it went, good or bad: on the page, under **Print**, press **Tell us how it went**. The report opens on GitHub with your printer, your slicer and a link to your design already filled in; you add how it printed.
 
 ## Reporting a problem
 
