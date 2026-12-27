@@ -101,12 +101,15 @@ function change(f, text) {
 }
 // the others: written, and read back. Without room for all of it the pictures go first
 function store() {
-  const s = J([...kept.map(({ p, at }) => ({ p, at })), ...odd]), ok = () => G.store(KEPT, s) && raw(KEPT) === s; room1 = ok(); if (!room1) { try { localStorage.removeItem('gfd-pics-v1'); } catch (_) { /* nothing is kept here */ } room1 = ok(); } return room1;
+  // (another tab has written since, and this one has not heard of it: what is new there stays)
+  const now = raw(KEPT); if (now !== null && now !== last1) { const had = new Set(idsOf(last1)), mine = new Set(kept.map(k => k.p.id)); for (const k of heldIn(now)) { const p = k && tidy(k.p); if (p && !had.has(p.id) && !mine.has(p.id) && !(P && p.id === P.id)) kept.push({ p, at: Number(k.at) || 0 }); } }
+  const s = J([...kept.map(({ p, at }) => ({ p, at })), ...odd]), ok = () => G.store(KEPT, s) && raw(KEPT) === s; room1 = ok(); if (!room1) { try { localStorage.removeItem('gfd-pics-v1'); } catch (_) { /* nothing is kept here */ } room1 = ok(); } if (room1) last1 = s; return room1;
 }
+let last1 = null; const heldIn = s => { try { const l = JSON.parse(s); return Array.isArray(l) ? l : []; } catch (_) { return []; } }, idsOf = s => heldIn(s).map(k => k && k.p && k.p.id);
 const entry = id => kept.find(k => k.p.id === id) || null;
 // l: { id: what is kept of it now, or null: nothing }. Returns the same for how it was, for Undo
 function put(l) { const was = {}; if (raw(BEFORE) !== null) { const g = new Set(recall('gfd-projects-gone') || []); for (const [id, e] of Object.entries(l)) if (e) g.delete(id); else g.add(id); G.store('gfd-projects-gone', J([...g])); } for (const [id, e] of Object.entries(l)) { was[id] = copy(entry(id)); kept = kept.filter(k => k.p.id !== id); if (e) kept.unshift({ p: copy(e.p), at: e.at }); } store(); return was; }
-const read = () => { const l = recall(KEPT); kept = []; odd = []; for (const k of Array.isArray(l) ? l : []) { const p = k && tidy(k.p); if (p) kept.push({ p, at: Number(k.at) || 0 }); else if (k) odd.push(k); } };
+const read = () => { last1 = raw(KEPT); const l = recall(KEPT); kept = []; odd = []; for (const k of Array.isArray(l) ? l : []) { const p = k && tidy(k.p); if (p) kept.push({ p, at: Number(k.at) || 0 }); else if (k) odd.push(k); } };
 addEventListener('storage', e => { if (e.key === KEPT && P) { read(); for (const f of heard) f('list'); } });
 // small pictures of them, taken when one leaves a project, or looks at the list. Only for the eye: the first thing to go when there is no room
 const PICS = 'gfd-pics-v1', pics = () => { const o = recall(PICS); return o && typeof o === 'object' ? o : {}; }, goodPic = s => typeof s === 'string' && /^data:image\/jpeg;base64,[\w+/=]+$/.test(s) ? s : '';
@@ -251,6 +254,7 @@ function list() {
   const has = new Set([P.id, ...kept.map(k => k.p.id)]), out = kept.map(k => ({ id: k.p.id, name: k.p.name || k.p.items.length === 1 && k.p.items[0].name || '', at: k.at, p: k.p }));
   for (const s of Arrange.sets) if (s.cols.length && !has.has(s.id)) { const p = fromSet(s); if (p) p.name = p.name || 'My cabinets'; out.push({ id: s.id, name: s.name || 'My cabinets', at: s.at, p }); }
   for (const d of Designs.list) { const id = idOf(d), k = entry(id) || entry(d.id), here = [id, d.id].includes(P.id); if (!here && !k) out.push({ id, name: d.name, at: d.at, p: fromDesign(d), pic: d.pic }); else if (Designs.newer && Designs.newer(d, here ? P : k.p)) out.push({ id: `${id}-${d.at}`.slice(-60), name: d.name, at: d.at, p: fromDesign(d), pic: d.pic, d: d.id }); }
+  odd.forEach((k, i) => out.push({ id: `odd${i}`, name: plain(k.p && typeof k.p.name === 'string' ? k.p.name : '') || 'A project', at: Number(k.at) || 0, p: null, odd: true }));
   return out.filter(x => x.id !== P.id).sort((a, b) => b.at - a.at);
 }
 const byId = id => { if (id === P.id) { sync(); return { id, name: nameOf(P), at: P.at, p: P }; } return list().find(x => x.id === id) || null; }, step1 = (put1, text, more) => { const was = { p: copy(P), put: put(put1) }; if (!room1) { put(was.put); UI.tell('This browser has no room for that. Remove a project you no longer need, or save one to a file first.'); return false; } G.save(null, { id: 'project', before: { ...was, ...(more ? { more: [more.id, more.before] } : {}) }, after: { put: copy(put1), ...(more ? { more: [more.id, more.after] } : {}) } }); if (text) UI.tell(text, true); return true; };
@@ -259,7 +263,7 @@ function copyOut(id = P.id) { const x = byId(id); if (!x || !x.p) return; const 
 function renameOf(id, name) { name = plain(name); if (id === P.id) { rename(null, name); return; } const x = byId(id); if (name && x && x.p && name !== x.name) step1({ [id]: { p: { ...copy(x.p), name }, at: x.at } }, `It is called ${name} now.`); }
 // out of the list, with Undo. What an older version of this page has kept of it goes too
 function forget(id) {
-  const x = byId(id); if (!x || id === P.id) return false; const old = Arrange.sets.find(s => s.id === id), d = Designs.list.find(d => x.d === d.id || idOf(d) === id || d.id === id); if (old && x.p) { if (!put({ [id]: { p: x.p, at: x.at } }) || !room1) return false; Arrange.forget(id); }      // (an arrangement comes back as a project)
+  const x = byId(id); if (!x || x.odd || id === P.id) return false; const old = Arrange.sets.find(s => s.id === id), d = Designs.list.find(d => x.d === d.id || idOf(d) === id || d.id === id); if (old && x.p) { if (!put({ [id]: { p: x.p, at: x.at } }) || !room1) return false; Arrange.forget(id); }      // (an arrangement comes back as a project)
   return step1({ [id]: null }, `${x.name || 'The project'} is removed.`, d ? Designs.change(d.id, null) : null);
 }
 // all cabinets of another project beside those that are here, as they stand there. left: on the left
