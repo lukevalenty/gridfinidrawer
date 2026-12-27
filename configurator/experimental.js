@@ -36,7 +36,7 @@ const FEATURES = {
   low_flat: { name: 'Low drawers with a flat bottom or compartments', status: 'tested', why: NOTE, used: any(x => !!x.low && x.bottom !== 'gridfinity') },
   thin_lock: { name: 'Drawer lock with thin, slim or low drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
   body_front: { name: 'Simple drawers as body and front', status: 'tested', why: NOTE, used: any(x => x.made === 'body_front') },
-  squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'experimental', why: 'Thin drawers have them and they work well there. On taller drawers they have not been printed yet.', used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
+  squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
   one_piece: { name: 'Simple drawers all in one piece', status: 'experimental', why: NOTE, used: any(x => x.made === 'one_piece') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
   thin_grip: { name: 'Middle grip on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') < 4) },
