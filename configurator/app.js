@@ -86,7 +86,7 @@ scene.add(model);
 let meshes = [], edgeLines = [], box = null, framed = false;
 
 // hex: the model's own color of a piece; the filament chosen for that piece decides how it looks
-function filamentOf(hex) { const o = Paint.ofHex(hex); return o ? Filaments.get(Paint.filament(state.paint, o.k, o.what, state.bed)) : null; }
+function filamentOf(hex) { const o = Paint.ofHex(hex); return o ? Filaments.get(Paint.filament(hooks.trial || state.paint, o.k, o.what, state.bed)) : null; }      // (trial: an idea that is only looked at, palette.js)
 function material(hex) {
   const f = filamentOf(hex), look = FINISH[f ? f.finish : 'basic'] || FINISH.basic;
   return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(f ? f.hex : '#' + hex).convertSRGBToLinear(), ...look, ...(look.transparent ? { opacity: 0.55 + 0.4 * (f.alpha || 1) } : {}) });

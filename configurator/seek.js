@@ -11,7 +11,8 @@ const SETTINGS = [
   ['Fit under a shelf', 'height tall shelf space high', 'cab', 'size', id('shelf')],
   ['Add a drawer', 'more new another number of drawers how many', 'cab', 'size', id('adddrawer')],
   ['Add a pencil drawer', 'thin flat pen paper low shallow', 'cab', 'size', id('addthin')],
-  ['Colors of the cabinet', 'color colour theme filament pla petg blue red green white black', 'cab', 'colors', id('themes')],
+  ['Ideas for colors', 'color colour colors of the cabinet theme rainbow candy filament pla petg blue red green white black', 'cab', 'colors', id('themes')],
+  ['Tap a color, tap a part', 'paint color colour picture brush every all drawers labels levers', 'cab', 'colors', id('h-palette')],
   ['Color single pieces', 'color colour part piece one side top', 'cab', 'colors', id('g-pieces')],
   ['The filaments you need', 'spool buy shopping list grams filament', 'cab', 'colors', id('shop1')],
   ['Handles of all drawers', 'handle pull knob fold flip grip every', 'cab', 'every', id('handlecards'), 2],
@@ -96,7 +97,7 @@ function answers(text) {
   return [...out, ...l].sort((a, b) => b.n - a.n).slice(0, 9);
 }
 function mark(e) { if (!e) return; e.classList.remove('foundit'); void e.offsetWidth; e.classList.add('foundit'); setTimeout(() => e.classList.remove('foundit'), 2200); }
-function show(e) { if (!e || !e.getClientRects().length) return false; for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; const p = $('panes'), r = e.getBoundingClientRect(), b = p.getBoundingClientRect(); p.scrollTo({ top: Math.max(0, p.scrollTop + r.top - b.top - Math.max(20, (b.height - r.height) / 3)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); mark(e); const i = e.matches('input,button,select') ? e : e.querySelector('input:not([hidden]),button:not([hidden]),select:not([hidden]),summary'); if (i && i.getClientRects().length && !i.disabled) i.focus({ preventScroll: true }); return true; }
+function show(e) { if (!e || !e.getClientRects().length) return false; for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; const p = e.closest('#palette') || $('panes'), r = e.getBoundingClientRect(), b = p.getBoundingClientRect(); p.scrollTo({ top: Math.max(0, p.scrollTop + r.top - b.top - Math.max(20, (b.height - r.height) / 3)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); mark(e); const i = e.matches('input,button,select') ? e : e.querySelector('input:not([hidden]),button:not([hidden]),select:not([hidden]),summary'); if (i && i.getClientRects().length && !i.disabled) i.focus({ preventScroll: true }); return true; }
 function go(s, who, key, el) { Workspace.select(s, { force: true }); if (key) Workspace.reveal(`${who}-${key}`); const e = el && el(); setTimeout(() => { if (e && e.isConnected) { const d = e.closest('details'); if (d) d.open = true; show(e); } else if (key) { const q = document.querySelector(`#sec-${who}-${key}>summary`); if (q) q.focus({ preventScroll: true }); } }, 40); }
 function field(f) { UI.show('All'); $('find').value = ''; $('find').dispatchEvent(new Event('input')); setTimeout(() => { for (let d = f.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; show(f); }, 40); }
 

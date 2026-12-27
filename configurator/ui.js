@@ -208,12 +208,12 @@ function drawerRow(k) {
 // ---------------------------------------------------------------- the message at the lower edge of the panel: what just happened, with Undo beside it
 const still = matchMedia('(prefers-reduced-motion: reduce)'), cut = (t, n) => [...t].length > n ? [...t].slice(0, n - 1).join('').trimEnd() + '…' : t;
 let saying = 0, saidAt = null, born = 0, also = '';                       // saidAt: the design it speaks of; also: what the last change did to other things (app.js: tellOthers)
-// fix: [words, what it does]: the one next step it offers
-function tell(text, undoable, fix) {
+// fixes: [words, what it does]: the next steps it offers
+function tell(text, undoable, ...fixes) {
   const el = $('dsay'); clearTimeout(saying); el.replaceChildren(); el.hidden = !text; if (!text) return;
   el.append(make('span', '', text)); saidAt = undoable ? G.stamp : null; born = performance.now();
   if (undoable) { const b = button('', 'Undo'); b.id = 'sayundo'; b.addEventListener('click', e => { G.undo(); tell(''); if (!e.detail) $('redo').focus(); }); el.append(b); }
-  if (fix) { const b = button('', fix[0]); b.id = 'sayfix'; b.addEventListener('click', () => { tell(''); fix[1](); }); el.append(b); }
+  fixes.filter(Boolean).forEach((fix, i) => { const b = button('', fix[0]); b.id = 'sayfix' + (i ? i + 1 : ''); b.addEventListener('click', () => { tell(''); fix[1](); }); el.append(b); });
   const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
   saying = setTimeout(gone, Math.max(8000, text.length * 90));
 }

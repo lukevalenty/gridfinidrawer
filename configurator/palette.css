@@ -1,0 +1,42 @@
+/* Colors, color first (palette.js): the panel in place of the settings, the pill over the picture and the button that opens it */
+body.palette-on :is(#panes,#pagebar,#foot,#fitchange,#colorsgo,#lone){display:none!important}
+#palette{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 16px 32px}
+.pal-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;margin:0 -16px;padding:10px 16px 8px;background:var(--panel)}
+.pal-top h2{margin:0;font-size:22px}.pal-top h2:focus{outline:none}.pal-at{flex:1;min-width:0;color:var(--mute);font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#palette h3{margin:20px 0 8px;font-size:15.5px}
+.pal-hint{color:var(--mute);margin:0 0 10px;font-size:14.5px;line-height:1.4}
+.pal-row{display:flex;align-items:stretch;gap:6px;margin-bottom:5px}
+.pal-row .main{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:4px 11px;min-height:48px;min-width:0}
+.pal-row .main>span:last-child{min-width:0}.pal-row b{display:block;font-size:15px}.pal-row small{display:block;color:var(--mute);font-weight:400;font-size:13px;line-height:1.3}
+.pal-row .dot{width:30px;height:30px;flex:none}.pal-row .main[aria-pressed=true],.pal-idea[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--accent-ink);border-color:transparent}
+.pal-row .ch{padding:4px 12px;font-size:14px}
+.pal-add{display:flex;align-items:center;gap:12px;width:100%;padding:7px 11px;min-height:48px;text-align:left;border-style:dashed}
+.pal-add i{width:30px;height:30px;flex:none;border-radius:50%;border:1.5px dashed var(--mute);display:grid;place-items:center;font:500 20px/1 Inter,sans-serif;color:var(--mute)}
+.pal-ask{padding:11px 12px;border:1px solid var(--accent-ink);border-radius:9px;margin-bottom:8px;font-size:14.5px;line-height:1.4}.pal-ask div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pal-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pal-kinds button{display:flex;align-items:center;gap:9px;text-align:left;padding:4px 9px;min-height:44px;font-size:14px;line-height:1.2}
+.pal-kinds .dot{width:20px;height:20px}.pal-kinds .dots{display:flex;flex:none}.pal-kinds .dot+.dot{margin-left:-11px}
+.pal-kinds [aria-pressed=true]{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.pal-ideas{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pal-ideas[hidden]{display:none!important}
+.pal-idea{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 4px 8px;font-size:13.5px}
+.pal-mini{width:58px;padding:4px;border-radius:4px;display:flex;flex-direction:column;gap:2px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}
+.pal-mini i{display:block;height:11px;border-radius:1.5px;position:relative}.pal-mini i::after{content:"";position:absolute;left:32%;right:32%;top:2px;height:3px;background:var(--l,#fff)}
+#palette .bool{margin-top:10px}#palette .bool .note{display:block;margin:0}
+.pal-foot{color:var(--mute);font-size:14px;margin:12px 0 0}.pal-more{margin-top:14px}
+#palpill{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);max-width:calc(100% - 16px);display:flex;align-items:center;gap:10px;background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 7px 6px 13px;box-shadow:0 3px 16px rgb(0 0 0/.4);font-size:14.5px;font-weight:600;line-height:1.2;z-index:3}
+#palpill[hidden]{display:none}#palpill>span{white-space:nowrap}#palpill .dot{width:24px;height:24px;flex:none}#palpill button{border-radius:99px;padding:5px 14px;min-height:44px;flex:none}
+#hud #colorsgo{display:flex;align-items:center;gap:8px;font-weight:600}#colorsgo .dots{display:flex}#colorsgo .dot{width:19px;height:19px}#colorsgo .dot+.dot{margin-left:-9px}
+#pal-in .dot{width:26px;height:26px}#pal-in .spool{display:inline-flex;align-items:center;gap:8px}
+body.palette-on #dsay{order:8}#dsay>span{flex:1;min-width:0}#dsay{gap:8px}
+@media(max-width:700px),(max-height:520px){
+  #colorsgo .dot:nth-child(n+4){display:none}#colorsgo .dot{width:15px;height:15px}
+  #palpill{bottom:54px;padding:4px 5px 4px 11px;gap:7px;font-size:14px}#palpill>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#palpill button{position:relative;min-height:36px;padding:3px 12px;font-size:14px}#palpill button::after{content:"";position:absolute;inset:-5px -2px}
+  .palette-on #dims{display:none}
+  .pal-list.strip{display:flex;overflow-x:auto;gap:8px;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none}.strip .pal-row{flex:none;margin:0}
+  .strip .main{flex-direction:column;gap:5px;width:88px;padding:8px 4px;text-align:center;justify-content:flex-start}.strip .main>span:last-child{width:100%}.strip b{font-size:12.5px;line-height:1.15}
+  .strip small{font-size:11.5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .strip .pal-add{width:88px;flex:none;flex-direction:column;gap:5px;text-align:center;font-size:12.5px;padding:8px 4px}
+  .pal-top{padding-block:6px 4px}.pal-top h2{font-size:19px}.pal-hint{margin-bottom:4px}
+  #dsay{flex-wrap:wrap;padding-block:6px}#dsay>span{flex:1 1 150px}
+}
+@media(max-width:700px) and (max-aspect-ratio:1/1){.palette-on #stage{height:46%!important}}
