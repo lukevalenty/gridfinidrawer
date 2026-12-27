@@ -10,31 +10,33 @@ const hash = () => location.hash, asked = () => /^#intro$/i.test(hash());
 const hot = root.claude && root.claude.hot, fresh = () => !hash() && !recall(SEEN) && !recall('gfd-config-v1') && !(hot && hot.data && hot.data.state);
 const mq = q => matchMedia(q), calm = mq('(prefers-reduced-motion: reduce)');
 
-// ---------------------------------------------------------------- the words, in three chapters: what the drawers do, how they become your own, how they are made.
+// ---------------------------------------------------------------- the words: the story of one drawer, in three chapters. A picture of it and one small step, then what is printed around it, then what else it can be.
 // [how many screens long, name on the button that leads here, title, text, where in it the button stops (the still picture is taken there too, or at the last number)]
 const STORY = [
-  [1.7, 'Start', 'Storage made for your things', 'You choose the size, the drawers, the bins and the colors. Print it at home and snap it together. It works with Gridfinity.', 0.2],
-  [6.6, 'Open a drawer', 'Drawers that open all the way', 'You can reach the very back, and the drawer stops before it falls out. Press both orange levers down, and it comes off. Push it back on, and it clicks.', 1.812, 1.42],
-  [3.0, 'Bins', 'Bins made to measure', 'Tools, tape, batteries, cutlery: pick what you have and answer a question or two. Everything gets a place of its own, so nothing rolls around.', 2.61],
-  [2.0, 'Pencil drawers', 'Every pencil in view', 'Thin drawers hold a single layer, so no color hides under another.', 3.38],
-  [4.4, 'Lock', 'One bar locks every drawer', 'Slide the red bar, and the frame inside the walls drops down, all in one piece. Now it stands in the way of a small tooth on each drawer. Slide the bar back, and they all open.', 4.74],
-  [2.6, 'Carry', 'Lock it, lift it, go', 'The handle folds up to carry, and lies flat when you are done.', 5.56],
-  [1.8, 'Stack', 'Stack one on another', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 6.36, 6.38],
-  [3.8, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 7.68],
-  [5.2, 'Start from a photo', 'Take a picture. Get\u00a0it\u00a0organized.', 'Send a picture of a messy drawer, just as it is. First something that helps today, then bins and drawers made for it.', 8.77],
-  [5.2, 'Build a wall', 'Grow it into a wall', 'Put cabinets side by side and on top of each other. The page shows you what fits, and small keys hold them together.', 9.78, 9.9],
-  [3.8, 'Plan the printing', 'One file per printer', 'Say which printers and spools you have. The page shares out the parts, so that everything is done sooner.', 10.7],
-  [3.9, 'Snap it together', 'No screws. No\u00a0glue. Just\u00a0snap.', 'Small hooks bend out of the way, then spring back. They slope inward, so a pull draws them tighter. The panels go on in any order.', 11.68, 11.5],
-  [4.6, 'Sliders', 'The sliders click in, too', 'Push a slider in from the front. A small lever bends out of the way, then springs back and holds it. The drawers go on the same way.', 12.745, 12.4],
-  [1.35, 'Your turn', 'Now design your own', 'Change anything you like. Then get a file with all the parts, ready to print.', 13.2],
+  [1.6, 'Start', 'You know it is in\u00a0here.', 'Somewhere. Here is how a drawer like this gets in order, with storage that you print yourself.', 0.29],
+  [2.5, 'Take a picture', 'Take a picture.', 'Just as it is. Nothing has to come out first.', 1.548],
+  [2.6, 'One small thing', 'Do one small thing\u00a0today.', 'The big tape measure jams everything. Give it a place of its own, and the drawer closes again. Nothing to print.', 2.565, 2.338],
+  [4, 'Print the bins', 'Want more? Print\u00a0the bins\u00a0first.', 'They work right away, in the drawer you already have. The rest waits in a box.', 3.7175],
+  [3.2, 'See it all', 'One look, and you see it\u00a0all.', 'Take one thing out, and the empty place shows where it goes back.', 4.647, 4.436],
+  [3.2, 'A drawer for them', 'Then a drawer for the\u00a0bins.', 'For now it stands on the table, as a tray. Other Gridfinity bins fit in, too.', 5.647],
+  [6.6, 'The cabinet', 'Then a cabinet around\u00a0it.', 'No screws, no glue. Small hooks spring into place, and the sliders click in, too.', 6.829, 6.282],
+  [5.6, 'Open it', 'It opens all the\u00a0way.', 'You reach the very back, and the drawer stops before it falls out. Press both orange levers down, and it comes off.', 7.798, 7.408],
+  [4.2, 'Add to it', 'Add to it when you\u00a0like.', 'Another drawer, or a bin for something new. Everything else stays where it is.', 8.731],
+  [3.8, 'Make it yours', 'Your size, your\u00a0colors', 'Small or big, in the colors you like, with your own words on the drawers.', 9.703],
+  [4.4, 'Lock and carry', 'Lock it. Take it with\u00a0you.', 'If you like: one bar locks every drawer, and the handle folds up to carry.', 10.743, 10.360],
+  [3.7, 'A whole wall', 'Stop where it feels\u00a0right.', 'One drawer, one cabinet, or a whole wall. Small keys hold the cabinets together.', 11.694],
+  [3.2, 'Print it', 'One file per printer', 'Say which printers and spools you have. The page shares out the parts, so that everything is done sooner.', 12.647],
+  [1.35, 'Your turn', 'Which drawer is\u00a0first?', 'Send a picture of it and get help, or choose everything yourself.', 13.2],
 ];
-const BINS = 2, LOCK = 4, PHOTO = 8, WALL = 9, PLAN = 10, SNAP = 11, SLIDE = 12, CHAPTERS = [['What it does', 0], ['Make it yours', 7], ['Print it', 10]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#take-a-picture-get-it-organized';
+const PHOTO = 1, BINS = 3, SNAP = 6, OPEN = 7, LOCK = 10, WALL = 11, PLAN = 12, CHAPTERS = [['One drawer', 0], ['Around it', 5], ['Make it yours', 9]], SKILL = 'https://github.com/lukevalenty/gridfinidrawer#take-a-picture-get-it-organized';
+// the two ways on. The configurator has a first step for each (gfdStart); without it, the guide for the picture opens, or the configurator itself
+const go = way => { const start = root.gfdStart; close(); if (typeof start === 'function') start(way); else if (way === 'picture') root.open(SKILL, '_blank', 'noopener'); };
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids); return e; };
 let box = null, bar = null, next = null, chapters = [], glide = 0, scene = null, canvas = null, over = null, raf = 0, T = 0, goal = 0, before = 0, born = 0, edges = [], says = [], isStill = false, slow = 0, ratio = 1, quiet = 0, words = null;
 
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg>';
 function build() {
-  const start = () => el('button', { type: 'button', className: 'primary', textContent: 'Start designing', onclick: close }), skip = el('button', { type: 'button', textContent: 'Skip', title: 'Go to the configurator', onclick: close });
+  const skip = el('button', { type: 'button', textContent: 'Skip', title: 'Go to the configurator', onclick: close });
   box = el('div', { id: 'intro', tabIndex: -1, role: 'region', 'aria-label': 'Introduction' });
   canvas = el('canvas', { id: 'in3-canvas', 'aria-hidden': 'true' }); over = el('canvas', { id: 'in3-over', 'aria-hidden': 'true' });
   box.append(el('div', { id: 'in3-back' }), canvas, over);
@@ -47,7 +49,7 @@ function build() {
     if (n === BINS) say.append(note('bins', 'The bins are experimental: not test-printed yet.'));
     if (n === PHOTO) say.append(note('', 'Experimental. ', el('a', { href: SKILL, target: '_blank', rel: 'noopener', textContent: 'How it works' })));
     if (n === WALL) say.append(note('join', 'The keys and the narrower fronts are experimental: not test-printed yet.'));
-    if (n === STORY.length - 1) say.append(el('div', { className: 'do' }, start(), el('button', { type: 'button', textContent: 'Arrange several cabinets', onclick() { close(); if (root.UI) root.UI.show('Arrange'); } })));
+    if (n === STORY.length - 1) say.append(el('div', { className: 'do' }, el('button', { type: 'button', className: 'primary', textContent: 'Start with a picture', onclick: () => go('picture') }), el('button', { type: 'button', textContent: 'Design it yourself', onclick: () => go('design') })));
     box.append(s);
   });
   says = [...box.querySelectorAll('.in3>div')];
@@ -59,13 +61,13 @@ function stop() { if (glide) cancelAnimationFrame(glide); glide = 0; }
 function play(n) {
   if (!box) return; stop(); const last = STORY.length - 1; n = Math.max(0, Math.min(last, n)); const s = box.querySelectorAll('.in3')[n], most = box.scrollHeight - box.clientHeight;
   if (isStill) { box.scrollTo({ top: s.offsetTop, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
-  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === 1 ? 12000 : n === LOCK || n === PHOTO || n === SNAP || n === SLIDE ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * (n === SNAP || n === SLIDE || n === 1 ? 1700 : 1150))); let t0 = 0;
+  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === SNAP ? 15000 : n === OPEN ? 12000 : n === LOCK || n === BINS ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * (n === SNAP || n === OPEN ? 1900 : 1250))); let t0 = 0;
   const step = now => { if (!box) return; if (!t0) t0 = now; const t = Math.min(1, (now - t0) / long), k = 0.12, f = t < k ? t * t / (2 * k * (1 - k)) : t > 1 - k ? 1 - (1 - t) ** 2 / (2 * k * (1 - k)) : (t - k / 2) / (1 - k); box.scrollTop = from + (to - from) * f; glide = t < 1 ? requestAnimationFrame(step) : 0; };
   glide = requestAnimationFrame(step);
 }
 // what the button at the bottom says, and how far each chapter has been seen
 function guide() {
-  if (!next || !box) return; const i = here(), last = STORY.length - 1, at = isStill ? i + 0.5 : goal, first = isStill ? !i && box.scrollTop < 40 : goal < 0.12, say = first ? 'Scroll down to look inside' : i < last ? `Next: ${STORY[i + 1][1]}` : ''; next.classList.toggle('first', first); next.classList.toggle('gone', i >= last);
+  if (!next || !box) return; const i = here(), last = STORY.length - 1, at = isStill ? i + 0.5 : goal, first = isStill ? !i && box.scrollTop < 40 : goal < 0.12, say = first ? 'Scroll down to begin' : i < last ? `Next: ${STORY[i + 1][1]}` : ''; next.classList.toggle('first', first); next.classList.toggle('gone', i >= last);
   if (next.firstChild.textContent !== say && say) next.firstChild.textContent = say;
   chapters.forEach((c, n) => { const a = CHAPTERS[n][1], b = n < CHAPTERS.length - 1 ? CHAPTERS[n + 1][1] : last + 0.2, f = Math.max(0, Math.min(1, (at - a) / (b - a))); c.style.setProperty('--seen', f.toFixed(4)); if (at >= a && (at < b || n === CHAPTERS.length - 1)) c.setAttribute('aria-current', 'step'); else c.removeAttribute('aria-current'); });
 }

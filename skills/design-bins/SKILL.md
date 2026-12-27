@@ -24,6 +24,7 @@ These are not for trade-offs. A concept that breaks one is dropped.
 - **One to three questions**, in plain words. All else is a good default; the finer settings stay reachable under "More".
 - **Works loose in any Gridfinity drawer and grown into a drawer's floor.** So nothing may depend on the foot, on the underside, or on lifting the bin out.
 - **Labels**: raised, engraved, in a second color, or the project's click-in label (its fit is frozen; use the library's).
+- **Every word and every marking** (outlines, scales, signs where to press, rings) can be in the second color: a flush body of its own, two layers deep, never only cut or raised (`bn_signs` in `lib/bins.scad`). What is shape (scoops, ridges, dishes) stays in the color of the bin. The gate `second color` of evaluate-bins looks for it.
 - **Not printed means experimental**, and it is said to the user in those words.
 - **Plain English** in everything a person reads. No codes, no arrows, no invented terms.
 - Do not copy other people's models. Learn from what people praise and complain about.

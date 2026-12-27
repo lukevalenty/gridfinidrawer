@@ -98,7 +98,7 @@ function compose(plan, entries, exact) {
   let triangles = 0;
   plan.units.forEach((p, n) => {
     for (const mesh of entries[n].bodies) {
-      pieces.push({ id: `${p.unit} ${p.drawer} ${mesh.i}${p.bin === undefined ? '' : ' ' + p.bin}`, hex: Units.tag(p.unit, mesh.i, p.drawer, plan.s), mesh, at: p.at, turn: p.turn });
+      pieces.push({ id: `${p.unit} ${p.drawer} ${mesh.i}${p.bin === undefined ? '' : ' ' + p.bin}`, hex: Units.tag(p.unit, mesh.i, p.drawer, plan.s, p.ink), mesh, at: p.at, turn: p.turn });
       triangles += mesh.index.length / 3;
       const c = Math.round(Math.cos(p.turn * Math.PI / 180) * 1e9) / 1e9, s = Math.round(Math.sin(p.turn * Math.PI / 180) * 1e9) / 1e9, [n0, x0] = mesh.box;
       for (const x of [n0[0], x0[0]]) for (const y of [n0[1], x0[1]]) for (const z of [n0[2], x0[2]]) {

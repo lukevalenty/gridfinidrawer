@@ -124,6 +124,18 @@ with contextlib.redirect_stdout(io.StringIO()): R = C.run(d)
 q = R['things'][0]; about('ring with a hole of 12 on a peg of 8: slides 4 in all (long steps jump over the peg)', q['play_x'], 3.8, 4.15); about('... it must rise over the peg, 17.9 - 6.1', q['fence']['front'], 11.5, 12.5); about('... leaves at sqrt(2 g h)', q['leaves_at_m_s'], .47, .5)
 m = R['things'][1]; say(m['name'] == 'M3' and m['adult']['finger'] < 13 and not R['gates']['comes out'], 'the screw to look at is measured (%s), but it is no gate that fingers cannot take it' % m['adult']['finger'], R['gates']['comes out']); say(R['space']['things'] == 1, '... and it does not count as a thing kept', R['space']['things'])
 
+print('\n8b. Words and marks in a second color: each a body of its own, flush, in the plate it belongs to')
+import marks as K
+plate = box(0, 0, 0, 40, 40, 6); line = box(5, 10, 5.6, 35, 10.8, 6); ring = rod(20, 25, 12, .4, 5.6) - rod(20, 25, 10.5, 1, 5); groove = box(5, 32, 5.2, 35, 33, 7)
+def marked(name, body, ink, texts=(), front=''):
+    e = os.path.join(tmp, name); os.makedirs(e, exist_ok=True); write(body, e + '/mark_body.off')
+    if ink is not None: write(ink, e + '/mark_ink.off')
+    return K.marks(e, dict(marks=dict(body='mark_body.off', ink='mark_ink.off' if ink is not None else '', texts=list(texts), front=front)))['bad']
+word = [dict(text='M3', at=[20, 10.4, 6])]; all_ = line + ring
+for what, r, want in (('a line and a ring, flush', marked('m1', plate - all_, all_, word), ''), ('the ring is left out: only cut', marked('m2', plate - all_, line, word), 'marking cut in'), ('a groove nobody colored', marked('m3', plate - all_ - groove, all_, word), 'marking cut in'),
+                      ('a line only raised', marked('m4', plate - ring + box(5, 10, 5.9, 35, 10.8, 6.4), ring), 'marking raised'), ('the word is left out', marked('m5', plate, None, word), 'word "M3" has no body'), ('no words on the front side', marked('m6', plate - all_, all_, word, 'Metric'), 'front side'),
+                      ('0.4 above the plate', marked('m7', plate, line.translate((0, 0, .4))), 'stand out'), ('it hangs in the air', marked('m8', plate, line.translate((0, 0, 5))), 'in the air')): say(any(want in b for b in r) if want else not r, what + (': ' + want if want else ': nothing wrong'), r)
+
 if '--quick' not in sys.argv:
     print('\n9. The pictures show the bin, or say that they do not')
     import look
