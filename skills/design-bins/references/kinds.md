@@ -166,12 +166,22 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
 
 ### rolls
-*Ideal*: sits still, comes with thumb and finger through or around it, the free end does not stick to the bin.
-- Cradle over a quarter of the roll's height, radius 1 bigger than the biggest roll, so that thinner ones work too.
-- Side play 1 to 3; more and the roll stands crooked*. Widths differ (12, 19, 24, 48): lanes by widths, or a loose wall.
-- Between the rolls 16, or walls dipped in the middle so that the fingers reach the sides at the core.
-- Electrical tape up to 76 high standing: lay it on a post (24 thick, cone) in low drawers.
-- Better: standing on a post, one can also unroll it. A tear edge has teeth: not in a bin for children.
+*Ideal*: every roll shows its color as a stripe; two fingers around it and it is in the hand, also when it is nearly used up. Bigger ones lie on a hub, so that they fit usual drawers.
+- **Sizes that decide**: washi 15 wide, new 44 across, hole 30 (JetPens, mt), thin ones 37 to 42; clear 19 x 53, hole 26 (tesa); electrical 3/4 inch x 76 ft: 76 across, hole 25 (McMaster 7619A15); packing tape: hole 76, about 104 to 110 across computed from 66 m x 0.048 to 0.054; hook-up wire 100 ft: spool 70 across, 25 between its flanges (Alpha Wire). Check with 2 x sqrt(length x thickness / pi + (hole / 2)^2).
+- **Standing or flat is a question of height**: up to 56 across standing (9 units), bigger ones flat, **one layer, each on its own post**: every color in view, one move, 25.3 high for 19 wide tape. 44 fits 7 units only with a groove of 0.4 under the roll.
+- **Spools of 70 and 76 need 11 units standing**; in a lower drawer they lie flat (5 units). A groove 1.4 deep would give 10 units, but the floor is only 1 thick over the seam between two feet: it would be open there, and clear the drawer's grid by only 0.01 to 0.05. Tried and dropped: floors stay closed. A wider cradle (for 76) takes both sizes.
+- **Lying flat is the bin for usual drawers** (6 units, 4 x 4 squares): the page chooses it by itself when standing does not fit, says so, and has a button for the other way. Without a hub: four walls round each spool, open at the diagonals for fingers, made for 80 across; a second ring 3 high centers the 70. One layer, always: four spools of 70 on 4 x 4 squares, nine washi tapes. More of them stand in a higher drawer, or need a second bin.
+- **Two on a post only if the person asks for it, for the same tape twice** (owner: everything in a drawer is seen and reached at a glance); never by itself, never in a ready set: the lower one is hidden and takes two moves. Moving the upper one 22 aside shows 17 of 40 cm2 of the lower one, but it is still two moves and 10 squares; leaning like roof tiles leaves 10 to 14 for a finger. Both were built and dropped.
+- **Rows 11 apart or more**, what is left over goes between the rows (20 for ten washi tapes). A standing roll is a full disc for a finger from above: nobody gets into its hole.
+- **Low cradle**: end walls 0.27 of the diameter + 0.6, 16 at most (a roll has to rise that much to leave: 0.5 m/s); side walls 0.36, less for big ones, dipping in the middle.
+- **Narrow rolls fall over in wide lanes** (10 in a lane for 28 at a stop from 0.08 m/s): the back ends of the side walls are higher, 2.1 for every mm that a roll a third as wide as its lane has beside it. In front they stay low, before the words.
+- **Mixed widths**: some lanes may be narrower (half as wide, or a width given); they fill the rest of a row (ten washi tapes on the squares of eight).
+- Lane = width + 1. A 12 in a lane for 19 leans 4.7 degrees and still comes out.
+- **A wall between neighbours**: sticky sides bond to each other (iFixit, Strouse). Flat: a step round the hub carries the core, so that the sticky side stays off the floor.
+- **Hub** 2.6 thinner than the hole (big ones 3.4), top leaning in: any outer size fits, used up or not. Electrical tape comes on cores of 25 and of 38 (1 1/2 inch): a sloped step 3 high round the post centers the 38, and carries the 25. Not for ribbon or wire, whose holes are small.
+- **Loose ends**: buyers of ribbon shelves pin the tails (Stamp-n-Storage reviews): slits in the front edge, 4 wide narrowing to 0.4 (J, waits for a print).
+- **No tear edge**: printed teeth are hit and miss, those that work are metal (makers' comments, rasterweb), and a roll of 20 g is pulled out of its cradle.
+- **No rod through several rolls**: the middle one cannot be taken alone; that spools lift out one by one is what buyers praise.
 
 ## The obvious next ones
 
