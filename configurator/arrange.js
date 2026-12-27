@@ -446,5 +446,8 @@ G.on.tab = n => {
   if (now && !here) nowPic = /^Rendered/.test($('statustext').textContent) ? G.picture(208, 156) : '';      // (nothing to see yet right after the page opened)
   if (now) { here = true; paletteKey = ''; mode(cur && cur.cols.length ? view : 'build'); }
 };
-window.Arrange = { picture, materials, remember, decode, encode, take, places, get set() { return cur; }, get sets() { return sets; }, get opened() { return opened; }, get judged() { return judged; }, get editing() { return editing; }, rename(n) { if (cur && n !== cur.name) change(s => { s.name = n; }, 'name'); }, link: () => `${Host.address}#s-${encode(cur)}`, get title() { return (cur && cur.name) || 'My cabinets'; }, words: s => `${many(total(s), 'cabinet')} in ${many(s.cols.length, 'stack')}`, draw, job };
+// the workspace (project.js) and this page know the same arrangement: put writes it here, drop takes it out
+function put(s) { sets = [s, ...sets.filter(x => x.id !== s.id)]; cur = s; sel = target = null; last = snap(); keep(); }
+function drop(id) { const own = cur && cur.id === id; sets = sets.filter(x => x.id !== id); if (own) cur = sets[0] || null; sel = target = null; last = snap(); keep(); }
+window.Arrange = { picture, materials, put, drop, remember, decode, encode, take, places, get set() { return cur; }, get sets() { return sets; }, get opened() { return opened; }, get judged() { return judged; }, get editing() { return editing; }, rename(n) { if (cur && n !== cur.name) change(s => { s.name = n; }, 'name'); }, link: () => `${Host.address}#s-${encode(cur)}`, get title() { return (cur && cur.name) || 'My cabinets'; }, words: s => `${many(total(s), 'cabinet')} in ${many(s.cols.length, 'stack')}`, draw, job };
 }

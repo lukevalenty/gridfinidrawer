@@ -68,7 +68,7 @@ function render() {
       const box = make('div', 'design'), img = make('img'), t = make('div'), st = read(d.state), w = st ? words(st) : { size: 'Made with a newer version of this page. Reload the page to open it', labels: [] }, acts = make('div', 'actions');
       img.alt = ''; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden';
       const act = (label, f) => { const b = make('button', '', label); b.type = 'button'; b.setAttribute('aria-label', `${label}: ${d.name}`); b.addEventListener('click', f); acts.append(b); };
-      if (st) act('Open', () => { G.open({ ...d.state, name: d.name }); note = ''; window.UI.show('Drawers'); });
+      if (st) act('Open', e => { if (G.hooks.open) { G.hooks.open(d, e.currentTarget); return; } G.open({ ...d.state, name: d.name }); note = ''; window.UI.show('Drawers'); });
       if (st) act('Share', () => share({ ...d.state, name: d.name }, d.who));
       if (st) act('Copy', () => { const n = free(d.name + ' copy'), id = newId(); G.save(null, change(id, { ...d, id, name: n, at: Date.now() })); note = `Copied as ${n}.`; render(); });
       act('Rename', () => { renaming = d.id; render(); const i = $('rename'); i.focus(); i.select(); });
@@ -95,7 +95,7 @@ $('savedesign').addEventListener('click', () => {
 const codeOf = (st, who) => ShareCode.same(G.design.forLink(st, who)), linkOf = (st, who) => ShareCode.encode(G.design.forLink(st, who));      // (to compare; to send)
 let sharing = null;
 function message() {
-  if (sharing.set) { const t = Design.plainText($('sh-name').value); Arrange.rename(t); return { title: t || 'My cabinets', text: `${t || 'My cabinets'}. Cabinets with drawers, to 3D print. Tap to see them`, url: Arrange.link() }; }
+  if (sharing.set) { const t = Design.plainText($('sh-name').value); sharing.set.rename(t); return { title: t || 'My cabinets', text: `${t || 'My cabinets'}. Cabinets with drawers, to 3D print. Tap to see them`, url: sharing.set.link() }; }
   const name = Design.plainText($('sh-name').value), who = Design.plainText($('sh-who').value).slice(0, 40);
   if (who !== (recall(WHO) || '')) G.store(WHO, who);
   if (sharing.mine && name !== G.state.name) { G.state.name = name; G.save('dname'); }
@@ -103,9 +103,10 @@ function message() {
   return { title, text: `${title}${who ? `, by ${who}` : ''}. ${bins ? 'Bins for a drawer' : 'A cabinet with drawers'}, to 3D print. Tap to see it and change it`, url: `${Host.address}#d-${linkOf({ ...sharing.st, name }, who)}` };
 }
 function share(st, who) {
-  const set = !st && window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length; $('sh-title').textContent = set ? 'Share this arrangement' : 'Share this design'; $('sh-namelabel').textContent = set ? 'Name of the arrangement' : 'Name of the design'; $('sh-whobox').hidden = !!set;
-  sharing = { set: !!set, st: st ? read(st) : { ...G.state }, mine: !st };
-  $('sh-name').value = set ? Arrange.set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
+  // set: several cabinets together, from the arrangement or from the workspace (desk.js): { name, title, label, link(), rename(name) }
+  const set = st ? null : G.hooks.whole ? G.hooks.whole() : window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length ? { name: Arrange.set.name, link: Arrange.link, rename: Arrange.rename } : null; $('sh-title').textContent = (set || {}).title || (set ? 'Share this arrangement' : 'Share this design'); $('sh-namelabel').textContent = (set || {}).label || (set ? 'Name of the arrangement' : 'Name of the design'); $('sh-whobox').hidden = !!set;
+  sharing = { set, st: st ? read(st) : { ...G.state }, mine: !st };
+  $('sh-name').value = set ? set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
   $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
   LinkModel.load(); $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
 }
@@ -167,7 +168,7 @@ document.addEventListener('close', e => { if (e.target.id === 'howto') forget();
 function own() { if (G.example()) return ''; const mine = codeOf({ ...G.state, name: '' }); return designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? 'there' : 'new'; }
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
-  if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); Arrange.take(s); return; }
+  if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); (G.hooks.take || Arrange.take)(s); return; }
   const { d, bed, code, plan } = waiting;
   Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
   const op = G.hooks.keep();
@@ -219,5 +220,5 @@ Host.filesKnown.then(files); files();
 const stepsLink = () => `${Host.open}#d-${linkOf(G.state, '')}-steps`;
 // the address in a problem report: this design without its name and its maker
 const reportLink = () => `${Host.open}#d-${linkOf({ ...G.state, name: '' }, '')}`;
-window.Designs = { stepsLink, reportLink, words, render, fromAddress, share, get list() { return designs; } };
+window.Designs = { get coming() { return waiting; }, bare, read, stepsLink, reportLink, words, render, fromAddress, share, get list() { return designs; } };
 }
