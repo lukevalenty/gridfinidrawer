@@ -21,7 +21,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - A base for cabinets that stand on the floor, with room for your toes, under one cabinet or a whole row (experimental, see below).
-- Labels with raised or engraved text.
+- Labels with raised or engraved text, and words and marks on bins in a second color that you choose.
 - A QR code on the back of the cabinet, if you like: scan it to open exactly that design again, for a spare part or a second cabinet.
 - Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
 - No need to print everything at once: "One drawer at a time" starts with a few bins, then their drawer, which already works as a tray on the table, then the cabinet, then the next drawer. Every step has its own print file and instructions, and the page remembers what is printed.
