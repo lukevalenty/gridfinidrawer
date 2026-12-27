@@ -26,6 +26,7 @@ function tidy(v, depth = 0) {
 }
 const LISTS = { part: 2, items: 24, sizes: 40, shapes: 30, labels: 64, xs: 12, ys: 12, join: 64 }, LONG = { lanes: 6, scissors: 6, wrenches: 7, sizes: 3 };
 const limits = {}; for (const [kind, K] of Object.entries(Bins.KINDS)) { limits[kind] = {}; for (const q of K.ask) if (q) limits[kind][q[0]] = typeof q[3] === 'object' ? Object.keys(q[3]) : [q[3], q[4]]; }
+delete limits.tools.shaft;      // (it had none before it was asked for: links that say more open as they did)
 function answers(kind, P) {
   if (!Array.isArray(P)) return null;
   const o = [];
