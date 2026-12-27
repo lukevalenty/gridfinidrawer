@@ -26,22 +26,22 @@ const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const ordinal = n => ['', 'one', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][n] || `${n}th`;
 
 // ---------------------------------------------------------------- one plate: do these parts fit on this printer together?
-// Only sizes matter here, so the answers are kept for the life of the page. sizes: [[w, d, how many]] in a fixed order.
+// Only sizes matter here, so the answers are kept for the life of the page. sizes: [[w, d, how many, solid]] in a fixed order (solid: plater.js, for parts with openings).
 // strict: always the same number of tries, so an answer does not depend on what was asked before (dayplan.js)
 const packed = new Map();
 function pack(bed, sizes, multi, tries, strict) {
   const key = `${bed}|${multi ? 1 : 0}${strict ? '!' : ''}|${sizes.join(';')}`, had = packed.get(key);
   if (had && (had.plate || had.tries >= tries)) return had.plate;
   const B = Fit.BEDS[bed], items = [];
-  sizes.forEach(([w, d, q], ref) => { for (let k = 0; k < q; k++) items.push({ w, d, ref }); });
+  sizes.forEach(([w, d, q, solid], ref) => { for (let k = 0; k < q; k++) items.push({ w, d, solid, ref }); });
+  if (sizes.some(s => s[3])) tries = Math.max(tries, 20);      // (what goes into an opening is worth more looking)
   let plate = null;
-  if (items.reduce((a, it) => a + it.w * it.d, 0) < B.w * B.d * (items.length > 1 ? 0.97 : 1.1)) {
-    const box = s => { const r = s.rot === 90, [w, d] = sizes[s.ref]; return { x: s.x, y: s.y, w: r ? d : w, d: r ? w : d }; };
+  if (items.reduce((a, it) => a + Plater.areaOf(it), 0) < B.w * B.d * (items.length > 1 ? 0.97 : 1.1)) {
     const modes = items.length < 2 ? [{ tries: 1 }] : multi ? [{ tries: 1 }, { tries, reserve: true }, { tries }] : [{ tries }];
     for (const o of modes) {
       const r = Plater.packFor(items, B, o);
       if (r.oversize.length || r.plates.length !== 1 || r.plates[0].length !== items.length) continue;
-      const tower = Plater.towerSpot(r.plates[0].map(box), B);
+      const tower = Plater.towerBy(r.plates[0].map(s => [s, { w: sizes[s.ref][0], d: sizes[s.ref][1], solid: sizes[s.ref][3] }]), B);
       if (multi && !tower && items.length > 1) continue;
       plate = { items: r.plates[0].map(s => ({ ref: s.ref, x: s.x, y: s.y, rot: s.rot })), tower: multi ? tower : null };
       break;
@@ -67,7 +67,7 @@ function prepare(input) {
       classes.push({ key, bed: p.bed, parts: parts.map(e => {
         const body = same[e.body] || e.body, subs = e.subs.map(s => { if ((s.words && look.names) || (s.use && look.symbols)) return null; const c = same[s.fil] || s.fil; return s.words && swap[c] && swap[c] !== body ? swap[c] : c; });
         const type = c => Filaments.get(c).type, has = [body, ...subs.filter(Boolean)].every(c => Filaments.has(p.bed, type(c)));
-        const fits = !!pack(p.bed, [[e.w, e.d, 1]], subs.some(s => s && s !== body), 1), mixes = !e.feetIn || Fit.mixFits(Fit.BEDS[p.bed], e.w, e.d);
+        const fits = !!pack(p.bed, [[e.w, e.d, 1, e.solid]], subs.some(s => s && s !== body), 1), mixes = !e.feetIn || Fit.mixFits(Fit.BEDS[p.bed], e.w, e.d);
         const F = [...new Set([body, ...subs.filter(Boolean)])].map(no);
         return { body, subs, F, has, fits, mixes, c: fits ? TimeModel.part(e.feat, p.bed, { body: type(body), subs: subs.map(s => s && type(s)), cut: e.subs.map(s => (s.words && look.names === 'engraved') || (s.use === 'lock' && look.symbols === 'engraved')) }) : null };
       }) });
@@ -161,17 +161,20 @@ function onPrinter(T, c, p, tries = 6) {
   const k = T.cls[p];
   let r = c.on[k];
   if (r === undefined || (r === null && tries > 6)) {
-    const cl = T.classes[k], first = cl.parts[c.list[0][0]].body;
+    const cl = T.classes[k];
     r = null;
-    const lone = c.list.some(([i]) => T.parts[i].feetIn) && c.list.some(([i]) => cl.parts[i].body !== first) || (!!T.day && new Set(c.list.map(([i]) => !!T.parts[i].feetIn)).size > 1);      // (rubber: only with parts of the same color; in dayplan.js only with its like)
-    if (!lone && c.list.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][c.list[0][0]]))) {
+    // the feet of a floor base may stand in it where the page prints feet into the bottom panel too: a printer that changes to TPU and back quickly. They are low, so all changes are in the first layers; what they cost is counted
+    const soft = i => Filaments.get(cl.parts[i].body).family === 'TPU', ring = !!T.day && (Fit.BEDS[cl.bed].auto || {}).feet_style === 'printed' && c.list.some(([i]) => /^floor_base/.test(T.parts[i].id)), guest = i => ring && soft(i) && /^base_foot/.test(T.parts[i].id), rest = ring ? c.list.filter(([i]) => !guest(i)) : c.list;
+    const first = cl.parts[rest[0][0]].body, lone = rest.some(([i]) => T.parts[i].feetIn) && rest.some(([i]) => cl.parts[i].body !== first) || (!!T.day && new Set(rest.map(([i]) => !!T.parts[i].feetIn)).size > 1);      // (rubber: only with parts of the same color; in dayplan.js only with its like)
+    if (!lone && rest.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][rest[0][0]]))) {
       const F = [...new Set(c.list.flatMap(([i]) => cl.parts[i].F))];
-      if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q]), F.length > 1, tries, !!T.day)) {
+      if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q, T.parts[i].solid]), F.length > 1, tries, !!T.day)) {
         const m = plateOf(cl, c.list), b = T.codes.indexOf(first);
         r = { min: m.min, F: [b, ...F.filter(f => f !== b)], G: null, changes: m.changes, color: m.color, mix: 0 };
         r.G = r.F.map(f => m.grams[T.codes[f]] || 0);
         // (mix: the changes there are only because parts of different colors lie together)
         if (T.day && m.changes) { const bodies = [...new Set(c.list.map(([i]) => cl.parts[i].body))]; if (bodies.length > 1) r.mix = Math.max(0, m.changes - bodies.reduce((a, f) => a + plateOf(cl, c.list.filter(([i]) => cl.parts[i].body === f)).changes, 0)); }
+        if (T.day && m.changes && rest.length < c.list.length) r.feet = m.color.min - plateOf(cl, rest).color.min;
         if (T.day) { r.min = Math.ceil(r.min); if (r.min > T.day.most && (c.list.length > 1 || c.list[0][1] > 1)) r = null; }
       }
     }
@@ -308,7 +311,7 @@ function finished(T, list, ends) {
 function platesFor(T, todo, p, tries) {
   const out = [], cl = T.classes[T.cls[p]], B = Fit.BEDS[cl.bed];
   let rest = todo.flatMap(([i, q]) => Array(q).fill(i));
-  const items = l => l.map(i => ({ w: T.parts[i].w, d: T.parts[i].d, ref: i })), count = l => { const m = new Map(); for (const i of l) m.set(i, (m.get(i) || 0) + 1); return content(T, [...m]); };
+  const items = l => l.map(i => ({ w: T.parts[i].w, d: T.parts[i].d, solid: T.parts[i].solid, ref: i })), count = l => { const m = new Map(); for (const i of l) m.set(i, (m.get(i) || 0) + 1); return content(T, [...m]); };
   let guard = 0;
   while (rest.length && guard++ < 200) {
     const multi = rest.some(i => cl.parts[i].F.length > 1), r = Plater.packFor(items(rest), B, { tries, reserve: multi }), all = r.plates.length ? r : Plater.packFor(items(rest), B);
@@ -325,7 +328,7 @@ function platesFor(T, todo, p, tries) {
 }
 // the same for hundreds of parts: plates that work stay, and only what is left over is packed again
 function platesMany(T, todo, p, tries) {
-  const out = [], cl = T.classes[T.cls[p]], B = Fit.BEDS[cl.bed], item = i => ({ w: T.parts[i].w, d: T.parts[i].d, ref: i }), multi = i => cl.parts[i].F.length > 1;
+  const out = [], cl = T.classes[T.cls[p]], B = Fit.BEDS[cl.bed], item = i => ({ w: T.parts[i].w, d: T.parts[i].d, solid: T.parts[i].solid, ref: i }), multi = i => cl.parts[i].F.length > 1;
   const count = l => { const m = new Map(); for (const i of l) m.set(i, (m.get(i) || 0) + 1); return content(T, [...m]); };
   const wide = new Map(todo.map(([i]) => [i, !Plater.packFor([item(i)], B, { tries: 1, reserve: true }).plates.length]));      // no room for the prime tower beside it where it usually stands
   for (const big of [true, false]) {
@@ -540,7 +543,7 @@ function describe(T, sol, plain, tries = 40) {      // plain: without words abou
   for (const x of out.plates) {
     const q = printers[x.p], cl = T.classes[T.cls[x.p]], g = {}, base = q.id + ':' + x.c.list.map(([i, n]) => parts[i].id + '×' + n).join('+');
     x.r.F.forEach((f, j) => { g[codes[f]] = Math.round(x.r.G[j] * 10) / 10; q.grams[codes[f]] = Math.round(((q.grams[codes[f]] || 0) + x.r.G[j]) * 10) / 10; });
-    const lay = pack(cl.bed, x.c.list.map(([i, n]) => [parts[i].w, parts[i].d, n]), x.r.F.length > 1, tries, !!T.day);
+    const lay = pack(cl.bed, x.c.list.map(([i, n]) => [parts[i].w, parts[i].d, n, parts[i].solid]), x.r.F.length > 1, tries, !!T.day);
     seen[base] = (seen[base] || 0) + 1;
     
     q.idle += Math.max(0, x.start - (q.plates.length ? x.before + CHANGE : 0)); q.minutes = r1(x.end);

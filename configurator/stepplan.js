@@ -56,7 +56,7 @@ function name(s, total) {
 }
 
 // The parts as the planner needs them. Each is made once by the model and measured: size, print time, and a description of its shape
-const bits = new Map(), hardware = new Map();     // key -> { w, d, feat, form, tri }; the same for a cabinet's metal parts
+const bits = new Map(), hardware = new Map();     // key -> { w, d, solid, feat, form, tri }; the same for a cabinet's metal parts
 const keyOf = (c, e) => (c.base || (c.base = K.hash(J1([c.bed, G.params.filter(p => Labels.of(p).group !== 'view').map(p => c.v[p.name]), G.onBack(c.st) || ''])))) + K.partId(e) + (e.over ? J1(e.over) : '') + (e.subs || []).map(s => s.part).join();
 const entry = (c, e) => ({ ...e, c: undefined });
 async function make(raw, say, stopped) {
@@ -64,14 +64,14 @@ async function make(raw, say, stopped) {
   let n = 0; const all = todo.size, by = new Map(); for (const [k, x] of todo) (by.get(x.c) || by.set(x.c, []).get(x.c)).push({ k, ...x });
   for (const [c, l] of by) for (let a = 0; a < l.length; a += 12) {
     const some = l.slice(a, a + 12), m = await G.makeParts(some.map(x => entry(c, x.e)), {}, i => say(n + i, all), stopped, c.st); if (m.hardware.length) hardware.set(c.base, m.hardware);
-    for (let i = 0; i < some.length; i++) { const x = m.meshes[i], e = some[i].e; bits.set(some[i].k, { w: x.size[0], d: x.size[1], tri: K.weight(x), form: [x, ...x.subs].flatMap(K.form).map(v => +v.toPrecision(7)), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes, bin: /^bin(?!_labels)/.test(e.part) }) }); K.stow(some[i].k, x); await sleep(0); if (stopped()) throw new Error('cancelled'); }
+    for (let i = 0; i < some.length; i++) { const x = m.meshes[i], e = some[i].e; bits.set(some[i].k, { w: x.size[0], d: x.size[1], solid: Plater.solidOf(x), tri: K.weight(x), form: [x, ...x.subs].flatMap(K.form).map(v => +v.toPrecision(7)), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes, bin: /^bin(?!_labels)/.test(e.part) }) }); K.stow(some[i].k, x); await sleep(0); if (stopped()) throw new Error('cancelled'); }
     n += some.length;
   }
 }
 // (ids as in the plan for an arrangement, printplan.js: what was printed by that plan is known here too)
 function part(c, e, place = '') {
   const b = bits.get(keyOf(c, e)), fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(c.st.paint, o.k, o.what, c.bed); };
-  const x = { name: e.name, w: b.w, d: b.d, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...K.markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
+  const x = { name: e.name, w: b.w, d: b.d, solid: b.solid, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...K.markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
   const id = K.partId(e) + '-' + K.hash(J1([e.part, e.name, e.settings, x.body, x.subs, ...(e.part === 'cabinet_back' ? [J1(G.onBack(c.st) || '')] : [])]) + b.form.slice(0, 5).map(v => Math.round(v)).join()) + (e.over && e.over.only_drawer !== undefined ? '-' + K.hash(J1(b.form)) : '');
   K.know(id, b.form);
   return { id, ...x, qty: e.qty, feat: b.feat, tri: b.tri, part: e.part, form: b.form, from: { c, e }, colors: [x.body, ...x.subs.map(s => s.fil)], cab: place, ...(e.at ? { at: e.at, covers: K.covers(e.part, c.v, Object.keys(e.at).map(Number)) } : {}) };
@@ -80,7 +80,7 @@ function part(c, e, place = '') {
 // ---------------------------------------------------------------- the plan
 // S: { all: every step, steps: in order, left: skipped, open: with what is still to print, plan: Steps.search result, spare: printed parts nothing needs }
 let S = null, turn = 0, on = false, state = '', part01 = 0, others = {}, error = '', noPlan = [], open = {}, said = {}, sure = '', offer = null;
-const pace = () => kept.pace, planner = p => ({ id: p.id, name: p.name, qty: p.qty, w: p.w, d: p.d, body: p.body, subs: p.subs, feetIn: p.feetIn, feat: p.feat, tri: p.tri });
+const pace = () => kept.pace, planner = p => ({ id: p.id, name: p.name, qty: p.qty, w: p.w, d: p.d, solid: p.solid, body: p.body, subs: p.subs, feetIn: p.feetIn, feat: p.feat, tri: p.tri });
 const entries = raw => [...raw.flatMap(s => [...s.parts, ...(s.slide || [])].map(e => ({ c: e.c || s.c, e }))), ...(raw.keys ? raw.keys.parts.map(e => ({ c: e.c, e })) : [])];
 function sort() {                                    // what is printed, and what is not
   const a = Steps.arrange(S.raw, job), P = Steps.place(a.steps, a.left, S.raw.keys);
