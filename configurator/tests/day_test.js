@@ -4,6 +4,7 @@
 'use strict'; let duals = 0;
 const fs = require('fs'), path = require('path'), vm = require('vm'), dir = path.join(__dirname, '..'), COUNT = +process.argv[2] || 120; let r0 = +process.argv[3] || 11;
 const g = { console, performance, setTimeout, clearTimeout, TextEncoder, Response, Blob, CompressionStream }; g.self = g.window = g.globalThis = g; vm.createContext(g);
+const fair = require('./fair.js');
 for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'printers_data', 'printers', 'filaments_data', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'planner', 'dayplan']) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f + '.js' });
 const { DayPlan, Planner, TimeModel, Filaments, Fit } = g; let bad = 0, count = 0; const check = (ok, what) => { count++; if (!ok) { bad++; if (bad < 30) console.log('WRONG:', what); } };
 const r = n => (r0 = r0 * 48271 % 2147483647) % n, any = l => l[r(l.length)], RUBBER = '56100', COLORS = ['10100', '10101', '10604', '10105', '10104', '10200'], BEDS = ['h3c', 'h2c', 'p1s', 'a1', 'a1mini', 'p2s', 'x1c', 'h2d', 'x2d', 'h2s', 'u1', 'xl5'].filter(b => Fit.know(b));
@@ -59,11 +60,15 @@ function verify(I, R, at) {
   for (const x of plan) { const t = R.trips.find(t => t.id === x.trip); check(t && t.start.includes(x.id) && x.start >= t.at && x.start <= t.until, `${at}: the walk of ${x.id}`); }
   check(R.end === Math.max(I.now, ...R.plates.map(x => x.out)), `${at}: the end`); for (const x of plan) check(x.before.every(b => b.at >= I.now - 1), `${at}: a step before now`);
 }
+// ms of processor time on a calm computer: until there is something to see, and for all of it (these projects are at most as large as three cabinets, with a third of the usual search)
+const FIRST = 500, ALL = 4000; let firsts = 0, latest = 0;
 const show = R => JSON.stringify(R.plates.map(x => [x.id, x.printer, x.start, x.end, x.items]));
 let plates = 0, stayed = 0, after = 0, most = 0; const slow = [];
 for (let n = 0; n < COUNT; n++) {
-  const I = project(), at = `project ${n} (${typeof I.when === 'string' ? I.when : 'own'}, ${I.goal})`; let t = performance.now(); const S = DayPlan.search(I, { effort: 0.3 }); S.step(0); slow.push(performance.now() - t); while (!S.step(50)); const A = S.result(); most = Math.max(most, performance.now() - t); verify(I, A, at); plates += A.plates.length; if (!A.plates.length) continue;
+  const I = project(), at = `project ${n} (${typeof I.when === 'string' ? I.when : 'own'}, ${I.goal})`; let S; const m1 = fair.measure(() => { S = DayPlan.search(I, { effort: 0.3 }); S.step(0); }, FIRST), m2 = fair.measure(() => { while (!S.step(50)); return S.result(); }), A = m2.value; slow.push(m1.fair); most = Math.max(most, m1.fair + m2.fair); check(m1.fair < FIRST, `${at}: the first plan took ${Math.round(m1.fair)} ms`); check(m1.fair + m2.fair < ALL, `${at}: the plan took ${Math.round(m1.fair + m2.fair)} ms`); verify(I, A, at); plates += A.plates.length; if (!A.plates.length) continue;
   if (n % 5 === 0) check(show(A) === show(DayPlan.plan(JSON.parse(JSON.stringify(I)), { effort: 0.3 })), `${at}: the same input, another plan`);
+  // saving changes of color never holds up the first useful thing by more than two hours
+  if (I.goal === 'steps' && A.first !== null) { const Z = DayPlan.plan(I, { colors: false, effort: 0.3 }), late = A.first - Z.first; if (Z.first !== null && Z.unplaced.length === A.unplaced.length) { firsts++; latest = Math.max(latest, late); check(late <= 120, `${at}: the first useful thing comes ${late} minutes later for the colors`); } }
   // the same again
   const B = DayPlan.plan(I, { from: A, effort: 0.3 }); check(B.end <= A.end || B.cost <= A.cost + 1, `${at}: worse when asked again`); stayed += B.changed.kept.length; after += A.plates.length;
   // it goes on: the first plates are done, one is printing, one has a file, one is moved by hand, one has failed
@@ -76,5 +81,5 @@ for (let n = 0; n < COUNT; n++) {
   if (n % 6 === 0) { const w = DayPlan.whatIf(I, A, { printers: [...I.printers, { id: 'new', name: 'New', bed: 'h2c', places: 4, off: false }] }); check(Number.isFinite(w.end) && (w.end <= A.end + 1440 * 2 || w.unplaced < A.unplaced.length), `${at}: one more printer: ${w.end - A.end}`); const K = { ...I, printers: I.printers.map((p, i) => i ? p : { ...p, off: true }) }; if (K.printers.some(p => !p.off)) verify(K, DayPlan.plan(K, { from: A, effort: 0.1 }), at + ' without the first printer'); }
 }
 slow.sort((a, b) => a - b);
-console.log(`${COUNT} projects, ${plates} plates, ${count} checks (${duals} plates for two nozzles), ${bad} wrong. Asked again, ${Math.round(100 * stayed / after)} % of the plates stay. First plan: ${Math.round(slow[slow.length >> 1])} ms, slowest ${Math.round(slow[slow.length - 1])} ms; all of it at most ${Math.round(most)} ms.`);
+console.log(`${COUNT} projects, ${plates} plates, ${count} checks (${duals} plates for two nozzles), ${bad} wrong. Asked again, ${Math.round(100 * stayed / after)} % of the plates stay. The first useful thing at most ${latest} minutes later for the colors (${firsts} compared). First plan: ${Math.round(slow[slow.length >> 1])} ms, slowest ${Math.round(slow[slow.length - 1])} ms; all of it at most ${Math.round(most)} ms.`);
 process.exit(bad ? 1 : 0);

@@ -22,6 +22,7 @@ const COST = {
 const FAIL = 0.0025;                               // chance per hour that a plate fails: on average half of what is on it is lost
 // What the changes of color of a plate cost on this printer, besides that the plate takes longer: minutes for each minute, for each gram purged or in the tower, and for each change, one more thing that can go wrong
 const COLOR = { min: 3, gram: 6, change: 0.02 }, paint = r => r.changes ? COLOR.min * r.color.min + COLOR.gram * r.color.grams + COLOR.change * r.changes : 0;
+const AFTER = 120, LATE = 5000;                    // filling plates and saving changes of color may hold up the first useful thing by so many minutes, not more: what a plan costs that does it anyway
 const TOGETHER = 45;                               // what can be done within this time is one walk to the printers
 // A plan somebody has seen stays. [a plate that is not as it was must save this many minutes, a plan that is not the earlier one this many in all]: with other printers, spools or times; when a plate failed or it got late.
 // When all goes as planned nothing is changed at all.
@@ -76,16 +77,17 @@ function prepare(input, opts = {}) {
   const share = Float64Array.from({ length: nS }, (_, j) => W.steps * 2 * (nS - j) / (nS * (nS + 1))), quiet = !!(C.all && (input.when === 'any' || !input.when)), nP = T.P.length, most = Math.min(Number.isFinite(input.most) ? input.most : MOST, C.span), lastOf = new Float64Array(nP), moments = [];
   const nextT = t => { t = Math.ceil(t); return t + C.wait[(t + w0) % WEEK]; };
   const D = T.day = {
-    most, stay: 0, busy: started.map(k => ({ p: at(k.printer), end: k.end - now, uses: [] })).filter(b => b.p >= 0), next: nextT,
+    most, stay: 0, colors: opts.colors !== false, limit: Infinity, first: 0, only: false, busy: started.map(k => ({ p: at(k.printer), end: k.end - now, uses: [] })).filter(b => b.p >= 0), next: nextT,
     // the first moment from t on at which a plate can start, when a person needs `need` minutes before it
     start(t, need) { const n = Math.min(need, C.long); let m = Math.max(0, t - n); for (let i = 0; i < 60; i++) { m = nextT(m); const s = C.stay[(m + w0) % WEEK]; if (s >= n) return m + n; m += s + 1; } return m + n; },
     cost(list, go, ends, done) {
+      if (D.only) return D.first = nextT(done[f1]) || 1e6;
       let c = 0, last = 0, h = 0, trips = 0; moments.length = 0; for (let p = 0; p < nP; p++) lastOf[p] = -1; for (const b of D.busy) lastOf[b.p] = b.end;
-      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], r = onPrinter(T, list[n].c, p); c += paint(r); moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (r.min / 60) * (r.min / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 2; } }
+      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], r = onPrinter(T, list[n].c, p); if (D.colors) c += paint(r); moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (r.min / 60) * (r.min / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 2; } }
       for (let p = 0; p < nP; p++) if (lastOf[p] >= 0) { const o = nextT(lastOf[p]); moments.push(o); if (o > last) last = o; }
       moments.sort((a, b) => a - b); let from = -1e9; for (const m of moments) if (m > from + TOGETHER) { from = m; trips++; c += W.trip; if (quiet) { const x = (m + now) % DAY; if (x < 390 || x > 1380) c += W.night; } }
       c += W.end * last + W.plate * list.length + FAIL * 30 * h;
-      for (let j = 0; j < nS; j++) { const a = Math.max(nextT(done[j]), late[j]); c += share[j] * a; if (j === f1) c += W.first * a; if (j === f2) c += W.drawer * a; }
+      for (let j = 0; j < nS; j++) { const a = Math.max(nextT(done[j]), late[j]); c += share[j] * a; if (j === f1) { D.first = a; c += W.first * a; if (a > D.limit) c += LATE * (1 + (a - D.limit) / 60); } if (j === f2) c += W.drawer * a; }
       D.trips = trips; D.last = last; return c;
     },
   };
@@ -101,7 +103,7 @@ function prepare(input, opts = {}) {
   }
   // what the plan has to work with
   const sign = JSON.stringify([T.P.map(p => [p.id, p.bed, p.places, !!p.off]), job.spools, job.added, job.look, input.when || 'any', most, goal]);
-  return { T, D, C, sign, now, input, open, need, ready, did, started, locked, left, problems, f1, home: null, W, quiet, opts };
+  return { T, D, C, goal, sign, now, input, open, need, ready, did, started, locked, left, problems, f1, home: null, W, quiet, opts };
 }
 
 // ---------------------------------------------------------------- a first plan: printer by printer, whoever is free first, a plate for the time that has to be filled
@@ -220,10 +222,22 @@ function anneal(X, start, steps, hot, seed) {
   } };
 }
 
+// how early the first useful thing can be there: only the plates for it, and nothing else counts
+function earliest(X) {
+  const { T, D } = X, { run } = P$()._, mine = new Set(Object.keys(T.sets[X.f1].need)), of = l => { D.first = 0; run(T, l); return !run.miss && D.first > 0 && D.first < 1e6 ? D.first : Infinity; }; let best = Infinity;
+  D.only = true;
+  for (const [k, w] of [WAYS[0], WAYS[2], WAYS[3]].entries()) {
+    const l = build(X, X.locked, X.left, { ...w, apart: true }), own = l.filter(x => x.lock || x.c.list.some(([i]) => mine.has(T.parts[i].id))); best = Math.min(best, of(l)); if (!own.length || of(own) === Infinity) continue;
+    const a = anneal(X, own, 700, 30, 11 + k); while (!a.step(now$() + 1e6)); best = Math.min(best, of(a.best().list));
+  }
+  D.only = false; return best;
+}
+
 function search(input, opts = {}) {
   const X = prepare(input, opts), { T } = X, { run } = P$()._, jobs = []; let best = null, version = 0, cur = null, n = 0, all = 1, ready = false;
   const units = T.parts.reduce((a, e) => a + e.all, 0), effort = opts.effort === undefined ? 1 : opts.effort, count = k => Math.round(k * effort * Math.min(1, units / 40)); let base = null;
   const take = l => { const cost = run(T, l, null, null, X.home) + run.miss * 1e6; if (!best || cost < best.cost - 1e-6) { best = { list: l, cost }; version++; } return cost; };
+  if (X.f1 >= 0 && X.goal === 'steps' && T.todo.length) X.D.limit = earliest(X) + AFTER;
   const starts = []; if (T.todo.length || X.locked.length) {
     if (opts.from) jobs.push(() => { const l = again(X, opts.from); base = { list: l, cost: take(l) }; if (X.calm) { jobs.length = 0; return null; } if (X.gain === UPSET[1]) jobs.length = 0; return anneal(X, l, count(X.gain === UPSET[1] ? 12000 : 8000), 25, 5); });      // (after a mishap: small changes to the plan that is there, no new one)
     WAYS.forEach((w, k) => jobs.push(() => { const l = build(X, X.locked, X.left, { ...w, ...(opts.apart ? { apart: true } : {}) }); starts.push({ l, v: take(l), alone: w.alone }); }));
