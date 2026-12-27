@@ -26,7 +26,7 @@ const designs = {
 // what is in the drawers, in bins of the model's own (bins.js). desk: the top drawer, the one of the story. Its last bin is the one that comes later; until then its place is free
 const Bins = require('./bins.js'), Things = require('./things.js');
 const boxes = {
-  desk: [['grooves', { sizes: [], count: 6, d: 11, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['upright', { wide: 22, high: 40, thick: 11, count: 4 }, 3, 2, 1, 2, 'Erasers']],
+  desk: [['grooves', { sizes: [], count: 6, d: 9.8, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['upright', { wide: 22, high: 40, thick: 11, count: 4 }, 3, 2, 1, 2, 'Erasers']],
   tools: [['tools', { items: [['PH1', 145, 16, 0], ['PH2', 145, 16, 0], ['Slot 4', 135, 16, 0]] }, 0, 0, 2, 4, 'screwdriver|Drivers'], ['sizes', { ...Bins.KINDS.sizes.sets['1/4 inch, 4 to 13'], sizes: [6, 7, 8, 9, 10, 11, 12, 13] }, 2, 2, 2, 2, 'socket|Sockets'], ['rounds', { d: 6.4, high: 25, sides: 6, count: 15 }, 2, 0, 1, 2, 'Bits']],
   power: [['rounds', { d: 14.5, high: 50.5, count: 8, way: 'lie' }, 0, 0, 2, 4, 'battery|AA'], ['rounds', { d: 10.5, high: 44.5, count: 5, way: 'lie' }, 2, 2, 2, 2, 'battery|AAA'], ['rounds', { d: 33, high: 60, count: 2, way: 'lie' }, 2, 0, 2, 2, 'battery|D']],
 };
