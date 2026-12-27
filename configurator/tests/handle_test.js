@@ -18,5 +18,14 @@ for (const [params, want] of [[{}, 'fff'], [{ drawer_bin_units: [6, 4, 8] }, 'fo
   const st = open(params, NOW), L = list(st); has(pulls(st).map(p => ({ flip_pull: 'f', original: 'o', none: 'n' })[p]).join('') === want, 'a new design', params, pulls(st));
   has(!(params.handle_style_each ? 0 : L.some(d => d.wish !== L[0].wish)), 'a drawer without room for it counts as different', params);
 }
+// drawers without sliders: from before with a front of their own, now in one piece wherever that is possible and the bed is big enough
+const Rules = up('rules.js'), made = (st, bed = 'h3c') => { st = { ...st, bed }; const V = Rules.valueOf(Design, st); return Drawers.list(V).map(d => ({ body_front: 'b', one_piece: 'o' })[d.made] || '-').join(''); }, simple = { drawer_slides: 'simple' };
+for (const defaults of [undefined, ...Array(FIRST).keys()]) for (const params of [simple, { ...simple, grid_width: 2 }, { ...simple, handle_style: 'none' }, { drawer_slides_each: ['', 'simple'] }]) {
+  const st = open(params, defaults), want = params.drawer_slides ? 'bbb' : '-b-'; has(made(st) === want, 'an old design is made another way', defaults, params, made(st));
+  has(made(Design.read(Design.write(st))) === want, 'saved again: made another way', defaults, params); has(made(Design.read(S.decode(S.encode(Design.forLink(st, ''))))) === want, 'its link: made another way', defaults, params);
+}
+for (const [params, want, bed] of [[simple, 'boo'], [{ ...simple, handle_style: 'original' }, 'bbb'], [{ ...simple, handle_style: 'none' }, 'boo'], [{ ...simple, grid_width: 2 }, 'bbb'], [{ ...simple, grid_width: 1, handle_style: 'none' }, 'boo'], [{ ...simple, grid_width: 7, grid_depth: 7 }, 'bbb'],
+  [{ ...simple, grid_width: 6, grid_depth: 5 }, 'boo'], [{ ...simple, grid_width: 6, grid_depth: 5 }, 'bbb', 'p1s'], [{ ...simple, drawer_bin_units: [6, 4, 6], handle_style_each: ['', '', 'original'] }, 'bob'], [{ drawer_slides_each: ['', 'simple'] }, '-o-'], [{ ...simple, simple_drawer_build: 'body_front' }, 'bbb'], [{}, '---']])
+  has(made(open(params, NOW), bed) === want, 'a new design is made another way', params, bed, made(open(params, NOW), bed));
 if (wrong.length) { console.log(`HANDLES: ${wrong.length} of ${n} wrong\n  ` + wrong.slice(0, 8).join('\n  ')); process.exit(1); }
-console.log(`Handles: ${n} checks. Designs from before ${FIRST} keep theirs, new ones fold out where it fits.`);
+console.log(`Handles: ${n} checks. Designs from before ${FIRST} keep theirs, new ones fold out where it fits, and simple drawers are in one piece where they can be.`);

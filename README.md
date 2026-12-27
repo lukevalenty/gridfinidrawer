@@ -40,7 +40,7 @@ These are in the configurator, but no good test print is on record yet. They may
 
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
 - The drawer lock on thin, slim or low drawers (on ordinary ones, with and without sliders, it is printed and works well)
-- Drawers without sliders whose front clicks on, since a change under their front squares
+- Drawers without sliders whose front clicks on, since a change under their front squares; the lowest one is always made this way (all in one piece they are printed and work well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side

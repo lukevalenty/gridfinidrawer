@@ -119,7 +119,7 @@ drawer_slides_each = [];
 // Simple drawers stop when they are about two thirds open. To take one out, squeeze the two pads on its sides, just in front of the cabinet, and pull (lib/one_piece_clips.scad)
 simple_stop = true;
 // A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; or everything in one piece, with the fold-out handle or none (lib/one_piece.scad)
-simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece]
+simple_drawer_build = "one_piece"; // [body_front:Body and front, one_piece:One piece]
 // Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later
 wall_takes_both = true;
 // Drawers with sliders get firmer corners. Extra ribs keep a side from going on the wrong way, the slide groove is closed in front, two small ribs squeeze each upper corner
