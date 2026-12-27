@@ -57,3 +57,6 @@ body.onlybins #tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bb-ink { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .bb-ink .sw { width: 60%; min-width: 0; }
 #bbstyle button { flex: 1 1 auto; padding-left: 5px; padding-right: 5px; font-size: 13px; }
+.bn-pic .lit path{stroke:var(--ink);stroke-width:2;fill:none}.bn-pic .lit circle{fill:var(--ink)}
+/* on a phone the drawing stays in sight while the sizes of a shape are typed */
+@media(max-width:640px){#bbask.long #bbsee{position:sticky;top:-14px;z-index:2;background:var(--panel);padding:6px 0 8px;border-bottom:1px solid var(--rule)}#bbask.long #bbpic svg{max-height:24vh}#bbask.long #bbsize{margin-top:4px;font-size:15px}#bbask.long #bbsizemm{font-size:12px}}

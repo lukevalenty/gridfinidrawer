@@ -138,6 +138,12 @@ const strain = (d, load) => d.type !== 'bins' && !d.low || d.slides !== 'simple'
 
 // the model's color tag of a drawer's front (0), of the text on it (1; gridfinidrawer.scad: pc, pt), and of the symbols on a drawer in one piece (2; only the page tells them apart)
 const frontTag = (n, body) => (body === 3 ? n < 10 ? 'f2f40' : 'f2f4' : body === 2 ? n < 10 ? 'f2f30' : 'f2f3' : body ? n < 10 ? 'f2f1e' : 'f2f0' : n < 10 ? '4a5fd' : '4a61') + n;
-const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build, notWhole, mixed };
+// a thin drawer that does better than a bin for `count` round things: { lane, holds, h, covers }, or null. covers: the drawers are open today, and a thin one makes each close the one below it (fit.js does it). squares: what the bin takes. Less than half a drawer: then the bin shares it with other things, and that is what it is for
+function instead(o, get) {
+  const W = get('grid_width'), D = get('grid_depth'); if (W < NEEDS.width || W > NEEDS.most || D < NEEDS.depth || o.length > D * 42 - 8 || 2 * o.squares < W * D) return null;
+  const lane = ['pencils', 'thin_markers', 'pens', 'markers'].find(k => o.d <= Bottoms.LANES[k].d); if (!lane) return null;
+  const holds = lanes({ type: 'thin', lane, slides: 'simple', stop: !!get('one_layer_stop') }, W); return holds < o.count ? null : { lane, holds, h: THIN[lane].h, covers: !get('covered_drawers') };
+}
+const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build, notWhole, mixed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

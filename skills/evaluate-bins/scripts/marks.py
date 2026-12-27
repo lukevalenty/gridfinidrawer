@@ -33,8 +33,8 @@ def marks(folder, c):
         if (body ^ ink).volume() > .05: bad.append('the second color and the bin share %.2f mm3' % (body ^ ink).volume())
         air = [p for p in ink.decompose() if p.volume() > .02 and (p.translate((0, 0, -.05)) + p.translate((0, .05, 0)) ^ body).volume() < .01 * p.volume()]
         if air: x = air[0].bounding_box(); bad.append('%d marks hang in the air, the first at x %.1f, y %.1f, z %.1f' % (len(air), x[0], x[1], x[2]))
-        # flush: just under the top of a mark the bin has to be all round it
+        # flush: just under the top of a mark the bin has to be beside it. Not all round: a mark may go round a dish, or end at an edge; one that stands out has nothing beside it
         for z in flats(ink):
             a = ink.slice(z - .04) - ink.slice(z + .04); r = a.offset(.3, R) - a.offset(.03, R)
-            if a.area() > .3 and (r ^ body.slice(z - .04)).area() < .6 * r.area(): bad.append('marks at height %.2f stand out, they are not flush' % z)
+            if a.area() > .3 and (r ^ body.slice(z - .04)).area() < .35 * r.area(): bad.append('marks at height %.2f stand out, they are not flush' % z)
     whole = body + ink; left = only_cut(whole); bad += ['a marking %s is not in the second color: at height %s, x %s, y %s, %s mm2' % tuple(q) for q in left]; return dict(found=len(ink.decompose()) if not ink.is_empty() else 0, bad=bad)

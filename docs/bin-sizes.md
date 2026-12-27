@@ -332,12 +332,31 @@ Twist drills DIN 338 (Ruko type N).
 | 6 | 93 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 6.5 | 101 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 7 | 109 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 7.5 | 109 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 8 | 117 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 8.5 | 117 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 9 | 125 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 9.5 | 125 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 10 | 133 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 10.5 | 133 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 11 | 142 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 11.5 | 142 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 12 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 12.5 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 13 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+
+Other drill bits, overall lengths in mm. P: read on the page or in the standard, S: from a search summary.
+
+| kind | diameter: length | basis | source |
+|---|---|---|---|
+| Wood, brad point | 3: 61, 4: 75, 5: 86, 6: 93 to 97, 8: 115 to 117, 10: 120 to 133 | S | https://www.metabo.com/uk/en/accessories/drilling-chiselling/wood-drill-bits/drill-bits-for-wood-cv |
+| Masonry, ISO 5468 short | 4: 75, 5: 85, 6 and 7: 100, 8 to 10: 120, 11 to 15: 150. The tip is thicker than its name: 0.15 to 0.4 up to 5.5, 0.2 to 0.45 at 6 to 10 | P | https://cdn.standards.iteh.ai/samples/69201/cb845c28089a44df814c2862a886798d/ISO-5468-2017.pdf |
+| Metal, 1/4 inch hexagon shank, the short ones | 2: 62, 3: 64, 4: 71, 5: 78, 6: 80, 8: 95, 10: 112 | P | https://www.makita.co.nz/accessories/item/drilling-2501 |
+| the same, the long ones | 2: 60, 3: 72, 4: 83, 5: 91, 6: 98, 7: 109, 8: 117, 9: 125, 10: 133, 11: 142, 12: 151 | P | https://www.bosch-professional.com/gb/en/metal-hss-twist-drill-bit-with-hex-shank-7702690-ocs-ac/ |
+| the same, King Tony (the bins have room for the longest of all these) | 3: 82, 4: 95, 5: 106 | S | https://www.kingtony.com/upload/file/pdf/2017/386.pdf |
+| SDS-plus, shank 10 | 110 or 160 (Bosch plus-5X), 115 or 165 (plus-5; the bins have room for these) | S | https://www.bosch-professional.com/in/en/sds-plus-5-hammer-drill-bits-2869024-ocs-ac/ |
+| Flat wood bits | 12 to 32 wide: all 152, hexagon shank | S | https://www.screwfix.com/p/bosch-expert-selfcut-speed-hex-shank-flat-wood-spade-drill-bit-set-8-pieces/464cr |
+| Inch, jobber length | 5/64: 51, 1/8: 71, 3/16: 89, 1/4: 102, 5/16: 114, 3/8: 127, 7/16: 140, 1/2: 152 | P | https://cdn.automationdirect.com/static/specs/vikingjobberdrillbits.pdf |
 
 ## 7. Batteries, bottles, pens
 
@@ -394,6 +413,11 @@ Wikipedia gives one value per size; for the IEC cells these are the usual maximu
 | Pencil | 7 flats | 190 | S | https://www.brainbound.blog/pencil-dimensions-specs |
 | Marker, Sharpie fine | 11.2 | 135 capped | S | https://www.arhfoundation.org/sharpie-marker-dimensions-guide |
 | Ballpoint, BIC Cristal | 8.2-9.0 | 145-150 | S | https://unsharpen.com/?p=33 |
+| Pilot G2 | 11.5 | 143 | S | https://www.goldspot.com/products/pilot-g2-retractable-premium-gel-ink-roller-ball-pen-in-blue |
+| Copic Sketch (oval) | 15.4 | 150 capped | S | https://www.jetpens.com/Copic-Sketch-Marker-V09-Violet/pd/3425 |
+| Posca PC-5M | 18.1 | about 142 | S | https://www.jacksonsart.com/uni-posca-markers-pc-5m-medium-bullet-tip-1-8-2-5mm |
+| Crayon | 8 | 92 | S | https://shop.mica.edu/crayola-crayons-64ct-bx-3.html |
+| Stabilo woody 3 in 1 | 15 | 110 | S | https://10doigts.fr/assets/generics/fiche-technique-woody.pdf |
 | Highlighter, slim retractable | 12 | 135 | S | https://www.ontimesupplies.com/pensxs15g-handy-line-s-retractable-and-refillable-highlighters-chisel-tip-yellow-dozen.html |
 | Highlighter, flat (Stabilo Boss type) / whiteboard marker | 27 x 17 / 18-20 | 105 / 120-140 | E | estimate (no source found) |
 
@@ -538,3 +562,20 @@ gridfinity.xyz/specification itself holds no profile numbers (read: it only give
 | Toys, second source | model cars, action figures, art supplies | S | https://lowes.com/n/how-to/organize-toys-art-supplies-and-more |
 | Bathroom | dental, hair and beauty things, paper goods; daily things on top | S | https://www.publicstorage.com/blog/public-storage/how-to-organize-your-bathroom-vanity.html |
 | Office | pens, clips, sticky notes, stapler, tape, chargers (no list with a source found) | E | estimate (no source found) |
+
+## 13. Instruments and gadgets (added 2026-12-26)
+
+| thing | length mm | width / other mm | basis | source |
+|---|---|---|---|---|
+| Digital caliper 150 | 229-236 | 77 over the jaws (40 + 16 beam + 21) | P | https://www.mitutoyo.com/webfoo/wp-content/uploads/D_section.pdf (page D-5) |
+| Digital caliper 200 | 288-290 | 90.5 over the jaws (50 + 16 beam + 24.5) | P | same |
+| Thickness of a digital caliper at its display | - | 15. MEASURE | E | estimate (no source found) |
+| Multimeter Fluke 117 | 167 | 84 wide, 46 high | S | https://www.fluke.com/en-sg/product/electrical-testing/digital-multimeters/fluke-117 |
+| Multimeter, small (Fluke 101) | 130 | 65 wide, 27 high; another page of the maker says 146 x 62 x 34 | S | https://www.fluke.com/en-in/product/electrical-testing/digital-multimeters/fluke-101 |
+| Multimeter, large (Fluke 87V with holster) | 201 | 98 wide, 52 high | S | https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-87v |
+| Two test leads, coiled and tied | 130 | 50 wide, 25 high. MEASURE | E | estimate (no source found) |
+| Multi-tool Leatherman Wave | 102 | 38 wide, 18-20 thick | S | https://int.leatherman.com/products/wave |
+| Pocket knife Victorinox Huntsman | 91 | 26 wide, 21 thick | S | https://www.victorinox.com/global/en/Products/Swiss-Army-Knives/Medium-Pocket-Knives/Huntsman/p/1.3713.942 |
+| Flashlight Mini Maglite 2 AA | 146 (old) - 168 (LED) | body 18, head 25.4 | S | https://maglite.com/collections/led/products/mini-maglite-led-2aa-flashlight |
+| TV remote | 180 | 46 wide, 24 high. MEASURE | E | estimate (no source looked for) |
+| Glasses, folded | 145 | 48 wide, 38 high. MEASURE | E | estimate (no source looked for) |

@@ -48,14 +48,23 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 ## Long things that lie
 
 ### wrenches
-*Ideal*: any one comes with one move, the size is read before the hand goes there, a gap shows what is missing.
-- On edge in combs takes 11 to 13 of width each, flat 30 to 45. On edge wins if the drawer is 45 or higher; under that lay them flat, ends alternating.
-- Fingers: 12 to 14 between small ones on edge is not enough for a grip at the shank*. Cures: press-to-tip on the ring end (best); grip bays at a place where only every second one passes; heights that rise from small to big.
-- Slots wider than the shank by 1.2 to 1.6, 45-degree mouths, 12 or more deep, or it leans on its neighbour. The heads rest in front or behind, not in the comb.
-- Sizes in front, in line with each wrench, 5 high, on a ledge that slopes a little to the eye.
-- Length from the **longest maker**; ask once "usual or long?".
+*Ideal*: press the ring of any one and its other end stands up out of the row into the hand; an empty place shows a stripe (only with labels in a second color). Everything here is computed, nothing printed.
+- **Hold the ring, leave the length free.** ISO 7738 allows 110 to 155 for a 10 and 185 to 260 for a 19 (S, docs/bin-sizes.md); a ring differs by under 1. The ring sits between its label step and the front rail; nothing stops the open end.
+- **Kinds are different things**: a ratchet's ring is 1.55 x size + 4.4 wide (14: 25.9, S gearwrench.com), an ordinary one 1.42 x size + 1.2. Lengths of a 19: short 138, ordinary 216 to 230, long 279 (S). So ask "What kind?" and not for measurements.
+- **An ordinary ring is turned 15 degrees and set off to one side** (S, Facom 440 and Stahlwille 13 drawings): a 19 reaches 10.9 to one side at the ring's back and 7.5 to the other at its front, not half its thickness. Leave 0.31 x (both rings' diameters) + 2 from one to the next, then either way round works, also mixed (C, `checks/check_wrench_rings.py`). Ratchets and double open-end ones are straight.
+- On edge 14 to 21 of width each and 49 high for a 19. Beside small ones (8, 9, 10) 13 free, so that two fingertips reach the shank without pressing. Flat about 30 each and 19 high: for adjustable ones and shallow drawers; at most eleven of 8 to 19 fit 8 squares.
+- A 19 needs a drawer of 7: its open end is 41 to 42 wide and stands over the floor. Up to 17 fits a drawer of 6.
+- **Show where to press**: a half-round dish in front of each ring, colored with a second color. The number stands in front of the dish, clear of ring and finger.
+- The back rail is so high that no wrench can leave its slot under the drawer above; the front one stays lower, there the finger presses.
+- Ordinary makes run up to 16 percent shorter than the table (Wera, Stahlwille; S). Stubby ones have little length to spare: the back rail stands a tenth of the length further forward (C).
+- Leaning 45 degrees saves 4 of height and costs 1.4 times the width (C).
+- Seesaw: rings step back by at least 0.72 of the spacing; the finger presses at 0.14 of the ring from its front; big rings lie higher than their open ends, that gives them way down for no height. Rises 22 (8 mm) to 52 (19 mm) at the end (C).
+- As it turns, a ring moves forward by half the shank's width x sin(angle): leave that much in front of it.
+- Slots 1.1 wider than the shank; "too thick for the slot" is the commonest complaint about printed holders (S, github.com/aderusha discussion 31). No clips, no springs: people hate the force (S).
+- One height for all labels and one for all shanks on the front rail: a second color then costs four layers. A stripe under each shank shows what is missing (idea: Toolbox Widget's stripe, aircraft foam).
+- A head as thin as its shank (double open-end) slips through its own slot: it needs a wall behind it.
 
-*Mistakes*: each comb the same, so an 11 also goes into the 10's place*; the triangle behind the short ones is lost*; open and ring end not told apart, so the heads collide.
+*Mistakes*: places made to one maker's length; rings drawn as straight discs, so that real ones jam at their neighbour; less than 13 beside small ones as finger room; high walls that hide the first label; 16 and 18 left out of an "8 to 19" set.
 
 ### tools: screwdrivers, pliers, other handles
 *Ideal*: every tool has a place of its own size, a word says which one, the whole hand gets at the handle.
@@ -136,23 +145,50 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 
 *Mistakes*: measuring grip along the lean, where fingers slip: only in front of and behind the arm counts*; labels wider than the block at its edge*.
 
-### grooves: drills, pens, markers, brushes
-*Ideal*: a stroke along the row, a press, and the wanted one stands in the hand.
-- A band across the middle does not help while the neighbours lie 1 to 4 away*. Use press-to-tip at 13 to 15 apart, or every second one offset by a finger's width, or lean them.
-- Pens and markers in a high drawer: standing or 30 degrees leaning cups by color are faster than any groove. The caps up for felt pens that are used daily; lying is best for the ink.
-- Drills: shank to the hand, cutting edge in a seat or against a stop, never where the finger presses. Up to 2.5 mm: standing in holes 15 deep, or a small bowl.
-- Brushes: hairs free in the air, nothing touching them; support at the handle only.
-- Broken edges at the **ends** of the grooves too, not only along them*.
+### drills: metal, wood, masonry, hexagon shank, hammer, flat bits
+*Ideal*: touch the number, and that drill stands up with its shank ready for the chuck.
+- Nothing may grip: "pulled out with pliers" is the main complaint about cases. Lying on two waves, shank in front, pressed on the colored seat at the number; the first wave 25 behind the shank's end and 3.5 or more before the balance point (0.45 of the length from the shank end, flat bits 0.6)*.
+- Up to the lid: with the drawer above 1 mm over the bin, thick ones lie level with the edge and thin ones 6 deep, the waves' crests at the edge. Then the bits stay apart when the cabinet tips over (crests at 18 of 25 let 8 to 10 mm cross)*.
+- Places 10.4 + 0.3 of the thicker diameter apart: then a finger 20 wide gets as low between the neighbours as it has to press*. Under 2.3 thick or 48.5 long nothing tips: those lie behind the short ones across two waves with an open gap*.
+- The waves are walls 1.6 thick with pointed windows, not blocks: as firm where they carry, a third of the plastic*.
+- Steps by length behind them: a longer one does not lie down in a shorter one's place. Lengths by DIN 338, ISO 5468 and makers' lists ([bin-sizes](../../../docs/bin-sizes.md)); hexagon shanks differ by 20 between makers: places for the longest, shorter ones slide.
+- No holes to measure a loose bit, and no other gauge: the bits say their size themselves, and more exactly (the owner's decision). The number stands in front of each place, 5 or more high.
+- The place for the finger is 25 deep up to the first wave (18.5 at the shortest): at 22 a finger 20 wide could not press far enough beside its neighbours*. The shank has 3 in all to slide*.
+- "Press here": the seat runs right across the bin in the second color, so it shows between the shanks; on the free floor a small picture, a finger on the low end of a bar.
+- Its picture on the floor shows in a second color when it is gone. Pictures keep clear of slanted walls, or engraving undercuts them.
+- Shank to the hand, edges free in the air and never beside the pressing finger; so not every second one turned round, though that is twice as dense.
+- Not for this kind: step, Forstner and router bits, taps (short, heavy heads: stand them), sets of 29 and more, bits that travel: an index is better.
 
-### trace: a pocket in the thing's own shape
-*Ideal*: drops in by itself, comes out with two fingers or a push, and an empty place shows its picture.
-- Two notches of 25 to 36 at the balance point, reaching out 16 to 18. 6 is not a grip*.
-- Pocket 0.6 to 0.7 of the thing's height, so that it stands out by 5 or more; flush is only for things that tip.
-- Corners cut out by a round of 1.6 or a play of 1.5: a truly square corner jams in a round one*.
-- One end 5 deeper than the other gives press-to-tip nearly for nothing.
-- Second color floor.
+### pens: pens, markers, brushes
+*Ideal*: every color is seen, a press on the near end puts it in the hand, and tidying up needs no aim.
+- **First ask whether it should be a bin at all.** One layer in a thin drawer (10 high for pencils, 14.4 for pens, 20.8 for markers) holds about 8 times more pencils, 3 times more pens and twice the markers per volume, all seen, and the owner's family loves it. `Drawers.instead` offers it up to 7.6, 12 and 18.3 thick, in cabinets 2 to 6 wide, open ones too (each drawer then closes the one below). The bin is for a few pens that are not alike, beside other things; for named colors; for brushes.
+- **New pencils (175 to 190) go into the thin drawer**, 5 deep. Crayons too, or into an open bin. Neither has a set here.
+- What is missed when gone gets its own place: an empty one is seen at once ([teacher's count](https://theartofeducation.edu/2012/05/5-ways-to-save-your-sharpies/)).
+- **Real pens are mixed.** Between two of 11.5 an 8.3 one can only be pressed if the places are 11 + half the thickest apart (17 mm, not 14.5). A scoop across the middle needs 24 to 28 and loses the stubs; it wins only where there is that much room.
+- One notched rail 19 behind the near end, the far end on the flat floor. Any length from about 50 up lies on it, so mixed lengths and stubs work. Behind the rail a slope: what has slid back is pushed up again with a finger. With two rails, short ones fall between them.
+- The front edge leans away from the pressed end; then nothing needs room to slide (2 mm instead of 6).
+- Low bins end exactly at 18.4, 25.4 or 32.4, so that the drawer above is the lid; leave 2 over the thickest for a clip.
+- Every dish to press has a crescent in the second color round it (`bn_signs`), in the same layers as the words.
+- No hole around anything. Fit is the commonest complaint about bought holders ([reviews](https://www.kaplanco.com/product/32425/tabletop-marker-stand-holds-up-to-16-markers?c=11)). Thickest usual: pen 11.5, alcohol marker 15.6, felt pen 18.
+- Lying is right for dual tips; brush pens with loose ink stand tip up ([overview](https://www.stampnstorage.com/blog/markers-store-vertically-or-horizontally/)).
+- Brushes: only dry ones, two rails under the handle, hairs over a free floor ([care](https://finearttutorials.com/?p=7963)). Make-up brushes (heads 25 to 40 on handles of 8 to 13) need a list and two bins, wide and thin; one bin for all scored 59, so there is no set.
+- Craft knives: the blade is up to 8.8 high, the handle only 8. Every opening that takes the blade takes the handle too.
 
-*Mistakes*: outline from a photo with the camera's perspective in it (up to 5 % too big for high things); a pocket for something that will be replaced soon; a full solid block 14 high*.
+### trace: a place in the thing's own shape
+*Ideal*: put down anywhere near its outline it finds its place; picked up from the open floor beside it; when it is gone, its shape is still there.
+- A low wall along the outline on an open floor beats a pocket in a block: the free floor is the finger room. A foam maker's guide names free space around a tool as a reason to need no finger holes at all ([Rousseau, page 14](https://www.cisco-eagle.com/uploads/Rousseau-Assembly/Drawer-ToolFoam-TechGuide.pdf)). Same things, same squares: 101 g with walls, 139 to 146 g as a block.
+- Wall 0.85 of the thing's height, 6 to 14 (a third for things over 42), and always more than the air over the thing in its lowest drawer: then it stays in its place when a cabinet with covers is tipped. 0.6 let a caliper leave its place one drawer higher.
+- Open at the balance point on both sides, half an opening 8 to 19, 17 to 19 free beside it: 19 if that takes no more squares, else down to 17, but never beside things shorter than 45: there it left 14 for the fingers instead of 24 (a remote 47 wide then needs two squares, not three), 23 if a neighbor's wall stands there. Walls 3.2 thick, their top edge opens 2 wider than the place on every side: a thing finds its place without aiming. A round foot of 0.8 along the walls. A round thing under 18 across would roll out of its opening: leave a sill there, a fifth of its thickness and at most 1.3 above the bed.
+- Things of 20 and more lie 1 higher than the floor, thinner ones 2 to 5, so that fingertips get under them. 1 instead of 2 saved a whole drawer step for the flashlight and for the multimeter.
+- Play 1.0 on each side for sizes from a ruler; 1 to 1.5 more in all for an outline from a photo.
+- Uneven tools (a caliper: 40 + 16 + 21 across the jaws, [Mitutoyo, page D-5](https://www.mitutoyo.com/webfoo/wp-content/uploads/D_section.pdf)) are the reason people want this. Never ask for left and right of a line. Known tools by a few named sizes (a caliper: seven, with the depth of its jaws and the end of its display, which differ most between makers); all others on a sheet of paper, one end on its lower edge, and at each place where it begins and ends from the left edge. Light up in the drawing what is being typed, never sort the rows while somebody types (the next numbers land at the wrong place), and offer the outline on paper at full size with a 100 mm line, to lay the tool on before anything is printed. Follow the general shape, not every detail: details fit only one copy of one model.
+- Multimeters with their covers on: 65 x 130 x 27 ([small](https://www.fluke.com/en-in/product/electrical-testing/digital-multimeters/fluke-101)), 84 x 167 x 46 ([middle](https://www.fluke.com/en-ph/product/electrical-testing/digital-multimeters/fluke-117)), 98 x 201 x 52 ([large](https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-87v)). Ask for the three numbers first, offer these to begin with, no brand names on buttons. Its two leads need a place too: coiled and tied about 50 x 130 x 25 (estimate).
+- Short things share a column beside a long one.
+- Its name lies under it and is read when the thing is gone (shadow boards: an outline without a name starts a search). Raised letters would lift the thing: put them on a plate 0.6 high on the floor of the opening, which is lower than the bed, or in a field 0.6 deep in the bed. The plate lets engraved letters go 1.0 deep where the bin is only 1.05 thick between two feet. Engraved is what one reads in one color. Letters 4 or more, else the name goes in front. It also goes in front if another thing in the bin has the same size (within 3): with both in, nobody could tell which is which. `check.py` reads such a name with its own thing out and all others in (label `under`), and refuses it if two things look alike.
+
+- Say when an empty bin does it better: chargers and cables (replaced soon, another shape next time), one remote or phone alone.
+
+*Mistakes*: an outline from a photo taken close by (the upper edge of a thing of height H, seen from D, is too far out by H / (D - H): 46 high from 300 is 18 %, from 1000 is 5 %); for things over 25 high draw round them on card first (Rousseau, page 3). A snug fit: the whole bin comes up with the tool ([example](https://thangs.com/m/62216)). A place for something that is replaced soon, or for a set that comes in sizes. Pressing one end to tip the other up: works for a long thing alone, but short things have no free end.
 
 ## Things that stand
 
@@ -197,13 +233,22 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Not printed yet*: the 0.35 of play, the cups.
 
 ### upright: cards, packs, bags, notes
-*Ideal*: flick through them like records, take one pack, it falls back into its place.
-- Leaning back 10 to 15 degrees, **inside its own squares**: the last one sticks out over the next bin by height x sin(angle)*.
-- Slot play: thickness + 1 to 2 for boxes, + 20 % for soft packs. Bank cards with 16 of side play lie crooked*: width + 2.
-- Front lower than the back (half), round thumb cut 20 to 24.
-- 64 mm cards need 45 of pocket when they are carried.
-- Button cells: a slot of 1.2 over their thickness, standing, with the number in front.
-- Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
+*Ideal*: lying in a low drawer, one look says which is which; in a high one like books on a shelf. From 2026-12-26; nothing printed yet.
+- **Lying first.** Standing packs need drawers of 12 to 17 units, which few people have, so a drawer of unknown height gets the low bin (4 to 6 units). Bank cards stand in 8. Standing is the choice for tall drawers: a third of the ground.
+- **A seat for each, not one long trough.** Loose cards left leaning in a half empty box bend; packed tight they do not come out (https://thecardiacs.com/blogs/card-care-protection/how-to-store-trading-cards-best-practices-to-protect-your-collection). Card catalogs had a block with a sloped face (https://patents.google.com/patent/US717490A/en).
+- **Floor at a right angle to the rest.** On a flat floor a leaning pack stands on one edge and its foot slides: it could move 2.8 to 6.3 in the old bins, 0.6 with the slope (C). Costs thickness x sin(angle) of height. Lean 10, less if the row gets too long; the last one stays inside its squares: height x sin(angle).
+- **A narrow rest beside each pack, over its middle.** Walls hold 30 % of the height, a pack balances at 50 %. In rows one behind the other a full pack of bank cards fell to 39 degrees when the drawer shut at 0.3 m/s (simulation, C). A rounded tongue 14 to 30 wide up to 55 % of the height keeps every pack, down to a single card.
+- **Too wide for a hand (over 78): by turns left and right.** 21 or more of each pack stand free, so finger and thumb get 20 there instead of 12 to 14 between the rows, on the same squares (C). The ideas: tab cards, wallets with stepped pockets.
+- **Standing packs show their edges to the front, like books, and lean to the right.** All names are then on the front of the bin, each right before its pack. With packs in rows one behind the other every other place loses: from a standing eye (750 away, 50 degrees down) a name before a pack or on top of its rest lies behind the pack in front, and names in a column at the right are gone when the bin stands 50 to 100 to the right. And a stop of the drawer pushes the packs along their width, where they cannot fall over: the rest carries only their lean.
+- **Three ways in, by the free height**: standing; on the other side; lying in piles over a channel that lets a finger under the lowest. Between two piles 20 of room, before the first and behind the last 7 are enough, because the finger reaches out over the low wall. The name stands beside the channel. The walls at the ends dip in the middle and leave 17 for a finger. One layer: every pack is seen; two on each other only when they are the same; the upper one is held by 6 or more. Lean 10, 5 or 0 before turning them round or laying them down. A single layer ends at 18.4. A magic shop even says that closed decks should lie (https://vanishingincmagic.com/playing-cards/articles/best-ways-of-storing-playing-cards, summary).
+- **Little room: lean less before giving up a place.** Upright packs with 1 of play stand well while the bin is full.
+- **Not offered, but still opened:** sticky notes (one kind of pad: a plain box does it), seed packets (two sorts on 35 squares lying, 17 units standing: a plain box with a card between the sorts is as good) and microSD (a tiny block for five cards).
+- Sizes: US business cards 88.9 x 50.8; deck box 66 x 91 x 17 to 20, bridge 60 wide; sleeve 66 x 91; 100 double sleeved cards 68 thick, 60 single sleeved 34; tea envelopes 60 to 73 wide, 60 to 84 high, 5 thick; US seed packets 83 x 114; bank cards 86 x 54; sticky notes 76 x 76.
+- Tea: buyers complain that wide envelopes do not fit and that no finger gets in (https://www.bestbuy.com/site/reviews/clutch-6-drawer-tea-bag-holder/5173500?rating=3). Soft bags belong in this kind, four of a sort in one place. Only in their envelopes: a print is no food container.
+- Side play 2, sides wider to the top, so that narrow things slide to the middle.
+- **Memory cards** are slots, not seats: 0.8 more than the card's thickness (too tight is the usual complaint, S16). microSD: only 6.6 deep, or no fingertip gets at its sides (C). Turned round means full. Nobody measures them: ready sets.
+- **Coin batteries** stand in slots like memory cards, one size to a bin, its number in front. The walls end under the middle of the battery (8 of 20): a fingertip gets under its round side and lifts it out. LR44 (11.6 across) is taken by its sides, at its middle: one column, low ground of 14 on both sides.
+- Not for: valuable cards for years, seeds for more than a season (dry and closed), hundreds of loose cards.
 
 ### rolls
 *Ideal*: every roll shows its color as a stripe; two fingers around it and it is in the hand, also when it is nearly used up. Bigger ones lie on a hub, so that they fit usual drawers.

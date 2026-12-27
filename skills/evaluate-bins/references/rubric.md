@@ -49,7 +49,8 @@ The weights are judgement: what happens at every use (out, back, see) is 42 of 1
 | knives | daily, wet hands, not looking | share of each blade that is covered, also with the neighbour missing; does the edge rest on plastic; the point; washing |
 | lanes | several times a day | last one of the pile; crumbs; width at the handle; pile against drawer height |
 | hexkeys | weekly | the three smallest; colored sleeves; order |
-| grooves | drills weekly, pens daily | press one of the middle ones out; clips; cutting edges |
+| drills | weekly, one hand, the other holds the machine | press the thin ones between their neighbours; the two on the pads; a longer maker's bit; put one back where its number is; cutting edges |
+| pens | daily | press one of the middle ones out; clips; a short stub |
 | trace | rarely, dear things | square corners; which side up; will the thing be replaced? |
 | rounds | daily | tall ones: drawer height and falling over; bits: is the tip seen; 9 V poles |
 | sizes | workshop | labels with all in, from the front; deep and impact ones; a missing one |

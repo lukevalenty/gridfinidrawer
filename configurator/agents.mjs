@@ -38,16 +38,16 @@ export const EXAMPLES = [
   ['An art cabinet in blue and white', 'name=Art&printer=X1C&width=4&depth=5&drawers=8:Paint,thin:Pencils:color=Red,thin:Pencils:color=Yellow&colors=cabinet:Blue,drawers:Jade+White'],
   ['Three cabinets, two of them the same: the first with another one on it', 'name=Garage&printer=P1S&width=4&depth=4&cabinet=Screws&drawers=6:M3,6:M4,6:M5&cabinet=Pencils&drawers=6:Pens,3*thin:Pencils&stacks=Screws,Pencils;Screws'],
   ['Bins in two drawers, for an H2D', 'printer=H2D&width=6&depth=6&drawers=8:Kitchen:cutlery:bin+1x3=Peelers:fill,8:Power:12+AA+batteries:8+AAA+batteries:SD+cards'],
-  ['Bins for a drawer that is there already', 'own_drawer=340x430x80mm&bins=cutlery,wrenches+8-19,2*bin+2x2=Clips,fill'],
+  ['Bins for a drawer that is there already', 'own_drawer=340x430x80mm&bins=cutlery,wrenches+8-12,2*bin+2x2=Clips,fill'],
 ];
 const J = { name: 'Garage', printer: 'P1S', width: 4, depth: 4, space: '600x300x500mm', cabinets: { Screws: { drawers: [{ height: 6, label: 'M3 & M4' }, { height: 6, label: 'M5' }] }, Pencils: { drawers: [6, { height: 'thin', label: 'Pencils', count: 3 }] } }, stacks: [['Screws', 'Pencils'], ['Screws']] };
 export const JSON_EXAMPLE = J;
 
 // ---- the words for bins, with the squares they take and the lowest drawer that is high enough
 const drawerOf = u => Things.drawer(k => D.rawDefault(k), 0, { u, bottom: 'gridfinity' }), binOf = w => { const q = Words.phrase(w).q, m = Things.least(q); [q[3], q[4]] = m; let u = 4; while (u < 20 && Things.look(q, drawerOf(u), 'raised').wrong.length) u++; if (Things.look(q, drawerOf(u), 'raised').wrong.length) throw new Error(`${w}: no drawer is high enough`); return { w, size: m.join('x'), u }; };
-const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket/i.test(w)).map(binOf)]).filter(x => x[1].length);
+const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket|^remote$|^glasses$/i.test(w)).map(binOf)]).filter(x => x[1].length);
 // these are only in llms-full.txt, so that the guide stays short
-const RARE = 'small electrical tape;wire spools;sockets with ratchet;deep sockets;impact sockets;inch sockets;large inch sockets;torx sockets;ball end hex keys;inch hex keys;long torx keys;long screwdrivers;small pliers;big scissors;small scissors;square spice jars;cutlery five lanes'.split(';'), listed = rare => BINS.map(([g, l]) => [g, l.filter(x => RARE.includes(x.w) === rare)]).filter(x => x[1].length).map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ');
+const RARE = 'small electrical tape;wire spools;sockets with ratchet;deep sockets;impact sockets;inch sockets;large inch sockets;torx sockets;ball end hex keys;inch hex keys;long torx keys;long screwdrivers;small pliers;big scissors;small scissors;square spice jars;cutlery five lanes;ratcheting wrenches;open-end wrenches;microSD cards;CFexpress cards;CR2025 batteries;LR44 batteries;a place for each color;half size drills;inch drills;spade bits;inch spade bits;hex shank drills'.split(';'), listed = rare => BINS.map(([g, l]) => [g, l.filter(x => RARE.includes(x.w) === rare)]).filter(x => x[1].length).map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ');
 
 // ---- the settings
 const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stands: 'table', stacks: 'side by side', own_drawer: 'a cabinet is made', bins: 'none', space: 'not checked', match: 'no', cabinet: '' };
@@ -105,10 +105,10 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - The words, each with the squares it takes / the lowest drawer for it: ${listed(false)}. More, like \`deep sockets\`: llms-full.txt.
 - How many: \`8 AA batteries\`. Which sizes: \`wrenches 8-19\`, \`hex keys 2 3 4\`, \`3/8 inch sockets 8-19\`. Anything else, in mm: \`6 round things 30x80mm\` (thick x high), \`4 flat things 66x91x20mm\` (wide x high x thick), \`pocket 60x40x12mm\` (wide x deep x high).
 - \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word.
-- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
+- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out. Many things are long: a depth of 6 needs a large printer.
 - \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
 - In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
-- Only bins, for a drawer your user has already: they measure it with printed cards and a photo at ${PAGE}?measure, or tell you its inside.
+- Only bins, for a drawer they have already: they measure it with printed cards and a photo at ${PAGE}?measure, or tell you its inside.
 
     ${link(EXAMPLES[6][1])}
 
@@ -266,7 +266,7 @@ After \`#\` come settings, \`name=value\`, with \`&\` between them. A space is \
 
 - \`printer\`: the usual name, from any maker (\`A1+mini\`, \`Ender+3\`, \`Prusa+MK4S\`), or the size of its bed (\`250x210\`).
 - **Bins.** One square is 42 mm. \`bin 2x3=Keys\` is a plain bin, 2 squares wide and 3 deep, that says Keys. Inside it is squares x 42 - 3 mm: pens need 4, new pencils 5. \`bin 2x2 compartments 2x1=Clips;Pins\` is divided, \`3*bin 1x2\` is three of them. \`fill\` at the end fills what is left with plain bins.
-- **Bins made for a thing**, with the squares they take: ${BINS.map(([, l]) => l.filter(b => /^[a-z]|^AA|^SD|^M3|^1|^3/.test(b.w)).map(b => `\`${b.w}\` ${b.size}`).join(', ')).filter(Boolean).join(', ')}. A number is how many lie in it: \`12 AA batteries\` is one bin for twelve. Sizes work too: \`wrenches 8-19\`. Other round things in mm: \`6 round things 30x80mm\` (thick x high). Keys, clips, chargers and all the rest: a plain bin, 1x2 to 2x3.
+- **Bins made for a thing**, with the squares they take: ${BINS.map(([, l]) => l.filter(b => /^[a-z]|^AA|^SD|^M3|^1|^3/.test(b.w) && !RARE.includes(b.w)).map(b => `\`${b.w}\` ${b.size}`).join(', ')).filter(Boolean).join(', ')}. A number is how many lie in it: \`12 AA batteries\` is one bin for twelve. Sizes work too: \`wrenches 8-19\`. More kinds: https://lukevalenty.github.io/gridfinidrawer/llms-full.txt. Other round things in mm: \`6 round things 30x80mm\` (thick x high). Keys, clips, chargers and all the rest: a plain bin, 1x2 to 2x3.
 - **A cabinet** is 42 x squares + 33 mm wide and 42 x squares + 44 mm deep. Up to 5 x 5 squares on most printers, 3 x 3 on small ones, 6 x 7 on large ones. A drawer of height 6 holds things up to 42 mm high, one of 8 up to 56 mm. \`thin:Pencils\` is a drawer for one layer of pencils, and thin ones stay on top. Is there a space it has to fit in? \`width=400mm&depth=12in\` takes as many squares as fit.
 - **Colors:** \`colors=bins:White\`, or \`colors=cabinet:Blue,drawers:White\` for a cabinet. With one spool, give everything that color. \`name=Kitchen\` and more: ${PAGE}llms.txt
 
