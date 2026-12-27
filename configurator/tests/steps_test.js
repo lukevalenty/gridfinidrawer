@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), dir = path.join(__dirname, '..'), COUNT = +process.argv[2] || 200, SEED = +process.argv[3] || 5;
 const g = { console, performance, setTimeout, clearTimeout, TextEncoder, Response, Blob, CompressionStream }; g.self = g.window = g.globalThis = g; vm.createContext(g);
-for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'planner', 'steps']) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f + '.js' });
+for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'printers_data', 'printers', 'filaments_data', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'planner', 'steps']) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f + '.js' });
 const { Steps, Planner, Plater, TimeModel, Drawers, Paint, Fit } = g, { execFileSync } = require('child_process'); let bad = 0; const check = (ok, what) => { if (!ok) { bad++; if (bad < 30) console.log('WRONG:', what); } };
 // designs of every kind, as designs.js makes them: its settings are words of the model, so they are read back here
 if (process.argv[2] === 'designs') { process.argv = [process.argv[0], 'x', '1', process.argv[4], process.argv[5]]; const { design, bins, U } = require('./designs.js'), kind = process.argv[4], n = +process.env.N, out = []; for (let i = 0; i < n; i++) out.push({ ...U.def, ...(kind === 'bins' ? bins(design()) : design()), ...(kind === 'base' ? { floor_base: i % 2 ? 'high' : 'low', feet: true } : {}) }); console.log(JSON.stringify(out)); return; }
@@ -21,7 +21,7 @@ const tally = l => { const o = {}; for (const [k, q] of l) o[k] = (o[k] || 0) + 
 
 let designs = 0, count = 0, slowest = 0, extra = [], sooner = [], came = 0;
 all.forEach(({ v, kind }, no) => {
-  const bed = ['p1s', 'a1mini', 'h2c', 'p2s', 'x1c'].filter(b => Fit.BEDS[b])[no % 4], opts = { paint: {}, bed }, at = `${kind || 'plain'} ${no}`, plan = Plater.partsPlan(v, opts), raw = Steps.cabinet(v, opts).map(s => ({ ...s, cab: 1 })), S = Steps.place(raw).steps;
+  const bed = ['p1s', 'a1mini', 'h2c', 'ender3', 'p2s', 'k2plus', 'x1c'].filter(b => Fit.know(b))[no % 6], opts = { paint: {}, bed }, at = `${kind || 'plain'} ${no}`, plan = Plater.partsPlan(v, opts), raw = Steps.cabinet(v, opts).map(s => ({ ...s, cab: 1 })), S = Steps.place(raw).steps;
   if (v.only_bins) { check(!S.length, `${at}: bins without a cabinet have no steps`); return; } designs++;
   // ---- the parts: each in exactly one step
   const L = Drawers.list(v), n = L.length, set = /^(labels|handles$)/, key = (e, k) => [e.part, e.name, JSON.stringify(e.settings || 0), JSON.stringify(e.over || 0), k].join('|');
@@ -68,7 +68,7 @@ all.forEach(({ v, kind }, no) => {
     const K = Steps.place(A.steps, A.left, { parts: [{ part: 'sbs_x', name: 'x', qty: 2 }] }), at2 = K.steps.findIndex(s => s.keys); check(K.steps.filter(s => s.keys).length === 1 && K.steps.slice(0, at2 + 1).filter(s => s.kind === 'frame').length === 2, `${at}: the joining keys do not come with the second cabinet`);
   }
   // ---- the plan
-  const many = no % 3 === 0 ? Steps.place(two).steps : S, job = many.map(s => ({ key: s.key, kind: s.kind, cab: s.cab, parts: s.parts.map(e => part(v, e, bed)) })), printers = [...Array(1 + (no % 5 === 0))].map((_, i) => ({ id: 'p' + i, name: 'P' + i, bed, places: 4, off: false }));
+  const many = no % 3 === 0 ? Steps.place(two).steps : S, job = many.map(s => ({ key: s.key, kind: s.kind, cab: s.cab, parts: s.parts.map(e => part(v, e, bed)) })), printers = [...Array(1 + (no % 5 === 0))].map((_, i) => ({ id: 'p' + i, name: 'P' + i, bed, places: 4, ...(bed === 'ender3' ? { hand: true } : {}), off: false }));
   const base = { parts: [], cabinets: 1, printers, spools: {}, added: {}, fixed: [], without: [], awake: null, start: 0, goal: '', look: {} }, ids = l => tally(l.map(p => [p.id, p.qty])), printed = q => q.res.printers.flatMap(p => p.plates.flatMap(x => x.parts.map(e => ({ id: e.id, qty: e.qty }))));
   const run = Steps.search({ steps: job, base, few: no % 2 === 1 }), t0 = performance.now(); let long = 0; for (let end = false; !end;) { const a = performance.now(); end = run.step(12); long = Math.max(long, performance.now() - a); } const ms = performance.now() - t0, R = run.result(); slowest = Math.max(slowest, ms);
   const lost = R.steps.flatMap(q => q.res.unplaced); check(ids([...R.steps.flatMap(printed), ...lost]) === ids(job.flatMap(s => s.parts)), `${at}: the plan loses parts`);
