@@ -836,7 +836,7 @@ function file(input, res, printerId, range) {
 }
 
 const api = { plan, quick, settle, file, search, suggest, effects, apply, compare, change: byHand, owned, having, freePlace, CHANGE, LOAD, CARRY };
-api._ = { prepare, onPrinter, content, run, bound, awakeAt, packed, describe, pack };
+api._ = { nozzlesOf: (T, c, p) => { const cl = T.classes[T.cls[p]]; return TimeModel.nozzles(cl.bed, c.list.map(([i, q]) => ({ c: cl.parts[i].c, q, body: cl.parts[i].body, subs: cl.parts[i].subs }))); }, prepare, onPrinter, content, run, bound, awakeAt, packed, describe, pack };
 if (node) module.exports = api; else root.Planner = api;
 
 // ---------------------------------------------------------------- as a worker: one job at a time, a new one takes the place of the old
