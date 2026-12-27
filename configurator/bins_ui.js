@@ -259,7 +259,9 @@ function update(quiet) {
   if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
   const ways = Bins.KINDS[q[0]] && Bins.KINDS[q[0]].ways && Bins.KINDS[q[0]].ways(Object.fromEntries(q[6]), see.plan), h = see.wrong.find(w => w.what === 'high');
-  const lie = ways && ways.stands ? ['Lay them flat', () => { Object.assign(E.P, ways.lie); E.hand = E.high = false; update(); }] : [];
+  const lying = n => { const P = { ...E.P, ...ways.lie, count: n, narrow: Math.min(E.P.narrow || 0, n) }, b = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(P), 0]), m = b && T.least(b, dr, style()); if (!m || !T.goesOn(m, dr)) return null; b[3] = m[0]; b[4] = m[1]; return T.look(b, dr, style()).wrong.length ? null : P; };
+  const asked = E.P.count || 0; let some = ways && ways.stands ? asked : 0; while (some > 0 && !lying(some)) some--;      // side by side, never one under another: how many of them this drawer has room for
+  const lie = some ? [some === asked ? 'Lay them flat' : `Lay ${some} flat, side by side`, () => { Object.assign(E.P, lying(some)); E.hand = E.high = false; update(); }] : [];
   if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], u); G.setMany(G.settingsFor(l)); update(); }, false, ...lie]); }
   else if (ways) out.push(standing(ways, lie, see, dr));
   if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);

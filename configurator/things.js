@@ -124,13 +124,16 @@ function look(q, dr, style) {
 const known = new Map();
 // rolls stand or lie flat by the height there is, so they need more squares in a low drawer. (Batteries with "Standing if there is room" should do the same.)
 const tall = (q, dr) => q[0] !== 'rolls' ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high('rolls', find(q[6], 'lip') > 0 ? [['lip', 1]] : [], q[7]) : 200;
-// rolls that would stand too high in this drawer: the same bin, made for a drawer of this height. They lie flat then, if that is low enough
+// rolls that would stand too high in this drawer: the same bin, made for a drawer of this height. They lie flat then, side by side, if that is low enough and there are squares enough
 const suit = (q, dr, style) => {
-  if (q[0] !== 'rolls' || !dr || dr.fixed || !dr.u) return q; const at = u => { const n = q.slice(); n[7] = u; const m = least(n, dr, style); if (m) { n[3] = m[0]; n[4] = m[1]; } return [n, !!m && !look(n, dr, style).wrong.length]; }, a = at(0); if (a[1]) return a[0];
+  if (q[0] !== 'rolls' || !dr || dr.fixed || !dr.u) return q; const at = u => { const n = q.slice(); n[7] = u; const m = least(n, dr, style); if (m) { n[3] = m[0]; n[4] = m[1]; } return [n, !!m && goesOn(m, dr) && !look(n, dr, style).wrong.length]; }, a = at(0); if (a[1]) return a[0];
   const b = at(Math.max(1, Math.floor((dr.room - 4.35) / 7))); return b[1] ? b[0] : a[0];
 };
-const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr)]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
-const fewest = (q, dr, style) => { const m = Bins.least(q[0], Object.fromEntries(q[6]), tall(q, dr), [MOST, MOST], dr && dr.fixed && style === 'click' ? 'raised' : style, !(dr && dr.fixed) && find(q[6], 'lip') > 0, !(dr && dr.fixed)); return m && (q[5] % 2 ? [m[1], m[0]] : m); };
+const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr), q[0] === 'rolls' && dr ? [dr.W, dr.D] : 0]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
+const goesOn = (m, dr) => !dr || !dr.W || m[0] <= dr.W && m[1] <= dr.D;
+// (rolls: other squares, if the fewest are too long for this drawer)
+const fewest = (q, dr, style) => { const m = fewestOf(q, dr, style, [MOST, MOST]); if (q[0] !== 'rolls' || !m || goesOn(m, dr)) return m; const s = q[5] % 2 ? [dr.D, dr.W] : [dr.W, dr.D]; return fewestOf(q, dr, style, s.map(n => Math.min(n, MOST))) || m; };
+const fewestOf = (q, dr, style, most) => { const m = Bins.least(q[0], Object.fromEntries(q[6]), tall(q, dr), most, dr && dr.fixed && style === 'click' ? 'raised' : style, !(dr && dr.fixed) && find(q[6], 'lip') > 0, !(dr && dr.fixed)); return m && (q[5] % 2 ? [m[1], m[0]] : m); };
 
 // the click-in labels of a loose bin, as in the model: [[middle, lower edge, width, text], ...]
 function spots(q) { const b = own(q), P = L.answers(q[0], q[6], 'click', b.lip); if (!L.clicks(q[0], 'click', b.lip)) return []; const p = L.plan(q[0], P, L.room(b.w, b.d), b.u > 0 ? b.u * 7 - Bins.FLOOR : L.kind_h(q[0])); return p[0] >= 9 ? L.spots(q[0], p, b.w, b.d).filter(s => s[2] > 0) : []; }
@@ -214,6 +217,6 @@ const getThings = r => Array.from({ length: r.count(8, 30) }, () => {
 });
 const fitsThings = v => Array.isArray(v) && v.length < 30 && v.every(l => Array.isArray(l) && l.length <= MANY && l.every(q => q && same(bin(q), q)));
 
-const api = { MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, suit, least, groups, spots, worded, putThings, getThings, fitsThings };
+const api = { MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, goesOn, suit, least, groups, spots, worded, putThings, getThings, fitsThings };
 if (node) module.exports = api; else root.Things = api;
 })(typeof self !== 'undefined' ? self : this);
