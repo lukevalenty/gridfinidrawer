@@ -58,14 +58,23 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Mistakes*: each comb the same, so an 11 also goes into the 10's place*; the triangle behind the short ones is lost*; open and ring end not told apart, so the heads collide.
 
 ### tools: screwdrivers, pliers, other handles
-*Ideal*: the handle comes into the palm in the working grip; blades and tips are seen, or named.
-- Handles at the front if the tip tells nothing, tips to the front if handles all look alike. Alternating saves a third of the width: small ones 14 apart, every second turned round and tilted by 4 to 5 degrees so that shafts run under the neighbours' handles, went from 12 to 18 of finger room (C, not printed).
-- Cradle 0.3 to 0.5 of the handle deep, behind it a hollow of 25 or more deep for the fingers under the shaft; that is where the hand really grips.
-- Stop at the tip and at the handle: 13 high for things over 100 g; 3 mm of comb in front of a small screwdriver lets it fly out at a slam*.
-- Pliers: seat that keeps them closed, joint in the deepest place, handles up and free; standing on their noses in 25 x 60 holes in high drawers.
-- One free place of the biggest size.
+*Ideal*: every tool has a place of its own size, a word says which one, the whole hand gets at the handle.
+- **No two handles of a set are alike.** Wiha: 23 thick for 2 to 3.5 mm tips, 30 for 4 and PH1, 36 for 5.5, 6.5 and PH2, 41 for 8; 164 to 324 long ([table](https://digicat.wiha.com/int/en/tools/screwdrivers/vde-screwdrivers/softfinish-electric/slotted/screwdriver-softfinish-electric/00822)). Vessel PH2 34 x 210. Precision: 18 x 150 to 160, the smallest 9 x 134 ([table](https://digicat.wiha.com/detail/2f826354c865a254cf5f7d34e3cdeba6)). "Mine do not fit" is the first complaint about bought trays.
+- **What stands on a tool is the blade, not the whole length**: "6.5 x 150", "PH2 x 100", "1/4 x 4" (inches). Whole length = blade + handle, and handles of one thickness differ by 13 mm between makers (Wiha 118, Klein 108, Wera 105 at 36 thick). Take the short end (blade + thickness + 71) and let the place take longer ones. Show in words what was understood.
+- **So never stop a tool at the shoulder of its handle: stop it at the tip.** The thin end lies in a small pad of its own whose bottom goes up 1 in 2 at the end, with a low wall behind. The tool's weight pushes the handle against the wall: It slides 1.7 mm instead of 7 to 20, for any length of handle and for tools up to 11 longer than planned; one 2 to 3 shorter slides 4 to 5. A thick handle nearly lies on the floor, so its tip cannot follow a slope down, only up: plan for the short end. The wall is needed, at a slam a slope alone is climbed. The slope faces up, so it prints without supports.
+- Head to tail, tilted by up to 7 degrees so that a finger beside a handle passes over the neighbor's shaft: five (longest blade 150) in 4 x 7 squares.
+- **Pliers are taken by both handles at once**: flat, not on edge, if the drawer is low. Closed 44 to 56 wide, 13 to 28 thick; small ones with a spring 62 to 77 wide, 13 thick. Side cutters are the thickest. A pad under the handles with posts that hold them closed, a second one behind the joint, 6 of air below for the fingers.
+- Thin pliers (under 16) are taken between two fingers from the sides: 20 beside them somewhere between joint and end. Three small ones: 4 x 5 squares, on 4 x 4 only 10 to 14 is left.
+- Nothing can stack on this bin, the tools reach out of it: no stacking edge.
+- Sunk in a block (5 screwdrivers): 7 x 6 squares, 354 g against 153 g. Only for showing what is missing.
+- **Give a pad 3 mm more than the number** (up to 4 in all, less for thin handles): then a handle 3 thicker rises 1.5 instead of 5 to 8 and does not hit the drawer above. The usual thickness by tip size is then enough, and one has to type only name and length.
+- **The floor is flat**: the owner saw flat and hollow side by side and wants a set to live with for a long time. Hollow feet (153 to 109 g) are a choice.
+- Between two feet the floor is only 1 thick, flat or hollow, so the side walls carry a bin that is lifted out full. 4 x 7 squares, 1.5 kg in the middle (computed): walls 6 high 17.5 MPa, 13 high 4.5; the sag is 1 mm or less.
+- The order decides the size: six long ones need 5 x 7 or 4 x 7. A finger beside a 9 mm handle needs 14.8 between it and the next one that lies the same way.
+- Under a cover: sides of a pad higher than the room between tool and cover (7 x units + 5.4 over the bed).
+- Jaws never beside jaws that they can hit. Insulated tools away from sharp ones.
 
-*Mistakes*: 14 apart for small drivers: nobody gets a finger between*; round handles on a flat floor; a waffle floor from hollow feet under tools, where swarf and small bits collect*.
+*Mistakes*: one thickness for a whole set; combs across the bin whose end pieces hold nothing; tall pads of a thin shaft where the finger beside the next handle goes (small ones: 10 instead of 24 left); pliers as a clockwise polygon (the check stops).
 
 ### knives
 *Ideal*: you see handles and names, never a blade; each one lifts straight out of a sheath made for it. No hand meets an edge or a point, not even with one knife missing and the eyes elsewhere.
@@ -84,17 +93,30 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 
 *Mistakes*: a third of the blade above combs and between them; two knives in one slot; a finger's way to the heel below the handle; a set without a bread knife; slits in the sheath for air (3 % of plastic saved, crumbs caught, weaker walls).
 
-### lanes: cutlery, cooking tools, scissors
+### lanes: cutlery, cooking tools
 *Ideal*: a table is laid for four in four grips; the last fork is as easy as the first; crumbs come out with a cloth.
-- The pile fits the drawer: about 5 per spoon or fork, 3 to 4 per knife. Ask how many.
-- Lanes follow their thing: knives 32 is too narrow for two fingers around a handle*: 45, or the walls dip at the handles (by half, over 80 of length) so that the hand comes from the side. The dip belongs where the **handle** is.
-- Length play so that the pile does not become a saw: thing + 5 to 10, not + 40*. Lanes of two lengths, one behind the other, use the rest.
-- Smooth flat floor, corners round by 6 or more, no combs. In a kitchen: solid floor.
-- A raised step in the middle of the lane, 8 high, tips the last pieces up when their handles are pressed.
-- Cooking tools: wider than long lanes: 60 to 75, one free lane 100 wide for the whisk. Order by grip, not by name.
-- Scissors: a hole for the point, handle rings up and free by 25 all round.
+- **Count the pile honestly.** Forks and spoons go into each other: about 5 for each further one. Table knives do not: every one adds its whole handle, steel 5 to 9, plastic 12 to 13. Ask for it. Not more than 6 knives or 8 forks on each other.
+- Lanes follow their thing. The walls go down to 3 above the floor where the **handles** are: one open valley across the bin, for the hand and for wiping. 18 beside every handle, small spoons too; at an outer wall a little less, it is low there.
+- Forks and spoons are arches, 10 to 11 free in the middle of the handle: a finger is under them anyway. A flat knife is not: a smooth bar 6 high at a third of the length lifts its handle. Then the last one is taken from both sides **without pressing** (24 of finger room, computed*). What does not bridge the bar lies at a slant: its handle's end is up to 9 higher (1.5 times what is missing under it), count that, and only where there is a bar. Handles of 11 and more need no bar.
+- The drawer above is the lid. Walls up to 5 or 6 below it, or as high as the pile where one more adds much (turners, tongs): nothing crosses a wall in a closed drawer.
+- Low or small, not both: six people take 5 x 6 squares in a drawer of 7 units, 7 x 6 in one of 5*. Twelve people: two bins for six.
+- All handles to the front, in one line: only handles are touched (food rules for restaurants). So never head to tail, though it saves 20 of width.
+- A lane ends 3 behind its thing; what is left over becomes a small compartment. More play lets things slide 25 at a drawer stop*.
+- A flat floor: it is wiped for years, and crumbs find every pocket. Hollow feet are only a choice (14 percent less plastic*). Their pockets stay away from the round corners of the lanes, or strips hang in the air*.
+- Clean and dry things only, washed by hand in lukewarm water, no dishwasher. Never call a printed bin food safe.
+- Sizes: forks 184 to 216, table knives 213 to 251, spoons 184 to 229 (makers' tables). Ask for the longest knife, the others follow.
+- Cooking tools: 60 to 75 wide, whisk or ladle up to 95. Order by grip, not by name.
 
-*Mistakes*: 300 g of plastic for what three low walls do*; labels where the hands wear them off.
+*Mistakes*: a pile of knives drawn as if they went into each other*; boxes instead of real side shapes when judging finger room*; overlapping tiers, they hang free by 50 to 80; a second dip that cuts the lane's end wall: small forks get out*.
+
+### scissors
+*Ideal*: one grip at the rings, and no hand ever meets the points.
+- Single things, not piles. An open bay for the rings, thumb and finger beside them; the blades in a narrow lane 4 higher than the bay; the last 30 under a roof with a ridge (2 up for 3 across: prints without supports).
+- The front wall keeps the rings, so the points cannot come out by themselves: lift the rings, then pull. Straight up they stop at the roof. Check that a way out exists (angle, pull and height together), `check.py` only goes straight.
+- Before the roof the lane (28 to 46 wide) narrows like a funnel, 8 to 16 deep: nobody aims scissors.
+- Low: with 25.4 it ends right under the next drawer. A flat small pair deep beside a big one needs 12 more on each side; nail scissors get their own bin.
+- One pair must not need a big bin: 2 x 5 for a small, 3 x 6 for a big one*. Beside the blades: room for small things.
+- It is not a child lock. Say so.
 
 ### hexkeys
 *Ideal*: grab the one with the right number, and only it comes; an empty place says which one is missing.

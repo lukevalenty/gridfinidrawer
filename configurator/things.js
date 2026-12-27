@@ -8,10 +8,10 @@ const node = typeof module !== 'undefined' && module.exports, Bins = node ? requ
 const MOST = 24, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), find = (P, k) => { const i = P.findIndex(x => x[0] === k); return i < 0 ? undefined : P[i][1]; };      // MOST: squares of a drawer of your own; MANY: bins in one drawer
 // ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list. COMMON never grows: links of version 1 count KEYS from its end. An answer for all kinds goes to the end of each list in KEYS
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
-const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour', 'thread', 'sizes', 'sample', 'rise'], parts: ['nx', 'ny', 'round', 'ledge', 'pour', 'waves', 'sample', 'thread', 'sizes', 'rise', 'deep', 'whole'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
+const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour', 'thread', 'sizes', 'sample', 'rise'], parts: ['nx', 'ny', 'round', 'ledge', 'pour', 'waves', 'sample', 'thread', 'sizes', 'rise', 'deep', 'whole'], lanes: ['items', 'dip', 'lift', 'people', 'longest', 'handle', 'drawer'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high', 'items', 'outline'], wrenches: ['sizes', 'way', 'longest'],
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm', 'up', 'sleeve', 'close'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items', 'post', 'deep', 'bar', 'neck'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap', 'room', 'each', 'cap'],
-  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'] };
-const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace'];
+  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'], scissors: ['items'] };
+const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace', 'scissors'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
 const SIGNS = ['', 'spoon', 'fork', 'knife', 'scissors', 'wrench', 'screwdriver', 'hexkey', 'drill', 'socket', 'battery', 'jar', 'pen', 'card', 'tape', 'screw', 'nut', 'cable', 'brush', 'star', 'heart'];      // (the model's symbols, lib/bins_symbols.scad: only ever add at the end)
 const keysOf = kind => [...COMMON, ...KEYS[kind]];
@@ -24,8 +24,9 @@ function tidy(v, depth = 0) {
   if (Array.isArray(v) && depth < 4 && v.length <= 60) { const o = v.map(x => tidy(x, depth + 1)); return o.includes(undefined) ? undefined : o; }
   return undefined;
 }
-const LISTS = { part: 2, items: 24, sizes: 40, shapes: 30, labels: 64, xs: 12, ys: 12, join: 64 }, LONG = { lanes: 6, wrenches: 7, sizes: 3 };
+const LISTS = { part: 2, items: 24, sizes: 40, shapes: 30, labels: 64, xs: 12, ys: 12, join: 64 }, LONG = { lanes: 6, scissors: 6, wrenches: 7, sizes: 3 };
 const limits = {}; for (const [kind, K] of Object.entries(Bins.KINDS)) { limits[kind] = {}; for (const q of K.ask) if (q) limits[kind][q[0]] = typeof q[3] === 'object' ? Object.keys(q[3]) : [q[3], q[4]]; }
+delete limits.tools.shaft;      // (it had none before it was asked for: links that say more open as they did)
 function answers(kind, P) {
   if (!Array.isArray(P)) return null;
   const o = [];
@@ -39,12 +40,12 @@ function answers(kind, P) {
     else if (m) v = clamp(v, m[0], m[1]);
     if (k === 'labels' && !v.every(x => typeof x === 'string')) return null;
     if (k === 'part' && !(v.length === 0 || v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= MOST) && v[1] < v[0])) return null;
-    if (k === 'items' && !v.every(x => Array.isArray(x) && typeof x[0] === 'string' && x.slice(1).every(n => typeof n === 'number') && (kind === 'lanes' ? x.length === 6 && x[1] >= 1 && x[2] >= 10 && x[3] >= 3 && x[4] >= 1 : kind === 'knives' ? x.length === 5 && x[1] >= 60 && x[2] >= 10 && x[3] >= 5 && x[4] >= 4 : x.length >= 3 && x[1] >= 1 && x[2] >= 1))) return null;
+    if (k === 'items' && !v.every(x => Array.isArray(x) && typeof x[0] === 'string' && x.slice(1).every(n => typeof n === 'number') && (kind === 'lanes' || kind === 'scissors' ? x.length === 6 && x[1] >= 1 && x[2] >= 10 && x[3] >= 3 && x[4] >= 1 : kind === 'tools' ? x.length === 4 && x[1] >= 40 && x[2] >= 4 : kind === 'knives' ? x.length === 5 && x[1] >= 60 && x[2] >= 10 && x[3] >= 5 && x[4] >= 4 : x.length >= 3 && x[1] >= 1 && x[2] >= 1))) return null;
     if (k === 'sizes' && !v.every(x => typeof x === 'number' ? x >= 0.5 && x <= 60 : Array.isArray(x) && (kind === 'wrenches' ? x.length === 7 : kind === 'hexkeys' && (x.length === 2 || x.length === 4)) && typeof x[0] === 'string' && x.slice(1).every(n => typeof n === 'number' && n > 0))) return null;
     if (k === 'shapes' && !v.every(shape)) return null;
     o.push([k, v]);
   }
-  for (const [k, n] of [['items', 'lanes'], ['shapes', 'trace']]) if (kind === n) { const v = find(o, k); if (v && !v.length) return null; }
+  for (const [k, n] of [['items', 'lanes'], ['shapes', 'trace'], ['items', 'scissors']]) if (kind === n) { const v = find(o, k); if (v && !v.length) return null; }
   return o;
 }
 const num = (l, a, b) => l.slice(a, b).every(n => typeof n === 'number' && n > 0), text = v => v === undefined || typeof v === 'string';
