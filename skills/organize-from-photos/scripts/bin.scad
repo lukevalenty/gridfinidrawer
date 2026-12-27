@@ -6,7 +6,7 @@
 w = 1;                  // squares of 42 mm, left to right
 d = 1;                  // squares of 42 mm, front to back
 u = 4;                  // height in steps of 7 mm
-rim = false;            // a rim on top, so that another bin can stand on it (4.4 mm more). Bins are never stacked in a drawer, so nothing sets this
+rim = false;            // a rim on top, so that another bin can stand on it (4.4 mm more). The plan never uses it: bins are not stacked
 
 /* [Open bin] */
 nx = 1;                 // compartments, left to right

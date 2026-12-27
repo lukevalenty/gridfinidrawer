@@ -1,5 +1,7 @@
 # If something is missing
 
+**The short way in [SKILL.md](../SKILL.md) needs no tools at all:** a picture, an answer, a link written by hand.
+
 **No Node, but you can see pictures.** Do the same steps by hand:
 1. Ask for photos of small areas, 15 to 20 things each. Go through each photo in a fixed grid: top left, top middle ... bottom right. For each part write down every thing, with where it lies ("top left, beside the red box").
 2. Go through it a second time from the bottom right to the top left, looking only for what is not on the list. Count again.

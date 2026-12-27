@@ -55,17 +55,17 @@ If you print one of them, please [tell us how it went](#reporting-a-problem). Th
 
 ## Take a picture. Get it organized.
 
-Photograph all your things, and get a storage system planned around them: which cabinets, which drawer for what, and a bin made to measure for each thing, with room to grow. You get a link that opens the finished design in 3D, ready to change and print. (Experimental.)
+Send a picture of the drawer, shelf or corner that gets on your nerves, just as it is. You first get something that helps today, usually without printing. If printed bins would make it better, you get an offer: what, about how long, how much filament. Stop there, or go on place by place, up to a whole room with everything fitted. (Experimental.)
 
 You need an assistant that can see pictures and run Node, such as Claude Code. Tell it:
 
-> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and help me organize my things.
+> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and look at this picture. What can I do about it today?
 
-**Drawers you already have** work too: a kitchen, a desk, a tool chest. No tape measure needed: print a page, lay four cards into the corners, take a photo. Or type width, depth and free height in. The plan fills these drawers first. It adds a light printed grid that keeps the bins in place and takes no height, and trays for the space at the edge. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
+**Drawers you already have** work too: a kitchen, a desk, a tool chest. No tape measure needed: print a page, lay four cards into the corners, take a photo. Or type width, depth and free height in. The plan fills these drawers first. The bins stand on a non-slip mat, or on a light printed grid that takes no height, if you like. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
 
 The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: say its name, or its bed size.
 
-Many things at once? Spread them on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
+Want an exact list of everything first? Spread your things on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
 
 So far it has only been tried with computer-made pictures, and the bins are not test-printed. Check the numbered photos it shows you, measure the heights it asks for, and print the small test first.
 

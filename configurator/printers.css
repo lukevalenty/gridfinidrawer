@@ -21,7 +21,7 @@
 .pbrand{border-bottom:1px solid var(--rule)}
 .pbrand summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;cursor:pointer;list-style:none}
 .pbrand summary::-webkit-details-marker{display:none}
-.pbrand summary small{color:var(--mute);font-size:14px;margin:0 10px 0 auto;font-weight:400}
+.pbrand summary small{color:var(--mute);font-size:14px;margin:0 0 0 auto;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:400}.pbrand summary::after{width:16px;text-align:center;flex:none}
 .pbrand .pcards{padding-bottom:12px;margin-top:0}
 #pp-own{margin:18px 0 6px}
 .pform{display:grid;gap:12px}.pform h3,.pform p{margin:0}.pform fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}.pform legend{font-weight:600;margin-bottom:6px}
