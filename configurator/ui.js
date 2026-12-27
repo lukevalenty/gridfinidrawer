@@ -748,9 +748,9 @@ G.on.status = (kind, text) => {
 $('opendrawer').addEventListener('click', () => Stage.press());
 let down = null;
 const canvas = $('stage').querySelector('canvas');
-canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; });
+canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, e.timeStamp] : null; });
 canvas.addEventListener('pointerup', e => {
-  if (bench || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return;      // (the workspace: workspace.js)
+  if (bench || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || e.timeStamp - down[2] > 600) return;      // (the workspace: workspace.js)
   if (G.hooks.tap && G.hooks.tap(e)) return;
   const h = G.partAt(e.clientX, e.clientY); if (!h) return;
   if (V('only_bins')) { if (tab !== 'Colors') show('Bins', tab === 'Bins'); return; }

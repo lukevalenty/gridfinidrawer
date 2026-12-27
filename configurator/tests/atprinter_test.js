@@ -5,16 +5,15 @@
 //   The clock is the test's own (CLOCKS): the result does not depend on when it runs.
 //   CHROME=/path/to/chrome   SHOTS=folder: pictures of the page and of the codes   Needs Node 22 or later (WebSocket) and, for three.js, the internet. On a Mac with Xcode's tools the codes are read by the system too.
 'use strict';
-const { spawn, spawnSync } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), dir = path.join(__dirname, '..');
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0);
-const wait = ms => new Promise(r => setTimeout(r, ms)), J = JSON.stringify; let bad = 0; const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
+const { spawn, spawnSync } = require('child_process'), fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..'), chrome = require('./chrome.js'), { wait } = chrome;
+const J = JSON.stringify; let bad = 0; const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 const PARTS = ['walk', 'change', 'clock1', 'clock2', 'clock3'], part = process.argv[2];
 if (!part || process.argv.length > 3) {
-  const t0 = Date.now(), l = part ? process.argv.slice(2) : PARTS; let code = 0, open = l.length; server.close();
-  for (const p of l) { const c = spawn(process.execPath, [__filename, p], { stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => { out += d; }); c.on('close', x => { process.stdout.write(out); if (x) code = 1; if (!--open) { console.log(`${Math.round((Date.now() - t0) / 1000)} s`); process.exit(code); } }); }
+  const t0 = Date.now(), l = part ? process.argv.slice(2) : PARTS; let code = 0, open = l.length; const todo = [...l];
+  // (three at once; a part ends when this one does, however it ends)
+  const go = () => { const p = todo.shift(); if (!p) return; const c = spawn(process.execPath, [__filename, p], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }); let out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => { out += d; }); c.on('close', x => { process.stdout.write(out); if (x) code = 1; go(); if (!--open) { console.log(`${Math.round((Date.now() - t0) / 1000)} s`); process.exit(code); } }); }; for (let i = 0; i < 3; i++) go();
 } else {
+if (process.channel) { process.on('disconnect', () => process.exit(1)); process.channel.unref(); }
 // [when it starts, minutes until the phone opens the code, minutes until it is back, when somebody is there]: night, morning, midday, evening, weekday and weekend, over midnight, the day the clocks change
 const CLOCKS = [['2026-12-27T10:20', 1, 30, 'any'], ['2027-01-06T02:45', 0, 400, 'ends'], ['2027-01-05T07:50', 25, 300, 'ends'], ['2027-01-06T12:10', 3, 180, 'any'], ['2027-01-07T18:30', 40, 700, 'ends'], ['2027-01-08T23:52', 15, 30, 'any'], ['2027-01-09T09:00', 200, 90, 'ends'], ['2027-01-10T23:58', 5, 600, 'ends'], ['2027-03-13T22:30', 500, 60, 'any'], ['2027-01-11T16:55', 1500, 60, 'once']];
 const START = new Date(part === 'walk' ? '2027-01-05T10:20' : part === 'change' ? process.env.CLOCK || '2026-12-27T10:20' : '2027-01-05T08:00').getTime(), SHIFT = START - Date.now();
@@ -23,20 +22,16 @@ import AppKit
 let c = NSImage(contentsOfFile: CommandLine.arguments[1])!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
 let r = VNDetectBarcodesRequest(); r.symbologies = [.qr]; try VNImageRequestHandler(cgImage: c).perform([r]); print((r.results ?? []).compactMap { $0.payloadStringValue }.first ?? "")`;
 (async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + tmp, '--no-first-run', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' });
+  const web = await chrome.open({ dir, flags: ['--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] }), { errors, profile: tmp } = web;
   try {
-    let port; for (let i = 0; i < 120 && !port; i++) { await wait(250); try { port = fs.readFileSync(path.join(tmp, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (_) { /* not yet */ } } if (!port) throw new Error('Chrome did not start');
     // two devices: two names for this computer, so each has a store of its own
     async function device(name, host, w, h, touch) {
-      const page = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(), ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-      ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(`${name}: ${t}`); } };
-      const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(J({ id: n, method, params })); }), base = `http://${host}:${server.address().port}/`;
-      const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${name}: ${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
+      const { send, run, calm } = await web.page(name), base = web.url.replace('127.0.0.1', host);
       const until = async (what, s = 90) => { for (let i = 0; i < s * 4; i++) { if (await run(`!!(${what})`)) return true; await wait(250); } return false; }, size = (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: touch ? 2 : 1, mobile: touch });
       await send('Runtime.enable'); await send('Page.enable'); await size(w, h); await send('Emulation.setTouchEmulationEnabled', { enabled: touch }); if (touch) await send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
       // (a clock that can be put on: SHIFT, in ms)
       await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {} { const D = Date; window.SHIFT = " + SHIFT + "; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + window.SHIFT); } static now() { return D.now() + window.SHIFT; } }; }" + (touch ? " navigator.share = async o => { window.SHARED = o; };" : '') });
-      return { send, run, until, size, base, name, go: async u => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: base + u }); await wait(1200); }, front: () => send('Page.bringToFront'), settled: () => until("PrintRoom.on && PrintRoom.day && PrintRoom.day.final && !PrintPlan.kit.writing && StepPlan.state.S && StepPlan.state.S.made"),
+      return { send, run, until, size, base, name, go: async u => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: base + u }); if (!await until("location.protocol === 'http:' && document.readyState === 'complete' && window.AtPrinter && window.Workspace")) throw new Error(`${name}: the page did not load`); await calm(1200); }, front: () => send('Page.bringToFront'), settled: () => until("PrintRoom.on && PrintRoom.day && PrintRoom.day.final && !PrintPlan.kit.writing && StepPlan.state.S && StepPlan.state.S.made"),
         shot: async f => { const d = (await send('Page.captureScreenshot', { format: 'png' })).data, p = path.join(process.env.SHOTS || tmp, f + '.png'); fs.writeFileSync(p, Buffer.from(d, 'base64')); return p; } };
     }
     const PLAN = "JSON.stringify(PrintRoom.day.plates.map(p => [p.no, p.printer, p.state === 'started', p.parts.map(e => e.id + 'x' + e.qty).sort().join()]).sort((a, b) => a[0] - b[0]))", DONE = "JSON.stringify(Printed.now.plates.filter(x => PrintRoom.me.plates[x.id]).map(x => [(PrintRoom.me.plates[x.id] || {}).no, x.state]).sort((a, b) => a[0] - b[0]))";
@@ -141,6 +136,6 @@ let r = VNDetectBarcodesRequest(); r.symbologies = [.qr]; try VNImageRequestHand
     ok('every button has a name', !(await ph.run("[...document.querySelectorAll('#stand button')].filter(b => !(b.getAttribute('aria-label') || b.textContent).trim()).length")));
     }
     ok('no errors', !errors.length, errors.slice(0, 4).join('\n')); console.log(bad ? `${bad} BAD (${part})` : `the page at the printer, ${part}: all right${decode ? '' : ' (the codes were not read: no reader here)'}`); process.exitCode = bad ? 1 : 0;
-  } catch (e) { console.error(e); process.exitCode = 1; } finally { chrome.kill(); server.close(); await wait(400); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(); }
+  } catch (e) { console.error(e); process.exitCode = 1; } finally { await web.close(); process.exit(); }
 })();
 }

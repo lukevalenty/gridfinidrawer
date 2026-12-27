@@ -1,13 +1,13 @@
 // Settings in plain words (plain.js, rules.js, sets.js), the command line tool (tools/cabinet.js) and the guide for AI assistants (llms.txt).
 //   node configurator/tests/plain_test.js [N] [SEED]
 'use strict';
-const path = require('path'), fs = require('fs'), { execFileSync, spawnSync } = require('child_process'), at = f => path.join(__dirname, '..', f);
+const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process'), at = f => path.join(__dirname, '..', f);
 const T = require('../../tools/cabinet.js'), P = T.plain(), Rules = require('../rules.js'), Drawers = require('../drawers.js'), Design = require('../design.js'), Fit = require('../fit.js'), Paint = require('../paint.js'), Sets = require('../sets.js');
 const [N = 300, SEED = 1] = process.argv.slice(2).map(Number), defs = T.definitions(), D = Design(defs), J = JSON.stringify, bad = [], no = (...a) => bad.push(a.map(x => typeof x === 'string' ? x : J(x)).join(' ')); let n = 0;
 const is = (what, a, b) => { n++; if (J(a) !== J(b)) no(what, '\n    is    ', a, '\n    wanted', b); };
 
-// ---- the guide is up to date, and everything in it works as it is written there
-try { execFileSync('node', [at('agents.mjs'), '--check'], { stdio: 'pipe' }); } catch (e) { no(String(e.stderr || e).trim()); }
+// ---- everything in the guide works as it is written there
+// (that it is up to date: node agents.mjs --check, a test of its own in run.js)
 const guide = fs.readFileSync(at('llms.txt'), 'utf8'), links = guide.match(/https:\/\/\S+\/#\S+/g) || [], json = (guide.match(/^ {4}\{.*\}$/m) || [])[0].trim(), typed = (guide.match(/cabinet\.js check "([^"]+)"/) || [])[1], drawers = (guide.match(/^ {4}(drawers=.*)$/m) || [])[1];
 if (links.length < 5 || !json || !typed || !drawers) no('The guide has lost its examples.');
 for (const t of [...links, json, encodeURIComponent(json), typed, 'printer=H2S&width=5&depth=5&weight=light&' + drawers]) { n++; const a = T.check(t); if (!a.ok) no('Example in the guide:', t, a.changed, a.problems); }

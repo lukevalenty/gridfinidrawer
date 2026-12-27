@@ -1,5 +1,5 @@
 // The hands in the 3D picture (grips.js), each used as a person does it, with a mouse or a finger: what is pulled, what is tapped, and above all what must not happen by accident.
-// workspace_test.js runs these after its own. CASES=hands: only these.
+// workspace_test.js runs these after its own. its part hands runs only these.
 'use strict';
 module.exports = async ({ ok, run, load, key, send, wait, touch, phone }) => {
   const J = x => run(`JSON.stringify(${x})`), sel = async s => { await run(`Workspace.select({ id: Project.now.active, ...${JSON.stringify(s)} }, { force: true })`); await still(); }, says = () => run("(e => e.hidden ? '' : e.textContent)(document.getElementById('dsay'))"), undo = async () => { await run('gfd.undo()'); await still(); };

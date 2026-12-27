@@ -3,26 +3,19 @@
 //   CLOCK=2027-01-09T23:50: what time it is in the page. The clock is the test's own, so the result does not depend on when it runs
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open } = require('./chrome.js');
 const width = +process.argv[2] || 1440, height = +process.argv[3] || 900, phone = width < 701, dir = path.join(__dirname, '..');
 const SHIFT = new Date(process.env.CLOCK || '2027-01-05T10:20').getTime() - Date.now();
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0;
+let bad = 0;
 const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir });
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } } if (!page) throw new Error('Chrome did not start');
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(JSON.stringify({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
+    const { send, run, errors, calm: wait } = web.first;
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {} { const D = Date, SHIFT = " + SHIFT + "; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + SHIFT); } static now() { return D.now() + SHIFT; } }; }" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     const until = async (what, s = 60) => { for (let i = 0; i < s * 4; i++) { if (await run(`!!(${what})`)) return true; await wait(250); } return false; }, click = t => run(`(() => { const b = [...document.querySelectorAll('dialog[open] button, .rm-card button, .rm-top button, #rm-list button')].filter(b => b.offsetParent).find(b => b.textContent.trim() === ${JSON.stringify(t)} || ${JSON.stringify(t)} === 'Get all' && /^Get all/.test(b.textContent)); if (!b) return false; b.click(); return true; })()`);
-    const D = 'PrintRoom.day', settled = () => until(`PrintRoom.on && ${D} && ${D}.final && !PrintPlan.kit.writing && StepPlan.state.S && StepPlan.state.S.made`), url = `http://127.0.0.1:${server.address().port}/`;
+    const D = 'PrintRoom.day', settled = () => until(`PrintRoom.on && ${D} && ${D}.final && !PrintPlan.kit.writing && StepPlan.state.S && StepPlan.state.S.made`), url = web.url;
     const good = () => run(`(() => { const d = PrintRoom.day, S = StepPlan.state.S, bad = [], n = {}, on = {}; for (const p of d.plates) { if (p.state !== 'started' && !PrintSched.there(PrintRoom.me.when, p.start)) bad.push('nobody is there for ' + p.no); if (new Set(d.plates.map(x => x.no)).size !== d.count) bad.push('two plates with one number'); if (p.state !== 'started') for (const e of p.parts) on[e.id] = (on[e.id] || 0) + e.qty; if (p.items.some(i => !i.step)) bad.push('a part without a step on ' + p.no); }
       for (const s of S.open) for (const e of s.parts) n[e.id] = (n[e.id] || 0) + e.qty; if (JSON.stringify(Object.entries(n).sort()) !== JSON.stringify(Object.entries(on).sort())) bad.push('not the parts that are left'); for (const q of PrintPlan.kit.printers()) { const l = d.plates.filter(p => p.printer === q.id).sort((a, b) => a.start - b.start); if (l.some((p, i) => i && p.start < l[i - 1].end)) bad.push('two plates at once on ' + q.name); } return bad.join('; '); })()`);
 
@@ -78,5 +71,5 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     const design = await run("location.href.split('#')[0]"); await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: design + '#name=Kitchen&printer=H2C&own_drawer=8x10&bins=3*bin+2x3,2*bin+1x4,4*bin+1x1' }); ok('bins alone: the page opens', await until("window.Workspace && document.getElementById('statustext') && /^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent)", 60)); await click('Open my plan'); ok('it is bins alone', await until("gfd.value('only_bins')", 20)); await wait(1500); await run("UI.show('Print')"); ok('bins alone: the same view, with plates', await settled() && await run(`${D}.count > 0`)); ok('sound', !(await good()), await good()); ok('each bin has its place in the picture', await until('PrintRoom.spots && Object.values(PrintRoom.spots.items).flat().every(Boolean)', 40));
     ok('every button has a name', !(await run("[...document.querySelectorAll('#room button,#room input,#room select')].filter(b => b.offsetParent && !(b.getAttribute('aria-label') || b.textContent || (b.labels && b.labels.length)).toString().trim()).length")));
     ok('no errors', !errors.length, errors.slice(0, 4).join('\n')); console.log(bad ? `${bad} BAD` : `the print view at ${width} x ${height}: all right`); process.exitCode = bad ? 1 : 0;
-  } catch (e) { console.error(e); process.exitCode = 1; } finally { chrome.kill(); server.close(); await wait(400); fs.rmSync(profile, { recursive: true, force: true }); process.exit(); }
+  } catch (e) { console.error(e); process.exitCode = 1; } finally { await web.close(); process.exit(); }
 })();

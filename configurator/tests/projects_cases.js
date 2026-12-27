@@ -1,5 +1,5 @@
 // My projects: what earlier versions of this page have kept in a browser (old_stores.json, made by those versions themselves) is all there, unchanged, and nothing that is done here loses a project.
-// workspace_test.js runs these with the others; CASES=projects runs only these.
+// workspace_test.js runs these with the others; its part projects runs only these.
 'use strict';
 const fs = require('fs'), path = require('path'), OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'old_stores.json')));
 module.exports = async ({ ok, run, load, send, wait, phone, errors }) => {

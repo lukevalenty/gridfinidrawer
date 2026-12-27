@@ -3,7 +3,7 @@ A standard bin stands in every square, sunk onto the slopes of its pocket (0.3 u
 Bins that are part of the bottom: over the plate and in the room that bins take, nothing may stand that is not part of the bins,
 but for the roof over the front's hooks in a drawer of body and front: 4.6 over the underside, 4.35 deep (it was 7.8 and 6).
 """
-import json,os,re,struct,subprocess,sys,tempfile
+import hashlib,json,os,re,struct,subprocess,sys,tempfile
 from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); more=[a for a in sys.argv[1:] if a!='all']; MODEL=os.path.abspath(more[0] if more else HERE+'/../../model/gridfinidrawer.scad'); ALL='all' in sys.argv
 OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad'); T=tempfile.mkdtemp(prefix='gfd-binfit-')
@@ -22,7 +22,20 @@ in_drawer(k) {
   else difference() { intersection() { bt_body(); translate([2.2,2.2,bt_top()+0.02]) cube([gw-4.4,gd-4.4,99]); } for(v=[[0,0,-0.01],[0.06,0.06,0.06],[-0.06,-0.06,0.06],[0.06,-0.06,-0.06],[-0.06,0.06,-0.06]]) translate(v) bn_all_fixed("all"); }
 }
 '''
+# what came out before is kept (enginecache.js tidies up the folder): by all files of the model, the version of OpenSCAD and the drawer. FRESH=1: build all of it again
+KEPT=os.environ.get('ENGINE_CACHE') or os.path.join(tempfile.gettempdir(),'gfd-engine'); H=hashlib.sha256((lambda r:r.stdout+r.stderr)(subprocess.run([OPENSCAD,'--version'],capture_output=True)))
+for a,ds,fs in sorted(os.walk(os.path.dirname(MODEL))):
+    for f in sorted(fs):
+        p=os.path.join(a,f); H.update((os.path.relpath(p,os.path.dirname(MODEL))+'\0'+hashlib.sha256(open(p,'rb').read()).hexdigest()+'\n').encode())
+H.update((os.path.basename(MODEL)+SCAD).encode())
 def left(i,d):
+    k=H.copy(); k.update(json.dumps(d,sort_keys=True).encode()); k=k.hexdigest(); p=f'{KEPT}/{k[:2]}/{k}'
+    if not os.environ.get('FRESH') and os.path.exists(p): os.utime(p); return tuple(json.load(open(p)))
+    V,where=built(i,d)
+    if V is not None or 'too' in where or 'need' in where:      # (an answer, not a fault of the moment)
+        os.makedirs(os.path.dirname(p),exist_ok=True); w=f'{p}_{os.getpid()}_{i}'; json.dump([V,where],open(w,'w')); os.replace(w,p)
+    return V,where
+def built(i,d):
     f=f'{T}/{i}'; open(f+'.scad','w').write(f'include <{MODEL}>\n'+''.join(f'{k}={json.dumps(v)};\n' for k,v in d.items())+SCAD)
     for again in range(3):
         r=subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',f+'.stl',f+'.scad'],capture_output=True,text=True)
