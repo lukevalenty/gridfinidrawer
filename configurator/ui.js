@@ -68,7 +68,8 @@ $('designs').addEventListener('click', () => show(tab === 'Designs' ? before : '
 $('allsettings').addEventListener('click', () => show('All'));
 $('undo').addEventListener('click', G.undo); $('redo').addEventListener('click', G.redo);
 addEventListener('keydown', e => {
-  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '') || document.querySelector('dialog[open]')) return;
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '')) return; const box = document.querySelector('dialog[open]');
+  if (box) { if (box.id === 'picker') { e.preventDefault(); Colors.back(e.shiftKey); } return; }
   e.preventDefault(); if (e.shiftKey) G.redo(); else G.undo();
 });
 
@@ -488,8 +489,11 @@ function inkLabels(ks, w, c) {
   for (const k of ks) G.slot('piece', Paint.label(k), w, null);
   if (ks.length === G.drawers().length) { G.slot('piece', 'labels', w, null); G.slot('group', 'label', w, null); if (c && Paint.filament(G.state.paint, 'labels', w, G.state.bed) !== c) G.slot('group', 'label', w, c); } else for (const k of ks) if (c && labelOf(k, w) !== c) G.slot('piece', Paint.label(k), w, c);
 }
+// (all of them: the whole drawers, not only their fronts, and kept once)
+const WHOLE = { scope: 'group', k: 'drawer', what: 'body' };
 function give(n, v, ks, text) {
   const L = G.drawers(); let to = ks;
+  if (n === 'color' && ks.length === L.length) { Colors.give(WHOLE, v); return; }
   if (n === 'color') { for (const k of ks) { G.slot('piece', Paint.front(k), 'body', null); if (valueOf(n, L, k) !== v) G.slot('piece', Paint.front(k), 'body', v); } G.repaint(); G.save(); drawers(); }
   else if (n === 'label') { v.split(' ').forEach((c, i) => inkLabels(ks, i ? 'text' : 'body', c)); G.repaint(); G.save(); drawers(); }
   else if (n === 'slides') { const no = cannot(L.map((d, k) => ks.includes(k) ? Drawers.slid(d, v) : d)); if (no) { tell(no); return; } change(ks, d => Drawers.slid(d, v)); }
@@ -518,7 +522,7 @@ function offer(n, ks, v) {
 const looksOf = k => { const L = G.drawers(), d = L[k]; return { v: d.v, slides: d.slides, pull: d.type === 'bins' ? d.pull : '', lane: !!d.lane, color: valueOf('color', L, k), name: cap(called(L, k)) }; };
 function giveLooks(o, ks) {
   const L = G.drawers(), kept = ks.filter(k => !!L[k].lane !== o.lane), M = L.map((d, k) => { if (!ks.includes(k)) return d; let x = kept.includes(k) ? d : Drawers.resize(d, o.v); if (x.v !== Drawers.SLIM) x = Drawers.slid(x, o.slides); return o.pull && x.type === 'bins' ? { ...x, pull: o.pull } : x; }), no = cannot(M); if (no) { tell(no); return false; }
-  resized(M, ks, N => redo(N, N.map((_, j) => j), alone(ks))); const now = mine(G.drawers()); for (const k of now.length === ks.length ? now : ks) G.slot('piece', Paint.front(k), 'body', o.color); G.repaint(); G.save(); drawers();
+  G.within('looks'); resized(M, ks, N => redo(N, N.map((_, j) => j), alone(ks))); const now = mine(G.drawers()); for (const k of now.length === ks.length ? now : ks) Colors.put('piece', Paint.front(k), 'body', o.color); G.repaint(); G.save(); G.within(null); drawers();
   tell(`${ks.length > 1 ? `${ks.length} drawers have` : `${cap(called(L, ks[0]))} has`} the settings of ${o.name} now.${kept.length ? ' The height stays: they hold different things.' : ''}`, true); return true;
 }
 const setSlides = v => { const L = G.drawers(), l = mine(L), ks = l.filter(k => L[k].v !== Drawers.SLIM), M = L.map((d, k) => ks.includes(k) ? Drawers.slid(d, v) : d), no = cannot(M); if (no) tell(no); else { change(ks, d => Drawers.slid(d, v)); offer('slides', ks, v); } };
@@ -617,13 +621,13 @@ function handy(name, ks, most) {
   const seen = new Set(), l = []; for (const f of [...used, ...HANDY.map(c => Filaments.get(Filaments.other(G.state.bed) ? Filaments.start(c, G.state.bed) : c))]) if (f && !seen.has(f.code) && l.length < most) { seen.add(f.code); l.push(f); } rowsOf[name] = { of, l }; return l;
 }
 function front() {
-  const L = G.drawers(), ks = mine(L), now = new Set(ks.map(k => Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed))), code = now.size === 1 ? [...now][0] : '', each = ks.map(k => ({ scope: 'piece', k: Paint.front(k), what: 'body', name: 'Drawer front' })), f = code && Filaments.get(code); if (!each.length) return;
-  dots($('frontdots'), handy('front', ks, 4), code || (alone1() ? '' : shared(L).color.value), c => { for (const x of each) G.slot('piece', x.k, 'body', c); G.repaint(); G.save(); front(); offer('color', ks, c); }, () => Colors.pick({ ...each[0], name: ks.length > 1 ? 'Drawer fronts' : `Front of ${called(L, ks[0])}`, each })); odd1($('frontsay'), 'color', L, ks, f ? f.name : 'Mixed');
+  const L = G.drawers(), ks = mine(L), now = new Set(ks.map(k => Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed))), code = now.size === 1 ? [...now][0] : '', each = ks.map(k => ({ scope: 'piece', k: Paint.front(k), what: 'body', name: 'Drawer front' })), f = code && Filaments.get(code), all = ks.length === L.length; if (!each.length) return;
+  dots($('frontdots'), handy('front', ks, 4), code || (alone1() ? '' : shared(L).color.value), c => { if (all) { Colors.give(WHOLE, c); return; } for (const x of each) Colors.put('piece', x.k, 'body', c); G.repaint(); G.save(); front(); offer('color', ks, c); }, () => Colors.pick(all ? { ...WHOLE, id: 'frontdots', name: 'Drawers' } : { ...each[0], id: 'frontdots', name: ks.length > 1 ? 'Drawer fronts' : `Front of ${called(L, ks[0])}`, each })); odd1($('frontsay'), 'color', L, ks, f ? f.name : 'Mixed');
   // the label, and the words on it
   const on = !!V('label_holder'), words = on && V('label_style') === 'raised'; $('row-label').hidden = !on; $('row-words').hidden = !words; $('dmoreodd').hidden = !on || !oddLabel(); if (!on) return;
   for (const [w, id, say] of [['body', 'labeldots', 'labelsay'], ['text', 'worddots', 'wordsay']]) {
-    const now = new Set(ks.map(k => labelOf(k, w))), c = now.size === 1 ? [...now][0] : '', put = c => { inkLabels(ks, w, c); G.repaint(); G.save(); front(); if (w === 'text' && c && labelOf(ks[0], w) !== c) tell(`${Filaments.get(c).name} would hardly show on this label. The words are ${Filaments.get(labelOf(ks[0], w)).name}.`, true); else if (c) offer('label', ks, valueOf('label', L, ks[0])); };
-    dots($(id), handy(w, ks, 3), c, put, () => Colors.pick({ scope: 'piece', k: Paint.label(ks[0]), what: w, set: put, name: ks.length > 1 ? 'Drawer labels' : `Label of ${called(L, ks[0])}`}));
+    const now = new Set(ks.map(k => labelOf(k, w))), c = now.size === 1 ? [...now][0] : '', put = c => { inkLabels(ks, w, c); G.repaint(); G.save(); front(); if (w === 'text' && c && labelOf(ks[0], w) !== c) tell(`${Filaments.get(c).name} would hardly show on this label. The words are ${Filaments.get(labelOf(ks[0], w)).name}.`, true); else if (c && all && ks.length > 1) tell(`${w === 'text' ? 'The words on all labels' : 'All labels'} are ${Filaments.get(c).name} now.`, true); else if (c) offer('label', ks, valueOf('label', L, ks[0])); };
+    dots($(id), handy(w, ks, 3), c, put, () => Colors.pick({ scope: 'piece', k: Paint.label(ks[0]), what: w, id, set: put, each: ks.map(k => ({ k: Paint.label(k) })), name: all && ks.length > 1 ? w === 'text' ? 'Words on all labels' : 'All labels' : ks.length > 1 ? 'Drawer labels' : `Label of ${called(L, ks[0])}`}));
     const t = c ? Filaments.get(c).name : 'Mixed'; if (w === 'body') odd1($(say), 'label', L, ks, t); else $(say).textContent = t;
   }
 }

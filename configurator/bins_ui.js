@@ -185,6 +185,12 @@ function inks(id, fixed, one) {
   const line = (t, c) => { const r = make('div', 'bb-ink'); r.append(make('span', '', t), Colors.button({ ...c, what: 'text', k: 'bins' })); return r; };
   return [line('On all bins', { id: id + 'all', scope: 'group', name: 'Words on all bins', on, then: one || show }), ...(one && !fixed ? [line('Only on this bin', { id: id + 'one', scope: 'bin', name: 'Words on this bin', get: () => E.P.ink, set: v => { if (v) E.P.ink = v; else delete E.P.ink; }, then: one })] : [])];
 }
+// the words on all bins get one color: also those of the bins that had their own
+function sameInk() {
+  if (E) delete E.P.ink; const has = l => l.some(q => T.find(q[6], 'ink')), off = l => has(l) ? l.map(q => { const o = q.slice(); o[6] = q[6].filter(x => x[0] !== 'ink'); return T.bin(o); }) : l;
+  if (only()) { const l = V('own_drawer_things'); if (has(l)) G.setMany({ own_drawer_things: off(l) }); return has(l); }
+  const L = G.drawers(), any = L.some(d => has(d.things)); if (any) G.setMany(G.settingsFor(L.map(d => ({ ...d, things: off(d.things) })))); return any;
+}
 const seg = (id, list, press) => { for (const [v, n] of list) { const b = button('', n, () => press(v)); b.dataset.v = v; $(id).append(b); } };
 const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
 seg('binstyle', STYLES, v => G.setMany({ bin_label_style: v })); seg('bbstyle', STYLES, v => { G.setMany({ bin_label_style: v }); update(); });
@@ -706,5 +712,5 @@ function together(k, is) {
 const far = (k = V('num_drawers') - 1) => { const d = !only() && G.drawers()[k]; return d ? Math.ceil(Render.U.opens(G.paramValues(), d)) : 0; };
 // for a bin that is pulled in the 3D picture (grips.js), as in the plan. plan: the list with bin i (or all of is) at x, y, or null; take: that list for the drawer
 const planned = (k, i, is, x, y) => { const l = listOf(k), dr = room(k); return is && is.length > 1 ? shift(l, is, x - l[i][1], y - l[i][2], dr) : T.put(l, i, x, y, dr.W, dr.D); };
-const api = window.BinsUI = { plan: planned, add(k, to) { want = Array.isArray(to) ? to : null; open(k, -1); }, take(k, l, i, is) { at = k; was = UI.picked; sel = i; also = is && is.length > 1 ? is.slice() : []; keep(k, l); }, seen: null, ask: ask1, home: atHome, choose(k, i, is) { at = k; was = UI.picked; sel = i; also = is ? is.slice() : []; show(); }, get sel() { return sel; }, get also() { return some().slice(); }, word, heightRow, several(k, i) { at = k; was = UI.picked; sel = i; also = []; several = true; show(); }, tools: { remove, ...Object.fromEntries(['Turn', 'Copy'].map(n => [n.toLowerCase(), () => TOOLS.find(x => x[0] === n)[2]()])) }, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
+const api = window.BinsUI = { plan: planned, sameInk, add(k, to) { want = Array.isArray(to) ? to : null; open(k, -1); }, take(k, l, i, is) { at = k; was = UI.picked; sel = i; also = is && is.length > 1 ? is.slice() : []; keep(k, l); }, seen: null, ask: ask1, home: atHome, choose(k, i, is) { at = k; was = UI.picked; sel = i; also = is ? is.slice() : []; show(); }, get sel() { return sel; }, get also() { return some().slice(); }, word, heightRow, several(k, i) { at = k; was = UI.picked; sel = i; also = []; several = true; show(); }, tools: { remove, ...Object.fromEntries(['Turn', 'Copy'].map(n => [n.toLowerCase(), () => TOOLS.find(x => x[0] === n)[2]()])) }, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
 }

@@ -53,6 +53,38 @@ function swatch(c) {
   shown.push({ b, c });
   return b;
 }
+// ---- a filament for all of a kind is for ALL of them. The ones that had their own take it too: whoever says "drawers: red" sees red drawers (they used to keep theirs, without a word)
+// The words on labels and bins have a color of their own beside the one for all part names
+const APART = ['label', 'bins'], under = (scope, k, what) => p => scope === 'piece' ? p.of === k : k === 'all' ? what === 'use' || !APART.includes(p.g) : p.g === k, had = (p, what) => ((G.state.paint.piece || {})[p.k] || {})[what];
+// one choice. The color that a part has anyway is not kept: Undo would take back something nobody can see
+function put(scope, k, what, v) { G.slot(scope, k, what, null); if (v && !(what === 'body' && !(scope === 'group' && Paint.group(k).like) && (scope === 'piece' ? Paint.filament : Paint.groupFilament)(G.state.paint, k, what, bed()) === v)) G.slot(scope, k, what, v); }
+function whole(c, v) {
+  const [scope, k, what] = slotOf(c), P = G.state.paint; let n = 0;
+  for (const p of Paint.PIECES.filter(under(scope, k, what))) if (had(p, what)) { if (had(p, what) !== v) n++; G.slot('piece', p.k, what, null); }
+  if (k === 'all') for (const g of Paint.GROUPS) if ((what === 'use' || !APART.includes(g.k)) && (P[what] || {})[g.k]) { if (P[what][g.k] !== v) n++; G.slot('group', g.k, what, null); }
+  put(scope, k, what, v); if (k === 'bins' && what === 'text' && BinsUI.sameInk()) n++;
+  return n;
+}
+// the pieces in the picture that a choice is for
+function covers(c) {
+  if (c.each) return c.each.map(x => x.k); if (c.get) return []; const seen = G.shownPieces(), [scope, k, what] = slotOf(c), kids = p => seen.has(p.k + '_0');
+  const l = Paint.PIECES.filter(p => seen.has(p.k) && seen.get(p.k)[what] && !kids(p) && under(scope, k, what)(p)).map(p => p.k); return l.length || scope !== 'piece' ? l : [k];
+}
+// more than one filament where one choice is for all: [codes], else null. (Text that is black here and white there because of what it is on counts as one)
+function mixed(c) {
+  const l = covers(c); if (l.length < 2) return null; const [, k, what] = slotOf(c); if (!l.some(x => had(Paint.piece(x), what) || k === 'all' && ((G.state.paint[what] || {})[Paint.piece(x).g]))) return null;
+  const s = [...new Set(l.map(x => Paint.filament(G.state.paint, x, what, bed())))]; return s.length > 1 ? s : null;
+}
+// what a choice is for, at the beginning of a sentence. n: how many had another color
+function scopeOf(c, n = 1) {
+  const [scope, k, what] = slotOf(c), D = G.value('num_drawers'), ON = { cabinet: 'the cabinet', drawer: 'all drawers', slider: 'all sliders', lock_bar: 'the lock' };
+  if (k === 'drawer' && what === 'body') return D > 1 ? `All ${D} drawers are` : n ? 'The whole drawer is' : ''; if (k === 'label') return D < 2 ? '' : what === 'text' ? 'The words on all labels are' : 'All labels are'; if (!n) return '';
+  if (k === 'all') return what === 'use' ? 'All symbols are' : 'All part names are'; if (k === 'bins') return what === 'text' ? 'The words on all bins are' : 'All bins are'; if (k === 'drawer_face') return what === 'body' ? 'All drawer fronts are' : 'The part names on all fronts are';
+  if (scope === 'piece') return ''; return what === 'body' ? k === 'slider' ? 'All sliders are' : k === 'cabinet' ? 'The whole cabinet is' : '' : `The ${what === 'use' ? 'symbols' : 'part names'} on ${ON[k] || Paint.group(k).name.toLowerCase()} are`;
+}
+const said = (c, n) => { const s = scopeOf(c, n); return s && `${s} ${Filaments.get(now(c)).name} now.`; };
+// for other places of the page: one filament for all of a kind, with the words for it and Undo beside them
+function give(c, v) { const n = whole(c, v); after(); const t = said(c, n); if (t) UI.tell(t, true); }
 function row(scope, k, name, text, body = true) {
   const r = make('div', 'crow'), h = make('span', '', name), cell = x => { const s = make('span'); s.setAttribute('role', 'cell'); s.append(x); return s; };
   r.setAttribute('role', 'row'); r.id = `r-${scope}-${k}`; h.setAttribute('role', 'rowheader');
@@ -95,9 +127,9 @@ function build() {
 }
 function sync() {
   for (const { b, c } of shown) {
-    const f = Filaments.get(now(c));
-    if (b.dataset.code !== f.code) { b.dataset.code = f.code; b.replaceChildren(dot(f), make('span', '', f.name)); }
-    b.setAttribute('aria-label', `${c.name}, ${{ text: word(c), use: 'symbols', body: 'part' }[c.what]}: ${f.label}. Change`);
+    const f = Filaments.get(now(c)), m = mixed(c), code = m ? m.join() : f.code, F = m && m.map(x => Filaments.get(x));
+    if (b.dataset.code !== code) { b.dataset.code = code; if (m) { const d = make('span', 'dots'); d.append(...F.slice(0, 3).map(dot)); b.replaceChildren(d, make('span', '', F.length > 3 ? `${F.length} colors` : 'Mixed')); } else b.replaceChildren(dot(f), make('span', '', f.name)); }
+    b.setAttribute('aria-label', `${c.name}, ${{ text: word(c), use: 'symbols', body: 'part' }[c.what]}: ${m ? list(F.map(x => x.label)) : f.label}. Change`);
   }
   for (const b of $('themes').children) b.sync();
   // a text color that was picked but cannot be used somewhere
@@ -146,7 +178,12 @@ function allowed(c) {
 }
 const typesOf = (m, ok) => (m === 'bambu' && !Filaments.other(bed()) ? Filaments.typesFor(bed(), cur.k === 'feet') : linesOf(m)).filter(ok);
 const everywhere = ok => [...new Set([Filaments.home(bed()), 'bambu', ...MAKERS.map(m => m[0])])].flatMap(m => typesOf(m, ok));
+let start = '', told = '', undone = false;       // the design when the picker opened, what to say when it closes, and whether its Undo was used
+const changed = () => G.stamp !== start;
+// Undo while the picker is open: everything that was tried in it. again: Redo
+function back(again) { if (again ? !undone || !G.canRedo : !changed()) return; undone = !again; told = ''; if (again) G.redo(); else G.undo(); if ($('picker').open) fill(); }
 function pick(c) {
+  if (!$('picker').open) { G.within('colors'); start = G.stamp; told = ''; undone = false; }
   cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; opener = c.id || `c-${c.scope}-${c.k}-${c.what}`;
   $('pk-more').open = false; $('pk-another').open = false;
   fill();
@@ -159,7 +196,7 @@ function typical(v) {
   const T = maker === 'all' ? everywhere(ok) : typesOf(maker, ok); return in1(T.filter(t => t.id === type)) || T.map(t => in1([t])).find(Boolean);
 }
 // (each: several drawer fronts at once, workspace.js)
-const keep = v => { if (cur.set) cur.set(v); else { for (const c of cur.each || [cur]) G.slot(...slotOf(c), v); after(); } if (cur.then) cur.then(); if ($('picker').open) fill(); };
+const keep = v => { told = ''; undone = false; if (cur.set) cur.set(v); else { const c = cur; if (c.each) for (const x of c.each) put(...slotOf(x), v); else { const n = whole(c, v); told = said(c, n); } after(); } if (cur.then) cur.then(); if ($('picker').open) fill(); };
 function take(code) { MyPrinters.spool(code); keep(code); }
 function fill() {
   const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c)), ok = allowed(c), q = $('pk-q').value.trim();
@@ -167,8 +204,9 @@ function fill() {
   const types = maker === 'all' ? [] : typesOf(maker, ok);
   if (types.length && !types.some(t => t.id === type)) type = types[0].id;
   const T = Filaments.type(type), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.v : '';
-  $('pk-title').textContent = text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
-  $('pk-now').replaceChildren('Now: ', make('b', '', f.label));
+  const M = mixed(c), S = c.each && !c.set ? '' : scopeOf(c); $('pk-undo').disabled = !changed();
+  $('pk-title').textContent = c.k === 'drawer' && c.scope === 'group' && !text && G.value('num_drawers') > 1 ? `All ${G.value('num_drawers')} drawers` : text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
+  $('pk-now').replaceChildren('Now: ', ...(M ? [make('b', '', M.length > 3 ? `${M.length} colors` : list(M.map(x => Filaments.get(x).name))), S ? `. ${/^All|all/.test(S) ? 'Your choice is for all of them.' : 'Your choice is for all of it.'}` : ''] : [make('b', '', f.label)]));
   $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
   $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
   $('pk-hues').replaceChildren(...[['', 'All'], ...HUES].map(([v, hex]) => { const b = button(v ? '' : 'all', v ? undefined : 'All'); if (v) { b.append(dot({ hex, alpha: 1, finish: 'basic' })); b.title = v; b.setAttribute('aria-label', v); } b.dataset.v = 'hue-' + v; b.setAttribute('aria-pressed', String(hue === v)); b.addEventListener('click', () => { hue = v; $('pk-q').value = ''; const x = v && v !== hueOf(Filaments.get(now(cur)).hex) && typical(v); if (x) take(x.code); else fill(); }); return b; }));
@@ -205,11 +243,17 @@ $('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) { c
 $('pk-form').addEventListener('submit', e => { e.preventDefault(); const code = Filaments.mine($('pk-mat').value, $('pk-hex').value, $('pk-name').value); take(code); $('pk-another').open = false; $('picker').querySelector('.dbody').scrollTop = 0; });
 $('pk-default').addEventListener('click', () => { keep(null); $('pk-done').focus(); });
 $('pk-done').addEventListener('click', () => $('picker').close());
-$('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });
-$('picker').addEventListener('close', () => { const b = $(opener); if (b) b.focus(); });
+$('pk-undo').addEventListener('click', () => back());
+// (the page beside the picker looks as if it could be used: Undo and Redo up there do what they say, and leave the picker open while there is something of its own to take back)
+$('picker').addEventListener('click', e => {
+  if (e.target !== $('picker')) return; const on = id => { const r = $(id).getBoundingClientRect(); return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+  if (on('undo')) { if (changed()) { back(); return; } $('picker').close(); G.undo(); return; } if (on('redo')) { if (undone) { back(true); return; } $('picker').close(); G.redo(); return; }
+  $('picker').close();
+});
+$('picker').addEventListener('close', () => { G.within(null); if (told && changed()) UI.tell(told, true); told = ''; const b = $(opener); if (b) (b.matches('button') ? b : b.querySelector('.quickmore') || b).focus(); });
 function after() { G.repaint(); G.save(); }
 
 // a button that shows a filament and opens the picker, for other places of the page. c: { id, scope, k, what, name } or { id, k, what, name, get, set }
 function button2(c) { const f = Filaments.get(now(c)), b = button('sw'); b.id = c.id; b.append(dot(f), make('span', '', f.name)); b.setAttribute('aria-label', `${c.name}: ${f.label}. Change`); b.addEventListener('click', () => pick(c)); return b; }
-window.Colors = { build, sync, shop, button: button2, pick, now, dot };
+window.Colors = { give, put, back, build, sync, shop, button: button2, pick, now, dot };
 }
