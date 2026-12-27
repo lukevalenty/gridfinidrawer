@@ -411,7 +411,7 @@ function withSliders(L, ks) { if (!cannot(L) || !ks.some(k => L[k].low && L[k].s
 // why there is no lower one with this bottom, and what there is
 function lowestWhy(d, low) {
   if (d.low) return `2 units is the lowest drawer${d.bottom === 'gridfinity' ? ' for bins' : ' with this bottom'}.`; if (d.type === 'thin') return 'A thin drawer cannot be any lower.';
-  return `With bins that are part of the bottom, ${Drawers.least(d, low)} is the lowest. With loose bins a drawer can be 3 or 2 units high.`;
+  return `With bins that are part of the bottom, ${low} is the lowest. With loose bins a drawer can be 3 or 2 units high.`;
 }
 function drawers() {
   const L = G.drawers(), n = L.length, low = G.lowest(), hold = V('label_holder') && V('label_style') !== 'blank';
