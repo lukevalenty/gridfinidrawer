@@ -184,22 +184,24 @@ function begin(p) { record(p, 'started'); say(`Plate ${p.no} is printing on ${pr
 const sumOf = q => K.hash( q.parts.map(e => `${e.id}x${e.qty}`).sort().join()).slice(0, 7), like = (a, q) => !!a && a.no === q.no && (a.sum || sumOf(a)) === (q.sum || sumOf(q)), recOf = q => Printed.now.plates.find(x => q.no ? like(me.plates[x.id], q) : !me.plates[x.id] && x.title === q.title && Math.abs((x.started || x.ended || 0) - q.t) < 6e4);
 function enter(q, parts, was) {      // one plate into the record
   const id = Printed.put([{ key: was ? was.uid : '', step: '', title: q.title || '', printer: q.printer, state: q.run ? 'started' : 'printed', ...(q.run ? { started: q.t } : { ended: q.t }), parts }])[0]; if (q.bad && q.bad.length) Printed.fail(id, q.bad, q.t);
-  if (q.no) me.plates[id] = { no: q.no, title: q.title, bed: q.bed, parts: q.kept || q.parts, items: [], fils: [], codes: [], grams: {}, minutes: 60, for: [], ...(was ? snap(was) : {}), sum: q.sum || sumOf(q) }; for (const [k, v] of Object.entries(me.pins)) if (q.no && v.plate && v.plate.no === q.no) delete me.pins[k];
+  if (q.no) me.plates[id] = { ...(q.came ? { came: (Printed.now.plates.find(x => x.id === id) || {}).state } : {}), no: q.no, title: q.title, bed: q.bed, parts: q.kept || q.parts, items: [], fils: [], codes: [], grams: {}, minutes: 60, for: [], ...(was ? snap(was) : {}), sum: q.sum || sumOf(q) }; for (const [k, v] of Object.entries(me.pins)) if (q.no && v.plate && v.plate.no === q.no) delete me.pins[k];
 }
 function takeOver({ plates, done: l }) {
   const names = StepPlan.kit.parts(), named = q => ({ ...q, parts: q.parts.map(e => ({ ...e, name: (names.get(e.id) || {}).name || '' })) });
-  for (const q of l.map(named)) { const old = recOf(q); if (old) { if (old.state === 'started' && !q.run) Printed.done(old.id, q.t); continue; } enter(q, Printed.share(q.parts, Printed.check(StepPlan.needs()).rows.map(r => ({ ...r }))), null); }
+  for (const q of l.map(named)) { const old = recOf(q); if (old) { if (old.state === 'started' && !q.run) { Printed.done(old.id, q.t); if (me.plates[old.id]) me.plates[old.id].came = 'printed'; } continue; } enter({ ...q, came: true }, Printed.share(q.parts, Printed.check(StepPlan.needs()).rows.map(r => ({ ...r }))), null); }
   const open = plates.map(named).filter(p => !recOf(p)).sort((a, b) => a.start - b.start); me.pins = {}; day = null; PrintDay.seed(open.map(p => ({ ...p, id: `h${p.no}` })));
   for (const p of open) me.pins[`h${p.no}`] = { pr: p.printer, at: p.start, n: 0, file: true, plate: { no: p.no, bed: p.bed, parts: p.parts, items: [], tower: null } }; keep(); again(); refresh();
 }
 // the way back, on the device where the project lives. Its plan stays; only what is new in the record is taken. The design may be another one since then: what is still the same part for the same drawer counts, and the rest is named.
+// (Two cabinets can need the very same part, and the two devices can have given the first one to different cabinets: if its place is taken, it counts for the other.)
 // Each good part comes with its place: { id, qty, cab, drawer, name, where }. Returns { n: how many plates were new, rest: [{ name, qty, where, no }] }
-function takeBack(l) {
+// there: on the phone, from its own older copy of the project (then the numbers are those of the computer, and stay)
+function takeBack(l, there) {
   let n = 0; const rest = []; for (const q of l) {
     const old = recOf(q); if (old) { if (old.state === 'started' && !q.run) { Printed.done(old.id, q.t); if (q.bad.length) Printed.fail(old.id, q.bad, q.t); n++; } continue; }
     const rows = Printed.check(StepPlan.needs()).rows.map(r => ({ ...r })), out = []; let gone = false;
-    for (const e of q.places) { let k = e.qty; const same = rows.filter(r => r.id === e.id && r.cab === e.cab && r.drawer === e.drawer); for (const r of same) { const m = Math.min(k, r.left); if (m > 0) { r.left -= m; k -= m; out.push(...Printed.share([{ id: e.id, qty: m }], [{ ...r, left: m }])); } } if (!same.length) { gone = true; rest.push({ name: e.name, qty: e.qty, where: e.where, no: q.no }); } }
-    if (gone && q.no) { me.used = { ...me.used, [projectKey()]: [...new Set([...((me.used || {})[projectKey()] || []), q.no])] }; for (const [k, v] of Object.entries(me.pins)) if (v.plate && v.plate.no === q.no) delete me.pins[k]; }      // (it was printed under this number: no other plate gets it)
+    for (const e of q.places) { let k = e.qty; const same = rows.filter(r => r.id === e.id && r.cab === e.cab && r.drawer === e.drawer); for (const r of [...same, ...(same.length ? rows.filter(r => r.id === e.id && !same.includes(r)) : [])]) { const m = Math.min(k, r.left); if (m > 0) { r.left -= m; k -= m; out.push(...Printed.share([{ id: e.id, qty: m }], [{ ...r, left: m }])); } } if (!same.length) { gone = true; rest.push({ name: e.name, qty: e.qty, where: e.where, no: q.no }); } }
+    if (gone && q.no && !there) { me.used = { ...me.used, [projectKey()]: [...new Set([...((me.used || {})[projectKey()] || []), q.no])] }; for (const [k, v] of Object.entries(me.pins)) if (v.plate && v.plate.no === q.no) delete me.pins[k]; }      // (it was printed under this number: no other plate gets it)
     if (!out.length) continue; const was = !gone && day && day.plates.find(p => like(p, q)); enter({ ...q, bad: [], sum: q.sum || sumOf(q), ...(gone ? { kept: out.map(e => ({ id: e.id, qty: e.qty, name: e.name })) } : {}) }, out, was || null); n++;
   }
   keep(); again(); refresh(); return { n, rest };
