@@ -15,8 +15,8 @@ const KINDS = {
     sets: { 'Cutlery': { items: [['fork|Forks', 6, 205, 28, 18, 5], ['knife|Knives', 6, 230, 22, 10, 4], ['spoon|Spoons', 6, 210, 45, 22, 5]] }, 'Cutlery, five lanes': { items: [['fork|Forks', 6, 205, 28, 18, 5], ['knife|Knives', 6, 230, 22, 10, 4], ['spoon|Spoons', 6, 210, 45, 22, 5], ['fork|Cake', 6, 152, 24, 16, 4], ['spoon|Tea', 6, 150, 33, 18, 5]] },
       'Cooking tools': { items: [['Spatulas', 2, 310, 60, 25, 10], ['Tongs', 1, 275, 40, 32, 0], ['Peelers', 2, 185, 32, 25, 12]] }, 'Scissors': { items: [['scissors|Big', 1, 220, 95, 17, 0], ['Small', 2, 155, 58, 11, 10]], lift: 0 } } },
   tools: { name: 'Screwdrivers and pliers', for: 'Every tool in a place of its own size', symbol: 'screwdriver', list: ['items', ['Name', 'Whole length', 'Thickness of the handle', 'Length of the handle, or width of the pliers']], ask: [['way', 'What are they?', '', { round: 'Screwdrivers', flat: 'Pliers', edge: 'Pliers, on edge: narrower, but high' }], COUNT(16), ['handle', 'How thick is the thickest handle?', 'mm', 6, 60, 1], ['length', 'How long is the longest?', 'mm', 60, 320, 5], ['shortest', 'How long is the shortest?', 'mm', 60, 320, 5], null, ['shaft', 'How thick is the thin end?', 'mm', 2, 20, 0.5], ['high', 'How wide are the pliers?', 'mm', 20, 100, 1], ['outline', 'The outline of each tool on the floor, in the color of the words', '', 0, 1, 1]],
-    sets: { 'Screwdrivers': { items: [['PH2', 218, 36, 0], ['PH1', 191, 30, 0], ['6.5', 218, 36, 0], ['4', 211, 30, 0], ['2.5', 179, 23, 0]] }, 'Screwdrivers with long blades': { items: [['PH2', 218, 36, 0], ['5.5', 243, 36, 0], ['6.5', 268, 36, 0], ['PH1', 191, 30, 0], ['2.5', 179, 23, 0], ['4', 211, 30, 0]] },
-      'Small screwdrivers': { items: [['3', 150, 18, 0], ['2.5', 150, 18, 0], ['2', 140, 18, 0], ['1.5', 134, 9, 0], ['PH0', 150, 18, 0], ['PH00', 134, 9, 0]] },
+    sets: { 'Screwdrivers': { items: [['PH2', 207, 36, 0], ['PH1', 181, 30, 0], ['Slot 6.5', 257, 36, 0], ['Slot 4', 201, 30, 0], ['Slot 2.5', 169, 23, 0]] }, 'Screwdrivers with long blades': { items: [['PH2', 207, 36, 0], ['Slot 5.5', 232, 36, 0], ['Slot 6.5', 257, 36, 0], ['PH1', 181, 30, 0], ['Slot 2.5', 169, 23, 0], ['Slot 4', 201, 30, 0]] },
+      'Small screwdrivers': { items: [['Slot 3', 150, 18, 0], ['Slot 2.5', 150, 18, 0], ['Slot 2', 140, 18, 0], ['Slot 1.5', 134, 9, 0], ['PH0', 150, 18, 0], ['PH00', 134, 9, 0]] },
       'Pliers': { items: [['Flat', 180, 22, 53], ['Long', 200, 19, 56], ['Cutters', 160, 28, 54], ['Pump', 180, 18, 55]], way: 'flat' }, 'Small pliers': { items: [['Cutters', 125, 13, 62], ['Long', 130, 13, 60], ['Flat', 115, 13, 56]], way: 'flat' } } },
   wrenches: { name: 'Wrenches', for: 'Combination and adjustable', symbol: 'wrench', list: ['sizes', 'Sizes in mm'], ask: [['way', 'How they stand', '', { edge: 'On edge, saves width', flat: 'Flat, saves height' }], ['longest', 'How long is the longest? 0: usual', 'mm', 0, 320, 5]],
     sets: { '8 to 19 mm': { sizes: [19, 17, 15, 14, 13, 12, 11, 10, 9, 8] }, '8 to 17 mm, six': { sizes: [17, 14, 13, 12, 10, 8] }, '1/4 to 3/4 inch': { sizes: [['3/4', 230, 42, 27.5, 11.5, 16, 7], ['11/16', 210, 40, 26, 11.5, 15, 6.5], ['5/8', 182, 35, 23, 10, 14, 6], ['9/16', 167, 29, 20, 8.5, 12, 5.5], ['1/2', 160, 26, 19, 8.5, 11, 5.5], ['7/16', 135, 24.5, 17, 8, 10, 5], ['3/8', 125, 22, 15, 7, 9, 4.5], ['1/4', 105, 16, 10, 6, 7, 3.5]] },
@@ -46,23 +46,39 @@ const SHELF = [
   ['Your own shapes', [['trace', 'Two shapes', 'Pockets you measure', 'foam cutout insert custom'], ['trace', 'Long tool', 'Pocket for a long tool', 'foam cutout insert custom']]],
 ];
 const pairs = P => Object.entries(P).filter(([k]) => k !== 'name').map(([k, v]) => [k, v]).concat(P.name && !P.labels ? [['labels', [P.name]]] : []);
-// screwdrivers and pliers typed in one line: "PH2 218, PH1 191, 6.5" gives the list for the model. Each: its name, then the whole length and, if somebody measured it, x how thick x how wide.
-// What is not said is usual for that name: makers' tables, docs/bin-sizes.md. A pad has 3 mm of room to spare, so the usual thickness is enough for most
-function usualTool(name, way, length = 0) {
-  const s = String(name).toLowerCase(), n = Number((/(\d+(?:\.\d+)?)/.exec(s) || [])[1]);
-  if (way !== 'round') return /cut|nip/.test(s) ? [160, 28, 54] : /pump|cobra|grip|slip/.test(s) ? [180, 18, 55] : /long|nose|needle/.test(s) ? [200, 19, 56] : [180, 22, 53];
-  if (/^(ph|pz)\s*0{2,}/.test(s)) return [134, 9, 0]; if (/^(ph|pz)\s*0/.test(s)) return [150, 18, 0];
-  const big = /^(ph|pz)/.test(s) ? [[1, 191, 30], [2, 218, 36], [9, 274, 41]] : /^(tx|t|torx)\s*\d/.test(s) ? [[9, 160, 18], [20, 191, 30], [99, 218, 36]] : /^\d/.test(s) ? [[1.5, 134, 9], [3.5, 179, 23], [4.5, 211, 30], [6.5, 218, 36], [99, 299, 41]] : null;
-  const u = big && n >= 0 ? big.find(q => n <= q[0]) || big[big.length - 1] : [0, 218, 36], l = length || u[1];
-  return [u[1], l <= 165 ? Math.min(u[2], n <= 1.5 && /^\d/.test(s) ? 9 : 18) : big ? u[2] : l < 200 ? 30 : 36, 0];
+// screwdrivers and pliers typed in one line, as it is printed on them: "6.5 x 150, PH2 x 100, 1/4 x 4, Hex 4, Stubby 90" or with the whole length: "PH2 207". Gives the list for the model.
+// Behind an x stands the blade, as makers print it; with the handle's usual length that makes the whole length. Makers' handles differ by 13 mm (docs/bin-sizes.md): this is for the short ones; a place takes tools up to 11 longer
+const TOOL_SORTS = [['nut', /nut/], ['hex', /hex|allen|inbus|ball/], ['Pozidriv', /^pz|pozi/], ['Torx', /^tx|^t\s*\d|torx|star/], ['Phillips', /^ph|phil|^#|cross/], ['slotted', /^sl|slot|flat|^\d/]];
+const TOOL_USUAL = { Phillips: [[0, 60, 18], [1, 80, 30], [2, 100, 36], [99, 150, 41]], Torx: [[9, 60, 18], [20, 80, 30], [99, 100, 36]], hex: [[2, 60, 18], [4, 75, 30], [99, 100, 36]], nut: [[5, 60, 18], [99, 125, 36]], slotted: [[2.4, 50, 18], [3.5, 75, 23], [5, 100, 30], [5.9, 125, 36], [7, 150, 36], [8.9, 175, 41], [99, 200, 41]] }; TOOL_USUAL.Pozidriv = TOOL_USUAL.Phillips;
+const wholeOf = (blade, thick) => Math.round(blade + thick + 71), sortOf = s => (TOOL_SORTS.find(q => q[1].test(s)) || [''])[0];
+// what the name alone says: [whole length, how thick, how wide]. length, blade: if they are known
+function usualTool(name, way, length = 0, blade = 0) {
+  const s = String(name).trim().toLowerCase(), m = /(\d+)\/(\d+)|(\d+(?:\.\d+)?)/.exec(s);
+  if (way !== 'round') { const u = /cut|nip/.test(s) ? [160, 28, 54] : /pump|cobra|grip|slip/.test(s) ? [180, 18, 55] : /long|nose|needle/.test(s) ? [200, 19, 56] : [180, 22, 53]; return length > u[0] && u[1] !== 18 ? [u[0], u[1], Math.round(u[2] * (1 + length / u[0]) / 2)] : u; }
+  const sort = sortOf(s), n = !m ? -1 : m[1] ? m[1] / m[2] * 25.4 : Number(m[3]), T = TOOL_USUAL[sort], big = T && n >= 0 && (T.find(q => n <= q[0]) || T[T.length - 1]);
+  if (/^(ph|pz)\s*0{2,}/.test(s) || sort === 'slotted' && n >= 0 && n <= 1.5) return [134, 9, 0];
+  const strong = big && big[2] >= 36, l = length || (blade ? wholeOf(blade, big ? big[2] : 30) : 0);
+  if (/stub/.test(s) || strong && l && (blade ? blade <= 50 : l <= 130)) return [blade ? blade + 55 : 93, 34, 0];
+  const thick = !big ? !l || l >= 200 ? 36 : l > 165 ? 30 : 18 : l && l <= 165 ? Math.min(big[2], 18) : big[2];
+  return [wholeOf(blade || (big ? big[1] : 100), thick), thick, 0];
 }
-function typedTools(line, way, now = []) {
-  return String(line).split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).slice(0, 16).map(t => {
-    const m = /^(.*?\S)\s+(\d+(?:\.\d+)?)\s*(?:mm)?(?:\s*x\s*(\d+(?:\.\d+)?)\s*(?:mm)?)?(?:\s*x\s*(\d+(?:\.\d+)?)\s*(?:mm)?)?$/i.exec(t), ok = m && m[2] >= 60, name = (ok ? m[1] : t).slice(0, 30), was = now.find(q => q[0] === name), len = ok ? Number(m[2]) : was ? was[1] : 0;
-    const u = usualTool(name, way, len), keep = (v, a, b) => Math.max(a, Math.min(b, Number(v)));
-    return [name, keep(len || u[0], 60, 320), keep(ok && m[3] || (was ? was[2] : u[1]), 6, 60), way === 'round' ? was ? was[3] : 0 : keep(ok && m[4] || (was ? was[3] : u[2]), 20, 120)];
-  });
+// one of them: { item: [name, whole length, thick, handle or width], sort, blade: 0 if none was typed, guess: its whole length was not typed }
+function readTool(text, way, now = []) {
+  const t = String(text).trim().replace(/[×*]/g, 'x').replace(/[”″]|''/g, '"').replace(/(\d)\s*(?:inches|inch|in)\b\.?/gi, '$1"').replace(/(\d)\s*mm\b/gi, '$1').replace(/(\d),(\d)/g, '$1.$2');
+  const N = []; for (const m of t.matchAll(/(x\s*)?(?:(\d+)-)?(\d+\/\d+|\d+(?:\.\d+)?)("?)/gi)) { const f = m[3].split('/'), v = (Number(m[2] || 0) || 0) + (f[1] ? f[0] / f[1] : Number(f[0])); if (Number.isFinite(v)) N.push({ v, x: !!m[1], inch: !!f[1] || !!m[4], frac: !!f[1], at: m.index, end: m.index + m[0].length }); }
+  const round = way === 'round', mm = q => q.inch || q.v <= 14 ? q.v * 25.4 : q.v; let name = t, whole = 0, blade = 0, rest = [], from = 0;
+  // "1.0 x 5.5 x 125": the blade's edge is 1 thick
+  if (round && N.length > 2 && N[0].at === 0 && !N[0].inch && N[0].v < 2.5 && N[1].x && N[1].v <= 14 && N[2].x && N[2].v >= 25) { from = N[1].end - String(N[1].v).length; name = t.slice(from); N.shift(); }
+  const size = round && N.length && (N[0].frac || N[0].v < 60) && !(N.length === 1 && N[0].at > 0 && N[0].inch && !N[0].frac) ? N.shift() : null;
+  for (const q of N) { const v = mm(q); if (!whole && !blade && q.x && size && v >= 15) blade = v; else if (!whole && !rest.length && v >= 60) whole = v; else if ((whole || blade) && q.x && q.v < 130) rest.push(q.v); }
+  if (size) name = t.slice(from, size.end); else if (whole) name = t.slice(0, N[0].at); name = name.replace(/"/g, '').trim(); if (round && /^\d/.test(name)) name = 'Slot ' + name.replace(/\s+/g, ''); name = (name || (round ? 'Screwdriver' : 'Pliers')).slice(0, 30);
+  const was = now.find(q => q[0] === name), w = was && usualTool(name, way, was[1]), u = usualTool(name, way, whole, blade), keep = (v, a, b) => Math.max(a, Math.min(b, Math.round(v * 10) / 10));
+  return { sort: round ? sortOf(name.toLowerCase()) : '', blade: Math.round(blade), guess: !whole, item: [name, keep(whole || (blade ? u[0] : was ? was[1] : u[0]), 60, 420), keep(rest[0] || (was && was[2] !== w[1] ? was[2] : (blade || whole ? u : w || u)[1]), 6, 60), round ? was ? was[3] : 0 : keep(rest[1] || (was && was[3] !== w[2] ? was[3] : (whole ? u : w || u)[2]), 20, 120)] };
 }
+const toolTexts = line => String(line).split(/[;\n]+|,(?!\d)/).map(t => t.trim()).filter(t => /[\p{L}\d]/u.test(t)).slice(0, 16);
+const typedTools = (line, way, now = []) => toolTexts(line).map(t => readTool(t, way, now).item);
+// what was understood, in words, so that somebody can see a mistake
+const saidTool = ({ item: [name, l, a, b], sort, blade }, way) => `${name}: ${sort && !name.toLowerCase().includes(sort.toLowerCase()) ? sort === 'nut' ? 'nut driver, ' : sort + ', ' : ''}${blade ? `blade ${blade}, ` : ''}${blade ? 'about ' : ''}${Math.round(l)} mm in all, ${way === 'round' ? `handle ${Math.round(a)} thick` : `${Math.round(a)} thick, ${Math.round(b)} wide`}`;
 const toolLine = l => l.map(q => `${q[0]} ${q[1]}`).join(', ');
 // another order of the same tools that needs fewer squares than [w, d]: { items, w, d } or null. Changes two places at a time for as long as that helps
 function shorter(P, [w, d], room = 200) {
@@ -87,6 +103,6 @@ function make(kind, P = {}, o = {}) { const a = typeof P === 'string' ? { ...KIN
 const q = v => Array.isArray(v) ? `[${v.map(q).join(', ')}]` : JSON.stringify(v);
 // a call for lib/bins.scad. what: 'all' | 'body' | 'words' | 'labels'
 const scad = (b, what = 'all') => `bn_bin(${q(b.kind)}, ${q(pairs(b.P))}, ${b.w}, ${b.d}, ${b.u}, ${b.lip}, ${q(b.words)}, ${q(what)}, ${q(b.front)});`;
-const api = { usualTool, typedTools, toolLine, shorter, KINDS, SHELF, FLOOR, UNIT, LIP, pairs, least, plan, look, make, scad, wrong };
+const api = { usualTool, readTool, saidTool, toolTexts, typedTools, toolLine, shorter, KINDS, SHELF, FLOOR, UNIT, LIP, pairs, least, plan, look, make, scad, wrong };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bins = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -24,11 +24,12 @@ module bn_flat(b, r, z, h = bn_e) translate([0, 0, z]) linear_extrude(h) polygon
 module bn_prism(b, r, z0, z1) if (z1 > z0) bn_flat(b, r, z0, z1 - z0);
 function bn_out(w, d) = [bn_half, bn_half, w * bn_gu - bn_half, d * bn_gu - bn_half];
 
-module bn_foot() { b = bn_out(1, 1);
+// less: the foot ends so much inside the body that stands on it. Where the two have exactly the same outline, some sizes give a file that touches itself
+module bn_foot(less = 0) { b = bn_out(1, 1);
     hull() { bn_flat(bn_in(b, 2.95), 0.8, 0); bn_flat(bn_in(b, 2.15), 1.6, 0.8); }
     bn_prism(bn_in(b, 2.15), 1.6, 0.8 - bn_e, 2.6 + bn_e);
-    hull() { bn_flat(bn_in(b, 2.15), 1.6, 2.6); bn_flat(b, bn_r, 4.75); } }
-module bn_feet(w, d) for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, 0]) bn_foot();
+    hull() { bn_flat(bn_in(b, 2.15), 1.6, 2.6); bn_flat(bn_in(b, less), bn_r - less, 4.75); } }
+module bn_feet(w, d, less = 0) for (i = [0 : w - 1], k = [0 : d - 1]) translate([i * bn_gu, k * bn_gu, 0]) bn_foot(less);
 // from H up; the wall below it gets thicker at 45 degrees to carry it
 module bn_lip_ring(w, d, H, wall) { b = bn_out(w, d); difference() {
     bn_flat(b, bn_r, H - 1.2 - 2.6, 1.2 + 2.6 + bn_lip);
@@ -119,10 +120,17 @@ module bn_cradle_pad(x0, x1, y, t, x, w, z, k, top, round) { r = w / 2; c = z + 
         if (!round) for (s = [-1, 1]) translate([x, y + s * t / 2, z]) rotate([45, 0, 0]) cube([w - 1.6, 0.9, 0.9], center = true);
         multmatrix([[1, 0, 0, x], [0, 1, 0, y], [0, k, 1, 0], [0, 0, 0, 1]]) rotate([90, 0, 0]) translate([0, 0, -t]) linear_extrude(2 * t) { if (round) { translate([0, c]) circle(r = r, $fn = 72); translate([-r, c]) square([w, 99]); } else translate([0, z]) offset(r = 1.2, $fn = 24) offset(delta = -1.2) translate([-r, 0]) square([w, 99]);
             polygon([[-half - 0.7, top + 0.01], [half + 0.7, top + 0.01], [half + 5.7, top + 5], [-half - 5.7, top + 5]]); polygon([[-half, top - 0.7], [half, top - 0.7], [half + 0.75, top + 0.05], [-half - 0.75, top + 0.05]]); } } }
+// a pad for the thin end of a tool: a groove whose bottom goes up at its end, with a low wall behind. The end lies on the slope and leans the tool against the bin's wall
+module bn_tip_pad(x0, x1, ya, ys, ye, x, w, z, k, top, yw) { r = w / 2; u = ye > ys ? 1 : -1; c = z + r; half = c < top ? r : sqrt(max(0.01, r * r - (c - top) * (c - top)));
+    module plan(b) offset(r = 2.5 - b, $fn = 32) offset(delta = -2.5) translate([x0, min(ya, ye)]) square([x1 - x0, abs(ye - ya)]);
+    module run(l, k) multmatrix([[1, 0, 0, x], [0, 1, 0, ys], [0, k, 1, 0], [0, 0, 0, 1]]) rotate([90, 0, 0]) translate([0, 0, min(-l, 0)]) linear_extrude(abs(l)) { hull() { translate([0, c]) circle(r = r, $fn = 72); translate([-r, c]) square([w, 99]); }
+        polygon([[-half - 0.7, top + 0.01], [half + 0.7, top + 0.01], [half + 60, top + 59.3], [-half - 60, top + 59.3]]); polygon([[-half, top - 0.7], [half, top - 0.7], [half + 0.75, top + 0.05], [-half - 0.75, top + 0.05]]); }
+    difference() { union() { translate([0, 0, -0.5]) linear_extrude(top + 0.1) plan(0); for (i = [1 : 4]) translate([0, 0, top - 0.8 + (i - 1) * 0.2 - 0.01]) linear_extrude(0.21) plan([0.05, 0.15, 0.35, 0.65][i - 1]); }
+        run((ya - ys) * 1.5, k); translate([0, u * 0.05, 0]) run((ya - ys) * 0.2, k); run(yw - ys, u * bn_slope); if (abs(ye - yw) > 1.5) translate([x, yw, top]) rotate([45, 0, 0]) cube([w + 1, 0.9, 0.9], center = true); } }
 // the shape of a thing as a line on the floor, 1 wide and two layers high
 module bn_shadow(p) translate([0, 0, -bn_e]) linear_extrude(0.4 + bn_e) difference() { offset(r = 1.4, $fn = 24) polygon(p); offset(r = 0.4, $fn = 24) polygon(p); }
 module bn_shadows(L) for (a = L[2]) if (a[0] == "shadow") bn_shadow(a[1]);
-module bn_add(a) { k = a[0]; if (k == "shadow") { } else if (k == "cradle") bn_cradle_pad(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); else if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
+module bn_add(a) { k = a[0]; if (k == "shadow") { } else if (k == "cradle") bn_cradle_pad(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10]); else if (k == "tip") bn_tip_pad(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11]); else if (k == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "sheath") bn_sheath(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5], a[6]); else if (k == "bar") bn_bar(a[1], a[2], a[3], a[4]);
     else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
 
 // ---- words and symbols
@@ -157,7 +165,7 @@ module bn_light(w, d, L) intersection() {
         hull() { bn_flat(bn_in(b, 2.15 + a), 1.8, 2.59); bn_flat(bn_in(b, a), bn_r - a, 4.75); } hull() { bn_flat(bn_in(b, a), bn_r - a, 4.74); bn_flat(bn_in(b, a), bn_r - a, bn_floor + 0.02); } }
     translate([0, 0, -9]) linear_extrude(9.02) offset(r = 2, $fn = 24) offset(delta = -2) difference() { A = [for (c = L[1]) if (c[0] == "light") c[1]]; if (len(A) > 0) polygon(bn_rect(A[0], 2)); else for (c = L[1]) if (c[0] == "cell" || c[0] == "trough") polygon(bn_rect(bn_in(c[1], 1), 2)); for (a = L[2]) if (a[0] == "ledge") let (e = a[5] - (a[6] - (len(a) > 7 ? a[7] : bn_ledge_t) + 0.3) + 0.4) if (e > 0) polygon(bn_rect([a[1] - 9, min(a[3] - a[4] * 9, a[3] + a[4] * e), a[2] + 9, max(a[3] - a[4] * 9, a[3] + a[4] * e)], 0.1));
         for (a = L[2]) if (a[0] == "bar") translate([a[1] - 2, a[3] - a[4] - 2]) square([a[2] - a[1] + 4, 2 * a[4] + 4]); else if (a[0] == "seat") translate([a[1] - a[3] / 2 - 4, a[2] - 2]) square([a[3] + 8, 17]); else if (a[0] == "sheath") { translate([a[1] - a[6] / 2 - 4, a[2] - 2]) square([a[6] + 8, a[3] - a[2] + 14]); translate([a[1] - a[5] / 2 - 4, a[3]]) square([a[5] + 8, a[4] - a[3] + 4]); }
-        for (a = L[2]) if (a[0] == "cradle") translate([a[1] - 0.6, a[3] - a[4] / 2 - 0.6]) square([a[2] - a[1] + 1.2, a[4] + 1.2]); else if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
+        for (a = L[2]) if (a[0] == "cradle") translate([a[1] - 0.6, a[3] - a[4] / 2 - 0.6]) square([a[2] - a[1] + 1.2, a[4] + 1.2]); else if (a[0] == "tip") translate([a[1] - 0.6, min(a[3], a[5]) - 0.6]) square([a[2] - a[1] + 1.2, abs(a[5] - a[3]) + 1.2]); else if (a[0] == "comb") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]); } }
 
 // ---- the drawers' click-in labels on a bin's ledge: same plates, same fit (lib/labels.scad has to be there). The label slides in from behind, before the things or the next bin are in its way.
 // One for each compartment at the back of a plain bin; two widths, as on wide and on narrow drawers. All others get raised text.
@@ -176,7 +184,7 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     L = len(S) == 0 ? L0 : [L0[0], L0[1], [for (a = L0[2]) a[0] == "ledge" ? concat([for (i = [0 : 6]) a[i]], [3.2]) : a], [for (t = L0[3]) if (kind == "plain" && !(t[1] > d * bn_gu - 20 && bn_label_w(t[3] + 3) > 0)) t]];
     look = style == "click" ? "raised" : style;
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
-    module shape() { if (what == "words") translate([0, 0, bn_floor]) bn_marked(L, look, what); else difference() { union() { bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); }
+    module shape() { if (what == "words") translate([0, 0, bn_floor]) bn_marked(L, look, what); else difference() { union() { bn_feet(w, d, kind == "tools" ? 0.01 : 0); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); }
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
     module sign(a, b) translate([w * bn_gu / 2, bn_half, (4.75 + H) / 2]) rotate([90, 0, 0]) translate([0, 0, a]) linear_extrude(b - a) bn_word([0, 0, 0, w * bn_gu - 9, min(9, H - 4.75 - 3), front, 0]);
