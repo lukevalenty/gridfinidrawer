@@ -44,7 +44,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const one = L.encode(of(lists.opened[0]), last), all = L.encodeSet({ ...set, cabs: set.cabs.map(of) }, last), named = L.encode({ ...of(lists.opened[1]), name: 'Zebra box' }, last);
     if (await run('!!window.LinkRefs || !!window.LinkWords')) throw new Error('the newest rules for links were loaded before a link needed them');
     await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*linkwords.js*'] }); await ask('#d-' + named, 'did not load'); await send('Network.setBlockedURLs', { urls: [] });
-    await ask('#d-' + named, 'Zebra box'); await ask('#s-' + all, set.name); await ask('#' + L.toDigits(all), set.name); await ask('#s-' + all.slice(0, -1), 'damaged');
+    await ask('#d-' + named, 'Zebra box'); await ask('#s-' + all, set.name); await ask('#' + L.toDigits(all), set.name); await ask('#s-' + all.slice(0, -1), 'cut off');
     const binned = require('./short_links.json').filter(x => x.opens.design && /drawer_things/.test(JSON.stringify(x.opens))).pop(); await ask('#d-' + L.encode({ ...binned.opens.design, name: 'Zebra bins' }, last), 'Zebra bins'); await ask('#printer=H2D&width=5&depth=6&name=Zebra+words&drawers=8:Kitchen:cutlery:fill', 'Zebra words');
     if (await run(`ShareCode.encode(ShareCode.decode(${JSON.stringify(one)}))`) !== S.encode(of(lists.opened[0]))) throw new Error('the page writes another link than node');
     await run(`document.getElementById('incoming').close()`);

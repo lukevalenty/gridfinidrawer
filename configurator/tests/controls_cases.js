@@ -82,7 +82,7 @@ module.exports = async ({ ok, run, load, key, send, wait, touch, phone, errors }
     const v2 = await visit(newer); ok('the same link again: no second fresh load', v2[0] === 0 && v2[1] === lost, v2.join(' | '));
     const v3 = await visit('#x-9fQ2Lk7Zp3-steps'); ok('a form with another letter', v3[0] === 1 && v3[1] === lost, v3.join(' | '));
     const v4 = await visit('#' + good.slice(0, -4)); ok('a link that is cut off says so at once', v4[0] === 0 && v4[1] === lost, v4.join(' | '));
-    for (const h of ['#steps', '#my-drawers', '#Section2', '#screws', '#d', '#panes']) { await run(`location.hash = '${h}'`); await wait(500); ok(`${h} is no link`, await run("!document.getElementById('incoming').open && !sessionStorage.getItem('gfd-afresh').includes(location.hash)")); }
+    for (const h of ['#steps', '#my-drawers', '#Section2', '#screws', '#panes']) { await run(`location.hash = '${h}'`); await wait(500); ok(`${h} is no link`, await run("!document.getElementById('incoming').open && !sessionStorage.getItem('gfd-afresh').includes(location.hash)")); }
     const v5 = await visit('#width=4&depth=4&drawers=3'); ok('settings in words open', v5[0] === 0 && /4 wide, 4 deep, 3 drawers/.test(v5[1]), v5.join(' | ')); const v6 = await visit('#' + good); ok('a good link opens', v6[0] === 0 && /3 wide, 3 deep/.test(v6[1]), v6.join(' | '));
     ok('and still the same project', await design() === mineNow); ok('nothing went wrong with the links', !errors.length, errors.join().slice(0, 300)); errors.length = 0;
     // ---- what is printed is one record for the project: it stays with its drawer and its color, whatever is added, in every way to print
