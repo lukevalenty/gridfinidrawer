@@ -5,7 +5,7 @@
 // Input and result: at the end of this comment. The packing, the spools and the times are planner.js (T.day in there): a step is what a cabinet of a set is there, so its end is a milestone.
 // All times are minutes on the person's own clock since Monday 2024-01-01 0:00; inside a plan they count from input.now. The same input always gives the same plan.
 //
-// WHAT A PLAN COSTS, in minutes (COST): an hour until everything is there costs an hour; so does, by its share, an hour until each step is ready, the earlier ones more; the first thing that is of use counts extra.
+// WHAT A PLAN COSTS, in minutes (COST): an hour until everything is there costs an hour; so does, by its share, an hour until each step is ready, the earlier ones more; the first thing that is of use counts extra, and so does the first drawer.
 // A walk to the printers, a plate and a spool to move cost minutes too, and a long plate what it loses on average when it fails. So a plate gets parts of later steps as long as the first useful thing is not much later by it.
 //   input   { now, when, goal, parts, steps: [{ key, kind, title, parts: [{ id, qty }] }], printers, spools, added, look, printed: [{ id, qty, step, at }], keep: [plates with state 'started' | 'file' | 'pinned'], most }
 //   result  { plates, trips, milestones, first, end, stats, changed, problems, unplaced, notes, printers, spools, input }
@@ -15,9 +15,9 @@
 const WEEK = 10080, DAY = 1440, EPOCH = Date.UTC(2024, 0, 1);
 const MOST = 960;                                  // no plate longer than this (16 h) unless one part needs it: a failure costs the whole plate, and one spool holds about this much
 const COST = {
-  steps: { end: 1, steps: 0.8, first: 1.2, trip: 30, plate: 40, night: 150 },
-  soon: { end: 1, steps: 0.05, first: 0, trip: 8, plate: 6, night: 40 },
-  plates: { end: 0.25, steps: 0.1, first: 0.05, trip: 60, plate: 240, night: 150 },
+  steps: { end: 1, steps: 0.8, first: 1.2, drawer: 0.6, trip: 30, plate: 40, night: 150 },
+  soon: { end: 1, steps: 0.05, first: 0, drawer: 0, trip: 8, plate: 6, night: 40 },
+  plates: { end: 0.25, steps: 0.1, first: 0.05, drawer: 0, trip: 60, plate: 240, night: 150 },
 };
 const FAIL = 0.0025;                               // chance per hour that a plate fails: on average half of what is on it is lost
 const SWITCH = 0.15;                               // a change of color inside a plate, besides its time: waste, and one more thing that can go wrong
@@ -71,7 +71,7 @@ function prepare(input, opts = {}) {
   const sum = {}; for (const n of need) for (const id in n) sum[id] = (sum[id] || 0) + n[id];
   const open = input.steps.map((s, j) => j).filter(j => Object.values(need[j]).some(Boolean)), clean = o => Object.fromEntries(Object.entries(o).filter(e => e[1] > 0));
   const job = { parts: input.parts.filter(p => sum[p.id]).map(p => ({ ...p, qty: sum[p.id] })), sets: open.map(j => ({ name: input.steps[j].title || '', need: clean(need[j]) })), cabinets: 1, printers, spools: input.spools || {}, added: input.added || {}, fixed: [], without: [], look: input.look || {}, awake: null, start: 0, goal: '' };
-  const { content, onPrinter } = P$()._, T = P$()._.prepare(job), nS = open.length, w0 = mod(now), kinds = open.map(j => input.steps[j].kind), f1 = input.steps.findIndex((s, j) => useful(s.kind) && did[j]) >= 0 ? -1 : kinds.findIndex(useful), late = open.map(j => ready[j] ? Math.max(0, ready[j] - now) : 0);
+  const { content, onPrinter } = P$()._, T = P$()._.prepare(job), nS = open.length, w0 = mod(now), kinds = open.map(j => input.steps[j].kind), f1 = input.steps.findIndex((s, j) => useful(s.kind) && did[j]) >= 0 ? -1 : kinds.findIndex(useful), f2 = input.steps.findIndex((s, j) => s.kind === 'drawer' && did[j]) >= 0 ? -1 : kinds.indexOf('drawer'), late = open.map(j => ready[j] ? Math.max(0, ready[j] - now) : 0);
   const share = Float64Array.from({ length: nS }, (_, j) => W.steps * 2 * (nS - j) / (nS * (nS + 1))), quiet = !!(C.all && (input.when === 'any' || !input.when)), nP = T.P.length, most = Math.min(Number.isFinite(input.most) ? input.most : MOST, C.span), lastOf = new Float64Array(nP), moments = [];
   const nextT = t => { t = Math.ceil(t); return t + C.wait[(t + w0) % WEEK]; };
   const D = T.day = {
@@ -84,7 +84,7 @@ function prepare(input, opts = {}) {
       for (let p = 0; p < nP; p++) if (lastOf[p] >= 0) { const o = nextT(lastOf[p]); moments.push(o); if (o > last) last = o; }
       moments.sort((a, b) => a - b); let from = -1e9; for (const m of moments) if (m > from + TOGETHER) { from = m; c += W.trip; if (quiet) { const x = (m + now) % DAY; if (x < 390 || x > 1380) c += W.night; } }
       c += W.end * last + W.plate * list.length + FAIL * 30 * h;
-      for (let j = 0; j < nS; j++) { const a = Math.max(nextT(done[j]), late[j]); c += share[j] * a; if (j === f1) c += W.first * a; }
+      for (let j = 0; j < nS; j++) { const a = Math.max(nextT(done[j]), late[j]); c += share[j] * a; if (j === f1) c += W.first * a; if (j === f2) c += W.drawer * a; }
       return c;
     },
   };
