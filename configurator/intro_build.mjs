@@ -27,7 +27,7 @@ const designs = {
 // drawers with bins for household things (bins.js): the one that is set down into the first cabinet's drawer, and the two for the things in a photo (seen: the top one, with a free place; under: the one below)
 const Bins = require('./bins.js'), Things = require('./things.js');
 const boxes = {
-  made: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['rounds', { d: 6.4, high: 25, sides: 6, count: 15 }, 3, 2, 1, 2, 'Bits']],
+  made: [['tools', { count: 4, handle: 10, length: 145, shortest: 135 }, 0, 0, 2, 4, ''], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['rounds', { d: 6.4, high: 25, sides: 6, count: 15 }, 3, 2, 1, 2, 'Bits']],
   seen: [['grooves', { sizes: [], count: 4, d: 18, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['sizes', { ...Bins.KINDS.sizes.sets['1/4 inch, 4 to 13'], sizes: [6, 7, 8, 9, 10, 11, 12, 13] }, 2, 2, 2, 2, 'socket|Sockets']],
   under: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rounds', { d: 14.5, high: 50.5, count: 4, way: 'lie' }, 2, 2, 2, 2, 'battery|AA'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape']],
 };

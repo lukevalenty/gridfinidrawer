@@ -58,14 +58,23 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Mistakes*: each comb the same, so an 11 also goes into the 10's place*; the triangle behind the short ones is lost*; open and ring end not told apart, so the heads collide.
 
 ### tools: screwdrivers, pliers, other handles
-*Ideal*: the handle comes into the palm in the working grip; blades and tips are seen, or named.
-- Handles at the front if the tip tells nothing, tips to the front if handles all look alike. Alternating saves a third of the width: small ones 14 apart, every second turned round and tilted by 4 to 5 degrees so that shafts run under the neighbours' handles, went from 12 to 18 of finger room (C, not printed).
-- Cradle 0.3 to 0.5 of the handle deep, behind it a hollow of 25 or more deep for the fingers under the shaft; that is where the hand really grips.
-- Stop at the tip and at the handle: 13 high for things over 100 g; 3 mm of comb in front of a small screwdriver lets it fly out at a slam*.
-- Pliers: seat that keeps them closed, joint in the deepest place, handles up and free; standing on their noses in 25 x 60 holes in high drawers.
-- One free place of the biggest size.
+*Ideal*: every tool has a place of its own size, a word says which one, the whole hand gets at the handle.
+- **No two handles of a set are alike.** Wiha: 23 thick for 2 to 3.5 mm tips, 30 for 4 and PH1, 36 for 5.5, 6.5 and PH2, 41 for 8; 164 to 324 long ([table](https://digicat.wiha.com/int/en/tools/screwdrivers/vde-screwdrivers/softfinish-electric/slotted/screwdriver-softfinish-electric/00822)). Vessel PH2 34 x 210. Precision: 18 x 150 to 160, the smallest 9 x 134 ([table](https://digicat.wiha.com/detail/2f826354c865a254cf5f7d34e3cdeba6)). "Mine do not fit" is the first complaint about bought trays.
+- **What stands on a tool is the blade, not the whole length**: "6.5 x 150", "PH2 x 100", "1/4 x 4" (inches). Whole length = blade + handle, and handles of one thickness differ by 13 mm between makers (Wiha 118, Klein 108, Wera 105 at 36 thick). Take the short end (blade + thickness + 71) and let the place take longer ones. Show in words what was understood.
+- **So never stop a tool at the shoulder of its handle: stop it at the tip.** The thin end lies in a small pad of its own whose bottom goes up 1 in 2 at the end, with a low wall behind. The tool's weight pushes the handle against the wall: It slides 1.7 mm instead of 7 to 20, for any length of handle and for tools up to 11 longer than planned; one 2 to 3 shorter slides 4 to 5. A thick handle nearly lies on the floor, so its tip cannot follow a slope down, only up: plan for the short end. The wall is needed, at a slam a slope alone is climbed. The slope faces up, so it prints without supports.
+- Head to tail, tilted by up to 7 degrees so that a finger beside a handle passes over the neighbor's shaft: five (longest blade 150) in 4 x 7 squares.
+- **Pliers are taken by both handles at once**: flat, not on edge, if the drawer is low. Closed 44 to 56 wide, 13 to 28 thick; small ones with a spring 62 to 77 wide, 13 thick. Side cutters are the thickest. A pad under the handles with posts that hold them closed, a second one behind the joint, 6 of air below for the fingers.
+- Thin pliers (under 16) are taken between two fingers from the sides: 20 beside them somewhere between joint and end. Three small ones: 4 x 5 squares, on 4 x 4 only 10 to 14 is left.
+- Nothing can stack on this bin, the tools reach out of it: no stacking edge.
+- Sunk in a block (5 screwdrivers): 7 x 6 squares, 354 g against 153 g. Only for showing what is missing.
+- **Give a pad 3 mm more than the number** (up to 4 in all, less for thin handles): then a handle 3 thicker rises 1.5 instead of 5 to 8 and does not hit the drawer above. The usual thickness by tip size is then enough, and one has to type only name and length.
+- **The floor is flat**: the owner saw flat and hollow side by side and wants a set to live with for a long time. Hollow feet (153 to 109 g) are a choice.
+- Between two feet the floor is only 1 thick, flat or hollow, so the side walls carry a bin that is lifted out full. 4 x 7 squares, 1.5 kg in the middle (computed): walls 6 high 17.5 MPa, 13 high 4.5; the sag is 1 mm or less.
+- The order decides the size: six long ones need 5 x 7 or 4 x 7. A finger beside a 9 mm handle needs 14.8 between it and the next one that lies the same way.
+- Under a cover: sides of a pad higher than the room between tool and cover (7 x units + 5.4 over the bed).
+- Jaws never beside jaws that they can hit. Insulated tools away from sharp ones.
 
-*Mistakes*: 14 apart for small drivers: nobody gets a finger between*; round handles on a flat floor; a waffle floor from hollow feet under tools, where swarf and small bits collect*.
+*Mistakes*: one thickness for a whole set; combs across the bin whose end pieces hold nothing; tall pads of a thin shaft where the finger beside the next handle goes (small ones: 10 instead of 24 left); pliers as a clockwise polygon (the check stops).
 
 ### knives
 *Ideal*: you see handles and names, never a blade; each one lifts straight out of a sheath made for it. No hand meets an edge or a point, not even with one knife missing and the eyes elsewhere.
