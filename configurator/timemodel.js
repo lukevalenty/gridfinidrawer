@@ -187,6 +187,8 @@ const LANES = [0.3, 0];
 const BINS = { wall: 0.716, flat: 0.313, bridge: 1.25, top: 2.08, sparse: 1.415, travel: 0.454, arc: 0.6 };
 const CUT = [6.61, 0.0403];      // engraving instead of a second color: times the outline, seconds per mm of it
 const CHECKED = ['h3c', 'h2c', 'p1s', 'a1', 'a1mini', 'p2s', 'p3c', 'x1', 'x1e', 'h2d', 'h2dp', 'h2s', 'a2l'];
+// Two nozzles, one of which takes turns with several hotends: a change on that side is unload and load, nothing is purged into the chute
+const HOTENDS = { h2c: true };
 const at = (T, k, d) => k in T ? T[k] : d;
 // n lines of together L mm, each from standstill to standstill
 function lines(L, n, v, a) { if (!(L > 0)) return 0; const l = L / Math.max(n, L / 1e4); return L / l * (l >= v * v / a ? l / v + v / a : 2 * Math.sqrt(l / a)); }
@@ -247,12 +249,12 @@ function lay(bed, entries) {
   }
   let sum = 0; for (let k = 0; k < L; k++) { if (LT[k] < least) LT[k] = Math.min(least, LT[k] * slow); sum += LT[k]; }      // short layers are printed slower, to cool
   // the order of the filaments on each layer: go on with the one in the nozzle, end with one the next layer needs
-  let changes = 0, last = 0, softs = 0, purge = null;      // softs: changes to or from TPU; purge: how often each filament comes new into the nozzle
+  let changes = 0, last = 0, softs = 0, purge = null, pairs = null;      // pairs: changes between two filaments, both ways; softs: changes to or from TPU; purge: how often each filament comes new into the nozzle
   if (codes.length > 1) {      // (two parts of one color each are two colors too)
     // the color Bambu Studio starts with is the one of the smallest thing on layer 1: that is a second color, or else the smallest part
     let first = ON[0] & (ON[0] - 1); if (first && !entries.some(e => e.c.layers.some((l, i) => l[0] === 0 && (e.subs || [])[i] != null && e.subs[i] !== e.body))) { let m = -1; for (let i = 0; i < codes.length; i++) if (ON[0] >> i & 1 && edge[i] < Infinity && (m < 0 || edge[i] < edge[m])) m = i; if (m >= 0) first = 1 << m; }
-    let cur = 0; purge = codes.map(() => 0);
-    const go = (to, k) => { if (cur && cur !== to) { changes++; last = k + 1; if ((cur | to) & soft) softs++; purge[31 - Math.clz32(to)]++; } cur = to; };
+    let cur = 0; purge = codes.map(() => 0); pairs = new Uint16Array(codes.length * codes.length);
+    const go = (to, k) => { if (cur && cur !== to) { changes++; last = k + 1; if ((cur | to) & soft) softs++; const a = 31 - Math.clz32(cur), b = 31 - Math.clz32(to); purge[b]++; pairs[Math.min(a, b) * codes.length + Math.max(a, b)]++; } cur = to; };
     for (let k = 0; k < L; k++) {
       let s = ON[k]; if (s === cur || !s) continue;
       const next = k + 1 < L ? ON[k + 1] : s, start = cur & s ? cur : !cur && first ? first & -first : s & -s;
@@ -260,20 +262,29 @@ function lay(bed, entries) {
       while (s) { const rest = s & (s - 1) ? s & ~(next & -next) || s : s, to = rest & -rest; go(to, k); s &= ~to; }
     }
   }
-  return { L, sum, changes, last, softs, purge, grams, codes };
+  return { L, sum, changes, last, softs, purge, pairs, soft, grams, codes };
+}
+// Two nozzles: the changes between filaments that share one. TPU has its own; the others are spread so that as few changes as possible stay on one side, as the slicer does to purge less.
+// Hotends purge nothing, so there it does not look: with 4 and more filaments about half of the changes stay on one side (5 of 9 sliced H2C plates; the other 4 had 3 filaments and 0 to 2 such changes)
+function sameSide(bed, r) {
+  const n = r.codes.length; if (n < 3) return 0; if (r.soft) return r.changes - r.softs; if (HOTENDS[bed] && n > 3) return Math.round(r.changes / 2); let best = Infinity;
+  for (let m = 0; m < 1 << (n - 1); m++) { let s = 0; for (let a = 0; a < n && s < best; a++) for (let b = a + 1; b < n; b++) if ((m >> a & 1) === (m >> b & 1)) s += r.pairs[a * n + b]; if (s < best) best = s; }
+  return best;
 }
 // seconds besides the printing itself: the start, filament changes, prime tower
 function extra(bed, r) {
   const B = rowOf(bed), n = r.codes.length, c = r.changes, start = at(START, bed, Printers.get(bed) ? 300 : 420); if (!c) return start;
   const one = B.load + B.unload + 23, fast = B.swap && !B.two;          // one: unload, load and purge in the same nozzle
   // hotends or nozzles that take turns: each further filament is loaded once. Two nozzles and three filaments: the two that are not TPU share one
-  const t = B.swap ? (n - 1) * (B.two ? B.load : B.load + B.unload) + c * B.swap + (B.two && n > 2 ? (c - r.softs) * one : 0) : c * one + r.softs * 20;
+  const t = B.swap ? (n - 1) * (B.two ? B.load : B.load + B.unload) + c * B.swap + (B.two && n > 2 ? sameSide(bed, r) * (HOTENDS[bed] ? B.load + B.unload : one) : 0) : c * one + r.softs * 20;
   return start + t + (fast ? 20 + 1.3 * c + 1.6 * r.last + 12 * r.softs : 18 + 3.5 * c + 2.9 * r.last + 20 * r.softs);
 }
 function plate(bed, entries) {
-  const r = lay(bed, entries), grams = r.grams;
-  if (r.changes) { const w = (rowOf(bed)).swap ? 0 : 0.42; r.codes.forEach((c, i) => { grams[c] += r.purge[i] * (0.04 + w); }); grams[entries[0].body] += 0.15 + 0.02 * r.last; }
-  return { min: (r.sum + extra(bed, r)) / 60, grams, changes: r.changes };
+  const r = lay(bed, entries), grams = r.grams, c = r.changes; if (!c) return { min: (r.sum + extra(bed, r)) / 60, grams, changes: 0, color: { min: 0, grams: 0 } };
+  // purged into the chute: all changes in one nozzle; with two nozzles those that share one; with hotends or heads none
+  const B = rowOf(bed), x = extra(bed, r), w = 0.42 * (!B.swap ? 1 : B.two && !HOTENDS[bed] ? sameSide(bed, r) / c : 0), body = entries[0].body, tower = 0.15 + 0.02 * r.last; let g = tower;
+  r.codes.forEach((f, i) => { const a = r.purge[i] * (0.04 + w); grams[f] += a; g += a; }); grams[body] += tower;
+  return { min: (r.sum + x) / 60, grams, changes: c, color: { min: (x - at(START, bed, Printers.get(bed) ? 300 : 420)) / 60, grams: g } };      // (color: what changing filaments takes on this plate, with the tower)
 }
 // (the names sit low in a part: another printer can have that spool soon after)
 function lastUse(bed, entries) {
@@ -306,5 +317,5 @@ function apart(bed, entries) {
 const sure = bed => CHECKED.includes(bed);
 
 const api = { features, colors, part, plate, apart, lastUse, sure };
-if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, BINS, K, START, TRAVEL, BED, TYPE, rowOf, flowOf, extra, lay, times }; } else root.TimeModel = api;
+if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, BINS, K, START, TRAVEL, BED, TYPE, rowOf, flowOf, extra, lay, times, sameSide }; } else root.TimeModel = api;
 })(typeof self !== 'undefined' ? self : this);
