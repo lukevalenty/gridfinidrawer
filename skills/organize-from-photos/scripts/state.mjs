@@ -89,6 +89,7 @@ export function aside(J, name, to, inv) {
 // ---------------------------------------------------------------- how things stand, for somebody who comes back or takes over
 export function report(J, P, inv, say) {
   const S = state(J), H = homeOf(J), by = Object.fromEntries(inv.map(t => [t.key, t])), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`; say(`${J.about.name || 'Storage'}${H ? ` (room "${H.name}")` : ''}: ${many(inv.filter(t => !t.emptied).length, 'kind')} of things in the list.`);
+  if (J.items.notes?.length) say('\nNOTES\n' + J.items.notes.map((n, i) => `  ${i + 1}. ${n}`).join('\n'));
   const pl = J.items.places || {}; if (Object.keys(pl).length) { say('\nPLACES'); for (const [n, p] of Object.entries(pl)) { const L = inv.filter(t => t.raw?.now === n); say(`  ${n} (${p.kind}${p.inside ? `, ${p.inside}` : ''}): ${L.length ? L.map(t => t.name + (t.raw.stays ? ' (stays)' : '')).join(', ') : 'nothing written down'}`); } }
   const other = inv.filter(t => t.raw?.room); if (other.length) say('\nFOR OTHER ROOMS\n' + other.map(t => `  ${t.name}: ${t.raw.room}`).join('\n')); if (H?.R.aside[H.name]?.length) say(`\nFROM OTHER ROOMS, not in this list yet\n${H.R.aside[H.name].map(t => `  ${t.name}, ${t.count} (${t.from_room})`).join('\n')}`);
   if (!P) return say('\nNo plan yet.'); const O = open(P, S), done = id => S.drawers[id]; if (P.cabinets.length || P.own?.length) say('\nPLAN');

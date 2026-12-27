@@ -30,17 +30,16 @@
 | `units` | `"mm"` or `"in"` on the page | mm |
 | `children` | `true`: small children live there | false |
 | `width`, `depth` | size of all cabinets in 42 mm squares | the tool chooses |
-| `room` | % of each drawer that stays free | 15 |
-| `grow` | % more of everything that comes in fours or more | 25 |
-| `spare` | number of free drawers | one in eight |
+| `room` | % of each drawer that stays free | 0: bins may fill it |
+| `grow` | % more of everything that comes in fours or more, where that takes no more than a square | 25 |
+| `spare` | number of free drawers to print now | 0: they can be printed when they are needed |
 | `columns` | at least this many stacks side by side | as few as the height allows |
 | `weight` | `"light"`, `"medium"`, `"heavy"`, `"very heavy"`: how strong the drawers are | from the things |
 | `labels` | `{ "3": "Screws" }` own names for drawers, by number | the group |
 | `fixed` | groups that get walls in the drawer instead of bins: `["Batteries"]` (experimental) | none |
-| `together` | pairs of groups that may share a drawer although it looks odd: `[["Games", "Office"]]` | toys and medicine never lie beside other things |
+| `together` | groups that are used together and may share a drawer: `[{ "name": "Desk things", "groups": ["Tape", "Glue", "Scissors"] }]`, or just `[["Tape", "Glue"]]`. It saves the most plastic of all. `name` is for a drawer with too many groups for its label | every group has drawers of its own |
 | `stands_on` | `"floor"`, `"table"` or `"shelf"`, for all cabinets or by name: `{ "Cabinet 1": "floor" }`. Only written down so far | not known |
 | `flat` | `false`: no drawers with a flat bottom | allowed (experimental) |
-| `rim` | `true`: bins with a stacking rim, to stack them outside a drawer | false |
 | `cabinet` | more settings for the cabinets, handed on as they are: `{ "lock": true, "handle": "fold-out" }`. The project's `configurator/llms-full.txt` lists them | the usual ones |
 
 ## items.json: own_drawers
@@ -55,7 +54,7 @@ A list. `[{ "name": "Desk, top drawer", "inside": "330 x 420 x 48 mm" }]`. How t
 | `for` | groups that belong here: `["Cutlery"]` | any |
 | `reach` | `"easy"`, `"low"` or `"high"` | not known |
 | `safe` | `true`: small children cannot get to it | false |
-| `hold` | `"grid"`, `"mat"` (non-slip mat) or `"none"` | grid |
+| `hold` | `"mat"` (non-slip mat), `"grid"` (printed) or `"none"` | mat |
 | `mat` | how thick the mat is, mm | 2 |
 | `spare` | where a wide space beside the squares goes: `"left back"` | right front |
 | `kg` | how much it carries | 10 |
@@ -63,6 +62,10 @@ A list. `[{ "name": "Desk, top drawer", "inside": "330 x 420 x 48 mm" }]`. How t
 ## items.json: places
 
 `{ "Hall cupboard, top": { "kind": "cabinet shelf", "inside": "600x300x250" } }`. Places that are not drawers of the plan. Kinds: cabinet shelf, open shelf, box, bag, bin, drawer, hook, floor. The tool does not check whether something fits there.
+
+## items.json: notes
+
+A list of short sentences to remember, written by `note`. Nothing reads them but you.
 
 ## items.json: items
 

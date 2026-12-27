@@ -10,7 +10,7 @@ export function spec(b, by, about = {}) {
   const c = room(b.w, b.d, b.nx, b.ny, b.u), T = b.cells.map(x => by[x.item]).filter(Boolean), z = b.u * 7 - FLOOR - 0.6 - 1, loose = T.length > 0 && T.every(t => way(t) === 'loose');
   // the ledge must not lie over things that need the whole length
   const ledge = c.y >= 34 && T.every(t => way(t) === 'loose' ? t.size[0] < c.y - 12 || t.size[0] < c.x - 2 : t.size[2] <= z - 11 || Math.min(t.size[0], t.size[1]) + 14 < c.y && (t.size[0] + 3 <= c.x || t.size[0] + 14 < c.y));
-  return { w: b.w, d: b.d, u: b.u, rim: !!about.rim, nx: b.nx, ny: b.ny, tab: ledge, scoop: loose && c.y >= 30, labels: ledge ? Array.from({ length: b.nx * b.ny }, (_, i) => { const t = b.cells[i] && by[b.cells[i].item]; return t ? fitText(t.label, c.x) : ['', 1]; }) : [] };
+  return { w: b.w, d: b.d, u: b.u, rim: false, nx: b.nx, ny: b.ny, tab: ledge, scoop: loose && c.y >= 30, labels: ledge ? Array.from({ length: b.nx * b.ny }, (_, i) => { const t = b.cells[i] && by[b.cells[i].item]; return t ? fitText(t.label, c.x) : ['', 1]; }) : [] };
 }
 export const scad = s => { const code = fs.readFileSync(path.join(HERE, 'bin.scad'), 'utf8'), names = Object.keys(s); return code.replace(/^(w|d|u|rim|nx|ny|labels|tab|scoop|block|pockets) = [^;]*;/gm, (l, n) => names.includes(n) ? `${n} = ${q(s[n])};` : l); };
 export const TEST = [['test-bin', { w: 1, d: 1, u: 3, nx: 1, ny: 1, tab: true, scoop: true, labels: [['TEST', 6]] }], ['test-holder', { w: 1, d: 1, u: 2, block: 14, pockets: [[11, 11, 15.1, 15.1, 8, 1, 0, 0, 0], [30, 11, 11.1, 11.1, 8, 1, 0, 0, 0], [20.75, 31, 25, 3, 8, 0, 0, 0, 0]] }]];

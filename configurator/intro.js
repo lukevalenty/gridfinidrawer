@@ -21,7 +21,7 @@ const STORY = [
   [2.6, 'Carry', 'Lock it, lift it, go', 'The handle folds up to carry, and lies flat when you are done.', 5.56],
   [1.8, 'Stack', 'Stack one on another', 'Soft feet settle into the top of the cabinet below, so the stack stays put.', 6.36, 6.38],
   [3.8, 'Make it yours', 'Your size, your colors', 'Small or big, in the colors you like, with your own words on the drawers.', 7.68],
-  [5.2, 'Start from a photo', 'Take a picture. Get\u00a0it\u00a0organized.', 'Photograph all your things, and get a storage system planned around them: every drawer and every bin, with room to grow.', 8.77],
+  [5.2, 'Start from a photo', 'Take a picture. Get\u00a0it\u00a0organized.', 'Send a picture of a messy drawer, just as it is. First something that helps today, then bins and drawers made for it.', 8.77],
   [5.2, 'Build a wall', 'Grow it into a wall', 'Put cabinets side by side and on top of each other. The page shows you what fits, and small keys hold them together.', 9.78, 9.9],
   [3.8, 'Plan the printing', 'One file per printer', 'Say which printers and spools you have. The page shares out the parts, so that everything is done sooner.', 10.7],
   [3.9, 'Snap it together', 'No screws. No\u00a0glue. Just\u00a0snap.', 'Small hooks bend out of the way, then spring back. They slope inward, so a pull draws them tighter. The panels go on in any order.', 11.68, 11.5],
