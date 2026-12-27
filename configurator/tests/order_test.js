@@ -17,7 +17,7 @@ module.exports = async c => {
       return {v,type:D.typeOf(v,sl),low,u:typeof v==='number'?v:0,slides:sl,bottom:b,lane:D.isLane(b)?b:'',layout:b==='dividers'?pick([[3,2,''],[[30],2,'01']]):[],pull:pick(['original','none','flip_pull']),wish:'',text:k+pick(['','Bits','Screws','Kids'])}}),o=D.order(L);return o.map(k=>L[k])};
     let moves=0,stays=0,groups=0;
     while(moves<${+N}){
-      const L=design();for(const k of ['covered_drawers','drawer_lock','carry_handle'])delete G.state.params[k];G.setMany({grid_width:4,grid_depth:4,...pick([{},{covered_drawers:true}]),simple_drawer_build:pick(['body_front','one_piece','parts']),one_layer_pull:pick(['columns','push_button']),one_layer_stop:r()<.5,one_layer_keys:r()<.5,firm_corners:r()<.5,...G.settingsFor(L)});
+      const L=design();for(const k of ['covered_drawers','drawer_lock','carry_handle'])delete G.state.params[k];G.setMany({grid_width:4,grid_depth:4,...pick([{},{covered_drawers:true}]),simple_drawer_build:pick(['body_front','one_piece']),one_layer_pull:pick(['columns','push_button']),one_layer_stop:r()<.5,one_layer_keys:r()<.5,firm_corners:r()<.5,...G.settingsFor(L)});
       G.drawers().forEach((d,k)=>G.slot('piece',Paint.front(k),'body',pick(colors)));G.save();if(G.drawers().length!==L.length)continue;
       for(let i=0;i<4;i++){
         const M=G.drawers(),g=D.groups(M),b=g.length&&r()<.3?pick(g):null,at=b?b.at:Math.floor(r()*M.length),n=b?b.n:1,to=Math.floor(r()*(M.length-n+1)),[lo,hi]=D.places(M,at,n),was=seen(),state=J(G.state),cabinet=J(Object.entries(G.paramValues()).filter(([k])=>!/^(drawer_|label_texts|divider_layouts|handle_style|bin_units|num_drawers)/.test(k)&&!(k==='simple_drawer_build'&&G.value('covered_drawers'))));
@@ -48,7 +48,7 @@ for (let i = 0; i < N; i++) {
     const to = lo + Math.floor(r() * (hi - lo + 1)), M = Drawers.moved(L, at, to, g).map(k => L[k]), o = { ...base, ...Drawers.save(M, base) }, N2 = Drawers.list(o); moves++; if (g > 1) groups++;
     has(J(N2.map(what)) === J(M.map(what)), 'settings', at, to, g, M.map(what), N2.map(what));
     // covered drawers in one piece: who may be one goes by the new places
-    if (o.covered_drawers && o.simple_drawer_build === 'one_piece') { covered++; N2.forEach((d, j) => { const under = N2[j - 1], may = j > 0 && under.type !== 'slim' && !(under.type === 'thin' && under.slides !== 'simple'); has(d.made === (d.type === 'bins' && d.slides === 'simple' ? may ? 'one_piece' : 'body_front' : ''), 'made', j, d.made, N2.map(what)); if (d.made !== M[j].made) other++; }); }
+    if (o.covered_drawers && o.simple_drawer_build === 'one_piece') { covered++; N2.forEach((d, j) => { const may = j > 0; has(d.made === (d.type === 'bins' && d.slides === 'simple' ? may ? 'one_piece' : 'body_front' : ''), 'made', j, d.made, N2.map(what)); if (d.made !== M[j].made) other++; }); }
     // the link
     const params = Object.fromEntries(Object.entries(o).filter(([k, v]) => J(v) !== J(U.def[k]))), st = Design.read({ params }), back = Design.read(ShareCode.decode(ShareCode.encode(Design.forLink(st, ''))));
     has(J(Drawers.list(Design.look(back)).map(what)) === J(Drawers.list(Design.look(st)).map(what)), 'link', at, to, g);

@@ -15,8 +15,8 @@ const V = 2;      // 2: has thin or slim drawers, or choices for single drawers;
 // Things that were once offered, and what stands in for them today. Add to this when something goes; never remove from it.
 // Without a rule here a setting that is gone is left out, and an option that is gone goes back to the default.
 const GONE = {
-  settings: {},                          // old name: v => [new name, new value]
-  options: { handle_style: { d_pull: 'original', bar: 'original', knob: 'original', finger_recess: 'original', edge_lip: 'original', slot: 'original', label_lip: 'original', side_grips: 'original' } },      // setting: { old option: today's }
+  settings: { simple_release: () => null },      // old name: v => [new name, new value], or null: nothing is said. (Every simple drawer is let out by squeezing now)
+  options: { handle_style: { d_pull: 'original', bar: 'original', knob: 'original', finger_recess: 'original', edge_lip: 'original', slot: 'original', label_lip: 'original', side_grips: 'original' }, simple_drawer_build: { parts: 'body_front' } },      // setting: { old option: today's }
   printers: {},                          // old key: today's key
   filaments: {},                         // product code: { hex, family }; the nearest color of that family's first type is used
 };
@@ -85,7 +85,7 @@ function Design(defs) {
     // ---- settings
     let lost = 0;
     for (let [k, v] of Object.entries(params)) {
-      if (own(GONE.settings, k)) [k, v] = GONE.settings[k](v);
+      if (own(GONE.settings, k)) { const to = GONE.settings[k](v); if (!to) continue; [k, v] = to; }
       const p = belongs(k) && def.get(k);
       if (!p) { lost++; continue; }
       if (p.options && !p.options.some(x => x.value === v)) {
@@ -112,7 +112,7 @@ function Design(defs) {
     // the feet stay as they were, also for a printer other than the one it was made for
     if ((o.defaults || 0) < 6) for (const [k, v] of Object.entries(OLD_FEET(st.bed))) if (!(k in st.params) && (st.bed !== made || !own(obj(o.auto), k))) st.params[k] = v;
     for (let [k, v] of Object.entries(obj(o.auto))) {
-      if (own(GONE.settings, k)) [k, v] = GONE.settings[k](v);
+      if (own(GONE.settings, k)) { const to = GONE.settings[k](v); if (!to) continue; [k, v] = to; }
       const opts = belongs(k) && def.get(k).options; if (opts && !opts.some(x => x.value === v) && own(obj(GONE.options[k]), String(v))) v = GONE.options[k][v];
       if (!ShareCode.AUTO.includes(k) || k in st.params || !belongs(k) || (PRINTERS.includes(k) && st.bed !== made)) continue;
       const ok = sane(def.get(k), v, undefined, true); if (ok !== undefined && !same(ok, look(st, true)(k))) st.params[k] = ok;

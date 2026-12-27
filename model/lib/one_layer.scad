@@ -125,8 +125,6 @@ module ol_front() let (zb = ol_zb(), zt = ol_zt(), c = 1.0, x0 = cab_x0 + front_
     // room for the pencils' ends
     translate([ol_x0(), -ol_ft + ol_skin, lw_() > 0 ? lo_top - 0.01 : ol_f]) cube([ol_W_(), 20, 99]);
 }
-// lower over the first few centimeters, where a drawer in one piece over it needs the room (lib/one_piece.scad)
-module ol_dip() op_lr() op_dip(ol_h(cur_u()) - ol_drop(), cover_gap + 0.6);
 module ol_drawer() translate([0, 0, 0]) {
     difference() {
         union() {
@@ -146,7 +144,6 @@ module ol_drawer() translate([0, 0, 0]) {
         ol_frame() label_slot_cut();
         ol_left() wr_hole(); ol_right() wr_hole();
         ky_hole();
-        if (ol_simple_()) ol_dip();
     }
     ol_left() wr_arm(); ol_right() wr_arm();
     ky_keys();

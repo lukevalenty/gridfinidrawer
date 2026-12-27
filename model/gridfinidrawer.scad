@@ -112,17 +112,14 @@ own_drawer_inside_height = 0; // [0:0.1:500]
 own_drawer_spare = "right front"; // [right front:Right and front, left front:Left and front, right back:Right and back, left back:Left and back]
 
 /* [Slides] */
-// How the drawers slide. With sliders: open all the way, strong while open. Simple: fewer parts; opens two thirds, for light things (lib/simple_side.scad)
+// How the drawers slide. With sliders: open all the way, strong while open. Simple: fewer parts; opens two thirds, for light things (lib/one_piece.scad)
 drawer_slides = "sliders"; // [sliders:With sliders, simple:Simple without sliders]
 // The same drawer by drawer, bottom drawer first, e.g. ["sliders", "simple"]. Empty, or missing entries, use drawer_slides.
 drawer_slides_each = [];
-// Simple drawers: stop when two thirds open; pressing the two levers on the drawer's sides lets it out
+// Simple drawers stop when they are about two thirds open. To take one out, squeeze the two pads on its sides, just in front of the cabinet, and pull (lib/one_piece_clips.scad)
 simple_stop = true;
-// How a simple drawer (body and front, or one piece) is let out at the stop: press the two buttons in its top edges down, or squeeze the two pads on its sides, as on the thin drawers.
-// EXPERIMENTAL, not printed yet: squeeze (lib/one_piece_clips.scad)
-simple_release = "press"; // [press:Press two buttons down, squeeze:Squeeze two pads on the sides]
-// A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; everything in one piece; or five parts (lib/one_piece.scad)
-simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece, parts:Five parts]
+// A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; or everything in one piece (lib/one_piece.scad)
+simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece]
 // Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later
 wall_takes_both = true;
 // Drawers with sliders get firmer corners. Extra ribs keep a side from going on the wrong way, the slide groove is closed in front, two small ribs squeeze each upper corner
@@ -380,7 +377,6 @@ include <lib/slider_key.scad>
 include <lib/line_words.scad>
 include <lib/lever_mark.scad>
 include <lib/for_this_model.scad>
-include <lib/simple_side.scad>
 include <lib/floor_base.scad>
 
 // ---------------------------------------------------------------- placement
@@ -438,7 +434,7 @@ module jm_ink(name, what = "all") if ((jm_ink && what != "lever") || (lv_ink && 
     union() { if (jm_ink && what != "lever") { jm_marks(name); words(name); if (name == "cabinet_back") bc_ink(); if (ol_wall(name)) ol_wall_words(name == "cabinet_side_right"); } if (what != "names") lever_ink(name); } }
 function ol_wall(name) = (name == "cabinet_side_left" || name == "cabinet_side_right") && ol_any() && ol_wall_named();      // the wall's name is on a shelf over a one-layer drawer
 // Second colour only: the front release lever, an arrow down and an open padlock (lib/lever_mark.scad)
-module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); if (name == "drawer_body" || name == "drawer_floor" && op()) op_lever_mark(); }
+module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); }
 // The words of a part (lib/line_words.scad), as what is cut out of it: engraved 0.6 deep (sliders 0.4), or 0.4 deep for the second colour
 module words(name) if (assembly_marks && !$jm_off) if (ol_own(name)) ol_words(name); else if (th_own(name)) th_words(name); else model_words(name, is_undef($drawer_index) ? 0 : $drawer_index, "one", jm_ink ? 0.4 : undef);
 
@@ -578,11 +574,10 @@ module drawer_side_body() {
 // (`shallow` keeps it a hair off the groove floor, so the two cuts don't share a plane)
 module groove_lead_2d(e, shallow = 0) translate([-1, -groove_width() / 2 - e]) square([groove_depth + 1 - shallow, groove_width() + 2 * e]);
 
-module drawer_side(right = false) if (ol_()) {} else if (th_()) th_side(right); else if (sm()) simple_side(right); else {
+module drawer_side(right = false) if (ol_()) {} else if (th_()) th_side(right); else {
     difference() {
         if (right) translate([gw, 0, 0]) mirror(X) drawer_side_body(); else drawer_side_body();
         words(right ? "drawer_side_right" : "drawer_side_left");
-        op_lr() op_dip(side_z1(), cover_gap);
     }
     drawer_lock_side_add(right);        // lock tooth on the outer face, near the front (lib/drawer_lock.scad)
 }
@@ -662,8 +657,7 @@ function pu(n) = pu_all[search([n], pu_all)[0]][1];
 function pw() = pc_front("drawer_floor") ? str($drawer_index < 10 ? "#f2f40" : "#f2f4", $drawer_index) : op() ? "#f2f491" : "#f2f490";
 module things_view(n) if (n == "drawer_floor" && bn_fixed_ink()) color(pw()) bn_all_fixed("words");
 module ink_view(n) if (vl) { vl_up(1) names_view(n); vl_up(2) lever_view(n); vl_up(3) things_view(n); } else { names_view(n); lever_view(n); things_view(n); }
-module lever_view(n) if (lv_ink && n == "drawer_floor" && op()) color(pu(n)) intersection() { op_lr() op_rocker(); op_lever_mark(); }
-    else if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
+module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
 module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op())) color(pt(n)) if (vl) vl_ink(n); else
     if (joint_dots || th_own(n) || ol_own(n) || ol_wall(n) || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
 module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) vl_part(n); else part_asm(n); ink_view(n); }
@@ -840,7 +834,7 @@ module cabinet() {
 // Sliders sit half in the drawer groove, half in the wall groove.
 // When a drawer opens, its sliders travel half as far.
 module sliders(open = 0) for (right = [false, true]) vp(right ? 7 : 6) translate([(right ? gw + dt + slide_gap / 2 : -dt - slide_gap / 2) + (ol_() ? (right ? -oz_lk : oz_lk) : 0), -open / 2, slide_z()]) {
-    if (!ol_simple_() && !sm()) piece(right ? "slider_right" : "slider_left");
+    if (!ol_simple_() && !op()) piece(right ? "slider_right" : "slider_left");
 }
 
 module assembly(open = 0) {

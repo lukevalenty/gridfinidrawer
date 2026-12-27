@@ -27,13 +27,13 @@ def chain(kinds):          # a list in which every ordered pair of kinds, equal 
     return out[::-1]
 def cabinets():
     for lock in ('none', 'blade'):
-        for made in ('body_front', 'parts', 'one_piece'):      # (one_piece: those that may be one, lib/one_piece.scad op_one; the others get a front)
-            K = [k for k in KINDS if made != 'parts' or k in ('ord6', 'simple6', 'simple4', 'thinS', 'thin', 'slim')]; C = chain(K); step = 13      # (one drawer over: the pair across the cut)
+        for made in ('body_front', 'one_piece'):      # (one_piece: those that may be one, lib/one_piece.scad op_one; the others get a front)
+            K = [*KINDS]; C = chain(K); step = 13      # (one drawer over: the pair across the cut)
             # (the lowest drawer is never in one piece: there one more goes under them)
             for i in range(0, len(C) - 1, step): yield f'{lock}-{made}-pairs{i}', (['ord6'] if made == 'one_piece' else []) + C[i:i + step + 1], lock, made, True
         for a, b in itertools.product(('ord6', 'ord4', 'simple6', 'slim', 'thinS', 'thin', 'tmarkS', 'markS'), repeat=2):
             if thin(a) or thin(b): yield f'{lock}-ends-{a}-{b}', [a, b] + (['ord6', a, b] if thin(a) and thin(b) else []), lock, 'body_front', True
-        for made in ('one_piece', 'body_front', 'parts'):
+        for made in ('one_piece', 'body_front'):
             C = chain(['ord6', 'ord4', 'simple6', 'simple4', 'slim'])
             for i in range(0, len(C) - 1, 9): yield f'{lock}-open-{made}{i}', C[i:i + 10], lock, made, False
 def man(v):

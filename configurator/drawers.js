@@ -24,29 +24,17 @@ const MOST = 28;                                                          // dra
 const BASES = { low: 40, high: 60 };                                    // the floor base (setting floor_base): from the floor to the cabinet, mm (lib/floor_base.scad: fb_h)
 const NEEDS = { depth: 3, width: 2, most: 6, height: 45 };                 // thin drawers: least depth, width from and to, and the cabinet higher than this
 const LONG = { simple: 43.3, sliders: 38.4 };                              // a thin drawer with its pull is this much longer than its units
-// How an ordinary drawer without sliders is made (simple_drawer_build). What the bed must take, mm more than its units: width, depth. The front lies on its own for body_front
-const BUILDS = { body_front: [[21.3, 14.5], [33, 0]], one_piece: [[33.1, 36.4]], parts: [] };
-// the way that is used: the one asked for if the bed takes it (fits: [w, d] => yes or no), else the next one; five parts always do. '': the model does not have this choice
-function build(get, fits, want = get('simple_drawer_build')) {
-  if (want === undefined) return '';
-  if (want === 'one_piece' && get('covered_drawers') && !mixed(n => n === 'simple_drawer_build' ? want : get(n))) want = 'body_front';       // (none of them can be)
-  const w = get('grid_width') * 42, d = get('grid_depth') * 42, ok = b => BUILDS[b].every(([x, y], i) => fits(i ? [w + x, 60] : [w + x, d + y]));
-  return [want, 'body_front'].find(b => BUILDS[b] && ok(b)) || 'parts';
-}
+// How an ordinary drawer without sliders is made (simple_drawer_build). What the bed must take, mm more than its units: width, depth. A body and its front are always smaller than the cabinet's own bottom
+const BUILDS = { body_front: null, one_piece: [33.1, 36.4] };
+// the way that is used: the one asked for if the bed takes it (fits: [w, d] => yes or no), else with a front of its own. '': the model does not have this choice
+const makes = (get, fits, b) => !BUILDS[b] || fits([get('grid_width') * 42 + BUILDS[b][0], get('grid_depth') * 42 + BUILDS[b][1]]);
+const build = (get, fits, want = get('simple_drawer_build')) => want === undefined ? '' : want === 'one_piece' && makes(get, fits, want) ? want : 'body_front';
 const STOP_ROOM = 2.2, STOP_PITCH = { pencils: 7.68 };                      // the stop of a thin drawer without sliders takes this much beside its lanes, on each side (lib/one_layer_stop.scad: wr_zone), and its pencil lanes may be a little narrower (wr_pitch)
 const isLane = b => b in THIN, getter = g => typeof g === 'function' ? g : k => g[k];
 const at = (l, k) => (Array.isArray(l) ? l[k] : '') || '';
 
-// WHAT MAY BE IN ONE PIECE: the one place with the rule (the same as op_one and op_over in lib/one_piece.scad). '' or the reason why drawer k may not:
-//   'lowest'  its groove would cut the joint at the walls' lower edge
-//   'over'    covered drawers: right over a slim drawer or a thin one with sliders, whose sides have no room for the levers
-// Asked about the drawers in the settings (get), whatever drawer k is now
-const typeAt = (get, k) => typeOf((get('drawer_bin_units') || [])[k], slidesAt(get, k)), slidesAt = (get, k) => at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders';
-const notWhole = (get, k) => { if (!k) return 'lowest'; if (!get('covered_drawers')) return ''; const t = typeAt(get, k - 1); return t === 'slim' || t === 'thin' && slidesAt(get, k - 1) !== 'simple' ? 'over' : ''; };
-// a covered cabinet that has drawers in one piece: a few of its other parts are different too (op_mix)
-const mixed = get => !!get('covered_drawers') && get('simple_drawer_build') === 'one_piece' && Array.from({ length: get('num_drawers') }, (_, k) => k).some(k => typeAt(get, k) === 'bins' && slidesAt(get, k) === 'simple' && !notWhole(get, k));
-// what an ordinary drawer without sliders is made of (lib/one_piece.scad: op): 'parts' | 'body_front' | 'one_piece'
-const madeAs = (get, k) => { const b = get('simple_drawer_build') || 'parts'; return b === 'one_piece' && notWhole(get, k) ? 'body_front' : b; };
+// what an ordinary drawer without sliders is made of: 'body_front' | 'one_piece'. The lowest always gets a front: in one piece its groove would cut the joint at the walls' lower edge (op_one in lib/one_piece.scad)
+const madeAs = (get, k) => k > 0 && get('simple_drawer_build') === 'one_piece' ? 'one_piece' : 'body_front';
 // the handle to keep in the settings: a drawer in one piece shows the standard one, but the one chosen for it comes back when it gets a front again
 const kept = d => d.made === 'one_piece' && d.pull === 'original' && d.wish ? d.wish : d.pull;
 
@@ -144,6 +132,6 @@ function instead(o, get) {
   const lane = ['pencils', 'thin_markers', 'pens', 'markers'].find(k => o.d <= Bottoms.LANES[k].d); if (!lane) return null;
   const holds = lanes({ type: 'thin', lane, slides: 'simple', stop: !!get('one_layer_stop') }, W); return holds < o.count ? null : { lane, holds, h: THIN[lane].h, covers: !get('covered_drawers') };
 }
-const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build, notWhole, mixed };
+const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

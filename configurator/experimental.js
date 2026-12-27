@@ -35,15 +35,13 @@ const FEATURES = {
   low_simple: { name: 'Low drawers without sliders, for bins of 2 or 3 units', status: 'experimental', why: 'Not printed yet. The way they slide is that of the thin drawers, which are printed and work well.', used: any(x => !!x.low && x.type === 'thin') },
   thin_lock: { name: 'Drawer lock with thin, slim or low drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
   body_front: { name: 'Simple drawers as body and front', status: 'tested', why: NOTE, used: any(x => x.made === 'body_front') },
-  firm_buttons: { name: 'Firmer release buttons on simple drawers', status: 'experimental', why: 'The buttons work well in a test print. The new guides beside them have not been printed yet.', used: any((x, d) => x.type === 'bins' && (x.made === 'body_front' || x.made === 'one_piece') && !!d.get('simple_stop') && d.get('simple_release') !== 'squeeze') },
-  squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'experimental', why: 'Thin drawers have them and they work well there. On taller drawers they have not been printed yet.', used: any((x, d) => x.type === 'bins' && (x.made === 'body_front' || x.made === 'one_piece') && !!d.get('simple_stop') && d.get('simple_release') === 'squeeze') },
+  squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'experimental', why: 'Thin drawers have them and they work well there. On taller drawers they have not been printed yet.', used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
   one_piece: { name: 'Simple drawers all in one piece', status: 'experimental', why: NOTE, used: any(x => x.made === 'one_piece') },
-  parts: { name: 'Simple drawers made of five parts', status: 'experimental', why: NOTE, used: any(x => x.made === 'parts') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
   thin_grip: { name: 'Middle grip on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') < 4) },
   thin_stop: { name: 'Stop on thin and low drawers without sliders', status: 'tested', why: NOTE, used: any(x => x.stop) },
   thin_keys: { name: 'Flaps to lift the pencils', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && x.lane === 'pencils' && !!d.get('one_layer_keys') && d.get('one_layer_groove') === 'round') },
-  firm_corners: { name: 'Firmer drawer corners', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && (!x.made || x.made === 'parts') && !!d.get('firm_corners')) },
+  firm_corners: { name: 'Firmer drawer corners', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !x.made && !!d.get('firm_corners')) },
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
@@ -79,7 +77,7 @@ const now = () => used(root.gfd.value, root.gfd.joined(), other());
 // Drawers tab. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
-  for (const [id, f] of [['bkinds', v => is(bottomIs(type, v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['releaseseg', v => v === 'squeeze' && is('squeeze_clips')], ['thinpullseg', v => v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')], ['slidecards', v => v === 'simple' && type === 'bins' && Object.keys(Drawers.BUILDS).every(is)]])
+  for (const [id, f] of [['bkinds', v => is(bottomIs(type, v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['thinpullseg', v => v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')], ['slidecards', v => v === 'simple' && type === 'bins' && Object.keys(Drawers.BUILDS).every(is)]])
     for (const b of $(id).children) badge(id === 'slidecards' ? b.querySelector('span') : b, f(b.dataset.v));
   for (const [id, k] of [['keysbox', 'thin_keys'], ['thinstopbox', 'thin_stop'], ['firmbox', 'firm_corners']]) badge($(id).querySelector('.t'), is(k));
   const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
