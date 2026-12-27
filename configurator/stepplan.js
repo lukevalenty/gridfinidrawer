@@ -1,4 +1,5 @@
-// "One drawer at a time": the print plan for people who print now and then. First the cabinet, then each drawer, ready to use; one print file and a few instructions for every step.
+// "One drawer at a time": the print plan for people who print now and then. First the bins of one drawer, then that drawer, then the cabinet, then the other drawers: every step is of use at once,
+// and has one print file and a few instructions of its own.
 // Which parts belong to a step, and the plan of each: steps.js. The printers, spools and the arrangement come from printplan.js (PrintPlan.kit).
 // What is printed is kept in this browser with the design it was printed for (gfd-steps-v1), part by part with a description of its shape. So when the design changes, the page can say which
 // printed parts are still right. None of this goes into a design or a link.
@@ -50,28 +51,29 @@ function allSteps() {
     const S = Steps.cabinet(c.v, { joiningKeys: c.join, paint: c.st.paint, bed: c.bed });
     for (let copy = 1; copy <= c.n; copy++) { no++; for (const s of S) { const x = { ...s, key: `${c.id}#${copy}/${s.key}`, cab: no, c, copy }; if (s.kind === 'frame' && c.base1 && copy <= c.base1.n) { x.parts = [...x.parts, ...c.base1.parts]; x.floor = c.base1.over; } if (s.kind === 'keys' && C.reduce((a, o) => a + o.n, 0) > 1) keys.push(...s.parts.map(e => ({ ...e, c }))); else out.push(x); } }
   }
-  // the keys that join cabinets come with the second cabinet: that is when they are needed first
+  // (the keys that join cabinets: Steps.place)
   if (K.J) for (const x of K.J.job.extras) if (!x.over) keys.push({ part: x.part, drawer: 0, qty: x.qty, name: K.NAMES[x.part] || x.part, over: { sbs_enable: true }, c: C.find(c => c.id === x.id) || C[0] });
-  if (keys.length) { const f = out.filter(s => s.kind === 'frame'), to = f[1] || f[0]; to.parts = [...to.parts, ...keys.reduce((l, e) => { const o = l.find(q => q.part === e.part && q.c === e.c); if (o) o.qty += e.qty; else l.push({ ...e }); return l; }, [])]; to.keys = true; }
+  out.keys = keys.length ? { parts: keys.reduce((l, e) => { const o = l.find(q => q.part === e.part && q.c === e.c); if (o) o.qty += e.qty; else l.push({ ...e }); return l; }, []) } : null;
   const total = no; for (const s of out) name(s, total);
   return out;
 }
-const ORD = ['', 'top', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
+const cap = t => t[0].toLowerCase() + t.slice(1), ORD = ['', 'top', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
 function name(s, total) {
   const { c, k } = s, n = c.v.num_drawers, words = c.v.label_holder && c.v.label_style !== 'blank' ? G.labelWords(x => c.v[x]).map(t => t.trim()) : [], from = n - k, where = n === 1 ? 'only' : k === n - 1 ? 'top' : k === 0 ? 'bottom' : n === 3 ? 'middle' : `${ORD[from] || 'number ' + from}`, whole = where === 'only' ? 'The drawer' : /^(top|bottom|middle)$/.test(where) ? `The ${where} drawer` : where.startsWith('number') ? `Drawer ${from} from the top` : `The ${where} drawer from the top`;
   const cab = K.J ? `${c.name}${c.n > 1 ? ` ${s.copy} of ${c.n}` : ''}` : total > 1 ? `Cabinet ${s.cab}` : '', word = k >= 0 && words[k] || '';
   s.of = cab; s.where = whole; s.word = word;
-  s.title = s.kind === 'frame' ? cab ? K.J ? `Cabinet: ${cab}` : cab : 'The cabinet' : s.kind === 'drawer' ? word ? `Drawer: ${word}` : whole : s.kind === 'carry' ? 'The carry handle' : 'The keys that join cabinets';
-  if (s.kind === 'drawer' && word && words.filter(w => w === word).length > 1) s.title += ` (${whole.replace(/^The | drawer/g, '')})`;
-  s.file = { frame: 'cabinet', drawer: `drawer_${word ? G.fileName(word) || from : from}`, carry: 'carry_handle', keys: 'joining_keys' }[s.kind];
+  s.title = s.kind === 'frame' ? cab ? K.J ? `Cabinet: ${cab}` : cab : 'The cabinet' : s.kind === 'drawer' ? word ? `Drawer: ${word}` : whole : s.kind === 'bins' ? `Bins for ${word ? `“${word}”` : cap(whole)}` : s.kind === 'carry' ? 'The carry handle' : 'The keys that join cabinets';
+  if (k >= 0 && word && words.filter(w => w === word).length > 1) s.title += ` (${whole.replace(/^The | drawer/g, '')})`;
+  if (s.lots > 1) s.title += `, ${s.no} of ${s.lots}`;
+  s.file = { frame: 'cabinet', bins: `bins_${word ? G.fileName(word) || from : from}${s.lots > 1 ? '_' + s.no : ''}`, drawer: `drawer_${word ? G.fileName(word) || from : from}`, carry: 'carry_handle', keys: 'joining_keys' }[s.kind];
 }
 
 // The parts as the planner needs them. Each is made once by the model and measured: size, print time, and a description of its shape
 const bits = new Map(), hardware = new Map();     // key -> { w, d, feat, form, tri }; the same for a cabinet's metal parts
 const keyOf = (c, e) => (c.base || (c.base = K.hash(J1([c.bed, G.params.filter(p => Labels.of(p).group !== 'view').map(p => c.v[p.name]), G.onBack(c.st) || ''])))) + K.partId(e) + (e.over ? J1(e.over) : '') + (e.subs || []).map(s => s.part).join();
 const entry = (c, e) => ({ ...e, c: undefined });
-async function make(steps, say, stopped) {
-  const todo = new Map(); for (const s of steps) for (const e of s.parts) { const c = e.c || s.c, k = keyOf(c, e); if (!bits.has(k) && !todo.has(k)) todo.set(k, { c, e }); }
+async function make(raw, say, stopped) {
+  const todo = new Map(); for (const { c, e } of entries(raw)) { const k = keyOf(c, e); if (!bits.has(k) && !todo.has(k)) todo.set(k, { c, e }); }
   let n = 0; const all = todo.size, by = new Map(); for (const [k, x] of todo) (by.get(x.c) || by.set(x.c, []).get(x.c)).push({ k, ...x });
   for (const [c, l] of by) for (let a = 0; a < l.length; a += 12) {
     const some = l.slice(a, a + 12), m = await G.makeParts(some.map(x => entry(c, x.e)), {}, i => say(n + i, all), stopped, c.st); if (m.hardware.length) hardware.set(c.base, m.hardware);
@@ -92,24 +94,25 @@ function part(c, e) {
 let S = null, turn = 0, on = false, state = '', part01 = 0, others = {}, error = '', noPlan = [], open = {}, said = {}, sure = '', offer = null;
 const pace = () => kept.pace, planner = p => ({ id: p.id, name: p.name, qty: p.qty, w: p.w, d: p.d, body: p.body, subs: p.subs, feetIn: p.feetIn, feat: p.feat, tri: p.tri });
 const same = (a, b) => a.part === b.part && (a.form ? K.alike(a.form, b.form) : a.id === b.id || (/^(labels|handles)/.test(a.part) && a.any));
+const entries = raw => [...raw.flatMap(s => [...s.parts, ...(s.slide || [])].map(e => ({ c: e.c || s.c, e }))), ...(raw.keys ? raw.keys.parts.map(e => ({ c: e.c, e })) : [])];
 function sort() {                                    // what is printed, and what is not
-  const a = Steps.arrange(S.all, job), pool = job.done.flatMap(d => d.parts.map(p => ({ ...p, key: p.key || d.key })));
-  S.order = a.steps; S.left = a.left; if (!S.made) { S.open = S.order.filter(s => !job.done.some(d => d.key === s.key)); return; }
+  const a = Steps.arrange(S.raw, job), P = Steps.place(a.steps, a.left, S.raw.keys), pool = job.done.flatMap(d => d.parts.map(p => ({ ...p, key: p.key || d.key })));
+  S.order = P.steps; S.left = P.left; S.all = [...P.steps, ...P.left]; if (!S.made) { S.open = S.order.filter(s => !job.done.some(d => d.key === s.key)); return; }
   // (parts another plan for this arrangement has printed: only their ids are known)
   if (K.J) for (const [id, qty] of Object.entries(K.J.mem.made || {})) pool.push({ id, part: id.replace(/-[^-]*$/, '').replace(/(_\d+)+$/, ''), qty, key: '', any: true, old: true });
-  const l = Steps.less([...S.order, ...S.left].map(s => ({ ...s, parts: s.full })), pool, same), byKey = new Map(l.steps.map(s => [s.key, s]));
+  const l = Steps.less(S.all.map(s => ({ ...s, parts: s.full })), pool, same), byKey = new Map(l.steps.map(s => [s.key, s]));
   S.spare = l.spare.filter(p => !p.old); S.order = S.order.map(s => byKey.get(s.key)); S.left = S.left.map(s => byKey.get(s.key)).filter(s => s.parts.length);
   S.open = S.order.filter(s => s.parts.length); S.tint = pool.filter(p => p.body && !S.spare.some(q => q.id === p.id) && S.all.some(s => s.full.some(e => same(p, e))) && !S.all.some(s => s.full.some(e => same(p, e) && e.body === p.body)));
 }
 async function show() {
   on = true; follow(); const mine = ++turn, all = allSteps(), was = S; error = ''; others = {}; offer = null; noPlan = [];
   const stop = () => mine !== turn || !on;
-  S = { all, made: false, plan: null, spare: [], tint: [] }; sort(); state = 'making'; part01 = 0; draw(); if (making) { Engine.stop(); while (making) { await sleep(50); if (stop()) return; } }
+  S = { raw: all, made: false, plan: null, spare: [], tint: [] }; sort(); state = 'making'; part01 = 0; draw(); if (making) { Engine.stop(); while (making) { await sleep(50); if (stop()) return; } }
   while (G.engine === 'loading') { await sleep(200); if (stop()) return; }
   try {
-    if (all.some(s => s.parts.some(e => !bits.has(keyOf(e.c || s.c, e))))) { making = true; try { await make(all, (i, n) => { part01 = i / n; if (!stop()) { status(); K.tell('making', 'Making the parts to see how long they take', part01); } }, stop); } finally { making = false; } }
+    if (entries(all).some(({ c, e }) => !bits.has(keyOf(c, e)))) { making = true; try { await make(all, (i, n) => { part01 = i / n; if (!stop()) { status(); K.tell('making', 'Making the parts to see how long they take', part01); } }, stop); } finally { making = false; } }
     if (stop()) return;
-    for (const s of all) s.full = s.parts.map(e => part(e.c || s.c, e)); S.made = true;
+    for (const s of all) { s.full = s.parts.map(e => part(s.c, e)); if (s.slide) s.slideFull = s.slide.map(e => part(s.c, e)); } if (all.keys) all.keys.full = all.keys.parts.map(e => part(e.c, e)); S.made = true; sort();
   } catch (e) { if (stop() || e.message === 'cancelled') return; root.console.error(e); state = ''; error = 'These parts cannot be made here with these settings.'; draw(); K.tell('error', error); return; }
   K.side(); look(); plan();
 }
@@ -132,8 +135,8 @@ function plan() {
 }
 // what the other ways to print would take, with the very same parts
 function compare(mine, open, B) {
-  const parts = Steps.together(open.map(s => ({ ...s, parts: s.parts.map(planner) }))), first = open.some(s => s.kind === 'frame') && open.some(s => s.kind === 'drawer'), G1 = ['', 'plates'];
-  if (first) S.first = Math.min(...open.filter(s => s.kind === 'drawer').map(s => { const f = S.by.get((open.find(x => x.kind === 'frame' && x.cab === s.cab) || {}).key), g = S.by.get(s.key); return f ? g.end : Infinity; }));
+  const parts = Steps.together(open.map(s => ({ ...s, parts: s.parts.map(planner) }))), first = open.some(s => /^(bins|drawer)$/.test(s.kind)), G1 = ['', 'plates'];
+  S.first = first ? Math.min(...open.filter(s => /^(bins|drawer)$/.test(s.kind)).map(s => S.by.get(s.key).end)) : 0;
   const next = () => {
     if (mine !== turn || !on || !G1.length) return; const g = G1.shift(), r = K.search({ ...B, parts: parts.map(p => ({ ...p })), cabinets: 1, goal: g }), t0 = Date.now();
     const go = () => { if (mine !== turn || !on) { r.stop(); return; } let end; try { end = r.step(12); } catch (e) { return; } if (!end) { if (Date.now() - t0 > 30000) r.take(); setTimeout(go, 100); return; } const x = r.result(); others[g] = { minutes: x.minutes, plates: Steps.plates(x), grams: gramsOf(x), first: first ? Steps.firstUse(open, x) : 0 };
@@ -147,6 +150,8 @@ const gramsOf = r => r.printers.reduce((a, p) => a + Object.values(p.grams).redu
 function printed(key, yes) {
   if (!yes) { job.done = job.done.filter(d => d.key !== key); }
   else {
+    // (printed before others that were to come first: then it is the first)
+    if (S.open[0].key !== key) { const l = [...S.order, ...S.left].map(x => x.key).filter(k => k !== key); l.splice(l.indexOf(S.open[0].key), 0, key); job.order = l; }
     const s = S.open.find(s => s.key === key), g = S.by.get(key), all = S.all.flatMap(x => x.full.map(p => ({ p, key: x.key })));
     const parts = g.input.parts.map(q => { const p = (s.parts.find(e => e.id === q.id) || all.find(x => x.p.id === q.id).p); return { id: p.id, part: p.part, name: p.name, form: p.form, body: p.body, qty: q.qty }; });
     // what is of the next step belongs to that one
@@ -161,22 +166,39 @@ function printed(key, yes) {
 const PACE = [[0, 'One plate after another'], [2, '2 plates a day'], [1, '1 plate a day'], [0.3, 'Now and then']];
 function dates() { if (!pace() || !S.plan) return new Map(); const d = Steps.days(S.plan.steps, pace()); return new Map(S.plan.steps.map((g, i) => [g.key, d[i]])); }
 const day = d => { if (d < 1) return 'today'; if (d < 2) return 'tomorrow'; const t = new Date(); t.setDate(t.getDate() + d); return d < 7 ? `around ${t.toLocaleDateString('en-US', { weekday: 'long' })}` : d < 45 ? `around ${t.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : `in ${t.toLocaleDateString('en-US', { month: 'long' })}`; };
+const before = (x, s) => { const at = y => { const i = S.order.findIndex(z => z.key === y.key); return i < 0 ? 1e9 : i; }; return x.cab === s.cab && x.key !== s.key && at(x) < at(s); };
+const filled = (s, k = s.k) => S.all.some(x => x.kind === 'bins' && x.k === k && before(x, s)), stood = s => S.all.some(x => x.kind === 'frame' && before(x, s));      // are bins for this drawer there, is the cabinet there, when this step comes?
 function after(s, i) {
-  const c = s.c.v, d = Drawers.list(c)[s.k], rest = S.open.slice(i + 1), in1 = x => x.cab === s.cab && (job.done.some(q => q.key === x.key) || S.order.indexOf(x) < S.order.indexOf(s)), stands = S.order.some(x => x.cab === s.cab && x.kind === 'drawer' && in1(x)), t = [];
-  if (s.had && s.kind === 'frame') t.push('These are the parts of the cabinet that are not printed yet.');
-  else if (s.kind === 'frame') t.push(`After this, ${s.of ? K.J ? `the cabinet “${s.of}”` : s.of : 'the cabinet'} stands. ${s.c.v.num_drawers > 1 ? 'The drawers go in from the front, one by one, whenever they are ready. Nothing has to come apart again.' : 'The drawer goes in from the front.'}`);
-  if (s.kind === 'frame' && s.parts.some(e => e.part === 'floor_base')) t.push('Its base for the floor is part of this step.');
-  if (s.keys) t.push('The keys that join the cabinets are part of this step.');
-  if (s.kind === 'drawer') {
-    t.push(`After this, you can use ${s.word ? `the drawer for ${s.word}` : s.where[0].toLowerCase() + s.where.slice(1)}.`);
-    if (!stands) t.push('With one drawer in it the cabinet is still light. Hold it when you pull out a heavy drawer.');
-    const lid = Steps.lidOf(c, s.k), up = S.order.find(x => x.cab === s.cab && x.k === lid && lid >= 0); if (lid >= 0 && (d.type === 'thin' || d.low) && !(up && in1(up))) t.push('The drawer over it is its lid. Until that one is there, this drawer is open at the top.');
+  const c = s.c.v, L = Drawers.list(c), d = L[s.k], rest = S.open.slice(i + 1), there = stood(s), ins = S.all.filter(x => x.kind === 'drawer' && before(x, s)).length, t = [], cab = s.of ? K.J ? `the cabinet “${s.of}”` : s.of : 'the cabinet', light = 'With one drawer in it the cabinet is still light. Hold it when you pull out a heavy drawer.';
+  if (s.kind === 'bins') {
+    const own = S.all.some(x => x.kind === 'drawer' && x.k === s.k && before(x, s)), what = s.lots < 2 ? 'the' : s.no === 1 ? 'the first' : s.no < s.lots ? 'more' : 'all';
+    t.push(`After this, ${what} things for ${s.word ? `“${s.word}”` : cap(s.where)} have a place.`); if (!own) t.push('The bins can stand on the table or in any Gridfinity drawer until their drawer is there.');
+    if (!there && !own && s.no === 1) t.push('Settle how wide and deep the cabinet gets before you print its first drawer. The bins do not depend on it.');
   }
+  if (s.kind === 'drawer' && !there) {
+    t.push(`After this, the drawer stands on the table as a tray${filled(s) ? ' and holds its bins' : ''}. Later it goes into the cabinet with everything in it.`);
+    if (d.made === 'body_front') t.push('On the table it leans back a little. That is all right.');
+    t.push('You can still change its height in the design, but only before you print it. The same goes for the width and depth of the cabinet.');
+  }
+  if (s.kind === 'drawer' && there) {
+    t.push(`After this, you can use ${s.word ? `the drawer for ${s.word}` : cap(s.where)}${filled(s) ? ', with its bins in it' : ''}.`); if (!ins) t.push(light);
+    const lid = Steps.lidOf(c, s.k), up = S.all.find(x => x.cab === s.cab && x.kind === 'drawer' && x.k === lid); if (lid >= 0 && (d.type === 'thin' || d.low) && !(up && before(up, s))) t.push('The drawer over it is its lid. Until that one is there, this drawer is open at the top.');
+  }
+  if (s.kind === 'frame') {
+    const p = s.put.length, more = L.length > p;
+    if (s.had) t.push('These are the parts of this step that are not printed yet.');
+    t.push(`After this, ${cab} stands${p ? `, and the ${p > 1 ? `${p} drawers go` : 'drawer goes'} in with everything in ${p > 1 ? 'them' : 'it'}` : ''}.${more ? ` The ${p ? 'other ' : ''}drawers go in from the front, one by one, whenever they are ready. Nothing has to come apart again.` : ''}`);
+    if (more) t.push('Settle the heights of all drawers first: the cabinet is made for them.'); if (p === 1 && more) t.push(light);
+    if (s.parts.some(e => e.part === 'floor_base')) t.push('Its base for the floor is part of this step.');
+  }
+  if (s.keys) t.push('The keys that join the cabinets are part of this step.');
   if (s.kind === 'carry') t.push('After this, you can carry the cabinet.');
   if (s.kind === 'keys') t.push('You need them once there is a second cabinet. Until then you can skip this.');
   if (!rest.length) t.push('Then everything is printed.');
   return t.join(' ');
 }
+// is there anything to put together in this step?
+const builds = s => s.kind !== 'keys' && (s.kind !== 'bins' || S.all.some(x => x.kind === 'drawer' && x.k === s.k && before(x, s)));
 const fils = g => Object.entries(g.grams).map(([c, n]) => `<span>${dot(c)}${esc(Filaments.get(c).label)}, ${kilos(n)}</span>`).join('');
 const facts = g => g ? nb(`${many(g.plates, 'plate')}, about ${span(g.minutes)}, ${kilos(sum(g.grams))}`) : '';
 const partsOf = l => l.map(e => `${esc(e.name)}${e.qty > 1 ? ` ×${e.qty}` : ''}`).join(', ');
@@ -191,7 +213,7 @@ function runsLow(key) { const n = {}, out = []; for (const g of S.plan.steps) { 
 function buttons(s, g, big) {
   const P = g ? g.res.printers.filter(p => p.plates.length) : [], no = Host.files === null, busy = K.writing;
   return `<div class="sp-do">${no ? '' : g ? P.map((p, i) => `<button type="button"${big && !i ? ' class="primary"' : ''} data-do="file" data-k="${esc(s.key)}" data-p="${esc(p.id)}">${P.length > 1 ? `Get print file for ${esc(p.name)}` : 'Get print file'}</button>`).join('') : `<button type="button"${big ? ' class="primary"' : ''} disabled>Get print file</button>`}
-    ${s.kind === 'keys' ? '' : `<button type="button" data-do="how" data-k="${esc(s.key)}">How to put it together</button>`}
+    ${!builds(s) ? '' : `<button type="button" data-do="how" data-k="${esc(s.key)}">How to put it together</button>`}
     <label class="pv-tickbox"><input type="checkbox" data-do="done" data-k="${esc(s.key)}"${g ? '' : ' disabled'}><span>Printed<span class="sr">: ${esc(s.title)}</span></span></label></div>${g && g.res.unplaced.length ? `<div class="notice calm"><b>Not in this file</b>${g.res.unplaced.map(u => `<p>${esc(u.name)} ×${u.qty}: ${esc(u.why)}.</p>`).join('')}</div>` : ''}<p class="note" role="status">${esc(said[s.key] || '')}</p>`;
 }
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>', DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>', CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg>';
@@ -211,10 +233,10 @@ function draw() {
     <p>${esc(after(s, 0))}</p>${g ? runsLow(s.key) : ''}
     ${buttons(s, g, true)}<details data-open="next"${open.next ? ' open' : ''}><summary>What is on ${g && g.plates === 1 ? 'the plate' : 'the plates'}</summary>${platesOf(s, g)}</details>
     ${a.length > 1 && s.kind !== 'frame' ? `<p><button type="button" class="linkish" data-do="later" data-k="${esc(s.key)}">Print another step first</button> <button type="button" class="linkish" data-do="skip" data-k="${esc(s.key)}">Leave this one out</button></p>` : ''}</section>`;
-  if (a.length > 1) h += `<section><h3>After that, when you like</h3><p class="note">${why()}</p><ol class="sp-list">${a.slice(1).map((x, j) => { const q = S.plan && S.by.get(x.key), i = j + 1, b = (by, icon, t) => `<button type="button" data-do="move" data-k="${esc(x.key)}" data-by="${by}" aria-label="${t}: ${esc(x.title)}"${Steps.movable(a, i, by) ? '' : ' disabled'}>${icon}</button>`;
+  if (a.length > 1) h += `<section><h3>After that, when you like</h3><p class="note">${why()}</p>${other1()}<ol class="sp-list">${a.slice(1).map((x, j) => { const q = S.plan && S.by.get(x.key), i = j + 1, b = (by, icon, t) => `<button type="button" data-do="move" data-k="${esc(x.key)}" data-by="${by}" aria-label="${t}: ${esc(x.title)}"${Steps.movable(a, i, by) ? '' : ' disabled'}>${icon}</button>`;
     return `<li data-key="${esc(x.key)}"><details data-open="${esc(x.key)}"${open[x.key] ? ' open' : ''}><summary><span class="sp-no">${no(x)}</span><span><b>${esc(x.title)}</b>${x.of && x.kind !== 'frame' ? ` <span class="note">${K.J ? 'in ' : ''}${esc(x.of)}</span>` : ''}<small>${q ? facts(q) + '.' + date(x) : '…'}</small></span></summary><p>${esc(after(x, i))}</p>${buttons(x, q, false)}${platesOf(x, q)}${x.kind === 'frame' ? '' : `<button type="button" class="linkish" data-do="skip" data-k="${esc(x.key)}">Leave this one out</button>`}</details><span class="sp-move">${b(-1, UP, 'Earlier')}${b(1, DOWN, 'Later')}</span></li>`; }).join('')}</ol></section>`;
   if (S.left.length) h += `<section><h3>Left out</h3><ul class="sp-rows">${S.left.map(x => `<li><span>${esc(x.title)}${x.of ? ` <span class="note">${esc(x.of)}</span>` : ''}</span><button type="button" data-do="back" data-k="${esc(x.key)}">Print it after all</button></li>`).join('')}</ul></section>`;
-  if (job.done.length) h += `<section><h3>Printed</h3><ul class="sp-rows">${job.done.map(d => { const x = S.all.find(y => y.key === d.key); return `<li><span class="sp-ok">${CHECK}${esc(x ? x.title : d.title)}${x && S.open.some(y => y.key === d.key) && S.made ? '<span class="note"> (some parts of it)</span>' : ''}</span>${x && x.kind !== 'keys' ? `<button type="button" data-do="how" data-k="${esc(d.key)}">How to put it together</button>` : ''}<button type="button" class="linkish" data-do="undo" data-k="${esc(d.key)}">Not printed</button></li>`; }).join('')}</ul></section>`;
+  if (job.done.length) h += `<section><h3>Printed</h3><ul class="sp-rows">${job.done.map(d => { const x = S.all.find(y => y.key === d.key); return `<li><span class="sp-ok">${CHECK}${esc(x ? x.title : d.title)}${x && S.open.some(y => y.key === d.key) && S.made ? '<span class="note"> (some parts of it)</span>' : ''}</span>${x && builds(x) ? `<button type="button" data-do="how" data-k="${esc(d.key)}">How to put it together</button>` : ''}<button type="button" class="linkish" data-do="undo" data-k="${esc(d.key)}">Not printed</button></li>`; }).join('')}</ul></section>`;
   if (s) h += `<section><h3 id="sp-pace">How often do you print?</h3><div class="seg sp-pace" role="group" aria-labelledby="sp-pace">${PACE.map(([v, t]) => `<button type="button" data-do="pace" data-v="${v}" aria-pressed="${v === pace()}">${t}</button>`).join('')}</div>${pace() ? `<p class="note">The dates are only a rough idea. Nothing goes wrong if it takes longer.${K.printers().filter(p => !p.off).length > 1 ? ' Counted for each printer.' : ''}</p>` : ''}</section>`;
   if (S.plan) h += total1(S.plan, a.length) + ways();
   if (off.length) h += `<p class="note">Not used for this: ${esc(list(off.map(p => p.name)))}. <button type="button" class="linkish" data-do="allon">Use every printer</button></p>`;
@@ -222,16 +244,18 @@ function draw() {
   el.innerHTML = h;
   if (had && had.do) { const q = [...el.querySelectorAll('[data-do]')], b = q.find(b => b.dataset.do === had.do && b.dataset.k === had.k && b.dataset.by === had.by && b.dataset.v === had.v && !b.disabled) || el.querySelector('.sp-next h2'); if (b) b.focus({ preventScroll: true }); }
 }
-const why = () => S.open.some(s => s.kind === 'drawer' && s.c.v.covered_drawers) ? 'The drawers come from the top down, so each one has its lid when it goes in. You can change the order.' : 'The drawers come from the top down, as in your list. They can go in one by one in any order, so change it as you like.';
+const why = () => S.open.some(s => s.kind === 'frame') && S.open[0].kind !== 'frame' ? 'Bins and a drawer are of use right away, also without the cabinet. So they come first, then the cabinet, then the other drawers from the top down.' : 'The other drawers come from the top down. They can go in one by one in any order, so change it as you like.';
+// the other order, one tap away
+const other1 = () => { const i = S.open.findIndex(s => s.kind === 'frame'), a = i > 0 && S.open[i].cab === S.open[0].cab, b = job.order.length > 0; return a || b ? `<p>${a ? '<button type="button" data-do="cabinet">Print the cabinet first</button> ' : ''}${b ? '<button type="button" class="linkish" data-do="usual">Back to the usual order</button>' : ''}</p>` : ''; };
 function total1(p, n) {
   const have = Object.entries(p.grams).map(([c, g]) => `<li>${dot(c)}<div>${esc(Filaments.get(c).label)} <small class="note">${esc(c)}</small></div><span class="pv-n"><b>${many(Math.max(1, Math.ceil(g * 1.05 / 950)), 'spool')}</b><span class="note">${kilos(g)}</span></span></li>`).join(''), solo = K.printers().filter(p => !p.off), big = Math.max(...solo.map(q => p.steps.reduce((a, g) => a + g.res.printers.find(x => x.id === q.id).plates.length, 0))) > EVERYTHING;
   return `<section><h3>${job.done.length ? 'Everything that is left' : 'All of it'}</h3><p>${nb(`${many(p.plates, 'plate')}, about ${span(p.minutes)} of printing, ${kilos(sum(p.grams))} of filament.`)}</p><ul class="pv-readylist">${have}</ul>${Host.files === null || n < 2 ? '' : big ? `<p class="note">That is too much for one file. Get it step by step.</p>` : `<div class="sp-do">${solo.map(q => `<button type="button" data-do="all" data-p="${esc(q.id)}">Get all steps in one file${solo.length > 1 ? ` for ${esc(q.name)}` : ''}</button>`).join('')}</div>`}<p class="note" role="status">${esc(said.all || '')}</p><p class="note">Times are estimates, about 15 percent either way.</p></section>`;
 }
 // the honest comparison with the other ways
 function ways() {
-  const p = S.plan, o = others[''], f = others.plates, line = x => x ? `${nb(`${many(x.plates, 'plate')}, ${span(x.minutes)}`)}${x.first ? `. ${nb(`First drawer after ${span(x.first)}`)}` : ''}` : 'Working it out…', card = (g, t, x) => `<button type="button" class="card" data-do="aim" data-g="${g}" aria-pressed="false"><span><b>${t}</b><small>${line(x)}</small></span></button>`;
+  const p = S.plan, o = others[''], f = others.plates, line = x => x ? `${nb(`${many(x.plates, 'plate')}, ${span(x.minutes)}`)}${x.first ? `. ${nb(`First part of use after ${span(x.first)}`)}` : ''}` : 'Working it out…', card = (g, t, x) => `<button type="button" class="card" data-do="aim" data-g="${g}" aria-pressed="false"><span><b>${t}</b><small>${line(x)}</small></span></button>`;
   let say = ''; if (o) { const m = p.minutes - o.minutes, n = p.plates - o.plates, g = sum(p.grams) - o.grams, more = [m > 7 ? `${nb(span(m))} more printing` : '', n > 0 ? many(n, 'more plate') : '', g > 7 ? `${nb(kilos(g))} more filament` : ''].filter(Boolean);
-    say = `<p>${more.length ? `One drawer at a time takes ${list(more)} than the quickest way.` : 'One drawer at a time costs no more than the quickest way.'}${S.first && o.first - S.first > 15 ? ` But you can use the first drawer after ${nb(span(S.first))} of printing instead of ${nb(span(o.first))}.` : ''}</p>`; }
+    say = `<p>${more.length ? `One drawer at a time takes ${list(more)} than the quickest way.` : 'One drawer at a time costs no more than the quickest way.'}${S.first && o.first - S.first > 15 ? ` But the first part is of use after ${nb(span(S.first))} of printing instead of ${nb(span(o.first))}.` : ''}</p>`; }
   return `<section><h3>Other ways to print it</h3>${say}<div class="cards pv-goals many" role="group" aria-label="Other ways to print it">${card('', 'Done soonest', o)}${card('plates', 'Fewest plates', f)}</div>${job.done.length && !K.J ? '<p class="note">These plan everything from the start, also what you have printed already.</p>' : ''}</section>`;
 }
 // what somebody has to know before anything else: the design changed, or there are printed parts from another one
@@ -250,6 +274,7 @@ const merge = l => { const m = new Map(); for (const p of l) m.set(p.name, { nam
 // ---------------------------------------------------------------- what buttons do
 const act = {
   done(b) { printed(b.dataset.k, true); const t = el.querySelector('.sp-next h2'); if (t) t.focus({ preventScroll: true }); }, undo(b) { printed(b.dataset.k, false); },
+  cabinet() { const f = S.open.find(x => x.kind === 'frame'), l = [...S.order, ...S.left].map(x => x.key).filter(k => k !== f.key); l.splice(l.indexOf(S.open[0].key), 0, f.key); job.order = l; keep(); plan(); }, usual() { job.order = []; keep(); plan(); },
   pace(b) { kept.pace = +b.dataset.v; keep(); plan(); }, allon() { K.allOn(); }, aim(b) { K.aim(b.dataset.g); },
   move(b) { const i = S.open.findIndex(s => s.key === b.dataset.k); swap(i, +b.dataset.by); }, later() { swap(0, 1); },
   skip(b) { job.skip = [...new Set([...job.skip, b.dataset.k])]; keep(); plan(); }, back(b) { job.skip = job.skip.filter(k => k !== b.dataset.k); keep(); plan(); },
@@ -295,11 +320,7 @@ function gfdOf(c) {
 }
 const onFloor = (c, over) => { const st = { ...c.st, params: { ...c.st.params, ...over } }; return { ...c, st, v: K.valuesOf(st, {}) }; };
 function how(key) {
-  const s = S.all.find(x => x.key === key), at = x => S.order.findIndex(y => y.key === x.key), before = x => x.cab === s.cab && x !== s && (at(x) >= 0 && at(x) < at(s) || job.done.some(d => d.key === x.key)) && !S.left.some(y => y.key === x.key);
-  const had = S.all.filter(x => x.kind === 'drawer' && before(x)).map(x => x.k), L = Drawers.list(s.c.v), kind = k => J1([L[k].type, L[k].slides, L[k].made]);
-  // how a drawer comes out again: with the first one of each kind
-  const show = { frame: ['frame', 'base'], carry: ['carry'], keys: ['keys'], drawer: ['drawer', ...(s.k < 0 || had.some(k => kind(k) === kind(s.k)) ? [] : ['use'])] }[s.kind];
-  const what = { show, had, carried: S.all.some(x => x.kind === 'carry' && before(x)), parts: s.parts.filter(e => !/^sbs_/.test(e.part)), ...(s.kind === 'drawer' ? { drawer: s.k } : {}) };
+  const s = S.all.find(x => x.key === key), what = Steps.howto(S.order, s, Drawers.list(s.c.v));
   root.InstructionsView.open({ title: s.title, file: s.file, link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.floor ? onFloor(s.c, s.floor) : s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
 }
 

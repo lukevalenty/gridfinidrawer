@@ -1,5 +1,5 @@
 # Does every kind of drawer stand on a table by itself, as a tray (configurator/steps.js: a drawer may come before its cabinet)? Puts each drawer on its lowest points and says how far it leans.
-#   check_tray.py COUNT SEED MODE     random designs, as for check_later.py. BAD: leans more than 1 degree, or stands on less than half its depth or width
+#   check_tray.py COUNT SEED MODE     random designs, as for check_later.py. BAD: leans more than 2 degrees (a body with its own front is a few millimeters lower in front), or stands on less than half its depth or width
 import sys,json,subprocess,struct,tempfile,os,numpy as np
 from manifold3d import Manifold,Mesh,OpType
 from concurrent.futures import ThreadPoolExecutor
@@ -36,7 +36,7 @@ with ThreadPoolExecutor(3) as ex:
         if min(u)>-1e-3*l[i]: best=i;break
       if best is None: print('BAD no rest',kind);bad+=1;continue
       m=n[best];on=V[np.abs((V-a[best])@m)<0.05];lean=np.degrees(np.arccos(min(1,-m[2])));wx=np.ptp(on[:,0])/(bb[3]-bb[0]);wy=np.ptp(on[:,1])/(bb[4]-bb[1])
-      wrong=lean>1 or wx<.5 or wy<.5;bad+=wrong;R[kind+(' covered' if d['cover'] else '')].append((lean,wx,wy))
+      wrong=lean>2 or wx<.5 or wy<.5;bad+=wrong;R[kind+(' covered' if d['cover'] else '')].append((lean,wx,wy))
       if wrong: print('BAD',kind,f'leans {lean:.2f} degrees, stands on {wx:.0%} x {wy:.0%}')
 for k,v in sorted(R.items()): v=np.array(v);print(f'{k:34s} {len(v):3d}  leans at most {v[:,0].max():.2f} degrees, stands on at least {v[:,1].min():.0%} of its width and {v[:,2].min():.0%} of its depth')
 print(*sys.argv[1:],sum(map(len,R.values())),'drawers',bad,'bad')

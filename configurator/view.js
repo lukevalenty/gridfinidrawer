@@ -333,7 +333,7 @@ function mount(el, opts) {
     if (opts.onInput) opts.onInput(input);
   }
   // the third way (stepplan.js) is another page: the card leads there
-  const steps1 = () => opts.onSteps ? `<button type="button" class="card" data-key="goal-steps" data-do="steps" aria-pressed="false"><span><b>One drawer at a time</b><small>First the cabinet, then each drawer, ready to use</small></span></button>` : '';
+  const steps1 = () => opts.onSteps ? `<button type="button" class="card" data-key="goal-steps" data-do="steps" aria-pressed="false"><span><b>One drawer at a time</b><small>First bins or a drawer, then the cabinet: each step is of use at once</small></span></button>` : '';
   function goals(ps) {
     if (!ps.length) return '';
     if (M) return `<div class="cards pv-goals many" data-key="goals" role="group" aria-label="What matters most">${goalList().map(g => { const r = goalRes(g), on = g === goalNow(), first = r && Math.min(...r.cabinets.filter((c, i) => !input.sets[i].loose).map(c => c.done)); return `<button type="button" class="card" data-key="goal-${g}" data-do="aim" data-g="${g}" aria-pressed="${on}"><span><b>${{ '': 'Done soonest', plates: 'Fewest plates', whole: 'One cabinet after the other' }[g]}</b><small>${r ? `${many(plates(r), 'plate')}, ${span(r.minutes)}${g !== 'plates' && goalList().length > 2 ? `. First cabinet after ${span(first)}` : ''}` : 'Working it out…'}</small></span></button>`; }).join('')}${steps1()}</div>`;

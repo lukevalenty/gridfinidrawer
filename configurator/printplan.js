@@ -1,7 +1,7 @@
 // Print on several printers, or several cabinets: the setup in the Print tab, the parts for the planner, and one file per printer.
 // The plan itself is planner.js, what one sees of it view.js. Printers and spools belong to the person, so they are kept on this
 // device and are never part of a design or a link.
-// With the goal 'steps' the plan is stepplan.js: first the cabinet, then one drawer at a time. PrintPlan.kit is what that file uses from here.
+// With the goal 'steps' the plan is stepplan.js: one drawer at a time. PrintPlan.kit is what that file uses from here.
 // PrintPlan.set(job) plans an arrangement of different cabinets instead of the design on the screen: see the part about it below.
 'use strict';
 {
@@ -50,7 +50,7 @@ function planParts(plan) {
 
 // ---------------------------------------------------------------- the plan
 let view = null, input = null, on = false;
-const bySteps = () => mine().goal === 'steps' && !!(J || !G.value('only_bins'));      // first the cabinet, then one drawer at a time (stepplan.js)
+const bySteps = () => mine().goal === 'steps' && !!(J || !G.value('only_bins'));      // one drawer at a time (stepplan.js)
 const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan
 const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: r.n > 1 ? `${r.name} ${k + 1}` : r.name, bed: r.bed, places: r.places, off: !!(mine().work.off || []).includes(id) }; }));
 // everything the planner gets. setup: what belongs to this page only; it travels along so that Undo in the plan can bring it back
@@ -236,12 +236,12 @@ function turn(to) {
   $('planset').append(set);
   const w = make('div'), b = make('progress'), p = make('div'); w.id = 'planwait'; w.setAttribute('role', 'status'); w.append(make('p'), b, button('', 'Stop', e => { if (!J) return; if (J.making) { J.making.user = J.making.stop = true; Engine.stop(); return; } if (e.target.textContent === 'Start over') { J.mem.made = {}; J.mem.done = {}; } planJob(); })); w.hidden = true; b.max = 1; p.id = 'plan'; $('planroom').append(w, p);
 }
-// goal 'steps': first the cabinet, then one drawer at a time; else the plan for several printers, with the goal it had
+// goal 'steps': one drawer at a time; else the plan for several printers, with the goal it had
 let fast = '';
 const several = goal => { const steps = goal === 'steps'; if (on && steps === bySteps()) return; const first = !kept(); if (steps && me.goal !== 'steps') { fast = me.goal; me.goal = 'steps'; } else if (!steps && me.goal === 'steps') me.goal = fast; if (on) { closePlan(); input = null; } turn(true); if (first && !steps) set.open = true; };
-// Somebody who prints here for the first time, on one printer, starts with the cabinet and one drawer: that is useful after a day or two, and shows whether all of it fits before the rest is printed.
+// Somebody who prints here for the first time, on one printer, starts with some bins or one drawer: that is of use the same day, and shows whether it fits before the rest is printed.
 // Whoever has chosen a way to print keeps it.
-const firstTime = () => { if (!on && !kept() && shown() && G.state.chosen && !G.value('only_bins') && G.value('num_drawers') > 1 && G.pick.mode === 'all') { several('steps'); return true; } return false; };
+const firstTime = () => { if (!on && !kept() && shown() && G.state.chosen && !G.value('only_bins') && G.pick.mode === 'all') { several('steps'); return true; } return false; };
 $('several').addEventListener('click', () => several()); $('bitbybit').addEventListener('click', () => several('steps'));
 $('oneprinter').addEventListener('click', () => { if (on) turn(false); });
 $('moreprinters').addEventListener('click', () => { UI.show('Print'); several(); $('several').focus(); });

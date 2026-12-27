@@ -43,7 +43,7 @@ function inWords() {
   el.textContent = ''; add('p', 'This browser cannot draw the pictures, so here are the steps in words. Open this page in another browser to see them.');
   add('h3', 'You need'); add('p', list(plan.inventory) + '.' + (plan.tools ? '' : ' No tools needed.')); add('h3', 'Steps'); const ol = add('ol', '');
   for (const s of plan.steps) add('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ` Parts: ${list(s.parts)}.` : ''}`, ol);
-  const tip = I.tip(d.n); if (tip) add('p', tip);
+  const tip = I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n); if (tip) add('p', tip);
   const x = root.Experimental.text(); if (x) { const p = add('p', `${x.lead} ${x.names.join('; ')}. ${x.tail}`); p.className = 'ht-xp'; el.prepend(p); }
   box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
 }
@@ -72,7 +72,7 @@ function show(n) {
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
   $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; $('ht-back').disabled = at === 0; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : 'Start';
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
-  const tip = last ? I.tip(d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
+  const tip = last ? I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
   const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
   if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)

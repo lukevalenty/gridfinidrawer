@@ -21,38 +21,64 @@ const tally = l => { const o = {}; for (const [k, q] of l) o[k] = (o[k] || 0) + 
 
 let designs = 0, count = 0, slowest = 0, extra = [], sooner = [], came = 0;
 all.forEach(({ v, kind }, no) => {
-  const bed = ['p1s', 'a1mini', 'h2c', 'p2s', 'x1c'].filter(b => Fit.BEDS[b])[no % 4], opts = { paint: {}, bed }, at = `${kind || 'plain'} ${no}`, plan = Plater.partsPlan(v, opts), S = Steps.cabinet(v, opts);
+  const bed = ['p1s', 'a1mini', 'h2c', 'p2s', 'x1c'].filter(b => Fit.BEDS[b])[no % 4], opts = { paint: {}, bed }, at = `${kind || 'plain'} ${no}`, plan = Plater.partsPlan(v, opts), raw = Steps.cabinet(v, opts).map(s => ({ ...s, cab: 1 })), S = Steps.place(raw).steps;
   if (v.only_bins) { check(!S.length, `${at}: bins without a cabinet have no steps`); return; } designs++;
   // ---- the parts: each in exactly one step
   const L = Drawers.list(v), n = L.length, set = /^(labels|handles$)/, key = (e, k) => [e.part, e.name, JSON.stringify(e.settings || 0), JSON.stringify(e.over || 0), k].join('|');
-  const want = plan.filter(e => !set.test(e.part)).flatMap(e => e.ks ? e.ks.map(k => [key(e, k), e.per ? e.per[k] : 1]) : [[key(e, -1), e.qty]]), got = S.flatMap(s => s.parts.filter(e => !set.test(e.part)).map(e => [key(e, e.ks ? s.k : -1), e.qty]));
-  check(tally(want) === tally(got), `${at}: parts lost or twice`); for (const e of plan) if (e.ks && !e.per) check(e.ks.length === e.qty, `${at}: ${e.name} is not one for each drawer`);
+  const want = plan.filter(e => !set.test(e.part)).flatMap(e => e.ks ? e.ks.map(k => [key(e, k), e.per ? e.per[k] : 1]) : [[key(e, -1), e.qty]]), tallied = l => tally(l.flatMap(s => s.parts.filter(e => !set.test(e.part)).map(e => [key(e, e.ks ? s.k : -1), e.qty])));
+  // (sliders in the cabinet's step belong to the drawers that wait for it)
+  const flat = l => l.flatMap(s => s.kind !== 'frame' ? [s] : [{ ...s, parts: s.parts.filter(e => !e.ks) }, ...s.put.map(k => ({ kind: 'drawer', k, parts: raw.find(x => x.kind === 'drawer' && x.k === k).slide }))]);
+  for (const s of S) if (s.kind === 'frame') check(tally(s.parts.filter(e => e.ks).map(e => [e.part, e.qty])) === tally(s.put.flatMap(k => raw.find(x => x.kind === 'drawer' && x.k === k).slide.map(e => [e.part, e.qty]))), `${at}: the sliders with the cabinet`);
+  const got = flat(S);
+  check(tally(want) === tallied(got), `${at}: parts lost or twice`); for (const e of plan) if (e.ks && !e.per) check(e.ks.length === e.qty, `${at}: ${e.name} is not one for each drawer`);
   const labels = S.filter(s => s.parts.some(e => /^labels/.test(e.part))).map(s => s.k), pulls = S.filter(s => s.parts.some(e => e.part === 'handles')).map(s => s.k);
   check(plan.some(e => /^labels/.test(e.part)) === labels.length > 0, `${at}: labels ${labels}`); check(plan.some(e => e.part === 'handles') === pulls.length > 0, `${at}: fold-out handles ${pulls}`);
   for (const s of S) for (const e of s.parts) if (set.test(e.part)) check(e.over.only_drawer === s.k && e.qty === 1, `${at}: ${e.name} is not only for its drawer`);
-  // ---- each step can be used: the frame is whole, a drawer has everything that is its own, and nothing in a step waits for a later one
-  const f = S[0]; check(f.kind === 'frame', `${at}: the cabinet does not come first`);
-  for (const p of ['cabinet_bottom', 'cabinet_top', 'cabinet_back', 'cabinet_side_left', 'cabinet_side_right']) check(f.parts.some(e => e.part === p), `${at}: the frame has no ${p}`);
-  for (const p of ['tpu_feet', 'lock_portal', 'lock_bar', 'floor_base', 'base_foot', 'base_foot_tpu', 'base_shim']) check(plan.some(e => e.part === p) === f.parts.some(e => e.part === p), `${at}: ${p} must come with the frame`);
-  check(S.filter(s => s.kind === 'drawer').map(s => s.k).join() === L.map((_, i) => n - 1 - i).join(), `${at}: the drawers do not come from the top down`);
-  S.filter(s => s.kind === 'drawer').forEach(s => { const d = L[s.k], has = re => s.parts.some(e => re.test(e.part)); check(has(/^drawer_(floor|body)/) || has(/^bin/) , `${at}: drawer ${s.k} has no body`); if (d.slides !== 'simple') check(has(/slider_left/) && has(/slider_right/), `${at}: drawer ${s.k} has no sliders (${d.slides})`); });
-  for (const s of S.filter(s => s.kind === 'drawer')) { const lid = Steps.lidOf(v, s.k), i = S.indexOf(s); check(lid < 0 || S.findIndex(x => x.k === lid) < i, `${at}: drawer ${s.k} comes before its lid`); }
+  // ---- the usual order: the bins of one drawer, that drawer, the cabinet, then the others from the top down, each after its bins
+  const binned = k => raw.some(s => s.kind === 'bins' && s.k === k), order = L.map((_, i) => n - 1 - i), f1 = order.find(binned) === undefined ? order[0] : order.find(binned);
+  check(S.filter(s => s.kind === 'drawer').map(s => s.k).join() === [f1, ...order.filter(k => k !== f1)].join(), `${at}: the drawers do not come in the usual order`);
+  check(S.findIndex(s => s.kind === 'frame') === S.findIndex(s => s.kind === 'drawer') + 1, `${at}: the cabinet does not come after the first drawer`);
+  S.forEach((s, i) => { if (s.kind === 'bins') check(S[i + 1].k === s.k && s.parts.every(e => /^bin/.test(e.part)) && s.parts.length > 0, `${at}: bins that do not come right before their drawer`); else check(!s.parts.some(e => /^bin_/.test(e.part) || e.part === 'bin'), `${at}: loose bins in another step`); });
+  for (const d of L.keys()) check(plan.some(e => /^bin(_|$)/.test(e.part) && (e.ks || []).includes(d)) === binned(d), `${at}: bins of drawer ${d}`);
+  // every step can be used with what is there by then, in this order and in any other that the page allows
+  const usable = (l, what) => l.forEach((s, i) => {
+    const before = l.slice(0, i + 1).filter(x => x.cab === s.cab), has = re => s.parts.some(e => re.test(e.part)), stands = before.some(x => x.kind === 'frame'), d = L[s.k];
+    if (s.kind === 'frame') {
+      for (const p of ['cabinet_bottom', 'cabinet_top', 'cabinet_back', 'cabinet_side_left', 'cabinet_side_right']) check(has(new RegExp(`^${p}$`)), `${what}: the cabinet has no ${p}`);
+      for (const p of ['tpu_feet', 'lock_portal', 'lock_bar', 'floor_base', 'base_foot', 'base_foot_tpu', 'base_shim']) check(plan.some(e => e.part === p) === s.parts.some(e => e.part === p), `${what}: ${p} must come with the cabinet`);
+    }
+    if (s.kind === 'drawer') check(has(/^drawer_(floor|body)/) || has(/^bin/), `${what}: drawer ${s.k} has no body`);
+    if (/carry|keys/.test(s.kind)) check(stands, `${what}: ${s.kind} before its cabinet`);
+    // as soon as the cabinet and a drawer are both there, the sliders are there too, and not before
+    const slides = before.reduce((a, x) => a + x.parts.filter(e => /^slider_/.test(e.part)).reduce((b, e) => b + e.qty, 0), 0), due = stands ? before.filter(x => x.kind === 'drawer').reduce((a, x) => a + raw.find(y => y.kind === 'drawer' && y.k === x.k).slide.reduce((b, e) => b + e.qty, 0), 0) : 0;
+    check(slides === due, `${what}: ${slides} sliders after step ${i + 1}, not ${due}`);
+    check((s.put || []).every(k => stands && before.some(x => x.kind === 'drawer' && x.k === k)), `${what}: a drawer goes in that is not there`);
+  });
+  for (const s of raw) if (s.kind === 'drawer' && L[s.k].slides !== 'simple') check(['left', 'right'].every(x => s.slide.some(e => e.part.startsWith('slider_' + x))), `${at}: drawer ${s.k} has no sliders`);
+  usable(S, at);
+  // (only the first drawer may come before its lid)
+  S.filter(s => s.kind === 'drawer').slice(1).forEach(s => { const lid = Steps.lidOf(v, s.k); check(lid < 0 || S.findIndex(x => x.kind === 'drawer' && x.k === lid) < S.indexOf(s), `${at}: drawer ${s.k} comes before its lid`); });
   // ---- another order, and steps left out
-  const two = [1, 2].flatMap(cab => S.map(s => ({ ...s, cab, key: cab + '/' + s.key }))), keys = shuffle(two.map(s => s.key)), skip = keys.filter(() => r(4) === 0), A = Steps.arrange(two, { order: keys.slice(r(3)), skip });
-  check(tally([...A.steps, ...A.left].map(s => [s.key, 1])) === tally(two.map(s => [s.key, 1])), `${at}: a step is lost in another order`);
-  A.steps.forEach((s, i) => { check(A.steps.findIndex(x => x.cab === s.cab && x.kind === 'frame') <= i, `${at}: a drawer before its cabinet`); if (Steps.movable(A.steps, i, 1)) { const B = A.steps.slice(); [B[i], B[i + 1]] = [B[i + 1], B[i]]; check(B.every((x, j) => B.findIndex(y => y.cab === x.cab && y.kind === 'frame') <= j), `${at}: a move puts a drawer before its cabinet`); } });
+  const two = [1, 2].flatMap(cab => raw.map(s => ({ ...s, cab, key: cab + '/' + s.key }))), parts2 = l => tally(l.flatMap(s => s.parts.map(e => [e.part + JSON.stringify(e.over || 0) + e.name, e.qty]))), all2 = parts2([...two, ...two.flatMap(s => s.slide ? [{ parts: s.slide }] : [])]);
+  for (let t = 0; t < 6; t++) {
+    const keys = shuffle(two.map(s => s.key)), skip = keys.filter(() => r(4) === 0), A = Steps.arrange(two, { order: keys.slice(r(3)), skip: t % 2 ? skip : [] }), B = Steps.place(A.steps, A.left);
+    check(tally([...A.steps, ...A.left].map(s => [s.key, 1])) === tally(two.map(s => [s.key, 1])), `${at}: a step is lost in another order`); check(parts2([...B.steps, ...B.left]) === all2, `${at}: parts lost in another order`); usable(B.steps, `${at}, another order`);
+    A.steps.forEach((s, i) => { if (Steps.movable(A.steps, i, 1)) { const M = A.steps.slice(); [M[i], M[i + 1]] = [M[i + 1], M[i]]; usable(Steps.place(M).steps, `${at}, moved`); check(Steps.arrange(two, { order: M.map(x => x.key), skip: A.left.map(x => x.key) }).steps.map(x => x.key).join() === M.map(x => x.key).join(), `${at}: a move is undone`); } });
+    // what joins cabinets comes with the second one
+    const K = Steps.place(A.steps, A.left, { parts: [{ part: 'sbs_x', name: 'x', qty: 2 }] }), at2 = K.steps.findIndex(s => s.keys); check(K.steps.filter(s => s.keys).length === 1 && K.steps.slice(0, at2 + 1).filter(s => s.kind === 'frame').length === 2, `${at}: the joining keys do not come with the second cabinet`);
+  }
   // ---- the plan
-  const many = no % 3 === 0 ? two : S.map(s => ({ ...s, cab: 1 })), job = many.map(s => ({ key: s.key, kind: s.kind, cab: s.cab, parts: s.parts.map(e => part(v, e, bed)) })), printers = [...Array(1 + (no % 5 === 0))].map((_, i) => ({ id: 'p' + i, name: 'P' + i, bed, places: 4, off: false }));
+  const many = no % 3 === 0 ? Steps.place(two).steps : S, job = many.map(s => ({ key: s.key, kind: s.kind, cab: s.cab, parts: s.parts.map(e => part(v, e, bed)) })), printers = [...Array(1 + (no % 5 === 0))].map((_, i) => ({ id: 'p' + i, name: 'P' + i, bed, places: 4, off: false }));
   const base = { parts: [], cabinets: 1, printers, spools: {}, added: {}, fixed: [], without: [], awake: null, start: 0, goal: '', look: {} }, ids = l => tally(l.map(p => [p.id, p.qty])), printed = q => q.res.printers.flatMap(p => p.plates.flatMap(x => x.parts.map(e => ({ id: e.id, qty: e.qty }))));
   const run = Steps.search({ steps: job, base, few: no % 2 === 1 }), t0 = performance.now(); let long = 0; for (let end = false; !end;) { const a = performance.now(); end = run.step(12); long = Math.max(long, performance.now() - a); } const ms = performance.now() - t0, R = run.result(); slowest = Math.max(slowest, ms);
   const lost = R.steps.flatMap(q => q.res.unplaced); check(ids([...R.steps.flatMap(printed), ...lost]) === ids(job.flatMap(s => s.parts)), `${at}: the plan loses parts`);
   const have = {}; R.steps.forEach((q, i) => { for (const p of [...printed(q), ...q.res.unplaced]) have[p.id] = (have[p.id] || 0) + p.qty; const need = {}; for (const s of job.slice(0, i + 1)) for (const p of s.parts) need[p.id] = (need[p.id] || 0) + p.qty; check(Object.keys(need).every(id => have[id] >= need[id]), `${at}: after step ${i + 1} a part is missing`); came += q.along.length > 0; check(!q.along.length || q.along.every(p => job[i + 1].parts.some(e => e.id === p.id)), `${at}: parts of a step that is not the next`); });
   for (const q of R.steps) for (const p of q.res.printers) for (const x of p.plates) check(!(x.fils.some(f => /^5/.test(f.code)) && x.fils.some(f => /^1/.test(f.code)) && !/FOOT|FEET|feet/.test(x.parts.map(e => e.name).join())), `${at}: rubber beside plastic`);
   // against the plan that is done soonest
-  if (no % 4 === 0 && !lost.length) { const parts = Steps.together(job), P = Planner.plan({ ...base, parts }); check(ids(parts) === ids(job.flatMap(s => s.parts)), `${at}: other parts to compare`); extra.push(R.minutes / P.minutes); if (process.env.V && R.minutes / P.minutes > 1.3) console.log(at, bed, printers.length, 'printers', job.length, 'steps', R.minutes | 0, P.minutes | 0, Steps.plates(P), R.plates); const first = Math.min(...R.steps.map((q, i) => job[i].kind === 'drawer' ? q.end : Infinity)); sooner.push(first / Steps.firstUse(job, P)); }
+  if (no % 4 === 0 && !lost.length) { const parts = Steps.together(job), P = Planner.plan({ ...base, parts }); check(ids(parts) === ids(job.flatMap(s => s.parts)), `${at}: other parts to compare`); extra.push(R.minutes / P.minutes); if (process.env.V && R.minutes / P.minutes > 1.3) console.log(at, bed, printers.length, 'printers', job.length, 'steps', R.minutes | 0, P.minutes | 0, Steps.plates(P), R.plates); const first = Math.min(...R.steps.map((q, i) => /^(bins|drawer)$/.test(job[i].kind) ? q.end : Infinity)); sooner.push(first / Steps.firstUse(job, P)); }
   // ---- printed already
   const same = (a, b) => a.id === b.id, i = r(job.length), done = job.slice(0, i).flatMap(s => s.parts.map(p => ({ ...p, key: s.key }))), l = Steps.less(job, [...done, { id: 'old', qty: 2, key: 'x' }], same); check(l.spare.length === 1 && l.spare[0].id === 'old', `${at}: a printed part that no longer fits goes unsaid`); check(l.steps.slice(0, i).every(s => !s.parts.length) && ids(l.steps.flatMap(s => s.parts)) === ids(job.slice(i).flatMap(s => s.parts)), `${at}: printed parts are counted wrong`);
   count += job.length;
 });
 const mid = a => a.sort((x, y) => x - y)[a.length >> 1]; check(slowest < 20000, `a plan took ${slowest.toFixed(0)} ms`);
-console.log(bad ? `${bad} wrong` : `one drawer at a time: ${designs} designs, ${count} steps, no part lost; printing takes ${mid(extra).toFixed(2)} times as long as the quickest way in the middle (${Math.max(...extra).toFixed(2)} at most), the first drawer is ready after ${Math.round(100 * mid(sooner))} percent of the time; the next step came along ${came} times; slowest plan ${slowest.toFixed(0)} ms`); process.exit(bad ? 1 : 0);
+console.log(bad ? `${bad} wrong` : `one drawer at a time: ${designs} designs, ${count} steps, no part lost; printing takes ${mid(extra).toFixed(2)} times as long as the quickest way in the middle (${Math.max(...extra).toFixed(2)} at most), the first useful part is there after ${Math.round(100 * mid(sooner))} percent of the time; the next step came along ${came} times; slowest plan ${slowest.toFixed(0)} ms`); process.exit(bad ? 1 : 0);
