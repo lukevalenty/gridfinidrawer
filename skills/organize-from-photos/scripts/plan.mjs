@@ -11,8 +11,9 @@ export function project() {
   for (const d of dirs) for (const f of [d, path.join(d, 'tools/cabinet.js'), path.join(d, 'cabinet.js'), path.join(d, 'configurator/cabinet.js')]) if (/cabinet\.js$/.test(f) && fs.existsSync(f)) return { tool: f, root: fs.existsSync(path.join(d, 'configurator/plater.js')) ? d : '' };
   return { tool: '', root: '' };
 }
+export const NO_TOOL = 'The GridfiniDrawer tool was not found. Get a copy of the project (git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer) into this folder, or set GRIDFINIDRAWER to where it is.';
 export function cabinet(args, input) {
-  const { tool } = project(); if (!tool) throw new Oops('The GridfiniDrawer tool cabinet.js was not found. Get a copy of the project (git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer) into this folder, or set GRIDFINIDRAWER to where it is.');
+  const { tool } = project(); if (!tool) throw new Oops(NO_TOOL);
   const conf = path.join(path.dirname(tool), '../configurator'); if (!fs.existsSync(path.join(conf, 'bins_layout.js')) && fs.existsSync(path.join(conf, 'scad2js.mjs'))) spawnSync(process.execPath, [path.join(conf, 'scad2js.mjs')]);      // a fresh copy from GitHub does not have this file yet: it is made from the model
   const r = spawnSync(process.execPath, [tool, ...args, '--json'], { input, encoding: 'utf8', maxBuffer: 1 << 26 }); let j; try { j = JSON.parse(r.stdout); } catch { throw new Oops('cabinet.js gave no answer: ' + (r.stderr || r.stdout || r.error || '').toString().slice(0, 400)); } if (j.error) throw new Oops(j.error); return j;
 }
@@ -82,11 +83,11 @@ export function open(things, W, D, about, most = 20) {
   for (const [t, want] of things) {
     const how = lying(t); let best = null;
     if (t.bin) { const m = /^(\d+)x(\d+)x(\d+)$/.exec(t.bin); if (m) { const [w, d, u] = m.slice(1).map(Number); if (u > most || !(w <= W && d <= D || w <= D && d <= W)) { no.push(t); continue; } bins.push({ kind: 'open', w, d, u, nx: 1, ny: 1, cells: [{ item: t.key, n: want, cap: Math.max(1, holds(t, how, room(w, d, 1, 1, u))) }], group: t.group, asked: true }); continue; } }
-    for (const m of M) { if (blind(m.c, t)) continue; const cap = holds(t, how, m.c); if (!cap) continue; const k = Math.ceil(want / cap); if (k > 6) continue; const part = cost(m.w, m.d, m.u) / (m.nx * m.ny), price = k * part + (TOP < Infinity ? 60 : 10) * (k - 1) + (m.nx * m.ny > k ? 0.02 * cost(m.w, m.d, m.u) : 0) + m.w * m.d * 0.5; if (!best || price < best.price - 1e-9) best = { ...m, cap, k, price }; }
+    for (const m of M) { if (blind(m.c, t)) continue; const cap = holds(t, how, m.c); if (!cap) continue; const least = Math.max(t.n, t.full || 0), area = m.w * m.d / (m.nx * m.ny); let k = Math.ceil(want / cap); if (want > least) { const k0 = Math.ceil(least / cap); if ((k - k0) * area >= 2) k = k0; } if (k > 6) continue; const part = cost(m.w, m.d, m.u) / (m.nx * m.ny), price = k * part + (TOP < Infinity ? 60 : 10) * (k - 1) + (m.nx * m.ny > k ? 0.02 * cost(m.w, m.d, m.u) : 0) + m.w * m.d * 0.5; if (!best || price < best.price - 1e-9) best = { ...m, cap, k, price }; }
     if (best) pick.push({ t, want, how, ...best }); else no.push(t);
   }
   // things with the same kind of compartment share bins; what would sit alone in a bin of many compartments looks for a free one or a smaller bin
-  const cells = p => Array.from({ length: p.k }, (_, i) => ({ item: p.t.key, n: Math.min(p.cap, p.want - i * p.cap), cap: p.cap })), kinds = new Map();
+  const cells = p => Array.from({ length: p.k }, (_, i) => ({ item: p.t.key, n: Math.max(0, Math.min(p.cap, p.want - i * p.cap)), cap: p.cap })), kinds = new Map();
   for (const p of pick) { const k = [p.t.group, p.w, p.d, p.u, p.nx, p.ny].join(); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
   for (const L of kinds.values()) { const { w, d, u, nx, ny, t } = L[0], all = L.flatMap(cells), per = nx * ny; for (let i = 0; i < all.length; i += per) bins.push({ kind: 'open', w, d, u, nx, ny, group: t.group, cells: all.slice(i, i + per) }); }
   const find = k => things.find(([t]) => t.key === k)[0], free = b => b.nx * b.ny - b.cells.length;

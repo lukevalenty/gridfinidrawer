@@ -8,6 +8,8 @@
 //   board(layout).place[col][row] = [x, y, z]: add it to the model's coordinates of that cabinet. The table is at z 0, the left end and the foremost front at x 0, y 0.
 //   board(layout).issues[i].fixes[j] = { text, cells, params, changes }: apply `changes` ([{ cells, params }]), because two cabinets can need different settings. (params: all of them together, only to look at)
 //   board(layout).from = { sbs_key: [col, row], ... }: the cabinet from whose settings that key is made (the flattest one, so that it fits everywhere)
+//   board(layout).base = 'low' | 'high' | '': the floor base (lib/floor_base.scad) under the bottom row. One for the whole row, so that it is one line: the first that a bottom cabinet asks for.
+//     What the cabinets above say about it does not count. Every bottom cabinet gets a base of its own size.
 //   origin(get) = [x, y, z]: the low corner of the panel box (left, front, underside of the bottom panel; the feet reach further down) in the model's coordinates.
 (function (root) {
 'use strict';
@@ -87,6 +89,7 @@ function shape(get) {
     fronts: L.map((_, k) => [m.z[k] - 2.5, m.z[k + 1] - 5]), ends: [m.x0 + g('front_side_gap'), m.x1 - g('front_side_gap')],        // (the drawers' fronts: heights, and from where to where)
     room: room + (L[0].type === 'bins' && L[0].slides === 'simple' && L[0].made !== 'parts' ? 3.5 : 0),        // over a folded handle below: up to the lowest drawer. Without sliders its floor and back stand higher (measured: 4), but not the
     // sides and back of one made of five parts
+    base: Drawers.BASES[g('floor_base')] ? g('floor_base') : '', stand: y0 + Math.max(1, safe ? round : g('panel_edge_round')) + 2.6,        // (stand: the front end of the base's feet)
     top: has && g('sbs_top_keys') ? keyY : [], bottom: has && g('sbs_bottom_keys') ? keyY : [], keyY, lines, key: [g('sbs_key_len'), g('sbs_key_neck'), g('sbs_key_end'), g('sbs_fit')], keyT, keyDepth: keyT + g('sbs_recess'), travel: m.gd };
 }
 // how deep a point lies inside a rounded box (below 0: outside)
@@ -147,14 +150,22 @@ function besideF(a, b) {
   return { issues: out, bottom, top };
 }
 
+// can it fall over? c: the shapes of a stack from the bottom up. '' or why
+function tipping(c, base) {
+  const H = sum(c.map(s => s.h)), n = sum(c.map(s => s.L.length)), b = c[0], under = Drawers.BASES[base] || 0, toe = under ? b.stand : b.feet ? Math.min(...b.pads.flat().map(p => p[2])) : b.y0, arm = (b.y0 + b.y1) / 2 - toe - b.travel / n;
+  return H + under >= 686 ? 'tall' : arm / (under + H / 2) < Math.tan(Math.PI / 18) ? n < 3 ? 'light, with few drawers' : 'tall for its depth' : '';
+}
+// the same for a cabinet by itself on its floor base
+const tips = get => { const s = of(get); return s.base ? tipping([s], s.base) : ''; };
+
 // ---------------------------------------------------------------- the whole arrangement
 function board(layout, plain) {
   const S = layout.map(c => c.map(of)), issues = [], add = (list, cells) => { for (const i of list) issues.push({ ...i, cells, fixes: [] }); }, cols = S.map((c, i) => [c, i]).filter(([c]) => c.length);
-  if (!cols.length) return { issues, keys: { sbs_key: 0, sbs_tall_key: 0, sbs_plug: 0 }, from: {}, joints: [], place: layout.map(() => []), size: [0, 0, 0] };
+  if (!cols.length) return { issues, keys: { sbs_key: 0, sbs_tall_key: 0, sbs_plug: 0 }, from: {}, joints: [], place: layout.map(() => []), size: [0, 0, 0], base: '' };
   // places. x: the columns one after the other, each as wide as its widest cabinet
-  const y0 = Math.min(...S.flat().map(s => s.y0)), place = layout.map(() => []), left = []; let x = 0;
-  for (const [c, i] of cols) { const w = Math.max(...c.map(s => s.w)); left[i] = x; let z = c[0].foot; for (const s of c) { place[i].push([x + w / 2 - s.cx, -y0, z - s.z0]); z += s.h; } x += w; }
-  const size = [x, Math.max(...S.flat().map(s => s.y1)) - y0, Math.max(...cols.map(([c]) => c[0].foot + sum(c.map(s => s.h))))];
+  const y0 = Math.min(...S.flat().map(s => s.y0)), place = layout.map(() => []), left = [], base = cols.map(([c]) => c[0].base).find(Boolean) || '', up = s => Drawers.BASES[base] || s.foot; let x = 0;
+  for (const [c, i] of cols) { const w = Math.max(...c.map(s => s.w)); left[i] = x; let z = up(c[0]); for (const s of c) { place[i].push([x + w / 2 - s.cx, -y0, z - s.z0]); z += s.h; } x += w; }
+  const size = [x, Math.max(...S.flat().map(s => s.y1)) - y0, Math.max(...cols.map(([c]) => up(c[0]) + sum(c.map(s => s.h))))];
   const under = (c, r) => place[c][r][2] + S[c][r].z0, over = (c, r) => under(c, r) + S[c][r].h;
   for (const [c, i] of cols) for (let r = 1; r < c.length; r++) add(onS(c[r], c[r - 1]), [[i, r], [i, r - 1]]);
   // seams: which pockets meet at the same height
@@ -187,12 +198,13 @@ function board(layout, plain) {
   if (plugFrom) from.plug = plugFrom;
   // Falling over. All drawers equally heavy and one of them open all the way: if a slope of 10 degrees is then enough (the test for equipment that stands on a floor, IEC 60950-1 4.1), say so;
   // also from 27 inches (686 mm) on, the height from which the US rule against tipping chests of drawers applies (16 CFR 1261)
-  for (const [c, i] of cols) if (c.length > 1) {
-    const H = sum(c.map(s => s.h)), n = sum(c.map(s => s.L.length)), b = c[0], toe = b.feet ? Math.min(...b.pads.flat().map(p => p[2])) : b.y0, arm = (b.y0 + b.y1) / 2 - toe - b.travel / n, cells = c.map((_, r) => [i, r]);
-    if (H >= 686 || arm / (H / 2) < Math.tan(Math.PI / 18)) add([say('warn', 'tip', `This stack is ${H >= 686 ? 'tall' : 'tall for its depth'}. It can fall forward when drawers are open. Fix it to the wall, put heavy things at the bottom, and open one drawer at a time.`)], cells);
+  for (const [c, i] of cols) if (c.length > 1 || base) {
+    const t = tipping(c, base), cells = c.map((_, r) => [i, r]);
+    if (t) add([say('warn', 'tip', `${c.length > 1 ? 'This stack' : '{0}'} is ${t}. It can fall forward when drawers are open. Fix it to the wall, put heavy things at the bottom, and open one drawer at a time.`)], cells);
+    if (base && !c[0].feet) add([say('warn', 'base_feet', '{0} has no feet, so nothing holds it on its floor base.')], [[i, 0]]);
     if (c[c.length - 1].handle) add([say('info', 'lift', 'The handle on {0} lifts only {0}. The cabinets below stay where they are.')], [[i, c.length - 1]]);
   }
-  const count = k => joints.filter(j => j.kind === k).length, B = { issues, keys: { sbs_key: count('key'), sbs_tall_key: count('tall'), sbs_plug: plugs }, from: { sbs_key: from.key, sbs_tall_key: from.tall, sbs_plug: from.plug }, joints, place, size };
+  const count = k => joints.filter(j => j.kind === k).length, B = { issues, keys: { sbs_key: count('key'), sbs_tall_key: count('tall'), sbs_plug: plugs }, from: { sbs_key: from.key, sbs_tall_key: from.tall, sbs_plug: from.plug }, joints, place, size, base };
   if (!plain) fixes(layout, B);
   return B;
 }
@@ -218,6 +230,7 @@ function offers(layout, issue) {
     return out;
   }
   if (issue.level === 'info' || issue.code === 'tip') return out;
+  if (issue.code === 'base_feet') { offer('Give {0} feet.', [A, { feet: true }]); return out; }
   if (issue.code === 'size') {
     // another size: the last way out, because it changes what fits into the drawers. Only sizes that this cabinet can have with all it has now
     const col = layout[A[0]].map((_, r) => [A[0], r]), dims = c => [val(get(c), 'grid_width'), val(get(c), 'grid_depth')], can = (c, [w, d]) => { const g = get(c), v = k => val(g, k), L = Drawers.list(g), N = Drawers.NEEDS; return w >= 1 && w <= 8 && d >= 2 && d <= 8
@@ -276,6 +289,6 @@ function fixes(layout, B) {
   }
 }
 const size = get => { const s = of(get); return { w: s.w, d: s.d, h: s.h, foot: s.foot, y0: s.y0 }; }, origin = get => { const s = of(get); return [s.x0, s.y0, s.z0]; };
-const api = { size, origin, on, beside, board, shape, apply };
+const api = { size, tips, origin, on, beside, board, shape, apply };
 if (node) module.exports = api; else root.Together = api;
 })(typeof self !== 'undefined' ? self : this);

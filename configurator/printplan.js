@@ -246,7 +246,7 @@ const changed = G.on.changed; let soon = 0;
 G.on.changed = () => { changed(); if (on && !J) { clearTimeout(soon); soon = setTimeout(() => { side(); work(); }, 300); } };
 const ready = G.on.ready; G.on.ready = () => { ready(); if (me.open && !J) turn(true); };
 // ---------------------------------------------------------------- an arrangement of different cabinets
-// PrintPlan.set(job): { id, name, items: [{ id, name, state, qty }], extras: [{ part: 'sbs_key' | 'sbs_tall_key' | 'sbs_plug', qty, id }] }, or null: the design on the screen again
+// PrintPlan.set(job): { id, name, items: [{ id, name, state, qty }], extras: [{ part: 'sbs_key' | 'sbs_tall_key' | 'sbs_plug' | a part of the floor base (plater.js: basePlan), qty, id, over: settings }] }, or null: the design on the screen again
 // PrintPlan.show(true, { setup, plan }): the elements that take the printers and the plan. show(false): they go back, and nothing is worked on.
 // PrintPlan.on.job(s): { phase: 'printers' | 'making' | 'planning' | 'ready' | 'error', text, part: 0..1, plates, printed, minutes, cabinets: [{ id, name, copy, done }] }
 const KEEP = 'gfd-set-', FILE_PLATES = 12, FILE_SIZE = navigator.maxTouchPoints > 1 ? 8e5 : 1.5e6;      // one file: at most this many plates and triangles, so that it opens well and an iPad can make it
@@ -294,8 +294,8 @@ const NAMES = { sbs_key: 'JOINING KEY', sbs_tall_key: 'TALL JOINING KEY', sbs_pl
 // what one item needs: { st, over, plan, key }; over: settings that differ from its own
 function entriesOf(job, src, look) {
   const item = job.items.find(i => i.id === src.item), bed = bedFor(item.state), st = { ...item.state, bed, join: false };
-  const over = { ...(src.extra ? { sbs_enable: true } : {}), ...(look ? lookSettings(look, G.valueOf(st)) : {}) }, v = valuesOf(st, over);
-  const plan = src.extra ? [{ part: src.extra, drawer: 0, qty: src.qty, name: NAMES[src.extra] || src.extra }] : Plater.partsPlan(v, { paint: st.paint, bed });
+  const over = { ...(src.extra ? { sbs_enable: true, ...src.over } : {}), ...(look ? lookSettings(look, G.valueOf(st)) : {}) }, v = valuesOf(st, over);
+  const plan = src.extra ? [{ drawer: 0, name: NAMES[src.extra] || src.extra, ...Plater.basePlan(v, Plater.softOf({ paint: st.paint, bed })).find(e => e.part === src.extra), part: src.extra, qty: src.qty }] : Plater.partsPlan(v, { paint: st.paint, bed });
   return { st, over, plan, key: JSON.stringify([src.extra || '', G.params.filter(p => Labels.of(p).group !== 'view').map(p => v[p.name]), plan.map(e => [partId(e), (e.subs || []).map(s => s.part)])]) };
 }
 // The meshes: only as many as fit in this budget (triangles) stay; the others are made again for a file
@@ -333,6 +333,7 @@ async function makeOf(E, pick, say, stopped) {
   const m = await G.makeParts(need, E.over, (i, e) => say(i, need.length, e), stopped, E.st);
   need.forEach((e, i) => stow(E.key + partId(e), m.meshes[i])); return m;
 }
+const looseName = job => { const x = job.extras || [], base = x.some(e => e.over), keys = x.some(e => !e.over); return base ? keys ? 'Floor bases and joining keys' : 'Floor bases' : 'Joining keys'; };
 // the parts of all cabinets for the planner: the same part of several cabinets is one entry. sets: one for each cabinet, and one for the loose keys
 function gather(job, all) {
   const parts = [], sets = [], twins = new Map(); for (const i of job.items) twins.set(i.name, (twins.get(i.name) || 0) + 1);
@@ -349,7 +350,7 @@ function gather(job, all) {
       }
       need[p.id] = (need[p.id] || 0) + e.qty; p.qty += e.qty * (src.extra ? 1 : job.items.find(i => i.id === src.item).qty); const o = src.extra ? '' : names.get(src.item); if (!p.of.includes(o)) p.of.push(o);
     });
-    if (src.extra) { let s = sets.find(s => s.loose); if (!s) sets.push(s = { item: '', name: 'Joining keys', copy: 1, of: 1, loose: true, need: {} }); for (const id in need) s.need[id] = (s.need[id] || 0) + need[id]; }
+    if (src.extra) { let s = sets.find(s => s.loose); if (!s) sets.push(s = { item: '', name: looseName(job), copy: 1, of: 1, loose: true, need: {} }); for (const id in need) s.need[id] = (s.need[id] || 0) + need[id]; }
     else { const n = job.items.find(i => i.id === src.item).qty; for (let c = 1; c <= n; c++) sets.push({ item: src.item, name: names.get(src.item), copy: c, of: n, need: { ...need } }); }
   }
   // parts with the same name that are not the same: with the name of their cabinet
@@ -437,11 +438,11 @@ async function planJob() {
     const mine = J.making = { sign, stop: false }, stopped = () => mine.stop; if (!view) wait('Getting ready…'); remote.hold(true);
     let bad = null;
     try {
-      const srcs = [...job.items.map(i => ({ item: i.id })), ...job.extras.map(x => ({ item: job.items.some(i => i.id === x.id) ? x.id : job.items[0].id, extra: x.part, qty: x.qty }))], all = [];
+      const srcs = [...job.items.map(i => ({ item: i.id })), ...job.extras.map(x => ({ item: job.items.some(i => i.id === x.id) ? x.id : job.items[0].id, extra: x.part, qty: x.qty, over: x.over }))], all = [];
       for (const src of srcs) all.push({ src, E: entriesOf(job, src) });
       const todo = [...new Map(all.filter(x => !kinds.has(x.E.key)).map(x => [x.E.key, x])).values()], total = todo.reduce((a, x) => a + x.E.plan.length, 0); let before = 0, k = 0;
       for (const { E, src } of todo) {
-        const name = src.extra ? 'the keys' : job.items.find(i => i.id === src.item).name; k++;
+        const name = src.extra ? src.over ? 'the floor base' : 'the keys' : job.items.find(i => i.id === src.item).name; k++;
         bad = name; const parts = [], text = i => `Making the parts to see how long they take. ${name}: part ${i} of ${E.plan.length}${todo.length > 1 ? ` (${k} of ${todo.length} different cabinets)` : ''}`;
         const m = await G.makeParts(E.plan, E.over, i => { const s = (before + i) / total; view ? tell('making', text(i + 1), s) : wait(text(i + 1), s, true); tell('making', text(i + 1), s); }, stopped, E.st);
         for (let i = 0; i < E.plan.length; i++) {

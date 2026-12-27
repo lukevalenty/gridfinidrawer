@@ -64,7 +64,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - They go to the next free squares, each as small as possible (`cutlery 4x6` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
 - `built in` makes the bins of a drawer part of it. `pens` or `markers` alone are lanes in the whole drawer; with a number, `8 pens`, a bin.
 - In JSON: `{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}`. Without a height the drawer gets as high as they need.
-- Only bins, for a drawer your user has already: measure its inside.
+- Only bins, for a drawer your user has already: they measure it with printed cards and a photo at https://lukevalenty.github.io/gridfinidrawer/?measure, or tell you its inside.
 
     https://lukevalenty.github.io/gridfinidrawer/#own_drawer=340x430x80mm&bins=cutlery,wrenches+8-19,2*bin+2x2=Clips,fill
 
@@ -101,6 +101,7 @@ What is too big becomes smaller, drawers that do not fit are left out, and the p
 - `space=850x400x600mm` (width x depth x height) checks whether everything fits in there, for a single cabinet too.
 - `match=yes` makes them look like one piece where that is possible: level tops, the same colors, handles and edges.
 - A cabinet stands with its feet in the hollows on top of the one below. Nothing else holds a stack, so it must not be lifted by the upper one. Small keys, not test-printed yet, join cabinets that stand side by side.
+- For cabinets on the floor write `stands=floor` before the first `cabinet=`: every cabinet of the bottom row gets a base with room for the toes, in one line (not test-printed yet). Tell your user to tie a stack to the wall.
 
 ## As JSON
 
@@ -122,7 +123,7 @@ It says what comes out (sizes, room in each drawer), what had to be changed and 
 Prefer what has been test-printed, unless your user wants something else, and tell your user if you use something that has not.
 
 - Test-printed: snap joints of drawers and cabinet; keys that make parts fit only the right way; sliders with unlock levers; click-in labels; drawer lock on ordinary drawers; carry handle with the printed pin; rubber feet printed with the bottom; handle on the drawer front; fold-out handle; low drawer floors for light things; thin pencil drawers, with and without sliders; address and QR code on the back; slim drawers, 24 mm high; simple drawers as body and front; stop on thin and low drawers without sliders; firmer drawer corners.
-- Not yet: solid feet; rubber feet that you push in; stacks on any cabinet of its size (`stack_any`); closed front edge; narrower fronts (`front_side_gap`); thin drawers for pens and markers; low drawers for bins of 2 or 3 units; drawer lock with thin, slim or low drawers; firmer release buttons on simple drawers; squeeze pads on simple drawers; simple drawers all in one piece; simple drawers made of five parts; push-button handle on thin drawers; middle grip on thin drawers; flaps to lift the pencils; flat bottom; pencil and pen lanes in ordinary drawers; compartments; bins for household things; bins built into a drawer; keys to join cabinets; screw, rod or filament as the hinge pin of the carry handle. The page and the check name what your design uses.
+- Not yet: solid feet; rubber feet that you push in; stacks on any cabinet of its size (`stack_any`); closed front edge; narrower fronts (`front_side_gap`); thin drawers for pens and markers; low drawers for bins of 2 or 3 units; drawer lock with thin, slim or low drawers; firmer release buttons on simple drawers; squeeze pads on simple drawers; simple drawers all in one piece; simple drawers made of five parts; push-button handle on thin drawers; middle grip on thin drawers; flaps to lift the pencils; flat bottom; pencil and pen lanes in ordinary drawers; compartments; bins for household things; bins built into a drawer; floor base; keys to join cabinets; screw, rod or filament as the hinge pin of the carry handle. The page and the check name what your design uses.
 - The lock keeps drawers shut when the cabinet is carried or tips. Do not promise that it stops a child.
 
 ## Examples
