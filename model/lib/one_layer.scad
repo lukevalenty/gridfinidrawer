@@ -123,7 +123,7 @@ module ol_ridges() let (y0 = -ol_ft + ol_skin - 0.1, y1 = drawer_len - ol_bw + 0
 module ol_front() let (zb = ol_zb(), zt = ol_zt(), c = 1.0, x0 = cab_x0 + front_side_gap, w = face_w - 2 * front_side_gap) difference() {
     hull() { translate([x0 + c, -ol_ft, zb + c]) cube([w - 2 * c, 1, zt - zb - 2 * c]); translate([x0, -ol_ft + c, zb + 0.6]) cube([w, ol_ft - c - 0.05, zt - zb - 1.2]); translate([x0 + 0.6, -ol_ft + c, zb]) cube([w - 1.2, ol_ft - c - 0.05, zt - zb]); }
     // room for the pencils' ends
-    translate([ol_x0(), -ol_ft + ol_skin, lw_() > 0 ? lo_top - 0.01 : ol_f]) cube([ol_W_(), 20, 99]);
+    translate([ol_x0(), -ol_ft + ol_skin, lw_() > 0 ? lo_ft() - 0.01 : ol_f]) cube([ol_W_(), 20, 99]);
 }
 module ol_drawer() translate([0, 0, 0]) {
     difference() {

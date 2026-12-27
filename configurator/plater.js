@@ -443,20 +443,24 @@ function partsPlan(p, opts) {
     const F = groups(h.filter(k => L[k].made !== 'one_piece'), d => [d.pull, stands(d)]).flatMap(colors), two = f5.length && way('body_front').length;
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + (two && stands(L[g[0]]) ? which(g, F).replace('(', '(for DRAWER BODY, ') : which(g, F)), { piece: Paint.front(g[0]), drawers: g });
   }
+  // a low drawer's bottom, with its compartments
+  const floorOf = d => d.bottom === 'dividers' ? [d.bottom, d.layout] : [d.bottom];
   // slim drawers: floor and back in one piece; the front hangs on what is over it
   // (low ones with sliders are made the same way, each height for itself; the bottom of the lowest and the highest one has other keys for the front)
   for (const slim of groups(kind('slim'), d => d.v)) {
-    const G = groups(slim, (d, k) => d.low ? [k === 0, Drawers.highFront(p, L, k)] : d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
+    const G = groups(slim, (d, k) => d.low ? [k === 0, Drawers.highFront(p, L, k), ...floorOf(d)] : d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
     for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + t + which(g, G));
     own('drawer_side_left', slim, 'LEFT DRAWER' + t); own('drawer_side_right', slim, 'RIGHT DRAWER' + t);
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
   }
   // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns, or are the same on all (drawers.js: col)
-  for (const h of groups(low, d => [d.low, d.bottom])) {
+  for (const h of groups(low, d => [d.low, d.bottom, ...(d.low ? floorOf(d) : [])])) {
     // named by what one can see: where the pull stands, and without sliders if there are both kinds; only drawers that then still have the same name also get their numbers
     const F = groups(h, (d, k) => [d.slides, d.col, d.rise]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => L[k].col)).size > 1;
-    const said = g => [many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
-    const name = g => { const s = said(g), twin = F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
+    // (low ones with another bottom than others of their height say which)
+    const like = d => d.low ? low.filter(k => L[k].low === d.low) : [], bottoms = new Set(like(L[h[0]]).map(k => L[k].bottom)).size > 1, same = like(L[h[0]]).some(k => L[k].bottom === L[h[0]].bottom && !h.includes(k)), inside = { gridfinity: 'squares', flat: 'flat', dividers: 'compartments' }[L[h[0]].bottom];
+    const said = g => [bottoms ? inside : '', many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
+    const name = g => { const s = said(g), twin = same || F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
     for (const g of F) own('drawer_floor', g, (L[h[0]].low ? L[h[0]].low + ' UNIT DRAWER' : Drawers.THIN[L[h[0]].lane].part) + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
   }
   out.push(...binsPlan(p, ALL.filter(k => (L[k].type === 'bins' || L[k].low) && L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));

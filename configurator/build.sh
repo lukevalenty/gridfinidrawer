@@ -31,6 +31,8 @@ node tests/feet_test.js
 node tests/base_test.js
 node tests/copy_test.js
 node tests/order_test.js
+# low drawers with a flat bottom or compartments
+node tests/low_test.js
 # several cabinets: what fits, and that no part is lost in a print plan
 node tests/together_test.js
 node tests/set_test.js

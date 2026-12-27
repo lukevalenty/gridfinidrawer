@@ -45,7 +45,7 @@ const L = {
   own_drawer_things: ['drawers', 'Bins in your own drawer', '', 'bins', { link: 'Drawers' }],
   divider_height: ['drawers', 'Height of the compartment walls', 'Automatic: as high as the drawer walls.', 'dividers', { r: [10, 140, 1], auto: 30 }],
   divider_scoops: ['drawers', 'Curved front in every compartment', 'Lets you slide small things up with a finger.', 'scoop dividers'],
-  flat_floor_thickness: ['drawers', 'Thickness of a flat bottom', 'Chosen from the weight you picked. For every bottom but Gridfinity.', 'strength load weight', { r: [3.8, 12, 0.2], auto: 3.8 }],
+  flat_floor_thickness: ['drawers', 'Thickness of a flat bottom', 'Chosen from the weight you picked. For every bottom but Gridfinity.', 'strength load weight', { r: [1.6, 12, 0.2], auto: 3.8 }],
   one_layer_groove: ['drawers', 'Lanes of thin drawers', 'Round grooves hold a pencil best. Ridges stand on a flat floor.', 'pencils pens markers lanes thin', { o: { round: 'Round grooves', ridges: 'Ridges' } }],
   one_layer_pull: ['drawers', 'Handle of thin drawers', 'Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle.', 'pull push button arm grip thin pencils experimental', { link: 'Drawers', o: { columns: 'Left, middle, right', push_button: 'Push button' } }],
   one_layer_stop: ['drawers', 'Stop on thin drawers', 'Only without sliders. Squeeze the pads on both sides to take the drawer out.', 'catch thin pencils simple experimental', { link: 'Drawers' }],

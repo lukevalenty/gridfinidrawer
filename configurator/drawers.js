@@ -5,7 +5,8 @@
 //   thin  as high as one layer of pencils: one piece, with a lid that is the drawer above. drawer_bin_units has 'one layer'
 //   slim  24.2 mm, four pieces, always with sliders: 'slim'
 //   low   for bins of 2 or 3 units: 'low 2', 'low 3' (lib/low_drawer.scad). Without sliders it is a kind of thin drawer (type 'thin'), with sliders a kind of slim one (type 'slim'): the walls,
-//         the pull and the stop are theirs. low: 2 or 3, 0 on every other drawer. Its bottom is always 'gridfinity'
+//         the pull and the stop are theirs. low: 2 or 3, 0 on every other drawer. Its bottom is 'gridfinity' unless its own entry in drawer_bottoms says 'flat' or 'dividers' (LOW_BOTTOMS):
+//         drawer_bottom, for the whole cabinet, does not count. Links from before these bottoms have low drawers with squares in cabinets whose drawer_bottom is another
 (function (root) {
 'use strict';
 const Bottoms = typeof module !== 'undefined' && module.exports ? require('./bottoms.js') : root.Bottoms, NO_THINGS = [];
@@ -18,6 +19,7 @@ const SLIMS = ['pencils', 'thin_markers', 'markers'];
 const EDGE = { simple: -3, sliders: 12.3 }, SLIM_ROWS = { pencils: [7.7, 8.5, 48], thin_markers: [10.6, 8.5, 72], markers: [18.5, 6, 0] };      // lanes: from a drawer's edge to the first; slim: room for one, edge, a divider about every
 // low drawers: units of the bins from a height in the settings, 0 for others; the family of any height
 const lowOf = v => v === LOW[0] ? 2 : v === LOW[1] ? 3 : 0, typeOf = (v, slides) => lowOf(v) ? slides === 'simple' ? 'thin' : 'slim' : v === ONE ? 'thin' : v === SLIM ? 'slim' : 'bins';
+const LOW_BOTTOMS = ['gridfinity', 'flat', 'dividers'], lowBottom = b => LOW_BOTTOMS.includes(b) ? b : 'gridfinity';
 const LOW_SLIDE = 18.9;                                                   // with sliders: how far a side slides back on its hooks (lib/low_drawer.scad: ls_shift)
 const LOW_WIDTH = 2;                                                      // least width with sliders (in one cell the front could not be told from that of the highest drawer)
 const MOST = 28;                                                          // drawers in a cabinet: as many thin ones as the highest cabinet that a printer here can print (sharecode.js: a list in a link has room for 29)
@@ -43,7 +45,7 @@ function list(g) {
   const L = Array.from({ length: n }, (_, k) => {
     const v = typeof U[k] === 'number' || WORDS.includes(U[k]) ? U[k] : get('bin_units'), way = at(get('drawer_slides_each'), k) || get('drawer_slides') || 'sliders', type = typeOf(v, way), low = lowOf(v);
     let bottom = at(get('drawer_bottoms'), k) || get('drawer_bottom') || 'gridfinity';
-    if (low) bottom = 'gridfinity';
+    if (low) bottom = lowBottom(at(get('drawer_bottoms'), k));
     else if (type === 'thin' && !isLane(bottom) || type === 'slim' && !SLIMS.includes(bottom)) bottom = type === 'slim' && bottom === 'pens' ? 'markers' : 'pencils';
     const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : way, made = type === 'bins' && slides === 'simple' ? madeAs(get, k) : '', wish = at(get('handle_style_each'), k) || get('handle_style'), thin = type === 'thin';
     return { v, type, low, u: type === 'bins' ? v : 0, slides, made, bottom, lane: isLane(bottom) ? bottom : '',
@@ -62,6 +64,8 @@ function save(L, g) {
   const each = (one, many, f, own = () => true) => { const M = L.filter(own), same = M.length && M.every(d => f(d) === f(M[0])); if (same) o[one] = f(M[0]); const base = o[one] ?? get(one); o[many] = same && M.length === L.length ? [] : trim(L.map(d => own(d) && f(d) !== base ? f(d) : '')); };
   each('drawer_slides', 'drawer_slides_each', d => d.slides, d => d.v !== SLIM);
   each('drawer_bottom', 'drawer_bottoms', d => d.bottom, d => !d.low);
+  // (a low drawer says its bottom itself, always)
+  if (L.some(d => d.low && d.bottom !== 'gridfinity')) o.drawer_bottoms = trim(L.map((d, k) => d.low ? d.bottom === 'gridfinity' ? '' : d.bottom : o.drawer_bottoms[k] || ''));
   each('handle_style', 'handle_style_each', kept, d => d.type === 'bins');
   o.drawer_things = trim(L.map(d => (d.type === 'bins' || d.low) && (d.bottom === 'gridfinity' || d.bottom === 'things') && d.things || NO_THINGS));
   o.divider_layouts = trim(L.map(d => d.bottom === 'dividers' ? d.layout : []));
@@ -102,13 +106,13 @@ function groups(L) {
   L.forEach((d, k) => { const g = out[out.length - 1], a = L[k - 1]; if (g && g.at + g.n === k && d.type === 'thin' && a.type === 'thin' && !d.low && !a.low && a.lane === d.lane && a.slides === d.slides) g.n++; else out.push({ at: k, n: 1 }); });
   return out.filter(g => g.n > 1);
 }
-// ---- one step lower or higher. Under 4 units a drawer with lanes can be slim, then thin; one for bins 3 and 2 units (low)
-const ladder = (d, low) => { const l = d.low || d.bottom === 'gridfinity' ? [...LOW] : isLane(d.bottom) ? [ONE, ...(SLIMS.includes(d.bottom) ? [SLIM] : [])] : []; for (let u = low; u <= 20; u++) l.push(u); return l; };
+// ---- one step lower or higher. Under 4 units a drawer with lanes can be slim, then thin; one for bins, with a flat bottom or with compartments 3 and 2 units (low)
+const ladder = (d, low) => { const l = d.low || LOW_BOTTOMS.includes(d.bottom) ? [...LOW] : isLane(d.bottom) ? [ONE, ...(SLIMS.includes(d.bottom) ? [SLIM] : [])] : []; for (let u = low; u <= 20; u++) l.push(u); return l; };
 function step(d, by, low) { const l = ladder(d, low), i = l.indexOf(d.v), to = l[(i < 0 ? l.indexOf(low) : i) + by]; return to === undefined ? null : resize(d, to); }
 // the same drawer with sliders or without: a low one changes its family with that
 const slid = (d, slides) => ({ ...d, slides, type: typeOf(d.v, slides) });
-// a thin drawer starts without sliders, every other one with them; between low and higher ones for bins that stays as it is
-const resize = (d, v) => { const low = lowOf(v); if (low || d.low && typeof v === 'number') return { ...d, v, type: typeOf(v, d.slides), low, u: low ? 0 : v, bottom: 'gridfinity', lane: '', layout: [], made: '' };
+// a thin drawer starts without sliders, every other one with them; between low and higher ones that stays as it is, and so do bottom and compartments
+const resize = (d, v) => { const low = lowOf(v); if (low || d.low && typeof v === 'number') return { ...d, v, type: typeOf(v, d.slides), low, u: low ? 0 : v, bottom: lowBottom(d.bottom), lane: '', layout: d.bottom === 'dividers' ? d.layout : [], made: '' };
   const type = typeOf(v, ''); return { ...d, v, type, low, u: type === 'bins' ? v : 0, slides: type === 'slim' ? 'sliders' : type === d.type ? d.slides : type === 'thin' ? 'simple' : 'sliders' }; };
 // thin drawers go over the others: an ordinary drawer's floor does not close their lanes as well as another thin one's. Returns the new order: [old places]
 const order = L => { const i = L.map((_, k) => k); return [...i.filter(k => L[k].type !== 'thin'), ...i.filter(k => L[k].type === 'thin')]; };
@@ -132,6 +136,6 @@ function instead(o, get) {
   const lane = ['pencils', 'thin_markers', 'pens', 'markers'].find(k => o.d <= Bottoms.LANES[k].d); if (!lane) return null;
   const holds = lanes({ type: 'thin', lane, slides: 'simple', stop: !!get('one_layer_stop') }, W); return holds < o.count ? null : { lane, holds, h: THIN[lane].h, covers: !get('covered_drawers') };
 }
-const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { frontTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);
