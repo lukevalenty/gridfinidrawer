@@ -87,6 +87,7 @@ function clear(needed) {
   queue = queue.filter(j => {
     if (needed && [...needed].some(k => building.get(k) === j)) return true;
     for (const [k, b] of building) if (b === j) building.delete(k);
+    if (j.ck) checked.delete(j.ck);      // (asked again for the same settings right away: that one checks for itself)
     j.reject(new Error('cancelled'));
     return false;
   });
@@ -131,7 +132,7 @@ async function exact(settings) {
   // the model's own checks: they say whether the settings go together
   let check = checked.get(ck);
   if (!check) {
-    const j = send({ type: 'check', id: 1, set: all }, 99, false);
+    const j = send({ type: 'check', id: 1, set: all }, 99, false); j.ck = ck;
     check = j.done.then(m => ({ log: m.log }), e => { if (e.log) return { error: e }; checked.delete(ck); throw e; });
     check.catch(() => {});
     checked.set(ck, check); if (checked.size > 500) checked.delete(checked.keys().next().value);

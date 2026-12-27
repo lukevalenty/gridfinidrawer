@@ -1,7 +1,7 @@
 // Several cabinets together: on top of each other and side by side. The page "Arrange": a front view to place them in, the same in 3D, what fits
 // and what does not (together.js), and the print plan for all of them (printplan.js).
 // An arrangement: {v: 1, id, name, at, cabs: [{id, name, who, state, from}], cols: [[number in cabs, bottom first]]}. A cabinet in it is a copy of the
-// design it came from (from: its id under My designs), so changing one does not change the other. Two of the same share one entry in cabs.
+// design it came from (from: its id under My projects), so changing one does not change the other. Two of the same share one entry in cabs.
 // Kept in this browser. A link holds the whole arrangement: #s-1-..., see encode().
 'use strict';
 {
@@ -302,7 +302,7 @@ function tools() {
   act('edit', n > 1 ? 'Change only this one' : 'Change it', () => edit([sel])); if (n > 1) act('editall', `Change all ${n}`, () => edit([sel, ...all.filter(a => !same(a, sel))]));
   act('out', 'Remove', () => remove(sel));
   el.append(r, acts);
-  const newer = c.from && Designs.list.find(d => d.id === c.from && d.at > c.at); if (newer && facts(newer) && facts(newer).code !== f.code) { const d = make('div', 'notice calm'), a = make('div', 'actions'); a.append(button('', 'Use the one from My designs', () => alter(all, x => ({ ...x, name: newer.name, state: copy(newer.state) })))); d.append(make('span', '', `${newer.name} under My designs was changed after you put it here.`), a); el.append(d); }
+  const newer = c.from && Designs.list.find(d => d.id === c.from && d.at > c.at); if (newer && facts(newer) && facts(newer).code !== f.code) { const d = make('div', 'notice calm'), a = make('div', 'actions'); a.append(button('', 'Use the one from My projects', () => alter(all, x => ({ ...x, name: newer.name, state: copy(newer.state) })))); d.append(make('span', '', `${newer.name} under My projects was changed after you put it here.`), a); el.append(d); }
   if (had) { const b = el.querySelector(`[data-k=${had}]`); if (b && !b.disabled) b.focus({ preventScroll: true }); else { const o = [...el.querySelectorAll('button')].find(x => !x.disabled); if (o) o.focus({ preventScroll: true }); } }
 }
 const told = (t, cells) => Sets.told(t, cells, cur);
@@ -356,7 +356,7 @@ let paletteKey = '';
 function palette() {
   const el = $('ar-list'), mine = { id: 'now', name: plain(G.state.name) || 'My cabinet', who: '', state: bare(G.state), from: '', pic: nowPic }, code = codeOf(mine), stand = !!(cur && cur.cols.length);
   $('ar-goal').textContent = !stand ? 'Take the first one.' : target ? 'Choose the cabinet for the place you marked.' : 'Press Add, then choose its place. Or tap a + above first.';
-  const groups = /* (bins without a cabinet do not stand in an arrangement) */ [['The cabinet you are making', Designs.list.some(d => codeOf(d) === code) || G.value('only_bins') ? [] : [mine]], ['My designs', Designs.list.filter(d => !(d.state.params || {}).only_bins).map(d => ({ id: d.id, name: d.name, who: d.who, state: d.state, from: d.id, pic: d.pic }))], ['Designs of others you opened', opened]];
+  const groups = /* (bins without a cabinet do not stand in an arrangement) */ [['The cabinet you are making', Designs.list.some(d => codeOf(d) === code) || G.value('only_bins') ? [] : [mine]], ['My projects', Designs.list.filter(d => !(d.state.params || {}).only_bins).map(d => ({ id: d.id, name: d.name, who: d.who, state: d.state, from: d.id, pic: d.pic }))], ['Designs of others you opened', opened]];
   const key = JSON.stringify([target, sel, cur && cur.cols, cur && cur.cabs.map(c => c.state), groups.map(x => x[1].map(d => [d.id, d.name, d.state]))]); if (key === paletteKey) return; paletteKey = key;
   el.replaceChildren(...groups.filter(x => x[1].length).flatMap(([title, list]) => [make('h3', '', title), ...list.map(d => {
     const r = make('div', 'ar-card'), t = make('div'), f = facts(d), img = d.pic || !f ? make('img') : front(d); if (d.pic) { img.alt = ''; img.draggable = false; img.src = d.pic; }

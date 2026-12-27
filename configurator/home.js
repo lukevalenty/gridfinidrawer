@@ -19,7 +19,7 @@ const go = (id, f) => $(id).addEventListener('click', () => { const was = UI.tab
 new MutationObserver(() => { const a = document.activeElement; if (UI.tab === 'Home' && !document.documentElement.classList.contains('intro-on') && (!a || a === document.body || a.closest('#intro,#in3-top'))) $('h-home').focus({ preventScroll: true }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 go('goon', () => { if (window.Workspace && !Workspace.wide && G.hooks.several && G.hooks.several() && UI.last === 'Drawers') UI.show('Item'); else UI.show(UI.last); }); go('go-photo', () => UI.show('Photo')); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
 go('go-own', () => { if (!plain()) G.plain(); UI.show('Drawers'); UI.top(); });
-// bins without a cabinet, in a drawer that is there already. A cabinet of one's own goes under My designs first
+// bins without a cabinet, in a drawer that is there already. A cabinet of one's own goes under My projects first
 function bins() { if (!V('only_bins')) { const op = G.hooks.keep(), st = G.design.write(G.state); G.open({ ...st, preset: null, name: '', params: { ...st.params, only_bins: true } }, op, Project.mine || undefined); if (op) UI.kept(op.after.name); } }
 go('go-bins', () => { bins(); UI.show('Bins'); UI.top(); });
 go('go-measure', () => BinsUI.measure());

@@ -136,7 +136,8 @@ function target(s) {
 // the place of the camera that shows this box: from the side it looks from now if that is in front, never lower than up (radians over the table)
 function goal(t, how) {
   const now = new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target)), az = how.front ? 0 : turned && !how.reset && Math.abs(now.theta) < 1.35 ? now.theta : how.az ?? 0.555, el = how.front ? 0.12 : turned && !how.reset ? Math.max(t.up, Math.min(1.25, Math.PI / 2 - now.phi)) : t.up;
-  const dir = new T.Vector3().setFromSphericalCoords(1, Math.PI / 2 - el, az), size = t.b.getSize(new T.Vector3()), c = t.b.getCenter(new T.Vector3()), side = UP.clone().cross(dir).normalize(), up = dir.clone().cross(side), tv = Math.tan(camera.fov * Math.PI / 360) * t.fill, th = tv * camera.aspect; let d = 0;
+  const dir = new T.Vector3().setFromSphericalCoords(1, Math.PI / 2 - el, az), size = t.b.getSize(new T.Vector3()), c = t.b.getCenter(new T.Vector3()), side = UP.clone().cross(dir).normalize(), up = dir.clone().cross(side); let tv = Math.tan(camera.fov * Math.PI / 360) * t.fill, th = tv * camera.aspect, d = 0;
+  if (how.crop) { const wide = camera.aspect / how.crop; if (wide > 1) th /= wide; else tv *= wide; }      // (only the middle of the picture is used: photo)
   for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) { const p = new T.Vector3(i * size.x, j * size.y, k * size.z); d = Math.max(d, p.dot(dir) + Math.max(Math.abs(p.dot(side)) / th, Math.abs(p.dot(up)) / tv)); }
   return { target: c, dir, d };
 }
@@ -158,6 +159,12 @@ function fly(target, side, now) {
   const put = e => { const s = new T.Spherical(from.s.radius + (to.s.radius - from.s.radius) * e, from.s.phi + (to.s.phi - from.s.phi) * e, from.s.theta + (to.s.theta - from.s.theta) * e); controls.target.lerpVectors(from.target, to.target, e); camera.position.setFromSpherical(s).add(controls.target); controls.update(); G.draw(); };
   if (now || still.matches || document.hidden) { tween = null; put(1); return; }
   const t0 = performance.now(), me = tween = { from, to }, f = t => { if (tween !== me) return; const x = Math.min(1, Math.max(0, (t - t0) / 380)); put(x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2); if (x < 1) requestAnimationFrame(f); else { tween = null; G.draw(); } }; f(t0);
+}
+// the whole project as a small picture, whatever one looks at now. '': it is not in the picture yet
+function photo(w, h) {
+  if (!on || G.no3d || V3.guest || !spot.size || waiting || wants || !canvas.clientHeight) return ''; const t = target({ type: 'project' }), g = goal(t, { reset: true, crop: w / h }), was = [camera.position.clone(), camera.quaternion.clone(), camera.near, camera.far];
+  camera.position.copy(g.target).add(g.dir.clone().multiplyScalar(g.d)); camera.lookAt(g.target); camera.near = g.d / 20; camera.far = g.d * 30; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); const s = G.picture(w, h);
+  camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.near = was[2]; camera.far = was[3]; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); G.draw(); return s;
 }
 // a bin is held over the cabinets (grips.js): all drawers in sight, from the front. back: as it was before; back(true): something else will be looked at
 let left = null;
@@ -205,5 +212,5 @@ function turn(v) {
 const offer2 = () => { places = null; for (const o of boxes.children.slice()) boxes.remove(o); };
 { const s = G.on.shown; G.on.shown = () => { shown(); s(); }; }
 // meshes(s): the pieces of the picture that are this thing; forget: the next picture comes without gliding (the hand has moved the pieces there: grips.js); from: it glides from where the pieces are now; moving: the camera is on its way
-window.Stage = { overview, back, meshes: s => V3.meshes.filter(m => fits(m, s)), follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, from() { cancelAnimationFrame(slide); for (const m of V3.meshes) before.set(m.userData.id, m.position.y); }, get moving() { return !!tween; }, press, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
+window.Stage = { photo, overview, back, meshes: s => V3.meshes.filter(m => fits(m, s)), follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, from() { cancelAnimationFrame(slide); for (const m of V3.meshes) before.set(m.userData.id, m.position.y); }, get moving() { return !!tween; }, press, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
 }

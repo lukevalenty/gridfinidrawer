@@ -38,7 +38,7 @@
   <button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg><span>Redo</span></button>
   <button id="topphoto" class="ws" type="button" aria-label="Take a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4.500l2-3h5l2 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a picture</span></button>
   <button id="arrange" class="arrange" type="button" aria-label="Arrange several cabinets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9M3 16h9M15.500 7.500h2M15.500 16.500h2"/></svg><span>Arrange</span></button>
-  <button id="designs" type="button" aria-label="My designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My designs</span></button>
+  <button id="designs" type="button" aria-label="My projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button>
   <button id="tophow" class="ws" type="button" aria-label="How to put it together"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM21 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg><span>Instructions</span></button>
   <button id="share" type="button" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
   <button id="xall" class="primary" type="button" aria-label="Get print file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/></svg><span>Get print file</span></button>
@@ -48,7 +48,7 @@
   <div id="sideback" hidden></div>
   <nav id="side" aria-label="Your project" hidden>
     <div id="sidehead"><h2>Your project</h2><button type="button" id="sideclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="sidetop"><button type="button" data-go="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button><button type="button" data-go="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4.500l2-3h5l2 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a picture</span></button><button type="button" data-go="Designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My designs</span></button></div>
+    <div id="sidetop"><button type="button" data-go="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button><button type="button" data-go="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4.500l2-3h5l2 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a picture</span></button><button type="button" data-go="Designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button></div>
     <div id="tree" role="tree" aria-label="Your project" aria-multiselectable="true"></div>
     <div id="sidefoot"><button type="button" class="linkish" data-go="How">Instructions</button><button type="button" class="linkish" data-go="Intro">Introduction</button><button type="button" class="linkish" data-go="All">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
     <div class="splitter" id="sidesplit" role="separator" aria-orientation="vertical" aria-label="Width of the list" tabindex="0"></div>
@@ -101,7 +101,7 @@
         <button type="button" class="linkish" id="moreprinters">I have several printers</button>
         <h3 id="h-more">More</h3>
         <div class="more" role="group" aria-labelledby="h-more">
-          <button type="button" id="go-designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My designs</span></button>
+          <button type="button" id="go-designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button>
           <button type="button" class="arrange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9M3 16h9M15.500 7.500h2M15.500 16.500h2"/></svg><span>Arrange several cabinets</span></button>
           <button type="button" id="go-measure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/></svg><span>Measure a drawer</span></button>
           <button type="button" id="go-intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9v6l5-3z"/></svg><span>Introduction</span></button>
@@ -365,23 +365,16 @@
 
       <div class="pane" id="pane-Designs" hidden>
         <button type="button" class="linkish goback">Back</button>
-        <h2>My designs</h2>
-        <label for="savename"><b>Name</b></label>
-        <div class="row"><input type="text" id="savename" maxlength="60" placeholder="My cabinet" autocomplete="off"><button type="button" class="primary" id="savedesign">Save</button></div>
-        <p id="savenote" role="status"></p>
-        <button type="button" class="wide sharenow">Share this design</button>
-        <button type="button" class="wide arrange" style="margin-top:10px">Arrange several cabinets together</button>
-        <div id="designlist"></div>
-        <h3><label for="pasted">Open a shared design</label></h3>
-        <p class="note">Paste the message or the link you got.</p>
-        <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
-        <p class="note warn" id="pastenote" role="status"></p>
-        <h3>As a file</h3>
-        <div class="actions"><button type="button" id="tofile">Save to a file</button><button type="button" id="fromfile">Open a file</button><input type="file" id="filein" accept=".json,application/json" hidden></div>
+        <h2>My projects</h2>
+        <div id="dk-projects"></div>
+        <button type="button" class="primary wide" id="dk-new">+ New project</button>
+        <div class="dk-two"><button type="button" id="dk-link" aria-expanded="false" aria-controls="dk-linkbox">Open a link</button><button type="button" id="fromfile">Open a file</button><input type="file" id="filein" accept=".json,application/json" hidden></div>
+        <div id="dk-linkbox" hidden>
+          <label for="pasted">Paste the message or the link you got.</label>
+          <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
+          <p class="note warn" id="pastenote" role="status"></p>
+        </div>
         <p class="note" id="filenote" role="status"></p>
-        <h3>New</h3>
-        <button type="button" id="reset">Start over</button>
-        <p class="note">Undo brings your design back.</p>
       </div>
 
       <div class="pane" id="pane-All" hidden>

@@ -46,7 +46,7 @@ addEventListener('error', e => { if (/^ResizeObserver loop/.test(e.message || ''
 addEventListener('unhandledrejection', e => heard(said(e.reason)));
 { const was = console.error; console.error = (...a) => { const e = a.find(x => x instanceof Error); if (e) heard(said(e)); was.apply(console, a); }; }
 const GROUPS = { usecards: 'What is it for', loadcards: 'What goes in each drawer', presets: 'Example', inkseg: 'Part names', useinkseg: 'Lever and lock symbols', bkinds: 'Bottom', lanekinds: 'Lanes', slidecards: 'How it slides', buildseg: 'How a simple drawer is made', handlecards: 'Drawer handle', feetseg: 'Feet', whatseg: 'What to print', 's-width': 'Width', 's-depth': 'Depth' };
-const NAMES = 'undo redo designs xall opendrawer front fit dall adddrawer addthin samesize moreprinters oneprinter several bitbybit x3mf xcancel howtoopen xstl xcopy reset savedesign share allsettings bannerundo ht-again ht-back ht-next ht-pdf in-open in-build home goon go-photo go-own go-bins go-designs go-measure go-intro go-all fitprinter dsfold ph-claude ph-chatgpt ph-code ph-take ph-go ph-copy ph-long'.split(' ');
+const NAMES = 'undo redo designs xall opendrawer front fit dall adddrawer addthin samesize moreprinters oneprinter several bitbybit x3mf xcancel howtoopen xstl xcopy dk-new dk-link fromfile share allsettings bannerundo ht-again ht-back ht-next ht-pdf in-open in-build home goon go-photo go-own go-bins go-designs go-measure go-intro go-all fitprinter dsfold ph-claude ph-chatgpt ph-code ph-take ph-go ph-copy ph-long'.split(' ');
 function pressed(e) {
   const b = e.target.closest && e.target.closest('button,label.bool'); if (!b) return; let t = '';
   const g = Object.keys(GROUPS).find(id => b.closest('#' + id)), word = () => { const c = (b.querySelector('b') || b).cloneNode(true); for (const x of c.querySelectorAll('small,svg')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
@@ -77,7 +77,7 @@ function facts(what) {
   // (on the phone Home is in the list)
   const home = attempt(() => root.Workspace.wide, true) ? 'Press **Home**' : 'Press the button with three lines at the top left, then **Home**';
   const item = attempt(() => root.Workspace.wide ? ['Item', 'Drawers', 'Bins', 'Colors', 'Extras'].includes(tab) : tab === 'Item', false), way = item || attempt(() => root.Project.now.items.length > 1, false) ? attempt(() => root.Workspace.plainWay(), []) : [];
-  f.steps.push(...(bed ? [`Check that the printer on the **Print** tab is ${bed}.`] : []), ...(item ? way : way.slice(0, way.length > 1 ? 1 : 0)), ...(tab && !item ? [{ Home: `${home}.`, Photo: `${home}, then **Take a picture. Get it organized.**`, Arrange: `${home}, then **Arrange several cabinets**.`, All: `${home}, then **All settings**.`, Designs: `${home}, then **My designs**.` }[tab] || `Go to the **${tab}** tab.`] : []));
+  f.steps.push(...(bed ? [`Check that the printer on the **Print** tab is ${bed}.`] : []), ...(item ? way : way.slice(0, way.length > 1 ? 1 : 0)), ...(tab && !item ? [{ Home: `${home}.`, Photo: `${home}, then **Take a picture. Get it organized.**`, Arrange: `${home}, then **Arrange several cabinets**.`, All: `${home}, then **All settings**.`, Designs: `${home}, then **My projects**.` }[tab] || `Go to the **${tab}** tab.`] : []));
   const at = attempt(() => U.picked, -1); if (tab === 'Drawers' && at >= 0 && !item) f.steps.push(`Select ${ORD(at, n)}.`);
   if (attempt(() => G.value('drawer_open') === 0, false)) f.steps.push('If the button below the picture says **Close drawer**, press it.');
   if (tab === 'Print' && plan) f.steps.push(attempt(() => root.PrintPlan.kit.bySteps(), false) ? 'Choose **One drawer at a time**.' : 'Choose **Several printers**. (The report does not say which ones: add that if it matters.)');
@@ -101,7 +101,7 @@ function facts(what) {
     ['Picture', `seen from ${eye}`], ['Engine', attempt(() => `${G.engine}. ${clean($('statustext').textContent)}`, 'not started')]];
   if (on.some(k => attempt(() => root.Printers.get(k), null))) f.tech.push(['Printer and slicer program', on.map(k => `${nameOf(k)}, ${program(k)}`).join('; ')]);
   const size = attempt(() => `${G.value('grid_width')}×${G.value('grid_depth')}, ${n} drawer${n > 1 ? 's' : ''}`, '');
-  if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My designs', Photo: 'Take a picture' }[tab] || tab} ${TABBED.includes(tab) ? 'tab' : 'page'}` : ''}`}${size ? ` (${size})` : ''}`;
+  if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My projects', Photo: 'Take a picture' }[tab] || tab} ${TABBED.includes(tab) ? 'tab' : 'page'}` : ''}`}${size ? ` (${size})` : ''}`;
   return f;
 }
 const TABBED = ['Drawers', 'Bins', 'Colors', 'Extras', 'Print'];

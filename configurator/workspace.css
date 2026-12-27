@@ -210,12 +210,17 @@ body.ws.wsplan #panes,body.ws.planning #panes{overflow-y:auto;padding-bottom:40p
   .wsplan header{position:relative;z-index:7}
 }
 
-/* My designs: the projects first (desk.js) */
-.dk-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--rule)}
-.dk-row b{display:block;overflow-wrap:anywhere}.dk-row .actions{padding:6px 0 0;gap:6px}.dk-row button{padding:4px 11px}
-.dk-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--sel);color:var(--sel-ink)}.dk-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#dk-projects>.wide{margin-top:12px}#dk-projects>h3:first-child{margin-top:8px}
-#pane-Designs>.arrange{display:none}
+/* My projects (desk.js) */
+.dk-proj{position:relative;display:flex;align-items:stretch;border:1px solid var(--rule);border-radius:12px;margin:0 0 10px;background:var(--panel);overflow:hidden}
+.dk-proj.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--sel)}
+.dk-proj .dk-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 0 10px 11px;border:0;background:none;text-align:left;font-weight:400;border-radius:12px;color:inherit}
+.dk-proj .dk-more{flex:none;width:52px;border:0;background:none;display:grid;place-items:center;border-radius:12px;color:inherit}.dk-proj .dk-more svg{width:24px;height:24px;fill:currentColor;stroke:currentColor;stroke-width:1}
+@media(hover:hover){.dk-proj button:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}}.dk-proj button:focus-visible{outline-offset:-3px}
+.dk-pic{flex:none;width:96px;height:72px;border-radius:8px;object-fit:cover;background:#e4e2dc}.dk-none{display:grid;place-items:center;color:#5b616b}.dk-none svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.dk-words{min-width:0;display:grid;gap:1px}.dk-words b{overflow-wrap:anywhere;font-weight:650}.dk-words .note{margin:0;font-size:14px;line-height:1.35}
+.dk-proj form{flex:1;min-width:0;display:flex;gap:8px;align-items:center;padding:10px 10px 10px 12px}.dk-proj form input{flex:1;min-width:0}.dk-proj>.dk-pic{margin:10px 0 10px 11px}
+#pane-Designs h2{margin-bottom:10px}.dk-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#dk-linkbox{margin-top:14px}#dk-linkbox label{display:block;margin-bottom:6px}
+.dk-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--sel);color:var(--sel-ink)}.dk-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ar-card>.dk-icon{margin:auto}.dk-of{margin:0 0 6px}
 #dk-addlist>h3:first-child{margin-top:0}#dk-add .ar-card{cursor:default}
 #it-multi{margin:-8px 0 2px;font-size:14.5px;line-height:1.4}#it-multi .linkish{padding:0;min-height:32px}#it-multi.on{background:var(--sel);color:var(--sel-ink);border-radius:10px;padding:7px 12px}
 @media(pointer:coarse){#it-multi .linkish{min-height:44px}}

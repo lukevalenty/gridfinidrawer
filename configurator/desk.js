@@ -85,28 +85,30 @@ function others(el, id) {
   el.append(button('wide', 'Use these colors for all cabinets', () => Project.change(q => { for (const x of rest) { const i = Project.item(x, q), piece = (st, own) => Object.fromEntries(Object.entries((st.paint || {}).piece || {}).filter(([k]) => /^(drawer_face|labels)_\d/.test(k) === own)); i.state = { ...i.state, paint: { ...JSON.parse(JSON.stringify(me.state.paint || {})), piece: { ...piece(me.state, false), ...piece(i.state, true) } } }; } }, `${names} ${rest.length > 1 ? 'have' : 'has'} these colors now.`)),
     button('wide', 'Make them all like this one', () => Project.change(q => { for (const x of rest) { const i = Project.item(x, q); i.state = { ...JSON.parse(JSON.stringify(me.state)) }; i.at = Date.now(); } }, `${names} ${rest.length > 1 ? 'are' : 'is'} like ${Project.call(id)} now.`)), make('p', 'note', `The second one changes ${names} completely: size, drawers and what is in them. Undo brings it back.`));
 }
-// a design that was put here from My designs and was changed there since
+// a design that was put here from an older list and was changed there since
 function newer(id) { const i = Project.item(id), d = i.from && Designs.list.find(x => x.id === i.from && x.at > i.at), f = d && Project.S.facts(d); return f && f.code !== Project.facts(id).code ? d : null; }
-function newerNote(el, id) { const d = newer(id); el.replaceChildren(); if (!d) return; const n = make('div', 'notice calm'), a = make('div', 'actions'); a.append(button('', 'Use the one from My designs', () => Project.change(q => { const i = Project.item(id, q); i.name = d.name; i.state = JSON.parse(JSON.stringify(d.state)); i.at = Date.now(); }, 'Changed.'))); n.append(make('span', '', `${d.name} under My designs was changed after you put it here.`), a); el.append(n); }
+function newerNote(el, id) { const d = newer(id); el.replaceChildren(); if (!d) return; const n = make('div', 'notice calm'), a = make('div', 'actions'); a.append(button('', 'Use the changed one', () => Project.change(q => { const i = Project.item(id, q); i.name = d.name; i.state = JSON.parse(JSON.stringify(d.state)); i.at = Date.now(); }, 'Changed.'))); n.append(make('span', '', `${d.name} was changed after you put it here.`), a); el.append(n); }
 
 // ---------------------------------------------------------------- adding a design that is there already: saved ones, those of others that were opened here, or one from a message
 const box = document.createElement('dialog'); box.id = 'dk-add'; box.setAttribute('aria-labelledby', 'dk-addh');
-box.innerHTML = '<div class="dhead"><h2 id="dk-addh">Add one that is there already</h2><button type="button" id="dk-addclose">Close</button></div><div class="dbody"><div id="dk-addlist"></div><h3><label for="dk-paste">From a message or a link</label></h3><div class="row"><input type="text" id="dk-paste" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here"><button type="button" id="dk-pasted">Add</button></div><p class="note warn" id="dk-pastenote" role="status"></p></div>'; body.append(box);
+box.innerHTML = '<div class="dhead"><h2 id="dk-addh">Add from another project</h2><button type="button" id="dk-addclose">Close</button></div><div class="dbody"><div id="dk-addlist"></div><h3><label for="dk-paste">From a message or a link</label></h3><div class="row"><input type="text" id="dk-paste" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here"><button type="button" id="dk-pasted">Add</button></div><p class="note warn" id="dk-pastenote" role="status"></p></div>'; body.append(box);
 $('dk-addclose').addEventListener('click', () => box.close()); box.addEventListener('click', e => { if (e.target === box) box.close(); });
 const inWords = st => { const w = Designs.words(st); return w.size.replace(/^./, c => c.toUpperCase()); };
 function card(d) {
-  const r = make('div', 'ar-card'), t = make('div'), st = Designs.read(d.state), img = make('img'); img.alt = ''; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden'; t.append(make('b', '', d.name), make('span', 'note', (st ? inWords(st) : 'Made with a newer version of this page. Reload the page to use it') + (d.who ? `. By ${d.who}` : '')));
-  const b = button('', 'Add', () => join(d)); b.setAttribute('aria-label', `Add ${d.name}`); b.disabled = !st; r.append(img, t, b); return r;
+  const r = make('div', 'ar-card'), t = make('div'), st = Designs.read(d.state), img = make(d.pic ? 'img' : 'span', d.pic ? '' : 'dk-icon'); if (d.pic) { img.alt = ''; img.src = d.pic; } else img.innerHTML = svg(Tree.ICONS[Project.isOwn(d.state) ? 'own' : 'cab']); t.append(make('b', '', d.name), make('span', 'note', (st ? inWords(st) : 'Made with a newer version of this page. Reload the page to use it') + (d.who ? `. By ${d.who}` : '')));
+  const b = button('', 'Add', () => join(d)); b.setAttribute('aria-label', `Add ${d.name}${d.of ? ` from ${d.of}` : ''}`); b.disabled = !st; r.append(img, t, b); return r;
 }
+// the cabinets of a project, as cards. One that is alone in it has the project's picture and its name
+const cardsOf = x => { let n = 0; return x.p.items.map(i => ({ name: i.name || (x.p.items.length === 1 ? x.name : Project.isOwn(i.state) ? 'A drawer' : `Cabinet ${i.no || ++n}`), who: i.who, state: i.state, of: x.name, pic: x.p.items.length === 1 ? Project.picOf(x) : '' })); };
 function choose() {
-  const mine = Designs.list.map(d => ({ name: d.name, who: d.who, state: d.state, from: d.id, pic: d.pic })), of = Arrange.opened, L = $('dk-addlist'); L.replaceChildren(...[['My designs', mine], ['Designs of others you opened', of]].filter(x => x[1].length).flatMap(([t, l]) => [make('h3', '', t), ...l.map(card)])); if (!mine.length && !of.length) L.append(make('p', 'note', 'Nothing is saved yet. Designs you save under My designs, and those of others you open, are here.'));
-  $('dk-paste').value = ''; $('dk-pastenote').textContent = ''; box.showModal();
+  const L = $('dk-addlist'), all = Project.list().filter(x => x.p), of = Arrange.opened; L.replaceChildren(...all.flatMap(x => { const c = cardsOf(x).map(card); if (c.length < 2) return c; const d = make('div', 'dk-of'); d.append(make('h3', '', x.name), ...c); return [d]; }), ...(of.length ? [make('h3', '', 'Designs of others you opened'), ...of.map(card)] : []));
+  if (!all.length && !of.length) L.append(make('p', 'note', 'You have no other project yet.')); $('dk-paste').value = ''; $('dk-pastenote').textContent = ''; box.showModal();
 }
 function join(d) { if (box.open) box.close(); if ($('incoming').open) $('incoming').close(); const c = { name: d.name || '', who: d.who || '', state: d.state, from: d.from || '' }; if (Project.isOwn(d.state)) { const id = Project.add(c, null); if (id) Workspace.select({ type: 'cab', id }, { force: true }); return; } Workspace.place(c, d.name || 'the new cabinet'); }
 async function paste() {
   const n = $('dk-pastenote'), p = Plain.compact($('dk-paste').value), t = p ? p.hash : $('dk-paste').value; n.textContent = p ? p.why || p.told.join(' ') : ''; if (p && p.why) return;
   try {
-    const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { box.close(); take(s); return; }
+    const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { box.close(); Designs.arriveSet(s); return; }
     const d = await LinkModel.open(() => ShareCode.find(t)); if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
     const st = G.design.read(d), c = { name: st.name || '', who: d.who, state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c);
   } catch (e) { n.textContent = LinkModel.TOLD[e.message] || LinkModel.TOLD.damaged; }
@@ -124,34 +126,61 @@ function guests() {
 { const c = G.on.changed; G.on.changed = () => { c(); guests(); }; Project.on(() => queueMicrotask(guests)); const r = G.on.ready; G.on.ready = () => { r(); guests(); }; }
 
 // ---------------------------------------------------------------- opening: a link with several cabinets is a project of its own. The one on the screen is kept
+// the cabinets of a project that came as a link, or as a file, beside those that are here. The person says on which side
+function beside(p) {
+  const go = left => { if (Project.addAll(p, left)) { Workspace.select({ type: 'project' }, { force: true }); Stage.look({ reset: true }); } }, n = p.cols.flat().length; if (!n || !cabs().length) { go(false); return; }
+  if (p.items.length === 1) { const i = p.items[0]; join({ name: i.name || p.name, who: i.who, state: i.state }); return; }
+  setTimeout(() => Workspace.menu([{ t: 'On the left', icon: LEFT, f: () => go(true) }, { t: 'On the right', icon: RIGHT, f: () => go(false) }], null, `Where should the ${many(n, 'cabinet')} stand?`), 0);
+}
+const LEFT = '<path d="M3 5h7v14H3zM14 8h7v11h-7z" /><path d="M4.500 12h4M6.500 10v4"/>', RIGHT = '<path d="M3 8h7v11H3zM14 5h7v14h-7z"/><path d="M15.500 12h4M17.500 10v4"/>';
 const front = () => Workspace.select(several() ? { type: 'project' } : { type: 'cab', id: Project.now.active }, { force: true });
 function take(s) {
+  if (s.p) { const ok = Project.open(s.p); if (ok) { front(); UI.tell(`${s.name || 'The project'} is open.${typeof ok === 'string' ? ' ' + ok : ''}`, true); } return; }
   const same = Project.now.cols.length && Project.link() === `${Host.address}#s-${Project.S.encode({ ...s, name: Project.now.name })}`; if (same) { Workspace.select({ type: 'project' }, { force: true }); UI.tell('This project is open already.'); return; }
-  const had = Project.now.items.length > 1, ok = Project.openSet(s); if (!ok) return; front(); UI.tell(`${s.name || 'The project'} is open.${typeof ok === 'string' ? ' ' + ok : ''}${had ? ' Yours is kept under My designs.' : ''}`, true);
+  const ok = Project.openSet(s), had = ok && Project.list()[0]; if (!ok) return; front(); UI.tell(`${s.name || 'The project'} is open.${typeof ok === 'string' ? ' ' + ok : ''}${had ? ' Yours is under My projects.' : ''}`, true);
 }
 G.hooks.take = take; G.hooks.several = () => Project.now.items.length > 1 || !!Project.now.name;
-// a design from My designs opens by itself, as always. Beside it: into this project
-G.hooks.open = d => { const op = G.hooks.keep(); Project.receive({ ...d.state, name: d.name }, op); UI.show('Drawers'); front(); if (op) UI.kept(op.after.name); };
-G.hooks.join = d => join({ ...d, from: d.id });
-{ const b = button('', 'Add it to my project', () => { const w = Designs.coming; if (!w || !w.d) return; const st = G.design.read(w.d), c = { name: st.name || '', who: w.d.who || '', state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c); }); b.id = 'in-join'; $('in-open').after(' ', b); G.hooks.arrived = w => { b.hidden = !w.d || G.plainOne && Project.now.items.length < 2 && !Project.now.name; }; }
+{ const b = button('', 'Add it to my project', () => { const w = Designs.coming; if (!w) return; if (w.set) { const p = w.set.p || Project.fromSet(w.set); $('incoming').close(); beside(p); return; } const st = G.design.read(w.d), c = { name: st.name || '', who: w.d.who || '', state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c); }); b.id = 'in-join'; $('in-open').after(' ', b); G.hooks.arrived = w => { b.textContent = w.set ? 'Add its cabinets to my project' : 'Add it to my project'; b.hidden = !w.d && !w.set || G.plainOne && Project.now.items.length < 2 && !Project.now.name; }; }
 $('in-open').addEventListener('click', () => setTimeout(() => { if (UI.tab === 'Drawers' || UI.tab === 'Bins') front(); }));
 
-// ---------------------------------------------------------------- My designs: the projects first
-const desk = make('div'); desk.id = 'dk-projects'; { const p = $('pane-Designs'); p.querySelector('h2').after(desk); }
+// ---------------------------------------------------------------- My projects: one list of everything that was made here. A tap opens one
+const desk = $('dk-projects'), P1 = () => Project.byId(Project.now.id), called = x => x.id === Project.now.id ? Project.now.name || x.name : x.name || 'My project';
 const fresh = () => { G.plain(); Workspace.select({ type: 'cab', id: Project.now.active }, { force: true }); };
 // what is in it, by name
 const named = p => { const l = p.items.map(i => i.name).filter(Boolean); return l.length > 4 ? `${l.slice(0, 3).join(', ')} and more` : l.join(', '); };
-function projects() {
-  const P = Project.now, L = Project.list(), row = (name, p, note, acts) => { const d = make('div', 'dk-row'), t = make('div'), i = make('span', 'dk-icon'), a = make('div', 'actions'); i.innerHTML = svg(Tree.ICONS.project); t.append(make('b', '', name), make('span', 'note', [words(p), named(p), note].filter(Boolean).join('. ')), a); a.append(...acts.map(([x, f]) => { const b = button('', x, f); b.setAttribute('aria-label', `${x}: ${name}`); return b; })); d.append(i, t); return d; }, when = at => at ? new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-  // (without a name of their own: a number, so that one can tell them apart)
-  const free = L.filter(x => !x.name); for (const x of free) x.name = `My project ${free.length - free.indexOf(x) + (P.name ? 0 : 1)}`.replace(/ 1$/, '');
-  desk.replaceChildren(make('h3', '', 'Projects'), row(Project.title, P, 'On the screen now', [['Open', () => Workspace.select({ type: 'project' }, { force: true })], ['Copy', () => { Project.copyOut(); projects(); }]]),
-    ...L.map(x => row(x.name, x.p, when(x.at), [['Open', () => { const ok = Project.open(x.p); front(); UI.tell(`${x.name} is open.${typeof ok === 'string' ? ' ' + ok : ''}`, true); }], ['Remove', () => { Project.forget(x.id); projects(); UI.tell(`${x.name} is removed.`, true); }]])), button('wide', 'Start a new project', fresh), make('h3', '', 'One cabinet by itself'));
-  const now = Project.call(P.active); desk.append(make('p', 'note', P.items.length > 1 ? `Save ${now} to use it again in other projects. It is the one you worked on last.` : 'Save this one to use it again in other projects.'));
+const inside = p => { const n = p.cols.flat().length, d = p.cols.flat().reduce((a, id) => { try { return a + Drawers.list(Project.S.facts(p.items.find(i => i.id === id)).get).length; } catch (_) { return a; } }, 0); return [n && many(n, 'cabinet'), n && d && many(d, 'drawer'), p.own.length && `${many(p.own.length, 'drawer')} you have`].filter(Boolean).join(', '); };
+const day = t => { if (!t) return ''; const d = new Date(t), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(d.getFullYear() === n.getFullYear() ? {} : { year: 'numeric' }) }); };
+const OF = { name: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', copy: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', file: '<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>', rm: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>' };
+let naming = '', drawn = '';
+function openIt(x) { if (x.id === Project.now.id) { Workspace.select({ type: 'project' }, { force: true }); return; } if (!x.p) { UI.tell('This one was made with a newer version of this page. Reload the page to open it.'); return; } const ok = Project.open(x.p); if (!ok) return; front(); UI.tell(`${called(x)} is open.${typeof ok === 'string' ? ' ' + ok : ''}`, true); }
+function shareIt(x) {
+  if (x.id === Project.now.id) { Designs.share(); return; } const p = x.p; if (p.items.length === 1) { Designs.share({ ...p.items[0].state, name: called(x) }, p.items[0].who); return; }
+  Designs.share(null, '', { name: called(x), title: 'Share this project', label: 'Name of the project', link: () => Project.link((Project.byId(x.id) || x).p), rename: n => { if (n) Project.renameOf(x.id, n); } });
 }
-{ const t = G.on.tab; G.on.tab = n => { t(n); if (n === 'Designs') projects(); }; const c = G.on.changed; G.on.changed = () => { c(); if (UI.tab === 'Designs') projects(); }; }
+const toFile = id => { const x = Project.byId(id); if (x && x.p) Designs.toFile(x.p, called(x)); };
+function manage(x, by) {
+  const here = x.id === Project.now.id, off = !x.p; Workspace.menu([{ t: 'Rename', icon: OF.name, off, f: () => { naming = x.id; projects(true); const i = desk.querySelector('input'); if (i) { i.focus(); i.select(); } } }, { t: 'Copy', icon: OF.copy, off, f: () => Project.copyOut(x.id) }, { t: 'Share', icon: OF.share, off, f: () => shareIt(x) }, ...(Host.files ? [{ t: 'Save to a file', icon: OF.file, off, f: () => toFile(x.id) }] : []), { t: 'Remove', icon: OF.rm, off: here, ...(here ? { sub: 'It is open. Open another one first' } : {}), f: () => { Project.forget(x.id); $('dk-new').focus({ preventScroll: true }); } }], by);
+}
+function row(x) {
+  const here = x.id === Project.now.id, d = make('div', `dk-proj${here ? ' on' : ''}`), name = called(x), s = Project.picOf(x), pic = make(s ? 'img' : 'span', s ? 'dk-pic' : 'dk-pic dk-none'); d.dataset.id = x.id; if (s) { pic.alt = ''; pic.src = s; pic.addEventListener('error', () => { const n = make('span', 'dk-pic dk-none'); n.innerHTML = svg(Tree.ICONS.project); pic.replaceWith(n); }); } else pic.innerHTML = svg(Tree.ICONS.project);
+  const note = x.p ? inside(x.p) : 'Made with a newer version of this page', when = here ? 'Open now' : day(x.at);
+  if (naming === x.id) {
+    const f = make('form'), i = make('input'); i.type = 'text'; i.maxLength = 60; i.value = name; i.setAttribute('aria-label', 'Name of the project'); const end = yes => { if (naming !== x.id) return; naming = ''; const v = i.value; if (yes) Project.renameOf(x.id, v); projects(true); const o = [...desk.children].find(e => e.dataset.id === x.id); if (o) o.querySelector('.dk-open').focus({ preventScroll: true }); };
+    f.append(i, button('primary', 'OK', () => end(true))); f.addEventListener('submit', e => { e.preventDefault(); end(true); }); i.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } }); d.append(pic, f); return d;
+  }
+  const o = button('dk-open', '', () => openIt(x)), t = make('span', 'dk-words'); t.append(make('b', '', name), make('span', 'note', note), make('span', 'note', when)); o.append(pic, t); if (here) o.setAttribute('aria-current', 'true'); o.setAttribute('aria-label', `${here ? 'Go to' : 'Open'} ${name}. ${note}. ${when}`);
+  const m = button('dk-more', '', () => manage(x, m)); m.innerHTML = svg('<circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/>'); m.setAttribute('aria-label', `More for ${name}`); m.setAttribute('aria-haspopup', 'menu'); d.append(o, m); return d;
+}
+function projects(force) {
+  if (naming && !force && desk.querySelector('input')) return; Project.snap(); const L = [P1(), ...Project.list()], key = JSON.stringify([naming, L.map(x => [x.id, called(x), x.at, Project.picOf(x).length, x.id === Project.now.id && inside(x.p)])]); if (key === drawn && !force) return; drawn = key;
+  const at = desk.contains(document.activeElement) && document.activeElement.closest('.dk-proj'), more1 = at && document.activeElement.className === 'dk-more'; desk.replaceChildren(...L.map(row)); if (at && !naming) { const o = [...desk.children].find(e => e.dataset.id === at.dataset.id); if (o) o.querySelector(more1 ? '.dk-more' : '.dk-open').focus({ preventScroll: true }); }
+}
+$('dk-new').addEventListener('click', fresh);
+$('dk-link').addEventListener('click', () => { const b = $('dk-linkbox'); b.hidden = !b.hidden; $('dk-link').setAttribute('aria-expanded', String(!b.hidden)); if (!b.hidden) $('pasted').focus(); });
+const again = () => { if (UI.tab === 'Designs') projects(); };
+{ const t = G.on.tab; G.on.tab = n => { t(n); if (n === 'Designs') { naming = ''; projects(true); } }; const c = G.on.changed; G.on.changed = () => { c(); again(); }; const s = G.hooks.still; G.hooks.still = () => { if (s) s(); again(); }; Project.on(w => { if (w === 'list') again(); }); }
 
 // an arrangement in words: drawers one has already are not cabinets
 const setWords = s => { const l = s.cols.flat().map(i => s.cabs[i]), own = l.filter(c => Project.isOwn(c.state)).length, n = l.length - own; return [n && many(n, 'cabinet'), own && many(own, 'drawer') + ' that you have'].filter(Boolean).join(' and '); };
-window.Desk = { setWords, print, plan, share: single, fits, looks, stands, numbers, others, newerNote, choose, join, take, words, get all() { return all; } };
+window.Desk = { named, projects, toFile, setWords, print, plan, share: single, fits, looks, stands, numbers, others, newerNote, choose, join, take, words, get all() { return all; } };
 }

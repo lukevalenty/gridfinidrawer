@@ -1,4 +1,4 @@
-// The five steps (tabs), and the pages around them: Home (home.js), Take a picture (photo.js), My designs, All settings, Arrange. Settings, rendering and files are in app.js (window.gfd).
+// The five steps (tabs), and the pages around them: Home (home.js), Take a picture (photo.js), My projects, All settings, Arrange. Settings, rendering and files are in app.js (window.gfd).
 'use strict';
 {
 const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n);
@@ -35,7 +35,6 @@ function show(n, keepPlace, quiet) {
   if (!keepPlace) $('panes').scrollTop = document.querySelector('main').scrollTop = 0;
   tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
-  if (n === 'Designs') Designs.render();
   if (n === 'Bins' && ready) BinsUI.show();
   if (n === 'Home' && window.Home) Home.show(); if (n === 'Photo' && window.Photo) Photo.show();
   G.on.tab(n);
@@ -724,7 +723,7 @@ function parts() {
   }
   for (const { k, e, set } of partRows) set(String(p.qty[k]), `of ${e.qty}`, p.qty[k] <= 0 ? 'None' : '', p.qty[k] >= e.qty ? 'That is all of them' : '');
 }
-for (const id of ['dname', 'savename']) $(id).addEventListener('input', () => { G.state.name = Design.plainText($(id).value); G.save('dname'); });
+for (const id of ['dname']) $(id).addEventListener('input', () => { G.state.name = Design.plainText($(id).value); G.save('dname'); });
 function noFiles(asked) {
   const no = Host.files === null || (asked && !Host.files);
   $('nofiles').hidden = !no; $('x3mf').hidden = no;
@@ -826,7 +825,7 @@ function refresh() {
   $('marksnow').textContent = [['ink', 'Part names'], ['useink', $('h-useink').textContent], ...($('backcode').value === 'none' ? [] : [['backcode', 'On the back']])].map(([id, t]) => { const o = $(id).selectedOptions[0]; return `${t}: ${o ? o.textContent.toLowerCase().replace('qr', 'QR') : 'mixed'}.`; }).join(' ');
   size(); drawers(); if (tab !== 'Arrange') sizes(); BinsUI.show(); extras(); fixes(); Experimental.notes();
   $('askprinter').hidden = s.chosen; $('fitprinter').hidden = s.chosen; if (tab === 'Home') Home.show(); if (tab === 'Photo') Photo.show();
-  for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;
+  for (const id of ['dname']) if (document.activeElement !== $(id)) $(id).value = s.name;
   if (window.Stage) Stage.button();
   $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo; $('usetip').textContent = Instructions.tip(V('num_drawers'));
   options($('xdrawer'), Number($('xdrawer').value) || 0);
@@ -842,7 +841,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

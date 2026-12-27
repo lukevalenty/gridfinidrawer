@@ -399,7 +399,7 @@ async function applyPreset(p) {
   save(null, step);
   shownKey = null;
   request();
-  if (kept) on.also(`Your design is kept under My designs: ${kept.after.name}.`);
+  if (kept) on.also(`Yours is kept under My projects: ${kept.after.name}.`);
 }
 
 // ---------------------------------------------------------------- worker
@@ -768,7 +768,6 @@ function example() {
   if (state.preset) hit = presets.find(p => p.id === state.preset) || null; else { const mine = bareOne(state); hit = presets.find(p => { try { return bareOne({ ...state, ...D.read({ v: 1, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || state.paint }, state.bed), join: state.join }) === mine; } catch (_) { return false; } }) || null; }
   exampleOf = [now, hit]; return hit;
 }
-$('reset').addEventListener('click', plain);
 
 // ---------------------------------------------------------------- saving
 // Undo: every finished change leaves a copy of the design from before it, and the saved design it changed (if any) from before it.

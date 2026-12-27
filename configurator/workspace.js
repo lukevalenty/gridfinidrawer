@@ -135,7 +135,7 @@ function project() {
     const add = make('div', 'two'); add.append(button('primary', '+ Add a cabinet', e => act('add cab', { type: 'project' }, e.currentTarget)), button('', '+ A drawer you have', () => act('add own', { type: 'project' }))); a.replaceChildren(...P.cols.flat().map(line), ...P.own.map(line), add);
   }
   if (n > 1) { Desk.fits(mine.fits); Desk.looks(mine.looks); Desk.stands(mine.stands); Desk.numbers(mine.numbers); }
-  if (!mine.projdo.children.length) mine.projdo.append(button('wide', 'Get print file', () => UI.show('Print')), button('wide', 'Share', () => $('share').click()), button('wide', 'My designs', () => UI.show('Designs')));
+  if (!mine.projdo.children.length) mine.projdo.append(button('wide', 'Get print file', () => UI.show('Print')), button('wide', 'Share', () => $('share').click()), button('wide', 'My projects', () => UI.show('Designs')));
 }
 // a name is there to be written over: tapped once, all of it is marked, and tapping again puts the cursor into it
 document.addEventListener('focusin', e => { const i = e.target; if (i.matches && i.matches('#it-name, #cab input[type=text], input[type=number]') && i.value) setTimeout(() => { if (document.activeElement === i) i.select(); }); });
@@ -189,7 +189,7 @@ G.hooks.dims = () => { if (on) dims(); };
 function loneButton() { const b = $('lone'), show = wideNow && Project.now.cols.flat().length > 1 && (Stage.alone || sel.type !== 'project' && !isOwn(sel.id)); b.hidden = !show; const t = Stage.alone ? 'Show all cabinets' : 'Only this cabinet'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', String(Stage.alone)); }
 $('lone').addEventListener('click', () => { Stage.alone = !Stage.alone; loneButton(); });
 let last = ''; const whatIs = () => JSON.stringify([sel.type, sel.id, sel.k, sel.ks, sel.i, sel.is]);
-function draw(how = {}) { { const now = whatIs(); if (last && now !== last) UI.moved(); last = now; } document.body.dataset.sel = sel.type; Tree.draw(sel); path(); panel(); if (sel.type !== 'cab') dims(); else UI.sized(); loneButton(); if (how.top) panes.scrollTop = 0; }
+function draw(how = {}) { if (sel.type !== 'project' && !Project.item(sel.id)) sel = valid(sel); { const now = whatIs(); if (last && now !== last) UI.moved(); last = now; } document.body.dataset.sel = sel.type; Tree.draw(sel); path(); panel(); if (sel.type !== 'cab') dims(); else UI.sized(); loneButton(); if (how.top) panes.scrollTop = 0; }
 // the design changed: the numbers of drawers and bins can be others now
 function after() {
   if (!on) return; if (!wideNow) { if (guard) return; const was = sel.id; sel = derive(); draw(); Stage.refresh(); Stage.show(sel, { stay: sel.id === was }); return; } const own = sel.type !== 'project' && isOwn(sel.id), was = sel.id; if (sel.type !== 'project' && sel.id !== Project.now.active) sel = { type: 'cab', id: Project.now.active };
@@ -278,7 +278,7 @@ function nameIt(s, v) {
 }
 // ---- where a cabinet goes: big buttons on the right, and see-through boxes in the picture. The person always chooses
 let placing = null;
-function newCabinet(by) { const L = [{ t: `Like ${Project.call(isOwn(Project.now.active) ? Project.now.cols.flat()[0] || Project.now.active : Project.now.active)}`, sub: 'The same size and colors', icon: I.copy, f: () => place({ name: '', state: Project.like(Project.now.active) }, 'the new cabinet') }, { t: 'A plain one', sub: 'The usual size', icon: Tree.ICONS.cab, f: () => place({ name: '', state: { ...Project.S.bare(G.design.read({ params: {} })), bed: G.state.bed, chosen: G.state.chosen } }, 'the new cabinet') }]; if (!Project.now.cols.length) { L[0] = { ...L[1], t: 'A cabinet' }; L.length = 1; } L.push({ t: 'One that is there already', sub: 'From My designs or a link', icon: '<path d="M3 19V5h6l2 3h10v11z"/>', f: () => { if (window.Sidebar) Sidebar.close(); Desk.choose(); } }); menu(L, by, 'What kind of cabinet?'); }
+function newCabinet(by) { const L = [{ t: `Like ${Project.call(isOwn(Project.now.active) ? Project.now.cols.flat()[0] || Project.now.active : Project.now.active)}`, sub: 'The same size and colors', icon: I.copy, f: () => place({ name: '', state: Project.like(Project.now.active) }, 'the new cabinet') }, { t: 'A plain one', sub: 'The usual size', icon: Tree.ICONS.cab, f: () => place({ name: '', state: { ...Project.S.bare(G.design.read({ params: {} })), bed: G.state.bed, chosen: G.state.chosen } }, 'the new cabinet') }]; if (!Project.now.cols.length) { L[0] = { ...L[1], t: 'A cabinet' }; L.length = 1; } L.push({ t: 'From another project', sub: 'One of yours, or a link you got', icon: '<path d="M3 19V5h6l2 3h10v11z"/>', f: () => { if (window.Sidebar) Sidebar.close(); Desk.choose(); } }); menu(L, by, 'What kind of cabinet?'); }
 let before = null;                         // what was selected when the question came up
 function place(c, text, id) {
   if (c && !Project.now.cols.length) { const n = Project.add(c, null); if (n) select({ type: 'cab', id: n }, { force: true }); return; } const st = c ? c.state : Project.item(id).state, f = Project.S.facts({ state: st }), list = Project.places(id).map(p => ({ ...p, ...p.g, g: p.g, low: p.g.low, ok: Project.fitsAt(st, p.g, id) }));
@@ -322,7 +322,7 @@ addEventListener('keydown', e => { if (!on || !wideNow && !placing || e.key !== 
 // a section opened and shown
 function reveal(id) { const s = $('sec-' + id); if (!s || s.hidden) return; s.open = true; const p = panes.getBoundingClientRect(), y = s.getBoundingClientRect().top - p.top + panes.scrollTop; panes.scrollTo({ top: Math.max(0, y - 8), behavior: 'smooth' }); s.classList.remove('found'); void s.offsetWidth; s.classList.add('found'); }
 
-// ---------------------------------------------------------------- the pages that are not about one thing: Print, My designs, Take a picture, every small setting
+// ---------------------------------------------------------------- the pages that are not about one thing: Print, My projects, Take a picture, every small setting
 const back = () => { select(sel, { force: true }); };
 { const t = G.on.tab; G.on.tab = n => { t(n); if (n === 'Arrange') { UI.show('Item'); return; } if (!on) return; const item = ITEM.includes(n);
   if (!wideNow) { if (n !== 'Item') endPlace(); if (!guard) follow(n === 'Item' ? {} : undefined); return; } if (n === 'Item') { guard++; UI.show('Drawers', false, true); guard--; select({ type: 'project' }, { force: true }); return; } $('pagebar').hidden = item; pane.hidden = !item; if (item && !guard) { tellPage(); draw(); } if (item) UI.watch(); }; }

@@ -1,5 +1,6 @@
-// My designs, and sharing one. A saved design is one small object: {v: 1, id, name, who, at (ms), state, pic}.
-// They are kept in this browser at once and, where the page has the person's own list (host.js), on all their devices.
+// Designs that were saved by themselves, sharing one, and opening one that somebody shared. A saved design is one small object: {v: 1, id, name, who, at (ms), state, pic}.
+// Today everything is a project (project.js), and nothing new is saved here. The designs from before stay where they are and are shown as projects (Project.list). Only where the page has the person's
+// own list (host.js: the same on all their devices) a project with one cabinet is written here too (mirror).
 'use strict';
 {
 const $ = id => document.getElementById(id), G = window.gfd, LIST = 'gfd-designs-v1', WHO = 'gfd-who', LAST = 'gfd-last-shared';
@@ -33,6 +34,7 @@ function got(docs, certain) {
 Host.account().then(a => { account = a; if (a) a.listen(got, () => { sure = false; render(); }); }).catch(() => {});
 
 // ---- changing the list; d null: remove. Returns the step for Undo.
+const render = () => { if (window.Desk && window.UI && UI.tab === 'Designs') Desk.projects(); };
 function change(id, d) {
   const before = designs.find(x => x.id === id) || null;
   designs = designs.filter(x => x.id !== id);
@@ -41,15 +43,14 @@ function change(id, d) {
   keep(); render();
   return { id, before, after: d };
 }
-G.hooks.design = (id, d) => { note = ''; change(id, d && { ...d, at: Date.now() }); };
-// before something else takes the place of the design on screen: if it is one's own work and not in the list yet, it goes there. Returns the step for Undo, or null
-G.hooks.keep = () => { if (own() !== 'new') return null; const id = newId(); note = ''; return change(id, entry(free(G.state.name || (V('only_bins') ? 'My bins' : 'My cabinet')), id)); };
+G.hooks.design = (id, d) => { change(id, d && { ...d, at: account ? Date.now() : d.at }); };      // (a list on several devices takes the newest)
+// a project with one cabinet, for the other devices of this person. Returns the step for Undo
+const mirror = (p, name) => { if (!account || p.items.length > 1) return null; const i = p.items[0], id = p.id.replace(/^d-/, ''); return change(id, { id, name, who: i.who || Design.plainText(recall(WHO) || ''), at: p.at || Date.now(), state: i.state, pic: G.picture(208, 156) }); };
+// another device has changed it since: then it is shown beside the one here, and nobody has to guess which one is right
+const newer = (d, p) => !!account && d.at > (p.at || 0) + 1000 && p.items.length === 1 && JSON.stringify(d.state) !== JSON.stringify(p.items[0].state);
 const V = n => G.value(n);
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const bare = st => { const { preset, name, ...o } = G.design.write(st); return o; };
 const read = (o, bed) => { try { return G.design.read(o, bed); } catch (_) { return null; } };      // null: from a later version of this page
-const entry = (name, id) => ({ id, name, who: Design.plainText(recall(WHO) || ''), at: Date.now(), state: bare(G.state), pic: G.picture(208, 156) });
-const free = name => { let n = name, i = 2; while (designs.some(d => d.name === n)) n = `${name} ${i++}`; return n; };
 
 // ---- what a design is, in words
 function words(st) {
@@ -57,40 +58,6 @@ function words(st) {
   if (get('only_bins')) { const l = get('own_drawer_things'), n = [...new Set(l.map(q => window.BinsUI ? BinsUI.name(q) : ''))].filter(Boolean); return { size: `${l.length} ${l.length === 1 ? 'bin' : 'bins'} for a drawer you have, ${get('own_drawer_width')} × ${get('own_drawer_depth')} squares`, labels: [], bins: n.slice(0, 12).join(' · ') + (n.length > 12 ? ` and ${n.length - 12} more` : '') }; }
   return { size: `${get('grid_width')} wide, ${get('grid_depth')} deep, ${n} drawer${n > 1 ? 's' : ''}${st.use === 'carry' ? ', carry case' : ''}`, labels: t };
 }
-let note = '', renaming = '';
-function render() {
-  $('savenote').textContent = note;
-  if (window.UI && window.UI.tab !== 'Designs') return;
-  const L = $('designlist');
-  if (renaming && document.activeElement && document.activeElement.id === 'rename') return;
-  L.replaceChildren(make('p', 'note', !kept && !sure ? 'This browser does not keep designs. Share yours, or save it to a file, so you do not lose it.' : !designs.length ? 'No cabinet is saved by itself yet. Give it a name and press Save.' : account && sure ? 'Saved to your account, on all your devices.' : 'Saved on this device.'),
-    ...designs.map(d => {
-      const box = make('div', 'design'), img = make('img'), t = make('div'), st = read(d.state), w = st ? words(st) : { size: 'Made with a newer version of this page. Reload the page to open it', labels: [] }, acts = make('div', 'actions');
-      img.alt = ''; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden';
-      const act = (label, f) => { const b = make('button', '', label); b.type = 'button'; b.setAttribute('aria-label', `${label}: ${d.name}`); b.addEventListener('click', f); acts.append(b); };
-      if (st) act('Open', e => { if (G.hooks.open) { G.hooks.open(d, e.currentTarget); return; } G.open({ ...d.state, name: d.name }); note = ''; window.UI.show('Drawers'); });
-      if (st && G.hooks.join) act('Add to my project', () => G.hooks.join(d));
-      if (st) act('Share', () => share({ ...d.state, name: d.name }, d.who));
-      if (st) act('Copy', () => { const n = free(d.name + ' copy'), id = newId(); G.save(null, change(id, { ...d, id, name: n, at: Date.now() })); note = `Copied as ${n}.`; render(); });
-      act('Rename', () => { renaming = d.id; render(); const i = $('rename'); i.focus(); i.select(); });
-      act('Remove', () => { G.save(null, change(d.id, null)); note = `Removed ${d.name}. Undo brings it back.`; render(); $('savedesign').focus({ preventScroll: true }); });
-      if (renaming === d.id) {
-        const i = make('input'); i.type = 'text'; i.id = 'rename'; i.maxLength = 60; i.value = d.name; i.setAttribute('aria-label', 'New name'); i.enterKeyHint = 'done';
-        const done = () => { if (renaming !== d.id) return; renaming = ''; const n = Design.plainText(i.value); if (n && n !== d.name) { G.save(null, change(d.id, { ...d, name: n, at: Date.now() })); note = `Renamed to ${n}.`; } setTimeout(render); };
-        i.addEventListener('keydown', e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') { renaming = ''; setTimeout(render); } }); i.addEventListener('blur', done);
-        t.append(i);
-      } else t.append(make('b', '', d.name));
-      t.append(make('span', 'note', w.size + (w.labels.length ? ': ' + w.labels.join(', ') : '') + (st && d.who ? `. By ${d.who}` : '')), acts);
-      box.append(img, t);
-      return box;
-    }));
-}
-$('savedesign').addEventListener('click', () => {
-  const name = Design.plainText($('savename').value) || 'My cabinet', old = designs.find(d => d.name === name), id = old ? old.id : newId();
-  G.state.name = name;
-  G.save(null, change(id, entry(name, id)));
-  note = old ? `Saved. It replaced the older ${name}.` : `Saved as ${name}.`; render();
-});
 
 // ---- sharing: the design as a message with a link
 const codeOf = (st, who) => ShareCode.same(G.design.forLink(st, who)), linkOf = (st, who) => ShareCode.encode(G.design.forLink(st, who));      // (to compare; to send)
@@ -103,9 +70,9 @@ function message() {
   const bins = sharing.st.params.only_bins, title = name || (bins ? 'My bins' : 'My cabinet');
   return { title, text: `${title}${who ? `, by ${who}` : ''}. ${bins ? 'Bins for a drawer' : 'A cabinet with drawers'}, to 3D print. Tap to see it and change it`, url: `${Host.address}#d-${linkOf({ ...sharing.st, name }, who)}` };
 }
-function share(st, who) {
+function share(st, who, set1) {
   // set: several cabinets together, from the arrangement or from the workspace (desk.js): { name, title, label, link(), rename(name) }
-  const set = st ? null : G.hooks.whole ? G.hooks.whole() : window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length ? { name: Arrange.set.name, link: Arrange.link, rename: Arrange.rename } : null; $('sh-title').textContent = (set || {}).title || (set ? 'Share this arrangement' : 'Share this design'); $('sh-namelabel').textContent = (set || {}).label || (set ? 'Name of the arrangement' : 'Name of the design'); $('sh-whobox').hidden = !!set;
+  const set = set1 || (st ? null : G.hooks.whole ? G.hooks.whole() : window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length ? { name: Arrange.set.name, link: Arrange.link, rename: Arrange.rename } : null); $('sh-title').textContent = (set || {}).title || (set ? 'Share this arrangement' : 'Share this design'); $('sh-namelabel').textContent = (set || {}).label || (set ? 'Name of the arrangement' : 'Name of the design'); $('sh-whobox').hidden = !!set;
   sharing = { set, st: st ? read(st) : { ...G.state }, mine: !st };
   $('sh-name').value = set ? set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
   $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
@@ -140,15 +107,15 @@ function arrive(d, again, steps, plan) {
   $('in-title').textContent = plan ? 'Here is your plan' : st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.bins ? w.bins : w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
-  $('in-note').textContent = (over ? fitsNot() : '') + (G.hooks.several && G.hooks.several() ? 'Your own project is kept under My designs.' : { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()]) + (plan ? ' You can open this plan again from your chat at any time.' : '');
+  $('in-note').textContent = (over ? fitsNot() : '') + (own() ? 'Your own project stays under My projects.' : '') + (plan ? ' You can open this plan again from your chat at any time.' : '');
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting);
   if (!$('incoming').open) $('incoming').showModal();
 }
 // a whole arrangement of cabinets
 function arriveSet(s, plan) {
-  look(plan, s.name); $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
-  $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${window.Desk ? Desk.setWords(s) : Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
-  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = `${Project.misfitsOf(s).length ? fitsNot() : ''}Your own projects and designs stay as they are.`;
+  const p = s.p || Project.fromSet(s), who = [...new Set(p.items.map(c => c.who).filter(Boolean))]; look(plan, s.name); $('in-build').hidden = true; waiting = { set: s };
+  $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${Desk.words(p)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
+  $('in-drawers').textContent = Desk.named(p); $('in-note').textContent = `${Project.misfits(p).length ? fitsNot() : ''}Your own projects stay as they are.`;
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting); if (!$('incoming').open) $('incoming').showModal();
 }
 // what a link in plain settings asked for and did not get (plain.js)
@@ -166,16 +133,14 @@ function say(text) {
 function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash) || isCode(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
 $('incoming').addEventListener('close', forget);
 document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
-// the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
-function own() { if (G.example()) return ''; const mine = codeOf({ ...G.state, name: '' }); return designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? 'there' : 'new'; }
+// is there something of one's own on the screen? Not an example that nobody has touched
+const own = () => Project.many || !!Project.now.name || !G.example();
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
-  if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); (G.hooks.take || Arrange.take)(s); return; }
+  if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); G.hooks.take(s); return; }
   const { d, code, plan, steps } = waiting;
   Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
-  const op = G.hooks.keep();
-  Project.receive(d, op, steps);
-  note = op ? `Your own design is kept as ${op.after.name}.` : '';
+  Project.receive(d, G.hooks.keep(), steps);
   G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));
   $('incoming').close();
   window.UI.show('Drawers'); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
@@ -223,28 +188,26 @@ async function paste() {
 $('openpasted').addEventListener('click', paste);
 $('pasted').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
 
-// ---- files, as an extra
-$('tofile').addEventListener('click', async () => {
-  const name = G.state.name || 'My cabinet';
-  try { await Host.files.save({ filename: `${G.fileName(name) || 'cabinet'}.json`, data: new Blob([JSON.stringify({ gridfinidrawer: 1, name, state: bare(G.state) })], { type: 'application/json' }) }); $('filenote').textContent = 'Saved.'; }
-  catch (_) { $('filenote').textContent = 'Not saved.'; }
-});
+// ---- files, as an extra. One cabinet as always: { gridfinidrawer: 1, name, state }. A project of several: { gridfinidrawer: 1, name, project }
+async function toFile(p, name) {
+  const say = t => { $('filenote').textContent = t; }, one = p.items.length === 1, i = p.items[0], { active, guest, ...rest } = p;
+  try { await Host.files.save({ filename: `${G.fileName(name) || 'cabinet'}.json`, data: new Blob([JSON.stringify({ gridfinidrawer: 1, name, ...(one ? { state: i.state } : { project: rest }) })], { type: 'application/json' }) }); say(`${name} is saved to a file.`); return true; } catch (_) { say('Not saved.'); return false; }
+}
 $('fromfile').addEventListener('click', () => $('filein').click());
 $('filein').addEventListener('change', async () => {
   const f = $('filein').files[0]; $('filein').value = '';
   if (!f) return;
   try {
     if (f.size > 1e6) throw new Error('too big');
-    const o = JSON.parse(await f.text()); if (!o || !o.gridfinidrawer || !o.state || typeof o.state !== 'object') throw new Error('not ours');
-    $('filenote').textContent = ''; arrive(G.design.forLink(G.design.read({ ...o.state, name: o.name }), ''), true);
+    const o = JSON.parse(await f.text()); if (!o || !o.gridfinidrawer) throw new Error('not ours'); $('filenote').textContent = '';
+    if (o.project) { const p = Project.tidy({ ...o.project, id: '', name: o.name }); if (!p) throw new Error('not ours'); if (p.items.some(i => !read(i.state))) throw new Error('newer'); arriveSet({ name: p.name, p }); return; }
+    if (!o.state || typeof o.state !== 'object') throw new Error('not ours'); arrive(G.design.forLink(G.design.read({ ...o.state, name: o.name }), ''), true);
   } catch (e) { $('filenote').textContent = e.message === 'newer' ? TOLD.newer : 'This is not a design from this page.'; }
 });
-const files = () => { $('tofile').hidden = !Host.files; };
-Host.filesKnown.then(files); files();
 
 // the address on printed instructions: this design, open at its steps. Without the name of who made it
 const stepsLink = () => `${Host.open}#d-${linkOf(G.state, '')}-steps`;
 // the address in a problem report: this design without its name and its maker
 const reportLink = () => `${Host.open}#d-${linkOf({ ...G.state, name: '' }, '')}`;
-window.Designs = { get coming() { return waiting; }, bare, read, stepsLink, reportLink, words, render, fromAddress, share, get list() { return designs; } };
+window.Designs = { arriveSet, get coming() { return waiting; }, bare, read, stepsLink, reportLink, words, fromAddress, share, change, mirror, newer, toFile, get account() { return !!account && sure; }, get kept() { return kept; }, get list() { return designs; } };
 }
