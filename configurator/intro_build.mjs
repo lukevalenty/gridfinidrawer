@@ -17,25 +17,24 @@ const init = async model => ask({ type: 'init', module: await WebAssembly.compil
 await init(src.view);
 const full = (params, o = {}) => { const st = { use: 'workshop', load: 'medium', bed: 'h3c', ...o, params }; return { ...Fit.auto(st, k => k in params ? params[k] : U.def[k]), ...params }; };
 
-// the designs of the story. first: the cabinet the configurator opens with; carry: the same with a carry handle and a lock; pencils: the one that is stacked on it
-const thin = 'one layer';
+// the designs of the story. first: the cabinet the configurator opens with, with the words of the story; carry: the same with a carry handle and a lock
+const label_texts = ['Batteries', 'Tools', 'Desk'];
 const designs = {
-  first: full({ ...presets[0].params, drawer_open: 0 }),
-  carry: full({ carry_handle: true, drawer_lock: 'blade', grid_extra_thickness: 3, closed_floor: true, low_drawers: false }),
-  pencils: full({ num_drawers: 6, drawer_bin_units: [4, thin, thin, thin, thin, thin], drawer_slides_each: ['', 'simple', 'simple', 'simple', 'simple', 'simple'], label_texts: ['Paper', 'Pinks', 'Purples', 'Blues', 'Greens', 'Reds'] }),
+  first: full({ ...presets[0].params, drawer_open: 0, label_texts }),
+  carry: full({ carry_handle: true, drawer_lock: 'blade', grid_extra_thickness: 3, closed_floor: true, low_drawers: false, label_texts }),
 };
-// drawers with bins for household things (bins.js): the one that is set down into the first cabinet's drawer, and the two for the things in a photo (seen: the top one, with a free place; under: the one below)
+// what is in the drawers, in bins of the model's own (bins.js). desk: the top drawer, the one of the story. Its last bin is the one that comes later; until then its place is free
 const Bins = require('./bins.js'), Things = require('./things.js');
 const boxes = {
-  made: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['rounds', { d: 6.4, high: 25, sides: 6, count: 15 }, 3, 2, 1, 2, 'Bits']],
-  seen: [['grooves', { sizes: [], count: 4, d: 18, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['sizes', { ...Bins.KINDS.sizes.sets['1/4 inch, 4 to 13'], sizes: [6, 7, 8, 9, 10, 11, 12, 13] }, 2, 2, 2, 2, 'socket|Sockets']],
-  under: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['rounds', { d: 14.5, high: 50.5, count: 4, way: 'lie' }, 2, 2, 2, 2, 'battery|AA'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape']],
+  desk: [['grooves', { sizes: [], count: 6, d: 11, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['upright', { wide: 22, high: 40, thick: 11, count: 4 }, 3, 2, 1, 2, 'Erasers']],
+  tools: [['tools', 'Small screwdrivers', 0, 0, 2, 4, 'screwdriver|Drivers'], ['sizes', { ...Bins.KINDS.sizes.sets['1/4 inch, 4 to 13'], sizes: [6, 7, 8, 9, 10, 11, 12, 13] }, 2, 2, 2, 2, 'socket|Sockets'], ['rounds', { d: 6.4, high: 25, sides: 6, count: 15 }, 2, 0, 1, 2, 'Bits']],
+  power: [['rounds', { d: 14.5, high: 50.5, count: 8, way: 'lie' }, 0, 0, 2, 4, 'battery|AA'], ['rounds', { d: 10.5, high: 44.5, count: 5, way: 'lie' }, 2, 2, 2, 2, 'battery|AAA'], ['rounds', { d: 33, high: 60, count: 2, way: 'lie' }, 2, 0, 2, 2, 'battery|D']],
 };
 const binsets = {};
 for (const [name, l] of Object.entries(boxes)) {
-  const all = l.map(([kind, P, x, y, w, d, word]) => { const { name: _, ...a } = typeof P === 'string' ? Bins.KINDS[kind].sets[P] : P, b = Bins.make(kind, { ...a, labels: [word] }, { w, d }), k = Bins.look(b); if (k.wrong.length || k.top > 46) throw new Error(`intro: ${kind} does not fit: ${JSON.stringify(k.wrong)} ${k.top}`);
+  const all = l.map(([kind, P, x, y, w, d, word]) => { const { name: _, ...a } = typeof P === 'string' ? Bins.KINDS[kind].sets[P] : P, b = Bins.make(kind, { ...a, labels: [word] }, { w, d }), k = Bins.look(b); if (k.wrong.length || k.top > 48) throw new Error(`intro: ${kind} does not fit: ${JSON.stringify(k.wrong)} ${k.top}`);
     return { kind, sizes: a.sizes, q: [kind, x, y, w, d, 0, Things.answers(kind, Bins.pairs(b.P)), 0], things: k.plan[4].map(t => t.map(v => Array.isArray(v) ? v.map(c => +c.toFixed(2)) : typeof v === 'number' ? +v.toFixed(2) : v)) }; });
-  const p = U.plan({ ...designs.first, bin_label_style: 'color', drawer_things: name === 'under' ? [[], all.map(b => b.q), []] : [[], [], all.map(b => b.q)] }), us = p.units.filter(u => u.unit === 'bin'); if (us.length !== all.length) throw new Error('intro: bins ' + us.length);
+  const p = U.plan({ ...designs.first, bin_label_style: 'color', drawer_things: ['power', 'tools', 'desk'].map(n => n === name ? all.map(b => b.q) : []) }), us = p.units.filter(u => u.unit === 'bin'); if (us.length !== all.length) throw new Error('intro: bins ' + us.length);
   binsets[name] = all.map((b, i) => ({ kind: b.kind, sizes: b.sizes, things: b.things, floor: Bins.FLOOR, key: us[i].key, at: us[i].at }));
   binsets[name].units = us;
 }
@@ -60,10 +59,10 @@ for (const [name, d] of Object.entries(designs)) {
   for (const u of p.units) await build(u.key, u.unit, u.slot, u.set);
 }
 for (const l of Object.values(binsets)) for (const u of l.units) await build(u.key, u.unit, u.slot, u.set);
-// other words for the labels of these cabinets. more: for the wall
-const words = { first: [], carry: [], more: [], mixed: [] };
-for (const [name, w] of Object.entries({ more: ['Tape', 'Glue', 'Cables', 'Batteries', 'Knobs', 'Springs', 'Beads', 'Yarn', 'Keys', 'Magnets', 'Buttons', 'Pens'] })) for (let k = 0; k < w.length; k += 3) for (const u of U.plan({ ...designs.first, label_texts: w.slice(k, k + 3) }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
-for (const [name, w] of Object.entries({ first: ['Paint', 'Crayons', 'Stickers'], carry: ['Sensors', 'Wires', 'Motors'], mixed: ['Paper', 'Tools', 'Desk'] })) for (const u of U.plan({ ...(designs[name] || designs.carry), label_texts: w }).units.filter(u => u.unit === 'labels')) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
+// other words for the labels: own (the same drawers, called otherwise), four (one drawer more), and the drawers of the wall: beside, rows
+const words = { own: [], four: [], beside: [], rows: [] };
+for (const [name, w] of Object.entries({ own: ['Power', 'Fix it', 'Pens & tape'], four: ['Cables', 'Batteries', 'Tools', 'Desk'], beside: ['Paper', 'Stickers', 'Paint', 'Yarn', 'Fabric', 'Buttons'], rows: ['Camera', 'Chargers', 'Cables', 'Knobs', 'Hooks', 'Glue', 'Games', 'Cards', 'Beads', 'Ribbon', 'Maps', 'Photos'] }))
+  for (let k = 0; k < w.length; k += 3) for (const u of U.plan({ ...designs.first, label_texts: w.slice(k, k + 3) }).units.filter(u => u.unit === 'labels').slice(0, w.length - k)) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
 
 // ---------------------------------------------------------------- the wall: nine cabinets, the keys between them, and the plan to print it all on three printers
 // Its cabinets differ from the first one in their drawers only, so the page makes their pieces by stretching (stretch.js). The keys come out of the model like the other pieces
