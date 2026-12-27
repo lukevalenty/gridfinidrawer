@@ -93,17 +93,30 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 
 *Mistakes*: a third of the blade above combs and between them; two knives in one slot; a finger's way to the heel below the handle; a set without a bread knife; slits in the sheath for air (3 % of plastic saved, crumbs caught, weaker walls).
 
-### lanes: cutlery, cooking tools, scissors
+### lanes: cutlery, cooking tools
 *Ideal*: a table is laid for four in four grips; the last fork is as easy as the first; crumbs come out with a cloth.
-- The pile fits the drawer: about 5 per spoon or fork, 3 to 4 per knife. Ask how many.
-- Lanes follow their thing: knives 32 is too narrow for two fingers around a handle*: 45, or the walls dip at the handles (by half, over 80 of length) so that the hand comes from the side. The dip belongs where the **handle** is.
-- Length play so that the pile does not become a saw: thing + 5 to 10, not + 40*. Lanes of two lengths, one behind the other, use the rest.
-- Smooth flat floor, corners round by 6 or more, no combs. In a kitchen: solid floor.
-- A raised step in the middle of the lane, 8 high, tips the last pieces up when their handles are pressed.
-- Cooking tools: wider than long lanes: 60 to 75, one free lane 100 wide for the whisk. Order by grip, not by name.
-- Scissors: a hole for the point, handle rings up and free by 25 all round.
+- **Count the pile honestly.** Forks and spoons go into each other: about 5 for each further one. Table knives do not: every one adds its whole handle, steel 5 to 9, plastic 12 to 13. Ask for it. Not more than 6 knives or 8 forks on each other.
+- Lanes follow their thing. The walls go down to 3 above the floor where the **handles** are: one open valley across the bin, for the hand and for wiping. 18 beside every handle, small spoons too; at an outer wall a little less, it is low there.
+- Forks and spoons are arches, 10 to 11 free in the middle of the handle: a finger is under them anyway. A flat knife is not: a smooth bar 6 high at a third of the length lifts its handle. Then the last one is taken from both sides **without pressing** (24 of finger room, computed*). What does not bridge the bar lies at a slant: its handle's end is up to 9 higher (1.5 times what is missing under it), count that, and only where there is a bar. Handles of 11 and more need no bar.
+- The drawer above is the lid. Walls up to 5 or 6 below it, or as high as the pile where one more adds much (turners, tongs): nothing crosses a wall in a closed drawer.
+- Low or small, not both: six people take 5 x 6 squares in a drawer of 7 units, 7 x 6 in one of 5*. Twelve people: two bins for six.
+- All handles to the front, in one line: only handles are touched (food rules for restaurants). So never head to tail, though it saves 20 of width.
+- A lane ends 3 behind its thing; what is left over becomes a small compartment. More play lets things slide 25 at a drawer stop*.
+- A flat floor: it is wiped for years, and crumbs find every pocket. Hollow feet are only a choice (14 percent less plastic*). Their pockets stay away from the round corners of the lanes, or strips hang in the air*.
+- Clean and dry things only, washed by hand in lukewarm water, no dishwasher. Never call a printed bin food safe.
+- Sizes: forks 184 to 216, table knives 213 to 251, spoons 184 to 229 (makers' tables). Ask for the longest knife, the others follow.
+- Cooking tools: 60 to 75 wide, whisk or ladle up to 95. Order by grip, not by name.
 
-*Mistakes*: 300 g of plastic for what three low walls do*; labels where the hands wear them off.
+*Mistakes*: a pile of knives drawn as if they went into each other*; boxes instead of real side shapes when judging finger room*; overlapping tiers, they hang free by 50 to 80; a second dip that cuts the lane's end wall: small forks get out*.
+
+### scissors
+*Ideal*: one grip at the rings, and no hand ever meets the points.
+- Single things, not piles. An open bay for the rings, thumb and finger beside them; the blades in a narrow lane 4 higher than the bay; the last 30 under a roof with a ridge (2 up for 3 across: prints without supports).
+- The front wall keeps the rings, so the points cannot come out by themselves: lift the rings, then pull. Straight up they stop at the roof. Check that a way out exists (angle, pull and height together), `check.py` only goes straight.
+- Before the roof the lane (28 to 46 wide) narrows like a funnel, 8 to 16 deep: nobody aims scissors.
+- Low: with 25.4 it ends right under the next drawer. A flat small pair deep beside a big one needs 12 more on each side; nail scissors get their own bin.
+- One pair must not need a big bin: 2 x 5 for a small, 3 x 6 for a big one*. Beside the blades: room for small things.
+- It is not a child lock. Say so.
 
 ### hexkeys
 *Ideal*: grab the one with the right number, and only it comes; an empty place says which one is missing.

@@ -12,6 +12,8 @@ const round = (c, x, y, d, sides) => sides === 4 ? rect(c, x - d / 2, y - d / 2,
 const hexkey = (c, q, w) => { const r = q[4] / 2, x = q[1] + q[9] * (q[7] - r) * Math.cos(q[8] * Math.PI / 180), R = Math.min(Math.max(1.5, q[5]) + r, Math.abs(x - q[1])); return `<path class="${c}"${c === 'thing' ? ' style="fill:none;stroke:color-mix(in srgb,var(--accent) 70%,var(--panel))"' : ''} stroke-width="${n1(w)}" d="M${n1(q[1])} ${n1(-(q[2] + q[6] - r))}V${n1(-(q[2] + R))}Q${n1(q[1])} ${n1(-q[2])} ${n1(q[1] + q[9] * R)} ${n1(-q[2])}H${n1(x)}"/>`; };
 function cut(q) {
   const k = q[0];
+  if (k === 'trough') return rect('hole', ...q[1], Math.min(q[3], 6));
+  if (k === 'tunnel') return rect('comb', q[1] - q[4] / 2 - 2, q[2], q[1] + q[4] / 2 + 2, q[3] + 1.5, 2);
   if (k === 'cell' || k === 'slot' || k === 'under') return rect('hole', ...q[1], Math.min(q[3], 6));
   if (k === 'tub') { const b = q[1], a = q[4].map(v => v[0] * 0.8), r = Math.min(q[3], 8); return rect('hole', ...b, r) + rect('hole', b[0] + a[0], b[1] + a[1], b[2] - a[2], b[3] - a[3], r + q[5] * Math.min(...a)); }      // (its floor inside its slopes)
   if (k === 'low' || k === 'grip') return '';
