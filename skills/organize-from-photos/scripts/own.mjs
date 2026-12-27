@@ -65,11 +65,11 @@ function intoTrays(L, trays, lean) {
   } return taken;
 }
 // the bins of one group for a drawer of this kind, not yet placed
-function binsOf(L, dr, bed, about) {
+export function binsOf(L, dr, bed, about) {
   const most = Math.max(1, Math.floor((Math.max(...bed) - 4) / GU)), small = Math.floor((Math.min(...bed) - 4) / GU), W = Math.min(dr.W, most), D = Math.min(dr.D, most), one = t => L.find(q => q[0] === t), bare = L.filter(([t]) => t.how === 'bare');
   return under(dr.top, H => {
     // too long for a bin that can be printed, or a bin would need far more squares than the thing itself: a place on the grid, between its neighbors
-    const place = new Map(), bare = L.filter(([t]) => t.how === 'bare'); for (const [t, want] of L) { if (['stand', 'shape'].includes(way(t)) || t.bin) continue; let s = null; for (let w = 1; w <= dr.W; w++) for (let d = 1; d <= dr.D; d++) { if (s && w * d >= s.w * s.d) continue; const cap = holds(t, 'lie', { x: w * GU - 2, y: d * GU - 2, z: dr.top - (dr.hold === 'grid' ? GRID : 0) }); if (cap >= (t.how === 'bare' ? t.n : Math.max(t.n, want))) s = { kind: 'space', w, d, u: 0, nx: 1, ny: 1, group: t.group, cells: [{ item: t.key, n: Math.min(want, cap), cap }] }; } if (!s) continue; const b = t.how === 'bare' ? { bins: [] } : open([[t, want]], W, D, about, dr.u); if (!b.bins.length || b.bins.some(b => Math.min(b.w, b.d) > small) || t.size[0] > 150 && b.bins.reduce((a, b) => a + b.w * b.d, 0) > 1.4 * s.w * s.d) place.set(t, s); }
+    const place = new Map(), bare = L.filter(([t]) => t.how === 'bare'); for (const [t, want] of L) { if (['stand', 'shape'].includes(way(t)) || t.bin) continue; let s = null; for (let w = 1; w <= dr.W; w++) for (let d = 1; d <= dr.D; d++) { if (s && w * d >= s.w * s.d) continue; const cap = holds(t, 'lie', { x: w * GU - 2, y: d * GU - 2, z: dr.top - (dr.over ?? (dr.hold === 'grid' ? GRID : 0)) }); if (cap >= (t.how === 'bare' ? t.n : Math.max(t.n, want))) s = { kind: 'space', w, d, u: 0, nx: 1, ny: 1, group: t.group, cells: [{ item: t.key, n: Math.min(want, cap), cap }] }; } if (!s) continue; const b = t.how === 'bare' ? { bins: [] } : open([[t, want]], W, D, about, dr.u); if (!b.bins.length || b.bins.some(b => Math.min(b.w, b.d) > small) || t.size[0] > 150 && b.bins.reduce((a, b) => a + b.w * b.d, 0) > 1.4 * s.w * s.d) place.set(t, s); }
     let best = null, worse = 0; for (const U of H) {
       if (U > dr.u) break; const lost = [], bins = [], use = L.filter(([t]) => t.how !== 'bare'), S = holders(use.filter(([t]) => way(t) === 'stand'), W, D, U); bins.push(...S.bins);
       const again = S.no.filter(t => t.how !== 'stand').map(one); lost.push(...S.no.filter(t => t.how === 'stand')); for (const [t, want] of use.filter(([t]) => way(t) === 'shape')) { const q = FLOOR + t.size[2] + 1 <= dr.top && shaped(t, want, W, D); if (q && q[0].u <= U) bins.push(...q); else lost.push(t); }
@@ -93,7 +93,7 @@ function arrange(bins, w, d, by) {
 function fields(bins, W, D, by) { const A = bins.reduce((a, b) => a + b.w * b.d, 0), out = []; for (let w = 1; w <= W; w++) for (let d = Math.max(1, Math.ceil(A / w)); d <= D; d++) { if (w * d - A > Math.max(3, 0.3 * A)) break; const r = arrange(bins, w, d, by); if (r) { out.push({ w, d, bins: r, waste: w * d - A, odd: Math.abs(Math.log(w / d)) }); break; } } return out.sort((a, b) => a.waste - b.waste || a.odd - b.odd).slice(0, 10); }
 const often = L => L.some(([t]) => t.use === 'often') ? 1 : L.every(([t]) => t.use === 'rarely') ? -1 : 0;
 // all groups of one drawer: each in a field of its own; daily things to the front. sets: [{ L, B }]. null: no room
-function lay(sets, dr, by) {
+export function lay(sets, dr, by) {
   const { W, D } = dr; if (sets.reduce((a, s) => a + s.B.squares, 0) > W * D) return null; let best = null, seed = 11, good = 0; const rnd = k => (seed = seed * 16807 % 2147483647) % k, S = sets.filter(s => s.B.bins.length).map(s => ({ ...s, F: s.F || fields(s.B.bins, W, D, by), o: often(s.L) }));
   if (S.every(s => s.F.length)) for (let t = 0; t < 240 && good < 40; t++) {
     const order = [...S].sort((a, b) => b.B.squares - a.B.squares); if (t) for (let k = rnd(3) + (t > 40 ? 2 : 0); k > 0 && order.length > 1; k--) { const i = rnd(order.length - 1); [order[i], order[i + 1]] = [order[i + 1], order[i]]; }

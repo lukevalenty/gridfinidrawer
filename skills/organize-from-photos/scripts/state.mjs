@@ -1,7 +1,7 @@
 // What does not change from one plan to the next: what is printed already (state.json), the places in a room that are not drawers, what stays where it is, and the rooms themselves.
 // Every command works alone and in any order. Nothing here decides what comes first: that is up to you and the person
 import fs from 'node:fs'; import path from 'node:path';
-import { save, Oops, key, mm, inRepo, inventory, study } from './job.mjs'; import { contents } from './plan.mjs'; import { cellsOf } from './own.mjs'; import { spec } from './bins.mjs';
+import { save, Oops, key, mm, inRepo, inventory, study } from './job.mjs'; import { contents } from './plan.mjs'; import { cellsOf } from './own.mjs'; import { spec } from './bins.mjs'; import { costOf, sum, printable } from './cost.mjs';
 const json = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return d; throw new Oops(`${path.basename(f)} is not valid JSON: ${e.message}`); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const KINDS = ['cabinet shelf', 'open shelf', 'box', 'bag', 'bin', 'drawer', 'hook', 'floor'];
 
@@ -41,9 +41,9 @@ export function printed(J, P, by, about, args) {
 // before a plan is written over: the old one stays in history/
 export function history(J, S, P) { if (!S.on) return; S.last_bin = Math.max(S.last_bin, ...all(P).flatMap(d => d.bins.map(b => b.id)), 0); keep(J, S); const f = J.f('plan.json'); if (!fs.existsSync(f)) return; fs.mkdirSync(J.f('history'), { recursive: true }); const n = fs.readdirSync(J.f('history')).filter(x => /^plan-\d+/.test(x)).reduce((m, x) => Math.max(m, parseInt(x.slice(5), 10)), 0) + 1; fs.copyFileSync(f, J.f(`history/plan-${n}.json`)); }
 
-// ---------------------------------------------------------------- what a frame and a drawer need, from ten designs worked out with the project's time model (P1S, PLA; other printers differ)
-export const costOf = { drawer: (w, d, u) => ({ g: -14 + 0.325 * w * d + 1.84 * (w + d) * u + 17.3 * (w + d), min: -18 - w * d + 2.09 * (w + d) * u + 41.8 * (w + d) }), frame: (w, d, H) => ({ g: 60 + 2.04 * w * d + 0.292 * (w + d) * H, min: 272 + 6.21 * w * d + 0.329 * (w + d) * H }), bin: b => { const m = 2 * (b.w + b.d) * 42 + ((b.nx || 1) - 1) * b.d * 42 + ((b.ny || 1) - 1) * b.w * 42, g = 5.5 * b.w * b.d + m * b.u * 0.0104; return { g, min: 1.35 * g }; } };
-export const sum = L => L.reduce((a, c) => ({ g: a.g + c.g, min: a.min + c.min }), { g: 0, min: 0 }), sayCost = c => `about ${c.g < 95 ? Math.max(5, Math.round(c.g / 5) * 5) : Math.round(c.g / 10) * 10} g, ${c.min < 90 ? `${Math.max(5, Math.round(c.min / 5) * 5)} minutes` : `${Math.round(c.min / 60)} hours`}`;
+// ---------------------------------------------------------------- what is still to print
+export { costOf, sum };
+export const sayCost = c => `about ${c.g < 95 ? Math.max(5, Math.round(c.g / 5) * 5) : Math.round(c.g / 10) * 10} g, ${c.min < 90 ? `${Math.max(5, Math.round(c.min / 5) * 5)} minutes` : `${Math.round(c.min / 60)} hours`}`;
 const real = d => d.bins.filter(b => !['flat', 'walls', 'space'].includes(b.kind)), drawerCost = (P, d, S) => sum([...(S.drawers[d.id] ? [] : [costOf.drawer(P.W, P.D, d.kind === 'bins' ? d.u : 3)]), ...real(d).filter(b => !S.bins[b.id]).map(costOf.bin)]), frameCost = (P, c) => costOf.frame(P.W, P.D, c.size_mm?.height || 200);
 // what is still to print, whole or for a list of parts: { frames, drawers, bins (new ones in drawers that are there), cost }
 export function open(P, S) { const D = P.drawers, frames = P.cabinets.filter(c => !S.frames[c.name]), drawers = D.filter(d => !S.drawers[d.id]), bins = all(P).filter(d => S.drawers[d.id]).flatMap(d => real(d).filter(b => !S.bins[b.id]).map(b => [d, b])); return { frames, drawers, bins, cost: sum([...frames.map(c => frameCost(P, c)), ...drawers.map(d => drawerCost(P, d, S)), ...bins.map(([, b]) => costOf.bin(b))]) }; }
