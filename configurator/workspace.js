@@ -174,7 +174,7 @@ G.hooks.dims = () => { if (on) dims(); };
 // one cabinet in the picture without the others, and back
 function loneButton() { const b = $('lone'), show = wideNow && Project.now.cols.flat().length > 1 && (Stage.alone || sel.type !== 'project' && !isOwn(sel.id)); b.hidden = !show; const t = Stage.alone ? 'Show all cabinets' : 'Only this cabinet'; if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', String(Stage.alone)); }
 $('lone').addEventListener('click', () => { Stage.alone = !Stage.alone; loneButton(); });
-function draw(how = {}) { Tree.draw(sel); path(); panel(); if (sel.type !== 'cab') dims(); else UI.sized(); loneButton(); if (how.top) panes.scrollTop = 0; }
+function draw(how = {}) { document.body.dataset.sel = sel.type; Tree.draw(sel); path(); panel(); if (sel.type !== 'cab') dims(); else UI.sized(); loneButton(); if (how.top) panes.scrollTop = 0; }
 // the design changed: the numbers of drawers and bins can be others now
 function after() {
   if (!on) return; if (!wideNow) { if (guard) return; const was = sel.id; sel = derive(); draw(); Stage.refresh(); Stage.show(sel, { stay: sel.id === was }); return; } const own = sel.type !== 'project' && isOwn(sel.id), was = sel.id; if (sel.type !== 'project' && sel.id !== Project.now.active) sel = { type: 'cab', id: Project.now.active };
@@ -283,6 +283,8 @@ function turn(v) {
   if (window.Sidebar) Sidebar.form(v); size(); quiet = true; build(); setTimeout(() => { quiet = false; });
   if (v) { if (['Arrange', 'Item'].includes(UI.tab)) UI.show('Drawers'); sel = valid(sel.type === 'project' && Project.now.items.length < 2 ? { type: 'cab', id: Project.now.active } : sel); $('pagebar').hidden = ITEM.includes(UI.tab); pane.hidden = !ITEM.includes(UI.tab); tellPage(); }
   else { $('pagebar').hidden = true; pane.hidden = UI.tab !== 'Item'; if (UI.tab === 'Arrange') UI.show('Item'); UI.refresh(); sel = derive(); }
+  // who has something already goes on with it
+  if (v && first && UI.tab === 'Home' && !location.hash && !(G.plainOne && Project.now.items.length < 2)) select(sel, { force: true });
   draw(); Stage.turn(true); Stage.show(sel, { reset: true, now: true });
 }
 Object.assign(Tree.on, { select, act, hover: s => Stage.hover(s), drop(what, d) {

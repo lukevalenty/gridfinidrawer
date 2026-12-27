@@ -8,7 +8,8 @@ const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n)
 const plain = () => G.plainOne && !V('only_bins'), named = () => G.state.name || (G.example() || {}).name || (V('only_bins') ? 'your bins' : 'your cabinet');
 function show() {
   const p = plain(); $('goonbar').hidden = p;
-  $('goonname').textContent = `Go on with ${named()}`; $('goonwhat').textContent = p ? '' : Designs.words(G.state).size;
+  const many = window.Desk && G.hooks.several && G.hooks.several();
+  $('goonname').textContent = `Go on with ${many ? Project.title : named()}`; $('goonwhat').textContent = p ? '' : many ? Desk.words(Project.now) : Designs.words(G.state).size;
   $('ownname').textContent = p ? 'Design your own' : 'Design a new one'; $('ownwhat').textContent = p ? 'Choose the size, drawers and colors' : 'It starts as a plain cabinet';
 }
 // the button that was pressed is gone with Home: the keyboard and the screen reader go on at the step, or at the title of the page
@@ -16,7 +17,7 @@ const land = () => { const t = $('t-' + UI.tab) || $('pane-' + UI.tab).querySele
 const go = (id, f) => $(id).addEventListener('click', () => { const was = UI.tab; f(); if (UI.tab !== was && !document.documentElement.classList.contains('intro-on')) land(); });
 // after the introduction: at the question
 new MutationObserver(() => { const a = document.activeElement; if (UI.tab === 'Home' && !document.documentElement.classList.contains('intro-on') && (!a || a === document.body || a.closest('#intro,#in3-top'))) $('h-home').focus({ preventScroll: true }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-go('goon', () => UI.show(UI.last)); go('go-photo', () => UI.show('Photo')); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
+go('goon', () => { if (window.Workspace && !Workspace.wide && G.hooks.several && G.hooks.several() && UI.last === 'Drawers') UI.show('Item'); else UI.show(UI.last); }); go('go-photo', () => UI.show('Photo')); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
 go('go-own', () => { if (!plain()) G.plain(); UI.show('Drawers'); UI.top(); });
 // bins without a cabinet, in a drawer that is there already. A cabinet of one's own goes under My designs first
 function bins() { if (!V('only_bins')) { const op = G.hooks.keep(), st = G.design.write(G.state); G.open({ ...st, preset: null, name: '', params: { ...st.params, only_bins: true } }, op, G.state.chosen ? G.state.bed : undefined); if (op) UI.kept(op.after.name); } }
