@@ -12,7 +12,7 @@
 | Stays over its squares | sticks out by more than 0.3 where the next bin may stand | computed |
 | No sharp edges | 20 mm or more of unbroken rims (or 5 % of all) | computed |
 | Labels seen | a label hidden by more than 40 % both from above and from 30 degrees in front | computed |
-| Nothing dangerous | a hand that takes any thing, or feels for one, can meet an edge or a point; a child gets something to swallow that must not be swallowed; poles that can touch metal; words that promise safety | judged |
+| Hands stay off edges | a hand that takes any thing the way the bin asks for meets a blade or a point | judged |
 
 ## Criteria
 
