@@ -232,8 +232,19 @@ const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: (
 for (const k of ['count', 'length', 'shortest', 'blade', 'handle']) { const f = HAS[k]; HAS[k] = () => (!f || f()) && !(E.kind === 'knives' && val('items').length); }
 HAS.thread = () => false; HAS.nx = HAS.ny = () => E.kind !== 'plain' || !E.P.thread; HAS.sample = () => E.kind !== 'plain' ? E.kind !== 'parts' || E.P.sample > 0 : E.P.thread > 0 || (E.P.labels || []).some(t => /^M\d/.test(t));
 HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
+HAS.arm = () => E.kind !== 'hexkeys' || val('sizes').some(x => !(Array.isArray(x) && x.length > 3));
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
+// hex keys: in inches they are asked in inches (the same lengths: what a key of 4.76 mm has), Torx keys by their T
+const keyNames = () => ['hexkeys', 'sizes'].includes(E.kind) ? val('sizes').map(x => String(Array.isArray(x) ? x[0] : E.kind === 'sizes' ? BinsLayout.size_name(x) : x)) : [], inches = () => keyNames().some(t => /\d\/\d/.test(t)), torx = () => keyNames().some(t => /^T\d+$/i.test(t));
+const INCH_ARM = ['arm', 'How long is your 3/16 inch key?', '', { 0: 'Up to 3 1/4 inch', 1: 'Up to 4 1/2 inch', 2: 'Up to 6 1/4 inch' }], TORX = { 5: 1.4, 6: 1.7, 7: 2, 8: 2.3, 9: 2.5, 10: 2.8, 15: 3.3, 20: 3.9, 25: 4.5, 27: 5.1, 30: 5.6, 40: 6.7, 45: 7.9, 50: 8.9, 55: 11.3 };
+// "3/16", "T25" or "5" as a size, or null. A Torx key gets lengths between those of its neighbors
+function keyOf(t, l) {
+  let m = /^(?:(\d+)[ -]+)?(\d+)\/(\d+)"?$/.exec(t); if (m) { const v = Math.round((Number(m[1] || 0) + m[2] / m[3]) * 2540) / 100; return v >= 0.5 && v <= 20 ? [t.replace('"', ''), v] : null; }
+  m = /^t[x ]?(\d+)$/i.exec(t); if (!m) return Number(t.replace(',', '.')); const v = TORX[m[1]], own = l.filter(x => Array.isArray(x) && x.length > 3).sort((a, b) => a[1] - b[1]); if (!v) return null; if (own.length < 2) return ['T' + m[1], v];
+  const k = Math.max(1, Math.min(own.length - 1, own.findIndex(x => x[1] >= v) < 0 ? 99 : own.findIndex(x => x[1] >= v))), a = own[k - 1], b = own[k], f = (v - a[1]) / (b[1] - a[1] || 1); return ['T' + m[1], v, ...[2, 3].map(j => Math.round(Math.max(j < 3 ? 25 : 12, a[j] + f * (b[j] - a[j]))))];
+}
 function ask(q) {
+  if (E.kind === 'hexkeys' && q[0] === 'arm' && inches()) q = INCH_ARM;
   const [k, label, unit, a, b, step] = q; let r;
   if (typeof a === 'object') { const nums = Object.keys(a).every(x => x !== '' && !isNaN(x)); r = choice(label, Object.entries(a), () => val(k), v => { E.P[k] = nums ? Number(v) : v; }); }
   else if (a === 0 && b === 1 && step === 1) r = tick(label, '', () => val(k), v => { E.P[k] = v ? 1 : 0; });
@@ -274,10 +285,24 @@ function newLengths(l) { if (E.kind === 'plain') { const was = lengths(), t = va
 const nuts = () => tick('Places for nuts and washers', '', withNuts, v => { if (!v) { E.P.sizes = lengths().slice(); if (E.P.labels) E.P.labels = E.P.labels.slice(0, E.P.sizes.length); } E.P.nx = v ? 2 : 1; E.P.ny = v ? 4 : 1; wordN = -1; fitLengths(); });
 function sizes(label) {
   const list = () => E.kind === 'plain' ? lengths() : val('sizes');
-  const r = make('div', 'bb-sizes'), chips = make('div', 'bb-chips'), i = make('input'), id = 'bbn' + ++nid, t = make('label', '', E.kind === 'plain' ? 'Add a length in mm' : 'Add a size in mm'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0.5; i.max = 60; i.step = 'any'; i.id = id; t.htmlFor = id;
-  const of = x => Array.isArray(x) ? x[0] : E.kind === 'sizes' ? BinsLayout.size_name(x) : String(x), big = x => Array.isArray(x) ? x[1] : x, fill = () => chips.replaceChildren(...list().map((x, n) => { const b = button('', of(x), () => { newLengths(list().filter((_, j) => j !== n)); fill(); update(); }); b.append(make('span', '', '×')); b.setAttribute('aria-label', `Remove ${of(x)}`); b.disabled = list().length < 2; return b; }));
-  const add = () => { const v = Number(String(i.value).replace(',', '.')); if (!(v >= 0.5 && v <= 60)) return; const l = list(); i.value = ''; if (l.some(x => x === v) || l.length >= 40) return; const up = E.kind === 'plain' || l.length > 1 && big(l[0]) < big(l[l.length - 1]); newLengths([...l, v].sort((a, b) => up ? big(a) - big(b) : big(b) - big(a))); fill(); update(); };
+  const r = make('div', 'bb-sizes'), chips = make('div', 'bb-chips'), i = make('input'), id = 'bbn' + ++nid, say = () => E.kind === 'plain' ? 'Add a length in mm' : inches() ? 'Add a size in inches, like 3/16' : torx() ? 'Add a size, like T25' : 'Add a size in mm', t = make('label', '', say()); if (inches() || torx()) { i.type = 'text'; i.maxLength = 6; i.autocomplete = 'off'; } else { i.type = 'number'; i.inputMode = 'decimal'; i.min = 0.5; i.max = 60; i.step = 'any'; } i.id = id; t.htmlFor = id;
+  const of = x => Array.isArray(x) ? x[0] : E.kind === 'sizes' ? BinsLayout.size_name(x) : String(x), big = x => Array.isArray(x) ? x[1] : x, fill = () => { chips.replaceChildren(...list().map((x, n) => { const b = button('', of(x), () => { newLengths(list().filter((_, j) => j !== n)); fill(); update(); }); b.append(make('span', '', '×')); b.setAttribute('aria-label', `Remove ${of(x)}`); b.disabled = list().length < 2; return b; })); };
+  const add = () => { const l = list(), t = String(i.value).trim(), k = inches() || torx() || E.kind === 'hexkeys' ? keyOf(t, l) : Number(t.replace(',', '.')), v = E.kind === 'sizes' && Array.isArray(k) ? k[1] : k; if (!Array.isArray(v) && !(v >= 0.5 && v <= 60)) return; i.value = ''; if (l.some(x => of(x) === of(v)) || l.length >= 40) return; const up = E.kind === 'plain' || l.length > 1 && big(l[0]) < big(l[l.length - 1]); newLengths([...l, v].sort((a, b) => up ? big(a) - big(b) : big(b) - big(a))); fill(); update(); };
   i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }); const s = make('div', 'bb-add'); s.append(i, button('', 'Add', add)); r.append(make('b', '', label), make('p', 'note', E.kind === 'plain' ? 'Tap a length to take it out.' : 'Tap a size to take it out.'), chips, t, s); fill(); r.sync = fill; return r;
+}
+// hex keys that are not the usual ones: the name and the lengths of each. A key that was changed is [name, its thickness from corner to corner, long arm, short arm]
+function measures() {
+  const r = make('div', 'bb-sizes'), ms = make('details', 'bb-ms'), box = make('div', 'bb-lanes'); let was = '';
+  const row = n => { const now = () => { const x = val('sizes')[n], q = Array.isArray(x) ? x[1] : x, k = L.hexkeys([...Object.entries({ ...E.P, sleeve: 0 })].map(([a, b]) => [a, a === 'sizes' ? [x] : b]))[0]; return [k[4], Math.round((Array.isArray(x) && x.length > 3 ? q : 1.14 * q) * 100) / 100, Math.round(k[1] * 10) / 10, Math.round(k[2] * 10) / 10]; };
+    const put = (j, v) => { const x = now(); x[j] = v; E.P.sizes = val('sizes').map((y, m) => m === n ? x : y); was = JSON.stringify(val('sizes')) + val('arm'); };
+    const c = make('div', 'bb-lane'), i = make('input'), h = make('div', 'bb-num'), t = make('label', '', 'Name'); i.type = 'text'; i.maxLength = 5; i.value = now()[0]; i.id = 'bbn' + ++nid; t.htmlFor = i.id;
+    i.addEventListener('change', () => { const t = Design.printable(i.value).trim(); if (!t) { i.value = now()[0]; return; } put(0, t); fill(); update(); }); h.append(t, i); c.append(h); if (keyNames().filter(o => o === now()[0]).length > 1) c.append(make('p', 'note', 'Another key has the same name.'));
+    if (!/^[0-9./]+$/.test(now()[0])) c.append(number('Thickness, corner to corner', 'mm', () => now()[1], v => put(1, v), 1, 20, 0.1));
+    c.append(number('Long arm', 'mm', () => now()[2], v => put(2, v), 25, 300), number('Short arm', 'mm', () => now()[3], v => put(3, v), 10, 100)); return c; };
+  const fill = () => { was = JSON.stringify(val('sizes')) + val('arm'); box.replaceChildren(...val('sizes').map((_, n) => row(n))); };
+  ms.append(make('summary', '', 'Change names and lengths'), box); ms.addEventListener('toggle', () => { if (ms.open) fill(); });
+  r.sync = () => { if (ms.open && !box.contains(document.activeElement) && was !== JSON.stringify(val('sizes')) + val('arm')) fill(); };
+  r.append(ms, make('p', 'note', 'T-handles and folding sets do not fit here. Use a plain bin for them.')); return r;
 }
 function shapes() {
   const r = make('div', 'bb-lanes'), put = (n, j, v) => { E.P.shapes = val('shapes').map((x, m) => m === n ? x.map((o, p) => p === j ? v : o) : x); }, KIND = { rect: 'A box', round: 'Something round', profile: 'A long tool', at: 'A shape' };
@@ -303,7 +328,7 @@ function questions() {
     number('Squares wide', '', () => sizeNow()[0], v => { hold(); E.w = v; }, 1, T.MOST), number('Squares deep', '', () => sizeNow()[1], v => { hold(); E.d = v; }, 1, T.MOST)];
   if (!dr.fixed) size.push(number('Height in steps of 7 mm. 0: as low as it can be', '', () => { easy(); return E.u; }, v => { E.u = v; E.easy = false; }, 0, 30));
   $('bbshelf').hidden = true; $('bbask').hidden = $('bbfoot').hidden = false; $('bbback').hidden = false; $('bbback').textContent = E.i < 0 ? 'Back' : 'Another thing'; $('bbtitle').textContent = E.i < 0 ? E.title || name(asBin()) : `Change: ${name(listOf(E.k)[E.i])}`; $('bbput').textContent = E.i >= 0 ? 'Done' : only() ? 'Add it' : 'Put it in the drawer'; $('bbbody').scrollTop = 0;
-  const first = [...(E.kind === 'plain' && E.P.thread > 0 ? [thread()] : []), ...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' ? knives() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : E.kind === 'plain' ? (E.P.thread > 0 ? [sizes('Lengths'), nuts()] : null) : val('sizes').length || E.kind !== 'grooves' && !(E.kind === 'sizes' && val('items').length) ? sizes('Sizes') : null] : []), ...now.map(ask), ...(E.kind === 'knives' && val('items').length ? [ask(K.ask.find(q => q && q[0] === 'hand'))] : [])].flat().filter(Boolean);      // (the hand is asked at once when there is only the list)
+  const first = [...(E.kind === 'plain' && E.P.thread > 0 ? [thread()] : []), ...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' ? knives() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : E.kind === 'plain' ? (E.P.thread > 0 ? [sizes('Lengths'), nuts()] : null) : val('sizes').length || E.kind !== 'grooves' && !(E.kind === 'sizes' && val('items').length) ? sizes('Sizes') : null] : []), ...now.map(ask), ...(E.kind === 'knives' && val('items').length ? [ask(K.ask.find(q => q && q[0] === 'hand'))] : []), ...(E.kind === 'hexkeys' ? [measures()] : [])].flat().filter(Boolean);      // (the hand is asked at once when there is only the list)
   const more = [...later.map(ask), ...(['plain', 'parts'].includes(E.kind) ? [] : size), number('Extra room around each thing', 'mm', () => val('play'), v => { E.P.play = v; }, 0, 3, 0.1)];
   if (!dr.fixed) { if (L.can_light.includes(E.kind)) { const t = tick('Hollow feet', 'Uses less plastic. The floor inside is then not flat between the things.', () => val('light'), v => { E.P.light = v ? 1 : 0; }); /* a plain bin whose floors all go down into the feet has nothing left to take out */ t.need = () => E.kind !== 'plain' || T.look(asBin(), dr, style()).plan[1].some(c => c[0] === 'tub' && c[2] === 0); more.push(t); }
     more.push(words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
@@ -377,7 +402,7 @@ function standing(ways, lie, dr) {
   return [high ? `Standing, they need ${mm(need)}. This drawer has room for ${mm(dr.fixed ? dr.room + 0.4 : dr.room)}, so they lie flat.` : `They lie flat. Standing, they need ${mm(need)} of height and fewer squares.`, !high ? 'Stand them up' : u ? 'Stand them up in a higher drawer' : '', () => {
     Object.assign(E.P, ways.stand); E.hand = false; E.u = 0; if (u) { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], heightOf(u)); G.setMany(G.settingsFor(l)); } update(); }, true];
 }
-function notice([text, fix, go, calm, second]) { const d = make('div', `notice${calm ? ' calm' : ''}`), a = make('div', 'actions'); d.append(make('span', '', text)); if (fix) a.append(button('', fix, go)); if (fix2) a.append(button('', fix2, go2)); if (second) a.append(button('', ...second)); d.append(a); } else if (second) { const a = make('div', 'actions'); a.append(button('', ...second)); d.append(a); return d; }
+function notice([text, fix, go, calm, second]) { const d = make('div', `notice${calm ? ' calm' : ''}`); d.append(make('span', '', text)); if (fix) { const a = make('div', 'actions'); a.append(button('', fix, go)); if (second) a.append(button('', ...second)); d.append(a); } else if (second) { const a = make('div', 'actions'); a.append(button('', ...second)); d.append(a); } return d; }
 // into the drawer; when there is no room, what could be done
 $('bbput').addEventListener('click', () => {
   const q = asBin(), k = E.k, i = E.i, l = listOf(k), dr = room(k), two = inTwo(q);

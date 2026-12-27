@@ -299,6 +299,8 @@ ISO 2936; long arms for standard / long / extra-long keys; short arm is the same
 | 10 | 11.37 | 122 | 180 | 234 | 50 | P | https://fasten.it/norms/norm/din_iso_2936 |
 | 12 | 13.65 | 137 | 202 | 262 | 57 | P | https://fasten.it/norms/norm/din_iso_2936 |
 
+The bend is round: inside radius about the size of the key, never under 1.5 mm, 90 degrees; the arms are measured from outside ([ISO 2936:1983, page 2](https://cdn.standards.iteh.ai/samples/7983/e3b3c70f3ea946138c2b0f8d102ffd0f/ISO-2936-1983.pdf)). Some makers bend to 95 degrees ([Wiha](https://wiha.com/au/en/detail/0cc27024318e5f59e2849f832ad44644)).
+
 Inch keys: long arm of one vendor's short pattern (non-magnetic keys); short arms not found.
 
 | inch size | overall length mm | basis | source |

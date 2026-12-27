@@ -8,6 +8,8 @@ const n1 = v => Math.round(v * 10) / 10, esc = t => String(t).replace(/[&<>"]/g,
 const rect = (c, x0, y0, x1, y1, r = 0) => `<rect class="${c}" x="${n1(x0)}" y="${n1(-y1)}" width="${n1(Math.max(0.1, x1 - x0))}" height="${n1(Math.max(0.1, y1 - y0))}"${r ? ` rx="${n1(r)}"` : ''}/>`;
 const poly = (c, p) => `<path class="${c}" d="M${p.map(([x, y]) => `${n1(x)} ${n1(-y)}`).join('L')}z"/>`;
 const round = (c, x, y, d, sides) => sides === 4 ? rect(c, x - d / 2, y - d / 2, x + d / 2, y + d / 2, d / 8) : sides === 6 ? poly(c, [0, 1, 2, 3, 4, 5].map(i => [x + d / 1.732 * Math.cos((i + 0.5) * Math.PI / 3), y + d / 1.732 * Math.sin((i + 0.5) * Math.PI / 3)])) : `<circle class="${c}" cx="${n1(x)}" cy="${n1(-y)}" r="${n1(d / 2)}"/>`;
+// a hex key from above: its short arm leans, so it looks shorter
+const hexkey = (c, q, w) => { const r = q[4] / 2, x = q[1] + q[9] * (q[7] - r) * Math.cos(q[8] * Math.PI / 180), R = Math.min(Math.max(1.5, q[5]) + r, Math.abs(x - q[1])); return `<path class="${c}"${c === 'thing' ? ' style="fill:none;stroke:color-mix(in srgb,var(--accent) 70%,var(--panel))"' : ''} stroke-width="${n1(w)}" d="M${n1(q[1])} ${n1(-(q[2] + q[6] - r))}V${n1(-(q[2] + R))}Q${n1(q[1])} ${n1(-q[2])} ${n1(q[1] + q[9] * R)} ${n1(-q[2])}H${n1(x)}"/>`; };
 function cut(q) {
   const k = q[0];
   if (k === 'cell' || k === 'slot' || k === 'under') return rect('hole', ...q[1], Math.min(q[3], 6));
@@ -27,6 +29,7 @@ function cut(q) {
   if (k === 'pegs') return q[3].map(p => round('comb', p[0], p[1], p[2], 4)).join('');
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
+  if (k === 'key') return hexkey('line', q, q[4] + 1);
   if (k === 'band' || k === 'poly') return poly('hole', q[1]);
   if (k === 'roll') { const c = Math.min(q[5] / 2, 26); return rect('hole', q[1], q[3] - c, q[2], q[3] + c, 1); }
   return '';
@@ -41,6 +44,7 @@ function thing(q) {
   if (k === 'cyl') return round('thing', q[1], q[2], q[4], q[6]) + (q[7] ? round('hole', q[1], q[2], q[7], 0) : '');
   if (k === 'ycyl') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], Math.min(q[5] / 3, 3));
   if (k === 'xcyl') return rect('thing', q[1], q[3] - q[5] / 2, q[2], q[3] + q[5] / 2, Math.min(q[5] / 3, 3));
+  if (k === 'lkey') return hexkey('thing', q, q[4]);
   if (k === 'tilt') return turned(q[1], q[2], q[9], rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1.5));
   return '';
 }
