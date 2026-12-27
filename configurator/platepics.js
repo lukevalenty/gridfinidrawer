@@ -72,6 +72,8 @@ async function cabinets() {
     const m0 = Arrange.materials(c.st), ghosts = new Map(), mat = h => { const m = m0(h); m.envMapIntensity = 0.6; return m; }; mat.ghost = h => { if (!ghosts.has(h)) ghosts.set(h, new T.MeshStandardMaterial({ color: m0(h).color, transparent: true, opacity: 0.18, depthWrite: false, roughness: 1, envMapIntensity: 0.6 })); return ghosts.get(h); };
     out.push({ place, id, at, pic, mat, pieces: pic.pieces.map(p => p.id), box: q => { const p = pic.pieces.find(x => x.id === q); return p && [p.mesh.box[1][0] - p.mesh.box[0][0], p.mesh.box[1][1] - p.mesh.box[0][1]]; } });
   }
+  // a drawer somebody has does not stand in the project: beside the cabinets
+  { const ends = o => { let a = 1e9, b = -1e9; for (const p of o.pic.pieces) { a = Math.min(a, p.at[0] + p.mesh.box[0][0]); b = Math.max(b, p.at[0] + p.mesh.box[1][0]); } return a < b ? [a, b] : [0, 0]; }, own = o => Project.now.own.includes(o.id); let x = null; for (const o of out) if (!own(o)) x = Math.max(x === null ? -1e9 : x, o.at[0] + ends(o)[1]); for (const o of out) if (own(o)) { const [a, b] = ends(o); o.at = [x === null ? 0 : x + 90 - a, 0, 0]; x = o.at[0] + b; } }
   wsign = sign; return world = out;
 }
 function worldScene(W, state, open) {

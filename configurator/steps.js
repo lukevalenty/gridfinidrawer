@@ -19,8 +19,10 @@ const ALONG = 30, ALONG_SHARE = 0.1;
 
 const LATER = /^(labels|handles$|carry_handle$|ch_dowel$|sbs_)/, SLIDE = /^slider_/, BIN = /^bin(_|$)/, ROOM = 0.7;      // ROOM: how much of a plate the bins of one step cover at most
 function cabinet(p, opts) {
-  const plan = Plater.partsPlan(p, opts); if (p.only_bins) return [];
-  const L = Drawers.list(p), B = Fit && Fit.BEDS[(opts || {}).bed], most = B ? B.w * B.d * ROOM : 4e4, by = [];
+  const plan = Plater.partsPlan(p, opts), B = Fit && Fit.BEDS[(opts || {}).bed], most = B ? B.w * B.d * ROOM : 4e4, by = [];
+  // bins for a drawer that somebody has: nothing but bins, a plate full in each step
+  if (p.only_bins) { const out = binSteps(plan, [{ things: p.own_drawer_things || [] }], most).map((parts, i, a) => ({ key: 'b0' + (i ? '.' + (i + 1) : ''), kind: 'bins', k: 0, own: true, no: i + 1, lots: a.length, parts })); for (const s of out) for (const e of s.parts) e.at = { 0: e.qty }; return out; }
+  const L = Drawers.list(p);
   for (let k = L.length - 1; k >= 0; k--) {
     const own = plan.filter(e => (e.ks || []).includes(k)).map(e => ({ ...e, qty: e.per ? e.per[k] : 1 }));
     // the labels and the fold-out handles are one print for all drawers: here the one for this drawer alone (as "One drawer" in the Print tab)

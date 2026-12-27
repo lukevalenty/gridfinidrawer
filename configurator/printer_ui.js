@@ -26,17 +26,19 @@ box.innerHTML = `<div class="dhead"><button type="button" id="pp-back" hidden>Ba
 <p class="sr" id="pp-count" role="status"></p><div id="pp-list"></div></div><div id="pp-more" hidden></div></div>`;
 document.body.append(box);
 let job = null, opened = '';
+// the printers in the print plan are the ones somebody has; before there are any, those that were picked last
+const myRows = () => window.PrintPlan ? PrintPlan.kit.rows() : [], myBeds = () => { const l = [...new Set(myRows().map(r => r.bed))]; return l.length ? l : MyPrinters.printers; };
 const close = () => box.close(), group = (title, ks, note) => { const s = make('section'), h = make('h3', '', title), g = make('div', 'pcards'); g.append(...ks.map(k => card(k, chosen, k === job.from))); s.append(h, ...(note ? [make('p', 'note', note)] : []), g); return s; };
 const elsewhere = (text, name) => { const b = button('wide', text, () => form(name)); b.id = 'pp-own'; return b; };
 function list() {
   const q = $('pp-q').value.trim(), L = $('pp-list');
   if (q) {
-    const found = Printers.find(Fit.BEDS, q, 24), like = found.length < 2 ? Printers.meant(Fit.BEDS, q, 12).filter(p => !found.includes(p)) : [], hits = [...found, ...like], mine = MyPrinters.printers.filter(k => (Printers.names[k] || '').toLowerCase().includes(q.toLowerCase()));
+    const found = Printers.find(Fit.BEDS, q, 24), like = found.length < 2 ? Printers.meant(Fit.BEDS, q, 12).filter(p => !found.includes(p)) : [], hits = [...found, ...like], mine = myBeds().filter(k => (Printers.names[k] || '').toLowerCase().includes(q.toLowerCase()));
     const ks = [...new Set([...mine, ...hits.map(p => p.k)])]; $('pp-count').textContent = ks.length ? `${ks.length} printers` : 'Nothing found';
     const g = make('div', 'pcards'); g.append(...ks.map(k => card(k, chosen, k === job.from)));
     L.replaceChildren(...(like.length && !found.length && !mine.length ? [make('p', '', 'Did you mean one of these?')] : []), ks.length ? g : make('p', '', `“${q}” is not in the list. That is fine: tell the page how big it prints.`), elsewhere(ks.length ? 'Mine is not here' : 'Tell the size', ks.length && !like.length ? '' : q)); return;
   }
-  $('pp-count').textContent = ''; const kids = [], mine = MyPrinters.printers; if (mine.length) kids.push(group('My printers', mine));
+  $('pp-count').textContent = ''; const kids = [], mine = myBeds(); if (mine.length) kids.push(group('My printers', mine));
   kids.push(group('Often used', USUAL.filter(k => !mine.includes(k))));
   const all = make('section'); all.append(make('h3', '', 'All makers'));
   for (const b of Printers.brands(Fit.BEDS)) {
@@ -92,7 +94,7 @@ window.PrinterPick = { drawing, colorsOf, short, open(o) { job = { title: 'Which
 const LINES = [['xbed', 'printernow'], ['xbed2', 'printernow2']];
 function show() {
   const s = G.state, on = s.chosen;
-  for (const [, id] of LINES) { const b = $(id); if (!b) continue; const t = make('span'), k = s.bed; if (on) { b.innerHTML = drawing(k); t.append(make('b', '', Fit.BEDS[k].name), make('small', '', `${colorsOf(k) ? unitText(k) + '. ' : ''}Tap to change`)); } else { b.innerHTML = '<svg viewBox="0 0 44 46" aria-hidden="true"><path d="M8 40V8h28v32M4 40h36M8 15h28M22 15v8M17 34h10"/></svg>'; t.append(make('b', '', 'Choose your printer'), make('small', '', 'Bambu Lab, Prusa, Creality, Snapmaker and many more')); } b.append(t); b.classList.toggle('none', !on); }
+  for (const [, id] of LINES) { const b = $(id); if (!b) continue; const t = make('span'), k = s.bed; if (on) { b.innerHTML = drawing(k); const mine = window.PrintPlan ? PrintPlan.kit.printers() : [], own = mine.find(p => p.bed === k), named = own && own.name !== Fit.BEDS[k].name; t.append(make('b', '', (named ? own.name : Fit.BEDS[k].name) + (mine.length > 1 && own ? ` and ${mine.length - 1} more` : '')), make('small', '', `${named ? Fit.BEDS[k].name + '. ' : ''}${colorsOf(k) ? unitText(k) + '. ' : ''}Tap to change`)); } else { b.innerHTML = '<svg viewBox="0 0 44 46" aria-hidden="true"><path d="M8 40V8h28v32M4 40h36M8 15h28M22 15v8M17 34h10"/></svg>'; t.append(make('b', '', 'Choose your printer'), make('small', '', 'Bambu Lab, Prusa, Creality, Snapmaker and many more')); } b.append(t); b.classList.toggle('none', !on); }
   const x = $('printerxp'), p = on && Printers.get(s.bed); x.hidden = !p; if (p) x.replaceChildren(make('small', 'xp', 'Experimental'), ` ${Experimental.FEATURES.other_printers.why}`);
   slicer();
 }
@@ -104,7 +106,7 @@ function slicer() {
   $('unitbox').hidden = p.way !== 'changer' || p.own; $('unit').checked = MyPrinters.unit(s.bed); $('unitname').textContent = `It has ${p.unit || 'a filament changer'}`;
   $('xhow').textContent = Slicers.how(s.bed, now, MyPrinters.unit(s.bed));
 }
-for (const [, id] of LINES) $(id).addEventListener('click', () => PrinterPick.open({ from: G.state.chosen ? G.state.bed : '', check: G.wouldChange, done: k => { G.setPrinter(k); } }));
+for (const [, id] of LINES) $(id).addEventListener('click', () => PrinterPick.open({ from: G.state.chosen ? G.state.bed : '', check: G.wouldChange, done: k => { G.setPrinter(k); if (window.PrintPlan) PrintPlan.kit.own(k); show(); } }));
 $('slicer').addEventListener('change', () => { MyPrinters.setSlicer(G.state.bed, $('slicer').value); $('xprog').textContent = ''; slicer(); });
 $('unit').addEventListener('change', () => { MyPrinters.setUnit(G.state.bed, $('unit').checked); show(); });
 PrinterPick.show = show;

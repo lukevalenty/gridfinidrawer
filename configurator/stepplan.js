@@ -43,6 +43,7 @@ function allSteps() {
 }
 const cap = t => t[0].toLowerCase() + t.slice(1), ORD = ['', 'top', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
 function name(s, total) {
+  if (s.own) { const n = K.J ? s.c.name : ''; Object.assign(s, { of: n, where: 'Your drawer', word: '', title: `${n ? `Bins for ${/^(my|the|your) /i.test(n) ? cap(n) : n}` : 'Your bins'}${s.lots > 1 ? `, ${s.no} of ${s.lots}` : ''}`, file: `bins${s.lots > 1 ? '_' + s.no : ''}` }); return; }
   const { c, k } = s, n = c.v.num_drawers, words = c.v.label_holder && c.v.label_style !== 'blank' ? G.labelWords(x => c.v[x]).map(t => t.trim()) : [], from = n - k, where = n === 1 ? 'only' : k === n - 1 ? 'top' : k === 0 ? 'bottom' : n === 3 ? 'middle' : `${ORD[from] || 'number ' + from}`, whole = where === 'only' ? 'The drawer' : /^(top|bottom|middle)$/.test(where) ? `The ${where} drawer` : where.startsWith('number') ? `Drawer ${from} from the top` : `The ${where} drawer from the top`;
   const cab = K.J ? `${c.name}${c.n > 1 ? ` ${s.copy} of ${c.n}` : ''}` : total > 1 ? `Cabinet ${s.cab}` : '', word = k >= 0 && words[k] || '';
   s.of = cab; s.where = whole; s.word = word;
@@ -152,7 +153,8 @@ const before = (x, s) => { const at = y => { const i = S.order.findIndex(z => z.
 const filled = (s, k = s.k) => S.all.some(x => x.kind === 'bins' && x.k === k && before(x, s)), stood = s => S.all.some(x => x.kind === 'frame' && before(x, s));      // are bins for this drawer there, is the cabinet there, when this step comes?
 function after(s, i) {
   const c = s.c.v, L = Drawers.list(c), d = L[s.k], rest = S.open.slice(i + 1), there = stood(s), ins = S.all.filter(x => x.kind === 'drawer' && before(x, s)).length, t = [], cab = s.of ? K.J ? `the cabinet “${s.of}”` : s.of : 'the cabinet', light = 'With one drawer in it the cabinet is still light. Hold it when you pull out a heavy drawer.';
-  if (s.kind === 'bins') {
+  if (s.own) t.push(s.no < s.lots ? 'You can put these into your drawer and use them right away.' : 'After this, all the bins for your drawer are there.');
+  else if (s.kind === 'bins') {
     const own = S.all.some(x => x.kind === 'drawer' && x.k === s.k && before(x, s)), what = s.lots < 2 ? 'the' : s.no === 1 ? 'the first' : s.no < s.lots ? 'more' : 'all';
     t.push(`After this, ${what} things for ${s.word ? `“${s.word}”` : cap(s.where)} have a place.`); if (!own) t.push('The bins can stand on the table or in any Gridfinity drawer until their drawer is there.');
     if (!there && !own && s.no === 1) t.push('Settle how wide and deep the cabinet gets before you print its first drawer. The bins do not depend on it.');

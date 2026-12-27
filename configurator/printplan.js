@@ -26,11 +26,17 @@ try {
     if (o.work && typeof o.work === 'object') me.work = o.work;
   }
 } catch (_) { /* a new start */ }
-// each printer: [{ name: its own name, nozzle: 0.4, plate: what lies on it, loaded: [codes of the spools that are in] }], for all projects
-function units(l) { const plain = t => G.plainText(t.replace(/[<>]/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 30); return (Array.isArray(l) ? l : []).slice(0, 9).map(u => { u = u && typeof u === 'object' ? u : {}; return { ...(typeof u.name === 'string' && plain(u.name) ? { name: plain(u.name) } : {}), ...([0.2, 0.4, 0.6, 0.8].includes(u.nozzle) ? { nozzle: u.nozzle } : {}), ...(typeof u.plate === 'string' && u.plate ? { plate: plain(u.plate) } : {}), ...(Array.isArray(u.loaded) ? { loaded: u.loaded.filter(c => typeof c === 'string' && Filaments.known(c)).slice(0, 24) } : {}) }; }); }
+// each printer: [{ name: its own name, nozzle: 0.4, plate: what lies on it (PLATES), loaded: [the spool in each place, or null], never: [codes that are not to go in] }], for all projects
+// Types that do not stick to a plate or stick too well: the bed temperature of that plate is 0 in Bambu Lab's own profiles of these filaments (profiles/*.json)
+const PLATES = { 'Textured PEI': { file: 'Textured PEI Plate' }, 'Smooth PEI': { file: 'High Temp Plate' }, Engineering: { file: 'Engineering Plate' }, Cool: { file: 'Cool Plate', not: /^(PETG|ABS|ASA|PC|PCTG)/ }, SuperTack: { file: 'Supertack Plate', not: /^(ABS|ASA|PC|TPU)|Silk/ } }, NOZZLE = 0.4;
+const lies = (code, plate) => { const p = PLATES[plate], f = Filaments.get(code); return !p || !p.not || !p.not.test(f.typeName || '') && !p.not.test(f.type && (Filaments.type(f.type) || {}).name || '') && !/Silk/.test(plate === 'SuperTack' ? f.label : ''); };
+// what of these filaments cannot go into this printer: because of its plate, or because the person said so
+const barred = (id, codes) => { const u = unitOf(id); return u ? codes.filter(c => (u.never || []).includes(c) || !lies(c, u.plate)) : []; };
+function units(l) { const plain = t => G.plainText(t.replace(/[<>]/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 30); return (Array.isArray(l) ? l : []).slice(0, 9).map(u => { u = u && typeof u === 'object' ? u : {}; return { ...(typeof u.name === 'string' && plain(u.name) ? { name: plain(u.name) } : {}), ...([0.2, 0.4, 0.6, 0.8].includes(u.nozzle) ? { nozzle: u.nozzle } : {}), ...(typeof u.plate === 'string' && u.plate ? { plate: plain(u.plate) } : {}), ...(Array.isArray(u.loaded) ? { loaded: u.loaded.slice(0, 24).map(c => typeof c === 'string' && Filaments.known(c) ? c : null) } : {}), ...(Array.isArray(u.never) && u.never.length ? { never: u.never.filter(c => typeof c === 'string' && Filaments.known(c)).slice(0, 24) } : {}) }; }); }
 const unitName = (r, k) => { const u = (r.units || [])[k]; return u && u.name || (r.n > 1 ? `${r.name} ${k + 1}` : r.name); };
 const unitOf = id => { const m = /^p(\d+)-(\d+)$/.exec(id), r = m && me.rows.find(r => r.id === +m[1]); return r && +m[2] <= r.n ? { r, k: +m[2] - 1, model: nameOf(r.bed), ...((r.units || [])[+m[2] - 1] || {}) } : null; };
 function setUnit(id, o) { const x = unitOf(id); if (!x) return; const l = x.r.units || (x.r.units = []); while (l.length <= x.k) l.push({}); Object.assign(l[x.k], o); x.r.units = units(l); keep(); if (on || J) side(); }
+const setOff = (id, v) => { const w = mine().work, l = new Set(w.off || []); if (v) l.add(id); else l.delete(id); w.off = [...l]; keep(); if (J) saveJob(); };
 const kept = () => { try { return !!localStorage.getItem(STORE); } catch (_) { return false; } };
 const keep = () => { G.store(STORE, JSON.stringify(me)); };
 
@@ -59,7 +65,7 @@ let view = null, input = null, on = false;
 const forms = new Map(), know = (id, f) => { if (!forms.has(id)) forms.set(id, f.map(v => +v.toPrecision(7))); if (forms.size > 3000) forms.delete(forms.keys().next().value); };
 const covers = (part, v, ks) => { if (!/^(labels|handles)/.test(part)) return undefined; const L = Drawers.list(v), all = ks || L.map((_, k) => k); return /^labels/.test(part) ? all.map(k => [k, JSON.stringify([L[k].text, v.label_style, v.grid_width])]) : all.filter(k => L[k].type === 'bins' && L[k].pull === 'flip_pull').map(k => [k, `fold-out ${v.grid_width}`]); };
 let room = false;                      // the print view (printroom.js) is on: it plans from the steps, whatever the list below it was set to
-const bySteps = () => (room || mine().goal === 'steps') && !!(J || !G.value('only_bins'));      // one drawer at a time (stepplan.js)
+const bySteps = () => room || mine().goal === 'steps' && !!(J || !G.value('only_bins'));      // one drawer at a time (stepplan.js)
 const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan
 const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: unitName(r, k), bed: r.bed, ...(r.places < 2 && Printers.get(r.bed) ? { places: 4, hand: true } : { places: r.places }), off: !!(mine().work.off || []).includes(id) }; }));
 // everything the planner gets. setup: what belongs to this page only; it travels along so that Undo in the plan can bring it back
@@ -161,7 +167,7 @@ async function file(id, res, from, say, part) {
 // The automatic settings of a design follow one printer. That is the H3C when there is one: it can print the feet into the bottom panel.
 function lead() {
   if (J || Project.held && !me.rows.some(r => r.bed === G.state.bed)) return;                       // (a design that came for another printer waits for a yes: project.js. Every cabinet of an arrangement has a printer of its own, see bedFor)
-  const beds = me.rows.map(r => r.bed), to = Project.held ? G.state.bed : beds.includes('h3c') ? 'h3c' : beds.includes(G.state.bed) && G.state.chosen ? G.state.bed : beds[0];
+  const beds = me.rows.map(r => r.bed), to = Project.held ? G.state.bed : beds.includes(G.state.bed) && G.state.chosen ? G.state.bed : beds.includes('h3c') ? 'h3c' : beds[0];
   if (to && (to !== G.state.bed || !G.state.chosen || Project.held)) G.setPrinter(to);
 }
 function leadNote() {
@@ -222,6 +228,10 @@ function addRow(bed) {
   if (r) r.n = Math.min(9, r.n + 1); else me.rows.push({ id: Math.max(0, ...me.rows.map(r => r.id)) + 1, bed, name: nameOf(bed), n: 1, places: placesOf(bed).places });
 }
 
+// the printer of a design was picked in the settings: it is one of mine now. The only one I have was then the wrong one
+function own(bed) {
+  if (me.rows.some(r => r.bed === bed)) return; if (me.rows.length === 1 && me.rows[0].n === 1) { const r = me.rows[0], P = placesOf(bed); if (r.name === nameOf(r.bed)) r.name = nameOf(bed); r.bed = bed; r.places = P.places; if (r.units && r.units[0]) { delete r.units[0].loaded; delete r.units[0].plate; } } else addRow(bed); keep(); if (on || J) { side(); work(); }
+}
 const shown = () => UI.tab === 'Print';
 function layout() {
   if (J && seen) { set.classList.toggle('first', !me.rows.length); document.body.classList.remove('planning'); $('planroom').hidden = $('planset').hidden = false; return; }
@@ -252,7 +262,7 @@ const several = goal => { const steps = goal === 'steps'; if (on && steps === by
 const firstTime = () => { if (!on && !kept() && shown() && G.state.chosen && !G.value('only_bins') && G.pick.mode === 'all') { several('steps'); return true; } return false; };
 $('several').addEventListener('click', () => several()); $('bitbybit').addEventListener('click', () => several('steps'));
 $('oneprinter').addEventListener('click', () => { if (on) turn(false); });
-$('moreprinters').addEventListener('click', () => { UI.show('Print'); several(); $('several').focus(); });
+$('moreprinters').addEventListener('click', () => { UI.show('Print'); if (window.PrintRoom) PrintRoom.ask.printers(); else { several(); $('several').focus(); } });
 // the plan has an Undo of its own; the keys mean that one while the plan is on the screen
 addEventListener('keydown', e => {
   if (!(document.body.classList.contains('planning') || J && seen) || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '') || document.querySelector('dialog[open]')) return;
@@ -308,7 +318,7 @@ const remote = (() => {
 // the printer a cabinet is set up for: one that can print rubber feet into the bottom, else its own, else the first one that is big enough
 function bedFor(state) {
   const has = [...new Set(me.rows.map(r => r.bed))], order = [...new Set(['h3c', state.bed, ...has])].filter(b => has.includes(b));
-  const big = bed => { const get = G.valueOf({ ...state, bed }), s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')); return [s.panel, s.back, s.side, ...(s.one ? [s.one] : [])].every(x => Fit.fits(Fit.BEDS[bed], x)); };
+  const big = bed => { if ((state.params || {}).only_bins) return true; const get = G.valueOf({ ...state, bed }), s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')); return [s.panel, s.back, s.side, ...(s.one ? [s.one] : [])].every(x => Fit.fits(Fit.BEDS[bed], x)); };
   return order.find(big) || order[0];
 }
 const valuesOf = (st, over) => { const get = G.valueOf(st); return { ...Object.fromEntries(G.params.map(p => [p.name, get(p.name)])), sbs_tall: false, ...over }; };
@@ -557,6 +567,6 @@ Host.filesKnown.then(() => { if (view) view.redraw(); });
 window.PrintPlan = { get ready() { return me.rows.length > 0; }, get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; },
   // for stepplan.js
-  kit: { unitOf, setUnit, addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
+  kit: { unitOf, setUnit, setOff, barred, PLATES, NOZZLE, own, rows: () => me.rows, setSpools(c, n) { me.spools[c] = Math.max(0, Math.min(99, n)); keep(); }, owned: c => Planner.owned(me, c), addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
     work: () => work(), allOn() { mine().work.off = []; keep(); work(); }, get writing() { return writing; }, set writing(v) { writing = v; } } };
 }

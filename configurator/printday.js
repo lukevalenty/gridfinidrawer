@@ -18,9 +18,10 @@ function input(o) {
     const need = new Map(), left = new Map(); for (const p of x.full) { need.set(p.id, (need.get(p.id) || 0) + p.qty); if (!parts.has(p.id)) parts.set(p.id, { id: p.id, name: p.name, qty: p.qty, w: p.w, d: p.d, body: p.body, subs: p.subs, feetIn: p.feetIn, feat: p.feat, tri: p.tri }); } for (const p of x.parts) left.set(p.id, (left.get(p.id) || 0) + p.qty);
     steps.push({ key: x.key, kind: x.kind, cab: x.cab, title: x.title, parts: [...need].map(([id, qty]) => ({ id, qty })) }); for (const [id, n] of need) { const q = n - (left.get(id) || 0) - (out.get(`${x.key}|${id}`) || 0); if (q > 0) printed.push({ id, qty: q, step: x.key }); }
   }
-  const base = K.input([...parts.values()]), printers = base.printers.map(p => { const l = Array(p.places).fill(null); (o.loaded[p.id] || []).slice(0, p.places).forEach((c, i) => { l[i] = c; }); return { ...p, loaded: l }; });
-  const keep = [...o.running.map(r => ({ ...r.plate, id: r.rec, printer: r.printer, state: 'started', start: r.start - P.SINCE })), ...Object.entries(o.pins).map(([id, p]) => ({ ...p.plate, id, printer: p.pr, state: 'pinned', start: Math.max(o.now, p.at) - P.SINCE, asked: p.n || 0 })).sort((a, b) => a.start - b.start || b.asked - a.asked)];
-  return { when: P.plan(o.when), goal: o.goal, parts: [...parts.values()], steps, printers, spools: base.spools, added: {}, look: {}, printed, keep };
+  const codes = [...new Set([...parts.values()].flatMap(p => [p.body, ...p.subs.map(x => x.fil)]))], base = K.input([...parts.values()]), without = base.printers.flatMap(p => K.barred(p.id, codes).map(code => ({ printer: p.id, code }))), wrong = base.printers.filter(p => !p.off && (K.unitOf(p.id).nozzle || K.NOZZLE) !== K.NOZZLE);
+  const printers = base.printers.map(p => { const l = Array(p.places).fill(null); (o.loaded[p.id] || []).slice(0, p.places).forEach((c, i) => { l[i] = c; }); return { ...p, off: p.off || wrong.includes(p), loaded: l }; });
+  const keep = [...o.running.map(r => ({ ...r.plate, id: r.rec, printer: r.printer, state: 'started', start: r.start - P.SINCE })), ...Object.entries(o.pins).map(([id, p]) => ({ ...p.plate, id, printer: p.pr, state: p.file ? 'file' : 'pinned', start: Math.max(o.now, p.at) - P.SINCE, asked: p.n || 0 })).sort((a, b) => a.start - b.start || b.asked - a.asked)];
+  return { when: P.plan(o.when), goal: o.goal, parts: [...parts.values()], steps, printers, spools: base.spools, added: {}, look: {}, without, printed, keep };
 }
 function take(r, final) { answer = { r, final }; if (final) stow(r); if (PrintDay.heard) PrintDay.heard(); }
 function ask(q, from) {
@@ -35,7 +36,7 @@ function ask(q, from) {
 function here(id, q, from) { const s = DayPlan.search(q, { from }); let first = !from; job = null; const go = () => { if (id !== serial) return; try { if (s.step(12)) { take(s.result(), true); return; } if (first) { first = false; take(s.result(), false); } } catch (e) { console.error(e); answer = { error: true }; if (PrintDay.heard) PrintDay.heard(); return; } setTimeout(go, 0); }; go(); }
 function make(o) {
   const s = S(); if (!s || !s.made || !s.check) return null; const id = window.Project.now.id; if (id !== project) { project = id; asked = ''; answer = null; }
-  const q = input(o), t = Math.ceil(o.now / 5) * 5 - P.SINCE, key = J1({ ...q, keep: q.keep.map(k => [k.id, k.printer, k.state, k.state === 'pinned' ? k.asked : k.start]) });
+  const q = input(o), t = Math.ceil(o.now / 5) * 5 - P.SINCE, key = J1({ ...q, keep: q.keep.map(k => [k.id, k.printer, k.state, k.state === 'started' ? k.start : k.asked]) });
   // asked again when something is different, or when the time for a plate has passed
   const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; const from = answer && answer.r ? answer.r : read()[id]; ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
   return answer && answer.r ? tell(answer.r, o, answer.final) : answer && answer.error ? { plates: [], trips: [], ready: [], end: o.now, trouble: ['The plan could not be made.'], count: 0, final: true } : null;
@@ -45,7 +46,9 @@ function tell(r, o, final) {
   const plates = r.plates.filter(x => x.state !== 'started' || run.has(x.id)).map(x => { const q = Q.find(p => p.id === x.printer), k = run.get(x.id); if (!q && !k) return null; const f = k ? k.plate : x;
     return { ...f, uid: x.id, rec: k ? x.id : undefined, state: x.state, printer: x.printer, bed: k ? k.plate.bed : q.bed, start: here(x.start), end: here(x.end), minutes: x.minutes, codes: [...new Set(f.fils.map(c => c.code))], load: k ? [] : x.before.filter(b => b.kind !== 'remove').map(b => ({ code: b.code, from: b.from || null, place: b.place })), out: x.before.filter(b => b.kind === 'remove').map(b => b.code), trip: x.trip, why: x.why }; }).filter(Boolean);
   for (const x of o.running) if (!plates.some(p => p.uid === x.rec)) plates.unshift({ ...x.plate, uid: x.rec, rec: x.rec, state: 'started', printer: x.printer, start: x.start, end: x.start + x.plate.minutes, load: [], out: [] });
-  for (const p of plates) if (p.state !== 'started') { while (taken.has(++n)); p.no = n; }      // (a plate that has a file keeps its number: it is in the name of the file)
+  // a plate that has a file keeps its number: it stands in the file
+  for (const p of plates) { const k = o.pins[p.uid], no = p.state !== 'started' && k && k.file && k.plate.no; if (no && !taken.has(no)) { p.no = no; taken.add(no); p.filed = true; } }
+  for (const p of plates) if (p.state !== 'started' && !p.filed) { while (taken.has(++n)); p.no = n; }
   const had = new Set(plates.map(p => p.uid)), trips = o.when.mode === 'none' ? [] : r.trips.map(t => { const from = here(t.at), m = from % P.DAY; return { id: t.id, from, day: P.dayOf(from), part: m < 720 ? 'morning' : m < 1020 ? 'afternoon' : m < 1380 ? 'evening' : 'night', uids: t.start.filter(u => had.has(u)), take: t.take.filter(u => had.has(u)) }; });
   return { plates, trips, ready: r.milestones.filter(m => !m.done && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...r.problems.map(p => p.text), ...r.unplaced.map(u => `${u.name}${u.qty > 1 ? ` ×${u.qty}` : ''}: ${u.why}.`)], count: plates.length, final, raw: r };
 }
@@ -63,5 +66,20 @@ function spots(day, W) {
   for (const p of day.plates) out.items[p.uid] = p.items.map(i => (pool.get(i.step + '|' + i.id) || []).shift() || null);
   return out;
 }
-window.PrintDay = { make, spots, heard: null, get asked() { return asked; }, get answer() { return answer; } };
+// ---- what if: { goal }, { printers }, { spools }, { when }, { look } instead -> what DayPlan.whatIf says, or null. One after the other, in a worker of its own
+let wIf = null, line = [], nIf = 0;
+function whatIf(change) {
+  const a = answer; if (!a || !a.r || !a.final) return Promise.resolve(null); const q = { input: a.r.input, res: a.r, change, r: a.r };
+  return new Promise(ok => { line.push({ ...q, ok, id: ++nIf }); if (line.length === 1) run(); });
+}
+function run() {
+  const j = line[0]; if (!j) return; const end = v => { line.shift(); j.ok(v); setTimeout(run, 0); }; if (!answer || answer.r !== j.r) { end(null); return; }
+  try {
+    if (!wIf) { wIf = new Worker(document.querySelector('script[src*="planner.js"]').src); wIf.onerror = e => { console.error(e.message || 'the planner did not start'); wIf = 'none'; const l = line; line = []; l.forEach(x => x.ok(null)); }; }
+    if (wIf === 'none') { end(null); return; } wIf.onmessage = ({ data: m }) => { if (m.id !== j.id || m.progress !== undefined) return; if (m.error) console.error(m.error); end(m.done || null); }; wIf.postMessage({ id: j.id, kind: 'whatif', input: j.input, res: j.res, change: j.change });
+  } catch (e) { wIf = 'none'; end(null); }
+}
+// yes to one of them: its plan is the one to go on from
+const adopt = plan => { if (plan) { answer = { r: plan, final: true }; asked = ''; } };
+window.PrintDay = { make, spots, whatIf, adopt, heard: null, get asked() { return asked; }, get answer() { return answer; } };
 }
