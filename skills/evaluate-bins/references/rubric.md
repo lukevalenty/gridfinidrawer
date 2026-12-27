@@ -14,7 +14,7 @@
 | Stays over its squares | sticks out by more than 0.3 where the next bin may stand | computed |
 | No sharp edges | 20 mm or more of unbroken rims (or 5 % of all) | computed |
 | Labels seen | a label hidden by more than 40 % both from above and from 30 degrees in front. Under its own thing it may be, if things differ clearly and the letters are 4 high | computed |
-| Hands stay off edges | a hand that takes any thing the way the bin asks for meets a blade or a point | judged |
+| Nothing dangerous | a hand that takes any thing, or feels for one, can meet an edge or a point of the bin; poles that can touch metal; words that promise safety | judged |
 
 ## Criteria
 
@@ -67,4 +67,4 @@ The weights are judgement: what happens at every use (out, back, see) is 42 of 1
   "good": "labels in front of everything", "not_checked": ["a real thing", "greasy hands"], "ask": ["Which one is the hardest to take?"] }
 ```
 
-`evaluator` is "independent" or "its designer". `danger`: empty, or what fails the gate "hands stay off edges". `overrules`: only for a computed gate that measured the wrong thing, with the reason and a picture; it is printed in the report, never silent. All eleven levels need words of evidence.
+`evaluator` is "independent" or "its designer". `danger`: empty, or what fails the gate "nothing dangerous". `overrules`: only for a computed gate that measured the wrong thing, with the reason and a picture; it is printed in the report, never silent. All eleven levels need words of evidence.

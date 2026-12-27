@@ -17,6 +17,11 @@ const P = { ...B.KINDS[kind].sets[set], ...answers }, [w, d] = squares ? squares
 const b = B.make(kind, P, { w, d, u: units, room: units ? units * 7 - FLOOR : 200, lip }); if (!b) stop('it fits on no 8 x 8 squares'); b.words = style;
 const L = B.look(b), plan = L.plan, T = plan[4];
 // what the things weigh, in g per cm3 of the simple solids that stand for them (solid steel 7.8; a handle, a cell or a jar is lighter). Rough on purpose.
+// pliers lying flat stand open: the plan has their outline; from the joint on (0.36 of the length) it is two arms with a gap, 12 wide each, thick ones 16. Shape assumed, not measured. (On edge they stay one block)
+const open_pliers = q => { const n = q[1].length / 2, C = q[1].slice(0, n), D = q[1].slice(n).reverse(), y0 = C[0][1], L = C[n - 1][1] - y0, arm = q[3] < 16 ? 12 : 16, xm = (C[0][0] + D[0][0]) / 2;
+  const half = t => { const y = y0 + t * L; for (let i = 1; i < n; i++) if ((C[i][1] - y) * (C[i - 1][1] - y) <= 0) return Math.abs(C[i - 1][0] + (C[i][0] - C[i - 1][0]) * (y - C[i - 1][1]) / (C[i][1] - C[i - 1][1]) - xm); return Math.abs(C[n - 1][0] - xm); };
+  const at = [0.36, 0.46, 0.52, 0.58, 0.72, 1], head = [0, 0.24, 0.34, 0.37], p = (t, x) => [xm + x, y0 + t * L], turn = o => o.reduce((a, [x, y], i) => a + x * o[(i + 1) % o.length][1] - y * o[(i + 1) % o.length][0], 0) < 0 ? o.reverse() : o, poly = o => ['poly', turn(o), q[2], q[3]];
+  return [poly([...head.map(t => p(t, -half(t))), ...head.toReversed().map(t => p(t, half(t)))]), ...[-1, 1].map(s => poly([...at.map(t => p(t, s * half(t))), ...at.toReversed().map(t => p(t, s * Math.max(0, half(t) - arm)))]))]; };
 const DENS = { lanes: 2, scissors: 2, tools: 2, wrenches: 5, knives: 2, hexkeys: 7, drills: 6, pens: 1, grooves: set.startsWith('Drill') ? 6 : 1, sizes: 5, rounds: /batter/.test(set) ? 2.8 : /bits/.test(set) ? 7 : 1.1, upright: /Coin/.test(set) ? 3 : 1, rolls: 0.9, trace: 2, plain: 5, parts: 5 }[kind] ?? 2;
 const Z_AT = { box: 2, cyl: 3, lkey: 3, ycyl: 4, xcyl: 4, tilt: 4, poly: 2, rod: 3 };
 const up = q => { const r = JSON.parse(JSON.stringify(q)), k = Z_AT[r[0]]; if (k === undefined) stop(`case.mjs does not know the solid "${r[0]}" of kind ${kind}`); r[k] += FLOOR; if (r[0] === 'rod') r[5] += FLOOR; return r; };
@@ -64,6 +69,7 @@ if (first && first[0] === 'nuts') things.forEach((q, i) => { if (!first[3][i]) r
   q.code = `translate([${x},${y},${z + FLOOR}]) difference() { union() { cylinder(d = ${end}, h = ${H}, $fn = 64); translate([0, 0, ${H * 0.45}]) cylinder(d = ${D}, h = ${H * 0.55}, $fn = 64); } translate([0, 0, -0.01]) cylinder(d = ${(s + 0.03) / Math.cos(Math.PI / 6)}, h = ${t}, $fn = 6); cylinder(d = ${bolt}, h = ${H}, $fn = 48); translate([0, 0, ${H}]) cube([${SQ}, ${SQ}, ${2 * SQ * 0.9}], center = true); }`; });
 // the ratchet in front: its head with the square is thicker than its handle, and decides how high the drawer must be
 if (kind === 'sizes' && P.bar > 0) for (const q of things) if (q.parts?.[0][0] === 'xcyl') { const v = P.drive < 0.3 ? 0 : P.drive < 0.45 ? 1 : 2, r = q.parts[0], d = [26, 32, 40][v]; q.name = 'ratchet'; q.parts.push(['cyl', r[1] + d / 2, r[3], FLOOR + 0.1, d, [28, 33, 40][v], 0]); }
+if (kind === 'tools' && P.way === 'flat') for (const q of things) if (q.parts[0][0] === 'poly' && q.parts[0][1].length === 12) q.parts = open_pliers(q.parts[0]);
 // what lies under another one is only in the way: low piles of cards, two flat rolls on a post
 if (kind === 'upright' || kind === 'rolls') T.forEach((q, i) => { const at = o => o[0] === 'box' ? o[1] : [o[1], o[2]], z = o => o[Z_AT[o[0]]]; if ((q[0] === 'box' || q[0] === 'cyl') && T.some(o => o[0] === q[0] && z(o) > z(q) + 0.01 && Math.abs(at(o)[0] - at(q)[0]) + Math.abs(at(o)[1] - at(q)[1]) < 0.01)) things[i].fixed = true; });
 const lean = +(plan[8] ?? P.lean ?? (kind === 'upright' ? 10 : 0)), t = Math.tan(lean * Math.PI / 180), rad = Math.PI / 180;
