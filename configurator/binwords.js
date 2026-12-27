@@ -3,7 +3,7 @@
 // Nothing here touches the page. Runs in node too.
 (function (root) {
 'use strict';
-const node = typeof module !== 'undefined' && module.exports, Bins = node ? require('./bins.js') : root.Bins, Things = node ? require('./things.js') : root.Things, Careful = node ? require('./careful.js') : root.Careful;
+const node = typeof module !== 'undefined' && module.exports, Bins = node ? require('./bins.js') : root.Bins, Things = node ? require('./things.js') : root.Things;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), canon = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), get = (P, k) => Things.find(P, k), put = (P, k, v) => { const i = P.findIndex(x => x[0] === k); if (i >= 0) P[i] = [k, v]; else P.push([k, v]); };
 // [the word in the guide, kind, ready set, other names]
 const MORE = [
@@ -45,7 +45,6 @@ function phrase(t, near) {
   t = String(t).trim(); if (/^\[.*\]$/s.test(t)) { try { return phrase(JSON.parse(t)); } catch (_) { return { why: 'this is not a bin.' }; } }
   let labels = null, n = 1, m; const i = t.indexOf('='); if (i >= 0) { labels = /\u0002/.test(t) ? t.slice(i + 1).split('\u0002') : t.slice(i + 1).split(';'); labels = labels.map(x => x.trim()); t = t.slice(0, i); }
   t = t.replace(/[\u0001-\u0003]/g, ' ').replace(/[–—]/g, '-').trim(); const said = t, fill = /^(.*?)\s*(?:\b(\d{1,2})\s*u)?$/i.exec(t); if (fill && FILL.includes(canon(fill[1]))) return { fill: true, u: fill[2] === undefined ? null : Math.min(40, +fill[2]) };
-  for (const w of [t, ...(labels || [])]) { const x = Careful.all(w).find(x => x.never); if (x) return { why: `“${w}”: ${x.say}` }; }      // no bin for these, whatever the bin is called
   const cut = (re, f) => { m = re.exec(t); if (m) { f(m); t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`.trim(); } return !!m; };
   cut(/^(\d{1,2})\s*[*×]\s*(?=\S)/, m => { n = +m[1]; }); let at = null, turn = null, u = null, size = null, mm = null, rooms = null, drive = null, sizes = null, count = null; const N = '(\\d+(?:\\.\\d+)?)';
   cut(/\bat\s+(\d{1,2})\s*x\s*(\d{1,2})\b/i, m => { at = [+m[1] - 1, +m[2] - 1]; }); cut(/\bturned(?:\s+(\d))?\b/i, m => { turn = m[1] === undefined ? 1 : +m[1] % 4; }); cut(/\b(\d{1,2})\s*u\b/i, m => { u = +m[1]; });
@@ -62,7 +61,6 @@ function phrase(t, near) {
     cut(new RegExp(`^${N}(?=\\s)`), m => { count = +m[1]; }); if (count === null || !sizes) { const l = []; while (cut(new RegExp(`(?:^|\\s)${N}\\s*(?:mm\\b)?$`), m => l.unshift(+m[1]))); if (l.length === 1 && count === null && !sizes) count = l[0], sizes = sizes || null; else if (l.length && !sizes) sizes = { list: l }; if (l.length === 1 && count === l[0]) count = { after: l[0] }; }
     is = about(t); if (!is && count === null) { const w = t; if (cut(new RegExp(`\\s${N}\\s`), m => { count = +m[1]; })) { is = about(t); if (!is) { t = w; count = null; } } } if (!is && drive && !canon(t)) is = NAMES.get('sockets');
   }
-  if (!is) { const x = Careful.of(said); if (x) return { why: `“${said}”: ${x.say}` }; }      // before it is read as something that is only written nearly the same
   let read = null; if (!is && near && canon(t)) { const s = near(canon(t), [...NAMES.keys()]); if (s && s.sure) { is = NAMES.get(canon(s.sure)); read = is.w; } }
   if (!is) return null;
   // ---- the answers
@@ -103,7 +101,6 @@ function read(list, dr, style, near, keep) {
     if (!x.size && (q[0] !== 'plain' || x.plain === false)) { if (!m) { told.push(`“${x.said}” is too big for a bin, so it was left out.`); return false; } q[3] = m[0]; q[4] = m[1]; }
     const s = x.at ? Things.inside(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), W, D) && Things.free(Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }), l, W, D) ? Object.assign(q.slice(), { 1: x.at[0], 2: x.at[1] }) : null : null, p = s || (x.exact ? null : Things.spot(q, l, W, D));
     if (x.at && !s && p) told.push(`“${x.said}”: that place is not free, so it stands at ${p[1] + 1}x${p[2] + 1}.`); if (!p) { lost++; const size = `${q[3]} x ${q[4]}`; told.push(`There is no room for ${x.said ? `“${x.said}”` : `a bin`} (${size} squares) in ${W} x ${D}, so it was left out.`); return false; }
-    for (const w of (get(p[6], 'labels') || []).concat(get(p[6], 'front') || [])) if (typeof w === 'string') for (const c of Careful.all(w)) notes.push(`“${w}” on a bin: ${c.say}`);
     l.push(p); const see = Things.look(p, dr, style), w = see.wrong.find(w => w.what === 'high'); if (w) high.push({ ...w, q: p, what: x.said || Things.title(p) }); if (see.wrong.some(w => w.what !== 'high')) told.push(`“${x.said || Things.title(p)}” does not fit in ${p[3]} x ${p[4]} squares.${m ? ` It needs ${p[5] % 2 !== q[5] % 2 ? `${m[1]} x ${m[0]}` : `${m[0]} x ${m[1]}`}.` : ''}`); return true;
   };
   for (const t of list) {

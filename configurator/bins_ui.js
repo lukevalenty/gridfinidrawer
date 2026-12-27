@@ -193,10 +193,10 @@ function shelf(k) {
 function first(m) { if (E.kind !== 'plain') return; const dr = room(E.k); E.w = Math.min(m[0], dr.W); E.d = Math.min(m[1], dr.D); E.hand = true; E.u = 0; E.easy = !only() && !dr.fixed; easy(); }
 function easy() { if (!E.easy) return; const dr = room(E.k); E.u = Math.min(dr.u, Bins.easy(E.P, ...sizeNow())); if (dr.room >= 7 * E.u + Bins.LIP) E.P.rise = 1; else delete E.P.rise; }
 // what is called so comes before what only goes in there too. "M3x16" finds M3
-function look() { const care = Careful.of($('bbfind').value); $('bbcare').hidden = !care; $('bbcare').textContent = care ? care.say : '';      // (nothing below it: what only sounds like it does not help)
-  const w = $('bbfind').value.toLowerCase().replace(/\b(m\d+(?:\.\d)?)\s*[x×]\s*\d+/g, '$1').split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = !!care || !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; c.best = !w.length ? 0 : Math.min(...w.map(x => { const y = x.length > 3 ? x.replace(/e?s$/, '') : x, t = c.name.split(/[^a-z0-9.]+/); return t.some(o => o === x || o.replace(/e?s$/, '') === y) ? 0 : c.name.includes(y) ? 1 : 2; })); }
+function look() {
+  const w = $('bbfind').value.toLowerCase().replace(/\b(m\d+(?:\.\d)?)\s*[x×]\s*\d+/g, '$1').split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; c.best = !w.length ? 0 : Math.min(...w.map(x => { const y = x.length > 3 ? x.replace(/e?s$/, '') : x, t = c.name.split(/[^a-z0-9.]+/); return t.some(o => o === x || o.replace(/e?s$/, '') === y) ? 0 : c.name.includes(y) ? 1 : 2; })); }
   const by = (a, b) => cards.get(a).best - cards.get(b).best || cards.get(a).nth - cards.get(b).nth; for (const q of rows) q[1].append(...[...q[1].children].sort(by)); $('bblist').append(...rows.map((q, i) => [w.length ? Math.min(2, ...[...q[1].children].filter(b => !b.hidden).map(b => cards.get(b).best)) : 0, i, q]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).flatMap(x => x[2]));
-  for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); $('bbnone').hidden = n > 0 || !!care; }
+  for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); $('bbnone').hidden = n > 0; }
 $('bbfind').addEventListener('input', look);
 $('bbback').addEventListener('click', () => { shelf(E ? E.k : which()); $('bbfind').focus({ preventScroll: true }); });
 
@@ -298,9 +298,6 @@ function update(quiet) {
     out.push([`This bin is made for a drawer ${own} units high. This drawer has ${dr.u}: ${mm(dr.room - see.high)} stay open above the bin${lid ? ', and small things can jump over the walls when the cabinet is carried' : ''}.${u ? after > 3 ? ` The lowest one that works here has ${u}, then ${mm(after)} stay open.` : u < 4 ? ` A low drawer of ${u} fits (experimental).` : '' : ' Something else in this drawer, or the cabinet, needs this height.'}`,
       u && 'Make the drawer lower', () => { const l2 = G.drawers().slice(); l2[E.k] = Drawers.resize(l2[E.k], heightOf(u)); G.setMany(G.settingsFor(l2)); update(); }, true, E.kind === 'plain' && lid && dr.room >= 7 * dr.u + Bins.LIP && ['Make the walls higher', () => { E.easy = false; E.u = dr.u; E.P.rise = 1; update(); }]]);
   }
-  // things that prick, or are dangerous to swallow (careful.js), in any words on the bin. Coin batteries get no bin
-  const care = new Map(); (function all(v) { if (typeof v === 'string') for (const c of Careful.all(BinsDraw.said(v))) care.set(c.id, c); else if (Array.isArray(v)) v.forEach(all); })(Object.values(E.P));
-  out.unshift(...[...care.values()].map(c => [c.say])); $('bbput').disabled = [...care.values()].some(c => c.never);
   // how much goes in, and what can get from one place into the next
   if (['plain', 'parts'].includes(E.kind)) {
     const many = Bins.holds(E.P, see.plan), n = see.plan[1].filter(c => c[0] === 'tub' || c[0] === 'shell').length, open = Math.max(0, dr.room - see.high), gap = (V('cover_gap') || 1) + open; const beads = E.kind === 'parts' && /beads? /.test(many), tip = E.kind !== 'parts' ? '' : beads ? ' For tiny beads, many colors, or to take them along, a bead box with lids is better.' : n > 1 ? ' Bowls are for things that you fish out one by one. For bigger ones, an empty bin with compartments does it with a third less plastic.' : '';

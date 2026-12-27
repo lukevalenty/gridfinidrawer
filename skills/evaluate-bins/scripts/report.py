@@ -10,12 +10,12 @@ def run(F):
     score = sum(W[k][0] * L[k][0] / 4 for k in W); over = {o['gate']: o['why'] for o in j.get('overrules', [])}; unknown = [g for g in over if g not in c['gates']]
     if unknown: raise SystemExit('%s: there is no gate %s' % (F, unknown))
     fails = {g: v for g, v in c['gates'].items() if v and g not in over}
-    if j.get('danger'): fails['nothing dangerous'] = [j['danger']]
+    if j.get('danger'): fails['hands stay off edges'] = [j['danger']]
     verdict = 'NOT READY: ' + ', '.join(fails) if fails else 'ready for a test print' if score >= 80 else 'improve first' if score >= 65 else 'look for another concept'
     P = c['print']; o = ['# %s' % c['name'], '', '**%d of 100. %s.** %s' % (round(score), verdict[0].upper() + verdict[1:], 'Judged by its designer: have somebody else look at it.' if j.get('evaluator') != 'independent' else 'Judged independently of its designer.'), '',
         'Computed and looked at, **not printed**: experimental until somebody has used it.', '', 'Use: %s' % j.get('use', '?'), '', '%d x %d squares, %s high, %s with the things in (a drawer of %d units). About %s g, %s h (rough).' % (*c['squares'], c['bin_high'], c['high_with_things'], c['drawer_units'], P['plastic_g'], P['hours']), '', '## Findings, the worst for the user first', '']
     for n, f in enumerate(sorted(j['findings'], key=lambda f: f['rank']), 1): o += ['%d. **%s** (rank %d; %s)  ' % (n, f['what'], f['rank'], f['who']), '   Evidence: %s.  ' % f['evidence'], '   Direction: %s.' % f['cure']]
-    o += ['', 'Good, keep it: %s.' % j.get('good', '-'), '', '## Gates', ''] + ['- %s: %s' % (g, '**failed**: ' + '; '.join(fails[g]) if g in fails else 'passed by judgement, against the computation: ' + over[g] if g in over and c['gates'].get(g) else 'not computed: ' + c['not_judged'][g] if g in c.get('not_judged', {}) else 'ok') for g in list(c['gates']) + ['nothing dangerous']]
+    o += ['', 'Good, keep it: %s.' % j.get('good', '-'), '', '## Gates', ''] + ['- %s: %s' % (g, '**failed**: ' + '; '.join(fails[g]) if g in fails else 'passed by judgement, against the computation: ' + over[g] if g in over and c['gates'].get(g) else 'not computed: ' + c['not_judged'][g] if g in c.get('not_judged', {}) else 'ok') for g in list(c['gates']) + ['hands stay off edges']]
     o += ['', '## Levels', '', '| | Weight | Level | Evidence |', '|---|---|---|---|'] + ['| %s | %d | %d | %s |' % (W[k][1], W[k][0], L[k][0], L[k][1]) for k in W]
     o += ['', '## Not checked', ''] + ['- ' + n for n in j.get('not_checked', []) or ['nothing named: that is hardly true']] + ['', '## Ask the person who prints it', ''] + ['- ' + a for a in j.get('ask', [])] + ['- and the form in references/print-test.md', '']
     open(os.path.join(F, 'report.md'), 'w').write('\n'.join(o)); print('%-40s %3d  %s' % (c['name'], round(score), verdict)); return score, fails

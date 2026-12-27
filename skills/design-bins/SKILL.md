@@ -20,7 +20,7 @@ These are not for trade-offs. A concept that breaks one is dropped.
 - **Every fit works across the printer's error**: each surface may come out 0.10 to 0.15 fatter or thinner, corners up to 0.7 round, the first layer spread by 0.2.
 - **Nothing sharp to a finger.** 1 mm round or more where fingers go in; at least a broken edge everywhere else. Calm, rounded shapes; no slivers, no filigree.
 - **No wasted space or plastic.** Low walls are fine where they are enough.
-- **Children use these.** What can hurt or be swallowed is part of the requirements, never a footnote.
+- **What people put in is their business.** No refusals, no warnings, no advice about it. Design the best place for the thing.
 - **One to three questions**, in plain words. All else is a good default; the finer settings stay reachable under "More".
 - **Works loose in any Gridfinity drawer and grown into a drawer's floor.** So nothing may depend on the foot, on the underside, or on lifting the bin out.
 - **Labels**: raised, engraved, in a second color, or the project's click-in label (its fit is frozen; use the library's).

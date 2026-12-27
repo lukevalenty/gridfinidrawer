@@ -37,12 +37,11 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Only a bowl that is its own bin pours back without its neighbours: lowered corners only there. They leave 5 open under the drawer above, so they are a choice: the ready single bowl has a level rim, which pours over a corner too.
 - 18.4 high for a drawer of 2 units, 25.4 high for one of 3 (24.5 cm3). In a covered cabinet the drawer above is the lid, with 1 mm open: things thicker than that stay in. Washers up to M5 (0.3 to 1.0 thick) can slip over when the cabinet lies on its side; from M6 (1.6) on they cannot, nor can any nut or bead over 1.
 - Light or contrasting plastic: small parts are seen by contrast.
-- What is dangerous is in one list for the whole project, `configurator/careful.js`: coin batteries get no bin of any kind.
-- Never pins, push pins, or needles: a bowl asks for a sweep of the finger, and a lying point is right in its way. A pincushion or a closed box is better.
+- Pins and needles are better in lanes or behind a steep front than in a bowl, where a finger sweeps.
 - Be fair: straight compartments of the same room take about a third less plastic, and a bead box with lids is better for tiny beads, many colors, or to take along. The page says so.
 - Measure in real packs: 100 shirt buttons or 100 paper clips take about 55 ml, 12 binder clips of 19 mm 50; one square 25.4 high holds 22 to 2 under the rim, a bowl three squares wide 56 (C, pack sizes estimated). The page says what goes in.
 - Start with words that fit the contents, to be changed; an empty ledge is a choice.
-- Not for: chips sensitive to static, coin cells or magnets near children.
+- Not for: chips sensitive to static.
 
 *Mistakes*: a flat middle; terraces of the layers on slopes under 20 degrees; walls between the bowls so wide that a third of the bin is solid*; promising that a bin with four full bowls can be poured.
 
@@ -159,7 +158,7 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Slot play: thickness + 1 to 2 for boxes, + 20 % for soft packs. Bank cards with 16 of side play lie crooked*: width + 2.
 - Front lower than the back (half), round thumb cut 20 to 24.
 - 64 mm cards need 45 of pocket when they are carried.
-- **Button cells are not a normal set.** Swallowed, they burn a child's throat within two hours (S11). An open rack where a child can take one with two fingers should not be offered*. If at all: in their blister packs, in a closed box that needs two hands, with a plain warning and "high up and locked" beside the button.
+- Button cells: a slot of 1.2 over their thickness, standing, with the number in front.
 - Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
 
 ### rolls
