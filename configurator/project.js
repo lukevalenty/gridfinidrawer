@@ -35,7 +35,7 @@ function sync() {
 let shrunk = [];
 // a cabinet as this printer can make it, by the page's own rules (rules.js), and how many things changed
 function fitted(st, bed) { try { const s = S.bare(G.design.read(st, bed)), n = [...new Set(Rules.fit(G.design, G.params, s).map(c => c.t))]; return n.length ? [{ ...s, bed }, n] : [st, 0]; } catch (_) { return [st, 0]; } }
-const were = (ids, how) => `${ids.length > 3 ? `${ids.length} cabinets` : ids.map(call).join(' and ')} ${ids.length > 1 ? 'were' : 'was'} changed to fit your printer${how && how.length < 3 ? ': ' + how.join(', ') : ''}.`;
+const were = (ids, how) => `${ids.length > 3 ? `${ids.length} cabinets` : ids.map(call).join(' and ')} ${ids.length > 1 ? 'were' : 'was'} changed ${G.state.chosen ? 'to fit your printer' : 'so that ' + (ids.length > 1 ? 'they' : 'it') + ' can be printed'}${how && how.length < 3 ? ': ' + how.join(', ') : ''}.`;
 function tellShrunk() { const l = shrunk; shrunk = []; if (!l.length) return; const before = copy(P); for (const [id, st] of l) { const i = item(id, before); if (i) i.state = st; } setTimeout(() => { G.also({ id: 'project', before: { p: before } }); UI.tell(were(l.map(x => x[0]).filter(id => item(id)), [...new Set(l.flatMap(x => x[2]))]), true); }); }
 const say = (what) => { if (what === 'swap' && window.UI) UI.aim(undefined, true); for (const f of heard) f(what); };      // (another cabinet: no drawer of the one before stays picked)
 
