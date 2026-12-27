@@ -20,7 +20,9 @@ function cut(q) {
   if (k === 'stand') return round('hole', q[1], q[2], q[3] + 0.4, 0);
   if (k === 'hold') return round('hole', q[1], q[2], q[3] + 0.4, 0);
   if (k === 'lie') return rect('hole', q[1] - q[4] / 2 - 0.2, q[2], q[1] + q[4] / 2 + 0.2, q[2] + q[5] + 0.6, 0.5) + rect('hole', q[1] - q[6] / 2 - 0.2, q[2] - q[7] - 0.6, q[1] + q[6] / 2 + 0.2, q[2], 0.5);
-  if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
+  if (k === 'hole' || k === 'cup') return round('hole', q[1], q[2], q[3], q[5]);
+  if (k === 'cradle') return rect('hole', ...q[1], 3) + q[2].map(([y, t]) => rect('comb', q[1][0], y - t / 2, q[1][2], y + t / 2)).join('');
+  if (k === 'bars') return q[3].map(([a, b]) => rect('comb', a, q[2], b, q[1][3], 5)).join('');
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
   if (k === 'band' || k === 'poly') return poly('hole', q[1]);
@@ -28,14 +30,16 @@ function cut(q) {
   return '';
 }
 const late = c => c[0] === 'lie' || c[0] === 'stand' || c[0] === 'hold';      // cut into the ledges
-const add = q => q[0] === 'side' ? rect('comb', q[3] - q[4], q[1], q[3], q[2]) : q[0] === 'block' ? rect('comb', q[1] + 0.6, q[2], q[3], q[4] - 0.6) : q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
+const turned = (x, y, a, svg) => a ? `<g transform="rotate(${n1(-a)} ${n1(x)} ${n1(-y)})">${svg}</g>` : svg;      // (to the left, about a point of the bin)
+const sheath = ([, x, y, a, , b, e, w, h]) => turned(x, y, a, rect('comb', x - h / 2 - 1.2, y + b - 25, x + h / 2 + 1.2, y + b + 2, 1) + rect('comb', x - w / 2 - 1.2, y + b, x + w / 2 + 1.2, y + e + 1.2, 2));
+const add = q => q[0] === 'sheath' ? sheath(q) : q[0] === 'seat' ? turned(q[1], q[2], q[3], rect('comb', q[1] - q[5] / 2 - 1.8, q[2] - 2, q[1] + q[5] / 2 + 1.8, q[2] + 13, 1)) : q[0] === 'flag' ? turned(q[1], q[2], q[3], rect('comb', q[1] + q[4] - Math.max(q[6], 0), q[2] + q[5], q[1] + q[4] - Math.min(q[6], 0), q[2] + q[5] + q[7], 2)) : q[0] === 'bar' ? rect('comb', q[1], q[3] - q[4], q[2], q[3] + q[4], 1) : q[0] === 'side' ? rect('comb', q[3] - q[4], q[1], q[3], q[2]) : q[0] === 'block' ? rect('comb', q[1] + 0.6, q[2], q[3], q[4] - 0.6) : q[0] === 'post' ? round('comb', q[1], q[2], q[3], 0) : q[0] === 'fin' ? (q[1] === 'x' ? rect('comb', q[2], q[4] - q[5] / 2, q[3], q[4] + q[5] / 2, 0.5) : rect('comb', q[4] - q[5] / 2, q[2], q[4] + q[5] / 2, q[3], 0.5)) : q[0] === 'ring' ? `<circle class="comb" cx="${n1(q[1])}" cy="${n1(-q[2])}" r="${n1(q[3] / 2 + q[4])}"/>` : q[0] === 'comb' ? poly('comb', [[q[1], q[3] - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) - q[4] / 2], [q[2], q[3] + q[5] * (q[2] - q[1]) + q[4] / 2], [q[1], q[3] + q[4] / 2]]) : rect('comb', q[1], Math.min(q[3], q[3] + q[4] * q[5]), q[2], Math.max(q[3], q[3] + q[4] * q[5]));
 function thing(q) {
   const k = q[0];
   if (k === 'box') return rect('thing', ...q[1], 1.5);
   if (k === 'cyl') return round('thing', q[1], q[2], q[4], q[6]) + (q[7] ? round('hole', q[1], q[2], q[7], 0) : '');
   if (k === 'ycyl') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], Math.min(q[5] / 3, 3));
   if (k === 'xcyl') return rect('thing', q[1], q[3] - q[5] / 2, q[2], q[3] + q[5] / 2, Math.min(q[5] / 3, 3));
-  if (k === 'tilt') return rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1.5);
+  if (k === 'tilt') return turned(q[1], q[2], q[9], rect('thing', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1.5));
   return '';
 }
 const said = t => String(t).replace(/^[a-z]+\|/, '');
