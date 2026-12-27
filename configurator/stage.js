@@ -185,7 +185,7 @@ function show(s, how = {}) {
   if (again) { wants = { ...how }; G.request(); }      /* (the camera goes there as soon as the picture shows it: shown, still) */ else look(how); G.draw();
 }
 // the button in the picture: the drawer one looks at, else the one of the cabinet
-function press() { if (drawerOn()) { shut = !shut; wants = shut ? null : {}; button(); G.request(); } else G.setMany({ drawer_open: opened() ? 0 : BinsUI.far() }); }
+function press() { if (drawerOn()) { shut = !shut; wants = shut ? null : {}; button(); G.request(); } else { const o = opened(); if (on && !o) wants = {}; G.setMany({ drawer_open: o ? 0 : BinsUI.far() }); } }
 function turn(v) {
   on = v; if (v) { G.hooks.view = forPicture; G.hooks.place = () => light(true); G.hooks.frame = front => { if (!busy) look({ reset: true, front }); return true; }; G.hooks.paint = paint; camera.layers.enable(3); spot = spots(); refresh(); look({ now: true, reset: true }); }
   else { for (const k of ['view', 'place', 'frame', 'paint']) delete G.hooks[k]; offer2(); for (const id of [...made.keys()]) drop(id); Render.hold(new Set()); model.position.set(0, 0, 0); model.visible = !V3.guest; for (const m of V3.meshes) { m.layers.disable(1); m.layers.disable(2); } if (V3.own) V3.place(V3.own); }
