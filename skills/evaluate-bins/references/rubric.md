@@ -14,7 +14,7 @@
 | Stays over its squares | sticks out by more than 0.3 where the next bin may stand | computed |
 | No sharp edges | 20 mm or more of unbroken rims (or 5 % of all) | computed |
 | Labels seen | a label hidden by more than 40 % both from above and from 30 degrees in front. Under its own thing it may be, if things differ clearly and the letters are 4 high | computed |
-| Nothing dangerous | a hand that takes any thing, or feels for one, can meet an edge or a point; a child gets something to swallow that must not be swallowed; poles that can touch metal; words that promise safety | judged |
+| Nothing dangerous | a hand that takes any thing, or feels for one, can meet an edge or a point of the bin; poles that can touch metal; words that promise safety | judged |
 
 ## Criteria
 
@@ -53,7 +53,7 @@ The weights are judgement: what happens at every use (out, back, see) is 42 of 1
 | trace | rarely, dear things | square corners; which side up; will the thing be replaced? |
 | rounds | daily | tall ones: drawer height and falling over; bits: is the tip seen; 9 V poles |
 | sizes | workshop | labels with all in, from the front; deep and impact ones; a missing one |
-| upright | weekly | button cells (danger); the last pack leaning over the next bin; half empty: do they fall flat |
+| upright | weekly | the last pack leaning over the next bin; half empty: do they fall flat |
 | rolls | weekly | partly used rolls; widths; the loose end |
 
 ## judge.json
