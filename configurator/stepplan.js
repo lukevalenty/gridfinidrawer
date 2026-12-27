@@ -1,45 +1,29 @@
 // "One drawer at a time": the print plan for people who print now and then. First the bins of one drawer, then that drawer, then the cabinet, then the other drawers: every step is of use at once,
 // and has one print file and a few instructions of its own.
 // Which parts belong to a step, and the plan of each: steps.js. The printers, spools and the arrangement come from printplan.js (PrintPlan.kit).
-// What is printed is kept in this browser with the design it was printed for (gfd-steps-v1), part by part with a description of its shape. So when the design changes, the page can say which
-// printed parts are still right. None of this goes into a design or a link.
+// What is printed is in the one record for every plan (printed.js), part by part with a description of its shape. So when the design changes, the page can say which printed parts are still right.
 (function (root) {
 'use strict';
-const G = root.gfd, K = root.PrintPlan.kit, STORE = 'gfd-steps-v1', MOST = 30, EVERYTHING = 36;      // jobs that are kept; plates Bambu Studio takes in one file
+const G = root.gfd, K = root.PrintPlan.kit, STORE = 'gfd-steps-v1', EVERYTHING = 36, R = root.Printed;      // plates Bambu Studio takes in one file
 const PV = root.PlanView, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, J1 = JSON.stringify, sleep = ms => new Promise(r => setTimeout(r, ms));
 const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`, dot = c => `<i class="pv-dot" style="--c:${esc(Filaments.get(c).hex)}"></i>`;
 const span = m => PV.span(m < 90 ? m : Math.round(m / 30) * 30), kilos = g => PV.kilos(g), upper = s => s[0].toUpperCase() + s.slice(1), nb = s => s.replace(/ (h|min|g|kg)\b/g, '\u00a0$1');
 
-// ---------------------------------------------------------------- what is kept: { pace, jobs: [{ id, sign, state, order, skip, done: [{ key, title, at, parts: [{ part, name, form, body, qty, id }] }], ok }] }
-let kept = { v: 1, pace: 0, jobs: [] };
-try { const o = JSON.parse(localStorage.getItem(STORE) || 'null'); if (o && o.v === 1 && Array.isArray(o.jobs)) kept = { v: 1, pace: [2, 1, 0.3].includes(o.pace) ? o.pace : 0, jobs: o.jobs.filter(j => j && typeof j.id === 'string' && Array.isArray(j.done)).map(j => ({ sign: '', order: [], skip: [], ...j })) }; } catch (_) { /* a new start */ }
-function keep() {
-  if (job && !kept.jobs.includes(job) && (job.done.length || job.order.length || job.skip.length)) kept.jobs.unshift(job);
-  if (kept.jobs.length > MOST) { const old = kept.jobs.filter(j => j !== job).sort((a, b) => (a.done.length > 0) - (b.done.length > 0) || (a.at || 0) - (b.at || 0))[0]; kept.jobs = kept.jobs.filter(j => j !== old); }
-  if (job) job.at = Date.now(); saved = G.store(STORE, J1(kept));
-}
-let job = null, other = false, stay = false, saved = true;
-const fresh = id => ({ id, sign: '', order: [], skip: [], done: [] }), newId = () => 'j' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-// the design on the page, as far as it is printed
-const signNow = () => K.hash(J1([G.params.filter(p => Labels.of(p).group !== 'view').map(p => G.value(p.name)), G.state.paint, G.state.join]));
-// Which job does the design on the page belong to? Changing a design does not make another cabinet of it: what is printed for it stays with it. Opening another design does
-function follow() {
-  if (K.J) { const id = 'set:' + (K.J.job.id === undefined ? K.J.job.name : K.J.job.id); if (!job || job.id !== id) job = kept.jobs.find(j => j.id === id) || fresh(id); return; }
-  const s = signNow(); if (job && job.sign === s) return;
-  const mine = kept.jobs.find(j => j.sign === s && !j.id.startsWith('set:'));
-  if (mine) job = mine;
-  else if (job && !job.id.startsWith('set:') && !other && !G.state.preset && (job.done.length || job.order.length || job.skip.length)) { job.sign = s; keep(); }
-  else { job = fresh(newId()); job.sign = s; }
-  other = false;
-}
-{ const open = G.open; G.open = (...a) => { other = !stay; const r = open(...a); follow(); return r; }; }
-const changed = G.on.changed; G.on.changed = () => { changed(); if (!K.J && job) follow(); };
+// ---------------------------------------------------------------- what is kept: how often this person prints. All else is in the record of the project: { order, skip, ok, no, state } are this page's own there
+// (the jobs in gfd-steps-v1 are from before there was that record. They stay for a while: nothing reads them once it is there)
+let kept = { v: 1, pace: 0, jobs: [] }, job = null;
+try { const o = JSON.parse(localStorage.getItem(STORE) || 'null'); if (o && o.v === 1) kept = { ...o, pace: [2, 1, 0.3].includes(o.pace) ? o.pace : 0 }; } catch (_) { /* a new start */ }
+const keep = () => R.keep(), follow = () => { job = R.now; };
+// the steps that are printed: [{ key, title, parts }]
+function done(r = job) { const m = new Map(); for (const x of r.plates) if (x.step && ['printed', 'failed'].includes(x.state)) { const parts = x.parts.map(p => ({ ...p, qty: R.goodOf(p) })).filter(p => p.qty), d = m.get(x.step); if (!parts.length) continue; if (d) d.parts.push(...parts); else m.set(x.step, { key: x.step, title: x.title, parts }); } return [...m.values()]; }
+R.on(() => { if (on && !quiet && R.now === job && S && S.made) plan(); else if (on && !quiet && R.now !== job) show(); });
+let quiet = false; const write = f => { quiet = true; try { return f(); } finally { quiet = false; } };
 
 // ---------------------------------------------------------------- the cabinets of this job, and their parts
 // a cabinet: { id, name, n: how many, st: its whole state, v: every setting, bed }
 function cabinets() {
-  if (K.J) return K.J.job.items.map((i, x, all) => { const bed = K.bedFor(i.state), st = { ...i.state, bed, join: false }, twins = all.filter(o => o.name === i.name); return { id: i.id, name: twins.length > 1 ? `${i.name} (${twins.indexOf(i) + 1})` : i.name, n: i.qty, st, v: K.valuesOf(st, {}), bed, join: false }; });
-  const st = JSON.parse(J1(G.state)); return [{ id: 'c', name: '', n: K.cabinets(), st, v: { ...G.paramValues() }, bed: st.bed, join: !!G.joined() }];
+  if (K.J) return K.J.job.items.map((i, x, all) => { const bed = K.bedFor(i.state), st = { ...i.state, bed, join: false }, twins = all.filter(o => o.name === i.name); return { id: i.id, ids: i.cabs, name: twins.length > 1 ? `${i.name} (${twins.indexOf(i) + 1})` : i.name, n: i.qty, st, v: K.valuesOf(st, {}), bed, join: false }; });
+  const st = JSON.parse(J1(G.state)); return [{ id: root.Project.now.active, name: '', n: K.cabinets(), st, v: { ...G.paramValues() }, bed: st.bed, join: !!G.joined() }];
 }
 // every step of the job: { key, cab, kind, k, c: its cabinet, copy, parts: entries of partsPlan }
 function allSteps() {
@@ -49,7 +33,7 @@ function allSteps() {
   if (C.some(c => c.base1)) C.sort((a, b) => !!b.base1 - !!a.base1);
   for (const c of C) {
     const S = Steps.cabinet(c.v, { joiningKeys: c.join, paint: c.st.paint, bed: c.bed });
-    for (let copy = 1; copy <= c.n; copy++) { no++; for (const s of S) { const x = { ...s, key: `${c.id}#${copy}/${s.key}`, cab: no, c, copy }; if (s.kind === 'frame' && c.base1 && copy <= c.base1.n) { x.parts = [...x.parts, ...c.base1.parts]; x.floor = c.base1.over; } if (s.kind === 'keys' && C.reduce((a, o) => a + o.n, 0) > 1) keys.push(...s.parts.map(e => ({ ...e, c }))); else out.push(x); } }
+    for (let copy = 1; copy <= c.n; copy++) { no++; for (const s of S) { const place = c.ids ? `${c.ids[copy - 1]}#1` : `${c.id}#${copy}`, x = { ...s, key: `${place}/${s.key}`, place, cab: no, c, copy }; if (s.kind === 'frame' && c.base1 && copy <= c.base1.n) { x.parts = [...x.parts, ...c.base1.parts]; x.floor = c.base1.over; } if (s.kind === 'keys' && C.reduce((a, o) => a + o.n, 0) > 1) keys.push(...s.parts.map(e => ({ ...e, c }))); else out.push(x); } }
   }
   // (the keys that join cabinets: Steps.place)
   if (K.J) for (const x of K.J.job.extras) if (!x.over) keys.push({ part: x.part, drawer: 0, qty: x.qty, name: K.NAMES[x.part] || x.part, over: { sbs_enable: true }, c: C.find(c => c.id === x.id) || C[0] });
@@ -82,28 +66,29 @@ async function make(raw, say, stopped) {
   }
 }
 // (ids as in the plan for an arrangement, printplan.js: what was printed by that plan is known here too)
-function part(c, e) {
+function part(c, e, place = '') {
   const b = bits.get(keyOf(c, e)), fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(c.st.paint, o.k, o.what, c.bed); };
   const x = { name: e.name, w: b.w, d: b.d, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...K.markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
   const id = K.partId(e) + '-' + K.hash(J1([e.part, e.name, e.settings, x.body, x.subs, ...(e.part === 'cabinet_back' ? [J1(G.onBack(c.st) || '')] : [])]) + b.form.slice(0, 5).map(v => Math.round(v)).join()) + (e.over && e.over.only_drawer !== undefined ? '-' + K.hash(J1(b.form)) : '');
-  return { id, ...x, qty: e.qty, feat: b.feat, tri: b.tri, part: e.part, form: b.form, from: { c, e } };
+  K.know(id, b.form);
+  return { id, ...x, qty: e.qty, feat: b.feat, tri: b.tri, part: e.part, form: b.form, from: { c, e }, colors: [x.body, ...x.subs.map(s => s.fil)], cab: place, ...(e.at ? { at: e.at, covers: K.covers(e.part, c.v, Object.keys(e.at).map(Number)) } : {}) };
 }
 
 // ---------------------------------------------------------------- the plan
 // S: { all: every step, steps: in order, left: skipped, open: with what is still to print, plan: Steps.search result, spare: printed parts nothing needs }
 let S = null, turn = 0, on = false, state = '', part01 = 0, others = {}, error = '', noPlan = [], open = {}, said = {}, sure = '', offer = null;
 const pace = () => kept.pace, planner = p => ({ id: p.id, name: p.name, qty: p.qty, w: p.w, d: p.d, body: p.body, subs: p.subs, feetIn: p.feetIn, feat: p.feat, tri: p.tri });
-const same = (a, b) => a.part === b.part && (a.form ? K.alike(a.form, b.form) : a.id === b.id || (/^(labels|handles)/.test(a.part) && a.any));
 const entries = raw => [...raw.flatMap(s => [...s.parts, ...(s.slide || [])].map(e => ({ c: e.c || s.c, e }))), ...(raw.keys ? raw.keys.parts.map(e => ({ c: e.c, e })) : [])];
 function sort() {                                    // what is printed, and what is not
-  const a = Steps.arrange(S.raw, job), P = Steps.place(a.steps, a.left, S.raw.keys), pool = job.done.flatMap(d => d.parts.map(p => ({ ...p, key: p.key || d.key })));
-  S.order = P.steps; S.left = P.left; S.all = [...P.steps, ...P.left]; if (!S.made) { S.open = S.order.filter(s => !job.done.some(d => d.key === s.key)); return; }
-  // (parts another plan for this arrangement has printed: only their ids are known)
-  if (K.J) for (const [id, qty] of Object.entries(K.J.mem.made || {})) pool.push({ id, part: id.replace(/-[^-]*$/, '').replace(/(_\d+)+$/, ''), qty, key: '', any: true, old: true });
-  const l = Steps.less(S.all.map(s => ({ ...s, parts: s.full })), pool, same), byKey = new Map(l.steps.map(s => [s.key, s]));
-  S.spare = l.spare.filter(p => !p.old); S.order = S.order.map(s => byKey.get(s.key)); S.left = S.left.map(s => byKey.get(s.key)).filter(s => s.parts.length);
-  S.open = S.order.filter(s => s.parts.length); S.tint = pool.filter(p => p.body && !S.spare.some(q => q.id === p.id) && S.all.some(s => s.full.some(e => same(p, e))) && !S.all.some(s => s.full.some(e => same(p, e) && e.body === p.body)));
+  const a = Steps.arrange(S.raw, job), P = Steps.place(a.steps, a.left, S.raw.keys);
+  S.order = P.steps; S.left = P.left; S.all = [...P.steps, ...P.left]; if (!S.made) { S.open = S.order.filter(s => !done().some(d => d.key === s.key)); return; }
+  S.check = R.check(needs()); const all = new Map(S.check.rows.map(r => [r.need, 0])); for (const r of S.check.rows) all.set(r.need, all.get(r.need) + r.left);
+  const rest = s => { const parts = s.full.map(e => ({ ...e, qty: all.get(e) })).filter(e => e.qty); return { ...s, had: s.full.reduce((a, e) => a + e.qty, 0) - parts.reduce((a, e) => a + e.qty, 0), parts }; };
+  S.spare = S.check.spare; S.order = S.order.map(rest); S.left = S.left.map(rest).filter(s => s.parts.length);
+  S.open = S.order.filter(s => s.parts.length); S.tint = S.check.needs.filter(n => n.recolored).map(n => ({ id: n.id, name: n.name, qty: n.recolored }));
 }
+// every part of the design as it is now, for Printed.check
+const needs = () => S ? S.all.flatMap(s => s.full) : [];
 async function show() {
   on = true; follow(); const mine = ++turn, all = allSteps(), was = S; error = ''; others = {}; offer = null; noPlan = [];
   const stop = () => mine !== turn || !on;
@@ -112,15 +97,15 @@ async function show() {
   try {
     if (entries(all).some(({ c, e }) => !bits.has(keyOf(c, e)))) { making = true; try { await make(all, (i, n) => { part01 = i / n; if (!stop()) { status(); K.tell('making', 'Making the parts to see how long they take', part01); } }, stop); } finally { making = false; } }
     if (stop()) return;
-    for (const s of all) { s.full = s.parts.map(e => part(s.c, e)); if (s.slide) s.slideFull = s.slide.map(e => part(s.c, e)); } if (all.keys) all.keys.full = all.keys.parts.map(e => part(e.c, e)); S.made = true; sort();
+    for (const s of all) { s.full = s.parts.map(e => part(s.c, e, s.place)); if (s.slide) s.slideFull = s.slide.map(e => part(s.c, e, s.place)); } if (all.keys) all.keys.full = all.keys.parts.map(e => part(e.c, e)); S.made = true; sort();
   } catch (e) { if (stop() || e.message === 'cancelled') return; root.console.error(e); state = ''; error = 'These parts cannot be made here with these settings.'; draw(); K.tell('error', error); return; }
   K.side(); look(); plan();
 }
 let making = false;
 // parts printed for another design that would be right here too
 function look() {
-  if (K.J || job.done.length) return; const L = S.all.flatMap(s => s.full);
-  offer = kept.jobs.filter(j => j !== job && j.done.length && !(job.no || []).includes(j.id)).map(j => ({ j, n: j.done.reduce((a, d) => a + d.parts.filter(p => L.some(e => same(p, e))).reduce((b, p) => b + p.qty, 0), 0), of: j.done.reduce((a, d) => a + d.parts.reduce((b, p) => b + p.qty, 0), 0) })).filter(o => o.n * 2 >= o.of).sort((a, b) => b.n - a.n)[0] || null;
+  if (K.J || job.plates.length) return; const n = needs(), of = r => r.plates.flatMap(x => x.parts).reduce((a, p) => a + R.goodOf(p), 0);
+  offer = R.all.filter(j => j !== job && j.plates.length && !(job.no || []).includes(j.id)).map(j => { const all = of(j); return { j, n: all - R.core.check(j.plates, n, K.alike).spare.reduce((a, p) => a + p.qty, 0), of: all }; }).filter(o => o.of && o.n * 2 >= o.of).sort((a, b) => b.n - a.n)[0] || null;
 }
 const base = parts => { const i = K.input(parts); return { ...i, fixed: [], without: [], added: {}, awake: null, start: 0 }; };
 function plan() {
@@ -148,18 +133,15 @@ function compare(mine, open, B) {
 const gramsOf = r => r.printers.reduce((a, p) => a + Object.values(p.grams).reduce((b, g) => b + g, 0), 0), sum = o => Object.values(o).reduce((a, g) => a + g, 0);
 // a step is printed: its parts, and those of the next one that were on its plates
 function printed(key, yes) {
-  if (!yes) { job.done = job.done.filter(d => d.key !== key); }
+  if (!yes) write(() => R.take(job.plates.filter(x => x.step === key).map(x => x.id)));
   else {
     // (printed before others that were to come first: then it is the first)
     if (S.open[0].key !== key) { const l = [...S.order, ...S.left].map(x => x.key).filter(k => k !== key); l.splice(l.indexOf(S.open[0].key), 0, key); job.order = l; }
-    const s = S.open.find(s => s.key === key), g = S.by.get(key), all = S.all.flatMap(x => x.full.map(p => ({ p, key: x.key })));
-    const parts = g.input.parts.map(q => { const p = (s.parts.find(e => e.id === q.id) || all.find(x => x.p.id === q.id).p); return { id: p.id, part: p.part, name: p.name, form: p.form, body: p.body, qty: q.qty }; });
-    // what is of the next step belongs to that one
-    const i = S.open.indexOf(s), nx = S.open[i + 1], out = []; for (const p of parts) { const own = s.parts.filter(e => e.id === p.id).reduce((a, e) => a + e.qty, 0), here = Math.min(p.qty, own); if (here) out.push({ ...p, qty: here }); if (p.qty > here) out.push({ ...p, qty: p.qty - here, key: nx ? nx.key : key }); }
-    const had = job.done.find(d => d.key === key); if (had) { had.parts.push(...out); had.at = Date.now(); } else job.done.push({ key, title: s.title, at: Date.now(), parts: out });
+    const s = S.open.find(s => s.key === key), g = S.by.get(key), i = S.open.indexOf(s), own = [s, ...S.open.slice(i + 1), ...S.open.slice(0, i), ...S.left], rows = own.flatMap(x => S.check.rows.filter(r => x.full.includes(r.need)).map(r => ({ ...r })));
     if (!K.J) job.state = JSON.parse(J1({ ...G.state }));
+    write(() => R.put(g.res.printers.flatMap(p => p.plates.map(x => ({ key: x.key, step: key, title: s.title, printer: p.id, state: 'printed', ended: Date.now(), minutes: x.minutes, parts: R.share(x.parts, rows) })))));
   }
-  keep(); plan();
+  plan();
 }
 
 // ---------------------------------------------------------------- words
@@ -230,7 +212,7 @@ function draw() {
   let h = notes();
   if (error) h += `<p class="notice">${esc(error)}</p>`;
   else if (!s) h += `<section class="sp-next"><h2 tabindex="-1">Everything is printed</h2><p>${S.left.length ? 'Some steps are left out. You find them below.' : 'Enjoy your cabinet.'}</p></section>`;
-  else h += `<section class="sp-next" data-key="${esc(s.key)}"><p class="sp-kick">${job.done.length ? 'Next' : 'Start here'}: step ${no(s)} of ${total}${s.of && s.kind !== 'frame' ? `, ${esc(s.of)}` : ''}</p><h2 tabindex="-1">${esc(s.title)}</h2>
+  else h += `<section class="sp-next" data-key="${esc(s.key)}"><p class="sp-kick">${done().length ? 'Next' : 'Start here'}: step ${no(s)} of ${total}${s.of && s.kind !== 'frame' ? `, ${esc(s.of)}` : ''}</p><h2 tabindex="-1">${esc(s.title)}</h2>
     ${g ? `<p class="sp-facts">${facts(g)}.${date(s)}</p><p class="pv-fils">${fils(g)}</p>` : ''}${doing() ? `<div class="sp-busy" role="status"><span>${doing()}</span><progress max="1" value="${part01}"></progress></div>` : ''}
     <p class="sp-then">${esc(after(s, 0))}</p>${g ? runsLow(s.key) : ''}
     ${buttons(s, g, true)}<details data-open="next"${open.next ? ' open' : ''}><summary>What is on ${g && g.plates === 1 ? 'the plate' : 'the plates'}</summary>${platesOf(s, g)}</details>
@@ -238,11 +220,11 @@ function draw() {
   if (a.length > 1) h += `<section><h3>After that, when you like</h3><p class="note">${why()}</p>${other1()}<ol class="sp-list">${a.slice(1).map((x, j) => { const q = S.plan && S.by.get(x.key), i = j + 1, b = (by, icon, t) => `<button type="button" data-do="move" data-k="${esc(x.key)}" data-by="${by}" aria-label="${t}: ${esc(x.title)}"${Steps.movable(a, i, by) ? '' : ' disabled'}>${icon}</button>`;
     return `<li data-key="${esc(x.key)}"><details data-open="${esc(x.key)}"${open[x.key] ? ' open' : ''}><summary><span class="sp-no">${no(x)}</span><span><b>${esc(x.title)}</b>${x.of && x.kind !== 'frame' ? ` <span class="note">${K.J ? 'in ' : ''}${esc(x.of)}</span>` : ''}<small>${q ? facts(q) + '.' + date(x) : '…'}</small></span></summary><p>${esc(after(x, i))}</p>${buttons(x, q, false)}${platesOf(x, q)}${x.kind === 'frame' ? '' : `<button type="button" class="linkish" data-do="skip" data-k="${esc(x.key)}">Leave this one out</button>`}</details><span class="sp-move">${b(-1, UP, 'Earlier')}${b(1, DOWN, 'Later')}</span></li>`; }).join('')}</ol></section>`;
   if (S.left.length) h += `<section><h3>Left out</h3><ul class="sp-rows">${S.left.map(x => `<li><span>${esc(x.title)}${x.of ? ` <span class="note">${esc(x.of)}</span>` : ''}</span><button type="button" data-do="back" data-k="${esc(x.key)}">Print it after all</button></li>`).join('')}</ul></section>`;
-  if (job.done.length) h += `<section><h3>Printed</h3><ul class="sp-rows">${job.done.map(d => { const x = S.all.find(y => y.key === d.key); return `<li><span class="sp-ok">${CHECK}${esc(x ? x.title : d.title)}${x && S.open.some(y => y.key === d.key) && S.made ? '<span class="note"> (some parts of it)</span>' : ''}</span>${x && builds(x) ? `<button type="button" data-do="how" data-k="${esc(d.key)}">How to put it together</button>` : ''}<button type="button" class="linkish" data-do="undo" data-k="${esc(d.key)}">Not printed</button></li>`; }).join('')}</ul></section>`;
+  if (done().length) h += `<section><h3>Printed</h3><ul class="sp-rows">${done().map(d => { const x = S.all.find(y => y.key === d.key); return `<li><span class="sp-ok">${CHECK}${esc(x ? x.title : d.title)}${x && S.open.some(y => y.key === d.key) && S.made ? '<span class="note"> (some parts of it)</span>' : ''}</span>${x && builds(x) ? `<button type="button" data-do="how" data-k="${esc(d.key)}">How to put it together</button>` : ''}<button type="button" class="linkish" data-do="undo" data-k="${esc(d.key)}">Not printed</button></li>`; }).join('')}</ul></section>`;
   if (s) h += `<section><h3 id="sp-pace">How often do you print?</h3><div class="seg sp-pace" role="group" aria-labelledby="sp-pace">${PACE.map(([v, t]) => `<button type="button" data-do="pace" data-v="${v}" aria-pressed="${v === pace()}">${t}</button>`).join('')}</div>${pace() ? `<p class="note">The dates are only a rough idea. Nothing goes wrong if it takes longer.${K.printers().filter(p => !p.off).length > 1 ? ' Counted for each printer.' : ''}</p>` : ''}</section>`;
   if (S.plan) h += total1(S.plan, a.length) + ways();
   if (off.length) h += `<p class="note">Not used for this: ${esc(list(off.map(p => p.name)))}. <button type="button" class="linkish" data-do="allon">Use every printer</button></p>`;
-  if (!saved) h += '<p class="note warn">This browser does not remember what is printed.</p>';
+  if (!R.saved) h += '<p class="note warn">This browser does not remember what is printed.</p>';
   el.innerHTML = h;
   if (had && had.do) { const q = [...el.querySelectorAll('[data-do]')], b = q.find(b => b.dataset.do === had.do && b.dataset.k === had.k && b.dataset.by === had.by && b.dataset.v === had.v && !b.disabled) || el.querySelector('.sp-next h2'); if (b) b.focus({ preventScroll: true }); }
 }
@@ -252,22 +234,22 @@ const other1 = () => { const i = S.open.findIndex(s => s.kind === 'frame'), a = 
 const numberOf = c => { const f = Filaments.get(c); return f.brand === undefined ? f.code : f.sku || ''; };      // the maker's own number
 function total1(p, n) {
   const have = Object.entries(p.grams).map(([c, g]) => `<li>${dot(c)}<div>${esc(Filaments.get(c).label)}${numberOf(c) ? ` <small class="note">${esc(numberOf(c))}</small>` : ''}</div><span class="pv-n"><b>${many(Math.max(1, Math.ceil(g * 1.05 / 950)), 'spool')}</b><span class="note">${kilos(g)}</span></span></li>`).join(''), solo = K.printers().filter(p => !p.off), big = Math.max(...solo.map(q => p.steps.reduce((a, g) => a + g.res.printers.find(x => x.id === q.id).plates.length, 0))) > EVERYTHING;
-  return `<section><h3>${job.done.length ? 'Everything that is left' : 'All of it'}</h3><p>${nb(`${many(p.plates, 'plate')}, about ${span(p.minutes)} of printing, ${kilos(sum(p.grams))} of filament.`)}</p><ul class="pv-readylist">${have}</ul>${Host.files === null || n < 2 ? '' : big ? `<p class="note">That is too much for one file. Get it step by step.</p>` : `<div class="sp-do">${solo.map(q => `<button type="button" data-do="all" data-p="${esc(q.id)}">Get all steps in one file${solo.length > 1 ? ` for ${esc(q.name)}` : ''}</button>`).join('')}</div>`}<p class="note sp-all" role="status">${esc(said.all || '')}</p><p class="note">Times are estimates, about 15 percent either way.</p></section>`;
+  return `<section><h3>${done().length ? 'Everything that is left' : 'All of it'}</h3><p>${nb(`${many(p.plates, 'plate')}, about ${span(p.minutes)} of printing, ${kilos(sum(p.grams))} of filament.`)}</p><ul class="pv-readylist">${have}</ul>${Host.files === null || n < 2 ? '' : big ? `<p class="note">That is too much for one file. Get it step by step.</p>` : `<div class="sp-do">${solo.map(q => `<button type="button" data-do="all" data-p="${esc(q.id)}">Get all steps in one file${solo.length > 1 ? ` for ${esc(q.name)}` : ''}</button>`).join('')}</div>`}<p class="note sp-all" role="status">${esc(said.all || '')}</p><p class="note">Times are estimates, about 15 percent either way.</p></section>`;
 }
 // the honest comparison with the other ways
 function ways() {
   const p = S.plan, o = others[''], f = others.plates, line = x => x ? `${nb(`${many(x.plates, 'plate')}, ${span(x.minutes)}`)}${x.first ? `. ${nb(`First part of use after ${span(x.first)}`)}` : ''}` : 'Working it out…', card = (g, t, x) => `<button type="button" class="card" data-do="aim" data-g="${g}" aria-pressed="false"><span><b>${t}</b><small>${line(x)}</small></span></button>`;
   let say = ''; if (o) { const m = p.minutes - o.minutes, n = p.plates - o.plates, g = sum(p.grams) - o.grams, more = [m > 7 ? `${nb(span(m))} more printing` : '', n > 0 ? many(n, 'more plate') : '', g > 7 ? `${nb(kilos(g))} more filament` : ''].filter(Boolean);
     say = `<p>${more.length ? `One drawer at a time takes ${list(more)} than the quickest way.` : 'One drawer at a time costs no more than the quickest way.'}${S.first && o.first - S.first > 15 ? ` But the first part is of use after ${nb(span(S.first))} of printing instead of ${nb(span(o.first))}.` : ''}</p>`; }
-  return `<section><h3>Other ways to print it</h3>${say}<div class="cards pv-goals many" role="group" aria-label="Other ways to print it">${card('', 'Done soonest', o)}${card('plates', 'Fewest plates', f)}</div>${job.done.length && !K.J ? '<p class="note">These plan everything from the start, also what you have printed already.</p>' : ''}</section>`;
+  return `<section><h3>Other ways to print it</h3>${say}<div class="cards pv-goals many" role="group" aria-label="Other ways to print it">${card('', 'Done soonest', o)}${card('plates', 'Fewest plates', f)}</div>${done().length && !K.J ? '<p class="note">These plan everything from the start, also what you have printed already.</p>' : ''}</section>`;
 }
 // what somebody has to know before anything else: the design changed, or there are printed parts from another one
 function notes() {
   if (!S.made) return ''; let h = '';
-  if (offer) h += `<div class="notice calm"><b>You have parts that fit here.</b><p>${offer.n} of the ${many(offer.of, 'part')} you printed for another design (${esc(list(offer.j.done.map(d => d.title)))}) are the same in this one.</p><div class="sp-do"><button type="button" data-do="use">Use them for this cabinet</button><button type="button" data-do="no">No, start with nothing</button></div></div>`;
+  if (offer) h += `<div class="notice calm"><b>You have parts that fit here.</b><p>${offer.n} of the ${many(offer.of, 'part')} you printed for another design (${esc(list(done(offer.j).map(d => d.title)))}) are the same in this one.</p><div class="sp-do"><button type="button" data-do="use">Use them for this cabinet</button><button type="button" data-do="no">No, start with nothing</button></div></div>`;
   const mark = S.spare.map(p => p.id + p.qty).join() + '|' + (S.tint || []).map(p => p.id).join(), told = job.state && !K.J && J1([job.state.params, job.state.paint]) !== J1([G.state.params, G.state.paint]);
-  if (job.done.length && job.ok !== mark && (S.spare.length || (S.tint || []).length || told)) {
-    const bad = S.spare, all = job.done.flatMap(d => d.parts), good = all.map(p => ({ ...p, qty: p.qty - bad.filter(q => q.id === p.id).reduce((a, q) => a + q.qty, 0) })).filter(p => p.qty > 0);
+  if (done().length && job.ok !== mark && (S.spare.length || (S.tint || []).length || told)) {
+    const bad = S.spare, all = job.plates.flatMap(x => x.parts.map(p => ({ ...p, qty: R.goodOf(p) }))), good = all.map(p => ({ ...p, qty: p.qty - bad.filter(q => q.id === p.id).reduce((a, q) => a + q.qty, 0) })).filter(p => p.qty > 0);
     h += `<div class="notice${bad.length ? '' : ' calm'}"><b>The design changed after you printed some parts.</b>${bad.length ? `<p><b>These no longer fit:</b> ${partsOf(merge(bad))}. New ones are in the steps below.</p>` : '<p>Everything you printed still fits.</p>'}${bad.length && good.length ? `<p><b>These still fit:</b> ${partsOf(merge(good))}.</p>` : bad.length ? '<p>None of the printed parts fits the new design.</p>' : ''}${(S.tint || []).length ? `<p>In the old color: ${partsOf(merge(S.tint))}.</p>` : ''}<div class="sp-do"><button type="button" data-do="ok" data-v="${esc(mark)}">OK</button>${job.state && !K.J ? '<button type="button" data-do="old">Back to the design I printed</button>' : ''}${K.J ? '' : '<button type="button" data-do="anew">This is another cabinet</button>'}</div></div>`;
   }
   return h;
@@ -278,13 +260,13 @@ const merge = l => { const m = new Map(); for (const p of l) m.set(p.name, { nam
 const act = {
   done(b) { printed(b.dataset.k, true); const t = el.querySelector('.sp-next h2'); if (t) t.focus({ preventScroll: true }); }, undo(b) { printed(b.dataset.k, false); },
   cabinet() { const f = S.open.find(x => x.kind === 'frame'), l = [...S.order, ...S.left].map(x => x.key).filter(k => k !== f.key); l.splice(l.indexOf(S.open[0].key), 0, f.key); job.order = l; keep(); plan(); }, usual() { job.order = []; keep(); plan(); },
-  pace(b) { kept.pace = +b.dataset.v; keep(); plan(); }, allon() { K.allOn(); }, aim(b) { K.aim(b.dataset.g); },
+  pace(b) { kept.pace = +b.dataset.v; G.store(STORE, J1(kept)); plan(); }, allon() { K.allOn(); }, aim(b) { K.aim(b.dataset.g); },
   move(b) { const i = S.open.findIndex(s => s.key === b.dataset.k); swap(i, +b.dataset.by); }, later() { swap(0, 1); },
   skip(b) { job.skip = [...new Set([...job.skip, b.dataset.k])]; keep(); plan(); }, back(b) { job.skip = job.skip.filter(k => k !== b.dataset.k); keep(); plan(); },
   file(b) { file(b.dataset.k, b.dataset.p); }, all(b) { file('all', b.dataset.p); }, how(b) { how(b.dataset.k); },
-  ok(b) { job.ok = b.dataset.v; keep(); draw(); }, old() { stay = true; try { G.open({ ...job.state, name: G.state.name }); } finally { stay = false; } },
-  anew() { const s = job.sign; job.sign = ''; keep(); job = fresh(newId()); job.sign = s; keep(); show(); },
-  use() { job.done = JSON.parse(J1(offer.j.done)); job.state = offer.j.state; offer = null; keep(); plan(); }, no() { job.no = [...(job.no || []), offer.j.id]; offer = null; keep(); draw(); },
+  ok(b) { job.ok = b.dataset.v; keep(); draw(); }, old() { G.open({ ...job.state, name: G.state.name }); },
+  anew() { write(() => R.another()); show(); },
+  use() { const j = offer.j, rows = S.check.rows.map(r => ({ ...r })); job.state = j.state; offer = null; write(() => R.put(R.core.adopt(j.plates, rows, K.alike))); plan(); }, no() { job.no = [...(job.no || []), offer.j.id]; offer = null; keep(); draw(); },
 };
 function swap(i, by) {
   if (!Steps.movable(S.open, i, by)) return; const a = S.open[i].key, b = S.open[i + by].key, l = [...S.order, ...S.left].map(s => s.key), x = l.indexOf(a), y = l.indexOf(b); l.splice(x, 1); l.splice(y, 0, a); job.order = l; keep(); plan();
@@ -329,5 +311,5 @@ function how(key) {
 
 function close() { if (!on) return; on = false; turn++; if (making) Engine.stop(); if (el) el.remove(); el = null; }
 Host.filesKnown.then(() => { if (on) draw(); });
-root.StepPlan = { show, close, get codes() { return S && S.made ? [...new Set(S.all.flatMap(s => s.full.flatMap(p => [p.body, ...p.subs.map(x => x.fil)])))] : []; }, get state() { return { on, state, S, job, kept, others }; } };
+root.StepPlan = { show, close, get codes() { return S && S.made ? [...new Set(S.all.flatMap(s => s.full.flatMap(p => [p.body, ...p.subs.map(x => x.fil)])))] : []; }, needs: () => S && S.made ? needs() : null, get state() { return { on, state, S, job, kept, others }; } };
 })(window);

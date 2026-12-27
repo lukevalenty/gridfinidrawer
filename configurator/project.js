@@ -55,6 +55,7 @@ const fitMine = () => { const my = mine(); return held() && change(q => { for (c
 // a design from a link, a file or My designs takes the place of the one on the screen. op: from hooks.keep. asMade: for its own printer, whatever fits (printed instructions)
 function receive(d, op, asMade) {
   const my = mine(), p = { items: [{ state: S.bare(G.design.read(d)) }] }; if (!op) { sync(); op = { id: 'project', before: { p: copy(P) }, after: {} }; }
+  if (P.id === op.before.p.id) P = fresh(S.bare(G.state));      // (it takes the place of an untouched example: what is printed of that one is not printed of this one)
   if (asMade) { const st = p.items[0].state; if (my && st.chosen && st.bed !== my) p.guest = { mine: my, made: st.bed }; } else settle(p, my);
   if (p.guest) P.guest = p.guest; else delete P.guest;
   const st = p.items[0].state; G.open(p.guest ? { ...d, bed: st.bed, chosen: true } : d, op, st.chosen ? st.bed : undefined);
@@ -79,6 +80,8 @@ function change(f, text) {
   G.hooks.at = () => P ? P.active : undefined;
   G.hooks.step = e => { if (e.op && e.op.id === 'project') { sync(); e.op.after = { ...(e.op.after || {}), p: copy(P) }; if (e.s !== J(G.state)) say('swap'); } else if (e.at && P && e.at !== P.active) activate(e.at); };
   G.hooks.design = (id, d) => { if (id !== 'project') { design(id, d); return; } P = copy(d.p); if (d.kept) { kept = copy(d.kept); store(); } if (d.more) design(...d.more); };
+  // an example takes the place of an example: another project, with nothing printed
+  G.hooks.anew = () => { if (!P) return null; sync(); const before = { p: copy(P) }, guest = held() && P.guest; P = fresh(S.bare(G.state)); if (guest) P.guest = guest; return { id: 'project', before, after: {} }; };
   // something else takes the place of all of it: a project of several is kept as one, a single cabinet goes under My designs as always
   G.hooks.keep = () => {
     if (!P) return first();
@@ -206,7 +209,7 @@ const whole = () => P.cols.length + P.own.length <= MOST.cols && P.items.length 
 const link = () => `${Host.address}#s-${S.encode(asSet(true, whole()))}`;
 function job() {
   if (!P.cols.length) return null; const s = asSet(true), b = board(), K = b.keys || {}, flat = s.cols.flat(), f = i => S.facts(s.cabs[i]), noBase = st => { const { floor_base, ...params } = st.params; return { ...st, params }; };
-  const names = s.cabs.map((c, i) => c.name || (() => { const ids = P.cols.flat().filter((_, n) => flat[n] === i); return call(ids[0]); })()), items = s.cabs.map((c, i) => ({ id: c.id, name: names[i], state: { ...noBase(f(i).st), name: names[i] }, qty: flat.filter(x => x === i).length }));
+  const names = s.cabs.map((c, i) => c.name || (() => { const ids = P.cols.flat().filter((_, n) => flat[n] === i); return call(ids[0]); })()), items = s.cabs.map((c, i) => ({ id: c.id, name: names[i], state: { ...noBase(f(i).st), name: names[i] }, qty: flat.filter(x => x === i).length, cabs: P.cols.flat().filter((_, n) => flat[n] === i) }));
   const extras = ['sbs_key', 'sbs_tall_key', ...(P.plugs ? ['sbs_plug'] : [])].filter(k => K[k]).map(part => { const [c, r] = b.from[part] || [0, 0]; return { part, qty: K[part], id: items[s.cols[c][r]].id }; });
   if (b.base) s.cabs.forEach((c, i) => { const n = s.cols.filter(x => x[0] === i).length, get = f(i).get, over = { floor_base: b.base }; if (n) for (const e of Plater.basePlan({ ...over, feet: get('feet'), feet_style: get('feet_style') }, '')) extras.push({ part: e.part, qty: n * e.qty, id: items[i].id, over }); });
   return { id: P.id, name: title(), items, extras };

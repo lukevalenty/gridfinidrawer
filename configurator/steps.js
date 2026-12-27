@@ -32,6 +32,7 @@ function cabinet(p, opts) {
   const f = Math.max(0, by.findIndex(x => x.bins.length)), first = by.splice(f, 1), of = l => l.flatMap(x => [...x.bins, x.drawer]);
   const out = [...of(first), { key: 'frame', kind: 'frame', k: -1, parts: plan.filter(e => !e.ks && !LATER.test(e.part)) }, ...of(by)];
   for (const [kind, of] of [['carry', /^(carry_handle|ch_dowel)$/], ['keys', /^sbs_/]]) { const parts = plan.filter(e => of.test(e.part)); if (parts.length) out.push({ key: kind, kind, k: -1, parts }); }
+  for (const s of out) if (s.k >= 0) for (const e of [...s.parts, ...(s.slide || [])]) e.at = { [s.k]: e.qty };      // (which drawer they are for: printed.js)
   return out;
 }
 // the bins of a drawer (with their labels) in lots that fill about a plate each
@@ -45,7 +46,7 @@ function binSteps(l, L, most) {
 }
 // What depends on the order. The sliders come with whatever is second, the cabinet or their drawer. keys: what joins cabinets comes with the second cabinet.
 // Every step gets put: the drawers that go into the cabinet in it. (full: the same parts as the planner needs them, where they are known)
-const merge = l => { const m = new Map(); for (const e of l) { const k = [e.part, e.drawer, e.name, e.id, e.c && e.c.id, JSON.stringify(e.over || 0)].join('|'), o = m.get(k); if (o) { o.qty += e.qty; if (e.ks) o.ks = [...new Set([...(o.ks || []), ...e.ks])]; } else m.set(k, { ...e }); } return [...m.values()]; };
+const merge = l => { const m = new Map(); for (const e of l) { const k = [e.part, e.drawer, e.name, e.id, e.c && e.c.id, JSON.stringify(e.over || 0)].join('|'), o = m.get(k); if (o) { o.qty += e.qty; if (e.ks) o.ks = [...new Set([...(o.ks || []), ...e.ks])]; if (e.at) { o.at = { ...o.at }; for (const d in e.at) o.at[d] = (o.at[d] || 0) + e.at[d]; } } else m.set(k, { ...e }); } return [...m.values()]; };
 function place(steps, left = [], keys = null) {
   const at = new Map(steps.map((s, i) => [s, i])), frames = steps.filter(s => s.kind === 'frame'), join = frames[1] || frames[0];
   const early = f => steps.filter(s => s.kind === 'drawer' && s.cab === f.cab && at.get(s) < at.get(f)), late = s => { const f = frames.find(x => x.cab === s.cab); return !at.has(s) || !f || at.get(f) < at.get(s); };
@@ -72,16 +73,6 @@ function arrange(steps, want = {}) {
 // may step i change places with the one before it (by: -1) or after it (1)?
 function movable(steps, i, by) { const a = steps[i], b = steps[i + by]; if (!a || !b || a.cab !== b.cab) return !!a && !!b; const [x, y] = by < 0 ? [b, a] : [a, b]; return !(x.kind === 'frame' && AFTER.test(y.kind)); }
 
-// ---------------------------------------------------------------- what is printed already
-// printed: [{ key: the step it was printed for, ...part, qty }]. same(a, b): is it the same part? Returns what every step still needs, and the printed parts that nothing needs any more
-function less(steps, printed, same) {
-  const have = printed.map(p => ({ p, left: p.qty })), need = steps.map(s => ({ s, parts: s.parts.map(e => ({ e, left: e.qty })) }));
-  for (const own of [true, false]) for (const n of need) for (const x of n.parts) for (const h of have) {
-    if (!x.left) break; if (!h.left || (h.p.key === n.s.key) !== own || !same(h.p, x.e)) continue;
-    const q = Math.min(h.left, x.left); h.left -= q; x.left -= q;
-  }
-  return { steps: need.map(({ s, parts }) => ({ ...s, had: parts.reduce((a, x) => a + x.e.qty - x.left, 0), parts: parts.filter(x => x.left).map(x => ({ ...x.e, qty: x.left })) })), spare: have.filter(h => h.left).map(h => ({ ...h.p, qty: h.left })) };
-}
 
 // ---------------------------------------------------------------- the plan
 const plates = r => r.printers.reduce((n, p) => n + p.plates.length, 0), copy = o => JSON.parse(JSON.stringify(o));
@@ -164,6 +155,6 @@ function howto(steps, s, L) {
   const show = { frame: ['frame', 'base', ...into], carry: ['carry'], keys: ['keys'], drawer: ['make', ...(there ? into : ['stand']), ...(binned(s.k) ? ['tray'] : [])], bins: [there ? 'bins' : 'tray'] }[s.kind];
   return { show, had, put, full: put.filter(binned), carried: is('carry').length > 0, parts: s.parts.filter(e => !/^sbs_/.test(e.part)), ...(s.kind === 'drawer' ? { make: s.k } : {}), ...(s.kind === 'bins' || (s.kind === 'drawer' && binned(s.k)) ? { bins: s.k } : {}) };
 }
-const api = { cabinet, place, howto, lidOf, arrange, movable, less, search, together, firstUse, days, join, plates, loaded, ALONG, ALONG_SHARE, CHANGE };
+const api = { cabinet, place, howto, lidOf, arrange, movable, search, together, firstUse, days, join, plates, loaded, ALONG, ALONG_SHARE, CHANGE };
 if (node) module.exports = api; else root.Steps = api;
 })(typeof self !== 'undefined' ? self : this);
