@@ -85,7 +85,7 @@ module bn_bay(c, r, reach, z, turn, T) { q = min(5, T - z - 1.2); n = bn_steps(q
 module bn_cut(q, T) { k = q[0];
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
-    else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T);
+    else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "drain") translate([q[1], q[3], 0]) rotate([90, 0, 0]) linear_extrude(q[3] - q[2]) polygon([[-q[4], 0], [q[4], 0], [q[4] + 30, 30], [-q[4] - 30, 30]]); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T);
     else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); else if (k == "pocket") bn_pocket(q[1], q[2], q[3], T); else if (k == "bay") bn_bay(q[1], q[2], q[3], q[4], q[5], T); }
 
 // ---- what stands in a bin

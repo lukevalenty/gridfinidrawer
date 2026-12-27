@@ -15,6 +15,7 @@
 //             ["band", [4 points], z, fillet]           a trough to reach under things
 //             ["roll", x0, x1, y, z of the axis, d]     a cradle, axis from left to right
 //             ["poly", points, z]
+//             ["drain", x, from, to, half]    an opening in a low front wall, down to the floor, its sides at 45 degrees: what stands beside it stays whole
 //             ["dip", "x" or "y", from, to, middle, half, low z]    a soft dip in all walls it runs through ("x": it runs along x)
 //             ["light", box]                            hollow feet are only wanted here
 //             ["low", z]                                the block itself is only this high; adds may stand up to the plan's height
@@ -192,6 +193,8 @@ function bn_knives_as_said(P) = let (kind = "knives", I = bn_get(kind, P, "items
     : [for (i = [0 : n - 1]) let (l = n > 1 ? L - (L - q) * i / (n - 1) : L) [bn_label(P, kind, i), l, l - bn_neck(l), bn_get(kind, P, "blade"), bn_get(kind, P, "handle")]];
 // in the order they stand: the shortest at the left, the longest at the right
 function bn_knives(P) = let (K = bn_knives_as_said(P), n = len(K)) [for (r = [0 : 1 : n - 1], i = [0 : 1 : n - 1]) if (len([for (j = [0 : 1 : n - 1]) if (K[j][1] < K[i][1] || K[j][1] == K[i][1] && j < i) 1]) == r) K[i]];
+// the same, each with one more number: the longest knife whose handle goes into its cup. Its sheath is made for that one, so that two knives that changed places are covered as well
+function bn_knives_in(P) = let (K = bn_knives(P), pl = bn_get("knives", P, "play")) [for (k = K) [k[0], k[1], k[2], k[3], k[4], bn_most([for (q = K) if (q[4] <= k[4] + 2.6 + pl) q[1]])]];
 function bn_haft(d) = 1.1 * d + 6;      // how high a handle is, by its thickness
 bn_edge_z = 2.8;                        // the bar that carries a blade; between it and the point the edge hangs over the floor
 bn_cup = 25;                            // the sheath starts so far before the blade and goes round the front of the handle: many heels begin earlier than people measure
@@ -205,16 +208,17 @@ function bn_knife_top(k, a) = max(bn_knife_high(k, a) * cos(a), (bn_knife_z(k, a
 function bn_knife_y(k, g, pl) = 1.9 + (k[4] + 2.6 + pl) / 2 * sin(g);                // from the room's front edge to the end of the handle
 // in a bin more than 6 squares deep, which most printers make in two parts: short handles lie up to 14 further back, so that no sheath starts before the third row. D: how deep the room is
 function bn_knife_back(k, g, pl, D) = D <= 6 * bn_gu ? 0 : let (s = 2 * bn_gu + 1.6 - bn_half - bn_wall - bn_knife_y(k, g, pl) - (k[1] - k[2] - bn_cup) * cos(g)) s > 0 && s <= 14 && k[1] + s < D - 40 ? s : 0;
-function bn_knife_deep(k, g, pl, a) = bn_knife_y(k, g, pl) + (k[1] + bn_tip) * cos(g) + (3 + bn_knife_high(k, a) * sin(a)) * sin(g);
+function bn_knife_deep(k, g, pl, a, tip = bn_tip) = bn_knife_y(k, g, pl) + (k[5] + tip) * cos(g) + (3 + bn_knife_high(k, a) * sin(a)) * sin(g);
 // places from left to right: A[i]: from the one before, B[i]: at least from the left side
 function bn_knife_x(A, B, i = 0, o = []) = i >= len(A) ? o : bn_knife_x(A, B, i + 1, concat(o, [max(B[i], (i > 0 ? o[i - 1] : 0) + A[i])]));
 // where its sheath ends, from the handle's end on. x: from the left side to the knife
-function bn_knife_end(k, g, pl, a, D, x) = k[1] + max(bn_tip, min(20, (D - bn_knife_y(k, g, pl) - bn_knife_back(k, g, pl, D) - (3 + bn_knife_high(k, a) * sin(a)) * sin(g)) / cos(g) - k[1], g > 0 ? (x - pl / 2 - 4.7) / sin(g) - k[1] : 20));
+function bn_knife_end(k, g, pl, a, D, x) = k[5] + max(bn_tip, min(20, (D - bn_knife_y(k, g, pl) - bn_knife_back(k, g, pl, D) - (3 + bn_knife_high(k, a) * sin(a)) * sin(g)) / cos(g) - k[5], g > 0 ? (x - pl / 2 - 4.7) / sin(g) - k[5] : 20));
 // how it is cut in two for a printer: [first row of the sheaths, how many rows they take], or [] if there is nothing to gain. d: squares of the whole
-function bn_knife_cut(P, d) = let (K = bn_knives(P), pl = bn_get("knives", P, "play"), D = d * bn_gu - 2 * (bn_half + bn_wall), g = bn_knife_slant(K, D, pl, bn_get("knives", P, "lean")), r = floor((bn_half + bn_wall + min([for (k = K) bn_knife_y(k, g, pl) + bn_knife_back(k, g, pl, D) + (k[1] - k[2] - bn_cup) * cos(g)])) / bn_gu)) r >= 1 && d - r >= 1 ? [r, d - r] : [];
-function bn_knife_slant(K, D, pl, a) = let (G = [for (g = [0 : 1.5 : 24]) if (bn_most([for (k = K) bn_knife_deep(k, g, pl, a)]) <= D) g]) len(G) > 0 ? G[0] : 0;
+function bn_knife_cut(P, d) = let (K = bn_knives_in(P), pl = bn_get("knives", P, "play"), D = d * bn_gu - 2 * (bn_half + bn_wall), g = bn_knife_slant(K, D, pl, bn_get("knives", P, "lean")), r = floor((bn_half + bn_wall + min([for (k = K) bn_knife_y(k, g, pl) + bn_knife_back(k, g, pl, D) + (k[1] - k[2] - bn_cup) * cos(g)])) / bn_gu)) r >= 1 && d - r >= 1 ? [r, d - r] : [];
+// straight if they go in straight; else as little to the side as leaves 11 behind every point, or 6
+function bn_knife_slant(K, D, pl, a) = let (G = [for (t = [bn_tip, 11]) [for (g = [0 : 1.5 : 24]) if (bn_most([for (k = K) bn_knife_deep(k, g, pl, a, t)]) <= D) g]]) len(G[0]) == 0 ? 0 : G[0][0] == 0 || len(G[1]) == 0 ? G[0][0] : G[1][0];
 function bn_plan_knives(P, B0, h0) = let (kind = "knives", tall = bn_get(kind, P, "room"), h = tall > 0 ? min(h0, tall - 1 - bn_floor) : h0,      // (room: how high the drawer is inside)
-        K = bn_knives(P), n = len(K), pl = bn_get(kind, P, "play"), s = bn_get(kind, P, "strip"), part = bn_get(kind, P, "part"), cut = len(part) > 1, left = bn_get(kind, P, "hand") > 0,
+        K = bn_knives_in(P), n = len(K), pl = bn_get(kind, P, "play"), s = bn_get(kind, P, "strip"), part = bn_get(kind, P, "part"), cut = len(part) > 1, left = bn_get(kind, P, "hand") > 0,
         own = round((B0[3] + 0.5) / bn_gu), all = cut ? part[0] : own, off = cut ? part[1] * bn_gu : 0, e = bn_half + bn_wall, B = cut ? [B0[0], e - off, B0[2], all * bn_gu - e - off] : B0, W = B[2] - B[0], D = B[3] - B[1], rail = cut && part[1] == 0,
         // as upright as the height allows
         least = min(35, bn_get(kind, P, "lean")), H = [for (a = [least : 5 : 35]) if (bn_most([for (k = K) bn_knife_top(k, a)]) <= h) a], a = len(H) > 0 ? H[0] : 35, top = bn_most([for (k = K) bn_knife_top(k, a)]), g = bn_knife_slant(K, D, pl, a), c = cos(g), w = 5 + pl,
@@ -222,14 +226,16 @@ function bn_plan_knives(P, B0, h0) = let (kind = "knives", tall = bn_get(kind, P
         // "edge down": beside every blade that has room for it after its name; beside the last one always
         S = [for (i = [0 : n - 1]) (V[i] > 0 || i == n - 1) && K[i][2] - 14 >= V[i] + 44 ? 44 : 0],
         E = [for (k = K) k[4] / 2 / cos(a) / c], far = bn_knife_high(K[n - 1], a) * sin(a),
-        X0 = bn_knife_x([for (i = [0 : n - 1]) i == 0 ? E[0] + bn_reach - 1 + 40 * sin(g) : E[i - 1] + E[i] + bn_knife_gap / c + (bk[i - 1] - bk[i]) * tan(g)], [for (i = [0 : n - 1]) max((K[i][1] + bn_tip) * sin(g) + w / 2 + 2.2, s > 0 && !rail && V[i] + S[i] > 0 ? (K[i][1] - K[i][2] + 11 + V[i] + S[i]) * sin(g) + (w / 2 / cos(a) + 1.2 + F) * c + 0.6 : 0)]), need = max(X0[n - 1] + E[n - 1] + bn_reach - 1 - 70 * sin(g), X0[n - 1] + (K[n - 1][4] / 2 + 2.7) / c / cos(a)) + far, spare = max(0, W - need) / (g > 0 ? n : n + 1),
+        X0 = bn_knife_x([for (i = [0 : n - 1]) i == 0 ? E[0] + bn_reach - 1 + 40 * sin(g) : E[i - 1] + E[i] + bn_knife_gap / c + (bk[i - 1] - bk[i]) * tan(g)], [for (i = [0 : n - 1]) max((K[i][5] + bn_tip) * sin(g) + w / 2 + 2.2, s > 0 && !rail && V[i] + S[i] > 0 ? (K[i][1] - K[i][2] + 11 + V[i] + S[i]) * sin(g) + (w / 2 / cos(a) + 1.2 + F) * c + 0.6 : 0)]), need = max(X0[n - 1] + E[n - 1] + bn_reach - 1 - 70 * sin(g), X0[n - 1] + (K[n - 1][4] / 2 + 2.7) / c / cos(a)) + far, spare = max(0, W - need) / (g > 0 ? n : n + 1),
         X = [for (i = [0 : n - 1]) X0[i] + spare * (i + 1)], m = left ? -1 : 1, wx = [for (x = X) left ? B[2] - x : B[0] + x], low = bn_clamp(floor(5 * (min([for (k = K) (bn_knife_z(k, a) + k[3] - bn_haft(k[4])) * cos(a)]) - 1)) / 5, 1.6, 8),      // (handles pass over the rim where it is cut in two)
         zt = rail ? bn_up(bn_most([for (k = K) let (u = bn_knife_z(k, a) + k[3] - bn_haft(k[4])) (u + 15) * cos(a)])) : bn_up(top),
         // at each knife: its axis from the handle's end on
         Y = [for (i = [0 : n - 1]) B[1] + bn_knife_y(K[i], g, pl) + bk[i]], U = [for (k = K) bn_knife_z(k, a) + k[3] - bn_haft(k[4])], b = [for (k = K) k[1] - k[2]], start = min([for (i = [0 : n - 1]) Y[i] + (b[i] - bn_cup) * c]),
         // the word lies along the blade, on a shelf F wide and V long at the left of its sheath (for the left hand: at the right)
         Q = [for (k = K) m * (bn_knife_high(k, a) * sin(a) - w / cos(a) / 2 - 1.2)], tz = [for (k = K) bn_up(bn_knife_high(k, a) * cos(a)) - 0.6], named = s > 0 && !rail)
-    [zt, concat(bn_get(kind, P, "lip") > 0 ? [] : [["low", low]], [["cell", [B0[0], B0[1], B0[2], B0[3]], 0, 3, 2, 0], ["light", [B0[0] + 1, max(B0[1] + 1, start + 24), B0[2] - 1, B0[3] - 1]]]),
+    [zt, concat(bn_get(kind, P, "lip") > 0 ? [] : [["low", low]], [["cell", [B0[0], B0[1], B0[2], B0[3]], 0, 3, 2, 0], ["light", [B0[0] + 1, max(B0[1] + 1, start + 24), B0[2] - 1, B0[3] - 1]]],
+            // openings in the low front, down to the floor, between the knives: after rinsing the water runs out there
+            n < 2 || bn_get(kind, P, "lip") > 0 || bn_get(kind, P, "front") != "" ? [] : [for (i = [1 : n - 1]) ["drain", (wx[i - 1] + wx[i] - m * tan(g) * (2 * B0[1] - Y[i - 1] - Y[i])) / 2, B0[1] - 3, B0[1] + 1, 4]]),
         concat(rail ? [] : [for (i = [0 : n - 1]) ["sheath", wx[i], Y[i], m * g, m * a, b[i], bn_knife_end(K[i], g, pl, a, D, X[i]), w, K[i][4] + 2.6 + pl, bn_knife_high(K[i], a), U[i], b[i] + bn_clamp(0.22 * K[i][2], 14, 45), bn_knife_z(K[i], a)]],
             named ? [for (i = [0 : n - 1]) if (V[i] + S[i] > 0) ["flag", wx[i], Y[i], m * g, Q[i], b[i] + 11, m * F, V[i] + S[i], tz[i], a]] : [],
             cut && !rail ? [] : [for (i = [0 : n - 1]) ["seat", wx[i], Y[i], m * g, m * a, K[i][4] + 2.6 + pl, U[i] - 1.2, U[i] + 14]]),

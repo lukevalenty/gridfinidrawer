@@ -532,8 +532,14 @@ function filaments(plan) {
   for (const e of plan) { add(e.part, e.piece, e.qty * 100); for (const sb of e.subs || []) add(sb.part, e.piece, 1); }
   return [...n].sort((a, b) => b[1] - a[1]).map(([c]) => Filaments.get(c)).sort((a, b) => (a.family === 'TPU') - (b.family === 'TPU'));
 }
+// knives in a cabinet that is carried: no print file. Why not, or ''
+function refused(st = state) {
+  const get = valueOf(st);
+  return !get('only_bins') && (get('carry_handle') || st.use === 'carry') && drawersOf(get).some(d => (d.things || []).some(q => q[0] === 'knives')) ? 'No print file: there are knives in a cabinet that is carried. Tipped over, they come out of their sheaths. Take the knives out of the drawer first (Drawers), or build a cabinet that stays where it is.' : '';
+}
 function showPlan(plates, oversize) {
-  const el = $('xlist');
+  const el = $('xlist'), no = refused();
+  if (no) { el.innerHTML = `<p class="note warn">${esc(no)}</p>`; $('x3mf').disabled = true; return; }
   if (!plates) {
     const plan = planNow(), count = plan.reduce((a, e) => a + e.qty, 0);
     el.innerHTML = plan.length ? `<p class="note">${count} part${count === 1 ? '' : 's'}.</p>` + (pick.mode === 'parts' ? '' : '<ol>' +
@@ -595,6 +601,7 @@ async function makeParts(plan, over, say, stopped, st) {
 }
 async function exportAll() {
   const msg = $('xprog');
+  if (refused()) { showPlan(); return; }
   if (!state.chosen) { msg.textContent = 'Choose your printer first.'; return; }
   if (!await savable(t => { msg.textContent = t; })) return;
   if (engine !== 'ready') { msg.textContent = 'Still getting ready. Try again in a moment.'; return; }
@@ -865,7 +872,7 @@ window.gfd = { onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueO
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
-  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };
+  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, refused, makeParts, write3mf, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));
 if (hot && hot.ready) hot.ready(d => start(d)); else start(hot && hot.data);

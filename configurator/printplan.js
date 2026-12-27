@@ -94,6 +94,7 @@ async function work() {
   if (!on || !shown()) return;
   lead();
   if (!me.rows.length) { closePlan(); return; }
+  const no = G.refused(); if (no) { if (making) { making.stop = true; Engine.stop(); } closePlan(); wait(no); return; }
   const plan = partsOf(), key = shape(plan);
   if (made.key !== key) {
     if (making) { if (making.key !== key) { making.stop = true; Engine.stop(); } return; }
@@ -119,6 +120,7 @@ async function work() {
 // ---------------------------------------------------------------- the file for one printer
 let writing = false;
 async function file(id, res, from, say, part) {
+  if (!J && G.refused()) { say(G.refused()); return; }
   if (writing) { say('One file at a time. Try again in a moment.'); return; }
   if (J) { await fileOf(id, res, from, say, part); return; }
   writing = true;
@@ -422,7 +424,8 @@ async function planJob() {
   if (!J || !seen) return;
   if (!me.rows.length) { closePlan(); side(); tell('printers'); return; }
   if (G.engine === 'loading') { wait('Getting ready…'); soft.t = setTimeout(planJob, 300); return; }
-  const job = J.job, sign = signOf(job), was = J.was; J.was = null;
+  const job = J.job, bad1 = job.items.find(i => G.refused(i.state)); if (bad1) { if (J.making) { J.making.stop = true; Engine.stop(); } closePlan(); wait(`${bad1.name}: ${G.refused(bad1.state)}`); return; }
+  const sign = signOf(job), was = J.was; J.was = null;
   if (was && was.sign === sign && was.parts && !J.parts) {                    // from last time
     J.parts = was.parts; J.sets = was.sets; J.sign = sign;
     if (was.known && was.input) {

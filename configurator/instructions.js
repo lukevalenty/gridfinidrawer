@@ -402,6 +402,6 @@ function pose(path, t) {
 // said once, at the end of the instructions and in the Print tab: a light or high cabinet with every drawer open can tip forward
 const tip = n => n > 1 ? 'Open one drawer at a time, and put heavy things in the lowest drawer.' : '';
 // said beside it when knives are in one of the drawers
-const care = d => (d.list || []).some(x => (x.things || []).some(q => q[0] === 'knives')) ? root.Bins.KINDS.knives.care : '';
+const care = d => { const l = (d.list || []).flatMap(x => (x.things || []).filter(q => q[0] === 'knives')); return l.length ? root.Bins.KINDS.knives.care + (l.some(q => q[6].some(x => x[0] === 'part')) ? ' The part for the handles and the part for the blades both stand on a Gridfinity plate, in line.' : '') : ''; };
 root.Instructions = { care, design, build, jobs, steps, pieces, pose, plain, tip, forget() { last = null; } };
 })(window);
