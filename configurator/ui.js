@@ -118,12 +118,16 @@ const S = L => G.settingsFor(L), fresh = d => ({ ...d, text: '' });
 function redo(L, from, at, tag) {
   const o = Drawers.order(L); if (at !== undefined) at = o.indexOf(at);
   const f = o.map(k => from[k]); if (f.some((was, k) => was !== k) || f.length !== G.drawers().length) G.state.paint = Paint.moveFronts(G.state.paint, f);
+  if (many) many = many.map(k => f.indexOf(k)).filter(k => k >= 0);
   if (at !== undefined) { picked = at; whole = -1; if (scope >= 0) scope = at; } else if (whole >= 0) whole = f.indexOf(whole);
   G.setMany(S(o.map(k => L[k])), tag);
 }
 // picked: the selected drawer, or -1; whole: the lowest drawer of a group that is selected as one, or -1. scope, span: the drawers in the settings: -1 all of them, else the
 // selected ones, the lowest and how many.  left: said after a label lost characters
 let rows = [], picked = -1, whole = -1, scope = -1, span = 1, left = '';
+// The workspace for large screens (workspace.js) has a list of its own and says which drawers the settings are for: null: all of them, else their numbers
+let bench = false, many = null;
+function aim(ks) { bench = !!ks || ks === null; many = ks && ks.length > 1 ? ks.slice().sort((a, b) => a - b) : null; whole = -1; picked = ks && ks.length === 1 ? ks[0] : -1; scope = ks && ks.length ? Math.min(...ks) : -1; span = ks && ks.length ? ks.length : 1; if (ready) drawers(); }
 function drawerRow(k) {
   const r = make('div', 'drow'), i = make('input'), s = make('div', 'stepper'), name = `drawer ${k + 1} from the bottom`, g = grip(() => ({ at: k, n: 1 }), name);
   r.id = `d-${k}`; i.id = `lab-${k}`; i.type = 'text'; i.maxLength = 60; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.placeholder = 'No label';
@@ -255,6 +259,7 @@ function use(t, b) {
   }
 }
 function strip(L) {
+  if (bench) { tools.hidden = true; return; }
   const g = chosen(), k = g ? g.at : picked, n = g ? g.n : 1, b = !g && k >= 0 && inBand(k), show = k >= 0 && k < rows.length; tools.hidden = !show; if (scope >= 0) { scope = show ? k : -1; span = n; } settle(L); if (!show) return;
   const [lo, hi] = Drawers.places(L, k, n), but = t => tools.querySelector(`[data-t=${t}]`), off = (t, x) => { const q = but(t); q.classList.toggle('off', x); if (x) q.setAttribute('aria-disabled', 'true'); else q.removeAttribute('aria-disabled'); };
   tools.setAttribute('aria-label', g ? `The ${n} ${LANES[g.lane]} together` : called(L, k)); tools.classList.toggle('inband', !!b); off('up', k >= hi); off('down', k <= lo); off('rm', L.length <= n); but('copy').hidden = !!g;
@@ -380,7 +385,7 @@ $('samesize').addEventListener('click', () => { const L = G.drawers(), b = L.fil
 
 // ---------------------------------------------------------------- drawer settings: of all drawers or of one. Bottom, slides and handle do not depend on each other
 const KIND = { gridfinity: 'Gridfinity', flat: 'Flat', lanes: 'Pencils and pens', dividers: 'Compartments' };
-const mine = L => L.map((_, k) => k).filter(k => scope < 0 || k >= scope && k < scope + span), plain = L => mine(L).filter(k => L[k].type === 'bins');
+const mine = L => many ? many.filter(k => k < L.length) : L.map((_, k) => k).filter(k => scope < 0 || k >= scope && k < scope + span), plain = L => mine(L).filter(k => L[k].type === 'bins');
 const alike = (L, ks, f) => { const v = new Set(ks.map(k => f(L[k]))); return v.size === 1 ? [...v][0] : ''; };
 function change(ks, f, tag) { const L = G.drawers(); stay(dset, () => redo(L.map((d, k) => ks.includes(k) ? f(d) : d), L.map((_, k) => k), picked < 0 ? undefined : picked, tag)); }
 // a bottom for the drawers shown. Thin and slim drawers can only have lanes: with another bottom one becomes an ordinary drawer; for all drawers at once they stay as they are
@@ -492,7 +497,7 @@ function settings(L) {
 const STRAIN = { warn: 'These things are too heavy for a simple drawer. It gets hard to pull, and it can break if someone leans on it while it is open. Sliders open all the way and stay strong.', hint: 'With this weight a simple drawer gets stiff when it is far open. Sliders run easier.' };
 function strain(L) {
   for (const [id, own] of [['strain0'], ['strain1', true], ['strain2']]) {
-    const ks = L.map((_, k) => k).filter(k => Drawers.strain(L[k], G.state.load) && (!own || scope < 0 || k >= scope && k < scope + span)), el = $(id), kind = ks.length ? Drawers.strain(L[ks[0]], G.state.load) : '';
+    const ks = (own ? mine(L) : L.map((_, k) => k)).filter(k => Drawers.strain(L[k], G.state.load)), el = $(id), kind = ks.length ? Drawers.strain(L[ks[0]], G.state.load) : '';
     const text = kind ? (L.length > 1 && ks.length < L.length && !(own && scope >= 0) ? `Drawer${ks.length > 1 ? 's' : ''} ${every(ks.map(k => k + 1))}: ` : '') + STRAIN[kind] : '';
     el.ks = ks; if (el.dataset.text === text) continue;
     el.dataset.text = text; el.replaceChildren(); el.className = 'strain'; if (!kind) continue;
@@ -600,7 +605,7 @@ let down = null;
 const canvas = $('stage').querySelector('canvas');
 canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; });
 canvas.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return;
+  if (bench || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return;      // (the workspace: workspace.js)
   const h = G.partAt(e.clientX, e.clientY); if (!h) return;
   if (V('only_bins')) { if (tab !== 'Colors') show('Bins', tab === 'Bins'); return; }
   if (tab === 'Bins' && h.drawer !== undefined && BinsUI.takes(h.drawer)) { select(h.drawer); BinsUI.show(); toView($('binwhich'), 0.02); return; }
@@ -693,7 +698,7 @@ G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.also = text => { also = text; tell(text, true); };
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
-window.UI = { top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

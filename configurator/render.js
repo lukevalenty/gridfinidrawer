@@ -214,7 +214,7 @@ function Pieces(model, material) {
       for (const p of pic.pieces) {
         seen.add(p.id);
         let m = by.get(p.id);
-        if (!m) { m = new T.Mesh(geometry(p.mesh), material(p.hex)); m.castShadow = m.receiveShadow = true; m.userData.hex = p.hex; by.set(p.id, m); model.add(m); }
+        if (!m) { m = new T.Mesh(geometry(p.mesh), material(p.hex)); m.castShadow = m.receiveShadow = true; m.userData.hex = p.hex; m.userData.id = p.id; by.set(p.id, m); model.add(m); }
         else {
           m.geometry = geometry(p.mesh);
           if (m.userData.hex !== p.hex) { m.material.dispose(); m.material = material(p.hex); m.userData.hex = p.hex; }

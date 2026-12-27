@@ -1,0 +1,180 @@
+// The 3D view of the workspace (workspace.js): the whole project in one picture, what is selected with a line round it and the rest calmer, short camera moves, and what stands under the pointer.
+// The active cabinet is app.js's own live picture (G.view.model), moved to its place among the others. Those are pictures from outside (Render.outside), made when they change.
+//   Stage.show(sel)            sel: { type: 'project' | 'cab' | 'drawer' | 'bin', id, k, i, ks }. Opens the drawer, draws the line, and looks at it if it is not in good view already
+//   Stage.hover(sel | null)    a thin line round something, while the pointer is on its row in the list
+//   Stage.hit(x, y)            { id, unit, k, i } under this point of the screen, or null
+//   Stage.offer(places, take)  see-through boxes where a cabinet can go; null: away with them
+// THE LINE is two lines: white inside, blue outside. So it shows on every filament, also on white and on blue ones, and no filament looks like it. It is drawn from a mask over the finished picture
+// (no colors of the picture change); the veil makes the rest see-through towards the background of the page, so it is calmer in light and in dark.
+'use strict';
+{
+const G = window.gfd, V3 = G.view, T = THREE, { scene, camera, controls, renderer, model } = V3, canvas = renderer.domElement, still = matchMedia('(prefers-reduced-motion: reduce)');
+let on = false, sel = { type: 'project' }, over = null, alone = false, waiting = false, places = null;
+const BODY = /^(drawer_|slider_|labels$|handles$|bin$)/, UP = new T.Vector3(0, 1, 0), world = ([x, y, z]) => new T.Vector3(x, z, -y);
+const isOwn = id => { const i = Project.item(id); return !!i && Project.isOwn(i.state); };
+const far = () => Math.max(30, Math.round(G.value('grid_depth') * 42 * 0.86));
+
+// ---------------------------------------------------------------- where everything stands, in mm: the table is at z 0, the foremost front at y 0
+function spots() {
+  const out = new Map(), b = Project.board(), P = Project.now; let x = b.size[0] ? b.size[0] + 110 : 0;
+  P.cols.forEach((c, i) => c.forEach((id, r) => { const f = Project.facts(id), at = b.place[i][r], o = Together.origin(f.get); out.set(id, { at, lo: [at[0] + o[0], at[1] + o[1] - 20, r ? at[2] + o[2] : 0], hi: [at[0] + o[0] + f.size.w, at[1] + o[1] + f.size.d, at[2] + o[2] + f.size.h], row: r }); }));
+  for (const id of P.own) { const get = Project.facts(id).get, dr = Things.drawer(get, 0), w = 42 * dr.W, d = 42 * dr.D, h = Math.max(30, Rules.outside(get)[2]); out.set(id, { at: [x, 0, 0], lo: [x, 0, 0], hi: [x + w, d, h], own: true }); x += w + 60; }
+  return out;
+}
+let spot = new Map();
+const visible = id => !on || id === Project.now.active && sel.type !== 'project' ? true : sel.type === 'project' ? true : !alone && !isOwn(id) && !isOwn(Project.now.active);
+const boxOf = ids => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const id of ids) { const s = spot.get(id); if (s) for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], s.lo[d]); hi[d] = Math.max(hi[d], s.hi[d]); } } return [lo, hi]; };
+
+// ---------------------------------------------------------------- the others, as pictures from outside
+const crowd = new T.Group(), made = new Map(); crowd.rotation.x = -Math.PI / 2; scene.add(crowd); let round = 0;        // made: id -> { key, group, pic }
+function drop(id) { const m = made.get(id); if (!m) return; crowd.remove(m.group); for (const x of new Set(m.group.children.map(c => c.material))) x.dispose(); made.delete(id); }
+async function gather() {
+  const me = ++round, P = Project.now, b = Project.board(), solo = P.items.length < 2;
+  for (const id of [...made.keys()]) if (solo || !Project.item(id)) drop(id);
+  if (solo) { Render.hold(new Set()); return; }
+  for (const i of P.items) {
+    const s = spot.get(i.id), base = s && !s.own && !s.row ? b.base || 'none' : 'none', f = Project.facts(i.id), key = JSON.stringify([f.code, f.st.bed, base, f.st.paint]), had = made.get(i.id); if (had && had.key === key) continue;
+    let pic; try { pic = await Arrange.picture({ state: i.state }, base); } catch (e) { if (e.message !== 'cancelled') console.error(e); try { pic = await Arrange.picture({ state: i.state }, base); } catch (_) { continue; } } if (me !== round || !on) return;
+    drop(i.id); const g = new T.Group(), mat = Arrange.materials(f.st); g.userData.member = i.id;
+    for (const q of pic.pieces) { const m = new T.Mesh(Render.geometry(q.mesh), mat(q.hex)); m.castShadow = m.receiveShadow = true; m.position.set(...q.at); m.rotation.x = q.turn * Math.PI / 180; m.userData.id = q.id; g.add(m); }
+    made.set(i.id, { key, group: g, pic }); crowd.add(g); stand(); tag(); renderer.shadowMap.needsUpdate = true; G.draw();
+  }
+  Render.hold(new Set([...made.values()].flatMap(m => m.pic.units))); renderer.shadowMap.needsUpdate = true; G.draw();
+}
+// every one to its place. The active one is the live picture as soon as that is there
+function stand() {
+  const P = Project.now; for (const [id, m] of made) { const s = spot.get(id); if (s) m.group.position.set(...s.at); m.group.visible = visible(id) && (id !== P.active || waiting); }
+  const s = spot.get(P.active); if (s) model.position.copy(world(s.at)); model.visible = !V3.guest && !(waiting && made.has(P.active));
+}
+let ground = '';
+function light(force) { const P = Project.now, ids = P.items.map(i => i.id).filter(visible), [lo, hi] = boxOf(ids.length ? ids : [P.active]), l = [lo[0], lo[1] - (sel.type === 'project' ? 0 : 60), 0], key = JSON.stringify([l, hi].map(v => v.map(Math.round))); if (key !== ground || force) { ground = key; busy = true; V3.place([l, hi], true); busy = false; } else renderer.shadowMap.needsUpdate = true; }
+let busy = false, swapped = false;
+Project.on(what => { if (what === 'swap' && on) { waiting = Project.now.items.length > 1; swapped = true; before.clear(); for (const m of made.values()) if (m.group.userData.member === Project.now.active) m.group.visible = true; } });
+// something changed: new places. The camera goes along, so that the cabinet one looks at stays where it is on the screen
+function refresh() {
+  if (!on) return; const was = spot.get(Project.now.active); spot = spots(); const now = spot.get(Project.now.active);
+  if (was && now && !swapped && !was.own && !now.own) { const d = world(now.at).sub(world(was.at)); if (d.length() > 0.5 && sel.type !== 'project') { camera.position.add(d); controls.target.add(d); if (tween) { tween.to.target.add(d); tween.from.target.add(d); } } } swapped = false;
+  stand(); light(); gather();
+}
+
+// ---------------------------------------------------------------- the picture of the active one is there: open and shut drawers move, they do not jump
+const before = new Map(); let slide = 0;
+function shown() {
+  if (!on) return; waiting = false; const M = V3.meshes, go = [];
+  for (const m of M) { const a = before.get(m.userData.id); m.userData.y = m.position.y; if (a !== undefined && Math.abs(a - m.position.y) > 2 && BODY.test(m.userData.id.split(' ')[0])) go.push([m, a, m.position.y]); }
+  before.clear(); for (const m of M) before.set(m.userData.id, m.userData.y);
+  stand(); tag(); cancelAnimationFrame(slide);
+  if (go.length && !still.matches) { const t0 = performance.now(), f = t => { const x = Math.min(1, Math.max(0, (t - t0) / 260)), e = 1 - (1 - x) ** 3; for (const [m, a, b] of go) m.position.y = a + (b - a) * e; close(sheets[0], sel); renderer.shadowMap.needsUpdate = true; G.draw(); if (x < 1) slide = requestAnimationFrame(f); }; f(t0); }
+  if (wants) { const w = wants; wants = null; look(w); }
+}
+// what the picture shows open: the selected drawer, as far as it goes. Only the picture: the design does not change
+function forPicture(s) {
+  if (!on) return s; const P = Project.now, p = spot.get(P.active), o = { ...s };
+  if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = far(); } else if (sel.type === 'cab' && sel.inside) { delete o.open_which; o.drawer_open = far(); } else o.drawer_open = 0;
+  if (P.items.length > 1 && !isOwn(P.active)) o.floor_base = p && p.row ? 'none' : Project.board().base || 'none';
+  return o;
+}
+
+// ---------------------------------------------------------------- the line round what is selected
+const fits = (m, s) => { const [unit, d, , b] = m.userData.id.split(' '), k = Number(d); if (!s || s.type === 'project') return false; if (s.type === 'cab') return true; if (isOwn(s.id)) return s.type === 'bin' && Number(b) === s.i; if (!BODY.test(unit)) return false; return s.type === 'drawer' ? (s.ks || [s.k]).includes(k) : unit === 'bin' && k === s.k && Number(b) === s.i; };
+let marked = 0, hinted = 0;
+// the squares of a drawer's floor are holes: a sheet that only the mask sees closes them, so the line goes round the drawer and not round every hole
+const sheets = [0, 1].map(i => { const m = new T.Mesh(new T.PlaneGeometry(1, 1)); m.rotation.x = -Math.PI / 2; m.layers.set(i + 1); m.visible = false; scene.add(m); return m; });
+function close(m, s) { m.visible = false; if (!s || s.type !== 'drawer' || s.id !== Project.now.active) return; const b = new T.Box3(), one = new T.Box3(); model.updateMatrixWorld(true); for (const x of V3.meshes) if (/^drawer_floor /.test(x.userData.id) && fits(x, { ...s, ks: [s.k] })) { if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); b.union(one.copy(x.geometry.boundingBox).applyMatrix4(x.matrixWorld)); } if (b.isEmpty()) return; m.visible = true; m.scale.set(b.max.x - b.min.x - 2, b.max.z - b.min.z - 2, 1); m.position.set((b.max.x + b.min.x) / 2, b.min.y + 1.5, (b.max.z + b.min.z) / 2); }
+function tag() {
+  marked = hinted = 0; const P = Project.now, lone = P.items.length < 2, put = (m, s, layer) => { const y = s && fits(m, s); if (y) m.layers.enable(layer); else m.layers.disable(layer); return y ? 1 : 0; };
+  const a = sel.type === 'cab' && lone ? null : sel;        // (a cabinet alone in the picture needs no line)
+  for (const m of V3.meshes) { marked += put(m, a && a.id === P.active ? a : null, 1); hinted += put(m, over && over.id === P.active ? over : null, 2); }
+  close(sheets[0], sel); close(sheets[1], over);
+  for (const [id, g] of made) for (const m of g.group.children) { const vis = g.group.visible; marked += vis ? put(m, a && a.id === id ? a : null, 1) : put(m, null, 1); hinted += vis ? put(m, over && over.id === id ? over : null, 2) : put(m, null, 2); }
+}
+const flat = (r, g, b, more) => new T.MeshBasicMaterial({ color: new T.Color(r, g, b), side: T.DoubleSide, ...more }), ALL = flat(0, 0, 1), ONE = flat(1, 0, 0, { transparent: true, blending: T.AdditiveBlending, depthWrite: false }), TWO = flat(0, 1, 0, { transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+let mask = null; const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), sheet = new T.Scene(), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; sheet.add(quad);
+const VS = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', uni = { m: { value: null }, px: { value: new T.Vector2() }, veil: { value: 0 }, line: { value: new T.Color() }, r: { value: 1 } };
+const VEIL = new T.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: 'uniform sampler2D m; uniform float veil; varying vec2 v; void main(){ vec4 c = texture2D(m, v); gl_FragColor = vec4(0., 0., 0., veil * c.b * (1. - c.r)); }', transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor });
+const LINE = new T.ShaderMaterial({ uniforms: uni, vertexShader: VS, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
+  fragmentShader: `uniform sampler2D m; uniform vec2 px; uniform vec3 line; uniform float r; varying vec2 v;
+vec2 ring(float d){ vec2 b = vec2(0.); for (int i = 0; i < 16; i++) { float a = 6.2831853 * float(i) / 16.; b = max(b, texture2D(m, v + vec2(cos(a), sin(a)) * d * r * px).rg); } return b; }
+void main(){ vec2 c = texture2D(m, v).rg, a = max(ring(1.), ring(1.9)), b = max(ring(3.), ring(4.3));
+  float inn = a.r * (1. - c.r), out1 = b.r * (1. - max(a.r, c.r)), h = max(a.g, 0.) * (1. - c.g) * (1. - max(inn, out1)) * (1. - c.r), h2 = ring(3.).g * (1. - max(a.g, c.g)) * (1. - max(inn, out1)) * (1. - c.r);
+  vec4 o = vec4(vec3(1.) * inn, inn) + vec4(line * out1, out1); o += vec4(vec3(1.) * h, h) * .95 + vec4(line * h2, h2) * .75; gl_FragColor = o; }` });
+function paint() {
+  renderer.render(scene, camera); if (!on || !(marked || hinted)) return;
+  const size = renderer.getDrawingBufferSize(new T.Vector2()); if (!mask || mask.width !== size.x || mask.height !== size.y) { if (mask) mask.dispose(); mask = new T.WebGLRenderTarget(size.x, size.y, { samples: 4 }); }
+  const auto = renderer.autoClear, layers = camera.layers.mask, hidden = scene.children.filter(o => o.isMesh && o.visible && !sheets.includes(o)); for (const o of hidden) o.visible = false;
+  renderer.setRenderTarget(mask); renderer.autoClear = false; renderer.clear(); camera.layers.set(0); scene.overrideMaterial = ALL; renderer.render(scene, camera);
+  if (marked) { camera.layers.set(1); scene.overrideMaterial = ONE; renderer.render(scene, camera); } if (hinted) { camera.layers.set(2); scene.overrideMaterial = TWO; renderer.render(scene, camera); }
+  scene.overrideMaterial = null; camera.layers.mask = layers; for (const o of hidden) o.visible = true; renderer.setRenderTarget(null);
+  uni.m.value = mask.texture; uni.px.value.set(1 / size.x, 1 / size.y); uni.r.value = renderer.getPixelRatio() * (canvas.clientWidth < 500 ? 0.85 : 1); uni.veil.value = marked ? sel.type === 'cab' ? 0.42 : sel.type === 'bin' ? 0.5 : 0.46 : 0; uni.line.value.set(getComputedStyle(document.documentElement).getPropertyValue('--ring').trim() || '#3346a8');
+  if (marked) { quad.material = VEIL; renderer.render(sheet, eye); } quad.material = LINE; renderer.render(sheet, eye); renderer.autoClear = auto;
+}
+
+// ---------------------------------------------------------------- the camera
+let tween = null, turned = false, wants = null, turning = false;           // turned: the person has moved it since; wants: look there as soon as the picture shows it
+controls.addEventListener('start', () => { tween = null; turned = true; turning = true; }); controls.addEventListener('end', () => { turning = false; });
+const measure = (ks, i) => { const b = new T.Box3(), one = new T.Box3(); model.updateMatrixWorld(true); for (const m of V3.meshes) if (fits(m, i === undefined ? { type: 'drawer', id: Project.now.active, ks } : { type: 'bin', id: Project.now.active, k: ks[0], i })) { const y = m.position.y; if (m.userData.y !== undefined) m.position.y = m.userData.y; m.updateMatrixWorld(true); one.copy(m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox)).applyMatrix4(m.matrixWorld); b.union(one); m.position.y = y; m.updateMatrixWorld(true); } return b.isEmpty() ? null : b; };
+function target(s) {
+  if (s.type === 'box') return s.t;
+  if (s.type === 'drawer' || s.type === 'bin') {
+    const b = s.type === 'bin' ? measure([s.k], s.i) : measure(s.ks || [s.k]); if (b) { if (s.type === 'bin') { const c = isOwn(s.id) ? null : measure([s.k]), z = c ? c.getSize(new T.Vector3()).length() * 0.5 : 150, t = b.getSize(new T.Vector3()).length(); return { b, up: 0.98, fill: 0.7 * Math.min(1, t / Math.max(t, z)) }; } return { b, up: 0.78, fill: 0.7 }; } return null;      // (not in the picture yet)
+  }
+  const [lo, hi] = boxOf(s.type === 'project' || !spot.has(s.id) ? [...spot.keys()] : [s.id]), b = new T.Box3().setFromPoints([world(lo), world(hi)]); if (s.type === 'cab' && s.inside) b.max.z += 90; return { b, up: isOwn(s.id) ? 0.8 : 0.41, fill: 0.84 };
+}
+// the place of the camera that shows this box: from the side it looks from now if that is in front, never lower than up (radians over the table)
+function goal(t, how) {
+  const now = new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target)), az = how.front ? 0 : turned && !how.reset && Math.abs(now.theta) < 1.35 ? now.theta : how.az ?? 0.555, el = how.front ? 0.12 : turned && !how.reset ? Math.max(t.up, Math.min(1.25, Math.PI / 2 - now.phi)) : t.up;
+  const dir = new T.Vector3().setFromSphericalCoords(1, Math.PI / 2 - el, az), size = t.b.getSize(new T.Vector3()), c = t.b.getCenter(new T.Vector3()), side = UP.clone().cross(dir).normalize(), up = dir.clone().cross(side), tv = Math.tan(camera.fov * Math.PI / 360) * t.fill, th = tv * camera.aspect; let d = 0;
+  for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) { const p = new T.Vector3(i * size.x, j * size.y, k * size.z); d = Math.max(d, p.dot(dir) + Math.max(Math.abs(p.dot(side)) / th, Math.abs(p.dot(up)) / tv)); }
+  return { target: c, dir, d };
+}
+// is it in good view already? Then the camera stays: nothing is calmer than that
+function good(t, g) {
+  const v = camera.position.clone().sub(controls.target), d = camera.position.distanceTo(t.b.getCenter(new T.Vector3())), el = Math.asin(v.y / v.length()); if (el < t.up - 0.14 || Math.abs(Math.atan2(v.x, v.z)) > 1.35 || d > g.d * 1.32 || d < g.d * 0.74) return false;
+  camera.updateMatrixWorld(); for (const x of [t.b.min.x, t.b.max.x]) for (const y of [t.b.min.y, t.b.max.y]) for (const z of [t.b.min.z, t.b.max.z]) { const p = new T.Vector3(x, y, z).project(camera); if (Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.86) return false; } return true;
+}
+function look(how = {}) {
+  if (!on || G.no3d || V3.guest || !spot.size) return; const s = how.at || sel, t = target(s); if (!t) { wants = how; return; } const g = goal(t, how); if (how.reset) turned = false; if (!how.reset && !how.now && good(t, g)) return;
+  const all = boxOf([...spot.keys()]), R = Math.hypot(...all[0].map((v, i) => all[1][i] - v)) / 2 + 200; camera.near = Math.max(2, Math.min(g.d, 400) / 20); camera.far = Math.max(R, g.d) * 30; camera.updateProjectionMatrix();
+  const a = camera.position.clone().sub(controls.target), from = { target: controls.target.clone(), s: new T.Spherical().setFromVector3(a.length() > 1 ? a : g.dir) }, to = { target: g.target.clone(), s: new T.Spherical().setFromVector3(g.dir.clone().multiplyScalar(g.d)) };
+  const put = e => { const s = new T.Spherical(from.s.radius + (to.s.radius - from.s.radius) * e, from.s.phi + (to.s.phi - from.s.phi) * e, from.s.theta + (to.s.theta - from.s.theta) * e); controls.target.lerpVectors(from.target, to.target, e); camera.position.setFromSpherical(s).add(controls.target); controls.update(); G.draw(); };
+  if (how.now || still.matches || document.hidden) { tween = null; put(1); return; }
+  const t0 = performance.now(), me = tween = { from, to }, f = t => { if (tween !== me) return; const x = Math.min(1, Math.max(0, (t - t0) / 380)); put(x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2); if (x < 1) requestAnimationFrame(f); else tween = null; }; f(t0);
+}
+let size = ''; new ResizeObserver(() => { const s = [canvas.clientWidth, canvas.clientHeight].join(); if (s === size) return; const first = !size; size = s; if (on) requestAnimationFrame(() => { if (!turned || first) look({ now: true, reset: true }); else G.draw(); }); }).observe(document.getElementById('stage'));
+
+// ---------------------------------------------------------------- what is under a point of the screen
+function hit(x, y) {
+  const ray = G.aim(x, y); if (places) { ray.layers.enable(3); const p = ray.intersectObjects(boxes.children, true).find(h => h.object.isMesh); if (p) { let o = p.object; while (o && !o.userData.g) o = o.parent; if (o) return { g: o.userData.g }; } }
+  const h = ray.intersectObjects([...(model.visible ? V3.meshes : []), ...[...made.values()].filter(m => m.group.visible).flatMap(m => m.group.children)], false)[0]; if (!h) return null;
+  const [unit, d, , b] = h.object.userData.id.split(' '), p = h.object.parent, id = p === model ? Project.now.active : p.userData.member; return { id, unit, ...(BODY.test(unit) && !isOwn(id) ? { k: Number(d) } : {}), ...(unit === 'bin' ? { i: Number(b) } : {}) };
+}
+
+// ---------------------------------------------------------------- places for a cabinet: see-through boxes as large as it is, with a plus on the front
+const boxes = new T.Group(); boxes.rotation.x = -Math.PI / 2; scene.add(boxes); let plus = null;
+function offer(list, dims) {
+  places = list; for (const o of boxes.children.slice()) { o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); boxes.remove(o); } if (!list) { light(true); G.draw(); return; }
+  if (!plus) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.fillStyle = '#3346a8'; x.fillRect(56, 28, 16, 72); x.fillRect(28, 56, 72, 16); plus = new T.CanvasTexture(c); }
+  const P = Project.now, S = P.cols.map(c => c.map(id => spot.get(id))), end = Project.board().size[0], y0 = 0, gap = 26, lo = [1e9, 0, 0], hi = [-1e9, 0, 0]; for (const c of S) for (const s of c) for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], s.lo[d]); hi[d] = Math.max(hi[d], s.hi[d]); }
+  for (const { g, ok, low } of list) {
+    if (low) continue; const [w, d, h] = dims, foot = S[0][0].lo[2]; let x, z; if (g.fresh) { x = g.col ? end + gap : -w - gap; z = foot; } else { const t = S[g.col][S[g.col].length - 1]; x = (t.lo[0] + t.hi[0] - w) / 2; z = t.hi[2]; }
+    const color = ok ? 0x2f9e63 : 0xd99a1c, o = new T.Group(), b = new T.BoxGeometry(w - 4, d - 4, h - 4), s = Math.min(w * 0.36, h * 0.6, 90), m = new T.Mesh(b, new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false })), e = new T.LineSegments(new T.EdgesGeometry(b), new T.LineBasicMaterial({ color })), p = new T.Mesh(new T.PlaneGeometry(s, s), new T.MeshBasicMaterial({ map: plus, transparent: true, side: T.DoubleSide }));
+    p.rotation.x = Math.PI / 2; p.renderOrder = 2; p.position.y = -d / 2 - 1; o.add(m, e, p); o.position.set(x + w / 2, y0 + d / 2, z + h / 2 + 2); o.userData.g = g; o.traverse(q => q.layers.set(3)); boxes.add(o); lo[0] = Math.min(lo[0], x); hi[0] = Math.max(hi[0], x + w); hi[2] = Math.max(hi[2], z + h); hi[1] = Math.max(hi[1], d);
+  }
+  look({ reset: true, at: { type: 'box', t: { b: new T.Box3().setFromPoints([world(lo), world(hi)]), up: 0.36, fill: 0.86 } } }); G.draw();
+}
+
+// ---------------------------------------------------------------- from outside
+function show(s, how = {}) {
+  const was = sel; sel = s || { type: 'project' }; if (!on) return; const open = x => x.type === 'drawer' || x.type === 'bin' ? `d${x.k}` : x.inside ? 'in' : '';
+  stand(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
+  if (again) { wants = { ...how }; G.request(); setTimeout(() => { if (wants && wants.at === how.at && !waiting) { const w = wants; wants = null; look(w); } }, 60); } else look(how); G.draw();
+}
+function turn(v) {
+  on = v; if (v) { G.hooks.view = forPicture; G.hooks.place = () => light(true); G.hooks.frame = front => { if (!busy) look({ reset: true, front }); return true; }; G.hooks.paint = paint; camera.layers.enable(3); spot = spots(); refresh(); look({ now: true, reset: true }); }
+  else { for (const k of ['view', 'place', 'frame', 'paint']) delete G.hooks[k]; offer2(); for (const id of [...made.keys()]) drop(id); Render.hold(new Set()); model.position.set(0, 0, 0); model.visible = !V3.guest; for (const m of V3.meshes) { m.layers.disable(1); m.layers.disable(2); } if (V3.own) V3.place(V3.own); }
+  G.request();
+}
+const offer2 = () => { places = null; for (const o of boxes.children.slice()) boxes.remove(o); };
+{ const s = G.on.shown; G.on.shown = () => { shown(); s(); }; }
+window.Stage = { show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
+}

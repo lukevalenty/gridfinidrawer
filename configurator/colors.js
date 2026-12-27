@@ -151,7 +151,7 @@ function pick(c) {
   if (!$('picker').open) $('picker').showModal();
   $('picker').querySelector('.dbody').scrollTop = 0;
 }
-function take(code) { MyPrinters.spool(code); G.slot(...slotOf(cur), code); after(); }
+function take(code) { MyPrinters.spool(code); for (const c of cur.each || [cur]) G.slot(...slotOf(c), code); after(); }      // (each: several drawer fronts at once, workspace.js)
 function fill() {
   const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c)), ok = allowed(c), q = $('pk-q').value.trim();
   const makers = MAKERS.filter(([m]) => typesOf(m, ok).length), home = Filaments.home(bed()); if (!makers.some(m => m[0] === maker) && maker !== 'all') maker = makers.some(m => m[0] === home) ? home : makers[0][0];
@@ -194,11 +194,11 @@ $('pk-q').addEventListener('input', () => { hue = ''; fill(); }); $('pk-q').addE
 $('pk-maker').addEventListener('change', () => { maker = $('pk-maker').value; fill(); });
 $('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) { const q = $('pk-q').value.trim(); if (q && !/^#/.test(q) && !$('pk-name').value) $('pk-name').value = q.slice(0, 40); } if ($('pk-another').open) $('pk-another').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 $('pk-form').addEventListener('submit', e => { e.preventDefault(); const code = Filaments.mine($('pk-mat').value, $('pk-hex').value, $('pk-name').value); take(code); $('pk-another').open = false; $('picker').querySelector('.dbody').scrollTop = 0; });
-$('pk-default').addEventListener('click', () => { G.slot(...slotOf(cur), null); after(); $('pk-done').focus(); });
+$('pk-default').addEventListener('click', () => { for (const c of cur.each || [cur]) G.slot(...slotOf(c), null); after(); $('pk-done').focus(); });
 $('pk-done').addEventListener('click', () => $('picker').close());
 $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });
 $('picker').addEventListener('close', () => { const b = $(opener); if (b) b.focus(); });
 function after() { G.repaint(); G.save(); }
 
-window.Colors = { build, sync, shop };
+window.Colors = { build, sync, shop, pick, now, dot };
 }

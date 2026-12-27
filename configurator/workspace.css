@@ -1,0 +1,147 @@
+/* The workspace for large screens (workspace.js): the project's list on the left, the picture in the middle, the settings of the selected thing on the right */
+:root{--ring:#2f4bd8;--sel:#e4e8fb;--sel-ink:#26378f;--place:#2f9e63}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}}
+:root[data-theme=dark]{--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}
+.ws:not(body){display:none}
+body.ws .ws:not(body){display:flex}
+body.ws header{gap:6px;padding:6px 12px}
+body.ws header .gap:not(.ws){display:none}
+body.ws header button{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-weight:550;font-size:14.5px;background:none;border-color:transparent}
+body.ws header button:hover:not(:disabled){background:var(--field)}
+body.ws header button.primary{background:var(--accent);border-color:var(--accent)}
+body.ws header svg{display:block;width:21px;height:21px;flex:none}
+body.ws header #home{padding:0;width:44px;justify-content:center}body.ws header #home span{display:none}
+body.ws header .arrange,body.ws #undo span,body.ws #redo span{display:none}
+body.ws #undo,body.ws #redo{padding:0 11px}
+body.ws header h1{display:block;font-size:18px;margin-right:2px}
+#seek{position:relative;flex:0 1 280px;min-width:150px}
+#seek>svg{position:absolute;left:10px;top:11px;color:var(--mute);pointer-events:none}
+#seek input{padding-left:38px;font-size:15px}
+
+body.ws main{display:grid;grid-template:minmax(0,1fr)/var(--left,264px) minmax(0,1fr) var(--right,372px)}
+body.ws.foldleft main{grid-template-columns:52px minmax(0,1fr) var(--right,372px)}
+body.ws aside{position:relative;display:flex}
+body.ws #tabs,body.ws .next,body.ws #ar-bar,body.ws #goonbar,body.ws #foot{display:none!important}
+body.ws #panes{padding:0 16px 40px;scrollbar-width:thin;overscroll-behavior:contain}
+body.ws #stage{grid-area:auto;height:auto}
+body.ws aside{min-width:0}
+.splitter{position:absolute;top:0;bottom:0;width:11px;cursor:col-resize;z-index:3;touch-action:none}
+.splitter::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:1px}
+.splitter:hover::after,.splitter:focus-visible::after{background:var(--accent-ink);width:3px;left:4px}
+.splitter:focus-visible{outline:none}
+#sidesplit{right:-5px}#setsplit{left:-5px}
+
+/* the list */
+#side{position:relative;background:var(--panel);border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0}
+#sidehead{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 2px 14px}
+#sidehead h2{margin:0;font-size:15px}
+#sidefold{width:44px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--mute)}
+#sidefold svg,.trow svg,.tadd svg,#wsmenu svg,.it-line svg,#it-icon svg,#it-do svg,#pageback svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.foldleft #sidehead{padding:4px;justify-content:center}.foldleft #sidehead h2,.foldleft #tree,.foldleft #sidefoot,.foldleft #sidesplit{display:none}
+.foldleft #sidefold svg{transform:scaleX(-1)}
+#tree{flex:1;min-height:0;overflow:auto;padding:2px 6px 20px;scrollbar-width:thin;overscroll-behavior:contain}
+.trow,.tadd{position:relative;display:flex;align-items:center;gap:7px;min-height:36px;padding:0 4px 0 calc(var(--in)*var(--step,15px));border-radius:8px;cursor:pointer;user-select:none;-webkit-user-select:none;font-size:14.5px}
+.trow[aria-level="1"]{font-weight:650}
+.trow[aria-level="2"]{font-weight:600}
+.tfold{width:22px;min-height:32px;margin-right:-5px;padding:0;border:0;background:none;color:var(--mute);display:grid;place-items:center;flex:none}
+.tfold svg{width:15px;height:15px;stroke-width:2.6;transition:transform .12s}
+.trow[aria-expanded=true] .tfold svg{transform:rotate(90deg)}
+.trow[aria-level="1"] .tfold{display:none}.trow[aria-level="1"]{padding-left:6px}
+.ticon{display:grid;color:var(--mute);flex:none}
+.tchip{width:13px;height:13px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.16)}
+.tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 0}
+.tname.blank{font-weight:400}
+.tname input{min-height:30px;padding:2px 7px;font-size:14.5px;border-color:var(--accent)}
+.tmeta{font-size:12.5px;font-weight:400;color:var(--mute);white-space:nowrap;padding-right:5px}
+.tmore,.tgrip{display:none;width:30px;min-height:32px;height:32px;padding:0;border:0;background:none;place-items:center;color:inherit;flex:none;border-radius:7px}
+.tgrip{touch-action:none;cursor:grab;width:26px}
+.trow.sel{background:var(--sel);color:var(--sel-ink)}.trow.sel .ticon,.trow.sel .tmeta,.trow.sel .tfold{color:inherit}
+.trow.sel .tmore,.trow.sel .tgrip:not([hidden]){display:grid}
+.trow.sel .tmeta{display:none}.trow.editing .tmore,.trow.editing .tgrip{display:none!important}
+.trow.within::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--accent)}
+.tadd{color:var(--accent-ink);font-size:14px;padding-left:calc(var(--in)*var(--step,15px) + 22px);min-height:34px}
+.tadd .tname{font-weight:500}.tadd .ticon{color:inherit}.tadd .ticon svg{width:17px;height:17px;stroke-width:2.4}
+.trow.into{outline:2px solid var(--accent);outline-offset:-2px;background:var(--sel)}
+.trow.lifted{opacity:.4}
+.trow:focus-visible,.tadd:focus-visible{outline-offset:-3px}
+@media(hover:hover){.trow:not(.sel):hover,.tadd:hover{background:var(--field)}.trow:not(.sel):hover .tmore{display:grid}.trow:not(.sel):hover .tmeta{display:none}}
+/* a finger: taller lines. What the ... offers stands on the right too, so the room goes to the name */
+@media(pointer:coarse){.trow,.tadd{min-height:44px;font-size:15.5px}.tmore{display:none!important}.tgrip{width:36px;height:44px}.tfold{width:30px;min-height:44px;margin-left:-8px}}
+#tree{container-type:inline-size}
+@container (max-width:250px){.tmeta span{display:none}.trow,.tadd{--step:11px}.trow,.tadd{gap:6px}}
+#tdrop{position:fixed;left:0;top:0;height:3px;border-radius:2px;background:var(--accent);z-index:60;pointer-events:none}
+#tghost{position:fixed;left:0;top:0;z-index:61;pointer-events:none;background:var(--accent);color:#fff;font-weight:600;padding:6px 12px;border-radius:9px}
+#tghost.no{opacity:.55}
+body.dragging,body.dragging *{cursor:grabbing!important}
+
+/* the picture */
+#path{position:absolute;left:12px;top:10px;max-width:calc(100% - 24px);display:flex;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:10px;padding:0 5px;font-size:14px}
+#path button{min-height:36px;padding:0 8px;background:none;border:0;border-radius:7px;color:var(--accent-ink);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#path button[aria-current]{color:var(--ink);font-weight:650}
+#path i{color:var(--mute);font-style:normal}
+@media(hover:hover){#path button:hover{background:var(--field)}}
+@media(pointer:coarse){#path button{min-height:44px}}
+body.ws #pill{top:auto;bottom:70px;left:50%;transform:translateX(-50%)}
+body.ws #opendrawer,body.ws #front{display:none}
+
+/* the settings of the selected thing */
+body.ws #pane-Drawers,body.ws #pane-Bins,body.ws #pane-Colors,body.ws #pane-Extras{display:none}
+#pagebar{border-bottom:1px solid var(--rule);padding:4px 8px}
+#pageback{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent-ink);font-weight:600;padding:0 10px 0 4px}
+body.ws .goback{display:none}
+#pane-Item{padding-top:12px}
+.it-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.it-head>div:nth-child(2){flex:1;min-width:120px}
+#it-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:var(--sel);color:var(--sel-ink)}#it-icon svg{width:25px;height:25px}
+#it-kind{margin:0;font-size:13px;color:var(--mute);line-height:1.25}
+#it-title{margin:0;font-size:20px;overflow-wrap:anywhere}
+#it-do{display:flex;gap:4px;width:100%}
+#it-do:empty{display:none}
+#it-do button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12.5px;padding:5px 2px;min-height:52px;white-space:nowrap}
+#it-name{font:700 18px/1.2 Archivo,system-ui,sans-serif;font-stretch:104%;margin-top:3px;padding:4px 10px}#it-name::placeholder{color:var(--ink);opacity:.75}
+#it-do{margin:12px 0 14px}
+.sec{border-top:1px solid var(--rule)}
+.sec>summary{display:flex;align-items:baseline;gap:10px;min-height:48px;padding:13px 0 11px;cursor:pointer;list-style:none;font:650 15.5px/1.3 Archivo,system-ui,sans-serif;font-stretch:104%}
+.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:none!important}
+.sec>summary::before{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2.2px 2.2px 0;transform:rotate(-45deg) translate(-1px,-1px);flex:none;transition:transform .12s}
+.sec[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+.sec>summary small{margin-left:auto;font:400 13px/1.3 Inter,system-ui,sans-serif;color:var(--mute);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec[open]>summary small{visibility:hidden}
+.secin{padding-bottom:16px}.secin>:first-child,.secin>.it-group:first-child>:first-child{margin-top:0}
+.sec.bare{border:0}.sec.bare>summary{display:none}
+.sec.found>summary{animation:found 1.6s}
+@keyframes found{0%,60%{background:var(--sel)}}
+.it-group:empty{display:none}
+#sec-drawer-pull #h-pull,#sec-drawer-slides #h-slides,#sec-drawer-inside #h-bottom{display:none}
+.stepper.big{max-width:240px}
+.quicks{display:flex;flex-wrap:wrap;gap:6px}
+.quick{width:44px;padding:0;display:grid;place-items:center;border-radius:12px}
+.quick .dot{width:28px;height:28px}
+.quick[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.quickmore{flex:1 1 auto}
+.it-line{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin-bottom:6px;padding:7px 12px}
+.it-line small,#wsmenu small,#it-place small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+#it-ask #bbsee{position:static}
+#it-place .wide{margin-bottom:7px}
+.placing>:not(#it-place){display:none!important}
+#wsmenu{position:fixed;z-index:70;min-width:210px;max-width:310px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+#wsmenu p{margin:6px 10px;font-weight:650}
+#wsmenu button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 10px}
+@media(hover:hover){#wsmenu button:hover:not(:disabled){background:var(--field)}}
+
+/* narrower windows: the words of the buttons go first */
+@media(max-width:1279px){body.ws header h1{display:none}body.ws #topphoto span,body.ws #tophow span,body.ws #designs span{display:none}body.ws #topphoto,body.ws #tophow,body.ws #designs{padding:0 11px}}
+@media(max-width:860px){body.ws #share span{display:none}body.ws #share{padding:0 11px}}
+/* an upright iPad: the picture on top over the whole width, the list and the settings side by side below it. Nothing covers the picture */
+body.ws.wstall main{grid-template:minmax(0,44fr) minmax(0,56fr)/minmax(230px,37%) minmax(0,1fr)}
+body.ws.wstall #stage{grid-area:1/1/2/3}
+body.ws.wstall #side{grid-area:2/1;border-top:1px solid var(--rule)}
+body.ws.wstall aside{grid-area:2/2;border-top:1px solid var(--rule);border-left:0;width:auto;height:auto}
+body.ws.wstall #sidefold,body.ws.wstall .splitter{display:none}
+
+/* the questions about a bin, beside the picture: one under the other (in their own window they stand in two columns: bins.css) */
+#it-ask #bbask{display:block;padding:0}
+#it-ask #bbsee{display:grid;grid-template-columns:96px 1fr;column-gap:14px;align-items:center;width:auto;margin:0 0 12px}
+#it-ask #bbpic{grid-row:1/3;margin:0}#it-ask #bbsize,#it-ask #bbsizemm{text-align:left;margin:0}#it-ask #bbsize{align-self:end}#it-ask #bbsizemm{align-self:start}
+#sec-bin-ask .secin{padding-top:14px}
+.it-head{margin-bottom:12px}#it-do:empty+.sec{margin-top:0}#it-add>*+*,#sec-cab-size .wide+.wide{margin-top:7px}#sec-cab-size .fact{margin-top:10px}

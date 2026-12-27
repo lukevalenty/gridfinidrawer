@@ -446,5 +446,5 @@ G.on.tab = n => {
   if (now && !here) nowPic = /^Rendered/.test($('statustext').textContent) ? G.picture(208, 156) : '';      // (nothing to see yet right after the page opened)
   if (now) { here = true; paletteKey = ''; mode(cur && cur.cols.length ? view : 'build'); }
 };
-window.Arrange = { remember, decode, encode, take, places, get set() { return cur; }, get sets() { return sets; }, get opened() { return opened; }, get judged() { return judged; }, get editing() { return editing; }, rename(n) { if (cur && n !== cur.name) change(s => { s.name = n; }, 'name'); }, link: () => `${Host.address}#s-${encode(cur)}`, get title() { return (cur && cur.name) || 'My cabinets'; }, words: s => `${many(total(s), 'cabinet')} in ${many(s.cols.length, 'stack')}`, draw, job };
+window.Arrange = { picture, materials, remember, decode, encode, take, places, get set() { return cur; }, get sets() { return sets; }, get opened() { return opened; }, get judged() { return judged; }, get editing() { return editing; }, rename(n) { if (cur && n !== cur.name) change(s => { s.name = n; }, 'name'); }, link: () => `${Host.address}#s-${encode(cur)}`, get title() { return (cur && cur.name) || 'My cabinets'; }, words: s => `${many(total(s), 'cabinet')} in ${many(s.cols.length, 'stack')}`, draw, job };
 }

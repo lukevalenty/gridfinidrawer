@@ -106,7 +106,7 @@ function showMesh(msg) {
   pieces.show(msg); meshes = pieces.meshes; paintMeshes();      // (a drawer taken out: the pieces that stay can have another drawer's color now)
   if ($('edges').checked) buildEdges();
   own = msg.box;
-  if (!guest) place(own);
+  if (!guest) { if (hooks.place) hooks.place(own); else place(own); }
   on.shown();
   draw();
 }
@@ -134,7 +134,7 @@ function place([mn, mx], stay) {
 let turned = false, frontView = false;        // turned: the user has moved the camera since the last framing
 controls.addEventListener('start', () => { turned = true; });
 function frame(front) {
-  if (!box) return;
+  if (!box || !guest && hooks.frame && hooks.frame(front)) return;
   const { mn, mx, size } = box, r = Math.hypot(...size) / 2;
   const c = new THREE.Vector3((mn[0] + mx[0]) / 2, (mn[2] + mx[2]) / 2, -(mn[1] + mx[1]) / 2);
   const dir = (front ? new THREE.Vector3(0, 0.12, 1) : new THREE.Vector3(0.62, 0.48, 1)).normalize();
@@ -176,7 +176,7 @@ function draw() {
   raf = requestAnimationFrame(() => {
     raf = 0;
     if (controls.update()) draw();
-    renderer.render(scene, camera);
+    if (hooks.paint && !guest) hooks.paint(); else renderer.render(scene, camera);
   });
 }
 const ro = new ResizeObserver(() => {
@@ -422,7 +422,7 @@ function showOpen(k) { if (k === openWhich) return; openWhich = k; queueMicrotas
 function request() {
   if (exporting) { asked = true; return; }                     // (exportAll asks again when it is done)
   asked = false; openShown = openWhich;
-  const now = openWhich === null ? settings() : { ...settings(), open_which: openWhich }, key = JSON.stringify(now), id = ++count;
+  const set = openWhich === null ? settings() : { ...settings(), open_which: openWhich }, now = hooks.view ? hooks.view(set) : set, key = JSON.stringify(now), id = ++count;
   clearTimeout(standIn);
   if (key === shownKey) { busy = false; late = 0; banner(''); status(shownText, ''); return; }      // already on screen
   const q = Engine.quick(now, true), t = performance.now();
@@ -774,6 +774,8 @@ $('reset').addEventListener('click', plain);
 // Undo: every finished change leaves a copy of the design from before it, and the saved design it changed (if any) from before it.
 // Saved designs live in designs.js; hooks.design(id, d) puts one back (d null: takes it away).
 const hist = [], future = [], hooks = { design() {}, keep() { return null; } };      // keep: one's own design goes into the list before another takes its place (null: nothing to keep)
+// The workspace for large screens adds more of them (project.js, stage.js): at() and step(entry): which cabinet of the project a step belongs to; view(settings): the settings for the picture only;
+// place(box), frame(front), paint(): ground and light, the camera, and drawing, when the cabinet is one of several or something in it is selected
 let cur = null, lastTag = null, lastTime = 0;
 function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
 // op: {id, before, after}, a change to the list of saved designs
@@ -782,7 +784,7 @@ function save(tag, op) {
   store(STORE, JSON.stringify(D.write(state)));
   if (cur === null) cur = s;
   if (s !== cur || op) {
-    if (op || !(tag && tag === lastTag && t - lastTime < 2000)) { hist.push({ s: cur, op }); if (hist.length > 100) hist.shift(); }
+    if (op || !(tag && tag === lastTag && t - lastTime < 2000)) { hist.push({ s: cur, op, at: hooks.at && hooks.at() }); if (hist.length > 100) hist.shift(); }
     future.length = 0;
     cur = s; lastTag = tag || null; lastTime = t;
   }
@@ -790,8 +792,9 @@ function save(tag, op) {
 }
 function step(from, to) {
   if (!from.length || exporting) return;
+  if (hooks.step) hooks.step(from[from.length - 1]);           // (of several cabinets in a project: the one it belongs to comes first)
   const e = from.pop(), op = e.op;
-  to.push({ s: cur, op: op && { id: op.id, before: op.after, after: op.before } });
+  to.push({ s: cur, op: op && { id: op.id, before: op.after, after: op.before }, at: hooks.at && hooks.at() });
   if (op) hooks.design(op.id, op.before);
   if (e.s !== cur) { Object.assign(state, JSON.parse(e.s)); show(); }
   cur = JSON.stringify(state); lastTag = null;
@@ -808,6 +811,8 @@ function show() {
 }
 // a design from a file or from the list: it becomes the present one, as one step for Undo
 function open(o, op, bed) { const { told: t, ...st } = D.read(o, bed); Object.assign(state, st); told = t; show(); save(null, op); }
+// another cabinet of the project in place of this one (project.js): no step for Undo
+function swap(o) { const { told: t, ...st } = D.read(o, state.chosen ? state.bed : undefined); Object.assign(state, st); told = t; show(); cur = JSON.stringify(state); lastTag = null; store(STORE, JSON.stringify(D.write(state))); on.changed(); }
 // take over a design of any age (design.js); told: what had to be changed for it
 let told = [];
 function adopt(o) { const { told: t, ...st } = D.read(o); Object.assign(state, st); told = t; }
@@ -886,6 +891,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   return c.toDataURL('image/jpeg', 0.8);
 }
 window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
+   view: { scene, camera, controls, renderer, model, place, frame, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
    showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
