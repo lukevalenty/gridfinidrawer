@@ -5,7 +5,7 @@
 // Pick a kind, answer the questions in its section, leave the size at 0 to get the smallest bin that fits. What does not fit is reported in the console.
 
 /* [Bin] */
-kind = "plain"; // [plain:Plain bin, parts:Bowls for small parts, lanes:Lanes for cutlery and long things, tools:Screwdrivers and pliers, wrenches:Wrenches, knives:Kitchen knives, hexkeys:Hex keys, grooves:Drills or pens, sizes:Sockets, rounds:Batteries or jars or bits, upright:Cards and flat things, rolls:Tape rolls, trace:Pockets in simple shapes]
+kind = "plain"; // [plain:Plain bin, parts:Bowls for small parts, lanes:Lanes for cutlery and long things, tools:Screwdrivers and pliers, wrenches:Wrenches, knives:Kitchen knives, hexkeys:Hex keys, grooves:Drills or pens, sizes:Sockets, rounds:Batteries or jars or bits, upright:Cards and flat things, rolls:Tape rolls, trace:Pockets in simple shapes, scissors:Scissors]
 // Squares of 42 mm, left to right and front to back. 0: as few as possible
 squares_wide = 0; // [0:1:8]
 squares_deep = 0; // [0:1:8]
@@ -36,7 +36,17 @@ front_curve = 14; // [0:1:30]
 
 /* [Lanes] */
 // [name, how many, length, width, height of one, more for each one on top]
-lanes = [["knife|Knives", 6, 230, 22, 10, 4], ["fork|Forks", 6, 205, 28, 18, 5], ["spoon|Spoons", 6, 205, 45, 22, 5]];
+lanes = [["fork|Forks", 6, 212, 28, 18, 5], ["knife|Knives", 6, 235, 22, 8, 8], ["spoon|Spoons", 6, 212, 45, 22, 5]];
+// So many of each. 0: as in the list
+people = 0; // [0:1:24]
+// How thick a knife is at its handle, mm: steel 5 to 9, plastic 12 to 13. 0: as in the list
+knife_handle_thick = 0; // [0:0.5:25]
+// Fewer on each other, for a drawer of so many units. 0: as few squares as it can
+drawer_units = 7; // [0:1:12]
+
+/* [Scissors] */
+// [name, how many, length, width of the rings, height, 0]
+scissors = [["Big", 1, 222, 95, 17, 0], ["Small", 1, 155, 58, 11, 0]];
 
 /* [Screwdrivers and pliers] */
 tool_count = 5; // [1:1:16]
@@ -116,7 +126,7 @@ finger_room = true;
 include <lib/labels_alone.scad>
 include <lib/bins.scad>
 answers = concat([["labels", labels], ["play", extra_play]], label_ledge ? [] : [["strip", 0]], light_floor ? [["light", 1]] : [],
-    kind == "plain" ? [["nx", across], ["ny", deep], ["curve", front_curve]] : kind == "parts" ? [["nx", across], ["ny", deep]] : kind == "lanes" ? [["items", lanes]]
+    kind == "plain" ? [["nx", across], ["ny", deep], ["curve", front_curve]] : kind == "parts" ? [["nx", across], ["ny", deep]] : kind == "lanes" ? [["items", lanes], ["people", people], ["handle", knife_handle_thick], ["drawer", drawer_units]] : kind == "scissors" ? [["items", scissors]]
     : kind == "tools" ? [["count", tool_count], ["handle", tool_handle], ["length", tool_longest], ["shortest", tool_shortest], ["way", tool_way], ["high", tool_width]] : kind == "wrenches" ? [["sizes", wrench_sizes], ["way", wrench_way], ["longest", wrench_longest]]
     : kind == "knives" ? [["count", knife_count], ["length", knife_longest], ["shortest", knife_shortest], ["handle", knife_handle], ["blade", knife_blade], ["lean", knife_lean]] : kind == "hexkeys" ? [["sizes", key_sizes], ["arm", key_length], ["up", key_pick], ["sleeve", key_sleeve], ["close", key_close ? 1 : 0]]
     : kind == "grooves" ? [["sizes", drill_sizes], ["count", pen_count], ["d", pen_thick], ["length", pen_long]] : kind == "sizes" ? [["drive", socket_drive], ["sizes", socket_sizes], ["items", hole_list], ["post", len(hole_list) > 0 ? 0 : 2]]

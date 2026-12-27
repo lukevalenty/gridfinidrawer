@@ -73,6 +73,10 @@ if (kind === 'tools' && P.way === 'flat') for (const q of things) if (q.parts[0]
 // what lies under another one is only in the way: low piles of cards, two flat rolls on a post
 if (kind === 'upright' || kind === 'rolls') T.forEach((q, i) => { const at = o => o[0] === 'box' ? o[1] : [o[1], o[2]], z = o => o[Z_AT[o[0]]]; if ((q[0] === 'box' || q[0] === 'cyl') && T.some(o => o[0] === q[0] && z(o) > z(q) + 0.01 && Math.abs(at(o)[0] - at(q)[0]) + Math.abs(at(o)[1] - at(q)[1]) < 0.01)) things[i].fixed = true; });
 const lean = +(plan[8] ?? P.lean ?? (kind === 'upright' ? 10 : 0)), t = Math.tan(lean * Math.PI / 180), rad = Math.PI / 180;
+// scissors: the plan has one block over the rings. They are two rings with a hole of 19 x 45 for the fingers each (an assumed size, not measured)
+const rings = q => { const [x0, y0, x1, y1] = q[1], xm = (x0 + x1) / 2, w = Math.min(19, (x1 - x0) / 2 - 6), l = Math.min(45, y1 - y0 - 8), a = (y0 + y1 - l) / 2, b = a + l, box = (l, f, r, k) => ['box', [l, f, r, k], ...q.slice(2)];
+  return [box(x0, y0, x1, a), box(x0, b, x1, y1), ...[(x0 + xm) / 2, (xm + x1) / 2].flatMap((c, i) => [box(i ? xm : x0, a - 0.01, c - w / 2, b + 0.01), box(c + w / 2, a - 0.01, i ? x1 : xm, b + 0.01)])]; };
+if (kind === 'scissors') for (const q of things) q.parts = [...rings(q.parts[0]), ...q.parts.slice(1)];
 for (const q of things) { q.density = DENS; if (kind === 'scissors') q.pull = [0, -1]; if (kind === 'upright' && /tea|note|seed|bank/i.test(set) && !q.fixed) q.used_up = true;      // their points lie under a roof: the rings are lifted, then they are pulled to the front
   q.out = kind === 'upright' ? [0, +t.toFixed(4), 1] : kind === 'knives' && q.parts[0][0] === 'tilt' ? (p => [+(Math.tan(p[7] * rad) * Math.cos((p[9] || 0) * rad)).toFixed(4), +(Math.tan(p[7] * rad) * Math.sin((p[9] || 0) * rad)).toFixed(4), 1])(q.parts[0]) : [0, 0, 1]; }      // (a leaning knife goes out along its own blade)
 if (state === 'last' && kind !== 'lanes') things = things.slice(0, 1).map(q => ({ ...q, fixed: false }));
