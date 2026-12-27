@@ -19,17 +19,17 @@ const roomNow = yes => { const s = yes && PrintPlan.ready; body.classList.toggle
 new MutationObserver(() => { if (planned) roomNow(true); }).observe(setup, { childList: true, subtree: true });
 { const p = G.setPick; G.setPick = x => { p(x); if (UI.tab === 'Print') queueMicrotask(() => plan()); }; }
 function plan(n = UI.tab) {
-  const yes = n === 'Print' && all && several(), one = !yes && G.pick.mode === 'drawer'; roomNow(yes); what.hidden = Project.now.items.length < 2 && !one; body.classList.toggle('onedrawer', n === 'Print' && one && G.drawers().length > 1);
+  const yes = n === 'Print' && all && Project.now.items.length > 1, one = !yes && G.pick.mode === 'drawer'; roomNow(yes); what.hidden = Project.now.items.length < 2 && !one; body.classList.toggle('onedrawer', n === 'Print' && one && G.drawers().length > 1);
   if (yes) { PrintPlan.set(Project.job()); if (!planned) { planned = true; PrintPlan.show(true, { setup, plan: room }); } } else if (planned) { planned = false; PrintPlan.show(false); PrintPlan.set(null); } Experimental.notes();
-  if (what.hidden || n !== 'Print') return; const o = [...(several() ? [['all', `The whole project: ${many(cabs().length, 'cabinet')}`]] : []), ...cabs().concat(Project.now.own).map(id => [id, Project.now.items.length < 2 ? 'The whole cabinet' : `Only ${Project.call(id)}`])], D = Project.isOwn(G.state) ? [] : G.drawers().map((_, k) => [`d${k}`, `Only the drawer ${Tree.nameOfDrawer(G.drawers()[k], k)}`]).reverse(), key = JSON.stringify([o, D, Project.now.active]);
+  if (what.hidden || n !== 'Print') return; const o = [...(Project.now.items.length > 1 ? [['all', `The whole project: ${words(Project.now)}`]] : []), ...cabs().concat(Project.now.own).map(id => [id, Project.now.items.length < 2 ? 'The whole cabinet' : `Only ${Project.call(id)}`])], D = Project.isOwn(G.state) ? [] : G.drawers().map((_, k) => [`d${k}`, `Only the drawer ${Tree.nameOfDrawer(G.drawers()[k], k)}`]).reverse(), key = JSON.stringify([o, D, Project.now.active]);
   if (pickBox.dataset.key !== key) { pickBox.dataset.key = key; const g = make('optgroup'); g.label = Project.now.items.length < 2 ? 'One drawer' : `One drawer of ${Project.call(Project.now.active)}`; g.append(...D.map(([v, t]) => new Option(t, v))); pickBox.replaceChildren(...o.map(([v, t]) => new Option(t, v)), ...(D.length ? [g] : [])); } pickBox.value = yes ? 'all' : one ? `d${Math.min(G.pick.drawer || 0, D.length - 1)}` : Project.now.active;
-  const own = Project.now.own.map(Project.call), bad = yes ? Project.board().issues.filter(i => i.level === 'bad').length : 0; whatNote.replaceChildren(yes && own.length ? `${list(own)}: choose ${own.length > 1 ? 'them' : 'it'} above to print the bins.` : ''); whatNote.hidden = !yes || !own.length;
+  const own = Project.now.own.map(Project.call), bad = yes ? Project.board().issues.filter(i => i.level === 'bad').length : 0; whatNote.replaceChildren(); whatNote.hidden = true;
   if (bad) { whatNote.hidden = false; const b = button('linkish', 'See what to change', () => Workspace.select({ type: 'project' }, { force: true, open: 'project-fits' })); whatNote.className = 'notice'; whatNote.append(own.length ? ' ' : '', 'Some of these cabinets do not go together yet. ', b); } else whatNote.className = 'note';
 }
 pickBox.addEventListener('change', () => { const v = pickBox.value; if (/^d\d+$/.test(v)) { print(Project.now.active, Number(v.slice(1))); return; } if (back) { back = false; PrintPlan.turn(true); } G.setPick({ mode: 'all' }); all = v === 'all'; if (!all) Project.activate(v); plan(); UI.refresh(); });
 { const t = G.on.tab; G.on.tab = n => { if (n === 'Print') plan(n); t(n); if (n !== 'Print') { plan(n); if (back) { back = false; PrintPlan.turn(true); } G.setPick({ mode: 'all' }); all = true; } }; }
 { const c = G.on.changed; G.on.changed = () => { c(); if (UI.tab === 'Print') plan(); }; }
-G.hooks.gets = () => planned ? cabs().map(id => Project.facts(id).get) : null;
+G.hooks.gets = () => planned ? [...cabs(), ...Project.now.own].map(id => Project.facts(id).get) : null;
 // one: a cabinet (its id) or 'all'; k: only this drawer of it
 function print(one, k) {
   all = one === 'all'; if (!all && one !== Project.now.active) Project.activate(one); if (UI.tab !== 'Print') UI.show('Print'); else plan();

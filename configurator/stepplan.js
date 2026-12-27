@@ -43,6 +43,7 @@ function allSteps() {
 }
 const cap = t => t[0].toLowerCase() + t.slice(1), ORD = ['', 'top', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
 function name(s, total) {
+  if (s.own) { const n = K.J ? s.c.name : ''; Object.assign(s, { of: n, where: 'Your drawer', word: '', title: `${n ? `Bins for ${/^(my|the|your) /i.test(n) ? cap(n) : n}` : 'Your bins'}${s.lots > 1 ? `, ${s.no} of ${s.lots}` : ''}`, file: `bins${s.lots > 1 ? '_' + s.no : ''}` }); return; }
   const { c, k } = s, n = c.v.num_drawers, words = c.v.label_holder && c.v.label_style !== 'blank' ? G.labelWords(x => c.v[x]).map(t => t.trim()) : [], from = n - k, where = n === 1 ? 'only' : k === n - 1 ? 'top' : k === 0 ? 'bottom' : n === 3 ? 'middle' : `${ORD[from] || 'number ' + from}`, whole = where === 'only' ? 'The drawer' : /^(top|bottom|middle)$/.test(where) ? `The ${where} drawer` : where.startsWith('number') ? `Drawer ${from} from the top` : `The ${where} drawer from the top`;
   const cab = K.J ? `${c.name}${c.n > 1 ? ` ${s.copy} of ${c.n}` : ''}` : total > 1 ? `Cabinet ${s.cab}` : '', word = k >= 0 && words[k] || '';
   s.of = cab; s.where = whole; s.word = word;
@@ -61,7 +62,7 @@ async function make(raw, say, stopped) {
   let n = 0; const all = todo.size, by = new Map(); for (const [k, x] of todo) (by.get(x.c) || by.set(x.c, []).get(x.c)).push({ k, ...x });
   for (const [c, l] of by) for (let a = 0; a < l.length; a += 12) {
     const some = l.slice(a, a + 12), m = await G.makeParts(some.map(x => entry(c, x.e)), {}, i => say(n + i, all), stopped, c.st); if (m.hardware.length) hardware.set(c.base, m.hardware);
-    for (let i = 0; i < some.length; i++) { const x = m.meshes[i], e = some[i].e; bits.set(some[i].k, { w: x.size[0], d: x.size[1], tri: K.weight(x), form: [x, ...x.subs].flatMap(K.form).map(v => +v.toPrecision(7)), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes }) }); K.stow(some[i].k, x); await sleep(0); if (stopped()) throw new Error('cancelled'); }
+    for (let i = 0; i < some.length; i++) { const x = m.meshes[i], e = some[i].e; bits.set(some[i].k, { w: x.size[0], d: x.size[1], tri: K.weight(x), form: [x, ...x.subs].flatMap(K.form).map(v => +v.toPrecision(7)), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes, bin: /^bin(?!_labels)/.test(e.part) }) }); K.stow(some[i].k, x); await sleep(0); if (stopped()) throw new Error('cancelled'); }
     n += some.length;
   }
 }
@@ -109,7 +110,7 @@ function look() {
 }
 const base = parts => { const i = K.input(parts); return { ...i, fixed: [], without: [], added: {}, awake: null, start: 0 }; };
 function plan() {
-  const mine = ++turn; sort(); others = {}; said = {}; if (!S.open.length) { S.plan = null; state = ''; draw(); K.tell('ready'); return; }
+  const mine = ++turn; sort(); others = {}; said = {}; if (!S.open.length || K.room) { S.plan = null; state = ''; draw(); K.tell('ready'); return; }      // (the print view has a planner of its own: printday.js)
   const steps = S.open.map(s => ({ key: s.key, kind: s.kind, cab: s.cab, parts: s.parts.map(planner) })), B = base(steps.flatMap(s => s.parts)), run = Steps.search({ steps, base: B, few: pace() > 0 }); state = 'planning'; S.plan = null; part01 = 0; draw();
   const go = () => {
     if (mine !== turn || !on) return; let end; try { end = run.step(12); } catch (e) { root.console.error(e); state = ''; error = 'The plan could not be made.'; draw(); return; }
@@ -124,7 +125,7 @@ function compare(mine, open, B) {
   S.first = first ? Math.min(...open.filter(s => /^(bins|drawer)$/.test(s.kind)).map(s => S.by.get(s.key).end)) : 0;
   const next = () => {
     if (mine !== turn || !on || !G1.length) return; const g = G1.shift(), r = K.search({ ...B, parts: parts.map(p => ({ ...p })), cabinets: 1, goal: g }), t0 = Date.now();
-    const go = () => { if (mine !== turn || !on) { r.stop(); return; } let end; try { end = r.step(12); } catch (e) { return; } if (!end) { if (Date.now() - t0 > 30000) r.take(); setTimeout(go, 100); return; } const x = r.result(); others[g] = { minutes: x.minutes, plates: Steps.plates(x), grams: gramsOf(x), first: first ? Steps.firstUse(open, x) : 0 };
+    const go = () => { if (mine !== turn || !on) { r.stop(); return; } let end; try { end = r.step(12); } catch (e) { return; } if (!end) { if (Date.now() - t0 > 30000) r.take(); setTimeout(go, 100); return; } const x = r.result(); others[g] = { minutes: x.minutes, plates: Steps.plates(x), grams: gramsOf(x), res: x, first: first ? Steps.firstUse(open, x) : 0 };
       const a = others[''], b = others.plates; if (a && b && b.minutes < a.minutes) others[''] = b; draw(); next(); };
     go();
   };
@@ -152,7 +153,8 @@ const before = (x, s) => { const at = y => { const i = S.order.findIndex(z => z.
 const filled = (s, k = s.k) => S.all.some(x => x.kind === 'bins' && x.k === k && before(x, s)), stood = s => S.all.some(x => x.kind === 'frame' && before(x, s));      // are bins for this drawer there, is the cabinet there, when this step comes?
 function after(s, i) {
   const c = s.c.v, L = Drawers.list(c), d = L[s.k], rest = S.open.slice(i + 1), there = stood(s), ins = S.all.filter(x => x.kind === 'drawer' && before(x, s)).length, t = [], cab = s.of ? K.J ? `the cabinet “${s.of}”` : s.of : 'the cabinet', light = 'With one drawer in it the cabinet is still light. Hold it when you pull out a heavy drawer.';
-  if (s.kind === 'bins') {
+  if (s.own) t.push(s.no < s.lots ? 'You can put these into your drawer and use them right away.' : 'After this, all the bins for your drawer are there.');
+  else if (s.kind === 'bins') {
     const own = S.all.some(x => x.kind === 'drawer' && x.k === s.k && before(x, s)), what = s.lots < 2 ? 'the' : s.no === 1 ? 'the first' : s.no < s.lots ? 'more' : 'all';
     t.push(`After this, ${what} things for ${s.word ? `“${s.word}”` : cap(s.where)} have a place.`); if (!own) t.push('The bins can stand on the table or in any Gridfinity drawer until their drawer is there.');
     if (!there && !own && s.no === 1) t.push('Settle how wide and deep the cabinet gets before you print its first drawer. The bins do not depend on it.');
@@ -205,7 +207,7 @@ const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/
 // ---------------------------------------------------------------- drawing
 let el = null;
 const doing = () => state === 'making' ? 'Making the parts to see how long they take…' : state === 'planning' ? 'Working out the plates…' : '';
-function status() { const p = el && el.querySelector('.sp-busy progress'); if (p) p.value = part01; }
+function status() { if (kit.heard) kit.heard(true); const p = el && el.querySelector('.sp-busy progress'); if (p) p.value = part01; }
 function draw() {
   if (!on) return; const host = K.host; if (!el || el.parentNode !== host) { el = document.createElement('div'); el.className = 'pv bysteps'; el.addEventListener('click', click); el.addEventListener('toggle', e => { if (e.target.dataset.open) open[e.target.dataset.open] = e.target.open; }, true); host.append(el); }
   const had = el.contains(document.activeElement) ? document.activeElement.dataset : null, a = S.open, D = dates(), s = a[0], g = s && S.by && S.plan ? S.by.get(s.key) : null, off = K.printers().filter(p => p.off), total = S.order.length, no = x => S.order.findIndex(y => y.key === x.key) + 1, date = x => D.has(x.key) ? ` Ready ${day(D.get(x.key))}.` : '';
@@ -227,6 +229,7 @@ function draw() {
   if (!R.saved) h += '<p class="note warn">This browser does not remember what is printed.</p>';
   el.innerHTML = h;
   if (had && had.do) { const q = [...el.querySelectorAll('[data-do]')], b = q.find(b => b.dataset.do === had.do && b.dataset.k === had.k && b.dataset.by === had.by && b.dataset.v === had.v && !b.disabled) || el.querySelector('.sp-next h2'); if (b) b.focus({ preventScroll: true }); }
+  if (kit.heard) kit.heard();
 }
 const why = () => S.open.some(s => s.kind === 'frame') && S.open[0].kind !== 'frame' ? 'Bins and a drawer are of use right away, also without the cabinet. So they come first, then the cabinet, then the other drawers from the top down.' : 'The other drawers come from the top down. They can go in one by one in any order, so change it as you like.';
 // the other order, one tap away
@@ -311,5 +314,8 @@ function how(key) {
 
 function close() { if (!on) return; on = false; turn++; if (making) Engine.stop(); if (el) el.remove(); el = null; }
 Host.filesKnown.then(() => { if (on) draw(); });
-root.StepPlan = { show, close, get codes() { return S && S.made ? [...new Set(S.all.flatMap(s => s.full.flatMap(p => [p.body, ...p.subs.map(x => x.fil)])))] : []; }, needs: () => S && S.made ? needs() : null, get state() { return { on, state, S, job, kept, others }; } };
+// for printroom.js: every part of the design by its id, the cabinets as they are planned, and what one step is about. heard: called after every change here
+const allParts = () => new Map(S && S.made ? [...S.all, ...(S.raw.keys ? [S.raw.keys] : [])].flatMap(s => s.full || []).map(p => [p.id, p]) : []), planned = () => { const m = new Map(); for (const s of S ? S.raw : []) { const c = m.get(s.c) || m.set(s.c, { id: s.c.id, st: s.c.st, bed: s.c.bed, places: [] }).get(s.c); if (!c.places.includes(s.place)) c.places.push(s.place); } return [...m.values()]; };
+const kit = { keyOf, entry, parts: allParts, cabinets: planned, how, after, builds, hardware: c => hardware.get(c.base) || [], heard: null, get error() { return error; }, get part01() { return part01; }, notes, act: (what, data) => act[what]({ dataset: data || {} }) };
+root.StepPlan = { kit, show, close, get codes() { return S && S.made ? [...new Set(S.all.flatMap(s => s.full.flatMap(p => [p.body, ...p.subs.map(x => x.fil)])))] : []; }, needs: () => S && S.made ? needs() : null, get state() { return { on, state, S, job, kept, others }; } };
 })(window);

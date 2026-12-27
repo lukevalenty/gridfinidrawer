@@ -38,8 +38,16 @@ node tests/together_test.js
 node tests/set_test.js
 # which parts share a plate: by their filament changes
 node tests/share_test.js
+# what is printed, and when somebody is at the printers
+node tests/printsched_test.js
+node tests/printed_test.js
 # one drawer at a time: every part in one step, and each step can be used
 node tests/steps_test.js 25
-node tests/printed_test.js
+# plates for the times when somebody is there (dayplan.js): nothing lost, nothing overlaps, starts only when somebody is there
+node tests/day_test.js 20
 # other makers' printers and filaments, and a print file for every slicer
 node tests/printers_test.js
+# the print view in a real browser, as on a computer and as on a phone (about four minutes; needs Google Chrome, Node 22 and, for three.js, the internet). BROWSER=0 sh build.sh leaves it out
+if [ "${BROWSER:-1}" = 0 ]; then echo "The browser test of the print view was left out: node tests/printroom_test.js";
+elif [ -n "$CHROME" ] || [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] || command -v google-chrome > /dev/null; then node tests/printroom_test.js 1440 900; node tests/printroom_test.js 390 844;
+else echo "No Chrome here: the browser test of the print view was not run (node tests/printroom_test.js)"; fi

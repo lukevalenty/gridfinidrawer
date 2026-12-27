@@ -584,6 +584,7 @@ async function write3mf(plan, meshes, key, extra) {
   if (pid) try { const r = await fetch(`profiles/${pid}.json`); if (r.ok) profile = await r.json(); } catch (e) { /* plain file below */ }
   let L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
   if (profile && L.filaments.some(f => f.maker)) { const r = await fetch(`profiles/more/${pid}.json`); if (r.ok) L = Plater.layout(plan, meshes, bed, { profile: { ...profile, more: await r.json() }, paint: state.paint, bed: key, ...extra }); }
+  if (extra.ground && L.spec.project) L.spec.project.curr_bed_type = extra.ground;      // (the plate that lies in this printer)
   return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate, extra.stream ? Plater.browserStream : null), ext: '.3mf', type: 'model/3mf', open: 'Open it in Bambu Studio' };
 }
 // the same for a printer of another maker (slicers.js): one 3MF, or several in a .zip

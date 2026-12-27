@@ -19,10 +19,13 @@ function part(v, e, bed) {
 }
 const tally = l => { const o = {}; for (const [k, q] of l) o[k] = (o[k] || 0) + q; return JSON.stringify(Object.entries(o).filter(x => x[1]).sort()); };
 
+const fair = require('./fair.js'), LIMIT = 12000;      // LIMIT: ms of processor time for one plan (the longest takes about 8000), as on a computer that has nothing else to do
 let designs = 0, count = 0, slowest = 0, extra = [], sooner = [], came = 0;
 all.forEach(({ v, kind }, no) => {
   const bed = ['p1s', 'a1mini', 'h2c', 'ender3', 'p2s', 'k2plus', 'x1c'].filter(b => Fit.know(b))[no % 6], opts = { paint: {}, bed }, at = `${kind || 'plain'} ${no}`, plan = Plater.partsPlan(v, opts), raw = Steps.cabinet(v, opts).map(s => ({ ...s, cab: 1 })), S = Steps.place(raw).steps;
-  if (v.only_bins) { check(!S.length, `${at}: bins without a cabinet have no steps`); return; } designs++;
+  if (v.only_bins) {      // bins for a drawer that somebody has: nothing but steps with bins, and every bin in one of them
+    const sum = l => tally(l.map(e => [[e.part, e.name, JSON.stringify(e.settings || 0), JSON.stringify(e.over || 0)].join('|'), e.qty])); check(S.every(s => s.kind === 'bins' && s.own && s.parts.length), `${at}: only steps with bins`); check(JSON.stringify(sum(S.flatMap(s => s.parts))) === JSON.stringify(sum(plan)), `${at}: every bin in one step`); return;
+  } designs++;
   // ---- the parts: each in exactly one step
   const L = Drawers.list(v), n = L.length, set = /^(labels|handles$)/, key = (e, k) => [e.part, e.name, JSON.stringify(e.settings || 0), JSON.stringify(e.over || 0), k].join('|');
   const want = plan.filter(e => !set.test(e.part)).flatMap(e => e.ks ? e.ks.map(k => [key(e, k), e.per ? e.per[k] : 1]) : [[key(e, -1), e.qty]]), tallied = l => tally(l.flatMap(s => s.parts.filter(e => !set.test(e.part)).map(e => [key(e, e.ks ? s.k : -1), e.qty])));
@@ -70,7 +73,7 @@ all.forEach(({ v, kind }, no) => {
   // ---- the plan
   const many = no % 3 === 0 ? Steps.place(two).steps : S, job = many.map(s => ({ key: s.key, kind: s.kind, cab: s.cab, parts: s.parts.map(e => part(v, e, bed)) })), printers = [...Array(1 + (no % 5 === 0))].map((_, i) => ({ id: 'p' + i, name: 'P' + i, bed, places: 4, ...(bed === 'ender3' ? { hand: true } : {}), off: false }));
   const base = { parts: [], cabinets: 1, printers, spools: {}, added: {}, fixed: [], without: [], awake: null, start: 0, goal: '', look: {} }, ids = l => tally(l.map(p => [p.id, p.qty])), printed = q => q.res.printers.flatMap(p => p.plates.flatMap(x => x.parts.map(e => ({ id: e.id, qty: e.qty }))));
-  const run = Steps.search({ steps: job, base, few: no % 2 === 1 }), t0 = performance.now(); let long = 0; for (let end = false; !end;) { const a = performance.now(); end = run.step(12); long = Math.max(long, performance.now() - a); } const ms = performance.now() - t0, R = run.result(); slowest = Math.max(slowest, ms);
+  const m0 = fair.measure(() => { const run = Steps.search({ steps: job, base, few: no % 2 === 1 }); while (!run.step(12)); return run; }, LIMIT), run = m0.value, R = run.result(); slowest = Math.max(slowest, m0.fair);
   const lost = R.steps.flatMap(q => q.res.unplaced); check(ids([...R.steps.flatMap(printed), ...lost]) === ids(job.flatMap(s => s.parts)), `${at}: the plan loses parts`);
   const have = {}; R.steps.forEach((q, i) => { for (const p of [...printed(q), ...q.res.unplaced]) have[p.id] = (have[p.id] || 0) + p.qty; const need = {}; for (const s of job.slice(0, i + 1)) for (const p of s.parts) need[p.id] = (need[p.id] || 0) + p.qty; check(Object.keys(need).every(id => have[id] >= need[id]), `${at}: after step ${i + 1} a part is missing`); came += q.along.length > 0; check(!q.along.length || q.along.every(p => job[i + 1].parts.some(e => e.id === p.id)), `${at}: parts of a step that is not the next`); });
   for (const q of R.steps) for (const p of q.res.printers) for (const x of p.plates) check(!(x.fils.some(f => /^5/.test(f.code)) && x.fils.some(f => /^1/.test(f.code)) && !/FOOT|FEET|feet/.test(x.parts.map(e => e.name).join())), `${at}: rubber beside plastic`);
@@ -78,5 +81,5 @@ all.forEach(({ v, kind }, no) => {
   if (no % 4 === 0 && !lost.length) { const parts = Steps.together(job), P = Planner.plan({ ...base, parts }); check(ids(parts) === ids(job.flatMap(s => s.parts)), `${at}: other parts to compare`); extra.push(R.minutes / P.minutes); if (process.env.V && R.minutes / P.minutes > 1.3) console.log(at, bed, printers.length, 'printers', job.length, 'steps', R.minutes | 0, P.minutes | 0, Steps.plates(P), R.plates); const first = Math.min(...R.steps.map((q, i) => /^(bins|drawer)$/.test(job[i].kind) ? q.end : Infinity)); sooner.push(first / Steps.firstUse(job, P)); }
   count += job.length;
 });
-const mid = a => a.sort((x, y) => x - y)[a.length >> 1]; check(slowest < 20000, `a plan took ${slowest.toFixed(0)} ms`);
+const mid = a => a.sort((x, y) => x - y)[a.length >> 1]; check(slowest < LIMIT, `a plan took ${slowest.toFixed(0)} ms of processor time`);
 console.log(bad ? `${bad} wrong` : `one drawer at a time: ${designs} designs, ${count} steps, no part lost; printing takes ${mid(extra).toFixed(2)} times as long as the quickest way in the middle (${Math.max(...extra).toFixed(2)} at most), the first useful part is there after ${Math.round(100 * mid(sooner))} percent of the time; the next step came along ${came} times; slowest plan ${slowest.toFixed(0)} ms`); process.exit(bad ? 1 : 0);

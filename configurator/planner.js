@@ -2,7 +2,7 @@
 // Input, result and calls: README.md. A plain script: a global `Planner` in the page (load plater.js, fit.js, filaments.js, timemodel.js and
 // facts.js first), module.exports in node. The same input always gives the same plan: fixed random seed, fixed number of steps.
 // As a worker (new Worker('planner.js')) it plans arrangements of many cabinets, see the end of this file.
-if (typeof importScripts === 'function') importScripts(...['printers_data', 'printers', 'filaments_data', 'bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel'].map(f => f + '.js' + self.location.search));
+if (typeof importScripts === 'function') importScripts(...['printers_data', 'printers', 'filaments_data', 'bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'dayplan'].map(f => f + '.js' + self.location.search));
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, get = (f, n) => node ? require(f) : root[n];
@@ -27,9 +27,10 @@ const ordinal = n => ['', 'one', 'second', 'third', 'fourth', 'fifth', 'sixth', 
 
 // ---------------------------------------------------------------- one plate: do these parts fit on this printer together?
 // Only sizes matter here, so the answers are kept for the life of the page. sizes: [[w, d, how many]] in a fixed order.
+// strict: always the same number of tries, so an answer does not depend on what was asked before (dayplan.js)
 const packed = new Map();
-function pack(bed, sizes, multi, tries) {
-  const key = `${bed}|${multi ? 1 : 0}|${sizes.join(';')}`, had = packed.get(key);
+function pack(bed, sizes, multi, tries, strict) {
+  const key = `${bed}|${multi ? 1 : 0}${strict ? '!' : ''}|${sizes.join(';')}`, had = packed.get(key);
   if (had && (had.plate || had.tries >= tries)) return had.plate;
   const B = Fit.BEDS[bed], items = [];
   sizes.forEach(([w, d, q], ref) => { for (let k = 0; k < q; k++) items.push({ w, d, ref }); });
@@ -152,8 +153,9 @@ function content(T, list) {
   if (!c) T.contents.set(key, c = { key, list, on: [], fit: [] });
   return c;
 }
-// a plate of these parts on printer p: {min, F: filaments, G: grams} or null
+// a plate of these parts on printer p: {min, F: filaments, G: grams} or null. T.most: no plate longer than this, unless one part needs it
 function onPrinter(T, c, p, tries = 6) {
+  if (T.day) tries = 6;
   if (c.fit[p] === undefined) c.fit[p] = c.list.every(([i]) => T.okP[i][p]);
   if (!c.fit[p]) return null;
   const k = T.cls[p];
@@ -161,13 +163,16 @@ function onPrinter(T, c, p, tries = 6) {
   if (r === undefined || (r === null && tries > 6)) {
     const cl = T.classes[k], first = cl.parts[c.list[0][0]].body;
     r = null;
-    const lone = c.list.some(([i]) => T.parts[i].feetIn) && c.list.some(([i]) => cl.parts[i].body !== first);      // (rubber: only with parts of the same color)
+    const lone = c.list.some(([i]) => T.parts[i].feetIn) && c.list.some(([i]) => cl.parts[i].body !== first) || (!!T.day && new Set(c.list.map(([i]) => !!T.parts[i].feetIn)).size > 1);      // (rubber: only with parts of the same color; in dayplan.js only with its like)
     if (!lone && c.list.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][c.list[0][0]]))) {
       const F = [...new Set(c.list.flatMap(([i]) => cl.parts[i].F))];
-      if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q]), F.length > 1, tries)) {
+      if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q]), F.length > 1, tries, !!T.day)) {
         const m = plateOf(cl, c.list), b = T.codes.indexOf(first);
-        r = { min: m.min, F: [b, ...F.filter(f => f !== b)], G: null };
+        r = { min: m.min, F: [b, ...F.filter(f => f !== b)], G: null, changes: m.changes, color: m.color, mix: 0 };
         r.G = r.F.map(f => m.grams[T.codes[f]] || 0);
+        // (mix: the changes there are only because parts of different colors lie together)
+        if (T.day && m.changes) { const bodies = [...new Set(c.list.map(([i]) => cl.parts[i].body))]; if (bodies.length > 1) r.mix = Math.max(0, m.changes - bodies.reduce((a, f) => a + plateOf(cl, c.list.filter(([i]) => cl.parts[i].body === f)).changes, 0)); }
+        if (T.day) { r.min = Math.ceil(r.min); if (r.min > T.day.most && (c.list.length > 1 || c.list[0][1] > 1)) r = null; }
       }
     }
     c.on[k] = r;
@@ -188,13 +193,14 @@ const awakeAt = (input, t) => {
 // Returns the cost; with `out` also the times and steps.
 // mem: go on from where an earlier call with the same beginning of the list stopped ({ n, ... }); keep: an empty object that takes that state
 function run(T, list, skip, out, home, mem, keep) {
-  const { P, tokens, byCode, places, goes, cap, input, N } = T, nP = P.length, nT = T.nT, MAX = 32, nC = T.codes.length;
+  const { P, tokens, byCode, places, goes, cap, input, N, day } = T, awake = day ? day.next : t => awakeAt(input, t), nP = P.length, nT = T.nT, MAX = 32, nC = T.codes.length;
   const loc = new Int16Array(nT), plc = new Int16Array(nT), free = new Float64Array(nT), used = new Uint8Array(nT), left = new Float64Array(nT);
   const occ = new Int16Array(nP * MAX).fill(-1), was = new Uint8Array(nP * MAX), place = new Int16Array(nP * nC), ready = new Float64Array(nP).fill(-1);
   for (let t = 0; t < nT; t++) { const x = tokens[t]; loc[t] = x.p; plc[t] = x.k; left[t] = cap[x.f]; if (x.p >= 0) { occ[x.p * MAX + x.k] = t; was[x.p * MAX + x.k] = 1; if (!place[x.p * nC + x.f]) place[x.p * nC + x.f] = x.k; } }
+  if (day) for (const b of day.busy) { ready[b.p] = b.end; for (const [t, g] of b.uses) { free[t] = b.end; used[t] = 1; left[t] = Math.max(0, left[t] - g); } }      // plates that are printing now
   let extra = 0, moved = 0, miss = 0;
-  const ends = N > 1 ? new Float64Array(list.length) : null, now = [], all = { loc, plc, free, used, left, occ, was, place, ready };
-  if (mem) { for (const k in all) all[k].set(mem[k]); if (ends) ends.set(mem.ends); ({ extra, moved, miss } = mem); }
+  const ends = N > 1 || day ? new Float64Array(list.length) : null, go = day ? new Float64Array(list.length) : null, now = [], all = { loc, plc, free, used, left, occ, was, place, ready };
+  if (mem) { for (const k in all) all[k].set(mem[k]); if (ends) ends.set(mem.ends); if (go) go.set(mem.go); ({ extra, moved, miss } = mem); }
   for (let n = mem ? mem.n : 0; n < list.length; n++) {
     const p = list[n].p, r = onPrinter(T, list[n].c, p), first = ready[p] < 0, base = first ? 0 : ready[p] + CHANGE;
     let start = base, loads = 0, dry = null; now.length = 0;
@@ -205,7 +211,7 @@ function run(T, list, skip, out, home, mem, keep) {
         if (loc[t] < 0 && !used[t] && !tokens[t].fix && !(skip && skip.has(t))) { if (tokens[t].buy ? shop : shelf) continue; if (tokens[t].buy) shop = true; else shelf = true; }      // new spools are all alike: the first one will do
         if (left[t] < 3 || now.includes(t) || (skip && skip.has(t))) continue;
         let s;
-        if (loc[t] === p) s = base - 1; else { if (tokens[t].fix) continue; s = Math.max(base, used[t] ? awakeAt(input, free[t]) + CARRY : 0) + (loc[t] < 0 ? 0.5 : 0.7); }
+        if (loc[t] === p) s = base - 1; else { if (tokens[t].fix) continue; s = Math.max(base, used[t] ? awake(free[t]) + CARRY : 0) + (loc[t] < 0 ? 0.5 : 0.7); }
         if (left[t] < g) s += 8;
         if (tokens[t].buy && !used[t]) s += 1e6;
         s += left[t] * 1e-4;
@@ -215,7 +221,7 @@ function run(T, list, skip, out, home, mem, keep) {
       const t = best;
       now.push(t);
       if (loc[t] === p) return t;
-      const come = used[t] ? awakeAt(input, free[t]) + CARRY : 0; if (come > start) start = come;
+      const come = used[t] ? awake(free[t]) + CARRY : 0; if (come > start) start = come;
       // its place: where this filament was before, a place never used, an empty one, or instead of the spool needed last
       let k = 0; const o = p * MAX, able = q => { const x = occ[o + q]; return x < 0 || !(tokens[x].fix && loc[x] === p && left[x] >= 3) && !now.includes(x); }, old = place[o / MAX * nC + f];
       const gs = goes[p][f];
@@ -253,7 +259,7 @@ function run(T, list, skip, out, home, mem, keep) {
       if (u >= 0) { pay.push(t, had, u, rest); dry = { f, place: plc[t], next: plc[u], auto: !!Facts.REFILL[P[p].bed] }; if (!dry.auto) min += CHANGE; extra += 1; }
       else {
         min += CHANGE; dry = { f, place: plc[t], next: null, auto: false }; pay.push(t, had); extra += W.spool;
-        if (u < -1) { const v = -2 - u, come = used[v] ? awakeAt(input, free[v]) + CARRY : 0; if (come > start) start = come;       // put in by hand, in the same place
+        if (u < -1) { const v = -2 - u, come = used[v] ? awake(free[v]) + CARRY : 0; if (come > start) start = come;       // put in by hand, in the same place
           const o = p * MAX + plc[t]; if (loc[v] >= 0) occ[loc[v] * MAX + plc[v]] = -1;
           dry.swap = v;
           if (tokens[v].buy && !used[v]) extra += W.short; loc[t] = -1; loc[v] = p; plc[v] = plc[t]; occ[o] = v; now.push(v); pay.push(v, rest);
@@ -262,7 +268,8 @@ function run(T, list, skip, out, home, mem, keep) {
       }
     }
     if (loads && start < base + LOAD * loads) start = base + LOAD * loads;
-    if (!first || start > 0) start = awakeAt(input, start - CHANGE) + CHANGE;
+    if (day) { const need = (first ? 0 : CHANGE) + LOAD * loads; if (list[n].at > start) start = list[n].at; start = day.start(start, need); go[n] = start - need; }      // (list[n].at: not before this)
+    else if (!first || start > 0) start = awakeAt(input, start - CHANGE) + CHANGE;
     extra += W.wait * (start - base);
     const end = start + min;
     for (let j = 0; j < pay.length; j += 2) { left[pay[j]] -= pay[j + 1]; used[pay[j]] = 1; free[pay[j]] = end; }
@@ -272,12 +279,13 @@ function run(T, list, skip, out, home, mem, keep) {
       out.plates.push({ p, c: list[n].c, r, start, end, dry, uses, turn: n, at: first ? 0 : Math.max(ready[p], start - CHANGE - LOAD * loads), before: first ? 0 : ready[p], steps: [] });
     }
     ready[p] = end;
-    if (home && !home.has(p + ':' + list[n].c.key)) extra += W.stay;
+    if (home && !home.has(p + ':' + list[n].c.key)) extra += day ? day.stay : W.stay;
   }
-  if (keep) Object.assign(keep, all, { ends, extra, moved, miss, n: list.length });
+  if (keep) Object.assign(keep, all, { ends, go, extra, moved, miss, n: list.length });
   let M = 0, un = 0;
   for (let p = 0; p < nP; p++) if (ready[p] > M) M = ready[p];
   for (let p = 0; p < nP; p++) if (!P[p].off) un += M - Math.max(0, ready[p]);
+  if (day) { run.M = M; run.miss = miss; const d = finished(T, list, ends); if (out) { out.M = M; out.moved = moved; out.ready = ready; out.left = left; out.done = d; out.go = go; } return extra + day.cost(list, go, ends, d); }
   let cost = M + extra + (input.goal === 'plates' ? FEWEST : W.plate) * list.length + W.uneven * un;
   if (N > 1) { const d = finished(T, list, ends); if (out) out.done = d; let s = 0; for (const x of d) s += x; cost += (input.goal === 'whole' ? WHOLE : W.cabinet) * s / N; }
   run.M = M; run.miss = miss;       // miss: filaments that found no place; such a plan cannot be printed
@@ -518,7 +526,7 @@ function bound(T, more) {
 }
 
 // ---------------------------------------------------------------- the result people and plater.js read
-function describe(T, sol, plain) {      // plain: without words about the filament changes
+function describe(T, sol, plain, tries = 40) {      // plain: without words about the filament changes
   const out = { plates: [] }; run(T, sol.list, sol.skip, out);
   const { P, codes, tokens, parts } = T, r1 = Math.round, more = codes.map(() => 0);
   const printers = P.map((p, k) => ({ id: p.id, name: p.name, bed: p.bed, ...(p.hand ? { hand: true } : {}), off: !!p.off, minutes: 0, idle: 0, places: [...Array(p.places).keys()].map(i => ({ no: i + 1, fixed: false, codes: [] })), grams: {}, plates: [] }));
@@ -532,19 +540,19 @@ function describe(T, sol, plain) {      // plain: without words about the filame
   for (const x of out.plates) {
     const q = printers[x.p], cl = T.classes[T.cls[x.p]], g = {}, base = q.id + ':' + x.c.list.map(([i, n]) => parts[i].id + '×' + n).join('+');
     x.r.F.forEach((f, j) => { g[codes[f]] = Math.round(x.r.G[j] * 10) / 10; q.grams[codes[f]] = Math.round(((q.grams[codes[f]] || 0) + x.r.G[j]) * 10) / 10; });
-    const lay = pack(cl.bed, x.c.list.map(([i, n]) => [parts[i].w, parts[i].d, n]), x.r.F.length > 1, 40);
+    const lay = pack(cl.bed, x.c.list.map(([i, n]) => [parts[i].w, parts[i].d, n]), x.r.F.length > 1, tries, !!T.day);
     seen[base] = (seen[base] || 0) + 1;
     
     q.idle += Math.max(0, x.start - (q.plates.length ? x.before + CHANGE : 0)); q.minutes = r1(x.end);
     q.plates.push({ no: 0, of: 0, name: '', key: base + (seen[base] > 1 ? '#' + seen[base] : ''), body: codes[x.r.F[0]], colors: [...new Set(x.c.list.map(([i]) => cl.parts[i].body))], start: r1(x.start), end: r1(x.end), minutes: r1(x.end - x.start), grams: g,
       fils: x.r.F.map(f => ({ code: codes[f], place: (x.uses.find(u => tokens[u.t].f === f) || { place: 0 }).place })), parts: x.c.list.map(([i, n]) => ({ id: parts[i].id, name: parts[i].name, qty: n })),
-      items: lay.items.map(s => ({ id: parts[x.c.list[s.ref][0]].id, x: s.x, y: s.y, rot: s.rot })), tower: lay.tower, turn: x.turn, sharing: plain ? '' : sharing(T, out.plates, x), cabinets: [...x.cab].sort((a, b) => a - b), before: x.steps,
+      items: lay.items.map(s => ({ id: parts[x.c.list[s.ref][0]].id, x: s.x, y: s.y, rot: s.rot })), tower: lay.tower, changes: x.r.changes, color: x.r.color, mix: x.r.mix, turn: x.turn, sharing: plain ? '' : sharing(T, out.plates, x), cabinets: [...x.cab].sort((a, b) => a - b), before: x.steps,
       runsOut: x.dry ? { code: codes[x.dry.f], place: x.dry.place, next: x.dry.next, auto: x.dry.auto } : null });
   }
   for (const q of printers) { q.idle = r1(q.idle); q.places.sort((a, b) => a.no - b.no); q.plates.forEach((x, i) => { x.no = i + 1; x.of = q.plates.length; x.name = `${i + 1} of ${q.plates.length}`; }); }
   // spools that were loaded early belong to the first plate's steps
   const spools = codes.map((c, f) => { const grams = r1(printers.reduce((a, q) => a + (q.grams[c] || 0), 0)), need = more[f] ? Math.max(T.need[f], T.have[f]) + more[f] : T.need[f]; return { code: c, grams, have: T.have[f], need, buy: Math.max(0, need - T.have[f]), added: T.plus[f], used: tokens.filter((t, i) => t.f === f && out.plates.some(x => x.uses.some(u => u.t === i))).length }; }).filter(s => s.used > 0);
-  const b = bound(T, more), notes = [];
+  const b = T.day ? { printers: 0, spools: 0, each: {} } : bound(T, more), notes = [];
   for (const q of printers) if (q.plates.length && !TimeModel.sure(q.bed)) notes.push(printers.some(x => x.plates.length && TimeModel.sure(x.bed)) ? `Times for the ${Fit.BEDS[q.bed].name} are less certain than for the other printers.` : `Times for the ${Fit.BEDS[q.bed].name} are estimates from its speed settings. A print can take a good deal longer.`);
   return { minutes: r1(out.M), start: T.input.start || 0, cabinets: [...out.done].map((d, i) => ({ n: i + 1, done: r1(d), ...(T.sets ? { name: T.sets[i].name } : {}) })), bound: { printers: r1(b.printers), spools: r1(b.spools), each: b.each }, printers, spools, unplaced: unplaced(T), notes: [...new Set(notes)], cost: sol.cost };
 }
@@ -584,7 +592,7 @@ function spoolSteps(T, plates) {
   }
 }
 function unplaced(T) {
-  const { P, parts, codes, input } = T, rank = ['without', 'fixed', 'off', 'none', 'places', 'type', 'mix', 'size'];
+  const { P, parts, codes, input } = T, rank = ['without', 'fixed', 'none', 'off', 'places', 'type', 'mix', 'size'];
   return parts.map((e, i) => i).filter(i => !T.allowed[i].length).map(i => {
     const w = P.map((p, k) => ({ ...T.why(k, i), k })).sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind))[0] || { kind: 'off' }, f = w.f === undefined ? '' : label(codes[w.f]), name = w.p === undefined ? '' : P[w.p].name;
     const x = { id: parts[i].id, name: parts[i].name, qty: parts[i].all, why: '', fix: null, ...(T.sets ? { cabinets: T.marks[i].map(m => m.k + 1) } : {}) };
@@ -828,10 +836,12 @@ function file(input, res, printerId, range) {
 }
 
 const api = { plan, quick, settle, file, search, suggest, effects, apply, compare, change: byHand, owned, having, freePlace, CHANGE, LOAD, CARRY };
-if (node) { module.exports = api; api._ = { prepare, onPrinter, content, run, bound, awakeAt, packed }; } else root.Planner = api;
+api._ = { nozzlesOf: (T, c, p) => { const cl = T.classes[T.cls[p]]; return TimeModel.nozzles(cl.bed, c.list.map(([i, q]) => ({ c: cl.parts[i].c, q, body: cl.parts[i].body, subs: cl.parts[i].subs }))); }, prepare, onPrinter, content, run, bound, awakeAt, packed, describe, pack };
+if (node) module.exports = api; else root.Planner = api;
 
 // ---------------------------------------------------------------- as a worker: one job at a time, a new one takes the place of the old
 // in: { id, kind: 'search' | 'suggest' | 'effects', input, from, res, at }, { take: id } (stop looking, the best so far will do) or { stop: id }
+// kind 'day' (dayplan.js): { input, from } gives { id, first: result }, { id, better: result } now and then and { id, done: result }; 'whatif': { input, res, change } and 'trade': { input, res } give { id, done }
 // out: { id, progress }, { id, first: result }, { id, done: result or list } or { id, error }
 if (typeof importScripts === 'function') {
   let cur = null, told = 0;
@@ -839,8 +849,9 @@ if (typeof importScripts === 'function') {
     if (cur !== me) return;
     try {
       const end = me.job.step(50) || me.take;
-      if (end) { cur = null; say({ id: me.id, done: me.kind === 'search' ? me.job.result() : me.job.list() }); return; }
+      if (end) { cur = null; say({ id: me.id, done: /^(search|day)$/.test(me.kind) ? me.job.result() : me.job.list() }); return; }
       if (me.kind === 'search' && !me.shown) { me.shown = true; say({ id: me.id, first: me.job.result() }); }
+      if (me.kind === 'day') { const v = me.job.version; if (v && v !== me.shown && (!me.shown || now() - me.at > 700)) { say({ id: me.id, [me.shown ? 'better' : 'first']: me.job.result() }); me.shown = v; me.at = now(); } }
       if (now() - told > 200) { told = now(); say({ id: me.id, progress: me.job.progress || 0 }); }
     } catch (e) { cur = null; say({ id: me.id, error: String(e && e.stack || e) }); return; }
     setTimeout(go, 0, me);
@@ -848,7 +859,7 @@ if (typeof importScripts === 'function') {
   root.onmessage = ({ data: m }) => {
     if (m.take || m.stop) { if (cur && cur.id === (m.take || m.stop)) { if (m.take) cur.take = true; else cur = null; } return; }
     try {
-      const job = m.kind === 'search' ? search(m.input, m.from ? { from: m.from } : {}) : m.kind === 'suggest' ? suggest(m.input, m.res) : { step: () => true, list: () => effects(m.input, m.res, m.at) };
+      const D = root.DayPlan, job = m.kind === 'day' ? D.search(m.input, { from: m.from }) : m.kind === 'whatif' || m.kind === 'trade' ? { step: () => true, list: () => m.kind === 'trade' ? D.trade(m.input, m.res) : D.whatIf(m.input, m.res, m.change) } : m.kind === 'search' ? search(m.input, m.from ? { from: m.from } : {}) : m.kind === 'suggest' ? suggest(m.input, m.res) : { step: () => true, list: () => effects(m.input, m.res, m.at) };
       cur = { id: m.id, kind: m.kind, job }; go(cur);
     } catch (e) { say({ id: m.id, error: String(e && e.stack || e) }); }
   };

@@ -223,11 +223,11 @@ function forget(id) { const old = Arrange.sets.find(s => s.id === id); if (old &
 const whole = () => P.cols.length + P.own.length <= MOST.cols && P.items.length <= MOST.designs;      // (a link has room for that many)
 const link = () => `${Host.address}#s-${S.encode(asSet(true, whole()))}`;
 function job() {
-  if (!P.cols.length) return null; const s = asSet(true), b = board(), K = b.keys || {}, flat = s.cols.flat(), f = i => S.facts(s.cabs[i]), noBase = st => { const { floor_base, ...params } = st.params; return { ...st, params }; };
+  const own = P.own.map(id => ({ id, name: call(id), state: { ...item(id).state, name: call(id) }, qty: 1, cabs: [id] })); if (!P.cols.length) return own.length ? { id: P.id, name: title(), items: own, extras: [] } : null; const s = asSet(true), b = board(), K = b.keys || {}, flat = s.cols.flat(), f = i => S.facts(s.cabs[i]), noBase = st => { const { floor_base, ...params } = st.params; return { ...st, params }; };
   const names = s.cabs.map((c, i) => c.name || (() => { const ids = P.cols.flat().filter((_, n) => flat[n] === i); return call(ids[0]); })()), items = s.cabs.map((c, i) => ({ id: c.id, name: names[i], state: { ...noBase(f(i).st), name: names[i] }, qty: flat.filter(x => x === i).length, cabs: P.cols.flat().filter((_, n) => flat[n] === i) }));
   const extras = ['sbs_key', 'sbs_tall_key', ...(P.plugs ? ['sbs_plug'] : [])].filter(k => K[k]).map(part => { const [c, r] = b.from[part] || [0, 0]; return { part, qty: K[part], id: items[s.cols[c][r]].id }; });
   if (b.base) s.cabs.forEach((c, i) => { const n = s.cols.filter(x => x[0] === i).length, get = f(i).get, over = { floor_base: b.base }; if (n) for (const e of Plater.basePlan({ ...over, feet: get('feet'), feet_style: get('feet_style') }, '')) extras.push({ part: e.part, qty: n * e.qty, id: items[i].id, over }); });
-  return { id: P.id, name: title(), items, extras };
+  return { id: P.id, name: title(), items: [...items, ...own.filter(o => o.state.params.own_drawer_things && o.state.params.own_drawer_things.length)], extras };
 }
 
 // ---------------------------------------------------------------- start: before the page says that it is ready
