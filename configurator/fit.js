@@ -86,6 +86,11 @@ function auto(state, get) {
   // no drawer for bins: a flat plate carries the things
   const own = L.filter(d => d.type === 'bins');
   if (own.length && own.every(d => d.bottom !== 'gridfinity')) Object.assign(floor, Bottoms.floorFor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none'));
+  // beside drawers for bins: their floor stays, and the plate is as thick as the weight needs all the same
+  else if (own.some(d => d.bottom !== 'gridfinity')) {
+    const f = Bottoms.floorFor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none');
+    floor.flat_floor_thickness = f.flat_floor_thickness; floor.grid_extra_thickness = Math.max(floor.grid_extra_thickness, f.grid_extra_thickness);
+  }
   // flat bottoms and compartments of low drawers: as thick as the weight needs there, if that is more
   const thick = Math.max(0, ...L.filter(d => d.low && d.bottom !== 'gridfinity').map(d => Bottoms.lowFloor(LOADS[state.load].kg, d.slides, get('grid_width'), get('grid_depth'), covered)));
   if (thick) floor.flat_floor_thickness = Math.max(thick, floor.flat_floor_thickness || 0);
