@@ -1,5 +1,5 @@
 // Print time and filament of a plate from the part meshes alone (no slicer), calibrated on plates sliced with Bambu Studio.
-//   TimeModel.features(mesh, { settings, subs: [mesh], lanes }) -> feat        plain JSON, once per part
+//   TimeModel.features(mesh, { settings, subs: [mesh], lanes, bin }) -> feat        plain JSON, once per part
 //   TimeModel.part(feat, bed, { body: typeId, subs: [typeId | null], cut: [bool] }) -> c   once per part and printer model; null: without that body, cut: engraved instead
 //   TimeModel.plate(bed, [{ c, q, body: code, subs: [code | null] }]) -> { min, grams: { code: g }, changes }
 //   TimeModel.lastUse(bed, entries) -> { code: minutes into the plate at which this filament is used for the last time }
@@ -53,9 +53,9 @@ function outline(m, out, on) {
   }
   return vol;
 }
-// corners of the outlines (turns of more than 30 degrees), summed over all layers: upright edges between two faces that differ in direction
+// corners of the outlines (turns of more than 30 degrees), summed over all layers: upright edges between two faces that differ in direction. And how far the rest of the outline turns, in radians: round holes and corners
 function corners(m) {
-  const V = m.V, T = m.T, n = T.length, B = 32 - Math.clz32(n * 2), mask = (1 << B) - 1, key = new Int32Array(1 << B).fill(-1), nn = new Float32Array(n / 3 * 2); let out = 0;
+  const V = m.V, T = m.T, n = T.length, B = 32 - Math.clz32(n * 2), mask = (1 << B) - 1, key = new Int32Array(1 << B).fill(-1), nn = new Float32Array(n / 3 * 2); let out = 0, arc = 0;
   for (let t = 0; t < n; t += 3) {
     const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
     const kx = uy * vz - uz * vy, ky = uz * vx - ux * vz, s = Math.sqrt(kx * kx + ky * ky), i = t / 3 * 2; if (s < 1e-9) continue; nn[i] = kx / s; nn[i + 1] = ky / s;
@@ -63,11 +63,11 @@ function corners(m) {
       const p = T[t + e], q = T[t + (e + 1) % 3], dz = Math.abs(V[p * 3 + 2] - V[q * 3 + 2]); if (dz < 0.05) continue;
       const u = Math.min(p, q), v = Math.max(p, q); let h = Math.imul(Math.imul(u, 0x9E3779B1) ^ v, 0x85EBCA6B) >>> 32 - B;
       for (;;) { const f = key[h]; if (f < 0) { key[h] = t + e; break; }
-        const f0 = f - f % 3, p2 = T[f], q2 = T[f0 + (f - f0 + 1) % 3]; if (Math.min(p2, q2) === u && Math.max(p2, q2) === v) { const j = f0 / 3 * 2; if (nn[i] * nn[j] + nn[i + 1] * nn[j + 1] < 0.866) out += dz / H; break; }
+        const f0 = f - f % 3, p2 = T[f], q2 = T[f0 + (f - f0 + 1) % 3]; if (Math.min(p2, q2) === u && Math.max(p2, q2) === v) { const j = f0 / 3 * 2; const c = nn[i] * nn[j] + nn[i + 1] * nn[j + 1]; if (c < 0.866) out += dz / H; else if (c < 0.99999) arc += Math.acos(c) * dz / H; break; }
         h = h + 1 & mask; }
     }
   }
-  return out;
+  return [out, arc];
 }
 function features(mesh, opts) {
   const st = (opts || {}).settings || {}, subs = ((opts || {}).subs || []).map(m => m || { V: [], T: [] }), all = [mesh, ...subs];
@@ -103,8 +103,9 @@ function features(mesh, opts) {
   const P = bodies[0].P, al = new Float64Array(L), so = new Float64Array(L);       // material and solid infill per layer, from every third column
   for (let j = 1; j < ny; j += 3) for (let i = 1; i < nx; i += 3) { const o = (j * nx + i) * W; for (let k = 0; k < L; k++) if (M[o + (k >> 5)] >>> (k & 31) & 1) { const p = o + (k >> 5); al[k] += 9 * g * g; if ((C[0][p] | C[1][p] | C[2][p] | C[6][p]) >>> (k & 31) & 1) so[k] += 9 * g * g; } }
   const r = v => Math.round(v * 10) / 10, sum = a => a.reduce((x, y) => x + y, 0);
-  return { ...((opts || {}).lanes ? { lanes: 1 } : {}), layers: L, dens: parseFloat(st.sparse_infill_density || 15) / 100, vol: bodies.map(b => r(b.vol)), wall: bodies.map(b => r(sum(b.P))), wall1: bodies.map(b => r(b.P[0])),
-    turn: bodies.map((b, i) => Math.round(corners(all[i]))), area: [...area].map(r), edge: [...edge].map(r), own: (bodies[0].layers.at(-1) || 0) + 1, at: bodies.slice(1).map(b => b.layers), P: [...P].map(Math.round), A: [...al].map(Math.round), S: [...so].map(Math.round) };
+  const turns = all.map(corners);
+  return { ...((opts || {}).lanes ? { lanes: 1 } : {}), ...((opts || {}).bin ? { bin: 1 } : {}), layers: L, dens: parseFloat(st.sparse_infill_density || 15) / 100, vol: bodies.map(b => r(b.vol)), wall: bodies.map(b => r(sum(b.P))), wall1: bodies.map(b => r(b.P[0])),
+    turn: turns.map(t => Math.round(t[0])), arc: turns.map(t => Math.round(t[1])), area: [...area].map(r), edge: [...edge].map(r), own: (bodies[0].layers.at(-1) || 0) + 1, at: bodies.slice(1).map(b => b.layers), P: [...P].map(Math.round), A: [...al].map(Math.round), S: [...so].map(Math.round) };
 }
 
 // ---------------------------------------------------------------- printers and filaments
@@ -180,6 +181,10 @@ const START = { h3c: 440, h2c: 322, p1s: 404, a1: 400, a1mini: 386, p2s: 448, p3
 // Thin drawers for pencils (features: lanes): the edges in them are long straight strips, so a mm of edge takes far fewer stops and far less travel. The shares of the edges of all
 // infill and of the solid layers just above sparse infill; fitted on 8 sliced plates, 3 others were 4 to 13 percent low. No other part uses them.
 const LANES = [0.3, 0];
+// Bins (features: bin): thin walls with nothing between them, and round pockets that are printed slowly. With the numbers for cabinet parts, plain bins came out 20 % too long and battery bins 25 % too short.
+// Shares of walls, solid layers, bridges, top and first layer, sparse infill and travel, and seconds per radian the outline turns at an acceleration of 1000. Fitted on 87 sliced plates with 21 kinds of bins
+// on four printers (H3C, H2C, P1S, A1): 5 % off on average instead of 14 %, 6 % for a kind that was left out of the fit, 20 % at most
+const BINS = { wall: 0.716, flat: 0.313, bridge: 1.25, top: 2.08, sparse: 1.415, travel: 0.454, arc: 0.6 };
 const CUT = [6.61, 0.0403];      // engraving instead of a second color: times the outline, seconds per mm of it
 const CHECKED = ['h3c', 'h2c', 'p1s', 'a1', 'a1mini', 'p2s', 'p3c', 'x1', 'x1e', 'h2d', 'h2dp', 'h2s', 'a2l'];
 const at = (T, k, d) => k in T ? T[k] : d;
@@ -189,8 +194,8 @@ function lines(L, n, v, a) { if (!(L > 0)) return 0; const l = L / Math.max(n, L
 // seconds of one body (0: the part, 1..: second colors) by what is printed; share: its share of the areas
 function times(feat, bed, i, f, share) {
   const B = rowOf(bed), [la, lb] = feat.lanes ? LANES : [1, 1], [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map((v, i) => v * share * (i === 6 ? lb : i === 4 ? 1 : la));
-  const v = k => Math.min(B[k][0], f[0] / (B[k][2] * H)), wall = feat.wall[i] - feat.wall1[i], w1 = feat.wall1[i], turn = feat.turn[i], solid = feat.dens >= 0.999;
-  return {
+  const v = k => Math.min(B[k][0], f[0] / (B[k][2] * H)), Z = feat.bin && i === 0 ? BINS : null, wall = feat.wall[i] - feat.wall1[i], w1 = feat.wall1[i], turn = feat.turn[i], solid = feat.dens >= 0.999;
+  const o = {
     outer: lines(wall, K.No * turn, v('outer'), B.outer[1]) * K.So,
     inner: lines(K.Mi1 * wall + K.Mi2 * Esp, K.Ni * turn, v('inner'), B.inner[1]) * K.Si,
     solid: lines(K.Mso * Aso + K.Msb * Ein, K.Nso * Eso, v('solid'), B.solid[1]) * K.Sso,
@@ -201,6 +206,8 @@ function times(feat, bed, i, f, share) {
     gap: (K.Ga * wall + K.Gb * Eso) / Math.sqrt(B.gap[1]),
     travel: (K.Ta * wall + K.Tb * turn + K.Tc * Eto + K.Td * Ein) * at(TRAVEL, bed, 0.034),
   };
+  if (Z) { for (const [k, z] of [['outer', Z.wall], ['inner', Z.wall], ['gap', Z.wall], ['solid', Z.flat], ['bridge', Z.bridge], ['top', Z.top], ['first', Z.top], ['first1', Z.top], ['sparse', Z.sparse], ['travel', Z.travel]]) o[k] *= z; o.outer += Z.arc * 1000 * ((feat.arc || [0])[0]) / B.outer[1]; }
+  return o;
 }
 function part(feat, bed, fil) {
   const ty = id => flowOf(id, bed), f0 = ty(fil.body), sub = (fil.subs || []).map(t => t == null ? null : ty(t));
@@ -299,5 +306,5 @@ function apart(bed, entries) {
 const sure = bed => CHECKED.includes(bed);
 
 const api = { features, colors, part, plate, apart, lastUse, sure };
-if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, K, START, TRAVEL, BED, TYPE, rowOf, flowOf, extra, lay, times }; } else root.TimeModel = api;
+if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, BINS, K, START, TRAVEL, BED, TYPE, rowOf, flowOf, extra, lay, times }; } else root.TimeModel = api;
 })(typeof self !== 'undefined' ? self : this);

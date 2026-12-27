@@ -11,7 +11,7 @@ const K = PrintPlan.kit, P = PrintSched, S = () => StepPlan.state.S, STORE = 'gf
 let worker = null, serial = 0, asked = '', answer = null, job = null, project = '';
 // the last plan, so that the one after a reload is the same: { project: { at, plates } }
 const read = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (_) { return {}; } };
-function stow(r) { const o = read(); o[project] = { at: Date.now(), plates: r.plates.filter(x => x.state !== 'started').map(x => ({ id: x.id, printer: x.printer, start: x.start, end: x.end, minutes: x.minutes, state: x.state, parts: x.parts, items: x.items, tower: x.tower })) }; const l = Object.entries(o).sort((a, b) => b[1].at - a[1].at).slice(0, 8); window.gfd.store(STORE, J1(Object.fromEntries(l))); }
+function stow(r) { const o = read(); o[project] = { at: Date.now(), plates: r.plates.filter(x => x.state !== 'started').map(x => ({ id: x.id, printer: x.printer, start: x.start, end: x.end, minutes: x.minutes, state: x.state, parts: x.parts, items: x.items, tower: x.tower, turn: x.turn, key: x.key })), sign: r.sign, settled: r.settled }; const l = Object.entries(o).sort((a, b) => b[1].at - a[1].at).slice(0, 8); window.gfd.store(STORE, J1(Object.fromEntries(l))); }
 function input(o) {
   const s = S(), parts = new Map(), steps = [], printed = [], out = new Map(o.running.flatMap(r => (r.plate.for || []).flatMap(f => f.parts.map(e => [f.step + '|' + e.id, 0])))); for (const r of o.running) for (const f of r.plate.for || []) for (const e of f.parts) out.set(f.step + '|' + e.id, out.get(f.step + '|' + e.id) + e.qty);
   for (const x of s.order) {

@@ -36,10 +36,12 @@ node tests/together_test.js
 node tests/set_test.js
 # which parts share a plate: by their filament changes
 node tests/share_test.js
-# one drawer at a time: every part in one step, and each step can be used
+# what is printed, and when somebody is at the printers
 node tests/printsched_test.js
 node tests/printed_test.js
+# one drawer at a time: every part in one step, and each step can be used
 node tests/steps_test.js 25
-node tests/printed_test.js
+# plates for the times when somebody is there (dayplan.js): nothing lost, nothing overlaps, starts only when somebody is there
+node tests/day_test.js 20
 # other makers' printers and filaments, and a print file for every slicer
 node tests/printers_test.js

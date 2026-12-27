@@ -163,12 +163,12 @@ function onPrinter(T, c, p, tries = 6) {
   if (r === undefined || (r === null && tries > 6)) {
     const cl = T.classes[k], first = cl.parts[c.list[0][0]].body;
     r = null;
-    const lone = c.list.some(([i]) => T.parts[i].feetIn) && c.list.some(([i]) => cl.parts[i].body !== first);      // (rubber: only with parts of the same color)
+    const lone = c.list.some(([i]) => T.parts[i].feetIn) && c.list.some(([i]) => cl.parts[i].body !== first) || (!!T.day && new Set(c.list.map(([i]) => !!T.parts[i].feetIn)).size > 1);      // (rubber: only with parts of the same color; in dayplan.js only with its like)
     if (!lone && c.list.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][c.list[0][0]]))) {
       const F = [...new Set(c.list.flatMap(([i]) => cl.parts[i].F))];
       if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q]), F.length > 1, tries, !!T.day)) {
         const m = plateOf(cl, c.list), b = T.codes.indexOf(first);
-        r = { min: m.min, F: [b, ...F.filter(f => f !== b)], G: null };
+        r = { min: m.min, F: [b, ...F.filter(f => f !== b)], G: null, changes: m.changes };
         r.G = r.F.map(f => m.grams[T.codes[f]] || 0);
         if (T.day) { r.min = Math.ceil(r.min); if (r.min > T.day.most && (c.list.length > 1 || c.list[0][1] > 1)) r = null; }
       }
@@ -544,7 +544,7 @@ function describe(T, sol, plain, tries = 40) {      // plain: without words abou
     q.idle += Math.max(0, x.start - (q.plates.length ? x.before + CHANGE : 0)); q.minutes = r1(x.end);
     q.plates.push({ no: 0, of: 0, name: '', key: base + (seen[base] > 1 ? '#' + seen[base] : ''), body: codes[x.r.F[0]], colors: [...new Set(x.c.list.map(([i]) => cl.parts[i].body))], start: r1(x.start), end: r1(x.end), minutes: r1(x.end - x.start), grams: g,
       fils: x.r.F.map(f => ({ code: codes[f], place: (x.uses.find(u => tokens[u.t].f === f) || { place: 0 }).place })), parts: x.c.list.map(([i, n]) => ({ id: parts[i].id, name: parts[i].name, qty: n })),
-      items: lay.items.map(s => ({ id: parts[x.c.list[s.ref][0]].id, x: s.x, y: s.y, rot: s.rot })), tower: lay.tower, turn: x.turn, sharing: plain ? '' : sharing(T, out.plates, x), cabinets: [...x.cab].sort((a, b) => a - b), before: x.steps,
+      items: lay.items.map(s => ({ id: parts[x.c.list[s.ref][0]].id, x: s.x, y: s.y, rot: s.rot })), tower: lay.tower, changes: x.r.changes, turn: x.turn, sharing: plain ? '' : sharing(T, out.plates, x), cabinets: [...x.cab].sort((a, b) => a - b), before: x.steps,
       runsOut: x.dry ? { code: codes[x.dry.f], place: x.dry.place, next: x.dry.next, auto: x.dry.auto } : null });
   }
   for (const q of printers) { q.idle = r1(q.idle); q.places.sort((a, b) => a.no - b.no); q.plates.forEach((x, i) => { x.no = i + 1; x.of = q.plates.length; x.name = `${i + 1} of ${q.plates.length}`; }); }

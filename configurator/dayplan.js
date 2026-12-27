@@ -5,7 +5,7 @@
 // Input and result: at the end of this comment. The packing, the spools and the times are planner.js (T.day in there): a step is what a cabinet of a set is there, so its end is a milestone.
 // All times are minutes on the person's own clock since Monday 2024-01-01 0:00; inside a plan they count from input.now. The same input always gives the same plan.
 //
-// WHAT A PLAN COSTS, in minutes (COST): an hour until everything is there costs an hour; so does, by its share, an hour until each step is ready, the earlier ones more; the first thing that is of use counts extra.
+// WHAT A PLAN COSTS, in minutes (COST): an hour until everything is there costs an hour; so does, by its share, an hour until each step is ready, the earlier ones more; the first thing that is of use counts extra, and so does the first drawer.
 // A walk to the printers, a plate and a spool to move cost minutes too, and a long plate what it loses on average when it fails. So a plate gets parts of later steps as long as the first useful thing is not much later by it.
 //   input   { now, when, goal, parts, steps: [{ key, kind, title, parts: [{ id, qty }] }], printers, spools, added, look, printed: [{ id, qty, step, at }], keep: [plates with state 'started' | 'file' | 'pinned'], most }
 //   result  { plates, trips, milestones, first, end, stats, changed, problems, unplaced, notes, printers, spools, input }
@@ -15,13 +15,16 @@
 const WEEK = 10080, DAY = 1440, EPOCH = Date.UTC(2024, 0, 1);
 const MOST = 960;                                  // no plate longer than this (16 h) unless one part needs it: a failure costs the whole plate, and one spool holds about this much
 const COST = {
-  steps: { end: 1, steps: 0.8, first: 0.6, trip: 30, plate: 40, night: 150 },
-  soon: { end: 1, steps: 0.05, first: 0, trip: 8, plate: 6, night: 40 },
-  plates: { end: 0.25, steps: 0.1, first: 0.05, trip: 60, plate: 240, night: 150 },
+  steps: { end: 1, steps: 0.8, first: 1.2, drawer: 0.6, trip: 30, plate: 40, night: 150 },
+  soon: { end: 1, steps: 0.05, first: 0, drawer: 0, trip: 8, plate: 6, night: 40 },
+  plates: { end: 0.25, steps: 0.1, first: 0.05, drawer: 0, trip: 60, plate: 240, night: 150 },
 };
 const FAIL = 0.0025;                               // chance per hour that a plate fails: on average half of what is on it is lost
+const SWITCH = 0.15;                               // a change of color inside a plate, besides its time: waste, and one more thing that can go wrong
 const TOGETHER = 45;                               // what can be done within this time is one walk to the printers
-const STAY = 40, GAIN = 120;                       // a plate that is not as it was in the earlier plan must save this many minutes, and a plan that is not the earlier one this many in all
+// A plan somebody has seen stays. [a plate that is not as it was must save this many minutes, a plan that is not the earlier one this many in all]: with other printers, spools or times; when a plate failed or it got late.
+// When all goes as planned nothing is changed at all.
+const OTHER = [15, 120], UPSET = [60, 300], SHIFT = 60;
 const useful = k => k === 'bins' || k === 'drawer';
 const P$ = () => root.Planner, now$ = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
 
@@ -68,38 +71,40 @@ function prepare(input, opts = {}) {
   const sum = {}; for (const n of need) for (const id in n) sum[id] = (sum[id] || 0) + n[id];
   const open = input.steps.map((s, j) => j).filter(j => Object.values(need[j]).some(Boolean)), clean = o => Object.fromEntries(Object.entries(o).filter(e => e[1] > 0));
   const job = { parts: input.parts.filter(p => sum[p.id]).map(p => ({ ...p, qty: sum[p.id] })), sets: open.map(j => ({ name: input.steps[j].title || '', need: clean(need[j]) })), cabinets: 1, printers, spools: input.spools || {}, added: input.added || {}, fixed: [], without: [], look: input.look || {}, awake: null, start: 0, goal: '' };
-  const T = P$()._.prepare(job), nS = open.length, w0 = mod(now), kinds = open.map(j => input.steps[j].kind), f1 = input.steps.findIndex((s, j) => useful(s.kind) && did[j]) >= 0 ? -1 : kinds.findIndex(useful), late = open.map(j => ready[j] ? Math.max(0, ready[j] - now) : 0);
+  const { content, onPrinter } = P$()._, T = P$()._.prepare(job), nS = open.length, w0 = mod(now), kinds = open.map(j => input.steps[j].kind), f1 = input.steps.findIndex((s, j) => useful(s.kind) && did[j]) >= 0 ? -1 : kinds.findIndex(useful), f2 = input.steps.findIndex((s, j) => s.kind === 'drawer' && did[j]) >= 0 ? -1 : kinds.indexOf('drawer'), late = open.map(j => ready[j] ? Math.max(0, ready[j] - now) : 0);
   const share = Float64Array.from({ length: nS }, (_, j) => W.steps * 2 * (nS - j) / (nS * (nS + 1))), quiet = !!(C.all && (input.when === 'any' || !input.when)), nP = T.P.length, most = Math.min(Number.isFinite(input.most) ? input.most : MOST, C.span), lastOf = new Float64Array(nP), moments = [];
   const nextT = t => { t = Math.ceil(t); return t + C.wait[(t + w0) % WEEK]; };
   const D = T.day = {
-    most, stay: STAY, busy: started.map(k => ({ p: at(k.printer), end: k.end - now, uses: [] })).filter(b => b.p >= 0), next: nextT,
+    most, stay: 0, busy: started.map(k => ({ p: at(k.printer), end: k.end - now, uses: [] })).filter(b => b.p >= 0), next: nextT,
     // the first moment from t on at which a plate can start, when a person needs `need` minutes before it
     start(t, need) { const n = Math.min(need, C.long); let m = Math.max(0, t - n); for (let i = 0; i < 60; i++) { m = nextT(m); const s = C.stay[(m + w0) % WEEK]; if (s >= n) return m + n; m += s + 1; } return m + n; },
     cost(list, go, ends, done) {
       let c = 0, last = 0, h = 0; moments.length = 0; for (let p = 0; p < nP; p++) lastOf[p] = -1; for (const b of D.busy) lastOf[b.p] = b.end;
-      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], x = list[n].r ? list[n].r.min : e - go[n]; moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (x / 60) * (x / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 2; } }
+      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], r = onPrinter(T, list[n].c, p); c += SWITCH * r.changes; moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (r.min / 60) * (r.min / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 2; } }
       for (let p = 0; p < nP; p++) if (lastOf[p] >= 0) { const o = nextT(lastOf[p]); moments.push(o); if (o > last) last = o; }
       moments.sort((a, b) => a - b); let from = -1e9; for (const m of moments) if (m > from + TOGETHER) { from = m; c += W.trip; if (quiet) { const x = (m + now) % DAY; if (x < 390 || x > 1380) c += W.night; } }
       c += W.end * last + W.plate * list.length + FAIL * 30 * h;
-      for (let j = 0; j < nS; j++) { const a = Math.max(nextT(done[j]), late[j]); c += share[j] * a; if (j === f1) c += W.first * a; }
+      for (let j = 0; j < nS; j++) { const a = Math.max(nextT(done[j]), late[j]); c += share[j] * a; if (j === f1) c += W.first * a; if (j === f2) c += W.drawer * a; }
       return c;
     },
   };
   for (const [n, b] of D.busy.entries()) { const k = started.filter(k => at(k.printer) >= 0)[n]; for (const f of k.fils || []) { const i = T.codes.indexOf(f.code), t = i < 0 ? undefined : T.tokens.findIndex((x, t) => x.f === i && x.p === b.p && !b.uses.some(u => u[0] === t)); if (t >= 0) b.uses.push([t, ((k.grams || {})[f.code] || 0) * 1.05]); } }
   // plates that stay as they are
-  const { content, onPrinter } = P$()._, idx = new Map(T.parts.map((e, i) => [e.id, i])), left = T.parts.map(e => e.all);
+  const idx = new Map(T.parts.map((e, i) => [e.id, i])), left = T.parts.map(e => e.all);
   for (const k of keep) {
     if (k.state !== 'file' && k.state !== 'pinned') continue; const p = at(k.printer), l = k.parts.map(e => [idx.get(e.id), e.qty]);
     if (l.some(([i, q]) => i === undefined || left[i] < q)) { problems.push({ kind: 'changed', plate: k.id, text: 'Some parts of this plate are not needed any more. It is planned again.' }); continue; }
     const c = { key: 'keep' + locked.length + ':' + k.id, list: l.slice().sort((a, b) => a[0] - b[0]), on: [], fit: [] }, m = D.most; D.most = Infinity; const r = p >= 0 && !T.P[p].off && onPrinter(T, c, p); D.most = m;
-    if (!r) { problems.push({ kind: 'cannot', plate: k.id, text: p < 0 || T.P[p].off ? 'Its printer is not used any more. The plate is planned again.' : `${T.P[p].name} cannot print this plate. It is planned again.` }); continue; }
+    if (!r) { problems.push({ kind: 'cannot', plate: k.id, text: p < 0 || T.P[p].off ? 'Its printer is not used any more. The plate is planned again.' : `${T.P[p].name} cannot print this plate.` }); continue; }
     l.forEach(([i, q]) => { left[i] -= q; }); locked.push({ p, c, lock: k, ...(k.state === 'pinned' ? { at: Math.max(0, k.start - now), want: Math.max(0, k.start - now) } : {}) });
   }
-  return { T, D, C, now, input, open, need, ready, did, started, locked, left, problems, home: null, W, quiet, opts };
+  // what the plan has to work with
+  const sign = JSON.stringify([T.P.map(p => [p.id, p.bed, p.places, !!p.off]), job.spools, job.added, job.look, input.when || 'any', most, goal]);
+  return { T, D, C, sign, now, input, open, need, ready, did, started, locked, left, problems, f1, home: null, W, quiet, opts };
 }
 
 // ---------------------------------------------------------------- a first plan: printer by printer, whoever is free first, a plate for the time that has to be filled
-// how: { slack: minutes a plate may end after somebody came, visit: short plates while somebody is there, deep: how much a step further on counts, color: how much a new color does, apart: no parts of other steps }
+// how: { slack: minutes a plate may end after somebody came, visit: short plates while somebody is there, deep: how much a step further on counts, color: how much a new color does, apart: no parts of other steps, alone: none with the first useful step }
 function build(X, list, left, how) {
   const { T, D, C, now } = X, { content, onPrinter, run } = P$()._, nP = T.P.length, l = list.slice(), w = t => (Math.ceil(t) + now) % WEEK; left = left.slice();
   const order = []; X.open.forEach((j, s) => { for (const id in T.sets[s].need) { const i = T.parts.findIndex(e => e.id === id); if (T.allowed[i].length) order.push([i, T.sets[s].need[id], s]); } });
@@ -110,7 +115,7 @@ function build(X, list, left, how) {
   const fill = (p, seed, max) => {                // [content, first step on it]
     const k = T.cls[p], F = new Set(T.classes[k].parts[seed[0]].F), q = new Map([[seed[0], 1]]); let c = content(T, [[seed[0], 1]]), r = onPrinter(T, c, p), area = size(seed[0]), fails = 0; if (!r) return null; const alone = r.min;
     if (alone > max && how.visit === 'only') return null; max = Math.max(max, alone);
-    const next = order.filter(o => o[1] > 0 && T.okP[o[0]][p] && (!how.apart || o[2] === seed[2])).map((o, n) => ({ o, v: (o[2] - seed[2]) * how.deep + (T.classes[k].parts[o[0]].F.every(f => F.has(f)) ? 0 : how.color) + n * 1e-3 })).sort((a, b) => a.v - b.v);
+    const next = order.filter(o => o[1] > 0 && T.okP[o[0]][p] && (!(how.apart || (how.alone && seed[2] === X.f1)) || o[2] === seed[2])).map((o, n) => ({ o, v: (o[2] - seed[2]) * how.deep + (T.classes[k].parts[o[0]].F.every(f => F.has(f)) ? 0 : how.color) + n * 1e-3 })).sort((a, b) => a.v - b.v);
     for (const { o } of next) {
       const i = o[0]; let room = o[1] - (o === seed ? 1 : 0);
       while (room > 0 && fails < 14) {
@@ -139,7 +144,7 @@ function build(X, list, left, how) {
   }
   return l;
 }
-const WAYS = [{ slack: 60, deep: 30, color: 45 }, { slack: 60, deep: 8, color: 60 }, { slack: 0, deep: 30, color: 15, visit: true }, { slack: 90, deep: 100, color: 30, visit: true }, { slack: 60, deep: 3, color: 200 }, { slack: 0, deep: 300, color: 60 }];
+const WAYS = [{ slack: 60, deep: 30, color: 45 }, { slack: 60, deep: 8, color: 60 }, { slack: 0, deep: 30, color: 15, visit: true }, { slack: 90, deep: 100, color: 30, visit: true }, { slack: 60, deep: 3, color: 200 }, { slack: 60, deep: 30, color: 45, alone: true }];
 
 // puts parts into a plan where they cost least: beside others, or on a plate of their own
 function insert(X, list, units) {
@@ -154,18 +159,24 @@ function insert(X, list, units) {
 }
 // the plan as it was, as far as it still goes; what is new or has lost its place is put in
 function again(X, from) {
-  const { T, locked, left } = X, { content, onPrinter } = P$()._, at = new Map(T.parts.map((e, i) => [e.id, i])), rest = left.slice(), list = [], when = [], home = new Set(), lost = [], ids = new Set([...X.started, ...locked.map(x => x.lock)].map(k => k.id)); let wait = locked.slice();
-  for (const y of from.plates) {
-    const k = wait.findIndex(x => x.lock.id === y.id); if (k >= 0) { if (wait[k].at === undefined) { list.push(wait[k]); when.push(y.start - X.now); wait.splice(k, 1); } continue; } if (ids.has(y.id)) continue;
-    const l = y.parts.map(e => [at.get(e.id), e.qty]).filter(e => e[0] !== undefined).map(([i, q]) => [i, Math.min(q, rest[i])]).filter(e => e[1] > 0); if (!l.length) continue;
-    const c = content(T, l), p = T.P.findIndex(p => p.id === y.printer); l.forEach(([i, q]) => { rest[i] -= q; });
-    if (p >= 0 && onPrinter(T, c, p)) { list.push({ p, c }); when.push(y.start - X.now); home.add(p + ':' + c.key); } else lost.push(c);
+  const { T, locked, left } = X, { content, onPrinter } = P$()._, at = new Map(T.parts.map((e, i) => [e.id, i])), rest = left.slice(), list = [], home = new Set(), lost = [], ids = new Set([...X.started, ...locked.map(x => x.lock)].map(k => k.id)); let wait = locked.slice();
+  // Plates that were to start before now are printed, or failed, or late: they only get what the later ones do not need, and only as a whole
+  const old = from.plates.slice().sort((a, b) => (a.turn ?? -1) - (b.turn ?? -1) || a.start - b.start), own = new Map(), past = y => y.start < X.now;      // (turn: the order in which the spools were given out)
+  for (const late of [false, true]) for (const y of old) {
+    if (past(y) !== late || ids.has(y.id)) continue; const all = y.parts.map(e => [at.get(e.id), e.qty]), l = all.filter(e => e[0] !== undefined).map(([i, q]) => [i, Math.min(q, rest[i])]).filter(e => e[1] > 0);
+    if (!l.length || (late && (l.length < all.length || l.some(([i, q]) => all.some(e => e[0] === i && e[1] > q))))) continue; l.forEach(([i, q]) => { rest[i] -= q; }); own.set(y, content(T, l));
+  }
+  for (const y of old) {
+    const k = wait.findIndex(x => x.lock.id === y.id); if (k >= 0) { if (wait[k].at === undefined) { list.push(wait[k]); wait.splice(k, 1); } continue; }
+    const c = own.get(y), p = T.P.findIndex(p => p.id === y.printer); if (!c) continue;
+    if (p >= 0 && onPrinter(T, c, p)) { list.push({ p, c, was: y.start }); home.add(p + ':' + c.key); } else lost.push(c);
   }
   // one that was moved by hand goes before what its printer has at that time or later; the first of two for the same time stays first
-  for (const x of wait) { let a = 0; if (x.at !== undefined) { a = list.findIndex((y, n) => y.p === x.p && when[n] >= x.at && !(y.at <= x.at)); if (a < 0) a = list.length; } list.splice(a, 0, x); when.splice(a, 0, x.at === undefined ? 0 : x.at); }
-  X.home = home; let l = list;
+  for (const x of wait) { let a = 0; if (x.at !== undefined) { a = list.findIndex(y => y.p === x.p && (y.at !== undefined ? y.at > x.at : (y.was === undefined ? 0 : y.was - X.now) >= x.at)); if (a < 0) a = list.length; } list.splice(a, 0, x); }
+  X.home = home; let l = list; [X.D.stay, X.gain] = from.sign === X.sign ? UPSET : OTHER;
   for (const c of lost) { const { run } = P$()._; let best = null; for (let p = 0; p < T.P.length; p++) if (onPrinter(T, c, p)) for (let a = 0; a <= l.length; a++) { const z = [...l.slice(0, a), { p, c }, ...l.slice(a)], v = run(T, z, null, null, home); if (!best || v < best.v - 1e-9) best = { v, z }; } if (best) l = best.z; else c.list.forEach(([i, q]) => { rest[i] += q; }); }
   const units = rest.map((q, i) => [i, T.allowed[i].length ? q : 0]).filter(e => e[1] > 0), many = units.reduce((a, e) => a + e[1], 0);
+  if (!lost.length && !many && from.settled && from.sign === X.sign) { const o = { plates: [] }; P$()._.run(T, l, null, o, home); X.calm = o.plates.every(x => { const w = l[x.turn].was; return w === undefined || Math.abs(X.now + x.start - w) <= SHIFT; }); }
   return many > 14 ? build(X, l, rest, WAYS[0]) : insert(X, l, units);
 }
 
@@ -205,9 +216,9 @@ function search(input, opts = {}) {
   const units = T.parts.reduce((a, e) => a + e.all, 0), effort = opts.effort === undefined ? 1 : opts.effort, count = k => Math.round(k * effort * Math.min(1, units / 40)); let base = null;
   const take = l => { const cost = run(T, l, null, null, X.home) + run.miss * 1e6; if (!best || cost < best.cost - 1e-6) { best = { list: l, cost }; version++; } return cost; };
   const starts = []; if (T.todo.length || X.locked.length) {
-    if (opts.from) jobs.push(() => { const l = again(X, opts.from); base = { list: l, cost: take(l) }; return anneal(X, l, count(8000), 25, 5); });
-    WAYS.forEach((w, k) => jobs.push(() => { const l = build(X, X.locked, X.left, { ...w, ...(opts.apart ? { apart: true } : {}) }); starts.push({ l, v: take(l) }); }));
-    if (!opts.apart) { for (const k of [0, 1, 2]) jobs.push(() => { starts.sort((a, b) => a.v - b.v); return anneal(X, starts[k].l, count(7000), k === 1 ? 120 : 30, 7 + k); }); for (const k of [0, 1]) jobs.push(() => anneal(X, best.list, count(10000), 14, 3 + k)); }
+    if (opts.from) jobs.push(() => { const l = again(X, opts.from); base = { list: l, cost: take(l) }; if (X.calm) { jobs.length = 0; return null; } if (X.gain === UPSET[1]) jobs.length = 0; return anneal(X, l, count(X.gain === UPSET[1] ? 12000 : 8000), 25, 5); });      // (after a mishap: small changes to the plan that is there, no new one)
+    WAYS.forEach((w, k) => jobs.push(() => { const l = build(X, X.locked, X.left, { ...w, ...(opts.apart ? { apart: true } : {}) }); starts.push({ l, v: take(l), alone: w.alone }); }));
+    if (!opts.apart) { for (const k of [0, 1, 2]) jobs.push(() => { starts.sort((a, b) => a.v - b.v); if (k === 2) { const a = starts.findIndex(x => x.alone); if (a > 2) starts.splice(2, 0, ...starts.splice(a, 1)); } return anneal(X, starts[k].l, count(7000), k === 1 ? 120 : 30, 7 + k); }); for (const k of [0, 1]) jobs.push(() => anneal(X, best.list, count(10000), 14, 3 + k)); }
   }
   all = jobs.length;
   return {
@@ -217,7 +228,7 @@ function search(input, opts = {}) {
       return ready = true;
     },
     get progress() { return !jobs.length && !cur ? 1 : (n + (cur ? cur.progress : 0)) / Math.max(1, all); }, get version() { return best || !all ? Math.max(1, version) : 0; },
-    result: () => result(X, base && best.cost > base.cost - GAIN ? base : best || { list: X.locked, cost: 0 }, opts.from), X, get best() { return best; },
+    result: () => result(X, base && best.cost > base.cost - X.gain ? base : best || { list: X.locked, cost: 0 }, opts.from, ready), X, get best() { return best; },
   };
 }
 
@@ -225,7 +236,7 @@ function search(input, opts = {}) {
 const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { a = a * 33 ^ s.charCodeAt(i); b = b * 31 ^ s.charCodeAt(i); } return ((a >>> 0) * 1e3 + (b >>> 0) % 1e3).toString(36); };
 const say = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`;
 const hour = t => { const m = Math.round(t % DAY / 5) * 5 % DAY, h = Math.floor(m / 60); return `${h % 12 || 12}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`; };
-function result(X, sol, from) {
+function result(X, sol, from, settled) {
   const { T, C, now, input, open, started, locked, problems } = X, R = P$()._.describe(T, sol, true, 6), steps = input.steps, next = t => t + C.wait[mod(t)], none = input.when === 'none', used = new Map(), plates = [];
   const name = s => s.title || s.key, known = new Map(((from || {}).plates || []).map(p => [p.id, p])), taken = new Set([...started, ...locked.map(x => x.lock)].map(k => k.id));
   // an id stays with the same parts on the same printer
@@ -255,12 +266,12 @@ function result(X, sol, from) {
   for (const p of input.printers) { let l = Array.from({ length: p.places }, (_, i) => (T.P.find(q => q.id === p.id).loaded || [])[i] || null); for (const x of plates.filter(x => x.printer === p.id)) { l = l.slice(); for (const f of x.fils) if (f.place > 0 && f.place <= p.places) l[f.place - 1] = f.code; x.loaded = l; } }
   for (const x of plates) if (x.state === 'pinned') { const k = locked.find(l => l.lock.id === x.id); if (k && x.start > now + k.want + 60) problems.push({ kind: 'late', plate: x.id, text: `It cannot start before ${none ? 'the plates before it are done' : hour(x.start)}.` }); }
   const min = every.reduce((a, x) => a + x.minutes, 0), changed = from ? { kept: plates.filter(x => known.has(x.id)).map(x => x.id), moved: plates.filter(x => known.has(x.id) && Math.abs(known.get(x.id).start - x.start) > 30).map(x => x.id), made: plates.filter(x => !known.has(x.id)).map(x => x.id), gone: from.plates.filter(x => !every.some(y => y.id === x.id)).map(x => x.id) } : null;
-  return { plates: every, trips, milestones, first: firsts.length ? Math.min(...firsts) : null, end, stats: { plates: every.length, trips: trips.length, minutes: min, average: every.length ? Math.round(min / every.length) : 0, idle, stands: Object.values(idle).reduce((a, b) => a + b, 0), moves: plates.reduce((a, x) => a + x.before.filter(b => b.kind !== 'remove').length, 0) }, changed, problems, unplaced: R.unplaced, notes: R.notes, cost: sol.cost,
+  return { plates: every, trips, milestones, first: firsts.length ? Math.min(...firsts) : null, end, stats: { plates: every.length, trips: trips.length, minutes: min, average: every.length ? Math.round(min / every.length) : 0, idle, stands: Object.values(idle).reduce((a, b) => a + b, 0), moves: plates.reduce((a, x) => a + x.before.filter(b => b.kind !== 'remove').length, 0) }, changed, problems, unplaced: R.unplaced, notes: R.notes, cost: sol.cost, sign: X.sign, settled: !!settled,
     minutes: end - now, start: now, printers: R.printers, spools: R.spools, input: T.input };
 }
 // what a plate's length is made for, and why it is as it is, in plain words
 function words(X, x, every, none, steps) {
-  const { C } = X, out = [], mine = every.filter(y => y.printer === x.printer), last = mine[mine.length - 1] === x, wait = x.out - x.end, big = x.items.length === 1 && x.minutes > X.D.most, s0 = mod(x.start), away = !C.all && x.minutes > C.stay[s0], night = (() => { for (let t = Math.ceil(x.start / 30) * 30; t < x.end; t += 30) if (t % DAY === 180) return true; return false; })();
+  const { C } = X, out = [], mine = every.filter(y => y.printer === x.printer), last = mine[mine.length - 1] === x, wait = x.out - x.end, big = x.items.length === 1 && x.minutes > X.D.most, s0 = mod(x.start), away = !C.all && x.minutes > C.stay[s0], night = (() => { let n = 0; for (let t = Math.ceil(x.start / 30) * 30; t < x.end; t += 30) if (t % DAY < 360 || t % DAY >= 1380) n++; return n > 3; })();
   x.fill = big ? 'part' : none ? last ? 'last' : '' : night ? 'night' : away ? 'day' : last ? 'last' : 'visit';
   if (!none) { if (night) out.push('Prints through the night.'); else if (away) out.push('Prints while nobody is there.'); if (wait > 60) out.push(`Done at ${hour(x.end)}. The printer then waits until ${hour(x.out)}.`); }
   if (big) out.push('One part needs this much time.');
@@ -271,7 +282,8 @@ function words(X, x, every, none, steps) {
 // ---------------------------------------------------------------- calls
 function plan(input, opts) { const s = search(input, opts); while (!s.step(1e9)); return s.result(); }
 const brief = (r, base) => ({ end: r.end, first: r.first, plates: r.stats.plates, trips: r.stats.trips, ...(base ? { sooner: base.end - r.end } : {}) });
-function whatIf(input, res, change) { const r = plan({ ...input, ...change }, { from: res, effort: 0.12 }); return { ...brief(r, res), unplaced: r.unplaced.length, change }; }
+// (with the plan itself: give it as `from` when the person says yes, then that is what comes)
+function whatIf(input, res, change) { const r = plan({ ...input, ...change }, { from: res, effort: 0.35 }); return { ...brief(r, res), unplaced: r.unplaced.length, change, plan: r }; }
 function trade(input, res) { return { filled: brief(res), apart: brief(plan(input, { apart: true })) }; }
 const api = { plan, search, whatIf, trade, windows, there, next, minutes, date, MOST, COST, _: { prepare, build, again, anneal, result, clock, WAYS } };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DayPlan = api;
