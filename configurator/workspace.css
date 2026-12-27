@@ -235,3 +235,4 @@ body.ws #pill:not([hidden])~#hud #dims{visibility:hidden}
 #it-do button{max-width:130px}
 /* a number without a unit: the box takes the room of the unit, so the two buttons stand evenly beside it */
 @supports selector(:has(*)){.bb-step .unit:empty{display:none}.bb-step input:has(+.unit:empty){grid-column:span 2;width:100%}}
+@container (max-width:345px){body.ws .bb-step{grid-template-columns:44px 46px 0 44px}body.ws .bb-step:has(.unit:not(:empty)){grid-template-columns:44px 40px 22px 44px;gap:2px}body.ws .bb-step input:has(+.unit:empty){grid-column:auto}body.ws .bb-step:has(.unit:empty){grid-template-columns:44px 62px 44px}}
