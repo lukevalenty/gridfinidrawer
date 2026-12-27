@@ -358,5 +358,5 @@ const plainWay = () => {
   if (sel.type === 'project') out.push(`${list} press the first line, the project.`); else if (sel.type === 'cab') out.push(`${list} press the ${isOwn(sel.id) ? 'drawer' : 'cabinet'}.`); else out.push(`${list} press ${sel.ks ? `the drawers ${sel.ks.map(k => k + 1).join(', ')} (from the bottom)` : isOwn(sel.id) ? 'the drawer' : `drawer ${sel.k + 1} from the bottom`}${sel.type === 'bin' ? `, then bin ${sel.i + 1} under it` : ''}.`);
   return out;
 };
-window.Workspace = { menu, places, plainWay, select, act, place, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
+window.Workspace = { can: (what, s) => actions(s).some(([k, , off]) => k === what && !off), menu, places, plainWay, select, act, place, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
 }

@@ -112,11 +112,12 @@ function arrive(d, again, steps, plan) {
   if (!$('incoming').open) $('incoming').showModal();
 }
 // a whole arrangement of cabinets
-function arriveSet(s, plan) {
+// beside: it was asked for under Add, so that comes first
+function arriveSet(s, plan, beside) {
   const p = s.p || Project.fromSet(s), who = [...new Set(p.items.map(c => c.who).filter(Boolean))]; look(plan, s.name); $('in-build').hidden = true; waiting = { set: s };
   $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${Desk.words(p)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
   $('in-drawers').textContent = Desk.named(p); $('in-note').textContent = `${Project.misfits(p).length ? fitsNot() : ''}Your own projects stay as they are.`;
-  $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting); if (!$('incoming').open) $('incoming').showModal();
+  $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting, beside); if (!$('incoming').open) $('incoming').showModal(); if (beside) $('in-join').focus({ preventScroll: true });
 }
 // what a link in plain settings asked for and did not get (plain.js)
 function tell(l = []) { $('in-told').hidden = !l.length; $('in-changes').replaceChildren(...[...l.slice(0, 12), ...(l.length > 12 ? [`And ${l.length - 12} more.`] : [])].map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); }

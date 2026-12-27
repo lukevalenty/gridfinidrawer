@@ -836,7 +836,7 @@ function refresh() {
 G.on.changed = refresh;
 G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
-G.on.also = text => { also = text; tell(text, true); };
+G.on.also = (text, more) => { also = more && also && performance.now() - born < 300 ? `${also} ${text}` : text; tell(also, true); };
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }

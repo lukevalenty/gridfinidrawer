@@ -17,8 +17,8 @@ function which() {
   if (!l[at] || !goesIn(l[at])) { at = l.findIndex(d => goesIn(d) && d.things.length); if (at < 0) at = l.map(goesIn).lastIndexOf(true); sel = -1; }
   return at;
 }
-const listOf = k => only() ? V('own_drawer_things') : k < 0 ? [] : G.drawers()[k].things;
-const room = k => T.drawer(V, k, only() ? null : G.drawers()[k]);
+const listOf = k => only() ? V('own_drawer_things') : k < 0 ? [] : (G.drawers()[k] || { things: [] }).things;
+const room = k => { const L = only() ? null : G.drawers(), n = L ? Math.min(k, L.length - 1) : k; return T.drawer(V, n, L && L[n]); };      // (the top drawer may just have been taken out)
 // the settings for other bins in drawer k. more: what else changes in that drawer
 function settingsWith(k, list, more = {}) {
   if (only()) return { own_drawer_things: list };
@@ -156,8 +156,8 @@ function withHeight(k, u) { if (u < 2 || u > 3 && u < G.lowest()) return null; c
 function works(L) { const thin = Drawers.thin(L), get = G.ifSet({ ...G.settingsFor(L), ...(thin ? { covered_drawers: true } : {}) }), N = Drawers.NEEDS, w = V('grid_width');
   return !(thin && (V('grid_depth') < N.depth || w < N.width || w > N.most)) && !(L.some(d => d.low) && w < Drawers.LOW_WIDTH) && !G.tooLow(get) && G.fits(get); }
 // the lowest drawer that everything in drawer k and the bin q (instead of bin i) fit in, or 0
-function lower(k, q, i) { if (only()) return 0; const d = G.drawers()[k], all = [...d.things.filter((_, j) => j !== i), q]; for (let u = 2; u < (d.u || d.low); u++) { const L2 = withHeight(k, u); if (!L2) continue; const dr = T.drawer(V, k, L2[k]); if (all.every(x => !T.look(x, dr, style()).wrong.some(w => w.what === 'high')) && works(L2)) return u; } return 0; }
-function higher(k, q) { if (only()) return 0; const d = G.drawers()[k]; for (let u = (d.u || d.low) + 1; u <= 20; u++) { const L2 = withHeight(k, u); if (L2 && !T.look(q, T.drawer(V, k, L2[k]), style()).wrong.some(w => w.what === 'high')) return works(L2) ? u : 0; } return 0; }
+function lower(k, q, i) { if (only() || !G.drawers()[k]) return 0; const d = G.drawers()[k], all = [...d.things.filter((_, j) => j !== i), q]; for (let u = 2; u < (d.u || d.low); u++) { const L2 = withHeight(k, u); if (!L2) continue; const dr = T.drawer(V, k, L2[k]); if (all.every(x => !T.look(x, dr, style()).wrong.some(w => w.what === 'high')) && works(L2)) return u; } return 0; }
+function higher(k, q) { if (only() || !G.drawers()[k]) return 0; const d = G.drawers()[k]; for (let u = (d.u || d.low) + 1; u <= 20; u++) { const L2 = withHeight(k, u); if (L2 && !T.look(q, T.drawer(V, k, L2[k]), style()).wrong.some(w => w.what === 'high')) return works(L2) ? u : 0; } return 0; }
 // the list with bin i as big as it has to be; the others make room. null: not possible
 function grown(k, l, i) {
   const dr = room(k), m = T.least(l[i], dr, style()); if (!m) return null; const q = l[i].slice(); q[3] = Math.max(m[0], Math.min(q[3], dr.W)); q[4] = Math.max(m[1], Math.min(q[4], dr.D));

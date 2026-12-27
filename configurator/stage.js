@@ -65,7 +65,7 @@ Project.on(what => { if (what === 'swap' && on) { waiting = Project.now.items.le
 function refresh() {
   if (!on) return; const was = spot.get(Project.now.active); spot = spots(); const now = spot.get(Project.now.active);
   if (was && now && !swapped && !was.own && !now.own) { const d = world(now.at).sub(world(was.at)); if (d.length() > 0.5 && sel.type !== 'project') { camera.position.add(d); controls.target.add(d); if (tween) { tween.to.target.add(d); tween.from.target.add(d); } } } swapped = false;
-  stand(); light(); gather();
+  stand(); light(); gather(); grown();
 }
 
 // ---------------------------------------------------------------- the picture of the active one is there: open and shut drawers move, they do not jump
@@ -76,7 +76,7 @@ function shown() {
   before.clear(); for (const m of M) before.set(m.userData.id, m.userData.y);
   stand(); tag(); cancelAnimationFrame(slide);
   if (go.length && !still.matches) { const t0 = performance.now(), f = t => { const x = Math.min(1, Math.max(0, (t - t0) / 260)), e = 1 - (1 - x) ** 3; for (const [m, a, b] of go) m.position.y = a + (b - a) * e; close(sheets[0], sel); renderer.shadowMap.needsUpdate = true; G.draw(); if (x < 1) slide = requestAnimationFrame(f); }; f(t0); }
-  if (wants) { const w = wants; wants = null; look(w); }
+  if (wants) { const w = wants; wants = null; look(w); } else grown();
 }
 // what the picture shows open: the selected drawer, as far as it goes. Only the picture: the design does not change
 function forPicture(s) {
@@ -124,7 +124,7 @@ function paint1() {
 
 // ---------------------------------------------------------------- the camera
 let tween = null, turned = false, wants = null, turning = false;           // turned: the person has moved it since; wants: look there as soon as the picture shows it
-controls.addEventListener('start', () => { tween = null; turned = true; turning = true; }); controls.addEventListener('end', () => { turning = false; });
+controls.addEventListener('start', () => { tween = null; turned = true; turning = true; }); controls.addEventListener('end', () => { turning = false; fit = null; });
 const measure = (ks, i) => { const b = new T.Box3(), one = new T.Box3(); model.updateMatrixWorld(true); for (const m of V3.meshes) if (fits(m, i === undefined ? { type: 'drawer', id: Project.now.active, ks } : { type: 'bin', id: Project.now.active, k: ks[0], i })) { const y = m.position.y; if (m.userData.y !== undefined) m.position.y = m.userData.y; m.updateMatrixWorld(true); one.copy(m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox)).applyMatrix4(m.matrixWorld); b.union(one); m.position.y = y; m.updateMatrixWorld(true); } return b.isEmpty() ? null : b; };
 function target(s) {
   if (s.type === 'box') return s.t;
@@ -148,8 +148,15 @@ function good(t, g) {
 }
 // the picture asked for is the one that is there already
 G.hooks.still = () => { if (!on) return; if (waiting) shown(); else if (wants) { const w = wants; wants = null; look(w); } };
+// what is selected was all in the picture and has grown out of it: the camera steps back, and only then. Never while a hand is on the picture: after that
+let fit = null;
+const inside = b => { camera.updateMatrixWorld(); for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const p = new T.Vector3(x, y, z).project(camera); if (Math.abs(p.x) > 0.99 || Math.abs(p.y) > 0.99) return false; } return true; };
+function grown() {
+  if (!on || G.no3d || V3.guest || !spot.size || places || left || wants || tween || turning || window.Grips && Grips.held) return; const t = target(sel); if (!t || t.b.isEmpty()) return; const key = JSON.stringify(sel) + Project.now.id, ok = inside(t.b), was = fit && fit.key === key && fit.ok, one = JSON.stringify([t.b.min, t.b.max].map(v => v.toArray().map(Math.round)));
+  if (!ok && was && fit.b !== one) { look({ out: true }); return; } fit = { key, ok, b: one };
+}
 function look(how = {}) {
-  if (!on || G.no3d || V3.guest || !spot.size) return; const s = how.at || sel, t = target(s); if (!t) { wants = how; return; } const g = goal(t, how); if (how.reset) turned = false; if (!how.reset && !how.now && good(t, g)) return;
+  if (!on || G.no3d || V3.guest || !spot.size) return; const s = how.at || sel, t = target(s); if (!t) { wants = how; return; } const g = goal(t, how); if (how.reset) turned = false; fit = { key: JSON.stringify(sel) + Project.now.id, ok: !how.at, b: '' }; if (!how.reset && !how.now && !how.out && good(t, g)) return;
   fly(g.target, g.dir.clone().multiplyScalar(g.d), how.now);
 }
 // the camera to this side of this point

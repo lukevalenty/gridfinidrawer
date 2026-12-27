@@ -108,7 +108,7 @@ function join(d) { if (box.open) box.close(); if ($('incoming').open) $('incomin
 async function paste() {
   const n = $('dk-pastenote'), p = Plain.compact($('dk-paste').value), t = p ? p.hash : $('dk-paste').value; n.textContent = p ? p.why || p.told.join(' ') : ''; if (p && p.why) return;
   try {
-    const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { box.close(); Designs.arriveSet(s); return; }
+    const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { box.close(); Designs.arriveSet(s, false, true); return; }
     const d = await LinkModel.open(() => ShareCode.find(t)); if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
     const st = G.design.read(d), c = { name: st.name || '', who: d.who, state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c);
   } catch (e) { n.textContent = LinkModel.TOLD[e.message] || LinkModel.TOLD.damaged; }
@@ -140,7 +140,7 @@ function take(s) {
   const ok = Project.openSet(s), had = ok && Project.list()[0]; if (!ok) return; front(); UI.tell(`${s.name || 'The project'} is open.${typeof ok === 'string' ? ' ' + ok : ''}${had ? ' Yours is under My projects.' : ''}`, true);
 }
 G.hooks.take = take; G.hooks.several = () => Project.now.items.length > 1 || !!Project.now.name;
-{ const b = button('', 'Add it to my project', () => { const w = Designs.coming; if (!w) return; if (w.set) { const p = w.set.p || Project.fromSet(w.set); $('incoming').close(); beside(p); return; } const st = G.design.read(w.d), c = { name: st.name || '', who: w.d.who || '', state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c); }); b.id = 'in-join'; $('in-open').after(' ', b); G.hooks.arrived = w => { b.textContent = w.set ? 'Add its cabinets to my project' : 'Add it to my project'; b.hidden = !w.d && !w.set || G.plainOne && Project.now.items.length < 2 && !Project.now.name; }; }
+{ const b = button('', 'Add it to my project', () => { const w = Designs.coming; if (!w) return; if (w.set) { const p = w.set.p || Project.fromSet(w.set); $('incoming').close(); beside(p); return; } const st = G.design.read(w.d), c = { name: st.name || '', who: w.d.who || '', state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c); }); b.id = 'in-join'; $('in-open').after(' ', b); G.hooks.arrived = (w, first) => { b.textContent = w.set ? first ? 'Add its cabinets here' : 'Add its cabinets to my project' : 'Add it to my project'; b.className = first ? 'primary' : ''; $('in-open').className = first ? '' : 'primary'; if (first) { $('in-open').textContent = 'Open it by itself'; $('in-open').before(b, ' '); } else $('in-open').after(' ', b); b.hidden = !w.d && !w.set || G.plainOne && Project.now.items.length < 2 && !Project.now.name; }; }
 $('in-open').addEventListener('click', () => setTimeout(() => { if (UI.tab === 'Drawers' || UI.tab === 'Bins') front(); }));
 
 // ---------------------------------------------------------------- My projects: one list of everything that was made here. A tap opens one
@@ -179,6 +179,16 @@ $('dk-new').addEventListener('click', fresh);
 $('dk-link').addEventListener('click', () => { const b = $('dk-linkbox'); b.hidden = !b.hidden; $('dk-link').setAttribute('aria-expanded', String(!b.hidden)); if (!b.hidden) $('pasted').focus(); });
 const again = () => { if (UI.tab === 'Designs') projects(); };
 { const t = G.on.tab; G.on.tab = n => { t(n); if (n === 'Designs') { naming = ''; projects(true); } }; const c = G.on.changed; G.on.changed = () => { c(); again(); }; const s = G.hooks.still; G.hooks.still = () => { if (s) s(); again(); }; Project.on(w => { if (w === 'list') again(); }); }
+
+// ---------------------------------------------------------------- a drawer that is printed already was changed: one line, once, with Undo. The print plan has the new parts anyway
+// (its color does not matter: a part in another color still counts. Its name only if the label is printed)
+{ let was = null; const seen = new Map(), look = () => { const f = Project.facts(Project.now.active), size = ['grid_width', 'grid_depth'].map(f.get).join(); return Drawers.list(f.get).map(d => ({ text: d.text, form: JSON.stringify([size, d.type, d.v, d.slides, d.bottom, d.layout, d.pull, d.bottom === 'things' ? d.things : 0]) })); };
+  const check = () => {
+    if (!Project.now) return; const id = Project.now.active, own = Project.isOwn(G.state), now = own ? [] : look(), old = was; was = { p: Project.now.id, id, now }; if (G.canRedo) seen.clear(); if (own || !old || old.p !== was.p || old.id !== id || G.canRedo || UI.tab === 'Print') return; if (JSON.stringify(old.now) === JSON.stringify(now)) return;
+    const parts = Printed.now.plates.filter(x => x.state === 'started' || x.state === 'printed').flatMap(x => x.parts.map((p, n) => ({ ...p, key: `${x.id} ${n}` }))).filter(p => p.cab && p.cab.replace(/#\d+$/, '') === id); if (!parts.length) return; const hit = [];
+    now.forEach((d, k) => { const same = old.now.some(o => o.form === d.form && o.text === d.text); if (same) return; const at = old.now.length === now.length ? old.now[k] : null, mine = parts.filter(p => p.drawer === k), label = parts.filter(p => (p.covers || []).some(([j]) => j === k)), l = !at || at.form !== d.form ? mine : label; if (!l.length) return; const key = l[0].key + k, sign = d.form + (l === label ? d.text : ''); if (seen.has(key)) { if (seen.get(key) === sign) seen.delete(key); return; } seen.set(key, at ? at.form + (l === label ? at.text : '') : ''); hit.push(k); });
+    if (hit.length) G.on.also(hit.length > 1 ? 'Drawers here are printed already. The new parts are in the print plan.' : 'This drawer is printed already. The new parts are in the print plan.', true);
+  }; const c = G.on.changed; G.on.changed = () => { c(); check(); }; const r = G.on.ready; G.on.ready = () => { r(); check(); }; }
 
 // an arrangement in words: drawers one has already are not cabinets
 const setWords = s => { const l = s.cols.flat().map(i => s.cabs[i]), own = l.filter(c => Project.isOwn(c.state)).length, n = l.length - own; return [n && many(n, 'cabinet'), own && many(own, 'drawer') + ' that you have'].filter(Boolean).join(' and '); };

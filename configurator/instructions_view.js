@@ -16,11 +16,16 @@ document.body.append(box);
 let d, kit, plan, pic, at = 0, run = 0, frame = 0, L = null, base = null, view = null, home = null, t0 = 0, moving = false, slow = 0, lastFrame = 0, stamps = null, making = false;
 const canvas = $('ht-canvas'), g = canvas.getContext('2d'), screens = () => 1 + plan.steps.length, step = () => plan.steps[at - 1];
 
+// where somebody was when this was closed: [{ id: of the cabinet, code: of its design, step, at }], the last one first. A link on paper has no id that stays, so its design counts too
+const STEPS = 'gfd-howto-at'; let back1 = 0; const recall = () => { try { const l = JSON.parse(localStorage.getItem(STEPS) || '[]'); return Array.isArray(l) ? l.filter(x => x && typeof x === 'object') : []; } catch (_) { return []; } }, me = () => ({ id: root.Project && Project.now ? Project.now.active : '', code: root.PrintPlan.kit.hash(root.ShareCode.same(G.design.forLink({ ...G.state, name: '' }, ''))) });
+const isMe = m => x => x.id === m.id || x.code === m.code;
+function note() { if (how || !plan) return; const m = me(), l = recall().filter(x => !isMe(m)(x)); if (at > 1 && at < screens() - 1) l.unshift({ ...m, step: plan.steps[at - 1].id, at }); else if (!at) return; G.store(STEPS, JSON.stringify(l.slice(0, 20))); }
+function stopped() { if (how) return 0; const m = me(), l = recall(), x = l.find(x => x.id === m.id) || l.find(isMe(m)); if (!x) return 0; const n = plan.steps.findIndex(s => s.id === x.step); return n > 0 && n + 1 < screens() - 1 ? n + 1 : 0; }
 let how = null;                        // what open() was asked to show; null: the design on the page
 async function open(what) {
   if (what !== 'again') how = what && what.design ? what : null;
   if (!box.open) box.showModal(); root.LinkModel.load();
-  const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = how ? how.title : G.state.name || 'How to put it together';
+  const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = how ? how.title : others().length > 1 ? Project.call(Project.now.active) : G.state.name || 'How to put it together';
   for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again', 'ht-report']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;
   try {
@@ -28,7 +33,7 @@ async function open(what) {
     while (G.engine === 'loading') { await new Promise(r => setTimeout(r, 100)); if (mine !== run || !box.open) return; }      // (a link can get here before the page has loaded everything)
     d = how ? how.design() : I.design(G); const k = await I.build(d, (n, all) => { if (mine === run) $('ht-bar').value = n / all; });
     if (mine !== run || !box.open) return;
-    kit = k; plan = I.steps(d, kit); at = 0; if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
+    kit = k; plan = I.steps(d, kit); at = 0; back1 = stopped(); if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
     if (mine !== run) return; console.error(e);
     $('ht-say').textContent = 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = $('ht-report').hidden = false;
@@ -45,7 +50,14 @@ function inWords() {
   for (const s of plan.steps) add('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ` Parts: ${list(s.parts)}.` : ''}`, ol);
   const tip = I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n); if (tip) add('p', tip);
   const x = root.Experimental.text(); if (x) { const p = add('p', `${x.lead} ${x.names.join('; ')}. ${x.tail}`); p.className = 'ht-xp'; el.prepend(p); }
-  box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
+  which(el); box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
+}
+
+// several cabinets: each has its own steps
+const others = () => root.Project && Project.now ? Project.now.cols.flat() : [];
+function which(el) {
+  const l = how ? [] : others(); if (l.length < 2) return; const p = document.createElement('p'), b = document.createElement('label'), s = document.createElement('select'); p.className = 'ht-which'; b.textContent = 'Which cabinet?'; b.htmlFor = s.id = 'ht-cab'; s.append(...l.map(id => new Option(Project.call(id), id))); s.value = Project.now.active; p.append(b, s); el.prepend(p);
+  s.addEventListener('change', () => { Project.activate(s.value); open(); });
 }
 
 // ---------------------------------------------------------------- the first screen: what has to be there
@@ -63,6 +75,7 @@ function partsScreen() {
   const f = document.createElement('p'); f.className = 'ht-fil'; for (const x of d.filaments) { const a = document.createElement('span'), u = document.createElement('u'); u.style.background = x.hex; a.append(u, `${root.Filaments.type(x.type).name} ${x.name}`); f.append(a); }
   if (plan.tools) el.append(ul, f); else el.append(none, ul, f);
   const x = root.Experimental.text(); if (x) { const p = document.createElement('p'); p.className = 'ht-xp'; p.textContent = `${x.lead} ${x.names.join('; ')}. ${x.tail}`; el.prepend(p); }
+  which(el);
 }
 function dots() { const el = $('ht-dots'); el.textContent = ''; const b = document.createElement('span'), i = document.createElement('i'); b.className = 'ht-track'; b.append(i); el.append(b); }
 
@@ -70,14 +83,14 @@ function dots() { const el = $('ht-dots'); el.textContent = ''; const b = docume
 function show(n) {
   if (!pic) return;
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
-  $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; $('ht-back').disabled = at === 0; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : 'Start';
+  $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; const go = !at && back1; $('ht-back').disabled = at === 0 && !go; $('ht-back').textContent = go ? 'From the start' : 'Back'; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : go ? `Go on at step ${plan.steps[back1 - 1].no || back1}` : 'Start'; note();
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
   const tip = last ? I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
   const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
   if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)
 }
-const next = () => at === screens() - 1 ? box.close() : show(at + 1), back = () => show(at - 1);
+const next = () => { if (at === screens() - 1) { box.close(); return; } const n = !at && back1 ? back1 : at + 1; back1 = 0; show(n); }, back = () => { if (at || !back1) { show(at - 1); return; } back1 = 0; show(1); };
 // everything that stands still is drawn once; the big picture anew for every frame
 function place() {
   const s = step(), r = $('ht-stage').getBoundingClientRect(), w = Math.floor(r.width), h = Math.floor(r.height); if (!s || !w || !h) return;
