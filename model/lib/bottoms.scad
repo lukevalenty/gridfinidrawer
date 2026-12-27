@@ -7,7 +7,8 @@
 bt_names = concat(["gridfinity", "flat", "pencils", "thin_markers", "markers", "pens", "dividers", "things"]);
 bt_rim = 2 + 0.15;                      // (sums, so that the page does not take these for settings)
 function bt_i() = is_undef($drawer_index) ? 0 : $drawer_index;
-function bt_kind_of(i) = du_lw(i) ? "gridfinity" : i < len(drawer_bottoms) && len(search([drawer_bottoms[i]], bt_names)) > 0 && search([drawer_bottoms[i]], bt_names)[0] != [] ? drawer_bottoms[i] : drawer_bottom;
+function bt_kind_of(i) = du_lw(i) ? (i < len(drawer_bottoms) && (drawer_bottoms[i] == "flat" || drawer_bottoms[i] == "dividers") ? drawer_bottoms[i] : "gridfinity") :      // (lib/low_drawer.scad)
+     i < len(drawer_bottoms) && len(search([drawer_bottoms[i]], bt_names)) > 0 && search([drawer_bottoms[i]], bt_names)[0] != [] ? drawer_bottoms[i] : drawer_bottom;
 function bt_things() = bt_kind_of(bt_i()) == "things";                      // bins as part of the bottom: a flat one, and lib/bins_drawer.scad on it
 function bt_kind() = bt_things() ? "flat" : bt_kind_of(bt_i());
 function bt_grid() = bt_kind() == "gridfinity";
@@ -26,16 +27,18 @@ function bt_usual() = [grid_width, max(1, round(grid_depth / 2)), ""];
 function bt_layout() = let (i = bt_i(), L = i < len(divider_layouts) ? divider_layouts[i] : []) is_list(L) && len(L) > 1 ? L : bt_usual();
 function bt_lines(q, len) = let (a = is_num(q) ? bt_even(min(q, floor(len / bt_min)), len) : q) concat([0], [for (v = a) if (is_num(v) && v >= bt_min && v <= len - bt_min) v], [len]);      // (their order and distances: the page sees to it)
 function bt_wall_h() = let (h = side_z1() - bt_top()) divider_height > 0 ? min(h, max(10, divider_height)) : h;      // level with the drawer's sides, or lower
-function bt_wt() = bt_wall_h() > 70 ? 2.4 : bt_wall_h() > 35 ? 1.6 : 1.2;
+function bt_wt(H = bt_wall_h()) = H > 70 ? 2.4 : H > 35 ? 1.6 : 1.2;
 function bt_out(L, i) = len(L) > 2 && i < len(L[2]) && L[2][i] == "1";
 // what stands on the plate at height z over it: walls, and behind each wall from left to right, and behind the drawer's front, a curve to slide small things up on
-module bt_solid(L, z) { X = bt_lines(L[0], gw); Yl = bt_lines(L[1], gd); nx = len(X) - 1; ny = len(Yl) - 1; w = bt_wt() / 2; far = 30;
+// front: where the inside begins behind the drawer's front at this height; H: the walls' height
+module bt_solid(L, z, front, H = bt_wall_h()) { f = is_undef(front) ? bt_in(bt_top() + z) : front; e0 = is_undef(front) || ol_() ? 0 : 0.42;      // (a low drawer with sliders: no feather edge in front of its front)
+    X = bt_lines(L[0], gw); Yl = bt_lines(L[1], gd); nx = len(X) - 1; ny = len(Yl) - 1; w = bt_wt(H) / 2; far = 30;
     if (nx > 1) for (i = [1 : nx - 1], j = [0 : ny - 1]) if (!bt_out(L, (i - 1) * ny + j)) translate([X[i] - w, Yl[j] - (j == 0 ? far : w)]) square([2 * w, Yl[j + 1] - Yl[j] + (j == 0 ? far : w) + (j == ny - 1 ? far : w)]);
-    for (j = [0 : ny - 1], i = [0 : nx - 1]) if (j == 0 || !bt_out(L, (nx - 1) * ny + (j - 1) * nx + i)) let (R = divider_scoops ? min(bt_scoop, 0.6 * bt_wall_h(), 0.5 * (Yl[j + 1] - Yl[j])) : 0, s = z < R ? R - sqrt(R * R - (R - z) * (R - z)) : 0,
-        a = i == 0 ? -far : X[i] - w, b = i == nx - 1 ? gw + far : X[i + 1] + w, c = j == 0 ? -far : Yl[j] - w, e = j == 0 ? (s > 0 ? bt_in(bt_top() + z) + s : -far + 1) : Yl[j] + w + s) translate([a, c]) square([b - a, e - c]);
+    for (j = [0 : ny - 1], i = [0 : nx - 1]) if (j == 0 || !bt_out(L, (nx - 1) * ny + (j - 1) * nx + i)) let (R = divider_scoops ? min(bt_scoop, 0.6 * H, 0.5 * (Yl[j + 1] - Yl[j])) : 0, s = z < R ? R - sqrt(R * R - (R - z) * (R - z)) : 0,
+        a = i == 0 ? -far : X[i] - w, b = i == nx - 1 ? gw + far : X[i + 1] + w, c = j == 0 ? -far : Yl[j] - w, e = j == 0 ? (s > e0 ? f + s : -far + 1) : Yl[j] + w + s) translate([a, c]) square([b - a, e - c]);
 }
 function bt_in(z) = z >= floor_t ? bt_gap : max(0, min(bt_rim, floor_t - z));        // the inner edge of rim or wall ends at height z
-module bt_open(L, z) offset(r = bt_corner, $fn = vl ? 12 : 32) offset(delta = -bt_corner) difference() { translate([-25, -25]) square([gw + 50, gd + 50]); bt_solid(L, z); }
+module bt_open(L, z, front, H = bt_wall_h()) offset(r = bt_corner, $fn = vl ? 12 : 32) offset(delta = -bt_corner) difference() { translate([-25, -25]) square([gw + 50, gd + 50]); bt_solid(L, z, front, H); }
 module bt_inside(i) translate([i, i]) square([gw - 2 * i, gd - 2 * i]);
 // layer by layer, 0.2 each: where the curves end it is walls only
 module bt_dividers() { L = bt_layout(); H = bt_wall_h(); dz = vl ? 1 : 0.2; top = min(H, max(bt_cove, divider_scoops ? bt_scoop : 0, floor_t - bt_top()));

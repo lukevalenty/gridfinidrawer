@@ -26,6 +26,20 @@ function floorFor(kg, w, d, covered, lock) {
   return { flat_floor_thickness: t <= 3.8 ? 0 : t, grid_extra_thickness: Math.max(lock ? 5 : 3, Math.ceil(t - skirt + 1.2 - 4.65 - 1e-6)) };
 }
 
+// Low drawers (drawers.js: low) with a flat bottom or compartments: the same numbers as lf_t() in lib/low_drawer.scad, tests/low_test.js compares them. Their floor may sag 1 mm in months, the room
+// over what lies below it. It is never thinner than 1 kg needs and never thicker than most needs: more these drawers are not made for
+const LOW_PLATES = [1.6, 1.8, 2, 2.4, 2.8, 3.2, 3.8, 4.6, 5.6, 6.6, 7.6, 8.2], lowMost = slides => slides === 'simple' ? 3 : 6;
+const lowPlate = (kg, w, d) => LOW_PLATES.find(t => sag(kg, w, d, t) <= 1) || LOW_PLATES[LOW_PLATES.length - 1];
+// how thick the floor is. least: what the front's hooks need under it, with sliders only (lib/bottoms.scad: bt_least). flat: flat_floor_thickness
+function lowThick(slides, w, d, flat, extra, covered) {
+  const room = Math.floor((extra - 0.4 + (covered ? 1.4 : 0)) / 0.2 + 0.01) * 0.2, least = slides === 'simple' ? 0 : Math.min(3.2, room - 0.2) + 1.4, a = Math.max(least, lowPlate(1, w, d));
+  return Math.round(10 * Math.min(Math.max(a, lowPlate(lowMost(slides), w, d)), Math.max(a, Math.ceil(flat / 0.2 - 0.01) * 0.2))) / 10;
+}
+// flat_floor_thickness for low drawers that carry kg. 0: the least is enough
+const lowFloor = (kg, slides, w, d, covered) => { const t = lowPlate(Math.min(kg, lowMost(slides)), w, d); return t > Math.max(lowPlate(1, w, d), slides === 'simple' ? 0 : covered ? 4.6 : 3.8) ? t : 0; };
+// what the thickest one holds, kg
+const lowHolds = (slides, w, d) => Math.floor(2 * Math.min(lowMost(slides), 1 / sag(1, w, d, lowPlate(lowMost(slides), w, d)))) / 2;
+
 // ---- layouts
 const most = len => Math.floor(len / MIN);
 const places = (q, len) => typeof q === 'number' ? Array.from({ length: Math.max(1, Math.min(q, most(len))) - 1 }, (_, i, n = Math.max(1, Math.min(q, most(len)))) => Math.round((i + 1) * len / n)) : q;
@@ -82,6 +96,6 @@ const getLayouts = r => Array.from({ length: r.count(8, 30) }, () => {
 const whole = v => Number.isInteger(v) && v < 1e5, axisFits = q => typeof q === 'number' ? whole(q) && q >= 1 : Array.isArray(q) && q.length < 60 && q.every((p, i) => whole(p) && p - (i ? q[i - 1] : 0) >= MIN);
 const fitsLayouts = v => Array.isArray(v) && v.length < 30 && v.every(L => Array.isArray(L) && (L.length === 0 || (L.length === 3 && axisFits(L[0]) && axisFits(L[1]) && typeof L[2] === 'string' && L[2].length < 500 && /^([01]*1)?$/.test(L[2]))));
 
-const api = { KINDS, LANES, MIN, GU, lanes, longEnough, sag, plate, floorFor, places, usual, clean, shape, flip, move, parts, most, putLayouts, getLayouts, fitsLayouts };
+const api = { KINDS, LANES, MIN, GU, lanes, longEnough, sag, plate, floorFor, lowPlate, lowThick, lowFloor, lowHolds, places, usual, clean, shape, flip, move, parts, most, putLayouts, getLayouts, fitsLayouts };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Bottoms = api;
 })(typeof self !== 'undefined' ? self : this);

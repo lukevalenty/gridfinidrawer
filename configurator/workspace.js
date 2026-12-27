@@ -91,12 +91,17 @@ function panel() {
   // what drawers share with each other stands under the drawer, or for all of them under the cabinet
   const put = (el, id) => { const to = document.querySelector(`#sec-${id} .secin`); if (el.parentNode !== to) to.append(el); };
   if (wideNow) { if (who === 'cab') { mine.every.append(pull, inside, slides); } else if (who === 'drawer') { put(inside, 'drawer-inside'); put(slides, 'drawer-slides'); put(pull, 'drawer-pull'); } if (who === 'own') put(plan, 'own-ownbins'); else if (who === 'bin') put(plan, 'bin-above'); else { put(plan, 'drawer-inside'); } }
-  const L = G.drawers(), takes = who === 'drawer' && !sel.ks && (L[sel.k].type === 'bins' || L[sel.k].low); plan.hidden = who === 'drawer' && !takes; if (takes) inside.before(plan);
+  const L = G.drawers(), takes = who === 'drawer' && !sel.ks && (L[sel.k].type === 'bins' || L[sel.k].low); plan.hidden = who === 'drawer' && !takes;
+  // one without squares shows its own bottom first. The way to bins comes after it, small: they would take its bottom away
+  if (who === 'drawer') {
+    const d = L[sel.k], other = takes && !['gridfinity', 'things'].includes(d.bottom), at = [sel.id, d.bottom, d.text, sel.k].join(); if (!mine.tobins) { mine.tobins = button('linkish', 'Put bins in it instead', () => { binsFor = binsFor ? '' : mine.tobins.at; panel(); if (binsFor) UI.toView(plan, 0.02); }); mine.tobins.id = 'it-tobins'; }
+    if (binsFor !== at) binsFor = ''; mine.tobins.at = at; mine.tobins.hidden = !other; mine.tobins.setAttribute('aria-expanded', String(!!binsFor)); if (other) { inside.after(mine.tobins, plan); plan.hidden = !binsFor; } else if (takes) inside.before(plan);
+  }
   if (who === 'drawer') { height(L); colors(L); } if (who === 'project') project(); if (who === 'bin') bin(); if (who === 'cab') { Desk.others(mine.others, sel.id); Desk.newerNote(mine.newer, sel.id); }
   for (const s of secs) { const show = s.who === who && (!s.when || s.when()); s.el.hidden = !show; if (show) { const t = s.say ? s.say() : '', m = s.el.querySelector('summary small'); if (m.textContent !== (t || '')) m.textContent = t || ''; } }
   $('it-all').hidden = !wideNow || who === 'project' || who === 'bin';
 }
-let heightSet = null, lowDraw = null, swatches = [];
+let binsFor = '', heightSet = null, lowDraw = null, swatches = [];
 function height(L) {
   if (!heightSet) { const s = make('div', 'stepper big'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Height'); const box = make('div'); mine.height.append(s, box, mine.why = make('p', 'note')); lowDraw = UI.lowHeights(box, (M, ks) => UI.redo(M, M.map((_, j) => j), sel.ks ? undefined : ks[0])); heightSet = UI.stepper(s, 'Height', d => { const L = G.drawers(), low = G.lowest(), to = ks().map(k => Drawers.step(L[k], d, low)); if (to.some(x => !x)) return; ks().forEach((k, i) => { L[k] = to[i]; }); UI.redo(L, L.map((_, j) => j), sel.ks ? undefined : sel.k, 'h' + ks().join()); }); mine.height.append(make('p', 'note', 'In steps of 7 mm, the same as for Gridfinity bins.')); }
   const low = G.lowest(), one = L[ks()[0]], all = ks().map(k => L[k]), D = d => { const N = all.map(x => Drawers.step(x, d, low)); if (N.some(x => !x)) return d > 0 ? '20 is the tallest drawer.' : all.length < 2 ? UI.lowestWhy(one, low) : 'This is as low as they can be together.'; const M = L.slice(); ks().forEach((k, i) => { M[k] = N[i]; }); return UI.cannot(M); };

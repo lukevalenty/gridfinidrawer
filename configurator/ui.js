@@ -347,9 +347,8 @@ function cannot(L) {
 function withSliders(L, ks) { if (!cannot(L) || !ks.some(k => L[k].low && L[k].slides === 'simple')) return null; const M = L.map((d, k) => ks.includes(k) && d.low ? Drawers.slid(d, 'sliders') : d); return cannot(M) ? null : M; }
 // why there is no lower one with this bottom, and what there is
 function lowestWhy(d, low) {
-  const u = Drawers.least(d, low), what = { flat: 'a flat bottom', dividers: 'compartments', things: 'bins that are part of the bottom' }[d.bottom];
-  if (d.low) return '2 units is the lowest drawer for bins.'; if (d.type === 'thin') return 'A thin drawer cannot be any lower.'; if (d.bottom === 'things') return `With ${what}, ${u} is the lowest. With loose bins a drawer can be 3 or 2 units high.`;
-  return `With ${what}${u > low ? ' and the fold-out handle' : low > 4 ? ' and no room for stackable bins' : ''}, ${u} is the lowest. With Gridfinity squares a drawer can be 3 or 2 units high, and with lanes for pencils and pens lower still.`;
+  if (d.low) return `2 units is the lowest drawer${d.bottom === 'gridfinity' ? ' for bins' : ' with this bottom'}.`; if (d.type === 'thin') return 'A thin drawer cannot be any lower.';
+  return `With bins that are part of the bottom, ${Drawers.least(d, low)} is the lowest. With loose bins a drawer can be 3 or 2 units high.`;
 }
 // The low heights as buttons, with their real height, beside every place that sets a height. One that cannot be had now stays there and says why. -> draw(the drawers, which ones they are for): true if it says why the next step down does not go
 const LOWNAME = { [Drawers.LOW[1]]: '3 units', [Drawers.LOW[0]]: '2 units', [Drawers.SLIM]: 'Slim', [Drawers.ONE]: 'Thin' };
@@ -374,7 +373,7 @@ function lowHeights(el, go) {
 function drawers() {
   const L = G.drawers(), n = L.length, low = G.lowest(), hold = V('label_holder') && V('label_style') !== 'blank';
   if (rows.length !== n) { rows = L.map((_, k) => drawerRow(k)); bands = []; }
-  picked = Math.min(picked, n - 1); lines(L);
+  picked = Math.min(picked, n - 1); if (scope >= n) scope = picked; lines(L);
   // (a group can become part of a larger one, or stop being one)
   if (whole >= 0 && !bands.some(b => b.at === whole)) { const b = inBand(whole); if (!b && scope >= 0 && whole < n) picked = whole; whole = b ? b.at : -1; }
   const hex = (k, w) => Paint.color(G.state.paint, k, w, G.state.bed), lab = w => Paint.groupColor(G.state.paint, 'label', w, G.state.bed), why = new Set(), tall = `The cabinet is as tall as the ${printer()} can print.`;
@@ -420,10 +419,15 @@ const KIND = { gridfinity: 'Gridfinity', flat: 'Flat', lanes: 'Pencils and pens'
 const mine = L => many ? many.filter(k => k < L.length) : L.map((_, k) => k).filter(k => scope < 0 || k >= scope && k < scope + span), plain = L => mine(L).filter(k => L[k].type === 'bins');
 const alike = (L, ks, f) => { const v = new Set(ks.map(k => f(L[k]))); return v.size === 1 ? [...v][0] : ''; };
 function change(ks, f, tag) { const L = G.drawers(); stay(dset, () => redo(L.map((d, k) => ks.includes(k) ? f(d) : d), L.map((_, k) => k), picked < 0 ? undefined : picked, tag)); }
-// a bottom for the drawers shown. Thin and slim drawers can only have lanes: with another bottom one becomes an ordinary drawer; for all drawers at once they stay as they are
+// a bottom for the drawers shown. Low drawers keep their height with squares, a flat bottom and compartments. Thin and slim ones can only have lanes: with another bottom one becomes an ordinary drawer.
+// For all drawers at once those three stay as they are, unless there are no others
 function setBottom(b) {
-  const L = G.drawers(), lane = Drawers.isLane(b), usual = () => Bottoms.usual(V('grid_width'), V('grid_depth')), ks = scope >= 0 || (lane && !plain(L).length) ? mine(L) : plain(L);
-  change(ks, d => d.low && b === 'gridfinity' ? d : ({ ...(d.low || d.type !== 'bins' && !lane || d.type === 'slim' && !Drawers.SLIMS.includes(b) ? Drawers.resize(d, Drawers.least(d, G.lowest())) : d), bottom: b, lane: lane ? b : '', layout: b === 'dividers' ? d.layout.length ? d.layout : usual() : [] })); if (b !== 'gridfinity' && ks.some(k => L[k].things.length)) tell('The bins of that drawer are gone with its squares.', true);
+  const L = G.drawers(), lane = Drawers.isLane(b), usual = () => Bottoms.usual(V('grid_width'), V('grid_depth')), all = plain(L), keeps = d => d.low && Drawers.LOW_BOTTOMS.includes(b);
+  const ks = scope >= 0 || many || lane && !all.length ? mine(L) : all.length ? all : mine(L).filter(k => keeps(L[k])), up = ks.filter(k => L[k].low && lane), said = [];
+  change(ks, d => ({ ...(!keeps(d) && (d.low || d.type !== 'bins' && !lane || d.type === 'slim' && !Drawers.SLIMS.includes(b)) ? Drawers.resize(d, Drawers.least(d, G.lowest())) : d), bottom: b, lane: lane ? b : '', layout: b === 'dividers' ? d.layout.length ? d.layout : usual() : [] }));
+  if (up.length) said.push(`Lanes do not go into a low drawer, so ${up.length > 1 ? 'these are' : 'it is'} ${7 * Math.max(...up.map(k => Drawers.least(L[k], G.lowest())))} mm high now.`);
+  if (b !== 'gridfinity' && ks.some(k => L[k].things.length)) said.push('The bins of that drawer are gone with its squares.');
+  if (said.length) tell(said.join(' '), true);
   if (lane && !$('thinner').hidden) $('thinner').scrollIntoView({ block: 'nearest' });
 }
 const layoutNow = () => { const L = G.drawers(), d = L[mine(L).find(k => L[k].bottom === 'dividers')], u = Bottoms.usual(V('grid_width'), V('grid_depth')); return d && d.layout.length ? d.layout : u; };
@@ -442,7 +446,7 @@ const counts = [['Side by side', 0], ['Front to back', 1]].map(([t, a]) => {
   const box = make('div'), s = make('div', 'stepper'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); box.append(make('span', '', t), s); $('compcount').append(box);
   return stepper(s, t, d => { const W = V('grid_width') * 42, D = V('grid_depth') * 42, l = layoutNow(), z = Bottoms.shape(l, W, D); setLayout(Bottoms.parts(l, a, (a ? z.ny : z.nx) + d, W, D)); });
 });
-// what a low drawer's floor holds (it cannot be made thicker, as other drawers' floors are for heavy things)
+// what a low drawer's floor holds. One with squares always has the same thickness, a flat one gets thicker with the weight, up to this (fit.js: lowMost)
 const lowMost = d => { const kg = Fit.lowMost(d, V('grid_width'), V('grid_depth')); return `At this size it holds about ${kg} kg (${Math.round(kg * 2.2)} lb).`; };
 function settings(L) {
   const n = L.length, ks = mine(L), bins = plain(L), look = scope < 0 && bins.length ? bins : ks, W = V('grid_width') * 42, D = V('grid_depth') * 42, one = scope >= 0 && span === 1 ? L[scope] : null;
@@ -452,8 +456,9 @@ function settings(L) {
   press('bkinds', Object.entries(KIND).map(([v, t]) => [v, BottomEditor.pic(v) + t]), lane || mix ? 'lanes' : b, v => setBottom(v === 'lanes' ? lane ? b : 'pencils' : v));
   $('lanekinds').hidden = !lane && !mix;
   if (lane || mix) press('lanekinds', ['pencils', 'pens', 'thin_markers', 'markers'].map(v => { const m = Drawers.lanes({ ...L[look[0]], bottom: v, lane: v, type: L[look[0]].type === 'slim' && v === 'pens' ? 'bins' : L[look[0]].type }, V('grid_width')); return [v, `${Bottoms.LANES[v].name}<small>${m} lanes</small>`]; }), b, setBottom);
-  const long = lane && !Bottoms.longEnough(b, V('grid_depth')), others = scope < 0 && bins.length && bins.length < n ? ' Thin, slim and low drawers keep their bottoms. To change one, tap it and then Settings.' : '';
-  $('bottomnote').textContent = (b === 'things' ? 'The bins are part of the bottom. See "What goes inside". Another choice here takes them out.' : !b && !mix ? 'Your drawers have different bottoms. A choice here changes all of them.' : b === 'gridfinity' ? one && one.low ? `For Gridfinity bins of ${one.low} units (${7 * one.low} mm and the rim). ${V('covered_drawers') ? `The floor of the drawer above is their lid: it lies ${V('cover_gap')} mm over them, so beads and screws stay in their bins. Only flat washers thinner than that can slip through.${one.type === 'slim' && scope === n - 1 ? ' As the highest drawer with sliders it has 4 mm there, so choose no sliders for the highest one, or put another drawer above it.' : ''}` : 'With covered drawers the floor of the drawer above would be their lid.'}${V('drawer_lock') !== 'none' ? ' The lock holds it too (not printed yet).' : ''} ${lowMost(one)}` : 'For Gridfinity bins, which you print or already have.' : b === 'flat' ? 'Smooth and closed. Needs no bins, but takes a little more filament than an open Gridfinity bottom.' : b === 'dividers' ? '' :
+  const long = lane && !Bottoms.longEnough(b, V('grid_depth')), others = scope < 0 && !many && bins.length && bins.length < n ? ' Thin, slim and low drawers keep their bottoms. To change one, tap it and then Settings.' : '';
+  const lowToo = one && one.low ? `${V('covered_drawers') ? ' The floor of the drawer above is its lid.' : ''} ${lowMost(one)}` : '';
+  $('bottomnote').textContent = (b === 'things' ? 'The bins are part of the bottom. See "What goes inside". Another choice here takes them out.' : !b && !mix ? 'Your drawers have different bottoms. A choice here changes all of them.' : b === 'gridfinity' ? one && one.low ? `For Gridfinity bins of ${one.low} units (${7 * one.low} mm and the rim). ${V('covered_drawers') ? `The floor of the drawer above is their lid: it lies ${V('cover_gap')} mm over them, so beads and screws stay in their bins. Only flat washers thinner than that can slip through.${one.type === 'slim' && scope === n - 1 ? ' As the highest drawer with sliders it has 4 mm there, so choose no sliders for the highest one, or put another drawer above it.' : ''}` : 'With covered drawers the floor of the drawer above would be their lid.'}${V('drawer_lock') !== 'none' ? ' The lock holds it too (not printed yet).' : ''} ${lowMost(one)}` : 'For Gridfinity bins, which you print or already have.' : b === 'flat' ? `Smooth and closed. Needs no bins${one && one.low ? '.' : ', but takes a little more filament than an open Gridfinity bottom.'}${lowToo}` : b === 'dividers' ? lowToo.trim() :
     `Each lane holds ${b === 'pencils' || mix ? 'a pencil' : b === 'pens' ? 'a pen' : 'a marker'}${lane ? `, up to ${Bottoms.LANES[b].d} mm thick` : ''}.${long ? b === 'pencils' ? ` New pencils are up to ${Bottoms.LANES.pencils.long} mm long. This drawer is ${D} mm deep, so choose a depth of 5 for them.` : ` Many are longer than this drawer (${D} mm).` : ''}`) + others;
   // one layer of pencils in a higher drawer wastes its height
   const waste = look.filter(k => L[k].lane && L[k].type === 'bins'), t = $('thinner'); t.hidden = !waste.length;
