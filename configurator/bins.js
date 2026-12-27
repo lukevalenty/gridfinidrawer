@@ -93,9 +93,9 @@ function poured(ml, what, d, l) {
 function holdsPlain(P, p) {
   const V = places(p), T = +P.thread || 0; if (!V.length) return '';
   if (T) {
-    const l = L.lengths(pairs(P)), n = l.map((x, i) => i < V.length ? poured(V[i], 'screw', T, x) : 0), k = n.length - 1, name = i => `M${T} × ${l[i]}`; if (k >= V.length || k < 0) return '';
-    const more = V.length > k + 1 ? [`${poured(V[k + 1], 'nut', T)} nuts`, ...(V.length > k + 2 ? [`${poured(V[k + 2], 'washer', T)} washers`] : [])] : [];
-    return `Holds about ${[...(k > 1 ? [n.map((x, i) => `${x} ${i ? '' : `M${T} `}× ${l[i]}`).join(', ')] : n.map((x, i) => `${x} ${name(i)}`)), ...more].join(', ')}, poured in.`;
+    const l = L.lengths(pairs(P)), n = l.map((x, i) => i < V.length ? poured(V[i], 'screw', T, x) : 0), k = n.length - 1, name = i => `M${T}\u00a0×\u00a0${l[i]}`; if (k >= V.length || k < 0) return '';
+    const more = V.length > k + 1 ? [`nuts: ${poured(V[k + 1], 'nut', T)}`, ...(V.length > k + 2 ? [`washers: ${poured(V[k + 2], 'washer', T)}`] : [])] : [];
+    return k || more.length ? `Holds about this many, poured in: ${[...n.map((x, i) => `${i ? '×\u00a0' + l[i] : name(i)}:\u00a0${x}`), ...more].join(', ')}.` : `Holds about ${n[0]} ${name(0)}, poured in.`;
   }
   const W = (P.labels || []).map(w => (/^M([\d.]+)$/i.exec(String(w).trim()) || [])[1]);
   if (W.length === V.length && W.every(d => METRIC[d])) return `Holds about ${W.map((d, i) => `${poured(V[i], 'screw', +d, d < 6 ? 12 : 20)} M${d} × ${d < 6 ? 12 : 20}`).join(', ')}, poured in.`;

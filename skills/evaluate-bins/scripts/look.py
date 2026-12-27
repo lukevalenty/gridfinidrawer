@@ -20,7 +20,7 @@ def run(F):
         t = c['things'][i]; o = t.get('out', [0, 0, 1]); s = ('import("%s/%s");' % (F, t['file'])) if 'file' in t else ' '.join(part(p) for p in t['parts'])
         if up and i == mid and 'tip' in t: q = t['tip']; a = q['about']; v = {'x': [1, 0, 0], 'y': [0, 1, 0]}.get(q.get('axis', 'x')) if isinstance(q.get('axis', 'x'), str) else q['axis']; s = 'translate(%s) rotate(a=%f, v=%s) translate(%s) {%s}' % (a, q['angle'], v, [-k for k in a], s); o = [0, 0, 0]
         return 'color("%s") translate([%f,%f,%f]) {%s}\n' % ('#8f9aa6' if i != mid or not up else '#d9822b', o[0] * up, o[1] * up, o[2] * up, s)
-    body = 'color("#ece7da") import("%s/%s");\n' % (F, c['bin']); words = 'color("#1f4e80") import("%s/%s");\n' % (F, c['words']) if c.get('words') and os.path.exists('%s/%s' % (F, c['words'])) else ''
+    body = 'color("#ece7da") import("%s/%s");\n' % (F, c['bin']); words = 'color("%s") ' % ('#1f4e80' if c.get('words_color') else '#ece7da') + 'import("%s/%s");\n' % (F, c['words']) if c.get('words') and os.path.exists('%s/%s' % (F, c['words'])) else ''
     # OpenSCAD joins points that are very close, and then leaves the solid out: files without such points
     try:
         import numpy as np, binlab
