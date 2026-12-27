@@ -84,7 +84,7 @@ module bn_cradle(q, T) { b = q[1]; difference() { bn_cell(b, 0, 3, 2, 0, T); for
 module bn_seat(c, l, r, z, a, m, T) difference() { bn_lap(c, l, r, z, a, m, T); translate([c[0] - l - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(c[2] - c[0] + l + r + 2) polygon([[c[3], 0], [c[1] - 3, (c[3] - c[1] + 3) * tan(a)], [c[1] - 3, -1], [c[3], -1]]); }
 module bn_prof(x0, x1, p) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(p);
 module bn_cut(q, T) { k = q[0];
-    if (k == "cup") bn_cup(q, T); else if (k == "cradle") bn_cradle(q, T); else if (k == "pegs") bn_pegs(q[1], q[2], q[3], T); else if (k == "lap") bn_lap(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "seat") bn_seat(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "prof") bn_prof(q[1], q[2], q[3]); else
+    if (k == "quarter") translate([0, q[1], 0]) rotate(-90) bn_cut(q[2], T); else if (k == "cup") bn_cup(q, T); else if (k == "cradle") bn_cradle(q, T); else if (k == "pegs") bn_pegs(q[1], q[2], q[3], T); else if (k == "lap") bn_lap(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "seat") bn_seat(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "prof") bn_prof(q[1], q[2], q[3]); else
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
@@ -113,12 +113,13 @@ function bn_part(t, a, b) = a >= b ? "" : str(t[a], bn_part(t, a + 1, b));
 module bn_text(t, x, y, most = 99) if (t != "") text(t, size = min(most, bn_fit(t, x, y)), font = bn_font, halign = "center", valign = "center");
 
 // ---- together
+function bn_is_dip(c) = c[0] == "dip" || c[0] == "quarter" && c[2][0] == "dip";
 // the solid shape between the floor and the block's top, without any foot. O: outline, r: its corners
 module bn_body(L, O, r, under) { T = L[0]; difference() {
-        union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (c[0] != "dip") bn_cut(c, T); }
+        union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (!bn_is_dip(c)) bn_cut(c, T); }
             intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] == "ledge") bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); }
-            for (a = L[2]) if (a[0] == "rest") intersection() { bn_flat(O, r, -0.3, a[6] + 1); bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], T); } }
-        for (c = L[1]) if (c[0] == "dip") bn_cut(c, T); } }
+            for (b = L[2]) let (a = b[0] == "quarter" ? b[2] : b) if (a[0] == "rest") intersection() { bn_flat(O, r, -0.3, a[6] + 1); translate([0, b[0] == "quarter" ? b[1] : 0, 0]) rotate(b[0] == "quarter" ? -90 : 0) bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], T); } }
+        for (c = L[1]) if (bn_is_dip(c)) bn_cut(c, T); } }
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); }
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
 module bn_marked(L, style, what) {

@@ -21,6 +21,7 @@
 //             ["cradle", box, [middle and thickness of each wall that runs across it, ...], [x, ...], width of a rest, its lowest z, 0 round | 1 flat]      a compartment with soft waves for round things to lie in
 //             ["lap", box, wider on the left, wider on the right, up to z, lean, mouth]      a leaning slot whose sides get wider to the top, so that a pack slides to its middle
 //             ["seat", ... as "lap"]                    ... and its floor is at a right angle to the lean: what stands in it sits as in a chair
+//             ["quarter", X, cut or add]                a quarter turn to the right: what was at x, y is at y, X - x
 //             ["prof", x0, x1, points [y, z]]           what is behind a leaning wall
 //   adds      ["comb", x0, x1, y, thickness, slope, top, notches]   notches: [[x, width, bottom, 0 slot | 1 round, lean]]; slope: mm to the back per mm to the right
 //             ["rest", x0, x1, y, thickness, lean, top]     a narrow back rest from the floor up, higher than the block; y: its front at the floor
@@ -46,7 +47,7 @@ function bn_defaults(kind) =
     // [label, diameter, height]
     kind == "sizes" ? [["drive", 0.25], ["sizes", [4, 5, 5.5, 6, 7, 8, 9, 10, 11, 12, 13]], ["items", []], ["post", 0], ["deep", 0]] :
     kind == "rounds" ? [["d", 14.5], ["high", 50.5], ["count", 0], ["sides", 0], ["way", "stand"], ["hold", 0], ["gap", 1.4], ["strip", 7.6], ["room", 0], ["each", 0]] :
-    kind == "upright" ? [["wide", 64], ["high", 89], ["thick", 18], ["count", 4], ["lean", 10], ["hold", 0], ["strip", 7.6], ["way", "stand"]] :
+    kind == "upright" ? [["wide", 64], ["high", 89], ["thick", 18], ["count", 4], ["lean", 10], ["hold", 0], ["strip", 7.6], ["way", "stand"], ["most", 0]] :
     kind == "rolls" ? [["d", 53], ["wide", 19], ["count", 3], ["strip", 7.6]] :
     // ["rect", a, b, deep] ["round", d, deep] ["profile", [[from the end, width], ...], deep], each with a label after that if wanted; ["at", x, y, turn, shape] to place one yourself
     [["shapes", [["rect", 60, 40, 12], ["round", 30, 10]]], ["fingers", 1]];
@@ -284,8 +285,8 @@ function bn_up_less(H, t, a, free) = let (F = [for (b = [a, min(a, 5), 0]) if (b
 function bn_up_way_free(P, free) = let (v = bn_get("upright", P, "way"), w = bn_get("upright", P, "wide"), H = bn_get("upright", P, "high"), t = bn_get("upright", P, "thick"), a = bn_get("upright", P, "lean"))
     v != "auto" ? (v == "flat" && t < 6 ? "stand" : v) : bn_up_less(H, t, a, free) >= 0 ? "stand" : w < H && bn_up_less(w, t, a, free) >= 0 ? "lie" : t >= 6 ? "flat" : "stand";
 function bn_up_tilt(P, h) = let (a = bn_get("upright", P, "lean"), b = bn_up_less(bn_get("upright", P, bn_up_turn(P, h) ? "wide" : "high"), bn_get("upright", P, "thick"), a, h + bn_up_over)) bn_get("upright", P, "way") == "auto" && b >= 0 ? b : a;
-// 200: nobody has said how high the drawer is. Then usual ones, of 8 steps, decide, but nothing is laid in piles
-function bn_up_way(P, h) = let (y = bn_up_way_free(P, (h >= 200 ? 8 * 7 - bn_floor : h) + bn_up_over)) h >= 200 && y == "flat" && bn_get("upright", P, "way") == "auto" ? "stand" : y;
+// 200: nobody has said how high the drawer is. Then usual ones, of 8 steps, decide
+function bn_up_way(P, h) = bn_up_way_free(P, (h >= 200 ? 8 * 7 - bn_floor : h) + bn_up_over);
 function bn_up_turn(P, h) = bn_up_way(P, h) == "lie";
 // names for each place, not only one for the bin
 function bn_up_many(P) = len(bn_get("upright", P, "labels")) > 1 && bn_get("upright", P, "strip") > 0;
@@ -295,19 +296,19 @@ function bn_pile_ends(t) = t > 12 ? 7 : 11;
 function bn_pile_deep(H, t, m) = m * (H + 2) + (m - 1) * 20 + 2 * bn_pile_ends(t);
 function bn_pile_grid(w, H, t, W, D) = [max(0, floor((W + bn_wall) / (w + 2 + bn_wall))), max(0, floor((D + 20 - 2 * bn_pile_ends(t)) / (H + 22)))];
 function bn_plan_piles(P, B, h) = let (kind = "upright", w0 = bn_get(kind, P, "wide"), H0 = bn_get(kind, P, "high"), t = bn_get(kind, P, "thick"), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), s0 = bn_get(kind, P, "strip"), W = B[2] - B[0], D = B[3] - B[1], many = bn_up_many(P),
-        g0 = bn_pile_grid(w0 + pl, H0 + pl, t, W, D), g1 = bn_pile_grid(H0 + pl, w0 + pl, t, W, D), turn = g1[0] * g1[1] > g0[0] * g0[1], g = turn ? g1 : g0, w = turn ? H0 : w0, H = turn ? w0 : H0, k1 = h >= 200 ? 2 : bn_clamp(floor((h + bn_up_over - 1.2) / t + 0.01), 1, t > 12 ? 2 : 3), k2 = k1 > 1 && h - 1 - (k1 - 1) * t < min(6, 0.75 * t) ? k1 - 1 : k1, k = want > 0 ? min(k2, ceil(want / ceil(want / k2))) : k2, z = bn_clamp(min(h + bn_up_over - k * t - 0.2, k == 1 ? 9 : h - (k - 1) * t - 6), 1, k == 1 ? 1.8 : 3),      // 1.8 + 10.8: a single layer makes a bin of 18.4, as high as a drawer for 2 steps
+        g0 = bn_pile_grid(w0 + pl, H0 + pl, t, W, D), g1 = bn_pile_grid(H0 + pl, w0 + pl, t, W, D), turn = g1[0] * g1[1] > g0[0] * g0[1], g = turn ? g1 : g0, w = turn ? H0 : w0, H = turn ? w0 : H0, mo = bn_get(kind, P, "most"), k1 = min(mo > 0 ? mo : 9, h >= 200 ? (want > g[0] * g[1] ? 2 : 1) : bn_clamp(floor((h + bn_up_over - 1.2) / t + 0.01), 1, t > 12 ? 2 : 3)), k2 = k1 > 1 && h - 1 - (k1 - 1) * t < min(6, 0.75 * t) ? k1 - 1 : k1, k = want > 0 ? min(k2, ceil(want / ceil(want / k2))) : k2, z = bn_clamp(min(h + bn_up_over - k * t - 0.2, k == 1 ? 9 : h - (k - 1) * t - 6), 1, k == 1 ? 1.8 : 3),      // 1.8 + 10.8: a single layer makes a bin of 18.4, as high as a drawer for 2 steps
        
         most = g[0] * g[1] * k, up = ceil(max(1, want) / k), m = want > 0 ? bn_clamp(ceil(up / max(1, g[0])), 1, max(1, g[1])) : max(1, g[1]), n = want > 0 ? bn_clamp(ceil(up / m), 1, max(1, g[0])) : max(1, g[0]),
-        T = bn_up(min(h, z + (k - 1) * t + (k == 1 ? 10.8 : t > 12 ? min(11, t - 8.6) : bn_clamp(t - 1, 7, 11)))), dx = W / n, more = max(0, D - bn_pile_deep(H + pl, t, m)), e0 = m > 1 ? bn_pile_ends(t) + min(more / 2, 11 - bn_pile_ends(t)) : (D - H - 2 - pl) / 2, dy = m > 1 ? (D - 2 * e0 - H - 2 - pl) / (m - 1) : 0, r = min(15, 0.24 * w), pair = many && k == 2 && min(e0, 11) < 10.6, e = s0 > 0 && !pair ? min(6, w / 2 - r - 2) : 0, // two high: the walls at the ends dip in the middle, or nobody gets at the lower one when it is alone
-        open = k > 1 && bn_get(kind, P, "lip") <= 0, rd = open ? min(r + 5, w / 2 + 1 - e) : r, room = w / 2 + 1 + e - rd - 1.5,
+        T = bn_up(min(h, z + (k - 1) * t + (k == 1 ? 10.8 : t > 12 ? min(11, t - 8.6) : bn_clamp(t - 1, 7, 11)))), dx = W / n, more = max(0, D - bn_pile_deep(H + pl, t, m)), e0 = m > 1 ? bn_pile_ends(t) + min(more / 2, 16 - bn_pile_ends(t)) : (D - H - 2 - pl) / 2, dy = m > 1 ? (D - 2 * e0 - H - 2 - pl) / (m - 1) : 0, r = min(15, 0.24 * w), pair = many && k == 2 && min(e0, 11) < 10.6, e = s0 > 0 && !pair ? min(6, w / 2 - r - 2) : 0, // two high: the walls at the ends dip in the middle, or nobody gets at the lower one when it is alone
+        open = bn_get(kind, P, "lip") <= 0, rd = open ? min(r + 5, w / 2 + 1 - e) : r, room = w / 2 + 1 + e - rd - 1.5,
         C = [for (j = [0 : m - 1], i = [0 : n - 1]) [B[0] + (i + 0.5) * dx, B[1] + e0 + H / 2 + 1 + pl / 2 + j * dy]], top = z + k * t + 0.1)
-    [T, concat([for (c = C) ["cell", [c[0] - w / 2 - 1 - pl / 2, c[1] - H / 2 - 1 - pl / 2, c[0] + w / 2 + 1 + pl / 2, c[1] + H / 2 + 1 + pl / 2], z, min(2, z), 0, 0]], [for (i = [0 : n - 1]) let (x = C[i][0] + e) ["cell", [x - r, B[1], x + r, B[3]], 0, 4, 3, 0]], open ? [for (i = [0 : n - 1]) ["dip", "y", B[1] - 9, B[3] + 9, C[i][0] + e, rd, z + 3]] : []), [],
+    [T, concat([for (c = C) ["cell", [c[0] - w / 2 - 1 - pl / 2, c[1] - H / 2 - 1 - pl / 2, c[0] + w / 2 + 1 + pl / 2, c[1] + H / 2 + 1 + pl / 2], z, min(1.5, z), 0, 0]], [for (i = [0 : n - 1]) let (x = C[i][0] + e) ["cell", [x - r, B[1], x + r, B[3]], 0, 4, 3, 0]], open ? [for (i = [0 : n - 1]) ["dip", "y", B[1] - 9, B[3] + 9, C[i][0] + e, rd, z + min(3, t / 4)]] : []), [],
         // two names one over the other, as the packs lie
         s0 <= 0 || room < 13 ? [] : let (x = C[0][0] - w / 2 - 1 + room / 2 - C[0][0], y = -H / 2 - 1 - pl / 2 - min(e0, 11) / 2, l = min(e0, 11) - 2.6) !many ? [[C[0][0] + x, C[0][1] + y, T, room, l, bn_label(P, kind, 0), 0, 0]]
             // ... or beside each other where that is too narrow
             : pair ? [for (i = [0 : len(C) - 1], q = [0, 1]) [C[i][0] + (q == 0 ? x : -x), C[i][1] + y, T, room, l, bn_label(P, kind, 2 * i + q), 0, 2 * i + q]]
-            : k == 2 ? [for (i = [0 : len(C) - 1], q = [0, 1]) [C[i][0] + x, C[i][1] + y + (q - 0.5) * (l + 0.6) / 2, T, room, (l - 0.6) / 2, bn_label(P, kind, 2 * i + 1 - q), 0, 2 * i + 1 - q]]
-            : [for (i = [0 : len(C) - 1]) [C[i][0] + x, C[i][1] + y, T, room, l, bn_list([for (q = [0 : k - 1]) let (n = bn_label(P, kind, k * i + q)) if (n != "") n]), 0, i]],
+            : k == 2 ? [for (i = [0 : len(C) - 1], q = [0, 1]) [C[i][0] + x, C[i][1] + y + (q - 0.5) * (l + 0.6) / 2, T, room, (l - 0.6) / 2, let (n = bn_label(P, kind, 2 * i + 1 - q)) n == "" ? "" : str(q == 1 ? "Top: " : "Below: ", n), 0, 2 * i + 1 - q]]
+            : [for (i = [0 : len(C) - 1]) [C[i][0] + x, C[i][1] + y, T, room, l, bn_name_list([for (q = [0 : k - 1]) let (n = bn_label(P, kind, k * i + q)) if (n != "") n]), 0, i]],
         [for (c = C, q = [0 : k - 1]) ["box", [c[0] - w / 2, c[1] - H / 2, c[0] + w / 2, c[1] + H / 2], z + q * t + 0.05, t - 0.05, 0]], top,
         concat(g[0] < 1 ? [["wide", w + 2, W]] : [], g[1] < 1 ? [["deep", bn_pile_deep(H + pl, t, 1), D]] : [], want > most ? [["count", want, most]] : [], top > h + bn_up_over ? [["high", top, h]] : []), [], 0];
 // how deep m seats behind each other get. With little room they lean less and are a little tighter: better than one place fewer
@@ -318,15 +319,16 @@ function bn_pack_need(H, t, a, T, m, s) = max(1.2, s - T * tan(a)) + m * bn_pack
 function bn_pack_lean(H, t, a, T, m, s, D) = a <= bn_pack_least || bn_pack_need(H, t, a, T, m, s) <= D ? a : bn_pack_lean(H, t, max(bn_pack_least, a - 1), T, m, s, D);
 function bn_pack_m(H, t, a, T, s, D, m = 1) = m < 60 && bn_pack_need(H, t, min(a, bn_pack_least), T, m + 1, s) <= D ? bn_pack_m(H, t, a, T, s, D, m + 1) : m;
 // "Poker, Red"
-function bn_list(L, i = 0) = i >= len(L) ? "" : i == len(L) - 1 ? L[i] : str(L[i], ", ", bn_list(L, i + 1));
+function bn_name_list(L, i = 0) = i >= len(L) ? "" : i == len(L) - 1 ? L[i] : str(L[i], ", ", bn_name_list(L, i + 1));
 // seats behind each other, each with a narrow rest behind it that reaches over the middle of the pack: so a half used one stays up as well.
 // Packs too wide for a hand's span stand by turns to the left and to the right, like the tabs of a card index: the free end of each has room for finger and thumb.
 // The names stand in one column at the right, each beside its pack: nothing ever leans over them
-function bn_plan_packs(P, B, h) = let (kind = "upright", turn = bn_up_turn(P, h), w = bn_get(kind, P, turn ? "high" : "wide"), H = bn_get(kind, P, turn ? "wide" : "high"), t = bn_get(kind, P, "thick"), a0 = bn_up_tilt(P, h), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), hold = bn_get(kind, P, "hold"),
-        W = B[2] - B[0], D = B[3] - B[1], T = bn_up(min(h, hold > 0 ? hold : bn_clamp(0.3 * H, 12, 28))), wall = bn_div(T), many = bn_up_many(P), can2 = floor((W + wall) / (w + 2 + wall)), can1 = floor((W + wall) / (w + 1.4 + wall)), slim = can1 > can2 && (can2 < 1 || want > can2 * bn_pack_m(H, t, a0, T, bn_get(kind, P, "strip"), D)), can = slim ? can1 : can2, q = w + (slim ? 1.4 : 2) + pl,
+// front: this plan is going to be given a quarter turn (bn_plan_sideways), and the column of names becomes the front of the bin
+function bn_plan_packs(P, B, h, front = false) = let (kind = "upright", turn = bn_up_turn(P, h), w = bn_get(kind, P, turn ? "high" : "wide"), H = bn_get(kind, P, turn ? "wide" : "high"), t = bn_get(kind, P, "thick"), a0 = bn_up_tilt(P, h), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), hold = bn_get(kind, P, "hold"),
+        W = B[2] - B[0], D = B[3] - B[1], T = bn_up(min(h, hold > 0 ? hold : bn_clamp(0.3 * H, 12, 28))), wall = bn_div(T), more1 = bn_up_many(P), many = front ? bn_get(kind, P, "strip") > 0 && len(bn_get(kind, P, "labels")) > 0 : more1, can2 = floor((W + wall) / (w + 2 + wall)), can1 = floor((W + wall) / (w + 1.4 + wall)), slim = can1 > can2 && (can2 < 1 || want > can2 * bn_pack_m(H, t, a0, T, bn_get(kind, P, "strip"), D)), can = min(slim ? can1 : can2, front && more1 ? 1 : 99), q = w + (slim ? 1.4 : 2) + pl,
         // shift: how far every second one stands to the right
         free = W - q - wall, shift = can != 1 || w <= 78 || free < 21 ? 0 : many && free >= 25.5 ? min(22, free - 5) : free, spine = many && (can == 1 ? free - shift >= 4.6 : can > 1 && want > can && (W + wall) / can - wall - q >= 4.6),
-        s1 = bn_get(kind, P, "strip"), s0 = spine ? 0 : s1 > 7 && want > can * bn_pack_m(H, t, a0, T, s1, D) ? 7 : s1,      // too little room: smaller words before one place fewer
+        s1 = bn_get(kind, P, "strip"), s0 = spine || front ? 0 : s1 > 7 && want > can * bn_pack_m(H, t, a0, T, s1, D) ? 7 : s1,      // too little room: smaller words before one place fewer
         most = bn_pack_need(H, t, min(a0, bn_pack_least), T, 1, s0) > D ? 0 : bn_pack_m(H, t, a0, T, s0, D), n = want > 0 ? bn_clamp(ceil(want / max(1, most)), 1, max(1, can)) : max(1, can), m = want > 0 ? bn_clamp(ceil(want / n), 1, max(1, most)) : max(1, most), far = shift > 0 && n == 1 && m > 1,
         // more: what the seats are deeper than their packs, so that fingers get between them
         a = bn_pack_lean(H, t, a0, T, m, s0, D), left = max(0, D - bn_pack_need(H, t, a, T, m, s0)), more = min(far ? max(1.4, 12 - t / cos(a) / 2 - wall) : w > 78 ? 13 : spine ? 2.4 : 1.4, left / (far || spine ? m : m + 1)), s = s0 > 0 ? s0 + bn_clamp(left - m * more, 0, 4) : 0, y0 = B[1] + max(1.2, s - T * tan(a)), ty = bn_pack_t(t, a) + more, dy = ty + wall, tt = T * tan(a),
@@ -341,16 +343,30 @@ function bn_plan_packs(P, B, h) = let (kind = "upright", turn = bn_up_turn(P, h)
             m > 1 && !far && !rests ? [for (i = [0 : n - 1]) ["dip", "y", C[0][3] - 0.3, C[len(C) - 1][1] + tt + 0.3, (C[i][0] + C[i][2]) / 2, r, 0.36 * T]] : []),
         // (they take half of what a seat is deeper than its pack.) One more before the first, against falling to the front when the drawer is pulled open
         rests ? concat([for (c = C) let (x = far ? B[0] + (shift + q) / 2 : (c[0] + c[2]) / 2) ["rest", x - rw, x + rw, c[3], bn_clamp(wall + 0.4 + more / 2, 1.6, 4), a, rest]],
-            [for (i = [0 : n - 1]) let (c = C[i], x = far ? B[0] + (shift + q) / 2 : (c[0] + c[2]) / 2) ["rest", x - rw, x + rw, c[1] - 2 + more / 2, 2, a, rest]]) : [],
-        spine ? [for (j = [0 : m - 1], i = [0 : n - 1]) let (x0 = C[j * n + i][2] + (far && j % 2 == 0 ? shift : 0), x2 = tray ? x1 : i == n - 1 ? B[2] + 0.9 : C[i + 1][0], l = x2 - x0 - 1.4) [(x0 + x2) / 2 + 0.2, C[j * n][1] + tt + ty / 2, T, l, l >= 21 ? min(8, dy - 2.2) : dy - 2.2, bn_label(P, kind, j * n + i), l >= 21 ? 0 : 90, j * n + i]]
+            front ? [] : [for (i = [0 : n - 1]) let (c = C[i], x = far ? B[0] + (shift + q) / 2 : (c[0] + c[2]) / 2) ["rest", x - rw, x + rw, c[1] - 2 + more / 2, 2, a, rest]]) : [],
+        front && spine && !more1 ? let (x0 = C[len(C) - 1][2] + (far && m % 2 == 1 ? shift : 0), x2 = tray ? x1 : B[2] + 0.9, l = x2 - x0 - 1.4) [[(x0 + x2) / 2 + 0.2, (B[1] + end + tt) / 2, T, min(9, l), min(D, end + tt - B[1]) - 5, bn_label(P, kind, 0), 90, 0]]
+            : spine ? [for (j = [0 : m - 1], i = [0 : n - 1]) let (x0 = C[j * n + i][2] + (far && j % 2 == 0 ? shift : 0), x2 = tray ? x1 : i == n - 1 ? B[2] + 0.9 : C[i + 1][0], l = x2 - x0 - 1.4) [(x0 + x2) / 2 + 0.2, C[j * n][1] + tt + ty / 2, T, front ? min(9, l) : l, l >= 21 && !front ? min(8, dy - 2.2) : dy - 2.2, bn_label(P, kind, j * n + i), l >= 21 && !front ? 0 : 90, j * n + i]]
             : concat(s <= 0 ? [] : far && many ? [[B[0] + free / 2, B[1] + (s - 1.2) / 2 + 0.4, T, free - 2, s - 3, bn_label(P, kind, 0), 0, 0]]
                     : many && m == 1 ? [for (i = [0 : n - 1]) [(C[i][0] + C[i][2]) / 2, B[1] + (s - 1.2) / 2 + 0.4, T, q - 3, s - 3, bn_label(P, kind, i), 0, i]]
                     : [[tray ? (B[0] + x1 - wall) / 2 : (B[0] + B[2]) / 2, B[1] + (s - 1.2) / 2 + 0.4, T, (tray ? x1 - B[0] : W) - 5, s - 3, bn_label(P, kind, 0), 0, 0]],
                 // no room for a column: in the free corner before a pack, not covered by the one that leans over it from the front
                 far && many ? [for (j = [1 : 1 : m - 1]) let (v = C[j - 1][1] + max(tt + 0.6, j > 1 ? H * sin(a) - wall : 0), e = C[j][1] + tt - 0.6) if (e - v > 4) [j % 2 == 1 ? B[2] - free / 2 : B[0] + free / 2, (v + e) / 2, T, free - 2, min(8, e - v), bn_label(P, kind, j), 0, j]] : []),
         [for (c = C) ["box", [(c[0] + c[2] - w) / 2, c[3] - 0.3 - t, (c[0] + c[2] + w) / 2, c[3] - 0.3], 0.15, H, a, 1]], bn_up_top(H, t, a),
-        concat(can < 1 ? [["wide", w + 2, W]] : [], most < 1 ? [["deep", bn_pack_need(H, t, bn_pack_least, T, 1, s0), D]] : [], want > can * most ? [["count", want, can * most]] : [], a < min(a0, 5) || !spine && s0 < s1 || slim || m > 1 && w > 78 && room < 20 ? [["tight", 1, 0]] : [], bn_up_top(H, t, a) > h + bn_up_over ? [["high", bn_up_top(H, t, a), h]] : []), [], a];
-function bn_plan_upright(P, B, h) = bn_get("upright", P, "thick") >= 6 ? (bn_up_way(P, h) == "flat" ? bn_plan_piles(P, B, h) : bn_plan_packs(P, B, h)) : let (kind = "upright", turn = bn_up_turn(P, h), w = bn_get(kind, P, turn ? "high" : "wide"), H = bn_get(kind, P, turn ? "wide" : "high"), t = bn_get(kind, P, "thick"), W = B[2] - B[0], a1 = bn_get(kind, P, "lean"), a2 = bn_thin_lean(P, W, B[3] - B[1], h, a1), full = bn_up_grid(P, W, B[3] - B[1], h, a2), a = full[0] * full[1] >= max(1, bn_get(kind, P, "count")) ? a2 : a1, s = bn_get(kind, P, "strip"), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), pack = t >= 6, hb = bn_up_hb(P, h), g = bn_up_grid(P, W, B[3] - B[1], h, a), y0 = B[1] + g[4], D = B[3] - y0,
+        concat(can < 1 ? [["wide", w + 2, W]] : [], most < 1 ? [["deep", bn_pack_need(H, t, bn_pack_least, T, 1, s0), D]] : [], want > can * most ? [["count", want, can * most]] : [], a < min(a0, 5) || !spine && s0 < s1 || slim || m > 1 && w > 78 && room < 20 || front && many && !spine || !front && more1 && m > 1 ? [["tight", 1, 0]] : [], bn_up_top(H, t, a) > h + bn_up_over ? [["high", bn_up_top(H, t, a), h]] : []), [], a];
+// the same with a quarter turn: the packs stand side by side and lean to the right, their edges to the front, like books. All names are on the front of the bin, each right before its pack: no pack can hide one,
+// wherever a person stands. And a drawer that stops pushes the packs along their width, where they cannot fall over. X: from the bin's front to where the back of its last squares is
+function bn_quarter(c, X) = c[0] == "cell" ? ["cell", [c[1][1], X - c[1][2], c[1][3], X - c[1][0]], c[2], c[3], c[4], c[5]] : ["quarter", X, c];
+function bn_plan_sideways(P, B, h) = let (X = ceil(B[3] / bn_gu - 0.01) * bn_gu, L = bn_plan_packs(P, [X - B[3], B[0], X - B[1], B[2]], h, true))
+    [L[0], [for (c = L[1]) bn_quarter(c, X)], [for (c = L[2]) bn_quarter(c, X)], [for (t = L[3]) [t[1], X - t[0], t[2], t[4], t[3], t[5], 0, t[7]]],
+        [for (q = L[4]) let (b = q[1], t = b[3] - b[1], a = q[4]) ["tilt", b[3] - t / 2 * cos(a), X - b[2], X - b[0], q[2] + t / 2 * sin(a), t, q[3], a, 0]], L[5], L[6], [], L[8]];
+// what is wrong beside the height and what is only uncomfortable
+function bn_up_bad(L) = len([for (q = L[6]) if (q[0] != "high" && q[0] != "tight") 1]);
+function bn_up_easy(L) = len([for (q = L[6]) if (q[0] != "high") 1]) == 0;
+// names in front if that is comfortable, else the other way round if more goes in
+function bn_plan_books(P, B, h) = let (F = bn_plan_sideways(P, B, h)) bn_up_easy(F) ? F : let (O = bn_plan_packs(P, B, h)) bn_up_bad(O) == 0 && (bn_up_bad(F) > 0 || bn_up_easy(O)) ? O : bn_up_bad(F) == 0 ? F : O;
+// nobody has said how high the drawer is: lying, unless this bin holds them only standing
+function bn_plan_thick(P, B, h) = bn_up_way(P, h) != "flat" ? bn_plan_books(P, B, h) : let (F = bn_plan_piles(P, B, h)) h < 200 || bn_get("upright", P, "way") != "auto" || bn_up_bad(F) == 0 ? F : let (S = bn_plan_books(P, B, h)) bn_up_bad(S) == 0 ? S : F;
+function bn_plan_upright(P, B, h) = bn_get("upright", P, "thick") >= 6 ? bn_plan_thick(P, B, h) : let (kind = "upright", turn = bn_up_turn(P, h), w = bn_get(kind, P, turn ? "high" : "wide"), H = bn_get(kind, P, turn ? "wide" : "high"), t = bn_get(kind, P, "thick"), W = B[2] - B[0], a1 = bn_get(kind, P, "lean"), a2 = bn_thin_lean(P, W, B[3] - B[1], h, a1), full = bn_up_grid(P, W, B[3] - B[1], h, a2), a = full[0] * full[1] >= max(1, bn_get(kind, P, "count")) ? a2 : a1, s = bn_get(kind, P, "strip"), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), pack = t >= 6, hb = bn_up_hb(P, h), g = bn_up_grid(P, W, B[3] - B[1], h, a), y0 = B[1] + g[4], D = B[3] - y0,
         n = want > 0 ? bn_clamp(ceil(want / max(1, g[1])), 1, max(1, g[0])) : max(1, g[0]), can = max(1, g[1]), m = want > 0 ? bn_clamp(ceil(want / n), 1, can) : can,
         // packs share the room left over; thin things keep their slots and stand a little further apart
         dy = pack ? (D - hb * tan(a) + g[3]) / m : max(g[2], (D - max(hb * tan(a), H * sin(a) - 0.6) + g[3]) / m), ty = pack ? dy - g[3] : g[2] - g[3], sx = (W + g[3]) / n, wx = pack ? sx - g[3] : min(sx - g[3], w + 1.4 + pl), top = H * cos(a) + (pack ? 0 : t * sin(a)),
@@ -401,7 +417,10 @@ bn_edge = 1.5;                          // ... in an ordinary drawer
 function bn_room(w, d, fixed = 0) = let (a = bn_half + bn_wall, q = is_list(fixed) ? [for (f = fixed) f > 0 ? f : bn_wall / 2] : [a, a, a, a]) [q[0], q[1], w * bn_gu - q[2], d * bn_gu - q[3]];
 // the fewest squares that everything fits on: [width, depth]; at most mw x md. [0, 0]: it does not fit. `h`: the height there is
 function bn_ok(kind, P, w, d, h) = len([for (q = bn_plan(kind, P, bn_room(w, d, [bn_edge, bn_edge, bn_edge, bn_edge]), h)[6]) if (q[0] != "high") 1]) == 0;
-function bn_least(kind, P, h, mw = 8, md = 8) = let (F = [for (a = [1 : mw], b = [1 : md]) if (bn_ok(kind, P, a, b, h)) [a * b * 100 + 40 * abs(a - b) + (a > b ? 5 : 0), a, b]], m = len(F) > 0 ? min([for (f = F) f[0]]) : 0) len(F) > 0 ? [for (f = F) if (f[0] == m) [f[1], f[2]]][0] : [0, 0];
+// (packs whose drawer nobody has named are offered lying, for a drawer of 6 units or less: few people have drawers for standing ones. "bn_up_low": the room there)
+bn_up_low = 6 * 7 - bn_floor;
+function bn_least(kind, P, h, mw = 8, md = 8) = let (low = kind == "upright" && h >= 200 && bn_get(kind, P, "way") == "auto" && bn_get(kind, P, "thick") >= 6 && bn_up_way(P, h) == "flat" ? bn_least_at(kind, P, bn_up_low, mw, md) : [0, 0]) low[0] > 0 ? low : bn_least_at(kind, P, h, mw, md);
+function bn_least_at(kind, P, h, mw, md) = let (F = [for (a = [1 : mw], b = [1 : md]) if (bn_ok(kind, P, a, b, h)) [a * b * 100 + 40 * abs(a - b) + (a > b ? 5 : 0), a, b]], m = len(F) > 0 ? min([for (f = F) f[0]]) : 0) len(F) > 0 ? [for (f = F) if (f[0] == m) [f[1], f[2]]][0] : [0, 0];
 // the height a bin gets when none is asked for, over its floor
 function bn_kind_h(kind) = kind == "plain" ? 28 - bn_floor : kind == "parts" ? 21 - bn_floor : 200;
 // the drawers' click-in labels on a bin's ledge: which kinds have room for one, and how deep their ledge gets
