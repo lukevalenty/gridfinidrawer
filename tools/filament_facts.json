@@ -1,0 +1,13889 @@
+{
+ "Prusament": {
+  "id": "PR",
+  "site": "https://www.prusa3d.com/category/prusament/",
+  "source": "Names and hex: Prusa's own table \"HueForge filament transparency values and hexcodes\", https://help.prusa3d.com/article/hueforge-filament-transparency-values-and-hexcodes_762314. Galaxy Red is from SpoolmanDB (https://github.com/Donkie/SpoolmanDB, MIT). Prusa's product pages show no product code.",
+  "license": "Maker's published values; no license stated.",
+  "lines": [
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Prusament PLA",
+    "colors": [
+     [
+      "",
+      "Prusa Galaxy Black",
+      "#3d3e3c"
+     ],
+     [
+      "",
+      "Jet Black",
+      "#24292a"
+     ],
+     [
+      "",
+      "Pristine White",
+      "#e6eaed"
+     ],
+     [
+      "",
+      "Vanilla White",
+      "#d9d4c4"
+     ],
+     [
+      "",
+      "Prusa Orange",
+      "#fe6e31"
+     ],
+     [
+      "",
+      "Galaxy Silver",
+      "#999a9f"
+     ],
+     [
+      "",
+      "Gravity Grey",
+      "#9fa4a7"
+     ],
+     [
+      "",
+      "Marble Grey",
+      "#b0b4b4"
+     ],
+     [
+      "",
+      "Anthracite Grey",
+      "#3f4647"
+     ],
+     [
+      "",
+      "Gentleman's Grey",
+      "#354046"
+     ],
+     [
+      "",
+      "Lipstick Red",
+      "#d03036"
+     ],
+     [
+      "",
+      "Blood Red",
+      "#990303"
+     ],
+     [
+      "",
+      "Galaxy Red",
+      "#de0d0d"
+     ],
+     [
+      "",
+      "Pineapple Yellow",
+      "#efd006"
+     ],
+     [
+      "",
+      "Azure Blue",
+      "#0682ac"
+     ],
+     [
+      "",
+      "Chalky Blue",
+      "#6f9aaa"
+     ],
+     [
+      "",
+      "Galaxy Purple",
+      "#0f0939"
+     ],
+     [
+      "",
+      "Opal Green",
+      "#075b49"
+     ],
+     [
+      "",
+      "Simply Green",
+      "#70a640"
+     ],
+     [
+      "",
+      "Galaxy Green",
+      "#426639"
+     ],
+     [
+      "",
+      "Army Green",
+      "#5e6344"
+     ],
+     [
+      "",
+      "Pistachio Green",
+      "#93a683"
+     ],
+     [
+      "",
+      "Prusa Pro Green",
+      "#00c389"
+     ],
+     [
+      "",
+      "Pearl Mouse",
+      "#a49d8d"
+     ],
+     [
+      "",
+      "Noctua Beige",
+      "#e7ceb4"
+     ],
+     [
+      "",
+      "Noctua Brown",
+      "#653525"
+     ],
+     [
+      "",
+      "Natural",
+      "#dfdfd3"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Blend",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "",
+    "orca": "Prusament PLA",
+    "colors": [
+     [
+      "",
+      "Pearl White",
+      "#d0d7d6"
+     ],
+     [
+      "",
+      "My Silverness",
+      "#aeb8c0"
+     ],
+     [
+      "",
+      "Oh My Gold",
+      "#ce9f2d"
+     ],
+     [
+      "",
+      "Viva La Bronze",
+      "#b38e3e"
+     ],
+     [
+      "",
+      "Royal Blue",
+      "#04518e"
+     ],
+     [
+      "",
+      "Lime Green",
+      "#a7b852"
+     ],
+     [
+      "",
+      "Ms. Pink",
+      "#e34a93"
+     ]
+    ]
+   },
+   {
+    "name": "Premium PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Prusament PLA",
+    "colors": [
+     [
+      "",
+      "Mystic Brown",
+      "#482e31"
+     ],
+     [
+      "",
+      "Mystic Green",
+      "#555845"
+     ]
+    ]
+   },
+   {
+    "name": "rPLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made from recycled PLA; the color varies.",
+    "orca": "Prusament rPLA",
+    "colors": [
+     [
+      "",
+      "Corn Pigment",
+      "#b37b46"
+     ],
+     [
+      "",
+      "Risotto Pigment",
+      "#ccc9bf"
+     ],
+     [
+      "",
+      "Algae Pigment",
+      "#674b41"
+     ],
+     [
+      "",
+      "Wine Pigment",
+      "#5e493f"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Prusament PETG",
+    "colors": [
+     [
+      "",
+      "Jet Black",
+      "#292b2b"
+     ],
+     [
+      "",
+      "Prusa Galaxy Black",
+      "#494546"
+     ],
+     [
+      "",
+      "Signal White",
+      "#e5e0e1"
+     ],
+     [
+      "",
+      "Prusa Orange",
+      "#eb5403"
+     ],
+     [
+      "",
+      "Urban Grey",
+      "#95908c"
+     ],
+     [
+      "",
+      "Anthracite Grey",
+      "#3f4646"
+     ],
+     [
+      "",
+      "Lipstick Red",
+      "#bb2e32"
+     ],
+     [
+      "",
+      "Mango Yellow",
+      "#f2b706"
+     ],
+     [
+      "",
+      "Yellow Gold",
+      "#9a8523"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#346ce3"
+     ],
+     [
+      "",
+      "Ocean Blue",
+      "#1a4c54"
+     ],
+     [
+      "",
+      "Chalky Blue",
+      "#6f9aa9"
+     ],
+     [
+      "",
+      "Jungle Green",
+      "#007248"
+     ],
+     [
+      "",
+      "Pistachio Green",
+      "#93a682"
+     ],
+     [
+      "",
+      "Prusa Pro Green",
+      "#00fa9a"
+     ],
+     [
+      "",
+      "Terracotta Light",
+      "#b87f69"
+     ],
+     [
+      "",
+      "Shimmering Violet",
+      "#1d1991"
+     ],
+     [
+      "",
+      "Matte Black",
+      "#303635"
+     ],
+     [
+      "",
+      "Clear",
+      "#e4e7e3",
+      0.4
+     ],
+     [
+      "",
+      "Prusa Orange Transparent",
+      "#f17230",
+      0.6
+     ],
+     [
+      "",
+      "Carmine Red Transparent",
+      "#b5422f",
+      0.6
+     ],
+     [
+      "",
+      "Neon Green Transparent",
+      "#a6ec5e",
+      0.6
+     ],
+     [
+      "",
+      "Ultramarine Blue Transparent",
+      "#2b3b60",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Prusament ASA",
+    "colors": [
+     [
+      "",
+      "Jet Black",
+      "#292824"
+     ],
+     [
+      "",
+      "Prusa Galaxy Black",
+      "#3e413e"
+     ],
+     [
+      "",
+      "Signal White",
+      "#e3dfd7"
+     ],
+     [
+      "",
+      "Natural",
+      "#d6d6cb"
+     ],
+     [
+      "",
+      "Prusa Orange",
+      "#f55927"
+     ],
+     [
+      "",
+      "Lipstick Red",
+      "#d03036"
+     ],
+     [
+      "",
+      "Sapphire Blue",
+      "#3b4467"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#617512"
+     ],
+     [
+      "",
+      "Prusa Pro Green",
+      "#00fa9a"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Jet Black",
+      "#232323"
+     ],
+     [
+      "",
+      "Natural",
+      "#f9f3e5"
+     ]
+    ]
+   }
+  ]
+ },
+ "Polymaker": {
+  "id": "PM",
+  "site": "https://polymaker.com",
+  "source": "Product codes, names and hex: Polymaker's own table, https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances. A leading \"Matte\", \"Silk\", \"Satin\" etc. that repeats the line name is left off the color name. Codes are one spool size (1.75 mm) of the color.",
+  "license": "Maker's published values; no license stated.",
+  "lines": [
+   {
+    "name": "Panchroma Matte",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look. Was called PolyTerra PLA.",
+    "orca": "Panchroma PLA Matte @System",
+    "colors": [
+     [
+      "CA04015",
+      "Charcoal Black",
+      "#2f2e30"
+     ],
+     [
+      "CA04016",
+      "Cotton White",
+      "#f4efeb"
+     ],
+     [
+      "CA04020",
+      "Fossil Grey",
+      "#8a8c94"
+     ],
+     [
+      "CA04014",
+      "Ash Grey",
+      "#485155"
+     ],
+     [
+      "CA04021",
+      "Lava Red",
+      "#ed2f2e"
+     ],
+     [
+      "CA04013",
+      "Army Red",
+      "#bf312e"
+     ],
+     [
+      "CA04038",
+      "Sapphire Blue",
+      "#0163a6"
+     ],
+     [
+      "CA04001",
+      "Sky Blue",
+      "#1ac5fc"
+     ],
+     [
+      "CA04008",
+      "Army Blue",
+      "#2e4462"
+     ],
+     [
+      "CA04019",
+      "Forest Green",
+      "#60ad70"
+     ],
+     [
+      "CA04010",
+      "Army Dark Green",
+      "#5f6244"
+     ],
+     [
+      "CA04040",
+      "Sunrise Orange",
+      "#f88b17"
+     ],
+     [
+      "CA04039",
+      "Savannah Yellow",
+      "#f3c432"
+     ],
+     [
+      "CA04006",
+      "Arctic Teal",
+      "#61bcc3"
+     ],
+     [
+      "CA04022",
+      "Lavender Purple",
+      "#9572bf"
+     ],
+     [
+      "CA04037",
+      "Sakura Pink",
+      "#eaadbd"
+     ],
+     [
+      "CA04017",
+      "Earth Brown",
+      "#7c594a"
+     ],
+     [
+      "CA04041",
+      "Wood Brown",
+      "#ab7449"
+     ],
+     [
+      "CA04007",
+      "Army Beige",
+      "#dbbaa5"
+     ],
+     [
+      "CA04009",
+      "Army Brown",
+      "#795a4d"
+     ],
+     [
+      "CA04011",
+      "Army Light Green",
+      "#ab8c02"
+     ],
+     [
+      "CA04012",
+      "Army Purple",
+      "#36364a"
+     ],
+     [
+      "CA04018",
+      "Electric Indigo",
+      "#6858a9"
+     ],
+     [
+      "CA04002",
+      "Lotus Pink",
+      "#dd76c0"
+     ],
+     [
+      "CA04023",
+      "Lime Green",
+      "#d7d602"
+     ],
+     [
+      "CA04028",
+      "Muted White",
+      "#bbada4"
+     ],
+     [
+      "CA04024",
+      "Muted Blue",
+      "#5f778e"
+     ],
+     [
+      "CA04025",
+      "Muted Green",
+      "#777e71"
+     ],
+     [
+      "CA04026",
+      "Muted Purple",
+      "#7c5c78"
+     ],
+     [
+      "CA04027",
+      "Muted Red",
+      "#d84b2e"
+     ],
+     [
+      "CA04029",
+      "Pastel Banana",
+      "#f7d475"
+     ],
+     [
+      "CA04030",
+      "Pastel Candy",
+      "#f0d6d9"
+     ],
+     [
+      "CA04031",
+      "Pastel Ice",
+      "#a4d0df"
+     ],
+     [
+      "CA04032",
+      "Pastel Mint",
+      "#d2debb"
+     ],
+     [
+      "CA04033",
+      "Pastel Peach",
+      "#f6bf8b"
+     ],
+     [
+      "CA04034",
+      "Pastel Peanut",
+      "#bf9573"
+     ],
+     [
+      "CA04035",
+      "Pastel Watermelon",
+      "#ee474b"
+     ],
+     [
+      "CA04036",
+      "Pastel Periwinkle",
+      "#adb4e6"
+     ],
+     [
+      "CA04088",
+      "Sunshine Yellow",
+      "#f9da07"
+     ],
+     [
+      "CA04089",
+      "Electric Magenta",
+      "#d33a6d"
+     ],
+     [
+      "CA04090",
+      "Grass Green",
+      "#32bc46"
+     ],
+     [
+      "CA04091",
+      "Seafoam Green",
+      "#7dd4be"
+     ],
+     [
+      "CA04092",
+      "Raspberry Blue",
+      "#5472d0"
+     ],
+     [
+      "CA04093",
+      "Wine Burgundy",
+      "#753e4c"
+     ],
+     [
+      "CA04094",
+      "Emerald Green",
+      "#22624f"
+     ],
+     [
+      "CA04095",
+      "Muted Moss",
+      "#92864f"
+     ],
+     [
+      "CA04096",
+      "Muted Teal",
+      "#5d989e"
+     ],
+     [
+      "CA04097",
+      "Muted Mauve",
+      "#a36d82"
+     ],
+     [
+      "CA04098",
+      "Muted Terracotta",
+      "#c06443"
+     ],
+     [
+      "CA04099",
+      "Pastel Coral",
+      "#f09a7e"
+     ],
+     [
+      "CA04100",
+      "Pastel Beige",
+      "#e4d0b0"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Panchroma PLA @System",
+    "colors": [
+     [
+      "CA19006",
+      "Black",
+      "#080a0d"
+     ],
+     [
+      "CA19001",
+      "White",
+      "#ebf7ff"
+     ],
+     [
+      "CA19002",
+      "Grey",
+      "#8c9099"
+     ],
+     [
+      "CA19003",
+      "Steel Grey",
+      "#616469"
+     ],
+     [
+      "CA19028",
+      "Dark Grey",
+      "#485259"
+     ],
+     [
+      "CA19004",
+      "Red",
+      "#e72f1d"
+     ],
+     [
+      "CA19005",
+      "Blue",
+      "#003776"
+     ],
+     [
+      "CA19007",
+      "Green",
+      "#06924d"
+     ],
+     [
+      "CA19008",
+      "Orange",
+      "#f67405"
+     ],
+     [
+      "CA19011",
+      "Yellow",
+      "#ffe800"
+     ],
+     [
+      "CA19010",
+      "Purple",
+      "#6c47b2"
+     ],
+     [
+      "CA19009",
+      "Pink",
+      "#f1a1af"
+     ],
+     [
+      "CA19020",
+      "Polymaker Teal",
+      "#4cc0c7"
+     ],
+     [
+      "CA19018",
+      "Brown",
+      "#55331a"
+     ],
+     [
+      "CA19027",
+      "Cold White",
+      "#d9dfe5"
+     ],
+     [
+      "CA19012",
+      "Wine Red",
+      "#d60212"
+     ],
+     [
+      "CA19023",
+      "Magenta",
+      "#f24574"
+     ],
+     [
+      "CA19024",
+      "Azure Blue",
+      "#0066d9"
+     ],
+     [
+      "CA19016",
+      "Aqua Blue",
+      "#5ebddb"
+     ],
+     [
+      "CA19017",
+      "Stone Blue",
+      "#487ba2"
+     ],
+     [
+      "CA19013",
+      "Jungle Green",
+      "#4e742d"
+     ],
+     [
+      "CA19014",
+      "Olive Green",
+      "#948902"
+     ],
+     [
+      "CA19022",
+      "Lime Green",
+      "#d5d701"
+     ],
+     [
+      "CA19019",
+      "Lemon Yellow",
+      "#eed230"
+     ],
+     [
+      "CA19021",
+      "Cream",
+      "#eed1a8"
+     ],
+     [
+      "CA19015",
+      "Beige",
+      "#c2ab72"
+     ],
+     [
+      "CA19025",
+      "Tan",
+      "#a79e82"
+     ],
+     [
+      "CA19026",
+      "Dark Olive Drab",
+      "#575b54"
+     ]
+    ]
+   },
+   {
+    "name": "PolyLite PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "PolyLite PLA @System",
+    "colors": [
+     [
+      "PA02001",
+      "Black",
+      "#030305"
+     ],
+     [
+      "PA02002",
+      "White",
+      "#ddd7d3"
+     ],
+     [
+      "PA02003",
+      "Grey",
+      "#8b8e96"
+     ],
+     [
+      "PA02004",
+      "Red",
+      "#d90102"
+     ],
+     [
+      "PA02005",
+      "Blue",
+      "#013178"
+     ],
+     [
+      "PA02006",
+      "Green",
+      "#30a45f"
+     ],
+     [
+      "PA02007",
+      "Yellow",
+      "#f3aa01"
+     ],
+     [
+      "PA02008",
+      "Orange",
+      "#f36201"
+     ],
+     [
+      "PA02009",
+      "Purple",
+      "#6447a5"
+     ],
+     [
+      "PA02010",
+      "Polymaker Teal",
+      "#48b9c2"
+     ],
+     [
+      "PA02053",
+      "Pink",
+      "#f1a1af"
+     ],
+     [
+      "PA02052",
+      "Brown",
+      "#4b2a17"
+     ],
+     [
+      "PA02065",
+      "Steel Grey",
+      "#5d5e63"
+     ],
+     [
+      "PA02098",
+      "Dark Grey",
+      "#6e8393"
+     ],
+     [
+      "PA02096",
+      "Cold White",
+      "#eaecf5"
+     ],
+     [
+      "PA02011",
+      "Natural",
+      "#dfd3c3"
+     ],
+     [
+      "PA02057",
+      "Wine Red",
+      "#d60212"
+     ],
+     [
+      "PA02054",
+      "Magenta",
+      "#f24574"
+     ],
+     [
+      "PA02075",
+      "Dark Blue",
+      "#041b3d"
+     ],
+     [
+      "PA02064",
+      "Azure Blue",
+      "#0061d5"
+     ],
+     [
+      "PA02063",
+      "Aqua Blue",
+      "#5ebddb"
+     ],
+     [
+      "PA02062",
+      "Stone Blue",
+      "#487ba2"
+     ],
+     [
+      "PA02059",
+      "Jungle Green",
+      "#4e742d"
+     ],
+     [
+      "PA02058",
+      "Olive Green",
+      "#948902"
+     ],
+     [
+      "PA02060",
+      "Lime Green",
+      "#d5d701"
+     ],
+     [
+      "PA02061",
+      "Lemon Yellow",
+      "#eed230"
+     ],
+     [
+      "PA02056",
+      "Cream",
+      "#eed1a8"
+     ],
+     [
+      "PA02055",
+      "Beige",
+      "#c2ab72"
+     ],
+     [
+      "PA02094",
+      "Olive Brown",
+      "#a79565"
+     ],
+     [
+      "PA02095",
+      "Dark Gray Green",
+      "#4c5f46"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Pro",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Polymaker PLA Pro",
+    "colors": [
+     [
+      "PA13002",
+      "Black",
+      "#0c0e0c"
+     ],
+     [
+      "PA13001",
+      "White",
+      "#e2dedb"
+     ],
+     [
+      "PA13003",
+      "Grey",
+      "#959fa1"
+     ],
+     [
+      "PA13016",
+      "Dark Grey",
+      "#707674"
+     ],
+     [
+      "PA13005",
+      "Red",
+      "#e20010"
+     ],
+     [
+      "PA13004",
+      "Blue",
+      "#003287"
+     ],
+     [
+      "PA13010",
+      "Green",
+      "#2d9e59"
+     ],
+     [
+      "PA13006",
+      "Yellow",
+      "#f4c032"
+     ],
+     [
+      "PA13007",
+      "Orange",
+      "#f97429"
+     ],
+     [
+      "PA13008",
+      "Purple",
+      "#6c5bb1"
+     ],
+     [
+      "PA13009",
+      "Polymaker Teal",
+      "#50dae4"
+     ],
+     [
+      "PA13015",
+      "Cold White",
+      "#d9dae0"
+     ],
+     [
+      "PA13014",
+      "Brown",
+      "#7e5b45"
+     ],
+     [
+      "PA13023",
+      "Pink",
+      "#f2bdd0"
+     ],
+     [
+      "PA13022",
+      "Magenta",
+      "#fb3d7c"
+     ],
+     [
+      "PA13020",
+      "Light Red",
+      "#ef6063"
+     ],
+     [
+      "PA13018",
+      "Light Blue",
+      "#b2deef"
+     ],
+     [
+      "PA13019",
+      "Light Green",
+      "#aede9c"
+     ],
+     [
+      "PA13021",
+      "Light Yellow",
+      "#eee96f"
+     ],
+     [
+      "PA13017",
+      "Dark Purple",
+      "#564c6d"
+     ],
+     [
+      "PA13013",
+      "Blue-Green",
+      "#113b41"
+     ],
+     [
+      "PA13011",
+      "Army Beige",
+      "#d0b082"
+     ],
+     [
+      "PA13012",
+      "Army Green",
+      "#757330"
+     ]
+    ]
+   },
+   {
+    "name": "PolySonic PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "PolySonic PLA",
+    "colors": [
+     [
+      "PA12002",
+      "Black",
+      "#0c0e0c"
+     ],
+     [
+      "PA12001",
+      "White",
+      "#e2dedb"
+     ],
+     [
+      "PA12003",
+      "Grey",
+      "#73767d"
+     ],
+     [
+      "PA12005",
+      "Red",
+      "#e62216"
+     ],
+     [
+      "PA12004",
+      "Blue",
+      "#00307e"
+     ],
+     [
+      "PA12010",
+      "Green",
+      "#2d9e59"
+     ],
+     [
+      "PA12006",
+      "Yellow",
+      "#f4c032"
+     ],
+     [
+      "PA12007",
+      "Orange",
+      "#f97429"
+     ],
+     [
+      "PA12008",
+      "Purple",
+      "#6c5bb1"
+     ],
+     [
+      "PA12009",
+      "Polymaker Teal",
+      "#50dae4"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Satin",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Between matte and shiny.",
+    "orca": "Panchroma PLA Satin @System",
+    "colors": [
+     [
+      "CA05011",
+      "Black",
+      "#302e30"
+     ],
+     [
+      "CA05009",
+      "White",
+      "#f5f0ec"
+     ],
+     [
+      "CA05004",
+      "Grey",
+      "#797e89"
+     ],
+     [
+      "CA05008",
+      "Red",
+      "#da1521"
+     ],
+     [
+      "CA05002",
+      "Blue",
+      "#0162a6"
+     ],
+     [
+      "CA05003",
+      "Green",
+      "#5eab71"
+     ],
+     [
+      "CA05010",
+      "Yellow",
+      "#f4c131"
+     ],
+     [
+      "CA05005",
+      "Orange",
+      "#fe9217"
+     ],
+     [
+      "CA05007",
+      "Purple",
+      "#9272c1"
+     ],
+     [
+      "CA05006",
+      "Polymaker Teal",
+      "#61bbc1"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Silk",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Panchroma PLA Silk @System",
+    "colors": [
+     [
+      "CA03006",
+      "Gold",
+      "#c49449"
+     ],
+     [
+      "CA03018",
+      "Silver",
+      "#bcc2c8"
+     ],
+     [
+      "CA03004",
+      "Bronze",
+      "#af6b4c"
+     ],
+     [
+      "CA03001",
+      "Black",
+      "#363538"
+     ],
+     [
+      "CA03020",
+      "White",
+      "#dfe4e4"
+     ],
+     [
+      "CA03005",
+      "Chrome",
+      "#85898b"
+     ],
+     [
+      "CA03032",
+      "Gunmetal Grey",
+      "#676b6a"
+     ],
+     [
+      "CA03003",
+      "Brass",
+      "#968162"
+     ],
+     [
+      "CA03015",
+      "Red",
+      "#c1443f"
+     ],
+     [
+      "CA03016",
+      "Rose",
+      "#cf6076"
+     ],
+     [
+      "CA03017",
+      "Rose Gold",
+      "#cbb0b1"
+     ],
+     [
+      "CA03013",
+      "Quartz Pink",
+      "#dbbbbb"
+     ],
+     [
+      "CA03010",
+      "Magenta",
+      "#aa538e"
+     ],
+     [
+      "CA03011",
+      "Orange",
+      "#eb6232"
+     ],
+     [
+      "CA03021",
+      "Yellow",
+      "#eec810"
+     ],
+     [
+      "CA03009",
+      "Lime",
+      "#c4cf4c"
+     ],
+     [
+      "CA03007",
+      "Green",
+      "#55b687"
+     ],
+     [
+      "CA03012",
+      "Peridot Green",
+      "#7f865b"
+     ],
+     [
+      "CA03019",
+      "Teal",
+      "#66c2b6"
+     ],
+     [
+      "CA03008",
+      "Light Blue",
+      "#4cc1cb"
+     ],
+     [
+      "CA03002",
+      "Blue",
+      "#4999c9"
+     ],
+     [
+      "CA03031",
+      "Dark Blue",
+      "#23599a"
+     ],
+     [
+      "CA03033",
+      "Periwinkle",
+      "#768ec7"
+     ],
+     [
+      "CA03014",
+      "Purple",
+      "#786bb0"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Metallic",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Metal look.",
+    "orca": "Panchroma PLA Metallic @System",
+    "colors": [
+     [
+      "CA02011",
+      "Gold",
+      "#da9f1d"
+     ],
+     [
+      "CA02012",
+      "Silver",
+      "#7a838e"
+     ],
+     [
+      "CA02013",
+      "Bronze",
+      "#926043"
+     ],
+     [
+      "CA02036",
+      "Blue",
+      "#2c3449"
+     ],
+     [
+      "CA02041",
+      "Green",
+      "#434d43"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Galaxy",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Glitter.",
+    "orca": "Panchroma PLA Galaxy @System",
+    "colors": [
+     [
+      "CA02024",
+      "Black",
+      "#161617"
+     ],
+     [
+      "CA02028",
+      "Dark Grey",
+      "#4e5658"
+     ],
+     [
+      "CA02025",
+      "Dark Blue",
+      "#18192d"
+     ],
+     [
+      "CA02026",
+      "Dark Green",
+      "#13484d"
+     ],
+     [
+      "CA02027",
+      "Dark Red",
+      "#451e14"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Starlight",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Glitter.",
+    "orca": "Panchroma PLA Starlight @System",
+    "colors": [
+     [
+      "CA02018",
+      "Mercury",
+      "#33322d"
+     ],
+     [
+      "CA02017",
+      "Mars",
+      "#962e31"
+     ],
+     [
+      "CA02021",
+      "Neptune",
+      "#113148"
+     ],
+     [
+      "CA02022",
+      "Twilight",
+      "#1e3445"
+     ],
+     [
+      "CA02042",
+      "Midnight",
+      "#475a64"
+     ],
+     [
+      "CA02043",
+      "Pulsar",
+      "#5c7bc1"
+     ],
+     [
+      "CA02040",
+      "Jupiter",
+      "#774718"
+     ],
+     [
+      "CA02020",
+      "Nebula",
+      "#462f32"
+     ],
+     [
+      "CA02019",
+      "Meteor",
+      "#2f3117"
+     ],
+     [
+      "CA02038",
+      "Aurora",
+      "#314530"
+     ],
+     [
+      "CA02039",
+      "Comet",
+      "#1f312a"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Celestial",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Glitter.",
+    "orca": "Panchroma PLA Celestial @System",
+    "colors": [
+     [
+      "CA02044",
+      "White",
+      "#dcdad0"
+     ],
+     [
+      "CA02014",
+      "Blue",
+      "#6adcf7"
+     ],
+     [
+      "CA02015",
+      "Green",
+      "#6fe2d2"
+     ],
+     [
+      "CA02016",
+      "Purple",
+      "#9678c8"
+     ],
+     [
+      "CA02047",
+      "Yellow",
+      "#f4c76a"
+     ],
+     [
+      "CA02045",
+      "Light Yellow",
+      "#d7ce89"
+     ],
+     [
+      "CA02046",
+      "Light Pink",
+      "#c3adb8"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Marble",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Stone look.",
+    "orca": "Panchroma PLA Marble @System",
+    "colors": [
+     [
+      "CA04005",
+      "White",
+      "#d7d4da"
+     ],
+     [
+      "CA04004",
+      "Slate Grey",
+      "#94b9c2"
+     ],
+     [
+      "CA04060",
+      "Limestone",
+      "#bcbebe"
+     ],
+     [
+      "CA04003",
+      "Sandstone",
+      "#c1be97"
+     ],
+     [
+      "CA04061",
+      "Brick",
+      "#cd7456"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Neon",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Very bright.",
+    "orca": "Panchroma PLA Neon @System",
+    "colors": [
+     [
+      "CA02007",
+      "Yellow",
+      "#e5db2e"
+     ],
+     [
+      "CA02006",
+      "Green",
+      "#00f263"
+     ],
+     [
+      "CA02008",
+      "Orange",
+      "#ff7800"
+     ],
+     [
+      "CA02010",
+      "Red",
+      "#fe2d42"
+     ],
+     [
+      "CA02005",
+      "Pink",
+      "#ff3670"
+     ],
+     [
+      "CA02009",
+      "Magenta",
+      "#f21185"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Luminous",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Glows in the dark.",
+    "orca": "Panchroma PLA Luminous @System",
+    "colors": [
+     [
+      "CA02032",
+      "Green",
+      "#bfeb8c"
+     ],
+     [
+      "CA02031",
+      "Blue",
+      "#5fa8c2"
+     ],
+     [
+      "CA02035",
+      "Yellow",
+      "#eedc48"
+     ],
+     [
+      "CA02033",
+      "Orange",
+      "#febe5f"
+     ],
+     [
+      "CA02034",
+      "Pink",
+      "#fe9176"
+     ]
+    ]
+   },
+   {
+    "name": "Panchroma Translucent",
+    "family": "PLA",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "Panchroma PLA Translucent @System",
+    "colors": [
+     [
+      "CA02037",
+      "Natural",
+      "#e8e6d0",
+      0.6
+     ],
+     [
+      "CA02004",
+      "Grey",
+      "#9199a4",
+      0.6
+     ],
+     [
+      "CA02001",
+      "Cyan",
+      "#08abfb",
+      0.6
+     ],
+     [
+      "CA02002",
+      "Magenta",
+      "#d93b90",
+      0.6
+     ],
+     [
+      "CA02003",
+      "Yellow",
+      "#f9ed3d",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PolyMax PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "PA06001",
+      "Black",
+      "#161619"
+     ],
+     [
+      "PA06002",
+      "White",
+      "#ebeced"
+     ],
+     [
+      "PA06003",
+      "Grey",
+      "#8d8e93"
+     ],
+     [
+      "PA06004",
+      "Red",
+      "#ed2f20"
+     ],
+     [
+      "PA06005",
+      "Blue",
+      "#013178"
+     ],
+     [
+      "PA06006",
+      "Green",
+      "#31a45f"
+     ],
+     [
+      "PA06007",
+      "Yellow",
+      "#f0ab01"
+     ],
+     [
+      "PA06008",
+      "Orange",
+      "#fe8e1b"
+     ],
+     [
+      "PA06009",
+      "Purple",
+      "#6647a3"
+     ],
+     [
+      "PA06010",
+      "Polymaker Teal",
+      "#4abac2"
+     ],
+     [
+      "PA06029",
+      "Pink",
+      "#f02f63"
+     ],
+     [
+      "PA06030",
+      "FDE Beige",
+      "#90755d"
+     ]
+    ]
+   },
+   {
+    "name": "HT-PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Takes more heat than other PLA.",
+    "orca": "Polymaker HT-PLA @System",
+    "colors": [
+     [
+      "PA17001",
+      "Black",
+      "#070707"
+     ],
+     [
+      "PA17002",
+      "White",
+      "#f3f3f1"
+     ],
+     [
+      "PA17003",
+      "Grey",
+      "#6c7477"
+     ],
+     [
+      "PA17004",
+      "Blue",
+      "#0f5ea0"
+     ],
+     [
+      "PA17005",
+      "Red",
+      "#ac0200"
+     ],
+     [
+      "PA17006",
+      "Green",
+      "#05af47"
+     ],
+     [
+      "PA17007",
+      "Teal",
+      "#5fccb7"
+     ],
+     [
+      "PA17008",
+      "Yellow",
+      "#f0c940"
+     ],
+     [
+      "PA17009",
+      "Orange",
+      "#dc6e38"
+     ],
+     [
+      "PA17010",
+      "Brown",
+      "#4d2d1c"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Polymaker PETG",
+    "colors": [
+     [
+      "PB05001",
+      "Black",
+      "#070908"
+     ],
+     [
+      "PB05002",
+      "White",
+      "#f8faf8"
+     ],
+     [
+      "PB05003",
+      "Grey",
+      "#a7aeb2"
+     ],
+     [
+      "PB05008",
+      "Dark Grey",
+      "#363d40"
+     ],
+     [
+      "PB05010",
+      "Silver",
+      "#707478"
+     ],
+     [
+      "PB05004",
+      "Red",
+      "#c23320"
+     ],
+     [
+      "PB05006",
+      "Blue",
+      "#1b3b99"
+     ],
+     [
+      "PB05012",
+      "Electric Blue",
+      "#3e8ce4"
+     ],
+     [
+      "PB05014",
+      "Dark Blue",
+      "#081b36"
+     ],
+     [
+      "PB05011",
+      "Green",
+      "#38b837"
+     ],
+     [
+      "PB05016",
+      "Dark Green",
+      "#223622"
+     ],
+     [
+      "PB05007",
+      "Yellow",
+      "#fbe95c"
+     ],
+     [
+      "PB05005",
+      "Orange",
+      "#dc7c40"
+     ],
+     [
+      "PB05009",
+      "Teal",
+      "#74cabf"
+     ],
+     [
+      "PB05013",
+      "Purple",
+      "#6947b8"
+     ],
+     [
+      "PB05019",
+      "Dark Purple",
+      "#352a3b"
+     ],
+     [
+      "PB05018",
+      "Pink",
+      "#f5bee9"
+     ],
+     [
+      "PB05017",
+      "Magenta",
+      "#dc5d8c"
+     ],
+     [
+      "PB05015",
+      "Lime",
+      "#f8ff6b"
+     ],
+     [
+      "PB05020",
+      "Army Brown",
+      "#1f1813"
+     ]
+    ]
+   },
+   {
+    "name": "PolyLite PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "",
+    "orca": "PolyLite PETG @System",
+    "colors": [
+     [
+      "PB01001",
+      "Black",
+      "#161618"
+     ],
+     [
+      "PB01002",
+      "White",
+      "#eeebea"
+     ],
+     [
+      "PB01003",
+      "Grey",
+      "#8c8d93"
+     ],
+     [
+      "PB01056",
+      "Dark Grey",
+      "#6c6d71"
+     ],
+     [
+      "PB01012",
+      "Silver",
+      "#5f5e5f"
+     ],
+     [
+      "PB01004",
+      "Red",
+      "#d92b1c"
+     ],
+     [
+      "PB01007",
+      "Blue",
+      "#013178"
+     ],
+     [
+      "PB01042",
+      "Electric Blue",
+      "#0076c1"
+     ],
+     [
+      "PB01034",
+      "Dark Blue",
+      "#151c2f"
+     ],
+     [
+      "PB01005",
+      "Green",
+      "#007a44"
+     ],
+     [
+      "PB01035",
+      "Dark Green",
+      "#2c342d"
+     ],
+     [
+      "PB01006",
+      "Yellow",
+      "#eea800"
+     ],
+     [
+      "PB01009",
+      "Orange",
+      "#f37715"
+     ],
+     [
+      "PB01010",
+      "Polymaker Teal",
+      "#0091a5"
+     ],
+     [
+      "PB01008",
+      "Purple",
+      "#6347a5"
+     ],
+     [
+      "PB01057",
+      "Dark Purple",
+      "#2e1a47"
+     ],
+     [
+      "PB01040",
+      "Pink",
+      "#ee94a5"
+     ],
+     [
+      "PB01039",
+      "Magenta",
+      "#c1015b"
+     ],
+     [
+      "PB01041",
+      "Lime",
+      "#d8db00"
+     ],
+     [
+      "PB01013",
+      "Gold",
+      "#a85d00"
+     ],
+     [
+      "PB01011",
+      "Clear",
+      "#dbd5d6",
+      0.4
+     ],
+     [
+      "PB01031",
+      "Translucent Red",
+      "#be0017",
+      0.6
+     ],
+     [
+      "PB01032",
+      "Translucent Blue",
+      "#01062f",
+      0.6
+     ],
+     [
+      "PB01033",
+      "Translucent Green",
+      "#005f2f",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PolyLite ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "PolyLite ABS @System",
+    "colors": [
+     [
+      "PE01001",
+      "Black",
+      "#16161a"
+     ],
+     [
+      "PE01002",
+      "White",
+      "#f0ebe8"
+     ],
+     [
+      "PE01003",
+      "Grey",
+      "#8c8d93"
+     ],
+     [
+      "PE01028",
+      "Dark Grey",
+      "#474648"
+     ],
+     [
+      "PE01004",
+      "Red",
+      "#f3442b"
+     ],
+     [
+      "PE01007",
+      "Blue",
+      "#003276"
+     ],
+     [
+      "PE01005",
+      "Green",
+      "#479161"
+     ],
+     [
+      "PE01006",
+      "Yellow",
+      "#eda900"
+     ],
+     [
+      "PE01009",
+      "Orange",
+      "#f57517"
+     ],
+     [
+      "PE01008",
+      "Purple",
+      "#6545a5"
+     ],
+     [
+      "PE01010",
+      "Teal",
+      "#01acba"
+     ],
+     [
+      "PE01031",
+      "Light Blue",
+      "#8edbeb"
+     ],
+     [
+      "PE01029",
+      "Pink",
+      "#ffa7c4"
+     ],
+     [
+      "PE01030",
+      "Lime",
+      "#c4d100"
+     ],
+     [
+      "PE01032",
+      "Gold",
+      "#bd6200"
+     ],
+     [
+      "PE01054",
+      "Dark Purple",
+      "#46394e"
+     ],
+     [
+      "PE01056",
+      "Natural",
+      "#f7f5ed"
+     ],
+     [
+      "PE01052",
+      "Metallic Blue",
+      "#0d2441"
+     ],
+     [
+      "PE01053",
+      "Metallic Green",
+      "#3d441e"
+     ],
+     [
+      "PE01055",
+      "Galaxy Black",
+      "#212721"
+     ],
+     [
+      "PE01048",
+      "Neon Magenta",
+      "#f6162e"
+     ],
+     [
+      "PE01049",
+      "Neon Orange",
+      "#fe602b"
+     ],
+     [
+      "PE01050",
+      "Neon Yellow",
+      "#ffc001"
+     ],
+     [
+      "PE01051",
+      "Neon Green",
+      "#77f0a2"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "PolyLite ASA @System",
+    "colors": [
+     [
+      "PF01001",
+      "Black",
+      "#17161a"
+     ],
+     [
+      "PF01002",
+      "White",
+      "#dbd7d6"
+     ],
+     [
+      "PF01003",
+      "Grey",
+      "#8d8e92"
+     ],
+     [
+      "PF01037",
+      "Dark Grey",
+      "#48474a"
+     ],
+     [
+      "PF01004",
+      "Red",
+      "#d82b1c"
+     ],
+     [
+      "PF01005",
+      "Blue",
+      "#003576"
+     ],
+     [
+      "PF01030",
+      "Green",
+      "#2e784d"
+     ],
+     [
+      "PF01031",
+      "Yellow",
+      "#eec000"
+     ],
+     [
+      "PF01007",
+      "Orange",
+      "#f37716"
+     ],
+     [
+      "PF01008",
+      "Purple",
+      "#5f4793"
+     ],
+     [
+      "PF01029",
+      "Polymaker Teal",
+      "#0094a4"
+     ],
+     [
+      "PF01006",
+      "Natural",
+      "#dfd3c3"
+     ],
+     [
+      "PF01044",
+      "Jet Black",
+      "#161618"
+     ],
+     [
+      "PF01009",
+      "Army Green",
+      "#5c5e31"
+     ],
+     [
+      "PF01032",
+      "Army Brown",
+      "#624234"
+     ],
+     [
+      "PF01045",
+      "Olive Brown",
+      "#a79565"
+     ],
+     [
+      "PF01046",
+      "Dark Gray Green",
+      "#4c5f46"
+     ],
+     [
+      "PF01047",
+      "Dark Purple",
+      "#46394e"
+     ],
+     [
+      "PF01040",
+      "Pop Blue",
+      "#008dc3"
+     ],
+     [
+      "PF01041",
+      "Pop Pink",
+      "#d83076"
+     ],
+     [
+      "PF01042",
+      "Pop Green",
+      "#77d730"
+     ],
+     [
+      "PF01048",
+      "Galaxy Black",
+      "#212721"
+     ],
+     [
+      "PF01034",
+      "Galaxy Blue",
+      "#012c61"
+     ],
+     [
+      "PF01035",
+      "Galaxy Red",
+      "#bf1a11"
+     ],
+     [
+      "PF01036",
+      "Galaxy Green",
+      "#2e764c"
+     ]
+    ]
+   },
+   {
+    "name": "PolyFlex TPU90",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "The softest of the three.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "PD02001",
+      "Black",
+      "#16161a"
+     ],
+     [
+      "PD02002",
+      "White",
+      "#f0ebe8"
+     ],
+     [
+      "PD02003",
+      "Grey",
+      "#80837c"
+     ],
+     [
+      "PD02005",
+      "Polymaker Teal",
+      "#01acba"
+     ],
+     [
+      "PD02004",
+      "Clear",
+      "#dbd5d6",
+      0.5
+     ]
+    ]
+   },
+   {
+    "name": "PolyFlex TPU95",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "PD01001",
+      "Black",
+      "#16161a"
+     ],
+     [
+      "PD01002",
+      "White",
+      "#f0ebe8"
+     ],
+     [
+      "PD01016",
+      "Grey",
+      "#80837c"
+     ],
+     [
+      "PD01003",
+      "Red",
+      "#f3442b"
+     ],
+     [
+      "PD01005",
+      "Blue",
+      "#338cc7"
+     ],
+     [
+      "PD01004",
+      "Yellow",
+      "#eda900"
+     ],
+     [
+      "PD01006",
+      "Orange",
+      "#f57517"
+     ],
+     [
+      "PD01015",
+      "Polymaker Teal",
+      "#5fb5ac"
+     ]
+    ]
+   },
+   {
+    "name": "PolyFlex TPU95-HF",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer. Made for fast printing.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "PD03001",
+      "Black",
+      "#16161a"
+     ],
+     [
+      "PD03002",
+      "White",
+      "#f0ebe8"
+     ],
+     [
+      "PD03003",
+      "Clear",
+      "#dbd5d6",
+      0.5
+     ]
+    ]
+   }
+  ]
+ },
+ "eSUN": {
+  "id": "ES",
+  "site": "https://www.esun3d.com",
+  "source": "Hex: measured swatches from filamentcolors.xyz (https://filamentcolors.xyz/api/swatch/?manufacturer=25) where one exists for PLA+, ePLA-Silk, PETG and ABS+; all others from the Open Filament Database (https://api.openfilamentdatabase.org/json/brands/esun_3d.json) and SpoolmanDB (https://github.com/Donkie/SpoolmanDB). PLA+ product codes: manufacturer numbers of the 1 kg spool at https://www.3djake.com/esun.",
+  "license": "filamentcolors.xyz: CC BY 4.0 (attribution needed). Open Filament Database and SpoolmanDB: MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "eSUN PLA+ @System",
+    "colors": [
+     [
+      "PLA+175B1P1",
+      "Black",
+      "#373838"
+     ],
+     [
+      "PLA+175W1P1",
+      "White",
+      "#e1e9e9"
+     ],
+     [
+      "PLA+175C-W1P1",
+      "Cold White",
+      "#f8f8ff"
+     ],
+     [
+      "PLA+175H1P1",
+      "Grey",
+      "#5f6574"
+     ],
+     [
+      "PLA+175S1P1",
+      "Silver",
+      "#8b8889"
+     ],
+     [
+      "PLA+175R1P1",
+      "Red",
+      "#c4402a"
+     ],
+     [
+      "PLA+175O-FR1P1",
+      "Fire Engine Red",
+      "#91202b"
+     ],
+     [
+      "PLA+175U1P1",
+      "Blue",
+      "#054795"
+     ],
+     [
+      "PLA+175Q-U1P1",
+      "Light Blue",
+      "#48bfd5"
+     ],
+     [
+      "PLA+175D-U1P1",
+      "Dark Blue",
+      "#2f314d"
+     ],
+     [
+      "PLA+175G1P1",
+      "Green",
+      "#015e58"
+     ],
+     [
+      "PLA+175O-PG1P1",
+      "Pine Green",
+      "#0d5d3f"
+     ],
+     [
+      "PLA+175O-V1P1",
+      "Peak Green",
+      "#a1da7c"
+     ],
+     [
+      "PLA+175O-OG1P1",
+      "Olive Green",
+      "#555b45"
+     ],
+     [
+      "PLA+175Y1P1",
+      "Yellow",
+      "#fbce2b"
+     ],
+     [
+      "PLA+175J1P1",
+      "Gold",
+      "#c99b26"
+     ],
+     [
+      "PLA+175O1P1",
+      "Orange",
+      "#ef7749"
+     ],
+     [
+      "PLA+175Z1P1",
+      "Purple",
+      "#8350a4"
+     ],
+     [
+      "PLA+175O-PP1P1",
+      "Magenta",
+      "#da3b6c"
+     ],
+     [
+      "PLA+175P1P1",
+      "Pink",
+      "#e78397"
+     ],
+     [
+      "PLA+175C1P1",
+      "Brown",
+      "#6f513c"
+     ],
+     [
+      "PLA+175Q-C1P1",
+      "Light Brown",
+      "#a27556"
+     ],
+     [
+      "PLA+175O-BG1P1",
+      "Beige",
+      "#eccab0"
+     ],
+     [
+      "PLA+175O-BW1P1",
+      "Bone White",
+      "#c2baa7"
+     ],
+     [
+      "PLA+175O-MW1P1",
+      "Milky White",
+      "#d9e1e2"
+     ],
+     [
+      "PLA+175SP-U1RS1",
+      "Space Blue",
+      "#41b6e6"
+     ],
+     [
+      "PLA+175O-BU1P1",
+      "Baby Blue",
+      "#77c5d5"
+     ],
+     [
+      "PLA+175O-HU1P1",
+      "Haze Blue",
+      "#6299df"
+     ],
+     [
+      "PLA+175O-VP1P1",
+      "Very Peri",
+      "#8683ea"
+     ],
+     [
+      "PLA+175O-GG1P1",
+      "Grass Green",
+      "#61c680"
+     ],
+     [
+      "PLA+175O-MG1P1",
+      "Mint Green",
+      "#a2e4b8"
+     ],
+     [
+      "PLA+175O-MC1P1",
+      "Matcha Green",
+      "#a9c47f"
+     ],
+     [
+      "PLA+175O-HG1P1",
+      "Holly Green",
+      "#014d41"
+     ],
+     [
+      "PLA+175O-JG1P1",
+      "Jade Green",
+      "#02c5a7"
+     ],
+     [
+      "PLA+175O-JMG1P1",
+      "Mustard Green",
+      "#dedf93"
+     ],
+     [
+      "PLA+175O-AY1P1",
+      "Almond Yellow",
+      "#f1eb9c"
+     ],
+     [
+      "PLA+175O-AP1P1",
+      "Apricot",
+      "#fead77"
+     ],
+     [
+      "PLA+175O-CO1P1",
+      "Coral Orange",
+      "#fa6e36"
+     ],
+     [
+      "PLA+175O-PF1P1",
+      "Peach Pink",
+      "#f1bdc8"
+     ],
+     [
+      "PLA+175O-BP1P1",
+      "Baby Pink",
+      "#e9a2b2"
+     ],
+     [
+      "PLA+175O-ZA1P1",
+      "Lilac",
+      "#d7b9e4"
+     ],
+     [
+      "PLA+175Q-K1P1",
+      "Light Khaki",
+      "#d7d9d2"
+     ],
+     [
+      "PLA+175P-R1P1",
+      "RGB Red",
+      "#ff0000"
+     ],
+     [
+      "PLA+175P-G1P1",
+      "RGB Green",
+      "#2cc84d"
+     ],
+     [
+      "PLA+175P-U1P1",
+      "RGB Blue",
+      "#0032a0"
+     ]
+    ]
+   },
+   {
+    "name": "PLA-Basic",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "eSUN PLA-Basic @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#393d47"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Cold White",
+      "#f8f8ff"
+     ],
+     [
+      "",
+      "Grey",
+      "#6f828e"
+     ],
+     [
+      "",
+      "Light Grey",
+      "#688197"
+     ],
+     [
+      "",
+      "Silver",
+      "#7e7e82"
+     ],
+     [
+      "",
+      "Red",
+      "#db4437"
+     ],
+     [
+      "",
+      "Fire Engine Red",
+      "#912f46"
+     ],
+     [
+      "",
+      "Blue",
+      "#1d57a5"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#489fdf"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#63d0f9"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#3a4056"
+     ],
+     [
+      "",
+      "Green",
+      "#2cc84d"
+     ],
+     [
+      "",
+      "Holly Green",
+      "#33726d"
+     ],
+     [
+      "",
+      "Peak Green",
+      "#b6de89"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#727661"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffeb17"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff6a14"
+     ],
+     [
+      "",
+      "Purple",
+      "#9e007e"
+     ],
+     [
+      "",
+      "Grape Purple",
+      "#9949be"
+     ],
+     [
+      "",
+      "Pink",
+      "#f65c87"
+     ],
+     [
+      "",
+      "Barbie Pink",
+      "#fd838e"
+     ],
+     [
+      "",
+      "Aqua",
+      "#45dbea"
+     ],
+     [
+      "",
+      "Brown",
+      "#634432"
+     ],
+     [
+      "",
+      "Beige",
+      "#ffe2cb"
+     ],
+     [
+      "",
+      "Bone White",
+      "#efe1c8"
+     ]
+    ]
+   },
+   {
+    "name": "ePLA-Matte",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "eSUN PLA-Matte @System",
+    "colors": [
+     [
+      "",
+      "Deep Black",
+      "#202022"
+     ],
+     [
+      "",
+      "Milky White",
+      "#fbfbf9"
+     ],
+     [
+      "",
+      "Dark Grey",
+      "#3f4964"
+     ],
+     [
+      "",
+      "Strawberry Red",
+      "#fe7083"
+     ],
+     [
+      "",
+      "Tangerine",
+      "#e86b4a"
+     ],
+     [
+      "",
+      "Almond Yellow",
+      "#f8f1d0"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#76a98b"
+     ],
+     [
+      "",
+      "Matcha Green",
+      "#bcbf8b"
+     ],
+     [
+      "",
+      "Morandi Green",
+      "#33586c"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#82e3ec"
+     ],
+     [
+      "",
+      "Lake Blue",
+      "#a1d5e8"
+     ],
+     [
+      "",
+      "Lilac",
+      "#d3a5cc"
+     ],
+     [
+      "",
+      "Morandi Purple",
+      "#bd7480"
+     ],
+     [
+      "",
+      "Peach Pink",
+      "#fcf4f6"
+     ],
+     [
+      "",
+      "Light Khaki",
+      "#f2f1e1"
+     ]
+    ]
+   },
+   {
+    "name": "PLA-HS",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "eSUN PLA-HS",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#121212"
+     ],
+     [
+      "",
+      "White",
+      "#fef8ec"
+     ],
+     [
+      "",
+      "Cold White",
+      "#efeef3"
+     ],
+     [
+      "",
+      "Grey",
+      "#7e8190"
+     ],
+     [
+      "",
+      "Silver",
+      "#757376"
+     ],
+     [
+      "",
+      "Red",
+      "#fe4a3b"
+     ],
+     [
+      "",
+      "Fire Engine Red",
+      "#a40f15"
+     ],
+     [
+      "",
+      "Blue",
+      "#133da3"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#29b9de"
+     ],
+     [
+      "",
+      "Space Blue",
+      "#5cb5df"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#1d2333"
+     ],
+     [
+      "",
+      "Green",
+      "#4b585e"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#019537"
+     ],
+     [
+      "",
+      "Peak Green",
+      "#7ac163"
+     ],
+     [
+      "",
+      "Pine Green",
+      "#43634e"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#6d6b5e"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fad900"
+     ],
+     [
+      "",
+      "Gold",
+      "#e39d3e"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff5216"
+     ],
+     [
+      "",
+      "Purple",
+      "#3b1d4f"
+     ],
+     [
+      "",
+      "Very Peri",
+      "#867ec9"
+     ],
+     [
+      "",
+      "Pink",
+      "#ff7083"
+     ],
+     [
+      "",
+      "Magenta",
+      "#ed5973"
+     ],
+     [
+      "",
+      "Brown",
+      "#6a4a3d"
+     ],
+     [
+      "",
+      "Light Brown",
+      "#b47f5f"
+     ],
+     [
+      "",
+      "Beige",
+      "#e8b99f"
+     ],
+     [
+      "",
+      "Bone White",
+      "#a88567"
+     ],
+     [
+      "",
+      "Milky White",
+      "#d4d3cf"
+     ],
+     [
+      "",
+      "Baby Blue",
+      "#269eac"
+     ],
+     [
+      "",
+      "Haze Blue",
+      "#508ab8"
+     ],
+     [
+      "",
+      "Baby Pink",
+      "#ce8a87"
+     ],
+     [
+      "",
+      "Peach Pink",
+      "#c89496"
+     ],
+     [
+      "",
+      "Lilac",
+      "#b368a9"
+     ],
+     [
+      "",
+      "Coral Orange",
+      "#fd6c03"
+     ],
+     [
+      "",
+      "Apricot",
+      "#e7923f"
+     ],
+     [
+      "",
+      "Almond Yellow",
+      "#e2d69a"
+     ],
+     [
+      "",
+      "Mustard Green",
+      "#b7ba5f"
+     ],
+     [
+      "",
+      "Matcha Green",
+      "#656e1d"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#85cfaa"
+     ],
+     [
+      "",
+      "Jade Green",
+      "#03caad"
+     ],
+     [
+      "",
+      "Holly Green",
+      "#023933"
+     ],
+     [
+      "",
+      "Light Khaki",
+      "#c9c3ab"
+     ],
+     [
+      "",
+      "RGB Red",
+      "#d81b00"
+     ],
+     [
+      "",
+      "RGB Green",
+      "#4ed471"
+     ],
+     [
+      "",
+      "RGB Blue",
+      "#2d3ad4"
+     ]
+    ]
+   },
+   {
+    "name": "PLA-Lite",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "eSUN PLA-Lite",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#101211"
+     ],
+     [
+      "",
+      "White",
+      "#c2c1bd"
+     ],
+     [
+      "",
+      "Cold White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#1a3059"
+     ],
+     [
+      "",
+      "Fire Engine Red",
+      "#8b282d"
+     ],
+     [
+      "",
+      "Blue",
+      "#0d2c7c"
+     ],
+     [
+      "",
+      "Green",
+      "#3e484a"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f6dc01"
+     ],
+     [
+      "",
+      "Orange",
+      "#fc6401"
+     ],
+     [
+      "",
+      "Very Peri",
+      "#675df1"
+     ]
+    ]
+   },
+   {
+    "name": "ePLA-Silk",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "eSUN PLA-Silk",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#c48e2f"
+     ],
+     [
+      "",
+      "Silver",
+      "#b5c1c5"
+     ],
+     [
+      "",
+      "Copper",
+      "#ae6b2f"
+     ],
+     [
+      "",
+      "Bronze",
+      "#829172"
+     ],
+     [
+      "",
+      "Rose Gold",
+      "#c7886b"
+     ],
+     [
+      "",
+      "White",
+      "#e3e0db"
+     ],
+     [
+      "",
+      "Red",
+      "#c94830"
+     ],
+     [
+      "",
+      "Blue",
+      "#2275aa"
+     ],
+     [
+      "",
+      "Cyan",
+      "#34a7cf"
+     ],
+     [
+      "",
+      "Green",
+      "#7fcb43"
+     ],
+     [
+      "",
+      "Lime",
+      "#c1d762"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ded74b"
+     ],
+     [
+      "",
+      "Dark Yellow",
+      "#d4a62e"
+     ],
+     [
+      "",
+      "Jacinth",
+      "#e03f26"
+     ],
+     [
+      "",
+      "Purple",
+      "#905295"
+     ],
+     [
+      "",
+      "Violet",
+      "#b93ca1"
+     ],
+     [
+      "",
+      "Pink",
+      "#ff8fca"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "eSUN PETG @System",
+    "colors": [
+     [
+      "",
+      "Solid Black",
+      "#353434"
+     ],
+     [
+      "",
+      "Solid White",
+      "#f4f1f1"
+     ],
+     [
+      "",
+      "Solid Grey",
+      "#878696"
+     ],
+     [
+      "",
+      "Solid Silver",
+      "#b4b2bb"
+     ],
+     [
+      "",
+      "Solid Red",
+      "#fa343f"
+     ],
+     [
+      "",
+      "Fire Engine Red",
+      "#bd363a"
+     ],
+     [
+      "",
+      "Solid Blue",
+      "#021d72"
+     ],
+     [
+      "",
+      "Solid Green",
+      "#008a58"
+     ],
+     [
+      "",
+      "Solid Yellow",
+      "#eccd30"
+     ],
+     [
+      "",
+      "Solid Gold",
+      "#f7c641"
+     ],
+     [
+      "",
+      "Solid Orange",
+      "#ff8133"
+     ],
+     [
+      "",
+      "Solid Purple",
+      "#7a4795"
+     ],
+     [
+      "",
+      "Natural",
+      "#beb4b5"
+     ],
+     [
+      "",
+      "Translucent Orange",
+      "#dd7135",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Green",
+      "#378041",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Blue",
+      "#040c40",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Magenta",
+      "#6f0c0f",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Yellow",
+      "#ba7500",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PETG-Basic",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "",
+    "orca": "eSUN PETG-Basic",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#1d1d1f"
+     ],
+     [
+      "",
+      "White",
+      "#d7d6da"
+     ],
+     [
+      "",
+      "Grey",
+      "#35404e"
+     ],
+     [
+      "",
+      "Silver",
+      "#84827e"
+     ],
+     [
+      "",
+      "Red",
+      "#eb1003"
+     ],
+     [
+      "",
+      "Blue",
+      "#1e1e6d"
+     ],
+     [
+      "",
+      "Clear",
+      "#e2e2e4",
+      0.4
+     ],
+     [
+      "",
+      "Translucent Blue",
+      "#2c2088",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Green",
+      "#124d2d",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Orange",
+      "#fd5f00",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PETG+HS",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Made for fast printing.",
+    "orca": "eSUN PETG+HS",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#424445"
+     ],
+     [
+      "",
+      "Solid Grey",
+      "#67798e"
+     ],
+     [
+      "",
+      "Solid Silver",
+      "#787e7d"
+     ],
+     [
+      "",
+      "Fire Engine Red",
+      "#ea403e"
+     ],
+     [
+      "",
+      "Solid Blue",
+      "#1a6fb4"
+     ],
+     [
+      "",
+      "Solid Green",
+      "#02b795"
+     ],
+     [
+      "",
+      "Solid Yellow",
+      "#fbeb4e"
+     ],
+     [
+      "",
+      "Solid Orange",
+      "#fd9350"
+     ]
+    ]
+   },
+   {
+    "name": "PETG-Matte",
+    "family": "PETG",
+    "finish": "matte",
+    "note": "PETG with a soft look.",
+    "orca": "Generic PETG @System",
+    "colors": [
+     [
+      "",
+      "White",
+      "#f6f6f6"
+     ],
+     [
+      "",
+      "Alabaster White",
+      "#ddcfc2"
+     ],
+     [
+      "",
+      "Dark Grey",
+      "#5f6366"
+     ],
+     [
+      "",
+      "Concrete Grey",
+      "#b7b7b5"
+     ],
+     [
+      "",
+      "Brick Red",
+      "#9b5347"
+     ],
+     [
+      "",
+      "Blue Brick",
+      "#4a6a8b"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#169bea"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#69c296"
+     ],
+     [
+      "",
+      "Matcha Green",
+      "#989f4f"
+     ],
+     [
+      "",
+      "Almond Yellow",
+      "#e9e199"
+     ],
+     [
+      "",
+      "Apricot",
+      "#e68a1d"
+     ],
+     [
+      "",
+      "Terracotta",
+      "#e2725b"
+     ],
+     [
+      "",
+      "Peach Pink",
+      "#eeb9b3"
+     ],
+     [
+      "",
+      "Lilac",
+      "#c78dbf"
+     ],
+     [
+      "",
+      "Light Khaki",
+      "#c6c0a8"
+     ],
+     [
+      "",
+      "Earth Brown",
+      "#6b4423"
+     ]
+    ]
+   },
+   {
+    "name": "ABS+",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "eSUN ABS+",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#111214"
+     ],
+     [
+      "",
+      "White",
+      "#e1e1df"
+     ],
+     [
+      "",
+      "Cold White",
+      "#dbdbdd"
+     ],
+     [
+      "",
+      "Grey",
+      "#616777"
+     ],
+     [
+      "",
+      "Silver",
+      "#7f807e"
+     ],
+     [
+      "",
+      "Natural",
+      "#e4dec9"
+     ],
+     [
+      "",
+      "Red",
+      "#d12a31"
+     ],
+     [
+      "",
+      "Fire Engine Red",
+      "#952428"
+     ],
+     [
+      "",
+      "Blue",
+      "#153a66"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#0097b7"
+     ],
+     [
+      "",
+      "Green",
+      "#018068"
+     ],
+     [
+      "",
+      "Peak Green",
+      "#4da036"
+     ],
+     [
+      "",
+      "Pine Green",
+      "#244435"
+     ],
+     [
+      "",
+      "Yellow",
+      "#d3bc0f"
+     ],
+     [
+      "",
+      "Orange",
+      "#ee7845"
+     ],
+     [
+      "",
+      "Pink",
+      "#eb586a"
+     ],
+     [
+      "",
+      "Brown",
+      "#5b4337"
+     ]
+    ]
+   },
+   {
+    "name": "TPU-95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#2a2a2a"
+     ],
+     [
+      "",
+      "White",
+      "#f0ede7"
+     ],
+     [
+      "",
+      "Grey",
+      "#727573"
+     ],
+     [
+      "",
+      "Natural",
+      "#cdc1b1"
+     ],
+     [
+      "",
+      "Transparent Red",
+      "#b02328",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Blue",
+      "#1351a5",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Green",
+      "#018c02",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Yellow",
+      "#c3c802",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Orange",
+      "#c4460a",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Pink",
+      "#c92538",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Purple",
+      "#640f34",
+      0.6
+     ]
+    ]
+   }
+  ]
+ },
+ "Creality": {
+  "id": "CR",
+  "site": "https://store.creality.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/creality.json); Ender-PLA from SpoolmanDB (https://github.com/Donkie/SpoolmanDB). Product codes of Hyper PLA (RFID spool): model numbers at abt.com and memoryexpress.com; Hyper ABS codes from the Open Filament Database.",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "Hyper PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Hyper PLA",
+    "colors": [
+     [
+      "3301010406",
+      "Black",
+      "#282c2c"
+     ],
+     [
+      "3301010405",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "3301010466",
+      "Grey",
+      "#7a7c7d"
+     ],
+     [
+      "3301010402",
+      "Red",
+      "#c32d30"
+     ],
+     [
+      "3301010404",
+      "Blue",
+      "#0081bf"
+     ],
+     [
+      "3301010468",
+      "Green",
+      "#40c04d"
+     ],
+     [
+      "3301010469",
+      "Yellow",
+      "#ffe044"
+     ],
+     [
+      "3301010467",
+      "Orange",
+      "#fd9639"
+     ],
+     [
+      "",
+      "Purple",
+      "#b0347f"
+     ],
+     [
+      "3301010465",
+      "Brown",
+      "#bc6c55"
+     ],
+     [
+      "",
+      "Gold",
+      "#dab255"
+     ],
+     [
+      "3301010464",
+      "Skin",
+      "#e1c09d"
+     ],
+     [
+      "3301010461",
+      "Viva Magenta",
+      "#f26d97"
+     ],
+     [
+      "",
+      "Peach Fuzz",
+      "#ffcbb7"
+     ],
+     [
+      "",
+      "Very Peri",
+      "#6768d2"
+     ],
+     [
+      "",
+      "Apricot",
+      "#edcdb1"
+     ],
+     [
+      "",
+      "Mountain Green",
+      "#76b16d"
+     ],
+     [
+      "",
+      "Orchid Pink",
+      "#f2bdcd"
+     ],
+     [
+      "",
+      "Violet Tulip",
+      "#7269f7"
+     ]
+    ]
+   },
+   {
+    "name": "CR-PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "CR-PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Ivory White",
+      "#e2dedb"
+     ],
+     [
+      "",
+      "Gray",
+      "#959fa1"
+     ],
+     [
+      "",
+      "Silver",
+      "#c9d0d4"
+     ],
+     [
+      "",
+      "Red",
+      "#d21b3c"
+     ],
+     [
+      "",
+      "Deep Red",
+      "#d33d3d"
+     ],
+     [
+      "",
+      "Blue",
+      "#40b6e4"
+     ],
+     [
+      "",
+      "Navy Blue",
+      "#005da4"
+     ],
+     [
+      "",
+      "Green",
+      "#5aeb90"
+     ],
+     [
+      "",
+      "Apple Green",
+      "#9aee6c"
+     ],
+     [
+      "",
+      "Jade Green",
+      "#98fbcb"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbe200"
+     ],
+     [
+      "",
+      "Violet",
+      "#a048f2"
+     ],
+     [
+      "",
+      "Deep Pink",
+      "#fd64b3"
+     ],
+     [
+      "",
+      "Beige",
+      "#efe8d8"
+     ],
+     [
+      "",
+      "Wood",
+      "#caac78"
+     ],
+     [
+      "",
+      "Fluorescent Green",
+      "#06b100"
+     ],
+     [
+      "",
+      "Fluorescent Orange",
+      "#ff5f2e"
+     ],
+     [
+      "",
+      "Fluorescent Pink",
+      "#f14147"
+     ],
+     [
+      "",
+      "Fluorescent Yellow",
+      "#e4ff33"
+     ]
+    ]
+   },
+   {
+    "name": "Ender-PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Ender-PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Red",
+      "#de3530"
+     ],
+     [
+      "",
+      "Blue",
+      "#2d8cd5"
+     ]
+    ]
+   },
+   {
+    "name": "Ender Fast PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "ENDER FAST PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#060707"
+     ],
+     [
+      "",
+      "White",
+      "#fafefe"
+     ],
+     [
+      "",
+      "Red",
+      "#a70018"
+     ]
+    ]
+   },
+   {
+    "name": "Silk PLA",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Creality Silk PLA",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#f6c500"
+     ],
+     [
+      "",
+      "Silver",
+      "#c9d0d4"
+     ],
+     [
+      "",
+      "Red Copper",
+      "#c06341"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Blue",
+      "#0378d0"
+     ],
+     [
+      "",
+      "Purple",
+      "#8846ae"
+     ]
+    ]
+   },
+   {
+    "name": "Stardust Hyper PLA",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Glitter.",
+    "orca": "Hyper Stardust",
+    "colors": [
+     [
+      "",
+      "Grey",
+      "#a0a2ac"
+     ],
+     [
+      "",
+      "Blue",
+      "#283883"
+     ],
+     [
+      "",
+      "Green",
+      "#2f6f7a"
+     ],
+     [
+      "",
+      "Purple",
+      "#4a3568"
+     ],
+     [
+      "",
+      "Pink",
+      "#da8879"
+     ],
+     [
+      "",
+      "Brown",
+      "#a9533f"
+     ],
+     [
+      "",
+      "Yellow",
+      "#d8c268"
+     ]
+    ]
+   },
+   {
+    "name": "Hyper Luminous PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Glows in the dark.",
+    "orca": "Hyper Luminous",
+    "colors": [
+     [
+      "",
+      "Green",
+      "#76b16d"
+     ],
+     [
+      "",
+      "Blue",
+      "#84bbde"
+     ],
+     [
+      "",
+      "Yellow",
+      "#efec8a"
+     ],
+     [
+      "",
+      "Pink",
+      "#e38090"
+     ]
+    ]
+   },
+   {
+    "name": "Soleyin Ultra PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Soleyin Ultra PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#343a3c"
+     ],
+     [
+      "",
+      "White",
+      "#e2e4e4"
+     ],
+     [
+      "",
+      "Gray",
+      "#afc2ca"
+     ],
+     [
+      "",
+      "Ocean Blue",
+      "#c6ebeb"
+     ],
+     [
+      "",
+      "Light Green",
+      "#afe1d7"
+     ],
+     [
+      "",
+      "Greenery",
+      "#b9b891"
+     ],
+     [
+      "",
+      "Pineapple Yellow",
+      "#e6dfa2"
+     ],
+     [
+      "",
+      "Rosehip",
+      "#ff7f37"
+     ],
+     [
+      "",
+      "Strawberry Milk",
+      "#fc574b"
+     ],
+     [
+      "",
+      "Almond Purple",
+      "#d1c9dc"
+     ],
+     [
+      "",
+      "Matte Black",
+      "#3b4143"
+     ],
+     [
+      "",
+      "Matte White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Matte Gray",
+      "#b8cad1"
+     ],
+     [
+      "",
+      "Matte Moonstone",
+      "#53dee6"
+     ],
+     [
+      "",
+      "Matte Fluonte",
+      "#98b2d9"
+     ],
+     [
+      "",
+      "Matte Rose Stone",
+      "#d1bae2"
+     ]
+    ]
+   },
+   {
+    "name": "Hyper PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Made for fast printing.",
+    "orca": "Hyper PETG",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#030304"
+     ],
+     [
+      "",
+      "White",
+      "#eae5e3"
+     ],
+     [
+      "",
+      "Grey",
+      "#c9c6be"
+     ],
+     [
+      "",
+      "Red",
+      "#e70a10"
+     ],
+     [
+      "",
+      "Blue",
+      "#09176e"
+     ],
+     [
+      "",
+      "Green",
+      "#52a66e"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fdeb64"
+     ],
+     [
+      "",
+      "Transparent",
+      "#dcd6d3",
+      0.4
+     ]
+    ]
+   },
+   {
+    "name": "CR-PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "CR-PETG",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#b5b5b5"
+     ],
+     [
+      "",
+      "Red",
+      "#e20303"
+     ],
+     [
+      "",
+      "Blue",
+      "#0000ff"
+     ],
+     [
+      "",
+      "Technology Blue",
+      "#09a4e5"
+     ],
+     [
+      "",
+      "Green",
+      "#00b55a"
+     ],
+     [
+      "",
+      "Army Green",
+      "#005900"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffff00"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff8000"
+     ],
+     [
+      "",
+      "Purple",
+      "#b705dc"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffa6d2"
+     ],
+     [
+      "",
+      "Magenta",
+      "#ff00ff"
+     ],
+     [
+      "",
+      "Brown",
+      "#6b3e26"
+     ],
+     [
+      "",
+      "Beige",
+      "#f5f5dc"
+     ],
+     [
+      "",
+      "Transparent",
+      "#d9dad1",
+      0.4
+     ],
+     [
+      "",
+      "Transparent Blue",
+      "#06038d",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Green",
+      "#4aae7c",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Burgundy Red",
+      "#800020",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Wine Red",
+      "#5c0a0a",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "Hyper ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "Hyper ABS",
+    "colors": [
+     [
+      "3301020042",
+      "Black",
+      "#080e11"
+     ],
+     [
+      "3301020040",
+      "White",
+      "#fdfefa"
+     ],
+     [
+      "3301020041",
+      "Grey",
+      "#afb6bf"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "CR-TPU",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Red",
+      "#df3303"
+     ],
+     [
+      "",
+      "Green",
+      "#41a840"
+     ]
+    ]
+   },
+   {
+    "name": "HP-TPU",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "",
+    "orca": "HP-TPU",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#dae0e6"
+     ],
+     [
+      "",
+      "Transparent",
+      "#d9dad1",
+      0.5
+     ]
+    ]
+   }
+  ]
+ },
+ "Snapmaker": {
+  "id": "SM",
+  "site": "https://us.snapmaker.com",
+  "source": "Names and hex: SpoolmanDB (https://github.com/Donkie/SpoolmanDB/blob/main/filaments/snapmaker.json). The few values Snapmaker's store shows in search results (PETG Red E60000, Glow Yellow F8FF80) are the same.",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA SnapSpeed",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Snapmaker PLA SnapSpeed",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#080a0d"
+     ],
+     [
+      "",
+      "Pearl White",
+      "#e2dedb"
+     ],
+     [
+      "",
+      "Cool White",
+      "#d9dfe5"
+     ],
+     [
+      "",
+      "Grey",
+      "#8c9099"
+     ],
+     [
+      "",
+      "Charcoal Gray",
+      "#485259"
+     ],
+     [
+      "",
+      "Blue Gray",
+      "#94b7c9"
+     ],
+     [
+      "",
+      "Red",
+      "#e72f1d"
+     ],
+     [
+      "",
+      "Burgundy Red",
+      "#911821"
+     ],
+     [
+      "",
+      "Blue",
+      "#003776"
+     ],
+     [
+      "",
+      "Azure Blue",
+      "#0066d9"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#5ebddb"
+     ],
+     [
+      "",
+      "Turquoise Blue",
+      "#53d6d0"
+     ],
+     [
+      "",
+      "Green",
+      "#2d9e59"
+     ],
+     [
+      "",
+      "Army Green",
+      "#31532e"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#afc33c"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#afd6c1"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f4c032"
+     ],
+     [
+      "",
+      "Bright Yellow",
+      "#f8f81c"
+     ],
+     [
+      "",
+      "Orange",
+      "#f97429"
+     ],
+     [
+      "",
+      "Purple",
+      "#6c5bb1"
+     ],
+     [
+      "",
+      "Plum Purple",
+      "#660066"
+     ],
+     [
+      "",
+      "Light Purple",
+      "#d3d0eb"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffc0cb"
+     ],
+     [
+      "",
+      "Magenta",
+      "#f24574"
+     ],
+     [
+      "",
+      "Brown",
+      "#6f4c2f"
+     ],
+     [
+      "",
+      "Cocoa Brown",
+      "#674b47"
+     ],
+     [
+      "",
+      "Caramel Brown",
+      "#cb8748"
+     ],
+     [
+      "",
+      "Warm Beige",
+      "#c19e86"
+     ],
+     [
+      "",
+      "Peach Beige",
+      "#eeddd2"
+     ],
+     [
+      "",
+      "Cream",
+      "#fff5e0"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Matte",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "Snapmaker PLA Matte",
+    "colors": [
+     [
+      "",
+      "Carbon Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Ivory White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Ash Grey",
+      "#485155"
+     ],
+     [
+      "",
+      "Engine Red",
+      "#de1619"
+     ],
+     [
+      "",
+      "Terracotta Red",
+      "#d84b2e"
+     ],
+     [
+      "",
+      "Watermelon Red",
+      "#fc6371"
+     ],
+     [
+      "",
+      "Marine Blue",
+      "#0078bf"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#56b7e6"
+     ],
+     [
+      "",
+      "Celestial Blue",
+      "#8bd5ee"
+     ],
+     [
+      "",
+      "Steel Blue",
+      "#2e4462"
+     ],
+     [
+      "",
+      "Periwinkle",
+      "#adb4e6"
+     ],
+     [
+      "",
+      "Pine Green",
+      "#519f61"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#68724d"
+     ],
+     [
+      "",
+      "Moss Mist",
+      "#bec9a5"
+     ],
+     [
+      "",
+      "Lime Green",
+      "#d4e458"
+     ],
+     [
+      "",
+      "Sunburst Yellow",
+      "#f0be02"
+     ],
+     [
+      "",
+      "Butter Cream",
+      "#fee5a5"
+     ],
+     [
+      "",
+      "Lava Orange",
+      "#f78e0e"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#ae96d4"
+     ],
+     [
+      "",
+      "Violet Purple",
+      "#6600cc"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#f3d6e5"
+     ],
+     [
+      "",
+      "Latte Brown",
+      "#d3b7a7"
+     ],
+     [
+      "",
+      "Mocha Brown",
+      "#775c50"
+     ]
+    ]
+   },
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Snapmaker PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Silk",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Snapmaker PLA Silk",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#f6ce1b"
+     ],
+     [
+      "",
+      "Silver",
+      "#bcc2c8"
+     ],
+     [
+      "",
+      "Copper",
+      "#af6b4c"
+     ],
+     [
+      "",
+      "Champagne",
+      "#f3cfb2"
+     ],
+     [
+      "",
+      "Ink Black",
+      "#363538"
+     ],
+     [
+      "",
+      "Pearl White",
+      "#dfe4e4"
+     ],
+     [
+      "",
+      "Garnet Red",
+      "#c1443f"
+     ],
+     [
+      "",
+      "Bright Orange",
+      "#eb6232"
+     ],
+     [
+      "",
+      "Sapphire Blue",
+      "#768ec7"
+     ],
+     [
+      "",
+      "Aqua Blue",
+      "#4cc1cb"
+     ],
+     [
+      "",
+      "Emerald Green",
+      "#55b687"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#7f865b"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#a8ff54"
+     ],
+     [
+      "",
+      "Pearl Pink",
+      "#efc2ca"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Translucent",
+    "family": "PLA",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Translucent Light Gray",
+      "#b1aca6",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Dark Red",
+      "#990002",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Blue",
+      "#46bae0",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Cyan",
+      "#7febe2",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Green",
+      "#008729",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Yellow",
+      "#fff200",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Amber",
+      "#c08559",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Magenta",
+      "#dc0080",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Pink",
+      "#eebcc8",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Light Purple",
+      "#a7a8d9",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PLA Glow-in-the-dark",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Glows in the dark.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Green",
+      "#a1ffac"
+     ],
+     [
+      "",
+      "Blue",
+      "#7ac0e9"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f8ff80"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff9d5b"
+     ],
+     [
+      "",
+      "Pink",
+      "#f17b8f"
+     ]
+    ]
+   },
+   {
+    "name": "PETG HF",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Generic PETG HF @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#16171b"
+     ],
+     [
+      "",
+      "White",
+      "#f4f9ff"
+     ],
+     [
+      "",
+      "Light Gray",
+      "#acb8c5"
+     ],
+     [
+      "",
+      "Silver Gray",
+      "#7c818e"
+     ],
+     [
+      "",
+      "Red",
+      "#ff1523"
+     ],
+     [
+      "",
+      "Maroon",
+      "#7e2d40"
+     ],
+     [
+      "",
+      "Orange",
+      "#fb7e1b"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbe95c"
+     ],
+     [
+      "",
+      "Cobalt Blue",
+      "#0049b8"
+     ],
+     [
+      "",
+      "Cornflower Blue",
+      "#4895f9"
+     ],
+     [
+      "",
+      "Ink Blue",
+      "#1a4e8a"
+     ],
+     [
+      "",
+      "Ocean Blue",
+      "#4ec3e0"
+     ],
+     [
+      "",
+      "Ice Blue",
+      "#b1e4e3"
+     ],
+     [
+      "",
+      "Aquamarine",
+      "#53eeca"
+     ],
+     [
+      "",
+      "Green",
+      "#38b837"
+     ],
+     [
+      "",
+      "Dark Green",
+      "#223622"
+     ],
+     [
+      "",
+      "Avocado Green",
+      "#436e42"
+     ],
+     [
+      "",
+      "Apple Green",
+      "#9df48f"
+     ],
+     [
+      "",
+      "Saga Green",
+      "#a3b2a4"
+     ],
+     [
+      "",
+      "Violet",
+      "#493ab2"
+     ],
+     [
+      "",
+      "Iris Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Deep Purple",
+      "#473378"
+     ],
+     [
+      "",
+      "Light Pink",
+      "#f5bee9"
+     ],
+     [
+      "",
+      "Cocoa Brown",
+      "#6b504c"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "",
+    "orca": "Snapmaker PETG",
+    "colors": [
+     [
+      "",
+      "Red",
+      "#e60000"
+     ],
+     [
+      "",
+      "Blue",
+      "#0066ff"
+     ]
+    ]
+   },
+   {
+    "name": "PETG Translucent",
+    "family": "PETG",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "Generic PETG @System",
+    "colors": [
+     [
+      "",
+      "Translucent White",
+      "#ebebeb",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Gray",
+      "#7f8896",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Blue",
+      "#338cc4",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Teal",
+      "#3dd1ce",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Green",
+      "#537a37",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Orange",
+      "#fb8d02",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Brown",
+      "#92713f",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Pink",
+      "#e68fbd",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Purple",
+      "#d480ef",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "Snapmaker ABS",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Dark Gray",
+      "#54585a"
+     ],
+     [
+      "",
+      "Red",
+      "#de4343"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff6a13"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffb81c"
+     ],
+     [
+      "",
+      "Green",
+      "#3a913f"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#5bc2e7"
+     ],
+     [
+      "",
+      "Navy Blue",
+      "#002677"
+     ],
+     [
+      "",
+      "Purple",
+      "#6e3fa3"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Snapmaker ASA",
+    "colors": [
+     [
+      "",
+      "Carbon Black",
+      "#161618"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Dark Gray",
+      "#53565a"
+     ],
+     [
+      "",
+      "Red",
+      "#af231c"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffe800"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 90A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Softer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#16161a"
+     ],
+     [
+      "",
+      "Gray",
+      "#b2b4b2"
+     ],
+     [
+      "",
+      "White",
+      "#f8f8f5"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A HF",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Snapmaker TPU 95A",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Silver Gray",
+      "#9e9e9e"
+     ],
+     [
+      "",
+      "Dark Gray",
+      "#595e69"
+     ],
+     [
+      "",
+      "Red",
+      "#ee2a20"
+     ],
+     [
+      "",
+      "Bright Blue",
+      "#0683ef"
+     ],
+     [
+      "",
+      "Green",
+      "#33a15a"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffc72c"
+     ],
+     [
+      "",
+      "Brown",
+      "#865b41"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Snapmaker TPU 95A",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ]
+    ]
+   }
+  ]
+ },
+ "Anycubic": {
+  "id": "AC",
+  "site": "https://store.anycubic.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/anycubic.json); PLA+ first eleven colors from SpoolmanDB (https://github.com/Donkie/SpoolmanDB), same values as the color table on Anycubic's US product page.",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA Basic",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Anycubic PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212721"
+     ],
+     [
+      "",
+      "White",
+      "#eff0f1"
+     ],
+     [
+      "",
+      "Texture Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Silver",
+      "#8a8d8f"
+     ],
+     [
+      "",
+      "Bright Red",
+      "#c8102e"
+     ],
+     [
+      "",
+      "Blue",
+      "#003594"
+     ],
+     [
+      "",
+      "Cyan",
+      "#23a3c7"
+     ],
+     [
+      "",
+      "Classic Green",
+      "#009639"
+     ],
+     [
+      "",
+      "Green Flash",
+      "#75cb5d"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f3e500"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7f32"
+     ],
+     [
+      "",
+      "Purple",
+      "#6a6dcd"
+     ],
+     [
+      "",
+      "Magenta",
+      "#cf4f80"
+     ],
+     [
+      "",
+      "Pink",
+      "#ff8da1"
+     ],
+     [
+      "",
+      "Beige",
+      "#d4b996"
+     ],
+     [
+      "",
+      "Brown",
+      "#927968"
+     ],
+     [
+      "",
+      "Dark Brown",
+      "#975e3e"
+     ],
+     [
+      "",
+      "Bronze",
+      "#7c4d3a"
+     ],
+     [
+      "",
+      "Clear",
+      "#ffffff",
+      0.4
+     ]
+    ]
+   },
+   {
+    "name": "PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Anycubic PLA+",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212721"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#f1f0ed"
+     ],
+     [
+      "",
+      "Silver",
+      "#8a8d8f"
+     ],
+     [
+      "",
+      "Red",
+      "#e10600"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7338"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fddb27"
+     ],
+     [
+      "",
+      "Green",
+      "#2dc84d"
+     ],
+     [
+      "",
+      "Blue",
+      "#0762c8"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#74d1ea"
+     ],
+     [
+      "",
+      "Purple",
+      "#695fa2"
+     ],
+     [
+      "",
+      "Beige",
+      "#d4b996"
+     ],
+     [
+      "",
+      "Brown",
+      "#927968"
+     ],
+     [
+      "",
+      "Texture Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Peach Pink",
+      "#ffc196"
+     ],
+     [
+      "",
+      "Spring Leaf",
+      "#89a84f"
+     ],
+     [
+      "",
+      "Tropical Turquoise",
+      "#009cbd"
+     ],
+     [
+      "",
+      "Interstellar Violet",
+      "#5b618f"
+     ]
+    ]
+   },
+   {
+    "name": "High Speed PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Anycubic PLA High Speed",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212721"
+     ],
+     [
+      "",
+      "White",
+      "#f1f0ed"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#e10600"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7338"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fddb27"
+     ],
+     [
+      "",
+      "Green",
+      "#3db24e"
+     ],
+     [
+      "",
+      "Blue",
+      "#3e55ab"
+     ],
+     [
+      "",
+      "Purple",
+      "#695fa2"
+     ],
+     [
+      "",
+      "Pink",
+      "#f88192"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Matte",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "Anycubic PLA Matte",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#484a49"
+     ],
+     [
+      "",
+      "White",
+      "#f1f0ed"
+     ],
+     [
+      "",
+      "Bone White",
+      "#efede3"
+     ],
+     [
+      "",
+      "Grey",
+      "#8e939b"
+     ],
+     [
+      "",
+      "Nardo Grey",
+      "#898b8e"
+     ],
+     [
+      "",
+      "Red",
+      "#ff0000"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff9351"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffe17f"
+     ],
+     [
+      "",
+      "Blue",
+      "#1366a0"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#375172"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#7eccee"
+     ],
+     [
+      "",
+      "Ice Blue",
+      "#8ad8ed"
+     ],
+     [
+      "",
+      "Green",
+      "#71c973"
+     ],
+     [
+      "",
+      "Apple Green",
+      "#b9e972"
+     ],
+     [
+      "",
+      "Dark Green",
+      "#68724d"
+     ],
+     [
+      "",
+      "Purple",
+      "#ae96d4"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#f4c1e1"
+     ],
+     [
+      "",
+      "Chocolate Brown",
+      "#746759"
+     ],
+     [
+      "",
+      "Dark Brown",
+      "#a38e80"
+     ],
+     [
+      "",
+      "Latte Brown",
+      "#e2c6a5"
+     ],
+     [
+      "",
+      "Caramel",
+      "#c4a981"
+     ],
+     [
+      "",
+      "Desert Tan",
+      "#dccaa9"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Silk",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Anycubic PLA Silk",
+    "colors": [
+     [
+      "",
+      "Shiny Gold",
+      "#f2a900"
+     ],
+     [
+      "",
+      "Light Gold",
+      "#d19000"
+     ],
+     [
+      "",
+      "Silver",
+      "#8d9093"
+     ],
+     [
+      "",
+      "Copper",
+      "#af5c37"
+     ],
+     [
+      "",
+      "White",
+      "#e9e9e7"
+     ],
+     [
+      "",
+      "Christmas Red",
+      "#d22630"
+     ],
+     [
+      "",
+      "Christmas Green",
+      "#008755"
+     ],
+     [
+      "",
+      "Green",
+      "#52d2bc"
+     ],
+     [
+      "",
+      "Blue",
+      "#0067b9"
+     ],
+     [
+      "",
+      "Purple",
+      "#8b84d7"
+     ],
+     [
+      "",
+      "Pink",
+      "#fcafc0"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Metal",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Metal look.",
+    "orca": "Anycubic PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#43403d"
+     ],
+     [
+      "",
+      "Blue",
+      "#3177a3"
+     ],
+     [
+      "",
+      "Copper",
+      "#956c58"
+     ],
+     [
+      "",
+      "Champagne",
+      "#b59c7d"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Galaxy",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Glitter.",
+    "orca": "Anycubic PLA",
+    "colors": [
+     [
+      "",
+      "Blue",
+      "#1f2a44"
+     ],
+     [
+      "",
+      "Purple",
+      "#491d70"
+     ],
+     [
+      "",
+      "Green",
+      "#4e5b31"
+     ],
+     [
+      "",
+      "Brown",
+      "#5e4241"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Anycubic PETG",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212721"
+     ],
+     [
+      "",
+      "White",
+      "#eff0f1"
+     ],
+     [
+      "",
+      "Grey",
+      "#97999b"
+     ],
+     [
+      "",
+      "Dark Grey",
+      "#7e868a"
+     ],
+     [
+      "",
+      "Texture Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Texture Silver",
+      "#8a8d8f"
+     ],
+     [
+      "",
+      "Red",
+      "#c8102e"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7f32"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f3e500"
+     ],
+     [
+      "",
+      "Blue",
+      "#003594"
+     ],
+     [
+      "",
+      "Lake Blue",
+      "#0084d4"
+     ],
+     [
+      "",
+      "Green",
+      "#009639"
+     ],
+     [
+      "",
+      "Lime Green",
+      "#78d64b"
+     ],
+     [
+      "",
+      "Forest Green",
+      "#43523b"
+     ],
+     [
+      "",
+      "Purple",
+      "#6a6dcd"
+     ],
+     [
+      "",
+      "Pink",
+      "#fb637e"
+     ],
+     [
+      "",
+      "Brown",
+      "#927968"
+     ],
+     [
+      "",
+      "Peanut Brown",
+      "#a9754f"
+     ],
+     [
+      "",
+      "Beige",
+      "#d4b996"
+     ],
+     [
+      "",
+      "Cream",
+      "#f9dfb9"
+     ],
+     [
+      "",
+      "Clear",
+      "#ffffff",
+      0.4
+     ]
+    ]
+   },
+   {
+    "name": "PETG Translucent",
+    "family": "PETG",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "Anycubic PETG",
+    "colors": [
+     [
+      "",
+      "Clear",
+      "#ffffff",
+      0.4
+     ],
+     [
+      "",
+      "Grey",
+      "#6a6c6e",
+      0.6
+     ],
+     [
+      "",
+      "Blue",
+      "#69b3e7",
+      0.6
+     ],
+     [
+      "",
+      "Green",
+      "#7ce0d3",
+      0.6
+     ],
+     [
+      "",
+      "Olive",
+      "#78874d",
+      0.6
+     ],
+     [
+      "",
+      "Orange",
+      "#ff8f1c",
+      0.6
+     ],
+     [
+      "",
+      "Brown",
+      "#cda077",
+      0.6
+     ],
+     [
+      "",
+      "Pink",
+      "#f8c1b8",
+      0.6
+     ],
+     [
+      "",
+      "Purple",
+      "#d7a9e3",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "Anycubic ABS",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212721"
+     ],
+     [
+      "",
+      "White",
+      "#f1f0ed"
+     ],
+     [
+      "",
+      "Grey",
+      "#a7a8aa"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Anycubic ASA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212721"
+     ],
+     [
+      "",
+      "White",
+      "#f1f0ed"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#ba0c2f"
+     ],
+     [
+      "",
+      "Blue",
+      "#0047bb"
+     ],
+     [
+      "",
+      "Army Green",
+      "#4e5e28"
+     ]
+    ]
+   },
+   {
+    "name": "TPU",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "",
+    "orca": "Anycubic TPU",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212721"
+     ],
+     [
+      "",
+      "Grey",
+      "#63666a"
+     ],
+     [
+      "",
+      "Milky White",
+      "#e9e9e7"
+     ],
+     [
+      "",
+      "Red",
+      "#d22630"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff6a13"
+     ],
+     [
+      "",
+      "Blue",
+      "#005eb8"
+     ],
+     [
+      "",
+      "Green",
+      "#79c000"
+     ],
+     [
+      "",
+      "Purple",
+      "#a438a8"
+     ],
+     [
+      "",
+      "Clear",
+      "#ffffff",
+      0.5
+     ]
+    ]
+   }
+  ]
+ },
+ "Elegoo": {
+  "id": "EL",
+  "site": "https://us.elegoo.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/elegoo.json); PLA Translucent and part of PLA Silk from SpoolmanDB (https://github.com/Donkie/SpoolmanDB).",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Elegoo PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#7e7e7e"
+     ],
+     [
+      "",
+      "Silver",
+      "#949597"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Burgundy Red",
+      "#98282f"
+     ],
+     [
+      "",
+      "Orange",
+      "#fd7c18"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbec07"
+     ],
+     [
+      "",
+      "Sunflower Yellow",
+      "#fbb404"
+     ],
+     [
+      "",
+      "Blue",
+      "#0e21ae"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Cobalt Blue",
+      "#1341d2"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#0099e6"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#32d0ec"
+     ],
+     [
+      "",
+      "Cyan",
+      "#3aa2ff"
+     ],
+     [
+      "",
+      "Misty Blue",
+      "#4a7baf"
+     ],
+     [
+      "",
+      "Green",
+      "#96eea3"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#08e327"
+     ],
+     [
+      "",
+      "Apple Green",
+      "#c2de31"
+     ],
+     [
+      "",
+      "Sea Green",
+      "#08b690"
+     ],
+     [
+      "",
+      "Turquoise Green",
+      "#23c5c5"
+     ],
+     [
+      "",
+      "Purple",
+      "#603ba0"
+     ],
+     [
+      "",
+      "Pink",
+      "#f9b0bd"
+     ],
+     [
+      "",
+      "Hot Pink",
+      "#ff5d8e"
+     ],
+     [
+      "",
+      "Beige",
+      "#f4e0b8"
+     ],
+     [
+      "",
+      "Brown",
+      "#9e6a4b"
+     ],
+     [
+      "",
+      "Cocoa Brown",
+      "#665345"
+     ],
+     [
+      "",
+      "Wood Color",
+      "#b19870"
+     ],
+     [
+      "",
+      "Clear",
+      "#e4e7e5",
+      0.4
+     ],
+     [
+      "",
+      "Translucent",
+      "#f5f5f5",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Elegoo PLA+ @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#7e7e7e"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Orange",
+      "#fd7c18"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbec07"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#32d0ec"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#08e327"
+     ],
+     [
+      "",
+      "Sea Green",
+      "#08b690"
+     ],
+     [
+      "",
+      "Purple",
+      "#603ba0"
+     ],
+     [
+      "",
+      "Pink",
+      "#f9b0bd"
+     ],
+     [
+      "",
+      "Beige",
+      "#f4e0b8"
+     ],
+     [
+      "",
+      "Brown",
+      "#9e6a4b"
+     ],
+     [
+      "",
+      "Wood Color",
+      "#b19870"
+     ],
+     [
+      "",
+      "Translucent",
+      "#f5f5f5",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "Rapid PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Elegoo Rapid PLA+ @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Silver",
+      "#9f9f9f"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Orange",
+      "#fd7c18"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbec07"
+     ],
+     [
+      "",
+      "Green",
+      "#08e327"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Brown",
+      "#9e6a4b"
+     ],
+     [
+      "",
+      "Beige",
+      "#f4e0b8"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Matte",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "Elegoo PLA Matte @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#090909"
+     ],
+     [
+      "",
+      "White",
+      "#f6f6f6"
+     ],
+     [
+      "",
+      "Slate Grey",
+      "#969799"
+     ],
+     [
+      "",
+      "Ruby Red",
+      "#bb2c2e"
+     ],
+     [
+      "",
+      "Navy Blue",
+      "#2d3f6f"
+     ],
+     [
+      "",
+      "Ice Blue",
+      "#b3f3fd"
+     ],
+     [
+      "",
+      "Teal Green",
+      "#74cdc7"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#dbebba"
+     ],
+     [
+      "",
+      "Sunshine Yellow",
+      "#f7d863"
+     ],
+     [
+      "",
+      "Orange",
+      "#f8c49c"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#9d85d1"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#f9c2d5"
+     ],
+     [
+      "",
+      "Beige",
+      "#f4e0b8"
+     ],
+     [
+      "",
+      "Brown",
+      "#d1bdb0"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Silk",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Elegoo PLA Silk @System",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#ffd10e"
+     ],
+     [
+      "",
+      "Silver",
+      "#dbdde2"
+     ],
+     [
+      "",
+      "Bronze",
+      "#965c39"
+     ],
+     [
+      "",
+      "Copper",
+      "#b2744f"
+     ],
+     [
+      "",
+      "Red Copper",
+      "#e74804"
+     ],
+     [
+      "",
+      "Black",
+      "#4b4b4c"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "True Red",
+      "#c31c31"
+     ],
+     [
+      "",
+      "Red",
+      "#ed646b"
+     ],
+     [
+      "",
+      "Coral Pink",
+      "#f4717d"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#62a0ea"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#53d8d4"
+     ],
+     [
+      "",
+      "Holly Green",
+      "#408e67"
+     ]
+    ]
+   },
+   {
+    "name": "PLA PRO",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Elegoo PLA PRO @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Silver",
+      "#9f9f9f"
+     ],
+     [
+      "",
+      "Burgundy Red",
+      "#9c2129"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbec07"
+     ],
+     [
+      "",
+      "Green",
+      "#08e327"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#339bf7"
+     ],
+     [
+      "",
+      "Purple",
+      "#603ba0"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Sparkle",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Glitter.",
+    "orca": "Elegoo PLA Sparkle @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#161616"
+     ],
+     [
+      "",
+      "Dark Grey",
+      "#45474b"
+     ],
+     [
+      "",
+      "Purplish Grey",
+      "#1a132a"
+     ],
+     [
+      "",
+      "Gold",
+      "#efbc18"
+     ],
+     [
+      "",
+      "Red",
+      "#601815"
+     ],
+     [
+      "",
+      "Green",
+      "#113a2c"
+     ],
+     [
+      "",
+      "Turquoise",
+      "#097a7c"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Galaxy",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Glitter.",
+    "orca": "Elegoo PLA Galaxy @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#0d162c"
+     ],
+     [
+      "",
+      "Peacock Blue",
+      "#1c506d"
+     ],
+     [
+      "",
+      "Purple",
+      "#34276e"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Translucent",
+    "family": "PLA",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "Elegoo PLA Translucent2 @System",
+    "colors": [
+     [
+      "",
+      "Crystal White",
+      "#fdfcf1",
+      0.6
+     ],
+     [
+      "",
+      "Light Grey",
+      "#898d8d",
+      0.6
+     ],
+     [
+      "",
+      "Red",
+      "#c5003e",
+      0.6
+     ],
+     [
+      "",
+      "Rose Red",
+      "#da1984",
+      0.6
+     ],
+     [
+      "",
+      "Pink",
+      "#f67599",
+      0.6
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffd100",
+      0.6
+     ],
+     [
+      "",
+      "Light Blue",
+      "#5bc2e7",
+      0.6
+     ],
+     [
+      "",
+      "Green",
+      "#008755",
+      0.6
+     ],
+     [
+      "",
+      "Light Purple",
+      "#8b84d7",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "Rapid PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Elegoo Rapid PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#7e7e7e"
+     ],
+     [
+      "",
+      "Silver",
+      "#9f9f9f"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Orange",
+      "#fd7c18"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbec07"
+     ],
+     [
+      "",
+      "Green",
+      "#00b35f"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Brown",
+      "#9e6a4b"
+     ],
+     [
+      "",
+      "Beige",
+      "#f4e0b8"
+     ],
+     [
+      "",
+      "Transparent",
+      "#f3f3f3",
+      0.4
+     ]
+    ]
+   },
+   {
+    "name": "PETG PRO",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "",
+    "orca": "Elegoo PETG PRO @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Silver",
+      "#9f9f9f"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Burgundy Red",
+      "#9c2129"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbec07"
+     ],
+     [
+      "",
+      "Green",
+      "#00b35f"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#25460f"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#339bf7"
+     ],
+     [
+      "",
+      "Purple",
+      "#603ba0"
+     ],
+     [
+      "",
+      "Pink",
+      "#f67599"
+     ]
+    ]
+   },
+   {
+    "name": "PETG HF",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Made for fast printing.",
+    "orca": "Elegoo PETG HF @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#7e7e7e"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Orange",
+      "#fd7c18"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbec07"
+     ],
+     [
+      "",
+      "Green",
+      "#00b35f"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Brown",
+      "#9e6a4b"
+     ],
+     [
+      "",
+      "Beige",
+      "#f4e0b8"
+     ],
+     [
+      "",
+      "Transparent",
+      "#f3f3f3",
+      0.4
+     ]
+    ]
+   },
+   {
+    "name": "PETG Translucent",
+    "family": "PETG",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "Elegoo PETG Translucent @System",
+    "colors": [
+     [
+      "",
+      "Translucent Blue",
+      "#1c94e3",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Green",
+      "#00b5b8",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Purple",
+      "#e142ea",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "Elegoo ABS @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Orange",
+      "#fd7c18"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Elegoo ASA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Green",
+      "#08e327"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Elegoo TPU 95A @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#8f949b"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ],
+     [
+      "",
+      "Blue",
+      "#2240af"
+     ],
+     [
+      "",
+      "Green",
+      "#08e327"
+     ],
+     [
+      "",
+      "Translucent",
+      "#f5f5f5",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "Rapid TPU 95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer. Made for fast printing.",
+    "orca": "Elegoo Rapid TPU 95A @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Red",
+      "#ea140e"
+     ]
+    ]
+   }
+  ]
+ },
+ "Overture": {
+  "id": "OV",
+  "site": "https://overture3d.com",
+  "source": "Names and hex: Overture's own \"Filament Hex Code List\", https://cdn.shopify.com/s/files/1/0207/3624/5824/files/Overture_Hex_Code_List.pdf (PETG Transparent, which the list shows without a hex, from SpoolmanDB). \"Matte\", \"Silk\", \"Easy\" and \"Air\" that repeat the line name are left off the color name. The list has no product codes.",
+  "license": "Maker's published values; no license stated. One value from SpoolmanDB: MIT.",
+  "lines": [
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Overture PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#fffefa"
+     ],
+     [
+      "",
+      "Cold White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#63646b"
+     ],
+     [
+      "",
+      "Cement Gray",
+      "#697272"
+     ],
+     [
+      "",
+      "Light Grey",
+      "#c7d4d6"
+     ],
+     [
+      "",
+      "Metallic Gray",
+      "#8b98ac"
+     ],
+     [
+      "",
+      "Royal Silver",
+      "#c6cdd2"
+     ],
+     [
+      "",
+      "Red",
+      "#e9301e"
+     ],
+     [
+      "",
+      "Fresh Red",
+      "#e31a1f"
+     ],
+     [
+      "",
+      "Wine",
+      "#be133b"
+     ],
+     [
+      "",
+      "Blue",
+      "#033877"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#3abbde"
+     ],
+     [
+      "",
+      "Morning Blue",
+      "#8feeff"
+     ],
+     [
+      "",
+      "Gray Blue",
+      "#81bac1"
+     ],
+     [
+      "",
+      "Jeans Blue",
+      "#43729b"
+     ],
+     [
+      "",
+      "Green",
+      "#00c26b"
+     ],
+     [
+      "",
+      "Light Green",
+      "#8fffa2"
+     ],
+     [
+      "",
+      "Olive green",
+      "#97a014"
+     ],
+     [
+      "",
+      "Yellow",
+      "#e6b535"
+     ],
+     [
+      "",
+      "Lemon Yellow",
+      "#ffed29"
+     ],
+     [
+      "",
+      "Light Yellow",
+      "#efff8a"
+     ],
+     [
+      "",
+      "Highlight Yellow",
+      "#e4ff33"
+     ],
+     [
+      "",
+      "Royal Gold",
+      "#ffcb47"
+     ],
+     [
+      "",
+      "Royal Copper",
+      "#a47456"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff8e24"
+     ],
+     [
+      "",
+      "Purple",
+      "#6f4ab2"
+     ],
+     [
+      "",
+      "Pink",
+      "#f09bb5"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#ffd1d1"
+     ],
+     [
+      "",
+      "Jeans Red",
+      "#ff706b"
+     ],
+     [
+      "",
+      "Brown",
+      "#d7a86a"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#57361c"
+     ],
+     [
+      "",
+      "Sparkle Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Sparkle Purple",
+      "#7701b2"
+     ],
+     [
+      "",
+      "Glow In Dark (Green)",
+      "#ebf1e0"
+     ]
+    ]
+   },
+   {
+    "name": "Matte PLA",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "Overture Matte PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#1d1e1e"
+     ],
+     [
+      "",
+      "White",
+      "#e6dede"
+     ],
+     [
+      "",
+      "Carbon Fiber Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Light Grey",
+      "#bac4c4"
+     ],
+     [
+      "",
+      "Repose Gray",
+      "#b1a498"
+     ],
+     [
+      "",
+      "Slate Gray",
+      "#4f6b86"
+     ],
+     [
+      "",
+      "Red",
+      "#eb3b41"
+     ],
+     [
+      "",
+      "Brick Red",
+      "#d22d2f"
+     ],
+     [
+      "",
+      "Jeans Red",
+      "#f76e6e"
+     ],
+     [
+      "",
+      "Blue",
+      "#005da4"
+     ],
+     [
+      "",
+      "Navy Blue",
+      "#072e4e"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#99fffa"
+     ],
+     [
+      "",
+      "Jeans Blue",
+      "#6787ad"
+     ],
+     [
+      "",
+      "Green",
+      "#519f62"
+     ],
+     [
+      "",
+      "Army Green",
+      "#6e8451"
+     ],
+     [
+      "",
+      "Gray Green",
+      "#666f60"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#a88704"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#ceff5c"
+     ],
+     [
+      "",
+      "Bamboo Green",
+      "#a1d66b"
+     ],
+     [
+      "",
+      "Pale Green",
+      "#becba8"
+     ],
+     [
+      "",
+      "Light Green",
+      "#afdeb9"
+     ],
+     [
+      "",
+      "Light Teal",
+      "#c7ffe3"
+     ],
+     [
+      "",
+      "Turquoise",
+      "#60f0e7"
+     ],
+     [
+      "",
+      "Yellow",
+      "#efdc4c"
+     ],
+     [
+      "",
+      "Butter Yellow",
+      "#fcfaa6"
+     ],
+     [
+      "",
+      "Orange",
+      "#f3c102"
+     ],
+     [
+      "",
+      "Dark Orange",
+      "#dc4116"
+     ],
+     [
+      "",
+      "Light Orange",
+      "#f2b87b"
+     ],
+     [
+      "",
+      "Purple",
+      "#8c69b5"
+     ],
+     [
+      "",
+      "Lavender",
+      "#7e5777"
+     ],
+     [
+      "",
+      "Lilac",
+      "#ecd1ff"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffe0e1"
+     ],
+     [
+      "",
+      "Light Pink",
+      "#f7e6de"
+     ],
+     [
+      "",
+      "Baby Pink",
+      "#ffe0e0"
+     ],
+     [
+      "",
+      "Skin",
+      "#f0ddc2"
+     ],
+     [
+      "",
+      "Beige",
+      "#e7efd7"
+     ],
+     [
+      "",
+      "Wood",
+      "#caac78"
+     ],
+     [
+      "",
+      "Light Brown",
+      "#edd5a6"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#503529"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Professional",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Overture PLA Pro @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#0d110e"
+     ],
+     [
+      "",
+      "White",
+      "#e8e4df"
+     ],
+     [
+      "",
+      "Light Gray",
+      "#74777d"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#969ba2"
+     ],
+     [
+      "",
+      "Silver Metal",
+      "#c9d0d4"
+     ],
+     [
+      "",
+      "Moonlight Silver",
+      "#d5dcdd"
+     ],
+     [
+      "",
+      "Red",
+      "#ff0505"
+     ],
+     [
+      "",
+      "Fresh Red",
+      "#f00000"
+     ],
+     [
+      "",
+      "Wine",
+      "#800020"
+     ],
+     [
+      "",
+      "Jeans Red",
+      "#ce4f4e"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#003b80"
+     ],
+     [
+      "",
+      "Digital Blue",
+      "#0099e6"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#99f1ff"
+     ],
+     [
+      "",
+      "Morning Blue",
+      "#75afcd"
+     ],
+     [
+      "",
+      "Jeans Blue",
+      "#73a1ba"
+     ],
+     [
+      "",
+      "Gray Blue",
+      "#8fbbc1"
+     ],
+     [
+      "",
+      "Green",
+      "#0ccf81"
+     ],
+     [
+      "",
+      "Light Green",
+      "#bcd69b"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#b0be50"
+     ],
+     [
+      "",
+      "Army Green",
+      "#8a8850"
+     ],
+     [
+      "",
+      "Yellow",
+      "#eeea44"
+     ],
+     [
+      "",
+      "Light Yellow",
+      "#f4d563"
+     ],
+     [
+      "",
+      "Highlight Yellow",
+      "#ebff57"
+     ],
+     [
+      "",
+      "Royal Gold",
+      "#e3b145"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff852e"
+     ],
+     [
+      "",
+      "Purple",
+      "#7659b5"
+     ],
+     [
+      "",
+      "Pink",
+      "#f092b3"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#fec2c2"
+     ],
+     [
+      "",
+      "Champagne",
+      "#f4f4ea"
+     ],
+     [
+      "",
+      "Brown",
+      "#ab713e"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#50311e"
+     ],
+     [
+      "",
+      "Bronze",
+      "#704515"
+     ],
+     [
+      "",
+      "Copper",
+      "#bb8330"
+     ]
+    ]
+   },
+   {
+    "name": "Super PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Overture Super PLA+ @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Light Gray",
+      "#bac8c9"
+     ],
+     [
+      "",
+      "Red",
+      "#e60000"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#183681"
+     ],
+     [
+      "",
+      "Green",
+      "#00d17a"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffd342"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7a33"
+     ],
+     [
+      "",
+      "Purple",
+      "#8761c1"
+     ],
+     [
+      "",
+      "Pink",
+      "#ff5786"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#ffcccd"
+     ],
+     [
+      "",
+      "Light Brown",
+      "#b8af99"
+     ]
+    ]
+   },
+   {
+    "name": "Easy PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Overture Easy PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Rock White",
+      "#edf0f2"
+     ],
+     [
+      "",
+      "Space Gray",
+      "#b2b8b8"
+     ],
+     [
+      "",
+      "Cement Grey",
+      "#697272"
+     ],
+     [
+      "",
+      "Red",
+      "#ff2c29"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff5f2e"
+     ],
+     [
+      "",
+      "Pumpkin Orange",
+      "#ff8d5c"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fcff66"
+     ],
+     [
+      "",
+      "Yolk Yellow",
+      "#ffe357"
+     ],
+     [
+      "",
+      "Green",
+      "#4dff64"
+     ],
+     [
+      "",
+      "Pine Green",
+      "#00a5a8"
+     ],
+     [
+      "",
+      "Digital Blue",
+      "#0696ef"
+     ],
+     [
+      "",
+      "Cobalt Blue",
+      "#274da0"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#3bc9ed"
+     ],
+     [
+      "",
+      "Purple",
+      "#7b49a2"
+     ],
+     [
+      "",
+      "Magenta",
+      "#fd3db5"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffc0cb"
+     ],
+     [
+      "",
+      "Beige",
+      "#f7f6ed"
+     ],
+     [
+      "",
+      "Caramel",
+      "#a88d5d"
+     ],
+     [
+      "",
+      "Shimmer Bronze",
+      "#81ba6d"
+     ],
+     [
+      "",
+      "Shimmer Silver Green",
+      "#9ecb86"
+     ],
+     [
+      "",
+      "Shimmer Dark Green",
+      "#008059"
+     ],
+     [
+      "",
+      "Shimmer Purple",
+      "#906482"
+     ],
+     [
+      "",
+      "Glow Red",
+      "#ff7d7a"
+     ],
+     [
+      "",
+      "Glow Orange",
+      "#ff9c66"
+     ],
+     [
+      "",
+      "Glow Yellow",
+      "#ebff6b"
+     ],
+     [
+      "",
+      "Glow Blue",
+      "#5eb7d4"
+     ]
+    ]
+   },
+   {
+    "name": "Silk PLA",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Overture Silk PLA @System",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#f9e352"
+     ],
+     [
+      "",
+      "Silver",
+      "#818fa0"
+     ],
+     [
+      "",
+      "Copper",
+      "#641501"
+     ],
+     [
+      "",
+      "Gray",
+      "#394658"
+     ],
+     [
+      "",
+      "White",
+      "#ddd4ca"
+     ],
+     [
+      "",
+      "Red",
+      "#da445a"
+     ],
+     [
+      "",
+      "Fresh Red",
+      "#cc0201"
+     ],
+     [
+      "",
+      "Christmas Red",
+      "#ce5d4c"
+     ],
+     [
+      "",
+      "Rose Red",
+      "#9b0350"
+     ],
+     [
+      "",
+      "Blue",
+      "#0353ba"
+     ],
+     [
+      "",
+      "Green",
+      "#018e63"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#91c800"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ecc403"
+     ],
+     [
+      "",
+      "Orange",
+      "#f44703"
+     ],
+     [
+      "",
+      "Purple",
+      "#7769bc"
+     ],
+     [
+      "",
+      "Pink",
+      "#df877c"
+     ],
+     [
+      "",
+      "Silver Pink",
+      "#a8726b"
+     ]
+    ]
+   },
+   {
+    "name": "Rock PLA",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Stone look.",
+    "orca": "Overture Rock PLA @System",
+    "colors": [
+     [
+      "",
+      "Rock White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Fossil Rock",
+      "#c2c0ba"
+     ],
+     [
+      "",
+      "Sedimentary Rock",
+      "#c4b199"
+     ],
+     [
+      "",
+      "Slate Gray",
+      "#638ba1"
+     ],
+     [
+      "",
+      "Moonlight Gray",
+      "#e4e6e7"
+     ],
+     [
+      "",
+      "Mist Gray",
+      "#f2f3ec"
+     ],
+     [
+      "",
+      "Haze Gray",
+      "#c3d2da"
+     ],
+     [
+      "",
+      "Muted Gray",
+      "#ced2d4"
+     ],
+     [
+      "",
+      "Mars Red",
+      "#d76d3b"
+     ],
+     [
+      "",
+      "Marigold Yellow",
+      "#ffda47"
+     ],
+     [
+      "",
+      "Turquoise Green",
+      "#86dacd"
+     ],
+     [
+      "",
+      "Turquoise Blue",
+      "#a3eaff"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Generic PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#f5f5f4"
+     ],
+     [
+      "",
+      "Rock White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#76797d"
+     ],
+     [
+      "",
+      "Light Gray",
+      "#d5d8dd"
+     ],
+     [
+      "",
+      "Red",
+      "#ff0000"
+     ],
+     [
+      "",
+      "Blue",
+      "#034e89"
+     ],
+     [
+      "",
+      "Digital Blue",
+      "#0378d0"
+     ],
+     [
+      "",
+      "Starry Blue",
+      "#142b4b"
+     ],
+     [
+      "",
+      "Sparkle Blue",
+      "#253f56"
+     ],
+     [
+      "",
+      "Green",
+      "#38af69"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#c4d802"
+     ],
+     [
+      "",
+      "Army Green",
+      "#404720"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffc946"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff854d"
+     ],
+     [
+      "",
+      "Gold",
+      "#ce8d00"
+     ],
+     [
+      "",
+      "Purple",
+      "#7142a3"
+     ],
+     [
+      "",
+      "Pink",
+      "#f79dbc"
+     ],
+     [
+      "",
+      "Magenta",
+      "#c80181"
+     ],
+     [
+      "",
+      "Brown",
+      "#a47c48"
+     ],
+     [
+      "",
+      "Transparent",
+      "#ffffff",
+      0.4
+     ],
+     [
+      "",
+      "Transparent Red",
+      "#ce333e",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Blue",
+      "#09048e",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Green",
+      "#019a45",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "Overture ABS Basic @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#cacac9"
+     ],
+     [
+      "",
+      "Ash Grey",
+      "#6c7074"
+     ],
+     [
+      "",
+      "Slate Gray",
+      "#91a0b6"
+     ],
+     [
+      "",
+      "Natural",
+      "#f8f8ee"
+     ],
+     [
+      "",
+      "Dark Red",
+      "#ff311f"
+     ],
+     [
+      "",
+      "Blue",
+      "#00628f"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#5dc5ea"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#034e89"
+     ],
+     [
+      "",
+      "Green",
+      "#3d9441"
+     ],
+     [
+      "",
+      "Dark Green",
+      "#008f77"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#c4d802"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffff47"
+     ],
+     [
+      "",
+      "Gold",
+      "#ffda05"
+     ],
+     [
+      "",
+      "Royal Gold",
+      "#f0a400"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff6229"
+     ],
+     [
+      "",
+      "Purple",
+      "#7142a3"
+     ],
+     [
+      "",
+      "Pink",
+      "#f79dbc"
+     ],
+     [
+      "",
+      "Diamond Gray",
+      "#8c8c8c"
+     ],
+     [
+      "",
+      "Diamond Orange",
+      "#ff8133"
+     ],
+     [
+      "",
+      "Diamond Purple",
+      "#a04ed0"
+     ],
+     [
+      "",
+      "Glow Green",
+      "#ebefee"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Overture ASA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#b5b9ba"
+     ],
+     [
+      "",
+      "Natural",
+      "#f1e6b3"
+     ],
+     [
+      "",
+      "Red",
+      "#af251e"
+     ],
+     [
+      "",
+      "Blue",
+      "#002979"
+     ],
+     [
+      "",
+      "Green",
+      "#01aa5e"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#6b7550"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffe802"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff9a40"
+     ],
+     [
+      "",
+      "Purple",
+      "#7959b6"
+     ],
+     [
+      "",
+      "Brown",
+      "#785f53"
+     ],
+     [
+      "",
+      "Diamond Red",
+      "#c01616"
+     ],
+     [
+      "",
+      "Diamond Blue",
+      "#324485"
+     ],
+     [
+      "",
+      "Diamond Green",
+      "#26a648"
+     ]
+    ]
+   },
+   {
+    "name": "TPU",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "",
+    "orca": "Overture TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#e2e7e9"
+     ],
+     [
+      "",
+      "Space Grey",
+      "#90999d"
+     ],
+     [
+      "",
+      "Red",
+      "#d7021c"
+     ],
+     [
+      "",
+      "Blue",
+      "#274e96"
+     ],
+     [
+      "",
+      "Digital Blue",
+      "#0378d0"
+     ],
+     [
+      "",
+      "Green",
+      "#00eb75"
+     ],
+     [
+      "",
+      "Light Green",
+      "#a0fd62"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffdf03"
+     ],
+     [
+      "",
+      "Orange",
+      "#ffa11d"
+     ],
+     [
+      "",
+      "Purple",
+      "#8b69ce"
+     ],
+     [
+      "",
+      "Bright Pink",
+      "#ffbdd1"
+     ],
+     [
+      "",
+      "Brown",
+      "#a47c48"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#2eff6d"
+     ],
+     [
+      "",
+      "Neon Orange",
+      "#fa8e36"
+     ],
+     [
+      "",
+      "Neon Red",
+      "#ff3f38"
+     ]
+    ]
+   },
+   {
+    "name": "High Speed TPU",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Made for fast printing.",
+    "orca": "Overture TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#cdcfd5"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff8b47"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffa3c6"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#b1ff0a"
+     ],
+     [
+      "",
+      "Neon Yellow",
+      "#fef71d"
+     ],
+     [
+      "",
+      "Neon Magenta",
+      "#fb23af"
+     ],
+     [
+      "",
+      "Pastel Rose",
+      "#f5d0b7"
+     ],
+     [
+      "",
+      "Translucent Red",
+      "#c00000",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Blue",
+      "#386dff",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Orange",
+      "#fa4616",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Purple",
+      "#8014c8",
+      0.6
+     ],
+     [
+      "",
+      "Translucent Green",
+      "#00e691",
+      0.6
+     ]
+    ]
+   }
+  ]
+ },
+ "Sunlu": {
+  "id": "SU",
+  "site": "https://www.sunlu.com",
+  "source": "Names and hex: SpoolmanDB (https://github.com/Donkie/SpoolmanDB/blob/main/filaments/sunlu.json). For PLA Meta checked against SUNLU's own color table (https://www.sunlu.com/products/261): identical, and Teal added from there.",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA+ 2.0",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "SUNLU PLA+ 2.0 @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Ceramic White",
+      "#f4f9ff"
+     ],
+     [
+      "",
+      "Bone White",
+      "#eee7d4"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Cyan",
+      "#00a3e0"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fff13f"
+     ],
+     [
+      "",
+      "Vivid Yellow",
+      "#eac642"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ed7334"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Magenta",
+      "#c52e79"
+     ],
+     [
+      "",
+      "Beige",
+      "#f0e0d6"
+     ],
+     [
+      "",
+      "Oak",
+      "#c2b29a"
+     ],
+     [
+      "",
+      "Coffee Brown",
+      "#362111"
+     ],
+     [
+      "",
+      "Roasted Chestnut",
+      "#1d0e07"
+     ],
+     [
+      "",
+      "Midnight",
+      "#28334a"
+     ]
+    ]
+   },
+   {
+    "name": "PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "SUNLU PLA+ @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Silver",
+      "#9299a9"
+     ],
+     [
+      "",
+      "Blue Grey",
+      "#3e53d5"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Cherry Red",
+      "#e63034"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#69e2ff"
+     ],
+     [
+      "",
+      "Cyan",
+      "#00a3e0"
+     ],
+     [
+      "",
+      "Midnight",
+      "#28334a"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#328169"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#0cceb4"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fff13f"
+     ],
+     [
+      "",
+      "Lemon Yellow",
+      "#e6e55f"
+     ],
+     [
+      "",
+      "Gold",
+      "#efa537"
+     ],
+     [
+      "",
+      "Light Gold",
+      "#fadd47"
+     ],
+     [
+      "",
+      "Orange",
+      "#f25602"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#fc743a"
+     ],
+     [
+      "",
+      "Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Fuchsia",
+      "#b63ed4"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffabd3"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#f6c7b3"
+     ],
+     [
+      "",
+      "Beige",
+      "#f0e0d6"
+     ],
+     [
+      "",
+      "Coffee",
+      "#715e3e"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#563835"
+     ],
+     [
+      "",
+      "Coffee Brown",
+      "#362111"
+     ],
+     [
+      "",
+      "Roasted Chestnut",
+      "#1d0e07"
+     ],
+     [
+      "",
+      "Transparent Green",
+      "#16ba36",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#2b2b2d"
+     ],
+     [
+      "",
+      "White",
+      "#c7cdd7"
+     ],
+     [
+      "",
+      "Grey",
+      "#636767"
+     ],
+     [
+      "",
+      "Red",
+      "#ac3638"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#d8631e"
+     ],
+     [
+      "",
+      "Clear",
+      "#ffffff",
+      0.5
+     ]
+    ]
+   },
+   {
+    "name": "PLA Matte",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "SUNLU PLA Matte @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Bone White",
+      "#eee7d4"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Ocean Blue",
+      "#a6d4e8"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Sprout Green",
+      "#ddf650"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fff13f"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ed7334"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Pink",
+      "#e684b4"
+     ],
+     [
+      "",
+      "Oak",
+      "#c2b29a"
+     ],
+     [
+      "",
+      "Clay",
+      "#978f81"
+     ]
+    ]
+   },
+   {
+    "name": "High Speed PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Generic PLA High Speed @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#4ccbfe"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Jelly Green",
+      "#72dbd4"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fff13f"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ed7334"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Pink",
+      "#ff89c0"
+     ],
+     [
+      "",
+      "Coral Pink",
+      "#ff8674"
+     ],
+     [
+      "",
+      "Mocha Mousse",
+      "#a47b67"
+     ]
+    ]
+   },
+   {
+    "name": "High Speed Matte PLA",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look. Made for fast printing.",
+    "orca": "SUNLU PLA Matte @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#1f2123"
+     ],
+     [
+      "",
+      "White",
+      "#fffff9"
+     ],
+     [
+      "",
+      "Grey",
+      "#63666a"
+     ],
+     [
+      "",
+      "Cherry Red",
+      "#fd404b"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ff8c54"
+     ],
+     [
+      "",
+      "Lemon Yellow",
+      "#f2f0a1"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#00c7b1"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#aeeaff"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#ffe0e8"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#906557"
+     ],
+     [
+      "",
+      "Pri-Cyan",
+      "#00a4e1"
+     ],
+     [
+      "",
+      "Pri-Magenta",
+      "#d5419e"
+     ],
+     [
+      "",
+      "Pri-Yellow",
+      "#f0ea02"
+     ],
+     [
+      "",
+      "Pri-White",
+      "#f9fdff"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Lite",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#1f2123"
+     ],
+     [
+      "",
+      "White",
+      "#fffff9"
+     ],
+     [
+      "",
+      "Grey",
+      "#63666a"
+     ],
+     [
+      "",
+      "Cherry Red",
+      "#fd404b"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ff8c54"
+     ],
+     [
+      "",
+      "Lemon Yellow",
+      "#f2f0a1"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#00c7b1"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#aeeaff"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#ffe0e8"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#906557"
+     ],
+     [
+      "",
+      "Pri-Cyan",
+      "#00a4e1"
+     ],
+     [
+      "",
+      "Pri-Magenta",
+      "#d5419e"
+     ],
+     [
+      "",
+      "Pri-Yellow",
+      "#f0ea02"
+     ],
+     [
+      "",
+      "Pri-White",
+      "#f9fdff"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Meta",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Cream White",
+      "#eee7d4"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Cherry Red",
+      "#ed374d"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#fc8b4c"
+     ],
+     [
+      "",
+      "Lemon Yellow",
+      "#fbf9af"
+     ],
+     [
+      "",
+      "Apple Green",
+      "#a9eaa7"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#03ccb5"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Teal",
+      "#009ca6"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#0ab4e5"
+     ],
+     [
+      "",
+      "Ice Blue",
+      "#9fecf7"
+     ],
+     [
+      "",
+      "Taro Purple",
+      "#af98df"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#fdd4de"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#895a4e"
+     ]
+    ]
+   },
+   {
+    "name": "Silk PLA+",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "SUNLU Silk PLA+ @System",
+    "colors": [
+     [
+      "",
+      "Light Gold",
+      "#f1be48"
+     ],
+     [
+      "",
+      "Silver",
+      "#91a2c0"
+     ],
+     [
+      "",
+      "Red Copper",
+      "#a45e49"
+     ],
+     [
+      "",
+      "Brass",
+      "#ffae11"
+     ],
+     [
+      "",
+      "Bronze",
+      "#779e7c"
+     ],
+     [
+      "",
+      "Black",
+      "#1d1c1b"
+     ],
+     [
+      "",
+      "White",
+      "#fffff9"
+     ],
+     [
+      "",
+      "Grey",
+      "#7f95a5"
+     ],
+     [
+      "",
+      "Red",
+      "#e13e52"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7f32"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f7de02"
+     ],
+     [
+      "",
+      "Green",
+      "#04c7b1"
+     ],
+     [
+      "",
+      "Blue",
+      "#00aaea"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffc2d8"
+     ],
+     [
+      "",
+      "Candy Dandy",
+      "#fb637e"
+     ],
+     [
+      "",
+      "Black Jade",
+      "#3d493e"
+     ]
+    ]
+   },
+   {
+    "name": "Silk PLA+ 2.0",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "SUNLU Silk PLA+ @System",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#f1be48"
+     ],
+     [
+      "",
+      "Light Gilded Gold",
+      "#ac906a"
+     ],
+     [
+      "",
+      "Silver",
+      "#919cac"
+     ],
+     [
+      "",
+      "Titanium Steel",
+      "#8c8b89"
+     ],
+     [
+      "",
+      "Copper Red",
+      "#a55f49"
+     ],
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Luxury Bright Red",
+      "#d6001c"
+     ],
+     [
+      "",
+      "Satin Glow Orange",
+      "#ff6720"
+     ],
+     [
+      "",
+      "Shiny Blue",
+      "#0072ce"
+     ],
+     [
+      "",
+      "Streamer Blue",
+      "#a7c6ed"
+     ],
+     [
+      "",
+      "Glossy Lake Cyan",
+      "#009ca6"
+     ],
+     [
+      "",
+      "Metallic Green",
+      "#679a6f"
+     ],
+     [
+      "",
+      "Violet",
+      "#753bbd"
+     ],
+     [
+      "",
+      "Vivid Rose",
+      "#e31c79"
+     ],
+     [
+      "",
+      "Soft Satin Pink",
+      "#f8b5c4"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Transparent",
+    "family": "PLA",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Mist Black",
+      "#000000",
+      0.6
+     ],
+     [
+      "",
+      "Strawberry Jam",
+      "#f87272",
+      0.6
+     ],
+     [
+      "",
+      "Orange Juice",
+      "#ffc867",
+      0.6
+     ],
+     [
+      "",
+      "Mint Ice",
+      "#7ecdb6",
+      0.6
+     ],
+     [
+      "",
+      "Ocean Haze",
+      "#75aabe",
+      0.6
+     ],
+     [
+      "",
+      "Grape Jelly",
+      "#c5b5e4",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "SUNLU PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Ceramic White",
+      "#f4f9ff"
+     ],
+     [
+      "",
+      "Bone White",
+      "#eee7d4"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Cyan",
+      "#00a3e0"
+     ],
+     [
+      "",
+      "Midnight",
+      "#0b1f2d"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fff13f"
+     ],
+     [
+      "",
+      "Vivid Yellow",
+      "#eac642"
+     ],
+     [
+      "",
+      "Orange",
+      "#f25602"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ed7334"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Magenta",
+      "#c52e79"
+     ],
+     [
+      "",
+      "Beige",
+      "#f0e0d6"
+     ],
+     [
+      "",
+      "Oak",
+      "#c2b29a"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#793d00"
+     ],
+     [
+      "",
+      "Coffee Brown",
+      "#362111"
+     ],
+     [
+      "",
+      "Roasted Chestnut",
+      "#3c3027"
+     ],
+     [
+      "",
+      "Transparent",
+      "#c4c2c8",
+      0.4
+     ],
+     [
+      "",
+      "Transparent Red",
+      "#ff4747",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Orange",
+      "#fdb958",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Yellow",
+      "#e2cc5b",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Green",
+      "#44f867",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Blue",
+      "#3a87fe",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Purple",
+      "#8e8af8",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PETG 2.0",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "",
+    "orca": "SUNLU PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#eff0f1"
+     ],
+     [
+      "",
+      "Bone White",
+      "#eee7d4"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#cd001a"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Cyan",
+      "#00a3e0"
+     ],
+     [
+      "",
+      "Aqua Blue",
+      "#00adad"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#5a6d3d"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fedd00"
+     ],
+     [
+      "",
+      "Vivid Yellow",
+      "#f1c400"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ff6a14"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Magenta",
+      "#d9027d"
+     ],
+     [
+      "",
+      "Blush Pink",
+      "#f9c5c2"
+     ],
+     [
+      "",
+      "Peach Pink",
+      "#ff9a8d"
+     ],
+     [
+      "",
+      "Beige",
+      "#f3dfd5"
+     ],
+     [
+      "",
+      "Oak",
+      "#c2b29a"
+     ],
+     [
+      "",
+      "Coffee Brown",
+      "#362111"
+     ]
+    ]
+   },
+   {
+    "name": "High Speed Matte PETG",
+    "family": "PETG",
+    "finish": "matte",
+    "note": "PETG with a soft look.",
+    "orca": "SUNLU PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#151616"
+     ],
+     [
+      "",
+      "White",
+      "#eeeeee"
+     ],
+     [
+      "",
+      "Grey",
+      "#838589"
+     ],
+     [
+      "",
+      "Red",
+      "#c72c2f"
+     ],
+     [
+      "",
+      "Orange",
+      "#f55f35"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbfb49"
+     ],
+     [
+      "",
+      "Green",
+      "#2ec835"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#64794b"
+     ],
+     [
+      "",
+      "Mint",
+      "#40aa98"
+     ],
+     [
+      "",
+      "Blue",
+      "#3a39bb"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#5dc0f0"
+     ],
+     [
+      "",
+      "Pink",
+      "#fca2d3"
+     ]
+    ]
+   },
+   {
+    "name": "ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "Generic ABS @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Generic ASA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Natural",
+      "#f4f2eb"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#1729ab"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fff13f"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ed7334"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#685bc7"
+     ],
+     [
+      "",
+      "Mocha Mousse",
+      "#a47b67"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 90A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Softer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ed7334"
+     ],
+     [
+      "",
+      "Azure",
+      "#008be4"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Grey",
+      "#75787b"
+     ],
+     [
+      "",
+      "Red",
+      "#bc2726"
+     ],
+     [
+      "",
+      "Green",
+      "#1daa27"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fce300"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#ed7334"
+     ],
+     [
+      "",
+      "Azure",
+      "#008be4"
+     ],
+     [
+      "",
+      "Pink",
+      "#f57eb6"
+     ]
+    ]
+   },
+   {
+    "name": "Silk TPU",
+    "family": "TPU",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#1d1c1b"
+     ],
+     [
+      "",
+      "Cream White",
+      "#f9f4e2"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#96e0e5"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#304c87"
+     ],
+     [
+      "",
+      "Burgundy",
+      "#66435a"
+     ]
+    ]
+   }
+  ]
+ },
+ "Hatchbox": {
+  "id": "HB",
+  "site": "https://www.hatchbox3d.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/hatchbox.json).",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "HATCHBOX PLA",
+    "colors": [
+     [
+      "",
+      "True Black",
+      "#302e31"
+     ],
+     [
+      "",
+      "True White",
+      "#eaeaf1"
+     ],
+     [
+      "",
+      "Cool Gray",
+      "#989a99"
+     ],
+     [
+      "",
+      "True Silver",
+      "#8e8e90"
+     ],
+     [
+      "",
+      "Gray Blue",
+      "#637888"
+     ],
+     [
+      "",
+      "True Red",
+      "#ae2927"
+     ],
+     [
+      "",
+      "True Blue",
+      "#17459a"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#007ebb"
+     ],
+     [
+      "",
+      "Baby Blue",
+      "#6acfd2"
+     ],
+     [
+      "",
+      "True Green",
+      "#00984f"
+     ],
+     [
+      "",
+      "Lime Green",
+      "#8abf30"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#6ed74b"
+     ],
+     [
+      "",
+      "Pastel Green",
+      "#c8df66"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#84d4b9"
+     ],
+     [
+      "",
+      "True Yellow",
+      "#e8cc00"
+     ],
+     [
+      "",
+      "True Orange",
+      "#d36a31"
+     ],
+     [
+      "",
+      "Light Orange",
+      "#e0741f"
+     ],
+     [
+      "",
+      "Purple",
+      "#973c92"
+     ],
+     [
+      "",
+      "Midnight Purple",
+      "#53408e"
+     ],
+     [
+      "",
+      "Light Purple",
+      "#5c60a9"
+     ],
+     [
+      "",
+      "True Pink",
+      "#d46986"
+     ],
+     [
+      "",
+      "Brown",
+      "#442d2d"
+     ],
+     [
+      "",
+      "Beige",
+      "#e0cec1"
+     ],
+     [
+      "",
+      "Copper",
+      "#845a41"
+     ],
+     [
+      "",
+      "Natural",
+      "#a8aeb3"
+     ],
+     [
+      "",
+      "Glow in the Dark",
+      "#97d3c4"
+     ]
+    ]
+   },
+   {
+    "name": "Matte PLA",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "HATCHBOX PLA",
+    "colors": [
+     [
+      "",
+      "Ash Gray",
+      "#404549"
+     ],
+     [
+      "",
+      "Cherry Red",
+      "#8f2637"
+     ],
+     [
+      "",
+      "Seafoam Blue",
+      "#b9cfcb"
+     ],
+     [
+      "",
+      "Cool Mint",
+      "#bec9b4"
+     ],
+     [
+      "",
+      "Terracotta",
+      "#a46a62"
+     ],
+     [
+      "",
+      "Brown",
+      "#876e58"
+     ],
+     [
+      "",
+      "Kraft",
+      "#bca07a"
+     ]
+    ]
+   },
+   {
+    "name": "Silk PLA",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "HATCHBOX PLA",
+    "colors": [
+     [
+      "",
+      "Silver",
+      "#96927e"
+     ],
+     [
+      "",
+      "White",
+      "#ddd4ca"
+     ],
+     [
+      "",
+      "Brown",
+      "#b78f86"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#99f1ff"
+     ],
+     [
+      "",
+      "Mint",
+      "#adebb3"
+     ],
+     [
+      "",
+      "Pink",
+      "#ffc8c9"
+     ]
+    ]
+   },
+   {
+    "name": "Transparent PLA",
+    "family": "PLA",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "HATCHBOX PLA",
+    "colors": [
+     [
+      "",
+      "White",
+      "#ffffff",
+      0.5
+     ],
+     [
+      "",
+      "Black",
+      "#373737",
+      0.6
+     ],
+     [
+      "",
+      "Red",
+      "#ec0000",
+      0.6
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7a33",
+      0.6
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbe200",
+      0.6
+     ],
+     [
+      "",
+      "Green",
+      "#06b100",
+      0.6
+     ],
+     [
+      "",
+      "Blue",
+      "#0e21ae",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "HATCHBOX PETG",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Silver",
+      "#999aa0"
+     ],
+     [
+      "",
+      "Gray Blue",
+      "#4c5975"
+     ],
+     [
+      "",
+      "Blue",
+      "#0e21ae"
+     ],
+     [
+      "",
+      "Peacock Blue",
+      "#0099e6"
+     ],
+     [
+      "",
+      "Baby Blue",
+      "#9ef9ff"
+     ],
+     [
+      "",
+      "Green",
+      "#089a45"
+     ],
+     [
+      "",
+      "Dark Green",
+      "#224c5d"
+     ],
+     [
+      "",
+      "Electric Lime",
+      "#9aed51"
+     ],
+     [
+      "",
+      "Pastel Green",
+      "#e4e46d"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fffb00"
+     ],
+     [
+      "",
+      "Dark Yellow",
+      "#f5e457"
+     ],
+     [
+      "",
+      "Orange",
+      "#fa7f1b"
+     ],
+     [
+      "",
+      "Light Orange",
+      "#fd9106"
+     ],
+     [
+      "",
+      "Gold",
+      "#ce8d00"
+     ],
+     [
+      "",
+      "Copper",
+      "#af784d"
+     ],
+     [
+      "",
+      "Purple",
+      "#b645a9"
+     ],
+     [
+      "",
+      "Midnight Purple",
+      "#7142a3"
+     ],
+     [
+      "",
+      "Light Purple",
+      "#8d65c7"
+     ],
+     [
+      "",
+      "Pink",
+      "#fc6d8e"
+     ],
+     [
+      "",
+      "Brown",
+      "#a54830"
+     ],
+     [
+      "",
+      "Light Brown",
+      "#f4ac23"
+     ],
+     [
+      "",
+      "Natural",
+      "#f2efe9"
+     ],
+     [
+      "",
+      "Transparent White",
+      "#e6eaef",
+      0.5
+     ]
+    ]
+   },
+   {
+    "name": "ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "HATCHBOX ABS",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Silver",
+      "#818184"
+     ],
+     [
+      "",
+      "Red",
+      "#ed1536"
+     ],
+     [
+      "",
+      "Blue",
+      "#0e21ae"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#0378d0"
+     ],
+     [
+      "",
+      "Green",
+      "#089a45"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#9fec41"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#adebb3"
+     ],
+     [
+      "",
+      "Pastel Green",
+      "#bbdb4b"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fffb00"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7a33"
+     ],
+     [
+      "",
+      "Gold",
+      "#ce8d00"
+     ],
+     [
+      "",
+      "Bronze",
+      "#a18d5a"
+     ],
+     [
+      "",
+      "Copper",
+      "#926e4d"
+     ],
+     [
+      "",
+      "Purple",
+      "#b645a9"
+     ],
+     [
+      "",
+      "Pink",
+      "#eb0075"
+     ],
+     [
+      "",
+      "Brown",
+      "#5d4546"
+     ],
+     [
+      "",
+      "Transparent Black",
+      "#373737",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Red",
+      "#ed1536",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Orange",
+      "#ff5f2e",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Yellow",
+      "#fadb24",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Green",
+      "#4dff64",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Blue",
+      "#0378d0",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "TPU",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Cool Gray",
+      "#a9a8a0"
+     ],
+     [
+      "",
+      "Silver",
+      "#818184"
+     ],
+     [
+      "",
+      "Red",
+      "#ed1536"
+     ],
+     [
+      "",
+      "Iron Red",
+      "#861d2b"
+     ],
+     [
+      "",
+      "Blue",
+      "#0e21ae"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#0078bf"
+     ],
+     [
+      "",
+      "Baby Blue",
+      "#6feedb"
+     ],
+     [
+      "",
+      "Green",
+      "#089a45"
+     ],
+     [
+      "",
+      "Forest Green",
+      "#519f61"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#98fbcb"
+     ],
+     [
+      "",
+      "Pastel Green",
+      "#bbdb4b"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbe200"
+     ],
+     [
+      "",
+      "Dark Yellow",
+      "#ffb031"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff7a33"
+     ],
+     [
+      "",
+      "Gold",
+      "#ce8d00"
+     ],
+     [
+      "",
+      "Bronze",
+      "#6b5f37"
+     ],
+     [
+      "",
+      "Copper",
+      "#845239"
+     ],
+     [
+      "",
+      "Purple",
+      "#b33174"
+     ],
+     [
+      "",
+      "Midnight Purple",
+      "#492972"
+     ],
+     [
+      "",
+      "Light Purple",
+      "#a000ca"
+     ],
+     [
+      "",
+      "Pink",
+      "#fb6066"
+     ],
+     [
+      "",
+      "Brown",
+      "#a54830"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#281612"
+     ],
+     [
+      "",
+      "Beige",
+      "#f4e0dc"
+     ],
+     [
+      "",
+      "Natural",
+      "#fadca4"
+     ]
+    ]
+   }
+  ]
+ },
+ "Inland": {
+  "id": "IN",
+  "site": "https://www.microcenter.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/inland.json); Matte PLA from SpoolmanDB (https://github.com/Donkie/SpoolmanDB). Many values look estimated, not measured.",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#111111"
+     ],
+     [
+      "",
+      "White",
+      "#e0e3e5"
+     ],
+     [
+      "",
+      "Cool White",
+      "#f8faff"
+     ],
+     [
+      "",
+      "Bone White",
+      "#ccb2a1"
+     ],
+     [
+      "",
+      "Gray",
+      "#808080"
+     ],
+     [
+      "",
+      "Silver",
+      "#848484"
+     ],
+     [
+      "",
+      "Red",
+      "#c43221"
+     ],
+     [
+      "",
+      "True Red",
+      "#c43221"
+     ],
+     [
+      "",
+      "Raspberry Red",
+      "#c2185b"
+     ],
+     [
+      "",
+      "Blue",
+      "#1a4fb3"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#4fc3f7"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#062b4d"
+     ],
+     [
+      "",
+      "Egyptian Blue",
+      "#1f5fa8"
+     ],
+     [
+      "",
+      "Cornflower Blue",
+      "#0061ff"
+     ],
+     [
+      "",
+      "Turquoise",
+      "#2ec4c6"
+     ],
+     [
+      "",
+      "Green",
+      "#1b8a3b"
+     ],
+     [
+      "",
+      "True Green",
+      "#00a651"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#9aee6c"
+     ],
+     [
+      "",
+      "Evergreen",
+      "#2a9d4c"
+     ],
+     [
+      "",
+      "Military Green",
+      "#556b2f"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#404720"
+     ],
+     [
+      "",
+      "Light Olive",
+      "#9ba66b"
+     ],
+     [
+      "",
+      "Yellow",
+      "#e5c300"
+     ],
+     [
+      "",
+      "Gold",
+      "#be9400"
+     ],
+     [
+      "",
+      "Orange",
+      "#e86e16"
+     ],
+     [
+      "",
+      "Coral",
+      "#ff7f6a"
+     ],
+     [
+      "",
+      "Purple",
+      "#6a1b9a"
+     ],
+     [
+      "",
+      "Pink",
+      "#ec407a"
+     ],
+     [
+      "",
+      "Magenta",
+      "#ff0066"
+     ],
+     [
+      "",
+      "Brown",
+      "#7a4a2e"
+     ],
+     [
+      "",
+      "Light Brown",
+      "#a47551"
+     ],
+     [
+      "",
+      "Military Brown",
+      "#6a4b2f"
+     ],
+     [
+      "",
+      "Olive Brown",
+      "#7b6a3a"
+     ],
+     [
+      "",
+      "Khaki",
+      "#c1a679"
+     ],
+     [
+      "",
+      "Sand",
+      "#d2b48c"
+     ],
+     [
+      "",
+      "Wood",
+      "#b08a5a"
+     ],
+     [
+      "",
+      "Natural",
+      "#edebe6"
+     ],
+     [
+      "",
+      "Marble",
+      "#d6dbd3"
+     ]
+    ]
+   },
+   {
+    "name": "PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#101010"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Bone White",
+      "#aba190"
+     ],
+     [
+      "",
+      "Gray",
+      "#7b7b80"
+     ],
+     [
+      "",
+      "Dark Gray",
+      "#4f4f4f"
+     ],
+     [
+      "",
+      "Silver",
+      "#c0c0c0"
+     ],
+     [
+      "",
+      "Red",
+      "#d32f2f"
+     ],
+     [
+      "",
+      "True Red",
+      "#c62828"
+     ],
+     [
+      "",
+      "Raspberry Red",
+      "#c2185b"
+     ],
+     [
+      "",
+      "Blue",
+      "#004991"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#1f2a44"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#00796b"
+     ],
+     [
+      "",
+      "Green",
+      "#1b8a3b"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#39ff14"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#55623c"
+     ],
+     [
+      "",
+      "Yellow",
+      "#e5c300"
+     ],
+     [
+      "",
+      "Gold",
+      "#d7b537"
+     ],
+     [
+      "",
+      "Orange",
+      "#f06832"
+     ],
+     [
+      "",
+      "Purple",
+      "#6a1b9a"
+     ],
+     [
+      "",
+      "Pink",
+      "#ec407a"
+     ],
+     [
+      "",
+      "Magenta",
+      "#c62f7c"
+     ],
+     [
+      "",
+      "Brown",
+      "#3d3d3e"
+     ],
+     [
+      "",
+      "Natural",
+      "#edebe6"
+     ]
+    ]
+   },
+   {
+    "name": "Matte PLA",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "Generic PLA Matte @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#202125"
+     ],
+     [
+      "",
+      "White",
+      "#e0e3e5"
+     ],
+     [
+      "",
+      "Grey",
+      "#c0c0c0"
+     ],
+     [
+      "",
+      "Ash Grey",
+      "#3b4045"
+     ],
+     [
+      "",
+      "Red",
+      "#c43221"
+     ],
+     [
+      "",
+      "Brick Red",
+      "#800000"
+     ],
+     [
+      "",
+      "Blue",
+      "#6cbef9"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#b4e7f9"
+     ],
+     [
+      "",
+      "Denim",
+      "#4f88b0"
+     ],
+     [
+      "",
+      "Turquoise",
+      "#53d5fd"
+     ],
+     [
+      "",
+      "Green",
+      "#03fc86"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#bdffcd"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f8d00d"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff9d5c"
+     ],
+     [
+      "",
+      "Peach",
+      "#f2b67a"
+     ],
+     [
+      "",
+      "Purple",
+      "#aa89c4"
+     ],
+     [
+      "",
+      "Pink",
+      "#f291a5"
+     ],
+     [
+      "",
+      "Pastel Pink",
+      "#ffa8a8"
+     ],
+     [
+      "",
+      "Light Pink",
+      "#d3b6a6"
+     ],
+     [
+      "",
+      "Brown",
+      "#303030"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#785646"
+     ],
+     [
+      "",
+      "Wood Brown",
+      "#d2b48c"
+     ],
+     [
+      "",
+      "Army Beige",
+      "#e6ccb1"
+     ],
+     [
+      "",
+      "Army Purple",
+      "#2c002b"
+     ]
+    ]
+   },
+   {
+    "name": "Silk PLA",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Generic PLA Silk @System",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#e3b145"
+     ],
+     [
+      "",
+      "Silver",
+      "#c9d0d4"
+     ],
+     [
+      "",
+      "Copper",
+      "#c9774b"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#88899d"
+     ],
+     [
+      "",
+      "Blue",
+      "#0378d0"
+     ],
+     [
+      "",
+      "Cyan Blue",
+      "#08abfb"
+     ],
+     [
+      "",
+      "Purple",
+      "#9d00b1"
+     ]
+    ]
+   },
+   {
+    "name": "High Speed PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Generic PLA High Speed @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#101010"
+     ],
+     [
+      "",
+      "White",
+      "#f2f2f2"
+     ],
+     [
+      "",
+      "Milk White",
+      "#f2f2ea"
+     ],
+     [
+      "",
+      "Bone White",
+      "#ede6d8"
+     ],
+     [
+      "",
+      "Gray",
+      "#808080"
+     ],
+     [
+      "",
+      "Silver",
+      "#bfc1c2"
+     ],
+     [
+      "",
+      "Red",
+      "#d32f2f"
+     ],
+     [
+      "",
+      "True Red",
+      "#c62828"
+     ],
+     [
+      "",
+      "Blue",
+      "#00b0ff"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#4fc3f7"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#1f2a44"
+     ],
+     [
+      "",
+      "Periwinkle Blue",
+      "#8fa7ff"
+     ],
+     [
+      "",
+      "Forest Green",
+      "#1f5c3b"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#39ff14"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#556b2f"
+     ],
+     [
+      "",
+      "Yellow",
+      "#e5c300"
+     ],
+     [
+      "",
+      "Orange",
+      "#e86e16"
+     ],
+     [
+      "",
+      "Purple",
+      "#6a1b9a"
+     ],
+     [
+      "",
+      "Pink",
+      "#ec407a"
+     ],
+     [
+      "",
+      "Magenta",
+      "#c51162"
+     ],
+     [
+      "",
+      "Brown",
+      "#6b3e26"
+     ],
+     [
+      "",
+      "Light Brown",
+      "#a47551"
+     ],
+     [
+      "",
+      "Beige",
+      "#d2b48c"
+     ]
+    ]
+   },
+   {
+    "name": "ABS",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "Generic ABS @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#f5f5f4"
+     ],
+     [
+      "",
+      "Gray",
+      "#91a0b6"
+     ],
+     [
+      "",
+      "Silver",
+      "#abacb0"
+     ],
+     [
+      "",
+      "Natural",
+      "#f2efe9"
+     ],
+     [
+      "",
+      "Blue",
+      "#0353ba"
+     ],
+     [
+      "",
+      "Green",
+      "#00a594"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fbe200"
+     ],
+     [
+      "",
+      "Orange",
+      "#f67405"
+     ],
+     [
+      "",
+      "Neon Red",
+      "#df3303"
+     ],
+     [
+      "",
+      "Neon Orange",
+      "#ff520e"
+     ],
+     [
+      "",
+      "Neon Yellow",
+      "#f3b400"
+     ]
+    ]
+   },
+   {
+    "name": "PETG+",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Generic PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Clear",
+      "#ffffff",
+      0.4
+     ]
+    ]
+   }
+  ]
+ },
+ "colorFabb": {
+  "id": "CF",
+  "site": "https://colorfabb.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/colorfabb.json).",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA/PHA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Standard Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Standard White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Blueish White",
+      "#ccd6e2"
+     ],
+     [
+      "",
+      "Shining Silver",
+      "#abacb0"
+     ],
+     [
+      "",
+      "Blue Grey",
+      "#4d6383"
+     ],
+     [
+      "",
+      "Mint Turquoise",
+      "#00b4bc"
+     ],
+     [
+      "",
+      "Intense Green",
+      "#9fec41"
+     ],
+     [
+      "",
+      "Dutch Orange",
+      "#ff9a14"
+     ],
+     [
+      "",
+      "Fluorescent Pink",
+      "#e23288"
+     ],
+     [
+      "",
+      "Pale Gold",
+      "#d0bd93"
+     ]
+    ]
+   },
+   {
+    "name": "Economy PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Light Gray",
+      "#c3ccd5"
+     ],
+     [
+      "",
+      "Silver",
+      "#abacb0"
+     ],
+     [
+      "",
+      "Red",
+      "#e20010"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#0e21ae"
+     ]
+    ]
+   },
+   {
+    "name": "High Speed PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Generic PLA High Speed @System",
+    "colors": [
+     [
+      "",
+      "Jet Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Traffic White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Light Grey",
+      "#c3ccd5"
+     ],
+     [
+      "",
+      "Agate Grey",
+      "#c5c5bf"
+     ],
+     [
+      "",
+      "Telegrey 2",
+      "#959fa1"
+     ],
+     [
+      "",
+      "Iron Grey",
+      "#5a696c"
+     ],
+     [
+      "",
+      "Pearl Dark Grey",
+      "#6a6c6e"
+     ],
+     [
+      "",
+      "Grey Blue",
+      "#4d6383"
+     ],
+     [
+      "",
+      "Traffic Red",
+      "#e20010"
+     ],
+     [
+      "",
+      "Antique Pink",
+      "#f06e92"
+     ],
+     [
+      "",
+      "Deep Orange",
+      "#ff5f2e"
+     ],
+     [
+      "",
+      "Traffic Yellow",
+      "#ffc946"
+     ],
+     [
+      "",
+      "Signal Green",
+      "#06924d"
+     ],
+     [
+      "",
+      "Yellow Green",
+      "#41a840"
+     ],
+     [
+      "",
+      "Moss Green",
+      "#2e5448"
+     ],
+     [
+      "",
+      "Turquoise Green",
+      "#267f67"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#0078bf"
+     ],
+     [
+      "",
+      "Azure Blue",
+      "#23668c"
+     ],
+     [
+      "",
+      "Pastel Blue",
+      "#6299df"
+     ],
+     [
+      "",
+      "Sapphire Blue",
+      "#324485"
+     ],
+     [
+      "",
+      "Ultra Marine Blue",
+      "#0353ba"
+     ],
+     [
+      "",
+      "Natural",
+      "#eadac2"
+     ]
+    ]
+   },
+   {
+    "name": "Economy PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Generic PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Light Gray",
+      "#c3ccd5"
+     ],
+     [
+      "",
+      "Dark Gray",
+      "#6a6c6e"
+     ],
+     [
+      "",
+      "Red",
+      "#e20010"
+     ],
+     [
+      "",
+      "Clear",
+      "#e4e7e5",
+      0.4
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Generic ASA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Natural",
+      "#f2efe9"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 85A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Softer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Red",
+      "#e20010"
+     ],
+     [
+      "",
+      "Blue",
+      "#0e21ae"
+     ],
+     [
+      "",
+      "Green",
+      "#00cc00"
+     ],
+     [
+      "",
+      "Orange",
+      "#e03f26"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Red",
+      "#e20010"
+     ],
+     [
+      "",
+      "Blue",
+      "#0e21ae"
+     ],
+     [
+      "",
+      "Green",
+      "#00cc00"
+     ],
+     [
+      "",
+      "Orange",
+      "#f67405"
+     ]
+    ]
+   }
+  ]
+ },
+ "Fillamentum": {
+  "id": "FI",
+  "site": "https://fillamentum.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/fillamentum.json) and SpoolmanDB (https://github.com/Donkie/SpoolmanDB); both agree where both have a color.",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA Extrafill",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Traffic Black",
+      "#262420"
+     ],
+     [
+      "",
+      "Traffic White",
+      "#f6f6f6"
+     ],
+     [
+      "",
+      "Vertigo Grey",
+      "#5a5964"
+     ],
+     [
+      "",
+      "Metallic Grey",
+      "#878a8d"
+     ],
+     [
+      "",
+      "Iron Grey",
+      "#555d61"
+     ],
+     [
+      "",
+      "Concrete Grey",
+      "#9f9c89"
+     ],
+     [
+      "",
+      "Rapunzel Silver",
+      "#c2c3be"
+     ],
+     [
+      "",
+      "Traffic Red",
+      "#cc0605"
+     ],
+     [
+      "",
+      "Signal Red",
+      "#9b2423"
+     ],
+     [
+      "",
+      "Purple Red",
+      "#6b1c23"
+     ],
+     [
+      "",
+      "Pearl Ruby Red",
+      "#711521"
+     ],
+     [
+      "",
+      "Orange Orange",
+      "#ed6b21"
+     ],
+     [
+      "",
+      "Traffic Yellow",
+      "#fad201"
+     ],
+     [
+      "",
+      "Melon Yellow",
+      "#ff9b00"
+     ],
+     [
+      "",
+      "Luminous Yellow",
+      "#ffff00"
+     ],
+     [
+      "",
+      "Peppered Mustard",
+      "#a67123"
+     ],
+     [
+      "",
+      "Green Grass",
+      "#35682d"
+     ],
+     [
+      "",
+      "Luminous Green",
+      "#00b51a"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#2271b3"
+     ],
+     [
+      "",
+      "Cobalt Blue",
+      "#283355"
+     ],
+     [
+      "",
+      "Pearl Night Blue",
+      "#102c54"
+     ],
+     [
+      "",
+      "Turquoise Blue",
+      "#83bdc3"
+     ],
+     [
+      "",
+      "Traffic Purple",
+      "#992572"
+     ],
+     [
+      "",
+      "Everybody's Magenta",
+      "#e1337e"
+     ],
+     [
+      "",
+      "Lilac",
+      "#c8a2c8"
+     ],
+     [
+      "",
+      "Chocolate Brown",
+      "#442f29"
+     ],
+     [
+      "",
+      "Light Ivory",
+      "#e6d2b5"
+     ],
+     [
+      "",
+      "Natural",
+      "#dce4e1"
+     ]
+    ]
+   },
+   {
+    "name": "ASA Extrafill",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Generic ASA @System",
+    "colors": [
+     [
+      "",
+      "Traffic Black",
+      "#1e1e1e"
+     ],
+     [
+      "",
+      "Traffic White",
+      "#f6f6f6"
+     ],
+     [
+      "",
+      "Anthracite Grey",
+      "#293133"
+     ],
+     [
+      "",
+      "Vertigo Grey",
+      "#5a5964"
+     ],
+     [
+      "",
+      "Metallic Grey",
+      "#878a8d"
+     ],
+     [
+      "",
+      "White Aluminium",
+      "#a5a5a5"
+     ],
+     [
+      "",
+      "Grey Blue",
+      "#495966"
+     ],
+     [
+      "",
+      "Traffic Red",
+      "#cc0605"
+     ],
+     [
+      "",
+      "Vivid Pink",
+      "#d22d38"
+     ],
+     [
+      "",
+      "Traffic Yellow",
+      "#fad201"
+     ],
+     [
+      "",
+      "Dijon Mustard",
+      "#ddc934"
+     ],
+     [
+      "",
+      "Green Grass",
+      "#35682d"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#2271b3"
+     ],
+     [
+      "",
+      "Natural",
+      "#dce4e1"
+     ]
+    ]
+   }
+  ]
+ },
+ "Qidi": {
+  "id": "QI",
+  "site": "https://qidi3d.com",
+  "source": "Names and hex: SpoolmanDB (https://github.com/Donkie/SpoolmanDB/blob/main/filaments/qiditech.json).",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA Rapido",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "QIDI PLA Rapido",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212322"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#a3a3a0"
+     ],
+     [
+      "",
+      "Red",
+      "#c1101d"
+     ],
+     [
+      "",
+      "Orange",
+      "#ff6a13"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fce300"
+     ],
+     [
+      "",
+      "Green",
+      "#009f4d"
+     ],
+     [
+      "",
+      "Blue",
+      "#00358e"
+     ],
+     [
+      "",
+      "Purple",
+      "#ad3da0"
+     ],
+     [
+      "",
+      "Pink",
+      "#ff5869"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Basic",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "QIDI PLA Basic",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#f2f0eb"
+     ],
+     [
+      "",
+      "Gray",
+      "#888b8d"
+     ],
+     [
+      "",
+      "Red",
+      "#d3100c"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f8c711"
+     ],
+     [
+      "",
+      "Dark Green",
+      "#1f4e3a"
+     ],
+     [
+      "",
+      "Blue",
+      "#0074bc"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#9bcbeb"
+     ],
+     [
+      "",
+      "Brown",
+      "#6d3f2b"
+     ],
+     [
+      "",
+      "Skin",
+      "#e3bc9a"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Rapido Matte",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "QIDI PLA Rapido Matte",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#212322"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Ash Gray",
+      "#313335"
+     ],
+     [
+      "",
+      "Tech Gray",
+      "#c1c1c1"
+     ],
+     [
+      "",
+      "Warm Gray",
+      "#b7ada5"
+     ],
+     [
+      "",
+      "Navy Blue",
+      "#353e47"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#555b43"
+     ],
+     [
+      "",
+      "Malt Clay",
+      "#876e59"
+     ],
+     [
+      "",
+      "Kraft",
+      "#c6aa76"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Matte Basic",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "QIDI PLA Matte Basic",
+    "colors": [
+     [
+      "",
+      "Sesame Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Coconut White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Watermelon Red",
+      "#f45d6d"
+     ],
+     [
+      "",
+      "Peach Pink",
+      "#f5d3d6"
+     ],
+     [
+      "",
+      "Mint Blue",
+      "#9cd4eb"
+     ],
+     [
+      "",
+      "Malt Green",
+      "#9ad24b"
+     ],
+     [
+      "",
+      "Milky Green",
+      "#d8e9db"
+     ],
+     [
+      "",
+      "Latte Brown",
+      "#8c6952"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Rapido Silk",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "QIDI PLA Rapido Silk",
+    "colors": [
+     [
+      "",
+      "Bronze",
+      "#beb09e"
+     ],
+     [
+      "",
+      "Skin",
+      "#f2dcc2"
+     ],
+     [
+      "",
+      "Rose Red",
+      "#d6a2a1"
+     ],
+     [
+      "",
+      "Green",
+      "#bdf2e0"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Rapido Metal",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Metal look.",
+    "orca": "QIDI PLA Rapido Metal",
+    "colors": [
+     [
+      "",
+      "Silver",
+      "#dddddd"
+     ],
+     [
+      "",
+      "Coffee Gold",
+      "#876249"
+     ],
+     [
+      "",
+      "Blue",
+      "#4a6992"
+     ],
+     [
+      "",
+      "Midnight Green",
+      "#46756a"
+     ]
+    ]
+   },
+   {
+    "name": "PETG Rapido",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Made for fast printing.",
+    "orca": "QIDI PETG Rapido",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#0e0e0f"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#a0a0a0"
+     ],
+     [
+      "",
+      "Red",
+      "#af0009"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fce300"
+     ],
+     [
+      "",
+      "Blue",
+      "#00187f"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#7cce51"
+     ],
+     [
+      "",
+      "Copper",
+      "#604629"
+     ],
+     [
+      "",
+      "Diffuse Clear White",
+      "#ffffff",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "PETG Basic",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "QIDI PETG Basic",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#f2f0eb"
+     ],
+     [
+      "",
+      "Light Gray",
+      "#d1d3d4"
+     ],
+     [
+      "",
+      "Red",
+      "#d3100c"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f6d155"
+     ],
+     [
+      "",
+      "Green",
+      "#1f4e3a"
+     ],
+     [
+      "",
+      "Klein Blue",
+      "#0065bd"
+     ],
+     [
+      "",
+      "Cyan",
+      "#00aeef"
+     ],
+     [
+      "",
+      "Beige",
+      "#d0b891"
+     ],
+     [
+      "",
+      "Skin",
+      "#e3bc9a"
+     ]
+    ]
+   },
+   {
+    "name": "PETG Tough",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "",
+    "orca": "QIDI PETG Tough",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Red",
+      "#df0000"
+     ],
+     [
+      "",
+      "Orange",
+      "#ee8f00"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f4d875"
+     ],
+     [
+      "",
+      "Green",
+      "#2a9d4a"
+     ],
+     [
+      "",
+      "Blue",
+      "#0094eb"
+     ]
+    ]
+   },
+   {
+    "name": "PETG Translucent",
+    "family": "PETG",
+    "finish": "clear",
+    "note": "See-through.",
+    "orca": "QIDI PETG Translucent",
+    "colors": [
+     [
+      "",
+      "Clear",
+      "#e0e0e0",
+      0.4
+     ],
+     [
+      "",
+      "Black",
+      "#333333",
+      0.6
+     ],
+     [
+      "",
+      "Red",
+      "#ff4d4d",
+      0.6
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffff33",
+      0.6
+     ],
+     [
+      "",
+      "Blue",
+      "#3399ff",
+      0.6
+     ],
+     [
+      "",
+      "Purple",
+      "#9933ff",
+      0.6
+     ]
+    ]
+   },
+   {
+    "name": "ABS Rapido",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "QIDI ABS Rapido",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#a0a0a0"
+     ],
+     [
+      "",
+      "Red",
+      "#8e0422"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fce300"
+     ],
+     [
+      "",
+      "Green",
+      "#098c3e"
+     ],
+     [
+      "",
+      "Blue",
+      "#00358e"
+     ]
+    ]
+   },
+   {
+    "name": "ABS Odorless",
+    "family": "ABS",
+    "finish": "basic",
+    "note": "Needs a closed printer.",
+    "orca": "QIDI ABS Odorless",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#b6b6b6"
+     ],
+     [
+      "",
+      "Silver",
+      "#b9bcc1"
+     ],
+     [
+      "",
+      "Red",
+      "#e92828"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffec2d"
+     ],
+     [
+      "",
+      "Green",
+      "#6ac72f"
+     ],
+     [
+      "",
+      "Blue",
+      "#3140b3"
+     ],
+     [
+      "",
+      "Purple",
+      "#663197"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "QIDI ASA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#bebfc2"
+     ],
+     [
+      "",
+      "Red",
+      "#c51223"
+     ],
+     [
+      "",
+      "Yellow",
+      "#f4db67"
+     ],
+     [
+      "",
+      "Green",
+      "#7fc61b"
+     ],
+     [
+      "",
+      "Blue",
+      "#0f55c6"
+     ],
+     [
+      "",
+      "Brown",
+      "#593729"
+     ]
+    ]
+   },
+   {
+    "name": "TPU 95A-HF",
+    "family": "TPU",
+    "finish": "matte",
+    "note": "Firmer.",
+    "orca": "QIDI TPU 95A-HF",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ]
+    ]
+   }
+  ]
+ },
+ "Flashforge": {
+  "id": "FF",
+  "site": "https://www.flashforge.com",
+  "source": "Names and hex: SpoolmanDB (https://github.com/Donkie/SpoolmanDB/blob/main/filaments/flashforge.json) for PLA and PLA Pro; Open Filament Database (https://api.openfilamentdatabase.org/json/brands/flashforge.json) for the rest.",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "The everyday choice.",
+    "orca": "Flashforge PLA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#0b0203"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#515f6c"
+     ],
+     [
+      "",
+      "Silver",
+      "#8c9091"
+     ],
+     [
+      "",
+      "Natural",
+      "#e7e7e7"
+     ],
+     [
+      "",
+      "Red",
+      "#d92818"
+     ],
+     [
+      "",
+      "Orange",
+      "#f08400"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fed212"
+     ],
+     [
+      "",
+      "Gold",
+      "#8d834e"
+     ],
+     [
+      "",
+      "Green",
+      "#149732"
+     ],
+     [
+      "",
+      "Light Green",
+      "#8ac54b"
+     ],
+     [
+      "",
+      "Blue",
+      "#172788"
+     ],
+     [
+      "",
+      "Purple",
+      "#50248b"
+     ],
+     [
+      "",
+      "Pink",
+      "#f3b4cd"
+     ],
+     [
+      "",
+      "Brown",
+      "#984304"
+     ],
+     [
+      "",
+      "Skin",
+      "#d4b48f"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Pro",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Flashforge PLA Pro",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#0b0203"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Cool White",
+      "#f6f5fa"
+     ],
+     [
+      "",
+      "Gray",
+      "#9eacac"
+     ],
+     [
+      "",
+      "Silver Gray",
+      "#a2a7a7"
+     ],
+     [
+      "",
+      "Silver",
+      "#bbbdbd"
+     ],
+     [
+      "",
+      "Natural",
+      "#e7e7e7"
+     ],
+     [
+      "",
+      "Red",
+      "#d90c18"
+     ],
+     [
+      "",
+      "Traffic Red",
+      "#b32124"
+     ],
+     [
+      "",
+      "Light Red",
+      "#db2f2b"
+     ],
+     [
+      "",
+      "Orange",
+      "#ec6c01"
+     ],
+     [
+      "",
+      "Light Orange",
+      "#f08400"
+     ],
+     [
+      "",
+      "Yellow",
+      "#fed212"
+     ],
+     [
+      "",
+      "Light Yellow",
+      "#e4e63f"
+     ],
+     [
+      "",
+      "Gold",
+      "#cfa74c"
+     ],
+     [
+      "",
+      "Green",
+      "#149732"
+     ],
+     [
+      "",
+      "Light Green",
+      "#91c536"
+     ],
+     [
+      "",
+      "Blue",
+      "#172788"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#00a3e0"
+     ],
+     [
+      "",
+      "Purple",
+      "#5c3e93"
+     ],
+     [
+      "",
+      "Rose",
+      "#bc4997"
+     ],
+     [
+      "",
+      "Pink",
+      "#f3b4cd"
+     ],
+     [
+      "",
+      "Brown",
+      "#984304"
+     ],
+     [
+      "",
+      "Skin",
+      "#e7cea2"
+     ]
+    ]
+   },
+   {
+    "name": "PLA Silk",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Flashforge PLA Silk",
+    "colors": [
+     [
+      "",
+      "Bright Gold",
+      "#ffcb47"
+     ],
+     [
+      "",
+      "Silver",
+      "#abacb0"
+     ],
+     [
+      "",
+      "Copper",
+      "#c9774b"
+     ],
+     [
+      "",
+      "Bronze",
+      "#c2b56a"
+     ],
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Metal Grey",
+      "#4c4e56"
+     ],
+     [
+      "",
+      "Red",
+      "#b22222"
+     ],
+     [
+      "",
+      "Blue",
+      "#2c3294"
+     ],
+     [
+      "",
+      "Green",
+      "#67c993"
+     ],
+     [
+      "",
+      "Purple",
+      "#6000b0"
+     ],
+     [
+      "",
+      "Violet",
+      "#5c50e0"
+     ],
+     [
+      "",
+      "Coffee",
+      "#877674"
+     ],
+     [
+      "",
+      "Skin",
+      "#fec8a4"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Flashforge PETG",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Grey",
+      "#82959b"
+     ],
+     [
+      "",
+      "Natural",
+      "#f2efe9"
+     ],
+     [
+      "",
+      "Red",
+      "#e72f1d"
+     ],
+     [
+      "",
+      "Yellow",
+      "#ffc946"
+     ],
+     [
+      "",
+      "Green",
+      "#7ab352"
+     ],
+     [
+      "",
+      "Purple",
+      "#663d7e"
+     ]
+    ]
+   },
+   {
+    "name": "ASA",
+    "family": "ASA",
+    "finish": "basic",
+    "note": "For outdoors. Needs a closed printer.",
+    "orca": "Flashforge Generic ASA",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Iron Grey",
+      "#7a838e"
+     ],
+     [
+      "",
+      "Natural",
+      "#f2efe9"
+     ],
+     [
+      "",
+      "Traffic Red",
+      "#e20010"
+     ],
+     [
+      "",
+      "Green",
+      "#089a45"
+     ],
+     [
+      "",
+      "Blue",
+      "#09048e"
+     ],
+     [
+      "",
+      "Sky Blue",
+      "#0378d0"
+     ]
+    ]
+   }
+  ]
+ },
+ "Jayo": {
+  "id": "JY",
+  "site": "https://www.jayo3d.com",
+  "source": "Names and hex: SpoolmanDB (https://github.com/Donkie/SpoolmanDB/blob/main/filaments/jayo.json).",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "PLA+",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Tougher than plain PLA.",
+    "orca": "Generic PLA @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Red",
+      "#f24045"
+     ],
+     [
+      "",
+      "Orange",
+      "#fc9036"
+     ],
+     [
+      "",
+      "Yellow",
+      "#e4ab00"
+     ],
+     [
+      "",
+      "Pure Yellow",
+      "#f2d00d"
+     ],
+     [
+      "",
+      "Gold",
+      "#efa537"
+     ],
+     [
+      "",
+      "Green",
+      "#49ff6e"
+     ],
+     [
+      "",
+      "Grass Green",
+      "#2dada2"
+     ],
+     [
+      "",
+      "Blue",
+      "#1241cd"
+     ],
+     [
+      "",
+      "Grey-Blue",
+      "#5683fd"
+     ],
+     [
+      "",
+      "Beige",
+      "#f0e0d6"
+     ],
+     [
+      "",
+      "Wood",
+      "#caab89"
+     ],
+     [
+      "",
+      "Coffee",
+      "#362111"
+     ],
+     [
+      "",
+      "Chocolate",
+      "#5a3628"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Generic PETG @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Gray",
+      "#656565"
+     ],
+     [
+      "",
+      "Red",
+      "#f55c3d"
+     ],
+     [
+      "",
+      "Orange",
+      "#f2552a"
+     ],
+     [
+      "",
+      "Mint Green",
+      "#7fffd4"
+     ]
+    ]
+   },
+   {
+    "name": "Silk TPU",
+    "family": "TPU",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Generic TPU @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Cream White",
+      "#f7f1d1"
+     ],
+     [
+      "",
+      "Light Blue",
+      "#92cecc"
+     ],
+     [
+      "",
+      "Dark Blue",
+      "#1d2353"
+     ],
+     [
+      "",
+      "Burgundy",
+      "#3f2028"
+     ]
+    ]
+   }
+  ]
+ },
+ "Amolen": {
+  "id": "AM",
+  "site": "https://amolen.com",
+  "source": "Names and hex: Open Filament Database (https://api.openfilamentdatabase.org/json/brands/amolen.json).",
+  "license": "MIT (keep the notice).",
+  "lines": [
+   {
+    "name": "High Speed PLA Basic",
+    "family": "PLA",
+    "finish": "basic",
+    "note": "Made for fast printing.",
+    "orca": "Generic PLA High Speed @System",
+    "colors": [
+     [
+      "",
+      "Charcoal Black",
+      "#545252"
+     ],
+     [
+      "",
+      "Paper White",
+      "#ecefed"
+     ],
+     [
+      "",
+      "Koala Grey",
+      "#737282"
+     ],
+     [
+      "",
+      "Apple Red",
+      "#ff0039"
+     ],
+     [
+      "",
+      "Carrot Orange",
+      "#ff7a33"
+     ],
+     [
+      "",
+      "Butter Yellow",
+      "#f2de00"
+     ],
+     [
+      "",
+      "Cheese Yellow",
+      "#ffe15b"
+     ],
+     [
+      "",
+      "Cream Yellow",
+      "#f5f3d1"
+     ],
+     [
+      "",
+      "Real Gold",
+      "#f1bb51"
+     ],
+     [
+      "",
+      "Lime Green",
+      "#9aed51"
+     ],
+     [
+      "",
+      "Matcha Green",
+      "#9eda7f"
+     ],
+     [
+      "",
+      "Forest Green",
+      "#02776f"
+     ],
+     [
+      "",
+      "Army Dark Green",
+      "#4e7642"
+     ],
+     [
+      "",
+      "Ocean Blue",
+      "#0378d0"
+     ],
+     [
+      "",
+      "Ice Blue",
+      "#c6f3fd"
+     ],
+     [
+      "",
+      "Lavender Purple",
+      "#a000ca"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#ffbade"
+     ],
+     [
+      "",
+      "Peach Fuzz",
+      "#fec8a4"
+     ],
+     [
+      "",
+      "Sand Beige",
+      "#d2d9b9"
+     ],
+     [
+      "",
+      "Chestnut Brown",
+      "#ad4e38"
+     ]
+    ]
+   },
+   {
+    "name": "Basic Matte PLA",
+    "family": "PLA",
+    "finish": "matte",
+    "note": "Soft look.",
+    "orca": "Generic PLA Matte @System",
+    "colors": [
+     [
+      "",
+      "Black",
+      "#3b353a"
+     ],
+     [
+      "",
+      "Quartz White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Porcelain White",
+      "#e3e0d3"
+     ],
+     [
+      "",
+      "Watermelon Red",
+      "#e0493e"
+     ],
+     [
+      "",
+      "Sunny Orange",
+      "#fa7f1b"
+     ],
+     [
+      "",
+      "Lemon Yellow",
+      "#fadb24"
+     ],
+     [
+      "",
+      "Olive Green",
+      "#748c45"
+     ],
+     [
+      "",
+      "Wasabi Green",
+      "#ace7b2"
+     ],
+     [
+      "",
+      "Navy Blue",
+      "#003b80"
+     ],
+     [
+      "",
+      "Amolen Blue",
+      "#4f03d7"
+     ],
+     [
+      "",
+      "Ice Blue",
+      "#5cadbf"
+     ],
+     [
+      "",
+      "Purple",
+      "#7f068c"
+     ],
+     [
+      "",
+      "Lilac Purple",
+      "#f0c7e7"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#ffbade"
+     ],
+     [
+      "",
+      "Terracotta",
+      "#b47d6c"
+     ],
+     [
+      "",
+      "Pale Peach",
+      "#e2d1c0"
+     ],
+     [
+      "",
+      "Sand Beige",
+      "#e0dabb"
+     ],
+     [
+      "",
+      "Chocolate Brown",
+      "#9c5949"
+     ]
+    ]
+   },
+   {
+    "name": "Silk PLA",
+    "family": "PLA",
+    "finish": "silk",
+    "note": "Shiny.",
+    "orca": "Generic PLA Silk @System",
+    "colors": [
+     [
+      "",
+      "Gold",
+      "#f4ac23"
+     ],
+     [
+      "",
+      "Coffee Gold",
+      "#b76e34"
+     ],
+     [
+      "",
+      "Silver Grey",
+      "#999aa0"
+     ],
+     [
+      "",
+      "Red Copper",
+      "#ca0230"
+     ],
+     [
+      "",
+      "Bronze Green",
+      "#99a45f"
+     ],
+     [
+      "",
+      "Black",
+      "#2a3940"
+     ],
+     [
+      "",
+      "White",
+      "#f5f5f5"
+     ],
+     [
+      "",
+      "Sapphire Blue",
+      "#0066d9"
+     ],
+     [
+      "",
+      "Baby Blue",
+      "#82e3ec"
+     ],
+     [
+      "",
+      "Ice Blue",
+      "#9fd9f0"
+     ],
+     [
+      "",
+      "Cucumber Green",
+      "#6c8c59"
+     ],
+     [
+      "",
+      "Neon Green",
+      "#a6ec5f"
+     ],
+     [
+      "",
+      "Fluoro Yellow",
+      "#eeea44"
+     ],
+     [
+      "",
+      "Purple",
+      "#a000ca"
+     ],
+     [
+      "",
+      "Pink",
+      "#fd64b3"
+     ],
+     [
+      "",
+      "Sakura Pink",
+      "#f092b3"
+     ]
+    ]
+   },
+   {
+    "name": "PETG",
+    "family": "PETG",
+    "finish": "petg",
+    "note": "Takes more heat than PLA.",
+    "orca": "Generic PETG @System",
+    "colors": [
+     [
+      "",
+      "Basic Black",
+      "#000000"
+     ],
+     [
+      "",
+      "Basic White",
+      "#ffffff"
+     ],
+     [
+      "",
+      "Basic Grey",
+      "#d6d7d8"
+     ],
+     [
+      "",
+      "Basic Red",
+      "#ed2602"
+     ],
+     [
+      "",
+      "Basic Blue",
+      "#0095ff"
+     ],
+     [
+      "",
+      "Transparent",
+      "#9a9ba0",
+      0.4
+     ],
+     [
+      "",
+      "Transparent Green",
+      "#11784f",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Sky Blue",
+      "#99b2de",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Orange",
+      "#ff8400",
+      0.6
+     ],
+     [
+      "",
+      "Transparent Pink",
+      "#f2a3b7",
+      0.6
+     ]
+    ]
+   }
+  ]
+ }
+}

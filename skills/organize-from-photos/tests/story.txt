@@ -1,0 +1,331 @@
+# An invented family and its things, in four sessions, and what comes later. name | length x width x height, mm | how many | group | often or rarely | dangers, or how
+== Desk
+Ballpoint pen | 145x11x11 | 14 | Pens | often | round
+Fineliner | 140x9x9 | 8 | Pens | often | round
+Pencil | 178x7.5x7.5 | 16 | Pens | often | round
+Highlighter pen | 120x18x14 | 5 | Pens | often
+Fountain pen | 140x14x14 | 2 | Pens | | round
+Marker | 138x17x17 | 7 | Pens | | round
+Eraser | 55x22x12 | 4 | Office | often
+Pencil sharpener | 30x22x16 | 3 | Office | often
+Stapler | 135x38x55 | 1 | Office | often
+Staples box | 60x38x25 | 3 | Office
+Hole punch | 115x100x60 | 1 | Office
+Paper clips | 33x8x1.5 | 120 | Office | | loose
+Binder clip, small | 25x22x14 | 18 | Office | | loose
+Binder clip, big | 41x36x22 | 6 | Office
+Push pins | 24x10x10 | 60 | Office | | loose
+Sticky notes | 76x76x20 | 4 | Office | often
+Index cards | 127x76x25 | 1 | Office
+Stamp | 60x30x40 | 1 | Office | rarely
+Stamp pad | 110x70x18 | 1 | Office | rarely
+Letter opener | 190x22x8 | 1 | Office | rarely | sharp
+Ruler, short | 160x30x3 | 1 | Office
+Calculator | 150x78x16 | 1 | Office
+Correction tape | 70x40x16 | 2 | Office
+Magnifier | 180x80x15 | 1 | Office | rarely
+Rubber bands | 60x5x2 | 50 | Office | | soft
+Glue stick | 95x27x27 | 3 | Glue | often | round
+Clear tape roll | 60x60x19 | 4 | Tape | often
+USB cable, C | 110x70x25 | 5 | Cables | often | soft
+USB cable, micro | 110x70x25 | 3 | Cables | rarely | soft
+Phone charger | 60x45x30 | 3 | Cables | often
+Laptop charger | 130x90x40 | 1 | Cables | often
+Network cable | 140x110x30 | 2 | Cables | rarely | soft
+HDMI cable | 150x110x30 | 2 | Cables | rarely | soft
+USB stick | 58x19x9 | 7 | Computer | often
+SD card | 32x24x2.5 | 6 | Computer | | loose
+SD card reader | 65x40x14 | 1 | Computer
+Mouse | 115x63x38 | 1 | Computer | rarely
+Webcam | 95x60x50 | 1 | Computer | rarely
+Headphones, small | 80x70x30 | 2 | Computer | often
+Power adapter, travel | 70x55x55 | 2 | Computer | rarely
+External drive | 115x80x14 | 2 | Computer | rarely
+AA battery | 50.5x14.5x14.5 | 10 | Batteries | often | round battery
+AAA battery | 44.5x10.5x10.5 | 8 | Batteries | often | round battery
+Phone case | 155x80x14 | 3 | Computer | rarely
+Envelope opener spare blade | 60x20x3 | 5 | Blades | rarely | sharp
+Desk scissors | 175x70x14 | 1 | Scissors | often | sharp
+Key, spare | 60x25x8 | 7 | Keys | rarely
+Luggage tag | 110x60x5 | 4 | Travel | rarely
+Passport cover | 135x95x8 | 4 | Travel | rarely
+Playing cards | 92x64x20 | 3 | Games
+Dice | 16x16x16 | 12 | Games | | loose
+== Craft shelf
+Colored pencil | 178x7.5x7.5 | 36 | Drawing | often | round
+Watercolor brush | 190x9x9 | 9 | Drawing | often | round
+Flat brush | 210x18x10 | 5 | Drawing
+Acrylic paint tube | 120x32x26 | 14 | Paint | often
+Watercolor box | 220x90x20 | 1 | Paint
+Paint palette | 170x120x18 | 2 | Paint
+Craft knife | 145x14x14 | 2 | Blades | | sharp round
+Craft knife blades | 45x15x8 | 4 | Blades | | sharp
+Rotary cutter | 180x50x25 | 1 | Blades | rarely | sharp
+Fabric scissors | 240x90x18 | 1 | Scissors | | sharp
+Paper scissors | 170x70x12 | 3 | Scissors | often | sharp
+Zigzag scissors | 215x85x16 | 1 | Scissors | rarely | sharp
+Craft glue bottle | 130x50x35 | 2 | Glue | often
+Super glue | 90x25x18 | 4 | Glue
+Glue sticks, hot | 100x11x11 | 24 | Glue | often | round
+Fabric glue | 120x40x30 | 1 | Glue | rarely
+Washi tape | 50x50x16 | 18 | Tape
+Double-sided tape | 90x90x20 | 3 | Tape
+Masking tape | 105x105x25 | 2 | Tape
+Sewing thread | 65x24x24 | 32 | Sewing | often | round
+Bobbin | 21x21x11 | 20 | Sewing | | loose
+Sewing needles | 75x40x5 | 4 | Sewing | often | sharp
+Pin cushion | 70x70x45 | 1 | Sewing | often | sharp
+Safety pins | 38x9x3 | 40 | Sewing | | loose sharp
+Seam ripper | 105x12x12 | 2 | Sewing | often | sharp round
+Tape measure, cloth | 60x60x25 | 2 | Sewing | often
+Zipper | 210x30x8 | 9 | Sewing | rarely | soft
+Buttons | 18x18x4 | 150 | Buttons | | loose
+Snap buttons | 13x13x7 | 60 | Buttons | rarely | loose
+Elastic band | 90x70x20 | 3 | Sewing | rarely | soft
+Embroidery thread | 80x25x12 | 40 | Embroidery | | soft
+Embroidery hoop, small | 150x140x10 | 2 | Embroidery | rarely
+Embroidery needles | 65x35x4 | 3 | Embroidery | | sharp
+Crochet hook | 150x12x12 | 9 | Yarn | rarely
+Stitch markers | 25x12x4 | 30 | Yarn | rarely | loose
+Glass beads | 8x8x6 | 400 | Beads | | loose
+Wooden beads | 16x16x16 | 80 | Beads | | loose
+Letter beads | 7x7x7 | 200 | Beads | | loose
+Bead thread | 55x55x30 | 3 | Beads
+Jewelry pliers | 130x55x14 | 3 | Beads
+Earring hooks | 20x15x2 | 40 | Beads | rarely | loose
+Jump rings | 8x8x1.5 | 150 | Beads | rarely | loose
+Craft wire | 70x70x30 | 5 | Beads
+Glitter jar | 50x32x32 | 8 | Decoration | rarely
+Stickers | 160x100x3 | 14 | Decoration
+Ribbon roll | 65x65x25 | 10 | Decoration
+Pompoms | 25x25x25 | 50 | Decoration | rarely | soft
+Googly eyes | 12x12x4 | 80 | Decoration | rarely | loose
+Pipe cleaners | 300x6x6 | 40 | Decoration | rarely | soft
+Paper punch, star | 65x45x40 | 3 | Decoration | rarely
+Rubber stamps | 50x35x30 | 9 | Decoration | rarely
+Ink pad | 75x75x18 | 4 | Decoration | rarely
+Clay tools | 160x14x14 | 6 | Clay | rarely
+Modeling clay | 65x55x20 | 12 | Clay | rarely
+Cookie cutters, clay | 50x50x20 | 7 | Clay | rarely
+Bone folder | 150x22x4 | 1 | Paper craft
+Origami paper | 155x155x15 | 2 | Paper craft | rarely
+Eyelets | 9x9x6 | 100 | Paper craft | rarely | loose
+Eyelet pliers | 160x60x20 | 1 | Paper craft | rarely
+Paper trimmer blades | 60x25x8 | 2 | Blades | rarely | sharp
+Magnet disc, small | 10x10x3 | 30 | Magnets | | loose magnet
+Magnet strip roll | 80x80x20 | 1 | Magnets | rarely | magnet
+== Kitchen
+Dinner fork | 205x28x18 | 12 | Cutlery | often
+Dinner spoon | 205x42x20 | 12 | Cutlery | often
+Table knife | 230x22x10 | 12 | Cutlery | often
+Teaspoon | 140x32x16 | 14 | Cutlery | often
+Dessert fork | 150x22x14 | 8 | Cutlery
+Serving spoon | 250x60x30 | 3 | Cooking
+Spatula | 300x75x35 | 2 | Cooking | often
+Wooden spoon | 300x50x18 | 4 | Cooking | often
+Whisk | 270x65x65 | 1 | Cooking
+Tongs | 260x45x35 | 1 | Cooking
+Potato masher | 250x95x80 | 1 | Cooking | rarely
+Pastry brush | 210x40x15 | 2 | Baking
+Rolling pin | 430x55x55 | 1 | Baking
+Cookie cutters | 75x70x25 | 12 | Baking | rarely
+Piping tips | 35x25x25 | 14 | Baking | rarely
+Measuring spoons | 130x40x35 | 1 | Baking | often
+Measuring cups | 170x80x60 | 1 | Baking | often
+Cupcake liners | 65x65x50 | 3 | Baking | rarely
+Birthday candles | 60x5x5 | 48 | Candles | rarely
+Tea light | 38x38x16 | 25 | Candles
+Matches | 55x35x15 | 4 | Candles | | child
+Lighter | 260x25x20 | 1 | Candles | | child
+Can opener | 200x55x45 | 1 | Openers | often
+Bottle opener | 130x40x12 | 2 | Openers
+Corkscrew | 170x70x30 | 1 | Openers
+Bottle stopper | 65x35x35 | 4 | Openers | rarely
+Vegetable peeler | 170x65x18 | 2 | Kitchen tools | often | sharp
+Garlic press | 170x50x35 | 1 | Kitchen tools
+Grater, small | 200x60x25 | 1 | Kitchen tools | | sharp
+Kitchen scissors | 210x85x18 | 1 | Kitchen tools | often | sharp
+Meat thermometer | 150x45x20 | 1 | Kitchen tools | rarely
+Kitchen timer | 65x65x30 | 1 | Kitchen tools
+Egg slicer | 130x90x35 | 1 | Kitchen tools | rarely
+Tea strainer | 160x65x40 | 1 | Tea + coffee
+Coffee scoop | 150x45x30 | 1 | Tea + coffee | often
+Tea bags | 65x50x8 | 45 | Tea + coffee | often
+Bag clip | 75x12x12 | 14 | Bags + foil | often
+Freezer bags | 190x100x45 | 2 | Bags + foil | often
+Twist ties | 100x4x1 | 60 | Bags + foil | | soft
+Rubber gloves | 240x100x20 | 2 | Bags + foil
+Food tape | 60x60x15 | 1 | Bags + foil
+Drinking straws | 210x8x8 | 20 | Party | rarely | round
+Cocktail sticks | 80x35x35 | 3 | Party | rarely
+Paper napkins | 165x165x30 | 3 | Party | rarely
+Chopsticks | 225x8x8 | 12 | Party
+Corn holders | 65x15x10 | 8 | Party | rarely | sharp
+Skewers | 250x30x25 | 2 | Party | rarely | sharp
+Spice jar | 105x45x45 | 14 | Spices | often | round
+Salt grinder refill | 120x60x60 | 1 | Spices | rarely
+AA battery | 50.5x14.5x14.5 | 8 | Batteries | often | round battery
+D battery | 61.5x34.2x34.2 | 2 | Batteries | rarely | round battery
+Packing tape | 110x110x50 | 1 | Tape
+Super glue | 90x25x18 | 1 | Glue
+Fridge magnet | 40x40x6 | 9 | Magnets
+Marker | 138x17x17 | 2 | Pens | | round
+== Garage
+Phillips screwdriver, big | 210x32x32 | 2 | Screwdrivers | often
+Phillips screwdriver, small | 160x25x25 | 2 | Screwdrivers | often
+Flat screwdriver, big | 230x34x34 | 2 | Screwdrivers | often
+Flat screwdriver, small | 160x25x25 | 3 | Screwdrivers | often
+Torx screwdriver | 190x28x28 | 5 | Screwdrivers
+Precision screwdriver | 140x14x14 | 8 | Screwdrivers | rarely
+Screwdriver bits | 25x7x7 | 60 | Bits | often | loose
+Bit holder | 65x12x12 | 3 | Bits | often
+Long bits | 75x7x7 | 9 | Bits
+Combination pliers | 185x55x20 | 2 | Pliers | often
+Needle-nose pliers | 200x55x18 | 2 | Pliers | often
+Side cutters | 160x55x18 | 2 | Pliers | often | sharp
+Water pump pliers | 250x60x22 | 1 | Pliers
+Wire stripper | 175x65x18 | 1 | Pliers | rarely
+Hammer, small | 270x100x28 | 1 | Hammers | often | heavy
+Rubber mallet head | 100x60x60 | 1 | Hammers | rarely
+Chisel | 260x32x32 | 4 | Files + chisels | rarely | sharp
+File | 260x26x26 | 5 | Files + chisels | rarely
+Needle files | 150x60x15 | 1 | Files + chisels | rarely
+Sandpaper block | 100x65x30 | 4 | Files + chisels
+Utility knife | 165x38x20 | 2 | Blades | often | sharp
+Utility blades | 62x20x12 | 5 | Blades | | sharp
+Tape measure | 80x75x42 | 3 | Measuring | often
+Folding ruler | 235x35x16 | 1 | Measuring
+Spirit level, small | 230x50x22 | 1 | Measuring
+Caliper | 236x78x16 | 1 | Measuring
+Combination square | 300x90x20 | 1 | Measuring | rarely
+Stud finder | 160x75x35 | 1 | Measuring | rarely
+Carpenter pencil | 178x14x8 | 4 | Measuring | often
+Combination wrench 8 | 120x20x7 | 1 | Wrenches | | with Wrenches
+Combination wrench 10 | 135x24x8 | 1 | Wrenches | often | with Wrenches
+Combination wrench 13 | 165x30x9 | 1 | Wrenches | often | with Wrenches
+Combination wrench 17 | 205x37x11 | 1 | Wrenches | | with Wrenches
+Combination wrench 19 | 225x41x12 | 1 | Wrenches | | with Wrenches
+Adjustable wrench | 205x60x17 | 2 | Wrenches
+Hex key 2 mm | 75x20x2 | 2 | Hex keys | often | with Hex keys
+Hex key 3 mm | 85x25x3 | 3 | Hex keys | often | with Hex keys
+Hex key 4 mm | 95x28x4 | 3 | Hex keys | often | with Hex keys
+Hex key 5 mm | 105x32x5 | 2 | Hex keys | | with Hex keys
+Hex key 6 mm | 115x36x6 | 2 | Hex keys | | with Hex keys
+Hex key 8 mm | 130x42x8 | 1 | Hex keys | rarely | with Hex keys
+Socket 8 mm | 25x17x17 | 1 | Sockets
+Socket 10 mm | 25x17x17 | 1 | Sockets | often
+Socket 13 mm | 28x20x20 | 1 | Sockets | often
+Socket 17 mm | 30x24x24 | 1 | Sockets
+Socket 19 mm | 32x27x27 | 1 | Sockets
+Ratchet | 200x40x32 | 1 | Sockets | often
+Socket extension | 125x16x16 | 2 | Sockets
+Drill bit 2 mm | 50x2x2 | 4 | Drill bits | | round with Small drill bits
+Drill bit 3 mm | 61x3x3 | 5 | Drill bits | often | round with Small drill bits
+Drill bit 4 mm | 75x4x4 | 3 | Drill bits | often | round with Small drill bits
+Drill bit 5 mm | 86x5x5 | 3 | Drill bits | | round with Drill bits
+Drill bit 6 mm | 93x6x6 | 2 | Drill bits | often | round with Drill bits
+Drill bit 8 mm | 117x8x8 | 2 | Drill bits | | round with Drill bits
+Drill bit 10 mm | 133x10x10 | 1 | Drill bits | | round with Drill bits
+Masonry bit 6 mm | 100x6x6 | 3 | Drill bits | often | round with Masonry bits
+Masonry bit 8 mm | 120x8x8 | 2 | Drill bits | | round with Masonry bits
+Hole saw | 45x45x40 | 5 | Drill bits | rarely | sharp
+Wood screw 3 x 20 | 20x6x6 | 90 | Wood screws | often | loose
+Wood screw 3.5 x 35 | 35x7x7 | 80 | Wood screws | often | loose
+Wood screw 4 x 40 | 40x8x8 | 120 | Wood screws | often | loose
+Wood screw 5 x 60 | 60x10x10 | 50 | Wood screws | | loose
+Drywall screw | 35x8x8 | 100 | Wood screws | | loose
+M3 x 8 screw | 11x5.5x5.5 | 60 | Machine screws | | loose
+M3 x 16 screw | 19x5.5x5.5 | 50 | Machine screws | | loose
+M3 nut | 6x6x2.4 | 70 | Machine screws | | loose
+M4 x 12 screw | 16x7x7 | 40 | Machine screws | | loose
+M4 x 20 screw | 24x7x7 | 40 | Machine screws | | loose
+M4 nut | 8x8x3.2 | 50 | Machine screws | | loose
+M4 washer | 9x9x0.8 | 60 | Machine screws | | loose
+M5 x 20 screw | 25x8.5x8.5 | 30 | Machine screws | | loose
+M5 nut | 9x9x4 | 30 | Machine screws | | loose
+M6 x 30 screw | 36x10x10 | 25 | Machine screws | | loose
+M6 nut | 11x11x5 | 30 | Machine screws | | loose
+Nails, small | 30x4x4 | 150 | Nails + hooks | | loose
+Nails, long | 65x6x6 | 60 | Nails + hooks | | loose
+Picture hook | 35x15x8 | 25 | Nails + hooks | | loose
+Screw hook | 45x18x6 | 16 | Nails + hooks | rarely | loose
+Wall plug 6 mm | 30x7x7 | 90 | Wall plugs | often | loose
+Wall plug 8 mm | 40x9x9 | 60 | Wall plugs | often | loose
+Wall plug 10 mm | 50x11x11 | 25 | Wall plugs | | loose
+Drywall anchor | 45x15x15 | 20 | Wall plugs | | loose
+Cable tie, small | 150x5x3 | 80 | Cable ties | often | soft
+Cable tie, long | 290x8x4 | 40 | Cable ties | | soft
+Fuse | 20x5x5 | 14 | Electrical | rarely | loose
+Wire connector | 22x15x14 | 35 | Electrical | | loose
+Electrical tape | 65x65x18 | 6 | Tape | often
+Duct tape | 120x120x50 | 2 | Tape
+Thread seal tape | 55x55x15 | 3 | Tape | rarely
+Light switch | 80x80x45 | 2 | Electrical | rarely
+Light bulb, small | 95x40x40 | 5 | Electrical | rarely
+Voltage tester | 145x18x18 | 1 | Electrical
+Extension cord | 220x160x60 | 1 | Electrical
+AA battery | 50.5x14.5x14.5 | 4 | Batteries | often | round battery
+9 V battery | 48.5x26.5x17.5 | 3 | Batteries | rarely | battery
+Head lamp | 90x65x55 | 1 | Light
+Flashlight | 140x38x38 | 2 | Light | often
+Epoxy glue | 140x60x25 | 1 | Glue | rarely
+Wood glue | 200x65x45 | 1 | Glue
+Paint brush, 1 inch | 220x28x12 | 4 | Painting | rarely
+Paint brush, 2 inch | 240x52x18 | 3 | Painting | rarely
+Putty knife | 210x75x20 | 2 | Painting | rarely
+Hose connector | 60x45x45 | 5 | Garden
+Garden gloves | 240x110x30 | 2 | Garden
+Pruning shears | 215x60x25 | 1 | Garden | | sharp
+Seed packets | 120x80x4 | 16 | Garden | rarely
+Plant ties | 80x60x25 | 2 | Garden | | soft
+Bike light | 80x45x40 | 2 | Bike | often
+Tire levers | 110x20x12 | 3 | Bike
+Tube patches | 75x45x20 | 2 | Bike
+Bike multi-tool | 90x45x22 | 1 | Bike | often
+Inner tube | 130x90x50 | 2 | Bike
+Valve caps | 14x9x9 | 12 | Bike | rarely | loose
+Work gloves | 230x110x25 | 2 | Safety
+Ear plugs | 60x45x20 | 4 | Safety
+Safety glasses | 160x60x55 | 2 | Safety | often
+Marker | 138x17x17 | 1 | Pens | | round
+== New hobby
+Resin mold, small | 90x70x12 | 5 | Resin
+Resin mold, big | 160x110x20 | 3 | Resin
+Pigment jar | 40x40x35 | 12 | Resin
+Mixing cup | 60x60x65 | 6 | Resin
+Stir sticks | 115x10x2 | 50 | Resin | | loose
+Resin gloves | 200x100x40 | 1 | Resin
+Pipette | 150x12x12 | 10 | Resin
+Nippers | 130x50x15 | 1 | Model tools | often | sharp
+Sanding sticks | 175x20x5 | 12 | Model tools | often
+Tweezers | 125x12x10 | 4 | Model tools | often
+Pin vise | 100x14x14 | 1 | Model tools
+Micro drill bits | 40x3x3 | 20 | Model tools | | loose
+Clamps, tiny | 50x30x12 | 10 | Model tools
+Model file | 140x10x4 | 6 | Model tools
+Cutting mat, small | 220x150x3 | 1 | Model tools
+Hobby saw | 170x35x20 | 1 | Model tools | rarely | sharp
+Model paint pot | 38x32x32 | 36 | Model paint | often
+Model wash bottle | 60x26x26 | 8 | Model paint
+Primer brush | 170x10x10 | 4 | Model paint | often | round
+Detail brush | 180x7x7 | 9 | Model paint | often | round
+Wet palette | 200x150x30 | 1 | Model paint
+Paint stirrer | 160x25x25 | 1 | Model paint
+Decal softener | 65x30x30 | 2 | Model paint
+Paint thinner, small | 75x40x40 | 2 | Model paint
+Static grass | 70x45x45 | 5 | Scenery
+Model trees | 80x45x45 | 12 | Scenery
+Gravel bag | 110x80x25 | 4 | Scenery
+Flock jar | 60x50x50 | 4 | Scenery
+Tufts sheet | 130x90x8 | 6 | Scenery
+Base, 25 mm | 25x25x4 | 40 | Miniatures | | loose
+Base, 32 mm | 32x32x4 | 30 | Miniatures | | loose
+Base, 60 mm | 60x60x5 | 6 | Miniatures
+Miniature, painted | 45x32x32 | 18 | Miniatures
+Miniature, unbuilt | 60x40x25 | 9 | Miniatures
+Tiny magnets | 5x5x2 | 100 | Magnets | | loose magnet
+Plastic cement | 90x35x30 | 2 | Glue | often
+Green putty | 110x40x20 | 1 | Glue
+Decals | 150x100x2 | 8 | Miniatures
+Tiny dice | 12x12x12 | 24 | Games | | loose
+Measuring stick | 230x25x3 | 1 | Miniatures

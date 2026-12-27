@@ -159,6 +159,20 @@ const TYPE = {
   GFU01: [[3.6,1.22,8,10],{h2c:[3.6,1.22,8,20],h2s:[3.6,1.22,8,20]}],
 };
 // </table>
+// ---- printers of other makers (printers_data.js, t): the speeds, accelerations and line widths of their 0.2 mm profile in OrcaSlicer, and what a change of color takes. By hand: about five minutes until somebody has
+// done it. Nobody has checked them on a stopwatch. Beside OrcaSlicer's own estimate (13 printers, 80 plates) they are 10 to 20 % longer as a rule, from 10 % shorter (Prusa MK3.5S) to 30 % longer (Creality K2 Pro)
+const Printers = typeof module !== 'undefined' && module.exports ? require('./printers.js') : root.Printers, MADE = {};
+const LIKE = { hand: 'ender3v3se', changer: 'k1', heads: 'u1' };      // a printer without a profile: speeds of an ordinary one
+function rowOf(bed) {
+  if (BED[bed]) return BED[bed]; if (MADE[bed]) return MADE[bed]; const p = Printers.get(bed); if (!p) return BED.p1s;
+  const t = p.t || Printers.get(LIKE[p.way]).t, slow = t.load + t.unload >= 30 && t.load + t.unload <= 240;
+  return MADE[bed] = { ...t, arcs: 0, two: 0, ...(p.way === 'heads' ? { load: 20, unload: 0, swap: Math.max(6, t.swap || 12) } : p.way === 'hand' ? { load: 150, unload: 130, swap: 0 } : { load: slow ? t.load : 45, unload: slow ? t.unload : 45, swap: 0 }) };
+}
+const KIN = { PLA: 'GFA00', PETG: 'GFG02', ABS: 'GFB00', TPU: 'GFU04' };
+// [flow, density, shortest layer, slowest speed] of a filament on a printer. Other makers' filaments count as Bambu Lab's of the same material, and no printer goes over what its profile allows for PLA
+function flowOf(id, bed) {
+  const t = TYPE[id] || TYPE[KIN[String(id).split(':')[0]]] || TYPE.GFA00, f = t[1][bed] || t[0], own = BED[bed] ? 0 : (rowOf(bed).flow || 0); return own ? [Math.min(f[0], f[0] < 15 ? Math.max(own * f[0] / 21, Math.min(f[0], 3)) : own), ...f.slice(1)] : f;
+}
 // Fitted on sliced plates, the same for all printers (fit.js). M..: path length per mm (walls) or mm2 (areas); N..: stops; S..: slower than the plain sum
 const K = {Mi1: 0.4028, Mi2: 0.6109, Mso: 2.408, Msb: 7.745, Msp: 1.206, Mbr: 2.475, Mba: 2.448, Mto: 2.493, Mte: 2.119, Mfi: 0.9949, No: 0.3914, So: 1.552, Ni: 0.2686, Si: 1.326, Nso: 0.4738, Sso: 1.245, Nsp: 1.231, Ssp: 0.9541, Sbr: 1.031, Nto: 0.3386, Sto: 1.002, Arc: 1.28, Nfi: 0.3756, Sfi: 1.161, Ga: 0.1286, Gb: 0.1866, Ta: 0.07292, Tb: 0.5494, Tc: 0.7174, Td: 1.609, W1: 2.344, Gf: 0.9357, Gs: 1.374, Gw: 0.02673};
 // Per printer, read off its sliced plates (start.js): seconds before the first layer (heating, bed levelling, loading one filament), seconds per travel move
@@ -174,7 +188,7 @@ function lines(L, n, v, a) { if (!(L > 0)) return 0; const l = L / Math.max(n, L
 
 // seconds of one body (0: the part, 1..: second colors) by what is printed; share: its share of the areas
 function times(feat, bed, i, f, share) {
-  const B = BED[bed] || BED.p1s, [la, lb] = feat.lanes ? LANES : [1, 1], [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map((v, i) => v * share * (i === 6 ? lb : i === 4 ? 1 : la));
+  const B = rowOf(bed), [la, lb] = feat.lanes ? LANES : [1, 1], [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map((v, i) => v * share * (i === 6 ? lb : i === 4 ? 1 : la));
   const v = k => Math.min(B[k][0], f[0] / (B[k][2] * H)), wall = feat.wall[i] - feat.wall1[i], w1 = feat.wall1[i], turn = feat.turn[i], solid = feat.dens >= 0.999;
   return {
     outer: lines(wall, K.No * turn, v('outer'), B.outer[1]) * K.So,
@@ -189,7 +203,7 @@ function times(feat, bed, i, f, share) {
   };
 }
 function part(feat, bed, fil) {
-  const ty = id => { const t = TYPE[id] || TYPE.GFA00; return t[1][bed] || t[0]; }, f0 = ty(fil.body), sub = (fil.subs || []).map(t => t == null ? null : ty(t));
+  const ty = id => flowOf(id, bed), f0 = ty(fil.body), sub = (fil.subs || []).map(t => t == null ? null : ty(t));
   const volAll = feat.vol.reduce((a, b) => a + b, 0), one = (i, f, share) => { const t = times(feat, bed, i, f, share); return [t.outer + t.inner + t.gap + t.travel, t.solid + t.bridge + t.top, t.first + t.first1, t.sparse]; };
   const L = feat.layers, lt = new Float64Array(L), s0 = 1 - sub.reduce((a, f, i) => a + (f ? feat.vol[i + 1] : 0), 0) / volAll, { P, A, S } = feat;
   let sP = 1e-9, sA = 1e-9, sS = 1e-9; for (let k = 1; k < L; k++) { sP += P[k]; sA += A[k] - S[k]; sS += S[k]; }
@@ -243,7 +257,7 @@ function lay(bed, entries) {
 }
 // seconds besides the printing itself: the start, filament changes, prime tower
 function extra(bed, r) {
-  const B = BED[bed] || BED.p1s, n = r.codes.length, c = r.changes, start = at(START, bed, 420); if (!c) return start;
+  const B = rowOf(bed), n = r.codes.length, c = r.changes, start = at(START, bed, Printers.get(bed) ? 300 : 420); if (!c) return start;
   const one = B.load + B.unload + 23, fast = B.swap && !B.two;          // one: unload, load and purge in the same nozzle
   // hotends or nozzles that take turns: each further filament is loaded once. Two nozzles and three filaments: the two that are not TPU share one
   const t = B.swap ? (n - 1) * (B.two ? B.load : B.load + B.unload) + c * B.swap + (B.two && n > 2 ? (c - r.softs) * one : 0) : c * one + r.softs * 20;
@@ -251,12 +265,12 @@ function extra(bed, r) {
 }
 function plate(bed, entries) {
   const r = lay(bed, entries), grams = r.grams;
-  if (r.changes) { const w = (BED[bed] || BED.p1s).swap ? 0 : 0.42; r.codes.forEach((c, i) => { grams[c] += r.purge[i] * (0.04 + w); }); grams[entries[0].body] += 0.15 + 0.02 * r.last; }
+  if (r.changes) { const w = (rowOf(bed)).swap ? 0 : 0.42; r.codes.forEach((c, i) => { grams[c] += r.purge[i] * (0.04 + w); }); grams[entries[0].body] += 0.15 + 0.02 * r.last; }
   return { min: (r.sum + extra(bed, r)) / 60, grams, changes: r.changes };
 }
 // (the names sit low in a part: another printer can have that spool soon after)
 function lastUse(bed, entries) {
-  const r = lay(bed, entries), s0 = at(START, bed, 420), more = r.changes ? (extra(bed, r) - s0) / r.last : 0, out = {};
+  const r = lay(bed, entries), s0 = at(START, bed, Printers.get(bed) ? 300 : 420), more = r.changes ? (extra(bed, r) - s0) / r.last : 0, out = {};
   for (let k = 0, t = s0; k < r.L; k++) { t += LT[k] + (k < r.last ? more : 0); for (let i = 0; i < r.codes.length; i++) if (ON[k] >> i & 1) out[r.codes[i]] = t / 60; }
   return out;
 }
@@ -273,7 +287,7 @@ function colors(mesh, opts) {
 function apart(bed, entries) {
   if (entries.length < 2) return null;
   const whole = plate(bed, entries); if (!whole.changes) return null;
-  if (extra(bed, lay(bed, entries)) <= 2 * at(START, bed, 420)) return null;      // (all changes together are cheaper than one more start)
+  if (extra(bed, lay(bed, entries)) <= 2 * at(START, bed, Printers.get(bed) ? 300 : 420)) return null;      // (all changes together are cheaper than one more start)
   const a = entries.map((_, i) => i), b = []; let best = null;
   while (a.length > 1) {
     let one = null;
@@ -285,5 +299,5 @@ function apart(bed, entries) {
 const sure = bed => CHECKED.includes(bed);
 
 const api = { features, colors, part, plate, apart, lastUse, sure };
-if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, K, START, TRAVEL, BED, TYPE, extra, lay, times }; } else root.TimeModel = api;
+if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, K, START, TRAVEL, BED, TYPE, rowOf, flowOf, extra, lay, times }; } else root.TimeModel = api;
 })(typeof self !== 'undefined' ? self : this);

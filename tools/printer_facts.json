@@ -1,0 +1,8536 @@
+[
+ {
+  "key": "coreone",
+  "brand": "Prusa",
+  "name": "CORE One",
+  "also": [
+   "core one",
+   "coreone",
+   "core1",
+   "core one+",
+   "core one plus",
+   "core one gen 2",
+   "prusa core",
+   "core one mmu3"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Prusa",
+   "Prusa CORE One 0.4 nozzle"
+  ],
+  "same": [
+   "CORE One+",
+   "CORE One+ (Gen 2)"
+  ],
+  "bed": [
+   250,
+   220
+  ],
+  "h": 270,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "MMU3",
+   "sold": "extra",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "MMU3 cannot feed flexible filament (Prusa support). Purge line lies in front of the area (Y below 0).",
+  "src": [
+   "https://www.prusa3d.com/product/prusa-core-one-2/",
+   "https://help.prusa3d.com/article/mmu3-compatibility_470808",
+   "https://help.prusa3d.com/fr/article/materiaux-flexibles_2057"
+  ]
+ },
+ {
+  "key": "coreoneindx",
+  "brand": "Prusa",
+  "name": "CORE One+ INDX",
+  "also": [
+   "core one indx",
+   "indx",
+   "coreone indx",
+   "core one toolchanger",
+   "indx 4 tool",
+   "indx 8 tool",
+   "bondtech indx"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": null,
+  "same": [
+   "CORE One INDX",
+   "CORE One+ (Gen 2) INDX 4-Tool",
+   "CORE One+ (Gen 2) INDX 8-Tool"
+  ],
+  "bed": [
+   248,
+   205
+  ],
+  "h": 270,
+  "all": [
+   248,
+   205
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "INDX",
+   "sold": "in",
+   "n": 8,
+   "most": 8
+  },
+  "tpu": "yes",
+  "slicers": [
+   "PrusaSlicer"
+  ],
+  "notes": "Sold with 4 or 8 tools (printer or conversion kit), same area. Prusa shows TPU fused onto PLA/PETG. Loses 2 mm in X and 15 mm in Y against the CORE One; where those lie is not stated.",
+  "src": [
+   "https://www.prusa3d.com/product/prusa-core-one-gen-2-indx-8-tool-3/",
+   "https://www.prusa3d.com/en/product/indx-conversion-kit-8-toolhead/",
+   "https://blog.prusa3d.com/prusa-core-one-gen-2-indx-shipping-has-started-complete-printers-open-for-orders_137623/index.md"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "coreonel",
+  "brand": "Prusa",
+  "name": "CORE One L",
+  "also": [
+   "core one l",
+   "coreonel",
+   "core one large",
+   "core one l+",
+   "core1l"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Prusa",
+   "Prusa CORE One L 0.4 nozzle"
+  ],
+  "same": [
+   "CORE One L+"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 330,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "MMU3",
+   "sold": "extra",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile says h 331, maker 330. MMU3 only as a do-it-yourself mount (not native); Prusa recommends INDX for color.",
+  "src": [
+   "https://www.prusa3d.com/product/prusa-core-one-l/",
+   "https://help.prusa3d.com/article/mmu3-compatibility_470808",
+   "https://www.tomshardware.com/3d-printing/prusa-core-one-l-3d-printer-review"
+  ]
+ },
+ {
+  "key": "coreonelindx",
+  "brand": "Prusa",
+  "name": "CORE One L+ INDX",
+  "also": [
+   "core one l indx",
+   "coreonel indx",
+   "indx l"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 3,
+  "orca": null,
+  "same": [
+   "CORE One L INDX"
+  ],
+  "bed": [
+   298,
+   275
+  ],
+  "h": 330,
+  "all": [
+   298,
+   275
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "INDX",
+   "sold": "in",
+   "n": 8,
+   "most": 8
+  },
+  "tpu": "yes",
+  "slicers": [
+   "PrusaSlicer"
+  ],
+  "notes": "Sold with 4 or 8 tools; new orders ship from January 2027 per the store.",
+  "src": [
+   "https://www.prusa3d.com/product/prusa-core-one-l-indx-8-tool/",
+   "https://blog.prusa3d.com/prusa-core-one-gen-2-indx-shipping-has-started-complete-printers-open-for-orders_137623/index.md"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "mk4s",
+  "brand": "Prusa",
+  "name": "MK4S",
+  "also": [
+   "mk4s",
+   "mk 4s",
+   "prusa mk4 s",
+   "i3 mk4s",
+   "mk4s mmu3"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Prusa",
+   "Prusa MK4S 0.4 nozzle"
+  ],
+  "bed": [
+   250,
+   210
+  ],
+  "h": 220,
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "MMU3",
+   "sold": "extra",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "MMU3 cannot feed flexible filament (Prusa support). Purge line lies in front of the area (Y below 0).",
+  "src": [
+   "https://www.prusa3d.com/product/original-prusa-mk4s-3d-printer/",
+   "https://help.prusa3d.com/article/faq-frequently-asked-questions_1932",
+   "https://help.prusa3d.com/article/mmu3-compatibility_470808"
+  ]
+ },
+ {
+  "key": "mk4",
+  "brand": "Prusa",
+  "name": "MK4",
+  "also": [
+   "mk4",
+   "mk 4",
+   "i3 mk4",
+   "mark 4"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Prusa",
+   "Prusa MK4 0.4 nozzle"
+  ],
+  "bed": [
+   250,
+   210
+  ],
+  "h": 220,
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "MMU3",
+   "sold": "extra",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "MMU3 cannot feed flexible filament (Prusa support). Purge line lies in front of the area (Y below 0). No longer in the store.",
+  "src": [
+   "https://help.prusa3d.com/article/faq-frequently-asked-questions_1932",
+   "https://help.prusa3d.com/article/mmu3-compatibility_470808",
+   "https://forum.prusa3d.com/forum/english-forum-original-prusa-i3-mk4-general-discussion-announcements-and-releases/mk4-mk3-5-mk3-9-mmu3-announced"
+  ]
+ },
+ {
+  "key": "mk39s",
+  "brand": "Prusa",
+  "name": "MK3.9S",
+  "also": [
+   "mk3.9",
+   "mk3.9s",
+   "mk39",
+   "mk39s",
+   "mk 3.9"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": null,
+  "same": [
+   "MK3.9"
+  ],
+  "bed": [
+   250,
+   210
+  ],
+  "h": 220,
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "MMU3",
+   "sold": "extra",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer"
+  ],
+  "notes": "Upgrade of a MK3S. No preset of its own in OrcaSlicer; same area as MK4/MK4S.",
+  "src": [
+   "https://help.prusa3d.com/article/faq-frequently-asked-questions_1932",
+   "https://help.prusa3d.com/article/mmu3-compatibility_470808",
+   "https://www.prusa3d.com/product/original-prusa-i3-mk3-s-to-mk3-9-upgrade-kit/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "mk35s",
+  "brand": "Prusa",
+  "name": "MK3.5S",
+  "also": [
+   "mk3.5",
+   "mk3.5s",
+   "mk35",
+   "mk35s",
+   "mk 3.5"
+  ],
+  "year": 2024,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Prusa",
+   "Prusa MK3.5 0.4 nozzle"
+  ],
+  "same": [
+   "MK3.5"
+  ],
+  "bed": [
+   250,
+   210
+  ],
+  "h": 210,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "MMU3",
+   "sold": "extra",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Upgrade of a MK3S; announced 2023, shipped February 2024. MMU3 cannot feed flexible filament (Prusa support). Purge line lies in front of the area (Y below 0).",
+  "src": [
+   "https://blog.prusa3d.com/prusa-mk35-upgrade-is-here_92040/index.md",
+   "https://help.prusa3d.com/article/mmu3-compatibility_470808",
+   "https://help.prusa3d.com/article/faq-frequently-asked-questions_1932"
+  ]
+ },
+ {
+  "key": "mk3s",
+  "brand": "Prusa",
+  "name": "MK3S+",
+  "also": [
+   "mk3s",
+   "mk3s+",
+   "mk3",
+   "i3 mk3",
+   "i3 mk3s",
+   "mk3s plus",
+   "mark 3",
+   "mmu2s"
+  ],
+  "year": 2019,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Prusa",
+   "Prusa MK3S 0.4 nozzle"
+  ],
+  "same": [
+   "MK3S"
+  ],
+  "bed": [
+   250,
+   210
+  ],
+  "h": 210,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "MMU3",
+   "sold": "extra",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Not sold any more, still common. MMU2S also exists (5 colors). MMU3 cannot feed flexible filament (Prusa support). Purge line lies in front of the area (Y below 0).",
+  "src": [
+   "https://blog.prusa3d.com/goodbye-mk3-the-end-of-an-era-is-close-or-is-it_93213/index.md",
+   "https://blog.prusa3d.com/original-prusa-mini-is-here-smart-and-compact-3d-printer_30887/index.md",
+   "https://help.prusa3d.com/article/mmu3-compatibility_470808"
+  ]
+ },
+ {
+  "key": "mini",
+  "brand": "Prusa",
+  "name": "MINI+",
+  "also": [
+   "mini",
+   "mini+",
+   "mini plus",
+   "prusa mini",
+   "minis"
+  ],
+  "year": 2019,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Prusa",
+   "Prusa MINI 0.4 nozzle"
+  ],
+  "same": [
+   "MINI"
+  ],
+  "bed": [
+   180,
+   180
+  ],
+  "h": 180,
+  "closed": false,
+  "frame": "cartesian",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Bed moves in Y, arm on one side. Prusa's FAQ page has a misprint (180x210x220). Not in the store list any more.",
+  "src": [
+   "https://blog.prusa3d.com/original-prusa-mini-is-here-smart-and-compact-3d-printer_30887/index.md",
+   "https://help.prusa3d.com/article/faq-frequently-asked-questions_1932"
+  ]
+ },
+ {
+  "key": "xl1",
+  "brand": "Prusa",
+  "name": "XL (1 toolhead)",
+  "also": [
+   "xl",
+   "prusa xl",
+   "xl single",
+   "xl 1t",
+   "xl one toolhead",
+   "xl+"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Prusa",
+   "Prusa XL 0.4 nozzle"
+  ],
+  "same": [
+   "XL+ (1 toolhead)"
+  ],
+  "bed": [
+   360,
+   360
+  ],
+  "h": 360,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Can be upgraded to 2 or 5 toolheads. Enclosure is sold separately and fits only the XL+ (2026). Purge lines lie in front of the area (Y -7).",
+  "src": [
+   "https://www.prusa3d.com/product/original-prusa-xl",
+   "https://blog.prusa3d.com/original-prusa-xl-now-shipping_75721/"
+  ]
+ },
+ {
+  "key": "xl2",
+  "brand": "Prusa",
+  "name": "XL (2 toolheads)",
+  "also": [
+   "xl 2t",
+   "xl dual",
+   "xl dual head",
+   "xl two toolheads",
+   "prusa xl 2"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Prusa",
+   "Prusa XL 5T 0.4 nozzle"
+  ],
+  "same": [
+   "XL+ (2 toolheads)"
+  ],
+  "bed": [
+   360,
+   360
+  ],
+  "h": 360,
+  "all": [
+   360,
+   360
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "Toolchanger",
+   "sold": "in",
+   "n": 2,
+   "most": 5
+  },
+  "tpu": "yes",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "OrcaSlicer has no preset for 2 toolheads, the 5T preset is the closest. Enclosure is sold separately and fits only the XL+ (2026). Purge lines lie in front of the area (Y -7).",
+  "src": [
+   "https://www.prusa3d.com/product/original-prusa-xl",
+   "https://blog.prusa3d.com/original-prusa-xl-now-shipping_75721/"
+  ]
+ },
+ {
+  "key": "xl5",
+  "brand": "Prusa",
+  "name": "XL (5 toolheads)",
+  "also": [
+   "xl 5t",
+   "xl five",
+   "xl 5 heads",
+   "xl five toolheads",
+   "xl toolchanger"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Prusa",
+   "Prusa XL 5T 0.4 nozzle"
+  ],
+  "same": [
+   "XL+ (5 toolheads)"
+  ],
+  "bed": [
+   360,
+   360
+  ],
+  "h": 360,
+  "all": [
+   360,
+   360
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "Toolchanger",
+   "sold": "in",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "yes",
+  "slicers": [
+   "PrusaSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Prusa: mix rigid, flexible and soluble in one job. Enclosure is sold separately and fits only the XL+ (2026). Purge lines lie in front of the area (Y -7).",
+  "src": [
+   "https://www.prusa3d.com/product/original-prusa-xl",
+   "https://blog.prusa3d.com/original-prusa-xl-now-shipping_75721/"
+  ]
+ },
+ {
+  "key": "k2plus",
+  "brand": "Creality",
+  "name": "K2 Plus",
+  "also": [
+   "k2 plus",
+   "k2plus",
+   "k2+",
+   "k2 plus combo",
+   "creality k2 plus"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality K2 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   350,
+   350
+  ],
+  "h": 350,
+  "blocked": [
+   [
+    0,
+    0,
+    1,
+    150,
+    "purge line"
+   ],
+   [
+    0,
+    0,
+    150,
+    1,
+    "purge line"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "CFS cannot feed TPU (Creality).",
+  "src": [
+   "https://www.creality.com/products/k2-series-3d-printer",
+   "https://wiki.creality.com/en/k2-flagship-series/k2-plus/print-tpu-filament"
+  ]
+ },
+ {
+  "key": "k2pro",
+  "brand": "Creality",
+  "name": "K2 Pro",
+  "also": [
+   "k2 pro",
+   "k2pro",
+   "k2 pro combo"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality K2 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "blocked": [
+   [
+    0,
+    0,
+    1,
+    150,
+    "purge line"
+   ],
+   [
+    0,
+    0,
+    150,
+    1,
+    "purge line"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "CFS cannot feed TPU (Creality).",
+  "src": [
+   "https://www.creality.com/products/k2-series-3d-printer",
+   "https://www.aap.com.au/aapreleases/cision20250824ae54441"
+  ]
+ },
+ {
+  "key": "k2",
+  "brand": "Creality",
+  "name": "K2",
+  "also": [
+   "k2",
+   "k2 combo",
+   "creality k2"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality K2 0.4 nozzle"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 260,
+  "blocked": [
+   [
+    0,
+    0,
+    1,
+    150,
+    "purge line"
+   ],
+   [
+    0,
+    0,
+    150,
+    1,
+    "purge line"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Enclosed, no chamber heater. CFS cannot feed TPU (Creality).",
+  "src": [
+   "https://www.creality.com/products/k2-series-3d-printer",
+   "https://all3dp.com/4/crealitys-new-k2-se-might-be-a-smarter-buy-than-the-k1c/",
+   "https://www.aap.com.au/aapreleases/cision20250824ae54441"
+  ]
+ },
+ {
+  "key": "k2se",
+  "brand": "Creality",
+  "name": "K2 SE",
+  "also": [
+   "k2 se",
+   "k2se",
+   "k2 se combo",
+   "k2 se 4c"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality K2 SE 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   215
+  ],
+  "h": 245,
+  "blocked": [
+   [
+    0,
+    0,
+    1,
+    150,
+    "purge line"
+   ],
+   [
+    0,
+    0,
+    150,
+    1,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Maker: open frame; one shop sells a kit with an enclosure. CFS cannot feed TPU (Creality).",
+  "src": [
+   "https://www.creality.com/products/k2-se",
+   "https://store.creality.com/products/flash-sale-k2-se-combo-3d-printer",
+   "https://all3dp.com/4/crealitys-new-k2-se-might-be-a-smarter-buy-than-the-k1c/"
+  ]
+ },
+ {
+  "key": "k3",
+  "brand": "Creality",
+  "name": "K3",
+  "also": [
+   "k3",
+   "creality k3",
+   "klitek",
+   "k3 combo"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": null,
+  "bed": [
+   260,
+   260
+  ],
+  "h": 260,
+  "all": [
+   260,
+   260
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "KliTek",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Creality Print"
+  ],
+  "notes": "One head that swaps 4 nozzles, each with its own filament path. TPU 95A as delivered, 85A/90A with the TPU kit. Glass door and side walls, top cover is an extra (maker's sheet says both 'Open Frame' and 'Enclosed'); cover and TPU kit were not ready at launch. Four colors at most according to reviews.",
+  "src": [
+   "https://www.creality.com/support/k3",
+   "https://store.creality.com/products/k3-multi-material-multicolor-3d-printer",
+   "https://www.creality.com/blog/klitek-nozzle-changer-faq",
+   "https://3dprinteddecor.com/creality-k3-review/",
+   "https://www.tomshardware.com/3d-printing/creality-k3-review"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "k1",
+  "brand": "Creality",
+  "name": "K1",
+  "also": [
+   "k1",
+   "creality k1",
+   "k1 speedy"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality K1 (0.4 nozzle)"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS-C",
+   "sold": "extra",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Color through the CFS-C box or a CFS upgrade kit, no TPU through it. Purge is done by the firmware (START_PRINT), place not in the profile. Separate preset 'Creality K1_CFS-C 0.4 nozzle'.",
+  "src": [
+   "https://cdn.shopify.com/s/files/1/0264/8791/4555/files/K1.pdf",
+   "https://all3dp.com/2/creality-k1-vs-k1c-vs-k1-max-comparison-differences/",
+   "https://store.creality.com/blogs/tutorial/creality-k1-series-cfs-upgrade-kit",
+   "https://www.creality.com/uk/products/cfs-c-smart-filament-system",
+   "https://www.pbtech.co.nz/product/PTRCRL0146/Creality-Accessories-CFS---C-Smart-Filament-Manage"
+  ],
+  "unsure": [
+   "blocked",
+   "colors.most"
+  ]
+ },
+ {
+  "key": "k1c",
+  "brand": "Creality",
+  "name": "K1C",
+  "also": [
+   "k1c",
+   "k1 c",
+   "k1 carbon",
+   "k1c 2025"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Creality",
+   "Creality K1C 0.4 nozzle"
+  ],
+  "same": [
+   "K1C 2025"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS-C",
+   "sold": "extra",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Color through the CFS-C box or a CFS upgrade kit, no TPU through it. Purge is done by the firmware (START_PRINT), place not in the profile. Separate preset 'Creality K1C_CFS-C 0.4 nozzle'.",
+  "src": [
+   "https://www.creality.com/products/k1c-3d-printer",
+   "https://store.creality.com/blogs/tutorial/creality-k1-series-cfs-upgrade-kit",
+   "https://www.creality.com/uk/products/cfs-c-smart-filament-system",
+   "https://www.pbtech.co.nz/product/PTRCRL0146/Creality-Accessories-CFS---C-Smart-Filament-Manage"
+  ],
+  "unsure": [
+   "blocked",
+   "colors.most"
+  ]
+ },
+ {
+  "key": "k1max",
+  "brand": "Creality",
+  "name": "K1 Max",
+  "also": [
+   "k1 max",
+   "k1max",
+   "k1 max 2025"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality K1 Max (0.4 nozzle)"
+  ],
+  "same": [
+   "K1 Max 2025"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS-C",
+   "sold": "extra",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Color through the CFS-C box or a CFS upgrade kit, no TPU through it. Purge is done by the firmware (START_PRINT), place not in the profile. Separate preset 'Creality K1 Max_CFS-C 0.4 nozzle'.",
+  "src": [
+   "https://store.creality.com/ca/products/k1-max-3d-printer-premium-combo",
+   "https://store.creality.com/blogs/tutorial/creality-k1-series-cfs-upgrade-kit",
+   "https://www.creality.com/uk/products/cfs-c-smart-filament-system",
+   "https://www.pbtech.co.nz/product/PTRCRL0146/Creality-Accessories-CFS---C-Smart-Filament-Manage"
+  ],
+  "unsure": [
+   "blocked",
+   "colors.most"
+  ]
+ },
+ {
+  "key": "k1se",
+  "brand": "Creality",
+  "name": "K1 SE",
+  "also": [
+   "k1 se",
+   "k1se"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality K1 SE 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CFS-C",
+   "sold": "extra",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Color through the CFS-C box or a CFS upgrade kit, no TPU through it. Purge is done by the firmware (START_PRINT), place not in the profile. Separate preset 'Creality K1 SE_CFS-C 0.4 nozzle'.",
+  "src": [
+   "https://all3dp.com/4/creality-launches-k1-se-3d-printer/",
+   "https://3dwithus.com/creality-k1-se-review-3d-printer-testing",
+   "https://www.creality.com/uk/products/cfs-c-smart-filament-system",
+   "https://www.pbtech.co.nz/product/PTRCRL0146/Creality-Accessories-CFS---C-Smart-Filament-Manage"
+  ],
+  "unsure": [
+   "blocked",
+   "colors.most"
+  ]
+ },
+ {
+  "key": "crealityhi",
+  "brand": "Creality",
+  "name": "Hi",
+  "also": [
+   "hi",
+   "creality hi",
+   "hi combo",
+   "creality hi combo"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Hi 0.4 nozzle"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 300,
+  "blocked": [
+   [
+    0,
+    0,
+    1,
+    150,
+    "purge line"
+   ],
+   [
+    0,
+    0,
+    150,
+    1,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "CFS",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "CFS cannot feed TPU (Creality).",
+  "src": [
+   "https://www.creality.com/products/creality-hi-combo",
+   "https://www.creality.com/support/creality-hi-combo",
+   "https://www.creality.com/blog/creality-hi-combo-available-for-purchase-starting"
+  ]
+ },
+ {
+  "key": "sparkxi7",
+  "brand": "Creality",
+  "name": "SPARKX i7",
+  "also": [
+   "sparkx i7",
+   "spark x i7",
+   "i7",
+   "sparkx",
+   "i7 combo",
+   "i7 color combo",
+   "i7 nano",
+   "sparkx i7 nano"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality SPARKX i7 0.4 nozzle"
+  ],
+  "same": [
+   "SPARKX i7 Nano"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 255,
+  "blocked": [
+   [
+    94,
+    0,
+    150,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "CFS Lite",
+   "sold": "combo",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "CFS Lite feeds only hard TPU (64D and up); the Nano kit has the CFS nano (PLA, PETG, PLA-CF only).",
+  "src": [
+   "https://creality.com/products/sparkx-i7",
+   "https://www.creality.com/support/sparkx-i7",
+   "https://wiki.creality.com/en/sparkx/i7/print-tpu",
+   "https://all3dp.com/4/crealitys-new-sparkx-i7-nano-packs-four-color-printing-into-a-299-package/"
+  ]
+ },
+ {
+  "key": "sparkxi8",
+  "brand": "Creality",
+  "name": "SPARKX i8",
+  "also": [
+   "sparkx i8",
+   "spark x i8",
+   "i8",
+   "quarteks"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 3,
+  "orca": null,
+  "bed": [
+   260,
+   260
+  ],
+  "h": 255,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "QuarTeks",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print"
+  ],
+  "notes": "Four channels in one head, one nozzle. Meant for the same material in all four channels (PLA or PETG). Started on Indiegogo in September 2026.",
+  "src": [
+   "https://www.creality.com/support/sparkx-i8",
+   "https://store.creality.com/pages/sparkx-i8",
+   "https://makers101.com/creality-sparkx-i8/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "ender3v3",
+  "brand": "Creality",
+  "name": "Ender-3 V3",
+  "also": [
+   "ender 3 v3",
+   "ender3 v3",
+   "ender3v3",
+   "e3v3"
+  ],
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 V3 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "CoreXZ, the bed moves in Y. Shown in autumn 2023. Creality promised a multicolor upgrade kit; no official listing found.",
+  "src": [
+   "https://www.creality.com/products/creality-ender-3-v3",
+   "https://all3dp.com/4/crealitys-ender-3-v3-will-get-a-multi-material-solution-but-its-not-the-cfs/"
+  ],
+  "unsure": [
+   "blocked",
+   "colors",
+   "year"
+  ]
+ },
+ {
+  "key": "ender3v3ke",
+  "brand": "Creality",
+  "name": "Ender-3 V3 KE",
+  "also": [
+   "ender 3 v3 ke",
+   "ender3 v3 ke",
+   "ender3v3ke",
+   "v3 ke",
+   "ender ke"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 V3 KE 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 240,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile says h 245, maker 240. Purge line lies left of the area.",
+  "src": [
+   "https://www.creality.com/support/creality-ender-3-v3-ke",
+   "https://www.creality.com/blog/creality-unveils-ender-3-v3-ke-the-smart-entry-level-3d-printer-for-everyone"
+  ]
+ },
+ {
+  "key": "ender3v3se",
+  "brand": "Creality",
+  "name": "Ender-3 V3 SE",
+  "also": [
+   "ender 3 v3 se",
+   "ender3 v3 se",
+   "ender3v3se",
+   "v3 se",
+   "ender se",
+   "ender 3 se"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 V3 SE 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Purge line lies left of the area.",
+  "src": [
+   "https://creality.com/compare/compare-ender-3-v3-series",
+   "https://www.creality.com/blog/creality-simplifies-creativity-with-new-user-friendly-ender-3-v3-se"
+  ]
+ },
+ {
+  "key": "ender3v3plus",
+  "brand": "Creality",
+  "name": "Ender-3 V3 Plus",
+  "also": [
+   "ender 3 v3 plus",
+   "ender3 v3 plus",
+   "ender3v3plus",
+   "v3 plus"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 V3 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 330,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "CoreXZ, the bed moves in Y. Shops claim a CFS upgrade kit; no official listing found.",
+  "src": [
+   "https://www.creality.com/products/creality-ender-3-v3-plus"
+  ],
+  "unsure": [
+   "blocked",
+   "colors"
+  ]
+ },
+ {
+  "key": "ender3v3neo",
+  "brand": "Creality",
+  "name": "Ender-3 V3 Neo",
+  "also": [
+   "ender 3 v3 neo",
+   "ender3 v3 neo",
+   "v3 neo"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": null,
+  "bed": [
+   220,
+   220
+  ],
+  "h": 220,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "CFS nano",
+   "sold": "combo",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print"
+  ],
+  "notes": "TPU must bypass the CFS nano.",
+  "src": [
+   "https://www.creality.com/blog/ender-3-v3-mega-vs-neo",
+   "https://www.voxelmatters.com/creality-launches-ender-3-v3-mega-and-neo-3d-printers/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "ender3v3mega",
+  "brand": "Creality",
+  "name": "Ender-3 V3 Mega",
+  "also": [
+   "ender 3 v3 mega",
+   "ender3 v3 mega",
+   "v3 mega",
+   "ender mega"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 3,
+  "orca": null,
+  "bed": [
+   420,
+   420
+  ],
+  "h": 420,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "CFS nano",
+   "sold": "combo",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print"
+  ],
+  "notes": "TPU must bypass CFS nano and Y-Flow. A normal CFS can be fitted to the Mega Combo; number of colors then not stated.",
+  "src": [
+   "https://www.creality.com/blog/ender-3-v3-mega-vs-neo",
+   "https://www.creality.com/products/ender-3-v3-mega",
+   "https://wiki.creality.com/en/ender-series/ender-3-v3-mega/tpu-printing"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "ender3v4",
+  "brand": "Creality",
+  "name": "Ender-3 V4",
+  "also": [
+   "ender 3 v4",
+   "ender3 v4",
+   "ender3v4",
+   "v4",
+   "ender 3 v4 combo"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 V4 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 235,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "CFS",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "First shown November 2025. Purge line lies in front of the area. CFS cannot feed TPU (Creality).",
+  "src": [
+   "https://www.creality.com/products/ender-3-v4-3d-printer",
+   "https://www.fabbaloo.com/news/creality-introduces-ender-3-v4-combo"
+  ]
+ },
+ {
+  "key": "ender3",
+  "brand": "Creality",
+  "name": "Ender-3",
+  "also": [
+   "ender 3",
+   "ender3",
+   "ender 3 pro",
+   "ender3 pro",
+   "ender 3pro",
+   "ender",
+   "e3",
+   "ender-3x"
+  ],
+  "year": 2018,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 0.4 nozzle"
+  ],
+  "same": [
+   "Ender-3 Pro"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "The Pro has its own identical preset 'Creality Ender-3 Pro 0.4 nozzle'.",
+  "src": [
+   "https://www.creality.com/resources/purchase-guide-regarding-ender-3-series",
+   "https://www.obico.io/blog/ender-3-comparison-guide/"
+  ]
+ },
+ {
+  "key": "ender3v2",
+  "brand": "Creality",
+  "name": "Ender-3 V2",
+  "also": [
+   "ender 3 v2",
+   "ender3 v2",
+   "ender3v2",
+   "e3v2"
+  ],
+  "year": 2020,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 V2 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.obico.io/blog/ender-3-comparison-guide/",
+   "https://all3dp.com/1/creality-ender-3-v2-neo-review-3d-printer-specs/"
+  ]
+ },
+ {
+  "key": "ender3v2neo",
+  "brand": "Creality",
+  "name": "Ender-3 V2 Neo",
+  "also": [
+   "ender 3 v2 neo",
+   "ender3 v2 neo",
+   "ender 3 neo",
+   "ender3 neo",
+   "v2 neo"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 V2 Neo 0.4 nozzle"
+  ],
+  "same": [
+   "Ender-3 Neo"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    9.5,
+    20,
+    11,
+    145,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Ender-3 Neo has no preset of its own, same area.",
+  "src": [
+   "https://www.creality.com/resources/purchase-guide-regarding-ender-3-series",
+   "https://all3dp.com/1/creality-ender-3-v2-neo-review-3d-printer-specs/",
+   "https://all3dp.com/1/creality-ender-3-neo-review-3d-printer-specs/"
+  ]
+ },
+ {
+  "key": "ender3s1",
+  "brand": "Creality",
+  "name": "Ender-3 S1",
+  "also": [
+   "ender 3 s1",
+   "ender3 s1",
+   "ender3s1",
+   "s1"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 S1 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 270,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.creality.com/resources/purchase-guide-regarding-ender-3-series",
+   "https://www.obico.io/blog/ender-3-comparison-guide/"
+  ]
+ },
+ {
+  "key": "ender3s1pro",
+  "brand": "Creality",
+  "name": "Ender-3 S1 Pro",
+  "also": [
+   "ender 3 s1 pro",
+   "ender3 s1 pro",
+   "s1 pro"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 S1 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 270,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.creality.com/resources/purchase-guide-regarding-ender-3-series",
+   "https://www.obico.io/blog/ender-3-comparison-guide/"
+  ]
+ },
+ {
+  "key": "ender3s1plus",
+  "brand": "Creality",
+  "name": "Ender-3 S1 Plus",
+  "also": [
+   "ender 3 s1 plus",
+   "ender3 s1 plus",
+   "s1 plus"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality Ender-3 S1 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.creality.com/resources/purchase-guide-regarding-ender-3-series",
+   "https://www.creality.com/blog/creality-launches-ender-3-s1-plus-the-sizeable-smart-3d-printer-for-prosumers"
+  ]
+ },
+ {
+  "key": "ender5pro",
+  "brand": "Creality",
+  "name": "Ender-5 Pro",
+  "also": [
+   "ender 5",
+   "ender5",
+   "ender 5 pro",
+   "ender5 pro"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality Ender-5 Pro (2019) 0.4 nozzle"
+  ],
+  "same": [
+   "Ender-5"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "cartesian",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Creality's page says 300 high in one place and 250 in another; 250 taken. The bed only moves up and down.",
+  "src": [
+   "https://www.creality.com/blog/the-difference-among-ender-5-ender-5-plus-and-ender-5-pro"
+  ],
+  "unsure": [
+   "h",
+   "year"
+  ]
+ },
+ {
+  "key": "ender5plus",
+  "brand": "Creality",
+  "name": "Ender-5 Plus",
+  "also": [
+   "ender 5 plus",
+   "ender5 plus",
+   "ender5plus"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality Ender-5 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   350,
+   350
+  ],
+  "h": 400,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "cartesian",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.creality.com/blog/the-difference-among-ender-5-ender-5-plus-and-ender-5-pro"
+  ],
+  "unsure": [
+   "year"
+  ]
+ },
+ {
+  "key": "ender5s1",
+  "brand": "Creality",
+  "name": "Ender-5 S1",
+  "also": [
+   "ender 5 s1",
+   "ender5 s1",
+   "ender5s1"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality Ender-5 S1 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 280,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    140,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "cartesian",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile says h 300, maker 280.",
+  "src": [
+   "https://www.creality.com/blog/creality-launches-ender-5-s1-flagship-of-the-year-reinventing-desktop-3d-printer-experience"
+  ]
+ },
+ {
+  "key": "ender5max",
+  "brand": "Creality",
+  "name": "Ender-5 Max",
+  "also": [
+   "ender 5 max",
+   "ender5 max",
+   "ender5max"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality Ender-5 Max 0.4 nozzle"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 400,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Purge line lies left of the area.",
+  "src": [
+   "https://www.creality.com/products/creality-ender-5-max",
+   "https://3dpros.com/printers/creality-ender-5-max"
+  ]
+ },
+ {
+  "key": "cr10v3",
+  "brand": "Creality",
+  "name": "CR-10 V3",
+  "also": [
+   "cr10 v3",
+   "cr 10 v3",
+   "cr10v3",
+   "cr-10",
+   "cr10",
+   "cr 10"
+  ],
+  "year": 2020,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality CR-10 V3 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 400,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile area starts at 5 mm; its purge line at X 2 lies outside.",
+  "src": [
+   "https://store.creality.com/ca/blog/cr-series-3d-printers-parameter-comparison"
+  ]
+ },
+ {
+  "key": "cr10v2",
+  "brand": "Creality",
+  "name": "CR-10 V2",
+  "also": [
+   "cr10 v2",
+   "cr 10 v2",
+   "cr10v2"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality CR-10 V2 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 400,
+  "blocked": [
+   [
+    1.5,
+    10,
+    3,
+    190,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "bed: profile only.",
+  "src": [
+   "https://www.creality.com/blog/creality-cr-10-vs-cr-10-v2-vs-cr-10-v3-3d-printer-what-are-the-differences"
+  ],
+  "unsure": [
+   "year"
+  ]
+ },
+ {
+  "key": "cr10spro",
+  "brand": "Creality",
+  "name": "CR-10S Pro V2",
+  "also": [
+   "cr10s pro",
+   "cr-10s pro",
+   "cr10s pro v2",
+   "cr 10s"
+  ],
+  "year": 2019,
+  "now": false,
+  "rank": 3,
+  "orca": null,
+  "bed": [
+   300,
+   300
+  ],
+  "h": 400,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print"
+  ],
+  "src": [
+   "https://store.creality.com/ca/blog/cr-series-3d-printers-parameter-comparison"
+  ],
+  "unsure": [
+   "blocked",
+   "slicers"
+  ]
+ },
+ {
+  "key": "cr10smartpro",
+  "brand": "Creality",
+  "name": "CR-10 Smart Pro",
+  "also": [
+   "cr10 smart pro",
+   "cr-10 smart",
+   "cr10 smart",
+   "cr 10 smart pro"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 3,
+  "orca": null,
+  "bed": [
+   300,
+   300
+  ],
+  "h": 400,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print"
+  ],
+  "src": [
+   "https://store.creality.com/ca/blog/cr-series-3d-printers-parameter-comparison"
+  ],
+  "unsure": [
+   "blocked",
+   "slicers"
+  ]
+ },
+ {
+  "key": "cr10se",
+  "brand": "Creality",
+  "name": "CR-10 SE",
+  "also": [
+   "cr10 se",
+   "cr 10 se",
+   "cr10se"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality CR-10 SE 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 265,
+  "blocked": [
+   [
+    9.5,
+    20,
+    11,
+    145,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Size from shops (265; single sources say 250 or 260).",
+  "src": [
+   "https://www.creality.com/blog/creality-launches-cr-10-se-empowering-advanced-users",
+   "https://www.matterhackers.com/store/l/creality3d-cr-10-se-3d-printer/sk/MXQUGXEV"
+  ]
+ },
+ {
+  "key": "cr6se",
+  "brand": "Creality",
+  "name": "CR-6 SE",
+  "also": [
+   "cr6 se",
+   "cr 6 se",
+   "cr6se",
+   "cr6",
+   "cr-6"
+  ],
+  "year": 2020,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Creality",
+   "Creality CR-6 SE 0.4 nozzle"
+  ],
+  "bed": [
+   225,
+   235
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Creality Print",
+   "OrcaSlicer"
+  ],
+  "notes": "Maker says 235x235, the profile allows only X 5 to 230; the smaller one taken. Its purge line at X 2 lies outside.",
+  "src": [
+   "https://store.creality.com/ca/blog/cr-series-3d-printers-parameter-comparison"
+  ]
+ },
+ {
+  "key": "u1",
+  "brand": "Snapmaker",
+  "name": "U1",
+  "also": [
+   "u1",
+   "snapmaker u1",
+   "snapmaker",
+   "snap maker u1",
+   "u 1"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Snapmaker",
+   "Snapmaker U1 (0.4 nozzle)"
+  ],
+  "bed": [
+   270,
+   270
+  ],
+  "h": 270,
+  "all": [
+   270,
+   270
+  ],
+  "blocked": [
+   [
+    9,
+    1,
+    110,
+    3.5,
+    "purge line"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "SnapSwap",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Snapmaker Orca",
+   "OrcaSlicer"
+  ],
+  "notes": "TPU from 90A up, loaded by hand; softer not released by the maker. PLA and TPU bond weakly (maker suggests beam interlocking). Walls and door are there, the top cover is an extra. Profile area starts at 0.5/1 mm.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/u1",
+   "https://www.snapmaker.com/en/snapmaker-u1",
+   "https://wiki.snapmaker.com/en/snapmaker_u1/printing_guides/tips_for_reliable_tpu_printing"
+  ]
+ },
+ {
+  "key": "j1",
+  "brand": "Snapmaker",
+  "name": "J1s",
+  "also": [
+   "j1",
+   "j1s",
+   "snapmaker j1",
+   "snapmaker j1s",
+   "j 1"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Snapmaker",
+   "Snapmaker J1 (0.4 nozzle)"
+  ],
+  "same": [
+   "J1"
+  ],
+  "bed": [
+   300,
+   200
+  ],
+  "h": 200,
+  "all": [
+   300,
+   200
+  ],
+  "blocked": [
+   [
+    0,
+    0,
+    300,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": true,
+  "frame": "cartesian",
+  "colors": {
+   "way": "heads",
+   "name": "IDEX",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Snapmaker Luban",
+   "Snapmaker Orca",
+   "OrcaSlicer"
+  ],
+  "notes": "IDEX, the bed moves in Y. Profile is 324 wide with X 312 to 324 excluded; maker 300 for both nozzles. TPU from 90A up in both; PLA with TPU in one part is not spelled out. End of life.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/J1",
+   "https://www.snapmaker.com/en-US/j1s-idex-3d-printer/specs",
+   "https://support.snapmaker.com/hc/en-us/articles/26288567755031-FAQ-for-Snapmaker-J1-J1s-Printer",
+   "https://www.snapmaker.com/blog/so-long-and-thanks-for-all-the-wonderful/"
+  ]
+ },
+ {
+  "key": "artisan",
+  "brand": "Snapmaker",
+  "name": "Artisan",
+  "also": [
+   "artisan",
+   "snapmaker artisan",
+   "artisan premium",
+   "artisan 3in1",
+   "artisan 3 in 1"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Snapmaker",
+   "Snapmaker Artisan (0.4 nozzle)"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 400,
+  "all": [
+   350,
+   400
+  ],
+  "blocked": [
+   [
+    0,
+    0,
+    400,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": true,
+  "frame": "bed",
+  "colors": {
+   "way": "heads",
+   "name": "Dual extrusion module",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Snapmaker Luban",
+   "Snapmaker Orca",
+   "OrcaSlicer"
+  ],
+  "notes": "400 wide only with the right nozzle, 375 left, 350 both; the profile allows 400 for both. Where the 350 lie is not stated. TPU from 90A up. Launch: August 2022 or 2023 (maker's pages differ). Sold out in the US store.",
+  "src": [
+   "https://www.snapmaker.com/en-US/snapmaker-artisan/specs",
+   "https://wiki.snapmaker.com/en/Snapmaker_Luban/manual/3d_printing_area",
+   "https://us.snapmaker.com/products/snapmaker-artisan-3-in-1-3d-printer",
+   "https://www.snapmaker.com/about-us"
+  ],
+  "unsure": [
+   "all"
+  ]
+ },
+ {
+  "key": "a350",
+  "brand": "Snapmaker",
+  "name": "2.0 A350",
+  "also": [
+   "a350",
+   "a350t",
+   "f350",
+   "snapmaker 2",
+   "snapmaker 2.0",
+   "snapmaker a350"
+  ],
+  "year": 2019,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Snapmaker",
+   "Snapmaker A350 (0.4 nozzle)"
+  ],
+  "same": [
+   "2.0 A350T",
+   "2.0 F350"
+  ],
+  "bed": [
+   320,
+   350
+  ],
+  "h": 325,
+  "blocked": [
+   [
+    0,
+    0,
+    320,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Snapmaker Luban",
+   "Snapmaker Orca",
+   "OrcaSlicer"
+  ],
+  "notes": "The FAQ says h 330, spec sheet and profile 325. End of life, support until October 2028. Enclosure sold separately. Quick swap kit and bracing kit take more height and depth, they have presets of their own.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/AT_A_F_Series",
+   "https://www.snapmaker.com/en-US/snapmaker-2/specs-at",
+   "https://www.snapmaker.com/blog/so-long-and-thanks-for-all-the-wonderful/"
+  ]
+ },
+ {
+  "key": "a350dual",
+  "brand": "Snapmaker",
+  "name": "2.0 A350 Dual",
+  "also": [
+   "a350 dual",
+   "a350t dual",
+   "snapmaker 2 dual",
+   "a350 dual extruder"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Snapmaker",
+   "Snapmaker A350 Dual (0.4 nozzle)"
+  ],
+  "same": [
+   "2.0 A350T Dual",
+   "2.0 F350 Dual"
+  ],
+  "bed": [
+   310,
+   330
+  ],
+  "h": 285,
+  "all": [
+   310,
+   325
+  ],
+  "blocked": [
+   [
+    0,
+    0,
+    310,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "heads",
+   "name": "Dual extrusion module",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Snapmaker Luban",
+   "Snapmaker Orca",
+   "OrcaSlicer"
+  ],
+  "notes": "Maker h 290, profile 285. The profile allows more depth than the maker; both kept small. TPU 90A/95A in the module's list. End of life, support until October 2028. Enclosure sold separately. Quick swap kit and bracing kit take more height and depth, they have presets of their own.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/AT_A_F_Series",
+   "https://wiki.snapmaker.com/en/Snapmaker_Luban/manual/3d_printing_area",
+   "https://www.snapmaker.com/blog/so-long-and-thanks-for-all-the-wonderful/"
+  ],
+  "unsure": [
+   "all"
+  ]
+ },
+ {
+  "key": "a250",
+  "brand": "Snapmaker",
+  "name": "2.0 A250",
+  "also": [
+   "a250",
+   "a250t",
+   "f250",
+   "snapmaker a250"
+  ],
+  "year": 2019,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Snapmaker",
+   "Snapmaker A250 (0.4 nozzle)"
+  ],
+  "same": [
+   "2.0 A250T",
+   "2.0 F250"
+  ],
+  "bed": [
+   230,
+   250
+  ],
+  "h": 230,
+  "blocked": [
+   [
+    0,
+    0,
+    230,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Snapmaker Luban",
+   "Snapmaker Orca",
+   "OrcaSlicer"
+  ],
+  "notes": "Maker h 235, profile 230. End of life, support until October 2028. Enclosure sold separately. Quick swap kit and bracing kit take more height and depth, they have presets of their own.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/AT_A_F_Series",
+   "https://www.snapmaker.com/blog/so-long-and-thanks-for-all-the-wonderful/"
+  ]
+ },
+ {
+  "key": "a250dual",
+  "brand": "Snapmaker",
+  "name": "2.0 A250 Dual",
+  "also": [
+   "a250 dual",
+   "a250t dual",
+   "a250 dual extruder"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Snapmaker",
+   "Snapmaker A250 Dual (0.4 nozzle)"
+  ],
+  "same": [
+   "2.0 A250T Dual",
+   "2.0 F250 Dual"
+  ],
+  "bed": [
+   220,
+   235
+  ],
+  "h": 190,
+  "all": [
+   220,
+   235
+  ],
+  "blocked": [
+   [
+    0,
+    0,
+    220,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "heads",
+   "name": "Dual extrusion module",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Snapmaker Luban",
+   "Snapmaker Orca",
+   "OrcaSlicer"
+  ],
+  "notes": "Maker h 205 or 210 (two pages), profile 190. The profile allows more depth than the maker; both kept small. TPU 90A/95A in the module's list. End of life, support until October 2028. Enclosure sold separately. Quick swap kit and bracing kit take more height and depth, they have presets of their own.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/AT_A_F_Series",
+   "https://wiki.snapmaker.com/en/Snapmaker_Luban/manual/3d_printing_area",
+   "https://www.snapmaker.com/blog/so-long-and-thanks-for-all-the-wonderful/"
+  ],
+  "unsure": [
+   "all"
+  ]
+ },
+ {
+  "key": "a150",
+  "brand": "Snapmaker",
+  "name": "2.0 A150",
+  "also": [
+   "a150",
+   "snapmaker a150"
+  ],
+  "year": 2019,
+  "now": false,
+  "rank": 3,
+  "orca": null,
+  "bed": [
+   160,
+   160
+  ],
+  "h": 145,
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Snapmaker Luban"
+  ],
+  "notes": "End of life, support until October 2028. Enclosure sold separately. Quick swap kit and bracing kit take more height and depth, they have presets of their own.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/AT_A_F_Series",
+   "https://www.snapmaker.com/blog/so-long-and-thanks-for-all-the-wonderful/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "a150dual",
+  "brand": "Snapmaker",
+  "name": "2.0 A150 Dual",
+  "also": [
+   "a150 dual",
+   "a150 dual extruder"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": null,
+  "bed": [
+   135,
+   140
+  ],
+  "h": 110,
+  "all": [
+   135,
+   140
+  ],
+  "closed": "extra",
+  "frame": "bed",
+  "colors": {
+   "way": "heads",
+   "name": "Dual extrusion module",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Snapmaker Luban"
+  ],
+  "notes": "Left nozzle alone 145x145. End of life, support until October 2028. Enclosure sold separately. Quick swap kit and bracing kit take more height and depth, they have presets of their own.",
+  "src": [
+   "https://wiki.snapmaker.com/en/FAQ/AT_A_F_Series",
+   "https://wiki.snapmaker.com/en/Snapmaker_Luban/manual/3d_printing_area",
+   "https://www.snapmaker.com/blog/so-long-and-thanks-for-all-the-wonderful/"
+  ],
+  "unsure": [
+   "blocked",
+   "all"
+  ]
+ },
+ {
+  "key": "kobrax",
+  "brand": "Anycubic",
+  "name": "Kobra X",
+  "also": [
+   "kobra x",
+   "kobrax",
+   "anycubic x",
+   "kobra x combo"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra X 0.4 nozzle"
+  ],
+  "same": [
+   "Kobra X Combo"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 260,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "ACE GEN 2",
+   "sold": "in",
+   "n": 4,
+   "most": 19
+  },
+  "tpu": "no",
+  "slicers": [
+   "Anycubic Slicer Next",
+   "OrcaSlicer"
+  ],
+  "notes": "4 filaments in the head, one nozzle; up to 19 colors with four ACE 2 Pro. PLA with TPU 68D (hard) works, with 95A it is 'not supported'. Purge by firmware.",
+  "src": [
+   "https://store.anycubic.com/products/kobra-x",
+   "https://wiki.anycubic.com/en/fdm-3d-printer/anycubic-kobra-x/tpu-printing-guide",
+   "https://www.creativebloq.com/3d/3d-printing/sorry-but-the-anycubic-kobra-x-is-trying-too-hard"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "kobras1",
+  "brand": "Anycubic",
+  "name": "Kobra S1",
+  "also": [
+   "kobra s1",
+   "kobras1",
+   "s1 combo",
+   "kobra s1 combo",
+   "anycubic s1"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra S1 0.4 nozzle"
+  ],
+  "same": [
+   "Kobra S1 Combo",
+   "Kobra S1 ACE 2 Pro Combo"
+  ],
+  "bed": [
+   250,
+   250
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "ACE 2 Pro",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Anycubic Slicer Next",
+   "OrcaSlicer"
+  ],
+  "notes": "The older kit has the ACE Pro (8 colors at most). TPU 95A cannot go through the ACE box. The slicer can be set to 255x255.",
+  "src": [
+   "https://store.anycubic.com/products/anycubic-kobra-s1-ace-2-pro-combo",
+   "https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta(orca-version)/print-size-range-restrictions"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "kobras1max",
+  "brand": "Anycubic",
+  "name": "Kobra S1 Max",
+  "also": [
+   "kobra s1 max",
+   "s1 max",
+   "kobras1max",
+   "kobra s1 max combo"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra S1 Max 0.4 nozzle"
+  ],
+  "bed": [
+   350,
+   350
+  ],
+  "h": 350,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "ACE 2 Pro",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "Anycubic Slicer Next",
+   "OrcaSlicer"
+  ],
+  "notes": "TPU 95A cannot go through the ACE box. Only TPU 68D or harder.",
+  "src": [
+   "https://store.anycubic.com/products/kobra-s1-max",
+   "https://wiki.anycubic.com/zh/fdm-3d-printer/kobra-s1-max-combo/tpu-printing-guide"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "kobra4",
+  "brand": "Anycubic",
+  "name": "Kobra 4",
+  "also": [
+   "kobra 4",
+   "kobra4",
+   "kobra 4 combo"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": null,
+  "same": [
+   "Kobra 4 Combo"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 260,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "ACE 2 Pro",
+   "sold": "combo",
+   "n": 4,
+   "most": 8
+  },
+  "tpu": "no",
+  "slicers": [
+   "Anycubic Slicer Next"
+  ],
+  "notes": "TPU 95A cannot go through the ACE box. Released May 2026.",
+  "src": [
+   "https://store.anycubic.com/products/kobra-4-combo-3d-printer",
+   "https://wiki.anycubic.com/en/fdm-3d-printer/kobra-4-combo",
+   "https://www.tomshardware.com/3d-printing/anycubic-kobra-4-combo-3d-printer-review"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "kobra3",
+  "brand": "Anycubic",
+  "name": "Kobra 3",
+  "also": [
+   "kobra 3",
+   "kobra3",
+   "kobra 3 combo",
+   "kobra 3 v2",
+   "kobra3 v2",
+   "kobra 3 v2 combo"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 3 0.4 nozzle"
+  ],
+  "same": [
+   "Kobra 3 V2"
+  ],
+  "bed": [
+   250,
+   250
+  ],
+  "h": 260,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "ACE Pro",
+   "sold": "combo",
+   "n": 4,
+   "most": 8
+  },
+  "tpu": "no",
+  "slicers": [
+   "Anycubic Slicer Next",
+   "OrcaSlicer"
+  ],
+  "notes": "Maker's wiki: 250x250, can be set to 253. Shops say 255 for the V2 (2025). Profile 255 with a 2 mm rim excluded all around, so the 250 have to lie in the middle. TPU 95A cannot go through the ACE box.",
+  "src": [
+   "https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta(orca-version)/print-size-range-restrictions",
+   "https://store.anycubic.com/products/ace-2-pro",
+   "https://www.fabbaloo.com/news/anycubics-kobra-3-v2-faster-smarter-and-capable-of-eight-color-3d-printing"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "kobra3max",
+  "brand": "Anycubic",
+  "name": "Kobra 3 Max",
+  "also": [
+   "kobra 3 max",
+   "kobra3 max",
+   "kobra 3 max combo",
+   "kobra 3 max v2"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 3 Max 0.4 nozzle"
+  ],
+  "same": [
+   "Kobra 3 Max V2"
+  ],
+  "bed": [
+   420,
+   420
+  ],
+  "h": 500,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "changer",
+   "name": "ACE 2 Pro",
+   "sold": "combo",
+   "n": 4,
+   "most": 8
+  },
+  "tpu": "no",
+  "slicers": [
+   "Anycubic Slicer Next",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 426 wide with 3 mm excluded left and right, h 501. First version came with the ACE Pro. TPU 95A cannot go through the ACE box.",
+  "src": [
+   "https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta(orca-version)/print-size-range-restrictions",
+   "https://store.anycubic.com/products/kobra-3-max-v2-combo-3d-printer"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "kobra2",
+  "brand": "Anycubic",
+  "name": "Kobra 2",
+  "also": [
+   "kobra 2",
+   "kobra2"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 2 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    0,
+    1,
+    60,
+    5,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "bed: profile only.",
+  "src": [
+   "https://store.anycubic.com/blogs/news/anycubic-kobra-2-release"
+  ],
+  "unsure": [
+   "slicers"
+  ]
+ },
+ {
+  "key": "kobra2neo",
+  "brand": "Anycubic",
+  "name": "Kobra 2 Neo",
+  "also": [
+   "kobra 2 neo",
+   "kobra2 neo",
+   "kobra2neo"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 2 Neo 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    10,
+    3,
+    60,
+    7,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://store.anycubic.com/products/kobra-2-neo",
+   "https://store.anycubic.com/blogs/news/anycubic-kobra-2-series-new-release"
+  ],
+  "unsure": [
+   "slicers"
+  ]
+ },
+ {
+  "key": "kobra2pro",
+  "brand": "Anycubic",
+  "name": "Kobra 2 Pro",
+  "also": [
+   "kobra 2 pro",
+   "kobra2 pro"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 2 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Purge line lies behind the area.",
+  "src": [
+   "https://uk.anycubic.com/collections/new-arrival/products/kobra-2-pro",
+   "https://store.anycubic.com/blogs/news/anycubic-kobra-2-series-new-release"
+  ],
+  "unsure": [
+   "slicers"
+  ]
+ },
+ {
+  "key": "kobra2plus",
+  "brand": "Anycubic",
+  "name": "Kobra 2 Plus",
+  "also": [
+   "kobra 2 plus",
+   "kobra2 plus"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 2 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   320,
+   320
+  ],
+  "h": 400,
+  "blocked": [
+   [
+    0,
+    2,
+    180,
+    4,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://store.anycubic.com/products/kobra-2-plus",
+   "https://store.anycubic.com/blogs/news/anycubic-kobra-2-series-new-release"
+  ],
+  "unsure": [
+   "slicers"
+  ]
+ },
+ {
+  "key": "kobra2max",
+  "brand": "Anycubic",
+  "name": "Kobra 2 Max",
+  "also": [
+   "kobra 2 max",
+   "kobra2 max"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 2 Max 0.4 nozzle"
+  ],
+  "bed": [
+   420,
+   420
+  ],
+  "h": 500,
+  "blocked": [
+   [
+    0,
+    2,
+    180,
+    4,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://store.anycubic.com/collections/end-of-life/products/kobra-2-max",
+   "https://store.anycubic.com/blogs/news/anycubic-kobra-2-series-new-release"
+  ],
+  "unsure": [
+   "slicers"
+  ]
+ },
+ {
+  "key": "kobra",
+  "brand": "Anycubic",
+  "name": "Kobra",
+  "also": [
+   "kobra",
+   "kobra 1",
+   "anycubic kobra",
+   "kobra go"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra 0.4 nozzle"
+  ],
+  "same": [
+   "Kobra Go"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    5,
+    0,
+    205,
+    3,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://store.anycubic.com/blogs/3d-printing-guides/anycubic-kobra-vs-kobra-plus-vs-kobra-max",
+   "https://all3dp.com/1/anycubic-kobra-buyers-guide-5-models-compared/"
+  ],
+  "unsure": [
+   "slicers"
+  ]
+ },
+ {
+  "key": "kobraneo",
+  "brand": "Anycubic",
+  "name": "Kobra Neo",
+  "also": [
+   "kobra neo",
+   "kobraneo"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra Neo 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    10,
+    3,
+    60,
+    7,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.anycubic.com/products/kobra-neo"
+  ],
+  "unsure": [
+   "slicers",
+   "year"
+  ]
+ },
+ {
+  "key": "kobraplus",
+  "brand": "Anycubic",
+  "name": "Kobra Plus",
+  "also": [
+   "kobra plus",
+   "kobraplus"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra Plus 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 350,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Profile purges 60 mm of filament on the spot, place not given.",
+  "src": [
+   "https://store.anycubic.com/blogs/3d-printing-guides/anycubic-kobra-vs-kobra-plus-vs-kobra-max",
+   "https://www.windowscentral.com/accessories/3d-printing/anycubic-launches-the-kobra-plus-3d-large-format-printer"
+  ],
+  "unsure": [
+   "blocked",
+   "slicers"
+  ]
+ },
+ {
+  "key": "kobramax",
+  "brand": "Anycubic",
+  "name": "Kobra Max",
+  "also": [
+   "kobra max",
+   "kobramax"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Kobra Max 0.4 nozzle"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 450,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Profile purges 60 mm of filament on the spot, place not given.",
+  "src": [
+   "https://store.anycubic.com/blogs/3d-printing-guides/anycubic-kobra-vs-kobra-plus-vs-kobra-max",
+   "https://all3dp.com/1/anycubic-kobra-buyers-guide-5-models-compared/"
+  ],
+  "unsure": [
+   "blocked",
+   "slicers"
+  ]
+ },
+ {
+  "key": "vyper",
+  "brand": "Anycubic",
+  "name": "Vyper",
+  "also": [
+   "vyper",
+   "viper",
+   "anycubic vyper",
+   "anycubic viper"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Anycubic",
+   "Anycubic Vyper 0.4 nozzle"
+  ],
+  "bed": [
+   245,
+   245
+  ],
+  "h": 260,
+  "blocked": [
+   [
+    0,
+    8.5,
+    180,
+    11.5,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Profile says 250x255x265, manual 245x245x260.",
+  "src": [
+   "https://cdn.shopify.com/s/files/1/0245/5519/2380/files/Anycubic_Vyper_User_Manual_V0.1.1.pdf",
+   "https://9to5toys.com/2021/10/25/anycubic-vyper-review/"
+  ],
+  "unsure": [
+   "slicers"
+  ]
+ },
+ {
+  "key": "centauricarbon",
+  "brand": "Elegoo",
+  "name": "Centauri Carbon",
+  "also": [
+   "centauri carbon",
+   "cc",
+   "cc1",
+   "elegoo cc",
+   "elegoo centauri carbon",
+   "centuri carbon",
+   "centari carbon"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Elegoo",
+   "Elegoo Centauri Carbon 0.4 nozzle"
+  ],
+  "bed": [
+   256,
+   256
+  ],
+  "h": 256,
+  "blocked": [
+   [
+    246,
+    0,
+    256,
+    20,
+    "excluded in the profile"
+   ],
+   [
+    0,
+    0,
+    1.5,
+    100,
+    "purge line"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CANVAS",
+   "sold": "extra",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "CANVAS for it since April 2026; the maker does not list TPU for it.",
+  "src": [
+   "https://www.elegoo.com/pages/elegoo-centauri-carbon",
+   "https://www.elegoo.com/products/canvas-for-centauri-carbon",
+   "https://all3dp.com/4/elegoo-opens-preorders-for-300-centauri-carbon-3d-printer/"
+  ]
+ },
+ {
+  "key": "centauri",
+  "brand": "Elegoo",
+  "name": "Centauri",
+  "also": [
+   "centauri",
+   "elegoo centauri",
+   "centuri",
+   "centari"
+  ],
+  "year": 2025,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Elegoo",
+   "Elegoo Centauri 0.4 nozzle"
+  ],
+  "bed": [
+   256,
+   256
+  ],
+  "h": 256,
+  "blocked": [
+   [
+    246,
+    0,
+    256,
+    20,
+    "excluded in the profile"
+   ]
+  ],
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "bed: profile only. CANVAS is only for the Centauri Carbon. Purge line lies left of the area.",
+  "src": [
+   "https://www.fabbaloo.com/news/elegoos-199-centauri-redefines-budget-3d-printing-challenging-open-gantry-systems",
+   "https://www.elegoo.com/products/canvas-for-centauri-carbon"
+  ],
+  "unsure": [
+   "closed"
+  ]
+ },
+ {
+  "key": "centauricarbon2",
+  "brand": "Elegoo",
+  "name": "Centauri Carbon 2",
+  "also": [
+   "centauri carbon 2",
+   "cc2",
+   "cc 2",
+   "cc2 combo",
+   "centauri carbon 2 combo",
+   "elegoo cc2",
+   "centuri carbon 2"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Elegoo",
+   "Elegoo Centauri Carbon 2 0.4 nozzle"
+  ],
+  "bed": [
+   256,
+   256
+  ],
+  "h": 256,
+  "blocked": [
+   [
+    246,
+    0,
+    256,
+    20,
+    "excluded in the profile"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CANVAS",
+   "sold": "combo",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "TPU only past the CANVAS (cable off, adapter). Purge line lies in front of the area.",
+  "src": [
+   "https://wiki.elegoo.com/faq/centauri-carbon-2-combo",
+   "https://us.elegoo.com/products/centauri-carbon-2"
+  ]
+ },
+ {
+  "key": "centauri2",
+  "brand": "Elegoo",
+  "name": "Centauri 2",
+  "also": [
+   "centauri 2",
+   "c2",
+   "centauri 2 combo",
+   "elegoo centauri 2",
+   "centuri 2"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Elegoo",
+   "Elegoo Centauri 2 0.4 nozzle"
+  ],
+  "bed": [
+   256,
+   256
+  ],
+  "h": 256,
+  "blocked": [
+   [
+    246,
+    0,
+    256,
+    20,
+    "excluded in the profile"
+   ]
+  ],
+  "closed": false,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "CANVAS",
+   "sold": "combo",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "TPU only past the CANVAS (cable off, adapter). Purge line lies in front of the area.",
+  "src": [
+   "https://us.elegoo.com/products/centauri-2",
+   "https://www.notebookcheck.net/Elegoo-Centauri-2-series-makes-CoreXY-multi-color-3D-printing-even-cheaper.1327325.0.html"
+  ]
+ },
+ {
+  "key": "neptune4",
+  "brand": "Elegoo",
+  "name": "Neptune 4",
+  "also": [
+   "neptune 4",
+   "neptune4",
+   "n4"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 4 0.4 nozzle"
+  ],
+  "bed": [
+   225,
+   225
+  ],
+  "h": 265,
+  "blocked": [
+   [
+    65.0,
+    0,
+    165.0,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 230, maker 225. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://www.elegoo.com/products/elegoo-neptune-4-fdm-3d-printer",
+   "https://www.elegoo.com/blogs/news/new-release-2023"
+  ]
+ },
+ {
+  "key": "neptune4pro",
+  "brand": "Elegoo",
+  "name": "Neptune 4 Pro",
+  "also": [
+   "neptune 4 pro",
+   "neptune4 pro",
+   "n4 pro",
+   "n4p"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 4 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   225,
+   225
+  ],
+  "h": 265,
+  "blocked": [
+   [
+    65.0,
+    0,
+    165.0,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 230, maker 225. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://www.elegoo.com/en-gb/products/elegoo-neptune-4-pro-fdm-3d-printer",
+   "https://www.elegoo.com/blogs/news/new-release-2023"
+  ]
+ },
+ {
+  "key": "neptune4plus",
+  "brand": "Elegoo",
+  "name": "Neptune 4 Plus",
+  "also": [
+   "neptune 4 plus",
+   "neptune4 plus",
+   "n4 plus"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 4 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   320,
+   320
+  ],
+  "h": 385,
+  "blocked": [
+   [
+    112.5,
+    0,
+    212.5,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 325, maker 320. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://www.elegoo.com/products/neptune-4-plus-fdm-3d-printer",
+   "https://www.tomshardware.com/news/new-neptune-4-printers"
+  ]
+ },
+ {
+  "key": "neptune4max",
+  "brand": "Elegoo",
+  "name": "Neptune 4 Max",
+  "also": [
+   "neptune 4 max",
+   "neptune4 max",
+   "n4 max"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 4 Max 0.4 nozzle"
+  ],
+  "bed": [
+   420,
+   420
+  ],
+  "h": 480,
+  "blocked": [
+   [
+    163.0,
+    0,
+    263.0,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 426, maker 420. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://wiki.elegoo.com/faq/neptune-4-max-faq",
+   "https://www.tomshardware.com/news/new-neptune-4-printers"
+  ]
+ },
+ {
+  "key": "neptune3pro",
+  "brand": "Elegoo",
+  "name": "Neptune 3 Pro",
+  "also": [
+   "neptune 3 pro",
+   "neptune3 pro",
+   "n3 pro",
+   "n3p"
+  ],
+  "year": 2022,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 3 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   225,
+   225
+  ],
+  "h": 280,
+  "blocked": [
+   [
+    65.0,
+    0,
+    165.0,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 230, maker 225. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://www.elegoo.com/blogs/3d-printer-user-guide/neptune-3-series-comparison-pro-vs-plus-vs-max",
+   "https://all3dp.com/4/elegoo-new-neptune-3-series-3d-printer-announcement/"
+  ]
+ },
+ {
+  "key": "neptune3plus",
+  "brand": "Elegoo",
+  "name": "Neptune 3 Plus",
+  "also": [
+   "neptune 3 plus",
+   "neptune3 plus",
+   "n3 plus"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 3 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   320,
+   320
+  ],
+  "h": 400,
+  "blocked": [
+   [
+    112.5,
+    0,
+    212.5,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 325, maker 320. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://www.elegoo.com/blogs/3d-printer-user-guide/neptune-3-series-comparison-pro-vs-plus-vs-max",
+   "https://all3dp.com/4/elegoo-new-neptune-3-series-3d-printer-announcement/"
+  ]
+ },
+ {
+  "key": "neptune3max",
+  "brand": "Elegoo",
+  "name": "Neptune 3 Max",
+  "also": [
+   "neptune 3 max",
+   "neptune3 max",
+   "n3 max"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 3 Max 0.4 nozzle"
+  ],
+  "bed": [
+   420,
+   420
+  ],
+  "h": 500,
+  "blocked": [
+   [
+    162.5,
+    0,
+    262.5,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 425, maker 420. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://www.elegoo.com/blogs/3d-printer-user-guide/neptune-3-series-comparison-pro-vs-plus-vs-max",
+   "https://all3dp.com/4/elegoo-new-neptune-3-series-3d-printer-announcement/"
+  ]
+ },
+ {
+  "key": "neptune3",
+  "brand": "Elegoo",
+  "name": "Neptune 3",
+  "also": [
+   "neptune 3",
+   "neptune3",
+   "n3"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 3 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 280,
+  "blocked": [
+   [
+    67.5,
+    0,
+    167.5,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 235, maker 220. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://all3dp.com/1/elegoo-neptune-3-review-3d-printer-specs/"
+  ],
+  "unsure": [
+   "year"
+  ]
+ },
+ {
+  "key": "neptune2",
+  "brand": "Elegoo",
+  "name": "Neptune 2",
+  "also": [
+   "neptune 2",
+   "neptune2",
+   "neptune 2s",
+   "neptune2s",
+   "n2"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Elegoo",
+   "Elegoo Neptune 2 0.4 nozzle"
+  ],
+  "same": [
+   "Neptune 2S"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    67.5,
+    0,
+    167.5,
+    2,
+    "purge line"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "name": "",
+   "sold": "in",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "ElegooSlicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Profile 235, maker 220. Purge line given in the profile's coordinates.",
+  "src": [
+   "https://comparigon.com/fdm-printers/elegoo-neptune-2s",
+   "https://printer-hub.ru/en/printers/elegoo-neptune-2"
+  ]
+ },
+ {
+  "key": "q1pro",
+  "brand": "Qidi",
+  "name": "Q1 Pro",
+  "also": [
+   "q1 pro",
+   "q1pro",
+   "qidi q1",
+   "qidi q1 pro"
+  ],
+  "year": 2024,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Qidi",
+   "Qidi Q1 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   245,
+   245
+  ],
+  "h": 240,
+  "blocked": [
+   [
+    25,
+    240,
+    115,
+    245,
+    "excluded"
+   ],
+   [
+    208,
+    240,
+    245,
+    245,
+    "excluded"
+   ],
+   [
+    0,
+    0,
+    85,
+    3,
+    "purge"
+   ],
+   [
+    0,
+    0,
+    3,
+    85,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "The start code draws an L-shaped purge line 5 mm in front of and left of the print; it only touches parts that start less than 5 mm from the front left corner. Not on QIDI's list of printers for the QIDI Box. No longer made.",
+  "src": [
+   "https://qidi3d.com/pages/product-comparison-1",
+   "https://www.gizchina.com/news/qidi-tech-q1-pro-3d-printer",
+   "https://us.qidi3d.com/products/qidi-box"
+  ]
+ },
+ {
+  "key": "q2",
+  "brand": "Qidi",
+  "name": "Q2",
+  "also": [
+   "q2",
+   "qidi q2",
+   "q2 combo",
+   "qidi q2 combo"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Qidi",
+   "Qidi Q2 0.4 nozzle"
+  ],
+  "bed": [
+   270,
+   270
+  ],
+  "h": 256,
+  "blocked": [
+   [
+    0,
+    0,
+    11,
+    16,
+    "excluded"
+   ],
+   [
+    108,
+    0,
+    158,
+    3,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "QIDI Box",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "The QIDI Box refuses TPU 95A and generic TPU (64D only); 95A goes in by hand.",
+  "src": [
+   "https://qidi3d.com/products/qidi-q2",
+   "https://kr.qidi3d.com/blogs/news/qidi-3d-printer-comparison",
+   "https://us.qidi3d.com/products/qidi-box",
+   "https://www.globenewswire.com/news-release/2025/08/20/3136425/0/en/QIDI-Q2-Launches-Redefining-Your-First-Entry-Level-3D-Printer.html"
+  ]
+ },
+ {
+  "key": "q2c",
+  "brand": "Qidi",
+  "name": "Q2C",
+  "also": [
+   "q2c",
+   "q2 c",
+   "qidi q2c",
+   "q2c combo"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Qidi",
+   "Qidi Q2C 0.4 nozzle"
+  ],
+  "bed": [
+   270,
+   270
+  ],
+  "h": 256,
+  "blocked": [
+   [
+    0,
+    0,
+    11,
+    16,
+    "excluded"
+   ],
+   [
+    108,
+    0,
+    158,
+    3,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "QIDI Box",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "Enclosed but not heated. Announced November 2025, sold from about January 2026. The QIDI Box refuses TPU 95A and generic TPU (64D only); 95A goes in by hand.",
+  "src": [
+   "https://kr.qidi3d.com/blogs/news/qidi-3d-printer-comparison",
+   "https://simplyprint.io/compatibility/qidi-q2c.md",
+   "https://us.qidi3d.com/products/qidi-box"
+  ]
+ },
+ {
+  "key": "plus4",
+  "brand": "Qidi",
+  "name": "Plus4",
+  "also": [
+   "plus4",
+   "plus 4",
+   "qidi plus 4",
+   "x-plus 4",
+   "xplus4",
+   "x plus 4"
+  ],
+  "year": 2024,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Qidi",
+   "Qidi X-Plus 4 0.4 nozzle"
+  ],
+  "bed": [
+   305,
+   305
+  ],
+  "h": 280,
+  "blocked": [
+   [
+    0,
+    302,
+    35,
+    305,
+    "excluded"
+   ],
+   [
+    293,
+    0,
+    305,
+    20,
+    "excluded"
+   ],
+   [
+    0,
+    0,
+    85,
+    3,
+    "purge"
+   ],
+   [
+    0,
+    0,
+    3,
+    85,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "QIDI Box",
+   "sold": "extra",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "The start code draws an L-shaped purge line 5 mm in front of and left of the print; it only touches parts that start less than 5 mm from the front left corner. Replaced by the Plus5, no longer made. The QIDI Box refuses TPU 95A and generic TPU (64D only); 95A goes in by hand.",
+  "src": [
+   "https://kr.qidi3d.com/blogs/news/qidi-3d-printer-comparison",
+   "https://us.qidi3d.com/products/qidi-box",
+   "https://all3dp.com/4/qidi-tech-debuts-new-flagship-plus4-3d-printer/"
+  ]
+ },
+ {
+  "key": "plus5",
+  "brand": "Qidi",
+  "name": "Plus5",
+  "also": [
+   "plus5",
+   "plus 5",
+   "qidi plus 5",
+   "plus5 combo",
+   "x-plus 5"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": null,
+  "bed": [
+   320,
+   320
+  ],
+  "h": 300,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "QIDI Box",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio"
+  ],
+  "notes": "Launched 5 August 2026; no profile in the installed OrcaSlicer, so excluded areas are not known.",
+  "src": [
+   "https://qidi3d.com/products/plus5",
+   "https://kr.qidi3d.com/blogs/news/qidi-3d-printer-comparison",
+   "https://all3dp.com/4/qidis-new-plus5-brings-an-18-bigger-bed-for-749-handles-up-to-16-spools/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "max4",
+  "brand": "Qidi",
+  "name": "Max4",
+  "also": [
+   "max4",
+   "max 4",
+   "qidi max 4",
+   "x-max 4",
+   "xmax4",
+   "max4 combo"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Qidi",
+   "Qidi X-Max 4 0.4 nozzle"
+  ],
+  "bed": [
+   390,
+   390
+  ],
+  "h": 340,
+  "blocked": [
+   [
+    0,
+    0,
+    16,
+    13,
+    "excluded"
+   ],
+   [
+    0,
+    13,
+    6,
+    23,
+    "excluded"
+   ],
+   [
+    0,
+    387,
+    53,
+    390,
+    "excluded"
+   ],
+   [
+    338,
+    384,
+    390,
+    390,
+    "excluded"
+   ],
+   [
+    175,
+    0,
+    215,
+    3,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "QIDI Box",
+   "sold": "combo",
+   "n": 4,
+   "most": 16
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "Shown at Formnext in November 2025. The profile's excluded polygon has a slip (Y397 for Y387). The QIDI Box refuses TPU 95A and generic TPU (64D only); 95A goes in by hand.",
+  "src": [
+   "https://qidi3d.com/pages/qidi-max4-techspecs",
+   "https://eu.qidi3d.com/pages/qidi-max4-faq",
+   "https://3dprinting.com/news/qidi-max4-large-format-3d-printer-debuts-at-formnext-2025/",
+   "https://us.qidi3d.com/products/qidi-box"
+  ]
+ },
+ {
+  "key": "xmax3",
+  "brand": "Qidi",
+  "name": "X-Max 3",
+  "also": [
+   "x-max 3",
+   "xmax3",
+   "x max 3",
+   "qidi max 3"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Qidi",
+   "Qidi X-Max 3 0.4 nozzle"
+  ],
+  "bed": [
+   325,
+   325
+  ],
+  "h": 315,
+  "blocked": [
+   [
+    0,
+    0,
+    85,
+    3,
+    "purge"
+   ],
+   [
+    0,
+    0,
+    3,
+    85,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "The start code draws an L-shaped purge line 5 mm in front of and left of the print; it only touches parts that start less than 5 mm from the front left corner. No longer made.",
+  "src": [
+   "https://qidi3d.com/pages/product-comparison-1",
+   "https://3dprinting.com/news/the-qidi-x-max-3-and-qidi-x-plus-3-heated-build-chambers-just-became-affordable"
+  ]
+ },
+ {
+  "key": "xplus3",
+  "brand": "Qidi",
+  "name": "X-Plus 3",
+  "also": [
+   "x-plus 3",
+   "xplus3",
+   "x plus 3",
+   "qidi plus 3"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Qidi",
+   "Qidi X-Plus 3 0.4 nozzle"
+  ],
+  "bed": [
+   280,
+   280
+  ],
+  "h": 270,
+  "blocked": [
+   [
+    0,
+    0,
+    85,
+    3,
+    "purge"
+   ],
+   [
+    0,
+    0,
+    3,
+    85,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "The start code draws an L-shaped purge line 5 mm in front of and left of the print; it only touches parts that start less than 5 mm from the front left corner.",
+  "src": [
+   "https://qidi3d.com/pages/product-comparison-1",
+   "https://3dprinting.com/news/the-qidi-x-max-3-and-qidi-x-plus-3-heated-build-chambers-just-became-affordable"
+  ]
+ },
+ {
+  "key": "xsmart3",
+  "brand": "Qidi",
+  "name": "X-Smart 3",
+  "also": [
+   "x-smart 3",
+   "xsmart3",
+   "x smart 3",
+   "qidi smart 3"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Qidi",
+   "Qidi X-Smart 3 0.4 nozzle"
+  ],
+  "bed": [
+   175,
+   180
+  ],
+  "h": 170,
+  "blocked": [
+   [
+    0,
+    0,
+    85,
+    3,
+    "purge"
+   ],
+   [
+    0,
+    0,
+    3,
+    85,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "QIDI Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "The start code draws an L-shaped purge line 5 mm in front of and left of the print; it only touches parts that start less than 5 mm from the front left corner. One QIDI page says 180 wide, the others 175.",
+  "src": [
+   "https://qidi3d.com/pages/product-comparison-1",
+   "https://simplyprint.io/compatibility/qidi-x-smart-3.md"
+  ]
+ },
+ {
+  "key": "ad5m",
+  "brand": "Flashforge",
+  "name": "Adventurer 5M",
+  "also": [
+   "ad5m",
+   "5m",
+   "adventurer 5m",
+   "flashforge 5m",
+   "adventurer 5 m"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Flashforge",
+   "Flashforge Adventurer 5M 0.4 Nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 220,
+  "blocked": [
+   [
+    55,
+    0,
+    220,
+    1,
+    "purge"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Orca-Flashforge",
+   "OrcaSlicer"
+  ],
+  "notes": "Size read for the 5M Pro (same bed). The profile has 0,0 in the middle of the bed.",
+  "src": [
+   "https://www.bhphotovideo.com/c/product/1789701-REG/flashforge_ad5mpro_adventurer_5m_pro_3d.html",
+   "https://www.voxelmatters.com/flashforge-introduces-the-adventurer-5m-ad5m-pro/",
+   "https://www.flashforge.com/collections/all-products/products/adventurer-5m-enclosure-kit",
+   "https://www.flashforge.com/llms.txt"
+  ]
+ },
+ {
+  "key": "ad5mpro",
+  "brand": "Flashforge",
+  "name": "Adventurer 5M Pro",
+  "also": [
+   "ad5m pro",
+   "ad5mpro",
+   "5m pro",
+   "adventurer 5m pro",
+   "flashforge 5m pro"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Flashforge",
+   "Flashforge Adventurer 5M Pro 0.4 Nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 220,
+  "blocked": [
+   [
+    55,
+    0,
+    220,
+    1,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Orca-Flashforge",
+   "OrcaSlicer"
+  ],
+  "notes": "The profile has 0,0 in the middle of the bed.",
+  "src": [
+   "https://www.bhphotovideo.com/c/product/1789701-REG/flashforge_ad5mpro_adventurer_5m_pro_3d.html",
+   "https://www.voxelmatters.com/flashforge-introduces-the-adventurer-5m-ad5m-pro/",
+   "https://www.flashforge.com/llms.txt"
+  ]
+ },
+ {
+  "key": "ad5x",
+  "brand": "Flashforge",
+  "name": "AD5X",
+  "also": [
+   "ad5x",
+   "5x",
+   "adventurer 5x",
+   "flashforge 5x",
+   "flashforge ad5x"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 1,
+  "orca": [
+   "Flashforge",
+   "Flashforge AD5X 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 220,
+  "blocked": [
+   [
+    50,
+    219,
+    200,
+    220,
+    "purge"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "IFS",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Orca-Flashforge",
+   "OrcaSlicer"
+  ],
+  "notes": "The purge line lies at the BACK edge. Flashforge's TPU guide lists TPU 95A for the AD5X but \"Not compatible with IFS\" (table hard to read); reviewers did feed 95A through it. One nozzle either way.",
+  "src": [
+   "https://www.flashforge.com/a/docs/ad5x/introduction-to-ad5x",
+   "https://www.tomshardware.com/3d-printing/flashforge-ad5x-review",
+   "https://wiki.flashforge.com/resource/pictures/filament/print_defect_and_solution/tpu_usage_guide.pdf",
+   "https://www.flashforge.com/llms.txt",
+   "https://ca.flashforge.com/products/ad5x-enclosure-kit"
+  ]
+ },
+ {
+  "key": "creator5",
+  "brand": "Flashforge",
+  "name": "Creator 5",
+  "also": [
+   "creator 5",
+   "creator5",
+   "c5",
+   "flashforge creator 5",
+   "flashforge toolchanger"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Flashforge",
+   "Flashforge Creator 5 0.4 nozzle"
+  ],
+  "bed": [
+   256,
+   256
+  ],
+  "h": 256,
+  "all": [
+   256,
+   256
+  ],
+  "blocked": [
+   [
+    216,
+    0,
+    256,
+    1,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "4 toolheads",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "yes",
+  "slicers": [
+   "Flash Studio",
+   "Orca-Flashforge",
+   "OrcaSlicer"
+  ],
+  "notes": "Maker: all four heads reach the full area; PLA, PETG and TPU on different heads in one print. TPU 90A, 95A and 64D; softer than 90A is not on the list; 90A on the top outside spool.",
+  "src": [
+   "https://www.flashforge.com/collections/all-products/products/flashforge-creator-5",
+   "https://3dprinting.com/news/flashforge-creator-5-and-creator-5-pro-launch/",
+   "https://www.flashforge.com/fr/blogs/news/multi-material-3d-printing-why-rigid-and-flexible-filaments-need-more-than-contact-to-bond"
+  ]
+ },
+ {
+  "key": "creator5pro",
+  "brand": "Flashforge",
+  "name": "Creator 5 Pro",
+  "also": [
+   "creator 5 pro",
+   "creator5 pro",
+   "creator5pro",
+   "c5 pro",
+   "c5p"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Flashforge",
+   "Flashforge Creator 5 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   256,
+   256
+  ],
+  "h": 256,
+  "all": [
+   256,
+   256
+  ],
+  "blocked": [
+   [
+    216,
+    0,
+    256,
+    1,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "4 toolheads",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "Flash Studio",
+   "Orca-Flashforge",
+   "OrcaSlicer"
+  ],
+  "notes": "Same heads as the Creator 5. The wiki lists TPU 95A and 64D (0.6 nozzle advised); the clear \"PLA and TPU in one model\" sentence was read for the Creator 5 only.",
+  "src": [
+   "https://flashforge.com/products/flashforge-creator-5-pro",
+   "https://3dprinting.com/news/flashforge-creator-5-and-creator-5-pro-launch/",
+   "https://wiki.flashforge.com/en/filaments_and_accessories/filaments_selection_and_applicability/p_m_f"
+  ],
+  "unsure": [
+   "tpu"
+  ]
+ },
+ {
+  "key": "guider4",
+  "brand": "Flashforge",
+  "name": "Guider 4",
+  "also": [
+   "guider 4",
+   "guider4",
+   "flashforge guider 4"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Flashforge",
+   "Flashforge Guider4 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "blocked": [
+   [
+    0,
+    0,
+    3,
+    150,
+    "purge"
+   ]
+  ],
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "IFS",
+   "sold": "extra",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Orca-Flashforge",
+   "OrcaSlicer"
+  ],
+  "notes": "Planned for July 2025; not found in Flashforge's store list, so sale is not confirmed.",
+  "src": [
+   "https://all3dp.com/4/flashforge-reveals-the-guider-4-and-guider-4-pro-3d-printers/",
+   "https://www.fabbaloo.com/news/flashforge-to-expand-professional-3d-printer-line-with-actively-heated-guider-4-pro"
+  ],
+  "unsure": [
+   "closed",
+   "frame",
+   "now",
+   "year"
+  ]
+ },
+ {
+  "key": "guider4pro",
+  "brand": "Flashforge",
+  "name": "Guider 4 Pro",
+  "also": [
+   "guider 4 pro",
+   "guider4 pro",
+   "guider4pro"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Flashforge",
+   "Flashforge Guider4 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "blocked": [
+   [
+    0,
+    0,
+    3,
+    150,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "IFS",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "Orca-Flashforge",
+   "OrcaSlicer"
+  ],
+  "notes": "Heated chamber, IFS included. Planned for July 2025; not found in Flashforge's store list, so sale is not confirmed.",
+  "src": [
+   "https://all3dp.com/4/flashforge-reveals-the-guider-4-and-guider-4-pro-3d-printers/",
+   "https://www.fabbaloo.com/news/flashforge-to-expand-professional-3d-printer-line-with-actively-heated-guider-4-pro"
+  ],
+  "unsure": [
+   "frame",
+   "now",
+   "year"
+  ]
+ },
+ {
+  "key": "ad4",
+  "brand": "Flashforge",
+  "name": "Adventurer 4",
+  "also": [
+   "adventurer 4",
+   "ad4",
+   "flashforge adventurer 4",
+   "adventurer 4 pro",
+   "adventurer 4 lite"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Flashforge",
+   "Flashforge Adventurer 4 Series 0.4 Nozzle"
+  ],
+  "same": [
+   "Adventurer 4 Lite",
+   "Adventurer 4 Pro"
+  ],
+  "bed": [
+   220,
+   200
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "cartesian",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "FlashPrint",
+   "OrcaSlicer"
+  ],
+  "notes": "The profile has 0,0 in the middle of the bed.",
+  "src": [
+   "https://www.tomshardware.com/reviews/flashforge-adventurer-4-3d-printer-review",
+   "https://prnewswire.com/news-releases/flashforge-announced-new-enclosed-fdm-3d-printer--adventurer-4-301388430.html"
+  ],
+  "unsure": [
+   "frame",
+   "slicers"
+  ]
+ },
+ {
+  "key": "ad3",
+  "brand": "Flashforge",
+  "name": "Adventurer 3",
+  "also": [
+   "adventurer 3",
+   "ad3",
+   "flashforge adventurer 3",
+   "adventurer 3 pro",
+   "monoprice voxel"
+  ],
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Flashforge",
+   "Flashforge Adventurer 3 Series 0.4 Nozzle"
+  ],
+  "bed": [
+   150,
+   150
+  ],
+  "h": 150,
+  "blocked": [
+   [
+    37,
+    0,
+    113,
+    2,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "cartesian",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "FlashPrint",
+   "OrcaSlicer"
+  ],
+  "notes": "Very small bed. The profile lists 2 nozzles by mistake; the printer has one. The profile has 0,0 in the middle of the bed.",
+  "src": [
+   "https://www.bhphotovideo.com/c/product/1450219-REG/flashforge_3d_ffg_adv3_adventurer_3_3d_printer.html/overview"
+  ],
+  "unsure": [
+   "frame",
+   "slicers",
+   "year"
+  ]
+ },
+ {
+  "key": "artemis",
+  "brand": "Flashforge",
+  "name": "Artemis",
+  "also": [
+   "artemis",
+   "flashforge artemis"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Flashforge",
+   "Flashforge Artemis 0.4 Nozzle"
+  ],
+  "bed": [
+   190,
+   195
+  ],
+  "h": 200,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "FlashPrint",
+   "OrcaSlicer"
+  ],
+  "notes": "Only partly enclosed. The profile has 0,0 in the middle of the bed.",
+  "src": [
+   "https://www.makeuseof.com/flashforge-artemis-3d-printer-review/"
+  ],
+  "unsure": [
+   "frame",
+   "slicers",
+   "year"
+  ]
+ },
+ {
+  "key": "sv08",
+  "brand": "Sovol",
+  "name": "SV08",
+  "also": [
+   "sv08",
+   "sv 08",
+   "sovol sv08",
+   "sv8"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Sovol",
+   "Sovol SV08 0.4 nozzle"
+  ],
+  "bed": [
+   350,
+   350
+  ],
+  "h": 345,
+  "blocked": [
+   [
+    0,
+    0,
+    3,
+    3,
+    "purge"
+   ],
+   [
+    88,
+    0,
+    262,
+    3,
+    "purge"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "A picture caption in Sovol's store says 350x350x300; every spec table read says 345.",
+  "src": [
+   "https://sovol3d.com/products/sovol-sv08-3d-printer",
+   "https://simplyprint.io/compatibility/sovol-sv08.md",
+   "https://all3dp.com/4/sovol-is-launching-a-voron-2-4-tribute-3d-printer/",
+   "https://www.3djake.com/sovol/enclosure-3"
+  ],
+  "unsure": [
+   "h"
+  ]
+ },
+ {
+  "key": "sv08max",
+  "brand": "Sovol",
+  "name": "SV08 Max",
+  "also": [
+   "sv08 max",
+   "sv08max",
+   "sovol sv08 max",
+   "sovol max"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Sovol",
+   "Sovol SV08 MAX 0.4 nozzle"
+  ],
+  "bed": [
+   500,
+   500
+  ],
+  "h": 500,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "With the enclosure only 450 mm high. The purge line runs 2-3 mm left of the print: keep 3 mm free on the left.",
+  "src": [
+   "https://www.sovol3d.com/products/sovol-sv08-max-3d-printer",
+   "https://www.tomshardware.com/3d-printing/sovol-sv08-max-review",
+   "https://www.3djake.com/sovol/enclosure-3?sai=38767"
+  ]
+ },
+ {
+  "key": "sovolzero",
+  "brand": "Sovol",
+  "name": "Zero",
+  "also": [
+   "zero",
+   "sovol zero",
+   "sv zero"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Sovol",
+   "Sovol Zero 0.4 nozzle"
+  ],
+  "bed": [
+   152,
+   152
+  ],
+  "h": 152,
+  "blocked": [
+   [
+    50,
+    0,
+    102,
+    2,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "152.4 each way. With 6 mm free in front, the purge line is drawn 5 mm in front of the print instead.",
+  "src": [
+   "https://www.sovol3d.com/blogs/news/sovol-zero-tiny-corexy-compact-3d-printer-auto-leveling",
+   "https://www.tomshardware.com/3d-printing/sovol-zero-review",
+   "https://www.fabbaloo.com/news/sovol-zero-3d-printer-unveiled-with-high-speed-corexy-system-and-advanced-auto-leveling"
+  ]
+ },
+ {
+  "key": "sv06",
+  "brand": "Sovol",
+  "name": "SV06",
+  "also": [
+   "sv06",
+   "sv 06",
+   "sovol sv06",
+   "sv6"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Sovol",
+   "Sovol SV06 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    0,
+    10,
+    1,
+    150,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://all3dp.com/1/sovol-sv06-review-3d-printer-specs/"
+  ]
+ },
+ {
+  "key": "sv06plus",
+  "brand": "Sovol",
+  "name": "SV06 Plus",
+  "also": [
+   "sv06 plus",
+   "sv06+",
+   "sv06plus",
+   "sovol sv06 plus"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Sovol",
+   "Sovol SV06 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 340,
+  "blocked": [
+   [
+    0,
+    10,
+    1,
+    150,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://sovol3d.com/products/sovol-sv06-plus-fully-open-source-3d-printer-with-linear-rail-structure",
+   "https://3dpros.com/printer-content/the-evolution-of-the-sovol-sv06"
+  ]
+ },
+ {
+  "key": "sv06ace",
+  "brand": "Sovol",
+  "name": "SV06 ACE",
+  "also": [
+   "sv06 ace",
+   "sv06ace",
+   "sovol ace"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Sovol",
+   "Sovol SV06 ACE 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Purges in front of the bed (Y -4 to -2).",
+  "src": [
+   "https://www.sovol3d.com/collections/3d-printer/products/sovol-sv06-ace",
+   "https://simplyprint.io/compatibility/sovol-sv06-ace.md"
+  ]
+ },
+ {
+  "key": "sv06plusace",
+  "brand": "Sovol",
+  "name": "SV06 Plus ACE",
+  "also": [
+   "sv06 plus ace",
+   "sv06+ ace",
+   "sovol plus ace"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Sovol",
+   "Sovol SV06 Plus ACE 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 350,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Purges in front of the bed (Y -4 to -2).",
+  "src": [
+   "https://www.sovol3d.com/products/sovol-sv06-plus-ace-3d-printer",
+   "https://comparigon.com/fdm-printers/sovol-sv06-plus-ace"
+  ]
+ },
+ {
+  "key": "sv07",
+  "brand": "Sovol",
+  "name": "SV07",
+  "also": [
+   "sv07",
+   "sv 07",
+   "sovol sv07",
+   "sv7"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Sovol",
+   "Sovol SV07 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    0,
+    0,
+    3,
+    3,
+    "purge"
+   ],
+   [
+    55,
+    0,
+    165,
+    3,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://clevercreations.org/sovol-sv07-3d-printer-review-specs/",
+   "https://www.tomshardware.com/reviews/sovol-sv07"
+  ]
+ },
+ {
+  "key": "sv07plus",
+  "brand": "Sovol",
+  "name": "SV07 Plus",
+  "also": [
+   "sv07 plus",
+   "sv07+",
+   "sv07plus"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Sovol",
+   "Sovol SV07 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 350,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The purge line is in a printer macro, its place is not known.",
+  "src": [
+   "https://3dpros.com/printers/sovol-sv07-plus",
+   "https://all3dp.com/4/sovol-announces-large-format-sv07-plus-3d-printer/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "sv01",
+  "brand": "Sovol",
+  "name": "SV01",
+  "also": [
+   "sv01",
+   "sv 01",
+   "sovol sv01",
+   "sv01 pro"
+  ],
+  "year": 2019,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Sovol",
+   "Sovol SV01 0.4 nozzle"
+  ],
+  "same": [
+   "SV01 Pro"
+  ],
+  "bed": [
+   280,
+   240
+  ],
+  "h": 300,
+  "blocked": [
+   [
+    0,
+    10,
+    3,
+    140,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The SV01 Pro has the same area and its own preset with the same values.",
+  "src": [
+   "https://all3dp.com/1/sovol-sv01-review-3d-printer-specs/",
+   "https://www.tomshardware.com/reviews/sovol-sv01-pro"
+  ]
+ },
+ {
+  "key": "ankerm5",
+  "brand": "AnkerMake",
+  "name": "M5",
+  "also": [
+   "m5",
+   "ankermake m5",
+   "anker m5",
+   "eufymake m5",
+   "ankermake"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Anker",
+   "Anker M5 0.4 nozzle"
+  ],
+  "bed": [
+   235,
+   235
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "AnkerMake Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "Now called eufyMake. No longer sold and no successor; eufyMake only sells the E1 UV printer. The V6 Color Engine (six colors) was announced; nothing read shows it can be bought.",
+  "src": [
+   "https://www.3djake.com/ankermake/m5c",
+   "https://all3dp.com/2/ankermake-m5-vs-m5c-differences/",
+   "https://www.tomshardware.com/3d-printing/ankers-eufymake-retreats-from-3d-printer-market-blames-critical-component-supply-chain-issues"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "ankerm5c",
+  "brand": "AnkerMake",
+  "name": "M5C",
+  "also": [
+   "m5c",
+   "ankermake m5c",
+   "anker m5c",
+   "eufymake m5c"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Anker",
+   "Anker M5C 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "AnkerMake Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "Now called eufyMake. No longer sold, no successor.",
+  "src": [
+   "https://www.3djake.com/ankermake/m5c",
+   "https://prnewswire.com/news-releases/ankermake-offers-affordable-3d-printer-combining-speed-precision-and-user-friendly-features-301889887.html",
+   "https://www.tomshardware.com/3d-printing/ankers-eufymake-retreats-from-3d-printer-market-blames-critical-component-supply-chain-issues"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "m1pro",
+  "brand": "Artillery",
+  "name": "M1 Pro",
+  "also": [
+   "m1 pro",
+   "artillery m1",
+   "artillery m1 pro",
+   "m1 pro s1",
+   "m1 carbon"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Artillery",
+   "Artillery M1 Pro 0.4 nozzle"
+  ],
+  "same": [
+   "M1 Pro S1",
+   "M1 Carbon"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 260,
+  "blocked": [
+   [
+    20,
+    0,
+    241,
+    4,
+    "purge"
+   ],
+   [
+    238,
+    0,
+    241,
+    11,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "Artillery Studio",
+   "OrcaSlicer"
+  ],
+  "notes": "M1 Pro S1 (2026) and M1 Carbon are listed with the same 260 cube. A color unit (MCM/CMC) has been promised since 2025; no sale found.",
+  "src": [
+   "https://eu.artillery3d.com/pages/m1",
+   "https://artillery3d.com/products/m1-carbon",
+   "https://ae.artillery3d.com/pages/m1-pro-s1",
+   "https://simplyprint.io/compatibility/artillery-3d-m1-pro.md"
+  ],
+  "unsure": [
+   "colors"
+  ]
+ },
+ {
+  "key": "x4plus",
+  "brand": "Artillery",
+  "name": "Sidewinder X4 Plus",
+  "also": [
+   "sidewinder x4 plus",
+   "x4 plus",
+   "sw x4 plus",
+   "artillery x4 plus"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Artillery",
+   "Artillery Sidewinder X4 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 400,
+  "blocked": [
+   [
+    0,
+    0,
+    200,
+    2,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 310 deep.",
+  "src": [
+   "https://www.3djake.com/artillery/sidewinder-x4-plus",
+   "https://all3dp.com/4/artillery-showcases-the-sidewinder-x4-plus-high-speed-3d-printer-ad/"
+  ]
+ },
+ {
+  "key": "x4pro",
+  "brand": "Artillery",
+  "name": "Sidewinder X4 Pro",
+  "also": [
+   "sidewinder x4 pro",
+   "x4 pro",
+   "sw x4 pro",
+   "artillery x4 pro"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Artillery",
+   "Artillery Sidewinder X4 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   240,
+   240
+  ],
+  "h": 260,
+  "blocked": [
+   [
+    0,
+    0,
+    170,
+    2,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 250 deep.",
+  "src": [
+   "https://www.3djake.com/artillery/sidewinder-x4-pro",
+   "https://simplyprint.io/compatibility/artillery-3d-sidewinder-x4-pro.md"
+  ]
+ },
+ {
+  "key": "x3plus",
+  "brand": "Artillery",
+  "name": "Sidewinder X3 Plus",
+  "also": [
+   "sidewinder x3 plus",
+   "x3 plus",
+   "sw x3 plus"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Artillery",
+   "Artillery Sidewinder X3 Plus 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 400,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 305 deep. The purge line is in a printer macro, its place is not known.",
+  "src": [
+   "https://www.3djake.com/artillery/sidewinder-x3-plus",
+   "https://all3dp.com/4/artillery-showcases-new-sidewinder-x3-plus-and-x3-pro-at-formnext/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "x3pro",
+  "brand": "Artillery",
+  "name": "Sidewinder X3 Pro",
+  "also": [
+   "sidewinder x3 pro",
+   "x3 pro",
+   "sw x3 pro"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Artillery",
+   "Artillery Sidewinder X3 Pro 0.4 nozzle"
+  ],
+  "bed": [
+   240,
+   240
+  ],
+  "h": 260,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 245 deep. The purge line is in a printer macro, its place is not known.",
+  "src": [
+   "https://3dpros.com/printers/artillery-sidewinder-x3-pro",
+   "https://all3dp.com/4/artillery-showcases-new-sidewinder-x3-plus-and-x3-pro-at-formnext/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "x2",
+  "brand": "Artillery",
+  "name": "Sidewinder X2",
+  "also": [
+   "sidewinder x2",
+   "artillery x2",
+   "sw x2",
+   "sidewinder x1"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 2,
+  "orca": [
+   "Artillery",
+   "Artillery Sidewinder X2 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 400,
+  "blocked": [
+   [
+    10,
+    0,
+    100,
+    1,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The older X1 has its own preset with the same area.",
+  "src": [
+   "https://all3dp.com/1/artillery-sidewinder-x2-review-3d-printer-specs"
+  ]
+ },
+ {
+  "key": "geniuspro",
+  "brand": "Artillery",
+  "name": "Genius Pro",
+  "also": [
+   "genius pro",
+   "artillery genius pro",
+   "genius",
+   "artillery genius"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Artillery",
+   "Artillery Genius Pro 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    5,
+    4,
+    200,
+    6,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The older Genius has its own preset with the same area.",
+  "src": [
+   "https://all3dp.com/1/artillery-genius-pro-review-3d-printer-specs/"
+  ]
+ },
+ {
+  "key": "hornet",
+  "brand": "Artillery",
+  "name": "Hornet",
+  "also": [
+   "hornet",
+   "artillery hornet"
+  ],
+  "year": 2020,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Artillery",
+   "Artillery Hornet 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    1,
+    10,
+    3,
+    140,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 230x230.",
+  "src": [
+   "https://simplyprint.io/compatibility/artillery-3d-hornet.md",
+   "https://3dprint.com/287378/artillerys-low-cost-3d-printers-shake-up-desktop-market/?noamp=mobile"
+  ]
+ },
+ {
+  "key": "voron24250",
+  "brand": "Voron",
+  "name": "2.4 250",
+  "also": [
+   "voron 2.4 250",
+   "v2.4 250",
+   "voron 2 250",
+   "v2 250"
+  ],
+  "year": 2020,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Voron",
+   "Voron 2.4 250 0.4 nozzle"
+  ],
+  "bed": [
+   250,
+   250
+  ],
+  "h": 220,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "Box Turtle or ERCF",
+   "sold": "extra",
+   "n": 4,
+   "most": 12
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Voron's hardware page says 220 high, the profile 225. Self-built, so most have one color; changers and toolchangers (StealthChanger) are community add-ons. The purge line depends on the owner's macro.",
+  "src": [
+   "https://docs.vorondesign.com/hardware.html",
+   "https://www.wikiwand.com/en/articles/Voron_Design",
+   "https://voron3d-wiki.pages.dev/MMUs",
+   "https://github.com/Enraged-Rabbit-Community/ERCF_v2/blob/master"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "voron24300",
+  "brand": "Voron",
+  "name": "2.4 300",
+  "also": [
+   "voron 2.4 300",
+   "v2.4 300",
+   "voron 2 300",
+   "v2 300"
+  ],
+  "year": 2020,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Voron",
+   "Voron 2.4 300 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 275,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "Box Turtle or ERCF",
+   "sold": "extra",
+   "n": 4,
+   "most": 12
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Voron's hardware page says 280 high, the profile 275. Self-built, so most have one color; changers and toolchangers (StealthChanger) are community add-ons. The purge line depends on the owner's macro.",
+  "src": [
+   "https://docs.vorondesign.com/hardware.html",
+   "https://www.wikiwand.com/en/articles/Voron_Design",
+   "https://voron3d-wiki.pages.dev/MMUs",
+   "https://github.com/Enraged-Rabbit-Community/ERCF_v2/blob/master"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "voron24350",
+  "brand": "Voron",
+  "name": "2.4 350",
+  "also": [
+   "voron 2.4 350",
+   "v2.4 350",
+   "voron 2 350",
+   "v2 350",
+   "voron",
+   "voron 2.4",
+   "v2.4"
+  ],
+  "year": 2020,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Voron",
+   "Voron 2.4 350 0.4 nozzle"
+  ],
+  "bed": [
+   350,
+   350
+  ],
+  "h": 325,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "Box Turtle or ERCF",
+   "sold": "extra",
+   "n": 4,
+   "most": 12
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Voron's hardware page says 330 high, the profile 325. Self-built, so most have one color; changers and toolchangers (StealthChanger) are community add-ons. The purge line depends on the owner's macro.",
+  "src": [
+   "https://docs.vorondesign.com/hardware.html",
+   "https://www.wikiwand.com/en/articles/Voron_Design",
+   "https://voron3d-wiki.pages.dev/MMUs",
+   "https://github.com/Enraged-Rabbit-Community/ERCF_v2/blob/master"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "trident250",
+  "brand": "Voron",
+  "name": "Trident 250",
+  "also": [
+   "trident 250",
+   "voron trident 250"
+  ],
+  "year": 2021,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Voron",
+   "Voron Trident 250 0.4 nozzle"
+  ],
+  "bed": [
+   250,
+   250
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "Box Turtle or ERCF",
+   "sold": "extra",
+   "n": 4,
+   "most": 12
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Height 250 in all sizes. Self-built, so most have one color; changers and toolchangers (StealthChanger) are community add-ons. The purge line depends on the owner's macro.",
+  "src": [
+   "https://docs.vorondesign.com/hardware.html",
+   "https://www.wikiwand.com/en/articles/Voron_Design",
+   "https://voron3d-wiki.pages.dev/MMUs",
+   "https://github.com/Enraged-Rabbit-Community/ERCF_v2/blob/master"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "trident300",
+  "brand": "Voron",
+  "name": "Trident 300",
+  "also": [
+   "trident 300",
+   "voron trident 300",
+   "trident",
+   "voron trident"
+  ],
+  "year": 2021,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Voron",
+   "Voron Trident 300 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "Box Turtle or ERCF",
+   "sold": "extra",
+   "n": 4,
+   "most": 12
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Height 250 in all sizes. Self-built, so most have one color; changers and toolchangers (StealthChanger) are community add-ons. The purge line depends on the owner's macro.",
+  "src": [
+   "https://docs.vorondesign.com/hardware.html",
+   "https://www.wikiwand.com/en/articles/Voron_Design",
+   "https://voron3d-wiki.pages.dev/MMUs",
+   "https://github.com/Enraged-Rabbit-Community/ERCF_v2/blob/master"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "trident350",
+  "brand": "Voron",
+  "name": "Trident 350",
+  "also": [
+   "trident 350",
+   "voron trident 350"
+  ],
+  "year": 2021,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Voron",
+   "Voron Trident 350 0.4 nozzle"
+  ],
+  "bed": [
+   350,
+   350
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "Box Turtle or ERCF",
+   "sold": "extra",
+   "n": 4,
+   "most": 12
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Height 250 in all sizes. Self-built, so most have one color; changers and toolchangers (StealthChanger) are community add-ons. The purge line depends on the owner's macro.",
+  "src": [
+   "https://docs.vorondesign.com/hardware.html",
+   "https://www.wikiwand.com/en/articles/Voron_Design",
+   "https://voron3d-wiki.pages.dev/MMUs",
+   "https://github.com/Enraged-Rabbit-Community/ERCF_v2/blob/master"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "switchwire",
+  "brand": "Voron",
+  "name": "Switchwire",
+  "also": [
+   "switchwire",
+   "voron switchwire",
+   "sw voron"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Voron",
+   "Voron Switchwire 250 0.4 nozzle"
+  ],
+  "bed": [
+   250,
+   210
+  ],
+  "h": 210,
+  "closed": true,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Core-XZ, the bed moves in Y. The profile says 240 high, an encyclopedia page 210; Voron itself only gives the 250x210 bed.",
+  "src": [
+   "https://docs.vorondesign.com/hardware.html",
+   "https://wiki.krisyotam.com/content/wikipedia_en_all_nopic_2026-03/Voron_Design"
+  ],
+  "unsure": [
+   "blocked",
+   "h",
+   "year"
+  ]
+ },
+ {
+  "key": "vcore4300",
+  "brand": "RatRig",
+  "name": "V-Core 4 300",
+  "also": [
+   "v-core 4 300",
+   "vcore 4 300",
+   "vc4 300",
+   "v-core 4.1 300",
+   "ratrig 300"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 4 300 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 4 HYBRID 300",
+   "V-Core 4.1 300"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The HYBRID has its own preset with the same area. The purge line is in a printer macro.",
+  "src": [
+   "https://ratrig.com/products/rat-rig-v-core-4",
+   "https://ratrig.com/products/rat-rig-v-core-4-1",
+   "https://simplyprint.io/compatibility/rat-rig-v-core-4-1-idex.md",
+   "https://en.wikipedia.org/wiki/Rat_Rig"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "vcore4400",
+  "brand": "RatRig",
+  "name": "V-Core 4 400",
+  "also": [
+   "v-core 4 400",
+   "vcore 4 400",
+   "vc4 400",
+   "v-core 4.1 400",
+   "ratrig 400"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 4 400 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 4 HYBRID 400",
+   "V-Core 4.1 400"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 300,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The maker says 400 high, this profile 300 (the HYBRID profile 400). The HYBRID has its own preset with the same area. The purge line is in a printer macro.",
+  "src": [
+   "https://ratrig.com/products/rat-rig-v-core-4",
+   "https://ratrig.com/products/rat-rig-v-core-4-1",
+   "https://simplyprint.io/compatibility/rat-rig-v-core-4-1-idex.md",
+   "https://en.wikipedia.org/wiki/Rat_Rig"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "vcore4500",
+  "brand": "RatRig",
+  "name": "V-Core 4 500",
+  "also": [
+   "v-core 4 500",
+   "vcore 4 500",
+   "vc4 500",
+   "v-core 4.1 500",
+   "ratrig 500"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 4 500 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 4 HYBRID 500",
+   "V-Core 4.1 500"
+  ],
+  "bed": [
+   500,
+   500
+  ],
+  "h": 500,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The HYBRID has its own preset with the same area. The purge line is in a printer macro.",
+  "src": [
+   "https://ratrig.com/products/rat-rig-v-core-4",
+   "https://ratrig.com/products/rat-rig-v-core-4-1",
+   "https://simplyprint.io/compatibility/rat-rig-v-core-4-1-idex.md",
+   "https://en.wikipedia.org/wiki/Rat_Rig"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "vcore4idex300",
+  "brand": "RatRig",
+  "name": "V-Core 4 IDEX 300",
+  "also": [
+   "v-core 4 idex 300",
+   "vcore idex 300",
+   "vc4 idex 300",
+   "v-core 4.1 idex 300"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 4 IDEX 300 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 4.1 IDEX 300"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "IDEX",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Two independent heads. The profile gives the full bed for normal printing; the maker's page has a figure per toolhead that could not be read, so \"all\" is left out.",
+  "src": [
+   "https://ratrig.com/products/rat-rig-v-core-4",
+   "https://ratrig.com/products/rat-rig-v-core-4-1",
+   "https://simplyprint.io/compatibility/rat-rig-v-core-4-1-idex.md"
+  ],
+  "unsure": [
+   "all",
+   "blocked",
+   "tpu"
+  ]
+ },
+ {
+  "key": "vcore4idex400",
+  "brand": "RatRig",
+  "name": "V-Core 4 IDEX 400",
+  "also": [
+   "v-core 4 idex 400",
+   "vcore idex 400",
+   "vc4 idex 400",
+   "v-core 4.1 idex 400"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 4 IDEX 400 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 4.1 IDEX 400"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 400,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "IDEX",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Two independent heads. The profile gives the full bed for normal printing; the maker's page has a figure per toolhead that could not be read, so \"all\" is left out.",
+  "src": [
+   "https://ratrig.com/products/rat-rig-v-core-4",
+   "https://ratrig.com/products/rat-rig-v-core-4-1",
+   "https://simplyprint.io/compatibility/rat-rig-v-core-4-1-idex.md"
+  ],
+  "unsure": [
+   "all",
+   "blocked",
+   "tpu"
+  ]
+ },
+ {
+  "key": "vcore4idex500",
+  "brand": "RatRig",
+  "name": "V-Core 4 IDEX 500",
+  "also": [
+   "v-core 4 idex 500",
+   "vcore idex 500",
+   "vc4 idex 500",
+   "v-core 4.1 idex 500"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 4 IDEX 500 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 4.1 IDEX 500"
+  ],
+  "bed": [
+   500,
+   500
+  ],
+  "h": 500,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "IDEX",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Two independent heads. The profile gives the full bed for normal printing; the maker's page has a figure per toolhead that could not be read, so \"all\" is left out.",
+  "src": [
+   "https://ratrig.com/products/rat-rig-v-core-4",
+   "https://ratrig.com/products/rat-rig-v-core-4-1",
+   "https://simplyprint.io/compatibility/rat-rig-v-core-4-1-idex.md"
+  ],
+  "unsure": [
+   "all",
+   "blocked",
+   "tpu"
+  ]
+ },
+ {
+  "key": "vcore3300",
+  "brand": "RatRig",
+  "name": "V-Core 3 300",
+  "also": [
+   "v-core 3 300",
+   "vcore 3 300",
+   "v-core 3.1 300",
+   "vc3 300"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 3 300 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 3.1 300"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "No longer made. The purge line is in a printer macro.",
+  "src": [
+   "https://v-core.ratrig.com",
+   "https://lab.ratrig.com/vc31_idex/"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "year"
+  ]
+ },
+ {
+  "key": "vcore3400",
+  "brand": "RatRig",
+  "name": "V-Core 3 400",
+  "also": [
+   "v-core 3 400",
+   "vcore 3 400",
+   "v-core 3.1 400",
+   "vc3 400"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 3 400 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 3.1 400"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 400,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "No longer made. The purge line is in a printer macro.",
+  "src": [
+   "https://v-core.ratrig.com",
+   "https://lab.ratrig.com/vc31_idex/"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "year"
+  ]
+ },
+ {
+  "key": "vcore3500",
+  "brand": "RatRig",
+  "name": "V-Core 3 500",
+  "also": [
+   "v-core 3 500",
+   "vcore 3 500",
+   "v-core 3.1 500",
+   "vc3 500"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Ratrig",
+   "RatRig V-Core 3 500 0.4 nozzle"
+  ],
+  "same": [
+   "V-Core 3.1 500"
+  ],
+  "bed": [
+   500,
+   500
+  ],
+  "h": 500,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "No longer made. The purge line is in a printer macro.",
+  "src": [
+   "https://v-core.ratrig.com",
+   "https://lab.ratrig.com/vc31_idex/"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "year"
+  ]
+ },
+ {
+  "key": "flsuns1",
+  "brand": "FLSun",
+  "name": "S1",
+  "also": [
+   "flsun s1",
+   "s1 pro",
+   "flsun s1 pro"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "FLSun",
+   "FLSun S1 0.4 nozzle"
+  ],
+  "same": [
+   "S1 Pro"
+  ],
+  "bed": [
+   320,
+   320
+  ],
+  "h": 383,
+  "round": 320,
+  "closed": true,
+  "frame": "delta",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "FLSUN Slicer",
+   "OrcaSlicer"
+  ],
+  "notes": "430 high only in the middle; the full diameter ends at 383 (maker, S1 Pro). Purges on a quarter circle along the front left rim, from 9 to 6 o'clock.",
+  "src": [
+   "https://flsun3d.com/pages/s1-pro",
+   "https://www.firstquadcopter.com/accessories/3d-printers/flsun-s1-and-t1-enclosed-high-speed-delta-3d-printers"
+  ]
+ },
+ {
+  "key": "flsunt1",
+  "brand": "FLSun",
+  "name": "T1",
+  "also": [
+   "flsun t1",
+   "t1 pro",
+   "flsun t1 pro"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "FLSun",
+   "FLSun T1 0.4 nozzle"
+  ],
+  "same": [
+   "T1 Pro"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 330,
+  "round": 260,
+  "closed": true,
+  "frame": "delta",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "FLSUN Slicer",
+   "OrcaSlicer"
+  ],
+  "notes": "330 is reached only in the middle; the height at full diameter was not found. Purges on a quarter circle along the front left rim, from 9 to 6 o'clock.",
+  "src": [
+   "https://3dprinting.com/reviews/flsun-t1-pro-review/",
+   "https://www.3djake.com/flsun/t1-pro",
+   "https://www.firstquadcopter.com/accessories/3d-printers/flsun-s1-and-t1-enclosed-high-speed-delta-3d-printers"
+  ],
+  "unsure": [
+   "h"
+  ]
+ },
+ {
+  "key": "flsunv400",
+  "brand": "FLSun",
+  "name": "V400",
+  "also": [
+   "v400",
+   "flsun v400"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "FLSun",
+   "FLSun V400 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 410,
+  "round": 300,
+  "closed": false,
+  "frame": "delta",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The height is probably the middle only. Purges on a quarter circle along the front left rim, from 9 to 6 o'clock.",
+  "src": [
+   "https://simplyprint.io/compatibility/flsun-v400.md",
+   "https://all3dp.com/1/flsun-v400-review-3d-printer-specs/"
+  ],
+  "unsure": [
+   "h"
+  ]
+ },
+ {
+  "key": "flsunsr",
+  "brand": "FLSun",
+  "name": "Super Racer",
+  "also": [
+   "super racer",
+   "flsun sr",
+   "superracer",
+   "flsun super racer"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "FLSun",
+   "FLSun Super Racer 0.4 nozzle"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 330,
+  "round": 260,
+  "frame": "delta",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 270 across. The height is probably the middle only.",
+  "src": [
+   "https://flsun3d.com/pages/about-us",
+   "https://www.3djake.com/flsun/super-racer",
+   "https://comparigon.com/fdm-printers/flsun-super-racer"
+  ],
+  "unsure": [
+   "closed",
+   "h"
+  ]
+ },
+ {
+  "key": "flsunqqs",
+  "brand": "FLSun",
+  "name": "QQ-S Pro",
+  "also": [
+   "qq-s pro",
+   "qqs pro",
+   "qq-s",
+   "flsun qqs"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "FLSun",
+   "FLSun QQ-S Pro 0.4 nozzle"
+  ],
+  "bed": [
+   260,
+   260
+  ],
+  "h": 360,
+  "round": 260,
+  "frame": "delta",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Height: profile only. Purges in front of the print.",
+  "src": [
+   "https://www.notebookcheck.net/Flsun-QQ-s-Pro-3D-printer-in-review-Hardware-top-firmware-flop.610100.0.html"
+  ],
+  "unsure": [
+   "closed",
+   "h",
+   "year"
+  ]
+ },
+ {
+  "key": "klp1",
+  "brand": "Kingroon",
+  "name": "KLP1",
+  "also": [
+   "klp1",
+   "kingroon klp1"
+  ],
+  "year": 2023,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Kingroon",
+   "Kingroon KLP1 0.4 nozzle"
+  ],
+  "bed": [
+   210,
+   210
+  ],
+  "h": 210,
+  "blocked": [
+   [
+    1,
+    20,
+    3,
+    175,
+    "purge"
+   ]
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 230x230; 210x210 was read. Kingroon seems to have stopped making printers.",
+  "src": [
+   "https://simplyprint.io/compatibility/kingroon-klp1.md"
+  ]
+ },
+ {
+  "key": "kp3sprov2",
+  "brand": "Kingroon",
+  "name": "KP3S Pro V2",
+  "also": [
+   "kp3s pro v2",
+   "kingroon kp3s pro",
+   "kp3s pro"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Kingroon",
+   "Kingroon KP3S PRO V2 0.4 nozzle"
+  ],
+  "bed": [
+   200,
+   200
+  ],
+  "h": 200,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 205x205. The purge line is in a printer macro.",
+  "src": [
+   "https://www.goodprints3d.com/pages/3d-printer-kingroon-kp3s-pro-v2",
+   "https://www.fabbaloo.com/?p=221788"
+  ],
+  "unsure": [
+   "blocked",
+   "year"
+  ]
+ },
+ {
+  "key": "kp3s",
+  "brand": "Kingroon",
+  "name": "KP3S",
+  "also": [
+   "kp3s",
+   "kingroon kp3s",
+   "kp3s 3.0"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Kingroon",
+   "Kingroon KP3S 3.0 0.4 nozzle"
+  ],
+  "bed": [
+   180,
+   180
+  ],
+  "h": 180,
+  "blocked": [
+   [
+    1,
+    20,
+    3,
+    175,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "bed: profile only.",
+  "src": [
+   "https://www.tomshardware.com/reviews/kingroon-kp3s/",
+   "https://simplyprint.io/compatibility/kingroon-kp3s-v1.md"
+  ],
+  "unsure": [
+   "year"
+  ]
+ },
+ {
+  "key": "sk1",
+  "brand": "Two Trees",
+  "name": "SK1",
+  "also": [
+   "sk1",
+   "twotrees sk1",
+   "two trees sk1",
+   "two trees sk-1"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "TwoTrees",
+   "TwoTrees SK1 0.4 nozzle"
+  ],
+  "bed": [
+   256,
+   256
+  ],
+  "h": 256,
+  "blocked": [
+   [
+    50,
+    7,
+    201,
+    13,
+    "purge"
+   ]
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The purge and wipe zone lies 7 to 13 mm from the front edge, inside the bed.",
+  "src": [
+   "https://simplyprint.io/compatibility/two-trees-sk1.md",
+   "https://www.tomshardware.com/3d-printing/two-trees-sk1-review"
+  ]
+ },
+ {
+  "key": "sp5",
+  "brand": "Two Trees",
+  "name": "SP-5",
+  "also": [
+   "sp-5",
+   "sp5",
+   "two trees sp5",
+   "twotrees sp-5",
+   "sapphire plus"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "TwoTrees",
+   "TwoTrees SP-5 Klipper 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 330,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The profile says 310x310x350; another list 300x300x350. The purge line is in a printer macro.",
+  "src": [
+   "https://3dprinting.com/products/3d-printer/twotrees-sp-5",
+   "https://www.productchart.com/3d_printers/41052"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "h"
+  ]
+ },
+ {
+  "key": "arco",
+  "brand": "Phrozen",
+  "name": "Arco",
+  "also": [
+   "arco",
+   "phrozen arco"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 2,
+  "orca": [
+   "Phrozen",
+   "Phrozen Arco 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "name": "Chroma Kit",
+   "sold": "combo",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "no",
+  "slicers": [
+   "PIXUP Slicer",
+   "OrcaSlicer"
+  ],
+  "notes": "Kickstarter 2024, general sale 2025. The maker says up to 4 colors; older press speaks of 16, one shop of 8. Bowden tube, so soft TPU is hard to print.",
+  "src": [
+   "https://phrozen3d.com/en-jp/pages/arco-fdm-printer",
+   "https://www.tomshardware.com/3d-printing/phrozen-breaks-the-ice-with-four-color-3d-printer",
+   "https://simplyprint.io/compatibility/phrozen-arco.md"
+  ],
+  "unsure": [
+   "blocked",
+   "most"
+  ]
+ },
+ {
+  "key": "hurakan",
+  "brand": "BIQU",
+  "name": "Hurakan",
+  "also": [
+   "hurakan",
+   "biqu hurakan",
+   "bigtreetech hurakan",
+   "huracan"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "BIQU",
+   "BIQU Hurakan (0.4 nozzle)"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 270,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The purge line is in a printer macro.",
+  "src": [
+   "https://biqu3d.com/pages/biqu-hurakan-3d-printer"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "year"
+  ]
+ },
+ {
+  "key": "t300",
+  "brand": "Comgrow",
+  "name": "T300",
+  "also": [
+   "t300",
+   "comgrow t300",
+   "sovol t300"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Comgrow",
+   "Comgrow T300 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 350,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Purges in front of the bed (Y -6 to -4).",
+  "src": [
+   "https://www.sovol3d.com/products/comgrow-t300-3d-printer",
+   "https://simplyprint.io/compatibility/comgrow-t300.md"
+  ]
+ },
+ {
+  "key": "t500",
+  "brand": "Comgrow",
+  "name": "T500",
+  "also": [
+   "t500",
+   "comgrow t500",
+   "sovol t500"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Comgrow",
+   "Comgrow T500 0.4 nozzle"
+  ],
+  "bed": [
+   500,
+   500
+  ],
+  "h": 500,
+  "blocked": [
+   [
+    1,
+    10,
+    3,
+    190,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.sovol3d.com/blogs/news/what-can-you-print-on-a-500-500-500mm-3d-printer-a-practical-look-at-the-comgrow-t500",
+   "https://simplyprint.io/compatibility/comgrow-t500.md"
+  ],
+  "unsure": [
+   "frame"
+  ]
+ },
+ {
+  "key": "x400",
+  "brand": "Eryone",
+  "name": "Thinker X400",
+  "also": [
+   "x400",
+   "thinker x400",
+   "eryone x400"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Eryone",
+   "Thinker X400 0.4 nozzle"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 400,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The purge line is in a printer macro (at the front).",
+  "src": [
+   "https://ca.eryone3d.com/blogs/blog/eryone-think-x400-review",
+   "https://www.fabbaloo.com/news/eryone-enters-print-farm-market-with-durable-high-volume-thinker-x400-3d-printer"
+  ],
+  "unsure": [
+   "blocked",
+   "year"
+  ]
+ },
+ {
+  "key": "ghost7",
+  "brand": "FlyingBear",
+  "name": "Ghost 7",
+  "also": [
+   "ghost 7",
+   "ghost7",
+   "flying bear ghost 7",
+   "flyingbear ghost"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "FlyingBear",
+   "FlyingBear Ghost7 0.4 nozzle"
+  ],
+  "bed": [
+   250,
+   250
+  ],
+  "h": 205,
+  "blocked": [
+   [
+    242,
+    0,
+    250,
+    30,
+    "excluded"
+   ]
+  ],
+  "frame": "corexy",
+  "colors": {
+   "way": "changer",
+   "n": 5,
+   "most": 5
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The maker says five colors; name of the unit and whether it is included were not found. Purge line 1.5 mm left of and in front of the print: keep 2 mm free there.",
+  "src": [
+   "https://simplyprint.io/compatibility/flying-bear-ghost-7.md"
+  ],
+  "unsure": [
+   "closed",
+   "colors",
+   "frame"
+  ]
+ },
+ {
+  "key": "reborn3",
+  "brand": "FlyingBear",
+  "name": "Reborn 3",
+  "also": [
+   "reborn 3",
+   "reborn3",
+   "flying bear reborn 3"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "FlyingBear",
+   "FlyingBear Reborn3 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 350,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The purge line is in a printer macro.",
+  "src": [
+   "https://simplyprint.io/compatibility/flying-bear-reborn-3.md"
+  ],
+  "unsure": [
+   "blocked",
+   "frame"
+  ]
+ },
+ {
+  "key": "flyingbears1",
+  "brand": "FlyingBear",
+  "name": "S1",
+  "also": [
+   "flying bear s1",
+   "flyingbear s1"
+  ],
+  "year": 2024,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "FlyingBear",
+   "FlyingBear S1 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Purge line 1.5 mm left of and in front of the print: keep 2 mm free there.",
+  "src": [
+   "https://simplyprint.io/compatibility/flying-bear-s1.md"
+  ],
+  "unsure": [
+   "frame"
+  ]
+ },
+ {
+  "key": "mizars",
+  "brand": "Geeetech",
+  "name": "Mizar S",
+  "also": [
+   "mizar s",
+   "geeetech mizar s",
+   "geetech mizar"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Geeetech",
+   "Geeetech Mizar S 0.4 nozzle"
+  ],
+  "bed": [
+   255,
+   255
+  ],
+  "h": 260,
+  "blocked": [
+   [
+    0,
+    20,
+    2,
+    80,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://www.geeetech.com/geeetech-mizar-s-autoleveling-3d-printer-dual-z-axis-tmc2208-slient-drivers-print-volume-255x255x260mm-p-1295.html",
+   "https://simplyprint.io/compatibility/geeetech-mizar-s.md"
+  ]
+ },
+ {
+  "key": "geeetechthunder",
+  "brand": "Geeetech",
+  "name": "Thunder",
+  "also": [
+   "thunder",
+   "geeetech thunder",
+   "geetech thunder"
+  ],
+  "year": 2022,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Geeetech",
+   "Geeetech Thunder 0.4 nozzle"
+  ],
+  "bed": [
+   250,
+   250
+  ],
+  "h": 260,
+  "blocked": [
+   [
+    0,
+    20,
+    1,
+    200,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://simplyprint.io/compatibility/geeetech-thunder.md"
+  ]
+ },
+ {
+  "key": "infimechtx",
+  "brand": "InfiMech",
+  "name": "TX",
+  "also": [
+   "infimech tx",
+   "infimech",
+   "tx"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "InfiMech",
+   "InfiMech TX 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Purge line 1.5 mm left of and in front of the print: keep 2 mm free there.",
+  "src": [
+   "https://simplyprint.io/compatibility/infimech-tx.md"
+  ],
+  "unsure": [
+   "frame"
+  ]
+ },
+ {
+  "key": "lk10",
+  "brand": "Longer",
+  "name": "LK10",
+  "also": [
+   "lk10",
+   "longer lk10",
+   "lk 10"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "LONGER",
+   "LONGER LK10 (0.4 nozzle)"
+  ],
+  "bed": [
+   225,
+   225
+  ],
+  "h": 265,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The purge line is in a printer macro. Open frame was read for the Plus.",
+  "src": [
+   "https://www.longer3d.com/products/lk10-fdm-3d-printer",
+   "https://simplyprint.io/compatibility/longer-lk10-plus.md",
+   "https://www.longer3d.com/blogs/news/best-large-format-3d-printer-under-500-2026-longer-lk10-plus-starting-at-299"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "lk10plus",
+  "brand": "Longer",
+  "name": "LK10 Plus",
+  "also": [
+   "lk10 plus",
+   "lk10+",
+   "longer lk10 plus"
+  ],
+  "year": 2026,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "LONGER",
+   "LONGER LK10 Plus (0.4 nozzle)"
+  ],
+  "bed": [
+   320,
+   320
+  ],
+  "h": 400,
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The purge line is in a printer macro.",
+  "src": [
+   "https://www.longer3d.com/products/lk10-fdm-3d-printer",
+   "https://simplyprint.io/compatibility/longer-lk10-plus.md",
+   "https://www.longer3d.com/blogs/news/best-large-format-3d-printer-under-500-2026-longer-lk10-plus-starting-at-299"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "magnetox",
+  "brand": "Peopoly",
+  "name": "Magneto X",
+  "also": [
+   "magneto x",
+   "peopoly magneto",
+   "magnetox"
+  ],
+  "year": 2023,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Peopoly",
+   "Peopoly Magneto X 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   400
+  ],
+  "h": 300,
+  "closed": "extra",
+  "frame": "cartesian",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Usually written 400x300x300; the profile has X 300 and Y 400.",
+  "src": [
+   "https://3dprintingindustry.com/news/peopoly-launches-the-worlds-first-maglev-desktop-fff-3d-printer-the-magneto-x-technical-specifications-and-pricing-224861/",
+   "https://3dprint.com/315422/peopoly-magneto-x-3d-printer-review-the-cutting-edge-of-fdm-innovation/"
+  ],
+  "unsure": [
+   "blocked"
+  ]
+ },
+ {
+  "key": "x5sa400",
+  "brand": "Tronxy",
+  "name": "X5SA-400",
+  "also": [
+   "x5sa",
+   "x5sa 400",
+   "x5sa-400",
+   "tronxy x5sa"
+  ],
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Tronxy",
+   "Tronxy X5SA 400 0.4 nozzle"
+  ],
+  "bed": [
+   400,
+   400
+  ],
+  "h": 400,
+  "blocked": [
+   [
+    10,
+    20,
+    11,
+    200,
+    "purge"
+   ]
+  ],
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "The plain X5SA prints only 330x330x400 and has no preset. The purge line lies 10 mm inside the left edge.",
+  "src": [
+   "https://www.goodprints3d.com/pages/3d-printer-tronxy-x5sa-400"
+  ],
+  "unsure": [
+   "closed",
+   "year"
+  ]
+ },
+ {
+  "key": "ums5",
+  "brand": "UltiMaker",
+  "name": "S5",
+  "also": [
+   "ultimaker s5",
+   "s5",
+   "ultimaker s7",
+   "s7",
+   "um s5"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": null,
+  "same": [
+   "S7"
+  ],
+  "bed": [
+   330,
+   240
+  ],
+  "h": 300,
+  "all": [
+   330,
+   240
+  ],
+  "frame": "cartesian",
+  "colors": {
+   "way": "heads",
+   "name": "2 print cores",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "UltiMaker Cura"
+  ],
+  "notes": "Maker: 330x240x300 for one or two materials. TPU 95A together with PLA is \"experimental\", not officially supported.",
+  "src": [
+   "https://ultimaker.com/3d-printers/ultimaker-s5",
+   "https://support.ultimaker.com/articles/Knowledge/1667410778895"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "tpu",
+   "year"
+  ]
+ },
+ {
+  "key": "ums3",
+  "brand": "UltiMaker",
+  "name": "S3",
+  "also": [
+   "ultimaker s3",
+   "s3",
+   "um s3"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": null,
+  "bed": [
+   230,
+   190
+  ],
+  "h": 200,
+  "frame": "cartesian",
+  "colors": {
+   "way": "heads",
+   "name": "2 print cores",
+   "sold": "in",
+   "n": 2,
+   "most": 2
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "UltiMaker Cura"
+  ],
+  "notes": "TPU 95A together with PLA is \"experimental\", not officially supported.",
+  "src": [
+   "https://www.bhphotovideo.com/c/product/1885474-REG/ultimaker_216932_s3_3d_printer.html",
+   "https://support.ultimaker.com/articles/Knowledge/1667410778895"
+  ],
+  "unsure": [
+   "all",
+   "blocked",
+   "closed",
+   "tpu",
+   "year"
+  ]
+ },
+ {
+  "key": "aquilax2",
+  "brand": "Voxelab",
+  "name": "Aquila X2",
+  "also": [
+   "aquila",
+   "aquila x2",
+   "voxelab aquila",
+   "voxelab aquila x2"
+  ],
+  "year": 2021,
+  "now": false,
+  "rank": 3,
+  "orca": [
+   "Voxelab",
+   "Voxelab Aquila X2 0.4 nozzle"
+  ],
+  "bed": [
+   220,
+   220
+  ],
+  "h": 250,
+  "blocked": [
+   [
+    1,
+    10,
+    3,
+    140,
+    "purge"
+   ]
+  ],
+  "closed": false,
+  "frame": "bed",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://tomshardware.com/reviews/voxelab-aquila-x2-3d-printer",
+   "https://www.3dnatives.com/3D-compare/en/3d-printers/aquila-x2/"
+  ]
+ },
+ {
+  "key": "vz330",
+  "brand": "VzBot",
+  "name": "Vz330",
+  "also": [
+   "vzbot",
+   "vzbot 330",
+   "vz330"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Vzbot",
+   "Vzbot 330 AWD 0.4 nozzle"
+  ],
+  "bed": [
+   330,
+   330
+  ],
+  "h": 400,
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "bed: profile only. Self-built.",
+  "src": [
+   "https://docs.vzbot.org/general/misc-info/which-vzbot"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "year"
+  ]
+ },
+ {
+  "key": "vz235",
+  "brand": "VzBot",
+  "name": "Vz235",
+  "also": [
+   "vzbot 235",
+   "vz235"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "Vzbot",
+   "Vzbot 235 AWD 0.4 nozzle"
+  ],
+  "bed": [
+   235,
+   235
+  ],
+  "h": 200,
+  "blocked": [
+   [
+    2,
+    1,
+    100,
+    3,
+    "purge"
+   ]
+  ],
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "bed: profile only. Self-built.",
+  "src": [
+   "https://docs.vzbot.org/general/misc-info/which-vzbot"
+  ],
+  "unsure": [
+   "closed",
+   "year"
+  ]
+ },
+ {
+  "key": "zrultra",
+  "brand": "WonderMaker",
+  "name": "ZR Ultra",
+  "also": [
+   "zr ultra",
+   "wondermaker zr ultra",
+   "wondermaker"
+  ],
+  "year": 2025,
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "WonderMaker",
+   "WonderMaker ZR Ultra 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   270
+  ],
+  "h": 290,
+  "all": [
+   300,
+   270
+  ],
+  "closed": "extra",
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "4 toolheads",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Four heads. TPU is on the maker's material list; PLA and TPU in one part is not stated. The profile gives one area for all heads. Retailer pages disagree whether an enclosure can be bought.",
+  "src": [
+   "https://www.sainsmart.com/products/wondermaker-zr-ultra",
+   "https://3dprinteddecor.com/wondermaker-zr-ultra-s-review/",
+   "https://simplyprint.io/compatibility/wondermaker-zr-ultra.md",
+   "https://www.fabbaloo.com/?p=229209"
+  ],
+  "unsure": [
+   "blocked",
+   "closed",
+   "tpu"
+  ]
+ },
+ {
+  "key": "zrultras",
+  "brand": "WonderMaker",
+  "name": "ZR Ultra S",
+  "also": [
+   "zr ultra s",
+   "zr ultra-s",
+   "wondermaker zr ultra s"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "WonderMaker",
+   "WonderMaker ZR Ultra S 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   270
+  ],
+  "h": 290,
+  "all": [
+   300,
+   270
+  ],
+  "closed": true,
+  "frame": "corexy",
+  "colors": {
+   "way": "heads",
+   "name": "4 toolheads",
+   "sold": "in",
+   "n": 4,
+   "most": 4
+  },
+  "tpu": "unsure",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "notes": "Four heads. TPU is on the maker's material list; PLA and TPU in one part is not stated. The profile gives one area for all heads.",
+  "src": [
+   "https://www.sainsmart.com/products/wondermaker-zr-ultra",
+   "https://3dprinteddecor.com/wondermaker-zr-ultra-s-review/",
+   "https://simplyprint.io/compatibility/wondermaker-zr-ultra.md",
+   "https://www.fabbaloo.com/?p=229209"
+  ],
+  "unsure": [
+   "blocked",
+   "tpu",
+   "year"
+  ]
+ },
+ {
+  "key": "zr",
+  "brand": "WonderMaker",
+  "name": "ZR",
+  "also": [
+   "wondermaker zr",
+   "zr"
+  ],
+  "now": true,
+  "rank": 3,
+  "orca": [
+   "WonderMaker",
+   "WonderMaker ZR 0.4 nozzle"
+  ],
+  "bed": [
+   300,
+   300
+  ],
+  "h": 300,
+  "blocked": [
+   [
+    0,
+    0,
+    18,
+    28,
+    "excluded"
+   ]
+  ],
+  "frame": "corexy",
+  "colors": {
+   "way": "hand",
+   "n": 1,
+   "most": 1
+  },
+  "tpu": "no",
+  "slicers": [
+   "OrcaSlicer"
+  ],
+  "src": [
+   "https://sainsmart.com/products/wondermaker-zr"
+  ],
+  "unsure": [
+   "closed",
+   "year"
+  ]
+ }
+]

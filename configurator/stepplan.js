@@ -205,9 +205,11 @@ const partsOf = l => l.map(e => `${esc(e.name)}${e.qty > 1 ? ` ×${e.qty}` : ''}
 function platesOf(s, g) {
   if (!g) return `<p class="note">${partsOf(s.parts)}</p>`;
   const P = g.res.printers.filter(p => p.plates.length), along = new Set(g.along.map(e => e.id)), own = new Set(s.parts.map(e => e.id));
-  return P.map(p => `${P.length > 1 ? `<h4>${esc(p.name)}</h4>` : ''}<ol class="sp-plates">${p.plates.map(x => { const extra = x.parts.filter(e => along.has(e.id) && !own.has(e.id));
-    return `<li><b>Plate ${x.no}</b> <span class="note">about ${nb(span(x.minutes))}</span><br>${partsOf(x.parts.filter(e => !extra.includes(e)))}${extra.length ? `<br><span class="note">Also here, for the next step: ${partsOf(extra)}. There was room, so that step needs one plate less.</span>` : ''}${x.runsOut ? `<br><span class="note">${esc(PV.runsOut(p, x))}</span>` : ''}${(x.before || []).filter(b => b.kind === 'load' && !b.spare && x.no > 1).map(b => `<br><span class="note">Put in ${esc(Filaments.get(b.code).label)} first.</span>`).join('')}</li>`; }).join('')}</ol>`).join('');
+  return P.map(p => `${P.length > 1 ? `<h4>${esc(p.name)}</h4>` : ''}<ol class="sp-plates">${p.plates.map((x, i) => { const extra = x.parts.filter(e => along.has(e.id) && !own.has(e.id));
+    return `<li><b>Plate ${x.no}</b> <span class="note">about ${nb(span(x.minutes))}</span><br>${partsOf(x.parts.filter(e => !extra.includes(e)))}${extra.length ? `<br><span class="note">Also here, for the next step: ${partsOf(extra)}. There was room, so that step needs one plate less.</span>` : ''}${x.runsOut ? `<br><span class="note">${esc(PV.runsOut(p, x))}</span>` : ''}${p.hand ? spools(p, i) : (x.before || []).filter(b => b.kind === 'load' && !b.spare && x.no > 1).map(b => `<br><span class="note">Put in ${esc(Filaments.get(b.code).label)} first.</span>`).join('')}</li>`; }).join('')}</ol>`).join('');
 }
+// a printer that takes one filament: what to have at hand for a plate
+const spools = (p, i) => { const f = p.plates[i].fils.map(x => x.code), was = i ? p.plates[i - 1].fils.map(x => x.code) : []; return f.length > 1 ? `<br><span class="note">Have these spools ready: ${esc(list(f.map(c => Filaments.get(c).label)))}. The printer stops for every change of color.</span>` : f[0] === was[was.length - 1] ? '' : `<br><span class="note">Put in ${esc(Filaments.get(f[0]).label)} first.</span>`; };
 // the spool that will be empty some time in this step, counted from the first one that is still to print
 function runsLow(key) { const n = {}, out = []; for (const g of S.plan.steps) { for (const c in g.grams) { const a = n[c] || 0, b = n[c] = a + g.grams[c] * 1.05; if (g.key === key && Math.floor(a / 950) < Math.floor(b / 950)) out.push(c); } if (g.key === key) break; } return out.length ? `<p class="note">A new spool of ${esc(list(out.map(c => Filaments.get(c).label)))} may run empty in this step. Have another one ready.</p>` : ''; }
 function buttons(s, g, big) {
@@ -303,10 +305,10 @@ async function file(key, printer) {
     for (const [k, u] of need) { say(`Making the parts: ${++n} of ${need.size}`); const m = await G.makeParts([entry(u.from.c, u.from.e)], {}, () => {}, () => false, u.from.c.st); M.set(k, m.meshes[0]); K.stow(k, m.meshes[0]); }
     say('Making the file…'); await sleep(30);
     const hw = steps.some(g => ['carry', 'frame'].includes(at(g.key).kind)) || key === 'all' ? [...new Set(uses.flatMap(u => u.part === 'carry_handle' ? hardware.get(u.from.c.base) || [] : []))] : [], title = K.J ? K.J.job.name : G.state.name || 'GridfiniDrawer';
-    const { L, bytes } = await G.write3mf(uses.map((u, i) => ({ ...entry(u.from.c, u.from.e), qty: job1.qty[i] })), uses.map(u => M.get(keyOf(u.from.c, u.from.e))), p.bed, { hardware: hw, job: job1, stream: job1.plates.length > 12, title, description: key === 'all' ? `All steps of the print plan, in order.` : `Step ${no(key)} of ${S.order.length}: ${at(key).title}.` });
-    const s = key === 'all' ? null : at(key), own = K.J ? G.fileName(K.J.job.name) || 'cabinets' : G.designName(), name = `${own}_${s ? `step_${pad(no(key))}_${s.of ? (G.fileName(s.of) || s.cab) + (s.kind === 'frame' && !K.J ? '' : '_' + s.file) : s.file}` : 'all_steps'}${K.printers().length > 1 ? '_' + (G.fileName(p.name) || 'printer') : ''}.3mf`;
-    await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
-    K.writing = false; say(`Saved ${name} with ${many(L.plates.length, 'plate')}. Open it in Bambu Studio.${L.tip ? ' ' + L.tip : ''}`);
+    const { L, bytes, ext, type, open: next } = await G.write3mf(uses.map((u, i) => ({ ...entry(u.from.c, u.from.e), qty: job1.qty[i] })), uses.map(u => M.get(keyOf(u.from.c, u.from.e))), p.bed, { hardware: hw, job: job1, stream: job1.plates.length > 12, title, description: key === 'all' ? `All steps of the print plan, in order.` : `Step ${no(key)} of ${S.order.length}: ${at(key).title}.` });
+    const s = key === 'all' ? null : at(key), own = K.J ? G.fileName(K.J.job.name) || 'cabinets' : G.designName(), name = `${own}_${s ? `step_${pad(no(key))}_${s.of ? (G.fileName(s.of) || s.cab) + (s.kind === 'frame' && !K.J ? '' : '_' + s.file) : s.file}` : 'all_steps'}${K.printers().length > 1 ? '_' + (G.fileName(p.name) || 'printer') : ''}${ext}`;
+    await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
+    K.writing = false; say(`Saved ${name} with ${many(L.plates.length, 'plate')}. ${next.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
   } catch (e) { root.console.error(e); K.writing = false; say('The file could not be saved. Try again.'); }
   finally { K.writing = false; }
 }

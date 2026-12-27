@@ -521,7 +521,7 @@ function bound(T, more) {
 function describe(T, sol, plain) {      // plain: without words about the filament changes
   const out = { plates: [] }; run(T, sol.list, sol.skip, out);
   const { P, codes, tokens, parts } = T, r1 = Math.round, more = codes.map(() => 0);
-  const printers = P.map((p, k) => ({ id: p.id, name: p.name, bed: p.bed, off: !!p.off, minutes: 0, idle: 0, places: [...Array(p.places).keys()].map(i => ({ no: i + 1, fixed: false, codes: [] })), grams: {}, plates: [] }));
+  const printers = P.map((p, k) => ({ id: p.id, name: p.name, bed: p.bed, ...(p.hand ? { hand: true } : {}), off: !!p.off, minutes: 0, idle: 0, places: [...Array(p.places).keys()].map(i => ({ no: i + 1, fixed: false, codes: [] })), grams: {}, plates: [] }));
   const spot = (k, no) => { let x = printers[k].places.find(q => q.no === no); if (!x) printers[k].places.push(x = { no, outside: true, fixed: false, codes: [] }); return x; }, note = (k, no, f) => { const x = spot(k, no); if (x.codes[x.codes.length - 1] !== codes[f]) x.codes.push(codes[f]); };
   for (const t of tokens) if (t.p >= 0) { note(t.p, t.k, t.f); if (t.fix) spot(t.p, t.k).fixed = true; }
   spoolSteps(T, out.plates);
@@ -545,7 +545,7 @@ function describe(T, sol, plain) {      // plain: without words about the filame
   // spools that were loaded early belong to the first plate's steps
   const spools = codes.map((c, f) => { const grams = r1(printers.reduce((a, q) => a + (q.grams[c] || 0), 0)), need = more[f] ? Math.max(T.need[f], T.have[f]) + more[f] : T.need[f]; return { code: c, grams, have: T.have[f], need, buy: Math.max(0, need - T.have[f]), added: T.plus[f], used: tokens.filter((t, i) => t.f === f && out.plates.some(x => x.uses.some(u => u.t === i))).length }; }).filter(s => s.used > 0);
   const b = bound(T, more), notes = [];
-  for (const q of printers) if (q.plates.length && !TimeModel.sure(q.bed)) notes.push(`Times for the ${Fit.BEDS[q.bed].name} are less certain than for the other printers.`);
+  for (const q of printers) if (q.plates.length && !TimeModel.sure(q.bed)) notes.push(printers.some(x => x.plates.length && TimeModel.sure(x.bed)) ? `Times for the ${Fit.BEDS[q.bed].name} are less certain than for the other printers.` : `Times for the ${Fit.BEDS[q.bed].name} are estimates from its speed settings. A print can take a good deal longer.`);
   return { minutes: r1(out.M), start: T.input.start || 0, cabinets: [...out.done].map((d, i) => ({ n: i + 1, done: r1(d), ...(T.sets ? { name: T.sets[i].name } : {}) })), bound: { printers: r1(b.printers), spools: r1(b.spools), each: b.each }, printers, spools, unplaced: unplaced(T), notes: [...new Set(notes)], cost: sol.cost };
 }
 // The steps for a person: load, move, take out. Every spool stays in a place from its first to its last use there; from these stays follows

@@ -86,7 +86,7 @@ async function planned() {
   // every part of it, as it lies on the plate, by the engine that makes the print files (a minute and a half)
   fs.writeFileSync(path.join(dir, 'worker.js'), read('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')));
   await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: src.files, fonts: { 'LiberationSans-Bold.ttf': font('LiberationSans-Bold.ttf'), 'LiberationSans-Regular.ttf': font('LiberationSans-Regular.ttf') } });
-  for (const f of ['bins_layout', 'bins', 'things', 'filaments', 'drawers', 'bottoms', 'paint', 'fit', 'plater', 'facts', 'timemodel', 'planner']) vm.runInThisContext(String(read(f + '.js')), { filename: f + '.js' });      // as in the page, not as node modules
+  for (const f of ['bins_layout', 'bins', 'things', 'printers_data', 'printers', 'filaments_data', 'filaments', 'drawers', 'bottoms', 'paint', 'fit', 'plater', 'facts', 'timemodel', 'planner']) vm.runInThisContext(String(read(f + '.js')), { filename: f + '.js' });      // as in the page, not as node modules
   const { Plater, Planner, TimeModel, PrinterFacts } = self, parts = [], info = new Map(), turns = {}, flat = new Map(units.concat(JSON.parse(read('units.json')).units.map(u => ({ ...u, key: `${u.unit} ${u.slot} ${JSON.stringify(u.set)}` }))).map(u => [u.key, u]));
   const make = async (defs, part, drawer) => (await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, `part="${part}"`, 'print_layout=true', `export_drawer=${drawer}`] })).bytes;
   const wide = { sbs_keys: 'JOINING KEY', sbs_tall_keys: 'TALL JOINING KEY' }, need = { sbs_keys: board.keys.sbs_key, sbs_tall_keys: board.keys.sbs_tall_key }, keyset = {};

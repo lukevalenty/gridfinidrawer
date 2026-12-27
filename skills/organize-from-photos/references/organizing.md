@@ -1,15 +1,22 @@
 # Deciding where things go
 
-**One group, one drawer.** The tool never puts two groups into one drawer, so the groups you write are the drawers people get. For each group:
-- The name says what is in it, exactly ("Tape measures", not "Tape"; "Screws + Magnets" if magnets are in it; not "Desk", where everything is). It is what a person would write on the drawer: "Screws", "Batteries", "Screwdrivers", "Baking". One or two words, a child understands them. No "Things 2", no "Misc".
+**First: does it need a drawer at all?** What works stays. Large, soft or few things go into a box or stay on the shelf (`put --stays`). An order somebody likes stays in every detail. What nobody has used for long can stay in its box: the person decides, and nobody needs to print for it.
+
+**Things used together share a drawer.** A drawer costs nearly the same for one thing as for thirty (about 400 g and 11 hours with its share of the cabinet). So write the groups first, then say in `about` which of them are used together:
+
+`"together": [{ "name": "Desk things", "groups": ["Office", "Tape", "Glue", "Scissors", "Pens"] }, { "name": "Tech", "groups": ["Cables", "Computer", "Batteries"] }]`
+
+The tool puts these into common drawers where that saves plastic, up to four in one, each in its own corner. The drawer says "Tape + Glue", or the name you give if there are more. Groups you do not name there are never mixed. Test: would the person, looking for one of them, open this drawer? The name must say what is in it.
+
+For each group:
+- The name says what is in it, exactly ("Tape measures", not "Tape"; "Screws + Hooks" if hooks are in it; not "Desk", where everything is). It is what a person would write on the drawer: "Screws", "Batteries", "Screwdrivers", "Baking". One or two words, a child understands them. No "Things 2", no "Misc".
 - Everything in it belongs under that name. The test: somebody who has never seen the drawers looks for the tweezers. Which name do they open first?
 - Families stay together: all screwdrivers, screws with their nuts and washers, pens with pens.
-- Two small groups that belong together may share a drawer if the name says so: "Tape + Glue".
 - What nobody can name goes into a group "To sort" of its own, not into the nearest drawer.
-- One single small thing is no drawer. Find where people would look for it, or ask.
+- One single kind of thing is seldom a drawer. Find what it is used with, or leave it on a shelf. `levels` names the drawers that hold only one kind.
 - A group too big for one drawer: split it by what people look for ("Screws", "Drill bits"), not by number. The tool says TO DECIDE when that is needed.
 
-Half empty is good: that is the room for what comes. Mixed is not.
+**One layer.** Bins never stand on each other, and nothing lies under something else. Everything is seen and reached when the drawer is open. `plan` reports it as a problem if not.
 
 **Heights.** Each drawer gets the lowest height that takes its group with the least room in all. One tall thing makes its whole drawer tall: if a drawer stands out, look whether that thing belongs elsewhere, or lies instead of stands.
 
@@ -31,6 +38,8 @@ Start with plain bins. A holder has to earn its place.
 
 **Drawers without bins.** Things too long for a bin, or a bin as big as the whole drawer: the tool gives that drawer a flat bottom. `"fixed": ["Batteries"]` in `about` gives a group walls printed into the drawer instead of bins: less plastic and more room, but the walls stay as they are. Both are experimental: built into the project, not test-printed yet. `"flat": false` keeps to bins.
 
+**How far to go.** `plan` and `levels` show up to three stops, cut from the same plan: with what they have, the busy part, everything fitted. Each holds the one before, so nothing is printed twice and nothing moves. Any drawer can also be printed alone, or never.
+
 **No leftovers.** A name that joins two things only because both were left ("Chopsticks + Brush", "Baking + Timer") is a sign of a wrong group. Ask where the person would look: the brush with the baking things, the chopsticks with the spoons, the timer with the tools used every day. Then look at the plan again: if that group now needs two drawers or one more cabinet, the old way may be the better one.
 
 **Families.** Things of one kind in many sizes that nobody needs apart (hex keys, drill bits, USB sticks): give them all the same `"with": "Hex keys"`. They share one compartment. Only for things of about the same width: the plan reckons with their average, so the "room for more" is wrong for unlike things (peeler and can opener).
@@ -41,11 +50,13 @@ The same for everything with a main size and a second one: sockets by drive, the
 
 **Weight.** Heavy drawers go low; the tool does that. Give `"grams"` for heavy things (or `"metal": true`) so that it knows. A drawer holds 6 kg at most in these plans.
 
-**Often used.** Fill in `"use"` for everything: `"often"` or `"rarely"`, nothing for in between. Then the daily drawers come into the upper cabinets and to the top, the rare ones down, heavy ones below. Do not put one daily thing among rare ones: the whole drawer moves up for it. They should not be the lowest drawer. If one is, say so and try other groups.
+**Often used.** Fill in `"use"` for everything: `"often"` or `"rarely"`, nothing for in between. This decides more than any other field. A group too big for one drawer is parted by it, the drawers with daily things come into one cabinet and to the top, and that cabinet is the first step. Heavy ones stay below. They should not be the lowest drawer. If one is, say so and try other groups.
 
-**Hints for the tool.** `"careful": ["heavy"]` puts a drawer low, `["battery"]` lets round ones stand. What goes where is up to the person: no warnings, no refusals. If they want something high up or out of reach, do it.
+**Wishes.** What goes where is for the person to decide. "Keep the scissors up high": `"at": "top"` on that thing, and its drawer comes as high as it can. Give such things a group of their own, or a whole drawer moves up because of one thing. An own drawer that is meant for them gets `"at": "top"` too.
 
-**Room to grow.** Already in the plan: a quarter more of everything that comes in fours or more (`"grow"` in %), 15 % free squares in each drawer where that costs no extra drawer (`"room"`), one free drawer in eight (`"spare"`). For a hobby that grows, set `"grow": 100` on those things.
+**Hints.** `"hint": ["battery"]`: round batteries stand in a holder from four pieces on. `"hint": ["heavy"]`: heavier than its size says.
+
+**Room to grow.** Already in the plan: a quarter more of everything that comes in fours or more (`"grow"` in %), but never a bin or a drawer only for what may come. Free squares (`"room"`: 15) and free drawers (`"spare"`: 2) only if somebody wants them now: another drawer or cabinet can be printed any time, and all bins move into it as they are. For a hobby that grows, set `"grow": 100` on those things.
 
 What comes out of a box gets room for a full one, also if some are missing today.
 

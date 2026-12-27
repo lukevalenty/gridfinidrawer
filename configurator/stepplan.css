@@ -33,3 +33,4 @@
 /* the plan comes below the settings here: get there sooner. Every step has its own instructions */
 @media(max-width:860px){.stepwise #h-file,.stepwise #howtoopen{display:none}}
 .pv-goals.many:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
+.bysteps [role=status] { white-space: pre-line; }

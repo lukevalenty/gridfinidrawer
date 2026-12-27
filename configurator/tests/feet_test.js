@@ -6,11 +6,13 @@ const S = require(up('sharecode.js')), Design = require(up('design.js')), Fit = 
 const defs = Customizer.parse(JSON.parse(fs.readFileSync(up('scad.json'))).files, 'gridfinidrawer.scad').params, D = Design(defs);
 const wrong = [], has = (got, want, text) => { if (got !== want) wrong.push(`${text}: ${got} instead of ${want}`); };
 const state = (bed, params = {}) => ({ params, paint: { body: {}, text: {}, use: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed, join: false, name: '', shelf: 0, chosen: true });
-const feet = st => D.look(st)('feet_style') + ' ' + D.look(st)('foot_shape'), MIX = ['h3c', 'h2d', 'h2dp', 'h2c', 'p3c', 'x2d'];
-for (const bed of Object.keys(Fit.BEDS)) {
+const feet = st => D.look(st)('feet_style') + ' ' + D.look(st)('foot_shape'), MIX = ['h3c', 'h2d', 'h2dp', 'h2c', 'p3c', 'x2d', ...require(up('printers.js')).LIST.filter(p => p.mix).map(p => p.k)];
+// (all pairs would take minutes: every printer once with itself and two others, and all pairs of a few)
+const ALL = Object.keys(Fit.BEDS), FEW = [...ALL.filter(b => !Filaments.other(b)), 'coreone', 'xl5', 'k2plus', 'u1', 'ender3', 'kobras1'];
+for (const bed of ALL) {
   const st = state(bed), lim = Fit.limits(Fit.BEDS[bed], D.look(st)), small = { grid_width: Math.min(3, lim.width), grid_depth: Math.min(3, lim.depth) };
   has(feet(state(bed, small)), MIX.includes(bed) ? 'printed L' : 'solid L', `new design, ${bed}`);
-  for (const other of Object.keys(Fit.BEDS)) {
+  for (const other of FEW.includes(bed) ? FEW : [bed, 'h3c', 'ender3']) {
     for (const v of ['solid', 'push_in']) has(feet(D.read(D.write(state(bed, { ...small, feet_style: v })), other)), v + ' L', `chosen ${v}, from ${bed} to ${other}`);
     for (const v of ['solid', 'push_in', 'printed']) if (other === bed) has(feet(D.read(S.decode(S.encode(D.forLink(state(bed, { ...small, feet_style: v }), ''))))), v + ' L', `new link with ${v}, ${bed}`);
     has(feet(D.read(D.write(state(bed, small)), other)).split(' ')[0], MIX.includes(other) ? 'printed' : 'solid', `nothing chosen, from ${bed} to ${other}`);
