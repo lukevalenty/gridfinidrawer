@@ -2,7 +2,7 @@
 // The active cabinet is app.js's own live picture (G.view.model), moved to its place among the others. Those are pictures from outside (Render.outside), made when they change.
 //   Stage.show(sel)            sel: { type: 'project' | 'cab' | 'drawer' | 'bin', id, k, i, ks }. Opens the drawer, draws the line, and looks at it if it is not in good view already
 //   Stage.hover(sel | null)    a thin line round something, while the pointer is on its row in the list
-//   Stage.hit(x, y)            { id, unit, k, i } under this point of the screen, or null
+//   Stage.hit(x, y, skip)      { id, unit, k, i, point } under this point of the screen, or null. skip: pieces that do not count
 //   Stage.offer(places, take)  see-through boxes where a cabinet can go; null: away with them
 // THE LINE is two lines: white inside, blue outside. So it shows on every filament, also on white and on blue ones, and no filament looks like it. It is drawn from a mask over the finished picture
 // (no colors of the picture change); the veil makes the rest see-through towards the background of the page, so it is calmer in light and in dark.
@@ -149,19 +149,29 @@ function good(t, g) {
 G.hooks.still = () => { if (!on) return; if (waiting) shown(); else if (wants) { const w = wants; wants = null; look(w); } };
 function look(how = {}) {
   if (!on || G.no3d || V3.guest || !spot.size) return; const s = how.at || sel, t = target(s); if (!t) { wants = how; return; } const g = goal(t, how); if (how.reset) turned = false; if (!how.reset && !how.now && good(t, g)) return;
-  const all = boxOf([...spot.keys()]), R = Math.hypot(...all[0].map((v, i) => all[1][i] - v)) / 2 + 200; camera.near = Math.max(2, Math.min(g.d, 400) / 20); camera.far = Math.max(R, g.d) * 30; camera.updateProjectionMatrix();
-  const a = camera.position.clone().sub(controls.target), from = { target: controls.target.clone(), s: new T.Spherical().setFromVector3(a.length() > 1 ? a : g.dir) }, to = { target: g.target.clone(), s: new T.Spherical().setFromVector3(g.dir.clone().multiplyScalar(g.d)) };
+  fly(g.target, g.dir.clone().multiplyScalar(g.d), how.now);
+}
+// the camera to this side of this point
+function fly(target, side, now) {
+  const d = side.length(), all = boxOf([...spot.keys()]), R = Math.hypot(...all[0].map((v, i) => all[1][i] - v)) / 2 + 200; camera.near = Math.max(2, Math.min(d, 400) / 20); camera.far = Math.max(R, d) * 30; camera.updateProjectionMatrix();
+  const a = camera.position.clone().sub(controls.target), from = { target: controls.target.clone(), s: new T.Spherical().setFromVector3(a.length() > 1 ? a : side) }, to = { target: target.clone(), s: new T.Spherical().setFromVector3(side) };
   const put = e => { const s = new T.Spherical(from.s.radius + (to.s.radius - from.s.radius) * e, from.s.phi + (to.s.phi - from.s.phi) * e, from.s.theta + (to.s.theta - from.s.theta) * e); controls.target.lerpVectors(from.target, to.target, e); camera.position.setFromSpherical(s).add(controls.target); controls.update(); G.draw(); };
-  if (how.now || still.matches || document.hidden) { tween = null; put(1); return; }
+  if (now || still.matches || document.hidden) { tween = null; put(1); return; }
   const t0 = performance.now(), me = tween = { from, to }, f = t => { if (tween !== me) return; const x = Math.min(1, Math.max(0, (t - t0) / 380)); put(x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2); if (x < 1) requestAnimationFrame(f); else { tween = null; G.draw(); } }; f(t0);
 }
+// a bin is held over the cabinets (grips.js): all drawers in sight, from the front. back: as it was before; back(true): something else will be looked at
+let left = null;
+function overview() {
+  if (left) return; const v = camera.position.clone().sub(controls.target); left = { target: controls.target.clone(), v, turned }; const [lo, hi] = boxOf([...spot.keys()].filter(id => visible(id) && !isOwn(id))), t = { b: new T.Box3().setFromPoints([world(lo), world(hi)]), up: 0.3, fill: 0.8 }, g = goal(t, { reset: true, az: Math.max(-0.5, Math.min(0.5, Math.atan2(v.x, v.z))) }); fly(g.target, g.dir.multiplyScalar(g.d));
+}
+function back(stay) { const l = left; left = null; if (!l) return; turned = l.turned; if (!stay) fly(l.target, l.v); }
 let size = ''; new ResizeObserver(() => { const s = [canvas.clientWidth, canvas.clientHeight].join(); if (s === size) return; const first = !size; size = s; if (on) requestAnimationFrame(() => { if (!turned || first) look({ now: true, reset: true }); else G.draw(); }); }).observe(document.getElementById('stage'));
 
 // ---------------------------------------------------------------- what is under a point of the screen
-function hit(x, y) {
+function hit(x, y, skip) {
   const ray = G.aim(x, y); if (places) { ray.layers.enable(3); const p = ray.intersectObjects(boxes.children, true).find(h => h.object.isMesh); if (p) { let o = p.object; while (o && !o.userData.g) o = o.parent; if (o) return { g: o.userData.g }; } }
-  const h = ray.intersectObjects([...(model.visible ? V3.meshes : []), ...[...made.values()].filter(m => m.group.visible).flatMap(m => m.group.children), ...trays.children.filter(m => m.visible)], false)[0]; if (!h) return null;
-  const [unit, d, , b] = h.object.userData.id.split(' '), p = h.object.parent, id = p === model ? Project.now.active : h.object.userData.member || p.userData.member; return { id, unit, ...(BODY.test(unit) && !isOwn(id) ? { k: Number(d) } : {}), ...(unit === 'bin' ? { i: Number(b) } : {}) };
+  const h = ray.intersectObjects([...(model.visible ? V3.meshes : []), ...[...made.values()].filter(m => m.group.visible).flatMap(m => m.group.children), ...trays.children.filter(m => m.visible)], false).find(h => !skip || !skip.has(h.object)); if (!h) return null;
+  const [unit, d, , b] = h.object.userData.id.split(' '), p = h.object.parent, id = p === model ? Project.now.active : h.object.userData.member || p.userData.member; return { id, unit, point: h.point, ...(BODY.test(unit) && !isOwn(id) ? { k: Number(d) } : {}), ...(unit === 'bin' ? { i: Number(b) } : {}) };
 }
 
 // ---------------------------------------------------------------- places for a cabinet: see-through boxes as large as it is, with a plus on the front
@@ -194,6 +204,6 @@ function turn(v) {
 }
 const offer2 = () => { places = null; for (const o of boxes.children.slice()) boxes.remove(o); };
 { const s = G.on.shown; G.on.shown = () => { shown(); s(); }; }
-// meshes(s): the pieces of the picture that are this thing; forget: the next picture comes without gliding (the hand has moved the pieces there: grips.js); moving: the camera is on its way
-window.Stage = { meshes: s => V3.meshes.filter(m => fits(m, s)), follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, get moving() { return !!tween; }, press, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
+// meshes(s): the pieces of the picture that are this thing; forget: the next picture comes without gliding (the hand has moved the pieces there: grips.js); from: it glides from where the pieces are now; moving: the camera is on its way
+window.Stage = { overview, back, meshes: s => V3.meshes.filter(m => fits(m, s)), follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, from() { cancelAnimationFrame(slide); for (const m of V3.meshes) before.set(m.userData.id, m.position.y); }, get moving() { return !!tween; }, press, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
 }

@@ -156,6 +156,14 @@ function sizeWhy(g, i, v) {
 // the same for the hand that pulls a side of the cabinet in the picture (grips.js): from the smallest to the largest, with the reasons
 function sizeEnds(p) { const i = grid.findIndex(g => g.p === p), g = grid[i]; let lo = V(p), hi = lo; while (!sizeWhy(g, i, lo)[1]) lo--; while (!sizeWhy(g, i, hi)[2]) hi++; return { lo, hi, least: sizeWhy(g, i, lo)[1], most: sizeWhy(g, i, hi)[2] }; }
 const sizeTo = (p, v) => { const g = grid.find(g => g.p === p), no = typedSize(p, g.name, g.least, String(v)); if (no) tell(no); };
+// and that pulls the top edge of drawer k: the heights it can have, each with how far the edge is from where it is now, and why it goes no further. In one step after the other, as with minus and plus
+function highEnds(k) {
+  const L = G.drawers(), d = L[k], low = G.lowest(), l = Drawers.ladder(d, low), a = Math.max(0, l.indexOf(d.v)), at = v => L.map((x, j) => j === k && v !== d.v ? Drawers.resize(d, v) : x), z = M => Drawers.pitches(V, M)[k], z0 = z(L), no = i => i < l.length ? cannot(at(l[i])) : '20 is the tallest drawer.', fix = i => { const M = i >= 0 && i < l.length && withSliders(at(l[i]), [k]); return M ? ['Use sliders', () => resized(M, [k], M => redo(M, M.map((_, j) => j), alone([k])))] : undefined; };
+  let lo = a, hi = a; while (lo > 0 && !no(lo - 1)) lo--; while (hi < l.length - 1 && !no(hi + 1)) hi++;
+  const one = v => { const M = at(v), x = M[k]; return { v, up: z(M) - z0, name: x.type === 'bins' ? `Height ${x.u}` : x.low ? `Height ${x.low}` : x.type === 'slim' ? 'Slim' : 'Thin', mm: `${Math.round(Drawers.mm(x))} mm` }; };
+  return { at: a - lo, list: l.slice(lo, hi + 1).map(one), least: lo ? { no: no(lo - 1), fix: fix(lo - 1) } : { no: lowestWhy(at(l[0])[k], low) }, most: { no: no(hi + 1), fix: fix(hi + 1) } };
+}
+function highTo(k, v) { const L = G.drawers(); resized(L.map((d, j) => j === k ? Drawers.resize(d, v) : d), [k], M => redo(M, M.map((_, j) => j), alone([k]))); }
 function size() {
   const c = G.closedSize(), why = [];
   grid.forEach((g, i) => {
@@ -834,7 +842,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { sizeEnds, sizeTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

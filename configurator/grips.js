@@ -1,8 +1,12 @@
 // Hands in the 3D picture: the selected thing has a small round button with arrows, and pulling that button changes the thing. Only that button does: a drag that starts anywhere else turns the view,
 // also when it starts on the thing itself, so that nothing moves by accident.
 //   a bin (or several)   to another square; what is in its way moves aside, as in the plan      BinsUI.plan, BinsUI.take
+//                        out of the drawer: that one shuts, all drawers come in sight, and it goes into the one it is held over       Workspace.act('into')
 //   a drawer             up or down among the others                                            Workspace.act('order')
+//                        its top edge for the height                                          UI.highEnds, UI.highTo
 //   a cabinet            its right side for the width, its back for the depth                   UI.sizeEnds, UI.sizeTo
+// And two things that are tapped, on the drawer that is selected: an empty square to put a bin there (Workspace.act('add bin')), and its label to write on it (Workspace.act('name')). They light up under the mouse,
+// and under a finger as soon as it is down. Only a tap does it: whoever turns the view, uses two fingers or holds on, adds nothing.
 // Nothing is decided here: what goes, what is said and what Undo takes back is that of the lists. While it is pulled only the picture moves; the design changes when it is let go. Escape or a second finger: as it was.
 // The buttons are for a mouse and a finger: with the keyboard and a screen reader the same is in the list and in the settings.
 'use strict';
@@ -11,6 +15,7 @@ const $ = id => document.getElementById(id), G = window.gfd, T = THREE, GU = 42,
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const layer = make('div'), said = make('div'); layer.id = 'grips'; said.id = 'gripsay'; said.hidden = true; const pic = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); layer.append(pic, said); stage.append(layer);
 const ARROWS = '<path d="M4 12h16M8.500 7.500L4 12l4.500 4.500M15.500 7.500L20 12l-4.500 4.500"/>', CROSS = '<path d="M12 3v18M3 12h18M9.500 5.500L12 3l2.500 2.500M9.500 18.500L12 21l2.500-2.500M5.500 9.500L3 12l2.500 2.500M18.500 9.500L21 12l-2.500 2.500"/>';
+const EDGE = '<path d="M12 4v16M8 12H2.500M5 9l-3 3 3 3M16 12h5.500M19 9l3 3-3 3"/>';      // (a line with an arrow on each side: the edge that moves)
 const v3 = (x, y, z) => new T.Vector3(x, y, z), V = n => G.value(n);
 
 // ---------------------------------------------------------------- the picture and the screen. Points are in the model's millimeters
@@ -37,28 +42,42 @@ function glide() {
   Stage.follow(); G.view.renderer.shadowMap.needsUpdate = true; G.draw(); gliding = more ? requestAnimationFrame(glide) : 0;
 }
 const home = () => { for (const a of away.values()) { a.to.set(0, 0, 0); a.home = true; } if (!gliding) glide(); };
+const letGo = () => { cancelAnimationFrame(gliding); gliding = 0; away.clear(); Stage.from(); };
 const landed = () => { cancelAnimationFrame(gliding); gliding = 0; for (const [m, a] of away) m.position.copy(a.from).add(a.to); away.clear(); Stage.follow(); Stage.forget(); };      // (it stays there until the new picture comes)
 
 // ---------------------------------------------------------------- what can be pulled. -> [{ id, at, axis, hint, start(e) -> { move(e), show(), drop() } }]
 function ofBin(s) {
   const own = Project.isOwn(Project.item(s.id).state), k = own ? 0 : s.k, is = s.is || [s.i], M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M), at = v3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z);
   return [{ id: 'bin', at, hint: s.is ? 'Drag them to other squares.' : 'Drag it to another square.', start(e) {
-    const list = BinsUI.list(k), dr = BinsUI.room(k), q = list[s.i], p0 = onFloor(rayAt(e), at.z), one = boxOf(Stage.meshes({ ...s, is: undefined })), x0 = one.min.x - q[1] * GU - 0.25, y0 = one.min.y - q[2] * GU - 0.25, z = one.min.z, rest = list.map((_, i) => i).filter(i => !is.includes(i)); let to = list; if (!p0) return null;
+    const list = BinsUI.list(k), dr = BinsUI.room(k), q = list[s.i], p0 = onFloor(rayAt(e), at.z), one = boxOf(Stage.meshes({ ...s, is: undefined })), x0 = one.min.x - q[1] * GU - 0.25, y0 = one.min.y - q[2] * GU - 0.25, z = one.min.z, rest = list.map((_, i) => i).filter(i => !is.includes(i)), P = own ? [] : Workspace.places(s), mine = new Set(M), can = new Map(), out = own ? null : Stage.meshes({ type: 'drawer', id: s.id, k }).filter(m => !mine.has(m)); let to = list, into = null, since = 0, free = false; if (!p0) return null;
     const lim = (v, l, c, W) => Math.max(-GU * Math.min(...is.map(i => list[i][c])), Math.min(GU * Math.min(...is.map(i => W - list[i][c] - list[i][c + 2])), v));
+    // the drawer it came from shuts, and all of them are in sight. Then it goes with the pointer in front of them
+    const y0f = out && out.length ? out[0].position.y : 0, lift = () => { for (const m of out) send([m], v3(0, /^slider_/.test(m.userData.id) ? -y0f / 2 : -y0f, 0)); for (const i of rest) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3(0, -y0f, 0)); Stage.overview(); };
+    const carry = e => {
+      const r = rayAt(e), Y = boxOf(out.filter(m => /^drawer_/.test(m.userData.id))).min.y - (b.max.y - b.min.y) / 2 - 15, d = (Math.min(Y, -45) - r.origin.y) / r.direction.y, q = d > 0 && r.at(d, v3()), h = Stage.hit(e.clientX, e.clientY, mine), t = h && h.k !== undefined && !Project.isOwn(Project.item(h.id).state) ? { type: 'drawer', id: h.id, k: h.k } : null;
+      if (q) send(M, q.sub(at).add(v3(0, 0, (b.max.z - b.min.z) / 2)), true); Stage.hover(t); if (!t) { into = null; return; }
+      const key = `${t.id} ${t.k}`; if (!can.has(key)) { const g = P.find(g => g.id === t.id && g.k === t.k), home = t.id === s.id && t.k === k; can.set(key, { g, home, room: !!g && Project.roomFor(s.id, k, is, g.id, g.k) }); } into = can.get(key);
+    };
     return {
       move(e) {
-        const p = onFloor(rayAt(e), at.z); if (!p) return; const dx = lim(p.x - p0.x, list, 1, dr.W), dy = lim(p.y - p0.y, list, 2, dr.D), n = BinsUI.plan(k, s.i, s.is, q[1] + Math.round(dx / GU), q[2] + Math.round(dy / GU)); if (n) to = n;
-        send(M, v3(dx, dy, 7)); for (const i of rest) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3((to[i][1] - list[i][1]) * GU, (to[i][2] - list[i][2]) * GU, 0));
+        const p = onFloor(rayAt(e), at.z), dx = p ? lim(p.x - p0.x, list, 1, dr.W) : 0, dy = p ? lim(p.y - p0.y, list, 2, dr.D) : 0;
+        // held a square or more outside for a moment: it is on its way to another drawer
+        if (!free && P.length) { if (p && Math.hypot(p.x - p0.x - dx, p.y - p0.y - dy) < GU) since = 0; else { const t = performance.now(); since = since || t; if (t - since > 350) { free = true; to = list; lift(); } } }
+        if (free) { carry(e); return false; }
+        if (!p) return true; const n = BinsUI.plan(k, s.i, s.is, q[1] + Math.round(dx / GU), q[2] + Math.round(dy / GU)); if (n) to = n;
+        send(M, v3(dx, dy, 7)); for (const i of rest) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3((to[i][1] - list[i][1]) * GU, (to[i][2] - list[i][2]) * GU, 0)); return since > 0;
       },
       point: () => at.clone().add(away.has(M[0]) ? away.get(M[0]).now : v3()),
-      show() { lay(is.map(i => [x0 + (to[i][1] + to[i][3] / 2) * GU, y0 + (to[i][2] + to[i][4] / 2) * GU, z + 5.5, to[i][3] * GU, to[i][4] * GU])); return ''; },
-      drop() { if (JSON.stringify(to) === JSON.stringify(list)) return false; for (const i of is) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3((to[i][1] - list[i][1]) * GU, (to[i][2] - list[i][2]) * GU, 0)); landed(); BinsUI.take(k, to, s.i, s.is); return true; },
+      show() { lay(free ? [] : is.map(i => [x0 + (to[i][1] + to[i][3] / 2) * GU, y0 + (to[i][2] + to[i][4] / 2) * GU, z + 5.5, to[i][3] * GU, to[i][4] * GU])); return ''; },
+      words() { if (!free) return null; if (!into) return ['Hold it over a drawer.']; if (into.home) return [`Back into ${Tree.nameOfDrawer(G.drawers()[k], k)}`]; const n = into.g ? into.g.text : ''; return into.room ? [`Into ${n}`] : into.g ? [n, is.length > 1 ? 'No room for all of them' : 'No room for it'] : ['Not here', 'Bins need a higher drawer.']; },
+      drop() { if (free) { if (!into || !into.g || !Workspace.act('into', s, into.g)) return false; letGo(); Stage.back(true); return true; } if (JSON.stringify(to) === JSON.stringify(list)) return false; for (const i of is) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3((to[i][1] - list[i][1]) * GU, (to[i][2] - list[i][2]) * GU, 0)); landed(); BinsUI.take(k, to, s.i, s.is); return true; },
     };
   } }];
 }
+const labelBox = k => { const M = V('label_holder') && V('label_style') !== 'blank' ? Stage.meshes({ type: 'drawer', id: Project.now.active, k }).filter(m => /^labels .* 0$/.test(m.userData.id)) : []; return M.length ? boxOf(M) : null; };
 function ofDrawer(s) {
-  const L = G.drawers(), k = s.k; if (s.ks || L.length < 2 || !L[k]) return []; const M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M.filter(m => /^drawer_/.test(m.userData.id))), h = Drawers.pitches(V), at = v3(b.min.x + 13, b.min.y, (b.min.z + b.max.z) / 2), UP = v3(0, 0, 1);
-  return [{ id: 'drawer', at, axis: UP, hint: 'Drag it up or down to another place.', start(e) {
+  const L = G.drawers(), k = s.k; if (s.ks || !L[k]) return []; const M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M.filter(m => /^drawer_/.test(m.userData.id))), h = Drawers.pitches(V), tag = labelBox(k), at = v3(b.min.x + (tag && tag.min.x < b.min.x + 45 ? -4 : 13), b.min.y, (b.min.z + b.max.z) / 2), UP = v3(0, 0, 1);      // (a low drawer has its label on the left)
+  const place1 = { id: 'drawer', at, axis: UP, hint: 'Drag it up or down to another place.', start(e) {
     const [lo, hi] = Drawers.places(L, k), z = h.map((_, i) => h.slice(0, i).reduce((a, b) => a + b, 0)), a0 = along(rayAt(e), at, UP), top = z[hi] + h[hi] - z[k] - h[k], low = z[lo] - z[k]; let to = k, past = 0; if (a0 === null) return null;
     return {
       move(e) {
@@ -69,7 +88,19 @@ function ofDrawer(s) {
       words() { const o = Drawers.moved(L, k, to), i = o.indexOf(k), n = j => Tree.nameOfDrawer(L[o[j]], o[j]); return [i === o.length - 1 ? 'At the top' : i ? `Under ${n(i + 1)}` : 'At the bottom']; },
       drop() { const go = past > 0 && to === hi ? hi + 1 : past < 0 && to === lo ? lo - 1 : to; if (go === k) return false; if (to !== k) landed(); Workspace.act('order', s, go); return to !== k; },
     };
-  } }];
+  } };
+  // at the other end of the front, on its top edge
+  const top = v3(b.max.x - 13, b.min.y, b.max.z), high = { id: 'high', at: top, axis: UP, hint: 'Drag it up or down to make the drawer higher or lower.', start(e) {
+    const a0 = along(rayAt(e), top, UP), E = UI.highEnds(k), all = E.list, lo = all[0].up, hi = all[all.length - 1].up, one = (p => Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y))([spotOf(top), spotOf(top.clone().add(v3(0, 0, 7)))]), slow = Math.min(1, one / (e.pointerType === 'mouse' ? 11 : 14)); let v = all[E.at], d = 0; if (a0 === null) return null;
+    return {
+      move(e) { const a = along(rayAt(e), top, UP); if (a === null) return; const far = (a - a0) * slow; v = all.reduce((x, y) => Math.abs(y.up - far) < Math.abs(x.up - far) ? y : x); d = Math.max(lo - 4, Math.min(hi + 4, far)); this.no = far > hi + 5 ? E.most : far < lo - 5 ? E.least : null; },
+      point: () => top.clone().addScaledVector(UP, d),
+      show() { const z = b.max.z + v.up, P = (x, y, z) => v3(x ? b.max.x : b.min.x, y ? b.max.y : b.min.y, z); return poly('box', P(0, 0, b.min.z), P(1, 0, b.min.z), P(1, 0, z), P(0, 0, z)) + poly('box', P(0, 0, z), P(1, 0, z), P(1, 1, z), P(0, 1, z)); },
+      words() { return [v.name, this.no ? this.no.no : v.mm]; },
+      drop() { if (v === all[E.at]) { if (this.no) UI.tell(this.no.no, false, this.no.fix); return false; } UI.highTo(k, v.v); return true; },
+    };
+  } };
+  return L.length < 2 ? [high] : [place1, high];
 }
 function ofCabinet(s) {
   if (Project.isOwn(Project.item(s.id).state) || V('only_bins')) return []; const f = Project.facts(s.id).get, o = Together.origin(f), z = Together.size(f), [x0, y0, z0] = o;
@@ -95,13 +126,13 @@ controls.addEventListener('start', () => { turning = true; G.draw(); }); control
 // those of a cabinet come with the mouse or a finger on the picture and go when one works beside it: a cabinet is what is selected most of the time
 const near = on => { if (here !== on) { here = on; G.draw(); } };
 stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') near(true); }); stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held) near(false); }); addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') near(stage.contains(e.target)); }, true);
-function wanted() { const s = Workspace.sel; if (!Stage.on || G.no3d || G.view.guest || turning || Stage.moving || !s || s.type === 'project' || s.id !== Project.now.active || !Project.item(s.id)) return []; return s.type === 'bin' ? ofBin(s) : s.type === 'drawer' ? ofDrawer(s) : here ? ofCabinet(s) : []; }
-function button(id) { const b = make('div', 'grip3'); b.setAttribute('aria-hidden', 'true'); b.dataset.grip = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${id === 'bin' ? CROSS : ARROWS}</svg>`; layer.append(b); buttons.set(id, b); return b; }
+function wanted() { const s = Workspace.sel; if (!Stage.on || writing || G.no3d || G.view.guest || turning || Stage.moving || !s || s.type === 'project' || s.id !== Project.now.active || !Project.item(s.id)) return []; return s.type === 'bin' ? ofBin(s) : s.type === 'drawer' ? ofDrawer(s) : here ? ofCabinet(s) : []; }
+function button(id) { const b = make('div', 'grip3'); b.setAttribute('aria-hidden', 'true'); b.dataset.grip = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${id === 'bin' ? CROSS : id === 'high' ? EDGE : ARROWS}</svg>`; layer.append(b); buttons.set(id, b); return b; }
 // They are only drawn there. What counts is where the finger really is: browsers give a finger that comes down beside a button to the button, and then the thing would move instead of the view
 const canvas = stage.querySelector('canvas'), REACH = 22;
 function at(e) { const r = stage.getBoundingClientRect(); let best = null, d0 = REACH; for (const g of list) { const b = buttons.get(g.id); if (!b || !b.classList.contains('on')) continue; const d = Math.hypot(e.clientX - r.left - b.at[0], e.clientY - r.top - b.at[1]); if (d <= d0) { d0 = d; best = { b, g }; } } return best; }
-stage.addEventListener('pointerdown', e => { if (e.target !== canvas || e.button || !e.isPrimary || held) return; const h = at(e); if (h) take(e, h.b, h.g); }, true);
-stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || held) return; const h = e.target === canvas && !e.buttons && at(e); for (const b of buttons.values()) b.classList.toggle('over', !!h && h.b === b); stage.classList.toggle('ongrip', !!h); const t = h ? h.g.hint : ''; if (canvas.title !== t) canvas.title = t; if (h) { e.stopPropagation(); Stage.hover(null); } }, true);
+stage.addEventListener('pointerdown', e => { if (e.target !== canvas || e.button || !e.isPrimary || held) return; const h = at(e); if (h) take(e, h.b, h.g); else down(e); }, true);
+stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || held) return; const h = e.target === canvas && !e.buttons && at(e); for (const b of buttons.values()) b.classList.toggle('over', !!h && h.b === b); stage.classList.toggle('ongrip', !!h); const t = h ? h.g.hint : ''; if (canvas.title !== t) canvas.title = t; if (h) { light(null); e.stopPropagation(); Stage.hover(null); } else under(e); }, true);
 // called after each picture (stage.js), so they go along with it
 function place() {
   if (!held) list = wanted(); const W = stage.clientWidth, H = stage.clientHeight;
@@ -111,19 +142,60 @@ function place() {
     if (g.axis) { const q = spotOf(g.at.clone().addScaledVector(g.axis, GU)), o = spotOf(g.at); if (Math.hypot(q.x - o.x, q.y - o.y) < 7) ok = false; turn = Math.atan2(q.y - o.y, q.x - o.x); }      // (seen from its end: nothing to pull along)
     b.classList.toggle('on', ok && (!held || held.g === g)); b.at = [Math.max(24, Math.min(W - 24, p.x)), Math.max(24, Math.min(H - 24, p.y))]; b.style.transform = `translate(${b.at[0] - 22}px,${b.at[1] - 22}px)`; b.firstChild.style.transform = turn ? `rotate(${turn.toFixed(3)}rad)` : '';
   }
-  pic.innerHTML = held && held.on ? held.job.show() : ''; const w = held && held.on && held.job.words ? held.job.words() : null; said.hidden = !w;
+  // the two of a drawer never so near each other that one is taken for the other
+  { const a = buttons.get('drawer'), b = buttons.get('high'); if (!held && a && b && a.classList.contains('on') && b.classList.contains('on') && Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < 64) b.classList.remove('on'); }
+  pic.innerHTML = held && held.on ? held.job.show() : lit ? marks(lit) : ''; if (writing) writing.stand(); const w = held && held.on && held.job.words ? held.job.words() : null; said.hidden = !w;
   if (w) { const k = w.join('|'); if (said.dataset.k !== k) { said.dataset.k = k; said.replaceChildren(make('b', '', w[0]), ...(w[1] ? [make('small', '', w[1])] : [])); } const p = spotOf(held.job.point()), a = said.offsetWidth, h = said.offsetHeight, up = p.y - 34 - h; said.style.transform = `translate(${Math.max(8, Math.min(W - a - 8, p.x - a / 2))}px,${up > 6 ? up : Math.min(H - h - 6, p.y + 34)}px)`; }
 }
 function take(e0, b, g) {
-  const job = g.start(e0); if (!job) return; e0.preventDefault(); e0.stopPropagation(); held = { g, job, on: false }; let last = null, raf = 0;
-  const step = () => { raf = 0; if (last) { job.move(last); G.draw(); } };
+  const job = g.start(e0); if (!job) return; e0.preventDefault(); e0.stopPropagation(); light(null); held = { g, job, on: false }; let last = null, raf = 0;
+  const step = () => { raf = 0; if (last) { const more = job.move(last); G.draw(); if ((more || Stage.moving) && held && held.job === job) raf = requestAnimationFrame(step); } };
   const go = e => { if (e.pointerId !== e0.pointerId) return; if (!held.on) { if (Math.hypot(e.clientX - e0.clientX, e.clientY - e0.clientY) < 5) return; held.on = true; stage.classList.add('pull'); b.classList.add('held'); if (g.id === 'drawer') Stage.hover(null); } e.preventDefault(); e.stopPropagation(); last = e; if (!raf) raf = requestAnimationFrame(step); };
   const end = e => {
     if (e.pointerId !== undefined && e.pointerId !== e0.pointerId) return; if (e.stopPropagation) e.stopPropagation(); for (const [n, f] of [['pointermove', go], ['pointerup', end], ['pointercancel', end]]) removeEventListener(n, f, true); removeEventListener('keydown', esc, true); removeEventListener('pointerdown', two, true); const on = held.on, ok = e.type === 'pointerup';
-    if (raf) { cancelAnimationFrame(raf); step(); } stage.classList.remove('pull', 'ongrip'); b.classList.remove('held'); held = null; lay([]); if (!on) { if (ok) UI.tell(g.hint); return; } if (!ok || !job.drop()) home(); if (e.pointerType === 'mouse' && !stage.matches(':hover')) near(false); G.draw();
+    if (raf) { cancelAnimationFrame(raf); job.move(last); } stage.classList.remove('pull', 'ongrip'); b.classList.remove('held'); held = null; lay([]); Stage.hover(null); if (!on) { if (ok) UI.tell(g.hint); return; } if (!ok || !job.drop()) { home(); Stage.back(); } if (e.pointerType === 'mouse' && !stage.matches(':hover')) near(false); G.draw();
   };
   const esc = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end({ type: 'cancel' }); } }, two = e => { if (e.pointerId !== e0.pointerId) end({ type: 'cancel' }); };
   try { canvas.setPointerCapture(e0.pointerId); } catch (_) { /* it is up already */ } for (const [n, f] of [['pointermove', go], ['pointerup', end], ['pointercancel', end]]) addEventListener(n, f, true); addEventListener('keydown', esc, true); addEventListener('pointerdown', two, true);
 }
-window.Grips = { place, get held() { return !!held; } };
+
+// ---------------------------------------------------------------- what is tapped: an empty square and the label of the selected drawer
+let lit = null, press = null, writing = null, sight = 0;
+const same = (a, b) => !a === !b && (!a || a.kind === b.kind && a.k === b.k && a.x === b.x && a.y === b.y);
+// where the squares of drawer k begin, and where the light lies on them
+function squares(s, own) { if (own) { const b = BinsUI.list(0).length ? 5.5 : 1; return { x: 0, y: 0, z: b }; } const f = Stage.meshes(s).find(m => /^drawer_floor /.test(m.userData.id)), d = G.drawers()[s.k]; return f && d ? { x: 0, y: f.position.y, z: f.position.z + (d.low ? Drawers.lowStand(d) : V('grid_extra_thickness') || 0) + 5.5 } : null; }
+function spotAt(e) {
+  const s = Workspace.sel; if (!Stage.on || G.no3d || G.view.guest || turning && !press || Stage.moving || held || !s || s.id !== Project.now.active || !Project.item(s.id)) return null; const own = s.type === 'cab' && Project.isOwn(Project.item(s.id).state); if (!own && (s.type !== 'drawer' || s.ks)) return null;
+  const k = own ? 0 : s.k, h = Stage.hit(e.clientX, e.clientY); if (h && h.g) return null;
+  if (!own && h && h.id === s.id && h.k === k && /^(labels|drawer_face|drawer_floor)$/.test(h.unit)) { const b = labelBox(k); if (b) { if (h.unit === 'labels') return { kind: 'label', k }; if (e.pointerType !== 'mouse' && model.worldToLocal(h.point.clone()).y < b.max.y + 3) { const r = stage.getBoundingClientRect(), P = corners(b).map(spotOf), X = P.map(p => p.x), Y = P.map(p => p.y), x = e.clientX - r.left, y = e.clientY - r.top, wide = (a, b) => Math.max(8, 22 - (b - a) / 2); const [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; if (x > x0 - wide(x0, x1) && x < x1 + wide(x0, x1) && y > y0 - wide(y0, y1) && y < y1 + wide(y0, y1)) return { kind: 'label', k }; } } }
+  if (!own && (!BinsUI.takes(k) || !['gridfinity', 'things'].includes(G.drawers()[k].bottom))) return null; const o = squares(s, own), dr = BinsUI.room(k), r = rayAt(e), p = o && onFloor(r, o.z); if (!p) return null; const x = Math.floor((p.x - o.x) / GU), y = Math.floor((p.y - o.y) / GU);
+  if (x < 0 || y < 0 || x >= dr.W || y >= dr.D || BinsUI.list(k).some(q => x >= q[1] && x < q[1] + q[3] && y >= q[2] && y < q[2] + q[4])) return null;
+  if (h) { const q = model.worldToLocal(h.point.clone()); if (q.distanceTo(r.origin) < p.distanceTo(r.origin) && q.z > o.z + 1.5) return null; } return { kind: 'square', k, x, y, at: v3(o.x + (x + 0.5) * GU, o.y + (y + 0.5) * GU, o.z) };      // (something stands in front of it)
+}
+const corners = b => [v3(b.min.x, b.min.y, b.min.z), v3(b.max.x, b.min.y, b.min.z), v3(b.max.x, b.min.y, b.max.z), v3(b.min.x, b.min.y, b.max.z)];
+function marks(l) { if (l.kind === 'label') { const b = labelBox(l.k); return b ? poly('spot', ...corners(b)) : ''; } const a = l.at, r = 9; return poly('plus', a.clone().add(v3(-r, 0, 1)), a.clone().add(v3(r, 0, 1))) + poly('plus', a.clone().add(v3(0, -r, 1)), a.clone().add(v3(0, r, 1))); }
+function light(l) { if (same(l, lit)) return; lit = l; stage.classList.toggle('onsquare', !!l && l.kind === 'square'); stage.classList.toggle('onlabel', !!l && l.kind === 'label'); const t = !l ? '' : l.kind === 'label' ? 'Write on the label' : 'Put something here'; if (canvas.title !== t) canvas.title = t; lay(l && l.kind === 'square' ? [[l.at.x, l.at.y, l.at.z, GU, GU]] : []); G.draw(); }
+// the mouse goes over the picture
+function under(e) { if (e.pointerType !== 'mouse' || e.buttons || e.target !== canvas) return; if (performance.now() - sight >= 50) { sight = performance.now(); light(spotAt(e)); } if (lit) { e.stopPropagation(); Stage.hover(null); } }
+// pressed: it lights up, and stays so until it is clear that this is no tap
+function down(e) { const l = spotAt(e); press = l && { l, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; light(l); }
+const no = () => { press = null; light(null); };
+addEventListener('pointermove', e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) no(); }, true); addEventListener('pointerdown', e => { if (press && !e.isPrimary) no(); }, true); addEventListener('pointercancel', no, true); stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') light(null); });
+canvas.addEventListener('pointerup', () => setTimeout(() => { if (press) no(); }));      // (held too long)
+// asked by the page when the picture was tapped (workspace.js). true: it was one of these
+function tap() {
+  const p = press; press = null; if (!p) return false; const s = Workspace.sel; if (p.l.kind === 'label') { light(null); write(s); return true; }
+  setTimeout(() => { light(null); if (same2(Workspace.sel, s)) Workspace.act('add bin', s, [p.l.x, p.l.y]); }, Math.max(0, 170 - (performance.now() - p.t))); return true;      // (so short a tap that nobody saw the light: a moment longer)
+}
+const same2 = (a, b) => a && a.type === b.type && a.id === b.id && a.k === b.k;
+// writing on the label: a field that lies on it in its colors. Enter or a tap elsewhere keeps it, Escape does not
+function write(s) {
+  if (writing) writing.end(true); const i = make('input'), was = G.labelWords()[s.k], c = w => Paint.color(G.state.paint, Paint.label(s.k), w, G.state.bed); i.id = 'griplabel'; i.type = 'text'; i.maxLength = 60; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.value = was; i.placeholder = 'Name'; i.setAttribute('aria-label', 'Name on the label'); i.style.background = c('body'); i.style.color = c('text');
+  const me = writing = {
+    stand() { const b = same2(Workspace.sel, s) && labelBox(s.k); if (!b) { me.end(false); return; } const P = corners(b).map(spotOf), X = P.map(p => p.x), Y = P.map(p => p.y), W = stage.clientWidth, H = stage.clientHeight, w = Math.min(W - 16, Math.max(150, Math.max(...X) - Math.min(...X) + 12, i.value.length * 10 + 40)), x = (Math.min(...X) + Math.max(...X)) / 2, y = (Math.min(...Y) + Math.max(...Y)) / 2; i.style.width = `${w}px`; i.style.transform = `translate(${Math.max(8, Math.min(W - w - 8, x - w / 2)).toFixed(1)}px,${Math.max(6, Math.min(H - 50, y - 22)).toFixed(1)}px)`; },
+    end(keep) { if (writing !== me) return; writing = null; G.draw(); const v = i.value, back = document.activeElement === i; i.remove(); if (back) canvas.focus({ preventScroll: true }); if (keep && v !== was) Workspace.act('name', s, v); },
+  };
+  i.addEventListener('input', me.stand); i.addEventListener('blur', () => me.end(true)); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); me.end(true); } else if (e.key === 'Escape') { e.preventDefault(); me.end(false); } }); layer.append(i); me.stand(); i.focus({ preventScroll: true }); i.select();
+}
+window.Grips = { tap, place, get held() { return !!held; } };
 }
