@@ -192,7 +192,17 @@ const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: (
 HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
 HAS.arm = () => E.kind !== 'hexkeys' || val('sizes').some(x => !(Array.isArray(x) && x.length > 3));
 const shown = q => !(q[0] in HAS) || HAS[q[0]]();
+// hex keys: in inches they are asked in inches (the same lengths: what a key of 4.76 mm has), Torx keys by their T
+const keyNames = () => E.kind === 'hexkeys' ? val('sizes').map(x => String(Array.isArray(x) ? x[0] : x)) : [], inches = () => keyNames().some(t => /\d\/\d/.test(t)), torx = () => keyNames().some(t => /^T\d+$/i.test(t));
+const INCH_ARM = ['arm', 'How long is your 3/16 inch key?', '', { 0: 'Up to 3 1/4 inch', 1: 'Up to 4 1/2 inch', 2: 'Up to 6 1/4 inch' }], TORX = { 5: 1.4, 6: 1.7, 7: 2, 8: 2.3, 9: 2.5, 10: 2.8, 15: 3.3, 20: 3.9, 25: 4.5, 27: 5.1, 30: 5.6, 40: 6.7, 45: 7.9, 50: 8.9, 55: 11.3 };
+// "3/16", "T25" or "5" as a size, or null. A Torx key gets lengths between those of its neighbors
+function keyOf(t, l) {
+  let m = /^(?:(\d+)[ -]+)?(\d+)\/(\d+)"?$/.exec(t); if (m) { const v = Math.round((Number(m[1] || 0) + m[2] / m[3]) * 2540) / 100; return v >= 0.5 && v <= 20 ? [t.replace('"', ''), v] : null; }
+  m = /^t[x ]?(\d+)$/i.exec(t); if (!m) return Number(t.replace(',', '.')); const v = TORX[m[1]], own = l.filter(x => Array.isArray(x) && x.length > 3).sort((a, b) => a[1] - b[1]); if (!v) return null; if (own.length < 2) return ['T' + m[1], v];
+  const k = Math.max(1, Math.min(own.length - 1, own.findIndex(x => x[1] >= v) < 0 ? 99 : own.findIndex(x => x[1] >= v))), a = own[k - 1], b = own[k], f = (v - a[1]) / (b[1] - a[1] || 1); return ['T' + m[1], v, ...[2, 3].map(j => Math.round(Math.max(j < 3 ? 25 : 12, a[j] + f * (b[j] - a[j]))))];
+}
 function ask(q) {
+  if (q[0] === 'arm' && inches()) q = INCH_ARM;
   const [k, label, unit, a, b, step] = q; let r;
   if (typeof a === 'object') { const nums = Object.keys(a).every(x => x !== '' && !isNaN(x)); r = choice(label, Object.entries(a), () => val(k), v => { E.P[k] = nums ? Number(v) : v; }); }
   else if (a === 0 && b === 1 && step === 1) r = tick(label, '', () => val(k), v => { E.P[k] = v ? 1 : 0; });
@@ -210,18 +220,18 @@ function lanes() {
   const add = button('wide', '+ Add a lane', () => { if (val('items').length >= 12) return; opened[val('items').length] = true; E.P.items = [...val('items'), ['', 4, 150, 30, 15, 5]]; fill(); update(); }); fill(); return r;
 }
 function sizes(label) {
-  const r = make('div', 'bb-sizes'), chips = make('div', 'bb-chips'), i = make('input'), id = 'bbn' + ++nid, t = make('label', '', E.kind === 'grooves' ? 'Add a size in mm' : 'Add a size in mm'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0.5; i.max = 60; i.step = 'any'; i.id = id; t.htmlFor = id;
-  const of = x => Array.isArray(x) ? x[0] : String(x), big = x => Array.isArray(x) ? x[1] : x, fill = () => chips.replaceChildren(...val('sizes').map((x, n) => { const b = button('', of(x), () => { E.P.sizes = val('sizes').filter((_, j) => j !== n); fill(); update(); }); b.append(make('span', '', '×')); b.setAttribute('aria-label', `Remove ${of(x)}`); b.disabled = val('sizes').length < 2; return b; }));
-  const add = () => { const v = Number(String(i.value).replace(',', '.')); if (!(v >= 0.5 && v <= 60)) return; const l = val('sizes'); i.value = ''; if (l.some(x => x === v) || l.length >= 40) return; const up = l.length > 1 && big(l[0]) < big(l[l.length - 1]); E.P.sizes = [...l, v].sort((a, b) => up ? big(a) - big(b) : big(b) - big(a)); fill(); update(); };
-  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }); const s = make('div', 'bb-add'); s.append(i, button('', 'Add', add)); r.append(make('b', '', label), make('p', 'note', 'Tap a size to take it out.'), chips, t, s); fill(); return r;
+  const r = make('div', 'bb-sizes'), chips = make('div', 'bb-chips'), i = make('input'), id = 'bbn' + ++nid, say = () => inches() ? 'Add a size in inches, like 3/16' : torx() ? 'Add a size, like T25' : 'Add a size in mm', t = make('label', '', say()); if (inches() || torx()) { i.type = 'text'; i.maxLength = 6; i.autocomplete = 'off'; } else { i.type = 'number'; i.inputMode = 'decimal'; i.min = 0.5; i.max = 60; i.step = 'any'; } i.id = id; t.htmlFor = id;
+  const of = x => Array.isArray(x) ? x[0] : String(x), big = x => Array.isArray(x) ? x[1] : x, fill = () => { is = JSON.stringify(val('sizes')); chips.replaceChildren(...val('sizes').map((x, n) => { const b = button('', of(x), () => { E.P.sizes = val('sizes').filter((_, j) => j !== n); fill(); update(); }); b.append(make('span', '', '×')); b.setAttribute('aria-label', `Remove ${of(x)}`); b.disabled = val('sizes').length < 2; return b; })); }; let is = '';
+  const add = () => { const l = val('sizes'), v = E.kind === 'hexkeys' ? keyOf(String(i.value).trim(), l) : Number(String(i.value).replace(',', '.')); if (!Array.isArray(v) && !(v >= 0.5 && v <= 60)) return; i.value = ''; if (l.some(x => of(x) === of(v)) || l.length >= 40) return; const up = l.length > 1 && big(l[0]) < big(l[l.length - 1]); E.P.sizes = [...l, v].sort((a, b) => up ? big(a) - big(b) : big(b) - big(a)); fill(); update(); };
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }); const s = make('div', 'bb-add'); s.append(i, button('', 'Add', add)); r.append(make('b', '', label), make('p', 'note', 'Tap a size to take it out.'), chips, t, s); r.sync = () => { if (is !== JSON.stringify(val('sizes'))) fill(); }; fill(); return r;
 }
 // hex keys that are not the usual ones: the name and the lengths of each. A key that was changed is [name, its thickness from corner to corner, long arm, short arm]
 function measures() {
   const r = make('div', 'bb-sizes'), ms = make('details', 'bb-ms'), box = make('div', 'bb-lanes'); let was = '';
   const row = n => { const now = () => { const x = val('sizes')[n], q = Array.isArray(x) ? x[1] : x, k = L.hexkeys([...Object.entries({ ...E.P, sleeve: 0 })].map(([a, b]) => [a, a === 'sizes' ? [x] : b]))[0]; return [k[4], Math.round((Array.isArray(x) && x.length > 3 ? q : 1.14 * q) * 100) / 100, Math.round(k[1] * 10) / 10, Math.round(k[2] * 10) / 10]; };
     const put = (j, v) => { const x = now(); x[j] = v; E.P.sizes = val('sizes').map((y, m) => m === n ? x : y); was = JSON.stringify(val('sizes')) + val('arm'); };
-    const c = make('div', 'bb-lane'), h = make('div', 'bb-head'), i = make('input'); i.type = 'text'; i.maxLength = 5; i.value = now()[0]; i.setAttribute('aria-label', `Name of key ${n + 1}`);
-    i.addEventListener('change', () => { const t = Design.printable(i.value).trim(); if (!t) { i.value = now()[0]; return; } put(0, t); fill(); update(); }); h.append(i); c.append(h);
+    const c = make('div', 'bb-lane'), i = make('input'), h = make('div', 'bb-num'), t = make('label', '', 'Name'); i.type = 'text'; i.maxLength = 5; i.value = now()[0]; i.id = 'bbn' + ++nid; t.htmlFor = i.id;
+    i.addEventListener('change', () => { const t = Design.printable(i.value).trim(); if (!t) { i.value = now()[0]; return; } put(0, t); fill(); update(); }); h.append(t, i); c.append(h); if (keyNames().filter(o => o === now()[0]).length > 1) c.append(make('p', 'note', 'Another key has the same name.'));
     if (!/^[0-9./]+$/.test(now()[0])) c.append(number('Thickness, corner to corner', 'mm', () => now()[1], v => put(1, v), 1, 20, 0.1));
     c.append(number('Long arm', 'mm', () => now()[2], v => put(2, v), 25, 300), number('Short arm', 'mm', () => now()[3], v => put(3, v), 10, 100)); return c; };
   const fill = () => { was = JSON.stringify(val('sizes')) + val('arm'); box.replaceChildren(...val('sizes').map((_, n) => row(n))); };
@@ -255,7 +265,7 @@ function questions() {
   const first = [...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : val('sizes').length || E.kind !== 'grooves' ? sizes('Sizes') : null] : []), ...now.map(ask), ...(E.kind === 'hexkeys' ? [measures()] : [])].filter(Boolean);
   const more = [...later.map(ask), ...(['plain', 'parts'].includes(E.kind) ? [] : size), number('Extra room around each thing', 'mm', () => val('play'), v => { E.P.play = v; }, 0, 3, 0.1)];
   if (!dr.fixed) { if (L.can_light.includes(E.kind)) more.push(tick('Hollow feet', 'Uses less plastic. The floor inside is then not flat between the things.', () => val('light'), v => { E.P.light = v ? 1 : 0; }));
-    more.push(tick('Another bin can stand on it', 'Adds the Gridfinity rim on top.', () => val('lip'), v => { if (v) E.P.lip = 1; else delete E.P.lip; }), words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
+    more.push(words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
   live = [...first, ...more]; $('bbfirst').replaceChildren(...first); $('bbmore').replaceChildren(...more); $('bbmorebox').open = false; wordN = -1; $('bbroom').replaceChildren(); update();
 }
 const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), m = q && T.least(q, room(E.k), style()); return m || [E.w || 1, E.d || 1]; };

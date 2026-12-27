@@ -11,7 +11,8 @@ include <bins_layout.scad>
 bn_lip = 4.1;                          // the stacking lip: 4.4 with a sharp edge in the standard, which leaves it to round that; here it ends flat, 0.3 wide
 bn_r = 3.75;                            // corners outside
 bn_n = 48;                              // roundness; the page takes less
-bn_ink = 0.4;                           // height or depth of the text
+bn_ink = 0.4;                           // height of raised text, depth of colored text
+bn_ink_deep = 1;                        // depth of engraved text: in one color and flat light it shows almost four times as clearly as raised text of 0.4 (computed)
 bn_font = "Liberation Sans:style=Bold";
 bn_e = 0.01;
 function bn_fn() = is_undef($bn_quick) ? bn_n : 20;
@@ -152,7 +153,7 @@ module bn_body(L, O, r, under) { T = L[0]; difference() {
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); }
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
 module bn_marked(L, style, what) {
-    if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); }
+    if (what != "words") difference() { children(); if (style == "engraved") bn_words(L, -bn_ink_deep, 1); else if (style == "color" && what == "body") bn_words(L, -bn_ink, 1); }
     if (what != "body" && style == "raised") bn_words(L, -bn_e, bn_ink); else if (what == "words" && style == "color") bn_words(L, -bn_ink, 0); }
 // hollow feet: a pocket in each one, 1.2 of wall round it and 0.8 under it; solid under all walls and combs. z: 0 is the floor
 module bn_light(w, d, L) intersection() {
