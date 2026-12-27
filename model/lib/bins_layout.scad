@@ -437,7 +437,9 @@ bn_click = concat(["plain", "tools", "knives"]);       // only where there is no
 bn_click_s = 13.6;                      // depth of the ledge for it
 function bn_has(L, v, i = 0) = i < len(L) && (L[i] == v || bn_has(L, v, i + 1));
 function bn_clicks(kind, style, lip) = style == "click" && !lip && bn_has(bn_click, kind);
-function bn_answers(kind, P, style, lip) = concat(lip ? [["lip", 1]] : [], bn_clicks(kind, style, lip) && bn_get(kind, P, "strip") > 0 ? [["strip", bn_click_s]] : [], P);
+// a stacking rim among the answers (old links) counts for nothing: bins are never stacked in a drawer. Only the argument lip still makes one, and nothing on the page sets it
+function bn_no_lip(P) = [for (q = P) if (q[0] != "lip") q];
+function bn_answers(kind, P, style, lip) = concat(lip ? [["lip", 1]] : [], bn_clicks(kind, style, lip) && bn_get(kind, P, "strip") > 0 ? [["strip", bn_click_s]] : [], bn_no_lip(P));
 // where they sit (lib/bins.scad, "the drawers' click-in labels"): two widths, as on wide and on narrow drawers
 function bn_label_w(x) = x >= 77 ? 72 : x >= 38 ? 33.7 : 0;
 // [middle, the label's lower edge, width, text]
