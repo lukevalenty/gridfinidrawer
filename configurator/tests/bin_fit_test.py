@@ -1,7 +1,8 @@
 """Do Gridfinity bins go all the way down in every square of every kind of drawer?  bin_fit_test.py [MODEL.scad] [all]       Needs the desktop OpenSCAD. Run it after any change to a drawer.
 A standard bin stands in every square, sunk onto the slopes of its pocket (0.3 under the nominal height; on closed pockets it stands on their floor), and is cut with the whole drawer, front, stop, lock and all: nothing may be left.
 Bins that are part of the bottom: over the plate and in the room that bins take, nothing may stand that is not part of the bins,
-but for the roof over the front's hooks in a drawer of body and front: 4.6 over the underside, 4.35 deep (it was 7.8 and 6).
+but for what holds the front of a drawer of body and front: the roof over its hooks and the ledge its blocks stand on, 6 deep.
+In such a drawer the squares stand a little further back (op_gy)
 """
 import json,os,re,struct,subprocess,sys,tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -17,8 +18,8 @@ module front() if (!ol_() && !(op() && op_one())) part_asm("drawer_face");
 $jm_off=false;
 in_drawer(k) {
   if (!bt_things()) let(z=lw_()>0?lw_bin_z():bin_bottom_z, h=lw_()>0?7*lw_():bin_h_of(drawer_units(k))) intersection() { union(){ whole(); front(); }
-    for(i=[0:grid_width-1],j=[0:grid_depth-1]) translate([21+42*i,21+42*j,z-((lw_()>0?!ol_():open_pockets)?0.3:-0.02)]) bin(h); }
-  else if (op()) difference() { intersection() { op_body(); translate([2,2,op_top()+0.02]) cube([gw-4,gd-4,99]); } if (!op_one()) translate([0,0,op_z0()]) cube([gw,4.36,4.61]); for(v=[[0,0,-0.01],[0.06,0.06,0.06],[-0.06,-0.06,0.06],[0.06,-0.06,-0.06],[-0.06,0.06,-0.06]]) translate(v) bn_all_fixed("all"); }
+    for(i=[0:grid_width-1],j=[0:grid_depth-1]) translate([21+42*i,21+42*j+op_gy(),z-((lw_()>0?!ol_():open_pockets)?0.3:-0.02)]) bin(h); }
+  else if (op()) difference() { intersection() { op_body(); translate([2,2,op_top()+0.02]) cube([gw-4,gd-4,99]); } if (!op_one()) translate([0,0,op_z0()]) cube([gw,6.01,op_bh()+0.21]); for(v=[[0,0,-0.01],[0.06,0.06,0.06],[-0.06,-0.06,0.06],[0.06,-0.06,-0.06],[-0.06,0.06,-0.06]]) translate(v) bn_all_fixed("all"); }
   else difference() { intersection() { bt_body(); translate([2.2,2.2,bt_top()+0.02]) cube([gw-4.4,gd-4.4,99]); } for(v=[[0,0,-0.01],[0.06,0.06,0.06],[-0.06,-0.06,0.06],[0.06,-0.06,-0.06],[-0.06,0.06,-0.06]]) translate(v) bn_all_fixed("all"); }
 }
 '''
