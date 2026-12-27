@@ -148,9 +148,9 @@
 
       <div class="pane" id="pane-Drawers" role="tabpanel" aria-labelledby="t-Drawers" hidden>
         <h2>How big?</h2>
-        <div class="two">
-          <div><b id="h-w">Width</b><div class="stepper" id="s-width" role="group" aria-labelledby="h-w"></div></div>
-          <div><b id="h-d">Depth</b><div class="stepper" id="s-depth" role="group" aria-labelledby="h-d"></div></div>
+        <div class="nums">
+          <div class="num"><span><b id="h-w">Width</b><small id="mm-w"></small></span><div class="stepper" id="s-width" role="group" aria-labelledby="h-w"></div></div>
+          <div class="num"><span><b id="h-d">Depth</b><small id="mm-d"></small></span><div class="stepper" id="s-depth" role="group" aria-labelledby="h-d"></div></div>
         </div>
         <p class="note" id="sizewhy" role="status"></p>
         <p class="note" id="fitnote"></p>
@@ -194,8 +194,8 @@
           <div class="seg" id="buildseg" role="group" aria-labelledby="h-build"></div>
           <p class="note" id="buildnote"></p>
         </div>
-        <label class="bool" id="stopbox"><input type="checkbox" id="stop"><span><span class="t">Stop before it falls out (recommended)</span><span class="note" id="stopnote" style="display:block"></span></span></label>
-        <label class="bool" id="thinstopbox" hidden><input type="checkbox" id="thinstop"><span><span class="t">Stop before it falls out</span><span class="note" id="thinstopnote" style="display:block"></span></span></label>
+        <label class="bool" id="stopbox"><input type="checkbox" id="stop"><span><span class="t">Stops before it falls out</span><span class="note" id="stopnote" style="display:block"></span></span></label>
+        <label class="bool" id="thinstopbox" hidden><input type="checkbox" id="thinstop"><span><span class="t">Stops before it falls out</span><span class="note" id="thinstopnote" style="display:block"></span></span></label>
         <label class="bool" id="firmbox" hidden><input type="checkbox" id="firm"><span><span class="t">Firmer corners</span><span class="note" id="firmnote" style="display:block"></span></span></label>
         <div class="strain" id="strain1"></div>
         <h3 id="h-pull">Drawer handle</h3>
