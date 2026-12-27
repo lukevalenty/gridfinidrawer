@@ -230,8 +230,8 @@ module bn_pen_edge(x0, x1, y, s, e, st, zb, z1, top, D) let (c = min(0.5, e / 2)
 module bn_pen_ramp(x0, x1, y0, y1, z) translate([x0 - 0.6, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 1.2) polygon([[y0, -0.3], [y0, z], [y1, 0], [y1, -0.3]]);
 // the sign for "press here": a dish in the edge, in front of the end that goes down
 module bn_pen_dish(x, y, reach, top) translate([x, y, top]) scale([6.6, reach, 3]) sphere(1, $fn = 48);
-// drills: thin walls with pointed windows, which print without supports. Under a place, up to z
-module bn_drill_window(x, half, z, y0, y1) { a = min(half, z - 0.8); if (a > 1.5) translate([x, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) polygon([[-a, 0.8], [a, 0.8], [a, z - a], [0, z], [-a, z - a]]); }
+// drills: thin walls with pointed windows, which print without supports. Under a place, up to z. The sill is as high as no marking is
+module bn_drill_window(x, half, z, y0, y1) { a = min(half, z - 1.2); if (a > 1.5) translate([x, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) polygon([[-a, 1.2], [a, 1.2], [a, z - a], [0, z], [-a, z - a]]); }
 function bn_drill_gaps(X, i) = min([4.6, for (j = [i - 1, i + 1]) if (j >= 0 && j < len(X)) abs(X[j] - X[i]) / 2 - 1.5]);
 // a wave with steep sides: a thing lies in it up to its edge. N: [x, width, bottom, 1: round]
 module bn_drill_wave_2d(x0, x1, top, N, i) { offset(r = 0.5, $fn = 16) offset(delta = -0.5 - i) difference() { translate([x0 - 1.1, -3]) square([x1 - x0 + 2.2, top + 3]);

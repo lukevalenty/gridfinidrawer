@@ -1080,7 +1080,7 @@ function bn_plan_drills(P, B, h) = let (kind = "drills", what = bn_get(kind, P, 
         z0 = [for (i = [0 : 1 : n - 1]) Z[i] - F[i] - 0.4])
     [hb, [["cell", B, 0, 3, 2, 0]],
         concat(n > 0 ? [["wave", B[0], B[2], aa[0] + 0.8 + k * (B[0] - X[0]), 1.6, k, hb, N1], ["wave", B[0], B[2], rr[0] + 0.8 + rk * (B[0] - X[0]), 1.6, rk, hb, N2], ["fence", S, 1.2]] : [], s > 0 ? [["ledge", B[0] + 0.03, B[2] - 0.03, B[1] + 0.07, 1, s - 0.07, hb, hb - Z[0] + 0.2]] : [],
-            named && lt ? [["pad", bn_rect([f0, B[3] - 11, f1, B[3] + 1], 0.1)]] : [],
+            named && lt ? [["pad", [[f0, B[3] - 11], [f1, B[3] - 11], [f1, B[3] + 1], [f0, B[3] + 1]]]] : [],
             // where the shank comes down: a seat right across the bin, in the second color, so that it shows between the shanks
             [for (i = [0 : 1 : n - 1]) ["landing", px[i], px[i + 1] + (i < n - 1 ? 0.5 : 0), B[1] - 0.2, Y[i] + 9, z0[i]]],
             [for (i = [0 : 1 : n - 1]) let (a = (i == 0 ? B[0] : px[i]) + 0.6, b = (i == n - 1 ? B[2] : px[i + 1]) - 0.6, y = ys + 0.4) ["picture", [[a, y], [b, y], [b, Y[i] + 8.2], [a, Y[i] + 8.2]], z0[i]]],
