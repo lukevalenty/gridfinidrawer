@@ -54,6 +54,7 @@ function verify(I, R, at) {
     const mine = R.plates.filter(x => (x.for || []).some(f => f.step === m.step)); check(m.done === !mine.length && mine.every(x => m.plates.includes(x.id)), `${at}: plates of ${m.step}`); if (mine.length) check(m.at === Math.max(...mine.map(x => x.out)), `${at}: ${m.step} is ready at ${m.at}`);
     const has = tally([...mine.flatMap(x => x.for.filter(f => f.step === m.step).flatMap(f => f.parts)), ...(I.printed || []).filter(e => e.step === m.step)]); check(has === tally(s.parts), `${at}: parts of ${m.step}`);
   }
+  for (const x of plan) { const c = x.color; check(c && Object.keys(c).join() === 'changes,min,grams' && c.changes === x.changes && c.min >= 0 && c.min < x.minutes && (c.changes > 0) === (c.min > 0) && (c.changes > 0) === (c.grams > 0), `${at}: color of ${x.id}`); check(/colors on one plate/.test(x.why) <= (x.mix > 0), `${at}: says mixed and is not`); }
   for (const x of plan) { const t = R.trips.find(t => t.id === x.trip); check(t && t.start.includes(x.id) && x.start >= t.at && x.start <= t.until, `${at}: the walk of ${x.id}`); }
   check(R.end === Math.max(I.now, ...R.plates.map(x => x.out)), `${at}: the end`); for (const x of plan) check(x.before.every(b => b.at >= I.now - 1), `${at}: a step before now`);
 }
