@@ -20,7 +20,9 @@ function cut(q) {
   if (k === 'stand') return round('hole', q[1], q[2], q[3] + 0.4, 0);
   if (k === 'hold') return round('hole', q[1], q[2], q[3] + 0.4, 0);
   if (k === 'lie') return rect('hole', q[1] - q[4] / 2 - 0.2, q[2], q[1] + q[4] / 2 + 0.2, q[2] + q[5] + 0.6, 0.5) + rect('hole', q[1] - q[6] / 2 - 0.2, q[2] - q[7] - 0.6, q[1] + q[6] / 2 + 0.2, q[2], 0.5);
-  if (k === 'hole') return round('hole', q[1], q[2], q[3], q[5]);
+  if (k === 'hole' || k === 'cup') return round('hole', q[1], q[2], q[3], q[5]);
+  if (k === 'cradle') return rect('hole', ...q[1], 3) + q[2].map(([y, t]) => rect('comb', q[1][0], y - t / 2, q[1][2], y + t / 2)).join('');
+  if (k === 'bars') return q[3].map(([a, b]) => rect('comb', a, q[2], b, q[1][3], 5)).join('');
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
   if (k === 'ell') return `<path class="line" stroke-width="${n1(q[3])}" d="M${n1(q[1])} ${n1(-(q[2] + q[4] - q[3] / 2))}V${n1(-q[2])}H${n1(q[1] + q[5] - q[3] / 2)}"/>`;
   if (k === 'band' || k === 'poly') return poly('hole', q[1]);

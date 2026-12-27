@@ -98,7 +98,10 @@ const bedName = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', ''), big 
 function tooHigh(k, l) {
   const dr = room(k), H = l.map(q => [q, T.look(q, dr, style()).wrong.find(w => w.what === 'high')]).filter(x => x[1]); if (!H.length) return [];
   const u = Math.max(...H.map(x => higher(k, x[0]))), all = H.every(x => higher(k, x[0])), need = Math.max(...H.map(x => x[1].need)), names = H.map(x => name(x[0]));
-  return [{ text: `${H.length > 2 ? `${H.length} bins are` : H.length === 2 && names[0] !== names[1] ? `${names[0]} and ${names[1]} are` : `${names[0]}:`} too high for this drawer: ${mm(need)} with the things in ${H.length > 1 ? 'them' : 'it'}, and there is room for ${mm(H[0][1].have)}.`, fix: all ? 'Make the drawer higher' : '', go: () => { const L2 = G.drawers().slice(); L2[k] = Drawers.resize(L2[k], heightOf(u)); G.setMany(G.settingsFor(L2)); } }];
+  // round things that could lie down here instead
+  let a = l; for (const [q] of H) { const c = a && T.standing(q, dr, style()); if (!c || !c.lie || !c.lie.fits || T.find(q[6], 'way') === 'lie') { a = null; break; } const o = q.slice(), s = c.lie.squares; o[6] = [...q[6].filter(x => x[0] !== 'way'), ['way', 'lie']]; [o[3], o[4]] = q[5] % 2 ? [s[1], s[0]] : s; const n = T.fitted(T.bin(o), dr, style()); a = place(a, a.indexOf(q), n, dr); if (!a) break; }
+  const lay = a ? [{ text: `Lying down they fit.${H.some(([q]) => T.find(q[6], 'way') === 'stand') ? ' Bottles can leak that way.' : ''}`, fix: 'Lay them down', go: () => keep(k, a) }] : [];
+  return [{ text: `${H.length > 2 ? `${H.length} bins are` : H.length === 2 && names[0] !== names[1] ? `${names[0]} and ${names[1]} are` : `${names[0]}:`} too high for this drawer: ${mm(need)} with the things in ${H.length > 1 ? 'them' : 'it'}, and there is room for ${mm(H[0][1].have)}.`, fix: all ? 'Make the drawer higher' : '', go: () => { const L2 = G.drawers().slice(); L2[k] = Drawers.resize(L2[k], heightOf(u)); G.setMany(G.settingsFor(L2)); } }, ...lay];
 }
 const heightOf = u => Drawers.LOW[u - 2] || u;       // (2 and 3 units: low drawers)
 // all drawers when drawer k has room for bins of u units, or null when there is no such drawer or it could not stay in its place
@@ -277,9 +280,9 @@ function questions() {
     more.push(words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
   live = [...first, ...more]; $('bbfirst').replaceChildren(...first); $('bbmore').replaceChildren(...more); $('bbmorebox').open = false; wordN = -1; $('bbroom').replaceChildren(); update();
 }
-const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), m = q && T.least(q, room(E.k), style()); return m || [E.w || 1, E.d || 1]; };
+const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q0 = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), q = q0 && T.fitted(q0, room(E.k), style()), m = q && T.least(q, room(E.k), style()); return m || [E.w || 1, E.d || 1]; };
 const hold = () => { if (!E.hand) { [E.w, E.d] = sizeNow(); E.hand = true; } };
-const asBin = () => { easy(); const [w, d] = sizeNow(), t = E.turn, o = E.i >= 0 ? listOf(E.k)[E.i] : [0, 0, 0]; return T.bin([E.kind, o[1], o[2], ...(t % 2 ? [d, w] : [w, d]), t, Object.entries(E.P), E.u]) || T.bin([E.kind, 0, 0, w, d, 0, [], E.u]); };
+const asBin = () => { easy(); const [w, d] = sizeNow(), t = E.turn, o = E.i >= 0 ? listOf(E.k)[E.i] : [0, 0, 0], q = T.bin([E.kind, o[1], o[2], ...(t % 2 ? [d, w] : [w, d]), t, Object.entries(E.P), E.u]); return q ? T.fitted(q, room(E.k), style()) : T.bin([E.kind, 0, 0, w, d, 0, [], E.u]); };
 // after every answer. quiet: letters are being typed
 function update(quiet) {
   if (!quiet) { wordRows(); for (const r of live) { if (r.sync) r.sync(); if (r.need) r.hidden = !r.need(); } }
@@ -303,7 +306,7 @@ function update(quiet) {
     const many = Bins.holds(E.P, see.plan), n = see.plan[1].filter(c => c[0] === 'tub' || c[0] === 'shell').length, open = Math.max(0, dr.room - see.high), gap = (V('cover_gap') || 1) + open; const beads = E.kind === 'parts' && /beads? /.test(many), tip = E.kind !== 'parts' ? '' : beads ? ' For tiny beads, many colors, or to take them along, a bead box with lids is better.' : n > 1 ? ' Bowls are for things that you fish out one by one. For bigger ones, an empty bin with compartments does it with a third less plastic.' : '';
     if (many) out.push([many + tip, '', null, true]);
     if (!only() && V('covered_drawers') && open <= 3 && see.plan[1].some(c => c[0] === 'spout')) out.push([`The low corners leave ${Math.round((gap + 4) * 10) / 10} mm open under the drawer above. If the cabinet tips over, small things get out there.`, 'Raise the corners', () => { E.P.pour = 0; update(); }, true]);
-    if (E.kind === 'plain' && see.plan[7] && see.plan[7].length) out.push(['The measure under each name is as long as the screw, with a gap at every 5 mm. Hold a stray screw against it to see where it belongs. Countersunk screws count with their head, all others without.', '', null, true]);
+    if (E.kind === 'plain' && see.plan[9] && see.plan[9].length) out.push(['The measure under each name is as long as the screw, with a gap at every 5 mm. Hold a stray screw against it to see where it belongs. Countersunk screws count with their head, all others without.', '', null, true]);
     if (!only() && (n > 1 || E.kind === 'parts') && !V('covered_drawers')) out.push(['Nothing closes this bin from above. If the cabinet tips over, small things fall out. With covered drawers, the drawer above is the lid.', 'Cover the drawers', () => { G.setMany({ covered_drawers: true }); update(); }, true]);
     else if (!only() && open <= 3) { const t = Bins.thinner(E.P, gap + 0.5, n); if (t) out.push([`If the cabinet tips over, ${t} can slip through the gap of ${Math.round(gap * 10) / 10} mm under the drawer above into the next place.`, '', null, true]); }
   }
@@ -312,7 +315,12 @@ function update(quiet) {
   if (['raised', 'engraved'].includes(style()) && !dr.fixed && !only() && see.plan[3].some(t => t[5]) && V('label_style') === 'raised' && G.labelWords().some(t => String(t).trim())) out.push(['The names on your drawers use a second color. Words on bins are the easiest to read that way too.', 'Use the second color', () => { G.setMany({ bin_label_style: 'color' }); update(); }, true]);
   // screws that are too long to stand there: say so
   if (E.kind === 'plain' && E.P.thread > 0 && val('sample')) { const up = see.plan[1].filter(c => c[0] === 'hold').map(c => c[7]), no = lengths().filter(x => !up.includes(x)); if (no.length) out.push([`No screw stands there to be looked at for M${E.P.thread} × ${no.join(', ')}: too long for the height of this bin${no.includes(4) ? ', or too short to be taken out' : ''}.`, '', null, true]); }
-  const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], heightOf(u)); G.setMany(G.settingsFor(l)); update(); }]); }
+  // round things: whether they stand or lie in this drawer, and what that costs
+  const h = see.wrong.find(w => w.what === 'high'), c = T.standing(q, dr, style()), raise = u => () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], heightOf(u)); G.setMany(G.settingsFor(l)); update(); }, lies = T.find(q[6], 'way') === 'lie', down = h && !lies && c && c.lie && c.lie.fits && ['Lay them down', () => { E.P.way = 'lie'; E.hand = false; update(); }];
+  if (h && (!only() || down)) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.${down ? ` Lying down they fit, on ${squares(...c.lie.squares)}.${val('way') === 'stand' ? ' Bottles can leak that way.' : ''}` : ''}`, u && 'Make the drawer higher', raise(u), false, down]); }
+  if (c && c.stand && c.lie && lies && E.P.way === 'auto') { const n = q.slice(); n[6] = q[6].map(x => x[0] === 'way' ? ['way', 'stand'] : x); const u = higher(E.k, n); out.push([`This drawer is too low to stand them, so they lie down. Standing they take ${squares(...c.stand.squares)}.`, u && 'Make the drawer higher', raise(u), true]); }
+  if (c && c.stand && c.stand.fits && c.lie && lies && E.P.way === 'lie' && (Bins.KINDS.rounds.sets[T.setOf(q)] || {}).way === 'auto' && c.stand.squares[0] * c.stand.squares[1] < c.lie.squares[0] * c.lie.squares[1]) out.push([`There is room to stand them: ${squares(...c.stand.squares)}.`, 'Stand them up', () => { E.P.way = 'auto'; E.hand = false; update(); }, true]);
+  if (E.kind === 'rounds' && val('high') < 14 && !lies) out.push(['Things lower than 14 mm are hard to take out of a hole. Bowls for small things are better.', '', null, true]);
   if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();
 }
