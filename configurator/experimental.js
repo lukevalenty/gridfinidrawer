@@ -35,7 +35,7 @@ const FEATURES = {
   low_simple: { name: 'Low drawers without sliders, for bins of 2 or 3 units', status: 'tested', why: NOTE, used: any(x => !!x.low && x.type === 'thin') },
   low_flat: { name: 'Low drawers with a flat bottom or compartments', status: 'tested', why: NOTE, used: any(x => !!x.low && x.bottom !== 'gridfinity') },
   thin_lock: { name: 'Drawer lock on drawers without sliders, and on thin, slim or low ones', status: 'experimental', why: 'The lock has only been printed with ordinary drawers on sliders.', used: d => locked(d) && d.drawers.some(lockNew) },
-  body_front: { name: 'Simple drawers as body and front', status: 'tested', why: NOTE, used: any(x => x.made === 'body_front') },
+  body_front: { name: 'Simple drawers as body and front', status: 'experimental', why: NOTE, used: any(x => x.made === 'body_front') },
   squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
   one_piece: { name: 'Simple drawers all in one piece', status: 'experimental', why: NOTE, used: any(x => x.made === 'one_piece') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },

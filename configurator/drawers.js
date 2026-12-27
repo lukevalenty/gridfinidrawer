@@ -31,6 +31,8 @@ const BUILDS = { body_front: null, one_piece: [33.1, 36.4] };
 // the way that is used: the one asked for if the bed takes it (fits: [w, d] => yes or no), else with a front of its own. '': the model does not have this choice
 const makes = (get, fits, b) => !BUILDS[b] || fits([get('grid_width') * 42 + BUILDS[b][0], get('grid_depth') * 42 + BUILDS[b][1]]);
 const build = (get, fits, want = get('simple_drawer_build')) => want === undefined ? '' : want === 'one_piece' && makes(get, fits, want) ? want : 'body_front';
+// the Gridfinity squares of a body stand this much further back than those of other drawers, in mm: the joint with its front lies before the bins' feet (lib/one_piece.scad: op_sy)
+const setBack = get => Math.min(3.4, (get('drawer_back_thickness') || get('wall_thickness')) - 2.1);
 const STOP_ROOM = 2.2, STOP_PITCH = { pencils: 7.68 };                      // the stop of a thin drawer without sliders takes this much beside its lanes, on each side (lib/one_layer_stop.scad: wr_zone), and its pencil lanes may be a little narrower (wr_pitch)
 const isLane = b => b in THIN, getter = g => typeof g === 'function' ? g : k => g[k];
 const at = (l, k) => (Array.isArray(l) ? l[k] : '') || '';
@@ -144,6 +146,6 @@ function instead(o, get) {
 }
 // the same for the label of drawer n: 0 the label, 1 the words on it
 const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '0');
-const api = { frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, least, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { setBack, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, least, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);
