@@ -14,7 +14,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
 - Drawer slides with stops, and levers to take a drawer out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
-- Low drawers for Gridfinity bins of 2 and 3 units, 20 to 31 mm each, with or without sliders. The drawer above is their lid. Also with a flat bottom or with compartments (experimental, see below).
+- Low drawers for Gridfinity bins of 2 and 3 units, 20 to 31 mm each, with or without sliders. The drawer above is their lid. Also with a flat bottom or with compartments.
 - [Take a picture. Get it organized.](#take-a-picture-get-it-organized) An assistant looks at a messy place, helps today, and plans bins or a whole storage system around your things if you like (experimental).
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
@@ -39,7 +39,6 @@ These are in the configurator, but no good test print is on record yet. They may
 - Drawers without sliders, 4 units and higher, all in one piece (as a body with a click-on front they are printed and work well)
 - The squeeze pads that let those drawers out at their stop (thin drawers have the same kind, and it works well there)
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
-- Low drawers with a flat bottom or compartments (with sliders and squares for bins they are printed and work well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
