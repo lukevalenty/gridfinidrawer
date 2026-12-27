@@ -25,6 +25,9 @@ const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layou
 const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks', 'lever_marks'];                                  // automatic values that belong to the printer
 // Links and saved designs from before DEFAULTS[6]: the feet their printer started with. (Now: Fit.auto.)
 const OLD_FEET = bed => bed === 'h3c' ? { feet_style: 'printed', foot_shape: 'L' } : { feet_style: 'push_in', foot_shape: 'round' };
+// Designs from before DEFAULTS[15]: their thin drawers without sliders had no stop unless they say so, also in the tables that do not name it yet (3 and 4). A design without such a drawer
+// follows today's: it made no difference there, and the first one that is added to it stops like any new one
+const OLD_STOP = 15, slidOut = get => Drawers.list(get).some(d => d.type === 'thin' && !d.low && d.slides === 'simple');
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60);
 // what the label font can print
@@ -105,6 +108,7 @@ function Design(defs) {
     // ---- what was at its default then and has another default today
     const then = ShareCode.DEFAULTS[o.defaults || 0];
     for (const [k, v] of Object.entries(then.settings)) if (!(k in st.params) && belongs(k) && !same(v, rawDefault(k))) { const ok = sane(def.get(k), v); if (ok !== undefined) st.params[k] = ok; }
+    if ((o.defaults || 0) < OLD_STOP && !own(params, 'one_layer_stop') && belongs('one_layer_stop')) { if (slidOut(look(st))) st.params.one_layer_stop = false; else delete st.params.one_layer_stop; }
     for (const [g, c] of Object.entries(then.body)) { const G = Paint.group(g); if (G && !st.paint.body[g] && G.body !== c && !(G.like && st.paint.body[G.like])) st.paint.body[g] = c; }
     if (!st.paint.text.all && Paint.TEXT !== then.text) st.paint.text.all = then.text;
     // choices the page did not make then: the cabinet was built without them

@@ -2,8 +2,8 @@
 //
 // Parts: one drawer in one piece (front, pull, sides, floor) and a label; with sliders (lib/one_layer_sliders.scad) also a left and a right slider.
 // The lanes and the open section for picking up are in lib/one_layer_round.scad and ol_ridges(): nothing else depends on their shape.
-// slides = "simple" (this file): no sliders and no stop: the drawer's two bottom edges are its runners. They lie in grooves
-// in the cabinet's walls, and the drawer slides right out.
+// slides = "simple" (this file): no sliders: the drawer's two bottom edges are its runners. They lie in grooves
+// in the cabinet's walls. It stops before it falls out (one_layer_stop, lib/one_layer_stop.scad); without that it slides right out.
 //   runner: flat underneath (the print bed's face), its upper side slopes down outward. Upside down it does not go into the groove.
 //   it touches the wall sideways only at its rear and, when closed, at its front: a wall that is not quite straight does not pinch it.
 //   groove: its mouth is as high as there is room, so the drawer finds it; the shelf between two grooves ends in a point.
