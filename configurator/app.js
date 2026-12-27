@@ -362,7 +362,7 @@ function tellOthers(was, asked) {
   say(went('covered_drawers', false) ? 'The drawers are covered now, because thin and low drawers need it: the drawer above is their lid.' : went('covered_drawers', true) ? 'The drawers are open at the top again.' : '');
   say(went('handle_style', 'flip_pull', 'original') ? 'The drawers have the standard handle now: the fold-out one needs a width of 3 or more and drawers of 5 or higher.' : went('handle_style', 'original', 'flip_pull') ? 'The drawers have the fold-out handle again.' : '', /^the standard handle/);
   const n = went('joint_marks'), k = went('lock_marks', 'inlay') || went('lock_marks', 'engraved', 'inlay'), ink = n && now.joint_marks === 'color' || !n && now.lock_marks === 'inlay';
-  if (n || k) say(`The ${n ? 'part names' : ''}${n && k ? ' and the ' : ''}${k ? 'lock symbols' : ''} ${ink ? 'print in a second color again.' : 'are engraved now: at this size there is no room on the plate for a second color.'}`, /^(part names|lock symbols) engraved/);
+  if (n || k) say(`The ${n ? 'part names' : ''}${n && k ? ' and the ' : ''}${k ? 'lock symbols' : ''} ${ink ? 'print in a second color again.' : Fit.colorFits(BEDS[state.bed], value, n ? '' : 'use') ? `are engraved now: a second color would take the ${name} many filament changes.` : 'are engraved now: at this size there is no room on the plate for a second color.'}`, /^(part names|lock symbols) engraved/);
   const ways = ['one_piece', 'body_front', 'parts'], parts = ['one piece', 'two parts', 'five parts'], i = ways.indexOf(now[BUILD]), was0 = ways.indexOf(was[BUILD]);
   if (went(BUILD)) say(`The simple drawers are made ${i ? 'of' : 'in'} ${parts[i]} ${i < was0 ? 'again' : i === 1 && now.covered_drawers && madeBy(n => n === 'covered_drawers' ? false : value(n)) === 'one_piece' ? 'now: covered drawers cannot be in one piece at the bottom, or right over a slim drawer or a thin one with sliders' : `now: this size is too big for the ${name} in ${i > 1 ? 'one or two' : 'one'}`}.`);
   say(went('feet_style', 'printed', 'solid') ? `The feet are solid plastic now: ${feetWhy()}.` : went('feet_style', 'solid', 'printed') ? 'The feet are printed in rubber now.' : '', /^solid feet/);
@@ -579,11 +579,22 @@ async function makeMeshes(plan, over, say, stopped, st) {
 }
 // the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
 async function write3mf(plan, meshes, key, extra) {
+  if (Printers.get(key)) return writeOther(plan, meshes, key, extra);
   const bed = { ...BEDS[key] }, pid = bed.profile === undefined ? key : bed.profile;
   let profile = null;
   if (pid) try { const r = await fetch(`profiles/${pid}.json`); if (r.ok) profile = await r.json(); } catch (e) { /* plain file below */ }
-  const L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
-  return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate, extra.stream ? Plater.browserStream : null) };
+  let L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
+  if (profile && L.filaments.some(f => f.maker)) { const r = await fetch(`profiles/more/${pid}.json`); if (r.ok) L = Plater.layout(plan, meshes, bed, { profile: { ...profile, more: await r.json() }, paint: state.paint, bed: key, ...extra }); }
+  return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate, extra.stream ? Plater.browserStream : null), ext: '.3mf', type: 'model/3mf', open: 'Open it in Bambu Studio' };
+}
+// the same for a printer of another maker (slicers.js): one 3MF, or several in a .zip
+async function writeOther(plan, meshes, key, extra) {
+  const slicer = MyPrinters.slicer(key), json = async f => { const r = await fetch(`profiles/${Slicers.V[slicer].from || 'orca'}/${f}.json`); if (!r.ok) throw new Error('no profile ' + f); return r.json(); }, own = Slicers.kind(slicer) === 'project';
+  const [prof, general] = own ? await Promise.all([json(key), json('general')]) : [null, null], L = Plater.layout(plan, meshes, { ...BEDS[key] }, { profile: null, paint: state.paint, bed: key, ...extra });
+  const F = Slicers.files(L, { bed: key, shape: BEDS[key], slicer, prof, general, unit: MyPrinters.unit(key) }), pack = f => Plater.zip(f, Plater.browserDeflate, extra.stream ? Plater.browserStream : null);
+  if (F.length === 1) return { L, profile: prof, bytes: await pack(F[0].files), ext: '.3mf', type: 'model/3mf', open: Slicers.open(key, slicer, F) };
+  const all = { 'READ ME.txt': Slicers.readme(L, F, key, slicer) }; for (const f of F) { const z = await pack(f.files); all[`${f.name}.3mf`] = z instanceof Blob ? new Uint8Array(await z.arrayBuffer()) : z; }
+  return { L, profile: prof, bytes: await Plater.zip(all, null, null), ext: '.zip', type: 'application/zip', open: Slicers.open(key, slicer, F) };
 }
 // for printplan.js; the picture has workers of its own and goes on meanwhile
 async function makeParts(plan, over, say, stopped, st) {
@@ -612,14 +623,14 @@ async function exportAll() {
       status(`Exporting: part ${i + 1} of ${plan.length}`, 'busy');
     }, () => exportCancel);
     msg.textContent = 'Placing the parts on plates…';
-    const { L, bytes, profile } = await write3mf(plan, meshes, state.bed, { hardware });
-    const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}.3mf`;
+    const { L, bytes, profile, ext, type, open } = await write3mf(plan, meshes, state.bed, { hardware });
+    const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}${ext}`;
     window.gfdExport = { bytes, name, plates: L.plates, notes: L.notes, ms: performance.now() - t0 };
     showPlan(L.plates, L.oversize);
     const count = plan.reduce((a, e) => a + e.qty, 0), nc = L.filaments.length;
     const what = `${count} part${count > 1 ? 's' : ''} on ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}, ${nc} filament${nc === 1 ? '' : 's'}, ${(bytes.length / 1e6).toFixed(1)} MB, ${((performance.now() - t0) / 1000).toFixed(0)} s`;
-    await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
-    msg.textContent = `Saved ${name}: ${what}. Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}${L.tip ? ' ' + L.tip : ''}`;
+    await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
+    msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : `Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}`}${L.tip ? ' ' + L.tip : ''}`;
     status('Exported all parts', '');
   } catch (err) {
     msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : 'Not exported. This combination of settings cannot be made.';
@@ -633,7 +644,12 @@ async function exportAll() {
 }
 // ---------------------------------------------------------------- use, printer, weight: they set starting values and limits
 $('use').innerHTML = Object.entries(Fit.USES).map(([k, u]) => `<option value="${k}">${esc(u.name)}</option>`).join('');
-$('xbed').innerHTML = '<option value="" disabled>Choose your printer</option>' + Object.entries(BEDS).map(([k, b]) => `<option value="${k}">${esc(b.name)}</option>`).join('');
+$('xbed').innerHTML = '<option value="" disabled>Choose your printer</option>' + Object.entries(BEDS).map(([k, b]) => `<option value="${k}">${esc(b.name)}</option>`).join('');      // (what one sees of it: printer_ui.js)
+const bedOption = k => { if (![...$('xbed').options].some(o => o.value === k)) $('xbed').append(new Option(BEDS[k].name, k)); };       // (a printer of one's own)
+function setPrinter(k) { if (!Fit.know(k)) return; bedOption(k); $('xbed').value = k; $('xbed').dispatchEvent(new Event('change')); }
+// what would have to change for another printer, in words: only what one sees of the cabinet
+function wouldChange(k) { if (!Fit.know(k)) return []; const st = JSON.parse(JSON.stringify(state)); st.bed = k; st.chosen = true; return [...new Set(Rules.fit(D, defs.params, st).filter(c => BIG.includes(c.k)).map(c => c.t[0].toUpperCase() + c.t.slice(1)))]; }
+const BIG = ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'drawer_bin_units', 'drawer_lock', 'carry_handle', 'drawer_things', 'own_drawer_things'];
 $('load').innerHTML = Object.entries(Fit.LOADS).map(([k, l]) => `<option value="${k}">${esc(l.name)}</option>`).join('');
 // every setting that differs from the .scad's own defaults: the automatic ones, then the user's
 const settingsOf = st => { const raw = n => n in st.params ? st.params[n] : rawDefault(n); return { ...Fit.auto(st, raw), ...st.params, [BUILD]: valueOf(st)(BUILD), ...onBack(st) }; };
@@ -685,7 +701,7 @@ function applyFit() {
   if (ph) for (const o of ph.options) if (o.value === 'flip_pull') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !ff; o.textContent = o.dataset.t + (ff ? '' : ' (needs a width of 3 or more and drawers of 5 or higher)'); }
   const pf = $('p-feet_style');
   if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !fin; o.textContent = o.dataset.t + (fin ? '' : ` (${feetWhy()})`); }
-  $('use').value = state.use; $('xbed').value = state.chosen ? state.bed : ''; $('load').value = state.load;
+  $('use').value = state.use; bedOption(state.bed); $('xbed').value = state.chosen ? state.bed : ''; if (window.PrinterPick) PrinterPick.show(); $('load').value = state.load;
   const small = state.use === 'carry' && (value('grid_width') < 4 ? 'The lock and the handle need a width of 4 or more' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more' : '');
   $('usenote').textContent = value('only_bins') ? 'Bins that fit the drawer you have. No cabinet.' : Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
   $('fitnote').textContent = value('only_bins') ? (state.chosen ? '' : 'Choose your printer, so every bin fits its bed.') : (state.chosen ? '' : 'Choose your printer, so the cabinet fits its bed. ') + `Makes cabinets up to ${L.width} squares wide and ${L.depth} deep. At this size: up to ${L.drawers} drawer${L.drawers > 1 ? 's' : ''} of these heights.`;
@@ -865,7 +881,7 @@ window.gfd = { onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueO
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
-  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, savable, designName, paramValues, markings };
+  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));
 if (hot && hot.ready) hot.ready(d => start(d)); else start(hot && hot.data);

@@ -2,7 +2,7 @@
 // The model gives every piece its own slightly different color (gridfinidrawer.scad: pc, pt); from it the page knows which piece it is drawing.
 // body: the piece; text: the names on it (and the words on a label); use: the symbols for everyday use, on the slider levers and by the lock.
 // paint = { body: {group: code}, text: {all: code, group: code}, use: {all: code, group: code}, piece: {key: {body, text, use}} }: only what the user changed; code: a Bambu Lab
-// product code (filaments.js). Drawer fronts: 'drawer_face' is all of them, 'drawer_face_0' the bottom drawer's, 'drawer_face_1' the next one's ...
+// product code or another maker's filament (filaments.js). Drawer fronts: 'drawer_face' is all of them, 'drawer_face_0' the bottom drawer's, 'drawer_face_1' the next one's ...
 // A piece takes its own filament, else (a front) that of all fronts, else its group's; its text its own, its group's, the default text color,
 // its symbols their own, their group's, the default for symbols, or whatever its text has; black or white where that would not stick (another family) or not show. filament() decides, for everybody.
 (function (root) {
@@ -52,7 +52,9 @@ function onPrinter(code, bed) {
 }
 // black or white, whichever shows better on it, in the piece's own type or in the first type of its family that has them
 function plainText(body, bed) {
-  const f = F.get(body), want = contrast(f.hex, '#000000') > contrast(f.hex, '#ffffff') ? '#000000' : '#ffffff', ids = familyTypes(bed || BED, f.family);
+  const f = F.get(body), black = contrast(f.hex, '#000000') > contrast(f.hex, '#ffffff'), want = black ? '#000000' : '#ffffff', ids = familyTypes(bed || BED, f.family);
+  // (other makers' black and white are seldom exactly that: near enough will do)
+  if (f.brand !== undefined || F.other(bed)) for (const id of [f.type, ...ids]) { const c = F.closest(want, id); if (c && contrast(c.hex, f.hex) >= 0.7 * contrast(want, f.hex)) return c.code; }
   for (const id of [f.type, ...ids]) { const c = F.colorsOf(id).find(x => x.hex === want); if (c) return c.code; }
   return F.nearest(want, ids).code;
 }
@@ -60,18 +62,18 @@ function textOn(body, text, bed) {
   const b = F.get(body), t = F.get(text);
   return t.family === b.family && contrast(b.hex, t.hex) >= SEEN ? text : plainText(body, bed);
 }
-const bodyOf = (paint, g, bed) => onPrinter((paint.body || {})[g.k] || (g.like && (paint.body || {})[g.like]) || g.body || F.nearest('#000000', [firstTPU(bed || BED)]).code, bed);
+const bodyOf = (paint, g, bed) => onPrinter((paint.body || {})[g.k] || (g.like && (paint.body || {})[g.like]) || (g.body && F.start(g.body, bed)) || F.nearest('#000000', [firstTPU(bed || BED)]).code, bed);
 // the text or symbol color of a group without a piece's own; of('text'): a piece's own text color
-const shared = (paint, gk, what, of) => { const T = paint.text || {}, U = paint.use || {}; return (what === 'use' && (U[gk] || U.all || (of && of('text')))) || T[gk] || T.all || TEXT; };
+const shared = (paint, gk, what, of, bed) => { const T = paint.text || {}, U = paint.use || {}; return (what === 'use' && (U[gk] || U.all || (of && of('text')))) || T[gk] || T.all || F.start(TEXT, bed); };
 // the filament of a piece ('body'), of the text on it ('text') or of its symbols ('use'); bed: the printer's key (fit.js)
 function filament(paint, k, what, bed) {
   const p = piece(k), g = group(p.g), q = paint.piece || {}, of = w => (q[k] || {})[w] || (p.of && (q[p.of] || {})[w]), own = of(what);
   if (what === 'body') return own ? onPrinter(own, bed) : bodyOf(paint, g, bed);
-  return textOn(filament(paint, k, 'body', bed), onPrinter(own || shared(paint, g.k, what, of), bed), bed);
+  return textOn(filament(paint, k, 'body', bed), onPrinter(own || shared(paint, g.k, what, of, bed), bed), bed);
 }
 const color = (paint, k, what, bed) => F.get(filament(paint, k, what, bed)).hex;
 // the filament a whole group starts from, for its two swatches
-function groupFilament(paint, gk, what, bed) { const b = bodyOf(paint, group(gk), bed); return what === 'body' ? b : textOn(b, onPrinter(shared(paint, gk, what), bed), bed); }
+function groupFilament(paint, gk, what, bed) { const b = bodyOf(paint, group(gk), bed); return what === 'body' ? b : textOn(b, onPrinter(shared(paint, gk, what, null, bed), bed), bed); }
 const groupColor = (paint, gk, what, bed) => F.get(groupFilament(paint, gk, what, bed)).hex;
 // chosen filaments this printer has no preset for: [[chosen, used instead]]
 function swapped(paint, bed) {
@@ -125,7 +127,7 @@ function clean(p, bed, gone = {}) {      // gone: { code: { hex, family } }, for
     if (typeof v !== 'string') return null;
     if (/^#[0-9a-f]{6}$/i.test(v)) return F.nearest(v.toLowerCase(), [feet ? firstTPU(bed || BED) : BASE]).code;
     if (own(gone, v)) { const t = F.TYPES.find(x => x.family === gone[v].family) || F.TYPES[0]; v = F.nearest(gone[v].hex, [t.id]).code; }
-    return own(F.COLORS, v) && (F.get(v).family === 'TPU') === feet ? v : null;
+    return F.known(v) && (F.get(v).family === 'TPU') === feet ? v : null;
   };
   const carries = (g, w) => w === 'body' || (w === 'use' ? !!g.u : g.t !== false);
   p = obj(p);
@@ -141,6 +143,6 @@ function clean(p, bed, gone = {}) {      // gone: { code: { hex, family } }, for
 }
 // whether the slider levers have a color of their own (lv_ink in the model); get(name): a setting's value
 const leverInk = get => get('lever_marks') === 'color' || ((get('lever_marks') || 'follow') === 'follow' && get('joint_marks') === 'color' && !!get('assembly_marks'));
-const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, front, moveFronts, sameFronts, piece, group, filament, color, groupFilament, groupColor, swapped, firstTPU, typeName, ofHex, ofPart, contrast, migrate, clean };
+const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, front, moveFronts, sameFronts, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, typeName, ofHex, ofPart, contrast, migrate, clean };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Paint = api;
 })(typeof self !== 'undefined' ? self : this);

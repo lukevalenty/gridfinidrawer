@@ -1,0 +1,60 @@
+// Printers, filaments and print files of other makers than Bambu Lab:  node tests/printers_test.js
+// Every printer: what the page says about it holds together, it makes cabinets, and a file for every slicer it offers has the right plates, parts, colors and presets.
+// (Whether a slicer slices the files was tried with OrcaSlicer, Snapmaker Orca and Bambu Studio themselves; see README.md, Which slicer.)
+'use strict';
+const fs = require('fs'), path = require('path'), up = f => path.join(__dirname, '..', f), json = f => JSON.parse(fs.readFileSync(up('profiles/' + f), 'utf8'));
+globalThis.window = globalThis; require('vm').runInThisContext(fs.readFileSync(up('customizer.js'), 'utf8'));
+const Printers = require(up('printers.js')), Fit = require(up('fit.js')), Filaments = require(up('filaments.js')), Slicers = require(up('slicers.js')), Share = require(up('sharecode.js')), Plater = require(up('plater.js')), Time = require(up('timemodel.js')), Paint = require(up('paint.js')), Design = require(up('design.js'));
+const D = Design(Customizer.parse(JSON.parse(fs.readFileSync(up('scad.json'))).files, 'gridfinidrawer.scad').params);
+const wrong = [], ok = (v, t) => { if (!v) wrong.push(t); }, seen = new Set(), generals = { orca: json('orca/general.json'), snapmaker: json('snapmaker/general.json') };
+const state = bed => ({ params: {}, paint: { body: {}, text: {}, use: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed, join: false, name: '', shelf: 0, chosen: true });
+
+// ---- printers
+for (const p of Printers.LIST) {
+  const t = `${p.b} ${p.n}`, b = Fit.BEDS[p.k];
+  ok(/^[a-z][a-z0-9]*$/.test(p.k) && !seen.has(p.k), `${t}: key ${p.k}`); seen.add(p.k);
+  ok(Share.BRANDS.some(x => x[1].includes(p.k)), `${t}: not in BRANDS (sharecode.js), so links cannot name it`);
+  ok(b && b.w === p.w && b.d === p.d && b.h === p.h && p.w >= 130 && p.d >= 130 && p.h >= 100 && Math.max(p.w, p.d) <= 1050, `${t}: area ${p.w} x ${p.d} x ${p.h}`);
+  for (const [x0, y0, x1, y1] of p.no || []) ok(x0 >= 0 && y0 >= 0 && x1 <= p.w && y1 <= p.d && x1 > x0 && y1 > y0 && (x1 - x0) * (y1 - y0) < p.w * p.d / 2, `${t}: area that stays free`);
+  if (p.plate) ok(p.plate[0] >= p.w - 0.01 && p.plate[1] >= p.d - 0.01, `${t}: the plate is smaller than its usable area`);
+  ok(['hand', 'changer', 'heads'].includes(p.way) && (p.way === 'hand' ? p.places === 1 : p.places > 1 || p.k === 'xl1') && p.most >= p.places, `${t}: colors`); ok(!p.mix || p.way === 'heads', `${t}: hard and soft in one part needs toolheads`);
+  const s = Slicers.of(p.k); ok(s.length > 1 && s.every(k => Slicers.V[k]) && s.includes('other'), `${t}: slicers ${p.slicers}`);
+  const l = Fit.limits(b, D.look(state(p.k))); ok(l.width >= 2 && l.depth >= 2, `${t}: only ${l.width} x ${l.depth}`);
+  const hit = Printers.find(Fit.BEDS, t, 3).map(q => q.k); ok(hit[0] === p.k, `search for “${t}” gives ${hit}`);
+  ok(Time.sure(p.k) === false, `${t}: times are estimates`);
+}
+for (const [q, k] of [['ender 3', 'ender3'], ['Ender-3', 'ender3'], ['k2 plus', 'k2plus'], ['mk4s', 'mk4s'], ['prusa mk4', 'mk4'], ['u1', 'u1'], ['core one', 'coreone'], ['p1s', 'p1s'], ['bambu x1c', 'x1'], ['centauri carbon', 'centauricarbon'], ['kobra s1', 'kobras1']]) ok((Printers.find(Fit.BEDS, q, 1)[0] || {}).k === k, `search for “${q}” gives ${(Printers.find(Fit.BEDS, q, 1)[0] || {}).k}`);
+// one that somebody describes: any size, and links carry only its size
+for (const o of [{ w: 220, d: 220, h: 250, way: 'hand' }, { w: 400, d: 300, h: 400, way: 'changer', places: 8, closed: true }, { w: 270, d: 270, h: 270, way: 'heads', places: 4, mix: true }]) { const k = Printers.ownKey(o), p = Printers.get(k); ok(p && p.w === o.w && p.h === o.h && p.way === o.way && Fit.know(k) && !!p.mix === !!o.mix, `own printer ${k}`); }
+
+// ---- filaments
+const codes = new Set();
+for (const l of Filaments.LINES) for (const c of l.codes) { const f = Filaments.get(c); ok(!codes.has(c), `${c} twice`); codes.add(c); ok(f && /^#[0-9a-f]{6}$/i.test(f.hex) && f.name && ['PLA', 'PETG', 'ABS', 'TPU'].includes(f.family), `${c}: ${JSON.stringify(f)}`); }
+ok(codes.size > 2000, `${codes.size} filaments`);
+for (const p of Printers.LIST) for (const g of Paint.GROUPS) { const f = Filaments.get(Paint.groupFilament({}, g.k, 'body', p.k)); ok(f && f.maker, `${p.b} ${p.n}: ${g.k} starts with ${f && f.label}`); }
+
+// ---- print files: four blocks on two plates, one of them with a second color
+const box = (w, d, h) => ({ V: new Float32Array([0, 0, 0, w, 0, 0, w, d, 0, 0, d, 0, 0, 0, h, w, 0, h, w, d, h, 0, d, h].map((v, i) => v - [w / 2, d / 2, 0][i % 3])), T: new Uint32Array([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]), size: [w, d, h], centre: [0, 0, 0] });
+const L = bed => { const b = Fit.BEDS[bed], f = ['10101', '11101', '10300'].map(c => Filaments.get(Filaments.start(c, bed)));
+  return { filaments: f, plates: [{ fil: 1, parts: { A: 2 } }, { fil: 3, parts: { B: 1 } }], towers: [[b.w - 70, 20], [b.w - 70, 20]], noTower: [],
+    spec: { title: 't', plates: [{ name: 'one' }, { name: 'two' }], objects: [{ name: 'A', mesh: box(40, 30, 5), extruder: 1, settings: { sparse_infill_density: '100%' }, subs: [{ name: 'A text', mesh: box(10, 5, 1), extruder: 2 }] }, { name: 'B', mesh: box(20, 20, 5), extruder: 3, subs: [] }], instances: [{ obj: 0, plate: 0, x: 40, y: 30, rot: 0 }, { obj: 0, plate: 0, x: 40, y: 80, rot: 0 }, { obj: 1, plate: 1, x: 50, y: 50, rot: 0 }] } }; };
+let files = 0;
+for (const p of Printers.LIST) for (const slicer of Slicers.of(p.k)) for (const unit of p.way === 'changer' ? [true, false] : [false]) {
+  const t = `${p.b} ${p.n}, ${slicer}${unit ? ' with its changer' : ''}`, k = Slicers.kind(slicer), from = Slicers.V[slicer].from || 'orca', prof = k === 'project' ? json(`${from}/${p.k}.json`) : null, general = generals[from]; let F;
+  try { F = Slicers.files(L(p.k), { bed: p.k, shape: Fit.BEDS[p.k], slicer, prof, general, unit }); } catch (e) { ok(false, `${t}: ${e.stack}`); continue; }
+  files += F.length; ok(new Set(F.map(f => f.name)).size === F.length && F.flatMap(f => f.plates).sort().join() === '0,1', `${t}: plates ${JSON.stringify(F.map(f => f.plates))}`);
+  if (k === 'prusa' || k === 'plain') { ok(F.every(f => f.plates.length === 1), `${t}: one file for each plate`); ok((k === 'prusa') === ('Metadata/Slic3r_PE_model.config' in F[0].files), `${t}: PrusaSlicer's own part`); }
+  for (const f of F) {
+    const c = f.files['Metadata/project_settings.config']; ok(!!c === (k === 'project'), `${t}: settings ${k === 'project' ? 'are missing' : 'in a file that nobody tried'}`); if (!c) continue;
+    const s = JSON.parse(Array.isArray(c) ? c.join('') : c), n = f.fils.length, [W, H] = p.plate || [p.w, p.d], [X, Y] = s.printable_area ? [Math.min(...s.printable_area.map(q => +q.split('x')[0])), Math.min(...s.printable_area.map(q => +q.split('x')[1]))] : [0, 0];
+    ok(s.printer_settings_id === prof.machine && s.print_settings_id === prof.process && s.filament_settings_id.length === n && s.layer_height === '0.2' && s.enable_support === '0' && s.nozzle_diameter.every(d => d === '0.4'), `${t}: presets ${s.printer_settings_id}, ${s.print_settings_id}, ${s.filament_settings_id}`);
+    for (const key of general.each) if (key in s) ok(Array.isArray(s[key]) && s[key].length === n && s[key].every(v => typeof v === 'string'), `${t}: ${key} is ${JSON.stringify(s[key])} for ${n} filaments`);
+    for (const [key, v] of Object.entries(s)) if (/^filament_/.test(key) && Array.isArray(v) && v.length !== n) ok(false, `${t}: ${key} has ${v.length} values for ${n} filaments`);
+    ok(s.skirt_loops === '0', `${t}: a skirt can leave the bed`);
+    ok(p.way !== 'heads' || n <= p.places, `${t}: ${n} filaments in one file`); ok(s.wipe_tower_x.length === f.plates.length && s.wipe_tower_x.every(x => +x >= X - 1 && +x + 60 <= X + W + 1) && s.wipe_tower_y.every(y => +y >= Y - 1 && +y + 30 <= Y + H + 1), `${t}: tower at ${s.wipe_tower_x}, ${s.wipe_tower_y}`);
+    ok(s.different_settings_to_system.length === n + 2 && s.inherits_group.length === n + 2 && s.flush_volumes_matrix.length === n * n, `${t}: lists`); ok(!/undefined|null|NaN/.test(JSON.stringify(s)), `${t}: empty values`);
+    ok(p.way !== 'hand' && unit || p.way === 'heads' || n === 1 || s.manual_filament_change === '1', `${t}: the printer has to stop for the second color`);
+  }
+}
+console.log(`${Printers.LIST.length} printers, ${codes.size} filaments, ${files} print files`);
+if (wrong.length) { console.log(`${wrong.length} wrong:\n${wrong.slice(0, 40).join('\n')}`); process.exit(1); }

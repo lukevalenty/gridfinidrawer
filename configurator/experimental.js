@@ -22,6 +22,7 @@ const FEATURES = {
   low_floors: { name: 'Low drawer floors for light things', status: 'tested' },
   thin: { name: 'Thin pencil drawers, with and without sliders', status: 'tested' },
 
+  other_printers: { name: 'Printers from other makers than Bambu Lab', status: 'experimental', why: 'The project has printed on Bambu Lab printers only. Print one drawer first, and tell us how it went.', used: d => !!d.other },
   solid_feet: { name: 'Solid feet', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'solid' },
   push_feet: { name: 'Rubber feet that you push in', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'push_in' },
   stack_any: { name: 'Stacks on any cabinet of its size', status: 'experimental', why: NOTE, used: d => !!d.get('stack_any') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 },
@@ -52,9 +53,9 @@ const FEATURES = {
 };
 const is = k => !!FEATURES[k] && FEATURES[k].status === 'experimental';
 // the experimental things in a design: [{ k, name, why }]
-function used(get, join) {
-  const d = { get, join, drawers: Drawers.list(get) };
-  return Object.entries(FEATURES).filter(([k, f]) => is(k) && (k === 'bins' || !get('only_bins')) && f.used(d)).map(([k, f]) => ({ k, name: f.name, why: f.why }));
+function used(get, join, other) {      // other: the name of the printer, if it is another maker's
+  const d = { get, join, other, drawers: Drawers.list(get) };
+  return Object.entries(FEATURES).filter(([k, f]) => is(k) && (k === 'bins' || k === 'other_printers' || !get('only_bins')) && f.used(d)).map(([k, f]) => ({ k, name: k === 'other_printers' ? `Printing on the ${other}` : f.name, why: f.why }));
 }
 // what choosing this bottom, or no sliders, means for a drawer of this type: the key of a feature, or ''
 const bottomIs = (type, b) => type === 'slim' ? '' : Drawers.isLane(b) || b === 'lanes' ? type === 'thin' ? (b === 'lanes' || b === 'pencils' ? '' : 'thin_lanes') : 'lanes' : b === 'gridfinity' ? '' : b;
@@ -70,7 +71,9 @@ function badge(el, on) {
   const b = el && el.querySelector('.xp'); if (!el || !!b === !!on) return;
   if (b) b.remove(); else { const s = make('small', 'xp', 'Experimental'); s.title = NOTE; el.append(s); }
 }
-const now = () => used(root.gfd.value, root.gfd.joined());
+// the printers of other makers in use: the chosen one, and those in the print plan
+const other = () => { const s = root.gfd.state, l = [...new Set([...(s.chosen ? [s.bed] : []), ...(root.PrintPlan ? root.PrintPlan.beds : [])])].map(k => root.Printers.get(k)).filter(Boolean).map(p => p.own ? 'printer you described' : `${p.b} ${p.n}`); return l.length > 2 ? `${l[0]} and ${l.length - 1} others` : l.join(' and the '); };
+const now = () => used(root.gfd.value, root.gfd.joined(), other());
 // Drawers tab. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
@@ -91,10 +94,11 @@ api.back = on => { badge($('h-backcode').parentElement, is('back_code')); if (on
 api.stack = on => { badge($('stackbox').querySelector('.t'), is('stack_any')); if (on && is('stack_any')) $('stacknote').textContent += ' ' + NOTE; };
 api.feet = (buttons, now) => { const F = { solid: 'solid_feet', push_in: 'push_feet' }; for (const b of buttons) badge(b, !!F[b.dataset.v] && is(F[b.dataset.v])); if (is(F[now] || '')) $('feetnote').textContent += ' ' + NOTE; };
 // everywhere: the one note that lists them all, before printing and on the instructions
-api.text = () => { const l = now(); const many = l.length > 1; return !l.length ? null : { lead: many ? 'This design uses experimental parts:' : 'This design uses an experimental part:', names: l.map(x => x.name), tail: many ? 'They are not test-printed yet and may need changes.' : NOTE }; };
+api.text = () => { const l = now(); const many = l.length > 1; return !l.length ? null : { lead: l.every(x => x.k === 'other_printers') ? 'Not tried yet:' : many ? 'This design uses experimental parts:' : 'This design uses an experimental part:', names: l.map(x => x.name), tail: l.some(x => x.k === 'other_printers') ? 'Print one drawer first: it shows whether the joints fit on your printer. Then tell us how it went.' : many ? 'They are not test-printed yet and may need changes.' : NOTE, tell: l.some(x => x.k === 'other_printers') }; };
 function note(el) {
   const t = api.text(), key = JSON.stringify(t); if (el.dataset.key === key) return; el.dataset.key = key; el.hidden = !t; el.replaceChildren(); if (!t) return;
   const ul = make('ul'); ul.append(...t.names.map(n => make('li', '', n))); el.append(make('b', '', t.lead), ul, make('span', '', t.tail));
+  if (t.tell) { const b = make('button', 'linkish', 'Tell us how it went'); b.type = 'button'; b.dataset.report = 'printed'; el.append(make('br'), b); }
 }
 api.notes = () => { for (const el of document.querySelectorAll('.xpnote')) note(el); };
 // All settings: options of a list that are experimental say so

@@ -11,13 +11,17 @@ const PAGE = T.PAGE, link = s => `${PAGE}#${s}`, defs = T.definitions(), D = Des
 const list = (l, and = 'and') => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${and} ${l[l.length - 1]}`, low = t => t[0].toLowerCase() + t.slice(1), MOST = Sets.MOST;
 
 // ---- printers: the largest cabinets, and how many drawers fit into every one of them
-const PR = new Map(), biggest = L => list(L.filter(a => !L.some(b => b !== a && b.width >= a.width && b.depth >= a.depth)).map(s => `${s.width} x ${s.depth}`), 'or');
-for (const k of Object.keys(Fit.BEDS)) {
+const biggest = L => list(L.filter(a => !L.some(b => b !== a && b.width >= a.width && b.depth >= a.depth)).map(s => `${s.width} x ${s.depth}`), 'or');
+const Printers = require('./printers.js'), EVERY = Printers.everyone(Fit.BEDS), printerTable = (head, L) => {
+const PR = new Map();
+for (const k of L.map(p => p.k)) {
   const z = T.sizes({ printer: k }), S = z.sizes, tall = s => Math.floor(s.most_height_mm), high = Math.max(...S.map(tall)), less = S.filter(s => tall(s) < high), fit = u => Math.min(...S.map(s => Math.floor((s.most_height_mm - s.fixed_mm.open) / (7 * u + s.ordinary_adds_mm.open) + 1e-6)));
   const row = [`${z.bed_mm.width} x ${z.bed_mm.depth} mm`, biggest(S), biggest(S.filter(s => s.thin_drawers)), `${high} mm${less.length ? ` (from a width of ${Math.min(...less.map(s => s.width))} on ${Math.min(...less.map(tall))})` : ''}`, String(fit(6)), String(fit(4))], id = row.join('|');
   if (!PR.has(id)) PR.set(id, { names: [], row }); PR.get(id).names.push(Plain.printerName(k));
 }
-const printers = table(['Printer (Bambu Lab)', 'Bed', 'Largest, width x depth', 'the same with thin drawers', 'Highest', 'Drawers of 6 that fit at any size', 'of 4'], [...PR.values()].map(p => [p.names.join(', '), ...p.row]));
+return table([head, 'Bed', 'Largest, width x depth', 'the same with thin drawers', 'Highest', 'Drawers of 6 that fit at any size', 'of 4'], [...PR.values()].map(p => [p.names.join(', '), ...p.row]));
+};
+const printers = printerTable('Printer (Bambu Lab)', EVERY.filter(p => p.b === 'Bambu Lab')), others = EVERY.filter(p => p.b !== 'Bambu Lab'), makers = Printers.brands(Fit.BEDS).filter(b => b.name !== 'Bambu Lab');
 // ---- sizes: the same for every printer. If the model changes, this stops instead of telling something wrong
 const Z = T.sizes({ printer: 'H2D' }), one = f => { const l = [...new Set(Z.sizes.map(s => Math.round(f(s))))]; if (l.length !== 1) throw new Error('The sizes in the guide are not one formula any more: ' + l); return l[0]; };
 const wide = one(s => s.size_mm.width - 42 * s.width), deep = one(s => s.size_mm.depth - 42 * s.depth), pull = one(s => s.size_mm.depth - s.size_mm.depth_without_handles), fixed = one(s => s.fixed_mm.open), adds = Math.round(Z.sizes[0].ordinary_adds_mm.open), slim = Math.ceil(Z.drawers.slim.adds_mm.open), thin = Math.ceil(Z.drawers.thin.takes.pencils.adds_mm);
@@ -117,7 +121,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
 ${printers}
 
-What is too big becomes smaller, drawers that do not fit are left out, and the page says so. For more, use several cabinets. For a printer that is not in the list write the size of its bed: \`printer=250x210\`.
+What is too big becomes smaller, drawers that do not fit are left out, and the page says so. For more, use several cabinets. The page also knows ${others.length} printers of ${makers.length} other makers (${makers.slice(0, 5).map(b => b.name).join(', ')} ...): write the usual name, like \`printer=Ender+3\` or \`printer=Prusa+MK4S\`. (220 x 220 mm makes 4 x 4.) All sizes: ${PAGE}llms-full.txt. If it is not in the list, write its bed: \`printer=250x210\`. Only Bambu Lab printers have been tried: with another one, tell your user to print one drawer first.
 
 ## Several cabinets
 
@@ -194,11 +198,15 @@ Leave these alone: parts may not fit together any more. They are ${defs.filter(p
 
 ## Colors
 
-\`colors=cabinet:Blue,drawers:Jade+White,text:Black\`, or \`drawer color=Blue\`. A color is the name of a filament, with its type if it is not PLA Basic (\`PLA Matte Charcoal\`), its product code, or a color like \`#3366cc\` (then the closest filament is used). ${PAGE} shows them all.
+\`colors=cabinet:Blue,drawers:Jade+White,text:Black\`, or \`drawer color=Blue\`. A color is the name of a filament, with its type if it is not PLA Basic (\`PLA Matte Charcoal\`), its product code, or a color like \`#3366cc\` (then the closest filament is used). ${PAGE} shows them all. Filaments of ${Object.keys(Filaments.MAKERS).length} other makers work too, with the maker's name: \`color=Prusament PLA Galaxy Black\`. Without a color, the printer's own brand is used.
 
 Parts: ${places.map(low).join(', ')}. With \`text\` after it, what is written on that part: \`label text:Black\`.
 
 ${Filaments.TYPES.filter(t => t.tier < 2 || t.family === 'TPU').map(t => { const c = Filaments.colorsOf(t.id); return c.length ? `- **${t.name}**${t.family === 'TPU' ? ' (feet only)' : ''}: ${c.map(f => f.name).join(', ')}` : ''; }).filter(Boolean).join('\n')}
+
+## Printers of other makers
+
+${printerTable('Printer', others)}
 
 ## Limits
 

@@ -25,4 +25,4 @@
 
 **No AMS, no TPU, one color**: nothing to do. Bins are one color, and the cabinet starts with feet of its own plastic where the printer cannot mix.
 
-**A printer that is not from Bambu Lab**: give the bed size as the printer, `"220x220"`. All parts are planned to lie on that bed. The link names a Bambu Lab printer as a stand-in, because the page knows no others. Its print file (3MF) opens in PrusaSlicer, OrcaSlicer or Cura, but without the settings: let the slicer arrange the parts again, and use your own printer and PLA settings, 0.2 mm layers, no supports. That way is not tried yet. The bins come as one STL each and work everywhere.
+**A printer that is not from Bambu Lab**: write its usual name, `printer=Ender+3`. The page knows over 170 printers and makes the file for the slicer people use. If it does not know the printer, give the bed size, `printer=220x220x250`. Nobody of the project has printed on other makers' printers yet: suggest to print one drawer first. The bins come as one STL each and work everywhere.

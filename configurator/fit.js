@@ -1,7 +1,7 @@
 // What each use, printer and drawer weight means for the settings: automatic values, and the largest sizes that fit.
 (function (root) {
 'use strict';
-const node = typeof module !== 'undefined' && module.exports, Drawers = node ? require('./drawers.js') : root.Drawers, Bottoms = node ? require('./bottoms.js') : root.Bottoms;
+const node = typeof module !== 'undefined' && module.exports, Drawers = node ? require('./drawers.js') : root.Drawers, Bottoms = node ? require('./bottoms.js') : root.Bottoms, Printers = node ? require('./printers.js') : root.Printers;
 // Beds from Bambu Studio's printer profiles (printable_area, extruder_printable_area, bed_exclude_area), mm.
 // reach / both: the x range one nozzle (the left) / both nozzles can print. corner: front-left area the printer can't use.
 // mixes: prints TPU and PLA in one part without changing the filament in a nozzle (two nozzles, or a hotend for each place), so the feet can be printed
@@ -23,6 +23,10 @@ const BEDS = {
   x1e: { name: 'Bambu Lab X1E', w: 256, d: 256, corner: [18, 28] },
   a1mini: { name: 'Bambu Lab A1 mini', w: 180, d: 180 },
 };
+// Other makers' (printers.js). w, d: the area that can be used, h: how high; no: rectangles in it that must stay free (purge lines, clips), plate and at: the slicer's own plate and where this area starts on it.
+for (const p of Printers.LIST) BEDS[p.k] = Printers.bed(p);
+// A printer that is not in the list (printers.js: own-...) is known from the moment somebody asks for it. true: there is such a printer
+function know(k) { if (Object.prototype.hasOwnProperty.call(BEDS, k)) return true; const p = Printers.parse(k); if (p) Object.defineProperty(BEDS, k, { value: Printers.bed(p), enumerable: false }); return !!p; }
 const USES = {
   workshop: { name: 'Workshop', note: 'Stands on a bench or shelf.', params: {} },
   carry: { name: 'Carry case', note: 'Adds a carry handle, a drawer lock, covered drawers and rounded edges.',
@@ -93,7 +97,7 @@ function auto(state, get) {
   return { ...bed, ...use, ...floor };
 }
 // can this printer print TPU into a part of this size? With two nozzles both have to reach all of it
-const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4; return !!bed.mixes && (a <= w && b <= d || b <= w && a <= d); };
+const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4; return !!bed.mixes && (a <= w && b <= d || b <= w && a <= d) && (!bed.no || fits(bed, [a, b])); };
 // is there room for the keys that join cabinets side by side? (2 deep, the feet stand where the only ones would be)
 const joins = get => !(get('grid_width') >= 4 && get('grid_depth') < 3 && (get('stack_any') || get('drawer_lock') === 'blade'));
 const feetIn = (bed, get) => mixFits(bed, ...sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')).panel);
@@ -119,12 +123,17 @@ function colorFits(bed, get, what) {
   if (what === 'use' && (get('drawer_lock') === 'none' || get('lock_marks_place') === 'front')) return true;
   const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4, T = 66;
   const s = sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units'));
-  const ok = (x, y) => x <= w && y <= d && (x + T <= w || y + T <= d);
+  const ok = (x, y) => x <= w && y <= d && (x + T <= w || y + T <= d) && (!bed.no || beside(bed, x + T, y) || beside(bed, x, y + T));
   return (what === 'use' ? [s.panel] : [s.panel, s.back, s.side]).every(([a, b]) => ok(a, b) || ok(b, a));
+}
+// is there a spot for a x b beside the areas that must stay free? The corners of the bed and of those areas decide
+function beside(bed, a, b) {
+  const w = bed.w - 0.2, d = bed.d - 0.2, X = [0.2, w - a], Y = [0.2, d - b]; for (const [x0, y0, x1, y1] of bed.no) { X.push(x1 + 0.2, x0 - 0.2 - a); Y.push(y1 + 0.2, y0 - 0.2 - b); }
+  return X.some(x => x >= 0.19 && x + a <= w + 0.01 && Y.some(y => y >= 0.19 && y + b <= d + 0.01 && bed.no.every(([x0, y0, x1, y1]) => x + a <= x0 || x >= x1 || y + b <= y0 || y >= y1)));
 }
 function fits(bed, [a, b]) {
   const w = (bed.reach ? bed.reach[1] - bed.reach[0] : bed.w) - 0.4, d = bed.d - 0.4;
-  const ok = (x, y) => x <= w && y <= d && (!bed.corner || x <= w - bed.corner[0] || y <= d - bed.corner[1]);
+  const ok = (x, y) => x <= w && y <= d && (!bed.corner || x <= w - bed.corner[0] || y <= d - bed.corner[1]) && (!bed.no || beside(bed, x, y));
   return ok(a, b) || ok(b, a);
 }
 // The largest width, depth, drawer count and bin height that still print, each with the other settings as they are.
@@ -136,8 +145,9 @@ function limits(bed, get) {
   const depth = max(8, 1, x => flat(sizes(get, ww, x, 1, 4))), dd = Math.min(d, depth);
   const tall = (nn, uu) => { const s = sizes(get, ww, dd, nn, uu); return fits(bed, s.side) && fits(bed, s.back); };
   const drawers = max(Drawers.MOST, 1, x => tall(x, u));
-  return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x)) };
+  // (bins and drawers in one piece stand on the bed)
+  return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x) && (!bed.h || 7 * x + 8 <= bed.h)) };
 }
-const api = { BEDS, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits };
+const api = { BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -55,10 +55,16 @@ const TPU_PLACES = {
 };
 // Where this filament can be fed on this printer: 'any' place, 'outside', or a list of place numbers (best first).
 function feed(bed, type) {
+  // other makers' TPU on Bambu Lab's printers like TPU 90A; other makers' printers: soft TPU does not go through a filament changer, but into any toolhead
+  const soft = /^TPU:/.test(type), p = Printers.get(bed); if (p) return p.way === 'changer' && (soft || TPU_OUTSIDE[type] !== undefined) ? 'outside' : 'any'; if (soft) type = 'GFU04';
   if (TPU_PLACES[bed]) return TPU_PLACES[bed][type] || 'any';
   return TPU_OUTSIDE[type] ? 'outside' : 'any';
 }
 
-const api = { PLACES, SPOOL_GRAMS, REFILL, REFILL_SAME_NOZZLE, REFILL_OUTSIDE, TPU_OUTSIDE, TPU_PLACES, feed };
+// ---- other makers' printers (printers.js)
+const Printers = typeof module !== 'undefined' && module.exports ? require('./printers.js') : root.Printers;
+for (const p of Printers.LIST) PLACES[p.k] = { ...Printers.places(p.k), sure: true, note: '' };
+const placesFor = bed => PLACES[bed] || Printers.places(bed) || { places: 4, most: 4 };
+const api = { placesFor, PLACES, SPOOL_GRAMS, REFILL, REFILL_SAME_NOZZLE, REFILL_OUTSIDE, TPU_OUTSIDE, TPU_PLACES, feed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PrinterFacts = api;
 })(typeof self !== 'undefined' ? self : this);

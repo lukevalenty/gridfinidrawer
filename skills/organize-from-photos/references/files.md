@@ -18,7 +18,7 @@
 | Field | Meaning | If left out |
 |---|---|---|
 | `name` | title of the page and the design | My storage |
-| `printer` | `"P1S"`, `"A1 mini"`, `"H2D"` ... or a bed size `"220x220"` | needed |
+| `printer` | `"P1S"`, `"Ender 3"`, `"Prusa MK4S"` ... or a bed size with the height `"220x220x250"` | needed |
 | `space` | room for all of it, width x depth x height: `"800 x 300 x 600 mm"`, `"30 x 12 x 24 in"` | no limit, stacks up to half a metre |
 | `own_drawers` | drawers that are there already, see below | none |
 | `storage` | with `own_drawers`: `"own"` (only these) or `"both"` (new cabinets take the rest) | own |

@@ -4,6 +4,7 @@
 const node = typeof module !== 'undefined' && module.exports;
 const Fil = () => node ? require('../page/filaments.js') : root.Filaments;
 
+const unitOf = k => (node ? require('./printers.js') : root.Printers).unit(k, 'AMS');
 const Facts = () => node ? require('../facts/facts.js') : root.PrinterFacts;
 // may this filament go in this place of this printer? (some places take only certain types, and some TPU only goes on the outside holder)
 function goesIn(p, x, code) {
@@ -154,6 +155,7 @@ function ready(res, input) {
 }
 const WORTH = 10;                       // minutes a better plan must save to replace the one on the screen
 const ESTIMATE = 'Times are estimates, about 15 percent either way. A printer waits if nobody is there to change the plate.';
+const estimate = ps => { const P = node ? require('./printers.js') : root.Printers; return ps.some(p => P && P.get(p.bed)) ? 'Times are estimates. On printers of other makers than Bambu Lab they can be off by 30 percent. A printer waits if nobody is there to change the plate.' : ESTIMATE; };
 
 // when the cabinets of an arrangement are complete, a line for each kind
 function done(res, input) {
@@ -168,7 +170,7 @@ function text(res, input = {}) {
   L.push('Print plan', `${many(n, 'cabinet')} on ${many(ps.length, 'printer')}. Start at ${clock(r5(res.start))}.`, `Everything is done ${when(res.start, res.minutes)}, after ${span(res.minutes)}.`);
   if (input.sets) for (const x of done(res, input)) L.push(`${x.name}: ${x.text}.`);
   else if (n > 1) for (const c of res.cabinets) L.push(`Cabinet ${c.n} is complete ${when(res.start, c.done)}.`);
-  L.push(ESTIMATE);
+  L.push(estimate(ps));
   if ((res.unplaced || []).length) { L.push('', 'Not in this plan'); for (const u of res.unplaced) L.push(`- ${u.name} ×${u.qty}. ${reason(u.why)}${unplacedFor(u, input)}`.trim()); }
   L.push('', 'Have ready');
   for (const s of ready(res, input)) L.push(`- ${label(s.code)}: ${many(s.n, 'spool')}, ${grams(s.grams)}.${s.notes.length ? ' ' + s.notes.join(' ') : ''}`);
@@ -235,7 +237,7 @@ function paper(res, input, title) {
   ${ps.length > 1 ? `<table class="pv-bars">${bars}</table><p class="pv-small">The numbers are the plates. The list for each printer is on the next pages.</p>` : ''}
   ${res.unplaced.length ? `<h2>Not in this plan</h2><ul>${res.unplaced.map(u => `<li>${esc(u.name)} ×${u.qty}. ${esc(reason(u.why) + unplacedFor(u, input))}</li>`).join('')}</ul>` : ''}
   <h2>Have ready</h2><table class="pv-ready"><tbody>${ready(res, input).map(s => `<tr><td>${box}</td><td>${esc(label(s.code))}<small> ${esc(s.code)}</small></td><td>${many(s.n, 'spool')}</td><td>${grams(s.grams)}</td><td>${s.notes.map(esc).join(' ')}</td></tr>`).join('')}</tbody></table>
-  <p class="pv-small">${ESTIMATE}</p></section>` + ps.map(p => `<section class="pv-sheet-p"><table class="pv-steps"><thead><tr><th colspan="3"><h2>${esc(p.name)}</h2><p>${many(p.plates.length, 'plate')}, done ${esc(when(res.start, p.minutes))}. Work from top to bottom.</p></th></tr></thead><tbody>${tasks(res, p, input).map(x =>
+  <p class="pv-small">${estimate(ps)}</p></section>` + ps.map(p => `<section class="pv-sheet-p"><table class="pv-steps"><thead><tr><th colspan="3"><h2>${esc(p.name)}</h2><p>${many(p.plates.length, 'plate')}, done ${esc(when(res.start, p.minutes))}. Work from top to bottom.</p></th></tr></thead><tbody>${tasks(res, p, input).map(x =>
     `<tr class="${x.kind}"><td>${x.kind === 'gone' || x.kind === 'wait' ? '' : box}</td><td>${esc(cap(when(res.start, x.t)))}</td><td><b>${esc(x.text)}</b>${x.plate ? `<p>${esc(about(res, x.plate))}</p><p>On it: ${esc(partsText(x.plate.parts))}. ${esc(cabs(x.plate, n, input))}</p><p>Filament: ${x.plate.fils.map(f => esc(from(p, f))).join(', ')}.</p>${x.plate.sharing ? `<p>${esc(x.plate.sharing)}</p>` : ''}${x.plate.runsOut ? `<p>${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></section>`).join('');
 }
 
@@ -420,7 +422,7 @@ function mount(el, opts) {
       ${past.length || compare || differs() ? `<div class="pv-tools">${past.length ? '<button type="button" data-key="undo" data-do="undo">Undo</button>' : ''}${differs() || compare ? `<button type="button" data-key="cmp" data-do="compare" aria-pressed="${compare}">Compare</button>` : ''}</div>` : ''}</div>
       <p class="pv-total">${ps.length ? `${span(res.minutes)} in all, if you start at ${esc(clock(r5(res.start)))}.` : ''}</p>
       ${M ? ps.length ? todo() + whenDone() : '' : n > 1 && ps.length ? `<p>${n > 6 ? `First cabinet complete ${esc(when(res.start, one[0].done))}, second ${esc(when(res.start, one[1].done))}, last ${esc(when(res.start, Math.max(...one.map(c => c.done))))}.` : one.map(c => `<span class="pv-cab">Cabinet ${c.n}: <b>${esc(when(res.start, c.done))}</b></span>`).join(' ')}</p>` : ''}
-      ${goals(ps)}<p class="pv-say" role="status">${d}</p>${busy === 'plan' ? M ? running('Looking for a better plan') : '<p class="pv-busy">Looking for a better plan…</p>' : `<p class="note pv-est">${ESTIMATE}</p>`}</section>`;
+      ${goals(ps)}<p class="pv-say" role="status">${d}</p>${busy === 'plan' ? M ? running('Looking for a better plan') : '<p class="pv-busy">Looking for a better plan…</p>' : `<p class="note pv-est">${estimate(ps)}</p>`}</section>`;
   }
   // parts that cannot be printed with these spools
   function left() {
@@ -565,7 +567,7 @@ function mount(el, opts) {
         <p class="pv-now">${dot(c)}<b>${esc(label(c))}</b></p><p class="note">${fixed ? 'You set this. It stays here.' : 'The planner chose this.'}${idle ? ' This plan does not use it.' : ''}</p>
         <div class="pv-acts">${fixed ? '<button type="button" data-do="release">Let the planner decide</button>' : `<button type="button" data-do="keep">${PIN}Keep it here</button>`}
         ${others.filter(q => !q.places.some(y => y.codes.includes(c))).map(q => { const t = target(q, c); return !t ? '' : `<button type="button" data-do="to" data-p="${esc(q.id)}" data-n="${t.no}">Move it to ${esc(q.name)}<small>${spot(q, t.no)}${t.out ? `, instead of ${esc(fil(t.out).name)}` : ''}</small></button>`; }).join('')}
-        <button type="button" data-do="out">Remove it from ${esc(p.name)}</button></div>` : '<p class="note">This place is empty in the plan.</p>'}${x.outside ? '<p class="note">For filament that cannot go through the AMS.</p>' : ''}${onlyFor(p.bed, x.no) ? `<p class="note">Only ${esc(onlyFor(p.bed, x.no))} fits in this place.</p>` : ''}
+        <button type="button" data-do="out">Remove it from ${esc(p.name)}</button></div>` : '<p class="note">This place is empty in the plan.</p>'}${x.outside ? '<p class="note">For filament that cannot go through the ' + unitOf(p.bed) + '.</p>' : ''}${onlyFor(p.bed, x.no) ? `<p class="note">Only ${esc(onlyFor(p.bed, x.no))} fits in this place.</p>` : ''}
       <h3>${c ? 'Put another spool here' : 'Add a spool here'}</h3><p class="note">Counts as one more spool than you have now.</p>
       <ul class="pv-pick">${codes.map(row).join('')}</ul><p class="note" role="status">${menu.best === null ? 'Working out which one helps most…' : best.size || !codes.length ? '' : 'None of them would make this plan faster.'}</p>
       ${from.length ? `<details><summary>Move a spool here from another printer</summary><ul class="pv-pick">${from.map(o => `<li><button type="button" data-do="bring" data-p="${esc(o.q.id)}" data-c="${esc(o.c)}">${dot(o.c)}<span>${esc(label(o.c))}<small>From ${esc(o.q.name)}, ${spot(o.q, o.y.no)}</small></span></button></li>`).join('')}</ul></details>` : ''}</div>`);

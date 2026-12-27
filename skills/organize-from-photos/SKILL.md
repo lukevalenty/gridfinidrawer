@@ -28,7 +28,7 @@ Run `node <skill>/scripts/storage.mjs doctor`. It says what works here. If `cabi
 Make a folder outside any repository, for example `my-storage`, with the photos in `my-storage/photos`. No photos yet: ask how much it is. Up to about 30 things: a table, a bank card and the short guide in [references/photos.md](references/photos.md). More (a drawer, a box, a workshop, 500 things): the floor with numbered markers, photos or a video, [references/floor.md](references/floor.md).
 
 Ask only this, in one message; guess what is obvious and say so:
-1. Which printer? If it is not from Bambu Lab: how big is its bed, in mm? (Write `"250x210"` as the printer. The parts are then planned small enough for it.)
+1. Which printer? The usual name is enough (`"P1S"`, `"Ender 3"`, `"Prusa MK4S"`): the page knows over 170. Only if it says that it does not know it: how big is its bed, and how high can it print, in mm? (Write `"250x210x200"` as the printer.)
 2. New cabinets, drawers you already have, or both? For cabinets: where will they stand, and how much space is there (width x depth x height)? For your own drawers: how many, and what is each one for? Then send how to measure them (`storage.mjs measure`): **width, depth and free height inside, where each is tightest**.
 3. Do small children live there?
 4. Anything you use every day, or that must stay together?
