@@ -22,8 +22,8 @@ function light(s, lo, hi) {
   k.target.position.copy(c); k.position.copy(c).add(new T.Vector3(-0.55, 1.25, 0.9).multiplyScalar(r * 2.2)); h.left = h.bottom = -r * 1.15; h.right = h.top = r * 1.15; h.near = 1; h.far = r * 7; h.updateProjectionMatrix();
 }
 // a camera from this side that has the whole box in the picture
-function camera(w, h, lo, hi, dir, pad = 0.94) {
-  const cam = new T.PerspectiveCamera(26, w / h, 1, 20000), off = new T.Vector3((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, -(lo[1] + hi[1]) / 2), P = []; for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) P.push(new T.Vector3(x, z, -y));
+function camera(w, h, lo, hi, dir, pad = 0.94, all) {      // all: the corners of every single thing, for a picture that is as big as it can be and in the middle
+  const cam = new T.PerspectiveCamera(26, w / h, 1, 20000), off = new T.Vector3((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, -(lo[1] + hi[1]) / 2), P = []; for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) P.push(new T.Vector3(x, z, -y)); if (all) P.splice(0, 8, ...all);
   let d = 3000; for (let n = 0; n < 24; n++) {
     cam.position.copy(off).addScaledVector(dir, d); cam.lookAt(off); cam.updateMatrixWorld(); const a = [9, 9, -9, -9]; for (const p of P) { const q = p.clone().project(cam); a[0] = Math.min(a[0], q.x); a[1] = Math.min(a[1], q.y); a[2] = Math.max(a[2], q.x); a[3] = Math.max(a[3], q.y); }
     const t = Math.tan(13 * Math.PI / 180) * d; off.addScaledVector(new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), (a[0] + a[2]) / 2 * t * cam.aspect).addScaledVector(new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), (a[1] + a[3]) / 2 * t); d *= Math.max((a[2] - a[0]) / 2, (a[3] - a[1]) / 2) / pad;
@@ -76,7 +76,7 @@ async function cabinets() {
   { const ends = o => { let a = 1e9, b = -1e9; for (const p of o.pic.pieces) { a = Math.min(a, p.at[0] + p.mesh.box[0][0]); b = Math.max(b, p.at[0] + p.mesh.box[1][0]); } return a < b ? [a, b] : [0, 0]; }, own = o => Project.now.own.includes(o.id); let x = null; for (const o of out) if (!own(o)) x = Math.max(x === null ? -1e9 : x, o.at[0] + ends(o)[1]); for (const o of out) if (own(o)) { const [a, b] = ends(o); o.at = [x === null ? 0 : x + 90 - a, 0, 0]; x = o.at[0] + b; } }
   wsign = sign; return world = out;
 }
-function worldScene(W, state, open) {
+function worldScene(W, state, open, only) {      // only: nothing but the cabinets whose parts have a state other than 'none', and all of them in the picture
   const s = scene(), g = new T.Group(), lit = [], all = [], lo = [1e9, 1e9, 0], hi = [-1e9, -1e9, 0], lines = new T.LineBasicMaterial({ color: 0x7d8496, transparent: true, opacity: 0.45 }); g.rotation.x = -Math.PI / 2; s.add(g);
   W.forEach((x, ci) => { for (const q of x.pic.pieces) {
     const [a, d] = q.id.split(' '), st = state(ci, q.id), dy = open && open.ci === ci && +d === open.k && /^(drawer_|bin|labels|handles|lever)/.test(a) ? -110 : 0, b = q.mesh.box;
@@ -85,6 +85,7 @@ function worldScene(W, state, open) {
     if (st === 'ghost') { m.renderOrder = 2; if (/^(cabinet_|drawer_face)/.test(a)) { let e = edges.get(q.mesh); if (!e) edges.set(q.mesh, e = new T.EdgesGeometry(Render.geometry(q.mesh), 40)); const l = new T.LineSegments(e, lines); l.position.copy(m.position); l.rotation.copy(m.rotation); l.userData.keep = true; g.add(l); } } else m.castShadow = m.receiveShadow = true; if (st === 'lit') lit.push(m);
   } });
   const f = new T.Mesh(new T.PlaneGeometry(4000, 4000), new T.ShadowMaterial({ opacity: 0.16 })); f.position.z = -0.5; f.receiveShadow = true; g.add(f); s.updateMatrixWorld(true); light(s, lo, hi); // (of several cabinets: the one with the parts, big, and what is beside it as far as there is room)
+  if (only) { const b = new T.Box3(), pts = []; for (const m of all) { const c = new T.Box3().setFromObject(m); b.union(c); for (const x of [c.min.x, c.max.x]) for (const y of [c.min.y, c.max.y]) for (const z of [c.min.z, c.max.z]) pts.push(new T.Vector3(x, y, z)); } return { s, lit, all, pts, lo: [b.min.x, -b.max.z, b.min.y], up: [b.max.x, -b.min.z, b.max.y] }; }
   const who = [...new Set(lit.map(m => m.userData.ci))]; if (who.length === 1 && W.length > 1) { const b = new T.Box3(); for (const m of all) if (m.userData.ci === who[0]) b.expandByObject(m); return { s, lit, all, lo: [b.min.x - 60, -b.max.z, b.min.y], up: [b.max.x + 60, -b.min.z, b.max.y] }; }
   return { s, lit, all, lo, up: hi };
 }
@@ -95,7 +96,7 @@ function view(cv) {
   const dir = () => { const a = base[0] + turn[0], e = Math.max(0.12, Math.min(1.5, base[1] + turn[1])); return new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
   function draw() {
     raf = 0; const b = cv.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), w = Math.round(b.width * q), h = Math.round(b.height * q); if (!o || w < 20 || h < 20) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    cam = camera(w, h, o.lo, o.up, dir(), kind === 'plate' ? 0.95 : 0.9); R.setSize(w, h, false); R.setClearColor(0, 0); R.render(o.s, cam); ctx.clearRect(0, 0, w, h); ctx.drawImage(R.domElement, 0, 0);
+    cam = camera(w, h, o.lo, o.up, dir(), kind === 'plate' ? 0.95 : 0.9, o.pts); R.setSize(w, h, false); R.setClearColor(0, 0); R.render(o.s, cam); ctx.clearRect(0, 0, w, h); ctx.drawImage(R.domElement, 0, 0);
     // a line around what is lit
     const L = kind === 'plate' ? [...lit].flatMap(i => { const l = []; if (o.items[i]) o.items[i].traverse(n => { if (n.isMesh) l.push(n); }); return l; }) : o.lit;
     if (L.length) {
@@ -113,7 +114,7 @@ function view(cv) {
   });
   return Object.assign(v, { draw: ask, get kind() { return kind; }, get ready() { return !!o; },
     async plate(pl, bed) { const mine = ++job, n = await bedScene(pl, bed); if (mine !== job) return drop(n); drop(o); o = n; kind = 'plate'; base = [-0.32, 0.78]; turn = [0, 0]; lit = new Set(); if (!n) { cam = null; ctx.clearRect(0, 0, cv.width, cv.height); v.on(); return false; } ask(); return true; },
-    async world(state, open) { const mine = ++job, W = await cabinets(); if (mine !== job || !W) return !!W; drop(o); o = worldScene(W, state, open); kind = 'world'; base = [-0.46, 0.44]; ask(); return true; },
+    async world(state, open, only) { const mine = ++job, W = await cabinets(); if (mine !== job || !W) return !!W; drop(o); o = worldScene(W, state, open, only); kind = 'world'; base = [-0.46, 0.44]; ask(); return true; },
     light(s) { lit = new Set(s); ask(); }, at(x, y) { if (!o || !cam) return null; const h = ray(x, y, kind === 'plate' ? o.items : o.all); return !h ? null : kind === 'plate' ? h.object.userData.i : { ci: h.object.userData.ci, id: h.object.userData.id }; },
     spots() { if (!o || !cam || kind !== 'plate') return []; const p = new T.Vector3(); return o.items.map((g, i) => { const b = new T.Box3().setFromObject(g), X = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { p.set(x, y, z).project(cam); X.push([(p.x + 1) / 2, (1 - p.y) / 2]); } b.getCenter(p); p.y = b.max.y; p.project(cam); return { i, x: (p.x + 1) / 2, y: (1 - p.y) / 2, box: [Math.min(...X.map(q => q[0])), Math.min(...X.map(q => q[1])), Math.max(...X.map(q => q[0])), Math.max(...X.map(q => q[1]))] }; }); },
   });

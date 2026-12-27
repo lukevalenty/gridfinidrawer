@@ -64,7 +64,7 @@ function wait() {
 }
 function refresh(tick) {
   if (!on) return; const had = day, open = new Set(Printed.now.plates.filter(x => x.state === 'started').map(x => x.id)), running = [...open].filter(id => me.plates[id]).map(id => { const x = Printed.now.plates.find(p => p.id === id); return { rec: id, plate: me.plates[id], printer: x.printer, start: P.at(new Date(x.started)) }; });
-  const next = PrintPlan.ready ? PrintDay.make({  goal: me.goal, when: me.when, now: now(), pins: me.pins, running, taken: Printed.now.plates.map(x => (me.plates[x.id] || {}).no).filter(Boolean), filed: Object.values(me.got[projectKey()] || {}).flatMap(g => Object.values(g.plates).map(x => +String(x).split(' ')[0])).filter(Boolean), loaded: loaded() }) : null;
+  const next = PrintPlan.ready ? PrintDay.make({  goal: me.goal, when: me.when, now: now(), pins: me.pins, running, taken: [...Printed.now.plates.map(x => (me.plates[x.id] || {}).no).filter(Boolean), ...((me.used || {})[projectKey()] || [])], filed: Object.values(me.got[projectKey()] || {}).flatMap(g => Object.values(g.plates).map(x => +String(x).split(' ')[0])).filter(Boolean), loaded: loaded() }) : null;
   if (!next && tick) return; if (next || !StepPlan.state.S || StepPlan.state.state === 'making' || !PrintPlan.ready) day = next; room.classList.toggle('bare', !day || !day.count); wait(); if (!day) { head(); tone = ''; Tree.draw(undefined, { still: true }); return; }
   if (!day.plates.some(p => p.uid === at)) { const was = had && had.plates.find(p => p.uid === at), same = was && day.plates.find(p => p.no === was.no); at = (same || day.plates.find(p => p.state !== 'started') || day.plates[0] || { uid: null }).uid; part = null; }
   if (day.final) { const gone = Object.keys(me.pins).filter(u => !day.plates.some(p => p.uid === u)); if (gone.length) { for (const u of gone) delete me.pins[u]; keep(); } }
@@ -179,20 +179,30 @@ function record(p, state) { const rows = StepPlan.state.S.check.rows.map(r => ({
 function done(p) { say(`Plate ${p.no} is printed. ${upper(list(p.for.map(f => stepOf(f.step)).filter(s => s && !day.plates.some(x => x !== p && (x.for || []).some(g => g.step === s.key))).map(s => s.title))) || ''}`.trim() + (p.for.some(f => !day.plates.some(x => x !== p && (x.for || []).some(g => g.step === f.step))) ? ' has all its parts.' : '')); if (p.rec) Printed.done(p.rec); else record(p, 'printed'); said = ''; at = null; again(); }
 // it is on the printer now, as somebody says who stands beside it
 function begin(p) { record(p, 'started'); say(`Plate ${p.no} is printing on ${printerOf(p)}.`); again(); }
-// A plan that came from the person's other device (atprinter.js). plates: they keep their numbers and what is on them, as if they were in a file. done: what was printed or printing there.
-// home: this is the device where the project lives. Its plan stays, and only what is new in the record is taken
-function takeOver({ home, plates, done: l }) {
-  const sum = q => q.parts.map(e => `${e.id}x${e.qty}`).sort().join(), like = (a, q) => !!a && a.no === q.no && sum(a) === sum(q), kept = x => me.plates[x.id], names = StepPlan.kit.parts(), named = q => q.parts.map(e => ({ ...e, name: (names.get(e.id) || {}).name || '' })); let n = 0;
-  for (const q of l) {
-    const old = Printed.now.plates.find(x => like(kept(x), q)); if (old) { if (old.state === 'started' && !q.run) { Printed.done(old.id, q.t); n++; } continue; }
-    const rows = Printed.check(StepPlan.needs()).rows.map(r => ({ ...r })), was = day && day.plates.find(p => like(p, q)), id = Printed.put([{ key: was ? was.uid : '', step: '', title: q.title || '', printer: q.printer, state: q.run ? 'started' : 'printed', ...(q.run ? { started: q.t } : { ended: q.t }), parts: Printed.share(named(q), rows) }])[0];
-    me.plates[id] = { no: q.no, title: q.title, bed: q.bed, parts: named(q), items: [], fils: [], codes: [], grams: {}, minutes: 60, for: [], ...(was ? snap(was) : {}) }; if (was) delete me.pins[was.uid]; n++;
+// ---- a plan that came from the person's other device (atprinter.js). plates: they keep their numbers and what is on them, as if they were in a file. done: what was printed or printing there, each { no, title, printer, bed, run, t, parts, bad }
+// (sum: what was on the plate at first, also when not all of it counts any more: by it both devices know the plate again)
+const sumOf = q => K.hash( q.parts.map(e => `${e.id}x${e.qty}`).sort().join()).slice(0, 7), like = (a, q) => !!a && a.no === q.no && (a.sum || sumOf(a)) === (q.sum || sumOf(q)), recOf = q => Printed.now.plates.find(x => q.no ? like(me.plates[x.id], q) : !me.plates[x.id] && x.title === q.title && Math.abs((x.started || x.ended || 0) - q.t) < 6e4);
+function enter(q, parts, was) {      // one plate into the record
+  const id = Printed.put([{ key: was ? was.uid : '', step: '', title: q.title || '', printer: q.printer, state: q.run ? 'started' : 'printed', ...(q.run ? { started: q.t } : { ended: q.t }), parts }])[0]; if (q.bad && q.bad.length) Printed.fail(id, q.bad, q.t);
+  if (q.no) me.plates[id] = { no: q.no, title: q.title, bed: q.bed, parts: q.kept || q.parts, items: [], fils: [], codes: [], grams: {}, minutes: 60, for: [], ...(was ? snap(was) : {}), sum: q.sum || sumOf(q) }; for (const [k, v] of Object.entries(me.pins)) if (q.no && v.plate && v.plate.no === q.no) delete me.pins[k];
+}
+function takeOver({ plates, done: l }) {
+  const names = StepPlan.kit.parts(), named = q => ({ ...q, parts: q.parts.map(e => ({ ...e, name: (names.get(e.id) || {}).name || '' })) });
+  for (const q of l.map(named)) { const old = recOf(q); if (old) { if (old.state === 'started' && !q.run) Printed.done(old.id, q.t); continue; } enter(q, Printed.share(q.parts, Printed.check(StepPlan.needs()).rows.map(r => ({ ...r }))), null); }
+  const open = plates.map(named).filter(p => !recOf(p)).sort((a, b) => a.start - b.start); me.pins = {}; day = null; PrintDay.seed(open.map(p => ({ ...p, id: `h${p.no}` })));
+  for (const p of open) me.pins[`h${p.no}`] = { pr: p.printer, at: p.start, n: 0, file: true, plate: { no: p.no, bed: p.bed, parts: p.parts, items: [], tower: null } }; keep(); again(); refresh();
+}
+// the way back, on the device where the project lives. Its plan stays; only what is new in the record is taken. The design may be another one since then: what is still the same part for the same drawer counts, and the rest is named.
+// Each good part comes with its place: { id, qty, cab, drawer, name, where }. Returns { n: how many plates were new, rest: [{ name, qty, where, no }] }
+function takeBack(l) {
+  let n = 0; const rest = []; for (const q of l) {
+    const old = recOf(q); if (old) { if (old.state === 'started' && !q.run) { Printed.done(old.id, q.t); if (q.bad.length) Printed.fail(old.id, q.bad, q.t); n++; } continue; }
+    const rows = Printed.check(StepPlan.needs()).rows.map(r => ({ ...r })), out = []; let gone = false;
+    for (const e of q.places) { let k = e.qty; const same = rows.filter(r => r.id === e.id && r.cab === e.cab && r.drawer === e.drawer); for (const r of same) { const m = Math.min(k, r.left); if (m > 0) { r.left -= m; k -= m; out.push(...Printed.share([{ id: e.id, qty: m }], [{ ...r, left: m }])); } } if (!same.length) { gone = true; rest.push({ name: e.name, qty: e.qty, where: e.where, no: q.no }); } }
+    if (gone && q.no) { me.used = { ...me.used, [projectKey()]: [...new Set([...((me.used || {})[projectKey()] || []), q.no])] }; for (const [k, v] of Object.entries(me.pins)) if (v.plate && v.plate.no === q.no) delete me.pins[k]; }      // (it was printed under this number: no other plate gets it)
+    if (!out.length) continue; const was = !gone && day && day.plates.find(p => like(p, q)); enter({ ...q, bad: [], sum: q.sum || sumOf(q), ...(gone ? { kept: out.map(e => ({ id: e.id, qty: e.qty, name: e.name })) } : {}) }, out, was || null); n++;
   }
-  if (!home) {
-    const open = plates.filter(p => !Printed.now.plates.some(x => like(kept(x), p))).sort((a, b) => a.start - b.start); me.pins = {}; day = null; PrintDay.seed(open.map(p => ({ ...p, id: `h${p.no}` })));
-    for (const p of open) me.pins[`h${p.no}`] = { pr: p.printer, at: p.start, n: 0, file: true, plate: { no: p.no, bed: p.bed, parts: named(p), items: [], tower: null } };
-  }
-  keep(); again(); refresh(); return n;
+  keep(); again(); refresh(); return { n, rest };
 }
 function fail(p, l) { Printed.fail(p.rec, l); say(l ? 'That part is planned again.' : 'The plate is planned again.'); at = null; part = null; again(); }
 function move(p, to, t) { ask(`Plate ${p.no} is on ${K.printers().find(x => x.id === to).name} now.`, () => pin(p, to, t)); }
@@ -230,8 +240,10 @@ async function files(id, tellIt, more) {
   const l = toPrint(id), name = `${(K.printers().find(p => p.id === id) || {}).name} - ${Project.title}`, all = [...(more ? already(id) : []), ...l].sort((a, b) => a.no - b.no || 0), out = []; if (more) all.sort((a, b) => (a.start || 0) - (b.start || 0));
   const lots = Math.ceil(all.length / MOST_IN_FILE); for (let i = 0; i < lots; i++) { const w = await write(all.slice(i * MOST_IN_FILE, (i + 1) * MOST_IN_FILE), tellIt, `${name}${lots > 1 ? ` ${i + 1} of ${lots}` : ''}`); if (!w) return []; out.push(w); }
   const k = projectKey(); me.got[k] = { ...me.got[k], [id]: { at: Date.now(), name: out.map(w => w.name).join(', '), plates: Object.fromEntries(l.map(p => [p.uid, plateSign(p)])) } }; me.got = Object.fromEntries(Object.entries(me.got).slice(-20));
-  for (const p of l) { const o = me.pins[p.uid]; me.pins[p.uid] = o && !o.file ? { ...o, held: true, home: p.printer, after: before(p), plate: snap(p) } : { pr: p.printer, at: p.start, n: Date.now(), file: true, plate: snap(p) }; } keep(); return out;
+  hold(l); return out;
 }
+// these plates stay as they are: they are in a file, or in the code for a phone
+function hold(l) { for (const p of l) { const o = me.pins[p.uid]; me.pins[p.uid] = o && !o.file ? { ...o, held: true, home: p.printer, after: before(p), plate: snap(p) } : { pr: p.printer, at: p.start, n: Date.now(), file: true, plate: snap(p) }; } keep(); }
 const unfile = () => { for (const [k, v] of Object.entries(me.pins)) if (v.file) delete me.pins[k]; else delete v.held; };
 const save = w => Host.files.save({ filename: w.name, data: w.blob });
 let making = null;      // { printer: what it says } while files are made; ready: { printer: [files] } of this visit, to save them once more
@@ -265,7 +277,7 @@ function askFiles(only) {
       }
       kids.push(u); const st = make('p', 'note rm-saved', text); st.setAttribute('role', 'status'); kids.push(st);
       if (Printed.now.plates.some(x => me.plates[x.id])) { const l = make('label', 'rm-tick'), i = K1(make('input'), 'more'); i.type = 'checkbox'; i.checked = more; i.addEventListener('change', () => { more = i.checked; draw(); }); l.append(i, make('span', '', 'Also the plates that are printed or printing')); kids.push(l); }
-      if (day.plates.some(x => x.filed)) kids.push(make('p', 'note', 'Plates that are in a file stay as they are, so your files stay right.'), K1(button('linkish', 'Plan these plates again', () => { ask('The plates may change now, and your files with them.', () => { unfile(); PrintDay.fresh(); }); d.close(); }), 'free'));
+      if (day.plates.some(x => x.filed)) kids.push(make('p', 'note', 'Plates that are in a file, or on your phone, stay as they are. So their numbers stay right.'), K1(button('linkish', 'Plan these plates again', () => { ask('The plates may change now, and your files with them.', () => { unfile(); PrintDay.fresh(); }); d.close(); }), 'free'));
       c.replaceChildren(...kids); if (had) { const e = [...c.querySelectorAll('[data-k]')].find(x => x.dataset.k === had && !x.disabled); if (e) e.focus({ preventScroll: true }); }
     };
     redraw = draw; draw(); if (only) setTimeout(() => { if (!fetched(only) || off(fetched(only))) getFiles([only], false, draw); }, 0);
@@ -357,5 +369,5 @@ function askPrinter(id) { const u0 = K.unitOf(id), Q = () => K.printers().find(p
     }
     c.replaceChildren(...kids); const e = [...c.querySelectorAll('input,select')][had]; if (e) e.focus({ preventScroll: true });
   }; draw(); }); }
-window.PrintRoom = { get on() { return on; }, get day() { return day; }, get at() { return at; }, get spots() { return spots; }, get me() { return me; }, go, refresh, check, list: old, words, ask: { when: askWhen, printers: askPrinters }, titleOf, nameOfStep, stepOf, printerOf, stepsOf, begin, fail, takeOver, sheet, askFiles, colorsOf, unfile, files, deliver, changedFiles, words1: { exact, roughly, clock, dayName, tripName, upper, many, list, span, dated, now, dot, fil, slicer, make, button }, askFiles, fetched, getFiles, toPrint, refresh1: () => { if (day) asked = { text: '', end: day.end }; refresh(); }, say, sums, done, get busy() { return busy || K.writing; }, file: () => file(nowPlate()), studioLink, safe };
+window.PrintRoom = { get on() { return on; }, get day() { return day; }, get at() { return at; }, get spots() { return spots; }, get me() { return me; }, go, refresh, check, list: old, words, ask: { when: askWhen, printers: askPrinters }, titleOf, nameOfStep, stepOf, printerOf, stepsOf, begin, fail, hold, takeOver, takeBack, sheet, askFiles, colorsOf, unfile, files, deliver, changedFiles, words1: { exact, roughly, clock, dayName, tripName, upper, many, list, span, dated, now, dot, fil, slicer, make, button }, askFiles, fetched, getFiles, toPrint, refresh1: () => { if (day) asked = { text: '', end: day.end }; refresh(); }, say, sums, done, get busy() { return busy || K.writing; }, file: () => file(nowPlate()), studioLink, safe };
 }
