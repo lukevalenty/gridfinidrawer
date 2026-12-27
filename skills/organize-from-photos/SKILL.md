@@ -76,7 +76,7 @@ Then a link, by hand. No list and no plan are needed:
 - **Never invent a size or a model.** Not known stays `null`. What you cannot identify is listed as `unknown: ...`; nothing is left out silently.
 - **"About".** Hours and grams are calculated, usually within 10 %. A size read from a photo is a guess, and drawings show it dashed. A close fit is promised only after one piece was tried. A number of yours was wrong: say which, and give the right one.
 - **Nothing is emptied, counted or sorted so that you can answer**, unless they chose the long way or like doing it.
-- **One layer.** Bins never stand on each other: with the drawer open, everything is seen and reached at once.
+- **One layer.** Bins never stand on each other: with the drawer open, everything is seen and reached at once. Only what is alike and flat may lie in a pile of about four, or stand like files.
 - **What goes where is theirs to decide.** Any thing may go into any bin. "The scissors up high, please" is a wish like any other: write `"at": "top"`.
 - **Say what is untested:** bins, grids, trays, and the cabinet parts the tool names.
 

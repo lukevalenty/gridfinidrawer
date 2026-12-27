@@ -1,5 +1,6 @@
 // Drawers that are there already: a kitchen, a desk, a tool chest. How the 42 mm squares lie in them, the light grid that keeps the bins from sliding, trays for what is left over at the edge, and which things go into which drawer.
 // Bins are made as for cabinets (plan.mjs). Only sizes that were measured (with the cards and a photo, or by the person) count here: nothing is ever planned with a guessed drawer.
+import { costOf, sum, printable } from './cost.mjs';
 import { Oops, mm, key } from './job.mjs';
 import { covered, apart, plan, project, cabinet, room, under, open, holders, shaped, spot, used, load, onTop, pen, real, lying, way, holds, wanted, family, threads, inOrder, contents, FLOOR, LIP } from './plan.mjs';
 const GU = 42;
@@ -83,7 +84,7 @@ export function binsOf(L, dr, bed, about) {
       const O = open([...use.filter(([t]) => !['stand', 'shape'].includes(way(t))), ...again].filter(([t]) => !place.has(t)), W, D, about, U); bins.push(...O.bins); lost.push(...O.no);
       for (const [t] of [...use, ...bare]) if (place.has(t) && !['stand', 'shape'].includes(way(t))) bins.push(structuredClone(place.get(t))); else if (t.how === 'bare') lost.push(t);
       const plain = bins.filter(b => b.kind === 'open' && !b.asked), tall = Math.max(0, ...plain.map(b => b.u)); for (const b of plain) if (tall - b.u <= 2 && !b.cells.some(c => c.item && one2(L, c.item).size[2] + 14 < 7 * tall - 2.6 && 7 * tall - 2.6 > 14 + 1.2 * Math.min(b.w * GU / b.nx, b.d * GU / b.ny))) b.u = tall;      // about the same height: then quite the same, it looks calmer
-      const price = bins.reduce((a, b) => a + b.w * b.d * (100 + b.u), 0) + 1e5 * (lost.length + bins.filter(b => b.kind !== 'space' && Math.min(b.w, b.d) > small).length) + 0.1 * bins.length; if (!best || price < best.price - 1e-9) { best = { price, bins, lost, squares: bins.reduce((a, b) => a + b.w * b.d, 0), high: Math.max(0, ...bins.map(b => b.kind === 'space' ? GRID + Math.max(...b.cells.map(c => one2(L, c.item).size[2])) : b.u * 7)) }; worse = 0; } else if (!best.lost.length && ++worse > 3) break;
+      const price = bins.reduce((a, b) => a + b.w * b.d * (100 + b.u), 0) + 1e5 * (lost.length + bins.filter(b => b.kind !== 'space' && Math.min(b.w, b.d) > small).length) + 0.1 * bins.length; if (!best || price < best.price - 1e-9) { best = { price, bins, lost, squares: bins.reduce((a, b) => a + b.w * b.d, 0), high: Math.max(0, ...bins.map(b => b.kind === 'space' ? GRID + Math.max(...b.cells.map(c => one2(L, c.item).size[2])) : b.u * 7)) }; worse = 0; } else if (!best.lost.length && ++worse > 9) break;
     } return best || { bins: [], lost: L.map(q => q[0]), squares: 0, high: 0 };
   });
 }
@@ -149,7 +150,7 @@ export function planOwn(inv, about, prior, bed, keepOut = new Set()) {
   const daily = L => L.filter(([t]) => t.use === 'often').length, weigh = L => L.length + 2 * daily(L) + 6 * L.filter(([t]) => about.must?.has(t.key)).length, solve = (sets, lean) => {
     const cost = A => { let c = 0; const D = own.map(() => []); sets.forEach((s, i) => { if (A[i] < 0) c += 60 + 60 * daily(s.L) + 5 * s.L.length + (s.L.some(([t]) => about.must?.has(t.key)) ? 400 : 0); else D[A[i]].push(s); }); for (let i = 0; i < own.length; i++) if (D[i].length) { const r = into(own[i], D[i], lean); if (!r) return Infinity; c += r.cost; } return c; }; let seed = 5; const rnd = k => (seed = seed * 16807 % 2147483647) % k;
     let A = sets.map(() => -1), now = cost(A); const size = s => (s.L.some(([t]) => about.must?.has(t.key)) ? 1e6 : 0) + Math.max(...s.L.map(([t]) => t.size[2])) * 10 + s.L.length; for (const i of sets.map((_, i) => i).sort((a, b) => size(sets[b]) - size(sets[a]))) { let best = null; own.forEach((_, d) => { const B = [...A]; B[i] = d; const c = cost(B); if (c < now && (!best || c < best.c)) best = { B, c }; }); if (best) { A = best.B; now = best.c; } }
-    let top = { A, c: now }; const till = Date.now() + 4000; for (let t = 0; t < 900 * Math.min(4, own.length) && sets.length && Date.now() < till; t++) { const B = [...A], i = rnd(sets.length); if (rnd(3) || sets.length < 2) B[i] = rnd(own.length + 1) - 1; else { const j = rnd(sets.length); [B[i], B[j]] = [B[j], B[i]]; } const c = cost(B); if (c <= now || c < now + 3 && rnd(20) === 0) { A = B; now = c; if (c < top.c - 1e-9) top = { A: B, c }; } } return top;
+    let top = { A, c: now }; const till = Date.now() + 15000; for (let t = 0; t < 900 * Math.min(4, own.length) && sets.length && Date.now() < till; t++) { const B = [...A], i = rnd(sets.length); if (rnd(3) || sets.length < 2) B[i] = rnd(own.length + 1) - 1; else { const j = rnd(sets.length); [B[i], B[j]] = [B[j], B[i]]; } const c = cost(B); if (c <= now || c < now + 3 && rnd(20) === 0) { A = B; now = c; if (c < top.c - 1e-9) top = { A: B, c }; } } return top;
   };
   const settle = (sets, lean, r = solve(sets, lean)) => { const left = []; own.forEach((d, k) => { const S = sets.filter((_, i) => r.A[i] === k); if (!S.length) return; const q = into(d, S, lean); for (const b of q.bins) { b.id = next++; d.bins.push(b); if (d.old || prior) changes.push(`${[...new Set(b.cells.filter(c => c.item).map(c => by[c.item].name))].join(', ')}: ${b.kind === 'space' ? 'a free place' : `new bin ${b.id}`}, ${d.name}.`); } for (const c of q.T) { d.trays.find(t => t.id === c.tray.id).cells.push({ item: c.item, n: c.n, cap: c.cap, rows: c.rows }); if (d.old || prior) changes.push(`${by[c.item].name}: into the tray at the ${c.tray.side}, ${d.name}.`); } }); tried.clear(); sets.forEach((s, i) => { if (r.A[i] < 0) left.push(s); }); return left; };
   // room for more, but not at the price of something that stays outside
@@ -194,8 +195,11 @@ export function linkOf(d, by, about) {
 // with new cabinets: what is too big for them has to go into the drawers that are there, so these are planned once more for it
 export function planAll(inv, about, old) {
   if (!about.own?.length || about.storage !== 'both' || old) return planOnce(inv, about, old);
-  const lost = p => p.out.filter(o => !inv.some(t => t.key === o[0] && t.how === 'outside')), a = planOnce(inv, { ...about, easy: true }), A = lost(a); if (!A.length) return a;
-  const b = planOnce(inv, { ...about, easy: true, must: new Set(A.map(o => o[0])) }); return lost(b).length < A.length ? b : a;
+  // a few ways to share the things between the drawers that are there and new cabinets; the one with the least plastic wins. A thing without a place counts like 500 g: a shelf or a hook does for it
+  const lost = p => p.out.filter(o => !inv.some(t => t.key === o[0] && t.how === 'outside')), grams = p => sum([...p.cabinets.map(c => costOf.frame(p.W, p.D, c.size_mm?.height || 200)), ...p.drawers.map(d => costOf.drawer(p.W, p.D, d.kind === 'bins' ? d.u : 3)), ...[...p.own, ...p.drawers].flatMap(d => d.bins).filter(printable).map(costOf.bin)]).g, price = p => grams(p) + 500 * lost(p).length, way = must => planOnce(inv, { ...about, easy: true, ...(must ? { must: new Set(must) } : {}) });
+  let best = way(); const A = lost(best), in2 = new Map(); for (const d of best.drawers) for (const c of cellsOf(d)) if (c.item) { const g = inv.find(t => t.key === c.item)?.group || ''; in2.set(g, (in2.get(g) || new Set()).add(d.id)); }
+  const G = [...in2].sort((a, b) => b[1].size - a[1].size).slice(0, 2).map(([g]) => inv.filter(t => (t.group || '') === g).map(t => t.key)); for (const must of [A.map(o => o[0]), ...G]) if (must.length) { const p = way(must); if (price(p) < price(best) - 1) best = p; }
+  return best;
 }
 function planOnce(inv, about, old) {
   if (!about.own?.length) { if (old?.own?.length) throw new Oops('The plan has drawers of your own, but items.json has no "own_drawers" any more. Put them back, or start over with --fresh.'); return plan(inv, about, old || undefined); }

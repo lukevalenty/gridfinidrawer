@@ -16,7 +16,9 @@ For each group:
 - One single kind of thing is seldom a drawer. Find what it is used with, or leave it on a shelf. `levels` names the drawers that hold only one kind.
 - A group too big for one drawer: split it by what people look for ("Screws", "Drill bits"), not by number. The tool says TO DECIDE when that is needed.
 
-**One layer.** Bins never stand on each other, and nothing lies under something else. Everything is seen and reached when the drawer is open. `plan` reports it as a problem if not.
+**One layer.** Bins never stand on each other, and nothing lies under something else. Everything is seen and reached when the drawer is open. `plan` reports it as a problem if not. The one exception is what is alike: flat things lie in a pile that one grip takes (about four, sheets up to ten), and thin ones stand on edge like files if the bin is high enough and they fill half of it. The tool does both by itself. Different things that share a place (`"with"`) lie side by side.
+
+**Names.** A second drawer of a group is called after the one or two kinds in it, or "Cables 2". `plan` lists those under TO DECIDE: a word of its own is better. The person's page shows only the names, not these notes.
 
 **Heights.** Each drawer gets the lowest height that takes its group with the least room in all. One tall thing makes its whole drawer tall: if a drawer stands out, look whether that thing belongs elsewhere, or lies instead of stands.
 
