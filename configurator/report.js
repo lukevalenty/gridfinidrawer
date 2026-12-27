@@ -74,8 +74,10 @@ function facts(what) {
   // how it printed: on the printers of other makers in the plan, or on the chosen one; and the program for each
   const others = attempt(() => [...new Set(root.PrintPlan.beds)].filter(k => root.Printers.get(k)), []), on = others.length ? others : attempt(() => G.state.chosen ? [G.state.bed] : [], []);
   const program = k => attempt(() => root.Printers.get(k) ? root.Slicers.V[root.MyPrinters.slicer(k)].name : 'Bambu Studio', 'not known');
+  // (on the phone Home is in the list)
+  const home = attempt(() => root.Workspace.wide, true) ? 'Press **Home**' : 'Press the button with three lines at the top left, then **Home**';
   const item = attempt(() => root.Workspace.wide ? ['Item', 'Drawers', 'Bins', 'Colors', 'Extras'].includes(tab) : tab === 'Item', false), way = item || attempt(() => root.Project.now.items.length > 1, false) ? attempt(() => root.Workspace.plainWay(), []) : [];
-  f.steps.push(...(bed ? [`Check that the printer on the **Print** tab is ${bed}.`] : []), ...(item ? way : way.slice(0, way.length > 1 ? 1 : 0)), ...(tab && !item ? [{ Home: 'Press **Home**.', Photo: 'Press **Home**, then **Take a picture. Get it organized.**', Arrange: 'Press **Home**, then **Arrange several cabinets**.', All: 'Press **Home**, then **All settings**.', Designs: 'Press **Home**, then **My designs**.' }[tab] || `Go to the **${tab}** tab.`] : []));
+  f.steps.push(...(bed ? [`Check that the printer on the **Print** tab is ${bed}.`] : []), ...(item ? way : way.slice(0, way.length > 1 ? 1 : 0)), ...(tab && !item ? [{ Home: `${home}.`, Photo: `${home}, then **Take a picture. Get it organized.**`, Arrange: `${home}, then **Arrange several cabinets**.`, All: `${home}, then **All settings**.`, Designs: `${home}, then **My designs**.` }[tab] || `Go to the **${tab}** tab.`] : []));
   const at = attempt(() => U.picked, -1); if (tab === 'Drawers' && at >= 0 && !item) f.steps.push(`Select ${ORD(at, n)}.`);
   if (attempt(() => G.value('drawer_open') === 0, false)) f.steps.push('If the button below the picture says **Close drawer**, press it.');
   if (tab === 'Print' && plan) f.steps.push(attempt(() => root.PrintPlan.kit.bySteps(), false) ? 'Choose **One drawer at a time**.' : 'Choose **Several printers**. (The report does not say which ones: add that if it matters.)');
