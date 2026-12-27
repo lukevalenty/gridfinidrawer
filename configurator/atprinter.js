@@ -62,8 +62,9 @@ function finished() {
 // the first, the second and so on: a phone gives them ids of its own
 const CAME = 'gfd-stand-v1', MADE = 'gfd-stand-made-v1', read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } }, came = () => read(CAME), cabsNow = () => [...Project.now.cols.flat(), ...Project.now.own];
 const ids = () => [...new Set(StepPlan.state.S.all.flatMap(s => s.full.map(e => e.id)))].sort(), pairs = l => { const m = new Map(); for (const e of l) if (e.qty > 0) m.set(e.id, (m.get(e.id) || 0) + e.qty); return [...m]; };
+// (a joining key belongs to no single cabinet: -2)
 // every plate that was printed or is printing, with all that is on it (f: and with the places of its good parts, for the way back)
-const record = f => Printed.now.plates.filter(x => ['started', 'printed', 'failed'].includes(x.state)).map(x => { const q = R.me.plates[x.id]; return f(x, q || { no: 0, title: x.title, parts: x.parts }, x.state === 'started', Math.round((x.started || x.ended || 0) / 60000)); });
+const record = f => Printed.now.plates.filter(x => ['started', 'printed', 'failed'].includes(x.state) && x.key !== 'came').map(x => { const q = R.me.plates[x.id]; return f(x, q || { no: 0, title: x.title, parts: x.parts }, x.state === 'started', Math.round((x.started || x.ended || 0) / 60000)); });
 // (y, in the link: where the cabinets of earlier codes for this project stand now. A phone that still has taps for one of those finds their places by it)
 const moved = (cabs, c) => Object.fromEntries(Object.entries(read(MADE)).filter(([k, l]) => k !== c && l.some(x => cabs.includes(x))).slice(-5).map(([k, l]) => [k, l.map(x => cabs.indexOf(x))]));
 async function link(open, back) {
@@ -71,9 +72,11 @@ async function link(open, back) {
   if (!mine1) { const m = read(MADE); delete m[c]; m[c] = cabs; gfd.store(MADE, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-30)))); }
   const y = mine1 ? {} : moved(cabs, c), o = { v: 1, j: mine1 ? mine1.j : Project.now.id, c, ...(Object.keys(y).length ? { y } : {}), i: K.hash(I.join()).slice(0, 6), o: pr(open), r: K.rows().map(r => [r.bed, r.name, r.n, r.places, (r.units || []).slice(0, r.n).map(u => ({ ...u }))]), x: Q.map((p, i) => p.off ? i : -1).filter(i => i >= 0), w: R.me.when, g: R.me.goal, t: T0,
     p: R.day.plates.filter(p => p.state !== 'started').map(p => [p.no, pr(p.printer), p.start - T0, parts(p.parts)]),
-    d: record((x, q, run, t) => [q.no, pr(x.printer), run ? 1 : 0, t, parts(q.parts), q.title, ...(x.state === 'failed' || q.sum ? [parts(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))), ...(q.sum ? [q.sum] : [])] : [])]) };
+    d: record((x, q, run, t) => { const sum = q.sum || (q.no && q.parts.some(e => !at1.has(e.id)) ? R.sumOf(q) : ''); return [q.no, pr(x.printer), run ? 1 : 0, t, parts(q.parts), q.title, ...(x.state === 'failed' || sum ? [parts(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))), ...(sum ? [sum] : [])] : [])]; }) };
+  // What counts here although it was printed for the design as it was before (a drawer has another color since: printed.js, recolored). The phone knows only the design as it is now: so it is told which parts are not needed any more
+  { const have = new Map(); for (const x of Printed.now.plates) if (['started', 'printed', 'failed'].includes(x.state)) for (const e of x.parts) have.set(e.id, (have.get(e.id) || 0) + e.qty - (e.failed || 0)); const more = new Map(); for (const n of StepPlan.state.S.check.needs) more.set(n.id, (more.get(n.id) || 0) + n.printed + n.printing); const e = [...more].map(([k, n]) => [at1.get(k), n - (have.get(k) || 0)]).filter(e => e[0] !== undefined && e[1] > 0); if (e.length) o.e = e; const u = (R.me.used || {})[String(Project.now.id)]; if (u && u.length) o.u = u; }
   if (back) { const S = StepPlan.state.S.all, where = e => { const s = S.find(s => s.full.some(y => y.id === e.id) && String(s.place) === e.cab && (e.drawer < 0 || s.k === e.drawer)) || S.find(s => s.full.some(y => y.id === e.id)); return s ? R.nameOfStep(s) : ''; };
-    o.b = record((x, q, run, t) => ({ no: q.no, pr: pr(x.printer), run, t, title: q.title, sum: q.sum, parts: pairs(q.parts), bad: pairs(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))), places: x.parts.map(e => { const [cab, no] = String(e.cab || '').split('#'); return [e.id, e.qty - (e.failed || 0), cabs.indexOf(cab), no || '1', e.drawer, e.name, where(e)]; }).filter(e => e[1] > 0) })); }
+    o.b = record((x, q, run, t) => ({ no: q.no, pr: pr(x.printer), run, t, title: q.title, sum: q.sum, parts: pairs(q.parts), bad: pairs(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))), places: x.parts.map(e => { const [cab, no] = String(e.cab || '').split('#'); return [e.id, e.qty - (e.failed || 0), cab ? cabs.indexOf(cab) : -2, no || '1', e.drawer, e.name, where(e)]; }).filter(e => e[1] > 0) })); }
   return `${Project.link()}${Handover.KEY}${await Handover.pack(o)}`;
 }
 async function send() {
@@ -99,7 +102,7 @@ function open(pr) { if (pr) id = pr; over = null; asking = false; busy = ''; sho
 function tapped(k) {
   const r = Printed.all.find(r => r.projects.includes(k)), p = Project.now.id === k ? Project.now : (Project.list().find(x => x.id === k) || {}).p; if (!r || !p) return []; const cabs = [...p.cols.flat(), ...(p.own || [])];
   return r.plates.filter(x => ['started', 'printed', 'failed'].includes(x.state) && R.me.plates[x.id] && R.me.plates[x.id].no && R.me.plates[x.id].came !== x.state).map(x => { const q = R.me.plates[x.id]; return { no: q.no, title: q.title, sum: q.sum, printer: x.printer, bed: q.bed, run: x.state === 'started', t: x.started && x.state === 'started' ? x.started : x.ended || 0, parts: pairs(q.parts).map(([id, qty]) => ({ id, qty })), bad: pairs(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))).map(([id, qty]) => ({ id, qty })),
-    places: x.parts.map(e => { const [cab, no] = String(e.cab || '').split('#'), i = p.items.find(i => i.id === cab); return { id: e.id, qty: e.qty - (e.failed || 0), at: cabs.indexOf(cab), copy: no || '1', drawer: e.drawer, name: e.name, where: i ? i.name || `Cabinet ${i.no}` : '' }; }).filter(e => e.qty > 0) }; });
+    places: x.parts.map(e => { const [cab, no] = String(e.cab || '').split('#'), i = p.items.find(i => i.id === cab); return { id: e.id, qty: e.qty - (e.failed || 0), at: cab ? cabs.indexOf(cab) : -2, copy: no || '1', drawer: e.drawer, name: e.name, where: i ? i.name || `Cabinet ${i.no}` : '' }; }).filter(e => e.qty > 0) }; });
 }
 const misfit = (c, l, t) => { const u = make('ul', 'st-rest'); for (const e of l) u.append(make('li', '', `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.where ? `, ${e.where}` : ''} (plate ${e.no})`)); c.append(h('', t), u); };
 // the steps are there, and they are those of the project on the screen: for a moment after another one is opened they are not
@@ -128,15 +131,15 @@ async function arrive() {
   plan(); if (!same) K.rowsChanged(); if (!await until(() => R.on && fresh() && (R.day || !StepPlan.state.S.order.length))) { fail1('That took too long. Try the code once more.'); return; }
   const Q = K.printers(), who1 = p => ({ printer: (Q[p] || Q[0]).id, bed: (Q[p] || Q[0]).bed }), qty = l => l.map(([i, n]) => ({ id: i, qty: n }));
   if (home) {
-    const cabs = read(MADE)[o.c] || cabsNow(), res = R.takeBack((o.b || []).map(q => ({ no: q.no, title: q.title, ...who1(q.pr), run: q.run, t: q.t * 60000, sum: q.sum, parts: qty(q.parts), bad: qty(q.bad), places: q.places.map(([i, n, c, k, drawer, name, where]) => ({ id: i, qty: n, cab: `${cabs[c] || ''}#${k}`, drawer, name, where })) })));
+    const cabs = read(MADE)[o.c] || cabsNow(), res = R.takeBack((o.b || []).map(q => ({ no: q.no, title: q.title, ...who1(q.pr), run: q.run, t: q.t * 60000, sum: q.sum, parts: qty(q.parts), bad: qty(q.bad), places: q.places.map(([i, n, c, k, drawer, name, where]) => ({ id: i, qty: n, cab: c === -2 ? '' : `${cabs[c] || ''}#${k}`, drawer, name, where })) })));
     await until(() => R.day && R.day.final); id = (Q[o.o] || Q[0]).id; if (touch) { open(id); return; } box.close(); R.say(res.n ? 'What is printed came over from the phone.' : 'Nothing new came from the phone.');
     if (res.rest.length) R.sheet('From your phone', c => misfit(c, res.rest, 'The design was changed after the code was made. What is still the same counts as printed. These parts were printed too, but they do not fit the design any more, so they do not count:')); return;
   }
   const I = ids(); if (K.hash(I.join()).slice(0, 6) !== o.i) { fail1('This page is another version than the one on the computer. Reload both and make a new code.'); return; }
   const back = l => (l || []).map(([i, n]) => ({ id: I[i], qty: n })).filter(e => e.id);
-  R.takeOver({ plates: o.p.map(([no, p, t, l]) => ({ no, ...who1(p), start: o.t + t, parts: back(l) })), done: o.d.map(([no, p, run, t, l, title, bad, sum]) => ({ no, ...who1(p), run: !!run, t: t * 60000, parts: back(l), title, bad: back(bad), sum })) });
+  R.takeOver({ used: o.u || [], more: back(o.e), plates: o.p.map(([no, p, t, l]) => ({ no, ...who1(p), start: o.t + t, parts: back(l) })), done: o.d.map(([no, p, run, t, l, title, bad, sum]) => ({ no, ...who1(p), run: !!run, t: t * 60000, parts: back(l), title, bad: back(bad), sum })) });
   await until(() => R.day && R.day.final); const got = { n: 0, rest: [] }, mine2 = cabsNow();
-  for (const x of late.filter(x => x.y)) { const r = R.takeBack(x.l.map(q => ({ ...q, places: q.places.map(e => ({ ...e, cab: `${mine2[x.y === true ? e.at : x.y[e.at]] || ''}#${e.copy}` })) })), true); got.n += r.n; got.rest.push(...r.rest); const m2 = came(); m2[x.k].moved = 1; gfd.store(CAME, JSON.stringify(m2)); await until(() => R.day && R.day.final); }
+  for (const x of late.filter(x => x.y)) { const r = R.takeBack(x.l.map(q => ({ ...q, places: q.places.map(e => ({ ...e, cab: e.at === -2 ? '' : `${mine2[x.y === true ? e.at : x.y[e.at]] || ''}#${e.copy}` })) })), true); got.n += r.n; got.rest.push(...r.rest); const m2 = came(); m2[x.k].moved = 1; gfd.store(CAME, JSON.stringify(m2)); await until(() => R.day && R.day.final); }
   id = (Q[o.o] || Q[0]).id; if (touch) open(id);
   if (got.n || got.rest.length) R.sheet('What you tapped before', c => { const t = 'What you tapped on this phone before is in the new plan too. The computer does not know it yet.'; if (got.n) c.append(h('', t)); if (got.rest.length) misfit(c, got.rest, 'These parts were printed, but they do not fit the changed design, so they do not count:'); const note = h('note', ''); note.setAttribute('role', 'status'); if (touch && got.n) c.append(button('primary', 'Send it to the computer', async () => { await send(); note.textContent = busy; }), note); });
   if (touch) return; else { box.close(); R.say('This is the plan from your other device.'); }
@@ -145,6 +148,6 @@ box.querySelector('.st-x').addEventListener('click', () => box.close()); box.add
 // a finger sideways: the next printer. (The picture turns with a finger, so not there)
 { let s = null; const b = box.querySelector('.st-body'); b.addEventListener('touchstart', e => { s = e.touches.length === 1 && e.target !== pic ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
   b.addEventListener('touchend', e => { if (!s) return; const t = e.changedTouches[0], x = t.clientX - s[0], y = t.clientY - s[1], Q = pages(), i = Q.findIndex(p => p.id === id) + (x < 0 ? 1 : -1); s = null; if (Math.abs(x) < 70 || Math.abs(y) > 45 || !Q[i]) return; over = null; asking = false; busy = ''; id = Q[i].id; draw(); top(); }, { passive: true }); }
-window.AtPrinter = { open, show, draw, link, get on() { return box.open; } };
-Handover.on = arrive; if (Handover.got) arrive();
+window.AtPrinter = { open, show, draw, link, get on() { return box.open; }, get busy() { return coming > 0; } };
+let coming = 0; const come = () => { coming++; arrive().finally(() => { coming--; }); }; Handover.on = come; if (Handover.got) come();
 }

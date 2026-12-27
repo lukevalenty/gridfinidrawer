@@ -27,7 +27,7 @@ is('a drawer with lanes becomes one with squares', D.resize(has({ drawer_bin_uni
 { const p = { ...base, num_drawers: 6, drawer_bin_units: ['low 2', 'low 2', 'low 2', 'low 2', 'low 2', 'low 2'], drawer_bottoms: ['', 'flat', 'dividers', '', 'flat', 'dividers'], drawer_slides_each: ['', '', '', 'simple', 'simple', 'simple'], one_layer_pull: 'push_button', grid_depth: 4 }, E = Plater.partsPlan(p).filter(e => e.part === 'drawer_floor');
   is('a part for every bottom', E.map(e => e.ks.length), [1, 1, 1, 1, 1, 1]); is('every one has a name of its own', new Set(E.map(e => e.name)).size, 6); }
 const used = s => X.used(k => ({ ...base, ...s })[k], false, '').map(x => x.k).filter(k => /^low/.test(k));
-is('badge', [used({ drawer_bin_units: ['low 2'], num_drawers: 1 }), used({ drawer_bin_units: ['low 2'], num_drawers: 1, drawer_bottoms: ['flat'] })], [[], ['low_flat']]);
+is('badge', [used({ drawer_bin_units: ['low 2'], num_drawers: 1 }), used({ drawer_bin_units: ['low 2'], num_drawers: 1, drawer_bottoms: ['flat'] })], [[], []]);
 for (const [w, d] of [[2, 2], [3, 3], [4, 4], [6, 4], [8, 8]]) for (const way of ['sliders', 'simple']) { let last = 0; for (const kg of [1, 3, 6, 14]) { const t = B.lowThick(way, w, d, B.lowFloor(kg, way, w, d, true), 3, true); if (t < last) is('heavier is thicker', t, last); last = t; }
   const most = way === 'simple' ? 3 : 6, h = B.lowHolds(way, w, d); if (!(h > 0 && h <= most && B.sag(h, w, d, last) <= 1)) is('what it holds', [h, B.sag(h, w, d, last)], `up to ${most}`); is('the page says the same', Fit.lowMost({ type: way === 'simple' ? 'thin' : 'slim', slides: way, bottom: 'flat', low: 2 }, w, d), h); }
 // ---- links: long and short

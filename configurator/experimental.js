@@ -8,7 +8,7 @@
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Drawers = node ? require('./drawers.js') : root.Drawers;
 const NOTE = 'Not test-printed yet. It may need changes.';
-const any = f => d => d.drawers.some(x => f(x, d)), locked = d => (d.get('drawer_lock') || 'none') !== 'none';
+const any = f => d => d.drawers.some(x => f(x, d)), lockNew = x => x.type !== 'bins' || !!x.made, locked = d => (d.get('drawer_lock') || 'none') !== 'none';
 const FEATURES = {
   joints: { name: 'Snap joints of drawers and cabinet', status: 'tested' },
   cabinet_keys: { name: 'Keys that make parts fit only the right way', status: 'tested' },
@@ -32,11 +32,11 @@ const FEATURES = {
   thin_lanes: { name: 'Thin drawers for pens and markers', status: 'experimental', why: 'Only thin drawers for pencils have been printed.', used: any(x => x.type === 'thin' && !x.low && x.lane !== 'pencils') },
   slim: { name: 'Slim drawers, 24 mm high', status: 'tested', why: NOTE, used: any(x => x.type === 'slim' && !x.low) },
   low: { name: 'Low drawers with sliders, for bins of 2 or 3 units', status: 'tested', why: NOTE, used: any(x => !!x.low && x.type === 'slim') },
-  low_simple: { name: 'Low drawers without sliders, for bins of 2 or 3 units', status: 'experimental', why: 'Not printed yet. The way they slide is that of the thin drawers, which are printed and work well.', used: any(x => !!x.low && x.type === 'thin') },
-  low_flat: { name: 'Low drawers with a flat bottom or compartments', status: 'experimental', why: 'Not printed yet. Only the floor is new, the rest is that of the low drawers for bins.', used: any(x => !!x.low && x.bottom !== 'gridfinity') },
-  thin_lock: { name: 'Drawer lock with thin, slim or low drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers.', used: d => locked(d) && d.drawers.some(x => x.type !== 'bins') },
+  low_simple: { name: 'Low drawers without sliders, for bins of 2 or 3 units', status: 'tested', why: NOTE, used: any(x => !!x.low && x.type === 'thin') },
+  low_flat: { name: 'Low drawers with a flat bottom or compartments', status: 'tested', why: NOTE, used: any(x => !!x.low && x.bottom !== 'gridfinity') },
+  thin_lock: { name: 'Drawer lock on drawers without sliders, and on thin, slim or low ones', status: 'experimental', why: 'The lock has only been printed with ordinary drawers on sliders.', used: d => locked(d) && d.drawers.some(lockNew) },
   body_front: { name: 'Simple drawers as body and front', status: 'tested', why: NOTE, used: any(x => x.made === 'body_front') },
-  squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'experimental', why: 'Thin drawers have them and they work well there. On taller drawers they have not been printed yet.', used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
+  squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
   one_piece: { name: 'Simple drawers all in one piece', status: 'experimental', why: NOTE, used: any(x => x.made === 'one_piece') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
   thin_grip: { name: 'Middle grip on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') < 4) },
@@ -88,7 +88,7 @@ api.drawers = (L, look, ks) => {
 };
 // Extras tab: the box of one extra. note: where its text stands
 api.extra = (p, box, note, on) => {
-  const k = p === 'drawer_lock' ? 'thin_lock' : p === '' ? 'join' : '', x = is(k) && (k === 'join' || root.gfd.drawers().some(d => d.type !== 'bins'));
+  const k = p === 'drawer_lock' ? 'thin_lock' : p === '' ? 'join' : '', x = is(k) && (k === 'join' || root.gfd.drawers().some(lockNew));
   if (!k) return;
   badge(box, x); if (x && on) note.textContent += ' ' + FEATURES[k].why;
 };
