@@ -46,8 +46,7 @@ function plain() {
 const check = (settings, options) => plain().check(settings, options);
 const read = link => { const P = plain(), r = P.open(link) || P.read(link, { fix: false }); return P.write(r); };
 const sizes = settings => plain().possible(settings || {});
-const careful = text => require('../configurator/careful.js').all(text);      // things that do not belong into an open bin: [{ id, never, say }]
-module.exports = { check, read, sizes, careful, definitions, text: settings => plain().text(settings), plain, PAGE };
+module.exports = { check, read, sizes, definitions, text: settings => plain().text(settings), plain, PAGE };
 
 // ---------------------------------------------------------------- the command line
 const mm = s => [s.width, s.depth, s.height].filter(x => x !== undefined).map(x => Math.round(x)).join(' x ') + ' mm';
