@@ -243,7 +243,8 @@ function questions() {
   const first = [...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : val('sizes').length || E.kind !== 'grooves' ? sizes('Sizes') : null] : []), ...now.map(ask)].filter(Boolean);
   const more = [...later.map(ask), ...(['plain', 'parts'].includes(E.kind) ? [] : size), number('Extra room around each thing', 'mm', () => val('play'), v => { E.P.play = v; }, 0, 3, 0.1)];
   if (!dr.fixed) { if (L.can_light.includes(E.kind)) more.push(tick('Hollow feet', 'Uses less plastic. The floor inside is then not flat between the things.', () => val('light'), v => { E.P.light = v ? 1 : 0; }));
-    more.push(tick('Another bin can stand on it', 'Adds the Gridfinity rim on top.', () => val('lip'), v => { if (v) E.P.lip = 1; else delete E.P.lip; }), words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
+    if (E.kind !== 'drills') more.push(tick('Another bin can stand on it', 'Adds the Gridfinity rim on top.', () => val('lip'), v => { if (v) E.P.lip = 1; else delete E.P.lip; }));
+    more.push(words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
   live = [...first, ...more]; $('bbfirst').replaceChildren(...first); $('bbmore').replaceChildren(...more); $('bbmorebox').open = false; wordN = -1; $('bbroom').replaceChildren(); update();
 }
 const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), m = q && T.least(q, room(E.k), style()); return m || [E.w || 1, E.d || 1]; };
@@ -259,8 +260,18 @@ function update(quiet) {
   if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
   const h = see.wrong.find(w => w.what === 'high'); if (h && !only()) { const u = higher(E.k, q); out.push([`It is ${mm(h.need)} high with the things in it. This drawer has room for ${mm(h.have)}.`, u && 'Make the drawer higher', () => { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], u); G.setMany(G.settingsFor(l)); update(); }]); }
+  if (E.kind === 'drills' && !see.wrong.length) { const l = lowOffer(q); if (l) out.push(l); }
   if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();
+}
+// drill bits belong in a low drawer: its lid is just above them, so none hops out of its place. This drawer, if nothing else is in it, or a new one
+function lowOffer(q) {
+  if (only()) return null; const k = E.k, l = G.drawers(), d = l[k], low = Drawers.LOW[1]; if (!d || d.low || T.look(q, T.drawer(V, k, Drawers.resize(d, low)), style()).wrong.length) return null;
+  const say = 'A low drawer for bins of 3 units is best for these: the floor above keeps every bit in its place.';
+  if (listOf(k).every((_, j) => j === E.i)) { const L2 = l.slice(); L2[k] = Drawers.resize(d, low); return G.fits(G.ifSet(G.settingsFor(L2))) ? [say, 'Make this drawer low', () => { G.setMany(G.settingsFor(L2)); update(); }, true] : null; }
+  if (E.i >= 0 || !T.spot(q, [], room(k).W, room(k).D) || l.length >= Drawers.MOST) return null;
+  const nd = { ...Drawers.resize(d, low), text: '', things: [T.spot(q, [], room(k).W, room(k).D)] }, L2 = [...l.slice(0, k + 1), nd, ...l.slice(k + 1)]; if (!G.fits(G.ifSet(G.settingsFor(L2)))) return null;
+  return [say, 'Put it in a new low drawer', () => finish(() => { at = k + 1; was = UI.picked; sel = 0; UI.redo(L2, [...l.map((_, j) => j).slice(0, k + 1), undefined, ...l.map((_, j) => j).slice(k + 1)]); }), true];
 }
 function notice([text, fix, go, calm]) { const d = make('div', `notice${calm ? ' calm' : ''}`); d.append(make('span', '', text)); if (fix) { const a = make('div', 'actions'); a.append(button('', fix, go)); d.append(a); } return d; }
 // into the drawer; when there is no room, what could be done

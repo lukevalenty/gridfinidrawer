@@ -114,18 +114,21 @@ module bn_wave(x0, x1, y, t, k, top, N) { X = [for (n = N) n[0]]; multmatrix([[1
 module bn_fence_2d(S, t, top) { n = len(S); for (i = [0 : n - 1]) let (q = S[i]) { if (q[3] == top) translate([q[0] - 0.4, q[2] - t]) square([q[1] - q[0] + 0.8, t]);
     if (i < n - 1 && min(q[3], S[i + 1][3]) == top) translate([q[1] - 0.4, min(q[2], S[i + 1][2]) - t]) square([1.2, abs(S[i + 1][2] - q[2]) + t]); } }
 module bn_fence(S, t) { a = max([for (q = S) q[3]]); b = min([for (q = S) q[3]]); difference() { union() { bn_stand(-0.3, a) bn_fence_2d(S, t, a); if (b < a) bn_stand(-0.3, b) bn_fence_2d(S, t, b); } for (q = S) bn_window(q[4], min(4.6, q[1] - q[4] - 1.6, q[4] - q[0] - 1.6), q[5], q[2] - t - 1, q[2] + 1); } }
-// a wall along the slot that gets wider: P its middle, V: [x, window up to]
-module bn_scale(P, t, top, V) difference() { bn_low_wall(P, t, top); for (v = V) bn_window(v[0], 4.2, v[1], -9, 999); }
+// the gauge: a block with a square hole for each size. V: [x0, x1, middle, front, width, bottom, width and height of a little way out at the bottom]
+module bn_gauge(V, y, top) difference() { bn_stand(-0.3, top) for (v = V) translate([v[0], y]) square([v[1] - v[0] + 0.01, v[3] + v[4] + 1.2 - y]);
+    for (v = V) { translate([v[2] - v[4] / 2, v[3], v[5]]) cube([v[4], v[4], 99]); hull() for (q = [[0, -0.5], [0.5, 0]]) translate([v[2] - v[4] / 2 - q[0], v[3] - q[0], top + q[1]]) cube([v[4] + 2 * q[0], v[4] + 2 * q[0], 0.01]);
+        if (v[6] > 0) let (a = v[6] / 2) translate([v[2], v[3] + v[4] + 9, v[5]]) rotate([90, 0, 0]) linear_extrude(9.1) polygon([[-a, 0], [a, 0], [a, max(0.4, v[7] - a)], [0, max(0.4, v[7] - a) + a], [-a, max(0.4, v[7] - a)]]); } }
+module bn_rim(V) for (v = V) translate([v[0], v[1] + v[2] / 2]) difference() { offset(r = 0.6, $fn = 16) square(v[2] + 1.0, center = true); square(v[2] + 1.0, center = true); }
 // where the shank comes down
 module bn_seat(x0, x1, y0, y1, z) bn_stand(-0.3, z) translate([x0, y0]) square([x1 - x0, y1 - y0]);
 // what stands on the floor there: the feet under it stay solid
 module bn_slab(r) translate([r[0], r[1]]) square([r[2] - r[0], r[3] - r[1]]);
 module bn_add_2d(a) { k = a[0]; if (k == "wave") let (h = a[4] / 2 + 0.3) polygon([for (q = [[a[1] - 9, -h], [a[2] + (a[8] == 1 ? 1 : 9), -h], [a[2] + (a[8] == 1 ? 1 : 9), h], [a[1] - 9, h]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1]]]);
     else if (k == "fence") { S = a[1]; n = len(S); for (q = S) translate([q[0] - 0.6, q[2] - a[2] - 0.3]) square([q[1] - q[0] + 1.2, a[2] + 0.6]); if (n > 1) for (i = [0 : n - 2]) translate([S[i][1] - 0.7, min(S[i][2], S[i + 1][2]) - a[2]]) square([1.8, abs(S[i + 1][2] - S[i][2]) + a[2]]); }
-    else if (k == "scale") for (i = [0 : len(a[1]) - 2]) hull() for (p = [a[1][i], a[1][i + 1]]) translate(p) circle(d = a[2] + 0.6, $fn = 16); else if (k == "seat") translate([a[1], a[3]]) square([a[2] - a[1], a[4] - a[3]]); else if (k == "ground") bn_slab(a[1]); else if (k == "mark" && a[3] == 1) offset(delta = 0.4) polygon(a[1]); else if (k == "rail") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]);
+    else if (k == "gauge") for (v = a[1]) translate([v[0] - 0.3, a[2]]) square([v[1] - v[0] + 0.6, v[3] + v[4] + 1.5 - a[2]]); else if (k == "seat") translate([a[1], a[3]]) square([a[2] - a[1], a[4] - a[3]]); else if (k == "ground") bn_slab(a[1]); else if (k == "mark" && a[3] == 1) offset(delta = 0.4) polygon(a[1]); else if (k == "rail") polygon([for (q = [[a[1] - 9, -1], [a[2] + 9, -1], [a[2] + 9, 1], [a[1] - 9, 1]]) [q[0], a[3] + a[5] * (q[0] - a[1]) + q[1] * (a[4] / 2 + 0.6)]]);
     else if (k == "wall") for (i = [0 : len(a[1]) - 2]) hull() for (p = [a[1][i], a[1][i + 1]]) translate(p) square(a[2] + 1.2, center = true); else if (k == "rest") translate([a[1] - a[7] / 2 - 0.6, a[2] - 2.2 - a[8]]) square([a[7] + 1.2, a[3] + a[8] + 5]);
     else if (k == "steps") { S = a[1]; n = len(S); for (q = S) translate([q[0] - 1, q[2] - a[4] - 0.6]) square([q[1] - q[0] + 2, a[4] + 1.2]); if (n > 1) for (i = [0 : n - 2]) translate([S[i][1] - 1, S[i][2] - a[4]]) square([2.4, S[i + 1][2] - S[i][2] + a[4]]); } }
-module bn_add(a) { k = a[0]; if (k == "wave") bn_wave(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "fence") bn_fence(a[1], a[2]); else if (k == "scale") bn_scale(a[1], a[2], a[3], a[4]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5]); else if (k == "rail") bn_rail(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "wall") bn_low_wall(a[1], a[2], a[3]); else if (k == "steps") bn_steps_wall(a[1], a[2], a[3], a[4]); else if (k == "rest") bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); }
+module bn_add(a) { k = a[0]; if (k == "wave") bn_wave(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "fence") bn_fence(a[1], a[2]); else if (k == "gauge") bn_gauge(a[1], a[2], a[3]); else if (k == "seat") bn_seat(a[1], a[2], a[3], a[4], a[5]); else if (k == "rail") bn_rail(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (k == "wall") bn_low_wall(a[1], a[2], a[3]); else if (k == "steps") bn_steps_wall(a[1], a[2], a[3], a[4]); else if (k == "rest") bn_rest(a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]); }
 // the label ledge: 1.2 thick at its edge, then down to the wall at 45 degrees
 bn_ledge_t = 1.2;
 module bn_ledge(x0, x1, y, s, dp, top, t = bn_ledge_t) translate([x0 - 0.6, y, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 1.2) scale([s, 1]) polygon([[-0.6, top], [dp - 0.3, top], [dp, top - 0.3], [dp, top - t], [max(-0.6, dp - (top - t + 0.3)), max(-0.3, top - t - dp - 0.6)], [-0.6, -0.3]]);
@@ -147,7 +150,8 @@ module bn_body(L, O, r, under) { T = L[0]; difference() {
             intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] != "ledge") bn_add(a); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); } }
         for (c = L[1]) if (c[0] == "dip") bn_cut(c, T); } }
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m);
-    for (a = L[2]) if (a[0] == "mark") translate([0, 0, a[2] + z0]) linear_extrude(z1 - z0) offset(r = 0.4, $fn = 16) offset(delta = -0.4) polygon(a[1]); }
+    for (a = L[2]) if (a[0] == "mark") translate([0, 0, a[2] + z0]) linear_extrude(z1 - z0) offset(r = 0.4, $fn = 16) offset(delta = -0.4) polygon(a[1]);
+    for (a = L[2]) if (a[0] == "rim") translate([0, 0, a[2] + z0]) linear_extrude(z1 - z0) bn_rim(a[1]); }
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
 module bn_marked(L, style, what) {
     if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); }

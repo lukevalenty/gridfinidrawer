@@ -330,11 +330,17 @@ Twist drills DIN 338 (Ruko type N).
 | 6 | 93 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 6.5 | 101 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 7 | 109 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 7.5 | 109 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 8 | 117 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 8.5 | 117 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 9 | 125 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 9.5 | 125 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 10 | 133 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 10.5 | 133 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 11 | 142 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 11.5 | 142 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 12 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
+| 12.5 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 | 13 | 151 | P | https://ruko.de/en/products/twist-drills/twist-drill-din338-type-n-hss/ |
 
 Other drill bits, overall lengths in mm. P: read on the page or in the standard, S: from a search summary.
@@ -342,10 +348,11 @@ Other drill bits, overall lengths in mm. P: read on the page or in the standard,
 | kind | diameter: length | basis | source |
 |---|---|---|---|
 | Wood, brad point | 3: 61, 4: 75, 5: 86, 6: 93 to 97, 8: 115 to 117, 10: 120 to 133 | S | https://www.metabo.com/uk/en/accessories/drilling-chiselling/wood-drill-bits/drill-bits-for-wood-cv |
-| Masonry, ISO 5468 short | 4: 75, 5: 85, 6 and 7: 100, 8 to 10: 120, 11 to 15: 150 | P | https://cdn.standards.iteh.ai/samples/69201/cb845c28089a44df814c2862a886798d/ISO-5468-2017.pdf |
+| Masonry, ISO 5468 short | 4: 75, 5: 85, 6 and 7: 100, 8 to 10: 120, 11 to 15: 150. The tip is thicker than its name: 0.15 to 0.4 up to 5.5, 0.2 to 0.45 at 6 to 10 | P | https://cdn.standards.iteh.ai/samples/69201/cb845c28089a44df814c2862a886798d/ISO-5468-2017.pdf |
 | Metal, 1/4 inch hexagon shank, the short ones | 2: 62, 3: 64, 4: 71, 5: 78, 6: 80, 8: 95, 10: 112 | P | https://www.makita.co.nz/accessories/item/drilling-2501 |
-| the same, the long ones (the bins have room for these) | 2: 60, 3: 72, 4: 83, 5: 91 to 97, 6: 98, 8: 117, 9: 125, 10: 133, 11: 142, 12: 151 | S | https://www.bosch-professional.com/ng/en/pro-metal-hss-g-impact-twist-drill-bit-3089839-ocs-ac/ |
-| SDS-plus | 110 or 160, shank 10 | S | https://www.bosch-diy.com/za/en/p/sds-plus-hammer-drill-bits-2762904 |
+| the same, the long ones | 2: 60, 3: 72, 4: 83, 5: 91, 6: 98, 7: 109, 8: 117, 9: 125, 10: 133, 11: 142, 12: 151 | P | https://www.bosch-professional.com/gb/en/metal-hss-twist-drill-bit-with-hex-shank-7702690-ocs-ac/ |
+| the same, King Tony (the bins have room for the longest of all these) | 3: 82, 4: 95, 5: 106 | S | https://www.kingtony.com/upload/file/pdf/2017/386.pdf |
+| SDS-plus, shank 10 | 110 or 160 (Bosch plus-5X), 115 or 165 (plus-5; the bins have room for these) | S | https://www.bosch-professional.com/in/en/sds-plus-5-hammer-drill-bits-2869024-ocs-ac/ |
 | Flat wood bits | 12 to 32 wide: all 152, hexagon shank | S | https://www.screwfix.com/p/bosch-expert-selfcut-speed-hex-shank-flat-wood-spade-drill-bit-set-8-pieces/464cr |
 | Inch, jobber length | 5/64: 51, 1/8: 71, 3/16: 89, 1/4: 102, 5/16: 114, 3/8: 127, 7/16: 140, 1/2: 152 | P | https://cdn.automationdirect.com/static/specs/vikingjobberdrillbits.pdf |
 
