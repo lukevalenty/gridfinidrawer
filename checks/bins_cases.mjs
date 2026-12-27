@@ -13,7 +13,7 @@ const MAKE = {
   grooves: () => rnd() < 0.5 ? [['sizes', some([13, 12, 10, 9, 8, 7, 6.5, 6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1], 3)]] : [['count', num(2, 14)], ['d', num(6, 22, 0.5)], ['length', num(60, 200)]],
   sizes: () => rnd() < 0.7 ? [['drive', pick([0.25, 0.375, 0.5])], ['sizes', some(pick([[6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 21, 24], [4, 5, 5.5, 6, 7, 8, 10, 13], [4.763, 6.35, 7.938, 9.525, 11.113, 12.7, 15.875, 19.05]]), 2)], ['post', num(0, 2)], ['deep', num(0, 3)], ['bar', pick([0, 0, 155])], ['neck', num(0, 1)]] : [['items', Array.from({ length: num(1, 9) }, (_, i) => [pick(['A', 'B 2', '10.5']), num(5, 40, 0.5), num(15, 80), pick([0, 4, 6])])]],
   rounds: () => [['d', num(5, 60, 0.5)], ['high', num(15, 120)], ['count', num(1, 24)], ['sides', pick([0, 0, 4, 6])], ['way', pick(['stand', 'lie', 'auto'])], ['gap', num(1.4, 4, 0.2)], ['room', pick([0, 1, 1])], ['each', pick([0, 0, 1])], ['cap', pick([0, 0, 15])]],
-  upright: () => [['wide', num(11, 120)], ['high', num(15, 130)], ['thick', num(1, 40, 0.5)], ['count', num(1, 12)], ['lean', pick([0, 10, 15])]],
+  upright: () => [['wide', num(11, 120)], ['high', num(15, 130)], ['thick', num(1, 40, 0.5)], ['count', num(1, 12)], ['lean', pick([0, 10, 15])], ['way', pick(['stand', 'lie', 'flat', 'auto', 'auto', 'auto'])]],
   rolls: () => [['d', num(20, 110)], ['wide', num(8, 50)], ['count', num(1, 9)], ['way', pick(['auto', 'auto', 'stand', 'flat', 'pile'])], ['core', pick([0, 0, 14, 25, 30])], ['ends', num(0, 1)], ['narrow', pick([0, 0, num(1, 4)])], ['thin', pick([0, 0, num(8, 30)])]],
   trace: () => [['shapes', Array.from({ length: num(1, 6) }, () => pick([() => ['rect', num(10, 90), num(10, 150), num(4, 25), pick(words)], () => ['round', num(8, 70), num(4, 25)], () => ['profile', [[0, num(10, 30)], [60, num(10, 30)], [80, 10], [150, 10]], num(5, 20), 'Tool']])())], ['fingers', num(0, 1)]],
 };
@@ -21,7 +21,7 @@ const out = [];
 for (let i = 0; out.length < n && i < 40 * n; i++) {
   const kinds = process.env.KINDS ? process.env.KINDS.split(',') : B.kinds, kind = kinds[out.length % kinds.length],      // (KINDS=plain,rolls: only these)
     P = [...MAKE[kind](), ['labels', Array.from({ length: 6 }, () => pick(words))], ...(rnd() < 0.15 ? [['strip', 0]] : []), ...(rnd() < 0.1 ? [['play', 0.3]] : []), ...(rnd() < 0.3 ? [['light', num(0, 1)]] : [])].map(([k, v]) => [k, typeof v === 'number' ? fix(v) : v]);
-  const style = pick(['raised', 'raised', 'engraved', 'color', 'none', 'click']), lip = rnd() < 0.2, low = kind === 'rolls' && rnd() < 0.6 ? num(4, 14) : 0;
+  const style = pick(['raised', 'raised', 'engraved', 'color', 'none', 'click']), lip = rnd() < 0.2, low = kind === 'rolls' && rnd() < 0.6 ? num(4, 14) : kind === 'upright' && rnd() < 0.7 ? num(2, 14) : 0;
   let [w, d] = B.least(kind, B.answers(kind, P, style, lip), low ? B.high(kind, B.answers(kind, P, style, lip), low) : 200); if (!w) continue;                    // too big for 8 x 8 squares
   if (rnd() < 0.3) { w = Math.min(8, w + num(0, 1)); d = Math.min(8, d + num(0, 1)); }
   const u = kind === 'plain' || kind === 'parts' ? num(2, 10) : low, edge = Array.from({ length: 4 }, () => rnd() < 0.5 ? 1.5 : 0);

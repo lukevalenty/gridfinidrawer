@@ -10,7 +10,7 @@ const MOST = 24, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringif
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour', 'thread', 'sizes', 'sample', 'rise'], parts: ['nx', 'ny', 'round', 'ledge', 'pour', 'waves', 'sample', 'thread', 'sizes', 'rise', 'deep', 'whole'], lanes: ['items', 'dip', 'lift', 'people', 'longest', 'handle', 'drawer'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high', 'items', 'outline'], wrenches: ['sizes', 'way', 'longest'],
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm', 'up', 'sleeve', 'close'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items', 'post', 'deep', 'bar', 'neck'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap', 'room', 'each', 'cap'],
-  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'], scissors: ['items'] };
+  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold', 'way', 'same'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'], scissors: ['items'] };
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace', 'scissors'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
 const SIGNS = ['', 'spoon', 'fork', 'knife', 'scissors', 'wrench', 'screwdriver', 'hexkey', 'drill', 'socket', 'battery', 'jar', 'pen', 'card', 'tape', 'screw', 'nut', 'cable', 'brush', 'star', 'heart'];      // (the model's symbols, lib/bins_symbols.scad: only ever add at the end)
@@ -134,7 +134,7 @@ function look(q, dr, style) {
 // the fewest squares for these answers, turned as the bin stands: [w, d], or null
 const known = new Map();
 // rolls and round things stand or lie by the height there is, knives lean over: so they need more squares in a low drawer
-const tall = (q, dr) => !['rolls', 'rounds', 'knives'].includes(q[0]) ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high(q[0], [], q[7]) : 200;
+const tall = (q, dr) => !['rolls', 'rounds', 'knives', 'upright'].includes(q[0]) ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high(q[0], [], q[7]) : 200;
 const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr), ['rolls', 'sizes'].includes(q[0]) && dr ? [dr.W, dr.D] : 0]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
 const goesOn = (m, dr) => !dr || !dr.W || m[0] <= dr.W && m[1] <= dr.D;
 const pegs = q => q[0] === 'sizes' && find(q[6], 'post') > 0;      // sockets on pegs or posts
@@ -158,6 +158,11 @@ function fitted(q, dr, style) {
   if (q[0] === 'knives' && dr && !dr.fixed && dr.room < 1e3 && !q[7]) {      // (too high upright: it gets the drawer's height, and the model leans them over)
 const fits = o => Bins.look(own(o, { style })).top <= dr.room + 0.05; if (fits(q)) return q;
     for (const u of [Math.ceil(dr.room / Bins.UNIT - 1e-6), Math.floor(dr.room / Bins.UNIT + 1e-6)]) { const o = q.slice(); o[7] = u; const m = u > 0 && least(o, dr, style); if (m && fits([...o.slice(0, 3), ...m, ...o.slice(5)])) return o; }
+    return q;
+  }
+  if (q[0] === 'upright') {      // (the drawer's height decides whether packs stand or lie: the highest one that they fit under)
+    if (find(q[6], 'way') !== 'auto' || !dr || dr.fixed || !(dr.room < 1e3) || q[7]) return q;
+    for (const u of new Set([Math.ceil(dr.room / Bins.UNIT - 1e-6), Math.floor(dr.room / Bins.UNIT + 1e-6), Math.floor((dr.room - 4) / Bins.UNIT + 1e-6)])) { const o = q.slice(); o[7] = u; const m = u > 0 && least(o, dr, style); if (m && goesOn(m, dr) && !look([...o.slice(0, 3), ...m, ...o.slice(5)], dr, style).wrong.length) return o; }
     return q;
   }
   const way = q[0] === 'rounds' && find(q[6], 'way'); if (way !== 'auto' && way !== 'lie') return q; const c = standing(q, dr, style); if (!c || !c.squares || c.ask === 'high') return q; let o = q;

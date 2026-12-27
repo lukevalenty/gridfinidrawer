@@ -197,13 +197,22 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Not printed yet*: the 0.35 of play, the cups.
 
 ### upright: cards, packs, bags, notes
-*Ideal*: flick through them like records, take one pack, it falls back into its place.
-- Leaning back 10 to 15 degrees, **inside its own squares**: the last one sticks out over the next bin by height x sin(angle)*.
-- Slot play: thickness + 1 to 2 for boxes, + 20 % for soft packs. Bank cards with 16 of side play lie crooked*: width + 2.
-- Front lower than the back (half), round thumb cut 20 to 24.
-- 64 mm cards need 45 of pocket when they are carried.
-- Button cells: a slot of 1.2 over their thickness, standing, with the number in front.
-- Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
+*Ideal*: lying in a low drawer, one look says which is which; in a high one like books on a shelf. From 2026-12-26; nothing printed yet.
+- **Lying first.** Standing packs need drawers of 12 to 17 units, which few people have, so a drawer of unknown height gets the low bin (4 to 6 units). Bank cards stand in 8. Standing is the choice for tall drawers: a third of the ground.
+- **A seat for each, not one long trough.** Loose cards left leaning in a half empty box bend; packed tight they do not come out (https://thecardiacs.com/blogs/card-care-protection/how-to-store-trading-cards-best-practices-to-protect-your-collection). Card catalogs had a block with a sloped face (https://patents.google.com/patent/US717490A/en).
+- **Floor at a right angle to the rest.** On a flat floor a leaning pack stands on one edge and its foot slides: it could move 2.8 to 6.3 in the old bins, 0.6 with the slope (C). Costs thickness x sin(angle) of height. Lean 10, less if the row gets too long; the last one stays inside its squares: height x sin(angle).
+- **A narrow rest beside each pack, over its middle.** Walls hold 30 % of the height, a pack balances at 50 %. In rows one behind the other a full pack of bank cards fell to 39 degrees when the drawer shut at 0.3 m/s (simulation, C). A rounded tongue 14 to 30 wide up to 55 % of the height keeps every pack, down to a single card.
+- **Too wide for a hand (over 78): by turns left and right.** 21 or more of each pack stand free, so finger and thumb get 20 there instead of 12 to 14 between the rows, on the same squares (C). The ideas: tab cards, wallets with stepped pockets.
+- **Standing packs show their edges to the front, like books, and lean to the right.** All names are then on the front of the bin, each right before its pack. With packs in rows one behind the other every other place loses: from a standing eye (750 away, 50 degrees down) a name before a pack or on top of its rest lies behind the pack in front, and names in a column at the right are gone when the bin stands 50 to 100 to the right. And a stop of the drawer pushes the packs along their width, where they cannot fall over: the rest carries only their lean.
+- **Three ways in, by the free height**: standing; on the other side; lying in piles over a channel that lets a finger under the lowest. Between two piles 20 of room, before the first and behind the last 7 are enough, because the finger reaches out over the low wall. The name stands beside the channel. The walls at the ends dip in the middle and leave 17 for a finger. One layer: every pack is seen; two on each other only when they are the same; the upper one is held by 6 or more. Lean 10, 5 or 0 before turning them round or laying them down. A single layer ends at 18.4. A magic shop even says that closed decks should lie (https://vanishingincmagic.com/playing-cards/articles/best-ways-of-storing-playing-cards, summary).
+- **Little room: lean less before giving up a place.** Upright packs with 1 of play stand well while the bin is full.
+- **Not offered, but still opened:** sticky notes (one kind of pad: a plain box does it), seed packets (two sorts on 35 squares lying, 17 units standing: a plain box with a card between the sorts is as good) and microSD (a tiny block for five cards).
+- Sizes: US business cards 88.9 x 50.8; deck box 66 x 91 x 17 to 20, bridge 60 wide; sleeve 66 x 91; 100 double sleeved cards 68 thick, 60 single sleeved 34; tea envelopes 60 to 73 wide, 60 to 84 high, 5 thick; US seed packets 83 x 114; bank cards 86 x 54; sticky notes 76 x 76.
+- Tea: buyers complain that wide envelopes do not fit and that no finger gets in (https://www.bestbuy.com/site/reviews/clutch-6-drawer-tea-bag-holder/5173500?rating=3). Soft bags belong in this kind, four of a sort in one place. Only in their envelopes: a print is no food container.
+- Side play 2, sides wider to the top, so that narrow things slide to the middle.
+- **Memory cards** are slots, not seats: 0.8 more than the card's thickness (too tight is the usual complaint, S16). microSD: only 6.6 deep, or no fingertip gets at its sides (C). Turned round means full. Nobody measures them: ready sets.
+- **Coin batteries** stand in slots like memory cards, one size to a bin, its number in front. The walls end under the middle of the battery (8 of 20): a fingertip gets under its round side and lifts it out. LR44 (11.6 across) is taken by its sides, at its middle: one column, low ground of 14 on both sides.
+- Not for: valuable cards for years, seeds for more than a season (dry and closed), hundreds of loose cards.
 
 ### rolls
 *Ideal*: every roll shows its color as a stripe; two fingers around it and it is in the hand, also when it is nearly used up. Bigger ones lie on a hub, so that they fit usual drawers.

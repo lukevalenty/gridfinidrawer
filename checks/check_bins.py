@@ -80,7 +80,8 @@ for k, c in enumerate(mine):
         t = build('translate([0,0,bn_floor]) bn_things(bn_bin_plan("%s",bn_answers("%s",%s,"%s",%s),%d,%d,%d));' % (c['kind'], c['kind'], q(c['P']), c['style'], str(c['lip']).lower(), c['w'], c['d'], c['u']))
         if c['kind'] == 'sizes' and c['plan'][1] and c['plan'][1][0][0] in ('pegs', 'nuts'): t = build(sockets(c))
         kn = c['plan'][4][0] if c['kind'] == 'knives' else [0] * 10; lx, ly = [np.tan(np.radians(kn[7])) * f(np.radians(kn[9])) for f in (np.cos, np.sin)]      # knives come out the way they lean, and that way is turned with them
-        back = dict(c['P']).get('lean', 10) if c['kind'] == 'upright' else 0
+        back = (c['plan'][8] if len(c['plan']) > 8 else dict(c['P']).get('lean', 10)) if c['kind'] == 'upright' else 0
+        if c['kind'] == 'upright' and any(p[0] == 'tilt' for p in c['plan'][4]): lx, back = float(np.tan(np.radians(back))), 0      # packs side by side lean to the right
         if not t.is_empty():
             for up in (0, 1.5) if c['kind'] == 'scissors' else (0, 1.5, 6, 12): v = (t.translate((up * lx, up * (ly + np.tan(np.radians(back))), up)) ^ b).volume(); say(v < .5, 'things touch by %.1f mm3 at %s: %s' % (v, up, name))
         e = c['edge']; g = build('bn_fixed("%s",%s,%d,%d,%s,%s,[.3,.3,.3,.3],"%s");' % (c['kind'], q(c['P']), c['w'], c['d'], c['u'] * 7 - 5.8 if c['u'] else 120, q(e), 'raised' if c['style'] == 'click' else c['style'])); say(not g.is_empty() and g.status() == M.Error.NoError, 'fixed ' + name)
