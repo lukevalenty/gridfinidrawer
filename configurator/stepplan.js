@@ -77,7 +77,7 @@ async function make(raw, say, stopped) {
   let n = 0; const all = todo.size, by = new Map(); for (const [k, x] of todo) (by.get(x.c) || by.set(x.c, []).get(x.c)).push({ k, ...x });
   for (const [c, l] of by) for (let a = 0; a < l.length; a += 12) {
     const some = l.slice(a, a + 12), m = await G.makeParts(some.map(x => entry(c, x.e)), {}, i => say(n + i, all), stopped, c.st); if (m.hardware.length) hardware.set(c.base, m.hardware);
-    for (let i = 0; i < some.length; i++) { const x = m.meshes[i], e = some[i].e; bits.set(some[i].k, { w: x.size[0], d: x.size[1], tri: K.weight(x), form: [x, ...x.subs].flatMap(K.form).map(v => +v.toPrecision(7)), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes }) }); K.stow(some[i].k, x); await sleep(0); if (stopped()) throw new Error('cancelled'); }
+    for (let i = 0; i < some.length; i++) { const x = m.meshes[i], e = some[i].e; bits.set(some[i].k, { w: x.size[0], d: x.size[1], tri: K.weight(x), form: [x, ...x.subs].flatMap(K.form).map(v => +v.toPrecision(7)), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes, bin: /^bin(?!_labels)/.test(e.part) }) }); K.stow(some[i].k, x); await sleep(0); if (stopped()) throw new Error('cancelled'); }
     n += some.length;
   }
 }

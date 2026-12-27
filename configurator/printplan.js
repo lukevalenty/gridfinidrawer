@@ -107,7 +107,7 @@ async function work() {
     try {
       const m = await G.makeParts(plan, {}, (i, e) => wait(`Making the parts to see how long they take: ${i + 1} of ${plan.length}, ${e.name}`, i / plan.length), () => mine.stop);
       const feats = [];
-      for (let i = 0; i < plan.length; i++) { wait('Working out the print times…', 1); feats.push(TimeModel.features(m.meshes[i], { settings: plan[i].settings, subs: m.meshes[i].subs, lanes: plan[i].lanes })); await new Promise(r => setTimeout(r, 0)); }
+      for (let i = 0; i < plan.length; i++) { wait('Working out the print times…', 1); feats.push(TimeModel.features(m.meshes[i], { settings: plan[i].settings, subs: m.meshes[i].subs, lanes: plan[i].lanes, bin: /^bin(?!_labels)/.test(plan[i].part) })); await new Promise(r => setTimeout(r, 0)); }
       if (!mine.stop) made = { key, ...m, feats };
     } catch (e) {
       if (e.message !== 'cancelled') { console.error(e); making = null; if (shape(partsOf()) === key) { wait('These parts cannot be made here with these settings.'); return; } }
@@ -460,7 +460,7 @@ async function planJob() {
         bad = name; const parts = [], text = i => `Making the parts to see how long they take. ${name}: part ${i} of ${E.plan.length}${!src.extra && cabs > 1 ? ` (${k} of ${cabs} different cabinets)` : ''}`;
         const m = await G.makeParts(E.plan, E.over, i => { const s = (before + i) / total; view ? tell('making', text(i + 1), s) : wait(text(i + 1), s, true); tell('making', text(i + 1), s); }, stopped, E.st);
         for (let i = 0; i < E.plan.length; i++) {
-          const x = m.meshes[i], e = E.plan[i]; parts.push({ w: x.size[0], d: x.size[1], tri: weight(x), form: [x, ...x.subs].flatMap(form), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes }) });
+          const x = m.meshes[i], e = E.plan[i]; parts.push({ w: x.size[0], d: x.size[1], tri: weight(x), form: [x, ...x.subs].flatMap(form), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes, bin: /^bin(?!_labels)/.test(e.part) }) });
           stow(E.key + partId(e), x); await new Promise(r => setTimeout(r, 0)); if (mine.stop) throw new Error('cancelled');
         }
         kinds.set(E.key, { parts, hardware: m.hardware }); if (kinds.size > 60) kinds.delete(kinds.keys().next().value); before += E.plan.length;
