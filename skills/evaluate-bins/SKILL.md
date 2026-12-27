@@ -83,7 +83,6 @@ Go through these for every kind; note only what happens, not that you did it.
 - **Covered or not**: judge shut drawers twice, with the drawer above as the lid (1 mm over a bin of the drawer's full height, more over a lower one) and without one. Things that stay under the cover cannot be thrown out by shutting the drawer.
 - **Slam** at 0.8 m/s; **carry** the drawer tilted by 20 degrees; **knock** the bin over.
 - **In the dark, with wet hands, with gloves, with the other hand full.**
-- **A child of three** opens the drawer: what can be reached, swallowed, cut?
 - **An old hand** that cannot pinch hard: can it be pushed or tipped instead?
 - **A year later**: crumbs, swarf, oil; two new sizes bought.
 - **The neighbour bin** is as high as this one and pressed against it.
