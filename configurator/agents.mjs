@@ -51,7 +51,7 @@ const usual = 'name printer width depth drawers use weight handle sliders lock c
 
 const guide = `# GridfiniDrawer: a guide for AI assistants
 
-GridfiniDrawer is a free page that designs 3D-printed cabinets with drawers for Gridfinity bins: ${PAGE}
+GridfiniDrawer is a free page that designs fully customizable 3D-printed storage for people's things: cabinets, drawers and bins, compatible with Gridfinity: ${PAGE}
 
 You design a cabinet by writing its settings into a link. Your user opens it, sees the cabinet in 3D, can change everything and gets the file for the printer. No account, nothing to install.
 
@@ -82,6 +82,7 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 
 - **height**: ${Z.drawers.ordinary.heights}. A drawer of 6 takes Gridfinity bins up to 6 units high (6 x 7 = 42 mm). For something of N mm, write \`Nmm\`: \`38mm\` gives the next height that has room for it.
 - **thin**: lanes for one layer of ${KIND.map(laneHigh).join(', ')}. Needs a width of ${Drawers.NEEDS.width} to ${Drawers.NEEDS.most} and a depth of ${Drawers.NEEDS.depth} or more, and an ordinary drawer below. Thin drawers stay above all others.
+- **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with \`no+sliders\`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one \`no+sliders\`): good for beads and tiny screws. Not test-printed yet.
 - **slim**: 24 mm high, with lanes for ${Drawers.SLIMS.map(lane).join(', ')}.
 - The lanes are for pencils unless the label or an option says something else: \`thin:Pens\`, \`slim:Sketching:thin+markers\`. They run from front to back. New pencils are ${Bottoms.LANES.pencils.long} mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
 - **label**: printed on the front, up to 60 letters, best under 15.
@@ -97,7 +98,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - The words, each with the squares it takes / the lowest drawer for it: ${BINS.map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ')}.
 - How many: \`8 AA batteries\`. Which sizes: \`wrenches 8-19\`, \`hex keys 2 3 4\`, \`3/8 inch sockets 8-19\`. Anything else, in mm: \`6 round things 30x80mm\` (thick x high), \`4 flat things 66x91x20mm\` (wide x high x thick), \`pocket 60x40x12mm\` (wide x deep x high).
 - \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word.
-- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
+- They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out. Long things need a large printer: 6 deep.
 - \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
 - In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
 - Only bins, for a drawer your user has already: measure its inside.

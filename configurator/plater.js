@@ -6,6 +6,7 @@
 // A plain script: a global `Plater` in the page, and module.exports for the Node test harness.
 (function (root) {
 'use strict';
+const node = typeof module !== 'undefined' && module.exports;
 
 // ---------------------------------------------------------------- STL
 // centre: recentre by this [x, y, z0] instead of the mesh's own bbox (parts that must keep a shared origin)
@@ -392,7 +393,7 @@ function partsPlan(p, opts) {
   const groups = (ks, f) => { const m = new Map(); for (const k of ks) { const x = JSON.stringify(f(L[k], k)); if (m.has(x)) m.get(x).push(k); else m.set(x, [k]); } return [...m.values()]; };
   const ALL = L.map((_, k) => k), kind = t => ALL.filter(k => L[k].type === t), bins = kind('bins'), slim = kind('slim'), low = kind('thin');
   // names as on the parts: a size (depth x height) on drawer parts only in cabinets with several drawer heights; sliders from 5 units up are one part
-  const gd = p.grid_depth | 0, sizes = new Set([...bins.map(k => L[k].u), ...slim.map(() => 'slim')]), tag = d => sizes.size <= 1 ? '' : d.type === 'slim' ? ' slim' : ` ${gd}x${d.u}`;
+  const gd = p.grid_depth | 0, sizes = new Set([...bins.map(k => L[k].u), ...slim.map(k => L[k].low ? 'low' + L[k].low : 'slim')]), tag = d => sizes.size <= 1 ? '' : d.low ? ` ${gd}x${d.low}` : d.type === 'slim' ? ' slim' : ` ${gd}x${d.u}`;
   const which = (g, all) => all.length > 1 ? ` (drawer ${g.map(k => k + 1).join(', ')})` : '';
   // (first: the drawer whose mesh is made; the same shape in other colors needs only one)
   const colors = g => (opts && opts.paint ? Paint.sameFronts(opts.paint, g, opts.bed) : [g]).map(x => Object.assign(x, { first: g[0] }));
@@ -416,21 +417,22 @@ function partsPlan(p, opts) {
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + (two && stands(L[g[0]]) ? which(g, F).replace('(', '(for DRAWER BODY, ') : which(g, F)), { piece: Paint.front(g[0]), drawers: g });
   }
   // slim drawers: floor and back in one piece; the front hangs on what is over it
-  if (slim.length) {
-    const G = groups(slim, d => d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
+  // (low ones with sliders are made the same way, each height for itself; the bottom of the lowest and the highest one has other keys for the front)
+  for (const slim of groups(kind('slim'), d => d.v)) {
+    const G = groups(slim, (d, k) => d.low ? [k === 0, Drawers.highFront(p, L, k)] : d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
     for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + t + which(g, G));
     own('drawer_side_left', slim, 'LEFT DRAWER' + t); own('drawer_side_right', slim, 'RIGHT DRAWER' + t);
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });
   }
   // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns, or are the same on all (drawers.js: col)
-  for (const h of groups(low, d => d.bottom)) {
+  for (const h of groups(low, d => [d.low, d.bottom])) {
     // named by what one can see: where the pull stands, and without sliders if there are both kinds; only drawers that then still have the same name also get their numbers
     const F = groups(h, (d, k) => [d.slides, d.col, d.rise]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => L[k].col)).size > 1;
     const said = g => [many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
     const name = g => { const s = said(g), twin = F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
-    for (const g of F) own('drawer_floor', g, Drawers.THIN[L[h[0]].lane].part + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
+    for (const g of F) own('drawer_floor', g, (L[h[0]].low ? L[h[0]].low + ' UNIT DRAWER' : Drawers.THIN[L[h[0]].lane].part) + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
   }
-  out.push(...binsPlan(p, bins.filter(k => L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
+  out.push(...binsPlan(p, ALL.filter(k => (L[k].type === 'bins' || L[k].low) && L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
   // sliders: one entry for each real part
   const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
   for (const g of groups(run, size)) { const z = size(L[g[0]]), t = z === 'thin' ? (run.length > g.length ? ' (thin drawers)' : '') : z === 'slim' ? ' slim' : ` ${gd}x${z}`; own('slider_left', g, 'LEFT SLIDER' + t); own('slider_right', g, 'RIGHT SLIDER' + t); }
@@ -475,7 +477,7 @@ function partsPlan(p, opts) {
     (t.subs = t.subs || []).push({ part: top ? 'lock_top_marks' : 'lock_bar_marks', name: 'Lock marks' });
   }
   // the slider levers, for everyday use: a body of their own, so they can have another color than the names
-  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part) || (e.part === 'drawer_body' && p.simple_stop)) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
+  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part) || (e.part === 'drawer_body' && p.simple_stop && p.simple_release !== 'squeeze')) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
   if (p.joint_marks === 'color' && p.assembly_marks)
     // the names on the parts, in the next free filament; the TPU feet stay last
     for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))
@@ -492,10 +494,90 @@ function partsPlan(p, opts) {
   return out;
 }
 
+// ---------------------------------------------------------------- which parts share a plate
+// A filament change takes a minute or two and holds up the whole plate. A part with a second color only near its top needs one change by itself, but one on every layer beside a part
+// that goes on in the first color. So the layers of the parts decide (timemodel.js), not only the room. The plates stay as they were packed unless others take less time.
+const PLATE = 6, WORTH = 10;      // minutes: what one more plate costs a person (as in planner.js: CHANGE and W.plate), and what other plates must save
+const changes = n => `${n} filament change${n === 1 ? '' : 's'}`, hours = m => m < 57 ? `about ${Math.max(5, Math.round(m / 5) * 5)} minutes` : (h => `about ${h} hour${h === 1 ? '' : 's'}`)(Math.round(m / 30) / 2);
+// plates: [[{ ref, x, y, rot }]]; o: { T: TimeModel, bed: the printer's key (fit.js), shape, size(ref), body(ref), subs(ref), type(filament), family(filament), part(ref): its name in the model, light(ref), full(ref): what timemodel.js knows of the part }
+// Returns { plates: [{ items, why }] } in the order they had, or null: they are best as they are.
+function share(plates, o) {
+  const T = o.T, B = o.shape, norm = l => l.filter(e => e[1] > 0).sort((a, b) => a[0] - b[0]), key = l => l.map(e => e.join('x')).join('+');      // what lies on a plate: [[ref, how many]]
+  const add = (a, b, k = 1) => { const m = new Map(a); for (const [r, q] of b) m.set(r, (m.get(r) || 0) + k * q); return norm([...m]); }, list = pl => add([], pl.map(s => [s.ref, 1]));
+  const fam = r => { const l = [o.body(r), ...o.subs(r)].map(o.family); return l.includes('TPU') ? '' : l[0]; }, free = l => l.every(([r]) => fam(r));      // '': rubber. Such a plate stays as it is
+  const fils = l => new Set(l.flatMap(([r]) => [o.body(r), ...o.subs(r)])), start = plates.map(list), sets = start.map(fils), usual = f => sets.some(s => [...f].every(x => s.has(x)));      // no plate asks for filaments together that none asked for before: somebody may change spools by hand
+  const area = r => o.size(r)[0] * o.size(r)[1], count = l => l.reduce((a, e) => a + e[1], 0), items = l => l.flatMap(([ref, q]) => Array.from({ length: q }, () => ({ w: o.size(ref)[0], d: o.size(ref)[1], ref })));
+  const known = new Map(), parts = new Map(), costs = new Map(), spots = new Map(plates.map((pl, i) => [key(start[i]), pl]));
+  const c = r => { if (!parts.has(r)) parts.set(r, known.has(r) ? T.part(known.get(r), o.bed, { body: o.type(o.body(r)), subs: o.subs(r).map(o.type) }) : o.light(r)); return parts.get(r); };
+  const entries = l => l.map(([r, q]) => ({ c: c(r), q, body: o.body(r), subs: o.subs(r) })), time = l => { const k = key(l); if (!costs.has(k)) costs.set(k, l.length ? T.plate(o.bed, entries(l)) : { min: 0, changes: 0 }); return costs.get(k); };
+  const box = s => { const [w, d] = o.size(s.ref), r = s.rot === 90; return { x: s.x, y: s.y, w: r ? d : w, d: r ? w : d }; }, roomy = pl => pl.length < 2 || !!towerSpot(pl.map(box), B);
+  const fit = l => {
+    const k = key(l); if (spots.has(k)) return spots.get(k);
+    const several = fils(l).size > 1, its = items(l), one = l.every(([r]) => fam(r) && fam(r) === fam(l[0][0])); let out = null;
+    if (one && usual(fils(l)) && l.reduce((a, [r, q]) => a + q * area(r), 0) < B.w * B.d * (its.length > 1 ? 0.97 : 1.1))
+      for (const w of several ? [{ tries: 1 }, { tries: 8, reserve: true }, { tries: 8 }] : [{ tries: 8 }]) { const r = packFor(its, B, w); if (r.oversize.length || r.plates.length !== 1 || r.plates[0].length !== its.length || (several && !roomy(r.plates[0]))) continue; out = r.plates[0]; break; }
+    spots.set(k, out); return out;
+  };
+  const sum = P => P.reduce((a, l) => a + time(l).min + PLATE, 0);
+  // everything of plate i spread over the others, the biggest part first, each where it takes least; null: no room, or it takes longer
+  const spread = (P, i) => {
+    const Q = P.filter((_, j) => j !== i), full = l => l.reduce((s, [r, q]) => s + q * area(r), 0), least = Math.min(...P[i].map(([r]) => area(r))), left = new Map(Q.map(l => [l, free(l) ? B.w * B.d - full(l) : 0]));
+    if (full(P[i]) > [...left.values()].reduce((a, v) => a + (v > least ? v : 0), 0)) return null;
+    const top = time(P[i]).min + PLATE; let more = 0;
+    for (const [r, q] of P[i].slice().sort((a, b) => area(b[0]) - area(a[0]))) for (let n = 0; n < q; n++) {
+      const to = Q.map((l, j) => ({ j, l, u: add(l, [[r, 1]]) })).filter(x => free(x.l)).map(x => ({ ...x, more: time(x.u).min - time(x.l).min })).sort((a, b) => a.more - b.more || a.j - b.j).find(x => more + x.more < top && fit(x.u)); if (!to) return null;
+      more += to.more; Q[to.j] = to.u;
+    }
+    return Q;
+  };
+  const better = P => {
+    for (let n = 0; n < 60; n++) {
+      const now = sum(P); let best = null; const look = Q => { if (!Q) return; const gain = now - sum(Q); if (gain >= (Q.length > P.length ? WORTH : 1) && (!best || gain > best.gain + 1e-6)) best = { gain, Q }; };
+      P.forEach((l, i) => {
+        if (!free(l)) return; const others = P.filter((_, j) => j !== i), s = T.apart(o.bed, entries(l));
+        if (s) for (const [x, y] of [[s.a, s.b], [s.b, s.a]].map(p => p.map(q => q.map(k => l[k])))) { look([...others, x, y]); others.forEach((m, j) => { const u = add(m, y); if (free(m) && time(u).min - time(m).min < time(y).min + PLATE && fit(u)) look([...others.map((v, k) => k === j ? u : v), x]); }); }
+        look(spread(P, i));
+      });
+      if (!best) break; P = best.Q;
+    }
+    return P;
+  };
+  // another start: the parts of one filament and those of several packed for themselves, color by color
+  const sorted = () => {
+    const out = start.filter(l => !free(l)), left = start.filter(free).reduce((a, l) => add(a, l), []);
+    for (const b of new Set(left.map(([r]) => o.body(r)))) for (const two of [true, false]) {
+      const its = items(left.filter(([r]) => o.body(r) === b && o.subs(r).some(x => x !== b) === two)); if (!its.length) continue;
+      for (const pl of packFor(its, B, { tries: 60 }).plates) { const l = list(pl); if (!spots.get(key(l))) { if (two && !roomy(pl)) return null; spots.set(key(l), pl); } out.push(l); }
+    }
+    return count(out.flat()) === count(start.flat()) ? out : null;
+  };
+  // First only the changes count, which takes a few ms. Before anything moves, the parts it is about are looked at in full: a plate with little on it takes longer, to cool
+  let end = start;
+  for (let round = 0; round < 5; round++) {
+    end = better(start); if (end !== start) { const s = sorted(), q = s && better(s); if (q && sum(q) < sum(end) - 1) end = q; }
+    const had = new Set(start.map(key)), has = new Set(end.map(key)), about = new Set([...start.filter(l => !has.has(key(l))), ...end.filter(l => !had.has(key(l)))].flatMap(l => l.map(e => e[0])).filter(r => !known.has(r)));
+    if (!about.size) break; for (const r of about) { known.set(r, o.full(r)); parts.delete(r); } costs.clear();
+  }
+  if (sum(start) - sum(end) < WORTH) return null;
+  // a plate comes where most of its parts were
+  const from = l => { let b = 0, n = -1; start.forEach((s, i) => { const m = new Map(s), k = l.reduce((a, [r, q]) => a + Math.min(q, m.get(r) || 0) * area(r), 0); if (k > n) { n = k; b = i; } }); return b; };
+  const why = (l, was) => {
+    if (start.some(s => key(s) === key(l))) return '';
+    const n = count(l), thing = (l.every(([r]) => /^bin/.test(o.part(r))) ? 'bin' : 'part') + (n > 1 ? 's' : ''), t = time(l), w = time(was), m = new Map(was), rest = add(was, l, -1);
+    if (!t.changes) return '';
+    if (rest.length && l.every(([r, q]) => (m.get(r) || 0) >= q) && t.changes < w.changes) { const less = w.min - t.min - time(rest).min; if (less >= WORTH) return `${n > 1 ? `These ${n} ${thing} get a plate of their own` : `This ${thing} gets a plate of its own`}: ${changes(t.changes)} instead of ${w.changes}, ${hours(less)} less.`; }
+    // whole parts of several plates, now together
+    const mine = new Map(l), before = start.map(s => norm(s.map(([r, q]) => [r, Math.min(q, mine.get(r) || 0)]))).filter(s => s.length), less = before.reduce((a, s) => a + time(s).min, 0) - t.min;
+    return before.length > 1 && count(before.flat()) === n && less >= WORTH ? `These ${n} ${thing} share a plate: ${changes(t.changes)} in all, ${hours(less)} less than on ${before.length} plates.` : '';
+  };
+  return { plates: end.map(l => ({ l, at: from(l) })).sort((a, b) => a.at - b.at || time(b.l).changes - time(a.l).changes).map(({ l, at }) => ({ items: fit(l), why: why(l, start[at]) })) };
+}
+
 // plan: partsPlan() output; meshes: parseSTL() of each render, same order; bed: {w, d, name}; extra: {hardware: [text],
 // profile: the printer's artifact/profiles JSON, paint: the chosen filaments (paint.js), bed: the printer's key (fit.js),
 // order: product codes that must come first, in this order (several files that share spools)}. One filament per product code.
-// Packs the parts onto plates, one main filament per plate, then TPU parts onto plates of their own. Returns {spec (for
+// Packs the parts onto plates, one main filament per plate, then TPU parts onto plates of their own; where fewer filament changes
+// save time, other plates (share; needs extra.bed), and then plates[i].why says so in words. Returns {spec (for
 // build3MF), plates (summary), oversize (part names), notes}.
 function layout(plan, meshes, bed, extra) {
   extra = extra || {};
@@ -511,13 +593,14 @@ function layout(plan, meshes, bed, extra) {
   const ext = plan.map((e, i) => fil(e.part, e.piece, i)), subExt = plan.map((e, i) => (e.subs || []).map((sb, k) => fil(sb.part, e.piece, i, k)));
   const box = s => { const m = meshes[s.ref].size, r = s.rot === 90; return { x: s.x, y: s.y, w: m[r ? 1 : 0], d: m[r ? 0 : 1] }; };
   const plates = [], instances = [], towers = [], noTower = [], twoColors = [], over = [];
-  const put = (pl, f) => {
+  const put = (pl, f, why) => {
     const i = plates.length, multi = pl.some(s => ext[s.ref] !== f || subExt[s.ref].some(x => x !== f)), t = towerSpot(pl.map(box), bed) || (multi && towerInside(pl.map(s => ({ ...s, mesh: meshes[s.ref] })), bed));
     const used = new Set([f]);
-    plates.push({ fil: f, parts: {} }); towers.push(t || [15, 15]);
+    plates.push({ fil: f, parts: {}, ...(why ? { why } : {}) }); towers.push(t || [15, 15]);
     if (multi && !t) noTower.push(i);
     twoColors.push(multi);
     for (const s of pl) {
+      used.add(ext[s.ref]);
       instances.push({ obj: s.ref, plate: i, x: s.x, y: s.y, rot: s.rot });
       const nm = plan[s.ref].name;
       plates[i].parts[nm] = (plates[i].parts[nm] || 0) + 1;
@@ -525,6 +608,7 @@ function layout(plan, meshes, bed, extra) {
     }
     plates[i].material = [...used].map(x => fils[x - 1].label).join(' + ');
   };
+  const down = [];      // [a plate, its main filament]
   // the plates of an order with fewer of them than the plain one gives, put down at once ([]: nothing left), or the items as they were
   const repack = (items, f) => {
     const isMulti = s => subExt[s.ref].some(x => x !== f), cramped = pl => pl.length > 1 && pl.some(isMulti) && !towerSpot(pl.map(box), bed);
@@ -538,7 +622,7 @@ function layout(plan, meshes, bed, extra) {
     const alt = [false, true].map(reserve => packFor(items, bed, { tries: TRIES, reserve }))
       .filter(r => r.plates.flat().length === items.length && !r.oversize.length && !r.plates.some(cramped)).sort((a, b) => a.plates.length - b.plates.length)[0];
     if (!alt || alt.plates.length >= plain) return items;
-    alt.plates.forEach(pl => put(pl, f));
+    alt.plates.forEach(pl => down.push([pl, f]));
     return [];
   };
   if (job) job.plates.forEach(p => put(p.items, ext[p.items[0].ref]));
@@ -552,12 +636,19 @@ function layout(plan, meshes, bed, extra) {
     while (items.length) {
       const r = packFor(items, bed), isMulti = s => subExt[s.ref].some(x => x !== f);
       const bad = r.plates.find(pl => pl.length > 1 && pl.some(isMulti) && !towerSpot(pl.map(box), bed));
-      if (!bad) { r.plates.forEach(pl => put(pl, f)); over.push(...r.oversize); break; }
+      if (!bad) { r.plates.forEach(pl => down.push([pl, f])); over.push(...r.oversize); break; }
       const ref = bad.find(isMulti).ref, one = packFor([items.find(it => it.ref === ref)], bed);
-      one.plates.forEach(pl => put(pl, f)); over.push(...one.oversize);
+      one.plates.forEach(pl => down.push([pl, f])); over.push(...one.oversize);
       items.splice(items.findIndex(it => it.ref === ref), 1);
     }
   });
+  // packed for room so far; now for the filament changes too
+  const T = !job && extra.bed && down.length ? node ? require('./timemodel.js') : root.TimeModel : null;
+  const shared = T && share(down.map(d => d[0]), { T, bed: extra.bed, shape: bed, size: r => meshes[r].size, body: r => ext[r], subs: r => subExt[r], type: f => fils[f - 1].type, family: f => fils[f - 1].family, part: r => plan[r].part,
+    light: r => T.colors(meshes[r], { subs: meshes[r].subs }), full: r => T.features(meshes[r], { settings: plan[r].settings, subs: meshes[r].subs, lanes: plan[r].lanes }) });
+  // the main filament: the one most of the plate is printed in
+  const main = pl => { const a = new Map(); for (const { ref } of pl) a.set(ext[ref], (a.get(ext[ref]) || 0) + meshes[ref].size[0] * meshes[ref].size[1]); return [...a].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0]; };
+  if (shared) shared.plates.forEach(p => put(p.items, main(p.items), p.why)); else down.forEach(d => put(...d));
   plates.forEach((p, i) => { p.name = job ? job.plates[i].name : `${i + 1} · ${p.material}${fils[p.fil - 1].family === 'TPU' ? ' feet' : ''}`; });
   const oversize = over.map(i => plan[i].name);
   const subNo = (part, sub, at) => { const i = at === undefined ? plan.findIndex(e => e.part === part) : at; return subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)]; };
@@ -573,7 +664,7 @@ function layout(plan, meshes, bed, extra) {
     'GridfiniDrawer: every part, plated, from the configurator.',
     `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.`,
     '',
-    ...plates.map((p, i) => `Plate ${i + 1} (filament ${p.fil}, ${p.material}): ${list(p.parts)}`),
+    ...plates.map((p, i) => `Plate ${i + 1} (filament ${p.fil}, ${p.material}): ${list(p.parts)}${p.why ? `. ${p.why}` : ''}`),
     '',
     'Filaments (Bambu Lab, with product code):',
     ...fils.map((f, i) => `${i + 1}: ${f.label} (${f.code})`),
@@ -601,7 +692,7 @@ function layout(plan, meshes, bed, extra) {
   return { spec, plates, oversize, notes, tip, filaments: fils };
 }
 
-const api = { parseSTL, pack, packFor, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, layout, projectSettings, towerSpot, towerInside };
+const api = { parseSTL, pack, packFor, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, layout, projectSettings, towerSpot, towerInside, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

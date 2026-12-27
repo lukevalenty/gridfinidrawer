@@ -123,7 +123,7 @@ module ol_ridges() let (y0 = -ol_ft + ol_skin - 0.1, y1 = drawer_len - ol_bw + 0
 module ol_front() let (zb = ol_zb(), zt = ol_zt(), c = 1.0, x0 = cab_x0 + front_side_gap, w = face_w - 2 * front_side_gap) difference() {
     hull() { translate([x0 + c, -ol_ft, zb + c]) cube([w - 2 * c, 1, zt - zb - 2 * c]); translate([x0, -ol_ft + c, zb + 0.6]) cube([w, ol_ft - c - 0.05, zt - zb - 1.2]); translate([x0 + 0.6, -ol_ft + c, zb]) cube([w - 1.2, ol_ft - c - 0.05, zt - zb]); }
     // room for the pencils' ends
-    translate([ol_x0(), -ol_ft + ol_skin, ol_f]) cube([ol_W_(), 20, 99]);
+    translate([ol_x0(), -ol_ft + ol_skin, lw_() > 0 ? lo_top - 0.01 : ol_f]) cube([ol_W_(), 20, 99]);
 }
 // lower over the first few centimeters, where a drawer in one piece over it needs the room (lib/one_piece.scad)
 module ol_dip() op_lr() op_dip(ol_h(cur_u()) - ol_drop(), cover_gap + 0.6);
@@ -135,7 +135,7 @@ module ol_drawer() translate([0, 0, 0]) {
                 if (mp_on()) difference() { ol_front(); mp_cut(); } else ol_front();
                 translate([ol_x0() - 0.1, -1, zb]) cube([ol_W_() + 0.2, drawer_len + 1, ol_f - zb]);
                 translate([ol_x0() - 0.1, drawer_len - ol_bw, zb]) cube([ol_W_() + 0.2, ol_bw, h - zb]);
-                if (one_layer_groove == "round") gr_grooves(); else ol_ridges();
+                if (lw_() > 0) lo_floor(); else if (one_layer_groove == "round") gr_grooves(); else ol_ridges();
                 if (mp_on()) { mp_pull(); if (label_holder) mp_label_boss(); } else ol_pull();
             }
             if (ol_simple_()) ol_peg();
@@ -152,7 +152,7 @@ module ol_drawer() translate([0, 0, 0]) {
     ky_keys();
     ol_frame() label_slot_add();
 }
-module ol_drawer_word() let (t = str(["PENCIL", "THIN MARKER", "MARKER", "PEN"][ol_kind(cur_u()) - 1], " DRAWER"))
+module ol_drawer_word() let (t = str(["PENCIL", "THIN MARKER", "MARKER", "PEN", "2 UNIT", "3 UNIT"][ol_kind(cur_u()) - 1], " DRAWER"))
     translate([gw / 2, drawer_len / 2, -ol_drop()]) rotate([0, 180, 0]) translate([0, 0, -0.4]) linear_extrude(1) text(t, size = min(7, (ol_W_() - 12) / len(t) / 0.95), font = wl_font, halign = "center", valign = "center", spacing = wl_track);
 
 // ---------------------------------------------------------------- the pull: a D with a hole for the fingertips, left, middle or right by turns. The label is on its front.

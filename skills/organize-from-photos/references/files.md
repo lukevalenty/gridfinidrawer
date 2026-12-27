@@ -6,6 +6,8 @@
 | `marks.txt` | you: what is seen where (photos of a table) |
 | `floor/A1.txt` ... | you: what the numbered things on a floor with markers are, one file for each part. See [floor.md](floor.md) |
 | `items.json` | you: what the things are |
+| `products.json` | you: what you found out about products, nothing private. Can be copied into the next folder. See [products.md](products.md) |
+| `models/` | the person, or you after asking: 3D models of things, only for measuring |
 | `plan.json` | the tool: every bin, drawer and cabinet. Keep it, it is what makes "later" work |
 | `my-storage.html`, `inventory.csv` | the tool: for the person |
 | `bins/` | the tool: files to print |
@@ -18,6 +20,8 @@
 | `name` | title of the page and the design | My storage |
 | `printer` | `"P1S"`, `"A1 mini"`, `"H2D"` ... or a bed size `"220x220"` | needed |
 | `space` | room for all of it, width x depth x height: `"800 x 300 x 600 mm"`, `"30 x 12 x 24 in"` | no limit, stacks up to half a metre |
+| `own_drawers` | drawers that are there already, see below | none |
+| `storage` | with `own_drawers`: `"own"` (only these) or `"both"` (new cabinets take the rest) | own |
 | `walls` | instead of `space`, for more than one place: `["2000 x 400 x 1800 mm", "900 x 300 x 2000 mm"]` | one place |
 | `marker` | how wide the black square of the paper markers really is, mm | 84 |
 | `units` | `"mm"` or `"in"` on the page | mm |
@@ -31,8 +35,24 @@
 | `labels` | `{ "3": "Screws" }` own names for drawers, by number | the group |
 | `fixed` | groups that get walls in the drawer instead of bins: `["Batteries"]` (experimental) | none |
 | `flat` | `false`: no drawers with a flat bottom | allowed (experimental) |
-| `rim` | `true`: bins with a stacking rim, to stack them outside a drawer | false |
 | `cabinet` | more settings for the cabinets, handed on as they are: `{ "lock": true, "handle": "fold-out" }`. The project's `configurator/llms-full.txt` lists them | the usual ones |
+
+## items.json: own_drawers
+
+A list. `[{ "name": "Desk, top drawer", "inside": "330 x 420 x 48 mm" }]`. How to measure and what to choose: [own-drawers.md](own-drawers.md).
+
+| Field | Meaning | If left out |
+|---|---|---|
+| `name` | how the person calls it. It is on the page and on the grid | needed |
+| `inside` | width x depth x free height, measured: `"412 x 471 x 62 mm"`, `"16 1/4 x 13 7/8 x 3 1/2 in"` | needed |
+| `at` | the room or piece of furniture: `"Kitchen"`. A thing with the same `"at"` goes only there | anywhere |
+| `for` | groups that belong here: `["Cutlery"]` | any |
+| `reach` | `"easy"`, `"low"` or `"high"` | not known |
+| `safe` | `true`: small children cannot get to it | false |
+| `hold` | `"grid"`, `"mat"` (non-slip mat) or `"none"` | grid |
+| `mat` | how thick the mat is, mm | 2 |
+| `spare` | where a wide space beside the squares goes: `"left back"` | right front |
+| `kg` | how much it carries | 10 |
 
 ## items.json: items
 
@@ -41,7 +61,7 @@ The name must be the same as in `marks.txt` (capitals do not matter).
 | Field | Meaning |
 |---|---|
 | `size` | `[length, width, height]` as it lies; mm, or text like `"2 1/2 in"`. `null` for what is not known |
-| `from` | `standard`, `published`, or `told` (the person measured it). Different for each number: `["photo", "standard", "standard"]`. Photo sizes need no entry |
+| `from` | `standard`, `published` (the maker), `shop`, or `told` (the person measured it). Different for each number: `["photo", "standard", "standard"]`. Photo sizes need no entry |
 | `source` | where the size is from: `"IEC LR6"`, a web address |
 | `plus_minus` | how far off it may be, mm |
 | `checked` | `true`: the size is right although the photo says something else |
@@ -52,7 +72,38 @@ The name must be the same as in `marks.txt` (capitals do not matter).
 | `unknown` | `true`: not identified |
 | `label` | short text for the bin |
 | `group`, `use`, `how`, `with`, `careful`, `grams`, `metal`, `grow`, `note` | see organizing.md. `use`: `often`, `sometimes`, `rarely` |
+| `beside`, `order` | the family it stands with (`"1/4 inch drive"`) and its place there, a number. Threads (M3, #8-32, 1/4-20) are read from the name |
+| `at` | the room or furniture it has to stay in (`"Kitchen"`), see `own_drawers` |
+| `nest` | things that lie in each other (spoons, bowls): how many mm each more adds |
 | `bin` | `"2x1x6"`: exactly this bin (squares x squares x height) |
+
+For things with a brand (all optional; older lists work as before):
+
+| Field | Meaning |
+|---|---|
+| `product` | the name of its entry in `products.json`. Everything there counts here too, unless this list says something else |
+| `sure` | `"exact"`, `"line"` (the series, not the version) or `"kind"` |
+| `read`, `guessed` | what was printed on it; what you concluded |
+| `store` | `"box"` (it stays in its own box) or `"contents"` (taken out, the box is not stored) |
+| `seen`, `there` | how many pieces the photo shows; how many the person says. A number, or `{ "Markers": 20 }` |
+| `private` | `true`: never searched for |
+
+## products.json
+
+`{ "Name": { ... } }`. The same fields may stand in `items.json` directly, for a thing that will not come again.
+
+| Field | Meaning |
+|---|---|
+| `maker`, `model`, `codes` | brand; model or part number; barcodes |
+| `size`, `from`, `source`, `round`, `grams`, `metal`, `what`, `careful` | as above, for the whole thing in its box |
+| `package` | size of the packaging it was sold in. Only noted |
+| `pieces` | number of pieces the maker names. `check` compares |
+| `contents` | list of `{ "name", "count", "size", "sizes", "from", "source" }`, and `round`, `grams`, `how`, `with`, `beside`, `order`, `group`, `label`, `grow`, `careful`, `metal`, `bin` where they differ from the set. `size` is one piece (the biggest), `sizes` the names of all: `["8 mm", "10 mm"]`; without `count` there is one of each |
+| `others` | what other pages say: `{ "size", "source", "why" }` |
+| `model_3d` | `{ "file": "models/x.stl", "source", "license" }`. Used after `model FOLDER` checked its scale |
+| `looked_up`, `not_found` | the date; `true` if the search gave nothing |
+
+In `plan.json` a piece of a set is called `"name of the set: name of the piece"`.
 
 ## The bins
 

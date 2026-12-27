@@ -29,3 +29,5 @@ node tests/order_test.js
 # several cabinets: what fits, and that no part is lost in a print plan
 node tests/together_test.js
 node tests/set_test.js
+# which parts share a plate: by their filament changes
+node tests/share_test.js

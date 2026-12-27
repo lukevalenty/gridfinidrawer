@@ -80,6 +80,7 @@ Go through these for every kind; note only what happens, not that you did it.
 - **The biggest maker's thing on a fat printer, the smallest on a thin one.** Change the answers (`--answers '{"d": 15}'`) or the case's things by the spread in the design skill's size table.
 - **One left. Three of ten left. The middle one missing.**
 - **The wrong one in the wrong place. Upside down. Back to front.** Does it go in, does it hurt, is it noticed?
+- **Covered or not**: judge shut drawers twice, with the drawer above as the lid (1 mm over a bin of the drawer's full height, more over a lower one) and without one. Things that stay under the cover cannot be thrown out by shutting the drawer.
 - **Slam** at 0.8 m/s; **carry** the drawer tilted by 20 degrees; **knock** the bin over.
 - **In the dark, with wet hands, with gloves, with the other hand full.**
 - **A child of three** opens the drawer: what can be reached, swallowed, cut?
@@ -87,7 +88,8 @@ Go through these for every kind; note only what happens, not that you did it.
 - **A year later**: crumbs, swarf, oil; two new sizes bought.
 - **The neighbour bin** is as high as this one and pressed against it.
 - **Drawer height**: the thing at its highest point and the drawer above. In how many of the usual drawers (2 to 8 units) does it fit?
-- **The answers at their limits**: smallest and biggest allowed, with label and without, loose and as part of the drawer's floor, with a stacking lip.
+- **The answers at their limits**: smallest and biggest allowed, with label and without, loose and as part of the drawer's floor.
+- **At a glance** (the owner's hard rule): a stacking rim, a tray above other bins, or different things lying over each other in one bin means "not ready"; only identical things may lie on each other.
 
 ## 5. Score
 

@@ -72,11 +72,17 @@ And one sentence that says what "wow" is for this bin: *press the end of any wre
 | Cleans | A finger in a cloth (16 wide) reaches the floor, or dirt falls through to a flat floor. Inside corners round by 3 or more | J |
 | Feels made | One idea, carried through: same radii, same rhythm, words in line | J |
 
+**One layer of bins in a drawer, always** (the owner's hard rule): no stacking rim, no tray above other bins, and inside a bin different things never lie over each other, so that everything is seen at a glance and reached with one hand, with nothing moved first.
+
+**The drawer above is the lid.** In cabinets with covered drawers (`covered_drawers`) the flat bottom of the next drawer, or the cabinet's top, closes a shut drawer 1 mm (`cover_gap`) above a bin of the drawer's full height: units x 7 + 4.4 mm (the cabinet keeps that room for people's own Gridfinity bins). So a bin that reaches up there needs no lid of its own: nothing mixes, jumps out or falls out while the drawer is shut, also when the cabinet is carried or tipped. That holds only for bins as high as the drawer: over a 19 mm bowl in a drawer of 4 units (32.4 mm) 14 mm stay open. Loose small things (beads, screws, washers) therefore get the choice "up to the cover": the same shallow, easy bowl, only lifted, hollow below. It does not help while the drawer is open or in cabinets without covered drawers, so say which case a claim is about.
+
 Two that are always forgotten: **the half empty bin** (three of ten wrenches left: do they fall over, does it still make sense?) and **the wrong thing** (a 12 put into the 13's place: is it seen?).
 
 What each kind of bin needs, its ideal behaviour, target numbers and typical mistakes: [references/kinds.md](references/kinds.md). It covers the 13 kinds that are there and the obvious next ones.
 
 ## 3. At least three really different concepts
+
+First **map all the ways** people keep these things: ten or more, also outside drawers and without a printer (shops, workshops, professionals' cases, racks, rolls, the makers' own boxes). For each: what it does better than all others, why people give it up, and the one idea worth taking. Magnets and screws count too: get by shape what makes them good. At least one of the concepts below joins the best three or four of these ideas.
 
 Different means a different answer to *how does the thing lie, and how does it get into the hand*, not another spacing. Go through these axes on purpose:
 
