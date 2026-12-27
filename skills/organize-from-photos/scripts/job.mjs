@@ -232,7 +232,7 @@ function look2(J, high) {
 
 // ---------------------------------------------------------------- the list of things: photos and items.json together
 // size: [length, width, height] in mm as the thing lies; null where nobody knows. from: standard, published, told, or photo
-const RISK = { 'coin battery': 'coin cell', magnet: 'magnet', medicine: 'poison', 'medical needle': 'sharp', blade: 'sharp', pin: 'sharp' };
+const RISK = { 'coin battery': 'coin cell', 'lithium battery': 'battery', magnet: 'magnet', medicine: 'poison', 'medical needle': 'sharp', blade: 'sharp', pin: 'sharp' };
 // what a name says is dangerous. Coin batteries never get a bin; for the rest "careful": [] and "how" in items.json count more
 function guard(t, notes) {
   if (t.emptied) return; const risk = dangers(t.name), never = risk.find(c => c.never), drug = risk.find(c => c.id === 'medicine'), looked = t.raw?.careful && !t.raw.careful.length, out = never || (!looked && !t.how && drug); if (!risk.length || looked && !never) return;
