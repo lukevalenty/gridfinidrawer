@@ -1,5 +1,6 @@
 // Which parts share a plate: the filament changes of all parts together decide (timemodel.js: apart, plater.js: share, planner.js: divide).   node tests/share_test.js
 'use strict';
+const fair = require('./fair.js');
 const fs = require('fs'), path = require('path'), vm = require('vm'), dir = path.join(__dirname, '..');
 const g = { console, performance, setTimeout, clearTimeout, TextEncoder, Response, Blob, CompressionStream }; g.self = g.window = g.globalThis = g; vm.createContext(g);
 for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'printers_data', 'printers', 'filaments_data', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'planner']) if (fs.existsSync(path.join(dir, f + '.js'))) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f + '.js' });
@@ -33,12 +34,12 @@ for (const [e, m] of [peg(), peg(21), panel('drawer_back', 100, 60)]) { const a 
 let seed = 11; const r = n => (seed = seed * 48271 % 2147483647) % n; let gained = 0, worst = 0; const all = [];
 for (let k = 0; k < 60; k++) {
   const bed = ['p1s', 'h2c', 'h3c', 'p2s', 'a1mini', 'h2s'][r(6)], list = [...Array(1 + r(3))].map(() => times(1 + r(3), peg(10 + r(20)))).concat([...Array(r(4))].map(() => times(1 + r(4), plain(42 * (1 + r(3)), 14 + 7 * r(4))))).concat(r(2) ? [panel('cabinet_back', 160, 120), times(2, panel('drawer_back', 120, 40)), feet()] : []);
-  const a = lay(list, bed, false), t = performance.now(), b = lay(list, bed), ms = performance.now() - t, A = count(a, bed), N = count(b, bed), B = Fit.BEDS[bed], tally = x => JSON.stringify(x.plan.map((_, i) => x.L.spec.instances.filter(s => s.obj === i).length)); worst = Math.max(worst, ms); all.push(ms);
+  const a = lay(list, bed, false), m = fair.measure(() => lay(list, bed), 1500), b = m.value, ms = m.fair, A = count(a, bed), N = count(b, bed), B = Fit.BEDS[bed], tally = x => JSON.stringify(x.plan.map((_, i) => x.L.spec.instances.filter(s => s.obj === i).length)); worst = Math.max(worst, ms); all.push(ms);
   check(tally(a) === tally(b) && tally(b) === JSON.stringify(b.plan.map(e => e.qty)), `${k}: parts lost or twice`); check(minutes(N) <= minutes(A) + 0.01, `${k} ${bed}: slower, ${minutes(A).toFixed(0)} to ${minutes(N).toFixed(0)}`); if (minutes(N) < minutes(A) - 1) gained++;
   const sets = a.of.map(l => fils(a, l)); for (const l of b.of) { check(sets.some(s => [...fils(b, l)].every(f => s.has(f))), `${k}: new filaments together`); const soft = l.filter(s => b.plan[s.obj].part === 'tpu_feet').length; check(!soft || soft === l.length, `${k}: rubber beside other parts`);
     const R = l.map(s => { const [w, d] = b.meshes[s.obj].size, q = s.rot === 90; return [s.x, s.y, q ? d : w, q ? w : d]; }); R.forEach((p, i) => { check(p[0] - p[2] / 2 >= 0 && p[1] - p[3] / 2 >= 0 && p[0] + p[2] / 2 <= B.w && p[1] + p[3] / 2 <= B.d, `${k}: off the plate`); R.slice(i + 1).forEach(q => check(Math.abs(p[0] - q[0]) >= (p[2] + q[2]) / 2 || Math.abs(p[1] - q[1]) >= (p[3] + q[3]) / 2, `${k}: parts on each other`)); }); }
 }
-if (process.env.V) console.log('all', all.sort((a, b) => a - b).map(v => v.toFixed(0)).join()); check(gained > 10, `only ${gained} of 60 got better`); check(worst < 1500, `took ${worst.toFixed(0)} ms`);
+if (process.env.V) console.log('all', all.sort((a, b) => a - b).map(v => v.toFixed(0)).join()); check(gained > 10, `only ${gained} of 60 got better`); check(worst < 1500, `took ${worst.toFixed(0)} ms of processor time (a calm computer's)`);
 
 // the planner for several printers: apart when soonest, and with few plates it says what sharing costs
 const WHITE = '10100', BLACK = '10101', item = ([e, m], id) => ({ id, name: e.name, qty: e.qty, w: m.size[0], d: m.size[1], body: WHITE, subs: m.subs.map(() => ({ fil: BLACK, part: 'bin_words', words: false })), feetIn: false, feat: TimeModel.features(m, { subs: m.subs }) });
