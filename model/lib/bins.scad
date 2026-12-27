@@ -315,6 +315,9 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     L = len(S) == 0 ? L0 : [L0[0], L0[1], [for (a = L0[2]) a[0] == "ledge" ? concat([for (i = [0 : 6]) a[i]], [3.2]) : a], [for (t = L0[3]) if (kind == "plain" && !(t[1] > d * bn_gu - 20 && bn_label_w(t[3] + 3) > 0)) t]];
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
     deep = len([for (c = L[1]) if (c[0] == "shell" || c[0] == "tub" && c[2] < 0 || c[0] == "hold" || c[0] == "stand" && c[4] < 0) 0]) > 0;      // a compartment, or the hole for a screw, goes down into the feet
+    // pegs: with a second color, all that stands above the floor has it, walls too. One change of filament, and an empty place shows its peg
+    rise = style == "color" && len(L[1]) > 0 && (L[1][0][0] == "nuts" || L[1][0][0] == "pegs"); look = rise ? "engraved" : style == "click" ? "engraved" : style;
+    module above(yes) if (rise) intersection() { children(); translate([-1, -1, yes ? bn_floor + 0.02 : -1]) cube([w * bn_gu + 2, d * bn_gu + 2, yes ? full + 40 : bn_floor + 1.02]); } else if (!yes) children();
     module shape() { if (what == "words") { translate([0, 0, bn_floor]) bn_marked(L, look, what, bn_ink_floor); above(true) plainly("body"); } else if (what == "body" && rise) above(false) plainly(); else plainly(); }
     module plainly(what = what) { difference() { union() { if (!deep) bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what, bn_ink_floor) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e) if (deep) translate([0, 0, -bn_floor]) bn_feet(w, d); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); else for (c = L[1]) if (c[0] == "under") translate([0, 0, bn_floor]) bn_under(c[1]); }
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
