@@ -72,7 +72,7 @@ open_pockets = true;
 closed_floor = false;
 // What the inside of the drawers' bottoms is like. All of them fit the same walls. Lanes are for one layer of pencils, pens or markers, from front to back
 drawer_bottom = "gridfinity"; // [gridfinity:Gridfinity pockets, flat:Flat, pencils:Pencil lanes, thin_markers:Thin marker lanes, markers:Marker lanes, pens:Pen lanes, dividers:Compartments, things:Bins as part of the bottom]
-// Per drawer, bottom drawer first, e.g. ["dividers", "", "pencils"]. Empty, or missing entries, use drawer_bottom.
+// Per drawer, bottom drawer first, e.g. ["dividers", "", "pencils"]. Empty, or missing entries, use drawer_bottom. Low drawers ("low 2", "low 3") do not follow drawer_bottom: only "flat" or "dividers" written here changes them, everything else means Gridfinity pockets.
 drawer_bottoms = [];
 // Compartments, per drawer: [[lines, mm from the left], [lines, mm from the front], "walls taken out"], see lib/bottoms.scad; or how many equal parts each way, e.g. [3, 2, ""]. Empty: one per unit of width, two units deep
 divider_layouts = [];
