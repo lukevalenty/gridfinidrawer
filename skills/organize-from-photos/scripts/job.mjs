@@ -2,7 +2,7 @@
 //   photos/        the pictures                 marks.txt   where each thing is seen, and what gives the scale
 //   items.json     what the things are, their sizes, and the answers of the person (products.json: what was found out about products)
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-import * as P from './picture.mjs'; import * as Q from './measure.mjs'; import { find as findMarkers } from './markers.mjs'; import * as Floor from './floor.mjs'; import * as Video from './video.mjs'; import * as Products from './products.mjs'; import { family } from './plan.mjs';
+import * as P from './picture.mjs'; import * as Q from './measure.mjs'; import { find as findMarkers } from './markers.mjs'; import * as Floor from './floor.mjs'; import * as Video from './video.mjs'; import * as Products from './products.mjs'; import { family, dangers } from './plan.mjs';
 
 export const say = (...a) => console.log(...a);
 export class Oops extends Error {}
@@ -232,6 +232,12 @@ function look2(J, high) {
 
 // ---------------------------------------------------------------- the list of things: photos and items.json together
 // size: [length, width, height] in mm as the thing lies; null where nobody knows. from: standard, published, told, or photo
+const RISK = { 'coin battery': 'coin cell', magnet: 'magnet', medicine: 'poison', 'medical needle': 'sharp', blade: 'sharp', pin: 'sharp' };
+// what a name says is dangerous. Coin batteries never get a bin; for the rest "careful": [] and "how" in items.json count more
+function guard(t, notes) {
+  if (t.emptied) return; const risk = dangers(t.name), never = risk.find(c => c.never), drug = risk.find(c => c.id === 'medicine'), looked = t.raw?.careful && !t.raw.careful.length, out = never || (!looked && !t.how && drug); if (!risk.length || looked && !never) return;
+  t.careful = [...new Set([...(t.careful || []), ...risk.map(c => RISK[c.id])])]; if (out) { t.how = 'outside'; t.note ||= out.say; } const say = `"${t.name}": ${risk.map(c => c.say).join(' ')}`; if (!notes.includes(say)) notes.push(say);
+}
 export function inventory(J, st = study(J)) {
   const names = new Map(); for (const c of st.list) { if (!names.has(c.key)) names.set(c.key, []); names.get(c.key).push(c); } for (const k of Object.keys(J.things)) if (!names.has(k)) names.set(k, []);
   const out = [];
@@ -247,6 +253,7 @@ export function inventory(J, st = study(J)) {
       note: t.note || '', maker: t.maker || '', model: t.model || '', product: t.product || '', sure: Products.SURE[t.sure] ? t.sure : '', read: t.read || '', guessed: t.guessed || '', others: t.others || [], raw: t, model_3d: t.model_3d || null, inside: Products.inside(t, n), store: t.contents?.length ? t.store === 'contents' ? 'contents' : 'box' : '' }; out.push(me);
     if (me.store === 'contents') { me.emptied = true; out.push(...Products.takeOut(me, t, mm)); }      // the box is not stored: what was in it is
   }
+  for (const t of out) guard(t, st.notes);
   // known things all come out too long, or all too short, on a floor with paper markers: the printer changed their size
   const R = out.filter(t => t.pic && t.from[0] !== 'photo' && /standard|published|told/.test(String(t.from[0])) && t.places.some(c => c.seen.some(s => s.where)) && t.size[0] > 45).map(t => t.pic[0] / t.size[0]), r = R.length > 2 ? median(R) : 1;
   if (Math.abs(r - 1) > 0.02 && median(R.map(v => Math.abs(v - r))) < 0.6 * Math.abs(r - 1)) st.notes.push(`On the floor map ${R.length} things of known size come out about ${Math.abs(100 * (r - 1)).toFixed(0)} % too ${r > 1 ? 'long' : 'short'}. Were the paper markers printed at another size? Measure a black square with a ruler (perhaps it is about ${((J.about.marker || 84) / r).toFixed(0)} mm) and write down what you measured: "about": { "marker": ... }. Names, numbers and parts stay.`);
