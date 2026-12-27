@@ -58,7 +58,7 @@ const near = r => { const p = box.getBoundingClientRect(), b = r.getBoundingClie
 
 // ---------------------------------------------------------------- the mouse, the finger, the keyboard
 const rowAt = e => { const r = e.target.closest('.trow,.tadd'); return r && box.contains(r) ? r : null; };
-let dragged = false;
+let dragged = false, holding = false;
 box.addEventListener('click', e => {
   const r = rowAt(e); if (!r || editing === r && !e.target.closest('.tfold') || dragged) { dragged = false; return; } const l = r.l;
   if (e.target.closest('.tfold') && l.kids) { setOpen(l.key, !l.open); draw(now, { still: true }); return; }
@@ -67,7 +67,7 @@ box.addEventListener('click', e => {
   on.select(l.s, { more: e.metaKey || e.ctrlKey, to: e.shiftKey });
 });
 box.addEventListener('dblclick', e => { const r = rowAt(e); if (r && !r.l.add && !e.target.closest('.tfold,.tmore')) rename(r.l.s); });
-box.addEventListener('contextmenu', e => { const r = rowAt(e); if (!r || r.l.add) return; e.preventDefault(); on.select(r.l.s, { quiet: true }); on.act('menu', r.l.s, r.querySelector('.tmore')); });
+box.addEventListener('contextmenu', e => { const r = rowAt(e); if (!r || r.l.add) return; e.preventDefault(); if (holding || document.body.classList.contains('dragging')) return; on.select(r.l.s, { quiet: true }); const m = r.querySelector('.tmore'); on.act('menu', r.l.s, m && m.offsetParent ? m : r); });
 box.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const r = rowAt(e); on.hover(r && !r.l.add && !picked(r.l) && r.l.s.type !== 'project' ? r.l.s : null); }); box.addEventListener('pointerleave', () => on.hover(null));
 box.addEventListener('keydown', e => {
   const r = rowAt(e); if (!r || editing) return; const l = r.l, V1 = [...box.children], i = V1.indexOf(r), go = q => { if (!q) return; q.focus({ preventScroll: true }); near(q); if (!q.l.add) on.select(q.l.s, { to: e.shiftKey, keys: true }); }, cmd = e.metaKey || e.ctrlKey;
@@ -93,13 +93,16 @@ function placeFor(l, y) {
   return { to: { id: o.s.id, at: low ? o.s.k : o.s.k + 1 }, line: low ? b.bottom : b.top };
 }
 box.addEventListener('pointerdown', e => {
-  const r = rowAt(e); if (!r || r.l.add || e.button || !e.isPrimary || editing || e.target.closest('.tfold,.tmore,input')) return; const grip = e.target.closest('.tgrip'), l = r.l; if (!l.drag && l.s.type !== 'bin' || e.pointerType !== 'mouse' && !grip) return;
+  const r = rowAt(e); if (!r || r.l.add || e.button || !e.isPrimary || editing || e.target.closest('.tfold,.tmore,input')) return; const grip = e.target.closest('.tgrip'), l = r.l; if (!l.drag && l.s.type !== 'bin') return;
+  // a finger scrolls the list. Held still for a moment it takes the thing along; let go again without moving, it opens the menu
+  const hold = e.pointerType !== 'mouse' && !grip; let held = !hold, moved = false; const timer = hold ? setTimeout(() => { held = true; if (l.drag === 'cab' && !document.body.classList.contains('ws')) { end({ type: 'cancel' }); menu(); return; } lift(); go(last); if (navigator.vibrate) navigator.vibrate(10); }, 380) : 0, menu = () => { dragged = true; setTimeout(() => { dragged = false; }, 350); on.select(l.s, { quiet: true }); const q = rows.get(l.key); const m = q && q.querySelector('.tmore'); if (q) on.act('menu', l.s, m && m.offsetParent ? m : q); };
+  const lift = () => { going = true; holding = hold; document.body.classList.add('dragging'); r.classList.add('lifted'); ghost.textContent = l.name; ghost.hidden = false; if (l.drag === 'cab') on.drop('lift', l.s); };
   const y0 = e.clientY, x0 = e.clientX; let going = false, to = null, raf = 0, last = e; if (grip) e.preventDefault();
   const move = () => { raf = 0; const y = last.clientY, x = last.clientX, p = box.getBoundingClientRect(); if (y < p.top + 34) box.scrollTop -= 8; else if (y > p.bottom - 34) box.scrollTop += 8; if ((y < p.top + 34 || y > p.bottom - 34) && x < p.right) raf = requestAnimationFrame(move);
     ghost.style.transform = `translate(${x + 12}px,${y - 14}px)`; if (l.drag === 'cab') { on.drop('over', { x, y }); return; } for (const q of rows.values()) q.classList.remove('into'); to = x > p.right + 40 ? null : placeFor(l, y); mark.hidden = !to || to.line === undefined || !!to.on; if (!mark.hidden) { mark.style.transform = `translate(${p.left + 34}px,${to.line - 1}px)`; mark.style.width = `${p.width - 44}px`; } if (to && to.on) to.on.classList.add('into'); ghost.classList.toggle('no', !to); };
-  const go = ev => { if (ev.pointerId !== e.pointerId) return; last = ev; if (!going) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; going = true; document.body.classList.add('dragging'); r.classList.add('lifted'); ghost.textContent = l.name; ghost.hidden = false; if (l.drag === 'cab') on.drop('lift', l.s); } ev.preventDefault(); if (!raf) raf = requestAnimationFrame(move); };
-  const end = ev => { if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return; for (const [t, f] of [['pointermove', go], ['pointerup', end], ['pointercancel', end]]) removeEventListener(t, f); removeEventListener('keydown', esc, true); cancelAnimationFrame(raf); if (!going) return; if (raf && ev.type === 'pointerup') { move(); cancelAnimationFrame(raf); }
-    document.body.classList.remove('dragging'); r.classList.remove('lifted'); ghost.hidden = mark.hidden = true; for (const q of rows.values()) q.classList.remove('into'); dragged = ev.type === 'pointerup' && box.contains(ev.target); setTimeout(() => { dragged = false; }, 50); if (l.drag === 'cab') { on.drop(ev.type === 'pointerup' ? 'land' : 'away', { s: l.s, x: ev.clientX, y: ev.clientY }); return; } if (ev.type === 'pointerup' && to) on.drop(l.s.type, { s: l.s, to: to.to }); };
+  const go = ev => { if (ev.pointerId !== e.pointerId) return; last = ev; const far = Math.hypot(ev.clientX - x0, ev.clientY - y0); if (!held) { if (far > 9) end({ type: 'cancel' }); return; } if (far >= 6) moved = true; if (!going) { if (!moved) return; lift(); } if (ev.preventDefault) ev.preventDefault(); if (!raf) raf = requestAnimationFrame(move); };
+  const end = ev => { if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return; clearTimeout(timer); for (const [t, f] of [['pointermove', go], ['pointerup', end], ['pointercancel', end]]) removeEventListener(t, f); removeEventListener('keydown', esc, true); cancelAnimationFrame(raf); if (!going) return; setTimeout(() => { holding = false; }, 60); if (raf && moved && ev.type === 'pointerup') { move(); cancelAnimationFrame(raf); }
+    document.body.classList.remove('dragging'); r.classList.remove('lifted'); ghost.hidden = mark.hidden = true; for (const q of rows.values()) q.classList.remove('into'); dragged = ev.type === 'pointerup' && box.contains(ev.target); setTimeout(() => { dragged = false; }, 50); if (!moved) { if (l.drag === 'cab') on.drop('away', { s: l.s }); if (ev.type === 'pointerup') menu(); return; } if (l.drag === 'cab') { on.drop(ev.type === 'pointerup' ? 'land' : 'away', { s: l.s, x: ev.clientX, y: ev.clientY }); return; } if (ev.type === 'pointerup' && to) on.drop(l.s.type, { s: l.s, to: to.to }); };
   const esc = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end({ type: 'cancel' }); } };
   addEventListener('pointermove', go, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('keydown', esc, true);
 });

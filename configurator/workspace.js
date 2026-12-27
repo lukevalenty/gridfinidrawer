@@ -206,7 +206,7 @@ function path() {
 // ---------------------------------------------------------------- what can be done
 const places = s => { const out = []; for (const id of [...Project.now.cols.flat(), ...Project.now.own]) { if (isOwn(id)) { if (!(id === s.id)) out.push({ id, k: 0, text: Project.call(id) }); continue; } const L = drawersOf(id); for (let k = L.length - 1; k >= 0; k--) if ((L[k].type === 'bins' || L[k].low) && !(id === s.id && k === s.k)) out.push({ id, k, text: Tree.nameOfDrawer(L[k], k), of: Project.now.items.length > 1 ? Project.call(id) : '' }); } return out; };
 function act(what, s, more) {
-  if (what === 'menu') { menu(actions(s).map(([k, t, off]) => ({ t, icon: I[k], off, f: () => act(k, s, more) })).concat(s.type === 'bin' ? [] : [{ t: 'Rename', icon: I.name, f: () => Tree.rename(s) }]).reverse(), more); return; }
+  if (what === 'menu') { menu((s.type === 'bin' ? [] : [{ t: 'Rename', icon: I.name, f: () => Tree.rename(s) }]).concat(actions(s).map(([k, t, off]) => ({ t, icon: I[k], off, f: () => act(k, s, more) }))), more); return; }
   if (what === 'settings') { select(s); const q = [...pane.querySelectorAll('input,button,select,summary')].find(e => e.offsetParent && !e.disabled); if (q) q.focus(); return; }
   if (what === 'name') { nameIt(s, more); return; } if (what === 'words') { select(s); const i = [...ask.querySelectorAll('input[type=text]')].find(e => e.offsetParent); if (i) i.focus(); return; }
   if (what === 'add bin' && !wideNow) { select(s); if (s.type === 'drawer') { UI.show('Bins'); BinsUI.choose(s.k, -1); } BinsUI.open(s.type === 'cab' ? 0 : s.k, -1); return; }
@@ -248,8 +248,9 @@ function put(g) { const p = placing; if (!p) return; endPlace(); if (p.c) { cons
 
 // ---- a small menu at a button
 const list = make('div'); list.id = 'wsmenu'; list.hidden = true; list.setAttribute('role', 'menu'); document.body.append(list); let menuBy = null;
+let born = 0;            // (the finger that held a row and let go is not a tap on what has just come up under it)
 function menu(items, by, title) {
-  menuBy = by && by.getBoundingClientRect ? by : null; list.replaceChildren(...(title ? [make('p', '', title)] : []), ...items.map(x => { const b = button('', '', () => { shut(); x.f(); }); b.setAttribute('role', 'menuitem'); b.disabled = !!x.off; b.innerHTML = x.icon ? svg(x.icon) : ''; const t = make('span', '', x.t); if (x.sub) t.append(make('small', '', x.sub)); b.append(t); return b; })); list.hidden = false;
+  born = performance.now(); menuBy = by && by.getBoundingClientRect ? by : null; list.replaceChildren(...(title ? [make('p', '', title)] : []), ...items.map(x => { const b = button('', '', e => { if (e.detail && performance.now() - born < 300) return; shut(); x.f(); }); b.setAttribute('role', 'menuitem'); b.disabled = !!x.off; b.innerHTML = x.icon ? svg(x.icon) : ''; const t = make('span', '', x.t); if (x.sub) t.append(make('small', '', x.sub)); b.append(t); return b; })); list.hidden = false;
   const r = menuBy ? menuBy.getBoundingClientRect() : { left: innerWidth / 2 - 120, right: innerWidth / 2 + 120, top: innerHeight / 3, bottom: innerHeight / 3 }, w = list.offsetWidth, h = list.offsetHeight; list.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w > 8 && r.left > innerWidth / 2 ? r.right - w : r.left))}px`; list.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`; const f = list.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true, focusVisible: false });
 }
 function shut(back) { if (list.hidden) return; list.hidden = true; if (back && menuBy && menuBy.isConnected) menuBy.focus({ preventScroll: true }); }

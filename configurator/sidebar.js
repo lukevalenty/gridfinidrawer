@@ -33,7 +33,7 @@ side.addEventListener('keydown', e => {
   let x0 = 0, y0 = 0, way = '', dx = 0, t0 = 0; const w = () => side.offsetWidth;
   addEventListener('touchstart', e => { way = !shown || e.touches.length > 1 || document.body.classList.contains('dragging') || e.target.closest('.tgrip,input') ? 'no' : ''; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; t0 = Date.now(); }, { passive: true });
   addEventListener('touchmove', e => {
-    if (way === 'no') return; const x = e.touches[0].clientX - x0, y = e.touches[0].clientY - y0; if (!way) { if (Math.hypot(x, y) < 9) return; way = Math.abs(x) > Math.abs(y) * 1.2 && x < 0 ? 'left' : 'no'; if (way === 'no') return; side.classList.add('held'); }
+    if (!way && document.body.classList.contains('dragging')) way = 'no'; if (way === 'no') return; const x = e.touches[0].clientX - x0, y = e.touches[0].clientY - y0; if (!way) { if (Math.hypot(x, y) < 9) return; way = Math.abs(x) > Math.abs(y) * 1.2 && x < 0 ? 'left' : 'no'; if (way === 'no') return; side.classList.add('held'); }
     if (e.cancelable) e.preventDefault(); dx = Math.min(0, x); side.style.transform = `translateX(${dx}px)`; dim.style.opacity = String(Math.max(0, 1 + dx / w()));
   }, { passive: false });
   const end = () => { if (way !== 'left') return; way = 'no'; side.classList.remove('held'); if (dx < -w() * 0.35 || dx < -40 && Date.now() - t0 < 300) close(); else side.style.transform = dim.style.opacity = ''; }; addEventListener('touchend', end); addEventListener('touchcancel', end);

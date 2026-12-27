@@ -144,7 +144,8 @@ function good(t, g) {
   const v = camera.position.clone().sub(controls.target), d = camera.position.distanceTo(t.b.getCenter(new T.Vector3())), el = Math.asin(v.y / v.length()); if (el < t.up - 0.14 || !turned && el > t.up + 0.2 || Math.abs(Math.atan2(v.x, v.z)) > 1.35 || d > g.d * 1.32 || d < g.d * 0.74) return false;
   camera.updateMatrixWorld(); for (const x of [t.b.min.x, t.b.max.x]) for (const y of [t.b.min.y, t.b.max.y]) for (const z of [t.b.min.z, t.b.max.z]) { const p = new T.Vector3(x, y, z).project(camera); if (Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.86) return false; } return true;
 }
-G.hooks.still = () => { if (on && waiting) shown(); };      // (the picture asked for is the one that is there already)
+// the picture asked for is the one that is there already
+G.hooks.still = () => { if (!on) return; if (waiting) shown(); else if (wants) { const w = wants; wants = null; look(w); } };
 function look(how = {}) {
   if (!on || G.no3d || V3.guest || !spot.size) return; const s = how.at || sel, t = target(s); if (!t) { wants = how; return; } const g = goal(t, how); if (how.reset) turned = false; if (!how.reset && !how.now && good(t, g)) return;
   const all = boxOf([...spot.keys()]), R = Math.hypot(...all[0].map((v, i) => all[1][i] - v)) / 2 + 200; camera.near = Math.max(2, Math.min(g.d, 400) / 20); camera.far = Math.max(R, g.d) * 30; camera.updateProjectionMatrix();
@@ -180,7 +181,7 @@ function offer(list, dims) {
 function show(s, how = {}) {
   const was = sel; sel = s || { type: 'project' }; if (!on) return; const open = x => x.type === 'drawer' || x.type === 'bin' ? `d${x.k}` : x.inside ? 'in' : '';
   stand(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
-  if (again) { wants = { ...how }; G.request(); setTimeout(() => { if (wants && wants.at === how.at && !waiting) { const w = wants; wants = null; look(w); } }, 60); } else look(how); G.draw();
+  if (again) { wants = { ...how }; G.request(); }      /* (the camera goes there as soon as the picture shows it: shown, still) */ else look(how); G.draw();
 }
 function turn(v) {
   on = v; if (v) { G.hooks.view = forPicture; G.hooks.place = () => light(true); G.hooks.frame = front => { if (!busy) look({ reset: true, front }); return true; }; G.hooks.paint = paint; camera.layers.enable(3); spot = spots(); refresh(); look({ now: true, reset: true }); }
