@@ -65,7 +65,7 @@
 //             ["nest", [[outline, bed, top], ...], [[middle, half of what opens, reach to both sides, turn], ...], room]    low walls that follow things, open where a hand takes them
 //             ["shadow", points]                        a thin raised line on the floor in the shape of the thing: an empty place shows what is missing
 //   texts     [x, y, z, room x, room y, text, turn, which, 0 | angle of the slope it lies on, 1: on one line with its neighbors]          which: number of the label it belongs to
-//   things    ["box", box, z, height, lean] (with a 1 behind the lean: turned about its lower back edge, not only pushed over) ["cyl", x, y, z, d, height, sides, core] ["ycyl", x, y0, y1, z of the axis, d] ["xcyl", x0, x1, y, z, d, core]      core: a hole through it, if there is one
+//   things    ["box", box, z, height, lean] (with a 1 behind the lean: turned about its lower back edge, not only pushed over) ["cyl", x, y, z, d, height, sides, core] ["ycyl", x, y0, y1, z of the axis, d] (a sixth number: how far it goes down for each mm to the back; z is that of the near end) ["xcyl", x0, x1, y, z, d, core]      core: a hole through it, if there is one
 //             ["lkey", x, y, z of the long arm's axis, d, size, long, short, lean, side]   a hex key with its round bend; see the cut "key"
 //             ["poly", points, z, height]
 //             ["rod", x, y0, z of the axis there, y1, z of the axis there, d]    a round one that lies at a slant
@@ -75,7 +75,7 @@
 //   7 tips     for each thing that comes up when its front end is pressed: [x, y, z of the edge it turns on, degrees, x and y of the finger]
 //   8 lean     degrees, if not the one that was asked for
 //   9 measures lines as long as a screw: [x, y, z, length]
-bn_kinds = concat(["plain", "parts", "lanes", "tools", "wrenches", "knives", "hexkeys", "grooves", "sizes", "rounds", "upright", "rolls", "trace", "scissors"]);      // only ever add at the end
+bn_kinds = concat(["plain", "parts", "lanes", "tools", "wrenches", "knives", "hexkeys", "grooves", "sizes", "rounds", "upright", "rolls", "trace", "scissors", "pens"]);      // only ever add at the end
 function bn_defaults(kind) =
     kind == "plain" ? [["nx", 1], ["ny", 1], ["xs", []], ["ys", []], ["join", []], ["curve", 17], ["strip", 8], ["ledge", 0], ["pour", 0], ["thread", 0], ["sizes", []], ["sample", 0], ["rise", 0]] :
     kind == "parts" ? [["nx", 2], ["ny", 2], ["round", 14], ["strip", 8], ["ledge", 0], ["pour", 1], ["waves", 0], ["sample", 0], ["thread", 0], ["sizes", []], ["rise", 0], ["deep", 0], ["whole", 0]] :
@@ -84,6 +84,8 @@ function bn_defaults(kind) =
     kind == "scissors" ? [["items", [["Big", 1, 222, 95, 17, 0], ["Small", 1, 155, 58, 11, 0]]]] :
     kind == "tools" ? [["count", 5], ["handle", 34], ["length", 220], ["shortest", 180], ["shaft", 10], ["way", "round"], ["high", 52], ["items", []], ["outline", 0]] :
     // a number: a combination wrench of that size; or [label, length, head width, other end's width, head thickness, shank width, shank thickness]
+    // head: the widest hair, if wider than the handle
+    kind == "pens" ? [["count", 7], ["d", 11.5], ["length", 150], ["head", 0]] :
     kind == "wrenches" ? [["sizes", [19, 17, 15, 14, 13, 12, 11, 10, 9, 8]], ["way", "edge"], ["longest", 0], ["make", "usual"]] :
     // items: [name, whole length, length of the blade, its height, thickness of the handle]; if it is empty, `count` knives
     kind == "knives" ? [["count", 5], ["handle", 21], ["length", 310], ["blade", 50], ["shortest", 190], ["lean", 0], ["items", []], ["part", []], ["hand", 0]] :
@@ -591,6 +593,8 @@ bn_hk_best = 21.4;                      // ... and one of 20
 bn_hk_rib = 1.2; bn_hk_ribs = 2.6;      // between two lanes at their narrowest place: at the least, and what two mouths need
 bn_hk_mouth = 1; bn_hk_land = 0.6;      // each lane is a funnel over its whole length: so far it opens to each side, at 45 degrees. Where two of them meet, a ridge so wide stays, a little lower than the block
 function bn_asin(v) = 57.2958 * (v + v * v * v / 6 + 0.075 * v * v * v * v * v + 0.0446 * v * v * v * v * v * v * v);      // good up to 0.6; asin() is not in the small language
+function bn_sin(v) = let (r = v / 57.2958) r - r * r * r / 6 + r * r * r * r * r / 120;      // sine, for small angles
+function bn_tp_side(v) = v <= 0 ? 0 : v >= 6 ? bn_tp : sqrt(bn_tp * bn_tp - (bn_tp - v / 0.6) * (bn_tp - v / 0.6));
 function bn_down(L, k) = len(L) < 2 ? L : let (p = L[0], R = [for (i = [1 : len(L) - 1]) L[i]]) concat(bn_down([for (q = R) if (q[k] > p[k]) q], k), [p], bn_down([for (q = R) if (q[k] <= p[k]) q], k));
 function bn_hk_asin(v) = v < 0.55 ? bn_asin(v) : 90 - 2 * bn_asin(sqrt((1 - min(v, 1)) / 2));
 // how high the handles may end. The answer `up`: 0 a drawer of 4, 1 a high drawer, 2 a drawer of 3
@@ -1035,6 +1039,42 @@ function bn_plan_trace(P, B, h) = let (kind = "trace", S = bn_get(kind, P, "shap
         [for (i = [0 : n - 1]) let (a = A[i], z = bn_sh_size(a[0]), y = min(lift[i], tops[i]) + 0.1) bn_sh(a[0])[0] == "round" ? ["cyl", a[1][0], a[1][1], y, z[0], z[2], 0] : ["poly", [for (p = bn_sh_outline(a[0], 0)) a[1] + bn_turn(p, a[2])], y, z[2]]], high,
         concat(max(need, far[1] + 2) > D ? [["deep", max(need, far[1] + 2), D]] : [], let (w = max(far[0], best[3])) w > W ? [["wide", w, W]] : [], high > h ? [["high", high, h]] : [])];
 
+// ---------------------------------------------------------------- pens, markers, brushes: a few that are not alike, each in its own place
+// One notched rack in front carries them, the far end lies on the floor. A press on the near end, and the far end comes up. Behind the rail a slope goes down to the floor: a stub that has slid
+// back is pushed up again with a finger. The front edge gives way to the end that goes down, so nothing needs room to slide. Things with hair lie on a second rail as well: the hair touches nothing.
+// The bin is as high as its drawer, so that they stay in their places when the cabinet falls over: the drawer above is the lid
+function bn_pen_label(P, i) = bn_label(P, "pens", i);
+bn_pen_clip = 2;                        // room over each one, for its clip
+// the height of a bin that fills a drawer (18.4, 25.4, 32.4 ... with its foot), over the floor
+function bn_pen_full(v) = 18.4 + 7 * max(0, ceil((v + bn_floor - 18.4) / 7 - 0.001)) - bn_floor;
+// wide: apart enough that a finger also presses a thin one between two thick ones. Otherwise (old links) as close as they always were
+function bn_plan_pens(P, B, h, wide = true) = let (n = bn_get("pens", P, "count"), d = bn_get("pens", P, "d"), L = bn_get("pens", P, "length"), m = max(d, bn_get("pens", P, "head")), hair = m > d, N = [for (i = [0 : n - 1]) i], own = [for (i = N) if (bn_pen_label(P, i) != "") 1], pl = bn_get("pens", P, "play"), W = B[2] - B[0], D = B[3] - B[1],
+        a = min(19, 0.32 * L), low = max(5.6, (m - d) / 2 + 1.6), run = L - a - 5, up = hair ? 0 : bn_pen_clip + low * (a + 5) / run,
+        hb = min(h, bn_pen_full(max(low + 12, low + (d + m) / 2 + up - 1))), z = floor(max(hair ? low : 3.4, min(7.6, hb + (hair ? 0 : 0.4) - (d + m) / 2 - up)) / 0.2 + (hair ? 0.99 : 0.01)) * 0.2, k = hair ? 0 : z / run,
+        // short thick ones slope more: their far ends lean out by 2 t, and they are thicker from above than across
+        t = max(0, d / 2 * k - 0.3), v = d / 2 * sqrt(1 + k * k),
+        // pressed: the near end goes down to 0.7 over the floor; its upper edge comes forward by e
+        an = min(20, bn_asin(min(0.34, (z - 0.7) / a))), si = bn_sin(an), co = sqrt(1 - si * si), e0 = max(0, d * si - a * (1 - co)) + 0.4, zb = min(hb - 2, z + a * k + 1.6), g0 = max(1, a * co + (zb - z + a * si) * si / co - a + 0.3),
+        named = bn_get("pens", P, "strip") > 0 && len(own) > 0, bk = wide ? (hair ? 0.8 : 1 + 2 * t) : bn_clamp(D - L - 0.71 - (named ? 8.4 : 1.6), 0.4 + 2 * t, 1 + 2 * t),
+        // bins from old links keep their size: where it is short, the end goes down less far
+        lack = wide ? 0 : max(0, 0.01 + L + bk + e0 + g0 + (named ? 8.4 : 1.6) - D), e = max(0.4, e0 - lack), g = max(0.3, g0 - lack + e0 - e), free = D - L - e - g - bk, s = named ? bn_clamp(free, 8.4, bn_get("pens", P, "strip") + 5) : bn_clamp(free, 1.6, 7), reach = named ? bn_clamp(s - 6.8, 2.2, 5) : bn_clamp(s - 0.7, 1.2, 5), y0 = B[1] + s + e + g, ra = y0 + a, back = B[3] - y0 - L - bk,
+        near = max(8.7 + d / 2, d + 1.3, (d + m) / 2 + 1.5, hair ? m + 1 : 0), p = wide ? max(near, 11 + d / 2, d + 2) : near, edge1 = max(m / 2 + 1.5, bn_tp_side(hb - z - d + 0.6 * a * si) + 0.4), edge = wide ? edge1 : bn_clamp((W - (n - 1) * p) / 2, m / 2 + 1.5, edge1),
+        nx = (n - 1) * p + 2 * edge, sp = max(0, (W - nx) / (n + 1)), X = [for (i = N) B[0] + edge + sp + i * (p + sp)], q = p + sp, notch = [for (x = X) [x, d + 0.6 + pl, z, 1, 0]], rail = bn_up(min(hb, z + max(8, 0.42 * d))),
+        thick = min(4, q - d - 1.4), fy = y0 + 0.45 * L, long = min(24, 0.2 * L), side = X[0] - B[0] - q / 2 + thick / 2, ax = z + (a + 5) * k + v + 0.05, hl = hair ? min(0.27 * L, 1.2 * m + 6) : 0)
+    [hb, [["cell", B, 0, wide ? 3 : 1.5, wide ? 1 : 0.4, 0]],
+        concat([["edge", B[0], B[2], B[1], s, e, y0 - g - B[1], zb, z - a * si + d * co, hb, [for (x = X) [x, reach]]], ["rack", B[0], B[2], ra + 2.5, 5, 0, rail, notch]],
+            hair ? [["rack", B[0], B[2], y0 + 0.6 * L, 5, 0, rail, notch]] : concat([["ramp", B[0], B[2], ra + 4.6, ra + 5 + min(48, 0.5 * run), z - 0.4]],
+                thick >= 1 && n > 1 ? concat([for (i = [1 : n - 1]) ["wall", [[X[i] - q / 2, fy], [X[i] - q / 2, fy + long]], thick, min(hb, 14)]],
+                    // at the sides the same, grown into the bin's wall
+                    side > 1 ? [for (x = [B[0] + side / 2 - 1, B[2] - side / 2 + 1]) ["wall", [[x, fy], [x, fy + long]], side + 2, min(hb, 14)]] : []) : []),
+            back > 1.4 ? [["wall", [[B[0] - 1, y0 + L + 1 + bk], [B[2] + 1, y0 + L + 1 + bk]], 2, min(hb, z + 12)]] : []),
+        // one label for all, or a name for each place
+        named ? (len(own) > 1 ? [for (i = N) [X[i], B[1] + (s - reach - 0.9) / 2, hb, 2 * min(i == 0 ? X[0] - B[0] : q / 2, i == n - 1 ? B[2] - X[i] : q / 2) - 1, s - reach - 2.1, bn_pen_label(P, i), 0, i]] : [[(B[0] + B[2]) / 2, B[1] + (s - reach - 0.9) / 2, hb, W - 6, s - reach - 2.1, bn_pen_label(P, 0), 0, 0]]) : [],
+        // (the last number of a sloping one: how far it goes down for each mm to the back. Its height is that of its near end)
+        [for (x = X) each hair ? [["ycyl", x, y0, y0 + L - hl, ax, d], ["ycyl", x, y0 + L - hl, y0 + L, ax, m]] : [["ycyl", x, y0, y0 + L, ax, d, k]]],
+        ax + m / 2, concat(nx > W ? [["wide", nx, W]] : [], L + bk + e + g + (named ? 8.4 : 1.6) > D ? [["deep", L + bk + e + g + (named ? 8.4 : 1.6), D]] : [], ax + m / 2 > h + 1 ? [["high", ax + m / 2, h]] : []),
+        [for (x = X) [[x, ra + 0.5, z], [1, 0, 0], an * e / e0 + bn_asin(k), [x, y0 + 9]]]];
+
 // ---------------------------------------------------------------- all kinds
 bn_lip_in = 3.3;                        // under a stacking edge things and words stay this far inside the squares, so that they lift out past it and can be read from above
 // ("top": the block ends lower than what stands in it)
@@ -1044,7 +1084,7 @@ function bn_top_of(L) = let (A = [for (c = L[1]) if (c[0] == "top") c[1]]) len(A
 // can words stand on its front side? (lib/bins.scad: sign)
 function bn_front_room(L) = bn_front_top(L) + bn_floor - 7.75 > 3.4;
 function bn_plan(kind, P, B0, h) = let (e = bn_lip_in, B = bn_get(kind, P, "lip") > 0 && kind != "plain" && kind != "parts" ? [max(B0[0], e), max(B0[1], e), min(B0[2], ceil(B0[2] / bn_gu) * bn_gu - e), min(B0[3], ceil(B0[3] / bn_gu) * bn_gu - e)] : B0) kind == "plain" ? bn_plan_cells(kind, P, B, h) : kind == "parts" ? bn_plan_bowls(P, B, h) : kind == "scissors" ? bn_plan_scissors(P, B, h) : kind == "lanes" ? bn_plan_lanes(P, B, h) : kind == "tools" ? bn_plan_tools(P, B, h) : kind == "wrenches" ? bn_plan_wrenches(P, B, h) : kind == "knives" ? bn_plan_knives(P, B, h)
-    : kind == "hexkeys" ? bn_plan_hexkeys(P, B, h) : kind == "grooves" ? bn_plan_grooves(P, B, h) : kind == "sizes" ? bn_plan_sizes(P, B, h) : kind == "rounds" ? bn_plan_rounds(P, B, h) : kind == "upright" ? bn_plan_upright(P, B, h) : kind == "rolls" ? bn_plan_rolls(P, B, h) : bn_plan_trace(P, B, h);
+    : kind == "hexkeys" ? bn_plan_hexkeys(P, B, h) : kind == "pens" || kind == "grooves" && len(bn_get(kind, P, "sizes")) == 0 ? bn_plan_pens(P, B, h, kind == "pens") : kind == "grooves" ? bn_plan_grooves(P, B, h) : kind == "sizes" ? bn_plan_sizes(P, B, h) : kind == "rounds" ? bn_plan_rounds(P, B, h) : kind == "upright" ? bn_plan_upright(P, B, h) : kind == "rolls" ? bn_plan_rolls(P, B, h) : bn_plan_trace(P, B, h);
 // the room inside a bin of w x d squares. fixed: 0, or [left, front, right, back]: 0 where the next bin is, else how far the room ends from the edge of the squares at the drawer's side
 bn_gu = 42; bn_half = 0.25;             // a square; from a bin to the edge of its squares
 bn_edge = 1.5;                          // ... in an ordinary drawer

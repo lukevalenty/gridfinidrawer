@@ -10,10 +10,11 @@ const MOST = 24, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringif
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour', 'thread', 'sizes', 'sample', 'rise'], parts: ['nx', 'ny', 'round', 'ledge', 'pour', 'waves', 'sample', 'thread', 'sizes', 'rise', 'deep', 'whole'], lanes: ['items', 'dip', 'lift', 'people', 'longest', 'handle', 'drawer'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high', 'items', 'outline'], wrenches: ['sizes', 'way', 'longest'],
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm', 'up', 'sleeve', 'close'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items', 'post', 'deep', 'bar', 'neck'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap', 'room', 'each', 'cap'],
-  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'], scissors: ['items'] };
+  upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'], scissors: ['items'],
+  pens: ['count', 'd', 'length', 'head'] };
 for (const l of Object.values(KEYS)) l.push('ink');      // the filament of its words and marks, if not that of all bins
 KEYS.upright.push('way', 'same'); KEYS.wrenches.push('make');
-const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace', 'scissors'];
+const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace', 'scissors', 'pens'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
 const SIGNS = ['', 'spoon', 'fork', 'knife', 'scissors', 'wrench', 'screwdriver', 'hexkey', 'drill', 'socket', 'battery', 'jar', 'pen', 'card', 'tape', 'screw', 'nut', 'cable', 'brush', 'star', 'heart'];      // (the model's symbols, lib/bins_symbols.scad: only ever add at the end)
 const keysOf = kind => [...COMMON, ...KEYS[kind]];
@@ -179,7 +180,7 @@ const fits = o => Bins.look(own(o, { style })).top <= dr.room + 0.05; if (fits(q
 function spots(q) { const b = own(q), P = L.answers(q[0], q[6], 'click', b.lip); if (!L.clicks(q[0], 'click', b.lip)) return []; const p = L.plan(q[0], P, L.room(b.w, b.d), L.high(q[0], P, b.u || 0)); return p[0] >= 9 ? L.spots(q[0], p, b.w, b.d).filter(s => s[2] > 0) : []; }
 // is there any word on it (texts of its plan, sizes too, or on its front)?
 // whether anything on it is in the second color: words, or marks (bn_signs in lib/bins.scad)
-const worded = (q, fixed) => { const p = look(q, null, 'color').plan; if (!fixed && own(q).front.trim() && L.front_room(p)) return true; return p[3].some(t => String(t[5]).trim()) || !!(p[9] || []).length || p[2].some(a => a[0] === 'shadow' || a[0] === 'mark') || p[1].some(c => /^(lie|pegs|nuts|press)$/.test(c[0])); };
+const worded = (q, fixed) => { const p = look(q, null, 'color').plan; if (!fixed && own(q).front.trim() && L.front_room(p)) return true; return p[3].some(t => String(t[5]).trim()) || !!(p[9] || []).length || p[2].some(a => a[0] === 'shadow' || a[0] === 'mark' || a[0] === 'edge') || p[1].some(c => /^(lie|pegs|nuts|press)$/.test(c[0])); };
 // ---- for printing: equal loose bins, however they stand. Ls: [[drawer, its bins]] => [{ q, first: [drawer, number], n, per: { drawer: how many } }]
 function groups(Ls) {
   const m = new Map();

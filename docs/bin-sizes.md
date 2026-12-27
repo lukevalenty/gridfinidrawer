@@ -394,6 +394,11 @@ Wikipedia gives one value per size; for the IEC cells these are the usual maximu
 | Pencil | 7 flats | 190 | S | https://www.brainbound.blog/pencil-dimensions-specs |
 | Marker, Sharpie fine | 11.2 | 135 capped | S | https://www.arhfoundation.org/sharpie-marker-dimensions-guide |
 | Ballpoint, BIC Cristal | 8.2-9.0 | 145-150 | S | https://unsharpen.com/?p=33 |
+| Pilot G2 | 11.5 | 143 | S | https://www.goldspot.com/products/pilot-g2-retractable-premium-gel-ink-roller-ball-pen-in-blue |
+| Copic Sketch (oval) | 15.4 | 150 capped | S | https://www.jetpens.com/Copic-Sketch-Marker-V09-Violet/pd/3425 |
+| Posca PC-5M | 18.1 | about 142 | S | https://www.jacksonsart.com/uni-posca-markers-pc-5m-medium-bullet-tip-1-8-2-5mm |
+| Crayon | 8 | 92 | S | https://shop.mica.edu/crayola-crayons-64ct-bx-3.html |
+| Stabilo woody 3 in 1 | 15 | 110 | S | https://10doigts.fr/assets/generics/fiche-technique-woody.pdf |
 | Highlighter, slim retractable | 12 | 135 | S | https://www.ontimesupplies.com/pensxs15g-handy-line-s-retractable-and-refillable-highlighters-chisel-tip-yellow-dozen.html |
 | Highlighter, flat (Stabilo Boss type) / whiteboard marker | 27 x 17 / 18-20 | 105 / 120-140 | E | estimate (no source found) |
 

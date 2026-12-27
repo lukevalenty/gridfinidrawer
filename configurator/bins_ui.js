@@ -213,11 +213,24 @@ function shelf(k) {
 // a plain bin is as high as a finger reaches in easily (Bins.easy), never higher than the drawer, until somebody sets its height; it has the size of its picture; everything else is as small as its things allow
 function first(m) { if (E.kind !== 'plain') return; const dr = room(E.k); E.w = Math.min(m[0], dr.W); E.d = Math.min(m[1], dr.D); E.hand = true; E.u = 0; E.easy = !only() && !dr.fixed; easy(); }
 function easy() { if (!E.easy) return; const dr = room(E.k); E.u = Math.min(dr.u, Bins.easy(E.P, ...sizeNow())); if (dr.room >= 7 * E.u + Bins.LIP) E.P.rise = 1; else delete E.P.rise; }
+const CLOSES = ' Every drawer then closes the one below it.';
+// a new thin drawer with these lanes, on top: what makes it, or null if the cabinet or the printer has no room for it
+function thinDrawer(lane) {
+  const l = G.drawers(), L2 = [...l, { ...Drawers.resize(l[Math.max(0, which())], Drawers.ONE), text: '', things: [], layout: [], bottom: lane, lane }];
+  return L2.length <= Drawers.MOST && G.fits(G.ifSet({ ...G.settingsFor(L2), covered_drawers: true })) ? () => { UI.redo(L2, [...l.map((_, j) => j), undefined], l.length); box.close(); } : null;
+}
+// what a thin drawer is better for than any bin: [words, lane, thickness, what a usual one is, long]
+const THINS = [[/pencil/, 'pencils', 7.6, 'New pencils are 175 to 190 mm long', 190], [/crayon/, 'thin_markers', 8.1, '', 93], [/^(pens?|ball ?points?|fineliners?)$/, 'pens', 11.5, '', 150], [/marker|felt/, 'markers', 18, '', 142]];
 // what is called so comes before what only goes in there too. "M3x16" finds M3
 function look() {
   const w = $('bbfind').value.toLowerCase().replace(/\b(m\d+(?:\.\d)?)\s*[x×]\s*\d+/g, '$1').split(/\s+/).filter(Boolean); let n = 0; for (const [b, c] of cards) { b.hidden = c.deep > most || !w.every(x => c.find.includes(x.length > 3 ? x.replace(/e?s$/, '') : x)); if (!b.hidden) n++; c.best = !w.length ? 0 : Math.min(...w.map(x => { const y = x.length > 3 ? x.replace(/e?s$/, '') : x, t = c.name.split(/[^a-z0-9.]+/); return t.some(o => o === x || o.replace(/e?s$/, '') === y) ? 0 : c.name.includes(y) ? 1 : 2; })); }
   const by = (a, b) => cards.get(a).best - cards.get(b).best || cards.get(a).nth - cards.get(b).nth; for (const q of rows) q[1].append(...[...q[1].children].sort(by)); $('bblist').append(...rows.map((q, i) => [w.length ? Math.min(2, ...[...q[1].children].filter(b => !b.hidden).map(b => cards.get(b).best)) : 0, i, q]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).flatMap(x => x[2]));
-  for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); $('bbnone').hidden = n > 0; }
+  for (const h of $('bblist').querySelectorAll('h3')) h.hidden = [...h.nextSibling.children].every(b => b.hidden); 
+  // a drawer of their own may be better than any bin
+  const said = $('bbfind').value.trim().toLowerCase(), x = THINS.find(q => q[0].test(said)), deep = V('grid_depth') * GU - 8, t = x && !only() && Drawers.instead({ d: x[2], length: Math.min(x[4], deep), count: 1, squares: 99 }, V), go = t && thinDrawer(t.lane);
+  const long = go && x[3] ? ` ${x[3]}: ${deep >= x[4] ? 'they fit' : `this one takes ${Math.floor(deep)}, a cabinet ${Math.ceil((x[4] + 8) / GU)} deep takes them all`}.` : '';
+  $('bbthin').replaceChildren(...(go ? [notice([`A thin drawer suits them best: ${mm(t.h)} high, ${t.holds} side by side, all of them seen.${long}${t.covers ? CLOSES : ''}`, 'Make that drawer', go, true])] : []));
+  $('bbnone').hidden = n > 0 || !!go; }
 $('bbfind').addEventListener('input', look);
 for (const [id, set] of [['bbempty', 'One big bin'], ['bbown', 'One thing']]) $(id).addEventListener('click', () => [...cards].find(([, c]) => c.set === set)[0].click());
 $('bbback').addEventListener('click', () => { shelf(E ? E.k : which()); $('bbfind').focus({ preventScroll: true }); });
@@ -392,7 +405,7 @@ function shapes() {
 }
 // the words one can type for this kind: how many, by the plan
 const wordy = () => WORDY.includes(E.kind) || E.kind === 'sizes' && val('items').length > 0;      // (sockets have their size as their word; bit sockets are named)
-const WORDY = ['plain', 'parts', 'tools', 'knives', 'rounds', 'upright', 'rolls', 'grooves'];
+const WORDY = ['plain', 'parts', 'tools', 'knives', 'rounds', 'upright', 'rolls', 'grooves', 'pens'];
 let live = [], wordN = -1;
 function wordRows() {
   const n = !wordy() || E.kind === 'tools' && val('items').length || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7]).filter(x => x >= 0)).size); if (n + (E.P.thread || 0) * 100 + String(E.P.sizes || '') === wordN) return; wordN = n + (E.P.thread || 0) * 100 + String(E.P.sizes || '');
@@ -475,6 +488,8 @@ function update(quiet) {
   const tip = Bins.KINDS[q[0]] && Bins.KINDS[q[0]].hint, said = tip && tip(Object.fromEntries(q[6]), see.plan); if (said) out.push([said, '', null, true]);
   if (E.kind === 'scissors') { const l = val('items').map(x => x[2]); if (l.length > 1 && Math.min(...l) < 0.6 * Math.max(...l)) out.push(['Small and big pairs together take a lot of room. A bin of its own is better for the small ones.', '', null, true]); }
   if (E.kind === 'lanes') out.push(...lanesHelp(see, dr, q));
+  const thin = !only() && (E.kind === 'pens' && !(val('head') > val('d')) || E.kind === 'grooves' && !val('sizes').length) && Drawers.instead({ d: val('d'), length: val('length'), count: val('count'), squares: b.w * b.d }, V), go = thin && thinDrawer(thin.lane);
+  if (go) out.unshift([`Better: a drawer of their own, only ${mm(thin.h)} high. It holds ${thin.holds} side by side, and all of them are seen. This bin holds ${val('count')}.${thin.covers ? CLOSES : ''}`, 'Make that drawer', go, true]);
   // said at once, not only at the button; the button then shows what can be done
   if (!inTwo(q) && !see.wrong.length && !big(q, E.k) && !place(listOf(E.k), E.i, q, dr)) out.unshift([`${T.spot(q, [], dr.W, dr.D) ? 'No room for it beside the other things in this drawer' : `This drawer is too small for it: it has ${squares(dr.W, dr.D)}`}.`, '', null, true]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren();
