@@ -405,10 +405,17 @@ function binsPlan(p, Ls) {
   });
   return out;
 }
+// the base for a cabinet that stands on the floor (lib/floor_base.scad). Its feet are rubber when the cabinet's own are
+function basePlan(p, soft) {
+  if (!Drawers.BASES[p.floor_base]) return [];
+  const e = (part, qty, name, tpu = false, more) => ({ part, drawer: 0, qty, name, tpu, ...more }), rubber = p.feet && p.feet_style !== 'solid';
+  return [e('floor_base', 1, 'FLOOR BASE', false, { settings: { sparse_infill_density: '10%' } }), rubber ? e('base_foot_tpu', 4, 'FLOOR BASE FOOT - ' + soft, true) : e('base_foot', 4, 'FLOOR BASE FOOT'), e('base_shim', 4, 'LEVELING SHIM')];
+}
+const softOf = opts => Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
 function partsPlan(p, opts) {
   if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
   const L = Drawers.list(p), n = L.length;
-  const soft = Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
+  const soft = softOf(opts);
   // drawers that share a part: groups of their numbers (0 = bottom), in drawer order
   const groups = (ks, f) => { const m = new Map(); for (const k of ks) { const x = JSON.stringify(f(L[k], k)); if (m.has(x)) m.get(x).push(k); else m.set(x, [k]); } return [...m.values()]; };
   const ALL = L.map((_, k) => k), kind = t => ALL.filter(k => L[k].type === t), bins = kind('bins'), slim = kind('slim'), low = kind('thin');
@@ -484,6 +491,7 @@ function partsPlan(p, opts) {
     // large pads (lib/feet.scad: foot_shape bar / L) print pad down, and each one fits only its own seat
     if (['bar', 'L'].includes(p.foot_shape)) out[out.length - 1].bigFeet = true;
   }
+  out.push(...basePlan(p, soft));
   if (p.label_holder) {
     // raised text prints in a second colour: the plates in filament 1, the text in the next free filament
     const two = p.label_style === 'raised' && (p.label_texts || []).slice(0, n).some(t => String(t).trim() !== '');
@@ -712,7 +720,7 @@ function layout(plan, meshes, bed, extra) {
   return { spec, plates, oversize, notes, tip, filaments: fils, towers, noTower };
 }
 
-const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, layout, projectSettings, towerSpot, towerInside, changes, hours };
+const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,9 +1,16 @@
 // Drawers that are there already: a kitchen, a desk, a tool chest. How the 42 mm squares lie in them, the light grid that keeps the bins from sliding, trays for what is left over at the edge, and which things go into which drawer.
-// Bins are made as for cabinets (plan.mjs). Only sizes that the person measured count here: nothing is ever planned with a guessed drawer.
+// Bins are made as for cabinets (plan.mjs). Only sizes that were measured (with the cards and a photo, or by the person) count here: nothing is ever planned with a guessed drawer.
 import { Oops, mm, key } from './job.mjs';
 import { plan, project, cabinet, room, under, open, holders, shaped, spot, used, load, unsafe, pen, real, lying, way, holds, wanted, family, threads, inOrder, contents, FLOOR, LIP } from './plan.mjs';
 const GU = 42;
-export const HOW = `Measure the inside of the EMPTY drawer with a tape measure, in mm, each at its narrowest place, and round down:
+export const HOW = `For the person, no tape measure needed:
+  1. Print assets/measure-a-drawer-a4.pdf (or -letter.pdf) at 100 %. Cut page 1 along its two lines: four cards. With a 3D printer: storage.mjs pieces FOLDER P1S.
+  2. Empty the drawer. Lay card 1 to the front left, 2 front right, 3 back left, 4 back right, each pushed against both walls, flat. (3D printed pieces: any piece into any corner.)
+  3. One photo from above the middle of the drawer, the phone held flat, all four in the picture, 1x lens. Every drawer: its own photo, the same cards. Save it as FOLDER/drawers/NAME OF THE DRAWER.jpg.
+  4. Free height: fold the ramp of page 2, push it under the furniture until its slope touches the lowest edge, and read the number there.
+Then: storage.mjs drawer FOLDER. The same is on the page, on the phone itself: https://lukevalenty.github.io/gridfinidrawer/?measure
+
+Or typed in: measure the EMPTY drawer inside, in mm, each at its narrowest place, and round down:
   width: left to right, at the front, in the middle and at the back; at the floor and at the top edge. The smallest counts.
   depth: front to back, behind a lip or lock at the front, up to anything that sticks out at the back.
   free height: from the drawer's floor up to the lowest thing that passes over it when it shuts: the front edge of the furniture, a cross bar, the drawer above, a rail. Usually less than the drawer's own wall. Quick test: stand a book or a block in the drawer; the highest one that still goes in without touching is the free height.
@@ -18,7 +25,7 @@ const side = (left, words, a, b) => left < LANE ? { [a]: left / 2, [b]: left / 2
 // a drawer from items.json: squares, margins, the highest a thing or a bin may reach
 export function drawerOf(d, i, about = {}) {
   const name = String(d.name || '').trim(), who = `Own drawer ${i + 1}${name ? ` ("${name}")` : ''}`; if (!name) throw new Oops(`${who} needs a "name" that says where it is: "Kitchen, left of the stove, top".`);
-  const s = three(d.inside); if (!s) throw new Oops(`${who}: its inside is not known. Write "inside": "412 x 471 x 62 mm" (width x depth x free height). Do not guess it, and do not read it off a photo.\n${HOW}`);
+  const s = three(d.inside); if (!s) throw new Oops(`${who}: its inside is not known. Write "inside": "412 x 471 x 62 mm" (width x depth x free height). Do not guess it: a photo with the four cards in it (storage.mjs drawer FOLDER), or numbers the person gives you.\n${HOW}`);
   const [w, dd, h] = s.map(v => Math.floor(v * 10 + 1e-6) / 10), W = Math.min(24, Math.floor(w / GU + 1e-6)), D = Math.min(24, Math.floor(dd / GU + 1e-6)), hold = ['grid', 'mat', 'none'].includes(d.hold) ? d.hold : 'grid', mat = hold === 'mat' ? mm(d.mat) || 2 : 0, top = h - AIR - mat, u = Math.min(20, Math.floor(top / 7));
   if (!W || !D) throw new Oops(`${who} is smaller than one square of 42 mm.`); if (u < 2) throw new Oops(`${who}: ${h} mm of free height is too low for bins (the lowest needs 16 mm). Leave it out here, and lay flat things into it as they are.`); if (w > 1100 || dd > 1100) throw new Oops(`${who}: ${w} x ${dd} mm is more than a drawer has. Are the numbers in mm?`);
   const m = { ...side(w - W * GU, d.spare, 'left', 'right'), ...side(dd - D * GU, d.spare, 'back', 'front') };

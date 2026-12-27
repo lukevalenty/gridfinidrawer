@@ -20,9 +20,12 @@ node tests/old_links.js
 # bins: what can be picked fits, and comes back from a link
 node tests/things_test.js
 node tests/plain_test.js
+# drawers measured from a photo of printed cards or pieces
+node tests/measure_test.js
 node tests/short_links.js
 node tests/report_test.js
 node tests/feet_test.js
+node tests/base_test.js
 node tests/copy_test.js
 node tests/order_test.js
 # several cabinets: what fits, and that no part is lost in a print plan

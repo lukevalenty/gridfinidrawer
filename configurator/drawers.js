@@ -21,6 +21,7 @@ const lowOf = v => v === LOW[0] ? 2 : v === LOW[1] ? 3 : 0, typeOf = (v, slides)
 const LOW_SLIDE = 18.9;                                                   // with sliders: how far a side slides back on its hooks (lib/low_drawer.scad: ls_shift)
 const LOW_WIDTH = 2;                                                      // least width with sliders (in one cell the front could not be told from that of the highest drawer)
 const MOST = 28;                                                          // drawers in a cabinet: as many thin ones as the highest cabinet that a printer here can print (sharecode.js: a list in a link has room for 29)
+const BASES = { low: 40, high: 60 };                                    // the floor base (setting floor_base): from the floor to the cabinet, mm (lib/floor_base.scad: fb_h)
 const NEEDS = { depth: 3, width: 2, most: 6, height: 45 };                 // thin drawers: least depth, width from and to, and the cabinet higher than this
 const LONG = { simple: 43.3, sliders: 38.4 };                              // a thin drawer with its pull is this much longer than its units
 // How an ordinary drawer without sliders is made (simple_drawer_build). What the bed must take, mm more than its units: width, depth. The front lies on its own for body_front
@@ -137,6 +138,6 @@ const strain = (d, load) => d.type !== 'bins' && !d.low || d.slides !== 'simple'
 
 // the model's color tag of a drawer's front (0), of the text on it (1; gridfinidrawer.scad: pc, pt), and of the symbols on a drawer in one piece (2; only the page tells them apart)
 const frontTag = (n, body) => (body === 2 ? n < 10 ? 'f2f30' : 'f2f3' : body ? n < 10 ? 'f2f1e' : 'f2f0' : n < 10 ? '4a5fd' : '4a61') + n;
-const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build, notWhole, mixed };
+const api = { frontTag, MOST, groups, ONE, SLIM, LOW, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, mm, ladder, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, build, notWhole, mixed };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

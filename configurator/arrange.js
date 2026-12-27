@@ -119,7 +119,7 @@ function leave(save) {
 
 // ---------------------------------------------------------------- the picture in 3D
 const pictures = new Map(), COLORS = { pick: 0x4a5fc1, bad: 0xd0382c }; let group = null, drawing = 0, shownBox = '';
-async function picture(c) { const f = facts(c), key = f.code + f.st.bed; let p = pictures.get(key); if (!p) { p = await Render.outside(G.settingsOf(f.st)); pictures.set(key, p); if (pictures.size > 60) pictures.delete(pictures.keys().next().value); } return p; }
+async function picture(c, base = 'none') { const f = facts(c), key = f.code + f.st.bed + base; let p = pictures.get(key); if (!p) { p = await Render.outside({ ...G.settingsOf(f.st), floor_base: base }); pictures.set(key, p); if (pictures.size > 60) pictures.delete(pictures.keys().next().value); } return p; }
 function materials(st) {
   const by = new Map();
   return hex => {
@@ -128,10 +128,12 @@ function materials(st) {
     const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(f ? f.hex : '#' + hex).convertSRGBToLinear(), ...look, ...(look.transparent ? { opacity: 0.55 + 0.4 * (f.alpha || 1) } : {}) }); by.set(hex, m); return m;
   };
 }
+// the floor base under the bottom row, '' for none (together.js)
+const baseOf = s => s.cols.map(c => facts(s.cabs[c[0]]).get('floor_base')).find(v => Drawers.BASES[v]) || '';
 // where every cabinet stands: [{col, row, i, x, z, size}], x and z the low corner of its panels
 function places(s) {
-  const out = []; let x = 0;
-  s.cols.forEach((c, col) => { let z = 0; const w = Math.max(...c.map(i => facts(s.cabs[i]).size.w)); c.forEach((i, row) => { const { size } = facts(s.cabs[i]); out.push({ col, row, i, left: x, x: x + (w - size.w) / 2, z, size }); z += size.h; }); x += w; });
+  const out = [], floor = Drawers.BASES[baseOf(s)] || 0; let x = 0;
+  s.cols.forEach((c, col) => { let z = floor; const w = Math.max(...c.map(i => facts(s.cabs[i]).size.w)); c.forEach((i, row) => { const { size } = facts(s.cabs[i]); out.push({ col, row, i, left: x, x: x + (w - size.w) / 2, z, size }); z += size.h; }); x += w; });
   return out;
 }
 function clearScene() { if (!group) return; group.traverse(o => { if (o.userData.mine) o.geometry.dispose(); }); for (const m of group.userData.materials || []) m.dispose(); }
@@ -139,15 +141,15 @@ async function scene() {
   const id = ++drawing; if (G.no3d || UI.tab !== 'Arrange') return;
   if (!cur || !cur.cols.length) { $('ar-empty').hidden = false; clearScene(); group = new THREE.Group(); group.userData.empty = true; shownBox = ''; G.showGuest(group, [[0, 0, 0], [400, 250, 300]]); return; }
   $('ar-empty').hidden = true;
-  const s = cur, P = places(s), where3 = judged.place, pics = new Array(s.cabs.length); let waiting = s.cabs.length;
+  const s = cur, P = places(s), where3 = judged.place, base = judged.base, lowest = new Set(s.cols.map(c => c[0])), pics = new Array(s.cabs.length), stood = []; let waiting = s.cabs.length;
   const wait = setTimeout(() => { if (id === drawing) pillText('Building the cabinets…'); }, 250);
-  await Promise.all(s.cabs.map(async (c, i) => { try { pics[i] = await picture(c); } catch (e) { if (e.message === 'cancelled') try { pics[i] = await picture(c); } catch (_) { /* a box stands for it */ } else console.error(e); } waiting--; if (id === drawing && waiting) pillText(`Building the cabinets: ${s.cabs.length - waiting} of ${s.cabs.length}`); }));
+  await Promise.all(s.cabs.map(async (c, i) => { const both = async () => { pics[i] = await picture(c); if (base && lowest.has(i)) stood[i] = await picture(c, base); }; try { await both(); } catch (e) { if (e.message === 'cancelled') try { await both(); } catch (_) { /* a box stands for it */ } else console.error(e); } waiting--; if (id === drawing && waiting) pillText(`Building the cabinets: ${s.cabs.length - waiting} of ${s.cabs.length}`); }));
   clearTimeout(wait); if (id !== drawing || UI.tab !== 'Arrange') return; pillText('');
   clearScene();
   const g = new THREE.Group(), mats = s.cabs.map(c => materials(facts(c).st)), all = []; g.userData.materials = all;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const p of P) {
-    const o = Together.origin(facts(s.cabs[p.i]).get), at = where3[p.col][p.row], cab = new THREE.Group(), pic = pics[p.i];
+    const o = Together.origin(facts(s.cabs[p.i]).get), at = where3[p.col][p.row], cab = new THREE.Group(), pic = !p.row && stood[p.i] || pics[p.i];
     p.box = [at[0] + o[0], at[1] + o[1], at[2] + o[2]]; cab.position.set(...at); cab.userData.at = [p.col, p.row]; g.add(cab);
     if (pic) for (const q of pic.pieces) { const m = new THREE.Mesh(Render.geometry(q.mesh), mats[p.i](q.hex)); m.castShadow = m.receiveShadow = true; m.position.set(...q.at); m.rotation.x = q.turn * Math.PI / 180; cab.add(m); }
     else { const b = new THREE.Mesh(new THREE.BoxGeometry(p.size.w, p.size.d, p.size.h), new THREE.MeshStandardMaterial({ color: 0x999999 })); b.position.set(o[0] + p.size.w / 2, o[1] + p.size.d / 2, o[2] + p.size.h / 2); b.userData.mine = true; all.push(b.material); cab.add(b); }
@@ -155,7 +157,7 @@ async function scene() {
     for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], box[0][d] + at[d]); hi[d] = Math.max(hi[d], box[1][d] + at[d]); }
   }
   g.traverse(o => { if (o.isMesh && !all.includes(o.material)) all.push(o.material); });
-  g.userData.places = P; group = g; lastBox = [lo, hi]; Render.hold(new Set(pics.filter(Boolean).flatMap(p => p.units))); const b = [lo, hi], key = JSON.stringify(b.map(v => v.map(Math.round))); G.showGuest(g, b, key === shownBox); shownBox = key; outlines(); ghosts();
+  g.userData.places = P; group = g; lastBox = [lo, hi]; Render.hold(new Set([...pics, ...stood].filter(Boolean).flatMap(p => p.units))); const b = [lo, hi], key = JSON.stringify(b.map(v => v.map(Math.round))); G.showGuest(g, b, key === shownBox); shownBox = key; outlines(); ghosts();
 }
 // a frame round the selected cabinet, and red ones round those that do not go together
 function outlines() {
@@ -227,7 +229,7 @@ function drawBoard() {
   el.classList.toggle('placing', !!what); const late = [];
   const by = (c, r) => what || sel && sel[0] === c && (sel[1] === r || sel[1] === r - 1) || target && !target.fresh && target.col === c && target.row === r;      // between two of a stack: shown when it matters
   cur.cols.forEach((c, col) => {
-    const own = P.filter(p => p.col === col), x = left + own[0].left * scale, w = Math.max(...own.map(p => p.size.w)) * scale, top = base - own.reduce((a, p) => a + p.size.h, 0) * scale;
+    const own = P.filter(p => p.col === col), x = left + own[0].left * scale, w = Math.max(...own.map(p => p.size.w)) * scale, top = base - Math.max(...own.map(p => p.z + p.size.h)) * scale;
     if (c.length < MOST.high) plus({ col, row: c.length }, x + w / 2 - 22, top - PLUS, 44, 36, `on top of the ${nth(col + 1)} stack`);
     spots.push({ g: { col, row: c.length }, x, y: top - 6, w, h: 0 });
     for (const p of own) {
@@ -243,6 +245,8 @@ function drawBoard() {
     }
   });
   for (const a of late) plus(...a);
+  // the floor base: one strip under the bottom row, set back a little on both sides
+  if (P[0].z) for (const p of P.filter(p => !p.row)) { const f = facts(cur.cabs[p.i]), b = make('span', 'ar-base'); Object.assign(b.style, { left: left + p.x * scale + 'px', top: base - p.z * scale + 'px', width: p.size.w * scale + 'px', height: p.z * scale + 'px', background: Paint.color(f.st.paint, 'floor_base', 'body', f.st.bed) }); el.append(b); }
   // new stacks: left, right, and between two
   let x = left; if (cur.cols.length < MOST.cols) for (let k = 0; k <= cur.cols.length; k++) {
     const g = { col: k, row: 0, fresh: true }; spots.push({ g, x, y: base - high, w: 0, h: high });
@@ -329,8 +333,11 @@ function looks() {
   for (const o of O) el.append(button('wide ar-look', o.text, () => { alterAll(o.changes); sel = null; draw('sel'); say('Changed. Undo brings it back.'); }));
   if (plugs) el.append(button('wide ar-look', 'Close the open key holes with small plugs', () => { change(s => { s.plugs = true; }); say('The plugs are in the print plan now.'); }));
 }
+// table or floor: the same for all of them, so that any can move to the bottom row
+for (const b of $('ar-stand').children) b.addEventListener('click', () => { const v = b.dataset.v; if (v === (judged.base || 'none')) return; change(s => { const all = s.cols.flatMap((c, i) => c.map((_, r) => [i, r])), n = altered(s, [[all, c => withParams(c, { floor_base: v, ...(v === 'none' ? {} : { feet: true }) })]]); s.cabs = n.cabs; s.cols = n.cols; }); say(v === 'none' ? 'They stand on a table or a shelf.' : 'Every cabinet in the bottom row gets a base. They are in the print plan.'); });
+function stand() { const v = judged.base || 'none', on = v !== 'none'; for (const b of $('ar-stand').children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); $('ar-standnote').textContent = on ? `One line along the floor, with room for your toes. ${Experimental.is('floor_base') ? 'Experimental: not test-printed yet. ' : ''}Open one drawer at a time. With children around, and for stacks, tie the top cabinet to the wall with an anti-tip strap.` : ''; }
 function numbers() {
-  const n = cur ? total(cur) : 0; $('ar-facts').hidden = !n; if (!n) { $('dims').replaceChildren(); return; }
+  const n = cur ? total(cur) : 0; $('ar-facts').hidden = !n; $('ar-standbox').hidden = !n; stand(); if (!n) { $('dims').replaceChildren(); return; }
   const [w, d, h] = judged.size, K = judged.keys || {}, keys = (K.sbs_key || 0) + (K.sbs_tall_key || 0), t = `${[w, d, h].map(Math.round).join(' × ')} mm`;
   $('ar-size').replaceChildren(t, make('small', '', `${[w, d, h].map(v => (v / 25.4).toFixed(1)).join(' × ')} in. Width, depth, height`));
   $('ar-count').textContent = `${many(n, 'cabinet')}, ${many(cur.cols.flat().reduce((a, i) => a + facts(cur.cabs[i]).get('num_drawers'), 0), 'drawer')}`;
@@ -379,8 +386,10 @@ function draw(what) {
 // ---------------------------------------------------------------- the print plan for all of it
 function job() {
   if (!cur || !cur.cols.length) return null;
-  const flat = cur.cols.flat(), K = judged.keys || {}, items = cur.cabs.map((c, i) => ({ id: c.id, name: c.name, state: { ...facts(c).st, name: c.name }, qty: flat.filter(x => x === i).length }));
+  const flat = cur.cols.flat(), K = judged.keys || {}, noBase = st => { const { floor_base, ...params } = st.params; return { ...st, params }; }, items = cur.cabs.map((c, i) => ({ id: c.id, name: c.name, state: { ...noBase(facts(c).st), name: c.name }, qty: flat.filter(x => x === i).length }));
   const extras = ['sbs_key', 'sbs_tall_key', ...(cur.plugs ? ['sbs_plug'] : [])].filter(k => K[k]).map(part => ({ part, qty: K[part], id: items[cur.cols[(judged.from[part] || [0, 0])[0]][(judged.from[part] || [0, 0])[1]]].id }));
+  // the bases of the bottom row (the cabinets themselves have none here: only their places decide)
+  if (judged.base) cur.cabs.forEach((c, i) => { const n = cur.cols.filter(x => x[0] === i).length, f = facts(c), over = { floor_base: judged.base }; if (n) for (const e of Plater.basePlan({ ...over, feet: f.get('feet'), feet_style: f.get('feet_style') }, '')) extras.push({ part: e.part, qty: n * e.qty, id: items[i].id, over }); });
   return { id: cur.id, name: cur.name || 'My arrangement', items, extras };
 }
 function mode(v) {

@@ -104,6 +104,8 @@ const L = {
   bottom_edge_closed: ['feet', 'Closed front edge', 'For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can\'t stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”.', 'stack notch lowest'],
   front_side_gap: ['drawers', 'Narrower fronts', 'For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same.', 'gap neighbor beside join', { r: [0, 1, 0.1] }],
 
+  floor_base: ['feet', 'Where it stands', 'On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one.', 'floor base kickboard toe kick plinth ground', { o: { none: 'Table or shelf', low: 'Floor, low base (40 mm)', high: 'Floor, high base (60 mm)' } }],
+
   sbs_enable: ['join', 'Pockets for joining keys', 'At the left and right edges, to join cabinets side by side.', 'butterfly'],
   sbs_top_keys: ['join', 'Keys at the top', 'For neighbors of the same height.'],
   sbs_bottom_keys: ['join', 'Keys at the bottom', 'For neighbors of any height.'],
@@ -184,6 +186,7 @@ const PARTS = {
   carry_handle: 'CARRY HANDLE', ch_dowel: 'HANDLE PIN', ch_dowels: 'HANDLE PIN, both', tpu_feet: 'All feet (TPU)', cabinet_bottom_feet: 'Feet for printing with the bottom (TPU)',
   release_key: 'Release key', lock_portal: 'LOCK FRAME', lock_bar: 'LOCK BAR', lock_bar_marks: 'Only the symbols of the lock bar', lock_top_marks: 'Only the lock symbols of the top',
   sbs_key: 'One joining key', sbs_keys: 'All joining keys', sbs_plugs: 'Plugs for unused key pockets', sbs_tall_key: 'One tall joining key', sbs_tall_keys: 'All tall joining keys',
+  floor_base: 'FLOOR BASE', base_foot: 'FLOOR BASE FOOT', base_foot_tpu: 'FLOOR BASE FOOT (TPU)', base_shim: 'LEVELING SHIM',
 };
 // Values that older versions offered and that work badly (opts.was): a design that has one keeps it, with this warning. '' : all is well
 const poor = (p, v) => { const o = of(p).opts; if (!o.was || typeof v !== 'number' || (o.auto !== undefined && v === 0)) return ''; const lo = o.least || o.r[0], hi = o.r[1]; return v >= lo && v <= hi ? '' : `${of(p).label} ${v} mm: parts can come loose or not fit. Use ${lo} to ${hi} mm.`; };

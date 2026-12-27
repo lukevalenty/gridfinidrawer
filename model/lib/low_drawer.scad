@@ -38,20 +38,16 @@ ls_y = 13; ls_yk = 10;                  // the first hook starts here (in front 
 ls_l = [18, 12];                        // their lengths: the first, which bears the most when the drawer hangs open, is longer
 ls_shift = ls_l[0] + 0.9;
 for (k = [0 : num_drawers - 1]) if (du_lw(k) && du_th(k)) { assert(grid_width >= 2, "low drawers with sliders need a cabinet at least 2 wide"); assert(dt - groove_depth - ls_pd >= 0.9, "low drawers with sliders need walls of 7.5 mm (rail_thickness 7.3): their hooks sit behind the slide groove"); }
-ls_sq = 0.1; ls_r = [0.5, 3.0];         // crush ribs on the first and the last hook of each side: how much they are squashed; width, length. They bite in the last 3 mm and take up the play:
-                                        // one on the neck presses the hook down into its seat, one on the hook's inner face draws the side against the bottom
+// No crush ribs: the first print had them, and the sides were very hard to push all the way back. Without them there is 0.1 to 0.3 of play until the front is on; to be printed (2026-12-26)
 // [from, to, how much more neck it has, how much more head]. The first hook is the key: 2 mm taller than all others, on the left in its head, on the right in its neck. So it goes into no pocket
 // but its own, and a side holds nowhere else: not further forward or back, not turned round, not at the other side
 ls_key = 2;
 function ls_hooks(right) = [for (k = [0 : grid_depth - 1]) k == 0 ? [ls_y, ls_y + ls_l[0], right ? ls_key : 0, right ? 0 : ls_key] : [k * gu + ls_yk, k * gu + ls_yk + ls_l[1], 0, 0]];
 module ls_ex(y0, y1) translate([0, y1, th_z0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) children();
 function ls_in(h, n) = -(ls_lip - (h - n) * xf_tan);                      // the lip's outer face at height h; n: its lower edge
-module ls_hook(q) let (g = ls_g[0], a = q[1] - ls_r[1], w = ls_r[0] / 2, ls_n = ls_n + q[2], ls_h1 = ls_h1 + q[2] + q[3]) {
+module ls_hook(q) let (g = ls_g[0], ls_n = ls_n + q[2], ls_h1 = ls_h1 + q[2] + q[3]) {
     ls_ex(q[0], q[1]) polygon([[0.5, ls_h0], [0, ls_h0], [-ls_d + 0.4, ls_h0 + ls_d - 0.4], [-ls_d, ls_h0 + ls_d], [-ls_d, ls_h1 - 0.4], [-ls_d + 0.4, ls_h1],
         [ls_in(ls_h1, ls_n) - g - 0.3, ls_h1], [ls_in(ls_h1 - 0.3, ls_n) - g, ls_h1 - 0.3], [ls_in(ls_n, ls_n) - g, ls_n], [0.5, ls_n]]);
-    if (q[0] == ls_y || q[0] == (grid_depth - 1) * gu + ls_yk) { h = ls_g[1] + ls_g[2] + ls_sq; m = ls_in(ls_h1 - 1, ls_n) - g; y1 = q[1] - 0.3;
-        hull() { translate([-ls_lip + 0.2, a, th_z0 + ls_n - 0.1]) cube([ls_lip - 0.4, y1 - a, 0.1]); translate([-ls_lip / 2 - w, a, th_z0 + ls_n - 0.1]) cube([2 * w, 0.1, 0.12]); translate([-ls_lip / 2 - w, a + 1.6, th_z0 + ls_n - 0.1]) cube([2 * w, y1 - a - 1.6, 0.1 + h]); }
-        multmatrix([[1, 0, xf_tan, -(th_z0 + ls_h1 - 1) * xf_tan], [0, 1, 0, 0], [0, 0, 1, 0]]) translate([m, 0, th_z0 + ls_n + ls_g[1] + 0.2]) linear_extrude(ls_h1 - ls_n - ls_g[1] - 0.7) polygon([[-0.1, a], [0, a], [g + ls_sq, a + 1.6], [g + ls_sq, y1 - 0.4], [g + ls_sq - 0.3, y1], [-0.1, y1]]); }
 }
 module ls_pocket(q) let (ls_n = ls_n + q[2], ls_h1 = ls_h1 + q[2] + q[3], s = ls_h0 - ls_g[2], d = ls_pd, t = ls_h1 + ls_g[3], n = ls_n + ls_g[1], low = [[1, s], [0, s], [-d, s + d]]) {
     ls_ex(q[0] - 0.15, q[1] + ls_shift) { polygon(concat(low, [[-d, n], [1, n]])); polygon([[ls_in(n, ls_n), n - 0.5], [ls_in(n, ls_n), n], [ls_in(t, ls_n), t], [-d, t], [-d, n - 0.5]]); }

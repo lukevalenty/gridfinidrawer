@@ -11,8 +11,9 @@ export function project() {
   for (const d of dirs) for (const f of [d, path.join(d, 'tools/cabinet.js'), path.join(d, 'cabinet.js'), path.join(d, 'configurator/cabinet.js')]) if (/cabinet\.js$/.test(f) && fs.existsSync(f)) return { tool: f, root: fs.existsSync(path.join(d, 'configurator/plater.js')) ? d : '' };
   return { tool: '', root: '' };
 }
+export const NO_TOOL = 'The GridfiniDrawer tool was not found. Get a copy of the project (git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer) into this folder, or set GRIDFINIDRAWER to where it is.';
 export function cabinet(args, input) {
-  const { tool } = project(); if (!tool) throw new Oops('The GridfiniDrawer tool cabinet.js was not found. Get a copy of the project (git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer) into this folder, or set GRIDFINIDRAWER to where it is.');
+  const { tool } = project(); if (!tool) throw new Oops(NO_TOOL);
   const conf = path.join(path.dirname(tool), '../configurator'); if (!fs.existsSync(path.join(conf, 'bins_layout.js')) && fs.existsSync(path.join(conf, 'scad2js.mjs'))) spawnSync(process.execPath, [path.join(conf, 'scad2js.mjs')]);      // a fresh copy from GitHub does not have this file yet: it is made from the model
   const r = spawnSync(process.execPath, [tool, ...args, '--json'], { input, encoding: 'utf8', maxBuffer: 1 << 26 }); let j; try { j = JSON.parse(r.stdout); } catch { throw new Oops('cabinet.js gave no answer: ' + (r.stderr || r.stdout || r.error || '').toString().slice(0, 400)); } if (j.error) throw new Oops(j.error); return j;
 }
