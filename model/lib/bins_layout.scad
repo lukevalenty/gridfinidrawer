@@ -18,6 +18,12 @@
 //             ["low", box, corner radius, right, back, z]                 everything free from z up along the right side and along the back
 //             ["grip", middle x, front of the ledge y, its top z, half width]   a finger hold under the front of a ledge
 //             ["dip", "x" or "y", from, to, middle, half, low z]    a soft dip in all walls it runs through ("x": it runs along x)
+//             ["cup", x, y, d, z, sides, mouth]         a hole with a wide mouth: `mouth` mm at 45 degrees
+//             ["cradle", box, [middle and thickness of each wall that runs across it, ...], [x, ...], width of a rest, its lowest z, 0 round | 1 flat]      a compartment with soft waves for round things to lie in
+//             ["bars", box, y, [[x0, x1], ...], low, 1: walls stay]      everything lower by `low`, but for bars that run from y to the back
+//             ["drain", x, from, to, half]    an opening in a low front wall, down to the floor, its sides at 45 degrees: what stands beside it stays whole
+//             ["light", box]                            hollow feet are only wanted here
+//             ["top", z]                                the block itself is only this high; adds may stand up to the plan's height
 //             ["tub", box, z, corner, [left, front, right, back], swell]   a compartment whose sides all slope: small things come to its middle. A side: [how far it reaches in, height it has for it, degrees at its foot];
 //                                                       height 0: straight up at those degrees, else a curve that starts at them. swell: how much rounder its corners get further down. z below 0: it goes down into the foot
 //             ["shell", box, z, [left, front, right, back], round, waves, apart]     a bowl: how far each side reaches in; round: radius where floor and sides meet; waves: height of the ridges that run
@@ -26,13 +32,22 @@
 //             ["clear", box, corner]                    no walls: only what stands on the floor. box: the bin's outline
 //   adds      ["comb", x0, x1, y, thickness, slope, top, notches]   notches: [[x, width, bottom, 0 slot | 1 round, lean]]; slope: mm to the back per mm to the right
 //             ["ledge", x0, x1, y, 1 from the front wall | -1 from the back wall, depth, top]
+//             ["sheath", x, y, turn, lean, start of the blade, end, slot, handle, top, underside of the handle, bar, its height]    two walls that hide a blade from heel to point. x, y: the end of the
+//                                                        handle; from there on all is measured along the knife, which is turned to the left by `turn` and leans to the right by `lean`
+//             ["seat", x, y, turn, lean, handle, z where the handle lies, top of its stop]    where the end of a knife's handle lies
+//             ["flag", x, y, turn, across, along, wide, deep, top, lean]    a small shelf for a word beside a sheath, held at 45 degrees; wide: less than 0: to the right
+//             ["bar", x0, x1, y, z]                     a smooth bump across the floor: press one end of what lies on it and the other end comes up
 //             ["fin", "x" or "y", from, to, middle, thickness, top, low]     a thin wall that runs along x or y; low: its height in the middle, where it dips
 //             ["ring", x, y, d inside, thickness, top]
 //             ["post", x, y, d, top]
 //   texts     [x, y, z, room x, room y, text, turn, which]          which: number of the label it belongs to
 //   things    ["box", box, z, height, lean] ["cyl", x, y, z, d, height, sides, core] ["ycyl", x, y0, y1, z of the axis, d] ["xcyl", x0, x1, y, z, d, core]      core: a hole through it, if there is one
-//             ["tilt", x, y0, y1, z, width, height, leaning to the right, how far up from there]
+//             ["tilt", x, y0, y1, z, width, height, leaning to the right, how far up from there, turned to the left]
 //   warnings  ["wide" | "deep" | "high" | "count", what it needs, what there is]
+//   and only in some plans, always at these places:
+//   7 tips     for each thing that comes up when its front end is pressed: [x, y, z of the edge it turns on, degrees, x and y of the finger]
+//   8 lean     degrees, if not the one that was asked for
+//   9 measures lines as long as a screw: [x, y, z, length]
 bn_kinds = concat(["plain", "parts", "lanes", "tools", "wrenches", "knives", "hexkeys", "grooves", "sizes", "rounds", "upright", "rolls", "trace"]);      // only ever add at the end
 function bn_defaults(kind) =
     kind == "plain" ? [["nx", 1], ["ny", 1], ["xs", []], ["ys", []], ["join", []], ["curve", 17], ["strip", 8], ["ledge", 0], ["pour", 0], ["thread", 0], ["sizes", []], ["sample", 0], ["rise", 0]] :
@@ -42,13 +57,14 @@ function bn_defaults(kind) =
     kind == "tools" ? [["count", 5], ["handle", 34], ["length", 220], ["shortest", 180], ["shaft", 10], ["way", "round"], ["high", 52], ["light", 1]] :
     // a number: a combination wrench of that size; or [label, length, head width, other end's width, head thickness, shank width, shank thickness]
     kind == "wrenches" ? [["sizes", [19, 17, 15, 14, 13, 12, 11, 10, 9, 8]], ["way", "edge"], ["longest", 0], ["light", 1]] :
-    kind == "knives" ? [["count", 5], ["handle", 21], ["length", 310], ["blade", 50], ["shortest", 190], ["lean", 0], ["light", 1]] :
+    // items: [name, whole length, length of the blade, its height, thickness of the handle]; if it is empty, `count` knives
+    kind == "knives" ? [["count", 5], ["handle", 21], ["length", 310], ["blade", 50], ["shortest", 190], ["lean", 0], ["items", []], ["part", []], ["hand", 0]] :
     kind == "hexkeys" ? [["sizes", [8, 6, 5, 4, 3, 2.5, 2, 1.5]], ["arm", 0]] :
     // sizes: drills of these diameters; or, if it is empty, `count` things of the same size
     kind == "grooves" ? [["sizes", []], ["count", 8], ["d", 12], ["length", 150], ["unit", ""]] :
     // [label, diameter, height]
     kind == "sizes" ? [["drive", 0.25], ["sizes", [4, 5, 5.5, 6, 7, 8, 9, 10, 11, 12, 13]], ["items", []]] :
-    kind == "rounds" ? [["d", 14.5], ["high", 50.5], ["count", 0], ["sides", 0], ["way", "stand"], ["hold", 0], ["gap", 1.4], ["strip", 7.6]] :
+    kind == "rounds" ? [["d", 14.5], ["high", 50.5], ["count", 0], ["sides", 0], ["way", "stand"], ["hold", 0], ["gap", 1.4], ["strip", 7.6], ["room", 0], ["each", 0], ["cap", 0]] :
     kind == "upright" ? [["wide", 64], ["high", 89], ["thick", 18], ["count", 4], ["lean", 10], ["hold", 0], ["strip", 7.6]] :
     kind == "rolls" ? [["d", 53], ["wide", 19], ["count", 3], ["strip", 7.6], ["way", "auto"]] :
     // ["rect", a, b, deep] ["round", d, deep] ["profile", [[from the end, width], ...], deep], each with a label after that if wanted; ["at", x, y, turn, shape] to place one yourself
@@ -209,7 +225,7 @@ function bn_plan_bowls(P, B, h0) = let (kind = "parts", lip = bn_get(kind, P, "l
             let (Y = [for (i = [0 : n - 1]) if (s > 0 && bn_label(P, kind, i) != "" && L[i] == 0) C[i][3] - C[i][1]]) len(Y) > 0 ? [["deep", s + 22, min(Y)]] : [])];
 // the curve in front, l long, for a place H deep: round from 15 degrees, then a straight slope of 68 up to the rim, where the finger needs no grip to bring a small thing up. In deep places there is no room for that: there it ends upright
 function bn_front(l, H) = (l - H / tan(68)) / (sin(68) - sin(15) - (cos(15) - cos(68)) / tan(68)) >= 12 ? [l, H, 15, 68] : [l, H, 15];
-// the plain bin's own plan. An eighth entry: the lengths as printed lines, [x, y, z, length]
+// the plain bin's own plan. Its tenth entry: the lengths as printed lines, [x, y, z, length]
 function bn_plan_plain(P, B, h0) = let (kind = "plain", lip = bn_get(kind, P, "lip") > 0, h = bn_under_lip(P, kind, bn_get(kind, P, "rise") > 0 && !lip && bn_loose(B) ? h0 + 4.4 : h0), own = lip ? 1.4 : 0,      // (own: the rim is thicker than the wall; the front wall is as thick, so that nothing is slid up against its underside)
         flow = bn_is_flow(kind, P), F = flow ? bn_flow(P, B, h) : [bn_cells(kind, P, B, h), 0], C = [for (c = F[0]) c[1] - B[1] < 0.01 ? [c[0], c[1] + own, c[2], c[3]] : c], n = len(C),
         sink = flow || bn_grid_own(kind, P) || bn_even(C, B) == n, low = [for (c = C) sink && bn_sinks(c, B)], feet = bn_loose(B) && bn_get(kind, P, "light") <= 0, r = bn_get(kind, P, "curve"), s = bn_get(kind, P, "strip"), show = bn_get(kind, P, "sample") > 0 && s > 0 && s <= 12, T = bn_lengths(P), ribs = [for (i = [0 : n - 1]) !low[i] && bn_get(kind, P, "light") > 0 ? 0 : flow ? (i >= len(T) ? 1 : 0) : show && (bn_word_is(bn_label(P, kind, i), "Nuts") || bn_word_is(bn_label(P, kind, i), "Washers")) ? 1 : 0],      // (nuts and washers lie flat: in their places the floor has soft ridges, 1.2 high, 2 wide, 4 apart, found and tested for the bowls: a nail gets under, or a press on one side lifts the other. Not over hollow feet: they would hang)
@@ -229,7 +245,7 @@ function bn_plan_plain(P, B, h0) = let (kind = "plain", lip = bn_get(kind, P, "l
             flow && F[2] > F[3] ? [["wide", bn_gu * F[2], B[2] - B[0]]] : [],
             // words that were asked for and have no room behind the opening: say so, do not just leave them out
             let (Y = [for (i = [0 : n - 1]) if (s > 0 && bn_label(P, kind, i) != "" && C[i][3] - C[i][1] < s + 22) C[i][3] - C[i][1]]) len(Y) > 0 ? [["deep", s + 22, min(Y)]] : []),
-        flow ? [for (i = [0 : 1 : min(n, len(T)) - 1]) if (L[i] > 0 && s <= 12 && T[i] <= C[i][2] - C[i][0] - G[i] - 1.6) [C[i][0] + G[i] + 0.8 + max(0, (C[i][2] - C[i][0] - G[i] - 1.6 - T[i]) / 2), C[i][3] - L[i] + 0.5, h, T[i]]] : []];
+        [], 0, flow ? [for (i = [0 : 1 : min(n, len(T)) - 1]) if (L[i] > 0 && s <= 12 && T[i] <= C[i][2] - C[i][0] - G[i] - 1.6) [C[i][0] + G[i] + 0.8 + max(0, (C[i][2] - C[i][0] - G[i] - 1.6 - T[i]) / 2), C[i][3] - L[i] + 0.5, h, T[i]]] : []];
 
 // ---------------------------------------------------------------- lanes: cutlery, kitchen tools, scissors. Two short kinds share a lane, one behind the other
 function bn_lanes(I, D, i = 0) = i >= len(I) ? [] : i + 1 < len(I) && I[i][2] + I[i + 1][2] + 10 + bn_wall <= D ? concat([[i, i + 1]], bn_lanes(I, D, i + 2)) : concat([[i]], bn_lanes(I, D, i + 1));
@@ -284,15 +300,69 @@ function bn_plan_wrenches(P, B, h) = let (kind = "wrenches", A = bn_wrenches(P),
                  : [["box", [x - th, ys[0], x + th, ys[1]], zc - wo, k[o], 0], ["box", [x - k[6] / 2, ys[1], x + k[6] / 2, ys[2]], zc - k[5] / 2, k[5], 0], ["box", [x - th, ys[2], x + th, ys[3]], zc - wr, k[r], 0]]],
         zc + big / 2, concat(R[0] > W ? [["wide", R[0], W]] : [], R[1] > D ? [["deep", R[1], D]] : [], zc + big / 2 > h ? [["high", zc + big / 2, h]] : [])];
 
-// ---- kitchen knives: edge down in narrow slots, handles in front
-function bn_plan_knives(P, B, h) = let (kind = "knives", n = bn_get(kind, P, "count"), d = bn_get(kind, P, "handle"), L = bn_get(kind, P, "length"), e = bn_get(kind, P, "blade"), q = min(L, bn_get(kind, P, "shortest")), a = bn_get(kind, P, "lean"), s = bn_get(kind, P, "strip"), pl = bn_get(kind, P, "play"),
-        W = B[2] - B[0], D = B[3] - B[1], shift = max(e, 28) * sin(a), up = max(0, (d + 1 + pl) / 2 * sin(a) - 0.6), w = (d + 3.6) / cos(a), X = bn_spread([for (i = [1 : n]) w], W - shift), top = up + 2.2 + e * cos(a) + 3 * sin(a), zt = bn_up(min(h, max(20, 0.62 * e * cos(a) + 1.4 + up))), y0 = B[1] + s + (s > 0 ? 1 : 2),
-        ends = [y0 + 0.62 * q, y0 + L - 14], m = max(1, ceil((ends[1] - ends[0]) / 70)))
-    [zt, [["cell", B, 0, 3, 2, 0]],
-        concat([["comb", B[0], B[2], y0 + 34, 7, 0, zt, [for (x = X) [B[0] + x, d + 1 + pl, 1.4 + up, 0, a]]]], [for (k = [0 : m]) ["comb", B[0], B[2], ends[0] + k * (ends[1] - ends[0]) / m, 5, 0, zt, [for (x = X) [B[0] + x, 4.4 + pl, 1.4 + up, 0, a]]]], s > 0 ? [["ledge", B[0], B[2], B[1], 1, s, zt]] : []),
-        s > 0 ? [[(B[0] + B[2]) / 2, B[1] + s / 2, zt, W - 6, s - 3, bn_label(P, kind, 0), 0, 0]] : [],
-        [for (x = X) each [["tilt", B[0] + x + 0.8 * tan(a), y0, y0 + 0.36 * L, 2.2 + up, d, 28, a, max(0, e - 28)], ["tilt", B[0] + x + 0.8 * tan(a), y0 + 0.36 * L, y0 + L, 2.2 + up, 3, e, a, 0]]],
-        top, concat(n * w + shift > W ? [["wide", n * w + shift, W]] : [], L + 3 + s > D ? [["deep", L + 3 + s, D]] : [], top > h ? [["high", top, h]] : [])];
+// ---- kitchen knives: every blade hangs in a sheath of its own, from heel to point and up to its back, whether the others are there or not. Only handles can be touched.
+// The edge hangs free: the knife lies with the end of its handle in a seat and with the first third of its blade on one narrow round bar; the rest touches nothing. It is lifted straight up, never pulled
+// along its edge. In a low drawer they lean over; knives a little too long for the drawer lie at a slant, points away from the hand's side.
+// part: [] all in one piece, or [how many squares deep the whole is, the first row of this piece]: long knives need a long bin and most printers cannot make one. Row 0: the rail with the seats, one
+// square deep; the other piece: the sheaths. Between them the drawer's floor stays free
+// what the handle and the neck take up, if only the whole length is known. Makers' tables: 109 of 189, 116 of 220, 135 of 335, 144 of 344
+function bn_neck(L) = min(0.6 * L, 67 + 0.22 * L);
+function bn_knives_as_said(P) = let (kind = "knives", I = bn_get(kind, P, "items"), n = bn_get(kind, P, "count"), L = bn_get(kind, P, "length"), q = min(L, bn_get(kind, P, "shortest"))) len(I) > 0 ? [for (k = I) [k[0], k[1], len(k) > 2 ? min(k[2], k[1] - 40) : k[1] - bn_neck(k[1]), len(k) > 3 ? k[3] : 50, len(k) > 4 ? k[4] : 21]]
+    : [for (i = [0 : n - 1]) let (l = n > 1 ? L - (L - q) * i / (n - 1) : L) [bn_label(P, kind, i), l, l - bn_neck(l), bn_get(kind, P, "blade"), bn_get(kind, P, "handle")]];
+// in the order they stand: the shortest at the left, the longest at the right
+function bn_knives(P) = let (K = bn_knives_as_said(P), n = len(K)) [for (r = [0 : 1 : n - 1], i = [0 : 1 : n - 1]) if (len([for (j = [0 : 1 : n - 1]) if (K[j][1] < K[i][1] || K[j][1] == K[i][1] && j < i) 1]) == r) K[i]];
+// the same, each with one more number: the longest knife whose handle goes into its cup. Its sheath is made for that one, so that two knives that changed places are covered as well
+function bn_knives_in(P) = let (K = bn_knives(P), pl = bn_get("knives", P, "play")) [for (k = K) [k[0], k[1], k[2], k[3], k[4], bn_most([for (q = K) if (q[4] <= k[4] + 2.6 + pl) q[1]])]];
+function bn_haft(d) = 1.1 * d + 6;      // how high a handle is, by its thickness
+bn_reach = 14.8;                        // room for one finger beside a thing, the least
+bn_edge_z = 2.8;                        // the bar that carries a blade; between it and the point the edge hangs over the floor
+bn_knife_cup = 25;                            // the sheath starts so far before the blade and goes round the front of the handle: many heels begin earlier than people measure
+bn_knife_tip = 6;                             // room before the point, the least; up to 20 where the bin has it: a knife longer than entered must not show its point
+bn_knife_gap = 18;                      // for fingers between two handles, the least
+function bn_knife_z(k, a) = max(bn_edge_z, bn_haft(k[4]) + 2 - k[3], bn_haft(k[4]) - k[3] + 1.4 + (0.6 + (k[4] / 2 + 1.4) * sin(a)) / cos(a));      // (leaning, one side of the handle comes down)
+// put in upside down, its handle lies in the same seat and the edge is up: so much higher than the back should be. Up to 10 the sheath covers that too; a chef's blade is too high for it
+function bn_knife_up(k) = k[3] - bn_haft(k[4]);
+function bn_knife_high(k, a) = bn_knife_z(k, a) + max(k[3], bn_haft(k[4])) + (bn_knife_up(k) > 0 && bn_knife_up(k) <= 10 ? bn_knife_up(k) : 0) + 3;            // of its sheath, along the blade: a finger over the slot does not get down to the back, nor to a point that turns up
+function bn_knife_top(k, a) = max(bn_knife_high(k, a) * cos(a), (bn_knife_z(k, a) + max(k[3], bn_haft(k[4]))) * cos(a) + k[4] / 2 * sin(a));
+function bn_knife_y(k, g, pl) = 1.9 + (k[4] + 2.6 + pl) / 2 * sin(g);                // from the room's front edge to the end of the handle
+// in a bin more than 6 squares deep, which most printers make in two parts: short handles lie up to 14 further back, so that no sheath starts before the third row. D: how deep the room is
+function bn_knife_back(k, g, pl, D) = D <= 6 * bn_gu ? 0 : let (s = 2 * bn_gu + 1.6 - bn_half - bn_wall - bn_knife_y(k, g, pl) - (k[1] - k[2] - bn_knife_cup) * cos(g)) s > 0 && s <= 14 && k[1] + s < D - 40 ? s : 0;
+function bn_knife_deep(k, g, pl, a, tip = bn_knife_tip) = bn_knife_y(k, g, pl) + (k[5] + tip) * cos(g) + (3 + bn_knife_high(k, a) * sin(a)) * sin(g);
+// places from left to right: A[i]: from the one before, B[i]: at least from the left side
+function bn_knife_x(A, B, i = 0, o = []) = i >= len(A) ? o : bn_knife_x(A, B, i + 1, concat(o, [max(B[i], (i > 0 ? o[i - 1] : 0) + A[i])]));
+// where its sheath ends, from the handle's end on. x: from the left side to the knife
+function bn_knife_end(k, g, pl, a, D, x) = k[5] + max(bn_knife_tip, min(20, (D - bn_knife_y(k, g, pl) - bn_knife_back(k, g, pl, D) - (3 + bn_knife_high(k, a) * sin(a)) * sin(g)) / cos(g) - k[5], g > 0 ? (x - pl / 2 - 4.7) / sin(g) - k[5] : 20));
+// how it is cut in two for a printer: [first row of the sheaths, how many rows they take], or [] if there is nothing to gain. d: squares of the whole
+function bn_knife_cut(P, d) = let (K = bn_knives_in(P), pl = bn_get("knives", P, "play"), D = d * bn_gu - 2 * (bn_half + bn_wall), g = bn_knife_slant(K, D, pl, bn_get("knives", P, "lean")), r = floor((bn_half + bn_wall + min([for (k = K) bn_knife_y(k, g, pl) + bn_knife_back(k, g, pl, D) + (k[1] - k[2] - bn_knife_cup) * cos(g)])) / bn_gu)) r >= 1 && d - r >= 1 ? [r, d - r] : [];
+// straight if they go in straight; else as little to the side as leaves 11 behind every point, or 6
+function bn_knife_slant(K, D, pl, a) = let (G = [for (t = [bn_knife_tip, 11]) [for (g = [0 : 1.5 : 24]) if (bn_most([for (k = K) bn_knife_deep(k, g, pl, a, t)]) <= D) g]]) len(G[0]) == 0 ? 0 : G[0][0] == 0 || len(G[1]) == 0 ? G[0][0] : G[1][0];
+function bn_plan_knives(P, B0, h) = let (kind = "knives", K = bn_knives_in(P), n = len(K), pl = bn_get(kind, P, "play"), s = bn_get(kind, P, "strip"), part = bn_get(kind, P, "part"), cut = len(part) > 1, left = bn_get(kind, P, "hand") > 0,
+        own = round((B0[3] + 0.5) / bn_gu), all = cut ? part[0] : own, off = cut ? part[1] * bn_gu : 0, e = bn_half + bn_wall, B = cut ? [B0[0], e - off, B0[2], all * bn_gu - e - off] : B0, W = B[2] - B[0], D = B[3] - B[1], rail = cut && part[1] == 0,
+        // as upright as the height allows
+        least = min(35, bn_get(kind, P, "lean")), H = [for (a = [least : 5 : 35]) if (bn_most([for (k = K) bn_knife_top(k, a)]) <= h) a], a = len(H) > 0 ? H[0] : 35, top = bn_most([for (k = K) bn_knife_top(k, a)]), g = bn_knife_slant(K, D, pl, a), c = cos(g), w = 5 + pl,
+        bk = [for (k = K) bn_knife_back(k, g, pl, D)], F = 10.4, V = [for (k = K) k[0] == "" ? 0 : min(6 + 4.4 * max(4, len(k[0])), k[2] - 14)],
+        // "edge down": beside every blade that has room for it after its name; beside the last one always
+        S = [for (i = [0 : n - 1]) (V[i] > 0 || i == n - 1) && K[i][2] - 14 >= V[i] + 44 ? 44 : 0],
+        E = [for (k = K) k[4] / 2 / cos(a) / c], far = bn_knife_high(K[n - 1], a) * sin(a),
+        X0 = bn_knife_x([for (i = [0 : n - 1]) i == 0 ? E[0] + bn_reach - 1 + 40 * sin(g) : E[i - 1] + E[i] + bn_knife_gap / c + (bk[i - 1] - bk[i]) * tan(g)], [for (i = [0 : n - 1]) max((K[i][5] + bn_knife_tip) * sin(g) + w / 2 + 2.2, s > 0 && !rail && V[i] + S[i] > 0 ? (K[i][1] - K[i][2] + 11 + V[i] + S[i]) * sin(g) + (w / 2 / cos(a) + 1.2 + F) * c + 0.6 : 0)]), need = max(X0[n - 1] + E[n - 1] + bn_reach - 1 - 70 * sin(g), X0[n - 1] + (K[n - 1][4] / 2 + 2.7) / c / cos(a)) + far, spare = max(0, W - need) / (g > 0 ? n : n + 1),
+        X = [for (i = [0 : n - 1]) X0[i] + spare * (i + 1)], m = left ? -1 : 1, wx = [for (x = X) left ? B[2] - x : B[0] + x], low = bn_clamp(floor(5 * (min([for (k = K) (bn_knife_z(k, a) + k[3] - bn_haft(k[4])) * cos(a)]) - 1)) / 5, 1.6, 8),      // (handles pass over the rim where it is cut in two)
+        zt = rail ? bn_up(bn_most([for (k = K) let (u = bn_knife_z(k, a) + k[3] - bn_haft(k[4])) (u + 15) * cos(a)])) : bn_up(top),
+        // at each knife: its axis from the handle's end on
+        Y = [for (i = [0 : n - 1]) B[1] + bn_knife_y(K[i], g, pl) + bk[i]], U = [for (k = K) bn_knife_z(k, a) + k[3] - bn_haft(k[4])], b = [for (k = K) k[1] - k[2]], start = min([for (i = [0 : n - 1]) Y[i] + (b[i] - bn_knife_cup) * c]),
+        // the word lies along the blade, on a shelf F wide and V long at the left of its sheath (for the left hand: at the right)
+        Q = [for (k = K) m * (bn_knife_high(k, a) * sin(a) - w / cos(a) / 2 - 1.2)], tz = [for (k = K) bn_up(bn_knife_high(k, a) * cos(a)) - 0.6], named = s > 0 && !rail)
+    [zt, concat(bn_get(kind, P, "lip") > 0 ? [] : [["top", low]], [["cell", [B0[0], B0[1], B0[2], B0[3]], 0, 3, 2, 0], ["light", [B0[0] + 1, max(B0[1] + 1, start + 24), B0[2] - 1, B0[3] - 1]]],
+            // openings in the low front, down to the floor, between the knives: after rinsing the water runs out there
+            n < 2 || bn_get(kind, P, "lip") > 0 || bn_get(kind, P, "front") != "" ? [] : [for (i = [1 : n - 1]) ["drain", (wx[i - 1] + wx[i] - m * tan(g) * (2 * B0[1] - Y[i - 1] - Y[i])) / 2, B0[1] - 3, B0[1] + 1, 4]]),
+        concat(rail ? [] : [for (i = [0 : n - 1]) ["sheath", wx[i], Y[i], m * g, m * a, b[i], bn_knife_end(K[i], g, pl, a, D, X[i]), w, K[i][4] + 2.6 + pl, bn_knife_high(K[i], a), U[i], b[i] + bn_clamp(0.22 * K[i][2], 14, 45), bn_knife_z(K[i], a)]],
+            named ? [for (i = [0 : n - 1]) if (V[i] + S[i] > 0) ["flag", wx[i], Y[i], m * g, Q[i], b[i] + 11, m * F, V[i] + S[i], tz[i], a]] : [],
+            cut && !rail ? [] : [for (i = [0 : n - 1]) ["seat", wx[i], Y[i], m * g, m * a, K[i][4] + 2.6 + pl, U[i] - 1.2, U[i] + 14]]),
+        concat(named ? [for (i = [0 : n - 1], j = [0, 1]) if ([V[i], S[i]][j] > 0) let (q = Q[i] - m * (F / 2 + 0.3), v = [V[i], S[i]][j], y = b[i] + 11 + (j == 0 ? v / 2 : V[i] + v / 2)) [wx[i] + q * c - m * y * sin(g), Y[i] + m * q * sin(g) + y * c, tz[i], F - 3.6, v - 4, j == 0 ? K[i][0] : "edge down", 90 + m * g, j == 0 ? i : -1]] : [],
+            // the two parts: how they belong together, on the free floor of the rail
+            s > 0 && rail ? let (r = bn_knife_cut([for (q = P) if (q[0] != "part") q], all)) len(r) > 0 && r[0] > 0 ? [[(B0[0] + B0[2]) / 2, 32, 0, min(W - 12, 130), 6.4, r[0] == 1 ? "blades right behind" : r[0] == 2 ? "leave 1 square free, then the blades" : str("leave ", r[0] - 1, " squares free, then the blades"), 0, -1]] : [] : []),
+        rail ? [] : [for (i = [0 : n - 1]) each let (k = K[i], z = bn_knife_z(k, a), sg = m * sin(g)) [["tilt", wx[i], Y[i], Y[i] + b[i] - 8, 0.1, k[4], bn_haft(k[4]), m * a, U[i], m * g], let (f = b[i] - 9) ["tilt", wx[i] - f * sg, Y[i] + f * c, Y[i] + f * c + 10, 0.1, 2.6, max(4, min(bn_haft(k[4]), k[3]) - 6), m * a, z + k[3] - min(bn_haft(k[4]), k[3]) + 6, m * g],
+            ["tilt", wx[i] - b[i] * sg, Y[i] + b[i] * c, Y[i] + b[i] * c + k[2], 0.1, 2.6, k[3], m * a, z, m * g]]],
+        top, concat(need > W ? [["wide", need, W]] : [], bn_most([for (k = K) bn_knife_deep(k, g, pl, a)]) > D ? [["deep", bn_most([for (k = K) bn_knife_deep(k, g, pl, a)]), D]] : cut && own != (rail ? 1 : all - part[1]) ? [["deep", rail ? 1 : all - part[1], own]] : cut && !rail && start < e ? [["deep", all * bn_gu, own * bn_gu]] : [], top > h ? [["high", top, h]] : [])];
 
 // ---------------------------------------------------------------- hex keys, flat, one inside the other's corner. ISO 2936: [size, long arm, its longer kinds, short arm]
 bn_hex = [[1.5, 46.5, 63.5, 91.5, 15.5], [2, 52, 77, 102, 18], [2.5, 58.5, 87.5, 114.5, 20.5], [3, 66, 93, 129, 23], [4, 74, 104, 144, 29], [5, 85, 120, 165, 33], [6, 96, 141, 186, 38], [7, 102, 147, 197, 41], [8, 108, 158, 208, 44], [10, 122, 180, 234, 50], [12, 137, 202, 262, 57]];
@@ -339,22 +409,75 @@ function bn_plan_sizes(P, B, h) = let (kind = "sizes", I = bn_sizes(P), s = bn_g
         s > 0 ? [for (c = C) [c[0], c[2] + (c[1] - bn_size_y(I[c[3]]) / 2 - c[2]) / 2, hb, c[4] - 0.8, 4.4, I[c[3]][0], 0, c[3]]] : [],
         [for (c = C) let (k = I[c[3]]) ["cyl", c[0], c[1], 0.1, k[1], k[2], len(k) > 3 ? k[3] : 0]], ht, concat(need > D ? [["deep", need, D]] : [], max(Q) > W ? [["wide", max(Q), W]] : [], ht > h ? [["high", ht, h]] : [])];
 
+// ---- the drawer's height decides how high things stand
+bn_over = 4;                            // things may reach this much over a bin of the drawer's height: into the room of the edge another bin would stand in
+function bn_stands(H, h) = H <= (h >= 200 ? 8 * 7 - bn_floor : h) + bn_over;      // 200: nobody has said how high the drawer is. Then it is made for usual ones, of 8 steps at the most
+
+// ---- rows in which every other one is moved by half a step, so that fingers find room between things. Q: [[width, width of its label], ...] in their order; s: depth of the labels in front of each, 0: none
+// how thick two fingers can be that take number i, in the best of six directions
+function bn_beside(C, Q, i, a) = let (u = [cos(a), sin(a)], r = Q[i][0] / 2 + 0.6) min([24, for (j = [0 : len(C) - 1]) if (j != i) let (x = C[j][0] - C[i][0], y = C[j][1] - C[i][1]) if (abs(x) < 80 && abs(y) < 80) let (q = abs(x * u[0] + y * u[1]), e = Q[j][0] / 2, k = q + e - r) if (k > 0.01) (x * x + y * y + r * r - 2 * r * q - e * e) / k]);
+function bn_lat_grip(C, Q, i) = max([for (a = [0, 45, 60, 90, 120, 135]) bn_beside(C, Q, i, a)]);
+// with k in a row, every other row moved by `half` of a step: [room for fingers, [[x, y], ...], depth it needs]; room -1: it does not go in. hi: how high things stand over the labels, which are seen from 30 degrees in front
+function bn_lat_x(Q, W, k, half, j) = let (n = len(Q), a = j * k, R = [for (i = [a : min(n, a + k) - 1]) max(Q[i][0], Q[i][1] - 1)], m = len(R), w = bn_sum(R, m) / m, c = k - 1 + half, g = c > 0 ? (W - 1.6 - w * (k + half)) / c : 0, x0 = 0.8 + (j % 2) * half * (w + g))
+    g < 1.6 && c > 0 || 1.6 + R[0] > W ? [] : c > 0 ? [for (i = [0 : m - 1]) x0 + bn_sum(R, i) + R[i] / 2 + i * g] : [W / 2];
+// how far the front line of a row stays behind that of a row before it
+function bn_lat_gap(A, X, B, Y, s, hi) = max([for (a = [0 : len(A) - 1], b = [0 : len(B) - 1]) let (e = A[a][0], d = B[b][0], x = abs(X[a] - Y[b]), t = (d + e) / 2 + 2, g = x - B[b][1] / 2 - 0.5, r = e / 2 + 0.6)
+    max(sqrt(max(0, t * t - x * x)) + (e - d) / 2, s <= 0 ? 0 : max(g >= r ? 0 : e / 2 + sqrt(r * r - max(0, g) * max(0, g)) + 0.8 + s, x < e / 2 + B[b][1] / 4 ? e + 0.8 + s / 2 + 0.58 * hi : 0))]);
+function bn_lat_f(Q, X, k, s, hi, j) = let (r = bn_lat_row(Q, k, j)) j == 0 ? [1 + s + (s > 0 ? 0.8 : 0)] : let (F = bn_lat_f(Q, X, k, s, hi, j - 1)) concat(F, [max([for (i = [max(0, j - 3) : j - 1]) F[i] + max(bn_lat_gap(bn_lat_row(Q, k, i), X[i], r, X[j], s, hi), i == j - 1 ? 0.45 * r[0][0] + s : 0)])]);
+function bn_lat_row(Q, k, j) = [for (i = [j * k : min(len(Q), j * k + k) - 1]) Q[i]];
+function bn_lat_k(Q, W, D, s, hi, k, half) = let (n = len(Q), m = ceil(n / k), X = [for (j = [0 : m - 1]) bn_lat_x(Q, W, k, m > 1 ? half : 0, j)]) min([for (x = X) len(x)]) < 1 ? [-1, [], 999] : let (F = bn_lat_f(Q, X, k, s, hi, m - 1), need = max([for (i = [0 : n - 1]) F[floor(i / k)] + Q[i][0]]) + 1)
+    need > D ? [-1, [], need] : let (g = (D - need) / (m + 1), C = [for (i = [0 : n - 1]) let (j = floor(i / k)) [X[j][i % k], F[j] + g * (j + 1) + Q[i][0] / 2]]) [min([for (i = [0 : n - 1]) bn_lat_grip(C, Q, i)]), C, need];
+bn_lat_good = 16.6; bn_lat_least = 14.6;       // good room for two fingers, and the least
+function bn_lat(Q, W, D, s, hi, k = 1, half = 0.5, best = [-1, [], 999]) = best[0] >= bn_lat_good || k > min(len(Q), 12) ? best : let (a = bn_lat_k(Q, W, D, s, hi, k, half)) bn_lat(Q, W, D, s, hi, half > 0 ? k : k + 1, half > 0 ? 0 : 0.5, a[0] > best[0] || best[0] < 0 && a[2] < best[2] ? a : best);
+
+// as well as it goes in too little room, for the picture: labels may be hidden, fingers may have no room
+function bn_lat_any(Q, W, D, s, hi) = let (n0 = len(Q), small = W * D < 100 * n0 || n0 > 3 && W * D < 0.5 * n0 * (14 + Q[0][0]) * (14 + Q[0][0] / 2), a = small ? [-1, [], 999] : bn_lat(Q, W, D, s, hi), b = small || a[0] >= 0 ? a : bn_lat(Q, W, D, s, 0), n = len(Q), k = ceil(sqrt(n * W / D))) b[0] >= 0 ? b : [-1, [for (i = [0 : n - 1]) [(i % k + 0.5) * W / k, (floor(i / k) + 0.5) * D / ceil(n / k)]], b[2] < 999 ? b[2] : D + 42];
+
 // ---------------------------------------------------------------- many of one size: batteries, jars, bits, markers. Standing in holes, or lying in short lanes
-function bn_round_way(P, h) = let (w = bn_get("rounds", P, "way")) w == "auto" ? (bn_get("rounds", P, "high") <= h ? "stand" : "lie") : w;
-// [across, rows, every other row moved half a step] that hold the most
-function bn_round_grid(P, W, D, h) = let (kind = "rounds", d = bn_get(kind, P, "d"), H = bn_get(kind, P, "high"), p = d + 0.8 + bn_get(kind, P, "gap"), v = bn_get(kind, P, "sides"), lie = bn_round_way(P, h) == "lie")
-    lie ? [floor((W - 0.4) / (d + 1.4)), floor((D + 1) / (H + 3)), 0]
-    : let (nx = floor((W + 0.2) / p), ny = floor((D + 0.2) / p), my = 1 + floor((D + 0.2 - p) / (p * 0.8661)), half = nx * p + p / 2 <= W + 0.2, c = half ? nx * my : nx * my - floor(my / 2)) v != 4 && nx > 1 && my > ny && c > nx * ny ? [nx, my, half ? 2 : 1] : [nx, ny, 0];
-function bn_round_n(g) = g[2] == 1 ? g[0] * g[1] - floor(g[1] / 2) : g[0] * g[1];
-function bn_plan_rounds(P, B, h) = let (kind = "rounds", d = bn_get(kind, P, "d"), H = bn_get(kind, P, "high"), v = bn_get(kind, P, "sides"), s0 = bn_get(kind, P, "strip"), g0 = bn_round_grid(P, B[2] - B[0], B[3] - B[1] - s0, h), s = s0 > 0 && g0[1] > 0 ? bn_clamp(B[3] - B[1] - g0[1] * (bn_round_way(P, h) == "lie" ? H + 3 : g0[2] > 0 ? (d + 0.8 + bn_get(kind, P, "gap")) * (0.8661 + 0.134 / g0[1]) : d + 0.8 + bn_get(kind, P, "gap")) - 0.4, s0, 11) : s0, pl = bn_get(kind, P, "play"), lie = bn_round_way(P, h) == "lie", want = bn_get(kind, P, "count"), W = B[2] - B[0], D = B[3] - B[1] - s, y0 = B[1] + s, g = bn_round_grid(P, W, D, h), n = max(1, g[0]), m = max(1, g[1]), hold = bn_get(kind, P, "hold"),
-        hb = bn_up(min(h, lie ? max(5, 0.38 * d + 1) : hold > 0 ? hold : bn_clamp(0.36 * H, 8, 28))), p = d + 0.8 + bn_get(kind, P, "gap"), pm = 1.35 * p,
-        px = lie ? W / n : min(pm, (W - p) / max(1, n - 1 + (g[2] == 2 ? 0.5 : 0))), py = lie ? D / m : m > 1 ? min(pm, (D - p) / (m - 1)) : 0, wx = (n - 1 + (g[2] == 2 ? 0.5 : 0)) * px, wy = (m - 1) * py,
-        C = [for (j = [0 : m - 1], i = [0 : n - 1 - (g[2] == 1 && j % 2 == 1 ? 1 : 0)]) [(B[0] + B[2]) / 2 + (lie ? (i - (n - 1) / 2) * px : -wx / 2 + i * px + (g[2] > 0 && j % 2 == 1 ? px / 2 : 0)), y0 + D / 2 + (j - (m - 1) / 2) * py]], za = d / 2 + 0.6, L = H + 1.2)
-    [hb, lie ? concat([for (c = C) ["groove", c[0], c[1] - L / 2, c[1] + L / 2, za, d + 0.6 + pl]], [for (j = [0 : 1 : d < 18 ? m - 1 : -1]) let (y = y0 + D / 2 + (j - (m - 1) / 2) * py, r = min(11, 0.27 * H)) ["band", [[C[0][0] - d / 2, y - r], [C[n - 1][0] + d / 2, y - r], [C[n - 1][0] + d / 2, y + r], [C[0][0] - d / 2, y + r]], 0.4, 3]])
-            : [for (c = C) ["hole", c[0], c[1], d + 0.8 + pl, 0, v]], [],
-        s > 0 ? [[(B[0] + B[2]) / 2, B[1] + s / 2 + 0.6, hb, W - 5, s - 3.5, bn_label(P, kind, 0), 0, 0]] : [],
-        [for (c = C) lie ? ["ycyl", c[0], c[1] - H / 2, c[1] + H / 2, za, d] : ["cyl", c[0], c[1], 0.1, d, H, v]], lie ? d + 0.6 : H,
-        concat(g[0] < 1 ? [["wide", p, W]] : [], g[1] < 1 ? [["deep", (lie ? H + 3 : p) + s, D + s]] : [], want > bn_round_n(g) ? [["count", want, bn_round_n(g)]] : [], (lie ? d : H) > h ? [["high", H, h]] : [])];
+// (what is less than one and a half times as long as thick would tip up by itself when lying, and what is shorter than 22 has no end to press, and what is thinner than 9 lies too close to its neighbors for one finger: they stand)
+function bn_round_way(P, h) = let (w = bn_get("rounds", P, "way")) bn_get("rounds", P, "d") < 9 || bn_get("rounds", P, "high") < max(22, 1.5 * bn_get("rounds", P, "d")) ? "stand" : w == "auto" ? (bn_stands(bn_get("rounds", P, "high"), h) ? "stand" : "lie") : w;
+function bn_round_p(P) = let (d = bn_get("rounds", P, "d")) max(d + 0.8 + bn_get("rounds", P, "gap"), bn_get("rounds", P, "sides") == 6 ? 1.155 * d + 1.8 : 0);      // from one to the next; thick hexagons need room for their corners
+function bn_angle(x) = 57.2958 * x * (1 + x * x / 6 + 0.075 * x * x * x * x);      // degrees of a sine up to 0.5
+// lying in soft combs. Up to 30 thick with the front end free: press it, or lift it from below, and it comes into the hand; the front comb is the edge they turn on, `a` behind the front end. Thicker or square ones are simply taken from both sides and lie lower
+function bn_round_lie(P, W, D, h) = let (kind = "rounds", d = bn_get(kind, P, "d"), H = bn_get(kind, P, "high"), a = max(0.28 * H, min(16, 0.38 * H)), tip = d <= 30 && bn_get(kind, P, "sides") != 4, t = tip ? bn_angle(min(0.5, bn_clamp(((h >= 200 ? 26.6 : h + bn_over) - d - 1.1) * (H - a) / a, d > 22 ? 11.6 : 7, 12) / (H - a))) : 0, low = tip ? bn_up(a * sin(t) + 0.8) : 1, T = bn_up(low + max(6, 0.4 * d)),
+        front = !tip ? (bn_get(kind, P, "sides") == 4 ? 0.9 : 0.35) : max(0.8, (T - low + a * sin(t)) * tan(t) - a * (1 - cos(t)) + 0.35), l = front + H + (bn_get(kind, P, "sides") == 4 ? 0.9 : 0.7), p = tip ? max(d + 2, 10.5 + d / 2) : bn_get(kind, P, "sides") == 4 ? d + 14.2 : d + 7.5, wall = bn_div(T) + 0.2, own = bn_get(kind, P, "each") > 0, s0 = bn_get(kind, P, "strip"),
+        m = floor((D + wall - (own ? 0 : s0)) / (l + wall + (own ? s0 : 0))), n = floor((W - d - 2) / p + 0.001) + 1)
+    [max(0, n), max(0, m), a, t, low, T, front, l, p, wall, l + (n < 1 || m < 1 ? s0 : 0)];
+function bn_plan_lie(P, B, h) = let (kind = "rounds", W = B[2] - B[0], D = B[3] - B[1], d = bn_get(kind, P, "d"), H = bn_get(kind, P, "high"), v = bn_get(kind, P, "sides"), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), s0 = bn_get(kind, P, "strip"), own = bn_get(kind, P, "each") > 0, G = bn_round_lie(P, W, D, h),
+        m = max(1, want > 0 ? min(G[1], ceil(want / max(1, G[0]))) : G[1]), n = max(1, G[0]), k = own ? m : 1, wall = G[9], left0 = max(0, D - m * (G[7] + wall) + wall - k * s0), well = G[3] > 0 ? bn_clamp(left0 / m, 0, max(0, 15 - G[6])) : 0, left = left0 - m * well, s = s0 > 0 ? s0 + min(left / k, 4) : 0, rest = left - k * (s - s0), tray = rest >= 11,
+        X = [for (i = [0 : n - 1]) n > 1 ? B[0] + d / 2 + 1 + i * (W - d - 2) / (n - 1) : (B[0] + B[2]) / 2], T = min(G[5], bn_up(h)), low = G[4], a = G[2],
+        Y = [for (j = [0 : m - 1]) B[1] + j * (G[7] + well + wall) + (own ? j : min(j, 1)) * s], C = [for (j = [0 : m - 1], i = [0 : n - 1]) [X[i], Y[j] + (own || j == 0 ? s : 0) + well + G[6]]])
+    [T, concat([for (j = [0 : m - 1]) let (y = C[j * n][1]) ["cradle", [B[0], Y[j], B[2], Y[j] + (own || j == 0 ? s : 0) + well + G[7]], [[y + a + 3, 6], [y + min(0.84 * H, H - 6), 5]], X, d + 1 + pl, low, v == 4 ? 1 : 0]], tray ? [["cell", [B[0], B[3] - rest + wall, B[2], B[3]], 0, 3, 3, 0]] : [], s <= 0 && G[3] > 0 ? [for (i = [0 : n - 1]) ["dip", "y", B[1] - 9, B[1] + 0.3, X[i], min(9, d / 2 - 1.5), 0.5 * T]] : []),
+        s > 0 ? [for (j = [0 : k - 1]) ["ledge", B[0], B[2], Y[j], 1, s, T]] : [],
+        s > 0 ? (own ? [for (i = [0 : n * m - 1]) let (c = C[i]) [c[0], Y[floor(i / n)] + s / 2, T, (n > 1 ? min(X[1] - X[0], 2 * (X[0] - B[0])) : W) - 2, s - 2.6, bn_label(P, kind, i), 0, i]] : [[(B[0] + B[2]) / 2, B[1] + s / 2, T, W - 5, s - 2.6, bn_label(P, kind, 0), 0, 0]]) : [],
+        [for (c = C) v == 4 ? ["box", [c[0] - d / 2, c[1], c[0] + d / 2, c[1] + H], low + 0.1, d, 0] : ["ycyl", c[0], c[1], c[1] + H, low + d / 2 + 0.1, d]], low + d + 0.1,
+        concat(G[0] < 1 ? [["wide", d + 2, W]] : [], G[1] < 1 ? [["deep", G[10], D]] : [], want > G[0] * G[1] ? [["count", want, G[0] * G[1]]] : [], low + d > h + bn_over ? [["high", low + d, h]] : []),
+        G[3] <= 0 ? [] : [for (c = C) [c[0], c[1] + a, low + 0.1, G[3], c[0], c[1] + min(10, a / 2)]]];
+// standing in a square grid that leaves room for two fingers across the corners, or in moved rows with a label in front of each
+function bn_plan_stand(P, B, h) = let (kind = "rounds", W = B[2] - B[0], d = bn_get(kind, P, "d"), H = bn_get(kind, P, "high"), v = bn_get(kind, P, "sides"), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), hold = bn_get(kind, P, "hold"), own = bn_get(kind, P, "each") > 0, s0 = bn_get(kind, P, "strip"),
+        w = d + (v == 6 ? 0.6 : v == 4 ? 1.4 : 0.8) + pl, e = w / 2 * (v == 6 ? 1.155 : 1) + 1, T = bn_up(min(h, hold > 0 ? hold : min(bn_clamp(0.21 * H, 12, 19), max(min(5, 0.5 * H), H - 11)))), cap = H >= 40 ? bn_get(kind, P, "cap") : 0, dg = cap > 0 ? min(cap, d) : d, p = max(v == 4 && cap <= 0 ? d + 14.8 : v == 4 ? max(cap + 14.8, d + 4) : 1.4143 * (dg / 2 + 7.7), d + 2 + (v == 4 ? 0 : bn_get(kind, P, "gap"))), D0 = B[3] - B[1], q = v == 4 ? d + 3 : p, nx = floor((W - 2 * e) / p + 0.001) + 1, my = floor((D0 - s0 - 2 * e) / q + 0.001) + 1,
+        full = max(0, nx) * max(0, my), n = max(1, nx), m = max(1, want > 0 ? min(my, ceil(want / n)) : my), left = D0 - s0 - 2 * e - (m - 1) * q, s = s0 > 0 ? s0 + bn_clamp(left / 3, 0, 4) : 0, D = D0 - s, px = n > 1 ? min(1.7 * p, (W - 2 * e) / (n - 1), max(p, (W + 2.9) / n)) : 0, py = m > 1 ? min(1.7 * q, (D - 2 * e) / (m - 1)) : 0,
+        L = [for (i = [0 : max(1, want) - 1]) bn_label(P, kind, i)], lw = bn_most([for (t = L) 3.7 * len(t) + 1]), Q = [for (t = L) [v == 6 ? 1.1 * d : v == 4 ? d + 4 : d + 1, s0 > 0 ? max(9, lw) : 0]], sl = s0 > 0 ? 5.6 : 0, A = own ? bn_lat_any(Q, floor(W + 0.01), floor(D0 + 0.01), sl, min(40, H - T)) : [],
+        C = own ? [for (c = A[1]) [B[0] + c[0], B[1] + c[1]]] : [for (j = [0 : m - 1], i = [0 : n - 1]) [(B[0] + B[2]) / 2 + (i - (n - 1) / 2) * px, B[1] + s + D / 2 + (j - (m - 1) / 2) * py]], gap = own ? 5 : (n > 1 ? min(px, m > 1 ? py : px) : m > 1 ? py : 9) - w)
+    [T, [for (c = C) ["cup", c[0], c[1], w, 0, v, bn_clamp(gap / 2 - 0.6, 0.4, 1.2)]], [],
+        s0 <= 0 ? [] : own ? [for (i = [0 : len(C) - 1]) [C[i][0], C[i][1] - Q[i][0] / 2 - 1 - sl / 2, T, Q[i][1] + 1, sl - 0.4, L[i], 0, i]] : [[(B[0] + B[2]) / 2, B[1] + s / 2 + 0.6, T, W - 5, s - 3, bn_label(P, kind, 0), 0, 0]],
+        [for (c = C) ["cyl", c[0], c[1], 0.1, d, H, v]], H,
+        concat(!own && nx < 1 ? [["wide", 2 * e, W]] : [], !own && my < 1 ? [["deep", 2 * e + s0, D0]] : [], !own && want > full ? [["count", want, full]] : [], own && A[0] < bn_lat_least ? [["deep", max(A[2], D0 + 1), D0]] : D0 < 0.62 * H && D0 < 60 ? [["deep", 0.62 * H, D0]] : [], H > h + bn_over ? [["high", H, h]] : [])];
+// Identical things: nobody wants one from the middle. They stand close behind each other in columns, two columns to a bar, with a lane for fingers beside every pair and a shelf in front: the front one is taken, then there is a gap in front of the next.
+// Two fingertips 16 wide take it at opposite sides, at most 15 degrees before its middle, with full bins of the same all round: lane and row have to make a wide enough diagonal; inside a pair a finger comes in from the front. Square ones are taken by their flat sides: a lane beside every column
+bn_tip = 16;
+function bn_plan_same(P, B, h) = let (kind = "rounds", W = B[2] - B[0], D = B[3] - B[1], d = bn_get(kind, P, "d"), H = bn_get(kind, P, "high"), v = bn_get(kind, P, "sides"), pl = bn_get(kind, P, "play"), want = bn_get(kind, P, "count"), hold = bn_get(kind, P, "hold"), s0 = 5,
+        w = d + (v == 6 ? 0.6 : v == 4 ? 1.4 : 0.8) + pl, e = w / 2 * (v == 6 ? 1.155 : 1) + 1, T = bn_up(min(h, hold > 0 ? hold : min(bn_clamp(0.36 * H, 8, 28), max(min(5, 0.5 * H), H - 11)))), cap = H >= 40 ? bn_get(kind, P, "cap") : 0, q = max(w + 1.2, bn_round_p(P) - 0.2), R = (cap > 0 ? min(cap, d) : v == 6 ? 1.06 * d : d) + bn_tip,
+        my = floor((D - s0 - 2 * e) / q + 0.001) + 1, room = max(0, D - s0 - 2 * e), step = my > 1 ? min(1.35 * q, room / (my - 1)) : 1.35 * q, c = my > 1 ? min(1, step / R) : 1,
+        i0 = v == 4 ? max(q, R - 1.4) : max(q, R * (0.866 * sqrt(1 - c * c) - 0.5 * c)), l0 = v == 4 ? i0 : max(q, R * sqrt(1 - c * c)), k = floor((W + 3.1) / (i0 + l0)), nx = W < 2 * e ? 0 : max(1, 2 * k + (W + 3.1 - k * (i0 + l0) >= l0 ? 1 : 0)),
+        n = max(1, nx), m = max(1, want > 0 ? min(my, ceil(want / n)) : my), a = floor(n / 2), b = ceil(n / 2), more = max(0, W + 2.9 - a * i0 - b * l0), pi = i0 + (a > 0 ? min(0.3 * q, more / 2 / a) : 0), pw = (W + 2.9 - a * pi) / b, long = a * pi + (n - 1 - a) * pw, x0 = (B[0] + B[2]) / 2 - long / 2,
+        py = m > 1 ? min(1.35 * q, room / (m - 1)) : 0, s = D - 2 * e - (m - 1) * py, y0 = B[1] + s + e, X = [for (i = [0 : n - 1]) x0 + floor(i / 2) * (pi + pw) + (i % 2) * pi], C = [for (j = [0 : m - 1], i = [0 : n - 1]) [X[i], y0 + j * py]],
+        f = e + 1, f0 = e + 0.4, alone = v == 4, low = bn_up(0.4 * T), bars = pw - 2 * f < 5 ? [[X[0] - f, X[n - 1] + f]] : alone ? [for (x = X) [x - f, x + f]] : [for (i = [0 : 2 : n - 1]) [X[i] - f, X[min(n - 1, i + 1)] + f]])
+    [T, concat([["bars", B, y0 - f0, bars, low, bn_get(kind, P, "lip") > 0 ? 1 : 0]], [for (c = C) ["cup", c[0], c[1], w, 0, v, bn_clamp((q - w) / 2 - 0.3, 0.3, 0.8)]]), [],
+        bn_get(kind, P, "strip") > 0 ? [[(B[0] + B[2]) / 2, B[1] + (s - 0.8) / 2, T - low, W - 5, min(s - 0.8, 10) - 0.4, bn_label(P, kind, 0), 0, 0]] : [],
+        [for (c = C) ["cyl", c[0], c[1], 0.1, d, H, v]], H,
+        concat(nx < 1 ? [["wide", 2 * e, W]] : [], my < 1 ? [["deep", 2 * e + s0, D]] : [], want > max(0, nx) * max(0, my) ? [["count", want, max(0, nx) * max(0, my)]] : [], D < 0.62 * H && D < 60 ? [["deep", 0.62 * H, D]] : [], H > h + bn_over ? [["high", H, h]] : [])];
+function bn_plan_rounds(P, B, h) = bn_round_way(P, h) == "lie" ? bn_plan_lie(P, B, h) : bn_get("rounds", P, "room") > 0 || bn_get("rounds", P, "each") > 0 ? bn_plan_stand(P, B, h) : bn_plan_same(P, B, h);
 
 // ---------------------------------------------------------------- flat things standing: cards, memory cards, coin cells, tea bags, cables
 function bn_up_hb(P, h) = let (H = bn_get("upright", P, "high"), v = bn_get("upright", P, "hold")) bn_up(min(h, v > 0 ? v : bn_clamp(0.42 * H, 9, 42)));
@@ -384,6 +507,10 @@ bn_roll_post = 17;                      // goes through every usual core: 25 and
 function bn_roll_core(d) = d >= 95 ? 76 : min(25, 0.6 * d);                  // (only for pictures and checks)
 // the most that go in: [side by side, front to back, every other row moved half a step]
 function bn_roll_grid(P, W, D, h) = let (d = bn_get("rolls", P, "d")) bn_roll_way(P, h) == "flat" ? bn_round_grid([["d", d], ["high", bn_get("rolls", P, "wide")], ["gap", 1.6 + bn_get("rolls", P, "play")]], W + 1, D + 1, 999) : [floor((W + bn_fin) / (bn_roll_lane(P) + bn_fin)), floor((D + 0.5) / (d + 1.5)), 0];
+// round ones flat on the floor or upright, side by side: [across, rows, every other row moved half a step] that hold the most
+function bn_round_grid(P, W, D, h) = let (kind = "rounds", d = bn_get(kind, P, "d"), p = d + 0.8 + bn_get(kind, P, "gap"), v = bn_get(kind, P, "sides"), nx = floor((W + 0.2) / p), ny = floor((D + 0.2) / p), my = 1 + floor((D + 0.2 - p) / (p * 0.8661)), half = nx * p + p / 2 <= W + 0.2, c = half ? nx * my : nx * my - floor(my / 2)) v != 4 && nx > 1 && my > ny && c > nx * ny ? [nx, my, half ? 2 : 1] : [nx, ny, 0];
+// how many places a grid has: [across, rows, 0 | 1: every other row has one less | 2: moved, but as many]
+function bn_round_n(g) = g[2] == 1 ? g[0] * g[1] - floor(g[1] / 2) : g[0] * g[1];
 function bn_plan_rolls(P, B, h) = let (kind = "rolls", d = bn_get(kind, P, "d"), w = bn_get(kind, P, "wide"), want = bn_get(kind, P, "count"), s = bn_get(kind, P, "strip"), pl = bn_get(kind, P, "play"), flat = bn_roll_way(P, h) == "flat", open = bn_loose(B) && bn_get(kind, P, "lip") <= 0, W = B[2] - B[0], D = B[3] - B[1] - s, g = bn_roll_grid(P, W, D, h), can = max(1, g[0]), q = bn_roll_pile(P, h), all = q * bn_round_n(g), piles = ceil(want / q),
         m = want > 0 ? min(concat([max(1, g[1])], [for (k = [1 : 1 : g[1]]) if (k * can - (g[2] == 1 ? floor(k / 2) : 0) >= piles) k])) : max(1, g[1]), n = want > 0 && g[2] == 0 ? bn_clamp(ceil(piles / m), 1, can) : can, num = want > 0 ? piles : max(1, all / q),
         base = [open ? [["clear", [B[0] - bn_wall, B[1] - bn_wall, B[2] + bn_wall, B[3] + bn_wall], 3.75]] : [["cell", B, 0, 3, 0.4, 0]], !open && s > 0 && (s > 12 || bn_label(P, kind, 0) != "")], wrong = concat(g[0] < 1 ? [["wide", flat ? d + 2.4 : bn_roll_lane(P), W]] : [], g[1] < 1 ? [["deep", (flat ? d + 2.4 : d + 1.5) + s, D + s]] : [], want > all && all > 0 ? [["count", want, all]] : []))
@@ -433,7 +560,7 @@ function bn_least(kind, P, h, mw = 8, md = 8) = let (F = [for (a = [1 : mw], b =
 // the height a bin gets when none is asked for, over its floor
 function bn_kind_h(kind, P = []) = kind == "plain" ? (let (d = bn_get(kind, P, "thread")) (d > 0 ? d >= 4 || d == 3 && (bn_with_nuts(P) || bn_most(bn_lengths(P)) > 12) : bn_get(kind, P, "sample") > 0 && bn_most([for (i = [0 : 63]) bn_word_thread(bn_label(P, kind, i))]) >= 5) ? 25.4 : 18.4) - bn_floor : kind == "parts" ? (bn_get(kind, P, "sample") > 0 && bn_most([for (i = [0 : 63]) bn_bowl_shows(P, i)[0]]) >= 6 || bn_get(kind, P, "deep") > 0 ? 25.4 : 18.4) - bn_floor : 200;
 // the drawers' click-in labels on a bin's ledge: which kinds have room for one, and how deep their ledge gets
-bn_click = concat(["plain", "tools", "knives"]);       // only where there is nothing in the way behind the ledge
+bn_click = concat(["plain", "tools"]);       // only where there is nothing in the way behind the ledge
 bn_click_s = 13.6;                      // depth of the ledge for it
 function bn_has(L, v, i = 0) = i < len(L) && (L[i] == v || bn_has(L, v, i + 1));
 function bn_clicks(kind, style, lip) = style == "click" && !lip && bn_has(bn_click, kind);
