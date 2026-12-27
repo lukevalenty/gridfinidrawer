@@ -118,7 +118,7 @@ let r = VNDetectBarcodesRequest(); r.symbologies = [.qr]; try VNImageRequestHand
     }
     if (part === 'walk') {
     // ---- something went wrong
-    if (await tap('go') && await ph.until("document.querySelector('#stand [data-k=wrong]')", 20)) { const n0 = await ph.run('PrintRoom.day.count'); await tap('wrong'); await wait(200); ok('a plate that went wrong', await tap('wall')); await wait(600); await ph.settled(); ok('is printed again', await ph.run('PrintRoom.day.count') >= n0 && await ph.run("Printed.now.plates.some(x => x.state === 'failed')")); }
+    if (await tap('go') && await ph.until("document.querySelector('#stand [data-k=wrong]')", 20)) { await tap('wrong'); await wait(200); ok('a plate that went wrong', await tap('wall')); await wait(600); await ph.settled(); ok('is printed again', await ph.until("(l => l.length && l.every(x => x.parts.every(e => PrintRoom.day.plates.filter(p => p.state !== 'started').flatMap(p => p.parts).filter(q => q.id === e.id).reduce((a, q) => a + q.qty, 0) >= e.qty)))(Printed.now.plates.filter(x => x.state === 'failed'))", 20), await ph.run("JSON.stringify([Printed.now.plates.filter(x => x.state === 'failed').map(x => x.parts), PrintRoom.day.plates.map(p => [p.state, p.parts.map(e => e.id + 'x' + e.qty)])])")); }
 
     // ---- the times in words, every hour of a day (somebody who is there mornings and evenings). Never one that is not in the plan, never a start when nobody is there
     await ph.run("PrintRoom.me.when = PrintSched.clean({ mode: 'ends' })"); const shift = await ph.run('window.SHIFT'), mid = await ph.run('(() => { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime() - Date.now(); })()'), odd = [], step = +process.env.HOURS || 3; let seen = 0;

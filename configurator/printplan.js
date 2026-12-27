@@ -55,7 +55,7 @@ let made = { key: null, meshes: null, feats: null, hardware: [] }, cut = { key: 
 const markOf = s => /_(jmarks|names)$/.test(s.part) ? { words: true } : /_lever$/.test(s.part) ? { words: false, use: 'lever' } : /^lock_(top|bar)_marks$/.test(s.part) ? { words: false, use: 'lock' } : { words: false };
 function planParts(plan) {
   const { paint, bed } = G.state, fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(paint, o.k, o.what, bed); };
-  return plan.map((e, i) => ({ id: partId(e), name: e.name, qty: e.qty, w: made.meshes[i].size[0], d: made.meshes[i].size[1], body: fil(e.part, e.piece),
+  return plan.map((e, i) => ({ id: partId(e), name: e.name, qty: e.qty, w: made.meshes[i].size[0], d: made.meshes[i].size[1], solid: Plater.solidOf(made.meshes[i]), body: fil(e.part, e.piece),
     subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet'), feat: made.feats[i] }));
 }
 
@@ -375,7 +375,7 @@ function gather(job, all) {
     const code = JSON.stringify(G.onBack(E.st) || '');      // what stands on the outside of the back: another code is another part
     const fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(E.st.paint, o.k, o.what, E.st.bed); }, need = {};
     E.plan.forEach((e, i) => {
-      const k = K.parts[i], x = { name: e.name, w: k.w, d: k.d, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
+      const k = K.parts[i], x = { name: e.name, w: k.w, d: k.d, solid: k.solid, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
       const sign = JSON.stringify([e.part, e.name, e.settings, x.body, x.subs, ...(e.part === 'cabinet_back' ? [code] : [])]); let p = parts.find(q => q.sign === sign && alike(q.form, k.form));
       if (!p) {
         let id = partId(e) + '-' + hash(sign + k.form.slice(0, 5).map(v => Math.round(v)).join()); while (parts.some(q => q.id === id)) id += 'x';
@@ -499,7 +499,7 @@ async function planJob() {
         bad = name; const parts = [], text = i => `Making the parts to see how long they take. ${name}: part ${i} of ${E.plan.length}${!src.extra && cabs > 1 ? ` (${k} of ${cabs} different cabinets)` : ''}`;
         const m = await G.makeParts(E.plan, E.over, i => { const s = (before + i) / total; view ? tell('making', text(i + 1), s) : wait(text(i + 1), s, true); tell('making', text(i + 1), s); }, stopped, E.st);
         for (let i = 0; i < E.plan.length; i++) {
-          const x = m.meshes[i], e = E.plan[i]; parts.push({ w: x.size[0], d: x.size[1], tri: weight(x), form: [x, ...x.subs].flatMap(form), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes, bin: /^bin(?!_labels)/.test(e.part) }) });
+          const x = m.meshes[i], e = E.plan[i]; parts.push({ w: x.size[0], d: x.size[1], solid: Plater.solidOf(x), tri: weight(x), form: [x, ...x.subs].flatMap(form), feat: TimeModel.features(x, { settings: e.settings, subs: x.subs, lanes: e.lanes, bin: /^bin(?!_labels)/.test(e.part) }) });
           stow(E.key + partId(e), x); await new Promise(r => setTimeout(r, 0)); if (mine.stop) throw new Error('cancelled');
         }
         kinds.set(E.key, { parts, hardware: m.hardware }); if (kinds.size > 60) kinds.delete(kinds.keys().next().value); before += E.plan.length;

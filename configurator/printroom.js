@@ -38,7 +38,7 @@ function form() { const w = window.Workspace && Workspace.wide, home = w ? docum
 function check() {
   const want = UI.tab === 'Print' && !listed && can(); design.setAttribute('aria-pressed', String(UI.tab !== 'Print')); print.setAttribute('aria-pressed', String(UI.tab === 'Print')); back.hidden = !(UI.tab === 'Print' && listed && can()); body.classList.toggle('roomlist', !back.hidden);
   if (want === on) { if (on) form(); return; } on = want; room.hidden = !on; body.classList.toggle('roomon', on); K.room = on; form();
-  if (on) { Tree.mark = mark; start(); } else { Tree.mark = null; if (Workspace.on) Tree.draw(Workspace.sel, { still: true }); }
+  if (on) { Tree.mark = mark; Tree.under = id => (StepPlan.state.S ? StepPlan.state.S.all : []).some(x => x.kind === 'base' && x.place.replace(/#\d+$/, '') === id); start(); } else { Tree.mark = Tree.under = null; if (Workspace.on) Tree.draw(Workspace.sel, { still: true }); }
 }
 function start() { what(); if (!K.J && !PrintPlan.beds.length) PrintPlan.turn(true); else K.work(); refresh(); }
 // the page from before. For single parts it has no plan of its own: one printer, one file
@@ -53,7 +53,7 @@ function what() { const b = $('dk-pick'), l = q('.rm-what'), s = l.querySelector
 function leave() { const s = Workspace.sel; UI.show('Drawers'); if (Workspace.wide) Workspace.select(s, { force: true }); }
 { const t = G.on.tab; G.on.tab = n => { if (n !== 'Print') { listed = false; if (body.classList.contains('rmsingle')) { body.classList.remove('rmsingle'); PrintPlan.turn(true); } } else if (can() && !listed) K.room = true; t(n); check(); }; }
 { const c = G.on.changed; G.on.changed = () => { c(); check(); if (on) { where = null; refresh(); } }; }
-{ const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); pick(x); }; Tree.on.act = (what, x, el) => { if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }
+{ const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); pick(x); }; Tree.on.act = (what, x, el) => { if (x && x.type === 'base') { if (what === 'settings') { leave(); s({ type: 'cab', id: x.id }, { force: true, open: 'cab-stand' }); } return; } if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }
 addEventListener('resize', () => { if (on) { form(); lanes(); } }); setInterval(() => { if (on && document.visibilityState === 'visible') refresh(true); }, 60000);
 PrintDay.heard = () => { if (on) refresh(); }; StepPlan.kit.heard = small => { if (on) small ? wait() : refresh(); }; Printed.on(() => { if (on) refresh(); });
 
@@ -78,9 +78,17 @@ const nowPlate = () => day && day.plates.find(p => p.uid === at), stepOf = k => 
 // One short name for a plate, the same in every place: what most of it is for. The rest is said in the card
 const areas = p => { const by = new Map(), all = new Map((day && day.raw && day.raw.input ? day.raw.input.parts : []).map(e => [e.id, e.w * e.d])); for (const f of p.for || []) by.set(f.step, f.parts.reduce((a, e) => a + e.qty * (all.get(e.id) || 1), 0)); return by; };
 const stepsOf = p => { const a = areas(p); return (p.for || []).map(f => stepOf(f.step)).filter(Boolean).sort((x, y) => a.get(y.key) - a.get(x.key)); };
-const nameOfStep = s => { if (s.own) return s.of ? `${s.of} bins` : 'Bins'; const w = s.word || (s.k >= 0 ? s.where.replace(/^The /, '').replace(/ from the top$/, '') : ''); return s.kind === 'frame' ? s.of && !/^cabinet/i.test(s.of) ? `${s.of} cabinet` : s.of || 'Cabinet' : s.kind === 'bins' ? `${upper(w)} bins` : s.kind === 'drawer' ? /drawer/i.test(w) ? upper(w) : `${upper(w)} drawer` : s.title.replace(/^The /, '').replace(/^./, c => c.toUpperCase()); };
+const nameOfStep = s => { if (s.own) return s.of ? `${s.of} bins` : 'Bins'; const w = s.word || (s.k >= 0 ? s.where.replace(/^The /, '').replace(/ from the top$/, '') : ''); return s.kind === 'frame' ? s.of && !/^cabinet/i.test(s.of) ? `${s.of} cabinet` : s.of || 'Cabinet' : s.kind === 'bins' ? `${upper(w)} bins` : s.kind === 'drawer' ? /drawer/i.test(w) ? upper(w) : `${upper(w)} drawer` : s.of && StepPlan.state.S.all.filter(x => x.kind === s.kind).length > 1 ? `${s.of} ${s.title.replace(/^The /, '')}` : s.title.replace(/^The /, '').replace(/^./, c => c.toUpperCase()); };
+// a plate of the cabinet or of its floor base says what is on it, so that not all of them have one name
+const BITS = [[/^cabinet_side_left/, 'left side'], [/^cabinet_side_right/, 'right side'], [/^cabinet_top/, 'top'], [/^cabinet_bottom/, 'bottom'], [/^cabinet_back/, 'back'], [/^slider_/, 'sliders'], [/^lock_/, 'lock'], [/feet/, 'feet'], [/^sbs_plug/, 'plugs'], [/^sbs_/, 'joining keys']], bitOf = part => (BITS.find(b => b[0].test(part)) || [])[1] || 'small parts';
+function nameOn(p, s) {
+  const name = nameOfStep(s), all = StepPlan.kit.parts(), f = (p.for || []).find(f => f.step === s.key), l = f ? f.parts.map(e => all.get(e.id)).filter(Boolean) : []; if (!l.length) return name;
+  if (s.kind === 'base') return l.some(e => e.part === 'floor_base') ? name : `${name} ${l.some(e => /^base_foot/.test(e.part)) ? 'feet' : 'shims'}`; if (s.kind !== 'frame') return name;
+  const big = new Map(); for (const e of l) big.set(bitOf(e.part), Math.max(big.get(bitOf(e.part)) || 0, e.w * e.d)); let w = [...big].sort((a, b) => b[1] - a[1]).map(x => x[0]); if (w.every(x => /^(plugs|joining keys)$/.test(x))) return upper(list(w)); if (s.full.every(e => big.has(bitOf(e.part)))) return name;
+  if (big.has('left side') && big.has('right side')) { w = w.filter(x => x !== 'right side'); w[w.indexOf('left side')] = 'sides'; } return `${name}: ${w.length > 3 ? `${w.slice(0, 2).join(', ')} and more` : list(w)}`;
+}
 const flagName = m => { const x = stepOf(m.step); return x ? nameOfStep(x) : m.title; };
-const titleOf = p => { const s = p.title || !StepPlan.state.S ? null : stepsOf(p)[0]; return s ? nameOfStep(s) : p.title || 'Plate'; }, shortOf = titleOf, printerOf = p => (K.printers().find(x => x.id === p.printer) || { name: 'A printer that is gone' }).name;
+const titleOf = p => { const s = p.title || !StepPlan.state.S ? null : stepsOf(p)[0]; return s ? nameOn(p, s) : p.title || 'Plate'; }, shortOf = titleOf, printerOf = p => (K.printers().find(x => x.id === p.printer) || { name: 'A printer that is gone' }).name;
 
 function head() {
   const h = $('rm-say'), p = $('rm-sub'); if (!PrintPlan.ready) { h.textContent = 'Which printer do you have?'; p.replaceChildren('Then you see what prints when, plate by plate. ', button('primary', 'Choose your printer', () => PrinterPick.open({ title: 'Which printer do you have?', done: b => { K.addRow(b); start(); } }))); return; }
@@ -128,14 +136,14 @@ for (const b of q('.rm-which').children) b.addEventListener('click', () => { whi
 function go(uid, i = null, quiet) { const same = at === uid; at = uid; part = i; if (!same) said = ''; cab = ''; lanes(); show(true); if (!quiet) { const b = q('.rm-block.sel'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
 // a thing in the list: the next plate with something of it
 function pick(s) {
-  Tree.draw(s); if (!spots || !day) return; const fits = x => x && (s.type === 'project' ? false : x.sel.id === s.id && (s.type === 'cab' || x.sel.k === s.k && x.sel.type !== 'cab' && (s.type === 'drawer' || x.sel.type === 'bin' && x.sel.i === s.i))); if (s.type === 'project') return;
-  for (const p of day.plates) { const i = (spots.items[p.uid] || []).findIndex(fits); if (i >= 0) { go(p.uid, s.type === 'bin' ? i : null); say(`Plate ${p.no} has ${s.type === 'bin' ? 'this bin' : 'parts for it'}.`); return; } } say(spots.done.some(fits) ? 'That is printed.' : 'Nothing of it is in the plan.');
+  Tree.draw(s); if (!spots || !day) return; const fits = x => x && (s.type === 'project' ? false : x.sel.id === s.id && (s.type === 'base' ? x.sel.type === 'base' : s.type === 'cab' || x.sel.k === s.k && x.sel.type !== 'cab' && (s.type === 'drawer' || x.sel.type === 'bin' && x.sel.i === s.i))); if (s.type === 'project') return;
+  const ring = p => p.parts.some(e => /^floor_base/.test(e.id)); for (const p of s.type === 'base' ? [...day.plates].sort((a, b) => ring(b) - ring(a)) : day.plates) { const i = (spots.items[p.uid] || []).findIndex(fits); if (i >= 0) { go(p.uid, s.type === 'bin' ? i : null); say(`Plate ${p.no} has ${s.type === 'bin' ? 'this bin' : 'parts for it'}.`); return; } } say(spots.done.some(fits) ? 'That is printed.' : 'Nothing of it is in the plan.');
 }
 const next = () => (day.trips.find(t => t.uids.length) || {}).id;      // the next walk to the printers that starts something
 function mark(s) {
   if (!day || !StepPlan.state.S || !StepPlan.state.S.check) return ''; if (s.type === 'project') return '';
   if (s.type === 'bin') { if (!spots) return ''; const f = x => x && x.sel.type === 'bin' && x.sel.id === s.id && x.sel.k === s.k && x.sel.i === s.i; if (spots.done.some(f)) return 'done'; const p = day.plates.find(p => (spots.items[p.uid] || []).some(f)); return !p ? '' : p.state === 'started' ? 'now' : p.trip === next() ? 'next' : ''; }
-  const l = StepPlan.state.S.all.filter(x => x.place.replace(/#\d+$/, '') === s.id && (s.type === 'cab' ? x.k < 0 || x.kind === 'frame' : x.k === s.k && x.kind !== 'frame')); if (!l.length) return ''; const keys = new Set(l.map(x => x.key)), of = p => (p.for || []).some(f => keys.has(f.step)), run = day.plates.some(p => p.state === 'started' && of(p)), left = day.plates.some(of) || l.some(x => StepPlan.state.S.left.some(y => y.key === x.key));
+  const l = StepPlan.state.S.all.filter(x => x.place.replace(/#\d+$/, '') === s.id && (s.type === 'base' ? x.kind === 'base' : s.type === 'cab' ? x.k < 0 || x.kind === 'frame' : x.k === s.k && x.kind !== 'frame')); if (!l.length) return ''; const keys = new Set(l.map(x => x.key)), of = p => (p.for || []).some(f => keys.has(f.step)), run = day.plates.some(p => p.state === 'started' && of(p)), left = day.plates.some(of) || l.some(x => StepPlan.state.S.left.some(y => y.key === x.key));
   if (!left) return 'done'; if (run) return 'now'; return day.plates.some(p => p.trip === next() && of(p)) ? 'next' : l.some(x => { const y = StepPlan.state.S.order.find(y => y.key === x.key); return y && y.had > 0; }) ? 'part' : '';
 }
 
@@ -225,7 +233,7 @@ const safe = t => t.replace(/[\\/:*?"<>|“”\u0000-\u001f]/g, ' ').replace(/\s
 async function write(l, tellIt, called) {
   if (!await G.savable(tellIt)) { tellIt('This device cannot save files.'); return ''; } const all = StepPlan.kit.parts(), Q = K.printers().find(x => x.id === l[0].printer), count = new Map(); for (const p of l) for (const e of p.parts) count.set(e.id, (count.get(e.id) || 0) + e.qty);
   const uses = [...count.keys()].map(id => all.get(id)); if (!Q || uses.includes(undefined)) throw new Error('a part of this plate is not in the design any more');
-  const input = { ...K.input(uses.map(u => ({ id: u.id, name: u.name, qty: count.get(u.id), w: u.w, d: u.d, body: u.body, subs: u.subs, feetIn: u.feetIn, feat: u.feat, tri: u.tri }))), printers: [{ ...Q, off: false }], fixed: [], without: [], added: {} }, spots = new Map(); for (const p of l) for (const f of p.fils) { const no = f.place || 1; if (!spots.has(no)) spots.set(no, new Set()); spots.get(no).add(f.code); }
+  const input = { ...K.input(uses.map(u => ({ id: u.id, name: u.name, qty: count.get(u.id), w: u.w, d: u.d, solid: u.solid, body: u.body, subs: u.subs, feetIn: u.feetIn, feat: u.feat, tri: u.tri }))), printers: [{ ...Q, off: false }], fixed: [], without: [], added: {} }, spots = new Map(); for (const p of l) for (const f of p.fils) { const no = f.place || 1; if (!spots.has(no)) spots.set(no, new Set()); spots.get(no).add(f.code); }
   const res = { printers: [{ id: Q.id, bed: Q.bed, places: [...spots].sort((a, b) => a[0] - b[0]).map(([no, c]) => ({ no, codes: [...c] })), plates: l.map((p, i) => ({ ...p, name: `${p.no} ${p.title || titleOf(p)}`, no: i + 1, of: l.length })) }] }, job = Planner.file(input, res, Q.id), M = []; let n = 0;
   for (const i of job.use) { const u = uses[i], k = StepPlan.kit.keyOf(u.from.c, u.from.e); let m = K.meshes.get(k); if (!m) { tellIt(`Making the parts: ${++n}`); m = (await G.makeParts([StepPlan.kit.entry(u.from.c, u.from.e)], {}, () => {}, () => false, u.from.c.st)).meshes[0]; K.stow(k, m); } M.push(m); }
   tellIt('Making the file…'); const one = l.length === 1 ? l[0] : null, L = job.use.map((i, k) => ({ ...StepPlan.kit.entry(uses[i].from.c, uses[i].from.e), qty: job.qty[k] })), hw = [...new Set(uses.flatMap(u => u.part === 'carry_handle' ? StepPlan.kit.hardware(u.from.c) : []))], what = one ? `plate ${one.no}` : `plates ${list(l.map(p => String(p.no)))}`;

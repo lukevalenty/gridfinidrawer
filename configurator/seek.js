@@ -19,7 +19,7 @@ const SETTINGS = [
   ['Carry handle on top', 'carry handle portable take along suitcase lift', 'cab', 'extras', extra('carry_handle')],
   ['Lock', 'lock padlock closed secure key bar', 'cab', 'extras', extra('drawer_lock')],
   ['Covers for the drawers', 'cover lid dust closed', 'cab', 'extras', extra('covered_drawers')],
-  ['Where it stands: table, shelf or floor', 'floor base kickboard toe kick plinth table shelf', 'cab', 'stand', id('standseg')],
+  ['Where it stands: table, shelf or floor', 'floor base riser kickboard toe kick plinth table shelf', 'cab', 'stand', id('standseg')],
   ['Feet', 'feet foot rubber tpu slip legs', 'cab', 'stand', id('feetseg')],
   ['Stacks on any cabinet of its size', 'stack on top of each other pile', 'cab', 'stand', id('stackbox')],
   ['Names and symbols on the parts', 'mark markings names symbols engraved letters text second color', 'cab', 'marks'],

@@ -63,7 +63,53 @@ Bin.prototype.place = function (n) {
                                                   a.y + a.h <= b.y + b.h && (j < i || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h)));
 };
 
-// items: [{w, d, ref}] footprints (x by y, mm). bed: {w, d}. Returns {plates: [[{ref, x, y, rot}]], oversize: [ref]}
+// Open parts: a floor base is a ring, a lock frame a U. solid: what such a part really covers of its box, as rectangles [x, y, w, d] from the box's lower left corner; undefined where nearly all of it is covered.
+// Other parts and the prime tower may stand in the openings. Everything on a plate prints layer by layer, so what is taller beside them does not matter. The outline is that of all layers together
+const OPEN = 24, C = 2;      // mm: an opening has at least this on each side; and the raster
+// marks what a mesh covers of a raster of C mm; move: from the mesh to the raster (mm)
+function cover(full, nx, ny, mesh, move) {
+  for (const m of [mesh, ...(mesh.subs || [])]) for (let i = 0; i < m.T.length; i += 3) {
+    const p = [0, 1, 2].map(j => move(m.V[3 * m.T[i + j]], m.V[3 * m.T[i + j] + 1]));
+    const lo = Math.max(0, Math.floor(Math.min(p[0][1], p[1][1], p[2][1]) / C)), hi = Math.min(ny - 1, Math.floor(Math.max(p[0][1], p[1][1], p[2][1]) / C));
+    for (let r = lo; r <= hi; r++) {      // what the triangle covers of each strip of the plate
+      let l = Infinity, h = -Infinity; const see = v => { if (v < l) l = v; if (v > h) h = v; };
+      for (let j = 0; j < 3; j++) {
+        const [ax, ay] = p[j], [bx, by] = p[(j + 1) % 3];
+        if (ay >= r * C && ay <= (r + 1) * C) see(ax);
+        for (const e of [r * C, (r + 1) * C]) if ((ay - e) * (by - e) < 0) see(ax + (bx - ax) * (e - ay) / (by - ay));
+      }
+      for (let c = Math.max(0, Math.floor(l / C)); c <= Math.min(nx - 1, Math.floor(h / C)); c++) full[r * nx + c] = 1;
+    }
+  }
+}
+function solidOf(mesh) {
+  const [w, d] = mesh.size; if (w < 60 || d < 60) return undefined; const nx = Math.ceil(w / C), ny = Math.ceil(d / C), full = new Uint8Array(nx * ny), holes = []; cover(full, nx, ny, mesh, (a, b) => [a + w / 2, b + d / 2]);
+  while (holes.length < 4) {      // the biggest empty rectangle, then the next one
+    let best = null; const up = new Int32Array(nx + 1);
+    for (let r = 0; r < ny; r++) {
+      const st = []; for (let c = 0; c <= nx; c++) { up[c] = c < nx && !full[r * nx + c] ? up[c] + 1 : 0; let from = c; while (st.length && st[st.length - 1][1] >= up[c]) { const [a, h] = st.pop(); from = a; if (h * C >= OPEN && (c - a) * C >= OPEN && (!best || h * (c - a) > best.n)) best = { n: h * (c - a), c: a, r: r - h + 1, w: c - a, h }; } st.push([from, up[c]]); }
+    }
+    if (!best || best.n * C * C < 1200) break; for (let r = best.r; r < best.r + best.h; r++) full.fill(1, r * nx + best.c, r * nx + best.c + best.w);
+    holes.push([best.c * C, best.r * C, Math.min(w, (best.c + best.w) * C), Math.min(d, (best.r + best.h) * C)]);
+  }
+  if (holes.reduce((a, h) => a + (h[2] - h[0]) * (h[3] - h[1]), 0) < 0.1 * w * d) return undefined;
+  const ys = [...new Set([0, d, ...holes.flatMap(h => [h[1], h[3]])])].sort((a, b) => a - b), out = []; let open = [];
+  for (let i = 0; i + 1 < ys.length; i++) {
+    const row = []; let x = 0; for (const h of holes.filter(h => h[1] <= ys[i] && h[3] >= ys[i + 1]).sort((a, b) => a[0] - b[0])) { if (h[0] > x) row.push([x, h[0]]); x = Math.max(x, h[2]); } if (x < w) row.push([x, w]);
+    open = row.map(([a, b]) => { const o = open.find(o => o[0] === a && o[0] + o[2] === b); if (o) { o[3] = ys[i + 1] - o[1]; return o; } const n = [a, ys[i], b - a, ys[i + 1] - ys[i]]; out.push(n); return n; });
+  }
+  return out.map(r => r.map(v => Math.round(v * 100) / 100));
+}
+// the same rectangles where the part lies: { x, y, rot } its center, { w, d, solid } the part; [{ x, y, w, d }], centers too
+const barsOf = (s, it) => {
+  const r = s.rot === 90, W = r ? it.d : it.w, D = r ? it.w : it.d; if (!it.solid) return [{ x: s.x, y: s.y, w: W, d: D }];
+  return it.solid.map(([x, y, w, d]) => r ? [it.d - y - d, x, d, w] : [x, y, w, d]).map(([x, y, w, d]) => ({ x: s.x - W / 2 + x + w / 2, y: s.y - D / 2 + y + d / 2, w, d }));
+};
+const areaOf = it => it.solid ? it.solid.reduce((a, r) => a + r[2] * r[3], 0) : it.w * it.d;
+// takes the place n (found with bin.find) for a part that starts there; m: the edge the bin leaves free
+const settle = (bin, n, it, gap) => { if (!it.solid) return bin.place(n); for (const b of barsOf({ rot: n.rot, x: n.x + (n.w - gap) / 2, y: n.y + (n.h - gap) / 2 }, it)) bin.place({ x: b.x - b.w / 2, y: b.y - b.d / 2, w: b.w + gap, h: b.d + gap }); };
+
+// items: [{w, d, ref, solid}] footprints (x by y, mm). bed: {w, d}. Returns {plates: [[{ref, x, y, rot}]], oversize: [ref]}
 // with x, y the footprint centre in plate coordinates (0..bed.w, 0..bed.d). Parts that only fit inside the normal
 // edge margin get plates of their own packed with a 0.2 mm margin (a 7×7 panel is 327 mm on a 330 mm bed); parts bigger
 // than the bed itself get a plate each, centred, and are reported in `oversize`.
@@ -74,7 +120,7 @@ function pack(items, bed, opts) {
   // of every plate free for the prime tower
   const group = (list, m) => {
     let best = null, seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const least = Math.ceil(list.reduce((a, it) => a + (it.w + gap) * (it.d + gap), 0) / ((bed.w - 2 * m + gap) * (bed.d - 2 * m + gap)));
+    const least = Math.ceil(list.reduce((a, it) => a + (it.solid ? areaOf(it) : (it.w + gap) * (it.d + gap)), 0) / ((bed.w - 2 * m + gap) * (bed.d - 2 * m + gap)));
     for (let t = 0; t < ((opts && opts.tries) || 1); t++) {
       const p = group1(list, m, t ? () => rnd() * 0.9 + 0.1 : null); if (p && (!best || p.length < best.length)) best = p;
       if (best && best.length <= least) break;
@@ -92,7 +138,7 @@ function pack(items, bed, opts) {
       for (const it of rest) {
         const n = bin.find(it.w + gap, it.d + gap);
         if (!n) { left.push(it); continue; }
-        bin.place(n);
+        settle(bin, n, it, gap);
         here.push({ ref: it.ref, rot: n.rot, x: m + n.x + (n.w - gap) / 2, y: m + n.y + (n.h - gap) / 2 });
       }
       if (!here.length) return null;   // an item that doesn't fit beside the reserved corner
@@ -103,9 +149,25 @@ function pack(items, bed, opts) {
   };
   const normal = items.filter(it => fits(it, margin)), close = items.filter(it => !fits(it, margin) && fits(it, tight));
   const over = items.filter(it => !fits(it, tight));
-  const plates = [...group(normal, margin), ...group(close, tight)];
+  // What takes the whole plate and is open: smaller parts go into it first, with the usual edge around them. opts.fill: more of these, for a part of the bed only (opts.out: [x0, x1] of it); what finds no room comes back as `left`
+  const fill = (opts && opts.fill) || [], hosts = [...close, ...(fill.length || (opts && opts.reserve) ? normal : [])].filter(it => it.solid), inside = [], gone = new Set();
+  for (const h of hosts) {
+    const l = [...normal.filter(it => !hosts.includes(it)), ...fill].filter(it => !gone.has(it)); if (!l.length) break;
+    const m = close.includes(h) ? tight : margin, W = bed.w - 2 * m + gap, H = bed.d - 2 * m + gap, e = margin - m, [x0, x1] = (opts && opts.out) || [0, bed.w], empty = new Bin(W, H), block = (x, y, x2, y2) => { if (x2 > x && y2 > y) empty.place({ x, y, w: x2 - x, h: y2 - y }); };
+    for (const [a, b, c, d] of (opts && opts.no) || []) block(a - m, b - m, c - m + gap, d - m + gap); const n = empty.find(h.w + gap, h.d + gap); if (!n) continue; settle(empty, n, h, gap);
+    block(0, 0, Math.max(e, x0 - m + (x0 && margin)), H); block(Math.min(W - e, x1 - m + gap - (x1 < bed.w ? margin : 0)), 0, W, H); block(0, 0, W, e); block(0, H - e, W, H);
+    if (opts && opts.reserve) { const t = empty.find(INNER + gap, INNER + gap); if (t) empty.place(t); }
+    let best = null, seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let t = 0; t < Math.min(20, (opts && opts.tries) || 1); t++) {
+      const bin = new Bin(W, H), key = new Map(l.map(it => [it, Math.max(it.w, it.d) * (t ? rnd() * 0.9 + 0.1 : 1)])), here = []; bin.free = empty.free.slice(); let sum = 0;
+      for (const it of l.slice().sort((a, b) => key.get(b) - key.get(a) || b.w * b.d - a.w * a.d)) { const q = bin.find(it.w + gap, it.d + gap); if (!q) continue; settle(bin, q, it, gap); sum += areaOf(it); here.push([it, { ref: it.ref, rot: q.rot, x: m + q.x + (q.w - gap) / 2, y: m + q.y + (q.h - gap) / 2 }]); }
+      if (!best || sum > best.sum) best = { sum, here }; if (here.length === l.length) break;
+    }
+    if (!best.here.length) continue; gone.add(h); best.here.forEach(x => gone.add(x[0])); inside.push([{ ref: h.ref, rot: n.rot, x: m + n.x + (n.w - gap) / 2, y: m + n.y + (n.h - gap) / 2 }, ...best.here.map(x => x[1])]);
+  }
+  const still = l => l.filter(it => !gone.has(it)), plates = [...group(still(normal), margin), ...group(still(close), tight), ...inside];
   for (const it of over) plates.push([{ ref: it.ref, rot: it.w > bed.w && it.d <= bed.w ? 90 : 0, x: bed.w / 2, y: bed.d / 2 }]);
-  return { plates, oversize: over.map(it => it.ref) };
+  return { plates, oversize: over.map(it => it.ref), left: still(fill) };
 }
 
 // Bambu Studio lays plates out in a grid: columns from the plate count, each plate the bed size plus a fifth apart.
@@ -128,13 +190,15 @@ function packFor(items, bed, opts) {
   if (bed.both) {
     const [a, b] = bed.both, [r0, r1] = bed.reach, inner = { w: b - a, d: bed.d }, one = { w: r1 - r0, d: bed.d };
     const ok = it => (it.w <= inner.w - 0.4 && it.d <= bed.d - 0.4) || (it.d <= inner.w - 0.4 && it.w <= bed.d - 0.4);
-    const p = pack(items.filter(ok), inner, opts), q = pack(items.filter(it => !ok(it)), one, opts);
+    const q = pack(items.filter(it => !ok(it)), one, { ...opts, fill: items.filter(ok), out: [a - r0, b - r0] }), p = pack(q.left, inner, opts);
     const move = (r, dx) => r.plates.map(pl => pl.map(s => ({ ...s, x: s.x + dx })));
     res = { plates: [...move(p, a), ...move(q, r0)], oversize: [...p.oversize, ...q.oversize] };
   } else res = pack(items, bed, opts);
   if (!bed.corner) return res;
   const [cw, cd] = bed.corner, size = s => s.rot === 90 ? [part[s.ref].d, part[s.ref].w] : [part[s.ref].w, part[s.ref].d];
   const blocked = s => { const [w, d] = size(s); return s.x - w / 2 < cw && s.y - d / 2 < cd; };
+  // (an open part is not the same in a mirror: what stands in it may not touch it there)
+  const apart = pl => { const l = pl.map(s => barsOf(s, part[s.ref])); return !pl.some(s => part[s.ref].solid) || l.every((a, i) => l.every((b, j) => j <= i || a.every(p => b.every(q => Math.abs(p.x - q.x) >= (p.w + q.w) / 2 + 3.9 || Math.abs(p.y - q.y) >= (p.d + q.d) / 2 + 3.9)))); };
   const clear = pl => {
     const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
     for (const s of pl) { const [w, d] = size(s); lo[0] = Math.min(lo[0], s.x - w / 2); lo[1] = Math.min(lo[1], s.y - d / 2); hi[0] = Math.max(hi[0], s.x + w / 2); hi[1] = Math.max(hi[1], s.y + d / 2); }
@@ -143,16 +207,16 @@ function packFor(items, bed, opts) {
     for (const fx of [0, 1]) for (const fy of [0, 1]) tries.push(pl.map(s => ({ ...s, x: fx ? bed.w - s.x : s.x, y: fy ? bed.d - s.y : s.y })));
     tries.push(pl.map(s => ({ ...s, x: s.x + dx })), pl.map(s => ({ ...s, y: s.y + dy })), pl.map(s => ({ ...s, x: s.x + dx, y: s.y + dy })));
     if (pl.length === 1) { const [w, d] = size(pl[0]); if (d <= bed.w - 0.4 && w <= bed.d - 0.4) tries.push([{ ...pl[0], rot: pl[0].rot === 90 ? 0 : 90, x: bed.w - 0.2 - d / 2, y: bed.d - 0.2 - w / 2 }]); }
-    return tries.find(t => !t.some(blocked));
+    return tries.find(t => !t.some(blocked) && apart(t));
   };
   const plates = [], moved = [];
   for (const pl of res.plates) {
     const c = clear(pl);
     if (c) { plates.push(c); continue; }
-    if (pl.length === 1) { plates.push(pl); continue; }     // (a part that can't avoid the corner at all)
+    if (pl.length === 1 || (pl.some(s => part[s.ref].solid) && pl.filter(blocked).every(s => !clear([s])))) { plates.push(pl); continue; }     // (a part that can't avoid the corner at all)
     const rest = pl.filter(s => !blocked(s)); moved.push(...pl.filter(blocked)); if (rest.length) plates.push(rest);
   }
-  for (const s of moved) { const [w, d] = size(s), pl = [{ ...s, x: bed.w - 5 - w / 2, y: bed.d - 5 - d / 2 }]; plates.push(clear(pl) || pl); }
+  for (const s of moved) { const [w, d] = size(s), pl = [{ ...s, x: bed.w - Math.min(5, (bed.w - w) / 2) - w / 2, y: bed.d - Math.min(5, (bed.d - d) / 2) - d / 2 }]; plates.push(clear(pl) || pl); }
   return { plates, oversize: res.oversize };
 }
 
@@ -198,33 +262,23 @@ function projectSettings(prof, fils, towers) {
 
 // A free spot for the prime tower on a plate: rects [{x, y, w, d}] (centres), returns its lower-left corner or null.
 const TOWER = 50;
-function towerSpot(rects, bed) {
+function towerSpot(rects, bed, near = 3, size = TOWER) {      // near: the gap to the parts; size: with 60, what it returns is the corner of the tower itself
   const x1 = (bed.both ? bed.both[1] : bed.w) - 8, x0 = (bed.both ? bed.both[0] : 0) + 8;
-  for (let x = x1 - TOWER; x >= x0; x -= 4) for (let y = 8; y <= bed.d - 8 - TOWER; y += 4) {
+  for (let x = x1 - size; x >= x0; x -= 4) for (let y = 8; y <= bed.d - 8 - size; y += 4) {
     if (bed.corner && x < bed.corner[0] && y < bed.corner[1]) continue;
     if (bed.no && bed.no.some(([x0, y0, x1, y1]) => x < x1 && x + TOWER + 10 > x0 && y < y1 && y + TOWER + 10 > y0)) continue;
-    if (rects.every(r => r.x + r.w / 2 + 3 <= x || r.x - r.w / 2 - 3 >= x + TOWER || r.y + r.d / 2 + 3 <= y || r.y - r.d / 2 - 3 >= y + TOWER)) return [x + 3, y + 3];
+    if (rects.every(r => r.x + r.w / 2 + near <= x || r.x - r.w / 2 - near >= x + size || r.y + r.d / 2 + near <= y || r.y - r.d / 2 - near >= y + size)) return size === TOWER ? [x + 3, y + 3] : [x, y];
   }
   return null;
 }
 
+// The same for parts with openings: beside all of them if it can be, or else in an opening, with more room around it (it has a brim there and parts on all sides). l: [[place, part]]
+const INNER = 74, towerBy = (l, bed) => towerSpot(l.map(([s, it]) => barsOf(s, { ...it, solid: null })[0]), bed) || (l.some(x => x[1].solid) ? towerSpot(l.flatMap(([s, it]) => barsOf(s, it)), bed, 6, 60) : null);
+
 // A spot for the tower inside an opening of a part that takes the whole plate: item {x, y, rot, mesh}; the middle of the roomiest opening, or null.
 const HOLE = 74;      // the tower is 60 wide; around it its brim and a gap to the part
 function towerInside(items, bed) {
-  const C = 2, nx = Math.ceil(bed.w / C), ny = Math.ceil(bed.d / C), full = new Uint8Array(nx * ny);
-  for (const { x, y, rot, mesh } of items) for (const m of [mesh, ...(mesh.subs || [])]) for (let i = 0; i < m.T.length; i += 3) {
-    const p = [0, 1, 2].map(j => { const a = m.V[3 * m.T[i + j]], b = m.V[3 * m.T[i + j] + 1]; return rot === 90 ? [x - b, y + a] : [x + a, y + b]; });
-    const lo = Math.max(0, Math.floor(Math.min(p[0][1], p[1][1], p[2][1]) / C)), hi = Math.min(ny - 1, Math.floor(Math.max(p[0][1], p[1][1], p[2][1]) / C));
-    for (let r = lo; r <= hi; r++) {      // what the triangle covers of each strip of the plate
-      let l = Infinity, h = -Infinity; const see = v => { if (v < l) l = v; if (v > h) h = v; };
-      for (let j = 0; j < 3; j++) {
-        const [ax, ay] = p[j], [bx, by] = p[(j + 1) % 3];
-        if (ay >= r * C && ay <= (r + 1) * C) see(ax);
-        for (const e of [r * C, (r + 1) * C]) if ((ay - e) * (by - e) < 0) see(ax + (bx - ax) * (e - ay) / (by - ay));
-      }
-      for (let c = Math.max(0, Math.floor(l / C)); c <= Math.min(nx - 1, Math.floor(h / C)); c++) full[r * nx + c] = 1;
-    }
-  }
+  const nx = Math.ceil(bed.w / C), ny = Math.ceil(bed.d / C), full = new Uint8Array(nx * ny); for (const { x, y, rot, mesh } of items) cover(full, nx, ny, mesh, (a, b) => rot === 90 ? [x - b, y + a] : [x + a, y + b]);
   const sum = new Uint32Array((nx + 1) * (ny + 1));
   for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) sum[(r + 1) * (nx + 1) + c + 1] = full[r * nx + c] + sum[r * (nx + 1) + c + 1] + sum[(r + 1) * (nx + 1) + c] - sum[r * (nx + 1) + c];
   const x0 = Math.ceil(((bed.both ? bed.both[0] : 0) + 8) / C), x1 = Math.floor(((bed.both ? bed.both[1] : bed.w) - 8) / C), y0 = 4, y1 = Math.floor((bed.d - 8) / C);
@@ -536,18 +590,18 @@ function partsPlan(p, opts) {
 // that goes on in the first color. So the layers of the parts decide (timemodel.js), not only the room. The plates stay as they were packed unless others take less time.
 const PLATE = 6, WORTH = 10;      // minutes: what one more plate costs a person (as in planner.js: CHANGE and W.plate), and what other plates must save
 const changes = n => `${n} filament change${n === 1 ? '' : 's'}`, hours = m => m < 57 ? `about ${Math.max(5, Math.round(m / 5) * 5)} minutes` : (h => `about ${h} hour${h === 1 ? '' : 's'}`)(Math.round(m / 30) / 2);
-// plates: [[{ ref, x, y, rot }]]; o: { T: TimeModel, bed: the printer's key (fit.js), shape, size(ref), body(ref), subs(ref), type(filament), family(filament), part(ref): its name in the model, light(ref), full(ref): what timemodel.js knows of the part }
+// plates: [[{ ref, x, y, rot }]]; o: { T: TimeModel, bed: the printer's key (fit.js), shape, size(ref), solid(ref), body(ref), subs(ref), type(filament), family(filament), part(ref): its name in the model, light(ref), full(ref): what timemodel.js knows of the part }
 // Returns { plates: [{ items, why }] } in the order they had, or null: they are best as they are.
 function share(plates, o) {
   const T = o.T, B = o.shape, norm = l => l.filter(e => e[1] > 0).sort((a, b) => a[0] - b[0]), key = l => l.map(e => e.join('x')).join('+');      // what lies on a plate: [[ref, how many]]
   const add = (a, b, k = 1) => { const m = new Map(a); for (const [r, q] of b) m.set(r, (m.get(r) || 0) + k * q); return norm([...m]); }, list = pl => add([], pl.map(s => [s.ref, 1]));
   const fam = r => { const l = [o.body(r), ...o.subs(r)].map(o.family); return l.includes('TPU') ? '' : l[0]; }, free = l => l.every(([r]) => fam(r));      // '': rubber. Such a plate stays as it is
   const fils = l => new Set(l.flatMap(([r]) => [o.body(r), ...o.subs(r)])), start = plates.map(list), sets = start.map(fils), usual = f => sets.some(s => [...f].every(x => s.has(x)));      // no plate asks for filaments together that none asked for before: somebody may change spools by hand
-  const area = r => o.size(r)[0] * o.size(r)[1], count = l => l.reduce((a, e) => a + e[1], 0), items = l => l.flatMap(([ref, q]) => Array.from({ length: q }, () => ({ w: o.size(ref)[0], d: o.size(ref)[1], ref })));
+  const area = r => areaOf({ w: o.size(r)[0], d: o.size(r)[1], solid: o.solid(r) }), count = l => l.reduce((a, e) => a + e[1], 0), items = l => l.flatMap(([ref, q]) => Array.from({ length: q }, () => ({ w: o.size(ref)[0], d: o.size(ref)[1], solid: o.solid(ref), ref })));
   const known = new Map(), parts = new Map(), costs = new Map(), spots = new Map(plates.map((pl, i) => [key(start[i]), pl]));
   const c = r => { if (!parts.has(r)) parts.set(r, known.has(r) ? T.part(known.get(r), o.bed, { body: o.type(o.body(r)), subs: o.subs(r).map(o.type) }) : o.light(r)); return parts.get(r); };
   const entries = l => l.map(([r, q]) => ({ c: c(r), q, body: o.body(r), subs: o.subs(r) })), time = l => { const k = key(l); if (!costs.has(k)) costs.set(k, l.length ? T.plate(o.bed, entries(l)) : { min: 0, changes: 0 }); return costs.get(k); };
-  const box = s => { const [w, d] = o.size(s.ref), r = s.rot === 90; return { x: s.x, y: s.y, w: r ? d : w, d: r ? w : d }; }, roomy = pl => pl.length < 2 || !!towerSpot(pl.map(box), B);
+  const roomy = pl => pl.length < 2 || !!towerBy(pl.map(s => [s, { w: o.size(s.ref)[0], d: o.size(s.ref)[1], solid: o.solid(s.ref) }]), B);
   const fit = l => {
     const k = key(l); if (spots.has(k)) return spots.get(k);
     const several = fils(l).size > 1, its = items(l), one = l.every(([r]) => fam(r) && fam(r) === fam(l[0][0])); let out = null;
@@ -628,10 +682,10 @@ function layout(plan, meshes, bed, extra) {
     return i + 1;
   };
   const ext = plan.map((e, i) => fil(e.part, e.piece, i)), subExt = plan.map((e, i) => (e.subs || []).map((sb, k) => fil(sb.part, e.piece, i, k)));
-  const box = s => { const m = meshes[s.ref].size, r = s.rot === 90; return { x: s.x, y: s.y, w: m[r ? 1 : 0], d: m[r ? 0 : 1] }; };
+  const flat = meshes.map((m, i) => ({ w: m.size[0], d: m.size[1], solid: solidOf(m), ref: i })), tower = pl => towerBy(pl.map(s => [s, flat[s.ref]]), bed);
   const plates = [], instances = [], towers = [], noTower = [], twoColors = [], over = [];
   const put = (pl, f, why) => {
-    const i = plates.length, multi = pl.some(s => ext[s.ref] !== f || subExt[s.ref].some(x => x !== f)), t = towerSpot(pl.map(box), bed) || (multi && towerInside(pl.map(s => ({ ...s, mesh: meshes[s.ref] })), bed));
+    const i = plates.length, multi = pl.some(s => ext[s.ref] !== f || subExt[s.ref].some(x => x !== f)), t = tower(pl) || (multi && towerInside(pl.map(s => ({ ...s, mesh: meshes[s.ref] })), bed));
     const used = new Set([f]);
     plates.push({ fil: f, parts: {}, ...(why ? { why } : {}) }); towers.push(t || [15, 15]);
     if (multi && !t) noTower.push(i);
@@ -648,7 +702,7 @@ function layout(plan, meshes, bed, extra) {
   const down = [];      // [a plate, its main filament]
   // the plates of an order with fewer of them than the plain one gives, put down at once ([]: nothing left), or the items as they were
   const repack = (items, f) => {
-    const isMulti = s => subExt[s.ref].some(x => x !== f), cramped = pl => pl.length > 1 && pl.some(isMulti) && !towerSpot(pl.map(box), bed);
+    const isMulti = s => subExt[s.ref].some(x => x !== f), cramped = pl => pl.length > 1 && pl.some(isMulti) && !tower(pl);
     if (items.length < 2) return items;
     let plain = 0, its = items.slice();
     while (its.length) {
@@ -666,13 +720,13 @@ function layout(plan, meshes, bed, extra) {
   else fils.slice().forEach((fl, k) => {
     const f = k + 1;
     let items = [];
-    plan.forEach((e, i) => { if (ext[i] === f) for (let q = 0; q < e.qty; q++) items.push({ w: meshes[i].size[0], d: meshes[i].size[1], ref: i }); });
+    plan.forEach((e, i) => { if (ext[i] === f) for (let q = 0; q < e.qty; q++) items.push({ ...flat[i] }); });
     // look for an order that needs fewer plates
     items = repack(items, f);
     // a plate with a two-material part needs room for the prime tower: if it is short of it, that part goes on its own
     while (items.length) {
       const r = packFor(items, bed), isMulti = s => subExt[s.ref].some(x => x !== f);
-      const bad = r.plates.find(pl => pl.length > 1 && pl.some(isMulti) && !towerSpot(pl.map(box), bed));
+      const bad = r.plates.find(pl => pl.length > 1 && pl.some(isMulti) && !tower(pl));
       if (!bad) { r.plates.forEach(pl => down.push([pl, f])); over.push(...r.oversize); break; }
       const ref = bad.find(isMulti).ref, one = packFor([items.find(it => it.ref === ref)], bed);
       one.plates.forEach(pl => down.push([pl, f])); over.push(...one.oversize);
@@ -681,7 +735,7 @@ function layout(plan, meshes, bed, extra) {
   });
   // packed for room so far; now for the filament changes too
   const T = !job && extra.bed && down.length ? node ? require('./timemodel.js') : root.TimeModel : null;
-  const shared = T && share(down.map(d => d[0]), { T, bed: extra.bed, shape: bed, size: r => meshes[r].size, body: r => ext[r], subs: r => subExt[r], type: f => fils[f - 1].type, family: f => fils[f - 1].family, part: r => plan[r].part,
+  const shared = T && share(down.map(d => d[0]), { T, bed: extra.bed, shape: bed, size: r => meshes[r].size, solid: r => flat[r].solid, body: r => ext[r], subs: r => subExt[r], type: f => fils[f - 1].type, family: f => fils[f - 1].family, part: r => plan[r].part,
     light: r => T.colors(meshes[r], { subs: meshes[r].subs }), full: r => T.features(meshes[r], { settings: plan[r].settings, subs: meshes[r].subs, lanes: plan[r].lanes }) });
   // the main filament: the one most of the plate is printed in
   const main = pl => { const a = new Map(); for (const { ref } of pl) a.set(ext[ref], (a.get(ext[ref]) || 0) + meshes[ref].size[0] * meshes[ref].size[1]); return [...a].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0]; };
@@ -729,7 +783,7 @@ function layout(plan, meshes, bed, extra) {
   return { spec, plates, oversize, notes, tip, filaments: fils, towers, noTower };
 }
 
-const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, changes, hours };
+const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, solidOf, areaOf, barsOf, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

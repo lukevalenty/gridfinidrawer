@@ -232,7 +232,7 @@ function part(feat, bed, fil) {
     grams.push(feat.vol[i + 1] / 1000 * q[1]); layers.push(on);
   });
   let min = 0; for (const x of lt) min += x;
-  return { min: min / 60, own: feat.own, edge: feat.wall1[0], grams, lt, layers, least: f0[2], slow: Math.max(1, Math.min(200, f0[0] / 0.084) / f0[3]), soft: sub.map(q => !!q && q[0] <= 12) };
+  return { min: min / 60, own: feat.own, edge: feat.wall1[0], grams, lt, layers, least: f0[2], slow: Math.max(1, Math.min(200, f0[0] / 0.084) / f0[3]), rubber: f0[0] <= 12, soft: sub.map(q => !!q && q[0] <= 12) };
 }
 
 const LT = new Float64Array(2000), ON = new Int32Array(2000);
@@ -242,7 +242,7 @@ function lay(bed, entries) {
   for (let k = 0; k < L; k++) { LT[k] = 0; ON[k] = 0; }
   const edge = [], codes = [], grams = {}, no = c => { let i = codes.indexOf(c); if (i < 0) { i = codes.push(c) - 1; grams[c] = 0; } return i; }; let soft = 0;
   for (const e of entries) {
-    const c = e.c, q = e.q, l = c.lt, b = 1 << no(e.body); grams[e.body] += q * c.grams[0];
+    const c = e.c, q = e.q, l = c.lt, b = 1 << no(e.body); grams[e.body] += q * c.grams[0]; if (c.rubber) soft |= b;
     for (let k = 0; k < l.length; k++) LT[k] += q * l[k];
     for (let k = 0; k < c.own; k++) ON[k] |= b; const i = codes.indexOf(e.body); edge[i] = Math.min(edge[i] || Infinity, c.edge || Infinity);
     for (let i = 0; i < c.layers.length; i++) { const s = (e.subs || [])[i]; if (s == null || !c.layers[i].length) continue; const m = 1 << no(s); grams[s] += q * c.grams[i + 1]; if (c.soft[i]) soft |= m; if (m !== b) for (const k of c.layers[i]) if (k < L) ON[k] |= m; }
