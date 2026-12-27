@@ -186,7 +186,7 @@ function side() {
     three.append(field('Your name for it', n), c, q); d.append(top, three); kids.push(d);
   }
   if (!none && narrow.matches && !J) kids.push(button('wide', 'See the plan', () => $('planroom').scrollIntoView({ behavior: 'smooth' })));
-  const add = button('wide', none ? 'Choose a printer' : '+ Add a printer', () => PrinterPick.open({ title: none ? 'Which printer do you have?' : 'Which other printer do you have?', done: k => { addRow(k); rowsChanged(); } })); add.id = 'addprinter'; add.setAttribute('aria-haspopup', 'dialog'); kids.push(add);
+  const add = button('wide', none ? 'Choose a printer' : '+ Add a printer', () => PrinterPick.open({ title: none ? 'Which printer do you have?' : 'Which other printer do you have?', done: k => { addRow(k); rowsChanged(); setTimeout(() => $('addprinter').focus({ preventScroll: true }), 0); } })); add.id = 'addprinter'; add.setAttribute('aria-haspopup', 'dialog'); kids.push(add);
   if (none) { set.open = true; $('plansum').textContent = 'No printer yet'; rooms.replaceChildren(...kids); return; }        // (the rest has nothing to work with yet)
   const note = J ? '' : leadNote(); if (note) kids.push(make('p', 'note', note));
   if (!J) { const cabs = make('div', 'cabs'); cabs.append(make('h3', '', 'How many cabinets?'), stepper('How many cabinets', me.cabinets, 1, 50, v => { me.cabinets = v; send(); })); kids.push(cabs); }
@@ -245,7 +245,7 @@ $('oneprinter').addEventListener('click', () => { if (on) turn(false); });
 $('moreprinters').addEventListener('click', () => { UI.show('Print'); several(); $('several').focus(); });
 // the plan has an Undo of its own; the keys mean that one while the plan is on the screen
 addEventListener('keydown', e => {
-  if (!document.body.classList.contains('planning') || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '') || document.querySelector('dialog[open]')) return;
+  if (!(document.body.classList.contains('planning') || J && seen) || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '') || document.querySelector('dialog[open]')) return;
   e.preventDefault(); e.stopImmediatePropagation(); if (view) view.undo();
 }, true);
 G.on.tab = () => {

@@ -27,6 +27,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     const snap = () => run(`(() => { const P = Project.now, one = id => { const i = Project.item(id); return Project.isOwn(i.state) ? '[' + Project.call(id) + ' ' + (i.state.params.own_drawer_things || []).length + ']' : Project.call(id) + '(' + Drawers.list(Project.facts(id).get).map((d, k) => (d.text || k) + (d.things.length ? '*' + d.things.length : '')).join() + ')'; }; return [P.name, P.cols.map(c => c.map(one).join('/')).join(' | '), P.own.map(one).join()].join(' ; '); })()`);
     const list = async () => { if (phone) { await run('Sidebar.open()'); await wait(450); } };
 
+    all: { if (process.env.CASES) break all;             // (CASES=1: only what went wrong once)
     // ---- one cabinet: the list is there, and nothing says project where there is only one thing
     await load('?t=1'); ok('one cabinet at the start', await run("Project.now.items.length === 1 && document.querySelectorAll('#tree .trow').length >= 4"));
     const link1 = await run("ShareCode.encode(gfd.design.forLink(gfd.state, ''))");
@@ -71,6 +72,8 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     // ---- a finger that holds a row takes it along; let go without moving, it opens the menu
     if (phone) { const id = await run('Project.now.cols[0][0]'); await run(`Workspace.select({ type: 'cab', id: '${id}' }, { force: true })`); await wait(500); await list(); const p = await row(`d:${id}:1`, 0.4), was = await snap(); await touch('touchStart', p); await wait(600); await touch('touchEnd'); await wait(400); ok('holding a row opens its menu', await run("!document.getElementById('wsmenu').hidden")); await key('Escape', 27);
       const q = await row(`d:${id}:2`, 0.4, 0.2); await touch('touchStart', p); await wait(600); for (let i = 1; i <= 8; i++) { await touch('touchMove', [q[0], p[1] + (q[1] - p[1]) * i / 8]); await wait(30); } await touch('touchEnd'); await wait(500); ok('holding and moving takes it along', await snap() !== was, await snap()); }
+    }
+    await require('./controls_cases.js')({ ok, run, load, key, send, wait, touch, phone, errors });
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n')); ws.close();
   } catch (e) { bad++; console.error(e); } finally { chrome.kill(); server.close(); await wait(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) { /* still closing */ } }
   console.log(bad ? `workspace (${width} x ${height}): ${bad} problems` : `workspace (${width} x ${height}): the list, the project and its links work`); process.exit(bad ? 1 : 0);

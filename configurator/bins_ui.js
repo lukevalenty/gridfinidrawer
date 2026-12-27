@@ -71,10 +71,12 @@ function goTo(k, x, y) {
   const at = (c, w, W) => Math.max(0, Math.min(W - w, c - Math.floor((w - 1) / 2))), n = T.put(l, sel, at(x, q[3], dr.W), at(y, q[4], dr.D), dr.W, dr.D);
   if (n && !same(n, l)) keep(k, n); else { if (!n) UI.tell('There is no room for it there.'); show(); }
 }
+// (the plan moves to another place on the page when a bin is selected: the keyboard stays with the bin)
+const again = () => { const e = view.querySelector('.bn.sel'); if (e && document.activeElement !== e) e.focus({ preventScroll: true }); };
 function key(e, k, i) {
   const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], list = listOf(k), dr = room(k);
-  if (by) { e.preventDefault(); sel = i; const n = T.put(list, i, list[i][1] + by[0], list[i][2] + by[1], dr.W, dr.D); if (n) keep(k, n, {}, 'binkey'); }
-  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === i) open(k, i); else { sel = i; show(); } } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); sel = i; remove(); }
+  if (by) { e.preventDefault(); sel = i; const n = T.put(list, i, list[i][1] + by[0], list[i][2] + by[1], dr.W, dr.D); if (n) { keep(k, n, {}, 'binkey'); again(); } }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === i) open(k, i); else { sel = i; show(); again(); } } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); sel = i; remove(); }
 }
 
 // ---------------------------------------------------------------- what can be done with the selected one
@@ -134,10 +136,15 @@ function grown(k, l, i) {
   return place(l, i, q, dr);
 }
 // q instead of bin i (or as a new one): where it is if the others can make room, else where there is any. null: no room
+// None of the others is turned as long as there is another way: first they only move, then it goes to another place itself
 function place(l, i, q, dr) {
-  const a = l.slice(), n = i < 0 ? a.length : i; a[n] = q; if (q[3] <= dr.W && q[4] <= dr.D) { if (i >= 0) { const o = T.put(a, n, q[1], q[2], dr.W, dr.D); if (o) return o; } }
-  const s = T.spot(q, l.filter((_, j) => j !== i), dr.W, dr.D, i < 0 ? want || undefined : [q[1], q[2]]); if (!s) return null; a[n] = s; return a;
+  const a = l.slice(), n = i < 0 ? a.length : i; a[n] = q; let o = null; if (i >= 0 && q[3] <= dr.W && q[4] <= dr.D) { o = T.put(a, n, q[1], q[2], dr.W, dr.D); if (o && o.every((x, j) => j === n || x[5] === a[j][5])) return o; }
+  const s = T.spot(q, l.filter((_, j) => j !== i), dr.W, dr.D, i < 0 ? want || undefined : [q[1], q[2]]); if (!s || o && s[5] !== q[5]) return o; a[n] = s; return a;
 }
+// While one bin is being changed, the others keep the places they had before: what made room for it goes back when it gets smaller again. was: the list before the first answer, now: the one that came of it
+let calm = { k: -1, i: -1, was: null, now: null };
+const before = (k, i) => calm.was && calm.k === k && calm.i === i && same(calm.now, listOf(k)) ? calm.was : listOf(k), moved = (l, i, q) => l[i] ? [q[0], l[i][1], l[i][2], ...q.slice(3)] : q;
+const placeIt = (k, i, q, dr) => { const l = before(k, i), p = moved(l, i, q), n = place(l, i, p, dr); return n && n.map((x, j) => j !== i && same(x, listOf(k)[j]) ? listOf(k)[j] : x); };
 
 // ---------------------------------------------------------------- the box on the page
 const STYLES = [['raised', 'Raised'], ['engraved', 'Engraved'], ['color', '2nd color'], ['click', 'Labels'], ['none', 'None']];
@@ -205,7 +212,7 @@ function open(k, i, by = {}) {
   if (q) { const b = T.own(q); E = { k, i, kind: q[0], P: Object.fromEntries(q[6]), w: b.w, d: b.d, u: q[7], turn: q[5], hand: true }; const m = T.least(q, room(k), style()); if (m && same(m, [q[3], q[4]])) E.hand = false;
     // two halves are changed together, as the one bin they are
     const j = otherHalf(listOf(k), i); if (j >= 0) { const [d, row] = E.P.part, w = T.least([q[0], 0, 0, 1, 1, 0, q[6].filter(x => x[0] !== 'part'), q[7]], room(k), style()); delete E.P.part; Object.assign(E, { half: j, at: [q[1], q[2] - row], d, hand: !(w && same(w, [q[3], d])) }); } } else E = null;
-  E ? questions() : shelf(k); if (!box.open) box.showModal();
+  E ? questions() : shelf(k); first0 = JSON.stringify(E); if (!box.open) box.showModal();
 }
 // The workspace (workspace.js) has the questions of a bin beside the picture, in el, and every answer is kept at once. instead: the bin that another thing takes the place of; quick: what is tapped goes in at once
 let beside = null, instead = -1, quick = false; const askHome = $('bbask').parentNode;
@@ -217,8 +224,15 @@ function ask1(k, i, el) {
   if (j >= 0) { const [d, row] = E.P.part, w = T.least([q[0], 0, 0, 1, 1, 0, q[6].filter(x => x[0] !== 'part'), q[7]], room(k), style()); delete E.P.part; Object.assign(E, { half: j, at: [q[1], q[2] - row], d, hand: !(w && same(w, [q[3], d])) }); }
   const open = $('bbmorebox').open; el.append($('bbask'), $('bbroom')); $('bbfirst').after($('bbwhy')); questions(); if (el.dataset.of === `${k}.${i}`) $('bbmorebox').open = open; el.dataset.of = `${k}.${i}`; beside = { k, i, el, now };
 }
-$('bbclose').addEventListener('click', () => box.close()); box.addEventListener('close', () => { want = null; show(); });
-box.addEventListener('click', e => { if (e.target === box) box.close(); });
+// Closing the window of a bin that is there keeps what was changed, like everywhere else; Undo is beside the message
+let first0 = '';
+function leave() {
+  const i = E && !$('bbask').hidden ? E.i : -1; if (i < 0 || JSON.stringify(E) === first0) { box.close(); return; }
+  const t = name(listOf(E.k)[i]), was = JSON.stringify(listOf(E.k)); put(); if (!box.open) { if (JSON.stringify(listOf(E.k)) !== was) UI.tell(`${t} is changed.`, true); return; }
+  box.close(); UI.tell(`There was no room for the change. ${t} is as it was.`);
+}
+$('bbclose').addEventListener('click', leave); box.addEventListener('cancel', e => { e.preventDefault(); leave(); }); box.addEventListener('close', () => { want = null; show(); });
+box.addEventListener('click', e => { if (e.target === box) leave(); });
 const cards = new Map(); let rows = [], most = 99;      // rows: the groups of the shelf, [title, cards]; most: how many squares deep a bin for this drawer can be (lanes longer than that are not shown)
 function shelf(k) {
   $('bbtitle').textContent = 'What goes in?'; $('bbback').hidden = true; $('bbfoot').hidden = true; $('bbask').hidden = true; $('bbshelf').hidden = false; $('bbbody').scrollTop = 0; $('bbfind').value = ''; $('bbshelf').dataset.k = k;
@@ -275,7 +289,7 @@ const HAS = { count: () => E.kind !== 'grooves' || !val('sizes').length, high: (
 // knives: every one with its own sizes, or some that are alike
 for (const k of ['count', 'length', 'shortest', 'blade', 'handle']) { const f = HAS[k]; HAS[k] = () => (!f || f()) && !(['knives', 'tools'].includes(E.kind) && val('items').length); }
 HAS.thread = () => false; HAS.nx = HAS.ny = () => E.kind !== 'plain' || !E.P.thread; HAS.sample = () => E.kind !== 'plain' ? E.kind !== 'parts' || E.P.sample > 0 : E.P.thread > 0 || (E.P.labels || []).some(t => /^M\d/.test(t));
-HAS.d = HAS.length = () => E.kind !== 'grooves' || !val('sizes').length;
+for (const k of ['d', 'length']) { const f = HAS[k]; HAS[k] = () => (!f || f()) && (E.kind !== 'grooves' || !val('sizes').length); }
 HAS.arm = () => E.kind !== 'hexkeys' || val('sizes').some(x => !(Array.isArray(x) && x.length > 3));
 const knifeLane = () => val('items').some(q => /^knife\|/.test(q[0])), oldHandle = HAS.handle; HAS.handle = () => E.kind === 'lanes' ? knifeLane() : oldHandle();
 // for a table: how many people, and how long the knives are. Only where there is cutlery
@@ -446,7 +460,7 @@ function lowOffer(q) {
 }
 function questions() {
   const K = Bins.KINDS[E.kind], cut = K.ask.indexOf(null), now = K.ask.slice(0, cut < 0 ? undefined : cut), later = cut < 0 ? [] : K.ask.slice(cut + 1).filter(q => !(E.kind === 'knives' && q[0] === 'hand' && val('items').length)), dr = room(E.k), size = [
-    number('Squares wide', '', () => sizeNow()[0], v => { hold(); E.w = v; }, 1, T.MOST), number('Squares deep', '', () => sizeNow()[1], v => { hold(); E.d = v; }, 1, T.MOST)];
+    number('Squares wide', '', () => stood(sizeNow())[0], v => { hold(); E[E.turn % 2 ? 'd' : 'w'] = v; }, 1, T.MOST), number('Squares deep', '', () => stood(sizeNow())[1], v => { hold(); E[E.turn % 2 ? 'w' : 'd'] = v; }, 1, T.MOST)];
   if (!dr.fixed) size.push(number('Height in steps of 7 mm. 0: as low as it can be', '', () => { easy(); return E.u; }, v => { E.u = v; E.easy = false; }, 0, 30));
   $('bbask').classList.toggle('long', K.list && K.list[0] === 'shapes'); $('bbshelf').hidden = true; $('bbask').hidden = $('bbfoot').hidden = false; $('bbback').hidden = false; $('bbback').textContent = E.i < 0 ? 'Back' : 'Another thing'; $('bbtitle').textContent = E.i < 0 ? E.title || name(asBin()) : `Change: ${name(listOf(E.k)[E.i])}`; $('bbput').textContent = E.i >= 0 ? 'Done' : only() ? 'Add it' : 'Put it in the drawer'; $('bbbody').scrollTop = 0;
   const first = [...(E.kind === 'plain' && E.P.thread > 0 ? [thread()] : []), ...(['plain', 'parts'].includes(E.kind) ? size : []), ...(K.list ? [E.kind === 'knives' || E.kind === 'tools' ? sized() : K.list[0] === 'items' ? lanes() : K.list[0] === 'shapes' ? shapes() : E.kind === 'plain' ? (E.P.thread > 0 ? [sizes('Lengths'), nuts()] : null) : val('sizes').length || E.kind !== 'grooves' && !(E.kind === 'sizes' && val('items').length) ? sizes('Sizes') : null] : []), ...(E.kind === 'lanes' ? [] : now.map(ask)), ...(E.kind === 'knives' && val('items').length ? [ask(K.ask.find(q => q && q[0] === 'hand'))] : []), ...(E.kind === 'hexkeys' ? [measures()] : [])].flat().filter(Boolean);      // (the hand is asked at once when there is only the list)
@@ -458,6 +472,8 @@ function questions() {
   live = [...first, ...more]; $('bbfirst').replaceChildren(...first, ...(K.note ? [make('p', 'note', K.note)] : [])); $('bbmore').replaceChildren(...more); $('bbmorebox').open = false; wordN = -1; $('bbroom').replaceChildren(); update();
 }
 const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q0 = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), q = q0 && T.fitted(q0, room(E.k), style()), m = q && T.least(q, room(E.k), style()); return m || [E.w || 1, E.d || 1]; };
+// a turned bin says its size as it stands in the drawer, like the list and the picture
+const stood = ([w, d]) => E.turn % 2 ? [d, w] : [w, d];
 const hold = () => { if (!E.hand) { [E.w, E.d] = sizeNow(); E.hand = true; } };
 const asBin = () => { easy(); const [w, d] = sizeNow(), t = E.turn, o = E.at ? [0, ...E.at] : E.i >= 0 ? listOf(E.k)[E.i] : [0, 0, 0], q = T.bin([E.kind, o[1], o[2], ...(t % 2 ? [d, w] : [w, d]), t, Object.entries(E.P), E.u]); return q ? T.fitted(q, room(E.k), style()) : T.bin([E.kind, 0, 0, w, d, 0, [], E.u]); };
 // how words and marks are made: here too, where one sees that a bin has some. It counts for all bins
@@ -470,13 +486,13 @@ function update(quiet) {
   if (!quiet) { wordRows(); marksRow(); for (const r of live) { if (r.sync) r.sync(); if (r.need) r.hidden = !r.need(); } }
   const q = asBin(), dr = room(E.k), see = T.look(q, dr, style()), b = T.own(q), W = b.w * GU, D = b.d * GU, m = { ...see, plan: see.plan.slice() }, many = new Set(see.plan[3].map(t => t[7]).filter(x => x >= 0)).size > 1;
   m.plan[3] = see.plan[3].map(t => t[5] || !many || !wordy() ? t : [...t.slice(0, 5), String(t[7] + 1), ...t.slice(6)]);
-  $('bbpic').innerHTML = BinsDraw.card(q, m); $('bbsize').textContent = `${b.w} × ${b.d} squares`; $('bbsizemm').textContent = `${W} × ${D} mm, ${mm(see.high)} high${see.top > see.high + 1 ? `, ${mm(see.top)} with the things in it` : ''}`;
+  $('bbpic').innerHTML = BinsDraw.card(q, m); $('bbsize').textContent = squares(...stood([b.w, b.d])); $('bbsizemm').textContent = `${stood([W, D]).join(' × ')} mm, ${mm(see.high)} high${see.top > see.high + 1 ? `, ${mm(see.top)} with the things in it` : ''}`;
   const least = E.hand && Bins.KINDS[E.kind] ? T.least([q[0], 0, 0, 1, 1, 0, q[6], q[7]], dr, style()) : null, out = [];
   const long = E.kind === 'tools' ? val('items').filter(q => q[1] > T.MOST * GU - 15) : [];
   if (long.length) out.push([`${long[0][0] || 'The longest'} is ${mm(long[0][1])} long, longer than the largest bin (${T.MOST} squares). Take it out of the list and keep it somewhere else.`]);
   else if (E.kind === 'wrenches' && val('way') === 'flat' && see.wrong.some(w => w.what === 'wide') && flatOnes(q, dr)) { const all = val('sizes').length, n = flatOnes(q, dr); out.push([`${all} wrenches do not fit flat into one bin, ${n} do. Take ${all - n === 1 ? 'one' : all - n} out, or let them stand on edge: that takes half the width.`, 'Stand them on edge', () => { E.P.way = 'edge'; E.hand = false; update(); }]); }
   else if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
-  else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
+  else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...stood(least))}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
   if (E.kind === 'tools' && !quiet && val('items').length > 2 && !see.wrong.length) { const o = Bins.shorter(E.P, [b.w, b.d]); if (o) out.push([`In another order they need only ${squares(o.w, o.d)}.`, 'Change the order', () => { const l = val('items'), s = E.typed && E.typed[1] === JSON.stringify(l) ? Bins.toolTexts(E.typed[0]) : []; if (s.length === l.length) E.typed = [o.items.map(q => s[l.indexOf(q)]).join(', '), JSON.stringify(o.items)]; E.P.items = o.items; E.hand = false; questions(); }, true]); }
   // handles differ between makers: a guessed length may be 11 too short, and then it matters if the bin ends right behind it
   if (E.kind === 'tools' && val('way') === 'round' && !see.wrong.length && E.typed && E.typed[1] === JSON.stringify(val('items'))) { const t = Bins.toolTexts(Design.printable(E.typed[0])).map(s => Bins.readTool(s, 'round')).find(x => x.guess && x.item[1] + 10.5 + (x.item[2] < 20 ? 5 : 11) > b.d * GU - 3); if (t) out.push([`Measure ${t.item[0]} before you print, from end to end. I guessed ${mm(t.item[1])}, and there is no room behind it if yours is longer.`]); }
@@ -525,7 +541,7 @@ function update(quiet) {
   const thin = !only() && (E.kind === 'pens' && !(val('head') > val('d')) || E.kind === 'grooves' && !val('sizes').length) && Drawers.instead({ d: val('d'), length: val('length'), count: val('count'), squares: b.w * b.d }, V), go = thin && thinDrawer(thin.lane);
   if (go) out.unshift([`Better: a drawer of their own, only ${mm(thin.h)} high. It holds ${thin.holds} side by side, and all of them are seen. This bin holds ${val('count')}.${thin.covers ? CLOSES : ''}`, 'Make that drawer', go, true]);
   // said at once, not only at the button; the button then shows what can be done
-  if (!inTwo(q) && !see.wrong.length && !big(q, E.k) && !place(listOf(E.k), E.i, q, dr)) out.unshift([`${T.spot(q, [], dr.W, dr.D) ? 'No room for it beside the other things in this drawer' : `This drawer is too small for it: it has ${squares(dr.W, dr.D)}`}.`, '', null, true]);
+  if (!inTwo(q) && !see.wrong.length && !big(q, E.k) && !placeIt(E.k, E.i, q, dr)) out.unshift([`${T.spot(q, [], dr.W, dr.D) ? 'No room for it beside the other things in this drawer' : `This drawer is too small for it: it has ${squares(dr.W, dr.D)}`}.`, '', null, true]);
   $('bbwhy').replaceChildren(...out.map(notice)); if (!quiet) $('bbroom').replaceChildren(); if (beside) keepIt(quiet);
 }
 // beside the picture: this answer is part of the design now
@@ -570,7 +586,7 @@ $('bbput').addEventListener('click', () => put());
 function put() {
   const q = asBin(), k = E.k, i = E.i, l = listOf(k), dr = room(k), two = inTwo(q);
   if (two || E.half >= 0) { const rest = l.filter((_, j) => j !== i && j !== E.half), s = T.spot(q, rest, dr.W, dr.D, E.at || want || undefined); if (s) { const n = [...rest, ...(twoParts(s, k) || [s])]; if (!two || n.length > rest.length + 1) { sel = n.length - 1; finish(() => G.setMany({ ...wide(), ...settingsWith(k, n) })); return; } } }
-  const n = two ? null : place(l, i, q, dr); if (n) { sel = i < 0 ? n.length - 1 : i; finish(() => G.setMany({ ...wide(), ...settingsWith(k, n) }, tag)); return; }
+  const n = two ? null : placeIt(k, i, q, dr); if (n) { sel = i < 0 ? n.length - 1 : i; if (i >= 0) calm = { k, i, was: before(k, i), now: n }; finish(() => G.setMany({ ...wide(), ...settingsWith(k, n) }, tag)); return; }
   const out = [], L0 = G.drawers();
   if (!only()) {
     if (i < 0) L0.forEach((d, j) => { if (j !== k && goesIn(d) && ['gridfinity', 'things'].includes(d.bottom) && out.length < 3) { const r = room(j), s = T.spot(q, d.things, r.W, r.D); if (s) out.push([`Put it in ${G.drawerName(j)}`, () => { at = j; sel = d.things.length; keep(j, [...d.things, s]); }]); } });
