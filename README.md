@@ -32,7 +32,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and a print file with all plates laid out.
 - Over 170 printers of 30 makers: Bambu Lab, Prusa, Creality, Snapmaker, Anycubic, Elegoo, Qidi, Flashforge, Sovol, Voron, and more, with files for the slicer you use. If yours is missing, type in its bed size. Filament colors of 17 makers, or any other filament you have. (All printers but those of Bambu Lab are experimental, see below.)
 
-![The Drawers tab: two ordinary drawers and three pencil drawers in one cabinet](docs/images/pencil-drawers.jpg)
+![Two ordinary drawers and three pencil drawers in one cabinet, the top one open](docs/images/pencil-drawers.jpg)
 
 ### Experimental features
 
