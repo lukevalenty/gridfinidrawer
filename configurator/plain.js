@@ -267,7 +267,7 @@ function Plain({ design, defs, looks, address }) {
     }
     // phrases -> bins, and what there is to tell about them. d: the drawer; get: the settings
     function binsOf(words, get, k, d, where, loud) {
-      const r = BinWords.read(words, Things.drawer(get, k, d), get('bin_label_style'), close); if (loud) for (const t of r.told) if (typeof t === 'string') tell(`${where}: ${t}`); else { const n = close(canon(flat(String(t.unknown))), BinWords.names()).near; tell(`${where}: ${q(t.unknown)} is not a bin that is known here, so it was left out. ${n.length ? `Perhaps you mean ${n.map(x => `“${x}”`).join(' or ')}. ` : ''}For an empty bin with these words on it: bin 2x2=${short(t.unknown)}.`); }
+      const r = BinWords.read(words, Things.drawer(get, k, d), get('bin_label_style'), close); if (loud) for (const t of r.notes) if (!notes.includes(`${where}: ${t}`)) notes.push(`${where}: ${t}`); if (loud) for (const t of r.told) if (typeof t === 'string') tell(`${where}: ${t}`); else { const n = close(canon(flat(String(t.unknown))), BinWords.names()).near; tell(`${where}: ${q(t.unknown)} is not a bin that is known here, so it was left out. ${n.length ? `Perhaps you mean ${n.map(x => `“${x}”`).join(' or ')}. ` : ''}For an empty bin with these words on it: bin 2x2=${short(t.unknown)}.`); }
       return r;
     }
     // one drawer: 6, "thin", "6:Screws:3x2:no sliders:color=Red" or { height, label, bottom, ... }
