@@ -9,7 +9,7 @@ done
 # where things go in a bin, for the page and for scripts: from the model's own file
 node scad2js.mjs
 python3 bundle.py
-# the guide for AI assistants (llms.txt, llms-full.txt) and the tool in one file (cabinet.js)
+# the guide for AI assistants (llms.txt, llms-full.txt, organize.txt) and the tool in one file (cabinet.js)
 node agents.mjs
 # the pieces of the first pictures, built with the page's own engine
 node prebuild.mjs
@@ -21,6 +21,8 @@ node tests/old_links.js
 node tests/things_test.js
 node tests/old_bins.js
 node tests/plain_test.js
+# from a picture to a link: what an assistant in a chat reads
+node tests/organize_test.js
 # drawers measured from a photo of printed cards or pieces
 node tests/measure_test.js
 node tests/short_links.js

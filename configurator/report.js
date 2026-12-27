@@ -41,11 +41,12 @@ if (node) { module.exports = { compose, clean, MOST, REPO }; return; }
 const errors = [], trail = [], t0 = Date.now();
 function heard(text) { text = clean(text).trim(); if (!text || /^cancelled\b/.test(text) || errors.some(e => e.endsWith(text))) return; errors.push(`${Math.round((Date.now() - t0) / 1000)} s: ${text}`); if (errors.length > 12) errors.shift(); }
 const said = e => e && e.message ? `${e.message}${e.stack ? '\n' + String(e.stack).split('\n').filter(l => !l.includes(e.message)).slice(0, 4).join('\n') : ''}` : String(e);
-addEventListener('error', e => { const t = e.target; if (t && t !== root && (t.src || t.href)) heard(`Could not load ${t.src || t.href}`); else heard(e.error ? said(e.error) : `${e.message} (${e.filename}:${e.lineno})`); }, true);
+// (that a size changed while sizes were being read is a notice of the browser, not a mistake)
+addEventListener('error', e => { if (/^ResizeObserver loop/.test(e.message || '')) return; const t = e.target; if (t && t !== root && (t.src || t.href)) heard(`Could not load ${t.src || t.href}`); else heard(e.error ? said(e.error) : `${e.message} (${e.filename}:${e.lineno})`); }, true);
 addEventListener('unhandledrejection', e => heard(said(e.reason)));
 { const was = console.error; console.error = (...a) => { const e = a.find(x => x instanceof Error); if (e) heard(said(e)); was.apply(console, a); }; }
 const GROUPS = { usecards: 'What is it for', loadcards: 'What goes in each drawer', presets: 'Example', inkseg: 'Part names', useinkseg: 'Lever and lock symbols', bkinds: 'Bottom', lanekinds: 'Lanes', slidecards: 'How it slides', buildseg: 'How a simple drawer is made', handlecards: 'Drawer handle', feetseg: 'Feet', whatseg: 'What to print', 's-width': 'Width', 's-depth': 'Depth' };
-const NAMES = 'undo redo designs xall opendrawer front fit dall adddrawer addthin samesize moreprinters oneprinter several bitbybit x3mf xcancel howtoopen xstl xcopy reset savedesign share allsettings bannerundo ht-again ht-back ht-next ht-pdf in-open in-build'.split(' ');
+const NAMES = 'undo redo designs xall opendrawer front fit dall adddrawer addthin samesize moreprinters oneprinter several bitbybit x3mf xcancel howtoopen xstl xcopy reset savedesign share allsettings bannerundo ht-again ht-back ht-next ht-pdf in-open in-build home goon go-photo go-own go-bins go-designs go-measure go-intro go-all fitprinter dsfold ph-claude ph-chatgpt ph-code ph-take ph-go ph-copy ph-long'.split(' ');
 function pressed(e) {
   const b = e.target.closest && e.target.closest('button,label.bool'); if (!b) return; let t = '';
   const g = Object.keys(GROUPS).find(id => b.closest('#' + id)), word = () => { const c = (b.querySelector('b') || b).cloneNode(true); for (const x of c.querySelectorAll('small,svg')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
@@ -73,7 +74,7 @@ function facts(what) {
   // how it printed: on the printers of other makers in the plan, or on the chosen one; and the program for each
   const others = attempt(() => [...new Set(root.PrintPlan.beds)].filter(k => root.Printers.get(k)), []), on = others.length ? others : attempt(() => G.state.chosen ? [G.state.bed] : [], []);
   const program = k => attempt(() => root.Printers.get(k) ? root.Slicers.V[root.MyPrinters.slicer(k)].name : 'Bambu Studio', 'not known');
-  f.steps.push(...(bed ? [`Check that the printer on the **Start** tab is ${bed}.`] : []), ...(tab ? [tab === 'All' ? 'Press **All settings**.' : tab === 'Designs' ? 'Press **My designs**.' : `Go to the **${tab}** tab.`] : []));
+  f.steps.push(...(bed ? [`Check that the printer on the **Print** tab is ${bed}.`] : []), ...(tab ? [{ Home: 'Press **Home**.', Photo: 'Press **Home**, then **Take a picture. Get it organized.**', Arrange: 'Press **Home**, then **Arrange several cabinets**.', All: 'Press **Home**, then **All settings**.', Designs: 'Press **Home**, then **My designs**.' }[tab] || `Go to the **${tab}** tab.`] : []));
   const at = attempt(() => U.picked, -1); if (tab === 'Drawers' && at >= 0) f.steps.push(`Select ${ORD(at, n)}.`);
   if (attempt(() => G.value('drawer_open') === 0, false)) f.steps.push('If the button below the picture says **Close drawer**, press it.');
   if (tab === 'Print' && plan) f.steps.push(attempt(() => root.PrintPlan.kit.bySteps(), false) ? 'Choose **One drawer at a time**.' : 'Choose **Several printers**. (The report does not say which ones: add that if it matters.)');
@@ -97,10 +98,10 @@ function facts(what) {
     ['Picture', `seen from ${eye}`], ['Engine', attempt(() => `${G.engine}. ${clean($('statustext').textContent)}`, 'not started')]];
   if (on.some(k => attempt(() => root.Printers.get(k), null))) f.tech.push(['Printer and slicer program', on.map(k => `${nameOf(k)}, ${program(k)}`).join('; ')]);
   const size = attempt(() => `${G.value('grid_width')}×${G.value('grid_depth')}, ${n} drawer${n > 1 ? 's' : ''}`, '');
-  if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My designs' }[tab] || tab} ${TABBED.includes(tab) ? 'tab' : 'page'}` : ''}`}${size ? ` (${size})` : ''}`;
+  if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My designs', Photo: 'Take a picture' }[tab] || tab} ${TABBED.includes(tab) ? 'tab' : 'page'}` : ''}`}${size ? ` (${size})` : ''}`;
   return f;
 }
-const TABBED = ['Start', 'Drawers', 'Colors', 'Extras', 'Print'];
+const TABBED = ['Drawers', 'Bins', 'Colors', 'Extras', 'Print'];
 
 // ---------------------------------------------------------------- the window
 let box = null, made = null;

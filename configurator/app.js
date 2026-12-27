@@ -387,7 +387,7 @@ function buildPresets() {
   for (const p of presets.filter(p => p.example)) $('pre-' + p.id).addEventListener('click', () => applyPreset(p));
 }
 async function applyPreset(p) {
-  const own = !state.preset, last = presets.find(x => x.id === state.preset);
+  const kept = hooks.keep(), last = presets.find(x => x.id === state.preset);
   state.params = {}; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
   for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
   // (an example without colors of its own keeps the ones that were picked here, but not those of the example before it)
@@ -397,10 +397,10 @@ async function applyPreset(p) {
   for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.id === 'pre-' + p.id));
   syncControls();
   paintMeshes();
-  save();
+  save(null, kept);
   shownKey = null;
   request();
-  if (own) on.also(`This is the example ${p.name}. Undo brings your own design back.`);
+  if (kept) on.also(`Your design is kept under My designs: ${kept.after.name}.`);
 }
 
 // ---------------------------------------------------------------- worker
@@ -759,12 +759,21 @@ $('xcopy').addEventListener('click', async () => {
     $('xmsg').textContent = 'Copied a Customizer parameter set and the matching command line.';
   } catch (_) { $('xmsg').textContent = 'The clipboard isn’t available here.'; }
 });
-$('reset').addEventListener('click', () => applyPreset(presets[0]));
+const plain = () => applyPreset({ ...presets[0], paint: {} });      // (a new design has nothing of the one before it, also not its colors)
+// the example that the design on screen still is, whatever the printer: a printer is chosen for oneself, not for a design. null: it is somebody's own work
+const bareOne = st => { const { bed, chosen, preset, name, shelf, ...o } = D.write(st); return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => n !== 'drawer_open').sort()) : v); };
+let exampleOf = [null, null];
+function example() {
+  if (!D || !presets.length) return null; const now = JSON.stringify(state); if (exampleOf[0] === now) return exampleOf[1]; let hit = null;
+  if (state.preset) hit = presets.find(p => p.id === state.preset) || null; else { const mine = bareOne(state); hit = presets.find(p => { try { return bareOne({ ...state, ...D.read({ v: 1, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || state.paint }, state.bed), join: state.join }) === mine; } catch (_) { return false; } }) || null; }
+  exampleOf = [now, hit]; return hit;
+}
+$('reset').addEventListener('click', plain);
 
 // ---------------------------------------------------------------- saving
 // Undo: every finished change leaves a copy of the design from before it, and the saved design it changed (if any) from before it.
 // Saved designs live in designs.js; hooks.design(id, d) puts one back (d null: takes it away).
-const hist = [], future = [], hooks = { design() {} };
+const hist = [], future = [], hooks = { design() {}, keep() { return null; } };      // keep: one's own design goes into the list before another takes its place (null: nothing to keep)
 let cur = null, lastTag = null, lastTime = 0;
 function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
 // op: {id, before, after}, a change to the list of saved designs
@@ -876,7 +885,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   g.drawImage(el, (w - el.width * f) / 2, (h - el.height * f) / 2, el.width * f, el.height * f);
   return c.toDataURL('image/jpeg', 0.8);
 }
-window.gfd = { onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
+window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
