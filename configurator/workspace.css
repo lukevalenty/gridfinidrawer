@@ -160,7 +160,7 @@ body.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.roomy.w
 .it-head{margin-bottom:12px}#it-do:empty+.sec{margin-top:0}#it-add>*+*,#sec-cab-size .wide+.wide,#sec-project-do .wide+.wide{margin-top:7px}#sec-cab-size .fact{margin-top:10px}
 
 /* on a phone the list slides in from the left, over the page: My project in the bar at the bottom. Its first lines are Home, Take a picture and My projects, then Find anything */
-#side #seek{flex:none;margin:10px 12px 2px;min-width:0}#side #seek input{font-size:16px;min-height:44px}#side #seeklist{width:100%;max-height:min(56vh,440px)}
+#side #seek{flex:none;margin:10px 12px 8px;min-width:0}#side #seek input{font-size:16px;min-height:44px}#side #seeklist{width:100%;max-height:max(150px,36vh)}
 #side.slides{position:fixed;left:0;top:0;bottom:0;width:min(85vw,372px);z-index:80;border:0;border-radius:0 16px 16px 0;padding:max(4px,env(safe-area-inset-top)) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.7,.3,1),visibility 0s .22s;box-shadow:0 0 40px rgba(0,0,0,.3);overflow:hidden}
 .sideopen #side.slides{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.2,.7,.3,1)}
 #side.slides.held{transition:none}

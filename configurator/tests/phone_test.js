@@ -148,7 +148,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     // ---- a project with one of everything
     await load('?t=1');
     await run("gfd.setPrinter('h2d'); gfd.setMany({ grid_width: 5, grid_depth: 5, num_drawers: 5, bin_units: 4, drawer_slides: 'sliders', label_texts: ['Tools', 'Screws', 'Nuts', 'Washers', 'Tape'], drawer_things: [[], [], [], [['plain', 0, 0, 2, 2, 0, [['nx', 2]], 0], ['plain', 2, 0, 1, 2, 0, [['labels', ['M3']]], 0], ['plain', 3, 0, 1, 1, 0, [], 0]], []] })");
-    await run("document.getElementById('addthin').click()"); await wait(300);
+    await run("(L => { L[2] = Drawers.resize(L[2], 5); gfd.setMany(gfd.settingsFor(L)); })(gfd.drawers()); document.getElementById('addthin').click()"); await wait(300);
     const C = await run('Project.now.active'), at = (type, k, more = {}) => ({ type, id: C, ...(k === undefined ? {} : { k }), ...more });
     for (const [k, b] of [[0, '#bkinds [data-v=flat]'], [1, '#bkinds [data-v=dividers]'], [4, '#slidecards button:nth-of-type(2)']]) { await run(`Workspace.select(${JSON.stringify(at('drawer', k))})`); await run(`document.querySelector('${b}').click()`); await wait(300); }
     await run('Project.add({ name: "", state: Project.like() }, { col: 1, row: 0, fresh: true })'); await wait(400);
@@ -185,7 +185,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     // ---- print and back
     ok('Put a bin into a drawer opens the choice of bins', await run("document.getElementById('binbox').open")); await run("document.getElementById('bbclose').click()"); await wait(400);
     await hit('#t-Print'); await wait(400); ok('Print has its page', await run("UI.tab === 'Print' && document.getElementById('t-Print').getAttribute('aria-current') === 'page'")); await hit('#t-Item'); await wait(300); ok('and Design comes back', await run("UI.tab === 'Item'"));
-    await run('history.back()'); await wait(400); ok('Back goes to Print', await run("UI.tab === 'Print'"));
+    await run('history.back()'); await wait(400); ok('Back goes Home: Design and Print take each other\'s place', await run("UI.tab === 'Home'"));
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join(' | '));
   } finally { chrome.kill(); server.close(); await wait(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) { /* Chrome is still closing */ } }
   if (bad) { console.error(`${bad} wrong at ${width} x ${height}`); process.exit(1); } console.log(`ok   ${HOMES.length} settings of the phone are at their thing (${width} x ${height})`); process.exit(0);
