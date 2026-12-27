@@ -147,14 +147,22 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Mistakes*: glue sticks of 27 without tipping, 4 apart: a middle one could not be taken*; rows leaning back like roof tiles (they help in exactly one drawer height); laying bottles down to save height (first try); single ring cups in an open tray (8 g less of 66, but slivers at the walls and dust between); rows moved by half a step, so that labels were out of order; 50 g of plastic per jar for a cradle that touches at two lines*.
 
 ### sizes: sockets and other round things in order
-*Ideal*: sizes in a line, read from the front, a missing one shouts.
-- Label **in front** of its socket and big. A 13 looks like a 12: the label must be seen with all sockets in, from the front (a socket that stands 15 out hides 9 behind it).
-- Opening up so that the size mark can be read, or square hole up on a post of 6.0 (1/4 in), 9.0 (3/8), 12.2 (1/2): the post takes no width, so fingers have more room, and it holds.
-- 13 at the least between them for the fingers, or a third standing out (15 to 20 mm).
-- Taper for makers' differences. Deep and impact sockets are another answer to one question.
-- Room for the ratchet and extension with the set, if the drawer is long enough.
+*Ideal*: sizes in lines from left to right, the number in front of each, the ratchet pushes in without a second grip, a wrong place shows.
+- **The hexagon is the only size every maker shares** (ISO 691: a 10 mm socket is 10.02 to about 10.2 inside). The outside differs by 2 to 4 mm from maker to maker, so a hole for the outside fits one brand.
+- So the usual way: **drive end up on a round peg as thick as the nut less 0.35**, above it a thinner pin that goes into the bolt's free hole (ISO 2725-1), a 45 degree step between. The next smaller socket cannot go down and stands 4 to 8 mm too high. The next bigger one does go on, loosely.
+- Below 7 mm the hexagon is too shallow to hold: a cup around the socket, a short peg inside. There a wrong one stands only 1 to 3 mm too high, hard to notice.
+- Second way: working end up on a square post of 6.0 (1/4 in), 9.1 (3/8), 12.3 (1/2), to see the end; needed for bit sockets. It cannot tell sizes apart.
+- 13 at the least for fingers, 16 to 20 is good. Straight rows before a zigzag, rather wide than deep.
+- **Numbers behind the sockets on a 45 degree slope**, 2.0 deep: somebody standing sees them over the sockets and the drawer's front. On the floor in front they are hidden from 57 to 81 degrees down. Two rows: one slope between them, lower line for the front row. It needs 80 of depth for 3/8, 120 for 1/2 inch and deep ones.
+- A size typed in mm stays in mm: 1 1/16 inch is 26.99, not 27.
+- The free hole differs between the standards of 2007 and 2017: the pin is 0.5 under the smaller one, or the right socket stands too high and looks wrong.
+- Pegs under 9 mm are weak: fine holes inside, shut above, make the slicer's walls meet, a third stronger. A fillet at the foot has no room.
+- Deep, impact and inch are answers to one question. Extensions lie beside the ratchet in the lane in front.
+- An empty place must be bright, as in two-color foam: the socket hides its whole peg, so pegs and numbers get the second color, and all above the floor is one color (one change of filament).
+- Bits and drills are other kinds: bits stand in `rounds`, drills lie in `grooves`.
 
-*Mistakes*: 12 to 14 of finger room in the front row*; the next bigger one also fits and is not noticed*.
+*Mistakes*: holes for the outside; order in a zigzag; testing a hollow socket as a solid cylinder.
+*Not printed yet*: the 0.35 of play, the cups.
 
 ### upright: cards, packs, bags, notes
 *Ideal*: flick through them like records, take one pack, it falls back into its place.

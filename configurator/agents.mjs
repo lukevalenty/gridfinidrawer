@@ -41,6 +41,8 @@ export const JSON_EXAMPLE = J;
 // ---- the words for bins, with the squares they take and the lowest drawer that is high enough
 const drawerOf = u => Things.drawer(k => D.rawDefault(k), 0, { u, bottom: 'gridfinity' }), binOf = w => { const q = Words.phrase(w).q, m = Things.least(q); [q[3], q[4]] = m; let u = 4; while (u < 20 && Things.look(q, drawerOf(u), 'raised').wrong.length) u++; if (Things.look(q, drawerOf(u), 'raised').wrong.length) throw new Error(`${w}: no drawer is high enough`); return { w, size: m.join('x'), u }; };
 const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket/i.test(w)).map(binOf)]).filter(x => x[1].length);
+// these are only in llms-full.txt, so that the guide stays short
+const RARE = 'small electrical tape;wire spools;sockets with ratchet;deep sockets;impact sockets;inch sockets;large inch sockets;torx sockets;square spice jars;cutlery five lanes'.split(';'), listed = rare => BINS.map(([g, l]) => [g, l.filter(x => RARE.includes(x.w) === rare)]).filter(x => x[1].length).map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ');
 
 // ---- the settings
 const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stands: 'table', stacks: 'side by side', own_drawer: 'a cabinet is made', bins: 'none', space: 'not checked', match: 'no', cabinet: '' };
@@ -95,7 +97,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
     ${link(EXAMPLES[5][1])}
 
-- The words, each with the squares it takes / the lowest drawer for it: ${BINS.map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ')}.
+- The words, each with the squares it takes / the lowest drawer for it: ${listed(false)}. More, like \`deep sockets\`: llms-full.txt.
 - How many: \`8 AA batteries\`. Which sizes: \`wrenches 8-19\`, \`hex keys 2 3 4\`, \`3/8 inch sockets 8-19\`. Anything else, in mm: \`6 round things 30x80mm\` (thick x high), \`4 flat things 66x91x20mm\` (wide x high x thick), \`pocket 60x40x12mm\` (wide x deep x high).
 - \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word.
 - They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
@@ -179,7 +181,7 @@ For several cabinets:
 
 ${table(['Setting', 'What it is', 'Without it'], rows(Plain.WHOLE))}
 
-Bins in words (they are in the guide). After the word: \`2x3\` squares, \`at 1x4\` its front left square (1x1 is the front left corner), \`turned\` or \`turned 2\` quarter turns to the left, \`6u\` its height in steps of 7 mm, \`=LABEL\` or \`=A;B;C\`. What no word can say is written as the page keeps it: \`["rounds",0,0,2,2,0,[["d",22],["high",40],["count",6]],0]\`.
+Bins in words: those of the guide, and ${listed(true)}. After the word: \`2x3\` squares, \`at 1x4\` its front left square (1x1 is the front left corner), \`turned\` or \`turned 2\` quarter turns to the left, \`6u\` its height in steps of 7 mm, \`=LABEL\` or \`=A;B;C\`. What no word can say is written as the page keeps it: \`["rounds",0,0,2,2,0,[["d",22],["high",40],["count",6]],0]\`.
 
 One drawer, as JSON or as \`name=value\` between colons: ${Object.keys(Plain.DRAWER).map(k => `\`${k.replace('_', ' ')}\``).join(', ')}. Compartments of different sizes: \`40 90x2\` puts walls at 40 and 90 mm from the left and makes 2 rows; as JSON \`{"across": [40, 90], "deep": 2}\`. No room can be smaller than ${Bottoms.MIN} mm.
 

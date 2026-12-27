@@ -9,7 +9,7 @@ const MOST = 24, MANY = 60, same = (a, b) => JSON.stringify(a) === JSON.stringif
 // ---- the answers of each kind. THE ORDER IS PART OF LINKS: only ever add to the end of a list. COMMON never grows: links of version 1 count KEYS from its end. An answer for all kinds goes to the end of each list in KEYS
 const COMMON = ['labels', 'strip', 'play', 'light', 'lip', 'front'];
 const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour', 'thread', 'sizes', 'sample', 'rise'], parts: ['nx', 'ny', 'round', 'ledge', 'pour', 'waves', 'sample', 'thread', 'sizes', 'rise', 'deep', 'whole'], lanes: ['items', 'dip'], tools: ['count', 'handle', 'length', 'shortest', 'shaft', 'way', 'high'], wrenches: ['sizes', 'way', 'longest'],
-  knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap', 'room', 'each', 'cap'],
+  knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items', 'post', 'deep', 'bar', 'neck'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap', 'room', 'each', 'cap'],
   upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'] };
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
@@ -135,10 +135,11 @@ function look(q, dr, style) {
 const known = new Map();
 // rolls and round things stand or lie by the height there is, knives lean over: so they need more squares in a low drawer
 const tall = (q, dr) => !['rolls', 'rounds', 'knives'].includes(q[0]) ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high(q[0], [], q[7]) : 200;
-const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr), q[0] === 'rolls' && dr ? [dr.W, dr.D] : 0]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
+const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr), ['rolls', 'sizes'].includes(q[0]) && dr ? [dr.W, dr.D] : 0]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
 const goesOn = (m, dr) => !dr || !dr.W || m[0] <= dr.W && m[1] <= dr.D;
-// (rolls: other squares, if the fewest are too long for this drawer)
-const fewest = (q, dr, style) => { const m = fewestOf(q, dr, style, [MOST, MOST]); if (q[0] !== 'rolls' || !m || goesOn(m, dr)) return m; const s = q[5] % 2 ? [dr.D, dr.W] : [dr.W, dr.D]; return fewestOf(q, dr, style, s.map(n => Math.min(n, MOST))) || m; };
+const pegs = q => q[0] === 'sizes' && find(q[6], 'post') > 0;      // sockets on pegs or posts
+// (sockets on pegs: one row if the drawer is wide enough. Rolls: other squares, if the fewest are too long for this drawer)
+const fewest = (q, dr, style) => { const s = dr && dr.W ? (q[5] % 2 ? [dr.D, dr.W] : [dr.W, dr.D]).map(n => Math.min(n, MOST)) : null; if (pegs(q)) return fewestOf(q, dr, style, s); const m = fewestOf(q, dr, style, [MOST, MOST]); return q[0] !== 'rolls' || !m || goesOn(m, dr) ? m : fewestOf(q, dr, style, s) || m; };
 const fewestOf = (q, dr, style, most) => { const m = Bins.least(q[0], Object.fromEntries(q[6]), tall(q, dr), most, dr && dr.fixed && style === 'click' ? 'raised' : style, false, !(dr && dr.fixed)); return m && (q[5] % 2 ? [m[1], m[0]] : m); };
 
 // Round things in this drawer: do they stand or lie, on how many squares, and is there something to ask first? Bins.choose() says it. null: another kind, or nobody has said how high the drawer is
@@ -247,6 +248,6 @@ const getThings = r => Array.from({ length: r.count(8, 30) }, () => {
 });
 const fitsThings = v => Array.isArray(v) && v.length < 30 && v.every(l => Array.isArray(l) && l.length <= MANY && l.every(q => q && same(bin(q), q)));
 
-const api = { squaresIn, fillHigh, AIR, MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, goesOn, least, standing, fitted, groups, spots, worded, putThings, getThings, fitsThings };
+const api = { squaresIn, fillHigh, AIR, MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, goesOn, least, standing, fitted, groups, spots, worded, pegs, putThings, getThings, fitsThings };
 if (node) module.exports = api; else root.Things = api;
 })(typeof self !== 'undefined' ? self : this);
