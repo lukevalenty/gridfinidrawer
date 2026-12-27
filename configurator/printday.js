@@ -22,7 +22,8 @@ function input(o) {
   const printers = base.printers.map(p => { const l = Array(p.places).fill(null); (o.loaded[p.id] || []).slice(0, p.places).forEach((c, i) => { l[i] = c; }); return { ...p, off: p.off || wrong.includes(p), loaded: l }; });
   // plates in a file follow one another in their order, without times. One that is moved by hand among them takes its place in that order
   const row = new Set(Object.values(o.pins).filter(p => p.file).map(p => p.pr));
-  const keep = [...o.running.map(r => ({ ...r.plate, id: r.rec, printer: r.printer, state: 'started', start: r.start - P.SINCE })), ...Object.entries(o.pins).map(([id, p]) => ({ ...p.plate, id, printer: p.pr, state: row.has(p.pr) ? 'file' : 'pinned', start: Math.max(o.now, p.at) - P.SINCE, asked: p.n || 0 })).sort((a, b) => a.start - b.start || b.asked - a.asked)];
+  // (several whose time has passed all come now: then still one after the other as planned)
+  const keep = [...o.running.map(r => ({ ...r.plate, id: r.rec, printer: r.printer, state: 'started', start: r.start - P.SINCE })), ...Object.entries(o.pins).sort(([, a], [, b]) => a.at - b.at || a.plate.no - b.plate.no).map(([id, p]) => ({ ...p.plate, id, printer: p.pr, state: row.has(p.pr) ? 'file' : 'pinned', start: Math.max(o.now, p.at) - P.SINCE, asked: p.n || 0 })).sort((a, b) => a.start - b.start || b.asked - a.asked)];
   return { when: P.plan(o.when), goal: o.goal, parts: [...parts.values()], steps, printers, spools: base.spools, added: {}, look: {}, without, printed, keep };
 }
 function take(r, final) { answer = { r, final }; if (final) stow(r); if (PrintDay.heard) PrintDay.heard(); }

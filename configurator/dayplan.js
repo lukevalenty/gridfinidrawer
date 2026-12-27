@@ -83,7 +83,7 @@ function prepare(input, opts = {}) {
     cost(list, go, ends, done) {
       if (D.only) return D.first = nextT(done[f1]) || 1e6;
       let c = 0, last = 0, h = 0, trips = 0; moments.length = 0; for (let p = 0; p < nP; p++) lastOf[p] = -1; for (const b of D.busy) lastOf[b.p] = b.end;
-      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], r = onPrinter(T, list[n].c, p); if (D.colors) c += paint(r); moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (r.min / 60) * (r.min / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 2; } }
+      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], r = onPrinter(T, list[n].c, p); if (D.colors) c += paint(r); moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (r.min / 60) * (r.min / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 20; } }
       for (let p = 0; p < nP; p++) if (lastOf[p] >= 0) { const o = nextT(lastOf[p]); moments.push(o); if (o > last) last = o; }
       moments.sort((a, b) => a - b); let from = -1e9; for (const m of moments) if (m > from + TOGETHER) { from = m; trips++; c += W.trip; if (quiet) { const x = (m + now) % DAY; if (x < 390 || x > 1380) c += W.night; } }
       c += W.end * last + W.plate * list.length + FAIL * 30 * h;
