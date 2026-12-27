@@ -84,6 +84,7 @@ function phrase(t, near) {
     else if (!MM[kind] || mm.length > MM[kind].length) return why(MM[kind] ? `write its size as ${MM_IS[kind]}, in mm.` : 'its size in mm cannot be said here.');
     else { if (kind === 'grooves') put(P, 'sizes', []), get(P, 'count') === undefined && put(P, 'count', 8); mm.forEach((x, i) => put(P, MM[kind][i], x)); if (kind === 'tools' || kind === 'knives') { const l = get(P, 'length'); if (get(P, 'shortest') > l) put(P, 'shortest', l); } }
   } else if (is.sized) return why(`its size is missing. Write ${MM_IS[kind]}, in mm, like ${kind === 'rounds' ? '6 round things 30x80mm' : kind === 'trace' ? 'pocket 60x40x12mm' : '4 flat things 66x91x20mm'}.`);
+  if (kind === 'knives' && get(P, 'items') && ['count', 'length', 'blade'].some(k => get(P, k) !== undefined)) P = P.filter(x => x[0] !== 'items');      // so many knives that are alike, instead of the ones of the ready set
   if (is.sized || mm && get(P, 'labels') && kind === 'rounds') P = P.filter(x => x[0] !== 'labels');
   if (labels) { if (labels.length > 1 || labels[0]) put(P, 'labels', labels); else P = P.filter(x => x[0] !== 'labels'); }
   const w = size || [1, 1], q = Things.bin([kind, 0, 0, w[0], w[1], turn || 0, P, u === null ? 0 : u]); if (!q) return why('this is not possible.');

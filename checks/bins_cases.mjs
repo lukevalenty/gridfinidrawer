@@ -7,7 +7,7 @@ const MAKE = {
   lanes: () => [['items', Array.from({ length: num(1, 5) }, () => [pick(words), num(1, 12), num(90, 300), num(12, 95), num(4, 25), num(2, 6)])], ['dip', num(0, 1)]],
   tools: () => { const l = num(100, 310); return [['count', num(1, 8)], ['handle', num(8, 40)], ['length', l], ['shortest', Math.max(80, l - num(0, 90))], ['way', pick(['round', 'edge'])], ['high', num(30, 70)]]; },
   wrenches: () => [['sizes', some([24, 22, 19, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6], 2)], ['way', pick(['edge', 'flat'])]],
-  knives: () => { const l = num(180, 315); return [['count', num(1, 7)], ['length', l], ['shortest', Math.max(180, l - num(0, 100))], ['handle', num(12, 26)], ['blade', num(25, 65)], ['lean', pick([0, 0, 25, 38])]]; },
+  knives: () => { const l = num(180, 315); return [['count', num(1, 7)], ['length', l], ['shortest', Math.max(180, l - num(0, 100))], ['handle', num(12, 26)], ['blade', num(25, 65)], ['lean', pick([0, 0, 25, 38])], ['hand', num(0, 1)]]; },
   hexkeys: () => [['sizes', some([10, 8, 7, 6, 5, 4, 3, 2.5, 2, 1.5], 3)], ['arm', num(0, 1)]],
   grooves: () => rnd() < 0.5 ? [['sizes', some([13, 12, 10, 9, 8, 7, 6.5, 6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1], 3)]] : [['count', num(2, 14)], ['d', num(6, 22, 0.5)], ['length', num(60, 200)]],
   sizes: () => rnd() < 0.7 ? [['drive', pick([0.25, 0.375, 0.5])], ['sizes', some([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 21, 24], 2)]] : [['items', Array.from({ length: num(1, 9) }, (_, i) => [pick(['A', 'B 2', '10.5']), num(5, 40, 0.5), num(15, 80), pick([0, 4, 6])])]],
