@@ -81,7 +81,12 @@ module bn_lap(c, l, r, z, a, m, T) { module lvl(h, o, s = 0) translate([0, h * t
 module bn_cradle(q, T) { b = q[1]; difference() { bn_cell(b, 0, 3, 2, 0, T); for (w = q[2], e = [[0, 0.5], [0.25, 0.25], [0.5, 0]]) translate([0, w[0] + w[1] / 2 - e[0], 0]) rotate([90, 0, 0]) linear_extrude(w[1] - 2 * e[0]) offset(r = 1, $fn = bn_fn()) offset(delta = -1 - e[1]) difference() {
     translate([b[0] - 6, -2]) square([b[2] - b[0] + 12, T + 2]); for (x = q[3]) translate([x, q[5]]) if (q[6] > 0) { l = min(3, q[4] / 4); polygon([[-q[4] / 2, 0], [q[4] / 2, 0], [q[4] / 2, T - q[5] - l], [q[4] / 2 + l, T - q[5] + 0.1], [-q[4] / 2 - l, T - q[5] + 0.1], [-q[4] / 2, T - q[5] - l]]); } else { r = q[4] / 2; translate([0, r]) circle(r = r, $fn = 2 * bn_fn()); let (x = r * sin(50), z = r * (1 - cos(50)), h = T + 1 - q[5] - z) if (h > 0) polygon([[-x, z], [x, z], [x + h / tan(50), z + h], [-x - h / tan(50), z + h]]); } } } }
 module bn_prof(x0, x1, p) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(p);
-module bn_cut(q, T) { k = q[0];
+// everything lower by `low`, but for bars that run to the back, with soft edges and a round front. walls 1: another bin stands on this one, its walls stay
+module bn_bars(b, y, X, low, walls, T, O, r0) { o = walls > 0 ? bn_in(O, bn_wall) : bn_in(b, -9); z = T - low; if (walls == 0) for (i = [0, 1]) difference() { bn_prism(o, 1, z - 0.4 + 0.2 * i, z + 0.1); bn_prism(bn_in(O, 0.15 + 0.15 * i), max(0.1, r0 - 0.15 - 0.15 * i), z - 1, z + 1); for (x = X) bn_prism([x[0], y, x[1], b[3] + 30], 1, z - 1, z + 1); }
+    difference() { bn_prism(o, walls > 0 ? r0 - bn_wall : 1, z, T + 1);
+    for (x = X) let (c = [x[0], y, x[1], b[3] + 30], r = min(6, (x[1] - x[0]) / 2 - 0.1)) { bn_prism(c, r, z - 1, T - 1.2); hull() for (i = [0 : 4]) let (a = 90 * i / 4) bn_flat(bn_in(c, 1.2 * (1 - cos(a))), r - 1.2 * (1 - cos(a)), T - 1.2 + 1.2 * sin(a) - bn_e); bn_prism(bn_in(c, 1.2), r - 1.2, T - 0.1, T + 2); } } }
+module bn_cut(q, T, O = [0, 0, 1, 1], r0 = 0) { k = q[0];
+    if (k == "bars") bn_bars(q[1], q[2], q[3], q[4], q[5], T, O, r0); else
     if (k == "cup") bn_cup(q, T); else if (k == "cradle") bn_cradle(q, T); else if (k == "pegs") bn_pegs(q[1], q[2], q[3], T); else if (k == "lap") bn_lap(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "prof") bn_prof(q[1], q[2], q[3]); else
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
@@ -110,7 +115,7 @@ module bn_text(t, x, y, most = 99) if (t != "") text(t, size = min(most, bn_fit(
 // ---- together
 // the solid shape between the floor and the block's top, without any foot. O: outline, r: its corners
 module bn_body(L, O, r, under) { T = L[0]; difference() {
-        union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (c[0] != "dip") bn_cut(c, T); }
+        union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (c[0] != "dip") bn_cut(c, T, O, r); }
             intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); } }
         for (c = L[1]) if (c[0] == "dip") bn_cut(c, T); } }
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); }

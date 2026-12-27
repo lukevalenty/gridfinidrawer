@@ -13,6 +13,7 @@ function cut(q) {
   if (k === 'cell' || k === 'slot') return rect('hole', ...q[1], Math.min(q[3], 6));
   if (k === 'hole' || k === 'cup') return round('hole', q[1], q[2], q[3], q[5]);
   if (k === 'cradle') return rect('hole', ...q[1], 3) + q[2].map(([y, t]) => rect('comb', q[1][0], y - t / 2, q[1][2], y + t / 2)).join('');
+  if (k === 'bars') return q[3].map(([a, b]) => rect('comb', a, q[2], b, q[1][3], 5)).join('');
   if (k === 'lap') return rect('hole', q[1][0] - q[2], q[1][1], q[1][2] + q[3], q[1][3], 1.5);
   if (k === 'pegs') return q[3].map(p => round('comb', p[0], p[1], p[2], 4)).join('');
   if (k === 'groove') return rect('hole', q[1] - q[5] / 2, q[2], q[1] + q[5] / 2, q[3], 1);
