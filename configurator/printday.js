@@ -69,7 +69,7 @@ function tell(r, o, final) {
   if (plates.some(p => p.filed)) { for (const no of o.filed || []) taken.add(no); for (const p of plates) if (p.filed) taken.add(p.no); }      // (nor is the number of a plate in a file given to another one)
   for (const p of plates) if (p.state !== 'started' && !p.filed) { while (taken.has(++n)); p.no = n; }
   const had = new Set(plates.map(p => p.uid)), trips = o.when.mode === 'none' ? [] : r.trips.map(t => { const from = here(t.at), m = from % P.DAY; return { id: t.id, from, day: P.dayOf(from), part: m < 720 ? 'morning' : m < 1020 ? 'afternoon' : m < 1380 ? 'evening' : 'night', uids: t.start.filter(u => had.has(u)), take: t.take.filter(u => had.has(u)) }; });
-  return { plates, trips, ready: r.milestones.filter(m => !m.done && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...new Set([...r.problems.filter(p => p.kind !== 'changed' && !/not used any more/.test(p.text)).map(p => p.text)])], missing: missing(r), count: plates.length, final, raw: r };
+  return { plates, trips, ready: r.milestones.filter(m => !m.done && m.at !== null && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...new Set([...r.problems.filter(p => p.kind !== 'changed' && !/not used any more/.test(p.text)).map(p => p.text)])], missing: missing(r), count: plates.length, final, raw: r };
 }
 
 // ---------------------------------------------------------------- where the parts go

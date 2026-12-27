@@ -592,7 +592,7 @@ function spoolSteps(T, plates) {
   }
 }
 function unplaced(T) {
-  const { P, parts, codes, input } = T, rank = ['without', 'fixed', 'off', 'none', 'places', 'type', 'mix', 'size'];
+  const { P, parts, codes, input } = T, rank = ['without', 'fixed', 'none', 'off', 'places', 'type', 'mix', 'size'];
   return parts.map((e, i) => i).filter(i => !T.allowed[i].length).map(i => {
     const w = P.map((p, k) => ({ ...T.why(k, i), k })).sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind))[0] || { kind: 'off' }, f = w.f === undefined ? '' : label(codes[w.f]), name = w.p === undefined ? '' : P[w.p].name;
     const x = { id: parts[i].id, name: parts[i].name, qty: parts[i].all, why: '', fix: null, ...(T.sets ? { cabinets: T.marks[i].map(m => m.k + 1) } : {}) };
