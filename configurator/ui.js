@@ -552,14 +552,16 @@ G.on.status = (kind, text) => {
 };
 function toView(el, place = 0.35, smooth) { const p = $('panes'), bar = document.querySelector('#panes>.pane:not([hidden])>.goback'), over = bar && !bar.contains(el) ? bar.offsetHeight + 12 : 0, t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTo({ top: Math.max(0, t - Math.max(over, p.clientHeight * place)), behavior: smooth && !still.matches ? 'smooth' : 'instant' }); }
 // a keyboard on the screen covers the lower half: the box being typed in moves to the top of its pane
-const touch = matchMedia('(pointer: coarse)').matches, typed = e => /^(text|search|number)$/.test((e && e.type) || '');
+const touch = matchMedia('(pointer: coarse)').matches, typed = e => /^(text|search|number)$/.test((e && e.type) || ''); let ends = 0;
 document.addEventListener('focusin', e => {
   const typing = touch && !!e.target.closest('#panes') && typed(e.target);
-  if (typing) document.body.classList.add('typing');
+  if (typed(e.target)) clearTimeout(ends); if (typing) document.body.classList.add('typing');
   if (typing) setTimeout(() => { if (document.activeElement === e.target) toView(e.target, 0.06); }, 60);
 });
 // (not at once: a tap on a button beside the box takes the focus before it counts as a tap, and the button would have moved away)
-document.addEventListener('focusout', () => setTimeout(() => { if (!typed(document.activeElement)) document.body.classList.remove('typing'); }, 150));
+// (nor by asking which box has the focus: Safari still names the box after its keyboard is gone. A tap on the address there takes the keyboard away and tells only the window)
+const typedOut = () => { clearTimeout(ends); ends = setTimeout(() => document.body.classList.remove('typing'), 150); };
+document.addEventListener('focusout', typedOut); addEventListener('blur', () => { const e = document.activeElement; if (touch && typed(e)) e.blur(); typedOut(); });      // (and the box would get the focus again with the next tap, which then moves the page)
 
 // ---------------------------------------------------------------- all settings
 function find() {
