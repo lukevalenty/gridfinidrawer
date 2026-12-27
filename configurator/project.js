@@ -43,7 +43,8 @@ const held = () => !!(P && P.guest) && G.state.bed === P.guest.made, mine = () =
 function settle(p, my, sure = true) {
   const all = b => p.items.map(i => fitted(i.state, b)), ok = l => !l.some(x => x[1].length), put = (l, bed, chosen) => l.forEach(([st], n) => { p.items[n].state = { ...st, bed, chosen }; }), some = p.items.some(i => i.state.chosen), big = (a, b) => room(b) - room(a); delete p.guest;
   const l = my && all(my); if (l && ok(l)) { put(l, my, sure); return []; }
-  const beds = [...new Set(p.items.map(i => i.state.bed))].filter(Fit.know).sort(big), made = [...beds, ...Object.keys(Fit.BEDS).filter(b => !beds.includes(b)).sort(big)].find(b => ok(all(b))), to = made || my || beds[0]; if (!to) return [];
+  // (a design whose maker chose no printer says none: then the one it is read with)
+  const beds = [...new Set(p.items.map(i => i.state.bed || brought(i.state)[0].bed))].filter(Fit.know).sort(big), made = [...beds, ...Object.keys(Fit.BEDS).filter(b => !beds.includes(b)).sort(big)].find(b => ok(all(b))), to = made || my || beds[0]; if (!to) return [];
   const n = all(to), out = p.items.filter((_, k) => n[k][1].length).map(i => i.id); put(n, to, my && sure ? true : some); if (made && my && sure) p.guest = { mine: my, made }; return out;
 }
 // what would have to change for the person's printer, in words. d: a design, or a project that is not open yet; without: the one on the screen

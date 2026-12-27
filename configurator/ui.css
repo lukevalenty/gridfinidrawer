@@ -323,3 +323,10 @@ button.off{opacity:.45;cursor:default}
 #h-build+.forall{margin:-4px 0 6px}
 @media(min-width:481px){.one .bt-kinds{grid-template-columns:1fr 1fr 1fr 1.14fr;gap:4px}.one .bt-kinds button{font-size:12.5px}.one .bt-kinds .xp{font-size:10px!important;padding:1px 3px}}
 .bare .crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bare .crow>:nth-child(3){display:none}
+
+/* the low heights beside a height */
+.lows{margin:10px 0 4px}.lows[hidden]{display:none}.lowt{display:block;font-weight:600;font-size:14px;margin-bottom:4px}.lowrow{display:flex;gap:8px;max-width:340px}.lowrow[hidden],.lowt[hidden]{display:none}
+.lowrow button{flex:1 1 0;min-height:52px;padding:6px 8px;line-height:1.25;font-weight:600}.lowrow small{display:block;font-weight:400;font-size:13px}.lowrow button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.lowrow button.off{opacity:1;border:1.5px dashed var(--mute);color:var(--mute);background:none}
+.lows .note{margin:8px 0 0}.lows .note button{display:block;margin-top:8px;min-height:44px;padding:8px 14px}.lows .note button[hidden]{display:none}
+.tools .lows{grid-row:2;grid-column:1/span 5;min-width:0;text-align:left;padding:0 5px 4px}.tools:has([data-t=copy][hidden]) .lows{grid-column:1/span 4}
+#thinner{scroll-margin:12px;margin:10px 0 12px;font-size:15px}#thinner .actions{padding-top:10px}#thinner button{min-height:48px;font-size:16px;width:100%}#thinner button[hidden]{display:none}

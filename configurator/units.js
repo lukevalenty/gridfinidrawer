@@ -69,11 +69,12 @@ function Units(params, lit) {
     // only these drawers; all: ordinary ones also say how they slide
     const these = (l, all) => {
       put('num_drawers', l.length); o.drawer_bin_units = lit(l.map(x => x.v));
-      const e = l.map(x => x.slides === 'simple' && (all || x.type === 'thin') ? 'simple' : ''), b = l.map(x => x.type === 'bins' ? '' : x.bottom);
+      const e = l.map(x => x.slides === 'simple' && (all || x.type === 'thin') ? 'simple' : ''), b = l.map(x => x.type === 'bins' ? '' : x.low && (unit !== 'drawer_floor' || x !== d) ? 'gridfinity' : x.bottom);      // (a low drawer's bottom matters to that part only)
       if (e.some(Boolean)) o.drawer_slides_each = lit(e); if (b.some(Boolean)) o.drawer_bottoms = lit(b);
       if (l.some(x => x.type === 'thin')) for (const n of ['one_layer_groove', 'one_layer_stop', ...(uses === THIN[unit] ? ['one_layer_pull', 'one_layer_keys'] : [])]) put(n, s[n]);       // (the walls have pockets for the stop)
       if (l.some(x => x.low && x.type === 'thin')) put('simple_stop', s.simple_stop);
     };
+    const compartments = (k, put, at) => { const l = (s.divider_layouts || [])[k]; put('divider_layouts', l && l.length ? [...Array(at).fill([]), l] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); };
     const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : { ...DRAWER, ...standing(d) })[unit] || CABINET[unit];
     for (const name of uses) {
       if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
@@ -102,12 +103,13 @@ function Units(params, lit) {
       else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back only asks whether bins stand in front of it
         const b = d.bottom; put('drawer_bottom', name === 'bins' && b !== 'gridfinity' ? 'flat' : b);
         if (name === 'bottom' && b === 'things') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('drawer_things', [...Array(slot).fill([]), d.things]); put('bin_label_style', s.bin_label_style === 'click' ? 'engraved' : s.bin_label_style); }      // (there labels are engraved)
-        if (name === 'bottom' && b === 'dividers') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('divider_layouts', (s.divider_layouts || [])[k] && s.divider_layouts[k].length ? [...Array(slot).fill([]), s.divider_layouts[k]] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); }
+        if (name === 'bottom' && b === 'dividers') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } compartments(k, put, slot); }
       }
       else if (name === 'label_texts') put(name, [...Array(me).fill(''), d.text]);
       else if (name === 'opened') { if (s.drawer_open > 0) o.drawer_open = '1'; }
       else put(name, s[name]);
     }
+    if (unit === 'drawer_floor' && d.low && d.bottom === 'dividers') compartments(k, put, slot);
     for (const [name, v] of s.other) o[name] = lit(v);
     return { set: o, slot };
   }

@@ -7,6 +7,7 @@
 //                    sides: Gridfinity bins need the whole width. So there is no room behind the groove for the floor's click hooks. In their place are rigid slide-on hooks (ls_):
 //                    hold a side ls_shift too far forward against the bottom, press it on, push it back until it stops. The front clicks on last and keeps both sides from coming
 //                    forward again. Nothing springy between bottom and sides; the weight rests on 45 degree slopes.
+// With "flat" or "dividers" in drawer_bottoms for just this drawer the floor is smooth, and everything else is the same (lf_, at the end of this file).
 /* [Hidden] */
 function lw_bin_z() = ol_() ? lw_f - ol_drop() : th_z0 + lw_b;             // here the bins stand
 // Gridfinity pockets for the whole floor, their upper edge at z = top; under the bins open down to z = low
@@ -22,7 +23,7 @@ module lw_pockets(top, low) { r0 = 4;
 // ---------------------------------------------------------------- without sliders (frame of ol_drawer(): z from its underside)
 lo_top = lw_f + 4.65;                   // the floor's upper edge
 lo_keep = 56;                           // at the stop this much of the drawer stays in the cabinet: more than of a pencil drawer, for it is heavier (as lib/one_piece.scad)
-module lo_floor() difference() {
+module lo_floor() if (!bt_grid()) lf_inside(); else difference() {
     translate([ol_x0() - 0.1, -ol_ft + ol_skin - 0.1, 0]) cube([ol_W_() + 0.2, drawer_len - ol_bw + ol_ft - ol_skin + 0.2, lo_top]);
     lw_pockets(lo_top, lo_top - 4.65);
 }
@@ -62,10 +63,10 @@ ls_dz = th_z0 - fl_z0;                  // the joint with the front is that of e
 module ls_tray() { H = th_H(cur_u()); y1 = drawer_len - th_bw; r = xd_h + xd_air + 0.6;
     difference() {
         union() {
-            difference() { translate([0, 0, th_z0]) cube([gw, y1 + 0.1, ls_top]); lw_pockets(th_z0 + ls_top, th_z0 + floor_skin); }
+            if (!bt_grid()) translate([0, 0, th_z0]) lf_inside(); else difference() { translate([0, 0, th_z0]) cube([gw, y1 + 0.1, ls_top]); lw_pockets(th_z0 + ls_top, th_z0 + floor_skin); }
             translate([0.5, 0.5, th_z0]) cube([gw - 1, xd_band - 0.5, r]);                            // the roof over the front hooks' slots
             translate([-ls_bt, y1, th_z0]) cube([gw + 2 * ls_bt, th_bw, H]);
-            translate([0, y1, th_z0 + ls_top]) rotate([90, 0, 90]) linear_extrude(gw) polygon([[-1.6, -0.2], [-1.6, 0], [0, 1.6], [0.2, 1.6], [0.2, -0.2]]);
+            if (bt_grid()) translate([0, y1, th_z0 + ls_top]) rotate([90, 0, 90]) linear_extrude(gw) polygon([[-1.6, -0.2], [-1.6, 0], [0, 1.6], [0.2, 1.6], [0.2, -0.2]]);
             ls_lugs(false);
             translate([0, 0, ls_dz]) xd_floor_face() translate([0, 0, fl_t - xd_cap]) linear_extrude(xd_cap - xd_h + 0.01) xd_cap_2d($c);
         }
@@ -122,4 +123,44 @@ module ls_words() let (q = 0.4, c = "one", z = th_z0, y = floor(grid_depth / 2) 
     // the size, if there are drawers of several heights, and which drawer it is
     t = let (g = model_sizes()) str(wl_mixed(g) ? wl_size(g, g[14][$drawer_index]) : "", wl_mixed(g) && th_place() != "" ? ", " : "", th_place());
     if (t != "") wl_on([gw / 2, y - 8, z], -X, Y, -Z, q, c) wl_t(t, wl_H, 0, -0.48 * wl_H, "center");
+}
+
+// ---------------------------------------------------------------- a flat bottom, or compartments (lib/bottoms.scad has the same for ordinary drawers, and the layouts)
+// Only an entry in drawer_bottoms for this very drawer counts, never drawer_bottom: designs from before these bottoms have low drawers with squares in cabinets whose drawer_bottom is another.
+// Heights h from the drawer's underside. Everything is one piece with the drawer, or with the bottom of one with sliders. The compartments' walls end level with the drawer's sides: the drawer above is the lid.
+//   the floor    without sliders it lies on the print bed, as thick as the weight needs. With sliders it is at least as thick as that of the other flat drawers, for it closes the slots of the
+//                front's hooks from above (bt_least()), and the hooks at its sides are rooted in it. Two skins and infill: stiff for little filament
+//   the rim      with sliders only: that of the squares, 2.15 wide, for hooks and blocks. Its upper end slants out to the drawer's sides
+//   the guard    without sliders, beside the stop's spring arms: a wall as high as the drawer. In front of bins none is needed, but small things would fall into the arms' gap
+// flat_floor_thickness counts from what 1 kg needs to what 3 kg need (with sliders 6 kg): these drawers are not made for more. The floor may sag 1 mm in months: the room over what lies below it
+lf_sizes = [1.6, 1.8, 2.0, 2.4, 2.8, 3.2, 3.8, 4.6, 5.6, 6.6, 7.6, 8.2];
+function lf_sag(kg, t) = let (a = min(gw, gd), p = 0.6, q = 1.0, y = (p * p / 2 + q * (t - q / 2)) / (p + q), I = pow(p, 3) / 12 + p * pow(y - p / 2, 2) + pow(q, 3) / 12 + q * pow(t - q / 2 - y, 2))      // (as sag() in bottoms.js)
+    lookup(max(gw, gd) / a, [[1, 0.00406], [1.2, 0.00564], [1.5, 0.00772], [2, 0.01013], [3, 0.01223], [4, 0.0128]]) * kg * 9.81 / (gw * gd) * pow(a, 4) * 0.91 / (2580 * 0.3 * I);
+function lf_for(kg) = let (l = [for (t = lf_sizes) if (lf_sag(kg, t) <= 1) t]) len(l) > 0 ? l[0] : lf_sizes[len(lf_sizes) - 1];
+function lf_t() = let (a = max(ol_() ? 0 : bt_least(), lf_for(1))) min(max(a, lf_for(ol_() ? 3 : 6)), max(a, ceil(flat_floor_thickness / 0.2 - 0.01) * 0.2));
+function lo_ft() = bt_grid() ? lo_top : lf_t();             // the floor inside a drawer without sliders
+function lf_H() = ol_() ? ol_h(cur_u()) : th_H(cur_u());
+function lf_x0() = ol_() ? ol_x0() : 0;                     // inside: from the left, from the front, to the back wall
+function lf_y0() = ol_() ? -ol_ft + ol_skin : 0;
+function lf_y1() = drawer_len - (ol_() ? ol_bw : th_bw);
+function lf_rim(h) = ol_() ? 0 : h > ls_top ? bt_gap : ls_top - h < 0.25 ? 0 : min(bt_rim, ls_top - h);
+lf_gw = 1.2;                                                 // the guard's thickness
+module lf_guard() if (wr_on()) for (m = [0, 1]) translate([m * gw, 0]) mirror([m, 0]) let (x0 = lf_x0(), x = ol_s0 - ol_lk + wr_t1() + lf_gw, d = x - x0, a = wr_ya() - 2, b = wr_yb() + lf_gw)
+    polygon([[x0 - 1, a - d - 1], [x, a], [x, b], [x0 - 1, b + d + 1]]);
+// what is free at height h: L the layout, H the height of its walls (0: no walls and no curves)
+module lf_free(L, h, H) let (z = h - lf_t(), c = z < bt_cove ? bt_cove - sqrt(bt_cove * bt_cove - (bt_cove - z) * (bt_cove - z)) : 0, i = lf_rim(h + 0.2), x0 = lf_x0(), y0 = lf_y0(), y1 = lf_y1(), r = bt_corner, n = vl ? 12 : 32)
+    offset(delta = -c) if (ol_()) offset(r = r, $fn = n) offset(delta = -r) difference() { translate([x0, y0]) square([gw - 2 * x0, y1 - y0]); lf_guard(); bt_solid(L, z, y0, H); }
+    else intersection() {
+        translate([i, i]) if (h < ls_top - 0.01) rounded_square([gw - 2 * i, y1 - i], r); else square([gw - 2 * i, y1 - i]);
+        bt_open(L, z, i, H); }
+module lf_slab(L, h0, h1, H) if (h1 > h0) let (e = ol_() ? 0.1 : 0, x = lf_x0() - e, g = !ol_() && h1 > ls_top + 0.01 ? bt_gap : 0) translate([0, 0, h0 - 0.01]) linear_extrude(h1 - h0 + 0.01) difference() {
+    translate([x + g, lf_y0() - e + g]) square([gw - 2 * x - 2 * g, lf_y1() - lf_y0() + e + 0.1 - g]);
+    lf_free(L, h0, H); }
+module lf_inside() let (t = lf_t(), top = lf_H(), d = bt_kind() == "dividers", none = [1, 1, ""], L = d ? bt_layout() : none, H = d ? (divider_height > 0 ? min(top - t, max(10, divider_height)) : top - t) : 0, e = ol_() ? 0.1 : 0, dz = vl ? 1 : 0.2,
+    k = round(max(bt_cove, d && divider_scoops ? min(bt_scoop, 0.6 * H) : 0, ol_() ? 0 : ls_top - t) / dz + 0.49)) {
+    translate([lf_x0() - e, lf_y0() - e, 0]) cube([gw - 2 * lf_x0() + 2 * e, lf_y1() - lf_y0() + e + 0.1, t]);
+    // layer by layer up to where cove, curves and rim end, from there straight up
+    for (i = [0 : k - 1]) lf_slab(L, t + i * dz, t + (i + 1) * dz, H);
+    if (d) lf_slab(L, t + k * dz, t + H, H);
+    if (ol_()) lf_slab(none, t + max(k * dz, H), top, 0);      // (the corners and the guard)
 }
