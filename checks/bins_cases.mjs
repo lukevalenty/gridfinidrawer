@@ -4,6 +4,7 @@ const B = createRequire(import.meta.url)('../configurator/bins_layout.js'), n = 
 const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647, num = (a, b, step = 1) => a + step * Math.floor(rnd() * ((b - a) / step + 1)), pick = l => l[Math.floor(rnd() * l.length)], fix = x => +x.toFixed(3), some = (l, least) => { const o = l.filter(() => rnd() < 0.6); return o.length < least ? l.slice(0, least) : o; }, words = ['Screws', 'Nuts', 'AA', 'spoon|Spoons', 'star|', 'M3 x 12', 'M6', 'M8', '', 'Very long name of a thing', 'gäéß'];
 const MAKE = {
   plain: () => [['nx', num(1, 4)], ['ny', num(1, 3)], ['curve', pick([0, 17, 25])], ['ledge', num(0, 1)], ['pour', num(0, 1)], ['thread', pick([0, 0, 2, 2.5, 3, 4, 5, 6, 8])], ['sample', num(0, 1)], ['rise', num(0, 1)], ...(rnd() < 0.4 ? [['sizes', some([5, 7, 8, 12, 14, 20, 25, 35, 40], 1)]] : []), ...(rnd() < 0.2 ? [['join', [[0, 0, 1, 0]]]] : [])], parts: () => [['nx', num(1, 3)], ['ny', num(1, 3)], ['round', num(6, 30)], ['ledge', num(0, 1)], ['pour', num(0, 1)], ['waves', num(0, 1)], ['sample', num(0, 1)], ['thread', pick([0, 0, 0, 2, 3, 5])], ['rise', num(0, 1)], ['deep', num(0, 1)], ['whole', pick([0, 0, 1, 2])]],
+  drills: () => [['sizes', some([13, 12, 11, 10, 9.5, 9, 8, 7, 6.5, 6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1], 1)], ['what', num(0, 5)], ['longest', rnd() < 0.3 ? num(60, 250) : 0]],
   pens: () => [['count', num(1, 14)], ['d', num(5, 40, 0.5)], ['length', num(60, 320)], ['head', pick([0, 0, num(8, 45)])]],
   scissors: () => [['items', Array.from({ length: num(1, 3) }, () => [pick(words), num(1, 2), num(90, 300), num(40, 110), num(6, 22), 0])]],
   lanes: () => [['items', Array.from({ length: num(1, 5) }, () => [pick(words), num(1, 12), num(90, 300), num(12, 95), num(4, 25), num(2, 6)])], ['dip', num(0, 1)], ['lift', num(0, 1)], ['people', pick([0, 0, 4, 12])], ['longest', pick([0, 0, 200, 300])], ['handle', pick([0, 0, 6, 13])], ['drawer', pick([0, 0, 5, 7])]],
@@ -26,6 +27,6 @@ for (let i = 0; out.length < n && i < 40 * n; i++) {
   let [w, d] = B.least(kind, B.answers(kind, P, style, lip), low ? B.high(kind, B.answers(kind, P, style, lip), low) : 200); if (!w) continue;                    // too big for 8 x 8 squares
   if (rnd() < 0.3) { w = Math.min(8, w + num(0, 1)); d = Math.min(8, d + num(0, 1)); }
   const u = kind === 'plain' || kind === 'parts' ? num(2, 10) : low, edge = Array.from({ length: 4 }, () => rnd() < 0.5 ? 1.5 : 0);
-  out.push({ kind, P, w, d, u, style, lip, edge, plan: B.plan(kind, B.answers(kind, P, style, lip), B.room(w, d), kind === 'rolls' ? B.high(kind, B.answers(kind, P, style, lip), u) : u ? u * 7 - 5.8 : kind === 'plain' ? 22.2 : 200) });
+  out.push({ kind, P, w, d, u, style, lip, edge, plan: B.plan(kind, B.answers(kind, P, style, lip), B.room(w, d), ['rolls', 'drills'].includes(kind) && u ? B.high(kind, B.answers(kind, P, style, lip), u) : u ? u * 7 - 5.8 : kind === 'plain' ? 22.2 : 200) });
 }
 console.log(JSON.stringify(out));

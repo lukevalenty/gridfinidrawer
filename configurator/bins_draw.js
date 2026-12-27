@@ -39,7 +39,7 @@ function cut(q) {
   return '';
 }
 // what stands in a wrench bin: racks, steps with their label ledges, low walls. Marks and pads are not drawn
-const stands = { edge: q => rect('comb', q[1], q[3], q[2], q[3] + q[4]), ramp: () => '', mark: () => '', pad: () => '', wall: q => q[1].slice(1).map((b, i) => rect('comb', Math.min(q[1][i][0], b[0]), Math.min(q[1][i][1], b[1]) - q[2] / 2, Math.max(q[1][i][0], b[0]), Math.max(q[1][i][1], b[1]) + q[2] / 2)).join(''),
+const stands = { picture: () => '', landing: () => '', wave: q => add(['comb', ...q.slice(1)]), fence: q => q[1].map(s => rect('comb', s[0], s[2] - 1.6, s[1], s[2])).join(''), edge: q => rect('comb', q[1], q[3], q[2], q[3] + q[4]), ramp: () => '', mark: () => '', pad: () => '', wall: q => q[1].slice(1).map((b, i) => rect('comb', Math.min(q[1][i][0], b[0]), Math.min(q[1][i][1], b[1]) - q[2] / 2, Math.max(q[1][i][0], b[0]), Math.max(q[1][i][1], b[1]) + q[2] / 2)).join(''),
   steps: q => q[1].map(([x0, x1, y]) => rect('comb', x0, y - q[3] - q[4], x1, y)).join(''), rack: q => add(['comb', ...q.slice(1)]) };
 const quarter = (q, f) => `<g transform="matrix(0 1 -1 0 0 ${n1(-q[1])})">${f(q[2])}</g>`;      // (as in the model: x, y goes to y, X - x)
 const late = c => c[0] === 'lie' || c[0] === 'stand' || c[0] === 'hold';      // cut into the ledges

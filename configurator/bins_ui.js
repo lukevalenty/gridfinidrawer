@@ -418,10 +418,21 @@ function shapes() {
 // the words one can type for this kind: how many, by the plan
 const wordy = () => WORDY.includes(E.kind) || E.kind === 'sizes' && val('items').length > 0;      // (sockets have their size as their word; bit sockets are named)
 const WORDY = ['plain', 'parts', 'tools', 'knives', 'rounds', 'upright', 'rolls', 'grooves', 'pens'];
+// drills say their sizes; one word more where the floor is free
+const nameFits = () => { const q = asBin(); return T.look([...q.slice(0, 6), [...q[6].filter(x => x[0] !== 'labels'), ['labels', ['x']]], q[7]], null, 'raised').plan[3].some(t => t[5] === 'x'); };
 let live = [], wordN = -1;
 function wordRows() {
-  const n = !wordy() || E.kind === 'tools' && val('items').length || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7]).filter(x => x >= 0)).size); if (n + (E.P.thread || 0) * 100 + String(E.P.sizes || '') === wordN) return; wordN = n + (E.P.thread || 0) * 100 + String(E.P.sizes || '');
-  $('bbwords').replaceChildren(...Array.from({ length: n }, (_, j) => { const now = () => (val('labels') || [])[j] || ''; return words(E.P.thread ? `Words for ${L.thread_word(Object.entries(E.P), j) || j + 1}` : n > 1 ? `Words in ${j + 1}` : 'What should it say?', () => BinsDraw.said(now()), v => { const l = (val('labels') || []).slice(), s = /^[a-z]+\|/.exec(now()); while (l.length <= j) l.push(''); l[j] = (s && v ? s[0] : '') + v; while (l.length && !l[l.length - 1]) l.pop(); E.P.labels = l; }, E.kind === 'plain' && L.thread_word(Object.entries(E.P), j) || 'Nothing'); }));
+  const n = E.kind === 'drills' ? +nameFits() : !wordy() || E.kind === 'tools' && val('items').length || E.kind === 'grooves' && val('sizes').length ? 0 : Math.min(24, new Set(T.look(asBin(), null, 'raised').plan[3].map(t => t[7]).filter(x => x >= 0)).size); if (n + (E.P.thread || 0) * 100 + String(E.P.sizes || '') === wordN) return; wordN = n + (E.P.thread || 0) * 100 + String(E.P.sizes || '');
+  $('bbwords').replaceChildren(...Array.from({ length: n }, (_, j) => { const now = () => (val('labels') || [])[j] || ''; return words(E.P.thread ? `Words for ${L.thread_word(Object.entries(E.P), j) || j + 1}` : n > 1 ? `Words in ${j + 1}` : 'What should it say?', () => BinsDraw.said(now()), v => { const l = (val('labels') || []).slice(), s = /^[a-z]+\|/.exec(now()); while (l.length <= j) l.push(''); l[j] = (s && v ? s[0] : '') + v; while (l.length && !l[l.length - 1]) l.pop(); E.P.labels = l; }, E.kind === 'plain' && L.thread_word(Object.entries(E.P), j) || (E.kind === 'drills' ? 'As chosen above' : 'Nothing')); }));
+}
+// drill bits belong in a low drawer: its lid is just above them, so none hops out of its place. This drawer, if nothing else is in it, or a new one
+function lowOffer(q) {
+  if (only()) return null; const k = E.k, l = G.drawers(), d = l[k], low = Drawers.LOW[1]; if (!d || d.low || T.look(q, T.drawer(V, k, Drawers.resize(d, low)), style()).wrong.length) return null;
+  const say = 'A low drawer for bins of 3 units is best for these: the floor above keeps every bit in its place.';
+  if (listOf(k).every((_, j) => j === E.i)) { const L2 = l.slice(); L2[k] = Drawers.resize(d, low); return G.fits(G.ifSet(G.settingsFor(L2))) ? [say, 'Make this drawer low', () => { G.setMany(G.settingsFor(L2)); update(); }, true] : null; }
+  if (E.i >= 0 || !T.spot(q, [], room(k).W, room(k).D) || l.length >= Drawers.MOST) return null;
+  const nd = { ...Drawers.resize(d, low), text: '', things: [T.spot(q, [], room(k).W, room(k).D)] }, L2 = [...l.slice(0, k + 1), nd, ...l.slice(k + 1)]; if (!G.fits(G.ifSet(G.settingsFor(L2)))) return null;
+  return [say, 'Put it in a new low drawer', () => finish(() => { at = k + 1; was = UI.picked; sel = 0; UI.redo(L2, [...l.map((_, j) => j).slice(0, k + 1), undefined, ...l.map((_, j) => j).slice(k + 1)]); }), true];
 }
 function questions() {
   const K = Bins.KINDS[E.kind], cut = K.ask.indexOf(null), now = K.ask.slice(0, cut < 0 ? undefined : cut), later = cut < 0 ? [] : K.ask.slice(cut + 1).filter(q => !(E.kind === 'knives' && q[0] === 'hand' && val('items').length)), dr = room(E.k), size = [
@@ -500,6 +511,7 @@ function update(quiet) {
   const tip = Bins.KINDS[q[0]] && Bins.KINDS[q[0]].hint, said = tip && tip(Object.fromEntries(q[6]), see.plan); if (said) out.push([said, '', null, true]);
   if (E.kind === 'scissors') { const l = val('items').map(x => x[2]); if (l.length > 1 && Math.min(...l) < 0.6 * Math.max(...l)) out.push(['Small and big pairs together take a lot of room. A bin of its own is better for the small ones.', '', null, true]); }
   if (E.kind === 'lanes') out.push(...lanesHelp(see, dr, q));
+  if (E.kind === 'drills' && !see.wrong.length) { const l = lowOffer(q); if (l) out.push(l); }
   const thin = !only() && (E.kind === 'pens' && !(val('head') > val('d')) || E.kind === 'grooves' && !val('sizes').length) && Drawers.instead({ d: val('d'), length: val('length'), count: val('count'), squares: b.w * b.d }, V), go = thin && thinDrawer(thin.lane);
   if (go) out.unshift([`Better: a drawer of their own, only ${mm(thin.h)} high. It holds ${thin.holds} side by side, and all of them are seen. This bin holds ${val('count')}.${thin.covers ? CLOSES : ''}`, 'Make that drawer', go, true]);
   // said at once, not only at the button; the button then shows what can be done

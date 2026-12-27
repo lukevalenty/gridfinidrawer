@@ -145,11 +145,19 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 
 *Mistakes*: measuring grip along the lean, where fingers slip: only in front of and behind the arm counts*; labels wider than the block at its edge*.
 
-### grooves: drills
-*Ideal*: a stroke along the row, a press, and the wanted one stands in the hand.
-- A band across the middle does not help while the neighbours lie 1 to 4 away*. Use press-to-tip at 13 to 15 apart, or every second one offset by a finger's width, or lean them.
-- Drills: shank to the hand, cutting edge in a seat or against a stop, never where the finger presses. Up to 2.5 mm: standing in holes 15 deep, or a small bowl.
-- Broken edges at the **ends** of the grooves too, not only along them*.
+### drills: metal, wood, masonry, hexagon shank, hammer, flat bits
+*Ideal*: touch the number, and that drill stands up with its shank ready for the chuck.
+- Nothing may grip: "pulled out with pliers" is the main complaint about cases. Lying on two waves, shank in front, pressed on the colored seat at the number; the first wave 25 behind the shank's end and 3.5 or more before the balance point (0.45 of the length from the shank end, flat bits 0.6)*.
+- Up to the lid: with the drawer above 1 mm over the bin, thick ones lie level with the edge and thin ones 6 deep, the waves' crests at the edge. Then the bits stay apart when the cabinet tips over (crests at 18 of 25 let 8 to 10 mm cross)*.
+- Places 10.4 + 0.3 of the thicker diameter apart: then a finger 20 wide gets as low between the neighbours as it has to press*. Under 2.3 thick or 48.5 long nothing tips: those lie behind the short ones across two waves with an open gap*.
+- The waves are walls 1.6 thick with pointed windows, not blocks: as firm where they carry, a third of the plastic*.
+- Steps by length behind them: a longer one does not lie down in a shorter one's place. Lengths by DIN 338, ISO 5468 and makers' lists ([bin-sizes](../../../docs/bin-sizes.md)); hexagon shanks differ by 20 between makers: places for the longest, shorter ones slide.
+- No holes to measure a loose bit, and no other gauge: the bits say their size themselves, and more exactly (the owner's decision). The number stands in front of each place, 5 or more high.
+- The place for the finger is 25 deep up to the first wave (18.5 at the shortest): at 22 a finger 20 wide could not press far enough beside its neighbours*. The shank has 3 in all to slide*.
+- "Press here": the seat runs right across the bin in the second color, so it shows between the shanks; on the free floor a small picture, a finger on the low end of a bar.
+- Its picture on the floor shows in a second color when it is gone. Pictures keep clear of slanted walls, or engraving undercuts them.
+- Shank to the hand, edges free in the air and never beside the pressing finger; so not every second one turned round, though that is twice as dense.
+- Not for this kind: step, Forstner and router bits, taps (short, heavy heads: stand them), sets of 29 and more, bits that travel: an index is better.
 
 ### pens: pens, markers, brushes
 *Ideal*: every color is seen, a press on the near end puts it in the hand, and tidying up needs no aim.
