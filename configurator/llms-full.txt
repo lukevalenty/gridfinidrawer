@@ -26,7 +26,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
-| `stands` | `table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and, for a stack or with children around, tie it to the wall. | table |
+| `stands` | `table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and tie a stack to the wall. | table |
 | `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with its free height: `340x430x80mm`). Then the page shows it at its true size. Ask for the sizes, never guess them. | a cabinet is made |
 | `own drawer_space` | Where the space beside the bins of that drawer is, if it is 20 mm or more: `right front`, `left front`, `right back` or `left back`. |  |
 | `bins` | The bins in that drawer: `cutlery,12 AA batteries,bin 2x3=Keys,fill`. (For a cabinet, write them with each drawer.) | none |

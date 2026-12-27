@@ -528,7 +528,7 @@ function stand() {
   const now = Drawers.BASES[V('floor_base')] ? V('floor_base') : 'none', on = now !== 'none', tip = on ? Together.tips(V) : '';
   press('standseg', [['none', 'Table or shelf'], ['low', 'Floor']], on ? 'low' : 'none', v => { if ((v !== 'none') !== on) G.setMany(v === 'none' ? { floor_base: 'none' } : { floor_base: v, feet: true }); });
   $('standhigh').hidden = !on; if (on) press('standhigh', Object.entries(Drawers.BASES).map(([k, mm]) => [k, `${{ low: 'Low', high: 'High' }[k]}, ${mm} mm`]), now, v => G.setMany({ floor_base: v }));
-  $('standnote').textContent = !on ? '' : `A base with room for your toes. It keeps the cabinet off a wet floor. Open one drawer at a time.${tip ? ` This cabinet is ${tip}: it can fall forward when a full drawer is open. Tie it to the wall with an anti-tip strap.` : ' With children around, tie it to the wall with an anti-tip strap.'}`;
+  $('standnote').textContent = !on ? '' : `A base with room for your toes. It keeps the cabinet off a wet floor. Open one drawer at a time.${tip ? ` This cabinet is ${tip}: it can fall forward when a full drawer is open. Tie it to the wall with an anti-tip strap.` : ' An anti-tip strap to the wall keeps it from falling forward.'}`;
   Experimental.floor($('standseg').children[1], on);
 }
 function feet() {
