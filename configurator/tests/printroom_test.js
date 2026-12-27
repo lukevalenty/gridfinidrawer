@@ -3,7 +3,7 @@
 //   CLOCK=2027-01-09T23:50: what time it is in the page. The clock is the test's own, so the result does not depend on when it runs
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const path = require('path'), { open, wait } = require('./chrome.js');
+const path = require('path'), { open } = require('./chrome.js');
 const width = +process.argv[2] || 1440, height = +process.argv[3] || 900, phone = width < 701, dir = path.join(__dirname, '..');
 const SHIFT = new Date(process.env.CLOCK || '2027-01-05T10:20').getTime() - Date.now();
 let bad = 0;
@@ -11,7 +11,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
 (async () => {
   const web = await open({ dir });
   try {
-    const { send, run, errors } = web.first;
+    const { send, run, errors, calm: wait } = web.first;
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {} { const D = Date, SHIFT = " + SHIFT + "; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + SHIFT); } static now() { return D.now() + SHIFT; } }; }" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     const until = async (what, s = 60) => { for (let i = 0; i < s * 4; i++) { if (await run(`!!(${what})`)) return true; await wait(250); } return false; }, click = t => run(`(() => { const b = [...document.querySelectorAll('dialog[open] button, .rm-card button, .rm-top button, #rm-list button')].filter(b => b.offsetParent).find(b => b.textContent.trim() === ${JSON.stringify(t)} || ${JSON.stringify(t)} === 'Get all' && /^Get all/.test(b.textContent)); if (!b) return false; b.click(); return true; })()`);

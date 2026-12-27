@@ -1,15 +1,16 @@
 // The list of the project, the project itself and its links, in headless Chrome, with a real mouse, finger and keyboard.
-//   node configurator/tests/workspace_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
+//   node configurator/tests/workspace_test.js [width] [height] [part ...]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
+//     parts: main, projects (My projects), controls (what went wrong once), hands (the hands in the picture). Without one: all four, one after the other
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const path = require('path'), { open, wait } = require('./chrome.js');
+const path = require('path'), { open, wait: rest } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = path.join(__dirname, '..');
-let bad = 0;
+let bad = 0; const PARTS = ['main', 'projects', 'controls', 'hands'], parts = process.argv.length > 4 ? process.argv.slice(4) : PARTS; if (parts.some(p => !PARTS.includes(p))) { console.error(`parts: ${PARTS.join(', ')}`); process.exit(2); }
 const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
   const web = await open({ dir });
   try {
-    const { send, run, errors } = web.first;
+    const { send, run, errors, calm: wait } = web.first;      // (wait: as long as something is still to come in the page, chrome.js)
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     const load = async q => { await send('Page.navigate', { url: web.url + q }); for (let i = 0; i < 200; i++) { await wait(200); if (await run("!!(window.Workspace && Workspace.on && document.getElementById('statustext') && (/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent) || gfd.value('only_bins') && !gfd.value('own_drawer_things').length))")) break; } await wait(400); };
@@ -20,7 +21,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     const snap = () => run(`(() => { const P = Project.now, one = id => { const i = Project.item(id); return Project.isOwn(i.state) ? '[' + Project.call(id) + ' ' + (i.state.params.own_drawer_things || []).length + ']' : Project.call(id) + '(' + Drawers.list(Project.facts(id).get).map((d, k) => (d.text || k) + (d.things.length ? '*' + d.things.length : '')).join() + ')'; }; return [P.name, P.cols.map(c => c.map(one).join('/')).join(' | '), P.own.map(one).join()].join(' ; '); })()`);
     const list = async () => { if (phone) { await run('Sidebar.open()'); await wait(450); } };
 
-    all: { if (process.env.CASES) break all;             // (CASES=1: only what went wrong once; CASES=hands: only the hands in the picture; CASES=projects: only My projects)
+    all: { if (!parts.includes('main')) break all;
     // ---- one cabinet: the list is there, and nothing says project where there is only one thing
     await load('?t=1'); ok('one cabinet at the start', await run("Project.now.items.length === 1 && document.querySelectorAll('#tree .trow').length >= 4"));
     const link1 = await run("ShareCode.encode(gfd.design.forLink(gfd.state, ''))");
@@ -66,9 +67,9 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     if (phone) { const id = await run('Project.now.cols[0][0]'); await run(`Workspace.select({ type: 'cab', id: '${id}' }, { force: true })`); await wait(500); await list(); const p = await row(`d:${id}:1`, 0.4), was = await snap(); await touch('touchStart', p); await wait(600); await touch('touchEnd'); await wait(400); ok('holding a row opens its menu', await run("!document.getElementById('wsmenu').hidden")); await key('Escape', 27);
       const still = async k => { let a = '', b = await row(k, 0.4); for (let i = 0; i < 40 && String(a) !== String(b); i++) { a = b; await wait(120); b = await row(k, 0.4); } return b; }; const o = await still(`d:${id}:1`), q = await row(`d:${id}:2`, 0.4, 0.2); await touch('touchStart', o); let up = ''; for (let i = 0; i < 60 && !up; i++) { await wait(50); up = await run("(document.querySelector('#tree .lifted') || { dataset: {} }).dataset.key || ''"); } ok('the row under the finger is picked up', up === `d:${id}:1`, `${up}, the row was at ${p} and is at ${o}`); for (let i = 1; i <= 8; i++) { await touch('touchMove', [q[0], o[1] + (q[1] - o[1]) * i / 8]); await wait(30); } await touch('touchEnd'); if (p[1] !== o[1]) console.log(`(the row moved from ${p} to ${o})`); for (let i = 0; i < 40 && await snap() === was; i++) await wait(100); ok('holding and moving takes it along', await snap() !== was, await snap()); }
     }
-    const C = process.env.CASES, more = { ok, run, load, key, send, wait, touch, phone, errors };
-    if (C !== 'hands') await require('./projects_cases.js')(more); if (C !== 'hands' && C !== 'projects') await require('./controls_cases.js')(more); if (C !== 'projects') await require('./grips_cases.js')(more);
+    const more = { ok, run, load, key, send, wait, rest, touch, phone, errors };
+    if (parts.includes('projects')) await require('./projects_cases.js')(more); if (parts.includes('controls')) await require('./controls_cases.js')(more); if (parts.includes('hands')) await require('./grips_cases.js')(more);
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n'));
   } catch (e) { bad++; console.error(e); } finally { await web.close(); }
-  console.log(bad ? `workspace (${width} x ${height}): ${bad} problems` : `workspace (${width} x ${height}): the list, the project and its links work`); process.exit(bad ? 1 : 0);
+  console.log(bad ? `workspace (${width} x ${height}): ${bad} problems` : `workspace (${width} x ${height}; ${parts.join(', ')}): the list, the project and its links work`); process.exit(bad ? 1 : 0);
 })();

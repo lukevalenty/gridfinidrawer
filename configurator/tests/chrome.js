@@ -18,6 +18,8 @@ const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q
   if (engine !== 'real' && /^\/(viewworker|worker)\.js$/.test(u) && path.resolve(dir) === PAGE) { say(200, Cache.wrap(u.slice(1)), TYPES.js); return; }
   // (nor does the page build ahead what its user may want next: for one change it is some seven pieces nobody looks at in a test, and on ten workers most of the work)
   if (engine !== 'real' && u === '/render.js' && path.resolve(dir) === PAGE) { say(200, fs.readFileSync(f) + '\n;Render.likely = () => {};\n', TYPES.js); return; }
+  // (its big store of ready pieces, unpacked for every page that opens, is not needed either: they come from the cache)
+  if (engine !== 'real' && u === '/units_more.json' && path.resolve(dir) === PAGE) { say(200, '{"built":' + JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, 'units.json'))).built) + ',"units":[]}', TYPES.json); return; }
   fs.readFile(f, (e, b) => say(e ? 404 : 200, e ? '' : b, TYPES[f.split('.').pop()]));
 }).listen(0, '127.0.0.1', () => r(s)); });
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -26,6 +28,19 @@ function sweep() { for (const f of fs.readdirSync(os.tmpdir())) { const m = /^gf
 const end = () => { for (const [c, profile] of running) { try { c.kill('SIGKILL'); } catch (_) { /* it has ended */ } remove(profile); } running.clear(); };
 process.on('exit', end); for (const [s, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) process.on(s, () => { end(); process.exit(128 + n); });
 
+// In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
+// counted in turns of the page itself: on a busy computer the turns are longer, so it waits longer. With nothing to come it returns at once
+function watch() {
+  const real = setTimeout, clear = clearTimeout, frame = requestAnimationFrame, noFrame = cancelAnimationFrame, now = performance.now.bind(performance), timers = new Map(), frames = new Set(); let open = 0, held = false, free = 0;
+  // (how long a finger or the mouse stays down is real time, and so is the time between two taps on the picture: two quick ones are a double tap; a menu that has just come takes none for 0.3 s)
+  addEventListener('pointerdown', () => { held = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { held = false; free = now() + (e.target instanceof HTMLCanvasElement ? 400 : 310); }, true);
+  window.setTimeout = (f, ms = 0, ...a) => { const id = real(() => { timers.delete(id); if (typeof f === 'function') f(...a); else (0, eval)(f); }, ms); timers.set(id, now() + (+ms || 0)); return id; };
+  window.clearTimeout = id => { timers.delete(id); clear(id); }; window.requestAnimationFrame = f => { const id = frame(t => { frames.delete(id); f(t); }); frames.add(id); return id; }; window.cancelAnimationFrame = id => { frames.delete(id); noFrame(id); };
+  const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };
+  const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.addEventListener('message', () => { if (this.asked) { this.asked--; open--; } }); } postMessage(...a) { super.postMessage(...a); this.asked++; open++; } terminate() { open -= this.asked; this.asked = 0; super.terminate(); } };
+  const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
+  window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms) done('calm'); else real(go, 16); }; real(go, 0); });
+}
 async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run', '--enable-unsafe-swiftshader', ...(process.env.SOFTWARE ? ['--use-angle=swiftshader'] : []), ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
@@ -45,7 +60,10 @@ async function open({ dir = null, engine = '', flags = [], quiet = false } = {})
     const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${name ? name + ': ' : ''}${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
     // waits until the page says so: true, or false after so many seconds
     const until = async (what, s = 60, every = 50) => { for (const t = Date.now(); ;) { if (await run(`!!(${what})`)) return true; if (Date.now() - t > s * 1000) return false; await wait(every); } };
-    return { send, run, until, errors, close: () => ws.close() };
+    // as long as something is still to come in the page within ms, and ms at the most
+    await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${watch})()` });
+    const calm = async ms => { const t = Date.now(), r = await send('Runtime.evaluate', { expression: `window.calm ? calm(${ms}) : ''`, returnByValue: true, awaitPromise: true }); if ((r.result || {}).value !== 'calm') await wait(Math.max(0, ms - (Date.now() - t))); };
+    return { send, run, until, calm, errors, close: () => ws.close() };
   }
   const web = { page, close, server, errors, profile, port, url: server ? `http://127.0.0.1:${server.address().port}/` : '' };
   const p = await page(); web.first = p; web.drawnBy = await p.run("(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g && g.getExtension('WEBGL_debug_renderer_info'); const s = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'nothing'; if (g) g.getExtension('WEBGL_lose_context').loseContext(); return s; })()");

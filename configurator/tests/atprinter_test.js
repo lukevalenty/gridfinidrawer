@@ -9,9 +9,11 @@ const { spawn, spawnSync } = require('child_process'), fs = require('fs'), path 
 const J = JSON.stringify; let bad = 0; const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 const PARTS = ['walk', 'change', 'clock1', 'clock2', 'clock3'], part = process.argv[2];
 if (!part || process.argv.length > 3) {
-  const t0 = Date.now(), l = part ? process.argv.slice(2) : PARTS; let code = 0, open = l.length;
-  for (const p of l) { const c = spawn(process.execPath, [__filename, p], { stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => { out += d; }); c.on('close', x => { process.stdout.write(out); if (x) code = 1; if (!--open) { console.log(`${Math.round((Date.now() - t0) / 1000)} s`); process.exit(code); } }); }
+  const t0 = Date.now(), l = part ? process.argv.slice(2) : PARTS; let code = 0, open = l.length; const todo = [...l];
+  // (three at once; a part ends when this one does, however it ends)
+  const go = () => { const p = todo.shift(); if (!p) return; const c = spawn(process.execPath, [__filename, p], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }); let out = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => { out += d; }); c.on('close', x => { process.stdout.write(out); if (x) code = 1; go(); if (!--open) { console.log(`${Math.round((Date.now() - t0) / 1000)} s`); process.exit(code); } }); }; for (let i = 0; i < 3; i++) go();
 } else {
+if (process.channel) { process.on('disconnect', () => process.exit(1)); process.channel.unref(); }
 // [when it starts, minutes until the phone opens the code, minutes until it is back, when somebody is there]: night, morning, midday, evening, weekday and weekend, over midnight, the day the clocks change
 const CLOCKS = [['2026-12-27T10:20', 1, 30, 'any'], ['2027-01-06T02:45', 0, 400, 'ends'], ['2027-01-05T07:50', 25, 300, 'ends'], ['2027-01-06T12:10', 3, 180, 'any'], ['2027-01-07T18:30', 40, 700, 'ends'], ['2027-01-08T23:52', 15, 30, 'any'], ['2027-01-09T09:00', 200, 90, 'ends'], ['2027-01-10T23:58', 5, 600, 'ends'], ['2027-03-13T22:30', 500, 60, 'any'], ['2027-01-11T16:55', 1500, 60, 'once']];
 const START = new Date(part === 'walk' ? '2027-01-05T10:20' : part === 'change' ? process.env.CLOCK || '2026-12-27T10:20' : '2027-01-05T08:00').getTime(), SHIFT = START - Date.now();
@@ -24,12 +26,12 @@ let r = VNDetectBarcodesRequest(); r.symbologies = [.qr]; try VNImageRequestHand
   try {
     // two devices: two names for this computer, so each has a store of its own
     async function device(name, host, w, h, touch) {
-      const { send, run } = await web.page(name), base = web.url.replace('127.0.0.1', host);
+      const { send, run, calm } = await web.page(name), base = web.url.replace('127.0.0.1', host);
       const until = async (what, s = 90) => { for (let i = 0; i < s * 4; i++) { if (await run(`!!(${what})`)) return true; await wait(250); } return false; }, size = (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: touch ? 2 : 1, mobile: touch });
       await send('Runtime.enable'); await send('Page.enable'); await size(w, h); await send('Emulation.setTouchEmulationEnabled', { enabled: touch }); if (touch) await send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
       // (a clock that can be put on: SHIFT, in ms)
       await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {} { const D = Date; window.SHIFT = " + SHIFT + "; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + window.SHIFT); } static now() { return D.now() + window.SHIFT; } }; }" + (touch ? " navigator.share = async o => { window.SHARED = o; };" : '') });
-      return { send, run, until, size, base, name, go: async u => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: base + u }); await wait(1200); }, front: () => send('Page.bringToFront'), settled: () => until("PrintRoom.on && PrintRoom.day && PrintRoom.day.final && !PrintPlan.kit.writing && StepPlan.state.S && StepPlan.state.S.made"),
+      return { send, run, until, size, base, name, go: async u => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: base + u }); if (!await until("location.protocol === 'http:' && document.readyState === 'complete' && window.AtPrinter && window.Workspace")) throw new Error(`${name}: the page did not load`); await calm(1200); }, front: () => send('Page.bringToFront'), settled: () => until("PrintRoom.on && PrintRoom.day && PrintRoom.day.final && !PrintPlan.kit.writing && StepPlan.state.S && StepPlan.state.S.made"),
         shot: async f => { const d = (await send('Page.captureScreenshot', { format: 'png' })).data, p = path.join(process.env.SHOTS || tmp, f + '.png'); fs.writeFileSync(p, Buffer.from(d, 'base64')); return p; } };
     }
     const PLAN = "JSON.stringify(PrintRoom.day.plates.map(p => [p.no, p.printer, p.state === 'started', p.parts.map(e => e.id + 'x' + e.qty).sort().join()]).sort((a, b) => a[0] - b[0]))", DONE = "JSON.stringify(Printed.now.plates.filter(x => PrintRoom.me.plates[x.id]).map(x => [(PrintRoom.me.plates[x.id] || {}).no, x.state]).sort((a, b) => a[0] - b[0]))";
