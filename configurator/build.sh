@@ -40,5 +40,6 @@ node tests/share_test.js
 node tests/printsched_test.js
 node tests/printed_test.js
 node tests/steps_test.js 25
+node tests/printed_test.js
 # other makers' printers and filaments, and a print file for every slicer
 node tests/printers_test.js

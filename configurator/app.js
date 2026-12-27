@@ -386,7 +386,7 @@ function buildPresets() {
   for (const p of presets.filter(p => p.example)) $('pre-' + p.id).addEventListener('click', () => applyPreset(p));
 }
 async function applyPreset(p) {
-  const kept = hooks.keep(), step = kept || hooks.anew && hooks.anew(), last = presets.find(x => x.id === state.preset);
+  const kept = hooks.keep(), step = kept || hooks.anew && hooks.anew(), last = presets.find(x => x.id === state.preset); if (hooks.printer && hooks.printer()) state.bed = hooks.printer();
   state.params = {}; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
   for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
   // (an example without colors of its own keeps the ones that were picked here, but not those of the example before it)

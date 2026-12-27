@@ -236,3 +236,6 @@ body.ws #pill:not([hidden])~#hud #dims{visibility:hidden}
 /* a number without a unit: the box takes the room of the unit, so the two buttons stand evenly beside it */
 @supports selector(:has(*)){.bb-step .unit:empty{display:none}.bb-step input:has(+.unit:empty){grid-column:span 2;width:100%}}
 @container (max-width:345px){body.ws .bb-step{grid-template-columns:44px 46px 0 44px}body.ws .bb-step:has(.unit:not(:empty)){grid-template-columns:44px 40px 22px 44px;gap:2px}body.ws .bb-step input:has(+.unit:empty){grid-column:auto}body.ws .bb-step:has(.unit:empty){grid-template-columns:44px 62px 44px}}
+/* a design made for another printer: what would change, and the one tap for it (desk.js) */
+#dk-guest{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 18px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--accent) 9%,var(--panel));font-size:14.5px;line-height:1.4}#dk-guest:empty{display:none}
+#dk-guest>div{flex:1 1 180px;min-width:0}#dk-guest b,#dk-guest .note{display:block;margin:0}#dk-guest button{flex:none;min-height:44px}#dk-guest summary{min-height:44px;padding:10px 0}#dk-guest ul{margin:0 0 6px;padding-left:18px;max-height:30vh;overflow:auto}

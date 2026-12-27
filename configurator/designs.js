@@ -125,21 +125,22 @@ for (const id of ['sh-name', 'sh-who']) $(id).addEventListener('input', () => { 
 // ---- opening a shared design. Nothing in it is trusted: read() in design.js keeps only settings, choices and filaments that exist.
 const { TOLD } = LinkModel;
 const printer = b => Fit.BEDS[b].name.replace('Bambu Lab ', '');
+const fitsNot = () => `Not all of it fits your ${printer(Project.mine)}. It opens as it was made, and then you can make it fit. `;
 let waiting = null;
 // steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
 // plan: from a link in plain words. Assistants write those, so it is the answer somebody has been waiting for
 function arrive(d, again, steps, plan) {
-  const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, mine.chosen ? mine.bed : undefined);
+  const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, Project.mine || undefined);
   const code = ShareCode.same(d), last = JSON.parse(recall(LAST) || 'null');
   if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again || plan) say(plan ? 'This plan is open already.' : 'This design is already open.'); } return; }
-  const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
-  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code, plan };
-  if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
+  const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), over = !steps && Project.misfits(d).length;
+  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, code, plan, steps };
+  if (steps) { $('in-open').click(); window.InstructionsView.open(); return; }
   $('in-build').hidden = !!plan || !!(d.params || {}).only_bins; look(plan, st.name);
   $('in-title').textContent = plan ? 'Here is your plan' : st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.bins ? w.bins : w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
-  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + (G.hooks.several && G.hooks.several() ? 'Your own project is kept under My designs.' : { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()]) + (plan ? ' You can open this plan again from your chat at any time.' : '');
+  $('in-note').textContent = (over ? fitsNot() : '') + (G.hooks.several && G.hooks.several() ? 'Your own project is kept under My designs.' : { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()]) + (plan ? ' You can open this plan again from your chat at any time.' : '');
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting);
   if (!$('incoming').open) $('incoming').showModal();
 }
@@ -147,7 +148,7 @@ function arrive(d, again, steps, plan) {
 function arriveSet(s, plan) {
   look(plan, s.name); $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
   $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${window.Desk ? Desk.setWords(s) : Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
-  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own projects and designs stay as they are.';
+  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = `${Project.misfitsOf(s).length ? fitsNot() : ''}Your own projects and designs stay as they are.`;
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting); if (!$('incoming').open) $('incoming').showModal();
 }
 // what a link in plain settings asked for and did not get (plain.js)
@@ -162,7 +163,7 @@ function say(text) {
 }
 // the link has done its work once somebody has answered: a reload shows the design as it is then, not the question again. (A link to the steps does so as long as the steps are open.)
 // (whoever has seen a design here does not get the introduction then)
-function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
+function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash) || isCode(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
 $('incoming').addEventListener('close', forget);
 document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
 // the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
@@ -170,23 +171,47 @@ function own() { if (G.example()) return ''; const mine = codeOf({ ...G.state, n
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
   if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); (G.hooks.take || Arrange.take)(s); return; }
-  const { d, bed, code, plan } = waiting;
+  const { d, code, plan, steps } = waiting;
   Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
   const op = G.hooks.keep();
-  G.open(d, op, bed);
+  Project.receive(d, op, steps);
   note = op ? `Your own design is kept as ${op.after.name}.` : '';
   G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));
   $('incoming').close();
   window.UI.show('Drawers'); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
 });
+// a link that nothing here can read is never passed over in silence. It may be of a form that is newer than this page, which was open or kept by the browser from before:
+// then the page is loaded once afresh, past everything kept. It says so if that did not help
+const LOST = 'This link can\u2019t be opened. It may be cut off or changed. Ask for it again, or start a new design.', AFRESH = 'gfd-afresh';
+// does this look like the code of a link? Not a word (#steps, #my-drawers, #Section2), not a place on this page, and no settings in words (plain.js)
+function isCode(hash) {
+  const t = hash.slice(1).replace(/-steps$/, '').replace(/[).,;:!?\]>'"]+$/, ''); if (/^[a-z]-[0-9A-Za-z]/.test(t) && isCode('#' + t.slice(2))) return true;
+  return /^[0-9A-Za-z]{5,}$/.test(t) && !document.getElementById(t) && !/^[A-Za-z]?[a-z]+\d{0,3}$|^[A-Z]+\d{0,3}$|^\d{1,11}$/.test(t) && (/\d/.test(t) || (t.match(/[a-z][A-Z]/g) || []).length > 2);
+}
+// false: it was tried for this link, or it cannot be done here
+async function afresh() {
+  const at = location.href, link = location.hash; if (!/^https?:$/.test(location.protocol) || window.top !== window) return false;
+  try { if (sessionStorage.getItem(AFRESH) === link) return false; sessionStorage.setItem(AFRESH, link); if (sessionStorage.getItem(AFRESH) !== link) return false; } catch (_) { return false; }
+  const end = new AbortController(), t = setTimeout(() => end.abort(), 15000), get = u => fetch(u, { cache: 'reload', signal: end.signal }).then(r => { if (!r.ok) throw new Error(u); return r.text(); });
+  try {
+    const page = new DOMParser().parseFromString(await get(location.pathname + location.search), 'text/html'), here = u => u.origin === location.origin && /\.(js|css)$/.test(u.pathname);
+    const l = [...[...page.querySelectorAll('script[src], link[rel=stylesheet]')].map(x => x.getAttribute('src') || x.getAttribute('href')), ...performance.getEntriesByType('resource').map(x => x.name)].map(u => new URL(u, at)).filter(here);
+    await Promise.allSettled([...new Set(l.map(u => u.href))].map(get));
+  } catch (_) { try { sessionStorage.removeItem(AFRESH); } catch (_) { /* nothing kept */ } return false; } finally { clearTimeout(t); }      // (no connection: the page stays, and the next try may do it)
+  if (location.href !== at) return true;                                     // (another link came meanwhile)
+  location.reload(); return true;                                             // (what is on the screen is kept with every change)
+}
+const unread = async () => { if (!await afresh()) say(LOST); };
 async function fromAddress(e) {
   if (/^#photo$/i.test(location.hash)) { history.replaceState(history.state, '', location.pathname + location.search); UI.show('Photo'); return; }
   const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
   const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
-  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
-  if (!/^#d-/.test(hash)) return;
-  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash), !!p); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
+  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p); } catch (x) { await failed(x); } return; }
+  if (!/^#d-/.test(hash)) { if (isCode(hash)) await unread(); return; }
+  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash), !!p); } catch (x) { await failed(x); }
 }
+// (cut off or changed: the form is known, a fresh page would not help)
+const failed = x => x.message === 'rules' ? say(TOLD.rules) : x.message === 'newer' ? unread() : say(LOST);
 addEventListener('hashchange', fromAddress);
 async function paste() {
   const n = $('pastenote'); n.textContent = '';
