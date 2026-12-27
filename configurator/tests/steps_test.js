@@ -22,7 +22,9 @@ const tally = l => { const o = {}; for (const [k, q] of l) o[k] = (o[k] || 0) + 
 let designs = 0, count = 0, slowest = 0, extra = [], sooner = [], came = 0;
 all.forEach(({ v, kind }, no) => {
   const bed = ['p1s', 'a1mini', 'h2c', 'ender3', 'p2s', 'k2plus', 'x1c'].filter(b => Fit.know(b))[no % 6], opts = { paint: {}, bed }, at = `${kind || 'plain'} ${no}`, plan = Plater.partsPlan(v, opts), raw = Steps.cabinet(v, opts).map(s => ({ ...s, cab: 1 })), S = Steps.place(raw).steps;
-  if (v.only_bins) { check(!S.length, `${at}: bins without a cabinet have no steps`); return; } designs++;
+  if (v.only_bins) {      // bins for a drawer that somebody has: nothing but steps with bins, and every bin in one of them
+    const sum = l => tally(l.map(e => [[e.part, e.name, JSON.stringify(e.settings || 0), JSON.stringify(e.over || 0)].join('|'), e.qty])); check(S.every(s => s.kind === 'bins' && s.own && s.parts.length), `${at}: only steps with bins`); check(JSON.stringify(sum(S.flatMap(s => s.parts))) === JSON.stringify(sum(plan)), `${at}: every bin in one step`); return;
+  } designs++;
   // ---- the parts: each in exactly one step
   const L = Drawers.list(v), n = L.length, set = /^(labels|handles$)/, key = (e, k) => [e.part, e.name, JSON.stringify(e.settings || 0), JSON.stringify(e.over || 0), k].join('|');
   const want = plan.filter(e => !set.test(e.part)).flatMap(e => e.ks ? e.ks.map(k => [key(e, k), e.per ? e.per[k] : 1]) : [[key(e, -1), e.qty]]), tallied = l => tally(l.flatMap(s => s.parts.filter(e => !set.test(e.part)).map(e => [key(e, e.ks ? s.k : -1), e.qty])));

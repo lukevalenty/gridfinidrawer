@@ -77,3 +77,6 @@ body.ws.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1.2f
 
 .rm-files1{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.rm-files1 span{flex:1;min-width:200px}
 #room.tall #rm-list .rm-pic{width:64px;height:64px;flex:none;aspect-ratio:auto}
+/* the switch Design/Print needs room in the bar at the top: the other buttons there show only their pictures sooner (their names stay for screen readers) */
+@media(max-width:1429px){body.ws :is(#topphoto,#tophow,#designs) span{display:none}body.ws :is(#topphoto,#tophow,#designs){padding:0 11px}}
+@media(max-width:960px){body.ws #xall span{display:none}body.ws #xall{padding:0 11px}}
