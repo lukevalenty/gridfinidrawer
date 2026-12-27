@@ -63,7 +63,7 @@ const known = new Map();                           // plans of single steps, for
 // what is in the printers at the end of a plan
 const loaded = (input, res) => input.printers.map(p => { const q = res.printers.find(x => x.id === p.id), l = Array.from({ length: p.places }, (_, i) => { const x = q && q.places.find(y => y.no === i + 1 && !y.outside); return x && x.codes.length ? x.codes[x.codes.length - 1] : ((p.loaded || [])[i] || null); }); return l.some(Boolean) ? { ...p, loaded: l } : p; });
 // job: { steps: [{ key, parts: [parts as the planner needs them] }], base: an input for the planner without its parts, few: few plates count more than time (somebody changes one plate a day) }
-// result: { steps: [{ key, input, res, along: [parts of the next step that are printed here], gone: [its own that came with the step before], start, minutes }], minutes, plates, grams: { code: g } }
+// result: { steps: [{ key, input, res, along: [parts of the next step that are printed here], gone: [its own that came with the step before], start, minutes, end }], minutes, plates, grams: { code: g } }
 function search(job, P = root.Planner) {
   const n = job.steps.length, got = []; let cur = null, base = { ...job.base, cabinets: 1, sets: undefined, goal: job.few ? 'plates' : '' }, printers = base.printers, end = null;
   const input = (s, more) => ({ ...base, printers, parts: s.parts.map(p => ({ ...p })), awake: null, start: 0, ...more });
@@ -75,12 +75,14 @@ function search(job, P = root.Planner) {
   }
   function finish() {
     for (let i = 0; i + 1 < got.length; i++) along(P, got[i], got[i + 1]);
-    let t = 0; const grams = {};
+    // every printer goes on with the next step as soon as it is free: end is when all of a step is there
+    let t = 0; const grams = {}, free = {};
     for (const g of got) {
-      g.start = t; g.minutes = g.res.minutes; t += g.minutes + CHANGE; g.plates = plates(g.res); g.grams = {};
+      g.minutes = g.res.minutes; g.start = Math.min(...g.res.printers.map(p => free[p.id] || 0)); for (const p of g.res.printers) if (p.plates.length) { const e = (free[p.id] || 0) + p.minutes; t = Math.max(t, e); free[p.id] = e + CHANGE; }
+      g.end = t; g.plates = plates(g.res); g.grams = {};
       for (const p of g.res.printers) for (const c in p.grams) { g.grams[c] = (g.grams[c] || 0) + p.grams[c]; grams[c] = (grams[c] || 0) + p.grams[c]; }
     }
-    end = { steps: got, minutes: Math.max(0, t - CHANGE), plates: got.reduce((a, g) => a + g.plates, 0), grams };
+    end = { steps: got, minutes: t, plates: got.reduce((a, g) => a + g.plates, 0), grams };
   }
   return {
     step(ms) {
@@ -120,8 +122,8 @@ function firstUse(steps, res) {
 }
 // For somebody who prints now and then: days from today until each step is done. each: how many plates a day (0.3: about two a week). Printers work side by side
 function days(list, each) {
-  let t = 0; const slot = 1 / each;
-  return list.map(g => { t += Math.max(0, ...g.res.printers.map(p => p.plates.reduce((a, x) => a + Math.max(slot, Math.ceil(x.minutes / 1200)), 0))); return Math.max(0, Math.ceil(t - 1e-6) - 1); });
+  let t = 0; const slot = 1 / each, free = {};
+  return list.map(g => { for (const p of g.res.printers) if (p.plates.length) t = Math.max(t, free[p.id] = (free[p.id] || 0) + p.plates.reduce((a, x) => a + Math.max(slot, Math.ceil(x.minutes / 1200)), 0)); return Math.max(0, Math.ceil(t - 1e-6) - 1); });
 }
 // one 3MF with the plates of several steps for one printer: files as Planner.file makes them, one after the other. names: what stands before a plate's name
 function join(files, names) {

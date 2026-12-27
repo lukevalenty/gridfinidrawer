@@ -23,6 +23,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Labels with raised or engraved text.
 - A QR code on the back of the cabinet, if you like: scan it to open exactly that design again, for a spare part or a second cabinet.
 - Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
+- No need to print everything at once: "One drawer at a time" gives you the cabinet first, then each drawer ready to use, with its own print file and instructions, and remembers what is printed.
 - A print planner for one cabinet or all of them on several printers: one file per printer, a timeline, and what an extra spool would save.
 - Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
 - A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.

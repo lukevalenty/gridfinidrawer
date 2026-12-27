@@ -32,3 +32,4 @@
 @container pv (max-width:560px){.bysteps h2{font-size:24px}.bysteps .sp-next{padding:13px 14px}.sp-pace{grid-auto-flow:row;grid-template-columns:1fr 1fr}.sp-do>button{flex:1 1 100%}}
 /* the plan comes below the settings here: get there sooner. Every step has its own instructions */
 @media(max-width:860px){.stepwise #h-file,.stepwise #howtoopen{display:none}}
+.pv-goals.many:has(>:nth-child(4)){grid-template-columns:1fr 1fr}

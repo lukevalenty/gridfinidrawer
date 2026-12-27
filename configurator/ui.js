@@ -39,7 +39,7 @@ $('tabs').addEventListener('keydown', e => {
   e.preventDefault(); show(T[to]); $('t-' + T[to]).focus();
 });
 document.querySelector('aside').addEventListener('click', e => {
-  const b = e.target.closest('.next, .golink, .goback'); if (!b) return;
+  const b = e.target.closest('.next, .golink, .goback'); if (!b || !(b.dataset.tab || b.classList.contains('goback'))) return;      // (arrange.js has a Next of its own)
   const to = b.classList.contains('goback') ? from : b.dataset.tab;
   show(to); $('t-' + to).focus({ preventScroll: true });
   if (b.dataset.at) { const f = $(b.dataset.at); f.open = true; toView(f, 0); }            // (to something folded away there)
@@ -629,7 +629,7 @@ const ELSEWHERE = [      // [tab, what is there, the words people look for]
   ['Start', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c'],
   ['Colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme'],
   ['Extras', 'The lock, the carry handle, covers and feet.', 'lock padlock carry handle cover lid rounded feet foot join connect stack'],
-  ['Print', 'The print file, one drawer or single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
+  ['Print', 'One drawer at a time, everything at once, single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
   ['Print', 'How to put it together.', 'instruction manual assembly assemble build step pdf'],
 ];
 $('find').addEventListener('input', find); $('onlychanged').addEventListener('change', find);

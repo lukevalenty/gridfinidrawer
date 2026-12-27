@@ -237,7 +237,8 @@ function turn(to) {
   const w = make('div'), b = make('progress'), p = make('div'); w.id = 'planwait'; w.setAttribute('role', 'status'); w.append(make('p'), b, button('', 'Stop', e => { if (!J) return; if (J.making) { J.making.user = J.making.stop = true; Engine.stop(); return; } if (e.target.textContent === 'Start over') { J.mem.made = {}; J.mem.done = {}; } planJob(); })); w.hidden = true; b.max = 1; p.id = 'plan'; $('planroom').append(w, p);
 }
 // goal 'steps': first the cabinet, then one drawer at a time; else the plan for several printers, with the goal it had
-const several = goal => { const steps = goal === 'steps'; if (on && steps === bySteps()) return; const first = !kept(); if (steps || me.goal === 'steps') me.goal = steps ? 'steps' : ''; if (on) { closePlan(); input = null; } turn(true); if (first && !steps) set.open = true; };
+let fast = '';
+const several = goal => { const steps = goal === 'steps'; if (on && steps === bySteps()) return; const first = !kept(); if (steps && me.goal !== 'steps') { fast = me.goal; me.goal = 'steps'; } else if (!steps && me.goal === 'steps') me.goal = fast; if (on) { closePlan(); input = null; } turn(true); if (first && !steps) set.open = true; };
 // Somebody who prints here for the first time, on one printer, starts with the cabinet and one drawer: that is useful after a day or two, and shows whether all of it fits before the rest is printed.
 // Whoever has chosen a way to print keeps it.
 const firstTime = () => { if (!on && !kept() && shown() && G.state.chosen && !G.value('only_bins') && G.value('num_drawers') > 1 && G.pick.mode === 'all') { several('steps'); return true; } return false; };
