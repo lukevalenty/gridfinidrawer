@@ -233,8 +233,8 @@ function make(canvas, o = {}) {
   const steelish = () => tone('#d3d6dc', 'basic', { metalness: 0.4, roughness: 0.32 });
   function thing(kind, t, i, size) {                      // t: [shape, ...] as in bins_layout.js. Gives { g, at: its middle in the bin, lean, r: half its height when it lies on the table, half: half its size there }
     const g = new T3.Group(), add = (id, f, m) => put(g, shared1(id, f), m);
-    if (kind === 'tools') { const [, x, y0, y1, z, d] = t[0], R = d / 2, L = y1 - y0, tip = t[1][3] - y1, c = ['#e5352b', '#ff8a1f', '#ffc531', '#2aa84a', '#2f73e0', '#8b46c9'][i % 6];
-      add('grip', () => lathe([[0, -L / 2], [R * 0.7, -L / 2], [R, -L / 2 + 3], [R, 6], [R * 0.72, 13], [R * 0.72, 20], [R * 0.95, L / 2 - 4], [R * 0.5, L / 2], [0, L / 2]], 12), tone(c, 'silk')); add('shaft', () => { const q = lathe([[0, 0], [1.5, 0], [1.5, tip - 5], [0.7, tip], [0, tip]], 12); q.translate(0, L / 2, 0); return q; }, steelish()); return { g, at: [x, (y0 + y1) / 2, z], r: R, half: [R, (L + tip) / 2], mid: tip / 2 }; }
+    if (kind === 'tools') { const [, x, y0, z0, y1, z1, d] = t[0], R = d / 2, L = Math.abs(y1 - y0), tip = Math.abs(t[1][4] - y1), way = y1 > y0 ? 1 : -1, c = ['#e5352b', '#ff8a1f', '#ffc531', '#2aa84a', '#2f73e0', '#8b46c9'][i % 6];
+      add('grip', () => lathe([[0, -L / 2], [R * 0.7, -L / 2], [R, -L / 2 + 3], [R, 6], [R * 0.72, 13], [R * 0.72, 20], [R * 0.95, L / 2 - 4], [R * 0.5, L / 2], [0, L / 2]], 12), tone(c, 'silk')); add('shaft', () => { const q = lathe([[0, 0], [1.5, 0], [1.5, tip - 5], [0.7, tip], [0, tip]], 12); q.translate(0, L / 2, 0); return q; }, steelish()); for (const m of g.children) m.rotation.z = way < 0 ? Math.PI : 0; return { g, at: [x, (y0 + y1) / 2, (z0 + z1) / 2], lean: Math.atan((z1 - z0) / (y1 - y0)), r: R, half: [R, (L + tip) / 2], mid: way * tip / 2 }; }      // (every second one points to the front)
     if (kind === 'rolls') { const [, x0, x1, y, z, d] = t, w = x1 - x0, R = d / 2, c = ['#ff5c8a', '#35b8b0', '#ffc531', '#7a5cd6'][i % 4]; const ring = (a, b, w) => { const q = lathe([[a, -w / 2], [b, -w / 2], [b, w / 2], [a, w / 2], [a, -w / 2]], 44).toNonIndexed(); q.computeVertexNormals(); q.rotateZ(Math.PI / 2); return q; };
       add('tape', () => ring(R - 4.5, R, w), tone(c, 'silk')); add('core', () => ring(R - 6, R - 4.4, w + 0.3), tone('#d9b98c', 'matte')); return { g, at: [(x0 + x1) / 2, y, z], r: w / 2, half: [R, R], flat: Math.PI / 2 }; }
     if (kind === 'upright') { const [, b, z, h, lean, sits] = t, w = b[2] - b[0], th = b[3] - b[1], a = lean * Math.PI / 180;
@@ -275,7 +275,7 @@ function make(canvas, o = {}) {
     [[-236, -240], [322, -240], [-236, -424], [322, -424]].forEach(([x, y], n) => { const g = group(all, x, y, 0.4); seen.cards.push(g); g.rotation.z = [0.05, -0.08, -0.04, 0.09][n]; put(g, card, paper); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if (i % 5 === 0 || j % 5 === 0 || (i * 7 + j * 3 + n * 5 + i * j * n) % 3 === 0) put(g, one, ink).position.set(5 * i - 12.5, 5 * j - 12.5, 0.4); });
     for (const { b, k } of bins) thingsOf(b).forEach((t, i) => {
       const [x, y, a = 0] = LAID[b.kind][i], g = group(all), turn = (a - 90) * Math.PI / 180, w = t.half[0] + 5, h = t.half[1] + 5, f = put(all, frame(w, h, 1.7), line); g.add(t.g); f.castShadow = f.receiveShadow = false; f.rotation.z = a ? turn : 0; f.position.set(x - (t.mid || 0) * Math.sin(f.rotation.z), y + (t.mid || 0) * Math.cos(f.rotation.z), 0.7); g.rotation.order = 'ZYX';
-      seen.list.push({ g, f, x, y, turn: a ? turn : 0, r: t.r, i, k, flat: t.flat || 0, kind: b.kind, home: [b.at[0] + t.at[0], b.at[1] + t.at[1], b.at[2] + b.floor + t.at[2]] });
+      seen.list.push({ g, f, x, y, turn: a ? turn : 0, r: t.r, i, k, flat: t.flat || 0, lean: b.kind === 'tools' ? t.lean : 0, kind: b.kind, home: [b.at[0] + t.at[0], b.at[1] + t.at[1], b.at[2] + b.floor + t.at[2]] });
     });
     seen.list.sort((a, b) => b.y - a.y); // one kind of things after the other, so that none meets another on its way
     seen.list.forEach(q => { const [at, step, over] = { rounds: [0.37, 0.004, 46], rolls: [0.395, 0.008, 66], tools: [0.45, -0.005, 47], sizes: [0.585, -0.004, 66], grooves: [0.61, -0.007, 66] }[q.kind]; q.from = at + step * q.i; q.over = over; });
@@ -294,7 +294,7 @@ function make(canvas, o = {}) {
     for (const q of seen.list) {
       const found = smooth((y - q.y) / -14), f = clamp((t - q.from) / 0.085), go = smooth(clamp((f - 0.12) / 0.62)), home = [q.home[0], q.home[1] - out[q.k], q.home[2] - tableZ + c.d[q.k].all.position.z];
       q.g.position.set(mix(q.x, home[0], go), mix(q.y, home[1], go), mix(mix(q.r + 0.4, home[2] + q.over, smooth(f / 0.38)), home[2], smooth((f - 0.62) / 0.38)));      // up, over, and straight down into its bin
-      const lie = 1 - smooth(f / 0.4); q.g.rotation.z = q.turn * lie; q.g.rotation.y = q.flat * lie;
+      const lie = 1 - smooth(f / 0.4); q.g.rotation.z = q.turn * lie; q.g.rotation.y = q.flat * lie; q.g.rotation.x = q.lean * (1 - lie);
       const k = found * (1 - smooth(f * 6)); q.f.visible = k > 0.01; q.f.scale.setScalar(Math.max(0.01, k * (1 + 0.35 * (1 - found))));
     }
     for (const g of seen.cards) { const k = 1 - smooth((t - 0.60) / 0.07); g.visible = k > 0.01; g.scale.setScalar(Math.max(0.01, k)); }
