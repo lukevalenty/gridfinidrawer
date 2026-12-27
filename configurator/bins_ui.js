@@ -382,6 +382,7 @@ function update(quiet) {
   const least = E.hand && Bins.KINDS[E.kind] ? T.least([q[0], 0, 0, 1, 1, 0, q[6], q[7]], dr, style()) : null, out = [];
   const long = E.kind === 'tools' ? val('items').filter(q => q[1] > T.MOST * GU - 15) : [];
   if (long.length) out.push([`${long[0][0] || 'The longest'} is ${mm(long[0][1])} long, longer than the largest bin (${T.MOST} squares). Take it out of the list and keep it somewhere else.`]);
+  else if (E.kind === 'wrenches' && val('way') === 'flat' && see.wrong.some(w => w.what === 'wide') && flatOnes(q, dr)) { const all = val('sizes').length, n = flatOnes(q, dr); out.push([`${all} wrenches do not fit flat into one bin, ${n} do. Take ${all - n === 1 ? 'one' : all - n} out, or let them stand on edge: that takes half the width.`, 'Stand them on edge', () => { E.P.way = 'edge'; E.hand = false; update(); }]); }
   else if (see.wrong.some(w => w.what !== 'high')) out.push(['Not everything fits in this size.', least && 'Make it bigger', () => { E.hand = false; update(); }]);
   else if (least && !['plain', 'parts'].includes(E.kind) && least[0] * least[1] < b.w * b.d) out.push([`It can be smaller: ${squares(...least)}.`, 'Make it smaller', () => { E.hand = false; update(); }, true]);
   if (E.kind === 'tools' && !quiet && val('items').length > 2 && !see.wrong.length) { const o = Bins.shorter(E.P, [b.w, b.d]); if (o) out.push([`In another order they need only ${squares(o.w, o.d)}.`, 'Change the order', () => { const l = val('items'), s = E.typed && E.typed[1] === JSON.stringify(l) ? Bins.toolTexts(E.typed[0]) : []; if (s.length === l.length) E.typed = [o.items.map(q => s[l.indexOf(q)]).join(', '), JSON.stringify(o.items)]; E.P.items = o.items; E.hand = false; questions(); }, true]); }
@@ -443,6 +444,11 @@ function standing(ways, lie, dr) {
   const P = { ...E.P, ...ways.stand }, q = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(P), 0]), need = T.look(q, null, style()).top, high = need > (dr.fixed ? dr.room + 0.4 : dr.room) + 0.05, u = high ? higher(E.k, q) : 0;
   return [high ? `Standing, they need ${mm(need)}. This drawer has room for ${mm(dr.fixed ? dr.room + 0.4 : dr.room)}, so they lie flat.` : `They lie flat. Standing, they need ${mm(need)} of height and fewer squares.`, !high ? 'Stand them up' : u ? 'Stand them up in a higher drawer' : '', () => {
     Object.assign(E.P, ways.stand); E.hand = false; E.u = 0; if (u) { const l = G.drawers().slice(); l[E.k] = Drawers.resize(l[E.k], heightOf(u)); G.setMany(G.settingsFor(l)); } update(); }, true];
+}
+// wrenches that lie flat: how many of them the largest bin has room for; 0: all of them
+function flatOnes(q, dr) {
+  const fits = l => T.least([q[0], 0, 0, 1, 1, 0, [...q[6].filter(x => x[0] !== 'sizes'), ['sizes', l]], q[7]], dr, style()), all = val('sizes'); if (fits(all)) return 0;
+  for (let l = all; l.length > 1;) { const one = l.map((_, i) => l.filter((_, j) => j !== i)), ok = one.find(fits); if (ok) return ok.length; l = one[0]; } return 0;
 }
 // lanes: what helps when it does not fit: a higher drawer, fewer on each other, or two bins
 function lanesHelp(see, dr, q) {

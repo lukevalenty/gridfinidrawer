@@ -7,7 +7,7 @@ const MAKE = {
   scissors: () => [['items', Array.from({ length: num(1, 3) }, () => [pick(words), num(1, 2), num(90, 300), num(40, 110), num(6, 22), 0])]],
   lanes: () => [['items', Array.from({ length: num(1, 5) }, () => [pick(words), num(1, 12), num(90, 300), num(12, 95), num(4, 25), num(2, 6)])], ['dip', num(0, 1)], ['lift', num(0, 1)], ['people', pick([0, 0, 4, 12])], ['longest', pick([0, 0, 200, 300])], ['handle', pick([0, 0, 6, 13])], ['drawer', pick([0, 0, 5, 7])]],
   tools: () => { const l = num(100, 310); return [['count', num(1, 8)], ['handle', num(8, 40)], ['length', l], ['shortest', Math.max(80, l - num(0, 90))], ['way', pick(['round', 'edge'])], ['high', num(30, 70)]]; },
-  wrenches: () => [['sizes', some([24, 22, 19, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6], 2)], ['way', pick(['edge', 'flat'])]],
+  wrenches: () => [['sizes', some([24, 22, 19, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6], 2)], ['way', pick(['edge', 'edge', 'flat'])], ['make', pick(['usual', 'ratchet', 'long', 'longratchet', 'short'])]],
   knives: () => { const l = num(180, 315); return [['count', num(1, 7)], ['length', l], ['shortest', Math.max(180, l - num(0, 100))], ['handle', num(12, 26)], ['blade', num(25, 65)], ['lean', pick([0, 0, 25, 38])], ['hand', num(0, 1)]]; },
   hexkeys: () => [['sizes', some([10, 8, 7, 6, 5, 4, 3, 2.5, 2, 1.5], 3)], ['arm', num(0, 2)], ['up', num(0, 2)], ['sleeve', num(0, 2)], ['close', num(0, 1)]],
   grooves: () => rnd() < 0.5 ? [['sizes', some([13, 12, 10, 9, 8, 7, 6.5, 6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1], 3)]] : [['count', num(2, 14)], ['d', num(6, 22, 0.5)], ['length', num(60, 200)]],
