@@ -485,14 +485,14 @@ function settings(L) {
   const pads = look.some(k => L[k].low && L[k].slides === 'simple'), higher = look.some(k => L[k].type === 'bins' && L[k].slides === 'simple');
   $('stopbox').hidden = !pads && !higher; $('stop').checked = !!V('simple_stop');
   $('stopnote').textContent = `Squeeze the ribbed pads on its two sides, just in front of the cabinet, and pull: then it comes out. ${V('grid_width') > 2 ? 'Use both hands.' : 'One hand can do it.'}${pads ? ' Low drawers need cabinet walls made for it, so print the walls and the drawers with the same choice.' : ''}`;
-  $('thinstopbox').querySelector('.t').firstChild.data = $('stopbox').hidden ? 'Stop before it falls out' : 'Thin drawers: stop before it falls out';
+  $('thinstopbox').querySelector('.t').firstChild.data = $('stopbox').hidden ? 'Stop before it falls out (recommended)' : 'Thin drawers: stop before it falls out (recommended)';
   // what is not test-printed yet, for the drawers that can have it (one setting for all of them)
   const thins = ks.filter(k => L[k].type === 'thin'), tick = (id, show, name, no, text) => { $(id + 'box').hidden = !show; $(id).disabled = !!no; $(id).checked = !no && !!V(name); $(id + 'note').textContent = no || text; };
   tick('keys', thins.some(k => L[k].lane === 'pencils'), 'one_layer_keys', V('one_layer_groove') !== 'round' ? 'Only in round grooves. You have ridges, under All settings.' : '',
     `A small flap under the front end of every pencil. Open the drawer and push one up from below: that pencil rises.${thins.some(k => L[k].lane !== 'pencils') ? ' Only pencil drawers get them.' : ''}`);
   const thinSimple = L.filter(d => d.type === 'thin' && d.slides === 'simple' && !d.low), stopped = thinSimple[0] && ['pencils', 'pens', 'thin_markers', 'markers'].filter(v => thinSimple.some(d => d.lane === v)).map(v => [false, true].map(stop => Drawers.lanes({ ...thinSimple.find(d => d.lane === v), stop }, V('grid_width'))));
   tick('thinstop', thins.some(k => L[k].slides === 'simple' && !L[k].low), 'one_layer_stop', '',
-    `To take a drawer out, squeeze the pads on its two sides, just in front of the cabinet, and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `Still ${x[0]} lanes` : `${x[1]} lanes instead of ${x[0]}`).join(', ')}.` : ''} It needs cabinet walls made for it, so print the walls and the drawers with the same choice.`);
+    `To take a drawer out, squeeze the pads on its two sides, just in front of the cabinet, and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `${x[1]} lanes, as many as without it` : `${x[1]} lanes, ${x[0]} without it`).join('; ')}.` : ''} It needs cabinet walls made for it, so print the walls and the drawers with the same choice.`);
   const fives = look.filter(k => L[k].type === 'bins' && !L[k].made);
   tick('firm', fives.length, 'firm_corners', '', 'For drawers with sliders: tighter upper corners, and ribs that stop a side from going on the wrong way. Sides, back, front and sliders made this way do not mix with ones made without it.');
   // how a simple drawer is made. Shown as soon as the model has the setting

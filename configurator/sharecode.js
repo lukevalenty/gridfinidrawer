@@ -384,6 +384,8 @@ DEFAULTS.push({ ...DEFAULTS[11], settings: { ...DEFAULTS[11].settings, simple_re
 DEFAULTS.push({ ...DEFAULTS[12], settings: { ...DEFAULTS[12].settings, own_drawer_inside_width: 0, own_drawer_inside_depth: 0, own_drawer_inside_height: 0, own_drawer_spare: 'right front' } });
 // ... and engraved words on bins: easier to read in one color
 DEFAULTS.push({ ...DEFAULTS[13], settings: { ...DEFAULTS[13].settings, bin_label_style: 'engraved' } });
+// ... and thin drawers without sliders stop before they fall out (design.js has a rule for the ones from before: OLD_STOP)
+DEFAULTS.push({ ...DEFAULTS[14], settings: { ...DEFAULTS[14].settings, one_layer_stop: true } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
