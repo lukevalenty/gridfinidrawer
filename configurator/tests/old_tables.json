@@ -1393,6 +1393,14 @@
     "right back",
     "left back"
    ]
+  ],
+  [
+   "floor_base",
+   [
+    "none",
+    "low",
+    "high"
+   ]
   ]
  ],
  "PLACES": [
@@ -1517,7 +1525,8 @@
   "body.bins",
   "text.bins",
   "piece.bins.body",
-  "piece.bins.text"
+  "piece.bins.text",
+  "piece.floor_base.body"
  ],
  "FILAMENTS": [
   [
