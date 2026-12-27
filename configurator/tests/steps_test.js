@@ -40,7 +40,7 @@ all.forEach(({ v, kind }, no) => {
   // ---- the usual order: the bins of one drawer, that drawer, the cabinet, then the others from the top down, each after its bins
   const binned = k => raw.some(s => s.kind === 'bins' && s.k === k), order = L.map((_, i) => n - 1 - i), f1 = order.find(binned) === undefined ? order[0] : order.find(binned);
   check(S.filter(s => s.kind === 'drawer').map(s => s.k).join() === [f1, ...order.filter(k => k !== f1)].join(), `${at}: the drawers do not come in the usual order`);
-  check(S.findIndex(s => s.kind === 'frame') === S.findIndex(s => s.kind === 'drawer') + 1, `${at}: the cabinet does not come after the first drawer`);
+  check(S.findIndex(s => s.kind === 'frame') === S.findIndex(s => s.kind === 'drawer') + (S.some(s => s.kind === 'base') ? 2 : 1), `${at}: the cabinet does not come after the first drawer`);
   S.forEach((s, i) => { if (s.kind === 'bins') check(S[i + 1].k === s.k && s.parts.every(e => /^bin/.test(e.part)) && s.parts.length > 0, `${at}: bins that do not come right before their drawer`); else check(!s.parts.some(e => /^bin_/.test(e.part) || e.part === 'bin'), `${at}: loose bins in another step`); });
   for (const d of L.keys()) check(plan.some(e => /^bin(_|$)/.test(e.part) && (e.ks || []).includes(d)) === binned(d), `${at}: bins of drawer ${d}`);
   // every step can be used with what is there by then, in this order and in any other that the page allows
@@ -48,8 +48,10 @@ all.forEach(({ v, kind }, no) => {
     const before = l.slice(0, i + 1).filter(x => x.cab === s.cab), has = re => s.parts.some(e => re.test(e.part)), stands = before.some(x => x.kind === 'frame'), d = L[s.k];
     if (s.kind === 'frame') {
       for (const p of ['cabinet_bottom', 'cabinet_top', 'cabinet_back', 'cabinet_side_left', 'cabinet_side_right']) check(has(new RegExp(`^${p}$`)), `${what}: the cabinet has no ${p}`);
-      for (const p of ['tpu_feet', 'lock_portal', 'lock_bar', 'floor_base', 'base_foot', 'base_foot_tpu', 'base_shim']) check(plan.some(e => e.part === p) === s.parts.some(e => e.part === p), `${what}: ${p} must come with the cabinet`);
+      for (const p of ['tpu_feet', 'lock_portal', 'lock_bar']) check(plan.some(e => e.part === p) === s.parts.some(e => e.part === p), `${what}: ${p} must come with the cabinet`);
     }
+    // the base is a step of its own, with its feet and shims
+    if (s.kind === 'base') for (const p of ['floor_base', 'base_foot', 'base_foot_tpu', 'base_shim']) check(plan.some(e => e.part === p) === s.parts.some(e => e.part === p), `${what}: ${p} must come with the floor base`);
     if (s.kind === 'drawer') check(has(/^drawer_(floor|body)/) || has(/^bin/), `${what}: drawer ${s.k} has no body`);
     if (/carry|keys/.test(s.kind)) check(stands, `${what}: ${s.kind} before its cabinet`);
     // as soon as the cabinet and a drawer are both there, the sliders are there too, and not before
@@ -57,6 +59,7 @@ all.forEach(({ v, kind }, no) => {
     check(slides === due, `${what}: ${slides} sliders after step ${i + 1}, not ${due}`);
     check((s.put || []).every(k => stands && before.some(x => x.kind === 'drawer' && x.k === k)), `${what}: a drawer goes in that is not there`);
   });
+  check(S.filter(s => s.kind === 'base').length === +plan.some(e => e.part === 'floor_base') && (!plan.some(e => e.part === 'floor_base') || S.findIndex(s => s.kind === 'base') < S.findIndex(s => s.kind === 'frame')), `${at}: the floor base does not come before its cabinet`);
   for (const s of raw) if (s.kind === 'drawer' && L[s.k].slides !== 'simple') check(['left', 'right'].every(x => s.slide.some(e => e.part.startsWith('slider_' + x))), `${at}: drawer ${s.k} has no sliders`);
   usable(S, at);
   // (only the first drawer may come before its lid)

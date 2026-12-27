@@ -101,7 +101,7 @@ function design(G) {
   return { light, value, n, us, list, from, ready, last, demo, button, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), };
 }
 
-// what: { show: ['frame' | 'base' | 'carry' | 'sliders' | 'make' | 'stand' | 'tray' | 'put' | 'bins' | 'use' | 'keys'], make: the drawer that is put together, put: [drawers that go into the cabinet, with their sliders],
+// what: { show: ['frame' | 'ring' (the floor base and its feet) | 'base' (the cabinet goes on it) | 'carry' | 'sliders' | 'make' | 'stand' | 'tray' | 'put' | 'bins' | 'use' | 'keys'], make: the drawer that is put together, put: [drawers that go into the cabinet, with their sliders],
 //   had: [drawers that are in already], bins: the drawer that gets its bins ('tray': it stands on the table, 'bins': it is in the cabinet), full: [drawers with bins in them], carried: the carry handle is on, parts: the list of parts for this (entries of partsPlan) }
 function only(d, what) {
   const w = { had: [], put: [], full: [], ...what }, one = k => k === undefined ? [] : [k], make = one(w.make), pool = [...new Set([...make, ...w.put, ...one(w.bins)])], all = [...new Set([...w.had, ...pool])], o = { ...d, only: w, plan: w.parts || d.plan };
@@ -378,13 +378,13 @@ function steps(d, kit) {
   }
 
   // ---- its base, for the floor
-  sect = 'base';
+  sect = 'ring';
   const ring = Q.one('floor_base', 'floor_base');
   if (ring) {
     const F = Q.base, lift = far(W, 0.16, 26, 40), m = Q.mid([F[0]]), low = Q.box([ring])[0][2], near = { at: [m[0], m[1], low - lift / 2], span: lift + 44, cam: [32, 30], arrow: { from: [m[0], m[1], low - lift + 9], to: [m[0], m[1], low - 1] } }, foot = d.plan.findIndex(e => /^base_foot/.test(e.part)), shim = Q.one('base_shim', 'floor_base');
     add({ id: 'base_feet', title: 'Turn the floor base over and push its feet in until they click', turned: 'over', still: [ring], move: [{ ...go(F, [0, 0, -lift]), each: true }], marks: ['over'], parts: [need('floor_base', ring), { i: foot, n: F.length, show: F[0] }], cam: [32, 38], zoom: [near] });
-    add({ id: 'base', title: 'Put the base in its place, word “front” to the front, and set the cabinet on it' + (w ? '' : '. With full drawers it is heavy: take them out first'), done: [ring, ...F], move: [go(w ? [...cab(false), ...held, ...inPlace] : all(false), [0, 0, far(H, 0.4, 50, 90)])], cam: [32, 20] });
-    add({ id: 'base_shims', title: 'Only if it rocks: pull that foot out, put a shim over it, and push it back in', turned: 'over', done: [ring, ...F.slice(1)], move: [{ ...go([shim], [0, 0, -lift * 0.6]) }, { ...go([F[0]], [0, 0, -lift * 1.5]), turn: 1 }], marks: ['over'], parts: [need('base_shim', shim)], cam: [32, 38], zoom: [near] });
+    sect = 'base'; add({ id: 'base', title: 'Put the base in its place, word “front” to the front, and set the cabinet on it' + (w ? '' : '. With full drawers it is heavy: take them out first'), done: [ring, ...F], move: [go(w ? [...cab(false), ...held, ...inPlace] : all(false), [0, 0, far(H, 0.4, 50, 90)])], cam: [32, 20] });
+    sect = 'ring'; add({ id: 'base_shims', title: 'Only if it rocks: pull that foot out, put a shim over it, and push it back in', turned: 'over', done: [ring, ...F.slice(1)], move: [{ ...go([shim], [0, 0, -lift * 0.6]) }, { ...go([F[0]], [0, 0, -lift * 1.5]), turn: 1 }], marks: ['over'], parts: [need('base_shim', shim)], cam: [32, 38], zoom: [near] });
   }
 
   // (a cabinet by itself is light: it goes onto its base before a drawer goes in)

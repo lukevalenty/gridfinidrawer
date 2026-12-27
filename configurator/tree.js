@@ -10,12 +10,12 @@ const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n)
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
-  project: '<path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9"/>', cab: '<path d="M5 3h14v18H5zM5 9h14M5 15h14M10.500 6h3M10.500 12h3M10.500 18h3"/>', drawer: '<path d="M3 7h18v10H3zM9.500 12h5"/>', own: '<path d="M3 6h18v12H3zM3 9h18"/>', bin: '<path d="M4 7l2 12h12l2-12zM4 7h16"/>',
+  project: '<path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9"/>', cab: '<path d="M5 3h14v18H5zM5 9h14M5 15h14M10.500 6h3M10.500 12h3M10.500 18h3"/>', drawer: '<path d="M3 7h18v10H3zM9.500 12h5"/>', own: '<path d="M3 6h18v12H3zM3 9h18"/>', base: '<path d="M5 4v9h14V4M3 13h18v4H3zM6 17v3M18 17v3"/>', bin: '<path d="M4 7l2 12h12l2-12zM4 7h16"/>',
   lanes: '<path d="M3 7h18v10H3zM7 10v4M11 10v4M15 10v4M19 10v4"/>', dividers: '<path d="M3 7h18v10H3zM9 7v10M15 7v10M9 12h6"/>', plus: '<path d="M12 5v14M5 12h14"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.6"/>', grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>', fold: '<path d="M9 6l6 6-6 6"/>',
 };
 const box = $('tree'), on = { select() {}, act() {}, hover() {}, drop() {} }, rows = new Map();
 let L = [], now = { type: 'project' }, open = (() => { try { return JSON.parse(localStorage.getItem(SHUT)) || {}; } catch (_) { return {}; } })(), editing = null;
-const keyOf = s => !s || s.type === 'project' ? 'p' : s.type === 'cab' ? `c:${s.id}` : s.type === 'drawer' ? `d:${s.id}:${s.k}` : `b:${s.id}:${s.k}:${s.i}`;
+const keyOf = s => !s || s.type === 'project' ? 'p' : s.type === 'cab' ? `c:${s.id}` : s.type === 'base' ? `f:${s.id}` : s.type === 'drawer' ? `d:${s.id}:${s.k}` : `b:${s.id}:${s.k}:${s.i}`;
 const isOpen = (key, usual) => open[key] ?? usual, setOpen = (key, v) => { open[key] = v; G.store(SHUT, JSON.stringify(Object.fromEntries(Object.entries(open).slice(-300)))); };
 
 // ---------------------------------------------------------------- what the lines say
@@ -30,6 +30,7 @@ function lines() {
     if (now.id === id) add(`d:${id}`, 3, 'Add a drawer', 'drawer', { type: 'cab', id });
     const S = Shared.drawers(D, st.paint, st.bed, { drawer_slides: f.get('drawer_slides'), handle_style: f.get('handle_style'), label_holder: f.get('label_holder') });
     for (let k = D.length - 1; k >= 0; k--) { const d = D[k], dk = `d:${id}:${k}`, takes = d.type === 'bins' || !!d.low, has = d.things.length > 0, here = now.id === id && now.k === k && (now.type === 'drawer' && !now.ks || now.type === 'bin'), oo = isOpen(dk, few) || here && !(open[dk] === false); out.push({ key: dk, s: { type: 'drawer', id, k }, level: 3, icon: d.bottom === 'dividers' ? 'dividers' : d.lane ? 'lanes' : 'drawer', name: nameOfDrawer(d, k), blank: !d.text, meta: inside(d, f.get), chip: color(Paint.front(k), 'body'), kids: has, open: has && oo, drag: 'drawer', odd: Shared.only(S, k) }); if (has && oo) bins(id, k, d.things, 4); if (takes && here && (oo || !has)) add(`b:${id}:${k}`, 4, 'Add a bin', 'bin', { type: 'drawer', id, k }); }
+    if (Tree.under && Tree.under(id)) out.push({ key: `f:${id}`, s: { type: 'base', id }, level: 3, icon: 'base', name: 'Floor base', meta: '', chip: color('floor_base', 'body') });      // (what it stands on: only in the print view)
   };
   P.cols.forEach(c => c.slice().reverse().forEach(cab)); P.own.forEach(cab); add('c', 2, 'Add a cabinet', 'cab', { type: 'project' }); return out;
 }
@@ -45,7 +46,7 @@ function row(l) {
   return r;
 }
 function fill(r, l) {
-  r.l = l; { const kind = { project: 'project', cab: 'cabinet', drawer: 'drawer', bin: 'bin' }[l.s.type]; r.setAttribute('aria-label', [l.name, l.add || l.name.toLowerCase().includes(kind) || l.icon === 'own' ? '' : kind, l.meta, l.odd && l.odd.length ? Shared.say(l.odd) : ''].filter(Boolean).join(', ')); } r.setAttribute('aria-level', l.level); r.style.setProperty('--in', l.level - 1); const [i, c, n, m] = ['ticon', 'tchip', 'tname', 'tmeta'].map(k => r.querySelector('.' + k)), on = picked(l);
+  r.l = l; { const kind = { project: 'project', cab: 'cabinet', drawer: 'drawer', bin: 'bin', base: 'floor base' }[l.s.type]; if (l.s.type === 'base') r.querySelector('.tmore').style.setProperty('display', 'none', 'important'); r.setAttribute('aria-label', [l.name, l.add || l.name.toLowerCase().includes(kind) || l.icon === 'own' ? '' : kind, l.meta, l.odd && l.odd.length ? Shared.say(l.odd) : ''].filter(Boolean).join(', ')); } r.setAttribute('aria-level', l.level); r.style.setProperty('--in', l.level - 1); const [i, c, n, m] = ['ticon', 'tchip', 'tname', 'tmeta'].map(k => r.querySelector('.' + k)), on = picked(l);
   if (i.dataset.i !== l.icon) { i.dataset.i = l.icon; i.innerHTML = svg(ICONS[l.icon]); } c.hidden = !l.chip; if (l.chip) c.style.background = l.chip; if (editing !== r) { if (n.textContent !== l.name) n.textContent = l.name; } n.classList.toggle('blank', !!l.blank); { const [a, ...b] = l.meta.split(/ (?=[a-z])/); m.replaceChildren(a, ...(b.length ? [make('span', '', ' ' + b.join(' '))] : [])); }
   { const k = !l.add && Tree.mark ? Tree.mark(l.s) : ''; if ((r.dataset.mark || '') !== k) { if (k) r.dataset.mark = k; else delete r.dataset.mark; } if (k) { m.replaceChildren(make('span', 'tmark', { done: 'Printed', part: 'Partly printed', now: 'Printing', next: 'Next' }[k])); r.setAttribute('aria-label', `${r.getAttribute('aria-label')}, ${m.textContent}`); } }      // (the print view, printroom.js)
   if (l.add) return; { const o = r.querySelector('.odd'); o.hidden = !(l.odd && l.odd.length); o.title = o.hidden ? '' : Shared.say(l.odd); } const f = r.querySelector('.tfold'); f.style.visibility = l.kids ? '' : 'hidden'; if (l.kids) r.setAttribute('aria-expanded', String(l.open)); else r.removeAttribute('aria-expanded');
@@ -69,7 +70,7 @@ box.addEventListener('click', e => {
   on.select(l.s, { more: e.metaKey || e.ctrlKey, to: e.shiftKey });
 });
 box.addEventListener('dblclick', e => { const r = rowAt(e); if (r && !r.l.add && !e.target.closest('.tfold,.tmore')) rename(r.l.s); });
-box.addEventListener('contextmenu', e => { const r = rowAt(e); if (!r || r.l.add) return; e.preventDefault(); if (holding || document.body.classList.contains('dragging')) return; on.select(r.l.s, { quiet: true }); const m = r.querySelector('.tmore'); on.act('menu', r.l.s, m && m.offsetParent ? m : r); });
+box.addEventListener('contextmenu', e => { const r = rowAt(e); if (!r || r.l.add) return; e.preventDefault(); if (r.l.s.type === 'base') return; if (holding || document.body.classList.contains('dragging')) return; on.select(r.l.s, { quiet: true }); const m = r.querySelector('.tmore'); on.act('menu', r.l.s, m && m.offsetParent ? m : r); });
 box.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const r = rowAt(e); on.hover(r && !r.l.add && !picked(r.l) && r.l.s.type !== 'project' ? r.l.s : null); }); box.addEventListener('pointerleave', () => on.hover(null));
 box.addEventListener('keydown', e => {
   const r = rowAt(e); if (!r || editing) return; const l = r.l, V1 = [...box.children], i = V1.indexOf(r), go = q => { if (!q) return; q.focus({ preventScroll: true }); near(q); if (!q.l.add) on.select(q.l.s, { to: e.shiftKey, keys: true }); }, cmd = e.metaKey || e.ctrlKey;
@@ -79,7 +80,7 @@ box.addEventListener('keydown', e => {
   if (f) { e.preventDefault(); e.stopPropagation(); f(); }
 });
 function rename(s) {
-  const r = rows.get(keyOf(s)); if (!r) return; if (s.type === 'bin') { on.act('words', s); return; } const n = r.querySelector('.tname'), l = r.l, i = make('input'); i.type = 'text'; i.maxLength = 60; i.value = l.blank ? '' : l.name; i.placeholder = l.name; i.setAttribute('aria-label', `Name of ${l.name}`); i.autocomplete = 'off'; i.enterKeyHint = 'done';
+  const r = rows.get(keyOf(s)); if (!r || s.type === 'base') return; if (s.type === 'bin') { on.act('words', s); return; } const n = r.querySelector('.tname'), l = r.l, i = make('input'); i.type = 'text'; i.maxLength = 60; i.value = l.blank ? '' : l.name; i.placeholder = l.name; i.setAttribute('aria-label', `Name of ${l.name}`); i.autocomplete = 'off'; i.enterKeyHint = 'done';
   editing = r; n.replaceChildren(i); r.classList.add('editing'); i.focus(); i.select(); let done = false;
   const end = ok => { if (done) return; done = true; editing = null; const v = i.value; n.textContent = l.name; r.classList.remove('editing'); if (ok) on.act('name', s, v); draw(now, { still: true }); const q = rows.get(keyOf(now)); if (q && document.activeElement === document.body) q.focus({ preventScroll: true }); };
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); end(e.key === 'Enter'); const q = rows.get(keyOf(now)); if (q) q.focus({ preventScroll: true }); } }); i.addEventListener('blur', () => end(true)); i.addEventListener('dblclick', e => e.stopPropagation());

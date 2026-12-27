@@ -104,7 +104,7 @@ const L = {
   bottom_edge_closed: ['feet', 'Closed front edge', 'For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can\'t stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”.', 'stack notch lowest'],
   front_side_gap: ['drawers', 'Narrower fronts', 'For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same.', 'gap neighbor beside join', { r: [0, 1, 0.1] }],
 
-  floor_base: ['feet', 'Where it stands', 'On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one.', 'floor base kickboard toe kick plinth ground', { o: { none: 'Table or shelf', low: 'Floor, low base (40 mm)', high: 'Floor, high base (60 mm)' } }],
+  floor_base: ['feet', 'Where it stands', 'On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one.', 'floor base riser kickboard toe kick plinth ground', { o: { none: 'Table or shelf', low: 'Floor, low base (40 mm)', high: 'Floor, high base (60 mm)' } }],
 
   sbs_enable: ['join', 'Pockets for joining keys', 'At the left and right edges, to join cabinets side by side.', 'butterfly'],
   sbs_top_keys: ['join', 'Keys at the top', 'For neighbors of the same height.'],
