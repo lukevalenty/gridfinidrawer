@@ -35,5 +35,7 @@ node tests/together_test.js
 node tests/set_test.js
 # which parts share a plate: by their filament changes
 node tests/share_test.js
+# one drawer at a time: every part in one step, and each step can be used
+node tests/steps_test.js 25
 # other makers' printers and filaments, and a print file for every slicer
 node tests/printers_test.js
