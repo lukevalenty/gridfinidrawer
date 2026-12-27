@@ -59,7 +59,7 @@ function build() {
   }
   secs.length = 0; mine.addcab = mine.addcab || make('div', 'it-group');
   if (!wideNow) { for (const s of SECTIONS) { const el = $(`sec-${s[0]}-${s[1]}`), own = s[0] === 'project' && s[1] !== 'printer'; el.hidden = true; if (own) { el.querySelector('.secin').append(...s[3]()); secs.push({ who: s[0], key: s[1], el, say: s[5], when: s[6] }); } } return; }
-  for (const e of ['h-bottom', 'bkinds', 'lanekinds', 'bottomnote', 'keysbox', 'thinner', 'comps', 'xpdrawers']) lend($(e), inside); for (const e of ['h-slides', 'slidecards', 'slidenote', 'buildbox', 'stopbox', 'releasebox', 'thinstopbox', 'firmbox', 'strain1']) lend($(e), slides); for (const e of ['h-pull', 'handlecards', 'handlewhy', 'thinpullbox']) lend($(e), pull);
+  for (const e of ['h-bottom', 'bkinds', 'lanekinds', 'bottomnote', 'keysbox', 'thinner', 'comps', 'xpdrawers']) lend($(e), inside); for (const e of ['h-slides', 'slidecards', 'slidenote', 'buildbox', 'stopbox', 'thinstopbox', 'firmbox', 'strain1']) lend($(e), slides); for (const e of ['h-pull', 'handlecards', 'handlewhy', 'thinpullbox']) lend($(e), pull);
   for (const e of ['binsay', 'binplan', 'binsel', 'binwrong']) lend($(e), plan); lend($('binadd').parentNode, plan); for (const e of ['binfixbox', 'binclear']) lend($(e), plan);
   for (const s of SECTIONS) { const el = $(`sec-${s[0]}-${s[1]}`), into = el.querySelector('.secin'); for (const e of s[3]()) if (moved.some(m => m[0] === e) || !e.isConnected || !into.contains(e)) { if (e.isConnected && !pane.contains(e)) lend(e, into); else into.append(e); } secs.push({ who: s[0], key: s[1], el, say: s[5], when: s[6] }); }
   mine.addcab.replaceChildren(); for (const id of ['adddrawer', 'addthin', 'samesize']) lend($(id), mine.addcab);

@@ -3,7 +3,7 @@
 
   python3 tests/stack_test.py [MODEL.scad] [part of a name]      needs OpenSCAD (OPENSCAD=...), numpy and manifold3d. About 10 minutes; JOBS=2: two at a time
 
-Kinds: ordinary (4 and 6 units; with sliders, five parts without, body and front, one piece), 24.2 mm, thin with and without sliders for pencils, thin markers, markers.
+Kinds: ordinary (4 and 6 units; with sliders; without them as body and front, and one piece), 24.2 mm, thin with and without sliders for pencils, thin markers, markers.
 Covered simple ones in one piece too, over and under every kind.
 Cabinets: tall ones in which every kind stands right over every other one, and small ones with each kind lowest and highest; without and with the drawer lock.
 """
@@ -27,13 +27,13 @@ def chain(kinds):          # a list in which every ordered pair of kinds, equal 
     return out[::-1]
 def cabinets():
     for lock in ('none', 'blade'):
-        for made in ('body_front', 'parts', 'one_piece'):      # (one_piece: those that may be one, lib/one_piece.scad op_one; the others get a front)
-            K = [k for k in KINDS if made != 'parts' or k in ('ord6', 'simple6', 'simple4', 'thinS', 'thin', 'slim')]; C = chain(K); step = 13      # (one drawer over: the pair across the cut)
+        for made in ('body_front', 'one_piece'):      # (one_piece: those that may be one, lib/one_piece.scad op_one; the others get a front)
+            K = [*KINDS]; C = chain(K); step = 13      # (one drawer over: the pair across the cut)
             # (the lowest drawer is never in one piece: there one more goes under them)
             for i in range(0, len(C) - 1, step): yield f'{lock}-{made}-pairs{i}', (['ord6'] if made == 'one_piece' else []) + C[i:i + step + 1], lock, made, True
         for a, b in itertools.product(('ord6', 'ord4', 'simple6', 'slim', 'thinS', 'thin', 'tmarkS', 'markS'), repeat=2):
             if thin(a) or thin(b): yield f'{lock}-ends-{a}-{b}', [a, b] + (['ord6', a, b] if thin(a) and thin(b) else []), lock, 'body_front', True
-        for made in ('one_piece', 'body_front', 'parts'):
+        for made in ('one_piece', 'body_front'):
             C = chain(['ord6', 'ord4', 'simple6', 'simple4', 'slim'])
             for i in range(0, len(C) - 1, 9): yield f'{lock}-open-{made}{i}', C[i:i + 10], lock, made, False
 def man(v):

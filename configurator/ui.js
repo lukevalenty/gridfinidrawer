@@ -446,17 +446,9 @@ function settings(L) {
     low ? `Simple, no sliders: one single part, and 4 mm lower than with sliders. It opens ${V('grid_depth') <= 3 ? 'a bit more than half' : 'about two thirds'} of the way.` :
     thin ? `Simple, no sliders: one single part. ${V('one_layer_stop') ? 'It comes out when you want it to, so' : 'It slides right out, so'} you can put the whole drawer on the table.` :
     `Simple, no sliders: fewer parts and faster to print. It opens ${V('grid_depth') <= 2 ? 'a bit more than half' : 'about two thirds'} of the way, so things at the back are harder to reach. Best for light things.`;
-  const pads = look.some(k => L[k].low && L[k].slides === 'simple'), levers = look.some(k => L[k].type === 'bins' && L[k].slides === 'simple');
-  $('stopbox').hidden = !pads && !levers; $('stop').checked = !!V('simple_stop');
-  // how the stop lets go: only drawers whose sides are part of the body have the choice (drawers.js: made)
-  const standing = look.filter(k => L[k].made && L[k].made !== 'parts'), release = V('simple_release');
-  $('releasebox').hidden = !standing.length || !V('simple_stop') || !release;
-  if (!$('releasebox').hidden) {
-    press('releaseseg', [['press', 'Press two buttons'], ['squeeze', 'Squeeze two pads']], release, v => G.setMany({ simple_release: v }));
-    $('releasenote').textContent = release === 'squeeze' ? `Squeeze the ribbed pads on its two sides, just in front of the cabinet, and pull. ${V('grid_width') > 2 ? 'Use both hands.' : 'One hand can do it.'}${/heavy/.test(G.state.load) ? ' For heavy things the buttons are the safer choice: they hold on twice the area.' : ''}` : 'Press the two buttons on top of its sides down, just in front of the cabinet, and pull. Use both hands.';
-  }
-  const both = 'squeeze the pads on its two sides, just in front of the cabinet, and pull. Print the walls and the drawers with the same choice.', plainly = standing.length ? 'It stops by itself every time. You let it go when you want to take it out.' : 'Press both levers to take the drawer out.';
-  $('stopnote').textContent = !pads ? plainly : levers ? `${plainly} To take a low drawer out, ${both}` : `To take a drawer out, ${both}`;
+  const pads = look.some(k => L[k].low && L[k].slides === 'simple'), higher = look.some(k => L[k].type === 'bins' && L[k].slides === 'simple');
+  $('stopbox').hidden = !pads && !higher; $('stop').checked = !!V('simple_stop');
+  $('stopnote').textContent = `Squeeze the ribbed pads on its two sides, just in front of the cabinet, and pull: then it comes out. ${V('grid_width') > 2 ? 'Use both hands.' : 'One hand can do it.'}${pads ? ' Low drawers need cabinet walls made for it, so print the walls and the drawers with the same choice.' : ''}`;
   $('thinstopbox').querySelector('.t').firstChild.data = $('stopbox').hidden ? 'Stop before it falls out' : 'Thin drawers: stop before it falls out';
   // what is not test-printed yet, for the drawers that can have it (one setting for all of them)
   const thins = ks.filter(k => L[k].type === 'thin'), tick = (id, show, name, no, text) => { $(id + 'box').hidden = !show; $(id).disabled = !!no; $(id).checked = !no && !!V(name); $(id + 'note').textContent = no || text; };
@@ -465,22 +457,17 @@ function settings(L) {
   const thinSimple = L.filter(d => d.type === 'thin' && d.slides === 'simple' && !d.low), stopped = thinSimple[0] && ['pencils', 'pens', 'thin_markers', 'markers'].filter(v => thinSimple.some(d => d.lane === v)).map(v => [false, true].map(stop => Drawers.lanes({ ...thinSimple.find(d => d.lane === v), stop }, V('grid_width'))));
   tick('thinstop', thins.some(k => L[k].slides === 'simple' && !L[k].low), 'one_layer_stop', '',
     `To take a drawer out, squeeze the pads on its two sides, just in front of the cabinet, and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `Still ${x[0]} lanes` : `${x[1]} lanes instead of ${x[0]}`).join(', ')}.` : ''} It needs cabinet walls made for it, so print the walls and the drawers with the same choice.`);
-  const fives = look.filter(k => L[k].type === 'bins' && (!L[k].made || L[k].made === 'parts'));
-  tick('firm', fives.length, 'firm_corners', '', 'For drawers made of five parts: tighter upper corners, and ribs that stop a side from going on the wrong way. Sides, back, front and sliders made this way do not mix with ones made without it.');
+  const fives = look.filter(k => L[k].type === 'bins' && !L[k].made);
+  tick('firm', fives.length, 'firm_corners', '', 'For drawers with sliders: tighter upper corners, and ribs that stop a side from going on the wrong way. Sides, back, front and sliders made this way do not mix with ones made without it.');
   // how a simple drawer is made. Shown as soon as the model has the setting
-  const plainOnes = look.filter(k => L[k].made), bed = Fit.BEDS[G.state.bed], made = V('simple_drawer_build'), want = G.rawValue('simple_drawer_build');
+  const plainOnes = look.filter(k => L[k].made), made = V('simple_drawer_build');
   $('buildbox').hidden = !plainOnes.length || !made;
   if (plainOnes.length && made) {
-    // one piece: which of these drawers may be (drawers.js: notWhole), and why the others may not
-    const why = plainOnes.map(k => Drawers.notWhole(V, k)), low = why.every(Boolean), over = why.includes('over'), bottom = why.includes('lowest');
-    const rest = over ? `right over a slim drawer or a thin one with sliders${bottom ? ', and not for the lowest drawer' : ''}` : '';
-    const can = b => Drawers.build(n => n === 'covered_drawers' ? false : V(n), s => Fit.fits(bed, s), b) === b;
-    const no = low ? over ? `not ${rest}` : 'not for the lowest drawer. It always gets a separate front, because the cabinet\'s lower joint needs the room' : !can('one_piece') ? `too big for the ${printer()} at this size` : '', way = made === 'one_piece' && low ? 'body_front' : made;
+    const bottom = plainOnes.includes(0), only = bottom && plainOnes.length < 2, big = !Drawers.makes(V, s => Fit.fits(Fit.BEDS[G.state.bed], s), 'one_piece'), way = only ? 'body_front' : made;
     press('buildseg', [['body_front', 'Body and front'], ['one_piece', 'All in one piece']], way, v => G.setMany({ simple_drawer_build: v }));
-    const [two, one1] = $('buildseg').children; two.disabled = !can('body_front'); one1.disabled = !!no;
-    $('buildnote').textContent = (way === 'parts' ? `${want === 'parts' && can('body_front') ? 'Made of five parts.' : `At this size the drawer is too big for the ${printer()} in one or two parts, so it is made of five.`}` :
-      way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${bottom ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : ''}${over ? ` ${bottom ? 'So does' : 'A separate front goes on'} a drawer right over a slim one or a thin one with sliders.` : ''}` :
-      'Two parts: the front clicks on. It can have its own color and any handle.') + (no && way !== 'parts' ? ` All in one piece: ${no}.` : '');
+    $('buildseg').children[1].disabled = only || big;
+    $('buildnote').textContent = way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${bottom ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : ''}` :
+      `Two parts: the front clicks on. It can have its own color and any handle.${only ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : big ? ` All in one piece it is too big for the ${printer()} at this size.` : ''}`;
   }
   // handle
   const own = bins.filter(k => L[k].made !== 'one_piece'); mark('handlecards', bins.length ? alike(L, bins, d => d.pull) : ''); $('handlecards').hidden = !own.length;

@@ -428,8 +428,8 @@ function partsPlan(p, opts) {
   // ks: the drawers it is for
   const add = (part, qty, name, drawer = 0, tpu = false) => out.push({ part, drawer, qty, name, tpu });
   const own = (part, g, name, more) => { add(part, g.length, name, g.first === undefined ? g[0] : g.first); Object.assign(out[out.length - 1], { ks: g }, more); };
-  // simple drawers stand: bottom, sides and back are one part, the DRAWER BODY, or with the front all of it is one, the DRAWER. All others are five parts
-  const stands = d => d.made === 'body_front' || d.made === 'one_piece', flat = bins.filter(k => !stands(L[k]));
+  // simple drawers stand: bottom, sides and back are one part, the DRAWER BODY, or with the front all of it is one, the DRAWER. Those with sliders are five parts
+  const stands = d => !!d.made, flat = bins.filter(k => !stands(L[k]));
   { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : d.bottom === 'things' ? [d.u, d.things] : 0]); for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, G)); }
   for (const h of groups(bins, d => d.u)) {
     // (a drawer without sliders has other sides, one without bins a back without windows)
@@ -505,7 +505,7 @@ function partsPlan(p, opts) {
     (t.subs = t.subs || []).push({ part: top ? 'lock_top_marks' : 'lock_bar_marks', name: 'Lock marks' });
   }
   // the slider levers, for everyday use: a body of their own, so they can have another color than the names
-  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part) || (e.part === 'drawer_body' && p.simple_stop && p.simple_release !== 'squeeze')) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
+  if (Paint.leverInk(k => p[k])) for (const e of out) if (/^slider_/.test(e.part)) (e.subs = e.subs || []).push({ part: e.part + '_lever', name: 'Lever' });
   if (p.joint_marks === 'color' && p.assembly_marks)
     // the names on the parts, in the next free filament; the TPU feet stay last
     for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))

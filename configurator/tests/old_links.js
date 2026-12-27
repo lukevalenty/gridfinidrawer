@@ -52,9 +52,9 @@ has(Paint.TEXT === last.text, 'the first text color has changed: add a new table
 const links = load('old_links.json') || [];
 links.forEach(({ link, opens }, i) => {
   let now; try { now = shows(link); } catch (e) { wrong.push(`link ${i + 1} no longer opens: ${e.message}`); return; }
-  // (a setting that came later is not in the old notes; one that is gone shows its stand-in from GONE)
+  // (a setting that came later is not in the old notes; one that is gone shows its stand-in from GONE, or nothing)
   const standIn = (k, v) => (Design.GONE.options[k] || {})[v] ?? Design.GONE.printers[v] ?? v;
-  const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
+  const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (Design.GONE.settings[k]) continue; if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
   diff(opens, { ...now, hidden: { ...now.shows, ...now.hidden } }, '');      // (a hidden setting may belong to the visible ones by now)
   // (links from before the symbols had a color of their own: they look like the text. A piece that came later than the link is no matter)
   if (!Object.keys(opens.filaments).some(k => /\.use$/.test(k))) for (const p of Paint.PIECES) if (p.use && !((p.k + '.use') in opens.filaments) && now.filaments[p.k + '.use'] !== now.filaments[p.k + '.text']) wrong.push(`link ${i + 1}: the symbols of ${p.k} no longer have the color of its text`);
