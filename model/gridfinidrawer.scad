@@ -86,8 +86,8 @@ flat_floor_thickness = 0; // [0:0.2:12]
 // as they are. For open drawers only: covered ones need the height for the ribs between their sides and fronts. With the drawer lock the floor has to be
 // 6 or deeper: its tooth needs the height under the slide groove.
 low_drawers = false;
-// The handle on each drawer. Original: a solid pull, part of the face. Fold-out: a flap that sits flush, clicks in and swings out to pull on
-handle_style = "original"; // [original:Original pull, flip_pull:Fold-out pull (flush), none:None]
+// The handle on each drawer. Fold-out: a pull that sits flush, clicks in and swings out; a drawer too small for it (narrower than 3 units, lower than 5) gets the original one. Original: a solid pull, part of the face
+handle_style = "flip_pull"; // [flip_pull:Fold-out pull (flush), original:Original pull, none:None]
 // The same drawer by drawer, bottom drawer first. Empty, or missing entries, use handle_style. (One-layer drawers have a pull of their own)
 handle_style_each = [];
 
@@ -118,7 +118,7 @@ drawer_slides = "sliders"; // [sliders:With sliders, simple:Simple without slide
 drawer_slides_each = [];
 // Simple drawers stop when they are about two thirds open. To take one out, squeeze the two pads on its sides, just in front of the cabinet, and pull (lib/one_piece_clips.scad)
 simple_stop = true;
-// A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; or everything in one piece (lib/one_piece.scad)
+// A simple drawer's parts: its body (bottom, sides, back) in one piece and a front that clicks on; or everything in one piece, with the fold-out handle or none (lib/one_piece.scad)
 simple_drawer_build = "body_front"; // [body_front:Body and front, one_piece:One piece]
 // Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later
 wall_takes_both = true;
@@ -663,7 +663,7 @@ module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op
 module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) vl_part(n); else part_asm(n); ink_view(n); }
 module drawer() {
     if (bt_grid() && !only_bins) bn_all_loose();
-    if (op()) { vp(4) piece("drawer_floor"); if (!op_one()) vp(5) { piece("drawer_face"); if (hs() == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle); } }
+    if (op()) { vp(4) piece("drawer_floor"); vp(5) { if (!op_one()) piece("drawer_face"); if (hs() == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle); } }
     else vp(4) piece("drawer_floor");
     if (!op()) vp(5) {
         for (n = ["drawer_side_left", "drawer_side_right", "drawer_back", "drawer_face"]) piece(n);

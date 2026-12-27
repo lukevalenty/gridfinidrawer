@@ -29,7 +29,7 @@ After `#` come settings, `name=value`, with `&` between them. A space is `+`. In
 | `depth` | The same, front to back. 2 to 8. | 4 |
 | `drawers` | A number, or every drawer from the bottom up. | 3 |
 | `sliders` | `yes` or `no`, for all drawers. | yes |
-| `handle` | The handle of all drawers: `standard`, `fold-out` (lies flat) or `none` (nothing to pull on). | standard (carry case: fold-out) |
+| `handle` | Drawer handles: `fold-out` (lies flat), `standard` (stands out) or `none`. | fold-out if it fits |
 | `colors` | Filaments by part. | the usual colors |
 | `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more. | no (carry case: yes) |
 | `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. | no (carry case or thin drawers: yes) |
@@ -45,11 +45,11 @@ Every other setting of the page works too: https://lukevalenty.github.io/gridfin
 
 - **height**: 4 to 20. A drawer of 6 takes bins up to 6 units high (6 x 7 = 42 mm). `38mm` gives the next height with room for 38 mm.
 - **thin**: lanes for one layer of pencils (up to 7.6 mm thick; the drawer is 11 mm high), thin markers (up to 10.5 mm thick; the drawer is 14 mm high), markers (up to 18.3 mm thick; the drawer is 22 mm high), pens (up to 12 mm thick; the drawer is 15 mm high). Needs a width of 2 to 6 and a depth of 3 or more, and an ordinary drawer below. Thin drawers stay above all others.
-- **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with `no+sliders`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one `no+sliders`): good for beads and tiny screws. With their own `flat` or `3x2`, like `low+2:Beads:3x2`, the floor is smooth (not printed yet): 18 and 25 mm inside, 16 and 23 mm with `no+sliders`.
+- **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with `no+sliders`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one `no+sliders`): good for beads and tiny screws. With their own `flat` or `3x2`, like `low+2:Beads:3x2`, the floor is smooth: 18 and 25 mm inside, 16 and 23 mm with `no+sliders`.
 - **slim**: 24 mm high, with lanes for pencils (up to 7.6 mm thick), thin markers (up to 10.5 mm thick), markers (up to 18.3 mm thick).
 - The lanes are for pencils unless the label or an option says something else: `thin:Pens`, `slim:Sketching:thin+markers`. They run from front to back. New pencils are 178 mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
 - **label**: printed on the front, up to 60 letters, best under 15.
-- **options**, in any order: a bottom instead of the Gridfinity one (`flat`, `pencils`, `pens`, `thin+markers`, `markers`, or compartments: `3x2` is 3 across and 2 deep), `no+sliders`, `handle=fold-out`, `handle=none`, `color=Red`.
+- **options**, in any order: a bottom instead of the Gridfinity one (`flat`, `pencils`, `pens`, `thin+markers`, `markers`, or compartments: `3x2` is 3 across and 2 deep), `no+sliders`, `handle=standard`, `handle=none`, `color=Red`.
 - `3*6:Screws` makes three of them. `drawers=4` is four drawers of the usual height without labels.
 
 ## Bins for what lies in the drawers
@@ -70,7 +70,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
 ## Sizes
 
-- Outside, with feet and handles: **width = 42 x squares + 33 mm**. **Depth = 42 x squares + 44 mm**, or 20 mm less if no handle stands out: all `fold-out` or `none`, and no thin drawers.
+- Outside: **width = 42 x squares + 33 mm**. **Depth = 42 x squares + 24 mm**, and 20 mm more if a handle stands out: `standard`, thin drawers, or no room for the fold-out one (narrower than 3, height 4).
 - **Height = 17 mm + (7 x height + 12 mm) for each drawer.** Drawers of 6, 6 and 4: 17 + 54 + 54 + 40 = 165 mm. A slim drawer adds 26 mm, a thin one with pencils 11 mm. A lock, heavy loads and more than 5 x 5 squares add up to 11 mm more for each drawer, all together.
 - Stacks and rows simply add up.
 - Inside, a drawer is 42 x squares mm wide and deep, and 7 x height + 4 mm high.
@@ -121,7 +121,7 @@ It says what comes out, what had to be changed and why, and gives a short link f
 
 Prefer what has been test-printed, unless your user wants something else, and tell your user if you use something that has not.
 
-- Test-printed: snap joints of drawers and cabinet; keys that make parts fit only the right way; sliders with unlock levers; click-in labels; drawer lock on ordinary drawers; carry handle with the printed pin; rubber feet printed with the bottom; handle on the drawer front; fold-out handle; low drawer floors for light things; thin pencil drawers, with and without sliders; address and QR code on the back; slim drawers, 24 mm high; low drawers with sliders, for bins of 2 or 3 units; low drawers without sliders, for bins of 2 or 3 units; low drawers with a flat bottom or compartments; simple drawers as body and front; squeeze pads on simple drawers; stop on thin and low drawers without sliders; firmer drawer corners.
+- Test-printed: snap joints of drawers and cabinet; keys that make parts fit only the right way; sliders with unlock levers; click-in labels; drawer lock on ordinary drawers; carry handle with the printed pin; rubber feet printed with the bottom; handle on the drawer front; fold-out handle; low drawer floors for light things; thin pencil drawers, with and without sliders; address and QR code on the back; slim drawers, 24 mm high; low drawers with sliders, for bins of 2 or 3 units; low drawers without sliders, for bins of 2 or 3 units; low drawers with a flat bottom or compartments; simple drawers as body and front; squeeze pads on simple drawers; fold-out handle on one-piece drawers; simple drawers all in one piece; stop on thin and low drawers without sliders; firmer drawer corners.
 - Not yet: printers of other makers; solid feet; rubber feet that you push in; stacks on any cabinet of its size (`stack_any`); closed front edge; narrower fronts (`front_side_gap`); thin drawers for pens and markers; drawer lock on thin, slim or low drawers; push-button handle on thin drawers; middle grip on thin drawers; flaps to lift the pencils; flat bottom; pencil and pen lanes in ordinary drawers; compartments; bins for household things; bins built into a drawer; floor base; keys to join cabinets; screw, rod or filament as the hinge pin of the carry handle. The page and the check name what your design uses.
 
 ## Examples

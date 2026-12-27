@@ -1,7 +1,7 @@
 // What each drawer is: its height, how it slides, its bottom and its handle. Four choices that do not depend on each other, each with a value for the whole
 // cabinet and a list for single drawers ('' or nothing there: the cabinet's). The same rules as lib/one_layer_sizes.scad and lib/slim_sizes.scad; tests/units_test.py compares
 // the measures with the model's. Nothing here touches the page. Runs in node too.
-// A drawer: { v: its height as the setting has it, type: 'bins' | 'thin' | 'slim', u: units (bins only), slides: 'sliders' | 'simple', made: how a simple one is made (BUILDS) or '', bottom, lane: what lies in its lanes or '', layout, things: the bins in it (things.js), pull, wish: the pull in the settings, text }
+// A drawer: { v: its height as the setting has it, type: 'bins' | 'thin' | 'slim', u: units (bins only), slides: 'sliders' | 'simple', made: how a simple one is made (BUILDS) or '', bottom, lane: what lies in its lanes or '', layout, things: the bins in it (things.js), pull, wish: the pull in the settings, which is another one where the fold-out one does not fit (fell), deep: it has the longer fold-out pull of low drawers in one piece, text }
 //   thin  as high as one layer of pencils: one piece, with a lid that is the drawer above. drawer_bin_units has 'one layer'
 //   slim  24.2 mm, four pieces, always with sliders: 'slim'
 //   low   for bins of 2 or 3 units: 'low 2', 'low 3' (lib/low_drawer.scad). Without sliders it is a kind of thin drawer (type 'thin'), with sliders a kind of slim one (type 'slim'): the walls,
@@ -35,10 +35,22 @@ const STOP_ROOM = 2.2, STOP_PITCH = { pencils: 7.68 };                      // t
 const isLane = b => b in THIN, getter = g => typeof g === 'function' ? g : k => g[k];
 const at = (l, k) => (Array.isArray(l) ? l[k] : '') || '';
 
-// what an ordinary drawer without sliders is made of: 'body_front' | 'one_piece'. The lowest always gets a front: in one piece its groove would cut the joint at the walls' lower edge (op_one in lib/one_piece.scad)
-const madeAs = (get, k) => k > 0 && get('simple_drawer_build') === 'one_piece' ? 'one_piece' : 'body_front';
-// the handle to keep in the settings: a drawer in one piece shows the standard one, but the one chosen for it comes back when it gets a front again
-const kept = d => d.made === 'one_piece' && d.pull === 'original' && d.wish ? d.wish : d.pull;
+// Does the fold-out handle fit a drawer for bins of u units? The sums of lib/handles.scad (fp_ok, fp_ok1); tests/fold_test.py compares them. one: in one piece with its front there are no clips under
+// the handle, so it may reach further down: from 4 units, not 5.
+// 0: no, 1: yes, 2: yes, with that longer pull. foldLong: how long the pull is, from its hinge down, or 0
+const PLAIN = { grid_width: 4, bin_stacking_lip: true, grid_extra_thickness: 3, low_drawers: false, covered_drawers: false, cover_gap: 1, bin_headroom: 2.35, drawer_face_clearance: 2.5, face_chamfer: 2, handle_width: 0 };
+const folds = (g, u, one) => fold(g, u, one)[0], foldLong = (g, u, one) => fold(g, u, one)[1];
+function fold(g, u, one) {
+  const raw = getter(g), get = k => raw(k) ?? PLAIN[k], half = Math.max(40.4, get('handle_width') / 2 - 7) + 11.25, cover = get('covered_drawers'); if (half > 21 * get('grid_width') - 3) return [0, 0];
+  const high = binPitch(get, u) - (cover ? Math.min(get('drawer_face_clearance'), get('cover_gap')) : get('drawer_face_clearance')) - get('face_chamfer'), room = l => l - (l >= 32 ? 9 : 7) - 3.8 >= 14.499;
+  const a = Math.min(37, high - (get('low_drawers') && !cover ? 1.1 : 2.5) - 4.65 - get('grid_extra_thickness') - 7.3), b = Math.min(37, Math.max(high - 11.1, Math.min(high - 10, 25.3)));
+  return room(a) ? [1, a] : one && room(b) ? [2, b] : [0, 0];
+}
+// Why an ordinary drawer without sliders gets a front of its own although all in one piece was chosen: 'lowest' (in one piece its groove would cut the joint at the walls' lower edge), 'pull' (the standard handle
+// can only print on a front that lies flat), 'fold' (the fold-out one does not fit, so it is the standard one); '' : it is in one piece. The same as op_one() in lib/one_piece.scad
+const apart = (get, k, u, wish) => !k ? 'lowest' : wish === 'none' ? '' : wish !== 'flip_pull' ? 'pull' : folds(get, u, true) ? '' : 'fold';
+// the handle to keep in the settings: where the fold-out one does not fit, the standard one is shown, but it comes back when the drawer has room for it. (Whoever sets a pull sets wish too)
+const kept = d => d.fell && d.pull === 'original' && d.wish ? d.wish : d.pull;
 
 function list(g) {
   const get = getter(g), U = get('drawer_bin_units') || [], T = get('label_texts') || [], n = get('num_drawers');
@@ -47,9 +59,10 @@ function list(g) {
     let bottom = at(get('drawer_bottoms'), k) || get('drawer_bottom') || 'gridfinity';
     if (low) bottom = lowBottom(at(get('drawer_bottoms'), k));
     else if (type === 'thin' && !isLane(bottom) || type === 'slim' && !SLIMS.includes(bottom)) bottom = type === 'slim' && bottom === 'pens' ? 'markers' : 'pencils';
-    const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : way, made = type === 'bins' && slides === 'simple' ? madeAs(get, k) : '', wish = at(get('handle_style_each'), k) || get('handle_style'), thin = type === 'thin';
+    const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : way, wish = at(get('handle_style_each'), k) || get('handle_style'), thin = type === 'thin', stands = type === 'bins' && slides === 'simple', why = stands && get('simple_drawer_build') === 'one_piece' ? apart(get, k, v, wish) : '';
+    const made = !stands ? '' : get('simple_drawer_build') === 'one_piece' && !why ? 'one_piece' : 'body_front', room = type === 'bins' && wish === 'flip_pull' ? folds(get, v, made === 'one_piece') : 1, fell = !room;
     return { v, type, low, u: type === 'bins' ? v : 0, slides, made, bottom, lane: isLane(bottom) ? bottom : '',
-      layout: Array.isArray(lay) && lay.length ? lay : [], things: (type === 'bins' || low) && (bottom === 'gridfinity' || bottom === 'things') && (get('drawer_things') || NO_THINGS)[k] || NO_THINGS, pull: made === 'one_piece' ? 'original' : wish, wish,
+      layout: Array.isArray(lay) && lay.length ? lay : [], things: (type === 'bins' || low) && (bottom === 'gridfinity' || bottom === 'things') && (get('drawer_things') || NO_THINGS)[k] || NO_THINGS, pull: fell ? 'original' : wish, wish, fell, deep: room > 1, apart: why,
       // of thin drawers: where the pull stands (0 left, 1 middle, 2 right by turns; the push button is at one place on all of them), and the stop
       col: thin && get('one_layer_pull') !== 'push_button' ? k % 3 : 0, stop: thin && slides === 'simple' && !!get(low ? 'simple_stop' : 'one_layer_stop'), text: T[k] === undefined ? '' : String(T[k]) };
   });
@@ -109,11 +122,9 @@ function groups(L) {
   return out.filter(g => g.n > 1);
 }
 // ---- one step lower or higher. Under 4 units a drawer with lanes can be slim, then thin; one for bins, with a flat bottom or with compartments 3 and 2 units (low)
-// the lowest height in units: the fold-out handle needs 5 (lib/handles.scad: fp_ok). low, slim and thin ones have pulls of their own, so that ends there
-const least = (d, low) => d.pull === 'flip_pull' && d.made !== 'one_piece' ? Math.max(5, low) : low;
 // the heights under that which its bottom allows, the higher one first
 const lows = d => d.low || LOW_BOTTOMS.includes(d.bottom) ? [LOW[1], LOW[0]] : isLane(d.bottom) ? [...(SLIMS.includes(d.bottom) ? [SLIM] : []), ONE] : [];
-const ladder = (d, low) => { const l = lows(d).reverse(); for (let u = least(d, low); u <= 20; u++) l.push(u); return l; };
+const ladder = (d, low) => { const l = lows(d).reverse(); for (let u = low; u <= 20; u++) l.push(u); return l; };
 function step(d, by, low) { const l = ladder(d, low), i = l.indexOf(d.v), to = l[(i < 0 ? l.findIndex(x => typeof x === 'number') : i) + by]; return to === undefined ? null : resize(d, to); }
 // the same drawer with sliders or without: a low one changes its family with that
 const slid = (d, slides) => ({ ...d, slides, type: typeOf(d.v, slides) });
@@ -144,6 +155,6 @@ function instead(o, get) {
 }
 // the same for the label of drawer n: 0 the label, 1 the words on it
 const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '0');
-const api = { frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, ladder, least, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

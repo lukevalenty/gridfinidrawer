@@ -207,7 +207,8 @@ const FLOORS = '0000000000000000000000000001000001120000000001000120002330001333
 const BIG = ['h3c', 'h2d', 'h2dp', 'h2c'], MIXES = [...BIG, 'p3c', 'x2d'];
 function guess(o, get, H) {
   const P = o.params, w = get('grid_width'), d = get('grid_depth'), carry = o.use === 'carry', thin = H.includes(ONE), kg = Math.min(3, Math.max(0, S.LOADS.indexOf(o.load))), bins = H.filter(x => typeof x === 'number');
-  const g = { handle_style: carry && w >= 3 && Math.min(...bins, get('bin_units')) >= 5 ? 'flip_pull' : 'original', covered_drawers: carry || thin, safe_edges: carry, drawer_lock: carry && w >= 4 ? 'blade' : 'none', carry_handle: carry && w >= 4 && d >= 4, foot_shape: 'L', flat_floor_thickness: 0 };
+  // (defaults 16: the fold-out handle is what one gets. No link from before says so, so this changes none of them)
+  const g = { handle_style: o.defaults >= 16 || carry && w >= 3 && Math.min(...bins, get('bin_units')) >= 5 ? 'flip_pull' : 'original', covered_drawers: carry || thin, safe_edges: carry, drawer_lock: carry && w >= 4 ? 'blade' : 'none', carry_handle: carry && w >= 4 && d >= 4, foot_shape: 'L', flat_floor_thickness: 0 };
   const now = k => own(P, k) ? P[k] : g[k], covered = now('covered_drawers'), lock = now('drawer_lock') !== 'none', least = lock ? 5 : 3, a = Math.min(w, d, 8), b = Math.min(8, Math.max(w, d)), at = kg * 36 + (b * (b - 1)) / 2 + a - 1;
   const f = +FLOORS[at], plate = +PLATES[at];
   Object.assign(g, f === 6 ? { grid_extra_thickness: 12, open_pockets: false, closed_floor: false } : { grid_extra_thickness: Math.max(least, covered ? [3, 3, 3, 4, 5, 7][f] : [3, 3, kg > 1 ? 4 : 3, 5, 7, 9][f]), open_pockets: true });

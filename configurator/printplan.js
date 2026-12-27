@@ -63,7 +63,7 @@ function planParts(plan) {
 let view = null, input = null, on = false;
 // the shape of every part that was made, by its id (kit.form), and the drawers a print of labels or handles is for: [[drawer, what is on it]]
 const forms = new Map(), know = (id, f) => { if (!forms.has(id)) forms.set(id, f.map(v => +v.toPrecision(7))); if (forms.size > 3000) forms.delete(forms.keys().next().value); };
-const covers = (part, v, ks) => { if (!/^(labels|handles)/.test(part)) return undefined; const L = Drawers.list(v), all = ks || L.map((_, k) => k); return /^labels/.test(part) ? all.map(k => [k, JSON.stringify([L[k].text, v.label_style, v.grid_width])]) : all.filter(k => L[k].type === 'bins' && L[k].pull === 'flip_pull').map(k => [k, `fold-out ${v.grid_width}`]); };
+const covers = (part, v, ks) => { if (!/^(labels|handles)/.test(part)) return undefined; const L = Drawers.list(v), all = ks || L.map((_, k) => k); return /^labels/.test(part) ? all.map(k => [k, JSON.stringify([L[k].text, v.label_style, v.grid_width])]) : all.filter(k => L[k].type === 'bins' && L[k].pull === 'flip_pull').map(k => [k, `fold-out ${v.grid_width}${L[k].deep ? ' low' : ''}`]); };
 let room = false;                      // the print view (printroom.js) is on: it plans from the steps, whatever the list below it was set to
 const bySteps = () => room || mine().goal === 'steps' && !!(J || !G.value('only_bins'));      // one drawer at a time (stepplan.js)
 const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan

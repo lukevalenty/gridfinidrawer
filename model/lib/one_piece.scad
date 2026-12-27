@@ -1,6 +1,7 @@
 // Simple drawers (no sliders) printed standing on their floor: floor, sides and back are ONE piece. Included by gridfinidrawer.scad after lib/bottoms.scad.
 //   simple_drawer_build = "body_front"  body in one piece; the front is printed flat, outside up, and clicks on
-//                         "one_piece"   the front is part of it; the original pull sits at the front's lower edge, so that it lies on the print bed
+//                         "one_piece"   the front is part of it and prints standing. It takes the fold-out pull (the front is solid behind its pocket, lib/handles.scad) or none.
+//                                       The original pull would hang over nothing: a drawer that has it, or that the fold-out one does not fit, gets body and front all the same
 // A drawer that is too big for the printer in one or two parts gets sliders: the page sees to that (configurator/rules.js).
 // How it runs: as the thin drawers without sliders do. Its two bottom edges are its runners, in a groove of their own in the cabinet's walls, far below the slider's
 // groove. So one wall takes both kinds of drawer.
@@ -22,7 +23,9 @@ op_mth = 16;                            // the groove's mouth
 op_L = drawer_len;
 op_fh = xd_h + xd_air + 0.8;            // roof over its slots
 function op_k() = is_undef($drawer_index) ? 0 : $drawer_index;
-function op_one() = simple_drawer_build == "one_piece" && op_k() > 0;      // (not the lowest: the front hangs lower than the runners, and lower grooves would cut through the hooks at the walls' lower edge)
+// is it in one piece with its front? Drawer by drawer; the page decides the same way (configurator/drawers.js: madeAs)
+function op_folds() = let ($u = drawer_units(op_k())) fp_ok1();
+function op_one() = simple_drawer_build == "one_piece" && op_k() > 0 && (pull_of(op_k()) == "none" || pull_of(op_k()) == "flip_pull" && op_folds());      // (not the lowest: the front hangs lower than the runners, and lower grooves would cut through the hooks at the walls' lower edge)
 // the print bed's height: over those hooks. A front in one piece with it has to reach the bed itself, at side_z0: such drawers have lower grooves
 function op_z0() = op_one() ? side_z0 : (covered_drawers ? side_z0 - cover_gap : face_z0 - face_gap / 2) + 5;       // (cab_z0, without the room under a slim lowest drawer)
 function op_dz() = op_z0() - fl_z0;       // the floor's joint, on the bed
@@ -125,7 +128,7 @@ module op_hooks() translate([0, -op_jy, 0]) xd_floor_face() let ($c = xd_put(xd_
 module op_feet() difference() { children(); if (bt_grid()) translate([0, 2.4, op_bz() - op_dz()]) cube([gw, 10, 40]); }      // the ends of the hooks' springs would stand in the bins' feet
 module op_blocks(p) let ($bh = op_bh()) translate([0, -op_jy, 0]) xd_lugs_face(p);
 module op_floor() {
-    z0 = op_z0(); y0 = op_one() ? op_fy() : 0;      // (in one piece the floor runs on into the front)
+    z0 = op_z0(); y0 = op_one() ? -face_t + op_fw : 0;      // (in one piece the floor runs on into the front)
     if (bt_grid()) difference() {
         union() { translate([op_x0, y0, z0]) cube([gw - 2 * op_x0, gd - y0 + 0.01, floor_t - z0]); translate([op_x0, gd, z0]) cube([gw - 2 * op_x0, op_L - gd - 0.5, 1.6]); }
         for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1]) translate([i * gu, k * gu, eps]) op_pocket();
@@ -151,7 +154,9 @@ module op_dividers() { L = bt_layout(); a = op_top(); H = side_z1() - a - 0.4; d
     op_pl(a + c0 - 0.01, a + H) difference() { inside(); bt_open(L, 99); }
 }
 // ---------------------------------------------------------------- body
-function op_fy() = op_one() ? -face_t + 3.8 : -20;            // the inside starts here
+op_fw = 3.8;                            // the wall of a front in one piece with it. (Its fold-out handle: test-printed 27 December, works great. Pull, hinge and recess keep their shape and fit)
+function op_flip() = op_one() && hs() == "flip_pull";
+function op_fy() = op_one() ? op_flip() && !bt_grid() ? 0 : -face_t + op_fw : -20;            // the inside starts here. (With a fold-out pull the front is solid: behind its pocket, or if things lie right behind it all across, without a step)
 function op_iy() = [op_one() ? op_fy() : 0, op_L - op_bw];
 module op_box(d, y0, y1, r) { module p(i, z) op_pl(z, z + 0.01) translate([-dt + d + i, y0]) offset(r = r, $fn = 24) offset(delta = -r) square([gw + 2 * dt - 2 * d - 2 * i, y1 - y0]);
     a = op_zl(); e = d > 0 ? 0.6 : 0;
@@ -172,7 +177,7 @@ module op_body() {
         if (!op_one()) { op_lr() op_corner_cut(); translate([0, 0, op_dz()]) op_hooks() { r = op_hh() + xd_air; xc_own_cut($c, lo = fl_t - r, hi = 40);
             // no thin film over the slots beside a bin's foot: open from where the roof would be under 0.8
             if (bt_grid()) let (y = min(2.1, floor_t - op_z0() - r - 0.8) + op_jy) intersection() { xc_own_cut($c, lo = -1, hi = 40); translate([-50, -50 - y, -50]) cube([100, 50, 150]); } } }
-        else face_frame() label_slot_cut();
+        else face_frame() { handle_cut(hs(), up = true); label_slot_cut(); }
         op_words();
     }
     if (cl_on()) op_lr() cl_arm();
@@ -192,14 +197,11 @@ module op_tooth() intersection() { op_pl(op_z0(), 99) translate([-20, -20]) squa
             translate([0, 0, z]) linear_extrude(0.01) polygon([[op_ft, a + 0.2], [op_ft + 0.2, a], [xr + 0.5, a], [xr + 0.5, b], [op_ft, b]]);
             translate([0, 0, z - (xr - op_ft)]) linear_extrude(0.01) polygon([[xr, a], [xr + 0.5, a], [xr + 0.5, b], [xr, b]]); } }
 }
-// the front in one piece with it: hollow between the sides; the original pull at its lower edge
+// the front in one piece with it: hollow between the sides
 module op_front() {
     difference() { face_blank(); op_box(op_w, op_fy(), 5, 3); }
-    op_front_pull();
-    // the hollow under the pull is filled: it starts on the bed, nothing has to bridge 11 mm there (the slicer called that a floating cantilever)
-    translate([0, 0, op_z0()]) linear_extrude(2.4) fill() { projection(cut = true) translate([0, 0, -op_z0() - 0.1]) op_front_pull(); translate([gw / 2 - 30, -8]) square([60, 1]); }
+    if (op_flip()) let (w = fp_wo + fp_ear + 3) intersection() { face_blank(); translate([gw / 2 - w, -30, -30]) cube([2 * w, 60, 300]); }
 }
-module op_front_pull() face_frame() translate([0, op_z0() + ho_h / 2 - face_cz() - ho_yc(), 0]) original_pull();
 // its name, on the back. In a cabinet with several heights also its size, as on the front
 module op_words() if (assembly_marks && !$jm_off) let (g = model_sizes(), n = wl_word(op_one() ? "drawer_one" : "drawer_body"), s = wl_mixed(g) ? wl_size(g, g[14][op_k()]) : "", w = s == "" ? 0 : wl_gap + wl_w(s, wl_S))
     wl_on([gw / 2, op_L, op_z0()], neg(X), Z, Y, 0.6, "one") { wl_t(n, wl_N, -w / 2, 4, "center"); if (w > 0) wl_t(s, wl_S, (wl_w(n, wl_N) - w) / 2 + wl_gap, 4); }

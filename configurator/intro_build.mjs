@@ -68,17 +68,19 @@ for (const [name, w] of Object.entries({ own: ['Power', 'Fix it', 'Pens & tape']
 // Its cabinets differ from the first one in their drawers only, so the page makes their pieces by stretching (stretch.js). The keys come out of the model like the other pieces
 const Together = require('./together.js'), Paint = require('./paint.js'), WHITE = '11100', BLACK = '11101', ORANGE = '10300';
 const paint = c => ({ body: { cabinet: '11103', drawer: c, slider: BLACK, label: WHITE }, text: { cabinet: BLACK, label: BLACK, slider: WHITE, drawer: WHITE }, use: { slider: ORANGE }, piece: {} });
-const rows = { A: { drawer_bin_units: [6, 6, 6], paint: paint('11602') }, M: { drawer_bin_units: [6, 6], paint: paint('11600') }, P: { drawer_bin_units: [4, 4], paint: paint('11603') } };
+const rows = { A: { drawer_bin_units: [6, 6, 6], paint: paint('11602') }, M: { drawer_bin_units: [6, 6], paint: paint('11600') }, P: { drawer_bin_units: [5, 5], paint: paint('11603') } };
 for (const r of Object.values(rows)) r.params = { ...designs.first, front_side_gap: 0.5, num_drawers: r.drawer_bin_units.length, drawer_bin_units: r.drawer_bin_units };
 const look = d => k => k in d ? d[k] : U.def[k], cols = [0, 1, 2].map(() => Object.keys(rows)), board = Together.board(cols.map(c => c.map(n => look(rows[n].params))));
 if (board.issues.length) throw new Error('The wall does not fit together: ' + JSON.stringify(board.issues));
 // (its fronts are a little narrower, so that neighbors do not rub: pieces of their own)
 for (const u of U.plan(rows.A.params).units) await build(u.key, u.unit, u.slot, u.set);
+// (the fold-out handle of a lower drawer has a shape of its own: not by stretching)
+for (const u of U.plan(rows.P.params).units) if (/^(drawer_face|handles)$/.test(u.unit)) await build(u.key, u.unit, u.slot, u.set);
 const wall = { rows: Object.fromEntries(Object.entries(rows).map(([n, r]) => [n, { params: r.params, paint: r.paint }])), cols, place: board.place, size: board.size, joints: board.joints.map(({ kind, x, y, z }) => ({ kind, x, y, z })), keys: board.keys };
 
 const soup = m => { const o = new Float64Array(3 * m.T.length); m.T.forEach((v, i) => { for (let d = 0; d < 3; d++) o[3 * i + d] = m.V[3 * v + d]; }); return o; };
 const KEYFILES = ['worker.js', 'plater.js', 'planner.js', 'timemodel.js', 'facts.js', 'fit.js', 'paint.js', 'filaments.js', 'drawers.js', 'things.js'], BEDS = ['h3c', 'h2c', 'h2c'];
-const stamp = createHash('sha256').update(JSON.stringify([src.files, wall, BEDS, 4])).update(KEYFILES.map(f => read(f)).join('')).digest('hex').slice(0, 16);
+const stamp = createHash('sha256').update(JSON.stringify([src.files, wall, BEDS, 5])).update(KEYFILES.map(f => read(f)).join('')).digest('hex').slice(0, 16);
 let was = null; try { was = JSON.parse(read('intro.json')).wall; } catch (_) { /* the first time */ }
 if (was && was.stamp === stamp) Object.assign(wall, { stamp, turns: was.turns, plan: was.plan, keyset: was.keyset }); else Object.assign(wall, { stamp }, await planned());
 async function planned() {
@@ -87,7 +89,7 @@ async function planned() {
   await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: src.files, fonts: { 'LiberationSans-Bold.ttf': font('LiberationSans-Bold.ttf'), 'LiberationSans-Regular.ttf': font('LiberationSans-Regular.ttf') } });
   for (const f of ['bins_layout', 'bins', 'things', 'printers_data', 'printers', 'filaments_data', 'filaments', 'drawers', 'bottoms', 'paint', 'fit', 'plater', 'facts', 'timemodel', 'planner']) vm.runInThisContext(String(read(f + '.js')), { filename: f + '.js' });      // as in the page, not as node modules
   const { Plater, Planner, TimeModel, PrinterFacts } = self, parts = [], info = new Map(), turns = {}, flat = new Map(units.concat(JSON.parse(read('units.json')).units.map(u => ({ ...u, key: `${u.unit} ${u.slot} ${JSON.stringify(u.set)}` }))).map(u => [u.key, u]));
-  const make = async (defs, part, drawer) => (await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, `part="${part}"`, 'print_layout=true', `export_drawer=${drawer}`] })).bytes;
+  const make = async (defs, part, drawer, more = []) => (await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, ...more, `part="${part}"`, 'print_layout=true', `export_drawer=${drawer}`] })).bytes;
   const wide = { sbs_keys: 'JOINING KEY', sbs_tall_keys: 'TALL JOINING KEY' }, need = { sbs_keys: board.keys.sbs_key, sbs_tall_keys: board.keys.sbs_tall_key }, keyset = {};
   for (const [n, r] of Object.entries(rows)) {
     const full = { ...U.def, ...r.params }, list = Plater.partsPlan(full, { paint: r.paint, bed: BEDS[0] }), defs = Object.entries(U.all(r.params)).map(([k, v]) => `${k}=${v}`);
@@ -99,7 +101,7 @@ async function planned() {
       parts.push({ id: n + i, name: e.name, qty: key ? Math.ceil(need[e.part] / many) : e.qty * 3, w: mesh.size[0], d: mesh.size[1], body: key ? ORANGE : fil(e.part, e.piece), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet'), feat: TimeModel.features(mesh, { settings: e.settings, subs, lanes: e.lanes }),
         subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...(/_(jmarks|names)$/.test(s.part) ? { words: true } : /_lever$/.test(s.part) ? { words: false, use: 'lever' } : { words: false }) })) });
       info.set(n + i, { n, part: e.part, drawer: e.drawer, many });
-      if (n === 'A' && !key && !/^labels/.test(e.part) && !turns[e.part]) turns[e.part] = turnOf(e.part, mesh);
+      if (n === 'A' && !key && !/^labels/.test(e.part) && !turns[e.part]) turns[e.part] = turnOf(e.part, e.part === 'handles' ? Plater.parseSTL(await make(defs, e.part, e.drawer, ['only_drawer=0'])) : mesh);      // (one of the handles that lie there)
       console.log(n, e.part, e.name);
     }
   }

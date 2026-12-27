@@ -394,6 +394,8 @@ DEFAULTS.push({ ...DEFAULTS[12], settings: { ...DEFAULTS[12].settings, own_drawe
 DEFAULTS.push({ ...DEFAULTS[13], settings: { ...DEFAULTS[13].settings, bin_label_style: 'engraved' } });
 // ... and thin drawers without sliders stop before they fall out (design.js has a rule for the ones from before: OLD_STOP)
 DEFAULTS.push({ ...DEFAULTS[14], settings: { ...DEFAULTS[14].settings, one_layer_stop: true } });
+// 27 December: the fold-out handle, wherever it fits (design.js has a rule for the ones from before: OLD_PULL). The handle is always in a link; this table only says that it is a new one
+DEFAULTS.push({ ...DEFAULTS[15] });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

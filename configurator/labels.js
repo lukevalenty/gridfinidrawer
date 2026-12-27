@@ -59,7 +59,7 @@ const L = {
 
   open_pockets: ['drawers', 'Open drawer floor', 'Saves plastic. Chosen from the weight you picked.', 'holes solid load weight'],
 
-  handle_style: ['handles', 'Handle on each drawer', '', 'pull', { o: { original: 'Handle', flip_pull: 'Fold-out', none: 'None' } }],
+  handle_style: ['handles', 'Handle on each drawer', 'The fold-out one needs a width of 3 or more and drawers of 5 or higher, in one piece 4. Lower drawers get the standard one.', 'pull', { o: { flip_pull: 'Folds out', original: 'Standard', none: 'None' } }],
   handle_style_each: ['handles', 'Handle of each drawer', '', 'pull mixed', { link: 'Drawers' }],
   handle_width: ['handles', 'Handle width', '', '', { r: [0, 300, 1], auto: 90 }],
   handle_projection: ['handles', 'How far the handle stands out', '', 'projection', { r: [0, 40, 0.5], auto: 20 }],

@@ -19,7 +19,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - [Take a picture. Get it organized.](#take-a-picture-get-it-organized) An assistant looks at a messy place, helps today, and plans bins or a whole storage system around your things if you like (experimental).
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
-- Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
+- Optional: carry handle, sliding lock bar, covered drawers, and rounded edges.
+- Drawer handles that fold out and lie flat otherwise; or standing ones, or none, for all drawers or for single ones.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - A base for cabinets that stand on the floor, with room for your toes, under one cabinet or a whole row (experimental, see below).
 - Labels with raised or engraved text, and words and marks on bins in a second color that you choose.

@@ -5,7 +5,7 @@
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, from = (f, n) => node ? require(f) : root[n];
 const Fit = from('./fit.js', 'Fit'), Drawers = from('./drawers.js', 'Drawers'), Bottoms = from('./bottoms.js', 'Bottoms'), Paint = from('./paint.js', 'Paint'), Things = from('./things.js', 'Things');
-const BUILD = 'simple_drawer_build', nameOf = bed => Fit.BEDS[bed].name.replace('Bambu Lab ', ''), FOLD = 'the standard handle (fold-out needs a width of 3 or more and drawers of 5 or higher)';
+const BUILD = 'simple_drawer_build', nameOf = bed => Fit.BEDS[bed].name.replace('Bambu Lab ', '');
 // how simple drawers are made: what was chosen, or the next way if the printer's bed is too small for it
 const madeBy = (get, bed) => Drawers.build(get, s => Fit.fits(Fit.BEDS[bed], s));
 // D: design.js for this model. The value of any setting of a state
@@ -73,7 +73,6 @@ function fit(D, defs, state) {
     redo(d => d.bottom === 'things' && !d.things.length ? { ...d, bottom: 'gridfinity' } : d);
     let lost = 0; redo(d => { if (!d.things.length) return d; const s = Things.settle(d.things, value('grid_width'), value('grid_depth')); lost += s.gone.length; return s.moved || s.gone.length ? { ...d, things: s.list } : d; });      // (bins of a drawer that is smaller now)
     if (lost) note('drawer_things', `${lost === 1 ? 'one bin' : lost + ' bins'} less (no room for ${lost === 1 ? 'it' : 'them'} at this size)`);
-    if (value('handle_style_each').length) redo((d, k) => { if (d.pull !== 'flip_pull' || d.type !== 'bins' || Fit.flipFits(value, k)) return d; note('handle_style_each', FOLD); return { ...d, pull: 'original' }; });
     if (other) for (const [k, v] of Object.entries(Drawers.save(L, value))) if (!['label_texts', 'num_drawers'].includes(k)) put(k, v);
   }
   { const s = Things.settle(value('own_drawer_things') || [], value('own_drawer_width'), value('own_drawer_depth')); if (s.moved || s.gone.length) put('own_drawer_things', s.list); if (s.gone.length) note('own_drawer_things', `${s.gone.length === 1 ? 'one bin' : s.gone.length + ' bins'} less (no room at this size)`); }
@@ -94,12 +93,11 @@ function fit(D, defs, state) {
     const v = value(k); if (!v || (v >= a && v <= b)) continue;
     if (a > b) { del(k); note(k, 'carry handle: automatic size'); } else move(k, Math.min(v < a ? Math.ceil(a * 10 - 1e-6) / 10 : 1e9, Math.floor(b * 10 + 1e-6) / 10), k === 'carry_handle_width' ? 'carry handle width' : 'carry handle thickness');
   }
-  // second colors, rubber feet and fold-out handles, where they are possible
+  // second colors and rubber feet, where they are possible. (Where the fold-out handle does not fit, a drawer shows the standard one, and the setting stays: drawers.js)
   if (!Fit.colorFits(bed, value) && value('joint_marks') === 'color') { const lever = Paint.leverInk(value); del('joint_marks'); if (lever && !Paint.leverInk(value)) set('lever_marks', 'color'); note('joint_marks', 'part names engraved'); }
   if (!Fit.colorFits(bed, value, 'use') && value('lock_marks') === 'inlay') { del('lock_marks'); note('lock_marks', 'lock symbols engraved'); }
   if (!Fit.feetIn(bed, value) && value('feet') && value('feet_style') === 'printed') { del('feet_style'); note('feet_style', `solid feet (${feetWhy(value, state.bed)})`); }
   if (!value('feet') && P.floor_base && P.floor_base !== 'none') { del('floor_base'); note('floor_base', 'no floor base (it needs the feet)'); }
-  if (!(Fit.flipFits(value) || value('handle_style_each').length > 0) && value('handle_style') === 'flip_pull') { del('handle_style'); note('handle_style', FOLD); }
   return changes;
 }
 const api = { fit, valueOf, madeBy, outside, pull, prints, tooLow, lowest, feetWhy, nameOf };

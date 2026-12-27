@@ -7,7 +7,7 @@ function bn_things_of(i) = i < len(drawer_things) ? drawer_things[i] : [];
 function bn_side_h() = th_() ? th_z0 + th_h - th_ft : op() ? side_z1() - op_top() - 0.4 : side_z1() - bt_top();      // from the bottom to the upper edge of the drawer's sides
 function bn_side_z() = th_() ? th_ft : op() ? op_top() : bt_top();
 // at the drawer's sides [left, front, right, back]: where the room starts, and the block. Simple drawers keep the levers' way free
-function bn_side_room() = th_() ? [12.6, 2, 12.6, 2] : op() ? let (a = simple_stop ? op_chx + 1.3 : bn_edge, b = op_one() ? 1 : bn_edge) [a, b, a, bn_edge] : [bn_edge, bn_edge, bn_edge, bn_edge];
+function bn_side_room() = th_() ? [12.6, 2, 12.6, 2] : op() ? let (a = simple_stop ? op_chx + 1.3 : bn_edge, b = op_one() && op_fy() < 0 ? 1 : bn_edge) [a, b, a, bn_edge] : [bn_edge, bn_edge, bn_edge, bn_edge];
 function bn_side_out() = th_() ? [th_s + 0.6, 0.4, th_s + 0.6, -5] : op() ? let (a = simple_stop ? op_chx + 0.1 : op_w - dt - 0.3) [a, op_one() ? op_iy()[0] - 0.5 : 0.3, a, gd - op_iy()[1] - 0.5] : [bt_gap, bt_gap, bt_gap, bt_gap];
 // world sides seen from a bin that is turned
 function bn_own(L, t) = [for (i = [0 : 3]) L[(i + t) % 4]];

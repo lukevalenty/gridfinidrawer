@@ -3,7 +3,7 @@
 /* [Hidden] */
 function slides_of(k) = k < len(drawer_slides_each) && drawer_slides_each[k] != "" ? drawer_slides_each[k] : drawer_slides;
 function bottom_of(k) = k < len(drawer_bottoms) && drawer_bottoms[k] != "" ? drawer_bottoms[k] : drawer_bottom;
-function hs() = is_undef($drawer_index) ? handle_style : op() && op_one() ? "original" : pull_of($drawer_index);      // the pull of the drawer being built (a drawer in one piece with its front has the original one)
+function hs() = is_undef($drawer_index) ? handle_style : pull_of($drawer_index);      // the pull of the drawer being built
 function pull_of(k) = k < len(handle_style_each) && handle_style_each[k] != "" ? handle_style_each[k] : handle_style;
 // Inside, a unit value under 1: 0.1 pencils, 0.2 thin markers, 0.3 markers, 0.4 pens; + 0.001: the cabinet's highest drawer, + 0.002: its lowest, + 0.004: an ordinary or 24.2 mm
 // drawer is over it, + 0.008: no sliders, + 0.016: it has sliders and the drawer over it has none. These flags only place things in the cabinet: all one-layer drawers of a kind

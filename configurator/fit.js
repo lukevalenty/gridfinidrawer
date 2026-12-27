@@ -30,7 +30,7 @@ function know(k) { if (Object.prototype.hasOwnProperty.call(BEDS, k)) return tru
 const USES = {
   workshop: { name: 'Workshop', note: 'Stands on a bench or shelf.', params: {} },
   carry: { name: 'Carry case', note: 'Adds a carry handle, a drawer lock, covered drawers and rounded edges.',
-    params: { carry_handle: true, carry_handle_raised: true, handle_style: 'flip_pull', covered_drawers: true, safe_edges: true, drawer_lock: 'blade' } },
+    params: { carry_handle: true, carry_handle_raised: true, covered_drawers: true, safe_edges: true, drawer_lock: 'blade' } },
 };
 const LOADS = {
   light: { name: 'Up to 1 kg (2 lb): pencils and craft supplies', kg: 1 },
@@ -68,16 +68,14 @@ function floorPick(kg, w, d, covered, lock) {
   const e = Math.max(least, covered ? { 7: 4, 9: 5, 12: 7 }[old] || 3 : { 3: 3, 4: 3, 5: kg > 3 ? 4 : 3, 7: 5, 9: 7, 12: 9 }[old]);
   return { grid_extra_thickness: e, open_pockets: true, closed_floor: !covered && old > e, low_drawers: low };
 }
-// The fold-out pull (and the carry case's label lip) needs drawers for bins of 5 units or taller.
-// k: only this drawer; without it all ordinary ones (thin and slim drawers do not take it)
-function flipFits(get, k) { const u = Drawers.list(get).filter((d, i) => k === undefined ? d.type === 'bins' : i === k).map(d => d.u); return get('grid_width') >= 3 && Math.min(...u, ...(k === undefined ? [get('bin_units')] : [])) >= 5; }
+// Does the fold-out handle fit drawer k (thin, slim and low ones never take it)? One that is or would be in one piece takes it from 4 units, others from 5 (drawers.js: folds)
+function flipFits(get, k, L = Drawers.list(get)) { const d = L[k]; return !!d && d.type === 'bins' && !!Drawers.folds(get, d.u, !!d.made && k > 0 && get('simple_drawer_build') === 'one_piece'); }
 // The settings chosen for the user; state: {use, bed, load}; get(name): a parameter's value before these.
 function auto(state, get) {
   const use = { ...USES[state.use].params }, L = Drawers.list(get);
   // what small cabinets have no room for (as in makerworld/make_mw.py)
   if (get('grid_width') < 4) delete use.drawer_lock;
   if (get('grid_width') < 4 || get('grid_depth') < 4) { delete use.carry_handle; delete use.carry_handle_raised; }
-  if (!flipFits(get)) delete use.handle_style;
   // the lock's tooth on the drawer side needs a floor of 5
   const lock = (state.params || {}).drawer_lock ?? use.drawer_lock ?? get('drawer_lock');
   if (Drawers.thin(L) || L.some(d => d.low)) use.covered_drawers = true;                // the drawer above is the lid of a thin or low drawer

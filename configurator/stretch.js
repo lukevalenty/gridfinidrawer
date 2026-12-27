@@ -3,6 +3,7 @@
 // and is never kept or printed. make() gives null where the finished units differ in more than size.
 (function (root) {
 'use strict';
+const FULL = 8;      // from this height on every fold-out pull has its full length (lib/handles.scad: fp_len_max)
 const SIZES = new Set(['grid_width', 'grid_depth', 'grid_extra_thickness', 'num_drawers', 'drawer_bin_units']);
 const PER_DRAWER = /^(drawer_|slider_|handles|labels)/;
 const read = v => { try { return JSON.parse(v); } catch (_) { return undefined; } };
@@ -68,7 +69,8 @@ function cells(b, axis, from, to, n) {
   return { ...b, position, normal, index };
 }
 
-function make(p, plan, units, U) {
+// rough: for the introduction, where a taller drawer may keep the pull of a lower one
+function make(p, plan, units, U, rough) {
   if (p.unit === 'back_code') return code(p, units, U);
   const T = parse(p, U); if (T.s.special) return null;                 // (thin and slim drawers, and a cabinet for them: OpenSCAD has to make those)
   let best = null, least = Infinity;
@@ -76,8 +78,8 @@ function make(p, plan, units, U) {
     if (e.unit !== p.unit || !e.bodies.length) continue;
     const S = e.parsed || (e.parsed = parse(e, U));
     if (S.rest !== T.rest || S.s.special) continue;
-    // the fold-out pull has another shape in a drawer of another height: no stretching
-    if (T.s.handle_style === 'flip_pull' && (p.unit === 'handles' || p.unit === 'drawer_face') && S.s.heights[S.slot] !== T.s.heights[T.slot]) continue;
+    // the fold-out pull has another shape in a low drawer: no stretching between two heights unless both have the longest one
+    if (T.s.handle_style === 'flip_pull' && (p.unit === 'handles' || p.unit === 'drawer_face') && S.s.heights[S.slot] !== T.s.heights[T.slot] && !(S.s.heights[S.slot] >= FULL && T.s.heights[T.slot] >= FULL) && !(rough && T.s.heights[T.slot] > S.s.heights[S.slot])) continue;
     const d = 3 * Math.abs(S.s.grid_width - T.s.grid_width) + 3 * Math.abs(S.s.grid_depth - T.s.grid_depth) + Math.abs(S.s.grid_extra_thickness - T.s.grid_extra_thickness)
       + (PER_DRAWER.test(p.unit) ? Math.abs(S.s.heights[S.slot] - T.s.heights[T.slot]) + 0.1 * Math.abs(S.s.heights.length - T.s.heights.length)
         : 4 * Math.abs(S.s.heights.length - T.s.heights.length) + S.s.heights.reduce((a, u, k) => a + (k < T.s.heights.length && u !== T.s.heights[k] ? 1 : 0), 0));
@@ -121,9 +123,9 @@ function STEP(unit, x, s, t, a, b) {
     return shift(x, 2, [[floor, dg], [z, 2 * (dz - dg)], [z + 18 > a.faceH(u) - 12 ? a.faceH(u) - 13 : z + 18, dh - dg - 2 * (dz - dg)]]);
   }
   if (unit === 'drawer_back') { W(); x = shift(x, 1, [[-1e3, dy]]); return shift(x, 2, [[floor, dg], [Math.max(22, a.faceH(u) / 2), dh - dg]]); }
-  if (unit === 'drawer_face') { x = shift(x, 0, mid(half(s.handle_style === 'flip_pull' ? 75 : 46))); const c = a.faceZ(u); return shift(x, 2, [[c - 9, dh / 2], [c + 7, dh / 2]]); }
+  if (unit === 'drawer_face') { x = shift(x, 0, mid(half(s.handle_style === 'flip_pull' ? 75 : 46))); const c = a.faceZ(u); return shift(x, 2, s.handle_style === 'flip_pull' ? [[c + Math.max(a.faceH(u) / 2 - 54, 2 - a.faceH(u) / 2), dh]] : [[c - 9, dh / 2], [c + 7, dh / 2]]); }      // (the fold-out pull goes with the upper edge: there is room under it)
   if (unit === 'labels') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);
-  if (unit === 'handles') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dg], [a.faceZ(u) - 6, dh - dg]]);
+  if (unit === 'handles') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);
   if (unit === 'slider_left' || unit === 'slider_right') { D(); const g = 2 * ((b.slide(v) - dg) - a.slide(u)); return shift(x, 2, [[-1e3, -g / 2], [0, g]]); }
   if (unit === 'carry_handle' || unit === 'ch_dowel') return x;
   // ---- the cabinet
