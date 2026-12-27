@@ -162,7 +162,7 @@ function show() {
   }
   // which drawer
   const l = on ? [] : G.drawers(), can = l.map((d, i) => i).filter(i => goesIn(l[i])), chips = $('binwhich'); chips.hidden = can.length < 2;
-  const key2 = JSON.stringify(can.map(i => [i, G.drawerName(i), l[i].things.length])); if (chips.dataset.key !== key2) { chips.dataset.key = key2; chips.replaceChildren(...can.slice().reverse().map(i => { const b = button('', G.drawerName(i), () => { at = i; sel = -1; show(); }); b.dataset.v = i; if (l[i].things.length) b.append(make('small', '', String(l[i].things.length))); return b; })); }
+  const key2 = JSON.stringify(can.map(i => [i, G.drawerName(i), l[i].things.length])); if (chips.dataset.key !== key2) { chips.dataset.key = key2; chips.replaceChildren(...can.slice().reverse().map(i => { const b = button('', G.drawerName(i), () => { at = i; sel = -1; show(); UI.watch(); }); b.dataset.v = i; if (l[i].things.length) b.append(make('small', '', String(l[i].things.length))); return b; })); }
   mark('binwhich', String(k));
   draw(k);
   const left = dr.W * dr.D - T.squares(list), other = !on && !['gridfinity', 'things'].includes(l[k].bottom);
@@ -387,5 +387,5 @@ function wider(l, i, q) {
 
 // how far the picture opens a drawer: so far that the bins in it show
 const far = () => !only() && G.drawers().some(d => d.things.length) ? Math.min(300, V('grid_depth') * GU - 20) : 110;
-window.BinsUI = { show, open, far };
+window.BinsUI = { show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
 }

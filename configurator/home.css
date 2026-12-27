@@ -1,0 +1,88 @@
+/* Home (home.js), "Take a picture" (photo.js), and how one gets around: the steps are tabs above the settings, and on a phone a bar with names at the lower edge. Colors come from ui.css. */
+#home[aria-current]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+[data-pane=Home] #tabs{display:none}
+#tabs svg{display:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pane>h2:focus{outline:none}
+#pane-Home>h3{margin-top:22px}
+#binsbox>h2:first-child{margin-top:14px}
+.arranging #bins-empty{display:none}
+
+/* the ways: one line each, with a picture, a name and a few words */
+.ways{display:grid;gap:8px}
+.way1{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:9px 12px 9px 9px;min-height:66px;line-height:1.3;background:var(--panel);border-radius:12px}
+.way1 svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px;color:var(--mute)}
+.way1 svg:first-child{width:46px;height:46px;padding:10px;border-radius:10px;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.way1>span{flex:1}.way1 b{display:block;font-weight:600;text-wrap:balance}.way1 small{display:block;color:var(--mute);font-size:13.5px}.way1 .xp{margin-top:4px}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.more button{display:flex;align-items:center;gap:10px;text-align:left;padding:7px 10px;line-height:1.25;background:var(--panel);min-height:50px}
+.more svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-ink)}
+/* the way on stays in sight below the list */
+#goonbar{flex:none;padding:10px 18px;border-top:1px solid var(--rule);background:var(--panel)}
+body:not([data-pane=Home]) #goonbar{display:none}
+#goon{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 14px 9px 16px;border-radius:12px;line-height:1.25;min-height:56px}
+#goon span{flex:1}#goon b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#goon small{display:block;font-weight:400;font-size:13.5px}
+#goon svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:no-preference){#goonbar{animation:goon-in .3s ease-out}@keyframes goon-in{from{transform:translateY(100%)}}}
+[data-pane=Home] #dsay{order:-1}
+
+/* a page that was opened from somewhere has its way back always in sight */
+#panes>.pane>.goback{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;width:100%;background:var(--panel);text-decoration:none;font-weight:600;border-radius:0}
+#panes>.pane>.goback::before{content:"";width:9px;height:9px;margin:0 3px 0 4px;border:solid currentColor;border-width:0 0 2.4px 2.4px;transform:rotate(45deg)}
+#panes>.pane>.goback+h2{margin-top:6px}
+
+/* take a picture */
+#pane-Photo>p{line-height:1.5}
+.ph-steps{list-style:none;counter-reset:n;margin:16px 0 4px;padding:0;display:grid;gap:16px}
+.ph-steps li{counter-increment:n;position:relative;padding-left:44px;min-height:32px}
+.ph-steps li::before{content:counter(n);position:absolute;left:0;top:-3px;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.ph-steps b{font-weight:600;font-size:16.5px}.ph-steps .two{gap:8px;margin-top:9px}.ph-steps .btn{min-height:50px;padding-inline:6px;text-align:center}.ph-steps .note{margin:4px 0 0}
+#ph-share{border-top:1px solid var(--rule);margin-top:18px}
+#ph-pic{display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px}
+#ph-more{margin-top:14px}#ph-text{font:14px/1.45 Inter,system-ui,sans-serif}#ph-more p>a{display:block;padding:11px 0;color:var(--accent-ink)}#ph-more p:has(>a){margin:4px 0}
+#ph-phone{display:flex;gap:16px;align-items:center;border:1px solid var(--rule);border-radius:12px;padding:12px;margin:14px 0}
+#ph-qr{flex:none;width:132px}#ph-qr svg{display:block;width:100%;border-radius:6px}#ph-phone b{font-weight:600}
+#in-name{font-weight:600;font-size:17px;margin-bottom:0}
+
+/* a print file needs a computer: on a phone or a tablet, the way there */
+@media not all and (pointer:coarse){#onphone{display:none}}
+body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}#onphone .linkish{display:block}
+
+/* the settings of all drawers, folded */
+#dsfold{flex:none}#dset:not(.one) .dshead{display:flex;justify-content:space-between;align-items:center;gap:10px}#dset:not(.one) .dshead h2{margin:0}
+#dset.shut>:not(.dshead){display:none!important}#dset.shut{margin-bottom:8px}
+
+@media(max-width:1100px){#goonbar{padding-inline:15px}}
+@media(max-width:599px),(max-width:860px) and (max-aspect-ratio:1/1){#goonbar{padding-inline:28px}}
+@media(max-width:860px){.planning #panes>.pane>.goback{position:static}}
+@media(max-width:700px){
+  /* two words are left in the head of the page: the way home, and Share */
+  header #home,header #share{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font-weight:600}
+  header #home span,header #share span{display:inline}
+  header #arrange,header #designs,header #xall{display:none}
+  header .gap{display:block}
+  [data-pane=Home] h1{display:block}[data-pane=Home] header #home{display:none}
+  #goonbar{padding-inline:14px}
+}
+@media(max-width:600px){
+  /* the steps by name, within reach of the thumb. While somebody types they make room for the keyboard */
+  #tabs{order:9;border:0;border-top:1px solid var(--rule);padding:0 4px max(0px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel)}
+  #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:5px 0 5px;font-size:13px;line-height:1.2;border-bottom:0;border-top:3px solid transparent}
+  #tabs button[aria-selected=true]{color:var(--accent-ink);border-top-color:var(--accent-ink)}
+  #tabs svg{display:block}
+  .typing #tabs,[data-pane=Photo] #tabs,[data-pane=Designs] #tabs,[data-pane=All] #tabs{display:none}
+  #dsay{order:8}
+  /* a page of words needs no cabinet above it; the picture keeps its size behind it, because pictures of the design are taken from it */
+  [data-pane=Photo] main{position:relative}[data-pane=Photo] #stage{position:absolute;top:0;left:0;width:100%;visibility:hidden}
+}
+@media(max-height:520px) and (min-width:560px){
+  /* a phone held sideways: the same head of the page as upright, and Get print file */
+  header #arrange,header #designs{display:none}
+  header #home,header #share{flex:none;max-width:none;width:44px}header #share{margin-left:auto}
+  #goonbar{padding:6px 12px}#goon{min-height:48px;padding-block:5px}
+}
+@media(max-height:520px) and (min-width:740px){header #home,header #share{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font-weight:600}header #home span,header #share span{display:inline}}
+@media(max-width:374px){.more button{padding-inline:8px;gap:7px;font-size:14.5px}}
+/* nothing to take back yet: no gray buttons beside the name */
+@media(max-width:700px){[data-pane=Home] header #undo:disabled,[data-pane=Home] header #redo:disabled{display:none}}
+/* a tablet: the name of the page at Home, the way home everywhere else */
+@media(min-width:701px) and (max-width:900px) and (min-height:521px){header button{white-space:nowrap}body:not([data-pane=Home]) h1{display:none}[data-pane=Home] header #home{display:none}}

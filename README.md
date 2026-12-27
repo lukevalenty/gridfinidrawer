@@ -15,7 +15,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Drawer slides with stops, and levers to take a drawer out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
 - Low drawers for Gridfinity bins of 2 and 3 units, 20 to 31 mm each, with or without sliders. The drawer above is the lid of the bins.
-- [Take a picture of all your things](#take-a-picture-get-it-organized), and get a storage system planned around them, with room to grow (experimental).
+- [Take a picture. Get it organized.](#take-a-picture-get-it-organized) An assistant looks at a messy place, helps today, and plans bins or a whole storage system around your things if you like (experimental).
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
@@ -57,7 +57,9 @@ If you print one of them, please [tell us how it went](#reporting-a-problem). Th
 
 Send a picture of the drawer, shelf or corner that gets on your nerves, just as it is. You first get something that helps today, usually without printing. If printed bins would make it better, you get an offer: what, about how long, how much filament. Stop there, or go on place by place, up to a whole room with everything fitted. (Experimental.)
 
-You need an assistant that can see pictures and run Node, such as Claude Code. Tell it:
+**On your phone:** open the configurator and tap [Take a picture. Get it organized.](https://lukevalenty.github.io/gridfinidrawer/#photo) It opens Claude or ChatGPT with a message that is already written. Add your picture, send it, and tap the link you get: your plan opens in the configurator. Any other assistant works too if it can see pictures. What it reads is one page, [organize.txt](configurator/organize.txt).
+
+**With Claude Code**, or another assistant that can see pictures and run Node, there is more: sizes, lists of your things, whole rooms. Tell it:
 
 > Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and look at this picture. What can I do about it today?
 

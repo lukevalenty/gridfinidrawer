@@ -42,6 +42,9 @@ function change(id, d) {
   return { id, before, after: d };
 }
 G.hooks.design = (id, d) => { note = ''; change(id, d && { ...d, at: Date.now() }); };
+// before something else takes the place of the design on screen: if it is one's own work and not in the list yet, it goes there. Returns the step for Undo, or null
+G.hooks.keep = () => { if (own() !== 'new') return null; const id = newId(); note = ''; return change(id, entry(free(G.state.name || (V('only_bins') ? 'My bins' : 'My cabinet')), id)); };
+const V = n => G.value(n);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const bare = st => { const { preset, name, ...o } = G.design.write(st); return o; };
 const read = (o, bed) => { try { return G.design.read(o, bed); } catch (_) { return null; } };      // null: from a later version of this page
@@ -51,7 +54,7 @@ const free = name => { let n = name, i = 2; while (designs.some(d => d.name === 
 // ---- what a design is, in words
 function words(st) {
   const get = G.look(st), n = get('num_drawers'), t = (get('label_holder') ? G.labelWords(get) : []).filter(Boolean);
-  if (get('only_bins')) return { size: `${get('own_drawer_things').length} bins for a drawer of ${get('own_drawer_width')} × ${get('own_drawer_depth')} squares`, labels: [] };
+  if (get('only_bins')) { const l = get('own_drawer_things'), n = [...new Set(l.map(q => window.BinsUI ? BinsUI.name(q) : ''))].filter(Boolean); return { size: `${l.length} ${l.length === 1 ? 'bin' : 'bins'} for a drawer you have, ${get('own_drawer_width')} × ${get('own_drawer_depth')} squares`, labels: [], bins: n.slice(0, 12).join(' · ') + (n.length > 12 ? ` and ${n.length - 12} more` : '') }; }
   return { size: `${get('grid_width')} wide, ${get('grid_depth')} deep, ${n} drawer${n > 1 ? 's' : ''}${st.use === 'carry' ? ', carry case' : ''}`, labels: t };
 }
 let note = '', renaming = '';
@@ -121,33 +124,36 @@ const { TOLD } = LinkModel;
 const printer = b => Fit.BEDS[b].name.replace('Bambu Lab ', '');
 let waiting = null;
 // steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
-function arrive(d, again, steps) {
+// plan: from a link in plain words. Assistants write those, so it is the answer somebody has been waiting for
+function arrive(d, again, steps, plan) {
   const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, mine.chosen ? mine.bed : undefined);
   const code = ShareCode.same(d), last = JSON.parse(recall(LAST) || 'null');
-  if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again) say('This design is already open.'); } return; }
+  if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again || plan) say(plan ? 'This plan is open already.' : 'This design is already open.'); } return; }
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
-  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code };
+  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code, plan };
   if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
-  $('in-build').hidden = !!(d.params || {}).only_bins;
-  $('in-title').textContent = st.name || 'A shared design';
+  $('in-build').hidden = !!plan || !!(d.params || {}).only_bins; look(plan, st.name);
+  $('in-title').textContent = plan ? 'Here is your plan' : st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
-  $('in-drawers').textContent = w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
-  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()];
+  $('in-drawers').textContent = w.bins ? w.bins : w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
+  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()] + (plan ? ' You can open this plan again from your chat at any time.' : '');
   $('in-open').hidden = false; $('in-no').textContent = 'Not now';
   if (!$('incoming').open) $('incoming').showModal();
 }
 // a whole arrangement of cabinets
-function arriveSet(s) {
-  $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
-  $('in-title').textContent = s.name || 'An arrangement of cabinets'; $('in-size').textContent = `${Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
+function arriveSet(s, plan) {
+  look(plan, s.name); $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
+  $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'An arrangement of cabinets'; $('in-size').textContent = `${Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
   $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own designs and arrangements stay as they are.';
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (!$('incoming').open) $('incoming').showModal();
 }
 // what a link in plain settings asked for and did not get (plain.js)
 function tell(l = []) { $('in-told').hidden = !l.length; $('in-changes').replaceChildren(...[...l.slice(0, 12), ...(l.length > 12 ? [`And ${l.length - 12} more.`] : [])].map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); }
+// the way a plan looks: its own name under the title, and one clear way on
+function look(plan, name) { $('in-name').hidden = !plan || !name; $('in-name').textContent = name || ''; $('in-open').textContent = plan ? 'Open my plan' : 'Open'; }
 $('incoming').addEventListener('close', () => tell());
 function say(text) {
-  $('in-build').hidden = false; waiting = null; $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
+  look(); $('in-build').hidden = true; waiting = null; $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
   $('in-open').hidden = true; $('in-no').textContent = 'OK';
   if (!$('incoming').open) $('incoming').showModal();
 }
@@ -157,33 +163,34 @@ function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash)) try { localStor
 $('incoming').addEventListener('close', forget);
 document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
 // the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
-function own() { if (G.state.preset) return ''; const mine = codeOf({ ...G.state, name: '' }); return designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? 'there' : 'new'; }
+function own() { if (G.example()) return ''; const mine = codeOf({ ...G.state, name: '' }); return designs.some(d => { const s = read(d.state); return s && codeOf({ ...s, name: '' }) === mine; }) ? 'there' : 'new'; }
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
   if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); Arrange.take(s); return; }
-  const { d, bed, code } = waiting, id = newId();
+  const { d, bed, code, plan } = waiting;
   Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
-  const op = own() !== 'new' ? null : change(id, entry(free(G.state.name || 'My cabinet'), id));
+  const op = G.hooks.keep();
   G.open(d, op, bed);
   note = op ? `Your own design is kept as ${op.after.name}.` : '';
   G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));
   $('incoming').close();
-  window.UI.show('Drawers');
+  window.UI.show('Drawers'); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
 });
 async function fromAddress(e) {
+  if (/^#photo$/i.test(location.hash)) { history.replaceState(history.state, '', location.pathname + location.search); UI.show('Photo'); return; }
   const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
   const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
-  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash))); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
+  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
   if (!/^#d-/.test(hash)) return;
-  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash)); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
+  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash), !!p); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
 }
 addEventListener('hashchange', fromAddress);
 async function paste() {
   const n = $('pastenote'); n.textContent = '';
   const p = Plain.compact($('pasted').value), t = p ? p.hash : $('pasted').value; if (p && p.why) { n.textContent = p.why; return; } if (p) tell(p.told);
-  let d; try { const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { $('pasted').value = ''; arriveSet(s); return; } d = await LinkModel.open(() => ShareCode.find(t)); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
+  let d; try { const s = await LinkModel.open(() => Arrange.decode(t)); if (s) { $('pasted').value = ''; arriveSet(s, !!p); return; } d = await LinkModel.open(() => ShareCode.find(t)); } catch (e) { n.textContent = TOLD[e.message] || TOLD.damaged; return; }
   if (!d) { n.textContent = 'There is no design in this text. Copy the whole message and paste it here.'; return; }
-  $('pasted').value = ''; arrive(d, true);
+  $('pasted').value = ''; arrive(d, true, false, !!p);
 }
 $('openpasted').addEventListener('click', paste);
 $('pasted').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
@@ -211,5 +218,5 @@ Host.filesKnown.then(files); files();
 const stepsLink = () => `${Host.open}#d-${linkOf(G.state, '')}-steps`;
 // the address in a problem report: this design without its name and its maker
 const reportLink = () => `${Host.open}#d-${linkOf({ ...G.state, name: '' }, '')}`;
-window.Designs = { stepsLink, reportLink, render, fromAddress, share, get list() { return designs; } };
+window.Designs = { stepsLink, reportLink, words, render, fromAddress, share, get list() { return designs; } };
 }
