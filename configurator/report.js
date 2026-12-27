@@ -91,11 +91,11 @@ function facts(what) {
     L.forEach((d, k) => f.about.push(`Drawer ${k + 1}${n > 1 && !k ? ' (bottom)' : ''}: ${d.low ? `low, ${d.low} units` : kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}${{ body_front: ', body and front', one_piece: ', all in one piece', parts: ', five parts' }[d.made] || ''}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}` : ''}${d.things.length ? `, bins: ${what(d.things)}` : ''}`));
   });
   f.changed = attempt(() => G.changed(), []); if (attempt(() => G.joined(), false)) f.changed.push('Keys to join cabinets: on');
-  if (on.some(k => attempt(() => root.Printers.get(k), null))) f.tech.push(['Printer and slicer program', on.map(k => `${nameOf(k)}, ${program(k)}`).join('; ')]);
   f.experimental = attempt(() => root.Experimental.used(G.value, G.joined(), attempt(() => root.Printers.get(G.state.bed), null) ? bed : '').map(x => x.name), []);
   const eye = attempt(() => { const v = root.gfdDebug(), [x, y, z] = v.cam.map((c, i) => c - v.target[i]), a = Math.round(Math.atan2(x, z) * 180 / Math.PI), h = Math.round(Math.atan2(y, Math.hypot(x, z)) * 180 / Math.PI); return `${a}° around from the front, ${h}° up`; }, 'no picture');
   f.tech = [['Page version', `${version ? version[1] : 'not published'}, model of ${attempt(() => G.built, '') || 'unknown'}`], ['Browser', browser()], ['Window', `${innerWidth} × ${innerHeight}, pixel ratio ${Math.round(devicePixelRatio * 100) / 100}, ${matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'}, ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}`],
     ['Picture', `seen from ${eye}`], ['Engine', attempt(() => `${G.engine}. ${clean($('statustext').textContent)}`, 'not started')]];
+  if (on.some(k => attempt(() => root.Printers.get(k), null))) f.tech.push(['Printer and slicer program', on.map(k => `${nameOf(k)}, ${program(k)}`).join('; ')]);
   const size = attempt(() => `${G.value('grid_width')}×${G.value('grid_depth')}, ${n} drawer${n > 1 ? 's' : ''}`, '');
   if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My designs', Photo: 'Take a picture' }[tab] || tab} ${TABBED.includes(tab) ? 'tab' : 'page'}` : ''}`}${size ? ` (${size})` : ''}`;
   return f;

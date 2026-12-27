@@ -97,12 +97,22 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Mistakes*: 300 g of plastic for what three low walls do*; labels where the hands wear them off.
 
 ### hexkeys
-*Ideal*: press or pinch, one comes, the size is certain.
-- Nested L shapes are beautiful and nobody gets a finger between them: 8 to 12 apart is not a grip*. Choose: **press the bend** ([features.md](features.md)); or lying long arm and standing short arm as a handle (needs 45 to 55 of height, places 15 apart, ends staggered); or standing in tilted holes in a high drawer, long arm down.
-- Every place takes its own size only: the slot 1.0 more than the key across its corners.
-- Order small to big, label 5 high at the end of the short arm. Dots of color for metric and inch.
-- Seat at least 4.6 deep even for the 1.5*.
-- Ball ends and colored sleeves are 1 to 2 thicker. Long and extra long ones: ask.
+*Ideal*: grab the one with the right number, and only it comes; an empty place says which one is missing.
+- People stop putting keys back when a holder clamps them: too tight or too loose is the commonest complaint, and clamping holes wear out ([one builder's account](https://hackaday.io/project/12379-improved-allen-wrench-hex-key-holder/discussion-93111)). Let weight and shape hold the key.
+- **The key brings its own handle: its short arm.** Lay the long arm in a deep lane from front to back and turn the key about it, so that the short arm leans up and out of the block. Handles to the right and to the left (a fir tree), the big keys in the middle: no arm crosses a lane, and only keys on the same side need room for fingers between them. Eight keys on 2 x 4 squares (2 x 3 closer together), in a drawer of 4 units. (C, not printed)
+- **Order the eye can follow**: the big keys to the right, the small ones to the left, each side from the front to the back; long sets all on one side. A thin lane never lies beside a much thicker one: next to the 10 the 2.5 found its lane at a glance only 56 times of 100 (a judge's calculation). Only where that needs a bigger bin: rows of two, the bigger one always on the right.
+- **Dropping instead of aiming**: every lane is a funnel over its whole length, 1 to each side at 45 degrees. Where two meet, a ridge 0.6 wide stays, up to 0.7 lower than the block, so it costs no width. The ends of the lanes stay upright: they hold the key when the drawer is slammed.
+- All handles end at one height, 8.5 over the block: the lean follows from it, about 25 degrees for an 8. **No handle leans less than 40 degrees from upright (the 1.5: 35), and the block is so high that no arm can stand upright under the next drawer.** Steeper thin arms turned over to the other side at 0.06 m/s; now only the 1.5 could (0.08), in an open drawer. 16 to 21 between two handles; the page takes 21 when there is room.
+- Compared by measuring rough models of eight keys: side by side and flat, 12 squares, and the long arm has to be dug out; handles all to one side, 10 squares; slanted stand at 45 degrees, 122 high and front-heavy; one inside the other, 0 of finger room; press the bend, 9 squares, scored 52 to 68 of 100 by an independent judge, and the press had to be known.
+- **Real keys are not two rods.** The bend is round inside: about 1 x size, at least 1.5 ([ISO 2936](https://cdn.standards.iteh.ai/samples/7983/e3b3c70f3ea946138c2b0f8d102ffd0f/ISO-2936-1983.pdf)); some makers bend to 95 degrees. Model them so, leave room outside and inside the bend, and let the lane flare towards the front.
+- Lengths differ more than sizes. The 5 mm key is 85, 120 or 165 long ([ISO 2936](https://amesweb.info/Tools/Hexagon-Socket-Screw-Key-Chart.aspx)); [Wera's sleeved keys](https://www.wera.de/en/tools/950-spkl-l-key-multicolour-metric) are 90 to 224 with shorter short arms; Bondhus' long 1.5 is 77, not 63.5. **Ask how long the 5 mm key is**: nearly every set has it.
+- Marks on keys rub off ([review after three years](https://cyclingweekly.com/reviews/workshop-tools-lubricants-and-cleaners/wera-hex-plus-nine-piece-l-key-set)): a label 6 high (5 for names like 5/64) in front of the root of each handle, always. Engraved 1 deep it is read in one color; raised 0.4 it nearly vanishes.
+- A lane cannot tell 2.5 mm from 3/32 inch (0.12 mm). Metric, inch and Torx get bins of their own; a size may carry its own name: `["3/16", 4.76]`, or `["T25", thickness, long, short]`. Torx L-keys come short (T10 to T40: [51 to 76 long](https://www.farnell.com/datasheets/3998430.pdf)) and long (93 to 183): two ready sets, short first. Ask inch keys in inches.
+- Lanes 0.7 wider than the key, at least 5 deep even for the 1.5 (0.31 m/s before it can jump; the drawer above holds it anyway). A higher block does more than a deeper lane: with the handles at the same height the thin keys lie deeper, the numbers are seen better, and less falls out upside down. Colored sleeves are thicker; no maker says by how much, so the page asks.
+- A smaller key always lies down in a bigger lane. No shape was found that shows it; the number and the empty place have to.
+- T-handles do not belong here (handle sizes unknown). Folding sets and makers' blocks: a plain bin.
+
+*Mistakes*: measuring grip along the lean, where fingers slip: only in front of and behind the arm counts*; labels wider than the block at its edge*.
 
 ### grooves: drills, pens, markers, brushes
 *Ideal*: a stroke along the row, a press, and the wanted one stands in the hand.
@@ -147,14 +157,22 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 *Mistakes*: glue sticks of 27 without tipping, 4 apart: a middle one could not be taken*; rows leaning back like roof tiles (they help in exactly one drawer height); laying bottles down to save height (first try); single ring cups in an open tray (8 g less of 66, but slivers at the walls and dust between); rows moved by half a step, so that labels were out of order; 50 g of plastic per jar for a cradle that touches at two lines*.
 
 ### sizes: sockets and other round things in order
-*Ideal*: sizes in a line, read from the front, a missing one shouts.
-- Label **in front** of its socket and big. A 13 looks like a 12: the label must be seen with all sockets in, from the front (a socket that stands 15 out hides 9 behind it).
-- Opening up so that the size mark can be read, or square hole up on a post of 6.0 (1/4 in), 9.0 (3/8), 12.2 (1/2): the post takes no width, so fingers have more room, and it holds.
-- 13 at the least between them for the fingers, or a third standing out (15 to 20 mm).
-- Taper for makers' differences. Deep and impact sockets are another answer to one question.
-- Room for the ratchet and extension with the set, if the drawer is long enough.
+*Ideal*: sizes in lines from left to right, the number in front of each, the ratchet pushes in without a second grip, a wrong place shows.
+- **The hexagon is the only size every maker shares** (ISO 691: a 10 mm socket is 10.02 to about 10.2 inside). The outside differs by 2 to 4 mm from maker to maker, so a hole for the outside fits one brand.
+- So the usual way: **drive end up on a round peg as thick as the nut less 0.35**, above it a thinner pin that goes into the bolt's free hole (ISO 2725-1), a 45 degree step between. The next smaller socket cannot go down and stands 4 to 8 mm too high. The next bigger one does go on, loosely.
+- Below 7 mm the hexagon is too shallow to hold: a cup around the socket, a short peg inside. There a wrong one stands only 1 to 3 mm too high, hard to notice.
+- Second way: working end up on a square post of 6.0 (1/4 in), 9.1 (3/8), 12.3 (1/2), to see the end; needed for bit sockets. It cannot tell sizes apart.
+- 13 at the least for fingers, 16 to 20 is good. Straight rows before a zigzag, rather wide than deep.
+- **Numbers behind the sockets on a 45 degree slope**, 2.0 deep: somebody standing sees them over the sockets and the drawer's front. On the floor in front they are hidden from 57 to 81 degrees down. Two rows: one slope between them, lower line for the front row. It needs 80 of depth for 3/8, 120 for 1/2 inch and deep ones.
+- A size typed in mm stays in mm: 1 1/16 inch is 26.99, not 27.
+- The free hole differs between the standards of 2007 and 2017: the pin is 0.5 under the smaller one, or the right socket stands too high and looks wrong.
+- Pegs under 9 mm are weak: fine holes inside, shut above, make the slicer's walls meet, a third stronger. A fillet at the foot has no room.
+- Deep, impact and inch are answers to one question. Extensions lie beside the ratchet in the lane in front.
+- An empty place must be bright, as in two-color foam: the socket hides its whole peg, so pegs and numbers get the second color, and all above the floor is one color (one change of filament).
+- Bits and drills are other kinds: bits stand in `rounds`, drills lie in `grooves`.
 
-*Mistakes*: 12 to 14 of finger room in the front row*; the next bigger one also fits and is not noticed*.
+*Mistakes*: holes for the outside; order in a zigzag; testing a hollow socket as a solid cylinder.
+*Not printed yet*: the 0.35 of play, the cups.
 
 ### upright: cards, packs, bags, notes
 *Ideal*: flick through them like records, take one pack, it falls back into its place.
@@ -166,12 +184,22 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - Tea bags: by kind, 6 to 10 of one kind behind each other; closed enough for the smell.
 
 ### rolls
-*Ideal*: sits still, comes with thumb and finger through or around it, the free end does not stick to the bin.
-- Cradle over a quarter of the roll's height, radius 1 bigger than the biggest roll, so that thinner ones work too.
-- Side play 1 to 3; more and the roll stands crooked*. Widths differ (12, 19, 24, 48): lanes by widths, or a loose wall.
-- Between the rolls 16, or walls dipped in the middle so that the fingers reach the sides at the core.
-- Electrical tape up to 76 high standing: lay it on a post (24 thick, cone) in low drawers.
-- Better: standing on a post, one can also unroll it. A tear edge has teeth: not in a bin for children.
+*Ideal*: every roll shows its color as a stripe; two fingers around it and it is in the hand, also when it is nearly used up. Bigger ones lie on a hub, so that they fit usual drawers.
+- **Sizes that decide**: washi 15 wide, new 44 across, hole 30 (JetPens, mt), thin ones 37 to 42; clear 19 x 53, hole 26 (tesa); electrical 3/4 inch x 76 ft: 76 across, hole 25 (McMaster 7619A15); packing tape: hole 76, about 104 to 110 across computed from 66 m x 0.048 to 0.054; hook-up wire 100 ft: spool 70 across, 25 between its flanges (Alpha Wire). Check with 2 x sqrt(length x thickness / pi + (hole / 2)^2).
+- **Standing or flat is a question of height**: up to 56 across standing (9 units), bigger ones flat, **one layer, each on its own post**: every color in view, one move, 25.3 high for 19 wide tape. 44 fits 7 units only with a groove of 0.4 under the roll.
+- **Spools of 70 and 76 need 11 units standing**; in a lower drawer they lie flat (5 units). A groove 1.4 deep would give 10 units, but the floor is only 1 thick over the seam between two feet: it would be open there, and clear the drawer's grid by only 0.01 to 0.05. Tried and dropped: floors stay closed. A wider cradle (for 76) takes both sizes.
+- **Lying flat is the bin for usual drawers** (6 units, 4 x 4 squares): the page chooses it by itself when standing does not fit, says so, and has a button for the other way. Without a hub: four walls round each spool, open at the diagonals for fingers, made for 80 across; a second ring 3 high centers the 70. One layer, always: four spools of 70 on 4 x 4 squares, nine washi tapes. More of them stand in a higher drawer, or need a second bin.
+- **Two on a post only if the person asks for it, for the same tape twice** (owner: everything in a drawer is seen and reached at a glance); never by itself, never in a ready set: the lower one is hidden and takes two moves. Moving the upper one 22 aside shows 17 of 40 cm2 of the lower one, but it is still two moves and 10 squares; leaning like roof tiles leaves 10 to 14 for a finger. Both were built and dropped.
+- **Rows 11 apart or more**, what is left over goes between the rows (20 for ten washi tapes). A standing roll is a full disc for a finger from above: nobody gets into its hole.
+- **Low cradle**: end walls 0.27 of the diameter + 0.6, 16 at most (a roll has to rise that much to leave: 0.5 m/s); side walls 0.36, less for big ones, dipping in the middle.
+- **Narrow rolls fall over in wide lanes** (10 in a lane for 28 at a stop from 0.08 m/s): the back ends of the side walls are higher, 2.1 for every mm that a roll a third as wide as its lane has beside it. In front they stay low, before the words.
+- **Mixed widths**: some lanes may be narrower (half as wide, or a width given); they fill the rest of a row (ten washi tapes on the squares of eight).
+- Lane = width + 1. A 12 in a lane for 19 leans 4.7 degrees and still comes out.
+- **A wall between neighbours**: sticky sides bond to each other (iFixit, Strouse). Flat: a step round the hub carries the core, so that the sticky side stays off the floor.
+- **Hub** 2.6 thinner than the hole (big ones 3.4), top leaning in: any outer size fits, used up or not. Electrical tape comes on cores of 25 and of 38 (1 1/2 inch): a sloped step 3 high round the post centers the 38, and carries the 25. Not for ribbon or wire, whose holes are small.
+- **Loose ends**: buyers of ribbon shelves pin the tails (Stamp-n-Storage reviews): slits in the front edge, 4 wide narrowing to 0.4 (J, waits for a print).
+- **No tear edge**: printed teeth are hit and miss, those that work are metal (makers' comments, rasterweb), and a roll of 20 g is pulled out of its cradle.
+- **No rod through several rolls**: the middle one cannot be taken alone; that spools lift out one by one is what buyers praise.
 
 ## The obvious next ones
 

@@ -299,6 +299,8 @@ ISO 2936; long arms for standard / long / extra-long keys; short arm is the same
 | 10 | 11.37 | 122 | 180 | 234 | 50 | P | https://fasten.it/norms/norm/din_iso_2936 |
 | 12 | 13.65 | 137 | 202 | 262 | 57 | P | https://fasten.it/norms/norm/din_iso_2936 |
 
+The bend is round: inside radius about the size of the key, never under 1.5 mm, 90 degrees; the arms are measured from outside ([ISO 2936:1983, page 2](https://cdn.standards.iteh.ai/samples/7983/e3b3c70f3ea946138c2b0f8d102ffd0f/ISO-2936-1983.pdf)). Some makers bend to 95 degrees ([Wiha](https://wiha.com/au/en/detail/0cc27024318e5f59e2849f832ad44644)).
+
 Inch keys: long arm of one vendor's short pattern (non-magnetic keys); short arms not found.
 
 | inch size | overall length mm | basis | source |
@@ -443,6 +445,10 @@ Wikipedia gives one value per size; for the IEC cells these are the usual maximu
 | Bobbin L | as class 15 | - | 8.7-8.9 | S | https://www.sewingpartsonline.com/blogs/education/understanding-bobbins-every-sewist-know |
 | Bobbin M | 24.9 | - | 10.7 | S | https://www.missouriquiltco.com/collections/sewing-machine-bobbins |
 | Solder 250 g (Weller; may be the package) | 63-65 | - | 63-65 | S | https://www.weller-tools.com/eu/gb/product_datasheet?nid=22231 |
+| Washi tape 15 mm x 7 m (mt) | 44 | 30 | 15 | S | https://www.jetpens.com/mt-Solids-Washi-Tape-Pastel-Raspberry-15-mm-x-7-m/pd/34086 (from a search summary) |
+| Electrical tape 3/4 inch x 76 ft, 0.007 inch thick | 76 | 25 | 19 | S | https://www.mcmaster.com/product/7619A15/ |
+| Hook-up wire, 100 ft spool (Alpha Wire 1853) | 70 | - | 25 between the flanges | S | https://alphawire.com/fr-fr/products/wire/hook-up-wire/premium/1853 (from a search summary) |
+| Packing tape 48 mm x 66 m | about 104-110 (computed from 0.048-0.054 thick) | 76 | 48 | E | https://uk.rs-online.com/web/p/cloth-tapes/1769806/ gives length and thickness |
 | Ribbon spool 10-25 m | 50-80 | - | ribbon width + 3-5 | E | estimate (no source found) |
 
 ## 10. Other small things

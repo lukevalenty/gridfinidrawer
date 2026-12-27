@@ -50,6 +50,17 @@ if FIRST == 0:
     f = read(tmp + '/f.off')
     two = build('bn_bin("plain",[],2,2,3,false,"none");').translate((0, 0, 5.0)); say(not f.is_empty() and (two ^ f).volume() < .01, 'bin in the drawer floor touches %.3f' % (two ^ f).volume())
     say(all((two.translate((x, y, 0)) ^ f).volume() < .5 for x, y in ((.2, 0), (-.2, .2), (0, -.2))), 'less than 0.2 mm of room in the drawer floor'); print('foot, lip and seat checked', flush=True)
+# sockets that stand on something are hollow: drive end down over a square post (1), or drive end up over a round peg (2). Sizes from the standards as bins_layout.scad lists them (bn_nut: size, depth of
+# the hexagon, free hole for the bolt; the drive's square at its least), never from the pegs themselves, or a peg that is too thick would go unnoticed
+def sockets(c):
+    A = dict(c['P']); T = c['plan'][4]; on = c['plan'][1][0][0]; v = [6.35, 9.53, 12.7][0 if A.get('drive', .25) < .3 else 1 if A.get('drive') < .45 else 2]; o = []; S = A.get('sizes') or []
+    for i, t in enumerate(T):
+        if t[0] != 'cyl' or i >= len(c['plan'][1][0][3]): continue           # (the ratchet in front is solid)
+        x, y, z, D, H = t[1:6]
+        if on == 'pegs': o.append('translate([%f,%f,%f]) difference() { cylinder(d=%f,h=%f,$fn=64); translate([0,0,-.01]) linear_extrude(%f) square(%f,center=true); }' % (x, y, z, D, H, v * 1.3, v)); continue
+        n = S[i]; o.append('let(n=%f,k=%s,w=k>0?k:%f) translate([%f,%f,%f]) difference() { union() { cylinder(d=w,h=%f,$fn=64); translate([0,0,%f]) cylinder(d=%f,h=%f,$fn=64); } translate([0,0,-.01]) cylinder(d=(n+.02)/cos(30),h=bn_look(bn_nut,n,1)+.01,$fn=6); cylinder(d=bn_look(bn_nut,n,2),h=%f,$fn=48); }' % (n, 'n<6.9?(%s?0:bn_sock_neck(n,%d)):0' % (str(A.get('neck', 0) > 0).lower(), 0 if v < 7 else 1 if v < 10 else 2), D, x, y, z, H, .45 * H, D, .55 * H, H))
+    rest = [t for i, t in enumerate(T) if t[0] != 'cyl' or i >= len(c['plan'][1][0][3])]
+    return 'translate([0,0,bn_floor]) { %s bn_things([0,0,0,0,%s]); }' % (' '.join(o), q(rest))
 C = json.loads(subprocess.run(['node', HERE + '/bins_cases.mjs', str(N), str(SEED)], capture_output=True, text=True, check=True).stdout)
 f = os.path.join(tmp, 'p.scad'); mine = [c for i, c in enumerate(C) if i % EVERY == FIRST]
 open(f, 'w').write('include <%s/lib/bins.scad>\n' % MODEL + ''.join('echo(let(p=%s) [for(i=[0:4]) p[i]]);\necho(p5=%s);\n' % ((lambda s: (s, s))('bn_bin_plan("%s",bn_answers("%s",%s,"%s",%s),%d,%d,%d)' % (c['kind'], c['kind'], q(c['P']), c['style'], str(c['lip']).lower(), c['w'], c['d'], c['u']))) for c in mine))
@@ -67,6 +78,7 @@ for k, c in enumerate(mine):
             if s[0] in ('stand', 'lie'): over = (s[5] + s[3] if s[0] == 'stand' else s[3] - .3 + s[6] / 2) - c['plan'][0]; say(over <= 0, 'the shown screw is %.1f over the rim: %s' % (over, name))
         bad = air(b, True); say(not bad, 'over air %s %s' % (bad[:4], name))
         t = build('translate([0,0,bn_floor]) bn_things(bn_bin_plan("%s",bn_answers("%s",%s,"%s",%s),%d,%d,%d));' % (c['kind'], c['kind'], q(c['P']), c['style'], str(c['lip']).lower(), c['w'], c['d'], c['u']))
+        if c['kind'] == 'sizes' and c['plan'][1] and c['plan'][1][0][0] in ('pegs', 'nuts'): t = build(sockets(c))
         kn = c['plan'][4][0] if c['kind'] == 'knives' else [0] * 10; lx, ly = [np.tan(np.radians(kn[7])) * f(np.radians(kn[9])) for f in (np.cos, np.sin)]      # knives come out the way they lean, and that way is turned with them
         back = dict(c['P']).get('lean', 10) if c['kind'] == 'upright' else 0
         if not t.is_empty():
