@@ -80,7 +80,7 @@ const DO = {
 function actions(s) {
   const out = []; if (s.type === 'cab') { out.push(['copy', 'Copy']); if (Project.now.cols.flat().length > 1 && !isOwn(s.id)) out.push(['to', 'Move']); if (Project.now.items.length > 1) out.push(['print', 'Print'], ['share', 'Share'], ['rm', 'Remove']); return out; }
   if (s.type === 'drawer') { const L = drawersOf(s.id), [lo, hi] = s.ks ? [0, 0] : Drawers.places(L, s.k, 1); if (!s.ks) out.push(['up', 'Up', s.k >= hi], ['down', 'Down', s.k <= lo], ['copy', 'Copy']); if (Project.now.cols.flat().length > 1) out.push(['to', 'Move']); if (!s.ks) out.push(['print', 'Print']); out.push(['rm', 'Remove', L.length <= (s.ks || [0]).length]); return out; }
-  if (s.type === 'bin') return [['other', 'Swap'], ['turn', 'Turn'], ['copy', 'Copy'], ...(places(s).length ? [['to', 'Move to']] : []), ['rm', 'Remove']]; return [];
+  if (s.type === 'bin') return [['other', 'Swap'], ['turn', 'Turn'], ['copy', 'Copy'], ...(places(s).length ? [['to', 'Move']] : []), ['rm', 'Remove']]; return [];
 }
 function panel() {
   if (!on || !wideNow && sel.type !== 'project') return; const own = sel.type === 'cab' && isOwn(sel.id), who = own ? 'own' : sel.type, n = names(); pane.dataset.type = who; pane.classList.toggle('one', sel.type === 'drawer' && !sel.ks);

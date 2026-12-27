@@ -209,13 +209,13 @@ function open(k, i, by = {}) {
 }
 // The workspace (workspace.js) has the questions of a bin beside the picture, in el, and every answer is kept at once. instead: the bin that another thing takes the place of; quick: what is tapped goes in at once
 let beside = null, instead = -1, quick = false; const askHome = $('bbask').parentNode;
-function atHome() { beside = null; if ($('bbask').parentNode !== askHome) { askHome.append($('bbask')); $('bbfoot').prepend($('bbroom')); } }
+function atHome() { beside = null; if ($('bbask').parentNode !== askHome) { askHome.append($('bbask')); $('bbfoot').prepend($('bbroom')); $('bbfirst').before($('bbwhy')); } }
 function ask1(k, i, el) {
   const q = listOf(k)[i]; if (!q) { atHome(); return; } const now = JSON.stringify([k, i, q, style(), G.state.bed, only() ? 0 : [G.drawers()[k].v, G.drawers()[k].bottom]]); if (beside && beside.now === now && $('bbask').parentNode === el) return;
   if (beside && beside.k === k && beside.i === i && beside.el === el && beside.busy) { beside.now = now; return; }
   atHome(); const b = T.own(q), j = otherHalf(listOf(k), i); E = { k, i, kind: q[0], P: Object.fromEntries(q[6]), w: b.w, d: b.d, u: q[7], turn: q[5], hand: true }; const m = T.least(q, room(k), style()); if (m && same(m, [q[3], q[4]])) E.hand = false;
   if (j >= 0) { const [d, row] = E.P.part, w = T.least([q[0], 0, 0, 1, 1, 0, q[6].filter(x => x[0] !== 'part'), q[7]], room(k), style()); delete E.P.part; Object.assign(E, { half: j, at: [q[1], q[2] - row], d, hand: !(w && same(w, [q[3], d])) }); }
-  const open = $('bbmorebox').open; el.append($('bbask'), $('bbroom')); questions(); if (el.dataset.of === `${k}.${i}`) $('bbmorebox').open = open; el.dataset.of = `${k}.${i}`; beside = { k, i, el, now };
+  const open = $('bbmorebox').open; el.append($('bbask'), $('bbroom')); $('bbfirst').after($('bbwhy')); questions(); if (el.dataset.of === `${k}.${i}`) $('bbmorebox').open = open; el.dataset.of = `${k}.${i}`; beside = { k, i, el, now };
 }
 $('bbclose').addEventListener('click', () => box.close()); box.addEventListener('close', () => { want = null; show(); });
 box.addEventListener('click', e => { if (e.target === box) box.close(); });
