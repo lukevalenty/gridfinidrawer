@@ -14,7 +14,7 @@ function goesIn(p, x, code) {
 }
 // a printer without an AMS has one place: its outside holder
 const outside = (p, x) => !!x.outside || p.places.filter(q => !q.outside).length < 2;
-const spot = (p, no, into) => { const x = p.places.find(q => q.no === no); return (x ? outside(p, x) : no > p.places.length) ? into ? 'on the outside holder' : 'the outside holder' : into ? `in place ${no}` : `place ${no}`; };
+const spot = (p, no, into) => { if (p.hand) return into ? 'next to the printer' : `spool ${no}`; const x = p.places.find(q => q.no === no); return (x ? outside(p, x) : no > p.places.length) ? into ? 'on the outside holder' : 'the outside holder' : into ? `in place ${no}` : `place ${no}`; };
 const onlyFor = (bed, place) => { const F = Facts(), o = F && ((F.PLACES[bed] || {}).only || {})[place]; return o ? list(o.map(id => Fil().type(id).name)) : ''; };
 
 // ---- the planner: every call to it is here
@@ -52,6 +52,7 @@ const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and 
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const fil = code => Fil().get(code) || { code, label: code, name: code, typeName: '', hex: '#888888' };
+const number = code => { const f = fil(code); return f.brand === undefined ? f.code : f.sku || ''; };      // the maker's own number
 const label = code => fil(code).label;
 const grams = g => `about ${g < 95 ? Math.max(5, Math.round(g / 5) * 5) : (Math.round(g / 10) * 10).toLocaleString('en-US')} g`;
 const partsText = ps => ps.map(p => `${p.name} ×${p.qty}`).join(', ');
@@ -117,7 +118,8 @@ function tasks(res, printer, input) {
         fresh ? `Put a new ${l} spool ${at(s.place, true)}. The old one has too little left for this plate.` :
         s.spare ? `Have ${s.kind === 'move' ? `the ${l} spool from ${nameOf(res, s.from)}, ${place(s.from, s.fromPlace)},` : `a new ${l} spool`} ready. It goes ${at(s.place, true)} when the one there runs out.` :
         s.kind === 'move' ? `Move the ${l} spool from ${nameOf(res, s.from)}, ${place(s.from, s.fromPlace)}, to ${printer.name}, ${at(s.place)}.` :
-        s.kind === 'remove' ? `Take the ${l} spool out of ${at(s.place)}${s.to ? ` and keep it for ${nameOf(res, s.to)}` : ''}${todo.some(o => o !== s && o.kind !== 'remove' && !o.spare && o.place === s.place && o.code === s.code) ? s.to ? '. Another one goes in for this plate' : '. Too little is left on it for this plate' : !s.to && again(s.code, s.at) ? ' and keep it for later' : ''}.` : `Load ${l} ${at(s.place, true)}.` });
+        s.kind === 'remove' && printer.hand ? `Put the ${l} spool away${s.to ? `: it goes to ${nameOf(res, s.to)}` : ''}.` :
+        s.kind === 'remove' ? `Take the ${l} spool out of ${at(s.place)}${s.to ? ` and keep it for ${nameOf(res, s.to)}` : ''}${todo.some(o => o !== s && o.kind !== 'remove' && !o.spare && o.place === s.place && o.code === s.code) ? s.to ? '. Another one goes in for this plate' : '. Too little is left on it for this plate' : !s.to && again(s.code, s.at) ? ' and keep it for later' : ''}.` : printer.hand ? `Have the ${l} spool ready.` : `Load ${l} ${at(s.place, true)}.` });
     }
     out.push({ t: p.start, kind: 'start', plate: p, text: `Start plate ${p.no} of ${p.of}.` });
   });
@@ -236,7 +238,7 @@ function paper(res, input, title) {
   ${input.sets ? `<p>${done(res, input).map(x => `<b>${esc(x.name)}</b>: ${esc(x.text)}.`).join('<br>')}</p>` : n > 1 ? `<p>${res.cabinets.map(c => `Cabinet ${c.n} is complete ${esc(when(res.start, c.done))}.`).join('<br>')}</p>` : ''}
   ${ps.length > 1 ? `<table class="pv-bars">${bars}</table><p class="pv-small">The numbers are the plates. The list for each printer is on the next pages.</p>` : ''}
   ${res.unplaced.length ? `<h2>Not in this plan</h2><ul>${res.unplaced.map(u => `<li>${esc(u.name)} ×${u.qty}. ${esc(reason(u.why) + unplacedFor(u, input))}</li>`).join('')}</ul>` : ''}
-  <h2>Have ready</h2><table class="pv-ready"><tbody>${ready(res, input).map(s => `<tr><td>${box}</td><td>${esc(label(s.code))}<small> ${esc(s.code)}</small></td><td>${many(s.n, 'spool')}</td><td>${grams(s.grams)}</td><td>${s.notes.map(esc).join(' ')}</td></tr>`).join('')}</tbody></table>
+  <h2>Have ready</h2><table class="pv-ready"><tbody>${ready(res, input).map(s => `<tr><td>${box}</td><td>${esc(label(s.code))}<small> ${esc(number(s.code))}</small></td><td>${many(s.n, 'spool')}</td><td>${grams(s.grams)}</td><td>${s.notes.map(esc).join(' ')}</td></tr>`).join('')}</tbody></table>
   <p class="pv-small">${estimate(ps)}</p></section>` + ps.map(p => `<section class="pv-sheet-p"><table class="pv-steps"><thead><tr><th colspan="3"><h2>${esc(p.name)}</h2><p>${many(p.plates.length, 'plate')}, done ${esc(when(res.start, p.minutes))}. Work from top to bottom.</p></th></tr></thead><tbody>${tasks(res, p, input).map(x =>
     `<tr class="${x.kind}"><td>${x.kind === 'gone' || x.kind === 'wait' ? '' : box}</td><td>${esc(cap(when(res.start, x.t)))}</td><td><b>${esc(x.text)}</b>${x.plate ? `<p>${esc(about(res, x.plate))}</p><p>On it: ${esc(partsText(x.plate.parts))}. ${esc(cabs(x.plate, n, input))}</p><p>Filament: ${x.plate.fils.map(f => esc(from(p, f))).join(', ')}.</p>${x.plate.sharing ? `<p>${esc(x.plate.sharing)}</p>` : ''}${x.plate.runsOut ? `<p>${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></section>`).join('');
 }
@@ -518,7 +520,7 @@ function mount(el, opts) {
       if (open.length > 10) more = `<button type="button" class="linkish" data-key="m-${esc(p.id)}" data-do="longer" data-p="${esc(p.id)}">${n > 10 ? 'Show only the next 10 plates' : `Show all ${open.length} plates`}</button>`;
     }
     return `<ol class="pv-steplist" data-key="s-${esc(p.id)}">${T.map(x => { const w = cap(when(res.start, x.t)), t = w === last ? '' : w; last = w;
-      return `<li class="${x.kind}"><span class="pv-time">${t ? esc(t) : `<span class="sr">${esc(w)}</span>`}</span><div><span class="pv-do">${x.step ? dot(x.step.code) : x.kind === 'wait' ? CLOCK : ''}<span>${esc(x.text)}</span></span>${x.plate ? `<p class="pv-on">${x.plate.parts.map(q => `<span>${esc(q.name)} ×${q.qty}</span>`).join('')}</p><p class="note">${esc(about(res, x.plate))} ${esc(cabs(x.plate, res.cabinets.length, input))}</p>${M ? tick(x.plate) : ''}<p class="note pv-fils">${x.plate.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}, ${spot(p, f.place).replace('the ', '')}</span>`).join('')}</p>${x.plate.sharing ? `<p class="note">${esc(x.plate.sharing)}</p>` : ''}${x.plate.runsOut ? `<p class="pv-out">${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</div></li>`; }).join('')}</ol>${more}`;
+      return `<li class="${x.kind}"><span class="pv-time">${t ? esc(t) : `<span class="sr">${esc(w)}</span>`}</span><div><span class="pv-do">${x.step ? dot(x.step.code) : x.kind === 'wait' ? CLOCK : ''}<span>${esc(x.text)}</span></span>${x.plate ? `<p class="pv-on">${x.plate.parts.map(q => `<span>${esc(q.name)} ×${q.qty}</span>`).join('')}</p><p class="note">${esc(about(res, x.plate))}${p.hand && x.plate.fils.length > 1 ? ' The printer stops for each change of color. Put in the other filament then.' : ''} ${esc(cabs(x.plate, res.cabinets.length, input))}</p>${M ? tick(x.plate) : ''}<p class="note pv-fils">${x.plate.fils.map(f => `<span>${dot(f.code)}${esc(label(f.code))}, ${spot(p, f.place).replace('the ', '')}</span>`).join('')}</p>${x.plate.sharing ? `<p class="note">${esc(x.plate.sharing)}</p>` : ''}${x.plate.runsOut ? `<p class="pv-out">${esc(runsOut(p, x.plate))}</p>` : ''}` : ''}</div></li>`; }).join('')}</ol>${more}`;
   }
   function stepsBox(ps) {
     if (!ps.length) return '';
@@ -529,7 +531,7 @@ function mount(el, opts) {
     if (!res.spools.some(s => s.grams > 0)) return '';
     const rest = {}; if (M) for (const p of res.printers) for (const x of openOf(p)) for (const c in x.grams) rest[c] = (rest[c] || 0) + x.grams[c];
     const some = M && res.printers.some(p => openOf(p).length < p.plates.length);
-    return `<section data-key="ready"><h3>Have ready</h3><ul class="pv-readylist">${ready(res, input).map(s => `<li>${dot(s.code)}<div>${esc(label(s.code))} <small class="note">${esc(s.code)}</small>${s.notes.map(t => `<span class="note${/^Buy/.test(t) ? ' pv-buy' : ''}">${esc(t)}</span>`).join('')}</div><span class="pv-n"><b>${many(s.n, 'spool')}</b><span class="note">${some ? `${kilos(rest[s.code] || 0)} still to print` : grams(s.grams)}</span></span></li>`).join('')}</ul></section>`;
+    return `<section data-key="ready"><h3>Have ready</h3><ul class="pv-readylist">${ready(res, input).map(s => `<li>${dot(s.code)}<div>${esc(label(s.code))} <small class="note">${esc(number(s.code))}</small>${s.notes.map(t => `<span class="note${/^Buy/.test(t) ? ' pv-buy' : ''}">${esc(t)}</span>`).join('')}</div><span class="pv-n"><b>${many(s.n, 'spool')}</b><span class="note">${some ? `${kilos(rest[s.code] || 0)} still to print` : grams(s.grams)}</span></span></li>`).join('')}</ul></section>`;
   }
   function versus() {
     const a = auto && auto.res; if (!a) return '<section data-key="versus" class="pv-versus"><p class="pv-quiet">Working out the automatic plan…</p></section>';

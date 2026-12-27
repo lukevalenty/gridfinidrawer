@@ -31,10 +31,10 @@ const elsewhere = (text, name) => { const b = button('wide', text, () => form(na
 function list() {
   const q = $('pp-q').value.trim(), L = $('pp-list');
   if (q) {
-    const hits = Printers.find(Fit.BEDS, q, 24), mine = MyPrinters.printers.filter(k => (Printers.names[k] || '').toLowerCase().includes(q.toLowerCase()));
+    const found = Printers.find(Fit.BEDS, q, 24), like = found.length < 2 ? Printers.meant(Fit.BEDS, q, 12).filter(p => !found.includes(p)) : [], hits = [...found, ...like], mine = MyPrinters.printers.filter(k => (Printers.names[k] || '').toLowerCase().includes(q.toLowerCase()));
     const ks = [...new Set([...mine, ...hits.map(p => p.k)])]; $('pp-count').textContent = ks.length ? `${ks.length} printers` : 'Nothing found';
     const g = make('div', 'pcards'); g.append(...ks.map(k => card(k, chosen, k === job.from)));
-    L.replaceChildren(ks.length ? g : make('p', '', `No printer here is called “${q}”. Its bed size is all the page needs.`), elsewhere(ks.length ? 'Mine is not here' : 'Tell its size', ks.length ? '' : q)); return;
+    L.replaceChildren(...(like.length && !found.length && !mine.length ? [make('p', '', 'Did you mean one of these?')] : []), ks.length ? g : make('p', '', `“${q}” is not in the list. That is fine: tell the page how big it prints.`), elsewhere(ks.length ? 'Mine is not here' : 'Tell the size', ks.length && !like.length ? '' : q)); return;
   }
   $('pp-count').textContent = ''; const kids = [], mine = MyPrinters.printers; if (mine.length) kids.push(group('My printers', mine));
   kids.push(group('Often used', USUAL.filter(k => !mine.includes(k))));
@@ -77,7 +77,7 @@ function form(name) {
   const count = num('po-n', 'How many filaments?', 4, 2, 24), tick = (id, t, d) => { const l = make('label', 'bool'), i = make('input'), s = make('span'); i.type = 'checkbox'; i.id = id; s.append(make('span', 't', t), ...(d ? [make('div', 'note', d)] : [])); l.append(i, s); return l; };
   const soft = tick('po-t', 'It prints PLA and soft rubber (TPU) in one part', 'Then the feet can be printed right into the bottom.'), closed = tick('po-c', 'It has a closed case'), go = button('primary wide', 'Use this printer'); go.type = 'submit';
   const sync = () => { const w = f.querySelector('[name=po-way]:checked').value; count.hidden = w === 'hand'; count.querySelector('input').disabled = w === 'hand'; soft.hidden = w !== 'heads'; }; way.addEventListener('change', sync);
-  f.append(n, make('h3', '', 'How big can a part be?'), make('p', 'note', 'The size of the bed and the height, as the maker states them. If clips or a purge line take some of the bed, write a little less.'), size, way, count, soft, closed, make('p', 'note', 'The page is made for a 0.4 mm nozzle. With another size the joints may be too tight or too loose.'), go);
+  f.append(n, make('h3', '', 'How big can a part be?'), make('p', 'note', 'The size of the bed and the height, as the maker states them. If clips hold the plate at the edge, write a little less.'), size, way, count, soft, closed, make('p', 'note', 'The parts are made for a nozzle of 0.4 mm, the usual one. With another size the joints may be too tight or too loose.'), go);
   f.addEventListener('submit', e => { e.preventDefault(); const v = id => f.querySelector('#' + id), k = Printers.ownKey({ w: v('po-w').value, d: v('po-d').value, h: v('po-h').value, way: f.querySelector('[name=po-way]:checked').value, places: v('po-n').value, mix: v('po-t').checked, closed: v('po-c').checked }); if (!Fit.know(k)) return; MyPrinters.name(k, v('po-name').value); look(k); });
   sync(); step('Your own printer', f);
 }
@@ -100,7 +100,7 @@ const unitText = k => { const p = Printers.get(k); return p.way === 'changer' &&
 function slicer() {
   const s = G.state, p = s.chosen && Printers.get(s.bed), q = $('slicerbox'); if (!q) return; q.hidden = !p;
   $('xhow').textContent = p ? '' : 'One file for Bambu Studio, with every part placed on plates for your printer, in its print position and in the colors you picked.'; if (!p) return;
-  const now = MyPrinters.slicer(s.bed), l = Slicers.of(s.bed); $('slicer').replaceChildren(...l.map(k => new Option(Slicers.V[k].name + (Slicers.tried(k) || k === 'other' ? '' : ' (not tried yet)'), k))); $('slicer').value = now;
+  const now = MyPrinters.slicer(s.bed), l = Slicers.of(s.bed); $('slicer').replaceChildren(...l.map(k => new Option(Slicers.V[k].name + (Slicers.tried(k) || k === 'other' ? '' : ' (not tried yet)'), k))); $('slicer').value = now; $('getslicer').hidden = now !== 'orca' && now !== 'bare';
   $('unitbox').hidden = p.way !== 'changer' || p.own; $('unit').checked = MyPrinters.unit(s.bed); $('unitname').textContent = `It has ${p.unit || 'a filament changer'}`;
   $('xhow').textContent = Slicers.how(s.bed, now, MyPrinters.unit(s.bed));
 }

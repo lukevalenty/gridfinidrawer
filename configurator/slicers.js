@@ -21,15 +21,16 @@ const V = {
   flashforge: { name: 'Orca-Flashforge', kind: 'layout' },
   flash: { name: 'Flash Studio', kind: 'layout' },
   prusa: { name: 'PrusaSlicer', kind: 'prusa' },
-  other: { name: 'Another slicer', kind: 'plain' },
+  bare: { name: 'OrcaSlicer', kind: 'layout' },      // for a printer without settings that work
+  other: { name: 'Cura or another program', kind: 'plain' },
 };
-const byName = Object.fromEntries(Object.entries(V).map(([k, s]) => [s.name, k]));
+const byName = Object.fromEntries(Object.entries(V).filter(([k]) => k !== 'bare').map(([k, s]) => [s.name, k]));
 // the slicers to offer for a printer, the best one first
 function of(bed) {
   const p = Printers.get(bed); if (!p) return ['bambu'];
-  const l = (p.slicers || []).map(n => byName[n]).filter(Boolean), more = p.orca ? ['orca', 'prusa', 'other'] : ['prusa', 'other'];
+  const l = (p.slicers || []).map(n => byName[n]).filter(Boolean), more = p.orca ? ['orca', 'prusa', 'other'] : ['bare', 'prusa', 'other'];
   // PrusaSlicer is what most owners of a Prusa use, Snapmaker Orca what those of a Snapmaker do; else the ones this was tried with come before those it was not
-  const own = l.filter(k => k !== 'orca'), first = p.b === 'Prusa' ? ['prusa'] : p.b === 'Snapmaker' && p.orca ? ['snapmaker'] : [];
+  const own = l.filter(k => k !== 'orca' && k !== 'bare'), first = p.b === 'Prusa' ? ['prusa'] : p.b === 'Snapmaker' && p.orca ? ['snapmaker'] : [];
   return [...new Set([...first, ...(p.orca ? ['orca'] : []), ...own, ...more])];
 }
 const kind = k => (V[k] || V.other).kind, tried = k => !!(V[k] || {}).tried;
@@ -120,6 +121,16 @@ function files(L, o) {
   const k = kind(o.slicer), prof = k === 'project' ? o.prof : null, unit = feeds(o.bed, o.slicer, o.unit), most = together(o.bed, unit), p = Printers.get(o.bed) || {}, ground = k === 'project' || k === 'layout', G = groups(L, prof && !prof.single ? Math.min(most, Math.max(1, prof.nozzles)) : most, !ground);
   // (PrusaSlicer with a changer: a spool keeps its number in every file)
   if (!ground && most > 1 && L.filaments.length <= most) for (const g of G) g.fils = L.filaments.map((_, i) => i + 1);
+  for (const g of G) g.used = g.fils;
+  // more filaments than toolheads: each keeps its toolhead from file to file, and only one that is not needed soon makes room
+  if (most > 1 && L.filaments.length > most && G.length > 1) { const slot = []; G.forEach((g, n) => {
+    if (g.used.length > most) return; g.swap = [];
+    for (const f of g.used) if (!slot.includes(f)) {
+      let i = slot.length; if (i >= most) { const next = q => { const k = G.findIndex((x, m) => m > n && x.used.includes(q)); return k < 0 ? 1e9 : k; }; i = slot.map((q, i) => [g.used.includes(q) ? -1 : next(q), i]).sort((a, b) => b[0] - a[0])[0][1]; g.swap.push([i + 1, f]); }
+      slot[i] = f;
+    }
+    g.fils = slot.slice();
+  }); }
   const word = i => L.filaments[i - 1].label.replace(/[^\p{L}\p{N}+]+/gu, '_').replace(/^_|_$/g, ''), one = G.length === 1;
   return Object.assign(G.map((g, i) => {
     const spec = cut(L, g, o.shape), fils = g.fils.map(f => L.filaments[f - 1]); let out;
@@ -131,33 +142,36 @@ function files(L, o) {
       out = Plater.build3MF({ ...joined(spec), plain: true });
       if (k === 'prusa') out['Metadata/Slic3r_PE_model.config'] = prusaConfig(spec);
     }
-    const no = g.plates.map(n => n + 1), name = one ? '' : ground ? `${i + 1}_${fils.map(f => word(g.fils[fils.indexOf(f)])).slice(0, 2).join('_and_')}${fils.length > 2 ? '_and_more' : ''}` : `plate_${String(no[0]).padStart(2, '0')}_${word(L.plates[g.plates[0]].fil)}`;
-    return { name, files: out, fils, plates: g.plates };
+    const no = g.plates.map(n => n + 1), name = one ? '' : ground ? `${i + 1}_${g.used.map(word).slice(0, 2).join('_and_')}${g.used.length > 2 ? '_and_more' : ''}` : `plate_${String(no[0]).padStart(2, '0')}_${word(L.plates[g.plates[0]].fil)}`;
+    return { name, files: out, fils, plates: g.plates, swap: (g.swap || []).map(([i, f]) => [i, L.filaments[f - 1].label]) };
   }), { unit });
 }
 // ---- in words
 const nameOf = bed => { const p = Printers.get(bed); return p.b ? `${p.b} ${p.n}` : p.n; };
-const untried = (s, bed) => tried(s) || s === 'other' ? '' : ` Nobody has told us yet how this works in ${V[s].name}.${s === 'prusa' ? '' : (Printers.get(bed) || {}).orca ? ' OrcaSlicer is the safe choice.' : ''}`;
+const untried = (s, bed) => tried(s) || s === 'other' ? '' : ` We have not tried this in ${V[s].name} yet.${s === 'prusa' ? '' : (Printers.get(bed) || {}).orca ? ' OrcaSlicer is the safe choice.' : ''}`;
 // below the button: what one gets and what to do with it
 function how(bed, slicer, unit) {
   const k = kind(slicer), name = V[slicer].name, less = !!unit && !feeds(bed, slicer, unit), many = together(bed, unit && !less) === 1, box = many ? ' You get one file for each filament: load it, print its file, then the next.' : '';
   if (k === 'project') return `For ${name}: every part on its plate, with the colors you picked and the settings for the ${nameOf(bed)}.${less ? ` ${name} has no settings for the MMU3, so you change the filament by hand. With PrusaSlicer the MMU3 does it.` : ''}${box}`;
   if (k === 'layout') return `For ${name}: every part on its plate. Choose your printer, the 0.20 mm settings and your filaments there.${box}${untried(slicer, bed)}`;
   if (k === 'prusa') return `For PrusaSlicer: one file for each plate, with infill and colors. Choose your printer, 0.20 mm and your filament first, then open a file.${untried(slicer, bed)}`;
-  return 'One 3MF file for each plate, for any slicer. Set 0.20 mm layers, 2 walls, 15 % infill and no supports.';
+  return 'One 3MF file for each plate (what the printer prints in one go), for any program. Set there: 0.20 mm layers, 2 walls, 15 % infill, no supports.';
 }
-// after it is saved. F: files()
+// after it is saved, in steps. F: files()
 function open(bed, slicer, F) {
-  const k = kind(slicer), name = V[slicer].name, one = F.length === 1, zip = one ? '' : `Unzip it: there are ${F.length} files, and a note that says which is which. `;
-  const stops = k !== 'plain' && k !== 'prusa' && together(bed, F.unit) === 1 && F.some(f => f.fils.length > 1) ? ' On a plate in two colors the printer stops for each change of filament. Stay close the first time and see that it does.' : '';
-  if (k === 'project') return (one ? `Open it in ${name}. Each plate is ready to slice.` : `${zip}Open one at a time in ${name}, with its filament in the printer.`) + stops;
-  if (k === 'layout') return `${zip}Open ${one ? 'it' : 'one at a time'} in ${name} and choose your printer and filaments there.`;
-  if (k === 'prusa') return `${zip}In PrusaSlicer, choose your printer, 0.20 mm and your filament, then ${one ? 'open it' : 'open a file, one for each plate'}. Leave the parts where they lie.`;
-  return `${zip}Open ${one ? 'it' : 'a file'} in your slicer. Set 0.20 mm layers and no supports, and leave the parts as they lie.`;
+  const k = kind(slicer), name = V[slicer].name, one = F.length === 1, P = Printers.get(bed) || {}, L = [], all = new Set(F.flatMap(f => f.fils.map(x => x.label)));
+  const free = slicer === 'orca' || slicer === 'bare' ? ', a free program for the computer' : '', stops = k !== 'plain' && k !== 'prusa' && together(bed, F.unit) === 1 && F.some(f => f.fils.length > 1);
+  if (!one) L.push(`Send the file to a computer and unzip it. There are ${F.length} files in it, and a note that says which is which.`);
+  const what = one ? 'it' : 'one file at a time';
+  L.push(k === 'project' ? `Open ${what} in ${name}${free}. Each plate is ready to slice.` : k === 'layout' ? `Open ${what} in ${name}${free}. Choose your printer, the 0.20 mm settings and your filaments there.` : k === 'prusa' ? `In PrusaSlicer, choose your printer, 0.20 mm and your filament${P.places > 1 ? 's' : ''}. Then open ${one ? 'it' : 'a file: there is one for each plate'}. Leave the parts where they lie.` : `Open ${one ? 'it' : 'a file'} in your program. Set 0.20 mm layers and no supports, and leave the parts as they lie.`);
+  if (P.way === 'heads' && all.size > 1 && k !== 'plain') L.push(`${F[(F.findIndex(f => f.swap.length) + F.length) % (F.length + 1)].fils.map((f, i) => `Toolhead ${i + 1}: ${f.label}`).join('. ')}.${F.some(f => f.swap.length) ? ` This design uses ${all.size} filaments, and the printer holds ${P.places}: the note says when to change one.` : ''}`);
+  else if (!one && together(bed, F.unit) === 1) L.push('Put the filament of that file into the printer.');
+  if (stops) L.push('On a plate in two colors the printer stops for each change of filament. Stay close the first time and see that it does.');
+  return L.length === 1 ? L[0] : '\n' + L.map((t, i) => `${i + 1}. ${t}`).join('\n');
 }
 function readme(L, F, bed, slicer) {
-  const k = kind(slicer);
-  return `GridfiniDrawer, for the ${nameOf(bed)} and ${k === 'plain' ? 'your slicer' : V[slicer].name}\r\n\r\n${open(bed, slicer, F).replace(/^Unzip it: [^.]*\. /, '')}\r\n0.2 mm layers, 0.4 mm nozzle, no supports.\r\n\r\n${F.map(f => `${f.name}.3mf\r\n${f.fils.map((x, i) => `  Filament ${i + 1}: ${x.label}`).join('\r\n')}\r\n${f.plates.map(n => `  Plate ${n + 1}: ${Object.entries(L.plates[n].parts).map(([p, q]) => q > 1 ? `${p} x${q}` : p).join(', ')}`).join('\r\n')}`).join('\r\n\r\n')}\r\n`;
+  const k = kind(slicer), slot = (Printers.get(bed) || {}).way === 'heads' ? 'Toolhead' : 'Filament';
+  return `GridfiniDrawer, for the ${nameOf(bed)} and ${k === 'plain' ? 'your slicer' : V[slicer].name}\r\n${open(bed, slicer, F).replace(/\n/g, '\r\n')}\r\n0.2 mm layers, 0.4 mm nozzle, no supports.\r\n\r\n${F.map(f => `${f.name}.3mf\r\n${f.swap.map(([i, t]) => `  First put ${t} into toolhead ${i}.\r\n`).join('')}${f.fils.map((x, i) => `  ${slot} ${i + 1}: ${x.label}`).join('\r\n')}\r\n${f.plates.map(n => `  Plate ${n + 1}: ${Object.entries(L.plates[n].parts).map(([p, q]) => q > 1 ? `${p} x${q}` : p).join(', ')}`).join('\r\n')}`).join('\r\n\r\n')}\r\n`;
 }
 const api = { how, open, readme, V, of, kind, tried, preset, projectSettings, together, groups, cut, prusaConfig, joined, files };
 if (node) module.exports = api; else root.Slicers = api;

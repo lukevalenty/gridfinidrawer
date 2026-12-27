@@ -50,7 +50,7 @@ function planParts(plan) {
 // ---------------------------------------------------------------- the plan
 let view = null, input = null, on = false;
 const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan
-const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: r.n > 1 ? `${r.name} ${k + 1}` : r.name, bed: r.bed, places: r.places, off: !!(mine().work.off || []).includes(id) }; }));
+const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: r.n > 1 ? `${r.name} ${k + 1}` : r.name, bed: r.bed, ...(r.places < 2 && Printers.get(r.bed) ? { places: 4, hand: true } : { places: r.places }), off: !!(mine().work.off || []).includes(id) }; }));
 // everything the planner gets. setup: what belongs to this page only; it travels along so that Undo in the plan can bring it back
 function compose(parts) {
   const P = printers(), codes = new Set(parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)])), w = mine().work, has = f => P.some(p => p.id === f.printer) && (codes.has(f.code) || (w.added || {})[f.code]);
@@ -137,7 +137,7 @@ async function file(id, res, from, say, part) {
     const { L, bytes, ext, type, open } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { hardware: M.hardware, job });
     const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
-    say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. ${open}.${L.tip ? ' ' + L.tip : ''}`);
+    say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
   } catch (e) { console.error(e); say('The file could not be saved. Try again.'); }
   finally { writing = false; }
 }
@@ -178,6 +178,7 @@ function side() {
     q.append(make('span', 'lb', 'Spool places'), stepper(`Spool places of ${r.name}`, r.places, 1, P.most, v => { r.places = v; send(); }, r.places === 1 ? Printers.without(r.bed) : ''));
     three.append(field('Your name for it', n), c, q); d.append(top, three); kids.push(d);
   }
+  if (!none && narrow.matches && !J) kids.push(button('wide', 'See the plan', () => $('planroom').scrollIntoView({ behavior: 'smooth' })));
   const add = button('wide', none ? 'Choose a printer' : '+ Add a printer', () => PrinterPick.open({ title: none ? 'Which printer do you have?' : 'Which other printer do you have?', done: k => { addRow(k); rowsChanged(); } })); add.id = 'addprinter'; add.setAttribute('aria-haspopup', 'dialog'); kids.push(add);
   if (none) { set.open = true; $('plansum').textContent = 'No printer yet'; rooms.replaceChildren(...kids); return; }        // (the rest has nothing to work with yet)
   const note = J ? '' : leadNote(); if (note) kids.push(make('p', 'note', note));
@@ -215,7 +216,7 @@ function turn(to) {
   on = me.open = to;
   if (to) {
     if (start === null) start = now();
-    if (!me.rows.length && G.state.chosen) addRow(G.state.bed);
+    if (G.state.chosen && !J && !me.rows.some(r => r.bed === G.state.bed)) addRow(G.state.bed);      // (the printer chosen under One printer comes along; the ones from before stay)
     side();
   } else closePlan();
   keep(); layout(); if (to) work();
@@ -502,7 +503,7 @@ async function fileOf(id, res, from, say, part = 0) {
     if (file.stop) throw new Error('cancelled');
     const name = `${G.fileName(here.name) || 'cabinets'}_${G.fileName(p.name) || 'printer'}${F.length > 1 ? f.to > f.from + 1 ? `_plates_${f.from + 1}-${f.to}` : `_plate_${f.to}` : ''}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
-    writing = false; say(`Saved ${name}, ${(bytes.size / 1e6 || bytes.length / 1e6).toFixed(0)} MB. ${open}.${L.tip ? ' ' + L.tip : ''}`);
+    writing = false; say(`Saved ${name}, ${(bytes.size / 1e6 || bytes.length / 1e6).toFixed(0)} MB. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
   } catch (e) { writing = false; if (e.message === 'cancelled' || file.stop) say('Cancelled.'); else { console.error(e); say('The file could not be saved. Try again.'); } }
   finally { writing = false; }
 }

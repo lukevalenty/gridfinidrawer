@@ -120,6 +120,7 @@ function sizes(get, w, d, n, u) {
 // Names in a second color: every big part has to leave room for the prime tower, where all the nozzles reach.
 // what 'use', the lock symbols: only the top does, and only if the lock symbols are on it (a slider always leaves room).
 function colorFits(bed, get, what) {
+  if (bed.hand) return true;      // (no tower: it stops, and somebody changes the filament)
   if (what === 'use' && (get('drawer_lock') === 'none' || get('lock_marks_place') === 'front')) return true;
   const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4, T = 66;
   const s = sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units'));

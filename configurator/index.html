@@ -224,7 +224,7 @@
         <h2 id="h-file">Your print file</h2>
         <div id="askprinter"><p class="warn">Choose your printer first.</p></div>
         <button type="button" class="printernow" id="printernow2" aria-haspopup="dialog"></button>
-        <div id="slicerbox" hidden><label for="slicer"><b>Which program do you print with?</b></label><select id="slicer"></select><label class="bool" id="unitbox"><input type="checkbox" id="unit"><span class="t" id="unitname"></span></label></div>
+        <div id="slicerbox" hidden><label for="slicer"><b>Which program do you print with?</b></label><select id="slicer"></select><p class="note" id="getslicer" hidden><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases/latest" target="_blank" rel="noopener">Get OrcaSlicer</a>. It is free and turns the file into something your printer can read.</p><label class="bool" id="unitbox"><input type="checkbox" id="unit"><span class="t" id="unitname"></span></label></div>
         <h3><label for="dname">Name of this design</label></h3>
         <input type="text" id="dname" maxlength="60" placeholder="My cabinet" autocomplete="off">
         <div class="strain" id="strain2"></div>
@@ -363,7 +363,7 @@
     <div class="grid" id="pk-colors" role="group" aria-labelledby="pk-h2"></div>
     <details id="pk-another"><summary>Another filament</summary><form class="pform" id="pk-form">
       <label>What is it called?<input id="pk-name" maxlength="40" autocomplete="off" placeholder="Brand and color"></label>
-      <div class="pthree two"><label>Material<select id="pk-mat"></select></label><label>Color<input type="color" id="pk-hex" value="#3366cc"></label></div>
+      <div class="pthree two"><label>Material<select id="pk-mat"></select></label><label>Which color is it?<input type="color" id="pk-hex" value="#3366cc"></label></div>
       <button type="submit" class="wide">Use it</button></form></details>
   </div>
 </dialog>

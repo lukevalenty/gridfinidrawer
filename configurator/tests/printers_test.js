@@ -24,6 +24,7 @@ for (const p of Printers.LIST) {
   ok(Time.sure(p.k) === false, `${t}: times are estimates`);
 }
 for (const [q, k] of [['ender 3', 'ender3'], ['Ender-3', 'ender3'], ['k2 plus', 'k2plus'], ['mk4s', 'mk4s'], ['prusa mk4', 'mk4'], ['u1', 'u1'], ['core one', 'coreone'], ['p1s', 'p1s'], ['bambu x1c', 'x1'], ['centauri carbon', 'centauricarbon'], ['kobra s1', 'kobras1']]) ok((Printers.find(Fit.BEDS, q, 1)[0] || {}).k === k, `search for “${q}” gives ${(Printers.find(Fit.BEDS, q, 1)[0] || {}).k}`);
+for (const [q, b] of [['anycubik', 'Anycubic'], ['bamboo lab', 'Bambu Lab'], ['crealty', 'Creality'], ['elgoo', 'Elegoo'], ['prussa mk4', 'Prusa']]) ok(!Printers.find(Fit.BEDS, q, 1).length && (Printers.meant(Fit.BEDS, q, 1)[0] || {}).b === b, `“${q}” should offer ${b}`);
 // one that somebody describes: any size, and links carry only its size
 for (const o of [{ w: 220, d: 220, h: 250, way: 'hand' }, { w: 400, d: 300, h: 400, way: 'changer', places: 8, closed: true }, { w: 270, d: 270, h: 270, way: 'heads', places: 4, mix: true }]) { const k = Printers.ownKey(o), p = Printers.get(k); ok(p && p.w === o.w && p.h === o.h && p.way === o.way && Fit.know(k) && !!p.mix === !!o.mix, `own printer ${k}`); }
 
@@ -56,5 +57,10 @@ for (const p of Printers.LIST) for (const slicer of Slicers.of(p.k)) for (const 
     ok(p.way !== 'hand' && unit || p.way === 'heads' || n === 1 || s.manual_filament_change === '1', `${t}: the printer has to stop for the second color`);
   }
 }
+// six filaments on five toolheads: a filament stays in its toolhead from file to file while the printer needs it again soon, and every change is told
+{ const l = L('xl5'), S = l.spec; l.filaments = ['10100', '10101', '10104', '10604', '10105', '56100'].map(c => Filaments.get(c)); S.plates = [1, 2, 3].map(name => ({ name })); l.plates = [1, 2, 3].map(() => ({ fil: 1, parts: { A: 1 } })); l.towers = l.plates.map(() => [200, 20]);
+  const o = (extruder, sub) => ({ ...S.objects[1], extruder, subs: [{ name: 't', mesh: box(5, 5, 1), extruder: sub }] }); S.objects = [o(1, 2), o(3, 4), o(5, 6), o(1, 6)]; S.instances = [[0, 0], [1, 1], [2, 2], [3, 2]].map(([obj, plate]) => ({ obj, plate, x: 40, y: 40, rot: 0 }));
+  const F = Slicers.files(l, { bed: 'xl5', shape: Fit.BEDS.xl5, slicer: 'prusa', prof: null, general: null }), at = F.map(f => f.fils.map(x => x.code)), moved = at.slice(1).map((a, i) => a.filter((c, k) => at[i][k] !== undefined && at[i][k] !== c).length);
+  ok(F.length === 3 && at.every(a => a.length <= 5) && F.map(f => f.swap.length).join() === '0,0,1' && moved.join() === '0,1', `toolheads: ${JSON.stringify(at)}`); ok(/toolhead \d/.test(Slicers.readme(l, F, 'xl5', 'prusa')) && /6 filaments/.test(Slicers.open('xl5', 'prusa', F)), `the note says which toolhead changes: ${Slicers.open('xl5', 'prusa', F)}`); }
 console.log(`${Printers.LIST.length} printers, ${codes.size} filaments, ${files} print files`);
 if (wrong.length) { console.log(`${wrong.length} wrong:\n${wrong.slice(0, 40).join('\n')}`); process.exit(1); }

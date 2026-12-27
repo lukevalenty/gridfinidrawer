@@ -521,7 +521,7 @@ function bound(T, more) {
 function describe(T, sol, plain) {      // plain: without words about the filament changes
   const out = { plates: [] }; run(T, sol.list, sol.skip, out);
   const { P, codes, tokens, parts } = T, r1 = Math.round, more = codes.map(() => 0);
-  const printers = P.map((p, k) => ({ id: p.id, name: p.name, bed: p.bed, off: !!p.off, minutes: 0, idle: 0, places: [...Array(p.places).keys()].map(i => ({ no: i + 1, fixed: false, codes: [] })), grams: {}, plates: [] }));
+  const printers = P.map((p, k) => ({ id: p.id, name: p.name, bed: p.bed, ...(p.hand ? { hand: true } : {}), off: !!p.off, minutes: 0, idle: 0, places: [...Array(p.places).keys()].map(i => ({ no: i + 1, fixed: false, codes: [] })), grams: {}, plates: [] }));
   const spot = (k, no) => { let x = printers[k].places.find(q => q.no === no); if (!x) printers[k].places.push(x = { no, outside: true, fixed: false, codes: [] }); return x; }, note = (k, no, f) => { const x = spot(k, no); if (x.codes[x.codes.length - 1] !== codes[f]) x.codes.push(codes[f]); };
   for (const t of tokens) if (t.p >= 0) { note(t.p, t.k, t.f); if (t.fix) spot(t.p, t.k).fixed = true; }
   spoolSteps(T, out.plates);

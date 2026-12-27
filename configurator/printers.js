@@ -22,7 +22,7 @@ function bed(p) {
   const b = { w: p.w, d: p.d, h: p.h, brand: p.b, profile: null };
   Object.defineProperty(b, 'name', { enumerable: true, get: () => p.b ? `${p.b} ${p.n}` : p.n });
   for (const k of ['no', 'plate', 'at']) if (p[k]) b[k] = p[k];
-  if (p.mix) b.mixes = true;
+  if (p.mix) b.mixes = true; if (p.way === 'hand') b.hand = true;
   if (p.way === 'heads' && !p.part && p.places > 1) b.auto = { joint_marks: 'color' };
   return b;
 }
@@ -48,6 +48,15 @@ function find(beds, q, max = 12) {
   }
   return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).slice(0, max).map(h => h[3]);
 }
+// how many letters differ, up to 3
+function off(a, b) { if (Math.abs(a.length - b.length) > 2) return 3; let r = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(r[j] + 1, n[j - 1] + 1, r[j - 1] + (a[i - 1] !== b[j - 1])); r = n; } return r[b.length]; }
+// nothing found: what somebody may have meant, with one or two letters wrong
+function meant(beds, q, max = 12) {
+  const parts = String(q).toLowerCase().split(/[\s,/_-]+/).map(canon).filter(Boolean), names = [...new Map([...brands(beds).map(b => [canon(b.name), b.name]), ...Object.entries(SHORT).filter(s => s[1])])]; let best = null;
+  for (let n = 1; n <= parts.length; n++) { const w = parts.slice(0, n).join(''); if (w.length > 3) for (const [k, name] of names) { const d = off(w, k); if (d <= (w.length > 6 ? 2 : 1) && (!best || d < best.d)) best = { d, name, rest: parts.slice(n).join(' ') }; } }
+  const hits = best ? find(beds, `${best.name} ${best.rest}`, max) : []; if (hits.length) return hits; if (best) return find(beds, best.name, max);
+  const c = canon(q); return c.length < 4 ? [] : everyone(beds).map(p => [Math.min(...[canon(p.n), canon(p.b + p.n), ...(p.also || []).map(canon)].map(w => off(c, w))), p.rank || 3, p]).filter(x => x[0] <= (c.length > 6 ? 2 : 1)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max).map(x => x[2]);
+}
 // makers in the order of the list, with how many printers each has
 function brands(beds) { const m = new Map(); for (const p of everyone(beds)) { if (!m.has(p.b)) m.set(p.b, []); m.get(p.b).push(p); } return [...m].map(([name, printers]) => ({ name, printers })); }
 // ---- words that differ from maker to maker. unit: the device that changes filaments
@@ -57,6 +66,6 @@ const without = k => { const p = get(k); return !p ? 'no AMS' : p.way === 'chang
 // whether the changer comes with it, for somebody who has not said: always there or in the usual kit
 const usual = k => { const p = get(k); return !p || p.way !== 'changer' || p.sold !== 'extra'; };
 const places = k => { const p = get(k); return !p ? null : { places: p.way === 'changer' && p.sold === 'extra' ? 1 : p.places, most: Math.max(p.most, p.places), sure: true }; };
-const api = { LIST, get, bed, parse, ownKey, names, everyone, find, brands, canon, unit, without, usual, places };
+const api = { LIST, get, bed, parse, ownKey, names, everyone, find, meant, brands, canon, unit, without, usual, places };
 if (node) module.exports = api; else root.Printers = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -177,7 +177,7 @@ function fill() {
   // what is shown: a line, a kind of color of a maker, or what was typed. Lists with many lines say which one every color belongs to
   let L; const hex = /^#?([0-9a-f]{6})$/i.exec(q), MANY = 150;
   if (hex) L = everywhere(ok).flatMap(t => Filaments.colorsOf(t.id)).map(x => [Filaments.dist(x.hex, '#' + hex[1].toLowerCase()), x]).sort((a, b) => a[0] - b[0]).slice(0, 30).map(x => x[1]);
-  else if (q) { const W = q.toLowerCase().replace(/grey/g, 'gray').replace(/colour/g, 'color').split(/\s+/), at = x => `${isBambu(Filaments.type(x.type)) ? 'bambu lab' : x.brand} ${x.label} ${Filaments.type(x.type).material || x.family} ${x.finish} ${x.brand === undefined ? x.code : x.sku}`.toLowerCase().replace(/grey/g, 'gray'); L = everywhere(ok).flatMap(t => Filaments.colorsOf(t.id)).filter(x => { const s = at(x), h = hueOf(x.hex).toLowerCase(); return W.every(w => s.includes(w) || h === w); }); }
+  else if (q) { const W = q.toLowerCase().replace(/grey/g, 'gray').replace(/colour/g, 'color').split(/\s+/), at = x => `${isBambu(Filaments.type(x.type)) ? 'bambu lab' : x.brand} ${x.label} ${Filaments.type(x.type).material || x.family} ${x.finish} ${x.brand === undefined ? x.code : x.sku}`.toLowerCase().replace(/grey/g, 'gray'); L = everywhere(ok).flatMap(t => Filaments.colorsOf(t.id)).filter(x => { const s = at(x), h = hueOf(x.hex).toLowerCase(); return W.every(w => s.includes(w) || h === w); }); const said = x => W.every(w => at(x).split(/[^a-z0-9]+/).includes(w)) ? 0 : 1; L = L.map((x, i) => [said(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
   else if (hue || maker === 'all') { const H = (HUES.find(h => h[0] === hue) || [])[1]; L = (maker === 'all' ? everywhere(ok) : types).flatMap(t => Filaments.colorsOf(t.id)).filter(x => !hue || hueOf(x.hex) === hue); if (H && maker !== 'all') L = L.map(x => [Filaments.dist(x.hex, H), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
   else L = Filaments.colorsOf(type);
   const cut = L.length > MANY; $('pk-none').textContent = !L.length ? `Nothing found${hue && maker !== 'all' ? ` in ${hue.toLowerCase()} from this maker` : ''}. ${maker !== 'all' && hue ? 'Try All makers, or tell' : 'Tell'} the page about it under Another filament.` : cut ? `The first ${MANY} of ${L.length}. ${hue ? 'Pick a maker' : 'Pick a color or a maker'} to see fewer.` : '';
@@ -192,7 +192,7 @@ function fill() {
 }
 $('pk-q').addEventListener('input', () => { hue = ''; fill(); }); $('pk-q').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 $('pk-maker').addEventListener('change', () => { maker = $('pk-maker').value; fill(); });
-$('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) $('pk-another').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+$('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) { const q = $('pk-q').value.trim(); if (q && !/^#/.test(q) && !$('pk-name').value) $('pk-name').value = q.slice(0, 40); } if ($('pk-another').open) $('pk-another').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 $('pk-form').addEventListener('submit', e => { e.preventDefault(); const code = Filaments.mine($('pk-mat').value, $('pk-hex').value, $('pk-name').value); take(code); $('pk-another').open = false; $('picker').querySelector('.dbody').scrollTop = 0; });
 $('pk-default').addEventListener('click', () => { G.slot(...slotOf(cur), null); after(); $('pk-done').focus(); });
 $('pk-done').addEventListener('click', () => $('picker').close());
