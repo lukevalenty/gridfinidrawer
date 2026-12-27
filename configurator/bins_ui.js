@@ -126,6 +126,12 @@ for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth'
   i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
 }
 $('ownh').addEventListener('change', () => { const v = Math.round(Number($('ownh').value) * 10) / 10; G.setMany({ own_drawer_inside_height: v > 0 ? v : 0 }); }); $('ownspare').addEventListener('change', () => G.setMany({ own_drawer_spare: $('ownspare').value }));
+// "Measure my drawer": its files are loaded when somebody asks for it. ?measure in the address opens it (the QR code for the phone)
+async function measureIt() {
+  const b = $('ownmeasure'); b.disabled = true; try { if (!window.MeasureDrawer?.open) { window.MeasureDrawer = { file: 'measure_photo.js', pieces: 'drawer_pieces.json' }; const add = (tag, o) => new Promise((ok, no) => { const e = Object.assign(document.createElement(tag), o, { onload: ok, onerror: no }); document.head.append(e); }); await Promise.all([add('link', { rel: 'stylesheet', href: 'measure.css' }), add('script', { src: 'measure_sheets.js' })]); await add('script', { src: 'measure_ui.js' }); } window.MeasureDrawer.open(); }
+  catch (_) { $('ownnote').textContent = 'Couldn’t load the measuring. Check your connection and try again.'; } finally { b.disabled = false; }
+}
+$('ownmeasure').addEventListener('click', measureIt); if (/[?&]measure\b/.test(location.search)) setTimeout(measureIt, 0);
 function show() {
   const on = only(), k = which(), none = !on && k < 0, box = $('binsbox'); document.body.classList.toggle('onlybins', on); $('binsnone').hidden = !none; $('binsin').hidden = none; if (none) return;
   const list = listOf(k), dr = room(k); if (sel >= list.length) sel = -1;

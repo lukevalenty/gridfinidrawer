@@ -171,5 +171,5 @@ async function stills(o) {
 
 root.Intro = { open, close, play, STORY, get state() { return { open: !!box, still: isStill, T, goal, ratio, slow, ready: !!scene }; } };
 addEventListener('hashchange', () => { if (asked()) open(); else if (box && hash()) close(); });
-if (asked() || fresh()) open();
+if (asked() || fresh() && !/[?&]measure\b/.test(location.search)) open();
 })(window);

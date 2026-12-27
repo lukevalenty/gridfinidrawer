@@ -101,7 +101,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
 - \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
 - In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
-- Only bins, for a drawer your user has already: measure its inside.
+- Only bins, for a drawer your user has already: they measure it with printed cards and a photo at ${PAGE}?measure, or tell you its inside.
 
     ${link(EXAMPLES[6][1])}
 

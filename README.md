@@ -59,7 +59,7 @@ You need an assistant that can see pictures and run Node, such as Claude Code. T
 
 > Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and help me organize my things.
 
-**Drawers you already have** work too: a kitchen, a desk, a tool chest. Measure width, depth and free height inside, and the plan fills these first. It adds a light printed grid that keeps the bins in place and takes no height, and trays for the space at the edge. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
+**Drawers you already have** work too: a kitchen, a desk, a tool chest. No tape measure needed: print a page, lay four cards into the corners, take a photo. Or type width, depth and free height in. The plan fills these drawers first. It adds a light printed grid that keeps the bins in place and takes no height, and trays for the space at the edge. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
 
 The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: give its bed size if it is not from Bambu Lab.
 
