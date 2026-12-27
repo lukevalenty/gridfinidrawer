@@ -186,11 +186,11 @@ function draw() {
   const T = I.L.length ? IDEAS.filter(x => I.L.length >= (x[2] || 1)) : []; hi.hidden = $('themes').hidden = !T.length; hi.textContent = many() ? `Ideas for ${Project.call(id)}` : 'Ideas for your cabinet'; $('themes').replaceChildren(...T.map(x => { const b = button('pal-idea', undefined, () => attempt(x)); b.dataset.f = 'i' + x[0]; b.append(mini(paintOf(x, I), I), make('span', '', x[0])); b.setAttribute('aria-pressed', String(!!trying && trying[0] === x[0])); return b; }));
   const m = spools().length; own.hidden = !m || !T.length; if (!m) only = false; $('palmine').checked = only; own.querySelector('.note').textContent = `${m} ${m === 1 ? 'spool' : 'spools'} on this device`; foot.textContent = `${spent} ${spent === 1 ? 'spool' : 'spools'}${many() ? ' for the whole project' : ''}.${spent > 2 ? ' Fewer colors print faster.' : ''}`;
   if (trying) pill.replaceChildren(make('span', '', `Trying ${trying[0]}`), button('', 'Back', () => end(false)), button('primary', 'Keep', () => end(true)));
-  else if (brush) { const c = brush, b = button('', s ? 'Done' : 'Stop', () => { brush = ''; draw(); }); b.id = 'palstop'; pill.replaceChildren(dot(c), make('span', '', s ? called(c) : `Tap what should be ${called(c)}`), ...(s && codes.includes(c) ? [button('', 'Change', () => recolor(c))] : []), b); }
+  else if (brush) { const c = brush, b = button('', 'Stop', () => { brush = ''; draw(); }); b.id = 'palstop'; pill.replaceChildren(dot(c), make('span', '', s ? called(c) : `Tap what should be ${called(c)}`), ...(s && codes.includes(c) ? [button('', 'Change', () => recolor(c))] : []), b); }
   if (foc) { const e = [...box.querySelectorAll('[data-f]')].find(e => e.dataset.f === foc); if (e) e.focus({ preventScroll: true }); }
 }
 const reveal = () => { const b = rows.querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
-function open() { if (!Project.now) return false; if (!on) { on = true; seq = []; extra = []; brush = ''; only = false; UI.tell(''); canvas.style.cursor = ''; Stage.hover(null); if (window.Sidebar) Sidebar.close(); draw(); box.scrollTop = 0; UI.focusOn($('h-palette')); } return true; }
+function open() { if (!Project.now) return false; if (!on) { if (UI.tab !== 'Item') { quiet = true; UI.show('Item'); quiet = false; } on = true; seq = []; extra = []; brush = ''; only = false; UI.tell(''); canvas.style.cursor = ''; Stage.hover(null); if (window.Sidebar) Sidebar.close(); draw(); box.scrollTop = 0; UI.focusOn($('h-palette')); } return true; }
 function shutAll(stay) { if (!on) return; end(false); on = false; brush = ''; asked = null; canvas.style.cursor = ''; draw(); if (!stay) UI.focusOn(go); }
 
 // Escape: first the color goes down, then the colors close
@@ -200,5 +200,5 @@ $('tree').addEventListener('click', () => shutAll(true), true); small.addEventLi
 { const c = G.on.changed; G.on.changed = () => { if (trying && !mine) { trying = null; delete G.hooks.trial; G.repaint(); } c(); draw(); }; const s = G.on.shown; G.on.shown = () => { s(); draw(); }; const t = G.on.tab; G.on.tab = n => { t(n); if (!quiet && n !== 'Item') shutAll(true); }; }
 Project.on(() => draw());
 window.Palette = { open, close: () => shutAll(true), tap, over, get on() { return on; }, get brush() { return brush; }, get trying() { return trying && trying[0]; }, solve, info, uses: id => [...uses(info(id || active()))] };
-const o = $('colorsopen'); if (o) o.addEventListener('click', open); draw();
+draw();
 }
