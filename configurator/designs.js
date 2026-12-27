@@ -163,7 +163,7 @@ function say(text) {
 }
 // the link has done its work once somebody has answered: a reload shows the design as it is then, not the question again. (A link to the steps does so as long as the steps are open.)
 // (whoever has seen a design here does not get the introduction then)
-function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
+function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash) || isCode(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
 $('incoming').addEventListener('close', forget);
 document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
 // the design on screen is kept before another one opens, unless it is an untouched example ('') or in the list already ('there')
@@ -180,14 +180,38 @@ $('in-open').addEventListener('click', () => {
   $('incoming').close();
   window.UI.show('Drawers'); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
 });
+// a link that nothing here can read is never passed over in silence. It may be of a form that is newer than this page, which was open or kept by the browser from before:
+// then the page is loaded once afresh, past everything kept. It says so if that did not help
+const LOST = 'This link can\u2019t be opened. It may be cut off or changed. Ask for it again, or start a new design.', AFRESH = 'gfd-afresh';
+// does this look like the code of a link? Not a word (#steps, #my-drawers, #Section2), not a place on this page, and no settings in words (plain.js)
+function isCode(hash) {
+  const t = hash.slice(1).replace(/-steps$/, '').replace(/[).,;:!?\]>'"]+$/, ''); if (/^[a-z]-[0-9A-Za-z]/.test(t) && isCode('#' + t.slice(2))) return true;
+  return /^[0-9A-Za-z]{5,}$/.test(t) && !document.getElementById(t) && !/^[A-Za-z]?[a-z]+\d{0,3}$|^[A-Z]+\d{0,3}$|^\d{1,11}$/.test(t) && (/\d/.test(t) || (t.match(/[a-z][A-Z]/g) || []).length > 2);
+}
+// false: it was tried for this link, or it cannot be done here
+async function afresh() {
+  const at = location.href, link = location.hash; if (!/^https?:$/.test(location.protocol) || window.top !== window) return false;
+  try { if (sessionStorage.getItem(AFRESH) === link) return false; sessionStorage.setItem(AFRESH, link); if (sessionStorage.getItem(AFRESH) !== link) return false; } catch (_) { return false; }
+  const end = new AbortController(), t = setTimeout(() => end.abort(), 15000), get = u => fetch(u, { cache: 'reload', signal: end.signal }).then(r => { if (!r.ok) throw new Error(u); return r.text(); });
+  try {
+    const page = new DOMParser().parseFromString(await get(location.pathname + location.search), 'text/html'), here = u => u.origin === location.origin && /\.(js|css)$/.test(u.pathname);
+    const l = [...[...page.querySelectorAll('script[src], link[rel=stylesheet]')].map(x => x.getAttribute('src') || x.getAttribute('href')), ...performance.getEntriesByType('resource').map(x => x.name)].map(u => new URL(u, at)).filter(here);
+    await Promise.allSettled([...new Set(l.map(u => u.href))].map(get));
+  } catch (_) { try { sessionStorage.removeItem(AFRESH); } catch (_) { /* nothing kept */ } return false; } finally { clearTimeout(t); }      // (no connection: the page stays, and the next try may do it)
+  if (location.href !== at) return true;                                     // (another link came meanwhile)
+  location.reload(); return true;                                             // (what is on the screen is kept with every change)
+}
+const unread = async () => { if (!await afresh()) say(LOST); };
 async function fromAddress(e) {
   if (/^#photo$/i.test(location.hash)) { history.replaceState(history.state, '', location.pathname + location.search); UI.show('Photo'); return; }
   const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
   const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
-  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p); } catch (x) { say(TOLD[x.message] || TOLD.damaged); } return; }
-  if (!/^#d-/.test(hash)) return;
-  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash), !!p); } catch (x) { say(TOLD[x.message] || TOLD.damaged); }
+  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p); } catch (x) { await failed(x); } return; }
+  if (!/^#d-/.test(hash)) { if (isCode(hash)) await unread(); return; }
+  try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash), !!p); } catch (x) { await failed(x); }
 }
+// (cut off or changed: the form is known, a fresh page would not help)
+const failed = x => x.message === 'rules' ? say(TOLD.rules) : x.message === 'newer' ? unread() : say(LOST);
 addEventListener('hashchange', fromAddress);
 async function paste() {
   const n = $('pastenote'); n.textContent = '';
