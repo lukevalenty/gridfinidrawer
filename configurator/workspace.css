@@ -1,12 +1,15 @@
-/* The workspace for large screens (workspace.js): the project's list on the left, the picture in the middle, the settings of the selected thing on the right */
+/* The project's list (tree.js, sidebar.js) on every screen, and the workspace for large screens (workspace.js): the list on the left, the picture in the middle, the settings of the selected thing on the right */
 :root{--ring:#2f4bd8;--sel:#e4e8fb;--sel-ink:#26378f;--place:#2f9e63}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}}
 :root[data-theme=dark]{--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}
 .ws:not(body){display:none}
 body.ws .ws:not(body){display:flex}
+#burger{width:44px;padding:0;flex:none;display:grid;place-items:center;border-color:transparent;background:none;color:var(--ink)}
+#burger svg{display:block;width:24px;height:24px;stroke-width:2.2}
+body.ws #burger{margin-left:-6px;padding:0;justify-content:center}
 body.ws header{gap:6px;padding:6px 12px}
 body.ws header .gap:not(.ws){display:none}
-body.ws header button{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-weight:550;font-size:14.5px;background:none;border-color:transparent}
+body.ws header button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-weight:550;font-size:14.5px;background:none;border-color:transparent}
 body.ws header button:hover:not(:disabled){background:var(--field)}
 body.ws header button.primary{background:var(--accent);border-color:var(--accent)}
 body.ws header svg{display:block;width:21px;height:21px;flex:none}
@@ -14,14 +17,14 @@ body.ws header #home{padding:0;width:44px;justify-content:center}body.ws header 
 body.ws header .arrange,body.ws #undo span,body.ws #redo span{display:none}
 body.ws #undo,body.ws #redo{padding:0 11px}
 body.ws header h1{display:block;font-size:18px;margin-right:2px}
-#seek{position:relative;flex:0 1 280px;min-width:150px}
+#seek{position:relative;flex:0 1 280px;min-width:110px}
 #seek>svg{position:absolute;left:10px;top:11px;color:var(--mute);pointer-events:none}
 #seek input{padding-left:38px;font-size:15px}
 
 body.ws main{display:grid;grid-template:minmax(0,1fr)/var(--left,264px) minmax(0,1fr) var(--right,372px)}
-body.ws.foldleft main{grid-template-columns:52px minmax(0,1fr) var(--right,372px)}
+body.ws.foldleft main{grid-template-columns:minmax(0,1fr) var(--right,372px)}body.ws.foldleft #side{display:none}
 body.ws aside{position:relative;display:flex}
-body.ws #tabs,body.ws .next,body.ws #ar-bar,body.ws #goonbar,body.ws #foot{display:none!important}
+body.ws #sidetop,body.ws #sideclose,body.ws #sideback,body.ws #tabs,body.ws .next,body.ws #ar-bar,body.ws #goonbar,body.ws #foot{display:none!important}
 body.ws #panes{padding:0 16px 40px;scrollbar-width:thin;overscroll-behavior:contain}
 body.ws #stage{grid-area:auto;height:auto}
 body.ws aside{min-width:0}
@@ -35,10 +38,10 @@ body.ws aside{min-width:0}
 #side{position:relative;background:var(--panel);border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0}
 #sidehead{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 2px 14px}
 #sidehead h2{margin:0;font-size:15px}
-#sidefold{width:44px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--mute)}
-#sidefold svg,.trow svg,.tadd svg,#wsmenu svg,.it-line svg,#it-icon svg,#it-do svg,#pageback svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.foldleft #sidehead{padding:4px;justify-content:center}.foldleft #sidehead h2,.foldleft #tree,.foldleft #sidefoot,.foldleft #sidesplit{display:none}
-.foldleft #sidefold svg{transform:scaleX(-1)}
+#sideclose{width:44px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--ink)}
+#sidefoot{flex:none;display:flex;flex-wrap:wrap;column-gap:14px;padding:4px 14px 6px;border-top:1px solid var(--rule);font-size:13.5px}
+#sidefoot .linkish{padding:0;min-height:32px;font-size:13.5px}
+#sideclose svg,#sidetop svg,.trow svg,.tadd svg,#wsmenu svg,.it-line svg,#it-icon svg,#it-do svg,#pageback svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #tree{flex:1;min-height:0;overflow:auto;padding:2px 6px 20px;scrollbar-width:thin;overscroll-behavior:contain}
 .trow,.tadd{position:relative;display:flex;align-items:center;gap:7px;min-height:36px;padding:0 4px 0 calc(var(--in)*var(--step,15px));border-radius:8px;cursor:pointer;user-select:none;-webkit-user-select:none;font-size:14.5px}
 .trow[aria-level="1"]{font-weight:650}
@@ -124,24 +127,54 @@ body.ws .goback{display:none}
 #it-ask #bbsee{position:static}
 #it-place .wide{margin-bottom:7px}
 .placing>:not(#it-place){display:none!important}
-#wsmenu{position:fixed;z-index:70;min-width:210px;max-width:310px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+#wsmenu{position:fixed;z-index:90;min-width:210px;max-width:310px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
 #wsmenu p{margin:6px 10px;font-weight:650}
 #wsmenu button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 10px}
 @media(hover:hover){#wsmenu button:hover:not(:disabled){background:var(--field)}}
 
 /* narrower windows: the words of the buttons go first */
 @media(max-width:1279px){body.ws header h1{display:none}body.ws #topphoto span,body.ws #tophow span,body.ws #designs span{display:none}body.ws #topphoto,body.ws #tophow,body.ws #designs{padding:0 11px}}
-@media(max-width:860px){body.ws #share span{display:none}body.ws #share{padding:0 11px}}
+@media(max-width:860px){body.ws header{gap:3px;padding-inline:10px}body.ws #xall{padding:0 13px 0 10px}body.ws #share span{display:none}body.ws #share{padding:0 11px}}
 /* an upright iPad: the picture on top over the whole width, the list and the settings side by side below it. Nothing covers the picture */
 body.ws.wstall main{grid-template:minmax(0,44fr) minmax(0,56fr)/minmax(230px,37%) minmax(0,1fr)}
 body.ws.wstall #stage{grid-area:1/1/2/3}
 body.ws.wstall #side{grid-area:2/1;border-top:1px solid var(--rule)}
 body.ws.wstall aside{grid-area:2/2;border-top:1px solid var(--rule);border-left:0;width:auto;height:auto}
-body.ws.wstall #sidefold,body.ws.wstall .splitter{display:none}
+body.ws.wstall .splitter{display:none}
+body.ws.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.ws.wstall.foldleft #stage{grid-area:1/1}body.ws.wstall.foldleft aside{grid-area:2/1}
 
 /* the questions about a bin, beside the picture: one under the other (in their own window they stand in two columns: bins.css) */
 #it-ask #bbask{display:block;padding:0}
 #it-ask #bbsee{display:grid;grid-template-columns:96px 1fr;column-gap:14px;align-items:center;width:auto;margin:0 0 12px}
 #it-ask #bbpic{grid-row:1/3;margin:0}#it-ask #bbsize,#it-ask #bbsizemm{text-align:left;margin:0}#it-ask #bbsize{align-self:end}#it-ask #bbsizemm{align-self:start}
 #sec-bin-ask .secin{padding-top:14px}
-.it-head{margin-bottom:12px}#it-do:empty+.sec{margin-top:0}#it-add>*+*,#sec-cab-size .wide+.wide{margin-top:7px}#sec-cab-size .fact{margin-top:10px}
+.it-head{margin-bottom:12px}#it-do:empty+.sec{margin-top:0}#it-add>*+*,#sec-cab-size .wide+.wide,#sec-project-do .wide+.wide{margin-top:7px}#sec-cab-size .fact{margin-top:10px}
+
+/* on a phone the list slides in from the left, over the page. The button for it is always the first one at the top */
+#side.slides{position:fixed;left:0;top:0;bottom:0;width:min(85vw,372px);z-index:80;border:0;border-radius:0 16px 16px 0;padding:max(4px,env(safe-area-inset-top)) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.7,.3,1),visibility 0s .22s;box-shadow:0 0 40px rgba(0,0,0,.3);overflow:hidden}
+.sideopen #side.slides{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.2,.7,.3,1)}
+#side.slides.held{transition:none}
+#sideback{position:fixed;inset:0;z-index:79;background:rgba(10,14,22,.5);opacity:0;transition:opacity .22s}
+.sideopen #sideback{opacity:1}
+.sideopen body,.sideopen #tree{overscroll-behavior:contain}
+#side.slides .splitter{display:none}
+#side.slides #sidehead{padding:4px 6px 2px 18px}#side.slides #sidehead h2{font-size:18px}
+#sidetop{display:grid;grid-template-columns:.8fr 1.1fr 1fr;gap:6px;padding:4px 12px 10px;border-bottom:1px solid var(--rule)}
+#sidetop button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 2px;font-size:13px;line-height:1.2;font-weight:550;background:var(--field);border-color:transparent}
+#sidetop svg{color:var(--accent-ink)}
+#side.slides #tree{padding:8px 8px 20px}
+#side.slides .trow,#side.slides .tadd{min-height:44px;font-size:15.5px}
+#side.slides .tmore{display:grid!important;width:40px;height:44px;color:var(--mute)}#side.slides .trow.sel .tmore{color:inherit}
+#side.slides .tfold{width:34px;min-height:44px;margin-left:-10px}
+#side.slides #sidefoot{padding:4px 18px 6px;column-gap:18px}#side.slides #sidefoot .linkish{min-height:44px;font-size:14.5px}
+#side.slides #dsay{margin:0;padding-left:18px}
+body:not(.ws) #path{left:8px;top:8px;max-width:calc(100% - 16px);padding:0;background:color-mix(in srgb,var(--panel) 88%,transparent);flex-wrap:nowrap}
+body:not(.ws) #path button{display:flex;align-items:center;gap:6px;max-width:100%;min-height:34px;padding:0 11px;position:relative}
+body:not(.ws) #path button::after{content:"";position:absolute;inset:-5px 0}
+body:not(.ws) #path span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 2 auto;min-width:26px}
+body:not(.ws) #path span:last-child{color:var(--ink);font-weight:650;flex-shrink:1}
+body:not(.ws) #pill{top:50px}
+body:not(.ws) #pane-Item .it-head{margin-top:2px}
+@media(max-width:700px){header #home{display:none!important}header #burger{margin-left:-4px}}
+@media(max-height:520px) and (min-width:560px){header #home{display:none!important}#side.slides{width:min(56vw,372px)}#side.slides #sidetop button{flex-direction:row;min-height:44px;gap:7px}}
+@media(prefers-reduced-motion:reduce){#side.slides,#sideback{transition:none!important}}

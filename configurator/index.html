@@ -26,6 +26,7 @@
 <script>/* settings after a ? count like settings after a # */ if (!location.hash && /[?&](printer|width|depth|drawers|cabinet)=/i.test(location.search)) history.replaceState(null, '', location.pathname + '#' + location.search.slice(1))</script>
 <script src="intro.js"></script>
 <header>
+  <button id="burger" type="button" aria-label="Your project" title="Your project" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg></button>
   <h1>GridfiniDrawer</h1>
   <button id="home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button>
   <span class="gap"></span>
@@ -42,10 +43,12 @@
   <claude-header></claude-header>
 </header>
 <main>
+  <div id="sideback" hidden></div>
   <nav id="side" aria-label="Your project" hidden>
-    <div id="sidehead"><h2>Your project</h2><button type="button" id="sidefold" aria-label="Hide the list" aria-expanded="true" aria-controls="tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14M17 9l-3 3 3 3"/></svg></button></div>
+    <div id="sidehead"><h2>Your project</h2><button type="button" id="sideclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="sidetop"><button type="button" data-go="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button><button type="button" data-go="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4.500l2-3h5l2 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a picture</span></button><button type="button" data-go="Designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My designs</span></button></div>
     <div id="tree" role="tree" aria-label="Your project" aria-multiselectable="true"></div>
-    <div id="sidefoot"></div>
+    <div id="sidefoot"><button type="button" class="linkish" data-go="How">Instructions</button><button type="button" class="linkish" data-go="Intro">Introduction</button><button type="button" class="linkish" data-go="All">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
     <div class="splitter" id="sidesplit" role="separator" aria-orientation="vertical" aria-label="Width of the list" tabindex="0"></div>
   </nav>
   <section id="stage" aria-label="3D view of the cabinet. Drag to turn it, tap a part to select it.">
@@ -530,5 +533,6 @@
 <script src="stage.js"></script>
 <script src="tree.js"></script>
 <script src="workspace.js"></script>
+<script src="sidebar.js"></script>
 </body>
 </html>

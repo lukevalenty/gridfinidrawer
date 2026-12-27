@@ -11,7 +11,7 @@
 const G = window.gfd, STORE = 'gfd-project-v1', KEPT = 'gfd-projects-v1', { newId, copy, plain, tidyCab, MOST, nth, told } = Sets, S = Sets(() => G.design, () => window.Looks);
 const J = JSON.stringify, recall = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, heard = [];
 let P = null, kept = [], seen = null;                        // seen: { key, set, board } of the last look at how they stand together
-const isOwn = st => !!((st || {}).params || {}).only_bins, item = (id, p = P) => p.items.find(i => i.id === id), active = () => item(P.active), many = () => !!P && P.items.length > 1, wide = () => document.body.classList.contains('ws');
+const isOwn = st => !!((st || {}).params || {}).only_bins, item = (id, p = P) => p.items.find(i => i.id === id), active = () => item(P.active), many = () => !!P && P.items.length > 1;
 const cabs = (p = P) => p.cols.flat(), free = p => { let n = 1; while (p.items.some(i => i.no === n && !isOwn(i.state))) n++; return n; };
 const fresh = (state, name = '') => { const id = newId(); return { v: 1, id: newId(), name: '', at: Date.now(), items: [{ id, no: 1, name, who: '', state, from: '', at: 0 }], cols: isOwn(state) ? [] : [[id]], own: isOwn(state) ? [id] : [], active: id }; };
 // from storage: only what makes sense
@@ -49,9 +49,9 @@ function change(f, text) {
   G.hooks.design = (id, d) => { if (id !== 'project') { design(id, d); return; } P = copy(d.p); if (d.kept) { kept = copy(d.kept); store(); } if (d.more) design(...d.more); };
   // something else takes the place of all of it: a project of several is kept as one, a single cabinet goes under My designs as always
   G.hooks.keep = () => {
-    if (!P || !many() && !wide()) return first();
+    if (!P) return first();
     sync(); const before = { p: copy(P), kept: copy(kept) }; let name, more = null;
-    if (many()) { name = title(); stash(); } else { const op = first(); if (!op) { if (wide()) { P = { ...P, name: '' }; } return null; } name = op.after.name; more = op; }
+    if (many() || P.name) { name = title(); stash(); } else { const op = first(); if (!op) return null; name = op.after.name; more = op; }
     P = fresh(S.bare(G.state)); return { id: 'project', before: { ...before, ...(more ? { more: [more.id, more.before] } : {}) }, after: { name, kept: copy(kept), ...(more ? { more: [more.id, more.after] } : {}) } };
   };
 }

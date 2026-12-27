@@ -70,7 +70,7 @@ function shown() {
 // what the picture shows open: the selected drawer, as far as it goes. Only the picture: the design does not change
 function forPicture(s) {
   if (!on) return s; const P = Project.now, p = spot.get(P.active), o = { ...s };
-  if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = far(); } else if (sel.type === 'cab' && sel.inside) { delete o.open_which; o.drawer_open = far(); } else o.drawer_open = 0;
+  if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = far(); } else if (sel.type === 'project' || Workspace.wide) { delete o.open_which; o.drawer_open = 0; }      // (a cabinet on a phone: as its step wants it)
   if (P.items.length > 1 && !isOwn(P.active)) o.floor_base = p && p.row ? 'none' : Project.board().base || 'none';
   return o;
 }
@@ -129,7 +129,7 @@ function goal(t, how) {
 }
 // is it in good view already? Then the camera stays: nothing is calmer than that
 function good(t, g) {
-  const v = camera.position.clone().sub(controls.target), d = camera.position.distanceTo(t.b.getCenter(new T.Vector3())), el = Math.asin(v.y / v.length()); if (el < t.up - 0.14 || Math.abs(Math.atan2(v.x, v.z)) > 1.35 || d > g.d * 1.32 || d < g.d * 0.74) return false;
+  const v = camera.position.clone().sub(controls.target), d = camera.position.distanceTo(t.b.getCenter(new T.Vector3())), el = Math.asin(v.y / v.length()); if (el < t.up - 0.14 || !turned && el > t.up + 0.2 || Math.abs(Math.atan2(v.x, v.z)) > 1.35 || d > g.d * 1.32 || d < g.d * 0.74) return false;
   camera.updateMatrixWorld(); for (const x of [t.b.min.x, t.b.max.x]) for (const y of [t.b.min.y, t.b.max.y]) for (const z of [t.b.min.z, t.b.max.z]) { const p = new T.Vector3(x, y, z).project(camera); if (Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.86) return false; } return true;
 }
 function look(how = {}) {

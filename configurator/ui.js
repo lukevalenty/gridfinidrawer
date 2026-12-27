@@ -16,7 +16,7 @@ const printer = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', '');
 const drive = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); };
 
 // ---------------------------------------------------------------- tabs
-const TABS = ['Drawers', 'Bins', 'Colors', 'Extras', 'Print'], PANES = ['Home', ...TABS, 'Photo', 'Designs', 'All', 'Arrange'];
+const TABS = ['Drawers', 'Bins', 'Colors', 'Extras', 'Print'], PANES = ['Home', ...TABS, 'Photo', 'Designs', 'All', 'Arrange', 'Item'];      // Item: the project on a phone (workspace.js)
 let tab = 'Home', from = 'Drawers', before = 'Home';       // from: the last step; before: where a page was opened from, for its Back
 const level = n => n === 'Home' ? 0 : TABS.includes(n) ? 1 : 2, steps = () => TABS.filter(k => !V('only_bins') || !['Drawers', 'Extras'].includes(k));
 // The browser's own Back (a button or a swipe on a phone) goes the same way as the page's: from a page to the step, from a step to Home, and only from Home out of here. Steps take each other's place
@@ -30,7 +30,7 @@ function show(n, keepPlace, quiet) {
   for (const k of PANES) $('pane-' + k).hidden = k !== n;
   for (const k of TABS) { const t = $('t-' + k); t.setAttribute('aria-selected', String(k === n)); t.tabIndex = k === (TABS.includes(n) ? n : from) ? 0 : -1; }
   $('designs').setAttribute('aria-pressed', String(n === 'Designs')); if (n === 'Home') $('home').setAttribute('aria-current', 'page'); else $('home').removeAttribute('aria-current');
-  $('foot').hidden = ['Home', 'Photo', 'All', 'Arrange'].includes(n);
+  $('foot').hidden = ['Home', 'Photo', 'All', 'Arrange', 'Item'].includes(n);
   if (!keepPlace) $('panes').scrollTop = document.querySelector('main').scrollTop = 0;
   tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
@@ -609,6 +609,7 @@ const canvas = $('stage').querySelector('canvas');
 canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; });
 canvas.addEventListener('pointerup', e => {
   if (bench || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || Date.now() - down[2] > 600) return;      // (the workspace: workspace.js)
+  if (G.hooks.tap && G.hooks.tap(e)) return;
   const h = G.partAt(e.clientX, e.clientY); if (!h) return;
   if (V('only_bins')) { if (tab !== 'Colors') show('Bins', tab === 'Bins'); return; }
   if (tab === 'Bins' && h.drawer !== undefined && BinsUI.takes(h.drawer)) { select(h.drawer); BinsUI.show(); toView($('binwhich'), 0.02); return; }
@@ -702,7 +703,10 @@ G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.also = text => { also = text; tell(text, true); };
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
-window.UI = { aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+// a drawer from the list of the project: selected, with its settings below it. -1: none
+function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
+const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
+window.UI = { pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }
