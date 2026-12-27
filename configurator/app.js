@@ -884,7 +884,7 @@ function partAt(x, y) {
   return { k: o.k, what: o.what, drawer: k };
 }
 function picture(w = 200, h = 150) {      // a small picture of the cabinet, for the list of designs
-  if (no3d) return '';
+  if (no3d || !renderer.domElement.width || !renderer.domElement.height) return '';      // (nothing to take a picture of while another page is on the screen)
   const c = document.createElement('canvas'), el = renderer.domElement, f = Math.max(w / el.width, h / el.height);
   c.width = w; c.height = h;
   const g = c.getContext('2d'); g.fillStyle = '#e4e2dc'; g.fillRect(0, 0, w, h);
