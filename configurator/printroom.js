@@ -150,7 +150,7 @@ function card() {
   if (run) more.append(K1(button('linkish', 'The whole plate went wrong', () => fail(p)), 'bad'), K1(button('linkish', 'It is not printing', () => { Printed.take([p.rec]); delete me.plates[p.rec]; keep(); say(''); again(); }), 'not'));
   else { const first = day.plates.find(x => x.state !== 'started'); if (first !== p) more.append(K1(button('linkish', 'Print this one sooner', () => ask(`Plate ${p.no} comes first on ${printerOf(p)} now.`, () => pin(p, p.printer, now()))), 'sooner'));
     const later = day.plates.filter(x => x.printer === p.printer && x.start > p.start).sort((a, b) => a.start - b.start)[0]; if (later) more.append(K1(button('linkish', 'Print it later', () => ask(`Plate ${p.no} comes after plate ${later.no} now.`, () => pin(p, p.printer, later.start + 1))), 'later'));
-    const others = K.printers().filter(x => !x.off && x.id !== p.printer && x.bed === p.bed && x.places >= p.codes.length); if (others.length) { const s = make('select'); s.setAttribute('aria-label', 'Print it on another printer'); s.append(new Option('On another printer…', ''), ...others.map(x => new Option(x.name, x.id))); s.addEventListener('change', () => { if (s.value) move(p, s.value, p.start); }); more.append(K1(s, 'to')); } if (part !== null) other(p, more, K1); if (me.pins[p.uid]) more.append(K1(button('linkish', 'Back to its own time', () => ask('', () => { delete me.pins[p.uid]; })), 'free')); }
+    const others = K.printers().filter(x => !x.off && x.id !== p.printer && x.bed === p.bed && x.places >= p.codes.length); if (others.length) { const s = make('select'); s.setAttribute('aria-label', 'Print it on another printer'); s.append(new Option('On another printer…', ''), ...others.map(x => new Option(x.name, x.id))); s.addEventListener('change', () => { if (s.value) move(p, s.value, p.start); }); more.append(K1(s, 'to')); } if (part !== null) other(p, more, K1); if (me.pins[p.uid] && !me.pins[p.uid].file) more.append(K1(button('linkish', 'Back to its own time', () => ask('', () => { const o = me.pins[p.uid]; if (o.held && o.home === o.pr) { for (const x of day.plates) if (me.pins[x.uid] && me.pins[x.uid].file) me.pins[x.uid].at = x.start; me.pins[p.uid] = { pr: o.pr, at: o.after ? (day.plates.find(x => x.uid === o.after) || { start: now() }).start + 1 : now(), n: Date.now(), file: true, plate: o.plate }; } else delete me.pins[p.uid]; })), 'free')); }
   const s = (p.for || []).map(x => stepOf(x.step)).find(x => x && StepPlan.kit.builds(x)); if (s) more.append(K1(button('linkish', 'How to put it together', () => StepPlan.kit.how(s.key)), 'how')); kids.push(more); box.replaceChildren(...kids); if (had) { const e = [...box.querySelectorAll('[data-k]')].find(e => e.dataset.k === had) || box.querySelector('button'); if (e) e.focus({ preventScroll: true }); }
 }
 // this part on another plate: both plates are kept as they are then
@@ -168,7 +168,8 @@ function record(p, state) { const rows = StepPlan.state.S.check.rows.map(r => ({
 function done(p) { say(`Plate ${p.no} is printed. ${upper(list(p.for.map(f => stepOf(f.step)).filter(s => s && !day.plates.some(x => x !== p && (x.for || []).some(g => g.step === s.key))).map(s => s.title))) || ''}`.trim() + (p.for.some(f => !day.plates.some(x => x !== p && (x.for || []).some(g => g.step === f.step))) ? ' has all its parts.' : '')); if (p.rec) Printed.done(p.rec); else record(p, 'printed'); said = ''; at = null; again(); }
 function fail(p, l) { Printed.fail(p.rec, l); say(l ? 'That part is planned again.' : 'The plate is planned again.'); at = null; part = null; again(); }
 function move(p, to, t) { ask(`Plate ${p.no} is on ${K.printers().find(x => x.id === to).name} now.`, () => pin(p, to, t)); }
-const pin = (p, pr, t) => { me.pins[p.uid] = { pr, at: t, n: Date.now(), plate: snap(p) }; };
+const before = p => (day.plates.filter(x => x.printer === p.printer && x.start < p.start).sort((a, b) => b.start - a.start)[0] || { uid: '' }).uid;      // what its printer prints before it
+const pin = (p, pr, t) => { for (const x of day.plates) if (me.pins[x.uid] && me.pins[x.uid].file) me.pins[x.uid].at = x.start; const o = me.pins[p.uid]; me.pins[p.uid] = { pr, at: t, n: Date.now(), plate: snap(p), ...(o && (o.file || o.held) ? { held: true, home: o.home || o.pr, after: o.after === undefined ? before(p) : o.after } : {}) }; };      // held: it is in a file too
 
 // ---- the file of one plate. Where it goes is one function: with a server the address takes the place of the download
 const server = null;       // async ({ name, blob }) => an https address from which the slicer can load the file
@@ -201,9 +202,9 @@ async function files(id, tellIt, more) {
   const l = toPrint(id), name = `${(K.printers().find(p => p.id === id) || {}).name} - ${Project.title}`, all = [...(more ? already(id) : []), ...l].sort((a, b) => a.no - b.no || 0), out = []; if (more) all.sort((a, b) => (a.start || 0) - (b.start || 0));
   const lots = Math.ceil(all.length / MOST_IN_FILE); for (let i = 0; i < lots; i++) { const w = await write(all.slice(i * MOST_IN_FILE, (i + 1) * MOST_IN_FILE), tellIt, `${name}${lots > 1 ? ` ${i + 1} of ${lots}` : ''}`); if (!w) return []; out.push(w); }
   const k = projectKey(); me.got[k] = { ...me.got[k], [id]: { at: Date.now(), name: out.map(w => w.name).join(', '), plates: Object.fromEntries(l.map(p => [p.uid, plateSign(p)])) } }; me.got = Object.fromEntries(Object.entries(me.got).slice(-20));
-  for (const p of l) me.pins[p.uid] = { ...(me.pins[p.uid] || { pr: p.printer, at: p.start, n: Date.now() }), file: true, plate: snap(p) }; keep(); return out;
+  for (const p of l) { const o = me.pins[p.uid]; me.pins[p.uid] = o && !o.file ? { ...o, held: true, home: p.printer, after: before(p), plate: snap(p) } : { pr: p.printer, at: p.start, n: Date.now(), file: true, plate: snap(p) }; } keep(); return out;
 }
-const unfile = () => { for (const [k, v] of Object.entries(me.pins)) if (v.file) delete me.pins[k]; };
+const unfile = () => { for (const [k, v] of Object.entries(me.pins)) if (v.file) delete me.pins[k]; else delete v.held; };
 const save = w => Host.files.save({ filename: w.name, data: w.blob });
 let making = null;      // { printer: what it says } while files are made; ready: { printer: [files] } of this visit, to save them once more
 const ready = {};
@@ -236,7 +237,7 @@ function askFiles(only) {
       }
       kids.push(u); const st = make('p', 'note rm-saved', text); st.setAttribute('role', 'status'); kids.push(st);
       if (Printed.now.plates.some(x => me.plates[x.id])) { const l = make('label', 'rm-tick'), i = K1(make('input'), 'more'); i.type = 'checkbox'; i.checked = more; i.addEventListener('change', () => { more = i.checked; draw(); }); l.append(i, make('span', '', 'Also the plates that are printed or printing')); kids.push(l); }
-      if (day.plates.some(x => x.filed)) kids.push(make('p', 'note', 'Plates that are in a file stay as they are, so your files stay right.'), K1(button('linkish', 'Plan these plates again', () => { ask('The plates may change now, and your files with them.', unfile); d.close(); }), 'free'));
+      if (day.plates.some(x => x.filed)) kids.push(make('p', 'note', 'Plates that are in a file stay as they are, so your files stay right.'), K1(button('linkish', 'Plan these plates again', () => { ask('The plates may change now, and your files with them.', () => { unfile(); PrintDay.fresh(); }); d.close(); }), 'free'));
       c.replaceChildren(...kids); if (had) { const e = [...c.querySelectorAll('[data-k]')].find(x => x.dataset.k === had && !x.disabled); if (e) e.focus({ preventScroll: true }); }
     };
     redraw = draw; draw(); if (only) setTimeout(() => { if (!fetched(only) || off(fetched(only))) getFiles([only], false, draw); }, 0);
