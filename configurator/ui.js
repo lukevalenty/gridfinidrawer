@@ -482,7 +482,7 @@ const press = (id, list, on, f) => {          // a row of choices; the buttons s
 const setHeight = stepper($('dheight'), 'Height', d => { const L = G.drawers(), ks = mine(L), r = onward(L, ks, d); if (!r.no) stay(dset, () => resized(r.M, ks, M => redo(M, M.map((_, j) => j), alone(ks), 'h' + ks.join()))); }, t => typeIn(mine(G.drawers()), t));
 // ---- a setting that one drawer has and the others do not (shared.js): an orange dot under its name. A tap on it offers the way back, or the same for all
 const shared = L => Shared.drawers(L, G.state.paint, G.state.bed, { drawer_slides: V('drawer_slides'), handle_style: V('handle_style'), label_holder: V('label_holder') }), alone1 = () => scope >= 0 || !!many;
-const valueOf = (n, L, k) => n === 'color' ? Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed) : n === 'label' ? labelOf(k, 'body') + ' ' + labelOf(k, 'text') : L[k][n];
+const valueOf = (n, L, k) => n === 'color' ? Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed) : n === 'label' ? labelOf(k, 'body') + '\n' + labelOf(k, 'text') : L[k][n];
 const labelOf = (k, w) => Paint.filament(G.state.paint, Paint.label(k), w, G.state.bed);
 // one filament for the labels of these drawers, or for the words on them. For all drawers it is kept once
 function inkLabels(ks, w, c) {
@@ -495,7 +495,7 @@ function give(n, v, ks, text) {
   const L = G.drawers(); let to = ks;
   if (n === 'color' && ks.length === L.length) { Colors.give(WHOLE, v); return; }
   if (n === 'color') { for (const k of ks) { G.slot('piece', Paint.front(k), 'body', null); if (valueOf(n, L, k) !== v) G.slot('piece', Paint.front(k), 'body', v); } G.repaint(); G.save(); drawers(); }
-  else if (n === 'label') { v.split(' ').forEach((c, i) => inkLabels(ks, i ? 'text' : 'body', c)); G.repaint(); G.save(); drawers(); }
+  else if (n === 'label') { v.split('\n').forEach((c, i) => inkLabels(ks, i ? 'text' : 'body', c)); G.repaint(); G.save(); drawers(); }
   else if (n === 'slides') { const no = cannot(L.map((d, k) => ks.includes(k) ? Drawers.slid(d, v) : d)); if (no) { tell(no); return; } change(ks, d => Drawers.slid(d, v)); }
   else { to = ks.filter(k => v !== 'flip_pull' || Fit.flipFits(V, k)); if (!to.length) { tell('The fold-out handle needs drawers of 5 or higher.'); return; } change(to, d => ({ ...d, pull: v })); }
   tell(text + (to.length < ks.length ? ` ${ks.length - to.length === 1 ? 'One is' : `${ks.length - to.length} are`} too low for a fold-out handle.` : ''), true);

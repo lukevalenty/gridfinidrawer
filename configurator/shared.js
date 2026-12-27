@@ -13,8 +13,8 @@ function share(ks, of, usual) {
 }
 function drawers(L, paint, bed, usual = {}) {
   const all = L.map((_, k) => k), color = k => Paint.filament(paint, Paint.front(k), 'body', bed);
-  const label = k => ['body', 'text'].map(w => Paint.filament(paint, Paint.label(k), w, bed)).join(' '), has = usual.label_holder !== false;
-  return { slides: share(all.filter(k => L[k].v !== Drawers.SLIM), k => L[k].slides, usual.drawer_slides), pull: share(all.filter(k => L[k].type === 'bins' && L[k].made !== 'one_piece'), k => L[k].pull, usual.handle_style), color: share(all, color, Paint.filament(paint, 'drawer_face', 'body', bed)), label: share(has ? all : [], label, ['body', 'text'].map(w => Paint.filament(paint, 'labels', w, bed)).join(' ')) };
+  const label = k => ['body', 'text'].map(w => Paint.filament(paint, Paint.label(k), w, bed)).join('\n'), has = usual.label_holder !== false;
+  return { slides: share(all.filter(k => L[k].v !== Drawers.SLIM), k => L[k].slides, usual.drawer_slides), pull: share(all.filter(k => L[k].type === 'bins' && L[k].made !== 'one_piece'), k => L[k].pull, usual.handle_style), color: share(all, color, Paint.filament(paint, 'drawer_face', 'body', bed)), label: share(has ? all : [], label, ['body', 'text'].map(w => Paint.filament(paint, 'labels', w, bed)).join('\n')) };
 }
 function bins(list, style) {
   const all = list.map((_, i) => i), get = (i, key) => Things.find(list[i][6], key) || 0;
@@ -23,7 +23,7 @@ function bins(list, style) {
 const only = (S, k) => Object.keys(S).filter(n => S[n].odd.includes(k));
 const PULL = { original: 'Standard', flip_pull: 'Folds out', none: 'None' }, SLIDES = { sliders: 'With sliders', simple: 'Simple' };
 // a value in a word or two, as its button says it; and in a sentence: "Washers has a fold-out handle now."
-const word = (n, v) => n === 'pull' ? PULL[v] : n === 'slides' ? SLIDES[v] : n === 'color' ? (Filaments.get(v) || {}).name || '' : n === 'label' ? v ? (([a, b]) => `${a}, words ${b}`)(v.split(' ').map(c => Filaments.get(c).name)) : '' : n === 'light' ? v ? 'Hollow feet' : 'Flat floor' : '';
+const word = (n, v) => n === 'pull' ? PULL[v] : n === 'slides' ? SLIDES[v] : n === 'color' ? (Filaments.get(v) || {}).name || '' : n === 'label' ? v ? (([a, b]) => `${a}, words ${b}`)(v.split('\n').map(c => Filaments.get(c).name)) : '' : n === 'light' ? v ? 'Hollow feet' : 'Flat floor' : '';
 const has = (n, v) => n === 'pull' ? { original: 'has the standard handle', flip_pull: 'has a fold-out handle', none: 'has no handle' }[v] : n === 'slides' ? v === 'sliders' ? 'has sliders' : 'has no sliders' : n === 'label' ? 'has its own label color' : `is ${word('color', v)}`;
 const NAMES = { slides: 'how it slides', pull: 'the handle', color: 'the color', label: 'the color of the label', ink: 'the color of the words', light: 'the floor' };
 // for the list and for a screen reader: "Different here: the handle, the color"

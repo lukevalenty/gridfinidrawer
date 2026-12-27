@@ -47,7 +47,7 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     }
     const is = (got, want) => got === want || `${got} WANTED ${want}`, wide = !phone;
 
-    all: { if (process.env.CASES === 'order') break all;
+    all: { if (process.env.CASES) break all;
     await begin('?t=1');
     await change('a drawer', () => D(2), () => dot('frontdots'), async () => (await fronts()).split(',')[2] !== '10604'); await change('a drawer from the picker, three tried', () => D(1), async () => { await more('frontdots'); for (const c of ['10400', '10300', '10200']) await take(c); await shut(); }, async () => is((await fronts()).split(',')[1], '10200'));
     await change('its label', () => D(1), () => dot('labeldots')); await change('the words on its label', () => D(1), () => dot('worddots')); await change('a label from the picker', () => D(0), async () => { await more('labeldots'); await take('10700'); await shut(); }, async () => is(await fil('labels_0'), '10700')); await change('the words from the picker', () => D(0), async () => { await more('worddots'); await take('10400'); await shut(); }, async () => is(await fil('labels_0', 'text'), '10400'));
@@ -79,6 +79,38 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     await visit('#c-piece-slider_left-body', '10300'); ok('two colors are called Mixed', await run("document.getElementById('c-group-slider-body').textContent") === 'Mixed'); await visit('#c-group-slider-body', '10700'); ok('all sliders', await fil('slider_left') === '10700' && await fil('slider_right') === '10700' && /^All sliders are/.test(await say()), await say());
     await visit('#c-group-cabinet-text', '10400'); await visit('#c-piece-drawer_floor-text', '10300'); await visit('#c-all-all-text', '10100'); ok('all part names', await fil('cabinet_top', 'text') === '10100' && await fil('drawer_floor', 'text') === '10100' && /^All part names are/.test(await say()), await say()); ok('but not the words on the labels, which have a color of their own', await fil('labels_1', 'text') === '10101');
     await run("gfd.setMany({ handle_style: 'original', handle_style_each: ['', 'none'] })"); await run("(e => { e.value = 'none'; e.dispatchEvent(new Event('change')); })(document.getElementById('p-handle_style'))"); await wait(300); ok('the handle for all drawers is for all drawers too', await run("gfd.drawers().map(d => d.pull).join()") === 'none,none,none,none', await run("gfd.drawers().map(d => d.pull).join()"));
+    // ---- from many colors to exactly the one underneath, which the ones without a color of their own still have: through every way the picker offers, for everything that is for all of a kind
+    {
+      await begin('?t=50'); await C(); const base = await run('JSON.stringify(gfd.state.paint)'), hueOf = c => run(`(h => [...document.querySelectorAll('#pk-hues button')].map(b => b.dataset.v.slice(4)).find(v => v && v === h))(Colors.hueOf(Filaments.get('${c}').hex))`);
+      const pieces = (k, what) => run(`(() => { const S = gfd.shownPieces(); return [...S].filter(([p, q]) => { const x = Paint.piece(p); return q[${J(what)}] && !S.has(p + '_0') && (${J(k)} === 'all' ? ${J(what)} === 'use' || !['label', 'bins'].includes(x.g) : ${J(k)} === 'drawer_face' ? x.of === 'drawer_face' : x.g === ${J(k)}); }).map(([p]) => p); })()`);
+      const WAYS = { family: async c => press(`[...document.querySelectorAll('#pk-hues button')].find(b => b.dataset.v === 'hue-' + ${J(await hueOf(c))})`), shade: c => press(`document.querySelector('#pk-colors [data-v="${c}"]')`),
+        search: async c => { await run(`(q => { q.value = Filaments.get('${c}').label; q.dispatchEvent(new Event('input')); })(document.getElementById('pk-q'))`); return press(`document.querySelector('#pk-colors [data-v="${c}"]')`); }, spool: c => press(`document.querySelector('#pk-mine [data-v="my-${c}"]')`) };
+      const again = async () => { await run(`gfd.state.paint = JSON.parse(${J(base)}); gfd.repaint(); gfd.save()`); await still(); };
+      const L = (await run("[...document.querySelectorAll('#swatches .sw')].map(b => b.id)")).map(b => [`#${b}`, ...b.split('-').slice(2)]); L.push(['#c-piece-drawer_face-body', 'drawer_face', 'body']); if (wide) L.push(['#frontdots .quickmore', 'drawer', 'body'], ['#labeldots .quickmore', 'label', 'body'], ['#worddots .quickmore', 'label', 'text']);
+      // (text for everything stays black on a light part, where white would not show: what a cabinet without any other choice has)
+      let many = 0; const other = c => ['10300', '10700'].map(x => x === c ? '10400' : x);
+      for (const [b, k, what] of L) {
+        if (k === 'bins') continue; await again(); await C(); let P = await pieces(k, what); if (b.includes('front') || k === 'drawer') P = P.filter(p => /^drawer_face_/.test(p)); if (P.length < 2) continue; many++; const usual = await run(`${J(P)}.map(p => Paint.filament(gfd.state.paint, p, ${J(what)}, gfd.state.bed)).join()`);
+        for (const [w, way] of Object.entries(WAYS)) {
+          await again(); await C(); const c = await fil(P[k === 'all' ? 0 : P.length - 1], what), O = other(c); await run(`MyPrinters.spool('${c}'); gfd.slot('piece', ${J(P[0])}, ${J(what)}, '${O[0]}'); ${P.length > 2 ? `gfd.slot('piece', ${J(P[1])}, ${J(what)}, '${O[1]}');` : ''} gfd.repaint(); gfd.save()`); await still();
+          const s = await see(); if (!await press(b)) { ok(`${b} is there`, false); continue; } ok(`${b}: no color is marked while there are several`, await run("!document.querySelector('#pk-colors [aria-pressed=true], #pk-mine [aria-pressed=true]')")); const found = await way(c); await shut(); await still();
+          const got = await run(`${J(P)}.map(p => Paint.filament(gfd.state.paint, p, ${J(what)}, gfd.state.bed)).join()`), want = k === 'all' ? usual : P.map(() => c).join(); ok(`${b}: ${w}, the color underneath`, found && got === want, `${found} ${got} WANTED ${want}`);
+          await press('#undo'); await still(); const u = await see(); ok(`${b}: ${w}, Undo`, u === s, u === s ? '' : differ(u, s));
+        }
+      }
+      ok('many kinds were tried', many > 7, String(many));
+      // the dots without the picker
+      if (wide) for (const [el, k, what] of [['frontdots', 'drawer', 'body'], ['labeldots', 'label', 'body'], ['worddots', 'label', 'text']]) { await again(); await C(); const P = (await pieces(k, what)).filter(p => /_\d$/.test(p)), c = await fil(P[0], what); await run(`gfd.slot('piece', ${J(P[1])}, ${J(what)}, '10300'); gfd.repaint(); gfd.save()`); await still(); const found = await dot(el, await run(`Filaments.get('${c}').name`)); await still(); const got = []; for (const p of P) got.push(await fil(p, what)); ok(`${el}: the dot of the color underneath`, found && got.every(x => x === c), `${found} ${got}`); }
+      // a filament of one's own, typed in again
+      for (const [b, k, what] of [['#c-group-drawer-body', 'drawer', 'body'], ['#c-group-label-text', 'label', 'text']]) { await again(); await C(); const c = await run("Filaments.mine('PLA', '#123456', 'My blue')"), P = (await pieces(k, what)).filter(p => /_\d$/.test(p)); await run(`gfd.slot('group', '${k}', '${what}', '${c}'); gfd.slot('piece', '${P[1]}', '${what}', '10300'); gfd.repaint(); gfd.save()`); await still();
+        await press(b); await run("(() => { const s = (i, v) => { document.getElementById(i).value = v; }; s('pk-mat', 'PLA'); s('pk-hex', '#123456'); s('pk-name', 'My blue'); document.getElementById('pk-form').requestSubmit(); })()"); await shut(); await still(); const got = []; for (const p of P) got.push(await fil(p, what)); ok(`${b}: the same own filament again`, got.every(x => x === c), `${got} WANTED ${c}`); }
+      // words on bins: one bin has its own
+      for (const [w, way] of Object.entries(WAYS)) {
+        await again(); await run("(() => { const L = gfd.drawers(), b = L[2].things[0].slice(); b[6] = b[6].filter(x => x[0] !== 'ink').concat([['ink', '10300']]); L[2] = { ...L[2], things: [Things.bin(b), ...L[2].things.slice(1)] }; gfd.setMany(gfd.settingsFor(L)); })()"); await still(); await B(1); if (!wide) { await run('BinsUI.choose(2, 1)'); await press("[...document.querySelectorAll('#bintools button')].find(b => b.textContent === 'Change')"); }
+        const inks = () => run('JSON.stringify(BinsUI.ownInks())'); ok('one bin has its own words', (await inks()).includes('10300'), await inks()); const there = await press("#bbink-all") || await press("#pane-Item [id$=all].sw"); const c = await run("Paint.groupFilament(gfd.state.paint, 'bins', 'text', gfd.state.bed)"); await run(`MyPrinters.spool('${c}')`); const found = there && await way(c); await shut(); await still();
+        ok(`words on bins: ${w}, the color underneath`, found && !(await inks()).includes('10300'), `${there} ${found} ${await inks()}`); await run("document.querySelectorAll('dialog[open]').forEach(d => d.close())");
+      }
+    }
     // ---- Undo while the picker is open: its own button, the keys, and the button in the bar that can still be seen beside it
     await begin('?t=40'); await C(); const s0 = await see(), tried = async () => { await press('#c-group-drawer-body'); await take('10400'); await take('10200'); }, shown = () => run("document.getElementById('picker').open");
     await tried(); await over('pk-undo'); ok('Undo in the picker', await fronts() === four('10604') && await shown(), await fronts()); await shut(); await still(); ok('it is all as before', await see() === s0);
