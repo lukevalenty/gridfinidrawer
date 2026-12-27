@@ -199,19 +199,19 @@
       <div class="pane" id="pane-Bins" role="tabpanel" aria-labelledby="t-Bins" hidden>
         <div id="binsbox">
           <h2>What goes inside <small class="xp" id="binxp" title="Not test-printed yet. It may need changes.">Experimental</small></h2>
-          <div id="ownsize" hidden>
+          <div id="ownsize" hidden><details id="ownbox" open><summary><span>Your drawer <small id="ownsum" class="note"></small></span></summary>
             <button type="button" class="primary wide" id="ownmeasure">Measure my drawer with a photo</button>
             <p class="note">No tape measure needed. Or type the numbers in: inside, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
             <div class="two"><div><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div><div><label for="ownh">Free height</label><span class="row"><input type="number" id="ownh" min="0" step="1" inputmode="numeric"> mm</span></div><div id="ownspot" hidden><label for="ownspare">Space left over</label><select id="ownspare"><option value="right front">Right and front</option><option value="left front">Left and front</option><option value="right back">Right and back</option><option value="left back">Left and back</option></select></div></div>
             <p class="note" id="ownnote" role="status"></p>
-          </div>
+          </details></div>
           <div id="binsnone" hidden><p class="note">Bins go in drawers of 4 or higher. This cabinet has none yet.</p><button type="button" class="golink" data-tab="Drawers">Go to Drawers</button></div>
           <div id="binsin">
             <div class="bb-chips" id="binwhich" role="group" aria-label="Which drawer" hidden></div>
             <p class="note" id="binsay" role="status"></p>
             <div id="binplan"></div>
-            <p id="binsel" role="status"></p>
-            <div id="bintools" hidden></div>
+            <div id="binbar"><p id="binsel" role="status"></p><p class="note" id="binhow" role="status" hidden></p>
+            <div id="bintools" hidden></div></div>
             <div id="binwrong" role="status"></div>
             <div class="two"><button type="button" class="primary" id="binadd">+ Add a bin</button><button type="button" id="binfill">Fill the rest</button></div>
             <div id="binfixbox"><h3 id="h-binfixed">Loose or built in?</h3><div class="seg" id="binfixed" role="group" aria-labelledby="h-binfixed"></div><p class="note" id="binfixnote"></p></div>
@@ -289,7 +289,7 @@
         <div class="onefile">
         <h3 id="h-what">What to print</h3>
         <div class="seg" id="whatseg" role="group" aria-labelledby="h-what"></div>
-        <div id="onedrawer" hidden><label class="sr" for="whichdrawer">Which drawer</label><select id="whichdrawer"></select><p class="note">If you changed the height of this drawer, print LEFT CABINET, RIGHT CABINET and BACK CABINET again too: use Some parts.</p></div>
+        <div id="onedrawer" hidden><label class="sr" for="whichdrawer">Which drawer</label><select id="whichdrawer"></select><p class="note">Is the cabinet printed already, and this drawer has another height now? Then print LEFT CABINET, RIGHT CABINET and BACK CABINET again too: use Some parts.</p></div>
         <div id="someparts" hidden></div>
         <div class="actions"><button class="primary wide" id="x3mf" type="button">Get print file</button><button id="xcancel" type="button" hidden>Cancel</button></div>
         <p id="xprog" role="status" aria-live="polite"></p>

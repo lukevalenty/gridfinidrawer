@@ -759,7 +759,7 @@ $('xcopy').addEventListener('click', async () => {
     $('xmsg').textContent = 'Copied a Customizer parameter set and the matching command line.';
   } catch (_) { $('xmsg').textContent = 'The clipboard isn’t available here.'; }
 });
-const plain = () => applyPreset(presets[0]);
+const plain = () => applyPreset({ ...presets[0], paint: {} });      // (a new design has nothing of the one before it, also not its colors)
 // the example that the design on screen still is, whatever the printer: a printer is chosen for oneself, not for a design. null: it is somebody's own work
 const bareOne = st => { const { bed, chosen, preset, name, shelf, ...o } = D.write(st); return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => n !== 'drawer_open').sort()) : v); };
 let exampleOf = [null, null];

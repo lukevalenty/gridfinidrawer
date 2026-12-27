@@ -95,11 +95,12 @@ $('savedesign').addEventListener('click', () => {
 const codeOf = (st, who) => ShareCode.same(G.design.forLink(st, who)), linkOf = (st, who) => ShareCode.encode(G.design.forLink(st, who));      // (to compare; to send)
 let sharing = null;
 function message() {
-  if (sharing.set) { const t = Design.plainText($('sh-name').value); Arrange.rename(t); return { title: t || 'My cabinets', text: t || 'My cabinets', url: Arrange.link() }; }
+  if (sharing.set) { const t = Design.plainText($('sh-name').value); Arrange.rename(t); return { title: t || 'My cabinets', text: `${t || 'My cabinets'}. Cabinets with drawers, to 3D print. Tap to see them`, url: Arrange.link() }; }
   const name = Design.plainText($('sh-name').value), who = Design.plainText($('sh-who').value).slice(0, 40);
   if (who !== (recall(WHO) || '')) G.store(WHO, who);
   if (sharing.mine && name !== G.state.name) { G.state.name = name; G.save('dname'); }
-  return { title: name || 'My cabinet', text: `${name || 'My cabinet'}${who ? `, by ${who}` : ''}`, url: `${Host.address}#d-${linkOf({ ...sharing.st, name }, who)}` };
+  const bins = sharing.st.params.only_bins, title = name || (bins ? 'My bins' : 'My cabinet');
+  return { title, text: `${title}${who ? `, by ${who}` : ''}. ${bins ? 'Bins for a drawer' : 'A cabinet with drawers'}, to 3D print. Tap to see it and change it`, url: `${Host.address}#d-${linkOf({ ...sharing.st, name }, who)}` };
 }
 function share(st, who) {
   const set = !st && window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length; $('sh-title').textContent = set ? 'Share this arrangement' : 'Share this design'; $('sh-namelabel').textContent = set ? 'Name of the arrangement' : 'Name of the design'; $('sh-whobox').hidden = !!set;

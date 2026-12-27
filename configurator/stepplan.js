@@ -216,7 +216,7 @@ function buttons(s, g, big) {
   const P = g ? g.res.printers.filter(p => p.plates.length) : [], no = Host.files === null, busy = K.writing;
   return `<div class="sp-do">${no ? '' : g ? P.map((p, i) => `<button type="button"${big && !i ? ' class="primary"' : ''} data-do="file" data-k="${esc(s.key)}" data-p="${esc(p.id)}">${P.length > 1 ? `Get print file for ${esc(p.name)}` : 'Get print file'}</button>`).join('') : `<button type="button"${big ? ' class="primary"' : ''} disabled>Get print file</button>`}
     ${!builds(s) ? '' : `<button type="button" data-do="how" data-k="${esc(s.key)}">How to put it together</button>`}
-    <label class="pv-tickbox"><input type="checkbox" data-do="done" data-k="${esc(s.key)}"${g ? '' : ' disabled'}><span>Printed<span class="sr">: ${esc(s.title)}</span></span></label></div>${g && g.res.unplaced.length ? `<div class="notice calm"><b>Not in this file</b>${g.res.unplaced.map(u => `<p>${esc(u.name)} ×${u.qty}: ${esc(u.why)}.</p>`).join('')}</div>` : ''}<p class="note" role="status">${esc(said[s.key] || '')}</p>`;
+    <label class="pv-tickbox"><input type="checkbox" data-do="done" data-k="${esc(s.key)}"${g ? '' : ' disabled'}><span>Printed<span class="sr">: ${esc(s.title)}</span></span></label></div>${g && g.res.unplaced.length ? `<div class="notice calm"><b>Not in this file</b>${g.res.unplaced.map(u => `<p>${esc(u.name)} ×${u.qty}: ${esc(u.why)}.</p>`).join('')}</div>` : ''}<p class="note sp-say" role="status">${esc(said[s.key] || '')}</p>`;
 }
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>', DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>', CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg>';
 
@@ -232,7 +232,7 @@ function draw() {
   else if (!s) h += `<section class="sp-next"><h2 tabindex="-1">Everything is printed</h2><p>${S.left.length ? 'Some steps are left out. You find them below.' : 'Enjoy your cabinet.'}</p></section>`;
   else h += `<section class="sp-next" data-key="${esc(s.key)}"><p class="sp-kick">${job.done.length ? 'Next' : 'Start here'}: step ${no(s)} of ${total}${s.of && s.kind !== 'frame' ? `, ${esc(s.of)}` : ''}</p><h2 tabindex="-1">${esc(s.title)}</h2>
     ${g ? `<p class="sp-facts">${facts(g)}.${date(s)}</p><p class="pv-fils">${fils(g)}</p>` : ''}${doing() ? `<div class="sp-busy" role="status"><span>${doing()}</span><progress max="1" value="${part01}"></progress></div>` : ''}
-    <p>${esc(after(s, 0))}</p>${g ? runsLow(s.key) : ''}
+    <p class="sp-then">${esc(after(s, 0))}</p>${g ? runsLow(s.key) : ''}
     ${buttons(s, g, true)}<details data-open="next"${open.next ? ' open' : ''}><summary>What is on ${g && g.plates === 1 ? 'the plate' : 'the plates'}</summary>${platesOf(s, g)}</details>
     ${a.length > 1 && s.kind !== 'frame' ? `<p><button type="button" class="linkish" data-do="later" data-k="${esc(s.key)}">Print another step first</button> <button type="button" class="linkish" data-do="skip" data-k="${esc(s.key)}">Leave this one out</button></p>` : ''}</section>`;
   if (a.length > 1) h += `<section><h3>After that, when you like</h3><p class="note">${why()}</p>${other1()}<ol class="sp-list">${a.slice(1).map((x, j) => { const q = S.plan && S.by.get(x.key), i = j + 1, b = (by, icon, t) => `<button type="button" data-do="move" data-k="${esc(x.key)}" data-by="${by}" aria-label="${t}: ${esc(x.title)}"${Steps.movable(a, i, by) ? '' : ' disabled'}>${icon}</button>`;
@@ -251,7 +251,7 @@ const why = () => S.open.some(s => s.kind === 'frame') && S.open[0].kind !== 'fr
 const other1 = () => { const i = S.open.findIndex(s => s.kind === 'frame'), a = i > 0 && S.open[i].cab === S.open[0].cab, b = job.order.length > 0; return a || b ? `<p>${a ? '<button type="button" data-do="cabinet">Print the cabinet first</button> ' : ''}${b ? '<button type="button" class="linkish" data-do="usual">Back to the usual order</button>' : ''}</p>` : ''; };
 function total1(p, n) {
   const have = Object.entries(p.grams).map(([c, g]) => `<li>${dot(c)}<div>${esc(Filaments.get(c).label)} <small class="note">${esc(c)}</small></div><span class="pv-n"><b>${many(Math.max(1, Math.ceil(g * 1.05 / 950)), 'spool')}</b><span class="note">${kilos(g)}</span></span></li>`).join(''), solo = K.printers().filter(p => !p.off), big = Math.max(...solo.map(q => p.steps.reduce((a, g) => a + g.res.printers.find(x => x.id === q.id).plates.length, 0))) > EVERYTHING;
-  return `<section><h3>${job.done.length ? 'Everything that is left' : 'All of it'}</h3><p>${nb(`${many(p.plates, 'plate')}, about ${span(p.minutes)} of printing, ${kilos(sum(p.grams))} of filament.`)}</p><ul class="pv-readylist">${have}</ul>${Host.files === null || n < 2 ? '' : big ? `<p class="note">That is too much for one file. Get it step by step.</p>` : `<div class="sp-do">${solo.map(q => `<button type="button" data-do="all" data-p="${esc(q.id)}">Get all steps in one file${solo.length > 1 ? ` for ${esc(q.name)}` : ''}</button>`).join('')}</div>`}<p class="note" role="status">${esc(said.all || '')}</p><p class="note">Times are estimates, about 15 percent either way.</p></section>`;
+  return `<section><h3>${job.done.length ? 'Everything that is left' : 'All of it'}</h3><p>${nb(`${many(p.plates, 'plate')}, about ${span(p.minutes)} of printing, ${kilos(sum(p.grams))} of filament.`)}</p><ul class="pv-readylist">${have}</ul>${Host.files === null || n < 2 ? '' : big ? `<p class="note">That is too much for one file. Get it step by step.</p>` : `<div class="sp-do">${solo.map(q => `<button type="button" data-do="all" data-p="${esc(q.id)}">Get all steps in one file${solo.length > 1 ? ` for ${esc(q.name)}` : ''}</button>`).join('')}</div>`}<p class="note sp-all" role="status">${esc(said.all || '')}</p><p class="note">Times are estimates, about 15 percent either way.</p></section>`;
 }
 // the honest comparison with the other ways
 function ways() {
@@ -292,7 +292,7 @@ function click(e) { const b = e.target.closest('[data-do]'); if (b && !b.disable
 
 // ---------------------------------------------------------------- the print files
 async function file(key, printer) {
-  const slot = key === 'all' ? 'all' : key, say = t => { said[slot] = t; if (on) draw(); }; if (K.writing) { say('One file at a time. Try again in a moment.'); return; }
+  const slot = key === 'all' ? 'all' : key, say = t => { said[slot] = t; if (!on) return; draw(); const p = el.querySelector(key === 'all' ? '.sp-all' : `[data-key="${CSS.escape(key)}"] .sp-say`); if (p) p.scrollIntoView({ block: 'nearest' }); }; if (K.writing) { say('One file at a time. Try again in a moment.'); return; }
   const P = S.plan, steps = (key === 'all' ? P.steps : [S.by.get(key)]).filter(g => g.res.printers.find(p => p.id === printer).plates.length), at = k => S.open.find(s => s.key === k), no = k => S.order.findIndex(s => s.key === k) + 1, p = K.printers().find(q => q.id === printer);
   if (!steps.length) { say(`${p.name} has nothing to print here.`); return; }
   K.writing = true;

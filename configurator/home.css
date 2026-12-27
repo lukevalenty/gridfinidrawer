@@ -74,6 +74,31 @@ body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}
   /* a page of words needs no cabinet above it; the picture keeps its size behind it, because pictures of the design are taken from it */
   [data-pane=Photo] main{position:relative}[data-pane=Photo] #stage{position:absolute;top:0;left:0;width:100%;visibility:hidden}
 }
+@media(max-width:600px),(max-width:860px) and (max-height:520px){
+  /* Print: what comes next and its button first. The three ways are one row of names; name, tips and lists come after the file */
+  #pane-Print:not([hidden]){display:flex;flex-direction:column}#pane-Print>*{order:3}
+  #pane-Print>#howmany{order:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;margin-top:12px;margin-bottom:0}#howmany:has(#bitbybit[hidden]){grid-template-columns:1fr 1fr!important}
+  #howmany .card,#howmany #bitbybit{grid-column:auto;flex-direction:row;align-items:center;justify-content:center;text-align:center;padding:6px 5px;min-height:50px;border-radius:10px}
+  #howmany .card svg,#howmany .card small{display:none}#howmany .card b{font-size:14.5px;line-height:1.2;display:block;text-wrap:balance}
+  #pane-Print>#h-file{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #pane-Print>#askprinter,#pane-Print>#printernow2,#pane-Print>#slicerbox,#pane-Print>#strain2,#pane-Print>#nofiles{order:1}
+  #pane-Print>.onefile:has(#x3mf){order:1}#pane-Print>#planset{order:0}
+  #pane-Print>#printernow2{margin-top:8px;margin-bottom:0;padding-block:5px;min-height:52px}#pane-Print>#printernow2 svg{height:34px}
+  #pane-Print #h-what{margin-top:12px}
+  #pane-Print>#planset>details{margin-top:8px}#planset>details>summary{padding:8px 0;min-height:44px;align-items:center}
+  /* what is experimental, as a line of text */
+  #pane-Print>.xpnote{order:2;border:0;background:none;padding:0;margin-top:9px;margin-bottom:0;font-size:13.5px;line-height:1.4;color:var(--mute)}
+  #pane-Print>.xpnote>b{font-weight:600}#pane-Print>.xpnote ul{display:inline;padding:0;margin:0 0 0 4px}#pane-Print>.xpnote li{display:inline}#pane-Print>.xpnote li:not(:last-child)::after{content:", "}#pane-Print>.xpnote li:last-child::after{content:". "}
+  /* with a print plan the whole page is one list: ways, printers, what is next, and the rest below it */
+  .planning main{display:flex;flex-direction:column;background:var(--panel)}.planning aside,.planning #panes,.planning #pane-Print:not([hidden]){display:contents}
+  .planning #pane-Print>*{margin-inline:14px;flex:none}.planning #pane-Print>#dname{width:auto}.planning #planroom{order:2;flex:none;margin-top:4px}.planning #planroom>*{padding-bottom:16px}.planning #pane-Print>.xpnote{order:1}
+  .planning #pane-Print>#usetip{padding-bottom:24px}.planning #pane-Print>#printernow2{display:none}
+  .planning #tabs{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto}.planning #dsay{position:sticky;bottom:calc(56px + max(0px,env(safe-area-inset-bottom) - 8px));z-index:6;margin-top:auto}.planning aside:has(#dsay:not([hidden])) #tabs{margin-top:0}.planning #pane-Print>.wide{width:auto}
+  .planning .sp-next{display:flex;flex-direction:column;margin-top:10px}.planning .sp-next>*{margin-bottom:0}.planning .sp-next>.sp-then,.planning .sp-next>.sp-then~details,.planning .sp-next>details~p{order:1}
+  .sp-say,.sp-all,#xprog{scroll-margin-bottom:76px}
+}
+/* held sideways the steps are above, there too */
+@media(min-width:601px) and (max-width:860px) and (max-height:520px){.planning #tabs{order:-1;bottom:auto;top:0;margin-top:0;background:var(--panel)}.planning #dsay{bottom:0}}
 @media(max-height:520px) and (min-width:560px){
   /* a phone held sideways: the same head of the page as upright, and Get print file */
   header #arrange,header #designs{display:none}
