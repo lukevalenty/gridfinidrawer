@@ -113,6 +113,16 @@ async function paste() {
 }
 $('dk-pasted').addEventListener('click', paste); $('dk-paste').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
 
+// ---------------------------------------------------------------- a design that was made for another printer and does not fit the person's own: it stays as it came, and here is what would change
+const guest = make('div'); guest.id = 'dk-guest'; guest.setAttribute('role', 'status'); $('fitchange').after(guest);
+function guests() {
+  const l = Project.held ? Project.misfits() : null, key = l ? JSON.stringify([Project.mine, l]) : ''; if (guest.dataset.key === key) return; guest.dataset.key = key; guest.replaceChildren(); if (!l) return;
+  const name = Rules.nameOf(Project.mine), t = make('div'); t.append(make('b', '', l.length ? `Not all of this fits your ${name}` : `This fits your ${name}`));
+  if (l.length > 3) { const d = make('details'), u = make('ul'); u.append(...l.map(x => make('li', '', x))); d.append(make('summary', '', Project.many ? `${l.length} cabinets would change` : `${l.length} things would change`), u); t.append(d); } else t.append(make('span', 'note', l.length ? `To fit, this would change: ${l.join(Project.many ? '; ' : ', ')}.` : 'It was made for another printer.'));
+  guest.append(t, button('primary', l.length ? 'Make it fit' : `Use my ${name}`, () => { Project.fitMine(); const h = document.querySelector('#tree [tabindex="0"]'); if (h && h.offsetParent) h.focus(); }));
+}
+{ const c = G.on.changed; G.on.changed = () => { c(); guests(); }; Project.on(() => queueMicrotask(guests)); const r = G.on.ready; G.on.ready = () => { r(); guests(); }; }
+
 // ---------------------------------------------------------------- opening: a link with several cabinets is a project of its own. The one on the screen is kept
 const front = () => Workspace.select(several() ? { type: 'project' } : { type: 'cab', id: Project.now.active }, { force: true });
 function take(s) {
@@ -121,7 +131,7 @@ function take(s) {
 }
 G.hooks.take = take; G.hooks.several = () => Project.now.items.length > 1 || !!Project.now.name;
 // a design from My designs opens by itself, as always. Beside it: into this project
-G.hooks.open = d => { const op = G.hooks.keep(); G.open({ ...d.state, name: d.name }, op || undefined); UI.show('Drawers'); front(); if (op) UI.kept(op.after.name); };
+G.hooks.open = d => { const op = G.hooks.keep(); Project.receive({ ...d.state, name: d.name }, op); UI.show('Drawers'); front(); if (op) UI.kept(op.after.name); };
 G.hooks.join = d => join({ ...d, from: d.id });
 { const b = button('', 'Add it to my project', () => { const w = Designs.coming; if (!w || !w.d) return; const st = G.design.read(w.d), c = { name: st.name || '', who: w.d.who || '', state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c); }); b.id = 'in-join'; $('in-open').after(' ', b); G.hooks.arrived = w => { b.hidden = !w.d || G.plainOne && Project.now.items.length < 2 && !Project.now.name; }; }
 $('in-open').addEventListener('click', () => setTimeout(() => { if (UI.tab === 'Drawers' || UI.tab === 'Bins') front(); }));

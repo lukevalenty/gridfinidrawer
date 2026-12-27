@@ -125,21 +125,22 @@ for (const id of ['sh-name', 'sh-who']) $(id).addEventListener('input', () => { 
 // ---- opening a shared design. Nothing in it is trusted: read() in design.js keeps only settings, choices and filaments that exist.
 const { TOLD } = LinkModel;
 const printer = b => Fit.BEDS[b].name.replace('Bambu Lab ', '');
+const fitsNot = () => `Not all of it fits your ${printer(Project.mine)}. It opens as it was made, and then you can make it fit. `;
 let waiting = null;
 // steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
 // plan: from a link in plain words. Assistants write those, so it is the answer somebody has been waiting for
 function arrive(d, again, steps, plan) {
-  const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, mine.chosen ? mine.bed : undefined);
+  const mine = G.state, st = G.design.read({ ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, Project.mine || undefined);
   const code = ShareCode.same(d), last = JSON.parse(recall(LAST) || 'null');
   if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again || plan) say(plan ? 'This plan is open already.' : 'This design is already open.'); } return; }
-  const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), other = mine.chosen && d.bed && d.bed !== mine.bed && Fit.BEDS[d.bed];
-  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, bed: mine.chosen ? mine.bed : undefined, code, plan };
-  if (steps) { waiting.bed = undefined; $('in-open').click(); window.InstructionsView.open(); return; }
+  const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), over = !steps && Project.misfits(d).length;
+  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, code, plan, steps };
+  if (steps) { $('in-open').click(); window.InstructionsView.open(); return; }
   $('in-build').hidden = !!plan || !!(d.params || {}).only_bins; look(plan, st.name);
   $('in-title').textContent = plan ? 'Here is your plan' : st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.bins ? w.bins : w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
-  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + (G.hooks.several && G.hooks.several() ? 'Your own project is kept under My designs.' : { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()]) + (plan ? ' You can open this plan again from your chat at any time.' : '');
+  $('in-note').textContent = (over ? fitsNot() : '') + (G.hooks.several && G.hooks.several() ? 'Your own project is kept under My designs.' : { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()]) + (plan ? ' You can open this plan again from your chat at any time.' : '');
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting);
   if (!$('incoming').open) $('incoming').showModal();
 }
@@ -147,7 +148,7 @@ function arrive(d, again, steps, plan) {
 function arriveSet(s, plan) {
   look(plan, s.name); $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
   $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${window.Desk ? Desk.setWords(s) : Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
-  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own projects and designs stay as they are.';
+  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = `${Project.misfitsOf(s).length ? fitsNot() : ''}Your own projects and designs stay as they are.`;
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting); if (!$('incoming').open) $('incoming').showModal();
 }
 // what a link in plain settings asked for and did not get (plain.js)
@@ -170,10 +171,10 @@ function own() { if (G.example()) return ''; const mine = codeOf({ ...G.state, n
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
   if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); (G.hooks.take || Arrange.take)(s); return; }
-  const { d, bed, code, plan } = waiting;
+  const { d, code, plan, steps } = waiting;
   Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
   const op = G.hooks.keep();
-  G.open(d, op, bed);
+  Project.receive(d, op, steps);
   note = op ? `Your own design is kept as ${op.after.name}.` : '';
   G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));
   $('incoming').close();
