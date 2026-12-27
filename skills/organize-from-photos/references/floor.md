@@ -1,11 +1,14 @@
 # Many things at once: the floor with markers
 
+Only for the long way, or when somebody wants a list. For a first answer one picture of the place as it is will do.
+
 For a whole drawer, box or workshop: 30 to 500 things and more on the floor, a few numbered markers between them, and pictures taken while walking round. The tool finds out where each photo was taken, makes one map of the floor in mm, and counts each thing once, however many photos show it.
 
 ## For the person
 
 Give them [../assets/photo-guide.html](../assets/photo-guide.html) (one page, prints well) and the markers: [markers-a4.pdf](../assets/markers-a4.pdf) or [markers-letter.pdf](../assets/markers-letter.pdf), printed at 100 %. People with a 3D printer can print them: `storage.mjs markers FOLDER P1S`. In short:
 
+> 0. Take one drawer or box at a time. Put it back before the next one.
 > 1. Lay everything on the floor, one layer, a finger of space between the things. A plain floor is best; wood, tiles and carpet work too.
 > 2. **Markers: one in each corner of the field, then never more than one big step (1 m, 3 ft) from one to the next.** Flat, not covered. Do not move them, or the things, until you are done.
 > 3. Hold the phone at chest height, looking down. **One step, one picture**, with two or more markers in each. Do not zoom.

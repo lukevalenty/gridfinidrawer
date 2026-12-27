@@ -231,7 +231,7 @@ Leave these alone: parts may not fit together any more. They are `xc_post`, `xc_
 
 ## Colors
 
-`colors=cabinet:Blue,drawers:Jade+White,text:Black`, or `drawer color=Blue`. A color is the name of a filament, with its type if it is not PLA Basic (`PLA Matte Charcoal`), its product code, or a color like `#3366cc` (then the closest filament is used). https://lukevalenty.github.io/gridfinidrawer/ shows them all.
+`colors=cabinet:Blue,drawers:Jade+White,text:Black`, or `drawer color=Blue`. A color is the name of a filament, with its type if it is not PLA Basic (`PLA Matte Charcoal`), its product code, or a color like `#3366cc` (then the closest filament is used). https://lukevalenty.github.io/gridfinidrawer/ shows them all. Filaments of 17 other makers work too, with the maker's name: `color=Prusament PLA Galaxy Black`. Without a color, the printer's own brand is used.
 
 Parts: cabinet, drawers, sliders, drawer labels, drawer handles, carry handle, handle pins, lock bar, lock frame, feet, joining keys, bins, fronts, text. With `text` after it, what is written on that part: `label text:Black`.
 
@@ -248,6 +248,70 @@ Parts: cabinet, drawers, sliders, drawer labels, drawer handles, carry handle, h
 - **TPU for AMS** (feet only): White, Black, Gray, Red, Yellow, Neon Green, Blue
 - **TPU 95A HF** (feet only): Black, Gray, White, Red, Yellow, Blue
 - **TPU 95A** (feet only): White, Black
+
+## Printers of other makers
+
+| Printer | Bed | Largest, width x depth | the same with thin drawers | Highest | Drawers of 6 that fit at any size | of 4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Prusa CORE One | 250 x 220 mm | 4 x 5 or 5 x 4 | 4 x 5 or 5 x 4 | 251 mm (from a width of 1 on 221) | 3 | 5 |
+| Prusa CORE One+ INDX | 248 x 205 mm | 4 x 5 or 5 x 4 | 4 x 4 or 5 x 3 | 249 mm (from a width of 1 on 206) | 3 | 4 |
+| Prusa CORE One L, Creality K1 Max, Creality Ender-3 V3 Plus, Creality Ender-3 S1 Plus, Creality CR-10 V3, Creality CR-10 V2, Creality CR-10S Pro V2, Creality CR-10 Smart Pro, Anycubic Kobra Plus, Flashforge Guider 4, Flashforge Guider 4 Pro, Sovol SV06 Plus, Sovol SV06 Plus ACE, Sovol SV07 Plus, Artillery Sidewinder X4 Plus, Artillery Sidewinder X3 Plus, Artillery Sidewinder X2, Voron 2.4 300, Voron Trident 300, RatRig V-Core 4 300, RatRig V-Core 4 IDEX 300, RatRig V-Core 3 300, Two Trees SP-5, Phrozen Arco, Comgrow T300, FlyingBear Reborn 3 | 300 x 300 mm | 6 x 6 | 6 x 6 | 301 mm | 5 | 6 |
+| Prusa CORE One L+ INDX | 298 x 275 mm | 5 x 6 or 6 x 5 | 5 x 6 or 6 x 5 | 299 mm (from a width of 6 on 276) | 4 | 6 |
+| Prusa MK4S, Prusa MK4, Prusa MK3.9S, Prusa MK3.5S, Prusa MK3S+, Voron Switchwire | 250 x 210 mm | 4 x 5 or 5 x 4 | 4 x 5 or 5 x 4 | 251 mm (from a width of 1 on 211) | 3 | 4 |
+| Prusa MINI+, Kingroon KP3S | 180 x 180 mm | 3 x 3 | 3 x 3 | 181 mm | 3 | 4 |
+| Prusa XL (1 toolhead), Prusa XL (2 toolheads), Prusa XL (5 toolheads) | 360 x 360 mm | 7 x 7 | 6 x 7 | 361 mm | 6 | 8 |
+| Creality K2 Plus | 350 x 350 mm | 7 x 7 | 6 x 7 | 351 mm (from a width of 4 on 350) | 5 | 7 |
+| Creality K2 Pro | 300 x 300 mm | 6 x 6 | 6 x 6 | 301 mm (from a width of 3 on 300) | 5 | 6 |
+| Creality K2, Creality Hi | 260 x 260 mm | 5 x 5 | 5 x 5 | 261 mm (from a width of 2 on 260) | 4 | 6 |
+| Creality K2 SE | 220 x 215 mm | 4 x 4 | 4 x 4 | 220 mm | 3 | 5 |
+| Creality K3, Creality SPARKX i7, Creality SPARKX i8, Anycubic Kobra X, Anycubic Kobra 4, Artillery M1 Pro | 260 x 260 mm | 5 x 5 | 5 x 5 | 261 mm | 4 | 6 |
+| Creality K1, Creality K1C, Creality K1 SE, Creality Ender-3 V3, Creality Ender-3 V3 KE, Creality Ender-3 V3 SE, Creality Ender-3 V3 Neo, Creality Ender-3 V4, Creality Ender-3, Creality Ender-3 V2, Creality Ender-3 V2 Neo, Creality Ender-3 S1, Creality Ender-3 S1 Pro, Creality Ender-5 Pro, Creality Ender-5 S1, Creality CR-10 SE, Anycubic Kobra 2, Anycubic Kobra 2 Neo, Anycubic Kobra 2 Pro, Anycubic Kobra, Anycubic Kobra Neo, Elegoo Neptune 3, Elegoo Neptune 2, Flashforge Adventurer 5M, Flashforge Adventurer 5M Pro, Flashforge AD5X, Sovol SV06, Sovol SV06 ACE, Sovol SV07, AnkerMake M5C, Artillery Genius Pro, Artillery Hornet, BIQU Hurakan, FlyingBear S1, InfiMech TX, Voxelab Aquila X2 | 220 x 220 mm | 4 x 4 | 4 x 4 | 221 mm | 3 | 5 |
+| Creality Ender-3 V3 Mega, Anycubic Kobra 3 Max, Anycubic Kobra 2 Max, Elegoo Neptune 4 Max, Elegoo Neptune 3 Max | 420 x 420 mm | 8 x 8 | 6 x 8 | 421 mm | 6 | 9 |
+| Creality Ender-5 Plus, Anycubic Kobra S1 Max, Sovol SV08, Voron 2.4 350, Voron Trident 350 | 350 x 350 mm | 7 x 7 | 6 x 7 | 351 mm | 5 | 7 |
+| Creality Ender-5 Max, Anycubic Kobra Max, RatRig V-Core 4 400, RatRig V-Core 4 IDEX 400, RatRig V-Core 3 400, Eryone Thinker X400, Tronxy X5SA-400 | 400 x 400 mm | 8 x 8 | 6 x 8 | 401 mm | 6 | 8 |
+| Creality CR-6 SE | 225 x 235 mm | 4 x 5 | 4 x 4 | 236 mm (from a width of 1 on 226) | 3 | 5 |
+| Snapmaker U1, Qidi Q2, Qidi Q2C | 270 x 270 mm | 5 x 5 | 5 x 5 | 271 mm | 4 | 6 |
+| Snapmaker J1s | 300 x 200 mm | 3 x 6 or 6 x 4 | 3 x 6 or 6 x 3 | 301 mm (from a width of 1 on 198) | 3 | 4 |
+| Snapmaker Artisan | 350 x 400 mm | 7 x 8 or 8 x 7 | 6 x 8 | 398 mm (from a width of 1 on 351) | 5 | 7 |
+| Snapmaker 2.0 A350 | 320 x 350 mm | 7 x 7 | 6 x 7 | 348 mm (from a width of 7 on 321) | 5 | 7 |
+| Snapmaker 2.0 A350 Dual | 310 x 325 mm | 6 x 7 | 6 x 6 | 323 mm | 5 | 7 |
+| Snapmaker 2.0 A250 | 230 x 250 mm | 4 x 5 or 5 x 4 | 5 x 4 | 248 mm (from a width of 5 on 231) | 3 | 5 |
+| Snapmaker 2.0 A250 Dual | 220 x 235 mm | 4 x 4 | 4 x 4 | 233 mm | 4 | 5 |
+| Snapmaker 2.0 A150 | 160 x 160 mm | 3 x 3 |  | 161 mm | 2 | 3 |
+| Snapmaker 2.0 A150 Dual | 135 x 140 mm | 2 x 2 |  | 141 mm | 2 | 3 |
+| Anycubic Kobra S1, Anycubic Kobra 3, Voron 2.4 250, Voron Trident 250, Geeetech Thunder | 250 x 250 mm | 5 x 5 | 5 x 5 | 251 mm | 4 | 5 |
+| Anycubic Kobra 2 Plus, Elegoo Neptune 4 Plus, Elegoo Neptune 3 Plus, Qidi Plus5, Longer LK10 Plus | 320 x 320 mm | 6 x 7 | 6 x 6 | 321 mm | 5 | 7 |
+| Anycubic Vyper | 245 x 245 mm | 5 x 5 | 5 x 4 | 246 mm (from a width of 5 on 239) | 4 | 5 |
+| Elegoo Centauri Carbon, Elegoo Centauri, Elegoo Centauri Carbon 2, Elegoo Centauri 2, Flashforge Creator 5, Flashforge Creator 5 Pro | 256 x 256 mm | 5 x 5 | 5 x 5 | 257 mm | 4 | 6 |
+| Elegoo Neptune 4, Elegoo Neptune 4 Pro, Elegoo Neptune 3 Pro, Longer LK10 | 225 x 225 mm | 4 x 4 | 4 x 4 | 226 mm | 3 | 5 |
+| Qidi Q1 Pro | 245 x 245 mm | 4 x 5 or 5 x 3 | 4 x 4 | 246 mm (from a width of 1 on 156) | 2 | 3 |
+| Qidi Plus4 | 305 x 305 mm | 6 x 6 | 6 x 6 | 306 mm (from a width of 1 on 300) | 5 | 6 |
+| Qidi Max4 | 390 x 390 mm | 8 x 8 | 6 x 8 | 391 mm (from a width of 8 on 385) | 6 | 8 |
+| Qidi X-Max 3 | 325 x 325 mm | 6 x 7 | 6 x 6 | 326 mm (from a width of 1 on 323) | 5 | 7 |
+| Qidi X-Plus 3 | 280 x 280 mm | 5 x 6 | 5 x 5 | 281 mm (from a width of 1 on 278) | 4 | 6 |
+| Qidi X-Smart 3 | 175 x 180 mm | 3 x 3 | 3 x 3 | 179 mm (from a width of 2 on 178) | 2 | 4 |
+| Flashforge Adventurer 4 | 220 x 200 mm | 4 x 4 | 3 x 4 or 4 x 3 | 221 mm (from a width of 4 on 201) | 3 | 4 |
+| Flashforge Adventurer 3 | 150 x 150 mm | 2 x 2 |  | 151 mm | 2 | 3 |
+| Flashforge Artemis | 190 x 195 mm | 3 x 4 | 3 x 3 | 196 mm | 3 | 4 |
+| Sovol SV08 Max, RatRig V-Core 4 500, RatRig V-Core 4 IDEX 500, RatRig V-Core 3 500, Comgrow T500 | 500 x 500 mm | 8 x 8 | 6 x 8 | 421 mm | 6 | 9 |
+| Sovol Zero | 152 x 152 mm | 2 x 3 |  | 153 mm | 2 | 3 |
+| Sovol SV01 | 280 x 240 mm | 4 x 6 or 5 x 5 | 4 x 5 or 5 x 4 | 281 mm (from a width of 1 on 241) | 4 | 5 |
+| AnkerMake M5, VzBot Vz235 | 235 x 235 mm | 4 x 5 | 4 x 4 | 236 mm | 4 | 5 |
+| Artillery Sidewinder X4 Pro, Artillery Sidewinder X3 Pro | 240 x 240 mm | 4 x 5 | 4 x 4 | 241 mm | 4 | 5 |
+| FLSun S1 | 226 x 226 mm | 4 x 4 | 4 x 4 | 227 mm | 3 | 5 |
+| FLSun T1, FLSun Super Racer, FLSun QQ-S Pro | 183 x 183 mm | 3 x 3 | 3 x 3 | 184 mm | 3 | 4 |
+| FLSun V400 | 212 x 212 mm | 4 x 4 | 4 x 4 | 213 mm | 3 | 4 |
+| Kingroon KLP1 | 210 x 210 mm | 4 x 4 | 4 x 4 | 211 mm | 3 | 4 |
+| Kingroon KP3S Pro V2 | 200 x 200 mm | 3 x 4 | 3 x 3 | 201 mm | 3 | 4 |
+| Two Trees SK1 | 256 x 256 mm | 5 x 5 | 4 x 5 or 5 x 4 | 257 mm (from a width of 5 on 244) | 4 | 5 |
+| FlyingBear Ghost 7 | 250 x 250 mm | 5 x 5 | 4 x 5 or 5 x 4 | 251 mm (from a width of 5 on 243) | 4 | 5 |
+| Geeetech Mizar S | 255 x 255 mm | 5 x 5 | 5 x 5 | 256 mm | 4 | 5 |
+| Peopoly Magneto X | 300 x 400 mm | 6 x 8 or 8 x 6 | 6 x 8 | 401 mm (from a width of 1 on 301) | 5 | 6 |
+| UltiMaker S5 | 330 x 240 mm | 4 x 7 or 7 x 5 | 4 x 6 or 6 x 4 | 331 mm (from a width of 1 on 241) | 4 | 5 |
+| UltiMaker S3 | 230 x 190 mm | 3 x 4 or 4 x 3 | 3 x 4 or 4 x 3 | 231 mm (from a width of 4 on 191) | 3 | 4 |
+| VzBot Vz330 | 330 x 330 mm | 7 x 7 | 6 x 6 | 331 mm | 5 | 7 |
+| WonderMaker ZR Ultra, WonderMaker ZR Ultra S | 300 x 270 mm | 5 x 6 or 6 x 5 | 5 x 6 or 6 x 5 | 301 mm (from a width of 6 on 271) | 4 | 6 |
+| WonderMaker ZR | 300 x 300 mm | 6 x 6 | 5 x 6 or 6 x 5 | 301 mm (from a width of 6 on 283) | 4 | 6 |
 
 ## Limits
 

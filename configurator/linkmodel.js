@@ -409,7 +409,7 @@ function take(t) {
 }
 // (every epoch begins with these two steps)
 const holdsSet = t => { try { const c = reader(...number(t)); c.pick(AGES); return !c.flag(undefined, 236); } catch (_) { return false; } };
-const complete = d => ({ ...d, defaults: d.defaults === undefined ? S.DEFAULTS.length - 1 : d.defaults, name: d.name || '', who: d.who || '', join: !!d.join, bed: d.bed || null, params: d.params || {}, paint: { body: {}, text: {}, use: {}, piece: {}, ...d.paint } });
+const complete = d => ({ ...d, defaults: d.defaults === undefined ? S.DEFAULTS.length - 1 : d.defaults, name: d.name || '', who: d.who || '', join: !!d.join, bed: S.BRANDS.some(b => b[1].includes(d.bed)) ? d.bed : null, params: d.params || {}, paint: { body: {}, text: {}, use: {}, piece: {}, ...d.paint } });
 // Both read back what they wrote and compare (version 1 writes equal designs alike): a link that does not open as it should never leaves the page. Throw if there is none
 const twin = S.alike, sound = (l, f) => { for (const { code } of l) try { if (f(take(code))) return code; } catch (_) { /* the next one */ } return noRoom(); };
 function encode(d, only) { const o = complete(d); return sound(put(o, false, only), x => twin(x.design, o)); }

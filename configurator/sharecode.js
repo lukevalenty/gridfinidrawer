@@ -13,6 +13,46 @@ const LOADS = ['light','medium','heavy','very_heavy'];
 // One entry per brand of printers and filaments: [brand, its printers]. Its number is its place here.
 const BRANDS = [
   ['Bambu Lab', ['h3c','h2d','h2dp','h2c','h2s','a2l','a1','p2s','p3c','x2d','p1s','p1p','x1','x1e','a1mini']],
+  ['Prusa', ['coreone','coreoneindx','coreonel','coreonelindx','mk4s','mk4','mk39s','mk35s','mk3s','mini','xl1','xl2','xl5']],
+  ['Creality', ['k2plus','k2pro','k2','k2se','k3','k1','k1c','k1max','k1se','crealityhi','sparkxi7','sparkxi8','ender3v3','ender3v3ke','ender3v3se','ender3v3plus','ender3v3neo','ender3v3mega','ender3v4','ender3','ender3v2','ender3v2neo','ender3s1','ender3s1pro','ender3s1plus','ender5pro','ender5plus','ender5s1','ender5max','cr10v3','cr10v2','cr10spro','cr10smartpro','cr10se','cr6se']],
+  ['Snapmaker', ['u1','j1','artisan','a350','a350dual','a250','a250dual','a150','a150dual']],
+  ['Anycubic', ['kobrax','kobras1','kobras1max','kobra4','kobra3','kobra3max','kobra2','kobra2neo','kobra2pro','kobra2plus','kobra2max','kobra','kobraneo','kobraplus','kobramax','vyper']],
+  ['Elegoo', ['centauricarbon','centauri','centauricarbon2','centauri2','neptune4','neptune4pro','neptune4plus','neptune4max','neptune3pro','neptune3plus','neptune3max','neptune3','neptune2']],
+  ['Qidi', ['q1pro','q2','q2c','plus4','plus5','max4','xmax3','xplus3','xsmart3']],
+  ['Flashforge', ['ad5m','ad5mpro','ad5x','creator5','creator5pro','guider4','guider4pro','ad4','ad3','artemis']],
+  ['Sovol', ['sv08','sv08max','sovolzero','sv06','sv06plus','sv06ace','sv06plusace','sv07','sv07plus','sv01']],
+  ['AnkerMake', ['ankerm5','ankerm5c']],
+  ['Artillery', ['m1pro','x4plus','x4pro','x3plus','x3pro','x2','geniuspro','hornet']],
+  ['Voron', ['voron24250','voron24300','voron24350','trident250','trident300','trident350','switchwire']],
+  ['RatRig', ['vcore4300','vcore4400','vcore4500','vcore4idex300','vcore4idex400','vcore4idex500','vcore3300','vcore3400','vcore3500']],
+  ['FLSun', ['flsuns1','flsunt1','flsunv400','flsunsr','flsunqqs']],
+  ['Kingroon', ['klp1','kp3sprov2','kp3s']],
+  ['Two Trees', ['sk1','sp5']],
+  ['Phrozen', ['arco']],
+  ['BIQU', ['hurakan']],
+  ['Comgrow', ['t300','t500']],
+  ['Eryone', ['x400']],
+  ['FlyingBear', ['ghost7','reborn3','flyingbears1']],
+  ['Geeetech', ['mizars','geeetechthunder']],
+  ['InfiMech', ['infimechtx']],
+  ['Longer', ['lk10','lk10plus']],
+  ['Peopoly', ['magnetox']],
+  ['Tronxy', ['x5sa400']],
+  ['UltiMaker', ['ums5','ums3']],
+  ['Voxelab', ['aquilax2']],
+  ['VzBot', ['vz330','vz235']],
+  ['WonderMaker', ['zrultra','zrultras','zr']],
+  ['', []],
+  ['Polymaker', []],
+  ['eSUN', []],
+  ['Overture', []],
+  ['SUNLU', []],
+  ['HATCHBOX', []],
+  ['Inland', []],
+  ['colorFabb', []],
+  ['Fillamentum', []],
+  ['Jayo', []],
+  ['Amolen', []],
 ];
 // [setting, how its value is written]: 'yesno', 'text', 'heights' (of drawers), 'texts' (labels), 'layouts' (compartments), 'things' (bins, things.js), 'things1' (those of one drawer), a list of options, or {from, step} for a number.
 // The first 14 take the least room.
@@ -278,6 +318,9 @@ const FILAMENTS = [(
   '51106 51107 51200 51201 51305 51400 51500 51501 51600 51601 51700 51800 53100 53101 53102 53200 53400 53500 53600 56100 56200 56300 56400 56401 ' +
   '56500 56501 56600 56700 56701 60100 60101 60102 60103'
 ).split(' ')];
+// Other makers' filaments, by their short name in filaments_data.js: the colors in the order they have there, which only grows at the end (make_more_filaments.py). In the order of BRANDS.
+const MAKERS = ['PR','CR','SM','AC','EL','QI','FF','','','','','','','','','','','','','','','','','','','','','','','any','PM','ES','OV','SU','HB','IN','CF','FI','JY','AM'], Filaments = typeof module !== 'undefined' && module.exports ? require('./filaments.js') : root.Filaments;
+for (const m of MAKERS) FILAMENTS.push(m ? Filaments.codesOf(m) : []);
 // words people write on drawers, in small letters
 const WORDS = [
   'screws', 'nuts', 'bolts', 'washers', 'springs', 'nails', 'bits', 'drill bits', 'tools', 'anchors', 'hooks', 'magnets', 'wires', 'cables',

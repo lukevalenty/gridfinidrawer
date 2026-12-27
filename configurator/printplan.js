@@ -10,7 +10,7 @@ const button = (cls, text, click) => { const b = make('button', cls, text); b.ty
 const copy = o => JSON.parse(JSON.stringify(o)), sum = o => Object.values(o || {}).reduce((a, n) => a + n, 0), nameOf = bed => Fit.BEDS[bed].name.replace('Bambu Lab ', '');
 const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, minutes = v => { const [h, m] = v.split(':'); return h * 60 + +m; };
 const now = () => { const d = new Date(); return Math.ceil((d.getHours() * 60 + d.getMinutes()) / 5) * 5 % 1440; };
-const placesOf = bed => PrinterFacts.PLACES[bed] || { places: 4, most: 4 };
+const placesOf = bed => { const p = PrinterFacts.placesFor(bed), q = Printers.get(bed); return q && q.way === 'changer' ? { ...p, places: MyPrinters.unit(bed) ? q.places : 1 } : p; };
 
 // ---------------------------------------------------------------- what this person has
 // rows: [{ id, bed, name, n: how many, places }]; spools: { code: how many }, only where it was changed; work: what was set by hand in the plan
@@ -18,7 +18,7 @@ let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, goal: ''
 try {
   const o = JSON.parse(localStorage.getItem(STORE) || 'null'), n = (v, lo, hi, or) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : or;
   if (o && typeof o === 'object') {
-    me.rows = (Array.isArray(o.rows) ? o.rows : []).filter(r => r && Fit.BEDS[r.bed]).slice(0, 20).map((r, i, a) => ({ id: Number.isInteger(r.id) && !a.slice(0, i).some(q => q.id === r.id) ? r.id : 1000 + i, bed: r.bed, name: String(r.name || nameOf(r.bed)).slice(0, 30), n: n(r.n, 1, 9, 1), places: n(r.places, 1, placesOf(r.bed).most, placesOf(r.bed).places) }));
+    me.rows = (Array.isArray(o.rows) ? o.rows : []).filter(r => r && typeof r.bed === 'string' && Fit.know(r.bed)).slice(0, 20).map((r, i, a) => ({ id: Number.isInteger(r.id) && !a.slice(0, i).some(q => q.id === r.id) ? r.id : 1000 + i, bed: r.bed, name: String(r.name || nameOf(r.bed)).slice(0, 30), n: n(r.n, 1, 9, 1), places: n(r.places, 1, placesOf(r.bed).most, placesOf(r.bed).places) }));
     for (const [c, k] of Object.entries(o.spools || {})) if (Filaments.get(c)) me.spools[c] = n(k, 0, 99, 1);
     me.cabinets = n(o.cabinets, 1, 50, 1); me.open = o.open === true; me.goal = o.goal === 'plates' ? 'plates' : '';
     if (o.awake && Number.isInteger(o.awake.from) && Number.isInteger(o.awake.to)) me.awake = { from: n(o.awake.from, 0, 1439, 480), to: n(o.awake.to, 0, 1439, 1320) };
@@ -50,7 +50,7 @@ function planParts(plan) {
 // ---------------------------------------------------------------- the plan
 let view = null, input = null, on = false;
 const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan
-const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: r.n > 1 ? `${r.name} ${k + 1}` : r.name, bed: r.bed, places: r.places, off: !!(mine().work.off || []).includes(id) }; }));
+const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: r.n > 1 ? `${r.name} ${k + 1}` : r.name, bed: r.bed, ...(r.places < 2 && Printers.get(r.bed) ? { places: 4, hand: true } : { places: r.places }), off: !!(mine().work.off || []).includes(id) }; }));
 // everything the planner gets. setup: what belongs to this page only; it travels along so that Undo in the plan can bring it back
 function compose(parts) {
   const P = printers(), codes = new Set(parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)])), w = mine().work, has = f => P.some(p => p.id === f.printer) && (codes.has(f.code) || (w.added || {})[f.code]);
@@ -134,10 +134,10 @@ async function file(id, res, from, say, part) {
     const at = job.use.map(i => plan.findIndex(e => partId(e) === from.parts[i].id));
     const left = i => from.parts[i].subs.filter(s => !(s.words && from.look.names) && !(s.use && from.look.symbols)).map(s => s.part).join();
     if (at.includes(-1) || from.parts.some((x, i) => x.id !== ids[i]) || job.use.some((i, k) => (plan[at[k]].subs || []).map(s => s.part).join() !== left(i))) throw new Error('the parts of the plan and of the design differ');
-    const { L, bytes } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { hardware: M.hardware, job });
-    const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}.3mf`;
-    await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
-    say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. Open it in Bambu Studio.${L.tip ? ' ' + L.tip : ''}`);
+    const { L, bytes, ext, type, open } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { hardware: M.hardware, job });
+    const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}${ext}`;
+    await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
+    say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
   } catch (e) { console.error(e); say('The file could not be saved. Try again.'); }
   finally { writing = false; }
 }
@@ -147,7 +147,7 @@ async function file(id, res, from, say, part) {
 function lead() {
   if (J) return;                       // (every cabinet of an arrangement has a printer of its own, see bedFor)
   const beds = me.rows.map(r => r.bed), to = beds.includes('h3c') ? 'h3c' : beds.includes(G.state.bed) && G.state.chosen ? G.state.bed : beds[0];
-  if (to && (to !== G.state.bed || !G.state.chosen)) { $('xbed').value = to; $('xbed').dispatchEvent(new Event('change')); }
+  if (to && (to !== G.state.bed || !G.state.chosen)) G.setPrinter(to);
 }
 function leadNote() {
   const bed = G.state.bed, others = [...new Set(me.rows.map(r => r.bed))].filter(b => b !== bed); if (!others.length) return '';
@@ -165,23 +165,21 @@ function side() {
   if (!on && !J) return;
   // the control that was in use stays in use: it is drawn again at the same spot
   const all = () => [...rooms.querySelectorAll('button,input,select')], had = all().indexOf(document.activeElement), kids = [];
-  const rowsChanged = () => { lead(); send(); }, none = !me.rows.length;
+  const rowsChanged = () => { lead(); send(); Experimental.notes(); }, none = !me.rows.length;
   if (none) kids.push(make('h3', '', 'Which printers do you have?'), make('p', 'note', 'Start with one. You can add the others then, and you see what prints where and when it is done.')); else kids.push(make('h3', '', 'My printers'));
   for (const r of me.rows) {
-    const d = make('div', 'pr'), top = make('div', 'row'), s = make('select'), three = make('div', 'three'), P = placesOf(r.bed);
-    s.setAttribute('aria-label', 'Printer model'); s.append(...Object.entries(Fit.BEDS).map(([k, b]) => new Option(b.name, k))); s.value = r.bed;
-    s.addEventListener('change', () => { if (r.name === nameOf(r.bed)) r.name = nameOf(s.value); r.bed = s.value; r.places = placesOf(r.bed).places; rowsChanged(); });
+    const d = make('div', 'pr'), top = make('div', 'row'), s = button('printernow', undefined, () => PrinterPick.open({ title: 'Which printer?', from: r.bed, done: k => { if (r.name === nameOf(r.bed)) r.name = nameOf(k); r.bed = k; r.places = placesOf(k).places; rowsChanged(); } })), three = make('div', 'three'), P = placesOf(r.bed), st = make('span');
+    s.setAttribute('aria-label', `${Fit.BEDS[r.bed].name}. Change the printer`); s.innerHTML = PrinterPick.drawing(r.bed); st.append(make('b', '', Fit.BEDS[r.bed].name)); s.append(st);
     top.append(s);
     if (me.rows.length > 1) { const x = button('', 'Remove', () => { me.rows = me.rows.filter(q => q !== r); rowsChanged(); }); x.setAttribute('aria-label', `Remove ${r.name}`); top.append(x); }
     const n = make('input'); n.type = 'text'; n.maxLength = 30; n.value = r.name; n.addEventListener('change', () => { r.name = G.plainText(n.value) || nameOf(r.bed); send(); });
     const c = make('div'), q = make('div');
     c.append(make('span', 'lb', 'How many'), stepper(`How many ${r.name}`, r.n, 1, 9, v => { r.n = v; send(); }));
-    q.append(make('span', 'lb', 'Spool places'), stepper(`Spool places of ${r.name}`, r.places, 1, P.most, v => { r.places = v; send(); }, r.places === 1 ? 'no AMS' : ''));
+    q.append(make('span', 'lb', 'Spool places'), stepper(`Spool places of ${r.name}`, r.places, 1, P.most, v => { r.places = v; send(); }, r.places === 1 ? Printers.without(r.bed) : ''));
     three.append(field('Your name for it', n), c, q); d.append(top, three); kids.push(d);
   }
-  const add = make('select'); add.id = 'addprinter'; add.setAttribute('aria-label', 'Add a printer');
-  add.append(new Option(none ? 'Choose a printer' : '+ Add a printer', ''), ...Object.entries(Fit.BEDS).map(([k, b]) => new Option(b.name, k)));
-  add.addEventListener('change', () => { addRow(add.value); rowsChanged(); }); kids.push(add);
+  if (!none && narrow.matches && !J) kids.push(button('wide', 'See the plan', () => $('planroom').scrollIntoView({ behavior: 'smooth' })));
+  const add = button('wide', none ? 'Choose a printer' : '+ Add a printer', () => PrinterPick.open({ title: none ? 'Which printer do you have?' : 'Which other printer do you have?', done: k => { addRow(k); rowsChanged(); } })); add.id = 'addprinter'; add.setAttribute('aria-haspopup', 'dialog'); kids.push(add);
   if (none) { set.open = true; $('plansum').textContent = 'No printer yet'; rooms.replaceChildren(...kids); return; }        // (the rest has nothing to work with yet)
   const note = J ? '' : leadNote(); if (note) kids.push(make('p', 'note', note));
   if (!J) { const cabs = make('div', 'cabs'); cabs.append(make('h3', '', 'How many cabinets?'), stepper('How many cabinets', me.cabinets, 1, 50, v => { me.cabinets = v; send(); })); kids.push(cabs); }
@@ -210,7 +208,7 @@ const shown = () => UI.tab === 'Print';
 function layout() {
   if (J && seen) { set.classList.toggle('first', !me.rows.length); document.body.classList.remove('planning'); $('planroom').hidden = $('planset').hidden = false; return; }
   const now = on && shown() && me.rows.length > 0;             // (before there is a printer the picture stays, and the Print tab asks for one)
-  document.body.classList.toggle('several', on); set.classList.toggle('first', !me.rows.length); document.body.classList.toggle('planning', now); $('planroom').hidden = !now; $('planset').hidden = !on;
+  document.body.classList.toggle('several', on); Experimental.notes(); set.classList.toggle('first', !me.rows.length); document.body.classList.toggle('planning', now); $('planroom').hidden = !now; $('planset').hidden = !on;
   $('oneprinter').setAttribute('aria-pressed', String(!on)); $('several').setAttribute('aria-pressed', String(on));
   $('h-file').textContent = on ? 'Your print files' : 'Your print file';
 }
@@ -218,7 +216,7 @@ function turn(to) {
   on = me.open = to;
   if (to) {
     if (start === null) start = now();
-    if (!me.rows.length && G.state.chosen) addRow(G.state.bed);
+    if (G.state.chosen && !J && !me.rows.some(r => r.bed === G.state.bed)) addRow(G.state.bed);      // (the printer chosen under One printer comes along; the ones from before stay)
     side();
   } else closePlan();
   keep(); layout(); if (to) work();
@@ -501,15 +499,15 @@ async function fileOf(id, res, from, say, part = 0) {
       }
     }
     say('Making the file…'); await new Promise(r => setTimeout(r, 30));
-    const { L, bytes } = await G.write3mf(plan, M, p.bed, { hardware: [...new Set(hardware)], job, stream: true, title: here.name, description: `Plates ${f.from + 1} to ${f.to} of ${q.plates.length} for ${p.name}, from the print plan ${here.name}.` });
+    const { L, bytes, ext, type, open } = await G.write3mf(plan, M, p.bed, { hardware: [...new Set(hardware)], job, stream: true, title: here.name, description: `Plates ${f.from + 1} to ${f.to} of ${q.plates.length} for ${p.name}, from the print plan ${here.name}.` });
     if (file.stop) throw new Error('cancelled');
-    const name = `${G.fileName(here.name) || 'cabinets'}_${G.fileName(p.name) || 'printer'}${F.length > 1 ? f.to > f.from + 1 ? `_plates_${f.from + 1}-${f.to}` : `_plate_${f.to}` : ''}.3mf`;
-    await Host.files.save({ filename: name, data: new Blob([bytes], { type: 'model/3mf' }) });
-    writing = false; say(`Saved ${name}, ${(bytes.size / 1e6 || bytes.length / 1e6).toFixed(0)} MB. Open it in Bambu Studio.${L.tip ? ' ' + L.tip : ''}`);
+    const name = `${G.fileName(here.name) || 'cabinets'}_${G.fileName(p.name) || 'printer'}${F.length > 1 ? f.to > f.from + 1 ? `_plates_${f.from + 1}-${f.to}` : `_plate_${f.to}` : ''}${ext}`;
+    await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
+    writing = false; say(`Saved ${name}, ${(bytes.size / 1e6 || bytes.length / 1e6).toFixed(0)} MB. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
   } catch (e) { writing = false; if (e.message === 'cancelled' || file.stop) say('Cancelled.'); else { console.error(e); say('The file could not be saved. Try again.'); } }
   finally { writing = false; }
 }
 Host.filesKnown.then(() => { if (view) view.redraw(); });
-window.PrintPlan = { turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
+window.PrintPlan = { get beds() { return on ? me.rows.map(r => r.bed) : []; }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; } };
 }

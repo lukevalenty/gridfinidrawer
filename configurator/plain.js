@@ -7,7 +7,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, from = (f, n) => node ? require(f) : root[n];
-const Fit = from('./fit.js', 'Fit'), Drawers = from('./drawers.js', 'Drawers'), Bottoms = from('./bottoms.js', 'Bottoms'), Labels = from('./labels.js', 'Labels'), Paint = from('./paint.js', 'Paint'), Filaments = from('./filaments.js', 'Filaments');
+const Fit = from('./fit.js', 'Fit'), Drawers = from('./drawers.js', 'Drawers'), Bottoms = from('./bottoms.js', 'Bottoms'), Labels = from('./labels.js', 'Labels'), Paint = from('./paint.js', 'Paint'), Printers = from('./printers.js', 'Printers'), Filaments = from('./filaments.js', 'Filaments');
 const ShareCode = from('./sharecode.js', 'ShareCode'), Design = from('./design.js', 'Design'), Experimental = from('./experimental.js', 'Experimental'), Rules = from('./rules.js', 'Rules'), Sets = from('./sets.js', 'Sets'), Things = from('./things.js', 'Things'), BinWords = from('./binwords.js', 'BinWords');
 const LONGEST = 30000, MANY = 400;            // characters in a link; settings in it
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), obj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -62,8 +62,12 @@ const HANDLES = { standard: 'original', original: 'original', normal: 'original'
 const SLIDES = { sliders: 'sliders', slider: 'sliders', withsliders: 'sliders', yes: 'sliders', true: 'sliders', on: 'sliders', simple: 'simple', nosliders: 'simple', noslider: 'simple', withoutsliders: 'simple', simplenosliders: 'simple', no: 'simple', none: 'simple', false: 'simple', off: 'simple' };
 const BOTTOM_NAMES = { gridfinity: 'gridfinity', flat: 'flat', pencils: 'pencils', thin_markers: 'thin markers', markers: 'markers', pens: 'pens', things: 'bins built in' }, HANDLE_NAMES = { original: 'standard', flip_pull: 'fold-out', none: 'none' };
 const PRINTERS = { x1c: 'x1', x1carbon: 'x1', a1m: 'a1mini', h2dpro: 'h2dp' };
-for (const [k, b] of Object.entries(Fit.BEDS)) for (const n of [k, b.name, Rules.nameOf(k)]) PRINTERS[canon(n)] = k;
+for (const [k, b] of Object.entries(Fit.BEDS)) if (!Printers.get(k)) for (const n of [k, b.name, Rules.nameOf(k)]) PRINTERS[canon(n)] = k;
+// other makers': with and without the maker, and by the other names people use. A name that two have belongs to the first in the list
+for (const what of [p => [p.k, p.n], p => [...(p.same || []), ...(p.also || [])]]) for (const p of Printers.LIST) for (const n of what(p)) for (const c of [canon(n), canon(p.b + n)]) if (c && !Object.prototype.hasOwnProperty.call(PRINTERS, c)) PRINTERS[c] = p.k;
 const printerName = Rules.nameOf;
+// the printers whose names are most like what was written
+const near = t => { const l = Printers.find(Fit.BEDS, t, 4); return l.length ? `Did you mean ${l.map(p => p.b === 'Bambu Lab' ? p.n : `${p.b} ${p.n}`).join(' or ')}?` : `The page knows ${Object.keys(Fit.BEDS).length} printers, of ${Printers.brands(Fit.BEDS).slice(0, 9).map(b => b.name).join(', ')} and others.`; };
 // parts that can have a filament of their own: what is written -> [scope, key] in paint (paint.js)
 const done = (why, l) => `So that they ${why}, this was done: ${l.map(t => `“${t.replace(/\.$/, '')}”`).join(', ')}.`;
 const SOME = ['Jade White', 'Black', 'Gray', 'Red', 'Orange', 'Yellow', 'Bambu Green', 'Blue', 'Purple', 'Brown'].filter(n => Filaments.colorsOf('GFA00').some(f => f.name === n));
@@ -152,9 +156,21 @@ function layout(v) {
   const X = axis(a), Y = axis(b); return X === null || Y === null ? null : [X, Y, out.replace(/0+$/, '')];
 }
 const layoutText = L => [L[0], L[1]].map(a => Array.isArray(a) ? a.join(' ') : String(a)).join('x') + (L[2] ? 'x' + L[2] : '');
+// the same for other makers: when the text names one, or the printer is one of theirs. null: look among Bambu Lab's
+const MAKER_NAMES = [...new Map(Filaments.LINES.filter(t => t.brand).map(t => [t.maker, t.brand])).entries()].map(([id, b]) => [id, id === 'PR' ? /\bprusa(ment)?\b/i : new RegExp(`\\b${b.replace(/\W/g, '.?')}\\b`, 'i')]);
+function moreFilaments(t, feet, bed) {
+  const said = MAKER_NAMES.filter(([, r]) => r.test(t)).map(x => x[0]), makers = said.length ? said : Filaments.other(bed) && !/\bbambu/i.test(t) ? [...new Set([Filaments.home(bed), 'any'])] : null; if (!makers) return null;
+  const L = Filaments.LINES.filter(x => makers.includes(x.maker) && (x.family === 'TPU') === feet).sort((a, b) => makers.indexOf(a.maker) - makers.indexOf(b.maker)), hex = /^#?([0-9a-f]{6})$/i.exec(t);
+  if (hex) { const n = Filaments.closest('#' + hex[1].toLowerCase(), L[0].id); return { code: n.code, said: `${q(t)}: the closest filament is ${n.label}.` }; }
+  const cut = s => s.toLowerCase().replace(/colour/g, 'color').replace(/grey/g, 'gray').split(/[^a-z0-9+.]+/).filter(x => x && !['color', 'filament'].includes(x)), bare = x => x.replace(/\+$/, ''), Q = cut(t); let best = null;
+  const names = new Set(makers.flatMap(m => cut((Filaments.LINES.find(x => x.maker === m) || {}).brand || ''))), W = Q.filter(x => !names.has(x) && !(makers.includes('PR') && x === 'prusa')); if (!W.length) return null;
+  L.forEach((T, i) => { for (const f of Filaments.colorsOf(T.id)) { const F = cut(f.label).concat(makers.includes('PR') && /prusa/i.test(f.name) ? ['prusa'] : []); if (!W.every(x => F.includes(x) || F.some(y => bare(y) === x))) continue; const s = [T.family === 'PLA' || feet || W.includes(T.family.toLowerCase()) ? 0 : 1, F.length - Q.length > 2 ? 1 : 0, i, F.length]; if (!best || s.map((x, j) => x - best.s[j]).find(x => x) < 0) best = { s, f }; } });
+  return best && !best.s[0] ? { code: best.f.code } : null;
+}
 // the filament somebody means: { code, said } or null
 function filament(v, feet, bed) {
-  const t = flat(String(v)).trim(), c = Filaments.COLORS; if (own(c, t)) return (Filaments.get(t).family === 'TPU') === feet ? { code: t } : null;
+  const t = flat(String(v)).trim(); if (Filaments.known(t)) return (Filaments.get(t).family === 'TPU') === feet ? { code: t } : null;
+  const more = moreFilaments(t, feet, bed); if (more) return more;
   const soft = Filaments.TYPES.filter(x => (x.family === 'TPU') === feet).map(x => x.id), hex = /^#?([0-9a-f]{6})$/i.exec(t);
   if (hex) { const n = Filaments.nearest('#' + hex[1].toLowerCase(), feet ? soft : ['GFA00', 'GFA01']); return { code: n.code, said: `${q(t)}: the closest filament is ${n.label}.` }; }
   const tokens = s => s.toLowerCase().replace(/colour/g, 'color').replace(/grey/g, 'gray').split(/[^a-z0-9+.]+/).filter(x => x && !['color', 'filament', 'bambu', 'lab'].includes(x)), bare = x => x.replace(/\+$/, ''), Q = tokens(t); if (!Q.length) return null;
@@ -211,12 +227,12 @@ function Plain({ design, defs, looks, address }) {
     st.name = has('name') ? textOf(V('name')) : textOf(title || ''); const who = has('by') ? textOf(V('by')).slice(0, 40) : '';
     // printer, use, weight
     if (has('printer')) {
-      const c = words(V('printer')), k = get0(PRINTERS, c) || get0(PRINTERS, c.replace(/^bambu(lab)?/, '')) || get0(PRINTERS, c.replace(/(combo|ams|printer)+$/, '')), z = k ? null : sizes(V('printer'));
+      const c = words(V('printer')), k = (typeof V('printer') === 'string' && Printers.parse(V('printer').trim()) && Fit.know(V('printer').trim()) && V('printer').trim()) || get0(PRINTERS, c) || get0(PRINTERS, c.replace(/^bambu(lab)?/, '')) || get0(PRINTERS, c.replace(/(combo|ams|mmu3?s?|cfs|ace(pro)?|canvas|printer)+$/, '')), z = k ? null : sizes(V('printer'));
       if (k) { st.bed = k; st.chosen = true; }
       else if (z && z[0] && z[1]) {
-        const ok = Object.entries(Fit.BEDS).filter(([, b]) => b.w <= z[0] + 1 && b.d <= z[1] + 1 || b.w <= z[1] + 1 && b.d <= z[0] + 1), most = Math.max(...ok.map(x => x[1].w * x[1].d)), s = ok.filter(x => x[1].w * x[1].d === most).sort((a, b) => !!a[1].corner - !!b[1].corner || !!a[1].both - !!b[1].both)[0];
-        if (s) { st.bed = s[0]; st.chosen = true; tell(`The page knows Bambu Lab printers only. For a bed of ${z.slice(0, 2).map(x => round(x)).join(' x ')} mm the ${printerName(s[0])} stands in (${s[1].w} x ${s[1].d} mm).`); } else tell(`A bed of ${z.slice(0, 2).map(x => round(x)).join(' x ')} mm is too small for these cabinets.`);
-      } else tell(`Printer ${q(V('printer'))} is not in the list, so no printer is chosen yet. The page knows ${list(Object.keys(Fit.BEDS).map(printerName))}. For another one, write the size of its bed, like printer=250x210.`);
+        const key = Math.min(z[0], z[1]) >= 140 ? Printers.ownKey({ w: Math.floor(z[0]), d: Math.floor(z[1]), h: Math.floor(z[2] || Math.min(z[0], z[1])), way: 'hand' }) : null;
+        if (key && Fit.know(key)) { st.bed = key; st.chosen = true; notes.push(`A printer with a bed of ${z.slice(0, 2).map(x => round(x)).join(' x ')} mm, one color at a time. If the page has the printer in its list, its name works better: it knows what else it can do.`); } else tell(`A bed of ${z.slice(0, 2).map(x => round(x)).join(' x ')} mm is too small for these cabinets.`);
+      } else tell(`Printer ${q(V('printer'))} is not in the list, so no printer is chosen yet. ${near(V('printer'))} For one that the page does not have, write the size of its bed, like printer=250x210.`);
     } else notes.push('No printer is named, so the sizes are only checked for the largest one. Ask which printer it is for.');
     if (has('use')) { const c = words(V('use')), k = { workshop: 'workshop', desk: 'workshop', bench: 'workshop', deskorbench: 'workshop', shelf: 'workshop', stationary: 'workshop', carry: 'carry', carrycase: 'carry', portable: 'carry', case: 'carry', toolbox: 'carry' }; if (get0(k, c)) st.use = k[c]; else cant('Use', V('use'), 'Write workshop or carry.'); }
     if (has('weight')) {
@@ -457,7 +473,7 @@ function Plain({ design, defs, looks, address }) {
   }
   const box = ([w, d, h]) => ({ width: round(w), depth: round(d), ...(h === null || h === undefined ? {} : { height: round(h) }) });
   function facts(c) {
-    const st = c.st, get = Rules.valueOf(design(), st), L = Drawers.list(get), o = Rules.outside(get), X = Experimental.used(get, st.join), F = Experimental.FEATURES;
+    const st = c.st, get = Rules.valueOf(design(), st), L = Drawers.list(get), o = Rules.outside(get), X = Experimental.used(get, st.join, Printers.get(st.bed) ? Fit.BEDS[st.bed].name : ''), F = Experimental.FEATURES;
     return { name: c.name || '', ...(get('only_bins') ? { only_bins: true, bins: get('own_drawer_things').map(q => Things.title(q)) } : {}), printer: st.chosen ? printerName(st.bed) : null, prints: Rules.prints(get, st.bed), width: get('grid_width'), depth: get('grid_depth'), use: st.use, weight: nice(st.load), lock: get('drawer_lock') !== 'none', carry_handle: !!get('carry_handle'), covered_drawers: !!get('covered_drawers'), rounded_edges: !!get('safe_edges'), feet: get('feet') ? { printed: 'rubber, printed with the bottom', push_in: 'rubber, pushed in', solid: 'solid' }[get('feet_style')] : 'none',
       colors: Object.fromEntries([['cabinet', 'cabinet'], ['drawers', 'drawer'], ['labels', 'label']].map(([n, g]) => [n, Filaments.get(Paint.groupFilament(st.paint, g, 'body', st.bed)).label])), size_mm: { ...box(o), depth_without_handles: round(o[1] - Rules.pull(get, L)) },
       experimental: X.map(x => x.name), drawers: get('only_bins') ? [] : L.map((d, k) => {
@@ -486,13 +502,13 @@ function Plain({ design, defs, looks, address }) {
   }
 
   // ---------------------------------------------------------------- back to plain settings
-  const colorName = c => { const f = Filaments.get(c); return Object.keys(Filaments.COLORS).filter(x => Filaments.get(x).label === f.label).length > 1 ? c : f.label; };
+  const colorName = (c, st) => { const f = Filaments.get(c); if (Filaments.other(st.bed) || f.brand !== undefined) { const b = filament(f.label, f.family === 'TPU', st.bed); return b && b.code === c && !b.said ? f.label : c; } return Object.keys(Filaments.COLORS).filter(x => Filaments.get(x).label === f.label).length > 1 ? c : f.label; };
   function writeOne(c, bare) {
     const st = c.st, get = Rules.valueOf(design(), st), L = Drawers.list(get), P = st.params, o = {}, done = ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'drawer_bin_units', 'label_texts', 'drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'drawer_slides', 'drawer_slides_each', 'handle_style', 'handle_style_each'], q0 = st.paint;
-    if (c.name && !bare) o.name = c.name; if (c.who) o.by = c.who; if (st.chosen) o.printer = printerName(st.bed).split(' / ').pop(); if (st.use !== 'workshop') o.use = st.use; if (st.load !== 'medium') o.weight = nice(st.load); o.width = get('grid_width'); o.depth = get('grid_depth');
+    if (c.name && !bare) o.name = c.name; if (c.who) o.by = c.who; if (st.chosen) o.printer = (Printers.get(st.bed) || {}).own ? st.bed : printerName(st.bed).split(' / ').pop(); if (st.use !== 'workshop') o.use = st.use; if (st.load !== 'medium') o.weight = nice(st.load); o.width = get('grid_width'); o.depth = get('grid_depth');
     const base = 'handle_style' in P ? P.handle_style : undefined, auto = design().look(st, true)('handle_style'); const usual = base ?? auto; if (base !== undefined || st.use === 'carry') o.handle = HANDLE_NAMES[usual];
     o.drawers = L.map((d, k) => { const x = { height: d.low ? d.v : d.type === 'thin' ? 'thin' : d.type === 'slim' ? 'slim' : d.u }, f = q0.piece[Paint.front(k)] || {}; if (d.text) x.label = d.text; if (d.bottom !== (d.type === 'bins' || d.low ? 'gridfinity' : laneOf(d.text, d.type === 'thin') || 'pencils')) x.bottom = d.bottom === 'dividers' ? d.layout.length ? layoutText(d.layout) : 'compartments' : BOTTOM_NAMES[d.bottom];
-      if (d.v !== Drawers.SLIM && d.slides !== (d.type === 'thin' && !d.low ? 'simple' : 'sliders')) x.sliders = d.slides === 'sliders'; if (d.type === 'bins' && d.pull !== usual) x.handle = HANDLE_NAMES[d.pull]; if (f.body) x.color = colorName(f.body); if (f.text) x.text_color = colorName(f.text); if (d.things.length) x.bins = BinWords.say(d.things, Things.drawer(get, k, d), get('bin_label_style')); return Object.keys(x).length === 1 ? x.height : x; });
+      if (d.v !== Drawers.SLIM && d.slides !== (d.type === 'thin' && !d.low ? 'simple' : 'sliders')) x.sliders = d.slides === 'sliders'; if (d.type === 'bins' && d.pull !== usual) x.handle = HANDLE_NAMES[d.pull]; if (f.body) x.color = colorName(f.body, st); if (f.text) x.text_color = colorName(f.text, st); if (d.things.length) x.bins = BinWords.say(d.things, Things.drawer(get, k, d), get('bin_label_style')); return Object.keys(x).length === 1 ? x.height : x; });
     for (const [k, n] of [['drawer_lock', 'lock'], ['carry_handle', 'carry_handle'], ['covered_drawers', 'covered'], ['safe_edges', 'rounded'], ['label_holder', 'labels']]) if (k in P) { o[n] = k === 'drawer_lock' ? P[k] !== 'none' : P[k]; done.push(k); }
     if ('floor_base' in P) { o.stands = { none: 'table', low: 'floor', high: 'floor high' }[P.floor_base]; done.push('floor_base'); }
     if (st.use === 'carry') { if (!('lock' in o) && get('drawer_lock') === 'none') o.lock = false; if (!('carry_handle' in o) && !get('carry_handle')) o.carry_handle = false; }
@@ -503,8 +519,8 @@ function Plain({ design, defs, looks, address }) {
       o.own_drawer = trueSize ? inner.filter(x => x > 0).join('x') + 'mm' : `${get('own_drawer_width')}x${get('own_drawer_depth')}`; if (trueSize) done.push('own_drawer_inside_width', 'own_drawer_inside_depth', 'own_drawer_inside_height'); if ('own_drawer_spare' in P) { o.own_drawer_space = get('own_drawer_spare'); done.push('own_drawer_spare'); } if (get('own_drawer_things').length) o.bins = BinWords.say(get('own_drawer_things'), Things.drawer(get, 0), get('bin_label_style')); done.push('only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things'); }
     for (const [k, v] of Object.entries(P)) if (!done.includes(k) && def(k) && Labels.of(def(k)).group !== 'view') o[k] = k === 'simple_drawer_build' ? get(k) : v;
     const col = {}, G = { drawer: 'drawers', slider: 'sliders', label: 'labels', lock_bar: 'lock bar', lock_portal: 'lock frame', ch_dowel: 'handle pins', carry_handle: 'carry handle', joining: 'joining keys', all: '' }, g1 = k => G[k] ?? k;
-    for (const [w, t] of [['body', ''], ['text', 'text'], ['use', 'symbols']]) for (const [k, v] of Object.entries(q0[w] || {})) col[`${g1(k)} ${t}`.trim()] = colorName(v);
-    for (const [k, p] of Object.entries(q0.piece || {})) for (const [w, v] of Object.entries(p)) if (!(/^drawer_face_\d+$/.test(k) && w !== 'use')) col[`${k === 'drawer_face' ? 'fronts' : Paint.piece(k).name}${{ body: '', text: ' text', use: ' symbols' }[w]}`] = colorName(v);
+    for (const [w, t] of [['body', ''], ['text', 'text'], ['use', 'symbols']]) for (const [k, v] of Object.entries(q0[w] || {})) col[`${g1(k)} ${t}`.trim()] = colorName(v, st);
+    for (const [k, p] of Object.entries(q0.piece || {})) for (const [w, v] of Object.entries(p)) if (!(/^drawer_face_\d+$/.test(k) && w !== 'use')) col[`${k === 'drawer_face' ? 'fronts' : Paint.piece(k).name}${{ body: '', text: ' text', use: ' symbols' }[w]}`] = colorName(v, st);
     if (Object.keys(col).length) o.colors = col; return o;
   }
   // r: from read() or open()

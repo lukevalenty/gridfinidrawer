@@ -7,6 +7,7 @@ const button = (cls, text) => { const b = make('button', cls, text); b.type = 'b
 const bed = () => G.state.bed;
 function dot(f) {
   const see = f.alpha < 1 || f.finish === 'clear', d = make('span', 'dot' + (see ? ' see' : ''));
+  if (f.finish === 'silk' || f.finish === 'matte') d.classList.add(f.finish);
   d.style.setProperty('--c', see ? f.hex + Math.round((f.alpha < 1 ? f.alpha : 0.7) * 255).toString(16).padStart(2, '0') : f.hex);
   return d;
 }
@@ -23,8 +24,9 @@ const SETS = [
 ];
 const clear = code => { const f = Filaments.get(code), w = Paint.contrast(f.hex, '#ffffff') >= Paint.contrast(f.hex, '#000000') ? '#ffffff' : '#000000'; return Filaments.colorsOf(f.type).find(c => c.hex === w).code; };
 function setPaint([, body]) {
+  if (Filaments.other(bed())) body = Object.fromEntries(Object.entries(body).map(([k, c]) => [k, Filaments.start(c, bed())]));
   const text = {}, feet = G.state.paint.body.feet;
-  if (Object.keys(body).length) for (const g of Paint.GROUPS) if (g.t !== false) text[g.k] = clear(body[g.k] || g.body);
+  if (Object.keys(body).length) for (const g of Paint.GROUPS) if (g.t !== false) text[g.k] = Filaments.other(bed()) ? Paint.plainText(body[g.k] || Filaments.start(g.body, bed()), bed()) : clear(body[g.k] || g.body);
   return { body: { ...body, ...(feet ? { feet } : {}) }, text, use: {}, piece: {} };
 }
 const same = (a, b) => { const k = o => JSON.stringify([Object.entries(o.body).filter(x => x[0] !== 'feet').sort(), Object.entries(o.text).sort(), Object.entries(o.use || {}).sort(), Object.keys(o.piece).length]); return k(a) === k(b); };
@@ -39,7 +41,7 @@ for (const s of SETS) {
 
 // ---- one swatch per choice. scope: 'group' (a kind of part), 'all' (all text, all symbols) or 'piece'; what: 'body', 'text' or 'use' (symbols)
 const own = c => c.scope === 'all' ? G.slot('group', 'all', c.what) : G.slot(c.scope, c.k, c.what);
-const now = c => c.scope === 'all' ? own(c) || G.state.paint.text.all || Paint.TEXT : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
+const now = c => c.scope === 'all' ? own(c) || G.state.paint.text.all || Filaments.start(Paint.TEXT, bed()) : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
 const word = c => c.scope === 'piece' && Paint.piece(c.k).of ? 'part name' : 'text';      // (what stands on a drawer front)
 const slotOf = c => c.scope === 'all' ? ['group', 'all', c.what] : [c.scope, c.k, c.what];
 let shown = [];                          // [{b: button, c: choice}]
@@ -113,44 +115,85 @@ function sync() {
 function shop() {
   for (const [id, plan] of [['shop1', G.planAll()], ['shop2', G.planNow()]]) {
     const f = G.filaments(plan);
-    $(id).replaceChildren(...f.map(x => { const li = make('li'), t = make('span', '', x.label + ' '); t.append(make('small', '', x.code)); li.append(dot(x), t); return li; }));
-    if (id === 'shop1') $('jointnote').textContent = 'The number is Bambu Lab’s product code.' + (f.some(x => x.family !== 'PLA' && x.family !== 'TPU') ? ' The joints were tested in PLA. Print a small test first.' : '');
+    $(id).replaceChildren(...f.map(x => { const li = make('li'), t = make('span', '', x.label + ' '); t.append(make('small', '', x.brand === undefined ? x.code : x.sku)); li.append(dot(x), t); return li; }));
+    if (id === 'shop1') $('jointnote').textContent = (f.every(x => x.brand === undefined) ? 'The number is Bambu Lab’s product code.' : f.some(x => x.brand === undefined || x.sku) ? 'The number is the maker’s product code.' : 'Any brand works. The color on the spool may differ a little from the screen.') + (f.some(x => x.family !== 'PLA' && x.family !== 'TPU') ? ' The joints were tested in PLA. Print a small test first.' : '');
   }
 }
 
 // ---- the picker
-let cur = null, type = '', opener = '';
+let cur = null, type = '', opener = '', maker = '', hue = '';
 function families(c) {                   // what text may be made of: what the parts it is on are made of
   const seen = G.shownPieces(), on = c.scope === 'piece' ? [c.k] : [...seen].filter(([k, q]) => q[c.what] && (c.scope === 'all' || Paint.piece(k).g === c.k)).map(([k]) => k);
   return [...new Set((on.length ? on : ['cabinet_top']).map(k => Filaments.get(Paint.filament(G.state.paint, k, 'body', bed())).family))];
 }
+// ---- color first: a dozen kinds of colors, then the maker, then the line. Or typed
+const HUES = [['White', '#ffffff'], ['Gray', '#9a9da1'], ['Black', '#111111'], ['Red', '#d32f2f'], ['Orange', '#f57c1f'], ['Yellow', '#f7cf2e'], ['Green', '#35a04a'], ['Teal', '#1fa7a0'], ['Blue', '#2563c9'], ['Purple', '#7b46b8'], ['Pink', '#f08cb4'], ['Brown', '#7a4a2b'], ['Beige', '#e6d3ae']];
+function hueOf(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo, l = (hi + lo) / 2;
+  if (c < 26 || c < 0.16 * hi) return l > 222 ? 'White' : l < 52 ? 'Black' : 'Gray'; if (hi < 48) return 'Black';
+  const h = (hi === r ? ((g - b) / c + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4) * 60;
+  if (h >= 14 && h < 66 && l > 165 && c < 105) return 'Beige'; if ((h < 48 || h >= 350) && hi < 165 && h >= 12 || h < 48 && h >= 14 && c < 0.55 * hi) return 'Brown';
+  if (h < 14 || h >= 345) return l > 165 || h >= 345 && l > 140 ? 'Pink' : 'Red'; return h < 40 ? 'Orange' : h < 68 ? 'Yellow' : h < 160 ? 'Green' : h < 195 ? 'Teal' : h < 252 ? 'Blue' : h < 292 ? 'Purple' : 'Pink';
+}
+const isBambu = t => t.maker === undefined, makerOf = id => { const t = Filaments.type(id); return isBambu(t) ? 'bambu' : t.maker === 'my' ? Filaments.home(bed()) : t.maker; };
+const linesOf = m => m === 'bambu' ? Filaments.TYPES : Filaments.LINES.filter(t => m === 'all' || t.maker === m);
+const MAKERS = [['bambu', 'Bambu Lab'], ...Filaments.MAKERS.map(m => [m.id, m.b]).sort((a, b) => a[1].localeCompare(b[1])), ['any', 'Any brand']];
+function allowed(c) {
+  const feet = c.k === 'feet', fams = c.what !== 'body' ? families(c) : null;
+  return t => (t.family === 'TPU') === feet && (!fams || fams.includes(t.family));
+}
+const typesOf = (m, ok) => (m === 'bambu' && !Filaments.other(bed()) ? Filaments.typesFor(bed(), cur.k === 'feet') : linesOf(m)).filter(ok);
+const everywhere = ok => [...new Set([Filaments.home(bed()), 'bambu', ...MAKERS.map(m => m[0])])].flatMap(m => typesOf(m, ok));
 function pick(c) {
-  cur = c; type = Filaments.get(now(c)).type; opener = `c-${c.scope}-${c.k}-${c.what}`;
-  $('pk-more').open = false;
+  cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; opener = `c-${c.scope}-${c.k}-${c.what}`;
+  $('pk-more').open = false; $('pk-another').open = false;
   fill();
   if (!$('picker').open) $('picker').showModal();
   $('picker').querySelector('.dbody').scrollTop = 0;
 }
+function take(code) { MyPrinters.spool(code); G.slot(...slotOf(cur), code); after(); }
 function fill() {
-  const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c));
-  const types = Filaments.typesFor(bed(), feet).filter(t => !text || fams.includes(t.family));
-  if (!types.some(t => t.id === type)) type = types[0].id;
+  const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c)), ok = allowed(c), q = $('pk-q').value.trim();
+  const makers = MAKERS.filter(([m]) => typesOf(m, ok).length), home = Filaments.home(bed()); if (!makers.some(m => m[0] === maker) && maker !== 'all') maker = makers.some(m => m[0] === home) ? home : makers[0][0];
+  const types = maker === 'all' ? [] : typesOf(maker, ok);
+  if (types.length && !types.some(t => t.id === type)) type = types[0].id;
   const T = Filaments.type(type), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.v : '';
   $('pk-title').textContent = text && !use && c.scope !== 'all' ? `${c.name}: ${word(c)}` : c.name;
   $('pk-now').replaceChildren('Now: ', make('b', '', f.label));
   $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
   $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
-  const chip = t => { const b = button('', t.name); b.dataset.v = t.id; b.setAttribute('aria-pressed', String(t.id === type)); b.addEventListener('click', () => { type = t.id; fill(); }); return b; };
-  $('pk-types').replaceChildren(...types.filter(t => t.tier === 1).map(chip)); $('pk-types2').replaceChildren(...types.filter(t => t.tier !== 1).map(chip));
-  $('pk-more').hidden = !types.some(t => t.tier !== 1); if (T.tier !== 1) $('pk-more').open = true;
-  $('pk-note').textContent = [T.note, T.family !== 'PLA' && !feet ? 'The joints were tested in PLA. Print a small test first.' : ''].filter(Boolean).join(' ');
-  $('pk-colors').replaceChildren(...Filaments.colorsOf(type).map(x => {
-    const b = button(''); b.dataset.v = x.code; b.append(dot(x), make('span', '', x.name)); b.setAttribute('aria-pressed', String(x.code === f.code));
-    b.addEventListener('click', () => { G.slot(...slotOf(c), x.code); after(); });
+  $('pk-hues').replaceChildren(...[['', 'All'], ...HUES].map(([v, hex]) => { const b = button(v ? '' : 'all', v ? undefined : 'All'); if (v) { b.append(dot({ hex, alpha: 1, finish: 'basic' })); b.title = v; b.setAttribute('aria-label', v); } b.dataset.v = 'hue-' + v; b.setAttribute('aria-pressed', String(hue === v)); b.addEventListener('click', () => { hue = v; $('pk-q').value = ''; fill(); }); return b; }));
+  const mine = MyPrinters.spools.map(Filaments.get).filter(x => x && ok(Filaments.type(x.type))).slice(0, 8); $('pk-minebox').hidden = !mine.length || !!q;
+  $('pk-mine').replaceChildren(...mine.map(x => { const b = button('spool'); b.dataset.v = 'my-' + x.code; b.append(dot(x), make('span', '', x.label)); b.setAttribute('aria-pressed', String(x.code === f.code)); b.addEventListener('click', () => take(x.code)); return b; }));
+  const others = makers.filter(m => m[0] !== home); $('pk-maker').replaceChildren(...makers.filter(m => m[0] === home).map(([m, n]) => new Option(n, m)), new Option('All makers', 'all'), ...others.map(([m, n]) => new Option(n, m))); $('pk-maker').value = maker; $('pk-maker').parentNode.querySelector('#pk-h').hidden = $('pk-maker').hidden = !!q;
+  const chip = t => { const b = button('', t.line || t.name); b.dataset.v = t.id; b.setAttribute('aria-pressed', String(t.id === type)); b.addEventListener('click', () => { type = t.id; fill(); }); return b; };
+  // (the ordinary PLA of other makers first, everything else behind More types; the one in use is always to be seen)
+  const front = t => isBambu(t) ? t.tier === 1 : maker === 'any' || types.length < 7 || types.indexOf(t) < 5, by = !q && !hue && maker !== 'all';
+  $('pk-lines').hidden = !by; if (by) {
+    $('pk-types').replaceChildren(...types.filter(front).map(chip)); $('pk-types2').replaceChildren(...types.filter(t => !front(t)).map(chip));
+    $('pk-more').hidden = types.every(front); if (!front(T)) $('pk-more').open = true;
+    $('pk-note').textContent = [T.note, T.family !== 'PLA' && !feet ? 'The joints were tested in PLA. Print a small test first.' : ''].filter(Boolean).join(' ');
+  }
+  // what is shown: a line, a kind of color of a maker, or what was typed. Lists with many lines say which one every color belongs to
+  let L; const hex = /^#?([0-9a-f]{6})$/i.exec(q), MANY = 150;
+  if (hex) L = everywhere(ok).flatMap(t => Filaments.colorsOf(t.id)).map(x => [Filaments.dist(x.hex, '#' + hex[1].toLowerCase()), x]).sort((a, b) => a[0] - b[0]).slice(0, 30).map(x => x[1]);
+  else if (q) { const W = q.toLowerCase().replace(/grey/g, 'gray').replace(/colour/g, 'color').split(/\s+/), at = x => `${isBambu(Filaments.type(x.type)) ? 'bambu lab' : x.brand} ${x.label} ${Filaments.type(x.type).material || x.family} ${x.finish} ${x.brand === undefined ? x.code : x.sku}`.toLowerCase().replace(/grey/g, 'gray'); L = everywhere(ok).flatMap(t => Filaments.colorsOf(t.id)).filter(x => { const s = at(x), h = hueOf(x.hex).toLowerCase(); return W.every(w => s.includes(w) || h === w); }); const said = x => W.every(w => at(x).split(/[^a-z0-9]+/).includes(w)) ? 0 : 1; L = L.map((x, i) => [said(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
+  else if (hue || maker === 'all') { const H = (HUES.find(h => h[0] === hue) || [])[1]; L = (maker === 'all' ? everywhere(ok) : types).flatMap(t => Filaments.colorsOf(t.id)).filter(x => !hue || hueOf(x.hex) === hue); if (H && maker !== 'all') L = L.map(x => [Filaments.dist(x.hex, H), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
+  else L = Filaments.colorsOf(type);
+  const cut = L.length > MANY; $('pk-none').textContent = !L.length ? `Nothing found${hue && maker !== 'all' ? ` in ${hue.toLowerCase()} from this maker` : ''}. ${maker !== 'all' && hue ? 'Try All makers, or tell' : 'Tell'} the page about it under Another filament.` : cut ? `The first ${MANY} of ${L.length}. ${hue ? 'Pick a maker' : 'Pick a color or a maker'} to see fewer.` : '';
+  $('pk-h2').textContent = q ? 'Found' : 'Color';
+  $('pk-colors').replaceChildren(...L.slice(0, MANY).map(x => {
+    const b = button(''), t = make('span', '', x.name); b.dataset.v = x.code; if (!by) t.append(make('small', '', isBambu(Filaments.type(x.type)) ? `Bambu Lab ${x.typeName}` : x.typeName)); b.append(dot(x), t); b.setAttribute('aria-pressed', String(x.code === f.code));
+    b.addEventListener('click', () => take(x.code));
     return b;
   }));
+  $('pk-mat').replaceChildren(...['PLA', 'PETG', 'ABS', 'ASA', 'TPU'].filter(m => ok({ family: m === 'ASA' ? 'ABS' : m })).map(m => new Option(m, m)));
   if (foc) { const b = [...$('picker').querySelectorAll('[data-v]')].find(x => x.dataset.v === foc); if (b) b.focus(); }
 }
+$('pk-q').addEventListener('input', () => { hue = ''; fill(); }); $('pk-q').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+$('pk-maker').addEventListener('change', () => { maker = $('pk-maker').value; fill(); });
+$('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) { const q = $('pk-q').value.trim(); if (q && !/^#/.test(q) && !$('pk-name').value) $('pk-name').value = q.slice(0, 40); } if ($('pk-another').open) $('pk-another').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+$('pk-form').addEventListener('submit', e => { e.preventDefault(); const code = Filaments.mine($('pk-mat').value, $('pk-hex').value, $('pk-name').value); take(code); $('pk-another').open = false; $('picker').querySelector('.dbody').scrollTop = 0; });
 $('pk-default').addEventListener('click', () => { G.slot(...slotOf(cur), null); after(); $('pk-done').focus(); });
 $('pk-done').addEventListener('click', () => $('picker').close());
 $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });

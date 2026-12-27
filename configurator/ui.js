@@ -547,8 +547,6 @@ $('x-stack').addEventListener('change', () => G.setMany({ stack_any: $('x-stack'
 function extras() { feet(); for (const x of EXTRAS) { const must = x.must ? x.must() : '', off = x.off ? x.off() : must; x.i.checked = !!must || !off && (!x.p ? G.state.join : x.on ? V(x.p) === x.on : !!V(x.p)); x.i.disabled = !!off; x.note.textContent = off ? `${x.t} ${off}` : x.t + (x.more ? x.more() : ''); Experimental.extra(x.p, x.i.parentNode.querySelector('.t'), x.note, x.i.checked); } }
 
 // ---------------------------------------------------------------- print
-$('xbed2').innerHTML = $('xbed').innerHTML;
-$('xbed2').addEventListener('change', () => drive('xbed', $('xbed2').value));
 function choose(mode) { G.setPick({ mode, drawer: G.pick.drawer || 0, qty: G.pick.qty || {} }); $('xprog').textContent = ''; again(); }
 function again() { parts(); G.showPlan(); Colors.shop(); }
 $('whichdrawer').addEventListener('change', () => { G.setPick({ ...G.pick, drawer: Number($('whichdrawer').value) }); again(); });
@@ -635,8 +633,8 @@ const ELSEWHERE = [      // [tab, what is there, the words people look for]
   ['Drawers', 'Bins for cutlery, tools, batteries and other things.', 'bins cutlery spoons forks silverware tools wrenches screwdrivers sockets batteries spices tape cards holder organizer insert gridfinity inside'],
   ['Drawers', 'There are no holes for magnets: the squares hold the bins.', 'magnet hole'],
   ['Start', 'What the drawers carry. The floors are made strong enough for it.', 'weight heavy load strong strength screw metal magnet kg lb'],
-  ['Start', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c'],
-  ['Colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme'],
+  ['Start', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c prusa creality ender snapmaker anycubic elegoo qidi flashforge sovol voron other brand slicer'],
+  ['Colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme brand spool prusament polymaker esun sunlu overture'],
   ['Extras', 'The lock, the carry handle, covers, feet and a base for the floor.', 'floor base kickboard toe kick plinth lock padlock carry handle cover lid rounded feet foot join connect stack'],
   ['Print', 'The print file, one drawer or single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
   ['Print', 'How to put it together.', 'instruction manual assembly assemble build step pdf'],
@@ -665,7 +663,7 @@ function refresh() {
   for (const id of ['ink', 'useink', 'backcode']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
   $('marksnow').textContent = [['ink', 'Part names'], ['useink', $('h-useink').textContent], ...($('backcode').value === 'none' ? [] : [['backcode', 'On the back']])].map(([id, t]) => { const o = $(id).selectedOptions[0]; return `${t}: ${o ? o.textContent.toLowerCase().replace('qr', 'QR') : 'mixed'}.`; }).join(' ');
   size(); drawers(); if (tab !== 'Arrange') sizes(); BinsUI.show(); extras(); fixes(); Experimental.notes();
-  $('askprinter').hidden = s.chosen; $('xbed2').value = s.chosen ? s.bed : '';
+  $('askprinter').hidden = s.chosen;
   for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;
   $('opendrawer').textContent = V('drawer_open') > 0 ? 'Close drawer' : 'Open drawer';
   $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo; $('usetip').textContent = Instructions.tip(V('num_drawers'));
