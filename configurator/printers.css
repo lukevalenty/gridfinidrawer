@@ -1,0 +1,45 @@
+/* choosing a printer (printer_ui.js) and the filament picker's search */
+.printernow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 12px;min-height:62px;background:var(--panel);line-height:1.3}
+#xprog,.pv-say{white-space:pre-line}
+.pr .row .printernow{flex:1;width:auto;min-width:0}
+.printernow.none{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+.printernow svg,.pcard svg{flex:none;width:52px;height:54px;fill:none;stroke:currentColor;stroke-width:1.5}
+.printernow .q,.pcard .q{fill:color-mix(in srgb,var(--accent) 38%,transparent);stroke:none}
+.printernow b,.pcard b{display:block;font-weight:600}
+.printernow small,.pcard small{display:block;color:var(--mute);font-size:13px}
+#askprinter+.printernow{margin-bottom:4px}
+#slicerbox{margin:12px 0 4px}#slicerbox select{margin-top:6px}#unitbox{margin-top:8px}
+#printerbox{width:min(680px,calc(100vw - 24px));height:min(760px,calc(100% - 32px))}
+#printerbox .dbody{flex:1;overflow-y:auto;overscroll-behavior:contain}
+#printerbox h2:focus{outline:none}
+#pp-find{position:relative}
+#pp-q{position:sticky;top:0;z-index:1;border-color:var(--mute);background:var(--panel)}
+#pp-list section h3{margin-top:18px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:8px}
+.pcard{display:flex;gap:10px;align-items:center;text-align:left;padding:7px 10px;min-height:62px;line-height:1.28;background:var(--panel)}
+.pcard[aria-current]{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+.pbrand{border-bottom:1px solid var(--rule)}
+.pbrand summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;cursor:pointer;list-style:none}
+.pbrand summary::-webkit-details-marker{display:none}
+.pbrand summary small{color:var(--mute);font-size:14px;margin:0 0 0 auto;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:400}.pbrand summary::after{width:16px;text-align:center;flex:none}
+.pbrand .pcards{padding-bottom:12px;margin-top:0}
+#pp-own{margin:18px 0 6px}
+.pform{display:grid;gap:12px}.pform h3,.pform p{margin:0}.pform fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}.pform legend{font-weight:600;margin-bottom:6px}
+.pform label>input:not([type=radio]):not([type=checkbox]){margin-top:4px}
+.pthree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pradio{display:flex;gap:12px;align-items:center;border:1px solid var(--rule);border-radius:9px;padding:8px 12px;cursor:pointer}
+.pradio input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--accent)}.pradio b{display:block;font-weight:600}.pradio small{color:var(--mute);font-size:13px}
+.pradio:has(:checked){border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+/* filaments */
+.dot.silk{background-image:linear-gradient(125deg,transparent 30%,rgba(255,255,255,.55) 46%,transparent 62%)}
+.dot.matte{box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--c) 88%,#808080)}
+#pk-hues{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#pk-hues button{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+#pk-hues button .dot{width:30px;height:30px}
+#pk-hues button[aria-pressed=true]{border-color:var(--accent-ink);box-shadow:0 0 0 2px var(--accent-ink)}
+#pk-hues .all{width:auto;padding:0 12px;border-radius:22px}
+#pk-colors small,#pk-mine small{display:block;color:var(--mute);font-size:12px}
+#pk-maker{margin:4px 0 10px}
+#printerbox.short{height:fit-content}
+@media(max-width:599px){#printerbox{width:100vw;max-width:none;height:94%;max-height:none;margin:auto 0 0;border-radius:14px 14px 0 0}.pcards{grid-template-columns:1fr 1fr}.pcard{padding:6px 8px;gap:8px}.pcard svg{width:36px;height:38px}}
+@media(max-width:359px){.pcards{grid-template-columns:1fr}}

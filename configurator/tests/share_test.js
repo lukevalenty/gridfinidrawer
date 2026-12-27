@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), dir = path.join(__dirname, '..');
 const g = { console, performance, setTimeout, clearTimeout, TextEncoder, Response, Blob, CompressionStream }; g.self = g.window = g.globalThis = g; vm.createContext(g);
-for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'planner']) if (fs.existsSync(path.join(dir, f + '.js'))) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f + '.js' });
+for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'printers_data', 'printers', 'filaments_data', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'planner']) if (fs.existsSync(path.join(dir, f + '.js'))) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f + '.js' });
 const { Planner, Plater, TimeModel, Filaments, Fit, Paint } = g; let bad = 0; const check = (ok, what) => { if (!ok) { bad++; console.log('WRONG:', what); } };
 
 function box(w, d, z0, z1) {

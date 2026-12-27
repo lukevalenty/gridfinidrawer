@@ -41,8 +41,8 @@ for (const [u, U] of Object.entries(Fit.USES)) for (const [k, v] of Object.entri
 for (const k of Object.keys(Fit.LOADS)) has(S.LOADS.includes(k), `the weight ${k} is not in LOADS`);
 for (const k of Object.keys(Fit.BEDS)) has(beds.includes(k), `the printer ${k} is not in BRANDS`);
 for (const k of beds) has(Fit.BEDS[k] || Design.GONE.printers[k], `the printer ${k} is gone: add what replaces it to GONE.printers in design.js`);
-for (const c of Object.keys(F.COLORS)) has(codes.includes(c), `the filament ${c} is not in FILAMENTS`);
-for (const c of codes) has(F.COLORS[c] || Design.GONE.filaments[c], `the filament ${c} is gone: add its color to GONE.filaments in design.js`);
+const listed = new Set(codes); for (const c of [...Object.keys(F.COLORS), ...F.LINES.flatMap(t => t.codes)]) has(listed.has(c), `the filament ${c} is not in FILAMENTS`);
+for (const c of codes) has(F.known(c) || Design.GONE.filaments[c], `the filament ${c} is gone: add its color to GONE.filaments in design.js`);
 for (const p of Paint.PIECES) has(S.PLACES.includes(`piece.${p.k}.body`), `the piece ${p.k} is not in PLACES`);
 // ---- the newest table of defaults is today's
 for (const [k, v] of Object.entries(last.settings)) if (D.rawDefault(k) !== undefined) has(same(v, D.rawDefault(k)), `the default of ${k} is now ${JSON.stringify(D.rawDefault(k))}, not ${JSON.stringify(v)}: add a new table to DEFAULTS in sharecode.js`);
@@ -62,7 +62,7 @@ links.forEach(({ link, opens }, i) => {
 
 if (process.argv.includes('--add') && !wrong.length) {
   // links that together use every entry of every table once
-  const N = 28, day = new Date().toISOString().slice(0, 10), set = mine.filter(p => names.includes(p.name) && !['view'].includes(group(p)) && !Labels.of(p).opts.fixed), places = S.PLACES, all = codes.filter(c => F.COLORS[c]);
+  const N = 28, day = new Date().toISOString().slice(0, 10), set = mine.filter(p => names.includes(p.name) && !['view'].includes(group(p)) && !Labels.of(p).opts.fixed), places = S.PLACES, all = codes.filter(c => F.known(c));
   const soft = c => F.get(c).family === 'TPU', hard = all.filter(c => !soft(c)), tpu = all.filter(soft), words = [...S.WORDS]; let h = 0, t = 0;
   const word = i => { const w = words.shift(); return w === undefined ? ['', 'Müll & Co', 'ШУРУПЫ', 'A/B: 50%', 'M3 x 12'][i % 5] : i % 4 === 0 ? w.toUpperCase() : i % 4 === 1 ? w : i % 4 === 2 ? w.replace(/(^| )[a-z]/g, c => c.toUpperCase()) : w[0].toUpperCase() + w.slice(1); };
   for (let i = 0; i < N; i++) {

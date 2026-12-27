@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="report.css">
 <link rel="stylesheet" href="intro.css">
 <link rel="stylesheet" href="arrange.css">
+<link rel="stylesheet" href="printers.css">
 </head>
 <body>
 <script>/* settings after a ? count like settings after a # */ if (!location.hash && /[?&](printer|width|depth|drawers|cabinet)=/i.test(location.search)) history.replaceState(null, '', location.pathname + '#' + location.search.slice(1))</script>
@@ -71,7 +72,9 @@
           <p class="note" id="usenote"></p>
         </details>
         <h2 id="h-printer">Which printer?</h2>
-        <select id="xbed" aria-labelledby="h-printer"></select>
+        <select id="xbed" aria-labelledby="h-printer" hidden></select>
+        <button type="button" class="printernow" id="printernow" aria-haspopup="dialog"></button>
+        <p class="note" id="printerxp" hidden></p>
         <p class="note" id="fitnote"></p>
         <button type="button" class="linkish" id="moreprinters">I have several printers</button>
         <details class="way" id="way-marks"><summary><span><h2>Names and symbols on the parts</h2><small id="marksnow"></small></span></summary>
@@ -219,7 +222,9 @@
           <button type="button" class="card" id="several" aria-pressed="false"><svg viewBox="0 0 44 40" aria-hidden="true"><path d="M3 35V12h16v23M1 35h42M3 17h16M11 17v5M25 35V12h16v23M25 17h16M33 17v5"/><path class="f" d="M7 35v-8h8v8zM29 35v-8h8v8z"/></svg><span><b>Several printers</b><small>Or several cabinets, with a print plan</small></span></button>
         </div>
         <h2 id="h-file">Your print file</h2>
-        <div id="askprinter"><p class="warn">Choose your printer first.</p><select id="xbed2" aria-label="Printer"></select></div>
+        <div id="askprinter"><p class="warn">Choose your printer first.</p></div>
+        <button type="button" class="printernow" id="printernow2" aria-haspopup="dialog"></button>
+        <div id="slicerbox" hidden><label for="slicer"><b>Which program do you print with?</b></label><select id="slicer"></select><p class="note" id="getslicer" hidden><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases/latest" target="_blank" rel="noopener">Get OrcaSlicer</a>. It is free and turns the file into something your printer can read.</p><label class="bool" id="unitbox"><input type="checkbox" id="unit"><span class="t" id="unitname"></span></label></div>
         <h3><label for="dname">Name of this design</label></h3>
         <input type="text" id="dname" maxlength="60" placeholder="My cabinet" autocomplete="off">
         <div class="strain" id="strain2"></div>
@@ -242,7 +247,7 @@
         <ul class="shop" id="shop2"></ul>
         <p class="note warn" id="swapnote2"></p>
         <div id="xlist" class="xlist"></div>
-        <p class="note">One file for Bambu Studio, with every part placed on plates for your printer, in its print position and in the colors you picked.</p>
+        <p class="note" id="xhow"></p>
         </div>
       </div>
 
@@ -296,7 +301,7 @@
         <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
         <p class="note warn" id="pastenote" role="status"></p>
         <h3>Take a picture. Get it organized.</h3>
-        <p class="note">Photograph all your things, and get a storage system planned around them, with room to grow. You need an assistant that can see pictures, such as Claude Code. <a href="https://github.com/lukevalenty/gridfinidrawer#take-a-picture-get-it-organized" target="_blank" rel="noopener">How it works</a> (experimental)</p>
+        <p class="note">Send a picture of the drawer, shelf or corner that gets on your nerves, just as it is. You first get something that helps today, usually without printing. If printed bins would make it better, you get an offer: what, about how long, how much filament. You need an assistant that can see pictures, such as Claude Code. <a href="https://github.com/lukevalenty/gridfinidrawer#take-a-picture-get-it-organized" target="_blank" rel="noopener">How it works</a> (experimental)</p>
         <h3>Let an assistant write the settings</h3>
         <p class="note">Tell your assistant which printer you have, what you want to keep and how much room there is. Give it this page to read: <a href="llms.txt">guide for assistants</a>. It answers with a link that opens your cabinet here.</p>
         <h3>As a file</h3>
@@ -344,12 +349,22 @@
     <p id="pk-now"></p>
     <button type="button" id="pk-default" class="linkish"></button>
     <p class="note" id="pk-why"></p>
-    <h3 id="pk-h">1. Filament</h3>
+    <label class="sr" for="pk-q">Find a filament</label><input type="search" id="pk-q" placeholder="Find: galaxy black, matte red, #ff8800…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="pk-hues" role="group" aria-label="Color"></div>
+    <div id="pk-minebox"><h3 id="pk-hm">My spools</h3><div class="chips" id="pk-mine" role="group" aria-labelledby="pk-hm"></div></div>
+    <h3 id="pk-h"><label for="pk-maker">Brand and kind</label></h3>
+    <select id="pk-maker"></select>
+    <div id="pk-lines">
     <div class="chips" id="pk-types" role="group" aria-labelledby="pk-h"></div>
     <details id="pk-more"><summary>More types</summary><div class="chips" id="pk-types2" role="group" aria-label="More types"></div></details>
-    <p class="note" id="pk-note"></p>
-    <h3 id="pk-h2">2. Color</h3>
+    <p class="note" id="pk-note"></p></div>
+    <h3 id="pk-h2">Color</h3>
+    <p class="note" id="pk-none" role="status"></p>
     <div class="grid" id="pk-colors" role="group" aria-labelledby="pk-h2"></div>
+    <details id="pk-another"><summary>Another filament</summary><form class="pform" id="pk-form">
+      <label>What is it called?<input id="pk-name" maxlength="40" autocomplete="off" placeholder="Brand and color"></label>
+      <div class="pthree two"><label>Material<select id="pk-mat"></select></label><label>Its color<input type="color" id="pk-hex" value="#3366cc"></label></div>
+      <button type="submit" class="wide">Use it</button></form></details>
   </div>
 </dialog>
 <dialog id="binbox" aria-labelledby="bbtitle">
@@ -388,6 +403,9 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="customizer.js"></script>
 <script src="host.js"></script>
+<script src="printers_data.js"></script>
+<script src="printers.js"></script>
+<script src="filaments_data.js"></script>
 <script src="filaments.js"></script>
 <script src="bins_layout.js"></script>
 <script src="bins.js"></script>
@@ -401,6 +419,7 @@
 <script src="paint.js"></script>
 <script src="plater.js"></script>
 <script src="fit.js"></script>
+<script src="slicers.js"></script>
 <script src="labels.js"></script>
 <script src="sharecode.js"></script>
 <script src="linkmodel.js"></script>
@@ -414,7 +433,9 @@
 <script src="stretch.js"></script>
 <script src="render.js"></script>
 <script src="engine.js"></script>
+<script src="myprinters.js"></script>
 <script src="app.js"></script>
+<script src="printer_ui.js"></script>
 <script src="colors.js"></script>
 <script src="designs.js"></script>
 <script src="ui.js"></script>

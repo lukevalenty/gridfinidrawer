@@ -26,7 +26,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
 - A print planner for one cabinet or all of them on several printers: one file per printer, a timeline, and what an extra spool would save.
 - Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
-- A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and one 3MF file with all plates laid out for Bambu Lab printers.
+- A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and a print file with all plates laid out.
+- Over 170 printers of 30 makers: Bambu Lab, Prusa, Creality, Snapmaker, Anycubic, Elegoo, Qidi, Flashforge, Sovol, Voron, and more, with files for the slicer you use. If yours is missing, type in its bed size. Filament colors of 17 makers, or any other filament you have. (All printers but those of Bambu Lab are experimental, see below.)
 
 ![The Drawers tab: two ordinary drawers and three pencil drawers in one cabinet](docs/images/pencil-drawers.jpg)
 
@@ -54,17 +55,17 @@ If you print one of them, please [tell us how it went](#reporting-a-problem). Th
 
 ## Take a picture. Get it organized.
 
-Photograph all your things, and get a storage system planned around them: which cabinets, which drawer for what, and a bin made to measure for each thing, with room to grow. You get a link that opens the finished design in 3D, ready to change and print. (Experimental.)
+Send a picture of the drawer, shelf or corner that gets on your nerves, just as it is. You first get something that helps today, usually without printing. If printed bins would make it better, you get an offer: what, about how long, how much filament. Stop there, or go on place by place, up to a whole room with everything fitted. (Experimental.)
 
 You need an assistant that can see pictures and run Node, such as Claude Code. Tell it:
 
-> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and help me organize my things.
+> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and look at this picture. What can I do about it today?
 
-**Drawers you already have** work too: a kitchen, a desk, a tool chest. No tape measure needed: print a page, lay four cards into the corners, take a photo. Or type width, depth and free height in. The plan fills these drawers first. It adds a light printed grid that keeps the bins in place and takes no height, and trays for the space at the edge. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
+**Drawers you already have** work too: a kitchen, a desk, a tool chest. No tape measure needed: print a page, lay four cards into the corners, take a photo. Or type width, depth and free height in. The plan fills these drawers first. The bins stand on a non-slip mat, or on a light printed grid that takes no height, if you like. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
 
-The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: give its bed size if it is not from Bambu Lab.
+The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: say its name, or its bed size.
 
-Many things at once? Spread them on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
+Want an exact list of everything first? Spread your things on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
 
 So far it has only been tried with computer-made pictures, and the bins are not test-printed. Check the numbered photos it shows you, measure the heights it asks for, and print the small test first.
 
@@ -79,14 +80,27 @@ ln -s ~/gridfinidrawer/skills/organize-from-photos ~/.claude/skills/
 ## Printing
 
 1. Open the configurator, choose your printer, and set up your cabinet.
-2. Press **Get print file** and open the 3MF in Bambu Studio. If it asks, open it as a project.
+2. Press **Get print file** and open the file in your slicer. The page says what to do there.
 3. Print the plates as they are placed.
 
 The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile, without supports. 
 
-The feet start as TPU printed into the bottom panel where the printer can do that: H3C, H2C, H2D, H2D Pro, X2D, and P3C. You need a spool of TPU for them. All other printers start with solid feet in the cabinet's own plastic, and so do cabinets too big for both nozzles of a printer with two. You can pick another kind under **Extras**. Every kind fits the same cabinet tops.
+The feet start as TPU printed into the bottom panel where the printer can do that: on Bambu Lab's H3C, H2C, H2D, H2D Pro, X2D, and P3C, and on printers with several toolheads that take soft TPU, like the Snapmaker U1 and the Prusa XL. You need a spool of TPU for them. All other printers start with solid feet in the cabinet's own plastic, and so do cabinets too big for both nozzles of a printer with two. You can pick another kind under **Extras**. Every kind fits the same cabinet tops.
 
 The lock frame has to be solid (100 % infill); the 3MF sets that for you.
+
+### Which slicer
+
+| Slicer | What you get | Tried |
+|---|---|---|
+| Bambu Studio | One project with plates, colors, and settings, for printers of Bambu Lab | Printed many times |
+| OrcaSlicer | The same for the other printers, with OrcaSlicer's own presets. For 22 printers it has none that work: they get the plates and colors only | Sliced on a computer, not printed: whole cabinets for 16 printers of 10 makers, in two colors |
+| Snapmaker Orca | The same for printers of Snapmaker | The settings match its own presets. Nobody has opened a file in it yet |
+| Creality Print, Anycubic Slicer Next, ElegooSlicer, QIDI Studio, Orca-Flashforge | One project with plates and colors. You choose the printer and its 0.20 mm settings | Not yet |
+| PrusaSlicer | One 3MF for each plate, with colors and infill. You choose the printer and its 0.20 mm settings | Not yet |
+| Cura or any other | One 3MF for each plate, only the parts | Not yet |
+
+**Printers of other makers than Bambu Lab are experimental.** Their sizes and settings come from the makers' pages and from OrcaSlicer, but the project has printed on Bambu Lab printers only. Print one drawer first: it shows whether the joints fit. Then please tell us how it went, good or bad: on the page, under **Print**, press **Tell us how it went**. The report opens on GitHub with your printer, your slicer and a link to your design already filled in; you add how it printed.
 
 ## Reporting a problem
 
@@ -121,7 +135,7 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 |---|---|
 | `model/` | The OpenSCAD model. `gridfinity_bins.scad` makes Gridfinity bins and holders alone (experimental, not test-printed) |
 | `configurator/` | The web page, its build script, and its tests |
-| `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio |
+| `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio and OrcaSlicer; holds the facts about printers and filaments of other makers and where each was read (`printer_facts.json`, `filament_facts.json`) |
 | `skills/` | Skills for AI assistants: from photos of your things to a storage plan (`organize-from-photos`), designing the best bin for one use (`design-bins`), and judging a bin thoroughly (`evaluate-bins`) |
 | `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
 | `docs/` | Pictures, and the sizes of household things the bins are made for |
@@ -152,7 +166,7 @@ The first part of a link is the address the page was opened at. A host that hide
 
 ## Roadmap
 
-- Printers from other brands
+- Test prints on printers of other makers
 
 ## Licenses
 
@@ -167,4 +181,4 @@ The first part of a link is the address the page was opened at. A host that hide
 - [Gridfinity](https://gridfinity.xyz/) was created by Zack Freedman.
 - [OpenSCAD](https://openscad.org/) builds the model, and [three.js](https://threejs.org/) shows it.
 
-GridfiniDrawer is not connected with or endorsed by Bambu Lab.
+GridfiniDrawer is not connected with or endorsed by Bambu Lab or any other maker of printers, filaments, or slicers.

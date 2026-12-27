@@ -1,5 +1,7 @@
 # Taking the pictures
 
+Only for the long way, or when somebody wants a list. For a first answer one picture of the place as it is will do.
+
 More than about 30 things? Use the floor and markers: [floor.md](floor.md). For a table, give the person this, in their language:
 
 > 1. Clear a table with **one plain color** that differs from most of your things. A bed sheet or a big sheet of paper works.

@@ -38,7 +38,7 @@ Answer these in writing before drawing anything. Skip none; "does not matter, be
 4. **How does it go back** in the dark, in a hurry? Which way round? Can it go in wrong, and does that matter?
 5. **What is seen from above** in an open drawer: the thing's most telling side, its size, its label? Which things look alike?
 6. **What must not touch**: edges, lenses, terminals, tips, painted faces, wet and dry?
-7. **What is dangerous**: blades, points, button cells, small parts, poison, short circuits?
+7. **What can hurt the hand or the thing**: blades, points, contacts that touch?
 8. **What rolls, rattles, slides, tangles, falls over** when the drawer is slammed or the cabinet is carried?
 9. **How does a missing one show?** An empty place that calls out is half of a good tool drawer.
 10. **How is a size found?** Order, step, label, color, shape.

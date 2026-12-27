@@ -72,10 +72,10 @@ function Design(defs) {
     if (o.v !== undefined && !(o.v <= V)) throw new Error('newer');
     if (o.defaults !== undefined && !own(ShareCode.DEFAULTS, String(o.defaults))) throw new Error('newer');
     const told = [], swap = (t, k) => own(t, k) ? t[k] : k, made = swap(GONE.printers, o.bed), st = { params: {}, paint: null, preset: typeof o.preset === 'string' ? o.preset : null, use: '',
-      load: own(Fit.LOADS, o.load) ? o.load : 'medium', bed: own(Fit.BEDS, bed) ? bed : own(Fit.BEDS, made) ? made : 'h3c', join: o.join === true,
+      load: own(Fit.LOADS, o.load) ? o.load : 'medium', bed: Fit.know(bed) ? bed : Fit.know(made) ? made : 'h3c', join: o.join === true,
       name: typeof o.name === 'string' ? plainText(o.name) : '', shelf: Number(o.shelf) > 0 ? Math.min(9999, Number(o.shelf)) : 0, chosen: true };
-    st.chosen = own(Fit.BEDS, bed) || (own(Fit.BEDS, made) && (o.chosen === undefined || !!o.chosen));      // (designs from before this question existed)
-    if (o.chosen !== false && made && !own(Fit.BEDS, made)) told.push('Its printer is no longer in the list. Choose yours.');
+    st.chosen = Fit.know(bed) || (Fit.know(made) && (o.chosen === undefined || !!o.chosen));      // (designs from before this question existed)
+    if (o.chosen !== false && made && !Fit.know(made)) told.push('Its printer is no longer in the list. Choose yours.');
     // ---- before version 1: colors by the old color of a group, lock symbols with a setting of their own, no Use
     let paint = o.paint, params = { ...obj(o.params) };
     if (o.v === undefined) {

@@ -34,4 +34,5 @@ It fills in everything below except the first two parts.
 
 - Which part:
 - Printer:
+- Slicer (the program you print with):
 - Filament and settings you changed:
