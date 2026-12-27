@@ -40,6 +40,10 @@ function fit(D, defs, state) {
   const put = (n, v) => { if (JSON.stringify(v) === JSON.stringify(defaultOf(n))) del(n); else set(n, v); }, lockOn = () => value('drawer_lock') !== 'none', drawers = () => Drawers.list(value);
   for (const [k, v] of Object.entries(P)) { const p = defs.find(x => x.name === k), ok = p && D.sane(p, v, rawValue('bin_units'), true); if (ok === undefined) del(k); else if (ok !== v) set(k, ok); }
   const move = (name, v, what) => { const old = value(name); if (old === v) return; note(name, `${what} ${old} to ${v}`); put(name, v); };
+  if (Drawers.thin(drawers()) && Fit.limits(bed, value).depth < Drawers.NEEDS.depth) {      // (a printer too small for their long parts)
+    const was = drawers(), L = was.map(d => d.type === 'thin' ? Drawers.resize(d, lowest(value)) : d); for (const [k, v] of Object.entries(Drawers.save(L, value))) if (!['label_texts', 'num_drawers'].includes(k)) put(k, v);
+    note('drawer_bin_units', `no thin drawers (their parts are too long for the ${nameOf(state.bed)})`);
+  }
   move('grid_width', Math.min(value('grid_width'), Fit.limits(bed, value).width), 'width');
   move('grid_depth', Math.max(2, Math.min(value('grid_depth'), Fit.limits(bed, value).depth)), 'depth');   // (the sliders' levers need 2)
   const lo = lowest(value);

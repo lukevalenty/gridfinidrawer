@@ -43,7 +43,7 @@ What follows from it for a bin:
 - A person stands in front of an open drawer: eyes 500 to 800 away, looking down at 0 to 40 degrees from the vertical. (J)
 - Letter height: distance / 200 (3.5 at 700) is the FAA's guide, 0.007 x distance (4.9) an older quick rule, 10 per metre (7) a generous one. So 3.5 is the least, **5 the target**, 7 fine. (S6)
 - Lines of letters: 0.8 or more prints cleanly; 0.42 (one line) is the least. Raised or engraved by 0.4 (two layers). (P for size and fit of labels; J for the limit)
-- Raised in the same color is read only by its shadow. Engraved is weaker still in dark plastic. A second color is the best label there is. (J)
+- **Words in one color**: engraved 1.0 deep (five layers) is the standard. In flat light its strokes are about four times as different from the ground as raised text of 0.4 (0.19 at 0.8 deep against 0.05 in a light color, 0.32 against 0.08 in gray; computed with bounced light, not printed). Raised by 0.8 gives 0.12 and hits the drawer above. Letters 5.4 instead of 4.8 high, or bolder, change nothing in contrast, only in size. Leave 0.6 or more of solid under the cut. A second color is still the best label. Always look at a picture in ONE color with flat light. (C)
 - A label in front of the thing is hidden by nothing. One behind a standing thing is hidden from the front as soon as the thing sticks out more than the distance times 1.7 (at 30 degrees). (C)
 
 ## Movement

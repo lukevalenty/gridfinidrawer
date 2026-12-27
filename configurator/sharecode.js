@@ -382,6 +382,8 @@ DEFAULTS.push({ ...DEFAULTS[10], settings: { ...DEFAULTS[10].settings, drawer_th
 DEFAULTS.push({ ...DEFAULTS[11], settings: { ...DEFAULTS[11].settings, simple_release: 'press' } });
 // ... and the true inside of a drawer that is there already
 DEFAULTS.push({ ...DEFAULTS[12], settings: { ...DEFAULTS[12].settings, own_drawer_inside_width: 0, own_drawer_inside_depth: 0, own_drawer_inside_height: 0, own_drawer_spare: 'right front' } });
+// ... and engraved words on bins: easier to read in one color
+DEFAULTS.push({ ...DEFAULTS[13], settings: { ...DEFAULTS[13].settings, bin_label_style: 'engraved' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

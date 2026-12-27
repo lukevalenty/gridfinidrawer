@@ -23,7 +23,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `colors` | Filaments by part. | the usual colors |
 | `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more. | no (carry case: yes) |
 | `carry handle` | A handle on top that folds down. | no (carry case: yes) |
-| `covered` | Every drawer closes the one below, so nothing spills. | no (carry case or thin drawers: yes) |
+| `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
 | `stands` | `table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and, for a stack or with children around, tie it to the wall. | table |
@@ -56,7 +56,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `bin_stacking_lip` | Room for stackable bins | yes, no | yes | Bins with a stacking rim need 4.4 mm more. Without it, drawers start at a height of 5. |
 | `bin_headroom` | Space above the bins | 0.5 to 20 | 2.35 | In the top drawer, the tightest one. |
 | `drawer_face_clearance` | Gap between drawer fronts | 0.5 to 6 | 2.5 |  |
-| `covered_drawers` | Covered drawers | yes, no | automatic | The bottom of each drawer closes the one below, just above its bins, so nothing spills out. Makes the cabinet a little lower, too. |
+| `covered_drawers` | Covered drawers | yes, no | automatic | The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too. |
 | `cover_gap` | Space under each cover | 0.5 to 4 | 1 | Covered drawers only. |
 | `one_layer_groove` | Lanes of thin drawers | `round` (round grooves), `ridges` | `round` | Round grooves hold a pencil best. Ridges stand on a flat floor. |
 | `front_side_gap` | Narrower fronts | 0 to 1 | 0 | For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same. |
@@ -68,7 +68,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `flat_floor_thickness` | Thickness of a flat bottom | 3.8 to 12, 0 = automatic | automatic | Chosen from the weight you picked. For every bottom but Gridfinity. |
 | `low_drawers` | Lower drawers | yes, no | automatic | The drawer walls reach only 1.1 mm below the floor, so each drawer takes 1.4 mm less height. Not for covered drawers or with the lock. |
 | `drawer_things` | Bins in the drawers | a list | empty |  |
-| `bin_label_style` | Words on the bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `raised` | Click-in labels only on plain bins and on bins for tools and knives; the others get raised words then. |
+| `bin_label_style` | Words on the bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `engraved` | Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then. |
 | `only_bins` | Only bins, no cabinet | yes, no | no | For a drawer you already have. |
 | `own_drawer_width` | Width of your own drawer | 1 to 24 | 8 |  |
 | `own_drawer_depth` | Depth of your own drawer | 1 to 24 | 10 |  |

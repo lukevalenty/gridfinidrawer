@@ -57,7 +57,7 @@ const guide = `# GridfiniDrawer: a guide for AI assistants
 
 GridfiniDrawer is a free page that designs fully customizable 3D-printed storage for people's things: cabinets, drawers and bins, compatible with Gridfinity: ${PAGE}
 
-You design a cabinet by writing its settings into a link. Your user opens it, sees the cabinet in 3D, can change everything and gets the file for the printer. No account, nothing to install.
+Write the settings of a cabinet into a link. Your user opens it, sees it in 3D, can change everything and gets the file for the printer.
 
     ${link(EXAMPLES[0][1])}
 
@@ -84,7 +84,7 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 
     drawers=8:Drills,6:M3+screws,2*4:Bits,slim:Markers,thin:Pencils
 
-- **height**: ${Z.drawers.ordinary.heights}. A drawer of 6 takes Gridfinity bins up to 6 units high (6 x 7 = 42 mm). For something of N mm, write \`Nmm\`: \`38mm\` gives the next height that has room for it.
+- **height**: ${Z.drawers.ordinary.heights}. A drawer of 6 takes bins up to 6 units high (6 x 7 = 42 mm). \`38mm\` gives the next height with room for 38 mm.
 - **thin**: lanes for one layer of ${KIND.map(laneHigh).join(', ')}. Needs a width of ${Drawers.NEEDS.width} to ${Drawers.NEEDS.most} and a depth of ${Drawers.NEEDS.depth} or more, and an ordinary drawer below. Thin drawers stay above all others.
 - **low 2**, **low 3**: for Gridfinity bins of 2 and 3 units, 24 and 31 mm high with sliders, 20 and 27 mm with \`no+sliders\`. The floor of the drawer above is the lid of the bins, 1 mm over them (4 mm for the highest drawer if it has sliders, so give that one \`no+sliders\`): good for beads and tiny screws. Not test-printed yet.
 - **slim**: 24 mm high, with lanes for ${Drawers.SLIMS.map(lane).join(', ')}.
@@ -101,7 +101,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
 - The words, each with the squares it takes / the lowest drawer for it: ${BINS.map(([g, l]) => `**${g}**: ${l.map(x => `\`${x.w}\` ${x.size}/${x.u}`).join(', ')}`).join('. ')}.
 - How many: \`8 AA batteries\`. Which sizes: \`wrenches 8-19\`, \`hex keys 2 3 4\`, \`3/8 inch sockets 8-19\`. Anything else, in mm: \`6 round things 30x80mm\` (thick x high), \`4 flat things 66x91x20mm\` (wide x high x thick), \`pocket 60x40x12mm\` (wide x deep x high).
-- \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word.
+- \`bin 2x3=Keys\` is an empty bin, 2 squares wide and 3 deep, that says Keys. \`bin 2x2 compartments 3x1=A;B;C\`, \`6 bowls\`, \`3*bin 1x2\`. \`fill\` at the end fills what is left. \`=\` works after every word. Coin batteries get none.
 - They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out, and the page says so. Many things are long: a depth of 6 needs a large printer.
 - \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
 - In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
@@ -113,7 +113,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
 - Outside, with feet and handles: **width = 42 x squares + ${wide} mm**. **Depth = 42 x squares + ${deep} mm**, or ${pull} mm less if no handle stands out: all \`fold-out\` or \`none\`, and no thin drawers.
 - **Height = ${fixed} mm + (7 x height + ${adds} mm) for each drawer.** Drawers of 6, 6 and 4: ${fixed} + ${7 * 6 + adds} + ${7 * 6 + adds} + ${7 * 4 + adds} = ${hi(6, 6, 4)} mm. A slim drawer adds ${slim} mm, a thin one with pencils ${thin} mm. A lock, heavy loads and more than 5 x 5 squares add up to ${most} mm more for each drawer, all together.
-- Stacks and rows simply add up. No room is needed between cabinets.
+- Stacks and rows simply add up.
 - Or write the room there is and get as many squares as fit: \`width=400mm&depth=12in\`.
 - Inside, a drawer is 42 x squares mm wide and deep, and 7 x height + 4 mm high.
 - A 4 x 4 drawer of height 6 full of screws can weigh 4 kg or more: write \`weight=heavy\`.
@@ -121,7 +121,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
 ${printers}
 
-What is too big becomes smaller, drawers that do not fit are left out, and the page says so. For more, use several cabinets. ${others.length} printers of other makers work: by name (\`printer=Ender+3\`; sizes: ${PAGE}llms-full.txt) or bed (\`printer=250x210\`).
+What does not fit becomes smaller or is left out, and the page says so. ${others.length} printers of other makers work: by name (\`printer=Ender+3\`; sizes: ${PAGE}llms-full.txt) or bed (\`printer=250x210\`).
 
 ## Several cabinets
 
@@ -133,7 +133,7 @@ What is too big becomes smaller, drawers that do not fit are left out, and the p
 - Cabinets in one stack need the same width and depth. Up to ${MOST.cabs} cabinets, ${MOST.designs} different ones, ${MOST.cols} stacks of up to ${MOST.high}.
 - \`space=850x400x600mm\` (width x depth x height) checks whether everything fits in there, for a single cabinet too.
 - \`match=yes\` makes them look like one piece where that is possible: level tops, the same colors, handles and edges.
-- A cabinet stands with its feet in the hollows on top of the one below. Nothing else holds a stack, so it must not be lifted by the upper one. Small keys, not test-printed yet, join cabinets that stand side by side.
+- A cabinet stands with its feet in the hollows on top of the one below. Never lift a stack by the upper one. Small keys, not test-printed yet, join cabinets that stand side by side.
 - For cabinets on the floor write \`stands=floor\` before the first \`cabinet=\`: every cabinet of the bottom row gets a base with room for the toes, in one line (not test-printed yet). Tell your user to tie a stack to the wall.
 
 ## As JSON
@@ -149,7 +149,7 @@ With Node 18 or later. One file, no packages, no network:
     curl -O ${PAGE}cabinet.js
     node cabinet.js check "${EXAMPLES[0][1]}"
 
-It says what comes out (sizes, room in each drawer), what had to be changed and why, and gives a short link for your user. It also takes a JSON file or \`-\`. \`--json\` prints everything as data. \`node cabinet.js read LINK\` turns any link of the page back into settings, so that you can change a design your user sends you. \`node cabinet.js sizes --printer P1S\` lists what is possible. In a browser, \`Plain.check("...")\` in the page's console does the same as \`check\`.
+It says what comes out, what had to be changed and why, and gives a short link for your user. It also takes a JSON file or \`-\`. \`--json\` prints everything as data. \`node cabinet.js read LINK\` turns a link back into settings. \`node cabinet.js sizes --printer P1S\` lists what is possible.
 
 ## Test-printed or not
 
@@ -157,7 +157,7 @@ Prefer what has been test-printed, unless your user wants something else, and te
 
 - Test-printed: ${done.map(low).join('; ')}.
 - Not yet: ${xp.map(t => low(t) + (t === X.FEATURES.stack_any.name ? ' (`stack_any`)' : t === X.FEATURES.narrow_fronts.name ? ' (`front_side_gap`)' : '')).join('; ')}. The page and the check name what your design uses.
-- The lock keeps drawers shut when the cabinet is carried or tips. Do not promise that it stops a child.
+- The lock keeps drawers shut when a cabinet tips. It does not stop a child.
 
 ## Examples
 
