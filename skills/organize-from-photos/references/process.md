@@ -84,8 +84,8 @@ For a whole room it looks like this. An office with 51 kinds of things, 18 of th
 | | Things with a place of their own | Takes, all in all |
 |---|---|---|
 | **With what you have** | the 18 kinds used often, in front | about 30 minutes |
-| **The busy part** | 17 kinds used often, in 4 drawers in 1 cabinet; the pencils stay in front | about 3.8 kg, 97 hours of printing, 1.5 hours by hand |
-| **Everything fitted** | all 51 kinds, in 15 drawers in 3 cabinets | about 11.8 kg, 305 hours of printing, 5 hours by hand |
+| **The busy part** | 19 kinds, 17 of them used often, in 4 drawers in 1 cabinet; the pencils stay in front | about 4.0 kg, 101 hours of printing, 1.5 hours by hand |
+| **Everything fitted** | all 51 kinds, in 13 drawers in 3 cabinets | about 11.1 kg, 285 hours of printing, 5 hours by hand |
 
 - Each stop is good by itself. Each contains the one before: nothing is printed twice, "+" means what comes on top.
 - Give what it takes (their minutes, nights of printing, grams, money if they pay) and what it gives, in facts from the pictures: how many things get a place of their own, in how many places a kind is now and will be, what lies on top of what, how much room stays free. No time saved per week, no promises.
