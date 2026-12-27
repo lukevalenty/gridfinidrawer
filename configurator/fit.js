@@ -41,11 +41,15 @@ const LOADS = {
 const lookup = (x, t) => { for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return t[t.length - 1][1]; };
 // Drawer floor: the smallest rib depth that holds kg for months (the same sum as makerworld/header.scad). null: solid floor.
 // least: what other parts need (auto() below).
-function floorFor(kg, w, d, least = 3) {
+// depthFor: how deep the ribs have to be, in mm, if the floor may sag that much in months
+function depthFor(kg, w, d, sag = 1) {
   const a = Math.min(w, d) * 42, r = Math.max(w, d) / Math.min(w, d), q = kg * 9.81 / (w * d * 42 * 42);
   const s = lookup(r, [[1, 0.00406], [1.2, 0.00564], [1.5, 0.00772], [2, 0.01013], [3, 0.01223], [4, 0.0128]]);
   const m = lookup(r, [[1, 0.048], [1.2, 0.0627], [1.5, 0.0812], [2, 0.1017], [3, 0.1189], [4, 0.1235]]);
-  for (const e of [3, 4, 5, 7, 9, 12]) if (e >= least && 0.1523 * q * a ** 4 * s / (4.65 + e) ** 3 <= 1 && q * a * a * m / (4.65 + e) ** 2 / 0.1009 <= 0.5) return e;
+  return Math.max(Math.cbrt(0.1523 * q * a ** 4 * s / sag), Math.sqrt(q * a * a * m / 0.1009 / 0.5));
+}
+function floorFor(kg, w, d, least = 3) {
+  const t = depthFor(kg, w, d); for (const e of [3, 4, 5, 7, 9, 12]) if (e >= least && 4.65 + e >= t - 1e-9) return e;
   return null;
 }
 // What the floor of a low drawer (drawers.js: low) holds for months, in kg. A flat one gets thicker with the weight (Bottoms.lowThick); one with squares always has the same thickness. The sum of floorFor(), solved for the weight; how far it may sag: 1 mm, the room over the
@@ -68,6 +72,23 @@ function floorPick(kg, w, d, covered, lock) {
   const e = Math.max(least, covered ? { 7: 4, 9: 5, 12: 7 }[old] || 3 : { 3: 3, 4: 3, 5: kg > 3 ? 4 : 3, 7: 5, 9: 7, 12: 9 }[old]);
   return { grid_extra_thickness: e, open_pockets: true, closed_floor: !covered && old > e, low_drawers: low };
 }
+// Simple drawers whose front clicks on (made: 'body_front') start higher: their floor has less depth, but more room to sag over what lies below. So it may sag 2 mm, not 1, and this looks for the
+// lowest cabinet floor that holds the weight for them too. What a floor is worth, as the depth of an open one with sliders, compared by the sections of the ribs.
+// With low bottom edges a skin has room from a floor of 4 on. others: there are drawers that need what floorPick() chose; fixed: what the user has set
+const START = { open: 1.25, low: 2.65, covered: 1.5 }, closes = (e, start) => e - 0.4 - start >= 0.8 - 1e-6;      // (lib/one_piece.scad: op_z0, op_skin)
+const worth = (e, start, skin) => skin ? e - start + 1 : e - start - 0.5 - 0.2 * (e - 3);
+function simpleFloor(kg, w, d, covered, lock, floor, others, fixed) {
+  if (!floor.open_pockets || fixed.open_pockets === false) return floor;
+  const need = depthFor(kg, w, d, 2) - 4.65, all = [], has = (k, v) => fixed[k] === undefined || fixed[k] === v;
+  for (let e = 3; e <= 12; e++) for (const low of covered || lock ? [false] : [true, false]) for (const skin of covered ? [true] : [false, true]) {
+    const start = START[covered ? 'covered' : low ? 'low' : 'open'];
+    if (e < (lock ? 5 : 3) || others && (e < floor.grid_extra_thickness || floor.closed_floor && !skin) || skin && !closes(e, start)) continue;
+    if (!has('grid_extra_thickness', e) || !covered && (!lock && !has('low_drawers', low) || !has('closed_floor', skin))) continue;
+    all.push({ set: { grid_extra_thickness: e, closed_floor: !covered && skin, low_drawers: low }, high: e + (low ? 1.1 : 2.5), worth: worth(e, start, skin) });
+  }
+  const best = all.filter(x => x.worth >= need - 1e-9).sort((a, b) => a.high - b.high || a.set.closed_floor - b.set.closed_floor)[0] || all.sort((a, b) => b.worth - a.worth || a.high - b.high)[0];
+  return best ? { ...floor, ...best.set } : floor;
+}
 // Does the fold-out handle fit drawer k (thin, slim and low ones never take it)? One that is or would be in one piece takes it from 4 units, others from 5 (drawers.js: folds)
 function flipFits(get, k, L = Drawers.list(get)) { const d = L[k]; return !!d && d.type === 'bins' && !!Drawers.folds(get, d.u, !!d.made && k > 0 && get('simple_drawer_build') === 'one_piece'); }
 // The settings chosen for the user; state: {use, bed, load}; get(name): a parameter's value before these.
@@ -81,6 +102,11 @@ function auto(state, get) {
   if (Drawers.thin(L) || L.some(d => d.low)) use.covered_drawers = true;                // the drawer above is the lid of a thin or low drawer
   const covered = (state.params || {}).covered_drawers ?? use.covered_drawers ?? get('covered_drawers');
   const floor = floorPick(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none');
+  const known = k => k === 'covered_drawers' ? covered : get(k), bodies = Drawers.list(k => k === 'simple_drawer_build' ? Drawers.build(known, s => fits(BEDS[state.bed], s)) : known(k)).map(d => d.made === 'body_front' && d.bottom === 'gridfinity');
+  if (bodies.some(Boolean)) {      // (what is automatic for a setting never hangs on that setting's own value: one that equals it is forgotten, and must not change then)
+    const was = { ...floor }, others = L.some((d, k) => d.type === 'bins' && d.bottom === 'gridfinity' && !bodies[k]);
+    for (const k of ['grid_extra_thickness', 'closed_floor', 'low_drawers']) floor[k] = simpleFloor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none', was, others, { ...state.params, [k]: undefined })[k];
+  }
   // no drawer for bins: a flat plate carries the things
   const own = L.filter(d => d.type === 'bins');
   if (own.length && own.every(d => d.bottom !== 'gridfinity')) Object.assign(floor, Bottoms.floorFor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none'));
@@ -89,6 +115,8 @@ function auto(state, get) {
     const f = Bottoms.floorFor(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none');
     floor.flat_floor_thickness = f.flat_floor_thickness; floor.grid_extra_thickness = Math.max(floor.grid_extra_thickness, f.grid_extra_thickness);
   }
+  // without sliders a flat bottom may be thinner than 3.8 (lib/one_piece.scad: op_plate), if that holds the weight
+  if (!floor.flat_floor_thickness && own.some(d => d.slides === 'simple' && d.bottom !== 'gridfinity') && Bottoms.sag(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), Math.max(get('grid_width'), get('grid_depth')) > 3 ? 3 : 2.4) > 1.5) floor.flat_floor_thickness = 3.8;
   // flat bottoms and compartments of low drawers: as thick as the weight needs there, if that is more
   const thick = Math.max(0, ...L.filter(d => d.low && d.bottom !== 'gridfinity').map(d => Bottoms.lowFloor(LOADS[state.load].kg, d.slides, get('grid_width'), get('grid_depth'), covered)));
   if (thick) floor.flat_floor_thickness = Math.max(thick, floor.flat_floor_thickness || 0);
@@ -156,6 +184,6 @@ function limits(bed, get) {
   // (bins and drawers in one piece stand on the bed)
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x) && (!bed.h || 7 * x + 8 <= bed.h)) };
 }
-const api = { BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits };
+const api = { BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits, depthFor, worth, closes, START };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

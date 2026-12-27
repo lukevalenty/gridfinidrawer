@@ -39,7 +39,8 @@ def left(i,d):
 KINDS={'sliders':dict(drawer_bin_units=[6,6]),'body and front':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='body_front'),'one piece':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='one_piece',handle_style='flip_pull'),'one piece, no handle':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='one_piece',handle_style='none'),
   'low, sliders':dict(drawer_bin_units=[6,'low 2',6],covered_drawers=True),'low, no sliders':dict(drawer_bin_units=[6,'low 3',6],covered_drawers=True,drawer_slides='simple')}
 SIZES=[(1,2),(2,2),(3,2),(4,4)]+([(1,1),(2,1),(2,3),(3,5),(5,3),(6,6),(8,4)] if ALL else [])
-WAYS=[{},dict(covered_drawers=True),dict(low_drawers=True),dict(drawer_lock='blade'),dict(drawer_lock='blade',covered_drawers=True),dict(closed_floor=True),dict(simple_stop=False),dict(grid_extra_thickness=5),dict(grid_extra_thickness=9,covered_drawers=True),dict(firm_corners=True),dict(bin_stacking_lip=False),dict(label_position='left'),dict(open_pockets=False),dict(flat_floor_thickness=6)]
+WAYS=[{},dict(covered_drawers=True),dict(low_drawers=True),dict(drawer_lock='blade'),dict(drawer_lock='blade',covered_drawers=True),dict(closed_floor=True),dict(simple_stop=False),dict(grid_extra_thickness=5),dict(grid_extra_thickness=9,covered_drawers=True),dict(firm_corners=True),dict(bin_stacking_lip=False),dict(label_position='left'),dict(open_pockets=False),dict(flat_floor_thickness=6),
+  dict(closed_floor=True,grid_extra_thickness=3),dict(closed_floor=True,grid_extra_thickness=4),dict(closed_floor=True,low_drawers=True,grid_extra_thickness=4),dict(covered_drawers=True,grid_extra_thickness=3),dict(covered_drawers=True,grid_extra_thickness=4)]
 THINGS=[["tray",0,0,2,1,0,[],0],["plain",0,1,2,2,0,[],0]]      # (the tray in front has no slope that would hide something)
 jobs=[]
 for name,K in KINDS.items():

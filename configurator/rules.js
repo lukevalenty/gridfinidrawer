@@ -85,6 +85,8 @@ function fit(D, defs, state) {
     if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the lock'); }
     for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2]]) if (value(n) && value(n) < least) { del(n); note(n, 'walls 7.5 mm, for the lock'); }
   }
+  // a closed bottom under the bins needs room: the lowest floor that has it (fit.js: simpleFloor; a drawer whose front clicks on starts higher with low bottom edges)
+  if (!value('covered_drawers') && value('closed_floor') && value('open_pockets') && value('low_drawers') && !Fit.closes(value('grid_extra_thickness'), Fit.START.low) && drawers().some(d => d.made === 'body_front' && d.bottom === 'gridfinity')) put('grid_extra_thickness', 4);
   if (value('drawer_back_thickness') || value('rail_thickness')) {      // (the drawer's floor reaches under its back as far as its sides are thick: a thinner back lets it touch the cabinet's)
     const need = Math.round(((value('rail_thickness') || value('wall_thickness') - 0.2) - 1.7) * 10) / 10;
     if ((value('drawer_back_thickness') || value('wall_thickness')) < need) { put('drawer_back_thickness', need); note('drawer_back_thickness', `drawer backs ${need} mm`); }

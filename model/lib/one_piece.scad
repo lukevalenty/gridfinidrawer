@@ -109,9 +109,14 @@ module op_pocket(low) {      // low: how deep under the bins; else open, or down
     module lvl(i, z) translate([i, i, z]) linear_extrude(eps) rounded_square([gu - 2 * i, gu - 2 * i], max(0.8, r0 - i));
     hull() { lvl(0, top); lvl(2.15, top - 2.15); } hull() { lvl(2.15, top - 2.15); lvl(2.15, top - 3.95); } hull() { lvl(2.15, top - 3.95); lvl(2.85, top - 4.65); }
     if (!is_undef(low)) hull() { lvl(2.85, top - 4.65); lvl(2.85, low); }
-    else { hull() { lvl(2.85, top - 4.65); lvl(1.3, top - 6.2); }           // under the bins the ribs are thinner
-    hull() { lvl(1.3, top - 6.2); lvl(1.3, covered_drawers || closed_floor ? op_z0() + 0.8 : op_z0() - 1); } }
+    else difference() {
+        union() { hull() { lvl(2.85, top - 4.65); lvl(1.3, top - 6.2); } hull() { lvl(1.3, top - 6.2); lvl(1.3, min(op_z0(), top - 6.2) - 1); } }           // under the bins the ribs are thinner
+        if (op_skin() > 0) translate([-1, -1, op_z0() - 9]) cube([gu + 2, gu + 2, 9 + op_skin()]);
+    }
 }
+// the closed bottom: what stands on the bed under every square. Solid pockets end where the bins stand. A body whose front clicks on starts so high that with a floor of 3 and low bottom edges
+// the bins' feet already end at the bed: no room for a skin, the page takes a floor of 4 then (configurator/fit.js: simpleFloor)
+function op_skin() = !open_pockets ? bin_bottom_z - op_z0() : covered_drawers || closed_floor ? let (r = op_low(bin_bottom_z - xd_sink)) r < 0.39 ? 0 : min(0.8, r) : 0;
 op_x0 = -dt + op_w - 0.1;
 // The joint with the front is the one of other floors, in the same place: the front prints with its inside down, flat, and every pocket opens on the bed. (A recess there would be a ceiling
 // full of holes: printed 27 December, the hooks' ledges came out as loose threads.) This floor starts higher than other drawers' floors, and the bins stand as low as in those: with a thin
