@@ -11,8 +11,8 @@
 const G = window.gfd, V3 = G.view, T = THREE, { scene, camera, controls, renderer, model } = V3, canvas = renderer.domElement, still = matchMedia('(prefers-reduced-motion: reduce)');
 let on = false, sel = { type: 'project' }, over = null, alone = false, waiting = false, places = null;
 const BODY = /^(drawer_|slider_|labels$|handles$|bin$)/, UP = new T.Vector3(0, 1, 0), world = ([x, y, z]) => new T.Vector3(x, z, -y);
+let shut = false;                          // "Close drawer" was pressed while a drawer is selected; the next one opens again
 const isOwn = id => { const i = Project.item(id); return !!i && Project.isOwn(i.state); };
-const far = () => Math.max(30, Math.round(G.value('grid_depth') * 42 * 0.86));
 
 // ---------------------------------------------------------------- where everything stands, in mm: the table is at z 0, the foremost front at y 0
 function spots() {
@@ -58,7 +58,7 @@ function stand() {
   tray(); const s = spot.get(P.active); if (s) model.position.copy(world(s.at)); model.visible = !V3.guest && !(waiting && made.has(P.active));
 }
 let ground = '';
-function light(force) { const P = Project.now, ids = P.items.map(i => i.id).filter(visible), [lo, hi] = boxOf(ids.length ? ids : [P.active]), l = [lo[0], lo[1] - (sel.type === 'project' ? 0 : 60), 0], key = JSON.stringify([l, hi].map(v => v.map(Math.round))); if (key !== ground || force) { ground = key; busy = true; V3.place([l, hi], true); busy = false; } else renderer.shadowMap.needsUpdate = true; }
+function light(force) { const P = Project.now, ids = P.items.map(i => i.id).filter(visible), [lo, hi] = boxOf(ids.length ? ids : [P.active]), l = [lo[0], lo[1] - (sel.type === 'project' ? 0 : Math.max(60, ...G.drawers().map((_, k) => BinsUI.far(k)))), 0], key = JSON.stringify([l, hi].map(v => v.map(Math.round))); if (key !== ground || force) { ground = key; busy = true; V3.place([l, hi], true); busy = false; } else renderer.shadowMap.needsUpdate = true; }
 let busy = false, swapped = false;
 Project.on(what => { if (what === 'swap' && on) { waiting = Project.now.items.length > 1; swapped = true; before.clear(); for (const m of made.values()) if (m.group.userData.member === Project.now.active) m.group.visible = true; } });
 // something changed: new places. The camera goes along, so that the cabinet one looks at stays where it is on the screen
@@ -81,7 +81,7 @@ function shown() {
 // what the picture shows open: the selected drawer, as far as it goes. Only the picture: the design does not change
 function forPicture(s) {
   if (!on) return s; const P = Project.now, p = spot.get(P.active), o = { ...s };
-  if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = far(); } else if (sel.type === 'project' || Workspace.wide) { delete o.open_which; o.drawer_open = 0; }      // (a cabinet on a phone: as its step wants it)
+  if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = shut || isOwn(sel.id) ? 0 : BinsUI.far(sel.k || 0); } else if (sel.type === 'project' || Workspace.wide) { delete o.open_which; o.drawer_open = 0; }      // (a cabinet on a phone: as its step wants it)
   if (P.items.length > 1 && !isOwn(P.active)) o.floor_base = p && p.row ? 'none' : Project.board().base || 'none';
   return o;
 }
@@ -178,11 +178,14 @@ function offer(list, dims) {
 }
 
 // ---------------------------------------------------------------- from outside
+const open = x => x.type === 'drawer' || x.type === 'bin' ? `d${x.k}` : x.inside ? 'in' : '';
+const drawerOn = () => on && (sel.type === 'drawer' || sel.type === 'bin') && !isOwn(sel.id), opened = () => drawerOn() ? !shut : G.value('drawer_open') > 0, button = () => { document.getElementById('opendrawer').textContent = opened() ? 'Close drawer' : 'Open drawer'; };
 function show(s, how = {}) {
-  const was = sel; sel = s || { type: 'project' }; if (!on) return; const open = x => x.type === 'drawer' || x.type === 'bin' ? `d${x.k}` : x.inside ? 'in' : '';
-  stand(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
+  const was = sel; sel = s || { type: 'project' }; if (!how.stay && open(was) + was.id !== open(sel) + sel.id) shut = false; button(); if (!on) return;   stand(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
   if (again) { wants = { ...how }; G.request(); }      /* (the camera goes there as soon as the picture shows it: shown, still) */ else look(how); G.draw();
 }
+// the button in the picture: the drawer one looks at, else the one of the cabinet
+function press() { if (drawerOn()) { shut = !shut; wants = shut ? null : {}; button(); G.request(); } else G.setMany({ drawer_open: opened() ? 0 : BinsUI.far() }); }
 function turn(v) {
   on = v; if (v) { G.hooks.view = forPicture; G.hooks.place = () => light(true); G.hooks.frame = front => { if (!busy) look({ reset: true, front }); return true; }; G.hooks.paint = paint; camera.layers.enable(3); spot = spots(); refresh(); look({ now: true, reset: true }); }
   else { for (const k of ['view', 'place', 'frame', 'paint']) delete G.hooks[k]; offer2(); for (const id of [...made.keys()]) drop(id); Render.hold(new Set()); model.position.set(0, 0, 0); model.visible = !V3.guest; for (const m of V3.meshes) { m.layers.disable(1); m.layers.disable(2); } if (V3.own) V3.place(V3.own); }
@@ -190,5 +193,5 @@ function turn(v) {
 }
 const offer2 = () => { places = null; for (const o of boxes.children.slice()) boxes.remove(o); };
 { const s = G.on.shown; G.on.shown = () => { shown(); s(); }; }
-window.Stage = { show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
+window.Stage = { press, button, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
 }

@@ -595,7 +595,7 @@ function put() {
   }
   const d = make('div', 'notice'), a = make('div', 'actions'); d.append(make('b', '', 'No room for it'), make('div', '', `It needs ${squares(q[3], q[4])}.${out.length ? '' : !l.some((_, j) => j !== i && j !== E.half) ? ` This drawer has ${squares(dr.W, dr.D)}.${only() ? ' If yours is bigger, type its size first.' : ''}` : only() ? ' Take something out first, or make it smaller.' : ' Take something out first.'}`)); for (const [t, f] of out) a.append(button('', t, () => finish(f))); d.append(a); d.setAttribute('role', 'alert'); $('bbroom').replaceChildren(d); d.scrollIntoView({ block: 'nearest' });
 }
-const wide = () => only() || document.body.classList.contains('ws') || V('drawer_open') !== 110 ? {} : { drawer_open: Math.min(300, V('grid_depth') * GU - 20) };
+const wide = () => only() || document.body.classList.contains('ws') || !V('drawer_open') ? {} : { drawer_open: far(E ? E.k : which()) };
 const finish = f => { if (beside) { f(); return; } const put = E.i < 0; f(); want = null; box.close(); const e = view.querySelector('.bn.sel'); if (e) e.focus({ preventScroll: true }); if (put && !still.matches) { const s = view.querySelector('.bn.sel'); if (s) s.classList.add('new'); } }, still = matchMedia('(prefers-reduced-motion: reduce)');
 // the smallest cabinet in which this drawer has room for it
 function wider(l, i, q) {
@@ -604,7 +604,7 @@ function wider(l, i, q) {
   return best;
 }
 
-// how far the picture opens a drawer: so far that the bins in it show
-const far = () => !only() && G.drawers().some(d => d.things.length) ? Math.min(300, V('grid_depth') * GU - 20) : 110;
+// how far the picture opens drawer k: as far as the real one goes (units.js knows how far that is)
+const far = (k = V('num_drawers') - 1) => { const d = !only() && G.drawers()[k]; return d ? Math.ceil(Render.U.opens(G.paramValues(), d)) : 0; };
 const api = window.BinsUI = { seen: null, ask: ask1, home: atHome, choose(k, i) { at = k; was = UI.picked; sel = i; show(); }, get sel() { return sel; }, tools: { remove, ...Object.fromEntries(['Turn', 'Copy'].map(n => [n.toLowerCase(), () => TOOLS.find(x => x[0] === n)[2]()])) }, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
 }

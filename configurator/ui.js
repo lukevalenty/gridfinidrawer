@@ -592,7 +592,7 @@ G.on.status = (kind, text) => {
   if (kind === 'busy') { const e = /^Exporting: (.*)/.exec(text); pill(e ? `Making the print file: ${e[1]}` : first ? 'Getting ready…' : 'Building your cabinet…'); return; }
   pill(''); if (/^(Rendered|Quick)/.test(text)) first = false;
 };
-$('opendrawer').addEventListener('click', () => G.setMany({ drawer_open: V('drawer_open') > 0 ? 0 : BinsUI.far() }));
+$('opendrawer').addEventListener('click', () => Stage.press());
 let down = null;
 const canvas = $('stage').querySelector('canvas');
 canvas.addEventListener('pointerdown', e => { down = e.isPrimary ? [e.clientX, e.clientY, Date.now()] : null; });
@@ -680,7 +680,7 @@ function refresh() {
   size(); drawers(); if (tab !== 'Arrange') sizes(); BinsUI.show(); extras(); fixes(); Experimental.notes();
   $('askprinter').hidden = s.chosen; $('fitprinter').hidden = s.chosen; if (tab === 'Home') Home.show(); if (tab === 'Photo') Photo.show();
   for (const id of ['dname', 'savename']) if (document.activeElement !== $(id)) $(id).value = s.name;
-  $('opendrawer').textContent = V('drawer_open') > 0 ? 'Close drawer' : 'Open drawer';
+  if (window.Stage) Stage.button();
   $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo; $('usetip').textContent = Instructions.tip(V('num_drawers'));
   options($('xdrawer'), Number($('xdrawer').value) || 0);
   Colors.build();

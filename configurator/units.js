@@ -140,6 +140,12 @@ function Units(params, lit) {
     }
     return m;
   }
+  // How far drawer d comes out: on sliders all the way, so that it is clear of the cabinet (stage in gridfinidrawer.scad); without them to its stop (cl_open in lib/one_piece_clips.scad,
+  // wr_open in lib/one_layer_stop.scad). The same with the stop left out: then nothing holds it there, but it should not be pulled further. tests/open_far.js asks the model
+  function opens(s, d) {
+    const L = s.grid_depth * s.grid_unit + (s.drawer_back_thickness || s.wall_thickness); if (d.slides !== 'simple') return L;
+    return Math.min(L - (d.type !== 'bins' && !d.low ? 37.5 : d.low || s.grid_depth >= 3 ? 56 : 38), Math.max(182, 0.66 * L));
+  }
   // Everything the picture shows: [{unit, drawer, key, set, slot, at: [x, y, z], turn: degrees about x at `at`}]
   // open_which: the drawer that stands open, for the page only; without it the top one, as in the model
   function plan(settings) {
@@ -156,7 +162,7 @@ function Units(params, lit) {
     if (s.carry_handle) { add('carry_handle', 0, m.pivot, s.carry_handle_raised ? 90 : 0); add('ch_dowel', 0, m.pivot); }
     if (s.sbs_enable && s.sbs_show_keys) add('joining', 0, [0, 0, 0]);
     for (let k = 0; k < n; k++) {
-      const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? s.drawer_open : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
+      const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? Math.min(s.drawer_open, opens(s, d)) : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
       for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
       if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(d)]); else if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, -o, z + s.grid_extra_thickness]);
       if (d.type === 'bins' && d.pull === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
@@ -167,7 +173,7 @@ function Units(params, lit) {
   }
   // all settings that are not the default, for the model's own checks
   const all = settings => Object.fromEntries(Object.entries(settings).filter(([k, v]) => (k in def || /^back_code_(rows|size)$/.test(k)) && !VIEW_ONLY.includes(k) && !same(v, def[k])).map(([k, v]) => [k, lit(v)]));
-  return { design, own, measures, plan, all, def };
+  return { design, own, measures, opens, plan, all, def };
 }
 // The color tag of a body: the model's own (functions pc, pt and pu), so that paint.js knows the piece. body: 0 the part, 1 the text on it, 2 its symbols
 const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', back_code: 'f2f2e5', drawer_side_left: 'f2f2e7', drawer_side_right: 'f2f2e8', drawer_back: 'f2f2e9', drawer_floor: 'f2f2ea',
