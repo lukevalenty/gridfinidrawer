@@ -20,16 +20,17 @@ const isOwn = id => { const i = Project.item(id); return !!i && Project.isOwn(i.
 // ---------------------------------------------------------------- the settings, each in its one place
 const holder = (...ids) => ids.map(q => typeof q === 'string' ? $(q) : q).filter(Boolean), up = (id, q) => $(id).closest(q);
 const inside = make('div', 'it-group'), slides = make('div', 'it-group'), pull = make('div', 'it-group'), plan = make('div', 'it-group'), ask = make('div', 'it-group'), mine = {}; ask.id = 'it-ask';
-for (const n of ['height', 'colors', 'drawerdo', 'cabsize', 'addmore', 'fits', 'looks', 'stands', 'every', 'bindo', 'bincolor', 'projdo', 'standing', 'plug']) { mine[n] = make('div', 'it-group'); mine[n].id = 'it-' + n; }
+for (const n of ['height', 'colors', 'drawerdo', 'cabsize', 'addmore', 'fits', 'looks', 'stands', 'every', 'bindo', 'bincolor', 'projdo', 'standing', 'numbers', 'others', 'newer']) { mine[n] = make('div', 'it-group'); mine[n].id = 'it-' + n; }
 // [for, its key, its title, what is in it, open from the start, how it is now in a few words]
 const SECTIONS = [
   ['project', 'cabs', 'What is in it', () => [mine.addmore], true],
   ['project', 'printer', 'Your printer', () => holder('xbed', 'printernow', 'printerxp', 'moreprinters'), true, () => G.state.chosen ? Fit.BEDS[G.state.bed].name : 'Not chosen yet'],
-  ['project', 'fits', 'Do the cabinets go together?', () => [mine.fits], true, () => { const b = Project.board().issues.filter(i => i.level === 'bad').length; return b ? `${b} to fix` : 'Yes'; }, () => Project.now.cols.flat().length > 1],
+  ['project', 'fits', 'Do the cabinets go together?', () => [mine.fits], true, () => { const b = Project.board().issues.filter(i => i.level === 'bad').length; return b ? `${b} to change` : 'Yes'; }, () => Project.now.cols.flat().length > 1],
   ['project', 'looks', 'Do they look like one piece?', () => [mine.looks], true, null, () => Project.now.cols.flat().length > 1],
   ['project', 'stands', 'Where do they stand?', () => [mine.stands], false, () => ({ low: 'Floor, low base', high: 'Floor, high base' })[Project.board().base] || 'Table or shelf', () => Project.now.cols.flat().length > 1],
+  ['project', 'numbers', 'How big is all of it?', () => [mine.numbers], false, () => Project.board().size.map(Math.round).join(' × ') + ' mm', () => Project.now.cols.flat().length > 1],
   ['project', 'do', 'Print and share', () => [mine.projdo], true],
-  ['cab', 'size', 'Size and drawers', () => [up('s-width', '.two'), ...holder('sizewhy', 'fitnote', 'fitprinter'), mine.addcab, ...holder('addwhy'), up('closed', '.fact'), up('shelf', '.fact'), $('shelfnote')], true, () => G.closedSize().map(Math.round).join(' × ') + ' mm', () => !V('only_bins')],
+  ['cab', 'size', 'Size and drawers', () => [mine.newer, up('s-width', '.two'), ...holder('sizewhy', 'fitnote', 'fitprinter'), mine.addcab, ...holder('addwhy'), up('closed', '.fact'), up('shelf', '.fact'), $('shelfnote')], true, () => G.closedSize().map(Math.round).join(' × ') + ' mm', () => !V('only_bins')],
   ['own', 'ownsize', 'Your drawer inside', () => holder('ownsize'), true],
   ['own', 'ownbins', 'Bins', () => [], true],
   ['cab', 'colors', 'Colors', () => [...holder('themes', 'swatches', 'cwarn', 'swapnote', 'frontsbox', 'g-pieces'), make('h3', '', 'You need these filaments'), ...holder('shop1', 'jointnote')], true],
@@ -38,6 +39,7 @@ const SECTIONS = [
   ['cab', 'extras', 'Handle on top, lock and covers', () => [...holder('use', 'usecards', 'usenote', 'extras', 'xjoin')], false, () => [V('carry_handle') && 'Carry handle', V('drawer_lock') !== 'none' && 'Lock', V('covered_drawers') && 'Covers'].filter(Boolean).join(', ') || 'None'],
   ['cab', 'stand', 'Where it stands, and feet', () => holder('standseg', 'standhigh', 'standnote', mine.standing, 'h-feet', 'feetseg', 'feetnote', 'stackbox'), false, () => `${Drawers.BASES[V('floor_base')] ? 'Floor' : 'Table or shelf'}, ${V('feet') ? { printed: 'rubber feet', push_in: 'rubber feet', solid: 'solid feet' }[V('feet_style')] || 'feet' : 'no feet'}`],
   ['cab', 'marks', 'Names and symbols on the parts', () => [...$('way-marks').children].filter(e => e.tagName !== 'SUMMARY'), false, () => { const o = $('ink').selectedOptions[0]; return o ? o.textContent : ''; }],
+  ['cab', 'others', 'The other cabinets', () => [mine.others], false, null, () => Project.now.cols.flat().length > 1],
   ['drawer', 'height', 'Height', () => [mine.height], true, () => ''],
   ['drawer', 'inside', 'What goes inside', () => [inside, plan], true],
   ['drawer', 'pull', 'Handle', () => [pull], true],
@@ -45,7 +47,7 @@ const SECTIONS = [
   ['drawer', 'slides', 'How it slides', () => [slides], false, () => { const L = G.drawers(), s = new Set(ks().map(k => (L[k] || {}).slides)); return s.size > 1 ? 'Mixed' : s.has('sliders') ? 'With sliders' : 'Simple, no sliders'; }],
   ['bin', 'ask', 'This bin', () => [ask], true, null, null, true],
   ['bin', 'above', 'Where it stands', () => [], true],
-  ['bin', 'colors', 'Color and words of all bins', () => [mine.bincolor, $('h-binstyle'), ...holder('binstyle', 'binstylenote')], false],
+  ['bin', 'colors', 'Color of all bins', () => [mine.bincolor], false],
 ];
 const moved = [], secs = [];
 const lend = (el, to) => { const c = document.createComment(''); if (el.parentNode) { el.replaceWith(c); moved.push([el, c]); } to.append(el); };
@@ -76,8 +78,8 @@ const DO = {
   project: [], cab: [['copy', 'Copy'], ['to', 'Move'], ['rm', 'Remove']], drawer: [['up', 'Up'], ['down', 'Down'], ['copy', 'Copy'], ['to', 'Move to…'], ['rm', 'Remove']], bin: [['turn', 'Turn'], ['copy', 'Copy'], ['to', 'Move to…'], ['rm', 'Remove']],
 };
 function actions(s) {
-  const out = []; if (s.type === 'cab') { out.push(['copy', 'Copy']); if (Project.now.cols.flat().length > 1 && !isOwn(s.id)) out.push(['to', 'Move']); if (Project.now.items.length > 1) out.push(['rm', 'Remove']); return out; }
-  if (s.type === 'drawer') { const L = drawersOf(s.id), [lo, hi] = s.ks ? [0, 0] : Drawers.places(L, s.k, 1); if (!s.ks) out.push(['up', 'Up', s.k >= hi], ['down', 'Down', s.k <= lo], ['copy', 'Copy']); if (Project.now.cols.flat().length > 1) out.push(['to', 'Move to']); out.push(['rm', 'Remove', L.length <= (s.ks || [0]).length]); return out; }
+  const out = []; if (s.type === 'cab') { out.push(['copy', 'Copy']); if (Project.now.cols.flat().length > 1 && !isOwn(s.id)) out.push(['to', 'Move']); if (Project.now.items.length > 1) out.push(['print', 'Print'], ['share', 'Share'], ['rm', 'Remove']); return out; }
+  if (s.type === 'drawer') { const L = drawersOf(s.id), [lo, hi] = s.ks ? [0, 0] : Drawers.places(L, s.k, 1); if (!s.ks) out.push(['up', 'Up', s.k >= hi], ['down', 'Down', s.k <= lo], ['copy', 'Copy']); if (Project.now.cols.flat().length > 1) out.push(['to', 'Move to']); if (!s.ks) out.push(['print', 'Print']); out.push(['rm', 'Remove', L.length <= (s.ks || [0]).length]); return out; }
   if (s.type === 'bin') return [['other', 'Swap'], ['turn', 'Turn'], ['copy', 'Copy'], ...(places(s).length ? [['to', 'Move to']] : []), ['rm', 'Remove']]; return [];
 }
 function panel() {
@@ -89,7 +91,7 @@ function panel() {
   const put = (el, id) => { const to = document.querySelector(`#sec-${id} .secin`); if (el.parentNode !== to) to.append(el); };
   if (wideNow) { if (who === 'cab') { mine.every.append(inside, slides, pull); } else if (who === 'drawer') { put(inside, 'drawer-inside'); put(slides, 'drawer-slides'); put(pull, 'drawer-pull'); } if (who === 'own') put(plan, 'own-ownbins'); else if (who === 'bin') put(plan, 'bin-above'); else { put(plan, 'drawer-inside'); } }
   const L = G.drawers(), takes = who === 'drawer' && !sel.ks && (L[sel.k].type === 'bins' || L[sel.k].low); plan.hidden = who === 'drawer' && !takes; if (takes) inside.before(plan);
-  if (who === 'drawer') { height(L); colors(L); } if (who === 'project') project(); if (who === 'bin') bin();
+  if (who === 'drawer') { height(L); colors(L); } if (who === 'project') project(); if (who === 'bin') bin(); if (who === 'cab') { Desk.others(mine.others, sel.id); Desk.newerNote(mine.newer, sel.id); }
   for (const s of secs) { const show = s.who === who && (!s.when || s.when()); s.el.hidden = !show; if (show) { const t = s.say ? s.say() : '', m = s.el.querySelector('summary small'); if (m.textContent !== (t || '')) m.textContent = t || ''; } }
   $('it-all').hidden = !wideNow || who === 'project' || who === 'bin';
 }
@@ -122,13 +124,7 @@ function project() {
     a.dataset.key = key; const line = id => { const f = Project.facts(id), own = isOwn(id), b = button('it-line', '', () => select({ type: 'cab', id })), t = make('span'); b.innerHTML = svg(Tree.ICONS[own ? 'own' : 'cab']); t.append(make('b', '', Project.call(id)), make('small', '', own ? `${(f.get('own_drawer_things') || []).length} bins` : [Project.where(id) === 'alone' ? '' : Project.where(id), Rules.outside(f.get).map(Math.round).join(' × ') + ' mm'].filter(Boolean).join(', '))); b.append(t); return b; };
     const add = make('div', 'two'); add.append(button('primary', '+ Add a cabinet', e => act('add cab', { type: 'project' }, e.currentTarget)), button('', '+ A drawer you have', () => act('add own', { type: 'project' }))); a.replaceChildren(...P.cols.flat().map(line), ...P.own.map(line), add);
   }
-  // do they go together?
-  const b = Project.board(), F = mine.fits; F.replaceChildren(); if (n > 1) {
-    const list = b.issues.filter(i => i.level !== 'info'), info = b.issues.filter(i => i.level === 'info'), told = i => Project.told(i.text, i.cells); if (!list.length) F.append(make('p', 'good', 'Everything fits together.')); if (b.issues.filter(i => i.level === 'bad').length > 1) F.append(button('primary wide', 'Make them fit', () => { const r = Project.fitAll(); Project.adopt(r.set || r, null, 'Changed so that they fit.'); }));
-    for (const i of list) { const d = make('div', i.level === 'bad' ? 'notice' : 'notice calm'), c = make('div', 'actions'); d.append(make('div', '', told(i))); for (const f of i.fixes || []) c.append(button(c.children.length ? '' : 'primary', Project.told(f.text, i.cells).replace(/\.$/, ''), () => Project.adopt(Project.fixBy(f), null, 'Changed.'))); if (c.children.length) d.append(c); F.append(d); } for (const i of info) F.append(make('p', 'note', told(i)));
-    const O = Project.offers(), K = mine.looks, plugs = (b.keys || {}).sbs_plug && !P.plugs; K.replaceChildren(make('p', O.length || plugs ? 'note' : 'good', O.length || plugs ? 'These make it look like one piece:' : 'It looks like one piece.')); for (const o of O) K.append(button('wide', o.text, () => Project.adopt(Project.altered(o.changes), null, 'Changed.'))); if (plugs) K.append(button('wide', 'Close the open key pockets with covers', () => Project.change(q => { q.plugs = true; }, 'Covers are in the print file now.')));
-    const now = b.base || 'none', S = mine.stands; S.replaceChildren(); const g = make('div', 'seg'); for (const [v, t] of [['none', 'Table or shelf'], ['low', 'Floor, low base'], ['high', 'Floor, high base']]) { const x = button('', t, () => { if (v !== now) Project.stand(v); }); x.setAttribute('aria-pressed', String(v === now)); g.append(x); } S.append(g);
-  }
+  if (n > 1) { Desk.fits(mine.fits); Desk.looks(mine.looks); Desk.stands(mine.stands); Desk.numbers(mine.numbers); }
   if (!mine.projdo.children.length) mine.projdo.append(button('wide', 'Get print file', () => UI.show('Print')), button('wide', 'Share', () => $('share').click()), button('wide', 'My designs', () => UI.show('Designs')));
 }
 function wire() {
@@ -162,7 +158,17 @@ function derive() {
   if (t !== 'Drawers' || isOwn(id)) return cab; const l = UI.picks; return valid(!l.length ? cab : { type: 'drawer', id, k: l[l.length - 1], ...(l.length > 1 ? { ks: l } : {}) });
 }
 const follow = how => { const s = derive(), was = sel; sel = s; draw(); if (window.Stage) Stage.show(sel, how || (same(s, was) ? { stay: true } : {})); };
-function draw(how = {}) { Tree.draw(sel); path(); panel(); if (how.top) panes.scrollTop = 0; }
+// the size in the picture is that of the selected thing
+function dims() {
+  const el = $('dims'), P = Project.now, inch = l => l.map(v => (v / 25.4).toFixed(1)).join(' × ') + ' in', put = (t, more) => el.replaceChildren(t, make('small', '', more)), three = (l, more) => put(`${l.map(Math.round).join(' × ')} mm`, `${inch(l)}. ${more}`);
+  if (sel.type === 'project') { const n = P.cols.flat().length; if (n > 1) three(Project.board().size, 'The whole project, closed'); else if (n && P.own.length) three(Rules.outside(Project.facts(P.cols[0][0]).get), 'Width, depth, height, closed'); return; }
+  if (sel.type === 'cab') return; const get = Project.facts(sel.id).get;
+  if (sel.type === 'bin') { const q = BinsUI.list(sel.k)[sel.i]; if (!q) return; three([q[3] * 42 - 0.5, q[4] * 42 - 0.5, Things.look(q, BinsUI.room(sel.k), V('bin_label_style')).high], 'This bin: width, depth, height'); return; }
+  const L = drawersOf(sel.id), d = L[sel.k], l = [42 * get('grid_width'), 42 * get('grid_depth')]; if (!d) return; if (sel.ks) { put(`${sel.ks.length} drawers`, `Each ${l.join(' × ')} mm inside`); return; }
+  put(`${l.join(' × ')} mm inside`, `${inch(l)}. ${Drawers.mm(d) ? `This drawer is ${Math.round(Drawers.mm(d))} mm high` : 'This drawer'}`);
+}
+G.hooks.dims = () => { if (on) dims(); };
+function draw(how = {}) { Tree.draw(sel); path(); panel(); if (sel.type !== 'cab') dims(); else UI.sized(); if (how.top) panes.scrollTop = 0; }
 // the design changed: the numbers of drawers and bins can be others now
 function after() {
   if (!on) return; if (!wideNow) { if (guard) return; const was = sel.id; sel = derive(); draw(); Stage.refresh(); Stage.show(sel, { stay: sel.id === was }); return; } const own = sel.type !== 'project' && isOwn(sel.id), was = sel.id; if (sel.type !== 'project' && sel.id !== Project.now.active) sel = { type: 'cab', id: Project.now.active };
@@ -190,7 +196,9 @@ function act(what, s, more) {
   if (what === 'add bin') { if (sel.id !== s.id || sel.type === 'project') select(s); BinsUI.open(s.type === 'cab' ? 0 : s.k, -1); return; }
   if (what === 'add drawer') { select({ type: 'cab', id: s.id }); addDrawer(); return; } if (what === 'add cab') { newCabinet(more); return; } if (what === 'add own') { const id = Project.add({ name: '', state: Project.ownDrawer() }, null, 'Your drawer is there now. Say how big it is inside.'); if (id) select({ type: 'cab', id }, { force: true }); return; }
   if (s.type !== 'project' && s.id !== Project.now.active) select(s, { stayPage: false });
+  if (what === 'print') { Desk.print(s.id, s.type === 'drawer' ? s.k : undefined); if (window.Sidebar) Sidebar.close(); return; }
   if (s.type === 'cab') {
+    if (what === 'share') { Desk.share(s.id); return; }
     if (what === 'copy') { place({ ...Project.item(s.id), name: '' }, `the copy of ${Project.call(s.id)}`); return; } if (what === 'to') { place(null, Project.call(s.id), s.id); return; }
     if (what === 'rm') { const at = Project.now.cols.flat().concat(Project.now.own).indexOf(s.id); if (Project.remove([s.id])) { const l = Project.now.cols.flat().concat(Project.now.own); select({ type: 'cab', id: l[Math.min(at, l.length - 1)] }, { force: true }); } } return;
   }
@@ -212,7 +220,7 @@ function nameIt(s, v) {
 }
 // ---- where a cabinet goes: big buttons on the right, and see-through boxes in the picture. The person always chooses
 let placing = null;
-function newCabinet(by) { const L = [{ t: `Like ${Project.call(isOwn(Project.now.active) ? Project.now.cols.flat()[0] || Project.now.active : Project.now.active)}`, sub: 'The same size and colors', icon: I.copy, f: () => place({ name: '', state: Project.like(Project.now.active) }, 'the new cabinet') }, { t: 'A plain one', sub: 'The usual size', icon: Tree.ICONS.cab, f: () => place({ name: '', state: { ...Project.S.bare(G.design.read({ params: {} })), bed: G.state.bed, chosen: G.state.chosen } }, 'the new cabinet') }]; if (!Project.now.cols.length) { L[0] = { ...L[1], t: 'A cabinet' }; L.length = 1; } menu(L, by, 'What kind of cabinet?'); }
+function newCabinet(by) { const L = [{ t: `Like ${Project.call(isOwn(Project.now.active) ? Project.now.cols.flat()[0] || Project.now.active : Project.now.active)}`, sub: 'The same size and colors', icon: I.copy, f: () => place({ name: '', state: Project.like(Project.now.active) }, 'the new cabinet') }, { t: 'A plain one', sub: 'The usual size', icon: Tree.ICONS.cab, f: () => place({ name: '', state: { ...Project.S.bare(G.design.read({ params: {} })), bed: G.state.bed, chosen: G.state.chosen } }, 'the new cabinet') }]; if (!Project.now.cols.length) { L[0] = { ...L[1], t: 'A cabinet' }; L.length = 1; } L.push({ t: 'One that is there already', sub: 'From My designs or a link', icon: '<path d="M3 19V5h6l2 3h10v11z"/>', f: () => { if (window.Sidebar) Sidebar.close(); Desk.choose(); } }); menu(L, by, 'What kind of cabinet?'); }
 function place(c, text, id) {
   if (c && !Project.now.cols.length) { const n = Project.add(c, null); if (n) select({ type: 'cab', id: n }, { force: true }); return; } const st = c ? c.state : Project.item(id).state, f = Project.S.facts({ state: st }), list = Project.places(id).map(p => ({ ...p, ...p.g, g: p.g, low: p.g.low, ok: Project.fitsAt(st, p.g, id) }));
   select({ type: 'project' }); placing = { c, id, list, text }; const bar = $('it-place') || pane.insertBefore(make('div', 'it-place'), pane.firstChild); bar.id = 'it-place'; bar.hidden = false; pane.classList.add('placing'); bar.replaceChildren(make('h2', '', `Where should ${text} stand?`), make('p', 'note', 'Tap a green box in the picture, or choose here.'), ...list.map(p => { const b = button('wide', p.text, () => put(p.g)); if (!p.ok) b.append(make('small', '', 'Needs a small change to fit')); return b; }), button('linkish', 'Cancel', () => endPlace())); panes.scrollTop = 0; Stage.offer(list, [f.size.w, f.size.d, f.size.h]); const h = bar.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true });
@@ -277,5 +285,5 @@ Object.assign(Tree.on, { select, act, hover: s => Stage.hover(s), drop(what, d) 
   if (what === 'lift' && Project.now.cols.flat().length > 1 && !isOwn(d.id)) place(null, Project.call(d.id), d.id); if (what === 'land') { const h = placing && Stage.hit(d.x, d.y); if (h && h.g) put(h.g); } if (what === 'away') endPlace();
 } });
 { const r = G.on.ready; G.on.ready = () => { r(); turn(wide.matches); wide.addEventListener('change', () => turn(wide.matches)); }; }
-window.Workspace = { select, act, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
+window.Workspace = { select, act, place, reveal, get on() { return on; }, get wide() { return wideNow; }, get sel() { return sel; } };
 }

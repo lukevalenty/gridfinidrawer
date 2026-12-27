@@ -75,7 +75,8 @@ function badge(el, on) {
 }
 // the printers of other makers in use: the chosen one, and those in the print plan
 const other = () => { const s = root.gfd.state, l = [...new Set([...(s.chosen ? [s.bed] : []), ...(root.PrintPlan ? root.PrintPlan.beds : [])])].map(k => root.Printers.get(k)).filter(Boolean).map(p => p.own ? 'printer you described' : `${p.b} ${p.n}`); return l.length > 2 ? `${l[0]} and ${l.length - 1} others` : l.join(' and the '); };
-const now = () => used(root.gfd.value, root.gfd.joined(), other());
+// (printing a whole project: of all its cabinets, desk.js)
+const now = () => { const l = root.gfd.hooks.gets && root.gfd.hooks.gets(); if (!l) return used(root.gfd.value, root.gfd.joined(), other()); const all = l.flatMap(get => used(get, true, other())); return all.filter((x, i) => all.findIndex(y => y.k === x.k) === i); };
 // Drawers tab. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;

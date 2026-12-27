@@ -41,10 +41,20 @@ async function gather() {
   }
   Render.hold(new Set([...made.values()].flatMap(m => m.pic.units))); renderer.shadowMap.needsUpdate = true; G.draw();
 }
+// a drawer one has already: its bottom as a thin tray, so that it is there also while it is empty
+const trays = new T.Group(); trays.rotation.x = -Math.PI / 2; scene.add(trays); let trayKey = '';
+function tray() {
+  const P = Project.now, L = P.items.length < 2 ? [] : P.own, key = JSON.stringify(L.map(id => [id, spot.get(id)])); if (key !== trayKey) {
+    trayKey = key; for (const m of trays.children.slice()) { m.geometry.dispose(); m.material.dispose(); trays.remove(m); }
+    for (const id of L) { const s = spot.get(id); if (!s) continue; const w = s.hi[0] - s.lo[0], d = s.hi[1] - s.lo[1], wall = 5, h = 14, add = (x, y, z, a, b, c) => { const m = new T.Mesh(new T.BoxGeometry(a, b, c), new T.MeshStandardMaterial({ color: 0xb79a72, roughness: 0.8 })); m.position.set(s.lo[0] + x, s.lo[1] + y, z); m.userData.id = 'own_tray 0'; m.userData.member = id; m.castShadow = m.receiveShadow = true; trays.add(m); };
+      add(w / 2, d / 2, -1.5, w + 2 * wall, d + 2 * wall, 3); add(w / 2, -wall / 2, h / 2, w + 2 * wall, wall, h); add(w / 2, d + wall / 2, h / 2, w + 2 * wall, wall, h); add(-wall / 2, d / 2, h / 2, wall, d, h); add(w + wall / 2, d / 2, h / 2, wall, d, h); }
+  }
+  for (const m of trays.children) m.visible = visible(m.userData.member);
+}
 // every one to its place. The active one is the live picture as soon as that is there
 function stand() {
   const P = Project.now; for (const [id, m] of made) { const s = spot.get(id); if (s) m.group.position.set(...s.at); m.group.visible = visible(id) && (id !== P.active || waiting); }
-  const s = spot.get(P.active); if (s) model.position.copy(world(s.at)); model.visible = !V3.guest && !(waiting && made.has(P.active));
+  tray(); const s = spot.get(P.active); if (s) model.position.copy(world(s.at)); model.visible = !V3.guest && !(waiting && made.has(P.active));
 }
 let ground = '';
 function light(force) { const P = Project.now, ids = P.items.map(i => i.id).filter(visible), [lo, hi] = boxOf(ids.length ? ids : [P.active]), l = [lo[0], lo[1] - (sel.type === 'project' ? 0 : 60), 0], key = JSON.stringify([l, hi].map(v => v.map(Math.round))); if (key !== ground || force) { ground = key; busy = true; V3.place([l, hi], true); busy = false; } else renderer.shadowMap.needsUpdate = true; }
@@ -85,6 +95,7 @@ function tag() {
   marked = hinted = 0; const P = Project.now, lone = P.items.length < 2, put = (m, s, layer) => { const y = s && fits(m, s); if (y) m.layers.enable(layer); else m.layers.disable(layer); return y ? 1 : 0; };
   const a = sel.type === 'cab' && lone ? null : sel;        // (a cabinet alone in the picture needs no line)
   for (const m of V3.meshes) { marked += put(m, a && a.id === P.active ? a : null, 1); hinted += put(m, over && over.id === P.active ? over : null, 2); }
+  for (const m of trays.children) { const id = m.userData.member; marked += m.visible ? put(m, a && a.type === 'cab' && a.id === id ? a : null, 1) : 0; hinted += m.visible ? put(m, over && over.type === 'cab' && over.id === id ? over : null, 2) : 0; }
   close(sheets[0], sel); close(sheets[1], over);
   for (const [id, g] of made) for (const m of g.group.children) { const vis = g.group.visible; marked += vis ? put(m, a && a.id === id ? a : null, 1) : put(m, null, 1); hinted += vis ? put(m, over && over.id === id ? over : null, 2) : put(m, null, 2); }
 }
@@ -145,8 +156,8 @@ let size = ''; new ResizeObserver(() => { const s = [canvas.clientWidth, canvas.
 // ---------------------------------------------------------------- what is under a point of the screen
 function hit(x, y) {
   const ray = G.aim(x, y); if (places) { ray.layers.enable(3); const p = ray.intersectObjects(boxes.children, true).find(h => h.object.isMesh); if (p) { let o = p.object; while (o && !o.userData.g) o = o.parent; if (o) return { g: o.userData.g }; } }
-  const h = ray.intersectObjects([...(model.visible ? V3.meshes : []), ...[...made.values()].filter(m => m.group.visible).flatMap(m => m.group.children)], false)[0]; if (!h) return null;
-  const [unit, d, , b] = h.object.userData.id.split(' '), p = h.object.parent, id = p === model ? Project.now.active : p.userData.member; return { id, unit, ...(BODY.test(unit) && !isOwn(id) ? { k: Number(d) } : {}), ...(unit === 'bin' ? { i: Number(b) } : {}) };
+  const h = ray.intersectObjects([...(model.visible ? V3.meshes : []), ...[...made.values()].filter(m => m.group.visible).flatMap(m => m.group.children), ...trays.children.filter(m => m.visible)], false)[0]; if (!h) return null;
+  const [unit, d, , b] = h.object.userData.id.split(' '), p = h.object.parent, id = p === model ? Project.now.active : h.object.userData.member || p.userData.member; return { id, unit, ...(BODY.test(unit) && !isOwn(id) ? { k: Number(d) } : {}), ...(unit === 'bin' ? { i: Number(b) } : {}) };
 }
 
 // ---------------------------------------------------------------- places for a cabinet: see-through boxes as large as it is, with a plus on the front

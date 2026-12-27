@@ -10,7 +10,7 @@ body.ws #burger{margin-left:-6px;padding:0;justify-content:center}
 body.ws header{gap:6px;padding:6px 12px}
 body.ws header .gap:not(.ws){display:none}
 body.ws header button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-weight:550;font-size:14.5px;background:none;border-color:transparent}
-body.ws header button:hover:not(:disabled){background:var(--field)}
+body.ws header button:not(.primary):hover:not(:disabled){background:var(--field)}
 body.ws header button.primary{background:var(--accent);border-color:var(--accent)}
 body.ws header svg{display:block;width:21px;height:21px;flex:none}
 body.ws header #home{padding:0;width:44px;justify-content:center}body.ws header #home span{display:none}
@@ -26,7 +26,7 @@ body.ws.foldleft main{grid-template-columns:minmax(0,1fr) var(--right,372px)}bod
 body.ws aside{position:relative;display:flex}
 body.ws #sidetop,body.ws #sideclose,body.ws #sideback,body.ws #tabs,body.ws .next,body.ws #ar-bar,body.ws #goonbar,body.ws #foot{display:none!important}
 body.ws #panes{padding:0 16px 40px;scrollbar-width:thin;overscroll-behavior:contain}
-body.ws #stage{grid-area:auto;height:auto}
+body.ws #stage{height:auto}
 body.ws aside{min-width:0}
 .splitter{position:absolute;top:0;bottom:0;width:11px;cursor:col-resize;z-index:3;touch-action:none}
 .splitter::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:1px}
@@ -91,7 +91,7 @@ body.ws #opendrawer,body.ws #front{display:none}
 body.ws #pane-Drawers,body.ws #pane-Bins,body.ws #pane-Colors,body.ws #pane-Extras{display:none}
 #pagebar{border-bottom:1px solid var(--rule);padding:4px 8px}
 #pageback{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent-ink);font-weight:600;padding:0 10px 0 4px}
-body.ws .goback{display:none}
+body.ws #panes .goback{display:none}
 #pane-Item{padding-top:12px}
 .it-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
 .it-head>div:nth-child(2){flex:1;min-width:120px}
@@ -178,3 +178,33 @@ body:not(.ws) #pane-Item .it-head{margin-top:2px}
 @media(max-width:700px){header #home{display:none!important}header #burger{margin-left:-4px}}
 @media(max-height:520px) and (min-width:560px){header #home{display:none!important}#side.slides{width:min(56vw,372px)}#side.slides #sidetop button{flex-direction:row;min-height:44px;gap:7px}}
 @media(prefers-reduced-motion:reduce){#side.slides,#sideback{transition:none!important}}
+
+/* the print plan of the whole project (desk.js) stands where the picture is */
+#dk-what{margin:12px 0 4px}#dk-what label{display:block;font-weight:650;margin-bottom:6px}#dk-pick{width:100%}#dk-what .notice{margin-bottom:0}
+.wsplan #stage{visibility:hidden}
+.wsplan #pane-Print>:not(#dk-what):not(#dk-planset):not(#howtoopen):not(.xpnote):not(.goback){display:none!important}
+#dk-planroom,body.ws #planroom{overflow-y:auto;min-height:0;background:var(--panel);overscroll-behavior:contain}
+body.ws #side{grid-area:1/1}body.ws #stage,body.ws #dk-planroom,body.ws #planroom,body.ws.planning #planroom{grid-area:1/2}body.ws aside,body.ws.planning aside{grid-area:1/3}
+body.ws.foldleft #stage,body.ws.foldleft #dk-planroom,body.ws.foldleft #planroom{grid-area:1/1}body.ws.foldleft aside{grid-area:1/2}
+body.ws.wsplan #stage,body.ws.planning #stage{position:relative;width:auto}
+body.ws.wstall.wsplan main,body.ws.wstall.planning main{grid-template-rows:minmax(0,58fr) minmax(0,42fr)}
+body.ws.wstall.wsplan #dk-planroom,body.ws.wstall.planning #planroom,body.ws.wstall.wsplan #stage,body.ws.wstall.planning #stage{grid-area:1/1/2/3}
+body.ws.wstall.wsplan aside,body.ws.wstall.planning aside{grid-area:2/2;display:flex}body.ws.wstall.foldleft.wsplan aside,body.ws.wstall.foldleft.planning aside{grid-area:2/1}
+body.ws.wsplan #panes,body.ws.planning #panes{overflow-y:auto;padding-bottom:40px}
+@media(max-width:600px),(max-width:860px) and (max-height:520px){
+  /* a phone: one list, as with the plan of one cabinet (home.css) */
+  #pane-Print>#dk-what{order:0}.wsplan #foot{display:none}
+  .wsplan main{display:flex!important;flex-direction:column;overflow-y:auto;background:var(--panel)}.wsplan #stage{position:absolute;width:100%;pointer-events:none}.wsplan aside,.wsplan #panes,.wsplan #pane-Print:not([hidden]){display:contents}
+  .wsplan #pane-Print>*{margin-inline:14px;flex:none}.wsplan #pane-Print>#dk-what{order:0}.wsplan #pane-Print>#dk-planset{order:1}.wsplan #dk-planroom{order:2;flex:none;overflow:visible}.wsplan #dk-planroom #planroom{overflow:visible}.wsplan #dk-planroom>#planroom>*{padding-bottom:16px}.wsplan #pane-Print>#howtoopen{order:3;width:auto;margin-bottom:20px}
+  .wsplan #tabs{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto}
+  .wsplan #dsay{position:sticky;bottom:56px;z-index:6}
+  .wsplan header{position:relative;z-index:7}
+}
+
+/* My designs: the projects first (desk.js) */
+.dk-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.dk-row b{display:block;overflow-wrap:anywhere}.dk-row .actions{padding:6px 0 0;gap:6px}.dk-row button{padding:4px 11px}
+.dk-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--sel);color:var(--sel-ink)}.dk-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#dk-projects>.wide{margin-top:12px}#dk-projects>h3:first-child{margin-top:8px}
+#pane-Designs>.arrange{display:none}
+#dk-addlist>h3:first-child{margin-top:0}#dk-add .ar-card{cursor:default}

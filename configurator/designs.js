@@ -69,6 +69,7 @@ function render() {
       img.alt = ''; if (d.pic) img.src = d.pic; else img.style.visibility = 'hidden';
       const act = (label, f) => { const b = make('button', '', label); b.type = 'button'; b.setAttribute('aria-label', `${label}: ${d.name}`); b.addEventListener('click', f); acts.append(b); };
       if (st) act('Open', e => { if (G.hooks.open) { G.hooks.open(d, e.currentTarget); return; } G.open({ ...d.state, name: d.name }); note = ''; window.UI.show('Drawers'); });
+      if (st && G.hooks.join) act('Add to my project', () => G.hooks.join(d));
       if (st) act('Share', () => share({ ...d.state, name: d.name }, d.who));
       if (st) act('Copy', () => { const n = free(d.name + ' copy'), id = newId(); G.save(null, change(id, { ...d, id, name: n, at: Date.now() })); note = `Copied as ${n}.`; render(); });
       act('Rename', () => { renaming = d.id; render(); const i = $('rename'); i.focus(); i.select(); });
@@ -138,16 +139,16 @@ function arrive(d, again, steps, plan) {
   $('in-title').textContent = plan ? 'Here is your plan' : st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.bins ? w.bins : w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
-  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()] + (plan ? ' You can open this plan again from your chat at any time.' : '');
-  $('in-open').hidden = false; $('in-no').textContent = 'Not now';
+  $('in-note').textContent = (other ? `Made for the ${printer(d.bed)}. You have the ${printer(mine.bed)}, so it may change to fit. ` : '') + (G.hooks.several && G.hooks.several() ? 'Your own project is kept under My designs.' : { '': '', new: 'Your own design is kept under My designs.', there: 'Your own design is under My designs already.' }[own()]) + (plan ? ' You can open this plan again from your chat at any time.' : '');
+  $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting);
   if (!$('incoming').open) $('incoming').showModal();
 }
 // a whole arrangement of cabinets
 function arriveSet(s, plan) {
   look(plan, s.name); $('in-build').hidden = true; waiting = { set: s }; const who = [...new Set(s.cabs.map(c => c.who).filter(Boolean))];
   $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'An arrangement of cabinets'; $('in-size').textContent = `${Arrange.words(s)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
-  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own designs and arrangements stay as they are.';
-  $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (!$('incoming').open) $('incoming').showModal();
+  $('in-drawers').textContent = [...new Set(s.cabs.map(c => c.name))].join(', ') + '.'; $('in-note').textContent = 'Your own projects and designs stay as they are.';
+  $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting); if (!$('incoming').open) $('incoming').showModal();
 }
 // what a link in plain settings asked for and did not get (plain.js)
 function tell(l = []) { $('in-told').hidden = !l.length; $('in-changes').replaceChildren(...[...l.slice(0, 12), ...(l.length > 12 ? [`And ${l.length - 12} more.`] : [])].map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); }
@@ -155,7 +156,7 @@ function tell(l = []) { $('in-told').hidden = !l.length; $('in-changes').replace
 function look(plan, name) { $('in-name').hidden = !plan || !name; $('in-name').textContent = name || ''; $('in-open').textContent = plan ? 'Open my plan' : 'Open'; }
 $('incoming').addEventListener('close', () => tell());
 function say(text) {
-  look(); $('in-build').hidden = true; waiting = null; $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
+  look(); $('in-build').hidden = true; waiting = null; if (G.hooks.arrived) G.hooks.arrived({}); $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
   $('in-open').hidden = true; $('in-no').textContent = 'OK';
   if (!$('incoming').open) $('incoming').showModal();
 }

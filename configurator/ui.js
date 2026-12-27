@@ -24,7 +24,8 @@ const past = (how, n, lv) => { try { history[how]({ ...(history.state || {}), pa
 function visit(n) { const s = history.state || {}, lv = s.lv || 0, to = level(n); if (s.pane === n) return; past(to > lv ? 'pushState' : 'replaceState', n, to); }
 addEventListener('popstate', e => { const n = (e.state || {}).pane || (location.hash ? '' : 'Home'); if (!n || !PANES.includes(n)) return; if (n === tab) { if (!document.documentElement.classList.contains('intro-on')) history.back(); return; } show(n, false, true); });
 function show(n, keepPlace, quiet) {
-  if (n === 'Start' || !PANES.includes(n)) n = 'Home'; if (ready && TABS.includes(n) && !steps().includes(n)) n = 'Bins';      // (only bins: no drawers and no extras)
+  if (n === 'Start' || !PANES.includes(n)) n = 'Home'; if (n === 'Arrange' && window.Workspace) n = 'Item';      // (several cabinets are the project now)
+  if (ready && TABS.includes(n) && !steps().includes(n)) n = 'Bins';      // (only bins: no drawers and no extras)
   if (TABS.includes(tab)) from = tab; if (level(n) === 2 && level(tab) < 2) before = tab;
   tab = n; if (!quiet) { visit(n); if (!ready) landing = n; } document.body.dataset.pane = n;
   for (const k of PANES) $('pane-' + k).hidden = k !== n;
@@ -508,7 +509,8 @@ function strain(L) {
   }
 }
 const inch = v => (v / 25.4).toFixed(1);
-function sizes() {
+function sizes() { sized(); if (G.hooks.dims) G.hooks.dims(); }      // (the size of what is selected: workspace.js)
+function sized() {
   if (V('only_bins')) { const c = G.closedSize(), n = V('own_drawer_things').length; $('dims').replaceChildren(`${n} ${n === 1 ? 'bin' : 'bins'}`, make('small', '', n ? `for ${c.slice(0, 2).join(' × ')} mm, up to ${Math.round(c[2])} mm high` : 'Add one under Bins')); return; }
   const c = G.closedSize(), t = `${c.map(Math.round).join(' × ')} mm`, i = `${c.map(inch).join(' × ')} in`;
   $('dims').replaceChildren(t, make('small', '', `${i}. Width, depth, height, closed`));
@@ -706,7 +708,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

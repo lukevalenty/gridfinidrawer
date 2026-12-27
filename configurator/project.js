@@ -162,7 +162,9 @@ function open(p) {
 const openSet = s => { const p = fromSet(s); for (const c of s.cabs) Arrange.remember(c); return open(p); };
 // projects of several cabinets that are kept here, the arrangements from before this workspace too
 const list = () => [...kept.map(k => ({ id: k.p.id, name: k.p.name || 'My project', at: k.at, p: k.p })), ...Arrange.sets.filter(s => s.cols.length && s.id !== P.id && !kept.some(k => k.p.id === s.id)).map(s => ({ id: s.id, name: s.name || 'My cabinets', at: s.at, p: fromSet(s) }))].filter(x => x.p && x.id !== P.id);
-function forget(id) { const before = { p: copy(P), kept: copy(kept) }; kept = kept.filter(k => k.p.id !== id); store(); G.save(null, { id: 'project', before, after: { kept: copy(kept) } }); }
+// a second one like the one on the screen, under My designs
+function copyOut() { const before = { p: copy(P), kept: copy(kept) }, p = { ...copy(P), id: newId(), name: `${title()} copy`.slice(0, 60) }; kept = [{ p, at: Date.now() }, ...kept].slice(0, 30); store(); G.save(null, { id: 'project', before, after: { kept: copy(kept) } }); UI.tell(`The copy is under My designs: ${p.name}.`, true); }
+function forget(id) { const old = Arrange.sets.find(s => s.id === id); if (old && !kept.some(k => k.p.id === id)) { kept = [{ p: fromSet(old), at: old.at }, ...kept]; } if (old) Arrange.forget(id); const before = { p: copy(P), kept: copy(kept) }; kept = kept.filter(k => k.p.id !== id); store(); G.save(null, { id: 'project', before, after: { kept: copy(kept) } }); }
 const link = () => `${Host.address}#s-${S.encode(asSet(true))}`;
 function job() {
   if (!P.cols.length) return null; const s = asSet(true), b = board(), K = b.keys || {}, flat = s.cols.flat(), f = i => S.facts(s.cabs[i]), noBase = st => { const { floor_base, ...params } = st.params; return { ...st, params }; };
@@ -183,5 +185,5 @@ function start() {
   G.on.changed = () => { if (P) { sync(); keep(); } changed(); };
 }
 window.Project = { get now() { return P; }, get many() { return many(); }, get title() { return title(); }, S, item, call, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, moveDrawers, moveBin,
-  told: (t, cells) => told(t, cells, look().set), list, open, openSet, forget, link, job };
+  told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, link, job };
 }
