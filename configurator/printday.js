@@ -45,7 +45,7 @@ function make(o) {
   const s = S(); if (!s || !s.made || !s.check) return null; const id = window.Project.now.id; if (id !== project) { project = id; asked = ''; answer = null; }
   const q = input(o), t = Math.ceil(o.now / 5) * 5 - P.SINCE, key = J1({ ...q, keep: q.keep.map(k => [k.id, k.printer, k.state, k.state === 'started' ? k.start : k.asked]) });
   // asked again when something is different, or when the time for a plate has passed
-  const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; question = { ...q, now: t }; const from = inOrder(answer && answer.r ? answer.r : read()[id], q.keep); ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
+  const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; question = { ...q, now: t }; const from = inOrder(answer && answer.r ? answer.r : read()[id], q.keep); if (from && from.seeded) { from.sign = DayPlan.search({ ...q, now: t }, { from }).X.sign; from.settled = true; } ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
   return answer && answer.r ? tell(answer.r, o, answer.final) : answer && answer.error ? { plates: [], trips: [], ready: [], end: o.now, trouble: ['The plan could not be made.'], missing: [], count: 0, final: true } : null;
 }
 // parts that no printer can print as things are, those with one reason together, and what helps at once. fix: { kind: 'off' | 'nozzle' | 'spool' | 'never' | 'plate', id: printer, code } or null
@@ -62,7 +62,7 @@ function helps(c) {
 function tell(r, o, final) {
   const Q = K.printers(), here = t => t + P.SINCE, taken = new Set(o.taken || []), run = new Map(o.running.map(x => [x.rec, x])); let n = 0;
   const plates = r.plates.filter(x => x.state !== 'started' || run.has(x.id)).map(x => { const q = Q.find(p => p.id === x.printer), k = run.get(x.id); if (!q && !k) return null; const f = k ? k.plate : x;
-    return { ...f, uid: x.id, rec: k ? x.id : undefined, state: x.state, printer: x.printer, bed: k ? k.plate.bed : q.bed, start: here(x.start), end: here(x.end), minutes: x.minutes, codes: [...new Set(f.fils.map(c => c.code))], load: k ? [] : x.before.filter(b => b.kind !== 'remove').map(b => ({ code: b.code, from: b.from || null, place: b.place })), out: x.before.filter(b => b.kind === 'remove').map(b => b.code), trip: x.trip, why: x.why }; }).filter(Boolean);
+    return { ...f, uid: x.id, rec: k ? x.id : undefined, state: x.state, printer: x.printer, bed: k ? k.plate.bed : q.bed, start: here(x.start), end: here(x.end), minutes: x.minutes, codes: [...new Set(f.fils.map(c => c.code))], load: k ? [] : x.before.filter(b => b.kind !== 'remove').map(b => ({ code: b.code, from: b.from || null, place: b.place })), out: x.before.filter(b => b.kind === 'remove').map(b => b.code), takeOut: x.before.filter(b => b.kind === 'remove').map(b => ({ code: b.code, place: b.place })), trip: x.trip, why: x.why }; }).filter(Boolean);
   for (const x of o.running) if (!plates.some(p => p.uid === x.rec)) plates.unshift({ ...x.plate, uid: x.rec, rec: x.rec, state: 'started', printer: x.printer, start: x.start, end: x.start + x.plate.minutes, load: [], out: [] });
   // a plate that has a file keeps its number: it stands in the file
   for (const p of plates) { const k = o.pins[p.uid], no = p.state !== 'started' && k && (k.file || k.held) && k.plate.no; if (no && !taken.has(no)) { p.no = no; p.title = k.plate.title; p.filed = true; } }
@@ -103,5 +103,7 @@ function run() {
 const adopt = plan => { if (plan) { answer = { r: plan, final: true }; asked = ''; } };
 // a new plan from the beginning, not from the one before
 const fresh = () => { answer = null; asked = ''; const o = read(); delete o[project]; window.gfd.store(STORE, J1(o)); };
-window.PrintDay = { make, fresh, spots, whatIf, adopt, heard: null, get question() { return question; }, get asked() { return asked; }, get answer() { return answer; } };
+// a plan that came from another device: the plates in the order in which they were there (printroom.js holds what is on them)
+function seed(l) { project = window.Project.now.id; const o = read(); o[project] = { at: Date.now(), plates: l.map((p, i) => ({ id: p.id, printer: p.printer, start: p.start - P.SINCE, end: p.start - P.SINCE, minutes: 0, state: 'plan', parts: p.parts, items: [], tower: null, turn: i })), seeded: true }; window.gfd.store(STORE, J1(o)); answer = null; asked = ''; }
+window.PrintDay = { seed, make, fresh, spots, whatIf, adopt, heard: null, get question() { return question; }, get asked() { return asked; }, get answer() { return answer; } };
 }
