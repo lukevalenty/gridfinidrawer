@@ -420,6 +420,7 @@ function update(quiet) {
   if (E.kind === 'rounds' && val('high') < 14 && !lies) out.push(['Things lower than 14 mm are hard to take out of a hole. Bowls for small things are better.', '', null, true]);
   if (E.kind === 'knives') knifeWords(q, b, see, out);
   if (inTwo(q)) out.push([`It is printed in two parts: a small one in front for the handles, and one for the blades. ${only() ? 'Both must stand on a Gridfinity plate or on the printed grid for your drawer: that keeps them in line.' : 'Both stand on the Gridfinity plate that is the bottom of this drawer: it keeps them in line.'} Between them the drawer stays empty, which saves plastic.`, '', null, true]);
+  else if (big(q, E.k) && E.kind === 'wrenches' && val('way') === 'flat') { const all = val('sizes').length, n = flatOnes(q, dr); out.push([`${n ? `${all} wrenches do not fit flat into one bin that the ${bedName()} can print; ${n} do` : `The ${bedName()} cannot print a bin this big`}. Take ${n && all - n === 1 ? 'one' : 'some'} out, or let them stand on edge: that takes half the width.`, 'Stand them on edge', () => { E.P.way = 'edge'; E.hand = false; update(); }]); }
   else if (big(q, E.k)) out.push([`The ${bedName()} cannot print a bin this big.${E.kind === 'knives' ? ' A sheath cannot be cut in half: only shorter knives, or a larger printer, help here.' : b.w > 2 || b.d > 2 ? ' Make two smaller ones.' : ''}`]);
   const ground = Bins.ground(b, see.plan); if (ground) out.push([ground, '', null, true]);
   const tip = Bins.KINDS[q[0]] && Bins.KINDS[q[0]].hint, said = tip && tip(Object.fromEntries(q[6]), see.plan); if (said) out.push([said, '', null, true]);
@@ -447,7 +448,7 @@ function standing(ways, lie, dr) {
 }
 // wrenches that lie flat: how many of them the largest bin has room for; 0: all of them
 function flatOnes(q, dr) {
-  const fits = l => T.least([q[0], 0, 0, 1, 1, 0, [...q[6].filter(x => x[0] !== 'sizes'), ['sizes', l]], q[7]], dr, style()), all = val('sizes'); if (fits(all)) return 0;
+  const fits = l => { const b = [q[0], 0, 0, 1, 1, 0, [...q[6].filter(x => x[0] !== 'sizes'), ['sizes', l]], q[7]], m = T.least(b, dr, style()); if (!m) return false; b[3] = m[0]; b[4] = m[1]; return !big(b, E.k); }, all = val('sizes'); if (fits(all)) return 0;
   for (let l = all; l.length > 1;) { const one = l.map((_, i) => l.filter((_, j) => j !== i)), ok = one.find(fits); if (ok) return ok.length; l = one[0]; } return 0;
 }
 // lanes: what helps when it does not fit: a higher drawer, fewer on each other, or two bins
