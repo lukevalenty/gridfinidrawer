@@ -49,6 +49,7 @@ What the numbers mean:
 | tip | things that rise when one end is pressed: hits, rise, how far a finger gets | no hits, 12 or more, `press_goes_down` over `press_needs` |
 | labels | share seen from above, 30 and 50 degrees. A name under its thing counts as seen when the thing alone hides it, no other thing looks like that one, and letters are 4 high with lines of 0.8 | 1.0 |
 | under its head | how deep a fingertip 14 or 10 wide gets under a head | 3 |
+| second color (gate) | the bin is made once more in two colors: every word has a body in the second color, all marks are flush, none hangs in the air, and no narrow line is only cut in or raised (`marks.py`) | ok |
 | covered drawer of n | lowest drawer with another one above it: the bin ends at 7 n + 4.4 at the most, things at 7 n + 4.5 (`over()` in `check.py`, from the room for stacking and the gap of the cabinet) | as few as the thing allows |
 | not reached | share of the floor a cloth on a finger does not reach | under 0.2 |
 | next bigger one also goes in | the place does not show a wrong size | none, or a label that is always seen |

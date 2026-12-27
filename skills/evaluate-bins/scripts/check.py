@@ -6,6 +6,7 @@ import sys, os, re, json, math, time, copy, heapq, numpy as np, manifold3d as M
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from binlab import *
+from marks import marks
 G = 9.81
 LAYER, LINE = .2, .42
 ADULT, CHILD = 20, 12           # width of a fingertip with room for its nail: a large man's index finger, a five-year-old's (references/numbers.md)
@@ -444,12 +445,13 @@ def run(folder):
     # the whole bin: does it tip over its foot when the drawer stops?
     m = R['print']['plastic_g']; bv = [(b.volume() and m, bb[5] * .4)] + [(t['solid'].volume() * t['density'] / 1000, (t['solid'].bounding_box()[2] + t['solid'].bounding_box()[5]) / 2) for t in T]; mass = sum(q[0] for q in bv); hz = sum(q[0] * q[1] for q in bv) / mass
     R['weight_full_g'] = r1(mass, 0); R['tips_at_g'] = r1((42 * d / 2 - 3) / max(1, hz - 2.6), 2)
-    gates(R, c); R['seconds'] = r1(time.time() - t0); json.dump(R, open(os.path.join(folder, 'check.json'), 'w'), indent=1); short(R); return R
+    R['marks'] = marks(folder, c); gates(R, c); R['seconds'] = r1(time.time() - t0); json.dump(R, open(os.path.join(folder, 'check.json'), 'w'), indent=1); short(R); return R
 
 def gates(R, c):
     g = {}; p = R['print']; T = R['things']
     g['prints'] = [] if p['pieces'] == 1 and not p['starts_in_air'] and not p['overhangs'] and p['longest_bridge'] <= 15 else ['%d pieces, in the air %s, overhangs %s, longest bridge %s mm' % (p['pieces'], p['starts_in_air'], p['overhangs'], p['longest_bridge'])]
     g['closed'] = R['closed']
+    if R.get('marks'): g['second color'] = R['marks']['bad']
     g['standard foot'] = [] if R['foot_error'] <= .05 else ['foot is off by %s mm' % R['foot_error']]
     if 'stacks' in R: k = R['stacks']; g['stacks'] = ['a bin on top goes %s down, not 0.35%s' % (k['goes_down_mm'], ': it rests on the words' if abs(k.get('without_words_mm', 9) - .35) <= .05 else '')] * (abs(k['goes_down_mm'] - .35) > .05) + ['a bin on top does not rest on all four sides'] * (not k['on_all_sides'])
     L = [q for q in T if not q['loose']]; g['fits'] = ['%s touches the bin by %s mm3' % (q['name'], q['touches_mm3']) for q in L if q['touches_mm3'] >= .5] + ['%s: only %s mm of room in all, 0.3 is the printer\'s error alone' % (q['name'], min(q['room_x'], q['room_y'])) for q in L if 'room_x' in q and min(q['room_x'], q['room_y']) < .3] + ['%s touches its neighbour' % q['name'] for q in L if q['touches_others_mm3'] >= .5]

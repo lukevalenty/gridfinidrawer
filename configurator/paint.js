@@ -68,6 +68,8 @@ const bodyOf = (paint, g, bed) => onPrinter((paint.body || {})[g.k] || (g.like &
 const shared = (paint, gk, what, of, bed) => { const T = paint.text || {}, U = paint.use || {}; return (what === 'use' && (U[gk] || U.all || (of && of('text')))) || T[gk] || T.all || F.start(TEXT, bed); };
 // the filament of a piece ('body'), of the text on it ('text') or of its symbols ('use'); bed: the printer's key (fit.js)
 function filament(paint, k, what, bed) {
+  // (words on bins: 'text:code' is the color of one bin's own; 'words': on bins that are part of a drawer, as on all bins but readable on that drawer)
+  const w = what.startsWith('text:') ? what.slice(5) : what === 'words' ? ((paint.piece || {}).bins || {}).text || shared(paint, 'bins', 'text', null, bed) : ''; if (w) return textOn(filament(paint, k, 'body', bed), onPrinter(F.known(w) ? w : TEXT, bed), bed);
   const p = piece(k), g = group(p.g), q = paint.piece || {}, of = w => (q[k] || {})[w] || (p.of && (q[p.of] || {})[w]), own = of(what);
   if (what === 'body') return own ? onPrinter(own, bed) : bodyOf(paint, g, bed);
   return textOn(filament(paint, k, 'body', bed), onPrinter(own || shared(paint, g.k, what, of, bed), bed), bed);
@@ -83,7 +85,8 @@ function swapped(paint, bed) {
 }
 // which piece a color in the 3D view stands for: {k, what}
 const HEX = new Map(PIECES.flatMap(p => [[p.body, { k: p.k, what: 'body' }], ...(p.text ? [[p.text, { k: p.k, what: 'text' }]] : []), ...(p.use ? [[p.use, { k: p.k, what: 'use' }]] : [])]));
-const ofHex = hex => HEX.get(hex) || null;
+for (const [h, k] of [['f2f490', 'drawer_floor'], ['f2f491', 'drawer_body'], ...Array.from({ length: FRONTS }, (_, n) => [frontTag(n, 3), front(n)])]) HEX.set(h, { k, what: 'words' });
+const ofHex = hex => HEX.get(hex) || (String(hex).startsWith('ink:') ? { k: 'bins', what: 'text:' + hex.slice(4) } : null);
 // which piece a printed part (or its second-color body) belongs to
 function ofPart(part, own) {            // own: the drawer front it is, when fronts differ
   if (part === 'lock_top_marks') return { k: 'cabinet_top', what: 'use' };
@@ -92,7 +95,8 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (part === 'labels_plate') return { k: 'labels', what: 'body' };
   if (part === 'base_foot' || part === 'base_shim') return { k: 'floor_base', what: 'body' };
   if (part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
-  if (/^bin(_|$)/.test(part)) return { k: /labels/.test(part) ? 'labels' : 'bins', what: /_(words|text)$/.test(part) ? 'text' : 'body' };
+  if (/^bin(_|$)/.test(part)) return { k: /labels/.test(part) ? 'labels' : 'bins', what: /_(words|text)$/.test(part) ? part === 'bin_words' && /^ink:/.test(own || '') ? 'text:' + own.slice(4) : 'text' : 'body' };
+  if (/_things$/.test(part)) return { k: own || part.slice(0, -7), what: 'words' };
   if (/^sbs_/.test(part)) return { k: 'joining', what: 'body' };
   const w = /_(jmarks|names|lever)$/.exec(part), k = w ? part.slice(0, w.index) : part;
   if (!piece(k)) throw new Error(`No color is set for part ${part}`);

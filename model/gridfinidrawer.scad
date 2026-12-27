@@ -658,7 +658,10 @@ function pc(n) = pc_front(n) ? str($drawer_index < 10 ? "#4a5fd" : "#4a61", $dra
 function pt(n) = pc_front(n) ? str($drawer_index < 10 ? "#f2f1e" : "#f2f0", $drawer_index) : pc_all[search([n], pc_all)[0]][2];
 pu_all = [["slider_left", "#1b1b1e"], ["slider_right", "#1b1b1f"], ["drawer_floor", "#f2f2ed"], ["cabinet_top", "#f2f2ec"], ["lock_bar", "#f2f2eb"]];
 function pu(n) = pu_all[search([n], pu_all)[0]][1];
-module ink_view(n) if (vl) { vl_up(1) names_view(n); vl_up(2) lever_view(n); } else { names_view(n); lever_view(n); }
+// words and marks in bins that are part of the drawer: their color goes with that of the words on all bins, their background is the drawer (paint.js: words)
+function pw() = pc_front("drawer_floor") ? str($drawer_index < 10 ? "#f2f40" : "#f2f4", $drawer_index) : op() ? "#f2f491" : "#f2f490";
+module things_view(n) if (n == "drawer_floor" && bn_fixed_ink()) color(pw()) bn_all_fixed("words");
+module ink_view(n) if (vl) { vl_up(1) names_view(n); vl_up(2) lever_view(n); vl_up(3) things_view(n); } else { names_view(n); lever_view(n); things_view(n); }
 module lever_view(n) if (lv_ink && n == "drawer_floor" && op()) color(pu(n)) intersection() { op_lr() op_rocker(); op_lever_mark(); }
     else if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
 module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op())) color(pt(n)) if (vl) vl_ink(n); else
@@ -962,6 +965,7 @@ else if (part == "release_key") xf_key();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
+    for (n = ["drawer_floor", "drawer_body"]) if (part == str(n, "_things") && bn_fixed_ink()) posed(n) bn_all_fixed("words");
     handles_part(part);
     labels_part(part);
     stacking_part(part);
