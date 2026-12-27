@@ -101,7 +101,7 @@ function fill(l, W, D, u, most = [3, 3]) {
 const squares = l => l.reduce((a, q) => a + q[3] * q[4], 0);
 
 // ---- what a bin is like. A bin on its own (bins.js) from one in a drawer. o: { fixed, style }
-const own = (q, o = {}) => ({ kind: q[0], P: Object.fromEntries(q[6]), w: q[5] % 2 ? q[4] : q[3], d: q[5] % 2 ? q[3] : q[4], u: q[7], lip: !o.fixed && find(q[6], 'lip') > 0, words: o.style || 'raised', front: find(q[6], 'front') || '' });
+const own = (q, o = {}) => ({ kind: q[0], P: Object.fromEntries(q[6]), w: q[5] % 2 ? q[4] : q[3], d: q[5] % 2 ? q[3] : q[4], u: q[7], lip: !o.fixed && !L.no_lip.includes(q[0]) && find(q[6], 'lip') > 0, words: o.style || 'raised', front: find(q[6], 'front') || '' });
 // the set these answers are, or null; and its name
 const setOf = q => { const K = Bins.KINDS[q[0]]; for (const [n, s] of Object.entries(K.sets)) { const b = answers(q[0], Bins.pairs(s)); if (same(b.filter(x => !COMMON.includes(x[0])), q[6].filter(x => !COMMON.includes(x[0])))) return n; } return ''; };
 const said = q => { const l = (find(q[6], 'labels') || []).map(t => t.replace(/^[a-z]+\|/, '').trim()).filter(Boolean); return l.length === 1 ? l[0] : ''; };

@@ -60,10 +60,10 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 ### lanes: cutlery, cooking tools
 *Ideal*: a table is laid for four in four grips; the last fork is as easy as the first; crumbs come out with a cloth.
 - **Count the pile honestly.** Forks and spoons go into each other: about 5 for each further one. Table knives do not: every one adds its whole handle, steel 5 to 9, plastic 12 to 13. Ask for it. Not more than 6 knives or 8 forks on each other.
-- Lanes follow their thing. The walls go down to 3 above the floor where the **handles** are: one open valley across the bin, for the hand and for wiping. Between two piles in a lane 14 beside the handles.
-- Forks and spoons are arches, 10 to 11 free in the middle of the handle: a finger is under them anyway. A flat knife is not: a smooth bar 6 high at a third of the length lifts its handle. Then the last one is taken from both sides **without pressing** (24 of finger room, computed*). A straight one lies at a slant over the bar: its handle's end is 9 higher, count that. Handles of 11 and more need no bar.
+- Lanes follow their thing. The walls go down to 3 above the floor where the **handles** are: one open valley across the bin, for the hand and for wiping. 18 beside every handle, small spoons too; at an outer wall a little less, it is low there.
+- Forks and spoons are arches, 10 to 11 free in the middle of the handle: a finger is under them anyway. A flat knife is not: a smooth bar 6 high at a third of the length lifts its handle. Then the last one is taken from both sides **without pressing** (24 of finger room, computed*). What does not bridge the bar lies at a slant: its handle's end is up to 9 higher (1.5 times what is missing under it), count that, and only where there is a bar. Handles of 11 and more need no bar.
 - The drawer above is the lid. Walls up to 5 or 6 below it, or as high as the pile where one more adds much (turners, tongs): nothing crosses a wall in a closed drawer.
-- Low or small, not both: six people take 4 x 6 squares in a drawer of 7 units, 6 x 6 in one of 5*. Twelve people: two bins for six.
+- Low or small, not both: six people take 5 x 6 squares in a drawer of 7 units, 7 x 6 in one of 5*. Twelve people: two bins for six.
 - All handles to the front, in one line: only handles are touched (food rules for restaurants). So never head to tail, though it saves 20 of width.
 - A lane ends 3 behind its thing; what is left over becomes a small compartment. More play lets things slide 25 at a drawer stop*.
 - A flat floor: it is wiped for years, and crumbs find every pocket. Hollow feet are only a choice (14 percent less plastic*). Their pockets stay away from the round corners of the lanes, or strips hang in the air*.
@@ -77,7 +77,8 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Ideal*: one grip at the rings, and no hand ever meets the points.
 - Single things, not piles. An open bay for the rings, thumb and finger beside them; the blades in a narrow lane 4 higher than the bay; the last 30 under a roof with a ridge (2 up for 3 across: prints without supports).
 - The front wall keeps the rings, so the points cannot come out by themselves: lift the rings, then pull. Straight up they stop at the roof. Check that a way out exists (angle, pull and height together), `check.py` only goes straight.
-- Low: with 25.4 it ends right under the next drawer.
+- Before the roof the lane (28 to 46 wide) narrows like a funnel, 8 to 16 deep: nobody aims scissors.
+- Low: with 25.4 it ends right under the next drawer. A flat small pair deep beside a big one needs 12 more on each side; nail scissors get their own bin.
 - One pair must not need a big bin: 2 x 5 for a small, 3 x 6 for a big one*. Beside the blades: room for small things.
 - It is not a child lock. Say so.
 

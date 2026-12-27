@@ -20,7 +20,7 @@ const MAKE = {
 const out = [];
 for (let i = 0; out.length < n && i < 40 * n; i++) {
   const kind = process.env.ONLY || B.kinds[out.length % B.kinds.length], P = [...MAKE[kind](), ['labels', Array.from({ length: 6 }, () => pick(words))], ...(rnd() < 0.15 ? [['strip', 0]] : []), ...(rnd() < 0.1 ? [['play', 0.3]] : []), ...(rnd() < 0.3 ? [['light', num(0, 1)]] : [])].map(([k, v]) => [k, typeof v === 'number' ? fix(v) : v]);
-  const style = pick(['raised', 'raised', 'engraved', 'color', 'none', 'click']), lip = rnd() < 0.2;
+  const style = pick(['raised', 'raised', 'engraved', 'color', 'none', 'click']), lip = B.lips(kind, rnd() < 0.2);
   let [w, d] = B.least(kind, B.answers(kind, P, style, lip), 200); if (!w) continue;                    // too big for 8 x 8 squares
   if (rnd() < 0.3) { w = Math.min(8, w + num(0, 1)); d = Math.min(8, d + num(0, 1)); }
   const u = kind === 'plain' || kind === 'parts' ? num(2, 10) : 0, edge = Array.from({ length: 4 }, () => rnd() < 0.5 ? 1.5 : 0);

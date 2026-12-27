@@ -73,9 +73,11 @@ module bn_dip(way, a, b, m, half, low, T) { n = 24; P = concat([[-half, T + 9]],
 module bn_trough(c, z, rc, rb, rk, T) { f = max(rb, min(rk, T - z)); n = 2 * bn_steps(f) - 2; function s(r, h) = h >= r ? 0 : r - sqrt(max(0, r * r - (r - h) * (r - h)));
     hull() { for (h = [for (i = [0 : n]) f * (1 - cos(90 * i / n))]) let (a = s(rb, h)) bn_flat([c[0] + a, c[1] + a, c[2] - a, c[3] - s(f, h)], max(rc - a, 0.6), z + h); bn_flat(c, rc, T); }
     bn_mouth(T) polygon(bn_rect(c, rc)); }
-// a lane with a roof, along y, w wide, sides h high, its roof rises 2 for 3 to the middle: prints without supports. Its mouth in front is wider
-module bn_tunnel(x, y0, y1, w, z, h) { module sec(o) translate([x, z]) polygon([[-w / 2 - o, 0], [w / 2 + o, 0], [w / 2 + o, h], [0.3, h + (w / 2 + o - 0.3) * 2 / 3], [-0.3, h + (w / 2 + o - 0.3) * 2 / 3], [-w / 2 - o, h]]);
-    translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) sec(0); for (i = [1 : 6]) translate([0, y0 + 3 + (7 - i) * 0.4, 0]) rotate([90, 0, 0]) linear_extrude(3 + (7 - i) * 0.4) sec(i * 0.35); }
+// a lane with a roof, along y, w wide, sides h high, its roof rises 2 for 3 to the middle: prints without supports. Before it a funnel without a roof, m wide and l deep: points find in
+module bn_tunnel(x, y0, y1, w, z, h, m, l, T) { top = h + (w / 2 - 0.3) * 2 / 3; module at(y, g) let (b = w / 2 + g, s = top - (b - 0.3) * 2 / 3) translate([x, y, z]) rotate([90, 0, 0]) linear_extrude(0.02) polygon([[-b, 0], [b, 0], [b, s], [0.3, top], [-0.3, top], [-b, s]]);
+    module funnel() translate([x, 0]) polygon([[-m / 2, y0 - l], [m / 2, y0 - l], [m / 2, y0 - l + 3], [w / 2 + 2, y0 + 0.5], [-w / 2 - 2, y0 + 0.5], [-m / 2, y0 - l + 3]]);
+    translate([0, 0, z]) linear_extrude(T + 1 - z) funnel(); bn_mouth(T) funnel();
+    hull() { at(y0 + 4, 0); at(y1, 0); } hull() { at(y0, 2); at(y0 + 4, 0); } }
 // a pocket: straight, then a mouth that guides, l wide at 45 degrees. ears: round holes where a thing has square corners
 bn_guide = 1.4;
 module bn_pocket(p, z, ears, T) { l = min(bn_guide, (T - z) / 3); n = round(l / 0.2);
@@ -89,7 +91,7 @@ module bn_cut(q, T) { k = q[0];
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
     else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T);
-    else if (k == "tunnel") bn_tunnel(q[1], q[2], q[3], q[4], q[5], q[6]); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); else if (k == "pocket") bn_pocket(q[1], q[2], q[3], T); else if (k == "bay") bn_bay(q[1], q[2], q[3], q[4], q[5], T); }
+    else if (k == "tunnel") bn_tunnel(q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], T); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T); else if (k == "pocket") bn_pocket(q[1], q[2], q[3], T); else if (k == "bay") bn_bay(q[1], q[2], q[3], q[4], q[5], T); }
 
 // ---- what stands in a bin
 // a comb seen from the front, i in from its outline: teeth with round tips, a wide mouth for each place
@@ -164,8 +166,8 @@ module bn_spot_add() for (s = [-1, 1]) translate([s * lbl_ridge_x(), 0, -eps]) l
 // u: height in units of 7 mm, 0: as low as the things allow. lip: another bin can stand on it
 function bn_bin_plan(kind, P, w, d, u) = let (h = u > 0 ? u * 7 - bn_floor : bn_kind_h(kind)) bn_plan(kind, P, bn_room(w, d), h);
 // style "click": the ledge has a holder for the drawers' labels. what: "all", "body" (without raised or colored words), "words", "labels" (the plates, flat for printing)
-module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all", front = "") {
-    P = bn_answers(kind, P0, style, lip); L0 = bn_bin_plan(kind, P, w, d, u); T = L0[0]; O = bn_out(w, d); H = T + bn_floor; full = lip ? 7 * ceil((H - 0.01) / 7) : H; S = bn_clicks(kind, style, lip) && T >= 9 ? [for (q = bn_spots(kind, L0, w, d)) if (q[2] > 0) q] : [];
+module bn_bin(kind, P0, w, d, u = 0, lip0 = false, style = "raised", what = "all", front = "") {
+    lip = bn_lips(kind, lip0); P = bn_answers(kind, P0, style, lip); L0 = bn_bin_plan(kind, P, w, d, u); T = L0[0]; O = bn_out(w, d); H = T + bn_floor; full = lip ? 7 * ceil((H - 0.01) / 7) : H; S = bn_clicks(kind, style, lip) && T >= 9 ? [for (q = bn_spots(kind, L0, w, d)) if (q[2] > 0) q] : [];
     L = len(S) == 0 ? L0 : [L0[0], L0[1], [for (a = L0[2]) a[0] == "ledge" ? concat([for (i = [0 : 6]) a[i]], [3.2]) : a], [for (t = L0[3]) if (kind == "plain" && !(t[1] > d * bn_gu - 20 && bn_label_w(t[3] + 3) > 0)) t]];
     look = style == "click" ? "raised" : style;
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
