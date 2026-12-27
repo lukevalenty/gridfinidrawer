@@ -362,3 +362,15 @@ aside .bool:not(#pane-Print .bool):not(#pane-All .bool) input[type=checkbox]:che
 @media(max-width:385px){#bkinds.bt-kinds button{display:flex;flex-direction:column;text-align:center;gap:4px;font-size:13.5px}#bkinds.bt-kinds svg{width:46px;max-width:46px}#bkinds.bt-kinds .xp{align-self:center;margin-top:auto}.dsetin .quick:nth-last-child(3){display:none}}
 @media(max-width:345px){.dsetin .seg .xp{font-size:10px;padding-inline:3px;letter-spacing:-.02em}}
 @media(max-width:385px){.num.dset{grid-template-columns:80px minmax(0,1fr);gap:8px}.num.dset>span b{font-size:14px}.dsetin .seg{grid-auto-columns:minmax(min-content,1fr)}.dsetin .seg button{font-size:13px;padding-inline:4px}}
+
+/* the orange dot: here something is not as in the other drawers (or bins). It always comes with words, or with a title and a name for screen readers */
+.odd{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:#e8830c;box-shadow:0 0 0 1px var(--panel)}
+.odd[hidden]{display:none}
+.only{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:0;margin:0;padding:1px 0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.only::after{content:"";position:absolute;inset:-22px -10px -8px}      /* (large enough for a finger: over the name of the setting too) */
+@media(hover:hover){.only:hover{text-decoration-color:currentColor;background:none}}
+.drow{position:relative}.drow>.odd{position:absolute;right:-3px;top:-3px;width:13px;height:13px;box-shadow:0 0 0 2px var(--panel);z-index:2}
+#binodd{margin:0 0 8px;font-size:14.5px;display:grid;gap:12px}#binodd[hidden]{display:none}#binodd .only::after{inset:-11px -10px}
+#binhead{display:flex;justify-content:space-between;align-items:center;gap:12px}#binseveral{min-height:44px;padding:0;margin:0;flex:none}#binhead #binsel{min-width:0}#binseveral[hidden]{display:none}
+/* several of them on a phone: one line of words, one of buttons, so that the drawer stays in sight */
+#binbar:has(#bintools.two){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:10px;align-items:center}#binbar:has(#bintools.two)>:is(#binhead,#binhow){grid-column:1/-1}#bintools.two{grid-template-columns:1fr 1fr}#binhigh{margin:0 0 10px}#binhigh[hidden]{display:none}#binhigh .num{display:grid;gap:1px;margin:0;padding:0;border:0;min-height:0}#binhigh .num b{font-size:13px;line-height:1.2}#binhigh .num small,#binhigh .wide{display:none}#binhigh .stepper{min-width:0;grid-template-columns:40px minmax(40px,1fr) 40px}

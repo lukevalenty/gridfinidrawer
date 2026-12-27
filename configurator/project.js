@@ -161,6 +161,12 @@ function move(id, g) {
   return change(q => { q.cols[c][r] = ''; putIn(q, id, g); q.cols = q.cols.map(x => x.filter(Boolean)).filter(x => x.length); }, () => `${call(id)} stands ${where(id)} now.`);
 }
 const where = id => { const [c, r] = spot(id), s = P.cols, n = s[c].length; return [s.length > 1 ? c === 0 ? 'on the left' : c === s.length - 1 ? 'on the right' : `in the ${nth(c + 1)} stack` : '', n > 1 ? r === 0 ? 'at the bottom' : r === n - 1 ? 'on top' : `${nth(r + 1)} from below` : ''].filter(Boolean).join(', ') || 'alone'; };
+// settings of one cabinet for the others that have something else: how many could take them ({ n, go }). None that would no longer go together or be too big
+function others(names, id = P.active) {
+  sync(); const get = facts(id).get, want = Object.fromEntries(names.map(n => [n, get(n)])), { set, board } = look(), bad = b => b.issues.filter(i => i.level === 'bad').length, cells = P.cols.flatMap((c, x) => c.map((o, y) => [o, x, y])).filter(([o]) => o !== id && names.some(n => J(facts(o).get(n)) !== J(want[n])));
+  if (!cells.length) return null; const n = S.altered(set, [[cells.map(c => c.slice(1)), c => S.withParams(c, want)]]); if (bad(S.board(n)) > bad(board) || cells.some(([, x, y]) => { const c = n.cabs[n.cols[x][y]], f = S.facts(c); return !Rules.prints(f.get, f.st.bed); })) return null;
+  return { n: cells.length, go: text => adopt(n, null, text) };
+}
 function rename(id, name) {
   name = plain(name); if (!id) { if (name !== P.name) change(q => { q.name = name; }); return; } if (id === P.active) { if (name !== G.state.name) { G.state.name = name; G.save(null); } return; } if (item(id).name !== name) change(q => { item(id, q).name = name; });
 }
@@ -184,11 +190,11 @@ function moveDrawers(a, ks, b, at, leave) {
 }
 // bin i of drawer k in member a goes to drawer k2 of member b (own drawers have only drawer 0). Returns its number there, or -1
 // several bins of one drawer to another: all of them, or none. -> their new numbers, or null
-function moveBins(a, k, is, b, k2) {
+function moveBins(a, k, is, b, k2, leave) {
   sync(); const own = id => isOwn(item(id).state), get = id => facts(id).get, list = (id, n) => own(id) ? get(id)('own_drawer_things') : Drawers.list(get(id))[n].things, R = Things.drawer(get(b), k2, own(b) ? null : Drawers.list(get(b))[k2]);
   const from = list(a, k), there = list(b, k2).slice(), n = there.length; for (const i of is) { const s = Things.spot(from[i], there, R.W, R.D); if (!s) { UI.tell('There is no room there for all of them.'); return null; } there.push(s); }
   const set = (st, n, l) => { if (isOwn(st)) return S.withParams({ state: st }, { own_drawer_things: l }).state; const c = { state: st }, L = Drawers.list(S.facts(c).get), d = L[n]; L[n] = { ...d, things: l, ...(l.length && !['gridfinity', 'things'].includes(d.bottom) ? { bottom: 'gridfinity', lane: '', layout: [] } : !l.length && d.bottom === 'things' ? { bottom: 'gridfinity' } : {}) }; return withL(c, L); };
-  change(p => { item(a, p).state = set(item(a, p).state, k, from.filter((_, j) => !is.includes(j))); item(b, p).state = set(item(b, p).state, k2, there); p.active = b; }, `${is.length} bins are in ${own(b) ? call(b) : Drawers.list(get(b))[k2].text || 'the other drawer'} now.`);
+  change(p => { if (!leave) item(a, p).state = set(item(a, p).state, k, from.filter((_, j) => !is.includes(j))); item(b, p).state = set(item(b, p).state, k2, there); p.active = b; }, `${is.length > 1 ? `${is.length} bins are` : `${BinsUI.name(from[is[0]])} is`} in ${own(b) ? call(b) : Drawers.list(get(b))[k2].text || 'the other drawer'} now.`);
   return is.map((_, j) => n + j);
 }
 function moveBin(a, k, i, b, k2, leave) {
@@ -235,6 +241,6 @@ function start() {
   G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellShrunk(); };
 }
 G.hooks.printer = () => mine();
-window.Project = { get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, moveDrawers, moveBin, moveBins,
+window.Project = { get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, others, moveDrawers, moveBin, moveBins,
   told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, link, whole, job };
 }

@@ -243,3 +243,4 @@ body.ws #pill:not([hidden])~#hud #dims{visibility:hidden}
 @container (max-width:330px){.trow.sel:not(:hover):not(:focus-visible) .tmore{display:none}@media(pointer:fine){.trow.sel .tgrip{width:16px;margin:0 -4px 0 -8px}}}
 /* narrower windows: small words under the signs of the bar */
 @media(max-width:1279px) and (min-width:701px){body.ws header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share){flex-direction:column;gap:1px;padding:2px 5px!important;font-size:11.5px;line-height:1.1;justify-content:center}body.ws header button:is(#undo,#redo,#topphoto,#designs,#tophow,#share) span{display:block!important}body.ws header button:is(#topphoto,#designs,#tophow,#share) svg{width:20px;height:20px}body.ws #seek{min-width:92px;flex:1 1 150px}}
+.trow .odd{margin:0 3px 0 1px}.sec summary small .odd{margin-right:6px}

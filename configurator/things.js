@@ -140,7 +140,7 @@ function look(q, dr, style) {
 const known = new Map();
 // rolls and round things stand or lie by the height there is, knives lean over: so they need more squares in a low drawer
 const tall = (q, dr) => !['rolls', 'rounds', 'knives', 'upright'].includes(q[0]) ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high(q[0], [], q[7]) : 200;
-const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr), ['rolls', 'sizes'].includes(q[0]) && dr ? [dr.W, dr.D] : 0]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
+const least = (q, dr, style = 'raised') => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr), ['rolls', 'sizes'].includes(q[0]) && dr ? [dr.W, dr.D] : 0]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 2000) known.clear(); known.set(key, v); return v; };
 const goesOn = (m, dr) => !dr || !dr.W || m[0] <= dr.W && m[1] <= dr.D;
 const pegs = q => q[0] === 'sizes' && find(q[6], 'post') > 0;      // sockets on pegs or posts
 // (sockets on pegs: one row if the drawer is wide enough. Rolls: other squares, if the fewest are too long for this drawer)
