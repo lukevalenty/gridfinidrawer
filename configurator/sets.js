@@ -10,12 +10,13 @@ const Together = () => node ? require('./together.js') : root.Together;        /
 const MOST = { cols: 12, high: 12, cabs: 60, designs: 36 };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), copy = o => JSON.parse(JSON.stringify(o)), plain = t => Design.plainText(String(t || ''));
 const goodCab = c => c && typeof c === 'object' && c.state && typeof c.state === 'object';
-const tidyCab = c => ({ id: /^[\w-]{1,60}$/.test(c.id) ? c.id : newId(), name: plain(c.name) || 'Cabinet', who: plain(c.who).slice(0, 40), state: c.state, from: /^[\w-]{1,60}$/.test(c.from) ? c.from : '', at: Number(c.at) || 0 });      // at: when it was taken from there or changed here
+const goodId = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);        // (a regular expression alone takes undefined for a word)
+const tidyCab = c => ({ id: goodId(c.id) ? c.id : newId(), name: plain(c.name) || 'Cabinet', who: plain(c.who).slice(0, 40), state: c.state, from: goodId(c.from) ? c.from : '', at: Number(c.at) || 0 });      // at: when it was taken from there or changed here
 function tidy(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.cabs) || !Array.isArray(s.cols) || !s.cabs.every(goodCab)) return null;
   const cabs = s.cabs.slice(0, MOST.designs).map(tidyCab); let n = 0;
   const cols = s.cols.filter(Array.isArray).slice(0, MOST.cols).map(c => c.filter(i => Number.isInteger(i) && i >= 0 && i < cabs.length && ++n <= MOST.cabs).slice(0, MOST.high)).filter(c => c.length);
-  return prune({ v: 1, id: /^[\w-]{1,60}$/.test(s.id) ? s.id : newId(), name: plain(s.name), at: Number(s.at) || 0, ...(s.plugs === true ? { plugs: true } : {}), cabs, cols });
+  return prune({ v: 1, id: goodId(s.id) ? s.id : newId(), name: plain(s.name), at: Number(s.at) || 0, ...(s.plugs === true ? { plugs: true } : {}), cabs, cols });
 }
 // designs that stand nowhere go; the numbers follow
 function prune(s) { const used = [...new Set(s.cols.flat())].sort((a, b) => a - b); return { ...s, cabs: used.map(i => s.cabs[i]), cols: s.cols.filter(c => c.length).map(c => c.map(i => used.indexOf(i))) }; }

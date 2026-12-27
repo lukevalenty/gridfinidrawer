@@ -10,7 +10,7 @@
 // the part that receives it subtracts the matching socket from the same placement.
 
 /* [Part] */
-part = "assembly"; // [assembly, drawer_floor, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, release_key, lock_portal, lock_bar, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
+part = "assembly"; // [assembly, drawer_floor, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, release_key, lock_portal, lock_bar, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
 // Export single parts in their print orientation, on the bed (off = in assembly position)
 print_layout = true;
 // Which drawer (0 = bottom) single drawer parts are exported for, when drawers differ in height
@@ -96,7 +96,7 @@ handle_style_each = [];
 // With the bottom "gridfinity" they are loose bins, with "things" part of the drawer
 drawer_things = [];
 // The words on them. Click: a holder for the drawers' click-in labels, on the kinds that have room for it
-bin_label_style = "raised"; // [raised:Raised, engraved:Engraved, color:Flush in a second color, click:Click-in labels, none:None]
+bin_label_style = "engraved"; // [raised:Raised, engraved:Engraved, color:Flush in a second color, click:Click-in labels, none:None]
 // No cabinet, only the bins below, for a drawer that you already have
 only_bins = false;
 // Its size in squares of 42 mm
@@ -381,6 +381,7 @@ include <lib/line_words.scad>
 include <lib/lever_mark.scad>
 include <lib/for_this_model.scad>
 include <lib/simple_side.scad>
+include <lib/floor_base.scad>
 
 // ---------------------------------------------------------------- placement
 // Map a local frame onto the model: local X -> u, local Y -> v, local Z -> w, origin -> o.
@@ -648,7 +649,7 @@ module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()
 
 // The assembled view shows the second color too (names, front levers). Every piece has a color of its own, a hair apart from its neighbors:
 // by it the configurator knows the piece and can paint it (configurator/paint.js holds the same table). pc: the piece, pt: its text, pu: its symbols for use
-pc_all = [["cabinet_side_left", "#3a3d41", "#f2f2e1"], ["cabinet_side_right", "#3a3d42", "#f2f2e2"], ["cabinet_top", "#3a3d43", "#f2f2e3"], ["cabinet_bottom", "#3a3d44", "#f2f2e4"], ["cabinet_back", "#3a3d45", "#f2f2e5"],
+pc_all = [["cabinet_side_left", "#3a3d41", "#f2f2e1"], ["cabinet_side_right", "#3a3d42", "#f2f2e2"], ["cabinet_top", "#3a3d43", "#f2f2e3"], ["cabinet_bottom", "#3a3d44", "#f2f2e4"], ["cabinet_back", "#3a3d45", "#f2f2e5"], ["floor_base", "#3a3d46", "#f2f2ef"],
     ["drawer_face", "#4a5fc1", "#f2f2e6"], ["drawer_side_left", "#4a5fc2", "#f2f2e7"], ["drawer_side_right", "#4a5fc3", "#f2f2e8"], ["drawer_back", "#4a5fc4", "#f2f2e9"], ["drawer_floor", "#4a5fc5", "#f2f2ea"], ["drawer_body", "#4a5fc7", "#f2f2ed"],
     ["slider_left", "#d9d4c7", "#1b1b1b"], ["slider_right", "#d9d4c8", "#1b1b1c"], ["labels", "#f2f2ee", "#1b1b1d"], ["bins", "#d9d4c9", "#1b1b20"], ["handles", "#4a5fc6", "#f2f2ee"], ["lock_bar", "#c0392b", "#f2f2eb"]];
 // each drawer's front has a color of its own: #4a5fd0 for the bottom drawer, d1 for the next ... from the 11th on #4a6110, 11 ...; its text #f2f1e0, e1 ... #f2f010, 11 ... (paint.js: tag)
@@ -852,10 +853,14 @@ module assembly(open = 0) {
     vp(0) feet_assembly();
     vp(3) drawer_lock_assembly();
     vp(1) side_by_side_assembly();
+    if (floor_base != "none") vp(2) { color(pc("floor_base")) floor_base(); color(fb_rubber() ? "#2c2c2c" : pc("floor_base")) fb_feet(); }
 }
 
 // The view's units (view_unit, above).
 module view_unit(n) {
+    if (n == "floor_base") { if (floor_base != "none") color(pc("floor_base")) floor_base(); }
+    else if (n == "base_feet") { if (floor_base != "none") color(fb_rubber() ? "#2c2c2c" : pc("floor_base")) fb_feet(); }
+    else
     if (n == "labels") label_insert_in_place_at0();
     else if (n == "handles") { if (hs() == "flip_pull" && fp_ok() && !ol_()) color(pc("handles")) face_frame() fp_in_place(0); }
     else if (n == "carry_handle") { if (carry_handle) color("#e8a33a") if (vl) vl_carry_handle(); else carry_handle(); }
@@ -894,6 +899,7 @@ function print_pose(name) =
     name == "cabinet_top"        ? m_tr([-panel_x0, -panel_y0, -cab_z1]) :                // top face up
     name == "cabinet_bottom"     ? m_rot_x(180) * m_tr([-panel_x0, -panel_y1, -cab_z0]) : // inner face (z = cab_z0) down
     name == "cabinet_back"       ? m_rot_x(90) * m_tr([-panel_x0, -back_y0, -cab_z0 + panel_t]) :   // inner face (y = back_y0) down
+    name == "floor_base"         ? m_tr([-panel_x0, -panel_y0, -fb_z0]) :                 // as it stands
     m_tr([0, 0, 0]);
 module posed(name) if (print_layout) multmatrix(print_pose(name)) children(); else children();
 
@@ -963,5 +969,6 @@ else {
     feet_part(part);
     drawer_lock_part(part);
     bins_part(part);
+    floor_base_part(part);
 }
 }

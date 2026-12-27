@@ -1,6 +1,6 @@
 // A home for every thing: things -> compartments and holders -> bins -> drawers -> cabinets. What is there already stays where it is; only new things are placed.
 // The project's own tool (tools/cabinet.js) says what a cabinet can be, checks it and makes the links. Nothing about cabinets is decided here a second time.
-import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 import { Oops, mm } from './job.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), GU = 42;
 
@@ -12,6 +12,12 @@ export function project() {
   return { tool: '', root: '' };
 }
 export const NO_TOOL = 'The GridfiniDrawer tool was not found. Get a copy of the project (git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer) into this folder, or set GRIDFINIDRAWER to where it is.';
+// things that do not belong into an open bin (coin batteries, blades, pins, medicine, magnets): the project's own list, configurator/careful.js. [] without the project, or with an old copy of it
+let list; const load1 = createRequire(import.meta.url);
+export function dangers(text) {
+  if (list === undefined) { list = null; try { const { tool } = project(), f = tool && path.join(path.dirname(tool), '../configurator/careful.js'); if (f && fs.existsSync(f)) list = load1(f).all; else if (tool) list = load1(tool).careful || null; } catch { list = null; } }
+  return list ? list(text) : [];
+}
 export function cabinet(args, input) {
   const { tool } = project(); if (!tool) throw new Oops(NO_TOOL);
   const conf = path.join(path.dirname(tool), '../configurator'); if (!fs.existsSync(path.join(conf, 'bins_layout.js')) && fs.existsSync(path.join(conf, 'scad2js.mjs'))) spawnSync(process.execPath, [path.join(conf, 'scad2js.mjs')]);      // a fresh copy from GitHub does not have this file yet: it is made from the model

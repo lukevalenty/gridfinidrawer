@@ -43,12 +43,15 @@ function cabinets() {
 // every step of the job: { key, cab, kind, k, c: its cabinet, copy, parts: entries of partsPlan }
 function allSteps() {
   const out = [], C = cabinets(); let no = 0; const keys = [];
+  // in an arrangement on the floor every cabinet of the bottom row has a base: it comes with that cabinet, and those cabinets come first
+  for (const c of C) { const x = K.J && K.J.job.extras.find(x => x.id === c.id && x.part === 'floor_base'); if (x) c.base1 = { n: x.qty, over: x.over, parts: Plater.basePlan({ ...c.v, ...x.over }, Filaments.get(Paint.filament(c.st.paint || {}, 'feet', 'body', c.bed)).typeName).map(e => ({ ...e, over: x.over })) }; }
+  if (C.some(c => c.base1)) C.sort((a, b) => !!b.base1 - !!a.base1);
   for (const c of C) {
     const S = Steps.cabinet(c.v, { joiningKeys: c.join, paint: c.st.paint, bed: c.bed });
-    for (let copy = 1; copy <= c.n; copy++) { no++; for (const s of S) { const x = { ...s, key: `${c.id}#${copy}/${s.key}`, cab: no, c, copy }; if (s.kind === 'keys' && C.reduce((a, o) => a + o.n, 0) > 1) keys.push(...s.parts.map(e => ({ ...e, c }))); else out.push(x); } }
+    for (let copy = 1; copy <= c.n; copy++) { no++; for (const s of S) { const x = { ...s, key: `${c.id}#${copy}/${s.key}`, cab: no, c, copy }; if (s.kind === 'frame' && c.base1 && copy <= c.base1.n) { x.parts = [...x.parts, ...c.base1.parts]; x.floor = c.base1.over; } if (s.kind === 'keys' && C.reduce((a, o) => a + o.n, 0) > 1) keys.push(...s.parts.map(e => ({ ...e, c }))); else out.push(x); } }
   }
   // the keys that join cabinets come with the second cabinet: that is when they are needed first
-  if (K.J) for (const x of K.J.job.extras) keys.push({ part: x.part, drawer: 0, qty: x.qty, name: K.NAMES[x.part] || x.part, over: { sbs_enable: true }, c: C.find(c => c.id === x.id) || C[0] });
+  if (K.J) for (const x of K.J.job.extras) if (!x.over) keys.push({ part: x.part, drawer: 0, qty: x.qty, name: K.NAMES[x.part] || x.part, over: { sbs_enable: true }, c: C.find(c => c.id === x.id) || C[0] });
   if (keys.length) { const f = out.filter(s => s.kind === 'frame'), to = f[1] || f[0]; to.parts = [...to.parts, ...keys.reduce((l, e) => { const o = l.find(q => q.part === e.part && q.c === e.c); if (o) o.qty += e.qty; else l.push({ ...e }); return l; }, [])]; to.keys = true; }
   const total = no; for (const s of out) name(s, total);
   return out;
@@ -162,6 +165,7 @@ function after(s, i) {
   const c = s.c.v, d = Drawers.list(c)[s.k], rest = S.open.slice(i + 1), in1 = x => x.cab === s.cab && (job.done.some(q => q.key === x.key) || S.order.indexOf(x) < S.order.indexOf(s)), stands = S.order.some(x => x.cab === s.cab && x.kind === 'drawer' && in1(x)), t = [];
   if (s.had && s.kind === 'frame') t.push('These are the parts of the cabinet that are not printed yet.');
   else if (s.kind === 'frame') t.push(`After this, ${s.of ? K.J ? `the cabinet “${s.of}”` : s.of : 'the cabinet'} stands. ${s.c.v.num_drawers > 1 ? 'The drawers go in from the front, one by one, whenever they are ready. Nothing has to come apart again.' : 'The drawer goes in from the front.'}`);
+  if (s.kind === 'frame' && s.parts.some(e => e.part === 'floor_base')) t.push('Its base for the floor is part of this step.');
   if (s.keys) t.push('The keys that join the cabinets are part of this step.');
   if (s.kind === 'drawer') {
     t.push(`After this, you can use ${s.word ? `the drawer for ${s.word}` : s.where[0].toLowerCase() + s.where.slice(1)}.`);
@@ -289,13 +293,14 @@ function gfdOf(c) {
   return { params: G.params, value, state: c.st, drawers: () => Drawers.list(value), planAll: plan, labelWords: () => G.labelWords(value), closedSize: () => G.closedSize(value),
     filaments: l => [...new Set(l.flatMap(e => [[e.part, e.piece], ...(e.subs || []).map(s => [s.part, e.piece])]).map(([p, q]) => { const o = Paint.ofPart(p, q); return Paint.filament(c.st.paint, o.k, o.what, c.bed); }))].map(x => Filaments.get(x)) };
 }
+const onFloor = (c, over) => { const st = { ...c.st, params: { ...c.st.params, ...over } }; return { ...c, st, v: K.valuesOf(st, {}) }; };
 function how(key) {
   const s = S.all.find(x => x.key === key), at = x => S.order.findIndex(y => y.key === x.key), before = x => x.cab === s.cab && x !== s && (at(x) >= 0 && at(x) < at(s) || job.done.some(d => d.key === x.key)) && !S.left.some(y => y.key === x.key);
   const had = S.all.filter(x => x.kind === 'drawer' && before(x)).map(x => x.k), L = Drawers.list(s.c.v), kind = k => J1([L[k].type, L[k].slides, L[k].made]);
   // how a drawer comes out again: with the first one of each kind
-  const show = { frame: ['frame'], carry: ['carry'], keys: ['keys'], drawer: ['drawer', ...(s.k < 0 || had.some(k => kind(k) === kind(s.k)) ? [] : ['use'])] }[s.kind];
+  const show = { frame: ['frame', 'base'], carry: ['carry'], keys: ['keys'], drawer: ['drawer', ...(s.k < 0 || had.some(k => kind(k) === kind(s.k)) ? [] : ['use'])] }[s.kind];
   const what = { show, had, carried: S.all.some(x => x.kind === 'carry' && before(x)), parts: s.parts.filter(e => !/^sbs_/.test(e.part)), ...(s.kind === 'drawer' ? { drawer: s.k } : {}) };
-  root.InstructionsView.open({ title: s.title, file: s.file, link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
+  root.InstructionsView.open({ title: s.title, file: s.file, link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.floor ? onFloor(s.c, s.floor) : s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
 }
 
 function close() { if (!on) return; on = false; turn++; if (making) Engine.stop(); if (el) el.remove(); el = null; }

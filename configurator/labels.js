@@ -21,7 +21,7 @@ const L = {
   bin_units: ['size', 'Height of a new drawer', 'For Gridfinity bins this high, in steps of 7 mm. Drawers without a height of their own use it too.', 'units', { r: [4, 20, 1] }],
   drawer_bin_units: ['size', 'Height of each drawer', '', 'units mixed', { link: 'Drawers' }],
 
-  covered_drawers: ['drawers', 'Covered drawers', 'The bottom of each drawer closes the one below, just above its bins, so nothing spills out. Makes the cabinet a little lower, too.', 'lid spill'],
+  covered_drawers: ['drawers', 'Covered drawers', 'The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too.', 'lid spill'],
   cover_gap: ['drawers', 'Space under each cover', 'Covered drawers only.', 'gap clearance', { r: [0.5, 4, 0.1] }],
   bin_stacking_lip: ['drawers', 'Room for stackable bins', 'Bins with a stacking rim need 4.4 mm more. Without it, drawers start at a height of 5.', 'lip'],
   bin_headroom: ['drawers', 'Space above the bins', 'In the top drawer, the tightest one.', 'clearance headroom', { r: [0.5, 20, 0.05] }],
@@ -34,7 +34,7 @@ const L = {
   drawer_bottoms: ['drawers', 'Bottom of each drawer', '', 'floor bottom mixed', { link: 'Drawers' }],
   divider_layouts: ['drawers', 'Compartments of each drawer', '', 'dividers walls', { link: 'Drawers' }],
   drawer_things: ['drawers', 'Bins in the drawers', '', 'gridfinity bins cutlery tools batteries holders experimental', { link: 'Drawers' }],
-  bin_label_style: ['drawers', 'Words on the bins', 'Click-in labels only on plain bins and on bins for tools and knives; the others get raised words then.', 'bins text raised engraved color label experimental', { o: { raised: 'Raised', engraved: 'Engraved', color: 'Flush, in a second color', click: 'Click-in labels', none: 'None' } }],
+  bin_label_style: ['drawers', 'Words on the bins', 'Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then.', 'bins text raised engraved color label experimental', { o: { raised: 'Raised', engraved: 'Engraved', color: 'Flush, in a second color', click: 'Click-in labels', none: 'None' } }],
   only_bins: ['drawers', 'Only bins, no cabinet', 'For a drawer you already have.', 'bins no cabinet kitchen drawer experimental', { link: 'Start' }],
   own_drawer_width: ['drawers', 'Width of your own drawer', '', 'bins', { link: 'Drawers', r: [1, 24, 1] }],
   own_drawer_depth: ['drawers', 'Depth of your own drawer', '', 'bins', { link: 'Drawers', r: [1, 24, 1] }],
@@ -103,6 +103,8 @@ const L = {
   stack_any: ['feet', 'Stacks on any cabinet of its size', 'Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn\'t match tops and bottoms printed before. Only matters from a width of 4.', 'stack mix'],
   bottom_edge_closed: ['feet', 'Closed front edge', 'For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can\'t stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”.', 'stack notch lowest'],
   front_side_gap: ['drawers', 'Narrower fronts', 'For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same.', 'gap neighbor beside join', { r: [0, 1, 0.1] }],
+
+  floor_base: ['feet', 'Where it stands', 'On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one.', 'floor base kickboard toe kick plinth ground', { o: { none: 'Table or shelf', low: 'Floor, low base (40 mm)', high: 'Floor, high base (60 mm)' } }],
 
   sbs_enable: ['join', 'Pockets for joining keys', 'At the left and right edges, to join cabinets side by side.', 'butterfly'],
   sbs_top_keys: ['join', 'Keys at the top', 'For neighbors of the same height.'],
@@ -184,6 +186,7 @@ const PARTS = {
   carry_handle: 'CARRY HANDLE', ch_dowel: 'HANDLE PIN', ch_dowels: 'HANDLE PIN, both', tpu_feet: 'All feet (TPU)', cabinet_bottom_feet: 'Feet for printing with the bottom (TPU)',
   release_key: 'Release key', lock_portal: 'LOCK FRAME', lock_bar: 'LOCK BAR', lock_bar_marks: 'Only the symbols of the lock bar', lock_top_marks: 'Only the lock symbols of the top',
   sbs_key: 'One joining key', sbs_keys: 'All joining keys', sbs_plugs: 'Plugs for unused key pockets', sbs_tall_key: 'One tall joining key', sbs_tall_keys: 'All tall joining keys',
+  floor_base: 'FLOOR BASE', base_foot: 'FLOOR BASE FOOT', base_foot_tpu: 'FLOOR BASE FOOT (TPU)', base_shim: 'LEVELING SHIM',
 };
 // Values that older versions offered and that work badly (opts.was): a design that has one keeps it, with this warning. '' : all is well
 const poor = (p, v) => { const o = of(p).opts; if (!o.was || typeof v !== 'number' || (o.auto !== undefined && v === 0)) return ''; const lo = o.least || o.r[0], hi = o.r[1]; return v >= lo && v <= hi ? '' : `${of(p).label} ${v} mm: parts can come loose or not fit. Use ${lo} to ${hi} mm.`; };

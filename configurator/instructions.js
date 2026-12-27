@@ -49,6 +49,7 @@ function jobs(d) {
     if (d.list[k].type === 'bins' && d.list[k].pull === 'flip_pull') x.push([`handle@${k}`, inDrawer(k, 'if(fp_ok())face_frame()fp_in_place(0);')]);
   }
   if (v('feet') && v('feet_style') !== 'solid') x.push(['feet', 'feet_assembly();']);
+  if (root.Drawers.BASES[v('floor_base')]) x.push(['floor_base', 'floor_base();'], ['base_foot', 'fb_feet();'], ['base_shim', 'fb_shim_at();']);
   if (v('carry_handle')) x.push(['carry_handle', 'ch_place(false)carry_handle();'], ['pin_left', 'translate([face_cx,ch_yp,ch_zp])ch_pin_asm();'], ['pin_right', 'translate([face_cx,ch_yp,ch_zp])mirror([1,0,0])ch_pin_asm();']);
   if (v('drawer_lock') === 'blade') {
     x.push(['lock_portal', 'lp_portal();'], ['lock_bar', 'lb_bar(0);']);
@@ -99,7 +100,7 @@ function design(G) {
   return { light, value, n, us, list, from, ready, last, demo, button, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), };
 }
 
-// what: { show: ['frame' | 'carry' | 'drawer' | 'use' | 'keys'], drawer: which one goes in (with 'drawer'), had: [drawers that are in already], carried: the carry handle is on, parts: the list of parts for this (entries of partsPlan) }
+// what: { show: ['frame' | 'base' | 'carry' | 'drawer' | 'use' | 'keys'], drawer: which one goes in (with 'drawer'), had: [drawers that are in already], carried: the carry handle is on, parts: the list of parts for this (entries of partsPlan) }
 function only(d, what) {
   const k = what.drawer, o = { ...d, only: { had: [], ...what }, plan: what.parts || d.plan }; if (k === undefined) return o;
   const x = d.list[k], j = d.from('slider_left', k);
@@ -203,7 +204,7 @@ async function build(d, say = () => {}) {
     say(++done, J.length);
   }));
   if (kit.mesh.has('feet')) { apart(kit.mesh.get('feet')).forEach((g, i) => kit.mesh.set(`foot#${i}`, g)); kit.mesh.delete('feet'); }
-  for (const n of ['keys_top', 'keys_bottom', 'plugs_top', 'plugs_bottom', 'tall_keys']) if (kit.mesh.has(n)) { apart(kit.mesh.get(n)).forEach((g, i) => kit.mesh.set(`${n}#${i}`, g)); kit.mesh.delete(n); }
+  for (const n of ['base_foot', 'keys_top', 'keys_bottom', 'plugs_top', 'plugs_bottom', 'tall_keys']) if (kit.mesh.has(n)) { apart(kit.mesh.get(n)).forEach((g, i) => kit.mesh.set(`${n}#${i}`, g)); kit.mesh.delete(n); }
   kit.ms = performance.now() - t0;
   for (const j of J) for (const [id] of j.items) if (id) had.add(id);
   last = { key, kit, had };
@@ -224,6 +225,7 @@ function pieces(d, kit) {
     handle: k => has(`handle@${k}`) ? make(`handle@${k}`, 'handles') : null, label: k => has(`label@${k}`) ? make(`label@${k}`, 'labels') : null,
     slider: (s, k) => { const j = d.from('slider_' + s, k); return j < 0 ? null : make(`slider_${s}@${j}`, 'slider_' + s, lift(k, j)); }, pressed: s => has(`slider_${s}_pressed@${d.demo}`) ? make(`slider_${s}_pressed@${d.demo}`, 'slider_' + s) : o.slider(s, d.demo),
     feet: many('foot').map(i => make(i, 'feet')), printed: d.value('feet') && d.value('feet_style') === 'printed',
+    base: many('base_foot').map(i => make(i, d.value('feet_style') === 'solid' ? 'floor_base' : 'feet')),
     set: n => many(n).map(i => make(i, 'joining')), one: (id, paint) => has(id) ? make(id, paint) : null,
   };
   o.drawer = k => [o.floor(k), o.side('left', k), o.side('right', k), o.back(k), o.face(k), o.handle(k), o.label(k)].filter(Boolean);
@@ -358,6 +360,16 @@ function steps(d, kit) {
       add({ id: 'four', title: 'Set two more cabinets on top', done: [...pair(), ...tk], move: [go(up(pair(), true), [0, 0, 70])], cam: [28, 20] });
     }
     if (kt.length) keys('keys_top', tk.length ? 'Drop the keys and the plugs into the tops' : 'Stand them up and drop the keys and the plugs into the tops', up(kt, tk.length), up(outer('plugs_top'), tk.length), -1, { done: [...pair(), ...up(tk.length ? pair() : [], true)], cam: [28, 42] });
+  }
+
+  // ---- its base, for the floor
+  sect = 'base';
+  const ring = Q.one('floor_base', 'floor_base');
+  if (ring) {
+    const F = Q.base, lift = far(W, 0.16, 26, 40), m = Q.mid([F[0]]), low = Q.box([ring])[0][2], near = { at: [m[0], m[1], low - lift / 2], span: lift + 44, cam: [32, 30], arrow: { from: [m[0], m[1], low - lift + 9], to: [m[0], m[1], low - 1] } }, foot = d.plan.findIndex(e => /^base_foot/.test(e.part)), shim = Q.one('base_shim', 'floor_base');
+    add({ id: 'base_feet', title: 'Turn the floor base over and push its feet in until they click', turned: 'over', still: [ring], move: [{ ...go(F, [0, 0, -lift]), each: true }], marks: ['over'], parts: [need('floor_base', ring), { i: foot, n: F.length, show: F[0] }], cam: [32, 38], zoom: [near] });
+    add({ id: 'base', title: 'Put the base in its place, word “front” to the front, and set the cabinet on it' + (w ? '' : '. With full drawers it is heavy: take them out first'), done: [ring, ...F], move: [go(all(false), [0, 0, far(H, 0.4, 50, 90)])], cam: [32, 20] });
+    add({ id: 'base_shims', title: 'Only if it rocks: pull that foot out, put a shim over it, and push it back in', turned: 'over', done: [ring, ...F.slice(1)], move: [{ ...go([shim], [0, 0, -lift * 0.6]) }, { ...go([F[0]], [0, 0, -lift * 1.5]), turn: 1 }], marks: ['over'], parts: [need('base_shim', shim)], cam: [32, 38], zoom: [near] });
   }
 
   // ---- using it

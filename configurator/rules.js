@@ -16,7 +16,7 @@ function outside(get) {
   const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, over = get('panel_overhang');
   const face = get('face_thickness') || wt + get('face_skin'), back = get('drawer_back_thickness') || wt, L = Drawers.list(get);
   return [42 * get('grid_width') + 4 * rail + 2 * get('slide_gap') + 2.5 + 2 * over, 42 * get('grid_depth') + back + get('fit') + panel + over + face + pull(get, L),
-    Drawers.inside(get, L) + 2 * panel + (get('feet') ? get('foot_protrude') : 0)];
+    Drawers.inside(get, L) + 2 * panel + (Drawers.BASES[get('floor_base')] || (get('feet') ? get('foot_protrude') : 0))];
 }
 // how far the handles stand out in front, mm
 const pull = (get, L = Drawers.list(get)) => Math.max(0.1, ...L.map(d => d.type === 'thin' ? 22 : d.pull === 'original' ? get('handle_projection') || 20 : 0));
@@ -94,6 +94,7 @@ function fit(D, defs, state) {
   if (!Fit.colorFits(bed, value) && value('joint_marks') === 'color') { const lever = Paint.leverInk(value); del('joint_marks'); if (lever && !Paint.leverInk(value)) set('lever_marks', 'color'); note('joint_marks', 'part names engraved'); }
   if (!Fit.colorFits(bed, value, 'use') && value('lock_marks') === 'inlay') { del('lock_marks'); note('lock_marks', 'lock symbols engraved'); }
   if (!Fit.feetIn(bed, value) && value('feet') && value('feet_style') === 'printed') { del('feet_style'); note('feet_style', `solid feet (${feetWhy(value, state.bed)})`); }
+  if (!value('feet') && P.floor_base && P.floor_base !== 'none') { del('floor_base'); note('floor_base', 'no floor base (it needs the feet)'); }
   if (!(Fit.flipFits(value) || value('handle_style_each').length > 0) && value('handle_style') === 'flip_pull') { del('handle_style'); note('handle_style', FOLD); }
   return changes;
 }

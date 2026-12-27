@@ -5,23 +5,46 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 ## Loose parts
 
 ### plain: boxes with compartments
-*Ideal*: a finger draws one screw up the front and out; the last one is as easy as the first; the label tells the size from above.
+*Ideal*: one fingertip draws a screw up the front and out; the last one is as easy as the first; the words tell the size from above.
 *Order*: by thread first. Everything M3 stays together (a place for each length from short to long, then nuts, washers, inserts), then everything M4, and so on; never all nuts in one place and all washers in another. The places are compartments of one bin or small bins side by side, both are fine. A bin that can be lifted out alone carries its full name (M3x8). One bin holds several threads only when each has a single kind of thing.
-- Scoop in front, radius 12 to 20, over the whole width. Inside corners round by 3 to 4.
-- The compartment is 45 wide or more for two fingers, or shallow (20), or has a scoop that one finger can use alone. 39 (one square) and 21 deep needs the scoop.
-- Label ledge: over the side where the finger does *not* work. It hides what lies beneath: 11 of ledge over a compartment 40 long is a quarter of it. Keep 14 clear beneath, or let the floor rise to its back edge so that nothing stays there.
-- Six compartments on four squares are 26 wide: fine for poured-in small things, useless for two fingers. Say so, or offer them lower.
-- Can be poured out: a corner without a ledge.
+- **Depth is the first thing to get right.** Deep, narrow bins "swallow fingers" ([PrintForge](https://printforgehq.com/3d-printed-screw-and-parts-storage/), [gridfinity-eco](https://github.com/jrymk/gridfinity-eco)). One square: 18.4 high. `Bins.easy` keeps bigger ones at about half of their smallest opening (judgement), not at the drawer's height.
+- **The drawer above is the lid**, 1 mm over a bin of units x 7 + 4.4. So end at 18.4, 25.4 or 32.4 and put the bin into a drawer of that height. Second choice: higher walls ("rise").
+- An index finger is up to 23 wide at the middle joint (95 of 100 men; [FAA](https://hf.tc.faa.gov/hfds/download-hfds/hfds_pdfs/App_B_Tech_Ops_Anthropometrics.pdf)): 24 is the smallest opening.
+- The curve in front starts at 15 degrees (17 long): a flat washer then needs a friction of about 0.40 to be pushed on, at 32 degrees 0.64 (computed). All other slopes 30 or more. Slopes end 12 from the wall under a ledge of 8, so a washer never lies out of a fingertip's reach.
+- **The curve ends in a straight slope of 68 degrees up to the rim**, not in an upright wall. A finger that only presses then pushes a small thing up as long as plastic rubs less than 0.40; up an upright wall it has to drag, and dry skin may slip. The place is as long as before and loses 0 to 6 percent of room.
+- A loose compartment over one foot goes 4.8 down into it: same depth in a lower bin, less plastic. In a plain grid all do or none, so that floors are level.
+- A shelf for words only where there are words. 
+- **Screws**: by thread first, a place for each length, then nuts and washers. People buy bags: 50 M3, 25 M4 and M5, 15 M6, 10 M8 of a length. A place takes one square or two, never something between.
+- **One screw to look at** stands in the back left corner. Its head reaches over a step in front of its column: thumb on top, a fingertip under the front half of the head. Slots for the widest usual head (countersunk, pan: 2.1 times the thread), and nothing over the rim. A second, lying screw needs a strip 13 to 16 wide and cost M6 a whole row of squares: a printed measure as long as the screw, with end marks and a gap every 5 mm, does it for nothing. The line is the length on the box: for countersunk screws with the head, for all others without.
+- **Nuts and washers lie flat**: in their places the floor has the bowls' soft ridges from back to front, 1.2 high, 2 wide, 4 apart; a nail gets under, or a press on one side lifts the other. All other places are smooth.
+- The hole only holds. It measures nothing: a round hole does not tell half a millimeter.
+- Say on the page which lengths are too long to stand.
+- **One flat floor in every place** (the owner's decision: flat floors are nicer to live with). A place over one foot goes 4.8 down into it; a place over several feet stays level over them. A floor down in every foot with ridges between them was built and dropped: 20 percent more room, but hard to wipe and restless to look at.
+- Whole squares beat widths fitted to each length: a fitted width needs the higher floor, and so more squares. M2 to M4: 8 places in 2 x 4; M5 and M6: 2 x 5, the two longest lengths get two squares each; M8: 4 x 3.
+- Hollow feet save nothing where the floor is already down in the foot: it is the same plastic. The page then does not offer them.
 
-*Mistakes*: a screw in the back corner lies under the ledge, out of sight and reach*; a scoop with a long flat start on which washers stick; walls so thin and high that they click when touched; compartments all alike when one of them always holds the most.
+*Mistakes*: a screw in the back corner under the shelf, out of sight and reach*; as high as the drawer by habit*; a curve with a long flat start on which washers stick; walls so thin and high that they click when touched.
 
 ### parts: bowls
-*Ideal*: beads, pins and screws run together in the middle, one fingertip slides any of them out along the side.
-- A curved shape on all four sides, flat spot 10 to 14, inside depth 15 to 20, last part of the side 60 to 75 degrees.
-- Second color or a light color inside: small parts are seen by contrast.
-- Pour corner. A lid, or a bin above that closes it, for things that must not mix when it is carried.
+For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thread and length belong to `plain`.
+*Ideal*: lay one finger on the last washer, pull it toward you, and at the rim it is between finger and thumb.
+- One even slope in front from the floor to the rim (54 degrees at 18 deep), not a curve that ends upright. One finger slides the part up, the thumb waits at the rim: https://patents.google.com/patent/US2899107 . The other three sides may be steep: that is room.
+- The floor is smooth by default. Only where washers and nuts are the content: ridges from the back up the front slope: 1.2 high, 2 wide, 4 apart, flat between them. A nail or a fingertip then gets under a washer: missed in 1 to 5 % of places for M2 and 0 % from M3 on. 3 apart is worse (8 to 12 % for M2), because the washer then lies level on two ridges. Round waves 0.8 high missed 30 and 6 %, a smooth floor 97 and 69 % (C, not printed). Another test, which counts the first touch only, gave 13 % for M2.
+- Everything else slides up a smooth floor under one finger: with 0.3 between thing and plastic the finger needs 0.47 for an M3 washer, 0.55 for a shirt button, 0.5 to 0.66 for a paper clip (C, frictions assumed). Beads roll.
+- Words on a ledge 1.2 thick at its edge, 45 degrees under it; the bowl goes on below, and its back slope begins 6 in front of the ledge: a bead, a nut, or a push pin then comes to rest 3 or more in front of it, is seen from 50 degrees and has room for a finger 16 thick (C). With the slope only 3 in front, a third of a bead was hidden from above. 16.7 cm3 instead of 12.3 with a solid ledge. The ledge is also the hold that lifts a single bowl.
+- A shown screw only where a bowl holds one size of screw. In mixed bowls it takes a third to a half of the room and says nothing.
+- One bowl to a square: smaller ones cannot go down into the foot. Bowls without words need a ledge for a sticky label, or nobody knows which is which.
+- Only a bowl that is its own bin pours back without its neighbours: lowered corners only there. They leave 5 open under the drawer above, so they are a choice: the ready single bowl has a level rim, which pours over a corner too.
+- 18.4 high for a drawer of 2 units, 25.4 high for one of 3 (24.5 cm3). In a covered cabinet the drawer above is the lid, with 1 mm open: things thicker than that stay in. Washers up to M5 (0.3 to 1.0 thick) can slip over when the cabinet lies on its side; from M6 (1.6) on they cannot, nor can any nut or bead over 1.
+- Light or contrasting plastic: small parts are seen by contrast.
+- What is dangerous is in one list for the whole project, `configurator/careful.js`: coin batteries get no bin of any kind.
+- Never pins, push pins, or needles: a bowl asks for a sweep of the finger, and a lying point is right in its way. A pincushion or a closed box is better.
+- Be fair: straight compartments of the same room take about a third less plastic, and a bead box with lids is better for tiny beads, many colors, or to take along. The page says so.
+- Measure in real packs: 100 shirt buttons or 100 paper clips take about 55 ml, 12 binder clips of 19 mm 50; one square 25.4 high holds 22 to 2 under the rim, a bowl three squares wide 56 (C, pack sizes estimated). The page says what goes in.
+- Start with words that fit the contents, to be changed; an empty ledge is a choice.
+- Not for: chips sensitive to static, coin cells or magnets near children.
 
-*Mistakes*: terraces of the layers near the flat spot that hold needles; walls between the bowls so wide that a third of the bin is solid*; round bowls in square places (the corners are lost).
+*Mistakes*: a flat middle; terraces of the layers on slopes under 20 degrees; walls between the bowls so wide that a third of the bin is solid*; promising that a bin with four full bowls can be poured.
 
 ## Long things that lie
 
