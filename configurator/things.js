@@ -103,7 +103,7 @@ const fillHigh = dr => dr.room < 1e3 ? clamp(Math.floor(dr.room / 7), 2, 6) : 0;
 const squares = l => l.reduce((a, q) => a + q[3] * q[4], 0);
 
 // ---- what a bin is like. A bin on its own (bins.js) from one in a drawer. o: { fixed, style }
-const own = (q, o = {}) => ({ kind: q[0], P: Object.fromEntries(q[6]), w: q[5] % 2 ? q[4] : q[3], d: q[5] % 2 ? q[3] : q[4], u: q[7], lip: !o.fixed && find(q[6], 'lip') > 0, words: o.style || 'raised', front: find(q[6], 'front') || '' });
+const own = (q, o = {}) => ({ kind: q[0], P: Object.fromEntries(q[6].filter(x => x[0] !== 'lip')), w: q[5] % 2 ? q[4] : q[3], d: q[5] % 2 ? q[3] : q[4], u: q[7], lip: false, words: o.style || 'raised', front: find(q[6], 'front') || '' });
 // the set these answers are, or null; and its name
 const setOf = q => { const K = Bins.KINDS[q[0]]; for (const [n, s] of Object.entries(K.sets)) { const b = answers(q[0], Bins.pairs(s)); if (same(b.filter(x => !COMMON.includes(x[0])), q[6].filter(x => !COMMON.includes(x[0])))) return n; } return ''; };
 const said = q => { const l = (find(q[6], 'labels') || []).map(t => t.replace(/^[a-z]+\|/, '').trim()).filter(Boolean); return l.length === 1 ? l[0] : ''; };
@@ -134,7 +134,7 @@ const known = new Map();
 // rolls stand or lie flat by the height there is, so they need more squares in a low drawer. (Batteries with "Standing if there is room" should do the same.)
 const tall = (q, dr) => q[0] !== 'rolls' ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? q[7] * Bins.UNIT - Bins.FLOOR : 200;
 const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr)]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
-const fewest = (q, dr, style) => { const m = Bins.least(q[0], Object.fromEntries(q[6]), tall(q, dr), [MOST, MOST], dr && dr.fixed && style === 'click' ? 'raised' : style, !(dr && dr.fixed) && find(q[6], 'lip') > 0); return m && (q[5] % 2 ? [m[1], m[0]] : m); };
+const fewest = (q, dr, style) => { const m = Bins.least(q[0], Object.fromEntries(q[6]), tall(q, dr), [MOST, MOST], dr && dr.fixed && style === 'click' ? 'raised' : style, false); return m && (q[5] % 2 ? [m[1], m[0]] : m); };
 
 // the click-in labels of a loose bin, as in the model: [[middle, lower edge, width, text], ...]
 function spots(q) { const b = own(q), P = L.answers(q[0], q[6], 'click', b.lip); if (!L.clicks(q[0], 'click', b.lip)) return []; const p = L.plan(q[0], P, L.room(b.w, b.d), b.u > 0 ? b.u * 7 - Bins.FLOOR : L.kind_h(q[0], P)); return p[0] >= 9 ? L.spots(q[0], p, b.w, b.d).filter(s => s[2] > 0) : []; }

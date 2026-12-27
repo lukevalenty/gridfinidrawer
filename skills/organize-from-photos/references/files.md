@@ -35,7 +35,6 @@
 | `labels` | `{ "3": "Screws" }` own names for drawers, by number | the group |
 | `fixed` | groups that get walls in the drawer instead of bins: `["Batteries"]` (experimental) | none |
 | `flat` | `false`: no drawers with a flat bottom | allowed (experimental) |
-| `rim` | `true`: bins with a stacking rim, to stack them outside a drawer | false |
 | `cabinet` | more settings for the cabinets, handed on as they are: `{ "lock": true, "handle": "fold-out" }`. The project's `configurator/llms-full.txt` lists them | the usual ones |
 
 ## items.json: own_drawers
