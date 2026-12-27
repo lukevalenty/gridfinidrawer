@@ -271,6 +271,12 @@ function sameSide(bed, r) {
   for (let m = 0; m < 1 << (n - 1); m++) { let s = 0; for (let a = 0; a < n && s < best; a++) for (let b = a + 1; b < n; b++) if ((m >> a & 1) === (m >> b & 1)) s += r.pairs[a * n + b]; if (s < best) best = s; }
   return best;
 }
+// Two nozzles without hotends that take turns (H2D, X2D): which filaments belong in one nozzle, so that few changes purge: [codes, codes], or null on other printers
+function nozzles(bed, entries) {
+  const B = rowOf(bed); if (!B.two || HOTENDS[bed]) return null; const r = lay(bed, entries), n = r.codes.length; if (n < 2) return null; let best = Infinity, at = 1;
+  if (r.soft) at = r.soft; else for (let m = 1; m < (1 << n) - 1; m++) { let s = 0; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if ((m >> a & 1) === (m >> b & 1)) s += r.pairs[a * n + b]; if (s < best) { best = s; at = m; } }
+  const g = [r.codes.filter((c, i) => at >> i & 1), r.codes.filter((c, i) => !(at >> i & 1))]; return g[0].includes(r.codes[0]) ? g : g.reverse();
+}
 // seconds besides the printing itself: the start, filament changes, prime tower
 function extra(bed, r) {
   const B = rowOf(bed), n = r.codes.length, c = r.changes, start = at(START, bed, Printers.get(bed) ? 300 : 420); if (!c) return start;
@@ -316,6 +322,6 @@ function apart(bed, entries) {
 }
 const sure = bed => CHECKED.includes(bed);
 
-const api = { features, colors, part, plate, apart, lastUse, sure };
+const api = { features, colors, part, plate, apart, lastUse, nozzles, sure };
 if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, BINS, K, START, TRAVEL, BED, TYPE, rowOf, flowOf, extra, lay, times, sameSide }; } else root.TimeModel = api;
 })(typeof self !== 'undefined' ? self : this);

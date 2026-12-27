@@ -20,8 +20,8 @@ const COST = {
   plates: { end: 0.25, steps: 0.1, first: 0.05, drawer: 0, trip: 60, plate: 240, night: 150 },
 };
 const FAIL = 0.0025;                               // chance per hour that a plate fails: on average half of what is on it is lost
-const SWITCH = 0.15;                               // a change of color inside a plate, besides its time: waste, and one more thing that can go wrong
-const MIX = 1.5;                                  // and so many minutes more for a change that is only there because parts of different colors lie together: worth it for a trip or a night, not for less
+// What the changes of color of a plate cost on this printer, besides that the plate takes longer: minutes for each minute, for each gram purged or in the tower, and for each change, one more thing that can go wrong
+const COLOR = { min: 3, gram: 6, change: 0.02 }, paint = r => r.changes ? COLOR.min * r.color.min + COLOR.gram * r.color.grams + COLOR.change * r.changes : 0;
 const TOGETHER = 45;                               // what can be done within this time is one walk to the printers
 // A plan somebody has seen stays. [a plate that is not as it was must save this many minutes, a plan that is not the earlier one this many in all]: with other printers, spools or times; when a plate failed or it got late.
 // When all goes as planned nothing is changed at all.
@@ -81,7 +81,7 @@ function prepare(input, opts = {}) {
     start(t, need) { const n = Math.min(need, C.long); let m = Math.max(0, t - n); for (let i = 0; i < 60; i++) { m = nextT(m); const s = C.stay[(m + w0) % WEEK]; if (s >= n) return m + n; m += s + 1; } return m + n; },
     cost(list, go, ends, done) {
       let c = 0, last = 0, h = 0, trips = 0; moments.length = 0; for (let p = 0; p < nP; p++) lastOf[p] = -1; for (const b of D.busy) lastOf[b.p] = b.end;
-      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], r = onPrinter(T, list[n].c, p); c += SWITCH * r.changes + MIX * r.mix; moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (r.min / 60) * (r.min / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 2; } }
+      for (let n = 0; n < list.length; n++) { const p = list[n].p, e = ends[n], r = onPrinter(T, list[n].c, p); c += paint(r); moments.push(go[n]); if (e > lastOf[p]) lastOf[p] = e; h += (r.min / 60) * (r.min / 60); if (list[n].want !== undefined) { const off = go[n] - list[n].want; if (off > 60) c += off * 2; } }
       for (let p = 0; p < nP; p++) if (lastOf[p] >= 0) { const o = nextT(lastOf[p]); moments.push(o); if (o > last) last = o; }
       moments.sort((a, b) => a - b); let from = -1e9; for (const m of moments) if (m > from + TOGETHER) { from = m; trips++; c += W.trip; if (quiet) { const x = (m + now) % DAY; if (x < 390 || x > 1380) c += W.night; } }
       c += W.end * last + W.plate * list.length + FAIL * 30 * h;
@@ -112,6 +112,7 @@ function build(X, list, left, how) {
   // what kept plates bring is not to be planned
   { const over = T.parts.map((e, i) => order.filter(o => o[0] === i).reduce((a, o) => a + o[1], 0) - left[i]); for (const o of order) { const q = Math.min(o[1], Math.max(0, over[o[0]])); o[1] -= q; over[o[0]] -= q; } }
   const size = i => T.parts[i].w * T.parts[i].d, B = T.P.map(p => { const b = root.Fit.BEDS[p.bed]; return b.w * b.d * 0.95; });
+  const dear = T.P.map((x, p) => T.cls.some(k => k !== T.cls[p]));      // (printers of several kinds: plates with many changes of color rather go to another one)
   let mem = {}; run(T, l, null, null, null, null, mem);
   const fill = (p, seed, max) => {                // [content, first step on it]
     const k = T.cls[p], F = new Set(T.classes[k].parts[seed[0]].F), q = new Map([[seed[0], 1]]); let c = content(T, [[seed[0], 1]]), r = onPrinter(T, c, p), area = size(seed[0]), fails = 0; if (!r) return null; const alone = r.min;
@@ -137,7 +138,7 @@ function build(X, list, left, how) {
     let best = null;
     for (const s of seeds) for (const max of !C.all && how.visit && stay > 100 && open > 240 ? [stay - 15, gap] : [gap]) {
       const c = fill(p, s, max), r = c && onPrinter(T, c, p); if (!r) continue; const keep = {}, x = { p, c }; l.push(x); run(T, l, null, null, null, mem, keep); l.pop();
-      const e = keep.ready[p], late = keep.go[l.length] - (t - 5), lost = D.next(e) - e, v = Math.max(0, late) * 1.2 + (s[2] - seeds[0][2]) * how.deep * 6 + (keep.extra - mem.extra) * 2 + (C.all ? -r.min * 0.3 : (lost * 0.8 + 60) * 600 / Math.max(120, r.min + 60) * 0.5);
+      const e = keep.ready[p], late = keep.go[l.length] - (t - 5), lost = D.next(e) - e, v = Math.max(0, late) * 1.2 + (s[2] - seeds[0][2]) * how.deep * 6 + (keep.extra - mem.extra) * 2 + (dear[p] ? paint(r) : 0) + (C.all ? -r.min * 0.3 : (lost * 0.8 + 60) * 600 / Math.max(120, r.min + 60) * 0.5);
       if (!best || v < best.v - 1e-9) best = { v, c, keep, x };
     }
     if (!best) { for (const o of order) if (T.okP[o[0]][p]) o[1] = 0; continue; }
@@ -270,13 +271,19 @@ function result(X, sol, from, settled) {
   const idle = Object.fromEntries(Object.keys(total).map(p => [p, Math.max(0, last[p] - now - total[p])])), lost = new Set(R.unplaced.flatMap(u => (u.cabinets || []).map(k => open[k - 1])));
   const milestones = steps.map((s, j) => ({ step: s.key, title: name(s), kind: s.kind, at: lost.has(j) ? null : doneAt[j] || now, done: X.did[j], plates: on[j] })), firsts = milestones.filter(m => useful(m.kind) && m.at !== null).map(m => m.at), end = Math.max(now, ...every.map(x => x.out));
   for (const x of plates) x.color = { changes: x.changes || 0, min: Math.round(((x.color || {}).min || 0) * 10) / 10, grams: Math.round(((x.color || {}).grams || 0) * 10) / 10 };
-  for (const x of plates) words(X, x, every, none, steps, x.mix > 0 ? mixed(X, sol.list, x.turn) : '');
+  for (const x of plates) { const y = sol.list[x.turn]; x.nozzles = P$()._.nozzlesOf(T, y.c, y.p); words(X, x, every, none, steps, quick(X, y, x) || (x.mix > 0 ? mixed(X, sol.list, x.turn) : '')); }
   // what is in the printer once this plate is in: to tell the next plan
   for (const p of input.printers) { let l = Array.from({ length: p.places }, (_, i) => (T.P.find(q => q.id === p.id).loaded || [])[i] || null); for (const x of plates.filter(x => x.printer === p.id)) { l = l.slice(); for (const f of x.fils) if (f.place > 0 && f.place <= p.places) l[f.place - 1] = f.code; x.loaded = l; } }
   for (const x of plates) if (x.state === 'pinned') { const k = locked.find(l => l.lock.id === x.id); if (k && x.start > now + k.want + 60) problems.push({ kind: 'late', plate: x.id, text: `It cannot start before ${none ? 'the plates before it are done' : hour(x.start)}.` }); }
   const min = every.reduce((a, x) => a + x.minutes, 0), changed = from ? { kept: plates.filter(x => known.has(x.id)).map(x => x.id), moved: plates.filter(x => known.has(x.id) && Math.abs(known.get(x.id).start - x.start) > 30).map(x => x.id), made: plates.filter(x => !known.has(x.id)).map(x => x.id), gone: from.plates.filter(x => !every.some(y => y.id === x.id)).map(x => x.id) } : null;
   return { plates: every, trips, milestones, first: firsts.length ? Math.min(...firsts) : null, end, stats: { plates: every.length, trips: trips.length, minutes: min, average: every.length ? Math.round(min / every.length) : 0, idle, stands: Object.values(idle).reduce((a, b) => a + b, 0), moves: plates.reduce((a, x) => a + x.before.filter(b => b.kind !== 'remove').length, 0) }, changed, problems, unplaced: R.unplaced, notes: R.notes, cost: sol.cost, sign: X.sign, settled: !!settled,
     minutes: end - now, start: now, printers: R.printers, spools: R.spools, input: T.input };
+}
+// the printer was the reason: on every other kind of printer that could take this plate its changes of color would cost clearly more
+function quick(X, y, x) {
+  const { T } = X, { onPrinter } = P$()._, mine = paint(onPrinter(T, y.c, y.p)); if (!x.color.changes) return '';
+  const all = T.P.map((q, p) => p).filter(p => T.cls[p] !== T.cls[y.p] && !T.P[p].off).map(p => onPrinter(T, y.c, p)).filter(Boolean); if (!all.length || !all.every(r => paint(r) >= 1.5 * mine && paint(r) >= mine + 5)) return '';
+  const n = new Set(y.c.list.map(([i]) => T.classes[T.cls[y.p]].parts[i].body)).size; return `${T.P[y.p].name} changes colors quickly, so ${n < 2 ? 'this plate is' : n === 2 ? 'both are' : `all ${['', '', '', 'three', 'four'][n] || n} are`} on it.`;
 }
 // why parts of different colors lie together: what it would be with a plate for each color in the same place
 function mixed(X, list, n) {

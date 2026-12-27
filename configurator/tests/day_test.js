@@ -1,12 +1,12 @@
 // The print plan by days (dayplan.js), for invented projects: every part exactly once, everything fits and nothing overlaps, no spool in two printers at a time, rubber alone, plates start only when
 // somebody is there and the printer is free, milestones are right, the same input gives the same plan, and a plan that goes on leaves alone what need not change.
 //   node tests/day_test.js [projects] [seed]
-'use strict';
+'use strict'; let duals = 0;
 const fs = require('fs'), path = require('path'), vm = require('vm'), dir = path.join(__dirname, '..'), COUNT = +process.argv[2] || 120; let r0 = +process.argv[3] || 11;
 const g = { console, performance, setTimeout, clearTimeout, TextEncoder, Response, Blob, CompressionStream }; g.self = g.window = g.globalThis = g; vm.createContext(g);
 for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'printers_data', 'printers', 'filaments_data', 'filaments', 'fit', 'paint', 'plater', 'facts', 'timemodel', 'planner', 'dayplan']) vm.runInContext(fs.readFileSync(path.join(dir, f + '.js'), 'utf8'), g, { filename: f + '.js' });
 const { DayPlan, Planner, TimeModel, Filaments, Fit } = g; let bad = 0, count = 0; const check = (ok, what) => { count++; if (!ok) { bad++; if (bad < 30) console.log('WRONG:', what); } };
-const r = n => (r0 = r0 * 48271 % 2147483647) % n, any = l => l[r(l.length)], RUBBER = '56100', COLORS = ['10100', '10101', '10604', '10105', '10104', '10200'], BEDS = ['h3c', 'h2c', 'p1s', 'a1', 'a1mini', 'p2s', 'x1c'].filter(b => Fit.know(b));
+const r = n => (r0 = r0 * 48271 % 2147483647) % n, any = l => l[r(l.length)], RUBBER = '56100', COLORS = ['10100', '10101', '10604', '10105', '10104', '10200'], BEDS = ['h3c', 'h2c', 'p1s', 'a1', 'a1mini', 'p2s', 'x1c', 'h2d', 'x2d', 'h2s', 'u1', 'xl5'].filter(b => Fit.know(b));
 function box(w, d, h) { const V = [], T = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]; for (const z of [0, h]) for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) V.push(x * w / 2, y * d / 2, z); return { V: Float32Array.from(V), T: Uint32Array.from(T), size: [w, d, h], subs: [] }; }
 const feats = new Map(), feat = (w, d, h, n) => { const k = [w, d, h, n].join(); if (!feats.has(k)) { const subs = Array.from({ length: n }, () => box(Math.min(20, w / 2), 6, 0.6)); feats.set(k, TimeModel.features({ ...box(w, d, h), subs }, { subs })); } return feats.get(k); };
 const part = (name, w, d, h, body, subs = []) => ({ id: [name, w, d, h, body, subs].join('|'), name, w, d, body, subs: subs.map(fil => ({ fil, part: fil === RUBBER ? 'cabinet_bottom_feet' : 'x_names', words: fil !== RUBBER })), feetIn: subs.includes(RUBBER), feat: feat(w, d, h, subs.length) });
@@ -55,6 +55,7 @@ function verify(I, R, at) {
     const has = tally([...mine.flatMap(x => x.for.filter(f => f.step === m.step).flatMap(f => f.parts)), ...(I.printed || []).filter(e => e.step === m.step)]); check(has === tally(s.parts), `${at}: parts of ${m.step}`);
   }
   for (const x of plan) { const c = x.color; check(c && Object.keys(c).join() === 'changes,min,grams' && c.changes === x.changes && c.min >= 0 && c.min < x.minutes && (c.changes > 0) === (c.min > 0) && (c.changes > 0) === (c.grams > 0), `${at}: color of ${x.id}`); check(/colors on one plate/.test(x.why) <= (x.mix > 0), `${at}: says mixed and is not`); }
+  for (const x of plan) { const bed = I.printers.find(p => p.id === x.printer).bed, two = /^(h2d|h2dp|x2d)$/.test(bed) && x.fils.length > 1; check(two ? x.nozzles && x.nozzles.every(l => l.length) && x.nozzles.flat().sort().join() === x.fils.map(f => f.code).sort().join() : x.nozzles === null, `${at}: nozzles of ${x.id} on ${bed}`); if (two) duals++; check(!/changes colors quickly/.test(x.why) || (x.color.changes > 0 && I.printers.length > 1), `${at}: says quick`); }
   for (const x of plan) { const t = R.trips.find(t => t.id === x.trip); check(t && t.start.includes(x.id) && x.start >= t.at && x.start <= t.until, `${at}: the walk of ${x.id}`); }
   check(R.end === Math.max(I.now, ...R.plates.map(x => x.out)), `${at}: the end`); for (const x of plan) check(x.before.every(b => b.at >= I.now - 1), `${at}: a step before now`);
 }
@@ -75,5 +76,5 @@ for (let n = 0; n < COUNT; n++) {
   if (n % 6 === 0) { const w = DayPlan.whatIf(I, A, { printers: [...I.printers, { id: 'new', name: 'New', bed: 'h2c', places: 4, off: false }] }); check(Number.isFinite(w.end) && (w.end <= A.end + 1440 * 2 || w.unplaced < A.unplaced.length), `${at}: one more printer: ${w.end - A.end}`); const K = { ...I, printers: I.printers.map((p, i) => i ? p : { ...p, off: true }) }; if (K.printers.some(p => !p.off)) verify(K, DayPlan.plan(K, { from: A, effort: 0.1 }), at + ' without the first printer'); }
 }
 slow.sort((a, b) => a - b);
-console.log(`${COUNT} projects, ${plates} plates, ${count} checks, ${bad} wrong. Asked again, ${Math.round(100 * stayed / after)} % of the plates stay. First plan: ${Math.round(slow[slow.length >> 1])} ms, slowest ${Math.round(slow[slow.length - 1])} ms; all of it at most ${Math.round(most)} ms.`);
+console.log(`${COUNT} projects, ${plates} plates, ${count} checks (${duals} plates for two nozzles), ${bad} wrong. Asked again, ${Math.round(100 * stayed / after)} % of the plates stay. First plan: ${Math.round(slow[slow.length >> 1])} ms, slowest ${Math.round(slow[slow.length - 1])} ms; all of it at most ${Math.round(most)} ms.`);
 process.exit(bad ? 1 : 0);
