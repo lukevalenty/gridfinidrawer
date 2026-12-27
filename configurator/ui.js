@@ -31,7 +31,7 @@ function show(n, keepPlace, quiet) {
   for (const k of TABS) { const t = $('t-' + k); t.setAttribute('aria-selected', String(k === n)); t.tabIndex = k === (TABS.includes(n) ? n : from) ? 0 : -1; }
   $('designs').setAttribute('aria-pressed', String(n === 'Designs')); if (n === 'Home') $('home').setAttribute('aria-current', 'page'); else $('home').removeAttribute('aria-current');
   $('foot').hidden = ['Home', 'Photo', 'All', 'Arrange'].includes(n);
-  if (!keepPlace) $('panes').scrollTop = 0;
+  if (!keepPlace) $('panes').scrollTop = document.querySelector('main').scrollTop = 0;
   tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
   if (n === 'Designs') Designs.render();
@@ -283,7 +283,8 @@ $('dall').addEventListener('click', () => { scope = -1; unfolded = true; drawers
 // what is one choice for all drawers says so while the settings of one drawer are open
 for (const [q, how] of [['#h-build', 'after'], ['#stopbox .t', 'after'], ['#thinstopbox .t', 'after'], ['#firmbox .t', 'after'], ['#keysbox .t', 'after'], ['#thinpullbox', 'prepend']]) document.querySelector(q)[how](make('small', 'forall', 'The same for all drawers'));
 // the picture opens the drawer that is worked on. For the colors the lowest one: then every front shows
-const watch = () => { const g = chosen(); G.showOpen(tab === 'Colors' ? 0 : tab === 'Bins' && ready && !V('only_bins') && BinsUI.at >= 0 ? BinsUI.at : tab !== 'Drawers' && tab !== 'All' ? null : picked >= 0 ? picked : g ? g.at + g.n - 1 : null); };
+let latest = 0;      // the drawer somebody worked on last
+const watch = () => { const g = chosen(), k = tab === 'Colors' ? 0 : tab === 'Bins' && ready && !V('only_bins') && BinsUI.at >= 0 ? BinsUI.at : tab !== 'Drawers' && tab !== 'All' ? null : picked >= 0 ? picked : g ? g.at + g.n - 1 : null; if (k !== null && tab !== 'Colors') latest = k; G.showOpen(k); };
 // Several thin drawers of one kind above each other are one line, with their number. Their labels stand below it when it is open: by itself up to 3, or as the user left it
 const LANES = { pencils: 'pencil drawers', thin_markers: 'thin marker drawers', markers: 'marker drawers', pens: 'pen drawers' }, MOST = Drawers.MOST;
 let bands = [], shape = '', opened = {};
@@ -564,8 +565,10 @@ $('x-stack').addEventListener('change', () => G.setMany({ stack_any: $('x-stack'
 function extras() { feet(); for (const x of EXTRAS) { const must = x.must ? x.must() : '', off = x.off ? x.off() : must; x.i.checked = !!must || !off && (!x.p ? G.state.join : x.on ? V(x.p) === x.on : !!V(x.p)); x.i.disabled = !!off; x.note.textContent = off ? `${x.t} ${off}` : x.t + (x.more ? x.more() : ''); Experimental.extra(x.p, x.i.parentNode.querySelector('.t'), x.note, x.i.checked); } }
 
 // ---------------------------------------------------------------- print
-function choose(mode) { G.setPick({ mode, drawer: G.pick.drawer || 0, qty: G.pick.qty || {} }); $('xprog').textContent = ''; again(); }
+function choose(mode) { G.setPick({ mode, drawer: G.pick.drawer ?? Math.min(latest, V('num_drawers') - 1), qty: G.pick.qty || {} }); $('xprog').textContent = ''; again(); }
 function again() { parts(); G.showPlan(); Colors.shop(); }
+// how it went stands below the button: into view
+new MutationObserver(() => { if (tab === 'Print' && $('xprog').textContent) $('xprog').scrollIntoView({ block: 'nearest' }); }).observe($('xprog'), { childList: true, characterData: true, subtree: true });
 $('whichdrawer').addEventListener('change', () => { G.setPick({ ...G.pick, drawer: Number($('whichdrawer').value) }); again(); });
 let partKeys = '', partRows = [];
 function options(sel, v) { sel.replaceChildren(...G.drawers().map((_, k) => { const o = make('option', '', G.drawerName(k)); o.value = k; return o; }).reverse()); sel.value = Math.min(v, V('num_drawers') - 1); }
@@ -615,7 +618,7 @@ canvas.addEventListener('pointerup', e => {
   const r = (h.what === 'use' && ($(`r-use-group-${Paint.piece(h.k).g}`) || $('n-use').parentNode)) || (Paint.piece(h.k).of && $(`r-piece-${h.k}`)) || $(`r-group-${Paint.piece(h.k).g}`);
   if (r) { r.classList.add('found'); toView(r); }
 });
-function toView(el, place = 0.35, smooth) { const p = $('panes'), t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTo({ top: Math.max(0, t - p.clientHeight * place), behavior: smooth && !still.matches ? 'smooth' : 'instant' }); }
+function toView(el, place = 0.35, smooth) { const p = $('panes'), bar = document.querySelector('#panes>.pane:not([hidden])>.goback'), over = bar && !bar.contains(el) ? bar.offsetHeight + 12 : 0, t = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop; p.scrollTo({ top: Math.max(0, t - Math.max(over, p.clientHeight * place)), behavior: smooth && !still.matches ? 'smooth' : 'instant' }); }
 // only as far as needed
 function near(el) { const p = $('panes').getBoundingClientRect(), r = el.getBoundingClientRect(), d = r.top < p.top + 8 ? r.top - p.top - 8 : r.bottom > p.bottom - 8 ? Math.min(r.bottom - p.bottom + 8, r.top - p.top - 8) : 0; if (d) $('panes').scrollBy({ top: d, behavior: still.matches ? 'instant' : 'smooth' }); }
 // a small window (a phone, a page zoomed in a lot) has no room for a line that always shows: it goes to the end of the settings
@@ -625,10 +628,11 @@ lowWindow.addEventListener('change', foot); foot();
 const touch = matchMedia('(pointer: coarse)').matches, typed = e => /^(text|search|number)$/.test((e && e.type) || '');
 document.addEventListener('focusin', e => {
   const typing = touch && !!e.target.closest('#panes') && typed(e.target);
-  document.body.classList.toggle('typing', typing);
+  if (typing) document.body.classList.add('typing');
   if (typing) setTimeout(() => { if (document.activeElement === e.target) toView(e.target, 0.06); }, 60);
 });
-document.addEventListener('focusout', () => setTimeout(() => { if (!typed(document.activeElement)) document.body.classList.remove('typing'); }, 50));
+// (not at once: a tap on a button beside the box takes the focus before it counts as a tap, and the button would have moved away)
+document.addEventListener('focusout', () => setTimeout(() => { if (!typed(document.activeElement)) document.body.classList.remove('typing'); }, 150));
 
 // ---------------------------------------------------------------- all settings
 function find() {
