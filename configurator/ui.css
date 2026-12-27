@@ -355,7 +355,7 @@ aside .bool:not(#pane-Print .bool):not(#pane-All .bool) input[type=checkbox]:che
 .num.dset{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;min-height:56px;padding:3px 0}.num.dset>span b{font-size:14.5px;line-height:1.25}.num.dset>span small{font-size:12.5px;line-height:1.25}
 .dsetin{min-width:0;display:grid;gap:5px}.dsetin [hidden]{display:none}.dsetin>.stepper{width:100%}.dsetin .seg{gap:5px}.dsetin .seg button{min-height:46px;padding:4px 3px;font-size:14px;line-height:1.2}.dsetin .seg .xp{display:block;margin:1px 0 0}#ownpull{margin:0;font-size:14.5px;line-height:1.3}
 .dsetin .quicks{flex-wrap:nowrap;overflow:hidden;padding:2px;margin:-2px}.dsetin .quick{flex:none}.dsetin .quickmore{flex:1 1 60px;min-width:58px;padding:2px 4px;font-size:13.5px;line-height:1.15}
-@container (max-width:372px){.dsetin .quick:nth-last-child(2){display:none}}@container (max-width:330px){.num.dset{grid-template-columns:78px minmax(0,1fr);gap:8px}.dsetin .seg button{font-size:13px}.dsetin .quick:nth-last-child(3){display:none}}
+@container (max-width:384px){.dsetin .quick:nth-last-child(2){display:none}}@container (max-width:330px){.num.dset{grid-template-columns:78px minmax(0,1fr);gap:8px}.dsetin .seg button{font-size:13px}.dsetin .quick:nth-last-child(3){display:none}}
 #dmore>summary{min-height:44px}#h-bottom{margin-top:14px}
 #compcount .num{gap:12px;padding:4px 0}#compcount .num b{font-size:15px;text-align:left}#compcount .stepper{display:grid;gap:0}#compcount .stepper button{font-size:21px;width:100%}#compcount .face{gap:0}#compcount .face small{margin:-1px 0 0}
 #lanekinds.bt-seg{display:grid;grid-template-columns:1fr 1fr;gap:7px}#lanekinds[hidden]{display:none}#lanekinds button{min-height:48px;padding:5px 6px;font-size:14px;line-height:1.25}

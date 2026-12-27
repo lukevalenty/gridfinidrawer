@@ -482,6 +482,8 @@ function give(n, v, ks, text) {
   tell(text + (to.length < ks.length ? ` ${ks.length - to.length === 1 ? 'One is' : `${ks.length - to.length} are`} too low for a fold-out handle.` : ''), true);
 }
 // (el: the small words under the name of the setting; text: what they say when nothing differs; loud: more important than the dot's own words)
+// (the closed section says that something in it is only here)
+const oddLabel = () => { const L = G.drawers(), k = scope; return !many && k >= 0 && k < L.length && shared(L).label.odd.includes(k); };
 function odd1(el, n, L, ks, text, loud) {
   const S = shared(L)[n], one = alone1(), odd = one ? ks.length && ks.every(k => S.odd.includes(k)) ? ks : [] : S.odd; let b = el.querySelector('button.only');
   if (!odd.length) { if (b || el.textContent !== text) el.textContent = text; return; }
@@ -603,7 +605,7 @@ function front() {
   const L = G.drawers(), ks = mine(L), now = new Set(ks.map(k => Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed))), code = now.size === 1 ? [...now][0] : '', each = ks.map(k => ({ scope: 'piece', k: Paint.front(k), what: 'body', name: 'Drawer front' })), f = code && Filaments.get(code); if (!each.length) return;
   dots($('frontdots'), handy('front', ks, 4), code || (alone1() ? '' : shared(L).color.value), c => { for (const x of each) G.slot('piece', x.k, 'body', c); G.repaint(); G.save(); front(); offer('color', ks, c); }, () => Colors.pick({ ...each[0], name: ks.length > 1 ? 'Drawer fronts' : `Front of ${called(L, ks[0])}`, each })); odd1($('frontsay'), 'color', L, ks, f ? f.name : 'Mixed');
   // the label, and the words on it
-  const on = !!V('label_holder'), words = on && V('label_style') === 'raised'; $('row-label').hidden = !on; $('row-words').hidden = !words; if (!on) return;
+  const on = !!V('label_holder'), words = on && V('label_style') === 'raised'; $('row-label').hidden = !on; $('row-words').hidden = !words; $('dmoreodd').hidden = !on || !oddLabel(); if (!on) return;
   for (const [w, id, say] of [['body', 'labeldots', 'labelsay'], ['text', 'worddots', 'wordsay']]) {
     const now = new Set(ks.map(k => labelOf(k, w))), c = now.size === 1 ? [...now][0] : '', put = c => { inkLabels(ks, w, c); G.repaint(); G.save(); front(); if (w === 'text' && c && labelOf(ks[0], w) !== c) tell(`${Filaments.get(c).name} would hardly show on this label. The words are ${Filaments.get(labelOf(ks[0], w)).name}.`, true); else if (c) offer('label', ks, valueOf('label', L, ks[0])); };
     dots($(id), handy(w, ks, 3), c, put, () => Colors.pick({ scope: 'piece', k: Paint.label(ks[0]), what: w, set: put, name: ks.length > 1 ? 'Drawer labels' : `Label of ${called(L, ks[0])}`}));
@@ -824,7 +826,7 @@ G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); 
 // a drawer from the list of the project: selected, with its settings below it. -1: none
 function pick(k) { whole = -1; span = 1; if (k < 0 || !rows[k]) { picked = scope = -1; drawers(); return; } picked = scope = k; const b = inBand(k); drawers(); toView(b && !isOpen(b) ? b.r : rows[k].r, 0.02); }
 const picks = () => { const g = chosen(); return g ? Array.from({ length: g.n }, (_, i) => g.at + i) : picked >= 0 ? [picked] : []; };
-window.UI = { moved, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, pick, get picks() { return picks(); }, toView, aim, use, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Your design is kept under My designs: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, unfold, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : 'Home';
 function begin() { show(landing, false, landing === was); }

@@ -17,7 +17,7 @@
 #binsel{margin:4px 0 6px;font-weight:600;}
 #binhow{margin:0 0 8px}#binsel:empty{display:none}
 /* a phone: what can be done with the bin stays in sight, also when the end of the plan is not */
-@media(max-width:600px) and (min-height:560px){#binbar{position:sticky;bottom:0;z-index:4;background:var(--panel);margin:0 -14px;padding:0 14px}#binbar:has(#bintools:not([hidden])){border-top:1px solid var(--rule);padding-top:6px;box-shadow:0 -6px 14px -8px rgb(0 0 0/.25)}}
+@media(max-width:600px) and (min-height:560px){#binbar{position:sticky;bottom:-26px;z-index:4;background:var(--panel);margin:0 -14px;padding:0 14px}#binbar:has(#bintools:not([hidden])){border-top:1px solid var(--rule);padding-top:6px;box-shadow:0 -6px 14px -8px rgb(0 0 0/.25)}}
 .bn-pic.moving,.bn-pic.moving .bn{cursor:crosshair}.bn-pic.moving .bn:not(.sel){opacity:.6}.bn-pic.moving .bn.sel .ring{stroke-dasharray:9 6}
 #bintools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 #bintools[hidden]{display:none}

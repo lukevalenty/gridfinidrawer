@@ -45,7 +45,7 @@ const SECTIONS = [
   ['cab', 'others', 'The other cabinets', () => [mine.others], false, null, () => Project.now.cols.flat().length > 1],
   ['drawer', 'base', 'Height, sliders, handle and color', () => [base], true, null, null, true],
   ['drawer', 'inside', 'What goes inside', () => [inside, plan], true, () => insideNow()],
-  ['drawer', 'more', 'Label and more', () => [extra], false],
+  ['drawer', 'more', 'Label and more', () => [extra], false, () => UI.oddLabel() ? { of: 'odd', dots: [make('i', 'odd'), 'Only here'] } : ''],
   ['bin', 'above', 'Where it stands', () => [mine.binhint], true, null, null, true],
   ['bin', 'ask', 'This bin', () => [mine.binsize, ask], true, null, () => !sel.is],
   ['bin', 'many', 'These bins', () => [mine.binmany], true, null, () => !!sel.is],

@@ -42,6 +42,11 @@ function word(k, i) {
 }
 // several bins at once
 const adding = () => several || !!api.adding && api.adding(), some = () => also.length > 1 && also.includes(sel) ? also : [];
+// on a phone the bar with the tools comes up from below: the bin that was tapped stays in sight above it
+function inSight(k, i) {
+  const bar = $('binbar'), pane = $('panes'); if (getComputedStyle(bar).position !== 'sticky') return;
+  requestAnimationFrame(() => { const g = $('binplan').querySelectorAll('.bn')[i]; if (!g || sel < 0) return; const r = g.getBoundingClientRect(), low = r.bottom + 8 - bar.getBoundingClientRect().top, up = r.top - 8 - pane.getBoundingClientRect().top; if (low > 0) pane.scrollBy({ top: Math.min(low, Math.max(0, up)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
+}
 function pick(i, e) {
   if (e && (e.metaKey || e.ctrlKey || e.shiftKey) || adding()) { const s = new Set(some().length ? also : sel >= 0 ? [sel] : []); if (s.has(i) && s.size > 1) s.delete(i); else s.add(i); also = [...s].sort((a, b) => a - b); sel = s.has(i) ? i : also[0]; if (also.length < 2) also = []; }
   else { sel = i; also = []; } show();
@@ -71,7 +76,7 @@ function draw(k) {
     const see = T.look(q, dr, style()), g = svgEl('g', { class: `bn${i === sel || some().includes(i) ? ' sel' : ''}${see.wrong.length ? ' bad' : ''}`, transform: `translate(${q[1] * GU} ${-q[2] * GU})`, tabindex: 0, role: 'button', 'aria-pressed': i === sel || some().includes(i), 'aria-label': `${name(q)}, ${squares(q[3], q[4])}${see.wrong.length ? '. Does not fit' : ''}` }, v);
     g.dataset.bin = i; g.innerHTML = BinsDraw.placed(q, see) + `<rect class="ring" x="1" y="${-q[4] * GU + 1}" width="${q[3] * GU - 2}" height="${q[4] * GU - 2}" rx="4"/>`;
     g.addEventListener('pointerdown', e => grab(e, v, k, i)); g.addEventListener('keydown', e => key(e, k, i)); g.addEventListener('dblclick', () => open(k, i));
-    g.addEventListener('click', e => { if (moving) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(v.getScreenCTM().inverse()); goTo(k, Math.floor(p.x / GU), Math.floor(-p.y / GU)); return; } if (e.detail && by === 'mouse') return; if ((sel !== i || some().length || adding()) && !drag) pick(i, e); });      // (a mouse has picked it already: grab)
+    g.addEventListener('click', e => { if (moving) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(v.getScreenCTM().inverse()); goTo(k, Math.floor(p.x / GU), Math.floor(-p.y / GU)); return; } if (e.detail && by === 'mouse') return; if ((sel !== i || some().length || adding()) && !drag) { pick(i, e); inSight(k, i); } });      // (a mouse has picked it already: grab)
     if (i === sel && !moving) g.addEventListener('touchstart', e => { if (e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });      // (the finger moves the bin, not the page. The style touch-action is not enough inside a picture)
   });
   if (focus !== undefined) { const e = view.querySelector(`[data-bin="${sel >= 0 ? sel : focus}"]`); if (e) e.focus({ preventScroll: true }); }
@@ -198,7 +203,9 @@ async function measureIt() {
 }
 $('ownmeasure').addEventListener('click', measureIt); if (/[?&]measure\b/.test(location.search)) setTimeout(measureIt, 0);
 let filled = null;
-function show() {
+// (Safari loses the place in the page while the plan is drawn anew: what one is about to tap must not move away)
+function show() { const pane = $('panes'), y = pane.scrollTop; show1(); if (pane.scrollTop !== y) pane.scrollTop = y; }
+function show1() {
   const on = only(), k = which(), none = !on && k < 0, box = $('binsbox'); document.body.classList.toggle('onlybins', on); $('binsnone').hidden = !none; $('binsin').hidden = none; if (none) return;
   const list = listOf(k), dr = room(k); if (sel >= list.length) sel = -1; also = some().filter(i => i < list.length); if (also.length < 2) also = []; if (sel < 0) moving = false;
   $('ownsize').hidden = !on;
