@@ -13,10 +13,10 @@ body.ws header button{flex:none;white-space:nowrap;display:flex;align-items:cent
 body.ws header button:not(.primary):hover:not(:disabled){background:var(--field)}
 body.ws header button.primary{background:var(--accent);border-color:var(--accent)}
 body.ws header svg{display:block;width:21px;height:21px;flex:none}
-body.ws header #home{padding:0;width:44px;justify-content:center}body.ws header #home span{display:none}
+body.ws header #home{display:flex;padding:0;width:44px;justify-content:center}body.ws header #home span{display:none}
 body.ws header .arrange,body.ws #undo span,body.ws #redo span{display:none}
 body.ws #undo,body.ws #redo{padding:0 11px}
-body.ws header h1{display:block;font-size:18px;margin-right:2px}
+body.ws header h1{display:block;flex:none;font-size:18px;margin-right:2px}
 #seek{position:relative;flex:0 1 280px;min-width:110px}
 #seek>svg{position:absolute;left:10px;top:11px;color:var(--mute);pointer-events:none}
 #seek input{padding-left:38px;font-size:15px}
@@ -233,3 +233,5 @@ body.ws #bbstyle{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,
 body.onedrawer #howmany,body.onedrawer #h-howmany{display:none}
 body.ws #pill:not([hidden])~#hud #dims{visibility:hidden}
 #it-do button{max-width:130px}
+/* a number without a unit: the box takes the room of the unit, so the two buttons stand evenly beside it */
+@supports selector(:has(*)){.bb-step .unit:empty{display:none}.bb-step input:has(+.unit:empty){grid-column:span 2;width:100%}}
