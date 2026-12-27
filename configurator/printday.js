@@ -1,7 +1,7 @@
 // The plan for the print view (printroom.js): what the steps, the record of what is printed and the person's hours make of DayPlan, and its answer in the words of that view.
 //   PrintDay.make({ goal, when, now, pins, running: [{ rec, plate, printer, start }], loaded: { printer: [codes] } }) -> day, or null while the first one is being worked out. It asks a worker and says
 //     PrintDay.heard() when there is a better answer, so call it again then. The same question gives the same answer without work, and a plan only changes where it has to (DayPlan: from)
-//   day { plates: [plate], trips: [{ from, day, part, uids, take }], ready: [{ step, title, kind, at, uids }], end, trouble: [texts], count, final }
+//   day { plates: [plate], trips: [{ from, day, part, uids, take }], ready: [{ step, title, kind, at, uids }], end, trouble: [texts], missing: [{ why, parts, fix }], count, final }
 //   plate { uid, state: 'plan' | 'pinned' | 'started', rec, no, bed, printer, start, end, minutes, parts, items: [{ id, x, y, rot, step }], fils, codes, grams, for: [{ step, parts }], load: [{ code, from, place }], why, trip }
 //   PrintDay.spots(day, W) -> { items: { uid: [spot] }, done: [spot] }: where in the cabinets (PlatePics.cabinets) each part goes. spot { ci, k, sel, test(piece id) }
 // pins: { uid: { pr, at, plate } }: moved by hand. Times: minutes since 1970 (printsched.js); DayPlan counts from 2024.
@@ -46,7 +46,18 @@ function make(o) {
   const q = input(o), t = Math.ceil(o.now / 5) * 5 - P.SINCE, key = J1({ ...q, keep: q.keep.map(k => [k.id, k.printer, k.state, k.state === 'started' ? k.start : k.asked]) });
   // asked again when something is different, or when the time for a plate has passed
   const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; question = { ...q, now: t }; const from = inOrder(answer && answer.r ? answer.r : read()[id], q.keep); ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
-  return answer && answer.r ? tell(answer.r, o, answer.final) : answer && answer.error ? { plates: [], trips: [], ready: [], end: o.now, trouble: ['The plan could not be made.'], count: 0, final: true } : null;
+  return answer && answer.r ? tell(answer.r, o, answer.final) : answer && answer.error ? { plates: [], trips: [], ready: [], end: o.now, trouble: ['The plan could not be made.'], missing: [], count: 0, final: true } : null;
+}
+// parts that no printer can print as things are, those with one reason together, and what helps at once. fix: { kind: 'off' | 'nozzle' | 'spool' | 'never' | 'plate', id: printer, code } or null
+function missing(r) {
+  const by = new Map(); for (const u of r.unplaced) { const f = helps(u.fix && u.fix.change || {}), k = u.why + J1(f); (by.get(k) || by.set(k, { why: u.why, fix: f, parts: [] }).get(k)); const l = by.get(k).parts, same = l.find(e => e.name === u.name); if (same) same.qty += u.qty; else l.push({ name: u.name, qty: u.qty }); } return [...by.values()];
+}
+function helps(c) {
+  const Q = question, nozzle = id => (K.unitOf(id).nozzle || K.NOZZLE) !== K.NOZZLE;
+  if (c.printers) { const p = c.printers.find((p, i) => !p.off && Q.printers.some(q => q.id === p.id && q.off)); if (p) return { kind: nozzle(p.id) ? 'nozzle' : 'off', id: p.id }; }
+  if (c.spools) { const code = Object.keys(c.spools).find(k => c.spools[k] && !(Q.spools[k] > 0)); if (code) return { kind: 'spool', code }; }
+  if (c.without) { const w = Q.without.find(w => !c.without.some(x => x.printer === w.printer && x.code === w.code)); if (w) return { kind: (K.unitOf(w.printer).never || []).includes(w.code) ? 'never' : 'plate', id: w.printer, code: w.code }; }
+  return null;
 }
 function tell(r, o, final) {
   const Q = K.printers(), here = t => t + P.SINCE, taken = new Set(o.taken || []), run = new Map(o.running.map(x => [x.rec, x])); let n = 0;
@@ -58,7 +69,7 @@ function tell(r, o, final) {
   if (plates.some(p => p.filed)) { for (const no of o.filed || []) taken.add(no); for (const p of plates) if (p.filed) taken.add(p.no); }      // (nor is the number of a plate in a file given to another one)
   for (const p of plates) if (p.state !== 'started' && !p.filed) { while (taken.has(++n)); p.no = n; }
   const had = new Set(plates.map(p => p.uid)), trips = o.when.mode === 'none' ? [] : r.trips.map(t => { const from = here(t.at), m = from % P.DAY; return { id: t.id, from, day: P.dayOf(from), part: m < 720 ? 'morning' : m < 1020 ? 'afternoon' : m < 1380 ? 'evening' : 'night', uids: t.start.filter(u => had.has(u)), take: t.take.filter(u => had.has(u)) }; });
-  return { plates, trips, ready: r.milestones.filter(m => !m.done && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...new Set([...r.problems.filter(p => p.kind !== 'changed' && !/not used any more/.test(p.text)).map(p => p.text), ...r.unplaced.map(u => `${u.name}${u.qty > 1 ? ` ×${u.qty}` : ''}: ${u.why}.`)])], count: plates.length, final, raw: r };
+  return { plates, trips, ready: r.milestones.filter(m => !m.done && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...new Set([...r.problems.filter(p => p.kind !== 'changed' && !/not used any more/.test(p.text)).map(p => p.text)])], missing: missing(r), count: plates.length, final, raw: r };
 }
 
 // ---------------------------------------------------------------- where the parts go
