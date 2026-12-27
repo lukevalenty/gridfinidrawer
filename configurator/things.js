@@ -12,6 +12,7 @@ const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour',
   knives: ['count', 'handle', 'length', 'blade', 'shortest', 'lean', 'items', 'part', 'hand'], hexkeys: ['sizes', 'arm', 'up', 'sleeve', 'close'], grooves: ['sizes', 'count', 'd', 'length', 'unit'], sizes: ['drive', 'sizes', 'items', 'post', 'deep', 'bar', 'neck'], rounds: ['d', 'high', 'count', 'sides', 'way', 'hold', 'gap', 'room', 'each', 'cap'],
   upright: ['wide', 'high', 'thick', 'count', 'lean', 'hold'], rolls: ['d', 'wide', 'count', 'way', 'core', 'ends', 'narrow', 'thin'], trace: ['shapes', 'fingers'], scissors: ['items'] };
 for (const l of Object.values(KEYS)) l.push('ink');      // the filament of its words and marks, if not that of all bins
+KEYS.upright.push('way', 'same'); KEYS.wrenches.push('make');
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace', 'scissors'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
 const SIGNS = ['', 'spoon', 'fork', 'knife', 'scissors', 'wrench', 'screwdriver', 'hexkey', 'drill', 'socket', 'battery', 'jar', 'pen', 'card', 'tape', 'screw', 'nut', 'cable', 'brush', 'star', 'heart'];      // (the model's symbols, lib/bins_symbols.scad: only ever add at the end)
@@ -137,7 +138,7 @@ function look(q, dr, style) {
 // the fewest squares for these answers, turned as the bin stands: [w, d], or null
 const known = new Map();
 // rolls and round things stand or lie by the height there is, knives lean over: so they need more squares in a low drawer
-const tall = (q, dr) => !['rolls', 'rounds', 'knives'].includes(q[0]) ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high(q[0], [], q[7]) : 200;
+const tall = (q, dr) => !['rolls', 'rounds', 'knives', 'upright'].includes(q[0]) ? 200 : dr && dr.fixed ? dr.block : q[7] > 0 ? L.high(q[0], [], q[7]) : 200;
 const least = (q, dr, style) => { const key = JSON.stringify([q[0], q[5] % 2, q[6], !!(dr && dr.fixed), style, tall(q, dr), ['rolls', 'sizes'].includes(q[0]) && dr ? [dr.W, dr.D] : 0]); if (known.has(key)) return known.get(key); const v = fewest(q, dr, style); if (known.size > 400) known.clear(); known.set(key, v); return v; };
 const goesOn = (m, dr) => !dr || !dr.W || m[0] <= dr.W && m[1] <= dr.D;
 const pegs = q => q[0] === 'sizes' && find(q[6], 'post') > 0;      // sockets on pegs or posts
@@ -163,6 +164,11 @@ const fits = o => Bins.look(own(o, { style })).top <= dr.room + 0.05; if (fits(q
     for (const u of [Math.ceil(dr.room / Bins.UNIT - 1e-6), Math.floor(dr.room / Bins.UNIT + 1e-6)]) { const o = q.slice(); o[7] = u; const m = u > 0 && least(o, dr, style); if (m && fits([...o.slice(0, 3), ...m, ...o.slice(5)])) return o; }
     return q;
   }
+  if (q[0] === 'upright') {      // (the drawer's height decides whether packs stand or lie: the highest one that they fit under)
+    if (find(q[6], 'way') !== 'auto' || !dr || dr.fixed || !(dr.room < 1e3) || q[7]) return q;
+    for (const u of new Set([Math.ceil(dr.room / Bins.UNIT - 1e-6), Math.floor(dr.room / Bins.UNIT + 1e-6), Math.floor((dr.room - 4) / Bins.UNIT + 1e-6)])) { const o = q.slice(); o[7] = u; const m = u > 0 && least(o, dr, style); if (m && goesOn(m, dr) && !look([...o.slice(0, 3), ...m, ...o.slice(5)], dr, style).wrong.length) return o; }
+    return q;
+  }
   const way = q[0] === 'rounds' && find(q[6], 'way'); if (way !== 'auto' && way !== 'lie') return q; const c = standing(q, dr, style); if (!c || !c.squares || c.ask === 'high') return q; let o = q;
   if (way === 'auto' && L.round_way(q[6], dr.fixed ? dr.block : q[7] > 0 ? q[7] * Bins.UNIT - Bins.FLOOR : 200) !== c.way) { o = q.slice(); o[6] = q[6].map(x => x[0] === 'way' ? ['way', c.way] : x); }
   if (c.way === 'lie' && !dr.fixed && !q[7]) { const t = Bins.look(own(o, { style })); if (Math.max(t.high, t.top) > dr.room + 0.05) { o = o.slice(); o[7] = Math.floor((dr.room - 4) / Bins.UNIT + 1e-6); } }
@@ -173,7 +179,7 @@ const fits = o => Bins.look(own(o, { style })).top <= dr.room + 0.05; if (fits(q
 function spots(q) { const b = own(q), P = L.answers(q[0], q[6], 'click', b.lip); if (!L.clicks(q[0], 'click', b.lip)) return []; const p = L.plan(q[0], P, L.room(b.w, b.d), L.high(q[0], P, b.u || 0)); return p[0] >= 9 ? L.spots(q[0], p, b.w, b.d).filter(s => s[2] > 0) : []; }
 // is there any word on it (texts of its plan, sizes too, or on its front)?
 // whether anything on it is in the second color: words, or marks (bn_signs in lib/bins.scad)
-const worded = (q, fixed) => { const p = look(q, null, 'color').plan; if (!fixed && own(q).front.trim() && L.front_room(p)) return true; return p[3].some(t => String(t[5]).trim()) || !!(p[9] || []).length || p[2].some(a => a[0] === 'shadow') || p[1].some(c => /^(lie|pegs|nuts)$/.test(c[0])); };
+const worded = (q, fixed) => { const p = look(q, null, 'color').plan; if (!fixed && own(q).front.trim() && L.front_room(p)) return true; return p[3].some(t => String(t[5]).trim()) || !!(p[9] || []).length || p[2].some(a => a[0] === 'shadow' || a[0] === 'mark') || p[1].some(c => /^(lie|pegs|nuts|press)$/.test(c[0])); };
 // ---- for printing: equal loose bins, however they stand. Ls: [[drawer, its bins]] => [{ q, first: [drawer, number], n, per: { drawer: how many } }]
 function groups(Ls) {
   const m = new Map();

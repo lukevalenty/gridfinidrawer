@@ -19,6 +19,7 @@ node intro_build.mjs
 node tests/old_links.js
 # bins: what can be picked fits, and comes back from a link
 node tests/things_test.js
+node tests/old_bins.js
 node tests/plain_test.js
 # from a picture to a link: what an assistant in a chat reads
 node tests/organize_test.js
