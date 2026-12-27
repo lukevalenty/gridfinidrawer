@@ -8,7 +8,7 @@
 'use strict';
 {
 const K = PrintPlan.kit, P = PrintSched, S = () => StepPlan.state.S, STORE = 'gfd-day-v1', J1 = JSON.stringify;
-let worker = null, serial = 0, asked = '', answer = null, job = null, project = '';
+let worker = null, serial = 0, asked = '', answer = null, job = null, project = '', question = null;      // question: what the answer is for, as DayPlan wants it
 // the last plan, so that the one after a reload is the same: { project: { at, plates } }
 const read = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (_) { return {}; } };
 function stow(r) { const o = read(); o[project] = { at: Date.now(), plates: r.plates.filter(x => x.state !== 'started').map(x => ({ id: x.id, printer: x.printer, start: x.start, end: x.end, minutes: x.minutes, state: x.state, parts: x.parts, items: x.items, tower: x.tower, turn: x.turn, key: x.key })), sign: r.sign, settled: r.settled }; const l = Object.entries(o).sort((a, b) => b[1].at - a[1].at).slice(0, 8); window.gfd.store(STORE, J1(Object.fromEntries(l))); }
@@ -38,7 +38,7 @@ function make(o) {
   const s = S(); if (!s || !s.made || !s.check) return null; const id = window.Project.now.id; if (id !== project) { project = id; asked = ''; answer = null; }
   const q = input(o), t = Math.ceil(o.now / 5) * 5 - P.SINCE, key = J1({ ...q, keep: q.keep.map(k => [k.id, k.printer, k.state, k.state === 'started' ? k.start : k.asked]) });
   // asked again when something is different, or when the time for a plate has passed
-  const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; const from = answer && answer.r ? answer.r : read()[id]; ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
+  const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; question = { ...q, now: t }; const from = answer && answer.r ? answer.r : read()[id]; ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
   return answer && answer.r ? tell(answer.r, o, answer.final) : answer && answer.error ? { plates: [], trips: [], ready: [], end: o.now, trouble: ['The plan could not be made.'], count: 0, final: true } : null;
 }
 function tell(r, o, final) {
@@ -47,10 +47,11 @@ function tell(r, o, final) {
     return { ...f, uid: x.id, rec: k ? x.id : undefined, state: x.state, printer: x.printer, bed: k ? k.plate.bed : q.bed, start: here(x.start), end: here(x.end), minutes: x.minutes, codes: [...new Set(f.fils.map(c => c.code))], load: k ? [] : x.before.filter(b => b.kind !== 'remove').map(b => ({ code: b.code, from: b.from || null, place: b.place })), out: x.before.filter(b => b.kind === 'remove').map(b => b.code), trip: x.trip, why: x.why }; }).filter(Boolean);
   for (const x of o.running) if (!plates.some(p => p.uid === x.rec)) plates.unshift({ ...x.plate, uid: x.rec, rec: x.rec, state: 'started', printer: x.printer, start: x.start, end: x.start + x.plate.minutes, load: [], out: [] });
   // a plate that has a file keeps its number: it stands in the file
-  for (const p of plates) { const k = o.pins[p.uid], no = p.state !== 'started' && k && k.file && k.plate.no; if (no && !taken.has(no)) { p.no = no; taken.add(no); p.filed = true; } }
+  for (const p of plates) { const k = o.pins[p.uid], no = p.state !== 'started' && k && k.file && k.plate.no; if (no && !taken.has(no)) { p.no = no; p.title = k.plate.title; p.filed = true; } }
+  if (plates.some(p => p.filed)) { for (const no of o.filed || []) taken.add(no); for (const p of plates) if (p.filed) taken.add(p.no); }      // (nor is the number of a plate in a file given to another one)
   for (const p of plates) if (p.state !== 'started' && !p.filed) { while (taken.has(++n)); p.no = n; }
   const had = new Set(plates.map(p => p.uid)), trips = o.when.mode === 'none' ? [] : r.trips.map(t => { const from = here(t.at), m = from % P.DAY; return { id: t.id, from, day: P.dayOf(from), part: m < 720 ? 'morning' : m < 1020 ? 'afternoon' : m < 1380 ? 'evening' : 'night', uids: t.start.filter(u => had.has(u)), take: t.take.filter(u => had.has(u)) }; });
-  return { plates, trips, ready: r.milestones.filter(m => !m.done && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...r.problems.map(p => p.text), ...r.unplaced.map(u => `${u.name}${u.qty > 1 ? ` ×${u.qty}` : ''}: ${u.why}.`)], count: plates.length, final, raw: r };
+  return { plates, trips, ready: r.milestones.filter(m => !m.done && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...new Set([...r.problems.filter(p => p.kind !== 'changed' && !/not used any more/.test(p.text)).map(p => p.text), ...r.unplaced.map(u => `${u.name}${u.qty > 1 ? ` ×${u.qty}` : ''}: ${u.why}.`)])], count: plates.length, final, raw: r };
 }
 
 // ---------------------------------------------------------------- where the parts go
@@ -69,7 +70,8 @@ function spots(day, W) {
 // ---- what if: { goal }, { printers }, { spools }, { when }, { look } instead -> what DayPlan.whatIf says, or null. One after the other, in a worker of its own
 let wIf = null, line = [], nIf = 0;
 function whatIf(change) {
-  const a = answer; if (!a || !a.r || !a.final) return Promise.resolve(null); const q = { input: a.r.input, res: a.r, change, r: a.r };
+  const a = answer; if (!a || !a.r || !a.final) return Promise.resolve(null); // (as if no plate had a file yet: a file must not hide a better plan)
+  const q = { input: { ...question, keep: question.keep.filter(k => k.state !== 'file') }, res: a.r, change, r: a.r };
   return new Promise(ok => { line.push({ ...q, ok, id: ++nIf }); if (line.length === 1) run(); });
 }
 function run() {
@@ -81,5 +83,5 @@ function run() {
 }
 // yes to one of them: its plan is the one to go on from
 const adopt = plan => { if (plan) { answer = { r: plan, final: true }; asked = ''; } };
-window.PrintDay = { make, spots, whatIf, adopt, heard: null, get asked() { return asked; }, get answer() { return answer; } };
+window.PrintDay = { make, spots, whatIf, adopt, heard: null, get question() { return question; }, get asked() { return asked; }, get answer() { return answer; } };
 }

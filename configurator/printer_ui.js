@@ -95,6 +95,7 @@ const LINES = [['xbed', 'printernow'], ['xbed2', 'printernow2']];
 function show() {
   const s = G.state, on = s.chosen;
   for (const [, id] of LINES) { const b = $(id); if (!b) continue; const t = make('span'), k = s.bed; if (on) { b.innerHTML = drawing(k); const mine = window.PrintPlan ? PrintPlan.kit.printers() : [], own = mine.find(p => p.bed === k), named = own && own.name !== Fit.BEDS[k].name; t.append(make('b', '', (named ? own.name : Fit.BEDS[k].name) + (mine.length > 1 && own ? ` and ${mine.length - 1} more` : '')), make('small', '', `${named ? Fit.BEDS[k].name + '. ' : ''}${colorsOf(k) ? unitText(k) + '. ' : ''}Tap to change`)); } else { b.innerHTML = '<svg viewBox="0 0 44 46" aria-hidden="true"><path d="M8 40V8h28v32M4 40h36M8 15h28M22 15v8M17 34h10"/></svg>'; t.append(make('b', '', 'Choose your printer'), make('small', '', 'Bambu Lab, Prusa, Creality, Snapmaker and many more')); } b.append(t); b.classList.toggle('none', !on); }
+  $('moreprinters').textContent = window.PrintPlan && PrintPlan.kit.printers().length > 1 ? 'My printers' : 'I have several printers';
   const x = $('printerxp'), p = on && Printers.get(s.bed); x.hidden = !p; if (p) x.replaceChildren(make('small', 'xp', 'Experimental'), ` ${Experimental.FEATURES.other_printers.why}`);
   slicer();
 }

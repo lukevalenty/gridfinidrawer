@@ -53,7 +53,7 @@ function filament() {
 // ---------------------------------------------------------------- ideas: the plan is made again with each, and only what helps is shown
 const inPlan = c => R.day.plates.some(p => p.state !== 'started' && p.codes.includes(c));
 function tries() {
-  const I = R.day.raw.input, out = [], me = R.me, w = me.when;
+  const I = PrintDay.question, out = [], me = R.me, w = me.when;
   for (const p of I.printers) if (p.off && (K.unitOf(p.id).nozzle || K.NOZZLE) === K.NOZZLE) out.push({ text: `Use ${p.name} too`, change: { printers: I.printers.map(q => q.id === p.id ? { ...q, off: false } : q) }, yes: () => K.setOff(p.id, false) });
   for (const x of need().slice(0, 6)) { const n = K.owned(x.c); out.push({ text: `One more spool of ${fil(x.c).label}`, act: 'I have one more', change: { spools: { ...I.spools, [x.c]: n + 1 } }, yes: () => K.setSpools(x.c, n + 1) }); }
   const names = I.parts.some(p => p.subs.some(s => s.words && s.fil !== p.body)); if (names) out.push({ text: 'Engrave the names of the parts instead of printing them in color', note: 'Changes how the parts look.', act: 'Engrave them', change: { look: { names: 'engraved' } }, design: true, yes: engrave });
@@ -64,13 +64,16 @@ function tries() {
 const marks = get => get('assembly_marks') && get('joint_marks') === 'color';
 function engrave() { Project.change(q => { for (const i of q.items) { const get = Project.facts(i.id).get; if (marks(get)) i.state = { ...i.state, params: { ...i.state.params, joint_marks: 'engraved', lever_marks: Paint.leverInk(get) ? 'color' : 'none' } }; } }, 'The names are engraved now.'); }
 async function think() {
-  const r = R.day.raw; if (asked === r) return; asked = r; ideas = []; looking = true; const L = tries(); show();
-  for (const t of L) { const x = await PrintDay.whatIf(t.change); if (asked !== r) return; if (!x) continue; const s = r.stats, plates = s.plates - x.plates, trips = s.trips - x.trips, gain = x.sooner + 45 * plates + 30 * trips; if (x.unplaced <= r.unplaced.length && gain >= 90 && x.sooner > -120) { ideas.push({ ...t, x, plates, trips, gain }); ideas.sort((a, b) => b.gain - a.gain); show(); } }
+  const r = R.day.raw; if (asked === r) return; asked = r; ideas = []; looking = true; show();
+  // plates that have a file stay as they are: what planning them again would gain by itself is not the merit of a spool
+  const s = r.stats, base = R.day.plates.some(p => p.filed) ? await PrintDay.whatIf({ added: { none: 0 } }) : null, L = tries(), b0 = base || { sooner: 0, plates: s.plates, trips: s.trips }; if (asked !== r) return; const weigh = (t, x, b) => { const plates = b.plates - x.plates, trips = b.trips - x.trips, sooner = x.sooner - b.sooner, gain = sooner + 45 * plates + 30 * trips; if (x.unplaced <= r.unplaced.length && gain >= 90 && sooner > -120) { ideas.push({ ...t, x, sooner, plates, trips, gain }); ideas.sort((a, b) => b.gain - a.gain); show(); } };
+  if (base) weigh({ text: 'Plan the plates that have a file again', act: 'Plan again', note: 'You need new files then.', yes: () => {} }, base, { sooner: 0, plates: s.plates, trips: s.trips });
+  for (const t of L) { const x = await PrintDay.whatIf(t.change); if (asked !== r) return; if (x) weigh(t, x, b0); }
   looking = false; show();
 }
-const gains = i => [i.x.sooner >= 45 && W.dated() ? `all printed ${span(i.x.sooner)} sooner` : i.x.sooner <= -45 && W.dated() ? `all printed ${span(-i.x.sooner)} later` : '', i.plates > 0 ? `${many(i.plates, 'plate')} fewer` : '', i.trips > 0 && W.dated() ? `${many(i.trips, 'walk')} to the printers fewer` : ''].filter(Boolean);
+const gains = i => [i.sooner >= 45 && W.dated() ? `all printed ${span(i.sooner)} sooner` : i.sooner <= -45 && W.dated() ? `all printed ${span(-i.sooner)} later` : '', i.plates > 0 ? `${many(i.plates, 'plate')} fewer` : '', i.trips > 0 && W.dated() ? `${many(i.trips, 'walk')} to the printers fewer` : ''].filter(Boolean);
 function show() {
-  const box = el.querySelector('.rl-ideas'); if (!box) return; const o = make('ul', 'rl-rows'); for (const i of ideas.slice(0, 5)) { const li = make('li'), t = make('div'); t.append(make('b', '', i.text), make('small', 'gain', upper(list(gains(i))) + '.'), ...(i.note ? [make('small', '', i.note)] : [])); li.append(t, K1(button('', i.act || 'Do it', () => { const p = i.design ? null : i.x.plan; i.yes(); if (p) PrintDay.adopt(p); asked = null; R.refresh1(); }, `${i.act || 'Do it'}: ${i.text}`), 'idea' + i.text)); o.append(li); }
+  const box = el.querySelector('.rl-ideas'); if (!box) return; const o = make('ul', 'rl-rows'); for (const i of ideas.slice(0, 5)) { const li = make('li'), t = make('div'); t.append(make('b', '', i.text), make('small', 'gain', upper(list(gains(i))) + '.'), ...(i.note ? [make('small', '', i.note)] : [])); li.append(t, K1(button('', i.act || 'Do it', () => { const p = i.design ? null : i.x.plan; R.unfile(); i.yes(); if (p) PrintDay.adopt(p); asked = null; R.refresh1(); }, `${i.act || 'Do it'}: ${i.text}`), 'idea' + i.text)); o.append(li); }
   box.replaceChildren(...(ideas.length ? [o] : []), ...(looking ? [make('p', 'note', 'Looking for ways to be faster…')] : ideas.length ? [] : [make('p', 'note', 'Nothing would make it much faster.')]));
 }
 

@@ -76,3 +76,4 @@ body.ws.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1.2f
 #room.tall :is(#rm-told,#rm-notes){padding-left:0;padding-right:0}
 
 .rm-files1{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.rm-files1 span{flex:1;min-width:200px}
+#room.tall #rm-list .rm-pic{width:64px;height:64px;flex:none;aspect-ratio:auto}
