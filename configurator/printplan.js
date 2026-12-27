@@ -19,13 +19,18 @@ let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, goal: ''
 try {
   const o = JSON.parse(localStorage.getItem(STORE) || 'null'), n = (v, lo, hi, or) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : or;
   if (o && typeof o === 'object') {
-    me.rows = (Array.isArray(o.rows) ? o.rows : []).filter(r => r && typeof r.bed === 'string' && Fit.know(r.bed)).slice(0, 20).map((r, i, a) => ({ id: Number.isInteger(r.id) && !a.slice(0, i).some(q => q.id === r.id) ? r.id : 1000 + i, bed: r.bed, name: String(r.name || nameOf(r.bed)).slice(0, 30), n: n(r.n, 1, 9, 1), places: n(r.places, 1, placesOf(r.bed).most, placesOf(r.bed).places) }));
+    me.rows = (Array.isArray(o.rows) ? o.rows : []).filter(r => r && typeof r.bed === 'string' && Fit.know(r.bed)).slice(0, 20).map((r, i, a) => ({ id: Number.isInteger(r.id) && !a.slice(0, i).some(q => q.id === r.id) ? r.id : 1000 + i, bed: r.bed, name: String(r.name || nameOf(r.bed)).slice(0, 30), n: n(r.n, 1, 9, 1), places: n(r.places, 1, placesOf(r.bed).most, placesOf(r.bed).places), units: units(r.units) }));
     for (const [c, k] of Object.entries(o.spools || {})) if (Filaments.get(c)) me.spools[c] = n(k, 0, 99, 1);
     me.cabinets = n(o.cabinets, 1, 50, 1); me.open = o.open === true; me.goal = ['plates', 'steps'].includes(o.goal) ? o.goal : '';
     if (o.awake && Number.isInteger(o.awake.from) && Number.isInteger(o.awake.to)) me.awake = { from: n(o.awake.from, 0, 1439, 480), to: n(o.awake.to, 0, 1439, 1320) };
     if (o.work && typeof o.work === 'object') me.work = o.work;
   }
 } catch (_) { /* a new start */ }
+// each printer: [{ name: its own name, nozzle: 0.4, plate: what lies on it, loaded: [codes of the spools that are in] }], for all projects
+function units(l) { return (Array.isArray(l) ? l : []).slice(0, 9).map(u => { u = u && typeof u === 'object' ? u : {}; return { ...(typeof u.name === 'string' && G.plainText(u.name) ? { name: G.plainText(u.name).slice(0, 30) } : {}), ...([0.2, 0.4, 0.6, 0.8].includes(u.nozzle) ? { nozzle: u.nozzle } : {}), ...(typeof u.plate === 'string' && u.plate ? { plate: G.plainText(u.plate).slice(0, 30) } : {}), ...(Array.isArray(u.loaded) ? { loaded: u.loaded.filter(c => typeof c === 'string' && Filaments.known(c)).slice(0, 24) } : {}) }; }); }
+const unitName = (r, k) => { const u = (r.units || [])[k]; return u && u.name || (r.n > 1 ? `${r.name} ${k + 1}` : r.name); };
+const unitOf = id => { const m = /^p(\d+)-(\d+)$/.exec(id), r = m && me.rows.find(r => r.id === +m[1]); return r && +m[2] <= r.n ? { r, k: +m[2] - 1, model: nameOf(r.bed), ...((r.units || [])[+m[2] - 1] || {}) } : null; };
+function setUnit(id, o) { const x = unitOf(id); if (!x) return; const l = x.r.units || (x.r.units = []); while (l.length <= x.k) l.push({}); Object.assign(l[x.k], o); x.r.units = units(l); keep(); if (on || J) side(); }
 const kept = () => { try { return !!localStorage.getItem(STORE); } catch (_) { return false; } };
 const keep = () => { G.store(STORE, JSON.stringify(me)); };
 
@@ -50,16 +55,20 @@ function planParts(plan) {
 
 // ---------------------------------------------------------------- the plan
 let view = null, input = null, on = false;
-const bySteps = () => mine().goal === 'steps' && !!(J || !G.value('only_bins'));      // one drawer at a time (stepplan.js)
+// the shape of every part that was made, by its id (kit.form), and the drawers a print of labels or handles is for: [[drawer, what is on it]]
+const forms = new Map(), know = (id, f) => { if (!forms.has(id)) forms.set(id, f.map(v => +v.toPrecision(7))); if (forms.size > 3000) forms.delete(forms.keys().next().value); };
+const covers = (part, v, ks) => { if (!/^(labels|handles)/.test(part)) return undefined; const L = Drawers.list(v), all = ks || L.map((_, k) => k); return /^labels/.test(part) ? all.map(k => [k, JSON.stringify([L[k].text, v.label_style, v.grid_width])]) : all.filter(k => L[k].type === 'bins' && L[k].pull === 'flip_pull').map(k => [k, `fold-out ${v.grid_width}`]); };
+let room = false;                      // the print view (printroom.js) is on: it plans from the steps, whatever the list below it was set to
+const bySteps = () => (room || mine().goal === 'steps') && !!(J || !G.value('only_bins'));      // one drawer at a time (stepplan.js)
 const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan
-const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: r.n > 1 ? `${r.name} ${k + 1}` : r.name, bed: r.bed, ...(r.places < 2 && Printers.get(r.bed) ? { places: 4, hand: true } : { places: r.places }), off: !!(mine().work.off || []).includes(id) }; }));
+const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: unitName(r, k), bed: r.bed, ...(r.places < 2 && Printers.get(r.bed) ? { places: 4, hand: true } : { places: r.places }), off: !!(mine().work.off || []).includes(id) }; }));
 // everything the planner gets. setup: what belongs to this page only; it travels along so that Undo in the plan can bring it back
 function compose(parts, plain) {
   const P = printers(), codes = new Set(parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)])), w = mine().work, has = f => P.some(p => p.id === f.printer) && (codes.has(f.code) || (w.added || {})[f.code]);
   if (P.every(p => p.off)) P.forEach(p => { p.off = false; });
   return { parts, cabinets: me.cabinets, printers: P, spools: { ...me.spools }, added: Object.fromEntries(Object.entries(w.added || {}).filter(([c]) => codes.has(c))), fixed: (w.fixed || []).filter(has), without: (w.without || []).filter(has),
     awake: me.awake, start, ...(mine().goal ? { goal: mine().goal } : {}), look: looks(w.look || {}, parts, codes, P),
-    setup: { rows: copy(me.rows), ...(J ? { made: J.mem.made } : {}) }, ...(J && !plain ? restOf(parts) : {}) };
+    setup: { rows: copy(me.rows), ...(J ? { made: madeNow() } : {}) }, ...(J && !plain ? restOf(parts) : {}) };
 }
 // what a suggestion changed in the look, as far as it still applies to this design
 function looks(l, parts, codes, P) {
@@ -74,7 +83,7 @@ function heard(next) {
   input = next;
   if (J) {
     Object.assign(me, { awake: next.awake, spools: { ...me.spools, ...next.spools } }, next.setup && next.setup.rows ? { rows: copy(next.setup.rows) } : {}); start = next.start;
-    Object.assign(J.mem, { goal: next.goal || '', made: (next.setup || {}).made || {}, work: { added: next.added, fixed: next.fixed, without: next.without, look: next.look, off: next.printers.filter(p => p.off).map(p => p.id) } });
+    Object.assign(J.mem, { goal: next.goal || '', work: { added: next.added, fixed: next.fixed, without: next.without, look: next.look, off: next.printers.filter(p => p.off).map(p => p.id) } });
     keep(); saveJob(); side(); return;
   }
   Object.assign(me, { cabinets: next.cabinets, awake: next.awake, goal: next.goal === 'plates' ? 'plates' : '', spools: { ...next.spools } }, next.setup ? copy(next.setup) : {}); start = next.start;
@@ -91,7 +100,7 @@ function send() {
 const wait = (text, part, stop) => { const w = $('planwait'); w.hidden = !text; if (text) { w.querySelector('p').textContent = text; const b = w.querySelector('progress'); b.hidden = part === undefined; if (part !== undefined) b.value = part; const x = w.querySelector('button'); x.hidden = !stop; x.textContent = typeof stop === 'string' ? stop : 'Stop'; } $('plan').hidden = !!text; };
 function closePlan() { if (view) { view.destroy(); view = null; } if (window.StepPlan) StepPlan.close(); }
 // to another way of printing: '' (done soonest), 'plates', 'whole', or 'steps'
-function aim(goal) { if (J && view && input && input.sets && Object.keys(J.mem.done).length) fold(input, view.result); mine().goal = goal; keep(); if (J) saveJob(); closePlan(); input = null; layout(); side(); work(); }
+function aim(goal) { if (J && view && input && input.sets && Object.keys(J.mem.done).length) fold(); mine().goal = goal; keep(); if (J) saveJob(); closePlan(); input = null; layout(); side(); work(); }
 // brings what is on the screen up to date with the design. The parts are only made when their shape changed.
 async function work() {
   if (J) { planJob(); return; }
@@ -151,9 +160,9 @@ async function file(id, res, from, say, part) {
 // ---------------------------------------------------------------- the setup in the Print tab
 // The automatic settings of a design follow one printer. That is the H3C when there is one: it can print the feet into the bottom panel.
 function lead() {
-  if (J) return;                       // (every cabinet of an arrangement has a printer of its own, see bedFor)
-  const beds = me.rows.map(r => r.bed), to = beds.includes('h3c') ? 'h3c' : beds.includes(G.state.bed) && G.state.chosen ? G.state.bed : beds[0];
-  if (to && (to !== G.state.bed || !G.state.chosen)) G.setPrinter(to);
+  if (J || Project.held && !me.rows.some(r => r.bed === G.state.bed)) return;                       // (a design that came for another printer waits for a yes: project.js. Every cabinet of an arrangement has a printer of its own, see bedFor)
+  const beds = me.rows.map(r => r.bed), to = Project.held ? G.state.bed : beds.includes('h3c') ? 'h3c' : beds.includes(G.state.bed) && G.state.chosen ? G.state.bed : beds[0];
+  if (to && (to !== G.state.bed || !G.state.chosen || Project.held)) G.setPrinter(to);
 }
 function leadNote() {
   const bed = G.state.bed, others = [...new Set(me.rows.map(r => r.bed))].filter(b => b !== bed); if (!others.length) return '';
@@ -179,11 +188,12 @@ function side() {
     s.setAttribute('aria-label', `${Fit.BEDS[r.bed].name}. Change the printer`); s.innerHTML = PrinterPick.drawing(r.bed); st.append(make('b', '', Fit.BEDS[r.bed].name)); s.append(st);
     top.append(s);
     if (me.rows.length > 1) { const x = button('', 'Remove', () => { me.rows = me.rows.filter(q => q !== r); rowsChanged(); }); x.setAttribute('aria-label', `Remove ${r.name}`); top.append(x); }
-    const n = make('input'); n.type = 'text'; n.maxLength = 30; n.value = r.name; n.addEventListener('change', () => { r.name = G.plainText(n.value) || nameOf(r.bed); send(); });
+    const n = make('input'); n.type = 'text'; n.maxLength = 30; n.value = unitName(r, 0); n.addEventListener('change', () => { r.name = nameOf(r.bed); setUnit(`p${r.id}-1`, { name: n.value === r.name ? '' : n.value }); send(); });
     const c = make('div'), q = make('div');
     c.append(make('span', 'lb', 'How many'), stepper(`How many ${r.name}`, r.n, 1, 9, v => { r.n = v; send(); }));
     q.append(make('span', 'lb', 'Spool places'), stepper(`Spool places of ${r.name}`, r.places, 1, P.most, v => { r.places = v; send(); }, r.places === 1 ? Printers.without(r.bed) : ''));
-    three.append(field('Your name for it', n), c, q); d.append(top, three); kids.push(d);
+    three.append(...(r.n > 1 ? [] : [field('Your name for it', n)]), c, q); d.append(top, three);
+    if (r.n > 1) { const l = make('div', 'pair'); for (let k = 0; k < r.n; k++) { const i = make('input'); i.type = 'text'; i.maxLength = 30; i.value = unitName(r, k); i.addEventListener('change', () => { setUnit(`p${r.id}-${k + 1}`, { name: i.value }); send(); }); l.append(field(`Name of number ${k + 1}`, i)); } d.append(l); } kids.push(d);
   }
   if (!none && narrow.matches && !J) kids.push(button('wide', 'See the plan', () => $('planroom').scrollIntoView({ behavior: 'smooth' })));
   const add = button('wide', none ? 'Choose a printer' : '+ Add a printer', () => PrinterPick.open({ title: none ? 'Which printer do you have?' : 'Which other printer do you have?', done: k => { addRow(k); rowsChanged(); setTimeout(() => $('addprinter').focus({ preventScroll: true }), 0); } })); add.id = 'addprinter'; add.setAttribute('aria-haspopup', 'dialog'); kids.push(add);
@@ -346,9 +356,10 @@ async function makeOf(E, pick, say, stopped) {
   need.forEach((e, i) => stow(E.key + partId(e), m.meshes[i])); return m;
 }
 const looseName = job => { const x = job.extras || [], base = x.some(e => e.over), keys = x.some(e => !e.over); return base ? keys ? 'Floor bases and joining keys' : 'Floor bases' : 'Joining keys'; };
+const LOOSE = /^(labels|handles)/, placesFor = (job, src) => { if (src.extra) return ['']; const i = job.items.find(i => i.id === src.item); return Array.from({ length: i.qty }, (_, n) => i.cabs && i.cabs[n] ? `${i.cabs[n]}#1` : `${i.id}#${n + 1}`); };      // (as in printed.js)
 // the parts of all cabinets for the planner: the same part of several cabinets is one entry. sets: one for each cabinet, and one for the loose keys
 function gather(job, all) {
-  const parts = [], sets = [], twins = new Map(); for (const i of job.items) twins.set(i.name, (twins.get(i.name) || 0) + 1);
+  const parts = [], sets = [], needs = [], twins = new Map(); for (const i of job.items) twins.set(i.name, (twins.get(i.name) || 0) + 1);
   const seen = new Map(), names = new Map(job.items.map(i => { const n = (seen.get(i.name) || 0) + 1; seen.set(i.name, n); return [i.id, twins.get(i.name) > 1 ? `${i.name} (${n})` : i.name]; }));
   for (const { src, E, K } of all) {
     const code = JSON.stringify(G.onBack(E.st) || '');      // what stands on the outside of the back: another code is another part
@@ -360,10 +371,10 @@ function gather(job, all) {
         let id = partId(e) + '-' + hash(sign + k.form.slice(0, 5).map(v => Math.round(v)).join()); while (parts.some(q => q.id === id)) id += 'x';
         parts.push(p = { id, ...x, qty: 0, feat: k.feat, tri: k.tri, from: { ...src, part: partId(e) }, sign, form: k.form, base: e.name, of: [] });
       }
-      need[p.id] = (need[p.id] || 0) + e.qty; p.qty += e.qty * (src.extra ? 1 : job.items.find(i => i.id === src.item).qty); const o = src.extra ? '' : names.get(src.item); if (!p.of.includes(o)) p.of.push(o);
+      know(p.id, k.form); need[p.id] = (need[p.id] || 0) + e.qty; for (const c of placesFor(job, src)) needs.push({ id: p.id, part: src.extra || e.part, name: e.name, qty: e.qty, cab: c, colors: [x.body, ...x.subs.map(s => s.fil)], ...(e.ks ? { at: e.per || Object.fromEntries(e.ks.map(k => [k, 1])) } : {}), ...(LOOSE.test(e.part) ? { covers: covers(e.part, valuesOf(E.st, E.over)) } : {}) }); p.qty += e.qty * (src.extra ? 1 : job.items.find(i => i.id === src.item).qty); const o = src.extra ? '' : names.get(src.item); if (!p.of.includes(o)) p.of.push(o);
     });
     if (src.extra) { let s = sets.find(s => s.loose); if (!s) sets.push(s = { item: '', name: looseName(job), copy: 1, of: 1, loose: true, need: {} }); for (const id in need) s.need[id] = (s.need[id] || 0) + need[id]; }
-    else { const n = job.items.find(i => i.id === src.item).qty; for (let c = 1; c <= n; c++) sets.push({ item: src.item, name: names.get(src.item), copy: c, of: n, need: { ...need } }); }
+    else { const n = job.items.find(i => i.id === src.item).qty; for (let c = 1; c <= n; c++) sets.push({ item: src.item, name: names.get(src.item), copy: c, of: n, need: { ...need }, cab: placesFor(job, src)[c - 1] }); }
   }
   // parts with the same name that are not the same: with the name of their cabinet
   const by = new Map(); for (const p of parts) (by.get(p.base) || by.set(p.base, []).get(p.base)).push(p);
@@ -371,12 +382,15 @@ function gather(job, all) {
     const short = p.of.length > 3 ? `${p.of.slice(0, 2).join(', ')} and ${p.of.length - 2} more` : p.of.join(', '), clear = l.every(q => q === p || q.of.length < 4 || q.of.slice(0, 2).join() !== p.of.slice(0, 2).join()), who = clear ? short : p.of.join(', '), [, head, tail] = /^([^(+]+?)( *[(+].*)?$/.exec(p.base) || [0, p.base, ''];
     if (who) p.name = /^ *\(/.test(tail || '') ? `${head} (${who}, ${tail.trim().slice(1)}` : `${head} (${who})${tail || ''}`;
   }
-  return { parts: parts.map(({ sign, form, base, of, ...p }) => p), sets };
+  return { parts: parts.map(({ sign, form, base, of, ...p }) => p), sets, needs };
 }
-// less what is printed already: the first cabinets in the list get those parts
-function restOf(parts) {
-  const left = { ...J.mem.made }, sets = J.sets.map(s => { const need = {}; for (const [id, q] of Object.entries(s.need)) { const have = Math.min(q, left[id] || 0); if (have) left[id] -= have; if (q > have) need[id] = q - have; } return { ...s, need }; }).filter(s => Object.keys(s.need).length);
-  const want = {}; for (const s of sets) for (const id in s.need) want[id] = (want[id] || 0) + s.need[id];
+// every part as Printed.check wants it, and what of it is printed. The ticked plates of the plan on the screen are not counted: they are still in that plan
+const needsNow = () => J && J.needs ? J.needs.map(n => ({ ...n, form: J.forms[n.id] })) : null, checkNow = () => Printed.check(needsNow() || [], { without: Object.values(J.mem.done) });
+const madeNow = () => { const o = {}; if (J.needs) for (const n of checkNow().needs) if (n.printed) o[n.id] = (o[n.id] || 0) + n.printed; return o; };
+// less what is printed already
+function restOf() {
+  const by = new Map(); for (const r of checkNow().rows) if (r.left) { const n = by.get(r.cab) || by.set(r.cab, {}).get(r.cab); n[r.id] = (n[r.id] || 0) + r.left; }
+  const sets = J.sets.map(s => ({ ...s, need: by.get(s.cab || '') || {} })).filter(s => Object.keys(s.need).length), want = {}; for (const s of sets) for (const id in s.need) want[id] = (want[id] || 0) + s.need[id];
   return { cabinets: 1, sets, parts: J.parts.filter(p => want[p.id]).map(p => ({ ...p, qty: want[p.id] })) };
 }
 const lookOf = l => l && (l.names || l.symbols) ? l : null;
@@ -387,8 +401,8 @@ const slotOf = job => KEEP + hash(String(job.id === undefined ? job.name : job.i
 function readJob(job) { try { const o = JSON.parse(localStorage.getItem(slotOf(job)) || 'null'); return o && o.v === 1 ? o : null; } catch (_) { return null; } }
 // kept on this device: the plan with the parts it is for, so that it is there at once next time, and which plates are printed
 function saveJob() {
-  if (!J) return; const k = slotOf(J.job), known = view && input && input.sets && view.known, o = { v: 1, at: Date.now(), sign: J.sign, mem: J.mem, parts: J.parts, sets: J.sets, ...(known ? { input, known } : {}) };
-  if (!J.parts && !Object.keys(J.mem.done).length && !Object.keys(J.mem.made).length) return;
+  if (!J) return; const k = slotOf(J.job), known = view && input && input.sets && view.known, o = { v: 1, at: Date.now(), sign: J.sign, mem: J.mem, parts: J.parts, sets: J.sets, needs: J.needs, forms: J.forms, ...(known ? { input, known } : {}) };
+  if (!J.parts && !Object.keys(J.mem.done).length) return;
   for (const t of [o, { ...o, known: known && { res: known.res, others: [], sug: known.sug } }]) { try { localStorage.setItem(k, JSON.stringify(t)); return; } catch (_) { /* full: without the oldest of the others */
     try { const old = Object.keys(localStorage).filter(x => x.startsWith(KEEP) && x !== k).map(x => ({ x, at: (JSON.parse(localStorage.getItem(x) || '{}') || {}).at || 0 })).sort((a, b) => a.at - b.at); while (old.length) { localStorage.removeItem(old.shift().x); try { localStorage.setItem(k, JSON.stringify(t)); return; } catch (_) { /* go on */ } } } catch (_) { return; } } }
 }
@@ -397,9 +411,9 @@ function setJob(job) {
   if (!job || !job.items || !job.items.some(i => i.qty > 0)) { if (J) { saveJob(); drop(); J = null; input = null; if (!seen) { layout(); if (on) { side(); work(); } } else { wait(''); $('plan').hidden = true; } } return; }
   const next = copy({ id: job.id, name: job.name || 'Print plan', items: job.items.filter(i => i.qty > 0), extras: (job.extras || []).filter(x => x.qty > 0) }), same = J && slotOf(J.job) === slotOf(next);
   if (same && JSON.stringify(J.job) === JSON.stringify(next)) return;
-  if (!same) { if (J) saveJob(); else if (making) { making.stop = true; Engine.stop(); } drop(); const was = readJob(next); J = { job: next, mem: { goal: '', work: {}, done: {}, made: {}, ...((was || {}).mem || {}) }, parts: null, sets: null, sign: '', was }; input = null; }
+  if (!same) { if (J) saveJob(); else if (making) { making.stop = true; Engine.stop(); } drop(); const was = readJob(next); J = { job: next, mem: { goal: '', work: {}, done: {}, ...((was || {}).mem || {}) }, parts: null, sets: null, needs: null, forms: null, sign: '', was }; input = null; older(was); }
   else {                                // changed: what is printed stays printed, the rest is planned again
-    if (view && input && Object.keys(J.mem.done).length) fold(input, view.result);
+    if (view && input && Object.keys(J.mem.done).length) fold();
     J.job = next;
   }
   if (seen) soft.t = setTimeout(planJob, 300);
@@ -417,12 +431,27 @@ function show(to, at) {
   }
 }
 function closeOwn() { if (!(view && input && input.sets)) closePlan(); }
-// printed plates of the plan on the screen become parts that are there
-function fold(from, res) {
-  const made = { ...J.mem.made }; for (const p of res ? res.printers : []) for (const x of p.plates) if (J.mem.done[x.key]) for (const e of x.parts) made[e.id] = (made[e.id] || 0) + e.qty;
-  J.mem.made = made; J.mem.done = {}; start = now(); return made;
+// printed plates of the plan on the screen are parts that are there from now on, and no plates of the next plan
+function fold() { J.mem.done = {}; start = now(); return madeNow(); }
+// done: { key of a plate in this plan: its id in the record }
+const platesOf = () => view && view.result ? view.result.printers.flatMap(p => p.plates.map(x => ({ x, p }))) : [];
+const ticks = { has: k => !!J.mem.done[k], set(keys, v) {
+  inside = true; try {
+    if (!v) { Printed.take(keys.map(k => J.mem.done[k]).filter(Boolean)); for (const k of keys) delete J.mem.done[k]; }
+    else { const rows = Printed.check(needsNow() || []).rows, L = platesOf().filter(({ x }) => keys.includes(x.key) && !J.mem.done[x.key]), ids = Printed.put(L.map(({ x, p }) => ({ key: x.key, title: x.name, printer: p.id, state: 'printed', ended: Date.now(), minutes: x.minutes, parts: Printed.share(x.parts, rows) }))); L.forEach(({ x }, i) => { J.mem.done[x.key] = ids[i]; }); }
+  } finally { inside = false; } saveJob(); tell('ready'); } };
+let inside = false;
+// the record was changed somewhere else (one drawer at a time, another tab): what is printed no more is not ticked, and the rest is planned again
+Printed.on(() => { if (inside || !J || !J.needs || bySteps()) return; const ids = new Set(Printed.now.plates.map(x => x.id)); for (const [k, id] of Object.entries(J.mem.done)) if (!ids.has(id)) delete J.mem.done[k]; saveJob(); if (seen) soft.t = setTimeout(planJob, 0); });
+// what was ticked before there was one record for all: mem.made { id of a part: how many }, mem.done { key of a plate: 1 }
+function older(was) {
+  if (!was || !was.mem) return; const { made = {}, done = {} } = was.mem, name = new Map((was.parts || []).map(p => [p.id, p])), part = (id, qty) => { const p = name.get(id); return { id, qty, part: Printed.kindOf(id), name: p ? p.name : '', ...(p ? { colors: [p.body, ...p.subs.map(s => s.fil)] } : {}) }; };
+  delete J.mem.made; const old = Object.entries(done).filter(([, v]) => v === 1).map(([k]) => k); for (const k of old) delete J.mem.done[k]; if (!old.length && !Object.keys(made).length) return;
+  const P = was.known && was.known.res ? was.known.res.printers.flatMap(p => p.plates.map(x => ({ x, p }))) : [], L = P.filter(({ x }) => old.includes(x.key)), l = L.map(({ x, p }) => ({ key: x.key, title: x.name, printer: p.id, ended: was.at, parts: x.parts.map(e => part(e.id, e.qty)) }));
+  inside = true; try { const ids = Printed.put([...l, ...(Object.keys(made).length ? [{ title: 'Printed before', ended: was.at, parts: Object.entries(made).map(([id, q]) => part(id, q)) }] : [])]); L.forEach(({ x }, i) => { if (ids[i]) J.mem.done[x.key] = ids[i]; }); } finally { inside = false; } saveJob1(was);
 }
-const ticks = { has: k => !!J.mem.done[k], set(keys, v) { for (const k of keys) if (v) J.mem.done[k] = 1; else delete J.mem.done[k]; saveJob(); tell('ready'); } };
+// (the old list is in the record now: it must not be counted twice)
+const saveJob1 = was => { try { localStorage.setItem(slotOf(J.job), JSON.stringify({ ...was, mem: J.mem })); } catch (_) { /* full */ } };
 // a printer's plates in files
 function chunks(p, from) {
   const tri = new Map(from.parts.map(e => [e.id, e.tri || 0])), out = []; let a = 0, w = 0;
@@ -438,13 +467,13 @@ async function planJob() {
   if (window.StepPlan) StepPlan.close();
   if (G.engine === 'loading') { wait('Getting ready…'); soft.t = setTimeout(planJob, 300); return; }
   const job = J.job, sign = signOf(job), was = J.was; J.was = null;
-  if (was && was.sign === sign && was.parts && !J.parts) {                    // from last time
-    J.parts = was.parts; J.sets = was.sets; J.sign = sign;
+  if (was && was.sign === sign && was.parts && was.needs && was.forms && !J.parts) {                    // from last time
+    J.parts = was.parts; J.sets = was.sets; J.needs = was.needs; J.forms = was.forms; J.sign = sign;
     if (was.known && was.input) {
       const going = Object.keys(J.mem.done).length > 0; if (going) start = was.input.start; const next = again();
       if (same(next, was.input) && (going || !me.awake)) { if (!going) was.known.res.start = start; else next.start = was.input.start; openView(next, was.known); return; }
       // other printers or spools than then: what is printed counts, the rest is planned again
-      if (going) fold(was.input, was.known.res);
+      if (going) fold();
     }
   }
   if (J.sign !== sign || !J.parts) {
@@ -466,7 +495,7 @@ async function planJob() {
         kinds.set(E.key, { parts, hardware: m.hardware }); if (kinds.size > 60) kinds.delete(kinds.keys().next().value); before += E.plan.length;
       }
       if (mine.stop) throw new Error('cancelled');
-      Object.assign(J, gather(job, all.map(x => ({ ...x, K: kinds.get(x.E.key) })))); J.sign = sign;
+      Object.assign(J, gather(job, all.map(x => ({ ...x, K: kinds.get(x.E.key) })))); J.forms = Object.fromEntries(J.parts.map(p => [p.id, forms.get(p.id)])); J.sign = sign;
     } catch (e) {
       if (J) J.making = null;
       if (e.message !== 'cancelled') { console.error(e); closePlan(); wait(`The parts of ${bad || 'these cabinets'} cannot be made here with their settings.`); tell('error', $('planwait').querySelector('p').textContent); }
@@ -475,8 +504,9 @@ async function planJob() {
     }
     J.making = null; remote.hold(!seen); if (!seen) { saveJob(); return; }
   }
+  if (!view && Object.keys(J.mem.done).length) fold();      // (the plan they were ticked in is not there any more)
   const next = again(); if (view && same(next, input)) { side(); return; }
-  if (view && Object.keys(J.mem.done).length) { fold(input, view.result); openView(again()); return; }
+  if (view && Object.keys(J.mem.done).length) { fold(); openView(again()); return; }
   openView(next);
 }
 const same = (a, b) => { const k = o => JSON.stringify(Object.entries({ ...o, start: me.awake ? o.start : 0, setup: 0 }).filter(e => e[1] !== undefined).sort((x, y) => x[0] < y[0] ? -1 : 1)); return k(a) === k(b); };
@@ -487,8 +517,8 @@ function openView(next, known) {
   else view = PlanView.mount($('plan'), { input, look: {}, get title() { return J ? J.job.name : 'Print plan'; }, onInput: heard, onFile: file, onKnown: saveJob, onSteps: () => aim('steps'), noFiles: () => Host.files === null,
     many: { ...remote, known, ticks, files: chunks, writing: () => writing ? file.at : '', cancel: () => { file.stop = true; Engine.stop(); }, started: () => !!J && Object.keys(J.mem.done).length > 0, made: i => Object.values((i.setup || {}).made || {}).reduce((a, n) => a + n, 0),
       // printed plates out of a new input; everything there is to print again
-      before(next, res) { const made = fold(input, res), x = restOf(); return { ...next, ...x, start, setup: { ...next.setup, made } }; },
-      forget(next) { J.mem.made = {}; J.mem.done = {}; start = now(); return { ...next, ...restOf(), start, setup: { ...next.setup, made: {} } }; } } });
+      before(next) { const made = fold(), x = restOf(); return { ...next, ...x, start, setup: { ...next.setup, made } }; },
+      forget(next) { inside = true; try { Printed.clear(); } finally { inside = false; } J.mem.done = {}; start = now(); return { ...next, ...restOf(), start, setup: { ...next.setup, made: {} } }; } } });
   side(); watch(++serial);
 }
 // tells the page how far it is, and keeps the plan when it is there
@@ -527,6 +557,6 @@ Host.filesKnown.then(() => { if (view) view.redraw(); });
 window.PrintPlan = { get ready() { return me.rows.length > 0; }, get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; },
   // for stepplan.js
-  kit: { get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
+  kit: { unitOf, setUnit, addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { room = v; }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
     work: () => work(), allOn() { mine().work.off = []; keep(); work(); }, get writing() { return writing; }, set writing(v) { writing = v; } } };
 }

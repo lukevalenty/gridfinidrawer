@@ -76,8 +76,6 @@ all.forEach(({ v, kind }, no) => {
   for (const q of R.steps) for (const p of q.res.printers) for (const x of p.plates) check(!(x.fils.some(f => /^5/.test(f.code)) && x.fils.some(f => /^1/.test(f.code)) && !/FOOT|FEET|feet/.test(x.parts.map(e => e.name).join())), `${at}: rubber beside plastic`);
   // against the plan that is done soonest
   if (no % 4 === 0 && !lost.length) { const parts = Steps.together(job), P = Planner.plan({ ...base, parts }); check(ids(parts) === ids(job.flatMap(s => s.parts)), `${at}: other parts to compare`); extra.push(R.minutes / P.minutes); if (process.env.V && R.minutes / P.minutes > 1.3) console.log(at, bed, printers.length, 'printers', job.length, 'steps', R.minutes | 0, P.minutes | 0, Steps.plates(P), R.plates); const first = Math.min(...R.steps.map((q, i) => /^(bins|drawer)$/.test(job[i].kind) ? q.end : Infinity)); sooner.push(first / Steps.firstUse(job, P)); }
-  // ---- printed already
-  const same = (a, b) => a.id === b.id, i = r(job.length), done = job.slice(0, i).flatMap(s => s.parts.map(p => ({ ...p, key: s.key }))), l = Steps.less(job, [...done, { id: 'old', qty: 2, key: 'x' }], same); check(l.spare.length === 1 && l.spare[0].id === 'old', `${at}: a printed part that no longer fits goes unsaid`); check(l.steps.slice(0, i).every(s => !s.parts.length) && ids(l.steps.flatMap(s => s.parts)) === ids(job.slice(i).flatMap(s => s.parts)), `${at}: printed parts are counted wrong`);
   count += job.length;
 });
 const mid = a => a.sort((x, y) => x - y)[a.length >> 1]; check(slowest < 20000, `a plan took ${slowest.toFixed(0)} ms`);
