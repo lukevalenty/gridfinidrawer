@@ -27,6 +27,7 @@
 //             ["steps", [[x0, x1, y, top], ...], y0, depth, thickness]   a wall in steps, its back at y, with a label ledge of that depth towards the front (0: none)
 //             ["rest", x, y, length, d, z, top, width, label]   two little posts for one thin thing, open between them for two fingertips; label: depth in front for its text
 //             ["pad", points]                           nothing stands there, but the feet under it stay solid: a smooth floor
+//             ["press", x, y, z, width, x0, x1]    a cut: half a dish for the pressing fingertip, 2.6 deep, in front of y in a step from x0 to x1 that ends at z; its floor in the second color
 //             ["mark", x, y, z, width, depth, slope]    a stripe in the second color, flush, where something hides it: it shows what is missing. Only in bins with words in a second color
 //   texts     [x, y, z, room x, room y, text, turn, which]          which: number of the label it belongs to
 //   things    ["box", box, z, height, lean] ["cyl", x, y, z, d, height, sides] ["ycyl", x, y0, y1, z of the axis, d] ["xcyl", x0, x1, y, z, d]
@@ -41,7 +42,7 @@ function bn_defaults(kind) =
     kind == "lanes" ? [["items", [["Knives", 6, 230, 22, 10, 4], ["Forks", 6, 205, 28, 18, 5], ["Spoons", 6, 205, 45, 22, 5]]], ["dip", 1]] :
     kind == "tools" ? [["count", 5], ["handle", 34], ["length", 220], ["shortest", 180], ["shaft", 10], ["way", "round"], ["high", 52], ["light", 1]] :
     // a number: a combination wrench of that size; or [label, length, head width, other end's width, head thickness, shank width, shank thickness]
-    kind == "wrenches" ? [["sizes", [19, 17, 15, 14, 13, 12, 11, 10, 9, 8]], ["way", "edge"], ["longest", 0], ["make", "usual"], ["light", 1]] :
+    kind == "wrenches" ? [["sizes", [19, 17, 15, 14, 13, 12, 11, 10, 9, 8]], ["way", "edge"], ["longest", 0], ["make", "usual"]] :
     kind == "knives" ? [["count", 5], ["handle", 21], ["length", 310], ["blade", 50], ["shortest", 190], ["lean", 0], ["light", 1]] :
     kind == "hexkeys" ? [["sizes", [8, 6, 5, 4, 3, 2.5, 2, 1.5]], ["arm", 0], ["up", 0]] :
     // sizes: drills of these diameters; or, if it is empty, `count` things of the same size
@@ -135,9 +136,9 @@ function bn_missed(L) = len([for (p = L) if (len(p) == 0) 1]);
 // a combination wrench by its size and make: [label, length, open end's width, ring, head thickness, shank width, shank thickness]. From makers' tables, 6 to 32 mm (docs/bin-sizes.md); a ratchet's ring is wider and thicker
 bn_wr_long = [["usual", 8.6, 62], ["ratchet", 10, 60], ["long", 12, 50], ["longratchet", 13.3, 48], ["short", 4.9, 45]];
 function bn_wrench(q, m = "usual") = is_list(q) ? q : let (l = [for (k = bn_wr_long) if (k[0] == m) k][0], r = m == "ratchet" || m == "longratchet" || m == "short") [str(q), l[1] * q + l[2], 2.1 * q + 2.6, r ? 1.55 * q + 4.4 : 1.42 * q + 1.2, max(r ? 0.43 * q + 3.1 : 0, 0.52 * q + 2.4), 0.8 * q + 1, 0.36 * q + 0.8];
-function bn_wrench_x(A, i, flat) = i <= 0 ? 0 : bn_wrench_x(A, i - 1, flat) + (flat ? max(A[i - 1][2] + A[i][3], A[i - 1][3] + A[i][2]) / 2 + 2 : max((A[i - 1][4] + A[i][4]) / 2 + 2, (bn_text_w(A[i - 1][0]) + bn_text_w(A[i][0])) / 2));
+function bn_wrench_x(A, i, flat) = i <= 0 ? 0 : bn_wrench_x(A, i - 1, flat) + (flat ? max(max(A[i - 1][2] + A[i][3], A[i - 1][3] + A[i][2]) / 2 + 1.6, min(A[i - 1][5], A[i][5]) < 9.3 ? bn_wr_pinch + (A[i - 1][5] + A[i][5]) / 2 : 0) : max((A[i - 1][4] + A[i][4]) / 2 + 2, (bn_text_w(A[i - 1][0]) + bn_text_w(A[i][0])) / 2));
 function bn_wrenches(P) = let (kind = "wrenches", A = [for (q = bn_get(kind, P, "sizes")) bn_wrench(q, bn_get(kind, P, "make"))], m = bn_most([for (a = A) a[1]]), g = bn_get(kind, P, "longest"), f = g > 0 ? g / m : 1) [for (a = A) [a[0], a[1] * f, a[2], a[3], a[4], a[5], a[6]]];
-function bn_wrench_room(P) = let (A = bn_wrenches(P), n = len(A), flat = bn_get("wrenches", P, "way") == "flat", j = flat ? 2 : 4) [bn_wrench_x(A, n - 1, flat) + (A[0][j] + A[n - 1][j]) / 2 + 3, bn_most([for (a = A) a[1]]) + 3 + bn_get("wrenches", P, "strip")];
+function bn_wrench_room(P) = let (A = bn_wrenches(P), n = len(A), flat = bn_get("wrenches", P, "way") == "flat", j = flat ? 2 : 4) [bn_wrench_x(A, n - 1, flat) + (A[0][j] + A[n - 1][j]) / 2 + 3 + (flat && A[n - 1][5] < 9.3 ? max(0, bn_wr_pinch + (A[n - 1][5] - A[n - 1][j]) / 2 - 1.5) : 0), bn_most([for (a = A) a[1]]) + 3 + bn_get("wrenches", P, "strip")];
 // the straight line [at x = 0, slope] that lies on two of the points and nowhere above (v = 1) or below (v = -1) any of them, as close to all of them as it can
 function bn_line(X, Y, v) = let (n = len(X), F = n < 2 ? [[0, Y[0], 0]] : [for (i = [0 : n - 2], j = [i + 1 : n - 1]) let (k = (Y[j] - Y[i]) / (X[j] - X[i]), a = Y[i] - k * X[i]) if (min([for (m = [0 : n - 1]) v * (Y[m] - a - k * X[m])]) > -0.01) [bn_sum([for (m = [0 : n - 1]) v * (Y[m] - a - k * X[m])], n), a, k]], b = min([for (f = F) f[0]])) [for (f = F) if (f[0] == b) [f[1], f[2]]][0];
 function bn_plan_wrenches(P, B, h) = bn_get("wrenches", P, "way") != "flat" ? bn_plan_wrench_tip(P, B, h) : let (kind = "wrenches", A = bn_wrenches(P), n = len(A), s = bn_get(kind, P, "strip"), pl = bn_get(kind, P, "play"), flat = bn_get(kind, P, "way") == "flat", j = flat ? 2 : 4, W = B[2] - B[0], D = B[3] - B[1], R = bn_wrench_room(P),
@@ -158,25 +159,35 @@ function bn_plan_wrenches(P, B, h) = bn_get("wrenches", P, "way") != "flat" ? bn
 
 // on edge: the ring ends in front, in steps, each a little further back than its longer neighbour, so that a fingertip has room on every ring. A ring sits between its step and the front rail and
 // nothing holds the open end, so a wrench may be longer or shorter than the table says. Press the ring, and the other end stands up behind. Big rings lie a little higher than their open ends: more way down
-bn_wr_step = 0.77;                      // the least a ring stands further back for each mm to the right, when they are as close as they can be
+bn_wr_step = 0.72;                      // the least a ring stands further back for each mm to the right, when they are as close as they can be
 bn_wr_rise = 11.5;                       // how far a wrench comes up 76 mm behind its front end, where the other fingers are
 bn_wr_wall = 12;                        // the walls around: low, the rails and steps stand over them
-function bn_ring_x(A, i) = i <= 0 ? 0 : bn_ring_x(A, i - 1) + max(bn_tp, (A[i - 1][4] + A[i][4]) / 2 + 2, (bn_text_w(A[i - 1][0]) + bn_text_w(A[i][0])) / 2);
-function bn_plan_wrench_tip(P, B, h) = let (kind = "wrenches", A = bn_down(bn_wrenches(P), 1), n = len(A), s = bn_get(kind, P, "strip") > 0 ? 9.6 : 0, pl = bn_get(kind, P, "play"), W = B[2] - B[0], D = B[3] - B[1],
+// The ring of an ordinary combination wrench is turned 15 degrees and set off to one side (Facom 440, Stahlwille 13): it reaches further than its thickness, at its back to one side, at its front to the
+// other. Ratchets and double open-end wrenches are straight. [reach at the back, reach at the front], from the ring's diameter
+function bn_wr_turned(q, m) = m != "ratchet" && m != "longratchet" && q[3] < 0.85 * q[2];
+function bn_wr_d(q, m) = m == "short" ? 0.916 * q[3] - 2.8 : q[3];      // short ones are drawn with a ratchet's wide ring, but those are straight: a turned ring is an ordinary one
+function bn_wr_reach(q, m) = bn_wr_turned(q, m) ? [max(q[4] / 2, 0.36 * bn_wr_d(q, m) + 0.8), max(q[4] / 2, 0.2 * bn_wr_d(q, m) + 2)] : [q[4] / 2, q[4] / 2];
+bn_wr_pinch = 13;                      // room for a fingertip on both sides of a small one, whose shank is all there is to take
+// from one wrench to the next: rings turned either way pass each other, also when two neighbours lie different ways round.
+function bn_ring_p(a, b, m) = max(bn_tp, (a[4] + b[4]) / 2 + 2, (bn_text_w(a[0]) + bn_text_w(b[0])) / 2, !bn_wr_turned(a, m) ? 0 : 0.3135 * (bn_wr_d(a, m) + bn_wr_d(b, m)) + (m == "short" ? 1.6 : 2.2),
+    m == "short" ? 12.5 : 14, min(a[5], b[5]) < 9.3 ? bn_wr_pinch + (m == "short" ? 1 : 0) + (a[6] + b[6]) / 2 : 0);
+function bn_ring_x(A, i, m) = i <= 0 ? 0 : bn_ring_x(A, i - 1, m) + bn_ring_p(A[i - 1], A[i], m);
+// the same without any room to spare: how far the rings must step back does not grow with the room between them
+function bn_wr_dense(A, i) = i <= 0 ? 0 : bn_wr_dense(A, i - 1) + max(bn_tp, (A[i - 1][4] + A[i][4]) / 2 + 2);
+function bn_plan_wrench_tip(P, B, h) = let (kind = "wrenches", A = bn_down(bn_wrenches(P), 1), n = len(A), s = bn_get(kind, P, "strip") > 0 ? 12.6 : 0, s0 = s > 0 ? s : 3, m = bn_get(kind, P, "make"), R = [for (q = A) bn_wr_reach(q, m)], pl = bn_get(kind, P, "play"), W = B[2] - B[0], D = B[3] - B[1],
         big = bn_most([for (k = A) max(k[2], k[3])]),
         // the open ends' middle: they just clear the floor; higher only if a front end is as wide as the back ones (double open-end wrenches) and would have no way down
-        zc = bn_up(big / 2 + 0.6 + max(0, bn_most([for (k = A) 1.13 * k[3] + 1.2 - big]))), hb = bn_up(min(h, zc + 4)), x0 = max(1.5 + A[0][4] / 2, bn_text_w(A[0][0]) / 2 + 0.5), rx = bn_ring_x(A, n - 1), low = bn_get(kind, P, "lip") == 0 && bn_get(kind, P, "front") == "" && hb > bn_wr_wall + 2,
-        // beside the last ring a finger needs 12.5 to a high wall; over our own low one 7.8 will do, but it gets what is free
-        e0 = max(A[n - 1][4] / 2 + 1.5, low ? 7.8 : 12.5), edge = max(e0, min(12.5, W - x0 - rx)), need = x0 + rx + e0,
-        g = max(0, (W - x0 - rx - edge) / n), X = [for (i = [0 : n - 1]) B[0] + x0 + g / 2 + bn_ring_x(A, i) + i * g], y0 = B[1] + s + 0.9 + 0.12 * A[0][5],
+        zc = bn_up(big / 2 + 0.6 + max(0, bn_most([for (k = A) 1.13 * k[3] + 1.2 - big]))), x0 = max(0.5 + R[0][0], 1.5 + A[0][4] / 2, bn_text_w(A[0][0]) / 2 + 0.5), rx = bn_ring_x(A, n - 1, m), low = bn_get(kind, P, "lip") == 0 && bn_get(kind, P, "front") == "",
+        edge = 12.5, need = x0 + rx + edge,      // beside the last ring a finger needs as much as between two
+        g = max(0, (W - x0 - rx - edge) / n), X = [for (i = [0 : n - 1]) B[0] + x0 + g / 2 + bn_ring_x(A, i, m) + i * g], y0 = B[1] + s0 + 0.9 + 0.12 * A[0][5],
         // the rings' backs are in line, so that all sit equally close to the straight rail; ex: how much further back a ring starts than the line alone says
-        bh = [for (q = A) q[4] < q[6] + 1.6 + pl ? 1.4 : 0], e = [for (q = A) q[3] + 0.35 * q[4]], ex = [for (v = e) e[0] - v], tight = n < 2 ? 1 : rx / (X[n - 1] - X[0]),
+        bh = [for (q = A) q[4] < q[6] + 1.6 + pl ? 1.4 : 0], e = [for (q = A) q[3] + 0.35 * q[4]], ex = [for (v = e) e[0] - v], tight = n < 2 ? 1 : bn_wr_dense(A, n - 1) / (X[n - 1] - X[0]),
         step = n < 2 ? 0 : max(0, bn_most([for (i = [1 : n - 1]) (bn_wr_step * (X[i] - X[i - 1]) * tight - ex[i] + ex[i - 1]) / (X[i] - X[i - 1])])),
-        deep = bn_most([for (i = [0 : n - 1]) A[i][1] + step * (X[i] - X[0]) + ex[i] + bh[i]]) + s + 2.3 + 0.12 * A[0][5],
+        deep = bn_most([for (i = [0 : n - 1]) A[i][1] + step * (X[i] - X[0]) + ex[i] + bh[i]]) + s0 + 2.3 + 0.12 * A[0][5],
         k = n < 2 ? 0 : bn_clamp(min([for (i = [1 : n - 1]) (B[3] - 5.4 - bh[i] - A[i][1] - y0 - ex[i]) / (X[i] - X[0])]), step, 1.05), Y = [for (i = [0 : n - 1]) y0 + ex[i] + k * (X[i] - X[0])],
         fr = [y0 + e[0] + 2 - k * X[0], k],
-        // the back rail: under the shanks, in front of all open ends
-        gt = [for (i = [0 : n - 1]) Y[i] + min(0.64 * A[i][1], A[i][1] - A[i][2] - 8)], rk = n < 2 ? 0 : (gt[n - 1] - gt[0]) / (X[n - 1] - X[0]), ra = gt[0] + min([for (i = [0 : n - 1]) gt[i] - gt[0] - rk * (X[i] - X[0])]),
+        // the back rail: under the shanks, in front of all open ends; stubby ones have little length to spare, so there it leaves a tenth of the length free
+        gt = [for (i = [0 : n - 1]) Y[i] + min(0.64 * A[i][1], (m == "short" ? 0.9 : 1) * A[i][1] - A[i][2] - 8)], rk = n < 2 ? 0 : (gt[n - 1] - gt[0]) / (X[n - 1] - X[0]), ra = gt[0] + min([for (i = [0 : n - 1]) gt[i] - gt[0] - rk * (X[i] - X[0])]),
         F = [for (x = X) fr[0] + fr[1] * x], G = [for (x = X) ra + rk * (x - X[0])],
         // how far each turns; the lowest that its ring may lie for that; then all shanks rest at one height on the front rail (zn), so that their marks need only two layers of the second color
         sn = [for (i = [0 : n - 1]) let (a = F[i] - Y[i]) min(A[i][1] < 6 * A[i][3] ? 0.17 : 0.5, bn_wr_rise / max(30, 76 - a))], zq = [for (i = [0 : n - 1]) zc + bn_clamp(A[i][3] / 2 + 1.2 + (F[i] - Y[i]) * sn[i] - zc, min(0, A[i][3] / 2 + 1.2 + (F[i] - Y[i]) * sn[i] - zc), max(0, (big - A[i][3]) / 2))],
@@ -184,20 +195,26 @@ function bn_plan_wrench_tip(P, B, h) = let (kind = "wrenches", A = bn_down(bn_wr
         zn = bn_up(bn_most([for (i = [0 : n - 1]) zq[i] + (zc - zq[i]) * la[i] - A[i][5] / 2])), zr = [for (i = [0 : n - 1]) (zn + A[i][5] / 2 - zc * la[i]) / (1 - la[i])],
         tn = [for (i = [0 : n - 1]) max(0.02, min(sn[i], (zr[i] - A[i][3] / 2 - 1.2) / (F[i] - Y[i])))],
         zs = [for (i = [0 : n - 1]) let (q = A[i], c = Y[i] + q[3] / 2, l = q[1] - (q[2] + q[3]) / 2) [for (y = [F[i] + 3, G[i]]) zr[i] + (zc - zr[i]) * (y - c) / l]],
+        // the back rail: so high that no wrench can leave its place under the drawer above, whose floor closes 1 mm over a full bin (7 mm steps). The front one is lower: there the finger presses
+        top = max(zc + big / 2, bn_most([for (i = [0 : n - 1]) zr[i] + A[i][3] / 2])), lid = 7 * ceil((top + bn_floor - 4.4) / 7 - 0.001) + 5.4 - bn_floor,
+        hb = bn_up(min(h, top - 2, max(zc + 4, bn_most([for (i = [0 : n - 1]) zs[i][1] - A[i][5] / 2 + lid - max(zc + A[i][2] / 2, zr[i] + A[i][3] / 2) + 1])))),
+        hf = min(hb, bn_up(zc + 4)),
+        // the steps: each begins where the front of the ring before it has passed
+        E = [for (i = [0 : n]) i == 0 ? B[0] : i == n ? B[2] : let (a = X[i - 1] + R[i - 1][1] + 0.9) a + max(0, X[i] - A[i][4] / 2 - 1 - a) / 2],
+        dish = [for (i = [0 : n - 1]) min(14, 2 * min(X[i] - E[i], E[i + 1] - X[i]) - 1.6)],
         // the labels at one height too: as high in front of the rings as the pressing finger allows
-        zl0 = bn_up(min([for (i = [0 : n - 1]) min(hb, zr[i] - A[i][3] / 2 + 12, zr[i] + 0.36 * A[i][3] - 0.84 * (F[i] - Y[i]) * tn[i] - 1.2)])), zl = [for (q = A) zl0],
-        top = max(zc + big / 2, bn_most([for (i = [0 : n - 1]) zr[i] + A[i][3] / 2])), gf = [for (i = [0 : n - 1]) 0.6 + A[i][5] / 2 * tn[i]],      // turning, a ring comes a little to the front
-        E = [for (i = [0 : n]) i == 0 ? B[0] : i == n ? B[2] : X[i - 1] + A[i - 1][4] / 2 + 1.1 + max(0, (X[i] - X[i - 1] - (A[i][4] + A[i - 1][4]) / 2 - 2) / 2)],
-        press = [for (k = A) min(k[4] / 2 - 0.6, 3)])
-    [hb, concat([["cell", B, 0, 3, 2, 0]], low ? [["low", B, bn_wr_wall]] : []),
-        concat([["rail", B[0] + 2.7, B[2] - 2.7, F[0] - fr[1] * (X[0] - B[0] - 2.7) + 3, 6, fr[1], hb, [for (i = [0 : n - 1]) [X[i], A[i][6] + 1.1 + pl, zs[i][0] - A[i][5] / 2 - 0.05, 0, 0]]],
+        zl0 = bn_up(min([for (i = [0 : n - 1]) min(hf, zr[i] - A[i][3] / 2 + 14, zr[i] + 0.36 * A[i][3] - 0.84 * (F[i] - Y[i]) * tn[i] - 1.2 + (s > 0 ? bn_clamp((dish[i] - 10) / 2, 0, 2) : 0))])), zl = [for (q = A) zl0],
+        gf = [for (i = [0 : n - 1]) 0.6 + A[i][5] / 2 * tn[i]],      // turning, a ring comes a little to the front
+        press = [for (i = [0 : n - 1]) min(A[i][4] / 2 - 0.6, 3)])
+    [hb, concat([["cell", B, 0, 3, 2, 0]], low ? [["low", B, bn_wr_wall]] : [], s > 0 ? [for (i = [0 : n - 1]) ["press", X[i], Y[i] - gf[i], zl[i], dish[i], E[i], E[i + 1]]] : []),
+        concat([["rail", B[0] + 2.7, B[2] - 2.7, F[0] - fr[1] * (X[0] - B[0] - 2.7) + 3, 6, fr[1], hf, [for (i = [0 : n - 1]) [X[i], A[i][6] + 1.1 + pl, zs[i][0] - A[i][5] / 2 - 0.05, 0, 0]]],
                 ["rail", B[0] + 2.7, B[2] - 2.7, ra + rk * (B[0] + 2.7 - X[0]), 6, rk, hb, [for (i = [0 : n - 1]) [X[i], A[i][6] + 1.1 + pl, zs[i][1] - A[i][5] / 2 - 0.05, 0, 0]]],
-                ["steps", [for (i = [0 : n - 1]) [E[i], E[i + 1], Y[i] - gf[i], zl[i]]], B[1], s > 0 ? 8 : 0, 1.6]],
+                ["steps", [for (i = [0 : n - 1]) [E[i], E[i + 1], Y[i] - gf[i], zl[i]]], B[1], s > 0 ? s - 1.6 : 0, 1.6]],
             // an open end so thin that it could slip through its own notch gets a wall behind it
             [for (i = [0 : n - 1]) let (q = A[i], y = min(Y[i] + q[1] + 3.2, B[3] - 0.9)) if (bh[i] > 0) ["wall", [[X[i] - q[4] / 2 - 1, y], [X[i] + q[4] / 2 + 1, y]], 2, bn_up(min(hb, zc + 1))]],
             [for (i = [0 : n - 1]) ["mark", X[i], F[i] + 3, zn - 0.05, A[i][6] + 0.1, 4.4, k]],
             n > 3 && Y[n - 1] - B[1] > 40 ? [["pad", concat([[X[0], B[1] + 1]], [for (i = [0 : n - 1]) [X[i], Y[i] - 2]], [[B[2] - 1, Y[n - 1] - 2], [B[2] - 1, B[1] + 1]])]] : []),
-        s > 0 ? [for (i = [0 : n - 1]) let (r = 2 * min(X[i] - E[i], E[i + 1] - X[i]) - 0.6) [X[i], Y[i] - gf[i] - 4.6, zl[i], max(r, E[i + 1] - E[i] - 1.6), 7.4, A[i][0], 0, i]] : [],
+        s > 0 ? [for (i = [0 : n - 1]) [(E[i] + E[i + 1]) / 2, Y[i] - gf[i] - 9.2, zl[i], E[i + 1] - E[i] - 1.6, 6.6, A[i][0], 0, i]] : [],
         // ring, shank on the front rail, on the back rail, open end
         [for (i = [0 : n - 1]) each let (q = A[i], x = X[i], wr = q[3] / 2, wo = q[2] / 2, th = q[4] / 2, y = Y[i], m = (F[i] + G[i]) / 2) [["xcyl", x - th, x + th, y + wr, zr[i], q[3]], ["box", [x - q[6] / 2, y + q[3], x + q[6] / 2, m], zs[i][0] - q[5] / 2, q[5], 0],
             ["box", [x - q[6] / 2, m, x + q[6] / 2, y + q[1] - q[2]], zs[i][1] - q[5] / 2, q[5], 0], ["box", [x - th, y + q[1] - q[2], x + th, y + q[1]], zc - wo, q[2], 0]]],

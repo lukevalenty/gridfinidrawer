@@ -28,14 +28,20 @@ For each: how it is at its best (*ideal*), what gives it, target numbers, typica
 *Ideal*: press the ring of any one and its other end stands up out of the row into the hand; an empty place shows a stripe (only with labels in a second color). Everything here is computed, nothing printed.
 - **Hold the ring, leave the length free.** ISO 7738 allows 110 to 155 for a 10 and 185 to 260 for a 19 (S, docs/bin-sizes.md); a ring differs by under 1. The ring sits between its label step and the front rail; nothing stops the open end.
 - **Kinds are different things**: a ratchet's ring is 1.55 x size + 4.4 wide (14: 25.9, S gearwrench.com), an ordinary one 1.42 x size + 1.2. Lengths of a 19: short 138, ordinary 216 to 230, long 279 (S). So ask "What kind?" and not for measurements.
-- On edge 11 to 14 of width each and 49 high for a 19. Flat about 30 each and 22 high: for adjustable ones and shallow drawers. Leaning 45 degrees saves 4 of height and costs 1.4 times the width (C).
-- Seesaw: rings step back by 0.77 of the spacing; the finger presses at 0.14 of the ring from its front; big rings lie higher than their open ends, that gives them way down for no height. Rises 22 (8 mm) to 52 (19 mm) at the end (C).
+- **An ordinary ring is turned 15 degrees and set off to one side** (S, Facom 440 and Stahlwille 13 drawings): a 19 reaches 10.9 to one side at the ring's back and 7.5 to the other at its front, not half its thickness. Leave 0.31 x (both rings' diameters) + 2 from one to the next, then either way round works, also mixed (C, `checks/check_wrench_rings.py`). Ratchets and double open-end ones are straight.
+- On edge 14 to 21 of width each and 49 high for a 19. Beside small ones (8, 9, 10) 13 free, so that two fingertips reach the shank without pressing. Flat about 30 each and 19 high: for adjustable ones and shallow drawers; at most eleven of 8 to 19 fit 8 squares.
+- A 19 needs a drawer of 7: its open end is 41 to 42 wide and stands over the floor. Up to 17 fits a drawer of 6.
+- **Show where to press**: a half-round dish in front of each ring, colored with a second color. The number stands in front of the dish, clear of ring and finger.
+- The back rail is so high that no wrench can leave its slot under the drawer above; the front one stays lower, there the finger presses.
+- Ordinary makes run up to 16 percent shorter than the table (Wera, Stahlwille; S). Stubby ones have little length to spare: the back rail stands a tenth of the length further forward (C).
+- Leaning 45 degrees saves 4 of height and costs 1.4 times the width (C).
+- Seesaw: rings step back by at least 0.72 of the spacing; the finger presses at 0.14 of the ring from its front; big rings lie higher than their open ends, that gives them way down for no height. Rises 22 (8 mm) to 52 (19 mm) at the end (C).
 - As it turns, a ring moves forward by half the shank's width x sin(angle): leave that much in front of it.
 - Slots 1.1 wider than the shank; "too thick for the slot" is the commonest complaint about printed holders (S, github.com/aderusha discussion 31). No clips, no springs: people hate the force (S).
 - One height for all labels and one for all shanks on the front rail: a second color then costs four layers. A stripe under each shank shows what is missing (idea: Toolbox Widget's stripe, aircraft foam).
 - A head as thin as its shank (double open-end) slips through its own slot: it needs a wall behind it.
 
-*Mistakes*: places made to one maker's length; 12 to 14 between small ones as finger room; high walls that hide the first label; 16 and 18 left out of an "8 to 19" set.
+*Mistakes*: places made to one maker's length; rings drawn as straight discs, so that real ones jam at their neighbour; less than 13 beside small ones as finger room; high walls that hide the first label; 16 and 18 left out of an "8 to 19" set.
 
 ### tools: screwdrivers, pliers, other handles
 *Ideal*: the handle comes into the palm in the working grip; blades and tips are seen, or named.

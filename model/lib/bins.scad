@@ -78,11 +78,16 @@ module bn_trough(P, half, z0, z1, b, T) { q = min(2, z1 - z0); intersection() { 
         for (i = [0 : len(P) - 2]) hull() for (p = [P[i], P[i + 1]]) translate([p[0], p[1], T - 0.01]) cylinder(r = half + T - z1, h = 1, $fn = bn_fn()); } } }
 // walls that end at z: all above it goes, both edges broken
 module bn_low(c, z, O, r) { difference() { translate([O[0] - 1, O[1] - 1, z - 0.4]) cube([O[2] - O[0] + 2, O[3] - O[1] + 2, 199]); bn_prism(bn_in(O, 0.15), max(0.1, r - 0.15), z - 1, z - 0.2); bn_prism(bn_in(O, 0.3), max(0.1, r - 0.3), z - 1, z); } bn_mouth(z) polygon(bn_rect(c, 3)); }
+// half a dish: here the fingertip goes down
+bn_press_h = 2.6;
+module bn_press_2d(q, i = 0) translate([q[1], q[2] + 1]) scale([1, min(1, 14 / q[4])]) circle(d = q[4] - 2 * i, $fn = 48);
+module bn_press(q) { hull() { for (v = [[2, -bn_press_h], [1, 0.4 - bn_press_h], [0.6, -0.6], [0, 0], [0, 3]]) translate([0, 0, q[3] + v[1]]) linear_extrude(0.01) bn_press_2d(q, v[0]); }
+    translate([q[1], q[2], q[3] - bn_press_h]) rotate([90, 0, 90]) linear_extrude(q[4] - 1, center = true) polygon([[0.2, -0.6], [0.2, 0.3], [-0.4, 0.3], [-0.4, 0]]); }
 module bn_cut(q, T) { k = q[0];
     if (k == "run") bn_run(q[1], q[2], q[3], q[4], q[5], T); else if (k == "bend") bn_bend(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "trough") bn_trough(q[1], q[2], q[3], q[4], q[5], T);
     if (k == "cell") bn_cell(q[1], q[2], q[3], q[4], q[5], T); else if (k == "hole") bn_hole(q, T); else if (k == "slot") bn_slot(q[1], q[2], q[3], q[4], T);
     else if (k == "groove") bn_lane(q[1], q[2], q[3], q[4], q[5], T); else if (k == "ell") bn_ell(q[1], q[2], q[3], q[4], q[5], q[6], T); else if (k == "band") bn_band(q[1], q[2], q[3], T);
-    else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
+    else if (k == "roll") bn_roll(q[1], q[2], q[3], q[4], q[5], T); else if (k == "poly") bn_poly(q[1], q[2], T); else if (k == "press") bn_press(q); else if (k == "dip") bn_dip(q[1], q[2], q[3], q[4], q[5], q[6], T); }
 
 // ---- what stands in a bin
 // a comb seen from the front, i in from its outline: teeth with round tips, a wide mouth for each place
@@ -125,12 +130,13 @@ module bn_text(t, x, y, most = 99) if (t != "") text(t, size = min(most, bn_fit(
 // ---- together
 // the solid shape between the floor and the block's top, without any foot. O: outline, r: its corners
 module bn_body(L, O, r, under) { T = L[0]; difference() {
-        union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (c[0] == "low") bn_low(c[1], c[2], O, r); else if (c[0] != "dip") bn_cut(c, T); }
+        union() { difference() { union() { bn_prism(O, r, -under, T - 0.4); hull() { bn_flat(O, r, T - 0.42); bn_flat(O, r, T - 0.41); bn_flat(bn_in(O, r > 1 ? 0.3 : 0), max(r - 0.3, 0.1), T - bn_e); } } for (c = L[1]) if (c[0] == "low") bn_low(c[1], c[2], O, r); else if (c[0] != "dip" && c[0] != "press") bn_cut(c, T); }
             intersection() { bn_prism(O, r, -0.3, T); for (a = L[2]) if (a[0] == "comb") bn_comb(a[1], a[2], a[3], a[4], a[5], a[6], a[7]); else if (a[0] != "ledge") bn_add(a); else bn_ledge(a[1], a[2], a[3], a[4], a[5], a[6], len(a) > 7 ? a[7] : bn_ledge_t); } }
-        for (c = L[1]) if (c[0] == "dip") bn_cut(c, T); } }
+        for (c = L[1]) if (c[0] == "dip" || c[0] == "press") bn_cut(c, T); } }
 module bn_words(L, z0, z1) { S = [for (t = L[3]) if (t[5] != "") bn_size_of(t)]; m = len(S) > 0 ? max(3.4, min(S)) : 0; for (t = L[3]) if (t[5] != "") translate([0, 0, t[2] + z0]) linear_extrude(z1 - z0) bn_word(t, m); }
 // style: "raised", "engraved", "color" (flush, in a second color), "none". what: "all", "body" (without raised or colored words), "words"
-module bn_marks(L, z0, z1) for (a = L[2]) if (a[0] == "mark") multmatrix([[1, 0, 0, a[1]], [a[6], 1, 0, a[2]], [0, 0, 1, a[3]], [0, 0, 0, 1]]) translate([-a[4] / 2, -a[5] / 2, z0]) cube([a[4], a[5], z1 - z0]);
+module bn_marks(L, z0, z1) { for (c = L[1]) if (c[0] == "press") translate([0, 0, c[3] - bn_press_h + z0]) linear_extrude(z1 - z0) intersection() { bn_press_2d(c, 2); translate([c[5] + 0.4, c[2] - 7]) square([c[6] - c[5] - 0.8, 6.5]); }
+    for (a = L[2]) if (a[0] == "mark") multmatrix([[1, 0, 0, a[1]], [a[6], 1, 0, a[2]], [0, 0, 1, a[3]], [0, 0, 0, 1]]) translate([-a[4] / 2, -a[5] / 2, z0]) cube([a[4], a[5], z1 - z0]); }
 module bn_marked(L, style, what) {
     if (what != "words") difference() { children(); if (style == "engraved" || style == "color" && what == "body") bn_words(L, -bn_ink, 1); if (style == "color" && what == "body") bn_marks(L, -bn_ink, 0.01); }
     if (what != "body" && style == "raised") bn_words(L, -bn_e, bn_ink); else if (what == "words" && style == "color") { bn_words(L, -bn_ink, 0); bn_marks(L, -bn_ink, 0); } }
