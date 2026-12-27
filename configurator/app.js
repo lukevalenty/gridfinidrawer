@@ -449,7 +449,9 @@ async function render(now, key, id) {
     banner('');
     Engine.likely(nextSteps());
   } catch (err) {
-    if (id !== count || err.message === 'cancelled') return;
+    if (id !== count) return;
+    // parts for printing took the engine away from this picture (render.js: rest). It is no longer being built, or an export would wait for it forever; it is asked for again when the parts are there
+    if (err.message === 'cancelled') { busy = false; const again = () => { if (id !== count) return; if (making) setTimeout(again, 300); else request(); }; setTimeout(again, 300); return; }
     clearTimeout(standIn); late = 0;
     busy = false;
     if (good) showMesh(good);
