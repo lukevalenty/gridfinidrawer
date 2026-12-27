@@ -46,7 +46,7 @@ const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges', 'fro
 const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : n === 'drawer_face' ? ['front_side_gap'] : [])]]));
 // a simple drawer (drawers.js: made): its floor is the whole body, and in one piece also the front
 const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges', 'front_side_gap'] } };
-const standing = d => STANDING[d.made];
+const standing = d => STANDING[d.made], LONGER = Object.fromEntries(['handles', 'labels'].map(n => [n, [...DRAWER[n], 'slides']]));      // LONGER: a low one in one piece has a longer fold-out pull (drawers.js: deep)
 SLIM.slider_left = SLIM.slider_right = DRAWER.slider_left;
 const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
 const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops', 'drawer_things', 'bin_label_style', 'only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things', 'own_drawer_inside_width', 'own_drawer_inside_depth', 'own_drawer_inside_height', 'own_drawer_spare'];
@@ -75,10 +75,12 @@ function Units(params, lit) {
       if (l.some(x => x.low && x.type === 'thin')) put('simple_stop', s.simple_stop);
     };
     const compartments = (k, put, at) => { const l = (s.divider_layouts || [])[k]; put('divider_layouts', l && l.length ? [...Array(at).fill([]), l] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); };
-    const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : { ...DRAWER, ...standing(d) })[unit] || CABINET[unit];
+    const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : { ...DRAWER, ...standing(d), ...(d.deep ? LONGER : {}) })[unit] || CABINET[unit];
     for (const name of uses) {
       if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
-      else if (name === 'all_slides') { if (L.some(x => x.made)) for (const n of ['simple_drawer_build', 'wall_takes_both']) put(n, s[n]); }
+      else if (name === 'all_slides') { if (L.some(x => x.made)) {
+        put('wall_takes_both', s.wall_takes_both); const one = L.map((x, i) => s.simple_drawer_build === 'one_piece' && x.type === 'bins' && !Drawers.apart(n => s[n], i, x.u, x.wish));      // (the groove of one in one piece is lower: op_one in lib/one_piece.scad)
+        if (one.some(Boolean)) { put('simple_drawer_build', 'one_piece'); put('handle_style', 'none'); if (!one.every(Boolean)) o.handle_style_each = lit(one.map(x => x ? '' : 'original')); } } }
       else if (name === 'wide') { if (s.stack_any) put('grid_width', s.grid_width < 4 ? 3 : 4); }
       else if (name === 'solid') { if (s.feet && s.feet_style === 'solid') put('feet_style', 'solid'); }
       else if (name === 'solid_back') { if (s.feet && s.feet_style === 'solid' && L.some(x => x.type !== 'bins')) put('feet_style', 'solid'); }
@@ -90,7 +92,7 @@ function Units(params, lit) {
       else if (name === 'u') {             // its own height, and one other: the lowest, or a higher one (parts are named by height only when heights differ)
         const H = L.filter(x => x.type === 'bins').map(x => x.u), u = d.u, low = Math.min(...H), one = H.every(x => x === u) && !L.some(x => x.type === 'slim');
         const more = low < u ? low : u + 1;
-        if (d.made === 'one_piece' && unit === 'drawer_floor') { put('num_drawers', 2); o.drawer_bin_units = lit([one ? u : more, u]); slot = me = 1; }      // (the lowest drawer is never in one piece)
+        if (d.made === 'one_piece' && (unit === 'drawer_floor' || d.deep)) { put('num_drawers', 2); o.drawer_bin_units = lit([one ? u : more, u]); slot = me = 1; }      // (the lowest drawer is never in one piece)
         else { put('num_drawers', one ? 1 : 2); o.drawer_bin_units = lit(one ? [u] : [u, more]); me = 0; }
       }
       else if (name === 'slides') { if (d.slides === 'simple') { put('drawer_slides', 'simple'); put('simple_stop', s.simple_stop); put('simple_drawer_build', d.made); } }

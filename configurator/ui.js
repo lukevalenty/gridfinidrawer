@@ -240,8 +240,8 @@ function moveTo(at, to, n = 1, tag) {
   }, () => {
     // what else the new place changes: how a simple drawer is made, its handle, and the height by a few mm (thin and slim ones)
     const N = G.drawers(), at2 = N.length - n - to + 1, place = to === N.length - n ? 'at the top' : to === 0 ? 'at the bottom' : `${ORDINAL[at2] || 'number ' + at2} from the top`, who = (k, other) => k === to && n === 1 ? 'It' : named(N, k) || other;
-    const made = N.map((d, k) => ({ d, k, was: L[from[k]].made })).filter(x => x.d.made !== x.was), fronts = /simple drawers are made/.test(also) ? [] : made.filter(x => x.d.made === 'body_front'), one = made.find(x => x.d.made === 'one_piece'), mm = Math.round((high(N) - high(L)) * 10) / 10;
-    return `${what} ${n > 1 ? 'are' : 'is'} ${place} now.${fronts.map(x => x.k ? ` ${who(x.k, `Drawer ${x.k + 1} from the bottom`)} gets a separate front: it is right over a ${N[x.k - 1].type === 'slim' ? 'slim drawer' : 'thin drawer with sliders'}.` : ` ${who(0, 'The new lowest drawer')} gets a separate front, as the lowest drawer always does.`).join('')}${one && one.d.wish !== 'original' ? ` ${who(one.k, 'Another drawer')} is in one piece now and has the standard handle.` : ''}${Math.abs(mm) >= 0.5 ? ` The cabinet is ${Math.abs(mm)} mm ${mm > 0 ? 'higher' : 'lower'}.` : ''}${rule ? ' ' + rule : ''}`;
+    const made = N.map((d, k) => ({ d, k, was: L[from[k]].made, had: L[from[k]].pull })).filter(x => x.d.made !== x.was), fronts = /simple drawers are made/.test(also) ? [] : made.filter(x => x.d.made === 'body_front'), one = made.find(x => x.d.made === 'one_piece'), mm = Math.round((high(N) - high(L)) * 10) / 10;
+    return `${what} ${n > 1 ? 'are' : 'is'} ${place} now.${fronts.map(x => x.k ? ` ${who(x.k, `Drawer ${x.k + 1} from the bottom`)} gets a separate front: it is right over a ${N[x.k - 1].type === 'slim' ? 'slim drawer' : 'thin drawer with sliders'}.` : ` ${who(0, 'The new lowest drawer')} gets a separate front, as the lowest drawer always does${x.d.pull !== x.had ? ', and has the standard handle' : ''}.`).join('')}${one && one.d.pull !== one.had ? ` ${who(one.k, 'Another drawer')} is in one piece now and has the fold-out handle.` : ''}${Math.abs(mm) >= 0.5 ? ` The cabinet is ${Math.abs(mm)} mm ${mm > 0 ? 'higher' : 'lower'}.` : ''}${rule ? ' ' + rule : ''}`;
   });
   if (window.Report) Report.did(`Moved ${n > 1 ? `${n} drawers` : 'a drawer'} from place ${at + 1} to place ${to + 1} from the bottom`);
   return to;
@@ -448,12 +448,12 @@ function drawers() {
   settings(L);
 }
 // a new drawer: like the highest one of its kind
-const another = L => { const b = L.filter(d => d.type === 'bins').pop(); return b ? { ...fresh(b), things: [], bottom: b.bottom === 'things' ? 'gridfinity' : b.bottom } : { ...fresh(L[0]), type: 'bins', v: V('bin_units'), u: V('bin_units'), slides: 'sliders', bottom: 'gridfinity', lane: '', layout: [], pull: V('handle_style') }; };
+const another = L => { const b = L.filter(d => d.type === 'bins').pop(); return b ? { ...fresh(b), things: [], bottom: b.bottom === 'things' ? 'gridfinity' : b.bottom } : { ...fresh(L[0]), type: 'bins', v: V('bin_units'), u: V('bin_units'), slides: 'sliders', bottom: 'gridfinity', lane: '', layout: [], pull: V('handle_style'), wish: V('handle_style') }; };
 const pencils = L => { const t = L.filter(d => d.type === 'thin').pop(); return t ? fresh(t) : Drawers.resize({ ...fresh(L[0]), bottom: 'pencils', lane: 'pencils', layout: [] }, Drawers.ONE); };
 // (the settings of the drawer that was selected before close: the line that was touched stays under the finger)
 function select(k) { if (k === picked) return; picked = k; whole = scope = -1; const b = inBand(k); stay(b && !isOpen(b) ? b.r : rows[k].r, drawers); }
 for (const [id, f] of [['adddrawer', another], ['addthin', pencils]]) $(id).addEventListener('click', () => { const L = G.drawers(); redo([...L, f(L)], L.map((_, k) => k), L.length); });
-$('samesize').addEventListener('click', () => { const L = G.drawers(), b = L.filter(d => d.type === 'bins'), all = x => L.map(d => d.type === 'bins' ? Drawers.resize(d, x) : d), low = Math.max(...b.map(d => Drawers.least(d, G.lowest()))); let x = Math.max(low, Math.round(b.reduce((a, d) => a + d.u, 0) / b.length)); while (x > low && cannot(all(x))) x--; G.setMany(S(all(x))); });
+$('samesize').addEventListener('click', () => { const L = G.drawers(), b = L.filter(d => d.type === 'bins'), all = x => L.map(d => d.type === 'bins' ? Drawers.resize(d, x) : d), low = G.lowest(); let x = Math.max(low, Math.round(b.reduce((a, d) => a + d.u, 0) / b.length)); while (x > low && cannot(all(x))) x--; G.setMany(S(all(x))); });
 
 // ---------------------------------------------------------------- drawer settings: of all drawers or of one. Bottom, slides and handle do not depend on each other
 const KIND = { gridfinity: 'Gridfinity', flat: 'Flat', lanes: 'Pencils and pens', dividers: 'Compartments' };
@@ -465,8 +465,8 @@ function change(ks, f, tag) { const L = G.drawers(); stay(dset, () => redo(L.map
 function setBottom(b) {
   const L = G.drawers(), lane = Drawers.isLane(b), usual = () => Bottoms.usual(V('grid_width'), V('grid_depth')), all = plain(L), keeps = d => d.low && Drawers.LOW_BOTTOMS.includes(b);
   const ks = scope >= 0 || many || lane && !all.length ? mine(L) : all.length ? all : mine(L).filter(k => keeps(L[k])), up = ks.filter(k => L[k].low && lane), said = [];
-  change(ks, d => ({ ...(!keeps(d) && (d.low || d.type !== 'bins' && !lane || d.type === 'slim' && !Drawers.SLIMS.includes(b)) ? Drawers.resize(d, Drawers.least(d, G.lowest())) : d), bottom: b, lane: lane ? b : '', layout: b === 'dividers' ? d.layout.length ? d.layout : usual() : [] }));
-  if (up.length) said.push(`Lanes do not go into a low drawer, so ${up.length > 1 ? 'these are' : 'it is'} ${7 * Math.max(...up.map(k => Drawers.least(L[k], G.lowest())))} mm high now.`);
+  change(ks, d => ({ ...(!keeps(d) && (d.low || d.type !== 'bins' && !lane || d.type === 'slim' && !Drawers.SLIMS.includes(b)) ? Drawers.resize(d, G.lowest()) : d), bottom: b, lane: lane ? b : '', layout: b === 'dividers' ? d.layout.length ? d.layout : usual() : [] }));
+  if (up.length) said.push(`Lanes do not go into a low drawer, so ${up.length > 1 ? 'these are' : 'it is'} ${7 * G.lowest()} mm high now.`);
   if (b !== 'gridfinity' && ks.some(k => L[k].things.length)) said.push('The bins of that drawer are gone with its squares.');
   if (said.length) tell(said.join(' '), true);
   if (lane && !$('thinner').hidden) $('thinner').scrollIntoView({ block: 'nearest' });
@@ -482,7 +482,7 @@ const press = (id, list, on, f) => {          // a row of choices; the buttons s
 const setHeight = stepper($('dheight'), 'Height', d => { const L = G.drawers(), ks = mine(L), r = onward(L, ks, d); if (!r.no) stay(dset, () => resized(r.M, ks, M => redo(M, M.map((_, j) => j), alone(ks), 'h' + ks.join()))); }, t => typeIn(mine(G.drawers()), t));
 // ---- a setting that one drawer has and the others do not (shared.js): an orange dot under its name. A tap on it offers the way back, or the same for all
 const shared = L => Shared.drawers(L, G.state.paint, G.state.bed, { drawer_slides: V('drawer_slides'), handle_style: V('handle_style'), label_holder: V('label_holder') }), alone1 = () => scope >= 0 || !!many;
-const valueOf = (n, L, k) => n === 'color' ? Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed) : n === 'label' ? labelOf(k, 'body') + '\n' + labelOf(k, 'text') : L[k][n];
+const valueOf = (n, L, k) => n === 'color' ? Paint.filament(G.state.paint, Paint.front(k), 'body', G.state.bed) : n === 'label' ? labelOf(k, 'body') + '\n' + labelOf(k, 'text') : n === 'pull' ? L[k].wish : L[k][n];
 const labelOf = (k, w) => Paint.filament(G.state.paint, Paint.label(k), w, G.state.bed);
 // one filament for the labels of these drawers, or for the words on them. For all drawers it is kept once
 function inkLabels(ks, w, c) {
@@ -497,8 +497,8 @@ function give(n, v, ks, text) {
   if (n === 'color') { for (const k of ks) { G.slot('piece', Paint.front(k), 'body', null); if (valueOf(n, L, k) !== v) G.slot('piece', Paint.front(k), 'body', v); } G.repaint(); G.save(); drawers(); }
   else if (n === 'label') { v.split('\n').forEach((c, i) => inkLabels(ks, i ? 'text' : 'body', c)); G.repaint(); G.save(); drawers(); }
   else if (n === 'slides') { const no = cannot(L.map((d, k) => ks.includes(k) ? Drawers.slid(d, v) : d)); if (no) { tell(no); return; } change(ks, d => Drawers.slid(d, v)); }
-  else { to = ks.filter(k => v !== 'flip_pull' || Fit.flipFits(V, k)); if (!to.length) { tell('The fold-out handle needs drawers of 5 or higher.'); return; } change(to, d => ({ ...d, pull: v })); }
-  tell(text + (to.length < ks.length ? ` ${ks.length - to.length === 1 ? 'One is' : `${ks.length - to.length} are`} too low for a fold-out handle.` : ''), true);
+  else { to = ks.filter(k => v !== 'flip_pull' || Fit.flipFits(V, k)); if (!to.length) { tell(foldWhy(L, ks)); return; } change(ks, d => ({ ...d, pull: v, wish: v })); }
+  tell(text + ownFront(n, to) + (to.length < ks.length ? ` ${ks.length - to.length === 1 ? 'One is' : `${ks.length - to.length} are`} too low for a fold-out handle.` : ''), true);
 }
 // (el: the small words under the name of the setting; text: what they say when nothing differs; loud: more important than the dot's own words)
 // (the closed section says that something in it is only here)
@@ -514,14 +514,17 @@ function odd1(el, n, L, ks, text, loud) {
 }
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1), BACK = '<path d="M9 7H4V2M4.500 7a8.500 8.500 0 1 1-1 7"/>', ALL = '<path d="M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z"/>', ONE = '<path d="M3 7h18v10H3zM9.500 12h5"/>';
 // after a change to one drawer: what it has now, and the same for all of them one tap away
+const ownFront = (n, ks) => { const l = n === 'pull' ? G.drawers().filter((d, k) => ks.includes(k) && d.apart === 'pull') : []; return !l.length ? '' : l.length < 2 ? ' That needs a separate front.' : ` ${l.length} get a separate front for it.`; };      // (a drawer that would be in one piece)
 function offer(n, ks, v) {
   if (!alone1() || !ks.length) return; const L = G.drawers(), S = shared(L)[n]; if (ks.some(k => valueOf(n, L, k) !== v) || !ks.every(k => S.odd.includes(k))) return;
-  tell(`${ks.length > 1 ? `${ks.length} drawers: ${Shared.word(n, v)}` : `${cap(called(L, ks[0]))} ${Shared.has(n, v)} now`}.`, true, ['All drawers', () => give(n, v, S.ks, `All drawers: ${Shared.word(n, v)}.`)]);
+  tell(`${ks.length > 1 ? `${ks.length} drawers: ${Shared.word(n, v)}` : `${cap(called(L, ks[0]))} ${Shared.has(n, v)} now`}.${ownFront(n, ks)}`, true, ['All drawers', () => give(n, v, S.ks, `All drawers: ${Shared.word(n, v)}.`)]);
 }
+// why the fold-out handle does not go on these drawers
+const foldWhy = (L, ks) => `The fold-out handle needs ${V('grid_width') < 3 ? 'a width of 3 or more' : `drawers of 5 or higher${ks.some(k => k && L[k].made) ? ', or of 4 all in one piece' : ''}`}.`;
 // ---- height, sliders, handle and color of one drawer for others. Lanes and squares need other heights: then the height stays
-const looksOf = k => { const L = G.drawers(), d = L[k]; return { v: d.v, slides: d.slides, pull: d.type === 'bins' ? d.pull : '', lane: !!d.lane, color: valueOf('color', L, k), name: cap(called(L, k)) }; };
+const looksOf = k => { const L = G.drawers(), d = L[k]; return { v: d.v, slides: d.slides, pull: d.type === 'bins' ? d.wish : '', lane: !!d.lane, color: valueOf('color', L, k), name: cap(called(L, k)) }; };
 function giveLooks(o, ks) {
-  const L = G.drawers(), kept = ks.filter(k => !!L[k].lane !== o.lane), M = L.map((d, k) => { if (!ks.includes(k)) return d; let x = kept.includes(k) ? d : Drawers.resize(d, o.v); if (x.v !== Drawers.SLIM) x = Drawers.slid(x, o.slides); return o.pull && x.type === 'bins' ? { ...x, pull: o.pull } : x; }), no = cannot(M); if (no) { tell(no); return false; }
+  const L = G.drawers(), kept = ks.filter(k => !!L[k].lane !== o.lane), M = L.map((d, k) => { if (!ks.includes(k)) return d; let x = kept.includes(k) ? d : Drawers.resize(d, o.v); if (x.v !== Drawers.SLIM) x = Drawers.slid(x, o.slides); return o.pull && x.type === 'bins' ? { ...x, pull: o.pull, wish: o.pull } : x; }), no = cannot(M); if (no) { tell(no); return false; }
   G.within('looks'); resized(M, ks, N => redo(N, N.map((_, j) => j), alone(ks))); const now = mine(G.drawers()); for (const k of now.length === ks.length ? now : ks) Colors.put('piece', Paint.front(k), 'body', o.color); G.repaint(); G.save(); G.within(null); drawers();
   tell(`${ks.length > 1 ? `${ks.length} drawers have` : `${cap(called(L, ks[0]))} has`} the settings of ${o.name} now.${kept.length ? ' The height stays: they hold different things.' : ''}`, true); return true;
 }
@@ -589,20 +592,22 @@ function settings(L) {
   const plainOnes = look.filter(k => L[k].made), made = V('simple_drawer_build');
   $('buildbox').hidden = !plainOnes.length || !made;
   if (plainOnes.length && made) {
-    const bottom = plainOnes.includes(0), only = bottom && plainOnes.length < 2, big = !Drawers.makes(V, s => Fit.fits(Fit.BEDS[G.state.bed], s), 'one_piece'), way = only ? 'body_front' : made;
+    // which of them can be in one piece: the model decides drawer by drawer (drawers.js: apart)
+    const big = !Drawers.makes(V, s => Fit.fits(Fit.BEDS[G.state.bed], s), 'one_piece'), why = new Set(plainOnes.map(k => Drawers.apart(V, k, L[k].u, L[k].wish))), can = !big && why.has(''), way = can ? made : 'body_front', folds = plainOnes.some(k => L[k].made === 'one_piece' && L[k].pull === 'flip_pull');
+    const say = [why.has('lowest') && ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.', why.has('pull') && ` Standard needs a separate front.${can ? '' : ' With Folds out or None as the handle it can be one piece.'}`, why.has('fold') && ' The fold-out handle has no room here, so it is the standard one, on a separate front.'].filter(Boolean).join('');
     press('buildseg', [['body_front', 'Body and front'], ['one_piece', 'All in one piece']], way, v => G.setMany({ simple_drawer_build: v }));
-    $('buildseg').children[1].disabled = only || big;
-    $('buildnote').textContent = way === 'one_piece' ? `One single part, nothing to put together. It has the standard handle, low on the front, and one color.${bottom ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : ''}` :
-      `Two parts: the front clicks on. It can have its own color and any handle.${only ? ' The lowest drawer always gets a separate front, because the cabinet\'s lower joint needs the room.' : big ? ` All in one piece it is too big for the ${printer()} at this size.` : ''}`;
+    shut1($('buildseg').children[1], can ? '' : big ? `All in one piece it is too big for the ${printer()} at this size.` : say.trim());
+    $('buildnote').textContent = way === 'one_piece' ? `${folds ? 'One part; only the handle clicks in.' : 'One single part, nothing to put together.'}${say}` :
+      `Two parts: the front clicks on. It can have its own color and any handle.${big ? ` All in one piece it is too big for the ${printer()} at this size.` : can ? '' : say}`;
   }
   // handle. A drawer with only one says which
-  const own = bins.filter(k => L[k].made !== 'one_piece'), other = ks.filter(k => !own.includes(k)), pull = own.length ? alike(L, own, d => d.pull) : '', flat = ks.filter(k => L[k].type === 'thin' && !L[k].low), wide = V('grid_width') >= 4, way = V('one_layer_pull');
-  press('handlecards', [['original', 'Standard'], ['flip_pull', 'Folds out'], ['none', 'None']], pull || (alone1() ? '' : shared(L).pull.value), v => { const ks = plain(G.drawers()); change(ks, d => ({ ...d, pull: v })); offer('pull', ks.filter(k => G.drawers()[k].made !== 'one_piece'), v); }); $('handlecards').hidden = !own.length;
-  shut1($('handlecards').children[1], own.length && own.every(k => Fit.flipFits(V, k)) ? '' : `The fold-out handle needs ${V('grid_width') < 3 ? 'a width of 3 or more' : 'drawers of 5 or higher'}.`);
+  const own = bins, other = ks.filter(k => !own.includes(k)), pull = own.length ? alike(L, own, d => alone1() ? d.pull : d.wish) : '', fell = own.filter(k => L[k].fell).length, flat = ks.filter(k => L[k].type === 'thin' && !L[k].low), wide = V('grid_width') >= 4, way = V('one_layer_pull');
+  press('handlecards', [['flip_pull', 'Folds out'], ['original', 'Standard'], ['none', 'None']], pull || (alone1() ? '' : shared(L).pull.value), v => { const ks = plain(G.drawers()); change(ks, d => ({ ...d, pull: v, wish: v })); offer('pull', ks, v); }); $('handlecards').hidden = !own.length;
+  shut1($('handlecards').children[0], own.some(k => Fit.flipFits(V, k, L)) ? '' : foldWhy(L, own));
   press('thinpullseg', [['columns', 'Left, middle, right'], ['push_button', wide ? 'Push button' : 'Middle grip']], way, v => G.setMany({ one_layer_pull: v })); $('thinpullseg').hidden = !flat.length || own.length > 0;
   $('thinpullnote').textContent = !flat.length || own.length ? '' : `Handles of thin drawers: ${way === 'columns' ? 'they take turns, so there is room for your fingers.' : wide ? 'every drawer has the same one in the middle. Press the button beside it, and an arm swings out to pull.' : 'every drawer has the same small grip in the middle. The push button needs a width of 4 or more.'}`;
-  const first = L[other[0]], only = $('ownpull'); only.hidden = own.length > 0 || flat.length > 0; only.textContent = only.hidden ? '' : first.type === 'bins' ? 'Standard, one part with the drawer' : first.slides === 'sliders' ? 'Built in, beside the label' : 'Built in, one part with the drawer';
-  odd1($('pullsay'), 'pull', L, own, own.length ? pull ? '' : 'Mixed' : flat.length ? 'All thin drawers' : '');
+  const first = L[other[0]], only = $('ownpull'); only.hidden = own.length > 0 || flat.length > 0; only.textContent = only.hidden ? '' : first.slides === 'sliders' ? 'Built in, beside the label' : 'Built in, one part with the drawer';
+  odd1($('pullsay'), 'pull', L, own, own.length ? !pull ? 'Mixed' : !fell ? '' : fell < own.length ? 'Where it fits' : 'No room to fold out' : flat.length ? 'All thin drawers' : '');
   // height
   const tall = new Set(ks.map(k => L[k].v)), h0 = L[ks[0]], less = onward(L, ks, -1), more = onward(L, ks, 1), mm = `${Math.round(Drawers.mm(h0))} mm`;
   setHeight(tall.size > 1 ? 'Different' : h0.type === 'bins' ? String(h0.u) : h0.low ? String(h0.low) : h0.type === 'slim' ? 'Slim' : 'Thin', tall.size > 1 ? 'heights' : mm, less.no && less, more.no && more); $('heightsay').textContent = ks.every(k => L[k].type === 'bins' || L[k].low) ? 'Steps of 7 mm' : ''; front();

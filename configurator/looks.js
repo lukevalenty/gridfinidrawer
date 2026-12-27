@@ -22,7 +22,7 @@ function reach(c, facts, H, thick) {
 }
 const heights = f => JSON.stringify(Drawers.list(f.get).map(d => d.v));
 const palette = f => JSON.stringify(['cabinet', 'drawer', 'label', 'handles'].flatMap(g => { try { return [Paint.groupFilament(f.st.paint, g, 'body', f.st.bed)]; } catch (_) { return []; } }).concat(JSON.stringify(f.st.paint.text || {})));
-const pulls = f => { const l = Drawers.list(f.get).filter(d => d.type === 'bins').map(d => d.pull); return l.length ? mostOf(l) : ''; };
+const pulls = f => { const l = Drawers.list(f.get).filter(d => d.type === 'bins').map(d => d.wish); return l.length ? mostOf(l) : ''; };
 const PULL = { original: 'the standard handle', flip_pull: 'the fold-out handle', none: 'no handle' };
 
 function offers(set, facts, board, altered, sel) {

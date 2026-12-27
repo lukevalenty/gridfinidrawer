@@ -35,7 +35,7 @@ def left(i,d):
         t=struct.unpack_from('<9f',b,96+50*n); a,c,e=t[:3],t[3:6],t[6:]; V+=(a[0]*(c[1]*e[2]-c[2]*e[1])-a[1]*(c[0]*e[2]-c[2]*e[0])+a[2]*(c[0]*e[1]-c[1]*e[0]))/6
         for p in (a,c,e): lo=[min(x,y) for x,y in zip(lo,p)]; hi=[max(x,y) for x,y in zip(hi,p)]
     return V,' '.join(f'{a} {l:.1f}..{h:.1f}' for a,l,h in zip('xyz',lo,hi))
-KINDS={'sliders':dict(drawer_bin_units=[6,6]),'body and front':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='body_front'),'one piece':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='one_piece'),
+KINDS={'sliders':dict(drawer_bin_units=[6,6]),'body and front':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='body_front'),'one piece':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='one_piece',handle_style='flip_pull'),'one piece, no handle':dict(drawer_bin_units=[6,6],drawer_slides='simple',simple_drawer_build='one_piece',handle_style='none'),
   'low, sliders':dict(drawer_bin_units=[6,'low 2',6],covered_drawers=True),'low, no sliders':dict(drawer_bin_units=[6,'low 3',6],covered_drawers=True,drawer_slides='simple')}
 SIZES=[(1,2),(2,2),(3,2),(4,4)]+([(1,1),(2,1),(2,3),(3,5),(5,3),(6,6),(8,4)] if ALL else [])
 WAYS=[{},dict(covered_drawers=True),dict(low_drawers=True),dict(drawer_lock='blade'),dict(drawer_lock='blade',covered_drawers=True),dict(closed_floor=True),dict(simple_stop=False),dict(grid_extra_thickness=5),dict(grid_extra_thickness=9,covered_drawers=True),dict(firm_corners=True),dict(bin_stacking_lip=False),dict(label_position='left'),dict(open_pockets=False),dict(flat_floor_thickness=6)]

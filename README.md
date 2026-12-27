@@ -13,12 +13,14 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Cabinets from 1 to 8 grid units wide and 2 to 8 deep, with up to 28 drawers. The drawers can differ in height. The printer's bed sets the practical limit.
 - Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
 - Drawer slides with stops, and levers to take a drawer out.
+- Or drawers without sliders, 4 units and higher, all in one piece or with a click-on front. Squeeze two pads to take one out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
 - Low drawers for Gridfinity bins of 2 and 3 units, 20 to 31 mm each, with or without sliders. The drawer above is their lid. Also with a flat bottom or with compartments.
 - [Take a picture. Get it organized.](#take-a-picture-get-it-organized) An assistant looks at a messy place, helps today, and plans bins or a whole storage system around your things if you like (experimental).
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
-- Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
+- Optional: carry handle, sliding lock bar, covered drawers, and rounded edges.
+- Drawer handles that fold out and lie flat otherwise; or standing ones, or none, for all drawers or for single ones.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - A base for cabinets that stand on the floor, with room for your toes, under one cabinet or a whole row (experimental, see below).
 - Labels with raised or engraved text, and words and marks on bins in a second color that you choose.
@@ -36,8 +38,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 These are in the configurator, but no good test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
-- Drawers without sliders, 4 units and higher, all in one piece (as a body with a click-on front they are printed and work well)
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
+- The drawer lock on thin, slim or low drawers (on ordinary ones, with and without sliders, it is printed and works well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side

@@ -140,7 +140,7 @@ function make(canvas, o = {}) {
     for (const u of plan.units) {
       const mesh = units.get(u.key); if (!mesh) throw new Error('missing ' + u.key);
       let parent;
-      if (/^(drawer_|labels|slider_)/.test(u.unit)) {
+      if (/^(drawer_|labels|handles|slider_)/.test(u.unit)) {
         const d = c.d[u.drawer] || (c.d[u.drawer] = { all: group(c.all), parts: {}, sl: {} });
         if (/^slider/.test(u.unit)) { parent = d.sl[u.unit.slice(7)] = group(c.all, ...u.at); parent.userData.home = u.at; } else { const short = u.unit.replace('drawer_', ''); parent = d.parts[short] = group(d.all, ...u.at); parent.userData.home = u.at; }
       } else parent = c.p[to[u.unit]];
@@ -339,7 +339,7 @@ function make(canvas, o = {}) {
 
   // ---- other sizes of the last cabinet, by the configurator's own stretching (stretch.js). A trick tells where each point comes from: its place travels along as if it were the normal
   let SH = [];
-  const sizes = [{ grid_width: 3, grid_depth: 2, drawer_bin_units: [4, 4, 4] }, { grid_width: 6, grid_depth: 5, num_drawers: 4, bin_units: 6, drawer_bin_units: [8, 6, 4, 4] }];
+  const sizes = [{ grid_width: 3, grid_depth: 2, drawer_bin_units: [6, 6, 6] }, { grid_width: 6, grid_depth: 5, num_drawers: 4, bin_units: 6, drawer_bin_units: [8, 6, 6, 6] }];      // (none under 6: their fold-out handles have another shape)
   function shapes() {
     const U = o.units, base = D.designs.first, first = U.design(base), plan0 = U.plan(base), own = new Map(), whence = new Map();
     for (const p of [...plan0.units, ...D.words.four.map(key => ({ key }))]) { const e = units.get(p.key); if (!e || own.has(p.key)) continue; own.set(p.key, { unit: e.unit, set: e.set, slot: e.slot, bodies: e.bodies });
@@ -348,8 +348,8 @@ function make(canvas, o = {}) {
       const s = { ...base, ...z }, L = (z.drawer_bin_units || []).length; s.num_drawers = L || 3; s.label_texts = ['Cables', 'Batteries', 'Tools', 'Desk'].slice(-s.num_drawers);
       const plan = U.plan(s), g = group(world, X.first), out = { g, m: plan.m, parts: [] }; g.visible = false;
       for (const p of plan.units) {
-        if (!/^(cabinet_|feet|labels|drawer_face)/.test(p.unit)) continue;                 // (its drawers stay shut: nothing else shows)
-        const a = root.Stretch.make(p, plan, own, U), b = root.Stretch.make(p, plan, whence, U); if (!a) { console.warn('intro: no stretched', p.unit); continue; }
+        if (!/^(cabinet_|feet|labels|drawer_face|handles)/.test(p.unit)) continue;         // (its drawers stay shut: nothing else shows)
+        const a = root.Stretch.make(p, plan, own, U, true), b = root.Stretch.make(p, plan, whence, U, true); if (!a) { console.warn('intro: no stretched', p.unit); continue; }
         const k0 = Math.min(p.drawer, 2), was = plan0.units.find(q => q.unit === p.unit && q.drawer === k0).at, h = group(g);
         a.forEach((body, n) => { const geo = new T3.BufferGeometry(), N = body.position.length / 3, from = new Float32Array(3 * N); for (let i = 0; i < N; i++) for (let d = 0; d < 3; d++) from[3 * i + d] = b[n].normal[4 * i + d] / 100;
           geo.setAttribute('position', new T3.BufferAttribute(from, 3)); geo.setAttribute('normal', new T3.InterleavedBufferAttribute(new T3.InterleavedBuffer(body.normal, 4), 3, 0, true)); geo.setIndex(new T3.BufferAttribute(body.index, 1)); geo.morphAttributes.position = [new T3.BufferAttribute(body.position, 3)]; geo.computeBoundingSphere(); geos.set(geo, 1);
@@ -379,7 +379,7 @@ function make(canvas, o = {}) {
       const plan = pieceOf(n, 'cabinet_top') && kit.get(n), many = r ? 3 : 2, row = { cells: [], sets: [] }; wall.rows.push(row);
       for (const c of [0, 1, 2]) if (r || c !== 1) { const g = group(all); row.cells.push({ g, c, at: place[c][r].map((v, i) => v - home[i]) }); }
       for (const u of plan.units) {
-        if (!/^(cabinet_(side|top|bottom)|feet|drawer_face)/.test(u.unit)) continue;             // (shut, and with their backs to the table's other side: nothing else shows)
+        if (!/^(cabinet_(side|top|bottom)|feet|drawer_face|handles)/.test(u.unit)) continue;     // (shut, and with their backs to the table's other side: nothing else shows)
         for (const [geo, tag] of pieceOf(n, u.unit, u.drawer)) { const i = new T3.InstancedMesh(geo, of(tag, n), many); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.position.set(...u.at); all.add(i); row.sets.push(i); }
       }
       const L = plan.units.filter(u => u.unit === 'labels'), k = L.length;
@@ -395,7 +395,7 @@ function make(canvas, o = {}) {
   const still4 = new T3.Matrix4();
   function wallAt(T) {
     const on = T > WALL - 0.05 && T < GONE; wall.all.visible = on; const shut = T > WALL + 0.02;
-    for (const d of W.d) { for (const [n, g] of Object.entries(d.parts)) if (n !== 'face' && n !== 'labels') g.visible = !shut; if (shut) for (const g of Object.values(d.sl)) g.visible = false; }
+    for (const d of W.d) { for (const [n, g] of Object.entries(d.parts)) if (n !== 'face' && n !== 'labels' && n !== 'handles') g.visible = !shut; if (shut) for (const g of Object.values(d.sl)) g.visible = false; }
     for (const [wide, narrow] of wall.fronts) { wide.visible = T < WALL; narrow.visible = !wide.visible; }
     if (!on) return; const t = (T - WALL) / 0.86;
     // one neighbour comes along the table from behind, the other is set down (behind it would cross the words); both close the last gap sideways; the rows above come straight down onto the keys
@@ -422,6 +422,7 @@ function make(canvas, o = {}) {
           const h = group(all), inner = group(h), turn = new T3.Quaternion(...(turns[/^labels/.test(it.part) ? 'drawer_face' : it.part] || [0, 0, 0, 1])), box = new T3.Box3(), add = (geo, mat, x = 0, y = 0) => { const m = put(inner, geo, mat); m.position.set(x, y, 0); geo.computeBoundingBox(); return m; };
           if (keys[it.part]) for (let a = 0; a < it.many; a++) add(keys[it.part], orange, 25 * (a % 2), 18.6 * (a >> 1));
           else if (/^labels/.test(it.part)) for (let a = 0; a < rows[it.n].params.num_drawers; a++) { const e = units.get(words[word++ % words.length]); for (const b of e.bodies) put(group(inner, 0, 0, 17.1 * a), geometry(b), of(root.Units.tag('labels', b.i, 0), it.n)); }
+          else if (it.part === 'handles') kit.get(it.n).units.filter(u => u.unit === 'handles').forEach((u, a) => { for (const [geo, tag] of pieceOf(it.n, 'handles', u.drawer)) put(group(inner, 0, 0, HANDLES * a), geo, of(tag, it.n)); });
           else { for (const [geo, tag] of pieceOf(it.n, it.part, it.drawer)) add(geo, of(tag, it.n)); if (it.part === 'cabinet_bottom') for (const [geo, tag] of pieceOf(it.n, 'feet')) add(geo, of(tag, it.n)); }
           // turned as it prints, then moved so that its middle is where the planner has it, and its lowest point on the plate
           const end = new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 0, 1), it.rot * Math.PI / 180).multiply(turn), v = new T3.Vector3();
@@ -434,6 +435,7 @@ function make(canvas, o = {}) {
     });
     bed.parts.sort((a, b) => a.start - b.start); bed.parts.forEach((p, i) => { p.n = i; p.from = [X.first - X.plates + 84 + 105 * ((i * 2) % 5 - 2), 330 + 60 * (i % 3), 60 + 40 * (i % 2)]; });
   }
+  const HANDLES = 45.8;            // from one fold-out handle to the next on the plate (lib/handles.scad: fp_step)
   const i3 = [2, 1, 0], upright = new T3.Quaternion();
   function platesAt(T) {
     const t = T - PRINT, on = t > -0.02 && T < GONE; bed.all.visible = on; if (!on) return; const N = bed.parts.length;
@@ -479,7 +481,7 @@ function make(canvas, o = {}) {
       const stairs = s(ADD + 0.30, ADD + 0.42) - s(ADD + 0.46, ADD + 0.54), show9 = s(SIZE + 0.47, SIZE + 0.56) - s(SIZE + 0.80, SIZE + 0.89), top2 = s(ADD + 0.48, ADD + 0.58) - s(ADD + 0.90, ADD + 0.98);
       W.d.forEach((d, k) => {
         const p = d.parts, first = k === 2; for (const x of ['left', 'right']) { const q = d.sl[x].userData.home; d.sl[x].visible = S.v > -0.1; d.sl[x].position.set(q[0], q[1] + S.y, q[2]); }
-        if (first) for (const [n, x, y] of [['side_left', -62, 0], ['side_right', 62, 0], ['back', 0, 62], ['face', 0, -62], ['labels', 0, -62]]) { const q = p[n].userData.home, e = x ? f(T0 + 0.10, 0.09) : f(T0 + 0.20, 0.09); p[n].position.set(q[0] + x * e, q[1] + y * e, q[2] + (n === 'labels' ? 26 * f(T0 + 0.29, 0.08) : 0)); }
+        if (first) for (const [n, x, y] of [['side_left', -62, 0], ['side_right', 62, 0], ['back', 0, 62], ['face', 0, -62], ['labels', 0, -62], ['handles', 0, -62]]) { if (!p[n]) continue; const q = p[n].userData.home, e = x ? f(T0 + 0.10, 0.09) : f(T0 + 0.20, 0.09); p[n].position.set(q[0] + x * e, q[1] + y * e - (n === 'handles' ? 26 * f(T0 + 0.29, 0.08) : 0), q[2] + (n === 'labels' ? 26 * f(T0 + 0.29, 0.08) : 0)); }
         const steps = (STAIR * (2 - k) + 22) * (stairs + show9);
         if (first && t < SNAP + 0.98) { const up = s(SNAP + 0.855, SNAP + 0.915), on = s(SNAP + 0.90, SNAP + 0.978, z => 1 - (1 - z) ** 2 * (1 - z * 0.2)); d.all.position.set(0, -TRAYAT * (1 - on), (1 - up) * trayZ); }
         else if (first && t < ADD) { slide(d, H.open); d.all.position.y -= H.off; }

@@ -12,9 +12,10 @@ function share(ks, of, usual) {
   return { ks, value, some, odd: some ? ks.filter(k => of(k) !== value) : [] };
 }
 function drawers(L, paint, bed, usual = {}) {
+  // (the handle that was chosen: where the fold-out one does not fit, the standard one is no choice of anybody)
   const all = L.map((_, k) => k), color = k => Paint.filament(paint, Paint.front(k), 'body', bed);
   const label = k => ['body', 'text'].map(w => Paint.filament(paint, Paint.label(k), w, bed)).join('\n'), has = usual.label_holder !== false;
-  return { slides: share(all.filter(k => L[k].v !== Drawers.SLIM), k => L[k].slides, usual.drawer_slides), pull: share(all.filter(k => L[k].type === 'bins' && L[k].made !== 'one_piece'), k => L[k].pull, usual.handle_style), color: share(all, color, Paint.filament(paint, 'drawer_face', 'body', bed)), label: share(has ? all : [], label, ['body', 'text'].map(w => Paint.filament(paint, 'labels', w, bed)).join('\n')) };
+  return { slides: share(all.filter(k => L[k].v !== Drawers.SLIM), k => L[k].slides, usual.drawer_slides), pull: share(all.filter(k => L[k].type === 'bins'), k => L[k].wish, usual.handle_style), color: share(all, color, Paint.filament(paint, 'drawer_face', 'body', bed)), label: share(has ? all : [], label, ['body', 'text'].map(w => Paint.filament(paint, 'labels', w, bed)).join('\n')) };
 }
 function bins(list, style) {
   const all = list.map((_, i) => i), get = (i, key) => Things.find(list[i][6], key) || 0;

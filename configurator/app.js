@@ -349,7 +349,7 @@ function setMany(o, tag) {
 // ---- what one change did to other things, in sentences, for the message with Undo beside it (ui.js). was: others() from before; asked: what the person set
 function others() {
   const L = drawersOf(), bins = L.filter(d => d.type === 'bins');
-  return { L: JSON.stringify(L.map(d => [d.type, d.u || d.low, d.lane])), drawer_lock: value('drawer_lock') || 'none', carry_handle: !!value('carry_handle'), covered_drawers: !!value('covered_drawers'), handle_style: bins.length ? value('handle_style') : '',
+  return { L: JSON.stringify(L.map(d => [d.type, d.u || d.low, d.lane])), drawer_lock: value('drawer_lock') || 'none', carry_handle: !!value('carry_handle'), covered_drawers: !!value('covered_drawers'), n: L.length, bins: bins.length, fell: bins.filter(d => d.fell).length, apart: L.filter(d => d.apart === 'pull').length, one: L.filter(d => d.made === 'one_piece').length,
     joint_marks: value('assembly_marks') ? value('joint_marks') : '', lock_marks: lockOn() ? value('lock_marks') : '', [BUILD]: L.some(d => d.made) ? value(BUILD) : '', feet_style: value('feet') ? value('feet_style') : '', grid_extra_thickness: bins.length ? value('grid_extra_thickness') : 0, high: closedSize()[2] };
 }
 function tellOthers(was, asked) {
@@ -360,7 +360,11 @@ function tellOthers(was, asked) {
   if (c0 || l0) say(`${both(c0, l0, 'carry handle', 'lock', 'is gone: it needs', 'are gone: they need')} a width ${c0 && !l0 ? 'and a depth ' : ''}of 4 or more.`, /^no (lock|carry handle)/);
   say(both(c1, l1, 'carry handle', 'lock', 'is back.', 'are back.'));
   say(went('covered_drawers', false) ? 'The drawers are covered now, because thin and low drawers need it: the drawer above is their lid.' : went('covered_drawers', true) ? 'The drawers are open at the top again.' : '');
-  say(went('handle_style', 'flip_pull', 'original') ? 'The drawers have the standard handle now: the fold-out one needs a width of 3 or more and drawers of 5 or higher.' : went('handle_style', 'original', 'flip_pull') ? 'The drawers have the fold-out handle again.' : '', /^the standard handle/);
+  if (was.n === now.n) {      // the handles, and what they mean for drawers in one piece
+    const few = (n, one, more) => n < 2 ? now.bins < 2 ? `The drawer ${one}` : `One drawer ${one}` : n === now.bins ? `The drawers ${more}` : `${n} drawers ${more}`, lost = now.fell - was.fell, apart = now.apart - was.apart, asks = 'handle_style' in asked || 'handle_style_each' in asked;
+    say(lost > 0 ? `${few(lost, 'has', 'have')} the standard handle now: the fold-out one ${value('grid_width') < 3 ? 'needs a width of 3 or more' : 'does not fit so low a drawer'}.` : lost < 0 && !now.fell && !asks ? `${few(-lost, 'has', 'have')} the fold-out handle again.` : '');
+    say(apart > 0 && now.one < was.one ? `${few(apart, 'gets', 'get')} a separate front: the standard handle needs one.` : apart < 0 && now.one > was.one ? `${few(now.one - was.one, 'is', 'are')} in one piece again.` : '');
+  }
   const n = went('joint_marks'), k = went('lock_marks', 'inlay') || went('lock_marks', 'engraved', 'inlay'), ink = n && now.joint_marks === 'color' || !n && now.lock_marks === 'inlay';
   if (n || k) say(`The ${n ? 'part names' : ''}${n && k ? ' and the ' : ''}${k ? 'lock symbols' : ''} ${ink ? 'print in a second color again.' : Fit.colorFits(BEDS[state.bed], value, n ? '' : 'use') ? `are engraved now, because the ${name} would have to change the filament many times for a second color.` : 'are engraved now: at this size there is no room on the plate for a second color.'}`, /^(part names|lock symbols) engraved/);
   say(went(BUILD, 'body_front', 'one_piece') ? 'The simple drawers are made in one piece again.' : went(BUILD, 'one_piece', 'body_front') ? `The simple drawers are made of two parts now: this size is too big for the ${name} in one.` : '');
@@ -471,7 +475,7 @@ function nextSteps() {
   };
   // (first what cannot be shown by stretching)
   if (value('drawer_lock') !== 'none') add({ drawer_open: value('drawer_open') ? 0 : 110 });
-  if (!value('handle_style_each').length) for (const h of ['original', 'flip_pull', 'none']) if (h !== value('handle_style') && (h !== 'flip_pull' || Fit.flipFits(value))) add({ handle_style: h });
+  if (!value('handle_style_each').length) for (const h of ['flip_pull', 'original', 'none']) if (h !== value('handle_style') && (h !== 'flip_pull' || L0.some((_, k) => Fit.flipFits(value, k, L0)))) add({ handle_style: h });
   for (const k of ['covered_drawers', 'safe_edges', 'label_holder', 'feet', 'carry_handle']) if (k !== 'carry_handle' || value(k) || value('grid_width') > 3 && value('grid_depth') > 3) add({ [k]: !value(k) });
   add({ feet: true, feet_style: value('feet_style') === 'solid' ? 'push_in' : 'solid' });
   if (value('drawer_lock') !== 'none' || value('grid_width') > 3) add({ drawer_lock: value('drawer_lock') === 'none' ? 'blade' : 'none' });
@@ -697,8 +701,6 @@ function applyFit() {
     : m.use === 'color' ? 'The unlock levers and the lock symbols print in a second color. Pick it under Colors.'
     : `${{ inlay: 'The lock symbols print in a second color.', engraved: 'The lock symbols are cut into the surface.', none: 'No lock symbols.' }[value('lock_marks')]} ${levers}`;
   const fin = Fit.feetIn(bed, value);
-  const ff = Fit.flipFits(value) || value('handle_style_each').length > 0, ph = $('p-handle_style');
-  if (ph) for (const o of ph.options) if (o.value === 'flip_pull') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !ff; o.textContent = o.dataset.t + (ff ? '' : ' (needs a width of 3 or more and drawers of 5 or higher)'); }
   const pf = $('p-feet_style');
   if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !fin; o.textContent = o.dataset.t + (fin ? '' : ` (${feetWhy()})`); }
   $('use').value = state.use; bedOption(state.bed); $('xbed').value = state.chosen ? state.bed : ''; if (window.PrinterPick) PrinterPick.show(); $('load').value = state.load;

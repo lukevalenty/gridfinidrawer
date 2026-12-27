@@ -27,7 +27,7 @@ for (const base of [full({}), full({}, { use: 'carry' })]) {
   for (const k of ['covered_drawers', 'safe_edges', 'carry_handle', 'label_holder', 'feet']) flip(k, !{ ...U.def, ...base }[k]);
   flip('drawer_lock', base.drawer_lock === 'blade' ? 'none' : 'blade');
   more.push({ ...base, label_texts: [] }, { ...base, joint_marks: 'engraved', lock_marks: 'engraved' });
-  if (base.handle_style !== 'flip_pull') more.push({ ...base, bin_units: 4 });
+  if (!base.carry_handle) more.push({ ...base, bin_units: 4 });
 }
 // A body, small: its points in thousandths of a mm (each as the step from the one before), numbered as they are first used; its triangles as how far back each
 // corner's point is (0: a new one). render.js: library() reads it, and the worker makes the normals again.

@@ -18,6 +18,10 @@
 // every cut from the front is a pocket open to the top)
 //   - original stands straight up from the face: one piece, no supports.
 //   - flip_pull prints its pull and hinge pin apart; its opening is a pocket open to the top.
+//   A drawer in one piece with its front (lib/one_piece.scad) prints standing, so there +Y is the print's up:
+//   - original does not go there: it would hang over nothing. Such a drawer gets a front of its own (op_one()).
+//   - flip_pull's pocket has the same outline, but its two wide ceilings, over the bar and over the finger scoop, rise by 45 degrees toward the front. Over the arms' ends
+//     are short bridges. The pull is the same part.
 //
 // PARAMS-BEGIN (the main file's Customizer will take these over)
 /* [Handles] */
@@ -109,10 +113,19 @@ fp_wo = fp_wi + fp_gap + fp_arm;                // half the pull's width
 fp_ear = fp_grip + 0.5;         // room beside the arms' round ends to spread them
 function fp_y1() = face_h() / 2 - face_chamfer - 1.6;      // groove's top edge
 function fp_yax() = fp_y1() - fp_gap - fp_ax;              // hinge axis
-function fp_len() = min(fp_len_max, fp_yax() - hd_y_lo() - fp_gap);  // axis to the bar's lower edge: down to the floor clips
-function fp_bar() = fp_len() >= 32 ? 9 : 7;                // bar height
-function fp_room() = fp_len() - fp_bar() - fp_ax;          // for the fingers, between face and bar, swung out
-function fp_ok() = fp_room() >= 14.5 && fp_wo + fp_ear + 1 <= hd_x_lim0;
+function fp_len0() = min(fp_len_max, fp_yax() - hd_y_lo() - fp_gap);  // axis to the bar's lower edge: down to the floor clips
+// In a front that is one piece with its drawer there are no clips. Where the pull would not fit over them (4 units), it reaches further down there:
+// to 5 mm over the front's lower edge, or on the lowest fronts as far as the fingers need, but never under 3.9
+function fp_len1() = let (d = fp_yax() + face_h() / 2 - fp_gap) min(fp_len_max, max(d - 5, min(d - 3.9, fp_least + 7 + fp_ax)));
+fp_least = 14.5;                                           // least room for the fingers
+function fp_bar_of(l) = l >= 32 ? 9 : 7;
+function fp_room_of(l) = l - fp_bar_of(l) - fp_ax;
+function fp_len() = op() && op_one() && fp_room_of(fp_len0()) < fp_least ? fp_len1() : fp_len0();
+function fp_wide() = fp_wo + fp_ear + 1 <= hd_x_lim0;
+function fp_ok1() = fp_wide() && max(fp_room_of(fp_len0()), fp_room_of(fp_len1())) >= fp_least - 0.001;      // the same as fp_ok(), if the front were one piece with the drawer (op_one() asks). The page's rule: configurator/drawers.js, folds()
+function fp_bar() = fp_bar_of(fp_len());                   // bar height
+function fp_room() = fp_room_of(fp_len());                 // for the fingers, between face and bar, swung out
+function fp_ok() = fp_room() >= fp_least - 0.001 && fp_wide();
 module fp_d(w, y0, y1, r) hull() {                         // a D: round lower corners, square on top
     for (m = [-1, 1]) translate([m * (w - r), y0 + r]) circle(r, $fn = 72);
     translate([-w, y1 - 1]) square([2 * w, 1]);
@@ -125,11 +138,22 @@ module fp_ring(g = 0) let (L = fp_len()) difference() {    // seen from the fron
 function fp_scoop_y() = [-fp_len() + fp_bar() - 4.5, min(-fp_len() + fp_bar() + 15, label_band_y0() - fp_yax() - 1.5)];      // the finger recess, from the hinge axis
 module fp_scoop_2d(g = 0) let (y0 = fp_scoop_y()[0], y1 = fp_scoop_y()[1]) offset(g) hull() {
     translate([-15, y0]) square([30, 1]); translate([-15, y0]) square([30, 6]); for (m = [-1, 1]) translate([m * 9, y1 - 6]) circle(6, $fn = 48); }
-module fp_cut() translate([0, fp_yax(), 0]) {
+// up: the front prints standing. Seen from the front, the outline stays; behind it the two wide ceilings come down by as much as they lie deeper
+module fp_rise(d, s) translate([0, 0, -d]) multmatrix([[1, 0, 0, 0], [0, 1, 1, s], [0, 0, 1, 0], [0, 0, 0, 1]]) children();      // from the depth d on, up as it comes forward; s: at that depth
+module fp_over_bar() let (d = fp_t + 0.3, L = fp_len()) intersection() {      // what goes from the lower edge of the island between the arms
+    translate([-fp_wi - 1, -L, -d]) cube([2 * fp_wi + 2, L - fp_ax - 2, d + 1]);
+    difference() { translate([0, 0, -d]) linear_extrude(d + 1) fp_island(); translate([0, 0, -1]) fp_rise(d, -1) linear_extrude(d + 3) fp_island(); }
+}
+module fp_island() fp_d(fp_wi, -fp_len() + fp_bar() + fp_gap, fp_ax + 50, fp_ro - fp_arm - fp_gap);      // (the inner edge of fp_ring(fp_gap))
+module fp_cut(up = false) translate([0, fp_yax(), 0]) {
     // only as deep as the pull is thick, so the face stays strong behind it; full depth just at the hinges and the scoop
     translate([0, 0, -fp_t - 0.3]) linear_extrude(fp_t + 1.3) fp_ring(fp_gap);
+    if (up) {
+        intersection() { translate([0, 0, -fp_deep]) linear_extrude(fp_deep + 1) fp_scoop_2d(); fp_rise(fp_deep, -fp_deep) linear_extrude(fp_deep + 1) fp_scoop_2d(); }
+        fp_over_bar();
+    }
     translate([0, 0, -fp_deep]) linear_extrude(fp_deep + 1) {
-        fp_scoop_2d();
+        if (!up) fp_scoop_2d();
         intersection() { fp_ring(fp_gap); translate([-fp_wo - 5, -fp_ax - fp_gap]) square([2 * fp_wo + 10, 50]); }
     }
     // softened rims
@@ -172,16 +196,16 @@ module fp_note() echo(str("fold-out pull: ", 2 * fp_wo, " x ", fp_len() + fp_ax,
 // Minimum zone height each style needs.
 
 // ---------------------------------------------------------------- interface
-// A drawer too small for the fold-out pull (narrower than 3 grid units, or for bins under 5 units) gets the original one instead.
+// A drawer too small for the fold-out pull (narrower than 3 grid units, or for bins under 5 units; in one piece with its front: under 4) gets the original one instead.
 function hd_style(style) = style == "flip_pull" && !fp_ok() ? "original" : style;
 // Positive geometry added to the face (z >= 0). The fold-out flap is a separate part: the assembly draws it itself (module drawer).
 module handle_add(style) {
     if (hd_style(style) == "original") original_pull();
 }
 // Geometry cut from the face (z <= 0).
-module handle_cut(style) {
-    if (hd_style(style) == "flip_pull") fp_cut();
-    else if (style == "flip_pull") echo("handles: no room for the fold-out pull on this drawer (it needs 3 grid units of width and bins of 5 units), so it gets the original pull");
+module handle_cut(style, up = false) {
+    if (hd_style(style) == "flip_pull") fp_cut(up);
+    else if (style == "flip_pull") echo("handles: no room for the fold-out pull on this drawer (it needs 3 grid units of width and bins of 5 units, or of 4 if the drawer is one piece with its front), so it gets the original pull");
 }
 // Standalone printable parts: "handle" = one fold-out flap, "handles" = all of them. Printed flat, no supports.
 module handles_part(name) {

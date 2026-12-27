@@ -11,8 +11,8 @@ module.exports = async c => {
   await ev(`window.__o=null;(async()=>{
     let x=${+SEED};const r=()=>(x=(x*48271)%2147483647)/2147483647,pick=a=>a[Math.floor(r()*a.length)],G=gfd,bad=[],J=JSON.stringify,D=Drawers;
     const colors=['10300','10700','10400',null,null],fil=k=>Paint.filament(G.state.paint,Paint.front(k),'body',G.state.bed)+'/'+Paint.filament(G.state.paint,Paint.front(k),'text',G.state.bed);
-    // (a drawer of 4 cannot have the fold-out handle: chosen for one in one piece, it waits in the settings until that one gets a front, and then goes)
-    const seen=()=>G.drawers().map((d,k)=>J([d.v,d.slides,d.bottom,d.layout,d.type==='bins'?d.wish==='flip_pull'&&d.u<5?'original':d.wish:'',d.text,fil(k)]));
+    // (wish: a drawer with no room for the fold-out handle shows the standard one, and keeps its choice)
+    const seen=()=>G.drawers().map((d,k)=>J([d.v,d.slides,d.bottom,d.layout,d.type==='bins'?d.wish:'',d.text,fil(k)]));
     const design=()=>{const n=2+Math.floor(r()*8),U=Array.from({length:n},(_,k)=>pick([4,5,6,6,8,'slim','one layer','one layer','one layer','low 2','low 3']));if(U.every(v=>v==='one layer'||D.lowOf(v)))U[0]=6;const L=U.map((v,k)=>{const low=D.lowOf(v),sl=v==='slim'?'sliders':pick(['sliders','simple']),thin=D.typeOf(v,sl)==='thin',b=low?'gridfinity':thin?pick(['pencils','pencils','markers','pens']):v==='slim'?pick(D.SLIMS):pick(['gridfinity','flat','pencils','dividers']);
       return {v,type:D.typeOf(v,sl),low,u:typeof v==='number'?v:0,slides:sl,bottom:b,lane:D.isLane(b)?b:'',layout:b==='dividers'?pick([[3,2,''],[[30],2,'01']]):[],pull:pick(['original','none','flip_pull']),wish:'',text:k+pick(['','Bits','Screws','Kids'])}}),o=D.order(L);return o.map(k=>L[k])};
     let moves=0,stays=0,groups=0;
@@ -25,7 +25,7 @@ module.exports = async c => {
         if(got===null){stays++;if(J(G.state)!==state)bad.push(['refused, but changed',at,to,n]);continue}
         moves++;if(b)groups++;if(got!==end)bad.push(['is at',got,'not',end]);const want=D.moved(M,at,end,n).map(k=>was[k]),now=seen();if(J(now)!==J(want))bad.push(['not the same drawers',at,to,n,want,now]);
         if(J(Object.entries(G.paramValues()).filter(([k])=>!/^(drawer_|label_texts|divider_layouts|handle_style|bin_units|num_drawers)/.test(k)&&!(k==='simple_drawer_build'&&G.value('covered_drawers'))))!==cabinet)bad.push(['the cabinet changed']);
-        const code=ShareCode.encode(G.design.forLink(G.state,'')),st=G.design.read(ShareCode.decode(code),G.state.bed),there=D.list(G.look(st)).map((d,k)=>J([d.v,d.slides,d.bottom,d.layout,d.type==='bins'?d.wish==='flip_pull'&&d.u<5?'original':d.wish:'',d.text,Paint.filament(st.paint,Paint.front(k),'body',st.bed)+'/'+Paint.filament(st.paint,Paint.front(k),'text',st.bed)]));if(J(there)!==J(now))bad.push(['the link',now,there]);
+        const code=ShareCode.encode(G.design.forLink(G.state,'')),st=G.design.read(ShareCode.decode(code),G.state.bed),there=D.list(G.look(st)).map((d,k)=>J([d.v,d.slides,d.bottom,d.layout,d.type==='bins'?d.wish:'',d.text,Paint.filament(st.paint,Paint.front(k),'body',st.bed)+'/'+Paint.filament(st.paint,Paint.front(k),'text',st.bed)]));if(J(there)!==J(now))bad.push(['the link',now,there]);
         const after=J(G.state);G.undo();if(J(G.state)!==state)bad.push(['one Undo is not enough, or too much',at,to,n]);G.redo();if(J(G.state)!==after)bad.push(['Redo']);
       }}
     return J({moves,groups,stays,bad:bad.length,first:bad.slice(0,3)})})().then(v=>window.__o=v,e=>window.__o='ERR '+e.stack);0`);
@@ -48,7 +48,7 @@ for (let i = 0; i < N; i++) {
     const to = lo + Math.floor(r() * (hi - lo + 1)), M = Drawers.moved(L, at, to, g).map(k => L[k]), o = { ...base, ...Drawers.save(M, base) }, N2 = Drawers.list(o); moves++; if (g > 1) groups++;
     has(J(N2.map(what)) === J(M.map(what)), 'settings', at, to, g, M.map(what), N2.map(what));
     // covered drawers in one piece: who may be one goes by the new places
-    if (o.covered_drawers && o.simple_drawer_build === 'one_piece') { covered++; N2.forEach((d, j) => { const may = j > 0; has(d.made === (d.type === 'bins' && d.slides === 'simple' ? may ? 'one_piece' : 'body_front' : ''), 'made', j, d.made, N2.map(what)); if (d.made !== M[j].made) other++; }); }
+    if (o.covered_drawers && o.simple_drawer_build === 'one_piece') { covered++; N2.forEach((d, j) => { const may = j > 0 && (d.wish === 'none' || d.wish === 'flip_pull' && Drawers.folds(k => o[k], d.u, true)); has(d.made === (d.type === 'bins' && d.slides === 'simple' ? may ? 'one_piece' : 'body_front' : ''), 'made', j, d.made, N2.map(what)); if (d.made !== M[j].made) other++; }); }
     // the link
     const params = Object.fromEntries(Object.entries(o).filter(([k, v]) => J(v) !== J(U.def[k]))), st = Design.read({ params }), back = Design.read(ShareCode.decode(ShareCode.encode(Design.forLink(st, ''))));
     has(J(Drawers.list(Design.look(back)).map(what)) === J(Drawers.list(Design.look(st)).map(what)), 'link', at, to, g);

@@ -19,7 +19,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `labels` | The words on the drawers from the bottom up, if they are not in `drawers`. `no`: no label holders. | empty labels |
 | `bottom` | The bottom of all drawers that do not say their own. | gridfinity |
 | `sliders` | `yes` or `no`, for all drawers. | yes |
-| `handle` | The handle of all drawers: `standard`, `fold-out` (lies flat) or `none` (nothing to pull on). | standard (carry case: fold-out) |
+| `handle` | Drawer handles: `fold-out` (lies flat), `standard` (stands out) or `none`. | fold-out if it fits |
 | `colors` | Filaments by part. | the usual colors |
 | `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more. | no (carry case: yes) |
 | `carry handle` | A handle on top that folds down. | no (carry case: yes) |
@@ -89,7 +89,7 @@ Write the name in the first column, or the words on the page if only one setting
 
 | Setting | On the page | Possible | Usual | What it does |
 | --- | --- | --- | --- | --- |
-| `handle_style` | Handle on each drawer | `original` (handle), `flip_pull` (fold-out), `none` | automatic |  |
+| `handle_style` | Handle on each drawer | `flip_pull` (folds out), `original` (standard), `none` | automatic | The fold-out one needs a width of 3 or more and drawers of 5 or higher, in one piece 4. Lower drawers get the standard one. |
 | `handle_width` | Handle width | 0 to 300, 0 = automatic | automatic |  |
 | `handle_projection` | How far the handle stands out | 0 to 40, 0 = automatic | automatic |  |
 

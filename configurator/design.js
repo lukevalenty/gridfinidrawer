@@ -28,6 +28,8 @@ const OLD_FEET = bed => bed === 'h3c' ? { feet_style: 'printed', foot_shape: 'L'
 // Designs from before DEFAULTS[15]: their thin drawers without sliders had no stop unless they say so, also in the tables that do not name it yet (3 and 4). A design without such a drawer
 // follows today's: it made no difference there, and the first one that is added to it stops like any new one
 const OLD_STOP = 15, slidOut = get => Drawers.list(get).some(d => d.type === 'thin' && !d.low && d.slides === 'simple');
+// Designs from before DEFAULTS[16]: where nothing is said about the handle it was the standard one, on carry cases the fold-out one if it fitted all drawers. New drawers in such a design follow it
+const OLD_PULL = 16, oldPull = (st, get) => st.use === 'carry' && get('grid_width') >= 3 && Math.min(get('bin_units'), ...Drawers.list(get).filter(d => d.type === 'bins').map(d => d.u)) >= 5 ? 'flip_pull' : 'original';
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60);
 // what the label font can print
@@ -121,9 +123,12 @@ function Design(defs) {
       if (!ShareCode.AUTO.includes(k) || k in st.params || !belongs(k) || (PRINTERS.includes(k) && st.bed !== made)) continue;
       const ok = sane(def.get(k), v, undefined, true); if (ok !== undefined && !same(ok, look(st, true)(k))) st.params[k] = ok;
     }
+    if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'handle_style') && !own(obj(o.auto), 'handle_style')) st.params.handle_style = oldPull(st, look(st));
     if (!own(obj(o.auto), 'lever_marks') && !own(st.params, 'lever_marks')) st.params.lever_marks = 'follow';      // (automatic only since the evening of 24 December)
     const under = look(st, true);
     for (const k of Object.keys(st.params)) if (same(st.params[k], under(k))) delete st.params[k];
+    // simple drawers in one piece had the standard handle low on the front once
+    if ((o.defaults || 0) < OLD_PULL && look(st)('simple_drawer_build') === 'one_piece' && Drawers.list(look(st)).some(d => d.apart === 'pull')) told.push('The simple drawers get a separate front now: the standard handle needs one.');
     st.told = told;
     return st;
   }
