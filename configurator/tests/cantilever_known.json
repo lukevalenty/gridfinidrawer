@@ -1,0 +1,4 @@
+{
+  ".*: cabinet_side_(left|right)": [5.8, "The heads of the joint's hooks, 3 mm over the bed: right under them, 0.4 mm lower, lies the wall's own skin, and the first lines settle on it (the usual gap of parts printed in place). Printed often; also in the small drawer with squeeze pads. Holds very well"],
+  "(slim|low [23]), sliders.*: drawer_side_(left|right) 2": [3.8, "A guide block of 2.6 x 4.4 mm that starts one layer over the bed: its first lines settle on the bed. Printed with the slim and the low drawers, works"]
+}
