@@ -43,7 +43,7 @@ const drawerOf = u => Things.drawer(k => D.rawDefault(k), 0, { u, bottom: 'gridf
 const BINS = Words.words().filter(([, l]) => l.length).map(([g, l]) => [g, l.filter(w => !/^bin$|bowls|compartments|pocket/i.test(w)).map(binOf)]).filter(x => x[1].length);
 
 // ---- the settings
-const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stacks: 'side by side', own_drawer: 'a cabinet is made', bins: 'none', space: 'not checked', match: 'no', cabinet: '' };
+const without = { name: '', by: '', printer: 'the user chooses it', use: 'workshop', weight: 'medium', drawers: '3', height: '6', labels: 'empty labels', bottom: 'gridfinity', handle: 'standard (carry case: fold-out)', colors: 'the usual colors', lock: 'no (carry case: yes)', carry_handle: 'no (carry case: yes)', covered: 'no (carry case or thin drawers: yes)', rounded: 'no (carry case: yes)', feet: 'rubber if the printer can print it with the bottom, else solid', joining_keys: 'no', stands: 'table', stacks: 'side by side', own_drawer: 'a cabinet is made', bins: 'none', space: 'not checked', match: 'no', cabinet: '' };
 const fallback = k => { const p = (Plain.KEYS[k] || {}).p; return k in without ? without[k] : p ? { true: 'yes', false: 'no' }[D.rawDefault(p)] || (k === 'sliders' ? 'yes' : D.rawDefault(p)) : ''; };
 const more = { width: ' 1 to 8.', depth: ' 2 to 8.', weight: ` ${loads}. Or a weight: \`4kg\`, \`9lb\`.`, labels: '', height: ` ${Z.drawers.ordinary.heights}, \`thin\` or \`slim\`.` };
 const rows = (K, set) => Object.entries(K).filter(([, o]) => !o.hide).map(([k, o]) => [`\`${k.replace('_', ' ')}\``, o.t + (more[k] || ''), fallback(k)]);
@@ -130,6 +130,7 @@ What is too big becomes smaller, drawers that do not fit are left out, and the p
 - \`space=850x400x600mm\` (width x depth x height) checks whether everything fits in there, for a single cabinet too.
 - \`match=yes\` makes them look like one piece where that is possible: level tops, the same colors, handles and edges.
 - A cabinet stands with its feet in the hollows on top of the one below. Nothing else holds a stack, so it must not be lifted by the upper one. Small keys, not test-printed yet, join cabinets that stand side by side.
+- For cabinets on the floor write \`stands=floor\` before the first \`cabinet=\`: every cabinet of the bottom row gets a base with room for the toes, in one line (not test-printed yet). Tell your user to tie a stack to the wall.
 
 ## As JSON
 

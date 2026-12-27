@@ -20,6 +20,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
 - Optional: carry handle, sliding lock bar, covered drawers, rounded edges, and fold-out drawer pulls.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
+- A base for cabinets that stand on the floor, with room for your toes, under one cabinet or a whole row (experimental, see below).
 - Labels with raised or engraved text.
 - A QR code on the back of the cabinet, if you like: scan it to open exactly that design again, for a spare part or a second cabinet.
 - Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
@@ -44,6 +45,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
+- The base for cabinets that stand on the floor, with room for your toes
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle
 
 If you print one of them, please [tell us how it went](#reporting-a-problem). The list is kept in one table, `configurator/experimental.js`.
