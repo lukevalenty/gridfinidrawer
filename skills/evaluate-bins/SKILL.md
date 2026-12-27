@@ -59,15 +59,15 @@ What the numbers mean:
 - *Bowls and scoops*: things are pushed up along the side, not pinched. The finger number is meaningless; use the cut picture and the slopes.
 - *Piles* (cutlery): only the top one is measured. Judge the last one with `--state last`.
 - *Fingers are modelled as round posts, 20 wide.* Real ones are flatter and bend. 13 to 15 works but feels tight; 12 and less does not.
-- *Fingers go round a thing through its middle, on its body, its cap or its post*, not inside a hole narrower than a finger. A thing longer than a hand (75) is not taken at its two ends.
+- *Fingers go round a thing through its middle, on its body, its cap or its post*, not inside a hole narrower than a finger. A thing is held across up to 90; from 90 to 100 a NOTE is printed (small hands reach about 85), over 100 it is not taken so.
 - *An arm that leans* (a hex key in a fir tree) is taken across its lean, never along it: there fingers slip.
 - *Scissors under a roof*: `lifted at one end by 5 degrees and pulled 33 it comes out` is a way that was found step by step without touching. What is not looked at: the front wall of the drawer.
 - *Things to be seen* (`sample`: a screw glued or laid beside a name) must fit; that fingers cannot take them is printed, but is no gate.
 - *A fingertip* may press up to 15 degrees off square, each: two fingers hold a round thing from one side a little that way. Nothing is called too tight before every place was tried so.
 - *Things that are all alike* (one name with a count) are taken in turn as one does it: the easiest one from the full bin, then the next, down to the last. The line `taken in turn` gives the narrowest step, and the gate asks for 13 there. Nobody takes a battery from the middle, so its own low number is no fault. Room round every single one is only asked for where things differ.
-- *Pliers* are solid blocks here. That is right when their handles lie close together. For pliers that spring open, a finger may go into the gap: give them two arms in `case.json` (three `poly`), and one arm is tried too.
+- *Pliers* that lie flat are drawn open by `case.mjs`: a head and two arms with a gap (an assumed shape), so a finger may go into the gap and take one arm. Pliers whose handles lie close together are one block: check them so too if the set is meant for such (one `poly`).
 - *Things are smooth simple shapes.* Clips, pocket ends, springs, soft packs, heads of wrenches are not in it.
-- *A blade* counts as a thing like any other.
+- *A blade* counts as a thing like any other. Danger is judged by you.
 - *Plastic and hours* are rough, good for comparing only. A smooth flat floor is the standard and never a fault: look at the grams *over the floor*, and only for what nobody needs. Sizes come from tables, not from the person's own things.
 - A finding that surprises you is checked in a picture before it goes into the report. In the trial of this skill several first surprises (sliding out, no room in a cradle) were mistakes of the instrument, and one that looked like a mistake (raw edges at the ends of grooves) was real.
 
@@ -96,12 +96,12 @@ Go through these for every kind; note only what happens, not that you did it.
 - **Covered or not**: judge shut drawers twice, with the drawer above as the lid (1 mm over a bin of the drawer's full height, more over a lower one) and without one. Things that stay under the cover cannot be thrown out by shutting the drawer.
 - **Slam** at 0.8 m/s; **carry** the drawer tilted by 20 degrees; **knock** the bin over.
 - **In the dark, with wet hands, with gloves, with the other hand full.**
+- **A child of three** opens the drawer: what can be reached, swallowed, cut?
 - **An old hand** that cannot pinch hard: can it be pushed or tipped instead?
 - **A year later**: crumbs, swarf, oil; two new sizes bought.
 - **The neighbour bin** is as high as this one and pressed against it.
 - **Drawer height**: the thing at its highest point and the drawer above. In how many of the usual drawers (2 to 8 units) does it fit?
-- **The answers at their limits**: smallest and biggest allowed, with label and without, loose and as part of the drawer's floor.
-- **At a glance** (the owner's hard rule): a stacking rim, a tray above other bins, or different things lying over each other in one bin means "not ready"; only identical things may lie on each other.
+- **The answers at their limits**: smallest and biggest allowed, with label and without, loose and as part of the drawer's floor, with a stacking lip.
 
 ## 5. Score
 

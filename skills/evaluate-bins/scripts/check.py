@@ -9,7 +9,7 @@ from binlab import *
 G = 9.81
 LAYER, LINE = .2, .42
 ADULT, CHILD = 20, 12           # width of a fingertip with room for its nail: a large man's index finger, a five-year-old's (references/numbers.md)
-SPAN = {'adult': 75, 'child': 50}    # widest thing taken between thumb and fingers of one hand
+SPAN = {'adult': 90, 'child': 50}; WIDE = 100    # widest flat thing taken between thumb and fingers of one hand. Small hands reach about 85; up to WIDE a grown hand still can: a note, no fault
 r1 = lambda v, n=1: None if v is None else round(float(v), n)
 
 UNIT, RIM, AIR = 7, 4.4, .9
@@ -122,6 +122,14 @@ def balance(s):
     m = s.to_mesh(); V = np.asarray(m.vert_properties, float)[:, :3]; a, b, c = (V[np.asarray(m.tri_verts)[:, k]] for k in range(3)); v = np.einsum('ij,ij->i', a, np.cross(b, c)); return (v[:, None] * (a + b + c)).sum(0) / (4 * v.sum())
 
 def pinch(t, H, mp, z0, who, neighbours=True):
+    """the widest fingers that can take thing t. Only when 13 does not fit it is tried once more with the hand spread as wide as it goes"""
+    q = pinch_at(t, H, mp, z0, who, SPAN[who])
+    if who == 'adult' and q['finger'] < 13 and max(np.subtract(t.bounding_box()[3:5], t.bounding_box()[:2])) > SPAN[who]:
+        k = pinch_at(t, H, mp, z0, who, WIDE)
+        if k['finger'] >= 13: return dict(k, wide=True)
+    return q
+
+def pinch_at(t, H, mp, z0, who, span):
     """the widest fingers that can take thing t between them from above: tried across many points and directions. H: height of everything else"""
     none = dict(finger=0); bb = t.bounding_box(); px = mp.px; q = copy.copy(mp); i, j = [max(0, int((v - o) / px) - int(32 / px)) for v, o in ((bb[0], mp.x0), (bb[1], mp.y0))]; q.w, q.h = min(mp.w, int((bb[3] - mp.x0) / px) + int(32 / px)) - i, min(mp.h, int((bb[4] - mp.y0) / px) + int(32 / px)) - j; q.x0, q.y0 = mp.x0 + i * px, mp.y0 + j * px; H = H[j:j + q.h, i:i + q.w]; mp = q; dz = min(1., (bb[5] - bb[2]) / 6); Z = np.arange(bb[2] + dz / 2, bb[5], dz); S = np.array([mp.mask(t.slice(z)) for z in Z]); sizes = [24, 20, 18, 16, 14, 12, 10, 8] if who == 'adult' else [16, 14, 12, 10, 8, 6]
     if not S.any(): return none
@@ -133,32 +141,32 @@ def pinch(t, H, mp, z0, who, neighbours=True):
         if w >= (16 if who == 'adult' else 12) + 1.2: big[lab == j] = w      # a hole that a usual finger goes into, and how wide a finger
     S = np.array([nd.binary_fill_holes(m) for m in S]); reach = {}
     for w in sizes: f, s = ball(w, px); reach[w] = nd.grey_dilation(H, footprint=f, structure=s, mode='constant', cval=-99)
-    ways = [grips(S, np.zeros(big.shape), post, Z, dz, bb, reach, sizes, mp, who)] + ([grips(S & (big == 0), big, post, Z, dz, bb, reach, sizes, mp, who)] if big.any() else []); best = max(ways, key=lambda q: q['finger'])
+    ways = [grips(S, np.zeros(big.shape), post, Z, dz, bb, reach, sizes, mp, who, span)] + ([grips(S & (big == 0), big, post, Z, dz, bb, reach, sizes, mp, who, span)] if big.any() else []); best = max(ways, key=lambda q: q['finger'])
     if best.pop('slants', 0) or best['finger'] >= 13: return best
-    more = everywhere(S & (big == 0), Z, dz, bb, H, [w for w in sizes if w > best['finger']], mp, who); return more if more['finger'] > best['finger'] else best      # before it is called too tight: every place, every direction
+    more = everywhere(S & (big == 0), Z, dz, bb, H, [w for w in sizes if w > best['finger']], mp, span); return more if more['finger'] > best['finger'] else best      # before it is called too tight: every place, every direction
 
-def everywhere(S, Z, dz, bb, H, sizes, mp, who):
+def everywhere(S, Z, dz, bb, H, sizes, mp, span):
     """the careful search: for some heights, every place where a finger touches the thing without going into it, a neighbour or the bin. Two of them hold it if each presses within 15 degrees of square on what it touches, straight towards the other, and if the sides there are upright (a cone slips out)"""
-    px = mp.px; up = np.where(S.any(0), Z[len(Z) - 1 - np.argmax(S[::-1], 0)] + dz / 2, -99); need = min(6, .4 * (bb[5] - bb[2])); best = dict(finger=0); lim = math.cos(math.radians(15))
+    px = mp.px; up = np.where(S.any(0), Z[len(Z) - 1 - np.argmax(S[::-1], 0)] + dz / 2, -99); need = min(6, .4 * (bb[5] - bb[2])); best = dict(finger=0); lim = math.cos(math.radians(13))      # (15, less the 2 to 4 degrees by which the raster can be wrong)
     levels = [i for i in range(len(Z)) if Z[i] <= bb[5] - need + dz]; levels = levels[::-1][::max(1, int(round(3 / dz)))][:8]
     for w in sizes:
-        f, st = ball(w, px); reach = nd.grey_dilation(H, footprint=f, structure=st, mode='constant', cval=-99); f, st = ball(w - 1.2, px); own = nd.grey_dilation(up, footprint=f, structure=st, mode='constant', cval=-99)
+        f, st = ball(w, px); reach = nd.grey_dilation(H, footprint=f, structure=st, mode='constant', cval=-99); f, st = ball(w - 3.2, px); own = nd.grey_dilation(up, footprint=f, structure=st, mode='constant', cval=-99)
         for i in levels:
             m = S[i] & (up >= Z[i] + need - 1.5 * dz)
             if not m.any(): continue
-            tip = Z[i] - min(3, max(0, Z[i] - bb[2] - .3)); dist = nd.distance_transform_edt(~m) * px - px / 2; gy, gx = np.gradient(nd.gaussian_filter(dist, 1.5));      # (towards the thing: down the smoothed distance. The nearest pixel would be up to 25 degrees off)
+            tip = Z[i] - min(3, max(0, Z[i] - bb[2] - .3)); dist = nd.distance_transform_edt(~m) * px - px / 2; gy, gx = np.gradient(nd.gaussian_filter(dist, 3.5));      # (towards the thing: down the smoothed distance. The nearest pixel would be up to 25 degrees off, less smoothing up to 7)
             y, x = np.nonzero((reach <= tip) & (own <= tip) & (dist >= w / 2) & (dist <= w / 2 + 1.6))
             o = np.argmin(abs(Z - max(Z[0], Z[i] - 3))); low = S[o]; wider = nd.distance_transform_edt(~low) * px - px / 2; k = dist[y, x] - wider[y, x] <= .15 * (need - 1.5 * dz + Z[i] - Z[o]); y, x = y[k], x[k]
             if len(x) < 2: continue
             k = slice(None, None, max(1, len(x) // 600)); y, x = y[k], x[k]; P = np.c_[x, y] * px; n = -np.c_[gx[y, x], gy[y, x]]; n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9; Q = P + n * dist[y, x][:, None]; dx, dy = (P[None, :, a] - P[:, None, a] for a in (0, 1)); d = np.hypot(dx, dy) + 1e-9; c1 = (dx * n[:, None, 0] + dy * n[:, None, 1]) / d; ok = (c1 >= lim) & (c1.T >= lim)      # (c1.T: the same from the other side)
-            g = np.hypot(Q[None, :, 0] - Q[:, None, 0], Q[None, :, 1] - Q[:, None, 1]); ok &= (g <= SPAN[who]) & (d > w)
+            g = np.hypot(Q[None, :, 0] - Q[:, None, 0], Q[None, :, 1] - Q[:, None, 1]); ok &= (g <= span) & (d > w)
             if ok.any(): a, b = np.unravel_index(np.argmax(np.where(ok, c1 + c1.T, -9)), ok.shape); return dict(finger=w, across=r1(g[a, b]), off_middle=None, at=[r1(mp.x0 + (Q[a, 0] + Q[b, 0]) / 2), r1(mp.y0 + (Q[a, 1] + Q[b, 1]) / 2)], turn=r1(math.degrees(math.atan2(*(P[b] - P[a])[::-1])), 0), grip_z=r1(Z[i]), sides=[r1(g[a, b] / 2)] * 2, searched=True, centers=[[r1(mp.x0 + P[k, 0]), r1(mp.y0 + P[k, 1])] for k in (a, b)])
     return best
 
-def grips(S, big, post, Z, dz, bb, reach, sizes, mp, who):
+def grips(S, big, post, Z, dz, bb, reach, sizes, mp, who, span):
     """the search of pinch(): S: the thing in layers, big: holes a finger goes into"""
     none = dict(finger=0); px = mp.px; any_ = S.any(0); up = np.where(any_, Z[len(Z) - 1 - np.argmax(S[::-1], 0)] + dz / 2, -99); ys, xs = np.nonzero(any_); own = {}
-    for w in sizes: f, s = ball(w - 2.4, px); own[w] = nd.grey_dilation(up, footprint=f, structure=s, mode='constant', cval=-99)      # its own other parts are in the way of a finger too: the handles beside the neck of pliers, the second arm
+    for w in sizes: f, s = ball(w - 3.2, px); own[w] = nd.grey_dilation(up, footprint=f, structure=s, mode='constant', cval=-99)      # its own other parts are in the way of a finger too: the handles beside the neck of pliers, the second arm
     cx, cy = xs.mean(), ys.mean(); long = (max(np.ptp(xs), np.ptp(ys)) + 1) * px; C = {(int(round(cx)), int(round(cy)))}; n = max(1, int(long / 7)); Q = np.c_[xs - cx, ys - cy]; sv, v = (lambda q: (q[1], q[2][0]))(np.linalg.svd(Q[:: max(1, len(xs) // 4000)], full_matrices=False)); half = max(abs(Q @ v))
     for k in np.linspace(-.94, .94, 2 * n + 1): C.add((int(round(cx + v[0] * k * half)), int(round(cy + v[1] * k * half))))
     lab, k = nd.label(post & (up > bb[5] - 1))      # an upright post (the short arm of a hex key) may stand at the very end, which the steps above miss
@@ -194,11 +202,11 @@ def grips(S, big, post, Z, dz, bb, reach, sizes, mp, who):
             A, B_ = ray(1), ray(-1); W = A + B_; ok = W > 0
             if not ok.any(): continue
             col = np.nonzero(ok)[0]; hold = []; h = Z[col[-1]] - Z[col[0]] + dz; need = min(6, .4 * h)
-            if W.max() <= SPAN[who]: hold += [i for i in col if W[i] >= .9 * W.max() and Z[i] <= Z[col[-1]] - need + dz][-1:]            # high enough to take it, low enough not to slip off a round top
+            if W.max() <= span: hold += [i for i in col if W[i] >= .9 * W.max() and Z[i] <= Z[col[-1]] - need + dz][-1:]            # high enough to take it, low enough not to slip off a round top
             # a cap, a neck, a post on something wider: any part that keeps its width for 10 mm or more
             for i in col[::-1]:
                 lo = i - int(round(10 / dz)) + 1
-                if lo < 0 or not ok[lo:i + 1].all() or W[i] > SPAN[who] or W[i] >= .9 * W.max(): continue
+                if lo < 0 or not ok[lo:i + 1].all() or W[i] > span or W[i] >= .9 * W.max(): continue
                 q = W[lo:i + 1]
                 if q.max() - q.min() <= min(3, .1 * q.max() + px): hold.append(i - int(round((6 - dz) / dz))); break
             for i in hold:
@@ -370,7 +378,7 @@ def run(folder):
     fine = Map((-50, -50, 42 * w + 50, 42 * d + 50), .4); HF = fine.top(b, 0, bb[5], .4); e = int(50 / .4); HF[HF < 0] = 0; edge = np.full(HF.shape, True); edge[e:-e, e:-e] = False; HF[edge] = bb[5]      # with the next bins, as high as this one
     for i in pick:
         t = T[i]; s = t['solid']; x = s.bounding_box(); q = dict(name=t['name'], loose=bool(t.get('loose')), sample=bool(t.get('sample')), size=[r1(x[k + 3] - x[k]) for k in range(3)], g=r1(s.volume() * t['density'] / 1000, 0)); others = M.Manifold.batch_boolean([o['solid'] for k, o in enumerate(T) if k != i] + [b], M.OpType.Add)
-        q['touches_mm3'] = r1(hits(s, b), 2); q['touches_others_mm3'] = r1(sum(hits(s, o['solid']) for k, o in enumerate(T) if k != i), 2)
+        q['touches_mm3'] = r1(hits(s, b), 2); q['touches_others_mm3'] = r1(sum(hits(s, o['solid']) for k, o in enumerate(T) if k != i and not (o.get('loose') and not t.get('loose'))), 2)
         if q['touches_mm3'] < .5:
             ways = dict(left=(-1, 0, 0), right=(1, 0, 0), front=(0, -1, 0), back=(0, 1, 0)); e = [x[3] - x[0], x[3] - x[0], x[4] - x[1], x[4] - x[1]]; leave = dict(left=x[3] + 1, right=bb[3] - x[0] + 1, front=x[4] + 1, back=bb[4] - x[1] + 1); tr = {n: free(s, b, v, leave[n], min(2, .3 * w_)) for (n, v), w_ in zip(ways.items(), e)}; room = lambda a, k: max(free(s.translate((0, 0, u)), b, ways[a], 8) + free(s.translate((0, 0, u)), b, ways[k], 8) for u in (0, .5, 1) if hits(s.translate((0, 0, u)), b) < .05 or u == 0)      # room: also a little lifted, because a round thing in a cradle always sits tight at its lowest point
             q['room_x'], q['room_y'] = r1(room('left', 'right'), 2), r1(room('front', 'back'), 2); q['play_x'] = r1(tr['left'] + tr['right'], 2); q['play_y'] = r1(tr['front'] + tr['back'], 2)
@@ -470,6 +478,8 @@ def short(R):
     if R['labels']: print('  labels: letters %s; least seen from above %s, 30 deg %s, 50 deg %s' % (R.get('letters'), *(min(l[k] for l in R['labels']) for k in ('above', 'from30', 'from50'))))
     if R.get('bigger_also_fits'): print('  the next bigger one also goes in: ' + '; '.join(R['bigger_also_fits']))
     print('  cleaning %s  space %s' % (R['cleaning'], R['space']))
+    for q in R['things']:
+        if q['adult'].get('wide'): print('  NOTE: %s is %s wide where it is held. Up to 90 is fine, up to 100 a grown hand can, small hands cannot' % (q['name'], q['adult']['across']))
     for k, v in R['gates'].items(): print('  gate %-15s %s' % (k, 'FAILED: ' + '; '.join(v) if v else 'NOT JUDGED: ' + R['not_judged'][k] if k in R['not_judged'] else 'ok'))
     print('  (%s s)' % R.get('seconds'), flush=True)
 

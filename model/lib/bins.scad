@@ -13,6 +13,7 @@ bn_r = 3.75;                            // corners outside
 bn_n = 48;                              // roundness; the page takes less
 bn_ink = 0.4;                           // height of raised text, depth of colored text
 bn_ink_deep = 1;                        // depth of engraved text: in one color and flat light it shows almost four times as clearly as raised text of 0.4 (computed)
+bn_ink_floor = 0.6;                     // ... on a floor: between the feet it is only 1 thick, and a deeper letter would go through (its inner parts, as in an "a", would then begin in the air)
 bn_font = "Liberation Sans:style=Bold";
 bn_e = 0.01;
 function bn_fn() = is_undef($bn_quick) ? bn_n : 20;
@@ -314,8 +315,8 @@ module bn_bin(kind, P0, w, d, u = 0, lip = false, style = "raised", what = "all"
     L = len(S) == 0 ? L0 : [L0[0], L0[1], [for (a = L0[2]) a[0] == "ledge" ? concat([for (i = [0 : 6]) a[i]], [3.2]) : a], [for (t = L0[3]) if (kind == "plain" && !(t[1] > d * bn_gu - 20 && bn_label_w(t[3] + 3) > 0)) t]];
     light = bn_get(kind, P, "light") > 0 && bn_has(bn_can_light, kind);
     deep = len([for (c = L[1]) if (c[0] == "shell" || c[0] == "tub" && c[2] < 0 || c[0] == "hold" || c[0] == "stand" && c[4] < 0) 0]) > 0;      // a compartment, or the hole for a screw, goes down into the feet
-    module shape() { if (what == "words") { translate([0, 0, bn_floor]) bn_marked(L, look, what); above(true) plainly("body"); } else if (what == "body" && rise) above(false) plainly(); else plainly(); }
-    module plainly(what = what) { difference() { union() { if (!deep) bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e) if (deep) translate([0, 0, -bn_floor]) bn_feet(w, d); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); else for (c = L[1]) if (c[0] == "under") translate([0, 0, bn_floor]) bn_under(c[1]); }
+    module shape() { if (what == "words") { translate([0, 0, bn_floor]) bn_marked(L, look, what, bn_ink_floor); above(true) plainly("body"); } else if (what == "body" && rise) above(false) plainly(); else plainly(); }
+    module plainly(what = what) { difference() { union() { if (!deep) bn_feet(w, d); translate([0, 0, bn_floor]) bn_marked(L, look, what, bn_ink_floor) bn_body(L, O, bn_r, bn_floor - 4.75 + bn_e) if (deep) translate([0, 0, -bn_floor]) bn_feet(w, d); } if (light) translate([0, 0, bn_floor]) bn_light(w, d, L); else for (c = L[1]) if (c[0] == "under") translate([0, 0, bn_floor]) bn_under(c[1]); }
         if (lip && what != "words") { difference() { bn_prism(O, bn_r, H - 0.5, full); bn_prism(bn_in(O, bn_wall), bn_r - bn_wall, H - 1, full + 1); } bn_lip_ring(w, d, full, bn_wall); } }
     module held() if (len(S) == 0 || what == "words") shape(); else { difference() { shape(); for (q = S) bn_spot(q, H) bn_spot_cut(kind); } for (q = S) bn_spot(q, H) bn_spot_add(); }
     Hs = min(H, bn_top_of(L) + bn_floor);        // (as high as the front wall itself is; too low for words: none)
