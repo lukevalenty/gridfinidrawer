@@ -193,7 +193,7 @@ window.gfdDebug = () => ({ cam: camera.position.toArray().map(Math.round), targe
 function paintMeshes() { for (const m of meshes) { const o = m.material; m.material = material(m.userData.hex); o.dispose(); } draw(); }
 function shownPieces() {              // pieces in the view, and which of them carry text or symbols in a second color
   const seen = new Map();
-  for (const m of meshes) { const o = Paint.ofHex(m.userData.hex); if (o) for (const k of [o.k, Paint.piece(o.k).of]) if (k) { const q = seen.get(k) || {}; q[o.what] = true; seen.set(k, q); } }
+  for (const m of meshes) { const o = Paint.ofHex(m.userData.hex); if (o) for (const k of [o.k, Paint.piece(o.k).of]) if (k) { const own = o.what === 'words' ? 'bins' : k, q = seen.get(own) || {}; q[o.what === 'body' || o.what === 'use' ? o.what : 'text'] = true; if (o.what === 'words') q.on = o.k; seen.set(own, q); } }
   return seen;
 }
 function labelWords(get = value) { const l = get('label_texts') || []; return Array.from({ length: get('num_drawers') }, (_, k) => l[k] === undefined ? '' : String(l[k])); }

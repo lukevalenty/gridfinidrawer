@@ -142,9 +142,17 @@ function place(l, i, q, dr) {
 // ---------------------------------------------------------------- the box on the page
 const STYLES = [['raised', 'Raised'], ['engraved', 'Engraved'], ['color', '2nd color'], ['click', 'Labels'], ['none', 'None']];
 const STYLE_NOTE = { raised: 'Raised a little, in the color of the bin. Hard to read in soft light: engraved is clearer.', engraved: 'Cut in 1 mm deep. In one color this is the easiest to read.', color: 'Flush, in a second color: the easiest to read of all.', click: 'Labels that click in, like the ones on the drawers. For plain bins, tools and knives; the other bins get engraved words.', none: 'No words.' };
+// the note under the choice. fixed: these bins are part of a drawer
+const styleNote = fixed => fixed && style() === 'click' ? 'Labels are for loose bins. On bins that are part of the drawer the words are engraved.' : STYLE_NOTE[style()];
+// the colors of the words, if they have any: of all bins, and of the one in the window
+function inks(id, fixed, one) {
+  if (style() !== 'color') return []; const d = fixed && G.drawers()[E && one !== undefined ? E.k : which()], on = d ? d.type === 'thin' || d.made === 'one_piece' ? Paint.front(E && one !== undefined ? E.k : which()) : d.made === 'body_front' ? 'drawer_body' : 'drawer_floor' : '';
+  const line = (t, c) => { const r = make('div', 'bb-ink'); r.append(make('span', '', t), Colors.button({ ...c, what: 'text', k: 'bins' })); return r; };
+  return [line('On all bins', { id: id + 'all', scope: 'group', name: 'Words on all bins', on, then: one || show }), ...(one && !fixed ? [line('Only on this bin', { id: id + 'one', scope: 'bin', name: 'Words on this bin', get: () => E.P.ink, set: v => { if (v) E.P.ink = v; else delete E.P.ink; }, then: one })] : [])];
+}
 const seg = (id, list, press) => { for (const [v, n] of list) { const b = button('', n, () => press(v)); b.dataset.v = v; $(id).append(b); } };
 const mark = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
-seg('binstyle', STYLES, v => G.setMany({ bin_label_style: v }));
+seg('binstyle', STYLES, v => G.setMany({ bin_label_style: v })); seg('bbstyle', STYLES, v => { G.setMany({ bin_label_style: v }); update(); });
 seg('binfixed', [['loose', 'Loose bins'], ['fixed', 'Part of the drawer']], v => { const k = which(), l = listOf(k); keep(k, l, { bottom: v === 'fixed' && l.length ? 'things' : 'gridfinity' }); });
 const inner = p => p.replace('drawer_', 'drawer_inside_'), typed = p => { const v = V(inner(p)); return v && T.squaresIn(v) === V(p) ? v : 0; };      // what was measured, in mm, if the squares still go with it
 for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth']]) {
@@ -185,7 +193,7 @@ function show() {
   const P = [...tooHigh(k, list), ...list.flatMap((_, i) => problems(k, i))]; $('binwrong').replaceChildren(...P.map(p => { const d = make('div', 'notice'); d.append(make('span', '', p.text)); if (p.fix) { const a = make('div', 'actions'); a.append(button('primary', p.fix, p.go)); d.append(a); } return d; }));
   $('binfixbox').hidden = on || !list.length || !!G.drawers()[k].low; mark('binfixed', dr.fixed ? 'fixed' : 'loose');
   $('binfixnote').textContent = dr.fixed ? 'Everything is one piece with the bottom of the drawer: nothing moves, and it saves height. Another set needs a new bottom.' : 'Take them out, move them, swap them. They fit every Gridfinity drawer.';
-  mark('binstyle', style()); $('binstylenote').textContent = STYLE_NOTE[style()] + (style() === 'color' && list.some(q => q[0] === 'sizes' && T.pegs(q)) ? ' Sockets: raised, and the pegs too, so that an empty place is bright.' : '') + (dr.fixed && /color|click/.test(style()) ? ' In bins that are part of the drawer they are engraved.' : '');
+  mark('binstyle', style()); $('binstylenote').textContent = styleNote(dr.fixed); $('binink').replaceChildren(...inks('binink-', dr.fixed));
   $('binxp').hidden = !Experimental.is('bins'); if (api.seen) api.seen(k, sel);
 }
 
@@ -376,15 +384,20 @@ function questions() {
   if (E.kind === 'lanes') first.unshift(...now.map(ask));
   const more = [...later.map(ask), ...(['plain', 'parts'].includes(E.kind) ? [] : size), number('Extra room around each thing', 'mm', () => val('play'), v => { E.P.play = v; }, 0, 3, 0.1)];
   if (!dr.fixed) { if (L.can_light.includes(E.kind)) { const t = tick('Hollow feet', 'Uses less plastic. The floor inside is then not flat between the things.', () => val('light'), v => { E.P.light = v ? 1 : 0; }); /* a plain bin whose floors all go down into the feet has nothing left to take out */ t.need = () => E.kind !== 'plain' || T.look(asBin(), dr, style()).plan[1].some(c => c[0] === 'tub' && c[2] === 0); more.push(t); }
-    more.push(words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing')); }
+    const f = words('Words on the front side', () => val('front'), v => { if (v) E.P.front = v; else delete E.P.front; }, 'Nothing'); f.need = () => !!val('front') || L.front_room(T.look(asBin(), dr, style()).plan); more.push(f); }
   live = [...first, ...more]; $('bbfirst').replaceChildren(...first, ...(K.note ? [make('p', 'note', K.note)] : [])); $('bbmore').replaceChildren(...more); $('bbmorebox').open = false; wordN = -1; $('bbroom').replaceChildren(); update();
 }
 const sizeNow = () => { if (E.hand) return [E.w, E.d]; const q0 = T.bin([E.kind, 0, 0, 1, 1, 0, Object.entries(E.P), E.u]), q = q0 && T.fitted(q0, room(E.k), style()), m = q && T.least(q, room(E.k), style()); return m || [E.w || 1, E.d || 1]; };
 const hold = () => { if (!E.hand) { [E.w, E.d] = sizeNow(); E.hand = true; } };
 const asBin = () => { easy(); const [w, d] = sizeNow(), t = E.turn, o = E.at ? [0, ...E.at] : E.i >= 0 ? listOf(E.k)[E.i] : [0, 0, 0], q = T.bin([E.kind, o[1], o[2], ...(t % 2 ? [d, w] : [w, d]), t, Object.entries(E.P), E.u]); return q ? T.fitted(q, room(E.k), style()) : T.bin([E.kind, 0, 0, w, d, 0, [], E.u]); };
+// how words and marks are made: here too, where one sees that a bin has some. It counts for all bins
+function marksRow() {
+  const f = room(E.k).fixed, foc = document.activeElement && document.activeElement.id; $('bbmarks').hidden = !T.worded(asBin(), f); mark('bbstyle', style()); $('bbstylenote').textContent = `${styleNote(f)} This is for all your bins.`; $('bbink').replaceChildren(...inks('bbink-', f, () => update()));
+  if (foc && /^bbink-/.test(foc) && $(foc)) $(foc).focus();
+}
 // after every answer. quiet: letters are being typed
 function update(quiet) {
-  if (!quiet) { wordRows(); for (const r of live) { if (r.sync) r.sync(); if (r.need) r.hidden = !r.need(); } }
+  if (!quiet) { wordRows(); marksRow(); for (const r of live) { if (r.sync) r.sync(); if (r.need) r.hidden = !r.need(); } }
   const q = asBin(), dr = room(E.k), see = T.look(q, dr, style()), b = T.own(q), W = b.w * GU, D = b.d * GU, m = { ...see, plan: see.plan.slice() }, many = new Set(see.plan[3].map(t => t[7]).filter(x => x >= 0)).size > 1;
   m.plan[3] = see.plan[3].map(t => t[5] || !many || !wordy() ? t : [...t.slice(0, 5), String(t[7] + 1), ...t.slice(6)]);
   $('bbpic').innerHTML = BinsDraw.card(q, m); $('bbsize').textContent = `${b.w} × ${b.d} squares`; $('bbsizemm').textContent = `${W} × ${D} mm, ${mm(see.high)} high${see.top > see.high + 1 ? `, ${mm(see.top)} with the things in it` : ''}`;
@@ -412,8 +425,6 @@ function update(quiet) {
     else if (!only() && open <= 3) { const t = Bins.thinner(E.P, gap + 0.5, n); if (t) out.push([`If the cabinet tips over, ${t} can slip through the gap of ${Math.round(gap * 10) / 10} mm under the drawer above into the next place.`, '', null, true]); }
   }
   if (E.kind === 'parts' && !val('waves') && (val('labels') || []).some(t => /washer|sequin/i.test(t))) out.push(['Washers and sequins lie flat and are hard to pick up from a smooth floor. Narrow ridges help.', 'Add ridges', () => { E.P.waves = 1; update(); }, true]);
-  // the drawers' names are in a second color already: then the bins' words can be too
-  if (['raised', 'engraved'].includes(style()) && !dr.fixed && !only() && see.plan[3].some(t => t[5]) && V('label_style') === 'raised' && G.labelWords().some(t => String(t).trim())) out.push(['The names on your drawers use a second color. Words on bins are the easiest to read that way too.', 'Use the second color', () => { G.setMany({ bin_label_style: 'color' }); update(); }, true]);
   // screws that are too long to stand there: say so
   if (E.kind === 'plain' && E.P.thread > 0 && val('sample')) { const up = see.plan[1].filter(c => c[0] === 'hold').map(c => c[7]), no = lengths().filter(x => !up.includes(x)); if (no.length) out.push([`No screw stands there to be looked at for M${E.P.thread} × ${no.join(', ')}: too long for the height of this bin${no.includes(4) ? ', or too short to be taken out' : ''}.`, '', null, true]); }
   // round things: whether they stand or lie in this drawer, and what that costs

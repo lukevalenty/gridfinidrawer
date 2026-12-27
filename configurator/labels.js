@@ -34,7 +34,7 @@ const L = {
   drawer_bottoms: ['drawers', 'Bottom of each drawer', '', 'floor bottom mixed', { link: 'Drawers' }],
   divider_layouts: ['drawers', 'Compartments of each drawer', '', 'dividers walls', { link: 'Drawers' }],
   drawer_things: ['drawers', 'Bins in the drawers', '', 'gridfinity bins cutlery tools batteries holders experimental', { link: 'Drawers' }],
-  bin_label_style: ['drawers', 'Words on the bins', 'Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then.', 'bins text raised engraved color label experimental', { o: { raised: 'Raised', engraved: 'Engraved', color: 'Flush, in a second color', click: 'Click-in labels', none: 'None' } }],
+  bin_label_style: ['drawers', 'Words and marks on bins', 'Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then.', 'bins text raised engraved color label experimental', { o: { raised: 'Raised', engraved: 'Engraved', color: 'Flush, in a second color', click: 'Click-in labels', none: 'None' } }],
   only_bins: ['drawers', 'Only bins, no cabinet', 'For a drawer you already have.', 'bins no cabinet kitchen drawer experimental', { link: 'Home' }],
   own_drawer_width: ['drawers', 'Width of your own drawer', '', 'bins', { link: 'Drawers', r: [1, 24, 1] }],
   own_drawer_depth: ['drawers', 'Depth of your own drawer', '', 'bins', { link: 'Drawers', r: [1, 24, 1] }],

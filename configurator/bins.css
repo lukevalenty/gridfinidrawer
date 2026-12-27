@@ -53,3 +53,7 @@ body.onlybins #tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bb-ms{border:0}.bb-ms summary{padding:9px 0;font:500 14.5px Inter,sans-serif;color:var(--accent-ink);justify-content:flex-start}#bbwhy .notice{margin:0 0 10px}
 .bb-toldhead { display: block; margin-top: 8px; font-size: 0.9em; }
 .bb-told { margin: 2px 0 4px; padding-left: 18px; font-size: 0.9em; line-height: 1.45; }
+/* the colors of the words on bins: a line for all, a line for this one */
+.bb-ink { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.bb-ink .sw { width: 60%; min-width: 0; }
+#bbstyle button { flex: 1 1 auto; padding-left: 5px; padding-right: 5px; font-size: 13px; }

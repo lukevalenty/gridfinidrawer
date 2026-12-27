@@ -102,7 +102,7 @@ function Units(params, lit) {
       }
       else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back only asks whether bins stand in front of it
         const b = d.bottom; put('drawer_bottom', name === 'bins' && b !== 'gridfinity' ? 'flat' : b);
-        if (name === 'bottom' && b === 'things') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('drawer_things', [...Array(slot).fill([]), d.things]); put('bin_label_style', /^(color|click)$/.test(s.bin_label_style) ? 'engraved' : s.bin_label_style); }      // (there they are engraved)
+        if (name === 'bottom' && b === 'things') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('drawer_things', [...Array(slot).fill([]), d.things]); put('bin_label_style', s.bin_label_style === 'click' ? 'engraved' : s.bin_label_style); }      // (there labels are engraved)
         if (name === 'bottom' && b === 'dividers') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('divider_layouts', (s.divider_layouts || [])[k] && s.divider_layouts[k].length ? [...Array(slot).fill([]), s.divider_layouts[k]] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); }
       }
       else if (name === 'label_texts') put(name, [...Array(me).fill(''), d.text]);
@@ -115,7 +115,8 @@ function Units(params, lit) {
   // one loose bin, by itself at the front left corner: the same bin anywhere else is the same unit
   function bin(s, q) {
     const o = {}, put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
-    put('drawer_things', [[[q[0], 0, 0, ...q.slice(3)]]]); put('bin_label_style', s.bin_label_style);
+    put('drawer_things', [[[q[0], 0, 0, ...q.slice(3, 6), q[6].filter(x => x[0] !== 'ink'), ...q.slice(7)]]]);      // (the color of its words does not change its shape)
+    put('bin_label_style', s.bin_label_style);
     for (const [name, v] of s.other) o[name] = lit(v);
     return { set: o, slot: 0 };
   }
@@ -146,7 +147,7 @@ function Units(params, lit) {
     const s = design(settings), m = measures(s), out = [], n = s.heights.length;
     const add = (unit, drawer, at, turn = 0) => { const { set, slot } = own(s, unit, drawer); out.push({ unit, drawer, set, slot, key: `${unit} ${slot} ${JSON.stringify(set)}`, at, turn }); };
     // bin: which one of its drawer
-    const bins = (list, k, x) => list.forEach((q, i) => { const { set, slot } = bin(s, q); out.push({ unit: 'bin', drawer: k, bin: i, set, slot, key: `bin ${slot} ${JSON.stringify(set)}`, at: [42 * q[1], 42 * q[2] + x[1], x[2]], turn: 0 }); });
+    const bins = (list, k, x) => list.forEach((q, i) => { const { set, slot } = bin(s, q); out.push({ unit: 'bin', drawer: k, bin: i, set, slot, key: `bin ${slot} ${JSON.stringify(set)}`, at: [42 * q[1], 42 * q[2] + x[1], x[2]], turn: 0, ink: (q[6].find(a => a[0] === 'ink') || [])[1] }); });
     if (s.only_bins) { bins(s.own_drawer_things, 0, [0, 0, 0]); return { units: out, s, m }; }
     for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
     if (s.feet && s.feet_style !== 'solid') add('feet', 0, [0, 0, 0]);
@@ -175,7 +176,9 @@ const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabine
 const USE = { slider_left: '1b1b1e', slider_right: '1b1b1f', drawer_floor: 'f2f2ed' };
 const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
   slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030', floor_base: '3a3d46' };
-Units.tag = (unit, body, drawer, s) => unit === 'drawer_face' || (unit === 'drawer_floor' && (s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece')) ? Drawers.frontTag(drawer, body)
+Units.tag = (unit, body, drawer, s, ink) => unit === 'drawer_floor' && body === 3 ? s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece' ? Drawers.frontTag(drawer, 3) : standing(s.drawers[drawer]) ? 'f2f491' : 'f2f490'
+  : unit === 'bin' && body === 1 && ink && s.bin_label_style !== 'click' ? 'ink:' + ink
+  : unit === 'drawer_face' || (unit === 'drawer_floor' && (s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece')) ? Drawers.frontTag(drawer, body)
   : unit === 'drawer_floor' && body === 0 && standing(s.drawers[drawer]) ? '4a5fc7'
   : unit === 'base_feet' ? s.feet && s.feet_style !== 'solid' ? '2c2c2c' : '3a3d46'
   : unit === 'bin' && body ? s.bin_label_style === 'click' ? ['', 'f2f2ee', '1b1b1d'][body] : '1b1b20'

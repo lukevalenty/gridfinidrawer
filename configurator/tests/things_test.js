@@ -23,13 +23,18 @@ const apart = (l, W, D) => l.every((q, i) => T.inside(q, W, D) && l.every((o, j)
 let bins = 0;
 for (let n = 0; n < N; n++) {
   const W = 1 + r(8), D = 1 + r(10); let l = [];
-  for (let i = r(8); i > 0; i--) { const k = pick(T.ORDER), q = made(k, pick(Object.keys(B.KINDS[k].sets))); if (r(3) === 0) q[6] = T.answers(k, [...q[6].filter(a => a[0] !== 'labels'), ['labels', [pick(['Screws', 'Müll & Co', 'spoon|Big', '', 'M3 x 10', '1/4"'])]], ['play', r(20) / 10]]); q[7] = r(3) ? 0 : r(12); const o = T.spot(r(2) ? q : T.turned(q, 14, 14), l, W, D); if (o) l.push(o); }
+  for (let i = r(8); i > 0; i--) { const k = pick(T.ORDER), q = made(k, pick(Object.keys(B.KINDS[k].sets))); if (r(3) === 0) q[6] = T.answers(k, [...q[6].filter(a => a[0] !== 'labels'), ['labels', [pick(['Screws', 'Müll & Co', 'spoon|Big', '', 'M3 x 10', '1/4"'])]], ['play', r(20) / 10], ...(r(2) ? [['ink', pick(['10200', '11601', 'my:PLA:aabbcc:Nice red'])]] : [])]); q[7] = r(3) ? 0 : r(12); const o = T.spot(r(2) ? q : T.turned(q, 14, 14), l, W, D); if (o) l.push(o); }
   if (r(2)) l = T.fill(l, W, D, r(9)); bins += l.length; has(apart(l, W, D), 'on top of each other: ' + J(l)); has(J(T.clean(l)) === J(l), 'cleaning changes it: ' + J(l));
   if (l.length) { const p = T.put(l, r(l.length), r(W), r(D), W, D); has(!p || p.length === l.length && apart(p, W, D), 'moved wrong: ' + J(p)); }
   const s = T.settle(l, 1 + r(6), 1 + r(6)); has(s.list.length + s.gone.length === l.length, 'one is lost');
   const d = { v: 2, defaults: S.DEFAULTS.length - 1, auto: {}, name: '', use: 'workshop', load: 'medium', bed: 'h2c', join: false, who: '', params: r(2) ? { drawer_things: [[], l] } : { only_bins: true, own_drawer_things: l }, paint: { body: {}, text: {}, use: {}, piece: {} } }, back = S.decode(S.encode(d));
   has(J(back.params) === J(d.params), `link: ${J(d.params)} came back as ${J(back.params)}`);
 }
+// words and marks in a second color: which bins have any, and every one gets its body and its filament, loose or built in
+{ const Pl = require(up('plater.js')), Pa = require(up('paint.js')), of = (e, s) => { const o = Pa.ofPart(s, e.piece); return Pa.filament({ body: { bins: '10101' }, text: { bins: '10400' }, use: {}, piece: {} }, o.k, o.what, 'h2d'); };
+  for (const [k, s, yes] of [['sizes', '3/8 inch, 8 to 19', 1], ['parts', 'M3 screws, nuts, and washers', 1], ['plain', 'One big bin', 0], ['lanes', 'Cutlery', 1]]) has(T.worded(made(k, s)) === !!yes, `${k}, ${s}: worded`);
+  const q = made('sizes', '3/8 inch, 8 to 19'), red = T.bin([...q.slice(0, 6), [...q[6], ['ink', '10200']], 0]), L = [q, red], own = Pl.partsPlan({ only_bins: true, own_drawer_things: L, bin_label_style: 'color' }, {}); has(J(own.map(e => [e.qty, e.subs.map(x => of(e, x.part))])) === J([[1, ['10400']], [1, ['10200']]]), 'the color of one bin: ' + J(own));
+  has(Pa.contrast('#ffffff', Pa.color({ body: { bins: '10100' } }, 'bins', 'text:10100', 'h2d')) > 5, 'white words on a white bin'); }
 // a new bin goes over the square that was tapped, if it can
 for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) for (const [w, d] of [[1, 1], [2, 2], [2, 3], [4, 1]]) { const s = T.spot(['plain', 0, 0, w, d, 0, [], 0], [], 4, 4, [x, y]); has(s && s[1] <= x && x < s[1] + w && s[2] <= y && y < s[2] + d && T.inside(s, 4, 4), `a ${w} x ${d} bin is not at the square ${x}, ${y}: ${J(s)}`); }
 if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }

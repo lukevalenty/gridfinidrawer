@@ -190,7 +190,7 @@ For beads, buttons, clips, washers, nuts, and mixed small things. Screws by thre
 - The free hole differs between the standards of 2007 and 2017: the pin is 0.5 under the smaller one, or the right socket stands too high and looks wrong.
 - Pegs under 9 mm are weak: fine holes inside, shut above, make the slicer's walls meet, a third stronger. A fillet at the foot has no room.
 - Deep, impact and inch are answers to one question. Extensions lie beside the ratchet in the lane in front.
-- An empty place must be bright, as in two-color foam: the socket hides its whole peg, so pegs and numbers get the second color, and all above the floor is one color (one change of filament).
+- An empty place must show, as in two-color foam: with a second color the floor under each socket is a flush disc of it, in the same two layers for all, and the size is flush in the slope behind.
 - Bits and drills are other kinds: bits stand in `rounds`, drills lie in `grooves`.
 
 *Mistakes*: holes for the outside; order in a zigzag; testing a hollow socket as a solid cylinder.
