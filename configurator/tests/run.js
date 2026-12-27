@@ -26,7 +26,7 @@ const TESTS = [
   // and every part of a drawer stands in the picture where the model has it
   { name: 'places', cmd: ['python3', '-I', 'configurator/tests/places_test.py'], also: ['model', 'configurator/tests/units_test.py', 'configurator/tests/places_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // in a real browser. open_page and export start the engine as people have it; the others take pieces from the cache
-  T('open_page', ['open_page.js'], web), T('export', ['export_test.js'], web), ...['main', 'projects', 'controls', 'hands'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
+  T('open_page', ['open_page.js'], web), T('export', ['export_test.js'], web), ...['main', 'projects', 'heights', 'controls', 'hands'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
   T('colors_wide', ['colors_test.js', '1280', '800'], web), T('colors_phone', ['colors_test.js', '390', '844'], { ...web, quick: false }), T('room_wide', ['printroom_test.js', '1440', '900'], web), T('room_phone', ['printroom_test.js', '390', '844'], { ...web, quick: false }),
   T('at_walk', ['atprinter_test.js', 'walk'], web), ...['change', 'clock1', 'clock2', 'clock3'].map(p => T('at_' + p, ['atprinter_test.js', p], { ...web, quick: false })),
 ];
@@ -50,7 +50,7 @@ function start(t) {
   const done = code => { if (over) return; over = true; clearInterval(limit); const from = began() || at; live.delete(p); busy[kind]--; let l = ''; try { l = fs.readFileSync(trace, 'utf8'); fs.rmSync(trace); } catch (_) { /* it read nothing */ }
     // (the time it ran, without the time it waited in a queue)
     const s = (Date.now() - from) / 1000; fs.appendFileSync(out, `exit ${code}\n`); result.push({ t, s, code });
-    if (!code && l) pass(t, l, s); const said = fs.readFileSync(out, 'utf8').trim().split('\n'); console.log(`${code ? 'BAD ' : 'ok  '} ${t.name.padEnd(12)} ${s.toFixed(0).padStart(4)} s   ${(code ? said.slice(-9, -1).join('\n       ') : said.at(-2) || '').slice(0, code ? 2000 : 150)}`); next(); };
+    if (!code && (l || t.also)) pass(t, l, s); const said = fs.readFileSync(out, 'utf8').trim().split('\n'); console.log(`${code ? 'BAD ' : 'ok  '} ${t.name.padEnd(12)} ${s.toFixed(0).padStart(4)} s   ${(code ? said.slice(-9, -1).join('\n       ') : said.at(-2) || '').slice(0, code ? 2000 : 150)}`); next(); };
   p.on('exit', (code, sig) => done(code === null ? sig : code)); p.on('error', e => { fs.appendFileSync(out, e.message + '\n'); done(1); });
 }
 let queue = [];

@@ -1,7 +1,7 @@
 // What went wrong once with the controls of the workspace, each tried as a person does it. workspace_test.js runs these after its own.
 'use strict';
 // (rest: that much time in any case, for what the page itself measures by the clock)
-module.exports = async ({ ok, run, load, key, send, wait, rest, touch, phone, errors }) => {
+module.exports = async ({ ok, run, load, key, send, wait, rest, touch, phone, errors, parts }) => {
   const fresh = async q => { if (!await run("location.protocol === 'http:'")) await load(q); await run("localStorage.clear(); localStorage.setItem('gfd-intro-seen', '1')"); await load(q); };
   // where it is, as soon as it stays there: a list that still scrolls would carry it away from under the finger
   const at = async (find, say) => { const p = await run(`(async () => { const e = (() => { ${find} })(); if (!e) return null; e.scrollIntoView({ block: 'center' }); const box = () => (b => [b.left, b.top, b.width, b.height].join())(e.getBoundingClientRect()); for (let was = '', same = 0, i = 0; same < 4 && i < 100; i++) { await new Promise(r => setTimeout(r, 40)); const b = box(); same = b === was ? same + 1 : 0; was = b; } const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!p) ok(say, false, 'not on the page'); return p; };
@@ -13,6 +13,7 @@ module.exports = async ({ ok, run, load, key, send, wait, rest, touch, phone, er
   const bins = async (W, D, l, more = {}) => { await run(`(() => { gfd.setMany({ grid_width: ${W}, grid_depth: ${D} }); const L = gfd.drawers(); L[0] = { ...Drawers.resize(L[0], 8), things: ${JSON.stringify(l)}.map(([kind, set, x, y, w, d, t]) => Things.bin([kind, x, y, w, d, t || 0, Bins.pairs({ ...Bins.KINDS[kind].sets[set], ...${JSON.stringify(more)} }), 0])) }; gfd.setMany(gfd.settingsFor(L)); })()`); await wait(500); };
   const things = () => run('JSON.stringify(gfd.drawers()[0].things.map(q => q.slice(0, 6)))'), bin = async i => { await run(`Workspace.select({ type: 'bin', id: Project.now.active, k: 0, i: ${i} }, { force: true })`); await wait(400); };
 
+  if (parts.includes('heights')) {
   // ---- how low a drawer goes: with every bottom, slide and handle down to its lowest height, or a reason that fits and the way out
   await fresh('?c=60'); await run("gfd.setPrinter('p1s')"); const sel1 = async () => { if (phone) { await run("UI.show('Drawers')"); await wait(200); await run("(g => { if (UI.picked !== 1) g.click(); })([...document.querySelectorAll('#cab .drow .grip')].at(-2))"); } else await run("Workspace.select({ type: 'drawer', id: Project.now.active, k: 1 }, { force: true })"); await wait(250); };
   const LOWT = `window.lowT = ${((phone) => {
@@ -80,6 +81,8 @@ module.exports = async ({ ok, run, load, key, send, wait, rest, touch, phone, er
   if (!phone) { await run("lowT.set('gridfinity', 'sliders', 'flip_pull', true, 4, 4, 6); Workspace.select({ type: 'drawer', id: Project.now.active, k: 0, ks: [0, 2] }, { force: true })"); await wait(300); ok('two drawers are selected', await run("!!(Workspace.sel.ks && Workspace.sel.ks.length === 2)"), await run('JSON.stringify(Workspace.sel)')); await run("lowT.type('3')"); await wait(250); ok('several drawers at once', await run("lowT.v().join()") === 'low 3,6,low 3', await run('lowT.v().join()')); await run("document.getElementById('undo').click()"); await wait(300); ok('and one Undo', await run("lowT.v().join()") === '6,6,6', await run('lowT.v().join()')); }
   ok('nothing went wrong with the heights', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0; if (process.env.ONLY === 'low') return;
 
+  }
+  if (!parts.includes('controls')) return;
   // ---- bins: called by what they hold, the shelf says what fits, and several of them together
   await fresh('?c=70'); await run("gfd.setPrinter('p1s')"); const three = "(() => { gfd.setMany({ grid_width: 5, grid_depth: 4, num_drawers: 3, bin_units: 4, drawer_bin_units: [], covered_drawers: true, drawer_slides: 'sliders', label_texts: ['Screws', 'Nuts', ''], drawer_things: [[['plain', 0, 0, 2, 2, 0, [['nx', 2], ['ny', 2]], 0], ['plain', 2, 0, 1, 2, 0, [['labels', ['M3']]], 3], ['plain', 3, 0, 1, 2, 0, [['labels', ['M4']]], 3]], [], []] }); })()"; await run(three); await wait(500);
   ok('bins are called by what they hold', await run("JSON.stringify([...gfd.drawers()[0].things, ['plain', 0, 0, 2, 2, 0, [['nx', 2], ['labels', ['M3', 'M8']]], 0], ['plain', 0, 0, 1, 1, 0, [], 0]].map(q => BinsUI.name(q)))") === '["4 compartments","M3","M4","M3 to M8","Bin"]', await run("JSON.stringify(gfd.drawers()[0].things.map(q => BinsUI.name(q)))"));
