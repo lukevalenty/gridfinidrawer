@@ -39,7 +39,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - The guides that keep the release buttons of those drawers from wobbling (the buttons themselves are printed and work well)
 - Squeeze pads instead of the release buttons (thin drawers have the same kind, and it works well there)
 - Flat bottoms, lanes for pencils and pens, and compartments that you lay out yourself, in ordinary drawers
-- Low drawers for bins of 2 or 3 units: the way they slide is that of the thin and slim drawers, which are printed; the drawers themselves are not, nor the hooks between the sides and the bottom of the ones with sliders
+- Low drawers for bins of 2 or 3 units without sliders: the way they slide is that of the thin drawers, which are printed (the ones with sliders are printed and work well)
 - Thin drawers for pens and markers (the ones for pencils are printed and work well)
 - The lock bar together with thin, slim or low drawers (with ordinary drawers it is printed and works well)
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
