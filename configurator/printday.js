@@ -1,35 +1,53 @@
-// The print plan as days: every plate that is still to print with its printer and its time, the trips to the printers, and when each drawer can be used. printroom.js shows it.
-//   PrintDay.make({ goal: 'steps' | 'soon' | 'plates', when, now, pins, first, running: [{ rec, plate, printer, start }], loaded: { printer: [codes] } }) -> day | null (still being worked out)
-//   day { plates: [plate], trips, ready: [{ step, title, kind, at, uids }], end, ends, stuck, minutes, count }
-//   plate { uid, state: 'plan' | 'started', rec, no, printer, start, end, minutes, parts: [{ id, name, qty }], items: [{ id, x, y, rot, step }], fils: [{ code, place }], codes, grams, for: [{ step, parts }], load: [{ code, from }], trip }
+// The plan for the print view (printroom.js): what the steps, the record of what is printed and the person's hours make of DayPlan, and its answer in the words of that view.
+//   PrintDay.make({ goal, when, now, pins, running: [{ rec, plate, printer, start }], loaded: { printer: [codes] } }) -> day, or null while the first one is being worked out. It asks a worker and says
+//     PrintDay.heard() when there is a better answer, so call it again then. The same question gives the same answer without work, and a plan only changes where it has to (DayPlan: from)
+//   day { plates: [plate], trips: [{ from, day, part, uids, take }], ready: [{ step, title, kind, at, uids }], end, trouble: [texts], count, final }
+//   plate { uid, state: 'plan' | 'pinned' | 'started', rec, no, bed, printer, start, end, minutes, parts, items: [{ id, x, y, rot, step }], fils, codes, grams, for: [{ step, parts }], load: [{ code, from, place }], why, trip }
 //   PrintDay.spots(day, W) -> { items: { uid: [spot] }, done: [spot] }: where in the cabinets (PlatePics.cabinets) each part goes. spot { ci, k, sel, test(piece id) }
-// The times come from printsched.js. All of this is one place, so that another planner with the same answer can take its place (make).
+// pins: { uid: { pr, at, plate } }: moved by hand. Times: minutes since 1970 (printsched.js); DayPlan counts from 2024.
 'use strict';
 {
-const K = PrintPlan.kit, P = PrintSched, S = () => StepPlan.state.S;
-// the plates of the goal, in the order of the steps
-function source(goal) {
-  const s = S(); if (!s || !s.made) return null; if (!s.open.length) return []; if (goal === 'steps') return !s.plan ? null : s.plan.steps.flatMap(g => g.res.printers.flatMap(p => p.plates.map(x => ({ x, pr: p.id, key: g.key }))));
-  const o = StepPlan.state.others[goal === 'plates' ? 'plates' : '']; return !o || !o.res ? null : o.res.printers.flatMap(p => p.plates.map(x => ({ x, pr: p.id, key: '' }))).sort((a, b) => a.x.start - b.x.start);
+const K = PrintPlan.kit, P = PrintSched, S = () => StepPlan.state.S, STORE = 'gfd-day-v1', J1 = JSON.stringify;
+let worker = null, serial = 0, asked = '', answer = null, job = null, project = '';
+// the last plan, so that the one after a reload is the same: { project: { at, plates } }
+const read = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (_) { return {}; } };
+function stow(r) { const o = read(); o[project] = { at: Date.now(), plates: r.plates.filter(x => x.state !== 'started').map(x => ({ id: x.id, printer: x.printer, start: x.start, end: x.end, minutes: x.minutes, state: x.state, parts: x.parts, items: x.items, tower: x.tower })) }; const l = Object.entries(o).sort((a, b) => b[1].at - a[1].at).slice(0, 8); window.gfd.store(STORE, J1(Object.fromEntries(l))); }
+function input(o) {
+  const s = S(), parts = new Map(), steps = [], printed = [], out = new Map(o.running.flatMap(r => (r.plate.for || []).flatMap(f => f.parts.map(e => [f.step + '|' + e.id, 0])))); for (const r of o.running) for (const f of r.plate.for || []) for (const e of f.parts) out.set(f.step + '|' + e.id, out.get(f.step + '|' + e.id) + e.qty);
+  for (const x of s.order) {
+    const need = new Map(), left = new Map(); for (const p of x.full) { need.set(p.id, (need.get(p.id) || 0) + p.qty); if (!parts.has(p.id)) parts.set(p.id, { id: p.id, name: p.name, qty: p.qty, w: p.w, d: p.d, body: p.body, subs: p.subs, feetIn: p.feetIn, feat: p.feat, tri: p.tri }); } for (const p of x.parts) left.set(p.id, (left.get(p.id) || 0) + p.qty);
+    steps.push({ key: x.key, kind: x.kind, cab: x.cab, title: x.title, parts: [...need].map(([id, qty]) => ({ id, qty })) }); for (const [id, n] of need) { const q = n - (left.get(id) || 0) - (out.get(`${x.key}|${id}`) || 0); if (q > 0) printed.push({ id, qty: q, step: x.key }); }
+  }
+  const base = K.input([...parts.values()]), printers = base.printers.map(p => { const l = Array(p.places).fill(null); (o.loaded[p.id] || []).slice(0, p.places).forEach((c, i) => { l[i] = c; }); return { ...p, loaded: l }; });
+  const keep = [...o.running.map(r => ({ ...r.plate, id: r.rec, printer: r.printer, state: 'started', start: r.start - P.SINCE })), ...Object.entries(o.pins).map(([id, p]) => ({ ...p.plate, id, printer: p.pr, state: 'pinned', start: Math.max(o.now, p.at) - P.SINCE, asked: p.n || 0 })).sort((a, b) => a.start - b.start || b.asked - a.asked)];
+  return { when: P.plan(o.when), goal: o.goal, parts: [...parts.values()], steps, printers, spools: base.spools, added: {}, look: {}, printed, keep };
 }
+function take(r, final) { answer = { r, final }; if (final) stow(r); if (PrintDay.heard) PrintDay.heard(); }
+function ask(q, from) {
+  const id = ++serial; if (job && job.stop) job.stop();
+  try {
+    if (!worker) { worker = new Worker(document.querySelector('script[src*="planner.js"]').src); worker.onmessage = ({ data: m }) => { if (m.id !== serial) return; if (m.error) { console.error(m.error); answer = { error: true }; if (PrintDay.heard) PrintDay.heard(); } else if (m.done) take(m.done, true); else if (m.first && !from) take(m.first, false); }; worker.onerror = e => { console.error(e.message || 'the planner did not start'); worker = 'none'; here(id, q, from); }; }
+    if (worker !== 'none') { worker.postMessage({ id, kind: 'day', input: q, from }); job = { stop: () => worker !== 'none' && worker.postMessage({ stop: id }) }; return; }
+  } catch (e) { worker = 'none'; }
+  here(id, q, from);
+}
+// (no worker: in the page, in small steps)
+function here(id, q, from) { const s = DayPlan.search(q, { from }); let first = !from; job = null; const go = () => { if (id !== serial) return; try { if (s.step(12)) { take(s.result(), true); return; } if (first) { first = false; take(s.result(), false); } } catch (e) { console.error(e); answer = { error: true }; if (PrintDay.heard) PrintDay.heard(); return; } setTimeout(go, 0); }; go(); }
 function make(o) {
-  const src = source(o.goal); if (!src) return null; const s = S(), steps = s.open, at = new Map(steps.map((x, i) => [x.key, i])), left = new Map(steps.map(x => [x.key, new Map()])), Q = K.printers(), used = new Map();
-  for (const x of steps) for (const e of x.parts) { const m = left.get(x.key); m.set(e.id, (m.get(e.id) || 0) + e.qty); }
-  const plates = src.map(({ x, pr, key }) => {
-    const by = new Map(), order = key ? [key, ...steps.map(q => q.key).filter(k => k !== key)] : steps.map(q => q.key), who = [];
-    for (const e of x.parts) { let n = e.qty; for (const k of order) { const m = left.get(k), q = Math.min(n, m.get(e.id) || 0); if (!q) continue; m.set(e.id, m.get(e.id) - q); (by.get(k) || by.set(k, []).get(k)).push({ id: e.id, qty: q }); for (let i = 0; i < q; i++) who.push([e.id, k]); if (!(n -= q)) break; } }
-    const list = [...by].map(([step, parts]) => ({ step, parts })).sort((a, b) => at.get(a.step) - at.get(b.step)), base = `${key}|${x.parts.map(e => `${e.id}*${e.qty}`).join('+')}`, n = (used.get(base) || 0) + 1; used.set(base, n);
-    return { uid: n > 1 ? `${base}#${n}` : base, state: 'plan', printer: pr, bed: Q.find(q => q.id === pr).bed, minutes: x.minutes, parts: x.parts, items: x.items.map(i => { const w = who.findIndex(q => q && q[0] === i.id), k = w < 0 ? '' : who[w][1]; if (w >= 0) who[w] = null; return { ...i, step: k }; }), fils: x.fils, codes: [...new Set(x.fils.map(f => f.code))], grams: x.grams, runsOut: x.runsOut, for: list, step: list.length ? at.get(list[0].step) : 0 };
-  });
-  const byId = new Map(plates.map(p => [p.uid, p])), run = {}, spools = {}; for (const c of new Set(plates.flatMap(p => p.codes))) spools[c] = Planner.owned(K.me, c); const going = o.running.map(r => { const p = { ...r.plate, uid: r.rec, rec: r.rec, state: 'started', printer: r.printer, start: r.start, end: r.start + r.plate.minutes, load: [] }; run[r.rec] = { pr: r.printer, start: r.start, min: r.plate.minutes, codes: p.codes }; return p; });
-  const R = P.schedule({ plates: plates.map(p => ({ uid: p.uid, step: p.step, pr: p.printer, min: p.minutes, codes: p.codes })), printers: Q.map(q => ({ ...q, loaded: o.loaded[q.id] || [] })), spools, when: o.when, now: o.now, run, pins: o.pins, first: o.first, strict: false,
-    fits: (x, q) => { const p = byId.get(x.uid); return q.id === p.printer || q.bed === p.bed && q.places >= p.codes.length ? { min: x.min } : null; } });
-  for (const e of R.list) { const p = byId.get(e.uid); if (p) Object.assign(p, { printer: e.pr, start: e.start, end: e.end, load: e.load }); }
-  const all = [...going, ...plates.filter(p => R.by[p.uid]).sort((a, b) => a.start - b.start || a.end - b.end)], taken = new Set(o.taken || []); let n = 0; for (const p of all) if (p.state === 'plan') { while (taken.has(++n)); p.no = n; }      // (a plate that has a file keeps its number: it is in the name of the file)
-  const trips = P.trips(R.list, o.when, o.now); trips.forEach((t, i) => { t.id = i; for (const u of t.uids) if (byId.has(u)) byId.get(u).trip = i; });
-  // a step can be used when somebody has taken its last plate out
-  const ready = steps.filter(x => /^(bins|drawer|frame)$/.test(x.kind)).map(x => { const u = all.filter(p => (p.for || []).some(f => f.step === x.key)); return { step: x.key, title: x.title, kind: x.kind, uids: u.map(p => p.uid), at: P.next(o.when, Math.max(...u.map(p => p.end))) }; }).filter(m => m.uids.length);
-  return { plates: all, trips, ready, end: R.end, ends: R.ends, stuck: R.stuck.map(u => byId.get(u)).filter(Boolean), minutes: all.reduce((a, p) => a + p.minutes, 0), count: all.length };
+  const s = S(); if (!s || !s.made || !s.check) return null; const id = window.Project.now.id; if (id !== project) { project = id; asked = ''; answer = null; }
+  const q = input(o), t = Math.ceil(o.now / 5) * 5 - P.SINCE, key = J1({ ...q, keep: q.keep.map(k => [k.id, k.printer, k.state, k.state === 'pinned' ? k.asked : k.start]) });
+  // asked again when something is different, or when the time for a plate has passed
+  const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; const from = answer && answer.r ? answer.r : read()[id]; ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
+  return answer && answer.r ? tell(answer.r, o, answer.final) : answer && answer.error ? { plates: [], trips: [], ready: [], end: o.now, trouble: ['The plan could not be made.'], count: 0, final: true } : null;
+}
+function tell(r, o, final) {
+  const Q = K.printers(), here = t => t + P.SINCE, taken = new Set(o.taken || []), run = new Map(o.running.map(x => [x.rec, x])); let n = 0;
+  const plates = r.plates.filter(x => x.state !== 'started' || run.has(x.id)).map(x => { const q = Q.find(p => p.id === x.printer), k = run.get(x.id); if (!q && !k) return null; const f = k ? k.plate : x;
+    return { ...f, uid: x.id, rec: k ? x.id : undefined, state: x.state, printer: x.printer, bed: k ? k.plate.bed : q.bed, start: here(x.start), end: here(x.end), minutes: x.minutes, codes: [...new Set(f.fils.map(c => c.code))], load: k ? [] : x.before.filter(b => b.kind !== 'remove').map(b => ({ code: b.code, from: b.from || null, place: b.place })), out: x.before.filter(b => b.kind === 'remove').map(b => b.code), trip: x.trip, why: x.why }; }).filter(Boolean);
+  for (const x of o.running) if (!plates.some(p => p.uid === x.rec)) plates.unshift({ ...x.plate, uid: x.rec, rec: x.rec, state: 'started', printer: x.printer, start: x.start, end: x.start + x.plate.minutes, load: [], out: [] });
+  for (const p of plates) if (p.state !== 'started') { while (taken.has(++n)); p.no = n; }      // (a plate that has a file keeps its number: it is in the name of the file)
+  const had = new Set(plates.map(p => p.uid)), trips = o.when.mode === 'none' ? [] : r.trips.map(t => { const from = here(t.at), m = from % P.DAY; return { id: t.id, from, day: P.dayOf(from), part: m < 720 ? 'morning' : m < 1020 ? 'afternoon' : m < 1380 ? 'evening' : 'night', uids: t.start.filter(u => had.has(u)), take: t.take.filter(u => had.has(u)) }; });
+  return { plates, trips, ready: r.milestones.filter(m => !m.done && /^(bins|drawer|frame)$/.test(m.kind)).map(m => ({ ...m, at: here(m.at), uids: m.plates.filter(u => had.has(u)) })).filter(m => m.uids.length), end: here(r.end), trouble: [...r.problems.map(p => p.text), ...r.unplaced.map(u => `${u.name}${u.qty > 1 ? ` ×${u.qty}` : ''}: ${u.why}.`)], count: plates.length, final, raw: r };
 }
 
 // ---------------------------------------------------------------- where the parts go
@@ -45,5 +63,5 @@ function spots(day, W) {
   for (const p of day.plates) out.items[p.uid] = p.items.map(i => (pool.get(i.step + '|' + i.id) || []).shift() || null);
   return out;
 }
-window.PrintDay = { make, spots };
+window.PrintDay = { make, spots, heard: null, get asked() { return asked; }, get answer() { return answer; } };
 }

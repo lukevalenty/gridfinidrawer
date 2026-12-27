@@ -109,7 +109,7 @@ function look() {
 }
 const base = parts => { const i = K.input(parts); return { ...i, fixed: [], without: [], added: {}, awake: null, start: 0 }; };
 function plan() {
-  const mine = ++turn; sort(); others = {}; said = {}; if (!S.open.length) { S.plan = null; state = ''; draw(); K.tell('ready'); return; }
+  const mine = ++turn; sort(); others = {}; said = {}; if (!S.open.length || K.room) { S.plan = null; state = ''; draw(); K.tell('ready'); return; }      // (the print view has a planner of its own: printday.js)
   const steps = S.open.map(s => ({ key: s.key, kind: s.kind, cab: s.cab, parts: s.parts.map(planner) })), B = base(steps.flatMap(s => s.parts)), run = Steps.search({ steps, base: B, few: pace() > 0 }); state = 'planning'; S.plan = null; part01 = 0; draw();
   const go = () => {
     if (mine !== turn || !on) return; let end; try { end = run.step(12); } catch (e) { root.console.error(e); state = ''; error = 'The plan could not be made.'; draw(); return; }

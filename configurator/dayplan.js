@@ -154,14 +154,15 @@ function insert(X, list, units) {
 }
 // the plan as it was, as far as it still goes; what is new or has lost its place is put in
 function again(X, from) {
-  const { T, locked, left } = X, { content, onPrinter } = P$()._, at = new Map(T.parts.map((e, i) => [e.id, i])), rest = left.slice(), list = [], home = new Set(), lost = [], ids = new Set([...X.started, ...locked.map(x => x.lock)].map(k => k.id)); let wait = locked.slice();
+  const { T, locked, left } = X, { content, onPrinter } = P$()._, at = new Map(T.parts.map((e, i) => [e.id, i])), rest = left.slice(), list = [], when = [], home = new Set(), lost = [], ids = new Set([...X.started, ...locked.map(x => x.lock)].map(k => k.id)); let wait = locked.slice();
   for (const y of from.plates) {
-    const k = wait.findIndex(x => x.lock.id === y.id); if (k >= 0) { if (wait[k].at === undefined) { list.push(wait[k]); wait.splice(k, 1); } continue; } if (ids.has(y.id)) continue;
+    const k = wait.findIndex(x => x.lock.id === y.id); if (k >= 0) { if (wait[k].at === undefined) { list.push(wait[k]); when.push(y.start - X.now); wait.splice(k, 1); } continue; } if (ids.has(y.id)) continue;
     const l = y.parts.map(e => [at.get(e.id), e.qty]).filter(e => e[0] !== undefined).map(([i, q]) => [i, Math.min(q, rest[i])]).filter(e => e[1] > 0); if (!l.length) continue;
     const c = content(T, l), p = T.P.findIndex(p => p.id === y.printer); l.forEach(([i, q]) => { rest[i] -= q; });
-    if (p >= 0 && onPrinter(T, c, p)) { list.push({ p, c }); home.add(p + ':' + c.key); } else lost.push(c);
+    if (p >= 0 && onPrinter(T, c, p)) { list.push({ p, c }); when.push(y.start - X.now); home.add(p + ':' + c.key); } else lost.push(c);
   }
-  for (const x of wait) { const a = x.at === undefined ? 0 : list.length; list.splice(a, 0, x); }
+  // one that was moved by hand goes before what its printer has at that time or later; the first of two for the same time stays first
+  for (const x of wait) { let a = 0; if (x.at !== undefined) { a = list.findIndex((y, n) => y.p === x.p && when[n] >= x.at && !(y.at <= x.at)); if (a < 0) a = list.length; } list.splice(a, 0, x); when.splice(a, 0, x.at === undefined ? 0 : x.at); }
   X.home = home; let l = list;
   for (const c of lost) { const { run } = P$()._; let best = null; for (let p = 0; p < T.P.length; p++) if (onPrinter(T, c, p)) for (let a = 0; a <= l.length; a++) { const z = [...l.slice(0, a), { p, c }, ...l.slice(a)], v = run(T, z, null, null, home); if (!best || v < best.v - 1e-9) best = { v, z }; } if (best) l = best.z; else c.list.forEach(([i, q]) => { rest[i] += q; }); }
   const units = rest.map((q, i) => [i, T.allowed[i].length ? q : 0]).filter(e => e[1] > 0), many = units.reduce((a, e) => a + e[1], 0);
