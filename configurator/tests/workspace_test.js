@@ -1,11 +1,11 @@
 // The list of the project, the project itself and its links, in headless Chrome, with a real mouse, finger and keyboard.
 //   node configurator/tests/workspace_test.js [width] [height] [part ...]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
-//     parts: main, projects (My projects), heights (how low a drawer goes), controls (what else went wrong once), hands (the hands in the picture). Without one: all, one after the other
+//     parts: main, projects (My projects), heights (how low a drawer goes), controls (what else went wrong once), hands (the hands in the picture), designing (combinations of cabinets, drawers and bins that went wrong once). Without one: all, one after the other
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
 const path = require('path'), { open, wait: rest } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = path.join(__dirname, '..');
-let bad = 0; const PARTS = ['main', 'projects', 'heights', 'controls', 'hands'], parts = process.argv.length > 4 ? process.argv.slice(4) : PARTS; if (parts.some(p => !PARTS.includes(p))) { console.error(`parts: ${PARTS.join(', ')}`); process.exit(2); }
+let bad = 0; const PARTS = ['main', 'projects', 'heights', 'controls', 'hands', 'designing'], parts = process.argv.length > 4 ? process.argv.slice(4) : PARTS; if (parts.some(p => !PARTS.includes(p))) { console.error(`parts: ${PARTS.join(', ')}`); process.exit(2); }
 const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
   const web = await open({ dir });
@@ -68,7 +68,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
       const still = async k => { let a = '', b = await row(k, 0.4); for (let i = 0; i < 40 && String(a) !== String(b); i++) { a = b; await wait(120); b = await row(k, 0.4); } return b; }; const o = await still(`d:${id}:1`), q = await row(`d:${id}:2`, 0.4, 0.2); await touch('touchStart', o); let up = ''; for (let i = 0; i < 60 && !up; i++) { await wait(50); up = await run("(document.querySelector('#tree .lifted') || { dataset: {} }).dataset.key || ''"); } ok('the row under the finger is picked up', up === `d:${id}:1`, `${up}, the row was at ${p} and is at ${o}`); for (let i = 1; i <= 8; i++) { await touch('touchMove', [q[0], o[1] + (q[1] - o[1]) * i / 8]); await wait(30); } await touch('touchEnd'); if (p[1] !== o[1]) console.log(`(the row moved from ${p} to ${o})`); for (let i = 0; i < 40 && await snap() === was; i++) await wait(100); ok('holding and moving takes it along', await snap() !== was, await snap()); }
     }
     const more = { parts, ok, run, load, key, send, wait, rest, touch, phone, errors };
-    if (parts.includes('projects')) await require('./projects_cases.js')(more); if (parts.includes('heights') || parts.includes('controls')) await require('./controls_cases.js')(more); if (parts.includes('hands')) await require('./grips_cases.js')(more);
+    if (parts.includes('projects')) await require('./projects_cases.js')(more); if (parts.includes('heights') || parts.includes('controls')) await require('./controls_cases.js')(more); if (parts.includes('hands')) await require('./grips_cases.js')(more); if (parts.includes('designing')) await require('./designing_cases.js')(more);
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n'));
   } catch (e) { bad++; console.error(e); } finally { await web.close(); }
   console.log(bad ? `workspace (${width} x ${height}): ${bad} problems` : `workspace (${width} x ${height}; ${parts.join(', ')}): the list, the project and its links work`); process.exit(bad ? 1 : 0);

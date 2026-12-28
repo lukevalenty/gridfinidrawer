@@ -1,0 +1,25 @@
+// What went wrong once while somebody designed: combinations of cabinets, drawers and bins, each tried as a person does it. workspace_test.js runs these after its own.
+'use strict';
+module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => {
+  const fresh = async q => { if (!await run("location.protocol === 'http:'")) await load(q); await run("localStorage.clear(); localStorage.setItem('gfd-intro-seen', '1')"); await load(q); await run("gfd.setPrinter('h2c')"); await wait(200); };
+  const press = async (find, say = find) => { const p = await run(`(async () => { const e = (() => { ${find} })(); if (!e) return null; e.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 80)); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!p) { ok(say, false, 'not on the page'); return; }
+    if (phone) await Promise.all([touch('touchStart', p), touch('touchEnd')]); else await Promise.all(['mousePressed', 'mouseReleased'].map(type => send('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 }))); await wait(350); };
+  const button = (t, where = '#pane-Item') => `return [...document.querySelectorAll('${where} button')].find(e => e.checkVisibility() && (e.getAttribute('aria-label') === ${JSON.stringify(t)} || (e.querySelector('span') || e).textContent.trim() === ${JSON.stringify(t)} || e.textContent.trim() === ${JSON.stringify(t)}));`;
+  const select = async s => { await run(`Workspace.select(${s}, { force: true }); for (const d of document.querySelectorAll('#pane-Item details')) d.open = true`); await wait(300); }, undo = async () => { await run("document.getElementById('undo').click()"); await wait(350); }, said = () => run("document.getElementById('dsay').textContent"), P = f => run(`(P => ${f})(Project.now)`);
+  const add = async (name, g) => { await run(`Project.add({ name: '${name}', state: Project.like() }, ${g})`); await wait(350); };
+
+  await fresh('?w=1');
+  // ---- the last ordinary drawer goes to another cabinet: what stays there can still be built, and it is said
+  await add('Two', '{ col: 1, row: 0, fresh: true }'); await select("{ type: 'cab', id: Project.now.cols[0][0] }"); await run("gfd.setMany({ num_drawers: 2, drawer_bin_units: [6, 'low 3'], label_texts: ['A', 'B'], covered_drawers: true, drawer_slides: 'simple' })"); await wait(250);
+  await run('Project.moveDrawers(Project.now.cols[0][0], [0], Project.now.cols[1][0], 0)'); await wait(350);
+  ok('what stays behind can be built', await run("(id => !Rules.tooLow(Project.facts(id).get) && Drawers.list(Project.facts(id).get).length === 1)(Project.now.cols[0][0])")); ok('and it says that it was changed', /was changed so that it can be built: an ordinary drawer at the bottom/.test(await said()), await said());
+  await undo(); ok('one Undo brings both back', await run("Drawers.list(Project.facts(Project.now.cols[0][0]).get).map(d => d.v).join()") === '6,low 3');
+
+  // ---- where one of several cabinets stands: the same choice as for the project, and the sizes are those of the picture
+  await fresh('?w=2'); await add('Up', '{ col: 0, row: 1 }'); await add('Right', '{ col: 1, row: 0, fresh: true }'); const id = n => `Project.now.items[${n}].id`, cab = async n => { await select(`{ type: 'cab', id: ${id(n)} }`); return run("[Math.round(gfd.closedSize()[2]), document.querySelector('#standseg [aria-pressed=true]').textContent, parseInt(document.getElementById('dims').textContent.split(' × ')[2])].join()"); };
+  const h = +(await cab(0)).split(',')[0]; await cab(1); await press(button('Floor'), 'Floor'); ok('Floor at an upper cabinet puts all of it on the floor', await run('Project.board().base') === 'low');
+  ok('the bottom row is higher by the base, the one on top is not', (await cab(0)) === `${h + 38},Floor,${h + 38}` && (await cab(1)) === `${h},Floor,${h}` && (await cab(2)) === `${h + 38},Floor,${h + 38}`, `${h}: ${await cab(0)} ${await cab(1)} ${await cab(2)}`);
+  await press(button('Table or shelf'), 'Table or shelf'); ok('and back on the table from the one on the right', await run('Project.board().base') === '' && (await cab(0)) === `${h},Table or shelf,${h}`, await cab(0));
+
+  ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
+};

@@ -497,10 +497,11 @@ const FEET = {
 };
 // where it stands: a base with room for the toes for a cabinet on the floor
 function stand() {
-  const now = Drawers.BASES[V('floor_base')] ? V('floor_base') : 'none', on = now !== 'none', tip = on ? Together.tips(V) : '';
-  press('standseg', [['none', 'Table or shelf'], ['low', 'Floor']], on ? 'low' : 'none', v => { if ((v !== 'none') !== on) G.setMany(v === 'none' ? { floor_base: 'none' } : { floor_base: v, feet: true }); });
-  $('standhigh').hidden = !on; if (on) press('standhigh', Object.entries(Drawers.BASES).map(([k, mm]) => [k, `${{ low: 'Low', high: 'High' }[k]}, ${mm} mm`]), now, v => G.setMany({ floor_base: v }));
-  $('standnote').textContent = !on ? '' : `A base with room for your toes. It keeps the cabinet off a wet floor. Open one drawer at a time.${tip ? ` This cabinet is ${tip}: it can fall forward when a full drawer is open. Tie it to the wall with an anti-tip strap.` : ' An anti-tip strap to the wall keeps it from falling forward.'}`;
+  // (several cabinets stand on one floor, on one line of bases: the choice is for all of them, as under the project)
+  const all = !!window.Project && !!Project.now && Project.now.cols.flat().length > 1, own = V('floor_base'), now = all ? Project.base() || 'none' : Drawers.BASES[own] ? own : 'none', on = now !== 'none', tip = on ? Together.tips(V) : '';
+  press('standseg', [['none', 'Table or shelf'], ['low', 'Floor']], on ? 'low' : 'none', v => { if ((v !== 'none') !== on) { if (all) Project.stand(v); else G.setMany(v === 'none' ? { floor_base: 'none' } : { floor_base: v, feet: true }); } });
+  $('standhigh').hidden = !on; if (on) press('standhigh', Object.entries(Drawers.BASES).map(([k, mm]) => [k, `${{ low: 'Low', high: 'High' }[k]}, ${mm} mm`]), now, v => { if (all) Project.stand(v); else G.setMany({ floor_base: v }); });
+  $('standnote').textContent = !on ? '' : `${all ? 'The same for all cabinets: every one in the bottom row gets a base. ' : ''}A base with room for your toes. It keeps the cabinet off a wet floor. Open one drawer at a time.${tip ? ` This cabinet is ${tip}: it can fall forward when a full drawer is open. Tie it to the wall with an anti-tip strap.` : ' An anti-tip strap to the wall keeps it from falling forward.'}`;
   Experimental.floor($('standseg').children[1], on);
 }
 function feet() {
