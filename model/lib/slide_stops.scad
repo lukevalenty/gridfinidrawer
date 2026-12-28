@@ -50,8 +50,8 @@ function ts_zw1() = ts_zw1_() - sk_w();                                   // wal
 function ts_zw0() = ts_known() ? $ts[5] : ts_zw0_();
 function ts_zw0_() = ts_zw1_() + ts_p(true) + ts_side;
 // ---- along the slider
-function ts_low4() = ts_sc() < 0.5;                                        // a 4u drawer's slider: its narrowed ends leave no room for a root near them
-function ts_end(b) = ts_deep ? 14 : ts_low4() ? 9 : ts_short ? (b ? 3 : 5) : 6;                                 // from the slider's ends to the levers' roots
+function ts_low4() = ts_sc() < 0.5;                                        // a 4u drawer's slider
+function ts_end(b) = ts_deep ? 14 : ts_short ? (b ? 3 : 5) : ts_low4() ? 5 : 6;                                 // from the slider's ends to the levers' roots
 function ts_L(b) = ts_short ? (ts_low4() ? 17 : 20.5) : ts_low4() ? 28 : !ts_deep ? 30 : 34;     // lever: root to stop face
 function ts_a(L) = L - (ts_short ? min(10, L - 9) : max(8, min(12, L * 0.32)));                          // of which the stiff arm
 function ts_ftip() = ts_known() ? $ts[6] : ts_ftip_();
@@ -59,8 +59,8 @@ function ts_ftip_() = ts_end(false) + ts_L(false);                              
 function ts_btip() = ts_known() ? $ts[7] : ts_btip_();
 function ts_btip_() = gd - ts_end(true) - ts_L(true);                             // the back lever's
 ts_free = 0.3;                                                              // play at full opening before the stops touch
-function ts_drawer_y() = ts_ftip() + stage + ts_free;                      // the bumps' stop faces, in the drawer and in the wall
-function ts_wall_y() = ts_btip() - stage - ts_free;
+function ts_drawer_y() = ts_ftip() + stage() + ts_free;                      // the bumps' stop faces, in the drawer and in the wall
+function ts_wall_y() = ts_btip() - stage() - ts_free;
 // ---- bumps: solid length + ramp
 ts_ramp = ts_short ? 1.0 : 1.7;                                            // ramp length per mm of height
 function ts_bz(b) = ts_p(b) - ts_side;                                     // bump height, across the band

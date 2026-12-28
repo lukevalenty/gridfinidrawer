@@ -18,9 +18,9 @@ fi
 echo "# assembly checks $(date '+%d %b %H:%M'), set-ups: ${*:-all}" > "$S"
 # Not in this list: wrong poses (pose_search.sh, then pose_grip.py; pose_lean.py with leaned parts), drawer heights against each other (check_heights.py, half an hour), the dots and bars (check_marks.py, off by default),
 # and three that only report: check_push.py, check_lean.py, check_wobble.py.
-L="print bodies necks islands overhang hooks slope slope_stl room load orders lock small seams fit"          # (fit is slow: always its own four cabinets)
+L="print bodies necks islands overhang hooks slope slope_stl room load orders lock finger small seams fit"          # (fit is slow: always its own four cabinets)
 for c in $L; do
-    if [ $c = fit ]; then py check_fit.py; elif [ $c = slope_stl ] && [ $# -eq 0 ]; then py check_slope_stl.py twoS stdS cov3 carryL; else py "check_$c.py" "$@"; fi > "$R/.check_$c.log" 2>&1; e=$?
+    if [ $c = fit ]; then py check_fit.py; elif [ $c = finger ]; then py check_finger.py; elif [ $c = slope_stl ] && [ $# -eq 0 ]; then py check_slope_stl.py twoS stdS cov3 carryL; else py "check_$c.py" "$@"; fi > "$R/.check_$c.log" 2>&1; e=$?
     l=$(tail -1 "$R/.check_$c.log"); echo "$l"; echo "$l" >> "$S"; [ $e -ne 0 ] && bad=1
 done
 

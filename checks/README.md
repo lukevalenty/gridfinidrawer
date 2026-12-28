@@ -19,6 +19,8 @@ The set-ups (`min`, `two`, `std`, `carry`, ...) are listed in `bld.py`. Each scr
 | `REF` | An older `gridfinidrawer.scad` to compare with, in `check_bodies.py` and `check_voids.py` |
 | `OPENSCAD`, `PYTHON` | The programs to use |
 
+`check_finger.py` holds the drawer lock's finger to one shape: the same tip on every kind of drawer, and at least 1.9 mm² a side.
+
 `check_later.py` checks that a drawer can be added later, past the ones that are in already: `"$PYTHON" checks/check_later.py 12 5 more`.
 
 `check_bins.py` checks the bins and holders by itself, on random ones: `"$PYTHON" checks/check_bins.py 60`.

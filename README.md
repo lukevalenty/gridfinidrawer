@@ -13,6 +13,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Cabinets from 1 to 8 grid units wide and 2 to 8 deep, with up to 28 drawers. The drawers can differ in height. The printer's bed sets the practical limit.
 - Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
 - Drawer slides with stops, and levers to take a drawer out.
+- Or drawers without sliders, 4 units and higher, all in one piece or with a click-on front. Squeeze two pads to take one out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
 - Low drawers for Gridfinity bins of 2 and 3 units, 20 to 31 mm each, with or without sliders. The drawer above is their lid. Also with a flat bottom or with compartments.
 - [Take a picture. Get it organized.](#take-a-picture-get-it-organized) An assistant looks at a messy place, helps today, and plans bins or a whole storage system around your things if you like (experimental).
@@ -36,7 +37,6 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 These are in the configurator, but no good test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
-- Drawers without sliders, 4 units and higher, all in one piece (as a body with a click-on front they are printed and work well)
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
 - Drawers without sliders whose front clicks on, since a change under their front squares
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have

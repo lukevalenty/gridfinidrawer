@@ -178,7 +178,7 @@ async function jointed() {
   const STEPS = 16, slides = {}, along = l => { const k = p => p.map(v => v.toFixed(3)).join(), at = new Map(); for (const [a, b] of l) { at.set(k(a), [...(at.get(k(a)) || []), b]); at.set(k(b), [...(at.get(k(b)) || []), a]); } const o = [], seen = new Set(); let c = l[0][0]; while (c) { seen.add(k(c)); o.push(...c.map(v => Math.round(v * 100))); c = at.get(k(c)).find(n => !seen.has(k(n))); } if (seen.size !== at.size) throw new Error('The slider: a lever in pieces');
     for (let i = 0; i < o.length && o.length > 12;) { const n = o.length, [ax, ay, bx, by, cx, cy] = [-2, -1, 0, 1, 2, 3].map(k => o[(i + k + n) % n]); if (Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) < 1.2 * Math.hypot(cx - ax, cy - ay)) o.splice(i, 2); else i += 2; } return o; };
   const shift = (l, y) => l.map(e => e.map(([a, b]) => [a + y, b]));
-  for (const [name, b, from, to, stop] of [['wall', true, -190, 0, -88.05], ['drawer', false, -190, 0, -88.05]]) {
+  for (const [name, b, from, to, stop] of [['wall', true, -190, 0, -100.2], ['drawer', false, -190, 0, -100.2]]) {
     const part = (n, ...more) => get([`sl="${n}"`, `sl_b=${b}`, ...more]), slider = await part('slider', 'ts_hide=true'), other = await part(name), bent = []; for (let i = 0; i <= STEPS; i++) bent.push(await part('lever', `sl_f=${i / STEPS}`));
     const S = outline(slider), O = outline(other), L = bent.map(outline), way = []; if (!S.length || !O.length || L.some(l => !l.length)) throw new Error(`The slider (${name}): nothing is cut`);
     // what moves: the slider in the wall, the drawer on the slider

@@ -14,7 +14,7 @@ const span = (T, a, b, f = smooth) => f(clamp((T - a) / (b - a)));
 const snap = t => { t = clamp(t); return t < 0.86 ? 0.965 * smooth(t / 0.86) : 0.965 + 0.035 * ((t - 0.86) / 0.14) ** 3; };     // a part arrives, feels its hook, and clicks home
 // where the cabinets stand on the table: far enough apart that a neighbor is not in the picture, near enough that the way from one to the next is never empty
 const X = { old: 0, first: -1000, plates: -1000, hero: -1660, end: -2250 };
-const STOP = 176, STAIR = 46;                                                                             // how far a drawer comes out on its sliders (176.1 at most)
+const STOP = 200, STAIR = 46;                                                                             // how far a drawer comes out on its sliders (200.4 at most)
 
 // ---------------------------------------------------------------- light and material
 const NOISE = 'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
@@ -163,7 +163,7 @@ function make(canvas, o = {}) {
     const cut = t => { const o = []; t.forEach((a, i) => { const b = t[(i + 1) % 3], ia = a[0] <= CUT, ib = b[0] <= CUT; if (ia) o.push(a); if (ia !== ib) { const f = (CUT - a[0]) / (b[0] - a[0]); o.push(a.map((v, k) => v + f * (b[k] - v))); } }); return o.slice(2).map((_, i) => [o[0], o[i + 1], o[i + 2]]); };
     for (const q of c.p.frame.children) put(g, soup(q.geometry, cut), loud);
     // the cut face, with its windows (lib/drawer_lock.scad: lk_windows)
-    const z = [m.z0 - 1, ...m.z.slice(0, 3).flatMap(z => [z - 7, z - 3.2]), m.z1 + 2.5]; for (let i = 0; i < z.length; i += 2) { const h = z[i + 1] - z[i], q = new T3.PlaneGeometry(2.9, h); q.rotateX(Math.PI / 2); q.rotateZ(Math.PI / 2); q.translate(CUT, 5.55, (z[i] + z[i + 1]) / 2); geos.set(q, 1); put(g, q, cutFace); }
+    const z = [m.z0 - 1, ...m.z.slice(0, 3).flatMap(z => [z + 0.8, z + 5]), m.z1 + 2.5]; for (let i = 0; i < z.length; i += 2) { const h = z[i + 1] - z[i], q = new T3.PlaneGeometry(2.9, h); q.rotateX(Math.PI / 2); q.rotateZ(Math.PI / 2); q.translate(CUT, 5.55, (z[i] + z[i + 1]) / 2); geos.set(q, 1); put(g, q, cutFace); }
     // the skin that runs past all windows on the outside: its front part stays, so that one sees that the frame is one piece
     { const h = m.z1 + 2.2 - (m.z0 - 0.4), q = new T3.BoxGeometry(0.9, 1.6, h); q.translate(CUT + 0.41, 3.3, m.z0 - 0.4 + h / 2); geos.set(q, 1); put(g, q, loud); }
     const teeth = c.d.map(d => { const t = group(d.parts.side_right); for (const q of d.parts.side_right.children.slice()) if (q.isMesh) { const s = soup(q.geometry, t => t.every(v => v[0] > 175.6) ? [t] : []); if (s.attributes.position.count) put(t, s, tooth); } return t; });
@@ -456,17 +456,17 @@ function make(canvas, o = {}) {
 
   // ---------------------------------------------------------------- the story: where everything is at t
   // a drawer d, out by y mm: its sliders go half as far
-  const slide = (d, y) => { d.all.position.set(0, -y, 0); for (const s of ['left', 'right']) if (d.sl[s]) d.sl[s].position.y = -Math.min(y / 2, 88); };
+  const slide = (d, y) => { d.all.position.set(0, -y, 0); for (const s of ['left', 'right']) if (d.sl[s]) d.sl[s].position.y = -Math.min(y / 2, 100); };
   // The part about the drawer's stop, j: the drawer is pulled out until it stops, pulled at, taken off with both levers down, put back on. open, off: how far it is out
   // on its sliders and off them; levers: how far they are pressed; push: the finger's marks; rel: where the drawer is on its sliders
   function stopAt(t) {
     const j = t - OPEN, c = (a, b, f) => span(j, a, b, f), pull = (a, b) => Math.sin(Math.PI * c(a, b, u => u)) ** 2, open = 118 * c(-0.10, 0.07) + (STOP - 118) * c(0.08, 0.23, u => 1 - (1 - u) ** 1.6) - 6 * (pull(0.245, 0.285) + pull(0.285, 0.325)) - 16 * pull(0.752, 0.802);
-    const off = 130 * (c(0.46, 0.585) - c(0.635, 0.75, u => u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)), rel = -Math.min(88, open / 2) - off;
+    const off = 130 * (c(0.46, 0.585) - c(0.635, 0.75, u => u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)), rel = -Math.min(100, open / 2) - off;
     return { open: open * (1 - c(0.87, 0.97)), off, rel, levers: Math.max(j > 0.62 ? needs('drawer', rel) : 0, c(0.385, 0.445) - c(0.60, 0.625)), push: c(0.335, 0.365) - c(0.60, 0.625), lens: c(0.02, 0.07) - c(0.825, 0.86), click: c(0.75, 0.795, u => u) };
   }
-  // The cabinet goes together: u, the clock of its panels; v, the one of the sliders. y is how far a slider is from its place. It clicks at -88, is pulled at, and goes home
+  // The cabinet goes together: u, the clock of its panels; v, the one of the sliders. y is how far a slider is from its place. It clicks at -100, is pulled at, and goes home
   const panelsAt = t => (t - SNAP) * 1.62, slidersAt = t => (t - SNAP - 0.50) * 1.50;
-  function clickAt(t) { const v = slidersAt(t), c = (a, b, f) => span(v, a, b, f); const y = -186 + 102 * c(0.09, 0.33, u => u < 0.3 ? u * u / 0.45 : u > 0.8 ? 1 - (1 - u) ** 2 / 0.3 : (u - 0.15) / 0.75) - 4 * (Math.sin(Math.PI * c(0.36, 0.42, u => u)) ** 2 + Math.sin(Math.PI * c(0.42, 0.48, u => u)) ** 2) + 84 * c(0.49, 0.56); return { y, f: needs('wall', y), lens: c(0.03, 0.08) - c(0.455, 0.49), click: c(0.303, 0.36, u => u), v }; }
+  function clickAt(t) { const v = slidersAt(t), c = (a, b, f) => span(v, a, b, f); const y = -186 + 90 * c(0.09, 0.33, u => u < 0.3 ? u * u / 0.45 : u > 0.8 ? 1 - (1 - u) ** 2 / 0.3 : (u - 0.15) / 0.75) - 4 * (Math.sin(Math.PI * c(0.36, 0.42, u => u)) ** 2 + Math.sin(Math.PI * c(0.42, 0.48, u => u)) ** 2) + 96 * c(0.49, 0.56); return { y, f: needs('wall', y), lens: c(0.03, 0.08) - c(0.455, 0.49), click: c(0.303, 0.36, u => u), v }; }
   function pose(t, opening) {
     const h = cabs.hero, b = (t0, t1) => span((t - LOCK) / 0.76, t0, t1), s = (t0, t1, f) => span(t, t0, t1, f), show = (c, on) => { c.all.visible = on; };
     show(W, t > TRAY - 0.1 && t < GONE); show(h, t > SIZE + 0.80 && t < WALL + 0.12); show(cabs.end, t > PRINT + 0.70);
@@ -574,7 +574,7 @@ function make(canvas, o = {}) {
   function magnify(T, fine, over) {
     const x = over.getContext('2d'); if (!clean) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, over.width, over.height); clean = true; } if (!rects) return;
     const k = (T - LOCK) / 0.76, u = panelsAt(T), near = T > SNAP && T < OPEN, f = span(k, 0.10, 0.18) - span(k, 0.85, 0.91), g = near ? span(u, 0.235, 0.285) - span(u, 0.72, 0.77) : 0, S = clickAt(T), H = stopAt(T); if (T > 1 && T < SMALL) phone(T - 1, over, x);
-    if (f > 0.001) lens(T, fine, over, x, f, [X.hero + 180.6, 5.6, 109.2], [X.hero + 180.6, 5.6, 109.2], 62, 9, 8.6);
+    if (f > 0.001) lens(T, fine, over, x, f, [X.hero + 180.6, 5.6, 115.2], [X.hero + 180.6, 5.6, 115.2], 62, 9, 8.6);
     if (g > 0.001) { const m = W.m; jointAt(Math.max(0, lid(u))); lens(T, fine, over, x, g, [X.first + m.x1, 55.6, m.z1 + 1 + lid(u) / 2], [0, 0, JZ + 8 * 0.2], -80, 9, 8 * 9.4, joint.g, span(u, LID[2] - 0.003, LID[2] + 0.07, a => a)); }
     if (S.lens > 0.001 && near) { const q = W.d[2].sl.left.userData.home, s = slideAt('wall', S.y, S.f); lens(T, fine, over, x, S.lens, [X.first + q[0], q[1] + 48, q[2] + 4], [0, 42 * CUTS, JZ], 84, 7, 29 * CUTS, s.g, S.click); }
     if (H.lens > 0.001 && T > OPEN && T < ADD) { const d = W.d[2], s = slideAt('drawer', H.rel, H.levers), at = n => { const q = d.sl[n].userData.home; return [X.first + q[0], q[1] - Math.min(88, H.open / 2) + 38, q[2] - 5]; };

@@ -272,10 +272,8 @@ include <lib/one_layer_sizes.scad>       // one-layer drawers: units under 1
 // Per-drawer heights. Every height-dependent value is a function of the drawer's bin units u; the zero-argument
 // versions below read the drawer being built ($u, set by in_drawer()). The bottom drawer is the default.
 function drawer_units(k) = let (v = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units, w = is_string(v) ? search([v], lw_names)[0] : [], s = v == "slim" ? min(ol_kind_of(k), 2) : is_string(v) ? search([v], th_names)[0] : [], o = is_string(v) ? search([v], ol_names)[0] : [], u = is_num(v) ? v : is_num(s) ? s + 1 : bin_units)
-    is_num(w) ? (slides_of(k) == "simple" ? ol_code(4 + w, k) : 1.1 + w / 10 + (k == num_drawers - 1 || th_locked(k) ? 0.25 : 0) + (k == 0 ? 0.5 : 0)) :
-    is_num(o) ? ol_code(o, k) : v == "one layer" ? ol_code(ol_kind_of(k), k) : u < 4 ? floor(u) + (k == num_drawers - 1 || th_locked(k) ? 0.25 : 0) + (k == 0 ? 0.5 : 0) : u;
-// (drawer lock: a 24.2 mm drawer right under an ordinary one, or under a one-layer drawer without sliders, gets the highest one's front, 3 mm taller: its finger needs solid leg where the other one has its window)
-function th_locked(k) = lk_on() && k < num_drawers - 1 && (!du_ol(k + 1) && !du_th(k + 1) || du_ols(k + 1));
+    is_num(w) ? (slides_of(k) == "simple" ? ol_code(4 + w, k) : 1.1 + w / 10 + (k == num_drawers - 1 ? 0.25 : 0) + (k == 0 ? 0.5 : 0)) :
+    is_num(o) ? ol_code(o, k) : v == "one layer" ? ol_code(ol_kind_of(k), k) : u < 4 ? floor(u) + (k == num_drawers - 1 ? 0.25 : 0) + (k == 0 ? 0.5 : 0) : u;
 // the different heights among the drawers, and which of them each drawer has: what depends on the height is worked out once for each
 du_all = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k)) if (len([for (i = [0 : 1 : k - 1]) if (drawer_units(i) == u) 1]) == 0) u];
 du_of = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k)) [for (i = [0 : len(du_all) - 1]) if (du_all[i] == u) i][0]];
@@ -298,7 +296,11 @@ function side_z1_open(u) = bin_bottom_z + bin_h_of(u) + bin_headroom + drawer_fa
 function side_z1_sl(u) = sk ? min(side_z1_of(u), side_z1_open(u)) : side_z1_of(u);
 function groove_w0_of(u) = th(u) || ol(u) ? th_w0() : let (w = side_z1_sl(sk ? min(u, 5) : u) - 4 - groove_z0) slide_max_width > 0 ? min(w, slide_max_width) : w;      // (slider keys: one slider for all drawers of 5 units and more)
 function groove_width_of(u) = groove_w0_of(u) + sk_x_of(u);      // slider keys: a little more height at the top
-function slide_z_of(u) = (th(u) || ol(u) ? th_gz0 : groove_z0) + groove_width_of(u) / 2;
+function slide_lo_of(u) = (th(u) || ol(u) ? th_gz0 : groove_z0) + groove_width_of(u) / 2;      // as low as it goes
+// From 8 units on it sits at the middle of the front, where the handle is: a pull does not tip the drawer. Reckoned with an open drawer's front, so covered ones have the same height.
+// (Same slider. Lower drawers have no room for that: they keep it over the floor)
+slide_mid = 8;
+function slide_z_of(u) = u < slide_mid || th(u) || ol(u) ? slide_lo_of(u) : max(slide_lo_of(u), face_z0 + (bin_bottom_z + bin_h_of(u) + bin_headroom + face_drop - drawer_face_clearance / 2) / 2);
 // bottom of drawer k's floor, above the bottom drawer's
 function drawer_z(k) = k <= 0 ? 0 : drawer_z(k - 1) + pitch_of(drawer_units(k - 1));
 module in_drawer(k) { $u = drawer_units(k); $drawer_index = k; $ts = ts_T[k]; $fz = xd_fz[k]; children(); }
@@ -310,6 +312,7 @@ function side_z1() = side_z1_of(cur_u());
 function groove_width() = groove_width_of(cur_u());
 function groove_h() = groove_width();
 function slide_z() = slide_z_of(cur_u());
+function slide_lo() = slide_lo_of(cur_u());
 function slide_scale() = groove_width() / 31.35;
 function groove_mouth() = groove_width() - 2 * groove_undercut;
 function slider_height() = groove_width() - 2 * fit;
@@ -327,8 +330,15 @@ groove_mouth = groove_mouth();
 slider_height = slider_height();
 slider_floor_clear = groove_depth - (slider_thickness - slide_gap) / 2;   // gap at the bottom of each groove
 drawer_len = gd + bt;                   // drawer sides run from the face to behind the back plate
-// slide kinematics: two stages, each travelling half the drawer length, so the whole drawer clears the cabinet
-stage = drawer_len / 2;
+// How far drawers with sliders open: until the inner face of their back wall stands in front of everything over it, so that one sees into every corner from straight above.
+// Furthest out stand the pulls of thin drawers: 22 (the original pull: 20). The same for all drawers of a kind, whatever is over them, so that they can change places.
+// Two stages, slider in the wall and drawer on the slider, each half the way. The rails that end at the stops keep open_rail of their length: that limits short drawers
+// (2 deep: clear of fronts and fold-out pulls, not of the original one).
+open_clear = face_t + 22 + 1.5;         // 1.5: play and printer error
+open_rail = 6.5;
+function open_back() = th_() ? drawer_len - th_bw : gd;      // the back wall's inner face
+function stage() = min((open_back() + open_clear) / 2, sk_step() - open_rail - ts_ftip(), ts_btip() - sk_shelf - open_rail) - ts_free;      // to where the stops are about to touch
+function open_far() = ol_() ? oz_T : 2 * (stage() + ts_free);
 assert(grid_depth >= 2, "slides: the sliders' levers need a drawer at least 2 units deep");
 assert(slider_floor_clear >= 0.2, "slides: slider too thick for the grooves");
 

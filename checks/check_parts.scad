@@ -37,4 +37,4 @@ in_drawer(export_drawer) {
 }
 if (ck == "numbers") echo(NUM = [["cab", cab_x0, cab_x1, panel_y0, panel_y1, cab_z0 - panel_t, cab_z1 + panel_t], ["in", cab_x0 + wt, cab_x1 - wt, back_y0, cab_z0, cab_z1], ["t", wt, dt, bt, face_t, panel_t, fl_t],
     ["n", grid_width, grid_depth, num_drawers], ["z", for (k = [0 : num_drawers - 1]) drawer_z(k)], ["u", for (k = [0 : num_drawers - 1]) drawer_units(k)], ["pin", xf_go / xf_pin], ["pinc", xa_go / xa_pin], ["float", 0],
-    ["bar", lk_on() ? lb_S : 0], ["open", drawer_len], ["key", xf_x, xf_st]]);
+    ["bar", lk_on() ? lb_S : 0], ["open", each [for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k), $drawer_index = k, $ts = ts_T[k]) open_far()]], ["key", xf_x, xf_st]]);

@@ -66,9 +66,9 @@ def one(s):
     if 'carry_handle=true' in d or 'blade' in d:
         for lk in ((3.,6.,9.,12.) if 'blade' in d else (0,)):
             r=fine(pairs(scene(s,0,lk,True),known),lk); say(not r,f'{s}: handle raised'+(f', lock bar {lk:g} of 12 mm' if 'blade' in d else '')+f': overlaps {len(r)}',*r)
-    full=n['open'][0]
-    for op in (12.,full/4,full/2,full*.75,full-2):
-        r=fine(pairs(scene(s,op,12. if 'blade' in d else 0),known),12.); say(not r,f'{s}: all drawers {op:.0f} mm open: overlaps {len(r)}',*r)
+    full=np.array(n['open'],float)          # (each drawer as far as it goes)
+    for op in (np.minimum(12.,full),full/4,full/2,full*.75,full-2):
+        r=fine(pairs(scene(s,op,12. if 'blade' in d else 0),known),12.); say(not r,f'{s}: all drawers {op.max():.0f} mm open: overlaps {len(r)}',*r)
     return s,o
 if __name__=='__main__':
     O=Out('check_bodies' if not PLANT else 'check_bodies_planted')

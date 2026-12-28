@@ -89,7 +89,7 @@ function shape(get) {
     fronts: L.map((_, k) => [m.z[k] - 2.5, m.z[k + 1] - 5]), ends: [m.x0 + g('front_side_gap'), m.x1 - g('front_side_gap')],        // (the drawers' fronts: heights, and from where to where)
     room: room + (L[0].type === 'bins' && L[0].slides === 'simple' ? 3.5 : 0),        // over a folded handle below: up to the lowest drawer. Without sliders its floor and back stand higher (measured: 4)
     base: Drawers.BASES[g('floor_base')] ? g('floor_base') : '', stand: y0 + Math.max(1, safe ? round : g('panel_edge_round')) + 2.6,        // (stand: the front end of the base's feet)
-    top: has && g('sbs_top_keys') ? keyY : [], bottom: has && g('sbs_bottom_keys') ? keyY : [], keyY, lines, key: [g('sbs_key_len'), g('sbs_key_neck'), g('sbs_key_end'), g('sbs_fit')], keyT, keyDepth: keyT + g('sbs_recess'), travel: m.gd };
+    top: has && g('sbs_top_keys') ? keyY : [], bottom: has && g('sbs_bottom_keys') ? keyY : [], keyY, lines, key: [g('sbs_key_len'), g('sbs_key_neck'), g('sbs_key_end'), g('sbs_fit')], keyT, keyDepth: keyT + g('sbs_recess'), travel: Math.max(...L.map(d => model.opens(s, d))) };
 }
 // how deep a point lies inside a rounded box (below 0: outside)
 function inside([x, y], [x0, x1, y0, y1, c], dx = 0, dy = 0) {
