@@ -6,7 +6,7 @@ body.roomon.roomy aside{display:none!important}body.roomon.roomy #room{grid-area
 body.roomon.roomy.wstall main{grid-template:minmax(0,1fr)/200px minmax(0,1fr)!important}body.roomon.roomy.wstall #side{grid-area:1/1;border-top:0}body.roomon.roomy.wstall #room{grid-area:1/2}body.roomon.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)!important}body.roomon.roomy.wstall.foldleft #room{grid-area:1/1}
 body.roomon #xall{display:none}
 body.roomon:not(.roomy) #pane-Print>:not(#room){display:none!important}
-#rm-back{position:fixed;right:18px;bottom:18px;z-index:40;background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#rm-back{position:fixed;right:18px;bottom:18px;z-index:40;background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.25)}body:not(.roomy) #rm-back{bottom:calc(68px + max(0px,env(safe-area-inset-bottom) - 8px))}
 #room{--card:300px;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);overflow:hidden}
 #room h2,#room h3,#room h4,#room p{margin:0}
 #room .rm-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 16px;padding:14px 18px 8px;background:none;border:0;height:auto}
@@ -24,7 +24,7 @@ body.roomon:not(.roomy) #pane-Print>:not(#room){display:none!important}
 #rm-list .rl-fil li{display:flex;align-items:center;gap:10px}#rm-list .rl-fil li>div:not(.stepper){flex:1;min-width:0}#rm-list .stepper{flex:none;width:150px}.rl-side>button{margin-top:22px;width:100%}
 .rm-mine{display:grid;gap:8px;margin-bottom:16px}.rm-mine button{text-align:left;display:block}.rm-mine small{display:block;color:var(--mute);font-weight:450}.rm-places{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:6px}.rm-sum{color:var(--accent-ink)!important;font-weight:600}
 @media(max-width:1000px){#rm-list{grid-template-columns:minmax(0,1fr)}}#room.tall #rm-list{display:block;padding:4px 0 28px;overflow:visible}#room.tall #rm-list[hidden]{display:none}#room.tall #rm-list .rl-do button,#room.tall #rm-list .rl-on button,#room.tall #rm-list .seg button{min-height:44px}#room.tall .rl-plate{flex-wrap:wrap}
-#room .rm-tools .primary{background:var(--accent);color:#fff;font-weight:650}.rm-row2{display:flex;gap:10px}
+#room .rm-tools .primary{background:var(--accent);color:#fff;font-weight:650}.rm-row2{display:flex;gap:10px}.rm-row2 .linkish{flex:none}.rm-row2 .linkish:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rm-files{list-style:none;margin:12px 0 0;padding:0}.rm-files li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--rule);padding:10px 0}.rm-files li>div{flex:1;min-width:0}.rm-files small{display:block;color:var(--mute);font-size:13px}.rm-files small.rm-new{color:var(--accent-ink);font-weight:600}.rm-files small.rm-has{color:var(--good)}.rm-files button{flex:none;min-width:104px}
 /* single parts: the page from before without its plans */
 body.rmsingle :is(#several,#bitbybit){display:none!important}

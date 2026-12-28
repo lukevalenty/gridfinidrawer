@@ -54,7 +54,8 @@ function leave() { Workspace.select(Workspace.sel, { force: true }); }
 { const t = G.on.tab; G.on.tab = n => { if (n !== 'Print') { listed = false; if (body.classList.contains('rmsingle')) { body.classList.remove('rmsingle'); PrintPlan.turn(true); } } else if (can() && !listed) K.room = true; t(n); check(); }; }
 { const c = G.on.changed; G.on.changed = () => { c(); check(); if (on) { where = null; refresh(); } }; }
 { const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); pick(x); }; Tree.on.act = (what, x, el) => { if (x && x.type === 'base') { if (what === 'settings') { leave(); s({ type: 'cab', id: x.id }, { force: true, open: 'cab-stand' }); } return; } if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }
-addEventListener('resize', () => { if (on) { form(); lanes(); } }); setInterval(() => { if (on && document.visibilityState === 'visible') refresh(true); }, 60000);
+const fit = () => { if (on) { form(); lanes(); } }; addEventListener('resize', fit);      // (also from workspace.js, when a phone's page becomes a wide one or back: that is known only after the resize)
+setInterval(() => { if (on && document.visibilityState === 'visible') refresh(true); }, 60000);
 PrintDay.heard = () => { if (on) refresh(); }; StepPlan.kit.heard = small => { if (on) small ? wait() : refresh(); }; Printed.on(() => { if (on) refresh(); });
 
 // ---------------------------------------------------------------- the plan, brought up to date
@@ -384,5 +385,5 @@ function askPrinter(id) { const u0 = K.unitOf(id), Q = () => K.printers().find(p
     }
     c.replaceChildren(...kids); const e = [...c.querySelectorAll('input,select')][had]; if (e) e.focus({ preventScroll: true });
   }; draw(); }); }
-window.PrintRoom = { get on() { return on; }, get day() { return day; }, get at() { return at; }, get spots() { return spots; }, get me() { return me; }, go, refresh, check, list: old, words, ask: { when: askWhen, printers: askPrinters }, titleOf, nameOfStep, stepOf, printerOf, stepsOf, begin, fail, hold, sumOf, takeOver, takeBack, sheet, askFiles, colorsOf, unfile, files, deliver, changedFiles, words1: { exact, roughly, clock, dayName, tripName, upper, many, list, span, dated, now, dot, fil, slicer, make, button }, askFiles, fetched, getFiles, toPrint, refresh1: () => { if (day) asked = { text: '', end: day.end }; refresh(); }, say, sums, done, get busy() { return busy || K.writing; }, file: () => file(nowPlate()), studioLink, safe };
+window.PrintRoom = { get on() { return on; }, get day() { return day; }, get at() { return at; }, get spots() { return spots; }, get me() { return me; }, go, refresh, fit, check, list: old, words, ask: { when: askWhen, printers: askPrinters }, titleOf, nameOfStep, stepOf, printerOf, stepsOf, begin, fail, hold, sumOf, takeOver, takeBack, sheet, askFiles, colorsOf, unfile, files, deliver, changedFiles, words1: { exact, roughly, clock, dayName, tripName, upper, many, list, span, dated, now, dot, fil, slicer, make, button }, askFiles, fetched, getFiles, toPrint, refresh1: () => { if (day) asked = { text: '', end: day.end }; refresh(); }, say, sums, done, get busy() { return busy || K.writing; }, file: () => file(nowPlate()), studioLink, safe };
 }
