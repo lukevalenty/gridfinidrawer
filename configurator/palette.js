@@ -133,7 +133,7 @@ function giveKind(K, c, id = active(), more = []) { const pick = I => atomsOf(I,
 let on = false, brush = '', extra = [], asked = null, trying = null, only = false, seq = [], mine = false, quiet = false;
 function tap(e) { const y = tap1(e); if (y) { if (e.pointerType === 'mouse' && brush && !trying) { bare(true); wear(Stage.hit(e.clientX, e.clientY), e.clientX, e.clientY); } else bare(); } return y; }
 function tap1(e) {
-  if (!on) return false; bare(); if (trying) return true; const h = Stage.hit(e.clientX, e.clientY), o = h && h.tag && Paint.ofHex(h.tag); if (!brush) { look(h, o); return true; } if (!o) return true;
+  if (!on) return false; bare(); if (trying) return true; const h = Stage.hit(e.clientX, e.clientY), o = h && h.tag && Paint.ofHex(h.tag); if (h && h.g) return false; if (!brush) { look(h, o); return true; } if (!o) return true;
   const finger = e.pointerType !== 'mouse', I = info(h.id), g = Paint.piece(o.k).g, c = brush;
   if (soft(c) !== (g === 'feet')) { if (g === 'feet') UI.tell('The feet are soft. They need a soft color.', false, ['Choose one', () => recolor(has(I.paint, { k: 'feet', what: 'body' }, I.bed))]); else UI.tell(`${called(c)}, is only for the feet.`); return true; }
   const w = meant(h, finger); if (w) put1(w, c); return true;

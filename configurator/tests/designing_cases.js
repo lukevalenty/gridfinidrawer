@@ -43,10 +43,16 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   }
 
   // ---- a drawer one has: a free height that cannot be is not kept in its field
-  await fresh('?w=6'); await run("Workspace.select({ type: 'cab', id: Project.add({ name: '', state: Project.ownDrawer() }, null) }, { force: true })"); await wait(400); await run("(i => { i.value = '-5'; i.dispatchEvent(new Event('change')); })(document.getElementById('ownh'))"); await wait(250);
+  await fresh('?w=6'); await run("Workspace.select({ type: 'cab', id: Project.add({ name: '', state: Project.ownDrawer() }, null) }, { force: true })"); await wait(400); await run("(i => { i.focus(); i.value = '-5'; i.dispatchEvent(new Event('change')); })(document.getElementById('ownh'))"); await wait(250);
   ok('-5 as the free height: the field is empty, as the setting is', await run("gfd.value('own_drawer_inside_height') === 0 && document.getElementById('ownh').value === ''"), await run("document.getElementById('ownh').value"));
 
   ok('the words over the empty drawer have a ground of their own: the drawer is light, and so are they in the dark', await run("(e => !e.hidden && !/, 0\\)$|transparent/.test(getComputedStyle(e).backgroundColor))(document.getElementById('bins-empty'))"), await run("getComputedStyle(document.getElementById('bins-empty')).backgroundColor"));
+
+  // ---- a green box is for the cabinet that gets its place, also while the colors are open
+  await fresh('?w=7'); await select("{ type: 'cab', id: Project.now.active }"); await run("Workspace.act('copy', { type: 'cab', id: Project.now.active })"); await wait(500); await run('Palette.open()'); await wait(900);
+  // (well inside it: a finger beside a button is taken for one on the button)
+  const spot = await run("(r => { for (let y = r.top + 20; y < r.bottom - 20; y += 12) for (let x = r.left + 20; x < r.right - 20; x += 12) { if ([[0, 0], [-26, 0], [26, 0], [0, -26], [0, 26]].every(([a, b]) => document.elementFromPoint(x + a, y + b)?.tagName === 'CANVAS') && Stage.hit(x, y)?.g) return [x, y]; } return null; })(document.querySelector('#stage canvas').getBoundingClientRect())");
+  ok('there is a green box to tap', !!spot); if (spot) { if (phone) await Promise.all([touch('touchStart', spot), touch('touchEnd')]); else for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: spot[0], y: spot[1], button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 }); await wait(600); ok('a tap on it with the colors open puts the cabinet there', await run('Project.now.cols.flat().length') === 2, await run(`JSON.stringify([${spot}, Stage.hit(${spot}), document.elementFromPoint(${spot}).id, Palette.on, document.getElementById('it-place')?.hidden, UI.tab])`)); }
 
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };
