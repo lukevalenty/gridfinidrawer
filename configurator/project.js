@@ -217,7 +217,7 @@ function moveDrawers(a, ks, b, at, leave) {
   const pa = item(a).state.paint || {}, colors = ks.map(k => Paint.ofDrawer(pa, k));
   let sb = withL(item(b), L, from, n => { const q = { ...(n.state.paint.piece || {}) }; mark.forEach((m, k) => { if (m >= 0) for (const [p, v] of Object.entries(colors[m])) q[Paint.each(p, k)] = v; }); n.state = { ...n.state, paint: { ...n.state.paint, piece: q } }; if (thin) n.state = S.withParams(n, { covered_drawers: true }).state; });
   const f = S.facts({ state: sb }); if (!f || !Rules.prints(f.get, f.st.bed)) return no(`${call(b)} would be too tall for your printer with it.`);
-  const rest = LA.filter((_, k) => !ks.includes(k)), to = mark.indexOf(0), name = D[0].text || (ks.length > 1 ? `${ks.length} drawers` : 'The drawer');
+  const rest = LA.filter((_, k) => !ks.includes(k)), to = mark.indexOf(0), name = ks.length > 1 ? `${ks.length} drawers` : D[0].text || 'The drawer';
   // (what stays there has to be a cabinet that can be built, also while nobody looks at it: only thin or low drawers can be too low for its joints)
   let sa = leave ? null : withL(item(a), rest, LA.map((_, k) => k).filter(k => !ks.includes(k))), left = []; if (sa) { const [now, n] = brought(sa); if (n.length) { sa = now; left = n; } }
   change(q => { if (sa) item(a, q).state = sa; item(b, q).state = sb; q.active = b; }, `${name} ${ks.length > 1 ? 'are' : 'is'} in ${call(b)} now.${left.length ? ` ${call(a)} was changed so that it can be built: ${left.join(', ')}.` : ''}`); return to;

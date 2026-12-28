@@ -15,6 +15,8 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   ok('what stays behind can be built', await run("(id => !Rules.tooLow(Project.facts(id).get) && Drawers.list(Project.facts(id).get).length === 1)(Project.now.cols[0][0])")); ok('and it says that it was changed', /was changed so that it can be built: an ordinary drawer at the bottom/.test(await said()), await said());
   await undo(); ok('one Undo brings both back', await run("Drawers.list(Project.facts(Project.now.cols[0][0]).get).map(d => d.v).join()") === '6,low 3');
 
+  await run("gfd.setMany({ num_drawers: 3, drawer_bin_units: [], drawer_slides: 'sliders', label_texts: ['A', 'B', 'C'] })"); await wait(250); await run('Project.moveDrawers(Project.now.cols[0][0], [0, 1], Project.now.cols[0][0], 0, true)'); await wait(350); ok('several drawers are not called by the name of the first', /^2 drawers are in /.test(await said()), await said());
+
   // ---- where one of several cabinets stands: the same choice as for the project, and the sizes are those of the picture
   await fresh('?w=2'); await add('Up', '{ col: 0, row: 1 }'); await add('Right', '{ col: 1, row: 0, fresh: true }'); const id = n => `Project.now.items[${n}].id`, cab = async n => { await select(`{ type: 'cab', id: ${id(n)} }`); return run("[Math.round(gfd.closedSize()[2]), document.querySelector('#standseg [aria-pressed=true]').textContent, parseInt(document.getElementById('dims').textContent.split(' × ')[2])].join()"); };
   const h = +(await cab(0)).split(',')[0]; await cab(1); await press(button('Floor'), 'Floor'); ok('Floor at an upper cabinet puts all of it on the floor', await run('Project.board().base') === 'low');
