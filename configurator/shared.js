@@ -1,6 +1,6 @@
 // What the drawers of one cabinet have in common, and which of them differ: the orange dot in the list (tree.js) and beside a setting (ui.js). The same for the bins of one drawer.
 //   Shared.drawers(L, paint, bed)  -> { slides, pull, color, label }, each { ks: the drawers that have a choice, value: what they share ('' : nothing), odd: the drawers that differ }
-//   Shared.bins(list, style)       -> { ink, light }, the same with the numbers of the bins
+//   Shared.bins(list, style)       -> { color, ink, light }, the same with the numbers of the bins
 //   Shared.only(S, k)              -> in what drawer or bin k differs: [name of the setting]
 // Nothing about this is saved: it is worked out from the drawers, so an old link shows it too.
 'use strict';
@@ -19,7 +19,7 @@ function drawers(L, paint, bed, usual = {}) {
 }
 function bins(list, style) {
   const all = list.map((_, i) => i), get = (i, key) => Things.find(list[i][6], key) || 0;
-  return { ink: share(style === 'color' ? all : [], i => get(i, 'ink') || '', ''), light: share(all.filter(i => BinsLayout.can_light.includes(list[i][0])), i => get(i, 'light') ? 1 : 0, 0) };
+  return { color: share(all, i => get(i, 'color') || '', ''), ink: share(style === 'color' ? all : [], i => get(i, 'ink') || '', ''), light: share(all.filter(i => BinsLayout.can_light.includes(list[i][0])), i => get(i, 'light') ? 1 : 0, 0) };
 }
 const only = (S, k) => Object.keys(S).filter(n => S[n].odd.includes(k));
 const PULL = { original: 'Standard', flip_pull: 'Folds out', none: 'None' }, SLIDES = { sliders: 'With sliders', simple: 'Simple' };

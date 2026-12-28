@@ -28,7 +28,7 @@ function cabinet(p, opts) {
   for (let k = L.length - 1; k >= 0; k--) {
     const own = plan.filter(e => (e.ks || []).includes(k)).map(e => ({ ...e, qty: e.per ? e.per[k] : 1 }));
     // the labels and the fold-out handles are one print for all drawers: here the one for this drawer alone (as "One drawer" in the Print tab)
-    const one = Plater.partsPlan({ ...p, label_texts: Array.from({ length: k + 1 }, (_, i) => i === k ? L[k].text : '') }, opts).filter(e => /^labels/.test(e.part) && (e.label ?? k) === k || (e.part === 'handles' && L[k].type === 'bins' && L[k].pull === 'flip_pull'));
+    const one = Plater.partsPlan({ ...p, label_texts: Array.from({ length: k + 1 }, (_, i) => i === k ? L[k].text : '') }, opts).filter(e => /^labels/.test(e.part) && (e.label ?? k) === k || (e.part === 'handles' && Drawers.grip(L[k]) === 'apart' && (e.one ?? k) === k));
     const bins = binSteps(own.filter(e => BIN.test(e.part)), L, most).map((parts, i, a) => ({ key: 'b' + k + (i ? '.' + (i + 1) : ''), kind: 'bins', k, no: i + 1, lots: a.length, parts }));
     by.push({ bins, drawer: { key: 'd' + k, kind: 'drawer', k, slide: own.filter(e => SLIDE.test(e.part)), parts: [...own.filter(e => !BIN.test(e.part) && !SLIDE.test(e.part)), ...one.map(e => ({ ...e, name: e.name.replace(/ \((one per drawer|drawer \d+)\)$/, '').replace(/, drawer \d+\)$/, ')'), over: { ...e.over, only_drawer: k } }))] } });
   }

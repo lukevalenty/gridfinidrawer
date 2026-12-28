@@ -52,18 +52,19 @@ function whole(c, v) {
   const [scope, k, what] = slotOf(c), P = G.state.paint; let n = 0;
   for (const p of Paint.PIECES.filter(under(scope, k, what))) if (had(p, what)) { if (had(p, what) !== v) n++; G.slot('piece', p.k, what, null); }
   if (k === 'all') for (const g of Paint.GROUPS) if ((what === 'use' || !APART.includes(g.k)) && (P[what] || {})[g.k]) { if (P[what][g.k] !== v) n++; G.slot('group', g.k, what, null); }
-  put(scope, k, what, v); if (k === 'bins' && what === 'text' && BinsUI.sameInk()) n++;
+  put(scope, k, what, v); if (k === 'bins' && BinsUI.same(what === 'text' ? 'ink' : 'color')) n++;
   return n;
 }
 // the pieces in the picture that a choice is for
 function covers(c) {
-  if (c.each) return c.each.map(x => x.k); if (c.get) return []; const seen = G.shownPieces(), [scope, k, what] = slotOf(c), kids = p => seen.has(p.k + '_0');
+  if (c.each) return c.each.map(x => x.k); if (c.get) return []; const seen = G.shownPieces(), [scope, k, what] = slotOf(c), kids = p => [...seen.keys()].some(k => Paint.piece(k).of === p.k);
   const l = Paint.PIECES.filter(p => seen.has(p.k) && seen.get(p.k)[what] && !kids(p) && under(scope, k, what)(p)).map(p => p.k); return l.length || scope !== 'piece' ? l : [k];
 }
 // more than one filament where one choice is for all: [codes], else null. (Text that is black here and white there because of what it is on counts as one)
 function mixed(c) {
   if (c.k === 'bins' && c.what === 'text' && !c.get) { const s = [...new Set(BinsUI.ownInks().map(x => x || now(c)))]; return s.length > 1 || s.length && s[0] !== now(c) ? s : null; }
-  const l = covers(c); if (l.length < 2) return null; const [, k, what] = slotOf(c); if (!l.some(x => had(Paint.piece(x), what) || k === 'all' && ((G.state.paint[what] || {})[Paint.piece(x).g]))) return null;
+  if (c.k === 'bins' && c.what === 'body' && !c.get) { const s = [...new Set(BinsUI.ownColors().map(x => Paint.filament(G.state.paint, 'bins', x ? 'body<' + x : 'body', bed())))]; return s.length > 1 || s.length && s[0] !== now(c) ? s : null; }
+  const l = covers(c); if (l.length < 2) return null; const [, k, what] = slotOf(c); if (!l.some(x => had(Paint.piece(x), what) || Paint.piece(x).of && had({ k: Paint.piece(x).of }, what) || k === 'all' && ((G.state.paint[what] || {})[Paint.piece(x).g]))) return null;
   const s = [...new Set(l.map(x => Paint.filament(G.state.paint, x, what, bed())))]; return s.length > 1 ? s : null;
 }
 // what a choice is for, at the beginning of a sentence. n: how many had another color
@@ -104,7 +105,7 @@ function build() {
   const texts = groups.flatMap(has).filter(p => (seen.get(p.k) || {}).text), names = texts.some(p => p.k !== 'labels'), words = texts.some(p => p.k === 'labels');
   if (names) $('swatches').append(lead('text', 'Part names', words ? 'For the drawer labels too, unless you pick another below.' : 'Unless you pick another below.'));
   const table = make('div'); table.setAttribute('role', 'table'); table.setAttribute('aria-label', 'Colors of the parts');
-  table.append(head(), ...groups.map(g => row('group', g.k, g.name, text(has(g)), has(g).some(p => (seen.get(p.k) || {}).body)))); $('swatches').append(table);
+  table.append(head(), ...groups.map(g => row('group', g.k, g.k === 'pull' && !groups.some(x => x.k === 'handles') ? 'Drawer handles' : g.name, text(has(g)), has(g).some(p => (seen.get(p.k) || {}).body)))); $('swatches').append(table);
   const marked = [['slider', 'Slider levers'], ['drawer', 'Drawer levers'], ['cabinet', 'Lock symbols'], ['lock_bar', 'Lock symbols']].filter(([g]) => Paint.PIECES.some(p => p.g === g && (seen.get(p.k) || {}).use));
   if (marked.length) $('swatches').append(lead('use', $('h-useink').textContent, names ? 'For everyday use. Same as the part names until you pick a color.' : 'Unless you pick another below.'), ...(marked.length > 1 ? marked.map(([g, n]) => useRow('group', g, n)) : []));
   const fronts = n > 1 ? Paint.PIECES.filter(p => p.of === 'drawer_face' && p.n < n && seen.has(p.k)).reverse() : [];      // the top drawer first, as in the cabinet
@@ -126,7 +127,7 @@ function sync() {
   // a text color that was picked but cannot be used somewhere
   const seen = G.shownPieces(), P = G.state.paint, off = new Set();
   for (const [k, q] of seen) for (const w of ['text', 'use']) {
-    if (!q[w] || ['drawer_face', 'labels'].includes(k) && seen.has(k + '_0')) continue;
+    if (!q[w] || Paint.EACH.includes(k) && [...seen.keys()].some(x => Paint.piece(x).of === k)) continue;
     const p = Paint.piece(k), of = x => (P.piece[k] || {})[x] || (p.of && (P.piece[p.of] || {})[x]), U = P.use || {}, want = (w === 'use' && (of(w) || U[p.g] || U.all)) || of('text') || P.text[p.g] || P.text.all;
     if (want && want !== Paint.filament(P, k, w, bed()) && Filaments.has(bed(), Filaments.get(want).type)) off.add(Paint.group(p.g).name);
   }

@@ -154,7 +154,7 @@ module th_face() {
         face_frame() label_slot_cut();
         words("drawer_face");
     }
-    face_frame() { th_pull(); label_slot_add(); }
+    face_frame() { if (!pull_off()) th_pull(); label_slot_add(); }
 }
 
 // The front and the bottom know each other: blocks on the front's ledge stand in slots of the floor's tongue, level with the floor. In the middle: two beside the

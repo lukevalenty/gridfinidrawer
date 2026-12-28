@@ -181,9 +181,11 @@ function inks(id, fixed, one) {
 }
 // the colors that single bins have for their words ('': like the others), of all bins with words
 const ownInks = () => (only() ? [V('own_drawer_things')] : G.drawers().map(d => d.things)).flatMap((l, k) => (l || []).filter(q => T.find(q[6], 'text') || T.find(q[6], 'ink')).map(q => T.find(q[6], 'ink') || '')).concat(E && E.P.ink ? [E.P.ink] : []);
-// the words on all bins get one color: also those of the bins that had their own
-function sameInk() {
-  if (E) delete E.P.ink; const has = l => l.some(q => T.find(q[6], 'ink')), off = l => has(l) ? l.map(q => { const o = q.slice(); o[6] = q[6].filter(x => x[0] !== 'ink'); return T.bin(o); }) : l;
+// the colors that single bins have ('': like the others)
+const ownColors = () => (only() ? [V('own_drawer_things')] : G.drawers().map(d => d.things)).flatMap(l => (l || []).map(q => T.find(q[6], 'color') || ''));
+// all bins, or the words on them (key: 'color' or 'ink'), get one color: also the bins that had their own
+function same1(key) {
+  if (E) delete E.P[key]; const has = l => l.some(q => T.find(q[6], key)), off = l => has(l) ? l.map(q => { const o = q.slice(); o[6] = q[6].filter(x => x[0] !== key); return T.bin(o); }) : l;
   if (only()) { const l = V('own_drawer_things'); if (has(l)) G.setMany({ own_drawer_things: off(l) }); return has(l); }
   const L = G.drawers(), any = L.some(d => has(d.things)); if (any) G.setMany(G.settingsFor(L.map(d => ({ ...d, things: off(d.things) })))); return any;
 }
@@ -239,12 +241,12 @@ function heightRow(el) {
 }
 // what this bin has and the others in the drawer do not (shared.js): the orange dot, with the way back and the same for all
 function oddBin(k, list) {
-  const el = $('binodd'), S = Shared.bins(list, style()), l = sel < 0 || some().length ? [] : Shared.only(S, sel), key = JSON.stringify([k, sel, l, list.map(q => [T.find(q[6], 'ink'), T.find(q[6], 'light')])]); el.hidden = !l.length; if (el.dataset.key === key) return; el.dataset.key = key;
+  const el = $('binodd'), S = Shared.bins(list, style()), l = sel < 0 || some().length ? [] : Shared.only(S, sel), key = JSON.stringify([k, sel, l, list.map(q => [T.find(q[6], 'ink'), T.find(q[6], 'color'), T.find(q[6], 'light')])]); el.hidden = !l.length; if (el.dataset.key === key) return; el.dataset.key = key;
   el.replaceChildren(...l.map(n => {
-    const get = i => n === 'ink' ? T.find(list[i][6], 'ink') || '' : T.find(list[i][6], 'light') ? 1 : 0, v = get(sel), say = v => n === 'ink' ? v ? Filaments.get(v).name : 'The color of all bins' : Shared.word(n, v), b = button('only');
+    const inked = n === 'ink' || n === 'color', get = i => inked ? T.find(list[i][6], n) || '' : T.find(list[i][6], 'light') ? 1 : 0, v = get(sel), say = v => inked ? v ? Filaments.get(v).name : 'The color of all bins' : Shared.word(n, v), b = button('only');
     const put = (v, is, text) => { keep(k, listOf(k).map((q, i) => { if (!is.includes(i)) return q; const o = q.slice(); o[6] = [...q[6].filter(x => x[0] !== n), ...(v ? [[n, v]] : [])]; return T.bin(o); })); UI.tell(text, true); };
-    b.append(make('i', 'odd'), make('span', '', `Only this bin: ${n === 'ink' ? `words in ${say(v)}` : say(v).toLowerCase()}`)); b.setAttribute('aria-haspopup', 'menu');
-    b.addEventListener('click', () => Workspace.menu([{ t: 'Same as the others', sub: say(S[n].value), icon: '<path d="M9 7H4V2M4.500 7a8.500 8.500 0 1 1-1 7"/>', f: () => put(S[n].value, [sel], `${the(list[sel])} is like the others again.`) }, { t: 'Give it to all bins here', sub: say(v), icon: '<path d="M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z"/>', f: () => put(v, S[n].ks, `All bins in this drawer: ${n === 'ink' ? `words in ${say(v)}` : say(v).toLowerCase()}.`) }], b)); return b;
+    b.append(make('i', 'odd'), make('span', '', `Only this bin: ${n === 'ink' ? `words in ${say(v)}` : inked ? say(v) : say(v).toLowerCase()}`)); b.setAttribute('aria-haspopup', 'menu');
+    b.addEventListener('click', () => Workspace.menu([{ t: 'Same as the others', sub: say(S[n].value), icon: '<path d="M9 7H4V2M4.500 7a8.500 8.500 0 1 1-1 7"/>', f: () => put(S[n].value, [sel], `${the(list[sel])} is like the others again.`) }, { t: 'Give it to all bins here', sub: say(v), icon: '<path d="M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z"/>', f: () => put(v, S[n].ks, `All bins in this drawer: ${n === 'ink' ? `words in ${say(v)}` : inked ? say(v) : say(v).toLowerCase()}.`) }], b)); return b;
   }));
 }
 
@@ -697,5 +699,5 @@ function together(k, is) {
 const far = (k = V('num_drawers') - 1) => { const d = !only() && G.drawers()[k]; return d ? Math.ceil(Render.U.opens(G.paramValues(), d)) : 0; };
 // for a bin that is pulled in the 3D picture (grips.js), as in the plan. plan: the list with bin i (or all of is) at x, y, or null; take: that list for the drawer
 const planned = (k, i, is, x, y) => { const l = listOf(k), dr = room(k); return is && is.length > 1 ? shift(l, is, x - l[i][1], y - l[i][2], dr) : T.put(l, i, x, y, dr.W, dr.D); };
-const api = window.BinsUI = { plan: planned, sameInk, ownInks, add(k, to) { want = Array.isArray(to) ? to : null; open(k, -1); }, take(k, l, i, is) { at = k; was = UI.picked; sel = i; also = is && is.length > 1 ? is.slice() : []; keep(k, l); }, seen: null, ask: ask1, home: atHome, choose(k, i, is) { at = k; was = UI.picked; sel = i; also = is ? is.slice() : []; show(); }, get sel() { return sel; }, get also() { return some().slice(); }, word, heightRow, several(k, i) { at = k; was = UI.picked; sel = i; also = []; several = true; show(); }, tools: TOOLS, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
+const api = window.BinsUI = { plan: planned, same: same1, ownColors, ownInks, add(k, to) { want = Array.isArray(to) ? to : null; open(k, -1); }, take(k, l, i, is) { at = k; was = UI.picked; sel = i; also = is && is.length > 1 ? is.slice() : []; keep(k, l); }, seen: null, ask: ask1, home: atHome, choose(k, i, is) { at = k; was = UI.picked; sel = i; also = is ? is.slice() : []; show(); }, get sel() { return sel; }, get also() { return some().slice(); }, word, heightRow, several(k, i) { at = k; was = UI.picked; sel = i; also = []; several = true; show(); }, tools: TOOLS, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
 }

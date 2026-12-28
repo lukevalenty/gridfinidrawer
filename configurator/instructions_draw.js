@@ -42,7 +42,7 @@ class Pictures {
     this.quad = new T.Scene(); this.quad.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.postMat)); this.flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.maxSize = Math.min(r.capabilities.maxTextureSize, 4096);
   }
-  color(piece, what) { return root.Paint.color(this.d.paint, piece.paint, what, this.d.bed); }
+  color(piece, what) { return root.Filaments.get(root.Instructions.filament(this.d, piece, what)).hex; }
   geometry(id) {
     if (!this.geo.has(id)) {
       const T = root.THREE, m = this.kit.mesh.get(id), g = new T.BufferGeometry();
@@ -65,7 +65,7 @@ class Pictures {
     let id = 0;
     const put = (p, into, fresh) => {
       id = id % 254 + 1;
-      for (const [mesh, what] of [[p.mesh, 'body'], ...p.inks.map(i => [i, /\.use$/.test(i) ? 'use' : 'text'])]) { const m = new T.Mesh(this.geometry(mesh), this.material(this.color(p, what), id, fresh)); m.position.set(...p.at); m.frustumCulled = false; into.add(m); }
+      for (const [mesh, what] of [[p.mesh, 'body'], ...p.inks.map(i => [i, root.Instructions.inkOf(i)])]) { const m = new T.Mesh(this.geometry(mesh), this.material(this.color(p, what), id, fresh)); m.position.set(...p.at); m.frustumCulled = false; into.add(m); }
     };
     for (const p of step.done || []) put(p, this.world, !!step.bright); for (const p of step.still || []) put(p, this.world, true);
     this.movers = (step.move || []).map(m => { const g = new T.Group(); g.matrixAutoUpdate = false; for (const p of m.pieces) put(p, g, !m.old); this.world.add(g); return { m, g }; });
@@ -249,7 +249,7 @@ function card(p, pic, step, x, y, w, h, o) {
   zooms(p, pic, step, L, x, y, o.dpr, o.line, null);
 }
 // small pictures of parts, each made once for a size
-function stamper(pic, dpr, line) { const have = new Map(); return (q, w, h, step) => { const cam = /^(slider|label|handle|lock_bar|pin)/.test(q.show.mesh) ? (/^slider_left/.test(q.show.mesh) ? [64, 24] : /^slider/.test(q.show.mesh) ? [-64, 24] : [22, 30]) : [32, 28], k = [q.show.mesh, q.show.paint, Math.round(w), Math.round(h)].join(); if (!have.has(k)) have.set(k, pic.thumb(q.show, w, h, cam, dpr, line * (q.show.mesh === "lock_portal" ? 0.25 : /^(lock|pin|handle|foot|key|plug|tall)/.test(q.show.mesh) ? 0.55 : 0.75))); return have.get(k); }; }
+function stamper(pic, dpr, line) { const have = new Map(); return (q, w, h, step) => { const cam = /^(slider|label|handle|lock_bar|pin)/.test(q.show.mesh) ? (/^slider_left/.test(q.show.mesh) ? [64, 24] : /^slider/.test(q.show.mesh) ? [-64, 24] : [22, 30]) : [32, 28], k = [q.show.mesh, q.show.paint, JSON.stringify(q.show.own || ''), Math.round(w), Math.round(h)].join(); if (!have.has(k)) have.set(k, pic.thumb(q.show, w, h, cam, dpr, line * (q.show.mesh === "lock_portal" ? 0.25 : /^(lock|pin|handle|foot|key|plug|tall)/.test(q.show.mesh) ? 0.55 : 0.75))); return have.get(k); }; }
 
 // ---------------------------------------------------------------- the painter for a 2D canvas (g is scaled so that a unit is a CSS pixel)
 const FONT = '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif';

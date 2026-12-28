@@ -117,7 +117,7 @@ function binSize() {
 }
 function bin() {
   if (sel.is) { BinsUI.home(); bins(); } else { BinsUI.ask(sel.k, sel.i, ask); binSize(); } if (!mine.bins) { mine.bincolor.append(mine.bins = make('div', 'quicks')); mine.bins.setAttribute('role', 'group'); mine.bins.setAttribute('aria-label', 'Color of all bins'); }
-  UI.dots(mine.bins, UI.handy('bins', [], 12), Paint.groupFilament(G.state.paint, 'bins', 'body', G.state.bed), c => { G.slot('group', 'bins', 'body', c); G.repaint(); G.save(); }, () => Colors.pick({ scope: 'group', k: 'bins', what: 'body', name: 'Bins' }));
+  UI.dots(mine.bins, UI.handy('bins', [], 12), Paint.groupFilament(G.state.paint, 'bins', 'body', G.state.bed), c => Colors.give({ scope: 'group', k: 'bins', what: 'body' }, c), () => Colors.pick({ scope: 'group', k: 'bins', what: 'body', name: 'Bins' }));
 }
 // ---- the project
 function project() {

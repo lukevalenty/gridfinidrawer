@@ -56,8 +56,8 @@ class Pdf {
 Pdf.pen = () => Pdf.g || (Pdf.g = document.createElement('canvas').getContext('2d'));
 
 // the filaments of one kind of part: its body, its letters, and what is printed into it
-function inks(X, q) { const o = [[q.show.paint, 'body']]; for (const i of q.show.inks) o.push([q.show.paint, /\.use$/.test(i) ? 'use' : 'text']); if (q.show.mesh === 'cabinet_bottom' && X.pieces.printed && X.pieces.feet.length) o.push(['feet', 'body']); return o; }
-const codes = (d, X, q) => [...new Set(inks(X, q).map(([p, w]) => root.Paint.filament(d.paint, p, w, d.bed)))];
+function inks(X, q) { const o = [[q.show, 'body']]; for (const i of q.show.inks) o.push([q.show, root.Instructions.inkOf(i)]); if (q.show.mesh === 'cabinet_bottom' && X.pieces.printed && X.pieces.feet.length) o.push([{ paint: 'feet' }, 'body']); return o; }
+const codes = (d, X, q) => [...new Set(inks(X, q).map(([p, w]) => root.Instructions.filament(d, p, w)))];
 
 async function make({ design: d, kit, plan: X, pic, paper = 'a4', link = '', say = () => {} }) {
   const size = PAPERS[paper], [W, H] = size, doc = new Pdf(size), M = 36, dpr = 2.6, stamps = DR.stamper(pic, dpr, 0.9), breath = () => new Promise(r => setTimeout(r)), name = d.name || 'My cabinet', all = X.steps.length + 2;

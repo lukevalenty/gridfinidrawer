@@ -113,7 +113,7 @@ module ls_face() {
         face_frame() label_slot_cut();
         words("drawer_face");
     }
-    face_frame() { th_pull(); label_slot_add(); }
+    face_frame() { if (!pull_off()) th_pull(); label_slot_add(); }
 }
 // ---- names, on the underside
 module ls_words() let (q = 0.4, c = "one", z = th_z0, y = floor(grid_depth / 2) * gu - gu / 2) {

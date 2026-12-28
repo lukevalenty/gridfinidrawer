@@ -93,7 +93,7 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 - **slim**: 24 mm high, with lanes for ${Drawers.SLIMS.map(lane).join(', ')}.
 - The lanes are for pencils unless the label or an option says something else: \`thin:Pens\`, \`slim:Sketching:thin+markers\`. They run from front to back. New pencils are ${Bottoms.LANES.pencils.long} mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
 - **label**: printed on the front, up to 60 letters, best under 15.
-- **options**, in any order: a bottom instead of the Gridfinity one (\`flat\`, ${Object.keys(Bottoms.LANES).map(k => `\`${Plain.BOTTOM_NAMES[k].replace(' ', '+')}\``).join(', ')}, or compartments: \`3x2\` is 3 across and 2 deep), \`no+sliders\`, \`handle=standard\`, \`handle=none\`, \`color=Red\`.
+- **options**, in any order: a bottom instead of the Gridfinity one (\`flat\`, ${Object.keys(Bottoms.LANES).map(k => `\`${Plain.BOTTOM_NAMES[k].replace(' ', '+')}\``).join(', ')}, or compartments: \`3x2\` is 3 across and 2 deep), \`no+sliders\`, \`handle=standard\`, \`handle=none\`, \`color=Red\`, \`handle+color=Yellow\`.
 - \`3*6:Screws\` makes three of them. \`drawers=4\` is four drawers of the usual height without labels.
 
 ## Bins for what lies in the drawers
@@ -171,7 +171,7 @@ const values = p => { const { opts } = Labels.of(p), r = Labels.range(p); return
 const AUTO = require('./sharecode.js').AUTO, skip = p => Design.SKIP_PARAMS.includes(p.name) || Design.SKIP_SECTIONS.includes(p.section) || Labels.of(p).opts.fixed || Labels.of(p).group === 'view';
 const EACH = ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'drawer_bin_units', 'label_texts', 'drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'drawer_slides', 'drawer_slides_each', 'handle_style_each'];
 const groups = Labels.GROUPS.filter(g => g.k !== 'view' && g.k !== 'inside').map(g => { const P = defs.filter(p => !skip(p) && !EACH.includes(p.name) && Labels.of(p).group === g.k); return P.length ? `### ${g.name}\n\n${g.note ? g.note + '\n\n' : ''}${table(['Setting', 'On the page', 'Possible', 'Usual', 'What it does'], P.map(p => { const l = Labels.of(p); return [`\`${p.name}\``, l.label === p.name ? '' : l.label, values(p), AUTO.includes(p.name) ? 'automatic' : say(p, D.rawDefault(p.name)), l.help || '']; }))}` : ''; }).filter(Boolean).join('\n\n');
-const places = [...Paint.GROUPS.map(g => g.name.replace(/ \(.*/, '')), 'fronts', 'text'];
+const places = [...Paint.GROUPS.filter(g => g.k !== 'pull').map(g => g.name.replace(/ \(.*/, '')), 'fronts', 'text'];
 const full = `# GridfiniDrawer: every setting
 
 The guide is ${PAGE}llms.txt. Read that first. This file is for looking things up.
@@ -202,7 +202,7 @@ Leave these alone: parts may not fit together any more. They are ${defs.filter(p
 
 \`colors=cabinet:Blue,drawers:Jade+White,text:Black\`, or \`drawer color=Blue\`. A color is the name of a filament, with its type if it is not PLA Basic (\`PLA Matte Charcoal\`), its product code, or a color like \`#3366cc\` (then the closest filament is used). ${PAGE} shows them all. Filaments of ${Object.keys(Filaments.MAKERS).length} other makers work too, with the maker's name: \`color=Prusament PLA Galaxy Black\`. Without a color, the printer's own brand is used.
 
-Parts: ${places.map(low).join(', ')}. With \`text\` after it, what is written on that part: \`label text:Black\`.
+Parts: ${places.map(low).join(', ')}. With \`text\` after it, what is written on that part: \`label text:Black\`. One part of one drawer: \`Drawer Handle 2:Red\`, \`Left Slider 1:Blue\` (1 is the lowest drawer), or \`handle color=Red\` with the drawer itself.
 
 ${Filaments.TYPES.filter(t => t.tier < 2 || t.family === 'TPU').map(t => { const c = Filaments.colorsOf(t.id); return c.length ? `- **${t.name}**${t.family === 'TPU' ? ' (feet only)' : ''}: ${c.map(f => f.name).join(', ')}` : ''; }).filter(Boolean).join('\n')}
 

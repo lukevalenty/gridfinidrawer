@@ -12,7 +12,7 @@ SETS={'sliders':dict(drawer_bin_units=[6,4,8]),'sliders, covered, thick walls':d
  'low, no sliders':dict(drawer_bin_units=[6,'low 3',6],covered_drawers=True,drawer_slides='simple'),'thin on sliders':dict(drawer_bin_units=['one layer',6],drawer_bottoms=['pens',''],covered_drawers=True,wall_thickness=7.5,one_layer_pull='push_button')}
 PLAN=r"""const { U } = require(%s); const S = JSON.parse(process.argv[1]); console.log(JSON.stringify(S.map(s => { const p = U.plan(s); return { all: U.all(s), units: p.units.map(({ unit, drawer, set, slot, at, turn }) => ({ unit, drawer, set, slot, at, turn })) }; })));"""%json.dumps(HERE+'/designs.js')
 P=json.loads(subprocess.run(['node','-e',PLAN,json.dumps([{**TEN,'num_drawers':len(s['drawer_bin_units']),**s} for s in SETS.values()])],capture_output=True,text=True,check=True).stdout)
-KIND=['drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face','labels','handles','sliders']
+KIND=['drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face','labels','handles','pull','sliders']
 def model(d):      # the parts of all drawers where the model puts them (its modules in_drawer, sliders and drawer_z), each FAR to the right of the one before
     lines=''.join(f'$s_{k}={v};' for k,v in sorted(d['all'].items()) if k!='drawer_open')+'$view_apart=0;$fn=40;$xt=0;$jm_off=false;$ma_part="";$mp_show="";\n'; n=max(u['drawer'] for u in d['units'])+1; want=[]
     for k in range(n):

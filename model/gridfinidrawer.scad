@@ -190,6 +190,8 @@ drawer_lock = "none"; // [none, blade]
 /* [Hidden] */
 // Print the labels and fold-out pulls of this drawer only (0: the lowest). -1: of all
 only_drawer = -1;
+// The standard handle stands on its front and is a body of its own, `drawer_face_pull`, when it has another color. true: the front comes without it. (The view always has it apart: unit `pull`)
+pull_apart = false;
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
 $fn = 40;
@@ -649,8 +651,12 @@ module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         words("drawer_face");
     }
-    face_frame() { handle_add(hs()); label_slot_add(); }
+    face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
 }
+function pull_off() = pull_apart || view_unit != "";
+// the handle that stands on a separate front, alone. Above the front only: there is one change of color, where it starts
+module front_pull() if (!ol_() && !(op() && op_one())) if (vl && !th_() && lw_() <= 0) { face_frame() if (hd_style(hs()) == "original") vl_pull(); }
+    else face_frame() intersection() { if (th_() || lw_() > 0) th_pull(); else handle_add(hs()); translate([-1000, -500, 0]) cube(2000); }
 
 // The assembled view shows the second color too (names, front levers). Every piece has a color of its own, a hair apart from its neighbors:
 // by it the configurator knows the piece and can paint it (configurator/paint.js holds the same table). pc: the piece, pt: its text, pu: its symbols for use
@@ -869,6 +875,7 @@ module view_unit(n) {
     else if (n == "base_feet") { if (floor_base != "none") color(fb_rubber() ? "#2c2c2c" : pc("floor_base")) fb_feet(); }
     else
     if (n == "labels") label_insert_in_place_at0();
+    else if (n == "pull") color(pc("drawer_face")) front_pull();
     else if (n == "handles") { if (hs() == "flip_pull" && fp_ok() && !ol_()) color(pc("handles")) face_frame() fp_in_place(0); }
     else if (n == "carry_handle") { if (carry_handle) color("#e8a33a") if (vl) vl_carry_handle(); else carry_handle(); }
     else if (n == "ch_dowel") { if (carry_handle) color("#9aa0a6") for (m = [0, 1]) mirror([m, 0, 0]) ch_pin_asm(); }
@@ -958,6 +965,7 @@ else if (part == "drawer_side_left") posed(part) drawer_side();
 else if (part == "drawer_side_right") posed(part) drawer_side(right = true);
 else if (part == "drawer_back") posed(part) drawer_back();
 else if (part == "drawer_face") posed(part) drawer_face();
+else if (part == "drawer_face_pull") posed("drawer_face") translate([0, 0.05, 0]) front_pull();      // (a hair into the front, so that no layer falls between the two)
 else if (part == "slider_left") posed(part) slider();
 else if (part == "slider_right") posed(part) slider(right = true);
 else if (part == "cabinet_side_left") posed(part) cabinet_side();
