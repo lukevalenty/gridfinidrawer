@@ -29,5 +29,9 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   await select("{ type: 'cab', id: Project.now.active }"); for (const [id, p, n, t] of [['s-width', 'grid_width', 2, 'Width: 2 is the smallest here.'], ['s-depth', 'grid_depth', 3, 'Depth: 3 is the smallest here.']]) {
     await run(`(i => { i.focus(); i.value = '0'; i.dispatchEvent(new Event('change')); i.blur(); })(document.querySelector('#${id} input'))`); await wait(300); ok(`0 as ${p} is the smallest, not nothing`, await run(`gfd.value('${p}')`) === n && (await said()).startsWith(t), `${await run(`String(gfd.value('${p}'))`)} ${await said()}`); }
 
+  // ---- bins that wait under a flat bottom belong to their own drawer: a new one is empty, also when the squares are back
+  await fresh('?w=4'); await run("gfd.setMany({ num_drawers: 2, drawer_things: [[], [['plain', 0, 0, 2, 1, 0, [['nx', 2]], 0]]] }); gfd.setMany({ drawer_bottom: 'flat' })"); await wait(250); await select("{ type: 'cab', id: Project.now.active }"); await press("return document.getElementById('adddrawer')", 'Add a drawer'); await run("gfd.setMany({ drawer_bottom: 'gridfinity' })"); await wait(250);
+  ok('a new drawer has no bins of another', await run("gfd.drawers().map(d => d.things.length).join()") === '0,1,0', await run("gfd.drawers().map(d => d.things.length).join()"));
+
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };
