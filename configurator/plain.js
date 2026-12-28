@@ -94,7 +94,7 @@ function find(t, address) {
   if (typeof t !== 'string') return null; t = t.trim(); if (!t || !/^[{[]/.test(t) && /#[ds]-[0-9A-Za-z]/.test(t) || /^#?([ds]-[^=&]*|intro)$/i.test(t)) return null;       // (an ordinary link)
   if (t.length > LONGEST) { if (address || t[0] === '{') throw no(`This link is too long. Up to ${LONGEST} characters are possible.`); return null; }
   const m = /https?:\/\/[^\s#<>"]*(#|\?)/.exec(t); let b = m ? t.slice(m.index + m[0].length) : t.replace(/^#/, '');
-  if (m && !address && !/^\s*(\w+=)?\{/.test(b)) b = b.split(/[\s<>"]/)[0].replace(/[).,\]]+$/, '');
+  if (m && !address && !/^\s*(\w+=)?\{/.test(b)) b = b.split(/[\s<>"]/)[0].replace(/(\*\*|[).,\]`])+$/, '');
   if (m && m[1] === '?' && b.includes('#')) { const h = b.slice(b.indexOf('#') + 1); if (h) b = h; }
   b = b.replace(/&amp;/g, '&').replace(/^([?!/&\s]|%20|%0[ad])+/i, ''); if (/%25(20|22|2c|3a|3b|3d|26|7b)/i.test(b) || !b.includes('&') && /%26[\w%-]+%3d/i.test(b)) b = undo(b);
   if (/^(\w{1,12}=)?\s*(\{|%7b|\[|%5b)/i.test(b)) return b;

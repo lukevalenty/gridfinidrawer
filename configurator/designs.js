@@ -191,6 +191,11 @@ async function paste() {
 $('openpasted').addEventListener('click', paste);
 $('pasted').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
 
+// (a field of one line takes the line breaks out, and then the link and the first word of the next line would be one)
+document.addEventListener('paste', e => {
+  const f = e.target, t = f.matches && f.matches('#pasted, #dk-paste') && e.clipboardData ? e.clipboardData.getData('text') : ''; if (!/[\r\n]/.test(t)) return; e.preventDefault();
+  f.setRangeText(t.replace(/\s*[\r\n]\s*(?=[&,])/g, '').replace(/\s*[\r\n]\s*/g, ' '), f.selectionStart, f.selectionEnd, 'end');
+});
 // ---- files, as an extra. One cabinet as always: { gridfinidrawer: 1, name, state }. A project of several: { gridfinidrawer: 1, name, project }
 async function toFile(p, name) {
   const say = t => { $('filenote').textContent = t; }, one = p.items.length === 1, i = p.items[0], { active, guest, ...rest } = p;
