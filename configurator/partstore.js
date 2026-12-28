@@ -22,8 +22,9 @@ let w = null, n = 0, late = 0;
 const asked = new Map();
 function stop() { if (w) w.terminate(); w = null; for (const f of [...asked.values()]) f(null); asked.clear(); }
 function start(src) {
-  if (w || !src.engine || !root.indexedDB || !root.isSecureContext || !root.Worker || !FILE) return;
+  if (w || !src.engine || !root.isSecureContext || !root.Worker || !FILE) return;
   try {
+    if (!root.indexedDB) return;      // (Firefox without cookies: already the question is an error)
     w = new Worker(FILE); w.onerror = stop;
     w.onmessage = ({ data: m }) => { if (m.type === 'off') { stop(); return; } const f = asked.get(m.id); if (f) { late = 0; f(m.list); } };
     const code = f => `${f}?b=${BUILD}`;

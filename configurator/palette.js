@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id), G = window.gfd, S = Project.S;
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const button = (cls, text, f) => { const b = make('button', cls, text); b.type = 'button'; if (f) b.addEventListener('click', f); return b; };
 const F = c => Filaments.get(c), dot = c => Colors.dot(F(c)), cap = s => s ? s[0].toUpperCase() + s.slice(1) : s, list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], copy = o => JSON.parse(JSON.stringify(o)), J = JSON.stringify;
-const soft = c => F(c).family === 'TPU', called = c => F(c).name + (soft(c) ? ', soft' : ''), small = matchMedia('(max-width:700px),(max-height:520px)');
+const soft = c => F(c).family === 'TPU', called = c => F(c).name + (soft(c) ? ', soft' : ''), small = matchMedia('(max-width:700px),(max-height:520px)'), tall = matchMedia('(orientation:portrait)');
 const canvas = $('stage').querySelector('canvas'), html = document.documentElement;
 
 // ---------------------------------------------------------------- what there is to color: the pieces that get printed (plater.js), so the hidden ones too. An atom: [piece, 'body' | 'text' | 'use']
@@ -265,7 +265,7 @@ function draw() {
   if (!Project.now) return; const id = active(), I = info(id), U = all(), codes = U.map(u => u.c);
   { const d = codes.slice(0, 4), key = d.join(); if (key !== dots1) { dots1 = key; const s = make('span', 'dots'); s.append(...d.map(dot)); go.replaceChildren(s, make('span', '', 'Colors')); } } document.body.classList.toggle('palette-on', on); box.hidden = !on; pill.hidden = !on; if (window.Stage) Stage.plain(on); if (!on) { drawn = ''; return; }
   extra = extra.filter(c => !codes.includes(c)); if (brush && !codes.includes(brush) && !extra.includes(brush)) extra.push(brush); const now = [...U, ...extra.map(c => ({ c, words: ['not used yet'], here: true, idle: true }))]; seq = [...seq, ...now.map(u => u.c).filter(c => !seq.includes(c))];      /* (a color keeps its place, also when Undo takes it away and brings it back) */ 
-  if (asked && (!codes.includes(asked.from) || !codes.includes(asked.to))) asked = null; const s = small.matches, spent = codes.length, key = J([finger, now, seq, brush, asked, trying && trying[0], s, only, spools(), spent, id, I.L.length, I.paint, I.bed, many() && Project.call(id), I.atoms.length]); if (key === drawn) return; drawn = key;
+  if (asked && (!codes.includes(asked.from) || !codes.includes(asked.to))) asked = null; const s = small.matches, spent = codes.length, key = J([finger, now, seq, brush, asked, trying && trying[0], s, tall.matches, only, spools(), spent, id, I.L.length, I.paint, I.bed, many() && Project.call(id), I.atoms.length]); if (key === drawn) return; drawn = key;
   const f = document.activeElement, foc = f && box.contains(f) && f.dataset.f, side = rows.scrollLeft;
   top.querySelector('.pal-at').textContent = many() ? Project.call(id) : ''; const press = finger ? 'Tap' : 'Click'; rows.classList.toggle('strip', s);
   let q = null; if (asked) { const { from, to } = asked, d = make('div'); q = make('div', 'pal-ask', `${F(to).name} is there already.`); d.append(button('primary', 'Swap the two', () => swap(from, to, true)), button('', `Make both ${F(to).name}`, () => swap(from, to, false))); q.append(d); }
@@ -281,7 +281,7 @@ function draw() {
   const m = spools().length; own.hidden = !m || !T.length; if (!m) only = false; $('palmine').checked = only; own.querySelector('.note').textContent = `${m} ${m === 1 ? 'spool' : 'spools'} on this device`; foot.textContent = `${spent} ${spent === 1 ? 'spool' : 'spools'}${many() ? ' for the whole project' : ''}.${spent > 2 ? ' Fewer colors print faster.' : ''}`;
   if (trying) pill.replaceChildren(make('span', '', `Trying ${trying[0]}`), button('', 'Back', () => end(false)), button('primary', 'Keep', () => end(true)));
   else if (brush) { const c = brush, b = button('', 'Put it down', () => { brush = ''; draw(); }), t = make('span', 'pal-do', `${press} what should be `); b.id = 'palstop'; b.setAttribute('aria-label', `Put ${called(c)} down`); t.append(make('b', '', called(c))); pill.replaceChildren(dot(c), t, b); }
-  else { const a = make('i', 'pal-to'); a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s && innerHeight > innerWidth ? 'M12 4v16M6 14l6 6 6-6' : 'M4 12h16M14 6l6 6-6 6'}"/></svg>`; pill.replaceChildren(make('span', '', 'Pick a color'), a); }
+  else { const a = make('i', 'pal-to'); a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s && tall.matches ? 'M12 4v16M6 14l6 6 6-6' : 'M4 12h16M14 6l6 6-6 6'}"/></svg>`; pill.replaceChildren(make('span', '', 'Pick a color'), a); }
   pill.classList.toggle('ask', !brush && !trying); if (!brush || trying) { bare(); if (flash) { clearTimeout(flash); flash = 0; Stage.choose(null); } }
   if (foc) { const e = [...box.querySelectorAll('[data-f]')].find(e => e.dataset.f === foc); if (e) e.focus({ preventScroll: true }); }
 }
@@ -292,7 +292,7 @@ function shutAll(stay) { if (!on) return; end(false); on = false; brush = ''; as
 // Escape: first the color goes down, then the colors close
 addEventListener('keydown', e => { if (e.key !== 'Escape' || !on || document.querySelector('dialog[open]') || !$('wsmenu').hidden || html.classList.contains('intro-on')) return; e.preventDefault(); e.stopImmediatePropagation(); if (trying) end(false); else if (asked) { asked = null; draw(); } else if (brush) { brush = ''; draw(); } else shutAll(); }, true);
 // another thing in the list, or another page: the colors close
-$('tree').addEventListener('click', () => shutAll(true), true); small.addEventListener('change', draw);
+$('tree').addEventListener('click', () => shutAll(true), true); for (const m of [small, tall]) m.addEventListener('change', draw);
 { const c = G.on.changed; G.on.changed = () => { if (trying && !mine) { trying = null; delete G.hooks.trial; G.repaint(); } c(); draw(); }; const s = G.on.shown; G.on.shown = () => { s(); draw(); }; const t = G.on.tab; G.on.tab = n => { t(n); if (!quiet && n !== 'Item') shutAll(true); }; }
 Project.on(() => draw());
 window.Palette = { meant: (h, f) => { const w = meant(h, f); return w && { name: w.name, no: !!w.no, atoms: (w.l || []).map(keyOf) }; }, open, close: () => shutAll(true), tap, over, get on() { return on; }, get brush() { return brush; }, get trying() { return trying && trying[0]; }, solve, info, uses: id => [...uses(info(id || active()))] };

@@ -31,7 +31,7 @@ const OLD_STOP = 15, slidOut = get => Drawers.list(get).some(d => d.type === 'th
 // Designs from before DEFAULTS[16]: where nothing is said about the handle it was the standard one, on carry cases the fold-out one if it fitted all drawers. New drawers in such a design follow it
 const OLD_PULL = 16, oldPull = (st, get) => st.use === 'carry' && get('grid_width') >= 3 && Math.min(get('bin_units'), ...Drawers.list(get).filter(d => d.type === 'bins').map(d => d.u)) >= 5 ? 'flip_pull' : 'original';
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60);
+const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60).replace(/[\ud800-\udbff]$/, '');      // (never half a character)
 // what the label font can print
 const printable = t => String(t === null || t === undefined ? '' : t).normalize('NFC').replace(/[^\u0020-\u007e\u00a1-\u024f\u0370-\u03ff\u0400-\u04ff\u2010-\u2026\u20ac]/g, '').replace(/ {2,}/g, ' ').slice(0, 60);
 

@@ -25,7 +25,7 @@ return table([head, 'Bed', 'Largest, width x depth', 'the same with thin drawers
 const printers = printerTable('Printer (Bambu Lab)', EVERY.filter(p => p.b === 'Bambu Lab')), others = EVERY.filter(p => p.b !== 'Bambu Lab'), makers = Printers.brands(Fit.BEDS).filter(b => b.name !== 'Bambu Lab');
 // ---- sizes: the same for every printer. If the model changes, this stops instead of telling something wrong
 const Z = T.sizes({ printer: 'H2D' }), one = f => { const l = [...new Set(Z.sizes.map(s => Math.round(f(s))))]; if (l.length !== 1) throw new Error('The sizes in the guide are not one formula any more: ' + l); return l[0]; };
-const wide = one(s => s.size_mm.width - 42 * s.width), deep = one(s => s.size_mm.depth_without_handles - 42 * s.depth), pull = Math.max(...Z.sizes.map(s => Math.round(s.size_mm.depth - s.size_mm.depth_without_handles))), fixed = one(s => s.fixed_mm.open), adds = Math.round(Z.sizes[0].ordinary_adds_mm.open), slim = Math.ceil(Z.drawers.slim.adds_mm.open), thin = Math.ceil(Z.drawers.thin.takes.pencils.adds_mm);
+const wide = one(s => s.size_mm.width - 42 * s.width), deep = one(s => s.size_mm.depth_without_handles - 42 * s.depth), pull = Math.max(...Z.sizes.map(s => Math.round(s.size_mm.depth - s.size_mm.depth_without_handles))), thinPull = (s => Math.round(s.depth - s.depth_without_handles))(T.check('width=4&depth=4&drawers=6,thin').size_mm), fixed = one(s => s.fixed_mm.open), adds = Math.round(Z.sizes[0].ordinary_adds_mm.open), slim = Math.ceil(Z.drawers.slim.adds_mm.open), thin = Math.ceil(Z.drawers.thin.takes.pencils.adds_mm);
 const most = Math.ceil(Math.max(...Object.keys(Fit.LOADS).flatMap(w => ['no', 'yes'].flatMap(lock => T.sizes({ printer: 'H2S', weight: w, lock }).sizes.map(s => s.ordinary_adds_mm.open)))) - adds), hi = (...u) => fixed + u.reduce((n, x) => n + 7 * x + adds, 0);
 const lane = k => `${Plain.BOTTOM_NAMES[k]} (up to ${Bottoms.LANES[k].d} mm thick)`, laneHigh = k => `${Plain.BOTTOM_NAMES[k]} (up to ${Bottoms.LANES[k].d} mm thick; the drawer is ${Math.round(Z.drawers.thin.takes[Plain.BOTTOM_NAMES[k]].adds_mm)} mm high)`, KIND = Object.keys(Drawers.THIN), xp = Object.values(X.FEATURES).filter(f => f.status === 'experimental').map(f => f.name), done = Object.values(X.FEATURES).filter(f => f.status === 'tested').map(f => f.name);
 const loads = list(Object.entries(Fit.LOADS).map(([k, l]) => `\`${k.replace('_', '+')}\` (up to ${l.kg} kg)`), 'or');
@@ -114,9 +114,9 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
 ## Sizes
 
-- Outside: **width = 42 x squares + ${wide} mm**. **Depth = 42 x squares + ${deep} mm**, and ${pull} mm more if a handle stands out: \`standard\`, thin drawers, or no room for the fold-out one (narrower than 3, height 4).
+- Outside: **width = 42 x squares + ${wide} mm**. **Depth = 42 x squares + ${deep} mm**, ${pull} mm more if a handle stands out: \`standard\`, or no room for the fold-out one (narrower than 3, height 4); ${thinPull} with thin drawers.
 - **Height = ${fixed} mm + (7 x height + ${adds} mm) for each drawer.** Drawers of 6, 6 and 4: ${fixed} + ${7 * 6 + adds} + ${7 * 6 + adds} + ${7 * 4 + adds} = ${hi(6, 6, 4)} mm. A slim drawer adds ${slim} mm, a thin one with pencils ${thin} mm. A lock, heavy loads and more than 5 x 5 squares add up to ${most} mm more for each drawer, all together.
-- Stacks and rows simply add up.
+- Stacks and rows add up.
 - Inside, a drawer is 42 x squares mm wide and deep, and 7 x height + 4 mm high.
 - A 4 x 4 drawer of height 6 full of screws can weigh 4 kg or more: write \`weight=heavy\`.
 - The parts have to fit onto the printer's bed:
@@ -267,7 +267,7 @@ After \`#\` come settings, \`name=value\`, with \`&\` between them. A space is \
 - \`printer\`: the usual name, from any maker (\`A1+mini\`, \`Ender+3\`, \`Prusa+MK4S\`), or the size of its bed (\`250x210\`).
 - **Bins.** One square is 42 mm. \`bin 2x3=Keys\` is a plain bin, 2 squares wide and 3 deep, that says Keys. Inside it is squares x 42 - 3 mm: pens need 4, new pencils 5. \`bin 2x2 compartments 2x1=Clips;Pins\` is divided, \`3*bin 1x2\` is three of them. \`fill\` at the end fills what is left with plain bins.
 - **Bins made for a thing**, with the squares they take: ${BINS.map(([, l]) => l.filter(b => /^[a-z]|^AA|^SD|^M3|^1|^3/.test(b.w) && !RARE.includes(b.w)).map(b => `\`${b.w}\` ${b.size}`).join(', ')).filter(Boolean).join(', ')}. A number is how many lie in it: \`12 AA batteries\` is one bin for twelve. Sizes work too: \`wrenches 8-19\`. More kinds: https://lukevalenty.github.io/gridfinidrawer/llms-full.txt. Other round things in mm: \`6 round things 30x80mm\` (thick x high). Keys, clips, chargers and all the rest: a plain bin, 1x2 to 2x3.
-- **A cabinet** is 42 x squares + 33 mm wide and 42 x squares + 44 mm deep. Up to 5 x 5 squares on most printers, 3 x 3 on small ones, 6 x 7 on large ones. A drawer of height 6 holds things up to 42 mm high, one of 8 up to 56 mm. \`thin:Pencils\` is a drawer for one layer of pencils, and thin ones stay on top. Is there a space it has to fit in? \`width=400mm&depth=12in\` takes as many squares as fit.
+- **A cabinet** is 42 x squares + 33 mm wide and 42 x squares + ${deep + thinPull} mm deep. Up to 5 x 5 squares on most printers, 3 x 3 on small ones, 6 x 7 on large ones. A drawer of height 6 holds things up to 42 mm high, one of 8 up to 56 mm. \`thin:Pencils\` is a drawer for one layer of pencils, and thin ones stay on top. Is there a space it has to fit in? \`width=400mm&depth=12in\` takes as many squares as fit.
 - **Colors:** \`colors=bins:White\`, or \`colors=cabinet:Blue,drawers:White\` for a cabinet. With one spool, give everything that color. \`name=Kitchen\` and more: ${PAGE}llms.txt
 
 **They have something on the page already?** Their message says "What I have on that page so far" with such a line. Begin with it and change only what they ask for.

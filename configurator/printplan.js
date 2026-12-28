@@ -412,7 +412,7 @@ function readJob(job) { try { const o = JSON.parse(localStorage.getItem(slotOf(j
 // kept on this device: the plan with the parts it is for, so that it is there at once next time, and which plates are printed
 function saveJob() {
   if (!J) return; const k = slotOf(J.job), known = view && input && input.sets && view.known, o = { v: 1, at: Date.now(), sign: J.sign, mem: J.mem, parts: J.parts, sets: J.sets, needs: J.needs, forms: J.forms, ...(known ? { input, known } : {}) };
-  if (!J.parts && !Object.keys(J.mem.done).length) return;
+  if (!J.parts && !Object.keys(J.mem.done).length && !J.mem.goal && !Object.keys(J.mem.work).length) return;
   for (const t of [o, { ...o, known: known && { res: known.res, others: [], sug: known.sug } }]) { try { localStorage.setItem(k, JSON.stringify(t)); return; } catch (_) { /* full: without the oldest of the others */
     try { const old = Object.keys(localStorage).filter(x => x.startsWith(KEEP) && x !== k).map(x => ({ x, at: (JSON.parse(localStorage.getItem(x) || '{}') || {}).at || 0 })).sort((a, b) => a.at - b.at); while (old.length) { localStorage.removeItem(old.shift().x); try { localStorage.setItem(k, JSON.stringify(t)); return; } catch (_) { /* go on */ } } } catch (_) { return; } } }
 }

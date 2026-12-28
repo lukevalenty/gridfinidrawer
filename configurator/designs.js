@@ -101,7 +101,7 @@ function arrive(d, again, steps, plan) {
   const code = ShareCode.same(d), last = JSON.parse(recall(LAST) || 'null');
   if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again || plan) say(plan ? 'This plan is open already.' : 'This design is already open.'); } return; }
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), over = !steps && Project.misfits(d).length;
-  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, code, plan, steps };
+  waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, code, plan, steps: steps && location.hash };
   if (steps) { $('in-open').click(); window.InstructionsView.open(); return; }
   $('in-build').hidden = !!plan || !!(d.params || {}).only_bins; look(plan, st.name);
   $('in-title').textContent = plan ? 'Here is your plan' : st.name || 'A shared design';
@@ -133,6 +133,8 @@ function say(text) {
 // (whoever has seen a design here does not get the introduction then)
 function forget() { if (/^#([ds]-|i?\d{6})/.test(location.hash) || isCode(location.hash)) try { localStorage.setItem('gfd-intro-seen', '1'); history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {} }
 $('incoming').addEventListener('close', forget);
+// (and before the answer opens another page: the entry of the browser's history that the link came in must not ask again when somebody goes back)
+$('incoming').addEventListener('click', e => { if (e.target.closest('button')) forget(); }, true);
 document.addEventListener('close', e => { if (e.target.id === 'howto') forget(); }, true);
 // is there something of one's own on the screen? Not an example that nobody has touched
 const own = () => Project.many || !!Project.now.name || !G.example();
@@ -144,7 +146,7 @@ $('in-open').addEventListener('click', () => {
   Project.receive(d, G.hooks.keep(), steps);
   G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));
   $('incoming').close();
-  window.UI.show('Item'); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
+  window.UI.show('Item'); if (steps) history.replaceState(history.state, '', location.pathname + location.search + steps); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
 });
 // a link that nothing here can read is never passed over in silence. It may be of a form that is newer than this page, which was open or kept by the browser from before:
 // then the page is loaded once afresh, past everything kept. It says so if that did not help
@@ -189,6 +191,11 @@ async function paste() {
 $('openpasted').addEventListener('click', paste);
 $('pasted').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
 
+// (a field of one line takes the line breaks out, and then the link and the first word of the next line would be one)
+document.addEventListener('paste', e => {
+  const f = e.target, t = f.matches && f.matches('#pasted, #dk-paste') && e.clipboardData ? e.clipboardData.getData('text') : ''; if (!/[\r\n]/.test(t)) return; e.preventDefault();
+  f.setRangeText(t.replace(/\s*[\r\n]\s*(?=[&,])/g, '').replace(/\s*[\r\n]\s*/g, ' '), f.selectionStart, f.selectionEnd, 'end');
+});
 // ---- files, as an extra. One cabinet as always: { gridfinidrawer: 1, name, state }. A project of several: { gridfinidrawer: 1, name, project }
 async function toFile(p, name) {
   const say = t => { $('filenote').textContent = t; }, one = p.items.length === 1, i = p.items[0], { active, guest, ...rest } = p;
