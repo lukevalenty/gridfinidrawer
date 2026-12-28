@@ -1,25 +1,19 @@
 // The list of the project, the project itself and its links, in headless Chrome, with a real mouse, finger and keyboard.
-//   node configurator/tests/workspace_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
+//   node configurator/tests/workspace_test.js [width] [height] [part ...]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
+//     parts: main, projects (My projects), heights (how low a drawer goes), controls (what else went wrong once), hands (the hands in the picture). Without one: all, one after the other
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open, wait: rest } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = path.join(__dirname, '..');
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0;
+let bad = 0; const PARTS = ['main', 'projects', 'heights', 'controls', 'hands'], parts = process.argv.length > 4 ? process.argv.slice(4) : PARTS; if (parts.some(p => !PARTS.includes(p))) { console.error(`parts: ${PARTS.join(', ')}`); process.exit(2); }
 const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir });
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } } if (!page) throw new Error('Chrome did not start');
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(JSON.stringify({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
+    const { send, run, errors, calm: wait } = web.first;      // (wait: as long as something is still to come in the page, chrome.js)
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
-    const load = async q => { await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run("!!(window.Workspace && Workspace.on && document.getElementById('statustext') && (/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent) || gfd.value('only_bins') && !gfd.value('own_drawer_things').length))")) break; } await wait(400); };
+    const load = async q => { await send('Page.navigate', { url: web.url + q }); for (let i = 0; i < 200; i++) { await wait(200); if (await run("!!(window.Workspace && Workspace.on && document.getElementById('statustext') && (/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent) || gfd.value('only_bins') && !gfd.value('own_drawer_things').length))")) break; } await wait(400); };
     const mouse = (type, x, y, buttons = 0) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1 }), touch = (type, p) => send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
     const drag = async (a, b) => { const T = phone; if (T) await touch('touchStart', a); else { await mouse('mouseMoved', ...a); await mouse('mousePressed', ...a, 1); } for (let i = 1; i <= 10; i++) { const p = [a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10]; if (T) await touch('touchMove', p); else await mouse('mouseMoved', ...p, 1); await wait(16); } await wait(60); if (T) await touch('touchEnd'); else await mouse('mouseReleased', ...b); await wait(450); };
     const key = async (k, code, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: code, modifiers, ...(type === 'keyDown' && k === 'Enter' ? { text: '\r' } : {}) }); await wait(220); };
@@ -27,7 +21,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     const snap = () => run(`(() => { const P = Project.now, one = id => { const i = Project.item(id); return Project.isOwn(i.state) ? '[' + Project.call(id) + ' ' + (i.state.params.own_drawer_things || []).length + ']' : Project.call(id) + '(' + Drawers.list(Project.facts(id).get).map((d, k) => (d.text || k) + (d.things.length ? '*' + d.things.length : '')).join() + ')'; }; return [P.name, P.cols.map(c => c.map(one).join('/')).join(' | '), P.own.map(one).join()].join(' ; '); })()`);
     const list = async () => { if (phone) { await run('Sidebar.open()'); await wait(450); } };
 
-    all: { if (process.env.CASES) break all;             // (CASES=1: only what went wrong once; CASES=hands: only the hands in the picture; CASES=projects: only My projects)
+    all: { if (!parts.includes('main')) break all;
     // ---- one cabinet: the list is there, and nothing says project where there is only one thing
     await load('?t=1'); ok('one cabinet at the start', await run("Project.now.items.length === 1 && document.querySelectorAll('#tree .trow').length >= 4"));
     const link1 = await run("ShareCode.encode(gfd.design.forLink(gfd.state, ''))");
@@ -73,9 +67,9 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     if (phone) { const id = await run('Project.now.cols[0][0]'); await run(`Workspace.select({ type: 'cab', id: '${id}' }, { force: true })`); await wait(500); await list(); const p = await row(`d:${id}:1`, 0.4), was = await snap(); await touch('touchStart', p); await wait(600); await touch('touchEnd'); await wait(400); ok('holding a row opens its menu', await run("!document.getElementById('wsmenu').hidden")); await key('Escape', 27);
       const still = async k => { let a = '', b = await row(k, 0.4); for (let i = 0; i < 40 && String(a) !== String(b); i++) { a = b; await wait(120); b = await row(k, 0.4); } return b; }; const o = await still(`d:${id}:1`), q = await row(`d:${id}:2`, 0.4, 0.2); await touch('touchStart', o); let up = ''; for (let i = 0; i < 60 && !up; i++) { await wait(50); up = await run("(document.querySelector('#tree .lifted') || { dataset: {} }).dataset.key || ''"); } ok('the row under the finger is picked up', up === `d:${id}:1`, `${up}, the row was at ${p} and is at ${o}`); for (let i = 1; i <= 8; i++) { await touch('touchMove', [q[0], o[1] + (q[1] - o[1]) * i / 8]); await wait(30); } await touch('touchEnd'); if (p[1] !== o[1]) console.log(`(the row moved from ${p} to ${o})`); for (let i = 0; i < 40 && await snap() === was; i++) await wait(100); ok('holding and moving takes it along', await snap() !== was, await snap()); }
     }
-    const C = process.env.CASES, more = { ok, run, load, key, send, wait, touch, phone, errors };
-    if (C !== 'hands') await require('./projects_cases.js')(more); if (C !== 'hands' && C !== 'projects') await require('./controls_cases.js')(more); if (C !== 'projects') await require('./grips_cases.js')(more);
-    ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n')); ws.close();
-  } catch (e) { bad++; console.error(e); } finally { chrome.kill(); server.close(); await wait(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) { /* still closing */ } }
-  console.log(bad ? `workspace (${width} x ${height}): ${bad} problems` : `workspace (${width} x ${height}): the list, the project and its links work`); process.exit(bad ? 1 : 0);
+    const more = { parts, ok, run, load, key, send, wait, rest, touch, phone, errors };
+    if (parts.includes('projects')) await require('./projects_cases.js')(more); if (parts.includes('heights') || parts.includes('controls')) await require('./controls_cases.js')(more); if (parts.includes('hands')) await require('./grips_cases.js')(more);
+    ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n'));
+  } catch (e) { bad++; console.error(e); } finally { await web.close(); }
+  console.log(bad ? `workspace (${width} x ${height}): ${bad} problems` : `workspace (${width} x ${height}; ${parts.join(', ')}): the list, the project and its links work`); process.exit(bad ? 1 : 0);
 })();

@@ -163,7 +163,7 @@ controls.addEventListener('start', () => { turning = true; G.draw(); }); control
 // those of a cabinet come with the mouse or a finger on the picture and go when one works beside it: a cabinet is what is selected most of the time
 const near = on => { if (here !== on) { here = on; G.draw(); } };
 stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') near(true); }); stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held) near(false); }); addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') near(stage.contains(e.target)); }, true);
-function wanted() { const s = Workspace.sel; if (!Stage.on || writing || G.no3d || G.view.guest || turning || Stage.moving || !s || s.type === 'project' || s.id !== Project.now.active || !Project.item(s.id)) return []; return s.type === 'bin' ? ofBin(s) : s.type === 'drawer' ? ofDrawer(s) : here ? ofCabinet(s) : []; }
+function wanted() { const s = Workspace.sel; if (!Stage.on || writing || window.Palette?.on || G.no3d || G.view.guest || turning || Stage.moving || !s || s.type === 'project' || s.id !== Project.now.active || !Project.item(s.id)) return []; return s.type === 'bin' ? ofBin(s) : s.type === 'drawer' ? ofDrawer(s) : here ? ofCabinet(s) : []; }
 function button(id) { const b = make('div', 'grip3'); b.setAttribute('aria-hidden', 'true'); b.dataset.grip = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"></svg>`; layer.append(b); buttons.set(id, b); return b; }
 // They are only drawn there. What counts is where the finger really is: browsers give a finger that comes down beside a button to the button, and then the thing would move instead of the view
 const canvas = stage.querySelector('canvas'), REACH = 22;

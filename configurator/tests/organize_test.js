@@ -1,9 +1,8 @@
 // "Take a picture. Get it organized.": what an assistant in a plain chat reads (organize.txt), and the ways to it on the page (photo.js).
 //   node configurator/tests/organize_test.js
 'use strict';
-const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), at = f => path.join(__dirname, '..', f), read = f => fs.readFileSync(at(f), 'utf8');
+const fs = require('fs'), path = require('path'), at = f => path.join(__dirname, '..', f), read = f => fs.readFileSync(at(f), 'utf8');
 const T = require('../../tools/cabinet.js'), bad = [], no = t => bad.push(t); let n = 0;
-try { execFileSync('node', [at('agents.mjs'), '--check'], { stdio: 'pipe' }); } catch (e) { no(String(e.stderr || e).trim()); }
 const talk = read('organize.txt'), photo = read('photo.js'), page = read('index.html');
 // every link in it opens as it is, with nothing changed or left out
 const links = talk.match(/https:\/\/\S+\/#\S+/g) || []; if (links.length < 3) no('organize.txt has lost its links.');

@@ -2,25 +2,18 @@
 //   node configurator/tests/colors_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = process.env.PAGE || path.join(__dirname, '..'), J = JSON.stringify;
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, all = 0;
+let bad = 0, all = 0;
 const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir });
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } } if (!page) throw new Error('Chrome did not start');
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(J({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
+    const { send, run, errors, calm: wait } = web.first;
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     const there = "/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent)", still = async () => { for (let i = 0; i < 150; i++) { await wait(80); if (await run(there)) break; } await wait(160); };
-    const load = async q => { await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
+    const load = async q => { await send('Page.navigate', { url: `${web.url}${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
     const real = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 }); await wait(250); };
     const over = async id => { const p = await run(`(r => [r.left + r.width / 2, r.top + r.height / 2])(document.getElementById('${id}').getBoundingClientRect())`); await real(...p); };
     const key = async (k, code, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: code, modifiers }); await wait(250); };
@@ -34,7 +27,7 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     let id = '';
     // four drawers, two of them with bins that have words in a color; names and symbols on the parts in a color; a lock and a handle on top
     const begin = async q => { if (id) await run("localStorage.clear(); localStorage.setItem('gfd-intro-seen', '1')"); await load(q); await run("(() => { gfd.setPrinter('h2c'); const L = gfd.drawers(); L.push({ ...L[2], text: 'Bolts' }); for (const k of [2, 3]) L[k] = { ...L[k], things: [['plain', 0, 0, 2, 2, 0, [['text', 'M3']], 3], ['plain', 2, 0, 1, 2, 0, [['text', 'M4']], 3]].map(q => Things.bin(q)) }; gfd.setMany({ ...gfd.settingsFor(L), bin_label_style: 'color', assembly_marks: true, joint_marks: 'color', lock_marks: 'color', drawer_lock: 'blade', carry_handle: true }); })()"); await still(); id = await run('Project.now.active'); };
-    const sel = async s => { if (await run('!Workspace.wide')) { if (s.type === 'cab') await run(`Workspace.select(${J(s)}); UI.show('Colors')`); else if (s.type === 'drawer') await run(`Workspace.select(${J(s)}); (e => e && e.offsetParent && document.getElementById('row-colors').offsetParent === null && e.click())(document.querySelector('#tools [data-t=set]'))`); else await run(`Workspace.select(${J(s)})`); } else await run(`Workspace.select(${J(s)}, { force: true })`); await wait(350); };
+    const sel = async s => { await run(`Workspace.select(${J(s)}, { force: true })`); await wait(350); };
     const D = k => sel({ type: 'drawer', id, k }), C = () => sel({ type: 'cab', id }), B = i => sel({ type: 'bin', id, k: 2, i }), several = ks => sel({ type: 'drawer', id, k: ks[0], ks });
     const dot = (el, c) => press(`[...document.querySelectorAll('#${el} button.quick')].filter(b => ${c ? `b.title === ${J(c)}` : "b.getAttribute('aria-pressed') !== 'true'"}).pop()`), more = el => press(`#${el} .quickmore`), menu = t => press(`[...document.querySelectorAll('#wsmenu button')].find(b => b.textContent.startsWith(${J(t)}))`);
     const take = async code => { await run(`(() => { const f = Filaments.get('${code}'), q = document.getElementById('pk-q'); q.value = f.hex; q.dispatchEvent(new Event('input')); })()`); if (!await press(`document.querySelector('#pk-colors [data-v="${code}"]')`)) ok(`${code} is in the picker`, false); }, shut = () => press('#pk-done');
@@ -59,7 +52,7 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     for (const b of groups) await change(b.replace(/^c-/, ''), C, () => visit(`#${b}`, /feet/.test(b) ? '51601' : /text|use/.test(b) ? [at % 2 ? '10101' : '10100', '10400'] : ['10800', cycle[at++ % 5]]), async () => { const [, scope, k, what] = b.split('-'), c = /feet/.test(b) ? '51601' : what === 'body' ? cycle[(at - 1) % 5] : null; return !c || is(await run(`Paint.groupFilament(gfd.state.paint, '${k}', 'body', gfd.state.bed)`), c); });
     for (const [k, w, c] of [['drawer_face_1', 'body', '10300'], ['drawer_floor', 'body', '10100'], ['cabinet_top', 'body', '10203'], ['cabinet_top', 'text', '10101'], ['drawer_face', 'body', '10800']]) await change(`piece ${k} ${w}`, C, () => visit(`#c-piece-${k}-${w}`, c), async () => is(await fil(k, w), c));
     ok('a color for all fronts is for all fronts', await fronts() === four('10800'), await fronts());
-    await change('back to the first color', C, async () => { await press('#c-group-cabinet-body'); await press('#pk-default'); await shut(); }, async () => is(await fil('cabinet_top'), '10105')); await change('a color set', C, () => press('#themes button:nth-child(3)'), async () => is(await fronts(), four('10605')));
+    await change('back to the first color', C, async () => { await press('#c-group-cabinet-body'); await press('#pk-default'); await shut(); }, async () => is(await fil('cabinet_top'), '10105')); await change('a color set', C, async () => { await run('Palette.open()'); const y = await press("[...document.querySelectorAll('#themes button')].find(b => b.textContent === 'Ocean')") && await press('#palpill .primary'); await run('Palette.close()'); return y; }, async () => is(await fronts(), four('10605')));
     // bins and the words on them
     if (wide) await change('the color of the bins', () => B(0), () => dot('it-bincolor')); await change('the words on one bin', () => B(0), async () => { if (!wide) { await run('BinsUI.choose(2, 0)'); await press("[...document.querySelectorAll('#bintools button')].find(b => b.textContent === 'Change')"); } if (!await visit('#bbink-one', '10200')) return false; await press('#bbclose'); }, async () => is(await run("Things.find(gfd.drawers()[2].things[0][6], 'ink') || ''"), '10200'));
     await change('the words on all bins', () => B(1), async () => { if (!wide) { await run('BinsUI.choose(2, 1)'); await press("[...document.querySelectorAll('#bintools button')].find(b => b.textContent === 'Change')"); } if (!await visit('#bbink-all', '10700')) return false; await press('#bbclose'); }, async () => is(await run("gfd.drawers().flatMap(d => d.things.map(q => Things.find(q[6], 'ink') || '')).join('')"), ''));
@@ -119,5 +112,5 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     await tried(); await take('10604'); const t0 = await run('gfd.stamp'); await shut(); await press('#undo'); await still(); ok('back to where it began is no step of its own', await run('gfd.stamp') !== t0 && await run('gfd.drawers().length') !== 4, await run('gfd.stamp') + t0);
     if (errors.length) { bad++; console.error('ERRORS', errors.slice(0, 5).join('\n')); }
     console.log(bad ? `${bad} of ${all} went wrong` : `all ${all} colors checks passed (${width} x ${height})`);
-  } catch (e) { bad++; console.error(e); } finally { chrome.kill(); server.close(); await wait(300); fs.rmSync(profile, { recursive: true, force: true }); process.exit(bad ? 1 : 0); }
+  } catch (e) { bad++; console.error(e); } finally { await web.close(); process.exit(bad ? 1 : 0); }
 })();

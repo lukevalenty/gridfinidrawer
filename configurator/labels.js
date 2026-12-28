@@ -19,7 +19,7 @@ const L = {
   grid_depth: ['size', 'Depth', 'In Gridfinity squares of 42 mm.', 'deep rows', { r: [2, 8, 1] }],
   num_drawers: ['size', 'Number of drawers', '', 'count', { r: [1, 28, 1] }],
   bin_units: ['size', 'Height of a new drawer', 'For Gridfinity bins this high, in steps of 7 mm. Drawers without a height of their own use it too.', 'units', { r: [4, 20, 1] }],
-  drawer_bin_units: ['size', 'Height of each drawer', '', 'units mixed', { link: 'Drawers' }],
+  drawer_bin_units: ['size', 'Height of each drawer', '', 'units mixed', { link: 'drawer-base' }],
 
   covered_drawers: ['drawers', 'Covered drawers', 'The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too.', 'lid spill'],
   cover_gap: ['drawers', 'Space under each cover', 'Covered drawers only.', 'gap clearance', { r: [0.5, 4, 0.1] }],
@@ -30,42 +30,42 @@ const L = {
   low_drawers: ['drawers', 'Lower drawers', 'The drawer walls reach only 1.1 mm below the floor, so each drawer takes 1.4 mm less height. Not for covered drawers or with the lock.', 'height thin flat'],
   closed_floor: ['drawers', 'Closed skin under the floor', 'As stiff as a floor 2 mm deeper. Chosen from the weight you picked.', 'strength load weight thin'],
   drawer_bottom: ['drawers', 'Bottom of the drawers', 'Every bottom fits the same walls, so you can print another one later.', 'floor gridfinity flat pencils pens markers lanes dividers compartments',
-    { link: 'Drawers', o: { gridfinity: 'Gridfinity bins', flat: 'Flat', pencils: 'Pencil lanes', thin_markers: 'Thin marker lanes', markers: 'Marker lanes', pens: 'Pen lanes', dividers: 'Compartments', things: 'Bins built in' } }],
-  drawer_bottoms: ['drawers', 'Bottom of each drawer', '', 'floor bottom mixed', { link: 'Drawers' }],
-  divider_layouts: ['drawers', 'Compartments of each drawer', '', 'dividers walls', { link: 'Drawers' }],
-  drawer_things: ['drawers', 'Bins in the drawers', '', 'gridfinity bins cutlery tools batteries holders experimental', { link: 'Drawers' }],
+    { link: 'drawer-inside', o: { gridfinity: 'Gridfinity bins', flat: 'Flat', pencils: 'Pencil lanes', thin_markers: 'Thin marker lanes', markers: 'Marker lanes', pens: 'Pen lanes', dividers: 'Compartments', things: 'Bins built in' } }],
+  drawer_bottoms: ['drawers', 'Bottom of each drawer', '', 'floor bottom mixed', { link: 'drawer-inside' }],
+  divider_layouts: ['drawers', 'Compartments of each drawer', '', 'dividers walls', { link: 'drawer-inside' }],
+  drawer_things: ['drawers', 'Bins in the drawers', '', 'gridfinity bins cutlery tools batteries holders experimental', { link: 'drawer-inside' }],
   bin_label_style: ['drawers', 'Words and marks on bins', 'Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then.', 'bins text raised engraved color label experimental', { o: { raised: 'Raised', engraved: 'Engraved', color: 'Flush, in a second color', click: 'Click-in labels', none: 'None' } }],
   only_bins: ['drawers', 'Only bins, no cabinet', 'For a drawer you already have.', 'bins no cabinet kitchen drawer experimental', { link: 'Home' }],
-  own_drawer_width: ['drawers', 'Width of your own drawer', '', 'bins', { link: 'Drawers', r: [1, 24, 1] }],
-  own_drawer_depth: ['drawers', 'Depth of your own drawer', '', 'bins', { link: 'Drawers', r: [1, 24, 1] }],
-  own_drawer_inside_width: ['drawers', 'Your own drawer: width inside', 'In mm, where it is narrowest.', 'bins existing', { link: 'Drawers', r: [0, 1100, 0.1] }],
-  own_drawer_inside_depth: ['drawers', 'Your own drawer: depth inside', 'In mm, where it is shortest.', 'bins existing', { link: 'Drawers', r: [0, 1100, 0.1] }],
-  own_drawer_inside_height: ['drawers', 'Your own drawer: free height', 'In mm, from its floor to the lowest edge above it.', 'bins existing', { link: 'Drawers', r: [0, 500, 0.1] }],
-  own_drawer_spare: ['drawers', 'Your own drawer: space beside the bins', 'Where it is, if it is 20 mm or more.', 'bins existing edge', { link: 'Drawers' }],
-  own_drawer_things: ['drawers', 'Bins in your own drawer', '', 'bins', { link: 'Drawers' }],
+  own_drawer_width: ['drawers', 'Width of your own drawer', '', 'bins', { link: 'own-ownsize', r: [1, 24, 1] }],
+  own_drawer_depth: ['drawers', 'Depth of your own drawer', '', 'bins', { link: 'own-ownsize', r: [1, 24, 1] }],
+  own_drawer_inside_width: ['drawers', 'Your own drawer: width inside', 'In mm, where it is narrowest.', 'bins existing', { link: 'own-ownsize', r: [0, 1100, 0.1] }],
+  own_drawer_inside_depth: ['drawers', 'Your own drawer: depth inside', 'In mm, where it is shortest.', 'bins existing', { link: 'own-ownsize', r: [0, 1100, 0.1] }],
+  own_drawer_inside_height: ['drawers', 'Your own drawer: free height', 'In mm, from its floor to the lowest edge above it.', 'bins existing', { link: 'own-ownsize', r: [0, 500, 0.1] }],
+  own_drawer_spare: ['drawers', 'Your own drawer: space beside the bins', 'Where it is, if it is 20 mm or more.', 'bins existing edge', { link: 'own-ownsize' }],
+  own_drawer_things: ['drawers', 'Bins in your own drawer', '', 'bins', { link: 'own-ownbins' }],
   divider_height: ['drawers', 'Height of the compartment walls', 'Automatic: as high as the drawer walls.', 'dividers', { r: [10, 140, 1], auto: 30 }],
   divider_scoops: ['drawers', 'Curved front in every compartment', 'Lets you slide small things up with a finger.', 'scoop dividers'],
   flat_floor_thickness: ['drawers', 'Thickness of a flat bottom', 'Chosen from the weight you picked. For every bottom but Gridfinity.', 'strength load weight', { r: [1.6, 12, 0.2], auto: 3.8 }],
   one_layer_groove: ['drawers', 'Lanes of thin drawers', 'Round grooves hold a pencil best. Ridges stand on a flat floor.', 'pencils pens markers lanes thin', { o: { round: 'Round grooves', ridges: 'Ridges' } }],
-  one_layer_pull: ['drawers', 'Handle of thin drawers', 'Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle.', 'pull push button arm grip thin pencils experimental', { link: 'Drawers', o: { columns: 'Left, middle, right', push_button: 'Push button' } }],
-  one_layer_stop: ['drawers', 'Stop on thin drawers', 'Only without sliders. Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'catch thin pencils simple squeeze pads release', { link: 'Drawers' }],
-  one_layer_keys: ['drawers', 'Flaps to lift the pencils', 'Thin pencil drawers with round grooves only.', 'keys pick up thin pencils experimental', { link: 'Drawers' }],
-  firm_corners: ['drawers', 'Firmer drawer corners', 'For drawers with sliders. Their sides, back, front and sliders go together only with others made this way.', 'ribs groove joint stiff loose', { link: 'Drawers' }],
-  drawer_slides: ['drawers', 'How the drawers slide', '', 'sliders simple rails', { link: 'Drawers', o: { sliders: 'With sliders', simple: 'Simple, no sliders' } }],
-  drawer_slides_each: ['drawers', 'How each drawer slides', '', 'sliders simple rails mixed', { link: 'Drawers' }],
-  simple_drawer_build: ['drawers', 'How drawers without sliders are made', '', 'simple one piece front', { link: 'Drawers', o: { body_front: 'Body and front', one_piece: 'All in one piece' } }],
+  one_layer_pull: ['drawers', 'Handle of thin drawers', 'Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle.', 'pull push button arm grip thin pencils experimental', { link: 'drawer-base', o: { columns: 'Left, middle, right', push_button: 'Push button' } }],
+  one_layer_stop: ['drawers', 'Stop on thin drawers', 'Only without sliders. Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'catch thin pencils simple squeeze pads release', { link: 'drawer-more' }],
+  one_layer_keys: ['drawers', 'Flaps to lift the pencils', 'Thin pencil drawers with round grooves only.', 'keys pick up thin pencils experimental', { link: 'drawer-inside' }],
+  firm_corners: ['drawers', 'Firmer drawer corners', 'For drawers with sliders. Their sides, back, front and sliders go together only with others made this way.', 'ribs groove joint stiff loose', { link: 'drawer-more' }],
+  drawer_slides: ['drawers', 'How the drawers slide', '', 'sliders simple rails', { link: 'drawer-base', o: { sliders: 'With sliders', simple: 'Simple, no sliders' } }],
+  drawer_slides_each: ['drawers', 'How each drawer slides', '', 'sliders simple rails mixed', { link: 'drawer-base' }],
+  simple_drawer_build: ['drawers', 'How drawers without sliders are made', '', 'simple one piece front', { link: 'drawer-more', o: { body_front: 'Body and front', one_piece: 'All in one piece' } }],
   wall_takes_both: ['drawers', 'Cabinet walls for both kinds of drawers', 'Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later.', 'groove simple sliders'],
-  simple_stop: ['drawers', 'Stop on drawers without sliders', 'Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'simple catch squeeze pads release', { link: 'Drawers' }],
+  simple_stop: ['drawers', 'Stop on drawers without sliders', 'Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'simple catch squeeze pads release', { link: 'drawer-more' }],
 
   open_pockets: ['drawers', 'Open drawer floor', 'Saves plastic. Chosen from the weight you picked.', 'holes solid load weight'],
 
   handle_style: ['handles', 'Handle on each drawer', 'The fold-out one needs a width of 3 or more and drawers of 5 or higher, in one piece 4. Lower drawers get the standard one.', 'pull', { o: { flip_pull: 'Folds out', original: 'Standard', none: 'None' } }],
-  handle_style_each: ['handles', 'Handle of each drawer', '', 'pull mixed', { link: 'Drawers' }],
+  handle_style_each: ['handles', 'Handle of each drawer', '', 'pull mixed', { link: 'drawer-base' }],
   handle_width: ['handles', 'Handle width', '', '', { r: [0, 300, 1], auto: 90 }],
   handle_projection: ['handles', 'How far the handle stands out', '', 'projection', { r: [0, 40, 0.5], auto: 20 }],
 
   label_holder: ['labels', 'Label holder on each drawer', ''],
-  label_texts: ['labels', 'Label words', '', 'text name', { link: 'Drawers' }],
+  label_texts: ['labels', 'Label words', '', 'text name', { link: 'drawer' }],
   label_style: ['labels', 'Label text', 'Blank labels are for a pen or for label tape.', '', { o: { raised: 'Raised, in a second color', engraved: 'Engraved', blank: 'Blank' } }],
   label_font: ['labels', 'Font', 'This page has Liberation Sans, in Bold and Regular.', 'typeface'],
   label_font_size: ['labels', 'Text height', 'Automatic makes each word as large as fits.', 'size', { r: [0, 20, 0.5], auto: 6 }],
@@ -76,7 +76,7 @@ const L = {
   label_text_depth: ['labels', 'Text depth', 'How far raised text stands out, or how deep engraved text goes.', '', { r: [0.2, 1.2, 0.2] }],
 
   drawer_lock: ['lock', 'Drawer lock', 'One sliding bar at the top front keeps every drawer shut. Needs a width of 4 or more.', '', { o: { none: 'No lock', blade: 'Sliding bar' } }],
-  lock_marks: ['lock', 'Lock symbols', 'For everyday use. Set together with the levers on the Start tab, or on their own here.', 'padlock marks inlay two color everyday use', { o: { engraved: 'Engraved', inlay: 'Second color', none: 'None' } }],
+  lock_marks: ['lock', 'Lock symbols', 'For everyday use. Set together with the levers at the cabinet (Names and symbols on the parts), or on their own here.', 'padlock marks inlay two color everyday use', { o: { engraved: 'Engraved', inlay: 'Second color', none: 'None' } }],
   lock_marks_style: ['lock', 'Symbols or words', '', 'padlock', { o: { padlocks: 'Padlocks', words: 'LOCK and UNLOCK' } }],
   lock_marks_place: ['lock', 'Place of the symbols', '', '', { o: { top: 'On top, beside the bar', front: 'On the front of the bar' } }],
   lock_marks_depth: ['lock', 'Depth of the symbols', '', '', { r: [0.4, 1, 0.2] }],
@@ -104,7 +104,7 @@ const L = {
   bottom_edge_closed: ['feet', 'Closed front edge', 'For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can\'t stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”.', 'stack notch lowest'],
   front_side_gap: ['drawers', 'Narrower fronts', 'For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same.', 'gap neighbor beside join', { r: [0, 1, 0.1] }],
 
-  floor_base: ['feet', 'Where it stands', 'On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one.', 'floor base kickboard toe kick plinth ground', { o: { none: 'Table or shelf', low: 'Floor, low base (40 mm)', high: 'Floor, high base (60 mm)' } }],
+  floor_base: ['feet', 'Where it stands', 'On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one.', 'floor base riser kickboard toe kick plinth ground', { o: { none: 'Table or shelf', low: 'Floor, low base (40 mm)', high: 'Floor, high base (60 mm)' } }],
 
   sbs_enable: ['join', 'Pockets for joining keys', 'At the left and right edges, to join cabinets side by side.', 'butterfly'],
   sbs_top_keys: ['join', 'Keys at the top', 'For neighbors of the same height.'],
@@ -135,9 +135,9 @@ const L = {
   safe_corner_r: ['walls', 'Rounding of the front corners', 'With rounded edges only.', 'radius', { r: [2, 12, 0.5] }],
   safe_edge_r: ['walls', 'Rounding of the other edges', 'With rounded edges only.', 'radius', { r: [1, 3.5, 0.25] }],
 
-  joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'Extras', at: 'way-marks' }],
+  joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'cab-marks' }],
   lever_marks: ['names', 'Unlock levers', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
-  assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'Extras', at: 'way-marks' }],
+  assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'cab-marks' }],
   back_code: ['names', 'On the back, outside', 'A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts.', 'qr link code address scan outside', { o: { none: 'Nothing', link: 'Name and address', code: 'Address and QR code' } }],
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
@@ -190,6 +190,8 @@ const PARTS = {
 };
 // Values that older versions offered and that work badly (opts.was): a design that has one keeps it, with this warning. '' : all is well
 const poor = (p, v) => { const o = of(p).opts; if (!o.was || typeof v !== 'number' || (o.auto !== undefined && v === 0)) return ''; const lo = o.least || o.r[0], hi = o.r[1]; return v >= lo && v <= hi ? '' : `${of(p).label} ${v} mm: parts can come loose or not fit. Use ${lo} to ${hi} mm.`; };
-const api = { GROUPS, L, of, range, poor, PARTS };
+// a setting with a place of its own at the project, a cabinet, a drawer or a bin (opts.link: its section there, workspace.js): the words on the button that leads there
+const way = to => ({ project: 'Go to the project', cab: 'Go to the cabinet', drawer: 'Go to the drawer', own: 'Go to your drawer', bin: 'Go to the bin' })[to.split('-')[0]] || `Go to ${to}`;
+const api = { GROUPS, L, way, of, range, poor, PARTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Labels = api;
 })(typeof self !== 'undefined' ? self : this);

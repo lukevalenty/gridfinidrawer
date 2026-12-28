@@ -141,7 +141,7 @@ function take(s) {
 }
 G.hooks.take = take; G.hooks.several = () => Project.now.items.length > 1 || !!Project.now.name;
 { const b = button('', 'Add it to my project', () => { const w = Designs.coming; if (!w) return; if (w.set) { const p = w.set.p || Project.fromSet(w.set); $('incoming').close(); beside(p); return; } const st = G.design.read(w.d), c = { name: st.name || '', who: w.d.who || '', state: Designs.bare(st) }; if (!Project.isOwn(c.state)) Arrange.remember({ ...c, name: c.name || 'Shared design' }); join(c); }); b.id = 'in-join'; $('in-open').after(' ', b); G.hooks.arrived = (w, first) => { b.textContent = w.set ? first ? 'Add its cabinets here' : 'Add its cabinets to my project' : 'Add it to my project'; b.className = first ? 'primary' : ''; $('in-open').className = first ? '' : 'primary'; if (first) { $('in-open').textContent = 'Open it by itself'; $('in-open').before(b, ' '); } else $('in-open').after(' ', b); b.hidden = !w.d && !w.set || G.plainOne && Project.now.items.length < 2 && !Project.now.name; }; }
-$('in-open').addEventListener('click', () => setTimeout(() => { if (UI.tab === 'Drawers' || UI.tab === 'Bins') front(); }));
+$('in-open').addEventListener('click', () => setTimeout(() => { if (UI.tab === 'Item') front(); }));
 
 // ---------------------------------------------------------------- My projects: one list of everything that was made here. A tap opens one
 const desk = $('dk-projects'), P1 = () => Project.byId(Project.now.id), called = x => x.id === Project.now.id ? Project.now.name || x.name : x.name || 'My project';

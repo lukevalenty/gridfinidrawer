@@ -65,10 +65,10 @@ function thumb(pl, bed) {
 // ---------------------------------------------------------------- all cabinets
 let world = null, wsign = '';
 async function cabinets() {
-  const C = StepPlan.kit.cabinets(), sign = JSON.stringify([C.map(c => [c.id, c.places, G.settingsOf(c.st)]), Project.board().place]); if (world && sign === wsign) return world; const out = [], b = Project.board();
+  const C = StepPlan.kit.cabinets(), sign = JSON.stringify([C.map(c => [c.id, c.places, G.settingsOf(c.st), c.floor]), Project.board().place]); if (world && sign === wsign) return world; const out = [], b = Project.board();
   for (const c of C) for (const place of c.places) {
     const id = place.replace(/#\d+$/, ''); let at = [0, 0, 0]; Project.now.cols.forEach((l, i) => l.forEach((x, r) => { if (C.length > 1 && x === id && b.place[i]) at = b.place[i][r]; })); if (out.some(o => o.place.replace(/#\d+$/, '') === id)) continue;
-    let pic = null; const set = { ...G.settingsOf(c.st), drawer_open: 0 }; for (let n = 0; n < 5 && !pic; n++) try { pic = await Render.exact(set); } catch (e) { await wait(400); } if (!pic) return null;
+    let pic = null; const set = { ...G.settingsOf(c.st), ...(c.floor[place] || {}), drawer_open: 0 }; for (let n = 0; n < 5 && !pic; n++) try { pic = await Render.exact(set); } catch (e) { await wait(400); } if (!pic) return null;
     const m0 = Arrange.materials(c.st), ghosts = new Map(), mat = h => { const m = m0(h); m.envMapIntensity = 0.6; return m; }; mat.ghost = h => { if (!ghosts.has(h)) ghosts.set(h, new T.MeshStandardMaterial({ color: m0(h).color, transparent: true, opacity: 0.18, depthWrite: false, roughness: 1, envMapIntensity: 0.6 })); return ghosts.get(h); };
     out.push({ place, id, at, pic, mat, pieces: pic.pieces.map(p => p.id), box: q => { const p = pic.pieces.find(x => x.id === q); return p && [p.mesh.box[1][0] - p.mesh.box[0][0], p.mesh.box[1][1] - p.mesh.box[0][1]]; } });
   }

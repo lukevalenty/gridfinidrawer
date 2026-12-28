@@ -112,7 +112,7 @@ Write the name in the first column, or the words on the page if only one setting
 | Setting | On the page | Possible | Usual | What it does |
 | --- | --- | --- | --- | --- |
 | `drawer_lock` | Drawer lock | `none` (no lock), `blade` (sliding bar) | automatic | One sliding bar at the top front keeps every drawer shut. Needs a width of 4 or more. |
-| `lock_marks` | Lock symbols | `engraved`, `inlay` (second color), `none` | automatic | For everyday use. Set together with the levers on the Start tab, or on their own here. |
+| `lock_marks` | Lock symbols | `engraved`, `inlay` (second color), `none` | automatic | For everyday use. Set together with the levers at the cabinet (Names and symbols on the parts), or on their own here. |
 | `lock_marks_style` | Symbols or words | `padlocks`, `words` (lOCK and UNLOCK) | `padlocks` |  |
 | `lock_marks_place` | Place of the symbols | `top` (on top, beside the bar), `front` (on the front of the bar) | `top` |  |
 | `lock_marks_depth` | Depth of the symbols | 0.4 to 1 | 0.6 |  |

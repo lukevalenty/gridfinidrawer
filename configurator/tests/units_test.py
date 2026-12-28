@@ -3,14 +3,17 @@ For N random designs: every unit built from its own few settings (units.js: own)
 units.js works out must be the model's (vl_place). Run it after any change to the .scad files or to units.js. Needs view/view.scad (make_view.py).
 The same: byte for byte, or the same body cut into other triangles (every corner within 0.02 mm of the other's surface, the same volume and surface). Those are counted apart."""
 import struct,math,sys,re,subprocess,hashlib,json,os,tempfile
-HERE=os.path.dirname(os.path.abspath(__file__)); V=os.path.join(HERE,'..','..','model','view','view.scad'); CD=tempfile.mkdtemp(prefix='gfd-units-'); VH=''; V=os.path.abspath(V)
+HERE=os.path.dirname(os.path.abspath(__file__)); V=os.path.join(HERE,'..','..','model','view','view.scad'); V=os.path.abspath(V)
 OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad')
+# what was built once is kept (enginecache.js tidies up the folder): by the model, the version of OpenSCAD and the settings. FRESH=1: build all of it again
+CD=tempfile.mkdtemp(prefix='gfd-units-') if os.environ.get('FRESH') else os.environ.get('ENGINE_CACHE') or os.path.join(tempfile.gettempdir(),'gfd-engine')
+VH=hashlib.sha256(open(V,'rb').read()).hexdigest()+(lambda r: r.stdout+r.stderr)(subprocess.run([OPENSCAD,'--version'],capture_output=True,text=True))
 from concurrent.futures import ThreadPoolExecutor
 D=json.loads(subprocess.run(['node',HERE+'/designs.js',*sys.argv[1:]],capture_output=True,text=True,check=True).stdout)
 def raw(unit,k,sett,extra=''):   # sett: OpenSCAD literals
     t=f'use <{V}>\n'+''.join(f'$s_{a}={v};' for a,v in sorted(sett.items()))+f'\n$view_apart=1000;{extra}'+(f'gd_view("{unit}",{k});' if unit else 'vl_place();cube(1);')
-    h=hashlib.sha1((VH+t).encode()).hexdigest(); c=f'{CD}/{h}'
-    if os.path.exists(c): return open(c,'rb').read()
+    h=hashlib.sha256((VH+t.replace(V,'')).encode()).hexdigest(); os.makedirs(f'{CD}/{h[:2]}',exist_ok=True); c=f'{CD}/{h[:2]}/{h}'
+    if os.path.exists(c): os.utime(c); return open(c,'rb').read()
     c2=c; c=c+'_'+str(__import__('threading').get_ident()); f=c+'.scad'; open(f,'w').write(t); o=c+'.tmp'
     for tr in range(3):
         r=subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',o,f],capture_output=True,text=True)
@@ -54,4 +57,4 @@ if __name__=='__main__':
         if len(a)!=len(b) or max(abs(x-y) for x,y in zip(a,b))>2e-3: pb+=1; print('PLACE',a,b,d['settings'])
   print('units compared',n,'different',sum(map(len,bad.values())),'same body in other triangles',recut,'places wrong',pb,'of',len(D))
   for k,v in bad.items(): print(k,len(v),str(v[0])[:900])
-  import shutil; shutil.rmtree(CD,ignore_errors=True); sys.exit(1 if bad or pb else 0)
+  import shutil; os.environ.get('FRESH') and shutil.rmtree(CD,ignore_errors=True); sys.exit(1 if bad or pb else 0)

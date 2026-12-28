@@ -29,21 +29,11 @@ function setPaint([, body]) {
   if (Object.keys(body).length) for (const g of Paint.GROUPS) if (g.t !== false) text[g.k] = Filaments.other(bed()) ? Paint.plainText(body[g.k] || Filaments.start(g.body, bed()), bed()) : clear(body[g.k] || g.body);
   return { body: { ...body, ...(feet ? { feet } : {}) }, text, use: {}, piece: {} };
 }
-const same = (a, b) => { const k = o => JSON.stringify([Object.entries(o.body).filter(x => x[0] !== 'feet').sort(), Object.entries(o.text).sort(), Object.entries(o.use || {}).sort(), Object.keys(o.piece).length]); return k(a) === k(b); };
-for (const s of SETS) {
-  const b = button('card'), dots = make('span', 'dots');
-  for (const g of ['cabinet', 'drawer', 'carry_handle']) dots.append(dot(Filaments.get(s[1][g] || Paint.group(g).body)));
-  b.append(dots, make('b', '', s[0]));
-  b.addEventListener('click', () => { G.state.paint = setPaint(s); after(); });
-  b.sync = () => b.setAttribute('aria-pressed', String(same(setPaint(s), G.state.paint)));
-  $('themes').append(b);
-}
-
 // ---- one swatch per choice. scope: 'group' (a kind of part), 'all' (all text, all symbols) or 'piece'; what: 'body', 'text' or 'use' (symbols)
 // ('bin': the words on one bin alone. It says itself where its color is kept: get, set. bins_ui.js)
 const own = c => c.get ? c.get() : c.scope === 'all' ? G.slot('group', 'all', c.what) : G.slot(c.scope, c.k, c.what);
 const onto = k => { const q = G.shownPieces().get(k); return q && !q.body && q.on; };      // (words on bins that are part of a drawer: which piece they are on)
-const now = c => c.get ? Paint.filament(G.state.paint, 'bins', own(c) ? 'text:' + own(c) : 'text', bed()) : c.k === 'bins' && c.what === 'text' && (c.on || onto('bins')) ? Paint.filament(G.state.paint, c.on || onto('bins'), 'words', bed()) : c.scope === 'all' ? own(c) || G.state.paint.text.all || Filaments.start(Paint.TEXT, bed()) : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
+const now = c => c.look ? c.get() || Filaments.start(Paint.group('drawer').body, bed()) : c.get ? Paint.filament(G.state.paint, 'bins', own(c) ? 'text:' + own(c) : 'text', bed()) : c.k === 'bins' && c.what === 'text' && (c.on || onto('bins')) ? Paint.filament(G.state.paint, c.on || onto('bins'), 'words', bed()) : c.scope === 'all' ? own(c) || G.state.paint.text.all || Filaments.start(Paint.TEXT, bed()) : c.scope === 'piece' ? Paint.filament(G.state.paint, c.k, c.what, bed()) : Paint.groupFilament(G.state.paint, c.k, c.what, bed());
 const word = c => c.scope === 'piece' && Paint.piece(c.k).of === 'drawer_face' ? 'part name' : 'text';      // (what stands on a drawer front)
 const slotOf = c => c.scope === 'all' ? ['group', 'all', c.what] : [c.scope, c.k, c.what];
 let shown = [];                          // [{b: button, c: choice}]
@@ -132,7 +122,7 @@ function sync() {
     if (b.dataset.code !== code) { b.dataset.code = code; if (m) { const d = make('span', 'dots'); d.append(...F.slice(0, 3).map(dot)); b.replaceChildren(d, make('span', '', F.length > 3 ? `${F.length} colors` : 'Mixed')); } else b.replaceChildren(dot(f), make('span', '', f.name)); }
     b.setAttribute('aria-label', `${c.name}, ${{ text: word(c), use: 'symbols', body: 'part' }[c.what]}: ${m ? list(F.map(x => x.label)) : f.label}. Change`);
   }
-  for (const b of $('themes').children) b.sync();
+  
   // a text color that was picked but cannot be used somewhere
   const seen = G.shownPieces(), P = G.state.paint, off = new Set();
   for (const [k, q] of seen) for (const w of ['text', 'use']) {
@@ -196,7 +186,7 @@ function typical(v) {
   const ok = allowed(cur), want = HUES.find(h => h[0] === v)[1], in1 = L => L.flatMap(t => Filaments.colorsOf(t.id)).filter(x => hueOf(x.hex) === v).map(x => [Filaments.dist(x.hex, want), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])[0];
   const T = maker === 'all' ? everywhere(ok) : typesOf(maker, ok); return in1(T.filter(t => t.id === type)) || T.map(t => in1([t])).find(Boolean);
 }
-// (each: several drawer fronts at once, workspace.js)
+// (each: several drawer fronts at once, workspace.js. look: a dot of a color only shows its shades; a choice closes the picker, palette.js)
 const keep = v => { told = ''; undone = false; if (cur.set) cur.set(v); else { const c = cur; if (c.each) for (const x of c.each) put(...slotOf(x), v); else { const n = whole(c, v); told = said(c, n); } after(); } if (cur.then) cur.then(); if ($('picker').open) fill(); };
 function take(code) { MyPrinters.spool(code); keep(code); }
 function fill() {
@@ -208,9 +198,9 @@ function fill() {
   const M = mixed(c), S = c.each && !c.set ? '' : scopeOf(c); $('pk-undo').disabled = !changed();
   $('pk-title').textContent = c.k === 'drawer' && c.scope === 'group' && !text && G.value('num_drawers') > 1 ? `All ${G.value('num_drawers')} drawers` : text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
   $('pk-now').replaceChildren('Now: ', ...(M ? [make('b', '', M.length > 3 ? `${M.length} colors` : list(M.map(x => Filaments.get(x).name))), S ? `. ${/^All|all/.test(S) ? 'Your choice is for all of them.' : 'Your choice is for all of it.'}` : ''] : [make('b', '', f.label)]));
-  $('pk-default').hidden = !own(c); $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
+  $('pk-now').hidden = !!c.look && !c.get(); $('pk-default').hidden = !own(c) || !!c.look; $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
   $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
-  $('pk-hues').replaceChildren(...[['', 'All'], ...HUES].map(([v, hex]) => { const b = button(v ? '' : 'all', v ? undefined : 'All'); if (v) { b.append(dot({ hex, alpha: 1, finish: 'basic' })); b.title = v; b.setAttribute('aria-label', v); } b.dataset.v = 'hue-' + v; b.setAttribute('aria-pressed', String(hue === v)); b.addEventListener('click', () => { hue = v; $('pk-q').value = ''; const n = now(cur), same = v === hueOf(Filaments.get(n).hex), many = mixed(cur), x = v && (same ? many && Filaments.get(n) : typical(v)); if (x) take(x.code); else fill(); }); return b; }));
+  $('pk-hues').replaceChildren(...[['', 'All'], ...HUES].map(([v, hex]) => { const b = button(v ? '' : 'all', v ? undefined : 'All'); if (v) { b.append(dot({ hex, alpha: 1, finish: 'basic' })); b.title = v; b.setAttribute('aria-label', v); } b.dataset.v = 'hue-' + v; b.setAttribute('aria-pressed', String(hue === v)); b.addEventListener('click', () => { hue = v; $('pk-q').value = ''; const n = now(cur), same = v === hueOf(Filaments.get(n).hex), many = mixed(cur), x = v && !cur.look && (same ? many && Filaments.get(n) : typical(v)); if (x) take(x.code); else fill(); }); return b; }));
   const mine = MyPrinters.spools.map(Filaments.get).filter(x => x && ok(Filaments.type(x.type))).slice(0, 8); $('pk-minebox').hidden = !mine.length || !!q;
   $('pk-mine').replaceChildren(...mine.map(x => { const b = button('spool'); b.dataset.v = 'my-' + x.code; b.append(dot(x), make('span', '', x.label)); b.setAttribute('aria-pressed', String(x.code === on)); b.addEventListener('click', () => take(x.code)); return b; }));
   const others = makers.filter(m => m[0] !== home); $('pk-maker').replaceChildren(...makers.filter(m => m[0] === home).map(([m, n]) => new Option(n, m)), new Option('All makers', 'all'), ...others.map(([m, n]) => new Option(n, m))); $('pk-maker').value = maker; $('pk-maker').parentNode.querySelector('#pk-h').hidden = $('pk-maker').hidden = !!q;
@@ -256,5 +246,5 @@ function after() { G.repaint(); G.save(); }
 
 // a button that shows a filament and opens the picker, for other places of the page. c: { id, scope, k, what, name } or { id, k, what, name, get, set }
 function button2(c) { const f = Filaments.get(now(c)), b = button('sw'); b.id = c.id; b.append(dot(f), make('span', '', f.name)); b.setAttribute('aria-label', `${c.name}: ${f.label}. Change`); b.addEventListener('click', () => pick(c)); return b; }
-window.Colors = { give, put, back, build, sync, shop, button: button2, pick, now, dot, hueOf };
+window.Colors = { sets: SETS, setOf: setPaint, give, put, back, build, sync, shop, button: button2, pick, now, dot, hueOf };
 }

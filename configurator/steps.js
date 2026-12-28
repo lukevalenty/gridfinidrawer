@@ -1,5 +1,5 @@
 // Useful parts first: the bins of the first drawer, that drawer (it stands on the table as a tray), its cabinet, then the other drawers one by one. Which parts belong to which step, in which order, and a print plan for each step.
-//   Steps.cabinet(p, opts)         p: all settings (as for Plater.partsPlan) -> [{ key, kind: 'bins' | 'drawer' | 'frame' | 'carry' | 'keys', k: drawer (0 = bottom) or -1, parts: entries of partsPlan, slide: a drawer's sliders }] in the order to print them
+//   Steps.cabinet(p, opts)         p: all settings (as for Plater.partsPlan) -> [{ key, kind: 'bins' | 'drawer' | 'base' | 'frame' | 'carry' | 'keys', k: drawer (0 = bottom) or -1, parts: entries of partsPlan, slide: a drawer's sliders }] in the order to print them
 //   Steps.arrange(steps, want)     another order, as far as it can be built: [steps]. want: { order: [keys], skip: [keys] }
 //   Steps.place(steps, left, keys) gives the sliders and the joining keys to the step that needs them first
 //   Steps.search(job)              { step(ms), progress, result() } like Planner.search; job and result: see there
@@ -17,7 +17,9 @@ const CHANGE = 5;                                  // minutes to change a plate,
 // A plate of the next step comes along when all of it fits beside this step's parts, in filaments that are there anyway, and this step takes at most this much longer: minutes, and share of the step
 const ALONG = 30, ALONG_SHARE = 0.1;
 
-const LATER = /^(labels|handles$|carry_handle$|ch_dowel$|sbs_)/, SLIDE = /^slider_/, BIN = /^bin(_|$)/, ROOM = 0.7;      // ROOM: how much of a plate the bins of one step cover at most
+const LATER = /^(labels|handles$|carry_handle$|ch_dowel$|sbs_)/, BASE = /^(floor_base|base_)/, SLIDE = /^slider_/, BIN = /^bin(_|$)/, ROOM = 0.7;      // ROOM: how much of a plate the bins of one step cover at most
+// what the cabinet stands on when it stands on the floor (plater.js: basePlan). It comes before the cabinet: that is set on it while it is light
+const base = parts => ({ key: 'base', kind: 'base', k: -1, parts });
 function cabinet(p, opts) {
   const plan = Plater.partsPlan(p, opts), B = Fit && Fit.BEDS[(opts || {}).bed], most = B ? B.w * B.d * ROOM : 4e4, by = [];
   // bins for a drawer that somebody has: nothing but bins, a plate full in each step
@@ -32,7 +34,7 @@ function cabinet(p, opts) {
   }
   // the first drawer: the highest one with bins, for they are of use at once. The others come from the top down: most then have their lid (the drawer over them, or the cabinet's top)
   const f = Math.max(0, by.findIndex(x => x.bins.length)), first = by.splice(f, 1), of = l => l.flatMap(x => [...x.bins, x.drawer]);
-  const out = [...of(first), { key: 'frame', kind: 'frame', k: -1, parts: plan.filter(e => !e.ks && !LATER.test(e.part)) }, ...of(by)];
+  const under = plan.filter(e => BASE.test(e.part)), out = [...of(first), ...(under.length ? [base(under)] : []), { key: 'frame', kind: 'frame', k: -1, parts: plan.filter(e => !e.ks && !LATER.test(e.part) && !BASE.test(e.part)) }, ...of(by)];
   for (const [kind, of] of [['carry', /^(carry_handle|ch_dowel)$/], ['keys', /^sbs_/]]) { const parts = plan.filter(e => of.test(e.part)); if (parts.length) out.push({ key: kind, kind, k: -1, parts }); }
   for (const s of out) if (s.k >= 0) for (const e of [...s.parts, ...(s.slide || [])]) e.at = { [s.k]: e.qty };      // (which drawer they are for: printed.js)
   return out;
@@ -154,9 +156,9 @@ function join(files, names) {
 function howto(steps, s, L) {
   const i = steps.findIndex(x => x.key === s.key), was = steps.filter((x, j) => x.cab === s.cab && x.key !== s.key && (i < 0 || j < i)), is = kind => was.filter(x => x.kind === kind), binned = k => is('bins').some(x => x.k === k), like = k => JSON.stringify([L[k].type, L[k].slides, L[k].made]);
   const there = is('frame').length > 0, put = s.put || [], had = there ? is('drawer').map(x => x.k) : [], use = put.some(k => !had.some(q => like(q) === like(k))) ? ['use'] : [], into = put.length ? ['sliders', 'put', ...use] : [];      // how a drawer comes out again: with the first one of each kind
-  const show = { frame: ['frame', 'base', ...into], carry: ['carry'], keys: ['keys'], drawer: ['make', ...(there ? into : ['stand']), ...(binned(s.k) ? ['tray'] : [])], bins: [there ? 'bins' : 'tray'] }[s.kind];
+  const show = { base: ['ring', ...(there ? ['base'] : [])], frame: ['frame', ...(is('base').length ? ['base'] : []), ...into], carry: ['carry'], keys: ['keys'], drawer: ['make', ...(there ? into : ['stand']), ...(binned(s.k) ? ['tray'] : [])], bins: [there ? 'bins' : 'tray'] }[s.kind];
   return { show, had, put, full: put.filter(binned), carried: is('carry').length > 0, parts: s.parts.filter(e => !/^sbs_/.test(e.part)), ...(s.kind === 'drawer' ? { make: s.k } : {}), ...(s.kind === 'bins' || (s.kind === 'drawer' && binned(s.k)) ? { bins: s.k } : {}) };
 }
-const api = { cabinet, place, howto, lidOf, arrange, movable, search, together, firstUse, days, join, plates, loaded, ALONG, ALONG_SHARE, CHANGE };
+const api = { cabinet, base, place, howto, lidOf, arrange, movable, search, together, firstUse, days, join, plates, loaded, ALONG, ALONG_SHARE, CHANGE };
 if (node) module.exports = api; else root.Steps = api;
 })(typeof self !== 'undefined' ? self : this);

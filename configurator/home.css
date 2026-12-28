@@ -1,10 +1,15 @@
-/* Home (home.js), "Take a picture" (photo.js), and how one gets around: the steps are tabs above the settings, and on a phone a bar with names at the lower edge. Colors come from ui.css. */
+/* Home (home.js), "Take a picture" (photo.js), and how one gets around on a phone: the bar at the lower edge with My project (the list), Design and Print. Colors come from ui.css. */
 #home[aria-current]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
-[data-pane=Home] #tabs{display:none}
-#tabs svg{display:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* within reach of the thumb. While somebody types it makes room for the keyboard */
+#tabs{order:9;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);padding:0 6px max(0px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel)}
+#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:56px;padding:5px 0;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:600;line-height:1.2}
+#tabs button[aria-current],#tabs button[aria-expanded=true]{color:var(--accent-ink);border-top-color:var(--accent-ink)}
+.typing #tabs,:is([data-pane=Home],[data-pane=Photo],[data-pane=Designs],[data-pane=All]) #tabs{display:none}
+#dsay{order:8}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pane>h2:focus{outline:none}
 #pane-Home>h3{margin-top:22px}
-#binsbox>h2:first-child{margin-top:14px}
+
 .arranging #bins-empty{display:none}
 
 /* the ways: one line each, with a picture, a name and a few words */
@@ -48,29 +53,14 @@ body:not([data-pane=Home]) #goonbar{display:none}
 body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}#onphone .linkish{display:block}
 
 /* the settings of all drawers, folded */
-#dsfold{flex:none}#dset:not(.one) .dshead{display:flex;justify-content:space-between;align-items:center;gap:10px}#dset:not(.one) .dshead h2{margin:0}
-#dset.shut>:not(.dshead){display:none!important}#dset.shut{margin-bottom:8px}
 
 @media(max-width:1100px){#goonbar{padding-inline:15px}}
 @media(max-width:599px),(max-width:860px) and (max-aspect-ratio:1/1){#goonbar{padding-inline:28px}}
 @media(max-width:860px){.planning #panes>.pane>.goback{position:static}}
 @media(max-width:700px){
-  /* two words are left in the head of the page: the way home, and Share */
-  header #home,header #share{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font-weight:600}
-  header #home span,header #share span{display:inline}
-  header #arrange,header #designs,header #xall{display:none}
-  header .gap{display:block}
-  [data-pane=Home] h1{display:block}[data-pane=Home] header #home{display:none}
   #goonbar{padding-inline:14px}
 }
 @media(max-width:600px){
-  /* the steps by name, within reach of the thumb. While somebody types they make room for the keyboard */
-  #tabs{order:9;border:0;border-top:1px solid var(--rule);padding:0 4px max(0px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel)}
-  #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:5px 0 5px;font-size:13px;line-height:1.2;border-bottom:0;border-top:3px solid transparent}
-  #tabs button[aria-selected=true]{color:var(--accent-ink);border-top-color:var(--accent-ink)}
-  #tabs svg{display:block}
-  .typing #tabs,[data-pane=Photo] #tabs,[data-pane=Designs] #tabs,[data-pane=All] #tabs{display:none}
-  #dsay{order:8}
   /* a page of words needs no cabinet above it; the picture keeps its size behind it, because pictures of the design are taken from it */
   [data-pane=Photo] main{position:relative}[data-pane=Photo] #stage{position:absolute;top:0;left:0;width:100%;visibility:hidden}
 }
@@ -97,17 +87,17 @@ body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}
   .planning .sp-next{display:flex;flex-direction:column;margin-top:10px}.planning .sp-next>*{margin-bottom:0}.planning .sp-next>.sp-then,.planning .sp-next>.sp-then~details,.planning .sp-next>details~p{order:1}
   .sp-say,.sp-all,#xprog{scroll-margin-bottom:76px}
 }
-/* held sideways the steps are above, there too */
-@media(min-width:601px) and (max-width:860px) and (max-height:520px){.planning #tabs{order:-1;bottom:auto;top:0;margin-top:0;background:var(--panel)}.planning #dsay{bottom:0}}
 @media(max-height:520px) and (min-width:560px){
-  /* a phone held sideways: the same head of the page as upright, and Get print file */
-  header #arrange,header #designs{display:none}
-  header #home,header #share{flex:none;max-width:none;width:44px}header #share{margin-left:auto}
+  /* a phone held sideways */
+  #tabs button{flex-direction:row;gap:8px;min-height:46px;padding:0}
   #goonbar{padding:6px 12px}#goon{min-height:48px;padding-block:5px}
 }
-@media(max-height:520px) and (min-width:740px){header #home,header #share{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font-weight:600}header #home span,header #share span{display:inline}}
 @media(max-width:374px){.more button{padding-inline:8px;gap:7px;font-size:14.5px}}
+/* the head of the page on a phone: the way home, what was changed last, and Share */
+body:not(.roomy) header :is(#home,#undo,#redo,#share){flex:none;width:44px;max-width:none;display:grid;place-items:center;padding:0}
+body:not(.roomy) header #share{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font-weight:600}body:not(.roomy) header #share span{display:inline}
+body:not(.roomy) header :is(#designs,#xall,#home span,#undo span,#redo span){display:none}
+body:not(.roomy) header .gap:not(.ws){display:block;flex:1}
+body:not(.roomy)[data-pane=Home] h1{display:block}body:not(.roomy):not([data-pane=Home]) h1,body:not(.roomy)[data-pane=Home] header #home{display:none}
 /* nothing to take back yet: no gray buttons beside the name */
 @media(max-width:700px){[data-pane=Home] header #undo:disabled,[data-pane=Home] header #redo:disabled{display:none}}
-/* a tablet: the name of the page at Home, the way home everywhere else */
-@media(min-width:701px) and (max-width:900px) and (min-height:521px){header button{white-space:nowrap}body:not([data-pane=Home]) h1{display:none}[data-pane=Home] header #home{display:none}}

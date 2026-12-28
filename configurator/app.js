@@ -8,7 +8,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const STORE = 'gfd-config-v1';
 const MAIN = 'gridfinidrawer.scad';
 const { SKIP_SECTIONS, SKIP_PARAMS, printable, plainText } = Design;
-const LINKED = p => Labels.of(p).opts.link || Labels.of(p).opts.fixed;      // set on another tab, or never: shown without a control
+const LINKED = p => Labels.of(p).opts.link || Labels.of(p).opts.fixed;      // set at another place, or never: shown without a control
 const FINISH = {                 // how each finish of a filament (filaments.js) looks
   matte: { roughness: 0.78, clearcoat: 0, metalness: 0 },
   basic: { roughness: 0.5, clearcoat: 0.08, clearcoatRoughness: 0.6, metalness: 0 },
@@ -86,7 +86,7 @@ scene.add(model);
 let meshes = [], edgeLines = [], box = null, framed = false;
 
 // hex: the model's own color of a piece; the filament chosen for that piece decides how it looks
-function filamentOf(hex) { const o = Paint.ofHex(hex); return o ? Filaments.get(Paint.filament(state.paint, o.k, o.what, state.bed)) : null; }
+function filamentOf(hex) { const o = Paint.ofHex(hex); return o ? Filaments.get(Paint.filament(hooks.trial || state.paint, o.k, o.what, state.bed)) : null; }      // (trial: an idea that is only looked at, palette.js)
 function material(hex) {
   const f = filamentOf(hex), look = FINISH[f ? f.finish : 'basic'] || FINISH.basic;
   return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(f ? f.hex : '#' + hex).convertSRGBToLinear(), ...look, ...(look.transparent ? { opacity: 0.55 + 0.4 * (f.alpha || 1) } : {}) });
@@ -207,7 +207,6 @@ function slot(scope, k, what, v) {
 }
 $('edges').addEventListener('change', e => { if (e.target.checked) buildEdges(); else { clearEdges(); draw(); } });
 $('fit').addEventListener('click', () => frame(frontView));
-$('front').addEventListener('click', () => frame(!frontView || turned));
 
 // ---------------------------------------------------------------- controls
 function defaultOf(name) { const a = Fit.auto(state, rawValue); if (name in a) return a[name]; return rawDefault(name); }
@@ -233,7 +232,7 @@ function fieldHTML(p) {
   const id = 'p-' + p.name, v = value(p.name), { label, help, opts } = Labels.of(p), rg = Labels.range(p);
   const note = help ? `<div class="note">${esc(help)}</div>` : '';
   if (opts.fixed) return `<div class="lab"><span>${esc(label)}</span></div>${note}<b>${esc(opts.fixed(v))}</b>`;
-  if (opts.link) return `<div class="lab"><span>${esc(label)}</span></div>${note}<button type="button" class="golink" data-tab="${opts.link}"${opts.at ? ` data-at="${opts.at}"` : ''}>Set it under ${opts.link}</button>`;
+  if (opts.link) return `<div class="lab"><span>${esc(label)}</span></div>${note}<button type="button" class="golink" data-${/^[A-Z]/.test(opts.link) ? 'tab' : 'place'}="${opts.link}">${Labels.way(opts.link)}</button>`;
   const back = `<button type="button" class="back" id="${id}-back"></button>`;
   const head = `<label for="${id}"><span>${esc(label)}</span></label>${note}`;
   const lim = rg ? ` min="${rg[0]}" max="${rg[1]}"` : '';
@@ -453,7 +452,9 @@ async function render(now, key, id) {
     banner('');
     Engine.likely(nextSteps());
   } catch (err) {
-    if (id !== count || err.message === 'cancelled') return;
+    if (id !== count) return;
+    // parts for printing took the engine away from this picture (render.js: rest). It is no longer being built, or an export would wait for it forever; it is asked for again when the parts are there
+    if (err.message === 'cancelled') { busy = false; const again = () => { if (id !== count) return; if (making) setTimeout(again, 300); else request(); }; setTimeout(again, 300); return; }
     clearTimeout(standIn); late = 0;
     busy = false;
     if (good) showMesh(good);
