@@ -785,10 +785,12 @@ const sorted = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.fro
 // everything that is changed until within(null) is one step for Undo, however long it takes: one visit to the picker, with all the colors that were tried there
 const within = name => { visit = name ? `${name} ${Date.now()}` : null; lastTag = null; };
 function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { PartStore.yield(); return false; } }      // (no room: the kept parts go first)
+// (with the cabinet of the project it is: project.js writes the project by itself, and without room only one of the two may arrive)
+let camefrom = ''; const keepState = () => store(STORE, JSON.stringify({ ...D.write(state), of: hooks.of && hooks.of() }));
 // op: {id, before, after}, a change to the list of saved designs
 function save(tag, op) {
   const s = JSON.stringify(state), t = Date.now();
-  store(STORE, JSON.stringify(D.write(state)));
+  keepState();
   if (cur === null) cur = s;
   if (!tag && !op) tag = visit;
   if (!op && s !== cur && alike(s, cur)) cur = s;              // (nothing to take back)
@@ -811,7 +813,7 @@ function step(from, to) {
   if (op) hooks.design(op.id, op.before);
   if (e.s !== cur) { Object.assign(state, JSON.parse(e.s)); show(); }
   cur = JSON.stringify(state); lastTag = null;
-  store(STORE, JSON.stringify(D.write(state)));
+  keepState();
   on.changed();
 }
 const undo = () => step(hist, future), redo = () => step(future, hist);
@@ -825,14 +827,14 @@ function show() {
 // a design from a file or from the list: it becomes the present one, as one step for Undo
 function open(o, op, bed) { const { told: t, ...st } = D.read(o, bed); Object.assign(state, st); told = t; show(); save(null, op); }
 // another cabinet of the project in place of this one (project.js): no step for Undo
-function swap(o) { const { told: t, ...st } = D.read(o, state.chosen ? state.bed : undefined); Object.assign(state, st); told = t; show(); cur = JSON.stringify(state); lastTag = null; store(STORE, JSON.stringify(D.write(state))); on.changed(); }
+function swap(o) { const { told: t, ...st } = D.read(o, state.chosen ? state.bed : undefined); Object.assign(state, st); told = t; show(); cur = JSON.stringify(state); lastTag = null; keepState(); on.changed(); }
 // take over a design of any age (design.js); told: what had to be changed for it
 let told = [];
 function adopt(o) { const { told: t, ...st } = D.read(o); Object.assign(state, st); told = t; }
 function restore(hotData) {
   let s = hotData && hotData.state;
   if (!s) try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (_) {}
-  if (!s || typeof s !== 'object') return false;
+  if (!s || typeof s !== 'object') return false; if (typeof s.of === 'string') camefrom = s.of;
   try { adopt(s); } catch (_) { return false; }      // (from a later version of the page)
   return true;
 }
@@ -905,7 +907,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
 }
 window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    view: { scene, camera, controls, renderer, model, place, frame, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
-   also, showOpen, get stamp() { return cur; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+   also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),

@@ -30,6 +30,11 @@ const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok
       if (l === 'steps') { await a.until("document.getElementById('howto').open", 20); ok('the steps are open, and a reload would open them again', await a.run(S) === 'Item,true,howto', await a.run(S)); await a.run("document.getElementById('ht-close').click(), 1"); } else { await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); }
       await wait(200); ok(`${l.slice(0, 40)}: opened`, await a.run(S) === 'Item,false,', await a.run(S)); await a.run('history.back(), 1'); await wait(400); ok('Back is Home', await a.run(S) === 'Home,false,', await a.run(S));
     }
+    // ---- no room: the project cannot be written, the cabinet that was changed last still can. It must not come back in the place of another one
+    await a.run('localStorage.clear(), 1'); await a.go('?full#printer=H2D&width=6&cabinet=A&width=5&cabinet=B&width=3'); await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); await wait(300);
+    await a.run("(() => { let n = 100000, i = 0; while (n) try { localStorage.setItem('other' + i++, 'x'.repeat(n)); } catch (_) { n = n >> 1; } return 1; })()"); await a.run('Project.activate(Project.now.items[1].id), 1');
+    await a.run("Project.change(q => { q.items.push({ ...JSON.parse(JSON.stringify(q.items[0])), id: 'c-3', no: 3, name: 'third' }); q.cols.push(['c-3']); q.active = 'c-3'; }), 1"); await wait(300); ok('it says so when there is no room', /no room/.test(await a.run("document.getElementById('dsay').textContent")), await a.run("document.getElementById('dsay').textContent"));
+    await a.go('?full'); ok('no room: both cabinets are there after that', /A 5\+B 3/.test(await a.run(NOW)), await a.run(NOW));
     ok('no errors', !web.errors.length, web.errors.join('\n'));
   } catch (e) { ok('the test ran to its end', false, e.stack); } finally { await web.close(); }
   console.log(bad ? `${bad} wrong` : 'nothing gets lost'); process.exit(bad ? 1 : 0);

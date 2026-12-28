@@ -33,8 +33,9 @@ function keep() {
   if (meeting) return;
   // (another tab has another project on the screen, and wrote it to the same place: that one goes to the others first)
   const was = raw(STORE); if (wrote !== null && was !== null && was !== wrote) { const o = tidy(recall(STORE)); if (o && o.id !== P.id) takeIn(o); }
-  const now = J(P); if (G.store(STORE, now)) wrote = now;
+  const now = J(P), ok = () => G.store(STORE, now); if (ok() || (localRemove('gfd-pics-v1'), ok())) { wrote = now; noRoomNow = false; } else if (!noRoomNow && (many() || P.name || !G.example())) { noRoomNow = true; setTimeout(() => UI.tell('This browser has no room to keep what you change. Save it to a file, or it is gone when you close the page.', false, ['Save to a file', () => Desk.toFile(P.id)]), 60); }
 }
+let noRoomNow = false; const localRemove = k => { try { localStorage.removeItem(k); } catch (_) { /* nothing is kept here */ } };
 // what another tab has on the screen, as one of the others here
 function takeIn(o) { const k = entry(o.id); if (k && J(k.p) === J(o)) return; kept = [{ p: o, at: o.at || Date.now() }, ...kept.filter(k => k.p.id !== o.id)]; store(); for (const f of heard) f('list'); }
 // Two tabs, or two windows. The same project in both: what was changed in the other one comes here as one step for Undo, so this one never writes an older state over it. Another project there:
@@ -99,7 +100,7 @@ function change(f, text) {
 }
 {
   const design = G.hooks.design, first = G.hooks.keep;
-  G.hooks.at = () => P ? P.active : undefined;
+  G.hooks.at = () => P ? P.active : undefined; G.hooks.of = () => P ? `${P.id} ${P.active}` : undefined;
   G.hooks.step = e => { if (e.op && e.op.id === 'project') { sync(); e.op.after = { ...(e.op.after || {}), p: copy(P) }; if (e.s !== J(G.state)) say('swap'); } else if (e.at && P && e.at !== P.active) activate(e.at); };
   G.hooks.design = (id, d) => { if (id !== 'project') { design(id, d); return; } P = copy(d.p); if (d.put) put(d.put); if (d.more) design(...d.more); };
   // an example takes the place of an example: another project, with nothing printed
@@ -316,7 +317,11 @@ function start() {
   guard(); read(); const here = recall(STORE); P = tidy(here); if (!P && here && typeof here === 'object' && here.items) { odd.push({ p: here, at: Date.now() }); store(); }      // (from a newer version: it stays there for that one)
   // (projects without a name had only a number that changed: now they get one for good)
   const no = kept.filter(k => !k.p.name && !(k.p.items.length === 1 && k.p.items[0].name)); if (no.length) { const used = new Set([...kept.map(k => k.p.name), P && P.name]); for (const k of [...no].reverse()) { let n = 'My project', i = 2; while (used.has(n)) n = `My project ${i++}`; used.add(n); k.p.name = n; } store(); }
-  if (!P) P = fresh(S.bare(G.state), G.state.name); sync(); keep();
+  if (!P) P = fresh(S.bare(G.state), G.state.name);
+  // (there was no room for the project, but for the cabinet that was changed last: it goes to its own place, never over another one)
+  const [home, of] = G.camefrom.split(' '), name = G.state.name; if (of && home !== P.id) { takeIn(P); P = fresh(S.bare(G.state), name); }
+  else if (of && of !== P.active) { if (item(of)) P.active = of; else { P.items.push({ id: of, no: free(P), name, who: '', state: S.bare(G.state), from: '', at: 0 }); if (isOwn(G.state)) P.own.push(of); else P.cols.push([of]); P.active = of; } }
+  sync(); keep();
 }
 {
   const ready = G.on.ready, changed = G.on.changed;
