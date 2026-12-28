@@ -53,7 +53,7 @@ const landed = () => { cancelAnimationFrame(gliding); gliding = 0; for (const [m
 
 // ---------------------------------------------------------------- what can be pulled. -> [{ id, at, axis, hint, start(e) -> { move(e), show(), drop() } }]
 function ofBin(s) {
-  const own = Project.isOwn(Project.item(s.id).state), k = own ? 0 : s.k, is = s.is || [s.i], M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M), at = v3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z);
+  const own = Project.isOwn(Project.item(s.id).state), k = own ? 0 : s.k, is = s.is || [s.i], M = Stage.meshes(s); if (!M.length || !own && Stage.outOf(k) < GU) return []; const b = boxOf(M), at = v3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z);
   return [{ id: 'bin', at, hint: s.is ? 'Drag them to other squares.' : 'Drag it to another square.', start(e) {
     const list = BinsUI.list(k), dr = BinsUI.room(k), q = list[s.i], p0 = onFloor(rayAt(e), at.z), one = boxOf(Stage.meshes({ ...s, is: undefined })), x0 = one.min.x - q[1] * GU - 0.25, y0 = one.min.y - q[2] * GU - 0.25, z = one.min.z, rest = list.map((_, i) => i).filter(i => !is.includes(i)), P = own ? [] : Workspace.places(s), mine = new Set(M), can = new Map(), out = own ? null : Stage.meshes({ type: 'drawer', id: s.id, k }).filter(m => !mine.has(m)); let to = list, into = null, since = 0, free = false; if (!p0) return null;
     const lim = (v, l, c, W) => Math.max(-GU * Math.min(...is.map(i => list[i][c])), Math.min(GU * Math.min(...is.map(i => W - list[i][c] - list[i][c + 2])), v));
@@ -75,7 +75,7 @@ function ofBin(s) {
       },
       point: () => at.clone().add(away.has(M[0]) ? away.get(M[0]).now : v3()),
       show() { lay(free ? [] : is.map(i => [x0 + (to[i][1] + to[i][3] / 2) * GU, y0 + (to[i][2] + to[i][4] / 2) * GU, z + 5.5, to[i][3] * GU, to[i][4] * GU])); return ''; },
-      words() { if (!free) return null; if (!into) return ['Hold it over a drawer.']; if (into.home) return [`Back into ${Tree.nameOfDrawer(G.drawers()[k], k)}`]; const n = into.g ? into.g.text : ''; return into.room ? [`Into ${n}`] : into.g ? [n, is.length > 1 ? 'No room for all of them' : 'No room for it'] : ['Not here', 'Bins need a higher drawer.']; },
+      words() { if (!free) return null; if (!into) return ['Hold it over a drawer.']; if (into.home) return [`Back into ${Tree.nameOfDrawer(G.drawers()[k], k)}`]; const n = into.g ? into.g.text : ''; return into.room ? [`Into ${n}`] : into.g ? [n, is.length > 1 ? 'No room for all of them' : 'No room for it'] : ['Not here', 'Bins need a Gridfinity bottom.']; },
       drop() { if (free) { if (!into || !into.g || !Workspace.act('into', s, into.g)) return false; letGo(); Stage.back(true); return true; } if (JSON.stringify(to) === JSON.stringify(list)) return false; for (const i of is) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3((to[i][1] - list[i][1]) * GU, (to[i][2] - list[i][2]) * GU, 0)); landed(); BinsUI.take(k, to, s.i, s.is); return true; },
     };
   } }];
@@ -238,7 +238,7 @@ function spotAt(e, asked) {
   const s = Workspace.sel; if (!Stage.on || G.no3d || G.view.guest || turning && !press && !asked || Stage.moving || held || !s || s.id !== Project.now.active || !Project.item(s.id)) return null; const own = s.type === 'cab' && Project.isOwn(Project.item(s.id).state); if (!own && (s.type !== 'drawer' || s.ks)) return null;
   const k = own ? 0 : s.k, h = Stage.hit(e.clientX, e.clientY); if (h && h.g) return null;
   if (!own && h && h.id === s.id && h.k === k && /^(labels|drawer_face|drawer_floor)$/.test(h.unit)) { const b = labelBox(k); if (b) { if (h.unit === 'labels') return { kind: 'label', k }; if (e.pointerType !== 'mouse' && model.worldToLocal(h.point.clone()).y < b.max.y + 3) { const r = stage.getBoundingClientRect(), P = corners(b).map(spotOf), X = P.map(p => p.x), Y = P.map(p => p.y), x = e.clientX - r.left, y = e.clientY - r.top, wide = (a, b) => Math.max(8, 22 - (b - a) / 2); const [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; if (x > x0 - wide(x0, x1) && x < x1 + wide(x0, x1) && y > y0 - wide(y0, y1) && y < y1 + wide(y0, y1)) return { kind: 'label', k }; } } }
-  if (!own && (!BinsUI.takes(k) || !['gridfinity', 'things'].includes(G.drawers()[k].bottom))) return null; const o = squares(s, own), dr = BinsUI.room(k), r = rayAt(e), p = o && onFloor(r, o.z); if (!p) return null; const x = Math.floor((p.x - o.x) / GU), y = Math.floor((p.y - o.y) / GU);
+  if (!own && !BinsUI.takes(k)) return null; const o = squares(s, own), dr = BinsUI.room(k), r = rayAt(e), p = o && onFloor(r, o.z); if (!p) return null; const x = Math.floor((p.x - o.x) / GU), y = Math.floor((p.y - o.y) / GU);
   if (x < 0 || y < 0 || x >= dr.W || y >= dr.D || BinsUI.list(k).some(q => x >= q[1] && x < q[1] + q[3] && y >= q[2] && y < q[2] + q[4])) return null;
   if (h) { const q = model.worldToLocal(h.point.clone()); if (q.distanceTo(r.origin) < p.distanceTo(r.origin) && q.z > o.z + 1.5) return null; } return { kind: 'square', k, x, y, at: v3(o.x + (x + 0.5) * GU, o.y + (y + 0.5) * GU, o.z) };      // (something stands in front of it)
 }

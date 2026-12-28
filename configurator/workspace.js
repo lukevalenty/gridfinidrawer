@@ -85,17 +85,17 @@ function panel() {
   // what drawers share with each other stands under the drawer, or for all of them under the cabinet
   const put = (el, id) => { const to = document.querySelector(`#sec-${id} .secin`); if (el.parentNode !== to) to.append(el); };
   { if (who === 'cab') { mine.every.append(base, inside, extra); } else if (who === 'drawer') { put(base, 'drawer-base'); put(inside, 'drawer-inside'); put(extra, 'drawer-more'); } if (who === 'own') put(plan, 'own-ownbins'); else if (who === 'bin') { put(plan, 'bin-above'); if (!mine.binhint.children.length) mine.binhint.append(make('p', 'note')); mine.binhint.firstChild.textContent = sel.is ? 'Drag one of them: the others come along.' : 'Drag it to another place.'; } else { put(plan, 'drawer-inside'); } }
-  const L = G.drawers(), takes = who === 'drawer' && !sel.ks && (L[sel.k].type === 'bins' || L[sel.k].low); plan.hidden = who === 'drawer' && !takes;
-  // one without squares shows its own bottom first. The way to bins comes after it, small: they would take its bottom away
+  const L = G.drawers(), takes = who === 'drawer' && !sel.ks && Drawers.grid(L[sel.k]); plan.hidden = who === 'drawer' && !takes;
+  // one without squares has a quiet line about bins under its bottom, and nothing else about them
   if (who === 'drawer') {
-    const d = L[sel.k], other = takes && !['gridfinity', 'things'].includes(d.bottom), at = [sel.id, d.bottom, d.text, sel.k].join(); if (!mine.tobins) { mine.tobins = button('linkish', 'Put bins in it instead', () => { binsFor = binsFor ? '' : mine.tobins.at; panel(); if (binsFor) UI.toView(plan, 0.02); }); mine.tobins.id = 'it-tobins'; }
-    if (binsFor !== at) binsFor = ''; mine.tobins.at = at; mine.tobins.hidden = !other; mine.tobins.setAttribute('aria-expanded', String(!!binsFor)); if (other) { inside.after(mine.tobins, plan); plan.hidden = !binsFor; } else if (takes) inside.after(plan);
+    if (!mine.squares) { mine.squares = make('div'); mine.squares.id = 'it-squares'; mine.squares.append(make('span'), button('linkish', 'Change the bottom', () => { UI.squares(sel.k).go(); const b = $('binadd'); if (b.offsetParent) b.focus({ preventScroll: true }); })); }
+    inside.after(mine.squares, plan); mine.squares.hidden = takes || !!sel.ks; if (!mine.squares.hidden) { const { high, no } = UI.squares(sel.k); mine.squares.firstChild.textContent = `Bins need a Gridfinity bottom${high ? ` and a drawer ${high} mm high` : ''}.${no ? ' ' + no : ''}`; mine.squares.lastChild.hidden = !!no; }
   }
   if (who === 'drawer' || who === 'cab') UI.front(); if (who === 'project') project(); if (who === 'bin') bin(); if (who === 'cab') { Desk.others(mine.others, sel.id); Desk.newerNote(mine.newer, sel.id); }
   for (const s of secs) { const show = s.who === who && (!s.when || s.when()); s.el.hidden = !show; if (show) { const t = s.say ? s.say() : '', m = s.el.querySelector('summary small'); if (t && t.dots) { if (m.dataset.of !== t.of) { m.dataset.of = t.of; m.replaceChildren(...t.dots); } } else if (m.textContent !== (t || '') || m.dataset.of) { delete m.dataset.of; m.textContent = t || ''; } } }
   $('it-all').hidden = who === 'project' || who === 'bin';
 }
-let binsFor = '', high = null;
+let high = null;
 // what several bins have in common: their height
 function bins() {
   high = high || BinsUI.heightRow(mine.binmany); high(sel.k || 0, sel.is);
@@ -205,12 +205,12 @@ const PLUS = '<path d="M12 5v14M5 12h14"/>', titleOf = s => s.ks ? `${s.ks.lengt
 function rename(s, by) {
   if (!by || !by.spot) { Tree.rename(s); return; } if (s.type === 'drawer' && Grips.write(s)) return; act('words', s);
 }
-const places = s => { const out = []; for (const id of [...Project.now.cols.flat(), ...Project.now.own]) { if (isOwn(id)) { if (!(id === s.id)) out.push({ id, k: 0, text: Project.call(id) }); continue; } const L = drawersOf(id); for (let k = L.length - 1; k >= 0; k--) if ((L[k].type === 'bins' || L[k].low) && !(id === s.id && k === s.k)) out.push({ id, k, text: Tree.nameOfDrawer(L[k], k), of: Project.now.items.length > 1 ? Project.call(id) : '' }); } return out; };
+const places = s => { const out = []; for (const id of [...Project.now.cols.flat(), ...Project.now.own]) { if (isOwn(id)) { if (!(id === s.id)) out.push({ id, k: 0, text: Project.call(id) }); continue; } const L = drawersOf(id); for (let k = L.length - 1; k >= 0; k--) if (Drawers.grid(L[k]) && !(id === s.id && k === s.k)) out.push({ id, k, text: Tree.nameOfDrawer(L[k], k), of: Project.now.items.length > 1 ? Project.call(id) : '' }); } return out; };
 function act(what, s, more) {
   if (what === 'menu') { menu(common(s, more), more, titleOf(s)); return; }
   if (what === 'settings') { select(s); const q = [...pane.querySelectorAll('input,button,select,summary')].find(e => e.offsetParent && !e.disabled); if (q) q.focus(); return; }
   if (what === 'name') { nameIt(s, more); return; } if (what === 'words') { select(s); const i = [$('it-name'), ...ask.querySelectorAll('input[type=text]')].find(e => e.offsetParent); if (i) { i.focus(); i.select(); } return; }
-  if (what === 'add bin') { /* (more: the square that was tapped in the picture) */ if (sel.id !== s.id || sel.type === 'project') select(s); BinsUI.add(s.type === 'cab' ? 0 : s.k, more); return; }
+  if (what === 'add bin') { /* (more: the square that was tapped in the picture) */ if (sel.id !== s.id || sel.type === 'project') select(s); if (s.type === 'drawer' && !BinsUI.takes(s.k)) { reveal('drawer-inside'); return; } BinsUI.add(s.type === 'cab' ? 0 : s.k, more); return; }
   if (what === 'add drawer') { select({ type: 'cab', id: s.id }); addDrawer(); return; } if (what === 'add cab') { newCabinet(more); return; } if (what === 'add own') { const id = Project.add({ name: '', state: Project.ownDrawer() }, null, 'Your drawer is there now. Say how big it is inside.'); if (id) select({ type: 'cab', id }, { force: true }); return; }
   if (s.type !== 'project' && s.id !== Project.now.active) select(s, { stayPage: false, quiet: true });
   if (what === 'colors') { const at = { cab: 'cab-colors', drawer: 'drawer-base', bin: 'bin-colors' }[isOwn(s.id) && s.type === 'cab' ? '' : s.type]; if (at && $('sec-' + at)) reveal(at); return; }
@@ -234,6 +234,8 @@ function act(what, s, more) {
   }
 }
 let looks = null, clip = null;
+// a bin was to go into a drawer without squares: what is missing, and the way there
+function noSquares(s) { const { no } = UI.squares(s.k); UI.tell(`Bins need a Gridfinity bottom.${no ? ' ' + no : ''}`, false, !no && ['Change the bottom', () => { select(s, { force: true }); UI.squares(s.k).go(); }]); }
 // ---- Cmd+C and Cmd+V: whole drawers and bins, also into another cabinet. clip: { type, id, k, l: what was copied }; it is looked up again when it is put in, because places change
 const thing = d => JSON.stringify([d.v, d.slides, d.bottom, d.layout, d.things, d.pull, d.text]), binsAt = (id, k) => isOwn(id) ? Project.facts(id).get('own_drawer_things') || [] : (drawersOf(id)[k] || { things: [] }).things;
 function copy() {
@@ -244,7 +246,7 @@ function paste() {
   if (!clip) return false; const own = sel.type !== 'project' && isOwn(sel.id), gone = () => { UI.tell('What you copied has changed since. Copy it again.'); return true; }, find = (all, l) => { const free = all.slice(), out = l.map(x => { const i = free.indexOf(x); if (i >= 0) free[i] = null; return i; }); return out.every(i => i >= 0) ? out.sort((a, b) => a - b) : null; };
   if (!Project.item(clip.id)) return gone();
   if (clip.type === 'drawer') { const l = find(drawersOf(clip.id).map(thing), clip.l); if (!l) return gone(); if (sel.type === 'project' || own) { UI.tell('Select a cabinet first.'); return true; } const id = sel.id, to = Project.moveDrawers(clip.id, l, id, sel.type === 'cab' ? drawersOf(id).length : Math.max(...sel.ks || [sel.k]) + 1, true); if (to >= 0) select({ type: 'drawer', id, k: to }, { force: true, quiet: true }); return true; }
-  if (sel.type === 'project' || sel.type === 'cab' && !own) { UI.tell('Select a drawer first.'); return true; } const l = find(binsAt(clip.id, clip.k).map(q => JSON.stringify(q)), clip.l); if (!l) return gone(); const id = sel.id, k = sel.k || 0; if (!own && !places({}).some(p => p.id === id && p.k === k)) { UI.tell('Bins need a higher drawer.'); return true; }
+  if (sel.type === 'project' || sel.type === 'cab' && !own) { UI.tell('Select a drawer first.'); return true; } const l = find(binsAt(clip.id, clip.k).map(q => JSON.stringify(q)), clip.l); if (!l) return gone(); const id = sel.id, k = sel.k || 0; if (!own && !places({}).some(p => p.id === id && p.k === k)) { noSquares(sel.type === 'bin' ? { type: 'drawer', id, k } : sel); return true; }
   const n = Project.moveBins(clip.id, clip.k, l, id, k, true); if (n) select({ type: 'bin', id, k, i: n[0], ...(n.length > 1 ? { is: n } : {}) }, { force: true, quiet: true }); return true;
 }
 document.addEventListener('keydown', e => {

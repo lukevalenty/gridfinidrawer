@@ -267,6 +267,8 @@ const alike = (L, ks, f) => { const v = new Set(ks.map(k => f(L[k]))); return v.
 function change(ks, f, tag) { const L = G.drawers(); redo(L.map((d, k) => ks.includes(k) ? f(d) : d), L.map((_, k) => k), picked < 0 ? undefined : picked, tag); }
 // a bottom for the drawers shown. Low drawers keep their height with squares, a flat bottom and compartments. Thin and slim ones can only have lanes: with another bottom one becomes an ordinary drawer.
 // For all drawers at once those three stay as they are, unless there are no others
+// squares for the bins in drawer k: high: how high it gets, if it cannot stay as low as it is; no: why it cannot have them; go(): it gets them (it is the selected one)
+function squares(k) { const L = G.drawers(), d = L[k], up = !d.low && d.type !== 'bins', e = up ? Drawers.resize(d, G.lowest()) : d; return { high: up ? Math.round(Drawers.mm(e)) : 0, no: up ? cannot(L.map((x, j) => j === k ? { ...e, bottom: 'gridfinity', lane: '', layout: [] } : x)) : '', go: () => setBottom('gridfinity') }; }
 function setBottom(b) {
   const L = G.drawers(), lane = Drawers.isLane(b), usual = () => Bottoms.usual(V('grid_width'), V('grid_depth')), all = plain(L), keeps = d => d.low && Drawers.LOW_BOTTOMS.includes(b);
   const ks = scope >= 0 || many || lane && !all.length ? mine(L) : all.length ? all : mine(L).filter(k => keeps(L[k])), up = ks.filter(k => L[k].low && lane), said = [];
@@ -636,7 +638,7 @@ G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.also = (text, more) => { also = more && also && performance.now() - born < 300 ? `${also} ${text}` : text; tell(also, true); };
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
-window.UI = { extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, toView, aim, copyDrawer, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { squares, extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, toView, aim, copyDrawer, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : WAS.includes(was) ? 'Item' : 'Home';
 function begin() { show(landing, false, landing === was); }

@@ -148,7 +148,7 @@ const measure = (ks, i) => { const b = new T.Box3(), one = new T.Box3(); model.u
 function target(s) {
   if (s.type === 'box') return s.t;
   if (s.type === 'drawer' || s.type === 'bin') {
-    const some = s.type === 'bin' && s.is && !isOwn(s.id), b = s.type === 'bin' && !some ? measure([s.k], s.i) : measure(s.ks || [s.k]); if (b) { if (s.type === 'bin' && !some) { const c = isOwn(s.id) ? null : measure([s.k]), z = c ? c.getSize(new T.Vector3()).length() * 0.5 : 150, t = b.getSize(new T.Vector3()).length(); return { b, up: 0.98, fill: 0.7 * Math.min(1, t / Math.max(t, z)) }; } return { b, up: 0.78, fill: 0.7 }; } return null;      // (not in the picture yet)
+    const some = s.type === 'bin' && !isOwn(s.id) && (s.is || s.id === sel.id && s.k === sel.k && outOf(s.k) < 42), b = s.type === 'bin' && !some ? measure([s.k], s.i) : measure(s.ks || [s.k]); if (b) { if (s.type === 'bin' && !some) { const c = isOwn(s.id) ? null : measure([s.k]), z = c ? c.getSize(new T.Vector3()).length() * 0.5 : 150, t = b.getSize(new T.Vector3()).length(); return { b, up: 0.98, fill: 0.7 * Math.min(1, t / Math.max(t, z)) }; } return { b, up: 0.78, fill: 0.7 }; } return null;      // (not in the picture yet)
   }
   const [lo, hi] = boxOf(s.type === 'project' || !spot.has(s.id) ? [...spot.keys()] : [s.id]), b = new T.Box3().setFromPoints([world(lo), world(hi)]); if (s.type === 'cab' && s.inside) b.max.z += 90; if (s.type === 'cab' && s.id === Project.now.active && !waiting && handleUp()) for (const m of V3.meshes) if (/^carry_handle/.test(m.userData.id)) b.union(new T.Box3().setFromObject(m)); return { b, up: isOwn(s.id) ? 0.8 : 0.41, fill: 0.84 };
 }
@@ -224,9 +224,14 @@ function offer(list, dims) {
 // ---------------------------------------------------------------- from outside
 const open = x => x.type === 'drawer' || x.type === 'bin' ? `d${x.k}` : x.inside ? 'in' : '';
 const drawerOn = () => on && (sel.type === 'drawer' || sel.type === 'bin') && !isOwn(sel.id);
+// can one see into the drawer as far as the middle of this bin? (it may have been shut, or only half open)
+const hides = s => { const q = !isOwn(s.id) && pulled !== null && BinsUI.list(s.k)[s.i], far = BinsUI.far(s.k); return !!q && Math.min(pulled, far) < Math.min(far, 42 * (q[2] + q[4] / 2)); };
 function show(s, how = {}) {
-  const was = sel; sel = s || { type: 'project' }; if (was.type !== sel.type) raised = false; if (sel.type === 'drawer' || sel.type === 'bin' || was.id && sel.id && was.id !== sel.id) { if (aside && open(was) + was.id !== open(sel) + sel.id) aside = null; } if (!how.stay && open(was) + was.id !== open(sel) + sel.id) pulled = null; if (!on) return; stand(); tip(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
-  if (again) { wants = { ...how }; G.request(); }      /* (the camera goes there as soon as the picture shows it: shown, still) */ else look(how); G.draw();
+  const was = sel; sel = s || { type: 'project' }; if (was.type !== sel.type) raised = false; if (sel.type === 'drawer' || sel.type === 'bin' || was.id && sel.id && was.id !== sel.id) { if (aside && open(was) + was.id !== open(sel) + sel.id) aside = null; } if (!how.stay && open(was) + was.id !== open(sel) + sel.id) pulled = null;
+  // a bin that is selected is in sight: its drawer opens for it. (Shut by hand after that, it stays shut)
+  let opens = false; if (on && sel.type === 'bin' && !isOwn(sel.id) && (was.type !== 'bin' || was.id !== sel.id || was.k !== sel.k || was.i !== sel.i)) { if (hides(sel)) { pulled = null; opens = true; } if (aside) { aside = null; opens = true; } } if (opens) { wants = {}; G.request(); }
+  if (!on) return; stand(); tip(); tag(); light(); const again = open(was) !== open(sel) || was.id !== sel.id; if (how.stay) { if (again) G.request(); G.draw(); return; }
+  if (again || opens) { wants = { ...how }; G.request(); }      /* (the camera goes there as soon as the picture shows it: shown, still) */ else look(how); G.draw();
 }
 // the drawer that is open without being selected
 function other() { if (!aside || aside.id !== Project.now.active || !G.drawers()[aside.k]) return null; const far = BinsUI.far(aside.k); return { k: aside.k, mm: aside.mm === null ? far : Math.min(aside.mm, far) }; }
