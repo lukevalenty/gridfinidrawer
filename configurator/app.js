@@ -166,7 +166,8 @@ function buildEdges() {
 }
 
 // The cabinet's outside size with its drawers shut and its handle folded, from the settings (as gridfinidrawer.scad works it out): [width, depth, height] in mm
-const closedSize = (get = value) => Rules.outside(get);
+// (one of several cabinets stands as the project says, on the floor base or on another cabinet: hooks.stands)
+const closedSize = get => Rules.outside(get || (hooks.stands ? hooks.stands() : value));
 // the drawers, bottom first (drawers.js), and the settings for other ones
 const drawersOf = (get = value) => Drawers.list(get), settingsFor = L => Drawers.save(L, value);
 
@@ -777,7 +778,7 @@ function example() {
 // Undo: every finished change leaves a copy of the design from before it, and the saved design it changed (if any) from before it.
 // Saved designs live in designs.js; hooks.design(id, d) puts one back (d null: takes it away).
 const hist = [], future = [], hooks = { design() {}, keep() { return null; } };      // keep: one's own design goes into the list before another takes its place (null: nothing to keep)
-// The workspace for large screens adds more of them (project.js, stage.js): at() and step(entry): which cabinet of the project a step belongs to; view(settings): the settings for the picture only;
+// The workspace for large screens adds more of them (project.js, stage.js): at() and step(entry): which cabinet of the project a step belongs to; view(settings): the settings for the picture only; stands(): value(), with the floor base that is really under this cabinet;
 // place(box), frame(front), paint(): ground and light, the camera, and drawing, when the cabinet is one of several or something in it is selected
 let cur = null, lastTag = null, lastTime = 0, visit = null;
 // two copies of the design that say the same: the order in which its choices were made does not count

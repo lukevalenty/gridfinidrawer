@@ -147,6 +147,9 @@ function call(id) { const i = item(id); if (!i) return ''; if (i.name) return i.
 const size = () => { const [w, d, h] = Project.board().size; return [w, Math.max(d, ...P.cols.flat().map(id => Rules.outside(facts(id).get)[1])), h]; };
 const spot = id => { for (let c = 0; c < P.cols.length; c++) { const r = P.cols[c].indexOf(id); if (r >= 0) return [c, r]; } return null; };
 const facts = id => S.facts(item(id));
+// the floor base under all of it: '', 'low' or 'high'. Of several cabinets the bottom row has one, whichever of them asked for it. standing(id): the settings of a cabinet with what is really under it
+const base = () => { if (cabs().length > 1) return board().base || ''; const v = cabs().length ? facts(cabs()[0]).get('floor_base') : ''; return Drawers.BASES[v] ? v : ''; };
+const standing = id => { const get = facts(id).get, at = spot(id); if (!at || cabs().length < 2) return get; const v = at[1] ? 'none' : base() || 'none'; return n => n === 'floor_base' ? v : get(n); };
 // as an arrangement: every cabinet by itself (merge: those that are alike share one entry, as links have them)
 // all: the drawers one has already too, each as a stack of its own behind the cabinets (a project sorts them out again: tidy)
 function asSet(merge, all, p = P) {
@@ -231,8 +234,10 @@ function moveDrawers(a, ks, b, at, leave) {
   const pa = item(a).state.paint || {}, colors = ks.map(k => Paint.ofDrawer(pa, k));
   let sb = withL(item(b), L, from, n => { const q = { ...(n.state.paint.piece || {}) }; mark.forEach((m, k) => { if (m >= 0) for (const [p, v] of Object.entries(colors[m])) q[Paint.each(p, k)] = v; }); n.state = { ...n.state, paint: { ...n.state.paint, piece: q } }; if (thin) n.state = S.withParams(n, { covered_drawers: true }).state; });
   const f = S.facts({ state: sb }); if (!f || !Rules.prints(f.get, f.st.bed)) return no(`${call(b)} would be too tall for your printer with it.`);
-  const rest = LA.filter((_, k) => !ks.includes(k)), sa = leave ? null : withL(item(a), rest, LA.map((_, k) => k).filter(k => !ks.includes(k))), to = mark.indexOf(0), name = D[0].text || (ks.length > 1 ? `${ks.length} drawers` : 'The drawer');
-  change(q => { if (sa) item(a, q).state = sa; item(b, q).state = sb; q.active = b; }, `${name} ${ks.length > 1 ? 'are' : 'is'} in ${call(b)} now.`); return to;
+  const rest = LA.filter((_, k) => !ks.includes(k)), to = mark.indexOf(0), name = ks.length > 1 ? `${ks.length} drawers` : D[0].text || 'The drawer';
+  // (what stays there has to be a cabinet that can be built, also while nobody looks at it: only thin or low drawers can be too low for its joints)
+  let sa = leave ? null : withL(item(a), rest, LA.map((_, k) => k).filter(k => !ks.includes(k))), left = []; if (sa) { const [now, n] = brought(sa); if (n.length) { sa = now; left = n; } }
+  change(q => { if (sa) item(a, q).state = sa; item(b, q).state = sb; q.active = b; }, `${name} ${ks.length > 1 ? 'are' : 'is'} in ${call(b)} now.${left.length ? ` ${call(a)} was changed so that it can be built: ${left.join(', ')}.` : ''}`); return to;
 }
 // bin i of drawer k in member a goes to drawer k2 of member b (own drawers have only drawer 0). Returns its number there, or -1
 // several bins of one drawer to another: all of them, or none. -> their new numbers, or null
@@ -330,7 +335,7 @@ function start() {
   G.on.ready = () => { start(); ready(); };
   G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellShrunk(); };
 }
-G.hooks.printer = () => mine();
-window.Project = { takes, get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, others, moveDrawers, moveBin, moveBins, roomFor,
+G.hooks.printer = () => mine(); G.hooks.stands = () => P && cabs().length > 1 && !isOwn(G.state) ? standing(P.active) : G.value;
+window.Project = { takes, get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, base, standing, add, like, blank, ownDrawer, remove, move, rename, others, moveDrawers, moveBin, moveBins, roomFor,
   told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, renameOf, nameOf, addAll, fromSet, tidy, byId, snap, picOf, get full() { return !room1; }, link, whole, job };
 }

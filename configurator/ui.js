@@ -137,7 +137,7 @@ function resized(M, ks, go, said = '') { const o = Drawers.order(M), up = o.some
 const grid = [['s-width', 'grid_width', 'Width', 1, 'wide'], ['s-depth', 'grid_depth', 'Depth', 2, 'deep']].map(([id, p, name, least, word]) => ({ p, name, least, word, set: stepper($(id), name, d => G.setMany({ [p]: V(p) + d }, id), t => typedSize(p, name, least, t)) }));
 function typedSize(p, name, least, t) {
   const r = read(t); if (!r) return 'Type a number of squares, for example 4.'; const slim = Drawers.thin(G.drawers()), N = Drawers.NEEDS, wide = p === 'grid_width', lo = slim ? Math.max(least, wide ? N.width : N.depth) : least, hi = slim && wide ? N.most : 8;
-  const want = Math.round(r.n || r.mm / 42); let v = Math.max(lo, Math.min(hi, want)); while (v > lo && !G.fits(G.ifSet({ [p]: v }))) v--; const said = v === want ? '' : `${name}: ${v} is the ${v > want ? 'smallest' : 'largest'} here.`;
+  const want = Math.round(r.n ?? r.mm / 42); let v = Math.max(lo, Math.min(hi, want)); while (v > lo && !G.fits(G.ifSet({ [p]: v }))) v--; const said = v === want ? '' : `${name}: ${v} is the ${v > want ? 'smallest' : 'largest'} here.`;
   if (v === V(p)) return said; if (said) did(() => G.setMany({ [p]: v }), said); else G.setMany({ [p]: v }); return ''; }
 // the smallest size, and why it goes no smaller or no larger than v ('': it does). -> [least, less, more]
 function sizeWhy(g, i, v) {
@@ -258,8 +258,9 @@ function drawers() {
   settings(L);
 }
 // a new drawer: like the highest one of its kind
-const another = L => { const b = L.filter(d => d.type === 'bins').pop(); return b ? { ...fresh(b), things: [], bottom: b.bottom === 'things' ? 'gridfinity' : b.bottom } : { ...fresh(L[0]), type: 'bins', v: V('bin_units'), u: V('bin_units'), slides: 'sliders', bottom: 'gridfinity', lane: '', layout: [], pull: V('handle_style'), wish: V('handle_style') }; };
-const pencils = L => { const t = L.filter(d => d.type === 'thin').pop(); return t ? fresh(t) : Drawers.resize({ ...fresh(L[0]), bottom: 'pencils', lane: 'pencils', layout: [] }, Drawers.ONE); };
+const another = L => { const b = L.filter(d => d.type === 'bins').pop(); return b ? { ...fresh(b), things: [], waiting: undefined, bottom: b.bottom === 'things' ? 'gridfinity' : b.bottom } : { ...fresh(L[0]), type: 'bins', v: V('bin_units'), u: V('bin_units'), slides: 'sliders', bottom: 'gridfinity', lane: '', layout: [], pull: V('handle_style'), wish: V('handle_style') }; };
+// (a low drawer without sliders is a kind of thin one too, but it holds bins)
+const pencils = L => { const t = L.filter(d => d.type === 'thin' && !d.low).pop(); return t ? fresh(t) : Drawers.resize({ ...fresh(L[0]), bottom: 'pencils', lane: 'pencils', layout: [] }, Drawers.ONE); };
 for (const [id, f] of [['adddrawer', another], ['addthin', pencils]]) $(id).addEventListener('click', () => { const L = G.drawers(); redo([...L, f(L)], L.map((_, k) => k), L.length); });
 $('samesize').addEventListener('click', () => { const L = G.drawers(), b = L.filter(d => d.type === 'bins'), all = x => L.map(d => d.type === 'bins' ? Drawers.resize(d, x) : d), low = G.lowest(); let x = Math.max(low, Math.round(b.reduce((a, d) => a + d.u, 0) / b.length)); while (x > low && cannot(all(x))) x--; G.setMany(S(all(x))); });
 
@@ -500,10 +501,11 @@ const FEET = {
 };
 // where it stands: a base with room for the toes for a cabinet on the floor
 function stand() {
-  const now = Drawers.BASES[V('floor_base')] ? V('floor_base') : 'none', on = now !== 'none', tip = on ? Together.tips(V) : '';
-  press('standseg', [['none', 'Table or shelf'], ['low', 'Floor']], on ? 'low' : 'none', v => { if ((v !== 'none') !== on) G.setMany(v === 'none' ? { floor_base: 'none' } : { floor_base: v, feet: true }); });
-  $('standhigh').hidden = !on; if (on) press('standhigh', Object.entries(Drawers.BASES).map(([k, mm]) => [k, `${{ low: 'Low', high: 'High' }[k]}, ${mm} mm`]), now, v => G.setMany({ floor_base: v }));
-  $('standnote').textContent = !on ? '' : `A base with room for your toes. It keeps the cabinet off a wet floor. Open one drawer at a time.${tip ? ` This cabinet is ${tip}: it can fall forward when a full drawer is open. Tie it to the wall with an anti-tip strap.` : ' An anti-tip strap to the wall keeps it from falling forward.'}`;
+  // (several cabinets stand on one floor, on one line of bases: the choice is for all of them, as under the project)
+  const all = !!window.Project && !!Project.now && Project.now.cols.flat().length > 1, own = V('floor_base'), now = all ? Project.base() || 'none' : Drawers.BASES[own] ? own : 'none', on = now !== 'none', tip = on ? Together.tips(V) : '';
+  press('standseg', [['none', 'Table or shelf'], ['low', 'Floor']], on ? 'low' : 'none', v => { if ((v !== 'none') !== on) { if (all) Project.stand(v); else G.setMany(v === 'none' ? { floor_base: 'none' } : { floor_base: v, feet: true }); } });
+  $('standhigh').hidden = !on; if (on) press('standhigh', Object.entries(Drawers.BASES).map(([k, mm]) => [k, `${{ low: 'Low', high: 'High' }[k]}, ${mm} mm`]), now, v => { if (all) Project.stand(v); else G.setMany({ floor_base: v }); });
+  $('standnote').textContent = !on ? '' : `${all ? 'The same for all cabinets: every one in the bottom row gets a base. ' : ''}A base with room for your toes. It keeps the cabinet off a wet floor. Open one drawer at a time.${tip ? ` This cabinet is ${tip}: it can fall forward when a full drawer is open. Tie it to the wall with an anti-tip strap.` : ' An anti-tip strap to the wall keeps it from falling forward.'}`;
   Experimental.floor($('standseg').children[1], on);
 }
 function feet() {

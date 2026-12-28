@@ -39,7 +39,7 @@ const SECTIONS = [
   ['cab', 'extras', 'Lock, handle on top and more', () => [...holder('use', 'usecards', 'usenote', 'extras', 'xjoin')], false, () => [V('carry_handle') && 'Carry handle', V('drawer_lock') !== 'none' && 'Lock', V('covered_drawers') && 'Covers'].filter(Boolean).join(', ') || 'None'],
   ['cab', 'colors', 'Colors', () => [Object.assign(button('wide', 'Change the colors', () => Palette.open()), { id: 'colorsopen' })], false, () => inUse()],
   ['cab', 'load', 'How heavy are the things?', () => holder('load', 'loadcards', 'loadnote', 'strain0'), false, () => ({ light: 'Craft supplies', medium: 'Small tools', heavy: 'Screws and bolts', very_heavy: 'Solid metal' })[G.state.load]],
-  ['cab', 'stand', 'Where it stands, and feet', () => holder('standseg', 'standhigh', 'standnote', mine.standing, 'h-feet', 'feetseg', 'feetnote', 'stackbox'), false, () => `${Drawers.BASES[V('floor_base')] ? 'Floor' : 'Table or shelf'}, ${V('feet') ? { printed: 'rubber feet', push_in: 'rubber feet', solid: 'solid feet' }[V('feet_style')] || 'feet' : 'no feet'}`],
+  ['cab', 'stand', 'Where it stands, and feet', () => holder('standseg', 'standhigh', 'standnote', mine.standing, 'h-feet', 'feetseg', 'feetnote', 'stackbox'), false, () => `${Project.base() ? 'Floor' : 'Table or shelf'}, ${V('feet') ? { printed: 'rubber feet', push_in: 'rubber feet', solid: 'solid feet' }[V('feet_style')] || 'feet' : 'no feet'}`],
   ['cab', 'marks', 'Names and symbols on the parts', () => [$('marks')], false, () => { const o = $('ink').selectedOptions[0]; return o ? o.textContent : ''; }],
   ['cab', 'others', 'The other cabinets', () => [mine.others], false, null, () => Project.now.cols.flat().length > 1],
   ['drawer', 'base', 'Height, sliders, handle and color', () => [base], true, null, null, true],
@@ -122,7 +122,7 @@ function bin() {
 // ---- the project
 function project() {
   const P = Project.now, n = P.cols.flat().length, a = mine.addmore, key = JSON.stringify([P.cols, P.own, P.items.map(i => [i.id, Project.call(i.id), i.state])]); if (a.dataset.key !== key) {
-    a.dataset.key = key; const line = id => { const f = Project.facts(id), own = isOwn(id), b = button('it-line', '', () => select({ type: 'cab', id })), t = make('span'); b.innerHTML = svg(Tree.ICONS[own ? 'own' : 'cab']); t.append(make('b', '', Project.call(id)), make('small', '', own ? `${(f.get('own_drawer_things') || []).length} bins` : [Project.where(id) === 'alone' ? '' : Project.where(id), Rules.outside(f.get).map(Math.round).join(' × ') + ' mm'].filter(Boolean).join(', '))); b.append(t); return b; };
+    a.dataset.key = key; const line = id => { const f = Project.facts(id), own = isOwn(id), b = button('it-line', '', () => select({ type: 'cab', id })), t = make('span'); b.innerHTML = svg(Tree.ICONS[own ? 'own' : 'cab']); t.append(make('b', '', Project.call(id)), make('small', '', own ? `${(f.get('own_drawer_things') || []).length} bins` : [Project.where(id) === 'alone' ? '' : Project.where(id), Rules.outside(own ? f.get : Project.standing(id)).map(Math.round).join(' × ') + ' mm'].filter(Boolean).join(', '))); b.append(t); return b; };
     const add = make('div', 'two'); add.append(button('primary', '+ Add a cabinet', e => act('add cab', { type: 'project' }, e.currentTarget)), button('', '+ A drawer you have', () => act('add own', { type: 'project' }))); a.replaceChildren(...P.cols.flat().map(line), ...P.own.map(line), add);
   }
   if (n > 1) { Desk.fits(mine.fits); Desk.looks(mine.looks); Desk.stands(mine.stands); Desk.numbers(mine.numbers); }
