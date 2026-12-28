@@ -535,7 +535,8 @@ function wordRows() {
 function lowOffer(q) {
   if (only()) return null; const k = E.k, l = G.drawers(), d = l[k], low = Drawers.LOW[1]; if (!d || d.low || T.look(q, T.drawer(V, k, Drawers.resize(d, low)), style()).wrong.length) return null;
   const say = 'A low drawer for bins of 3 units is best for these: the floor above keeps every bit in its place.';
-  if (listOf(k).every((_, j) => j === E.i)) { const L2 = l.slice(); L2[k] = Drawers.resize(d, low); return G.fits(G.ifSet(G.settingsFor(L2))) ? [say, 'Make this drawer low', () => { G.setMany(G.settingsFor(L2)); update(); }, true] : null; }
+  // (only if that is all it takes: the bin has room in this drawer, and the cabinet stays as it is)
+  if (listOf(k).every((_, j) => j === E.i)) { const L2 = l.slice(); L2[k] = Drawers.resize(d, low); return T.spot(q, [], room(k).W, room(k).D) && works(L2) ? [say, 'Make this drawer low', () => { G.setMany(G.settingsFor(L2)); update(); }, true] : null; }
   if (E.i >= 0 || !T.spot(q, [], room(k).W, room(k).D) || l.length >= Drawers.MOST) return null;
   const nd = { ...Drawers.resize(d, low), text: '', things: [T.spot(q, [], room(k).W, room(k).D)] }, L2 = [...l.slice(0, k + 1), nd, ...l.slice(k + 1)]; if (!G.fits(G.ifSet(G.settingsFor(L2)))) return null;
   return [say, 'Put it in a new low drawer', () => finish(() => { at = k + 1; was = UI.picked; sel = 0; UI.redo(L2, [...l.map((_, j) => j).slice(0, k + 1), undefined, ...l.map((_, j) => j).slice(k + 1)]); }), true];

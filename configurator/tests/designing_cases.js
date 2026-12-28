@@ -33,5 +33,12 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   await fresh('?w=4'); await run("gfd.setMany({ num_drawers: 2, drawer_things: [[], [['plain', 0, 0, 2, 1, 0, [['nx', 2]], 0]]] }); gfd.setMany({ drawer_bottom: 'flat' })"); await wait(250); await select("{ type: 'cab', id: Project.now.active }"); await press("return document.getElementById('adddrawer')", 'Add a drawer'); await run("gfd.setMany({ drawer_bottom: 'gridfinity' })"); await wait(250);
   ok('a new drawer has no bins of another', await run("gfd.drawers().map(d => d.things.length).join()") === '0,1,0', await run("gfd.drawers().map(d => d.things.length).join()"));
 
+  // ---- a low drawer for drill bits is offered where they have room in it, and nothing else would change
+  for (const [w, d, yes] of [[3, 3, false], [4, 2, false], [4, 4, true]]) {
+    await fresh(`?w=5${w}`); await run(`gfd.setMany({ grid_width: ${w}, grid_depth: ${d}, num_drawers: 2, drawer_slides: 'simple', drawer_things: [] })`); await wait(250); await run('BinsUI.open(1, -1)'); await wait(900);
+    await run("[...document.querySelectorAll('#bblist .bb-card')].find(b => /drill/i.test(b.textContent)).click()"); await wait(700); if (yes && !await run("document.getElementById('binbox').open")) await run('BinsUI.open(1, 0)'); await wait(500);
+    ok(`a low drawer for drill bits, ${w} wide and ${d} deep: ${yes ? 'offered' : 'not offered'}`, await run("[...document.querySelectorAll('button')].some(b => b.checkVisibility() && b.textContent === 'Make this drawer low')") === yes); if (await run("document.getElementById('binbox').open")) await run("document.getElementById('binbox').close()");
+  }
+
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };
