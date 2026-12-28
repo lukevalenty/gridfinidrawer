@@ -123,14 +123,21 @@ function Units(params, lit) {
     for (const [name, v] of s.other) o[name] = lit(v);
     return { set: o, slot: 0 };
   }
+  // drawers' heights, and their slide grooves': pitch, the sides' upper edge as the grooves reckon with it, the groove's lower edge and height
+  function heights(s) {
+    const ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance;
+    const bin = u => 7 * u + (s.bin_stacking_lip ? 4.4 : 0), pitch = u => cov ? 2.5 + ge + bin(u) + s.cover_gap : ge + bin(u) + s.bin_headroom + 2.5 + gap / 2;
+    const open = u => ge + bin(u) + s.bin_headroom + s.drawer_face_clearance / 2 - 7.5, top = u => Math.min(open(u), cov ? pitch(u) - s.cover_gap - 2.5 : pitch(u) - 10), g0 = 4.65 + ge + 2.5;
+    const w0 = u => { const w = top(Math.min(u, 5)) - 4 - g0; return s.slide_max_width > 0 ? Math.min(w, s.slide_max_width) : w; };
+    return { pitch, top, g0, w0, mid: u => -2.5 + (ge + bin(u) + s.bin_headroom + 2.5 - s.drawer_face_clearance / 2) / 2 };
+  }
   // measures, as gridfinidrawer.scad and lib/stacking.scad work them out
   function measures(s) {
     const gu = s.grid_unit, wall = s.wall_thickness, dt = s.rail_thickness || wall - 0.2, wt = dt + 1.25, panel = s.panel_thickness || wall, face = s.face_thickness || wall + s.face_skin;
     const bt = s.drawer_back_thickness || wall, gw = s.grid_width * gu, gd = s.grid_depth * gu, ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance;
-    const bin = u => 7 * u + (s.bin_stacking_lip ? 4.4 : 0), pitch = u => cov ? 2.5 + ge + bin(u) + s.cover_gap : ge + bin(u) + s.bin_headroom + 2.5 + gap / 2;
-    const open = u => ge + bin(u) + s.bin_headroom + s.drawer_face_clearance / 2 - 7.5, top = u => Math.min(open(u), cov ? pitch(u) - s.cover_gap - 2.5 : pitch(u) - 10), g0 = 4.65 + ge + 2.5;
-    const w0 = u => { const w = top(Math.min(u, 5)) - 4 - g0; return s.slide_max_width > 0 ? Math.min(w, s.slide_max_width) : w; };
-    const slide = u => g0 + (w0(u) + Math.max(0, Math.min(2.2, top(u) - g0 - w0(u) - 1.8))) / 2;
+    const { pitch, top, g0, w0, mid } = heights(s);
+    // from 8 units on at the middle of the front (slide_z_of in gridfinidrawer.scad)
+    const slideLow = u => g0 + (w0(u) + Math.max(0, Math.min(2.2, top(u) - g0 - w0(u) - 1.8))) / 2, slide = u => u < 8 ? slideLow(u) : Math.max(slideLow(u), mid(u));
     const L = s.drawers, z = [0]; for (const p of Drawers.pitches(s, L)) z.push(z[z.length - 1] + p);
     // the grooves of slim and thin drawers start lower; a slim one has the slider of a drawer of 4 units. ox: thin drawers' sliders stand that much further in
     const slideOf = d => d.type === 'bins' ? slide(d.u) : -0.65 + (28 + 4.4 + s.bin_headroom + s.drawer_face_clearance / 2 - 18.65 + (d.type === 'slim' ? 2.2 : 0)) / 2;
@@ -144,10 +151,17 @@ function Units(params, lit) {
     }
     return m;
   }
-  // How far drawer d comes out: on sliders all the way, so that it is clear of the cabinet (stage in gridfinidrawer.scad); without them to its stop (cl_open in lib/one_piece_clips.scad,
+  // How far drawer d comes out: on sliders until its back wall stands in front of all fronts and handles over it, as far as its depth allows (open_far in gridfinidrawer.scad); without them to its stop (cl_open in lib/one_piece_clips.scad,
   // wr_open in lib/one_layer_stop.scad). The same with the stop left out: then nothing holds it there, but it should not be pulled further. tests/open_far.js asks the model
   function opens(s, d) {
-    const L = s.grid_depth * s.grid_unit + (s.drawer_back_thickness || s.wall_thickness); if (d.slides !== 'simple') return L;
+    const gd = s.grid_depth * s.grid_unit, L = gd + (s.drawer_back_thickness || s.wall_thickness);
+    if (d.slides !== 'simple') {
+      const deep = gd >= 150, short = gd < 100, want = (d.type === 'bins' ? gd : L - 1.6) + (s.face_thickness || s.wall_thickness + s.face_skin) + 23.5;
+      if (d.type === 'thin') return Math.min(want, 2 * (gd - (deep ? 7.5 : 4) - 50), 2 * (gd - 53.5));
+      // a drawer of 4 units and a slim one take the low slider (ts_low4 in lib/slide_stops.scad)
+      const low = ((d.type === 'bins' ? heights(s).w0(d.u) : 13.75 + s.bin_headroom + s.drawer_face_clearance / 2) - 2 * s.fit - 16) / 15 < 0.5, lever = short ? (low ? 17 : 20.5) : low ? 28 : deep ? 34 : 30, end = b => deep ? 14 : short ? (b ? 3 : 5) : low ? 5 : 6;
+      return Math.min(want, 2 * (gd - 9.3 - end(false) - lever), 2 * (gd - end(true) - lever - 10.5));
+    }
     return Math.min(L - (d.type !== 'bins' && !d.low ? 37.5 : d.low || s.grid_depth >= 3 ? 56 : 38), Math.max(182, 0.66 * L));
   }
   // Everything the picture shows: [{unit, drawer, key, set, slot, at: [x, y, z], turn: degrees about x at `at`}]

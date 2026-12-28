@@ -32,10 +32,10 @@ oz_yf = oz_ys + oz_af;                  // its stop face
 oz_zr = gd - 6.5;                       // the same for the back lever, from the rear
 oz_zs = oz_zr - oz_l;
 oz_yb = oz_zs - oz_ab;
-oz_T = drawer_len - 0.5;                // the drawer opens this far
+oz_ye = gd - (ts_deep ? 7.5 : 4);       // the drawer's rail ends here; its lane is closed 1 mm behind
+oz_T = min(drawer_len - 1.6 + open_clear, 2 * (oz_ye - open_rail - oz_yf), 2 * (oz_yb - 4 - open_rail));      // the drawer opens this far (as open_far(); 1.6: ol_bw)
 oz_yd = oz_yf + oz_T / 2;               // the drawer's rail starts here
 oz_yw = oz_yb - oz_T / 2;               // the wall's rail ends here
-oz_ye = gd - 7.5;                       // the drawer's rail ends here; its lane is closed 1 mm behind
 module oz_left() translate([oz_s0, 0, -oz_drop]) children();
 
 // ---------------------------------------------------------------- slider
@@ -127,37 +127,27 @@ module oz_side() oz_left() {
 }
 // the groove's mouth at the rear is wider, so that the slider finds it
 module oz_mouth() oz_left() hull() { ol_ex(drawer_len - 0.01, drawer_len + 1) polygon([[oz_B - 1, 0.7], [14.1, 0.7], [14.1, 6.6], [oz_B - 1, 9.6]]); ol_ex(drawer_len - 3, drawer_len) polygon([[oz_B - 1, 2.41], [13.4, 2.41], [13.4, 6.3], [oz_B - 1, 8.9]]); }
-// ---------------------------------------------------------------- lock: rib, pocket, window (lib/one_layer_lock.scad has those of the drawers without sliders)
+// ---------------------------------------------------------------- lock: rib, pocket (lib/one_layer_lock.scad has those of the drawers without sliders)
 oz_kt = [-2.9, -1.15];                  // the rib
 oz_kskin = 0.8;                          // solid between its pocket and the slider's groove: a bridge of 6 mm, the short way
 oz_kh = 5.4;                             // its height
 oz_kramp = 1.6;                          // slope under its rear end
-oz_kf = 1.8;                             // the finger's height at its tip. It is at the rib's upper edge, its underside slopes (45 degrees):
-                                        // a 24.2 mm drawer below has its finger near its top, and needs solid leg there
-function oz_kz() = oz_kh - 0.1 - oz_kf;    // the tip's lower edge
 oz_ktip = lk_tip - lk_xin;               // its tip: 1.15 behind the leg, as the other drawers'
 oz_kledge = 0.6;                         // the ledge lies this far under the drawn drawer
 oz_kup = 0.1;                            // and the pocket's roof this far over it
-oz_kc1 = 0.6; oz_kc0 = 0.85;              // the window over the highest and under the lowest finger, unlocked
 module oz_krib() translate([-oz_lk, 0, 0]) let (zb = ol_zb()) difference() {
     union() {
         ol_pl(zb, oz_kh) offset(-0.5) offset(0.5) { translate([oz_kt[0], -2]) polygon([[0, 0], [oz_kt[1] - oz_kt[0], 0], [oz_kt[1] - oz_kt[0], ok_y1 + 2 - 0.5], [oz_kt[1] - oz_kt[0] - 0.5, ok_y1 + 2], [0.5, ok_y1 + 2], [0, ok_y1 + 2 - 0.5]]); translate([-7, -2]) square([5, 2]); }
-        intersection() {
-            ol_pl(zb, oz_kz() + oz_kf) polygon([[oz_ktip, lk_ty0 + lk_li], [oz_ktip + lk_li, lk_ty0], [oz_kt[0] + 0.1, lk_ty0], [oz_kt[0] + 0.1, ok_y1 - 0.6], [oz_ktip + 1, ok_y1 - 0.6], [oz_ktip, ok_y1 - 1.6]]);
-            ol_ex(0, 20) polygon([[oz_ktip, oz_kz()], [oz_kt[0] + 0.1, oz_kz() - (oz_kt[0] + 0.1 - oz_ktip)], [oz_kt[0] + 0.1, 20], [oz_ktip, 20]]);
-        }
+        translate([-lk_xin, 0, oz_drop]) lk_finger(lf_thin + 0.25, lk_xin + oz_kt[0] + 0.1, ok_y1 - 0.6);      // (drawn 0.25 above the middle of its way: ledge to roof)
     }
     // the slope under the rear end
     translate([-9, ok_y1 - oz_kramp, zb]) rotate([90, 0, 90]) linear_extrude(9) polygon([[0, -0.01], [oz_kramp + 1, -0.01], [oz_kramp + 1, oz_kramp + 1]]);
-    // edges of the finger's top, rib's top
-    translate([oz_ktip, 0, oz_kz() + oz_kf]) rotate([0, 45, 0]) cube([0.5, 60, 0.5], center = true);
 }
 // the wall's pocket for it: open to the front
-module oz_kpocket() let (z0 = ol_zb() - oz_kledge, z1 = oz_kh + oz_kup) translate([oz_ktip - 0.4, 0, 0]) rotate([90, 0, 90]) linear_extrude(-oz_kskin - oz_ktip + 0.4)
+module oz_kpocket() let (z0 = ol_zb() - oz_kledge, z1 = oz_kh + oz_kup) difference() { translate([oz_ktip - 0.4, 0, 0]) rotate([90, 0, 90]) linear_extrude(-oz_kskin - oz_ktip + 0.4)
     polygon([[-1, z0 - 1.5], [0.2, z0 - 1.5], [1.7, z0], [ok_y1 + 0.5, z0], [ok_y1 + 0.5, z1], [1, z1], [-1, z1 + 2]]);
-// the window in the leg (drawn at LOCK)
-module oz_kwindow(k) let (zf = drawer_z(k) - oz_drop + oz_kz(), w1 = zf + oz_kf + oz_kup + oz_kc1 - lb_L, w0 = zf - (lk_x1 - lk_tip) - oz_kledge - oz_kc0 - lb_L, e = lk_li, xs = lk_x0 + lk_sp)
-    lk_xz(lk_y0 - 1, lk_y1 + 1) polygon([[xs, w0], [lk_x1 - e, w0], [lk_x1 + 1, w0 - e - 1], [lk_x1 + 1, w1 + e + 1], [lk_x1 - e, w1], [xs, w1]]);
+    // (under the finger the wall stays: its underside slopes, so does this)
+    lk_finger_floor(lf_thin + oz_drop - 0.85, oz_ktip, oz_kt[0] - 0.4); }
 // the thicker wall. Under another drawer the next piece is the roof of the slider's groove; under a drawer without sliders that piece is ol_roof thick (lib/one_layer_sizes.scad)
 module oz_wall_blank() let (z = drawer_z($drawer_index) - oz_drop, u = cur_u(), b = ol_bot(u) ? cab_z0 - z + 0.1 : $drawer_index > 0 && ol_simple(drawer_units($drawer_index - 1)) ? -0.7 : -1.3,
         z1 = ol_top(u) ? 3 : ol_under(u) ? 10.35 : ol_pitch(u) - 1.25, pl = ol_bot(u) ? ok_places() : []) translate([lk_xin - 0.01, 0, z]) difference() {

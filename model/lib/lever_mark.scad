@@ -32,7 +32,7 @@ module lv_lever_2d() ts_front() intersection() {
 }
 // the flat face behind the lever's tip, as far as it stands out of the cabinet with the drawer fully open
 function lv_y0() = ts_ftip() + (ts_short ? 6 : 7) + 0.6;
-function lv_y1() = stage - 1.0;
+function lv_y1() = drawer_len / 2 - 1.0;
 function lv_z0() = -slider_height() / 2 + 1.0;
 function lv_z1() = ts_zw1() - 0.9;
 function lv_tip() = ts_zd0() + ts_p(false) - ts_hh(false) / 2;                 // the middle of the lever's tip at rest

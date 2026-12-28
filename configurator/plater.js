@@ -502,7 +502,7 @@ function partsPlan(p, opts) {
   // slim drawers: floor and back in one piece; the front hangs on what is over it
   // (low ones with sliders are made the same way, each height for itself; the bottom of the lowest and the highest one has other keys for the front)
   for (const slim of groups(kind('slim'), d => d.v)) {
-    const G = groups(slim, (d, k) => d.low ? [k === 0, Drawers.highFront(p, L, k), ...floorOf(d)] : d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(p, L, k)]).flatMap(colors), t = tag(L[slim[0]]);
+    const G = groups(slim, (d, k) => d.low ? [k === 0, Drawers.highFront(L, k), ...floorOf(d)] : d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(L, k)]).flatMap(colors), t = tag(L[slim[0]]);
     for (const g of G) own('drawer_floor', g, 'BOTTOM DRAWER' + t + which(g, G));
     own('drawer_side_left', slim, 'LEFT DRAWER' + t); own('drawer_side_right', slim, 'RIGHT DRAWER' + t);
     for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F), { piece: Paint.front(g[0]), drawers: g });

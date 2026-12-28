@@ -91,20 +91,19 @@ function save(L, g) {
 // ---- measures
 const thin = L => L.some(d => d.type === 'thin'), special = L => L.some(d => d.type !== 'bins');
 const binPitch = (g, u) => { const get = getter(g); return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + (get('low_drawers') && !get('covered_drawers') ? 1.1 : 2.5) + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2); };
-const locked = get => (get('drawer_lock') || 'none') !== 'none';
 // low drawers: how high one is, and where its bins stand over the model's zero (lib/low_drawer.scad: lw_bin_z)
 const lowHigh = (g, d) => { const b = 7 * d.low + (getter(g)('bin_stacking_lip') ? 4.4 : 0); return d.type === 'thin' ? Math.ceil((0.8 + b) / 0.2 - 0.01) / 5 : Math.max(23.2, 4.8 + b); };
 const lowStand = d => d.type === 'thin' ? -1.5 : 2.3;
 const thinHigh = (g, d) => d.low ? lowHigh(g, d) : THIN[d.lane].h;
-// a slim front is 3 mm higher: the highest drawer, and with the lock right under an ordinary one or a thin one without sliders
-const highFront = (g, L, k) => { const a = L[k + 1]; return !a || locked(getter(g)) && (a.type === 'bins' || a.type === 'thin' && a.slides === 'simple'); };
+// a slim front is 3 mm higher on the highest drawer
+const highFront = (L, k) => k === L.length - 1;
 // a thin drawer with sliders under one of another kind: the roof of its sliders' groove needs room beside that drawer's sides, so a pencil drawer is this much higher there (lib/one_layer_sizes.scad: ol_h)
 const rise = (g, L, k) => { const d = L[k], a = L[k + 1]; return d.type === 'thin' && d.slides === 'sliders' && a && a.type !== 'thin' ? Math.max(0, 12.4 - getter(g)('cover_gap') - THIN[d.lane].h) : 0; };
 // how much of the cabinet's height drawer k takes
 function pitch(g, L, k) {
   const get = getter(g), d = L[k], a = L[k + 1], gap = get('cover_gap');
   if (d.type === 'thin') return Math.max(thinHigh(g, d) + rise(g, L, k) + gap + (a && a.type !== 'thin' ? 0.8 : a && d.slides === 'sliders' && a.slides === 'simple' ? 1.6 : 0), a ? 0 : 11.2);
-  if (d.type === 'slim') return (d.low ? lowHigh(g, d) : 23.2) + (get('covered_drawers') ? gap : get('drawer_face_clearance')) + (highFront(g, L, k) ? 3 : 0);
+  if (d.type === 'slim') return (d.low ? lowHigh(g, d) : 23.2) + (get('covered_drawers') ? gap : get('drawer_face_clearance')) + (highFront(L, k) ? 3 : 0);
   return binPitch(get, d.u);
 }
 const pitches = (g, L = list(g)) => L.map((_, k) => pitch(g, L, k));

@@ -14,7 +14,8 @@ const FEATURES = {
   cabinet_keys: { name: 'Keys that make parts fit only the right way', status: 'tested' },
   sliders: { name: 'Sliders with unlock levers', status: 'tested' },
   labels: { name: 'Click-in labels', status: 'tested' },
-  lock: { name: 'Drawer lock on ordinary drawers', status: 'tested' },
+  lock: { name: 'Lock on drawers with sliders', status: 'tested', why: 'Its finger is new: the same as on drawers without sliders, where it is test-printed.', used: d => locked(d) && d.drawers.some(x => !lockNew(x) && !x.made) },
+  simple_lock: { name: 'Lock on simple drawers', status: 'tested' },
   carry_handle: { name: 'Carry handle with the printed pin', status: 'tested' },
   printed_feet: { name: 'Rubber feet printed with the bottom', status: 'tested' },
   handle: { name: 'Handle on the drawer front', status: 'tested' },
@@ -34,7 +35,7 @@ const FEATURES = {
   low: { name: 'Low drawers with sliders, for bins of 2 or 3 units', status: 'tested', why: NOTE, used: any(x => !!x.low && x.type === 'slim') },
   low_simple: { name: 'Low drawers without sliders, for bins of 2 or 3 units', status: 'tested', why: NOTE, used: any(x => !!x.low && x.type === 'thin') },
   low_flat: { name: 'Low drawers with a flat bottom or compartments', status: 'tested', why: NOTE, used: any(x => !!x.low && x.bottom !== 'gridfinity') },
-  thin_lock: { name: 'Drawer lock on thin, slim or low drawers', status: 'experimental', why: 'The lock has only been printed with ordinary drawers, with and without sliders.', used: d => locked(d) && d.drawers.some(lockNew) },
+  thin_lock: { name: 'Lock on thin, slim or low drawers', status: 'tested', why: 'The lock has only been printed with ordinary drawers without sliders.', used: d => locked(d) && d.drawers.some(lockNew) },
   body_front: { name: 'Simple drawers as body and front', status: 'tested', why: NOTE, used: any(x => x.made === 'body_front') },
   squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
   one_piece_fold: { name: 'Fold-out handle on one-piece drawers', status: 'tested', why: NOTE, used: any(x => x.made === 'one_piece' && x.pull === 'flip_pull') },
@@ -84,14 +85,15 @@ api.drawers = (L, look, ks) => {
   for (const [id, f] of [['bkinds', v => is(flat(v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['thinpullseg', v => v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')]])
     for (const b of $(id).children) badge(b, f(b.dataset.v));
   for (const [id, k] of [['keysbox', 'thin_keys'], ['thinstopbox', 'thin_stop'], ['firmbox', 'firm_corners']]) badge($(id).querySelector('.t'), is(k));
-  const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && !FEATURES[k].used({ get: root.gfd.value, drawers: [] }) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
+  const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock' && x.k !== 'lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && !FEATURES[k].used({ get: root.gfd.value, drawers: [] }) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
   $('xpdrawers').replaceChildren(...(mine.length ? [make('small', 'xp', 'Experimental'), ' ', mine.map(k => `${FEATURES[k].name}. ${FEATURES[k].why}`).join(' ')] : []));
 };
 // the settings of a cabinet: the box of one extra. note: where its text stands
 api.extra = (p, box, note, on) => {
-  const k = p === 'drawer_lock' ? 'thin_lock' : p === '' ? 'join' : '', x = is(k) && (k === 'join' || root.gfd.drawers().some(lockNew));
-  if (!k) return;
-  badge(box, x); if (x && on) note.textContent += ' ' + FEATURES[k].why;
+  if (p !== 'drawer_lock' && p !== '') return;
+  // (the lock: what it would be on these drawers, on or off)
+  const d = { get: n => n === 'drawer_lock' ? 'blade' : root.gfd.value(n), drawers: root.gfd.drawers() }, ks = p === '' ? ['join'] : ['lock', 'thin_lock'].filter(k => FEATURES[k].used(d)), k = ks.find(is);
+  badge(box, !!k); if (k && on) note.textContent += ' ' + FEATURES[k].why;
 };
 // the settings of a cabinet: the kinds of feet
 api.back = on => { badge($('h-backcode').parentElement, is('back_code')); if (on && is('back_code')) $('backcodenote').textContent += ' ' + NOTE; };

@@ -12,7 +12,7 @@ const SETTINGS = [
   ['Add a drawer', 'more new another number of drawers how many', 'cab', 'size', id('adddrawer')],
   ['Add a pencil drawer', 'thin flat pen paper low shallow', 'cab', 'size', id('addthin')],
   ['Ideas for colors', 'color colour colors of the cabinet theme rainbow candy filament pla petg blue red green white black', 'cab', 'colors', id('themes')],
-  ['Tap a color, tap a part', 'paint color colour picture brush every all drawers labels levers', 'cab', 'colors', id('h-palette')],
+  ['Pick a color, then click parts', 'paint color colour picture brush every all drawers labels levers', 'cab', 'colors', id('h-palette')],
   ['Color single pieces', 'color colour part piece one side top', 'cab', 'colors', id('g-pieces')],
   ['The filaments you need', 'spool buy shopping list grams filament', 'cab', 'colors', id('shop1')],
   ['Handles of all drawers', 'handle pull knob fold flip grip every', 'cab', 'every', id('handlecards'), 2],

@@ -199,18 +199,18 @@ module th_arch_2d(w, s) intersection() { offset(delta = -s) offset(r = 6, $fn = 
 module th_pull(k = slim_pull) translate([th_pcx(), th_z0 + th_H(cur_u()) / 2 - face_cz(), 0]) th_foot() rotate([-90, 0, 0]) mirror([0, 1, 0]) if (k == "hook") th_hook(); else if (k == "tongue") th_tongue(); else th_arch();
 
 // ---------------------------------------------------------------- the lock's tooth: one finger on the strip over the groove (there is no room under it)
-th_lT = 12;                             // longer than the other drawers' fingers (8), which come in twos
-function th_fz() = th_gz0 + groove_width() + 0.3;                               // its lower face
+th_lT = 12;                             // longer than the other drawers' fingers: it has no root block around it, only this strip
+function th_fz() = th_gz0 + groove_width() + 0.05;                              // its lower face, level with the groove's upper one
 module th_tooth() let (z = th_fz(), xo = -dt) {
     hull() intersection() {
         lk_yz(lk_tip, xo + 0.01) lk_chamf_2d(lk_ty0, (lk_ty0 + th_lT), z, z + lk_h, lk_li, lk_li);
         translate([0, 0, z - 1]) linear_extrude(lk_h + 2) polygon([[lk_tip, lk_ty0 + lk_li], [lk_tip + lk_li, lk_ty0], [xo + 0.01, lk_ty0], [xo + 0.01, (lk_ty0 + th_lT)], [lk_tip + lk_li, (lk_ty0 + th_lT)], [lk_tip, (lk_ty0 + th_lT) - lk_li]]);
     }
-    hull() { lk_yz(xo - 0.6, xo - 0.59) lk_chamf_2d(lk_ty0, (lk_ty0 + th_lT), z, z + lk_h, lk_li, lk_li); lk_yz(xo - 0.01, xo + 0.01) translate([lk_ty0 - 0.6, z - 0.1]) square([th_lT + 1.2, lk_h + 0.3]); }
+    hull() { lk_yz(xo - 0.6, xo - 0.59) lk_chamf_2d(lk_ty0, (lk_ty0 + th_lT), z, z + lk_h, lk_li, lk_li); lk_yz(xo - 0.01, xo + 0.01) translate([lk_ty0 - 0.6, z - 0.1]) square([th_lT + 1.2, lk_h + 0.24]); }
 }
 
 // ---------------------------------------------------------------- words
-function th_place() = let (u = cur_u()) num_drawers < 2 ? "" : th_bot(u) ? "lowest" : th_top(u) ? ($drawer_index < num_drawers - 1 ? "tall" : "highest") : "";      // these two have a taller front
+function th_place() = let (u = cur_u()) num_drawers < 2 ? "" : th_bot(u) ? "lowest" : th_top(u) ? "highest" : "";      // these two have a taller front
 function th_own(name) = th_() && (name == "drawer_floor" || name == "drawer_face" || name == "drawer_back");
 module th_words(name) if (assembly_marks) if (lw_() > 0 && name == "drawer_floor") ls_words(); else { q = 0.4; c = "one";
     if (name == "drawer_floor") {

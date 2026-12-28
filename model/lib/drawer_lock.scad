@@ -43,7 +43,7 @@ lk_sfg = lock_slot_floor_gap; lk_srg = lock_slot_roof_gap;
 lk_sx0 = cab_x0 + wall_extra + 0.6; lk_x0 = lk_sx0 + lk_sfg; lk_w = 2.6; lk_x1 = lk_x0 + lk_w; lk_sx1 = lk_x1 + lk_srg;
 lk_y0 = 2.5; lk_d = 4.5; lk_y1 = lk_y0 + lk_d; lk_cy = 0.3;
 lk_xin = cab_x0 + wt; lk_sp = 0.8; lk_rc = 0.3;
-lk_tip = lk_x0 + 1.45;            // finger tip: 0.65 from the window's back web, 1.15 behind the blade
+lk_tip = lk_x0 + 1.15;            // finger tip: 0.35 from the opening's back web
 lk_sock = 1;
 
 // ---------------------------------------------------------------- drive (z relative to cab_z1; bar x given at LOCK)
@@ -97,14 +97,24 @@ lb_gx0 = face_cx - lk_win_hw + lb_e1 + 0.4; lb_gx1 = face_cx + lk_win_hw - lb_S 
 lb_sc = (lb_gx0 + lb_gx1) / 2;   // scoop centre at LOCK
 lb_sw = 7.5; lb_sz = 2.6;        // half width, floor
 
-// ---------------------------------------------------------------- fingers (unchanged) and windows
-lk_li = 0.3; lk_h = 1.2; lk_fs = 8.2013;
+// ---------------------------------------------------------------- the finger: ONE a side, the same on every kind of drawer. And its opening in the leg
+lk_li = 0.3; lk_h = 1.35; lk_fs = 7.2013;    // lk_h: its height at the tip. lk_fs: how high it is on ordinary drawers, over the root's lower end
 lk_m = 1.0;                      // window top under the finger at LOCK
-lk_wz1 = -lk_m; lk_wz0 = -4.8;
+lk_wz1 = -lk_m; lk_wz0 = -5.2;      // (reaches 0.4 further down than up: drawers on sliders settle)
 lk_ty0 = lk_y1 + lk_cy; lk_T = 8; lk_ty1 = lk_ty0 + lk_T; lk_tx0 = lk_sx1 + 0.3; lk_fil = 0.6;
-lk_tz0 = side_z0 + 0.3; lk_root_h = 11; lk_pc = 0.4;
-function lk_H_k() = min(lk_root_h, (slide_z() - groove_width() / 2 - 3) - lk_pc - 0.8 - lk_tz0);
-function lk_fz_k() = th_() ? [th_fz()] : lk_tz0 + lk_fs + lk_h <= lk_tz0 + lk_H_k() - 0.2 ? [lk_tz0, lk_tz0 + lk_fs] : [lk_tz0];
+lk_tz0 = side_z0 + 1.3; lk_root_h = 10; lk_pc = 0.4;
+lk_pd = 0.9;                     // room under the tooth in the wall: drawers settle on their sliders (up to 0.6), and it must not carry them, also printed 0.15 too fat all round
+function lk_H_k() = min(lk_root_h, (slide_lo() - groove_width() / 2 - 3) - lk_pc - 0.8 - lk_tz0);
+function lk_fz_k() = [th_() ? th_fz() : ol_() ? lf_thin : lk_tz0 + lk_fs];
+// Test-printed 27 December on a drawer without sliders, works: leave its shape and fit. Its underside slopes (45 degrees): no drawer needs a support under it, printed standing
+// or lying. checks/check_finger.py holds all kinds to it. zf: its lower edge at the tip; b: its rear end; xr: where it grows out of the part
+lf_thin = 2.0;                          // its height on thin drawers: leaves 3.9 mm of wall between two of them
+module lk_finger(zf, xr, b) let (a = lk_ty0, q = 0.3) hull() {
+    for (e = [[0, 0, zf + lk_h - 0.8], [0, 0.5, zf + lk_h - q], [q, 0.8, zf + lk_h]]) translate([0, 0, e[2] - 0.01]) linear_extrude(0.01) polygon([[lk_tip, a + e[0] + 0.2], [lk_tip + 0.2, a + e[0]], [xr, a + e[0]], [xr, b - e[1]], [lk_tip, b - e[1]]]);
+    translate([0, 0, zf]) linear_extrude(0.01) polygon([[lk_tip, a + 0.2], [lk_tip + 0.2, a], [xr, a], [xr, b], [lk_tip, b]]);
+    translate([0, 0, zf - (xr - lk_tip)]) linear_extrude(0.01) polygon([[xr - 0.01, a], [xr, a], [xr, b], [xr - 0.01, b]]); }
+// what stays of the wall under it, in the pocket of a thin drawer: as steep, z under the tip t, up to the rib at t1. In front as low as the pocket's own mouth
+module lk_finger_floor(z, t, t1) { module p(dz) translate([0, z + dz]) polygon([[t - 1, -20], [t1, -20], [t1, t - t1], [t - 1, 1]]); ol_ex(2.5, 40) p(0); hull() { ol_ex(2.5, 2.51) p(0); ol_ex(1, 1.01) p(-1.5); } }
 
 lk_rel_y1 = 4.2;
 function lk_view_open() = drawer_lock_view == "unlocked" || (drawer_lock_view == "auto" && drawer_open > 0);
@@ -117,7 +127,7 @@ if (lk_on()) {
     assert(grid_depth >= 2, "drawer lock: needs a cabinet at least 2 units deep");
     assert(lk_sx1 + lk_d / 2 - 0.4 <= lk_xin - 1.0, "drawer lock: the slot's peak leaves under 1 mm of wall (rail_thickness 7.3 or more)");
     assert(!carry_handle || ch_y0 > lk_band_y1 + 2, "drawer lock: the carry handle's tray runs into the lock");
-    for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k)) assert(th_() || ol_() || lk_H_k() >= lk_fs + lk_h + 0.2, str("drawer lock: not enough room under drawer ", k, "'s slide groove for its tooth"));
+    for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k)) assert(th_() || ol_() || lk_H_k() >= lk_fs + lk_h + 0.05, str("drawer lock: not enough room under drawer ", k, "'s slide groove for its tooth"));
     assert(lt_x() + lb_e1 + 2.2 < lg_xs()[2] - lg_n - lb_S - 0.4 && lt_x() - lb_S - 5.2 > lg_xs()[1] + lg_n + 0.3, "lock bar: too narrow for the click track between the slots");
     assert(ll_xs()[3] + lb_e1 + 1.8 < lb_x1() - 3, "lock bar: too narrow for the ledges");
     assert(lb_S - lb_dL - lb_run >= 1.5, "lock bar: level stretch at UNLOCK under 1.5 mm");
@@ -148,18 +158,12 @@ module lk_tooth() {
         lk_yz(xo - lk_fil, xo - lk_fil + 0.01) lk_root_2d(H);
         lk_yz(xo - 0.01, xo + 0.01) intersection() { offset(delta = lk_fil) lk_root_2d(H); translate([-1, side_z0 + 0.05]) square([drawer_len, H + 10]); }
     }
-    // (each finger is the hull of its two chamfered outlines: their chamfers meet at the tip's corners, and as a plain
-    // intersection those corners leave edges shared by four faces)
-    for (zf = lk_fz_k()) hull() intersection() {
-        lk_yz(lk_tip, lk_tx0 + 1) lk_chamf_2d(lk_ty0, lk_ty1, zf, zf + lk_h, lk_li, lk_li);
-        translate([0, 0, zf - 1]) linear_extrude(lk_h + 2)
-            polygon([[lk_tip, lk_ty0 + lk_li], [lk_tip + lk_li, lk_ty0], [lk_tx0 + 1, lk_ty0], [lk_tx0 + 1, lk_ty1], [lk_tip + lk_li, lk_ty1], [lk_tip, lk_ty1 - lk_li]]);
-    }
+    lk_finger(lk_fz_k()[0], lk_tx0 + 0.5, lk_ty1 - 0.6);
 }
 
 // ---------------------------------------------------------------- portal (at LOCK)
-module lk_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) ok_window(k); else for (zf = lk_fz_k()) let (
-        w0 = drawer_z(k) + zf + lk_wz0 + (k > 0 && zf < 0 && th(drawer_units(k - 1)) ? 0.8 : 0), w1 = drawer_z(k) + zf + lk_wz1, e = lk_li, xs = lk_x0 + lk_sp)
+module lk_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) for (zf = lk_fz_k()) let (
+        w0 = drawer_z(k) + zf + lk_wz0, w1 = drawer_z(k) + zf + lk_wz1, e = lk_li, xs = lk_x0 + lk_sp)
     lk_xz(lk_y0 - 1, lk_y1 + 1) polygon([[xs, w0], [lk_x1 - e, w0], [lk_x1 + 1, w0 - e - 1], [lk_x1 + 1, w1 + e + 1], [lk_x1 - e, w1], [xs, w1]]);
 lp_f = 2.8;                      // fillet between leg and crossbar (dips into a notch in the wall's top)
 lp_o = 2.2;                      // round on the portal's outer top corners
@@ -293,26 +297,27 @@ module lk_wall_cut() {
     for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) translate([lk_xin, 0, drawer_z(k) - ol_drop()]) ok_pocket(); else translate([0, 0, drawer_z(k)]) let (sv = lk_sv) {
         H = lk_H_k();
         // (from the inner flats' plane lk_sv, so no sliver of wall is left between the slot and the pocket)
-        if (!th_()) translate([sv, -1, lk_tz0 - lk_pc]) cube([lk_xin + 1 - sv, lk_ty1 + lk_pc + 1, H + 2 * (lk_pc)]);
+        if (!th_()) translate([sv, -1, lk_tz0 - lk_pd]) cube([lk_xin + 1 - sv, lk_ty1 + lk_pc + 1, H + lk_pd + lk_pc]);
         // 45° lead-ins where the slot's inner side resumes over and under the pocket: a blade lying against that side
         // (the cabinet on its side) is steered back into the slot instead of catching on the pocket's edge
-        if (!th_()) for (e = [[lk_tz0 - lk_pc, -1], [lk_tz0 + H + lk_pc, 1]]) let (z = e[0], s = e[1])
+        if (!th_()) for (e = [[lk_tz0 - lk_pd, -1], [lk_tz0 + H + lk_pc, 1]]) let (z = e[0], s = e[1])
             // (0.1 past the slot's faces at both ends: no face of it lies in their planes)
             lk_xz(lk_y0 - lk_cy - 0.1, lk_y1 + lk_cy + 0.1) polygon([[sv - 0.5, z - s * 0.05], [sv + 0.55, z - s * 0.05], [sv - 0.5, z + s * 1.0]]);
         // slim drawers: the finger's pocket and the groove under it are one opening; behind it the groove's lip starts with a slope
         if (th_()) let (z = slide_z() + groove_mouth() / 2 - 0.02, y = lk_ty0 + th_lT + lk_pc) translate([lk_xin - groove_depth + 0.02, 0, z]) rotate([90, 0, 90]) linear_extrude(4) polygon([[-1, 0], [y + 1.6, 0], [y, 1.6], [y, 2.4], [-1, 2.4]]);
         for (zf = lk_fz_k()) {
-            // (0.05 taller each way than lk_pc: its floor and roof are never in the tooth pocket's planes)
-            translate([lk_tip - lk_pc, -1, zf - lk_pc - 0.05]) cube([(th_() ? lk_xin + 1 : sv + 0.5) - (lk_tip - lk_pc), (th_() ? lk_ty0 + th_lT : lk_ty1) + lk_pc + 1, lk_h + 2 * (lk_pc + 0.05)]);
+            // (0.05 taller each way than lk_pd and lk_pc: its floor and roof are never in the tooth pocket's planes)
+            if (th_()) translate([lk_tip - lk_pc, -1, zf - lk_pd - 0.05]) cube([lk_xin + 1 - (lk_tip - lk_pc), lk_ty0 + th_lT + lk_pc + 1, lk_h + lk_pd + lk_pc + 0.1]);
+            else let (a = lk_tip - 0.45, b = lk_sx1 + 0.1) op_ex(-1, lk_ty1 + 0.5) polygon([[a, zf - lk_pd - 0.05], [b, zf - lk_pd - 0.05 - (b - a)], [b + 1, zf - lk_pd - 0.05 - (b - a)], [b + 1, zf + lk_h + 0.45], [a, zf + lk_h + 0.45]]);
             // 0.5 mm 45° lead-ins (in the wall's print plane) where the pocket's floor and roof meet the slot's front and
             // back faces: a blade sliding flat along those faces passes the pocket's edges without meeting them edge-on
-            let (yf = lk_y0 - lk_cy, yb = lk_y1 + lk_cy, z0 = zf - lk_pc - 0.05, z1 = zf + lk_h + lk_pc + 0.05)
+            let (yf = lk_y0 - lk_cy, yb = lk_y1 + lk_cy, z0 = zf - lk_pd - 0.05, z1 = zf + lk_h + lk_pc + 0.05, e = th_() ? 0.15 : 0.55)      // (e: over a slim drawer's finger only 0.75 of wall is left under a thin drawer's pocket)
                 lk_yz(lk_tip - lk_pc - 0.1, sv + 0.6) {   // (0.1 past the pocket's ends, into the wall: no shared planes)
                     // (each with its base 0.05 inside the pocket)
                     polygon([[yb - 0.3, z0 + 0.05], [yb + 0.55, z0 + 0.05], [yb - 0.3, z0 - 0.8]]);
-                    polygon([[yb - 0.3, z1 - 0.05], [yb + 0.55, z1 - 0.05], [yb - 0.3, z1 + 0.8]]);
+                    polygon([[yb - 0.3, z1 - 0.05], [yb + e, z1 - 0.05], [yb - 0.3, z1 + e + 0.25]]);
                     polygon([[yf + 0.3, z0 + 0.05], [yf - 0.55, z0 + 0.05], [yf + 0.3, z0 - 0.8]]);
-                    polygon([[yf + 0.3, z1 - 0.05], [yf - 0.55, z1 - 0.05], [yf + 0.3, z1 + 0.8]]);
+                    polygon([[yf + 0.3, z1 - 0.05], [yf - e, z1 - 0.05], [yf + 0.3, z1 + e + 0.25]]);
                 }
         }
     }
