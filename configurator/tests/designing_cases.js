@@ -42,5 +42,9 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
     ok(`a low drawer for drill bits, ${w} wide and ${d} deep: ${yes ? 'offered' : 'not offered'}`, await run("[...document.querySelectorAll('button')].some(b => b.checkVisibility() && b.textContent === 'Make this drawer low')") === yes); if (await run("document.getElementById('binbox').open")) await run("document.getElementById('binbox').close()");
   }
 
+  // ---- a drawer one has: a free height that cannot be is not kept in its field
+  await fresh('?w=6'); await run("Workspace.select({ type: 'cab', id: Project.add({ name: '', state: Project.ownDrawer() }, null) }, { force: true })"); await wait(400); await run("(i => { i.value = '-5'; i.dispatchEvent(new Event('change')); })(document.getElementById('ownh'))"); await wait(250);
+  ok('-5 as the free height: the field is empty, as the setting is', await run("gfd.value('own_drawer_inside_height') === 0 && document.getElementById('ownh').value === ''"), await run("document.getElementById('ownh').value"));
+
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };
