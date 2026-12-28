@@ -25,5 +25,9 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   await fresh('?w=3'); await run("gfd.setMany({ num_drawers: 2, drawer_bin_units: [6, 'low 3'], label_texts: ['A', 'B'], covered_drawers: true, drawer_slides: 'simple', drawer_things: [[], [['plain', 0, 0, 2, 1, 0, [['nx', 2]], 0]]] })"); await wait(250); await select("{ type: 'cab', id: Project.now.active }"); await press("return document.getElementById('addthin')", 'Add a pencil drawer');
   ok('a pencil drawer is one, also over a low drawer with bins', await run("gfd.drawers().map(d => [d.v, d.bottom, d.things.length].join(' ')).join()") === '6 gridfinity 0,low 3 gridfinity 1,one layer pencils 0', await run("gfd.drawers().map(d => [d.v, d.bottom, d.things.length].join(' ')).join()"));
 
+  // ---- nothing, typed as a size: the smallest there is
+  await select("{ type: 'cab', id: Project.now.active }"); for (const [id, p, n, t] of [['s-width', 'grid_width', 2, 'Width: 2 is the smallest here.'], ['s-depth', 'grid_depth', 3, 'Depth: 3 is the smallest here.']]) {
+    await run(`(i => { i.focus(); i.value = '0'; i.dispatchEvent(new Event('change')); i.blur(); })(document.querySelector('#${id} input'))`); await wait(300); ok(`0 as ${p} is the smallest, not nothing`, await run(`gfd.value('${p}')`) === n && (await said()).startsWith(t), `${await run(`String(gfd.value('${p}'))`)} ${await said()}`); }
+
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };

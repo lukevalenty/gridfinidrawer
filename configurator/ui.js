@@ -134,7 +134,7 @@ function resized(M, ks, go, said = '') { const o = Drawers.order(M), up = o.some
 const grid = [['s-width', 'grid_width', 'Width', 1, 'wide'], ['s-depth', 'grid_depth', 'Depth', 2, 'deep']].map(([id, p, name, least, word]) => ({ p, name, least, word, set: stepper($(id), name, d => G.setMany({ [p]: V(p) + d }, id), t => typedSize(p, name, least, t)) }));
 function typedSize(p, name, least, t) {
   const r = read(t); if (!r) return 'Type a number of squares, for example 4.'; const slim = Drawers.thin(G.drawers()), N = Drawers.NEEDS, wide = p === 'grid_width', lo = slim ? Math.max(least, wide ? N.width : N.depth) : least, hi = slim && wide ? N.most : 8;
-  const want = Math.round(r.n || r.mm / 42); let v = Math.max(lo, Math.min(hi, want)); while (v > lo && !G.fits(G.ifSet({ [p]: v }))) v--; const said = v === want ? '' : `${name}: ${v} is the ${v > want ? 'smallest' : 'largest'} here.`;
+  const want = Math.round(r.n ?? r.mm / 42); let v = Math.max(lo, Math.min(hi, want)); while (v > lo && !G.fits(G.ifSet({ [p]: v }))) v--; const said = v === want ? '' : `${name}: ${v} is the ${v > want ? 'smallest' : 'largest'} here.`;
   if (v === V(p)) return said; if (said) did(() => G.setMany({ [p]: v }), said); else G.setMany({ [p]: v }); return ''; }
 // the smallest size, and why it goes no smaller or no larger than v ('': it does). -> [least, less, more]
 function sizeWhy(g, i, v) {
