@@ -97,7 +97,9 @@ module op_corner_hook() let (x = op_cx[0], t = op_cx[1], e = op_ce, b = op_cb) {
     hull() for (q = [[op_cz(), 0], [op_cz() + b, b]]) op_pl(q[0], op_zl()) polygon([[x + 0.3, -op_cv], [x + 0.01 - q[1], -op_cv + q[1] * op_tc], [x + 0.01 - q[1], -op_cv - 0.6], [x, 0.3 - e], [x + 0.3, 0.3 - e]]);
 }
 module op_corner_socket() let (x = op_cx[0], t = op_cx[1], z = op_zl() + 0.4, v = 7.4, a = x - 0.25, b = x + t + op_cr + 0.3) {
-    op_pl(face_z0 - 1, z) polygon([[a - 0.7, 1], [a - 0.7, 0], [a, -0.7], [a, -v], [b, -v], [b, -0.7], [b + 0.7, 0], [b + 0.7, 1]]);
+    // (closed below: the hook starts higher than the front's lower edge, and nothing of the joint shows there. As a front goes on, that edge also carries the hook's foot in, with the slope of the sides)
+    z0 = op_z0() - 0.3; op_yz(a, b) polygon([[1, z0 + 0.01], [1, z0 - 0.7], [0, z0 - 0.7], [-0.7, z0 + 0.01]]);
+    op_pl(z0, z) polygon([[a - 0.7, 1], [a - 0.7, 0], [a, -0.7], [a, -v], [b, -v], [b, -0.7], [b + 0.7, 0], [b + 0.7, 1]]);
     op_pl(op_cz() - 0.4, z) polygon([[a + 0.01, -op_cl], [x - op_cb - 0.4, -op_cl + (op_cb + 0.15) * op_tc], [x - op_cb - 0.4, -v], [a + 0.01, -v]]);
 }
 

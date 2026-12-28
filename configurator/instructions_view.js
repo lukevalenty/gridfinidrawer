@@ -40,7 +40,7 @@ async function open(what) {
   }
 }
 function clean() { cancelAnimationFrame(frame); frame = 0; if (pic) pic.dispose(); pic = kit = plan = base = null; stamps = null; }
-box.addEventListener('close', () => { run++; making = false; clean(); if (coarse.matches) I.forget(); });
+box.addEventListener('close', () => { if (box.open) return; run++; making = false; clean(); if (coarse.matches) I.forget(); });      // (closed and at once opened for another step: this comes late, and that one is not to stop)
 
 // a browser that cannot draw in 3D: every step in words, on one page
 function inWords() {
