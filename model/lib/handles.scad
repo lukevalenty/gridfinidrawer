@@ -126,10 +126,10 @@ function fp_ok1() = fp_wide() && max(fp_room_of(fp_len0()), fp_room_of(fp_len1()
 function fp_bar() = fp_bar_of(fp_len());                   // bar height
 function fp_room() = fp_room_of(fp_len());                 // for the fingers, between face and bar, swung out
 function fp_ok() = fp_room() >= fp_least - 0.001 && fp_wide();
-module fp_d(w, y0, y1, r) hull() {                         // a D: round lower corners, square on top
+module fp_d(w, y0, y1, r) intersection() { translate([-w - 1, y0 - 1]) square([2 * w + 2, y1 - y0 + 1]); hull() {      // a D: round lower corners, square on top (on a short pull the corners' circles would stand out over it)
     for (m = [-1, 1]) translate([m * (w - r), y0 + r]) circle(r, $fn = 72);
     translate([-w, y1 - 1]) square([2 * w, 1]);
-}
+} }
 fp_ro = 15;                     // the D's outer corners
 module fp_ring(g = 0) let (L = fp_len()) difference() {    // seen from the front, hinge axis on y = 0; g > 0: the groove round it
     fp_d(fp_wo + g, -L - g, fp_ax + g, fp_ro + g);
