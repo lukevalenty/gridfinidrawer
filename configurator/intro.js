@@ -32,7 +32,7 @@ const PHOTO = 1, BINS = 3, SNAP = 6, OPEN = 7, LOCK = 10, WALL = 11, PLAN = 12, 
 // the two ways on. The configurator has a first step for each (gfdStart); without it, the guide for the picture opens, or the configurator itself
 const go = way => { const start = root.gfdStart; close(); if (typeof start === 'function') start(way); else if (way === 'picture') root.open(SKILL, '_blank', 'noopener'); };
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids); return e; };
-let box = null, bar = null, next = null, chapters = [], glide = 0, scene = null, canvas = null, over = null, raf = 0, T = 0, goal = 0, before = 0, born = 0, edges = [], says = [], isStill = false, slow = 0, ratio = 1, quiet = 0, words = null;
+let box = null, bar = null, next = null, chapters = [], glide = 0, aim = 0, scene = null, canvas = null, over = null, raf = 0, T = 0, goal = 0, before = 0, born = 0, edges = [], says = [], isStill = false, slow = 0, ratio = 1, quiet = 0, words = null;
 
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg>';
 function build() {
@@ -61,7 +61,7 @@ function stop() { if (glide) cancelAnimationFrame(glide); glide = 0; }
 function play(n) {
   if (!box) return; stop(); const last = STORY.length - 1; n = Math.max(0, Math.min(last, n)); const s = box.querySelectorAll('.in3')[n], most = box.scrollHeight - box.clientHeight;
   if (isStill) { box.scrollTo({ top: s.offsetTop, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
-  if (!edges.length) return; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === SNAP ? 15000 : n === OPEN ? 12000 : n === LOCK || n === BINS ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * (n === SNAP || n === OPEN ? 1900 : 1250))); let t0 = 0;
+  if (!edges.length) return; aim = n; const e = edges[n], from = box.scrollTop, to = Math.min(most, n ? e.from + (STORY[n][4] - n) * e.len : 0), long = Math.max(900, Math.min(n === SNAP ? 15000 : n === OPEN ? 12000 : n === LOCK || n === BINS ? 9000 : 6500, Math.abs(to - from) / box.clientHeight * (n === SNAP || n === OPEN ? 1900 : 1250))); let t0 = 0;
   const step = now => { if (!box) return; if (!t0) t0 = now; const t = Math.min(1, (now - t0) / long), k = 0.12, f = t < k ? t * t / (2 * k * (1 - k)) : t > 1 - k ? 1 - (1 - t) ** 2 / (2 * k * (1 - k)) : (t - k / 2) / (1 - k); box.scrollTop = from + (to - from) * f; glide = t < 1 ? requestAnimationFrame(step) : 0; };
   glide = requestAnimationFrame(step);
 }
@@ -136,7 +136,7 @@ function measure() {
 // another window: stay at the same place in the story
 function resized() {
   if (isStill || !edges.length) return; const was = goal, len = edges.map(e => e.len).join(); measure();
-  if (edges.map(e => e.len).join() !== len) { const i = Math.min(edges.length - 1, Math.floor(was)), e = edges[i]; box.scrollTop = e.from + (was - i) * e.len; scrolled(); }
+  if (edges.map(e => e.len).join() !== len) { const i = Math.min(edges.length - 1, Math.floor(was)), e = edges[i]; box.scrollTop = e.from + (was - i) * e.len; scrolled(); if (glide) play(aim); }      // (a phone that is turned while the story plays: on to the same place, which is somewhere else now)
   T = goal; wake();
 }
 // where in the story the page stands, and how clearly each text shows: words come when their scene is there and go before the next one moves in
