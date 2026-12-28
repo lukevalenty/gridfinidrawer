@@ -70,9 +70,9 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 
 ## Sizes
 
-- Outside: **width = 42 x squares + 33 mm**. **Depth = 42 x squares + 24 mm**, and 20 mm more if a handle stands out: `standard`, thin drawers, or no room for the fold-out one (narrower than 3, height 4).
+- Outside: **width = 42 x squares + 33 mm**. **Depth = 42 x squares + 24 mm**, 20 mm more if a handle stands out: `standard`, or no room for the fold-out one (narrower than 3, height 4); 22 with thin drawers.
 - **Height = 17 mm + (7 x height + 12 mm) for each drawer.** Drawers of 6, 6 and 4: 17 + 54 + 54 + 40 = 165 mm. A slim drawer adds 26 mm, a thin one with pencils 11 mm. A lock, heavy loads and more than 5 x 5 squares add up to 11 mm more for each drawer, all together.
-- Stacks and rows simply add up.
+- Stacks and rows add up.
 - Inside, a drawer is 42 x squares mm wide and deep, and 7 x height + 4 mm high.
 - A 4 x 4 drawer of height 6 full of screws can weigh 4 kg or more: write `weight=heavy`.
 - The parts have to fit onto the printer's bed:
