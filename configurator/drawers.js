@@ -74,6 +74,8 @@ function list(g) {
   L.forEach((d, k) => { d.rise = rise(get, L, k); });       // (mm: it stands under a drawer of another kind)
   return L;
 }
+// how a drawer's handle is made: 'apart' (the fold-out one: a part of its own), 'front' (printed on the front, as a body of its own), 'one' (part of a thin drawer, so it has that drawer's color), '' (none)
+const grip = d => d.type === 'thin' ? 'one' : d.type === 'slim' ? 'front' : { flip_pull: 'apart', original: 'front' }[d.pull] || '';
 // the settings for these drawers; g: today's. A choice that all drawers share becomes the cabinet's.
 function save(L, g) {
   const get = getter(g), trim = l => { while (l.length && (l[l.length - 1] === '' || (Array.isArray(l[l.length - 1]) && !l[l.length - 1].length))) l.pop(); return l; }, all = f => L.every(d => f(d) === f(L[0]));
@@ -159,6 +161,6 @@ function instead(o, get) {
 }
 // the same for the label of drawer n: 0 the label, 1 the words on it
 const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '0');
-const api = { grid, setBack, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

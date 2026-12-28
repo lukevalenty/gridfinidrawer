@@ -17,9 +17,12 @@ body.palette-on :is(#panes,#pagebar,#foot,#fitchange,#colorsgo,#lone){display:no
 .pal-on{min-height:1.4em;margin:9px 2px 0;font-size:14px;line-height:1.4;color:var(--mute)}.pal-on b{color:var(--ink)}.pal-on.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #palparts{border-top:1px solid var(--rule);margin-top:10px}#palparts .ch{display:flex;align-items:center;gap:9px;width:100%;text-align:left;margin-top:8px;min-height:44px;padding:4px 9px;font-size:14px}#palparts .ch .dot{width:20px;height:20px}
 .pal-ask{padding:11px 12px;border:1px solid var(--accent-ink);border-radius:9px;margin-bottom:8px;font-size:14.5px;line-height:1.4}.pal-ask div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.pal-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pal-kinds,.pal-one{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pal-kinds{grid-auto-flow:row dense}
 .pal-kinds button{display:flex;align-items:center;gap:9px;text-align:left;padding:4px 9px;min-height:44px;font-size:14px;line-height:1.2}
-.pal-kinds .dot{width:20px;height:20px}.pal-kinds .dots{display:flex;flex:none}.pal-kinds .dot+.dot{margin-left:-11px}
+.pal-kinds .dot{width:20px;height:20px}
+.pal-cell{display:flex;min-width:0}.pal-cell>button:first-child{flex:1;min-width:0}.pal-cell>button:first-child:not(:last-child){border-radius:9px 0 0 9px}
+.pal-kinds .pal-open{flex:none;width:38px;padding:0;justify-content:center;border-left-width:0;border-radius:0 9px 9px 0}.pal-open svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.pal-open[aria-expanded=true] svg{transform:rotate(180deg)}
+.pal-one{grid-column:1/-1;padding:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 7%,var(--panel));margin-bottom:4px}.pal-one button>span:last-child,.pal-cell button>span:last-child{min-width:0;overflow-wrap:anywhere}.pal-kinds .dots{display:flex;flex:none}.pal-kinds .dot+.dot{margin-left:-11px}
 .pal-kinds [aria-pressed=true]{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
 .pal-ideas{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pal-ideas[hidden]{display:none!important}
 .pal-idea{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 4px 8px;font-size:13.5px}

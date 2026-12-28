@@ -211,5 +211,5 @@ module op_face() {
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         words("drawer_face");
     }
-    face_frame() { handle_add(hs()); label_slot_add(); }
+    face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
 }

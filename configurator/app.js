@@ -193,7 +193,7 @@ window.gfdDebug = () => ({ cam: camera.position.toArray().map(Math.round), targe
 function paintMeshes() { for (const m of meshes) { const o = m.material; m.material = material(m.userData.hex); o.dispose(); } draw(); }
 function shownPieces() {              // pieces in the view, and which of them carry text or symbols in a second color
   const seen = new Map();
-  for (const m of meshes) { const o = Paint.ofHex(m.userData.hex); if (o) for (const k of [o.k, Paint.piece(o.k).of]) if (k) { const own = o.what === 'words' ? 'bins' : k, q = seen.get(own) || {}; q[o.what === 'body' || o.what === 'use' ? o.what : 'text'] = true; if (o.what === 'words') q.on = o.k; seen.set(own, q); } }
+  for (const m of meshes) { const o = Paint.ofHex(m.userData.hex); if (o) for (const k of [o.k, Paint.piece(o.k).of]) if (k) { const own = o.what === 'words' ? 'bins' : k, q = seen.get(own) || {}; q[/^body/.test(o.what) ? 'body' : o.what === 'use' ? o.what : 'text'] = true; if (o.what === 'words') q.on = o.k; seen.set(own, q); } }
   return seen;
 }
 function labelWords(get = value) { const l = get('label_texts') || []; return Array.from({ length: get('num_drawers') }, (_, k) => l[k] === undefined ? '' : String(l[k])); }
@@ -529,7 +529,7 @@ function planNow() {
   const own = plan.filter(e => (e.ks || []).includes(k)).map(e => ({ ...e, qty: e.per ? e.per[k] : 1 }));
   // the label and the fold-out handle print as a set for all drawers: here the set for this drawer alone
   const d = drawersOf()[k], one = Plater.partsPlan({ ...paramValues(), label_texts: Array.from({ length: k + 1 }, (_, i) => i === k ? d.text : '') }, { paint: state.paint, bed: state.bed });
-  return [...own, ...one.filter(e => /^labels/.test(e.part) && (e.label ?? k) === k || (e.part === 'handles' && d.type === 'bins' && d.pull === 'flip_pull')).map(e => ({ ...e, over: { only_drawer: k } }))];
+  return [...own, ...one.filter(e => /^labels/.test(e.part) && (e.label ?? k) === k || (e.part === 'handles' && Drawers.grip(d) === 'apart' && (e.one ?? k) === k)).map(e => ({ ...e, over: { only_drawer: k } }))];
 }
 // the filaments a list of parts needs, the ones for the most parts first, soft ones last: [Filaments.get(code)]
 function filaments(plan) {

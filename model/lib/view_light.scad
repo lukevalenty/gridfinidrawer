@@ -115,7 +115,6 @@ module vl_drawer_face() {
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         vl_words("drawer_face");
     }
-    vl_by(1) face_frame() if (hd_style(hs()) == "original") vl_pull();
 }
 // the original pull as one skin: its outline (from the face round the front) once for every inset, from the lower web over the bead to the upper web
 module vl_pull() let (w = ho_w() / 2, R = ho_reach(), web = ho_h / 2 - ho_r, f = max(3, w - ho_slope * R), t = (w - f) / R, k = norm([1, t]), h = atan(t), y0 = -0.5, q = 4,

@@ -107,7 +107,7 @@ const signs = new Map(), hash = t => root.PrintPlan.kit.hash(t), itemsNow = () =
 // a cabinet: its sign, and what each of its drawers is like
 function lookAt(i) {
   const k = J1(i.state); if (signs.has(k)) return signs.get(k); const f = root.Project.S.facts(i), o = { sign: '', drawers: [] };
-  if (f) { o.sign = hash(J1([G.params.filter(p => Labels.of(p).group !== 'view').map(p => f.get(p.name)), f.st.paint, f.st.join])); if (!root.Project.isOwn(i.state)) o.drawers = Drawers.list(f.get).map((d, k) => [J1([d.text, d.v, d.slides, d.bottom, d.layout, d.things, d.pull, Paint.filament(f.st.paint || {}, Paint.front(k), 'body', f.st.bed)]), d.text].map((t, n) => n ? t : hash(t))); }
+  if (f) { o.sign = hash(J1([G.params.filter(p => Labels.of(p).group !== 'view').map(p => f.get(p.name)), f.st.paint, f.st.join])); if (!root.Project.isOwn(i.state)) o.drawers = Drawers.list(f.get).map((d, k) => [J1([d.text, d.v, d.slides, d.bottom, d.layout, d.things, d.pull, Paint.filament(f.st.paint || {}, Paint.front(k), 'body', f.st.bed), ...['handles', 'pull'].flatMap(h => { const q = ((f.st.paint || {}).piece || {})[Paint.each(h, k)]; return q && q.body ? [q.body] : []; })]), d.text].map((t, n) => n ? t : hash(t))); }
   signs.set(k, o); if (signs.size > 200) signs.delete(signs.keys().next().value); return o;
 }
 function record() {

@@ -49,7 +49,7 @@ Every other setting of the page works too: https://lukevalenty.github.io/gridfin
 - **slim**: 24 mm high, with lanes for pencils (up to 7.6 mm thick), thin markers (up to 10.5 mm thick), markers (up to 18.3 mm thick).
 - The lanes are for pencils unless the label or an option says something else: `thin:Pens`, `slim:Sketching:thin+markers`. They run from front to back. New pencils are 178 mm long: their drawer needs a depth of 5, or put them crosswise into an ordinary drawer that is 5 wide.
 - **label**: printed on the front, up to 60 letters, best under 15.
-- **options**, in any order: a bottom instead of the Gridfinity one (`flat`, `pencils`, `pens`, `thin+markers`, `markers`, or compartments: `3x2` is 3 across and 2 deep), `no+sliders`, `handle=standard`, `handle=none`, `color=Red`.
+- **options**, in any order: a bottom instead of the Gridfinity one (`flat`, `pencils`, `pens`, `thin+markers`, `markers`, or compartments: `3x2` is 3 across and 2 deep), `no+sliders`, `handle=standard`, `handle=none`, `color=Red`, `handle+color=Yellow`.
 - `3*6:Screws` makes three of them. `drawers=4` is four drawers of the usual height without labels.
 
 ## Bins for what lies in the drawers

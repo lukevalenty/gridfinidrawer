@@ -21,6 +21,7 @@ const DRAWER = {
   drawer_side_right: ['grid_width', ...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides', 'firm_corners'],
   drawer_back: ['grid_width', ...EACH, 'u', 'bins', 'firm_corners'],
   drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges', 'firm_corners', 'front_side_gap'],
+  pull: ['grid_width', ...EACH, 'u', 'handle_style'],            // the standard handle on the front: a body of its own, so it can have another color
   slider_left: [...EACH, 'kinds', 'lever_marks', 'firm_corners'],
   slider_right: [...EACH, 'kinds', 'lever_marks', 'firm_corners'],
   handles: ['grid_width', ...EACH, 'u', 'handle_style'],
@@ -43,7 +44,7 @@ const CABINET = {
 };
 // parts of a thin drawer: the drawer itself is its floor. (It lies in the same place of three alike, because the pulls take turns across the cabinet.) Those of a slim one: its front depends on what is over it
 const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges', 'front_side_gap'], slider_left: [...EACH, 'alike', 'lever_marks'], slider_right: [...EACH, 'alike', 'lever_marks'], labels: ['grid_width', ...EACH, 'alike', 'label_texts'] };
-const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : n === 'drawer_face' ? ['front_side_gap'] : [])]]));
+const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'pull', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : n === 'drawer_face' ? ['front_side_gap'] : [])]]));
 // a simple drawer (drawers.js: made): its floor is the whole body, and in one piece also the front
 const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges', 'front_side_gap'] } };
 const standing = d => STANDING[d.made], LONGER = Object.fromEntries(['handles', 'labels'].map(n => [n, [...DRAWER[n], 'slides']]));      // LONGER: a low one in one piece has a longer fold-out pull (drawers.js: deep)
@@ -118,7 +119,7 @@ function Units(params, lit) {
   // one loose bin, by itself at the front left corner: the same bin anywhere else is the same unit
   function bin(s, q) {
     const o = {}, put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
-    put('drawer_things', [[[q[0], 0, 0, ...q.slice(3, 6), q[6].filter(x => x[0] !== 'ink'), ...q.slice(7)]]]);      // (the color of its words does not change its shape)
+    put('drawer_things', [[[q[0], 0, 0, ...q.slice(3, 6), q[6].filter(x => x[0] !== 'ink' && x[0] !== 'color'), ...q.slice(7)]]]);      // (its colors do not change its shape)
     put('bin_label_style', s.bin_label_style);
     for (const [name, v] of s.other) o[name] = lit(v);
     return { set: o, slot: 0 };
@@ -170,7 +171,7 @@ function Units(params, lit) {
     const s = design(settings), m = measures(s), out = [], n = s.heights.length;
     const add = (unit, drawer, at, turn = 0) => { const { set, slot } = own(s, unit, drawer); out.push({ unit, drawer, set, slot, key: `${unit} ${slot} ${JSON.stringify(set)}`, at, turn }); };
     // bin: which one of its drawer
-    const bins = (list, k, x) => list.forEach((q, i) => { const { set, slot } = bin(s, q); out.push({ unit: 'bin', drawer: k, bin: i, set, slot, key: `bin ${slot} ${JSON.stringify(set)}`, at: [42 * q[1], 42 * q[2] + x[1], x[2]], turn: 0, ink: (q[6].find(a => a[0] === 'ink') || [])[1] }); });
+    const bins = (list, k, x) => list.forEach((q, i) => { const { set, slot } = bin(s, q); out.push({ unit: 'bin', drawer: k, bin: i, set, slot, key: `bin ${slot} ${JSON.stringify(set)}`, at: [42 * q[1], 42 * q[2] + x[1], x[2]], turn: 0, ink: (q[6].find(a => a[0] === 'ink') || [])[1], color: (q[6].find(a => a[0] === 'color') || [])[1] }); });
     if (s.only_bins) { bins(s.own_drawer_things, 0, [0, 0, 0]); return { units: out, s, m }; }
     for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
     if (s.feet && s.feet_style !== 'solid') add('feet', 0, [0, 0, 0]);
@@ -183,7 +184,8 @@ function Units(params, lit) {
       const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? Math.min(s.drawer_open, opens(s, d)) : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
       for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
       if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(d)]); else if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, (d.made === 'body_front' ? Drawers.setBack(n => s[n]) : 0) - o, z + s.grid_extra_thickness]);
-      if (d.type === 'bins' && d.pull === 'flip_pull') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
+      if (Drawers.grip(d) === 'apart') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
+      if (Drawers.grip(d) === 'front') add('pull', k, [0, -o, z]);
       if (s.label_holder) add('labels', k, [0, -o, z]);
       if (d.slides !== 'simple') { add('slider_left', k, [-ox, -o / 2, zs]); add('slider_right', k, [m.gw + ox, -o / 2, zs]); }
     }
@@ -193,21 +195,21 @@ function Units(params, lit) {
   const all = settings => Object.fromEntries(Object.entries(settings).filter(([k, v]) => (k in def || /^back_code_(rows|size)$/.test(k)) && !VIEW_ONLY.includes(k) && !same(v, def[k])).map(([k, v]) => [k, lit(v)]));
   return { design, own, measures, opens, plan, all, def };
 }
-// The color tag of a body: the model's own (functions pc, pt and pu), so that paint.js knows the piece. body: 0 the part, 1 the text on it, 2 its symbols
-const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', back_code: 'f2f2e5', drawer_side_left: 'f2f2e7', drawer_side_right: 'f2f2e8', drawer_back: 'f2f2e9', drawer_floor: 'f2f2ea',
-  slider_left: '1b1b1b', slider_right: '1b1b1c', labels: '1b1b1d' };
-const USE = { slider_left: '1b1b1e', slider_right: '1b1b1f', drawer_floor: 'f2f2ed' };
-const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', drawer_side_left: '4a5fc2', drawer_side_right: '4a5fc3', drawer_back: '4a5fc4', drawer_floor: '4a5fc5',
-  slider_left: 'd9d4c7', slider_right: 'd9d4c8', labels: 'f2f2ee', handles: '4a5fc6', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030', floor_base: '3a3d46' };
-Units.tag = (unit, body, drawer, s, ink) => unit === 'drawer_floor' && body === 3 ? s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece' ? Drawers.frontTag(drawer, 3) : standing(s.drawers[drawer]) ? 'f2f491' : 'f2f490'
-  : unit === 'bin' && body === 1 && ink && s.bin_label_style !== 'click' ? 'ink:' + ink
-  : unit === 'drawer_face' || (unit === 'drawer_floor' && (s.drawers[drawer].type === 'thin' || s.drawers[drawer].made === 'one_piece')) ? Drawers.frontTag(drawer, body)
-  : unit === 'labels' ? Drawers.labelTag(drawer, body)
-  : unit === 'drawer_floor' && body === 0 && standing(s.drawers[drawer]) ? '4a5fc7'
-  : unit === 'base_feet' ? s.feet && s.feet_style !== 'solid' ? '2c2c2c' : '3a3d46'
-  : unit === 'bin' && body ? s.bin_label_style === 'click' ? ['', 'f2f2ee', '1b1b1d'][body] : '1b1b20'
-  : unit === 'lock' ? body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb'
-  : [BODY, TEXT, USE][body][unit];
+// The color tag of a body: by it paint.js knows the piece. For the cabinet's parts the model's own (functions pc, pt and pu); every drawer's parts are pieces of their own ('drawer_back_2|text').
+// body: 0 the part, 1 the text on it, 2 its symbols, 3 words on bins that are part of it. own: the bin's own colors { ink, color }
+const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', back_code: 'f2f2e5' };
+const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030', floor_base: '3a3d46' };
+Units.tag = (unit, body, drawer, s, own) => {
+  const d = DRAWER[unit] && s && s.drawers ? s.drawers[drawer] : null;
+  if (unit === 'drawer_face' || unit === 'drawer_floor' && (d.type === 'thin' || d.made === 'one_piece')) return Drawers.frontTag(drawer, body);
+  if (unit === 'labels') return Drawers.labelTag(drawer, body);
+  if (DRAWER[unit]) return `${unit === 'drawer_floor' && standing(d) ? 'drawer_body' : unit}_${drawer}|${['body', 'text', 'use', 'words'][body]}`;
+  if (unit === 'bin' && s.bin_label_style === 'click') return body ? ['', 'f2f2ee', '1b1b1d'][body] : own && own.color ? 'bins|body<' + own.color : BODY.bin;
+  if (unit === 'bin') { const c = own && own.color, i = own && own.ink; return body ? c ? `bins|text<${i || ''}<${c}` : i ? 'ink:' + i : '1b1b20' : c ? 'bins|body<' + c : BODY.bin; }
+  if (unit === 'base_feet') return s.feet && s.feet_style !== 'solid' ? '2c2c2c' : '3a3d46';
+  if (unit === 'lock') return body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb';
+  return [BODY, TEXT, {}][body][unit];
+};
 Units.DRAWER = DRAWER; Units.CABINET = CABINET;
 if (typeof module !== 'undefined' && module.exports) module.exports = Units; else root.Units = Units;
 })(typeof self !== 'undefined' ? self : this);

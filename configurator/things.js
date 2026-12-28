@@ -14,6 +14,7 @@ const KEYS = { plain: ['nx', 'ny', 'curve', 'xs', 'ys', 'join', 'ledge', 'pour',
   pens: ['count', 'd', 'length', 'head'], drills: ['sizes', 'what', 'longest'] };
 for (const l of Object.values(KEYS)) l.push('ink');      // the filament of its words and marks, if not that of all bins
 KEYS.upright.push('way', 'same'); KEYS.wrenches.push('make');
+for (const l of Object.values(KEYS)) l.push('color');      // the filament of the bin, if not that of all bins
 const ORDER = ['plain', 'parts', 'lanes', 'tools', 'wrenches', 'knives', 'hexkeys', 'grooves', 'sizes', 'rounds', 'upright', 'rolls', 'trace', 'scissors', 'pens', 'drills'];
 const WAYS = ['round', 'edge', 'flat', 'stand', 'lie', 'auto', 'rect', 'profile', 'at', 'poly'];
 const SIGNS = ['', 'spoon', 'fork', 'knife', 'scissors', 'wrench', 'screwdriver', 'hexkey', 'drill', 'socket', 'battery', 'jar', 'pen', 'card', 'tape', 'screw', 'nut', 'cable', 'brush', 'star', 'heart'];      // (the model's symbols, lib/bins_symbols.scad: only ever add at the end)
@@ -37,7 +38,7 @@ function answers(kind, P) {
     const q = P.find(x => Array.isArray(x) && x[0] === k); if (!q) continue;
     let v = tidy(q[1]), m = limits[kind][k]; if (v === undefined) return null;
     if (k in LISTS) { if (!Array.isArray(v) || v.length > LISTS[k]) return null; }
-    else if (k === 'ink') { if (typeof v !== 'string') return null; if (!v) continue; }
+    else if (k === 'ink' || k === 'color') { if (typeof v !== 'string') return null; if (!v) continue; }
     else if (k === 'front' || k === 'unit') { if (typeof v !== 'string') return null; }
     else if (m && typeof m[0] === 'string') { if (!m.includes(String(v))) return null; }
     else if (typeof v !== 'number') { if (!(k === 'way' && WAYS.includes(v))) return null; }
@@ -111,7 +112,7 @@ const squares = l => l.reduce((a, q) => a + q[3] * q[4], 0);
 // ---- what a bin is like. A bin on its own (bins.js) from one in a drawer. o: { fixed, style }
 const own = (q, o = {}) => ({ kind: q[0], P: Object.fromEntries(q[6].filter(x => x[0] !== 'lip')), w: q[5] % 2 ? q[4] : q[3], d: q[5] % 2 ? q[3] : q[4], u: q[7], lip: false, words: o.style || 'raised', front: find(q[6], 'front') || '' });
 // the set these answers are, or null; and its name
-const setOf = q => { const K = Bins.KINDS[q[0]], no = x => COMMON.includes(x[0]) || x[0] === 'ink' || ['rounds', 'rolls'].includes(q[0]) && x[0] === 'way';      // (batteries that lie in a low drawer are the same set)
+const setOf = q => { const K = Bins.KINDS[q[0]], no = x => COMMON.includes(x[0]) || x[0] === 'ink' || x[0] === 'color' || ['rounds', 'rolls'].includes(q[0]) && x[0] === 'way';      // (batteries that lie in a low drawer are the same set)
   for (const [n, s] of Object.entries(K.sets)) { const b = answers(q[0], Bins.pairs(s)); if (same(b.filter(x => !no(x)), q[6].filter(x => !no(x)))) return n; } return ''; };
 const said = q => { const l = (find(q[6], 'labels') || []).map(t => t.replace(/^[a-z]+\|/, '').trim()).filter(Boolean); return l.length === 1 ? l[0] : ''; };
 const title = q => { const K = Bins.KINDS[q[0]], n = setOf(q); return said(q) || (!n || ['plain', 'parts', 'trace'].includes(q[0]) ? K.name : /^[\d.]/.test(n) ? `${K.name} ${n}` : n); };

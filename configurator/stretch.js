@@ -5,7 +5,7 @@
 'use strict';
 const FULL = 8;      // from this height on every fold-out pull has its full length (lib/handles.scad: fp_len_max)
 const SIZES = new Set(['grid_width', 'grid_depth', 'grid_extra_thickness', 'num_drawers', 'drawer_bin_units']);
-const PER_DRAWER = /^(drawer_|slider_|handles|labels)/;
+const PER_DRAWER = /^(drawer_|slider_|handles|pull|labels)/;
 const read = v => { try { return JSON.parse(v); } catch (_) { return undefined; } };
 
 // steps: [at, by]: everything beyond `at` moves by `by`; steps add up. Where room is taken away, points stop at the cut instead of passing it.
@@ -124,6 +124,7 @@ function STEP(unit, x, s, t, a, b) {
   }
   if (unit === 'drawer_back') { W(); x = shift(x, 1, [[-1e3, dy]]); return shift(x, 2, [[floor, dg], [Math.max(22, a.faceH(u) / 2), dh - dg]]); }
   if (unit === 'drawer_face') { x = shift(x, 0, mid(half(s.handle_style === 'flip_pull' ? 75 : 46))); const c = a.faceZ(u); return shift(x, 2, s.handle_style === 'flip_pull' ? [[c + Math.max(a.faceH(u) / 2 - 54, 2 - a.faceH(u) / 2), dh]] : [[c - 9, dh / 2], [c + 7, dh / 2]]); }      // (the fold-out pull goes with the upper edge: there is room under it)
+  if (unit === 'pull') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh / 2]]);
   if (unit === 'labels') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);
   if (unit === 'handles') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);
   if (unit === 'slider_left' || unit === 'slider_right') { D(); const g = 2 * ((b.slide(v) - dg) - a.slide(u)); return shift(x, 2, [[-1e3, -g / 2], [0, g]]); }
