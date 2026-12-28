@@ -144,7 +144,7 @@ $('in-open').addEventListener('click', () => {
   Project.receive(d, G.hooks.keep(), steps);
   G.store(LAST, JSON.stringify({ code, now: codeOf(G.state) }));
   $('incoming').close();
-  window.UI.show('Drawers'); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
+  window.UI.show('Item'); if (plan) window.UI.tell('This is your plan. Change what you like. When it is right, go to Print.');
 });
 // a link that nothing here can read is never passed over in silence. It may be of a form that is newer than this page, which was open or kept by the browser from before:
 // then the page is loaded once afresh, past everything kept. It says so if that did not help

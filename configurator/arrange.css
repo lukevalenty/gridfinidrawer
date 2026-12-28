@@ -1,6 +1,6 @@
 /* Several cabinets together (arrange.js) */
-#arrange[aria-pressed=true],#designs[aria-pressed=true]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
-.arranging #tabs,.arranging #fitchange,.arranging #opendrawer,.arranging #undo,.arranging #redo,.arranging #banner{display:none}
+#designs[aria-pressed=true]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+.arranging #tabs,.arranging #fitchange,.arranging #undo,.arranging #redo,.arranging #banner{display:none}
 .arplan #stage{visibility:hidden}
 #ar-planroom{overflow-y:auto;min-height:0;background:var(--panel);overscroll-behavior:contain}
 .arplan #ar-planroom{grid-column:1;grid-row:1}.arplan aside{grid-column:2;grid-row:1}.arplan #stage{grid-column:1;grid-row:1}
@@ -43,7 +43,6 @@
 @media(hover:hover) and (pointer:fine){.ar-card{cursor:grab}}
 #ar-size,#ar-count,#ar-keys{text-align:right;font-weight:600;flex:none;max-width:62%}#ar-size small{display:block;font-weight:400;color:var(--mute);font-size:13.5px}.fact small.note{display:block}
 @media(max-width:599px),(max-width:860px) and (max-aspect-ratio:1/1){.arplan main{overflow-y:auto;display:block;background:var(--panel)}.arplan #stage{position:absolute;width:100%;pointer-events:none}.arplan aside{display:block;border-top:0;overflow:visible}.arplan #panes{overflow:visible;padding-bottom:0}.arplan #ar-planroom{overflow:visible}}
-@media(max-width:700px){.arranging #arrange{background:var(--accent);color:#fff}#arrange{margin-left:auto}#designs{margin-left:0!important}}
-@media(max-width:350px){header{gap:3px!important}header button{width:40px!important}}
+@media(max-width:700px){#designs{margin-left:0!important}}
 #ar-looks button{margin-top:8px}.ar-look{font-weight:500;text-align:left}#ar-check>.primary{margin-top:8px}
 #ar-tools .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}#ar-tools .actions button{padding-inline:6px}

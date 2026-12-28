@@ -1,4 +1,4 @@
-// Find a setting: a box at the top of the page (iPad and computer). It knows the settings of the selected things (workspace.js), the drawers and bins by their names, the pages, and every small setting.
+// Find a setting: a box at the top of the page, on a phone in the list (My project). It knows the settings of the selected things (workspace.js), the drawers and bins by their names, the pages, and every small setting.
 // A choice selects the thing that has this setting, opens its place and marks it for a moment.
 'use strict';
 {
@@ -11,12 +11,14 @@ const SETTINGS = [
   ['Fit under a shelf', 'height tall shelf space high', 'cab', 'size', id('shelf')],
   ['Add a drawer', 'more new another number of drawers how many', 'cab', 'size', id('adddrawer')],
   ['Add a pencil drawer', 'thin flat pen paper low shallow', 'cab', 'size', id('addthin')],
-  ['Colors of the cabinet', 'color colour theme filament pla petg blue red green white black', 'cab', 'colors', id('themes')],
+  ['Ideas for colors', 'color colour colors of the cabinet theme rainbow candy filament pla petg blue red green white black', 'cab', 'colors', id('themes')],
+  ['Tap a color, tap a part', 'paint color colour picture brush every all drawers labels levers', 'cab', 'colors', id('h-palette')],
   ['Color single pieces', 'color colour part piece one side top', 'cab', 'colors', id('g-pieces')],
   ['The filaments you need', 'spool buy shopping list grams filament', 'cab', 'colors', id('shop1')],
   ['Handles of all drawers', 'handle pull knob fold flip grip every', 'cab', 'every', id('handlecards'), 2],
   ['How heavy are the things?', 'weight load strong strength metal screws heavy light kg lb sturdy', 'cab', 'load'],
-  ['Carry handle on top', 'carry handle portable take along suitcase lift', 'cab', 'extras', extra('carry_handle')],
+  ['Carry handle on top', 'carry handle portable take along suitcase lift extras', 'cab', 'extras', extra('carry_handle')],
+  ['What it is for: a desk, or to carry', 'use purpose workshop bench carry case extras', 'cab', 'extras', id('usecards')],
   ['Lock', 'lock padlock closed secure key bar', 'cab', 'extras', extra('drawer_lock')],
   ['Covers for the drawers', 'cover lid dust closed', 'cab', 'extras', extra('covered_drawers')],
   ['Where it stands: table, shelf or floor', 'floor base riser kickboard toe kick plinth table shelf', 'cab', 'stand', id('standseg')],
@@ -30,6 +32,7 @@ const SETTINGS = [
   ['Room for stackable bins', 'stacking rim lip gridfinity higher taller', 'cab', 'extras', extra('bin_stacking_lip')],
   ['Name on the label', 'label name text word write rename title', 'drawer', '', id('it-name')],
   ['Color of a label', 'label color colour words text tag sign drawer', 'drawer', 'more', id('row-label')],
+  ['Order of the drawers', 'order reorder move swap sort up down', 'drawer', '', id('it-do')],
   ['Height of a drawer', 'height tall high low lower higher taller size mm', 'drawer', 'base', id('row-height')],
   ['What goes inside a drawer', 'bottom floor squares gridfinity flat open lanes pencils pens markers dividers compartments sections inside bins', 'drawer', 'inside'],
   ['Handle of a drawer', 'handle pull fold flip grip knob none', 'drawer', 'base', id('row-pull')],
@@ -96,8 +99,10 @@ function answers(text) {
   return [...out, ...l].sort((a, b) => b.n - a.n).slice(0, 9);
 }
 function mark(e) { if (!e) return; e.classList.remove('foundit'); void e.offsetWidth; e.classList.add('foundit'); setTimeout(() => e.classList.remove('foundit'), 2200); }
-function show(e) { if (!e || !e.getClientRects().length) return false; for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; const p = $('panes'), r = e.getBoundingClientRect(), b = p.getBoundingClientRect(); p.scrollTo({ top: Math.max(0, p.scrollTop + r.top - b.top - Math.max(20, (b.height - r.height) / 3)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); mark(e); const i = e.matches('input,button,select') ? e : e.querySelector('input:not([hidden]),button:not([hidden]),select:not([hidden]),summary'); if (i && i.getClientRects().length && !i.disabled) i.focus({ preventScroll: true }); return true; }
-function go(s, who, key, el) { Workspace.select(s, { force: true }); if (key) Workspace.reveal(`${who}-${key}`); const e = el && el(); setTimeout(() => { if (e && e.isConnected) { const d = e.closest('details'); if (d) d.open = true; show(e); } else if (key) { const q = document.querySelector(`#sec-${who}-${key}>summary`); if (q) q.focus({ preventScroll: true }); } }, 40); }
+function show(e) { if (!e || !e.getClientRects().length) return false; for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; const p = e.closest('#palette') || $('panes'), r = e.getBoundingClientRect(), b = p.getBoundingClientRect(); p.scrollTo({ top: Math.max(0, p.scrollTop + r.top - b.top - Math.max(20, (b.height - r.height) / 3)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); mark(e); const i = e.matches('input,button,select') ? e : e.querySelector('input:not([hidden]),button:not([hidden]),select:not([hidden]),summary'); if (i && i.getClientRects().length && !i.disabled) i.focus({ preventScroll: true }); return true; }
+function go(s, who, key, el) { if (key !== 'colors') Palette.close(); Workspace.select(s, { force: true }); if (key) Workspace.reveal(`${who}-${key}`); const e = el && el(); setTimeout(() => { if (e && e.isConnected) { const d = e.closest('details'); if (d) d.open = true; show(e); } else if (key) { const q = document.querySelector(`#sec-${who}-${key}>summary`); if (q) q.focus({ preventScroll: true }); } }, 40); }
+// a place by the name of its section, like cab-marks (labels.js, ui.js: All settings)
+function place(to) { const i = to.indexOf('-'), who = i < 0 ? to : to.slice(0, i), key = i < 0 ? '' : to.slice(i + 1), P = Project.now; if (who === 'own') { const o = isOwn(P.active) ? P.active : P.own[0]; go(o ? { type: 'cab', id: o } : { type: 'project' }, o ? 'own' : 'project', o ? key : 'cabs'); return; } const s = owner(who); if (s) go(s, who, key); else UI.tell('There is none in this project yet.'); }
 function field(f) { UI.show('All'); $('find').value = ''; $('find').dispatchEvent(new Event('input')); setTimeout(() => { for (let d = f.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; show(f); }, 40); }
 
 // ---------------------------------------------------------------- the box and its list
@@ -108,9 +113,9 @@ function draw() {
   L = answers(box.value); if (!box.value.trim()) { shut(); return; } list.hidden = false; box.setAttribute('aria-expanded', 'true');
   list.replaceChildren(...(L.length ? L.map((x, i) => { const o = make('div', 'sopt'), t = make('span', '', x.t); o.id = 'seek-' + i; o.setAttribute('role', 'option'); o.innerHTML = svg(x.icon); t.append(make('small', '', x.in)); o.append(t); o.addEventListener('pointerdown', e => e.preventDefault()); o.addEventListener('click', () => take(i)); return o; }) : [make('p', 'note', 'Nothing found. Try another word, like color, lock or printer.')])); point(L.length ? 0 : -1);
 }
-function take(i) { const x = L[i]; if (!x) return; box.value = ''; shut(); box.blur(); x.f(); }
+function take(i) { const x = L[i]; if (!x) return; box.value = ''; shut(); box.blur(); if (window.Sidebar) Sidebar.close(); x.f(); }
 box.addEventListener('input', draw); box.addEventListener('focus', () => { small = null; if (box.value) draw(); }); box.addEventListener('blur', () => setTimeout(shut, 120));
 box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (box.value) { box.value = ''; shut(); } else box.blur(); return; } if (list.hidden || !L.length) return; const to = { ArrowDown: at + 1, ArrowUp: at - 1 + L.length }[e.key]; if (to !== undefined) { e.preventDefault(); point(to % L.length); } else if (e.key === 'Enter') { e.preventDefault(); take(at); } });
-addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !$('seek').hidden && !document.querySelector('dialog[open]')) { e.preventDefault(); box.focus(); box.select(); } });
-window.Seek = { answers, get SETTINGS() { return SETTINGS; } };
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && box.offsetParent && !document.querySelector('dialog[open]')) { e.preventDefault(); box.focus(); box.select(); } });
+window.Seek = { answers, go: place, get SETTINGS() { return SETTINGS; } };
 }

@@ -14,18 +14,12 @@
 .bn.bad .ring{stroke:var(--bad);stroke-width:3;stroke-dasharray:7 4}.bn.sel{touch-action:none}.bn.sel .ring,.bn:focus-visible .ring{stroke:var(--accent-ink);stroke-width:4;stroke-dasharray:none}
 @keyframes bn-in{from{opacity:0}}.bn.new{animation:bn-in .35s ease-out}
 #binplan{margin:8px auto;max-width:460px}#binplan svg{width:100%;height:auto;max-height:62vh;user-select:none;-webkit-user-select:none}
-#binsel{margin:4px 0 6px;font-weight:600;}
-#binhow{margin:0 0 8px}#binsel:empty{display:none}
-/* a phone: what can be done with the bin stays in sight, also when the end of the plan is not */
-@media(max-width:600px) and (min-height:560px){#binbar{position:sticky;bottom:-26px;z-index:4;background:var(--panel);margin:0 -14px;padding:0 14px}#binbar:has(#bintools:not([hidden])){border-top:1px solid var(--rule);padding-top:6px;box-shadow:0 -6px 14px -8px rgb(0 0 0/.25)}}
+
 .bn-pic.moving,.bn-pic.moving .bn{cursor:crosshair}.bn-pic.moving .bn:not(.sel){opacity:.6}.bn-pic.moving .bn.sel .ring{stroke-dasharray:9 6}
-#bintools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
-#bintools[hidden]{display:none}
-#bintools button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:13.5px;line-height:1.2}
-#bintools button[aria-pressed=true]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink);background:color-mix(in srgb,var(--accent) 13%,var(--panel));font-weight:600}
-#bintools svg,#bbback svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#binstyle{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
-#binsbox .notice{margin:8px 0}#binsbox details{margin-top:12px}#ownbox{border-top:0;border-bottom:1px solid var(--rule)}#binsbox #ownbox{margin-top:0}#ownbox>summary small{display:block;margin-top:2px;font:400 13.5px/1.4 Inter,system-ui,sans-serif}#ownbox>summary{align-items:center;padding:8px 0;min-height:44px}#ownbox[open]{padding-bottom:12px}#ownsize label{font-weight:600}#ownsize .row{display:flex;align-items:center;gap:8px}
+
+#bbback svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#binwrong .notice{margin:8px 0}#ownsize details{margin-top:12px}#ownbox{border-top:0;border-bottom:1px solid var(--rule)}#ownsize #ownbox{margin-top:0}#ownbox>summary small{display:block;margin-top:2px;font:400 13.5px/1.4 Inter,system-ui,sans-serif}#ownbox>summary{align-items:center;padding:8px 0;min-height:44px}#ownbox[open]{padding-bottom:12px}#ownsize label{font-weight:600}#ownsize .row{display:flex;align-items:center;gap:8px}
 .bb-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.bb-chips[hidden]{display:none}
 .bb-chips button{padding:6px 12px}.bb-chips button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink);font-weight:600}
 .bb-chips button small{margin-left:7px;padding:1px 7px;border-radius:9px;background:var(--rule);font-weight:600}.bb-chips button span{margin-left:8px;color:var(--mute)}
@@ -44,8 +38,7 @@
 .bb-word{padding:7px 0}.bb-line textarea{width:100%;box-sizing:border-box;font:16px/1.45 Inter,sans-serif;padding:9px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--field,transparent);color:inherit;resize:vertical}.bb-word label{display:block;margin-bottom:3px}
 .bb-lane{border:1px solid var(--rule);border-radius:10px;padding:8px 10px;margin:0 0 9px}.bb-lane .bb-num{padding:3px 0}.bb-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:4px}.bb-head button{padding:0;font-size:20px}.bb-head input{font-weight:600}
 .bb-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:4px 0 8px}.bb-pair{border-top:1px solid var(--rule)}
-body.onlybins .strain,body.onlybins #t-Drawers,body.onlybins #t-Extras,body.onlybins #opendrawer,body.onlybins #whatseg [data-v=drawer],body.onlybins #onedrawer,body.onlybins #howtoopen,body.onlybins #usetip{display:none}
-body.onlybins #tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.onlybins .strain,body.onlybins #whatseg [data-v=drawer],body.onlybins #onedrawer,body.onlybins #howtoopen,body.onlybins #usetip{display:none}
 #usecards{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 @media(max-width:640px){#binbox{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}#bbask{grid-template-columns:minmax(0,1fr);gap:10px}#bbsee{position:static}#bbpic svg{max-height:34vh}.bb-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.bb-card{font-size:13.5px;padding:8px 4px}.bb-card svg{height:68px}}
 .bb-how svg{display:block;width:100%;max-width:340px;margin:2px auto 0}.bb-how .h{fill:var(--accent-ink);opacity:.55}.bb-how .b{fill:currentColor;opacity:.25}.bb-how .m{fill:none;stroke:currentColor;stroke-width:1}.bb-how text{fill:currentColor;font:500 10.5px Inter,sans-serif}.bb-how .note{margin:4px 0 10px}
