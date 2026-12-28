@@ -80,7 +80,7 @@ function Units(params, lit) {
       if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
       else if (name === 'all_slides') { if (L.some(x => x.made)) {
         put('wall_takes_both', s.wall_takes_both); const one = L.map((x, i) => s.simple_drawer_build === 'one_piece' && x.type === 'bins' && !Drawers.apart(n => s[n], i, x.u, x.wish));      // (the groove of one in one piece is lower: op_one in lib/one_piece.scad)
-        if (one.some(Boolean)) { put('simple_drawer_build', 'one_piece'); put('handle_style', 'none'); if (!one.every(Boolean)) o.handle_style_each = lit(one.map(x => x ? '' : 'original')); } } }
+        put('simple_drawer_build', one.some(Boolean) ? 'one_piece' : 'body_front'); if (one.some(Boolean)) { put('handle_style', 'none'); if (!one.every(Boolean)) o.handle_style_each = lit(one.map(x => x ? '' : 'original')); } } }
       else if (name === 'wide') { if (s.stack_any) put('grid_width', s.grid_width < 4 ? 3 : 4); }
       else if (name === 'solid') { if (s.feet && s.feet_style === 'solid') put('feet_style', 'solid'); }
       else if (name === 'solid_back') { if (s.feet && s.feet_style === 'solid' && L.some(x => x.type !== 'bins')) put('feet_style', 'solid'); }
