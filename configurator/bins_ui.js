@@ -10,10 +10,11 @@ const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 // ---------------------------------------------------------------- the drawer that is worked on
 let at = -1, was = -1, sel = -1, also = [], want = null, several = false;      // at: its number; was: the one picked in the list above; sel: the selected bin; want: the square a new one should go to
-const goesIn = d => d.type === 'bins' || !!d.low;
+const goesIn = Drawers.grid;      // (bins stand only where there are squares)
 function which() {
   if (only()) return 0; const l = G.drawers(), p = UI.picked;
   if (p !== was) { was = p; if (p >= 0 && l[p] && goesIn(l[p])) { if (at !== p) sel = -1; at = p; } }
+  if (p >= 0 && l[p] && !goesIn(l[p])) was = -2;      // (when it gets squares, it is the one)
   if (!l[at] || !goesIn(l[at])) { at = l.findIndex(d => goesIn(d) && d.things.length); if (at < 0) at = l.map(goesIn).lastIndexOf(true); sel = -1; }
   return at;
 }
@@ -22,7 +23,7 @@ const room = k => { const L = only() ? null : G.drawers(), n = L ? Math.min(k, L
 // the settings for other bins in drawer k. more: what else changes in that drawer
 function settingsWith(k, list, more = {}) {
   if (only()) return { own_drawer_things: list };
-  const l = G.drawers().slice(), d = { ...l[k], things: list, ...more }; if (!list.length && d.bottom === 'things' || !['gridfinity', 'things'].includes(d.bottom)) { d.bottom = 'gridfinity'; d.lane = ''; d.layout = []; }
+  const l = G.drawers().slice(), d = { ...l[k], things: list, ...more }; if (!list.length && d.bottom === 'things') d.bottom = 'gridfinity';
   l[k] = d; return G.settingsFor(l);
 }
 const keep = (k, list, more, tag) => G.setMany(settingsWith(k, list, more), tag);
@@ -221,8 +222,8 @@ function show1() {
   }
   const l = on ? [] : G.drawers();
   draw(k);
-  const left = dr.W * dr.D - T.squares(list), other = !on && !['gridfinity', 'things'].includes(l[k].bottom);
-  $('binsay').textContent = other ? 'This drawer has another bottom now. With a bin in it, it gets one with squares for bins.' : !list.length ? 'Tap an empty square to put something there.' : left ? `${left} of ${dr.W * dr.D} squares are free. Tap one to fill it.` : 'The drawer is full.';
+  const left = dr.W * dr.D - T.squares(list);
+  $('binsay').textContent = !list.length ? 'Tap an empty square to put something there.' : left ? `${left} of ${dr.W * dr.D} squares are free. Tap one to fill it.` : 'The drawer is full.';
   $('binfill').disabled = !left; $('binfill').textContent = sel >= 0 ? 'Fill with this one' : 'Fill the rest'; $('binfill').hidden = also.length > 1; $('binclear').hidden = !list.length;
   if (sel < 0 || list.length < 2) several = false; oddBin(k, list);
   const P = [...tooHigh(k, list), ...list.flatMap((_, i) => problems(k, i))]; $('binwrong').replaceChildren(...P.map(p => { const d = make('div', 'notice'); d.append(make('span', '', p.text)); if (p.fix) { const a = make('div', 'actions'); a.append(button('primary', p.fix, p.go)); d.append(a); } return d; }));
@@ -674,7 +675,7 @@ function put() {
   const n = two ? null : placeIt(k, i, q, dr); if (n) { sel = i < 0 ? n.length - 1 : i; if (i >= 0) calm = { k, i, was: before(k, i), now: n }; finish(() => G.setMany({ ...settingsWith(k, n) }, tag)); return; }
   const out = [], L0 = G.drawers();
   if (!only()) {
-    if (i < 0) L0.forEach((d, j) => { if (j !== k && goesIn(d) && ['gridfinity', 'things'].includes(d.bottom) && out.length < 3) { const r = room(j), s = T.spot(q, d.things, r.W, r.D); if (s) out.push([`Put it in ${G.drawerName(j)}`, () => { at = j; sel = d.things.length; keep(j, [...d.things, s]); }]); } });
+    if (i < 0) L0.forEach((d, j) => { if (j !== k && goesIn(d) && out.length < 3) { const r = room(j), s = T.spot(q, d.things, r.W, r.D); if (s) out.push([`Put it in ${G.drawerName(j)}`, () => { at = j; sel = d.things.length; keep(j, [...d.things, s]); }]); } });
     const base = two ? l.filter((_, j) => j !== i && j !== E.half) : l, big = wider(base, two ? -1 : i, q); if (big && two) big.list = [...base, ...(twoParts(big.list[big.list.length - 1], k) || [])]; if (big) out.push([`Make the cabinet ${big.W} wide and ${big.D} deep`, () => { sel = two ? big.list.length - 1 : i < 0 ? l.length : i; G.setMany({ grid_width: big.W, grid_depth: big.D, ...settingsWith(k, big.list) }); }]);
     if (i < 0 && T.spot(q, [], dr.W, dr.D)) { const nd = { ...L0[k], text: '', things: two && twoParts(T.spot(q, [], dr.W, dr.D), k) || [T.spot(q, [], dr.W, dr.D)], bottom: 'gridfinity', lane: '', layout: [] }, L2 = [...L0.slice(0, k + 1), nd, ...L0.slice(k + 1)]; if (L2.length <= Drawers.MOST && G.fits(G.ifSet(G.settingsFor(L2)))) out.push(['Put it in a new drawer', () => { at = k + 1; was = UI.picked; sel = 0; UI.redo(L2, [...L0.map((_, j) => j).slice(0, k + 1), undefined, ...L0.map((_, j) => j).slice(k + 1)]); }]); }
   }

@@ -172,7 +172,7 @@ function add(c, g, text) {
 }
 // a new cabinet: as large as this one, in its colors, the same drawers without names and bins. A cabinet to copy: the active one, else the first
 function like(id) {
-  const i = item(id) && !isOwn(item(id).state) ? item(id) : item(cabs()[0]); if (!i) return blank(); const f = S.facts(i), L = Drawers.list(f.get).map(d => ({ ...d, text: '', things: [], bottom: d.bottom === 'things' ? 'gridfinity' : d.bottom }));
+  const i = item(id) && !isOwn(item(id).state) ? item(id) : item(cabs()[0]); if (!i) return blank(); const f = S.facts(i), L = Drawers.list(f.get).map(d => ({ ...d, text: '', things: [], waiting: undefined, bottom: d.bottom === 'things' ? 'gridfinity' : d.bottom }));
   return { ...i.state, shelf: 0, params: { ...S.bare(G.design.read({ ...i.state, params: { ...f.st.params, ...Drawers.save(L, f.get) } })).params } };
 }
 const blank = () => { const st = S.bare(G.state), { only_bins, ...p } = st.params; for (const k of Object.keys(p)) if (/^own_drawer/.test(k)) delete p[k]; return { ...st, params: p }; };
@@ -219,24 +219,27 @@ function moveDrawers(a, ks, b, at, leave) {
 }
 // bin i of drawer k in member a goes to drawer k2 of member b (own drawers have only drawer 0). Returns its number there, or -1
 // several bins of one drawer to another: all of them, or none. -> their new numbers, or null
+// (a drawer without squares takes none)
+const takes = (id, k) => { if (isOwn(item(id).state)) return true; const d = Drawers.list(facts(id).get)[k]; return !!d && Drawers.grid(d); }, noSquares = () => UI.tell('Bins need a Gridfinity bottom.');
 function moveBins(a, k, is, b, k2, leave) {
-  sync(); const own = id => isOwn(item(id).state), get = id => facts(id).get, list = (id, n) => own(id) ? get(id)('own_drawer_things') : Drawers.list(get(id))[n].things, R = Things.drawer(get(b), k2, own(b) ? null : Drawers.list(get(b))[k2]);
+  sync(); if (!takes(b, k2)) { noSquares(); return null; } const own = id => isOwn(item(id).state), get = id => facts(id).get, list = (id, n) => own(id) ? get(id)('own_drawer_things') : Drawers.list(get(id))[n].things, R = Things.drawer(get(b), k2, own(b) ? null : Drawers.list(get(b))[k2]);
   const from = list(a, k), there = list(b, k2).slice(), n = there.length; for (const i of is) { const s = Things.spot(from[i], there, R.W, R.D); if (!s) { UI.tell('There is no room there for all of them.'); return null; } there.push(s); }
-  const set = (st, n, l) => { if (isOwn(st)) return S.withParams({ state: st }, { own_drawer_things: l }).state; const c = { state: st }, L = Drawers.list(S.facts(c).get), d = L[n]; L[n] = { ...d, things: l, ...(l.length && !['gridfinity', 'things'].includes(d.bottom) ? { bottom: 'gridfinity', lane: '', layout: [] } : !l.length && d.bottom === 'things' ? { bottom: 'gridfinity' } : {}) }; return withL(c, L); };
+  const set = (st, n, l) => { if (isOwn(st)) return S.withParams({ state: st }, { own_drawer_things: l }).state; const c = { state: st }, L = Drawers.list(S.facts(c).get), d = L[n]; L[n] = { ...d, things: l, ...(!l.length && d.bottom === 'things' ? { bottom: 'gridfinity' } : {}) }; return withL(c, L); };
   change(p => { if (!leave) item(a, p).state = set(item(a, p).state, k, from.filter((_, j) => !is.includes(j))); item(b, p).state = set(item(b, p).state, k2, there); p.active = b; }, `${is.length > 1 ? `${is.length} bins are` : `${BinsUI.name(from[is[0]])} is`} in ${own(b) ? call(b) : Drawers.list(get(b))[k2].text || 'the other drawer'} now.`);
   return is.map((_, j) => n + j);
 }
 // is there room for them? (asked by the hand that holds them over another drawer: grips.js)
 function roomFor(a, k, is, b, k2) {
+  if (!takes(b, k2)) return false;
   const own = id => isOwn(item(id).state), get = id => facts(id).get, list = (id, n) => own(id) ? get(id)('own_drawer_things') : Drawers.list(get(id))[n].things, R = Things.drawer(get(b), k2, own(b) ? null : Drawers.list(get(b))[k2]), from = list(a, k), there = list(b, k2).slice();
   return is.every(i => { const s = Things.spot(from[i], there, R.W, R.D); if (s) there.push(s); return !!s; });
 }
 function moveBin(a, k, i, b, k2, leave) {
-  sync(); const own = id => isOwn(item(id).state), get = id => facts(id).get, list = (id, n) => own(id) ? get(id)('own_drawer_things') : Drawers.list(get(id))[n].things, room = (id, n) => Things.drawer(get(id), n, own(id) ? null : Drawers.list(get(id))[n]);
+  sync(); if (!takes(b, k2)) { noSquares(); return -1; } const own = id => isOwn(item(id).state), get = id => facts(id).get, list = (id, n) => own(id) ? get(id)('own_drawer_things') : Drawers.list(get(id))[n].things, room = (id, n) => Things.drawer(get(id), n, own(id) ? null : Drawers.list(get(id))[n]);
   const q = list(a, k)[i], R = room(b, k2), there = list(b, k2); if (!q) return -1; const s = Things.spot(q, there, R.W, R.D); if (!s) { UI.tell(`There is no room for it: it needs ${q[3]} × ${q[4]} squares.`); return -1; }
-  const set = (id, n, l) => { const c = item(id); if (own(id)) return S.withParams(c, { own_drawer_things: l }).state; const L = Drawers.list(get(id)); L[n] = { ...L[n], things: l, ...(['gridfinity', 'things'].includes(L[n].bottom) ? {} : { bottom: 'gridfinity', lane: '', layout: [] }) }; if (!l.length && L[n].bottom === 'things') L[n].bottom = 'gridfinity'; return withL(c, L); };
+  const set = (id, n, l) => { const c = item(id); if (own(id)) return S.withParams(c, { own_drawer_things: l }).state; const L = Drawers.list(get(id)); L[n] = { ...L[n], things: l }; if (!l.length && L[n].bottom === 'things') L[n].bottom = 'gridfinity'; return withL(c, L); };
   const rest = list(a, k).filter((_, j) => j !== i), name = BinsUI.name(q);
-  change(p => { if (a === b) { const L = Drawers.list(get(a)); if (!leave) L[k] = { ...L[k], things: rest, bottom: !rest.length && L[k].bottom === 'things' ? 'gridfinity' : L[k].bottom }; L[k2] = { ...L[k2], things: [...there, s], ...(['gridfinity', 'things'].includes(L[k2].bottom) ? {} : { bottom: 'gridfinity', lane: '', layout: [] }) }; item(a, p).state = withL(item(a), L); } else { if (!leave) item(a, p).state = set(a, k, rest); item(b, p).state = set(b, k2, [...there, s]); } p.active = b; }, `${name} is in ${own(b) ? call(b) : Drawers.list(get(b))[k2].text || 'the other drawer'} now.`);
+  change(p => { if (a === b) { const L = Drawers.list(get(a)); if (!leave) L[k] = { ...L[k], things: rest, bottom: !rest.length && L[k].bottom === 'things' ? 'gridfinity' : L[k].bottom }; L[k2] = { ...L[k2], things: [...there, s] }; item(a, p).state = withL(item(a), L); } else { if (!leave) item(a, p).state = set(a, k, rest); item(b, p).state = set(b, k2, [...there, s]); } p.active = b; }, `${name} is in ${own(b) ? call(b) : Drawers.list(get(b))[k2].text || 'the other drawer'} now.`);
   return there.length;
 }
 
@@ -307,6 +310,6 @@ function start() {
   G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellShrunk(); };
 }
 G.hooks.printer = () => mine();
-window.Project = { get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, others, moveDrawers, moveBin, moveBins, roomFor,
+window.Project = { takes, get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, add, like, blank, ownDrawer, remove, move, rename, others, moveDrawers, moveBin, moveBins, roomFor,
   told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, renameOf, nameOf, addAll, fromSet, tidy, byId, snap, picOf, get full() { return !room1; }, link, whole, job };
 }

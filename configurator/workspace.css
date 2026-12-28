@@ -266,3 +266,5 @@ body.roomy #pill:not([hidden])~#hud #dims{visibility:hidden}
 #griplabel{position:absolute;left:0;top:0;height:44px;box-sizing:border-box;padding:0 12px;border:2px solid var(--ring);outline:2px solid #fff;border-radius:9px;font:600 17px/1 inherit;font-family:inherit;text-align:center;pointer-events:auto;box-shadow:0 2px 10px rgb(0 0 0/.35)}#griplabel::placeholder{color:inherit;opacity:.6}
 body.wsall #bins-empty{display:none}#bins-empty{pointer-events:none}      /* (one taps the squares through it) */
 @media(prefers-reduced-motion:reduce){.grip3,.grip3::before{transition:none}}
+/* a drawer without squares: what bins need */
+#it-squares{margin:4px 0 0;font-size:14.5px;line-height:1.4;color:var(--mute)}#it-squares .linkish{display:block;padding:0;min-height:32px}@media(pointer:coarse){#it-squares .linkish{min-height:44px}}#it-squares [hidden]{display:none}
