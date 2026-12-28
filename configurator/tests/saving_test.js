@@ -21,6 +21,9 @@ const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok
     await make(b, 'BBB'); await name(a, 'later in a'); ok('the list of the other tab has it as it is now', /AAA:later in a\+made in b/.test(await b.run(LIST)), await b.run(LIST));
     await say(b, "Project.open(Project.list().find(x => x.name === 'AAA').p), 1"); ok('and it opens like that', await b.run(NOW) === 'AAA:later in a 4+made in b 4', await b.run(NOW)); ok('the other project is there still', /BBB:BBB1/.test(await b.run(LIST)), await b.run(LIST));
     await a.go(); ok('and after the page was opened again', await a.run(NOW) === 'AAA:later in a 4+made in b 4' && /BBB:BBB1/.test(await a.run(LIST)), `${await a.run(NOW)} / ${await a.run(LIST)}`);
+    // ---- a link with several cabinets brings its printer, like a link with one
+    await say(b, "document.location.replace('about:blank')"); for (const [n, l] of [['one cabinet', '#printer=H2D&width=6&depth=6&drawers=8:A'], ['two', '#printer=H2D&width=6&depth=6&cabinet=A&drawers=8:A&cabinet=B']]) {
+      await a.run('localStorage.clear(), 1'); await a.go(l); await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); await wait(300); ok(`a link with ${n}: its printer is chosen`, await a.run("gfd.state.bed + gfd.state.chosen + Project.mine") === 'h2dtrueh2d', await a.run('gfd.state.bed + gfd.state.chosen + Project.mine')); }
     ok('no errors', !web.errors.length, web.errors.join('\n'));
   } catch (e) { ok('the test ran to its end', false, e.stack); } finally { await web.close(); }
   console.log(bad ? `${bad} wrong` : 'nothing gets lost'); process.exit(bad ? 1 : 0);
