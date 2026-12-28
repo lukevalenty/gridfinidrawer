@@ -89,7 +89,8 @@ function open() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', picture, { once: true }); else picture();
 }
 function close() {
-  if (!box) return; const b = box, top = bar, go = next; stop(); box = bar = next = null; cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', resized); removeEventListener('keydown', keys);
+  if (!box) return; if (step) { step = false; const { intro: _, ...s } = history.state || {}; history.replaceState(s, ''); }      // (what is left is a step to the same page: ui.js goes over it)
+  const b = box, top = bar, go = next; stop(); box = bar = next = null; cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', resized); removeEventListener('keydown', keys);
   html.classList.remove('intro-on'); for (const x of behind()) x.inert = false; if (asked()) history.replaceState(null, '', location.pathname + location.search);
   b.classList.add('leaving'); top.classList.add('leaving'); go.classList.add('gone'); const s = scene; scene = null; setTimeout(() => { b.remove(); top.remove(); go.remove(); plan = null; if (s) s.dispose(); }, calm.matches ? 0 : 520);
   const tab = document.querySelector('#tabs [aria-current]'); if (tab) tab.focus({ preventScroll: true });
@@ -171,7 +172,10 @@ async function stills(o) {
   s.dispose();
 }
 
-root.Intro = { open, close, play, STORY, get state() { return { open: !!box, still: isStill, T, goal, ratio, slow, ready: !!scene }; } };
+// from inside the page: the phone's Back leads back there (ui.js), and not away from the page
+let step = false; const again = () => { if (box) return; open(); try { history.pushState({ ...(history.state || {}), intro: 1 }, ''); step = true; } catch (_) { /* a frame that keeps no history */ } };
+const back = () => { if (!box || !step) return false; step = false; close(); return true; };
+root.Intro = { open: again, back, close, play, STORY, get state() { return { open: !!box, still: isStill, T, goal, ratio, slow, ready: !!scene }; } };
 addEventListener('hashchange', () => { if (asked()) open(); else if (box && hash()) close(); });
 if (asked() || fresh() && !/[?&]measure\b/.test(location.search)) open();
 })(window);

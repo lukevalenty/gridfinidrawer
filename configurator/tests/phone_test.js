@@ -186,6 +186,13 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     ok('Put a bin into a drawer opens the choice of bins', await run("document.getElementById('binbox').open")); await run("document.getElementById('bbclose').click()"); await wait(400);
     await hit('#t-Print'); await wait(400); ok('Print has its page', await run("UI.tab === 'Print' && document.getElementById('t-Print').getAttribute('aria-current') === 'page'")); await hit('#t-Item'); await wait(300); ok('and Design comes back', await run("UI.tab === 'Item'"));
     await run('history.back()'); await wait(400); ok('Back goes Home: Design and Print take each other\'s place', await run("UI.tab === 'Home'"));
+    // ---- the phone's Back closes what is open on top, and only that
+    const back = async () => { await run('setTimeout(() => history.back(), 0); 1'); await wait(900); }, where = () => run("[UI.tab, [...document.querySelectorAll('dialog[open]')].map(d => d.id).join(), Intro.state.open ? 'introduction' : '', Palette.on ? 'colors' : ''].join('|')");
+    await run("UI.show('Item')"); await hit('#colorsgo'); await wait(300); await run("document.getElementById('pal-x').click()"); await wait(300); ok('the choice of colors is open', await where() === 'Item|picker||colors', await where());
+    await back(); ok('Back closes the choice of colors, and the design stays', await where() === 'Item|||colors', await where());
+    await back(); ok('the next Back goes Home', await where() === 'Home|||', await where());
+    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await wait(500); ok('the introduction is open', await where() === 'Home||introduction|', await where());
+    await back(); ok('Back closes the introduction, and the page stays', await where() === 'Home|||', await where());
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join(' | '));
   } finally { chrome.kill(); server.close(); await wait(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) { /* Chrome is still closing */ } }
   if (bad) { console.error(`${bad} wrong at ${width} x ${height}`); process.exit(1); } console.log(`ok   ${HOMES.length} settings of the phone are at their thing (${width} x ${height})`); process.exit(0);
