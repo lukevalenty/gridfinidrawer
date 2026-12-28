@@ -51,7 +51,11 @@ const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok
     // ---- the message for an assistant has every cabinet of the project, and nobody's name
     await a.go('?photo#printer=H2D&width=6&cabinet=Left&width=5&cabinet=Right&width=3'); await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); await wait(300);
     const msg = await a.run('Photo.message()'); ok('the message for an assistant has both cabinets', /cabinet=Left/.test(msg) && /cabinet=Right/.test(msg), msg);
+    // ---- a file of the page does not arrive: it says so, and what was made is still there afterwards
     ok('no errors', !web.errors.length, web.errors.join('\n'));
+    await a.send('Network.enable'); await a.send('Network.setBlockedURLs', { urls: ['*/project.js*'] }); await a.send('Page.navigate', { url: web.url + '?gone' }); await wait(3000);
+    ok('a missing file: the page says so', await a.run("(p => !p.hidden && /could not load everything/.test(p.textContent))(document.getElementById('no3d'))"), await a.run("document.getElementById('no3d').textContent"));
+    await a.send('Network.setBlockedURLs', { urls: [] }); await a.go('?back'); ok('and everything is there the next time', /Left 5\+Right 3/.test(await a.run(NOW)), await a.run(NOW));
   } catch (e) { ok('the test ran to its end', false, e.stack); } finally { await web.close(); }
   console.log(bad ? `${bad} wrong` : 'nothing gets lost'); process.exit(bad ? 1 : 0);
 })();

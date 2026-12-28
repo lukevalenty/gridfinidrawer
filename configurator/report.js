@@ -42,7 +42,9 @@ const errors = [], trail = [], t0 = Date.now();
 function heard(text) { text = clean(text).trim(); if (!text || /^cancelled\b/.test(text) || errors.some(e => e.endsWith(text))) return; errors.push(`${Math.round((Date.now() - t0) / 1000)} s: ${text}`); if (errors.length > 12) errors.shift(); }
 const said = e => e && e.message ? `${e.message}${e.stack ? '\n' + String(e.stack).split('\n').filter(l => !l.includes(e.message)).slice(0, 4).join('\n') : ''}` : String(e);
 // (that a size changed while sizes were being read is a notice of the browser, not a mistake)
-addEventListener('error', e => { if (/^ResizeObserver loop/.test(e.message || '')) return; const t = e.target; if (t && t !== root && (t.src || t.href)) heard(`Could not load ${t.src || t.href}`); else heard(e.error ? said(e.error) : `${e.message} (${e.filename}:${e.lineno})`); }, true);
+// a file of the page itself did not arrive: the rest cannot work, and an empty page would not say why
+const missing = () => { const p = document.getElementById('no3d'); if (p) { p.textContent = 'This page could not load everything it needs. Check your connection, then load it again.'; p.hidden = false; } };
+addEventListener('error', e => { if (/^ResizeObserver loop/.test(e.message || '')) return; const t = e.target; if (t && t !== root && (t.src || t.href)) { heard(`Could not load ${t.src || t.href}`); if (t.tagName === 'SCRIPT' && document.readyState === 'loading') missing(); } else heard(e.error ? said(e.error) : `${e.message} (${e.filename}:${e.lineno})`); }, true);
 addEventListener('unhandledrejection', e => heard(said(e.reason)));
 { const was = console.error; console.error = (...a) => { const e = a.find(x => x instanceof Error); if (e) heard(said(e)); was.apply(console, a); }; }
 const GROUPS = { usecards: 'What is it for', loadcards: 'What goes in each drawer', presets: 'Example', inkseg: 'Part names', useinkseg: 'Lever and lock symbols', bkinds: 'Bottom', lanekinds: 'Lanes', slidecards: 'How it slides', buildseg: 'How a simple drawer is made', handlecards: 'Drawer handle', feetseg: 'Feet', whatseg: 'What to print', 's-width': 'Width', 's-depth': 'Depth' };
