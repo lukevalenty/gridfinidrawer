@@ -190,7 +190,9 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     const back = async () => { await run('setTimeout(() => history.back(), 0); 1'); await wait(900); }, where = () => run("[UI.tab, [...document.querySelectorAll('dialog[open]')].map(d => d.id).join(), Intro.state.open ? 'introduction' : '', Palette.on ? 'colors' : ''].join('|')");
     await run("UI.show('Item')"); await hit('#colorsgo'); await wait(300); await run("document.getElementById('pal-x').click()"); await wait(300); ok('the choice of colors is open', await where() === 'Item|picker||colors', await where());
     await back(); ok('Back closes the choice of colors, and the design stays', await where() === 'Item|||colors', await where());
-    const turn = async on => { await send('Emulation.setDeviceMetricsOverride', { width: on ? height : width, height: on ? width : height, deviceScaleFactor: 1, mobile: true }); await wait(500); };
+    // the arrow of "Pick a color" points to the colors: below the picture, beside it on a phone that lies on its side
+    const turn = async on => { await send('Emulation.setDeviceMetricsOverride', { width: on ? height : width, height: on ? width : height, deviceScaleFactor: 1, mobile: true }); await wait(500); }, arrow = () => run("document.querySelector('#palpill .pal-to path').getAttribute('d').startsWith('M12') ? 'down' : 'right'");
+    const a0 = await arrow(); await turn(true); const a1 = await arrow(); await turn(false); ok('the arrow turns with the phone', a0 === 'down' && a1 === 'right' && await arrow() === 'down', `${a0} ${a1}`);
     await back(); ok('the next Back goes Home', await where() === 'Home|||', await where());
     await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await wait(500); ok('the introduction is open', await where() === 'Home||introduction|', await where());
     // turned while the story plays: it goes on to the same place
