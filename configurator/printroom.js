@@ -52,7 +52,7 @@ function words(v) { inWords = v; $('rm-list').hidden = !v; room.classList.toggle
 function what() { const b = $('dk-pick'), l = q('.rm-what'), s = l.querySelector('select'); l.hidden = Project.now.items.length < 2; if (l.hidden || !b) return; const k = b.dataset.key || ''; if (s.dataset.key !== k) { s.dataset.key = k; s.innerHTML = b.innerHTML; } s.value = b.value; }
 function leave() { Workspace.select(Workspace.sel, { force: true }); }
 { const t = G.on.tab; G.on.tab = n => { if (n !== 'Print') { listed = false; if (body.classList.contains('rmsingle')) { body.classList.remove('rmsingle'); PrintPlan.turn(true); } } else if (can() && !listed) K.room = true; t(n); check(); }; }
-{ const c = G.on.changed; G.on.changed = () => { c(); check(); if (on) { where = null; refresh(); } }; }
+{ const c = G.on.changed; G.on.changed = () => { c(); check(); if (on) { where = null; if (!K.J && !PrintPlan.beds.length) start(); else refresh(); } }; }      // (one cabinet is left of several: its plan was never on)
 { const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); pick(x); }; Tree.on.act = (what, x, el) => { if (x && x.type === 'base') { if (what === 'settings') { leave(); s({ type: 'cab', id: x.id }, { force: true, open: 'cab-stand' }); } return; } if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }
 addEventListener('resize', () => { if (on) { form(); lanes(); } }); setInterval(() => { if (on && document.visibilityState === 'visible') refresh(true); }, 60000);
 PrintDay.heard = () => { if (on) refresh(); }; StepPlan.kit.heard = small => { if (on) small ? wait() : refresh(); }; Printed.on(() => { if (on) refresh(); });
