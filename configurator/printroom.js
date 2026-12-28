@@ -246,14 +246,14 @@ const groundOf = id => { const u = K.unitOf(id), g = u && K.PLATES[u.plate]; ret
 // When the plan changes after that, the files that are different are named and only those are offered again.
 const MOST_IN_FILE = 36;      // (Bambu Studio has no more plates in a project)
 const plateSign = p => p.no + ' ' + K.hash(JSON.stringify([p.no, p.printer, (p.parts || []).map(e => [e.id, e.qty]).sort(), (p.fils || []).map(f => f.code).sort(), groundOf(p.printer).ground || '']));
-const toPrint = id => day.plates.filter(p => p.printer === id && p.state !== 'started').sort((a, b) => a.start - b.start || a.no - b.no);
+const toPrint = id => (day ? day.plates : []).filter(p => p.printer === id && p.state !== 'started').sort((a, b) => a.start - b.start || a.no - b.no);
 // what the file of this printer is worth now: null (none yet), or the plates that are new or different
 const fetched = id => { const g = me.got[projectKey()] && me.got[projectKey()][id]; if (!g) return null; const l = toPrint(id), other = l.filter(p => g.plates[p.uid] !== plateSign(p)), had = new Set([...l.map(p => p.uid), ...day.plates.filter(p => p.state === 'started').map(p => p.uid), ...Printed.now.plates.flatMap(x => [x.id, x.key])]);
   return { ...g, other, gone: Object.entries(g.plates).filter(([u]) => !had.has(u)).map(([, v]) => +v.split(' ')[0]).sort((a, b) => a - b) }; }, projectKey = () => String(Project.now.id || 'one');
 const already = id => Printed.now.plates.filter(x => x.printer === id && me.plates[x.id] && (me.plates[x.id].items || []).length && me.plates[x.id].parts.every(e => StepPlan.kit.parts().has(e.id))).map(x => ({ ...me.plates[x.id], uid: x.id, printer: id }));
 async function files(id, tellIt, more) {
   const l = toPrint(id), name = `${(K.printers().find(p => p.id === id) || {}).name} - ${Project.title}`, all = [...(more ? already(id) : []), ...l].sort((a, b) => a.no - b.no || 0), out = []; if (more) all.sort((a, b) => (a.start || 0) - (b.start || 0));
-  const lots = Math.ceil(all.length / MOST_IN_FILE); for (let i = 0; i < lots; i++) { const w = await write(all.slice(i * MOST_IN_FILE, (i + 1) * MOST_IN_FILE), tellIt, `${name}${lots > 1 ? ` ${i + 1} of ${lots}` : ''}`); if (!w) return []; out.push(w); }
+  if (!all.length) return []; const lots = Math.ceil(all.length / MOST_IN_FILE); for (let i = 0; i < lots; i++) { const w = await write(all.slice(i * MOST_IN_FILE, (i + 1) * MOST_IN_FILE), tellIt, `${name}${lots > 1 ? ` ${i + 1} of ${lots}` : ''}`); if (!w) return []; out.push(w); }
   const k = projectKey(); me.got[k] = { ...me.got[k], [id]: { at: Date.now(), name: out.map(w => w.name).join(', '), plates: Object.fromEntries(l.map(p => [p.uid, plateSign(p)])) } }; me.got = Object.fromEntries(Object.entries(me.got).slice(-20));
   hold(l); return out;
 }
@@ -280,6 +280,8 @@ function askFiles(only) {
   sheet('Get print files', (c, d) => {
     const draw = t => {
       if (t !== undefined) text = t;
+      // (the design was changed a moment ago: the parts are made first, then there is a plan again, and refresh() draws this once more)
+      if (!day) { c.replaceChildren(make('p', 'note', 'The plan is made again for what you changed. In a moment the files can be made.')); return; }
       const P1 = K.printers().filter(p => toPrint(p.id).length || more && already(p.id).length), state = new Map(P1.map(p => [p.id, fetched(p.id)])), due = P1.filter(p => !state.get(p.id) || off(state.get(p.id))), had = c.contains(document.activeElement) ? document.activeElement.dataset.k : '', K1 = (e, k) => { e.dataset.k = k; return e; }, kids = [make('p', 'note', 'One file for each printer, with all of its plates in the order in which they print. The plates have the same numbers and names there as here.')];
       if (!day.final) kids.push(make('p', 'note', 'The plan is still getting better. In a moment the files can be made.'));
       if (P1.length > 1) { const l = due.length ? due : P1, some = due.length && due.length < P1.length, b = K1(button('primary wide', some ? `Get the ${many(due.length, 'file')} that ${due.length > 1 ? 'are' : 'is'} new or different` : `Get all ${P1.length} files`, () => getFiles(l.map(p => p.id), more, draw)), 'all'); b.disabled = !!making || !day.final; kids.push(b); }
