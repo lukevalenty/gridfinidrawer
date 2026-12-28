@@ -433,6 +433,7 @@ function request() {
     if (!late) late = t;
     standIn = setTimeout(() => { const p = id === count && Engine.quick(now); if (p) { showMesh(p); shownKey = null; late = 0; } }, engine === 'ready' ? Math.max(0, late + Engine.WAIT - t) : 0);
   }
+  if (engine === 'loading' && !q) Engine.recall(now).then(some => { const p = some && id === count && engine === 'loading' && Engine.quick(now, true); if (p) { clearTimeout(standIn); showMesh(p); shownKey = null; late = 0; } });      // (kept from an earlier visit: there before the engine is)
   if (engine === 'ready') { render(now, key, id); return; }
   if (engine === 'none') banner('This browser cannot build cabinets, so your changes do not show in the picture. A current Safari, Chrome or Firefox can.');
 }
@@ -783,7 +784,7 @@ let cur = null, lastTag = null, lastTime = 0, visit = null;
 const sorted = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, sorted(x[k])])) : x, alike = (a, b) => a === b || a.length === b.length && JSON.stringify(sorted(JSON.parse(a))) === JSON.stringify(sorted(JSON.parse(b)));
 // everything that is changed until within(null) is one step for Undo, however long it takes: one visit to the picker, with all the colors that were tried there
 const within = name => { visit = name ? `${name} ${Date.now()}` : null; lastTag = null; };
-function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
+function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { PartStore.yield(); return false; } }      // (no room: the kept parts go first)
 // op: {id, before, after}, a change to the list of saved designs
 function save(tag, op) {
   const s = JSON.stringify(state), t = Date.now();
@@ -845,7 +846,7 @@ async function start(hotData) {
     files = src.files; presets = pre;
     defs = Customizer.parse(files, MAIN);
     D = Design(defs.params);
-    Engine.setup(defs.params); viewSource = src.view; built = src.built;
+    Engine.setup(defs.params, src); viewSource = src.view; built = src.built;
   } catch (err) {
     status('Couldn’t load the model files: ' + err.message, 'err');
     banner('The page could not load its files. Reload it to try again.');

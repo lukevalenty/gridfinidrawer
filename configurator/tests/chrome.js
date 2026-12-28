@@ -29,6 +29,7 @@ const end = () => { for (const [c, profile] of running) { try { c.kill('SIGKILL'
 process.on('exit', end); for (const [s, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) process.on(s, () => { end(); process.exit(128 + n); });
 
 // In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
+// (partstore.js gives no answer to what it is only to keep)
 // counted in turns of the page itself: on a busy computer the turns are longer, so it waits longer. With nothing to come it returns at once
 function watch() {
   const real = setTimeout, clear = clearTimeout, frame = requestAnimationFrame, noFrame = cancelAnimationFrame, now = performance.now.bind(performance), timers = new Map(), frames = new Set(); let open = 0, held = false, free = 0;
@@ -38,7 +39,7 @@ function watch() {
   window.setTimeout = (f, ms = 0, ...a) => { const id = real(() => { timers.delete(id); if (typeof f === 'function') f(...a); else (0, eval)(f); }, ms); timers.set(id, now() + (+ms || 0)); return id; };
   window.clearTimeout = id => { timers.delete(id); clear(id); }; window.requestAnimationFrame = f => { const id = frame(t => { frames.delete(id); f(t); }); frames.add(id); return id; }; window.cancelAnimationFrame = id => { frames.delete(id); noFrame(id); };
   const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };
-  const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.addEventListener('message', () => { if (this.asked) { this.asked--; open--; } }); } postMessage(...a) { super.postMessage(...a); this.asked++; open++; } terminate() { open -= this.asked; this.asked = 0; super.terminate(); } };
+  const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.addEventListener('message', () => { if (this.asked) { this.asked--; open--; } }); } postMessage(...a) { super.postMessage(...a); if (/^(start|put|yield)$/.test((a[0] || {}).type)) return; this.asked++; open++; } terminate() { open -= this.asked; this.asked = 0; super.terminate(); } };
   const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
   window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms) done('calm'); else real(go, 16); }; real(go, 0); });
 }

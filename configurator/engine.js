@@ -2,18 +2,18 @@
 // The picture (quick, view, likely) comes from render.js; the parts for printing are made here, each by an engine that starts from nothing.
 {
 'use strict';
-const BUILD = Date.now().toString(36);   // fresh worker script on each page load
+const BUILD = PartStore.BUILD;           // fresh worker script on each page load
 const RECYCLE_AFTER = 6;                 // fresh worker every few renders, so old wasm heaps are freed (iPad / Safari memory)
 let files = null, wasmModule = null, wasmBytes = null, fonts = {};
 // Every worker holds an engine of its own; a touch device has little memory, so it gets one, and everything goes through it in turn.
 const TOUCH = navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches;
 // The 3MF comes in parts; each goes to the next free worker.
 const PIECES = 8, POOL = TOUCH ? (Math.min(screen.width, screen.height) < 600 ? 2 : 4) : Math.max(1, Math.min(PIECES, (navigator.hardwareConcurrency || 4) - 1));
-let pool = [], queue = [];
+let pool = [], queue = [], turn = 0;      // turn: goes up when all is stopped
 function stop() {
   for (const s of pool) { s.w.terminate(); if (s.job) s.job.reject(new Error('cancelled')); }
   for (const q of queue) q.reject(new Error('cancelled'));
-  pool = []; queue = [];
+  pool = []; queue = []; turn++;
   Render.rest(false);
 }
 function poolWorker() {
@@ -48,7 +48,7 @@ function poolJob(msg) {
 }
 // The picture: settings ({name: value}) in, a picture (render.js) out. quick: at once, or null; view: the one from OpenSCAD, throws with .log
 // WAIT: how long (ms) to wait for that one before a stretched one shows: a computer mostly has it by then
-const WAIT = TOUCH ? 0 : 40, quick = (settings, ready) => Render.quick(settings, ready), likely = list => Render.likely(list);
+const WAIT = TOUCH ? 0 : 40, quick = (settings, ready) => Render.quick(settings, ready), likely = list => Render.likely(list), recall = settings => Render.recall(settings);
 function view(settings) { idle(); return Render.exact(settings); }
 // after parts have been built, their workers go
 let last = 0;
@@ -56,8 +56,14 @@ function idle() { if (!queue.length && pool.length && pool.every(s => !s.job)) {
 
 // one part in its print position, as a binary STL: {bytes, log}
 function part(defs) {
-  clearTimeout(last); Render.rest(true);
-  const p = poolJob({ type: 'render', defines: defs, format: 'binstl' }), done = () => { clearTimeout(last); last = setTimeout(idle, 1500); };
+  const ask = { type: 'render', defines: defs, format: 'binstl' }, mine = turn;
+  // (from an earlier visit, or from the engine)
+  const p = PartStore.get('print', [ask]).then(([have]) => {
+    if (mine !== turn) throw new Error('cancelled');
+    if (have) return have;
+    clearTimeout(last); Render.rest(true);
+    return poolJob(ask).then(m => { PartStore.put('print', ask, { bytes: m.bytes, log: m.log }); return m; });
+  }), done = () => { clearTimeout(last); last = setTimeout(idle, 1500); };
   p.then(done, done);
   return p;
 }
@@ -70,8 +76,8 @@ async function code(url) {
   const bytes = await r.arrayBuffer();
   return { module: await WebAssembly.compile(bytes), bytes };
 }
-// params: the model's settings (customizer.js); from here on quick() works, with the units built beforehand
-function setup(params) { Render.setup(params, Customizer.toScad); }
+// params: the model's settings (customizer.js), src: scad.json; from here on quick() works, with the units built beforehand
+function setup(params, src) { PartStore.start(src); Render.setup(params, Customizer.toScad); }
 // gets the engine; sources: {path: text}, model: the live view's own source; say(text): progress
 async function load(sources, model, say) {
   say('Loading the OpenSCAD engine…');
@@ -83,5 +89,5 @@ async function load(sources, model, say) {
   if (!wasmBytes) try { const ch = new MessageChannel(); ch.port1.postMessage(wasmModule); ch.port1.close(); } catch (_) { wasmBytes = await (await fetch('wasm/openscad.wasm')).arrayBuffer(); }
   Render.load({ module: wasmModule, bytes: wasmBytes, model, fonts });
 }
-window.Engine = { WAIT, setup, load, quick, view, likely, part, stop };
+window.Engine = { WAIT, setup, load, quick, recall, view, likely, part, stop };
 }
