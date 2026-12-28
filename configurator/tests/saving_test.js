@@ -35,6 +35,9 @@ const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok
     await a.run("(() => { let n = 100000, i = 0; while (n) try { localStorage.setItem('other' + i++, 'x'.repeat(n)); } catch (_) { n = n >> 1; } return 1; })()"); await a.run('Project.activate(Project.now.items[1].id), 1');
     await a.run("Project.change(q => { q.items.push({ ...JSON.parse(JSON.stringify(q.items[0])), id: 'c-3', no: 3, name: 'third' }); q.cols.push(['c-3']); q.active = 'c-3'; }), 1"); await wait(300); ok('it says so when there is no room', /no room/.test(await a.run("document.getElementById('dsay').textContent")), await a.run("document.getElementById('dsay').textContent"));
     await a.go('?full'); ok('no room: both cabinets are there after that', /A 5\+B 3/.test(await a.run(NOW)), await a.run(NOW));
+    // ---- a project that a newer version of this page has made: this one cannot open it, and leaves it alone
+    await a.run('localStorage.clear(), 1'); await a.go('?newer'); await a.run("(() => { const o = JSON.parse(localStorage.getItem('gfd-project-v1')); o.name = 'Tomorrow'; o.items[0].state = { v: 99, params: { grid_width: 7 }, new: 'x' }; const c = JSON.stringify({ v: 99, params: { grid_width: 7 } }); addEventListener('pagehide', () => { localStorage.setItem('gfd-project-v1', JSON.stringify(o)); localStorage.setItem('gfd-config-v1', c); }); return 1; })()"); await a.go('?newer2');
+    ok('a project of a newer version stays as it is', /"v":99,"params":{"grid_width":7},"new":"x"/.test(await a.run("localStorage.getItem('gfd-projects-v1')")) && /Tomorrow/.test(await a.run('Project.list().map(x => x.name).join()')), await a.run("localStorage.getItem('gfd-projects-v1')"));
     ok('no errors', !web.errors.length, web.errors.join('\n'));
   } catch (e) { ok('the test ran to its end', false, e.stack); } finally { await web.close(); }
   console.log(bad ? `${bad} wrong` : 'nothing gets lost'); process.exit(bad ? 1 : 0);

@@ -28,11 +28,13 @@ function tidy(p) {
   if (!items.length) return null;
   return { v: 1, id: typeof p.id === 'string' && /^[\w-]{1,60}$/.test(p.id) ? p.id : newId(), name: plain(p.name), at: Number(p.at) || 0, items, cols, own, active: ids.has(p.active) ? p.active : items[0].id, ...(p.plugs === true ? { plugs: true } : {}), ...(p.guest && Fit.know(p.guest.mine) && Fit.know(p.guest.made) ? { guest: { mine: p.guest.mine, made: p.guest.made } } : {}) };
 }
+// null too for one that a newer version of this page has made: it is not touched (odd)
+const mineOf = p => { const t = tidy(p); return t && t.items.every(i => !(Number(i.state.v) > Design.V)) ? t : null; };
 const raw = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 function keep() {
   if (meeting) return;
   // (another tab has another project on the screen, and wrote it to the same place: that one goes to the others first)
-  const was = raw(STORE); if (wrote !== null && was !== null && was !== wrote) { const o = tidy(recall(STORE)); if (o && o.id !== P.id) takeIn(o); }
+  const was = raw(STORE); if (wrote !== null && was !== null && was !== wrote) { const r = recall(STORE), o = mineOf(r); if (o ? o.id !== P.id : r && Array.isArray(r.items) && r.items.length) { if (o) takeIn(o); else { odd.push({ p: r, at: Date.now() }); store(); } } }
   const now = J(P), ok = () => G.store(STORE, now); if (ok() || (localRemove('gfd-pics-v1'), ok())) { wrote = now; noRoomNow = false; } else if (!noRoomNow && (many() || P.name || !G.example())) { noRoomNow = true; setTimeout(() => UI.tell('This browser has no room to keep what you change. Save it to a file, or it is gone when you close the page.', false, ['Save to a file', () => Desk.toFile(P.id)]), 60); }
 }
 let noRoomNow = false; const localRemove = k => { try { localStorage.removeItem(k); } catch (_) { /* nothing is kept here */ } };
@@ -42,8 +44,8 @@ function takeIn(o) { const k = entry(o.id); if (k && J(k.p) === J(o)) return; ke
 // the list here has it as it is now. A page that slept (a phone) hears nothing of it, so it also looks when it is seen again
 let meeting = false;
 function meet() {
-  const s = raw(STORE); if (!P || meeting || G.exporting || s === null || s === wrote) return; let o = tidy(recall(STORE)); if (!o) return;
-  if (o.id !== P.id) { const k = entry(o.id); if (k) takeIn(o); o = (heldIn(raw(KEPT)).find(k => k && k.p && k.p.id === P.id && Number(k.at) > P.at) || {}).p; o = o && tidy(o); if (!o) return; } else wrote = s;
+  const s = raw(STORE); if (!P || meeting || G.exporting || s === null || s === wrote) return; let o = mineOf(recall(STORE)); if (!o) return;
+  if (o.id !== P.id) { const k = entry(o.id); if (k) takeIn(o); o = (heldIn(raw(KEPT)).find(k => k && k.p && k.p.id === P.id && Number(k.at) > P.at) || {}).p; o = o && mineOf(o); if (!o) return; } else wrote = s;
   sync(); if (J({ ...o, at: 0, active: '' }) === J({ ...P, at: 0, active: '' })) return;
   // (it is not written again: that would only come back as something new)
   const before = { p: copy(P) }; meeting = true; try { P = o; const a = active(); say('swap'); G.open({ ...a.state, name: a.name }, { id: 'project', before }, a.state.chosen ? a.state.bed : undefined); } finally { meeting = false; }
@@ -116,14 +118,14 @@ function change(f, text) {
 // the others: written, and read back. Without room for all of it the pictures go first
 function store() {
   // (another tab has written since, and this one has not heard of it: what is new there stays)
-  const now = raw(KEPT); if (now !== null && now !== last1) { const had = new Set(idsOf(last1)), mine = new Set(kept.map(k => k.p.id)); for (const k of heldIn(now)) { const p = k && tidy(k.p); if (p && !had.has(p.id) && !mine.has(p.id) && !(P && p.id === P.id)) kept.push({ p, at: Number(k.at) || 0 }); } }
+  const now = raw(KEPT); if (now !== null && now !== last1) { const had = new Set(idsOf(last1)), mine = new Set(kept.map(k => k.p.id)); for (const k of heldIn(now)) { const p = k && mineOf(k.p); if (p && !had.has(p.id) && !mine.has(p.id) && !(P && p.id === P.id)) kept.push({ p, at: Number(k.at) || 0 }); } }
   const s = J([...kept.map(({ p, at }) => ({ p, at })), ...odd]), ok = () => G.store(KEPT, s) && raw(KEPT) === s; room1 = ok(); if (!room1) { try { localStorage.removeItem('gfd-pics-v1'); } catch (_) { /* nothing is kept here */ } room1 = ok(); } if (room1) last1 = s; return room1;
 }
 let last1 = null; const heldIn = s => { try { const l = JSON.parse(s); return Array.isArray(l) ? l : []; } catch (_) { return []; } }, idsOf = s => heldIn(s).map(k => k && k.p && k.p.id);
 const entry = id => kept.find(k => k.p.id === id) || null;
 // l: { id: what is kept of it now, or null: nothing }. Returns the same for how it was, for Undo
 function put(l) { const was = {}; if (raw(BEFORE) !== null) { const g = new Set(recall('gfd-projects-gone') || []); for (const [id, e] of Object.entries(l)) if (e) g.delete(id); else g.add(id); G.store('gfd-projects-gone', J([...g])); } for (const [id, e] of Object.entries(l)) { was[id] = copy(entry(id)); kept = kept.filter(k => k.p.id !== id); if (e) kept.unshift({ p: copy(e.p), at: e.at }); } store(); return was; }
-const read = () => { last1 = raw(KEPT); const l = recall(KEPT); kept = []; odd = []; for (const k of Array.isArray(l) ? l : []) { const p = k && tidy(k.p); if (p) kept.push({ p, at: Number(k.at) || 0 }); else if (k) odd.push(k); } };
+const read = () => { last1 = raw(KEPT); const l = recall(KEPT); kept = []; odd = []; for (const k of Array.isArray(l) ? l : []) { const p = k && mineOf(k.p); if (p) kept.push({ p, at: Number(k.at) || 0 }); else if (k) odd.push(k); } };
 addEventListener('storage', e => { if (e.key === KEPT && P) { read(); for (const f of heard) f('list'); } if (e.key === KEPT || e.key === STORE) meet(); });
 addEventListener('pageshow', meet); addEventListener('focus', meet); document.addEventListener('visibilitychange', () => { if (!document.hidden) meet(); });
 // small pictures of them, taken when one leaves a project, or looks at the list. Only for the eye: the first thing to go when there is no room
@@ -314,7 +316,7 @@ function guard() {
   } catch (_) { /* no room for a copy: what is there is changed only as a whole, and read back each time (store) */ }
 }
 function start() {
-  guard(); read(); const here = recall(STORE); P = tidy(here); if (!P && here && typeof here === 'object' && here.items) { odd.push({ p: here, at: Date.now() }); store(); }      // (from a newer version: it stays there for that one)
+  guard(); read(); const here = recall(STORE); P = mineOf(here); if (!P && here && typeof here === 'object' && Array.isArray(here.items) && here.items.length) { odd.push({ p: here, at: Date.now() }); store(); }      // (from a newer version: it stays there for that one)
   // (projects without a name had only a number that changed: now they get one for good)
   const no = kept.filter(k => !k.p.name && !(k.p.items.length === 1 && k.p.items[0].name)); if (no.length) { const used = new Set([...kept.map(k => k.p.name), P && P.name]); for (const k of [...no].reverse()) { let n = 'My project', i = 2; while (used.has(n)) n = `My project ${i++}`; used.add(n); k.p.name = n; } store(); }
   if (!P) P = fresh(S.bare(G.state), G.state.name);
