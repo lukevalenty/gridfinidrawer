@@ -50,7 +50,7 @@ const FEATURES = {
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
   bins: { name: 'Bins for household things', status: 'experimental', why: NOTE, used: d => d.get('only_bins') ? (d.get('own_drawer_things') || []).length > 0 : d.drawers.some(x => x.things.length && x.bottom === 'gridfinity') },
   bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
-  floor_base: { name: 'Floor base', status: 'experimental', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },
+  floor_base: { name: 'Floor base', status: 'tested', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },
   join: { name: 'Keys to join cabinets', status: 'experimental', why: NOTE, used: d => !!d.join },
   metal_pin: { name: 'Screw, rod or filament as the hinge pin of the carry handle', status: 'experimental', why: 'Only the printed pin has been tested.', used: d => !!d.get('carry_handle') && d.get('carry_handle_pin') !== 'printed dowel' },
 };
