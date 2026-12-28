@@ -54,9 +54,8 @@ lbl_w_max = gw - 2 * fit - 8;
 function lbl_w() = !is_undef($lbl_w) ? $lbl_w : ol_() ? ol_lblw() : th_() ? th_lblw() : min(lbl_w_max, label_width, lbl_flip() ? 2 * (fp_wi - fp_grip) : 1e9);      // (between a fold-out pull's arms: up to its hinge bores; $lbl_w: on a bin, lib/bins.scad)
 function lbl_flip() = hs() == "flip_pull" && fp_ok();
 // -1 left, 0 centre, 1 right (per drawer: short drawers may put it to the side)
-function lbl_side() = !label_holder || ol_() ? 0 : th_() ? -1 : lbl_flip() ? 0 : label_position == "left" ? -1 : label_position == "right" ? 1 : label_position == "center" ? 0 :
-    (hd_zone_centre() >= 0 || hs() == "none" ||
-     lbl_w_max / 2 - lbl_w() - 6 < 18) ? 0 : -1;   // (centre when the side would leave the handle under 36 mm)
+function lbl_side() = !label_holder || ol_() ? 0 : th_() ? -1 : lbl_flip() ? 0 : hs() != "none" && lbl_w_max / 2 - lbl_w() - 6 < 18 ? 0 : label_position == "left" ? -1 : label_position == "right" ? 1 : label_position == "center" ? 0 :
+    hd_zone_centre() >= 0 || hs() == "none" ? 0 : -1;   // (always centre when the side would leave the handle under 36 mm)
 function lbl_cx() = lbl_side() * (lbl_w_max - lbl_w()) / 2;
 function lbl_inner_x() = abs(lbl_cx()) - lbl_w() / 2;          // the label's end nearest the centre
 if (label_holder && lbl_w() < label_width) echo(str("labels: this cabinet is too narrow for ", label_width, " mm labels; its labels are ", lbl_w(), " mm"));
