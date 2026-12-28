@@ -752,7 +752,9 @@ function layout(plan, meshes, bed, extra) {
   if (shared) shared.plates.forEach(p => put(p.items, main(p.items), p.why)); else down.forEach(d => put(...d));
   plates.forEach((p, i) => { p.name = job ? job.plates[i].name : `${i + 1} · ${p.material}${fils[p.fil - 1].family === 'TPU' ? ' feet' : ''}`; });
   const oversize = over.map(i => plan[i].name);
-  const subNo = (part, sub, at) => { const i = at === undefined ? plan.findIndex(e => e.part === part) : at; return subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)]; };
+  const subNo = (part, sub, i) => subExt[i][plan[i].subs.findIndex(sb => sb.part === sub)];
+  // the bottom panels with feet printed into them. (Of several cabinets one can have them and another not)
+  const footed = plan.map((e, i) => i).filter(i => (plan[i].subs || []).some(sb => sb.part === 'cabinet_bottom_feet')), both = l => [...new Set(l)].join(' or ');
   const filsOf = re => [...new Set(plan.flatMap((e, i) => (e.subs || []).flatMap((sb, k) => re.test(sb.part) ? [subExt[i][k]] : [])))].sort((x, y) => x - y), inkFils = filsOf(/_(jmarks|names)$/), leverFils = filsOf(/_lever$/);
   const project = extra.profile ? projectSettings(extra.profile, fils, towers) : null;
   if (project && noTower.length) project.enable_prime_tower = '0';
@@ -775,7 +777,7 @@ function layout(plan, meshes, bed, extra) {
     ...(plates.some(p => fils[p.fil - 1].family === 'TPU') ? [plan.some(e => e.bigFeet)
       ? `The feet print in ${tpu.typeName}, pad down. Each large pad fits only its own seat in the bottom panel (left / right, front / back): lay it in, push each anchor plug home by thumb, then press the pad flat into its seat.`
       : `The feet print in ${tpu.typeName}. Push them into the bottom panel’s sockets by thumb.`] : []),
-    ...(plan.some(e => (e.subs || []).some(sb => sb.part === 'cabinet_bottom_feet')) ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${ext[plan.findIndex(e => e.part === 'cabinet_bottom')]} and the feet in filament ${subNo('cabinet_bottom', 'cabinet_bottom_feet')} (${tpu.typeName}), locked into undercut cavities. Print it on a TPU-capable setup${other ? '' : ` (the H3C's TPU hotend)`}.`] : []),
+    ...(footed.length ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${both(footed.map(i => ext[i]))} and the feet in filament ${both(footed.map(i => subNo('cabinet_bottom', 'cabinet_bottom_feet', i)))} (${tpu.typeName}), locked into undercut cavities. Print it on a TPU-capable setup${other ? '' : ` (the H3C's TPU hotend)`}.`] : []),
     ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part, i)} (${fils[subNo(e.part, sb.part, i) - 1].label}).`)),
     ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.`] : []),
     ...(leverFils.length ? [`The unlock levers are in a second color: filament ${leverFils.join(', ')}.`] : []),
