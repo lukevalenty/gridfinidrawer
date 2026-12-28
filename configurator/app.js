@@ -200,8 +200,8 @@ function labelWords(get = value) { const l = get('label_texts') || []; return Ar
 function drawerName(k) { const n = value('num_drawers'), t = value('label_holder') && value('label_style') !== 'blank' ? labelWords()[k] : ''; return `Drawer ${k + 1}${n > 1 ? k === 0 ? ', bottom' : k === n - 1 ? ', top' : '' : ''}${t ? `: ${t}` : ''}`; }
 // where a choice is kept in state.paint; v undefined: read it, null: forget it
 function slot(scope, k, what, v) {
-  const box = scope === 'piece' ? (state.paint.piece[k] = state.paint.piece[k] || {}) : (state.paint[what] = state.paint[what] || {}), key = scope === 'piece' ? what : k;
-  if (v === undefined) return box[key];
+  const key = scope === 'piece' ? what : k; if (v === undefined) return ((scope === 'piece' ? state.paint.piece[k] : state.paint[what]) || {})[key];      // (looking leaves nothing behind)
+  const box = scope === 'piece' ? (state.paint.piece[k] = state.paint.piece[k] || {}) : (state.paint[what] = state.paint[what] || {});
   if (v === null) delete box[key]; else box[key] = v;
   if (scope === 'piece' && !Object.keys(box).length) delete state.paint.piece[k];
 }
