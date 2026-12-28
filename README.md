@@ -115,7 +115,7 @@ configurator/build.sh
 python3 -m http.server -d configurator 8000
 ```
 
-Then open <http://localhost:8000>. The page needs the internet for three.js and its web fonts. The model itself is built in your browser by OpenSCAD.
+Then open <http://localhost:8000>. The page needs the internet for three.js and its web fonts. The model itself is built in your browser by OpenSCAD. Your browser keeps finished parts for the next visit, on your device only; clearing the site's data removes them, and your saved projects with them.
 
 `build.sh` bundles the model files, builds the pieces for the first pictures ahead (about half a minute), and checks the old share links. Its output can always be made again, so it is not kept in git.
 

@@ -2,6 +2,7 @@
 //   Render.load({module, bytes, model, fonts, params, lit})   starts the workers
 //   Render.quick(settings, ready) a picture at once, without OpenSCAD: units built before, and others stretched to size (stretch.js); null if a unit has nothing to start from.
 //                                 ready: only units built before, so the picture is the exact one
+//   Render.recall(settings)       fetches what this device has kept of it from earlier (partstore.js); a promise of whether that was anything
 //   Render.exact(settings)        a promise of the picture from OpenSCAD; rejects with .log, or with 'cancelled' when a newer one is asked for
 //   Render.likely([settings])     designs the user may want next: built ahead while nothing else is to do
 //   Render.library(text, built)   units built beforehand (prebuild.mjs)
@@ -14,7 +15,7 @@ const WORKERS = PHONE ? 2 : TOUCH ? 4 : Math.max(2, Math.min(10, (navigator.hard
 const AHEAD = PHONE ? 0 : TOUCH ? 1 : Math.max(1, WORKERS - 3);           // this many of them may build ahead
 const KEEP = (PHONE ? 25 : TOUCH ? 60 : 250) * 1e6;           // bytes of finished units
 const MOST = (PHONE ? 90 : TOUCH ? 110 : 160) * 1e6;         // bytes one worker's engine may grow to before a new one takes its place
-const BUILD = Date.now().toString(36);
+const BUILD = PartStore.BUILD;
 // the slowest first, so that the workers finish together
 const COST = { drawer_floor: 9, slider_left: 10, slider_right: 10, cabinet_top: 8, cabinet_side_left: 7, cabinet_side_right: 7, cabinet_bottom: 6, carry_handle: 6, cabinet_back: 5, lock: 5, floor_base: 5 };
 let U = null, base = null, pool = [], queue = [], building = new Map(), current = null, checked = new Map(), sleeping = false;
@@ -93,6 +94,28 @@ function clear(needed) {
   });
 }
 
+// ---------------------------------------------------------------- units kept from earlier visits
+const ASK = p => ({ unit: p.unit, slot: p.slot, set: p.set });
+async function recall(settings, part) {      // part: only these of its units, and no checks
+  if (!U || !PartStore.on) return false;
+  const plan = part || U.plan(settings), list = [...new Map(plan.units.map(p => [p.key, p])).values()].filter(p => !units.has(p.key) && !building.has(p.key)), all = U.all(settings), ck = JSON.stringify(all), asks = list.map(ASK);
+  if (!part && !checked.has(ck)) asks.push({ check: all });
+  const got = await PartStore.get('view', asks); let some = false;
+  list.forEach((p, i) => { if (got[i] && !units.has(p.key)) { const e = entry(p, got[i].bodies); e.kept = some = true; keep(p.key, e); } });
+  const c = got[list.length]; if (c && !checked.has(ck)) checked.set(ck, Promise.resolve({ log: c.log, kept: true }));
+  return some;
+}
+// what the engine built for a picture is kept when the page has nothing else to do. Not what was built ahead, nor what came with the page
+let toKeep = [], keeping = 0;
+function keepLater(e) { if (e.kept || !PartStore.on) return; e.kept = true; toKeep.push(e); clearTimeout(keeping); keeping = setTimeout(keepNow, 1500); }
+function keepNow(all) {
+  clearTimeout(keeping); if (!toKeep.length) return;
+  if (all !== true && (current || queue.length || sleeping)) { keeping = setTimeout(keepNow, 1500); return; }
+  do { const e = toKeep.shift(); if (e.check) PartStore.put('view', { check: e.check }, { log: e.log }); else PartStore.put('view', ASK(e), { bodies: e.bodies.map(({ i, position, normal, index }) => ({ i, position, normal, index })) }); } while (all === true && toKeep.length);
+  if (toKeep.length) keeping = setTimeout(keepNow, 60);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(true); });
+
 // ---------------------------------------------------------------- pictures
 function compose(plan, entries, exact) {
   const pieces = [], min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -128,6 +151,8 @@ async function exact(settings) {
   if (current) { current.over = true; current = null; }
   const me = current = {}, t = performance.now(), plan = U.plan(settings), needed = new Set(plan.units.map(p => p.key)), all = U.all(settings), ck = JSON.stringify(all);
   clear(needed);
+  await recall(settings);
+  if (me.over) throw new Error('cancelled');
   let built = 0;
   // the model's own checks: they say whether the settings go together
   let check = checked.get(ck);
@@ -146,6 +171,7 @@ async function exact(settings) {
   const list = await rest;
   if (me.over) throw new Error('cancelled');
   current = null;
+  for (const e of new Set(list)) keepLater(e); if (!c.kept) { c.kept = true; keepLater({ check: all, log: c.log }); }
   return Object.assign(compose(plan, list, true), { ms: performance.now() - t, log: c.log, built });
 }
 // What one sees of a closed cabinet from outside, for pictures of several (arrange.js): fewer pieces, and nothing here ends the work on another picture
@@ -153,8 +179,10 @@ const HIDDEN = /^(slider|drawer_side|drawer_back|ch_dowel|bin$)/;
 async function outside(settings) {
   const plan = U.plan({ ...settings, drawer_open: 0 });
   if (!plan.s.only_bins) plan.units = plan.units.filter(p => !HIDDEN.test(p.unit) && !(p.unit === 'drawer_floor' && plan.s.drawers[p.drawer].type !== 'thin' && plan.s.drawers[p.drawer].made !== 'one_piece'));
+  await recall(settings, plan);
   const jobs = plan.units.map(p => unit(p, false).done); feed();
-  return compose(plan, await Promise.all(jobs), true);
+  const list = await Promise.all(jobs); for (const e of new Set(list)) keepLater(e);
+  return compose(plan, list, true);
 }
 // units that a picture outside of Pieces shows: they are kept. one: may be asked for the geometry of a body
 let holding = new Set();
@@ -178,7 +206,7 @@ function library(text, built) {
     w.onmessage = ({ data: m }) => {
       w.terminate();
       if (m.type === 'error') { reject(new Error(m.message)); return; }
-      if (m.built === built) for (const u of m.units) { const key = `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(key)) keep(key, entry(u, u.bodies)); }
+      if (m.built === built) for (const u of m.units) { const key = `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(key)) { const e = entry(u, u.bodies); e.kept = true; keep(key, e); } }
       resolve(m.built === built);
     };
     w.postMessage({ type: 'library', id: 1, text });
@@ -232,5 +260,5 @@ function Pieces(model, material) {
     },
   };
 }
-root.Render = { compose, entry, get U() { return U; }, setup, load, quick, exact, outside, hold, geometry, likely, library, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
+root.Render = { compose, entry, get U() { return U; }, setup, load, quick, recall, exact, outside, hold, geometry, likely, library, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
 })(self);
