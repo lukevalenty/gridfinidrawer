@@ -30,9 +30,22 @@ function tidy(p) {
 }
 const raw = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 function keep() {
+  if (meeting) return;
   // (another tab has another project on the screen, and wrote it to the same place: that one goes to the others first)
-  const was = raw(STORE); if (wrote !== null && was !== null && was !== wrote) { const o = tidy(recall(STORE)); if (o && o.id !== P.id) { const k = kept.find(k => k.p.id === o.id); if (!k || k.at < o.at) { kept = [{ p: o, at: o.at || Date.now() }, ...kept.filter(k => k.p.id !== o.id)]; store(); } } }
+  const was = raw(STORE); if (wrote !== null && was !== null && was !== wrote) { const o = tidy(recall(STORE)); if (o && o.id !== P.id) takeIn(o); }
   const now = J(P); if (G.store(STORE, now)) wrote = now;
+}
+// what another tab has on the screen, as one of the others here
+function takeIn(o) { const k = entry(o.id); if (k && J(k.p) === J(o)) return; kept = [{ p: o, at: o.at || Date.now() }, ...kept.filter(k => k.p.id !== o.id)]; store(); for (const f of heard) f('list'); }
+// Two tabs, or two windows. The same project in both: what was changed in the other one comes here as one step for Undo, so this one never writes an older state over it. Another project there:
+// the list here has it as it is now. A page that slept (a phone) hears nothing of it, so it also looks when it is seen again
+let meeting = false;
+function meet() {
+  const s = raw(STORE); if (!P || meeting || G.exporting || s === null || s === wrote) return; let o = tidy(recall(STORE)); if (!o) return;
+  if (o.id !== P.id) { const k = entry(o.id); if (k) takeIn(o); o = (heldIn(raw(KEPT)).find(k => k && k.p && k.p.id === P.id && Number(k.at) > P.at) || {}).p; o = o && tidy(o); if (!o) return; } else wrote = s;
+  sync(); if (J({ ...o, at: 0, active: '' }) === J({ ...P, at: 0, active: '' })) return;
+  // (it is not written again: that would only come back as something new)
+  const before = { p: copy(P) }; meeting = true; try { P = o; const a = active(); say('swap'); G.open({ ...a.state, name: a.name }, { id: 'project', before }, a.state.chosen ? a.state.bed : undefined); } finally { meeting = false; }
 }
 // the active one is always what the page has. A cabinet can become a drawer one has already, and the other way round (Home): then its place changes too
 function sync() {
@@ -110,7 +123,8 @@ const entry = id => kept.find(k => k.p.id === id) || null;
 // l: { id: what is kept of it now, or null: nothing }. Returns the same for how it was, for Undo
 function put(l) { const was = {}; if (raw(BEFORE) !== null) { const g = new Set(recall('gfd-projects-gone') || []); for (const [id, e] of Object.entries(l)) if (e) g.delete(id); else g.add(id); G.store('gfd-projects-gone', J([...g])); } for (const [id, e] of Object.entries(l)) { was[id] = copy(entry(id)); kept = kept.filter(k => k.p.id !== id); if (e) kept.unshift({ p: copy(e.p), at: e.at }); } store(); return was; }
 const read = () => { last1 = raw(KEPT); const l = recall(KEPT); kept = []; odd = []; for (const k of Array.isArray(l) ? l : []) { const p = k && tidy(k.p); if (p) kept.push({ p, at: Number(k.at) || 0 }); else if (k) odd.push(k); } };
-addEventListener('storage', e => { if (e.key === KEPT && P) { read(); for (const f of heard) f('list'); } });
+addEventListener('storage', e => { if (e.key === KEPT && P) { read(); for (const f of heard) f('list'); } if (e.key === KEPT || e.key === STORE) meet(); });
+addEventListener('pageshow', meet); addEventListener('focus', meet); document.addEventListener('visibilitychange', () => { if (!document.hidden) meet(); });
 // small pictures of them, taken when one leaves a project, or looks at the list. Only for the eye: the first thing to go when there is no room
 const PICS = 'gfd-pics-v1', pics = () => { const o = recall(PICS); return o && typeof o === 'object' ? o : {}; }, goodPic = s => typeof s === 'string' && /^data:image\/jpeg;base64,[\w+/=]+$/.test(s) ? s : '';
 function snap(id = P.id) { if (!window.Stage || room1 === false) return ''; const s = goodPic(Stage.photo(208, 156)); if (!s) return ''; const o = pics(); if (o[id] === s) return s; delete o[id]; o[id] = s; const l = Object.entries(o); try { localStorage.setItem(PICS, J(Object.fromEntries(l.slice(-80)))); } catch (_) { try { localStorage.setItem(PICS, J(Object.fromEntries(l.slice(-10)))); } catch (_) { /* no room: no picture */ } } return s; }

@@ -1,0 +1,27 @@
+// Nothing anybody made gets lost: two tabs with the same project, a tab that has another one, and links that bring a project.      node configurator/tests/saving_test.js
+'use strict';
+const path = require('path'), { open, wait } = require('./chrome.js'); let bad = 0;
+const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok  ' : 'BAD '} ${what}${yes ? '' : `   ${String(more).slice(0, 400)}`}`); };
+(async () => {
+  const web = await open({ dir: path.join(__dirname, '..') });
+  const tab = async p => { await p.send('Runtime.enable'); await p.send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" }); p.go = async (u = '') => { await p.send('Page.bringToFront'); await p.send('Page.navigate', { url: 'about:blank' }); await p.send('Page.navigate', { url: web.url + u }); return p.until("location.protocol === 'http:' && window.Project && Project.now && gfd.stamp"); }; return p; };
+  // f in the tab somebody looks at; then what the other tabs heard of it has arrived
+  const say = async (p, f) => { await p.send('Page.bringToFront'); const r = await p.run(f); await wait(250); return r; }, NOW = "Project.now.name + ':' + Project.now.items.map(i => i.name + ' ' + Project.facts(i.id).get('grid_width')).join('+')", LIST = `Project.list().map(x => x.name + ':' + x.p.items.map(i => i.name).join('+')).sort().join()`;
+  try {
+    const a = await tab(web.first); await a.go();
+    const make = (p, n) => say(p, `(() => { Project.open(Project.tidy({ id: 'id-${n}', name: '${n}', at: Date.now(), items: [{ id: 'c-${n}', no: 1, name: '${n}1', state: JSON.parse(JSON.stringify(Project.now.items[0].state)) }], cols: [['c-${n}']] })); return 1; })()`), name = (p, n) => say(p, `Project.rename(Project.now.items[0].id, '${n}'), 1`);
+    await make(a, 'AAA'); const b = await tab(await web.page('second tab')); await b.go(); ok('a second tab has the same project', await b.run(NOW) === 'AAA:AAA1 4', await b.run(NOW));
+    // ---- the same project in both
+    await say(b, "Project.change(q => { q.items.push({ ...JSON.parse(JSON.stringify(q.items[0])), id: 'c-new', no: 2, name: 'made in b' }); q.cols.push(['c-new']); }), 1"); ok('what was made in one tab is in the other', await a.run(NOW) === 'AAA:AAA1 4+made in b 4', await a.run(NOW));
+    await name(a, 'made in a'); ok('and stays when that one changes something else', await b.run(NOW) === 'AAA:made in a 4+made in b 4', await b.run(NOW));
+    await say(b, 'gfd.undo(), 1'); ok('Undo in one tab counts in both', await a.run(NOW) === await b.run(NOW) && /^AAA:AAA1/.test(await b.run(NOW)), `${await a.run(NOW)} / ${await b.run(NOW)}`); await say(b, 'gfd.redo(), 1'); ok('and Redo', await a.run(NOW) === 'AAA:made in a 4+made in b 4' && await b.run(NOW) === await a.run(NOW), `${await a.run(NOW)} / ${await b.run(NOW)}`);
+    // (the tabs do not go on answering each other)
+    const at = "localStorage.getItem('gfd-project-v1')", was = await a.run(at); await wait(400); ok('then both are still', await a.run(at) === was);
+    // ---- another project in the second tab, and back to the first one
+    await make(b, 'BBB'); await name(a, 'later in a'); ok('the list of the other tab has it as it is now', /AAA:later in a\+made in b/.test(await b.run(LIST)), await b.run(LIST));
+    await say(b, "Project.open(Project.list().find(x => x.name === 'AAA').p), 1"); ok('and it opens like that', await b.run(NOW) === 'AAA:later in a 4+made in b 4', await b.run(NOW)); ok('the other project is there still', /BBB:BBB1/.test(await b.run(LIST)), await b.run(LIST));
+    await a.go(); ok('and after the page was opened again', await a.run(NOW) === 'AAA:later in a 4+made in b 4' && /BBB:BBB1/.test(await a.run(LIST)), `${await a.run(NOW)} / ${await a.run(LIST)}`);
+    ok('no errors', !web.errors.length, web.errors.join('\n'));
+  } catch (e) { ok('the test ran to its end', false, e.stack); } finally { await web.close(); }
+  console.log(bad ? `${bad} wrong` : 'nothing gets lost'); process.exit(bad ? 1 : 0);
+})();
