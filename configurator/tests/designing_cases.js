@@ -46,5 +46,7 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   await fresh('?w=6'); await run("Workspace.select({ type: 'cab', id: Project.add({ name: '', state: Project.ownDrawer() }, null) }, { force: true })"); await wait(400); await run("(i => { i.value = '-5'; i.dispatchEvent(new Event('change')); })(document.getElementById('ownh'))"); await wait(250);
   ok('-5 as the free height: the field is empty, as the setting is', await run("gfd.value('own_drawer_inside_height') === 0 && document.getElementById('ownh').value === ''"), await run("document.getElementById('ownh').value"));
 
+  ok('the words over the empty drawer have a ground of their own: the drawer is light, and so are they in the dark', await run("(e => !e.hidden && !/, 0\\)$|transparent/.test(getComputedStyle(e).backgroundColor))(document.getElementById('bins-empty'))"), await run("getComputedStyle(document.getElementById('bins-empty')).backgroundColor"));
+
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };

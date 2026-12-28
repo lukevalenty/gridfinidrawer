@@ -184,7 +184,7 @@ body:not(.roomy) #path button{flex:0 100 auto;min-width:34px;min-height:44px;pad
 body:not(.roomy) #path button[aria-current]{flex-shrink:0;max-width:64%}body:not(.roomy) #path>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body:not(.roomy) #path button:only-child{max-width:none}body:not(.roomy) #viewbtns button{min-width:44px;min-height:44px}
 body:not(.roomy) #pill{top:58px}
 /* the words over an empty drawer stay readable on the drawer */
-body:not(.roomy) #bins-empty{background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;width:min(20em,84%)}body:not(.roomy) #bins-empty b{font-size:16px}body:not(.roomy)[data-pane=Home] #bins-empty{display:none}
+#bins-empty{background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);border-radius:12px;padding:8px 12px}body:not(.roomy) #bins-empty{font-size:14px;width:min(20em,84%)}body:not(.roomy) #bins-empty b{font-size:16px}body:not(.roomy)[data-pane=Home] #bins-empty{display:none}
 body:not(.roomy) #pane-Item .it-head{margin-top:2px}
 @media(max-height:520px) and (min-width:560px){#side.slides{width:min(56vw,372px)}#side.slides #sidetop button{flex-direction:row;min-height:44px;gap:7px}}
 @media(prefers-reduced-motion:reduce){#side.slides,#sideback{transition:none!important}}
