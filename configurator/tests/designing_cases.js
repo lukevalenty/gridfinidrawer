@@ -21,5 +21,9 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   ok('the bottom row is higher by the base, the one on top is not', (await cab(0)) === `${h + 38},Floor,${h + 38}` && (await cab(1)) === `${h},Floor,${h}` && (await cab(2)) === `${h + 38},Floor,${h + 38}`, `${h}: ${await cab(0)} ${await cab(1)} ${await cab(2)}`);
   await press(button('Table or shelf'), 'Table or shelf'); ok('and back on the table from the one on the right', await run('Project.board().base') === '' && (await cab(0)) === `${h},Table or shelf,${h}`, await cab(0));
 
+  // ---- a pencil drawer beside a low drawer without sliders: with lanes, not another low drawer with the same bins
+  await fresh('?w=3'); await run("gfd.setMany({ num_drawers: 2, drawer_bin_units: [6, 'low 3'], label_texts: ['A', 'B'], covered_drawers: true, drawer_slides: 'simple', drawer_things: [[], [['plain', 0, 0, 2, 1, 0, [['nx', 2]], 0]]] })"); await wait(250); await select("{ type: 'cab', id: Project.now.active }"); await press("return document.getElementById('addthin')", 'Add a pencil drawer');
+  ok('a pencil drawer is one, also over a low drawer with bins', await run("gfd.drawers().map(d => [d.v, d.bottom, d.things.length].join(' ')).join()") === '6 gridfinity 0,low 3 gridfinity 1,one layer pencils 0', await run("gfd.drawers().map(d => [d.v, d.bottom, d.things.length].join(' ')).join()"));
+
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };
