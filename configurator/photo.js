@@ -9,9 +9,10 @@ const RAW = 'https://raw.githubusercontent.com/lukevalenty/gridfinidrawer/main/'
 // ---------------------------------------------------------------- the message
 // what is chosen here already: the printer, and one's own design in the words an assistant can read and write
 function known() {
-  const s = G.state, p = s.chosen && Fit.BEDS[s.bed] ? `My printer: ${Fit.BEDS[s.bed].name}.` : '', own = !G.plainOne && !G.example(); let d = '';
-  if (own) try { d = Plain.text(Plain.write(Plain.open('#d-' + ShareCode.encode(G.design.forLink({ ...s, name: s.name }, ''))))); } catch (_) { d = ''; }
-  return [p, d && d.length < 1500 ? `What I have on that page so far: ${d}` : ''].filter(Boolean).join('\n');
+  const s = G.state, p = s.chosen && Fit.BEDS[s.bed] ? `My printer: ${Fit.BEDS[s.bed].name}.` : '', many = window.Project && Project.many, own = many || !G.plainOne && !G.example(); let d = '';
+  // (all cabinets of the project, or the one on the screen if that is too long. Without the names of who made them)
+  if (own) for (const h of [many && Project.link().replace(/^[^#]*/, ''), '#d-' + ShareCode.encode(G.design.forLink({ ...s, name: s.name }, ''))]) if (h && !d) try { const r = Plain.open(h); for (const c of r.cabs) c.who = ''; d = Plain.text(Plain.write(r)); if (d.length >= 1500) d = ''; } catch (_) { d = ''; }
+  return [p, d ? `What I have on that page so far: ${d}` : ''].filter(Boolean).join('\n');
 }
 const ASK = 'Please help me get a messy place in order. My picture comes with this message or right after it.', join = (...l) => l.filter(Boolean).join('\n');
 const message = () => join(ASK, `First read this page and do what it says: ${READ}`, `(The same text: ${page}organize.txt)`, known(), 'If you cannot open it, say so, and I will paste it here.');

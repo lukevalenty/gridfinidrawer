@@ -48,6 +48,9 @@ const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok
     const off = await a.send('Page.addScriptToEvaluateOnNewDocument', { source: "for (const n of ['localStorage', 'sessionStorage', 'indexedDB', 'caches']) Object.defineProperty(window, n, { get() { throw new DOMException(n, 'SecurityError'); } });" });
     await a.go('?off#printer=H2D&width=6&cabinet=A&width=5&cabinet=B&width=3'); ok('without any storage the page works', await a.until("document.getElementById('incoming').open", 20), await a.run("document.getElementById('banner').textContent")); await a.run("document.getElementById('in-open').click(), 1"); await wait(300);
     ok('and says that it keeps nothing', /A 5\+B 3/.test(await a.run(NOW)) && /no room to keep/.test(await a.run("document.getElementById('dsay').textContent")), await a.run(NOW + " + document.getElementById('dsay').textContent")); await a.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: off.identifier });
+    // ---- the message for an assistant has every cabinet of the project, and nobody's name
+    await a.go('?photo#printer=H2D&width=6&cabinet=Left&width=5&cabinet=Right&width=3'); await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); await wait(300);
+    const msg = await a.run('Photo.message()'); ok('the message for an assistant has both cabinets', /cabinet=Left/.test(msg) && /cabinet=Right/.test(msg), msg);
     ok('no errors', !web.errors.length, web.errors.join('\n'));
   } catch (e) { ok('the test ran to its end', false, e.stack); } finally { await web.close(); }
   console.log(bad ? `${bad} wrong` : 'nothing gets lost'); process.exit(bad ? 1 : 0);
