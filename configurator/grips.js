@@ -5,6 +5,7 @@
 //   a drawer             up or down among the others                                            Workspace.act('order')
 //                        its top edge for the height                                          UI.highEnds, UI.highTo
 //                        out and in, anywhere between; tapped: all the way. Only in the picture         Stage.pull
+//   whatever the mouse is over, without selecting it: a drawer out and in, the handle on top up and down (see: the mouse passes by)
 //   a cabinet            its right side for the width, its back for the depth                   UI.sizeEnds, UI.sizeTo
 //                        the handle on top, up and down on its hinge (only in the picture), or a plus that adds it    Stage.raise, UI.extra
 // And two things that are tapped, on the drawer that is selected: an empty square to put a bin there (Workspace.act('add bin')), and its label to write on it (Workspace.act('name')). They light up under the mouse,
@@ -20,7 +21,7 @@ const ARROWS = '<path d="M4 12h16M8.500 7.500L4 12l4.500 4.500M15.500 7.500L20 1
 const EDGE = '<path d="M12 4v16M8 12H2.500M5 9l-3 3 3 3M16 12h5.500M19 9l3 3-3 3"/>';      // (a line with an arrow on each side: the edge that moves)
 const OUT = '<path d="M3.500 3.500h17v7h-17zM10 7h4M12 13.500V21M8.500 17.500L12 21l3.500-3.500"/>', IN = '<path d="M3.500 3.500h17v7h-17zM10 7h4M12 21v-7.500M8.500 17l3.500-3.500 3.500 3.500"/>';      // (a drawer's front, and the way it goes)
 const GRAB = '<path d="M4 21v-5a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5', RAISE = `${GRAB}M12 9V2.500M9 5.500l3-3 3 3"/>`, FOLD = `${GRAB}M12 2.500V9M9 6l3 3 3-3"/>`, ADD = `${GRAB}M12 1.500v7M8.500 5h7"/>`;      // (the handle from the front)
-const FACE = { bin: () => CROSS, high: () => EDGE, open: () => Stage.out >= BinsUI.far(Workspace.sel.k || 0) ? IN : OUT, handle: () => V('carry_handle') ? Stage.handle > 45 ? FOLD : RAISE : ADD };
+const FACE = { bin: () => CROSS, high: () => EDGE, open: () => Stage.out >= BinsUI.far(Workspace.sel.k || 0) ? IN : OUT, hopen: () => passed && passed.id === Project.now.active && Stage.outOf(passed.k) >= BinsUI.far(passed.k) ? IN : OUT, hhandle: () => passed && (passed.id === Project.now.active ? Stage.handle > 45 : Project.facts(passed.id).get('carry_handle_raised')) ? FOLD : RAISE, handle: () => V('carry_handle') ? Stage.handle > 45 ? FOLD : RAISE : ADD };
 const v3 = (x, y, z) => new T.Vector3(x, y, z), V = n => G.value(n);
 
 // ---------------------------------------------------------------- the picture and the screen. Points are in the model's millimeters
@@ -80,8 +81,8 @@ function ofBin(s) {
   } }];
 }
 const labelBox = k => { const M = V('label_holder') && V('label_style') !== 'blank' ? Stage.meshes({ type: 'drawer', id: Project.now.active, k }).filter(m => /^labels .* 0$/.test(m.userData.id)) : []; return M.length ? boxOf(M) : null; };
-function ofDrawer(s) {
-  const L = G.drawers(), k = s.k; if (s.ks || !L[k]) return []; const M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M.filter(m => /^drawer_/.test(m.userData.id))), h = Drawers.pitches(V), tag = labelBox(k), front = v3((b.min.x + b.max.x) / 2, b.min.y - 20, (b.min.z + b.max.z) / 2), UP = v3(0, 0, 1),
+function ofDrawer(s, f = 0.5) {
+  const L = G.drawers(), k = s.k; if (s.ks || !L[k]) return []; const M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M.filter(m => /^drawer_/.test(m.userData.id))), h = Drawers.pitches(V), tag = labelBox(k), front = v3(b.min.x + (b.max.x - b.min.x) * f, b.min.y - 20, (b.min.z + b.max.z) / 2), UP = v3(0, 0, 1),
     // (in a small picture the two at the ends of the front move outwards, clear of the one in its middle)
     aside = (x, z, way) => { const m = spotOf(front), p = v3(x, b.min.y, z); for (let i = 0; i < 10; i++) { const q = spotOf(p); if (Math.hypot(q.x - m.x, q.y - m.y) >= 56) break; p.x += way * 5; } return p; }, at = aside(b.min.x + (tag && tag.min.x < b.min.x + 45 ? -4 : 13), front.z, -1);      // (a low drawer has its label on the left)
   const place1 = { id: 'drawer', at, axis: UP, hint: 'Drag it up or down to another place.', start(e) {
@@ -108,13 +109,13 @@ function ofDrawer(s) {
     };
   } };
   // before the middle of the front, where one takes hold of the real one: out and in, as far as the real one goes
-  const far = BinsUI.far(k), out = Stage.out, WAY = v3(0, -1, 0), slides = new Set(M.filter(m => /^slider_/.test(m.userData.id))), pull = { id: 'open', at: front, axis: WAY, flat: true, hint: 'Drag it to open and close the drawer.', tap: () => Stage.press(), start(e) {
+  const far = BinsUI.far(k), out = Stage.outOf(k), WAY = v3(0, -1, 0), slides = new Set(M.filter(m => /^slider_/.test(m.userData.id))), pull = { id: 'open', at: front, axis: WAY, flat: true, hint: 'Drag it to open and close the drawer.', tap: () => Stage.press(k), start(e) {
     const a0 = along(rayAt(e), front, WAY); let v = out; if (a0 === null) return null; const end = Math.min(20, far * 0.1), rest = () => v < end ? 0 : v > far - end ? far : v;
     return {
       move(e) { const a = along(rayAt(e), front, WAY); if (a === null) return; v = Math.max(0, Math.min(far, out + a - a0)); for (const m of M) send([m], v3(0, (out - v) / (slides.has(m) ? 2 : 1), 0), true); },
       point: () => front.clone().addScaledVector(WAY, v - out), show: () => '',
       words() { const r = rest(); return [r === 0 ? 'Closed' : r === far ? 'All the way open' : 'Open', r && r < far ? `${Math.round(v)} mm` : '']; },
-      drop() { const r = rest(); if (r === v) landed(); else letGo(); Stage.pull(r); return true; },      // (near an end it glides there)
+      drop() { const r = rest(); if (r === v) landed(); else letGo(); Stage.pull(r, k); return true; },      // (near an end it glides there)
     };
   } };
   return L.length < 2 ? [pull, high] : [pull, place1, high];
@@ -157,6 +158,32 @@ function ofHandle(mid, x) {
   } };
 }
 
+// ---------------------------------------------------------------- the mouse passes by: the drawer under it has its button to open and close it, and a cabinet that of its handle, without selecting anything first.
+// Only these two: they change the picture and not the design. A moment later, so that nothing blinks while the mouse is on its way somewhere; and they stay a moment, also while it goes over a neighbor to the button.
+// What is selected stays selected, and the camera stays if the open drawer fits into the picture. Only in another cabinet than the one one works on that one is selected first: the drawers of the others are pictures and cannot open
+let passed = null, next = null, wait = 0, looked = 0; const alike = (a, b) => !a === !b && (!a || a.id === b.id && a.k === b.k);
+const calm = () => Stage.on && !writing && !window.Palette?.on && !G.no3d && !G.view.guest && !Stage.placing && $('wsmenu').hidden, still0 = () => { clearTimeout(wait); wait = 0; }, forget = () => { still0(); next = null; if (passed) { passed = null; G.draw(); } };
+function passing(e) {
+  if (!calm()) return null; const h = Stage.hit(e.clientX, e.clientY), s = Workspace.sel, i = h && !h.g && Project.item(h.id); if (!i || Project.isOwn(i.state)) return null; const get = Project.facts(h.id).get; if (get('only_bins')) return null;
+  if (h.k !== undefined) return s.type === 'drawer' && !s.ks && s.id === h.id && s.k === h.k ? null : { id: h.id, k: h.k };      // (the selected one has its own)
+  return !get('carry_handle') || Stage.under(h.id) || s.type === 'cab' && s.id === h.id ? null : { id: h.id };
+}
+function pass(e) {
+  if (performance.now() - looked < 60) return; looked = performance.now(); const t = passing(e); if (alike(t, passed)) { still0(); next = null; return; } if (wait && alike(t, next)) return;
+  const b = [...buttons.values()].find(b => b.passing && b.classList.contains('on')), r = stage.getBoundingClientRect(), close = b && Math.hypot(e.clientX - r.left - b.at[0], e.clientY - r.top - b.at[1]) < 48; later(t, close ? 450 : t ? 120 : 350);
+}
+function later(t, ms) { still0(); next = t; wait = setTimeout(() => { wait = 0; passed = next; next = null; G.draw(); }, ms); }
+// its button; f: where along the front or the handle, so that it keeps clear of those of the selected thing
+function ofPassed(f) {
+  const t = passed, i = t && Project.item(t.id); if (!i || !calm() || turning || Stage.moving) return null; const s = Workspace.sel, now = t.id === Project.now.active, get = Project.facts(t.id).get;
+  if (t.k !== undefined ? s.type === 'drawer' && !s.ks && s.id === t.id && s.k === t.k : !get('carry_handle') || Stage.under(t.id) || s.type === 'cab' && s.id === t.id) return null; const D = Drawers.list(get)[t.k], who = D ? Tree.nameOfDrawer(D, t.k) : '';
+  if (now) { if (t.k !== undefined) { const g = ofDrawer({ type: 'drawer', id: t.id, k: t.k }, f)[0]; return g && { ...g, id: 'hopen', hint: `${Stage.outOf(t.k) ? 'Close' : 'Open'} ${who}` }; } const g = ofHandle(null, f); return g && { ...g, id: 'hhandle', hint: Stage.handle > 45 ? 'Fold the handle down' : 'Lift the handle' }; }
+  const O = Stage.others(t.id), M = O ? O.children.filter(m => { const [u, d] = m.userData.id.split(' '); return t.k === undefined ? u === 'carry_handle' : /^drawer_/.test(u) && Number(d) === t.k; }) : []; if (!M.length) return null;
+  const b = boxOf(M), at = model.worldToLocal(O.localToWorld(t.k === undefined ? v3(b.min.x + (b.max.x - b.min.x) * f, b.min.y + 14, b.max.z) : v3(b.min.x + (b.max.x - b.min.x) * f, b.min.y - 20, (b.min.z + b.max.z) / 2))), up = get('carry_handle_raised');
+  return { id: t.k === undefined ? 'hhandle' : 'hopen', at, hint: t.k === undefined ? up ? 'Fold the handle down' : 'Lift the handle' : `Open ${who}`, tap() { Workspace.select({ type: 'cab', id: t.id }, { quiet: true, stayPage: true }); if (t.k === undefined) Stage.raise(up ? 0 : 90, true); else Stage.press(t.k); }, start: () => ({ move() {}, point: () => at, show: () => '', drop: () => false }) };
+}
+stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held && (passed || next)) later(null, 350); }); addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) forget(); }, true); controls.addEventListener('start', () => forget());
+
 // ---------------------------------------------------------------- the buttons. They stand where the thing is; while the view turns they are away
 const buttons = new Map(); let held = null, here = false, turning = false, list = [];
 controls.addEventListener('start', () => { turning = true; G.draw(); }); controls.addEventListener('end', () => { turning = false; G.draw(); });
@@ -164,25 +191,29 @@ controls.addEventListener('start', () => { turning = true; G.draw(); }); control
 const near = on => { if (here !== on) { here = on; G.draw(); } };
 stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') near(true); }); stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held) near(false); }); addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') near(stage.contains(e.target)); }, true);
 function wanted() { const s = Workspace.sel; if (!Stage.on || writing || window.Palette?.on || G.no3d || G.view.guest || turning || Stage.moving || !s || s.type === 'project' || s.id !== Project.now.active || !Project.item(s.id)) return []; return s.type === 'bin' ? ofBin(s) : s.type === 'drawer' ? ofDrawer(s) : here ? ofCabinet(s) : []; }
-function button(id) { const b = make('div', 'grip3'); b.setAttribute('aria-hidden', 'true'); b.dataset.grip = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"></svg>`; layer.append(b); buttons.set(id, b); return b; }
+function button(id) { const b = make('div', 'grip3'); b.setAttribute('aria-hidden', 'true'); b.dataset.grip = id; b.passing = /^h(open|handle)$/.test(id); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"></svg>`; layer.append(b); buttons.set(id, b); return b; }
 // They are only drawn there. What counts is where the finger really is: browsers give a finger that comes down beside a button to the button, and then the thing would move instead of the view
 const canvas = stage.querySelector('canvas'), REACH = 22;
 function at(e) { const r = stage.getBoundingClientRect(); let best = null, d0 = REACH; for (const g of list) { const b = buttons.get(g.id); if (!b || !b.classList.contains('on')) continue; const d = Math.hypot(e.clientX - r.left - b.at[0], e.clientY - r.top - b.at[1]); if (d <= d0) { d0 = d; best = { b, g }; } }
   if (best && best.g.id === 'open' && d0 > 13 && e.pointerType) { const l = spotAt(e); if (l && l.kind === 'label') return null; } return best; }      // (so near above it is the label, which one can write on)
 stage.addEventListener('pointerdown', e => { if (e.target !== canvas || e.button || !e.isPrimary || held || e.ctrlKey && /Mac/.test(navigator.platform || '')) return; const h = at(e); if (h) take(e, h.b, h.g); else down(e); }, true);
-stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || held) return; const h = e.target === canvas && !e.buttons && at(e); for (const b of buttons.values()) b.classList.toggle('over', !!h && h.b === b); stage.classList.toggle('ongrip', !!h); const t = h ? h.g.hint : ''; if (canvas.title !== t) canvas.title = t; if (h) { light(null); e.stopPropagation(); Stage.hover(null); } else under(e); }, true);
+stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || held) return; const h = e.target === canvas && !e.buttons && at(e); for (const b of buttons.values()) b.classList.toggle('over', !!h && h.b === b); stage.classList.toggle('ongrip', !!h); const t = h ? h.g.hint : ''; if (canvas.title !== t) canvas.title = t; if (h) { light(null); e.stopPropagation(); const t = h.b.passing && passed; if (t) { still0(); next = null; } Stage.hover(t && t.k !== undefined ? { type: 'drawer', id: t.id, k: t.k } : null); } else { if (!e.buttons) { if (e.target === canvas) pass(e); else if (passed && !wait) later(null, 350); } under(e); } }, true);
 // called after each picture (stage.js), so they go along with it
 function place() {
   if (!held) list = wanted(); const W = stage.clientWidth, H = stage.clientHeight;
-  for (const [id, b] of buttons) if (!list.some(g => g.id === id)) b.classList.remove('on');
-  for (const g of list) {
+  const stand = g => {
     const b = buttons.get(g.id) || button(g.id), p = spotOf(held && held.g === g ? held.job.point() : g.at); let ok = !p.far && p.x > -40 && p.y > -40 && p.x < W + 40 && p.y < H + 40, turn = 0;
     { const f = (FACE[g.id] || (() => ARROWS))(); if (b.face !== f) { b.face = f; b.firstChild.innerHTML = f; } b.classList.toggle('off', !!g.off); }
-    if (g.axis) { const q = spotOf(g.at.clone().addScaledVector(g.axis, GU)), o = spotOf(g.at); if (Math.hypot(q.x - o.x, q.y - o.y) < 7) ok = false; if (!g.flat) turn = Math.atan2(q.y - o.y, q.x - o.x); }      // (seen from its end: nothing to pull along)
-    b.classList.toggle('on', ok && (!held || held.g === g)); b.at = [Math.max(24, Math.min(W - 24, p.x)), Math.max(24, Math.min(H - 24, p.y))]; b.style.transform = `translate(${b.at[0] - 22}px,${b.at[1] - 22}px)`; b.firstChild.style.transform = turn ? `rotate(${turn.toFixed(3)}rad)` : '';
-  }
+    if (g.axis) { const q = spotOf(g.at.clone().addScaledVector(g.axis, GU)), o = spotOf(g.at); if (Math.hypot(q.x - o.x, q.y - o.y) < 7) ok = !!b.passing && ok; if (!g.flat) turn = Math.atan2(q.y - o.y, q.x - o.x); }      // (seen from its end: nothing to pull along)
+    b.classList.toggle('on', ok && (!held || held.g === g)); b.at = [Math.max(24, Math.min(W - 24, p.x)), Math.max(24, Math.min(H - 24, p.y))]; b.style.transform = `translate(${b.at[0] - 22}px,${b.at[1] - 22}px)`; b.firstChild.style.transform = turn ? `rotate(${turn.toFixed(3)}rad)` : ''; return b;
+  };
+  for (const g of list) stand(g);
   // never so near each other that one is taken for another. Where there is no room for all, opening a drawer is the one that stays
-  if (!held) { const kept = []; for (const id of ['open', 'grid_width', 'grid_depth', 'handle', 'drawer', 'high']) { const b = buttons.get(id); if (!b || !b.classList.contains('on')) continue; if (kept.some(k => Math.hypot(k.at[0] - b.at[0], k.at[1] - b.at[1]) < (id === 'high' && k === buttons.get('drawer') ? 64 : 54))) b.classList.remove('on'); else kept.push(b); } }
+  const kept = []; if (!held) { for (const id of ['open', 'grid_width', 'grid_depth', 'handle', 'drawer', 'high']) { const b = buttons.get(id); if (!b || !b.classList.contains('on')) continue; if (kept.some(k => Math.hypot(k.at[0] - b.at[0], k.at[1] - b.at[1]) < (id === 'high' && k === buttons.get('drawer') ? 64 : 54))) b.classList.remove('on'); else kept.push(b); }
+    // the one of what the mouse passes gives way to all of them: another place on the front, or none
+    for (const f of [0.5, 0.3, 0.7, 0.14, 0.86]) { const g = ofPassed(f); if (!g) break; const b = stand(g); if (!b.classList.contains('on')) continue; if (kept.every(k => Math.hypot(k.at[0] - b.at[0], k.at[1] - b.at[1]) >= 54)) { list = [...list, g]; break; } b.classList.remove('on'); }
+  }
+  for (const [id, b] of buttons) if (!list.some(g => g.id === id)) b.classList.remove('on');
   pic.innerHTML = held && held.on ? held.job.show() : lit ? marks(lit) : ''; if (writing) writing.stand(); const w = held && held.on && held.job.words ? held.job.words() : null; said.hidden = !w;
   if (w) { const k = w.join('|'); if (said.dataset.k !== k) { said.dataset.k = k; said.replaceChildren(make('b', '', w[0]), ...(w[1] ? [make('small', '', w[1])] : [])); } const p = spotOf(held.job.point()), a = said.offsetWidth, h = said.offsetHeight, up = p.y - 34 - h; said.style.transform = `translate(${Math.max(8, Math.min(W - a - 8, p.x - a / 2))}px,${up > 6 ? up : Math.min(H - h - 6, p.y + 34)}px)`; }
 }
