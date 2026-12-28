@@ -78,7 +78,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `own_drawer_inside_height` | Your own drawer: free height | 0 to 500 | 0 | In mm, from its floor to the lowest edge above it. |
 | `own_drawer_spare` | Your own drawer: space beside the bins | `right front`, `left front`, `right back`, `left back` | `right front` | Where it is, if it is 20 mm or more. |
 | `simple_stop` | Stop on drawers without sliders | yes, no | yes | Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out. |
-| `simple_drawer_build` | How drawers without sliders are made | `body_front` (body and front), `one_piece` (all in one piece) | `body_front` |  |
+| `simple_drawer_build` | How drawers without sliders are made | `body_front` (body and front), `one_piece` (all in one piece) | `one_piece` |  |
 | `wall_takes_both` | Cabinet walls for both kinds of drawers | yes, no | yes | Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later. |
 | `firm_corners` | Firmer drawer corners | yes, no | no | For drawers with sliders. Their sides, back, front and sliders go together only with others made this way. |
 | `one_layer_pull` | Handle of thin drawers | `columns` (left, middle, right), `push_button` | `columns` | Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle. |
