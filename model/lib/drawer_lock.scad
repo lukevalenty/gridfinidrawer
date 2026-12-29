@@ -75,6 +75,7 @@ lb_hold = lg_z1 + lb_g;          // underside of the hold-down at LOCK
 lc_yf = -6.7;                    // bar channel, front wall's back face
 lc_yb = lp_yb + 0.3;             // crossbar channel's back
 lc_z1 = 6.2;                    // roof
+lt_up = 0.8;                    // from the click tongue up to it
 lk_T_band = panel_t;             // no band: the top stays flat
 lk_band_y1 = 8.7;
 lk_rab_y1 = lk_band_y1 + 0.4;
@@ -343,7 +344,7 @@ module lk_top_cut() let (zb = cab_z1) {
     // the click tongue is the guide wall's own middle piece: cut free round its free end and over its top
     let (x = lt_x()) {
         translate([x - 2.2 - 0.6, lw_y0 - 0.5, zb - 1]) cube([0.6, lw_y1 - lw_y0 + 1, lc_z1 + 1]);
-        translate([x - 2.3, lw_y0 - 0.5, zb + lc_z1 - 0.4]) cube([lt_L + 2.3, lw_y1 - lw_y0 + 1, 0.4]);
+        translate([x - 2.3, lw_y0 - 0.5, zb + lc_z1 - lt_up]) cube([lt_L + 2.3, lw_y1 - lw_y0 + 1, lt_up]);      // (the roof over it is a bridge)
         translate([x - 2.3, lw_y0 + lt_t, zb - 1]) cube([lt_L + 2.3, 1, lc_z1 + 1]);
     }
     // the window
@@ -356,7 +357,7 @@ module lk_top_cut() let (zb = cab_z1) {
 }
 // the bump on the tongue (it points at the bar)
 module lk_tongue_bump() let (x = lt_x(), o = lw_y0 - lt_tip, w = o / tan(lt_f)) translate([0, 0, cab_z1])
-    linear_extrude(lc_z1 - 0.4) polygon([[x - 0.2 - w, lw_y0 + 0.01], [x - 0.2, lt_tip], [x + 0.2, lt_tip], [x + 0.2 + w, lw_y0 + 0.01]]);
+    linear_extrude(lc_z1 - lt_up) polygon([[x - 0.2 - w, lw_y0 + 0.01], [x - 0.2, lt_tip], [x + 0.2, lt_tip], [x + 0.2 + w, lw_y0 + 0.01]]);
 // bottom panel: sockets and (no rabbet: nothing stands proud below) finger relief as the shaft lock's (same window width)
 lb_rel_hw = 21.5; lb_rwch = 2.0; lb_rwrv = 2.5;
 module lk_rel_plan_r(d) offset(delta = d) offset(r = -lb_rwrv) offset(delta = lb_rwrv) union() {
