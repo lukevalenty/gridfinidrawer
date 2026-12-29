@@ -25,7 +25,7 @@ function shape(get) {
   const g = k => { const v = get(k); return v === undefined ? FIXED[k] : v; };
   const s = new Proxy({}, { get: (_, k) => k === 'drawers' ? L : g(k) }), L = Drawers.list(g), m = model.measures(s);
   const gu = m.gu, W = g('grid_width'), D = g('grid_depth'), panel = m.panel, wt = m.wt, cx = (m.x0 + m.x1) / 2, cy1 = m.gd + m.bt, back = m.back, x0 = m.x0 - m.over, x1 = m.x1 + m.over, y0 = m.y0, y1 = m.y1;
-  const ls = W === 2 ? 6.7 : W === 3 ? -3 : 0;      // (narrow cabinets have the lock's window a little aside: sl_shift in lib/spring_lock.scad)
+  const ls = W === 3 ? -6.4 : 0;      // (cabinets 3 wide have the lock's window a little aside: sl_shift in lib/spring_lock.scad)
   const lock = g('drawer_lock') === 'blade', any = !!g('stack_any') && W >= 4 && D >= 2, shy = lock || any, closed = shy && !!g('bottom_edge_closed'), feet = !!g('feet'), form = g('foot_shape'), big = form === 'bar' || form === 'L', fd = g('foot_d'), snap = g('foot_snap');
   const safe = !!g('safe_edges'), round = Math.max(g('panel_edge_round'), Math.min(g('safe_edge_r'), panel / 2 - 0.5)), corner = Math.min(g('safe_corner_r'), panel - 0.5), pc = safe || any ? corner : 0, pe = safe || any ? round : g('panel_edge_round');
   // the carry handle, folded, and the opening it needs over it (lib/stacking.scad: ch_*)
@@ -234,7 +234,7 @@ function offers(layout, issue) {
   if (issue.code === 'size') {
     // another size: the last way out, because it changes what fits into the drawers. Only sizes that this cabinet can have with all it has now
     const col = layout[A[0]].map((_, r) => [A[0], r]), dims = c => [val(get(c), 'grid_width'), val(get(c), 'grid_depth')], can = (c, [w, d]) => { const g = get(c), v = k => val(g, k), L = Drawers.list(g), N = Drawers.NEEDS; return w >= 1 && w <= 8 && d >= 2 && d <= 8
-      && !(v('drawer_lock') === 'blade' && (w < (v('lock_type') === 'spring' ? 2 : 4) || w > 7 && v('lock_type') === 'spring')) && !(v('carry_handle') && (w < 4 || d < 4)) && !(L.some(x => x.type !== 'bins') && (d < N.depth || w < N.width || w > N.most)) && !(w < 3 && dims(c)[0] >= 3 && L.some(x => x.pull === 'flip_pull')); };
+      && !(v('drawer_lock') === 'blade' && (w < (v('lock_type') === 'spring' ? 3 : 4) || w > 7 && v('lock_type') === 'spring')) && !(v('carry_handle') && (w < 4 || d < 4)) && !(L.some(x => x.type !== 'bins') && (d < N.depth || w < N.width || w > N.most)) && !(w < 3 && dims(c)[0] >= 3 && L.some(x => x.pull === 'flip_pull')); };
     for (const [from, to, a, b] of [[A, B, 0, 1], [B, A, 1, 0]]) for (const many of [false, true]) {
       const [w, d] = dims(to), who = many ? col.filter(c => !same(dims(c), [w, d])) : [from], p = { grid_width: w, grid_depth: d }; if (many && who.length < 2 || same(dims(from), [w, d]) || !who.every(c => can(c, [w, d]))) continue;
       const text = many ? `Make every cabinet in this stack ${w} wide and ${d} deep, like {${b}}. All their drawers change their size.` : `Make {${a}} ${w} wide and ${d} deep, like {${b}}. All its drawers change their size.`, group = [many ? 'all' + b : 'one' + a];

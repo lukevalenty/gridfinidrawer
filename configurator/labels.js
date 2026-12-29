@@ -75,8 +75,8 @@ const L = {
   label_thickness: ['labels', 'Label thickness', '', '', { r: [1.2, 2.4, 0.2] }],
   label_text_depth: ['labels', 'Text depth', 'How far raised text stands out, or how deep engraved text goes.', '', { r: [0.2, 1.2, 0.2] }],
 
-  drawer_lock: ['lock', 'Drawer lock', 'One sliding bar at the top front keeps every drawer shut. Needs a width of 4 or more, with a lock spring 2.', '', { o: { none: 'No lock', blade: 'Sliding bar' } }],
-  lock_type: ['lock', 'What holds the bar', 'The lock spring snaps to both ends and also fits cabinets 2 and 3 wide. It prints inside the top, and a LOCK COVER closes it from below. New: the whole lock has not been test-printed yet. For widths up to 7.', 'spring click detent bistable', { o: { click: 'Click in the top', spring: 'Lock spring (experimental)' } }],
+  drawer_lock: ['lock', 'Drawer lock', 'One sliding bar at the top front keeps every drawer shut. Needs a width of 4 or more, with a lock spring 3.', '', { o: { none: 'No lock', blade: 'Sliding bar' } }],
+  lock_type: ['lock', 'What holds the bar', 'The lock spring snaps to both ends and also fits cabinets 3 wide (2 wide is too narrow for it). It prints inside the top, and a LOCK COVER closes it from below. New: the whole lock has not been test-printed yet. For widths 3 to 7.', 'spring click detent bistable', { o: { click: 'Click in the top', spring: 'Lock spring (experimental)' } }],
   lock_marks: ['lock', 'Lock symbols', 'For everyday use. Set together with the levers at the cabinet (Names and symbols on the parts), or on their own here.', 'padlock marks inlay two color everyday use', { o: { engraved: 'Engraved', inlay: 'Second color', none: 'None' } }],
   lock_marks_style: ['lock', 'Symbols or words', '', 'padlock', { o: { padlocks: 'Padlocks', words: 'LOCK and UNLOCK' } }],
   lock_marks_place: ['lock', 'Place of the symbols', '', '', { o: { top: 'On top, beside the bar', front: 'On the front of the bar' } }],

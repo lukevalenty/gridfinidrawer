@@ -10,20 +10,29 @@ HERE=os.path.dirname(os.path.abspath(__file__)); MODEL=os.path.abspath(sys.argv[
 LEAST=0.8; STEP=0.4; AREA=1.0      # the columns' distance; places smaller than this many mm2 are left out
 one=lambda u,w=2,**k:dict(grid_width=w,grid_depth=2,num_drawers=2,drawer_bin_units=[6,u],drawer_slides='simple',simple_drawer_build='one_piece',handle_style='none' if w<3 else 'flip_pull',export_drawer=1,**k)
 thin=lambda z,**k:dict(grid_width=3,grid_depth=3,num_drawers=3,covered_drawers=True,drawer_bin_units=[6,'one layer','low 2'],drawer_slides_each=['',z,z],one_layer_stop=True,export_drawer=1,**k)
+spring=dict(grid_width=4,grid_depth=2,num_drawers=1,drawer_bin_units=[6],covered_drawers=True,drawer_lock='blade',lock_type='spring')
 lock=dict(grid_width=4,grid_depth=4,num_drawers=2,drawer_bin_units=[6,6],covered_drawers=True,drawer_lock='blade',carry_handle=True)
 PARTS=[(f'drawer_body, one piece, {u} units',one(u,part='drawer_body')) for u in(4,5,6,10)]+[(f'drawer_body, body and front, {u} units, covered',{**one(u,part='drawer_body',covered_drawers=True),'simple_drawer_build':'body_front','handle_style':'original'}) for u in(4,5,8)]
 PARTS+=[('drawer_body, 3 deep',{**one(4,part='drawer_body'),'grid_depth':3})]
 PARTS+=[(f'thin drawer, {p}, {z}',thin(z,one_layer_pull=p,part='drawer_floor')) for p,z in(('columns','simple'),('push_button','simple'),('folding','simple'),('folding','sliders'))]
 PARTS+=[('cabinet_top, lock and handle',{**lock,'part':'cabinet_top'}),('slider_left',dict(grid_width=2,grid_depth=2,num_drawers=1,drawer_bin_units=[6],part='slider_left')),('thin slider',thin('sliders',part='slider_left'))]
+PARTS+=[(f'lock spring, {p}',{**spring,'part':p}) for p in('cabinet_top','lock_bar','lock_portal','lock_cover')]
+PARTS+=[('lock spring 3 wide, cabinet_top',{**spring,'grid_width':3,'part':'cabinet_top'})]
 # (name, settings, drawer, the part with the ceiling, what moves under it). Both stand as the first one prints
 at='drawer_z($drawer_index)'
 PAIRS=[(f'one-piece drawer over its fold-out handle, {u} units',{**one(u,3),'covered_drawers':c},1,'part_asm("drawer_floor");','face_frame()fp_in_place(0);','print_pose("drawer_body")') for u,c in((4,True),(5,False),(8,False))]
 PAIRS+=[('cabinet_top over the lock bar',lock,0,'part_asm("cabinet_top");','lb_bar();','print_pose("cabinet_top")'),
+  *[(f'lock spring, cabinet_top over the {n} at {w}',spring,0,'part_asm("cabinet_top");',m,'print_pose("cabinet_top")') for n,w,m in(('bar','LOCK','sl_bar(0);'),('bar','UNLOCK','sl_bar(12);'),('frame','LOCK','translate([0,0,sl_lift])sl_frame();'),('frame','UNLOCK','sl_frame();'))],
+  *[(f'lock spring, bar over the frame at {w}',spring,0,f'sl_bar({s});',f'translate([0,0,sl_up({s})])sl_frame();','M_sl_bar') for w,s in(('LOCK',0),('UNLOCK',12))],
   ('slider over the drawer side',dict(grid_width=2,grid_depth=4,num_drawers=1,drawer_bin_units=[6]),0,'translate([-dt-slide_gap/2,0,slide_z()])part_asm("slider_left");','part_asm("drawer_side_left");','print_pose("slider_left")*m_tr([dt+slide_gap/2,0,-slide_z()])'),
   ('wall over a thin drawer',thin('simple',drawer_lock='none'),1,f'translate([0,0,-{at}])part_asm("cabinet_side_left");','part_asm("drawer_floor");',f'print_pose("cabinet_side_left")*m_tr([0,0,{at}])')]
 # (what, so little is allowed, between these heights, why)
 KNOWN=[('drawer_body, body',0.6,0,4,'hooks of the front: a joint that is pushed together once'),
   ('cabinet_top, lock',0.4,0,5.3,'hooks of the panels: they hold by their fit, printed often'),
+  ('lock spring, cabinet_top over the frame at LOCK',0.45,6.3,6.7,'the crossbar at the end of its lift: 0.65, and its small pads at 0.45 stop it there. The top would have to be 0.2 thicker'),
+  ('lock spring, cabinet_top',0.4,3.7,5.3,'hooks of the panels: they hold by their fit, printed often'),
+  ('lock spring 3 wide, cabinet_top',0.4,3.7,5.3,'hooks of the panels: they hold by their fit, printed often'),
+  ('lock spring, lock_bar',0.2,7.8,8,'a groove behind the grip: nothing moves in it'),
   ('thin drawer, folding',0.4,3,7.4,"rings of the folding handle's hinges, each held at one side: they need a near landing, and twice the room would let the handle hang down twice as far"),
   ('cabinet_top over the lock bar',0.3,6,6.4,'the bar would have to be 0.5 lower (0.3 would be left over its slots) or the top 0.5 thicker'),
   ('slider over the drawer side',0.4,3.9,4.1,'a guide 4 wide, printed often; more room would leave 0.8 instead of 1.2 of the strap that carries the lever'),

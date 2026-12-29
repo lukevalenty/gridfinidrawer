@@ -59,8 +59,8 @@ SETS={
  'stdS':['sk=true'],
  'covS':['num_drawers=2','bin_units=5','covered_drawers=true','sk=true'],
  'mix4S':['grid_width=4','grid_depth=4','num_drawers=3','drawer_bin_units=[12,6,4]','drawer_lock="blade"','safe_edges=true','sk=true'],
- # the lock with a spring (lib/spring_lock.scad), from 2 to 7 wide
- 'sp2':['grid_width=2','grid_depth=2','num_drawers=2','bin_units=5','drawer_lock="blade"','lock_type="spring"'],
+ # the lock with a spring (lib/spring_lock.scad), from 3 to 7 wide
+ 'sp2':['grid_width=3','grid_depth=2','num_drawers=2','bin_units=5','drawer_lock="blade"','lock_type="spring"'],
  'sp3':['grid_width=3','grid_depth=3','num_drawers=3','bin_units=4','covered_drawers=true','drawer_lock="blade"','lock_type="spring"'],
  'sp4':['num_drawers=2','bin_units=5','covered_drawers=true','safe_edges=true','carry_handle=true','feet=true','drawer_lock="blade"','lock_type="spring"'],
  'sp5':['grid_width=5','num_drawers=3','drawer_bin_units=[6,4,5]','drawer_lock="blade"','lock_type="spring"'],

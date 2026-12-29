@@ -4,7 +4,7 @@
   python3 tests/together_fit.py [PAIRS] [SEED] [mode]      needs node, OpenSCAD (OPENSCAD=...), numpy and manifold3d. JOBS=3: three at a time. About 10 s a pair on one processor
 
 mode: near (default: two cabinets of one size that differ in a few settings), wild (any two designs of one size), old (ordinary settings only),
-      spring (the lock with a spring, 2 to 7 wide),
+      spring (the lock with a spring, 3 to 7 wide),
       fixed (pairs that did not fit, after one of the changes that together.js offers).
 Reports for every pair: a miss (together.js says it fits, the parts do not), a false alarm (it says they do not fit, but they do), and keys that do not go in.
 """

@@ -78,7 +78,7 @@ function fit(D, defs, state) {
   { const s = Things.settle(value('own_drawer_things') || [], value('own_drawer_width'), value('own_drawer_depth')); if (s.moved || s.gone.length) put('own_drawer_things', s.list); if (s.gone.length) note('own_drawer_things', `${s.gone.length === 1 ? 'one bin' : s.gone.length + ' bins'} less (no room at this size)`); }
   // what the lock and the carry handle need
   if (value('lock_type') === 'spring' && value('grid_width') > 7) { del('lock_type'); note('lock_type', 'the lock with a click (the lock spring is for widths up to 7)'); }
-  if (value('grid_width') < (value('lock_type') === 'spring' ? 2 : 4) && lockOn()) { del('drawer_lock'); note('drawer_lock', 'no lock (it needs a width of 4 or more)'); }
+  if (value('grid_width') < (value('lock_type') === 'spring' ? 3 : 4) && lockOn()) { del('drawer_lock'); note('drawer_lock', value('grid_width') === 3 ? 'no lock (3 wide only has room for the one with a lock spring)' : 'no lock (a cabinet this narrow has no room for it: 4 wide or more, with a lock spring 3)'); }
   if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle')) { del('carry_handle'); del('carry_handle_raised'); note('carry_handle', 'no carry handle (it needs a width and depth of 4 or more)'); }
   if (lockOn()) {
     if (value('grid_extra_thickness') < 5) { del('grid_extra_thickness'); note('grid_extra_thickness', 'drawer floors 5 mm, for the lock'); }
