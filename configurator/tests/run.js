@@ -23,6 +23,8 @@ const TESTS = [
   ...[[], ['more'], ['simple'], ['bins'], ['lock']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
   // standard bins go all the way down in every square of every kind of drawer
   { name: 'bin_fit', cmd: ['python3', '-I', 'configurator/tests/bin_fit_test.py'], also: ['model', 'configurator/tests/bin_fit_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
+  // room for sagging threads under every bridge over something that moves
+  { name: 'clearance', cmd: ['python3', '-I', 'configurator/tests/clearance_test.py'], also: ['model', 'configurator/tests/clearance_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // a closed floor is as thick as it should be; which handle a drawer gets, by the page and by the model
   ...[['floor_skin'], ['label_side'], ['fold', '200', '4']].map(([n, ...a]) => ({ name: n, cmd: ['python3', '-I', `configurator/tests/${n}_test.py`, ...a], also: ['model', `configurator/tests/${n}_test.py`, 'configurator/drawers.js'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
   // what would hang in the air while it prints, as Bambu Studio sees it. It only reports: look for LOOK in what it says

@@ -254,7 +254,7 @@ const SETTINGS = [
   ['wall_takes_both', 'yesno'],
   // the choices that are not test-printed yet
   ['firm_corners', 'yesno'],
-  ['one_layer_pull', ['columns','push_button']],
+  ['one_layer_pull', ['columns','push_button','folding']],
   ['one_layer_stop', 'yesno'],
   ['one_layer_keys', 'yesno'],
   ['stack_any', 'yesno'],

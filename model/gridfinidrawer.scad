@@ -124,8 +124,8 @@ simple_drawer_build = "one_piece"; // [body_front:Body and front, one_piece:One 
 wall_takes_both = true;
 // Drawers with sliders get firmer corners. Extra ribs keep a side from going on the wrong way, the slide groove is closed in front, two small ribs squeeze each upper corner
 firm_corners = false;
-// EXPERIMENTAL, not printed yet. The pull of thin drawers: handles left, middle and right by turns, or on every drawer the same arm in the middle that a push button swings out (cabinets narrower than 4: a small grip in the middle)
-one_layer_pull = "columns"; // [columns, push_button]
+// EXPERIMENTAL, not printed yet. The pull of thin drawers: handles left, middle and right by turns, or on every drawer the same arm in the middle that a push button swings out (cabinets narrower than 4: a small grip in the middle), or a D-handle that folds to the side, flat into the front (from 3 wide)
+one_layer_pull = "columns"; // [columns, push_button, folding]
 // Thin drawers without sliders stop before they fall out. To take one out, squeeze the two pads on its sides, just in front of the cabinet, and pull (lib/one_layer_stop.scad)
 one_layer_stop = true;
 // EXPERIMENTAL, not printed yet: thin pencil drawers get a small flap under the front end of every pencil. Push one up from below and that pencil's end rises

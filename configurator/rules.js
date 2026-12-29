@@ -19,7 +19,7 @@ function outside(get) {
     Drawers.inside(get, L) + 2 * panel + (Drawers.BASES[get('floor_base')] || (get('feet') ? get('foot_protrude') : 0))];
 }
 // how far the handles stand out in front, mm
-const pull = (get, L = Drawers.list(get)) => Math.max(0.1, ...L.map(d => d.type === 'thin' ? 22 : d.pull === 'original' ? get('handle_projection') || 20 : 0));
+const pull = (get, L = Drawers.list(get)) => Math.max(0.1, ...L.map(d => d.type === 'thin' ? d.fold ? 0 : 22 : d.pull === 'original' ? get('handle_projection') || 20 : 0));
 // every big part fits the printer's bed
 function prints(get, bed) {
   const s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')), B = Fit.BEDS[bed];

@@ -1650,7 +1650,8 @@
    "one_layer_pull",
    [
     "columns",
-    "push_button"
+    "push_button",
+    "folding"
    ]
   ],
   [

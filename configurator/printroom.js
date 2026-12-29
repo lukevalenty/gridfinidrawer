@@ -259,7 +259,7 @@ async function files(id, tellIt, more) {
   hold(l); return out;
 }
 // these plates stay as they are: they are in a file, or in the code for a phone
-function hold(l) { for (const p of l) { const o = me.pins[p.uid]; me.pins[p.uid] = o && !o.file ? { ...o, held: true, home: p.printer, after: before(p), plate: snap(p) } : { pr: p.printer, at: p.start, n: Date.now(), file: true, plate: snap(p) }; } keep(); }
+function hold(l) { for (const p of l) { const o = me.pins[p.uid]; me.pins[p.uid] = o && !o.file ? { ...o, held: true, home: p.printer, after: before(p), plate: snap(p) } : { pr: p.printer, at: p.start, n: 0, file: true, plate: snap(p) }; } keep(); }
 const unfile = () => { for (const [k, v] of Object.entries(me.pins)) if (v.file) delete me.pins[k]; else delete v.held; };
 const save = w => Host.files.save({ filename: w.name, data: w.blob });
 let making = null;      // { printer: what it says } while files are made; ready: { printer: [files] } of this visit, to save them once more

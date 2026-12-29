@@ -151,6 +151,9 @@ module fp_cut(up = false) translate([0, fp_yax(), 0]) {
     if (up) {
         intersection() { translate([0, 0, -fp_deep]) linear_extrude(fp_deep + 1) fp_scoop_2d(); fp_rise(fp_deep, -fp_deep) linear_extrude(fp_deep + 1) fp_scoop_2d(); }
         fp_over_bar();
+        // the ceilings over the round ends of the arms, which turn under them: 0.8, counted in printed layers from the bed
+        let (z0 = face_cz() + fp_yax() - op_z0(), y = 0.2 * ceil((z0 + fp_ax) / 0.2 - 0.001) + 0.8 - z0) for (m = [-1, 1]) scale([m, 1, 1])
+            translate([fp_wi + 0.01, 0, -fp_deep]) cube([fp_gap + fp_arm + fp_ear - 0.01, y, fp_deep + 1]);
     }
     translate([0, 0, -fp_deep]) linear_extrude(fp_deep + 1) {
         if (!up) fp_scoop_2d();

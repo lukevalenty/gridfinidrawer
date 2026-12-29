@@ -565,14 +565,15 @@ function partsPlan(p, opts) {
     if (['bar', 'L'].includes(p.foot_shape)) out[out.length - 1].bigFeet = true;
   }
   out.push(...basePlan(p, soft));
-  if (p.label_holder) {
+  const LAB = ALL.filter(k => !L[k].mute);      // (a thin drawer with the folding handle has no label at 3 wide)
+  if (p.label_holder && LAB.length) {
     // raised text prints in a second colour: the plates in filament 1, the text in the next free filament
-    const two = p.label_style === 'raised' && (p.label_texts || []).slice(0, n).some(t => String(t).trim() !== '');
+    const two = p.label_style === 'raised' && LAB.some(k => String((p.label_texts || [])[k] ?? '').trim() !== '');
     // labels in different colors: one print for each drawer (label: which one)
     const inks = k => [Paint.filament(opts.paint, Paint.label(k), 'body', opts.bed), said(k) ? Paint.filament(opts.paint, Paint.label(k), 'text', opts.bed) : ''], said = k => p.label_style === 'raised' && String((p.label_texts || [])[k] ?? '').trim() !== '';
-    const I = opts && opts.paint ? ALL.map(inks) : [], alike = l => new Set(l).size < 2, one = alike(I.map(i => i[0])) && alike(I.map(i => i[1]).filter(Boolean)), sub = [{ part: 'labels_text', name: 'Label text' }];
-    if (one) { add(two ? 'labels_plate' : 'labels', 1, two ? 'LABEL + text (2 colors)' : 'LABEL (one per drawer)'); const e = out[out.length - 1], k = ALL.find(said); if (I.length) e.piece = Paint.label(k === undefined ? 0 : k); if (two) e.subs = sub; }
-    else for (const k of ALL) { add(said(k) ? 'labels_plate' : 'labels', 1, said(k) ? `LABEL + text (2 colors, drawer ${k + 1})` : `LABEL (drawer ${k + 1})`, k); Object.assign(out[out.length - 1], { piece: Paint.label(k), label: k, over: { only_drawer: k }, ...(said(k) ? { subs: sub.map(x => ({ ...x })) } : {}) }); }
+    const I = opts && opts.paint ? LAB.map(inks) : [], alike = l => new Set(l).size < 2, one = alike(I.map(i => i[0])) && alike(I.map(i => i[1]).filter(Boolean)), sub = [{ part: 'labels_text', name: 'Label text' }];
+    if (one) { add(two ? 'labels_plate' : 'labels', 1, two ? 'LABEL + text (2 colors)' : 'LABEL (one per drawer)'); const e = out[out.length - 1], k = LAB.find(said); if (I.length) e.piece = Paint.label(k === undefined ? LAB[0] : k); if (two) e.subs = sub; }
+    else for (const k of LAB) { add(said(k) ? 'labels_plate' : 'labels', 1, said(k) ? `LABEL + text (2 colors, drawer ${k + 1})` : `LABEL (drawer ${k + 1})`, k); Object.assign(out[out.length - 1], { piece: Paint.label(k), label: k, over: { only_drawer: k }, ...(said(k) ? { subs: sub.map(x => ({ ...x })) } : {}) }); }
   }
   if (p.drawer_lock === 'blade' && p.lock_marks === 'inlay') {
     // the lock / unlock marks inlaid in the cabinet's top (or the lock bar's front), in a second colour (the next free filament)

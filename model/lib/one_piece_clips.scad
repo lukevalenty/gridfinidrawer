@@ -24,6 +24,7 @@ cl_hi = -6.2;                           // where the slope ends: clear of the ra
 cl_up = 2.0;                            // it reaches this far above the short rail's lower edge (the rail is 1.2 high); below, it starts just over the wall's other rail
 cl_sx = -8.8;                           // the shoulder outside: so far out
 cl_g = [0.45, 0.7];                     // hook to shoulder: outside the drawer's side, inside it. (Pressed in, the hook turns a little and comes nearer inside)
+cl_rl = 0.15;                           // corners that pass close to another part of the clip are taken off by so much: threads bulge at corners
 cl_ln = 0.05;                           // they lean: a pull presses the hook outward
 cl_sb = 5.5;                            // the shoulder's block: its length
 cl_way = 3.8;                           // so far the hook can go in
@@ -43,10 +44,12 @@ function cl_za() = min(op_zl() - 2.3, op_z0() + 14);                            
 function cl_un(x) = slide_z() + ts_zw0() - ts_side + 0.5 - 6.7 - x;              // underside of hook and shoulder: 0.5 over the other rail, then 45 degrees
 function cl_st() = cl_r() - 1.0;                                               // the shoulder's top, outside: passes under the short rail
 function cl_zt() = cl_r() + cl_up;                                             // its top
+// a ceiling over a part that has to move: threads of a bridge sag, so 0.8 of air, counted in printed layers (0.2) from the bed the drawer stands on
+function cl_over(z) = op_z0() + 0.2 * ceil((z - op_z0()) / 0.2 - 0.001) + 0.8;
 module cl_arm() { o = cl_o; a = cl_ya(); t = cl_th(); d = cl_d(); q = cl_py()[0]; p = cl_py()[1]; z0 = op_z0(); za = cl_za(); u = cl_pz()[0]; w = cl_pz()[1]; e = cl_he(o + t[1]); zt = cl_zt(); y1 = d + cl_hl + 1;
     // the arm, with a round corner at its root
     op_pl(z0, za) intersection() {
-        offset(-1.4, $fn = 32) offset(1.4) { translate([op_si, a - 5]) square([12, 5]); polygon([[o, a - 1], [o + t[0], a - 1], [o + t[0], p], [o + t[1], d - 2], [o + t[1], e], [o, cl_he(o)]]); }
+        offset(-1.4, $fn = 32) offset(1.4) { translate([op_si, a - 5]) square([12, 5]); polygon([[o, a - 1], [o + t[0], a - 1], [o + t[0], p], [o + t[1], d - 2], [o + t[1], e], [o + cl_rl, cl_he(o + cl_rl)], [o, cl_he(o) - cl_rl]]); }
         translate([o, a - 0.01]) square([t[0] + 1.4, 99]);
     }
     // the pad's face: ridges against slipping, an edge that is kind to the finger
@@ -59,13 +62,13 @@ module cl_arm() { o = cl_o; a = cl_ya(); t = cl_th(); d = cl_d(); q = cl_py()[0]
     // the post that carries the hook, with a brace in front, and the hook
     intersection() {
         union() {
-            op_pl(z0, zt) polygon([[o, d - 12], [o + t[1], d - 12], [o + t[1], e], [o, cl_he(o)]]);
+            op_pl(z0, zt) polygon([[o, d - 12], [o + t[1], d - 12], [o + t[1], e], [o + cl_rl, cl_he(o + cl_rl)], [o, cl_he(o) - cl_rl]]);
             intersection() {
                 union() {
-                    op_pl(z0, zt) polygon([[cl_tip + 0.3, d], [cl_tip, d + 0.3], [cl_tip, d + cl_ht], [cl_hi, d + cl_hl], [o + 0.1, cl_he(o + 0.1)], [o + 0.1, d]]);
-                    op_pl(z0, cl_st()) polygon([[cl_tip + 0.3, d], [cl_tip, d + 0.3], [cl_tip, d + cl_hl - 1], [cl_sx, cl_he(cl_sx)], [o + 0.1, cl_he(o + 0.1)], [o + 0.1, d]]);
+                    op_pl(z0, zt) polygon([[cl_tip + 0.3, d], [cl_tip, d + 0.3], [cl_tip, d + cl_ht], [cl_hi, d + cl_hl], [o + cl_rl, cl_he(o + cl_rl)], [o + cl_rl, d]]);
+                    op_pl(z0, cl_st()) polygon([[cl_tip + 0.3, d], [cl_tip, d + 0.3], [cl_tip, d + cl_hl - 1], [cl_sx, cl_he(cl_sx)], [o + cl_rl, cl_he(o + cl_rl)], [o + cl_rl, d]]);
                 }
-                op_ex(d - 1, y1) polygon([[cl_tip, cl_un(cl_tip)], [o + 0.1, cl_un(o + 0.1)], [o + 0.1, zt], [cl_tip, zt]]);
+                op_ex(d - 1, y1) polygon([[cl_tip, cl_un(cl_tip)], [o + cl_rl, cl_un(o + cl_rl)], [o + cl_rl, zt], [cl_tip, zt]]);
             }
         }
         op_yz(-20, 5) polygon([[d - 12, z0], [d - 12, za], [d - cl_br(), za], [d, za + cl_br()], [d, zt], [y1, zt], [y1, z0]]);
@@ -73,7 +76,7 @@ module cl_arm() { o = cl_o; a = cl_ya(); t = cl_th(); d = cl_d(); q = cl_py()[0]
 }
 function cl_br() = max(1, min(8, cl_un(cl_o) - 0.5 - cl_za()));                       // the brace
 // its room. Beside the floor the arm swings into the floor's edge, never into the bins' place
-module cl_slot() { o = cl_o; a = cl_ya(); t = cl_th(); d = cl_d(); q = cl_py()[0]; p = cl_py()[1]; z0 = op_z0(); u = cl_pz()[0]; w = cl_pz()[1]; za = cl_za(); zt = cl_zt() + 0.5; i = o + t[1] + cl_way; b = cl_br() + 0.85; zl = op_zl();
+module cl_slot() { o = cl_o; a = cl_ya(); t = cl_th(); d = cl_d(); q = cl_py()[0]; p = cl_py()[1]; z0 = op_z0(); u = cl_pz()[0]; w = cl_pz()[1]; za = cl_za(); zt = cl_over(cl_zt()); wt = cl_over(w); i = o + t[1] + cl_way; b = cl_br() + 0.85; zl = op_zl();
     function e(x, k = 1) = cl_he(x) + cl_g[k];
     op_pl(z0 - 1, zl - 0.6) offset(0.19, $fn = 16) offset(-0.19) difference() {
         polygon([[op_si, a], [o + t[0] + 1.9, a], [o + t[0] + 1.4, q], [i, d], [i, e(i)], [op_si, e(op_si)]]);
@@ -81,14 +84,16 @@ module cl_slot() { o = cl_o; a = cl_ya(); t = cl_th(); d = cl_d(); q = cl_py()[0
     }
     // the pad's window
     difference() {
-        op_ex(q - 0.55, p + 0.55) polygon([[op_si + 0.1, u - 1.8 - 0.6], [-dt - 1, u + 0.4], [-dt - 1, w + 0.5], [op_si + 0.1, w + 0.5]]);
-        for (y = [[q - 0.55, 1], [p + 0.55, -1]]) op_yz(-20, 5) polygon([[y[0] - y[1], w + 0.5 - 3 - 1], [y[0] + y[1] * 4, w + 1.5], [y[0] - y[1], w + 1.5]]);
+        op_ex(q - 0.55, p + 0.55) polygon([[op_si + 0.1, u - 1.8 - 0.6], [-dt - 1, u + 0.4], [-dt - 1, wt], [op_si + 0.1, wt]]);
+        for (y = [[q - 0.55, 1], [p + 0.55, -1]]) op_yz(-20, 5) polygon([[y[0] - y[1], wt - 3 - 1], [y[0] + y[1] * 4, wt + 1], [y[0] - y[1], wt + 1]]);
     }
+    // its inner edges, beside the arm
+    for (y = [q - 0.55, p + 0.55]) op_pl(u, wt - 3) translate([op_si, y]) rotate(45) square(cl_rl * sqrt(2), center = true);
     // the hook's window: over the side's bend, and in front of the brace
     intersection() {
         op_ex(d - 20, e(-9) + 1) polygon([[-4, zl - 1], [op_si, zl - 1], [op_si, zl - 0.3], [-9, zl + 3.4 - 0.3], [-9, zt], [-4, zt]]);
         op_yz(-20, 5) polygon([[d - b - 4, zl - 9], [d - b + zl - 1 - za, zl - 1], [d - 0.6, za + b - 0.6], [d - 0.6, zt], [e(o) + 1, zt], [e(o) + 1, zl - 9]]);
-        op_pl(0, 199) polygon([[-9, d - 30], [-4, d - 30], [-4, e(-4)], [-5.8, e(-5.8)], [-6.1, e(-6.1, 0)], [-9, e(-9, 0)]]);
+        op_pl(0, 199) polygon([[-9, d - 30], [-4, d - 30], [-4, e(-4)], [-5.8 - cl_rl, e(-5.8 - cl_rl)], [-6.1 - cl_rl, e(-6.1 - cl_rl, 0)], [-9, e(-9, 0)]]);
     }
 }
 // what the arm hangs on: a block from the bed to the arm's upper edge
@@ -97,7 +102,7 @@ module cl_anchor() { a = cl_ya(); x = cl_o + cl_th()[0] + 2.2; op_pl(op_z0(), cl
 module cl_shoulder() { h = -dt + op_in1; a = cl_d() + cl_hl + cl_g[0]; g = cl_g[1]; b = cl_st();
     intersection() {
         op_ex(a - 1, a + 12) polygon([[cl_sx, cl_un(cl_sx)], [h + 0.5, cl_un(h + 0.5)], [h + 0.5, b], [cl_sx, b]]);
-        op_pl(0, 199) polygon([[cl_sx, cl_he(cl_sx) + cl_g[0]], [h, cl_he(h) + cl_g[0]], [h + 0.5, cl_he(h + 0.5) + g], [h + 0.5, a + cl_sb + 2.4], [h, a + cl_sb + 2.4], [cl_sx, a + cl_sb - 0.4]]);
+        op_pl(0, 199) polygon([[cl_sx, cl_he(cl_sx) + cl_g[0]], [h - cl_rl, cl_he(h - cl_rl) + cl_g[0]], [h + 0.5 - cl_rl, cl_he(h + 0.5 - cl_rl) + g], [h + 0.5, cl_he(h + 0.5) + g], [h + 0.5, a + cl_sb + 2.4], [h, a + cl_sb + 2.4], [cl_sx, a + cl_sb - 0.4]]);
     }
     x = cl_o + cl_th()[1] + 1.2; op_pl(op_z0(), cl_zt()) polygon([[-dt + op_in1 + 0.3, cl_he(-dt + op_in1) + g], [x, cl_he(x) + g], [x, a + cl_sb], [-dt + op_in1 + 0.3, a + cl_sb + x + dt - op_in1 - 0.3]]); }
 // bottoms other than Gridfinity: a wall that keeps things off the arm
