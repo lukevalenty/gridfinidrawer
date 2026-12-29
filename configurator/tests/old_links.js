@@ -101,7 +101,7 @@ if (process.argv.includes('--add') && !wrong.length) {
   for (let i = 0; i < Q; i++) {
     const n = 4 + i % 4, row = f => Array.from({ length: n }, (_, k) => f(i + k, k)), H = [[6, 5, 6, 8], [6, 'one layer', 6, 'one layer', 4], [6, 'slim', 6, 'one layer', 5, 4], ['one layer', 6, 6, 'one layer', 6, 'slim', 8]][i % 4];
     const params = { num_drawers: n, grid_width: 3 + i % 3, grid_depth: 3 + (i + 1) % 3, covered_drawers: true, simple_drawer_build: 'one_piece', simple_stop: i !== 5, drawer_slides: i % 3 ? 'simple' : 'sliders', label_texts: row(j => word(j)), drawer_bin_units: row((j, k) => H[k % H.length]),
-      drawer_slides_each: row((j, k) => i % 3 ? k % 4 === 3 && i > 3 ? 'sliders' : '' : k ? 'simple' : ''), drawer_bottoms: row(j => ['', 'pencils', 'flat', 'markers'][j % 4]), one_layer_stop: i % 2 > 0, one_layer_keys: i % 4 > 1, one_layer_pull: i > 3 ? 'push_button' : 'columns' };
+      drawer_slides_each: row((j, k) => i % 3 ? k % 4 === 3 && i > 3 ? 'sliders' : '' : k ? 'simple' : ''), drawer_bottoms: row(j => ['', 'pencils', 'flat', 'markers'][j % 4]), one_layer_stop: i % 2 > 0, one_layer_keys: i % 4 > 1, one_layer_pull: i > 5 ? 'folding' : i > 3 ? 'push_button' : 'columns' };
     if (params.grid_width > 3 && i % 2) params.drawer_lock = 'blade';
     const st = D.read({ v: 2, name: 'One piece ' + (i + 1), use: S.USES[i % S.USES.length], load: S.LOADS[i % S.LOADS.length], bed: beds[(i + 3) % beds.length], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
     links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });

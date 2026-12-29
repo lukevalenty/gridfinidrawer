@@ -26,6 +26,8 @@ const MOST = 28;                                                          // dra
 const BASES = { low: 40, high: 60 };                                    // the floor base (setting floor_base): from the floor to the cabinet, mm (lib/floor_base.scad: fb_h)
 const NEEDS = { depth: 3, width: 2, most: 6, height: 45 };                 // thin drawers: least depth, width from and to, and the cabinet higher than this
 const LONG = { simple: 43.3, sliders: 38.4 };                              // a thin drawer with its pull is this much longer than its units
+const FOLD_WIDTH = 3, FOLD_LESS = 18.3, FOLD_DEEP = 1.8;                   // the folding handle: from this width on; so much shorter is the drawer on the bed; the room inside is this much longer than the squares
+const long = d => LONG[d.slides] - (d.fold ? FOLD_LESS : 0);
 // How an ordinary drawer without sliders is made (simple_drawer_build). What the bed must take, mm more than its units: width, depth. A body and its front are always smaller than the cabinet's own bottom
 const BUILDS = { body_front: null, one_piece: [33.1, 36.4] };
 // the way that is used: the one asked for if the bed takes it (fits: [w, d] => yes or no), else with a front of its own. '': the model does not have this choice
@@ -65,11 +67,13 @@ function list(g) {
     else if (type === 'thin' && !isLane(bottom) || type === 'slim' && !SLIMS.includes(bottom)) bottom = type === 'slim' && bottom === 'pens' ? 'markers' : 'pencils';
     const lay = (get('divider_layouts') || [])[k], slides = type === 'slim' ? 'sliders' : way, wish = at(get('handle_style_each'), k) || get('handle_style'), thin = type === 'thin', stands = type === 'bins' && slides === 'simple', why = stands && get('simple_drawer_build') === 'one_piece' ? apart(get, k, v, wish) : '';
     const made = !stands ? '' : get('simple_drawer_build') === 'one_piece' && !why ? 'one_piece' : 'body_front', room = type === 'bins' && wish === 'flip_pull' ? folds(get, v, made === 'one_piece') : 1, fell = !room;
+    const way1 = get('one_layer_pull'), fold = thin && !low && way1 === 'folding' && get('grid_width') >= FOLD_WIDTH;
     const raw = (get('drawer_things') || NO_THINGS)[k];      // (waiting: bins that a saved design has for a drawer without squares. They are not shown, and they are there again when it gets squares)
     return { v, type, low, u: type === 'bins' ? v : 0, slides, made, bottom, lane: isLane(bottom) ? bottom : '',
       layout: Array.isArray(lay) && lay.length ? lay : [], things: grid({ type, low, bottom }) && raw || NO_THINGS, ...(raw && raw.length && !grid({ type, low, bottom }) ? { waiting: raw } : {}), pull: fell ? 'original' : wish, wish, fell, deep: room > 1, apart: why,
-      // of thin drawers: where the pull stands (0 left, 1 middle, 2 right by turns; the push button is at one place on all of them), and the stop
-      col: thin && get('one_layer_pull') !== 'push_button' ? k % 3 : 0, stop: thin && slides === 'simple' && !!get(low ? 'simple_stop' : 'one_layer_stop'), text: T[k] === undefined ? '' : String(T[k]) };
+      // of thin drawers: where the pull stands (0 left, 1 middle, 2 right by turns; the push button and the folding handle are at one place on all of them), and the stop.
+      // fold: it has the handle that folds flat; mute: and no room for a label (lib/one_layer_fold.scad)
+      col: thin && way1 !== 'push_button' && !fold ? k % 3 : 0, ...(fold ? { fold: true, mute: get('grid_width') < 4 } : {}), stop: thin && slides === 'simple' && !!get(low ? 'simple_stop' : 'one_layer_stop'), text: T[k] === undefined ? '' : String(T[k]) };
   });
   L.forEach((d, k) => { d.rise = rise(get, L, k); });       // (mm: it stands under a drawer of another kind)
   return L;
@@ -161,6 +165,6 @@ function instead(o, get) {
 }
 // the same for the label of drawer n: 0 the label, 1 the words on it
 const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '0');
-const api = { grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

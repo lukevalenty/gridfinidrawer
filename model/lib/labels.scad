@@ -148,7 +148,7 @@ module label_insert(txt = "") { label_plate(txt); label_text_body(txt); }
 
 // ---------------------------------------------------------------- face interface
 // Geometry cut from the face to make the label holder.
-module label_slot_cut() if (label_holder) translate([lbl_cx(), 0, 0]) {
+module label_slot_cut() if (label_holder && !lbl_none()) translate([lbl_cx(), 0, 0]) {
     top = lbl_fh() / 2;
     w = lbl_w() + 2 * fit;                    // channel width at the floor
     // the channel, running out through the top edge (taper continues 1 mm above the surface so it cuts cleanly)
@@ -167,11 +167,11 @@ module label_slot_cut() if (label_holder) translate([lbl_cx(), 0, 0]) {
     }
 }
 // Positive geometry added to the face: the detent ridge on the channel floor.
-module label_slot_add() if (label_holder && label_detent > 0)
+module label_slot_add() if (label_holder && !lbl_none() && label_detent > 0)
     for (s = [-1, 1]) translate([lbl_cx() + s * lbl_ridge_x(), 0, -lbl_d - eps]) lbl_ridge(lbl_ridge_len(), label_detent + eps, lbl_y0() + lbl_detent_y);
 
 // The label in its seated position, for the assembly view ($drawer_index picks the text).
-module label_insert_in_place() if (label_holder) {
+module label_insert_in_place() if (label_holder && !lbl_none()) {
     txt = lbl_text(is_undef($drawer_index) ? 0 : $drawer_index);
     translate([lbl_cx(), lbl_y0(), -lbl_d]) {
         color(pc("labels")) label_plate(txt);
@@ -186,10 +186,11 @@ lbl_rows = 10;                       // so many in a column, then the next one b
 lbl_col_x = max([for (i = [0 : num_drawers - 1]) let ($u = drawer_units(i)) lbl_w()]) + 5;
 function lbl_row_y(i) = i % lbl_rows == 0 ? 0 : lbl_row_y(i - 1) + (let ($u = drawer_units(i - 1)) lbl_h()) + lbl_lip + 4;
 function lbl_which() = only_drawer < 0 ? [for (i = [0 : num_drawers - 1]) i] : [only_drawer];
+module lbl_there() if (!lbl_none()) children();       // (this drawer has a place for a label)
 module labels_part(name) {
     if (!label_holder && (name == "labels" || name == "labels_plate" || name == "labels_text"))
         echo("labels: label_holder is off, so there are no labels to print");
-    else if (name == "labels") for (i = lbl_which()) in_drawer(i) translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_insert(lbl_text(i));
-    else if (name == "labels_plate") for (i = lbl_which()) in_drawer(i) translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_plate(lbl_text(i));
-    else if (name == "labels_text") for (i = lbl_which()) in_drawer(i) translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_text_body(lbl_text(i));
+    else if (name == "labels") for (i = lbl_which()) in_drawer(i) lbl_there() translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_insert(lbl_text(i));
+    else if (name == "labels_plate") for (i = lbl_which()) in_drawer(i) lbl_there() translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_plate(lbl_text(i));
+    else if (name == "labels_text") for (i = lbl_which()) in_drawer(i) lbl_there() translate([floor(i / lbl_rows) * lbl_col_x, lbl_row_y(i) + lbl_lip, 0]) label_text_body(lbl_text(i));
 }

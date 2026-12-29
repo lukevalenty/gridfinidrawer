@@ -91,7 +91,8 @@ function ol_lx0() = ol_x0() + ol_lz();
 function ol_lW() = ol_W_() - 2 * ol_lz();
 function ol_n() = floor(ol_lW() / [wr_on() ? wr_pitch : 7.7, 10.7, 18.6, 12.8][ol_kind(cur_u()) - 1] + 0.001);
 function ol_p() = ol_lW() / ol_n();
-function ol_L() = drawer_len - ol_bw + ol_ft - ol_skin;          // inside length
+function ol_yi() = -ol_ft + ol_skin + fo_in();            // the front's inner face
+function ol_L() = drawer_len - ol_bw - ol_yi();           // inside length
 module ol_runner_2d(g) polygon([[g + 0.4, 0], [ol_lk + ol_sg + 0.1, 0], [ol_lk + ol_sg + 0.1, ol_rt[1]], [g + 0.2, ol_rt[0] + (g + 0.2 - ol_gt[0]) * ol_rs], [g, ol_rt[0] + (g - ol_gt[0]) * ol_rs - 0.2], [g, 0.4]]);
 module ol_runner() let (L = drawer_len, p = ol_pd) {
     ol_ex(-0.01, L) ol_runner_2d(ol_gt[1]);
@@ -117,24 +118,26 @@ module ol_peg() translate([ol_pegx(), drawer_len, -ol_drop]) difference() { hull
 // how high the ridges are: the thickest item, lying on two of them, is ol_v up; if it is too thin to touch both, it lies on the floor
 function ol_rz() = let (r = ol_items[ol_kind(cur_u()) - 1] / 2, q = pow(r + ol_rr, 2) - pow(ol_p() / 2, 2)) q > 0.2 ? min(ol_v + r + ol_rr - sqrt(q), ol_v + r) : ol_f + 0.55 * r;
 module ol_bar1(p) translate([0, p[0] + 0.001, 0]) rotate([90, 0, 0]) linear_extrude(0.002) { translate([-ol_rr, ol_f - 0.1]) square([2 * ol_rr, 0.1]); translate([0, p[1] - ol_rr]) circle(ol_rr, $fn = 24); }
-module ol_ridges() let (y0 = -ol_ft + ol_skin - 0.1, y1 = drawer_len - ol_bw + 0.1, H = ol_rz(), a = ol_sy(), b = a + 5 + ol_sq, L = ol_kind(cur_u()) == 3 ? [[y0, H], [y1, H]]
+module ol_ridges() let (y0 = ol_yi() - 0.1, y1 = drawer_len - ol_bw + 0.1, H = ol_rz(), a = ol_sy(), b = a + 5 + ol_sq, L = ol_kind(cur_u()) == 3 ? [[y0, H], [y1, H]]
         : concat([[y0, H], [a, H], [a + 5, H - ol_sink]], ol_kind(cur_u()) == 1 && b + 25 < y1 ? [[b, H - ol_sink], [b + 5, H], [y1, H]] : [[y1, H - ol_sink]]))
     for (i = [1 : ol_n() - 1], j = [1 : len(L) - 1]) translate([ol_lx0() + i * ol_p(), 0, 0]) hull() { ol_bar1(L[j - 1]); ol_bar1(L[j]); }
-module ol_front() let (zb = ol_zb(), zt = ol_zt(), c = 1.0, x0 = cab_x0 + front_side_gap, w = face_w - 2 * front_side_gap) difference() {
-    hull() { translate([x0 + c, -ol_ft, zb + c]) cube([w - 2 * c, 1, zt - zb - 2 * c]); translate([x0, -ol_ft + c, zb + 0.6]) cube([w, ol_ft - c - 0.05, zt - zb - 1.2]); translate([x0 + 0.6, -ol_ft + c, zb]) cube([w - 1.2, ol_ft - c - 0.05, zt - zb]); }
+module ol_front() if (fo_on()) fo_front() { ol_front_solid(); translate([ol_x0() - 0.1, -1, ol_zb()]) cube([ol_W_() + 0.2, ol_yi() + 1, ol_zt() - ol_zb()]); } else difference() {
+    ol_front_solid();
     // room for the pencils' ends
     translate([ol_x0(), -ol_ft + ol_skin, lw_() > 0 ? lo_ft() - 0.01 : ol_f]) cube([ol_W_(), 20, 99]);
 }
+module ol_front_solid() let (zb = ol_zb(), zt = ol_zt(), c = 1.0, x0 = cab_x0 + front_side_gap, w = face_w - 2 * front_side_gap)
+    hull() { translate([x0 + c, -ol_ft, zb + c]) cube([w - 2 * c, 1, zt - zb - 2 * c]); translate([x0, -ol_ft + c, zb + 0.6]) cube([w, ol_ft - c - 0.05, zt - zb - 1.2]); translate([x0 + 0.6, -ol_ft + c, zb]) cube([w - 1.2, ol_ft - c - 0.05, zt - zb]); }
 module ol_drawer() translate([0, 0, 0]) {
     difference() {
         union() {
             translate([0, 0, -ol_drop()]) {
                 zb = ol_zb(); h = ol_h(cur_u());
                 if (mp_on()) difference() { ol_front(); mp_cut(); } else ol_front();
-                translate([ol_x0() - 0.1, -1, zb]) cube([ol_W_() + 0.2, drawer_len + 1, ol_f - zb]);
+                let (y = fo_on() ? ol_yi() - 0.1 : -1) translate([ol_x0() - 0.1, y, zb]) cube([ol_W_() + 0.2, drawer_len - y, ol_f - zb]);
                 translate([ol_x0() - 0.1, drawer_len - ol_bw, zb]) cube([ol_W_() + 0.2, ol_bw, h - zb]);
                 if (lw_() > 0) lo_floor(); else if (one_layer_groove == "round") gr_grooves(); else ol_ridges();
-                if (mp_on()) { mp_pull(); if (label_holder) mp_label_boss(); } else ol_pull();
+                if (fo_on()) fo_pull(); else if (mp_on()) { mp_pull(); if (label_holder) mp_label_boss(); } else ol_pull();
             }
             if (ol_simple_()) ol_peg();
             ol_left() wr_fill(); ol_right() wr_fill();
@@ -154,6 +157,7 @@ module ol_drawer_word() let (t = str(["PENCIL", "THIN MARKER", "MARKER", "PEN", 
 
 // ---------------------------------------------------------------- the pull: a D with a hole for the fingertips, left, middle or right by turns. The label is on its front.
 include <one_layer_pull.scad>
+include <one_layer_fold.scad>
 ol_pr = 22; ol_pb_ = 5.4; ol_leg = 6; ol_ph = 10;
 function ol_col() = let (k = is_undef($drawer_index) ? 0 : $drawer_index) k % 3;           // left, middle, right, left ...
 function ol_cp() = (face_w - 6) / 3;    // the columns
@@ -178,5 +182,5 @@ module ol_pull() translate([ol_pcx(), -ol_ft, ol_zb()]) let (H = ol_ph - ol_zb()
     for (i = [0 : 5]) translate([0, 0, -1]) linear_extrude(1 + (i + 1) * 0.2) ol_hole_2d(1.2 - i * 0.2);
 }
 // the label's frame: the middle of the pull's front, 10 mm high
-module ol_frame() place([mp_on() ? mp_lx() : ol_pcx(), -ol_ft - (mp_on() ? mp_out() : ol_pr), -ol_drop() + ol_ph / 2], X, Z, neg(Y)) children();
-function ol_lblw() = mp_on() ? mp_lw() : ol_pfw() - 5;
+module ol_frame() if (fo_on()) place([fo_lcx(), -ol_ft, -ol_drop() + ol_zt() - ol_ph / 2], X, Z, neg(Y)) children(); else place([mp_on() ? mp_lx() : ol_pcx(), -ol_ft - (mp_on() ? mp_out() : ol_pr), -ol_drop() + ol_ph / 2], X, Z, neg(Y)) children();
+function ol_lblw() = fo_on() ? max(24, fo_lw()) : mp_on() ? mp_lw() : ol_pfw() - 5;

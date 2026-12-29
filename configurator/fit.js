@@ -149,7 +149,7 @@ function sizes(get, w, d, n, u) {
   const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, back = get('drawer_back_thickness') || wt, out = get('panel_overhang') || 0;
   const face = get('face_thickness') || wt + get('face_skin'), gu = get('grid_unit'), h = Drawers.inside(k => k === 'num_drawers' ? n : k === 'bin_units' ? u : get(k)) + 2 * panel;
   const W = gu * w + 4 * rail + 2.5 + 2 * get('slide_gap') + 2 * out, D = gu * d + face + back + panel + 0.25 + out;
-  const L = Drawers.list(get).filter(x => x.type === 'thin'), one = L.length ? { one: [W - 2 * out, gu * d + face - 8.9 + back - 7.5 + Math.max(...L.map(x => Drawers.LONG[x.slides]))] } : {};      // (a thin drawer prints in one piece)
+  const L = Drawers.list(get).filter(x => x.type === 'thin'), one = L.length ? { one: [W - 2 * out, gu * d + face - 8.9 + back - 7.5 + Math.max(...L.map(Drawers.long))] } : {};      // (a thin drawer prints in one piece)
   return { ...one, panel: [W, D], back: [W, h], side: [h - 0.6, gu * d + back + panel + 0.15] };
 }
 // Names in a second color: every big part has to leave room for the prime tower, where all the nozzles reach.

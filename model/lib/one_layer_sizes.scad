@@ -44,3 +44,8 @@ ok_y1 = 13.5;                           // rear end of the rib that the lock hol
 // (the push button's arm and its label, wanted early for the labels' sizes: lib/one_layer_arm.scad, lib/one_layer_pull.scad)
 ma_D = 10; ma_be = -6.4;                // the band: this far out. It ends here beside the hinge: the open arm comes to lie against it
 mp_boss = 2.4;                          // narrow cabinets: the label's place stands out this far, room for its pocket in a 3 mm front
+// a thin drawer without a place for a label: 3 wide the folding handle takes the whole front (lib/one_layer_fold.scad)
+fo_L = 27; fo_c = 50; fo_t1 = 80;       // the folding handle's links, from hinge to hinge, and how far it opens (degrees)
+fo_mid = fo_c / 2 + fo_L * cos(fo_t1);  // the open grip's middle: in the middle of the drawer
+fo_lx = -4.9;                           // its pocket's left end
+function lbl_none() = ol_() && fo_on() && !fo_label();

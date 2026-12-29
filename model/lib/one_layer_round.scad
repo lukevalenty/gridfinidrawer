@@ -22,7 +22,7 @@ function gr_ff() = gr_ff + gr_e();
 function gr_low() = gr_low + gr_e();
 function gr() = gr_tab[ol_kind(cur_u()) - 1];
 function gr_h() = gr_d > 0 ? gr_d : gr()[2];
-function gr_y0() = -ol_ft + ol_skin;    // the front's inner face
+function gr_y0() = ol_yi();              // the front's inner face
 function gr_ya() = gr_y0() + (ky_on() ? ky_y + ky_e : gr()[3]);   // the grooves start
 // the section over the whole width: n grooves of pitch p, their bottoms b over the underside
 module gr_2d(n, p, R, h, b) let (a1 = acos((R - h) / R), m = 14) offset(r = gr_cr, $fn = 24) offset(delta = -gr_cr) polygon(concat([[-3, -3], [-3, b + h]],

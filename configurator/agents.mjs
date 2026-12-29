@@ -71,7 +71,7 @@ This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, w
 1. Find out: which 3D printer, what goes into the drawers, how much room there is. **Ask for the printer if you do not know it**: it decides how big a cabinet can be. If nobody can answer, leave \`printer\` out and say that it is chosen on the page.
 2. Choose width, depth and drawers with the rules below.
 3. Write the link. If you can run Node, check it (see "Check it"). Fetching the link shows you nothing: the page draws the design in the browser.
-4. Give your user the link in one piece and clickable. Say in a sentence or two what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user in plain words.
+4. Give your user the link in one piece and clickable. Say briefly what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user in plain words.
 
 ## The link
 

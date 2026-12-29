@@ -42,6 +42,7 @@ const FEATURES = {
   one_piece: { name: 'Simple drawers all in one piece', status: 'tested', why: NOTE, used: any(x => x.made === 'one_piece') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
   thin_grip: { name: 'Middle grip on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') < 4) },
+  thin_fold: { name: 'Folding handle on thin drawers', status: 'experimental', why: 'The handle has been printed and works well, but not yet on a whole drawer.', used: any(x => !!x.fold) },
   thin_stop: { name: 'Stop on thin and low drawers without sliders', status: 'tested', why: NOTE, used: any(x => x.stop) },
   thin_keys: { name: 'Flaps to lift the pencils', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && x.lane === 'pencils' && !!d.get('one_layer_keys') && d.get('one_layer_groove') === 'round') },
   firm_corners: { name: 'Firmer drawer corners', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !x.made && !!d.get('firm_corners')) },
@@ -82,7 +83,7 @@ const now = () => { const l = root.gfd.hooks.gets && root.gfd.hooks.gets(); if (
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
   const low = look.every(k => L[k].low), flat = v => low && (v === 'flat' || v === 'dividers') ? 'low_flat' : bottomIs(type, v);
-  for (const [id, f] of [['bkinds', v => is(flat(v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['thinpullseg', v => v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')]])
+  for (const [id, f] of [['bkinds', v => is(flat(v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['thinpullseg', v => v === 'folding' ? is('thin_fold') : v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')]])
     for (const b of $(id).children) badge(b, f(b.dataset.v));
   for (const [id, k] of [['keysbox', 'thin_keys'], ['thinstopbox', 'thin_stop'], ['firmbox', 'firm_corners']]) badge($(id).querySelector('.t'), is(k));
   const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock' && x.k !== 'lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && !FEATURES[k].used({ get: root.gfd.value, drawers: [] }) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));

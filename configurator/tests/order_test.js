@@ -17,7 +17,7 @@ module.exports = async c => {
       return {v,type:D.typeOf(v,sl),low,u:typeof v==='number'?v:0,slides:sl,bottom:b,lane:D.isLane(b)?b:'',layout:b==='dividers'?pick([[3,2,''],[[30],2,'01']]):[],pull:pick(['original','none','flip_pull']),wish:'',text:k+pick(['','Bits','Screws','Kids'])}}),o=D.order(L);return o.map(k=>L[k])};
     let moves=0,stays=0,groups=0;
     while(moves<${+N}){
-      const L=design();for(const k of ['covered_drawers','drawer_lock','carry_handle'])delete G.state.params[k];G.setMany({grid_width:4,grid_depth:4,...pick([{},{covered_drawers:true}]),simple_drawer_build:pick(['body_front','one_piece']),one_layer_pull:pick(['columns','push_button']),one_layer_stop:r()<.5,one_layer_keys:r()<.5,firm_corners:r()<.5,...G.settingsFor(L)});
+      const L=design();for(const k of ['covered_drawers','drawer_lock','carry_handle'])delete G.state.params[k];G.setMany({grid_width:4,grid_depth:4,...pick([{},{covered_drawers:true}]),simple_drawer_build:pick(['body_front','one_piece']),one_layer_pull:pick(['columns','push_button','folding']),one_layer_stop:r()<.5,one_layer_keys:r()<.5,firm_corners:r()<.5,...G.settingsFor(L)});
       G.drawers().forEach((d,k)=>G.slot('piece',Paint.front(k),'body',pick(colors)));G.save();if(G.drawers().length!==L.length)continue;
       for(let i=0;i<4;i++){
         const M=G.drawers(),g=D.groups(M),b=g.length&&r()<.3?pick(g):null,at=b?b.at:Math.floor(r()*M.length),n=b?b.n:1,to=Math.floor(r()*(M.length-n+1)),[lo,hi]=D.places(M,at,n),was=seen(),state=J(G.state),cabinet=J(Object.entries(G.paramValues()).filter(([k])=>!/^(drawer_|label_texts|divider_layouts|handle_style|bin_units|num_drawers)/.test(k)&&!(k==='simple_drawer_build'&&G.value('covered_drawers'))));

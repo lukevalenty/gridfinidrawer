@@ -15,7 +15,7 @@ def design():
     if s['grid_width'] >= 4 and s['grid_depth'] >= 4 and r() < .5: s.update(carry_handle=True, carry_handle_raised=True)
     if s['grid_width'] >= 4 and r() < .4: s.update(drawer_lock='blade', grid_extra_thickness=5)
     for k, v, p in (('feet_style', ['push_in', 'solid', 'printed'], .7), ('safe_edges', [True], .4), ('wall_thickness', [7, 9], .25), ('rail_thickness', [6.5, 8.5], .15), ('panel_thickness', [6.5, 8.5], .15), ('drawer_back_thickness', [6.5, 8.5], .15), ('face_thickness', [9, 11], .15),
-                    ('panel_overhang', [0, 3], .15), ('cover_gap', [2.5], .1), ('slide_gap', [1.0], .1), ('low_drawers', [not cov and s.get('drawer_lock') is None], .2), ('sbs_enable', [False], .2), ('bin_headroom', [3], .1), ('one_layer_pull', ['push_button'], .3)):
+                    ('panel_overhang', [0, 3], .15), ('cover_gap', [2.5], .1), ('slide_gap', [1.0], .1), ('low_drawers', [not cov and s.get('drawer_lock') is None], .2), ('sbs_enable', [False], .2), ('bin_headroom', [3], .1), ('one_layer_pull', ['push_button', 'folding'], .4)):
         if r() < p: s[k] = random.choice(v)
     if 'drawer_lock' in s or 'low' in str(s['drawer_bin_units']):                      # (what the lock needs: app.js applyFit)
         for k, least in (('wall_thickness', 7.5), ('rail_thickness', 7.3), ('panel_thickness', 7.2)):

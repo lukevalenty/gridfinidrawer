@@ -42,9 +42,11 @@ function jobs(d) {
   for (const k of seen.sliderKinds) for (const s of SIDES) add(...sld(s, k));
   if (!d.light && d.demo >= 0 && d.list[d.demo].type !== 'thin') J.push({ items: SIDES.flatMap(s => sld(s, d.demo, '_pressed')), over: ['ts_press_f=1'] });      // the front levers held down: for taking the top drawer out
   if (d.button >= 0) J.push({ items: [[`drawer_shut@${d.button}`, inDrawer(d.button, `let($mp_show="body"){${asPart('drawer_floor')}}`)], [`arm@${d.button}`, inDrawer(d.button, 'mp_arm_asm();')]], over: [] });      // the swing arm on its own, to show it swinging
+  // the folding handle on its own: links and grip
+  if (d.fold >= 0) J.push({ items: [[`drawer_shut@${d.fold}`, inDrawer(d.fold, `let($mp_show="body"){${asPart('drawer_floor')}}`)], ...[0, 1, 2].map(i => [`fold${i}@${d.fold}`, inDrawer(d.fold, `fo_asm(${i});`)])], over: [] });
   const x = [];
   for (let k = 0; k < d.n; k++) {
-    if (v('label_holder')) {
+    if (v('label_holder') && !d.list[k].mute) {
       x.push([`label@${k}`, inDrawer(k, 'face_frame()translate([lbl_cx(),lbl_y0(),-lbl_d])label_plate(lbl_text($drawer_index));')]);
       if (d.words[k]) x.push([`label@${k}.ink`, inDrawer(k, 'face_frame()translate([lbl_cx(),lbl_y0(),-lbl_d])label_text_body(lbl_text($drawer_index));')]);
     }
@@ -77,11 +79,11 @@ function jobs(d) {
 const js = (o) => 'str(' + Object.entries(o).map(([k, e], i) => `"${i ? ',' : '{'}'${k}':",${e}`).join(',') + ',"}")';
 const ECHO = `echo(str("INSTR",${js({
   gw: 'gw', gd: 'gd', gu: 'gu', cab: '[cab_x0,cab_x1,cab_z0,cab_z1,cab_y1]', panel: '[panel_x0,panel_x1,panel_y0,panel_y1,panel_t]', z: '[for(k=[0:num_drawers-1])drawer_z(k)]',
-  units: '[for(k=[0:num_drawers-1])drawer_units(k)]', stage: '[for(k=[0:num_drawers-1])in_d(k,6)]', thin: 'mp_arm()?[face_cx,-ol_ft,(ma_bx+ma_re)/2]:[]', pads: '[for(k=[0:num_drawers-1])in_d(k,5)]', cx: 'face_cx', faceT: 'face_t', backT: 'bt', wall: 'wt', size: '[cabinet_width,cabinet_depth,cabinet_height]',
+  units: '[for(k=[0:num_drawers-1])drawer_units(k)]', stage: '[for(k=[0:num_drawers-1])in_d(k,6)]', thin: 'mp_arm()?[face_cx,-ol_ft,(ma_bx+ma_re)/2]:[]', fold: 'fo_wide()?[fo_x0(),fo_yA-ol_ft,fo_t0,fo_t1,fo_L,fo_c,fo_xe]:[]', pads: '[for(k=[0:num_drawers-1])in_d(k,5)]', cx: 'face_cx', faceT: 'face_t', backT: 'bt', wall: 'wt', size: '[cabinet_width,cabinet_depth,cabinet_height]',
   slide: '[for(k=[0:num_drawers-1])in_d(k,0)]', lever: '[for(k=[0:num_drawers-1])in_d(k,1)]', hinge: '[for(k=[0:num_drawers-1])in_d(k,2)]', face: '[for(k=[0:num_drawers-1])in_d(k,3)]', label: '[for(k=[0:num_drawers-1])in_d(k,4)]',
   lock: 'lk_on()?[lb_e1,lb_sa,lb_S,lb_L,lb_dL,lb_a,lb_sc,lb_yf,lk_win_hw,lc_yb]:[]', carry: 'carry_handle?[ch_yp,ch_zp,ch_dw?dw_xin(ch_two):-ch_xi+ch_g+ch_bi,ch_xo,ch_reach,ch_ztop]:[]', keys: 'sbs_enable?sbs_key_y():[]' })}));`;
 // (values that hang on the drawer: its slide's height, the middle of its front lever's finger rest, its handle's hinge, its front's middle and height, its label's middle)
-const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==0?z+slide_z():w==6?open_far()/2:w==5?ol_()?[wr_open(),wr_py(),ol_s0+ol_sg,z-ol_drop()+wr_pz(),z-ol_drop(),gr_y0(),ky_y]:cl_on()?[cl_open(),(cl_py()[0]+cl_py()[1])/2,-dt,z+(cl_pz()[0]+cl_pz()[1])/2]:[]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
+const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==0?z+slide_z():w==6?open_far()/2:w==5?ol_()?[wr_open(),wr_py(),ol_s0+ol_sg,z-ol_drop()+wr_pz(),z-ol_drop(),gr_y0(),ky_y]:cl_on()?[cl_open(),(cl_py()[0]+cl_py()[1])/2,-dt,z+(cl_pz()[0]+cl_pz()[1])/2]:[]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?fo_on()?[fo_lcx(),z-ol_drop()+ol_zt()-ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
 
 // ---------------------------------------------------------------- the design, as everything here needs it
 // G: window.gfd. Nothing is changed by reading it.
@@ -95,11 +97,12 @@ function design(G) {
   const last = f => { for (let k = n - 1; k >= 0; k--) if (f(list[k])) return k; return -1; }, slides = x => x.slides !== 'simple';
   const lone = last(x => x.type !== 'thin' && slides(x)), demo = lone >= 0 ? lone : last(slides);             // the drawer that shows how one comes out
   const button = value('one_layer_pull') === 'push_button' && value('grid_width') >= 4 ? last(x => x.type === 'thin') : -1;       // the drawer that shows how the push button works
+  const fold = last(x => x.fold);       // ... and how the folding handle does
   const blank = value('label_style') === 'blank', words = us.map((_, k) => blank ? '' : G.labelWords()[k].trim());
   const join = plan.some(e => e.part === 'sbs_keys'), tall = plan.some(e => e.part === 'sbs_tall_keys');
   const defs = G.params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
   const light = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;      // a phone
-  return { light, value, n, us, list, from, ready, last, demo, button, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), handled: plan.some(e => e.over && e.over.pull_apart) };
+  return { light, value, n, us, list, from, ready, last, demo, button, fold, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), handled: plan.some(e => e.over && e.over.pull_apart) };
 }
 
 // what: { show: ['frame' | 'ring' (the floor base and its feet) | 'base' (the cabinet goes on it) | 'carry' | 'sliders' | 'make' | 'stand' | 'tray' | 'put' | 'bins' | 'use' | 'keys'], make: the drawer that is put together, put: [drawers that go into the cabinet, with their sliders],
@@ -110,7 +113,7 @@ function only(d, what) {
   const top = (l, f) => { const m = l.filter(k => f(d.list[k])); return m.length ? Math.max(...m) : -1; }, sliders = l => [...new Set(l.map(k => d.from('slider_left', k)))].filter(k => k >= 0), slides = x => x.slides !== 'simple', lone = top(w.put, x => x.type !== 'thin' && slides(x));
   // (the drawers that are in already are in the pictures too: jobs)
   return { ...o, seen: { kinds: d.kinds.filter(h => h.ks.some(k => all.includes(k))), sliderKinds: sliders(all) }, kinds: d.kinds.filter(h => h.ks.includes(w.make)).map(h => ({ ...h, first: w.make, ks: make })), sliderKinds: sliders(w.put), last: f => top(pool, f),
-    demo: lone >= 0 ? lone : top(w.put, slides), button: d.value('one_layer_pull') === 'push_button' && d.value('grid_width') >= 4 ? top(w.put, x => x.type === 'thin') : -1 };
+    demo: lone >= 0 ? lone : top(w.put, slides), button: d.value('one_layer_pull') === 'push_button' && d.value('grid_width') >= 4 ? top(w.put, x => x.type === 'thin') : -1, fold: top(w.put, x => x.fold) };
 }
 
 // ---------------------------------------------------------------- meshes
@@ -424,6 +427,15 @@ function steps(d, kit) {
     const zb = P.z[kb] + 5, c = [P.cx, P.thin[1] - 4.4, 0], b = [P.cx + P.thin[2], P.thin[1] - 10, zb], arm = Q.make(`arm@${kb}`, root.Paint.front(kb)), shut = [Q.make(`drawer_shut@${kb}`, root.Paint.front(kb)), Q.label(kb)].filter(Boolean);
     add({ kind: 'use', id: 'button', title: 'Press the button: the arm swings out. Pull the drawer with it, and fold it back when you are done', done: [...besides(kb), ...slidersOf(kb)], still: shut, move: [{ pieces: [arm], path: [{ t: [0, 0, 0], r: [0, 0, 1, 0], c }, { t: [0, 0, 0], r: [0, 0, 1, -80], c }], turn: 0, noArrow: true }], show: 1, marks: locked ? ['open'] : [], cam: [30, 26],
       zoom: [{ at: [P.cx + 45, P.thin[1] - 14, zb], span: 150, cam: [24, 34], arrow: { from: add3(b, [0, -26, 0]), to: add3(b, [0, -2, 0]) } }] });
+  }
+  // the folding handle: two links and a grip, a parallelogram. The grip goes along an arc and stays level
+  const kg = d.fold;
+  if (kg >= 0) {
+    const [x0, y0, t0, t1, l, w, end] = P.fold, z = P.z[kg] + 5, q = t => t * Math.PI / 180, part = i => Q.make(`fold${i}@${kg}`, root.Paint.front(kg)), N = 8, shut = [Q.make(`drawer_shut@${kg}`, root.Paint.front(kg)), Q.label(kg)].filter(Boolean);
+    const link = (i, x) => ({ pieces: [part(i)], path: [{ t: [0, 0, 0], r: [0, 0, 1, 0], c: [x, y0, 0] }, { t: [0, 0, 0], r: [0, 0, 1, t0 - t1], c: [x, y0, 0] }], turn: 0, noArrow: true });
+    const arc = Array.from({ length: N + 1 }, (_, i) => { const t = t0 + (t1 - t0) * i / N; return { t: [l * (Math.cos(q(t)) - Math.cos(q(t0))), l * (Math.sin(q(t0)) - Math.sin(q(t))), 0] }; }), tip = [x0 + end, -P.faceT - 1, z];
+    add({ kind: 'use', id: 'fold', title: 'Push the right end of the handle to the left: it comes out. Pull the drawer with it. Push it back, and it lies flat in the front again', done: [...besides(kg), ...slidersOf(kg)], still: shut, move: [link(0, x0), link(1, x0 + w), { pieces: [part(2)], path: arc, turn: 0, noArrow: true }], show: 1, marks: locked ? ['open'] : [], cam: [30, 26],
+      zoom: [{ at: [x0 + w / 2 + 14, -P.faceT - 10, z], span: 150, cam: [24, 34], arrow: { from: add3(tip, [24, 0, 0]), to: add3(tip, [3, 0, 0]) } }] });
   }
   // a thin drawer's stop: a pad on each side. Its flaps: one under every pencil
   const kt = d.last(x => x.type === 'thin' && x.slides === 'simple'), held1 = kt >= 0 && d.list[kt].stop, pt5 = kt >= 0 ? P.pads[kt] : [], away = held1 ? pt5[0] : P.gd + P.backT;
