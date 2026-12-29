@@ -6,7 +6,7 @@
 //   solid     boxes that must be solid: behind every spring's root, and the lip over every shoulder
 //   marks     what the marks cut away
 //   nomarks   the part without marks
-//   carry, pins, feet, portal, bar, pull, slide_l, slide_r     the other pieces (raised, lock_s, open as asked for)
+//   carry, pins, feet, portal, bar, cover, pull, slide_l, slide_r     the other pieces (raised, lock_s, open as asked for)
 //   numbers   echo
 include <../model/gridfinidrawer.scad>
 part = "none"; print_layout = false; hp = "cabinet_top"; ck = "full"; raised = false; lock_s = 0; mirrorit = false;
@@ -27,8 +27,9 @@ in_drawer(export_drawer) {
     if (ck == "carry") { if (carry_handle) ch_place(raised) carry_handle(); else nothing(); }
     if (ck == "pins") { if (carry_handle) translate([face_cx, ch_yp, ch_zp]) for (m = [0, 1]) mirror([m, 0, 0]) ch_pin_asm(); else nothing(); }
     if (ck == "feet") { if (feet) feet_assembly(); else nothing(); }
-    if (ck == "portal") { if (lk_on()) translate([0, 0, lb_lift(lock_s)]) lp_portal(); else nothing(); }
-    if (ck == "bar") { if (lk_on()) lb_bar(lock_s); else nothing(); }
+    if (ck == "portal") { if (lk_sp_on()) translate([0, 0, sl_up(lock_s)]) sl_frame(); else if (lk_on()) translate([0, 0, lb_lift(lock_s)]) lp_portal(); else nothing(); }
+    if (ck == "bar") { if (lk_sp_on()) sl_bar(lock_s); else if (lk_on()) lb_bar(lock_s); else nothing(); }
+    if (ck == "cover") { if (lk_sp_on()) sl_cover(); else nothing(); }
     if (ck == "pull") { if (handle_style == "flip_pull" && fp_ok()) face_frame() fp_in_place(0); else nothing(); }
     if (ck == "slide_l") translate([-dt - slide_gap / 2, 0, slide_z()]) slider();
     if (ck == "slide_r") translate([gw + dt + slide_gap / 2, 0, slide_z()]) slider(right = true);

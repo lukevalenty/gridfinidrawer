@@ -34,9 +34,12 @@ lock_marks_depth = 0.6; // [0.4:0.2:1]
 // Blade in its wall slot: gap on the slot's floor and under its 45° peak
 lock_slot_floor_gap = 0.4; // [0.1:0.05:0.5]
 lock_slot_roof_gap = 0.55; // [0.2:0.05:0.7]
+// The bar's mechanism: a click in the top panel (widths of 4 and more), or a lock spring with printed hinges and a LOCK COVER from below (from a width of 2 on; new, lib/spring_lock.scad)
+lock_type = "click"; // [click, spring]
 // PARAMS-END
 
 function lk_on() = drawer_lock == "blade";
+function lk_sp_on() = lk_on() && lock_type == "spring";
 
 // ---------------------------------------------------------------- blades and wall slots (as the shaft lock)
 lk_sfg = lock_slot_floor_gap; lk_srg = lock_slot_roof_gap;
@@ -123,20 +126,24 @@ function lk_z0() = cab_z0 - lk_sock;
 function lb_lift(s) = min(lb_L, max(0, (s - lb_dL) * tan(lb_a)));
 
 if (lk_on()) {
-    assert(grid_width >= 4, "drawer lock: needs a cabinet at least 4 units wide (the click track and the bar's slots don't fit in less)");
+    assert(grid_width >= (lk_sp_on() ? 2 : 4), "drawer lock: needs a cabinet at least 4 units wide, with a lock spring (lock_type) 2 (the click track and the bar's slots don't fit in less)");
     assert(grid_depth >= 2, "drawer lock: needs a cabinet at least 2 units deep");
     assert(lk_sx1 + lk_d / 2 - 0.4 <= lk_xin - 1.0, "drawer lock: the slot's peak leaves under 1 mm of wall (rail_thickness 7.3 or more)");
     assert(!carry_handle || ch_y0 > lk_band_y1 + 2, "drawer lock: the carry handle's tray runs into the lock");
     for (k = [0 : num_drawers - 1]) let ($u = drawer_units(k)) assert(th_() || ol_() || lk_H_k() >= lk_fs + lk_h + 0.05, str("drawer lock: not enough room under drawer ", k, "'s slide groove for its tooth"));
+    if (!lk_sp_on()) {
     assert(lt_x() + lb_e1 + 2.2 < lg_xs()[2] - lg_n - lb_S - 0.4 && lt_x() - lb_S - 5.2 > lg_xs()[1] + lg_n + 0.3, "lock bar: too narrow for the click track between the slots");
     assert(ll_xs()[3] + lb_e1 + 1.8 < lb_x1() - 3, "lock bar: too narrow for the ledges");
     assert(lb_S - lb_dL - lb_run >= 1.5, "lock bar: level stretch at UNLOCK under 1.5 mm");
+    }
     assert(panel_t >= 7.2, "drawer lock: the top panel must be at least 7.2 mm thick (panel_thickness or wall_thickness)");
+    if (!lk_sp_on()) {
     echo(str("lock bar: lugs ", lg_xs(), ", outer lugs ", lg_xs()[0] - (lk_x0 + lk_x1) / 2, " / ", 2 * face_cx - (lk_x0 + lk_x1) / 2 - lg_xs()[3], " mm from their blades; level at UNLOCK ", lb_S - lb_dL - lb_run));
     // what sets the least width: the click track (behind the bar) between the two inner slots
     assert(lt_x() + lb_e1 + 2.2 < lg_xs()[2] - lg_n - lb_S - 0.4 && lt_x() - lb_S - 5.2 > lg_xs()[1] + lg_n + 0.3, "lock bar: too narrow for the click track between the slots");
     assert(ll_xs()[3] + lb_e1 + 1.8 < lb_x1() - 3, "lock bar: too narrow for the ledges");
     assert(lb_S - lb_dL - lb_run >= 1.5, "lock bar: level stretch at UNLOCK under 1.5 mm");
+    }
 }
 
 // ---------------------------------------------------------------- helpers
@@ -346,13 +353,13 @@ module lk_top_cut() let (zb = cab_z1) {
         translate([x - 2.3, lw_y0 - 0.5, zb + lc_z1 - 0.4]) cube([lt_L + 2.3, lw_y1 - lw_y0 + 1, 0.4]);
         translate([x - 2.3, lw_y0 + lt_t, zb - 1]) cube([lt_L + 2.3, 1, lc_z1 + 1]);
     }
-    // the window
-    let (zt = zb + lk_T_band) {
-        translate([0, 0, zb - 1]) linear_extrude(lk_T_band + 2) lk_open_plan_r(0);
-        for (i = [0 : round(lk_wch / 0.2) - 1]) let (h = (i + 1) * 0.2, d = lk_wch - sqrt(max(0, lk_wch * lk_wch - h * h)))
-            translate([0, 0, zt - lk_wch + i * 0.2]) linear_extrude(0.201) lk_open_plan_r(d);
-        translate([0, 0, zt - 0.001]) linear_extrude(2) lk_open_plan_r(lk_wch);
-    }
+    lk_window_cut();
+}
+module lk_window_cut() let (zb = cab_z1, zt = zb + lk_T_band) {
+    translate([0, 0, zb - 1]) linear_extrude(lk_T_band + 2) lk_open_plan_r(0);
+    for (i = [0 : round(lk_wch / 0.2) - 1]) let (h = (i + 1) * 0.2, d = lk_wch - sqrt(max(0, lk_wch * lk_wch - h * h)))
+        translate([0, 0, zt - lk_wch + i * 0.2]) linear_extrude(0.201) lk_open_plan_r(d);
+    translate([0, 0, zt - 0.001]) linear_extrude(2) lk_open_plan_r(lk_wch);
 }
 // the bump on the tongue (it points at the bar)
 module lk_tongue_bump() let (x = lt_x(), o = lw_y0 - lt_tip, w = o / tan(lt_f)) translate([0, 0, cab_z1])
@@ -371,7 +378,7 @@ module lk_bottom_cut() {
             translate([0, 0, cab_z0 - 0.01]) linear_extrude(0.5) offset(delta = 0.8) lk_sock_2d();
         }
     }
-    let (zr = cab_z0 - panel_t, zi = cab_z0) {
+    translate([sl_shift, 0, 0]) let (zr = cab_z0 - panel_t, zi = cab_z0) {
         translate([0, 0, zr]) linear_extrude(zi - zr + 1) lk_rel_plan_r(0);
         for (i = [0 : round(lb_rwch / 0.2) - 1]) let (h = (i + 1) * 0.2, d = lb_rwch - sqrt(max(0, lb_rwch * lb_rwch - h * h)))
             translate([0, 0, zr + lb_rwch - (i + 1) * 0.2]) linear_extrude(0.201) lk_rel_plan_r(d);
@@ -383,10 +390,11 @@ module lk_bottom_cut() {
 module drawer_lock_wall_cut(right) if (lk_on()) lk_mirror(right) lk_wall_cut();
 module drawer_lock_side_add(right) if (lk_on()) lk_mirror(right) lk_tooth();
 module drawer_lock_top_blank() {}
-module drawer_lock_top_cut() if (lk_on()) { lk_top_cut(); if (lock_marks != "none" && lock_marks_place == "top") lt_marks(1); }
-module drawer_lock_top_add() if (lk_on()) lk_tongue_bump();
-module drawer_lock_bottom_cut() if (sa_lock()) lk_bottom_cut();
-module drawer_lock_assembly() if (lk_on() && drawer_lock_shown) let (s = lk_view_open() ? lb_S : 0, $wl_fn = vl ? 8 : undef) {
+module drawer_lock_top_cut() if (lk_sp_on()) sl_top_cut(); else if (lk_on()) { lk_top_cut(); if (lock_marks != "none" && lock_marks_place == "top") lt_marks(1); }
+module drawer_lock_top_add() if (lk_sp_on()) sl_top_add(); else if (lk_on()) lk_tongue_bump();
+module drawer_lock_bottom_cut() if (sa_lock()) lk_bottom_cut();      // (its notch: where the grip of a cabinet below is, sl_shift)
+module drawer_lock_assembly() if (lk_sp_on() && drawer_lock_shown) let ($wl_fn = vl ? 8 : undef) sl_assembly(lk_view_open() ? sl_S : 0, lk_view_open() ? 1 : 0);
+else if (lk_on() && drawer_lock_shown) let (s = lk_view_open() ? lb_S : 0, $wl_fn = vl ? 8 : undef) {
     color("#e2b13c") translate([0, 0, lb_lift(s)]) lp_portal();
     vl_up(1) color("#c0392b") lb_bar(s);
     if (lock_marks == "inlay") vl_up(2) color(pu(lock_marks_place == "top" ? "cabinet_top" : "lock_bar")) if (lock_marks_place == "top") lt_marks(); else translate([s, 0, cab_z1]) lb_marks();
@@ -394,7 +402,7 @@ module drawer_lock_assembly() if (lk_on() && drawer_lock_shown) let (s = lk_view
 // portal on its back (y = lk_y1 down); bar on its front face
 M_portal = [[1, 0, 0, -lk_x0], [0, 0, 1, -lk_z0()], [0, -1, 0, lk_y1], [0, 0, 0, 1]];
 M_bar = [[1, 0, 0, -lb_x0], [0, 0, -1, cab_z1 + lb_gz], [0, 1, 0, -lb_yf], [0, 0, 0, 1]];
-module drawer_lock_part(name) if (lk_on()) {
+module drawer_lock_part(name) if (lk_sp_on()) sl_part(name); else if (lk_on()) {
     if (name == "lock_portal") multmatrix(M_portal) lp_portal();
     else if (name == "lock_bar") multmatrix(M_bar) lb_bar();
     else if (name == "lock_bar_marks" || name == "lock_top_marks") {

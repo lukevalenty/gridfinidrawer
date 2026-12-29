@@ -2,7 +2,7 @@
 //
 //   line_words(part, g, k = 0, deep = undef, colour = "second")
 //     part     slider_left  slider_right  drawer_side_left  drawer_side_right  drawer_face  drawer_back  drawer_floor
-//              cabinet_side_left  cabinet_side_right  cabinet_top  cabinet_bottom  cabinet_back  lock_bar  lock_frame
+//              cabinet_side_left  cabinet_side_right  cabinet_top  cabinet_bottom  cabinet_back  lock_bar  lock_frame  lock_cover
 //     g        the build's sizes: wl_sizes(...) below
 //     k        which drawer, from the lowest (0) up; for sliders and drawer parts
 //     deep     how deep the words go into the surface (mm); left out: 0.4 on sliders and in a second colour, 0.6 engraved
@@ -18,7 +18,7 @@
 /* ---------------------------------------------------------------- words (one table: a translation replaces these) */
 wl_names = [["slider_left", "LEFT SLIDER"], ["slider_right", "RIGHT SLIDER"], ["drawer_side_left", "LEFT DRAWER"], ["drawer_side_right", "RIGHT DRAWER"], ["drawer_face", "FRONT DRAWER"],
     ["drawer_back", "BACK DRAWER"], ["drawer_floor", "BOTTOM DRAWER"], ["drawer_body", "DRAWER BODY"], ["drawer_one", "DRAWER"], ["cabinet_side_left", "LEFT CABINET"], ["cabinet_side_right", "RIGHT CABINET"], ["cabinet_top", "TOP CABINET"],
-    ["cabinet_bottom", "BOTTOM CABINET"], ["cabinet_back", "BACK CABINET"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"],
+    ["cabinet_bottom", "BOTTOM CABINET"], ["cabinet_back", "BACK CABINET"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"], ["lock_cover", "LOCK COVER"],
     ["left", "left slider"], ["right", "right slider"], ["front", "front"], ["bar", "lock bar"], ["frame", "lock frame"], ["x", "x"], ["slim", "slim"], ["covered", "covered"],
     ["edge_front", "front"], ["edge_back", "back"], ["edge_left", "left"], ["edge_right", "right"]];
 wl_font = "Liberation Sans:style=Bold";
@@ -145,16 +145,16 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
             for (x = M) { wl_on([x, 0, g[9]], -X, Y, -Z, q, colour) wl_edge("edge_front"); wl_on([x, gd, g[9]], X, -Y, -Z, q, colour) wl_edge("edge_back"); }
             wl_on([0, yc, g[9]], Y, X, -Z, q, colour) wl_edge("edge_left"); wl_on([gw, yc, g[9]], -Y, -X, -Z, q, colour) wl_edge("edge_right");
         }
-    else if (part == "cabinet_bottom" || part == "cabinet_top") let (b = part == "cabinet_bottom", s = gw > 50 ? (b && g[11][0] > 0 ? wl_R : wl_N) : wl_H, slot = b ? 0 : g[12], nt = slot > 0 ? [max(g[11][0], wl_w(wl_word("bar"), wl_R) / 2 + 5), 0] : b ? g[11] : [0, 0],
-            y = slot > 0 ? slot + 4.2 : 1.2, lo = slot > 0 ? y + 5.5 : nt[0] > 0 ? nt[1] : y + 1.8, hi = slot > 0 ? lo + 8.4 : g[10])
+    else if (part == "cabinet_bottom" || part == "cabinet_top") let (b = part == "cabinet_bottom", s = gw > 50 ? (b && g[11][0] > 0 ? wl_R : wl_N) : wl_H, slot = b ? 0 : g[12], nt = slot > 20 ? [0, 0] : slot > 0 ? [max(g[11][0], wl_w(wl_word("bar"), wl_R) / 2 + 5), 0] : b ? g[11] : [0, 0],
+            y = slot > 0 ? slot + 4.2 : 1.2, lo = slot > 0 ? y + 5.5 : nt[0] > 0 ? nt[1] : y + 1.8, hi = slot > 20 ? lo + 6 : slot > 0 ? lo + 8.4 : g[10])
         wl_on([gw / 2, 0, b ? g[3] : g[4]], b ? X : -X, Y, b ? Z : -Z, q, colour) {
             if (nt[0] > 0) for (i = [-1, 1]) let (a = i * (nt[0] + 2), e = i * (gw / 2 - 2)) wl_frontline(min(a, e), max(a, e), y);          // the notch, or the lock bar's name, takes the middle
             else wl_frontline(-gw / 2 + 2, gw / 2 - 2, y);
-            if (slot > 0) wl_t(wl_word("bar"), wl_R, 0, y - 0.35 * wl_R, "center");
+            if (slot > 0 && slot < 20) wl_t(wl_word("bar"), wl_R, 0, y - 0.35 * wl_R, "center");
             wl_t(name, s, 0, (lo + hi) / 2 - 0.48 * s - (b ? g[17] : 0), "center");
         }
     else if (part == "cabinet_back") let (s = gw > 50 ? wl_N : wl_H) wl_on([gw / 2, g[5], g[3] + g[10] - 3.5], X, Z, -Y, q, colour) wl_t(name, s, 0, -0.48 * s, "center");
-    else if (part == "lock_bar" || part == "lock_frame") wl_on([0, 0, 0], X, Y, Z, q, colour) wl_t(name, wl_H, 0, -0.48 * wl_H, "center");
+    else if (part == "lock_bar" || part == "lock_frame" || part == "lock_cover") wl_on([0, 0, 0], X, Y, Z, q, colour) if (k == 2) wl_lines(wl_two(name), wl_H, 0, 0, "center"); else wl_t(name, wl_H, 0, -0.48 * wl_H, "center");      // (k = 2: in two lines)
 }
 function wl_sizebase(d) = (-d[3] + 0.8 + d[8]) / 2 - 0.478 * (wl_small(d) ? wl_H : wl_S);                // lower band of the slider: between its edge (0.8 chamfer) and its rib
 // name and size of a slider, on the slider and in its groove: the same margin, the same heights

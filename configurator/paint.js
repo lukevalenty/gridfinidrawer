@@ -104,6 +104,7 @@ const ofHex = hex => HEX.get(hex) || (String(hex).startsWith('bins|') ? { k: 'bi
 // which piece a printed part (or its second-color body) belongs to
 function ofPart(part, own) {            // own: the drawer front it is, when fronts differ
   if (part === 'lock_top_marks') return { k: 'cabinet_top', what: 'use' };
+  if (part === 'lock_cover') return { k: 'cabinet_top', what: 'body' };
   if (part === 'lock_bar_marks') return { k: 'lock_bar', what: 'use' };
   if (part === 'labels_text') return { k: own || 'labels', what: 'text' };
   if (part === 'labels_plate') return { k: own || 'labels', what: 'body' };

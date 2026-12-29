@@ -16,7 +16,7 @@ if (sm == "top") cabinet_top();
 if (sm == "bottom") cabinet_bottom();
 if (sm == "wl") cabinet_side();
 if (sm == "wr") cabinet_side(right = true);
-if (sm == "bar") lb_bar(0);
+if (sm == "bar") { if (lock_type == "spring") sl_bar(sl_S); else lb_bar(0); }
 if (sm == "portal") translate([0, 0, lb_lift(0)]) lp_portal();
 if (sm == "foot") { if (ft_big()) ft_big_tpu(ft_pads()[ft_i]); else translate([ft_feet()[ft_i][0], ft_feet()[ft_i][1], cab_z0 - panel_t]) tpu_foot(); }
 if (sm == "nfeet") { echo(str("NF = ", ft_big() ? len(ft_pads()) : len(ft_feet()))); cube(1); }

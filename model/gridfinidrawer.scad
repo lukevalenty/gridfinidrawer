@@ -10,7 +10,7 @@
 // the part that receives it subtracts the matching socket from the same placement.
 
 /* [Part] */
-part = "assembly"; // [assembly, drawer_floor, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, release_key, lock_portal, lock_bar, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
+part = "assembly"; // [assembly, drawer_floor, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, release_key, lock_portal, lock_bar, lock_cover, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
 // Export single parts in their print orientation, on the bed (off = in assembly position)
 print_layout = true;
 // Which drawer (0 = bottom) single drawer parts are exported for, when drawers differ in height
@@ -382,6 +382,7 @@ include <lib/handles.scad>
 include <lib/labels.scad>
 include <lib/feet.scad>              // before stacking
 include <lib/drawer_lock.scad>          // before stacking
+include <lib/spring_lock.scad>
 include <lib/stacking.scad>
 include <lib/side_by_side.scad>
 include <lib/slide_stops.scad>

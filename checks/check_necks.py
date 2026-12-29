@@ -1,6 +1,7 @@
 # 18. Pieces that hang on nothing but a neck thinner than a printed line. The slicer lays no line across such a neck, so the piece comes off the bed loose, though the model is one body.
 #     check_necks.py [SET ...]      ONLY=cabinet: the five panels only      WIDTH=0.45      Every part in print pose: panels, drawers, sliders, lock, handle.
 # In each 0.2 mm layer everything thinner than WIDTH is taken away; what is left is tied together from layer to layer. More than one piece of at least 0.5 mm3 = BAD.
+# The top with the lock spring is five pieces on purpose: the top, the slider and its three links.
 # "held elsewhere": such a neck in some layers, but the piece is one with the part in others.      
 from check_common import *
 JR=m3.JoinType.Round; WD=float(os.environ.get('WIDTH','.45')); LH=.2; MINV=.5
@@ -28,8 +29,9 @@ if __name__=='__main__':
     O=Out('check_necks'); only=os.environ.get('ONLY'); J=[]
     for s in sets(sys.argv[1:]):
         d=' '.join(bld.defs(s)); J+=[(s,p,0) for p in CAB]
-        if only!='cabinet': J+=[(s,p,k) for k in drawers(s) for p in DRW+bld.SLD]+[(s,p,0) for p in (LOCK if 'drawer_lock="blade"' in d else [])+(HAND if 'carry_handle=true' in d else [])]
+        if only!='cabinet': J+=[(s,p,k) for k in drawers(s) for p in DRW+bld.SLD]+[(s,p,0) for p in (LOCK if 'drawer_lock="blade"' in d else [])+(['lock_cover'] if 'lock_type="spring"' in d else [])+(HAND if 'carry_handle=true' in d else [])]
     for s,p,k,L,t in work('check_necks','one',J):
         if L is None: O(False,f'{s} drawer {k}: {p}: not built: {t}'); continue
+        if p=='cabinet_top' and 'lock_type="spring"' in ' '.join(bld.defs(s)): O(len(L)==5 and all(abs(v-w)<6 for (v,b),w in zip(L[1:],(2203,261,261,261))),f'{s} drawer {k}: {p}: the top, the slider and three links, {len(L)} pieces'); continue
         O(len(L)==1,f'{s} drawer {k}: {p}: '+(f'one piece'+(f' (necks under {WD:g} in {t} layers, held elsewhere)' if t else '') if len(L)==1 else f'{len(L)-1} loose: '+'; '.join(f'{v:.1f} mm3 at x {b[0]}..{b[3]}, y {b[1]}..{b[4]}, height {b[2]:.1f}..{b[5]:.1f}' for v,b in L[1:7])))
     sys.exit(O.end()>0)

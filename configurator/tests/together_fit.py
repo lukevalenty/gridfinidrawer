@@ -4,6 +4,7 @@
   python3 tests/together_fit.py [PAIRS] [SEED] [mode]      needs node, OpenSCAD (OPENSCAD=...), numpy and manifold3d. JOBS=3: three at a time. About 10 s a pair on one processor
 
 mode: near (default: two cabinets of one size that differ in a few settings), wild (any two designs of one size), old (ordinary settings only),
+      spring (the lock with a spring, 2 to 7 wide),
       fixed (pairs that did not fit, after one of the changes that together.js offers).
 Reports for every pair: a miss (together.js says it fits, the parts do not), a false alarm (it says they do not fit, but they do), and keys that do not go in.
 """
@@ -12,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np, manifold3d as m3
 HERE = os.path.dirname(os.path.abspath(__file__)); N, SEED, MODE = (sys.argv[1:] + ['20', '1', 'near'][len(sys.argv) - 1:])[:3]
 MODEL = os.environ.get('MODEL', os.path.normpath(os.path.join(HERE, '../../model/gridfinidrawer.scad'))); SCAD = os.environ.get('OPENSCAD', '/opt/homebrew/bin/openscad'); CELL = 1000
-PARTS = ['part_asm("cabinet_bottom");', 'part_asm("cabinet_top");', 'feet_assembly();', 'if(lk_on()){lb_bar(0);lb_bar(lb_S);lp_portal();translate([0,0,lb_L])lp_portal();}', 'if(carry_handle)ch_place(false)carry_handle();',
+PARTS = ['part_asm("cabinet_bottom");', 'part_asm("cabinet_top");', 'feet_assembly();', 'if(lk_on()&&lock_type=="spring"){sl_bar(0);sl_bar(sl_S);sl_frame();translate([0,0,sl_up(sl_S)])sl_frame();sl_cover();}else if(lk_on()){lb_bar(0);lb_bar(lb_S);lp_portal();translate([0,0,lb_L])lp_portal();}', 'if(carry_handle)ch_place(false)carry_handle();',
          'in_drawer(0)translate([0,0,drawer_z(0)])drawer();', 'sbs_key();', 'sbs_tall_key();']
 NAMES = 'bottom top feet lock handle drawer key tall'.split()
 def man(v):

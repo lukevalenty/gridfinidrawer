@@ -277,6 +277,8 @@ const SETTINGS = [
   ['own_drawer_spare', ['right front','left front','right back','left back']],
   // where the cabinet stands: a base for the floor
   ['floor_base', ['none','low','high']],
+  // what holds the lock's bar
+  ['lock_type', ['click','spring']],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -475,6 +477,8 @@ DEFAULTS.push({ ...DEFAULTS[14], settings: { ...DEFAULTS[14].settings, one_layer
 // 27 December: the fold-out handle, wherever it fits (design.js has a rule for the ones from before: OLD_PULL). The handle is always in a link; this table only says that it is a new one
 // ... and drawers without sliders are made in one piece where they can be (drawers.js: apart, build)
 DEFAULTS.push({ ...DEFAULTS[15], settings: { ...DEFAULTS[15].settings, simple_drawer_build: 'one_piece' } });
+// 28 December: the lock with a lock spring
+DEFAULTS.push({ ...DEFAULTS[16], settings: { ...DEFAULTS[16].settings, lock_type: 'click' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

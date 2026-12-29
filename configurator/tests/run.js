@@ -20,7 +20,7 @@ const TESTS = [
   T('together', ['together_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
   T('open_far', ['open_far.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // the picture's pieces against the model
-  ...[[], ['more'], ['simple'], ['bins']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
+  ...[[], ['more'], ['simple'], ['bins'], ['lock']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
   // standard bins go all the way down in every square of every kind of drawer
   { name: 'bin_fit', cmd: ['python3', '-I', 'configurator/tests/bin_fit_test.py'], also: ['model', 'configurator/tests/bin_fit_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // a closed floor is as thick as it should be; which handle a drawer gets, by the page and by the model

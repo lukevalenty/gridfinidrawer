@@ -25,6 +25,7 @@ function shape(get) {
   const g = k => { const v = get(k); return v === undefined ? FIXED[k] : v; };
   const s = new Proxy({}, { get: (_, k) => k === 'drawers' ? L : g(k) }), L = Drawers.list(g), m = model.measures(s);
   const gu = m.gu, W = g('grid_width'), D = g('grid_depth'), panel = m.panel, wt = m.wt, cx = (m.x0 + m.x1) / 2, cy1 = m.gd + m.bt, back = m.back, x0 = m.x0 - m.over, x1 = m.x1 + m.over, y0 = m.y0, y1 = m.y1;
+  const ls = W === 2 ? 6.7 : W === 3 ? -3 : 0;      // (narrow cabinets have the lock's window a little aside: sl_shift in lib/spring_lock.scad)
   const lock = g('drawer_lock') === 'blade', any = !!g('stack_any') && W >= 4 && D >= 2, shy = lock || any, closed = shy && !!g('bottom_edge_closed'), feet = !!g('feet'), form = g('foot_shape'), big = form === 'bar' || form === 'L', fd = g('foot_d'), snap = g('foot_snap');
   const safe = !!g('safe_edges'), round = Math.max(g('panel_edge_round'), Math.min(g('safe_edge_r'), panel / 2 - 0.5)), corner = Math.min(g('safe_corner_r'), panel - 0.5), pc = safe || any ? corner : 0, pe = safe || any ? round : g('panel_edge_round');
   // the carry handle, folded, and the opening it needs over it (lib/stacking.scad: ch_*)
@@ -84,7 +85,7 @@ function shape(get) {
   // what the model refuses to build (its asserts about the things that change here): no fix may lead there
   const refused = feet && !big && (fb[1] - fb[0] < 2 * r || bb[1] - bb[0] < 2 * r) || g('carry_handle') && (T > panel - floor - 1.3 + room + E || (g('carry_handle_width') || 0) > 2 * (m.x1 - wt - cx - 4.3 - side) + E) || slot && (open[3] > back - 3 || open[2] < y0 + 10) || lock && (panel < 7.2 || m.dt < 7.3 - E);
   return { W, D, gu, L, panel, cx, refused: !!refused, thick: panel - floor - 1.3 + room, wall: g('wall_thickness'), x0, x1, y0, y1, z0: m.z0 - panel, z1: m.z1 + panel, w: x1 - x0, d: y1 - y0, h: m.z1 - m.z0 + 2 * panel, foot: feet && pads.length ? deep : 0, deep, snap, solid, form, feet: feet && pads.length > 0, pads, hollows: g('foot_dimples') ? pads : [], any, safe,
-    grip: lock ? [cx - 16.2, cx + 19, -6.4, 1.6, 4] : null, closed, notch: shy && !closed ? [cx - 21.5, cx + 21.5, -1e3, 4.2] : null,
+    grip: lock ? [cx + ls - 16.2, cx + ls + 19, -6.4, 1.6, 4] : null, closed, notch: shy && !closed ? [cx + ls - 21.5, cx + ls + 21.5, -1e3, 4.2] : null,
     handle: g('carry_handle') ? [cx - hw, cx + hw, hy0, yp + yo, Math.max(P, hp + Rp)] : null, open: slot ? open : null, panel0: floor, lock,
     fronts: L.map((_, k) => [m.z[k] - 2.5, m.z[k + 1] - 5]), ends: [m.x0 + g('front_side_gap'), m.x1 - g('front_side_gap')],        // (the drawers' fronts: heights, and from where to where)
     room: room + (L[0].type === 'bins' && L[0].slides === 'simple' ? 3.5 : 0),        // over a folded handle below: up to the lowest drawer. Without sliders its floor and back stand higher (measured: 4)
@@ -233,7 +234,7 @@ function offers(layout, issue) {
   if (issue.code === 'size') {
     // another size: the last way out, because it changes what fits into the drawers. Only sizes that this cabinet can have with all it has now
     const col = layout[A[0]].map((_, r) => [A[0], r]), dims = c => [val(get(c), 'grid_width'), val(get(c), 'grid_depth')], can = (c, [w, d]) => { const g = get(c), v = k => val(g, k), L = Drawers.list(g), N = Drawers.NEEDS; return w >= 1 && w <= 8 && d >= 2 && d <= 8
-      && !(v('drawer_lock') === 'blade' && w < 4) && !(v('carry_handle') && (w < 4 || d < 4)) && !(L.some(x => x.type !== 'bins') && (d < N.depth || w < N.width || w > N.most)) && !(w < 3 && dims(c)[0] >= 3 && L.some(x => x.pull === 'flip_pull')); };
+      && !(v('drawer_lock') === 'blade' && (w < (v('lock_type') === 'spring' ? 2 : 4) || w > 7 && v('lock_type') === 'spring')) && !(v('carry_handle') && (w < 4 || d < 4)) && !(L.some(x => x.type !== 'bins') && (d < N.depth || w < N.width || w > N.most)) && !(w < 3 && dims(c)[0] >= 3 && L.some(x => x.pull === 'flip_pull')); };
     for (const [from, to, a, b] of [[A, B, 0, 1], [B, A, 1, 0]]) for (const many of [false, true]) {
       const [w, d] = dims(to), who = many ? col.filter(c => !same(dims(c), [w, d])) : [from], p = { grid_width: w, grid_depth: d }; if (many && who.length < 2 || same(dims(from), [w, d]) || !who.every(c => can(c, [w, d]))) continue;
       const text = many ? `Make every cabinet in this stack ${w} wide and ${d} deep, like {${b}}. All their drawers change their size.` : `Make {${a}} ${w} wide and ${d} deep, like {${b}}. All its drawers change their size.`, group = [many ? 'all' + b : 'one' + a];

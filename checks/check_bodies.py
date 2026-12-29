@@ -19,6 +19,7 @@ def scene(s,open_=0.,lock=0.,raised=None):
         o['pins']=piece(s,'pins')
     if 'feet=true' in d: o['feet']=piece(s,'feet')
     if 'blade' in d: o['portal']=piece(s,'portal',extra=(f'lock_s={lock}',)); o['bar']=piece(s,'bar',extra=(f'lock_s={lock}',))
+    if 'lock_type="spring"' in d: o['cover']=piece(s,'cover')
     return o
 def pairs(o,skip=()):
     B={k:bb(m) for k,m in o.items()}; r=[]

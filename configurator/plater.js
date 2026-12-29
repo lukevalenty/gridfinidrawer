@@ -544,6 +544,11 @@ function partsPlan(p, opts) {
     add('lock_portal', 1, 'LOCK FRAME (100 % infill)');
     out[out.length - 1].settings = { sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' };   // (Bambu Studio refuses 100 % with the default grid pattern)
     add('lock_bar', 1, 'LOCK BAR');
+    if (p.lock_type === 'spring') {      // (more walls round the small moving parts, a firmer top round the spring: as it was test-printed)
+      out[out.length - 1].settings = { wall_loops: '4' };
+      add('lock_cover', 1, 'LOCK COVER'); out[out.length - 1].settings = { wall_loops: '4' };
+      out.find(e => e.part === 'cabinet_top').settings = { wall_loops: '4', sparse_infill_density: '25%', bottom_shell_layers: '4' };
+    }
   }
   if (opts && opts.joiningKeys && p.sbs_enable) { add('sbs_keys', 1, 'JOINING KEY'); add('sbs_plugs', 1, 'JOINING PLUG'); }
   // tall joining keys (2 x 2 blocks): only when asked for (sbs_tall, off by default), and only where the top and bottom

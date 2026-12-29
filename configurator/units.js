@@ -207,7 +207,7 @@ Units.tag = (unit, body, drawer, s, own) => {
   if (unit === 'bin' && s.bin_label_style === 'click') return body ? ['', 'f2f2ee', '1b1b1d'][body] : own && own.color ? 'bins|body<' + own.color : BODY.bin;
   if (unit === 'bin') { const c = own && own.color, i = own && own.ink; return body ? c ? `bins|text<${i || ''}<${c}` : i ? 'ink:' + i : '1b1b20' : c ? 'bins|body<' + c : BODY.bin; }
   if (unit === 'base_feet') return s.feet && s.feet_style !== 'solid' ? '2c2c2c' : '3a3d46';
-  if (unit === 'lock') return body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb';
+  if (unit === 'lock') return body === 0 ? 'e2b13c' : body === 1 ? 'c0392b' : body === 3 ? BODY.cabinet_top : s.lock_marks_place === 'top' ? 'f2f2ec' : 'f2f2eb';
   return [BODY, TEXT, {}][body][unit];
 };
 Units.DRAWER = DRAWER; Units.CABINET = CABINET;

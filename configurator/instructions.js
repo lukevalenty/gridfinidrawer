@@ -54,8 +54,10 @@ function jobs(d) {
   if (root.Drawers.BASES[v('floor_base')]) x.push(['floor_base', 'floor_base();'], ['base_foot', 'fb_feet();'], ['base_shim', 'fb_shim_at();']);
   if (v('carry_handle')) x.push(['carry_handle', 'ch_place(false)carry_handle();'], ['pin_left', 'translate([face_cx,ch_yp,ch_zp])ch_pin_asm();'], ['pin_right', 'translate([face_cx,ch_yp,ch_zp])mirror([1,0,0])ch_pin_asm();']);
   if (v('drawer_lock') === 'blade') {
-    x.push(['lock_portal', 'lp_portal();'], ['lock_bar', 'lb_bar(0);']);
-    if (v('lock_marks') === 'inlay') x.push(v('lock_marks_place') === 'front' ? ['lock_bar.use', 'translate([0,0,cab_z1])lb_marks();'] : ['cabinet_top.use', 'lt_marks();']);
+    const spring = v('lock_type') === 'spring';
+    if (spring) x.push(['lock_portal', 'translate([0,0,sl_lift])sl_frame();'], ['lock_bar', 'sl_bar(0);'], ['lock_cover', 'sl_cover();'], ['lock_spring_shut', 'sl_moving(0);'], ['lock_spring_open', 'sl_moving(1);']);
+    else x.push(['lock_portal', 'lp_portal();'], ['lock_bar', 'lb_bar(0);']);
+    if (v('lock_marks') === 'inlay') x.push(v('lock_marks_place') === 'front' ? ['lock_bar.use', spring ? 'sl_bar_marks();' : 'translate([0,0,cab_z1])lb_marks();'] : ['cabinet_top.use', spring ? 'sl_marks();' : 'lt_marks();']);
   }
   if (d.join) {
     if (v('sbs_top_keys')) x.push(['keys_top', 'for(y=sbs_key_y())translate([panel_x1,y,cab_z1+panel_t-sbs_depth])sbs_key();']);
@@ -79,7 +81,7 @@ const ECHO = `echo(str("INSTR",${js({
   gw: 'gw', gd: 'gd', gu: 'gu', cab: '[cab_x0,cab_x1,cab_z0,cab_z1,cab_y1]', panel: '[panel_x0,panel_x1,panel_y0,panel_y1,panel_t]', z: '[for(k=[0:num_drawers-1])drawer_z(k)]',
   units: '[for(k=[0:num_drawers-1])drawer_units(k)]', stage: '[for(k=[0:num_drawers-1])in_d(k,6)]', thin: 'mp_arm()?[face_cx,-ol_ft,(ma_bx+ma_re)/2]:[]', pads: '[for(k=[0:num_drawers-1])in_d(k,5)]', cx: 'face_cx', faceT: 'face_t', backT: 'bt', wall: 'wt', size: '[cabinet_width,cabinet_depth,cabinet_height]',
   slide: '[for(k=[0:num_drawers-1])in_d(k,0)]', lever: '[for(k=[0:num_drawers-1])in_d(k,1)]', hinge: '[for(k=[0:num_drawers-1])in_d(k,2)]', face: '[for(k=[0:num_drawers-1])in_d(k,3)]', label: '[for(k=[0:num_drawers-1])in_d(k,4)]',
-  lock: 'lk_on()?[lb_e1,lb_sa,lb_S,lb_L,lb_dL,lb_a,lb_sc,lb_yf,lk_win_hw,lc_yb]:[]', carry: 'carry_handle?[ch_yp,ch_zp,ch_dw?dw_xin(ch_two):-ch_xi+ch_g+ch_bi,ch_xo,ch_reach,ch_ztop]:[]', keys: 'sbs_enable?sbs_key_y():[]' })}));`;
+  lock: 'lk_sp_on()?[0,sl_S,sl_S,-sl_lift,sl_level,22,sl_sc,lb_yf,lk_win_hw,lc_yb,sl_side]:lk_on()?[lb_e1,lb_sa,lb_S,lb_L,lb_dL,lb_a,lb_sc,lb_yf,lk_win_hw,lc_yb]:[]', carry: 'carry_handle?[ch_yp,ch_zp,ch_dw?dw_xin(ch_two):-ch_xi+ch_g+ch_bi,ch_xo,ch_reach,ch_ztop]:[]', keys: 'sbs_enable?sbs_key_y():[]' })}));`;
 // (values that hang on the drawer: its slide's height, the middle of its front lever's finger rest, its handle's hinge, its front's middle and height, its label's middle)
 const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==0?z+slide_z():w==6?open_far()/2:w==5?ol_()?[wr_open(),wr_py(),ol_s0+ol_sg,z-ol_drop()+wr_pz(),z-ol_drop(),gr_y0(),ky_y]:cl_on()?[cl_open(),(cl_py()[0]+cl_py()[1])/2,-dt,z+(cl_pz()[0]+cl_pz()[1])/2]:[]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
 
@@ -272,8 +274,15 @@ function steps(d, kit) {
   add({ id: 'walls', title: 'Push the two sides on', done: [...base, back], move: [{ ...go([wl], [-out, 0, 0]) }, { ...go([wr], [out, 0, 0]) }],
     parts: [need('cabinet_side_left', wl), need('cabinet_side_right', wr)] });
   const shell = [...base, back, wl, wr], L = P.lock, locked = L.length > 0;
-  const bar = Q.one('lock_bar', 'lock_bar'), portal = Q.one('lock_portal', 'lock_portal'), barAt = s => Q.moved(bar, [s, 0, 0]), rise = s => Math.min(L[3], Math.max(0, (s - L[4]) * Math.tan(L[5] * Math.PI / 180))), portalAt = s => Q.moved(portal, [0, 0, rise(s)]);
-  if (locked) {
+  const spring = L.length > 10, wx = spring ? L[6] + 4.6 : P.cx, cover = Q.one('lock_cover', 'cabinet_top'), snap = open => spring ? [Q.one('lock_spring_' + (open ? 'open' : 'shut'), 'cabinet_top')] : [], more = open => spring ? [...snap(open), cover] : [];      // (L[3]: how the frame moves on the way to UNLOCK; with a lock spring down)
+  const bar = Q.one('lock_bar', 'lock_bar'), portal = Q.one('lock_portal', 'lock_portal'), barAt = s => Q.moved(bar, [s, 0, 0]), rise = s => Math.sign(L[3]) * Math.min(Math.abs(L[3]), Math.max(0, (s - L[4]) * Math.tan(L[5] * Math.PI / 180))), portalAt = s => Q.moved(portal, [0, 0, rise(s)]);
+  if (spring) {
+    const U = L[2], seat = barAt(U), frame = portalAt(U), down = far(D, 0.24, 40, 60), in3 = [roof, ...snap(true)], all = [...in3, seat, frame, cover];
+    add({ id: 'lock_bar', title: 'Slide the lock spring in the top to the open padlock, and lay the lock bar in: its notch takes the knob', turned: 'over', still: in3, marks: ['over', 'open'], move: [go([seat], [0, 0, -down])], parts: [need('cabinet_top', roof), need('lock_bar', bar)], cam: [32, 40] });
+    add({ id: 'lock_frame', title: 'Lay the lock frame onto the lock bar', turned: 'over', done: [...in3, seat], move: [go([frame], [0, 0, -down])], parts: [need('lock_portal', portal)], cam: [32, 40] });
+    add({ id: 'lock_cover', title: 'Lay the lock cover on, then slide it until it holds', turned: 'over', done: [...in3, seat, frame], move: [{ pieces: [cover], path: [{ t: [L[10], 0, -down], at: 0 }, { t: [L[10], 0, 0], at: 0.7 }, { t: [0, 0, 0], at: 1 }], turn: 0 }], parts: [need('lock_cover', cover)], cam: [32, 40] });
+    add({ id: 'top', title: 'Lower the lock frame into the slots of the sides and push the top on', done: shell, move: [go(all, [0, 0, H + 6])], marks: ['over'], show: 0.42 });
+  } else if (locked) {
     const [e1, sa] = L, seat = barAt(sa);
     add({ id: 'lock_frame', title: 'Lower the lock frame into the slots of the sides', done: shell, move: [go([portal], [0, 0, H + 6])], show: 0.42, parts: [need('lock_portal', portal)] });
     add({ id: 'lock_bar', title: 'Lay the lock bar into the top, then slide it a little to the right', turned: 'over', still: [roof], marks: ['over'],
@@ -286,7 +295,7 @@ function steps(d, kit) {
       { pieces: [portalAt(U)], path: [{ t: [0, 0, -L[3]], at: 0 }, { t: [0, 0, -L[3]], at: q(L[4]) }, { t: [0, 0, 0], at: q(bend) }, { t: [0, 0, 0], at: 1 }], turn: 0, noArrow: true, old: true }],
       zoom: [{ at: [P.cx, L[7] + 6, cz1 + pt], span: 105, cam: [14, 44], arrow: { from: [L[6] - 8, L[7] - 15, cz1 + pt], to: [L[6] + 26, L[7] - 15, cz1 + pt] } }], marks: ['open'], cam: [22, 30] });
   } else add({ id: 'top', title: 'Push the top on', done: shell, move: [go([roof], [0, 0, out])], parts: [need('cabinet_top', roof)] });
-  const cab = open => locked ? [...shell, roof, barAt(open ? L[2] : 0), portalAt(open ? L[2] : 0)] : [...shell, roof], carry = Q.one('carry_handle', 'carry_handle'), pins = [Q.one('pin_left', 'ch_dowel'), Q.one('pin_right', 'ch_dowel')], held = [];
+  const cab = open => locked ? [...shell, roof, barAt(open ? L[2] : 0), portalAt(open ? L[2] : 0), ...more(open)] : [...shell, roof], carry = Q.one('carry_handle', 'carry_handle'), pins = [Q.one('pin_left', 'ch_dowel'), Q.one('pin_right', 'ch_dowel')], held = [];
   sect = 'carry';
   if (carry) {
     const [yp, zp, xin] = P.carry, b = Q.box([pins[0]]), inward = P.cx + xin - b[0][0] + 0.6, near = { at: [P.cx, yp + 6, zp], span: far(W, 0.75, 120, 190), cam: [18, 46] };
@@ -398,10 +407,10 @@ function steps(d, kit) {
   // ---- using it
   sect = 'use';
   if (locked) {
-    const z = open => ({ at: [P.cx, L[7] + 6, cz1 + pt], span: 105, cam: [14, 44], arrow: open ? { from: [L[6] - 8, L[7] - 15, cz1 + pt], to: [L[6] + 26, L[7] - 15, cz1 + pt] } : { from: [L[6] + 20, L[7] - 15, cz1 + pt], to: [L[6] - 14, L[7] - 15, cz1 + pt] } });
-    const rest = open => [...shell, roof, ...held, ...there.flatMap(k => Q.drawer(k)), ...allSliders];
+    const z = open => ({ at: [wx, L[7] + 6, cz1 + pt], span: 105, cam: [14, 44], arrow: open ? { from: [L[6] - 8, L[7] - 15, cz1 + pt], to: [L[6] + 26, L[7] - 15, cz1 + pt] } : { from: [L[6] + 20, L[7] - 15, cz1 + pt], to: [L[6] - 14, L[7] - 15, cz1 + pt] } });
+    const rest = open => [...shell, roof, ...more(open), ...held, ...there.flatMap(k => Q.drawer(k)), ...allSliders];
     add({ kind: 'use', id: 'lock', title: 'Bar to the left: every drawer is locked', done: rest(), still: [], move: [{ pieces: [barAt(0)], path: [{ t: [L[2], 0, 0], at: 0 }, { t: [0, 0, 0], at: 1 }], turn: 0, noArrow: true }, { pieces: [portalAt(0)], path: [{ t: [0, 0, L[3]], at: 0 }, { t: [0, 0, 0], at: 1 }], turn: 0, noArrow: true, old: true }], show: 1, zoom: [z(false)], marks: ['closed'], cam: [22, 26] });
-    const o = rest().filter(p => ![...Q.drawer(top), ...slidersOf(top)].some(q => q.mesh === p.mesh && q.at[2] === p.at[2])), half = P.stage[top] * 0.5;
+    const o = rest(true).filter(p => ![...Q.drawer(top), ...slidersOf(top)].some(q => q.mesh === p.mesh && q.at[2] === p.at[2])), half = P.stage[top] * 0.5;
     add({ kind: 'use', id: 'open', title: 'Bar to the right: the drawers open', done: [...o, portalAt(L[2])], still: [barAt(L[2])], move: [
       { pieces: Q.drawer(top).map(p => Q.moved(p, [0, -2 * half, 0])), path: [{ t: [0, 2 * half, 0] }, { t: [0, 0, 0] }], turn: 0, soft: true }, ...(sl('left', top) ? [{ pieces: slidersOf(top).map(p => Q.moved(p, [0, -half, 0])), path: [{ t: [0, half, 0] }, { t: [0, 0, 0] }], turn: 0, noArrow: true, soft: true }] : [])], show: 1, zoom: [z(true)], marks: ['open'], cam: [22, 26] });
   }

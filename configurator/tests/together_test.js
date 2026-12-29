@@ -11,6 +11,7 @@ const TURNS = [s => s.feet_style = pick(['push_in', 'printed', 'solid']), s => s
   s => { const v = s.drawer_bin_units; if (v && v[0] !== 'one layer' && s.covered_drawers) v[0] = pick(['slim', 6]); }, s => s.simple_drawer_build = pick(['one_piece', 'body_front']),
   s => s.carry_handle_stack_slot = s.grid_width >= 4 && s.grid_depth >= 4 && r() < .6, s => s.carry_handle_thickness = pick([0, 14, 16]), s => s.carry_handle_width = pick([0, 110, 125]), s => s.carry_handle_clearance = pick([40, 50, 60]), s => s.panel_thickness = pick([0, 8, 9]), s => s.lighten_panels = false, s => s.front_side_gap = 0.5, s => s.bottom_edge_closed = true, s => s.safe_corner_r = pick([4, 6])];
 function pair(mode) {
+  if (mode === 'spring') { const l = pair('near'), thin = l.some(s => (s.drawer_bin_units || []).includes('one layer')), w = pick([2, 2, 3, 3, 4, 5, 6, thin ? 6 : 7]); l.forEach((s, i) => { s.grid_width = w; if (!i || r() < .6) { s.drawer_lock = 'blade'; s.lock_type = 'spring'; delete s.wall_thickness; delete s.fit; delete s.panel_thickness; } else delete s.lock_type; clean(s); }); return l; }
   const A = design(); for (const s of [A]) { delete s.drawer_open; delete s.joint_marks; s.assembly_marks = false; } if (mode === 'old') { A.foot_shape = pick(['L', 'L', 'round']); return [A, (B => (B.grid_width = A.grid_width, B.grid_depth = A.grid_depth, clean(B)))(design())]; }
   const n = 1 + Math.floor(r() * 3), B = mode === 'wild' ? { ...design(), grid_width: A.grid_width, grid_depth: A.grid_depth, assembly_marks: false } : { ...A };
   delete B.drawer_open; delete B.joint_marks; for (let i = 0; i < n; i++) { pick(TURNS)(B); if (r() < .3) pick(TURNS)(A); }
@@ -18,7 +19,7 @@ function pair(mode) {
   if (r() < .4) for (const s of [A, B]) { s.foot_shape = 'L'; s.feet_style = pick(['solid', 'printed']); }
   return [clean(A), clean(B)];
 }
-function clean(s) { s.assembly_marks = false; delete s.drawer_open; delete s.joint_marks; if (s.grid_width < 4 || s.grid_depth < 4) { delete s.carry_handle; delete s.carry_handle_stack_slot; } if (s.grid_width < 4) delete s.drawer_lock; if ((s.drawer_bin_units || []).includes('one layer')) s.covered_drawers = true; if (s.drawer_lock === 'blade') s.grid_extra_thickness = Math.max(5, s.grid_extra_thickness || 5); return s; }
+function clean(s) { s.assembly_marks = false; delete s.drawer_open; delete s.joint_marks; if (s.grid_width < 4 || s.grid_depth < 4) { delete s.carry_handle; delete s.carry_handle_stack_slot; } if (s.grid_width < 4 && s.lock_type !== 'spring') delete s.drawer_lock; if ((s.drawer_bin_units || []).includes('one layer')) s.covered_drawers = true; if (s.drawer_lock === 'blade') s.grid_extra_thickness = Math.max(5, s.grid_extra_thickness || 5); return s; }
 const js = s => Object.fromEntries(Object.entries({ ...s, carry_handle_raised: false }).filter(([k]) => k in base));
 if (what === 'pairs') {
   design(); for (let i = 0; i < SEED * 37; i++) design();

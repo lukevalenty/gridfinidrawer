@@ -7,7 +7,7 @@ for (const f of ['bins_layout', 'bins', 'things', 'bottoms', 'drawers', 'printer
 const { Steps, Planner, Plater, TimeModel, Drawers, Paint, Fit } = g, { execFileSync } = require('child_process'); let bad = 0; const check = (ok, what) => { if (!ok) { bad++; if (bad < 30) console.log('WRONG:', what); } };
 // designs of every kind, as designs.js makes them: its settings are words of the model, so they are read back here
 if (process.argv[2] === 'designs') { process.argv = [process.argv[0], 'x', '1', process.argv[4], process.argv[5]]; const { design, bins, U } = require('./designs.js'), kind = process.argv[4], n = +process.env.N, out = []; for (let i = 0; i < n; i++) out.push({ ...U.def, ...(kind === 'bins' ? bins(design()) : design()), ...(kind === 'base' ? { floor_base: i % 2 ? 'high' : 'low', feet: true } : {}) }); console.log(JSON.stringify(out)); return; }
-const all = ['', 'more', 'low', 'simple', 'bins', 'base'].flatMap((kind, i) => JSON.parse(execFileSync(process.execPath, [__filename, 'designs', String(SEED + i), String(SEED + i), kind], { env: { ...process.env, N: String(Math.ceil(COUNT / 6)) }, maxBuffer: 1e9 })).map(v => ({ v, kind })));
+const all = ['', 'more', 'low', 'simple', 'bins', 'base', 'lock'].flatMap((kind, i) => JSON.parse(execFileSync(process.execPath, [__filename, 'designs', String(SEED + i), String(SEED + i), kind], { env: { ...process.env, N: String(Math.ceil(COUNT / 7)) }, maxBuffer: 1e9 })).map(v => ({ v, kind })));
 let r0 = 7; const r = n => (r0 = r0 * 48271 % 2147483647) % n, shuffle = l => l.map(x => [r(1e6), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
 function box(w, d, h) { const V = [], T = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]; for (const z of [0, h]) for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) V.push(x * w / 2, y * d / 2, z); return { V: Float32Array.from(V), T: Uint32Array.from(T), size: [w, d, h], subs: [] }; }
@@ -48,7 +48,7 @@ all.forEach(({ v, kind }, no) => {
     const before = l.slice(0, i + 1).filter(x => x.cab === s.cab), has = re => s.parts.some(e => re.test(e.part)), stands = before.some(x => x.kind === 'frame'), d = L[s.k];
     if (s.kind === 'frame') {
       for (const p of ['cabinet_bottom', 'cabinet_top', 'cabinet_back', 'cabinet_side_left', 'cabinet_side_right']) check(has(new RegExp(`^${p}$`)), `${what}: the cabinet has no ${p}`);
-      for (const p of ['tpu_feet', 'lock_portal', 'lock_bar']) check(plan.some(e => e.part === p) === s.parts.some(e => e.part === p), `${what}: ${p} must come with the cabinet`);
+      for (const p of ['tpu_feet', 'lock_portal', 'lock_bar', 'lock_cover']) check(plan.some(e => e.part === p) === s.parts.some(e => e.part === p), `${what}: ${p} must come with the cabinet`);
     }
     // the base is a step of its own, with its feet and shims
     if (s.kind === 'base') for (const p of ['floor_base', 'base_foot', 'base_foot_tpu', 'base_shim']) check(plan.some(e => e.part === p) === s.parts.some(e => e.part === p), `${what}: ${p} must come with the floor base`);

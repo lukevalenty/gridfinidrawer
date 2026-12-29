@@ -1,0 +1,297 @@
+// The drawer lock with a lock spring that prints in place: lock_type = "spring". Widths 2 to 7.
+// NEW: the spring is test-printed (28 December 2026), the whole lock is not. In the configurator it is experimental.
+//
+//   TOP CABINET   carries the lock spring under its skin: a slider on three links and a springy arm (lib/spring_lock_data.scad). It snaps to both ends of its way and rests relaxed there.
+//                 The slider's arm reaches forward over the lock frame and ends in a knob
+//   LOCK BAR      slides 12 mm in the front channel, the knob sits in a notch in it. Prints on its front: its ramps are smooth
+//   LOCK FRAME    one U: a blade in each side wall, a crossbar over the drawers with lugs that run in closed slots of the bar. Bar left = frame up = LOCK, bar right = frame down = UNLOCK
+//   LOCK COVER    closes the channel from below. No click on it: a stiff strut that a fingertip turns aside
+// ASSEMBLY: top upside down; slider at UNLOCK; bar, frame, cover (up 5.6 mm toward UNLOCK, then toward LOCK until it holds). Then the top onto the cabinet, the blades into the walls' slots.
+// To take a broken lock apart: open the top drawer, take the cover off from below.
+//
+// Lengths along x are the model's, z from the panel's underside (cab_z1). s: way of the bar from LOCK (0) to UNLOCK (12).
+/* [Hidden] */
+include <spring_lock_data.scad>
+
+function sl_n() = grid_width;
+sl_shift = sl_n() == 2 ? 6.7 : sl_n() == 3 ? -3 : 0;      // (cabinets this narrow have no other lock; configurator/together.js has these numbers too)
+// (the window stands a little aside where the lugs and the spring need the room)
+sl_wc = face_cx + sl_shift; sl_w0 = sl_wc - 19.4; sl_w1 = sl_wc + 19.4;      // window
+sl_sc = sl_wc - 4.6;                             // the grip's middle at LOCK
+sl_am = sl_w0 - 14.3;                            // middle of the spring's travel
+sl_u0 = sl_am + sl_d_x[0]; sl_u1 = sl_am + sl_d_x[1];      // where the slider's arm goes
+sl_S = 12; sl_lift = 2.6; sl_level = 2.8; sl_tan = tan(22);                  // the bar's way, the frame's, level stretch at LOCK, slope
+function sl_up(s) = s <= sl_level ? sl_lift : max(0, sl_lift - (s - sl_level) * sl_tan);
+sl_z0 = 1.05; sl_z1 = 3.15;                      // crossbar, at UNLOCK
+sl_pl = 0.9; sl_cb = -0.1;                       // cover: its plate's top and bottom
+sl_bz = 0.95; sl_bt = 5.6; sl_yb = 1.5;          // bar: underside, top, back
+sl_hl = 3.4;                                     // half a lug
+sl_side = 5.6;                                   // the cover goes on this far beside its place
+sl_tw = 5; sl_hr = 4.2; sl_ht = 4.4; sl_lip = 2.1; sl_tr = 1.25;
+sl_kb = 2.6;                                     // half the width of the slider's arm and knob
+sl_last = 2 * face_cx - 2.7;
+// lugs of the frame; the last but few stand left and right of the window
+sl_lugs = let (l = sl_am - 12.95, r = sl_w1 + 22.1) sl_n() == 2 ? [l, sl_last] : sl_n() == 3 ? [3.3, sl_last] : sl_n() < 6 ? [3.3, l, r, sl_last] : [3.3, 58, l, r, 2 * face_cx - 56, sl_last];
+sl_rel = len(sl_lugs) > 2 ? sl_lugs[len(sl_lugs) / 2] + 10.8 : sl_last - 30.1;             // the cover's opening for a fingertip starts here, 14 long: no slot of the bar over it
+sl_c0 = -6.6; sl_c1 = 2 * face_cx + 6.6 - sl_side;                                         // the cover, in its place
+sl_posts = [sl_w0 - 4.5, sl_w1 + (sl_n() == 2 ? 5.3 : 3.2)];                               // two posts carry a beam under the window's rear edge
+sl_x0 = panel_x0 + 1.2; sl_x1 = panel_x1 - 1.2;                                            // channel
+// hooks of the cover's rear edge and of its front edge
+sl_rt = concat([for (i = [12 : -1 : 0]) let (x = sl_u0 - 12.3 - 12 * i) if (x > sl_c0 + 6) x],                      // left of the slider's arm: the last pocket ends 1.2 before its room
+    [for (x = [sl_c0 + 9 : 12 : sl_c1 - 6.001]) if (x > sl_u1 + 1 && (x + sl_tw < sl_rel - 9 || x > sl_rel + 17.5)) x]);
+sl_ft = sl_n() == 2 ? [5.5, 74.6] : sl_n() == 3 ? [13, 86.8, 109.4]
+    : [for (x = concat([for (i = [9 : -1 : 0]) if (sl_w0 - 6.5 - 24 * i > 6) sl_w0 - 6.5 - 24 * i], [sl_w1 + 13], [for (x = [sl_w1 + 49 : 24 : sl_c1 - 5.201]) x]))
+        if (x - 12.6 > sl_am - 6 + sl_kb + 0.9 || x - 6.6 < sl_am - 6 - sl_kb - 0.9) x];
+// under the slider's arm the crossbar is lower, as long as the arm passes there with the frame up; and thicker below
+sl_n0 = sl_am - 6 - 0.4 - sl_kb - 0.35; sl_n1 = sl_am - 6 + sl_level + sl_kb + 0.35;
+// the marks: behind the window, each where the grip stands when it applies
+sl_mx = 13; sl_my = 10.6;
+
+if (lk_sp_on()) {
+    assert(grid_width <= 7, "lock spring: widths 2 to 7");
+    assert(abs(panel_x0 + 16.55) < 0.01 && abs(panel_y0 + 9) < 0.01 && abs(lk_x0 + 14.3) < 0.01 && abs(panel_t - 7.5) < 0.01, "lock spring: only with the usual wall and panel thickness (7.5), rail thickness and overhang");
+    assert(!carry_handle || ch_y0 > 56.5, "lock spring: the carry handle's tray runs into it (a cabinet at least 4 units deep)");
+}
+
+// ---------------------------------------------------------------- the spring
+module sl_ex(L) for (l = L) translate([0, 0, l[0]]) linear_extrude(l[1] - l[0] + 0.001) for (q = [0]) sl_paths(l[2]);
+module sl_paths(P) let (o = [for (i = 0, k = 0; i < len(P); k = k + len(P[i]), i = i + 1) k]) polygon([for (p = P) each p], [for (i = [0 : len(P) - 1]) [for (j = [0 : len(P[i]) - 1]) o[i] + j]]);
+function sl_rp(z) = 2 + max(0, (1 - z) * 0.75);                               // a post: its foot is wider, it carries the link
+sl_play = 0.3;
+module sl_stack(p, h, g = 0, over = 0) for (i = [0 : round(h / 0.2) - 1]) translate([p[0], p[1], i * 0.2 - (i == 0 ? over : 0)]) cylinder(r = sl_rp((i + 0.5) * 0.2) + g, h = 0.201 + (i == 0 ? over : 0) + (i == round(h / 0.2) - 1 ? over : 0), $fn = 48);
+module sl_link(p, q) difference() {
+    linear_extrude(2.6) hull() for (c = [p, q]) translate(c) circle(r = 2 + sl_play + 1.7, $fn = 48);
+    for (c = [p, q]) sl_stack(c, 2.6, sl_play, 0.2);
+}
+module sl_slider() { sl_ex(sl_d_sl); for (p = sl_d_ps) sl_stack(p, 3.2); }
+sl_ends = [[sl_d_pf[0], sl_d_ps[0]], [sl_d_pf[1], sl_d_ps[1]], [sl_d_ps[2], sl_d_pa]];
+module sl_at() translate([sl_am, 0, cab_z1]) children();
+// slider and links as they print, or at LOCK / UNLOCK
+module sl_moving(k = -1) sl_at() if (k < 0) { sl_slider(); for (e = sl_ends) sl_link(e[0], e[1]); }
+    else let (P = sl_d_pose[k]) { translate([P[0][0], P[0][1], 0]) sl_slider(); for (i = [0 : 2]) let (q = P[i + 1]) translate([q[3], q[4], 0]) rotate(q[0]) translate([-q[1], -q[2], 0]) sl_link(sl_ends[i][0], sl_ends[i][1]); }
+
+// ---------------------------------------------------------------- top panel
+module sl_yz(x0, x1) lk_yz(x0, x1) children();
+module sl_xz(y0, y1) lk_xz(y0, y1) children();
+module sl_marks_2d() translate([sl_wc, sl_my]) if (lock_marks_style == "words") {
+        translate([-sl_mx, 0]) text("LOCK", size = 4.2, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+        translate([sl_mx, 0]) text("UNLOCK", size = 4.2, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+    } else { translate([-sl_mx, 0]) lb_padlock_2d(false, 9.6, 8); translate([sl_mx, 0]) lb_padlock_2d(true, 9.6, 8); }
+sl_md = min(lt_md, 0.5);                         // three layers stay under them
+module sl_marks(over = 0) translate([0, 0, cab_z1 + panel_t - sl_md]) linear_extrude(sl_md + over) sl_marks_2d();
+module sl_top_cut() {
+    translate([sl_wc - face_cx, 0, 0]) lk_window_cut();
+    translate([0, 0, cab_z1]) {
+        difference() {
+            union() {
+                intersection() {
+                    sl_yz(sl_x0, sl_x1) polygon([[-6.7, -1], [-6.7, 5.7], [-6.2, 6.2], [6.3, 6.2], [7.3, 5.2], [7.3, -1]]);
+                    translate([0, 0, -2]) linear_extrude(30) lk_panel_inset_2d(1.2);
+                }
+                // the cover's bed, with the pockets for its rear hooks and the way up beside them
+                sl_yz(sl_c0 - 0.4, sl_c1 + sl_side + 0.4) polygon([[6, -1], [9.55, -1], [9.55, 5.2], [8.55, 6.2], [6, 6.2]]);
+                // the roof's first layers are only short strips from front to back; the next ones lie on them: every bridge runs the short way
+                intersection() {
+                    let (c = [sl_x0, sl_u0 - 2.5, sl_w0 - 2.5, sl_w1 + 2.5, sl_x1]) for (k = [0 : 3]) let (e = [c[k], c[k + 1]], n = k == 1 ? 1 : ceil((e[1] - e[0]) / 10), w = (e[1] - e[0]) / n) for (i = [0 : n - 1])      // (a whole strip on each side of the window and of the slider's arm: the bridges over the arm run sideways and need a start)
+                        sl_yz(e[0] + i * w + 2.5, e[0] + (i + 1) * w - 2.5) polygon([[-5.9, 6.1], [-5.9, 6.4], [8.55, 6.4], [8.55, 6.1]]);
+                    translate([0, 0, -2]) linear_extrude(30) lk_panel_inset_2d(1.2);
+                }
+            }
+            // ledges under the bar
+            for (x = sl_ft) sl_yz(x - 0.2, x + sl_tw - 0.2) polygon([[-7.2, -0.01], [-5.6, -0.01], [-5.6, 0.35], [-6.4, 1.15], [-7.2, 1.15]]);
+            // two posts and the beam on them
+            for (x = sl_posts) translate([x, 0, -0.01]) linear_extrude(7) polygon([[0, 2.7], [1.2, 2], [2.8, 2], [4, 2.7], [4, 3.5], [0, 3.5]]);
+            translate([sl_posts[0] + 1.4, 2, 5.8]) cube([sl_posts[1] - sl_posts[0] + 1.2, 1.5, 2]);
+        }
+        for (x = sl_rt) {
+            sl_yz(x - 0.36, x + sl_tw + sl_side + 0.4) polygon([[9.3, 0.7], [10.95, 2.35], [10.95, sl_ht + 0.35], [9.3, sl_ht + 2]]);
+            sl_yz(x + sl_side - 0.1, x + sl_tw + sl_side + 0.5) polygon([[9.3, -1], [10.95, -1], [10.95, sl_ht + 0.35], [9.3, sl_ht + 2]]);
+        }
+        for (q = [0, sl_side]) sl_yz(sl_rel + 9.7 + q, sl_rel + 12.75 + q) polygon([[9.3, -1], [10.55, -1], [10.55, sl_ht + 0.35], [9.3, sl_ht + 1.6]]);      // the strut's notches: in its place, and where it goes up
+        // over the way of the slider's arm
+        translate([sl_u0, -6.7, 4.6]) cube([sl_u1 - sl_u0, 17.72, 6.4 - 4.6]);
+        difference() {
+            translate([sl_u0, -6.7, 6.39]) cube([sl_u1 - sl_u0 + 0.01, 17.75, 0.41]);
+            for (k = [0 : 4]) translate([sl_u0 - 1, -6.7 + k * (17.72 - 2.6) / 4, 6]) cube([sl_u1 - sl_u0 + 2, 2.6, 2]);
+        }
+        translate([sl_u0, 9, -1]) cube([sl_u1 - sl_u0, 2.02, 7.4]);
+    }
+    sl_at() sl_ex(sl_d_neg);
+    if (lock_marks != "none" && lock_marks_place == "top") sl_marks(1);
+}
+module sl_top_add() {
+    sl_at() {
+        translate([sl_d_br[0], sl_d_br[2], 0]) cube([sl_d_br[1] - sl_d_br[0], sl_d_br[3] - sl_d_br[2], sl_d_br[4]]);
+        for (p = sl_d_pf) sl_stack(p, 3.2);
+        sl_ex(sl_d_arm); sl_stack(sl_d_pa, 3.2);
+    }
+    if (part == "cabinet_top") sl_moving();
+}
+
+// ---------------------------------------------------------------- lock frame (at UNLOCK)
+// a lug's outline, its middle at x: the bar's slope lifts its lower left part, the slope over it pushes its upper right part down
+module sl_lug_2d(x, z = 0, g = 0) let (t = sl_hl * sl_tan, h = sl_hl, k = 0.4) translate([x, z]) offset(r = g + 0.3, $fn = 16) offset(delta = -0.3) mirror([1, 0])
+    polygon([[-h, sl_z0 + t - k * sl_tan], [-k, sl_z0], [2.55, sl_z0], [h, sl_z0 + 0.35], [h, sl_z1 - t + k * sl_tan], [k, sl_z1], [-2.55, sl_z1], [-h, sl_z1 - 0.35]]);
+module sl_notch() sl_xz(1, 8) polygon([[sl_n0, 2.3], [sl_n1, 2.3], [sl_n1 + 6.7 / sl_tan, 9], [sl_n0, 9]]);
+sl_h = cab_z1 - cab_z0 + lk_sock - 0.3;          // the blades end 0.3 over the bottom of their sockets
+module sl_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) for (zf = lk_fz_k()) let (z = drawer_z(k) + zf - cab_z1, x = lk_x0)      // z: the finger's lower edge at its tip (from there down at 45 degrees; flat on slim drawers and on low ones with sliders)
+    sl_xz(0, 10) polygon([[x + 0.8, z - 0.8], [x + 1.15, z - 0.8], [x + 3.3, th_() ? z - 0.8 : z - 2.95], [x + 3.3, z + 3], [x + 2.3, z + 2.1], [x + 0.8, z + 2.1]]);
+module sl_frame() translate([0, 0, cab_z1]) let (w = 2 * face_cx, a0 = sl_posts[0] - 0.4, a1 = sl_posts[1] + 4.4) difference() {
+    union() {
+        for (r = [false, true]) lk_mirror(r) difference() {
+            union() {
+                sl_xz(lk_y0, lk_y1) let (e = lk_x1, q = 2.75) {
+                    polygon([[lk_x0 + 0.77, -sl_h], [e - 0.77, -sl_h], [e, -sl_h + 0.77], [e, sl_z1], [lk_x0, sl_z1], [lk_x0, -sl_h + 0.77]]);
+                    difference() { translate([e - 0.01, sl_z0 - q]) square([q + 0.01, q + 0.1]); translate([e + q, sl_z0 - q]) circle(r = q, $fn = 48); }
+                }
+            }
+            sl_windows();
+        }
+        difference() {
+            union() {
+                difference() {
+                    translate([lk_x0, 2.1, sl_z0]) cube([w - 2 * lk_x0, lk_y1 - 2.1, sl_z1 - sl_z0]);
+                    translate([0, 0, -1]) linear_extrude(9) polygon([[a0, 4.05], [a0 - 2.1, 1.95], [a0 - 2.1, 0], [a1 + 2.1, 0], [a1 + 2.1, 1.95], [a1, 4.05]]);      // clear of the posts
+                }
+                for (x = sl_lugs) { sl_xz(-0.8, 2.6) sl_lug_2d(x);
+                    sl_yz(x - 4, x + 4) polygon([[4.1, sl_z1 - 0.1], [4.3, sl_z1 + 0.2], [5.3, sl_z1 + 0.2], [5.3, sl_z1 - 0.1]]); }      // pads: the frame meets the roof before a lug can ride over its slot
+            }
+            translate([sl_rel - 0.5, 1, 0]) cube([15, 7, 1.65]);                   // room for the fingertip
+        }
+        sl_xz(2.1, lk_y1) polygon([[sl_n0 - 1.2, 1.05], [sl_n0 - 0.8, 0.65], [sl_n1 + 1.6, 0.65], [sl_n1 + 2, 1.05], [sl_n1 + 2, 1.2], [sl_n0 - 1.2, 1.2]]);
+    }
+    sl_notch();
+    // beside the cover's bed the roof starts at 45 degrees
+    for (r = [false, true]) lk_mirror(r) sl_yz(-20, -6) polygon([[5.4, sl_z1 + 0.5], [7.6, sl_z1 + 0.5], [7.6, sl_z1 - 1.7]]);
+    if (assembly_marks) sl_frame_word();
+}
+
+// ---------------------------------------------------------------- lock bar (at LOCK)
+module sl_sweep(x, g) for (e = [[0, sl_level], [sl_level, sl_level + sl_lift / sl_tan], [sl_level + sl_lift / sl_tan, sl_S]]) hull() for (s = e) sl_lug_2d(x - s, sl_up(s), g);
+// a lug's slot: closed above and below over the whole way; only at UNLOCK open downward, where the frame goes in. The cover closes it
+module sl_slot_2d(x, g = 0.4) let (h = sl_hl + 0.35, l = x - sl_S - h, r = x - sl_S + h, f = sl_z0 + (sl_hl - 0.4) * sl_tan - g) {
+    sl_sweep(x, g); polygon([[l, -1], [l, sl_z0 + 0.6], [r, sl_z0 + 0.6], [r, f], [r + 0.45, f - 0.25], [r + 0.12, f - 0.45], [r + 0.12, -1]]); }
+module sl_box(a, b) translate(a) cube(b - a);
+module sl_grip() translate([sl_sc - lb_sc, 0, 0]) let (c = lb_sc) difference() {
+    union() {
+        intersection() { union() { lk_yz(c - 15, c + 15) lb_sec(false); lb_grip(); } sl_box([c - 15, -6.5, 2.6], [c + 15, 1.61, sl_bt]); }
+        intersection() { union() { lk_yz(c - 15, c + 15) lb_sec(false); lb_grip(); } sl_box([c - 11.75, -6.5, 2.6], [c + 11.75, 1.61, 12]); }
+    }
+    lk_xz(lb_yf - 1, lb_yr + 1) lb_scoop_2d();
+    for (i = [0 : lb_gn - 1]) let (d = lb_gd(i)) {
+        lk_xz(lb_yf + i * lb_gs - 0.001, lb_yf + (i + 1) * lb_gs) lb_scoop_2d(d);
+        lk_xz(lb_yr - (i + 1) * lb_gs, lb_yr - i * lb_gs + 0.001) lb_scoop_2d(d);
+    }
+}
+module sl_bar(s = 0) translate([s, 0, cab_z1]) let (x0 = sl_lugs[0] - sl_S - sl_hl - 1.65, x1 = sl_last + sl_hl + 2, c = sl_sc, w = sl_rel) difference() {
+    union() {
+        difference() {
+            sl_yz(x0, x1) polygon([[-6.4, 2.6], [-6.4, sl_bt - 0.5], [-5.9, sl_bt], [sl_yb, sl_bt], [sl_yb, sl_bz], [-3.3, sl_bz], [-5.05, 2.6]]);
+            sl_box([c - 11.4, -7, 2.6], [c + 11.4, 1.61, 12]);
+        }
+        sl_grip();
+        sl_yz(c - 11.4, c + 11.4) polygon([[-5.05, 2.61], [-3.3, sl_bz], [sl_yb, sl_bz], [sl_yb, 2.61]]);
+        // closed behind the scoop: carries the grip
+        translate([0, 0, sl_bz]) linear_extrude(5.1 - sl_bz) polygon([[c - 14.6, sl_yb - 0.01], [c + 14.6, sl_yb - 0.01], [c + 12.5, 3.7], [c - 12.5, 3.7]]);
+        sl_yz(c - 12.5, c + 12.5) polygon([[sl_yb - 0.6, sl_bz], [3.7, sl_bz], [3.7, 3.4], [sl_yb - 0.6, 3.4]]);
+    }
+    sl_xz(-1.2, 20) for (x = sl_lugs) sl_slot_2d(x);
+    sl_box([sl_am - 6 - sl_kb - 0.25, -3.55, -1], [sl_am - 6 + sl_kb + 0.25, 9, 9]);        // the knob's notch
+    // room for the edge of the cover's release
+    sl_box([w - 14.2, -9, -0.05], [w + 16.2, 2, 1.7]); sl_box([w + 16.1, -9, -0.05], [w + 21.8, -1.25, 1.7]);
+    for (x = sl_ft) sl_box([x - 12.6, -9, -1], [x - 6.6, -5.2, 9]);                         // past the top's ledges, only at UNLOCK
+    for (q = [[x0, 1], [x1, -1]]) linear_extrude(20) polygon([[q[0] - q[1], -7.4], [q[0] + q[1] * 3, -7.4], [q[0] + q[1] * 3, -6.4], [q[0], -3.4], [q[0] - q[1], -3.4]]);
+    if (assembly_marks && !vl) translate([c, 3.7, 3.03]) rotate([90, 0, 180]) model_words("lock_bar", 0, "one");
+    if (lock_marks != "none" && lock_marks_place == "front") translate([sl_shift, 0, 0]) lb_words();
+}
+
+// ---------------------------------------------------------------- lock cover (in its place). turn: its release, in degrees
+sl_phi = sl_tr / 15.3 * 180 / PI;
+sl_hx = sl_rel - 4; sl_hy = 8.775;               // the release turns about here
+module sl_pl(z0, z1, p) translate([0, 0, z0]) linear_extrude(z1 - z0) polygon(p);
+module sl_rr(d = 0) offset(r = d, $fn = 48) offset(r = 2.5, $fn = 48) offset(delta = -2.5) translate([sl_rel, -1.2]) square([14, 9]);
+module sl_pad() let (w = sl_rel, fy = function (x) 7.3 + sl_tr / 15.3 * (x - sl_hx)) difference() {
+    union() {
+        difference() {
+            union() {
+                sl_pl(sl_cb, sl_hr, [[w - 2.3, 8.35], [w - 1.6, fy(w - 1.6)], [w + 9.7, fy(w + 9.7)], [w + 12.3, fy(w + 12.3)], [w + 12.3, 9.2], [w - 2.3, 9.2]]);
+                difference() { sl_box([w - 2.1, -2.7, sl_cb], [w + 16.15, 9.2, sl_pl]); sl_pl(-1, 2, [[w - 3, 7.7], [w - 1.4, 7.7], [w - 1.7, 8.35], [w - 3, 8.35]]); }
+                difference() { sl_pl(sl_cb, sl_hr, [[w + 9.6, 9.1], [w + 10.35, 9.2], [w + 11.45, 10.5], [w + 12.42, 10.5], [w + 12.3, 9.1]]);
+                    sl_yz(w, w + 14) polygon([[9.15, sl_hr + 0.01], [10.6, sl_hr - 1.44], [12, sl_hr - 1.44], [12, sl_hr + 0.01]]); }
+            }
+        }
+        sl_yz(w + 0.3, w + 13.7) polygon([[-2.7, sl_pl - 0.1], [-2.7, 1], [-2.25, 1.45], [-1.6, 1.45], [-1.2, 1.05], [-1.2, sl_pl - 0.1]]);      // the edge to pull on
+    }
+    sl_pl(-1, 9, [[w + 8, -2.71], [w + 16.3, -2.2], [w + 16.3, -3], [w + 8, -3]]);
+    translate([0, 0, sl_cb]) linear_extrude(1.4) sl_rr();
+    translate([0, 0, sl_cb - 0.01]) linear_extrude(0.21) sl_rr(0.12); translate([0, 0, sl_cb + 0.2]) linear_extrude(0.2) sl_rr(0.06);
+}
+function sl_gap(y) = sl_rel - 2.5 - sl_tr / 15.3 * 1.35 * (8.7 - y);
+module sl_cover(turn = 0) translate([0, 0, cab_z1]) let (w = sl_rel, a = sl_w0, b = sl_w1, c0 = sl_c0, c1 = sl_c1, f0 = max(max([for (x = sl_ft) if (x < w - 6) x]) + sl_tw + 0.6, min(b + 1, w))) difference() {
+    union() {
+        difference() {
+            union() {
+                difference() {
+                    union() {
+                        sl_box([c0, -5, sl_cb], [c1, 9.2, sl_pl]); sl_box([c0, 7.5, sl_cb], [c1, 9.2, sl_hr]);
+                        sl_yz(c0, c1) polygon([[-5.25, sl_cb], [-3.5, sl_cb], [-3.5, sl_pl], [-4.7, sl_lip], [-5.25, sl_lip]]);
+                        sl_box([a + 1, -6.35, sl_cb], [b - 1 - sl_side, -5, sl_lip]);
+                        for (x = sl_ft) sl_yz(x, x + sl_tw) polygon([[-5.25, sl_cb], [-5.25, 0.25], [-6.35, 1.35], [-6.35, sl_lip], [-4.95, sl_lip], [-4.95, sl_cb]]);
+                        for (x = sl_rt) sl_yz(x, x + sl_tw) polygon([[9, sl_cb], [9, 0.65], [9.2, 0.85], [10.6, 2.25], [10.6, sl_hr], [7.5, sl_hr], [7.5, sl_cb]]);
+                    }
+                    sl_box([w - 6.5, -4.6, -1], [w + 17.5, 9.3, 9]);
+                }
+                sl_box([w - 6.51, -4.61, sl_cb], [w + 17.51, 9.2, sl_pl]); sl_box([w - 6.51, 7.5, sl_cb], [w + 17.51, 9.2, sl_hr]);
+                if (f0 < w + 9) sl_box([f0, -6.35, sl_cb], [min(concat([w + 17.5], [for (x = sl_ft) if (x > w) x - 5.8])), -5, sl_lip]);
+            }
+            sl_pl(-1, 9, [[sl_gap(7.2), 7.2], [sl_gap(-3.3), -3.3], [w - 1.5, -3.6], [w + 9.5, -4.3], [w + 17.35, -4.4], [w + 17.35, 9.4], [w - 6, 9.4], [w - 6, 7.2]]);
+        }
+        translate([sl_hx, sl_hy, 0]) rotate(turn) translate([-sl_hx, -sl_hy, 0]) sl_pad();
+        sl_pl(sl_cb, sl_hr, [[w - 6.3, 9.2], [w - 6.3, 7.9], [w - 5.8, 8.25], [w - 5.4, 8.35], [w - 2, 8.35], [w - 2, 9.2]]);
+    }
+    for (e = [[c0, 1], [c1, -1]]) {
+        sl_xz(-4.6, 7.45) polygon([[e[0] - e[1], sl_cb + 0.2], [e[0], sl_cb + 0.2], [e[0] + e[1] * 2, sl_pl], [e[0] + e[1] * 2, sl_pl + 0.01], [e[0] - e[1], sl_pl + 0.01]]);
+        sl_pl(sl_pl, 9, [[e[0] - e[1], -4.95], [e[0], -4.95], [e[0] + e[1] * 4, -3.4], [e[0] + e[1] * 4, -3], [e[0] - e[1], -3]]);
+    }
+    for (x = sl_posts) {
+        sl_box([x - sl_side - 0.4, 1.3, -1], [x + 4.4, 4.1, sl_pl + 0.01]);
+        for (q = [[x - sl_side - 0.4, -1], [x + 4.4, 1]]) sl_xz(1.3, 4.1) polygon([[q[0] - q[1] * 0.5, sl_pl - 0.6], [q[0], sl_pl - 0.6], [q[0] + q[1] * 0.9, sl_pl], [q[0] + q[1] * 0.9, sl_pl + 0.01], [q[0] - q[1] * 0.5, sl_pl + 0.01]]);
+    }
+    sl_box([sl_u0 - 0.2, -3.6, -2], [sl_u1, 2.3, 1.2]);                     // under the knob
+    sl_xz(1.8, 7.3) polygon([[sl_n0 - 7.6, 0.9], [sl_n0 - 7.2, 0.5], [sl_n1 + 2.4, 0.5], [sl_n1 + 2.8, 0.9], [sl_n1 + 2.8, 1.2], [sl_n0 - 7.6, 1.2]]);      // under the crossbar's thicker place
+    if (assembly_marks) sl_cover_word();
+}
+
+// ---------------------------------------------------------------- names
+// LOCK FRAME: on the inner face of the left blade, in the longest piece without a window; if that is too short, on the crossbar's underside from 4 wide on.
+// LOCK COVER: on its underside, clear of the thinner places
+function sl_word_l() = wl_w(wl_word("lock_frame"), wl_H) + 0.25;
+function sl_gaps() = let (W = [for (k = [num_drawers - 1 : -1 : 0]) let ($u = drawer_units(k), $drawer_index = k, $ts = ts_T[k], $fz = xd_fz[k]) for (zf = lk_fz_k()) drawer_z(k) + zf - cab_z1], t = concat([sl_z0 - 2.75], [for (z = W) z - 3.95]), b = concat([for (z = W) z + 2.6], [-sl_h + 1.5]))
+    [for (i = [0 : len(t) - 1]) [b[i], t[i]]];
+module sl_frame_word() let (G = [for (g = sl_gaps()) if (g[1] - g[0] >= sl_word_l()) g]) if (!vl) {
+    if (len(G) > 0) translate([lk_x1, (lk_y0 + lk_y1) / 2, (G[0][0] + G[0][1]) / 2]) multmatrix([[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 0, 1]]) model_words("lock_frame", 0, "one", 0.4);
+    else if (grid_width >= 4) translate([(sl_lugs[0] + sl_lugs[1]) / 2, 4.55, sl_z0]) rotate([0, 180, 0]) model_words("lock_frame", 0, "one", 0.4);
+}
+module sl_cover_word() if (!vl) translate([sl_n() == 2 ? 37.4 : sl_wc, sl_n() == 2 ? 0.7 : 2, sl_cb]) rotate([0, 180, 0]) model_words("lock_cover", sl_n() == 2 ? 2 : 0, "one", 0.4);
+
+// ---------------------------------------------------------------- hooks for lib/drawer_lock.scad
+M_sl_frame = M_portal_y() ;
+M_sl_bar = [[1, 0, 0, -sl_lugs[0] + sl_S + sl_hl + 1.65], [0, 0, -1, cab_z1 + 11.5], [0, 1, 0, 6.4], [0, 0, 0, 1]];
+function M_portal_y() = [[1, 0, 0, -lk_x0], [0, 0, 1, sl_h - cab_z1], [0, -1, 0, lk_y1], [0, 0, 0, 1]];
+module sl_part(name) {
+    if (name == "lock_portal") multmatrix(M_sl_frame) sl_frame();
+    else if (name == "lock_bar") multmatrix(M_sl_bar) sl_bar();
+    else if (name == "lock_cover") translate([-sl_c0, 6.35, -cab_z1 - sl_cb]) sl_cover(0.7 / 15.3 * 180 / PI);     // (its release prints a little past its place: it presses there)
+    else if (name == "lock_bar_marks" || name == "lock_top_marks") {
+        if (lock_marks != "inlay" || (name == "lock_top_marks") != (lock_marks_place == "top")) echo("drawer lock: no such inlay with these lock_marks settings");
+        else if (name == "lock_top_marks") multmatrix(print_pose("cabinet_top")) sl_marks();
+        else multmatrix(M_sl_bar) sl_bar_marks();
+    }
+}
+module sl_bar_marks() intersection() { translate([sl_shift, 0, cab_z1]) lb_words(); translate([-20, lb_yf, cab_z1 + sl_bz]) cube([2 * face_cx + 60, lock_marks_depth, sl_bt - sl_bz]); }
+module sl_assembly(s, k) {
+    color("#e2b13c") translate([0, 0, sl_up(s)]) sl_frame();
+    vl_up(1) color("#c0392b") sl_bar(s);
+    vl_up(3) color(pc("cabinet_top")) { sl_cover(); sl_moving(k); }
+    if (lock_marks == "inlay") vl_up(2) color(pu(lock_marks_place == "top" ? "cabinet_top" : "lock_bar")) if (lock_marks_place == "top") sl_marks(); else translate([s, 0, 0]) sl_bar_marks();
+}

@@ -16,6 +16,7 @@ const FEATURES = {
   labels: { name: 'Click-in labels', status: 'tested' },
   lock: { name: 'Lock on drawers with sliders', status: 'tested', why: 'Its finger is new: the same as on drawers without sliders, where it is test-printed.', used: d => locked(d) && d.drawers.some(x => !lockNew(x) && !x.made) },
   simple_lock: { name: 'Lock on simple drawers', status: 'tested' },
+  spring_lock: { name: 'Lock with a lock spring', status: 'experimental', why: 'Its spring is test-printed, the whole lock is not yet.', used: d => locked(d) && d.get('lock_type') === 'spring' },
   carry_handle: { name: 'Carry handle with the printed pin', status: 'tested' },
   printed_feet: { name: 'Rubber feet printed with the bottom', status: 'tested' },
   handle: { name: 'Handle on the drawer front', status: 'tested' },
@@ -92,7 +93,7 @@ api.drawers = (L, look, ks) => {
 api.extra = (p, box, note, on) => {
   if (p !== 'drawer_lock' && p !== '') return;
   // (the lock: what it would be on these drawers, on or off)
-  const d = { get: n => n === 'drawer_lock' ? 'blade' : root.gfd.value(n), drawers: root.gfd.drawers() }, ks = p === '' ? ['join'] : ['lock', 'thin_lock'].filter(k => FEATURES[k].used(d)), k = ks.find(is);
+  const d = { get: n => n === 'drawer_lock' ? 'blade' : root.gfd.value(n), drawers: root.gfd.drawers() }, ks = p === '' ? ['join'] : ['spring_lock', 'lock', 'thin_lock'].filter(k => FEATURES[k].used(d)), k = ks.find(is);
   badge(box, !!k); if (k && on) note.textContent += ' ' + FEATURES[k].why;
 };
 // the settings of a cabinet: the kinds of feet

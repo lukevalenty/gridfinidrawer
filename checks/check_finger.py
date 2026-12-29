@@ -8,6 +8,7 @@ def cab(u,sl='sliders',n=2,*more): q=lambda x:f'"{x}"' if isinstance(x,str) else
 S,F,B='drawer_side_','drawer_floor','drawer_body'
 KINDS={'4 units, sliders':(cab(4),S),'6 units, sliders':(cab(6),S),'12 units, sliders':(cab(12),S),'6 units, sliders, open':([x for x in cab(6) if 'covered' not in x],S),
        '4 units, simple':(cab(4,'simple'),B),'6 units, simple':(cab(6,'simple'),B),'6 units, simple, one piece':(cab(6,'simple',2,'simple_drawer_build="one_piece"'),B),
+       '6 units, sliders, lock spring':(cab(6,'sliders',2,'lock_type="spring"'),S),'6 units, simple, lock spring, 2 wide':(cab(6,'simple',2,'lock_type="spring"','grid_width=2'),B),'slim, lock spring, 3 wide':(cab('slim','sliders',2,'lock_type="spring"','grid_width=3'),S),'low 2, sliders, lock spring':(cab('low 2','sliders',2,'lock_type="spring"'),S),'low 3, simple, lock spring':(cab('low 3','simple',4,'lock_type="spring"'),F),'thin, sliders, lock spring':(cab('one layer','sliders',4,'lock_type="spring"'),F),'thin, simple, lock spring, 6 wide':(cab('one layer','simple',4,'lock_type="spring"','grid_width=6'),F),
        'slim':(cab('slim'),S),'low 2, sliders':(cab('low 2'),S),'low 3, sliders':(cab('low 3'),S),
        'thin, simple':(cab('one layer','simple',4),F),'thin markers, simple':(cab('one layer','simple',4,'drawer_bottom="markers"'),F),'low 2, simple':(cab('low 2','simple',4),F),'low 3, simple':(cab('low 3','simple',4),F),'thin, sliders':(cab('one layer','sliders',4),F)}
 LEAST=1.9
