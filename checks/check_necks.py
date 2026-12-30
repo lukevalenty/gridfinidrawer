@@ -32,6 +32,6 @@ if __name__=='__main__':
         if only!='cabinet': J+=[(s,p,k) for k in drawers(s) for p in DRW+bld.SLD]+[(s,p,0) for p in (LOCK if 'drawer_lock="blade"' in d else [])+(['lock_cover'] if 'lock_type="spring"' in d else [])+(HAND if 'carry_handle=true' in d else [])]
     for s,p,k,L,t in work('check_necks','one',J):
         if L is None: O(False,f'{s} drawer {k}: {p}: not built: {t}'); continue
-        if p=='cabinet_top' and 'lock_type="spring"' in ' '.join(bld.defs(s)): O(len(L)==5 and all(abs(v-w)<6 for (v,b),w in zip(L[1:],(2203,261,261,261))),f'{s} drawer {k}: {p}: the top, the slider and three links, {len(L)} pieces'); continue
+        if p=='cabinet_top' and 'lock_type="spring"' in ' '.join(bld.defs(s)): O(len(L)==5 and all(abs(v-w)<6 for (v,b),w in zip(L[1:],(2522 if 'grid_width=3' in bld.defs(s) else 3373,261,261,261))),f'{s} drawer {k}: {p}: the top, the slider and three links, {len(L)} pieces'); continue
         O(len(L)==1,f'{s} drawer {k}: {p}: '+(f'one piece'+(f' (necks under {WD:g} in {t} layers, held elsewhere)' if t else '') if len(L)==1 else f'{len(L)-1} loose: '+'; '.join(f'{v:.1f} mm3 at x {b[0]}..{b[3]}, y {b[1]}..{b[4]}, height {b[2]:.1f}..{b[5]:.1f}' for v,b in L[1:7])))
     sys.exit(O.end()>0)
