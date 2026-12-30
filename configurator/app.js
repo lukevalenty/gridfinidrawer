@@ -332,7 +332,7 @@ function marks() {
 
 function put(name, v) { if (JSON.stringify(v) === JSON.stringify(defaultOf(name))) delete state.params[name]; else state.params[name] = v; }
 function set(name, v, commit) {
-  lastSet = [name];
+  lastSet = [name]; if (name === 'lock_type') state.sprung = undefined;
   const ok = sane(defs.params.find(p => p.name === name), v), was = others();
   if (ok === undefined) { syncControls(); return; }        // an empty box: the value from before stays
   const own = name === 'handle_style' && value('handle_style_each').some(Boolean); put(name, ok); if (own) put('handle_style_each', []);      // (for all drawers: also for the ones that had another one)
@@ -342,7 +342,7 @@ function set(name, v, commit) {
 }
 // several settings at once, as one step for Undo; tag: steps with the same tag soon after each other count as one
 function setMany(o, tag) {
-  lastSet = Object.keys(o); const was = others();
+  lastSet = Object.keys(o); if ('lock_type' in o) state.sprung = undefined; const was = others();
   for (const [k, v] of Object.entries(o)) { const ok = sane(defs.params.find(p => p.name === k), v); if (ok !== undefined) put(k, ok); }
   done(tag); syncControls(); tellOthers(was, o);
 }
@@ -391,7 +391,7 @@ function buildPresets() {
 }
 async function applyPreset(p) {
   const kept = hooks.keep(), step = kept || hooks.anew && hooks.anew(), last = presets.find(x => x.id === state.preset); if (hooks.printer && hooks.printer()) state.bed = hooks.printer();
-  state.params = {}; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
+  state.params = {}; state.sprung = undefined; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
   for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
   // (an example without colors of its own keeps the ones that were picked here, but not those of the example before it)
   const like = q => JSON.stringify(Paint.clean(q, state.bed)); if (p.paint || last && last.paint && like(last.paint) === like(state.paint)) state.paint = Paint.clean(p.paint || {}, state.bed);
@@ -766,7 +766,7 @@ $('xcopy').addEventListener('click', async () => {
 });
 const plain = () => applyPreset({ ...presets[0], paint: {} });      // (a new design has nothing of the one before it, also not its colors)
 // the example that the design on screen still is, whatever the printer: a printer is chosen for oneself, not for a design. null: it is somebody's own work
-const bareOne = st => { const { bed, chosen, preset, name, shelf, ...o } = D.write(st); return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => n !== 'drawer_open').sort()) : v); };
+const bareOne = st => { const { bed, chosen, preset, name, shelf, sprung, ...o } = D.write(st); return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => n !== 'drawer_open').sort()) : v); };
 let exampleOf = [null, null];
 function example() {
   if (!D || !presets.length) return null; const now = JSON.stringify(state); if (exampleOf[0] === now) return exampleOf[1]; let hit = null;
@@ -812,7 +812,7 @@ function step(from, to) {
   const e = from.pop(), op = e.op;
   to.push({ s: cur, op: op && { id: op.id, before: op.after, after: op.before }, at: hooks.at && hooks.at() });
   if (op) hooks.design(op.id, op.before);
-  if (e.s !== cur) { Object.assign(state, JSON.parse(e.s)); show(); }
+  if (e.s !== cur) { Object.assign(state, { sprung: undefined }, JSON.parse(e.s)); show(); }
   cur = JSON.stringify(state); lastTag = null;
   keepState();
   on.changed();

@@ -90,8 +90,10 @@ function fit(D, defs, state) {
     if (P.low_drawers && value('grid_extra_thickness') < 6) { del('low_drawers'); note('low_drawers', 'normal bottom edges, for the lock'); }
     if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the lock'); }
     for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2]]) if (value(n) && value(n) < least) { del(n); note(n, 'walls 7.5 mm, for the lock'); }
+    // (sprung: the click is only there because the lock spring did not fit. It comes back as soon as it fits again)
+    if (state.sprung && (value('lock_type') !== 'click' || springFits(value))) { state.sprung = undefined; if (value('lock_type') === 'click') { put('lock_type', 'spring'); note('lock_type', 'the lock with the lock spring again'); } }
     if (value('lock_type') === 'spring' && !springFits(value)) {
-      if (value('grid_width') > 3) { put('lock_type', 'click'); note('lock_type', value('grid_width') > 7 ? 'the lock with a click (the lock spring is for widths up to 7)' : 'the lock with a click (the lock spring needs the usual walls)'); }
+      if (value('grid_width') > 3) { put('lock_type', 'click'); state.sprung = true; note('lock_type', value('grid_width') > 7 ? 'the lock with a click (the lock spring is for widths up to 7)' : 'the lock with a click (the lock spring needs the usual walls)'); }
       else { del('drawer_lock'); if (lockOn()) put('drawer_lock', 'none'); note('drawer_lock', 'no lock (3 wide needs the usual walls for it)'); }
     }
   }
