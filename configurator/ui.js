@@ -571,7 +571,9 @@ const touch = matchMedia('(pointer: coarse)').matches, typed = e => /^(text|sear
 document.addEventListener('focusin', e => {
   const typing = touch && !!e.target.closest('#panes') && typed(e.target);
   if (typed(e.target)) clearTimeout(ends); if (typing) document.body.classList.add('typing');
-  if (typing) setTimeout(() => { if (document.activeElement === e.target) toView(e.target, 0.06); }, 60);
+  if (typing) { const el = e.target, l = el.labels && [...el.labels].find(x => x.getClientRects().length && !x.contains(el)), over = l ? el.getBoundingClientRect().top - l.getBoundingClientRect().top : 0;
+    setTimeout(() => { if (document.activeElement === el) toView(over > 0 && over < 70 ? l : el, 0.06); }, 60);
+    setTimeout(() => { const t = el.getBoundingClientRect().top; if (document.activeElement === el && scrollY > 0 && t < 0) scrollTo(0, Math.max(0, scrollY + t - 8)); }, 600); }      // (Safari had moved the page to where the box was, on a phone that lies on its side)
 });
 // (not at once: a tap on a button beside the box takes the focus before it counts as a tap, and the button would have moved away)
 // (nor by asking which box has the focus: Safari still names the box after its keyboard is gone. A tap on the address there takes the keyboard away and tells only the window)
