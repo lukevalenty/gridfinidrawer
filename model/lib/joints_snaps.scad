@@ -9,6 +9,10 @@
 //   lugs      along the back's top and bottom edge: hang top or bottom on them, 1 or 2.5 cm to the right of its place, and push it down: they hold it up and down, front and rear
 // DRAWER: BOTTOM, BACK, LEFT, RIGHT, then FRONT: see the end of this file.
 js = joint_style == "snaps";
+// With the drawer lock the top has to come last and from above: the lock frame hangs in it and its two blades go down into both walls. So that edge keeps the hooks and
+// blocks of joint_style = "any": LEFT, BACK, BOTTOM, RIGHT, then (standing) TOP.
+js_lid = js && lk_on();
+function js_new(e) = js && !(js_lid && e > 0);
 function js_hook(i, n) = min(i, n - 1 - i) % 2 == 0;     // which places of an edge have hooks: both ends, then every other one
 
 // ---- blocks. Frame of an edge: u along it, v into the wall, w across the panel, outward
@@ -32,7 +36,7 @@ jp_n = [0.7, 0.45];                     // the post's notch for it: how deep, an
 function jp_c(i, n) = xj_wk[i][1] + (i == n - 1 ? jp_ut : jp_u);
 // (top and bottom: in the middle between two places, where neither a foot nor a pocket for joining cabinets is near)
 jp_tops = true;
-function jp_mid(e) = !jp_tops || e == 0 || carry_handle || grid_width < 2 ? [] : let (Q = xj_of(e), R = concat(xj_side(e > 0), xj_foot(e > 0), xj_lock(e > 0), e > 0 ? xj_legs : xj_anc)) [for (i = [0 : 1 : len(Q) - 2]) let (c = (Q[i][0] + Q[i + 1][0]) / 2) if (Q[i + 1][0] - Q[i][0] > 38 && len([for (q = R) if (q[0] < c + jp_a + 2.5 && q[1] > c - jp_a - 2.5) 1]) == 0) c];
+function jp_mid(e) = !jp_tops || e == 0 || carry_handle || !js_new(e) || grid_width < 2 ? [] : let (Q = xj_of(e), R = concat(xj_side(e > 0), xj_foot(e > 0), xj_lock(e > 0), e > 0 ? xj_legs : xj_anc)) [for (i = [0 : 1 : len(Q) - 2]) let (c = (Q[i][0] + Q[i + 1][0]) / 2) if (Q[i + 1][0] - Q[i][0] > 38 && len([for (q = R) if (q[0] < c + jp_a + 2.5 && q[1] > c - jp_a - 2.5) 1]) == 0) c];
 function jp_at_(e) = let (n = len(xj_wk)) e == 0 ? [for (i = [0 : n - 1]) jp_c(i, n)] : jp_mid(e);
 module jp_places() for (c = jp_at_($e)) translate([c, 0, 0]) children();
 // the nose: 4.5 mm long, 3 mm narrower on either side, 0.8 and 1.5 thinner
@@ -76,8 +80,8 @@ module jl_back_add(top) for (x = jl_x(top)) xe_swap() { xe_along(x, x + jl_l - 1
 
 // ---- what the walls, top, bottom and back get (called from lib/joints_cabinet.scad)
 module js_each() let (Q = xj_of($e), n = len(Q)) for (i = [0 : 1 : n - 1]) let ($q = Q[i], $hk = js_hook(i, n), $c = xc_p(Q[i][2][0]), $bh = Q[i][2][1]) children();
-module js_wall_cut() xw_edges() js_each() if ($hk) xe_at($q[0]) xa_socket($c, hang = true, droop = xw_droop);
-module js_wall_add() if ($xt < 2) xw_edges() { js_each() { xe_at($q[0]) difference() { jb_block(jb_a, $bh); if ($hk) xa_socket($c, hang = true, droop = xw_droop); }
+module js_wall_cut() xw_edges() if (js_new($e)) js_each() if ($hk) xe_at($q[0]) xa_socket($c, hang = true, droop = xw_droop);
+module js_wall_add() if ($xt < 2) xw_edges() if (js_new($e)) { js_each() { xe_at($q[0]) difference() { jb_block(jb_a, $bh); if ($hk) xa_socket($c, hang = true, droop = xw_droop); }
         if ($e != 0 && js_small($e, $q)) xe_at($q[0] + jb_side($q) * jb_s) jb_block(jb_sa, $bh); }
     jp_places() jp_post(); }
 module js_panel_cut(e) { js_each() { xe_at($q[0]) { jb_pocket(jb_a, $bh); if ($hk) xa_own_cut($c, hi = $c[5] + 0.4, v1 = $c[2]); }

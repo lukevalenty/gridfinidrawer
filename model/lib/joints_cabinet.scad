@@ -164,11 +164,11 @@ function xj_of(e) = e > 0 ? xj_wt : e < 0 ? xj_wb : xj_wk;
 module xw_own() for (q = xj_of($e)) translate([q[1], 0, $e == 0 ? -fit : 0]) xe_swap() let ($c = $e == 0 ? xc_wk : xc_w) children();        // the wall's own pairs
 module xw_theirs() for (q = xj_of($e)) xe_at(q[0]) let ($c = xc_p(q[2][0]), $bh = q[2][1]) children();                                    // the other panels' pairs
 module xw_cut() {
-    if (js) js_wall_cut(); else xw_edges() { xw_own() xa_own_cut($c, hi = xw_sk); xw_theirs() xa_socket($c, hang = true, droop = xw_droop); }
+    if (js) js_wall_cut(); if (!js || js_lid) xw_edges() if (!js || $e > 0) { xw_own() xa_own_cut($c, hi = xw_sk); xw_theirs() xa_socket($c, hang = true, droop = xw_droop); }
     for (z = [cab_z0 - 40 + 0.01, cab_z1 - 0.01]) translate([-500, -5, z]) cube([1000, 5 + xw_fg, 40]);
 }
-module xw_tines() if (js) js_wall_add(); else xw_edges() { xw_own() xa_tines($c, bed = 2, ph = xw_sk + 0.01); if ($xt < 2) xw_theirs() difference() { xe_block($bh) xw_block_2d($bh); xa_socket($c, hang = true, droop = xw_droop); }
-    if ($xt < 2) for (k = kc_keys($e)) kc_block(k) xw_block_2d(k[2]); }
+module xw_tines() { if (js) js_wall_add(); if (!js || js_lid) xw_edges() if (!js || $e > 0) { xw_own() xa_tines($c, bed = 2, ph = xw_sk + 0.01); if ($xt < 2) xw_theirs() difference() { xe_block($bh) xw_block_2d($bh); xa_socket($c, hang = true, droop = xw_droop); }
+    if ($xt < 2) for (k = kc_keys($e)) kc_block(k) xw_block_2d(k[2]); } }
 // side-by-side key pockets reach over the seam into the walls' skin: the same pocket in both (and 0.1 further in: the pry notch would
 // leave a film at the skin's end)
 module xw_shared_cut(right) for (t = [true, false], d = [0, 0.1]) translate([right ? -d : d, 0, 0]) side_by_side_panel_cut(t);
@@ -177,11 +177,11 @@ module xw_shared_cut(right) for (t = [true, false], d = [0, 0.1]) translate([rig
 module xp_walls(e) for (l = [true, false]) xw_edges(l) if ($e == e) children();
 module xp_wall_cut(e, y0, y1) xp_walls(e) {
     for (r = kc_rest(y0, y1, kc_tabs(e))) xe_along(r[0], r[1]) { xe_line_b(panel_t, wt, xw_sk, xe_g); translate([xw_sk - xw_end, -6]) square([1, 6 + xw_sk - (wt - panel_t) - xw_end + xe_g]); }
-    if (js) js_panel_cut($e); else { xw_theirs() { xa_own_cut($c, hi = $c[5] + 0.4, v1 = $c[2]); xe_pocket(xw_pf) xw_block_2d($bh, true); }
+    if (js_new($e)) js_panel_cut($e); else { xw_theirs() { xa_own_cut($c, hi = $c[5] + 0.4, v1 = $c[2]); xe_pocket(xw_pf) xw_block_2d($bh, true); }
     xw_own() xa_socket($c); }
-    if (!js) for (k = kc_keys(e)) kc_pocket(k, xw_pf) xw_block_2d(k[2], true);
+    if (!js_new(e)) for (k = kc_keys(e)) kc_pocket(k, xw_pf) xw_block_2d(k[2], true);
 }
-module xp_wall_add(e) if (js) js_panel_add(e); else xp_walls(e) let (Q = xj_of(e), n = len(Q)) for (i = [0 : 1 : n - 1]) xe_at(Q[i][0]) let ($c = xc_p(Q[i][2][0])) {
+module xp_wall_add(e) if (js_new(e)) js_panel_add(e); else xp_walls(e) let (Q = xj_of(e), n = len(Q)) for (i = [0 : 1 : n - 1]) xe_at(Q[i][0]) let ($c = xc_p(Q[i][2][0])) {
     if ($xt < 2) xa_rib_set(xw_pf, Q[i][2][1], i == 0 || i == n - 1 ? xa_at : []);
     xa_tines($c, ph = $c[5] + 0.41); }
 
@@ -202,8 +202,8 @@ module xp_rear(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, Y, [0, 0, top 
 module xb_edge(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, [0, 0, top ? 1 : -1], Y) children();       // ... and from the back
 
 // ---- top and bottom panel: what they give up along their edges, and their hooks, blocks and ribs
-module xp_cut(top) { xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + 1); if (js) xp_rear(top) jl_top_cut(top); else let (q = top ? xj_kt : xj_kb) xp_rear(top) xq_cut(q[1], q[0], top, false); }
-module xp_tines(top) { xp_wall_add(top ? 1 : -1); if (js) xp_rear(top) jl_top_add(top); else let (q = top ? xj_kt : xj_kb) xp_rear(top) xq_add(q[1], q[0]); }
+module xp_cut(top) { xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + 1); if (js_new(top ? 1 : -1)) xp_rear(top) jl_top_cut(top); else let (q = top ? xj_kt : xj_kb) xp_rear(top) xq_cut(q[1], q[0], top, false); }
+module xp_tines(top) { xp_wall_add(top ? 1 : -1); if (js_new(top ? 1 : -1)) xp_rear(top) jl_top_add(top); else let (q = top ? xj_kt : xj_kb) xp_rear(top) xq_add(q[1], q[0]); }
 // (front corners round, r; rear corners rb: the walls' half of the round is their 45 degree edge)
 module xp_plan_2d(size, r, rb = 0) let (w = size[0], h = size[1]) difference() {
     hull() {
@@ -227,12 +227,12 @@ module xb_plan_2d() translate([panel_x0, back_y0]) difference() {
     square([cabinet_width, panel_t]);
     if (pb_r > 0) for (m = [0, 1]) translate([m * cabinet_width, panel_t]) mirror([m, 0]) difference() { translate([-1, -pb_r]) square([pb_r + 1, pb_r + 1]); translate([pb_r, -pb_r]) circle(r = pb_r); translate([pb_r - 0.01, -pb_r - 1]) square(1); }
 }
-module xb_cut() { xp_wall_cut(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); if (js) for (t = [true, false]) xb_edge(t) jl_back_cut(t); else { for (t = [true, false], q = [t ? xj_kt : xj_kb]) xb_edge(t) xq_cut(q[0], q[1], t, true); if (kc_on) kc_feet(); } }
+module xb_cut() { xp_wall_cut(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); for (t = [true, false], q = [t ? xj_kt : xj_kb]) if (js_new(t ? 1 : -1)) xb_edge(t) jl_back_cut(t); else xb_edge(t) xq_cut(q[0], q[1], t, true); if (kc_on && !(js && !js_lid)) kc_feet(); }
 // the back's fingers end in the outside of top and bottom: where a foot or its hole reaches over them, they make room as those do
-module kc_feet() for (t = [true, false]) intersection() { xb_edge(t) for (k = kc_two(kc_fl(t, false))) translate([k[0] - 0.1, 0.5, -1]) cube([k[1] - k[0] + 0.2, 20, 20]);
+module kc_feet() for (t = js ? [true] : [true, false]) intersection() { xb_edge(t) for (k = kc_two(kc_fl(t, false))) translate([k[0] - 0.1, 0.5, -1]) cube([k[1] - k[0] + 0.2, 20, 20]);
     // (above: without the hole's lip, which would start in the air here, and with a 45 degree slope behind it; below: 0.2 clear of the feet)
     if (t) for (d = [0 : 0.2 : 2.4]) translate([0, d, d]) feet_top_cut(); else for (d = [-0.2, 0, 0.2]) translate([d, 0.2, 0]) feet_bottom_cut(); }
-module xb_tines() { xp_wall_add(0); if (js) for (t = [true, false]) xb_edge(t) jl_back_add(t); else for (t = [true, false], q = [t ? xj_kt : xj_kb]) xb_edge(t) xq_add(q[0], q[1]); }
+module xb_tines() { xp_wall_add(0); for (t = [true, false], q = [t ? xj_kt : xj_kb]) if (js_new(t ? 1 : -1)) xb_edge(t) jl_back_add(t); else xb_edge(t) xq_add(q[0], q[1]); }
 
 // ---- marks: bars between the places, the same number on both faces of an edge; hidden once joined.
 jm_wy = jm_u1(grid_depth);
