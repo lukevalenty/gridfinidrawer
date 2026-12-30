@@ -92,7 +92,7 @@ function fit(D, defs, state) {
     if (value('grid_extra_thickness') < 5) { del('grid_extra_thickness'); note('grid_extra_thickness', 'drawer floors 5 mm, for the lock'); }
     if (P.low_drawers && value('grid_extra_thickness') < 6) { del('low_drawers'); note('low_drawers', 'normal bottom edges, for the lock'); }
     if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the lock'); }
-    for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2]]) if (value(n) && value(n) < least) { del(n); note(n, 'walls 7.5 mm, for the lock'); }
+    for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2], ['face_thickness', 7.8]]) if (value(n) && value(n) < least) { del(n); note(n, 'walls 7.5 mm, for the lock'); }
     if (value('lock_type') === 'spring' && !springFits(value)) {
       if (value('grid_width') > 3) { put('lock_type', 'click'); note('lock_type', value('grid_width') > 7 ? 'the lock with a click (the lock spring is for widths up to 7)' : 'the lock with a click (the lock spring needs the usual walls)'); }
       else { del('drawer_lock'); if (lockOn()) put('drawer_lock', 'none'); note('drawer_lock', 'no lock (3 wide needs the usual walls for it)'); }

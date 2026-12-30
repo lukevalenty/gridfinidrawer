@@ -122,8 +122,8 @@ const L = {
 
   wall_thickness: ['walls', 'Wall thickness', 'All other thicknesses follow it. The drawer lock needs 7.5 or more.', '', { r: [6.8, 9, 0.1], was: [5.5, 12] }],
   rail_thickness: ['walls', 'Side walls and drawer sides', 'Automatic follows the wall thickness.', 'rail', { r: [0, 9, 0.1], auto: v => wall(v) - 0.2, least: 6.6, was: [5, 12] }],
-  face_thickness: ['walls', 'Drawer fronts', 'Automatic follows the wall thickness.', 'face', { r: [0, 14, 0.1], auto: v => wall(v) + v('face_skin'), least: 6.5 }],
-  panel_thickness: ['walls', 'Top, bottom and back', 'Automatic follows the wall thickness.', 'panel', { r: [0, 12, 0.1], auto: wall, least: 6.5, was: [5.2, 12] }],
+  face_thickness: ['walls', 'Drawer fronts', 'Automatic follows the wall thickness.', 'face', { r: [0, 14, 0.1], auto: v => wall(v) + v('face_skin'), least: 7.5, was: [6.5, 14] }],
+  panel_thickness: ['walls', 'Top, bottom and back', 'Automatic follows the wall thickness.', 'panel', { r: [0, 12, 0.1], auto: wall, least: 6.8, was: [5.2, 12] }],
   drawer_back_thickness: ['walls', 'Drawer backs', 'Automatic follows the wall thickness. At most 1.7 mm thinner than the drawer sides.', '', { r: [0, 12, 0.1], auto: wall, least: 5.6, was: [5.2, 12] }],
   face_skin: ['walls', 'Solid layer on drawer fronts', 'Hides the joints behind it.', '', { r: [0.8, 3, 0.1] }],
   face_chamfer: ['walls', 'Slope on the front edges of drawer fronts', '', 'chamfer', { r: [0, 4, 0.25] }],

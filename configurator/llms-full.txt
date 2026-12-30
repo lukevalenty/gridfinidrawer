@@ -172,11 +172,11 @@ Write the name in the first column, or the words on the page if only one setting
 | --- | --- | --- | --- | --- |
 | `wall_thickness` | Wall thickness | 6.8 to 9 | 7.5 | All other thicknesses follow it. The drawer lock needs 7.5 or more. |
 | `rail_thickness` | Side walls and drawer sides | 6.6 to 9, 0 = automatic | automatic | Automatic follows the wall thickness. |
-| `face_thickness` | Drawer fronts | 6.5 to 14, 0 = automatic | automatic | Automatic follows the wall thickness. |
+| `face_thickness` | Drawer fronts | 7.5 to 14, 0 = automatic | automatic | Automatic follows the wall thickness. |
 | `face_skin` | Solid layer on drawer fronts | 0.8 to 3 | 1.4 | Hides the joints behind it. |
 | `face_chamfer` | Slope on the front edges of drawer fronts | 0 to 4 | 2 |  |
 | `face_back_round` | Rounding on the back edges of drawer fronts | 0 to 4 | 2 |  |
-| `panel_thickness` | Top, bottom and back | 6.5 to 12, 0 = automatic | automatic | Automatic follows the wall thickness. |
+| `panel_thickness` | Top, bottom and back | 6.8 to 12, 0 = automatic | automatic | Automatic follows the wall thickness. |
 | `drawer_back_thickness` | Drawer backs | 5.6 to 12, 0 = automatic | automatic | Automatic follows the wall thickness. At most 1.7 mm thinner than the drawer sides. |
 | `panel_overhang` | Top and bottom stick out | 0 to 10 | 0 |  |
 | `lighten_panels` | Openings in the bottom and back | yes, no | yes | Saves plastic. |
