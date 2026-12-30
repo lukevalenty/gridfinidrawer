@@ -209,15 +209,15 @@ function times(p, x, y, s, n) { const pts = []; for (let a = -50; a <= 235; a +=
 // ---------------------------------------------------------------- the layout of one step in w by h
 // o: { text: smallest text, zoom: close-ups wanted }. Returns the places; nothing is drawn yet.
 function layout(p, step, w, h, o) {
-  const u = Math.min(w / 540, h / 385, 1.6), t = Math.max(o.text, 9.2 * u), m = Math.max(8, 10 * u), no = step.no ? Math.max(28, 44 * u) : 0, L = { u, t, m, w, h, no, cells: [] };
+  const u = Math.min(w / 540, h / 385, 1.6), t = Math.max(o.text, 9.2 * u), under = 2.75 + (step.parts.some(q => q.more) ? 1.1 : 0), m = Math.max(8, 10 * u), no = step.no ? Math.max(28, 44 * u) : 0, L = { u, t, m, w, h, no, cells: [] };
   const numW = step.no ? p.measure(String(step.no), no, true) + 14 * u : 0, signs = [...step.marks.map(k => [k])]; L.sign = Math.max(34, 46 * u);
   let right = w - m; L.signs = []; for (const [k] of signs.slice().reverse()) { right -= L.sign; L.signs.unshift({ k, x: right, y: m * 0.6 }); right -= 8 * u; }
   if (step.times) { right -= L.sign * 1.15; L.times = { x: right, y: m * 0.6, s: L.sign * 1.15 }; right -= 8 * u; }
   // the parts: thumbs with number and name, in as many rows as they need
   const wide = w > 1.85 * h && step.parts.length > 0, x0 = m + numW, room = wide ? w * 0.36 - x0 : right - x0, base = Math.max(46, 62 * u), n = step.parts.length, place = k => {
     const th = base * k, cells = []; let x = x0, y = m, row = 0, rows = 1;
-    for (const q of step.parts) { const nw = p.measure(q.name, t * k2, true), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * 2.75; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
-    return { cells, rows, bottom: n ? y + th + t * 2.75 : 0 };
+    for (const q of step.parts) { const nw = Math.max(p.measure(q.name, t * k2, true), q.more ? p.measure(q.more, t * 0.92, true) : 0), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * under; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
+    return { cells, rows, bottom: n ? y + th + t * under : 0 };
   }, k2 = 1;
   let f = 1, a = place(f); while (n && a.bottom > h * (wide ? 0.97 : w > h ? 0.36 : 0.3) && f > 0.55) a = place(f -= 0.08);
   L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
@@ -239,7 +239,7 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
   for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
   for (const c of L.cells) {
     const im = stamps(c.q, c.w, c.th, step); p.image(im, x + c.x, y + c.y, c.w, c.th);
-    p.text(`${c.q.n}×`, x + c.x + c.w / 2, y + c.y + c.th + t * 1.25, { size: t * 1.3, bold: true, align: 'center' }); p.text(c.q.name, x + c.x + c.w / 2, y + c.y + c.th + t * 2.4, { size: t, bold: true, align: 'center' });
+    p.text(`${c.q.n}×`, x + c.x + c.w / 2, y + c.y + c.th + t * 1.25, { size: t * 1.3, bold: true, align: 'center' }); p.text(c.q.name, x + c.x + c.w / 2, y + c.y + c.th + t * 2.4, { size: t, bold: true, align: 'center' }); if (c.q.more) p.text(c.q.more, x + c.x + c.w / 2, y + c.y + c.th + t * 3.45, { size: t * 0.92, align: 'center' });
   }
 }
 function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
