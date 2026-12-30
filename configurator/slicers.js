@@ -143,7 +143,9 @@ function files(L, o) {
       if (k === 'prusa') out['Metadata/Slic3r_PE_model.config'] = prusaConfig(spec);
     }
     const no = g.plates.map(n => n + 1), name = one ? '' : ground ? `${i + 1}_${g.used.map(word).slice(0, 2).join('_and_')}${g.used.length > 2 ? '_and_more' : ''}` : `plate_${String(no[0]).padStart(2, '0')}_${word(L.plates[g.plates[0]].fil)}`;
-    return { name, files: out, fils, plates: g.plates, swap: (g.swap || []).map(([i, f]) => [i, L.filaments[f - 1].label]) };
+    // the prime tower is one switch for each file: said where a plate has no room for it. (Where the printer stops for a change by hand there is never one)
+    const no2 = prof && g.fils.length > 1 && most > 1 ? g.plates.filter(n => L.noTower.includes(n)) : [], note = no2.length ? Plater.towerNote(no2.map(n => L.no1 ? L.no1(n) : n + 1), g.plates.filter(n => !no2.includes(n) && (L.twoColors || [])[n]).map(n => L.no1 ? L.no1(n) : n + 1), 'Process, Multimaterial, Prime tower') : '';
+    return { name, note, files: out, fils, plates: g.plates, swap: (g.swap || []).map(([i, f]) => [i, L.filaments[f - 1].label]) };
   }), { unit });
 }
 // ---- in words
@@ -171,7 +173,7 @@ function open(bed, slicer, F) {
 }
 function readme(L, F, bed, slicer) {
   const k = kind(slicer), slot = (Printers.get(bed) || {}).way === 'heads' ? 'Toolhead' : 'Filament';
-  return `GridfiniDrawer, for the ${nameOf(bed)} and ${k === 'plain' ? 'your slicer' : V[slicer].name}\r\n${open(bed, slicer, F).replace(/\n/g, '\r\n')}\r\n0.2 mm layers, 0.4 mm nozzle, no supports.\r\n\r\n${F.map(f => `${f.name}.3mf\r\n${f.swap.map(([i, t]) => `  First put ${t} into toolhead ${i}.\r\n`).join('')}${f.fils.map((x, i) => `  ${slot} ${i + 1}: ${x.label}`).join('\r\n')}\r\n${f.plates.map(n => `  Plate ${n + 1}: ${Object.entries(L.plates[n].parts).map(([p, q]) => q > 1 ? `${p} x${q}` : p).join(', ')}`).join('\r\n')}`).join('\r\n\r\n')}\r\n`;
+  return `GridfiniDrawer, for the ${nameOf(bed)} and ${k === 'plain' ? 'your slicer' : V[slicer].name}\r\n${open(bed, slicer, F).replace(/\n/g, '\r\n')}\r\n0.2 mm layers, 0.4 mm nozzle, no supports.\r\n\r\n${F.map(f => `${f.name}.3mf\r\n${f.swap.map(([i, t]) => `  First put ${t} into toolhead ${i}.\r\n`).join('')}${f.note ? `  ${f.note}\r\n` : ''}${f.fils.map((x, i) => `  ${slot} ${i + 1}: ${x.label}`).join('\r\n')}\r\n${f.plates.map(n => `  Plate ${n + 1}: ${Object.entries(L.plates[n].parts).map(([p, q]) => q > 1 ? `${p} x${q}` : p).join(', ')}`).join('\r\n')}`).join('\r\n\r\n')}\r\n`;
 }
 const api = { how, open, readme, V, of, kind, tried, preset, projectSettings, together, groups, cut, prusaConfig, joined, files };
 if (node) module.exports = api; else root.Slicers = api;
