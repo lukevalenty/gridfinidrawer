@@ -89,3 +89,7 @@ body.roomy.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1
 /* the switch Design/Print needs room in the bar at the top: the other buttons there show only their pictures sooner (their names stay for screen readers) */
 @media(max-width:1429px){body.roomy :is(#topphoto,#tophow,#designs) span{display:none}body.roomy :is(#topphoto,#tophow,#designs){padding:0 11px}}
 @media(max-width:960px){body.roomy #xall span{display:none}body.roomy #xall{padding:0 11px}}
+/* an iPhone makes the boxes for a time wider than their place, unless they look like the other boxes */
+@supports (-webkit-touch-callout:none){input[type=time]{appearance:none;-webkit-appearance:none}}
+/* the narrowest phones: From and To under each other, so AM and PM can be read */
+@media(max-width:345px){.rm-hours .pair{grid-template-columns:minmax(0,1fr)}}
