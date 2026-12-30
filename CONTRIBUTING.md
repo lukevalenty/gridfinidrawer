@@ -3,7 +3,7 @@
 Before you send a change:
 
 1. Run `configurator/build.sh`. It bundles the model and runs the tests that your change can affect. To run only the tests again: `node configurator/tests/run.js`; everything, as before a release: `node configurator/tests/run.js full`; one of them: `node configurator/tests/run.js quick things`.
-2. Run `node configurator/tests/open_page.js picture.jpg`. It opens the page in headless Chrome, waits for the first cabinet, and saves a picture. It needs Node 22 or later. Set `CHROME` if Chrome is somewhere unusual.
+2. Run `node configurator/tests/open_page.js picture.jpg`. It opens the page in headless Chrome, waits for the first cabinet, and saves a picture. It needs Node 22.15 or later. Set `CHROME` if Chrome is somewhere unusual.
 3. If you changed a joint, run the [geometry checks](checks/README.md) for a small cabinet, and compare the result with the one from before your change.
 
 A few rules:
