@@ -1,4 +1,4 @@
-// The pages: the design (the settings of what is selected, workspace.js), Print, and those around them: Home (home.js), Take a picture (photo.js), My projects, All settings. Under them on a phone the bar
+// The pages: the design (the settings of what is selected, workspace.js), Print, and those around them: Home (home.js), My projects, All settings. Under them on a phone the bar
 // with My project, Design and Print. Settings, rendering and files are in app.js (window.gfd).
 'use strict';
 {
@@ -17,7 +17,7 @@ const printer = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', '');
 const drive = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); };
 
 // ---------------------------------------------------------------- pages
-const TABS = ['Item', 'Print'], PANES = ['Home', ...TABS, 'Photo', 'Designs', 'All', 'Arrange'];      // Item: the design
+const TABS = ['Item', 'Print'], PANES = ['Home', ...TABS, 'Designs', 'All', 'Arrange'];      // Item: the design
 const WAS = ['Drawers', 'Bins', 'Colors', 'Extras', 'Arrange'];      // (the steps of a phone until the end of 2026, and the page for several cabinets: a browser still has them in its history. All of that is the design now)
 let tab = 'Home', from = 'Item', before = 'Home';       // from: design or print; before: where a page was opened from, for its Back
 const level = n => n === 'Home' ? 0 : TABS.includes(n) ? 1 : 2;
@@ -38,7 +38,7 @@ function show(n, keepPlace, quiet) {
   if (!keepPlace) $('panes').scrollTop = document.querySelector('main').scrollTop = 0;
   tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
-  if (n === 'Home' && window.Home) Home.show(); if (n === 'Photo' && window.Photo) Photo.show();
+  if (n === 'Home' && window.Home) Home.show();
   G.on.tab(n);
 }
 for (const k of TABS) $('t-' + k).addEventListener('click', () => show(k));
@@ -513,10 +513,10 @@ function stand() {
 }
 function feet() {
   stand();
-  const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy();
+  const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy(), bed = G.state.bed, soft = /^(printed|push_in)$/.test(now) && Paint.hotendNote(Paint.groupFilament(G.state.paint, 'feet', 'body', bed), bed);
   press('feetseg', [['printed', 'Rubber, printed in'], ['solid', 'Solid'], ['push_in', 'Rubber, pushed in'], ['none', 'None']], now, v => G.setMany(v === 'none' ? { feet: false } : { feet: true, feet_style: v }));
   $('feetseg').children[0].disabled = !!why;
-  $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '');
+  $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '') + (soft ? ` ${soft}` : '');
   Experimental.feet($('feetseg').children, now);
   // from 4 wide a cabinet can have a lock and a handle, and those decide where the feet stand
   const any = !!V('stack_any'); $('stackbox').hidden = !mixes(); $('x-stack').checked = any;
@@ -629,11 +629,11 @@ let ready = false;
 function refresh() {
   if (!ready) return;
   const s = G.state; if (G.stamp !== saidAt) tell('');       // (its Undo would take back something else)
-  $('bins-empty').hidden = !V('only_bins') || V('own_drawer_things').length > 0; $('ownmeasure').classList.toggle('primary', !V('own_drawer_inside_width'));      // (its size is there already: measuring is not the next thing to do)
+  $('bins-empty').hidden = !V('only_bins') || V('own_drawer_things').length > 0; 
   mark('usecards', s.use); mark('loadcards', s.load);
   for (const id of ['ink', 'useink', 'backcode']) { mark(id + 'seg', $(id).value); $(id + 'pic').dataset.v = $(id).value; for (const b of $(id + 'seg').children) b.disabled = [...$(id).options].find(o => o.value === b.dataset.v).disabled; }
   size(); drawers(); if (tab !== 'Arrange') sizes(); BinsUI.show(); extras(); fixes(); Experimental.notes();
-  $('askprinter').hidden = s.chosen; $('fitprinter').hidden = s.chosen; if (tab === 'Home') Home.show(); if (tab === 'Photo') Photo.show();
+  $('askprinter').hidden = s.chosen; $('fitprinter').hidden = s.chosen; if (tab === 'Home') Home.show();
   for (const id of ['dname']) if (document.activeElement !== $(id)) $(id).value = s.name;
   $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo; $('usetip').textContent = Instructions.tip(V('num_drawers'));
   options($('xdrawer'), Number($('xdrawer').value) || 0);
@@ -648,7 +648,7 @@ G.on.also = (text, more) => { also = more && also && performance.now() - born < 
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
 window.UI = { squares, extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, toView, aim, copyDrawer, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
-const was = (history.state || {}).pane; let landing = /^#photo$/i.test(location.hash) ? 'Photo' : PANES.includes(was) ? was : WAS.includes(was) ? 'Item' : 'Home';
+const was = (history.state || {}).pane; let landing = PANES.includes(was) ? was : WAS.includes(was) ? 'Item' : 'Home';
 function begin() { show(landing, false, landing === was); }
 show('Home', false, true);
 }

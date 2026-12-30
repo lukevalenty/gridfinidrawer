@@ -37,7 +37,6 @@
   <span class="gap ws"></span>
   <button id="undo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg><span>Undo</span></button>
   <button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg><span>Redo</span></button>
-  <button id="topphoto" class="ws" type="button" aria-label="Take a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4.500l2-3h5l2 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a picture</span></button>
   <button id="designs" type="button" aria-label="My projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button>
   <button id="tophow" class="ws" type="button" aria-label="How to put it together"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM21 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg><span>Instructions</span></button>
   <button id="share" type="button" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
@@ -48,7 +47,7 @@
   <div id="sideback" hidden></div>
   <nav id="side" aria-label="Your project" hidden>
     <div id="sidehead"><h2>Your project</h2><button type="button" id="sideclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="sidetop"><button type="button" data-go="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button><button type="button" data-go="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4.500l2-3h5l2 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Take a picture</span></button><button type="button" data-go="Designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button></div>
+    <div id="sidetop"><button type="button" data-go="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button><button type="button" data-go="Designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button></div>
     <div id="tree" role="tree" aria-label="Your project" aria-multiselectable="true"></div>
     <div id="sidefoot"><button type="button" class="linkish" data-go="How">Instructions</button><button type="button" class="linkish" data-go="Intro">Introduction</button><button type="button" class="linkish" data-go="All">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
     <div class="splitter" id="sidesplit" role="separator" aria-orientation="vertical" aria-label="Width of the list" tabindex="0"></div>
@@ -84,7 +83,6 @@
       <div class="pane" id="pane-Home" role="region" aria-labelledby="h-home" hidden>
         <h2 id="h-home" tabindex="-1">What would you like to do?</h2>
         <div class="ways" role="group" aria-labelledby="h-home">
-          <button type="button" class="way1" id="go-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4.500l2-3h5l2 3H21v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg><span><b>Take a picture. Get it organized.</b><small>An AI assistant helps with the mess</small><small class="xp">Experimental</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
           <button type="button" class="way1" id="go-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg><span><b><span id="ownname">Design your own</span></b><small><span id="ownwhat">Choose the size, drawers and colors</span></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
           <button type="button" class="way1" id="go-bins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM11 4v16M4 10h7M11 14h9"/></svg><span><b>Bins for a drawer you have</b><small>In your kitchen, desk or tool chest</small><small class="xp">Experimental</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
@@ -94,49 +92,10 @@
         <div class="more" role="group" aria-labelledby="h-more">
           <button type="button" id="go-designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button>
           <button type="button" class="arrange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9M3 16h9M15.500 7.500h2M15.500 16.500h2"/></svg><span>Arrange several cabinets</span></button>
-          <button type="button" id="go-measure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/></svg><span>Measure a drawer</span></button>
           <button type="button" id="go-intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9v6l5-3z"/></svg><span>Introduction</span></button>
           <button type="button" id="go-all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg><span>All settings</span></button>
           <button type="button" data-report=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg><span>Report a problem</span></button>
         </div>
-      </div>
-
-      <div class="pane" id="pane-Photo" role="region" aria-labelledby="h-photo" hidden>
-        <button type="button" class="linkish goback">Back</button>
-        <h2 id="h-photo" tabindex="-1">Take a picture. Get it organized. <small class="xp">Experimental</small></h2>
-        <p>An AI assistant, like Claude or ChatGPT, looks at your messy drawer, shelf or corner. It tells you one thing that helps today. If you like, it plans bins or a cabinet for your things.</p>
-        <div id="ph-phone" hidden><div id="ph-qr"></div><div><b>Your phone has the camera.</b><p class="note">Point it at this code to go on there.</p><button type="button" class="ph-send">Send the link</button></div></div>
-        <ol class="ph-steps">
-          <li><b>Open your assistant</b>
-            <div class="two"><a class="btn primary" id="ph-claude" target="_blank" rel="noopener">Open Claude</a><a class="btn primary" id="ph-chatgpt" target="_blank" rel="noopener">Open ChatGPT</a></div>
-            <p class="note" id="ph-said" role="status">Our message comes along. If the chat is empty, paste it: it is copied too.</p></li>
-          <li><b>Add your picture there, and send</b><p class="note">Just as it is. Nothing to tidy up first.</p></li>
-          <li><b>Tap the link you get</b><p class="note">It comes after a question or two. Your plan opens here, and you can change all of it.</p></li>
-        </ol>
-        <div id="ph-share" hidden>
-          <h3>Or begin with the picture</h3>
-          <input type="file" id="ph-file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
-          <img id="ph-pic" alt="Your picture" hidden>
-          <div class="actions"><button type="button" class="primary" id="ph-go" hidden>Send it to my assistant</button><button type="button" id="ph-take">Take or choose a picture</button></div>
-          <p class="note" id="ph-note" role="status">For an assistant whose app is on this phone.</p>
-        </div>
-        <p class="note">This page never sends your picture. Only you do.</p>
-        <details id="ph-more"><summary>Other ways</summary>
-          <h3>Another assistant</h3>
-          <p class="note">Any one works that can see pictures and open web pages. Paste this message, add your picture, and send.</p>
-          <div class="actions"><button type="button" id="ph-copy">Copy the message</button><button type="button" id="ph-long">Copy the long one</button></div>
-          <p class="note">The long one is for assistants that cannot open web pages.</p>
-          <p class="note" id="ph-copied" role="status"></p>
-          <h3>Claude Code</h3>
-          <p class="note">For people who have it, with a paid plan. It looks up sizes, keeps a list of your things, and can plan a whole room.</p>
-          <div class="actions"><a class="btn" id="ph-code" target="_blank" rel="noopener">Open Claude Code</a></div>
-          <h3>No picture?</h3>
-          <p class="note">Write what you want to keep and how much room there is. That works too.</p>
-          <div id="ph-other"><h3>On another device</h3><p class="note">Send yourself the link to this page.</p><div class="actions"><button type="button" class="ph-send">Send the link</button></div></div>
-          <h3><label for="ph-text">The message</label></h3>
-          <textarea id="ph-text" rows="7" readonly></textarea>
-          <p class="note"><a href="organize.txt" target="_blank">What the assistant reads</a><a href="llms.txt" target="_blank">Everything it can write in a link</a></p>
-        </details>
       </div>
 
       <div class="pane" id="pane-Print" role="region" aria-label="Print" hidden>
@@ -311,8 +270,7 @@
   <label class="bool" id="firmbox" hidden><input type="checkbox" id="firm"><span><span class="t">Firmer corners</span><span class="note" id="firmnote" style="display:block"></span></span></label>
   <p class="note xpwhy" id="xpdrawers" role="status"></p>
   <div id="ownsize" hidden><details id="ownbox" open><summary><span>Your drawer <small id="ownsum" class="note"></small></span></summary>
-  <button type="button" class="primary wide" id="ownmeasure">Measure my drawer with a photo</button>
-  <p class="note">No tape measure needed. Or type the numbers in: inside, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
+  <p class="note">Measure it inside, where it is tightest. Free height: from its floor to the lowest edge above it, also at the front.</p>
   <div class="nums"><div class="num"><label for="ownw">Width inside</label><span class="row"><input type="number" id="ownw" min="42" step="1" inputmode="numeric"> mm</span></div><div class="num"><label for="ownd">Depth inside</label><span class="row"><input type="number" id="ownd" min="42" step="1" inputmode="numeric"> mm</span></div><div class="num"><label for="ownh">Free height</label><span class="row"><input type="number" id="ownh" min="0" step="1" inputmode="numeric"> mm</span></div><div id="ownspot" class="num" hidden><label for="ownspare">Space left over</label><select id="ownspare"><option value="right front">Right and front</option><option value="left front">Left and front</option><option value="right back">Right and back</option><option value="left back">Left and back</option></select></div></div>
   <p class="note" id="ownnote" role="status"></p>
   </details></div>
@@ -462,7 +420,6 @@
 <script src="shared.js"></script>
 <script src="ui.js"></script>
 <script src="bins_ui.js"></script>
-<script src="photo.js"></script>
 <script src="home.js"></script>
 <script src="facts.js"></script>
 <script src="timemodel.js"></script>

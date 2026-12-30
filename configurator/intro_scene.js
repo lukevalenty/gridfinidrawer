@@ -4,11 +4,12 @@
 // frame, labels go down into their fronts, and parts come together along the way they are pushed (instructions.js).
 (function (root) {
 'use strict';
-const T3 = root.THREE, SMALL = 2, BINS = 3, SEE = 4, TRAY = 5, SNAP = 6, OPEN = 7, ADD = 8, SIZE = 9, LOCK = 10, WALL = 11, PRINT = 12, END = 13,      // the parts of the page (intro.js), and the clock of everything here: 6.5 is the middle of the seventh
+const T3 = root.THREE, SMALL = 2, BINS = 3, SEE = 4, TRAY = 5, SNAP = 6, OPEN = 7, ADD = 8, SIZE = 9, LOCK = 10, WALL = 11, PRINT = 12, END = 13,      // the parts of the page (intro.js), and the clock of everything here: 6.5 is the middle of the seventh. The first part takes two of them, 0 and 1
    clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 // The page's time and the story's. In the last screen of every part the words leave and the next ones come (intro.js), so what a part tells has to be over by then: [where the button stops on the page, where the story is then]
-const STOPS = [[0.29, 0.29], [0.548, 0.74], [0.565, 0.82], [0.7175, 0.96], [0.647, 0.92], [0.647, 0.88], [0.829, 0.985], [0.798, 0.84], [0.731, 0.89], [0.703, 0.7], [0.743, 0.95], [0.694, 0.92], [0.647, 0.7], [0.2, 0.2]];
-const turn = (t, a) => { const n = Math.max(0, Math.min(STOPS.length - 1, Math.floor(t))), f = t - n, p = STOPS[n][a], q = STOPS[n][1 - a]; return n + (f < p ? f / p * q : q + (f - p) / (1 - p) * (1 - q)); }, told = t => turn(t, 0), paged = t => turn(t, 1);
+const STOPS = [[0.29, 0.145], [0.565, 0.82], [0.7175, 0.96], [0.647, 0.92], [0.647, 0.88], [0.829, 0.985], [0.798, 0.84], [0.731, 0.89], [0.703, 0.7], [0.743, 0.95], [0.694, 0.92], [0.647, 0.7], [0.2, 0.2]];
+const turn = (n, f, a) => { const p = STOPS[n][a], q = STOPS[n][1 - a]; return f < p ? f / p * q : q + (f - p) / (1 - p) * (1 - q); }
+const told = t => { const n = Math.max(0, Math.min(STOPS.length - 1, Math.floor(t))), f = turn(n, t - n, 0); return n ? n + 1 + f : 2 * f; }, paged = t => { const n = Math.max(0, Math.min(STOPS.length - 1, Math.floor(t) - 1)); return n + turn(n, n ? t - n - 1 : t / 2, 1); };
 const smooth = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };                       // starts and stops with weight
 const span = (T, a, b, f = smooth) => f(clamp((T - a) / (b - a)));
 const snap = t => { t = clamp(t); return t < 0.86 ? 0.965 * smooth(t / 0.86) : 0.965 + 0.035 * ((t - 0.86) / 0.14) ** 3; };     // a part arrives, feels its hook, and clicks home
@@ -299,7 +300,7 @@ function make(canvas, o = {}) {
     const mess = [...goods.things.filter(t => !t.bin.late), ...rest]; let s = 31; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; mess.forEach(q => { q.key = r() - (q.r > 10 ? 0.5 : 0); }); mess.sort((a, b) => a.key - b.key);
     const high = jumble(mess, 171, 214, 5); old.high = high; const tape = { half: [48, 36], r: 17, fix: [70, 62, 0.42] }; jumble([tape], 171, 214, 3, high - 9); old.tapeAt = tape.pile;
     for (const q of mess) { q.pq = quat(q.lay || 0, q.flat || 0, q.pile.a + (r() < 0.5 && !q.mid ? Math.PI : 0)); }
-    goods.things[2].pick = true; old.found = [old.tape, ...mess.slice().sort((a, b) => b.pile.p[2] - a.pile.p[2]).filter((q, i, l) => l.slice(0, i).every(o => Math.hypot(o.pile.p[0] - q.pile.p[0], o.pile.p[1] - q.pile.p[1]) > 46) && q.pile.p[1] < 165 && Math.hypot(q.pile.p[0] - 70, q.pile.p[1] - 62) > 44).slice(0, 6).map(q => q.g)];
+    goods.things[2].pick = true;
     // and in the box
     const [w, l] = old.box.userData.size, inBox = rest.slice().sort((a, b) => b.half[1] - a.half[1]); old.boxHigh = jumble(inBox.map(q => (q.first = q.pile, q)), w - 8, l - 8, 11); rest.forEach((q, i) => { q.box = q.pile; q.pile = q.first; q.bq = quat(q.lay || 0, q.flat || 0, q.box.a); q.late = i / rest.length; });
     // what comes later lies on the table first
@@ -555,7 +556,7 @@ function make(canvas, o = {}) {
     const v = k => (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * h * a['d' + k] + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * h * b['d' + k];
     const rw = v('rw'), rh = v('rh'), far = Math.exp(v('far')) * (1 + 0.16 * late); look.at.set(v('x'), v('z'), -v('y')); camera.position.copy(look.at).addScaledVector(dirOf(v('az') + 30 * late, v('el') - 9 * late), far); camera.lookAt(look.at); camera.near = Math.max(8, far * 0.12); camera.far = far + 5200; camera.aspect = rw / rh;
     camera.setViewOffset(rw, rh, -v('rx'), -v('ry'), W0, H0); camera.updateMatrixWorld();
-    const r = clamp(far * 0.42, 210, 620), side = span(T, END, END + 0.2), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).lerp(new T3.Vector3(1.1, 0.5, -0.1), late).normalize(); lamp(1 - late); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
+    const r = clamp(far * 0.42, 210, 620), side = span(T, END - 1, END - 0.8), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).lerp(new T3.Vector3(1.1, 0.5, -0.1), late).normalize(); lamp(1 - late); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
     shared.uSpread.value = 17 / r; ground.position.set(look.at.x, tableZ, look.at.z); ground.scale.set(far * 9, far * 9, 1);
   }
   const tableZ = -12.85;                 // under the feet of cabinets with a lock (they stand on the same table as the others)
@@ -585,29 +586,12 @@ function make(canvas, o = {}) {
   let clean = true;
   function magnify(T, fine, over) {
     const x = over.getContext('2d'); if (!clean) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, over.width, over.height); clean = true; } if (!rects) return;
-    const k = (T - LOCK) / 0.76, u = panelsAt(T), near = T > SNAP && T < OPEN, f = span(k, 0.10, 0.18) - span(k, 0.85, 0.91), g = near ? span(u, 0.235, 0.285) - span(u, 0.72, 0.77) : 0, S = clickAt(T), H = stopAt(T); if (T > 1 && T < SMALL) phone(T - 1, over, x);
+    const k = (T - LOCK) / 0.76, u = panelsAt(T), near = T > SNAP && T < OPEN, f = span(k, 0.10, 0.18) - span(k, 0.85, 0.91), g = near ? span(u, 0.235, 0.285) - span(u, 0.72, 0.77) : 0, S = clickAt(T), H = stopAt(T);
     if (f > 0.001) lens(T, fine, over, x, f, [X.hero + 180.6, 5.6, 115.2], [X.hero + 180.6, 5.6, 115.2], 62, 9, 8.6);
     if (g > 0.001) { const m = W.m; jointAt(Math.max(0, lid(u))); lens(T, fine, over, x, g, [X.first + m.x1, 55.6, m.z1 + 1 + lid(u) / 2], [0, 0, JZ + 8 * 0.2], -80, 9, 8 * 9.4, joint.g, span(u, LID[2] - 0.003, LID[2] + 0.07, a => a)); }
     if (S.lens > 0.001 && near) { const q = W.d[2].sl.left.userData.home, s = slideAt('wall', S.y, S.f); lens(T, fine, over, x, S.lens, [X.first + q[0], q[1] + 48, q[2] + 4], [0, 42 * CUTS, JZ], 84, 7, 29 * CUTS, s.g, S.click); }
     if (H.lens > 0.001 && T > OPEN && T < ADD) { const d = W.d[2], s = slideAt('drawer', H.rel, H.levers), at = n => { const q = d.sl[n].userData.home; return [X.first + q[0], q[1] - Math.min(88, H.open / 2) + 38, q[2] - 5]; };
       lens(T, fine, over, x, H.lens, at('right'), [0, 37 * CUTS, JZ - 3 * CUTS], 84, 7, 22 * CUTS, s.g, H.click, H.push > 0.001 && { f: H.push, down: H.levers, at: ['left', 'right'].map(at), in: [0, 37 * CUTS, JZ + CUTS * (-6.4 - 2 * H.levers)] }); }
-  }
-  // somebody takes a picture: a phone round the drawer, a flash, and what it has found
-  function phone(k, over, x) {
-    const f = span(k, 0.10, 0.28) - span(k, 0.84, 0.97); if (f < 0.002) return; aim(k + 1); clean = false; const q = over.width / W0; x.setTransform(q, 0, 0, q, 0, 0);
-    const m = rects.main, on = (a, b, c) => { const p = new T3.Vector3(a, c, -b).project(camera); return [(p.x + 1) / 2 * W0, (1 - p.y) / 2 * H0]; }, y0 = old.drawer.position.y, F = OLD.floor + 40, C = [[-14, -30, F], [182, -30, F], [84, -54, F - 14], [-14, 150, F], [182, 150, F]].map(([a, b, c]) => on(a, b + y0, c)), xs = C.map(p => p[0]), ys = C.map(p => p[1]);
-    const wide = m.w > m.h, cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2 + (1 - f) * H0 * 0.9, need = Math.max(...xs) - Math.min(...xs) + 34, tall = Math.max(...ys) - Math.min(...ys) + 34, h = wide ? tall : Math.max(tall, need * 0.98), w = wide ? Math.max(need, tall * 1.46) : need, edge = 11, foot = wide ? [54, 0] : [0, 50], rr = (a, b, c, d, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + c, b, a + c, b + d, r); x.arcTo(a + c, b + d, a, b + d, r); x.arcTo(a, b + d, a, b, r); x.arcTo(a, b, a + c, b, r); x.closePath(); };
-    const a = cx - w / 2, b = cy - h / 2; x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 34 * q; x.shadowOffsetY = 12 * q; x.fillStyle = '#15171c'; rr(a - edge, b - edge, w + 2 * edge + foot[0], h + 2 * edge + foot[1], 30); rr2(); x.fill('evenodd'); x.restore();
-    function rr2() { x.moveTo(a + 18, b); x.arcTo(a, b, a, b + h, 18); x.arcTo(a, b + h, a + w, b + h, 18); x.arcTo(a + w, b + h, a + w, b, 18); x.arcTo(a + w, b, a, b, 18); x.closePath(); }
-    x.strokeStyle = '#4a4e58'; x.lineWidth = 1.5; rr(a - edge, b - edge, w + 2 * edge + foot[0], h + 2 * edge + foot[1], 30); x.stroke();
-    const [sx, sy] = wide ? [a + w + edge / 2 + 27, cy] : [cx, b + h + edge / 2 + 25], push = span(k, 0.36, 0.40) - span(k, 0.41, 0.45); x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(sx, sy, 18, 0, 7); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(sx, sy, 13.5 - 3 * push, 0, 7); x.fill();
-    // the corners of the picture before it is taken, then a flash, then a frame round each thing that lies on top
-    const aimf = f * (1 - span(k, 0.36, 0.41)); if (aimf > 0.01) { x.globalAlpha = aimf; x.lineWidth = 3; x.beginPath(); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const u = a + 16 + i * (w - 32), v = b + 16 + j * (h - 32), e = 22; x.moveTo(u + (i ? -e : e), v); x.lineTo(u, v); x.lineTo(u, v + (j ? -e : e)); } x.stroke(); }
-    const flash = clamp((k - 0.40) / 0.012) * (1 - span(k, 0.42, 0.52)); if (flash > 0.004) { x.globalAlpha = 0.92 * flash; x.fillStyle = '#fff'; x.beginPath(); rr2(); x.fill(); }
-    x.save(); x.beginPath(); rr2(); x.clip(); x.lineWidth = 2.5; x.lineJoin = 'round';
-    old.found.forEach((g, i) => { const e = span(k, 0.50 + 0.022 * i, 0.55 + 0.022 * i); if (e < 0.01) return; const box = new T3.Box3().setFromObject(g), P = []; for (const u of [box.min.x, box.max.x]) for (const v of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) { const p = new T3.Vector3(u, v, z).project(camera); P.push([(p.x + 1) / 2 * W0, (1 - p.y) / 2 * H0]); }
-      const l = Math.min(...P.map(p => p[0])) - 3, r2 = Math.max(...P.map(p => p[0])) + 3, t2 = Math.min(...P.map(p => p[1])) - 3, d2 = Math.max(...P.map(p => p[1])) + 3, z = 1 + 0.3 * (1 - e), hw = (r2 - l) / 2 * z, hh = (d2 - t2) / 2 * z; x.globalAlpha = e * f; x.strokeStyle = i ? '#ffffff' : '#ff8a1f'; x.lineWidth = i ? 2 : 4; rr((l + r2) / 2 - hw, (t2 + d2) / 2 - hh, 2 * hw, 2 * hh, 7); x.stroke(); });
-    x.restore(); x.globalAlpha = 1;
   }
   // cut: shapes that are cut open, which nothing else shows; without them the glass shows the scene itself. push: a finger presses: where in the picture, and where in the glass.
   // spot: what the ring in the picture goes round. look at: what the glass shows, from the turn az and the height el, half: half as much as it shows.
@@ -642,8 +626,6 @@ const at = (n, x, y, z) => [X[n] + x, y, z];
 const SHOTS = [
   [0, at('old', 84, -120, 150), [130, 130, 70], 24, 44, 0.90],
   [0.55, at('old', 84, -90, 150), [130, 130, 70], 20, 48, 0.92],
-  [1.25, at('old', 84, -84, 150), [150, 140, 60], 0, 58, 0.80],
-  [1.85, at('old', 84, -84, 150), [150, 140, 60], 0, 58, 0.80],
   [2.20, at('old', 84, 0, 170), [140, 200, 80], 16, 38, 0.92],
   [2.90, at('old', 84, 40, 150), [150, 190, 120], 26, 28, 0.92],
   [3.10, at('old', -36, -100, 90), [250, 180, 130], 14, 42, 0.94],

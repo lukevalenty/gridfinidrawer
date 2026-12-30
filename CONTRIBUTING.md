@@ -19,7 +19,7 @@ Changes come to `main` through pull requests only. GitHub tests each one ([the w
 ## A few rules
 
 - **Share links open forever.** In `configurator/sharecode.js`, only add to the end of a table. Never edit or remove links in `configurator/tests/old_links.json`. After adding to a table, run `node configurator/tests/old_links.js --add`. Short links are written by `configurator/linkmodel.js` with `linkrefs.js` and `linkwords.js`; the top of the first file says what is frozen. The same rule holds for `configurator/tests/short_links.json` and `node configurator/tests/short_links.js --add`.
-- **The photo skill:** after changes to `skills/organize-from-photos` or `tools/cabinet.js`, run `node configurator/tests/run.js quick skill`.
+- **The skills for assistants:** after changes to `skills/` or `tools/cabinet.js`, run `node configurator/tests/run.js quick skill`.
 - **Say what is not test-printed.** A new choice starts as `experimental` in `configurator/experimental.js`. Change it to `tested` when a print of it came out well, and take it off the list in the README.
 - **Joints must print without supports** at 0.2 mm layers, and still work when a printer is slightly off.
 - **Every part prints straight off the bed:** nothing to cut, file, or glue.
