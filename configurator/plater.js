@@ -451,7 +451,9 @@ const Printers = typeof module !== 'undefined' && module.exports ? require('./pr
 const Things = typeof module !== 'undefined' && module.exports ? require('./things.js') : self.Things;
 // loose bins: equal ones are one entry, wherever they stand. Ls: [[drawer, its bins]]; per: how many of them each drawer has
 function binsPlan(p, Ls) {
-  const G = Things.groups(Ls), names = G.map(g => { const t = Things.title(g.q); return `${/bin$/i.test(t) ? t.toUpperCase() : 'BIN ' + t} ${g.w}x${g.d}`; }), out = [], style = p.bin_label_style;
+  const G = Things.groups(Ls), plain = G.map(g => { const t = Things.title(g.q); return `${/bin$/i.test(t) ? t.toUpperCase() : 'BIN ' + t} ${g.w}x${g.d}`; }), out = [], style = p.bin_label_style;
+  // (the same name and squares, but another height: the name says the height. What is left gets a number)
+  const names = Things.told(plain, G.map(g => g.q));
   G.forEach((g, i) => {
     const twin = names.filter(n => n === names[i]).length > 1, words = /raised|engraved|none/.test(style) ? 0 : style === 'click' ? 2 : Things.worded(g.q) ? 1 : 0;
     const e = { part: words === 1 ? 'bin_body' : 'bin', drawer: g.first[0], qty: g.n, name: names[i] + (twin ? ` (${names.slice(0, i + 1).filter(n => n === names[i]).length})` : ''), tpu: false, ks: Object.keys(g.per).map(Number), per: g.per, over: { bin_no: g.first[1] } };

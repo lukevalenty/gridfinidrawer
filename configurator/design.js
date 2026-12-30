@@ -6,6 +6,7 @@
 //   params    what the user set; everything else is at its default. So that a later change of a default does not change old designs:
 //   defaults  which table of ShareCode.DEFAULTS was in use (visible settings and colors), and
 //   auto      what the page had chosen by itself then (ShareCode.AUTO).
+//   sprung    true: the lock with a click only stands in for the lock spring, which does not fit now (rules.js). Not in links
 // Fit and joint values are in neither: parts must fit today's parts, so an old design takes today's value unless the user had set one.
 (function (root) {
 'use strict';
@@ -82,7 +83,7 @@ function Design(defs) {
     if (o.defaults !== undefined && !own(ShareCode.DEFAULTS, String(o.defaults))) throw new Error('newer');
     const told = [], swap = (t, k) => own(t, k) ? t[k] : k, made = swap(GONE.printers, o.bed), st = { params: {}, paint: null, preset: typeof o.preset === 'string' ? o.preset : null, use: '',
       load: own(Fit.LOADS, o.load) ? o.load : 'medium', bed: Fit.know(bed) ? bed : Fit.know(made) ? made : 'h3c', join: o.join === true,
-      name: typeof o.name === 'string' ? plainText(o.name) : '', shelf: Number(o.shelf) > 0 ? Math.min(9999, Number(o.shelf)) : 0, chosen: true };
+      name: typeof o.name === 'string' ? plainText(o.name) : '', shelf: Number(o.shelf) > 0 ? Math.min(9999, Number(o.shelf)) : 0, chosen: true, sprung: o.sprung === true || undefined };
     st.chosen = Fit.know(bed) || (Fit.know(made) && (o.chosen === undefined || !!o.chosen));      // (designs from before this question existed)
     if (o.chosen !== false && made && !Fit.know(made)) told.push('Its printer is no longer in the list. Choose yours.');
     // ---- before version 1: colors by the old color of a group, lock symbols with a setting of their own, no Use
@@ -149,7 +150,7 @@ function Design(defs) {
   function forLink(st, who) {
     const o = write(st), params = {};
     for (const [k, v] of Object.entries(o.params)) if (Labels.of(def.get(k)).group !== 'view') params[k] = v;
-    return { ...o, who: who || '', bed: o.chosen ? o.bed : null, params };
+    delete o.sprung; return { ...o, who: who || '', bed: o.chosen ? o.bed : null, params };
   }
   return { sane, look, read, write, forLink, isAuto, rawDefault };
 }

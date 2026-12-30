@@ -6,6 +6,7 @@
 //   Render.exact(settings)        a promise of the picture from OpenSCAD; rejects with .log, or with 'cancelled' when a newer one is asked for
 //   Render.likely([settings])     designs the user may want next: built ahead while nothing else is to do
 //   Render.library(text, built)   units built beforehand (prebuild.mjs)
+//   Render.store(url, built)      the big store of them: taken in small helpings while it still loads, so that the page stays quick. A phone keeps less, so it stops loading when it has enough
 //   Render.Pieces                 puts a picture into the three.js scene and changes only what differs
 // A picture: {pieces: [{id, hex, mesh, at, turn}], box: [min, max], exact, triangles, ms, built, log}. hex: the model's color tag (paint.js: ofHex).
 (function (root) {
@@ -212,6 +213,24 @@ function library(text, built) {
     w.postMessage({ type: 'library', id: 1, text });
   });
 }
+const FEW = 10, ENOUGH = TOUCH ? KEEP * 0.75 : Infinity, pause = ms => new Promise(r => setTimeout(r, ms)), START = '{"unit":';
+async function store(url, built) {
+  const r = await fetch(url); if (!r.ok || !r.body) return; const from = r.body.getReader(), words = new TextDecoder(), full = () => { let n = 0; for (const e of units.values()) n += e.bytes; return n > ENOUGH; };
+  let text = '', head = '', L = [], over = false;
+  const helping = async () => { for (let i = 0; TOUCH && (current || sleeping) && i < 60; i++) await pause(500); if (full()) return false; const l = L.splice(0, FEW); return !l.length || await library(`${head}${l.join(',')}]}`, built) && !full(); };      // (what is being built for the picture goes first)
+  try {
+    while (!over || L.length) {
+      if (!over && L.length < FEW) {
+        const c = await from.read(); over = c.done; text += c.value ? words.decode(c.value, { stream: true }) : '';
+        if (!head) { const i = text.indexOf('"units":['); if (i < 0) continue; head = text.slice(0, i + 9); text = text.slice(i + 9); }
+        // (a unit is whole when the next one begins, or the file has ended)
+        for (let i; (i = text.indexOf(START, 1)) > 0;) { L.push(text.slice(0, i).replace(/,\s*$/, '')); text = text.slice(i); }
+        if (over && text.startsWith(START)) L.push(text.slice(0, text.lastIndexOf(']}'))); if (!over || !L.length) continue;
+      }
+      if (!await helping()) return; await pause(TOUCH ? 30 : 0);
+    }
+  } finally { from.cancel().catch(() => {}); }
+}
 function load(o) { base = o; for (let i = pool.length; i < WORKERS; i++) worker(); feed(); }
 function setup(params, lit) { U = Units(params, lit); }
 // while parts are built for printing: nothing is built ahead, and a touch device gives the memory of its idle workers back and lets the picture wait
@@ -260,5 +279,5 @@ function Pieces(model, material) {
     },
   };
 }
-root.Render = { compose, entry, get U() { return U; }, setup, load, quick, recall, exact, outside, hold, geometry, likely, library, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
+root.Render = { compose, entry, get U() { return U; }, setup, load, quick, recall, exact, outside, hold, geometry, likely, library, store, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
 })(self);

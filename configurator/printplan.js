@@ -127,7 +127,7 @@ async function work() {
       for (let i = 0; i < plan.length; i++) { wait('Working out the print times…', 1); feats.push(TimeModel.features(m.meshes[i], { settings: plan[i].settings, subs: m.meshes[i].subs, lanes: plan[i].lanes, bin: /^bin(?!_labels)/.test(plan[i].part) })); await new Promise(r => setTimeout(r, 0)); }
       if (!mine.stop) made = { key, ...m, feats };
     } catch (e) {
-      if (e.message !== 'cancelled') { console.error(e); making = null; if (shape(partsOf()) === key) { wait('These parts cannot be made here with these settings.'); return; } }
+      if (e.message !== 'cancelled') { console.error(e); making = null; if (shape(partsOf()) === key) { wait(`${e.part || 'These parts'} cannot be made here with these settings.${e.part ? ' Change them in the design, or get the other parts under Single parts.' : ''}`); return; } }
     }
     making = null; work(); return;
   }
@@ -510,7 +510,7 @@ async function planJob() {
       Object.assign(J, gather(job, all.map(x => ({ ...x, K: kinds.get(x.E.key) })))); J.forms = Object.fromEntries(J.parts.map(p => [p.id, forms.get(p.id)])); J.sign = sign;
     } catch (e) {
       if (J) J.making = null;
-      if (e.message !== 'cancelled') { console.error(e); closePlan(); wait(`The parts of ${bad || 'these cabinets'} cannot be made here with their settings.`); tell('error', $('planwait').querySelector('p').textContent); }
+      if (e.message !== 'cancelled') { console.error(e); closePlan(); wait(`${e.part || 'The parts'} of ${bad || 'these cabinets'} cannot be made here with ${e.part ? 'these' : 'their'} settings.`); tell('error', $('planwait').querySelector('p').textContent); }
       else if (mine.user) { wait('Stopped. Nothing is planned yet.', undefined, 'Go on'); }
       remote.hold(!seen); return;
     }

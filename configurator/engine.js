@@ -1,4 +1,5 @@
 // From settings to meshes: OpenSCAD (WebAssembly) in workers. The page only uses Engine.setup, load, quick, view, likely, part and stop, and never sees a worker.
+// Engine.lost(error): was it the internet?
 // The picture (quick, view, likely) comes from render.js; the parts for printing are made here, each by an engine that starts from nothing.
 {
 'use strict';
@@ -89,5 +90,7 @@ async function load(sources, model, say) {
   if (!wasmBytes) try { const ch = new MessageChannel(); ch.port1.postMessage(wasmModule); ch.port1.close(); } catch (_) { wasmBytes = await (await fetch('wasm/openscad.wasm')).arrayBuffer(); }
   Render.load({ module: wasmModule, bytes: wasmBytes, model, fonts });
 }
-window.Engine = { WAIT, setup, load, quick, recall, view, likely, part, stop };
+// a part could not be made because the engine's own files did not come: no internet (they are asked for when the first part is made)
+const lost = e => navigator.onLine === false || /render worker failed/.test(e && e.message || '');
+window.Engine = { WAIT, setup, load, quick, recall, view, likely, part, stop, lost };
 }

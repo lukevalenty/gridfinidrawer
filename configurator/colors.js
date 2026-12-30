@@ -176,7 +176,7 @@ const changed = () => G.stamp !== start;
 function back(again) { if (again ? !undone || !G.canRedo : !changed()) return; undone = !again; told = ''; if (again) G.redo(); else G.undo(); if ($('picker').open) fill(); }
 function pick(c) {
   if (!$('picker').open) { G.within('colors'); start = G.stamp; told = ''; undone = false; }
-  cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; opener = c.id || `c-${c.scope}-${c.k}-${c.what}`;
+  cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; asked(false); opener = c.id || `c-${c.scope}-${c.k}-${c.what}`;
   $('pk-more').open = false; $('pk-another').open = false;
   fill();
   if (!$('picker').open) $('picker').showModal();
@@ -189,7 +189,9 @@ function typical(v) {
 }
 // (each: several drawer fronts at once, workspace.js. look: a dot of a color only shows its shades; a choice closes the picker, palette.js)
 const keep = v => { told = ''; undone = false; if (cur.set) cur.set(v); else { const c = cur; if (c.each) for (const x of c.each) put(...slotOf(x), v); else { const n = whole(c, v); told = said(c, n); } after(); } if (cur.then) cur.then(); if ($('picker').open) fill(); };
-function take(code) { MyPrinters.spool(code); keep(code); }
+function take(code) { asked(false); MyPrinters.spool(code); keep(code); }
+// while somebody types, a phone gives the answers the room above its keyboard (ui.css). With a color taken the picture is seen again
+function asked(on) { $('picker').classList.toggle('asked', on); if (!on && document.activeElement === $('pk-q') && matchMedia('(pointer:coarse)').matches) $('pk-q').blur(); }
 function fill() {
   const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c)), on = mixed(c) ? '' : f.code, ok = allowed(c), q = $('pk-q').value.trim();
   const makers = MAKERS.filter(([m]) => typesOf(m, ok).length), home = Filaments.home(bed()); if (!makers.some(m => m[0] === maker) && maker !== 'all') maker = makers.some(m => m[0] === home) ? home : makers[0][0];
@@ -219,7 +221,7 @@ function fill() {
   else if (q) { const W = q.toLowerCase().replace(/grey/g, 'gray').replace(/colour/g, 'color').split(/\s+/), at = x => `${isBambu(Filaments.type(x.type)) ? 'bambu lab' : x.brand} ${x.label} ${Filaments.type(x.type).material || x.family} ${x.finish} ${x.brand === undefined ? x.code : x.sku}`.toLowerCase().replace(/grey/g, 'gray'); L = everywhere(ok).flatMap(t => Filaments.colorsOf(t.id)).filter(x => { const s = at(x), h = hueOf(x.hex).toLowerCase(); return W.every(w => s.includes(w) || h === w); }); const said = x => W.every(w => at(x).split(/[^a-z0-9]+/).includes(w)) ? 0 : 1; L = L.map((x, i) => [said(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); }
   else if (hue || maker === 'all') { const H = (HUES.find(h => h[0] === hue) || [])[1]; L = (maker === 'all' ? everywhere(ok) : types).flatMap(t => Filaments.colorsOf(t.id)).filter(x => !hue || hueOf(x.hex) === hue); if (H && maker !== 'all') L = L.map(x => [Filaments.dist(x.hex, H), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
   else L = Filaments.colorsOf(type);
-  const cut = L.length > MANY; $('pk-none').textContent = !L.length ? `Nothing found${hue && maker !== 'all' ? ` in ${hue.toLowerCase()} from this maker` : ''}. ${maker !== 'all' && hue ? 'Try All makers, or tell' : 'Tell'} the page about it under Another filament.` : cut ? `The first ${MANY} of ${L.length}. ${hue ? 'Pick a maker' : 'Pick a color or a maker'} to see fewer.` : '';
+  const cut = L.length > MANY; $('pk-none').textContent = !L.length ? `Nothing found${hue && maker !== 'all' ? ` in ${hue.toLowerCase()} from this maker` : ''}. ${maker !== 'all' && hue ? 'Try All makers, or tell' : 'Tell'} the page about it under Another filament.` : cut ? `The first ${MANY} of ${L.length}. ${q ? 'Type another word' : hue ? 'Pick a maker' : 'Pick a color or a maker'} to see fewer.` : '';
   $('pk-h2').textContent = q ? 'Found' : 'Color';
   $('pk-colors').replaceChildren(...L.slice(0, MANY).map(x => {
     const b = button(''), t = make('span', '', x.name); b.dataset.v = x.code; if (!by) t.append(make('small', '', isBambu(Filaments.type(x.type)) ? `Bambu Lab ${x.typeName}` : x.typeName)); b.append(dot(x), t); b.setAttribute('aria-pressed', String(x.code === on));
@@ -229,7 +231,7 @@ function fill() {
   $('pk-mat').replaceChildren(...['PLA', 'PETG', 'ABS', 'ASA', 'TPU'].filter(m => ok({ family: m === 'ASA' ? 'ABS' : m })).map(m => new Option(m, m)));
   if (foc) { const b = [...$('picker').querySelectorAll('[data-v]')].find(x => x.dataset.v === foc); if (b) b.focus(); }
 }
-$('pk-q').addEventListener('input', () => { hue = ''; fill(); }); $('pk-q').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+$('pk-q').addEventListener('input', () => { hue = ''; asked(!!$('pk-q').value.trim()); fill(); }); $('pk-q').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 $('pk-maker').addEventListener('change', () => { maker = $('pk-maker').value; fill(); });
 $('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) { const q = $('pk-q').value.trim(); if (q && !/^#/.test(q) && !$('pk-name').value) $('pk-name').value = q.slice(0, 40); } if ($('pk-another').open) $('pk-another').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 $('pk-form').addEventListener('submit', e => { e.preventDefault(); const code = Filaments.mine($('pk-mat').value, $('pk-hex').value, $('pk-name').value); take(code); $('pk-another').open = false; $('picker').querySelector('.dbody').scrollTop = 0; });
