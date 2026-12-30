@@ -126,11 +126,15 @@ function arrows(step, kit) {
   const o = [], sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, f = 1) => a.map((v, i) => v + b[i] * f), len = a => Math.hypot(...a);
   const many = step.move.some(m => m.turn);
   for (const m of step.move) {
-    const first = o.length; if (m.noArrow) continue;
+    const first = o.length, number = () => { if (m.n || many) for (let i = first; i < o.length; i++) o[i].n = m.n || (m.turn || 0) + 1; }; if (m.noArrow) continue;
     const box = ps => { const b = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]; for (const p of ps) kit.mesh.get(p.mesh).box.forEach((q, j) => q.forEach((v, i) => { b[0][i] = Math.min(b[0][i], v + p.at[i]); b[1][i] = Math.max(b[1][i], v + p.at[i]); })); return b; };
     if (m.bent) {                                                // laid down, then pushed along: one arrow with a bend, just in front of the part
       const b = box(m.pieces), c = [(b[0][0] + b[1][0]) / 2, b[0][1] - 1, (b[0][2] + b[1][2]) / 2], a = m.path[0].t; const s = add(c, a);
-      o.push({ pts: [add(s, sub(m.path[1].t, a), 0.22), add(c, m.path[1].t), add(c, m.path[2].t)] }); continue;
+      o.push({ pts: [add(s, sub(m.path[1].t, a), 0.22), add(c, m.path[1].t), add(c, m.path[2].t)] }); number(); continue;
+    }
+    if (m.corner) {                                              // put on beside its place, then pushed along: one arrow round the corner
+      const b = box(m.pieces), c = b[0].map((v, i) => (v + b[1][i]) / 2), [p, q, r] = m.path.map(x => add(c, x.t)), v = sub(r, q), L = len(v) || 1;
+      o.push({ pts: [add(p, sub(q, p), 0.2), q, add(q, v, Math.max(1, 34 / L))] }); number(); continue;
     }
     const each = m.each ? m.pieces.map(p => [p]) : [m.pieces], f = m.show === undefined ? step.show : m.show;
     for (const ps of each) {
@@ -144,23 +148,24 @@ function arrows(step, kit) {
         }
         const from = m.path.length === 2 ? I.pose(m.path, f).t : p.t, v = sub(q.t, from), L = len(v); if (L < 0.5) continue;
         const d = v.map(x => x / L), ext = Math.abs((b[1][0] - b[0][0]) * d[0]) + Math.abs((b[1][1] - b[0][1]) * d[1]) + Math.abs((b[1][2] - b[0][2]) * d[2]), at = add(c, from);
-        if (m.aside) { const s = add(at, m.aside); o.push({ pts: [s, add(s, v)] }); }
+        if (m.lead) { const s = add(m.lead, from); o.push({ pts: [add(s, d, L * 0.1), add(s, d, L * 0.86)] }); }      // from one place of the part
         else if (m.soft) { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, -L * 0.1), add(s, d, clamp(L * 0.5, 28, 80))] }); }      // pulled: it goes ahead of the part
         else if (m.behind || (ext > 1.15 * L && ext > 40)) { const s = add(at, d, -ext / 2), k = clamp(0.4 * L, 26, 70); o.push({ pts: [add(s, d, -k - 5), add(s, d, -5)] }); }              // long parts: pushed from behind
         else { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, L * 0.1), add(s, d, L * 0.86)] }); }
       }
     }
-    if (many) for (let i = first; i < o.length; i++) o[i].n = (m.turn || 0) + 1;
+    number();
   }
   return o;
 }
 // all arrows of a step in a view that stands at x, y; where some come first, they carry a small number
 function allArrows(p, pic, step, v, x, y, w, alpha = 1) {
   for (const a of arrows(step, pic.kit)) {
-    const pts = a.pts.map(q => { const s = pic.spot(q, v); return [x + s[0], y + s[1]]; }); arrow(p, pts, w, alpha);
-    if (a.n) { const [q, r] = pts, l = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, c = [q[0] - (r[0] - q[0]) / l * w * 1.9, q[1] - (r[1] - q[1]) / l * w * 1.9]; p.circle(c[0], c[1], w * 1.95, { fill: INK, stroke: PAPER, lw: w * 0.4, alpha }); p.text(String(a.n), c[0], c[1] + w * 1.0, { size: w * 2.8, bold: true, align: 'center', color: PAPER }); }
+    const pts = a.pts.map(q => { const s = pic.spot(q, v); return [x + s[0], y + s[1]]; }); arrow(p, pts, w, alpha); if (a.n) number(p, pts, w, a.n, alpha);
   }
 }
+// the number at the start of an arrow
+function number(p, [q, r], w, n, alpha = 1) { const l = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, c = [q[0] - (r[0] - q[0]) / l * w * 1.9, q[1] - (r[1] - q[1]) / l * w * 1.9]; p.circle(c[0], c[1], w * 1.95, { fill: INK, stroke: PAPER, lw: w * 0.4, alpha }); p.text(String(n), c[0], c[1] + w * 1.0, { size: w * 2.8, bold: true, align: 'center', color: PAPER }); }
 function arrow(p, pts, w, alpha = 1) {
   const n = pts.length, h = w * 3.1, L = pts.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0); if (L < w * 2.2) return;
   const head = Math.min(h, L * 0.6), end = pts[n - 1]; let rest = head, i = n - 1; const cut = pts.slice();
@@ -239,10 +244,10 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
 }
 function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
   L.zooms.forEach((z, i) => {
-    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, atTime);
+    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, atTime); for (const m of pic.movers) m.g.visible = !q.hide;      // (hide: without what moves)
     const c = pic.still(v, dpr, line), g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(c.width / 2, c.height / 2, c.width / 2 - 1, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
-    p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) });
-    if (q.arrow) arrow(p, [q.arrow.from, q.arrow.to].map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), Math.max(3, 4.6 * L.u));
+    p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) }); for (const m of pic.movers) m.g.visible = true;
+    if (q.arrow) { const pts = [q.arrow.from, q.arrow.to].map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), k = Math.max(3, 4.6 * L.u); arrow(p, pts, k); if (q.arrow.n) number(p, pts, k, q.arrow.n); }
   });
 }
 function view(pic, step, w, h) { const A = arrows(step, pic.kit); return step.frame ? { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) } : pic.fit(pic.corners(step, step.zoom.length ? [] : A.flatMap(a => a.pts)), step.cam[0], step.cam[1], w, h); }
