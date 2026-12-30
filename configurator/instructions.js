@@ -236,7 +236,7 @@ function pieces(d, kit) {
   const o = {
     make, moved, cab, floor: k => drw('drawer_floor', k) || drw('drawer_body', k), side: (s, k) => drw('drawer_side_' + s, k), back: k => drw('drawer_back', k), face: k => drw('drawer_face', k),
     handle: k => has(`handle@${k}`) ? make(`handle@${k}`, 'handles_' + k) : null, label: k => has(`label@${k}`) ? make(`label@${k}`, root.Paint.label(k)) : null,
-    slider: (s, k) => { const j = d.from('slider_' + s, k); return j < 0 ? null : make(`slider_${s}@${j}`, root.Paint.each('slider_' + s, k), lift(k, j)); }, pressed: s => has(`slider_${s}_pressed@${d.demo}`) ? make(`slider_${s}_pressed@${d.demo}`, root.Paint.each('slider_' + s, d.demo)) : o.slider(s, d.demo),
+    slider: (s, k) => { const j = d.from('slider_' + s, k); return j < 0 ? null : make(`slider_${s}@${j}`, root.Paint.each('slider_' + s, k), [0, 0, P.slide[k] - P.slide[j]]); }, pressed: s => has(`slider_${s}_pressed@${d.demo}`) ? make(`slider_${s}_pressed@${d.demo}`, root.Paint.each('slider_' + s, d.demo)) : o.slider(s, d.demo),
     feet: many('foot').map(i => make(i, 'feet')), printed: d.value('feet') && d.value('feet_style') === 'printed',
     base: many('base_foot').map(i => make(i, d.value('feet_style') === 'solid' ? 'floor_base' : 'feet')),
     set: n => many(n).map(i => make(i, 'joining')), one: (id, paint) => has(id) ? make(id, paint) : null,
@@ -347,12 +347,12 @@ function steps(d, kit) {
       move: [{ pieces: [sh], path: [{ t: [0, -46, 0], r, c, at: 0 }, { t: [0, 0, 0], r, c, at: 0.55 }, { t: [0, 0, 0], r, c, at: 0.65 }, { t: [0, 0, 0], at: 1 }], turn: 0 }], parts: d.plan.some(e => e.one !== undefined) ? mk.filter(k => Q.handle(k)).map(k => ({ i: d.plan.findIndex(e => e.part === 'handles' && (e.one ?? k) === k), n: 1, show: Q.handle(k) })).filter(x => x.i >= 0) : [need('handles', sh, folds)],
       frame: { at: [P.cx, bx[0][1], (bx[0][2] + bx[1][2]) / 2 - 8], span: (bx[1][0] - bx[0][0]) * 1.7, cam: [26, 24] } });
   }
-  const labels = ks.map(k => Q.label(k));
-  if (labels[0]) {
-    const kl = d.last(x => x.type !== 'thin'), kd = kl < 0 ? top : kl, bare = bareOf(kd), reach = kl < 0 ? P.faceT + 22 : P.faceT;       // (a thin drawer has its label on its pull)
-    const apart = d.plan.some(e => e.label !== undefined), groups = []; mk.slice().reverse().forEach(k => { const g = groups.find(x => d.words[x.k] === d.words[k] && !apart); if (g) g.n++; else groups.push({ k, n: 1 }); });
+  const labels = ks.map(k => Q.label(k)), named = mk.filter(k => labels[k]);      // (a thin drawer with the folding handle has none at 3 wide)
+  if (named.length) {
+    const high = named.filter(k => d.list[k].type !== 'thin'), kd = Math.max(...(high.length ? high : named)), bare = bareOf(kd), reach = high.length ? P.faceT : P.faceT + 22;       // (a thin drawer has its label on its pull)
+    const apart = d.plan.some(e => e.label !== undefined), groups = []; named.slice().reverse().forEach(k => { const g = groups.find(x => d.words[x.k] === d.words[k] && !apart); if (g) g.n++; else groups.push({ k, n: 1 }); });
     const of = (k, n) => { const i = d.plan.findIndex(e => /^labels/.test(e.part) && (e.label ?? k) === k); return i < 0 ? {} : { i, n, show: labels[k] }; }, [lx, lz, lw] = P.label[kd];      // (labels in different colors are a print each)
-    add({ id: 'labels', title: w ? 'Slide the label down into the front' : 'Slide a label down into each front', times: mk.length > 1 ? mk.length : 0, done: [...bare, Q.handle(kd)].filter(Boolean), move: [go([labels[kd]], [0, 0, 27])], parts: groups.length > 8 ? [{ ...of(kd, n), name: 'LABELS' }] : groups.map(g => of(g.k, g.n)),      // (many: one picture for all)
+    add({ id: 'labels', title: w ? 'Slide the label down into the front' : `Slide a label down into each front${named.length < mk.length ? ' that has a place for one' : ''}`, times: named.length > 1 ? named.length : 0, done: [...bare, Q.handle(kd)].filter(Boolean), move: [go([labels[kd]], [0, 0, 27])], parts: groups.length > 8 ? [{ ...of(kd, named.length), name: 'LABELS' }] : groups.map(g => of(g.k, g.n)),      // (many: one picture for all)
       cam: [26, 24], frame: { at: [lx, -reach, lz + 9], span: far(lw, 2.1, 112, 160), cam: [26, 24] } });
   }
   const inside = P.gd + P.backT, stairs = k => 0.62 + 0.4 * (n - 1 - k) / Math.max(1, n - 1);        // the lower drawers further out, so that one sees into all of them
