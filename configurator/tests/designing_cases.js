@@ -71,7 +71,8 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
 
   // ---- the page is loaded again while one is on Print: it is there again, not an empty page
   await fresh('?w=12'); await run("UI.show('Print')"); await wait(300); await send('Page.reload'); for (let i = 0; i < 100 && !await run("!!(window.Workspace && Workspace.on)"); i++) await new Promise(r => setTimeout(r, 100)); await wait(600);
-  ok('Print is there after loading the page again', await run("UI.tab === 'Print' && (r => r.width > innerWidth / 2 && r.height > 100)(document.getElementById('rm-say').closest('#room').getBoundingClientRect())"), await run("JSON.stringify(document.getElementById('room').getBoundingClientRect())")); await run("UI.show('Item')");
+  ok('Print is there after loading the page again', await run("UI.tab === 'Print' && (r => r.width > innerWidth / 2 && r.height > 100)(document.getElementById('rm-say').closest('#room').getBoundingClientRect())"), await run("JSON.stringify(document.getElementById('room').getBoundingClientRect())")); // (and a bin added from there goes into the drawer that was pressed, which is selected then)
+  await run("Workspace.select({ type: 'cab', id: Project.now.active }, { force: true }); UI.show('Print'); Workspace.act('add bin', { type: 'drawer', id: Project.now.active, k: 1 })"); await wait(500); ok('a bin added from Print: its drawer is selected', await run("Workspace.sel.type === 'drawer' && Workspace.sel.k === 1"), await run('JSON.stringify(Workspace.sel)')); await run("document.getElementById('binbox').close(); UI.show('Item')");
 
   ok('nothing went wrong while designing', !errors.length && await run('document.documentElement.scrollWidth <= innerWidth'), errors.join().slice(0, 400)); errors.length = 0;
 };
