@@ -190,8 +190,8 @@ drawer_lock = "none"; // [none, blade]
 /* [Hidden] */
 // How the panels of cabinet and drawers with sliders join. any: hooks that click together in any order. ordered: EXPERIMENTAL, not printed yet: they slide into each other in a fixed order (lib/ordered.scad)
 joint_style = "any"; // [any, ordered]
-// ordered: which of them. drawers: these slide together, the cabinet keeps its hooks (they fit each other either way; only that cabinet takes the drawer lock)
-ordered_parts = "all"; // [all, drawers]
+// ordered: which of them. drawers: only these slide together, the cabinet keeps its hooks. all: the cabinet too, which is parked: it takes no drawer lock, and its springs press for good
+ordered_parts = "drawers"; // [drawers, all]
 // Print the labels and fold-out pulls of this drawer only (0: the lowest). -1: of all
 only_drawer = -1;
 // The standard handle stands on its front and is a body of its own, `drawer_face_pull`, when it has another color. true: the front comes without it. (The view always has it apart: unit `pull`)
@@ -560,7 +560,7 @@ module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor
             }
             if (or_drw()) or_floor_add(); else xd_floor_add();
         }
-        if (!or_drw()) xd_floor_cut();
+        if (or_drw()) or_floor_cut(); else xd_floor_cut();
         if (!$jm_off) jm_marks("drawer_floor");
         words("drawer_floor");
     }
@@ -657,6 +657,7 @@ module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         words("drawer_face");
     }
+    if (or_drw()) or_face_add();
     face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
 }
 function pull_off() = pull_apart || view_unit != "";

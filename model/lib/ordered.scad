@@ -3,8 +3,9 @@
 // One joint for every edge: a RAIL along one panel's edge in a GROOVE of the other. The rail is flat on the side it is printed on and has a 45 degree flank on
 // the other (where the groove prints open side up) or a plain step, so neither part needs supports, and everything that bends does so in the plane of its layers.
 //   cabinet   BACK lies flat on the table, LEFT and RIGHT slide along its ends until they are tight; BOTTOM and TOP slide in between them from the front and click.
-//   drawer    BOTTOM lies flat on the table, LEFT and RIGHT slide along its edges to a stop; BACK and FRONT slide down over their ends and click.
-// Weight stands on solid lips all along an edge. Springs only take up the play (pads) and stop the way back (latches).
+//             (PARKED: it does not work with the drawer lock, and its pads press for good. PLA loses its spring, so that is not wanted any more)
+//   drawer    a side lies on the table, BOTTOM slides into it and is pushed down to seat, the other side the same; BACK and FRONT hang over the sides' ends and click.
+//             Nothing in it stays bent: see the second half of this file.
 //
 // Frame of a rail: s the way it is pushed (its front end is the largest s), r out of its panel's edge into the groove, t from the flat side.
 // A profile: [neck, flank, reach, where the flank starts, run of the flank: 0 for a step]; the head is neck + flank thick.
@@ -142,49 +143,123 @@ module or_back_blank() { w = or_xi + or_sb;
     difference() { translate([w, back_y0, or_ka]) cube([cab_x0 + cab_x1 - 2 * w, panel_t, or_kb - or_ka]); or_lr() or_at_K() or_tail_room(or_K, or_kl, 3.2); }
     or_lr() or_at_K() or_k_rail(); }
 
-// ---------------------------------------------------------------- drawer. BACK and FRONT lie over the ends of bottom and sides
-or_ds = 0.1;                            // the back's inner face to the bottom's and the sides' ends
+// ================================================================ drawer. No spring presses once it is closed: solid tapers take up what a printer is off.
+//
+// THE TAPER. A lip of one panel goes into a slot of the other that gets narrower. The lip is as thick as its layers say, which is exact; only the slot is an outline and
+// may be up to 0.3 mm too wide or too narrow. Then the lip seats that much deeper or higher, and there is no play either way. The lip has steps of one layer that follow the
+// slot's slope, so it bears at its tip and at its foot. The slope is gentle enough to stay where it was pushed.
+//   bottom -> sides     The bottom's edge hangs over an upright lip of the side, all along the drawer. Whatever lies in the drawer presses it tighter. It slides in from behind
+//                       with ob_up to spare, and is then pushed down.
+//   front, back -> sides  Hooks on the sides' ends, open at the top. A lip of the panel drops into each: push the panel on, then down. As far apart as they go.
+//   latches             One finger on either side. It bends while the panel goes on and then rests free under a solid edge: it only stops the way up.
 module or_dl() { children(); translate([gw, 0, 0]) mirror(X) children(); }
-module or_at_F() place([0, 0, fl_z0], neg(Y), neg(X), Z) children();                 // the bottom's left edge: its rail's front end points to the drawer's front
-module or_at_E(b) place([0, b ? gd : 0, 0], Z, b ? Y : neg(Y), neg(X)) children();   // the left side's rear and front end
-or_fs = [1.5 - gd, -10];                // the bottom's rail, in s = -y. Turned round, a side stops 8 mm too early
-or_fp = or_pads(or_F, or_fs[0] + 1, or_fs[1] - 5, max(28, gd / 6.3));
-// The step at the rail's rear end only finds room in the groove's mouth: a side of the other edge, turned round, stops there at once
-module or_f_rail() { translate([or_fs[0], -0.5, 0]) cube([1.6, 2.1, or_F[0] + 0.9]); difference() { or_rail_solid(or_F, [[or_fs[0], 0], [or_fs[1], 0]]); for (s = or_fp) or_pad_cut(or_F, s); } for (s = or_fp) or_pad(or_F, s); }
-module or_f_groove() { or_groove(or_F, [[-gd - 1, 0], [or_fs[1] + 0.05, 0]], -gd, or_cb); or_mouth(or_F, -gd, 6, 2.6, or_cb); }       // (its end is the stop)
-// the sides' rails, in s = z. The rear one starts over the bottom's rail, which comes in there
-function or_es(b) = [b ? fl_z0 + or_F[0] + or_F[1] + or_ct[1] + 0.6 : side_z0 + 0.4, side_z1() - 4];
-function or_ez(b) = or_es(b)[0] + (b ? or_ul + 0.8 : or_ul);             // the latch ends here
-function or_ep(b) = let (a = or_ez(b) + 1.5, c = or_es(b)[1] - 4.5) c - a >= or_pl(or_S) + 0.8 ? or_pads(or_S, a, c, 15) : [];
-module or_e_rail(b) { p = or_E(b); e = or_es(b); difference() { or_rail_solid(p, [[e[0], 0], [e[1], 0]], or_nl = or_ne); if (b) translate([e[0], 0, -1]) cube([or_ul + 0.8, 20, 30]); else or_latch_cut(p, e[0], or_ul); for (s = or_ep(b)) or_pad_cut(p, s); }
-    if (b) { translate([-0.4, 0, 0]) or_run(e[0], e[0] + 0.41) polygon([[-0.6, 0], [p[2] - 0.6, 0], [p[2] - 0.6, p[0]], [-0.6, p[0]]]); or_latch_up(p, e[0]); translate([e[0] + or_ul - 1.7, 0, 0]) or_utail(p); } else { or_latch(p, e[0], or_uh, 1.5, 3.0, or_ul, or_ut, 3.8); or_tail(p, e[0], 3.0, 1.7); translate([e[0], 0.05, 0]) cube([1.7, 1.75, p[0] + 0.65]); }      // (its step does the same for a front held upside down)
-    for (s = or_ep(b)) or_pad(p, s); }
-module or_utail(p) if (or_springs) translate([0, -3, 0]) cube([1.7, p[2] - or_ut + 3.3, p[0]]);
-module or_e_room(b) { p = or_E(b); if (b) translate([or_es(b)[0] + or_ul - 1.7, 0, 0]) or_tail_room(p, 0, 3.0, 1.7); else or_tail_room(p, or_es(b)[0], 3.0, 1.7); }
-module or_e_groove(b, z0) { p = or_E(b); e = or_es(b); or_groove(p, [[z0 - 1, 0], [e[1] + 0.35, 0]], z0, or_cb); if (b) or_notch_up(p, e[0], 0.35); else or_notch(p, e[0], 0.4, or_uh, 3.8); or_mouth(p, z0, 5, 2.4, or_cb); }
-// the bottom's tabs: dovetails that hold front and back in the middle. Their slots are open below
-function or_tw(b) = b ? 16 : 12; or_tr = 4.4; or_tf = 0.5; or_th = 4.6;      // width at the edge, reach, flare per mm, height
-function or_tx() = let (n = max(1, floor(grid_width / 2))) [for (k = [0 : n - 1]) (k + 0.5) * gw / n];
-module or_tab_2d(b, g = 0, e = 0) let (a = or_tw(b) / 2 + g, r = or_tr + e) polygon([[-a - g, -1], [-a - g, 0], [-a - or_tf * g, g], [-a - or_tf * r, r], [a + or_tf * r, r], [a + or_tf * g, g], [a + g, 0], [a + g, -1]]);
-module or_tabs(b) for (x = or_tx()) translate([x, b ? gd : 0, fl_z0]) scale([1, b ? 1 : -1, 1]) { linear_extrude(or_th) translate([-or_tw(b) / 2, -1]) square([or_tw(b), 1.01]); hull() for (q = [[or_th - 1.4, 0], [or_th, 1.4]]) linear_extrude(q[0]) polygon([[-or_tw(b) / 2, 0], [or_tw(b) / 2, 0], [or_tw(b) / 2 + or_tf * or_tr - q[1], or_tr - q[1]], [q[1] - or_tw(b) / 2 - or_tf * or_tr, or_tr - q[1]]]); }
-module or_tab_slots(b, z0) for (x = or_tx()) translate([x, b ? gd : 0, 0]) scale([1, b ? 1 : -1, 1]) { translate([0, 0, z0 - 1]) linear_extrude(fl_z0 + or_th + 0.3 - z0 + 1) or_tab_2d(b, 0.4, or_cb);
-    hull() { translate([0, 0, z0 - 0.01]) linear_extrude(0.01) or_tab_2d(b, 1.8, or_cb); translate([0, 0, z0 + 2.2]) linear_extrude(0.01) or_tab_2d(b, 0.4, or_cb); } }
-module or_floor_add() { xd_step(); or_dl() or_at_F() or_f_rail(); or_tabs(false); or_tabs(true); }
+assert(!or_drw() || !covered_drawers, "sliding drawers: covered drawers have no room under the bottom's edge for this joint");
+assert(!or_drw() || grid_extra_thickness >= 5, "sliding drawers: grid_extra_thickness has to be 5 or more");
+or_smooth = false;                      // the lips' steps as one slope (for calculations)
 
+// ---- bottom and sides. Frame: r out of the bottom's edge into the side, t up from the bottom's underside
+ob_l = 2.4; ob_k = 1 / 4;               // the lip's thickness at its tip; the slope
+ob_d = 3.0;                             // the lip stands this deep in the slot
+ob_h = 4.6; ob_n = 2.5;                 // the slot's depth; what is over it
+ob_R = 5.1; ob_up = 2.2; ob_dn = 1.1;   // how far the edge reaches out; room over it (to slide in) and under it (to seat deeper)
+ob_g = 0.8;                             // room behind it, under a bridge
+ob_y = [1.5, 9];                        // it ends this far from the drawer's rear and front
+function ob_w(t) = ob_l + (ob_d - t) * ob_k - 0.08;      // the slot's width at the height t (a little less: there is more room to seat higher than deeper)
+module or_at_F() place([0, 0, fl_z0], neg(Y), neg(X), Z) children();
+module ob_sec(i = 0) let (w = ob_w(0), q = ob_w(ob_h)) polygon([[-0.6, ob_h], [q + i, ob_h], [w + i, 0.35], [w + i + 0.35, 0], [ob_R - 0.8 - i, 0], [ob_R - i, 0.8], [ob_R - i, ob_h + ob_n - 0.8 - i], [ob_R - i - 0.8, ob_h + ob_n - i], [-0.6, ob_h + ob_n - i]]);
+// Its slot is shut for the last 2 mm at the rear, where the side's lip has ended: a side of the other edge, turned round, would come from there and stops at once
+module ob_edge() { a = ob_y[0] - gd; b = -ob_y[1]; or_run(a, b - 8) ob_sec(); or_run(a, a + 2) polygon([[-0.6, 0], [ob_w(0) + 0.1, 0], [ob_w(0), ob_h + 0.1], [-0.6, ob_h + 0.1]]); hull() { or_run(b - 8.01, b - 8) translate([0, 0]) ob_top(0); or_run(b - 0.01, b) ob_top(0.7); }
+    hull() { or_run(b - 8.01, b - 8) ob_leg(0); or_run(b - 0.01, b) ob_leg(0.5); } }
+module ob_top(i) polygon([[-0.6, ob_h], [ob_R - i, ob_h], [ob_R - i, ob_h + ob_n - 0.8 - i], [ob_R - i - 0.8, ob_h + ob_n - i], [-0.6, ob_h + ob_n - i]]);
+module ob_leg(i) let (w = ob_w(0), q = ob_w(ob_h)) polygon([[q + i, ob_h + 0.01], [w + i, 0.35], [w + i + 0.35, 0], [ob_R - 0.8 - i, 0], [ob_R - i, 0.8], [ob_R - i, ob_h + 0.01]]);
+// the side's hollow: the lip's back in steps of a layer
+module ob_hole(m = 0) let (n = 4, R = ob_R + ob_g, top = ob_h + ob_n + ob_up) polygon(concat([[-1, ob_d], [ob_l - 0.01, ob_d]],
+    or_smooth ? [[ob_l + n * 0.2, ob_d - n * 0.2 / ob_k]] : [for (i = [1 : n], k = [0, 1]) [ob_l + 0.2 * (k == 0 ? i - 1 : i), ob_d - 0.2 / ob_k * i]], [[ob_l + 0.8, -0.6], [ob_l + 1.3, -ob_dn], [R - 1.2, -ob_dn], [R, 0.1 - m], [R, top - 1.2 + m], [R - 1.2, top + m], [-1, top + m]]));
+module ob_groove() { b = -ob_y[1]; or_run(-gd - 1, b + 0.1) ob_hole(); or_run(-gd - 1, -gd + ob_y[0] + 2.4) polygon([[-1, -ob_dn], [ob_l + 2, -ob_dn], [ob_l + 2, ob_d + 1], [-1, ob_d + 1]]);
+    // the lip starts thin and low, so the slot finds it
+    hull() { or_run(-gd + ob_y[0] + 2.3, -gd + ob_y[0] + 2.31) polygon([[0.9, ob_d + 0.1], [0.9, -ob_dn], [ob_l + 1.7, -ob_dn], [ob_l + 1.7, ob_d + 0.1]]); or_run(-gd + 13, -gd + 13.01) polygon([[ob_l + 0.2, ob_d + 0.1], [ob_l + 1.1, 0], [ob_l + 1.7, -ob_dn], [ob_l + 1.7, ob_d + 0.1]]); }
+    hull() { or_run(-gd + ob_y[0] + 2.3, -gd + ob_y[0] + 2.31) polygon([[-1, ob_d - 1.5], [4, ob_d - 1.5], [4, ob_d + 1], [-1, ob_d + 1]]); or_run(-gd + 12, -gd + 12.01) polygon([[-1, ob_d], [4, ob_d], [4, ob_d + 1], [-1, ob_d + 1]]); }
+    // the mouth, at the rear: wider all round
+    hull() { or_run(-gd - 0.02, -gd - 0.01) polygon([[-1, ob_d - 0.8], [1.2, ob_d - 0.8], [ob_l + 0.8, 0.6], [ob_l + 1.7, -ob_dn], [ob_R + 0.2, -ob_dn], [ob_R + ob_g, 0], [ob_R + ob_g, ob_h + ob_n + ob_up], [-1, ob_h + ob_n + ob_up + 0.6]]);
+        or_run(-gd + 7, -gd + 7.01) polygon([[-1, ob_d + 0.01], [ob_l + 1.0, ob_d + 0.01], [ob_l + 1.7, -ob_dn], [ob_R + 0.2, -ob_dn], [ob_R + ob_g, 0], [ob_R + ob_g, ob_h + ob_n + 1], [-1, ob_h + ob_n + ob_up]]); } }
+
+// ---- hooks on the sides' ends. Frame: s up, r out of the side's end into the panel, t from the side's inner face toward its outer one
+oh_k = 1 / 4; oh_d = 3.6;               // slope; the lip stands this deep in the slot
+oh_n = 5.5; oh_h = 5.2;                 // the hook's foot; its slot's depth
+oh_H = oh_n + oh_h; oh_up = 5.4;        // its height; the panel starts this much higher
+oh_dn = 1.2;                            // it may seat this much deeper or higher (0.15 mm on every outline)
+// [lip, width (t), the hook's tip]: front; rear (the slide groove runs through the back: 4.5 mm are left)
+function oh_p(b) = b ? [2.4, 3.4, 2.3] : [2.6, 4.4, 3.1];
+// the front's lower one is narrower than the rear's: a front held at the rear finds no place for it, and higher up the rear's finger is in its way
+function oh_q(b, z) = let (p = oh_p(b)) !b && z < oh_u() ? [p[0], 2.8, p[2]] : p;
+function oh_w(p, d) = p[0] + (oh_d - d) * oh_k;           // the slot at the depth d
+function oh_R(p) = oh_w(p, 0) + p[2];
+oh_x = 0.17;                            // room beside a hook, each side
+module or_at_E(b) place([0, b ? gd : 0, 0], Z, b ? Y : neg(Y), neg(X)) children();   // the left side's rear and front end
+// where: the lower one at the front stands so high that its way in stays clear of the front's bevel; at the rear it is over the bottom's edge, which comes in there
+function oh_u() = side_z1() - 2.0 - oh_H;                                            // the highest
+function oh_z(b) = let (a = b ? fl_z0 + ob_h + ob_n + ob_up + 0.5 : face_z0_() + 5.4, u = oh_u()) u - a >= (b ? 2 * oh_up + 15 + 8.6 : oh_H + oh_up + 0.4) ? [a, u] : [u];
+oh_c = 1.4;                             // its tip is beveled on both sides, to find the window
+module oh_hook(z, p) { R = oh_R(p); w0 = oh_w(p, 0); w1 = oh_w(p, oh_h); intersection() {
+    linear_extrude(p[1]) translate([z, 0]) polygon([[0, -0.6], [0, R - 2.4], [2.4, R], [oh_H - 0.8, R], [oh_H, R - 0.8], [oh_H, w0 + 0.5], [oh_H - 0.6, oh_w(p, 0.6)], [oh_n, w1], [oh_n, -0.6]]);
+    translate([z - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(oh_H + 2) polygon([[-1, 0], [R - oh_c, 0], [R, oh_c * 0.8], [R, p[1] - oh_c * 0.8], [R - oh_c, p[1]], [-1, p[1]]]); } }
+// what a panel gives up for one hook: the window it comes in by, the hollow behind its lip. z0: the panel's lower edge
+module oh_room(z, p, over = 0) let (R = oh_R(p) + ob_g, l = z + oh_H - oh_d, t0 = -oh_x, t1 = p[1] + oh_x, top = z + oh_H + oh_dn + 0.5) translate([0, 0, t0]) linear_extrude(t1 - t0)
+    polygon(concat([[z - oh_up - 0.5, -1], [z - oh_up - 0.5, R - 2.4], [z - oh_up + 1.9, R]], [[top, R], [top, p[0] + 0.8]], or_smooth ? [[l + 0.8 / oh_k, p[0] + 0.8], [l, p[0]]] : [for (i = [4 : -1 : 1], k = [0, 1]) [l + 0.2 / oh_k * (k == 0 ? i : i - 1), p[0] + 0.2 * (i - 1)]], [[l, 0.4], [l - 0.4, -0.01], [l - 0.4, -1]]));
+// the hooks' tips are led in by the window's upper and lower ends, and the window is wider at its mouth
+module oh_mouth(z, p) let (l = z + oh_H - oh_d) hull() for (q = [[0.8, -0.01], [0, 0.8]]) translate([z - oh_up - 0.5, 0, 0]) translate([0, q[1] - 0.01, -oh_x - q[0]]) cube([l - 0.4 - z + oh_up + 0.5, 0.01, p[1] + 2 * oh_x + 2 * q[0]]);
+
+// ---- latch at the rear: a finger that hangs from the highest hook. The back's ridge passes its tooth
+function of_L() = min(15, oh_u() - fl_z0 - ob_h - ob_n - ob_up - 0.4); function of_t() = max(1.3, min(1.8, of_L() * of_L() * 0.0103)); of_h = 1.7; of_r = 2.0; of_pl = 0.35;     // length, thickness, tooth, where it hangs; play up and down besides oh_dn
+module of_finger(z, p) if (or_springs) linear_extrude(p[1]) translate([z - of_L(), 0]) polygon([[0, of_r], [0, of_r + of_t() + of_h], [1.2, of_r + of_t() + of_h], [2.4 + of_h - 0.7, of_r + of_t()], [of_L() - 1.2, of_r + of_t()], [of_L() + 0.1, of_r + of_t() + 1.3], [of_L() + 0.1, of_r - 1.3], [of_L() - 1.2, of_r]]);
+module of_room(z, p) let (R = oh_R(p) + ob_g, a = z - of_L() - oh_dn - of_pl) translate([0, 0, -oh_x]) linear_extrude(p[1] + 2 * oh_x) difference() {
+    translate([z - of_L() - oh_up - 1, -1]) square([of_L() + oh_up + 1.01, R + 1]);
+    translate([a - 1.6, of_r + of_t() + 0.8]) square([1.6, 9]); }
+// to let it go: a slot through the back, for a pen or the like (as wide as the hollow, so no ring of thread hangs in the air). Nobody sees it in the cabinet
+module of_hole(z) translate([z - of_L() - 0.2, 0, -oh_x]) cube([2.6, 20, oh_p(true)[1] + 2 * oh_x]);
+
+// ---- latch at the front: an arm of the front, beside the hooks, whose tooth goes under the foot of the highest one
+oa_t = 1.7; oa_h = 1.4; oa_g = 0.35; oa_o = 1.9; oa_w = 2.4; oa_r = 5.0;     // thickness, bite, slit, room to bend, tooth's height, depth
+function oa_top() = oh_u() - oh_dn - of_pl; function oa_s0() = max(face_z0_() + 3.5, oa_top() - oa_w - 18);
+function oa_t0() = oh_p(false)[1] + oh_x + oa_g;
+module oa_room() { t0 = oa_t0(); translate([oa_s0(), -1, t0 - oa_g]) cube([oa_top() + 1.2 - oa_s0(), oa_r + ob_g + 1, oa_g + oa_t + oa_o]);
+    translate([oa_top() - 4.4, -1, t0]) cube([5.6, oa_r + ob_g + 1, oa_t + oa_o + 4.2]); }
+module oa_arm() if (or_springs) { t0 = oa_t0(); T = oa_top(); p = oh_p(false); b = p[1] - oa_h;
+    translate([oa_s0() - 0.5, 0, t0]) cube([T - oa_s0() + 0.5, oa_r, oa_t]);
+    // the tooth, slanted where the hook meets it first
+    hull() { translate([T - oa_w, 0, t0 - 0.05]) cube([oa_w, oa_r, 0.1]); translate([T - oa_w + 0.9, oa_h + oa_x(), b]) cube([oa_w - 0.9 + (oa_h + oa_x()) * or_tan, oa_r - oa_h - oa_x(), 0.1]); }
+    translate([T - 1.8, 0, t0 + oa_t - 0.1]) cube([1.8, 3.4, oa_o + 1.9]);
+}
+module oa_catch() let (p = oh_p(false), w = oa_h + 0.4) translate([oh_u(), 0, p[1] - w]) rotate([-90, 0, 0]) translate([0, 0, -1]) linear_extrude(20) polygon([[-0.01, 0], [w * or_tan, 0], [0, -w], [-0.01, -w]]);
+function oa_x() = oa_t0() - oh_p(false)[1];
+
+// ---- the bottom's tabs: a neck and a wide head, which hold front and back in the middle, down at the bottom
+function or_tw(b) = b ? 12 : 8; or_tn = 2.6; or_tr = 5.4; or_ts = 3.2; or_th = 3.6;      // neck; how far the head stands off, reach, how much wider the head is on either side, height
+or_tg = 0.3;                            // room behind the head
+function or_tx() = grid_width == 1 ? [gw / 2] : [for (k = [1 : grid_width - 1]) k * gu];
+or_fe = 0.06;                           // the bottom is this much shorter than the sides at either end, so front and back seat on the sides. (Both lengths are outlines and grow alike)
+module or_tabs(b) let (w = or_tw(b) / 2, h = w + or_ts) for (x = or_tx()) translate([x, b ? gd : 0, fl_z0]) scale([1, b ? 1 : -1, 1]) { linear_extrude(or_th) translate([-w, -1]) square([2 * w, 1 + or_tr - 0.5]);
+    hull() for (q = [[or_th - 0.8, 0], [or_th, 0.8]]) linear_extrude(q[0]) polygon([[-h + q[1], or_tn], [h - q[1], or_tn], [h - q[1], or_tr - 0.6], [h - q[1] - 0.6, or_tr], [0.6 + q[1] - h, or_tr], [q[1] - h, or_tr - 0.6]]); }
+module or_tab_slots(b, z0) let (w = or_tw(b) / 2, h = w + or_ts + 0.5, R = or_tr + ob_g) for (x = or_tx()) translate([x, b ? gd : 0, 0]) scale([1, b ? 1 : -1, 1]) {
+    translate([0, 0, fl_z0 - 0.5]) linear_extrude(or_th + 0.5 + 2.4) polygon([[-w - 0.5, -1], [-w - 0.5, or_tn - or_tg], [-h, or_tn - or_tg], [-h, R], [h, R], [h, or_tn - or_tg], [w + 0.5, or_tn - or_tg], [w + 0.5, -1]]);
+    translate([-h - 0.6, -1, z0 - 1]) cube([2 * h + 1.2, or_tr + 0.5 + 1, fl_z0 - 0.3 - z0 + 1]); }
+
+module or_floor_add() { xd_step(); or_dl() or_at_F() ob_edge(); or_tabs(false); or_tabs(true); }
+module or_floor_cut() for (y = [-1, gd - or_fe]) difference() { translate([-1, y, fl_z0 - 1]) cube([gw + 2, 1 + or_fe, 60]); for (b = [false, true], x = or_tx()) translate([x - or_tw(b) / 2, b ? gd - 1 : -1, fl_z0 - 1]) cube([or_tw(b), 2, or_th + 1]); }
 module or_side() {
     difference() {
         translate([-dt, 0, side_z0]) cube([dt, gd, drawer_height()]);
         difference() { place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d(); sk_groove_end(); }
         sk_drawer_mouth();
-        or_at_F() or_f_groove();
-        for (b = [false, true]) or_at_E(b) or_e_room(b);
+        or_at_F() ob_groove();
     }
-    for (b = [false, true]) or_at_E(b) or_e_rail(b);
+    for (b = [false, true]) or_at_E(b) { for (z = oh_z(b)) difference() { oh_hook(z, oh_q(b, z)); if (!b && z == oh_u()) oa_catch(); } if (b) of_finger(oh_u(), oh_p(true)); }
     difference() { place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump(); translate([-50, gd, -50]) cube(400); }
 }
 module or_dback() difference() {
-    translate([-dt, gd + or_ds, side_z0]) cube([gw + 2 * dt, bt - or_ds, drawer_height()]);
-    or_dl() { sk_drawer_mouth(); or_at_E(true) or_e_groove(true, side_z0); }
+    translate([-dt, gd, side_z0]) cube([gw + 2 * dt, bt, drawer_height()]);
+    or_dl() { sk_drawer_mouth(); or_at_E(true) { for (z = oh_z(true)) { oh_room(z, oh_p(true)); oh_mouth(z, oh_p(true)); } of_room(oh_u(), oh_p(true)); of_hole(oh_u()); } }
     or_tab_slots(true, side_z0);
 }
-module or_face_cut() { or_dl() or_at_E(false) or_e_groove(false, face_z0_()); or_tab_slots(false, face_z0_()); }
+module or_face_cut() { or_dl() or_at_E(false) { for (z = oh_z(false)) { oh_room(z, oh_q(false, z)); oh_mouth(z, oh_q(false, z)); } oa_room(); } or_tab_slots(false, face_z0_()); }
+module or_face_add() or_dl() or_at_E(false) oa_arm();
