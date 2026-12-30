@@ -94,3 +94,7 @@ body.roomy.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1
 @supports (-webkit-touch-callout:none){input[type=time]{appearance:none;-webkit-appearance:none}}
 /* the narrowest phones: From and To under each other, so AM and PM can be read */
 @media(max-width:345px){.rm-hours .pair{grid-template-columns:minmax(0,1fr)}}
+#room.tall #rm-sub .primary{display:block}
+/* a tablet: what a finger has to hit in the plan is large enough for it. The small signs of the timeline keep their size, and take a tap beside them too */
+@media(pointer:coarse){#modes button,#room .rm-tools button,#room .rm-scale button,#room .rm-parts button,#rm-list .seg button,.rm-what select,.rm-more select{min-height:44px}#rm-list .rl-do button,.rm-more .linkish{min-height:44px}#rm-list .rl-on button{min-height:40px}#room:not(.tall) :is(.rm-trip,.rm-flag)::after{content:"";position:absolute;inset:-12px -2px -7px}
+body.roomy.wstall .rm-row{height:88px}body.roomy.wstall #room .rm-block{height:77px}body.roomy.wstall #room .rm-block .rm-pic{width:74px;height:74px}body.roomy.wstall #room .rm-who input{min-height:40px;height:40px}body.roomy.wstall #room .rm-who .linkish{min-height:40px}}

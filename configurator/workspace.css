@@ -79,7 +79,7 @@ body.roomy aside{min-width:0}
 .trow:focus-visible,.tadd:focus-visible{outline-offset:-3px}
 @media(hover:hover){.trow:not(.sel):hover,.tadd:hover{background:var(--field)}.trow:not(.sel):hover .tmore{display:grid}.trow:not(.sel):hover .tmeta{display:none}}
 /* a finger: taller lines. What the ... offers stands on the right too, so the room goes to the name */
-@media(pointer:coarse){.trow,.tadd{min-height:44px;font-size:15.5px}.tmore{display:none!important}.tgrip{width:36px;height:44px}.tfold{width:30px;min-height:44px;margin-left:-8px}}
+@media(pointer:coarse){.trow,.tadd{min-height:44px;font-size:15.5px}.tmore{display:none!important}.tgrip{width:36px;height:44px}.tfold{width:40px;min-height:44px;margin:0 -9px 0 -14px}#sidefoot .linkish{min-height:44px}}
 #tree{container-type:inline-size}
 @container (max-width:250px){.tmeta span{display:none}.trow,.tadd{--step:11px}.trow,.tadd{gap:6px}}
 #tdrop{position:fixed;left:0;top:0;height:3px;border-radius:2px;background:var(--accent);z-index:60;pointer-events:none}
@@ -175,7 +175,7 @@ body.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.roomy.w
 #side.slides #tree{padding:8px 8px 20px}
 #side.slides .trow,#side.slides .tadd{min-height:44px;font-size:15.5px}
 #side.slides .tmore{display:grid!important;width:40px;height:44px;color:var(--mute)}#side.slides .trow.sel .tmore{color:inherit}
-#side.slides .tfold{width:34px;min-height:44px;margin-left:-10px}
+#side.slides .tfold{width:40px;min-height:44px;margin:0 -9px 0 -13px}
 #side.slides #sidefoot{padding:4px 18px 6px;column-gap:18px}#side.slides #sidefoot .linkish{min-height:44px;font-size:14.5px}
 #side.slides #dsay{margin:0;padding-left:18px}
 /* the way to the selected thing: what stands above it gives room first, its own name last */
