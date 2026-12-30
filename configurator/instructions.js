@@ -271,6 +271,12 @@ function pieces(d, kit) {
   return o;
 }
 
+// where the middle of a solid's weight lies, seen from above, from the middle of its box
+function heart({ position: V, index: T, box: [a, b] }) {
+  let v = 0, x = 0, y = 0;
+  for (let i = 0; i < T.length; i += 3) { const [p, q, r] = [3 * T[i], 3 * T[i + 1], 3 * T[i + 2]], d = V[p] * (V[q + 1] * V[r + 2] - V[q + 2] * V[r + 1]) - V[p + 1] * (V[q] * V[r + 2] - V[q + 2] * V[r]) + V[p + 2] * (V[q] * V[r + 1] - V[q + 1] * V[r]); v += d; x += d * (V[p] + V[q] + V[r]) / 4; y += d * (V[p + 1] + V[q + 1] + V[r + 1]) / 4; }
+  return [x / v - (a[0] + b[0]) / 2, y / v - (a[1] + b[1]) / 2];
+}
 // ---------------------------------------------------------------- the steps
 // A step: { id, kind: 'build' | 'use', title (for people who cannot see the picture), note: a few words that stand on the picture, where it cannot say it, parts: [{ i: which entry of partsPlan(), n, show: piece }], times: how often (0: once),
 //   done: pieces that are there already, still: new pieces that lie ready, move: [{ pieces, path, turn, arrow }], turned: how the whole thing is held, cam: [turn, height] in degrees,
@@ -293,9 +299,11 @@ function steps(d, kit) {
 
   // ---- the cabinet
   if (Q.feet.length && !Q.printed) {
-    const up = far(W, 0.16, 26, 40), m = Q.mid([Q.feet[0]]), low = Q.box([bottom])[0][2];
+    const up = far(W, 0.16, 26, 40), m = Q.mid([Q.feet[0]]), low = Q.box([bottom])[0][2], kinds = [];
+    // (large feet differ from place to place: each shape has its own picture. A foot turned by half is the same one)
+    for (const p of Q.feet) { const h = heart(kit.mesh.get(p.mesh)), k = kinds.find(k => [1, -1].some(s => Math.hypot(k.h[0] - s * h[0], k.h[1] - s * h[1]) < 0.15)); if (k) k.n++; else kinds.push({ h, p, n: 1 }); }
     add({ id: 'feet', title: 'Turn the bottom over and push the feet in', turned: 'over', still: [bottom], move: [{ ...go(Q.feet, [0, 0, -up]), each: true }], marks: ['over'],
-      parts: [need('cabinet_bottom', bottom), need('tpu_feet', Q.feet[0], Q.feet.length)], cam: [32, 38], zoom: [{ at: [m[0], m[1], low - up / 2], span: up + 34, cam: [32, 30], arrow: { from: [m[0], m[1], low - up + 9], to: [m[0], m[1], low - 1] } }] });
+      parts: [need('cabinet_bottom', bottom), ...kinds.map(k => need('tpu_feet', k.p, k.n))], cam: [32, 38], zoom: [{ at: [m[0], m[1], low - up / 2], span: up + 34, cam: [32, 30], arrow: { from: [m[0], m[1], low - up + 9], to: [m[0], m[1], low - 1] } }] });
   }
   add({ id: 'back', title: 'Push the back onto the bottom', still: base, move: [go([back], [0, out, 0])], marks: S.length ? ['over'] : [],
     parts: [S.length ? null : need('cabinet_bottom', bottom), need('cabinet_back', back)] });
@@ -517,7 +525,7 @@ function binLabel(Q, l) {
 function inventory(d, Q, S) {
   const o = [];
   for (const s of S) for (const p of s.parts) {
-    const label = p.i >= 0 && /^(labels|handles)/.test(d.plan[p.i].part), e = o.find(x => x.i === p.i && x.name === p.name && (!label || (p.more ? p.more === x.more : x.show.mesh === p.show.mesh)));
+    const label = p.i >= 0 && /^(labels|handles|tpu_feet)/.test(d.plan[p.i].part), e = o.find(x => x.i === p.i && x.name === p.name && (!label || (p.more ? p.more === x.more : x.show.mesh === p.show.mesh)));
     if (e) e.n += p.n; else o.push({ ...p });
   }
   return o;

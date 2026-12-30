@@ -11,12 +11,13 @@ const DESIGNS = {
   'handles and none': ['p1s', 'workshop', { grid_width: 3, num_drawers: 4, drawer_slides: 'simple', simple_drawer_build: 'one_piece', handle_style_each: ['', 'original', 'none'] }, ['front@0', 'front@1', 'handles']],
   'carry case with screws': ['h2d', 'carry', { carry_handle_pin: 'M3 screw', lock_type: 'click' }, ['unlock', 'pin_right']],
   'on the floor': ['p1s', 'workshop', { grid_depth: 3, num_drawers: 2, floor_base: 'low', feet_style: 'push_in', foot_shape: 'round' }, ['feet', 'base_feet', 'base', 'base_shims']],
+  'large feet': ['h2d', 'workshop', { grid_width: 5, num_drawers: 1, feet_style: 'push_in', foot_shape: 'L' }, ['feet']],
 };
 const inPage = async (bed, use, params, steps) => {
   const G = gfd, I = Instructions, wrong = []; G.open({ v: 2, defaults: ShareCode.DEFAULTS.length - 1, use, load: 'medium', bed, chosen: true, params }, ''); const V = Object.fromEntries(G.params.map(p => [p.name, G.value(p.name)])), L = G.drawers();
   for (const [k, v] of Object.entries(params)) if (JSON.stringify(V[k]) !== JSON.stringify(v)) wrong.push(`the page changed ${k} to ${JSON.stringify(V[k])}`);
   const look = async (d, what) => {
-    const kit = await I.build(d), X = I.steps(d, kit), used = new Map(), pull = L.filter(x => x.type === 'bins' && x.pull === 'flip_pull').length, bare = q => /^(labels|handles)/.test(d.plan[q.i].part);
+    const kit = await I.build(d), X = I.steps(d, kit), used = new Map(), pull = L.filter(x => x.type === 'bins' && x.pull === 'flip_pull').length, bare = q => /^(labels|handles|tpu_feet)/.test(d.plan[q.i].part);
     for (const s of X.steps) { for (const q of s.parts) if (!q.show || !kit.mesh.has(q.show.mesh)) wrong.push(`${what}, ${s.id}: no picture of ${q.name}`); for (const p of [...s.done, ...s.still, ...s.move.flatMap(m => m.pieces)]) if (!p || !kit.mesh.has(p.mesh)) wrong.push(`${what}, ${s.id}: a piece that is not there`); }
     for (const q of X.inventory) used.set(q.i, (used.get(q.i) || 0) + q.n);
     d.plan.forEach((e, i) => { const want = /^(labels|tpu_feet|base_foot|base_shim)/.test(e.part) ? null : e.part === 'handles' ? d.only ? 1 : pull : e.qty; if (want === null ? !used.get(i) : used.get(i) !== want) wrong.push(`${what}: ${e.name} is used ${used.get(i) || 0} times, not ${want === null ? 'at all' : want}`); });
@@ -25,6 +26,8 @@ const inPage = async (bed, use, params, steps) => {
     const by = new Map(); L.forEach((x, k) => { for (const s of ['left', 'right']) { const p = X.pieces.slider(s, k); if (!p || !kit.mesh.has(p.mesh)) continue; const h = X.pieces.mid([p])[2] - kit.P.slide[k]; if (by.has(p.mesh) && Math.abs(by.get(p.mesh) - h) > 0.05) wrong.push(`${what}: the ${s} slider of drawer ${k + 1} is ${(h - by.get(p.mesh)).toFixed(1)} mm off`); by.set(p.mesh, h); } });
     return X.steps.map(s => s.id);
   };
+  // (large feet: one picture for each shape. Here front and back, left and right all differ)
+  if (V.foot_shape === 'L' && V.feet_style === 'push_in') { const d = I.design(G), n = I.steps(d, await I.build(d)).inventory.filter(q => d.plan[q.i].part === 'tpu_feet').map(q => q.n).sort().join(); if (n !== '1,1,1,1') wrong.push(`the four feet are shown as ${n}`); }
   const ids = await look(I.design(G), 'whole'); for (const s of steps) if (!ids.includes(s)) wrong.push(`no step ${s}, only ${ids.join(' ')}`);
   const all = Steps.place(Steps.cabinet(V, { paint: G.state.paint, bed: G.state.bed }).map(s => ({ ...s, cab: 1 }))).steps; let n = ids.length; for (const s of all) n += (await look(I.only(I.design(G), Steps.howto(all, s, L)), 'step ' + s.key)).length;
   I.forget(); return { n, wrong };
