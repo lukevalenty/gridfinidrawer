@@ -8,7 +8,6 @@
 //
 // Frame of a rail: s the way it is pushed (its front end is the largest s), r out of its panel's edge into the groove, t from the flat side.
 // A profile: [neck, flank, reach, where the flank starts, run of the flank: 0 for a step]; the head is neck + flank thick.
-ordered_parts = "all"; // [all, drawers]      (drawers: they slide together, the cabinet keeps its hooks. Both fit each other's cabinets and drawers)
 function or_drw() = joint_style == "ordered";
 // (covered drawers: the lip that carries the bottom is only 1 mm there, 2.4 mm in open ones)
 function or_cab() = or_drw() && ordered_parts == "all";

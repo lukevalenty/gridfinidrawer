@@ -190,6 +190,8 @@ drawer_lock = "none"; // [none, blade]
 /* [Hidden] */
 // How the panels of cabinet and drawers with sliders join. any: hooks that click together in any order. ordered: EXPERIMENTAL, not printed yet: they slide into each other in a fixed order (lib/ordered.scad)
 joint_style = "any"; // [any, ordered]
+// ordered: which of them. drawers: these slide together, the cabinet keeps its hooks (they fit each other either way; only that cabinet takes the drawer lock)
+ordered_parts = "all"; // [all, drawers]
 // Print the labels and fold-out pulls of this drawer only (0: the lowest). -1: of all
 only_drawer = -1;
 // The standard handle stands on its front and is a body of its own, `drawer_face_pull`, when it has another color. true: the front comes without it. (The view always has it apart: unit `pull`)
