@@ -872,7 +872,7 @@ async function start(hotData) {
     await Engine.load(files, viewSource, t => status(t, 'busy'));
     engine = 'ready';
     request();
-    setTimeout(() => ready('units_more.json').catch(() => {}), 1500);       // (not needed, but it saves small devices much building)
+    if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => Render.store('units_more.json', built).catch(() => {}), 1500);       // (not needed, but it saves small devices much building)
   } catch (err) {
     engine = 'none';
     status('Engine unavailable: ' + err.message, 'err');
