@@ -42,7 +42,7 @@ class Pictures {
     this.quad = new T.Scene(); this.quad.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.postMat)); this.flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.maxSize = Math.min(r.capabilities.maxTextureSize, 4096);
   }
-  color(piece, what) { return root.Filaments.get(root.Instructions.filament(this.d, piece, what)).hex; }
+  color(piece, what) { return piece.hex || root.Filaments.get(root.Instructions.filament(this.d, piece, what)).hex; }
   geometry(id) {
     if (!this.geo.has(id)) {
       const T = root.THREE, m = this.kit.mesh.get(id), g = new T.BufferGeometry();
@@ -117,7 +117,7 @@ class Pictures {
   }
   still(view, dpr, line, ss) { const el = this.draw(view, dpr, line, ss), c = document.createElement('canvas'); c.width = el.width; c.height = el.height; c.getContext('2d').drawImage(el, 0, 0); return c; }
   // one piece on its own, for the list of parts
-  thumb(piece, w, h, cam, dpr, line) { const s = { id: '', done: [], still: [piece], move: [], show: 0, turned: '' }; this.load(s); return this.still(this.fit(this.corners(s), cam[0], cam[1], w, h, 0.04), dpr, line); }
+  thumb(piece, w, h, cam, dpr, line) { const s = { id: '', done: [], still: piece.all || [piece], move: [], show: 0, turned: '' }; this.load(s); return this.still(this.fit(this.corners(s), cam[0], cam[1], w, h, 0.04), dpr, line); }
   dispose() { for (const g of this.geo.values()) g.dispose(); for (const m of this.mats) m.mat.dispose(); if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); } this.postMat.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss && this.renderer.forceContextLoss(); }
 }
 
@@ -126,11 +126,15 @@ function arrows(step, kit) {
   const o = [], sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, f = 1) => a.map((v, i) => v + b[i] * f), len = a => Math.hypot(...a);
   const many = step.move.some(m => m.turn);
   for (const m of step.move) {
-    const first = o.length; if (m.noArrow) continue;
+    const first = o.length, number = () => { if (m.n || many) for (let i = first; i < o.length; i++) o[i].n = m.n || (m.turn || 0) + 1; }; if (m.noArrow) continue;
     const box = ps => { const b = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]; for (const p of ps) kit.mesh.get(p.mesh).box.forEach((q, j) => q.forEach((v, i) => { b[0][i] = Math.min(b[0][i], v + p.at[i]); b[1][i] = Math.max(b[1][i], v + p.at[i]); })); return b; };
     if (m.bent) {                                                // laid down, then pushed along: one arrow with a bend, just in front of the part
       const b = box(m.pieces), c = [(b[0][0] + b[1][0]) / 2, b[0][1] - 1, (b[0][2] + b[1][2]) / 2], a = m.path[0].t; const s = add(c, a);
-      o.push({ pts: [add(s, sub(m.path[1].t, a), 0.22), add(c, m.path[1].t), add(c, m.path[2].t)] }); continue;
+      o.push({ pts: [add(s, sub(m.path[1].t, a), 0.22), add(c, m.path[1].t), add(c, m.path[2].t)] }); number(); continue;
+    }
+    if (m.corner) {                                              // put on beside its place, then pushed along: one arrow round the corner
+      const b = box(m.pieces), c = b[0].map((v, i) => (v + b[1][i]) / 2), [p, q, r] = m.path.map(x => add(c, x.t)), v = sub(r, q), L = len(v) || 1;
+      o.push({ pts: [add(p, sub(q, p), 0.2), q, add(q, v, Math.max(1, 34 / L))] }); number(); continue;
     }
     const each = m.each ? m.pieces.map(p => [p]) : [m.pieces], f = m.show === undefined ? step.show : m.show;
     for (const ps of each) {
@@ -144,23 +148,24 @@ function arrows(step, kit) {
         }
         const from = m.path.length === 2 ? I.pose(m.path, f).t : p.t, v = sub(q.t, from), L = len(v); if (L < 0.5) continue;
         const d = v.map(x => x / L), ext = Math.abs((b[1][0] - b[0][0]) * d[0]) + Math.abs((b[1][1] - b[0][1]) * d[1]) + Math.abs((b[1][2] - b[0][2]) * d[2]), at = add(c, from);
-        if (m.aside) { const s = add(at, m.aside); o.push({ pts: [s, add(s, v)] }); }
+        if (m.lead) { const s = add(m.lead, from); o.push({ pts: [add(s, d, L * 0.1), add(s, d, L * 0.86)] }); }      // from one place of the part
         else if (m.soft) { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, -L * 0.1), add(s, d, clamp(L * 0.5, 28, 80))] }); }      // pulled: it goes ahead of the part
         else if (m.behind || (ext > 1.15 * L && ext > 40)) { const s = add(at, d, -ext / 2), k = clamp(0.4 * L, 26, 70); o.push({ pts: [add(s, d, -k - 5), add(s, d, -5)] }); }              // long parts: pushed from behind
         else { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, L * 0.1), add(s, d, L * 0.86)] }); }
       }
     }
-    if (many) for (let i = first; i < o.length; i++) o[i].n = (m.turn || 0) + 1;
+    number();
   }
   return o;
 }
 // all arrows of a step in a view that stands at x, y; where some come first, they carry a small number
 function allArrows(p, pic, step, v, x, y, w, alpha = 1) {
   for (const a of arrows(step, pic.kit)) {
-    const pts = a.pts.map(q => { const s = pic.spot(q, v); return [x + s[0], y + s[1]]; }); arrow(p, pts, w, alpha);
-    if (a.n) { const [q, r] = pts, l = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, c = [q[0] - (r[0] - q[0]) / l * w * 1.9, q[1] - (r[1] - q[1]) / l * w * 1.9]; p.circle(c[0], c[1], w * 1.95, { fill: INK, stroke: PAPER, lw: w * 0.4, alpha }); p.text(String(a.n), c[0], c[1] + w * 1.0, { size: w * 2.8, bold: true, align: 'center', color: PAPER }); }
+    const pts = a.pts.map(q => { const s = pic.spot(q, v); return [x + s[0], y + s[1]]; }); arrow(p, pts, w, alpha); if (a.n) number(p, pts, w, a.n, alpha);
   }
 }
+// the number at the start of an arrow
+function number(p, [q, r], w, n, alpha = 1) { const l = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, c = [q[0] - (r[0] - q[0]) / l * w * 1.9, q[1] - (r[1] - q[1]) / l * w * 1.9]; p.circle(c[0], c[1], w * 1.95, { fill: INK, stroke: PAPER, lw: w * 0.4, alpha }); p.text(String(n), c[0], c[1] + w * 1.0, { size: w * 2.8, bold: true, align: 'center', color: PAPER }); }
 function arrow(p, pts, w, alpha = 1) {
   const n = pts.length, h = w * 3.1, L = pts.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0); if (L < w * 2.2) return;
   const head = Math.min(h, L * 0.6), end = pts[n - 1]; let rest = head, i = n - 1; const cut = pts.slice();
@@ -184,6 +189,11 @@ const SIGN = {
   out(p, x, y, s) {                     // a drawer comes out
     const w = s * 0.055; p.rect(x + s * 0.08, y + s * 0.14, s * 0.84, s * 0.42, { r: s * 0.04, stroke: INK, lw: w }); p.rect(x + s * 0.17, y + s * 0.23, s * 0.66, s * 0.24, { r: s * 0.02, fill: '#dfe2e6', stroke: INK, lw: w * 0.7 }); arrow(p, [[x + s / 2, y + s * 0.5], [x + s / 2, y + s * 0.97]], w * 1.5);
   },
+  rocks(p, x, y, s) {                   // only if it rocks: a plate that stands crooked, and a question mark
+    const w = s * 0.055, a = -9 * RAD, c = [x + s * 0.5, y + s * 0.74], T = (u, v) => [c[0] + u * s * Math.cos(a) - v * s * Math.sin(a), c[1] + u * s * Math.sin(a) + v * s * Math.cos(a)];
+    p.line([[x + s * 0.06, y + s * 0.93], [x + s * 0.94, y + s * 0.93]], { stroke: INK, lw: w }); p.poly([T(-0.36, -0.08), T(0.36, -0.08), T(0.36, 0.13), T(0.27, 0.13), T(0.27, 0.03), T(-0.27, 0.03), T(-0.27, 0.13), T(-0.36, 0.13)], { fill: '#dfe2e6', stroke: INK, lw: w * 0.8 });
+    p.text('?', x + s * 0.5, y + s * 0.5, { size: s * 0.56, bold: true, align: 'center' });
+  },
   pair(p, x, y, s) { for (const i of [0, 1]) { const q = x + s * (0.06 + 0.45 * i); p.rect(q, y + s * 0.25, s * 0.43, s * 0.55, { r: s * 0.03, fill: '#dfe2e6', stroke: INK, lw: s * 0.05 }); for (const j of [1, 2]) p.line([[q, y + s * (0.25 + 0.183 * j)], [q + s * 0.43, y + s * (0.25 + 0.183 * j)]], { stroke: INK, lw: s * 0.035 }); } },
 };
 // no tools: a screwdriver and a hammer, crossed out
@@ -199,20 +209,21 @@ function times(p, x, y, s, n) { const pts = []; for (let a = -50; a <= 235; a +=
 // ---------------------------------------------------------------- the layout of one step in w by h
 // o: { text: smallest text, zoom: close-ups wanted }. Returns the places; nothing is drawn yet.
 function layout(p, step, w, h, o) {
-  const u = Math.min(w / 540, h / 385, 1.6), t = Math.max(o.text, 9.2 * u), m = Math.max(8, 10 * u), no = step.no ? Math.max(28, 44 * u) : 0, L = { u, t, m, w, h, no, cells: [] };
+  const u = Math.min(w / 540, h / 385, 1.6), t = Math.max(o.text, 9.2 * u), under = 2.75 + (step.parts.some(q => q.more) ? 1.1 : 0), m = Math.max(8, 10 * u), no = step.no ? Math.max(28, 44 * u) : 0, L = { u, t, m, w, h, no, cells: [] };
   const numW = step.no ? p.measure(String(step.no), no, true) + 14 * u : 0, signs = [...step.marks.map(k => [k])]; L.sign = Math.max(34, 46 * u);
   let right = w - m; L.signs = []; for (const [k] of signs.slice().reverse()) { right -= L.sign; L.signs.unshift({ k, x: right, y: m * 0.6 }); right -= 8 * u; }
   if (step.times) { right -= L.sign * 1.15; L.times = { x: right, y: m * 0.6, s: L.sign * 1.15 }; right -= 8 * u; }
   // the parts: thumbs with number and name, in as many rows as they need
   const wide = w > 1.85 * h && step.parts.length > 0, x0 = m + numW, room = wide ? w * 0.36 - x0 : right - x0, base = Math.max(46, 62 * u), n = step.parts.length, place = k => {
     const th = base * k, cells = []; let x = x0, y = m, row = 0, rows = 1;
-    for (const q of step.parts) { const nw = p.measure(q.name, t * k2, true), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * 2.75; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
-    return { cells, rows, bottom: n ? y + th + t * 2.75 : 0 };
+    for (const q of step.parts) { const nw = Math.max(p.measure(q.name, t * k2, true), q.more ? p.measure(q.more, t * 0.92, true) : 0), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * under; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
+    return { cells, rows, bottom: n ? y + th + t * under : 0 };
   }, k2 = 1;
   let f = 1, a = place(f); while (n && a.bottom > h * (wide ? 0.97 : w > h ? 0.36 : 0.3) && f > 0.55) a = place(f -= 0.08);
   L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
   const z = o.zoom ? step.zoom.length : 0; let main = { x: m, y: L.head, w: w - 2 * m, h: h - L.head - m * 0.6 };
   if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
+  if (step.note) { L.note = { x: main.x, y: main.y + t * 1.7, size: t * 1.7 }; main = { ...main, y: main.y + t * 2.6, h: main.h - t * 2.6 }; }
   L.zooms = [];
   if (z) {
     if (main.w > main.h * 1.05) { const s = Math.min(main.w * 0.32, (main.h - 6 * u * (z - 1)) / z, main.h * 0.72); main.w -= s + 8 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + main.w + 8 * u, y: main.y + (main.h - z * s - (z - 1) * 6 * u) / 2 + i * (s + 6 * u), s }); }
@@ -226,18 +237,19 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
   const { u, t } = L;
   if (step.no) p.text(String(step.no), x + L.m, y + L.m + L.no * 0.76, { size: L.no, bold: true });
   if (L.times) times(p, x + L.times.x, y + L.times.y, L.times.s, step.times);
+  if (L.note) p.text(step.note, x + L.note.x, y + L.note.y, { size: L.note.size, bold: true });
   for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
   for (const c of L.cells) {
     const im = stamps(c.q, c.w, c.th, step); p.image(im, x + c.x, y + c.y, c.w, c.th);
-    p.text(`${c.q.n}×`, x + c.x + c.w / 2, y + c.y + c.th + t * 1.25, { size: t * 1.3, bold: true, align: 'center' }); p.text(c.q.name, x + c.x + c.w / 2, y + c.y + c.th + t * 2.4, { size: t, bold: true, align: 'center' });
+    p.text(`${c.q.n}×`, x + c.x + c.w / 2, y + c.y + c.th + t * 1.25, { size: t * 1.3, bold: true, align: 'center' }); p.text(c.q.name, x + c.x + c.w / 2, y + c.y + c.th + t * 2.4, { size: t, bold: true, align: 'center' }); if (c.q.more) p.text(c.q.more, x + c.x + c.w / 2, y + c.y + c.th + t * 3.45, { size: t * 0.92, align: 'center' });
   }
 }
 function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
   L.zooms.forEach((z, i) => {
-    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, atTime);
+    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, atTime); for (const m of pic.movers) m.g.visible = !q.hide;      // (hide: without what moves)
     const c = pic.still(v, dpr, line), g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(c.width / 2, c.height / 2, c.width / 2 - 1, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
-    p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) });
-    if (q.arrow) arrow(p, [q.arrow.from, q.arrow.to].map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), Math.max(3, 4.6 * L.u));
+    p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) }); for (const m of pic.movers) m.g.visible = true;
+    if (q.arrow) { const pts = [q.arrow.from, q.arrow.to].map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), k = Math.max(3, 4.6 * L.u); arrow(p, pts, k); if (q.arrow.n) number(p, pts, k, q.arrow.n); }
   });
 }
 function view(pic, step, w, h) { const A = arrows(step, pic.kit); return step.frame ? { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) } : pic.fit(pic.corners(step, step.zoom.length ? [] : A.flatMap(a => a.pts)), step.cam[0], step.cam[1], w, h); }

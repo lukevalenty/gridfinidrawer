@@ -142,11 +142,12 @@ function Units(params, lit) {
     const L = s.drawers, z = [0]; for (const p of Drawers.pitches(s, L)) z.push(z[z.length - 1] + p);
     // the grooves of slim and thin drawers start lower; a slim one has the slider of a drawer of 4 units. ox: thin drawers' sliders stand that much further in
     const slideOf = d => d.type === 'bins' ? slide(d.u) : -0.65 + (28 + 4.4 + s.bin_headroom + s.drawer_face_clearance / 2 - 18.65 + (d.type === 'slim' ? 2.2 : 0)) / 2;
-    const z0 = (cov ? -2.5 - s.cover_gap : -2.5 - gap / 2) - (L[0].type === 'slim' ? 3 : 0), z1 = cov ? z[z.length - 1] - 2.5 : -2.5 - gap / 2 + z[z.length - 1];
-    const m = { gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, slideOf, ox: 5.6, z0, z1, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
+    const drop = s.low_drawers && !cov ? 1.1 : 2.5;      // how far a drawer's sides and front hang below its floor (side_drop)
+    const z0 = (cov ? -2.5 - s.cover_gap : -drop - gap / 2) - (L[0].type === 'slim' ? 3 : 0), z1 = cov ? z[z.length - 1] - 2.5 : -drop - gap / 2 + z[z.length - 1];
+    const m = { gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, slideOf, ox: 5.6, z0, z1, drop, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
       y0: -face - 0.1, y1: gd + bt + s.fit + panel + s.panel_overhang, back: gd + bt + s.fit, faceZ: u => -2.5 + (pitch(u) - gap) / 2, faceH: u => pitch(u) - gap };
     if (s.carry_handle) {
-      const T = s.carry_handle_thickness || Math.min(22, 2 * panel - s.carry_handle_floor - 1.3 - 2.5 - z0), dowel = s.carry_handle_pin === 'printed dowel', e = dowel && (T / 2 < 7.5 || s.carry_handle_floor + 0.3 + T / 2 - panel < 1.6) ? 0.8 : 0;
+      const T = s.carry_handle_thickness || Math.min(22, 2 * panel - s.carry_handle_floor - 1.3 - drop - z0), dowel = s.carry_handle_pin === 'printed dowel', e = dowel && (T / 2 < 7.5 || s.carry_handle_floor + 0.3 + T / 2 - panel < 1.6) ? 0.8 : 0;
       const hp = s.carry_handle_floor + 0.3 + T / 2 + e - panel;
       m.pivot = [(m.x0 + m.x1) / 2, Math.min((m.y0 + m.y1) / 2, m.back - 8.7 - (s.carry_handle_clearance + s.carry_handle_grip_w - hp + e)), z1 + panel + hp];
     }

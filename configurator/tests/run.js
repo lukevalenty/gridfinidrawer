@@ -17,7 +17,7 @@ const TESTS = [
   T('guide', ['../agents.mjs', '--check']),
   T('report', ['report_test.js']), T('feet', ['feet_test.js']), T('base', ['base_test.js']), T('copy', ['copy_test.js']), T('order', ['order_test.js']), T('low', ['low_test.js'], { also: ['model'] }), T('floors', ['floors_test.js']), T('handle', ['handle_test.js']),
   // print plans: no part is lost, every step can be used, plates start when somebody is there
-  T('together', ['together_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
+  T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
   T('open_far', ['open_far.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // the picture's pieces against the model
   ...[[], ['more'], ['simple'], ['bins'], ['lock']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
@@ -32,11 +32,12 @@ const TESTS = [
   // and every part of a drawer stands in the picture where the model has it
   { name: 'places', cmd: ['python3', '-I', 'configurator/tests/places_test.py'], also: ['model', 'configurator/tests/units_test.py', 'configurator/tests/places_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // in a real browser. open_page and export start the engine as people have it; the others take pieces from the cache
-  T('open_page', ['open_page.js'], web), T('export', ['export_test.js'], web), ...['main', 'projects', 'heights', 'controls', 'hands', 'designing'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
+  T('open_page', ['open_page.js'], web), T('export', ['export_test.js'], web), T('project_steps', ['project_steps_test.js'], web), ...['main', 'projects', 'heights', 'controls', 'hands', 'designing'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
   T('colors_wide', ['colors_test.js', '1280', '800'], web), T('colors_phone', ['colors_test.js', '390', '844'], { ...web, quick: false }), T('saving', ['saving_test.js'], web), T('kept', ['partstore_test.js', 'again', 'model', 'damaged'], web), T('kept_more', ['partstore_test.js', 'full', 'tabs', 'off'], { ...web, quick: false }), T('room_wide', ['printroom_test.js', '1440', '900'], web), T('room_phone', ['printroom_test.js', '390', '844'], { ...web, quick: false }),
   T('palette_wide', ['palette_test.js', '1280', '800'], web), T('palette_phone', ['palette_test.js', '390', '844'], { ...web, quick: false }), T('phone', ['phone_test.js', '390', '844'], { ...web, quick: false }), T('phone_small', ['phone_test.js', '320', '568'], { ...web, quick: false }),
   T('squares', ['squares_test.js', '1280', '800'], web), T('squares_phone', ['squares_test.js', '390', '844'], { ...web, quick: false }),
   T('hover', ['hover_test.js', '1280', '800'], web), T('hover_phone', ['hover_test.js', '390', '844'], { ...web, quick: false }),
+  T('instructions', ['instructions_test.js'], web),
   T('at_walk', ['atprinter_test.js', 'walk'], web), ...['change', 'clock1', 'clock2', 'clock3'].map(p => T('at_' + p, ['atprinter_test.js', p], { ...web, quick: false })),
 ];
 const args = process.argv.slice(2), full = args[0] === 'full', mode = /^(quick|full|list)$/.test(args[0]) ? args.shift() : 'quick';
