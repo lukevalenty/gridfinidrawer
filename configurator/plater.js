@@ -497,7 +497,7 @@ function partsPlan(p, opts) {
     // (a drawer without sliders has other sides, one without bins a back without windows)
     const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = alike(groups(f5, d => d.bottom === 'gridfinity'), 'drawer_back'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : d.bottom === 'things' ? d.things : 0];
     { const G = alike(groups(way('body_front'), inside), 'drawer_body'); for (const g of G) own('drawer_body', g, 'DRAWER BODY' + t + which(g, G), its('drawer_body', g)); }
-    { const G = groups(way('one_piece'), inside).flatMap(colors); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g }); }
+    { const G = groups(way('one_piece'), d => [d.pull, ...inside(d)]).flatMap(colors); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g }); }
     for (const [part, name] of [['drawer_side_left', 'DRAWER LEFT'], ['drawer_side_right', 'DRAWER RIGHT']]) { const C = alike(S, part); for (const g of C) own(part, g, name + t + which(g, C), its(part, g)); }
     for (const g of B) own('drawer_back', g, 'DRAWER BACK' + t + which(g, B), its('drawer_back', g));
     // fronts of the same height but another color or handle are a part of their own; which: which of these drawers (0 = bottom) are in it

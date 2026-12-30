@@ -8,6 +8,8 @@ const { Steps, Planner, Plater, TimeModel, Drawers, Paint, Fit } = g, { execFile
 // designs of every kind, as designs.js makes them: its settings are words of the model, so they are read back here
 if (process.argv[2] === 'designs') { process.argv = [process.argv[0], 'x', '1', process.argv[4], process.argv[5]]; const { design, bins, U } = require('./designs.js'), kind = process.argv[4], n = +process.env.N, out = []; for (let i = 0; i < n; i++) out.push({ ...U.def, ...(kind === 'bins' ? bins(design()) : design()), ...(kind === 'base' ? { floor_base: i % 2 ? 'high' : 'low', feet: true } : {}) }); console.log(JSON.stringify(out)); return; }
 const all = ['', 'more', 'low', 'simple', 'bins', 'base', 'lock'].flatMap((kind, i) => JSON.parse(execFileSync(process.execPath, [__filename, 'designs', String(SEED + i), String(SEED + i), kind], { env: { ...process.env, N: String(Math.ceil(COUNT / 7)) }, maxBuffer: 1e9 })).map(v => ({ v, kind })));
+// (thin drawers with the folding handle have no place for a label at 3 wide)
+all.push({ kind: 'folding handles at 3 wide', v: { ...all[0].v, grid_width: 3, grid_depth: 5, num_drawers: 3, drawer_bin_units: [6, 'one layer', 'one layer'], drawer_slides_each: ['', 'simple', 'simple'], drawer_bottoms: ['', 'pencils', 'pencils'], divider_layouts: [], drawer_things: [], only_bins: false, covered_drawers: true, one_layer_pull: 'folding', label_holder: true, label_texts: ['A', 'B', 'C'] } });
 let r0 = 7; const r = n => (r0 = r0 * 48271 % 2147483647) % n, shuffle = l => l.map(x => [r(1e6), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
 function box(w, d, h) { const V = [], T = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]; for (const z of [0, h]) for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) V.push(x * w / 2, y * d / 2, z); return { V: Float32Array.from(V), T: Uint32Array.from(T), size: [w, d, h], subs: [] }; }
@@ -36,6 +38,7 @@ all.forEach(({ v, kind }, no) => {
   check(tally(want) === tallied(got), `${at}: parts lost or twice`); for (const e of plan) if (e.ks && !e.per) check(e.ks.length === e.qty, `${at}: ${e.name} is not one for each drawer`);
   const labels = S.filter(s => s.parts.some(e => /^labels/.test(e.part))).map(s => s.k), pulls = S.filter(s => s.parts.some(e => e.part === 'handles')).map(s => s.k);
   check(plan.some(e => /^labels/.test(e.part)) === labels.length > 0, `${at}: labels ${labels}`); check(plan.some(e => e.part === 'handles') === pulls.length > 0, `${at}: fold-out handles ${pulls}`);
+  L.forEach((x, k) => check(!v.label_holder || labels.includes(k) === !x.mute, `${at}: drawer ${k} ${x.mute ? 'gets a label and has no place for one' : 'gets no label'}`));
   for (const s of S) for (const e of s.parts) if (set.test(e.part)) check(e.over.only_drawer === s.k && e.qty === 1, `${at}: ${e.name} is not only for its drawer`);
   // ---- the usual order: the bins of one drawer, that drawer, the cabinet, then the others from the top down, each after its bins
   const binned = k => raw.some(s => s.kind === 'bins' && s.k === k), order = L.map((_, i) => n - 1 - i), f1 = order.find(binned) === undefined ? order[0] : order.find(binned);

@@ -46,7 +46,7 @@ box.addEventListener('close', () => { if (box.open) return; run++; making = fals
 
 // a browser that cannot draw in 3D: every step in words, on one page
 function inWords() {
-  const el = $('ht-parts'), add = (tag, text, to = el) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, list = ps => ps.map(p => `${p.n} × ${p.name}`).join(', ');
+  const el = $('ht-parts'), add = (tag, text, to = el) => { const e = document.createElement(tag); e.textContent = text; to.append(e); return e; }, list = ps => ps.map(p => `${p.n} × ${p.name}${p.more ? ` (${p.more})` : ''}`).join(', ');
   el.textContent = ''; add('p', 'This browser cannot draw the pictures, so here are the steps in words. Open this page in another browser to see them.');
   add('h3', 'You need'); add('p', list(plan.inventory) + '.' + (plan.tools ? '' : ' No tools needed.')); add('h3', 'Steps'); const ol = add('ol', '');
   for (const s of plan.steps) add('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ` Parts: ${list(s.parts)}.` : ''}`, ol);
@@ -80,7 +80,7 @@ function partsScreen() {
     const n = document.createElement('b'), t = document.createElement('span'), s = document.createElement('i'); n.textContent = `${q.n}×`; t.textContent = q.name; s.className = 'ht-ink';
     const word = /^label@(\d+)/.exec(q.show.mesh); if (word && d.words[word[1]]) t.setAttribute('aria-label', `LABEL ${d.words[word[1]]}`);
     if (q.i >= 0) for (const code of root.InstructionsPdf.codes(d, plan, q)) { const u = document.createElement('u'), f = root.Filaments.get(code); u.style.background = f.hex; u.title = `${root.Filaments.type(f.type).name} ${f.name}`; s.append(u); }
-    li.append(c, n, t, s); ul.append(li);
+    li.append(c, n, t); if (q.more) { const m = document.createElement('small'); m.textContent = q.more; li.append(m); } li.append(s); ul.append(li);
   }
   const f = document.createElement('p'); f.className = 'ht-fil'; for (const x of d.filaments) { const a = document.createElement('span'), u = document.createElement('u'); u.style.background = x.hex; a.append(u, `${root.Filaments.type(x.type).name} ${x.name}`); f.append(a); }
   if (plan.tools) el.append(ul, f); else el.append(none, ul, f);
@@ -90,13 +90,14 @@ function partsScreen() {
 function dots() { const el = $('ht-dots'); el.textContent = ''; const b = document.createElement('span'), i = document.createElement('i'); b.className = 'ht-track'; b.append(i); el.append(b); }
 
 // ---------------------------------------------------------------- a step
+const called = p => `${p.n} ${p.name}${p.more ? ` (${p.more})` : ''}`;
 function show(n) {
   if (!pic) return;
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
   $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; const go = !at && back1; $('ht-back').disabled = at === 0 && !go; $('ht-back').textContent = go ? 'From the start' : 'Back'; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : go ? `Go on at step ${plan.steps[back1 - 1].no || back1}` : 'Start'; note();
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
   const tip = last ? I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n) : ''; $('ht-tip').textContent = tip; const all = last && !(how && how.all) && (!how || how.whole) && T.can(); if (all) { const b = document.createElement('button'); b.type = 'button'; b.id = 'ht-all'; b.textContent = 'Put the cabinets together'; b.addEventListener('click', together); $('ht-tip').append(b); } $('ht-tip').hidden = !tip && !all;
-  const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
+  const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(called).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(called).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
   if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)
 }
