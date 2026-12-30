@@ -9,6 +9,7 @@
 //   linear_extrude(sb_h) short_bridges(runs, reach) GROOVE_2D();       the two layers of gaps, to cut away on top of the groove
 // runs: the groove's middle line, piece by piece: [x0, y0, x1, y1] a straight one, [cx, cy, r, a0, a1] a bend (degrees). reach: how far a strip goes to each side of the middle
 // line: at least to the groove's edge, but not into a neighbour. A groove that is open at an end: begin its run sb_g / 2 before that end, then a strip closes it.
+/* [Hidden] */
 sb_h = 0.4;             // two layers: one bridged layer alone is too weak to hang the next one on
 sb_w = 1.6;             // a strip: four lines
 sb_g = 3.0;             // the gap to the next, at most (in a bend: at the outside)

@@ -186,6 +186,9 @@ function th_u(x) = let (t = min(1, max(0, (abs(x - tb_x) - tu_f) / tu_s))) 1 - t
 function th_d(y) = 2.7 + 1.9 * pow(min(1, y / 7), 1.5) + (y > 7 ? 1.2 * (1 - sqrt(max(0, 1 - pow((y - 7) / 1.9, 2)))) : 0);
 module thumb_dish() two() for (i = [23 : 44]) let (y = i * 0.2, d = th_d(y)) translate([0, -y + 0.001, 0]) rotate([90, 0, 0]) linear_extrude(0.202)
     polygon(concat([[tb_x - tu_f - tu_s, z_top + 9]], [for (j = [0 : 72]) let (x = tb_x - tu_f - tu_s + j * 2 * (tu_f + tu_s) / 72) [x, fzt - d * th_u(x)]], [[tb_x + tu_f + tu_s, z_top + 9]]));
+// the label, between the two dishes: up to gw - 70 wide. 2 wide there is no room for one (configurator/drawers.js: coverLabel)
+label_position = "center";
+module rc_label() if (grid_width > 2) let ($lbl_w = min(label_width, lbl_w_max, gw - 70)) face_frame() children();
 module front() difference() { front_whole(); rc_marks("front"); }
 module front_whole() let ($u = rc_u, $drawer_index = 0) let ($fz = rc_fz()) {
     difference() {
@@ -196,9 +199,9 @@ module front_whole() let ($u = rc_u, $drawer_index = 0) let ($fz = rc_fz()) {
             intersection() { xc_socket(xd_put($c, xh_t + 5, 0), blind = true); let (h = $c[5]) translate([-20, 0, 0]) rotate([90, 0, 90]) linear_extrude(40) polygon([[-0.5, h], [-0.5, xh_t], [0, xh_t], [$c[2] + 0.3, h + 0.1], [$c[2] + 0.3, h]]); } } pk_rib($c, $k, xh_t + 0.2); }
         finger_room();
         thumb_dish(); two() tab_pocket();
-        face_frame() label_slot_cut();
+        rc_label() label_slot_cut();
     }
-    face_frame() label_slot_add();
+    rc_label() label_slot_add();
     p_frame() for (m = [0, 1]) p_ear(m);
 }
 // ---- the handle. Its frame: hinge axis on the x axis, folded, z out of the front, y up. Pins, their holes and the sloped edge they ride in over: as printed

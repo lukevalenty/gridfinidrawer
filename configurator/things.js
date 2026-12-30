@@ -125,9 +125,10 @@ function edges(get) {
   const w = get('own_drawer_inside_width'), d = get('own_drawer_inside_depth'), W = get('own_drawer_width'), D = get('own_drawer_depth'), [x, y] = String(get('own_drawer_spare') || 'right front').split(' '); if (!(w >= SQ * W && d >= SQ * D)) return null;
   const share = (r, first) => { r = round3(r); return r < LANE ? [r / 2, r / 2] : first ? [r, 0] : [0, r]; }, [left, right] = share(w - SQ * W, x === 'left'), [front, back] = share(d - SQ * D, y !== 'back'); return { left, right, front, back };
 }
+const binUnits = d => d.u - (d.cover ? 1 : 0);      // (a sliding cover takes one unit)
 function drawer(get, k, d) {
   if (get('only_bins')) { const h = get('own_drawer_inside_height'); return { W: get('own_drawer_width'), D: get('own_drawer_depth'), fixed: false, u: 0, room: h > 0 ? Math.max(0, h - AIR) : 1e3, block: 1e3, edge: edges(get) }; }
-  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: d.u || d.low || 0, room: 7 * (d.u || d.low || 0) + lip, block: 7 * d.u + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
+  const lip = get('bin_stacking_lip') ? 4.4 : 0; return { W: get('grid_width'), D: get('grid_depth'), fixed: d.bottom === 'things', u: binUnits(d) || d.low || 0, room: 7 * (binUnits(d) || d.low || 0) + lip, block: 7 * binUnits(d) + 0.8 + (get('covered_drawers') ? 3.6 : 0) + lip - 4.4 };
 }
 // everything about one: { high, top, wrong: [{ what, need, have }], plan }. In a drawer (dr) also whether it is too high for it
 function look(q, dr, style) {

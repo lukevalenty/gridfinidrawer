@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;
-const VIEW_ONLY = ['part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'open_which', 'sbs_show_keys'];
+const VIEW_ONLY = ['part', 'print_layout', 'export_drawer', 'carry_handle_raised', 'handle_flip_angle', 'view_piece', 'drawer_open', 'open_which', 'sbs_show_keys', 'cover_shut'];      // (cover_shut: [drawer, 0 open .. 1 shut], for the page only)
 const EACH = ['grid_depth', 'covered_drawers', 'joint_marks', 'grid_extra_thickness'];                             // most parts of a drawer
 const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape'];               // most parts of the cabinet
 // (rubber feet look the same either way they are made: 'solid' only asks whether they are part of the bottom)
@@ -47,10 +47,12 @@ const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges', 'fro
 const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'pull', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : n === 'drawer_face' ? ['front_side_gap'] : [])]]));
 // a simple drawer (drawers.js: made): its floor is the whole body, and in one piece also the front
 const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges', 'front_side_gap'] } };
+// a drawer with a sliding cover (drawers.js: cover) comes from a model of its own (roll_cover.scad); its sliders and its label are the ordinary ones. What its parts depend on is in cover() below
+const COVER = ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'handles'];
 const standing = d => STANDING[d.made], LONGER = Object.fromEntries(['handles', 'labels'].map(n => [n, [...DRAWER[n], 'slides']]));      // LONGER: a low one in one piece has a longer fold-out pull (drawers.js: deep)
 SLIM.slider_left = SLIM.slider_right = DRAWER.slider_left;
 const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
-const BOTTOM = ['drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops', 'drawer_things', 'bin_label_style', 'only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things', 'own_drawer_inside_width', 'own_drawer_inside_depth', 'own_drawer_inside_height', 'own_drawer_spare'];
+const BOTTOM = ['drawer_covers', 'drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops', 'drawer_things', 'bin_label_style', 'only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things', 'own_drawer_inside_width', 'own_drawer_inside_depth', 'own_drawer_inside_height', 'own_drawer_spare'];
 const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...BOTTOM, ...SPECIAL, ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
 
 // params: the model's settings (customizer.js: parse().params); lit(v): a value as OpenSCAD writes it
@@ -114,7 +116,15 @@ function Units(params, lit) {
     }
     if (unit === 'drawer_floor' && d.low && d.bottom === 'dividers') compartments(k, put, slot);
     for (const [name, v] of s.other) o[name] = lit(v);
+    if (unit === 'labels' && d.cover && Drawers.coverLabel(s) < s.label_width) o.label_width = lit(Drawers.coverLabel(s));
     return { set: o, slot };
+  }
+  // the settings of one part of a drawer with a sliding cover: of a cabinet of one such drawer
+  function cover(s, unit, k) {
+    const o = Object.fromEntries(Object.entries(Drawers.coverSet(s, s.drawers[k])).map(([name, v]) => [name, lit(v)])), put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
+    put('grid_width', s.grid_width); put('grid_depth', s.grid_depth); if (/^drawer_(floor|side|face)/.test(unit)) put('joint_marks', s.joint_marks); if (/side/.test(unit)) put('drawer_lock', s.drawer_lock); if (unit === 'drawer_face') { put('front_side_gap', s.front_side_gap); put('safe_edges', s.safe_edges); put('label_holder', s.label_holder); }
+    for (const [name, v] of s.other) o[name] = lit(v);
+    return { set: o, slot: 0 };
   }
   // one loose bin, by itself at the front left corner: the same bin anywhere else is the same unit
   function bin(s, q) {
@@ -165,10 +175,24 @@ function Units(params, lit) {
     }
     return Math.min(L - (d.type !== 'bins' && !d.low ? 37.5 : d.low || s.grid_depth >= 3 ? 56 : 38), Math.max(182, 0.66 * L));
   }
+  // Where the pieces of drawer d's sliding cover are, in the drawer's own frame, as in roll_cover.scad (edge_at, slat_at, c_ti): [{ unit, i: 0 the front edge .. , at, turn }]. open: 0 shut .. 1 open
+  function coverPoses(s, d, open) {
+    const gd = s.grid_depth * s.grid_unit, R = 7.5, P = 7, zt = 2.7 + s.grid_extra_thickness + 7 * d.u - 0.6, zb = 0.7, S1 = gd - 3.1, yv = gd + 4.4, q = R * Math.PI / 2, h = zt - zb - 2 * R, n = Math.ceil((gd - 5.4) / P), deg = 180 / Math.PI, s0 = 9.5 - S1, at = s0 + (17 - s0) * open;
+    // the way of the slats: back under the drawer's edge, down behind it and forward under its floor: [y, z, angle]
+    const way = S => S < 0 ? [S1 + S, zt, 0] : S < q ? [yv - R + R * Math.sin(S / R), zt - R + R * Math.cos(S / R), S / R * deg] : S < q + h ? [yv, zt - R - (S - q), 90] : S < 2 * q + h ? (f => [yv - R + R * Math.cos(f), zb + R - R * Math.sin(f), 90 + f * deg])((S - q - h) / R) : [yv - R - (S - 2 * q - h), zb, 180];
+    // the edge and the last slat run on two pins each, `far` apart: the place of the second one, before (-1) or behind (1) the first
+    const other = (S, far, side) => { const [y, z] = way(S); let lo = 0, hi = far * 1.6; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, w = way(S + side * m); if (Math.hypot(w[0] - y, w[1] - z) < far) lo = m; else hi = m; } return way(S + side * lo); };
+    const e = way(at), f = other(at, 4.2, -1), out = [{ unit: 'drawer_cover_edge', i: 0, at: [0, e[0], e[1]], turn: -Math.atan2(f[1] - e[1], e[0] - f[0]) * deg }];
+    for (let i = 1; i <= n; i++) { const S = at + P * i, w = way(S); let a = w[2]; if (i === n) { const b = other(S, 3.65, 1); a = Math.atan2(w[1] - b[1], b[0] - w[0]) * deg; } out.push({ unit: `drawer_cover_${thick(i)}`, i, at: [0, w[0], w[1]], turn: -a }); }
+    // tenths of a mm: as thick as its place allows while the cover is open
+    function thick(i) { if (i === n) return 30; const S = 17 + P * i - q - h, f = Math.max(0, Math.min(Math.PI / 2, S / R)), l = P / 2 - 0.45, y = S > q ? 99 : (R * (1 - Math.cos(f)) + 2.8 - l * Math.sin(f)) / Math.max(0.05, Math.cos(f)), z = S < 0 ? 99 : (3.15 + R * (1 - Math.sin(f)) - l * Math.cos(f)) / Math.max(0.05, Math.sin(f)); return Math.max(30, Math.min(40, Math.floor((0.9 + Math.min(y, z)) / 0.2 + 0.01) * 2)); }
+    return out;
+  }
   // Everything the picture shows: [{unit, drawer, key, set, slot, at: [x, y, z], turn: degrees about x at `at`}]
   // open_which: the drawer that stands open, for the page only; without it the top one, as in the model
   function plan(settings) {
     const s = design(settings), m = measures(s), out = [], n = s.heights.length;
+    const slats = (unit, k, at, turn = 0, i) => { const { set, slot } = cover(s, unit, k); out.push({ unit, drawer: k, set, slot, cover: true, key: `cover ${unit} ${JSON.stringify(set)}`, at, turn, ...(i === undefined ? {} : { bin: i }) }); };      // (bin: which slat; the picture tells its pieces apart by it)
     const add = (unit, drawer, at, turn = 0) => { const { set, slot } = own(s, unit, drawer); out.push({ unit, drawer, set, slot, key: `${unit} ${slot} ${JSON.stringify(set)}`, at, turn }); };
     // bin: which one of its drawer
     const bins = (list, k, x) => list.forEach((q, i) => { const { set, slot } = bin(s, q); out.push({ unit: 'bin', drawer: k, bin: i, set, slot, key: `bin ${slot} ${JSON.stringify(set)}`, at: [42 * q[1], 42 * q[2] + x[1], x[2]], turn: 0, ink: (q[6].find(a => a[0] === 'ink') || [])[1], color: (q[6].find(a => a[0] === 'color') || [])[1] }); });
@@ -182,8 +206,9 @@ function Units(params, lit) {
     if (s.sbs_enable && s.sbs_show_keys) add('joining', 0, [0, 0, 0]);
     for (let k = 0; k < n; k++) {
       const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? Math.min(s.drawer_open, opens(s, d)) : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
-      for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
-      if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(d)]); else if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, (d.made === 'body_front' ? Drawers.setBack(n => s[n]) : 0) - o, z + s.grid_extra_thickness]);
+      if (d.cover) { for (const unit of COVER) slats(unit, k, [0, -o, z]); for (const p of coverPoses(s, d, s.cover_shut && s.cover_shut[0] === k ? 1 - s.cover_shut[1] : 1)) slats(p.unit, k, [0, p.at[1] - o, p.at[2] + z], p.turn, p.i); bins(d.things, k, [0, -o, z + s.grid_extra_thickness + 2.1]); }
+      else for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
+      if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(d)]); else if (!d.cover && d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, (d.made === 'body_front' ? Drawers.setBack(n => s[n]) : 0) - o, z + s.grid_extra_thickness]);
       if (Drawers.grip(d) === 'apart') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
       if (Drawers.grip(d) === 'front') add('pull', k, [0, -o, z]);
       if (s.label_holder && !d.mute) add('labels', k, [0, -o, z]);
@@ -193,7 +218,7 @@ function Units(params, lit) {
   }
   // all settings that are not the default, for the model's own checks
   const all = settings => Object.fromEntries(Object.entries(settings).filter(([k, v]) => (k in def || /^back_code_(rows|size)$/.test(k)) && !VIEW_ONLY.includes(k) && !same(v, def[k])).map(([k, v]) => [k, lit(v)]));
-  return { design, own, measures, opens, plan, all, def };
+  return { design, own, cover, coverPoses, measures, opens, plan, all, def };
 }
 // The color tag of a body: by it paint.js knows the piece. For the cabinet's parts the model's own (functions pc, pt and pu); every drawer's parts are pieces of their own ('drawer_back_2|text').
 // body: 0 the part, 1 the text on it, 2 its symbols, 3 words on bins that are part of it. own: the bin's own colors { ink, color }
@@ -202,6 +227,7 @@ const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabine
 Units.tag = (unit, body, drawer, s, own) => {
   const d = DRAWER[unit] && s && s.drawers ? s.drawers[drawer] : null;
   if (unit === 'drawer_face' || unit === 'drawer_floor' && (d.type === 'thin' || d.made === 'one_piece')) return Drawers.frontTag(drawer, body);
+  if (/^drawer_cover/.test(unit)) return body ? BODY.feet : `drawer_cover_${drawer}|body`;
   if (unit === 'labels') return Drawers.labelTag(drawer, body);
   if (DRAWER[unit]) return `${unit === 'drawer_floor' && standing(d) ? 'drawer_body' : unit}_${drawer}|${['body', 'text', 'use', 'words'][body]}`;
   if (unit === 'bin' && s.bin_label_style === 'click') return body ? ['', 'f2f2ee', '1b1b1d'][body] : own && own.color ? 'bins|body<' + own.color : BODY.bin;
@@ -211,5 +237,10 @@ Units.tag = (unit, body, drawer, s, own) => {
   return [BODY, TEXT, {}][body][unit];
 };
 Units.DRAWER = DRAWER; Units.CABINET = CABINET;
+// the settings in a call for printing a part of a drawer with a sliding cover (['name=value' ...] with part="cover_...") as roll_cover.scad takes them; any other call stays as it is
+Units.forPart = defs => {
+  const m = defs.map(d => /^part="(cover_\w+)"$/.exec(d)).find(Boolean), part = m && Drawers.COVER_PARTS[m[1]]; if (!part) return defs;
+  return [...defs.filter(d => { const n = d.slice(0, d.indexOf('=')); return Drawers.COVER_TAKES.includes(n) || !EVERYDAY.has(n) && n !== 'label_position'; }), `rc_part="${part}"`];
+};
 if (typeof module !== 'undefined' && module.exports) module.exports = Units; else root.Units = Units;
 })(typeof self !== 'undefined' ? self : this);

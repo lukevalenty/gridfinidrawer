@@ -347,6 +347,17 @@ const setSlides = v => { const L = G.drawers(), l = mine(L), ks = l.filter(k => 
 const shut1 = (b, why) => { b.why = why; b.classList.toggle('off', !!why); if (why) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); };
 $('stop').addEventListener('change', () => G.setMany({ simple_stop: $('stop').checked }));
 for (const [id, name] of [['keys', 'one_layer_keys'], ['thinstop', 'one_layer_stop'], ['firm', 'firm_corners']]) $(id).addEventListener('change', () => G.setMany({ [name]: $(id).checked }));
+// a sliding cover. It takes one unit of the height, so the drawer gets one higher with it and one lower without it: the bins stay
+$('cover').addEventListener('change', () => {
+  const L = G.drawers(), on = $('cover').checked, ks = mine(L).filter(k => L[k].wants !== on && (!on || !coverWhy(L, k))), f = d => ({ ...Drawers.resize(d, Math.max(on ? Drawers.coverLeast(V('grid_width')) : G.lowest(), d.u + (on ? 1 : -1))), wants: on }), no = on && cannot(L.map((d, k) => ks.includes(k) ? f(d) : d));
+  if (no) { $('cover').checked = false; tell(no); return; }
+  G.within('cover'); if (on && V('covered_drawers')) G.setMany({ covered_drawers: false }); change(ks, f); G.within(null); if (window.Stage && ks.length) Stage.roll(on ? 1 : 0, ks[0]);      // (it is shown shut first: open, one sees little of it)
+});
+// why drawer k cannot have one, or ''
+const coverWhy = (L, k) => {
+  const d = L[k], C = Drawers.COVERS, w = V('grid_width'), dp = V('grid_depth'); if (d.slides === 'simple') return 'Only for drawers with sliders.'; if (d.bottom !== 'gridfinity') return 'Only for drawers with a Gridfinity bottom and loose bins.'; if (w < C.width || dp < C.depth) return `Needs a cabinet at least ${C.width} wide and ${C.depth} deep.`;
+  if (Drawers.thin(L) || L.some(x => x.low)) return 'Not in a cabinet with thin or low drawers: there the drawer above is the lid.'; const u = Math.max(d.u + (d.wants ? 0 : 1), Drawers.coverLeast(w)); if (u > Drawers.coverMost(dp)) return `In a cabinet ${dp} deep, only for drawers of up to ${Drawers.coverMost(dp) - 1} units.`;
+  return Drawers.coverNo(n => n === 'covered_drawers' ? false : n === 'grid_extra_thickness' ? Math.max(C.floor, V(n)) : n === 'low_drawers' ? false : V(n), { ...d, u }) ? 'Not with the measures you changed under All settings.' : ''; };
 const counts = [['Side by side', 0], ['Front to back', 1]].map(([t, a]) => {
   const box = make('div', 'num'), s = make('div', 'stepper'), h = make('span'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); h.append(make('b', '', t)); box.append(h, s); $('compcount').append(box);
   const to = f => { const W = V('grid_width') * 42, D = V('grid_depth') * 42, l = layoutNow(), z = Bottoms.shape(l, W, D), n = Math.max(1, Math.min(Bottoms.most(a ? D : W), f(a ? z.ny : z.nx))); setLayout(Bottoms.parts(l, a, n, W, D)); return n; };
@@ -402,6 +413,11 @@ function settings(L) {
     `To take it out, squeeze the pads on its two sides and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `${x[1]} lanes, as many as without it` : `${x[1]} lanes, ${x[0]} without it`).join('; ')}.` : ''} Print the cabinet walls with the same choice.`);
   const fives = look.filter(k => L[k].type === 'bins' && !L[k].made);
   tick('firm', fives.length, 'firm_corners', '', 'Tighter upper corners, and no side can go on the wrong way. These parts do not mix with ones printed without it.');
+  // a cover of slats
+  { const own = look.filter(k => L[k].type === 'bins'), can = own.filter(k => !coverWhy(L, k)), C = $('cover'), w = V('grid_width'), dp = V('grid_depth'), bed = Fit.BEDS[G.state.bed], no = can.length ? Fit.coverNo(bed, w, dp) : '';
+    const say = { '': '', big: `The cover is ${Fit.coverSize(w, dp).map(Math.round).join(' x ')} mm, too big for the ${printer()}.`, mix: `The ${printer()} does not print PLA and TPU in one part${bed.mixes ? ' of this size' : ''}. For the cover you need a printer that does.`, tower: `The cover fits on the ${printer()}, but not with a prime tower beside it.` }[no] || (can.length && !Filaments.has(G.state.bed, 'GFU06') ? `There are no settings for TPU 75A on the ${printer()} yet, so check the filament maker’s.` : '');
+    $('coverbox').hidden = !own.length; C.disabled = !can.length && !own.some(k => L[k].wants); C.checked = own.some(k => L[k].wants); C.indeterminate = C.checked && !own.every(k => L[k].wants);
+    $('covernote').textContent = !can.length && own.length ? coverWhy(L, own[0]) : `It slides shut over the bins, so you can carry the drawer like a case. Open, it lies under the drawer. The drawer gets one unit higher. Needs TPU 75A.${w < 3 ? ' There is no room for a label.' : ''}${C.checked && V('covered_drawers') ? ' There is no cover now, because the drawers are covered (All settings).' : ''}${say && ` ${say}`}`; }
   // how a simple drawer is made. Shown as soon as the model has the setting
   const plainOnes = look.filter(k => L[k].made), made = V('simple_drawer_build');
   $('buildbox').hidden = !plainOnes.length || !made;
@@ -415,12 +431,12 @@ function settings(L) {
       `Two parts: the front clicks on. It can have its own color and any handle.${big ? ` All in one piece it is too big for the ${printer()} at this size.` : can ? '' : say}`;
   }
   // handle. A drawer with only one says which
-  const own = bins, other = ks.filter(k => !own.includes(k)), pull = own.length ? alike(L, own, d => alone1() ? d.pull : d.wish) : '', fell = own.filter(k => L[k].fell).length, flat = ks.filter(k => L[k].type === 'thin' && !L[k].low), wide = V('grid_width') >= 4, way = V('one_layer_pull');
+  const own = bins.filter(k => !L[k].cover), other = ks.filter(k => !own.includes(k)), pull = own.length ? alike(L, own, d => alone1() ? d.pull : d.wish) : '', fell = own.filter(k => L[k].fell).length, flat = ks.filter(k => L[k].type === 'thin' && !L[k].low), wide = V('grid_width') >= 4, way = V('one_layer_pull');
   press('handlecards', [['flip_pull', 'Folds out'], ['original', 'Standard'], ['none', 'None']], pull || (alone1() ? '' : shared(L).pull.value), v => { const ks = plain(G.drawers()); change(ks, d => ({ ...d, pull: v, wish: v })); offer('pull', ks, v); }); $('handlecards').hidden = !own.length;
   shut1($('handlecards').children[0], own.some(k => Fit.flipFits(V, k, L)) ? '' : foldWhy(L, own));
   press('thinpullseg', [['columns', GRIPS.columns + 'Staggered'], ['push_button', GRIPS[wide ? 'push_button' : 'middle'] + (wide ? 'Push button' : 'Middle grip')], ['folding', GRIPS.folding + 'Folds flat']], way === 'folding' && V('grid_width') < Drawers.FOLD_WIDTH ? 'columns' : way, v => G.setMany({ one_layer_pull: v })); shut1($('thinpullseg').children[2], V('grid_width') >= Drawers.FOLD_WIDTH ? '' : 'This handle needs a width of 3 or more.'); $('thinpullseg').hidden = !flat.length || own.length > 0;
   $('thinpullnote').textContent = !flat.length || own.length ? '' : `Handles of thin drawers: ${way === 'folding' && flat.some(k => L[k].fold) ? `they lie flat in the front. To open one, push its right end to the left, and it comes out. Push it back to close it. It takes 10 mm inside: things up to ${Math.floor(V('grid_depth') * 42 + Drawers.FOLD_DEEP)} mm long fit.${flat.some(k => L[k].mute) ? ' There is no room for a label; from a width of 4 there is.' : ''}` : way !== 'push_button' ? 'they take turns, so there is room for your fingers.' : wide ? 'every drawer has the same one in the middle. Press the button beside it, and an arm swings out to pull.' : 'every drawer has the same small grip in the middle. The push button needs a width of 4 or more.'}`;
-  const first = L[other[0]], only = $('ownpull'); only.hidden = own.length > 0 || flat.length > 0; only.textContent = only.hidden ? '' : first.slides === 'sliders' ? 'Built in, beside the label' : 'Built in, one part with the drawer';
+  const first = L[other[0]], only = $('ownpull'); only.hidden = own.length > 0 || flat.length > 0; only.textContent = only.hidden ? '' : first.cover ? 'A handle for carrying' : first.slides === 'sliders' ? 'Built in, beside the label' : 'Built in, one part with the drawer';
   odd1($('pullsay'), 'pull', L, own, own.length ? !pull ? 'Mixed' : !fell ? '' : fell < own.length ? 'Where it fits' : 'No room to fold out' : flat.length ? 'All thin drawers' : '');
   // height
   const tall = new Set(ks.map(k => L[k].v)), h0 = L[ks[0]], less = onward(L, ks, -1), more = onward(L, ks, 1), mm = `${Math.round(Drawers.mm(h0))} mm`;

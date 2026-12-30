@@ -25,7 +25,7 @@ function inWorker(STAMP) {
   let init = null, base = null, started = null, key = '', line = Promise.resolve();
   self.postMessage = (m, move) => { if (m.type === 'ready') return; if (key && m.type !== 'error') { const b = pack(m); Promise.resolve(store.put(key, b)).catch(() => {}); } post(m, move); };
   async function one(m) {
-    if (m.type === 'init') { init = m; started = null; base = await sha(STAMP + JSON.stringify(m.model || m.files)); post({ type: 'ready' }); return; }
+    if (m.type === 'init') { init = m; started = null; base = await sha(STAMP + JSON.stringify(m.model ? m.model + (m.cover || '') : m.files)); post({ type: 'ready' }); return; }
     if (!base || !/^(unit|check|render)$/.test(m.type)) return real({ data: m });
     const { id, ...ask } = m, k = await sha(base + JSON.stringify(ask)); let have = null; try { have = await store.get(k); } catch (_) { /* built below */ }
     if (have) { const [a, move] = unpack(have); a.id = id; post(a, move); return; }
