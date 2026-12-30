@@ -2,6 +2,7 @@
 // cabinet and a list for single drawers ('' or nothing there: the cabinet's). The same rules as lib/one_layer_sizes.scad and lib/slim_sizes.scad; tests/units_test.py compares
 // the measures with the model's. Nothing here touches the page. Runs in node too.
 // A drawer: { v: its height as the setting has it, type: 'bins' | 'thin' | 'slim', u: units (bins only), slides: 'sliders' | 'simple', made: how a simple one is made (BUILDS) or '', bottom, lane: what lies in its lanes or '', layout, things: the bins in it (things.js), pull, wish: the pull in the settings, which is another one where the fold-out one does not fit (fell), deep: it has the longer fold-out pull of low drawers in one piece, text }
+//   cover: it has a sliding cover (model/roll_cover.scad): a drawer of its own kind that takes the place of an ordinary one. The bins in it are one unit lower than the drawer. wants: it should have one, and why not if it cannot (COVERS)
 //   thin  as high as one layer of pencils: one piece, with a lid that is the drawer above. drawer_bin_units has 'one layer'
 //   slim  24.2 mm, four pieces, always with sliders: 'slim'
 //   low   for bins of 2 or 3 units: 'low 2', 'low 3' (lib/low_drawer.scad). Without sliders it is a kind of thin drawer (type 'thin'), with sliders a kind of slim one (type 'slim'): the walls,
@@ -56,7 +57,7 @@ function fold(g, u, one) {
 // can only print on a front that lies flat), 'fold' (the fold-out one does not fit, so it is the standard one); '' : it is in one piece. The same as op_one() in lib/one_piece.scad
 const apart = (get, k, u, wish) => !k ? 'lowest' : wish === 'none' ? '' : wish !== 'flip_pull' ? 'pull' : folds(get, u, true) ? '' : 'fold';
 // the handle to keep in the settings: where the fold-out one does not fit, the standard one is shown, but it comes back when the drawer has room for it. (Whoever sets a pull sets wish too)
-const kept = d => d.fell && d.pull === 'original' && d.wish ? d.wish : d.pull;
+const kept = d => d.cover ? d.wish : d.fell && d.pull === 'original' && d.wish ? d.wish : d.pull;
 
 function list(g) {
   const get = getter(g), U = get('drawer_bin_units') || [], T = get('label_texts') || [], n = get('num_drawers');
@@ -75,11 +76,12 @@ function list(g) {
       // fold: it has the handle that folds flat; mute: and no room for a label (lib/one_layer_fold.scad)
       col: thin && way1 !== 'push_button' && !fold ? k % 3 : 0, ...(fold ? { fold: true, mute: get('grid_width') < 4 } : {}), stop: thin && slides === 'simple' && !!get(low ? 'simple_stop' : 'one_layer_stop'), text: T[k] === undefined ? '' : String(T[k]) };
   });
+  { const C = get('drawer_covers'); L.forEach((d, k) => { d.wants = at(C, k) === 'sliding'; d.cover = d.wants && !coverNo(get, d); if (d.cover) { d.pull = 'flip_pull'; d.fell = false; d.deep = false; if (!coverLabel(get)) d.mute = true; } }); }      // (its handle is one of its own, for carrying)
   L.forEach((d, k) => { d.rise = rise(get, L, k); });       // (mm: it stands under a drawer of another kind)
   return L;
 }
 // how a drawer's handle is made: 'apart' (the fold-out one: a part of its own), 'front' (printed on the front, as a body of its own), 'one' (part of a thin drawer, so it has that drawer's color), '' (none)
-const grip = d => d.type === 'thin' ? 'one' : d.type === 'slim' ? 'front' : { flip_pull: 'apart', original: 'front' }[d.pull] || '';
+const grip = d => d.cover ? 'case' : d.type === 'thin' ? 'one' : d.type === 'slim' ? 'front' : { flip_pull: 'apart', original: 'front' }[d.pull] || '';
 // the settings for these drawers; g: today's. A choice that all drawers share becomes the cabinet's.
 function save(L, g) {
   const get = getter(g), trim = l => { while (l.length && (l[l.length - 1] === '' || (Array.isArray(l[l.length - 1]) && !l[l.length - 1].length))) l.pop(); return l; }, all = f => L.every(d => f(d) === f(L[0]));
@@ -93,10 +95,22 @@ function save(L, g) {
   each('handle_style', 'handle_style_each', kept, d => d.type === 'bins');
   // (one that is low, slim or thin has a pull of its own; the one it had before waits for the day it is higher again)
   { const base = o.handle_style ?? get('handle_style'); if (L.some(d => d.type !== 'bins' && kept(d) !== base)) o.handle_style_each = trim(L.map(d => kept(d) === base ? '' : kept(d))); }
+  if (L.some(d => d.wants) || (get('drawer_covers') || []).length) o.drawer_covers = trim(L.map(d => d.wants ? 'sliding' : ''));
   o.drawer_things = trim(L.map(d => (grid(d) && d.things && d.things.length ? d.things : d.waiting) || NO_THINGS));
   o.divider_layouts = trim(L.map(d => d.bottom === 'dividers' ? d.layout : []));
   return o;
 }
+// ---- sliding covers (setting drawer_covers). The cover goes over the bins and, while it is open, under the floor: that takes one unit of the drawer's height
+// how wide the label of a drawer with a cover is: between the places for the thumbs. 0: no room for one
+const coverLabel = g => { const get = getter(g), w = get('grid_width'); return w < 3 ? 0 : Math.min(get('label_width'), 42 * w - 70); };
+const COVERS = { least: 5, width: 2, depth: 2, floor: 5 };                // units of the drawer; of the cabinet; the floor (grid_extra_thickness) that the cabinet needs at least
+// (3 wide the handle's ears stand where the thumbs go, up to 6 units. And the way under the floor has to be as long as the cover: a shallow drawer cannot be very high)
+const coverLeast = w => w === 3 ? 7 : COVERS.least, coverMost = d => 6 * d - 1;
+// why drawer d cannot have one: '' or a key: 'kind', 'slides', 'bottom', 'height', 'tall', 'size', 'covered' (the cabinet has covered drawers), 'made' (settings it was not made for)
+const coverNo = (g, d) => { const get = getter(g); return d.type !== 'bins' ? 'kind' : d.slides === 'simple' ? 'slides' : d.bottom !== 'gridfinity' ? 'bottom' : d.u < coverLeast(get('grid_width')) ? 'height' : d.u > coverMost(get('grid_depth')) ? 'tall' : get('grid_width') < COVERS.width || get('grid_depth') < COVERS.depth ? 'size'
+  : get('covered_drawers') ? 'covered' : !get('bin_stacking_lip') || get('grid_extra_thickness') < COVERS.floor || get('low_drawers') || Math.abs(get('bin_headroom') - 2.35) > 1e-6 || Math.abs(get('drawer_face_clearance') - 2.5) > 1e-6 ? 'made' : ''; };
+// some drawer should have one: then the settings that are automatic make room for it (fit.js). It does not ask for those settings, so nothing goes round in circles
+const covering = (g, L) => L.some(d => d.wants && !['kind', 'slides', 'bottom', 'height', 'tall', 'size'].includes(coverNo(g, d)));
 // ---- measures
 const thin = L => L.some(d => d.type === 'thin'), special = L => L.some(d => d.type !== 'bins');
 // how far the walls and the front of a drawer reach below the model's zero, the underside of an ordinary floor (gridfinidrawer.scad: side_drop)
@@ -167,6 +181,12 @@ function instead(o, get) {
 }
 // the same for the label of drawer n: 0 the label, 1 the words on it
 const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '0');
-const api = { grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, drop, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+// what roll_cover.scad gets for drawer d: { setting: value }. Its floor is 1 mm thinner than the others', the cover runs in that room
+const coverSet = (g, d) => { const get = getter(g), E = get('grid_extra_thickness'); return { bin_units: d.u, grid_extra_thickness: E - 1, groove_z0: Math.round((E + 7.15) * 100) / 100 }; };
+// its parts for printing (plater.js: part names) -> the model's; and the settings of the design that count for them, beside the less usual ones (units.js: other)
+const COVER_PARTS = { cover_floor: 'floor', cover_side_left: 'side_left', cover_side_right: 'side_right', cover_front: 'front', cover_handle: 'handle', cover_key: 'key', cover_slats: 'cover', cover_band: 'cover_band',
+  cover_floor_names: 'floor_names', cover_side_left_names: 'side_left_names', cover_side_right_names: 'side_right_names', cover_front_names: 'front_names' };
+const COVER_TAKES = ['grid_width', 'grid_depth', 'drawer_lock', 'front_side_gap', 'safe_edges', 'label_holder', 'joint_marks', 'print_layout', 'bin_units', 'grid_extra_thickness', 'groove_z0'];
+const api = { coverSet, COVER_PARTS, COVER_TAKES, COVERS, coverLabel, coverLeast, coverMost, coverNo, covering, grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, drop, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

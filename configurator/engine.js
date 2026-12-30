@@ -57,6 +57,7 @@ function idle() { if (!queue.length && pool.length && pool.every(s => !s.job)) {
 
 // one part in its print position, as a binary STL: {bytes, log}
 function part(defs) {
+  defs = Units.forPart(defs);
   const ask = { type: 'render', defines: defs, format: 'binstl' }, mine = turn;
   // (from an earlier visit, or from the engine)
   const p = PartStore.get('print', [ask]).then(([have]) => {
@@ -79,8 +80,8 @@ async function code(url) {
 }
 // params: the model's settings (customizer.js), src: scad.json; from here on quick() works, with the units built beforehand
 function setup(params, src) { PartStore.start(src); Render.setup(params, Customizer.toScad); }
-// gets the engine; sources: {path: text}, model: the live view's own source; say(text): progress
-async function load(sources, model, say) {
+// gets the engine; sources: {path: text}, model: the live view's own source, cover: what drawers with a sliding cover add to it; say(text): progress
+async function load(sources, model, cover, say) {
   say('Loading the OpenSCAD engine…');
   const font = n => fetch(`fonts/${n}`).then(r => r.arrayBuffer());
   const [c, bold, regular] = await Promise.all([code('wasm/openscad.wasm'), font('LiberationSans-Bold.ttf'), font('LiberationSans-Regular.ttf')]);
@@ -88,7 +89,7 @@ async function load(sources, model, say) {
   fonts = { 'LiberationSans-Bold.ttf': bold, 'LiberationSans-Regular.ttf': regular };
   // Safari may not take a compiled module into a worker: then the bytes are needed after all
   if (!wasmBytes) try { const ch = new MessageChannel(); ch.port1.postMessage(wasmModule); ch.port1.close(); } catch (_) { wasmBytes = await (await fetch('wasm/openscad.wasm')).arrayBuffer(); }
-  Render.load({ module: wasmModule, bytes: wasmBytes, model, fonts });
+  Render.load({ module: wasmModule, bytes: wasmBytes, model, cover, fonts });
 }
 // a part could not be made because the engine's own files did not come: no internet (they are asked for when the first part is made)
 const lost = e => navigator.onLine === false || /render worker failed/.test(e && e.message || '');

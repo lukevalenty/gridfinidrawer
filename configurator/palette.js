@@ -21,7 +21,7 @@ function info(id) {
     for (const e of Plater.partsPlan(p, { joiningKeys: f.st.join && Fit.joins(get), bed: f.st.bed, paint: { body: {}, text: {}, use: {}, piece: {} } })) for (const [part, piece] of [[e.part, e.piece], ...(e.subs || []).map(s => [s.part, e.piece])]) {
       const o = Paint.ofPart(part, piece), q = Paint.piece(o.k), base = q.of || o.k, ds = e.drawers || e.ks;
       if (Paint.EACH.includes(base) && base !== 'labels' && base !== 'handles' && ds) for (const d of ds) add(Paint.each(base, d), o.what);
-      else if (base === 'handles') L.forEach((d, n) => { if (Drawers.grip(d) === 'apart') add(Paint.each('handles', n), o.what); });
+      else if (base === 'handles') L.forEach((d, n) => { if (/apart|case/.test(Drawers.grip(d))) add(Paint.each('handles', n), o.what); });
       else if (q.g === 'label' && /^labels/.test(e.part)) L.forEach((_, d) => { if (o.what === 'body' || said(d)) add(Paint.label(d), o.what); }); else add(o.k, o.what);
     }
     L.forEach((d, n) => { if (Drawers.grip(d) === 'front') add(Paint.each('pull', n), 'body'); });      // (printed on the front, with a color of its own if one likes)
@@ -44,7 +44,7 @@ const ownGrip = (I, a) => { const p = Paint.piece(a.k), P = I.paint, q = P.piece
 const ALL = { key: 'drawers', name: 'all drawers', say: 'All drawers are', of: (a, I) => kind('fronts').of(a) || kind('inside').of(a) || a.g === 'handles' && a.what === 'body' && !ownGrip(I, a) };
 const atomsOf = (I, K) => I.atoms.filter(a => K.of(a, I));
 // what one part is called: 'Handle of Nuts'. A thin drawer is one piece with its handle: painting that alone would change the filament on many layers
-const SIDE = { drawer_side_left: 'Left side', drawer_side_right: 'Right side', drawer_back: 'Back', drawer_floor: 'Bottom', drawer_body: 'Inside', slider_left: 'Left slider', slider_right: 'Right slider' };
+const SIDE = { drawer_side_left: 'Left side', drawer_side_right: 'Right side', drawer_back: 'Back', drawer_floor: 'Bottom', drawer_body: 'Inside', drawer_cover: 'Sliding cover', slider_left: 'Left slider', slider_right: 'Right slider' };
 const CAB = { cabinet_top: 'Top', cabinet_side_left: 'Left side', cabinet_side_right: 'Right side', cabinet_bottom: 'Bottom', cabinet_back: 'Back' };
 const up = (t, n) => { const x = nameOf(n[0], n[1]); return `${t} of ${x}`; };
 function named(I, a) {

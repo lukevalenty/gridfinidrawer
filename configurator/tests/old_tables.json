@@ -1772,6 +1772,14 @@
     "click",
     "spring"
    ]
+  ],
+  [
+   "drawer_covers",
+   {
+    "each": [
+     "sliding"
+    ]
+   }
   ]
  ],
  "PLACES": [
@@ -2487,7 +2495,36 @@
   "piece.drawer_face_24.use",
   "piece.drawer_face_25.use",
   "piece.drawer_face_26.use",
-  "piece.drawer_face_27.use"
+  "piece.drawer_face_27.use",
+  "piece.drawer_cover.body",
+  "piece.drawer_cover_0.body",
+  "piece.drawer_cover_1.body",
+  "piece.drawer_cover_2.body",
+  "piece.drawer_cover_3.body",
+  "piece.drawer_cover_4.body",
+  "piece.drawer_cover_5.body",
+  "piece.drawer_cover_6.body",
+  "piece.drawer_cover_7.body",
+  "piece.drawer_cover_8.body",
+  "piece.drawer_cover_9.body",
+  "piece.drawer_cover_10.body",
+  "piece.drawer_cover_11.body",
+  "piece.drawer_cover_12.body",
+  "piece.drawer_cover_13.body",
+  "piece.drawer_cover_14.body",
+  "piece.drawer_cover_15.body",
+  "piece.drawer_cover_16.body",
+  "piece.drawer_cover_17.body",
+  "piece.drawer_cover_18.body",
+  "piece.drawer_cover_19.body",
+  "piece.drawer_cover_20.body",
+  "piece.drawer_cover_21.body",
+  "piece.drawer_cover_22.body",
+  "piece.drawer_cover_23.body",
+  "piece.drawer_cover_24.body",
+  "piece.drawer_cover_25.body",
+  "piece.drawer_cover_26.body",
+  "piece.drawer_cover_27.body"
  ],
  "FILAMENTS": [
   [

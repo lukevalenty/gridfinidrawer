@@ -19,6 +19,9 @@ PARTS+=[('thin drawer 4 wide, push_button, simple',{**thin('simple',one_layer_pu
 PARTS+=[('cabinet_top, lock and handle',{**lock,'part':'cabinet_top'}),('slider_left',dict(grid_width=2,grid_depth=2,num_drawers=1,drawer_bin_units=[6],part='slider_left')),('thin slider',thin('sliders',part='slider_left'))]
 PARTS+=[(f'lock spring, {p}',{**spring,'part':p}) for p in('cabinet_top','lock_bar','lock_portal','lock_cover')]
 PARTS+=[('lock spring 3 wide, cabinet_top',{**spring,'grid_width':3,'part':'cabinet_top'})]
+# the drawer with a sliding cover (roll_cover.scad): _file: another model; _code: what to make of it. (The soft tracks fill their hollows in the slats)
+roll=lambda c,**k:dict(_file='roll_cover.scad',_code=c,grid_width=3,grid_depth=2,bin_units=7,rc_part='none',**k)
+PARTS+=[('sliding cover, slats and tabs',roll('cover(); band();')),('sliding cover, drawer side',roll('rotate([0,90,0]) side();')),('sliding cover, drawer front',roll('rotate([-90,0,0]) front();'))]
 # (name, settings, drawer, the part with the ceiling, what moves under it). Both stand as the first one prints
 at='drawer_z($drawer_index)'
 PAIRS=[(f'one-piece drawer over its fold-out handle, {u} units',{**one(u,3),'covered_drawers':c},1,'part_asm("drawer_floor");','face_frame()fp_in_place(0);','print_pose("drawer_body")') for u,c in((4,True),(5,False),(8,False))]
@@ -27,8 +30,12 @@ PAIRS+=[('cabinet_top over the lock bar',lock,0,'part_asm("cabinet_top");','lb_b
   *[(f'lock spring, bar over the frame at {w}',spring,0,f'sl_bar({s});',f'translate([0,0,sl_up({s})])sl_frame();','M_sl_bar') for w,s in(('LOCK',0),('UNLOCK',12))],
   ('slider over the drawer side',dict(grid_width=2,grid_depth=4,num_drawers=1,drawer_bin_units=[6]),0,'translate([-dt-slide_gap/2,0,slide_z()])part_asm("slider_left");','part_asm("drawer_side_left");','print_pose("slider_left")*m_tr([dt+slide_gap/2,0,-slide_z()])'),
   ('wall over a thin drawer',thin('simple',drawer_lock='none'),1,f'translate([0,0,-{at}])part_asm("cabinet_side_left");','part_asm("drawer_floor");',f'print_pose("cabinet_side_left")*m_tr([0,0,{at}])')]
+PAIRS+=[(f'sliding cover, drawer side over the slats, {n}',roll('',num_drawers=1),0,'side();',f'cover_at({w});','[[0,0,1,0],[0,1,0,0],[-1,0,0,0],[0,0,0,1]]') for n,w in(('shut','cl_s0'),('open','tb_op'))]
 # (what, so little is allowed, between these heights, why)
-KNOWN=[('drawer_body, body',0.6,0,4,'hooks of the front: a joint that is pushed together once'),
+KNOWN=[('sliding cover, slats and tabs',0.4,0.9,1.1,"undersides of the tabs' hinge pins, 1 mm wide: printed, they turn well. Lower the hole would come through to the bed"),
+  ('sliding cover, drawer side over the slats',0.5,3.3,3.7,'the two steps of the gable over the rails: each stands out 0.35 over the layer under it, so nothing hangs. The bridge that closes it has 0.9'),
+  ('sliding cover, drawer side',0.6,3.4,3.6,'hooks of the front: a joint that is pushed together once'),
+  ('drawer_body, body',0.6,0,4,'hooks of the front: a joint that is pushed together once'),
   ('cabinet_top, lock',0.4,0,5.3,'hooks of the panels: they hold by their fit, printed often'),
   ('lock spring, cabinet_top over the frame at LOCK',0.45,6.1,6.7,'the crossbar at the end of its lift: 0.65, and its small pads stop it there. Behind the window 0.45, under threads only 5 long. The top would have to be 0.2 thicker'),
   ('lock spring, cabinet_top over the bar',0.6,5.5,5.7,"the beam behind the window, over the bar's back: a layer more in the beam. The bar is a part of its own, nothing can stick"),
@@ -83,9 +90,9 @@ def places(A,B=None):
 def job(q):
     name,d,*P=q
     with tempfile.TemporaryDirectory(prefix='gfd-clear-') as t:
-        s=f'include <{MODEL}>\n'+''.join(f'{k}={json.dumps(v)};\n' for k,v in d.items())
+        s=f'include <{os.path.join(os.path.dirname(MODEL),d.get("_file",os.path.basename(MODEL)))}>\n'+''.join(f'{k}={json.dumps(v)};\n' for k,v in d.items() if k[0]!='_')
         if P: k,a,b,m=P; s+=f'part="none";\nin_drawer({k}){{multmatrix({m}){{{a}}} translate([2000,0,0])multmatrix({m}){{{b}}}}}\n'
-        else: s+='print_layout=true;\n'
+        else: s+='print_layout=true;\n'+d.get('_code','')
         open(t+'/a.scad','w').write(s); r=subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',t+'/a.stl',t+'/a.scad'],capture_output=True,text=True)
         if not os.path.exists(t+'/a.stl'): return name,None,([e for e in r.stderr.split('\n') if 'ERROR' in e] or [r.stderr])[0][:200]
         b=open(t+'/a.stl','rb').read()
@@ -97,6 +104,7 @@ def job(q):
     z0=min(p[2] for u in T for p in u); T=[tuple((p[0],p[1],p[2]-z0) for p in u) for u in T]; A=cast(T)
     return name,places(A,cast([tuple((p[0]-2000,p[1],p[2]-z0) for p in u) for u in S[1]],set(A)) if P else None),''
 if __name__=='__main__':
+    if os.environ.get('ONLY'): PARTS=[q for q in PARTS if os.environ['ONLY'] in q[0]]; PAIRS=[q for q in PAIRS if os.environ['ONLY'] in q[0]]
     with ProcessPoolExecutor(int(os.environ.get('JOBS','4'))) as e: R=list(e.map(job,PARTS+PAIRS))
     bad=0; used=set()
     for name,F,why in R:

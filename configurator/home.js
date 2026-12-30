@@ -1,6 +1,6 @@
 // Home: "What would you like to do?" The ways into the page, each by its name, and one button to go on with what is there. The pages themselves are in ui.js.
 //   Home.show()     brings its words up to date
-//   gfdStart(way)   'design' or 'examples': where the introduction lets people go on
+//   gfdStart(way)   'design', 'examples' or 'open': where the introduction lets people go on
 'use strict';
 {
 const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n);
@@ -23,7 +23,12 @@ go('go-own', () => { if (!plain()) G.plain(); UI.show('Item'); UI.top(); });
 function bins() { if (!V('only_bins')) { const op = G.hooks.keep(), st = G.design.write(G.state); G.open({ ...st, preset: null, name: '', params: { ...st.params, only_bins: true } }, op, Project.mine || undefined); if (op) UI.kept(op.after.name); } }
 go('go-bins', () => { bins(); UI.show('Item'); UI.top(); });
 go('fitprinter', () => $('printernow').click());
-// the two ways on at the end of the introduction (intro.js): one's own design, or the examples. What is on the screen already stays
-window.gfdStart = way => { UI.show(way === 'examples' ? 'Home' : 'Item'); land(); };
+// the ways on from the introduction (intro.js): one's own design, the examples, or a design that it shows, in the words of a link. What is on the screen already stays, or goes under My projects
+window.gfdStart = async (way, says) => {
+  if (way !== 'open') { UI.show(way === 'examples' ? 'Home' : 'Item'); land(); return; }
+  for (let i = 0; i < 400 && !(window.Project && Project.now && G.stamp); i++) await new Promise(r => setTimeout(r, 50));
+  const hash = /^d-/.test(says) ? '#' + says : Plain.compact('#' + says, true).hash; if (/^#s-/.test(hash)) { G.hooks.take(await LinkModel.open(() => Arrange.decode(hash))); return; }
+  const op = G.hooks.keep(); Project.receive(await LinkModel.open(() => ShareCode.find(hash)), op); UI.show('Item'); land(); if (op) UI.kept(op.after.name);
+};
 window.Home = { show };
 }

@@ -104,7 +104,20 @@ def build(root=HERE):
     return '\n'.join(body) + '\n', names
 
 
+def cover(root=HERE):
+    """What roll_cover.scad (the drawer with the sliding cover) adds. Put after view.scad it makes a second source: gd_cover("drawer_side_left"); its settings are $s_ like the others.
+    Its own values for the model's settings count, because the last value of a name does, in the place of the first."""
+    s, out = open(os.path.join(root, 'roll_cover.scad')).read(), []
+    asked = {'bin_units', 'grid_extra_thickness', 'groove_z0', 'bin_headroom'}      # units.js: COVER
+    for kind, name, a, b in statements(s):
+        t = s[a:b]
+        if kind in ('include', 'call') or name in ('rc_part', 'part'): continue
+        if kind == 'assign' and name in asked: t = f'{name}=is_undef($s_{name})?({small(t[t.index("=") + 1:t.rindex(";")]).strip()}):$s_{name};'
+        out.append(small(t).strip())
+    return '\n'.join(out) + '\nmodule gd_cover(n){rc_unit(n);}\n'
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'view', 'view.scad')
-    s, names = build(); os.makedirs(os.path.dirname(out), exist_ok=True); open(out, 'w').write(s)
+    s, names = build(); os.makedirs(os.path.dirname(out), exist_ok=True); open(out, 'w').write(s); open(os.path.join(os.path.dirname(out), 'cover.scad'), 'w').write(cover())
     print(out, len(s), 'bytes,', len(names), 'settings')

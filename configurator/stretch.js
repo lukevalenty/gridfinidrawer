@@ -71,11 +71,12 @@ function cells(b, axis, from, to, n) {
 
 // rough: for the introduction, where a taller drawer may keep the pull of a lower one
 function make(p, plan, units, U, rough) {
+  if (p.cover) return null;
   if (p.unit === 'back_code') return code(p, units, U);
   const T = parse(p, U); if (T.s.special) return null;                 // (thin and slim drawers, and a cabinet for them: OpenSCAD has to make those)
   let best = null, least = Infinity;
   for (const e of units.values()) {
-    if (e.unit !== p.unit || !e.bodies.length) continue;
+    if (e.unit !== p.unit || e.cover || !e.bodies.length) continue;
     const S = e.parsed || (e.parsed = parse(e, U));
     if (S.rest !== T.rest || S.s.special) continue;
     // the fold-out pull has another shape in a low drawer: no stretching between two heights unless both have the longest one

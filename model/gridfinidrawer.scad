@@ -130,6 +130,9 @@ one_layer_pull = "columns"; // [columns, push_button, folding]
 one_layer_stop = true;
 // EXPERIMENTAL, not printed yet: thin pencil drawers get a small flap under the front end of every pencil. Push one up from below and that pencil's end rises
 one_layer_keys = false;
+// EXPERIMENTAL. A drawer with a sliding cover: it rolls back and under the drawer, and shut it makes the drawer a case to carry. Per drawer, bottom drawer first: "" or "sliding", e.g. ["", "sliding"].
+// Only the configurator makes such a drawer (roll_cover.scad); here it is an ordinary one, in the same place. Its bins are one unit lower than the drawer. For drawers of 5 units or more (3 wide: 7) with sliders and Gridfinity pockets, open drawers and a floor of 5 or more. The cover needs TPU 75A
+drawer_covers = [];
 // Thickness of the slider bar (half rides in the drawer side, half in the cabinet wall)
 slider_thickness = 5.6;   // whole 0.2 mm layers
 // Gap between a drawer side and the cabinet wall
@@ -425,6 +428,7 @@ jm_o = [-jm_upright, 1]; jm_i = [-1, jm_depth];     // end face; inner face (on 
 $jm_off = false;
 xw_mark = 4;                            // height of the walls' own mark: it fits between two places
 
+include <lib/short_bridges.scad>       // ceilings over long grooves
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
 include <lib/joints_drawer.scad>

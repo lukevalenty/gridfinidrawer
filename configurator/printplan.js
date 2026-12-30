@@ -58,7 +58,7 @@ const markOf = s => /_(jmarks|names)$/.test(s.part) ? { words: true } : /_lever$
 function planParts(plan) {
   const { paint, bed } = G.state, fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(paint, o.k, o.what, bed); };
   return plan.map((e, i) => ({ id: partId(e), name: e.name, qty: e.qty, w: made.meshes[i].size[0], d: made.meshes[i].size[1], solid: Plater.solidOf(made.meshes[i]), body: fil(e.part, e.piece),
-    subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet'), feat: made.feats[i] }));
+    subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => /^(cabinet_bottom_feet|cover_band)$/.test(s.part)), feat: made.feats[i] }));
 }
 
 // ---------------------------------------------------------------- the plan
@@ -377,7 +377,7 @@ function gather(job, all) {
     const code = JSON.stringify(G.onBack(E.st) || '');      // what stands on the outside of the back: another code is another part
     const fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(E.st.paint, o.k, o.what, E.st.bed); }, need = {};
     E.plan.forEach((e, i) => {
-      const k = K.parts[i], x = { name: e.name, w: k.w, d: k.d, solid: k.solid, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
+      const k = K.parts[i], x = { name: e.name, w: k.w, d: k.d, solid: k.solid, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...markOf(s) })), feetIn: (e.subs || []).some(s => /^(cabinet_bottom_feet|cover_band)$/.test(s.part)) };
       const sign = JSON.stringify([e.part, e.name, e.settings, x.body, x.subs, ...(e.part === 'cabinet_back' ? [code] : [])]); let p = parts.find(q => q.sign === sign && alike(q.form, k.form));
       if (!p) {
         let id = partId(e) + '-' + hash(sign + k.form.slice(0, 5).map(v => Math.round(v)).join()); while (parts.some(q => q.id === id)) id += 'x';

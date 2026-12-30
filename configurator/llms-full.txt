@@ -84,6 +84,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `one_layer_pull` | Handle of thin drawers | `columns` (left, middle, right), `push_button`, `folding` (folds flat) | `columns` | Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle. Folds flat: a handle that lies flat in the front, from 3 wide. It makes the drawer 10 mm shorter inside, and 3 wide there is no room for a label. |
 | `one_layer_stop` | Stop on thin drawers | yes, no | yes | Only without sliders. Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out. |
 | `one_layer_keys` | Flaps to lift the pencils | yes, no | no | Thin pencil drawers with round grooves only. |
+| `drawer_covers` | Cover on each drawer | a list | empty | It slides shut over the bins, so you can carry the drawer like a case. Needs TPU 75A. For drawers of 5 units or more with sliders and Gridfinity bottom, in a cabinet without covered drawers. |
 
 ### Drawer handles
 

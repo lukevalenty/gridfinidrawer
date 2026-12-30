@@ -47,6 +47,7 @@ const FEATURES = {
   thin_stop: { name: 'Stop on thin and low drawers without sliders', status: 'tested', why: NOTE, used: any(x => x.stop) },
   thin_keys: { name: 'Flaps to lift the pencils', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && x.lane === 'pencils' && !!d.get('one_layer_keys') && d.get('one_layer_groove') === 'round') },
   firm_corners: { name: 'Firmer drawer corners', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !x.made && !!d.get('firm_corners')) },
+  sliding_cover: { name: 'Sliding cover', status: 'experimental', why: 'All its parts are printed, 4 wide and 4 deep. The newest cover and handle are not judged as a set yet, and other sizes are not printed.', used: any(x => !!x.cover) },
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
@@ -86,7 +87,7 @@ api.drawers = (L, look, ks) => {
   const low = look.every(k => L[k].low), flat = v => low && (v === 'flat' || v === 'dividers') ? 'low_flat' : bottomIs(type, v);
   for (const [id, f] of [['bkinds', v => is(flat(v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['thinpullseg', v => v === 'folding' ? is('thin_fold') : v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')]])
     for (const b of $(id).children) badge(b, f(b.dataset.v));
-  for (const [id, k] of [['keysbox', 'thin_keys'], ['thinstopbox', 'thin_stop'], ['firmbox', 'firm_corners']]) badge($(id).querySelector('.t'), is(k));
+  for (const [id, k] of [['keysbox', 'thin_keys'], ['thinstopbox', 'thin_stop'], ['firmbox', 'firm_corners'], ['coverbox', 'sliding_cover']]) badge($(id).querySelector('.t'), is(k));
   const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock' && x.k !== 'lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && !FEATURES[k].used({ get: root.gfd.value, drawers: [] }) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
   $('xpdrawers').replaceChildren(...(mine.length ? [make('small', 'xp', 'Experimental'), ' ', mine.map(k => `${FEATURES[k].name}. ${FEATURES[k].why}`).join(' ')] : []));
 };

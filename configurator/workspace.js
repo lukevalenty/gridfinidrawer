@@ -58,7 +58,7 @@ function build() {
     const m = button('linkish', 'Every small setting', () => UI.show('All')); m.id = 'it-all'; pane.append(m); wire();
   }
   mine.addcab = make('div', 'it-group');
-  for (const [to, l] of [[base, ['row-height', 'row-slides', 'row-pull', 'row-colors']], [inside, ['h-bottom', 'bkinds', 'lanekinds', 'thinner', 'keysbox', 'comps', 'bottomnote']], [extra, ['row-label', 'row-words', 'strain1', 'slidenote', 'thinpullnote', 'buildbox', 'stopbox', 'thinstopbox', 'firmbox', 'xpdrawers']], [plan, ['binxp', 'binsay', 'binplan', 'binodd', 'binwrong', 'binadds', 'binfixbox', 'binclear']], [mine.addcab, ['adddrawer', 'addthin', 'samesize']]]) to.append(...holder(...l));
+  for (const [to, l] of [[base, ['row-height', 'row-slides', 'row-pull', 'row-colors']], [inside, ['h-bottom', 'bkinds', 'lanekinds', 'thinner', 'keysbox', 'comps', 'bottomnote']], [extra, ['row-label', 'row-words', 'strain1', 'slidenote', 'thinpullnote', 'buildbox', 'stopbox', 'thinstopbox', 'firmbox', 'coverbox', 'xpdrawers']], [plan, ['binxp', 'binsay', 'binplan', 'binodd', 'binwrong', 'binadds', 'binfixbox', 'binclear']], [mine.addcab, ['adddrawer', 'addthin', 'samesize']]]) to.append(...holder(...l));
   for (const s of SECTIONS) { const el = $(`sec-${s[0]}-${s[1]}`); el.querySelector('.secin').append(...s[3]()); secs.push({ who: s[0], key: s[1], el, say: s[5], when: s[6] }); }
   $('parts').remove();      // (index.html had them there until now)
 }

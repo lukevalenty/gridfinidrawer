@@ -5,6 +5,7 @@
 //   a drawer             up or down among the others                                            Workspace.act('order')
 //                        its top edge for the height                                          UI.highEnds, UI.highTo
 //                        out and in, anywhere between; tapped: all the way. Only in the picture         Stage.pull
+//                        its sliding cover, shut and open, while the drawer is out. Only in the picture   Stage.roll
 //   whatever the mouse is over, without selecting it: a drawer out and in, the handle on top up and down (see: the mouse passes by)
 //   a cabinet            its right side for the width, its back for the depth                   UI.sizeEnds, UI.sizeTo
 //                        the handle on top, up and down on its hinge (only in the picture), or a plus that adds it    Stage.raise, UI.extra
@@ -21,7 +22,8 @@ const ARROWS = '<path d="M4 12h16M8.500 7.500L4 12l4.500 4.500M15.500 7.500L20 1
 const EDGE = '<path d="M12 4v16M8 12H2.500M5 9l-3 3 3 3M16 12h5.500M19 9l3 3-3 3"/>';      // (a line with an arrow on each side: the edge that moves)
 const OUT = '<path d="M3.500 3.500h17v7h-17zM10 7h4M12 13.500V21M8.500 17.500L12 21l3.500-3.500"/>', IN = '<path d="M3.500 3.500h17v7h-17zM10 7h4M12 21v-7.500M8.500 17l3.500-3.500 3.500 3.500"/>';      // (a drawer's front, and the way it goes)
 const GRAB = '<path d="M4 21v-5a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5', RAISE = `${GRAB}M12 9V2.500M9 5.500l3-3 3 3"/>`, FOLD = `${GRAB}M12 2.500V9M9 6l3 3 3-3"/>`, ADD = `${GRAB}M12 1.500v7M8.500 5h7"/>`;      // (the handle from the front)
-const FACE = { bin: () => CROSS, high: () => EDGE, open: () => Stage.out >= BinsUI.far(Workspace.sel.k || 0) ? IN : OUT, hopen: () => passed && passed.id === Project.now.active && Stage.outOf(passed.k) >= BinsUI.far(passed.k) ? IN : OUT, hhandle: () => passed && (passed.id === Project.now.active ? Stage.handle > 45 : Project.facts(passed.id).get('carry_handle_raised')) ? FOLD : RAISE, handle: () => V('carry_handle') ? Stage.handle > 45 ? FOLD : RAISE : ADD };
+const SHUT = '<path d="M3.500 4.500h17M3.500 8h17M3.500 11.500h17M12 13.500V21M8.500 17.500L12 21l3.500-3.500"/>', ROLL = '<path d="M3.500 4.500h17M12 21V8.500M8.500 12L12 8.500l3.500 3.500M3.500 21h4M16.500 21h4"/>';      // (the slats, and the way they go)
+const FACE = { bin: () => CROSS, cover: () => Stage.shutOf(Workspace.sel.k || 0) > 0.5 ? ROLL : SHUT, high: () => EDGE, open: () => Stage.out >= BinsUI.far(Workspace.sel.k || 0) ? IN : OUT, hopen: () => passed && passed.id === Project.now.active && Stage.outOf(passed.k) >= BinsUI.far(passed.k) ? IN : OUT, hhandle: () => passed && (passed.id === Project.now.active ? Stage.handle > 45 : Project.facts(passed.id).get('carry_handle_raised')) ? FOLD : RAISE, handle: () => V('carry_handle') ? Stage.handle > 45 ? FOLD : RAISE : ADD };
 const v3 = (x, y, z) => new T.Vector3(x, y, z), V = n => G.value(n);
 
 // ---------------------------------------------------------------- the picture and the screen. Points are in the model's millimeters
@@ -82,7 +84,7 @@ function ofBin(s) {
 }
 const labelBox = k => { const M = V('label_holder') && V('label_style') !== 'blank' ? Stage.meshes({ type: 'drawer', id: Project.now.active, k }).filter(m => /^labels .* 0$/.test(m.userData.id)) : []; return M.length ? boxOf(M) : null; };
 function ofDrawer(s, f = 0.5) {
-  const L = G.drawers(), k = s.k; if (s.ks || !L[k]) return []; const M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M.filter(m => /^drawer_/.test(m.userData.id))), h = Drawers.pitches(V), tag = labelBox(k), front = v3(b.min.x + (b.max.x - b.min.x) * f, b.min.y - 20, (b.min.z + b.max.z) / 2), UP = v3(0, 0, 1),
+  const L = G.drawers(), k = s.k; if (s.ks || !L[k]) return []; const M = Stage.meshes(s); if (!M.length) return []; const b = boxOf(M.filter(m => /^drawer_(?!cover)/.test(m.userData.id))), h = Drawers.pitches(V), tag = labelBox(k), front = v3(b.min.x + (b.max.x - b.min.x) * f, b.min.y - 20, (b.min.z + b.max.z) / 2), UP = v3(0, 0, 1),
     // (in a small picture the two at the ends of the front move outwards, clear of the one in its middle)
     aside = (x, z, way) => { const m = spotOf(front), p = v3(x, b.min.y, z); for (let i = 0; i < 10; i++) { const q = spotOf(p); if (Math.hypot(q.x - m.x, q.y - m.y) >= 56) break; p.x += way * 5; } return p; }, at = aside(b.min.x + (tag && tag.min.x < b.min.x + 45 ? -4 : 13), front.z, -1);      // (a low drawer has its label on the left)
   const place1 = { id: 'drawer', at, axis: UP, hint: 'Drag it up or down to another place.', start(e) {
@@ -118,7 +120,20 @@ function ofDrawer(s, f = 0.5) {
       drop() { const r = rest(); if (r === v) landed(); else letGo(); Stage.pull(r, k); return true; },      // (near an end it glides there)
     };
   } };
-  return L.length < 2 ? [pull, high] : [pull, place1, high];
+  // on the front edge of its cover, right of the middle, while the drawer is out: the cover rolls back and under the drawer, and shut again
+  const edge = L[k].cover && out > far * 0.5 && M.find(m => /^drawer_cover_edge .* 0 0$/.test(m.userData.id)), roll = [];
+  if (edge) {
+    const y1 = edge.position.y - Render.poses(k, 1 - Stage.shutOf(k))[0].at[1], z = edge.position.z, at = open => v3(b.min.x + (b.max.x - b.min.x) * 0.7, Render.poses(k, open)[0].at[1] + y1, z + 9), BACK = v3(0, 1, 0), way = Render.poses(k, 1)[0].at[1] - Render.poses(k, 0)[0].at[1];
+    roll.push({ id: 'cover', at: at(1 - Stage.shutOf(k)), axis: BACK, flat: true, hint: 'Drag it to open and close the cover.', tap: () => Stage.rollTo(Stage.shutOf(k) > 0.5 ? 0 : 1, k), start(e) {
+      const was = Stage.shutOf(k), a0 = along(rayAt(e), at(1 - was), BACK); let v = was; if (a0 === null) return null;
+      return {
+        move(e) { const a = along(rayAt(e), at(1 - was), BACK); if (a === null) return; v = Math.max(0, Math.min(1, was - (a - a0) / way)); Stage.roll(v, k, true); },
+        point: () => at(1 - v), show: () => '', words: () => [v < 0.05 ? 'Open' : v > 0.95 ? 'Closed' : 'Partly open'],
+        drop() { Stage.roll(v < 0.05 ? 0 : v > 0.95 ? 1 : v, k); return true; }, undo: () => Stage.roll(was, k),
+      };
+    } });
+  }
+  return L.length < 2 ? [pull, high, ...roll] : [pull, place1, high, ...roll];
 }
 function ofCabinet(s) {
   if (Project.isOwn(Project.item(s.id).state) || V('only_bins')) return []; const f = Project.facts(s.id).get, o = Together.origin(f), z = Together.size(f), [x0, y0, z0] = o;
@@ -233,7 +248,7 @@ function take(e0, b, g) {
 let lit = null, press = null, writing = null, sight = 0;
 const same = (a, b) => !a === !b && (!a || a.kind === b.kind && a.k === b.k && a.x === b.x && a.y === b.y);
 // where the squares of drawer k begin, and where the light lies on them
-function squares(s, own) { if (own) { const b = BinsUI.list(0).length ? 5.5 : 1; return { x: 0, y: 0, z: b }; } const f = Stage.meshes(s).find(m => /^drawer_floor /.test(m.userData.id)), d = G.drawers()[s.k]; return f && d ? { x: 0, y: f.position.y, z: f.position.z + (d.low ? Drawers.lowStand(V, d) : V('grid_extra_thickness') || 0) + 5.5 } : null; }
+function squares(s, own) { if (own) { const b = BinsUI.list(0).length ? 5.5 : 1; return { x: 0, y: 0, z: b }; } const f = Stage.meshes(s).find(m => /^drawer_floor /.test(m.userData.id)), d = G.drawers()[s.k]; return f && d ? { x: 0, y: f.position.y, z: f.position.z + (d.low ? Drawers.lowStand(V, d) : (V('grid_extra_thickness') || 0) + (d.cover ? 2.1 : 0)) + 5.5 } : null; }
 function spotAt(e, asked) {
   const s = Workspace.sel; if (!Stage.on || G.no3d || G.view.guest || turning && !press && !asked || Stage.moving || held || !s || s.id !== Project.now.active || !Project.item(s.id)) return null; const own = s.type === 'cab' && Project.isOwn(Project.item(s.id).state); if (!own && (s.type !== 'drawer' || s.ks)) return null;
   const k = own ? 0 : s.k, h = Stage.hit(e.clientX, e.clientY); if (h && h.g) return null;

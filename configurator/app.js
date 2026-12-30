@@ -18,7 +18,7 @@ const FINISH = {                 // how each finish of a filament (filaments.js)
 };
 
 let D = null;                    // the design rules for this model (design.js)
-let defs = null, files = null, presets = [], viewSource = '', built = '';       // viewSource: the model as the live picture uses it (make_view.py)
+let defs = null, files = null, presets = [], viewSource = '', coverSource = '', built = '';       // viewSource: the model as the live picture uses it (make_view.py)
 let state = { params: {}, paint: { body: {}, text: {}, use: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed: 'h3c', join: false, name: '', shelf: 0, chosen: false };     // (chosen: the user has picked a printer)
 const on = { changed() {}, status() {}, ready() {}, shown() {}, noFiles() {}, tab() {}, also() {} };         // what ui.js wants to hear about
 let engine = 'loading';          // loading | ready | none
@@ -859,7 +859,7 @@ async function start(hotData) {
     files = src.files; presets = pre;
     defs = Customizer.parse(files, MAIN);
     D = Design(defs.params);
-    Engine.setup(defs.params, src); viewSource = src.view; built = src.built;
+    Engine.setup(defs.params, src); viewSource = src.view; coverSource = src.cover; built = src.built;
   } catch (err) {
     status('Couldn’t load the model files: ' + err.message, 'err');
     banner('The page could not load its files. Reload it to try again.');
@@ -876,7 +876,7 @@ async function start(hotData) {
   const ready = f => fetch(f).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(t => Render.library(t, built)).catch(e => { console.warn(`${f} did not load (${e.message}): the engine builds every piece, which takes longer`); throw e; });
   ready('units.json').then(() => { if (!good) request(); }).catch(() => {});
   try {
-    await Engine.load(files, viewSource, t => status(t, 'busy'));
+    await Engine.load(files, viewSource, coverSource, t => status(t, 'busy'));
     engine = 'ready';
     request();
     if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => Render.store('units_more.json', built).catch(() => {}), 1500);       // (not needed, but it saves small devices much building)

@@ -131,7 +131,7 @@ jobs:
         run: |
           echo "ENGINE_CACHE=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"; export ENGINE_CACHE="$RUNNER_TEMP/engine"
           TESTS=0 configurator/build.sh
-          git diff --quiet -- configurator/intro.json || echo "::notice::The pictures of the introduction (configurator/intro.json) are older than the model. To renew them, run configurator/build.sh and commit the file"
+          git diff --quiet -- configurator/intro.json configurator/intro_more.json || echo "::notice::The pictures of the introduction (configurator/intro.json) are older than the model. To renew them, run configurator/build.sh and commit the file"
       - name: The page as it will be published
         id: page
         run: |
@@ -147,6 +147,7 @@ jobs:
             configurator/units.json
             configurator/units_more.json
             configurator/intro.json
+            configurator/intro_more.json
             configurator/cabinet.js
             configurator/bins_layout.js
             model/view

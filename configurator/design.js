@@ -61,6 +61,7 @@ function Design(defs) {
       return ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'own_drawer_width', 'own_drawer_depth'].includes(p.name) ? Math.round(v) : v;
     }
     if (!Array.isArray(v)) return undefined;
+    if (p.name === 'drawer_covers') { const l = v.slice(0, Drawers.MOST).map(x => x === 'sliding' ? x : ''); while (l.length && !l[l.length - 1]) l.pop(); return l; }
     if (EACH[p.name]) { const opts = def.get(EACH[p.name]).options.map(x => x.value), gone = obj(GONE.options[EACH[p.name]]), l = v.slice(0, Drawers.MOST).map(x => opts.includes(x) ? x : own(gone, x) ? gone[x] : ''); while (l.length && !l[l.length - 1]) l.pop(); return l; }
     if (p.name === 'divider_layouts') return v.slice(0, Drawers.MOST).map(x => Bottoms.clean(x, 8 * 42, 8 * 42) || []);      // (the page cleans it again for the drawer's own size)
     if (p.name === 'drawer_things') return Things.cleanAll(v, Drawers.MOST);      // (rules.js: they find places in the drawer's own size)

@@ -28,14 +28,14 @@ function keep(key, e) {
   let sum = 0; for (const x of units.values()) sum += x.bytes;
   if (sum > KEEP) for (const [k, x] of units) { if (x.shown || x.held) continue; units.delete(k); drop(x); if ((sum -= x.bytes) < KEEP * 0.8) break; }
 }
-function entry({ unit, set, slot }, bodies) {
+function entry({ unit, set, slot, cover }, bodies) {
   let bytes = 0;
   for (const b of bodies) {
     const p = b.position, n = [Infinity, Infinity, Infinity], x = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < p.length; i += 3) for (let d = 0; d < 3; d++) { const v = p[i + d]; if (v < n[d]) n[d] = v; if (v > x[d]) x[d] = v; }
     b.box = [n, x]; bytes += p.byteLength + b.normal.byteLength + b.index.byteLength;
   }
-  return { unit, set, slot, bodies, bytes };
+  return { unit, set, slot, cover, bodies, bytes };
 }
 function drop(e) { for (const b of e.bodies) if (b.geo) { b.geo.dispose(); b.geo = null; } }
 function find(key) { const e = units.get(key); if (e) { units.delete(key); units.set(key, e); } return e; }
@@ -46,7 +46,7 @@ function worker() {
   const end = f => { const j = s.job; s.job = null; if (j) f(j); feed(); };
   s.w.onmessage = ({ data: m }) => { if (m.type !== 'ready') end(j => m.type === 'error' ? j.reject(Object.assign(new Error(m.message), { log: m.log })) : j.resolve(m)); };
   s.w.onerror = e => { s.w.terminate(); pool = pool.filter(x => x !== s); end(j => j.reject(new Error('the render worker failed: ' + (e.message || 'unknown error')))); };
-  const msg = { type: 'init', model: base.model, fonts: base.fonts, most: MOST };
+  const msg = { type: 'init', model: base.model, cover: base.cover, fonts: base.fonts, most: MOST };
   // Safari may refuse to hand a compiled module to a worker: then the worker compiles the bytes
   try { s.w.postMessage({ ...msg, module: base.module }); } catch (_) { s.w.postMessage({ ...msg, bytes: base.bytes }); }
   pool.push(s);
@@ -77,7 +77,7 @@ function unit(p, ahead) {
   if (have) return { done: Promise.resolve(have), have };
   let j = building.get(p.key);
   if (j) { if (!ahead) j.ahead = 0; return j; }
-  j = send({ type: 'unit', id: 1, unit: p.unit, drawer: p.slot, set: p.set }, COST[p.unit] || 1, ahead);
+  j = send({ type: 'unit', id: 1, unit: p.unit, drawer: p.slot, set: p.set, ...(p.cover ? { cover: true } : {}) }, COST[p.unit] || 1, ahead);
   building.set(p.key, j);
   const raw = j.done;
   j.done = raw.then(m => { building.delete(p.key); const e = entry(p, m.bodies); keep(p.key, e); return e; }, e => { building.delete(p.key); throw e; });
@@ -96,7 +96,7 @@ function clear(needed) {
 }
 
 // ---------------------------------------------------------------- units kept from earlier visits
-const ASK = p => ({ unit: p.unit, slot: p.slot, set: p.set });
+const ASK = p => ({ unit: p.unit, slot: p.slot, set: p.set, ...(p.cover ? { cover: true } : {}) });
 async function recall(settings, part) {      // part: only these of its units, and no checks
   if (!U || !PartStore.on) return false;
   const plan = part || U.plan(settings), list = [...new Map(plan.units.map(p => [p.key, p])).values()].filter(p => !units.has(p.key) && !building.has(p.key)), all = U.all(settings), ck = JSON.stringify(all), asks = list.map(ASK);
@@ -146,7 +146,7 @@ function quick(settings, ready) {
     return null;
   });
   if (entries.some(e => !e)) return null;
-  return Object.assign(compose(plan, entries, exact), { ms: performance.now() - t, log: [], built: 0 });
+  seen = plan.s; return Object.assign(compose(plan, entries, exact), { ms: performance.now() - t, log: [], built: 0 });
 }
 async function exact(settings) {
   if (current) { current.over = true; current = null; }
@@ -173,10 +173,10 @@ async function exact(settings) {
   if (me.over) throw new Error('cancelled');
   current = null;
   for (const e of new Set(list)) keepLater(e); if (!c.kept) { c.kept = true; keepLater({ check: all, log: c.log }); }
-  return Object.assign(compose(plan, list, true), { ms: performance.now() - t, log: c.log, built });
+  seen = plan.s; return Object.assign(compose(plan, list, true), { ms: performance.now() - t, log: c.log, built });
 }
 // What one sees of a closed cabinet from outside, for pictures of several (arrange.js): fewer pieces, and nothing here ends the work on another picture
-const HIDDEN = /^(slider|drawer_side|drawer_back|ch_dowel|bin$)/;
+const HIDDEN = /^(slider|drawer_side|drawer_back|drawer_cover|ch_dowel|bin$)/;
 async function outside(settings) {
   const plan = U.plan({ ...settings, drawer_open: 0 });
   if (!plan.s.only_bins) plan.units = plan.units.filter(p => !HIDDEN.test(p.unit) && !(p.unit === 'drawer_floor' && plan.s.drawers[p.drawer].type !== 'thin' && plan.s.drawers[p.drawer].made !== 'one_piece'));
@@ -279,5 +279,8 @@ function Pieces(model, material) {
     },
   };
 }
-root.Render = { compose, entry, get U() { return U; }, setup, load, quick, recall, exact, outside, hold, geometry, likely, library, store, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
+// where the pieces of drawer k's sliding cover stand when it is so far open (0 .. 1), in that drawer's frame
+let seen = null;      // the design of the last picture
+function poses(k, open) { const s = seen, d = s && s.drawers[k]; return d && d.cover ? U.coverPoses(s, d, open) : null; }
+root.Render = { compose, poses, entry, get U() { return U; }, setup, load, quick, recall, exact, outside, hold, geometry, likely, library, store, rest, Pieces, get units() { return units; }, get stats() { return { units: units.size, bytes: [...units.values()].reduce((a, e) => a + e.bytes, 0), workers: pool.length, waiting: queue.length }; } };
 })(self);

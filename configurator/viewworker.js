@@ -1,8 +1,8 @@
 // Builds one unit of the 3D view (view/view.scad: gd_view) with OpenSCAD (WebAssembly) and hands it back as indexed triangles with creased normals.
 // One engine is kept and used again and again: it keeps the parsed model, so a unit takes only its own time. Parts for printing are not made here (worker.js).
 //
-// In:  {type:'init', module: WebAssembly.Module | bytes, model: text of view.scad, fonts: {name: ArrayBuffer}, most: bytes an engine may grow to}
-//      {type:'unit', id, unit, drawer, set: {setting: 'OpenSCAD value'}}      {type:'check', id, set}      {type:'library', id, text}: units.json
+// In:  {type:'init', module: WebAssembly.Module | bytes, model: text of view.scad, cover: what drawers with a sliding cover add to it, fonts: {name: ArrayBuffer}, most: bytes an engine may grow to}
+//      {type:'unit', id, unit, drawer, set: {setting: 'OpenSCAD value'}, cover: a part of a drawer with a sliding cover}      {type:'check', id, set}      {type:'library', id, text}: units.json
 // Out: {type:'unit', id, bodies: [{i, position, normal, index}], ms}          {type:'check', id, log}
 //      {type:'library', id, built, units: [{unit, slot, set, bodies}]}
 //      {type:'error', id, message, log}
@@ -26,13 +26,13 @@ async function start() {
   });
   runs = 0;
   for (const d of ['/v', '/fonts']) try { inst.FS.mkdir(d); } catch (_) {}
-  inst.FS.writeFile('/v/view.scad', base.model);
+  inst.FS.writeFile('/v/view.scad', base.model); if (base.cover) inst.FS.writeFile('/v/cover.scad', base.model + base.cover);
   for (const [n, buf] of Object.entries(base.fonts)) inst.FS.writeFile('/fonts/' + n, new Uint8Array(buf));
 }
-function call(set, what) {
+function call(set, what, cover) {
   log = [];
   try { inst.FS.unlink('/v/o.stl'); } catch (_) {}
-  inst.FS.writeFile('/v/run.scad', `use <view.scad>\n${Object.entries(set).map(([k, v]) => `$s_${k}=${v};`).join('')}\n${what}`);
+  inst.FS.writeFile('/v/run.scad', `use <${cover ? 'cover' : 'view'}.scad>\n${Object.entries(set).map(([k, v]) => `$s_${k}=${v};`).join('')}\n${what}`);
   let code;
   const top = stack && stack.get();
   try { code = inst.callMain(['/v/run.scad', '--backend=manifold', '--export-format', 'binstl', '-o', '/v/o.stl']); }
@@ -47,11 +47,11 @@ function call(set, what) {
   return bytes;
 }
 // an engine that broke down says nothing about the settings: once more with a new one
-async function run(set, what) {
+async function run(set, what, cover) {
   if (!inst) await start();
-  try { return call(set, what); } catch (e) { if (!e.broken) throw e; }
+  try { return call(set, what, cover); } catch (e) { if (!e.broken) throw e; }
   await start();
-  return call(set, what);
+  return call(set, what, cover);
 }
 
 self.onmessage = async e => {
@@ -73,7 +73,7 @@ self.onmessage = async e => {
     const t = performance.now();
     await starting;
     if (m.type === 'check') { await run(m.set, 'gd_checks();'); self.postMessage({ type: 'check', id: m.id, log }); return; }
-    const bytes = await run(m.set, `$view_apart=${APART};gd_view(${JSON.stringify(m.unit)},${m.drawer | 0});`), t1 = performance.now();
+    const bytes = await run(m.set, m.cover ? `gd_cover(${JSON.stringify(m.unit)});` : `$view_apart=${APART};gd_view(${JSON.stringify(m.unit)},${m.drawer | 0});`, m.cover), t1 = performance.now();
     const bodies = bytes && bytes.length > 84 ? split(bytes).map(([i, soup]) => ({ i, ...indexed(soup) })) : [];
     self.postMessage({ type: 'unit', id: m.id, bodies, log, ms: performance.now() - t, engine: t1 - t }, bodies.flatMap(b => [b.position.buffer, b.normal.buffer, b.index.buffer]));
     if (inst && ((memory && memory.buffer.byteLength > base.most) || (!stack && runs > RUNS))) { inst = null; starting = start().then(() => { call({}, 'gd_checks();'); }); await starting; }      // grown too big: a new one, now rather than when it is needed

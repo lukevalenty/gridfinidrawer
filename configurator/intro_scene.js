@@ -1,21 +1,19 @@
-// The moving pictures of the introduction: one table with everything on it, one camera, one number that says where in the story we are (T: scene + how far through it).
-// IntroScene.make(canvas, o) loads the meshes (units.json, intro.json) and gives { draw(T), resize(), ... }; intro.js owns the page, the words and the scrolling.
-// Every movement is the real one: a slider goes half as far as its drawer, a drawer leaves its sliders only with both levers down, the lock bar's slope lifts and lowers the
-// frame, labels go down into their fronts, and parts come together along the way they are pushed (instructions.js).
+// The moving pictures of the introduction: one long table with everything on it, one camera, one number that says where in the story we are (T: act + how far through it).
+// IntroScene.make(canvas, o) loads the meshes (units.json, intro.json, and then intro_more.json) and gives { draw(T), resize(), ... }; intro.js owns the page, the words and the scrolling.
+// Every movement is the real one, with the model's own shapes and numbers (intro_build.mjs): a slider goes half as far as its drawer, a drawer leaves its sliders only with both levers down,
+// one without sliders stops until its two arms are squeezed, the folding handle turns on its four hinges, the lock bar's slope lifts and lowers the frame, labels go down into their fronts.
 (function (root) {
 'use strict';
-const T3 = root.THREE, SMALL = 2, BINS = 3, SEE = 4, TRAY = 5, SNAP = 6, OPEN = 7, ADD = 8, SIZE = 9, LOCK = 10, WALL = 11, PRINT = 12, END = 13,      // the parts of the page (intro.js), and the clock of everything here: 6.5 is the middle of the seventh. The first part takes two of them, 0 and 1
-   clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
-// The page's time and the story's. In the last screen of every part the words leave and the next ones come (intro.js), so what a part tells has to be over by then: [where the button stops on the page, where the story is then]
-const STOPS = [[0.29, 0.145], [0.565, 0.82], [0.7175, 0.96], [0.647, 0.92], [0.647, 0.88], [0.829, 0.985], [0.798, 0.84], [0.731, 0.89], [0.703, 0.7], [0.743, 0.95], [0.694, 0.92], [0.647, 0.7], [0.2, 0.2]];
-const turn = (n, f, a) => { const p = STOPS[n][a], q = STOPS[n][1 - a]; return f < p ? f / p * q : q + (f - p) / (1 - p) * (1 - q); }
-const told = t => { const n = Math.max(0, Math.min(STOPS.length - 1, Math.floor(t))), f = turn(n, t - n, 0); return n ? n + 1 + f : 2 * f; }, paged = t => { const n = Math.max(0, Math.min(STOPS.length - 1, Math.floor(t) - 1)); return n + turn(n, n ? t - n - 1 : t / 2, 1); };
+const T3 = root.THREE, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+// the acts in their order; intro.js has a part of the page for each. T = 3.5 is the middle of the fourth
+const ACTS = ['pencils', 'thin', 'open', 'size', 'bottoms', 'shop', 'craft', 'kitchen', 'cover', 'carry', 'look', 'wall', 'print', 'build', 'end'], N = Object.fromEntries(ACTS.map((k, i) => [k, i]));
+const HUES = N.look, WALL = N.wall, PRINT = N.print, END = N.end, OPEN = N.open, CARRY = N.carry, EARLY = N.size;      // (EARLY: from here on intro_more.json is needed)
 const smooth = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };                       // starts and stops with weight
 const span = (T, a, b, f = smooth) => f(clamp((T - a) / (b - a)));
 const snap = t => { t = clamp(t); return t < 0.86 ? 0.965 * smooth(t / 0.86) : 0.965 + 0.035 * ((t - 0.86) / 0.14) ** 3; };     // a part arrives, feels its hook, and clicks home
-// where the cabinets stand on the table: far enough apart that a neighbor is not in the picture, near enough that the way from one to the next is never empty
-const X = { old: 0, first: -1000, plates: -1000, hero: -1660, end: -2250 };
-const STOP = 200, STAIR = 46;                                                                             // how far a drawer comes out on its sliders (200.4 at most)
+// where things stand on the table: far enough apart that a neighbor is not in the picture, near enough that the way from one to the next is never empty
+const X = { pencils: 0, first: -950, size: -1900, bottoms: -2900, shop: -3850, craft: -4700, kitchen: -5600, cover: -6500, carry: -7400, look: -8400, end: -9900 }; X.plates = X.look;
+const STOP = 200;                                                                             // how far a drawer comes out on its sliders (200.4 at most)
 
 // ---------------------------------------------------------------- light and material
 const NOISE = 'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
@@ -113,7 +111,7 @@ function make(canvas, o = {}) {
     void main(){ vec4 c = texture2D(map, uvs); float s = c.r, w = 1.0, g1 = texture2D(map, uvs + step).g - c.g, g0 = c.g - texture2D(map, uvs - step).g, gr = abs(g1) < abs(g0) ? g1 : g0; for (int i = -4; i <= 4; i++) { if (i == 0) continue; vec4 q = texture2D(map, uvs + float(i) * step); float k = exp(-float(i * i) / 9.0) * max(0.0, 1.0 - abs(q.g - c.g - float(i) * gr) * 900.0); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }` });
 
   // ---------------------------------------------------------------- the meshes
-  let D = null, units = null, ready = false, cabs = {}, W = null;
+  let D = null, units = null, ready = false, cabs = {}, W = null;      // W: the cabinet that changes its colors, and gets the wall round it
   const geos = new Map();
   function geometry(b) {
     if (b.geo) return b.geo;
@@ -122,38 +120,54 @@ function make(canvas, o = {}) {
   const group = (parent, x = 0, y = 0, z = 0) => { const g = new T3.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   function put(parent, geo, mat) { const m = new T3.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m; }
   const library = text => new Promise((ok, no) => { const w = new Worker('viewworker.js?intro', { type: 'module' }); w.onerror = e => { w.terminate(); no(new Error(e.message)); }; w.onmessage = ({ data: m }) => { w.terminate(); m.type === 'error' ? no(new Error(m.message)) : ok(m.units); }; w.postMessage({ type: 'library', id: 1, text }); });
+  const E3 = new T3.Euler(), quat = (x, y, z) => new T3.Quaternion().setFromEuler(E3.set(x, y, z, 'ZYX'));      // (first about x, then y, then z)
+  const absorb = async text => { const l = library(text), j = JSON.parse(text); delete j.units; for (const u of await l) { const k = u.cover ? `cover ${u.unit} ${JSON.stringify(u.set)}` : `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(k)) units.set(k, u); } return j; };
+  const rest = () => new Promise(r => setTimeout(r)), get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.text(); });
+  // what the story begins with. The rest is fetched at once, but set up a piece at a time, while people read
+  let more = null, whole = false, gone = false;
   async function load() {
-    const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.text(); });
-    const [a, b] = await Promise.all([get('intro.json'), get('units.json')]);
-    const la = library(a), lb = library(b); D = JSON.parse(a); D.units = null;
-    units = new Map(); for (const u of [...await la, ...await lb]) { const k = `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(k)) units.set(k, u); }
-    for (const [n, x] of Object.entries(D.wall.rows)) paintOf[n] = x.paint; paints[4] = paintOf.A;
-    cabs.hero = cabinet('carry', X.hero, 'A'); W = cabs.first = cabinet('first', X.first, 'w'); cabs.end = cabinet('first', X.end, ''); await null;
-    fillKit(); shapes(); buildWall(); buildPlates(); levers(); layOpen(cabs.hero); jointed();
-    { const box = new T3.Box3(), v = new T3.Vector3(), d = W.d[2]; for (const g of Object.values(d.parts)) for (const m of g.children) { m.geometry.computeBoundingBox(); box.expandByPoint(v.copy(m.geometry.boundingBox.min).add(g.position)); } trayZ = tableZ + 0.2 - box.min.z; }
-    ready = true;
+    const [a, b] = await Promise.all([get('intro.json'), get('units.json')]); more = get('intro_more.json'); more.catch(() => {}); units = new Map();
+    const [d] = await Promise.all([absorb(a), absorb(b)]); if (gone) return; D = d; for (const [n, p] of Object.entries(D.paints)) paintOf[n] = p;
+    cabs.first = cabinet('first', X.first, 'first'); buildPencils(); slidesOpen(); levers(); ready = true;
   }
-  // a cabinet as groups that move: p.top, p.left ..., and for each drawer d: { all (what slides), left, right (sliders), floor, sideL ... }
-  function cabinet(name, x, set) {
-    const plan = D.plans[name], m = plan.m, s = o.units.design(D.designs[name]), c = { name, m, x, all: group(world, x), d: [], lift: m.panel - m.z0 + 0 };
+  async function loadMore(step = () => {}) {
+    const d = await absorb(await more); if (gone) return; for (const k of ['plans', 'designs', 'paints', 'bins']) Object.assign(D[k], d[k]); for (const k of ['words', 'wall', 'spring']) D[k] = d[k]; for (const [n, p] of Object.entries(d.paints)) paintOf[n] = p;
+    for (const [n, x] of Object.entries(D.wall.rows)) paintOf[n] = x.paint; paints[4] = paintOf.A;
+    for (const f of [() => { shapes(); buildSpace(); }, buildBottoms, buildShop, buildCraft, buildKitchen, buildCover, () => { cabs.carry = cabinet('carry', X.carry, 'carry'); layOpen(cabs.carry); stock(cabs.carry, 2, 'first'); }, () => { W = cabs.look = cabinet('first', X.look, 'w'); }, buildWall, buildPlates, () => { cabs.end = cabinet('end', X.end, 'end'); }]) { await rest(); if (gone) return; f(); step(); }
+    whole = true;
+  }
+  // a cabinet as groups that move: p.top, p.left ..., and for each drawer d: { all (what slides), left, right (sliders), parts }. full: with its bins and what lies in them
+  function cabinet(name, x, set, full = true, only = () => true) {
+    const plan = D.plans[name], m = plan.m, s = o.units.design(D.designs[name]), c = { name, m, s, x, all: group(world, x), d: [], bins: [] };
     c.p = {}; for (const n of ['bottom', 'back', 'left', 'right', 'top', 'frame', 'bar', 'handle', 'pins']) c.p[n] = group(c.all);
     const to = { cabinet_side_left: 'left', cabinet_side_right: 'right', cabinet_top: 'top', cabinet_bottom: 'bottom', cabinet_back: 'back', feet: 'bottom', carry_handle: 'handle', ch_dowel: 'pins' };
     for (const u of plan.units) {
-      const mesh = units.get(u.key); if (!mesh) throw new Error('missing ' + u.key);
+      if (!only(u) || u.unit === 'bin' && !full) continue; const mesh = units.get(u.key); if (!mesh) { if (u.unit === 'bin') continue; throw new Error('missing ' + u.key); }      // (a bin that is not here yet lies in a drawer that stays shut)
       let parent;
-      if (/^(drawer_|labels|handles|slider_)/.test(u.unit)) {
+      if (/^(drawer_|labels|handles|slider_|pull|bin|hf)/.test(u.unit)) {
         const d = c.d[u.drawer] || (c.d[u.drawer] = { all: group(c.all), parts: {}, sl: {} });
-        if (/^slider/.test(u.unit)) { parent = d.sl[u.unit.slice(7)] = group(c.all, ...u.at); parent.userData.home = u.at; } else { const short = u.unit.replace('drawer_', ''); parent = d.parts[short] = group(d.all, ...u.at); parent.userData.home = u.at; }
+        if (/^slider/.test(u.unit)) { parent = d.sl[u.unit.slice(7)] = group(c.all, ...u.at); parent.userData.home = u.at; } else { const short = u.unit === 'bin' ? 'bin' + u.bin : /^drawer_cover/.test(u.unit) ? 'slat' + u.bin : u.unit.replace('drawer_', ''); parent = d.parts[short] = group(d.all, ...u.at); parent.userData.home = u.at; }
+        if (u.unit === 'bin') { const b = D.bins[name][u.drawer][u.bin], own = { g: parent, b, drawer: u.drawer, home: u.at }; c.bins.push(own); own.things = thingsOf(b); for (const t of own.things) { parent.add(t.g); t.g.position.set(t.at[0], t.at[1], t.at[2] + b.floor); t.g.quaternion.copy(t.q); } }
       } else parent = c.p[to[u.unit]];
       for (const b of mesh.bodies) {
         let g = parent; if (u.unit === 'lock') g = c.p[['frame', 'bar', 'top'][b.i]];
-        const q = put(g, geometry(b), of(root.Units.tag(u.unit, b.i, u.drawer, s), set)); q.userData = { unit: u.unit, i: b.i, key: u.key };
+        const mat = u.unit === 'bin' ? tone(b.i ? '#24262b' : (TINTS[name] || ['#f1efe9'])[u.bin % (TINTS[name] || [0]).length], 'matte') : of(/^hf/.test(u.unit) ? root.Units.tag('drawer_floor', b.i, u.drawer, s) : root.Units.tag(u.unit, b.i, u.drawer, s), set);
+        const q = put(g, geometry(b), mat); q.userData = { unit: u.unit, i: b.i, key: u.key };
         if (u.unit === 'carry_handle' || u.unit === 'ch_dowel') g.position.set(...u.at);
       }
     }
     return c;
   }
-
+  const TINTS = { first: ['#f1efe9', '#c9ced6', '#f1efe9'], bottoms: ['#ff8a1f', '#f1efe9', '#c9ced6', '#35b8b0'], shop: ['#d3d6dc'], craft: ['#ffffff'], kitchen: ['#f1efe9', '#c9ced6', '#f1efe9'] };
+  // the lowest point of a group, in the frame of its parent
+  function lowest(g) { const box = new T3.Box3(), v = new T3.Vector3(); let low = 1e9; g.updateMatrixWorld(true); const back = g.parent.matrixWorld.clone().invert(), m2 = new T3.Matrix4(); g.traverse(m => { if (!m.isMesh) return; m.geometry.computeBoundingBox(); m2.multiplyMatrices(back, m.matrixWorld); box.copy(m.geometry.boundingBox).applyMatrix4(m2); low = Math.min(low, box.min.z); }); return low; }
+  // how high the surface of a mesh is at a place, seen from above (from is its highest point that counts)
+  function floorAt(geo, x, y, from = 1e9) {
+    const p = geo.attributes.position, ix = geo.index, n = ix ? ix.count : p.count; let best = -1e9;
+    for (let i = 0; i < n; i += 3) { const [a, b, c] = ix ? [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)] : [i, i + 1, i + 2], ax = p.getX(a), ay = p.getY(a), bx = p.getX(b), by = p.getY(b), cx = p.getX(c), cy = p.getY(c), d = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(d) < 1e-9) continue;
+      const u = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / d, v = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / d; if (u < 0 || v < 0 || u + v > 1) continue; const z = p.getZ(a) + u * (p.getZ(b) - p.getZ(a)) + v * (p.getZ(c) - p.getZ(a)); if (z > best && z < from) best = z; }
+    return best;
+  }
   // ---- the lock, laid open: its frame in a loud color, the right leg cut off where its windows begin, and the teeth of the drawers that go through them
   let open1 = null;
   function layOpen(c) {
@@ -180,68 +194,60 @@ function make(canvas, o = {}) {
     const V = D.spring, [q, p] = V.ends[0], dx = mix(V.way[0][0], V.way[1][0], x / V.S), long = Math.hypot(q[0] - p[0], q[1] - p[1]), a = q[0] + dx - p[0], dy = Math.sign(q[1] - p[1]) * Math.sqrt(long * long - a * a) - (q[1] - p[1]);
     open1.slider.position.set(dx, dy, 0); V.ends.forEach(([q, p], i) => { open1.links[i].rotation.z = Math.atan2(q[1] + dy - p[1], q[0] + dx - p[0]) - Math.atan2(q[1] - p[1], q[0] - p[0]); });
   }
-  // ---- one snap joint cut open, eight times as big, far above everything else: only the magnifying glass sees it (intro_build.mjs). The wall with its two hooks is orange, the top grey
-  let joint = null; const JZ = 5000;
-  function jointed() {
-    const J = D.joint, g = group(world, 0, 0, JZ), top = group(g), loud = [stuff('#ffa51f', 'matte', { emissive: linear('#6b3a00') }), stuff('#c8690a', 'matte')], calm = [stuff('#8f9bb0', 'matte', { emissive: linear('#3a4150') }), stuff('#566074', 'matte')]; g.scale.setScalar(8); g.visible = false;
+  // ---- the sliders, cut open, far above everything else: only the magnifying glass sees them
+  const JZ = 5000;
+  function slidesOpen() {
     const flat3 = (parent, { p, x }, [cut, body]) => { const A = [], B = []; for (let i = 0; i < x.length; i += 3) { const t = [0, 1, 2].map(k => p.slice(3 * x[i + k], 3 * x[i + k] + 3).map(v => v / 100)); (t.every(v => Math.abs(v[0]) < 0.006) ? A : B).push(...t.flat()); }
       for (const [l, mat] of [[A, cut], [B, body]]) { const q = new T3.BufferGeometry(); q.setAttribute('position', new T3.Float32BufferAttribute(l, 3)); q.computeVertexNormals(); geos.set(q, 1); put(parent, q, mat); } };
-    flat3(g, J.wall, loud); flat3(top, J.top, calm);
-    const hooks = J.bent.map(l => { const h = group(g), P = []; for (let i = 0; i < l.length; i += 2) P.push([l[i] / 100, l[i + 1] / 100]); for (const m of [1, -1]) { const q = new T3.ExtrudeGeometry(new T3.Shape(P.map(([a, b]) => new T3.Vector2(m * a, b))), { depth: J.deep / 100, bevelEnabled: false }), at = q.attributes.position; for (let i = 0; i < at.count; i++) at.setXYZ(i, at.getZ(i), at.getX(i), at.getY(i)); q.computeVertexNormals(); geos.set(q, 1); put(h, q, loud); } return h; });
-    joint = { g, top, hooks };
-    // the sliders, cut open the same way: one in the cabinet's wall, one with a drawer on it. A lever is a piece of its slider, so its orange fades into the slider's color where it grows out of it
+    // a lever is a piece of its slider, so its orange fades into the slider's color where it grows out of it
     const bar = [stuff('#eef0f3', 'matte', { emissive: linear('#777b82') }), stuff('#a9b0bb', 'matte')], parts = { wall: [stuff('#6f7885', 'matte', { emissive: linear('#4b535f') }), stuff('#565e6a', 'matte')], drawer: [stuff('#4f8dff', 'matte', { emissive: linear('#2f62d0') }), stuff('#1d4796', 'matte')] };
     const fade = (from, to) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 128; c.height = 4; const q = x.createLinearGradient(0, 0, 128, 0); q.addColorStop(0, from); q.addColorStop(1, to); x.fillStyle = q; x.fillRect(0, 0, 128, 4); const m = new T3.CanvasTexture(c); m.encoding = T3.sRGBEncoding; return m; };
     const lever = [['#eef0f3', '#ff9a1c', '#8a8a8a', 0.30], ['#a9b0bb', '#cf6d0c', '#000000', 0]].map(([a, b, e]) => { const map = fade(a, b), m = stuff('#ffffff', 'matte', { map, emissive: linear(e), emissiveMap: map, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.customProgramCacheKey = () => 'introlever'; m.addEventListener('dispose', () => map.dispose()); return m; });
     for (const [n, b, root0, root1] of [['wall', 1, 154, 146], ['drawer', 0, 14, 22]]) {
-      const S = J.slides[n], all = group(world, 0, 0, JZ), slider = group(all), other = group(all), deep = S.deep / 100; all.scale.setScalar(CUTS); all.visible = false; flat3(slider, S.slider, bar); flat3(other, S.other, parts[n]);
+      const S = D.slides[n], all = group(world, 0, 0, JZ), slider = group(all), other = group(all), deep = S.deep / 100; all.scale.setScalar(CUTS); all.visible = false; flat3(slider, S.slider, bar); flat3(other, S.other, parts[n]);
       const bent = S.bent.map(l => { const P = []; for (let i = 0; i < l.length; i += 2) P.push(new T3.Vector2(l[i] / 100, l[i + 1] / 100)); const q = new T3.ExtrudeGeometry(new T3.Shape(P), { depth: deep, bevelEnabled: false }), at = q.attributes.position, uv = q.attributes.uv; for (let i = 0; i < at.count; i++) { const y = at.getX(i); uv.setXY(i, clamp((y - root0) / (root1 - root0), 0.01, 0.99), 0.5); at.setXYZ(i, at.getZ(i) - deep, y, at.getY(i)); } q.computeVertexNormals(); geos.set(q, 1); return put(slider, q, lever); });
       slides[n] = { g: all, slider, other, bent, path: S.path };
     }
   }
   const CUTS = 6, slides = {};
   // the slider y mm from its place in the wall, or the drawer y mm from its place on the slider: how far the lever is pressed aside there (0 .. 1, worked out from the shapes by intro_build.mjs)
-  function needs(n, y) { const l = D.joint.slides[n].path; let i = 0; while (i < l.length - 1 && l[i + 1][0] <= y) i++; return l[i][1] / (D.joint.slides[n].bent.length - 1); }
+  function needs(n, y) { const l = D.slides[n].path; let i = 0; while (i < l.length - 1 && l[i + 1][0] <= y) i++; return l[i][1] / (D.slides[n].bent.length - 1); }
   function slideAt(n, y, f) { const s = slides[n]; (n === 'wall' ? s.slider : s.other).position.y = y; const k = Math.round(f * (s.bent.length - 1)); s.bent.forEach((m, i) => { m.visible = i === k; }); return s; }
-  // the top, z mm above its place: the hooks give way as far as they must there, and spring back when the top is home
-  function jointAt(z) { const l = D.joint.path; let b = 0; if (z < l[0][0]) { let i = 0; while (i < l.length - 1 && l[i + 1][0] >= z) i++; b = l[i][1]; } const n = Math.round(b * 10); joint.top.position.z = z; joint.hooks.forEach((h, i) => { h.visible = i === n; }); }
-  // how far the last cabinet's top is above its place, t: how far into that part of the story
-  const LID = [0.23, 0.33, 0.56]; const lid = t => { if (t < LID[1]) return mix(222, 9, smooth((t - LID[0]) / (LID[1] - LID[0]))); const u = clamp((t - LID[1]) / (LID[2] - LID[1])); return u < 0.92 ? mix(9, 0.35, smooth(u / 0.92)) : 0.35 * (1 - ((u - 0.92) / 0.08) ** 2); };
   // meshes that turn to glass
   const ghosts = (list, f, least = 0.09) => { for (const q of list) { if (!q.isMesh) continue; const u = q.userData; if (!u.solid) { u.solid = q.material; u.glass = Object.assign(q.material.clone(), { transparent: true, depthWrite: false, onBeforeCompile: q.material.onBeforeCompile, customProgramCacheKey: q.material.customProgramCacheKey }); mats.push(u.glass); } u.glass.opacity = mix(1, least, f); q.material = f > 0.001 ? u.glass : u.solid; q.castShadow = f < 0.5; } };
 
-  // ---- bins for household things, the model's own (intro_build.mjs), with the things in them. A thing is drawn round its middle, lying along y or standing, so that it can also lie on the table
+
+  // ---------------------------------------------------------------- the things. A thing of a bin is drawn round its middle; at and q: where that is and how it is turned in its bin (bins_layout.js says where each one lies)
   const lathe = (l, seg = 26) => new T3.LatheGeometry(l.map(([x, y]) => new T3.Vector2(x, y)), seg), part = {};
   function shared1(id, f) { const g = part[id] || (part[id] = f()); geos.set(g, 1); return g; }
   const paintbox = {}, tone = (hex, finish, more) => paintbox[hex + finish] || (paintbox[hex + finish] = stuff(hex, finish, more));
-  const steelish = () => tone('#d3d6dc', 'basic', { metalness: 0.4, roughness: 0.32 });
-  function thing(kind, t, i, size) {                      // t: [shape, ...] as in bins_layout.js. Gives { g, at: its middle in the bin, lean, r: half its height when it lies on the table, half: half its size there }
-    const g = new T3.Group(), add = (id, f, m) => put(g, shared1(id, f), m);
-    if (kind === 'tools') { const [, x, y0, z0, y1, z1, d] = t[0], R = d / 2, L = Math.abs(y1 - y0), tip = Math.abs(t[1][4] - y1), way = y1 > y0 ? 1 : -1, c = ['#e5352b', '#ff8a1f', '#ffc531', '#2aa84a', '#2f73e0', '#8b46c9'][i % 6];
-      add('grip', () => lathe([[0, -L / 2], [R * 0.7, -L / 2], [R, -L / 2 + 3], [R, 6], [R * 0.72, 13], [R * 0.72, 20], [R * 0.95, L / 2 - 4], [R * 0.5, L / 2], [0, L / 2]], 12), tone(c, 'silk')); add('shaft', () => { const q = lathe([[0, 0], [1.5, 0], [1.5, tip - 5], [0.7, tip], [0, tip]], 12); q.translate(0, L / 2, 0); return q; }, steelish()); for (const m of g.children) m.rotation.z = way < 0 ? Math.PI : 0; return { g, at: [x, (y0 + y1) / 2, (z0 + z1) / 2], lean: Math.atan((z1 - z0) / (y1 - y0)), r: R, half: [R, (L + tip) / 2], mid: way * tip / 2 }; }      // (every second one points to the front)
-    if (kind === 'rolls') { const [, x0, x1, y, z, d] = t, w = x1 - x0, R = d / 2, c = ['#ff5c8a', '#35b8b0', '#ffc531', '#7a5cd6'][i % 4]; const ring = (a, b, w) => { const q = lathe([[a, -w / 2], [b, -w / 2], [b, w / 2], [a, w / 2], [a, -w / 2]], 44).toNonIndexed(); q.computeVertexNormals(); q.rotateZ(Math.PI / 2); return q; };
-      add('tape', () => ring(R - 4.5, R, w), tone(c, 'silk')); add('core', () => ring(R - 6, R - 4.4, w + 0.3), tone('#d9b98c', 'matte')); return { g, at: [(x0 + x1) / 2, y, z], r: w / 2, half: [R, R], flat: Math.PI / 2 }; }
+  const steelish = () => tone('#d3d6dc', 'basic', { metalness: 0.4, roughness: 0.32 }), RAIN = ['#e5352b', '#ff8a1f', '#ffc531', '#2aa84a', '#2f73e0', '#8b46c9'];
+  // several geometries as one
+  function merged(l) { const P = [], n = []; for (const g of l) { const q = g.index ? g.toNonIndexed() : g; P.push(...q.attributes.position.array); n.push(...q.attributes.normal.array); } const o = new T3.BufferGeometry(); o.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new T3.Float32BufferAttribute(n, 3)); return o; }
+  function thing(kind, t, i, size) {
+    const g = new T3.Group(), add = (id, f, m) => put(g, shared1(id, f), m), UP = quat(Math.PI / 2, 0, 0);
+    if (kind === 'pens') { const [, x, y0, y1, z, d, k] = t, R = d / 2, L = y1 - y0, c = RAIN[i % 6];      // a marker, its cap to the back
+      add('pen' + d, () => lathe([[0, -L / 2], [R * 0.86, -L / 2], [R * 0.92, -L / 2 + 1.5], [R * 0.92, L * 0.14], [0, L * 0.14]]), tone('#f4f2ec', 'silk')); add('penend' + d, () => lathe([[0, -L / 2 - 0.4], [R * 0.7, -L / 2 - 0.4], [R * 0.94, -L / 2 + 1], [R * 0.94, -L / 2 + 9], [R * 0.9, -L / 2 + 9]]), tone(c, 'silk')); add('cap' + d, () => lathe([[R * 0.9, L * 0.12], [R, L * 0.12], [R, L / 2 - 4], [R * 0.8, L / 2], [0, L / 2]]), tone(c, 'silk'));
+      return { g, at: [x, (y0 + y1) / 2, z + R * 0 + k * 0], q: quat(Math.atan(k), 0, 0) }; }
+    if (kind === 'tools') { const [, tx, y0, z0, y1, z1, td] = t[0], R = td / 2, L = Math.abs(y1 - y0), tip = Math.abs(t[1][4] - y1), way = y1 > y0 ? 1 : -1, id = `${R} ${L} ${tip}`, c = RAIN[i % 6];      // a screwdriver: grip and shaft
+      add('grip' + id, () => lathe([[0, -L / 2], [R * 0.7, -L / 2], [R, -L / 2 + 3], [R, 6], [R * 0.72, 13], [R * 0.72, 20], [R * 0.95, L / 2 - 4], [R * 0.5, L / 2], [0, L / 2]], 12), tone(c, 'silk')); add('shaft' + id, () => { const q = lathe([[0, 0], [R / 6, 0], [R / 6, tip - 5], [0.7, tip], [0, tip]], 12); q.translate(0, L / 2, 0); return q; }, steelish()); return { g, at: [tx, (y0 + y1) / 2, (z0 + z1) / 2], q: quat(Math.atan((z1 - z0) / (y1 - y0)), 0, way < 0 ? Math.PI : 0) }; }
     if (kind === 'upright') { const [, b, z, h, lean, sits] = t, w = b[2] - b[0], th = b[3] - b[1], a = lean * Math.PI / 180;
       if (th > 6) { add('rubber', () => { const s = new T3.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new T3.Vector2(x * (w / 2 - 1.2), y * (th / 2 - 1.2)))), q = new T3.ExtrudeGeometry(s, { depth: h - 2.4, bevelEnabled: true, bevelSize: 1.2, bevelThickness: 1.2, bevelSegments: 3 }); q.translate(0, 0, 1.2 - h / 2); return q; }, tone('#fbfaf6', 'matte')); add('sleeve', () => { const q = new T3.BoxGeometry(w + 0.4, th + 0.4, h * 0.62); q.translate(0, 0, -h * 0.17); return q; }, tone(['#35b8b0', '#ff5c8a', '#2f73e0', '#ffc531'][i % 4], 'silk')); }
       else { add('card', () => new T3.BoxGeometry(w, th, h), tone('#23262d', 'basic')); add('cardtop', () => { const q = new T3.BoxGeometry(w - 4, th + 0.3, h * 0.42); q.translate(0, 0, h * 0.22); return q; }, tone(['#2f73e0', '#e5352b', '#ffc531', '#2aa84a'][i % 4], 'silk')); }
-      return { g, at: sits ? [(b[0] + b[2]) / 2, b[3] - th / 2 * Math.cos(a) + h / 2 * Math.sin(a), z + th / 2 * Math.sin(a) + h / 2 * Math.cos(a)] : [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + h / 2 * Math.tan(a), z + h / 2], lean: -a, half: [w / 2, h / 2], r: th / 2, lay: Math.PI / 2 }; }
-    if (kind === 'grooves') { const [, x, y0, y1, z, d] = t, R = d / 2, L = y1 - y0, c = ['#e5352b', '#ff8a1f', '#ffc531', '#2aa84a', '#2f73e0', '#8b46c9'][i % 6];
-      add('pen', () => lathe([[0, -L / 2], [R * 0.86, -L / 2], [R * 0.92, -L / 2 + 1.5], [R * 0.92, L * 0.14], [0, L * 0.14]]), tone('#f4f2ec', 'silk')); add('penend', () => lathe([[0, -L / 2 - 0.4], [R * 0.7, -L / 2 - 0.4], [R * 0.94, -L / 2 + 1], [R * 0.94, -L / 2 + 9], [R * 0.9, -L / 2 + 9]]), tone(c, 'silk')); add('cap', () => lathe([[R * 0.9, L * 0.12], [R, L * 0.12], [R, L / 2 - 4], [R * 0.8, L / 2], [0, L / 2]]), tone(c, 'silk')); return { g, at: [x, (y0 + y1) / 2, z], r: R, half: [R, L / 2] }; }
+      return { g, at: sits ? [(b[0] + b[2]) / 2, b[3] - th / 2 * Math.cos(a) + h / 2 * Math.sin(a), z + th / 2 * Math.sin(a) + h / 2 * Math.cos(a)] : [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + h / 2 * Math.tan(a), z + h / 2], q: quat(-a, 0, 0) }; }
+    // a roll of tape: in a rack (xcyl) or lying flat (cyl)
+    const roll = (R, w) => { const c = ['#ff5c8a', '#35b8b0', '#ffc531', '#7a5cd6', '#ff8a1f', '#2f73e0', '#2aa84a'][i % 7], ring = (a, b, w) => { const q = lathe([[a, -w / 2], [b, -w / 2], [b, w / 2], [a, w / 2], [a, -w / 2]], 44).toNonIndexed(); q.computeVertexNormals(); return q; }, id = `${R} ${w}`, r = R > 20 ? 12.6 : R - 6; add('tape' + id, () => ring(r + 1.6, R, w), tone(c, 'silk')); add('core' + id, () => ring(r, r + 1.7, w + 0.3), tone('#d9b98c', 'matte')); };
+    if (kind === 'rolls') { const [, x0, x1, y, z, d] = t; roll(d / 2, x1 - x0); return { g, at: [(x0 + x1) / 2, y, z], q: quat(0, 0, Math.PI / 2) }; }
     if (kind === 'sizes') { const [, x, y, z, d, h] = t, R = d / 2, k = Math.min(R - 1.4, size / Math.sqrt(3) + 0.1);
       add('socket' + size, () => { const o = new T3.Shape(); o.absarc(0, 0, R - 0.5, 0, 7); const hole = new T3.Path(); for (let a = 0; a < 6; a++) hole[a ? 'lineTo' : 'moveTo'](k * Math.cos(-a * Math.PI / 3), k * Math.sin(-a * Math.PI / 3)); hole.closePath(); o.holes.push(hole); const q = new T3.ExtrudeGeometry(o, { depth: h - 1, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.5, bevelSegments: 2, curveSegments: 22 }); q.translate(0, 0, 0.5 - h / 2); return q; }, steelish());
-      add('dark' + size, () => { const q = new T3.CircleGeometry(k, 6); q.translate(0, 0, h / 2 - 9); return q; }, tone('#33363c', 'matte')); return { g, at: [x, y, z + h / 2], r: h / 2, half: [R, R] }; }
-    if (t[0] === 'cyl') { const [, x, y, z, d, h] = t, R = d / Math.sqrt(3), up = q => { q.rotateX(Math.PI / 2); return q; };      // a screwdriver bit, its tip up
-      add('bit', () => { const q = up(new T3.CylinderGeometry(R, R, h * 0.62, 6)); q.translate(0, 0, -h * 0.19); return q; }, steelish()); add('bittip', () => { const q = up(new T3.CylinderGeometry(R * 0.42, R * 0.8, h * 0.38, 10)); q.translate(0, 0, h * 0.31); return q; }, steelish()); return { g, at: [x, y, z + h / 2] }; }
-    const [, x, y0, y1, z, d] = t, R = d / 2, L = y1 - y0;
-    add('cell' + d, () => lathe([[0, -L / 2], [R - 0.6, -L / 2], [R, -L / 2 + 0.6], [R, L * 0.17]], 30), tone('#24262b', 'silk')); add('cellend' + d, () => lathe([[R, L * 0.17], [R, L / 2 - 2.2], [R - 0.7, L / 2 - 1.4], [R * 0.4, L / 2 - 1.4], [R * 0.38, L / 2], [0, L / 2]], 30), tone('#d98a3d', 'basic', { metalness: 0.6, roughness: 0.34 })); return { g, at: [x, (y0 + y1) / 2, z], r: R, half: [R, L / 2] };
+      add('dark' + size, () => { const q = new T3.CircleGeometry(k, 6); q.translate(0, 0, h / 2 - 9); return q; }, tone('#33363c', 'matte')); return { g, at: [x, y, z + h / 2], q: quat(0, 0, 0) }; }
+    const lies = t[0] === 'ycyl', [, x, y, z, d, h, sides] = lies ? [0, t[1], (t[2] + t[3]) / 2, t[4], t[5], t[3] - t[2], 0] : t, R = d / 2;
+    if (d > 30) { roll(R, h); return { g, at: [x, y, z + h / 2], q: UP }; }
+    if (sides === 6) { const r = d / Math.sqrt(3), up = q => { q.rotateX(Math.PI / 2); return q; };      // a screwdriver bit, its tip up
+      add('bit', () => { const q = up(new T3.CylinderGeometry(r, r, h * 0.62, 6)); q.translate(0, 0, -h * 0.19); return q; }, steelish()); add('bittip', () => { const q = up(new T3.CylinderGeometry(r * 0.42, r * 0.8, h * 0.38, 10)); q.translate(0, 0, h * 0.31); return q; }, steelish()); return { g, at: [x, y, z + h / 2], q: quat(0, 0, 0) }; }
+    const L = h; add('cell' + d, () => lathe([[0, -L / 2], [R - 0.6, -L / 2], [R, -L / 2 + 0.6], [R, L * 0.17]], 30), tone('#24262b', 'silk')); add('cellend' + d, () => lathe([[R, L * 0.17], [R, L / 2 - 2.2], [R - 0.7, L / 2 - 1.4], [R * 0.4, L / 2 - 1.4], [R * 0.38, L / 2], [0, L / 2]], 30), tone('#d98a3d', 'basic', { metalness: 0.6, roughness: 0.34 })); return lies ? { g, at: [x, y, z], q: quat(0, 0, 0) } : { g, at: [x, y, z + h / 2], q: UP };
   }
-  // the things of a bin. Two pieces of a screwdriver are one thing
-  const thingsOf = b => { const l = b.kind === 'tools' ? b.things.filter((_, i) => i % 2 === 0).map((t, i) => [t, b.things[2 * i + 1]]) : b.things; return l.map((t, i) => thing(b.kind, t, i, b.sizes && b.sizes[i])); };
-  function setDown(d, l, tints) {                           // the bins of a list in a drawer: [{ g, b }]
-    return l.map((b, i) => { const g = group(d.all, ...b.at), body = tone(tints[i], 'matte'), ink = tone('#24262b', 'matte'); for (const m of units.get(b.key).bodies) put(g, geometry(m), m.i ? ink : body); g.userData.home = b.at; return { g, b }; });
-  }
-  // ---- the furniture somebody has: a small chest with two drawers, drawn by hand. The upper one holds the jumble, and later the bins: 4 x 4 squares fill it from side to side, behind them it goes on
-  const OLD = { floor: 127.15, back: 232, far: 196 }, old = {};
+  const thingsOf = b => ['pens', 'upright', 'rolls', 'sizes', 'rounds', 'tools'].includes(b.kind) ? (b.kind === 'tools' ? b.things.filter((_, i) => i % 2 === 0).map((t, i) => [t, b.things[2 * i + 1]]) : b.things).map((t, i) => thing(b.kind, t, i, (b.said.sizes || [])[i])) : [];
   function wood(tint, seed2 = 1) {      // grain that runs along u, 256 mm for one picture
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 512; x.fillStyle = tint; x.fillRect(0, 0, 512, 512); let s = seed2 * 7919 + 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 150; i++) { const y = r() * 512, a = 2 + r() * 5, f = 1 + Math.floor(r() * 2), p = r() * 6.3; x.strokeStyle = r() < 0.62 ? `rgba(92,52,18,${0.03 + r() * 0.10})` : `rgba(255,226,178,${0.04 + r() * 0.10})`; x.lineWidth = 0.6 + r() * 2.6; for (const o of [-512, 0, 512]) { x.beginPath(); for (let u = 0; u <= 512; u += 16) x.lineTo(u, y + o + a * Math.sin(u / 512 * 2 * Math.PI * f + p)); x.stroke(); } }
@@ -255,89 +261,140 @@ function make(canvas, o = {}) {
     if (odd) for (const t of [p, uv]) { const m = t.itemSize, A = t.array; for (let i = 0; i < p.count; i += 3) for (let j = 0; j < m; j++) { const y = A[m * (i + 1) + j]; A[m * (i + 1) + j] = A[m * (i + 2) + j]; A[m * (i + 2) + j] = y; } }
     g.computeVertexNormals(); geos.set(g, 1); return put(parent, g, mat);
   }
-  function furnish() {
-    const all = old.all = group(world, X.old), F = OLD.floor, z0 = tableZ, oak = wood('#cf9f68', 1), pale = wood('#dcb886', 2), dark = tone('#2b2e35', 'matte'), brass = tone('#c9a35a', 'basic', { metalness: 0.75, roughness: 0.32 });
-    for (const x of [-40, 194]) board(all, [x, -26, z0], [x + 14, 250, F + 73], oak);
-    board(all, [-26, -14, z0], [194, 0, z0 + 15], oak); board(all, [-26, -26, z0 + 15], [194, 246, z0 + 26], oak); board(all, [-26, -26, F - 26], [194, 246, F - 16], oak); board(all, [-26, 238, z0 + 26], [194, 246, F + 73], pale); board(all, [-49, -36, F + 73], [217, 256, F + 90], oak, 2.2);
-    const knob = lathe([[0, 0], [5, 0], [4.4, 5], [4.2, 9], [9.5, 14], [11, 19], [8.6, 24], [0, 25.6]], 40), front = (g, z) => { board(g, [-24, -27, z], [192, -11, z + 86], oak, 1.6); const k = put(g, knob, brass); k.rotation.x = Math.PI; k.position.set(84, -26.8, z + 43); geos.set(knob, 1); };
-    front(group(all), z0 + 28);
-    const d = old.drawer = group(all); front(d, F - 14); for (const x of [-11, 170]) board(d, [x, -11, F - 6], [x + 9, OLD.back + 8, F + 60], pale); board(d, [-2, OLD.back, F - 6], [170, OLD.back + 8, F + 60], pale); board(d, [-2, -11, F - 6], [170, -2, F + 60], pale);
-    board(d, [-2, -2, F - 6], [170, OLD.back, F - 2], pale, 0.2); board(d, [-1.6, -1.6, F - 2], [169.6, OLD.back - 0.4, F], dark, 0.2);      // a mat that grips
-    // a box for what doesn't belong here
-    const kraft = tone('#c79a66', 'matte'), inside = tone('#b48655', 'matte'), b = old.box = group(all), [w, l, h] = [176, 132, 92]; b.userData.size = [w, l, h];
-    const wall = (a, c, m = kraft) => board(b, a, c, m, 0.3); wall([0, 0, 0], [w, l, 2.4], inside); wall([0, 0, 2.4], [2.4, l, h]); wall([w - 2.4, 0, 2.4], [w, l, h]); wall([2.4, 0, 2.4], [w - 2.4, 2.4, h]); wall([2.4, l - 2.4, 2.4], [w - 2.4, l, h]);
-    for (const [x, y, wide, turn, side] of [[0, 0, l, 0.6, 'x-'], [w, 0, l, 0.75, 'x+'], [0, 0, w, 0.95, 'y-'], [0, l, w, 0.7, 'y+']]) { const f = group(b, x, y, h), q = board(f, side[0] === 'x' ? [side[1] === '+' ? 0 : -58, 1, -2.4] : [1, side[1] === '+' ? 0 : -58, -2.4], side[0] === 'x' ? [side[1] === '+' ? 58 : 0, wide - 1, 0] : [wide - 1, side[1] === '+' ? 58 : 0, 0], kraft, 0.3); f.rotation[side[0] === 'x' ? 'y' : 'x'] = turn * (side === 'x+' || side === 'y-' ? 1 : -1); }
-    // the big tape measure
-    const m = old.tape = group(all), y = tone('#ffc22e', 'silk'), k = tone('#24262b', 'matte'), s = new T3.Shape(); s.moveTo(-33, -27); s.lineTo(33, -27); s.lineTo(33, 2); s.absarc(3, 2, 30, 0, Math.PI * 0.5); s.lineTo(-10, 32); s.absarc(-10, 9, 23, Math.PI * 0.5, Math.PI); s.closePath();
-    const ex = (sh, depth, bevel) => { const g = new T3.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 20 }); g.translate(0, 0, -depth / 2); geos.set(g, 1); return g; }, disc = r => { const o = new T3.Shape(); o.absarc(0, 0, r, 0, 7); return o; };
-    put(m, ex(s, 28, 3), y); put(m, ex(disc(20), 35.4, 0.5), k); put(m, ex(disc(13), 36.4, 0.4), y); const slab = (a, b, m2) => board(m, a, b, m2, 0.4); slab([33, -29.6, -9], [47, -28.2, 9], tone('#f3e3a0', 'silk')); slab([46.4, -36, -10], [48, -27.6, 10], steelish()); slab([-20, -31.6, -12], [30, -29.6, 12], k); slab([14, 30.5, -6], [27, 33.4, 6], k);
-  }
-  // what lies in it: every thing comes to rest on what is below it, over a map of heights
-  function jumble(list, w, l, seed3, floor = 0) {
-    const C = 4, nx = Math.ceil(w / C), ny = Math.ceil(l / C), H = new Float32Array(nx * ny).fill(floor); let s = seed3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // small things come to rest on what is below them, over a map of heights: the lowest of some places tried. They sink in a little between each other, as round things do
+  function settle(list, w, l, r) {
+    const C = 1.5, nx = Math.ceil(w / C), ny = Math.ceil(l / C), H = new Float32Array(nx * ny);
     for (const q of list) {
-      const [hx, hy] = [q.half[0] + 0.8, q.half[1] + 0.8], mid = q.mid || 0; let best = null;
-      for (let k = 0; k < (150); k++) {
-        const a = q.fix ? q.fix[2] : r() * 2 * Math.PI, c = Math.cos(a), n = Math.sin(a), ex = Math.abs(c) * hx + Math.abs(n) * hy + 1, ey = Math.abs(n) * hx + Math.abs(c) * hy + 1; if (2 * ex > w || 2 * ey > l) continue; const x = q.fix ? q.fix[0] : ex + r() * (w - 2 * ex), y = q.fix ? q.fix[1] : ey + r() * (l - 2 * ey), under = []; let top = 0;
-        for (let i = Math.max(0, Math.floor((x - ex) / C)); i <= Math.min(nx - 1, (x + ex) / C); i++) for (let j = Math.max(0, Math.floor((y - ey) / C)); j <= Math.min(ny - 1, (y + ey) / C); j++) { const u = (i + 0.5) * C - x, v = (j + 0.5) * C - y; if (Math.abs(u * c + v * n) < hx + 2 && Math.abs(v * c - u * n) < hy + 2) { under.push(i * ny + j); top = Math.max(top, H[i * ny + j]); } }
-        if (!best || top < best.top) best = { x, y, a, top, under };
+      const [hx, hy] = q.half; let best = null;
+      for (let k = 0; k < 14; k++) {
+        const a = r() * 2 * Math.PI, c = Math.cos(a), n = Math.sin(a), ex = Math.min(w / 2, Math.abs(c) * hx + Math.abs(n) * hy), ey = Math.min(l / 2, Math.abs(n) * hx + Math.abs(c) * hy), x = ex + r() * (w - 2 * ex), y = ey + r() * (l - 2 * ey); let sum = 0, top = 0, m = 0;
+        for (let i = Math.max(0, Math.floor((x - ex) / C)); i <= Math.min(nx - 1, (x + ex) / C); i++) for (let j = Math.max(0, Math.floor((y - ey) / C)); j <= Math.min(ny - 1, (y + ey) / C); j++) { const u = (i + 0.5) * C - x, v = (j + 0.5) * C - y; if (Math.abs(u * c + v * n) < hx * 0.8 && Math.abs(v * c - u * n) < hy * 0.85) { const h = H[i * ny + j]; sum += h; m++; top = Math.max(top, h); } }
+        const z = m ? 0.45 * top + 0.55 * sum / m : 0; if (!best || z < best.z) best = { x, y, a, z, ex, ey, c, n };
       }
-      if (!best) { console.warn('intro: no place for', q); continue; } for (const i of best.under) H[i] = best.top + 2 * q.r;
-      q.pile = { p: [best.x + mid * Math.sin(best.a), best.y - mid * Math.cos(best.a), best.top + q.r], a: best.a };
-    }
-    return Math.max(...H);
-  }
-  const E3 = new T3.Euler(), quat = (x, y, z) => new T3.Quaternion().setFromEuler(E3.set(x, y, z, 'ZYX'));      // (first about x, then y, then z)
-  // the bins of the story's drawer with their things: one set, that goes from the old drawer into the printed one and on
-  let goods = null, rest = [];
-  function fillKit() {
-    furnish(); const z0 = D.plans.first.m.z[2]; goods = { all: group(world), bins: [], things: [], far: [] };
-    setDown({ all: goods.all }, D.bins.desk, ['#f1efe9', '#c9ced6', '#f1efe9', '#ff8a1f']).forEach(({ g, b }, i) => { g.position.z = b.at[2] - z0; const own = { g, b, late: i === 3, home: g.position.clone(), i }; goods.bins.push(own); thingsOf(b).forEach((t, n) => { goods.all.add(t.g); goods.things.push({ ...t, bin: own, n, home: new T3.Vector3(b.at[0] + t.at[0], b.at[1] + t.at[1], b.at[2] - z0 + b.floor + t.at[2]), hq: quat(t.lean || 0, 0, 0) }); }); });
-    for (const [name, k, tint] of [['tools', 1, ['#c9ced6', '#ff8a1f', '#f1efe9']], ['power', 0, ['#f1efe9', '#c9ced6', '#ff8a1f']]]) {
-      const g = group(cabs.first.d[k].all); goods.far[k] = g; setDown({ all: g }, D.bins[name], tint).forEach(({ g: h, b }) => { for (const t of thingsOf(b)) { h.add(t.g); t.g.position.set(t.at[0], t.at[1], t.at[2] + b.floor); if (t.lean) t.g.rotation.x = t.lean; } if (b.kind !== 'rounds' || b.things[0][0] !== 'cyl') for (const t of thingsOf(b)) { old.all.add(t.g); rest.push({ ...t, kind: b.kind }); } });
-    }
-    { const g = group(old.all), m = tone('#3a3d45', 'silk'); [[23, 2.2, 0], [20, 2.2, 3.6], [24, 2.2, 6.2]].forEach(([r, w, z], i) => { const q = new T3.TorusGeometry(r, w, 8, 60); q.scale(1, 0.72, 1); q.rotateZ(i * 0.35); q.translate(i - 1, 1 - i, z - 3); geos.set(q, 1); put(g, q, m); }); rest.push({ g, half: [27, 20], r: 6, kind: 'cord' }); }
-    const mess = [...goods.things.filter(t => !t.bin.late), ...rest]; let s = 31; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; mess.forEach(q => { q.key = r() - (q.r > 10 ? 0.5 : 0); }); mess.sort((a, b) => a.key - b.key);
-    const high = jumble(mess, 171, 214, 5); old.high = high; const tape = { half: [48, 36], r: 17, fix: [70, 62, 0.42] }; jumble([tape], 171, 214, 3, high - 9); old.tapeAt = tape.pile;
-    for (const q of mess) { q.pq = quat(q.lay || 0, q.flat || 0, q.pile.a + (r() < 0.5 && !q.mid ? Math.PI : 0)); }
-    goods.things[2].pick = true;
-    // and in the box
-    const [w, l] = old.box.userData.size, inBox = rest.slice().sort((a, b) => b.half[1] - a.half[1]); old.boxHigh = jumble(inBox.map(q => (q.first = q.pile, q)), w - 8, l - 8, 11); rest.forEach((q, i) => { q.box = q.pile; q.pile = q.first; q.bq = quat(q.lay || 0, q.flat || 0, q.box.a); q.late = i / rest.length; });
-    // what comes later lies on the table first
-    goods.things.filter(t => t.bin.late).forEach((t, i) => { t.table = [232 + 34 * (i % 2) + 3 * i, -28 - 52 * (i >> 1), t.r + 0.4]; t.tq = quat(t.lay || 0, 0, [0.35, -0.2, -0.5, 0.15][i]); });
-  }
-  // where a drawer's floor is in the world, and the goods with it
-  const floorOf = (c, k) => [c.all.position.x + c.d[k].all.position.x, c.all.position.y + c.d[k].all.position.y, c.all.position.z + c.d[k].all.position.z + c.m.z[k]];
-  function storyAt(t, lift0) {
-    const s = (a, b, f) => span(t, a, b, f), on = t < TRAY + 0.03; old.all.visible = on; const F = OLD.floor;
-    const out = mix(40, 172, smooth(lift0)) * (1 - s(SMALL + 0.52, SMALL + 0.74)) + OLD.far * s(BINS + 0.02, BINS + 0.18); if (on) { old.drawer.position.y = -out; }
-    // the tape measure goes up and onto the chest
-    if (on) { const f = s(SMALL + 0.10, SMALL + 0.46), [x, y, z] = old.tapeAt.p; old.tape.position.set(mix(x, 128, f), mix(y - (t < SMALL + 0.4 ? out : 0), 118, f), mix(F + z, F + 90 + 17.6, f) + 78 * Math.sin(Math.PI * f) ** 0.8); old.tape.rotation.z = mix(old.tapeAt.a, -0.5, f); }
-    if (on) { const b = s(BINS - 0.06, BINS + 0.10) - s(BINS + 0.47, BINS + 0.60); old.box.visible = b > 0.005; old.box.position.set(-262 - 460 * (1 - b), -186, tableZ + 0.2);
-      for (const q of rest) { const f = clamp((t - BINS - 0.20 - 0.16 * q.late) / 0.13), go = smooth(f), a = q.pile.p, c = q.box.p, B = old.box.position; q.g.visible = f < 1 || old.box.visible; q.g.position.set(mix(a[0], B.x + 4 + c[0], go), mix(a[1] - out, B.y + 4 + c[1], go), mix(F + a[2], B.z + 2.6 + c[2], go) + 150 * Math.sin(Math.PI * go) * (1 - 0.25 * go)); q.g.quaternion.copy(q.pq).slerp(q.bq, go); } }
-    // the bins and their things. Whose drawer they stand in
-    const away = s(TRAY - 0.075, TRAY + 0.03), down = s(TRAY + 0.46, TRAY + 0.62), host = t < TRAY + 0.62 ? null : t < LOCK - 0.02 ? [cabs.first, 2] : t < WALL - 0.02 ? [cabs.hero, 2] : t < WALL + 0.05 ? [cabs.first, 2] : [cabs.end, 2];
-    const oldAt = [X.old, -out, F - 3], at = host ? floorOf(...host) : (() => { const to = floorOf(cabs.first, 2); return [mix(oldAt[0], to[0], away), mix(oldAt[1], to[1], away), mix(oldAt[2], to[2], away) + 96 * (s(TRAY - 0.085, TRAY - 0.03) - down)]; })();
-    goods.all.position.set(...at); goods.all.visible = !(host && Math.abs(floorOf(...host)[1] - host[0].all.position.y) < 0.6 && t > SNAP + 0.9 && !open1.g.visible) && !(t > WALL && t < END - 0.2);
-    goods.bins.forEach(q => {
-      const f = q.late ? (t - ADD - 0.60) / 0.13 : (t - BINS - 0.50 - 0.085 * q.i) / 0.16, h = 640 * (1 - snapDown(f)); q.high = h; q.g.visible = f > 0; q.g.position.set(q.home.x, q.home.y, q.home.z + h);
-    });
-    const one = s(SEE + 0.36, SEE + 0.54) - s(SEE + 0.70, SEE + 0.88);
-    for (const q of goods.things) {
-      if (q.bin.late) { const f = clamp((t - ADD - 0.69 - 0.02 * q.n) / 0.125), go = smooth((f - 0.16) / 0.52), W3 = [X.first - at[0], -at[1], tableZ - at[2]], a = q.table; q.g.visible = t > ADD + 0.30; const grow = snapDown((t - ADD - 0.40 - 0.02 * q.n) / 0.07); q.g.scale.setScalar(Math.max(0.01, grow));
-        q.g.position.set(mix(a[0] + W3[0], q.home.x, go), mix(a[1] + W3[1], q.home.y, go), mix(mix(a[2] + W3[2], q.home.z + 74, smooth(f / 0.34)), q.home.z, smooth((f - 0.62) / 0.38))); q.g.quaternion.copy(q.tq).slerp(q.hq, smooth(f * 1.4)); continue; }
-      // from the jumble up into the air, and down again in its bin
-      const f = smooth((t - BINS - 0.38 - 0.05 * q.key) / 0.15), h = f < 1 ? 640 * f : q.bin.high, [x, y, z] = q.pile.p; q.g.position.set(mix(x, q.home.x, f), mix(y, q.home.y, f), mix(z + 3, q.home.z, f) + h); q.g.quaternion.copy(q.pq).slerp(q.hq, smooth(f * 1.5));
-      if (q.pick) { q.g.position.y -= 26 * one; q.g.position.z += 104 * one; q.g.position.x -= 6 * one; q.g.quaternion.multiply(quat(-0.5 * one, 0, 0)); }
+      const { x, y, a, z, ex, ey, c, n } = best; q.pile = { p: [x, y, z + q.r], a };
+      for (let i = Math.max(0, Math.floor((x - ex) / C)); i <= Math.min(nx - 1, (x + ex) / C); i++) for (let j = Math.max(0, Math.floor((y - ey) / C)); j <= Math.min(ny - 1, (y + ey) / C); j++) { const u = (i + 0.5) * C - x, v = (j + 0.5) * C - y; if (Math.abs(u * c + v * n) < hx && Math.abs(v * c - u * n) < hy) H[i * ny + j] = Math.max(H[i * ny + j], z + 1.75 * q.r); }
     }
   }
+  // small things poured into a space of a bin: [x, y, z, width, depth] in the frame of parent. kinds: [{ geo, mat, half, r, colors }]
+  const one4 = new T3.Matrix4(), one3 = new T3.Vector3(1, 1, 1);
+  function pour(parent, [x, y, z, w, l], kinds, n, seed) {
+    let s = seed * 7717 + 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, list = Array.from({ length: n }, () => { const k = kinds[Math.floor(r() * kinds.length)]; return { k, half: k.half, r: k.r }; }); settle(list, w, l, r);
+    for (const k of kinds) { const L = list.filter(q => q.k === k && q.pile); if (!L.length) continue; const m = new T3.InstancedMesh(shared1(k.id, k.geo), k.mat(), L.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m); const at = new T3.Vector3(), c = new T3.Color();
+      L.forEach((q, i) => { at.set(x + q.pile.p[0], y + q.pile.p[1], z + q.pile.p[2]); m.setMatrixAt(i, one4.compose(at, quat(k.lie ? (r() - 0.5) * k.lie : 0, k.lie ? (r() - 0.5) * k.lie : 0, q.pile.a), one3)); if (k.colors) m.setColorAt(i, c.copy(linear(k.colors[Math.floor(r() * k.colors.length)]))); }); }
+  }
+  const zinc = () => tone('#c3c7cd', 'basic', { metalness: 0.45, roughness: 0.36 }), brass = () => tone('#d9a441', 'basic', { metalness: 0.5, roughness: 0.36 }), black = () => tone('#2b2d33', 'basic', { metalness: 0.3, roughness: 0.4 });
+  // screws and what goes with them; they lie along y, their heads in front
+  const screw = (d, L, head = 'cap') => ({ id: `screw${d}${L}${head}`, mat: head === 'wood' ? brass : head === 'black' ? black : zinc, half: [d * 0.9, L / 2 + d * 0.6], r: d * 0.8, geo: () => { const R = d / 2, h = head === 'cap' ? d : d * 0.55, hr = head === 'cap' ? d * 0.8 : d * 0.95, y = -L / 2;
+    return head === 'cap' ? merged([lathe([[0, y - h], [hr * 0.5, y - h], [hr * 0.5, y - h * 0.4], [0, y - h * 0.4]], 6), lathe([[hr * 0.55, y - h], [hr, y - h + 0.3], [hr, y], [R, y], [R, L / 2 - 0.4], [0, L / 2]], 12)]) : lathe([[0, y - h], [hr, y - h], [R * 0.85, y + 0.6], [R * 0.85, L * 0.3], [0, L / 2]], 10); } });
+  const ringed = (id, r0, r1, h, seg, mat) => ({ id, mat, half: [r1, r1], r: h / 2, lie: 0.3, geo: () => { const s = new T3.Shape(), o = new T3.Path(); for (let i = 0; i < seg; i++) { const a = i / seg * 2 * Math.PI; s[i ? 'lineTo' : 'moveTo'](r1 * Math.cos(a), r1 * Math.sin(a)); } for (let i = 0; i < 14; i++) { const a = -i / 14 * 2 * Math.PI; o[i ? 'lineTo' : 'moveTo'](r0 * Math.cos(a), r0 * Math.sin(a)); } s.closePath(); o.closePath(); s.holes.push(o); const q = new T3.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }); q.translate(0, 0, -h / 2); return q; } });
 
+  // ================================================================ the acts: what each one needs
+  // ---- a cabinet of thin drawers without sliders: ten of them, one mesh. The handle's three parts turn on their own hinges; the stop's two arms bend (lib/one_layer_fold.scad, one_layer_stop.scad)
+  const SHADES = [['#f5547c', '#ff8fb0', '#d92a66', '#ec008c', '#f7a8c4'], ['#5e43b7', '#8b46c9', '#a77be0', '#482960', '#7a5cd6'], ['#0056b8', '#2f73e0', '#0a2989', '#4f9bea', '#1c3f8f'], ['#00b1b7', '#0e8f95', '#56d0d3', '#0086a6', '#2bbfa8'], ['#00ae42', '#0b7a34', '#4cc26b', '#01651f', '#2aa84a'], ['#becf00', '#9fbf1f', '#d7e34a', '#7fa61a', '#a8d13a'], ['#f4ee2a', '#ffe45c', '#fff08a', '#e8d400', '#fbe94b'], ['#fec600', '#ffb000', '#ffd44d', '#e09a00', '#f7bd24'], ['#ff6a13', '#ff8a1f', '#e2571e', '#ffa04d', '#d9480f'], ['#c12e1f', '#e5352b', '#9d1c1c', '#f0564a', '#b3122d']];
+  let arms = null;
+  function buildPencils() {
+    const c = cabs.pencils = cabinet('pencils', X.pencils, 'pencils'), [L] = [175], W2 = tone('#e2bd8a', 'matte');
+    const body = shared1('pencil', () => { const a = new T3.CylinderGeometry(3.6, 3.6, L - 22, 6).toNonIndexed(); a.computeVertexNormals(); a.translate(0, 11, 0); const b = new T3.CylinderGeometry(1.15, 0.25, 6, 8); b.translate(0, -L / 2 + 3, 0); return merged([a, b]); }), cone = shared1('pencilwood', () => { const q = new T3.CylinderGeometry(3.45, 1.15, 16, 12); q.translate(0, -L / 2 + 14, 0); return q; });
+    c.d.forEach((d, k) => { const col = SHADES[k], z = d.parts.hf3.userData.home[2] + 3.55, n = 22, a = new T3.InstancedMesh(body, tone('#ffffff', 'silk'), n), b = new T3.InstancedMesh(cone, W2, n), cc = new T3.Color(); d.pencils = [a, b];
+      for (let i = 0; i < n; i++) { const y = 101 + ((i * 7 + k * 5) % 9) * 1.4 - 5; one4.compose(new T3.Vector3(84 + (i - 10.5) * 7.68, y, z), quat(0, ((i * 13 + k) % 6) * 0.35, 0), one3); a.setMatrixAt(i, one4); b.setMatrixAt(i, one4); a.setColorAt(i, cc.copy(linear(col[(i * 3 + (i >> 2)) % 5]))); }
+      for (const m of d.pencils) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; d.all.add(m); } });
+    // the arms of the drawer that is taken out: fixed at their roots in front, pressed at their pads, free at their teeth. The tooth has to come 1.9 in
+    const [, ya, yb, py] = D.fold.squeeze, m = c.d[9].parts.hf3.children[0], g = m.geometry.clone(), p = g.attributes.position.array, to = p.slice(), a = py - ya, bend = y => { const v = y - ya; return v <= a ? v * v * (3 * a - v) / (2 * a ** 3) : 1 + 1.5 * (v - a) / a; }, full = 1.9 / bend(yb - 4);
+    for (let i = 0; i < p.length; i += 3) { const y = p[i + 1], right = p[i] > 84, x = right ? 168 - p[i] : p[i]; if (y < ya + 0.4 || y > yb - 0.4 || x < -6.45 || x > -1.3 || x < -4.5 && p[i + 2] < 2.9) continue; to[i] += (right ? -1 : 1) * full * bend(y); }
+    g.morphAttributes.position = [new T3.BufferAttribute(to, 3)]; m.geometry = g; m.updateMorphTargets(); geos.set(g, 1); arms = m;
+  }
+  // the folding handle at angle t (degrees): two links turn about their hinges in the drawer, the grip stays level with the front
+  function foldAt(d, t) {
+    const [L, c, t0, , x0, y0] = D.fold.turn, r = Math.PI / 180, a = (t0 - t) * r;
+    [0, 1].forEach(i => { const g = d.parts['hf' + i], h = g.userData.home, x = x0 + i * c; g.rotation.z = a; g.position.set(h[0] + x - (x * Math.cos(a) - y0 * Math.sin(a)), h[1] + y0 - (x * Math.sin(a) + y0 * Math.cos(a)), h[2]); });
+    const g = d.parts.hf2, h = g.userData.home; g.position.set(h[0] + L * (Math.cos(t * r) - Math.cos(t0 * r)), h[1] + L * (Math.sin(t0 * r) - Math.sin(t * r)), h[2]);
+  }
+  // ---- a place in a shelf, 300 mm wide, 270 high and 250 deep inside, for the cabinet that grows into it
+  const SPACE = { w: 300, h: 270, d: 250, z: 18 }; let space = null;
+  function buildSpace() {
+    const g = space = group(world, X.size), a = wood('#dfc096', 3), b = wood('#cfa877', 4), z0 = tableZ, { w, h, d, z } = SPACE, x0 = 84 - w / 2, x1 = 84 + w / 2, y0 = -14, y1 = y0 + d;
+    board(g, [x0 - 90, y0, z0], [x1 + 90, y1, z0 + z], a); board(g, [x0 - 90, y0, z0 + z + h], [x1 + 90, y1, z0 + 2 * z + h], a); for (const x of [x0 - 18, x1]) board(g, [x, y0 + 0.5, z0 + z], [x + 18, y1, z0 + z + h], a); board(g, [x0 - 88, y1, z0 + 2], [x1 + 88, y1 + 5, z0 + 2 * z + h - 2], b, 0.4);
+    for (const s of SH) s.lift = z;
+  }
+  // ---- four drawers beside each other on the table, each with another bottom
+  const flat4 = u => !/^(cabinet_|feet|slider_)/.test(u.unit); let trays = null;
+  const inside = d => { const f = d.parts.floor, h = f.userData.home, m = f.children.find(q => q.userData.i === 0); return (x, y, from) => h[2] + floorAt(m.geometry, x, y, from); };
+  // the middles of a floor's lanes: [x, z]
+  function lanes(d, y) { const z = inside(d), l = []; let a = z(0.2, y), b = z(0.6, y); for (let x = 1; x < 168; x += 0.4) { const c = z(x, y); if (b < a && b <= c) l.push([x - 0.4, b]); a = b; b = c; } return l; }
+  const button = (hex, r) => ({ id: 'button' + r, mat: () => tone('#ffffff', 'silk'), colors: hex, half: [r, r], r: 1.3, lie: 0.35, geo: () => { const s = new T3.Shape(); s.absarc(0, 0, r - 0.5, 0, 2 * Math.PI, false); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const h = new T3.Path(); h.absarc(x * r * 0.22, y * r * 0.22, r * 0.12, 0, 2 * Math.PI, true); s.holes.push(h); } const q = new T3.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.6, bevelSegments: 2, curveSegments: 9 }); q.translate(0, 0, -0.7); return q; } });
+  const CANDY = [['#e5352b', '#c12e1f', '#ff7b6e'], ['#ff8a1f', '#ffb066', '#e2571e'], ['#ffc531', '#ffe08a', '#f4b400'], ['#2aa84a', '#8fd19e', '#0b7a34'], ['#35b8b0', '#9fe0dc', '#0e8f95'], ['#2f73e0', '#9fc3f7', '#1c3f8f'], ['#8b46c9', '#c9a6ea', '#5e2f91'], ['#ff5c8a', '#ffb3c9', '#d92a66'], ['#fbfaf6', '#e9e4d6', '#d9d2bf'], ['#7a5cd6', '#b9a8f0', '#4a35a0'], ['#9d6b43', '#c99a6c', '#6b4424'], ['#33363c', '#8a8f98', '#55595f']];
+  // small things in every compartment of a drawer's floor: nx across, ny deep
+  function fillAll(d, nx, ny, deep, kinds, n, edge) { const z = inside(d), w = 168 / nx, l = deep / ny; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i), x = i * w + edge, y = j * l + edge; pour(d.all, [x, y, z((i + 0.5) * w, (j + 0.5) * l), w - 2 * edge, l - 2 * edge], kinds(k), n[k % n.length], k + 3 * nx); } }
+  function buildBottoms() {
+    trays = cabinet('bottoms', X.bottoms, 'bottoms', true, flat4); const [notes, pens, buttons, mix] = trays.d;
+    trays.at = [[228, 236], [0, 236], [228, 0], [0, 0]]; trays.d.forEach((d, k) => { d.z = tableZ + 0.2 - lowest(d.all); });
+    { const z = inside(notes)(84, 84), book = (x, y, z1, w, l, h, hex, turn) => { const g = group(notes.all, x, y, z1); g.rotation.z = turn; board(g, [-w / 2, -l / 2, 0], [w / 2, l / 2, h], tone(hex, 'matte'), 0.8); board(g, [-w / 2 + 3, -l / 2 - 0.05, 1.4], [w / 2 + 0.05, l / 2 + 0.05, h - 1.4], tone('#fbf8ee', 'matte'), 0.2); board(g, [-w / 2 + 12, -l / 2 - 0.1, h - 0.2], [-w / 2 + 16, l / 2 + 0.1, h + 0.5], tone('#24262b', 'matte'), 0.1); };
+      book(58, 84, z, 105, 148, 14, '#35506b', 0); book(60, 82, z + 14.6, 90, 140, 10, '#c9573d', 0.05); for (const [i, c] of ['#ffd84d', '#ff8fb0', '#7fd0c4'].entries()) { const g = group(notes.all, 139, 34 + 52 * i, z); g.rotation.z = [0.06, -0.04, 0.02][i]; board(g, [-22, -22, 0], [22, 22, 12], tone(c, 'matte'), 0.3); } }
+    lanes(pens, 84).forEach(([x, z], i) => { const t = thing('pens', ['ycyl', x, 12, 154, z + 4.95, 9.9, 0], i); pens.all.add(t.g); t.g.position.set(...t.at); });
+    fillAll(buttons, 4, 3, 168, k => [button(CANDY[k], [8, 6.5, 9, 7][k % 4])], [15, 22, 12, 19], 4);
+  }
+  // ---- the workshop: a wide cabinet full of screws, bits and batteries
+  function buildShop() {
+    const c = cabs.shop = cabinet('shop', X.shop, 'shop'), of1 = c.bins.filter(b => b.drawer === 1), S = [[screw(3, 10), 130], [screw(4, 16), 84], [screw(6, 20), 44], [screw(4, 30, 'wood'), 52], [screw(3.6, 38, 'black'), 48]];
+    of1.forEach((b, i) => { const g = b.g.children[0].geometry; pour(b.g, [5, 9, floorAt(g, 21, 84), 31.5, 148], [S[i][0]], S[i][1], i + 3); });
+    // cables in coils, and chargers
+    c.bins.filter(b => b.drawer === 0 && b.b.kind === 'plain').forEach((b, i) => { const z = floorAt(b.g.children[0].geometry, 42, 40), cable = (x, y, z1, hex, turn) => { const g = group(b.g, x, y, z + z1 + 2.4), m = tone(hex, 'silk'); [[20, 0, 0], [17.5, 0.6, 3.2], [21, -0.6, 5.6]].forEach(([r, o2, up], j) => { const q = put(g, shared1('coil' + r, () => new T3.TorusGeometry(r, 1.9, 7, 40)), m); q.position.set(o2, -o2, up); q.scale.y = 0.8; q.rotation.z = turn + j * 0.4; }); };
+      if (i) { cable(28, 30, 0, '#24262b', 0.2); cable(54, 48, 7.5, '#f4f2ec', 1.1); cable(34, 56, 15, '#e5352b', 0.6); } else { [[24, 30, 0.1, '#f7f6f2'], [58, 34, -0.15, '#24262b'], [42, 60, 1.5, '#f7f6f2']].forEach(([x, y, a, hex]) => { const g = group(b.g, x, y, z); g.rotation.z = a; board(g, [-13, -13, 0], [13, 13, 26], tone(hex, 'silk'), 2.4); for (const u of [-5, 5]) board(g, [u - 0.8, 13, 9], [u + 0.8, 27, 16], steelish(), 0.2); }); } });
+    const bowls = c.bins.find(b => b.b.kind === 'parts'), g = bowls.g.children[0].geometry; [[3, 0], [4, 0], [5, 0], [3, 1], [4, 1], [5, 1]].forEach(([d, w], i) => { const x = 21 + 42 * (i % 3), y = 22 + 40 * (i / 3 | 0), z = floorAt(g, x, y); pour(bowls.g, [x - 10, y - 10, z, 20, 20], [w ? ringed('w' + d, d * 0.55, d * 1.1, 0.9, 14, zinc) : ringed('n' + d, d * 0.5, d * 0.95, d * 0.8, 6, i % 2 ? brass : zinc)], w ? 16 : 14, i + 40); });
+  }
+  // ---- beads and buttons in low drawers, tape in a high one
+  const bead = hex => ({ id: 'bead', mat: () => tone('#ffffff', 'silk'), colors: hex, half: [2.9, 2.9], r: 2.9, lie: 2, geo: () => lathe([[0.9, -2.3], [2.2, -2.1], [2.95, -1], [2.95, 1], [2.2, 2.1], [0.9, 2.3], [0.9, -2.3]], 10) });
+  function buildCraft() { const c = cabs.craft = cabinet('craft', X.craft, 'craft'); fillAll(c.d[2], 4, 3, 126, k => [bead(CANDY[k])], [46], 4.5); fillAll(c.d[1], 3, 2, 126, k => [button(CANDY[(k * 2 + 1) % 12], 8), button(CANDY[(k * 2 + 1) % 12], 6)], [26], 4.5); }
+  // ---- a drawer in a kitchen: drawn by hand, 262 x 262 x 80 mm inside. Bins of the model's own go in
+  const OLD = { floor: 127.15, w: 262, d: 262, far: 214 }, old = {};
+  function strip(L, wide, up, thick, nu = 34, nv = 6) {      // a long flat thing along y: half as wide as wide(u), its top at up(u, v), u from 0 to 1, v from -1 to 1
+    const P = [], I = [], at = (i, j) => i * (nv + 1) + j, n = (nu + 1) * (nv + 1); for (const low of [0, 1]) for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = 2 * j / nv - 1; P.push(v * wide(u), (u - 0.5) * L, up(u, v) - low * thick); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const [a, b, c, d] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]; I.push(a, b, c, a, c, d, n + a, n + c, n + b, n + a, n + d, n + c); }
+    for (let i = 0; i < nu; i++) for (const j of [0, nv]) { const a = at(i, j), d = at(i + 1, j); I.push(...(j ? [a, n + a, n + d, a, n + d, d] : [a, n + d, n + a, a, d, n + d])); } for (let j = 0; j < nv; j++) for (const i of [0, nu]) { const a = at(i, j), b = at(i, j + 1); I.push(...(i ? [a, b, n + b, a, n + b, n + a] : [a, n + b, b, a, n + a, n + b])); }
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setIndex(I); const q = g.toNonIndexed(); q.computeVertexNormals(); g.computeVertexNormals(); return g;
+  }
+  const between = (u, l) => { let i = 0; while (i < l.length - 2 && u > l[i + 1][0]) i++; const [a, p] = l[i], [b, q] = l[i + 1], t = clamp((u - a) / (b - a)); return mix(p, q, t * t * (3 - 2 * t)); };
+  const CUTLERY = {
+    spoon: () => strip(212, u => u > 0.72 ? 21 * Math.sqrt(Math.max(0.001, 1 - ((u - 0.86) / 0.145) ** 2)) : between(u, [[0, 5], [0.05, 9.5], [0.3, 6.5], [0.62, 3.8], [0.72, 6]]), (u, v) => 2 + between(u, [[0, 2], [0.45, 5], [0.72, 1.5], [1, 5]]) - (u > 0.72 ? 7 * (1 - v * v) * Math.max(0, 1 - ((u - 0.86) / 0.145) ** 2) : 0), 1.6),
+    knife: () => strip(235, u => between(u, [[0, 6], [0.04, 9], [0.42, 7.5], [0.47, 8], [0.52, 9.5], [0.9, 9], [0.97, 5], [1, 0.6]]), (u, v) => u < 0.46 ? 4.5 - 2 * v * v : 2.4 - 0.8 * v, 2.2),
+    fork: () => { const z = u => 2 + between(u, [[0, 2], [0.45, 5], [0.75, 1.2], [1, 6]]), w = [[0, 5], [0.05, 9.5], [0.3, 6.5], [0.6, 3.6], [0.72, 9], [0.78, 13]], neck = strip(212 * 0.79, u => between(u * 0.79, w), u => z(u * 0.79), 1.8); neck.translate(0, -106 + 212 * 0.395, 0); const l = [neck]; for (const i of [-1.5, -0.5, 0.5, 1.5]) { const t = strip(212 * 0.215, u => u > 0.93 ? 1.2 : 2.1, u => z(0.785 + 0.215 * u), 1.8, 8, 2); t.translate(i * 7, 106 - 212 * 0.1075, 0); l.push(t); } return merged(l); },
+  };
+  const cork = { id: 'cork', mat: () => tone('#d0a271', 'matte'), half: [11, 21], r: 11, geo: () => lathe([[0, -21], [10.4, -21], [11, -20], [11, 20], [10.4, 21], [0, 21]], 18) };
+  const clip = { id: 'clip', mat: () => tone('#ffffff', 'silk'), colors: ['#e5352b', '#ffc531', '#2aa84a', '#2f73e0', '#ff8a1f'], half: [5.5, 30], r: 4, geo: () => { const a = new T3.BoxGeometry(10, 60, 3); a.translate(0, 0, 2.2); const b = new T3.BoxGeometry(10, 57, 3); b.translate(0, -1, -2.2); const c = new T3.CylinderGeometry(4, 4, 11, 12); c.rotateZ(Math.PI / 2); c.translate(0, 27, 0); return merged([a, b, c]); } };
+  function buildKitchen() {
+    const all = old.all = group(world, X.kitchen), F = OLD.floor, z0 = tableZ, { w, d } = OLD, top = wood('#c08a55', 1), pale = wood('#e2c79c', 2), paint = tone('#5f8279', 'matte'), side = tone('#54746c', 'matte'), mat = tone('#3a3d45', 'matte');
+    for (const x of [-24, w + 10]) board(all, [x, -10, z0], [x + 14, d + 40, F + 78], side); board(all, [-10, d + 26, z0], [w + 10, d + 38, F + 78], side); board(all, [-10, -10, z0], [w + 10, d + 26, z0 + 12], side); board(all, [-10, -10, F - 24], [w + 10, 30, F - 14], side); board(all, [-34, -40, F + 78], [w + 34, d + 44, F + 104], top, 2.4);
+    const front = (g, z, h) => { board(g, [-22, -28, z], [w + 22, -12, z + h], paint, 1.4); const bar = put(g, shared1('bar', () => { const q = new T3.CylinderGeometry(5, 5, 170, 20); q.rotateZ(Math.PI / 2); return q; }), steelish()); bar.position.set(w / 2, -56, z + h - 26); for (const x of [-64, 64]) { const p = put(g, shared1('post', () => new T3.CylinderGeometry(3.6, 3.6, 28, 14)), steelish()); p.position.set(w / 2 + x, -42, z + h - 26); } };
+    front(group(all), z0 + 14, F - 34 - z0); const g = old.drawer = group(all); front(g, F - 16, 90);
+    for (const x of [-9, w]) board(g, [x, -12, F - 8], [x + 9, d + 9, F + 62], pale); board(g, [0, d, F - 8], [w, d + 9, F + 62], pale); board(g, [0, -12, F - 8], [w, 0, F + 62], pale); board(g, [0, 0, F - 8], [w, d, F - 2], pale, 0.2); board(g, [0.4, 0.4, F - 2], [w - 0.4, d - 0.4, F], mat, 0.2);
+    const c = cabs.kitchen = cabinet('kitchen', 0, 'kitchen'); all.add(c.all); g.add(c.all); c.all.position.set(0, d - 252, F);
+    old.stacks = []; const tray = c.bins[0]; ['fork', 'knife', 'knife', 'spoon'].forEach((k, i) => { const [, b, z] = tray.b.things[i], h = group(tray.g), n = k === 'knife' ? 3 : 6; for (let j = 0; j < n; j++) { const m = put(h, shared1(k, CUTLERY[k]), steelish()); m.position.set((b[0] + b[2]) / 2 + ((j * 7) % 3 - 1) * 0.7, (b[1] + b[3]) / 2 + ((j * 5) % 4 - 1.5) * 1.5, z + tray.b.floor + 1.5 + j * 3.1); m.rotation.z = ((j * 3) % 5 - 2) * 0.006; } old.stacks.push(h); });
+    [[c.bins[1], cork, 7], [c.bins[2], clip, 6]].forEach(([b, k, n], i) => pour(b.g, [5, 9, floorAt(b.g.children[0].geometry, 21, 60), 32, 108], [k], n, 5 + i));
+  }
+  // ---- a drawer with a sliding cover: it rolls shut over the bins, the handle in front folds out, and the drawer is a case. held: the drawer round the hinge of its handle; case: that, turned and lifted
+  let kase = null;
+  function buildCover() {
+    const c = cabs.cover = cabinet('cover', X.cover, 'cover'), d = c.d[2], z = c.m.z[2], spin = group(c.all, 84, 84, 0), tilt = group(spin), zh = 41.6; tilt.add(d.all); kase = { d, z, spin, tilt, s: c.s.drawers[2], low: tableZ + 0.2 - lowest(d.all), hinge: [-c.m.face - 3.8, zh] };
+    const u = 7, top = 3.1 + 4 + 7 * (u - 1) + 4.4 + 6.25 - 0.25; kase.hinge[1] = Math.min(top - 9.8, Math.max((top - 2.5) / 2, 41.6));
+  }
+  // shut: 0 .. 1; fold: the handle, 0 .. 1; up: 0 the drawer stands on the table, 1 it hangs from its handle
+  function coverAt(j) {
+    const c = (a, b, f) => span(j, a, b, f), shut = c(0.08, 0.36), fold = c(0.44, 0.52), up = c(0.55, 0.72), away = c(0.90, 1.08), K = kase, [hy, hz] = K.hinge, p = K.d.parts, r = Math.PI / 180;
+    for (const q of o.units.coverPoses(cabs.cover.s, K.s, 1 - shut)) { const g = p['slat' + q.i]; g.position.set(q.at[0], q.at[1], q.at[2] + K.z); g.rotation.x = q.turn * r; }
+    // (the side is glass for as long as the cover moves: one sees it run in its rails, round the back and under the floor)
+    ghosts(p.side_right.children, c(0.0, 0.07) - c(0.36, 0.43), 0.16);
+    const h = p.handles, home = h.userData.home, a = -fold * 90 * r; h.rotation.x = a; h.position.set(home[0], home[1] + hy - (hy * Math.cos(a) - hz * Math.sin(a)), home[2] + hz - (hy * Math.sin(a) + hz * Math.cos(a)));
+    // turned round the hinge until the front is on top, and round itself, so that one sees the cover
+    const t = -up * 90 * r, H = [hy, hz + K.z]; K.d.all.position.set(-84, -H[0], -H[1]); K.tilt.rotation.x = t; K.tilt.position.set(0, H[0] - 84, H[1] + K.low + 190 * up + 26 * c(0.62, 0.78) + 430 * away); K.spin.rotation.z = -150 * r * c(0.56, 0.78);
+  }
+  // the bins of one drawer once more in a drawer of the same size of another cabinet
+  function stock(c, k, from) { const a = cabs[from], z = c.m.z[k] + c.s.grid_extra_thickness - a.m.z[2] - a.s.grid_extra_thickness; for (const b of a.bins.filter(b => b.drawer === 2)) { const g = b.g.clone(); g.position.set(b.home[0], b.home[1], b.home[2] + z); c.d[k].all.add(g); c.d[k].parts['stock' + b.home] = g; } }
   // ---- the front levers of the top drawer: how their points move when pressed (lib/slide_stops.scad: ts_at, ts_put; the measures are those of a 6-unit slider)
   let press = [];
   function levers() {
     const y0 = 14, zd0 = -6.18873, l = 10.88, len = 34, n0 = 2.48493, hh = 4.28493, g0 = 0.0127445, ax = 3.38493;
     const at = (u, f) => { const g = (1 - f) * g0, v = clamp(u, 0, l), t = Math.atan(g * (v - v * v / (2 * len))); return [u, ax - (g * (v * v / 2 - v ** 3 / (6 * len)) + Math.max(0, u - l) * g * (l - l * l / (2 * len))), Math.sin(t), Math.cos(t)]; };
-    for (const s of ['left', 'right']) for (const m of W.d[2].sl[s].children) {
+    for (const s of ['left', 'right']) for (const m of cabs.first.d[2].sl[s].children) {
       const p = m.geometry.attributes.position.array, to = p.slice(); let n = 0;
       for (let i = 0; i < p.length; i += 3) {
         const y = p[i + 1] - y0, h = zd0 - p[i + 2]; let u = y, k = 0; for (let j = 0; j < 6; j++) { const a = at(u, 0); k = (h - a[1]) / a[3] + ax; u = y - (k - ax) * a[2]; }
@@ -348,7 +405,7 @@ function make(canvas, o = {}) {
     }
   }
 
-  // ---- other sizes of the last cabinet, by the configurator's own stretching (stretch.js). A trick tells where each point comes from: its place travels along as if it were the normal
+  // ---- other sizes of the first cabinet, by the configurator's own stretching (stretch.js). A trick tells where each point comes from: its place travels along as if it were the normal
   let SH = [];
   const sizes = [{ grid_width: 3, grid_depth: 2, drawer_bin_units: [6, 6, 6] }, { grid_width: 6, grid_depth: 5, num_drawers: 4, bin_units: 6, drawer_bin_units: [8, 6, 6, 6] }];      // (none under 6: their fold-out handles have another shape)
   function shapes() {
@@ -357,20 +414,26 @@ function make(canvas, o = {}) {
       whence.set(p.key, { unit: e.unit, set: e.set, slot: e.slot, bodies: e.bodies.map(b => { const n = b.position.length / 3, q = new Int16Array(4 * n); for (let i = 0; i < n; i++) for (let d = 0; d < 3; d++) q[4 * i + d] = Math.round(b.position[3 * i + d] * 100); return { ...b, normal: q }; }) }); }
     SH = sizes.map(z => {
       const s = { ...base, ...z }, L = (z.drawer_bin_units || []).length; s.num_drawers = L || 3; s.label_texts = ['Cables', 'Batteries', 'Tools', 'Desk'].slice(-s.num_drawers);
-      const plan = U.plan(s), g = group(world, X.first), out = { g, m: plan.m, parts: [] }; g.visible = false;
+      const plan = U.plan(s), g = group(world, X.size), out = { g, m: plan.m, parts: [] }; g.visible = false;
       for (const p of plan.units) {
         if (!/^(cabinet_|feet|labels|drawer_face|handles)/.test(p.unit)) continue;         // (its drawers stay shut: nothing else shows)
         const a = root.Stretch.make(p, plan, own, U, true), b = root.Stretch.make(p, plan, whence, U, true); if (!a) { console.warn('intro: no stretched', p.unit); continue; }
         const k0 = Math.min(p.drawer, 2), was = plan0.units.find(q => q.unit === p.unit && q.drawer === k0).at, h = group(g);
         a.forEach((body, n) => { const geo = new T3.BufferGeometry(), N = body.position.length / 3, from = new Float32Array(3 * N); for (let i = 0; i < N; i++) for (let d = 0; d < 3; d++) from[3 * i + d] = b[n].normal[4 * i + d] / 100;
           geo.setAttribute('position', new T3.BufferAttribute(from, 3)); geo.setAttribute('normal', new T3.InterleavedBufferAttribute(new T3.InterleavedBuffer(body.normal, 4), 3, 0, true)); geo.setIndex(new T3.BufferAttribute(body.index, 1)); geo.morphAttributes.position = [new T3.BufferAttribute(body.position, 3)]; geo.computeBoundingSphere(); geos.set(geo, 1);
-          const e = put(h, geo, of(root.Units.tag(p.unit, body.i, Math.min(p.drawer, 2), first), 'w')); e.updateMorphTargets(); });
+          const e = put(h, geo, of(root.Units.tag(p.unit, body.i, Math.min(p.drawer, 2), first), '')); e.updateMorphTargets(); });
         out.parts.push({ h, a: was, b: p.at, late: p.drawer > 2 });
       }
       return out;
     });
   }
 
+  // j: how far into that act. First the smallest, then as wide, deep and high as the place allows
+  function sizesAt(j, on) {
+    const a = 1 - span(j, 0.12, 0.30), b = span(j, 0.36, 0.62), k = j < 0.33 ? 0 : 1, f = k ? b : a; SH.forEach((x, i) => { x.g.visible = on && i === k; }); if (!on) return;
+    const one = SH[k], M0 = D.plans.first.m; one.g.position.set(X.size + (M0.x0 + M0.x1 - one.m.x0 - one.m.x1) / 2 * f, 0, SPACE.z);
+    for (const p of one.parts) { p.h.position.set(...p.a.map((v, i) => mix(v, p.b[i], f))); if (p.late) p.h.position.y += 26 * (1 - smooth((f - 0.45) / 0.5)); for (const m of p.h.children) m.morphTargetInfluences[0] = f; p.h.visible = !p.late || f > 0.02; }
+  }
   // ---- the wall: the last cabinet gets eight more round it. Their pieces are its own, stretched; a row's three cabinets are drawn at once
   const GONE = END - 0.02; let wall = null, bed = null; const kit = new Map();
   // the geometries of a piece of a row's cabinet: [[geometry, color tag]]
@@ -384,7 +447,7 @@ function make(canvas, o = {}) {
   }
   function keyGeo(k) { const { p, x } = D.wall.keyset[k], P = new Float32Array(3 * x.length); x.forEach((v, i) => { for (let d = 0; d < 3; d++) P[3 * i + d] = p[3 * v + d] / 100; }); const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(P, 3)); g.computeVertexNormals(); geos.set(g, 1); return g; }
   function buildWall() {
-    const { place, rows, joints } = D.wall, names = Object.keys(rows), home = place[1][0], all = group(world, X.first); wall = { all, rows: [], keys: [] };
+    const { place, rows, joints } = D.wall, names = Object.keys(rows), home = place[1][0], all = group(world, X.look); wall = { all, rows: [], keys: [] };
     const words = [[...D.words.beside.slice(0, 3), null, null, null, ...D.words.beside.slice(3)], D.words.rows.slice(0, 6), D.words.rows.slice(6)], z0 = D.plans.first.m, face = u => o.units.measures(o.units.design(D.designs.first)).faceZ(u), base = face(6);
     names.forEach((n, r) => {
       const plan = pieceOf(n, 'cabinet_top') && kit.get(n), many = r ? 3 : 2, row = { cells: [], sets: [] }; wall.rows.push(row);
@@ -397,7 +460,7 @@ function make(canvas, o = {}) {
       row.cells.forEach(({ g, c }) => L.forEach((u, d) => { const e = units.get(words[r][k * c + d]), up = face(rows[n].params.drawer_bin_units[d]) - base; for (const b of e.bodies) put(group(g, u.at[0], u.at[1], u.at[2] + up), geometry(b), of(root.Units.tag('labels', b.i, d), n)); }));
     });
     // the first cabinet's own fronts, as narrow as those of its neighbors
-    wall.fronts = cabs.first.d.map((d, k) => { const g = group(d.all, ...d.parts.face.userData.home); for (const [geo, tag] of pieceOf('A', 'drawer_face', k)) put(g, geo, of(tag, 'w')); return [d.parts.face, g]; });
+    wall.fronts = W.d.map((d, k) => { const g = group(d.all, ...d.parts.face.userData.home); for (const [geo, tag] of pieceOf('A', 'drawer_face', k)) put(g, geo, of(tag, 'w')); return [d.parts.face, g]; });
     // the keys: in the middle of a joint, from the bottom of the upper key hole
     const orange = stuff('#ff6a13'), g = { key: keyGeo('sbs_keys'), tall: keyGeo('sbs_tall_keys') };
     for (const j of joints) if (j.z > 10) { const m = put(all, g[j.kind], orange), at = [j.x - home[0], j.y - home[1], j.z - home[2] - 4.3]; m.position.set(...at); wall.keys.push({ m, at, row: j.z < 200 ? 0 : j.z < 330 ? 1 : 2 }); }
@@ -406,7 +469,7 @@ function make(canvas, o = {}) {
   const still4 = new T3.Matrix4();
   function wallAt(T) {
     const on = T > WALL - 0.05 && T < GONE; wall.all.visible = on; const shut = T > WALL + 0.02;
-    for (const d of W.d) { for (const [n, g] of Object.entries(d.parts)) if (n !== 'face' && n !== 'labels' && n !== 'handles') g.visible = !shut; if (shut) for (const g of Object.values(d.sl)) g.visible = false; }
+    for (const d of W.d) { for (const [n, g] of Object.entries(d.parts)) if (n !== 'face' && n !== 'labels' && n !== 'handles' && !/^bin/.test(n)) g.visible = !shut; if (shut) for (const g of Object.values(d.sl)) g.visible = false; }
     for (const [wide, narrow] of wall.fronts) { wide.visible = T < WALL; narrow.visible = !wide.visible; }
     if (!on) return; const t = (T - WALL) / 0.86;
     // one neighbour comes along the table from behind, the other is set down (behind it would cross the words); both close the last gap sideways; the rows above come straight down onto the keys
@@ -444,7 +507,7 @@ function make(canvas, o = {}) {
         });
       }); x += p.w + GAP;
     });
-    bed.parts.sort((a, b) => a.start - b.start); bed.parts.forEach((p, i) => { p.n = i; p.from = [X.first - X.plates + 84 + 105 * ((i * 2) % 5 - 2), 330 + 60 * (i % 3), 60 + 40 * (i % 2)]; });
+    bed.parts.sort((a, b) => a.start - b.start); bed.parts.forEach((p, i) => { p.n = i; p.from = [X.look - X.plates + 84 + 105 * ((i * 2) % 5 - 2), 330 + 60 * (i % 3), 60 + 40 * (i % 2)]; });
   }
   const HANDLES = 45.8;            // from one fold-out handle to the next on the plate (lib/handles.scad: fp_step)
   const i3 = [2, 1, 0], upright = new T3.Quaternion();
@@ -458,16 +521,16 @@ function make(canvas, o = {}) {
     }
   }
 
-  // ---------------------------------------------------------------- colors of the last cabinet: from one set to the next, as a line that runs over it
+  // ---------------------------------------------------------------- colors of the cabinet that changes them: from one set to the next, as a line that runs over it
   const paints = [plainPaint, o.paints && o.paints[0] || plainPaint, o.paints && o.paints[1] || plainPaint, o.paints && o.paints[2] || plainPaint, { body: {}, text: {}, use: {}, piece: {} }];
   function wash(T) {
     const steps = [[6.02, 6.13, 0, 1], [6.20, 6.33, 1, 2], [6.42, 6.54, 2, 3], [6.78, 6.90, 3, 4]]; let now = steps[0]; for (const s of steps) if (T >= s[0] - 0.02) now = s;
-    const f = clamp((T - now[0]) / (now[1] - now[0])), dir = new T3.Vector3(0.80, -0.36, -0.48) , mid = new T3.Vector3(X.first + 84, 80, -90), far = 330; dir.normalize();
+    const f = clamp((T - now[0]) / (now[1] - now[0])), dir = new T3.Vector3(0.80, -0.36, -0.48) , mid = new T3.Vector3(X.look + 84, 80, -90), far = 330; dir.normalize();
     shared.uWash.value.set(dir.x, dir.y, dir.z, dir.dot(mid) - far + 2 * far * f);
     if (wash.at !== now[2]) { wash.at = now[2]; for (const m of tags.values()) if (m.userData.group === 'w') { const a = filament(paints[now[2]], m.userData.k, m.userData.what), b = filament(paints[now[3]], m.userData.k, m.userData.what); m.color.copy(linear(a.hex)); m.userData.next.copy(linear(b.hex)); m.roughness = ((LOOK[a.finish] || 0.5) + (LOOK[b.finish] || 0.5)) / 2; } }
   }
 
-  // ---------------------------------------------------------------- the story: where everything is at t
+  // ================================================================ the story: where everything is at t
   // a drawer d, out by y mm: its sliders go half as far
   const slide = (d, y) => { d.all.position.set(0, -y, 0); for (const s of ['left', 'right']) if (d.sl[s]) d.sl[s].position.y = -Math.min(y / 2, 100); };
   // The part about the drawer's stop, j: the drawer is pulled out until it stops, pulled at, taken off with both levers down, put back on. open, off: how far it is out
@@ -477,55 +540,52 @@ function make(canvas, o = {}) {
     const off = 130 * (c(0.46, 0.585) - c(0.635, 0.75, u => u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)), rel = -Math.min(100, open / 2) - off;
     return { open: open * (1 - c(0.87, 0.97)), off, rel, levers: Math.max(j > 0.62 ? needs('drawer', rel) : 0, c(0.385, 0.445) - c(0.60, 0.625)), push: c(0.335, 0.365) - c(0.60, 0.625), lens: c(0.02, 0.07) - c(0.825, 0.86), click: c(0.75, 0.795, u => u) };
   }
-  // The cabinet goes together: u, the clock of its panels; v, the one of the sliders. y is how far a slider is from its place. It clicks at -100, is pulled at, and goes home
-  const panelsAt = t => (t - SNAP) * 1.62, slidersAt = t => (t - SNAP - 0.50) * 1.50;
-  function clickAt(t) { const v = slidersAt(t), c = (a, b, f) => span(v, a, b, f); const y = -186 + 90 * c(0.09, 0.33, u => u < 0.3 ? u * u / 0.45 : u > 0.8 ? 1 - (1 - u) ** 2 / 0.3 : (u - 0.15) / 0.75) - 4 * (Math.sin(Math.PI * c(0.36, 0.42, u => u)) ** 2 + Math.sin(Math.PI * c(0.42, 0.48, u => u)) ** 2) + 96 * c(0.49, 0.56); return { y, f: needs('wall', y), lens: c(0.03, 0.08) - c(0.455, 0.49), click: c(0.303, 0.36, u => u), v }; }
+  // the thin drawer that is taken out: how far it is out; fold: the handle's angle, 0 .. 1; squeeze: how far the arms are pressed, 0 .. 1; lift: up from its grooves, once it is free
+  function thinAt(t) {
+    const j = t - N.thin, c = (a, b, f) => span(j, a, b, f), far = D.fold.squeeze[0], pull = (a, b) => Math.sin(Math.PI * c(a, b, u => u)) ** 2, open = far * c(0.20, 0.38, u => 1 - (1 - u) ** 1.7) - 5 * (pull(0.40, 0.44) + pull(0.44, 0.48)), off = 96 * c(0.575, 0.68);
+    return { fold: c(0.06, 0.17), y: open + off, squeeze: c(0.52, 0.56) - c(0.66, 0.69), marks: c(0.495, 0.525) - c(0.60, 0.63), lift: 34 * c(0.66, 0.78) };
+  }
   function pose(t, opening) {
-    const h = cabs.hero, b = (t0, t1) => span((t - LOCK) / 0.76, t0, t1), s = (t0, t1, f) => span(t, t0, t1, f), show = (c, on) => { c.all.visible = on; };
-    show(W, t > TRAY - 0.1 && t < GONE); show(h, t > SIZE + 0.80 && t < WALL + 0.12); show(cabs.end, t > PRINT + 0.70);
-    // the story's cabinet: its first drawer is a tray on the table, then the panels, the sliders and the drawer; later the other two drawers
-    if (W.all.visible) {
-      const T0 = TRAY, f = (from, long) => 1 - snap((t - from) / long), u = panelsAt(t), g = (from, long) => 1 - snap((u - from) / long), P = W.p, S = clickAt(t), H = stopAt(t);
-      const c = snapDown((t - SNAP + 0.10) / 0.16); P.bottom.position.y = 1500 * (1 - c); P.back.position.set(0, 1500 * (1 - snapDown((u - 0.00) / 0.09)) + 90 * g(0.09, 0.05) * (u < 0.09 ? 0 : 1), 0); P.back.position.y = 1300 * (1 - snapDown((u - 0.0) / 0.085)) + 60 * g(0.085, 0.045);
-      P.left.position.x = -120 * g(0.12, 0.06); P.left.position.y = 1300 * (1 - snapDown((u - 0.035) / 0.085)); P.right.position.x = 120 * g(0.155, 0.06); P.right.position.y = 1300 * (1 - snapDown((u - 0.07) / 0.085)); P.top.position.z = lid(u);
-      for (const n of ['bottom', 'back', 'left', 'right', 'top']) P[n].visible = u > -0.17; P.top.visible = u > 0.16;
-      const stairs = s(ADD + 0.30, ADD + 0.42) - s(ADD + 0.46, ADD + 0.54), show9 = s(SIZE + 0.47, SIZE + 0.56) - s(SIZE + 0.80, SIZE + 0.89), top2 = s(ADD + 0.48, ADD + 0.58) - s(ADD + 0.90, ADD + 0.98);
-      W.d.forEach((d, k) => {
-        const p = d.parts, first = k === 2; for (const x of ['left', 'right']) { const q = d.sl[x].userData.home; d.sl[x].visible = S.v > -0.1; d.sl[x].position.set(q[0], q[1] + S.y, q[2]); }
-        if (first) for (const [n, x, y] of [['side_left', -62, 0], ['side_right', 62, 0], ['back', 0, 62], ['face', 0, -62], ['labels', 0, -62], ['handles', 0, -62]]) { if (!p[n]) continue; const q = p[n].userData.home, e = x ? f(T0 + 0.10, 0.09) : f(T0 + 0.20, 0.09); p[n].position.set(q[0] + x * e, q[1] + y * e - (n === 'handles' ? 26 * f(T0 + 0.29, 0.08) : 0), q[2] + (n === 'labels' ? 26 * f(T0 + 0.29, 0.08) : 0)); }
-        const steps = (STAIR * (2 - k) + 22) * (stairs + show9);
-        if (first && t < SNAP + 0.98) { const up = s(SNAP + 0.855, SNAP + 0.915), on = s(SNAP + 0.90, SNAP + 0.978, z => 1 - (1 - z) ** 2 * (1 - z * 0.2)); d.all.position.set(0, -TRAYAT * (1 - on), (1 - up) * trayZ); }
-        else if (first && t < ADD) { slide(d, H.open); d.all.position.y -= H.off; }
-        else if (!first && t < ADD + 0.30) { const a = 1 - snap((t - ADD - (k ? 0.02 : 0.13)) / 0.16); d.all.visible = a < 0.999; d.all.position.set(0, -430 * a, [-6, 40][k] * smooth((a - 0.62) / 0.36)); }
-        else { d.all.visible = true; slide(d, Math.max(steps, first ? 150 * top2 : 0)); }
-        if (goods.far[k]) goods.far[k].visible = d.all.position.y < -0.6;
-      });
-      for (const m of press) m.morphTargetInfluences[0] = t < ADD ? H.levers : 0;
-    }
-    wallAt(t); platesAt(t); sizesAt(6 + (t - SIZE)); labelsAt(6 + (t - SIZE)); wash(6 + (t - SIZE));
-
-    // the lock bar, its frame and the lock spring (lib/spring_lock.scad: 12 mm sideways, a slope of 22 degrees after 2.8 mm; the spring snaps the bar over from its middle on)
-    if (h.all.visible) {
-      const k = (t - LOCK) / 0.76, tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, P = h.p, shut = b(0.46, 0.58), V = D.spring, x = V.S * (1 - shut), rise = -clamp((x - V.level) * Math.tan(22 * Math.PI / 180), 0, V.lift); P.bar.position.set(x, 0, 0); P.frame.position.z = rise;
+    const s = (t0, t1, f) => span(t, t0, t1, f), show = (c, on) => { if (c) c.all.visible = on; return !!c && on; }, near = (n, a = 0.3, b = 0.3) => t > n - a && t < n + 1 + b;
+    // ---- the pencils: ten colors, the lowest three drawers open. They close; then the highest drawer alone
+    if (show(cabs.pencils, t < N.thin + 1.3)) { const H = thinAt(t); cabs.pencils.d.forEach((d, k) => {
+      const i = 9 - k, late = clamp(opening * 1.5 - 0.2 * (9 - i)), up = smooth(late), y = t < N.thin ? (i < 7 ? 0 : [58, 116, 174][i - 7]) * up * (1 - s(0.50 + 0.07 * (i - 7), 0.68 + 0.07 * (i - 7))) : 0, one = k === 9 && t >= N.thin;
+      d.all.position.set(0, -(one ? H.y : y), one ? H.lift : 0); foldAt(d, one ? mix(D.fold.turn[2], D.fold.turn[3], H.fold) : D.fold.turn[2]); for (const m of d.pencils) m.visible = d.all.position.y < -3;
+    }); arms.morphTargetInfluences[0] = t >= N.thin ? H.squeeze : 0; }
+    // ---- all the way open, stopped, taken off, put back
+    if (show(cabs.first, near(N.open))) { const H = stopAt(t); cabs.first.d.forEach((d, k) => { slide(d, k === 2 ? H.open : 0); if (k === 2) d.all.position.y -= H.off; for (const b in d.parts) if (/^bin/.test(b)) d.parts[b].visible = d.all.position.y < -0.6; }); for (const m of press) m.morphTargetInfluences[0] = H.levers; }
+    // ---- it grows into its place
+    if (space) { space.visible = near(N.size, 0.16); sizesAt(t - N.size, space.visible); }
+    if (show(trays, near(N.bottoms))) { const j = t - N.bottoms; trays.d.forEach((d, k) => {
+      const [x, y] = trays.at[k], i = [3, 1, 2, 0][k], f = i ? snapDown((j - 0.36 - 0.055 * i) / 0.16) : 1; d.all.visible = f > 0; d.all.position.set(x + (i ? [0, -520, 620, 620][i] * (1 - f) : 0), y, d.z + (i ? 0 : 0)); });
+      trays.bins.forEach((b, i) => { const f = (j - 0.05 - 0.055 * i) / 0.15; b.g.visible = f > 0; b.g.position.z = b.home[2] + 520 * (1 - snapDown(f)); }); }
+    if (show(cabs.shop, near(N.shop))) { const j = N.shop, shut = 1 - s(j + 0.86, j + 1.0); [[186, 0.02], [118, 0.09], [56, 0.16]].forEach(([y, a], k) => slide(cabs.shop.d[k], y * s(j + a, j + a + 0.2) * shut)); }
+    if (show(cabs.craft, near(N.craft))) { const j = N.craft, shut = 1 - s(j + 0.86, j + 1.0), D3 = cabs.craft.d, m = s(j + 0.40, j + 0.58); slide(D3[2], (122 * s(j + 0.03, j + 0.20) - 78 * m) * shut); slide(D3[1], 88 * s(j + 0.44, j + 0.60) * shut); slide(D3[0], 130 * s(j + 0.48, j + 0.66) * shut); }
+    if (old.all) { old.all.visible = near(N.kitchen); if (old.all.visible) { const j = t - N.kitchen, out = OLD.far * (s(N.kitchen - 0.06, N.kitchen + 0.10) - s(N.kitchen + 0.85, N.kitchen + 1.0)); old.drawer.position.y = -out;
+      cabs.kitchen.bins.forEach((b, i) => { const f = (j - 0.12 - 0.13 * i - (i ? 0.17 : 0)) / 0.16; b.g.visible = f > 0; b.g.position.z = b.home[2] + 560 * (1 - snapDown(f)); }); old.stacks.forEach((g, i) => { const f = (j - 0.27 - 0.045 * i) / 0.13; g.visible = f > 0; g.position.z = 420 * (1 - snapDown(f)); }); } }
+    if (show(cabs.cover, near(N.cover, 0.3, 0.12))) coverAt(t - N.cover);
+    // ---- the lock bar, its frame and the lock spring (lib/spring_lock.scad: 12 mm sideways, a slope of 22 degrees after 2.8 mm; the spring snaps the bar over from its middle on)
+    if (show(cabs.carry, near(CARRY, 0.25, 0.12))) {
+      const h = cabs.carry, k = (t - CARRY) / 0.76, b = (t0, t1) => span(k, t0, t1), tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, P = h.p, shut = b(0.46, 0.58), V = D.spring, x = V.S * (1 - shut), rise = -clamp((x - V.level) * Math.tan(22 * Math.PI / 180), 0, V.lift); P.bar.position.set(x, 0, 0); P.frame.position.z = rise;
       for (const n of [0, 1]) slide(h.d[n], 0); slide(h.d[2], 46 * (b(0.20, 0.30) - b(0.32, 0.42)) + 0.3 * tug);
       // then the handle folds up, and off it goes
-      const m = h.m, turn = Math.PI / 2 * s(LOCK + 0.72, LOCK + 0.82), lift = s(LOCK + 0.83, LOCK + 0.96), go = s(LOCK + 0.90, LOCK + 1.12); P.handle.position.set(...m.pivot); P.handle.rotation.x = turn; P.pins.position.copy(P.handle.position);
-      h.all.position.set(X.hero - 260 * go, 0, 74 * lift + 420 * s(LOCK + 0.97, LOCK + 1.12)); const lean = 0.09 * (s(LOCK + 0.92, LOCK + 1.0)), hz = m.pivot[2] + 40, hx = m.pivot[0]; h.all.rotation.y = -lean; h.all.position.x += hx - hx * Math.cos(lean) + hz * Math.sin(lean); h.all.position.z += hz - hz * Math.cos(lean) - hx * Math.sin(lean);
+      const m = h.m, turn = Math.PI / 2 * s(CARRY + 0.72, CARRY + 0.82), lift = s(CARRY + 0.83, CARRY + 0.96), go = s(CARRY + 0.90, CARRY + 1.12); P.handle.position.set(...m.pivot); P.handle.rotation.x = turn; P.pins.position.copy(P.handle.position);
+      h.all.position.set(X.carry - 260 * go, 0, 74 * lift + 420 * s(CARRY + 0.97, CARRY + 1.12)); const lean = 0.09 * (s(CARRY + 0.92, CARRY + 1.0)), hz = m.pivot[2] + 40, hx = m.pivot[0]; h.all.rotation.y = -lean; h.all.position.x += hx - hx * Math.cos(lean) + hz * Math.sin(lean); h.all.position.z += hz - hz * Math.cos(lean) - hx * Math.sin(lean);
       const glass = b(0.02, 0.12) - b(0.86, 0.94); for (const n of ['right', 'left', 'top', 'handle', 'pins']) ghosts(P[n].children, glass); for (const d of h.d) for (const n of ['left', 'right']) ghosts(d.sl[n].children, glass, 0.14);
       springAt(x); open1.spring.visible = glass > 0.001; open1.g.visible = glass > 0.001; P.frame.visible = !open1.g.visible; open1.g.position.z = rise; for (const q of open1.teeth) q.visible = open1.g.visible;
     }
-    // at the end the drawer stands open once more
-    if (cabs.end.all.visible) cabs.end.d.forEach((d, k) => slide(d, k === 2 ? 110 * s(END - 0.02, END + 0.16) : 0));
-    storyAt(t, opening);
+    // ---- colors and words; then the wall goes round it
+    if (show(W, t > HUES - 0.3 && t < GONE)) { const j = HUES, stairs = s(j + 0.47, j + 0.56) - s(j + 0.80, j + 0.89); W.d.forEach((d, k) => { d.all.visible = true; slide(d, (STAIR * (2 - k) + 22) * stairs); for (const n in d.parts) if (/^bin/.test(n)) d.parts[n].visible = d.all.position.y < -0.6; }); }
+    if (wall && bed) { wallAt(t); platesAt(t); if (W) { labelsAt(6 + t - HUES); wash(6 + t - HUES); } }
+    // ---- put together: bottom, back, sides, top, sliders, drawers. At the end the highest drawer opens once more
+    if (show(cabs.end, t > N.build - 0.12)) {
+      const u = t - N.build, P = cabs.end.p, g = (a, b) => 1 - snap((u - a) / b), far = (a, b) => 1 - snapDown((u - a) / b);
+      P.bottom.position.y = 0; P.bottom.position.z = 700 * far(-0.10, 0.13); P.back.position.set(0, 60 * g(0.13, 0.05), 900 * far(0.03, 0.10)); P.left.position.set(-110 * g(0.20, 0.06), 0, 900 * far(0.09, 0.11)); P.right.position.set(110 * g(0.25, 0.06), 0, 900 * far(0.14, 0.11)); P.top.position.z = 60 * g(0.35, 0.07) + 900 * far(0.22, 0.13);
+      P.back.visible = u > 0.03; P.left.visible = u > 0.09; P.right.visible = u > 0.14; P.top.visible = u > 0.22;
+      cabs.end.d.forEach((d, k) => { for (const x of ['left', 'right']) { const q = d.sl[x].userData.home; d.sl[x].visible = u > 0.40; d.sl[x].position.set(q[0], q[1] - 420 * (1 - snap((u - 0.40 - 0.02 * k) / 0.14)), q[2]); } const f = snap((u - 0.56 - 0.075 * k) / 0.15); d.all.visible = u > 0.56 + 0.075 * k; if (f < 1) d.all.position.set(0, -520 * (1 - f), 0); else slide(d, k === 2 ? 110 * s(END + 0.02, END + 0.2) : 0); });
+    }
   }
-  const TRAYAT = 330; let trayZ = 0;
-  let swap = null;
-  function sizesAt(T) {
-    const mid = 6.25, one = T < mid ? SH[0] : SH[1], f = T < mid ? span(T, 6.02, 6.12) - span(T, 6.19, mid) : span(T, mid, 6.32) - span(T, 6.40, 6.48);
-    for (const x of SH) x.g.visible = false; const on = one && f > 0.0005 ; W.all.visible = W.all.visible && !on; if (!on) return;
-    one.g.visible = true; const cx = W.m.x0 + W.m.x1, cx2 = one.m.x0 + one.m.x1; one.g.position.set(X.first + (cx - cx2) / 2 * f, 0, 0);
-    for (const p of one.parts) { p.h.position.set(...p.a.map((v, i) => mix(v, p.b[i], f))); if (p.late) p.h.position.y += 26 * (1 - smooth((f - 0.45) / 0.5)); for (const m of p.h.children) m.morphTargetInfluences[0] = f; p.h.visible = !p.late || f > 0.02; }
-  }
+  const STAIR = 46; let swap = null;
   // labels go up and out of their fronts, others come down into them
   function labelsAt(T) {
     if (!swap) { swap = [0, 1, 2].map(k => ({ own: W.d[k].parts.labels, other: (() => { const e = units.get(D.words.own[k]); if (!e) return null; const g = group(W.d[k].all, ...W.d[k].parts.labels.userData.home); for (const b of e.bodies) put(g, geometry(b), of(root.Units.tag('labels', b.i, k), 'w')); return g; })() })); }
@@ -542,7 +602,7 @@ function make(canvas, o = {}) {
     return far;
   }
   function plan(list, r) {               // r: { main, last }: the part of the page that is free for the picture, and the configurator's stage
-    rects = r; shots = list.map(([T, at, half, az, el, fill = 0.86, where = 'main']) => ({ T, x: at[0], y: at[1], z: at[2], az, el, far: Math.log(fit(half, az, el, fill, r[where].w / r[where].h)), rx: r[where].x, ry: r[where].y, rw: r[where].w, rh: r[where].h }));
+    rects = r; shots = list.map(([T, at, half, az, el, fill = 0.86, where = 'main']) => ({ T: o.paged(T), x: at[0], y: at[1], z: at[2], az, el, far: Math.log(fit(half, az, el, fill, r[where].w / r[where].h)), rx: r[where].x, ry: r[where].y, rw: r[where].w, rh: r[where].h }));
     for (const k of ['x', 'y', 'z', 'az', 'el', 'far', 'rx', 'ry', 'rw', 'rh']) {      // a curve through all shots that never swings past one (monotone cubic)
       const n = shots.length, m = []; for (let i = 0; i < n - 1; i++) m.push((shots[i + 1][k] - shots[i][k]) / (shots[i + 1].T - shots[i].T));
       shots.forEach((s, i) => { const a = m[i - 1], b = m[i]; if (a === undefined || b === undefined || a * b <= 0) s['d' + k] = 0; else { const h0 = s.T - shots[i - 1].T, h1 = shots[i + 1].T - s.T, w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; s['d' + k] = (w1 + w2) / (w1 / a + w2 / b); } });
@@ -556,7 +616,7 @@ function make(canvas, o = {}) {
     const v = k => (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * h * a['d' + k] + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * h * b['d' + k];
     const rw = v('rw'), rh = v('rh'), far = Math.exp(v('far')) * (1 + 0.16 * late); look.at.set(v('x'), v('z'), -v('y')); camera.position.copy(look.at).addScaledVector(dirOf(v('az') + 30 * late, v('el') - 9 * late), far); camera.lookAt(look.at); camera.near = Math.max(8, far * 0.12); camera.far = far + 5200; camera.aspect = rw / rh;
     camera.setViewOffset(rw, rh, -v('rx'), -v('ry'), W0, H0); camera.updateMatrixWorld();
-    const r = clamp(far * 0.42, 210, 620), side = span(T, END - 1, END - 0.8), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).lerp(new T3.Vector3(1.1, 0.5, -0.1), late).normalize(); lamp(1 - late); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
+    const r = clamp(far * 0.42, 210, 620), side = span(T, END, END + 0.2), kd = new T3.Vector3(mix(0.16, 0.08, side), mix(1.12, 1.25, side), mix(0.74, 0.8, side)).lerp(new T3.Vector3(1.1, 0.5, -0.1), late).normalize(); lamp(1 - late); key.target.position.copy(look.at); key.position.copy(look.at).addScaledVector(kd, 1500); const c = key.shadow.camera; c.left = c.bottom = -r * 1.25; c.right = c.top = r * 1.25; c.near = 1500 - r * 2.6; c.far = 1500 + r * 2.6; c.updateProjectionMatrix(); key.updateMatrixWorld(); key.target.updateMatrixWorld();
     shared.uSpread.value = 17 / r; ground.position.set(look.at.x, tableZ, look.at.z); ground.scale.set(far * 9, far * 9, 1);
   }
   const tableZ = -12.85;                 // under the feet of cabinets with a lock (they stand on the same table as the others)
@@ -581,22 +641,30 @@ function make(canvas, o = {}) {
     shared.uAO.value = ra.texture; R.setRenderTarget(null); R.shadowMap.needsUpdate = auto; R.render(scene, camera); tris += R.info.render.triangles;
   }
   // fine: for a picture that stands still, with much finer light
-  function draw(T, opening = 1, fine = still, over = null) { if (!ready) return false; first = opening; page = T; T = told(T); pose(T, opening); if (over) magnify(T, fine, over); aim(T); render(fine); return true; }
-  // a magnifying glass over the picture: the tooth of the top drawer and the frame that stops it; later a snap joint. over: a 2D canvas as big as the picture
-  let clean = true;
+  function draw(T, opening = 1, fine = still, over = null) { if (!ready) return false; first = opening; page = T; T = o.told(T); pose(T, opening); if (over) magnify(T, fine, over); aim(T); render(fine); return true; }
+  // over the picture: a magnifying glass (the lever that stops a drawer, the frame that locks it), a finger's push, and how big a place is. over: a 2D canvas as big as the picture
+  let clean = true, glass = null;      // glass: where the magnifying glass is, for the tests
   function magnify(T, fine, over) {
+    glass = null;
     const x = over.getContext('2d'); if (!clean) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, over.width, over.height); clean = true; } if (!rects) return;
-    const k = (T - LOCK) / 0.76, u = panelsAt(T), near = T > SNAP && T < OPEN, f = span(k, 0.10, 0.18) - span(k, 0.85, 0.91), g = near ? span(u, 0.235, 0.285) - span(u, 0.72, 0.77) : 0, S = clickAt(T), H = stopAt(T);
-    if (f > 0.001) lens(T, fine, over, x, f, [X.hero + 180.6, 5.6, 115.2], [X.hero + 180.6, 5.6, 115.2], 62, 9, 8.6);
-    if (g > 0.001) { const m = W.m; jointAt(Math.max(0, lid(u))); lens(T, fine, over, x, g, [X.first + m.x1, 55.6, m.z1 + 1 + lid(u) / 2], [0, 0, JZ + 8 * 0.2], -80, 9, 8 * 9.4, joint.g, span(u, LID[2] - 0.003, LID[2] + 0.07, a => a)); }
-    if (S.lens > 0.001 && near) { const q = W.d[2].sl.left.userData.home, s = slideAt('wall', S.y, S.f); lens(T, fine, over, x, S.lens, [X.first + q[0], q[1] + 48, q[2] + 4], [0, 42 * CUTS, JZ], 84, 7, 29 * CUTS, s.g, S.click); }
-    if (H.lens > 0.001 && T > OPEN && T < ADD) { const d = W.d[2], s = slideAt('drawer', H.rel, H.levers), at = n => { const q = d.sl[n].userData.home; return [X.first + q[0], q[1] - Math.min(88, H.open / 2) + 38, q[2] - 5]; };
-      lens(T, fine, over, x, H.lens, at('right'), [0, 37 * CUTS, JZ - 3 * CUTS], 84, 7, 22 * CUTS, s.g, H.click, H.push > 0.001 && { f: H.push, down: H.levers, at: ['left', 'right'].map(at), in: [0, 37 * CUTS, JZ + CUTS * (-6.4 - 2 * H.levers)] }); }
+    const k = (T - CARRY) / 0.76, f = whole ? span(k, 0.10, 0.18) - span(k, 0.85, 0.91) : 0, spot = [X.carry + 180.6, 5.6, whole ? D.spring.fingers[2] - 1.8 : 0];
+    if (f > 0.001 && f <= 1) lens(T, fine, over, x, f, spot, spot, 62, 9, 8.6);
+    if (T > OPEN && T < OPEN + 1) { const H = stopAt(T); if (H.lens > 0.001) { const d = cabs.first.d[2], s = slideAt('drawer', H.rel, H.levers), at = n => { const q = d.sl[n].userData.home; return [X.first + q[0], q[1] - Math.min(88, H.open / 2) + 38, q[2] - 5]; };
+      lens(T, fine, over, x, H.lens, at('right'), [0, 37 * CUTS, JZ - 3 * CUTS], 84, 7, 22 * CUTS, s.g, H.click, H.push > 0.001 && { f: H.push, down: H.levers, at: ['left', 'right'].map(at), in: [0, 37 * CUTS, JZ + CUTS * (-6.4 - 2 * H.levers)] }); } }
+    const place = () => { aim(T); const q = over.width / W0; x.setTransform(q, 0, 0, q, 0, 0); clean = false; return (a, b, c) => { const p = new T3.Vector3(a, c, -b).project(camera); return [(p.x + 1) / 2 * W0, (1 - p.y) / 2 * H0]; }; }, line = light() ? '#1c1f26' : '#f4f2ec';
+    // two fingers squeeze the drawer: a mark with an arrow on each side, at the pads
+    if (T > N.thin && T < N.thin + 1) { const H = thinAt(T); if (H.marks > 0.001) { const on = place(), y = D.fold.squeeze[3] - H.y, z = cabs.pencils.m.z[9] + 3 + H.lift, mid = on(84, y, z); for (const v of [-4, 172]) { const a = on(v, y, z), l = Math.hypot(mid[0] - a[0], mid[1] - a[1]), u = [(mid[0] - a[0]) / l, (mid[1] - a[1]) / l], r = clamp(l * 0.16, 11, 20), c = [a[0] - u[0] * r * (1.7 - 0.7 * H.squeeze), a[1] - u[1] * r * (1.7 - 0.7 * H.squeeze)];
+      x.globalAlpha = H.marks; x.fillStyle = '#ffffff'; x.strokeStyle = '#1c1f26'; x.lineWidth = Math.max(2, r * 0.14); x.beginPath(); x.arc(c[0], c[1], r, 0, 7); x.fill(); x.stroke(); x.lineWidth = Math.max(2, r * 0.2); x.lineCap = x.lineJoin = 'round'; const n = [-u[1], u[0]], P = (a, b) => [c[0] + r * (a * u[0] + b * n[0]), c[1] + r * (a * u[1] + b * n[1])]; x.beginPath(); x.moveTo(...P(-0.5, 0)); x.lineTo(...P(0.5, 0)); x.moveTo(...P(0.08, -0.42)); x.lineTo(...P(0.5, 0)); x.lineTo(...P(0.08, 0.42)); x.stroke(); } x.globalAlpha = 1; } }
+    // the size of the place in the shelf
+    if (space && T > N.size && T < N.size + 1) { const a = span(T, N.size + 0.05, N.size + 0.13) - span(T, N.size + 0.88, N.size + 0.95); if (a > 0.001) { const on = place(), { w, h, z } = SPACE, l = X.size + 84 - w / 2, r = l + w, b = tableZ + z, y = -16, z1 = clamp(Math.min(rects.main.w, rects.main.h) * 0.035, 14, 19);
+      const measure = (p, q, say, [dx, dy]) => { const A = [p[0] + dx, p[1] + dy], B = [q[0] + dx, q[1] + dy], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [-u[1] * 6, u[0] * 6]; x.globalAlpha = a; x.strokeStyle = line; x.lineWidth = 2; x.beginPath(); x.moveTo(...A); x.lineTo(...B); for (const e of [A, B]) { x.moveTo(e[0] - n[0], e[1] - n[1]); x.lineTo(e[0] + n[0], e[1] + n[1]); } x.stroke();
+        x.font = `650 ${z1}px Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], wide = x.measureText(say).width / 2 + 9; x.fillStyle = line; x.beginPath(); x.rect(m[0] - wide, m[1] - z1 * 0.8, 2 * wide, z1 * 1.6); x.fill(); x.fillStyle = light() ? '#ffffff' : '#1c1f26'; x.fillText(say, m[0], m[1] + 0.5); x.globalAlpha = 1; };
+      measure(on(l, y, b), on(r, y, b), `${w} mm`, [0, Math.min(34, z1 * 1.7)]); measure(on(l, y, b), on(l, y, b + h), `${h} mm`, [-Math.min(34, z1 * 1.9), 0]); } }
   }
   // cut: shapes that are cut open, which nothing else shows; without them the glass shows the scene itself. push: a finger presses: where in the picture, and where in the glass.
   // spot: what the ring in the picture goes round. look at: what the glass shows, from the turn az and the height el, half: half as much as it shows.
   function lens(T, fine, over, x, f, spot, to, az, el, half, cut, click = 0, push = null) {
-    const m = rects.main, wide = m.w < W0 - 1, D = clamp(Math.min(m.w, m.h) * (wide ? 0.43 : 0.5), 150, 400) * mix(0.6, 1, f), R1 = clamp(D * 0.045, 7, 15), cx = m.x + m.w - D / 2 - (wide ? 12 : 10), cy = m.y + m.h - D / 2 - (wide ? 86 : 4);
+    const m = rects.main, wide = m.w < W0 - 1, D = clamp(Math.min(m.w, m.h) * (wide ? 0.43 : 0.5), 150, 400) * mix(0.6, 1, f), R1 = clamp(D * 0.045, 7, 15), cx = m.x + m.w - D / 2 - (wide ? 36 : 10), cy = m.y + m.h - D / 2 - (wide ? 86 : W0 < 700 ? 12 : 36); glass = { x: cx, y: cy, r: D / 2 + 4 };      // (the words begin where the picture's room ends: clear of the glass by 24 px and more)
     aim(T); const p = new T3.Vector3(spot[0], spot[2], -spot[1]).project(camera), px = (p.x + 1) / 2 * W0, py = (1 - p.y) / 2 * H0;
     const off = cut && scene.children.concat(world.children).filter(c => c.visible && c !== world && !c.isLight && c !== cut && c !== key.target);
     const on = (q, w, h) => { const p = new T3.Vector3(q[0], q[2], -q[1]).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; }, marks = push ? push.at.map(q => on([q[0], q[1], q[2] + 3 - 3 * push.down], W0, H0)) : [];
@@ -618,62 +686,69 @@ function make(canvas, o = {}) {
        for (const [a, b] of marks) dot(a, b - R1 * 0.9, clamp(D * 0.045, 9, 16)); }
     x.globalAlpha = 1;
   }
-  function dispose() { for (const g of geos.keys()) g.dispose(); for (const m of mats) m.dispose(); for (const x of [dt, ra, rb]) if (x) x.dispose(); scene.environment.dispose(); R.dispose(); R.forceContextLoss(); units = D = null; ready = false; }
-  return { load, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get bed() { return bed; }, get ready() { return ready; }, get triangles() { return tris; }, renderer: R, scene, camera, get data() { return D; } };
+  function dispose() { gone = true; for (const g of geos.keys()) g.dispose(); for (const m of mats) m.dispose(); for (const x of [dt, ra, rb]) if (x) x.dispose(); scene.environment.dispose(); R.dispose(); R.forceContextLoss(); units = D = null; ready = false; }
+  return { load, loadMore, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get bed() { return bed; }, get ready() { return ready; }, get whole() { return whole; }, get triangles() { return tris; }, get glass() { return glass; }, renderer: R, scene, camera, get data() { return D; } };
 }
 // ---------------------------------------------------------------- where the camera is. [T, looks at, half the size it must show, turn, height, how much of the room that fills, which room]
 const at = (n, x, y, z) => [X[n] + x, y, z];
 const SHOTS = [
-  [0, at('old', 84, -120, 150), [130, 130, 70], 24, 44, 0.90],
-  [0.55, at('old', 84, -90, 150), [130, 130, 70], 20, 48, 0.92],
-  [2.20, at('old', 84, 0, 170), [140, 200, 80], 16, 38, 0.92],
-  [2.90, at('old', 84, 40, 150), [150, 190, 120], 26, 28, 0.92],
-  [3.10, at('old', -36, -100, 90), [250, 180, 130], 14, 42, 0.94],
-  [3.38, at('old', -36, -100, 90), [250, 180, 130], 14, 45, 0.94],
-  [3.64, at('old', 84, -100, 150), [126, 120, 60], 22, 48, 0.90],
-  [3.96, at('old', 84, -106, 146), [118, 104, 46], 18, 54, 0.92],
-  [4.16, at('old', 84, -108, 146), [104, 100, 34], 0, 72, 0.88],
-  [4.34, at('old', 84, -108, 146), [104, 100, 34], 0, 72, 0.88],
-  [4.52, at('old', 84, -112, 168), [112, 112, 76], 16, 50, 0.90],
-  [4.92, at('old', 84, -112, 168), [112, 112, 76], 20, 48, 0.90],
-  [4.97, at('first', 480, -180, 90), [560, 160, 110], 24, 40, 0.92],
-  [5.03, at('first', 84, -246, 66), [140, 130, 96], 28, 34, 0.90],
-  [5.44, at('first', 84, -246, 66), [140, 130, 96], 33, 34, 0.90],
-  [5.88, at('first', 84, -246, 34), [124, 116, 50], 36, 38, 0.90],
-  [6.10, at('first', 84, -120, 130), [190, 330, 170], 34, 26, 0.92],
-  [6.24, at('first', 104, -104, 100), [150, 290, 122], 32, 24, 0.98],
-  [6.44, at('first', 108, -100, 90), [150, 285, 112], 33, 23, 0.98],
-  [6.70, at('first', 106, -106, 84), [146, 285, 108], 34, 23, 0.98],
-  [6.86, at('first', 106, -106, 84), [146, 285, 108], 34, 23, 0.98],
-  [6.99, at('first', 96, 0, 76), [120, 170, 96], 38, 25, 0.90],
-  [7.09, at('first', 104, -66, 74), [112, 244, 84], 50, 25, 0.94],
-  [7.84, at('first', 104, -66, 74), [112, 244, 84], 50, 25, 0.94],
-  [8.10, at('first', 100, -110, 74), [126, 290, 94], 36, 29, 0.92],
-  [8.42, at('first', 84, -20, 80), [120, 180, 90], 30, 38, 0.92],
-  [8.64, at('first', 130, -70, 100), [170, 190, 80], 24, 48, 0.92],
-  [8.90, at('first', 130, -70, 100), [170, 190, 80], 24, 48, 0.92],
-  [9.02, at('first', 84, 70, 74), [120, 110, 88], 26, 20, 0.80],
-  [9.36, at('first', 84, 70, 94), [160, 136, 106], 31, 21, 0.88],
-  [9.54, at('first', 84, 40, 80), [112, 146, 92], 27, 27, 0.90],
-  [9.74, at('first', 84, 40, 80), [112, 146, 92], 33, 27, 0.90],
-  [9.88, at('hero', 330, 60, 90), [420, 120, 100], 38, 26, 0.92],
-  [10.0, at('hero', 126, 60, 72), [146, 116, 100], 42, 27, 0.94],
-  [10.68, at('hero', 126, 60, 72), [146, 116, 100], 44, 27, 0.94],
-  [10.82, at('hero', 84, 76, 116), [116, 108, 128], 30, 18, 0.90],
-  [10.94, at('hero', 84, 76, 150), [122, 110, 156], 26, 15, 0.90],
-  [11.02, at('first', 90, 40, 84), [270, 120, 100], 28, 24, 0.92],
-  [11.13, at('first', 116, 60, 100), [350, 110, 106], 30, 28, 0.98],
-  [11.28, at('first', 104, 60, 104), [334, 110, 106], 24, 31, 0.98],
-  [11.40, at('first', 84, 60, 120), [312, 110, 110], 19, 33, 0.98],
-  [11.53, at('first', 84, 70, 190), [312, 104, 170], 26, 20, 0.93],
-  [11.68, at('first', 84, 70, 225), [312, 104, 190], 25, 16, 0.93],
-  [11.84, at('first', 84, 70, 186), [312, 104, 204], 19, 9, 0.92],
-  [11.98, at('first', 84, 70, 186), [312, 104, 204], 17, 9, 0.92],
-  [12.20, at('first', 84, -625, 150), [580, 830, 220], 11, 28, 1],
-  [12.70, at('first', 84, -630, 100), [572, 825, 190], 5, 38, 1],
-  [12.84, at('first', -560, -300, 120), [760, 460, 190], 22, 31, 0.96],
-  [13.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
+  [0, at('pencils', 84, 20, 50), [105, 166, 60], 34, 32, 0.92],
+  [0.45, at('pencils', 84, 20, 50), [105, 166, 60], 30, 34, 0.92],
+  [0.88, at('pencils', 84, 90, 62), [105, 120, 62], 30, 24, 0.90],
+  [1.06, at('pencils', 100, 20, 84), [104, 90, 40], 26, 26, 0.90],
+  [1.18, at('pencils', 100, -20, 86), [100, 90, 36], 24, 30, 0.90],
+  [1.40, at('pencils', 84, -60, 84), [108, 150, 44], 32, 36, 0.92],
+  [1.62, at('pencils', 84, -80, 90), [108, 160, 50], 34, 36, 0.92],
+  [1.82, at('pencils', 84, -110, 104), [108, 170, 50], 24, 48, 0.92],
+  [1.93, at('first', 420, -40, 80), [520, 180, 110], 30, 34, 0.92],
+  [2.04, at('first', 104, -66, 74), [112, 244, 84], 46, 25, 0.94],
+  [2.84, at('first', 104, -66, 74), [112, 244, 84], 50, 25, 0.94],
+  [3.02, at('size', 84, 90, 136), [210, 130, 150], 24, 13, 0.92],
+  [3.45, at('size', 84, 90, 136), [205, 130, 150], 16, 12, 0.92],
+  [3.86, at('size', 84, 90, 136), [205, 130, 150], 10, 11, 0.92],
+  [4.04, at('bottoms', 84, 70, 20), [118, 118, 46], 24, 46, 0.90],
+  [4.32, at('bottoms', 84, 70, 20), [116, 116, 40], 20, 50, 0.90],
+  [4.62, at('bottoms', 198, 190, 10), [220, 226, 36], 8, 64, 0.92],
+  [4.86, at('bottoms', 198, 190, 10), [220, 226, 36], 4, 68, 0.92],
+  [5.03, at('shop', 105, -20, 80), [140, 200, 104], 32, 30, 0.92],
+  [5.40, at('shop', 105, -30, 84), [136, 196, 100], 26, 40, 0.94],
+  [5.62, at('shop', 105, -80, 84), [126, 112, 54], 10, 56, 0.88],
+  [5.86, at('shop', 105, -80, 84), [126, 112, 54], 4, 58, 0.88],
+  [6.03, at('craft', 84, -20, 76), [112, 130, 70], 28, 40, 0.92],
+  [6.26, at('craft', 84, -60, 92), [104, 90, 40], 14, 58, 0.90],
+  [6.40, at('craft', 84, -60, 92), [104, 90, 40], 10, 58, 0.90],
+  [6.68, at('craft', 84, -24, 70), [112, 140, 70], 24, 42, 0.92],
+  [6.86, at('craft', 84, -24, 70), [112, 140, 70], 28, 40, 0.92],
+  [7.04, at('kitchen', 131, -60, 130), [176, 176, 86], 24, 40, 0.90],
+  [7.40, at('kitchen', 131, -72, 140), [160, 160, 60], 16, 50, 0.92],
+  [7.84, at('kitchen', 131, -84, 136), [160, 160, 46], 6, 60, 0.92],
+  [8.03, at('cover', 84, 60, 26), [120, 140, 46], 46, 26, 0.90],
+  [8.36, at('cover', 84, 60, 26), [120, 140, 46], 40, 27, 0.90],
+  [8.52, at('cover', 84, 30, 50), [124, 170, 70], 24, 28, 0.90],
+  [8.72, at('cover', 84, 84, 106), [130, 90, 136], 16, 14, 0.88],
+  [8.86, at('cover', 84, 84, 112), [130, 90, 140], 12, 13, 0.88],
+  [9.02, at('carry', 126, 60, 72), [146, 116, 100], 42, 27, 0.94],
+  [9.68, at('carry', 126, 60, 72), [146, 116, 100], 44, 27, 0.94],
+  [9.82, at('carry', 84, 76, 116), [116, 108, 128], 30, 18, 0.90],
+  [9.94, at('carry', 84, 76, 150), [122, 110, 156], 26, 15, 0.90],
+  [10.04, at('look', 84, 50, 76), [118, 130, 90], 26, 24, 0.86],
+  [10.40, at('look', 84, 40, 78), [118, 140, 92], 32, 25, 0.88],
+  [10.74, at('look', 84, 40, 80), [112, 146, 92], 30, 28, 0.90],
+  [10.90, at('look', 84, 60, 84), [130, 120, 96], 28, 25, 0.90],
+  [11.13, at('look', 116, 60, 100), [350, 110, 106], 30, 28, 0.98],
+  [11.28, at('look', 104, 60, 104), [334, 110, 106], 24, 31, 0.98],
+  [11.40, at('look', 84, 60, 120), [312, 110, 110], 19, 33, 0.98],
+  [11.53, at('look', 84, 70, 190), [312, 104, 170], 26, 20, 0.93],
+  [11.68, at('look', 84, 70, 225), [312, 104, 190], 25, 16, 0.93],
+  [11.84, at('look', 84, 70, 186), [312, 104, 204], 19, 9, 0.92],
+  [11.98, at('look', 84, 70, 186), [312, 104, 204], 17, 9, 0.92],
+  [12.20, at('look', 84, -625, 150), [580, 830, 220], 11, 28, 1],
+  [12.80, at('look', 84, -630, 100), [572, 825, 190], 5, 38, 1],
+  [13.03, at('end', 84, 40, 90), [150, 150, 110], 34, 26, 0.90],
+  [13.50, at('end', 84, 0, 86), [150, 200, 110], 36, 25, 0.90],
+  [13.82, at('end', 84, 0, 86), [150, 190, 106], 34, 24, 0.90],
   [14.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
+  [15.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
 ];
 // the colors it tries on, in the filaments the configurator has
 const PAINTS = [
@@ -681,6 +756,5 @@ const PAINTS = [
   { body: { cabinet: '10101', drawer: '10400', slider: '10101', label: '10101' }, text: {}, use: {}, piece: {} },
   { body: { cabinet: '10100', drawer: '10204', slider: '10203', label: '10100' }, text: {}, use: {}, piece: {} },
 ];
-for (const s of SHOTS) s[0] = paged(s[0]);
-root.IntroScene = { make, SHOTS, PAINTS, paged };
+root.IntroScene = { make, SHOTS, PAINTS, ACTS };
 })(window);

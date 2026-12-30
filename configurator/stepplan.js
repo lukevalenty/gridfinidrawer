@@ -71,7 +71,7 @@ async function make(raw, say, stopped) {
 // (ids as in the plan for an arrangement, printplan.js: what was printed by that plan is known here too)
 function part(c, e, place = '') {
   const b = bits.get(keyOf(c, e)), fil = (part, piece) => { const o = Paint.ofPart(part, piece); return Paint.filament(c.st.paint, o.k, o.what, c.bed); };
-  const x = { name: e.name, w: b.w, d: b.d, solid: b.solid, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...K.markOf(s) })), feetIn: (e.subs || []).some(s => s.part === 'cabinet_bottom_feet') };
+  const x = { name: e.name, w: b.w, d: b.d, solid: b.solid, body: fil(e.part, e.piece), subs: (e.subs || []).map(s => ({ fil: fil(s.part, e.piece), part: s.part, ...K.markOf(s) })), feetIn: (e.subs || []).some(s => /^(cabinet_bottom_feet|cover_band)$/.test(s.part)) };
   const id = K.partId(e) + '-' + K.hash(J1([e.part, e.name, e.settings, x.body, x.subs, ...(e.part === 'cabinet_back' ? [J1(G.onBack(c.st) || '')] : [])]) + b.form.slice(0, 5).map(v => Math.round(v)).join()) + (e.over && e.over.only_drawer !== undefined ? '-' + K.hash(J1(b.form)) : '');
   K.know(id, b.form);
   return { id, ...x, qty: e.qty, feat: b.feat, tri: b.tri, part: e.part, form: b.form, from: { c, e }, colors: [x.body, ...x.subs.map(s => s.fil)], cab: place, ...(e.at ? { at: e.at, covers: K.covers(e.part, c.v, Object.keys(e.at).map(Number)) } : {}) };
