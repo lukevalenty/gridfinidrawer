@@ -300,6 +300,7 @@ function steps(d, kit) {
   } else add({ id: 'top', title: 'Push the top on', done: shell, move: [go([roof], [0, 0, out])], parts: [need('cabinet_top', roof)] });
   const cab = open => locked ? [...shell, roof, barAt(open ? L[2] : 0), portalAt(open ? L[2] : 0), ...more(open)] : [...shell, roof], carry = Q.one('carry_handle', 'carry_handle'), pins = [Q.one('pin_left', 'ch_dowel'), Q.one('pin_right', 'ch_dowel')], held = [];
   sect = 'carry';
+  const size = /hinge pins are 2 × .*?(?:× ([\d.]+) mm|cut to ([\d.]+) mm)/.exec((kit.log || []).find(l => l.includes('hinge pins are')) || ''), metalPin = () => { const n = d.value('carry_handle_pin').toUpperCase(); return !size ? n : size[1] ? n.replace(' SCREW', ` × ${size[1]} SCREW`) : `${n}, ${size[2]} MM LONG`; };
   if (carry) {
     const [yp, zp, xin] = P.carry, b = Q.box([pins[0]]), inward = P.cx + xin - b[0][0] + 0.6, near = { at: [P.cx, yp + 6, zp], span: far(W, 0.75, 120, 190), cam: [18, 46] };
     add({ id: 'carry_handle', title: 'Lay the carry handle into the top', done: [...cab(true), ...inPlace], move: [go([carry], [0, 0, far(W, 0.35, 60, 90)])], parts: [need('carry_handle', carry)], cam: [28, 36] });
@@ -308,7 +309,7 @@ function steps(d, kit) {
       const s = i ? -1 : 1, metal = d.value('carry_handle_pin') !== 'printed dowel';
       add({ id: i ? 'pin_right' : 'pin_left', title: `Push the ${i ? 'other' : 'first'} pin through the hinge, from the middle outward`, done: [...cab(true), ...inPlace, carry, ...pins.slice(0, i)],
         move: [{ pieces: [p], path: [{ t: [s * inward, 0, 42], at: 0 }, { t: [s * inward, 0, 0], at: 0.45 }, { t: [0, 0, 0], at: 1 }], turn: 0, bent: true }],
-        parts: [metal ? { i: -1, n: 1, show: p, name: d.value('carry_handle_pin').toUpperCase() } : need('ch_dowel', p, 1)], frame: near, cam: near.cam });
+        parts: [metal ? { i: -1, n: 1, show: p, name: metalPin() } : need('ch_dowel', p, 1)], frame: near, cam: near.cam });
     });
     if (!w || w.carried) held.push(carry, ...pins);
   }
