@@ -17,7 +17,7 @@ or_R = [1.8, 1.2, 4.4, 2.4, 0];            // ... and rear ends: thin and deep (
 function or_E(b) = b ? or_R : or_S;
 or_F = [3.2, 1.4, 4.4, 2.0, 0];            // the drawer bottom's edges
 or_ct = [0.1, 0.25];                    // play in t: at the flat side, at the other
-function or_cr(p) = p[4] > 0 ? 0.4 : 0.3;                            // play in r between the solid flanks: goes together up to 0.13 mm too fat on every face; the pads take it up
+function or_cr(p) = p[4] > 0 ? 0.46 : 0.3;                            // play in r between the solid flanks: goes together up to 0.15 mm too fat on every face; the pads take it up
 or_cd = 0.55;                           // past the rail's end; more under a ceiling that is a bridge
 or_cb = 0.8;
 // wedges of the back
@@ -58,7 +58,7 @@ module or_mouth(p, a, m, up, e = or_cd) hull() { or_slice(a - 0.01, [[-1, -or_ct
     or_slice(a + m, [[-1, -or_ct[0]], [p[2] + e, -or_ct[0]], [p[2] + e, p[0] + or_ct[1]], [-1, p[0] + or_ct[1]]]); }
 
 // ---- a pad from s0 (free end) to s0 + or_pl(p) (root, toward the rail's front end)
-module or_pad_cut(p, s0) translate([s0 - 0.8, 0, -1]) cube([or_pl(p) + 0.8, 20, 30]);
+module or_pad_cut(p, s0) translate([s0 - 0.8, p[4] > 0 ? -or_sb : 0, -1]) cube([or_pl(p) + 0.8, 20, 30]);
 module or_pad(p, s0) if (or_springs) { f = p[3]; N = p[0]; H = N + p[1]; L = or_pl(p); B = or_pg(p) + or_pt(p); pp = or_pq(p);
     intersection() {
         union() {
@@ -69,7 +69,7 @@ module or_pad(p, s0) if (or_springs) { f = p[3]; N = p[0]; H = N + p[1]; L = or_
         translate([0, 0, -1]) linear_extrude(30) polygon([[s0, or_pg(p)], [s0 + L - or_pg(p), or_pg(p)], [s0 + L, 0], [s0 + L + 0.5, 0], [s0 + L + 0.5, 20], [s0, 20]]);
     } }
 // ---- a latch: free end at s0, root at s0 + or_ll
-module or_latch_cut(p, s0, L = or_ll) translate([s0 - 0.8, 0, -1]) cube([L + 0.8, 20, 30]);
+module or_latch_cut(p, s0, L = or_ll) translate([s0 - 0.8, p[4] > 0 ? -or_sb : 0, -1]) cube([L + 0.8, 20, 30]);
 // h: its tooth's height; w: how wide the tooth's end is; k: how long the ramp behind it; o: how far it stands from the free end
 module or_latch(p, s0, h = or_lh, w = or_lw - 0.9, k = 3.3, L = or_ll, lt = or_lt, o = 1.2) if (or_springs) { R = p[2]; r0 = R - lt; H = p[0] + p[1]; a = s0 + o;
     intersection() { linear_extrude(H) polygon([[s0, r0], [s0, R - 0.1], [a, R - 0.1], [a - h * or_tan, R + h], [a + w, R + h], [a + w + k, R - 0.1], [s0 + L + 0.5, R - 0.1], [s0 + L + 0.5, 0], [s0 + L, 0], [s0 + L, r0 - 1.2], [s0 + L - 1.2, r0]]);
@@ -162,10 +162,10 @@ module or_e_groove(b, z0) { p = or_E(b); e = or_es(b); or_groove(p, [[z0 - 1, 0]
 // the bottom's tabs: dovetails that hold front and back in the middle. Their slots are open below
 function or_tw(b) = b ? 16 : 12; or_tr = 4.4; or_tf = 0.5; or_th = 4.6;      // width at the edge, reach, flare per mm, height
 function or_tx() = let (n = max(1, floor(grid_width / 2))) [for (k = [0 : n - 1]) (k + 0.5) * gw / n];
-module or_tab_2d(b, g = 0, e = 0) let (a = or_tw(b) / 2 + g, r = or_tr + e) polygon([[-a - g, -1], [-a - g, 0], [-a, g], [-a - or_tf * r, r], [a + or_tf * r, r], [a, g], [a + g, 0], [a + g, -1]]);
+module or_tab_2d(b, g = 0, e = 0) let (a = or_tw(b) / 2 + g, r = or_tr + e) polygon([[-a - g, -1], [-a - g, 0], [-a - or_tf * g, g], [-a - or_tf * r, r], [a + or_tf * r, r], [a + or_tf * g, g], [a + g, 0], [a + g, -1]]);
 module or_tabs(b) for (x = or_tx()) translate([x, b ? gd : 0, fl_z0]) scale([1, b ? 1 : -1, 1]) { linear_extrude(or_th) translate([-or_tw(b) / 2, -1]) square([or_tw(b), 1.01]); hull() for (q = [[or_th - 1.4, 0], [or_th, 1.4]]) linear_extrude(q[0]) polygon([[-or_tw(b) / 2, 0], [or_tw(b) / 2, 0], [or_tw(b) / 2 + or_tf * or_tr - q[1], or_tr - q[1]], [q[1] - or_tw(b) / 2 - or_tf * or_tr, or_tr - q[1]]]); }
-module or_tab_slots(b, z0) for (x = or_tx()) translate([x, b ? gd : 0, 0]) scale([1, b ? 1 : -1, 1]) { translate([0, 0, z0 - 1]) linear_extrude(fl_z0 + or_th + 0.3 - z0 + 1) or_tab_2d(b, 0.35, or_cb);
-    hull() { translate([0, 0, z0 - 0.01]) linear_extrude(0.01) or_tab_2d(b, 1.8, or_cb); translate([0, 0, z0 + 2.2]) linear_extrude(0.01) or_tab_2d(b, 0.35, or_cb); } }
+module or_tab_slots(b, z0) for (x = or_tx()) translate([x, b ? gd : 0, 0]) scale([1, b ? 1 : -1, 1]) { translate([0, 0, z0 - 1]) linear_extrude(fl_z0 + or_th + 0.3 - z0 + 1) or_tab_2d(b, 0.4, or_cb);
+    hull() { translate([0, 0, z0 - 0.01]) linear_extrude(0.01) or_tab_2d(b, 1.8, or_cb); translate([0, 0, z0 + 2.2]) linear_extrude(0.01) or_tab_2d(b, 0.4, or_cb); } }
 module or_floor_add() { xd_step(); or_dl() or_at_F() or_f_rail(); or_tabs(false); or_tabs(true); }
 
 module or_side() {
