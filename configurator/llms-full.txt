@@ -141,7 +141,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `feet_style` | How the feet are made | `push_in` (rubber, pushed in), `printed` (rubber, printed with the bottom), `solid` | automatic | Rubber feet need a spool of TPU. Solid ones are part of the bottom, in its own plastic. |
 | `foot_shape` | Foot shape | `round`, `square`, `bar`, `L` | automatic | Bar and L have the most grip. |
 | `foot_d` | Foot width | 8 to 14 | 11 | Round and square feet. |
-| `foot_w` | Foot width under the wall | 0 to 22, 0 = automatic | automatic | Bar and L feet. |
+| `foot_w` | Foot width under the wall | 6 to 22, 0 = automatic | automatic | Bar and L feet. |
 | `foot_len` | Foot length | 14 to 70 | 40 | L feet. |
 | `foot_protrude` | How far the feet stand out | 1 to 3 | 1.6 |  |
 | `foot_dimples` | Dimples in the top for stacking | yes, no | yes | The feet of a cabinet on top sit in them. |

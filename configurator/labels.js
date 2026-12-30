@@ -97,7 +97,7 @@ const L = {
   feet_style: ['feet', 'How the feet are made', 'Rubber feet need a spool of TPU. Solid ones are part of the bottom, in its own plastic.', 'tpu rubber solid', { o: { push_in: 'Rubber, pushed in', printed: 'Rubber, printed with the bottom', solid: 'Solid' } }],
   foot_shape: ['feet', 'Foot shape', 'Bar and L have the most grip.', '', { o: { round: 'Round', square: 'Square', bar: 'Bar', L: 'L' } }],
   foot_d: ['feet', 'Foot width', 'Round and square feet.', 'diameter', { r: [8, 14, 0.5] }],
-  foot_w: ['feet', 'Foot width under the wall', 'Bar and L feet.', '', { r: [0, 22, 0.5], auto: 18 }],
+  foot_w: ['feet', 'Foot width under the wall', 'Bar and L feet.', '', { r: [0, 22, 0.5], auto: 18, least: 6, was: [0.5, 22] }],
   foot_len: ['feet', 'Foot length', 'L feet.', '', { r: [14, 70, 1] }],
   foot_protrude: ['feet', 'How far the feet stand out', '', 'height', { r: [1, 3, 0.1] }],
   foot_dimples: ['feet', 'Dimples in the top for stacking', 'The feet of a cabinet on top sit in them.', 'stack'],

@@ -61,7 +61,7 @@ function fit(D, defs, state) {
     if (value('grid_width') < N.width) move('grid_width', N.width, 'width');
     if (value('grid_width') > N.most) move('grid_width', N.most, 'width');
   }
-  if (drawers().some(d => d.low) && value('grid_width') < Drawers.LOW_WIDTH) move('grid_width', Drawers.LOW_WIDTH, 'width');
+  if (drawers().some(d => d.low || d.type === 'slim') && value('grid_width') < Drawers.LOW_WIDTH) move('grid_width', Drawers.LOW_WIDTH, 'width');
   if (drawers().some(d => d.low && d.type === 'slim')) {      // (their sides have hooks behind the slide groove)
     if (value('rail_thickness') && value('rail_thickness') < 7.3) { del('rail_thickness'); note('rail_thickness', 'walls 7.5 mm, for the low drawers'); }
     if (!value('rail_thickness') && value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the low drawers'); }
@@ -80,10 +80,13 @@ function fit(D, defs, state) {
     if (lost) note('drawer_things', `${lost === 1 ? 'one bin' : lost + ' bins'} less (no room for ${lost === 1 ? 'it' : 'them'} at this size)`);
     if (other) for (const [k, v] of Object.entries(Drawers.save(L, value))) if (!['label_texts', 'num_drawers'].includes(k)) put(k, v);
   }
+  // the sliders of 4 units, which slim drawers have too, need a groove of 16 mm (gridfinidrawer.scad: groove_w0_of)
+  if (drawers().some(d => d.type !== 'bins' || d.u < 5)) { const least = Math.round((2.25 - value('drawer_face_clearance') / 2) * 100) / 100; if (value('bin_headroom') < least - 1e-9) move('bin_headroom', least, 'space above the bins'); }
   { const s = Things.settle(value('own_drawer_things') || [], value('own_drawer_width'), value('own_drawer_depth')); if (s.moved || s.gone.length) put('own_drawer_things', s.list); if (s.gone.length) note('own_drawer_things', `${s.gone.length === 1 ? 'one bin' : s.gone.length + ' bins'} less (no room at this size)`); }
   // what the lock and the carry handle need
   if (lockOn() && value('grid_width') === 3 && value('lock_type') === 'click') { put('lock_type', 'spring'); note('lock_type', 'the lock with a lock spring (3 wide has no room for the click)'); }
   if (lockOn() && value('grid_width') < 3) { del('drawer_lock'); if (lockOn()) put('drawer_lock', 'none'); note('drawer_lock', 'no lock (a cabinet this narrow has no room for it: 3 wide or more)'); }
+  if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle_stack_slot')) { del('carry_handle_stack_slot'); note('carry_handle_stack_slot', 'no room below for a carry handle (a cabinet of this size has none)'); }
   if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle')) { del('carry_handle'); del('carry_handle_raised'); note('carry_handle', 'no carry handle (it needs a width and depth of 4 or more)'); }
   if (lockOn()) {
     if (value('grid_extra_thickness') < 5) { del('grid_extra_thickness'); note('grid_extra_thickness', 'drawer floors 5 mm, for the lock'); }
@@ -101,7 +104,9 @@ function fit(D, defs, state) {
     const need = Math.round(((value('rail_thickness') || value('wall_thickness') - 0.2) - 1.7) * 10) / 10;
     if ((value('drawer_back_thickness') || value('wall_thickness')) < need) { put('drawer_back_thickness', need); note('drawer_back_thickness', `drawer backs ${need} mm`); }
   }
-  if (value('carry_handle')) for (const [k, [a, b]] of Object.entries(Fit.handleRoom(value))) {
+  if (value('feet') && ['bar', 'L'].includes(value('foot_shape')) && value('foot_w') && value('foot_w') < 6) move('foot_w', 6, 'foot width under the wall');      // (the model leaves narrower ones out: ft_stem_min in lib/feet.scad)
+  if (value('feet') && ['round', 'square'].includes(value('foot_shape')) && value('foot_d') > Fit.footMost(value)) move('foot_d', Math.max(8, Fit.footMost(value)), 'foot width');
+  if (value('carry_handle') || value('carry_handle_stack_slot')) for (const [k, [a, b]] of Object.entries(Fit.handleRoom(value))) {
     const v = value(k); if (!v || (v >= a && v <= b)) continue;
     if (a > b) { del(k); note(k, 'carry handle: automatic size'); } else move(k, Math.min(v < a ? Math.ceil(a * 10 - 1e-6) / 10 : 1e9, Math.floor(b * 10 + 1e-6) / 10), k === 'carry_handle_width' ? 'carry handle width' : 'carry handle thickness');
   }
