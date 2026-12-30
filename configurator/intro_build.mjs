@@ -204,6 +204,10 @@ async function jointed() {
   return { spring, slides, wall: mesh(wall), top: mesh(top), bent: H.map(loop), deep: Math.round(Math.max(...bent[0].filter((_, i) => i % 3 === 0)) * 100), path: path1 };
 }
 const joint = await jointed(), spring = joint.spring; delete joint.spring;
-fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, joint, spring, bins: binsets, units: units.map(({ key, ...u }) => u) }));
+// (a file that would differ only in its date, or in how this computer packs the numbers, stays as it is: then there is nothing to commit, and two changes that have nothing to do with it do not collide in it)
+const file = path.join(HERE, 'intro.json'), text = JSON.stringify({ built: src.built, plans, designs, words, wall, joint, spring, bins: binsets, units: units.map(({ key, ...u }) => u) });
+const unpacked = v => { try { return zlib.inflateRawSync(Buffer.from(v, 'base64')).toString('base64'); } catch { return v; } }, says = t => JSON.stringify(JSON.parse(t), (k, v) => k === 'built' ? 0 : typeof v === 'string' && v.length > 40 ? unpacked(v) : v);
+let had = ''; try { had = says(fs.readFileSync(file, 'utf8')); } catch { /* there is none yet */ }
+if (had !== says(text)) fs.writeFileSync(file, text);
 console.log(`intro.json: ${units.length} units, ${(fs.statSync(path.join(HERE, 'intro.json')).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read('intro.json')).length / 1e3).toFixed(0)} kB`);
 fs.rmSync(dir, { recursive: true, force: true });
