@@ -25,37 +25,41 @@ function info(id) {
       else if (q.g === 'label' && /^labels/.test(e.part)) L.forEach((_, d) => { if (o.what === 'body' || said(d)) add(Paint.label(d), o.what); }); else add(o.k, o.what);
     }
     L.forEach((d, n) => { if (Drawers.grip(d) === 'front') add(Paint.each('pull', n), 'body'); });      // (printed on the front, with a color of its own if one likes)
+    L.forEach((d, n) => { const w = Drawers.whole(d); if (w) for (const k of Paint.partsOf(n, w === 'body', Drawers.held(get, d))) add(k, 'body'); });      // (the same for the parts of a drawer in one piece)
     known.set(id, k = { key, L, atoms: [...set.values()] });
   }
   return { id, st: f.st, get: f.get, bed: f.st.bed, L: k.L, atoms: k.atoms, paint: f.st.paint };
 }
 const keyOf = a => a.k + '|' + a.what, isFront = a => Paint.piece(a.k).of === 'drawer_face', has = (paint, a, bed) => Paint.filament(paint, a.k, a.what, bed), called1 = (I, k) => I.L[k] && I.get('label_holder') && I.get('label_style') !== 'blank' ? I.L[k].text : '', nameOf = (I, k) => { const t = called1(I, k); return t ? I.L.some((_, j) => j !== k && called1(I, j) === t) ? `${t} (drawer ${k + 1})` : t : I.L.length > 1 ? `Drawer ${k + 1}` : 'the drawer'; };
 // the kinds of things: [key, in the list, at the beginning of a sentence, which atoms]
-const body = g => a => a.g === g && /^body/.test(a.what), inkOf = a => a.g === 'bins' && !/^body/.test(a.what) || a.what === 'words', grips = a => a.what === 'body' && (a.g === 'handles' || a.g === 'pull');
+const body = g => a => a.g === g && /^body/.test(a.what), one = (...l) => a => a.what === 'body' && l.includes(Paint.piece(a.k).of || a.k), inkOf = a => a.g === 'bins' && !/^body/.test(a.what) || a.what === 'words', grips = a => a.what === 'body' && (a.g === 'handles' || a.g === 'pull') || one('one_pull')(a);
 const KINDS = [
-  ['fronts', 'drawer fronts', 'All drawer fronts are', a => a.what === 'body' && isFront(a)], ['inside', 'drawer sides', 'The sides and bottoms of the drawers are', a => body('drawer')(a) && !isFront(a)], ['handles', 'drawer handles', 'All drawer handles are', grips],
+  ['fronts', 'drawer fronts', 'All drawer fronts are', a => a.what === 'body' && isFront(a)], ['inside', 'drawer sides', 'The sides and bottoms of the drawers are', a => body('drawer')(a) && !isFront(a) || a.g === 'one' && !grips(a)], ['handles', 'drawer handles', 'All drawer handles are', grips],
   ['cabinet', 'cabinet', 'The cabinet is', body('cabinet')], ['slider', 'sliders', 'The sliders are', body('slider')], ['levers', 'levers', 'The levers are', a => a.what === 'use' && (a.g === 'slider' || a.g === 'drawer')],
   ['label', 'labels', 'All labels are', body('label')], ['words', 'words on labels', 'The words on all labels are', a => a.g === 'label' && a.what === 'text'], ['carry_handle', 'carry handle', 'The carry handle is', body('carry_handle')], ['ch_dowel', 'handle pins', 'The handle pins are', body('ch_dowel')],
   ['lock_bar', 'lock bar', 'The lock bar is', body('lock_bar')], ['lock_portal', 'lock frame', 'The lock frame is', body('lock_portal')], ['locks', 'lock symbols', 'The lock symbols are', a => a.what === 'use' && (a.g === 'cabinet' || a.g === 'lock_bar')], ['feet', 'feet', 'The feet are', body('feet')],
   ['joining', 'joining keys', 'The joining keys are', body('joining')], ['bins', 'bins', 'All bins are', body('bins')], ['ink', 'words on bins', 'The words on all bins are', inkOf], ['names', 'part names', 'The part names are', a => a.what === 'text' && a.g !== 'label' && a.g !== 'bins'],
 ].map(([key, name, say, of]) => ({ key, name, say, of })), kind = k => KINDS.find(x => x.key === k);
+// the same part of every drawer, however the drawer is made: what a tap on one of them offers next. (The body of a drawer whose front clicks on is its bottom, as long as the sides have a color of their own)
+const SAME = [['sides', 'All drawer sides', 'All drawer sides are', one('drawer_side_left', 'drawer_side_right', 'one_sides')], ['backs', 'All drawer backs', 'All drawer backs are', one('drawer_back', 'one_back')], ['bottoms', 'All drawer bottoms', 'All drawer bottoms are', one('drawer_floor', 'one_bottom', 'drawer_body')], ['covers', 'All sliding covers', 'All sliding covers are', one('drawer_cover')]].map(([key, name, say, of]) => ({ key, name, say, of }));
+const wholeOf = (I, n) => ({ key: 'whole', name: 'the whole drawer', say: sayOf({ what: 'body' }, `Drawer ${nameOf(I, n)}`), of: (a, J) => Paint.piece(a.k).n === n && ALL.of(a, J) }), isWhole = (I, n) => Drawers.whole(I.L[n] || {}) === 'one';
 // (all drawers: also their handles, unless these have a color of their own)
 const ownGrip = (I, a) => { const p = Paint.piece(a.k), P = I.paint, q = P.piece || {}; return !!((P.body || {})[p.g] || (q[p.of || p.k] || {}).body || (q[p.k] || {}).body); };
-const ALL = { key: 'drawers', name: 'all drawers', say: 'All drawers are', of: (a, I) => kind('fronts').of(a) || kind('inside').of(a) || a.g === 'handles' && a.what === 'body' && !ownGrip(I, a) };
+const ALL = { key: 'drawers', name: 'all drawers', say: 'All drawers are', of: (a, I) => kind('fronts').of(a) || kind('inside').of(a) || one('one_pull')(a) || a.g === 'handles' && a.what === 'body' && !ownGrip(I, a) };
 const atomsOf = (I, K) => I.atoms.filter(a => K.of(a, I));
 // what one part is called: 'Handle of Nuts'. A thin drawer is one piece with its handle: painting that alone would change the filament on many layers
-const SIDE = { drawer_side_left: 'Left side', drawer_side_right: 'Right side', drawer_back: 'Back', drawer_floor: 'Bottom', drawer_body: 'Inside', drawer_cover: 'Sliding cover', slider_left: 'Left slider', slider_right: 'Right slider' };
+const SIDE = { drawer_side_left: 'Left side', drawer_side_right: 'Right side', drawer_back: 'Back', drawer_floor: 'Bottom', drawer_body: 'Bottom', drawer_cover: 'Sliding cover', one_sides: 'Sides', one_back: 'Back', one_bottom: 'Bottom', one_pull: 'Handle', slider_left: 'Left slider', slider_right: 'Right slider' };
 const CAB = { cabinet_top: 'Top', cabinet_side_left: 'Left side', cabinet_side_right: 'Right side', cabinet_bottom: 'Bottom', cabinet_back: 'Back' };
 const up = (t, n) => { const x = nameOf(n[0], n[1]); return `${t} of ${x}`; };
 function named(I, a) {
-  const p = Paint.piece(a.k), base = p.of || a.k, n = p.n ?? 0, of = t => up(t, [I, n]), d = I.L[n] || {}, whole = d.type === 'thin' || d.made === 'one_piece';
+  const p = Paint.piece(a.k), base = p.of || a.k, n = p.n ?? 0, of = t => up(t, [I, n]), d = I.L[n] || {};
   if (a.what === 'use') return a.g === 'slider' ? of(base === 'slider_left' ? 'Left lever' : 'Right lever') : a.g === 'drawer' ? of('Levers') : 'Lock symbols';
   if (a.g === 'label') { const t = a.what === 'body' ? 'Label' : 'Word'; return called1(I, n) ? `${t} ${nameOf(I, n)}` : of(t); }
   if (a.g === 'bins') return inkOf(a) ? 'Words on bins' : 'Bins';
-  const t = base === 'drawer_face' ? whole ? `${called1(I, n) ? 'Drawer ' : ''}${cap(nameOf(I, n))}${d.type === 'thin' && Drawers.grip(d) === 'one' ? ' with its handle' : ''}` : of('Front') : a.g === 'handles' || a.g === 'pull' ? of('Handle') : SIDE[base] ? of(SIDE[base]) : CAB[base] ? `${CAB[base]} of the cabinet` : cap(kind(a.g) && a.k !== 'floor_base' ? kind(a.g).name : p.name);
+  const t = base === 'drawer_face' ? of('Front') + (d.type === 'thin' && !Drawers.held(I.get, d) ? ', with its handle' : '') : a.g === 'handles' || a.g === 'pull' ? of('Handle') : SIDE[base] ? of(SIDE[base]) : CAB[base] ? `${CAB[base]} of the cabinet` : cap(kind(a.g) && a.k !== 'floor_base' ? kind(a.g).name : p.name);
   return a.what === 'text' ? `Name on ${low(t)}` : t;
 }
-const low = t => /^Drawer |^the /.test(t) ? t.replace(/^Drawer (?!\d)/, 'drawer ') : t[0].toLowerCase() + t.slice(1), sayOf = (a, t) => a.what === 'text' && a.g !== 'label' ? `The ${low(t)} is` : /^Drawer /.test(t) ? `${t.replace(/^Drawer (?!\d)/, '')} is` : `The ${low(t)} ${/^(Levers|Lock symbols|Feet|Handle pins|Joining keys)/.test(t) ? 'are' : 'is'}`;
+const low = t => /^Drawer |^the /.test(t) ? t.replace(/^Drawer (?!\d)/, 'drawer ') : t[0].toLowerCase() + t.slice(1), sayOf = (a, t) => a.what === 'text' && a.g !== 'label' ? `The ${low(t)} is` : /^Drawer /.test(t) ? `${t.replace(/^Drawer (?!\d)/, '')} is` : `The ${low(t)} ${/^(Sides|Levers|Lock symbols|Feet|Handle pins|Joining keys)/.test(t) ? 'are' : 'is'}`;
 // the bins one by one: [drawer, number, the bin]
 const binsOf = I => (I.get('only_bins') ? [I.get('own_drawer_things') || []] : I.L.map(d => d.bottom === 'gridfinity' ? d.things || [] : [])).flatMap((l, k) => l.map((q, i) => [k, i, q])), binAt = (I, k, i) => (binsOf(I).find(b => b[0] === k && b[1] === i) || [])[2];
 // every color of a cabinet: [code, [words]]
@@ -78,7 +82,7 @@ function solve(I, want) {
   const { atoms, bed } = I, P = { body: {}, text: {}, use: {}, piece: {}, ...copy(I.paint) }, at = a => has(P, a, bed), before = new Map(atoms.map(a => [keyOf(a), at(a)])), of = a => Paint.piece(a.k).of, under = a => ({ k: Paint.front(Paint.piece(a.k).n), what: 'body' });
   // (a handle that is printed on its front goes with it as long as it has no color of its own)
   const follows = a => a.g === 'pull' && a.what === 'body' && !want.has(keyOf(a)) && !ownGrip(I, a), goal = a => follows(a) ? goal(under(a)) : want.get(keyOf(a)) ?? before.get(keyOf(a)) ?? at(a), alike = l => l.length > 0 && new Set(l.map(goal)).size === 1;
-  const wanted = l => l.some(a => want.has(keyOf(a)) && goal(a) !== before.get(keyOf(a))), forget = (k, what) => { const q = P.piece[k]; if (q) { delete q[what]; if (!Object.keys(q).length) delete P.piece[k]; } }, pin = a => { if (at(a) !== goal(a)) (P.piece[a.k] = P.piece[a.k] || {})[a.what] = goal(a); };
+  const wanted = l => l.some(a => want.has(keyOf(a)) && goal(a) !== before.get(keyOf(a))), forget = (k, what) => { k = Paint.keep(k); const q = P.piece[k]; if (q) { delete q[what]; if (!Object.keys(q).length) delete P.piece[k]; } }, pin = a => { if (at(a) !== goal(a)) { const k = Paint.keep(a.k); (P.piece[k] = P.piece[k] || {})[a.what] = goal(a); } };
   // (a color that is there anyway is not kept)
   const put = (box, k, v, l) => { delete P[box][k]; if (l.some(a => at(a) !== goal(a))) P[box][k] = v; };
   // the bodies of a group: the color most of them can take from the group, then what is there once in every drawer, then the single ones
@@ -86,17 +90,19 @@ function solve(I, want) {
     const l = atoms.filter(a => a.what === 'body' && a.g === g.k), rest = g.k === 'drawer' ? l.filter(a => !isFront(a)) : l, now = Paint.groupFilament(P, g.k, 'body', bed), often = l => { const m = new Map(); for (const a of l) m.set(goal(a), (m.get(goal(a)) || 0) + 1); return m.size === 1 ? [...m.keys()][0] : m.has(now) || !m.size || wanted(l) ? now : [...m].sort((a, b) => b[1] - a[1])[0][0]; };
     const base = alike(l) ? goal(l[0]) : often(rest); for (const a of l) { forget(a.k, 'body'); if (of(a)) forget(of(a), 'body'); }
     if (g.k === 'pull') { if (alike(l) && l.length > 1) put('body', 'pull', goal(l[0]), l); else if (!l.some(a => goal(a) === (P.body.pull ?? ''))) delete P.body.pull; l.forEach(pin); return; }
+    // (the parts of a drawer in one piece: what is the same on all of them, then what differs from its front. Bottoms one by one where a drawer has its own front: the name on that is not on a bottom, paint.js: ground)
+    if (g.k === 'one') { for (const k of new Set(l.map(of))) { const x = l.filter(a => of(a) === k); if (x.length > 1 && alike(x) && x.some(a => at(a) !== goal(a)) && !(k === 'one_bottom' && atoms.some(a => /^body_/.test(a.k)))) P.piece[k] = { body: goal(x[0]) }; } l.forEach(pin); return; }
     delete P.body[g.k]; if (Paint.groupFilament(P, g.k, 'body', bed) !== base) P.body[g.k] = base;
     if (l.length > 1) for (const k of new Set(l.map(of).filter(Boolean))) { const x = l.filter(a => of(a) === k); if (x.length > 1 && x.length < l.length && alike(x) && goal(x[0]) !== base) P.piece[k] = { ...P.piece[k], body: goal(x[0]) }; }
     l.forEach(pin);
   };
-  for (const g of Paint.GROUPS) { const l = atoms.filter(a => a.what === 'body' && a.g === g.k); if (wanted(l) || (g.like || g.k === 'pull') && l.some(a => at(a) !== goal(a))) settle(g); }
+  for (const g of Paint.GROUPS) { const l = atoms.filter(a => a.what === 'body' && a.g === g.k); if (wanted(l) || (g.like || g.k === 'pull' || g.k === 'one') && l.some(a => at(a) !== goal(a))) settle(g); }
   for (const what of ['text', 'use']) {
     const apart = g => what === 'text' && (g === 'label' || g === 'bins'), T = atoms.filter(a => a.what === what), one = (g, l) => { if (!wanted(l)) return; if (alike(l)) { for (const a of l) { forget(a.k, what); if (Paint.piece(a.k).of) forget(Paint.piece(a.k).of, what); } put(what, g, goal(l[0]), l); } l.forEach(pin); };
     const share = T.filter(a => !apart(a.g)); if (wanted(share) && alike(share)) { for (const a of share) { forget(a.k, what); delete P[what][a.g]; if (Paint.piece(a.k).of) forget(Paint.piece(a.k).of, what); } put(what, 'all', goal(share[0]), share); }
     for (const g of Paint.GROUPS) one(g.k, T.filter(a => a.g === g.k));
     // (what had its color only from the one for all: it keeps it. Text on something that has another color now may turn black or white)
-    const still = a => at({ k: a.k, what: 'body' }) === has(I.paint, { k: a.k, what: 'body' }, bed); for (const g of ['label', 'bins']) { const l = T.filter(a => a.g === g && still(a)); if (l.length && alike(l) && l.some(a => at(a) !== goal(a)) && !l.some(a => ((P.piece[a.k] || {})[what]))) P[what][g] = goal(l[0]); } for (const a of T) if (still(a) && !want.has(keyOf(a))) pin(a);
+    const still = a => at({ k: Paint.ground(P, a.k, what), what: 'body' }) === has(I.paint, { k: Paint.ground(I.paint, a.k, what), what: 'body' }, bed); for (const g of ['label', 'bins']) { const l = T.filter(a => a.g === g && still(a)); if (l.length && alike(l) && l.some(a => at(a) !== goal(a)) && !l.some(a => ((P.piece[a.k] || {})[what]))) P[what][g] = goal(l[0]); } for (const a of T) if (still(a) && !want.has(keyOf(a))) pin(a);
   }
   return { paint: P, lost: atoms.filter(a => want.has(keyOf(a)) && at(a) !== goal(a)) };
 }
@@ -119,13 +125,19 @@ function change(ids, f) {
 // one color for these atoms of these cabinets, and the words for it. pick(I) -> [atoms]; say: `All labels are`; fix: [[words, f] ...]; only: [drawer, bin, 'color' | 'ink']
 const plain = a => a.g !== 'bins' && a.what !== 'words' ? a : { k: 'bins', what: inkOf(a) ? 'text' : 'body', g: 'bins' };
 function give(ids, pick, c, say, fix = [], only) {
-  let lost = 0, got = 0, stuck = false; const done = change(ids, I => {
+  let lost = 0, got = 0, stuck = false, was = { min: 0, grams: 0, changes: 0 }; const add = (a, b, s) => { for (const k in a) a[k] += s * b[k]; }, done = change(ids, I => {
     if (only) { const key = only[2], like = Paint.filament(I.paint, 'bins', key === 'ink' ? 'text' : 'body', I.bed); return { paint: copy(I.paint), set: tint(I, { [key]: () => key === 'color' && c === like ? '' : c }, only) }; }
     const l = pick(I).filter(a => soft(c) === (a.g === 'feet')); if (!l.length) return null; const w = new Map(l.map(a => [keyOf(plain(a)), c])), more = l.map(plain).filter(a => !I.atoms.some(b => keyOf(b) === keyOf(a))), n = solve(more.length ? { ...I, atoms: [...I.atoms, ...more.filter((a, i) => more.findIndex(b => keyOf(b) === keyOf(a)) === i)] } : I, w); lost += n.lost.length; got += l.length - n.lost.length; if (n.lost.some(a => a.g === 'pull')) stuck = true;
-    const f = { ...(l.some(inkOf) ? { ink: () => '' } : {}), ...(l.some(a => a.g === 'bins' && !inkOf(a)) ? { color: () => '' } : {}) }, set = Object.keys(f).length ? tint(I, f) : null; return n.lost.length && n.lost.length === l.length ? null : { paint: n.paint, ...(set ? { set } : {}) }; });
+    const f = { ...(l.some(inkOf) ? { ink: () => '' } : {}), ...(l.some(a => a.g === 'bins' && !inkOf(a)) ? { color: () => '' } : {}) }, set = Object.keys(f).length ? tint(I, f) : null; if (n.lost.length && n.lost.length === l.length) return null; add(was, price(I), -1); add(was, price(I, n.paint), 1); return { paint: n.paint, ...(set ? { set } : {}) }; });
   const S = ids.length > 1 ? say === 'The cabinet is' ? 'All cabinets are' : say.replace(/ (is|are)$/, ' in all cabinets $1') : many() && !/^The cabinet is$/.test(say) ? say.replace(/ (is|are)$/, `${where(ids[0])} $1`) : many() ? `${Project.call(ids[0])} is` : say;
-  if (done) UI.tell(`${S} ${F(c).name} now.${lost ? stuck ? ' A handle that is printed on its front takes the closest color of that material.' : ' Where it would not show, it is black or white.' : ''}`, true, ...fix); else if (lost && !got) UI.tell(`${F(c).name} would not show there.`); else UI.tell(`${S} ${F(c).name} already.`, false, ...fix);
+  if (done) UI.tell(`${S} ${F(c).name} now.${lost ? stuck ? ' A handle that is printed on its front takes the closest color of that material.' : ' Where it would not show, it is black or white.' : ''}${much(was, info(ids[0]).bed) ? ` One drawer in several colors: ${cost(was, info(ids[0]).bed)}.` : ''}`, true, ...fix); else if (lost && !got) UI.tell(`${F(c).name} would not show there.`); else UI.tell(`${S} ${F(c).name} already.`, false, ...fix);
 }
+// What several colors in one-piece drawers take on this printer, more than one color each (timemodel.js: tinted). Said where it is much; '' where it is not
+function price(I, paint = I.paint) {
+  const sum = { min: 0, grams: 0, changes: 0 }; for (const t of Paint.tones(paint, I.L, I.get, I.bed)) {
+    const q = Drawers.tiers(I.get, I.L[t.n]), body = Drawers.whole(I.L[t.n]) === 'body', at = k => /bottom/.test(k) ? [0, q.bottom] : /pull/.test(k) ? [0, q.handle] : [q.wall, q.all], x = TimeModel.tinted(I.bed, { all: q.all, main: body ? q.bottom : q.all, subs: t.parts.map(p => at(p[0])), body: t.main, colors: t.parts.map(p => p[1]) }); for (const k in sum) sum[k] += x[k]; } return sum;
+}
+const byHand = bed => (Printers.get(bed) || {}).way === 'hand', cost = (x, bed) => byHand(bed) ? `about ${Math.round(x.changes / 5) * 5 || 5} filament changes by hand` : `${Plater.hours(x.min)}${x.grams >= 10 ? ` and ${Math.round(x.grams / 10) * 10} g` : ''} more`, much = (x, bed) => byHand(bed) ? x.changes > 0 : x.min >= 20;
 const everywhere = (pick, c, say) => many() ? [['In all cabinets', () => give(cabs(), pick, c, say)]] : [];
 function giveKind(K, c, id = active(), more = []) { const pick = I => atomsOf(I, K); give([id], pick, c, K.say, [...more, ...everywhere(pick, c, K.say)]); }
 
@@ -140,7 +152,7 @@ function tap1(e) {
 }
 // one part gets the color; the message offers the same for one step more: all handles, the whole cabinet
 function put1(w, c) {
-  const id = w.I.id, more = w.wide.map(([t, K]) => [t, () => giveKind(K, c, id, K.key === 'inside' ? [['The fronts too', () => giveKind(ALL, c, id)]] : [])]);
+  const id = w.I.id, more = w.wide.map(([t, K]) => [t, () => giveKind(K, c, id, SAME.includes(K) ? [['Everything inside', () => giveKind(kind('inside'), c, id, [['The fronts too', () => giveKind(ALL, c, id)]])]] : [])]);
   // (letters are thin for a finger: it gets the label, and can still say that it meant the word)
   const word = w.word && [['Only the word', () => { G.undo(); give([id], () => [w.word], c, sayOf(w.word, named(w.I, w.word)), I2(id, 'words').length > 1 ? [['All words', () => giveKind(kind('words'), c, id)]] : []); }]];
   if (w.K) giveKind(w.K, c, id, more); else give([id], w.bin ? I => atomsOf(I, kind(w.bin[2] === 'ink' ? 'ink' : 'bins')).slice(0, 1) : I => { const S = new Set(w.l.map(keyOf)); return I.atoms.filter(a => S.has(keyOf(a))); }, c, w.say, [...more, ...(word || [])], w.bin);
@@ -150,7 +162,7 @@ const I2 = (id, k) => atomsOf(info(id), kind(k));
 function single(I, a) {
   const name = named(I, a), more = (t, K) => atomsOf(I, K).length > 1 ? [[t, K]] : [], k = K => ({ I, name: cap(K.name), K, l: atomsOf(I, K), wide: [] });
   if (a.what === 'use' && (a.g === 'cabinet' || a.g === 'lock_bar')) return k(kind('locks')); if (inkOf(a)) return k(kind('ink')); if (a.g === 'bins') return k(kind('bins'));
-  const wide = a.what === 'use' ? more('All levers', kind('levers')) : a.g === 'label' ? a.what === 'body' ? more('All labels', kind('label')) : more('All words', kind('words')) : a.what === 'text' ? more('All part names', kind('names')) : isFront(a) ? more(I.L.length > 1 ? 'All drawers' : 'The whole drawer', I.L.length > 1 ? ALL : { ...ALL, say: 'The drawer is' }) : a.g === 'drawer' ? more('All drawer sides', kind('inside')) : a.g === 'handles' || a.g === 'pull' ? more('All handles', kind('handles')) : a.g === 'slider' ? more('All sliders', kind('slider')) : a.g === 'cabinet' ? more('The whole cabinet', kind('cabinet')) : [];
+  const wide = a.what === 'use' ? more('All levers', kind('levers')) : a.g === 'label' ? a.what === 'body' ? more('All labels', kind('label')) : more('All words', kind('words')) : a.what === 'text' ? more('All part names', kind('names')) : isFront(a) ? [...(I.L.length > 1 && isWhole(I, Paint.piece(a.k).n) ? more('The whole drawer', wholeOf(I, Paint.piece(a.k).n)) : []), ...more(I.L.length > 1 ? 'All drawers' : 'The whole drawer', I.L.length > 1 ? ALL : { ...ALL, say: 'The drawer is' })] : SAME.some(K => K.of(a)) ? SAME.filter(K => K.of(a)).flatMap(K => more(K.name, K)) : grips(a) ? more('All handles', kind('handles')) : a.g === 'slider' ? more('All sliders', kind('slider')) : a.g === 'cabinet' ? more('The whole cabinet', kind('cabinet')) : [];
   return { I, name, say: sayOf(a, name), l: [a], wide };
 }
 function oneBin(I, k, i, key) { const q = binAt(I, k, i), K = kind(key === 'ink' ? 'ink' : 'bins'), t = q ? Things.title(q) : ''; return { I, name: key === 'ink' ? `Words on ${t || 'this bin'}` : t || 'This bin', say: key === 'ink' ? `The words on ${t || 'this bin'} are` : `${t || 'This bin'} is`, l: atomsOf(I, K).slice(0, 1), bin: [k, i, key], wide: binsOf(I).length > 1 ? [[key === 'ink' ? 'Words on all bins' : 'All bins', K]] : [] }; }
@@ -178,7 +190,7 @@ function wear(h, x, y) {
 }
 canvas.addEventListener('pointerleave', () => { if (on) bare(); }); canvas.addEventListener('pointerdown', () => { if (on) bare(); });
 // a finger does not hover: for a moment there is a line round the parts one can tap
-function show() { bare(); clearTimeout(flash); const s = soft(brush); Stage.choose(m => { const o = tagOf(m); if (!o) return 0; const p = Paint.piece(o.k); if (s) return p.g === 'feet' ? 1 : 0; return p.of === 'drawer_face' ? 1 + p.n % 2 : ['carry_handle', 'handles', 'pull'].includes(p.g) ? 1 : 0; }); flash = setTimeout(() => { flash = 0; if (!worn1) Stage.choose(null); }, 1500); }
+function show() { bare(); clearTimeout(flash); const s = soft(brush); Stage.choose(m => { const o = tagOf(m); if (!o) return 0; const p = Paint.piece(o.k); if (s) return p.g === 'feet' ? 1 : 0; return p.of === 'drawer_face' ? 1 + p.n % 2 : ['carry_handle', 'handles', 'pull'].includes(p.g) || p.of === 'one_pull' ? 1 : 0; }); flash = setTimeout(() => { flash = 0; if (!worn1) Stage.choose(null); }, 1500); }
 // the mouse is on a color of the box, or on a part in the list: what that is lights up in the picture
 function lights(f) { if (worn1) return; clearTimeout(flash); Stage.choose(f); }
 const wearing = c => (m, id) => { const o = tagOf(m), f = o && (id === active() ? G.state : Project.facts(id).st); return o && Paint.filament(f.paint, o.k, o.what, f.bed) === c ? 1 : 0; };
@@ -230,11 +242,11 @@ function mini(p, I) { const m = make('span', 'pal-mini'), c = (k, w = 'body') =>
 
 const BRUSH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 3.500l-9.500 9.500M11 13c-3-.6-5.200 1.400-5.200 4 0 1.600-1 2.600-2.800 3 5.500 1.200 9.700-.6 9.700-4.500 0-1-.6-2-1.700-2.500z"/></svg>';
 // ---------------------------------------------------------------- the panel, the pill in the picture and the button that opens it
-const box = make('section'), pill = make('div'), go = button('', 'Colors', () => open()), top = make('div', 'pal-top'), rows = make('div', 'pal-box'), worded = make('p', 'pal-on'), late = make('div'), title = make('h3', 'pal-title'), parts = make('div', 'pal-parts'), foot = make('p', 'pal-foot'), more = make('details', 'pal-more'), own = make('label', 'bool');
+const box = make('section'), pill = make('div'), go = button('', 'Colors', () => open()), top = make('div', 'pal-top'), rows = make('div', 'pal-box'), worded = make('p', 'pal-on'), dear = make('p', 'pal-foot pal-cost'), late = make('div'), title = make('h3', 'pal-title'), parts = make('div', 'pal-parts'), foot = make('p', 'pal-foot'), more = make('details', 'pal-more'), own = make('label', 'bool');
 box.id = 'palette'; box.hidden = true; box.setAttribute('aria-label', 'Colors'); pill.id = 'palpill'; pill.hidden = true; pill.setAttribute('role', 'status'); go.id = 'colorsgo'; parts.id = 'palparts';
 { const h = make('h2', '', 'Colors'), done = button('primary', 'Done', () => shutAll()); h.id = 'h-palette'; h.tabIndex = -1; done.id = 'paldone'; top.append(h, make('span', 'pal-at'), done); const T = $('themes'), i = make('input'), t = make('span'); T.className = 'pal-ideas'; T.replaceChildren(); T.setAttribute('role', 'group'); i.type = 'checkbox'; i.id = 'palmine'; i.addEventListener('change', () => { only = i.checked; const x = trying; if (x) { trying = null; attempt(x); } draw(); }); t.append(make('span', 't', 'Only with my spools'), make('span', 'note')); own.append(t, i); }
 const hi = make('h3', '', 'Ideas for your cabinet'); hi.id = 'h-ideas'; $('themes').setAttribute('aria-labelledby', 'h-ideas');
-const need = make('details', 'pal-more'); need.id = 'palshop'; need.append(make('summary', '', 'You need these filaments'), $('shop1'), $('jointnote')); more.id = 'palevery'; more.append(make('summary', '', 'Every single part'), ...['swatches', 'cwarn', 'swapnote', 'frontsbox', 'g-pieces'].map($)); title.innerHTML = `${BRUSH}<span>Palette</span>`; rows.setAttribute('role', 'group'); rows.setAttribute('aria-label', 'Palette'); worded.setAttribute('aria-live', 'polite'); box.append(top, title, rows, worded, late, parts, hi, $('themes'), own, foot, need, more);
+const need = make('details', 'pal-more'); need.id = 'palshop'; need.append(make('summary', '', 'You need these filaments'), $('shop1'), $('jointnote')); more.id = 'palevery'; more.append(make('summary', '', 'Every single part'), ...['swatches', 'cwarn', 'swapnote', 'frontsbox', 'g-pieces'].map($)); title.innerHTML = `${BRUSH}<span>Palette</span>`; rows.setAttribute('role', 'group'); rows.setAttribute('aria-label', 'Palette'); worded.setAttribute('aria-live', 'polite'); box.append(top, title, rows, worded, dear, late, parts, hi, $('themes'), own, foot, need, more);
 $('panes').before(box); $('stage').append(pill, tagged);
 // on a phone the box is one row to push sideways: it fades out where there is more of it
 function sides() { const s = rows.classList.contains('strip'); rows.classList.toggle('before', s && rows.scrollLeft > 4); rows.classList.toggle('after', s && rows.scrollLeft + rows.clientWidth < rows.scrollWidth - 4); }
@@ -270,6 +282,7 @@ function draw() {
   top.querySelector('.pal-at').textContent = many() ? Project.call(id) : ''; const press = finger ? 'Tap' : 'Click'; rows.classList.toggle('strip', s);
   let q = null; if (asked) { const { from, to } = asked, d = make('div'); q = make('div', 'pal-ask', `${F(to).name} is there already.`); d.append(button('primary', 'Swap the two', () => swap(from, to, true)), button('', `Make both ${F(to).name}`, () => swap(from, to, false))); q.append(d); }
   const on1 = c => { const u = now.find(u => u.c === c); worded.classList.toggle('one', c !== brush); worded.replaceChildren(...(u ? [make('b', '', called(c)), u.idle ? ' is not used yet.' : ` is on: ${u.words.join(', ')}.`] : [`Pick a color, then ${press.toLowerCase()} parts.`])); };      // (one line while the mouse only looks, so nothing under it moves)
+  { const x = price(I), t = much(x, I.bed) ? `Drawers in one piece with several colors take ${cost(x, I.bed)} to print.${Paint.tones(I.paint, I.L, I.get, I.bed).some(t => t.parts.some(p => !/bottom/.test(p[0]))) ? ' Another color for the bottom alone takes the least.' : ''}` : ''; dear.textContent = t; dear.hidden = !t; }
   rows.replaceChildren(...seq.flatMap(c => {
     const u = now.find(u => u.c === c); if (!u) return []; const b = button('pal-blob', undefined, () => { end(false); asked = null; brush = brush === c ? '' : c; UI.tell(''); draw(); reveal(); if (finger && brush) show(); }), i = make('i'); b.dataset.c = c; b.dataset.f = 'c' + c; b.dataset.on = cap(u.words.join(', ')); i.style.setProperty('--c', F(c).hex); if (brush === c) i.innerHTML = BRUSH; b.append(i, make('span', '', called(c))); b.setAttribute('aria-pressed', String(brush === c)); b.setAttribute('aria-label', `${called(c)}, ${u.idle ? 'not used yet' : 'on ' + u.words.join(', ')}`);
     b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { on1(c); if (!u.idle) lights(wearing(c)); } }); b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { on1(brush); lights(null); } }); return [b];

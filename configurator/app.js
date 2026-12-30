@@ -201,6 +201,7 @@ function labelWords(get = value) { const l = get('label_texts') || []; return Ar
 function drawerName(k) { const n = value('num_drawers'), t = value('label_holder') && value('label_style') !== 'blank' ? labelWords()[k] : ''; return `Drawer ${k + 1}${n > 1 ? k === 0 ? ', bottom' : k === n - 1 ? ', top' : '' : ''}${t ? `: ${t}` : ''}`; }
 // where a choice is kept in state.paint; v undefined: read it, null: forget it
 function slot(scope, k, what, v) {
+  if (scope === 'piece') k = Paint.keep(k);
   const key = scope === 'piece' ? what : k; if (v === undefined) return ((scope === 'piece' ? state.paint.piece[k] : state.paint[what]) || {})[key];      // (looking leaves nothing behind)
   const box = scope === 'piece' ? (state.paint.piece[k] = state.paint.piece[k] || {}) : (state.paint[what] = state.paint[what] || {});
   if (v === null) delete box[key]; else box[key] = v;
@@ -584,7 +585,7 @@ async function makeMeshes(plan, over, say, stopped, st) {
       if (stopped()) throw new Error('cancelled');
       mesh.subs.push(Plater.parseSTL(ms.bytes, mesh.centre));
     }
-    meshes.push(mesh);
+    meshes.push(e.over && e.over.drawer_apart ? Plater.joined(mesh) : mesh);
   }
   return { meshes, hardware };
 }

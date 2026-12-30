@@ -71,7 +71,7 @@ This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, w
 1. Find out: which 3D printer, what goes into the drawers, how much room there is. **Ask for the printer if you do not know it**: it decides how big a cabinet can be. If nobody can answer, leave \`printer\` out and say that it is chosen on the page.
 2. Choose width, depth and drawers with the rules below.
 3. Write the link. If you can run Node, check it (see "Check it"). Fetching the link shows you nothing: the page draws the design in the browser.
-4. Give your user the link in one piece and clickable. Say briefly what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user in plain words.
+4. Give your user the link in one piece and clickable. Say briefly what it holds and what you assumed. If the page cannot use something or has to change it, it tells your user plainly.
 
 ## The link
 
@@ -134,7 +134,7 @@ What does not fit becomes smaller or is left out, and the page says so. ${others
 - \`stacks\` says where they stand, by name: **a comma goes up, a semicolon goes to the next stack on the right**. \`Screws,Pencils;Screws\` is Screws with Pencils on top, and beside them a second cabinet like Screws. Without \`stacks\` they stand side by side.
 - Cabinets in one stack need the same width and depth. Up to ${MOST.cabs} cabinets, ${MOST.designs} different ones, ${MOST.cols} stacks of up to ${MOST.high}.
 - \`space=850x400x600mm\` (width x depth x height) checks whether everything fits in there, for a single cabinet too.
-- \`match=yes\` makes them look like one piece where that is possible: level tops, the same colors, handles and edges.
+- \`match=yes\` makes them look like one piece where possible: level tops, the same colors, handles and edges.
 - A cabinet stands with its feet in the hollows on top of the one below. Never lift a stack by the upper one. Small keys, not test-printed yet, join cabinets that stand side by side.
 - For cabinets on the floor write \`stands=floor\` before the first \`cabinet=\`: every cabinet of the bottom row gets a base with room for the toes, in one line (not test-printed yet). Tell your user to tie a stack to the wall.
 

@@ -320,8 +320,14 @@ function apart(bed, entries) {
   }
   return best.min < whole.min ? { ...best, whole } : null;
 }
+// What it costs to print one thing in several colors, from its layers alone. main: the layers of its first color, from the bed; subs: [[from, to] ...] of the others. -> { min, grams, changes }
+// The factor: beside the changes a layer in two colors has more walls, and the slicer does not always find the shortest way. From 60 sliced drawers on four printers: within a quarter, seldom a third
+function tinted(bed, { all, main, subs, body, colors }) {
+  const c = { min: 0, own: main, edge: 1, grams: [0, ...subs.map(() => 0)], lt: new Float64Array(all), layers: subs.map(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)), least: 0, slow: 1, soft: subs.map(() => false) }, B = rowOf(bed);
+  const n = new Set([body, ...colors]).size, r = plate(bed, [{ c, q: 1, body, subs: colors }]), k = !B.swap ? 1.3 : B.two && !HOTENDS[bed] && n > 3 ? 4.5 : 1.7; return { min: r.color.min * k, grams: r.color.grams * (k > 4 ? 3.5 : B.swap ? 1.2 : 0.9), changes: r.changes };
+}
 const sure = bed => CHECKED.includes(bed);
 
-const api = { features, colors, part, plate, apart, lastUse, nozzles, sure };
+const api = { features, colors, tinted, part, plate, apart, lastUse, nozzles, sure };
 if (typeof module !== 'undefined' && module.exports) { module.exports = api; api._ = { LANES, BINS, K, START, TRAVEL, BED, TYPE, rowOf, flowOf, extra, lay, times, sameSide }; } else root.TimeModel = api;
 })(typeof self !== 'undefined' ? self : this);

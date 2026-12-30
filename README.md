@@ -20,6 +20,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
 - Bins for drawers you already have, in a kitchen, a desk or a tool chest: type in width, depth and free height, and choose what goes in (experimental).
 - Optional: carry handle, lock for all drawers, covered drawers, and rounded edges.
+- A color for every part. Drawers in one piece, too: front, handle, sides, back, and bottom can differ (experimental). The page says when that takes much longer.
 - Drawer handles that fold out and lie flat otherwise; or standing ones, or none, for all drawers or for single ones.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - A base for cabinets that stand on the floor, with room for your toes, under one cabinet or a whole row.
@@ -43,6 +44,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - The drawer lock on cabinets 4 to 7 wide: it has a new lock spring that snaps to both ends (test-printed 3 wide and good, wider ones not yet)
 - The drawer lock on thin, slim or low drawers (on ordinary ones, with and without sliders, it is printed and works well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
+- Drawers in one piece in several colors: the joints between the colors
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle

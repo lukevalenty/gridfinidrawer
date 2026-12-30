@@ -2,11 +2,12 @@
 // instructions and the problem report all read this table. When a print comes out well, change its status here and nothing else.
 //   status   'tested' | 'experimental'
 //   why      one short sentence for the person who picks it
-//   used(d)  is it in this design? d: { get(setting), drawers (drawers.js), join (joining keys are wanted) }. Only needed for what can become experimental
+//   used(d)  is it in this design? d: { get(setting), drawers (drawers.js), join (joining keys are wanted), st (the whole design, where its colors matter) }. Only needed for what can become experimental
 // Runs in node too.
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Drawers = node ? require('./drawers.js') : root.Drawers;
+const tones = (...a) => (node ? require('./paint.js') : root.Paint).tones(...a);
 const NOTE = 'Not test-printed yet. It may need changes.';
 const any = f => d => d.drawers.some(x => f(x, d)), lockNew = x => x.type !== 'bins', locked = d => (d.get('drawer_lock') || 'none') !== 'none';
 const FEATURES = {
@@ -40,6 +41,7 @@ const FEATURES = {
   body_front: { name: 'Simple drawers as body and front', status: 'tested', why: NOTE, used: any(x => x.made === 'body_front') },
   squeeze_clips: { name: 'Squeeze pads on simple drawers', status: 'tested', why: NOTE, used: any((x, d) => x.type === 'bins' && !!x.made && !!d.get('simple_stop')) },
   one_piece_fold: { name: 'Fold-out handle on one-piece drawers', status: 'tested', why: NOTE, used: any(x => x.made === 'one_piece' && x.pull === 'flip_pull') },
+  drawer_colors: { name: 'Multicolored one-piece drawers', status: 'experimental', why: NOTE, used: d => !!d.st && tones(d.st.paint || {}, d.drawers, d.get, d.st.bed).length > 0 },
   one_piece: { name: 'Simple drawers all in one piece', status: 'tested', why: NOTE, used: any(x => x.made === 'one_piece') },
   thin_button: { name: 'Push-button handle on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') >= 4) },
   thin_grip: { name: 'Middle grip on thin drawers', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && d.get('one_layer_pull') === 'push_button' && d.get('grid_width') < 4) },
@@ -59,8 +61,8 @@ const FEATURES = {
 };
 const is = k => !!FEATURES[k] && FEATURES[k].status === 'experimental';
 // the experimental things in a design: [{ k, name, why }]
-function used(get, join, other) {      // other: the name of the printer, if it is another maker's
-  const d = { get, join, other, drawers: Drawers.list(get) };
+function used(get, join, other, st) {      // other: the name of the printer, if it is another maker's; st: the design, for its colors
+  const d = { get, join, other, st, drawers: Drawers.list(get) };
   return Object.entries(FEATURES).filter(([k, f]) => is(k) && (k === 'bins' || k === 'other_printers' || !get('only_bins')) && f.used(d)).map(([k, f]) => ({ k, name: k === 'other_printers' ? `Printing on the ${other}` : f.name, why: f.why }));
 }
 // what choosing this bottom, or no sliders, means for a drawer of this type: the key of a feature, or ''
@@ -80,7 +82,7 @@ function badge(el, on) {
 // the printers of other makers in use: the chosen one, and those in the print plan
 const other = () => { const s = root.gfd.state, l = [...new Set([...(s.chosen ? [s.bed] : []), ...(root.PrintPlan ? root.PrintPlan.beds : [])])].map(k => root.Printers.get(k)).filter(Boolean).map(p => p.own ? 'printer you described' : `${p.b} ${p.n}`); return l.length > 2 ? `${l[0]} and ${l.length - 1} others` : l.join(' and the '); };
 // (printing a whole project: of all its cabinets, desk.js)
-const now = () => { const l = root.gfd.hooks.gets && root.gfd.hooks.gets(); if (!l) return used(root.gfd.value, root.gfd.joined(), other()); const all = l.flatMap(get => used(get, true, other())); return all.filter((x, i) => all.findIndex(y => y.k === x.k) === i); };
+const now = () => { const l = root.gfd.hooks.gets && root.gfd.hooks.gets(); if (!l) return used(root.gfd.value, root.gfd.joined(), other(), root.gfd.state); const all = l.flatMap(get => used(get, true, other())); return all.filter((x, i) => all.findIndex(y => y.k === x.k) === i); };
 // the settings of a drawer. L: all drawers; look: the places of the ones the settings below the cabinet speak of; ks: of all that are picked
 api.drawers = (L, look, ks) => {
   const type = look.some(k => L[k].type === 'bins') ? 'bins' : L[look[0]].type;
@@ -88,7 +90,7 @@ api.drawers = (L, look, ks) => {
   for (const [id, f] of [['bkinds', v => is(flat(v))], ['lanekinds', v => is(bottomIs(type, v))], ['buildseg', is], ['thinpullseg', v => v === 'folding' ? is('thin_fold') : v === 'push_button' && is(root.gfd.value('grid_width') < 4 ? 'thin_grip' : 'thin_button')]])
     for (const b of $(id).children) badge(b, f(b.dataset.v));
   for (const [id, k] of [['keysbox', 'thin_keys'], ['thinstopbox', 'thin_stop'], ['firmbox', 'firm_corners'], ['coverbox', 'sliding_cover']]) badge($(id).querySelector('.t'), is(k));
-  const keys = new Set(used(root.gfd.value).filter(x => x.k !== 'thin_lock' && x.k !== 'lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && !FEATURES[k].used({ get: root.gfd.value, drawers: [] }) && ks.some(i => FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
+  const keys = new Set(used(root.gfd.value, false, '', root.gfd.state).filter(x => x.k !== 'thin_lock' && x.k !== 'lock').map(x => x.k)), mine = Object.keys(FEATURES).filter(k => keys.has(k) && !FEATURES[k].used({ get: root.gfd.value, drawers: [] }) && ks.some(i => k === 'drawer_colors' ? tones(root.gfd.state.paint, L, root.gfd.value, root.gfd.state.bed).some(t => t.n === i) : FEATURES[k].used({ get: root.gfd.value, drawers: [L[i]] })));
   $('xpdrawers').replaceChildren(...(mine.length ? [make('small', 'xp', 'Experimental'), ' ', mine.map(k => `${FEATURES[k].name}. ${FEATURES[k].why}`).join(' ')] : []));
 };
 // the settings of a cabinet: the box of one extra. note: where its text stands

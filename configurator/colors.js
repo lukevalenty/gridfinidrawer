@@ -45,7 +45,7 @@ function swatch(c) {
 }
 // ---- a filament for all of a kind is for ALL of them. The ones that had their own take it too: whoever says "drawers: red" sees red drawers (they used to keep theirs, without a word)
 // The words on labels and bins have a color of their own beside the one for all part names
-const APART = ['label', 'bins'], under = (scope, k, what) => p => scope === 'piece' ? p.of === k : k === 'all' ? what === 'use' || !APART.includes(p.g) : p.g === k, had = (p, what) => ((G.state.paint.piece || {})[p.k] || {})[what];
+const APART = ['label', 'bins'], under = (scope, k, what) => p => scope === 'piece' ? p.of === k : k === 'all' ? what === 'use' || !APART.includes(p.g) : p.g === k || k === 'drawer' && what === 'body' && p.g === 'one', had = (p, what) => ((G.state.paint.piece || {})[Paint.keep(p.k)] || {})[what];
 // one choice. The color that a part has anyway is not kept: Undo would take back something nobody can see
 function put(scope, k, what, v) { G.slot(scope, k, what, null); if (v && !(what === 'body' && !(scope === 'group' && Paint.group(k).like) && (scope === 'piece' ? Paint.filament : Paint.groupFilament)(G.state.paint, k, what, bed()) === v)) G.slot(scope, k, what, v); }
 function whole(c, v) {
@@ -100,7 +100,7 @@ function build() {
   if (k === key) { sync(); return; }
   key = k; shown = [];
   const has = g => Paint.PIECES.filter(p => p.g === g.k && !p.of && seen.has(p.k)), text = L => L.some(p => (seen.get(p.k) || {}).text);
-  const groups = Paint.GROUPS.filter(g => has(g).length), foc = document.activeElement && document.activeElement.id;
+  const groups = Paint.GROUPS.filter(g => g.k !== 'one' && has(g).length), foc = document.activeElement && document.activeElement.id;
   $('swatches').replaceChildren(); $('fronts').replaceChildren(head('Front', 'Part name')); $('pieces').replaceChildren(head());
   const texts = groups.flatMap(has).filter(p => (seen.get(p.k) || {}).text), names = texts.some(p => p.k !== 'labels'), words = texts.some(p => p.k === 'labels');
   if (names) $('swatches').append(lead('text', 'Part names', words ? 'For the drawer labels too, unless you pick another below.' : 'Unless you pick another below.'));
@@ -112,7 +112,7 @@ function build() {
   $('fronts').append(...fronts.map(p => row('piece', p.k, G.drawerName(p.n), !!seen.get(p.k).text))); $('frontsbox').hidden = !fronts.length;
   const inside = fronts.some(p => seen.get(p.k).text); $('fronts').classList.toggle('bare', !inside);
   $('frontsnote').textContent = [inside ? 'The part name is on the inside of the front.' : '', words ? 'The labels have their color above, under Drawer labels.' : ''].filter(Boolean).join(' ');
-  const single = Paint.PIECES.filter(p => seen.has(p.k) && !p.of && has(Paint.group(p.g)).length > 1);
+  const single = Paint.PIECES.filter(p => seen.has(p.k) && !p.of && (p.g === 'one' || has(Paint.group(p.g)).length > 1));
   $('pieces').append(...single.map(p => row('piece', p.k, p.k === 'drawer_face' ? 'All Drawer Fronts' : p.name, !!seen.get(p.k).text)), ...single.filter(p => seen.get(p.k).use && p.g === 'slider').map(p => useRow('piece', p.k, `${p.name}, lever`))); $('g-pieces').hidden = !single.length;
   sync();
   if (foc && /^c-/.test(foc) && $(foc)) $(foc).focus();

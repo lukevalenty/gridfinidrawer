@@ -43,7 +43,7 @@ for (const k of Object.keys(Fit.BEDS)) has(beds.includes(k), `the printer ${k} i
 for (const k of beds) has(Fit.BEDS[k] || Design.GONE.printers[k], `the printer ${k} is gone: add what replaces it to GONE.printers in design.js`);
 const listed = new Set(codes); for (const c of [...Object.keys(F.COLORS), ...F.LINES.flatMap(t => t.codes)]) has(listed.has(c), `the filament ${c} is not in FILAMENTS`);
 for (const c of codes) has(F.known(c) || Design.GONE.filaments[c], `the filament ${c} is gone: add its color to GONE.filaments in design.js`);
-for (const p of Paint.PIECES) has(S.PLACES.includes(`piece.${p.k}.body`), `the piece ${p.k} is not in PLACES`);
+for (const p of Paint.PIECES) has(S.PLACES.includes(`piece.${Paint.keep(p.k)}.body`), `the piece ${p.k} is not in PLACES`);
 // ---- the newest table of defaults is today's
 for (const [k, v] of Object.entries(last.settings)) if (D.rawDefault(k) !== undefined) has(same(v, D.rawDefault(k)), `the default of ${k} is now ${JSON.stringify(D.rawDefault(k))}, not ${JSON.stringify(v)}: add a new table to DEFAULTS in sharecode.js`);
 for (const g of Paint.GROUPS) has((g.body || undefined) === last.body[g.k], `the first color of ${g.k} has changed: add a new table to DEFAULTS in sharecode.js`);
