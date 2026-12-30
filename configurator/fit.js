@@ -18,7 +18,7 @@ const BEDS = {
   p3c: { name: 'Bambu Lab P3C', w: 256, d: 256, mixes: true },
   x2d: { name: 'Bambu Lab X2D', w: 256, d: 256, reach: [0, 256], both: [20.5, 256], mixes: true, soft: 1 },
   p1s: { name: 'Bambu Lab P1S', w: 256, d: 256, corner: [18, 28] },
-  p1p: { name: 'Bambu Lab P1P', w: 256, d: 256, corner: [18, 28], profile: null },
+  p1p: { name: 'Bambu Lab P1P', w: 256, d: 256, corner: [18, 28] },
   x1: { name: 'Bambu Lab X1 / X1 Carbon', w: 256, d: 256, corner: [18, 28], profile: 'x1c' },
   x1e: { name: 'Bambu Lab X1E', w: 256, d: 256, corner: [18, 28] },
   a1mini: { name: 'Bambu Lab A1 mini', w: 180, d: 180 },

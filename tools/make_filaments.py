@@ -32,7 +32,6 @@ for i,(m,s) in P.items():
         if t!='GFA00': o['filaments'][t]={k:d.get(k) for k in {**base,**d} if d.get(k)!=base.get(k)}
     avail[i]=[t for t in T if t in F]
     json.dump(o,open(f'{OUT}/profiles/{i}.json','w'),separators=(',',':')); print(i,len(F),'missing',[names[t] for t in T if t not in F],os.path.getsize(f'{OUT}/profiles/{i}.json')//1000,'kB')
-avail['p1p']=avail['p1s']
 types=[{'id':t,'name':names[t].replace(' (2.85mm)',''),'family':f,'finish':fi,'tier':ti,**({'note':no} if no else {})} for t,(f,fi,ti,no) in T.items()]
 js=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
 data='const TYPES = [\n'+''.join('  '+js(t)+',\n' for t in types)+'];\n// code: [type, color name, hex, opacity if see-through]\nconst COLORS = {\n'+''.join(f"  '{c}': {js(v)},\n" for c,v in colors.items())+'};\n// the filament types each printer has a preset for\nconst PRINTER = {\n'+''.join(f"  {k}: {js(v)},\n" for k,v in avail.items())+'};\n'
