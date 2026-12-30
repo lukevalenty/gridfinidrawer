@@ -33,6 +33,8 @@ const OLD_STOP = 15, slidOut = get => Drawers.list(get).some(d => d.type === 'th
 const OLD_PULL = 16, oldPull = (st, get) => st.use === 'carry' && get('grid_width') >= 3 && Math.min(get('bin_units'), ...Drawers.list(get).filter(d => d.type === 'bins').map(d => d.u)) >= 5 ? 'flip_pull' : 'original';
 // Designs from before DEFAULTS[18]: the lock they have is the one with a click unless they say so. Without a lock they follow today's: the first one they get is the one with the lock spring
 const OLD_LOCK = 18;
+// Designs from before DEFAULTS[19]: on these printers the feet started with the softest TPU, which needs another hotend. Where nothing is said about their color they keep it (TPU 85A and 75A, in black)
+const OLD_TPU = 19, OLD_RUBBER = { h2d: '51107', h2dp: '51107', p3c: '56100' };
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60).replace(/[\ud800-\udbff]$/, '');      // (never half a character)
 // what the label font can print
@@ -116,6 +118,7 @@ function Design(defs) {
     if ((o.defaults || 0) < OLD_STOP && !own(params, 'one_layer_stop') && belongs('one_layer_stop')) { if (slidOut(look(st))) st.params.one_layer_stop = false; else delete st.params.one_layer_stop; }
     for (const [g, c] of Object.entries(then.body)) { const G = Paint.group(g); if (G && !st.paint.body[g] && G.body !== c && !(G.like && st.paint.body[G.like])) st.paint.body[g] = c; }
     if (!st.paint.text.all && Paint.TEXT !== then.text) st.paint.text.all = then.text;
+    if ((o.defaults || 0) < OLD_TPU && own(OLD_RUBBER, st.bed) && !st.paint.body.feet) st.paint.body.feet = OLD_RUBBER[st.bed];
     // choices the page did not make then: the cabinet was built without them
     for (const k of ShareCode.AUTO.slice(then.auto)) if (!(k in st.params) && !(k in obj(o.auto)) && belongs(k) && !same(rawDefault(k), look(st, true)(k))) st.params[k] = rawDefault(k);
     // the feet stay as they were, also for a printer other than the one it was made for
