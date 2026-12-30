@@ -602,7 +602,8 @@ async function write3mf(plan, meshes, key, extra) {
 async function writeOther(plan, meshes, key, extra) {
   const slicer = MyPrinters.slicer(key), json = f => presets3mf(`${Slicers.V[slicer].from || 'orca'}/${f}.json`), own = Slicers.kind(slicer) === 'project';
   const [prof, general] = own ? await Promise.all([json(key), json('general')]) : [null, null], L = Plater.layout(plan, meshes, { ...BEDS[key] }, { profile: null, paint: state.paint, bed: key, ...extra });
-  const F = Slicers.files(L, { bed: key, shape: BEDS[key], slicer, prof, general, unit: MyPrinters.unit(key) }), pack = f => Plater.zip(f, Plater.browserDeflate, extra.stream ? Plater.browserStream : null);
+  const F = Slicers.files(L, { bed: key, shape: BEDS[key], slicer, prof, general, unit: MyPrinters.unit(key) }), told = F.filter(f => f.note).map(f => F.length > 1 ? `${f.name}.3mf: ${f.note}` : f.note), pack = f => Plater.zip(f, Plater.browserDeflate, extra.stream ? Plater.browserStream : null);
+  if (told.length) L.tip = [L.tip, ...told].filter(Boolean).join(' ');
   if (F.length === 1) return { L, profile: prof, bytes: await pack(F[0].files), ext: '.3mf', type: 'model/3mf', open: Slicers.open(key, slicer, F) };
   const all = { 'READ ME.txt': Slicers.readme(L, F, key, slicer) }; for (const f of F) { const z = await pack(f.files); all[`${f.name}.3mf`] = z instanceof Blob ? new Uint8Array(await z.arrayBuffer()) : z; }
   return { L, profile: prof, bytes: await Plater.zip(all, null, null), ext: '.zip', type: 'application/zip', open: Slicers.open(key, slicer, F) };
