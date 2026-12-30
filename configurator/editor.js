@@ -33,6 +33,7 @@ function BottomEditor(host, o) {
       const at = a ? [-14 * big, Yy(p)] : [p, -14 * big], G = el('g', { class: 'grip', transform: `translate(${at})`, tabindex: 0, role: 'slider', 'aria-label': a ? 'Move this wall to the front or back' : 'Move this wall left or right', 'aria-valuenow': p, 'aria-valuetext': p + ' mm' }, v);
       G.dataset.key = `g${a}${k}`;
       el('circle', { class: 'pad', r: 14 * big }, G); el('circle', { r: g }, G); el('path', { d: a ? 'M0-5V5M-2.6-2.6 0-5 2.6-2.6M-2.6 2.6 0 5 2.6 2.6' : 'M-5 0H5M-2.6-2.6-5 0-2.6 2.6M2.6-2.6 5 0 2.6 2.6', transform: `scale(${big})` }, G);
+      G.addEventListener('touchstart', e => { if (e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });      // (the finger moves the wall, not the page: beside the grips it scrolls)
       G.addEventListener('pointerdown', e => { e.preventDefault(); drag = { a, k, L: o.get(), id: e.pointerId }; const m = v.getScreenCTM().inverse();
         const go = q => { if (q.pointerId !== drag.id) return; const z = new DOMPoint(q.clientX, q.clientY).matrixTransform(m); drag.L = B.move(drag.L, a, k, a ? D - z.y : z.x, W, D); draw(); };
         const end = q => { if (q.pointerId !== drag.id) return; removeEventListener('pointermove', go); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); const n = drag.L, ok = q.type === 'pointerup'; drag = null; if (ok && JSON.stringify(n) !== JSON.stringify(o.get())) o.set(n); else draw(); };
