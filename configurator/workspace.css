@@ -79,11 +79,11 @@ body.roomy aside{min-width:0}
 .trow:focus-visible,.tadd:focus-visible{outline-offset:-3px}
 @media(hover:hover){.trow:not(.sel):hover,.tadd:hover{background:var(--field)}.trow:not(.sel):hover .tmore{display:grid}.trow:not(.sel):hover .tmeta{display:none}}
 /* a finger: taller lines. What the ... offers stands on the right too, so the room goes to the name */
-@media(pointer:coarse){.trow,.tadd{min-height:44px;font-size:15.5px}.tmore{display:none!important}.tgrip{width:36px;height:44px}.tfold{width:30px;min-height:44px;margin-left:-8px}}
+@media(pointer:coarse){.trow,.tadd{min-height:44px;font-size:15.5px}.tmore{display:none!important}.tgrip{width:36px;height:44px}.tfold{width:40px;min-height:44px;margin:0 -9px 0 -14px}#sidefoot .linkish{min-height:44px}}
 #tree{container-type:inline-size}
 @container (max-width:250px){.tmeta span{display:none}.trow,.tadd{--step:11px}.trow,.tadd{gap:6px}}
-#tdrop{position:fixed;left:0;top:0;height:3px;border-radius:2px;background:var(--accent);z-index:60;pointer-events:none}
-#tghost{position:fixed;left:0;top:0;z-index:61;pointer-events:none;background:var(--accent);color:#fff;font-weight:600;padding:6px 12px;border-radius:9px}
+#tdrop{position:fixed;left:0;top:0;height:3px;border-radius:2px;background:var(--accent);z-index:85;pointer-events:none}      /* (over the list of a phone, 80) */
+#tghost{position:fixed;left:0;top:0;z-index:86;pointer-events:none;background:var(--accent);color:#fff;font-weight:600;padding:6px 12px;border-radius:9px}
 #tghost.no{opacity:.55}
 body.dragging,body.dragging *{cursor:grabbing!important}
 
@@ -175,7 +175,7 @@ body.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.roomy.w
 #side.slides #tree{padding:8px 8px 20px}
 #side.slides .trow,#side.slides .tadd{min-height:44px;font-size:15.5px}
 #side.slides .tmore{display:grid!important;width:40px;height:44px;color:var(--mute)}#side.slides .trow.sel .tmore{color:inherit}
-#side.slides .tfold{width:34px;min-height:44px;margin-left:-10px}
+#side.slides .tfold{width:40px;min-height:44px;margin:0 -9px 0 -13px}
 #side.slides #sidefoot{padding:4px 18px 6px;column-gap:18px}#side.slides #sidefoot .linkish{min-height:44px;font-size:14.5px}
 #side.slides #dsay{margin:0;padding-left:18px}
 /* the way to the selected thing: what stands above it gives room first, its own name last */
@@ -192,7 +192,7 @@ body:not(.roomy) #pane-Item .it-head{margin-top:2px}
 /* the print plan of the whole project (desk.js) stands where the picture is */
 #dk-what{margin:12px 0 4px}#dk-what label{display:block;font-weight:650;margin-bottom:6px}#dk-pick{width:100%}#dk-what .notice{margin-bottom:0}
 .wsplan #stage{visibility:hidden}
-:is(.wsplan,.wsset) #pane-Print>:not(#room):not(#dk-what):not(#dk-planset):not(#howtoopen):not(.xpnote):not(.goback){display:none!important}
+:is(.wsplan,.wsset) #pane-Print>:not(#room):not(#rm-back):not(#dk-what):not(#dk-planset):not(#howtoopen):not(.xpnote):not(.goback){display:none!important}
 #dk-planroom,body.roomy #planroom{overflow-y:auto;min-height:0;background:var(--panel);overscroll-behavior:contain}
 body.roomy #side{grid-area:1/1}body.roomy #stage,body.roomy #dk-planroom,body.roomy #planroom,body.roomy.planning #planroom{grid-area:1/2}body.roomy aside,body.roomy.planning aside{grid-area:1/3}
 body.roomy.foldleft #stage,body.roomy.foldleft #dk-planroom,body.roomy.foldleft #planroom{grid-area:1/1}body.roomy.foldleft aside{grid-area:1/2}
@@ -267,3 +267,7 @@ body.wsall #bins-empty{display:none}#bins-empty{pointer-events:none}      /* (on
 @media(prefers-reduced-motion:reduce){.grip3,.grip3::before{transition:none}}
 /* a drawer without squares: what bins need */
 #it-squares{margin:4px 0 0;font-size:14.5px;line-height:1.4;color:var(--mute)}#it-squares .linkish{display:block;padding:0;min-height:32px}@media(pointer:coarse){#it-squares .linkish{min-height:44px}}#it-squares [hidden]{display:none}
+/* what a section is set to: on a phone over two lines rather than cut off */
+@container (max-width:420px){.sec>summary small{white-space:normal;text-wrap:balance}}
+/* the smallest pictures: the words over an empty drawer between the path and the buttons */
+@media(max-width:345px){body:not(.roomy) #bins-empty{width:95%;padding:3px 8px;font-size:12.5px;line-height:1.3}body:not(.roomy) #bins-empty b{font-size:14.5px}}

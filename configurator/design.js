@@ -6,6 +6,7 @@
 //   params    what the user set; everything else is at its default. So that a later change of a default does not change old designs:
 //   defaults  which table of ShareCode.DEFAULTS was in use (visible settings and colors), and
 //   auto      what the page had chosen by itself then (ShareCode.AUTO).
+//   sprung    true: the lock with a click only stands in for the lock spring, which does not fit now (rules.js). Not in links
 // Fit and joint values are in neither: parts must fit today's parts, so an old design takes today's value unless the user had set one.
 (function (root) {
 'use strict';
@@ -32,6 +33,8 @@ const OLD_STOP = 15, slidOut = get => Drawers.list(get).some(d => d.type === 'th
 const OLD_PULL = 16, oldPull = (st, get) => st.use === 'carry' && get('grid_width') >= 3 && Math.min(get('bin_units'), ...Drawers.list(get).filter(d => d.type === 'bins').map(d => d.u)) >= 5 ? 'flip_pull' : 'original';
 // Designs from before DEFAULTS[18]: the lock they have is the one with a click unless they say so. Without a lock they follow today's: the first one they get is the one with the lock spring
 const OLD_LOCK = 18;
+// Designs from before DEFAULTS[19]: on these printers the feet started with the softest TPU, which needs another hotend. Where nothing is said about their color they keep it (TPU 85A and 75A, in black)
+const OLD_TPU = 19, OLD_RUBBER = { h2d: '51107', h2dp: '51107', p3c: '56100' };
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60).replace(/[\ud800-\udbff]$/, '');      // (never half a character)
 // what the label font can print
@@ -81,7 +84,7 @@ function Design(defs) {
     if (o.defaults !== undefined && !own(ShareCode.DEFAULTS, String(o.defaults))) throw new Error('newer');
     const told = [], swap = (t, k) => own(t, k) ? t[k] : k, made = swap(GONE.printers, o.bed), st = { params: {}, paint: null, preset: typeof o.preset === 'string' ? o.preset : null, use: '',
       load: own(Fit.LOADS, o.load) ? o.load : 'medium', bed: Fit.know(bed) ? bed : Fit.know(made) ? made : 'h3c', join: o.join === true,
-      name: typeof o.name === 'string' ? plainText(o.name) : '', shelf: Number(o.shelf) > 0 ? Math.min(9999, Number(o.shelf)) : 0, chosen: true };
+      name: typeof o.name === 'string' ? plainText(o.name) : '', shelf: Number(o.shelf) > 0 ? Math.min(9999, Number(o.shelf)) : 0, chosen: true, sprung: o.sprung === true || undefined };
     st.chosen = Fit.know(bed) || (Fit.know(made) && (o.chosen === undefined || !!o.chosen));      // (designs from before this question existed)
     if (o.chosen !== false && made && !Fit.know(made)) told.push('Its printer is no longer in the list. Choose yours.');
     // ---- before version 1: colors by the old color of a group, lock symbols with a setting of their own, no Use
@@ -116,6 +119,7 @@ function Design(defs) {
     if ((o.defaults || 0) < OLD_STOP && !own(params, 'one_layer_stop') && belongs('one_layer_stop')) { if (slidOut(look(st))) st.params.one_layer_stop = false; else delete st.params.one_layer_stop; }
     for (const [g, c] of Object.entries(then.body)) { const G = Paint.group(g); if (G && !st.paint.body[g] && G.body !== c && !(G.like && st.paint.body[G.like])) st.paint.body[g] = c; }
     if (!st.paint.text.all && Paint.TEXT !== then.text) st.paint.text.all = then.text;
+    if ((o.defaults || 0) < OLD_TPU && own(OLD_RUBBER, st.bed) && !st.paint.body.feet) st.paint.body.feet = OLD_RUBBER[st.bed];
     // choices the page did not make then: the cabinet was built without them
     for (const k of ShareCode.AUTO.slice(then.auto)) if (!(k in st.params) && !(k in obj(o.auto)) && belongs(k) && !same(rawDefault(k), look(st, true)(k))) st.params[k] = rawDefault(k);
     // the feet stay as they were, also for a printer other than the one it was made for
@@ -147,7 +151,7 @@ function Design(defs) {
   function forLink(st, who) {
     const o = write(st), params = {};
     for (const [k, v] of Object.entries(o.params)) if (Labels.of(def.get(k)).group !== 'view') params[k] = v;
-    return { ...o, who: who || '', bed: o.chosen ? o.bed : null, params };
+    delete o.sprung; return { ...o, who: who || '', bed: o.chosen ? o.bed : null, params };
   }
   return { sane, look, read, write, forLink, isAuto, rawDefault };
 }

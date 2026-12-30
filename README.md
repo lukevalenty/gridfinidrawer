@@ -59,7 +59,7 @@ If you print one of them, please [tell us how it went](#reporting-a-problem). Th
 
 The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile, without supports. 
 
-The feet start as TPU printed into the bottom panel where the printer can do that: on Bambu Lab's H3C, H2C, H2D, H2D Pro, X2D, and P3C, and on printers with several toolheads that take soft TPU, like the Snapmaker U1 and the Prusa XL. You need a spool of TPU for them. All other printers start with solid feet in the cabinet's own plastic, and so do cabinets too big for both nozzles of a printer with two. You can pick another kind under **Extras**. Every kind fits the same cabinet tops.
+The feet start as TPU printed into the bottom panel where the printer can do that: on Bambu Lab's H3C, H2C, H2D, H2D Pro, X2D, and P3C, and on printers with several toolheads that take soft TPU, like the Snapmaker U1 and the Prusa XL. You need a spool of TPU for them. All other printers start with solid feet in the cabinet's own plastic, and so do cabinets too big for both nozzles of a printer with two. You can pick another kind in the settings of the cabinet, under **Where it stands, and feet**. Every kind fits the same cabinet tops.
 
 The lock frame has to be solid (100 % infill); the 3MF sets that for you.
 
@@ -78,22 +78,22 @@ The lock frame has to be solid (100 % infill); the 3MF sets that for you.
 
 ## Reporting a problem
 
-In the configurator, press **Report a problem** at the bottom of the settings. It opens a new issue on GitHub with the steps to reproduce already filled in: a link to your design, what you pressed last, errors, and your browser and screen size. Add what happened, and send it. Nothing is sent before that. The link includes the words on your labels. The report does not include the name of your design, your saved designs, or your printers and spools.
+In the configurator, press **Report a problem** under the list of your project (on a phone, tap **My project** first). It opens a new issue on GitHub with the steps to reproduce already filled in: a link to your design, what you pressed last, errors, and your browser and screen size. Add what happened, and send it. Nothing is sent before that. The link includes the words on your labels. The report does not include the name of your design, your saved designs, or your printers and spools.
 
 You can also [open an issue yourself](https://github.com/lukevalenty/gridfinidrawer/issues/new/choose). For a part that does not fit, say which printer and filament you used; a photo helps a lot.
 
 ## Running the configurator on your computer
 
-You need Python 3 and Node.js. Nothing has to be installed from a package manager.
+You need Python 3 and Node.js 22.15 or later. Nothing has to be installed from a package manager.
 
 ```sh
-configurator/build.sh
+TESTS=0 configurator/build.sh
 python3 -m http.server -d configurator 8000
 ```
 
 Then open <http://localhost:8000>. The page needs the internet for three.js and its web fonts. The model itself is built in your browser by OpenSCAD. Your browser keeps finished parts for the next visit, on your device only; clearing the site's data removes them, and your saved projects with them.
 
-`build.sh` bundles the model files, builds the pieces for the first pictures ahead (about half a minute), and checks the old share links. Its output can always be made again, so it is not kept in git.
+`build.sh` bundles the model files and builds the pieces for the first pictures ahead (about a minute). Without `TESTS=0` it then runs the tests, which takes much longer the first time; some of them use Chrome, without a window, and an installed OpenSCAD. Most of its output is not kept in git, because it can always be made again.
 
 ## Changing the model
 

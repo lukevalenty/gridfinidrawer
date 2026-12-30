@@ -116,6 +116,8 @@ const setOf = q => { const K = Bins.KINDS[q[0]], no = x => COMMON.includes(x[0])
   for (const [n, s] of Object.entries(K.sets)) { const b = answers(q[0], Bins.pairs(s)); if (same(b.filter(x => !no(x)), q[6].filter(x => !no(x)))) return n; } return ''; };
 const said = q => { const l = (find(q[6], 'labels') || []).map(t => t.replace(/^[a-z]+\|/, '').trim()).filter(Boolean); return l.length === 1 ? l[0] : ''; };
 const title = q => { const K = Bins.KINDS[q[0]], n = setOf(q); return said(q) || (!n || ['plain', 'parts', 'trace'].includes(q[0]) ? K.name : /^[\d.]/.test(n) ? `${K.name} ${n}` : n); };
+// names of bins of which some are called the same: where their heights differ, the height goes with the name, in whole mm. sep: what stands between
+const highOf = q => Math.round(Bins.look(own(q)).high), told = (names, Q, sep = ', ') => names.map((n, i) => { const H = names.map((m, j) => m === n ? highOf(Q[j]) : 0).filter(Boolean); return new Set(H).size > 1 ? `${n}${sep}${highOf(Q[i])} mm high` : n; });
 // a design's drawer as bins see it: { W, D squares; fixed; u: its height; room: from the bins' underside to the highest a thing may reach; block: how high a fixed holder can be }
 // (block: lib/bins_drawer.scad: bn_side_h(), the least of all ways a drawer is made)
 // a drawer of your own: AIR stays free above the bins. The space beside the squares in mm, { left, right, front, back }: under LANE it is shared by both sides, else it is all on one. null: not measured, or it does not go with the squares
@@ -261,6 +263,6 @@ const getThings = r => Array.from({ length: r.count(8, 30) }, () => {
 });
 const fitsThings = v => Array.isArray(v) && v.length < 30 && v.every(l => Array.isArray(l) && l.length <= MANY && l.every(q => q && same(bin(q), q)));
 
-const api = { squaresIn, fillHigh, AIR, MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, setsOf, drawer, look, goesOn, least, standing, fitted, groups, spots, worded, pegs, putThings, getThings, fitsThings };
+const api = { squaresIn, fillHigh, AIR, MOST, MANY, ORDER, KEYS, COMMON, SIGNS, find, answers, bin, clean, cleanAll, free, hits, inside, at, turned, spot, settle, put, fill, squares, own, setOf, said, title, highOf, told, setsOf, drawer, look, goesOn, least, standing, fitted, groups, spots, worded, pegs, putThings, getThings, fitsThings };
 if (node) module.exports = api; else root.Things = api;
 })(typeof self !== 'undefined' ? self : this);

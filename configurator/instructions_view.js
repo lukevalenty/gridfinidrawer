@@ -38,7 +38,7 @@ async function open(what) {
     ({ d, kit } = r); plan = r.plan || I.steps(d, kit); at = 0; back1 = stopped(); if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
     if (mine !== run) return; console.error(e);
-    $('ht-say').textContent = 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = $('ht-report').hidden = false;
+    const net = Engine.lost(e); $('ht-say').textContent = net ? 'This needs the internet. Try again when you are online.' : 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = false; $('ht-report').hidden = net;
   }
 }
 function clean() { cancelAnimationFrame(frame); frame = 0; if (pic) pic.dispose(); pic = kit = plan = base = null; stamps = null; }
@@ -99,7 +99,7 @@ function show(n) {
   $('ht-tip').textContent = ''; const all = last && !(how && how.all) && (!how || how.whole) && T.can(); if (all) { const b = document.createElement('button'); b.type = 'button'; b.id = 'ht-all'; b.textContent = 'Put the cabinets together'; b.addEventListener('click', together); $('ht-tip').append(b); } $('ht-tip').hidden = !all;
   const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(called).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(called).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
-  if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)
+  if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true, ...(coarse.matches ? { focusVisible: false } : {}) });          // (what had the keyboard is hidden now)
 }
 const next = () => { if (at === screens() - 1) { box.close(); return; } const n = !at && back1 ? back1 : at + 1; back1 = 0; show(n); }, back = () => { if (at || !back1) { show(at - 1); return; } back1 = 0; show(1); };
 // everything that stands still is drawn once; the big picture anew for every frame

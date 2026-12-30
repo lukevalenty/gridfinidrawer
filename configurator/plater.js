@@ -451,7 +451,9 @@ const Printers = typeof module !== 'undefined' && module.exports ? require('./pr
 const Things = typeof module !== 'undefined' && module.exports ? require('./things.js') : self.Things;
 // loose bins: equal ones are one entry, wherever they stand. Ls: [[drawer, its bins]]; per: how many of them each drawer has
 function binsPlan(p, Ls) {
-  const G = Things.groups(Ls), names = G.map(g => { const t = Things.title(g.q); return `${/bin$/i.test(t) ? t.toUpperCase() : 'BIN ' + t} ${g.w}x${g.d}`; }), out = [], style = p.bin_label_style;
+  const G = Things.groups(Ls), plain = G.map(g => { const t = Things.title(g.q); return `${/bin$/i.test(t) ? t.toUpperCase() : 'BIN ' + t} ${g.w}x${g.d}`; }), out = [], style = p.bin_label_style;
+  // (the same name and squares, but another height: the name says the height. What is left gets a number)
+  const names = Things.told(plain, G.map(g => g.q));
   G.forEach((g, i) => {
     const twin = names.filter(n => n === names[i]).length > 1, words = /raised|engraved|none/.test(style) ? 0 : style === 'click' ? 2 : Things.worded(g.q) ? 1 : 0;
     const e = { part: words === 1 ? 'bin_body' : 'bin', drawer: g.first[0], qty: g.n, name: names[i] + (twin ? ` (${names.slice(0, i + 1).filter(n => n === names[i]).length})` : ''), tpu: false, ks: Object.keys(g.per).map(Number), per: g.per, over: { bin_no: g.first[1] } };
@@ -695,6 +697,9 @@ function share(plates, o) {
   return { plates: end.map(l => ({ l, at: from(l) })).sort((a, b) => a.at - b.at || time(b.l).changes - time(a.l).changes).map(({ l, at }) => ({ items: fit(l), why: why(l, start[at]) })) };
 }
 
+// What to say when the prime tower is off: it is one switch for the whole file. no: the plates without room for it, want: those that would have it (their numbers, as the slicer shows them), way: where the switch is
+const several = l => l.join(', ').replace(/, ([^,]+)$/, ' and $1');
+const towerNote = (no, want, way = 'Process, Others, Prime tower') => !no.length ? '' : `Plate${no.length > 1 ? 's' : ''} ${several(no)} ${no.length > 1 ? 'have' : 'has'} no room for the prime tower, the little tower that cleans the nozzle between two filaments. So it is off in this file.${want.length ? ` For cleaner colors on plate${want.length > 1 ? 's' : ''} ${several(want)}, turn it on before slicing (${way}), and off again for plate${no.length > 1 ? 's' : ''} ${several(no)}.` : ''}`;
 // plan: partsPlan() output; meshes: parseSTL() of each render, same order; bed: {w, d, name}; extra: {hardware: [text],
 // profile: the printer's artifact/profiles JSON, paint: the chosen filaments (paint.js), bed: the printer's key (fit.js),
 // order: product codes that must come first, in this order (several files that share spools)}. One filament per product code.
@@ -791,8 +796,8 @@ function layout(plan, meshes, bed, extra) {
   const tpu = fils.find(f => f.family === 'TPU'), soft75 = !extra.bed || Filaments.has(extra.bed, 'GFU06'), other = Filaments.other(extra.bed);
   const list = parts => Object.entries(parts).map(([k, v]) => `${k} ×${v}`).join(', ');
   // the tower is one switch for the whole file: say where it is missed
-  const want = plates.map((p, i) => i).filter(i => !noTower.includes(i) && towers[i] && twoColors[i]), nums = l => l.map(i => (job && /^\d+(?= )/.exec(job.plates[i].name) || [i + 1])[0]).join(', ').replace(/, (\d+)$/, ' and $1');
-  const tip = project && noTower.length && want.length ? `Plate ${nums(noTower)} has no room for the prime tower, so it is off. For cleaner colors on plate${want.length > 1 ? 's' : ''} ${nums(want)}, turn it on before slicing (Process, Others, Prime tower), and off again for plate ${nums(noTower)}.` : '';
+  const want = plates.map((p, i) => i).filter(i => !noTower.includes(i) && towers[i] && twoColors[i]), no1 = i => (job && /^\d+(?= )/.exec(job.plates[i].name) || [i + 1])[0], nums = l => several(l.map(no1));
+  const tip = project ? towerNote(noTower.map(no1), want.map(no1)) : '';
   const heads = other ? [] : fils.map(f => Paint.hotendNote(f.code, extra.bed)).filter(Boolean);
   const side = soft.length && bed.soft > 0 ? `Plate ${nums(soft)}: the ${bed.soft === 2 ? 'right' : 'left'} nozzle prints the ${tpu.typeName}, the ${bed.soft === 2 ? 'left' : 'right'} one everything else.` : '';
   const none = extra.profile && extra.profile.more ? fils.filter(f => f.maker && !presetOf(extra.profile.more, f)).map(f => f.label) : [], odd = none.length ? `Bambu Studio has no settings for ${both(none).replace(/ or /g, ' and ')} on this printer, so the file has those of PLA. Choose the right ones there before you print.` : '';
@@ -805,7 +810,6 @@ function layout(plan, meshes, bed, extra) {
     fils.every(f => f.brand === undefined) ? 'Filaments (Bambu Lab, with product code):' : 'Filaments:',
     ...fils.map((f, i) => `${i + 1}: ${f.brand === undefined && fils.some(x => x.brand !== undefined) ? 'Bambu Lab ' : ''}${f.label}${f.brand === undefined ? ` (${f.code})` : f.sku ? ` (${f.sku})` : ''}`),
     ...(tpu && other ? ['The softer the TPU of the feet, the better they grip.'] : tpu && tpu.type !== 'GFU06' ? [soft75 ? `The feet are set to ${tpu.typeName}. TPU 75A is softer and grips best. It needs the hotend for 2.85 mm filament.` : `Bambu Studio has no TPU 75A preset for this printer, so the feet are set to ${tpu.typeName}. For TPU 75A, check the filament maker's settings before printing them.`] : []),
-    ...(project && noTower.length ? [`No room for a prime tower beside the two-material part on plate ${noTower.map(i => i + 1).join(', ')}, so it is off in this file.`] : []),
     ...(tip ? [tip] : []), ...(odd ? [odd] : []), ...heads,
     ...(plates.some(p => fils[p.fil - 1].family === 'TPU') ? [plan.some(e => e.bigFeet)
       ? `The feet print in ${tpu.typeName}, pad down. Each large pad fits only its own seat in the bottom panel (left / right, front / back): lay it in, push each anchor plug home by thumb, then press the pad flat into its seat.`
@@ -826,10 +830,10 @@ function layout(plan, meshes, bed, extra) {
     instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}) })), bed, notes,
     title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
-  return { spec, plates, oversize, notes, tip: [...heads, side, odd, tip].filter(Boolean).join(' '), filaments: fils, towers, noTower };
+  return { spec, plates, oversize, notes, tip: [...heads, side, odd, tip].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
 }
 
-const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, solidOf, areaOf, barsOf, changes, hours };
+const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

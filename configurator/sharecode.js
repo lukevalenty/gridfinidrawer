@@ -489,6 +489,8 @@ DEFAULTS.push({ ...DEFAULTS[15], settings: { ...DEFAULTS[15].settings, simple_dr
 DEFAULTS.push({ ...DEFAULTS[16], settings: { ...DEFAULTS[16].settings, lock_type: 'click' } });
 // 29 December: the lock spring is the usual one (design.js has a rule for the ones from before: OLD_LOCK)
 DEFAULTS.push({ ...DEFAULTS[17], settings: { ...DEFAULTS[17].settings, lock_type: 'spring' } });
+// 30 December: rubber feet start with a TPU that prints with the printer's usual hotend (paint.js: easyTPU; design.js has a rule for the ones from before: OLD_TPU). This table only says that it is a new one
+DEFAULTS.push({ ...DEFAULTS[18] });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

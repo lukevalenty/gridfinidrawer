@@ -276,9 +276,8 @@ function pieces(d, kit) {
   o.case = k => { const j = d.list[k].cover ? d.from('cover_floor', k) : -1, C = {}, paint = { floor: 'drawer_floor', left: 'drawer_side_left', right: 'drawer_side_right', slats: 'drawer_cover', half: 'drawer_cover', open: 'drawer_cover', handle: 'handles' }; if (j < 0) return null;
     for (const n of Object.keys(CASE)) C[n] = make(`case_${n}@${j}`, paint[n] ? root.Paint.each(paint[n], k) : root.Paint.front(k), [0, 0, P.z[k]]); return C; };
   const cased = (k, not) => Object.entries(o.case(k)).filter(([n]) => !not.includes(n)).map(([, p]) => p), shut = k => cased(k, ['half', 'open']); o.shut = shut;
-  // so that its bins can go in: with its cover open
-  o.empty = k => d.list[k].cover ? [...cased(k, ['half', 'slats']), o.label(k)].filter(Boolean) : o.drawer(k);
-  o.drawer = k => d.list[k].cover ? [...shut(k), o.label(k)].filter(Boolean) : [o.floor(k), o.side('left', k), o.side('right', k), o.back(k), o.face(k), o.handle(k), o.label(k)].filter(Boolean);
+  // (its cover is open: so it stands in the cabinet, and so its bins go in)
+  o.drawer = k => d.list[k].cover ? [...cased(k, ['half', 'slats']), o.label(k)].filter(Boolean) : [o.floor(k), o.side('left', k), o.side('right', k), o.back(k), o.face(k), o.handle(k), o.label(k)].filter(Boolean);
   o.box = ps => { const b = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]; for (const p of ps) { const g = kit.mesh.get(p.mesh).box; for (let i = 0; i < 3; i++) { b[0][i] = Math.min(b[0][i], g[0][i] + p.at[i]); b[1][i] = Math.max(b[1][i], g[1][i] + p.at[i]); } } return b; };
   o.mid = ps => { const b = o.box(ps); return b[0].map((v, i) => (v + b[1][i]) / 2); };
   return o;
@@ -426,9 +425,9 @@ function steps(d, kit) {
   sect = 'stand';
   if (w && mk.length && d.ready(d.list[mk[0]])) add({ id: 'stand', title: 'This drawer is one piece: stand it on the table', move: [go(Q.drawer(mk[0]), [0, 0, 40])], parts: pieceOf(mk), cam: [30, 34] });
   sect = 'tray';
-  if (w && w.bins !== undefined && binPieces(w.bins).length) { const b = binPieces(w.bins); binLabels([w.bins]); add({ id: 'tray', title: d.list[w.bins].cover ? 'Stand the drawer on the table, push the cover all the way open and put the bins in' : 'Stand the drawer on the table and put the bins in', done: Q.empty(w.bins), move: [{ ...go(b, [0, 0, far(H, 0.5, 60, 110)]), noArrow: b.length > 6 }], parts: binParts([w.bins]), cam: [30, 40] }); }
+  if (w && w.bins !== undefined && binPieces(w.bins).length) { const b = binPieces(w.bins); binLabels([w.bins]); add({ id: 'tray', title: d.list[w.bins].cover ? 'Stand the drawer on the table, push the cover all the way open and put the bins in' : 'Stand the drawer on the table and put the bins in', done: Q.drawer(w.bins), move: [{ ...go(b, [0, 0, far(H, 0.5, 60, 110)]), noArrow: b.length > 6 }], parts: binParts([w.bins]), cam: [30, 40] }); }
   sect = 'put';
-  add({ id: 'drawers', title: `Push the drawer${w && act.length < 2 ? '' : 's'} in${clicks}${w && act.some(k => w.full.includes(k)) ? ', with everything in it' : ''}`,
+  add({ id: 'drawers', title: `Push the drawer${w && act.length < 2 ? '' : 's'} in${clicks}${w && act.some(k => w.full.includes(k)) ? ', with everything in it' : ''}${!act.some(k => d.list[k].cover) ? '' : `. ${act.length < 2 ? 'Its cover' : act.filter(k => d.list[k].cover).length > 1 ? 'The covers' : 'The cover'} must be all the way open: push ${act.filter(k => d.list[k].cover).length > 1 ? 'them' : 'it'} back first`}`,
     parts: pieceOf(w ? mk.filter(k => ready.includes(k)) : ready), done: [...cab(true), ...held, ...inPlace, ...act.flatMap(slidersOf)], move: act.map(k => ({ ...go([...Q.drawer(k), ...(w && w.full.includes(k) ? binPieces(k) : [])], [0, -inside * 1.12, 0]), behind: true, ...(n > 8 && ![0, n >> 1, n - 1].includes(k) ? { noArrow: true } : {}), show: act.length > 1 ? 1 - stairs(k) / 1.12 : 0.2 })), cam: [30, 26], marks: locked ? ['open'] : [] });
 
   sect = 'bins';
@@ -437,7 +436,7 @@ function steps(d, kit) {
   if (filled.length) binLabels(filled.flatMap(h => h.ks));
   filled.forEach(({ ks }) => {
     const k = ks[0], simple = d.list[k].slides === 'simple', half = simple ? inside * 0.56 : P.stage[k], off = [0, -2 * half, 0], b = binPieces(k).map(p => Q.moved(p, off)), rest = [...cab(true), ...held, ...there.filter(j => j !== k).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])], word = d.words[k];
-    add({ id: `bins@${k}`, title: `${d.list[k].cover ? 'Push the cover all the way open and put' : 'Put'} ${filled.length > 1 ? 'these' : 'the'} bins into the drawer${word ? ` “${word}”` : n > 1 ? `, number ${n - k} from the top` : ''}`, times: ks.length > 1 ? ks.length : 0, done: [...rest, ...slidersOf(k).map(p => Q.moved(p, [0, -half, 0])), ...Q.empty(k).map(p => Q.moved(p, off))], move: [{ ...go(b, [0, 0, far(H, 0.5, 60, 110)]), noArrow: b.length > 6 }], show: 0, parts: binParts(ks), cam: [30, 40] });
+    add({ id: `bins@${k}`, title: `Put ${filled.length > 1 ? 'these' : 'the'} bins into the drawer${word ? ` “${word}”` : n > 1 ? `, number ${n - k} from the top` : ''}`, times: ks.length > 1 ? ks.length : 0, done: [...rest, ...slidersOf(k).map(p => Q.moved(p, [0, -half, 0])), ...Q.drawer(k).map(p => Q.moved(p, off))], move: [{ ...go(b, [0, 0, far(H, 0.5, 60, 110)]), noArrow: b.length > 6 }], show: 0, parts: binParts(ks), cam: [30, 40] });
   });
 
   // ---- cabinets side by side, only with joining keys
@@ -498,7 +497,7 @@ function steps(d, kit) {
   // the sliding cover: shut, to carry; and how it opens
   const kc = d.last(x => x.cover);
   if (kc >= 0) {
-    const C = Q.case(kc), rest = Q.drawer(kc).filter(p => p.mesh !== C.slats.mesh), here = { t: [0, 0, 0] }, tab = 20.5, z = Q.box([C.slats])[1][2], hold = p => [{ pieces: [p], path: [here, here], turn: 0, noArrow: true }], U = root.Render.U, y = U.coverPoses(U.design(Object.fromEntries(['grid_depth', 'grid_extra_thickness'].map(n => [n, d.value(n)]))), d.list[kc], 0.45)[0].at[1] - 9.5;
+    const C = Q.case(kc), rest = [...Q.shut(kc), Q.label(kc)].filter(p => p && p.mesh !== C.slats.mesh), here = { t: [0, 0, 0] }, tab = 20.5, z = Q.box([C.slats])[1][2], hold = p => [{ pieces: [p], path: [here, here], turn: 0, noArrow: true }], U = root.Render.U, y = U.coverPoses(U.design(Object.fromEntries(['grid_depth', 'grid_extra_thickness'].map(n => [n, d.value(n)]))), d.list[kc], 0.45)[0].at[1] - 9.5;
     add({ kind: 'use', id: 'cover', title: 'To carry the drawer, take it out and pull the cover to the front. Press its two tabs down until they click', done: rest, move: hold(C.slats), show: 1, cam: [30, 40], zoom: [{ at: [tab, -4, z - 2], span: 60, cam: [24, 40], arrow: { from: [tab, -4, z + 16], to: [tab, -4, z + 3] } }] });
     add({ kind: 'use', id: 'cover_open', title: 'To open it, put your thumbs under the two tabs, lift them and push back, all in one movement. The cover rolls back and under the drawer. Open, it stays there when the drawer goes into the cabinet', done: rest, move: hold(C.half), show: 1, cam: [30, 40], zoom: [{ at: [tab + 12, y + 18, z], span: 90, cam: [24, 40], arrow: { from: [tab, y + 4, z + 3], to: [tab, y + 38, z + 3] } }] });
   }

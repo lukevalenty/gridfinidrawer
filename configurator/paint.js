@@ -11,7 +11,7 @@
 'use strict';
 const F = typeof module !== 'undefined' && module.exports ? require('./filaments.js') : root.Filaments;
 const TEXT = '10100', SEEN = 1.8, BASE = F.TYPES[0].id, BED = Object.keys(F.PRINTER)[0], BASE_BIN = '10104';      // BASE: the type to fall back to       // SEEN: the least contrast at which text still shows
-// body: the filament it starts with (feet: the printer's first TPU, in black); t: false: carries no text; like: takes that group's color until it gets its own
+// body: the filament it starts with (feet: the printer's first TPU that prints with its usual hotend, in black); t: false: carries no text; like: takes that group's color until it gets its own
 const GROUPS = [
   { k: 'cabinet', name: 'Cabinet', body: '10105', u: true },
   { k: 'drawer', name: 'Drawers', body: '10604', u: true },
@@ -51,7 +51,7 @@ const front = n => 'drawer_face_' + n, label = n => 'labels_' + n, each = (k, n)
 const AT = new Map(PIECES.map(p => [p.k, p])), piece = k => AT.get(k), group = k => GROUPS.find(g => g.k === k);
 const familyTypes = (bed, fam) => F.typesFor(bed, fam === 'TPU').filter(t => t.family === fam).map(t => t.id);
 const typeName = id => F.type(id).name;
-// TPU that needs a hotend the printer does not come with (Bambu Studio refuses it on the others: its printers/filaments_blacklist.json). The page says so. (The feet still start with the softest kind: that is how links and saved designs have them)
+// TPU that needs a hotend the printer does not come with (Bambu Studio refuses it on the others: its printers/filaments_blacklist.json). The page says so, and the feet of a new design do not start with it (design.js has a rule for the ones from before: OLD_TPU)
 const HOTEND = { h2d: { GFU04: 'TPU High Flow hotend' }, h2dp: { GFU04: 'TPU High Flow hotend' }, p3c: { GFU06: 'hotend for 2.85 mm filament' } }, hotend = (bed, type) => (HOTEND[bed] || {})[type] || '';
 const firstTPU = bed => familyTypes(bed, 'TPU')[0], easyTPU = bed => familyTypes(bed, 'TPU').find(t => !hotend(bed, t));
 // '' or what to do about the hotend that this filament needs
@@ -76,7 +76,7 @@ function textOn(body, text, bed) {
   const b = F.get(body), t = F.get(text);
   return t.family === b.family && contrast(b.hex, t.hex) >= SEEN ? text : plainText(body, bed);
 }
-const bodyOf = (paint, g, bed) => onPrinter((paint.body || {})[g.k] || (g.like && (paint.body || {})[g.like]) || (g.body && F.start(g.body, bed)) || F.nearest('#000000', [firstTPU(bed || BED)]).code, bed);
+const bodyOf = (paint, g, bed) => onPrinter((paint.body || {})[g.k] || (g.like && (paint.body || {})[g.like]) || (g.body && F.start(g.body, bed)) || F.nearest('#000000', [easyTPU(bed || BED)]).code, bed);
 // the text or symbol color of a group without a piece's own; of('text'): a piece's own text color
 const shared = (paint, gk, what, of, bed) => { const T = paint.text || {}, U = paint.use || {}; return (what === 'use' && (U[gk] || U.all || (of && of('text')))) || T[gk] || T.all || F.start(TEXT, bed); };
 // the color c, in the material that something of color `on` has: what is printed on it has to stick
@@ -182,6 +182,6 @@ function clean(p, bed, gone = {}) {      // gone: { code: { hex, family } }, for
 }
 // whether the slider levers have a color of their own (lv_ink in the model); get(name): a setting's value
 const leverInk = get => get('lever_marks') === 'color' || ((get('lever_marks') || 'follow') === 'follow' && get('joint_marks') === 'color' && !!get('assembly_marks'));
-const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, EACH, SINGLE, front, label, each, ofDrawer, moveFronts, sameFronts, alike, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, hotend, hotendNote, typeName, ofHex, ofPart, contrast, migrate, clean };
+const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, EACH, SINGLE, front, label, each, ofDrawer, moveFronts, sameFronts, alike, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, easyTPU, hotend, hotendNote, typeName, ofHex, ofPart, contrast, migrate, clean };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Paint = api;
 })(typeof self !== 'undefined' ? self : this);

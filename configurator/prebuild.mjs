@@ -1,5 +1,5 @@
 // The units of the first picture and of the usual designs, built once with the page's own engine and worker: units.json (the first picture),
-// units_more.json (the examples, and every switch turned the other way; sizes come from these by stretching). Run by build.sh after prerender.py: node prebuild.mjs
+// units_more.json (the examples, then every switch turned the other way; sizes come from these by stretching. A phone takes only the beginning: render.js, store). Run by build.sh after prerender.py: node prebuild.mjs
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(HERE, f)), require = createRequire(import.meta.url);
 globalThis.window = globalThis;
@@ -56,5 +56,5 @@ async function write(file, designs) {
   console.log(`${file}: ${units.length} units, ${(fs.statSync(path.join(HERE, file)).size / 1e6).toFixed(2)} MB`);
 }
 await write('units.json', first.slice(0, 1));                       // the first picture
-await write('units_more.json', [...more, ...first]);
+await write('units_more.json', [...first, ...more]);                  // (the examples first: a phone takes only the beginning)
 fs.rmSync(dir, { recursive: true, force: true });

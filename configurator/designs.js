@@ -74,7 +74,7 @@ function share(st, who, set1) {
   // set: several cabinets together, from the arrangement or from the workspace (desk.js): { name, title, label, link(), rename(name) }
   const set = set1 || (st ? null : G.hooks.whole ? G.hooks.whole() : window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length ? { name: Arrange.set.name, link: Arrange.link, rename: Arrange.rename } : null); $('sh-title').textContent = (set || {}).title || (set ? 'Share this arrangement' : 'Share this design'); $('sh-namelabel').textContent = (set || {}).label || (set ? 'Name of the arrangement' : 'Name of the design'); $('sh-whobox').hidden = !!set;
   sharing = { set, st: st ? read(st) : { ...G.state }, mine: !st };
-  $('sh-name').value = set ? set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
+  $('sh-name').placeholder = set ? 'My cabinets' : sharing.st.params.only_bins ? 'My bins' : 'My cabinet'; $('sh-name').value = set ? set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
   $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
   LinkModel.load(); $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
 }

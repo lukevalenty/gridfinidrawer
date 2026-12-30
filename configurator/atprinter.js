@@ -29,7 +29,7 @@ function todo(p) {
 function picture(p) { const f = make('figure', 'st-fig'); f.classList.add('of-plate'); f.append(pic); pic.setAttribute('aria-label', `Plate ${p.no}: ${p.parts.map(e => `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`).join(', ')}`); const k = 'p' + PlatePics.signOf(p, p.bed); if (shown !== k) { shown = k; view.plate(p, p.bed).then(ok => { f.hidden = !ok; }); } return f; }
 function after(p) { const l = next().filter(x => x !== p), n = l[0]; return n ? h('st-next', `Then plate ${n.no}, ${R.titleOf(n)}${at(n.start) && n.start > now() + 20 ? `, ${at(n.start)}` : ''}.`) : h('st-next', 'After this one, everything for this printer is printed.'); }
 function foot() {
-  const d = make('footer', 'st-foot'), t = touch ? 'What you tap here is kept on this phone. The computer does not know it by itself.' : 'What you tap here is kept in this browser.'; d.append(h('', t));
+  const d = make('footer', 'st-foot'), t = touch ? `What you tap here is kept on this ${Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet'}. The computer does not know it by itself.` : 'What you tap here is kept in this browser.'; d.append(h('', t));
   if (touch) d.append(button('', 'Send it to the computer', send)); d.append(h('st-told', busy)); d.lastChild.setAttribute('role', 'status'); return d;
 }
 function draw() {
@@ -85,6 +85,7 @@ async function send() {
 // the code on the computer. MOST: the longest link in it, so that a phone can still read it from a screen (tests/atprinter_test.js)
 const MOST = 1700;
 function show(at1) {
+  if (!PrintPlan.ready) { R.say('Choose your printer first.'); return; }
   if (!R.day || !R.day.final) { R.say('The plan is still getting better. Try again in a moment.'); return; } if (touch) { open(at1 || id); return; }
   R.hold(R.day.plates.filter(p => p.state !== 'started')); R.refresh();      // (from now on the plates here are the plates there)
   R.sheet('At the printer', c => {

@@ -4,6 +4,7 @@
 #howto .ht-head{padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--rule)}
 #howto .ht-foot{padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--rule)}
 #howto .ht-head h2{flex:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:345px){#howto .ht-head h2{font-size:15px}}
 #ht-close{width:44px;padding:0}
 #ht-back,#ht-next{min-width:112px;min-height:52px;font-weight:600;font-size:17px}
 #ht-dots{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
