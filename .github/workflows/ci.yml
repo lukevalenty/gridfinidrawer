@@ -1,4 +1,5 @@
-# Tests every pull request and every change of main, and publishes the page from main.
+# Tests every pull request, every branch update-... and every change of main, and publishes the page from main.
+# The maintainer's way: a version goes to a branch update-..., and main takes exactly that commit when it has passed.
 #
 #   plan      what has to be tested (.github/ci/plan.mjs)
 #   quick     an answer after some minutes: nothing private or built in the files, links, bins, print plans

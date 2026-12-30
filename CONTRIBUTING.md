@@ -8,12 +8,12 @@
 
 ## What happens to a pull request
 
-Changes come to `main` through pull requests only. GitHub tests each one ([the workflow](.github/workflows/ci.yml)): **Quick tests** answers after some minutes, everything after about 20. **CI passed** has to be green; the others say what went wrong. Open a red one to read the end of what the test said; at the bottom of the run's summary are the full texts, and pictures of the page at the moment something was wrong. A change of only text and pictures of the project skips the long tests.
+Only what has passed all tests gets to `main`. GitHub tests every pull request ([the workflow](.github/workflows/ci.yml)): **Quick tests** answers after some minutes, everything after about 20. **CI passed** has to be green; the others say what went wrong. Open a red one to read the end of what the test said; at the bottom of the run's summary are the full texts, and pictures of the page at the moment something was wrong. A change of only text and pictures of the project skips the long tests.
 
 - A test that is red for you only: `node configurator/tests/run.js full NAME` runs it alone, `node configurator/tests/run.js full part:page-1` runs a whole part. To see it as GitHub does, without a graphics chip, put `SOFTWARE=1` before it.
 - A new test needs a line in `configurator/tests/run.js` and its name in one part of `configurator/tests/parts.json`.
 - `cantilever` looks at the parts with Bambu Studio and does not run on GitHub. It is shown as skipped. If you changed the model and have Bambu Studio, run it: `node configurator/tests/run.js full cantilever`.
-- A pull request becomes one commit on `main`, with its title and the messages of its commits. Your name and the lines `Co-authored-by` stay. The commit shows the e-mail address of your GitHub account, unless you keep it private in [your settings](https://github.com/settings/emails).
+- The maintainer takes your commits as they are, together with what is new on `main`, and tests the two once more. Your name and the address in your commits stay in them. To keep the address private, use the one GitHub gives you in [your settings](https://github.com/settings/emails).
 - After that, the page is built from `main` and published.
 
 ## A few rules
