@@ -112,7 +112,7 @@ function fit(D, defs, state) {
   if (!Fit.colorFits(bed, value, 'use') && value('lock_marks') === 'inlay') { del('lock_marks'); note('lock_marks', 'lock symbols engraved'); }
   if (!Fit.feetIn(bed, value) && value('feet') && value('feet_style') === 'printed') { del('feet_style'); note('feet_style', `solid feet (${feetWhy(value, state.bed)})`); }
   if (!value('feet') && P.floor_base && P.floor_base !== 'none') { del('floor_base'); note('floor_base', 'no floor base (it needs the feet)'); }
-  return changes;
+  return value('only_bins') ? changes.filter(c => c.k === 'own_drawer_things') : changes;      // (a drawer one has already has no cabinet: nobody wants to hear what became of its settings)
 }
 const api = { fit, valueOf, madeBy, outside, pull, prints, tooLow, lowest, feetWhy, nameOf };
 if (node) module.exports = api; else root.Rules = api;
