@@ -41,7 +41,7 @@ function banner(text, undoable) {
 const stage = $('stage');
 // No 3D in this browser (WebGL off or not there): the same page without the picture. Settings, sharing and print files don't need it.
 let no3d = false;
-if (!window.THREE) { $('no3d').textContent = 'This page could not load everything it needs. Check your connection, then load it again.'; $('no3d').hidden = false; throw new Error('three.js did not load'); }
+if (!window.THREE) { $('no3d').textContent = 'This page could not load everything it needs. Check your connection, then load it again.'; $('no3d').hidden = false; $('pill').hidden = true; throw new Error('three.js did not load'); }
 const renderer = (() => {
   try { return new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (_) {
     no3d = true; $('no3d').hidden = false; stage.classList.add('flat');
