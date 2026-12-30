@@ -18,8 +18,8 @@
     "page-9": ["ws_wide_heights", "ws_phone_heights"],
     "page-10": ["ws_wide_projects", "ws_phone_projects"],
     "page-11": ["squares", "squares_phone"],
-    "page-12": ["kept", "kept_more"],
-    "page-13": ["room_wide", "room_phone"],
+    "page-12": ["kept", "kept_more", "room_phone"],
+    "page-13": ["room_wide"],
     "page-14": ["at_walk", "at_change", "at_clock1"],
     "page-15": ["at_clock2", "at_clock3", "colors_phone_changes"],
     "page-16": ["phone", "phone_small"]
