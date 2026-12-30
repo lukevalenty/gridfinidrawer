@@ -188,9 +188,11 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     await back(); ok('the next Back goes Home', await where() === 'Home|||', await where());
     await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await wait(500); ok('the introduction is open', await where() === 'Home||introduction|', await where());
     // turned while the story plays: it goes on to the same place
-    await run("document.getElementById('in3-next').click()"); await wait(300); await turn(true); await wait(500); let g = await run('Intro.state.goal'); for (let i = 0; i < 60; i++) { await wait(300); const v = await run('Intro.state.goal'); if (v === g) break; g = v; } const T0 = g;
+    await run("document.getElementById('in3-next').click()"); await wait(300); await turn(true); await wait(500);
+    // (where the story comes to rest: it has begun, and three looks find it at the same place)
+    const rest = async () => { await until('Intro.state.goal > 0', 20000); let g = -1, same = 0; for (let i = 0; i < 60 && same < 2; i++) { await wait(300); const v = await run('Intro.state.goal'); same = v === g ? same + 1 : 0; g = v; } return g; }; const T0 = await rest();
     await turn(false); await back(); ok('Back closes the introduction, and the page stays', await where() === 'Home|||', await where());
-    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); g = await run('Intro.state.goal'); for (let i = 0; i < 60; i++) { await wait(300); const v = await run('Intro.state.goal'); if (v === g) break; g = v; } ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
+    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); const g = await rest(); ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
     await turn(false); await back();
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join(' | '));
   } finally { await web.close(); }

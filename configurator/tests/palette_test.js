@@ -2,12 +2,12 @@
 //   node configurator/tests/palette_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const path = require('path'), { open, wait } = require('./chrome.js');
+const path = require('path'), { open } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = process.env.PAGE || path.join(__dirname, '..'), J = JSON.stringify;
 let bad = 0, all = 0;
 const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const web = await open({ dir }), { send, run, errors } = web.first;
+  const web = await open({ dir }), { send, run, errors, calm: wait } = web.first;      // (wait: as long as something is still to come in the page, chrome.js)
   try {
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });

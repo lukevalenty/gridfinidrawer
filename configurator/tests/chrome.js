@@ -11,7 +11,9 @@ const { spawn } = require('child_process'), http = require('http'), fs = require
 const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf', webp: 'image/webp' };
 const wait = ms => new Promise(r => setTimeout(r, ms)), NAME = 'gfd-chrome-', running = new Map();
-const COARSE = [['new THREE.WebGLRenderer({ antialias: true,', 'new THREE.WebGLRenderer({ antialias: false,'], ['renderer.setPixelRatio(Math.min(devicePixelRatio, 2));', 'renderer.setPixelRatio(0.25);'], ['renderer.shadowMap.enabled = true;', 'renderer.shadowMap.enabled = false;']];
+// runs in app.js: one picture in a second is drawn, the others only put everything in its place. now(): the next one is drawn
+function seldom() { const real = renderer.render; let t0 = -1e9; renderer.now = () => { t0 = -1e9; gfd.draw(); }; renderer.render = (s, c) => { const t = performance.now(); if (t - t0 > 1000) t0 = t; if (t - t0 < 25) return real.call(renderer, s, c); s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); }; }
+const COARSE = [['new THREE.WebGLRenderer({ antialias: true,', 'new THREE.WebGLRenderer({ antialias: false,'], ['renderer.setPixelRatio(Math.min(devicePixelRatio, 2));', `renderer.setPixelRatio(0.25); (${seldom})();`], ['renderer.shadowMap.enabled = true;', 'renderer.shadowMap.enabled = false;']];
 // The page's folder. The workers that run OpenSCAD come with a cache around them (enginecache.js), unless engine is 'real': pieces that were built before are there at once
 const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q, a) => {
   const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u), say = (n, b = '', type = 'text/plain') => { a.writeHead(n, { 'content-type': type }); a.end(b); }, key = /^\/__engine\/([0-9a-f]{64})$/.exec(u);
@@ -22,7 +24,7 @@ const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q
   if (engine !== 'real' && u === '/render.js' && path.resolve(dir) === PAGE) { say(200, fs.readFileSync(f) + '\n;Render.likely = () => {};\n', TYPES.js); return; }
   // (its big store of ready pieces, unpacked for every page that opens, is not needed either: they come from the cache)
   if (engine !== 'real' && u === '/units_more.json' && path.resolve(dir) === PAGE) { say(200, '{"built":' + JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, 'units.json'))).built) + ',"units":[]}', TYPES.json); return; }
-  // (drawing in software takes most of the time of a test, and nobody looks at the picture: a quarter of the points in each direction, no smooth edges, no shadows. Where things are stays the same)
+  // (drawing in software takes most of the time of a test, and nobody looks at the picture: a quarter of the points in each direction, no smooth edges, no shadows, and one picture in a second. Where things are stays the same)
   if (engine !== 'real' && process.env.SOFTWARE && u === '/app.js' && path.resolve(dir) === PAGE) { let t = fs.readFileSync(f, 'utf8'); for (const [a, b] of COARSE) { if (!t.includes(a)) throw new Error(`chrome.js: app.js has no longer ${a}`); t = t.replace(a, b); } say(200, t, TYPES.js); return; }
   fs.readFile(f, (e, b) => say(e ? 404 : 200, e ? '' : b, TYPES[f.split('.').pop()]));
 }).listen(0, '127.0.0.1', () => r(s)); });
@@ -35,7 +37,7 @@ process.on('exit', end); for (const [s, n] of [['SIGINT', 2], ['SIGTERM', 15], [
 const tabs = new Map(), taken = []; let times = 0;
 if (process.env.PICTURES) { const say = console.error; console.error = (...a) => { say(...a); if (!(a[0] instanceof Error || /^(BAD|ERRORS)/.test(a[0])) || ++times > 6) return;
   const name = [path.basename(process.argv[1], '.js'), ...process.argv.slice(2), times].join('-').replace(/[^\w-]/g, '_'); let n = 0;
-  for (const send of tabs.values()) { const f = path.join(process.env.PICTURES, `${name}${n++ ? '-tab' + n : ''}.jpg`); taken.push(send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }).then(r => { fs.mkdirSync(process.env.PICTURES, { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); }).catch(() => { /* the page is gone */ })); } }; }
+  for (const send of tabs.values()) { const f = path.join(process.env.PICTURES, `${name}${n++ ? '-tab' + n : ''}.jpg`); taken.push(send('Runtime.evaluate', { expression: '(r => r && r.now && (r.now(), new Promise(f => setTimeout(f, 400))))(window.gfd && gfd.view.renderer)', awaitPromise: true }).then(() => send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).then(r => { fs.mkdirSync(process.env.PICTURES, { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); }).catch(() => { /* the page is gone */ })); } }; }
 
 // In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
 // (partstore.js gives no answer to what it is only to keep)
@@ -47,7 +49,10 @@ function watch(more) {
   addEventListener('pointerdown', () => { held = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { held = false; free = now() + (e.target instanceof HTMLCanvasElement ? 400 : 310); }, true);
   addEventListener('scroll', () => { free = Math.max(free, now() + 100); }, true);      // (also a list that glides to its place)
   window.setTimeout = (f, ms = 0, ...a) => { const id = real(() => { timers.delete(id); if (typeof f === 'function') f(...a); else (0, eval)(f); }, ms); timers.set(id, now() + (+ms || 0)); return id; };
-  window.clearTimeout = id => { timers.delete(id); clear(id); }; window.requestAnimationFrame = f => { const id = frame(t => { frames.delete(id); f(t); }); frames.add(id); return id; }; window.cancelAnimationFrame = id => { frames.delete(id); noFrame(id); };
+  window.clearTimeout = id => { timers.delete(id); clear(id); }; const later = new Map(); let last = 0;
+  // (and there a movement has some ten pictures in a second, not sixty: they take most of the time of a test)
+  window.requestAnimationFrame = f => { const id = more ? --last : frame(t => { frames.delete(id); f(t); }); if (more) later.set(id, [real(() => { later.get(id)[1] = frame(t => { later.delete(id); frames.delete(id); f(t); }); }, 80), 0]); frames.add(id); return id; };
+  window.cancelAnimationFrame = id => { frames.delete(id); if (!more) { noFrame(id); return; } const l = later.get(id); if (l) { clear(l[0]); noFrame(l[1]); later.delete(id); } };
   const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };
   const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.addEventListener('message', () => { if (this.asked) { this.asked--; open--; } }); } postMessage(...a) { super.postMessage(...a); if (/^(start|put|yield)$/.test((a[0] || {}).type)) return; this.asked++; open++; } terminate() { open -= this.asked; this.asked = 0; super.terminate(); } };
   const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
