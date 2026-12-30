@@ -48,9 +48,9 @@ const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok
     const off = await a.send('Page.addScriptToEvaluateOnNewDocument', { source: "for (const n of ['localStorage', 'sessionStorage', 'indexedDB', 'caches']) Object.defineProperty(window, n, { get() { throw new DOMException(n, 'SecurityError'); } });" });
     await a.go('?off#printer=H2D&width=6&cabinet=A&width=5&cabinet=B&width=3'); ok('without any storage the page works', await a.until("document.getElementById('incoming').open", 20), await a.run("document.getElementById('banner').textContent")); await a.run("document.getElementById('in-open').click(), 1"); await wait(300);
     ok('and says that it keeps nothing', /A 5\+B 3/.test(await a.run(NOW)) && /no room to keep/.test(await a.run("document.getElementById('dsay').textContent")), await a.run(NOW + " + document.getElementById('dsay').textContent")); await a.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: off.identifier });
-    // ---- the message for an assistant has every cabinet of the project, and nobody's name
-    await a.go('?photo#printer=H2D&width=6&cabinet=Left&width=5&cabinet=Right&width=3'); await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); await wait(300);
-    const msg = await a.run('Photo.message()'); ok('the message for an assistant has both cabinets', /cabinet=Left/.test(msg) && /cabinet=Right/.test(msg), msg);
+    // ---- links to the page with pictures, which is gone, still open the configurator; and what a link brings is there after it was closed
+    await a.go('?photo#photo'); ok('an old #photo link leads Home', await a.until("document.body.dataset.pane === 'Home' && !location.hash", 20), await a.run('document.body.dataset.pane + location.hash'));
+    await a.go('?two#printer=H2D&width=6&cabinet=Left&width=5&cabinet=Right&width=3'); await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); await wait(300);
     // ---- a file of the page does not arrive: it says so, and what was made is still there afterwards
     ok('no errors', !web.errors.length, web.errors.join('\n'));
     await a.send('Network.enable'); await a.send('Network.setBlockedURLs', { urls: ['*/project.js*'] }); await a.send('Page.navigate', { url: web.url + '?gone' }); await wait(3000);

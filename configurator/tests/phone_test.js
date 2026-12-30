@@ -113,7 +113,6 @@ const HOMES = [
   ['Color of all bins', 'Bins', 'bin', 'bin-colors', '#it-bincolor button'],
 
   ['Name of a drawer one has', 'Project', 'own', '-', '#it-name'],
-  ['Measure it with a photo', 'Bins', 'own', 'own-ownsize', '#ownmeasure'],
   ['Its width', 'Bins', 'own', 'own-ownsize', '#ownw'],
   ['Its depth', 'Bins', 'own', 'own-ownsize', '#ownd'],
   ['Its free height', 'Bins', 'own', 'own-ownsize', '#ownh'],
@@ -122,7 +121,7 @@ const HOMES = [
   ['Fill it', 'Bins', 'own', 'own-ownbins', '#binfill'],
 ];
 // what stands in the list behind My project
-const LIST = ['Home', 'Take a picture', 'My projects', 'Instructions', 'Introduction', 'All settings', 'Report a problem'];
+const LIST = ['Home', 'My projects', 'Instructions', 'Introduction', 'All settings', 'Report a problem'];
 // the names of the steps still lead somewhere: [name, what is asked for, the section that opens]
 const WAYS = [['Lock', 'lock', 'sec-cab-extras'], ['Feet', 'rubber feet', 'sec-cab-stand'], ['Colors', 'colors', 'palette'], ['Extras', 'extras', 'sec-cab-extras'], ['Bins', 'add a bin', 'sec-drawer-inside']];
 
