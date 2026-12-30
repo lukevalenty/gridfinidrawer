@@ -94,7 +94,7 @@ function js_small(e, q) = let (u = q[0] + jb_side(q) * jb_s) len([for (c = jp_mi
 // The bottom's blocks have the same outlines as ever (lib/panel_keys.scad), without squash ribs. Over them each wall has a flat spring as long as three fingers are wide, cut free by a
 // slit that hides behind the bottom's edge. A low hump in its middle presses the block down: no play between a wall and the bottom, on any printer.
 // The bottom lies 2.5 mm lower than the walls when all stand on a table. The blocks' noses and the slanted lower lips of their pockets lift it by themselves.
-jd_h = floor_t - fl_z0 - 3.25;          // the blocks' height
+jd_h = min(9, floor_t - fl_z0 - 3.25);         // the blocks' height
 jd_c = 0.35;                            // from there to the spring
 jd_t = 1.5; jd_slit = 0.75; jd_L = 34;  // the spring's thickness, the slit over it, its length
 jd_hump = 0.35;                         // how far the hump bends it at rest; 0.5 while the block passes under it
