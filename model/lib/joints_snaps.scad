@@ -81,6 +81,8 @@ module jp_hole() if ($e == 0) jr_hole(); else let (a = jp_b($e) + jp_g, d = jp_v
 jh_b = 6; jh_t = 1.8; jh_L = [-14, 5.2]; jh_k = 0.6; jh_air = 0.8;       // half its width; thickness; from its root to its tip; the slit round it; free height over it (that ceiling is a bridge)
 jh_a = 9; jh_o = 3.9;                   // half the neck of the block over it; how far that block stands off its place
 jh_u = 2.1; jh_h = 1.05; jh_v = 2.3; jh_p = jg1() + 0.02;       // the block's underside; the tooth stands so far over it; where it catches; room between tooth and lip
+// (not where the carry handle's recess in the bottom comes too near for the tongue's root)
+function jh_ok(e, q) = let (y = q[0] + jb_side(q) * jh_o, r = ch_slot || carry_handle ? ch_open_rect : [0, 0, -99, -99]) !(r[0] < cab_x0 + wt - jh_L[0] + 3 && y + jh_b + 2 > r[2] && y - jh_b - 2 < r[3]);
 module jh_at(q) xe_at(q[0] + jb_side(q) * jh_o) children();
 module jh_block(h) difference() { jb_block(jh_a, h); jb_run(-1, 6.3) translate([-jh_b - 0.9, -3]) square([2 * jh_b + 1.8, jh_u + 3]);
     // behind the lip; the lip's lead
@@ -95,7 +97,7 @@ module jh_tongue() difference() { union() { translate([-jh_b, -1, 0]) cube([2 * 
 module jh_key(w = 6) linear_extrude(w) polygon([[0, 0], [16, 0], [16, 3], [3, 3], [3, 3.9], [9.6, 4.9], [9.6, 5.5], [0, 5.5 + 0.35], [-0.6, 5.2], [-0.6, 0.6]]);
 // solid round them, where top, bottom and back have windows
 module js_bottom_solid() for (l = [true, false], c = jp_mid(-1)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jp_v - 7), c - jp_b(-1) - 6, cab_z0 - panel_t - 2]) cube([jp_v + 8, 2 * jp_b(-1) + 12, panel_t + 4]);
-module js_latch_solid() for (l = [true, false], i = [0 : 1 : len(xj_wb) - 1]) if (js_hook(i, len(xj_wb))) let (q = xj_wb[i], x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -17), q[0] + jb_side(q) * jh_o - 11, cab_z0 - panel_t - 2]) cube([18, 22, panel_t + 4]);
+module js_latch_solid() for (l = [true, false], i = [0 : 1 : len(xj_wb) - 1]) if (js_hook(i, len(xj_wb)) && jh_ok(-1, xj_wb[i])) let (q = xj_wb[i], x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -17), q[0] + jb_side(q) * jh_o - 11, cab_z0 - panel_t - 2]) cube([18, 22, panel_t + 4]);
 module js_back_solid() for (l = [true, false], c = jp_at_(0)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jr_d - 7), back_y0 - 1, c - jr_b - 10]) cube([jr_d + 8, panel_t + 2, 2 * jr_b + 20]);
 
 // ---- lugs between back and top or bottom. Section (a, w): a to the rear from the back's inner face, w up (or down) from the panel's
@@ -117,7 +119,7 @@ module jl_back_cut(top) { xe_swap() xe_along(cab_x0 - 1, cab_x1 + 1) difference(
 module jl_back_add(top) for (x = jl_x(top)) xe_swap() { xe_along(x, x + jl_l - 1.5) jl_lug_2d(); for (i = [0 : 4]) xe_along(x + jl_l - 1.6, x + jl_l - 1.5 + 0.3 * (i + 1)) offset(delta = -0.12 * (i + 1)) jl_lug_2d(); }
 
 // ---- what the walls, top, bottom and back get (called from lib/joints_cabinet.scad)
-module js_each() if ($e != 0) let (Q = xj_of($e), n = len(Q)) for (i = [0 : 1 : n - 1]) let ($q = Q[i], $hk = js_hook(i, n), $c = xc_p(Q[i][2][0]), $bh = Q[i][2][1]) children();
+module js_each() if ($e != 0) let (Q = xj_of($e), n = len(Q)) for (i = [0 : 1 : n - 1]) let ($q = Q[i], $hk = js_hook(i, n) && jh_ok($e, Q[i]), $c = xc_p(Q[i][2][0]), $bh = Q[i][2][1]) children();
 module js_wall_cut() xw_edges() if (js_new($e)) js_each() if ($hk) jh_at($q) jh_notch();
 module js_wall_add() if ($xt < 2) xw_edges() if (js_new($e)) { js_each() { if ($hk) jh_at($q) jh_block($bh); else xe_at($q[0]) jb_block(jb_a, $bh);
         if (!$hk && js_small($e, $q)) xe_at($q[0] + jb_side($q) * jb_s) jb_block(jb_sa, $bh); }
@@ -172,7 +174,7 @@ module js_clips() { for (i = [0 : 3]) translate([(i % 2) * 20, floor(i / 2) * 10
 
 // for the checks: where the hooks and springs are: [kind, place, the way the outer part leaves, ...]
 if (js_say) { for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt, V = l ? -1 : 1) for (e = [1, -1, 0]) let (Q = xj_of(e), n = len(Q), P = e > 0 ? "cabinet_top" : e < 0 ? "cabinet_bottom" : "cabinet_back", S = l ? "cabinet_side_left" : "cabinet_side_right")
-        { for (i = [0 : 1 : n - 1]) { if (js && js_new(e) && e != 0 && js_hook(i, n)) echo("LATCH", P, S, [x + V * 3, Q[i][0] + jb_side(Q[i]) * jh_o, (e > 0 ? cab_z1 : cab_z0) + e * 2.6], [V, 0, 0]);
+        { for (i = [0 : 1 : n - 1]) { if (js && js_new(e) && e != 0 && js_hook(i, n) && jh_ok(e, Q[i])) echo("LATCH", P, S, [x + V * 3, Q[i][0] + jb_side(Q[i]) * jh_o, (e > 0 ? cab_z1 : cab_z0) + e * 2.6], [V, 0, 0]);
             if (!js || (js_lid && e > 0)) echo("HOOK", P, S, e == 0 ? [x + V * 5, back_y0 + 2.4, Q[i][0]] : [x + V * 5, Q[i][0], (e > 0 ? cab_z1 : cab_z0) + e * 2.4], [V, 0, 0]);
             if (!js) echo("HOOK", P, S, e == 0 ? [x + V * 3, back_y0 + 4, Q[i][1]] : [x + V * 3, Q[i][1], (e > 0 ? cab_z1 : cab_z0) + e * 4], e == 0 ? [0, -1, 0] : [0, 0, -e]); }
         }
@@ -186,9 +188,9 @@ if (js_say) { for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt, V 
     } }
 js_say = false;
 
-// the piece to find js_fit with: a finger of the back, 8 wide, printed upright like the walls' own, and a strip of the back with six slots for it
-module js_gauge() { translate([0, 12, 0]) { translate([-8, -4, 0]) cube([16, 16, 3]); linear_extrude(20) js_gauge_2d(4, 0, true); translate([0, 0, 19.99]) linear_extrude(2, scale = [0.7, 0.8]) js_gauge_2d(4, 0, true); }
-    difference() { translate([20, 0, 0]) cube([6 * 15 + 4, 26, panel_t]); for (i = [0 : 5]) translate([20 + 9.5 + i * 15, 0, 0]) { js_gauge_slot(0.30 - i * 0.05); for (k = [0 : i]) translate([(k - i / 2) * 2, 23.5, panel_t - 0.6]) cylinder(d = 1.3, h = 1, $fn = 16); } } }
+// the piece to find js_fit with: a finger of the back, 12 wide, printed upright like the walls' own, and a strip of the back with six slots for it
+module js_gauge() { translate([0, 12, 0]) { translate([-10, -4, 0]) cube([20, 16, 3]); linear_extrude(20) js_gauge_2d(6, 0, true); translate([0, 0, 19.99]) linear_extrude(2, scale = [0.7, 0.8]) js_gauge_2d(6, 0, true); }
+    difference() { translate([20, 0, 0]) cube([6 * 19 + 6, 26, panel_t]); for (i = [0 : 5]) translate([20 + 12.5 + i * 19, 0, 0]) { js_gauge_slot(0.30 - i * 0.05); for (k = [0 : i]) translate([(k - i / 2) * 2, 23.5, panel_t - 0.6]) cylinder(d = 1.3, h = 1, $fn = 16); } } }
 module js_gauge_2d(b, g, up) let (m = panel_t / 2, h = jr_vd * jp_vt) if (up) difference() { translate([-b, 0]) square([2 * b, panel_t]); for (s = [-1, 1]) polygon([[s * (b + 0.01), m - h], [s * (b - jr_vd), m], [s * (b + 0.01), m + h]]); }
     else difference() { translate([-b - g - 0.12, -1]) square([2 * (b + g + 0.12), panel_t + 2]); for (s = [-1, 1]) let (a = b + g + 0.12, d = jr_vd + 0.12, H = d * jp_vt, q = 1 - 0.35 / d) polygon([[s * (a + 1), m - H], [s * a, m - H], [s * (a - d * q), m - H * (1 - q)], [s * (a - d * q), m + H * (1 - q)], [s * a, m + H], [s * (a + 1), m + H]]); }
-module js_gauge_slot(g) translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(30) js_gauge_2d(4, g, false);
+module js_gauge_slot(g) translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(30) js_gauge_2d(6, g, false);
