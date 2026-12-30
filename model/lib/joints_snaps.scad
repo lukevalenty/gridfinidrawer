@@ -27,7 +27,7 @@ function jb_side(q) = q[1] > q[0] ? 1 : -1;
 jp_a = 7.5; jp_v = 18; jp_w = [2.15, 6.1];                       // half width, length, from .. to across the panel
 jp_u = 4; jp_ut = 1;                    // where they stand: so far over the place's lower mark; the topmost, so that no wall goes on one place too low
 jp_skin = 2.0; jp_roof = 6.2; jp_d = 29; // the back's inner skin (the springy tongue is cut from it), the hole's roof, its depth
-jp_b = 6; jp_slit = 0.5; jp_free = 5.5; jp_at = 12.5; jp_bump = 1.1;      // half the tongue's width; the slit round it; where its free end is, the front edge of its bump, and that one's height
+jp_b = 6; jp_slit = 0.5; jp_free = 6; jp_at = 12.5; jp_bump = 1.1;      // half the tongue's width; the slit round it; where its free end is, the front edge of its bump, and that one's height
 jp_n = [0.7, 0.45];                     // the post's notch for it: how deep, and tan of its slope (24 degrees). The bump rests half way down the slope and draws the wall in
 function jp_c(i, n) = xj_wk[i][1] + (i == n - 1 ? jp_ut : jp_u);
 // (top and bottom: in the middle between two places, where neither a foot nor a pocket for joining cabinets is near)
@@ -38,18 +38,20 @@ module jp_places() for (c = jp_at_($e)) translate([c, 0, 0]) children();
 // the nose: 4.5 mm long, 3 mm narrower on either side, 0.8 and 1.5 thinner
 module jp_sec(d) let (e = jp_a - 3 * d, a = jp_w[0] + 0.8 * d, b = jp_w[1] - 1.5 * d, c = 0.5) polygon([[c - e, a], [e - c, a], [e, a + c], [e, b - c], [e - c, b], [c - e, b], [-e, b - c], [-e, a + c]]);
 module jp_post() difference() { jp_body(); jp_notch(); }
-module jp_notch() translate([-jp_b - 0.4, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jp_b + 0.8) let (a = jp_w[0], b = a + jp_n[0], v = -jp_at - 0.15 - (jp_n[0] / 2) / jp_n[1]) polygon([[v, a - 1], [v, a], [v + jp_n[0] / jp_n[1], b], [-1.5, b], [-0.8, a], [-0.8, a - 1]]);
-module jp_body() { hull() { jb_run(-jp_v, -jp_v + 0.2) jp_sec(1); jb_run(-jp_v + 2, -jp_v + 2.2) jp_sec(0.4); jb_run(-jp_v + 4.5, -1) jp_sec(0); }
+module jp_notch() translate([-jp_b - 0.4, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jp_b + 0.8) let (a = jp_w[0], b = a + jp_n[0], v = -jp_at - 0.15 - (jp_n[0] / 2) / jp_n[1]) polygon([[v, a - 1], [v, a], [v + jp_n[0] / jp_n[1], b], [v + jp_n[0] / jp_n[1] + 1.9, b], [v + jp_n[0] / jp_n[1] + 2.7, a], [v + jp_n[0] / jp_n[1] + 2.7, a - 1]]);
+jp_foot = 4.6;                          // so far in, a post is as thick as the panel is deep: its foot fills a gap in the panel's inner face
+module jp_body() { hull() { jb_run(-jp_foot, xw_z0) translate([1 - jp_a, 0.02]) square([2 * jp_a - 2, jp_w[1] - 0.6]); jb_run(-jp_foot + 0.6, xw_z0) translate([-jp_a, 0.02]) square([2 * jp_a, jp_w[1] - 0.6]); }
+    hull() { jb_run(-jp_v, -jp_v + 0.2) jp_sec(1); jb_run(-jp_v + 2, -jp_v + 2.2) jp_sec(0.4); jb_run(-jp_v + 4.5, -1) jp_sec(0); }
     hull() { jb_run(-1.01, xw_z0) jp_sec(0); }
     intersection() { xe_along(-jp_a, jp_a) union() { xw_block_2d(jp_w[1]); translate([-0.02, jp_w[0]]) square([0.4, jp_w[1] - jp_w[0]]); } translate([-20, -1, -1]) cube([40, 20, jp_w[1] + 1]); } }
 module jp_hole() let (b = jp_a + 0.25) {
     intersection() { xe_along(-20, 20) xw_block_2d(jp_roof - xa_bt, true); union() { jb_run(-1, 9) translate([-b, -1]) square([2 * b, 9]); hull() { jb_run(3.2, 3.3) translate([-b, -1]) square([2 * b, 9]); jb_run(6, 9) translate([-b - 2.2, -1]) square([2 * b + 4.4, 9]); } } }
     jb_run(-jp_d, 0.2) translate([-b, jp_skin]) square([2 * b, jp_roof - jp_skin]);
-    // the way in: the skin's edge slants away
-    hull() { jb_run(-0.01, 0.2) translate([-b, 0]) square([2 * b, jp_skin + 0.1]); jb_run(-2, -1.9) translate([-b, jp_skin - 0.05]) square([2 * b, 0.1]); }
+    // room for the foot; and the way in: the skin's edge slants away
+    jb_run(-jp_free + jp_slit - 0.02, 0.2) translate([-b, -1]) square([2 * b, 5]);
     // the springy tongue
     difference() { translate([-jp_b - jp_slit, -jp_d + 0.6, -1]) cube([2 * (jp_b + jp_slit), jp_d - 0.6 - jp_free + jp_slit, jp_skin + 1.1]); translate([-jp_b, -jp_d, -2]) cube([2 * jp_b, jp_d - jp_free, jp_skin + 3]); } }
-module jp_tongue() translate([-jp_b, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jp_b) let (a = -jp_free, t = jp_skin, m = -jp_at, h = jp_bump) polygon([[a, t - 0.7], [a - 0.6, t], [a - 1.0, t], [m + 1.0, t + h - 0.1], [m + 0.6, t + h], [m, t + h], [m - 3.5, t], [m - 3.5, t - 0.5], [a, t - 0.9]]);
+module jp_tongue() translate([-jp_b, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jp_b) let (a = -jp_free, t = jp_skin, m = -jp_at, h = jp_bump) polygon([[a, t - 0.7], [a - 0.6, t], [a - 2.6, t], [m + 1.0, t + h - 0.1], [m + 0.6, t + h], [m, t + h], [m - 3.5, t], [m - 3.5, t - 0.5], [a, t - 0.9]]);
 module js_bottom_solid() for (l = [true, false], c = jp_mid(-1)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? 0 : -jp_d - 3), c - jp_a - 3, cab_z0 - panel_t - 2]) cube([jp_d + 3, 2 * jp_a + 6, panel_t + 4]);
 module js_back_solid() for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt) jp_places_z() translate([x + (l ? 0 : -jp_d - 3), back_y0 - 1, -jp_a - 3]) cube([jp_d + 3, panel_t + 2, 2 * jp_a + 6]);
 module jp_places_z() let (n = len(xj_wk)) for (i = [0 : n - 1]) translate([0, 0, jp_c(i, n)]) children();
@@ -58,14 +60,14 @@ module jp_places_z() let (n = len(xj_wk)) for (i = [0 : n - 1]) translate([0, 0,
 jl_l = 8; function jl_t() = len(jp_mid(1)) + len(jp_mid(-1)) > 0 ? 25 : 8.5;      // their length; how far the panel is pushed home (clear of the walls' posts, or of their blocks)
 jl_g = 0.15; jl_m = 3;                  // how far off to the right it may be when it is hung on
 function jl_x(top) = [for (x = [gw - (jl_t() > 20 ? 14 : 0) - (top ? 20 : 30) : -84 : jl_t() > 20 ? 16 : 0.5]) x];        // (top and bottom: other places, so neither fits the other's edge)
-module jl_lug_2d() polygon([[0, 2.9], [2.3, 2.9], [2.3, 5.1], [4.3, 5.1], [4.3, -1], [6.2, -1], [6.2, 5.0], [5.2, 6], [1.1, 6], [0, 4.9]]);
-module jl_tongue_2d() polygon([[-1, 0], [3.9, 0], [3.9, 4.4], [3.6, 4.7], [2.8, 4.7], [2.5, 4.4], [2.5, 2.9 - jl_g], [-1, 2.9 - jl_g]]);
+module jl_lug_2d() polygon([[0, 2.4], [2.3, 2.4], [2.3, 4.2], [4.3, 4.2], [4.3, -1], [6.2, -1], [6.2, 5.0], [5.2, 6], [1.1, 6], [0, 4.9]]);
+module jl_tongue_2d() polygon([[-1, 0], [3.9, 0], [3.9, 3.6], [3.6, 3.9], [2.8, 3.9], [2.5, 3.6], [2.5, 2.4 - jl_g], [-1, 2.4 - jl_g]]);
 module jl_line_b(g) xe_line_b(panel_t, panel_t, 0, g);
 jl_e = 0.12;                            // each side of the 45 degree seam
 module jl_top_cut(top) { xe_along(cab_x0 - 1, cab_x1 + 1) jl_line_b(jl_e);
     for (x = jl_x(top)) { xe_along(x - jl_t() - jl_m - 0.4, x + jl_l + 0.35) translate([-0.3, -1]) square([6.8, 7.4]);
         hull() for (k = [0, 1]) xe_along(x - jl_t() - jl_m - 0.4 - k * 1.2, x - 0.4 + k * 0.3) translate([-0.3 - k * 1.2, -0.01 - (k ? 0 : -1.2)]) square([5, 0.01]); } }
-module jl_top_add(top) for (x = jl_x(top)) { xe_along(x, x + jl_l) jl_tongue_2d(); xe_along(x - 0.02, x + jl_l + 0.4) translate([-0.4, 0]) square([0.4, 2.9 - jl_g]); }
+module jl_top_add(top) for (x = jl_x(top)) { xe_along(x, x + jl_l) jl_tongue_2d(); xe_along(x - 0.02, x + jl_l + 0.4) translate([-0.4, 0]) square([0.4, 2.4 - jl_g]); }
 // (the back: its edge frame is the other way round: v up, w to the rear)
 module jl_back_cut(top) { xe_swap() xe_along(cab_x0 - 1, cab_x1 + 1) difference() { translate([-1, -0.01]) square([60, 60]); polygon([[jl_e, 0], [60, 60 - jl_e], [60, -1], [-1, -1], [-1, 0]]); }
     for (x = [cab_x0 - 1, cab_x1 - wt + xw_sk - xw_end]) translate([x, 0.01, -1]) cube([wt - xw_sk + xw_end + 1, 20, 20]);      // (the corner is the wall's)
@@ -90,7 +92,7 @@ function js_small(e, q) = let (u = q[0] + jb_side(q) * jb_s) len([for (c = jp_mi
 // The bottom lies 2.5 mm lower than the walls when all stand on a table. The blocks' noses and the slanted lower lips of their pockets lift it by themselves.
 jd_h = floor_t - fl_z0 - 3.25;          // the blocks' height
 jd_c = 0.35;                            // from there to the spring
-jd_t = 1.6; jd_slit = 0.75; jd_L = 34;  // the spring's thickness, the slit over it, its length
+jd_t = 1.5; jd_slit = 0.75; jd_L = 34;  // the spring's thickness, the slit over it, its length
 jd_hump = 0.35;                         // how far the hump bends it at rest; 0.5 while the block passes under it
 jd_step = 3.2;                          // the block's top is 0.8 lower up to here: its edge comes to rest on the hump's rear slope, which draws the wall on
 jd_n = 1.5; jd_ns = 2.0; jd_nt = 0.8;   // the nose: length and rise, narrower on either side, lower
@@ -115,7 +117,7 @@ module jd_holes() let (B = xk_b()) for (i = [0 : len(B) - 1]) translate([0, gd -
 // the sides' ribs in the front (lib/joints_drawer.scad, xy_keys): longer than the hooks, so they find their pockets first
 js_xr = 6.9; js_xd = 7.5; js_xh = 6.4;  // their reach, their pockets' depth, the depth of the hooks' sockets
 // The tallest rib is pressed inward by an upright flat spring of the front, hidden behind the side: the front sits tight on both sides and does not nod. Same step and hump as on the bottom
-jf_t = 1.4; jf_c = 0.3; jf_s = 0.7; jf_d = 0.35; jf_L = 14;         // thickness; from the rib to the spring; the slit behind it; how far it is bent at rest; half its length
+jf_t = 1.2; jf_c = 0.3; jf_s = 0.7; jf_d = 0.35; jf_L = 14;         // thickness; from the rib to the spring; the slit behind it; how far it is bent at rest; half its length
 function jf_q() = let (Q = xy_z(), m = max([for (q = Q) q[1] - q[0]])) [for (q = Q) if (q[1] - q[0] >= m - 1e-6) q][0];
 function jf_z(q) = let (c = (q[0] + q[1]) / 2, a = face_z0 + 3.5, b = face_z0 + drawer_face_height() - 3.5) [max(a, c - jf_L), min(b, c + jf_L)];
 module js_front_cut() let (q = jf_q(), z = jf_z(q), x = -xh_t - 0.2) for (k = [[x - jf_t - jf_s, jf_s], [x - 0.01, 0.6]]) translate([k[0], -js_xd, z[0]]) cube([k[1], js_xd + 1, z[1] - z[0]]);

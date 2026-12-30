@@ -834,7 +834,7 @@ module cabinet_back() {
         if (!$jm_off) jm_marks("cabinet_back");
         if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); if (js) js_back_solid(); }
         ol_back_slots();
-        words("cabinet_back");
+        translate([0, 0, js && grid_width < 3 ? 14 - xj_H : 0]) words("cabinet_back");      // (snaps, narrow: below, clear of the springy tongues)
         bc_cut();
     }
     xb_tines();
