@@ -634,7 +634,7 @@ async function exportAll() {
       status(`Exporting: part ${i + 1} of ${plan.length}`, 'busy');
     }, () => exportCancel);
     msg.textContent = 'Placing the parts on plates…';
-    const { L, bytes, ext, type, open } = await write3mf(plan, meshes, state.bed, { hardware });
+    const { L, bytes, ext, type, open } = await write3mf(plan, meshes, state.bed, { ...(window.PrintPlan ? PrintPlan.kit.groundOf('', state.bed) : {}), hardware });
     const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}${ext}`;
     window.gfdExport = { bytes, name, plates: L.plates, notes: L.notes, ms: performance.now() - t0 };
     showPlan(L.plates, L.oversize);
