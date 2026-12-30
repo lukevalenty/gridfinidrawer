@@ -101,7 +101,10 @@ async function show() {
     if (entries(all).some(({ c, e }) => !bits.has(keyOf(c, e)))) { making = true; try { await make(all, (i, n) => { part01 = i / n; if (!stop()) { status(); K.tell('making', 'Making the parts to see how long they take', part01); } }, stop); } finally { making = false; } }
     if (stop()) return;
     for (const s of all) { s.full = s.parts.map(e => part(s.c, e, s.place)); if (s.slide) s.slideFull = s.slide.map(e => part(s.c, e, s.place)); } if (all.keys) all.keys.full = all.keys.parts.map(e => part(e.c, e)); S.made = true; sort();
-  } catch (e) { if (stop() || e.message === 'cancelled') return; root.console.error(e); state = ''; error = 'These parts cannot be made here with these settings.'; draw(); K.tell('error', error); return; }
+  } catch (e) { if (stop() || e.message === 'cancelled') return; root.console.error(e); state = '';
+    // (the engine's files come when the first part is made: without the internet it is not the settings' fault, and it goes on as soon as there is some)
+    const net = Engine.lost(e); error = net ? 'This needs the internet. It goes on by itself when you are online again.' : 'These parts cannot be made here with these settings.'; draw(); K.tell('error', error);
+    if (net) { const said = error, again = () => { root.removeEventListener('online', again); clearTimeout(t); if (!stop() && error === said) show(); }, t = setTimeout(again, 20000); root.addEventListener('online', again); } return; }
   K.side(); look(); plan();
 }
 let making = false;

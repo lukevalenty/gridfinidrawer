@@ -643,7 +643,7 @@ async function exportAll() {
     msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : `Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}`}${L.tip ? ' ' + L.tip : ''}`;
     status('Exported all parts', '');
   } catch (err) {
-    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : 'Not exported. This combination of settings cannot be made.';
+    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : 'Not exported. This combination of settings cannot be made.';
     if (err.message !== 'cancelled') showLog([err.message, ...(err.log || [])]);
     status(err.message === 'cancelled' ? 'Export cancelled' : 'Export failed', err.message === 'cancelled' ? '' : 'err');
     Engine.stop();

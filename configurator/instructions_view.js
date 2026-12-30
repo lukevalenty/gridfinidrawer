@@ -36,7 +36,7 @@ async function open(what) {
     kit = k; plan = I.steps(d, kit); at = 0; back1 = stopped(); if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
     if (mine !== run) return; console.error(e);
-    $('ht-say').textContent = 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = $('ht-report').hidden = false;
+    const net = Engine.lost(e); $('ht-say').textContent = net ? 'This needs the internet. Try again when you are online.' : 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = false; $('ht-report').hidden = net;
   }
 }
 function clean() { cancelAnimationFrame(frame); frame = 0; if (pic) pic.dispose(); pic = kit = plan = base = null; stamps = null; }
