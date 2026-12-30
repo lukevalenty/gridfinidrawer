@@ -62,6 +62,9 @@ for (const p of Printers.LIST) for (const slicer of Slicers.of(p.k)) for (const 
     ok(p.way !== 'hand' && unit || p.way === 'heads' || n === 1 || s.manual_filament_change === '1', `${t}: the printer has to stop for the second color`);
   }
 }
+// any brand's plastic on Bambu Lab's printers: the file has settings for that plastic, or says that it has not
+for (const bed of Object.keys(Fit.BEDS).filter(b => !Printers.get(b))) for (const m of ['PLA', 'PETG', 'ABS', 'ASA', 'TPU']) { const id = Fit.BEDS[bed].profile || bed, x = Plater.layout([{ part: 'drawer_back', name: 'A', qty: 1 }], [{ ...box(40, 30, 5), subs: [] }], Fit.BEDS[bed], { bed, paint: { body: { drawer: Filaments.mine(m, '#112233', 'Mine') } }, profile: { ...json(`${id}.json`), more: json(`more/${id}.json`) } }), type = x.spec.project.filament_type[0];
+  ok(x.spec.project.filament_settings_id[0] && (type === m) !== /has no settings for Mine/.test(x.tip), `${m} on the ${bed}: ${type}, ${x.tip}`); }
 // six filaments on five toolheads: a filament stays in its toolhead from file to file while the printer needs it again soon, and every change is told
 { const l = L('xl5'), S = l.spec; l.filaments = ['10100', '10101', '10104', '10604', '10105', '56100'].map(c => Filaments.get(c)); S.plates = [1, 2, 3].map(name => ({ name })); l.plates = [1, 2, 3].map(() => ({ fil: 1, parts: { A: 1 } })); l.towers = l.plates.map(() => [200, 20]);
   const o = (extruder, sub) => ({ ...S.objects[1], extruder, subs: [{ name: 't', mesh: box(5, 5, 1), extruder: sub }] }); S.objects = [o(1, 2), o(3, 4), o(5, 6), o(1, 6)]; S.instances = [[0, 0], [1, 1], [2, 2], [3, 2]].map(([obj, plate]) => ({ obj, plate, x: 40, y: 40, rot: 0 }));
