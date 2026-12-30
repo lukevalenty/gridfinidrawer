@@ -82,7 +82,7 @@ body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}
   /* with a print plan the whole page is one list: ways, printers, what is next, and the rest below it */
   .planning main{display:flex;flex-direction:column;background:var(--panel)}.planning aside,.planning #panes,.planning #pane-Print:not([hidden]){display:contents}
   .planning #pane-Print>*{margin-inline:14px;flex:none}.planning #pane-Print>#dname{width:auto}.planning #planroom{order:2;flex:none;margin-top:4px}.planning #planroom>*{padding-bottom:16px}.planning #pane-Print>.xpnote{order:1}
-  .planning #pane-Print>#usetip{padding-bottom:24px}.planning #pane-Print>#printernow2{display:none}
+  .planning #pane-Print>#printernow2{display:none}
   .planning #tabs{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto}.planning #dsay{position:sticky;bottom:calc(56px + max(0px,env(safe-area-inset-bottom) - 8px));z-index:6;margin-top:auto}.planning aside:has(#dsay:not([hidden])) #tabs{margin-top:0}.planning #pane-Print>.wide{width:auto}
   .planning .sp-next{display:flex;flex-direction:column;margin-top:10px}.planning .sp-next>*{margin-bottom:0}.planning .sp-next>.sp-then,.planning .sp-next>.sp-then~details,.planning .sp-next>details~p{order:1}
   .sp-say,.sp-all,#xprog{scroll-margin-bottom:76px}

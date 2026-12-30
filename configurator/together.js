@@ -201,7 +201,7 @@ function board(layout, plain) {
   // also from 27 inches (686 mm) on, the height from which the US rule against tipping chests of drawers applies (16 CFR 1261)
   for (const [c, i] of cols) if (c.length > 1 || base) {
     const t = tipping(c, base), cells = c.map((_, r) => [i, r]);
-    if (t) add([say('warn', 'tip', `${c.length > 1 ? 'This stack' : '{0}'} is ${t}. It can fall forward when drawers are open. Fix it to the wall, put heavy things at the bottom, and open one drawer at a time.`)], cells);
+    if (t) add([say('warn', 'tip', `${c.length > 1 ? 'This stack' : '{0}'} is ${t}. It can fall forward when drawers are open. Fix it to the wall.`)], cells);
     if (base && !c[0].feet) add([say('warn', 'base_feet', '{0} has no feet, so nothing holds it on its floor base.')], [[i, 0]]);
     if (c[c.length - 1].handle) add([say('info', 'lift', c.length > 1 ? 'The handle on {0} lifts only {0}. The cabinets below stay where they are.' : 'The handle on {0} lifts only {0}. Its floor base stays where it is.')], [[i, c.length - 1]]);
   }
