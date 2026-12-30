@@ -36,7 +36,7 @@ const end = () => { for (const [c, profile] of running) { try { c.kill('SIGKILL'
 process.on('exit', end); for (const [s, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) process.on(s, () => { end(); process.exit(128 + n); });
 // what the page looks like when something is wrong: a test tells it by console.error. close() waits for the pictures
 const tabs = new Map(), taken = []; let times = 0;
-if (process.env.PICTURES) { const say = console.error; console.error = (...a) => { say(...a); if (!(a[0] instanceof Error || /^(BAD|ERRORS)/.test(a[0])) || ++times > 6) return;
+if (process.env.PICTURES) { const say = console.error; console.error = (...a) => { say(...a); if (!(a[0] instanceof Error || /^(BAD|ERRORS|PAGE TEST)/.test(a[0])) || ++times > 6) return;
   const name = [path.basename(process.argv[1], '.js'), ...process.argv.slice(2), times].join('-').replace(/[^\w-]/g, '_'); let n = 0;
   for (const send of tabs.values()) { const f = path.join(process.env.PICTURES, `${name}${n++ ? '-tab' + n : ''}.jpg`); taken.push(send('Runtime.evaluate', { expression: '(r => r && r.now && (r.now(), new Promise(f => setTimeout(f, 400))))(window.gfd && gfd.view.renderer)', awaitPromise: true }).then(() => send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).then(r => { fs.mkdirSync(process.env.PICTURES, { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); }).catch(() => { /* the page is gone */ })); } }; }
 
