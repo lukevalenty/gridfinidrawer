@@ -773,7 +773,7 @@ module cabinet_bottom() {
         if (!$jm_off) jm_marks("cabinet_bottom");
         // lightening windows. With the opening for a folded carry handle (one rounded rectangle, cut in
         // bottom_panel_cut), an X in front of it and, if there's room, one behind it, with full struts between.
-        if (lighten_panels) translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) {
+        if (lighten_panels) difference() { translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) {
             w = cab_x1 - cab_x0 - 2 * wt;
             if (!ch_slot) x_windows(w, cab_y1);
             else {
@@ -789,7 +789,7 @@ module cabinet_bottom() {
                 if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0])
                     translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
             }
-        }
+        } if (js) js_bottom_solid(); }
         // inside face: which way is front
         // (on the front strip in front of the lightening windows, under the bottom drawer)
         // (with the lock, 4.5 mm further back: clear of the finger relief over the unit below's lock bar)

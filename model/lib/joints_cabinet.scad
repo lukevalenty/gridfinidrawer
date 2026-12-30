@@ -149,10 +149,10 @@ module xw_blank() let (cr = pe_r * 0.586, cv = pb_r * 0.586, x1 = cab_x0 + wt, z
         xe_wall(x1, cab_z1, 1) { xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_g); if (xw_y0 > 0) translate([-1, -20, 0]) cube([xw_y0 + 1 + xw_fg, 60, 40]); }
         xe_wall(x1, cab_z0, -1) xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_g);
         // (the corners behind belong to top and bottom: up there the back is cut away, and so the wall stays whole)
-        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(kc_on ? cab_z0 - xe_g : z0 - 1, kc_on ? cab_z1 + xe_g : z1 + 1) translate([0, -fit]) xe_line_a(panel_t, wt, xw_sk, xe_g);
+        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(kc_on ? cab_z0 - xe_g : z0 - 1, kc_on ? cab_z1 + xe_g : z1 + 1) translate([0, js ? -0.02 : -fit]) xe_line_a(panel_t, wt, xw_sk, xe_g);
         // the windows for the tabs
         for (k = kc_tabs(-1)) xe_wall(x1, cab_z0, -1) translate([k[0] - kc_g, -20, 0]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
-        for (k = kc_tabs(0)) place([x1, back_y0, 0], Z, neg(X), Y) translate([k[0] - kc_g, -20, -fit]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
+        for (k = kc_tabs(0)) place([x1, back_y0, 0], Z, neg(X), Y) translate([k[0] - kc_g, -20, js ? -0.02 : -fit]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
         // outer edges: 45 degrees, tangent to the panels' rounds (this face prints on the bed)
         for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) polygon([[cab_x0 - 1, -1], [cab_x0 + cr + 1, -1], [cab_x0 - 1, cr + 1]]);
         if (cv > 0) translate([0, 0, z0 - 1]) linear_extrude(z1 - z0 + 2) polygon([[cab_x0 - 1, y1 + 1], [cab_x0 + cv + 1, y1 + 1], [cab_x0 - 1, y1 - cv - 1]]);

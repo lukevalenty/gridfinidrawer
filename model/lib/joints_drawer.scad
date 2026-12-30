@@ -64,7 +64,7 @@ xh_w0 = xh_p + xf_b - xc_fit + xf_st + 0.7;                                   //
 xh_m1 = 1.4; xh_mw = 1.2;               // solid above and between; below: covered drawers have a face as low as the sides, so there the
 xh_m0 = covered_drawers ? 3.4 : 1.2;    // lower pair stands higher: the face doesn't fit upside down
 xh_one = 2.5;                                                            // a lone hook's plain side
-function xh_c(X, n = 2) = xc(xc_deep, face_t - face_skin, xh_t - 1.5, n = n, X = X, p0 = xh_p);
+function xh_c(X, n = 2) = xc(xc_deep, js ? js_xh : face_t - face_skin, xh_t - 1.5, n = n, X = X, p0 = xh_p);
 // [z, clip] of a side's hooks. Two pairs, as far apart as they go; a third between them when more than xh_far lies between. Where two
 // pairs would have too short springs (4-unit bins): one pair at the top and a lone hook at the bottom
 xh_far = 85;
@@ -101,10 +101,10 @@ function xy_z() = !xy_on ? [] : let (Q = xd_face_z(), n = len(Q) - 1, f = xc_P(Q
         concat(n == 1 && len(i) > 0 && len(k) > 0 && k[0][0] - i[0][1] < 1.7 ? [[i[0][0], k[0][1]]] : concat(i, k), xy_fit(d, d + p[4], [d, t]));
 xy_s = 1.2; xy_o = 1.0;                   // the outer side slants back by xy_o from this reach to the tip: room to swing the side on
 module xy_tip(w, q, b) hull() { translate([-w, -xy_s, q[0]]) cube([w, xy_s + 1.5, q[1] - q[0]]); translate([-max(0.8, w - xy_o), -xy_r, q[0] + 0.4]) cube([max(0.8, w - xy_o), 1, q[1] - q[0] - b]); }
-module xy_body(q, a) xy_tip(xh_t - a, q, 0.8);
+module xy_body(q, a) if (js) js_rib(xh_t - a, q); else xy_tip(xh_t - a, q, 0.8);
 // 5 units, covered: there is room for this one rib only, and in the middle it fitted a face that is upside down. So it fills the whole gap, thick in its upper
 // half and thin (xy_n) in its lower half: upside down the thick half meets solid face, and no loose hook finds a gap beside the rib.
-xy_n = 1.6; xy_d = min(xy_r + 1.3, gb_d);
+xy_n = 1.6; xy_d = js ? js_xd : min(xy_r + 1.3, gb_d);
 function xy_foot() = covered_drawers && cur_u() == 5 && xy_on ? let (z = xy_z()[0], Q = xd_face_z()[0]) [[max(z[0] - 2.65, Q[0] + xc_P(Q[1]) + xy_w + xy_e), z[0] + 0.5]] : [];
 module xy_thin(q) xy_tip(xy_n, q, 0.4);
 // 4 and 5 units: their ribs lie so evenly round the highest pair of hooks that a side also went on upside down at the front's other end, and a 4-unit side one unit
@@ -127,7 +127,8 @@ module xy_keys() { for (q = xy_z()) if (xy_own() != [q]) xy_body(q, 0.1); for (q
         if (q[0] < slide_z() + slider_height() / 2 + 0.15 && q[1] > slide_z() - slider_height() / 2 - 0.15) translate([-20, -10, q[0] - 1]) cube([20 - 5.64, 12, q[1] - q[0] + 2]);      // (open drawers: the slider's front end stands behind it)
     } }
 // (0.7 beyond its end, and 0.6 more where it dips in while the side is swung on)
-module xy_pockets() { for (q = xy_z()) if (xy_own() != [q]) translate([-xh_t - 0.2, -xy_d, q[0] - xy_e]) cube([xh_t + 0.45, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
+module xy_pockets() { if (js) for (q = xy_z()) js_rib_hole(xh_t, q);
+    for (q = xy_z()) if (xy_own() != [q]) translate([-xh_t - 0.2, -xy_d, q[0] - xy_e]) cube([xh_t + 0.45, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
     for (q = xy_foot()) translate([-xy_n - 0.3, -xy_d, q[0] - xy_e]) cube([xy_n + 0.55, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
     for (q = concat(xy_wide(), xy_lean())) translate([0, 0, q[0] - xy_e]) linear_extrude(q[1] - q[0] + 2 * xy_e) if (cur_u() != 5) xy_wide_2d(0.3); else xy_lean_2d(0.3); }
 // The kinds of post (lib/post_code.scad). Face: -1 at the lowest pair, 3 at all others (and at the 4-unit drawer's lone hook). Back: 2. So a side that is
