@@ -297,9 +297,9 @@ const making = (function* () {
   }
 })();
 const calmly = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8, didTimeout: false }), 60));
-// (one card takes a slow phone up to a second: only when nobody has touched anything for a moment)
+// (one card takes a slow phone up to a second: only when nobody has touched anything for a moment. After the window was open it begins again, for the drawer that is selected then and for no bin that another one takes the place of)
 let handled = 0; for (const n of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'scroll']) addEventListener(n, () => { handled = performance.now(); }, { passive: true, capture: true });
-let warmed = false; const warmUp = () => { if (warmed) return; warmed = true; setTimeout(() => { let go = null; const warm = t => { if (box.open || performance.now() - handled < 1200) { setTimeout(() => calmly(warm, { timeout: 200 }), 300); return; } go = go || filling(Math.max(0, which())); let done = false; do done = go.next().done; while (!done && t.timeRemaining() > 6); if (!done) calmly(warm, { timeout: 200 }); }; calmly(warm, { timeout: 200 }); }, 2500); };
+let warmed = false; const warmUp = () => { if (warmed) return; warmed = true; setTimeout(() => { let go = null; const warm = t => { if (box.open) go = null; if (box.open || performance.now() - handled < 1200) { setTimeout(() => calmly(warm, { timeout: 200 }), 300); return; } if (!go) { instead = -1; go = filling(Math.max(0, which())); } let done = false; do done = go.next().done; while (!done && t.timeRemaining() > 6); if (!done) calmly(warm, { timeout: 200 }); }; calmly(warm, { timeout: 200 }); }, 2500); };
 // Draws the cards that are not there yet and says how each one goes into drawer k, one card at a time. Gives the number of a group when all of its cards are done
 function* filling(k) {
   let n = 0; const fit = fitting(k);
