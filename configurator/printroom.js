@@ -35,8 +35,10 @@ const plate = PlatePics.view($('rm-plate')), world = PlatePics.view($('rm-world'
 let on = false, listed = false, day = null, where = null, at = null, part = null, tone = '', waiting = '', ticket = 0;
 const can = () => G.pick.mode === 'all' && !document.documentElement.classList.contains('intro-on');
 function form() { const w = window.Workspace && Workspace.wide, home = w ? document.querySelector('main') : $('pane-Print'); if (room.parentNode !== home) home.append(room); room.classList.toggle('tall', !w); }
+// (beside the list it lies over the lower corner; on a phone it is the first line of the page, where every other page has its way back)
+function wayBack() { const home = window.Workspace && Workspace.wide ? body : $('pane-Print'); if (back.parentNode !== home) home === body ? home.append(back) : home.prepend(back); }
 function check() {
-  const want = UI.tab === 'Print' && !listed && can(); design.setAttribute('aria-pressed', String(UI.tab !== 'Print')); print.setAttribute('aria-pressed', String(UI.tab === 'Print')); back.hidden = !(UI.tab === 'Print' && listed && can()); body.classList.toggle('roomlist', !back.hidden);
+  const want = UI.tab === 'Print' && !listed && can(); design.setAttribute('aria-pressed', String(UI.tab !== 'Print')); print.setAttribute('aria-pressed', String(UI.tab === 'Print')); back.hidden = !(UI.tab === 'Print' && listed && can()); body.classList.toggle('roomlist', !back.hidden); wayBack();
   if (want === on) { if (on) form(); return; } on = want; room.hidden = !on; body.classList.toggle('roomon', on); K.room = on; form();
   if (on) { Tree.mark = mark; Tree.under = id => (StepPlan.state.S ? StepPlan.state.S.all : []).some(x => x.kind === 'base' && x.place.replace(/#\d+$/, '') === id); start(); } else { Tree.mark = Tree.under = null; if (Workspace.on) Tree.draw(Workspace.sel, { still: true }); }
 }
@@ -54,7 +56,7 @@ function leave() { Workspace.select(Workspace.sel, { force: true }); }
 { const t = G.on.tab; G.on.tab = n => { if (n !== 'Print') { listed = false; if (body.classList.contains('rmsingle')) { body.classList.remove('rmsingle'); PrintPlan.turn(true); } } else if (can() && !listed) K.room = true; t(n); check(); }; }
 { const c = G.on.changed; G.on.changed = () => { c(); check(); if (on) { where = null; if (!K.J && !PrintPlan.beds.length) start(); else refresh(); } }; }      // (one cabinet is left of several: its plan was never on)
 { const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); pick(x); }; Tree.on.act = (what, x, el) => { if (x && x.type === 'base') { if (what === 'settings') { leave(); s({ type: 'cab', id: x.id }, { force: true, open: 'cab-stand' }); } return; } if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }
-const fit = () => { if (on) { form(); lanes(); } }; addEventListener('resize', fit);      // (also from workspace.js, when a phone's page becomes a wide one or back: that is known only after the resize)
+const fit = () => { wayBack(); if (on) { form(); lanes(); } }; addEventListener('resize', fit);      // (also from workspace.js, when a phone's page becomes a wide one or back: that is known only after the resize)
 setInterval(() => { if (on && document.visibilityState === 'visible') refresh(true); }, 60000);
 PrintDay.heard = () => { if (on) refresh(); }; StepPlan.kit.heard = small => { if (on) small ? wait() : refresh(); }; Printed.on(() => { if (on) refresh(); });
 
