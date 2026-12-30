@@ -297,7 +297,7 @@ async function file(key, printer) {
     const s = key === 'all' ? null : at(key), own = K.J ? G.fileName(K.J.job.name) || 'cabinets' : G.designName(), name = `${own}_${s ? `step_${pad(no(key))}_${s.of ? (G.fileName(s.of) || s.cab) + (s.kind === 'frame' && !K.J ? '' : '_' + s.file) : s.file}` : 'all_steps'}${K.printers().length > 1 ? '_' + (G.fileName(p.name) || 'printer') : ''}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     K.writing = false; say(`Saved ${name} with ${many(L.plates.length, 'plate')}. ${next.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
-  } catch (e) { root.console.error(e); K.writing = false; say('The file could not be saved. Try again.'); }
+  } catch (e) { root.console.error(e); K.writing = false; say(e.say || 'The file could not be saved. Try again.'); }
   finally { K.writing = false; }
 }
 

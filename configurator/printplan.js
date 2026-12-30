@@ -159,7 +159,7 @@ async function file(id, res, from, say, part) {
     const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
-  } catch (e) { console.error(e); say('The file could not be saved. Try again.'); }
+  } catch (e) { console.error(e); say(e.say || 'The file could not be saved. Try again.'); }
   finally { writing = false; }
 }
 
@@ -560,7 +560,7 @@ async function fileOf(id, res, from, say, part = 0) {
     const name = `${G.fileName(here.name) || 'cabinets'}_${G.fileName(p.name) || 'printer'}${F.length > 1 ? f.to > f.from + 1 ? `_plates_${f.from + 1}-${f.to}` : `_plate_${f.to}` : ''}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     writing = false; say(`Saved ${name}, ${(bytes.size / 1e6 || bytes.length / 1e6).toFixed(0)} MB. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
-  } catch (e) { writing = false; if (e.message === 'cancelled' || file.stop) say('Cancelled.'); else { console.error(e); say('The file could not be saved. Try again.'); } }
+  } catch (e) { writing = false; if (e.message === 'cancelled' || file.stop) say('Cancelled.'); else { console.error(e); say(e.say || 'The file could not be saved. Try again.'); } }
   finally { writing = false; }
 }
 Host.filesKnown.then(() => { if (view) view.redraw(); });

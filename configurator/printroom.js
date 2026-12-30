@@ -271,7 +271,7 @@ async function getFiles(ids, more, heard) {
     // all are made first: then they are saved in one go, and the browser asks once
     for (const [i, w] of l.entries()) { if (i) await new Promise(r => setTimeout(r, 700)); await save(w); }
     making = null; heard(l.length ? `Saved ${list(l.map(w => w.name))}. ${l.length > 1 ? 'If your browser asks, allow it to save several files. Is one missing? Save it again here.' : ''}`.trim() : '');
-  } catch (e) { console.error(e); making = null; heard('The files could not be made. Try again.'); }
+  } catch (e) { console.error(e); making = null; heard(e.say || 'The files could not be made. Try again.'); }
   finally { making = null; K.writing = false; refresh(); heard(); }
 }
 const off = f => f.other.length || f.gone.length, nos = l => `${l.length > 1 ? 'Plates' : 'Plate'} ${list(l.map(String))}`;
@@ -308,7 +308,7 @@ async function file(p) {
   if (busy || K.writing) return; busy = K.writing = true; said = ''; card(); const tellIt = t => { said = t; const e = q('.rm-said'); if (e) e.textContent = t; };
   try {
     const w = await write([p], tellIt); if (!w) return; const t = `${await deliver(w.name, w.blob, slicer(w.bed))}${desk() ? '' : ` ${w.open}.`}`; const no = p.no; if (p.state !== 'started') at = record(p, 'started'); said = t; busy = K.writing = false; again(); refresh(); say(`Plate ${no} counts as printing now.`); return;
-  } catch (e) { console.error(e); said = 'The file could not be saved. Try again.'; } finally { busy = K.writing = false; if (on) card(); }
+  } catch (e) { console.error(e); said = e.say || 'The file could not be saved. Try again.'; } finally { busy = K.writing = false; if (on) card(); }
 }
 // once: how the browser opens such a file by itself
 function help(name) {
