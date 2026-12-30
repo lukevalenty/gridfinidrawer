@@ -34,12 +34,14 @@ lock_marks_depth = 0.6; // [0.4:0.2:1]
 // Blade in its wall slot: gap on the slot's floor and under its 45° peak
 lock_slot_floor_gap = 0.4; // [0.1:0.05:0.5]
 lock_slot_roof_gap = 0.55; // [0.2:0.05:0.7]
-// The bar's mechanism: a click in the top panel (widths of 4 and more), or a lock spring with printed hinges and a LOCK COVER from below (from a width of 2 on; new, lib/spring_lock.scad)
-lock_type = "click"; // [click, spring]
+// What holds the bar: a lock spring with printed hinges and a LOCK COVER from below (widths 3 to 7 with the usual walls, lib/spring_lock.scad), or a click in the top panel (widths of 4 and more; also used where the lock spring does not fit)
+lock_type = "spring"; // [spring, click]
 // PARAMS-END
 
 function lk_on() = drawer_lock == "blade";
-function lk_sp_on() = lk_on() && lock_type == "spring";
+function lk_sp_on() = lk_on() && lock_type == "spring" && lk_sp_fits();
+// (configurator/rules.js: springFits has the same rule)
+function lk_sp_fits() = grid_width >= 3 && grid_width <= 7 && abs(panel_x0 + 16.55) < 0.01 && abs(panel_y0 + 9) < 0.01 && abs(panel_t - 7.5) < 0.01;
 
 // ---------------------------------------------------------------- blades and wall slots (as the shaft lock)
 lk_sfg = lock_slot_floor_gap; lk_srg = lock_slot_roof_gap;
@@ -127,7 +129,7 @@ function lk_z0() = cab_z0 - lk_sock;
 function lb_lift(s) = min(lb_L, max(0, (s - lb_dL) * tan(lb_a)));
 
 if (lk_on()) {
-    assert(grid_width >= (lk_sp_on() ? 2 : 4), "drawer lock: needs a cabinet at least 4 units wide, with a lock spring (lock_type) 2 (the click track and the bar's slots don't fit in less)");
+    assert(grid_width >= (lk_sp_on() ? 3 : 4), "drawer lock: needs a cabinet at least 3 units wide with a lock spring (lock_type) and the usual walls, 4 with the click");
     assert(grid_depth >= 2, "drawer lock: needs a cabinet at least 2 units deep");
     assert(lk_sx1 + lk_d / 2 - 0.4 <= lk_xin - 1.0, "drawer lock: the slot's peak leaves under 1 mm of wall (rail_thickness 7.3 or more)");
     assert(!carry_handle || ch_y0 > lk_band_y1 + 2, "drawer lock: the carry handle's tray runs into the lock");

@@ -51,7 +51,8 @@ function pack({ i, position, index }) {
   return { i, p: plain(byAxis, 4), x: plain(back, 4) };
 }
 const have = new Set(JSON.parse(read('units.json')).units.map(u => `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`)), units = [], plans = {};
-const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, bodies: m.bodies.map(pack), key }); console.log(unit, slot, m.bodies.map(b => b.i).join(), tri, JSON.stringify(units.at(-1)).length); };
+const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, bodies: m.bodies.filter(b => unit !== 'lock' || b.i < 3).map(pack), key });      // (the lock spring and its cover: spring)
+  console.log(unit, slot, m.bodies.map(b => b.i).join(), tri, JSON.stringify(units.at(-1)).length); };
 for (const [name, d] of Object.entries(designs)) {
   const p = U.plan(d);
   // (the mesh a piece is made of, its place, its color tag)
@@ -161,9 +162,15 @@ if (sl != "") in_drawer(num_drawers - 1) {
   if (sl == "wall") let ($jm_off = true) intersection() { sl_see() translate([dt + slide_gap / 2, 0, -drawer_z(num_drawers - 1) - slide_z()]) cabinet_side(); sl_keep(-2, 95); }
   if (sl == "lever") let ($ts = ts_both()) place([sl_b ? 0.4 - sl_q : -sl_q, 0, 0], Y, Z, X) linear_extrude(sl_b ? sl_q - 0.4 : sl_q) if (sl_b) ts_back() ts_arm_2d(true, sl_f, sk); else ts_front() ts_arm_2d(false, sl_f, sk);
 }`;
+// ---- the lock spring of the cabinet with a lock (lib/spring_lock.scad): its slider, its three links and the cover below it, as they print; ends: where each link turns, first on the slider
+const SPRING = `
+ik = ""; if (ik == "cover") sl_cover(); if (ik == "slider") sl_at() { sl_ex(sl_d_sl); sl_foot(); for (p = sl_d_ps) { ik_post(p); ik_post2(p); } } if (is_num(ik)) sl_at() difference() { linear_extrude(2.6) hull() for (p = sl_ends[ik]) translate(p) circle(r = 4, $fn = 24); for (p = sl_ends[ik]) { ik_post(p, sl_play); ik_post2(p, sl_play); } }
+module ik_post(p, g = 0) translate([p[0], p[1], -g]) cylinder(r1 = 2.75 + g, r2 = 2 + g, h = 1 + g, $fn = 24);
+module ik_post2(p, g = 0) translate([p[0], p[1], 0.9]) cylinder(r = 2 + g, h = 2.7, $fn = 24);
+if (ik == "ends") { cube(1); echo(sprung = [[for (i = [0 : 2]) let (e = sl_ends[i]) [for (p = i < 2 ? [e[1], e[0]] : e) [p[0] + sl_am, p[1]]]], [for (P = sl_d_pose) P[0]], sl_S, sl_lift, sl_level, let ($u = drawer_units(0)) lk_fz_k()[0], -sl_h, sl_z1, sl_am, cab_z1]); }`;
 async function jointed() {
   fs.writeFileSync(path.join(dir, 'worker.js'), Cache.wrap('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')) + '?joint');
-  await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: { ...src.files, 'gridfinidrawer.scad': src.files['gridfinidrawer.scad'] + JOINT + SLIDE }, fonts: {} });
+  await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: { ...src.files, 'gridfinidrawer.scad': src.files['gridfinidrawer.scad'] + JOINT + SLIDE + SPRING }, fonts: {} });
   const defs = Object.entries(U.all(designs.first)).map(([k, v]) => `${k}=${v}`), get = async (n, t = 0) => { const b = Buffer.from((await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, 'part="none"', ...(Array.isArray(n) ? n : [`hk="${n}"`, `hk_t=${t}`])] })).bytes), N = b.readUInt32LE(80), o = []; for (let i = 0; i < N; i++) for (let c = 0; c < 9; c++) o.push(b.readFloatLE(84 + 50 * i + 12 + 4 * c)); return o; };
   // the outline of what is cut: the edges that only one triangle in the cut has
   const outline = t => { const m = new Map(); for (let i = 0; i < t.length; i += 9) if (Math.max(Math.abs(t[i]), Math.abs(t[i + 3]), Math.abs(t[i + 6])) < 1e-3) for (let k = 0; k < 3; k++) { const p = [t[i + 3 * k + 1], t[i + 3 * k + 2]], q = [t[i + 3 * ((k + 1) % 3) + 1], t[i + 3 * ((k + 1) % 3) + 2]], n = [p, q].map(v => v.map(x => x.toFixed(3)).join()).sort().join(' '); m.has(n) ? m.delete(n) : m.set(n, [p, q]); } return [...m.values()]; };
@@ -190,9 +197,13 @@ async function jointed() {
     const need = y => way.filter(w => w[0] <= y + 1e-6).at(-1)[1]; if (need(stop + 0.1) || need(stop + 0.5) || need(stop - 0.1) < 2 || need(stop - 3) < STEPS - 3) throw new Error(`The slider (${name}): no stop ${JSON.stringify(way)}`);
     console.log(`slider, ${name}:`, way.map(w => w.join(':')).join(' ')); slides[name] = { slider: mesh(slider), other: mesh(other), bent: L.map(along), deep: Math.round((b ? 2.8 : 3.2) * 100), path: way };
   }
-  return { slides, wall: mesh(wall), top: mesh(top), bent: H.map(loop), deep: Math.round(Math.max(...bent[0].filter((_, i) => i % 3 === 0)) * 100), path: path1 };
+  const D2 = [...Object.entries(U.all({ ...designs.carry, grid_extra_thickness: 5 })).map(([k, v]) => `${k}=${v}`), 'part="none"'], one = async n => { const r = await ask({ type: 'render', id: 1, format: 'binstl', defines: [...D2, `ik=${n}`] }), b = Buffer.from(r.bytes), N = b.readUInt32LE(80), t = []; for (let i = 0; i < N; i++) for (let c = 0; c < 9; c++) t.push(b.readFloatLE(84 + 50 * i + 12 + 4 * c)); return { t, log: r.log }; };
+  // (its floors are 5 mm here, as the lock needs them; the story's cabinet looks like the one without a lock)
+  const said = (await one('"ends"')).log.find(l => /sprung/.test(l)), [ends, way, S, lift, level, finger, low, high, am, zTop] = JSON.parse(said.slice(said.indexOf('['))), m1 = plans.carry.m, spring = { ends, way, S, lift, level, fingers: m1.z.slice(0, 3).map(z => z + finger), low: m1.z1 + low, high: m1.z1 + high, up: m1.z1 - zTop, links: [] };
+  for (const n of ['cover', 'slider']) spring[n] = mesh((await one(`"${n}"`)).t); for (const i of [0, 1, 2]) spring.links.push(mesh((await one(i)).t)); console.log('spring:', JSON.stringify({ ...spring, cover: 0, slider: 0, links: 0 }), zTop, m1.z1);
+  return { spring, slides, wall: mesh(wall), top: mesh(top), bent: H.map(loop), deep: Math.round(Math.max(...bent[0].filter((_, i) => i % 3 === 0)) * 100), path: path1 };
 }
-const joint = await jointed();
-fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, joint, bins: binsets, units: units.map(({ key, ...u }) => u) }));
+const joint = await jointed(), spring = joint.spring; delete joint.spring;
+fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, joint, spring, bins: binsets, units: units.map(({ key, ...u }) => u) }));
 console.log(`intro.json: ${units.length} units, ${(fs.statSync(path.join(HERE, 'intro.json')).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read('intro.json')).length / 1e3).toFixed(0)} kB`);
 fs.rmSync(dir, { recursive: true, force: true });

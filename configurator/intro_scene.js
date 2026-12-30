@@ -162,12 +162,22 @@ function make(canvas, o = {}) {
     // what is left of a triangle on this side of the cut
     const cut = t => { const o = []; t.forEach((a, i) => { const b = t[(i + 1) % 3], ia = a[0] <= CUT, ib = b[0] <= CUT; if (ia) o.push(a); if (ia !== ib) { const f = (CUT - a[0]) / (b[0] - a[0]); o.push(a.map((v, k) => v + f * (b[k] - v))); } }); return o.slice(2).map((_, i) => [o[0], o[i + 1], o[i + 2]]); };
     for (const q of c.p.frame.children) put(g, soup(q.geometry, cut), loud);
-    // the cut face, with its windows (lib/drawer_lock.scad: lk_windows)
-    const z = [m.z0 - 1, ...m.z.slice(0, 3).flatMap(z => [z + 0.8, z + 5]), m.z1 + 2.5]; for (let i = 0; i < z.length; i += 2) { const h = z[i + 1] - z[i], q = new T3.PlaneGeometry(2.9, h); q.rotateX(Math.PI / 2); q.rotateZ(Math.PI / 2); q.translate(CUT, 5.55, (z[i] + z[i + 1]) / 2); geos.set(q, 1); put(g, q, cutFace); }
+    // the cut face, with its windows (lib/spring_lock.scad: sl_windows)
+    const V = D.spring, z = [V.low, ...V.fingers.flatMap(z => [z - 0.8, z + 2.1]), V.high].map(z => z + V.lift);      // (everything here is at LOCK, where the frame is up)
+    for (let i = 0; i < z.length; i += 2) { const h = z[i + 1] - z[i], q = new T3.PlaneGeometry(2.9, h); q.rotateX(Math.PI / 2); q.rotateZ(Math.PI / 2); q.translate(CUT, 5.55, (z[i] + z[i + 1]) / 2); geos.set(q, 1); put(g, q, cutFace); }
     // the skin that runs past all windows on the outside: its front part stays, so that one sees that the frame is one piece
-    { const h = m.z1 + 2.2 - (m.z0 - 0.4), q = new T3.BoxGeometry(0.9, 1.6, h); q.translate(CUT + 0.41, 3.3, m.z0 - 0.4 + h / 2); geos.set(q, 1); put(g, q, loud); }
+    { const h = V.high - V.low - 0.8, q = new T3.BoxGeometry(0.9, 1.6, h); q.translate(CUT + 0.41, 3.3, V.low + V.lift + 0.8 + h / 2); geos.set(q, 1); put(g, q, loud); }
     const teeth = c.d.map(d => { const t = group(d.parts.side_right); for (const q of d.parts.side_right.children.slice()) if (q.isMesh) { const s = soup(q.geometry, t => t.every(v => v[0] > 175.6) ? [t] : []); if (s.attributes.position.count) put(t, s, tooth); } return t; });
-    open1 = { g, teeth, tooth };
+    // the lock spring in the top (lib/spring_lock.scad): a slider on three links, and the cover below it
+    const calm = stuff('#8fb4ff', 'silk'), solid = ({ p, x }) => { const l = new Float32Array(3 * x.length); x.forEach((i, k) => { for (let d = 0; d < 3; d++) l[3 * k + d] = p[3 * i + d] / 100; }); const q = new T3.BufferGeometry(); q.setAttribute('position', new T3.Float32BufferAttribute(l, 3)); q.computeVertexNormals(); geos.set(q, 1); return q; };
+    put(c.p.top, solid(V.cover), c.p.top.children[0].material).position.z = V.up; const spring = group(c.all, 0, 0, V.up), slider = group(spring); put(slider, solid(V.slider), calm);
+    const links = V.links.map((l, i) => { const [, p] = V.ends[i], turn = group(spring, p[0], p[1], 0), q = solid(l); q.translate(-p[0], -p[1], 0); put(turn, q, calm); return turn; });
+    open1 = { g, teeth, tooth, spring, slider, links };
+  }
+  // the slider x mm from LOCK: it goes across with the bar, and as its first two links turn about their posts in the top, it dips a little; the third one hangs on the springy arm
+  function springAt(x) {
+    const V = D.spring, [q, p] = V.ends[0], dx = mix(V.way[0][0], V.way[1][0], x / V.S), long = Math.hypot(q[0] - p[0], q[1] - p[1]), a = q[0] + dx - p[0], dy = Math.sign(q[1] - p[1]) * Math.sqrt(long * long - a * a) - (q[1] - p[1]);
+    open1.slider.position.set(dx, dy, 0); V.ends.forEach(([q, p], i) => { open1.links[i].rotation.z = Math.atan2(q[1] + dy - p[1], q[0] + dx - p[0]) - Math.atan2(q[1] - p[1], q[0] - p[0]); });
   }
   // ---- one snap joint cut open, eight times as big, far above everything else: only the magnifying glass sees it (intro_build.mjs). The wall with its two hooks is orange, the top grey
   let joint = null; const JZ = 5000;
@@ -493,15 +503,15 @@ function make(canvas, o = {}) {
     }
     wallAt(t); platesAt(t); sizesAt(6 + (t - SIZE)); labelsAt(6 + (t - SIZE)); wash(6 + (t - SIZE));
 
-    // the lock bar and its frame (lib/drawer_lock.scad: 12 mm sideways, a slope of 22 degrees after 2.8 mm, 3 mm up)
+    // the lock bar, its frame and the lock spring (lib/spring_lock.scad: 12 mm sideways, a slope of 22 degrees after 2.8 mm; the spring snaps the bar over from its middle on)
     if (h.all.visible) {
-      const k = (t - LOCK) / 0.76, tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, P = h.p, shut = b(0.46, 0.58), x = 12 * (1 - shut), rise = clamp((x - 2.8) * Math.tan(22 * Math.PI / 180), 0, 3); P.bar.position.set(x, 0, 0); P.frame.position.z = rise;
+      const k = (t - LOCK) / 0.76, tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, P = h.p, shut = b(0.46, 0.58), V = D.spring, x = V.S * (1 - shut), rise = -clamp((x - V.level) * Math.tan(22 * Math.PI / 180), 0, V.lift); P.bar.position.set(x, 0, 0); P.frame.position.z = rise;
       for (const n of [0, 1]) slide(h.d[n], 0); slide(h.d[2], 46 * (b(0.20, 0.30) - b(0.32, 0.42)) + 0.3 * tug);
       // then the handle folds up, and off it goes
       const m = h.m, turn = Math.PI / 2 * s(LOCK + 0.72, LOCK + 0.82), lift = s(LOCK + 0.83, LOCK + 0.96), go = s(LOCK + 0.90, LOCK + 1.12); P.handle.position.set(...m.pivot); P.handle.rotation.x = turn; P.pins.position.copy(P.handle.position);
       h.all.position.set(X.hero - 260 * go, 0, 74 * lift + 420 * s(LOCK + 0.97, LOCK + 1.12)); const lean = 0.09 * (s(LOCK + 0.92, LOCK + 1.0)), hz = m.pivot[2] + 40, hx = m.pivot[0]; h.all.rotation.y = -lean; h.all.position.x += hx - hx * Math.cos(lean) + hz * Math.sin(lean); h.all.position.z += hz - hz * Math.cos(lean) - hx * Math.sin(lean);
       const glass = b(0.02, 0.12) - b(0.86, 0.94); for (const n of ['right', 'left', 'top', 'handle', 'pins']) ghosts(P[n].children, glass); for (const d of h.d) for (const n of ['left', 'right']) ghosts(d.sl[n].children, glass, 0.14);
-      open1.g.visible = glass > 0.001; P.frame.visible = !open1.g.visible; open1.g.position.z = rise; for (const q of open1.teeth) q.visible = open1.g.visible;
+      springAt(x); open1.spring.visible = glass > 0.001; open1.g.visible = glass > 0.001; P.frame.visible = !open1.g.visible; open1.g.position.z = rise; for (const q of open1.teeth) q.visible = open1.g.visible;
     }
     // at the end the drawer stands open once more
     if (cabs.end.all.visible) cabs.end.d.forEach((d, k) => slide(d, k === 2 ? 110 * s(END - 0.02, END + 0.16) : 0));

@@ -357,7 +357,7 @@ function tellOthers(was, asked) {
   const went = (k, from, to) => was[k] !== now[k] && (from === undefined || was[k] === from) && (to === undefined || now[k] === to) && was[k] !== '' && now[k] !== '' && !(k in asked && JSON.stringify(asked[k]) === JSON.stringify(value(k)));
   const both = (a, b, A, B, one, many) => a && b ? `The ${A} and the ${B} ${many}` : a ? `The ${A} ${one}` : b ? `The ${B} ${one}` : '', say = (t, r) => { if (t) { out.push(t); if (r) fit.push(r); } };
   const c0 = went('carry_handle', true), c1 = went('carry_handle', false), l0 = went('drawer_lock', undefined, 'none'), l1 = went('drawer_lock', 'none');
-  if (c0 || l0) say(`${both(c0, l0, 'carry handle', 'lock', 'is gone: it needs', 'are gone: they need')} a width ${c0 && !l0 ? 'and a depth ' : ''}of 4 or more.`, /^no (lock|carry handle)/);
+  if (c0) say('The carry handle is gone: it needs a width and a depth of 4 or more.', /^no carry handle/); if (l0) say('The lock is gone: it needs a width of 3 or more.', /^no lock/);
   say(both(c1, l1, 'carry handle', 'lock', 'is back.', 'are back.'));
   say(went('covered_drawers', false) ? 'The drawers are covered now, because thin and low drawers need it: the drawer above is their lid.' : went('covered_drawers', true) ? 'The drawers are open at the top again.' : '');
   if (was.n === now.n) {      // the handles, and what they mean for drawers in one piece
@@ -481,7 +481,7 @@ function nextSteps() {
   if (!value('handle_style_each').length) for (const h of ['flip_pull', 'original', 'none']) if (h !== value('handle_style') && (h !== 'flip_pull' || L0.some((_, k) => Fit.flipFits(value, k, L0)))) add({ handle_style: h });
   for (const k of ['covered_drawers', 'safe_edges', 'label_holder', 'feet', 'carry_handle']) if (k !== 'carry_handle' || value(k) || value('grid_width') > 3 && value('grid_depth') > 3) add({ [k]: !value(k) });
   add({ feet: true, feet_style: value('feet_style') === 'solid' ? 'push_in' : 'solid' });
-  if (value('drawer_lock') !== 'none' || value('grid_width') > 3) add({ drawer_lock: value('drawer_lock') === 'none' ? 'blade' : 'none' });
+  if (value('drawer_lock') !== 'none' || value('grid_width') > 2) add({ drawer_lock: value('drawer_lock') === 'none' ? 'blade' : 'none' });
   for (const d of [1, -1]) {
     add({ grid_width: value('grid_width') + d });
     add({ grid_depth: value('grid_depth') + d });
@@ -707,8 +707,8 @@ function applyFit() {
   const pf = $('p-feet_style');
   if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !fin; o.textContent = o.dataset.t + (fin ? '' : ` (${feetWhy()})`); }
   $('use').value = state.use; bedOption(state.bed); $('xbed').value = state.chosen ? state.bed : ''; if (window.PrinterPick) PrinterPick.show(); $('load').value = state.load;
-  const small = state.use === 'carry' && (value('grid_width') < 4 ? 'The lock and the handle need a width of 4 or more' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more' : '');
-  $('usenote').textContent = value('only_bins') ? 'Bins that fit the drawer you have. No cabinet.' : Fit.USES[state.use].note + (small ? ` ${small}, so they are off.`.replace('handle needs a depth of 4 or more, so they are', 'handle needs a depth of 4 or more, so it is') : '');
+  const small = state.use === 'carry' && (value('grid_width') < 3 ? 'The lock needs a width of 3 or more, the handle 4, so they are off.' : value('grid_width') < 4 ? 'The handle needs a width of 4 or more, so it is off.' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more, so it is off.' : '');
+  $('usenote').textContent = value('only_bins') ? 'Bins that fit the drawer you have. No cabinet.' : Fit.USES[state.use].note + (small ? ' ' + small : '');
   $('fitnote').textContent = value('only_bins') ? (state.chosen ? '' : 'Choose your printer, so every bin fits its bed.') : (state.chosen ? '' : 'Choose your printer, so the cabinet fits its bed. ') + `Makes cabinets up to ${L.width} squares wide and ${L.depth} deep. At this size: up to ${L.drawers} drawer${L.drawers > 1 ? 's' : ''} of these heights.`;
   fitted = changes; fitChanges = changes.length ? `Changed to fit: ${[...new Set(changes)].join(', ')}.` : '';
   fitChanges = [fitChanges, ...poor()].filter(Boolean).join(' ');

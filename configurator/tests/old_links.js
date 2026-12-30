@@ -52,13 +52,16 @@ has(Paint.TEXT === last.text, 'the first text color has changed: add a new table
 const links = load('old_links.json') || [];
 // The stop of thin drawers without sliders is there by default since DEFAULTS[15]. A link from before that has such a drawer opens without it, unless it says so. One without such a drawer shows no
 // difference: there the setting follows today's (design.js: OLD_STOP), and only there it may differ from the notes
+// The same for what holds the lock's bar, since DEFAULTS[18] (design.js: OLD_LOCK): a link from before that has a lock keeps the click, one without a lock follows today's
+const locked = code => D.look(D.read(S.decode(code)))('drawer_lock') !== 'none'; let clicks = 0;
 const Drawers = require(up('drawers.js')), slidOut = code => Drawers.list(D.look(D.read(S.decode(code)))).some(d => d.type === 'thin' && !d.low && d.slides === 'simple'); let stops = 0;
 links.forEach(({ link, opens }, i) => {
   let now; try { now = shows(link); } catch (e) { wrong.push(`link ${i + 1} no longer opens: ${e.message}`); return; }
   const d0 = S.decode(link), free = !slidOut(link); if (!free && d0.defaults < 15) { stops++; if (now.shows.one_layer_stop !== (d0.params.one_layer_stop === true)) wrong.push(`link ${i + 1}: its thin drawers ${now.shows.one_layer_stop ? 'have a stop now' : 'lost their stop'}`); }
+  const loose = !locked(link); if (!loose && d0.defaults < 18) { clicks++; if (now.shows.lock_type !== (d0.params.lock_type || 'click')) wrong.push(`link ${i + 1}: its lock is ${now.shows.lock_type} now`); }
   // (a setting that came later is not in the old notes; one that is gone shows its stand-in from GONE, or nothing)
   const standIn = (k, v) => (Design.GONE.options[k] || {})[v] ?? Design.GONE.printers[v] ?? v;
-  const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (Design.GONE.settings[k] || (free && k === 'one_layer_stop')) continue; if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
+  const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (Design.GONE.settings[k] || (free && k === 'one_layer_stop') || (loose && d0.defaults < 18 && k === 'lock_type')) continue; if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
   diff(opens, { ...now, hidden: { ...now.shows, ...now.hidden } }, '');      // (a hidden setting may belong to the visible ones by now)
   // (links from before the symbols had a color of their own: they look like the text. A piece that came later than the link is no matter)
   if (!Object.keys(opens.filaments).some(k => /\.use$/.test(k))) for (const p of Paint.PIECES) if (p.use && !((p.k + '.use') in opens.filaments) && now.filaments[p.k + '.use'] !== now.filaments[p.k + '.text']) wrong.push(`link ${i + 1}: the symbols of ${p.k} no longer have the color of its text`);

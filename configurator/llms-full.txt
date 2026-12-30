@@ -21,7 +21,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `sliders` | `yes` or `no`, for all drawers. | yes |
 | `handle` | Drawer handles: `fold-out` (lies flat), `standard` (stands out) or `none`. | fold-out if it fits |
 | `colors` | Filaments by part. | the usual colors |
-| `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 4 or more. | no (carry case: yes) |
+| `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 3 or more. | no (carry case: yes) |
 | `carry handle` | A handle on top that folds down. | no (carry case: yes) |
 | `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
@@ -111,12 +111,12 @@ Write the name in the first column, or the words on the page if only one setting
 
 | Setting | On the page | Possible | Usual | What it does |
 | --- | --- | --- | --- | --- |
-| `drawer_lock` | Drawer lock | `none` (no lock), `blade` (sliding bar) | automatic | One sliding bar at the top front keeps every drawer shut. Needs a width of 4 or more, with a lock spring 3. |
+| `drawer_lock` | Drawer lock | `none` (no lock), `blade` (sliding bar) | automatic | One sliding bar at the top front keeps every drawer shut. Needs a width of 3 or more. |
 | `lock_marks` | Lock symbols | `engraved`, `inlay` (second color), `none` | automatic | For everyday use. Set together with the levers at the cabinet (Names and symbols on the parts), or on their own here. |
 | `lock_marks_style` | Symbols or words | `padlocks`, `words` (lOCK and UNLOCK) | `padlocks` |  |
 | `lock_marks_place` | Place of the symbols | `top` (on top, beside the bar), `front` (on the front of the bar) | `top` |  |
 | `lock_marks_depth` | Depth of the symbols | 0.4 to 1 | 0.6 |  |
-| `lock_type` | What holds the bar | `click` (click in the top), `spring` (lock spring (experimental)) | `click` | The lock spring snaps to both ends and also fits cabinets 3 wide (2 wide is too narrow for it). It prints inside the top, and a LOCK COVER closes it from below. Test-printed 3 wide and good, wider ones not yet. For widths 3 to 7. |
+| `lock_type` | What holds the bar | `spring` (lock spring), `click` (click in the top) | `spring` | The lock spring snaps to both ends. It prints inside the top, and a LOCK COVER closes it from below. Test-printed 3 wide and good, wider ones not yet. For widths 3 to 7 with the usual walls; other cabinets get the click, the kind from before. |
 
 ### Carry handle
 

@@ -30,6 +30,8 @@ const OLD_FEET = bed => bed === 'h3c' ? { feet_style: 'printed', foot_shape: 'L'
 const OLD_STOP = 15, slidOut = get => Drawers.list(get).some(d => d.type === 'thin' && !d.low && d.slides === 'simple');
 // Designs from before DEFAULTS[16]: where nothing is said about the handle it was the standard one, on carry cases the fold-out one if it fitted all drawers. New drawers in such a design follow it
 const OLD_PULL = 16, oldPull = (st, get) => st.use === 'carry' && get('grid_width') >= 3 && Math.min(get('bin_units'), ...Drawers.list(get).filter(d => d.type === 'bins').map(d => d.u)) >= 5 ? 'flip_pull' : 'original';
+// Designs from before DEFAULTS[18]: the lock they have is the one with a click unless they say so. Without a lock they follow today's: the first one they get is the one with the lock spring
+const OLD_LOCK = 18;
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60).replace(/[\ud800-\udbff]$/, '');      // (never half a character)
 // what the label font can print
@@ -125,6 +127,7 @@ function Design(defs) {
     }
     if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'handle_style') && !own(obj(o.auto), 'handle_style')) st.params.handle_style = oldPull(st, look(st));
     if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'simple_drawer_build') && belongs('simple_drawer_build')) st.params.simple_drawer_build = 'body_front';      // (the oldest tables do not name it)
+    if ((o.defaults || 0) < OLD_LOCK && !own(params, 'lock_type') && belongs('lock_type')) { delete st.params.lock_type; if (look(st)('drawer_lock') !== 'none') st.params.lock_type = 'click'; }
     if (!own(obj(o.auto), 'lever_marks') && !own(st.params, 'lever_marks')) st.params.lever_marks = 'follow';      // (automatic only since the evening of 24 December)
     const under = look(st, true);
     for (const k of Object.keys(st.params)) if (same(st.params[k], under(k))) delete st.params[k];

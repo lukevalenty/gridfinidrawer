@@ -95,7 +95,7 @@ function flipFits(get, k, L = Drawers.list(get)) { const d = L[k]; return !!d &&
 function auto(state, get) {
   const use = { ...USES[state.use].params }, L = Drawers.list(get);
   // what small cabinets have no room for (as in makerworld/make_mw.py)
-  if (get('grid_width') < 4) delete use.drawer_lock;
+  if (get('grid_width') < 3) delete use.drawer_lock;
   if (get('grid_width') < 4 || get('grid_depth') < 4) { delete use.carry_handle; delete use.carry_handle_raised; }
   // the lock's tooth on the drawer side needs a floor of 5
   const lock = (state.params || {}).drawer_lock ?? use.drawer_lock ?? get('drawer_lock');

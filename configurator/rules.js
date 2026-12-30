@@ -25,6 +25,11 @@ function prints(get, bed) {
   const s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')), B = Fit.BEDS[bed];
   return Fit.fits(B, s.panel) && (!s.one || Fit.fits(B, s.one)) && Fit.fits(B, s.back) && Fit.fits(B, s.side);
 }
+// the lock spring fits widths 3 to 7 with the usual walls (lib/drawer_lock.scad: lk_sp_fits)
+const springFits = get => {
+  const wt = get('wall_thickness'), near = (a, b) => Math.abs(a - b) < 0.01, rail = get('rail_thickness') || wt - 0.2;
+  return get('grid_width') >= 3 && get('grid_width') <= 7 && near((get('panel_thickness') || wt), 7.5) && near((get('face_thickness') || wt + get('face_skin')), 8.9) && near(2 * rail + get('slide_gap') + get('panel_overhang'), 15.3);
+};
 const tooLow = get => { const L = Drawers.list(get); return Drawers.thin(L) && Drawers.inside(get, L) + 2 * (get('panel_thickness') || get('wall_thickness')) <= Drawers.NEEDS.height; };
 const lowest = get => get('bin_stacking_lip') ? 4 : 5;           // the slides need this much
 // why rubber feet cannot be printed into the bottom, or ''
@@ -77,14 +82,18 @@ function fit(D, defs, state) {
   }
   { const s = Things.settle(value('own_drawer_things') || [], value('own_drawer_width'), value('own_drawer_depth')); if (s.moved || s.gone.length) put('own_drawer_things', s.list); if (s.gone.length) note('own_drawer_things', `${s.gone.length === 1 ? 'one bin' : s.gone.length + ' bins'} less (no room at this size)`); }
   // what the lock and the carry handle need
-  if (value('lock_type') === 'spring' && value('grid_width') > 7) { del('lock_type'); note('lock_type', 'the lock with a click (the lock spring is for widths up to 7)'); }
-  if (value('grid_width') < (value('lock_type') === 'spring' ? 3 : 4) && lockOn()) { del('drawer_lock'); note('drawer_lock', value('grid_width') === 3 ? 'no lock (3 wide only has room for the one with a lock spring)' : 'no lock (a cabinet this narrow has no room for it: 4 wide or more, with a lock spring 3)'); }
+  if (lockOn() && value('grid_width') === 3 && value('lock_type') === 'click') { put('lock_type', 'spring'); note('lock_type', 'the lock with a lock spring (3 wide has no room for the click)'); }
+  if (lockOn() && value('grid_width') < 3) { del('drawer_lock'); if (lockOn()) put('drawer_lock', 'none'); note('drawer_lock', 'no lock (a cabinet this narrow has no room for it: 3 wide or more)'); }
   if ((value('grid_width') < 4 || value('grid_depth') < 4) && value('carry_handle')) { del('carry_handle'); del('carry_handle_raised'); note('carry_handle', 'no carry handle (it needs a width and depth of 4 or more)'); }
   if (lockOn()) {
     if (value('grid_extra_thickness') < 5) { del('grid_extra_thickness'); note('grid_extra_thickness', 'drawer floors 5 mm, for the lock'); }
     if (P.low_drawers && value('grid_extra_thickness') < 6) { del('low_drawers'); note('low_drawers', 'normal bottom edges, for the lock'); }
     if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the lock'); }
     for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2]]) if (value(n) && value(n) < least) { del(n); note(n, 'walls 7.5 mm, for the lock'); }
+    if (value('lock_type') === 'spring' && !springFits(value)) {
+      if (value('grid_width') > 3) { put('lock_type', 'click'); note('lock_type', value('grid_width') > 7 ? 'the lock with a click (the lock spring is for widths up to 7)' : 'the lock with a click (the lock spring needs the usual walls)'); }
+      else { del('drawer_lock'); if (lockOn()) put('drawer_lock', 'none'); note('drawer_lock', 'no lock (3 wide needs the usual walls for it)'); }
+    }
   }
   // a closed bottom under the bins needs room: the lowest floor that has it (fit.js: simpleFloor; a drawer whose front clicks on starts higher with low bottom edges)
   if (!value('covered_drawers') && value('closed_floor') && value('open_pockets') && value('low_drawers') && !Fit.closes(value('grid_extra_thickness'), Fit.START.low) && drawers().some(d => d.made === 'body_front' && d.bottom === 'gridfinity')) put('grid_extra_thickness', 4);

@@ -479,6 +479,8 @@ DEFAULTS.push({ ...DEFAULTS[14], settings: { ...DEFAULTS[14].settings, one_layer
 DEFAULTS.push({ ...DEFAULTS[15], settings: { ...DEFAULTS[15].settings, simple_drawer_build: 'one_piece' } });
 // 28 December: the lock with a lock spring
 DEFAULTS.push({ ...DEFAULTS[16], settings: { ...DEFAULTS[16].settings, lock_type: 'click' } });
+// 29 December: the lock spring is the usual one (design.js has a rule for the ones from before: OLD_LOCK)
+DEFAULTS.push({ ...DEFAULTS[17], settings: { ...DEFAULTS[17].settings, lock_type: 'spring' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
