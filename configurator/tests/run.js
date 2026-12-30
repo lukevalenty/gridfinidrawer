@@ -27,6 +27,9 @@ const TESTS = [
   { name: 'clearance', cmd: ['python3', '-I', 'configurator/tests/clearance_test.py'], also: ['model', 'configurator/tests/clearance_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // a closed floor is as thick as it should be; which handle a drawer gets, by the page and by the model
   ...[['floor_skin'], ['label_side'], ['fold', '200', '4']].map(([n, ...a]) => ({ name: n, cmd: ['python3', '-I', `configurator/tests/${n}_test.py`, ...a], also: ['model', `configurator/tests/${n}_test.py`, 'configurator/drawers.js'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
+  // the cabinet's top: enough plastic over every hollow and nothing in it that snaps off; and where the slicer really leaves threads in the air under the visible side
+  { name: 'roof', cmd: ['python3', '-I', 'configurator/tests/roof_test.py'], also: ['model', 'configurator/tests/roof_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
+  { name: 'threads', cmd: ['python3', '-I', 'configurator/tests/threads_test.py'], also: ['model', 'configurator/tests/threads_test.py', 'configurator/plater.js', 'configurator/profiles/h2c.json'], needs: process.env.BAMBU || '/Applications/BambuStudio.app/Contents/MacOS/BambuStudio', quick: false },
   // what would hang in the air while it prints, as Bambu Studio sees it. It only reports: look for LOOK in what it says
   { name: 'cantilever', cmd: ['python3', '-I', 'configurator/tests/cantilever_test.py'], also: ['model', 'configurator/tests/cantilever_test.py', 'configurator/tests/cantilever_known.json', 'configurator/bins.js', 'configurator/things.js'], needs: process.env.BAMBU || '/Applications/BambuStudio.app/Contents/MacOS/BambuStudio', quick: false },
   // and every part of a drawer stands in the picture where the model has it
