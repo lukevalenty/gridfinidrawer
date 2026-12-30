@@ -15,7 +15,7 @@
     "page-6": ["ws_phone_controls", "hover"],
     "page-7": ["ws_wide_hands", "ws_phone_designing"],
     "page-8": ["ws_phone_hands", "ws_wide_designing"],
-    "page-9": ["ws_wide_heights", "ws_phone_heights"],
+    "page-9": ["ws_wide_heights", "ws_phone_heights", "drawer_colors"],
     "page-10": ["ws_wide_projects", "ws_phone_projects"],
     "page-11": ["squares", "squares_phone"],
     "page-12": ["kept", "kept_more", "room_phone"],
