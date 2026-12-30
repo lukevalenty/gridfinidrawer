@@ -34,6 +34,10 @@ for (const l of Filaments.LINES) for (const c of l.codes) { const f = Filaments.
 ok(codes.size > 2000, `${codes.size} filaments`);
 for (const p of Printers.LIST) for (const g of Paint.GROUPS) { const f = Filaments.get(Paint.groupFilament({}, g.k, 'body', p.k)); ok(f && f.maker, `${p.b} ${p.n}: ${g.k} starts with ${f && f.label}`); }
 
+// every plastic on every printer, one that somebody typed in too: the words on it and a handle of another plastic get a filament that sticks to it
+for (const bed of Object.keys(Fit.BEDS)) for (const m of ['PLA', 'PETG', 'ABS', 'ASA', 'TPU']) for (const c of [Filaments.mine(m, '#8a2be2', 'Mine'), Filaments.LINES.find(l => l.maker !== 'any' && l.material === m).codes[0]]) for (const pull of ['10101', Filaments.mine('PETG', '#101010', 'Other'), Filaments.mine('ABS', '#f0f0f0', 'Other')]) {
+  const paint = { body: { drawer: c, cabinet: c, pull }, text: { all: '10100' }, use: {}, piece: {} }; for (const [k, w] of [['cabinet_top', 'text'], ['cabinet_top', 'use'], ['drawer_face', 'text'], ['pull', 'body']]) { let f = null; try { f = Filaments.get(Paint.filament(paint, k, w, bed)); } catch (e) { /* said below */ } ok(f && f.family === Filaments.get(c).family, `${m} on the ${bed}: ${k} ${w} is ${f && f.label}`); } }
+
 // ---- print files: four blocks on two plates, one of them with a second color
 const box = (w, d, h) => ({ V: new Float32Array([0, 0, 0, w, 0, 0, w, d, 0, 0, d, 0, 0, 0, h, w, 0, h, w, d, h, 0, d, h].map((v, i) => v - [w / 2, d / 2, 0][i % 3])), T: new Uint32Array([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]), size: [w, d, h], centre: [0, 0, 0] });
 const L = bed => { const b = Fit.BEDS[bed], f = ['10101', '11101', '10300'].map(c => Filaments.get(Filaments.start(c, bed)));

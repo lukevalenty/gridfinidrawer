@@ -60,13 +60,15 @@ function onPrinter(code, bed) {
   if (!bed || F.has(bed, f.type)) return code;
   return F.nearest(f.hex, [(f.family === 'TPU' ? firstTPU(bed) : familyTypes(bed, f.family)[0]) || BASE]).code;
 }
+// the same plastic of any brand: for a printer that has none of its own (ABS on an A1 mini), and for a filament that somebody typed in (its kind has no other colors)
+const anyBrand = fam => F.LINES.filter(t => t.maker === 'any' && t.family === fam).map(t => t.id);
 // black or white, whichever shows better on it, in the piece's own type or in the first type of its family that has them
 function plainText(body, bed) {
   const f = F.get(body), black = contrast(f.hex, '#000000') > contrast(f.hex, '#ffffff'), want = black ? '#000000' : '#ffffff', ids = familyTypes(bed || BED, f.family);
   // (other makers' black and white are seldom exactly that: near enough will do)
   if (f.brand !== undefined || F.other(bed)) for (const id of [f.type, ...ids]) { const c = F.closest(want, id); if (c && contrast(c.hex, f.hex) >= 0.7 * contrast(want, f.hex)) return c.code; }
   for (const id of [f.type, ...ids]) { const c = F.colorsOf(id).find(x => x.hex === want); if (c) return c.code; }
-  return F.nearest(want, ids).code;
+  return (F.nearest(want, ids.length ? ids : anyBrand(f.family)) || f).code;
 }
 function textOn(body, text, bed) {
   const b = F.get(body), t = F.get(text);
@@ -76,7 +78,7 @@ const bodyOf = (paint, g, bed) => onPrinter((paint.body || {})[g.k] || (g.like &
 // the text or symbol color of a group without a piece's own; of('text'): a piece's own text color
 const shared = (paint, gk, what, of, bed) => { const T = paint.text || {}, U = paint.use || {}; return (what === 'use' && (U[gk] || U.all || (of && of('text')))) || T[gk] || T.all || F.start(TEXT, bed); };
 // the color c, in the material that something of color `on` has: what is printed on it has to stick
-const sticks = (c, on, bed) => { const a = F.get(c), b = F.get(on); return a.family === b.family ? c : F.nearest(a.hex, [b.type, ...familyTypes(bed || BED, b.family)].slice(0, 1)).code; };
+const sticks = (c, on, bed) => { const a = F.get(c), b = F.get(on); return a.family === b.family ? c : (F.nearest(a.hex, [b.type, ...familyTypes(bed || BED, b.family), ...anyBrand(b.family)].filter(t => F.colorsOf(t).length).slice(0, 1)) || b).code; };
 // a bin with a color of its own (things.js: color): 'body<code'; the words on it 'text<code of the words, or nothing<code of the bin'
 const binBody = (c, bed) => onPrinter(F.known(c) && F.get(c).family !== 'TPU' ? c : BASE_BIN, bed);
 // the filament of a piece ('body'), of the text on it ('text') or of its symbols ('use'); bed: the printer's key (fit.js)
