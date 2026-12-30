@@ -55,7 +55,7 @@ async function render({ id, defines, format }) {
   for (const [p, text] of Object.entries(files)) FS.writeFile('/work/' + p, text);
   for (const [n, buf] of Object.entries(fonts)) FS.writeFile('/fonts/' + n, new Uint8Array(buf));
   const out = format === 'binstl' ? '/out.stl' : '/out.off';
-  const args = ['/work/gridfinidrawer.scad', '--backend=manifold', '-o', out];
+  const args = [defines.some(d => /^rc_part=/.test(d)) ? '/work/roll_cover.scad' : '/work/gridfinidrawer.scad', '--backend=manifold', '-o', out];
   if (format === 'binstl') args.push('--export-format=binstl');
   for (const d of defines) args.push('-D', d);
   let code;

@@ -279,6 +279,8 @@ const SETTINGS = [
   ['floor_base', ['none','low','high']],
   // what holds the lock's bar
   ['lock_type', ['click','spring']],
+  // drawers with a sliding cover
+  ['drawer_covers', { each: ['sliding'] }],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -390,6 +392,12 @@ const PLACES = [
   'piece.drawer_face_7.use', 'piece.drawer_face_8.use', 'piece.drawer_face_9.use', 'piece.drawer_face_10.use', 'piece.drawer_face_11.use', 'piece.drawer_face_12.use', 'piece.drawer_face_13.use',
   'piece.drawer_face_14.use', 'piece.drawer_face_15.use', 'piece.drawer_face_16.use', 'piece.drawer_face_17.use', 'piece.drawer_face_18.use', 'piece.drawer_face_19.use', 'piece.drawer_face_20.use',
   'piece.drawer_face_21.use', 'piece.drawer_face_22.use', 'piece.drawer_face_23.use', 'piece.drawer_face_24.use', 'piece.drawer_face_25.use', 'piece.drawer_face_26.use', 'piece.drawer_face_27.use',
+  // 28 December: sliding covers
+  'piece.drawer_cover.body',
+  'piece.drawer_cover_0.body', 'piece.drawer_cover_1.body', 'piece.drawer_cover_2.body', 'piece.drawer_cover_3.body', 'piece.drawer_cover_4.body', 'piece.drawer_cover_5.body', 'piece.drawer_cover_6.body',
+  'piece.drawer_cover_7.body', 'piece.drawer_cover_8.body', 'piece.drawer_cover_9.body', 'piece.drawer_cover_10.body', 'piece.drawer_cover_11.body', 'piece.drawer_cover_12.body', 'piece.drawer_cover_13.body',
+  'piece.drawer_cover_14.body', 'piece.drawer_cover_15.body', 'piece.drawer_cover_16.body', 'piece.drawer_cover_17.body', 'piece.drawer_cover_18.body', 'piece.drawer_cover_19.body', 'piece.drawer_cover_20.body',
+  'piece.drawer_cover_21.body', 'piece.drawer_cover_22.body', 'piece.drawer_cover_23.body', 'piece.drawer_cover_24.body', 'piece.drawer_cover_25.body', 'piece.drawer_cover_26.body', 'piece.drawer_cover_27.body',
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(

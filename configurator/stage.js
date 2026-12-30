@@ -15,6 +15,8 @@ const BODY = /^(drawer_|slider_|labels$|handles$|pull$|bin$)/, UP = new T.Vector
 let pulled = null;                         // how far the selected drawer is out, in mm (0: "Close drawer" was pressed; or pulled there by hand: grips.js). null: all the way. The next one opens again
 let lift = null;                           // how far the handle on top is up, in degrees: 0 it lies in the top, 90 it stands. null: as in the design. Only in the picture, and only of the cabinet one works on
 let aside = null;                          // a drawer that was opened without being selected: { id, k, mm }, mm null: all the way. The selected one is shut meanwhile
+let rolled = null;                        // a drawer's sliding cover that is not all open in the picture: { id, k, v }, v 0 open .. 1 shut. Only in the picture; with a bin selected it is open, so one sees what one does
+const shutOf = k => rolled && rolled.id === Project.now.active && rolled.k === k && !(sel.type === 'bin' && (sel.k || 0) === k) && (G.drawers()[k] || {}).cover ? rolled.v : 0;
 const out = () => { const far = BinsUI.far(sel.k || 0); return pulled === null ? far : Math.min(pulled, far); };
 // (with a cabinet on top it can only lie flat)
 const under = id => Project.now.cols.some(c => c.includes(id) && c[c.length - 1] !== id); let raised = false;                        // (the handle was lifted while the whole project was in sight)
@@ -96,6 +98,7 @@ function roomy() {
 function forPicture(s) {
   if (!on) return s; const P = Project.now, p = spot.get(P.active), o = { ...s };
   const a = other(); if (a) { o.open_which = a.k; o.drawer_open = a.mm; } else if (sel.type === 'drawer' || sel.type === 'bin') { o.open_which = sel.k || 0; o.drawer_open = isOwn(sel.id) ? 0 : out(); } else { delete o.open_which; o.drawer_open = 0; }
+  { const v = rolled ? shutOf(rolled.k) : 0; if (v) o.cover_shut = [rolled.k, v]; else delete o.cover_shut; }
   if (P.items.length > 1 && !isOwn(P.active)) o.floor_base = p && p.row ? 'none' : Project.board().base || 'none';
   return o;
 }
@@ -246,6 +249,17 @@ function pull(mm, k) {
   if (!drawerOn()) return; aside = null; pulled = mm === null || mm >= BinsUI.far(sel.k || 0) ? null : Math.max(0, Math.round(mm)); G.request(); }
 // the handle on top to this angle. done: it stays there, and the camera makes room for it
 function raise(deg, done) { if (sel.type === 'project') raised = true; lift = Math.max(0, Math.min(90, deg)); tip(); renderer.shadowMap.needsUpdate = true; G.draw(); if (done) grown(); }
+// a drawer's cover to here: 0 open, 1 shut. Every slat goes along its rails (units.js: coverPoses). live: a hand holds it, or it is on its way; the next picture has it there by itself
+let rolls = 0;
+function roll(v, k, live) {
+  cancelAnimationFrame(rolls); rolled = v > 0 ? { id: Project.now.active, k, v: Math.min(1, v) } : null; if (!live) { G.request(); return; }
+  const s = Render.poses(k, 1 - Math.max(0, Math.min(1, v))); if (!s) return; const y0 = floorOf(k), M = new Map(V3.meshes.filter(m => /^drawer_cover_/.test(m.userData.id) && Number(m.userData.id.split(' ')[1]) === k).map(m => [m.userData.id, m])); if (!y0) return;
+  for (const p of s) for (const b of [0, 1]) { const m = M.get(`${p.unit} ${k} ${b} ${p.i}`); if (m) { m.position.set(p.at[0], p.at[1] + y0.y, p.at[2] + y0.z); m.rotation.x = p.turn * Math.PI / 180; m.userData.y = m.position.y; before.set(m.userData.id, m.position.y); } }
+  renderer.shadowMap.needsUpdate = true; G.draw();
+}
+const floorOf = k => { const m = V3.meshes.find(m => m.userData.id.startsWith(`drawer_floor ${k} `)); return m ? m.position : null; };
+// tapped: all the way, about as fast as a hand does it
+function rollTo(v, k) { const a = shutOf(k), t0 = performance.now(), ms = still.matches ? 0 : 900 * Math.abs(v - a); const f = t => { const x = ms ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1, e = x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) ** 2; roll(a + (v - a) * e, k, x < 1); if (x < 1) rolls = requestAnimationFrame(f); }; f(t0); }
 function turn(v) {
   on = v; if (v) { G.hooks.view = forPicture; G.hooks.place = () => light(true); G.hooks.frame = front => { if (!busy) look({ reset: true, front }); return true; }; G.hooks.paint = paint; camera.layers.enable(3); spot = spots(); refresh(); look({ now: true, reset: true }); }
   else { for (const k of ['view', 'place', 'frame', 'paint']) delete G.hooks[k]; offer2(); for (const id of [...made.keys()]) drop(id); Render.hold(new Set()); model.position.set(0, 0, 0); model.visible = !V3.guest; for (const m of V3.meshes) { m.layers.disable(1); m.layers.disable(2); } if (V3.own) V3.place(V3.own); }
@@ -254,5 +268,5 @@ function turn(v) {
 const offer2 = () => { places = null; for (const o of boxes.children.slice()) boxes.remove(o); };
 { const s = G.on.shown; G.on.shown = () => { shown(); s(); }; }
 // meshes(s): the pieces of the picture that are this thing; forget: the next picture comes without gliding (the hand has moved the pieces there: grips.js); from: it glides from where the pieces are now; moving: the camera is on its way
-window.Stage = { choose(f) { if (chosen === f) return; chosen = f; tag(); G.draw(); }, plain(v) { if (plain !== v) { plain = v; G.draw(); } }, photo, overview, back, meshes: s => V3.meshes.filter(m => fits(m, s)), others: id => { const g = made.get(id); return g && g.group.visible ? g.group : null; }, get placing() { return !!places; }, follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, from() { cancelAnimationFrame(slide); for (const m of V3.meshes) before.set(m.userData.id, m.position.y); }, get moving() { return !!tween; }, middle() { const t = target(sel); if (!t) return null; const p = t.b.getCenter(new T.Vector3()).project(camera); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight]; }, press, pull, raise, under, outOf, get out() { return drawerOn() ? outOf(sel.k || 0) : 0; }, get handle() { return handleUp(); }, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
+window.Stage = { choose(f) { if (chosen === f) return; chosen = f; tag(); G.draw(); }, plain(v) { if (plain !== v) { plain = v; G.draw(); } }, photo, overview, back, meshes: s => V3.meshes.filter(m => fits(m, s)), others: id => { const g = made.get(id); return g && g.group.visible ? g.group : null; }, get placing() { return !!places; }, follow() { close(sheets[0], sel); }, forget() { before.clear(); cancelAnimationFrame(slide); }, from() { cancelAnimationFrame(slide); for (const m of V3.meshes) before.set(m.userData.id, m.position.y); }, get moving() { return !!tween; }, middle() { const t = target(sel); if (!t) return null; const p = t.b.getCenter(new T.Vector3()).project(camera); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight]; }, press, pull, raise, roll, rollTo, shutOf, under, outOf, get out() { return drawerOn() ? outOf(sel.k || 0) : 0; }, get handle() { return handleUp(); }, show, turn, refresh, look, hit, offer, hover(s) { if (JSON.stringify(s) === JSON.stringify(over)) return; over = s; tag(); G.draw(); }, get on() { return on; }, get alone() { return alone; }, set alone(v) { alone = v; stand(); tag(); light(); if (!v && sel.type === 'cab') look({ at: { type: 'project' } }); else look({ reset: true }); }, get turning() { return turning; } };
 }

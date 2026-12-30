@@ -13,7 +13,7 @@ let answer = null; globalThis.self = { engineStore: Cache, postMessage(m) { answ
 await import(pathToFileURL(path.join(dir, 'viewworker.js')));
 const ask = async m => { await self.onmessage({ data: m }); if (answer.type === 'error') throw new Error(answer.message + '\n' + (answer.log || []).join('\n')); return answer; };
 const font = n => { const b = read('fonts/' + n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
-const init = async model => ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), model, fonts: { 'LiberationSans-Bold.ttf': font('LiberationSans-Bold.ttf'), 'LiberationSans-Regular.ttf': font('LiberationSans-Regular.ttf') } });
+const init = async model => ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), model, ...(src.cover ? { cover: src.cover } : {}), fonts: { 'LiberationSans-Bold.ttf': font('LiberationSans-Bold.ttf'), 'LiberationSans-Regular.ttf': font('LiberationSans-Regular.ttf') } });
 // (the handle of the thin drawers moves in the story: the drawer without it, hf3, and its three parts, hf0 to hf2, are units of the introduction's own)
 const VIEW = src.view.replace('in_drawer(k)view_unit(n);', 'in_drawer(k)if(n=="hf3")let($mp_show="body")view_unit("drawer_floor");else if(n=="hf0")fo_asm(0);else if(n=="hf1")fo_asm(1);else if(n=="hf2")fo_asm(2);else view_unit(n);'); if (VIEW === src.view) throw new Error('intro: gd_view has changed');
 await init(VIEW);

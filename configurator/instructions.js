@@ -14,6 +14,8 @@ const inDrawer = (k, code) => `in_drawer(${k})translate([0,0,drawer_z(${k})]){${
 const asPart = n => `part_asm("${n}");`, ink = n => `names_view("${n}");`, lever = n => `lever_view("${n}");`;
 const slider = (right, thin, code) => `translate([${right ? 'gw+dt+slide_gap/2' : '-dt-slide_gap/2'}${thin ? right ? '-oz_lk' : '+oz_lk' : ''},0,slide_z()]){${code}}`;
 const SIDES = ['left', 'right'];
+// the pieces of a drawer with a sliding cover (roll_cover.scad), in their places in the drawer; the cover is shut
+const CASE = { floor: 'floor_back();', left: 'side();', right: 'translate([gw,0,0])mirror([1,0,0])side();', front: 'front();', key_l: 'key_in_place();', key_r: 'translate([gw,0,0])mirror([1,0,0])key_in_place();', slats: 'cover_at(cl_s0);', half: 'cover_at(cl_s0+0.45*(tb_op-cl_s0));', handle: 'handle_at(0);' };
 
 // the bins that are drawn: [[drawer, number], ...]
 function binsOf(d) {
@@ -44,13 +46,14 @@ function jobs(d) {
   if (d.button >= 0) J.push({ items: [[`drawer_shut@${d.button}`, inDrawer(d.button, `let($mp_show="body"){${asPart('drawer_floor')}}`)], [`arm@${d.button}`, inDrawer(d.button, 'mp_arm_asm();')]], over: [] });      // the swing arm on its own, to show it swinging
   // the folding handle on its own: links and grip
   if (d.fold >= 0) J.push({ items: [[`drawer_shut@${d.fold}`, inDrawer(d.fold, `let($mp_show="body"){${asPart('drawer_floor')}}`)], ...[0, 1, 2].map(i => [`fold${i}@${d.fold}`, inDrawer(d.fold, `fo_asm(${i});`)])], over: [] });
-  const x = [];
+  for (const k of new Set(d.list.map((y, k) => y.cover ? d.from('cover_floor', k) : -1).filter(k => k >= 0))) J.push({ items: Object.entries(CASE).map(([n, c]) => [`case_${n}@${k}`, c]), over: [], cover: k });
+  const x = [], narrow = k => d.list[k].cover ? `let($lbl_w=${root.Drawers.coverLabel(v)})` : '';
   for (let k = 0; k < d.n; k++) {
     if (v('label_holder') && !d.list[k].mute) {
-      x.push([`label@${k}`, inDrawer(k, 'face_frame()translate([lbl_cx(),lbl_y0(),-lbl_d])label_plate(lbl_text($drawer_index));')]);
-      if (d.words[k]) x.push([`label@${k}.ink`, inDrawer(k, 'face_frame()translate([lbl_cx(),lbl_y0(),-lbl_d])label_text_body(lbl_text($drawer_index));')]);
+      x.push([`label@${k}`, inDrawer(k, narrow(k) + 'face_frame()translate([lbl_cx(),lbl_y0(),-lbl_d])label_plate(lbl_text($drawer_index));')]);
+      if (d.words[k]) x.push([`label@${k}.ink`, inDrawer(k, narrow(k) + 'face_frame()translate([lbl_cx(),lbl_y0(),-lbl_d])label_text_body(lbl_text($drawer_index));')]);
     }
-    if (d.list[k].type === 'bins' && d.list[k].pull === 'flip_pull') x.push([`handle@${k}`, inDrawer(k, 'if(fp_ok())face_frame()fp_in_place(0);')]);
+    if (d.list[k].type === 'bins' && !d.list[k].cover && d.list[k].pull === 'flip_pull') x.push([`handle@${k}`, inDrawer(k, 'if(fp_ok())face_frame()fp_in_place(0);')]);
   }
   if (v('feet') && v('feet_style') !== 'solid') x.push(['feet', 'feet_assembly();']);
   if (root.Drawers.BASES[v('floor_base')]) x.push(['floor_base', 'floor_base();'], ['base_foot', 'fb_feet();'], ['base_shim', 'fb_shim_at();']);
@@ -74,7 +77,7 @@ function jobs(d) {
   for (let i = 0; i < bins.length; i += 8) J.push({ items: bins.slice(i, i + 8), over: [] });
   J.push({ items: [['', 'cube(1);'], ...x], over: [], echo: true });          // (the cube: a run that makes nothing is an error)
   // a phone has few workers, and every run first reads the whole model: fewer, longer runs there
-  if (d.light) { const own = J.filter(j => j.over.length); J.splice(0, J.length, ...J.filter(j => !j.over.length)); for (let i = J.length - 3; i >= 0; i -= 2) J.splice(i, 2, { items: [...J[i].items, ...J[i + 1].items], over: [] }); J.unshift(...own); }
+  if (d.light) { const own = J.filter(j => j.over.length || j.cover !== undefined); J.splice(0, J.length, ...J.filter(j => !own.includes(j))); for (let i = J.length - 3; i >= 0; i -= 2) J.splice(i, 2, { items: [...J[i].items, ...J[i + 1].items], over: [] }); J.unshift(...own); }
   return J;
 }
 // the model's own measures, as JSON in its messages
@@ -94,7 +97,7 @@ function design(G) {
   // the drawer whose mesh a part of drawer k is made with; -1: this drawer has no such part. Drawers put together from the same parts are of one kind; thin drawers are one part
   const from = (part, k) => { const e = plan.find(e => e.part === part && (e.ks || []).includes(k)); return e ? e.drawer : -1; };
   const ready = x => x.type === 'thin' || x.made === 'one_piece';        // nothing to put together
-  list.forEach((x, k) => { if (ready(x)) return; const sig = ['drawer_floor', 'drawer_body', 'drawer_side_left', 'drawer_back', 'drawer_face'].map(p => from(p, k)).join(), h = kinds.find(y => y.sig === sig); if (h) h.ks.push(k); else kinds.push({ sig, u: x.u, type: x.made === 'body_front' ? 'body' : x.type, low: x.low, first: k, ks: [k] }); });
+  list.forEach((x, k) => { if (x.cover) { const h = kinds.find(y => y.type === 'cover' && y.u === x.u); if (h) h.ks.push(k); else kinds.push({ sig: 'cover' + x.u, u: x.u, type: 'cover', first: k, ks: [k] }); return; } if (ready(x)) return; const sig = ['drawer_floor', 'drawer_body', 'drawer_side_left', 'drawer_back', 'drawer_face'].map(p => from(p, k)).join(), h = kinds.find(y => y.sig === sig); if (h) h.ks.push(k); else kinds.push({ sig, u: x.u, type: x.made === 'body_front' ? 'body' : x.type, low: x.low, first: k, ks: [k] }); });
   const sliderKinds = [...new Set(list.map((_, k) => from('slider_left', k)))].filter(k => k >= 0);
   const last = f => { for (let k = n - 1; k >= 0; k--) if (f(list[k])) return k; return -1; }, slides = x => x.slides !== 'simple';
   const lone = last(x => x.type !== 'thin' && slides(x)), demo = lone >= 0 ? lone : last(slides);             // the drawer that shows how one comes out
@@ -103,6 +106,8 @@ function design(G) {
   const blank = value('label_style') === 'blank', words = us.map((_, k) => blank ? '' : G.labelWords()[k].trim());
   const join = plan.some(e => e.part === 'sbs_keys'), tall = plan.some(e => e.part === 'sbs_tall_keys');
   const defs = G.params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
+  // (the label of a drawer with a sliding cover sits where it does with a fold-out handle)
+  if (list.some(x => x.cover)) { const own = list.map((x, k) => x.cover ? 'flip_pull' : (value('handle_style_each') || [])[k] || ''), i = defs.findIndex(x => /^handle_style_each=/.test(x)); if (i >= 0) defs.splice(i, 1); defs.push(`handle_style_each=${root.Customizer.toScad(own)}`); }
   const light = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;      // a phone
   return { light, value, n, us, list, from, ready, last, demo, button, fold, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), handled: plan.some(e => e.over && e.over.pull_apart) };
 }
@@ -202,7 +207,9 @@ async function build(d, say = () => {}) {
   say(0, J.length);
   const run = async (j, again) => {
     const code = `instr=1;${IN_D}${j.echo ? ECHO : ''}${j.items.map(([, c], i) => at(i, c)).join('')}`;
-    try { return await root.Engine.part([...d.defs, ...j.over, 'part="none"', code]); }
+    // (a drawer with a sliding cover: its own model, the settings that count for it)
+    const defs = j.cover === undefined ? [...d.defs, ...j.over, 'part="none"', code] : [...root.Units.forPart([...d.defs, ...Object.entries(root.Drawers.coverSet(d.value, d.list[j.cover])).map(([n, x]) => `${n}=${root.Customizer.toScad(x)}`), 'part="cover_floor"']).filter(x => !/^rc_part=/.test(x)), 'rc_part="none"', j.items.map(([, c], i) => at(i, c)).join('')];
+    try { return await root.Engine.part(defs); }
     catch (e) { if (e.message === 'cancelled' && !again) { await new Promise(r => setTimeout(r, 300)); return run(j, true); } throw e; }      // (a picture that failed elsewhere on the page empties the queue)
   };
   await Promise.all(J.map(async j => {
@@ -241,7 +248,11 @@ function pieces(d, kit) {
     base: many('base_foot').map(i => make(i, d.value('feet_style') === 'solid' ? 'floor_base' : 'feet')),
     set: n => many(n).map(i => make(i, 'joining')), one: (id, paint) => has(id) ? make(id, paint) : null,
   };
-  o.drawer = k => [o.floor(k), o.side('left', k), o.side('right', k), o.back(k), o.face(k), o.handle(k), o.label(k)].filter(Boolean);
+  // a drawer with a sliding cover: { floor, left, right, front, key_l, key_r, slats, half: the cover half open, handle }
+  o.case = k => { const j = d.list[k].cover ? d.from('cover_floor', k) : -1, C = {}, paint = { floor: 'drawer_floor', left: 'drawer_side_left', right: 'drawer_side_right', slats: 'drawer_cover', half: 'drawer_cover', handle: 'handles' }; if (j < 0) return null;
+    for (const n of Object.keys(CASE)) C[n] = make(`case_${n}@${j}`, paint[n] ? root.Paint.each(paint[n], k) : root.Paint.front(k), [0, 0, P.z[k]]); return C; };
+  const shut = k => Object.entries(o.case(k)).filter(([n]) => n !== 'half').map(([, p]) => p); o.shut = shut;
+  o.drawer = k => d.list[k].cover ? [...shut(k), o.label(k)].filter(Boolean) : [o.floor(k), o.side('left', k), o.side('right', k), o.back(k), o.face(k), o.handle(k), o.label(k)].filter(Boolean);
   o.box = ps => { const b = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]; for (const p of ps) { const g = kit.mesh.get(p.mesh).box; for (let i = 0; i < 3; i++) { b[0][i] = Math.min(b[0][i], g[0][i] + p.at[i]); b[1][i] = Math.max(b[1][i], g[1][i] + p.at[i]); } } return b; };
   o.mid = ps => { const b = o.box(ps); return b[0].map((v, i) => (v + b[1][i]) / 2); };
   return o;
@@ -328,7 +339,15 @@ function steps(d, kit) {
     const k = h.first, body = Q.floor(k), fc = Q.face(k), ks = h.ks.length;
     add({ id: `front@${k}`, title: j ? 'The same with the next kind of drawer body' : 'Push the front onto the drawer body until it clicks', times: ks > 1 ? ks : 0, still: [body], move: [go([fc], [0, -dOut, 0])], parts: [...those('drawer_body', h, Q.floor), ...ends(h)], cam: [30, 32] });
   });
-  const five = d.kinds.filter(h => h.type !== 'body');
+  // one with a sliding cover: the cover goes in from the front, before the front closes its tracks
+  d.kinds.filter(h => h.type === 'cover').forEach(h => {
+    const k = h.first, C = Q.case(k), times = h.ks.length > 1 ? h.ks.length : 0, on = [C.floor, C.left, C.right], bx = Q.box([C.handle]), c = [P.cx, bx[1][1] - 3.1, bx[1][2] - 3.7], r = [1, 0, 0, -90];
+    add({ id: `case_sides@${k}`, title: 'The drawer with the cover: push the two sides onto the bottom until they click', times, still: [C.floor], move: [go([C.left], [-dOut, 0, 0]), go([C.right], [dOut, 0, 0])], parts: [...those('cover_floor', h, () => C.floor), ...those('cover_side_left', h, () => C.left), ...those('cover_side_right', h, () => C.right)], cam: [30, 32] });
+    add({ id: `case_cover@${k}`, title: 'Slide the cover into the rails of the two sides, from the front. The thick edge with the two tabs comes last, and the tabs are on top', times, done: on, move: [go([C.slats], [0, -P.gd * 0.9, 0])], parts: those('cover_slats', h, () => C.slats), show: 0.35, cam: [30, 32] });
+    add({ id: `case_front@${k}`, title: 'Push the front on until it clicks. Then push a key into each of its two ends until it clicks', times, done: [...on, C.slats], move: [go([C.front], [0, -dOut, 0]), { ...go([C.key_l], [-30, 0, 0]), turn: 1 }, { ...go([C.key_r], [30, 0, 0]), turn: 1 }], parts: [...those('cover_front', h, () => C.front), ...those('cover_key', h, () => C.key_l).filter(Boolean).map(p => ({ ...p, n: 2 * p.n }))], cam: [30, 32] });
+    add({ id: `case_handle@${k}`, title: 'Hold the handle straight out, push it between the two ears until both pins click, and fold it down', times, done: [...on, C.slats, C.front, C.key_l, C.key_r], move: [{ pieces: [C.handle], path: [{ t: [0, -50, 0], r, c, at: 0 }, { t: [0, 0, 0], r, c, at: 0.55 }, { t: [0, 0, 0], r, c, at: 0.65 }, { t: [0, 0, 0], at: 1 }], turn: 0 }], parts: those('cover_handle', h, () => C.handle), cam: [26, 24] });
+  });
+  const five = d.kinds.filter(h => h.type !== 'body' && h.type !== 'cover');
   five.forEach((h, j) => {
     const k = h.first, floor = Q.floor(k), l = Q.side('left', k), r = Q.side('right', k), bk = Q.back(k), fc = Q.face(k), times = h.ks.length > 1 ? h.ks.length : 0, fp = those('drawer_floor', h, Q.floor);
     // (a low drawer's sides have hooks that slide in: they go on too far forward, then back)
@@ -339,7 +358,7 @@ function steps(d, kit) {
       add({ id: `ends@${k}`, title: slim ? 'Push the front on' : 'Push the back and the front on', times, done: [floor, l, r], move: m2, parts: ends(h), cam: [30, 32] });
     } else add({ id: `drawer@${k}`, title: `The same with the ${five.every(x => x.type === 'bins') && new Set(five.map(x => x.u)).size === five.length ? 'drawer of another height' : 'next kind of drawer'}: first the sides${h.low ? ' (press them on 2 cm too far forward, then push them back until they stop)' : ''}, then ${slim ? 'the front' : 'the back and the front'}`, times, still: [floor], move: [...m1, ...m2.map(m => ({ ...m, turn: 1 }))], parts: [...fp, ...sideParts(h), ...ends(h)], cam: [30, 32] });
   });
-  const bareOf = k => [Q.floor(k), Q.side('left', k), Q.side('right', k), Q.back(k), Q.face(k)].filter(Boolean), kh = d.last(x => x.type === 'bins' && x.pull === 'flip_pull'), folds = mk.filter(k => Q.handle(k)).length, sizes = new Set(mk.filter(k => Q.handle(k)).map(k => Math.round(root.Drawers.foldLong(d.value, d.list[k].u, d.list[k].made === 'one_piece')))).size;      // (the pull is as long as the front has room for)
+  const bareOf = k => d.list[k].cover ? Q.shut(k) : [Q.floor(k), Q.side('left', k), Q.side('right', k), Q.back(k), Q.face(k)].filter(Boolean), kh = d.last(x => x.type === 'bins' && !x.cover && x.pull === 'flip_pull'), folds = mk.filter(k => Q.handle(k)).length, sizes = new Set(mk.filter(k => Q.handle(k)).map(k => Math.round(root.Drawers.foldLong(d.value, d.list[k].u, d.list[k].made === 'one_piece')))).size;      // (the pull is as long as the front has room for)
   if (kh >= 0 && Q.handle(kh)) {
     const kd = kh, bare = bareOf(kd);
     const [hy, hz] = P.hinge[kd], c = [P.cx, hy, hz], r = [1, 0, 0, -90], sh = Q.handle(kd), bx = Q.box([sh]);
@@ -430,6 +449,13 @@ function steps(d, kit) {
   }
   // without sliders: a thin drawer slides right out; a larger one stops when it is about two thirds open, if it has its stop
   const loose = (k, id, title, by, more) => { if (k >= 0) add({ kind: 'use', id, title, done: besides(k), still: slidersOf(k), move: [{ pieces: Q.drawer(k).map(p => Q.moved(p, [0, -by, 0])), path: [{ t: [0, by, 0] }, { t: [0, 0, 0] }], turn: 0, soft: true }], show: 1, marks: ['out', ...(locked ? ['open'] : [])], cam: [30, 26], ...more }); }, bare = d.last(x => x.type === 'bins' && x.slides === 'simple');
+  // the sliding cover: shut, to carry; and how it opens
+  const kc = d.last(x => x.cover);
+  if (kc >= 0) {
+    const C = Q.case(kc), rest = Q.drawer(kc).filter(p => p.mesh !== C.slats.mesh), here = { t: [0, 0, 0] }, tab = 20.5, z = Q.box([C.slats])[1][2], hold = p => [{ pieces: [p], path: [here, here], turn: 0, noArrow: true }], U = root.Render.U, y = U.coverPoses(U.design(Object.fromEntries(['grid_depth', 'grid_extra_thickness'].map(n => [n, d.value(n)]))), d.list[kc], 0.45)[0].at[1] - 9.5;
+    add({ kind: 'use', id: 'cover', title: 'To carry the drawer, take it out and pull the cover to the front. Press its two tabs down until they click', done: rest, move: hold(C.slats), show: 1, cam: [30, 40], zoom: [{ at: [tab, -4, z - 2], span: 60, cam: [24, 40], arrow: { from: [tab, -4, z + 16], to: [tab, -4, z + 3] } }] });
+    add({ kind: 'use', id: 'cover_open', title: 'To open it, put your thumbs under the two tabs, lift them and push back, all in one movement. The cover rolls back and under the drawer. Open, it stays there when the drawer goes into the cabinet', done: rest, move: hold(C.half), show: 1, cam: [30, 40], zoom: [{ at: [tab + 12, y + 18, z], span: 90, cam: [24, 40], arrow: { from: [tab, y + 4, z + 3], to: [tab, y + 38, z + 3] } }] });
+  }
   // the push button: its arm swings out
   const kb = d.button;
   if (kb >= 0) {

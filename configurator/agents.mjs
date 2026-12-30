@@ -155,10 +155,10 @@ It says what comes out, what had to be changed and why, and gives a short link f
 
 ## Test-printed or not
 
-Prefer what has been test-printed, unless your user wants something else, and tell your user if you use something that has not.
+Prefer what has been test-printed, unless your user wants otherwise, and tell your user if you use something that has not.
 
 - Test-printed: ${done.map(low).join('; ')}.
-- Not yet: ${xp.map(t => low(t) + (t === X.FEATURES.stack_any.name ? ' (`stack_any`)' : t === X.FEATURES.narrow_fronts.name ? ' (`front_side_gap`)' : '')).join('; ')}. The page and the check name what your design uses.
+- Not yet: ${xp.map(t => low(t) + (t === X.FEATURES.stack_any.name ? ' (`stack_any`)' : t === X.FEATURES.narrow_fronts.name ? ' (`front_side_gap`)' : '')).join('; ')}. The page and check name what your design uses.
 
 ## Examples
 

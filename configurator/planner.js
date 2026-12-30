@@ -165,7 +165,7 @@ function onPrinter(T, c, p, tries = 6) {
     r = null;
     // the feet of a floor base may stand in it where the page prints feet into the bottom panel too: a printer that changes to TPU and back quickly. They are low, so all changes are in the first layers; what they cost is counted
     const soft = i => Filaments.get(cl.parts[i].body).family === 'TPU', ring = !!T.day && (Fit.BEDS[cl.bed].auto || {}).feet_style === 'printed' && c.list.some(([i]) => /^floor_base/.test(T.parts[i].id)), guest = i => ring && soft(i) && /^base_foot/.test(T.parts[i].id), rest = ring ? c.list.filter(([i]) => !guest(i)) : c.list;
-    const first = cl.parts[rest[0][0]].body, lone = rest.some(([i]) => T.parts[i].feetIn) && rest.some(([i]) => cl.parts[i].body !== first) || (!!T.day && new Set(rest.map(([i]) => !!T.parts[i].feetIn)).size > 1);      // (rubber: only with parts of the same color; in dayplan.js only with its like)
+    const first = cl.parts[rest[0][0]].body, lone = rest.some(([i]) => T.parts[i].feetIn) && rest.some(([i]) => cl.parts[i].body !== first) || (!!T.day && new Set(rest.map(([i]) => !!T.parts[i].feetIn)).size > 1) || c.list.some(([i]) => /^cover_slats/.test(T.parts[i].id)) && (c.list.length > 1 || c.list[0][1] > 1);      // (rubber: only with parts of the same color; in dayplan.js only with its like. A sliding cover: alone)
     if (!lone && rest.every(([i]) => cl.parts[i].body === first || (T.solid[k][i] && T.solid[k][i] === T.solid[k][rest[0][0]]))) {
       const F = [...new Set(c.list.flatMap(([i]) => cl.parts[i].F))];
       if (pack(cl.bed, c.list.map(([i, q]) => [T.parts[i].w, T.parts[i].d, q, T.parts[i].solid]), F.length > 1, tries, !!T.day)) {

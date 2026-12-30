@@ -23,6 +23,8 @@ const TESTS = [
   ...[[], ['more'], ['simple'], ['bins'], ['lock']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
   // standard bins go all the way down in every square of every kind of drawer
   { name: 'bin_fit', cmd: ['python3', '-I', 'configurator/tests/bin_fit_test.py'], also: ['model', 'configurator/tests/bin_fit_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
+  // a drawer with a sliding cover: the cover's whole way, the bins, the cabinet
+  { name: 'cover_fit', cmd: ['python3', '-I', 'configurator/tests/cover_fit_test.py'], also: ['model', 'configurator/tests/cover_fit_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // room for sagging threads under every bridge over something that moves
   { name: 'clearance', cmd: ['python3', '-I', 'configurator/tests/clearance_test.py'], also: ['model', 'configurator/tests/clearance_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // a closed floor is as thick as it should be; which handle a drawer gets, by the page and by the model
@@ -32,7 +34,7 @@ const TESTS = [
   // and every part of a drawer stands in the picture where the model has it
   { name: 'places', cmd: ['python3', '-I', 'configurator/tests/places_test.py'], also: ['model', 'configurator/tests/units_test.py', 'configurator/tests/places_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // in a real browser. open_page and export start the engine as people have it; the others take pieces from the cache
-  T('open_page', ['open_page.js'], web), T('intro', ['intro_test.js'], web), T('export', ['export_test.js'], web), ...['main', 'projects', 'heights', 'controls', 'hands', 'designing'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
+  T('open_page', ['open_page.js'], web), T('intro', ['intro_test.js'], web), T('export', ['export_test.js'], web), T('cover', ['cover_test.js'], web), ...['main', 'projects', 'heights', 'controls', 'hands', 'designing'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
   T('colors_wide', ['colors_test.js', '1280', '800'], web), T('colors_phone', ['colors_test.js', '390', '844'], { ...web, quick: false }), T('saving', ['saving_test.js'], web), T('kept', ['partstore_test.js', 'again', 'model', 'damaged'], web), T('kept_more', ['partstore_test.js', 'full', 'tabs', 'off'], { ...web, quick: false }), T('room_wide', ['printroom_test.js', '1440', '900'], web), T('room_phone', ['printroom_test.js', '390', '844'], { ...web, quick: false }),
   T('palette_wide', ['palette_test.js', '1280', '800'], web), T('palette_phone', ['palette_test.js', '390', '844'], { ...web, quick: false }), T('phone', ['phone_test.js', '390', '844'], { ...web, quick: false }), T('phone_small', ['phone_test.js', '320', '568'], { ...web, quick: false }),
   T('squares', ['squares_test.js', '1280', '800'], web), T('squares_phone', ['squares_test.js', '390', '844'], { ...web, quick: false }),

@@ -100,6 +100,8 @@ function auto(state, get) {
   // the lock's tooth on the drawer side needs a floor of 5
   const lock = (state.params || {}).drawer_lock ?? use.drawer_lock ?? get('drawer_lock');
   if (Drawers.thin(L) || L.some(d => d.low)) use.covered_drawers = true;                // the drawer above is the lid of a thin or low drawer
+  // a drawer with a sliding cover brings its own lid, and the cover needs the room over it (drawers.js: COVERS)
+  const slats = Drawers.covering(get, L); if (slats && !Drawers.thin(L) && !L.some(d => d.low)) delete use.covered_drawers;
   const covered = (state.params || {}).covered_drawers ?? use.covered_drawers ?? get('covered_drawers');
   const floor = floorPick(LOADS[state.load].kg, get('grid_width'), get('grid_depth'), covered, lock !== undefined && lock !== 'none');
   const known = k => k === 'covered_drawers' ? covered : get(k), bodies = Drawers.list(k => k === 'simple_drawer_build' ? Drawers.build(known, s => fits(BEDS[state.bed], s)) : known(k)).map(d => d.made === 'body_front' && d.bottom === 'gridfinity');
@@ -120,6 +122,7 @@ function auto(state, get) {
   // flat bottoms and compartments of low drawers: as thick as the weight needs there, if that is more
   const thick = Math.max(0, ...L.filter(d => d.low && d.bottom !== 'gridfinity').map(d => Bottoms.lowFloor(LOADS[state.load].kg, d.slides, get('grid_width'), get('grid_depth'), covered)));
   if (thick) floor.flat_floor_thickness = Math.max(thick, floor.flat_floor_thickness || 0);
+  if (slats) { if (!covered) { floor.grid_extra_thickness = Math.max(floor.grid_extra_thickness, Drawers.COVERS.floor); floor.low_drawers = false; } }
   const bed = { ...BEDS[state.bed].auto };
   const P = state.params || {}, all = n => P[n] ?? use[n] ?? floor[n] ?? get(n);
   // too big for names in a second color: they are engraved, but the levers on the sliders, which are small, keep theirs
@@ -131,6 +134,8 @@ function auto(state, get) {
   bed.feet_style = feetIn(BEDS[state.bed], all) ? 'printed' : 'solid';
   return { ...bed, ...use, ...floor };
 }
+// a cover prints as one flat piece with two plastics: [width, depth] in mm. What is in the way on this printer: '' | 'big' | 'mix' (TPU in PLA at this size) | 'tower' (no room for the prime tower beside it): coverNo
+const coverSize = (w, d) => [w * 42 + 5.8, d * 42 + 21.1]
 // can this printer print TPU into a part of this size? With two nozzles both have to reach all of it
 const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4; return !!bed.mixes && (a <= w && b <= d || b <= w && a <= d) && (!bed.no || fits(bed, [a, b])); };
 // is there room for the keys that join cabinets side by side? (2 deep, the feet stand where the only ones would be)
@@ -162,6 +167,10 @@ function colorFits(bed, get, what) {
   const ok = (x, y) => x <= w && y <= d && (x + T <= w || y + T <= d) && (!bed.no || beside(bed, x + T, y) || beside(bed, x, y + T));
   return (what === 'use' ? [s.panel] : [s.panel, s.back, s.side]).every(([a, b]) => ok(a, b) || ok(b, a));
 }
+function coverNo(bed, w, d) {
+  const [a, b] = coverSize(w, d), W = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, D = bed.d - 0.4, T = 66, ok = (x, y) => x <= W && y <= D && (x + T <= W || y + T <= D) && (!bed.no || beside(bed, x + T, y) || beside(bed, x, y + T));
+  return !fits(bed, [a, b]) ? 'big' : !mixFits(bed, a, b) ? 'mix' : ok(a, b) || ok(b, a) ? '' : 'tower';
+}
 // is there a spot for a x b beside the areas that must stay free? The corners of the bed and of those areas decide
 function beside(bed, a, b) {
   const w = bed.w - 0.2, d = bed.d - 0.2, X = [0.2, w - a], Y = [0.2, d - b]; for (const [x0, y0, x1, y1] of bed.no) { X.push(x1 + 0.2, x0 - 0.2 - a); Y.push(y1 + 0.2, y0 - 0.2 - b); }
@@ -184,6 +193,6 @@ function limits(bed, get) {
   // (bins and drawers in one piece stand on the bed)
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x) && (!bed.h || 7 * x + 8 <= bed.h)) };
 }
-const api = { BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits, depthFor, worth, closes, START };
+const api = { coverSize, coverNo, BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits, depthFor, worth, closes, START };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

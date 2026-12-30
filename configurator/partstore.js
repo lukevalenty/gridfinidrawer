@@ -28,7 +28,7 @@ function start(src) {
     w = new Worker(FILE); w.onerror = stop;
     w.onmessage = ({ data: m }) => { if (m.type === 'off') { stop(); return; } const f = asked.get(m.id); if (f) { late = 0; f(m.list); } };
     const code = f => `${f}?b=${BUILD}`;
-    w.postMessage({ type: 'start', most: MOST, soon: PHONE ? 6e6 : 40e6, page: location.href.split('#')[0], engine: src.engine, view: src.view, files: src.files, code: { 'viewworker.js': code('viewworker.js'), 'worker.js': code('worker.js') } });
+    w.postMessage({ type: 'start', most: MOST, soon: PHONE ? 6e6 : 40e6, page: location.href.split('#')[0], engine: src.engine, view: src.view + (src.cover || ''), files: src.files, code: { 'viewworker.js': code('viewworker.js'), 'worker.js': code('worker.js') } });
   } catch (_) { stop(); }
 }
 // parts for printing are big: one after the other, so a phone never holds all of them twice

@@ -55,6 +55,7 @@ function projectSettings(prof, general, fils, towers, o = {}) {
   set('process', 'enable_support', '0');
   // no tower where somebody puts in every filament by hand: the printer's stop for it already gets the old color out
   if (!towers || n < 2 || o.stop) { towers = null; set('process', 'enable_prime_tower', '0'); } else set('process', 'enable_prime_tower', '1');
+  if ((o.whole || {}).top_one_wall_type) set('process', 'only_one_wall_top', '0');      // (Bambu Studio's top_one_wall_type)
   if (+out.skirt_loops) set('process', 'skirt_loops', '0');      // (a line around all parts: they may lie so close to the edge that it would leave the bed; each printer's start draws a line of its own)
   if (out.enable_prime_tower === '1' && +out.prime_tower_width > 45) set('process', 'prime_tower_width', '35');      // (the room that plater.js keeps for it is 50 wide)
   if (o.stop && n > 1) { set('machine', 'single_extruder_multi_material', '1'); set('machine', 'manual_filament_change', '1'); const was = String(list(out.change_filament_gcode)[0] || ''), stop = String(list(out.machine_pause_gcode)[0] || '').trim(); if (!/^\s*(M600|M601|PAUSE)\b[^{]{0,80}$/.test(was)) set('machine', 'change_filament_gcode', /klipper/.test(out.gcode_flavor) ? /^(PAUSE|M60[01])\b/.test(stop) ? stop : 'PAUSE' : 'M600'); }      // (what a changer does there is no use without it)
@@ -101,7 +102,7 @@ function prusaConfig(spec) {
   spec.instances.forEach((it, j) => {
     const o = spec.objects[it.obj], set = { fill_density: '15%', layer_height: '0.2', support_material: '0', ...Object.fromEntries(Object.entries(o.settings || {}).map(([k, v]) => PRUSA[k] && PRUSA[k](v)).filter(Boolean)) };
     out.push(` <object id="${j + 1}" instances_count="1">\n  <metadata type="object" key="name" value="${esc(o.name)}"/>\n  <metadata type="object" key="extruder" value="${o.extruder}"/>\n`, ...Object.entries(set).map(([k, v]) => `  <metadata type="object" key="${k}" value="${esc(v)}"/>\n`));
-    let n = 0; for (const p of [{ mesh: o.mesh, name: o.name, extruder: o.extruder }, ...(o.subs || [])]) { const t = p.mesh.T.length / 3; out.push(`  <volume firstid="${n}" lastid="${n + t - 1}">\n   <metadata type="volume" key="name" value="${esc(p.name)}"/>\n   <metadata type="volume" key="volume_type" value="ModelPart"/>\n   <metadata type="volume" key="extruder" value="${p.extruder}"/>\n  </volume>\n`); n += t; }
+    let n = 0; for (const p of [{ mesh: o.mesh, name: o.name, extruder: o.extruder }, ...(o.subs || [])]) { const t = p.mesh.T.length / 3; out.push(`  <volume firstid="${n}" lastid="${n + t - 1}">\n   <metadata type="volume" key="name" value="${esc(p.name)}"/>\n   <metadata type="volume" key="volume_type" value="ModelPart"/>\n   <metadata type="volume" key="extruder" value="${p.extruder}"/>\n${Object.entries(p.settings || {}).map(([k, v]) => PRUSA[k] && PRUSA[k](v)).filter(Boolean).map(([k, v]) => `   <metadata type="volume" key="${k}" value="${esc(v)}"/>\n`).join('')}  </volume>\n`); n += t; }
     out.push(' </object>\n');
   });
   return out.join('') + '</config>\n';
@@ -136,7 +137,7 @@ function files(L, o) {
     const spec = cut(L, g, o.shape), fils = g.fils.map(f => L.filaments[f - 1]); let out;
     if (prof) {
       const towers = g.fils.length > 1 && !g.plates.some(n => L.noTower.includes(n)) ? g.plates.map(n => { const [dx, dy] = o.shape.at || [0, 0]; return [L.towers[n][0] + dx, L.towers[n][1] + dy]; }) : null;
-      out = Plater.build3MF({ ...spec, app: V[o.slicer].app || 'OrcaSlicer-2.4.2', project: projectSettings(prof, o.general, fils, towers, { stop: most === 1, plates: g.plates.length, version: V[o.slicer].version, middle: (o.shape.at || [0, 0]).map((a, i) => a + (i ? o.shape.d : o.shape.w) / 2 - 30) }) });
+      out = Plater.build3MF({ ...spec, app: V[o.slicer].app || 'OrcaSlicer-2.4.2', project: projectSettings(prof, o.general, fils, towers, { stop: most === 1, whole: spec.whole, plates: g.plates.length, version: V[o.slicer].version, middle: (o.shape.at || [0, 0]).map((a, i) => a + (i ? o.shape.d : o.shape.w) / 2 - 30) }) });
     } else if (ground) out = Plater.build3MF(spec);
     else {
       out = Plater.build3MF({ ...joined(spec), plain: true });

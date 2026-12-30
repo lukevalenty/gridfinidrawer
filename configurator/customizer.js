@@ -75,7 +75,7 @@ const Customizer = (() => {
   function parse(files, main) {
     const order = [main];
     for (const m of files[main].matchAll(/^\s*(?:include|use)\s*<([^>]+)>/gm)) if (files[m[1]]) order.push(m[1]);
-    for (const f of Object.keys(files)) if (!order.includes(f)) order.push(f);
+    for (const f of Object.keys(files)) if (!order.includes(f) && f !== 'roll_cover.scad') order.push(f);      // (the drawer with the sliding cover is made from the design's settings; it has none of its own: drawers.js, coverSet)
     const seen = new Set(), params = [];
     for (const f of order) for (const p of parseFile(files[f], f)) {
       if (seen.has(p.name)) continue;

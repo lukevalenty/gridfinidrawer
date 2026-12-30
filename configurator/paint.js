@@ -34,7 +34,7 @@ const PIECES = [
   P('floor_base', 'cabinet', 'Floor base', '3a3d46'),
   P('drawer_face', 'drawer', 'Drawer Front', '4a5fc1', 'f2f2e6'), P('drawer_side_left', 'drawer', 'Drawer Left', '4a5fc2', 'f2f2e7'), P('drawer_side_right', 'drawer', 'Drawer Right', '4a5fc3', 'f2f2e8'),
   P('drawer_back', 'drawer', 'Drawer Back', '4a5fc4', 'f2f2e9'), P('drawer_floor', 'drawer', 'Drawer Bottom', '4a5fc5', 'f2f2ea'),
-  P('drawer_body', 'drawer', 'Drawer Body', '4a5fc7', undefined, 'f2f2ed'),
+  P('drawer_body', 'drawer', 'Drawer Body', '4a5fc7', undefined, 'f2f2ed'), P('drawer_cover', 'drawer', 'Drawer Cover', '4a5fc8'),
   P('slider_left', 'slider', 'Left Slider', 'd9d4c7', '1b1b1b', '1b1b1e'), P('slider_right', 'slider', 'Right Slider', 'd9d4c8', '1b1b1c', '1b1b1f'),
   P('labels', 'label', 'Drawer labels', 'f2f2ee', '1b1b1d'), P('handles', 'handles', 'Drawer handles', '4a5fc6'), P('pull', 'pull', 'Handles on the fronts', 'pull|body'),
   P('carry_handle', 'carry_handle', 'Carry handle', 'e8a33a'), P('ch_dowel', 'ch_dowel', 'Handle pins', '9aa0a6'),
@@ -45,7 +45,7 @@ const { MOST: FRONTS, frontTag, labelTag } = typeof module !== 'undefined' && mo
 for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('drawer_face_' + n, 'drawer', `Drawer Front ${n + 1}`, frontTag(n, 0), frontTag(n, 1), frontTag(n, 2)), of: 'drawer_face', n });
 for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('labels_' + n, 'label', `Drawer Label ${n + 1}`, labelTag(n, 0), labelTag(n, 1)), of: 'labels', n });
 // the other parts that every drawer has: one more piece for each drawer. Their tags in the 3D view are 'piece|what'
-const SINGLE = ['handles', 'pull', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_floor', 'drawer_body', 'slider_left', 'slider_right'], EACH = ['drawer_face', 'labels', ...SINGLE];
+const SINGLE = ['handles', 'pull', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_floor', 'drawer_body', 'slider_left', 'slider_right', 'drawer_cover'], EACH = ['drawer_face', 'labels', ...SINGLE];
 for (const k of SINGLE) { const p = PIECES.find(p => p.k === k), tag = (n, w) => `${k}_${n}|${w}`; for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P(`${k}_${n}`, p.g, `${k === 'pull' ? 'Handle on Front' : k === 'handles' ? 'Drawer Handle' : p.name} ${n + 1}`, tag(n, 'body'), p.text && tag(n, 'text'), p.use && tag(n, 'use')), of: k, n }); }
 const front = n => 'drawer_face_' + n, label = n => 'labels_' + n, each = (k, n) => `${k}_${n}`;
 const AT = new Map(PIECES.map(p => [p.k, p])), piece = k => AT.get(k), group = k => GROUPS.find(g => g.k === k);
@@ -109,7 +109,10 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (part === 'labels_text') return { k: own || 'labels', what: 'text' };
   if (part === 'labels_plate') return { k: own || 'labels', what: 'body' };
   if (part === 'base_foot' || part === 'base_shim') return { k: 'floor_base', what: 'body' };
-  if (part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
+  { const w = /^cover_(floor|side_left|side_right|front)_names$/.exec(part); if (w) return { k: own || (w[1] === 'front' ? 'drawer_face' : 'drawer_' + w[1]), what: 'text' }; }
+  if (part === 'cover_slats') return { k: own || 'drawer_cover', what: 'body' };
+  if (/^cover_(?!band)/.test(part)) return { k: own || ({ cover_front: 'drawer_face', cover_handle: 'handles', cover_key: 'drawer_face' }[part] || part.replace('cover', 'drawer')), what: 'body' };
+  if (part === 'cover_band' || part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
   if (part === 'drawer_face_pull') { const p = piece(own); return { k: p && p.n !== undefined ? 'pull_' + p.n : 'pull', what: 'body' }; }
   // (bin<color of the bin<color of its words)
   if (/^bin(_|$)/.test(part) && !/labels/.test(part) && /^bin</.test(own || '')) { const [, b, w] = own.split('<'); return { k: 'bins', what: /_(words|text)$/.test(part) ? `text<${w}<${b}` : 'body<' + b }; }
