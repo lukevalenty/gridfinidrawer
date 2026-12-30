@@ -386,11 +386,11 @@ function steps(d, kit) {
   }
   const labels = ks.map(k => Q.label(k)), named = mk.filter(k => labels[k]);      // (a thin drawer with the folding handle has none at 3 wide)
   if (named.length) {
-    const high = named.filter(k => d.list[k].type !== 'thin'), kd = Math.max(...(high.length ? high : named)), bare = bareOf(kd), reach = high.length ? P.faceT : P.faceT + 22;       // (a thin drawer has its label on its pull)
+    const high = named.filter(k => d.list[k].type !== 'thin'), kd = Math.max(...(high.length ? high : named)), bare = bareOf(kd);
     const apart = d.plan.some(e => e.label !== undefined), groups = []; named.slice().reverse().forEach(k => { const g = groups.find(x => d.words[x.k] === d.words[k] && !apart); if (g) g.n++; else groups.push({ k, n: 1 }); });
-    const of = (k, n) => { const i = d.plan.findIndex(e => /^labels/.test(e.part) && (e.label ?? k) === k); return i < 0 ? {} : { i, n, show: labels[k] }; }, [lx, lz, lw] = P.label[kd];      // (labels in different colors are a print each)
+    const of = (k, n) => { const i = d.plan.findIndex(e => /^labels/.test(e.part) && (e.label ?? k) === k); return i < 0 ? {} : { i, n, show: labels[k] }; }, [, lz, lw] = P.label[kd], lb = Q.box([labels[kd]]);      // (labels in different colors are a print each)
     add({ id: 'labels', title: w ? 'Slide the label down into the front' : `Slide a label down into each front${named.length < mk.length ? ' that has a place for one' : ''}`, times: named.length > 1 ? named.length : 0, done: [...bare, Q.handle(kd)].filter(Boolean), move: [go([labels[kd]], [0, 0, 27])], parts: [...pieceOf(named), ...(groups.length > 8 ? [{ ...of(kd, named.length), name: 'LABELS' }] : groups.map(g => of(g.k, g.n)))],      // (many: one picture for all)
-      cam: [26, 24], frame: { at: [lx, -reach, lz + 9], span: far(lw, 2.1, 112, 160), cam: [26, 24] } });
+      cam: [26, 24], frame: { at: [(lb[0][0] + lb[1][0]) / 2, lb[0][1], lz + 9], span: far(lw, 2.1, 112, 160), cam: [26, 24] } });
   }
   const inside = P.gd + P.backT, stairs = k => 0.62 + 0.4 * (n - 1 - k) / Math.max(1, n - 1);        // the lower drawers further out, so that one sees into all of them
   const ready = act.filter(k => d.ready(d.list[k])), click = k => d.list[k].slides !== 'simple' || (d.list[k].type === 'bins' && !!d.value('simple_stop')), clicks = !act.some(click) ? '' : act.every(click) ? w && act.length < 2 ? ' until it clicks' : ' until they click' : act.every(k => click(k) === (d.list[k].slides !== 'simple')) ? '. Those with sliders click' : '. Some of them click';
