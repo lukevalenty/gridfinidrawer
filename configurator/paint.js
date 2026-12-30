@@ -29,11 +29,11 @@ const GROUPS = [
 ];
 const P = (k, g, name, body, text, use) => ({ k, g, name, body, text, use });
 const PIECES = [
-  P('cabinet_side_left', 'cabinet', 'Left Cabinet', '3a3d41', 'f2f2e1'), P('cabinet_side_right', 'cabinet', 'Right Cabinet', '3a3d42', 'f2f2e2'),
-  P('cabinet_top', 'cabinet', 'Top Cabinet', '3a3d43', 'f2f2e3', 'f2f2ec'), P('cabinet_bottom', 'cabinet', 'Bottom Cabinet', '3a3d44', 'f2f2e4'), P('cabinet_back', 'cabinet', 'Back Cabinet', '3a3d45', 'f2f2e5'),
+  P('cabinet_side_left', 'cabinet', 'Cabinet Left', '3a3d41', 'f2f2e1'), P('cabinet_side_right', 'cabinet', 'Cabinet Right', '3a3d42', 'f2f2e2'),
+  P('cabinet_top', 'cabinet', 'Cabinet Top', '3a3d43', 'f2f2e3', 'f2f2ec'), P('cabinet_bottom', 'cabinet', 'Cabinet Bottom', '3a3d44', 'f2f2e4'), P('cabinet_back', 'cabinet', 'Cabinet Back', '3a3d45', 'f2f2e5'),
   P('floor_base', 'cabinet', 'Floor base', '3a3d46'),
-  P('drawer_face', 'drawer', 'Front Drawer', '4a5fc1', 'f2f2e6'), P('drawer_side_left', 'drawer', 'Left Drawer', '4a5fc2', 'f2f2e7'), P('drawer_side_right', 'drawer', 'Right Drawer', '4a5fc3', 'f2f2e8'),
-  P('drawer_back', 'drawer', 'Back Drawer', '4a5fc4', 'f2f2e9'), P('drawer_floor', 'drawer', 'Bottom Drawer', '4a5fc5', 'f2f2ea'),
+  P('drawer_face', 'drawer', 'Drawer Front', '4a5fc1', 'f2f2e6'), P('drawer_side_left', 'drawer', 'Drawer Left', '4a5fc2', 'f2f2e7'), P('drawer_side_right', 'drawer', 'Drawer Right', '4a5fc3', 'f2f2e8'),
+  P('drawer_back', 'drawer', 'Drawer Back', '4a5fc4', 'f2f2e9'), P('drawer_floor', 'drawer', 'Drawer Bottom', '4a5fc5', 'f2f2ea'),
   P('drawer_body', 'drawer', 'Drawer Body', '4a5fc7', undefined, 'f2f2ed'),
   P('slider_left', 'slider', 'Left Slider', 'd9d4c7', '1b1b1b', '1b1b1e'), P('slider_right', 'slider', 'Right Slider', 'd9d4c8', '1b1b1c', '1b1b1f'),
   P('labels', 'label', 'Drawer labels', 'f2f2ee', '1b1b1d'), P('handles', 'handles', 'Drawer handles', '4a5fc6'), P('pull', 'pull', 'Handles on the fronts', 'pull|body'),
@@ -42,7 +42,7 @@ const PIECES = [
   P('feet', 'feet', 'Feet', '2c2c2c'), P('joining', 'joining', 'Joining keys', 'e0a030'), P('bins', 'bins', 'Bins', 'd9d4c9', '1b1b20'),
 ];
 const { MOST: FRONTS, frontTag, labelTag } = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : root.Drawers;         // the most drawers a cabinet has
-for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('drawer_face_' + n, 'drawer', `Front Drawer ${n + 1}`, frontTag(n, 0), frontTag(n, 1), frontTag(n, 2)), of: 'drawer_face', n });
+for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('drawer_face_' + n, 'drawer', `Drawer Front ${n + 1}`, frontTag(n, 0), frontTag(n, 1), frontTag(n, 2)), of: 'drawer_face', n });
 for (let n = 0; n < FRONTS; n++) PIECES.push({ ...P('labels_' + n, 'label', `Drawer Label ${n + 1}`, labelTag(n, 0), labelTag(n, 1)), of: 'labels', n });
 // the other parts that every drawer has: one more piece for each drawer. Their tags in the 3D view are 'piece|what'
 const SINGLE = ['handles', 'pull', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_floor', 'drawer_body', 'slider_left', 'slider_right'], EACH = ['drawer_face', 'labels', ...SINGLE];

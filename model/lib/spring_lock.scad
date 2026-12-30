@@ -1,7 +1,7 @@
 // The drawer lock with a lock spring that prints in place: lock_type = "spring". Widths 3 to 7.
 // The usual lock since 29 December 2026: the whole lock is test-printed 3 wide and good, wider ones are not printed yet, so the configurator still calls it experimental.
 //
-//   TOP CABINET   carries the lock spring under its skin: a slider on three links and a springy arm (lib/spring_lock_data.scad). It snaps to both ends of its way and rests relaxed there.
+//   CABINET TOP   carries the lock spring under its skin: a slider on three links and a springy arm (lib/spring_lock_data.scad). It snaps to both ends of its way and rests relaxed there.
 //                 The slider's arm reaches forward over the lock frame and ends in a knob
 //   LOCK BAR      slides 12 mm in the front channel, the knob sits in a notch in it. Prints on its front: its ramps are smooth
 //   LOCK FRAME    one U: a blade in each side wall, a crossbar over the drawers with lugs that run in closed slots of the bar. Bar left = frame up = LOCK, bar right = frame down = UNLOCK

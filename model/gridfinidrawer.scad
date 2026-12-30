@@ -162,7 +162,7 @@ safe_edges = false;
 safe_corner_r = 6; // [2:0.5:12]
 // Safe edges: radius of all the other outer edges, round the top, the bottom and the back
 safe_edge_r = 2.5; // [1:0.25:3.5]
-// Names on the parts (LEFT DRAWER, right slider ...), on faces that are hidden once it is assembled
+// Names on the parts (DRAWER LEFT, right slider ...), on faces that are hidden once it is assembled
 assembly_marks = true;
 // The names: engraved, or filled flush with a second color
 joint_marks = "engraved"; // [engraved, color]
@@ -596,7 +596,7 @@ module drawer_side(right = false) if (ol_()) {} else if (th_()) th_side(right); 
 }
 
 // Back plate: sits between the drawer sides, held by the hooks of lib/joints_drawer.scad.
-// Openings that save filament: plain rectangles from z = 21 (BACK DRAWER stands under them; it must be 14.6 at least, or a side lying in line pinches the strip below them between two hooks) to 9 mm under the plate's, starting where the long arms at
+// Openings that save filament: plain rectangles from z = 21 (DRAWER BACK stands under them; it must be 14.6 at least, or a side lying in line pinches the strip below them between two hooks) to 9 mm under the plate's, starting where the long arms at
 // its ends are rooted, the same distance in on both sides, with an 8 mm post about every two units (3 to 5 units wide: one, in the middle,
 // right behind the crossing of the X in the cabinet's back). The bins stand in front of them; without bins (lib/bottoms.scad) there are none.
 db_z0 = 21; db_rail = 9; db_post = 8; db_side = 22; db_arm = 18; db_r = 3;

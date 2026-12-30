@@ -117,7 +117,7 @@ module ls_face() {
 }
 // ---- names, on the underside
 module ls_words() let (q = 0.4, c = "one", z = th_z0, y = floor(grid_depth / 2) * gu - gu / 2) {
-    wl_on([gw / 2, y, z], -X, Y, -Z, q, c) wl_t(gw > 50 ? wl_word("drawer_floor") : wl_two(wl_word("drawer_floor"))[0], wl_R, 0, -0.48 * wl_R, "center");
+    wl_on([gw / 2, y, z], -X, Y, -Z, q, c) wl_t(gw > 50 ? wl_word("drawer_floor") : wl_two(wl_word("drawer_floor"))[1], wl_R, 0, -0.48 * wl_R, "center");
     for (x = grid_width % 2 == 1 ? [gw / 2] : [gw / 2 - gu / 2, gw / 2 + gu / 2]) wl_on([x, drawer_len, z], X, -Y, -Z, q, c) wl_edge("edge_back");
     wl_on([0, gd - gu / 2, z], Y, X, -Z, q, c) wl_edge("edge_left"); wl_on([gw, gd - gu / 2, z], -Y, -X, -Z, q, c) wl_edge("edge_right");
     // the size, if there are drawers of several heights, and which drawer it is

@@ -190,7 +190,7 @@ Write the name in the first column, or the words on the page if only one setting
 
 | Setting | On the page | Possible | Usual | What it does |
 | --- | --- | --- | --- | --- |
-| `assembly_marks` | Part names | yes, no | yes | LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built. |
+| `assembly_marks` | Part names | yes, no | yes | DRAWER LEFT, CABINET BOTTOM and so on, on sides you no longer see when the cabinet is built. |
 | `joint_marks` | Part names: color or engraved | `engraved`, `color` | automatic | For putting the cabinet together. |
 | `lever_marks` | Unlock levers | `follow` (as the part names), `color` (second color), `none` (plain) | automatic | For everyday use: the lever, an arrow and an open padlock. The lever is never engraved. |
 | `joint_dots` | Dots beside the joints | yes, no | no | The same number of dots on two parts that go together. |
@@ -203,14 +203,14 @@ These values come from test prints. They rarely need changing. If you do: change
 
 | Setting | On the page | Possible | Usual | What it does |
 | --- | --- | --- | --- | --- |
-| `slider_thickness` | Slider thickness | 5 to 5.8 | 5.6 | In steps of 0.2. The levers and their stops follow it. Print again: LEFT and RIGHT SLIDER, LEFT and RIGHT DRAWER, LEFT and RIGHT CABINET. |
+| `slider_thickness` | Slider thickness | 5 to 5.8 | 5.6 | In steps of 0.2. The levers and their stops follow it. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, CABINET LEFT and RIGHT. |
 | `slide_gap` | Space beside each drawer | 0.4 to 1.5 | 0.7 | Between a drawer and the cabinet wall. Changes the width of the cabinet: print everything again. |
 | `groove_depth` | Depth of the slide grooves | 2.7 to 3.4 | 2.8 |  |
 | `groove_lip` | Lips that hold the slider | 0.6 to 1.2 | 0.8 |  |
 | `groove_undercut` | Slope behind each lip | 0.6 to 1.4 | 1 |  |
 | `groove_lead_in` | Wider start of the grooves | 0 to 30 | 12 | Helps the slider in. |
 | `slide_max_width` | Tallest slider | 0 to 60 | 31.35 | 0 means no limit. |
-| `fit` | Play in the slides, label holders and cabinet back | 0 to 0.4 | 0.15 | Tight or loose: this one value works in several joints. Print again: LEFT and RIGHT SLIDER, LEFT and RIGHT DRAWER, FRONT DRAWER, the labels, and all five cabinet parts. |
+| `fit` | Play in the slides, label holders and cabinet back | 0 to 0.4 | 0.15 | Tight or loose: this one value works in several joints. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, DRAWER FRONT, the labels, and all five cabinet parts. |
 | `socket_fit` | Play in the clip sockets | 0.2 to 1.2 | 0.6 |  |
 | `socket_taper` | Clips bend little by little | yes, no | yes | On their way in. |
 | `handle_flip_fit` | Play in the fold-out handle hinge | 0.15 to 0.4 | 0.25 | Print again: DRAWER HANDLE. |

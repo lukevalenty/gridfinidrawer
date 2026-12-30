@@ -38,7 +38,7 @@ function hint(get, log, paint, bed) {
   if (s && s.what === 'project') t.push('This back is too small for the code of your design, so the code opens the project page.');
   else t.push('Scan it to open this exact design: for a spare part, or a second cabinet that matches. The code contains your label texts.');
   if (get('joint_marks') !== 'color') t.push('Engraved, a phone reads it by its shadows: in a bright room, not with the phone’s light. A second color works better.');
-  else { const [a, b] = colors(paint, bed); if (Paint.contrast(a, b) < CLEAR) t.push('These two colors are too alike for a phone. Pick a lighter or darker one for the text on the Back Cabinet.'); }
+  else { const [a, b] = colors(paint, bed); if (Paint.contrast(a, b) < CLEAR) t.push('These two colors are too alike for a phone. Pick a lighter or darker one for the text on the Cabinet Back.'); }
   return t.join(' ');
 }
 const api = { extra, shown, hint, HOME, SIZES };

@@ -694,7 +694,7 @@ function applyFit() {
   for (const o of $('ink').options) o.disabled = o.value === 'color' && !cf;
   for (const o of $('useink').options) o.disabled = o.value === 'engraved' && !lockOn();
   $('ink').value = m.names; $('useink').value = m.use;
-  $('inknote').textContent = (cf ? '' : big('names')) + (m.names === 'color' && (bed.hand || !MyPrinters.unit(state.bed)) && Printers.get(state.bed) ? 'You would have to change the filament by hand many times: engraved is easier. ' : '') + { color: 'LEFT DRAWER, TOP CABINET and so on, in a second color. Pick it under Colors.', engraved: 'LEFT DRAWER, TOP CABINET and so on, cut into the surface.', none: 'The parts carry no names. The instructions still show which is which.' }[m.names];
+  $('inknote').textContent = (cf ? '' : big('names')) + (m.names === 'color' && (bed.hand || !MyPrinters.unit(state.bed)) && Printers.get(state.bed) ? 'You would have to change the filament by hand many times: engraved is easier. ' : '') + { color: 'DRAWER LEFT, CABINET TOP and so on, in a second color. Pick it under Colors.', engraved: 'DRAWER LEFT, CABINET TOP and so on, cut into the surface.', none: 'The parts carry no names. The instructions still show which is which.' }[m.names];
   backNote();
   $('h-useink').textContent = lockOn() ? 'Lever and lock symbols' : 'Lever symbols';
   $('useinkwhy').textContent = `For everyday use. They show how to ${lockOn() ? 'open the lock and ' : ''}take a drawer out.`;

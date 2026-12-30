@@ -492,18 +492,18 @@ function partsPlan(p, opts) {
   const own = (part, g, name, more) => { add(part, g.length, name, g.first === undefined ? g[0] : g.first); Object.assign(out[out.length - 1], { ks: g }, more); };
   // simple drawers stand: bottom, sides and back are one part, the DRAWER BODY, or with the front all of it is one, the DRAWER. Those with sliders are five parts
   const stands = d => !!d.made, flat = bins.filter(k => !stands(L[k]));
-  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : d.bottom === 'things' ? [d.u, d.things] : 0]), C = alike(G, 'drawer_floor'); for (const g of C) own('drawer_floor', g, 'BOTTOM DRAWER' + which(g, C), its('drawer_floor', g)); }
+  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : d.bottom === 'things' ? [d.u, d.things] : 0]), C = alike(G, 'drawer_floor'); for (const g of C) own('drawer_floor', g, 'DRAWER BOTTOM' + which(g, C), its('drawer_floor', g)); }
   for (const h of groups(bins, d => d.u)) {
     // (a drawer without sliders has other sides, one without bins a back without windows)
     const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = alike(groups(f5, d => d.bottom === 'gridfinity'), 'drawer_back'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : d.bottom === 'things' ? d.things : 0];
     { const G = alike(groups(way('body_front'), inside), 'drawer_body'); for (const g of G) own('drawer_body', g, 'DRAWER BODY' + t + which(g, G), its('drawer_body', g)); }
     { const G = groups(way('one_piece'), inside).flatMap(colors); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g }); }
-    for (const [part, name] of [['drawer_side_left', 'LEFT DRAWER'], ['drawer_side_right', 'RIGHT DRAWER']]) { const C = alike(S, part); for (const g of C) own(part, g, name + t + which(g, C), its(part, g)); }
-    for (const g of B) own('drawer_back', g, 'BACK DRAWER' + t + which(g, B), its('drawer_back', g));
+    for (const [part, name] of [['drawer_side_left', 'DRAWER LEFT'], ['drawer_side_right', 'DRAWER RIGHT']]) { const C = alike(S, part); for (const g of C) own(part, g, name + t + which(g, C), its(part, g)); }
+    for (const g of B) own('drawer_back', g, 'DRAWER BACK' + t + which(g, B), its('drawer_back', g));
     // fronts of the same height but another color or handle are a part of their own; which: which of these drawers (0 = bottom) are in it
     // (a body's front has other joints than that of five parts)
     const F = groups(h.filter(k => L[k].made !== 'one_piece'), d => [d.pull, stands(d)]).flatMap(colors), two = f5.length && way('body_front').length;
-    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + (two && stands(L[g[0]]) ? which(g, F).replace('(', '(for DRAWER BODY, ') : which(g, F)) + both(g), { piece: Paint.front(g[0]), drawers: g, ...handled(g) });
+    for (const g of F) own('drawer_face', g, 'DRAWER FRONT' + t + (two && stands(L[g[0]]) ? which(g, F).replace('(', '(for DRAWER BODY, ') : which(g, F)) + both(g), { piece: Paint.front(g[0]), drawers: g, ...handled(g) });
   }
   // a low drawer's bottom, with its compartments
   const floorOf = d => d.bottom === 'dividers' ? [d.bottom, d.layout] : [d.bottom];
@@ -511,8 +511,8 @@ function partsPlan(p, opts) {
   // (low ones with sliders are made the same way, each height for itself; the bottom of the lowest and the highest one has other keys for the front)
   for (const slim of groups(kind('slim'), d => d.v)) {
     const G = groups(slim, (d, k) => d.low ? [k === 0, Drawers.highFront(L, k), ...floorOf(d)] : d.bottom), F = groups(slim, (d, k) => [k === 0, Drawers.highFront(L, k)]).flatMap(colors), t = tag(L[slim[0]]);
-    for (const [part, name, G1] of [['drawer_floor', 'BOTTOM DRAWER', G], ['drawer_side_left', 'LEFT DRAWER', [slim]], ['drawer_side_right', 'RIGHT DRAWER', [slim]]]) { const C = alike(G1, part); for (const g of C) own(part, g, name + t + which(g, C), its(part, g)); }
-    for (const g of F) own('drawer_face', g, 'FRONT DRAWER' + t + which(g, F) + both(g), { piece: Paint.front(g[0]), drawers: g, ...handled(g) });
+    for (const [part, name, G1] of [['drawer_floor', 'DRAWER BOTTOM', G], ['drawer_side_left', 'DRAWER LEFT', [slim]], ['drawer_side_right', 'DRAWER RIGHT', [slim]]]) { const C = alike(G1, part); for (const g of C) own(part, g, name + t + which(g, C), its(part, g)); }
+    for (const g of F) own('drawer_face', g, 'DRAWER FRONT' + t + which(g, F) + both(g), { piece: Paint.front(g[0]), drawers: g, ...handled(g) });
   }
   // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns, or are the same on all (drawers.js: col)
   for (const h of groups(low, d => [d.low, d.bottom, ...(d.low ? floorOf(d) : [])])) {
@@ -528,11 +528,11 @@ function partsPlan(p, opts) {
   // sliders: one entry for each real part
   const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
   for (const g of groups(run, size)) { const z = size(L[g[0]]), t = z === 'thin' ? (run.length > g.length ? ' (thin drawers)' : '') : z === 'slim' ? ' slim' : ` ${gd}x${z}`; for (const [part, name] of [['slider_left', 'LEFT SLIDER'], ['slider_right', 'RIGHT SLIDER']]) { const C = alike([g], part); for (const h of C) own(part, h, name + t + which(h, C), its(part, h)); } }
-  add('cabinet_side_left', 1, 'LEFT CABINET');
-  add('cabinet_side_right', 1, 'RIGHT CABINET');
-  add('cabinet_top', 1, 'TOP CABINET');
-  add('cabinet_bottom', 1, 'BOTTOM CABINET');
-  add('cabinet_back', 1, 'BACK CABINET');
+  add('cabinet_side_left', 1, 'CABINET LEFT');
+  add('cabinet_side_right', 1, 'CABINET RIGHT');
+  add('cabinet_top', 1, 'CABINET TOP');
+  add('cabinet_bottom', 1, 'CABINET BOTTOM');
+  add('cabinet_back', 1, 'CABINET BACK');
   // fold-out handles in different colors: one print for each drawer (one: which)
   { const H = bins.filter(k => Drawers.grip(L[k]) === 'apart'), c = k => fil('handles_' + k, 'body'), one = !P0 || new Set(H.map(c)).size < 2;
     if (H.length && one) { add('handles', 1, 'DRAWER HANDLE (one per drawer)'); out[out.length - 1].piece = 'handles_' + H[0]; }
@@ -557,7 +557,7 @@ function partsPlan(p, opts) {
   if (p.feet && p.feet_style === 'printed') {
     // the feet print with the bottom panel, in TPU (filament 2), in the panel's own coordinates
     const b = out.find(e => e.part === 'cabinet_bottom');
-    b.name = 'BOTTOM CABINET + TPU feet (2 materials)';
+    b.name = 'CABINET BOTTOM + TPU feet (2 materials)';
     (b.subs = b.subs || []).push({ part: 'cabinet_bottom_feet', name: 'Feet - ' + soft });
   } else if (p.feet && p.feet_style !== 'solid') {
     add('tpu_feet', 1, 'FOOT - ' + soft, 0, true);

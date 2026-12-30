@@ -14,11 +14,12 @@
 // RULES         a part's own name in CAPITALS, other parts and helpers in lowercase; no arrows, no codes
 //               left and right parts: flush toward the FRONT of the cabinet / drawer, whichever hand that is on the face with the words; front / back / top / bottom parts centred
 //               every slider and its groove carry the slider's size D x H: depth in grid units x height of its drawer in units; same part, same name ("2x4", "2x5")
+//               which part it belongs to comes first: CABINET TOP, DRAWER BACK
 //               a thin line marks the front edge
 /* ---------------------------------------------------------------- words (one table: a translation replaces these) */
-wl_names = [["slider_left", "LEFT SLIDER"], ["slider_right", "RIGHT SLIDER"], ["drawer_side_left", "LEFT DRAWER"], ["drawer_side_right", "RIGHT DRAWER"], ["drawer_face", "FRONT DRAWER"],
-    ["drawer_back", "BACK DRAWER"], ["drawer_floor", "BOTTOM DRAWER"], ["drawer_body", "DRAWER BODY"], ["drawer_one", "DRAWER"], ["cabinet_side_left", "LEFT CABINET"], ["cabinet_side_right", "RIGHT CABINET"], ["cabinet_top", "TOP CABINET"],
-    ["cabinet_bottom", "BOTTOM CABINET"], ["cabinet_back", "BACK CABINET"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"], ["lock_cover", "LOCK COVER"],
+wl_names = [["slider_left", "LEFT SLIDER"], ["slider_right", "RIGHT SLIDER"], ["drawer_side_left", "DRAWER LEFT"], ["drawer_side_right", "DRAWER RIGHT"], ["drawer_face", "DRAWER FRONT"],
+    ["drawer_back", "DRAWER BACK"], ["drawer_floor", "DRAWER BOTTOM"], ["drawer_body", "DRAWER BODY"], ["drawer_one", "DRAWER"], ["cabinet_side_left", "CABINET LEFT"], ["cabinet_side_right", "CABINET RIGHT"], ["cabinet_top", "CABINET TOP"],
+    ["cabinet_bottom", "CABINET BOTTOM"], ["cabinet_back", "CABINET BACK"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"], ["lock_cover", "LOCK COVER"],
     ["left", "left slider"], ["right", "right slider"], ["front", "front"], ["bar", "lock bar"], ["frame", "lock frame"], ["x", "x"], ["slim", "slim"], ["covered", "covered"],
     ["edge_front", "front"], ["edge_back", "back"], ["edge_left", "left"], ["edge_right", "right"]];
 wl_font = "Liberation Sans:style=Bold";
@@ -41,19 +42,19 @@ wl_gap = 6;              // between a name and the size behind it
 function wl_sizes(units_deep, gw, gd, bottom, top, back, wall = -8, groove = -10.8, side = -4.5, floor_z = 0, strip = 11.6, notch = [0, 0], slot = 0, lock = false, covered = false, drawers, arm = 0, bottom_front = 0) =
     [units_deep, gw, gd, bottom, top, back, wall, groove, side, floor_z, strip, notch, slot, lock, drawers, covered, arm, bottom_front];
 //   units_deep    grid units from front to back             gw, gd        inside width and depth of a drawer
-//   bottom, top   inner faces of Bottom and Top Cabinet (z)  back          inner face of Back Cabinet (y)
-//   wall, groove  inner face of Left Cabinet and floor of its grooves (x)  side   floor of the groove in Left Drawer (x)
-//   floor_z       underside of Bottom Drawer                strip         width of the frame round the windows in bottom and back
-//   arm           Back Drawer: the slots of its long hooks end this far in from its ends (at the height of the words)
-//   bottom_front  Bottom Cabinet: moves the name this far towards the front, clear of the carry handle's recess
-//   notch         opening in Bottom Cabinet's front edge: [half its width, how far back]     slot   how far back the lock bar's channel goes in Top Cabinet
+//   bottom, top   inner faces of Bottom and Cabinet Top (z)  back          inner face of Cabinet Back (y)
+//   wall, groove  inner face of Cabinet Left and floor of its grooves (x)  side   floor of the groove in Drawer Left (x)
+//   floor_z       underside of Drawer Bottom                strip         width of the frame round the windows in bottom and back
+//   arm           Drawer Back: the slots of its long hooks end this far in from its ends (at the height of the words)
+//   bottom_front  Cabinet Bottom: moves the name this far towards the front, clear of the carry handle's recess
+//   notch         opening in Cabinet Bottom's front edge: [half its width, how far back]     slot   how far back the lock bar's channel goes in Cabinet Top
 function wl_drawer(units, z, slide, half, mouth, rail0, rail1, band, band0, win, top, thin) = [units, z, slide, half, mouth, rail0, rail1, band, band0, win, top, thin];
 //   units, z      height in units (0: a one-layer drawer with its own flat sliders, -1: no sliders), height of the drawer      slide         middle of its slider above z
 //   half          half the slider's height                  mouth         half the groove's width
 //   rail0, rail1  the groove's two rails: upper edge of the lower one, lower edge of the upper one        (from here on: measured from the slider's middle)
 //   band, band0   the slider's rib: upper and lower edge     win           [end of the front lever's window, start of the back lever's window] (y)
 //   top           upper edge of the drawer's side and back
-//   thin          Front Drawer: [lower, upper] edge of a recess in its front that leaves only a thin wall behind it (the fold-out pull's finger recess); undef: none
+//   thin          Drawer Front: [lower, upper] edge of a recess in its front that leaves only a thin wall behind it (the fold-out pull's finger recess); undef: none
 /* ---------------------------------------------------------------- */
 function wl_word(n) = wl_names[search([n], wl_names)[0]][1];
 function wl_w(t, s) = textmetrics(t, size = 10, font = wl_font, spacing = wl_track).advance[0] / 10 * s;
@@ -138,7 +139,7 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
             else let (c = min(21, (9.5 + d[10]) / 2)) { wl_lines(wl_two(name), wl_N, 0, c + (mix ? 2.5 : 0), "center"); if (mix) wl_t(s, wl_S, 0, c - 8.5, "center"); }
     else if (part == "drawer_floor") let (r = floor(g[0] / 2) * gd / g[0], fit = gw > 50)          // underside, on the solid rib between the pockets
         union() {
-            wl_on([gw / 2, r, g[9]], -X, Y, -Z, q, colour) wl_t(fit ? name : wl_two(name)[0], wl_R, 0, -0.48 * wl_R, "center");
+            wl_on([gw / 2, r, g[9]], -X, Y, -Z, q, colour) wl_t(fit ? name : wl_two(name)[1], wl_R, 0, -0.48 * wl_R, "center");
             // the four sides, each word along its own edge, its feet outward: turn an edge toward you and read which panel goes on. In the middle of a cell, clear of the hooks' slits.
             // Front and back centred: in the middle cell, or in the two cells beside the middle hooks. Left and right in the foremost cell. (1 wide: the hooks take the front and back edge, no word there)
             c = gw / round(gw / 42); n = round(gw / 42); M = n < 2 ? [] : n % 2 == 1 ? [gw / 2] : [gw / 2 - c / 2, gw / 2 + c / 2]; yc = gd / g[0] / 2;

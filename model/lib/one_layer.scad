@@ -63,7 +63,7 @@ module ol_wall_rail() if (!ol_simple_()) oz_wall_rail();
 // the walls' names: on the shelves over the grooves, where nothing slides
 function ol_shelves() = [for (k = [0 : num_drawers - 1]) let (u = drawer_units(k)) if (ol_simple(u) && !ol_under(u) && !ol_top(u)) k];
 function ol_wall_named() = len(ol_shelves()) >= (lk_on() ? 2 : 1);
-module ol_wall_words(right) if (ol_wall_named()) { L = ol_shelves(); T = concat([right ? "RIGHT CABINET" : "LEFT CABINET"], lk_on() ? ["lock frame"] : []);
+module ol_wall_words(right) if (ol_wall_named()) { L = ol_shelves(); T = concat([right ? "CABINET RIGHT" : "CABINET LEFT"], lk_on() ? ["lock frame"] : []);
     for (i = [0 : len(T) - 1]) if (i < len(L)) let (k = L[i], u = drawer_units(k)) translate([right ? gw - ol_s0 : ol_s0, 0, drawer_z(k) - ol_drop + ol_rf(ol_lk) + ol_shelf(u) / 2])
         rotate([90, 0, right ? -90 : 90]) translate([right ? -24 : 24, 0, -0.6 - (ol_stops() ? ol_lk - wr_tip + wr_c[0] : 0)]) linear_extrude(1) text(T[i], size = 4.6, font = wl_font, halign = right ? "right" : "left", valign = "center", spacing = wl_track); }
 function ol_any() = len([for (k = [0 : num_drawers - 1]) if (ol(drawer_units(k))) 1]) > 0;

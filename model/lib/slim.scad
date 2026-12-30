@@ -1,6 +1,6 @@
 // Slim drawers for pencils and markers. Included by gridfinidrawer.scad. drawer_bin_units takes "pencils", "thin markers" or "markers" beside numbers.
 //
-// Four parts: Bottom Drawer (one piece: floor, back wall, lanes), Left Drawer, Right Drawer, Front Drawer. The sliders are the ones of a 4-unit drawer, unchanged.
+// Four parts: Drawer Bottom (one piece: floor, back wall, lanes), Drawer Left, Drawer Right, Drawer Front. The sliders are the ones of a 4-unit drawer, unchanged.
 //   side: 1.85 strip, 19.55 groove, 1.8 strip = 23.2 high. It is th_s thicker towards the inside than other drawers' sides, so the floor's hook pairs and guide
 //         blocks (the same ones as on every drawer: lib/xclip.scad, lib/panel_keys.scad) fit behind the groove instead of under it.
 //   order: both sides onto the bottom, then the front.
@@ -214,7 +214,7 @@ function th_place() = let (u = cur_u()) num_drawers < 2 ? "" : th_bot(u) ? "lowe
 function th_own(name) = th_() && (name == "drawer_floor" || name == "drawer_face" || name == "drawer_back");
 module th_words(name) if (assembly_marks) if (lw_() > 0 && name == "drawer_floor") ls_words(); else { q = 0.4; c = "one";
     if (name == "drawer_floor") {
-        wl_on([gw / 2, drawer_len / 2, th_tz], -X, Y, -Z, q, c) wl_t(gw > 50 ? wl_word(name) : wl_two(wl_word(name))[0], wl_R, 0, -0.48 * wl_R, "center");
+        wl_on([gw / 2, drawer_len / 2, th_tz], -X, Y, -Z, q, c) wl_t(gw > 50 ? wl_word(name) : wl_two(wl_word(name))[1], wl_R, 0, -0.48 * wl_R, "center");
         n = grid_width; for (x = n % 2 == 1 ? [gw / 2] : [gw / 2 - gu / 2, gw / 2 + gu / 2]) { wl_on([x, 0, th_tz], -X, Y, -Z, q, c) wl_edge("edge_front"); wl_on([x, drawer_len, th_tz], X, -Y, -Z, q, c) wl_edge("edge_back"); }
         wl_on([th_x0, gu / 2, th_tz], Y, X, -Z, q, c) wl_edge("edge_left"); wl_on([th_x1, gu / 2, th_tz], -Y, -X, -Z, q, c) wl_edge("edge_right");
         if (th_place() != "") wl_on([gw / 2, drawer_len / 2 - 8, th_tz], -X, Y, -Z, q, c) wl_t(th_place(), wl_H, 0, -0.48 * wl_H, "center");

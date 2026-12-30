@@ -34,7 +34,7 @@ for (const bed of ALL) {
 // too wide for both nozzles
 has(feet(state('h2c', { grid_width: 7, grid_depth: 7 })), 'solid L', '7 x 7 on the H2C'); has(feet(state('h3c', { grid_width: 7, grid_depth: 7 })), 'printed L', '7 x 7 on the H3C');
 // a file with the bottoms of two cabinets, only the second one with feet printed into it
-{ const box = { size: [40, 40, 5], V: new Float32Array([0, 0, 0, 40, 0, 0, 0, 40, 0, 0, 0, 5]), T: new Uint32Array([0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2]) }, bottom = subs => ({ part: 'cabinet_bottom', name: 'BOTTOM CABINET', qty: 1, ...(subs ? { subs } : {}) }), inFeet = { part: 'cabinet_bottom_feet', name: 'Feet' };
+{ const box = { size: [40, 40, 5], V: new Float32Array([0, 0, 0, 40, 0, 0, 0, 40, 0, 0, 0, 5]), T: new Uint32Array([0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2]) }, bottom = subs => ({ part: 'cabinet_bottom', name: 'CABINET BOTTOM', qty: 1, ...(subs ? { subs } : {}) }), inFeet = { part: 'cabinet_bottom_feet', name: 'Feet' };
   for (const [what, first] of [['solid feet', undefined], ['solid feet and names in a color', [{ part: 'cabinet_bottom_jmarks', name: 'Names' }]]]) {
     let said = ''; try { const L = Plater.layout([bottom(first), bottom([inFeet])], [{ ...box, subs: first ? [box] : [] }, { ...box, subs: [box] }], Fit.BEDS.h3c, { bed: 'h3c', paint: {} }), no = L.filaments.findIndex(f => f.family === 'TPU') + 1; said = (/the panel in filament (\d+) and the feet in filament (\d+) \(/.exec(L.notes) || []).slice(1).join() === `1,${no}` && no > 0 ? 'right' : L.notes; } catch (e) { said = String(e); }
     has(said, 'right', `one cabinet with ${what}, one with feet printed in: the notes in the file`); } }

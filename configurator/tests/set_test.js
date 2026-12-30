@@ -15,8 +15,8 @@ function box(w, d, h) {
 }
 const WHITE = '10100', BLUE = '10604', GRAY = '10105', RUBBER = '56100', part = (id, name, w, d, h, body, subs = []) => { const m = box(w, d, h); m.subs = subs.map(() => box(20, 6, 0.6)); return { mesh: m, e: { id, name, w, d, body, subs: subs.map(fil => ({ fil, part: fil === RUBBER ? 'cabinet_bottom_feet' : 'x_jmarks', words: fil !== RUBBER })), feetIn: subs.includes(RUBBER), feat: TimeModel.features(m, { subs: m.subs }) } }; };
 const meshes = new Map(), design = n => { const u = 2 + n % 4, W = 42 * u + 12, D = 42 * (2 + (n >> 1) % 4) + 14, H = 60 + 20 * n, c = n % 2 ? GRAY : BLUE, out = [
-  [part(`side${n}`, `LEFT CABINET (${n})`, H, D, 4, c, [WHITE]), 1], [part(`top${n}`, `TOP CABINET (${n})`, W, D, 4, c), 1], [part(`bottom${n}`, `BOTTOM CABINET (${n})`, W, D, 5, c, [RUBBER]), 1],
-  [part(`floor${n}`, `BOTTOM DRAWER (${n})`, W - 14, D - 14, 6, c), 1 + n % 3], [part('slider', 'LEFT SLIDER', 150, 24, 5, GRAY, [WHITE]), 2 + n % 3]];
+  [part(`side${n}`, `CABINET LEFT (${n})`, H, D, 4, c, [WHITE]), 1], [part(`top${n}`, `CABINET TOP (${n})`, W, D, 4, c), 1], [part(`bottom${n}`, `CABINET BOTTOM (${n})`, W, D, 5, c, [RUBBER]), 1],
+  [part(`floor${n}`, `DRAWER BOTTOM (${n})`, W - 14, D - 14, 6, c), 1 + n % 3], [part('slider', 'LEFT SLIDER', 150, 24, 5, GRAY, [WHITE]), 2 + n % 3]];
   return out.map(([p, q]) => { if (!meshes.has(p.e.id)) meshes.set(p.e.id, p); return [meshes.get(p.e.id).e, q]; }); };
 const PRINTERS = [['h3c', 9], ['h2c', 4], ['p1s', 4], ['h2c', 4], ['a1', 4]];
 function job(cabinets, designs, printers, more) {

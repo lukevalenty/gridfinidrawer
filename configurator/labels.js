@@ -138,7 +138,7 @@ const L = {
 
   joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'cab-marks' }],
   lever_marks: ['names', 'Unlock levers', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
-  assembly_marks: ['names', 'Part names', 'LEFT DRAWER, BOTTOM CABINET and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'cab-marks' }],
+  assembly_marks: ['names', 'Part names', 'DRAWER LEFT, CABINET BOTTOM and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'cab-marks' }],
   back_code: ['names', 'On the back, outside', 'A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts.', 'qr link code address scan outside', { o: { none: 'Nothing', link: 'Name and address', code: 'Address and QR code' } }],
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
@@ -149,9 +149,9 @@ const L = {
   drawer_lock_view: ['view', 'Lock position', 'In the picture only. Automatic: unlocked while a drawer is open.', '', { o: { auto: 'Automatic', locked: 'Locked', unlocked: 'Unlocked' } }],
   sbs_show_keys: ['view', 'Show joining keys', 'In the picture only.'],
 
-  fit: ['fit', 'Play in the slides, label holders and cabinet back', 'Tight or loose: this one value works in several joints. Print again: LEFT and RIGHT SLIDER, LEFT and RIGHT DRAWER, FRONT DRAWER, the labels, and all five cabinet parts.', 'clearance tolerance tight loose gap slider', { r: [0, 0.4, 0.01] }],
+  fit: ['fit', 'Play in the slides, label holders and cabinet back', 'Tight or loose: this one value works in several joints. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, DRAWER FRONT, the labels, and all five cabinet parts.', 'clearance tolerance tight loose gap slider', { r: [0, 0.4, 0.01] }],
   slide_gap: ['fit', 'Space beside each drawer', 'Between a drawer and the cabinet wall. Changes the width of the cabinet: print everything again.', 'clearance tolerance tight loose gap slider', { r: [0.4, 1.5, 0.05] }],
-  slider_thickness: ['fit', 'Slider thickness', 'In steps of 0.2. The levers and their stops follow it. Print again: LEFT and RIGHT SLIDER, LEFT and RIGHT DRAWER, LEFT and RIGHT CABINET.', 'tight loose', { r: [5, 5.8, 0.2] }],
+  slider_thickness: ['fit', 'Slider thickness', 'In steps of 0.2. The levers and their stops follow it. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, CABINET LEFT and RIGHT.', 'tight loose', { r: [5, 5.8, 0.2] }],
   groove_depth: ['fit', 'Depth of the slide grooves', '', 'slider', { r: [2.7, 3.4, 0.05] }],
   groove_lip: ['fit', 'Lips that hold the slider', '', 'slider groove', { r: [0.6, 1.2, 0.05] }],
   groove_undercut: ['fit', 'Slope behind each lip', '', 'slider groove', { r: [0.6, 1.4, 0.05] }],
@@ -181,8 +181,8 @@ function of(p) {
 const range = p => (L[p.name] && L[p.name][4] && L[p.name][4].r) || (p.min !== undefined ? [p.min, p.max, p.step] : null);
 // single parts for the STL list
 const PARTS = {
-  drawer_floor: 'BOTTOM DRAWER', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'LEFT DRAWER', drawer_side_right: 'RIGHT DRAWER', drawer_back: 'BACK DRAWER', drawer_face: 'FRONT DRAWER',
-  slider_left: 'LEFT SLIDER', slider_right: 'RIGHT SLIDER', cabinet_side_left: 'LEFT CABINET', cabinet_side_right: 'RIGHT CABINET', cabinet_top: 'TOP CABINET', cabinet_bottom: 'BOTTOM CABINET', cabinet_back: 'BACK CABINET',
+  drawer_floor: 'DRAWER BOTTOM', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'DRAWER LEFT', drawer_side_right: 'DRAWER RIGHT', drawer_back: 'DRAWER BACK', drawer_face: 'DRAWER FRONT',
+  slider_left: 'LEFT SLIDER', slider_right: 'RIGHT SLIDER', cabinet_side_left: 'CABINET LEFT', cabinet_side_right: 'CABINET RIGHT', cabinet_top: 'CABINET TOP', cabinet_bottom: 'CABINET BOTTOM', cabinet_back: 'CABINET BACK',
   labels: 'All labels', labels_plate: 'All labels, without the words', labels_text: 'Only the words of the labels', handle: 'One fold-out drawer handle', handles: 'All fold-out drawer handles',
   carry_handle: 'CARRY HANDLE', ch_dowel: 'HANDLE PIN', ch_dowels: 'HANDLE PIN, both', tpu_feet: 'All feet (TPU)', cabinet_bottom_feet: 'Feet for printing with the bottom (TPU)',
   release_key: 'Release key', lock_portal: 'LOCK FRAME', lock_bar: 'LOCK BAR', lock_cover: 'LOCK COVER', lock_bar_marks: 'Only the symbols of the lock bar', lock_top_marks: 'Only the lock symbols of the top',

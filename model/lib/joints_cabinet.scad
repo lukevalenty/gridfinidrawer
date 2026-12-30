@@ -74,7 +74,7 @@ echo(str("cabinet joints: hook pairs along a wall's top edge ", 2 * len(xj_wt), 
 // ---- places along the back's top and bottom edge: [the back's pairs, the other panel's pairs]. The same on both sides of the middle, which stays free for the words.
 // At the bottom the back's own pairs stand outside, at the top the other panel's do. With an odd number of units the middle has a single pair.
 function back_clip_x(k, top) = (k + 0.5) * gu;          // (read by lib/feet.scad)
-xj_c = gw / 2; xj_word = 23;            // half the length of BACK CABINET, under the window
+xj_c = gw / 2; xj_word = 23;            // half the length of CABINET BACK, under the window
 xj_half = floor(grid_width / 2);
 function xj_mir(L) = concat(L, [for (x = L) 2 * xj_c - x]);
 // near: where the inner one of the outer kind of the place beside the middle stands
