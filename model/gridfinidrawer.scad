@@ -789,7 +789,7 @@ module cabinet_bottom() {
                 if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0])
                     translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
             }
-        } if (js) js_bottom_solid(); }
+        } if (js) { js_bottom_solid(); js_latch_solid(); } }
         // inside face: which way is front
         // (on the front strip in front of the lightening windows, under the bottom drawer)
         // (with the lock, 4.5 mm further back: clear of the finger relief over the unit below's lock bar)
@@ -978,6 +978,7 @@ else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
 else if (part == "release_clips" && js) js_clips();
+else if (part == "fit_gauge" && js) js_gauge();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
