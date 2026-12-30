@@ -2,25 +2,17 @@
 //   node configurator/tests/hover_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone, where nothing of this may show)
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open, wait } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = process.env.PAGE || path.join(__dirname, '..'), J = JSON.stringify;
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, all = 0;
+let bad = 0, all = 0;
 const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir }), { send, run, errors } = web.first;
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } } if (!page) throw new Error('Chrome did not start');
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(J({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     const there = "/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent)", still = async () => { for (let i = 0; i < 150; i++) { await wait(80); if (await run(there)) break; } await wait(160); };
-    const load = async q => { await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
+    const load = async q => { await send('Page.navigate', { url: `${web.url}${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
     const mouse = async (type, p, more = {}) => send('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'none', buttons: 0, clickCount: 1, ...more }), over = async (p, ms = 900) => { await mouse('mouseMoved', [p[0] + 1, p[1]]); await wait(90); await mouse('mouseMoved', p); await wait(ms); };
     const down = p => mouse('mousePressed', p, { button: 'left', buttons: 1 }), up = p => mouse('mouseReleased', p, { button: 'left' }), click = async p => { await mouse('mouseMoved', p); await wait(120); await down(p); await up(p); await wait(500); await still(); };
     const at = (want, part = '') => run(`(() => { const r = gfd.view.renderer.domElement.getBoundingClientRect(); let best = null, B = -1; for (let y = 6; y < r.height; y += 9) for (let x = 6; x < r.width; x += 9) { const p = [r.left + x, r.top + y]; if (document.elementFromPoint(...p) !== gfd.view.renderer.domElement) continue; const f = q => { const h = Stage.hit(...q); return !!h && (${want}); }; if (!f(p)) continue; let s = 0; for (const d of [6, 12, 18, 26]) for (const [a, b] of [[d, 0], [-d, 0], [0, d], [0, -d]]) if (f([p[0] + a, p[1] + b])) s++; for (const g of document.querySelectorAll('.grip3.on')) { const b = g.getBoundingClientRect(); if (Math.hypot(b.left + 22 - p[0], b.top + 22 - p[1]) < 50) s -= 30; } if (s > B) { B = s; best = p; } } return best; })()`);
@@ -54,5 +46,5 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     }
     if (errors.length) { bad++; console.error('ERRORS', errors.slice(0, 5).join('\n')); }
     console.log(bad ? `${bad} of ${all} went wrong` : `all ${all} checks of the buttons under the mouse passed (${width} x ${height})`);
-  } catch (e) { bad++; console.error(e); } finally { chrome.kill(); server.close(); await wait(300); fs.rmSync(profile, { recursive: true, force: true }); process.exit(bad ? 1 : 0); }
+  } catch (e) { bad++; console.error(e); } finally { await web.close(); process.exit(bad ? 1 : 0); }
 })();

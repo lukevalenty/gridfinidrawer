@@ -2,6 +2,7 @@
 //   const { open } = require('./chrome.js'), web = await open({ dir }), page = await web.page(); await page.send('Page.navigate', { url: web.url }); await page.run('1 + 1'); await web.close();
 //   engine: 'real' starts the engine as people have it; without it, what was built once is taken from a cache (enginecache.js)
 //   CHROME=/path/to/chrome   SOFTWARE=1: draw without the graphics chip   LIMIT=900: seconds until a test that hangs is ended     Needs Node 22 or later (WebSocket)
+//   PICTURES=folder: a picture of every tab whenever a test says BAD, for the first six times
 // - It draws with the graphics chip where there is one. Where there is none (other machines, CI) Chrome draws in software, and one line says so.
 // - It never outlives the test: Chrome ends itself when the pipe it was started with closes, and the system closes that when this process ends, however it ends (error, Ctrl+C, kill -9).
 //   A folder left behind by a killed test is removed by the next one.
@@ -27,6 +28,11 @@ const remove = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetr
 function sweep() { for (const f of fs.readdirSync(os.tmpdir())) { const m = /^gfd-chrome-(\d+)-/.exec(f); if (m && !alive(+m[1])) remove(path.join(os.tmpdir(), f)); } }
 const end = () => { for (const [c, profile] of running) { try { c.kill('SIGKILL'); } catch (_) { /* it has ended */ } remove(profile); } running.clear(); };
 process.on('exit', end); for (const [s, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) process.on(s, () => { end(); process.exit(128 + n); });
+// what the page looks like when something is wrong: a test tells it by console.error. close() waits for the pictures
+const tabs = new Map(), taken = []; let times = 0;
+if (process.env.PICTURES) { const say = console.error; console.error = (...a) => { say(...a); if (!(a[0] instanceof Error || /^(BAD|ERRORS)/.test(a[0])) || ++times > 6) return;
+  const name = [path.basename(process.argv[1], '.js'), ...process.argv.slice(2), times].join('-').replace(/[^\w-]/g, '_'); let n = 0;
+  for (const send of tabs.values()) { const f = path.join(process.env.PICTURES, `${name}${n++ ? '-tab' + n : ''}.jpg`); taken.push(send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }).then(r => { fs.mkdirSync(process.env.PICTURES, { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); }).catch(() => { /* the page is gone */ })); } }; }
 
 // In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
 // (partstore.js gives no answer to what it is only to keep)
@@ -45,18 +51,18 @@ function watch() {
 }
 async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];
-  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run', '--enable-unsafe-swiftshader', ...(process.env.SOFTWARE ? ['--use-angle=swiftshader'] : []), ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  const chrome = spawn(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run', '--enable-unsafe-swiftshader', ...(process.env.SOFTWARE ? ['--use-angle=swiftshader'] : []), ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   running.set(chrome, profile); for (const s of chrome.stdio) if (s) s.on('error', () => {}); chrome.stdio[4].resume(); let gone = null; const over = new Promise(r => { chrome.on('exit', () => { gone = gone || 'Chrome ended'; running.delete(chrome); r(); }); chrome.on('error', e => { gone = e.message; running.delete(chrome); r(); }); });
   const limit = setTimeout(() => { console.error(`BAD  the test took longer than ${process.env.LIMIT || 900} s`); process.exit(1); }, 1000 * (process.env.LIMIT || 900)); limit.unref();
   const server = dir ? await serve(dir, engine) : null; let port;
-  const close = async () => { clearTimeout(limit); if (server) { server.closeAllConnections(); server.close(); } chrome.kill('SIGKILL'); await over; remove(profile); };
+  const close = async () => { await Promise.race([Promise.all(taken), wait(5000)]); clearTimeout(limit); if (server) { server.closeAllConnections(); server.close(); } chrome.kill('SIGKILL'); await over; remove(profile); };
   for (let t = Date.now(); !port; await wait(50)) { try { port = +fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (_) { /* not yet */ } if (!port && (gone || Date.now() - t > 60000)) { await close(); throw new Error('Chrome did not start: ' + (gone || 'no answer for 60 s')); } }
   const get = async (what, more) => (await fetch(`http://127.0.0.1:${port}/json${what}`, more)).json(); let first = true;
   // a tab: send(method, parameters), run(what the page calculates); errors in all of them are in web.errors
   async function page(name = '') {
     let t = null; if (first) for (let i = 0; i < 200 && !t; i++) { t = (await get('')).find(x => x.type === 'page'); if (!t) await wait(50); } if (!t) t = await get('/new?about:blank', { method: 'PUT' }); first = false;
     const ws = new WebSocket(t.webSocketDebuggerUrl), waiting = new Map(); let n = 0; await new Promise((r, no) => { ws.onopen = r; ws.onerror = () => no(new Error('no connection to Chrome')); });
-    ws.onclose = () => { for (const [, no] of waiting.values()) no(new Error('Chrome closed the page')); waiting.clear(); };
+    ws.onclose = () => { tabs.delete(ws); for (const [, no] of waiting.values()) no(new Error('Chrome closed the page')); waiting.clear(); };
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const w = waiting.get(d.id); waiting.delete(d.id); if (w) w[0](d.result || {}); } else if (d.method === 'Runtime.exceptionThrown') { const e = d.params.exceptionDetails, s = (e.exception || {}).description || e.text; if (!/ResizeObserver/.test(s)) errors.push((name ? name + ': ' : '') + s); } };
     const send = (method, params = {}) => new Promise((r, no) => { if (ws.readyState !== 1) return no(new Error('Chrome closed the page')); waiting.set(++n, [r, no]); ws.send(JSON.stringify({ id: n, method, params })); });
     const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${name ? name + ': ' : ''}${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
@@ -65,7 +71,7 @@ async function open({ dir = null, engine = '', flags = [], quiet = false } = {})
     // as long as something is still to come in the page within ms, and ms at the most
     await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${watch})()` });
     const calm = async ms => { const t = Date.now(), r = await send('Runtime.evaluate', { expression: `window.calm ? calm(${ms}) : ''`, returnByValue: true, awaitPromise: true }); if ((r.result || {}).value !== 'calm') await wait(Math.max(0, ms - (Date.now() - t))); };
-    return { send, run, until, calm, errors, close: () => ws.close() };
+    tabs.set(ws, send); return { send, run, until, calm, errors, close: () => { tabs.delete(ws); ws.close(); } };
   }
   const web = { page, close, server, errors, profile, port, url: server ? `http://127.0.0.1:${server.address().port}/` : '' };
   const p = await page(); web.first = p; web.drawnBy = await p.run("(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g && g.getExtension('WEBGL_debug_renderer_info'); const s = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'nothing'; if (g) g.getExtension('WEBGL_lose_context').loseContext(); return s; })()");
