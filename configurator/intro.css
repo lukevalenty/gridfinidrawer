@@ -20,8 +20,12 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 #in3-top nav button{background:none;border:0;color:var(--mute);font-weight:600;font-size:15px;padding:6px 4px 0;min-height:44px;width:clamp(110px,11vw,160px);text-align:left;border-radius:6px}
 #in3-top nav button[aria-current]{color:var(--ink)}
 #in3-top nav i{display:block;height:4px;border-radius:2px;margin-top:6px;background:linear-gradient(90deg,var(--accent) calc(var(--seen,0)*100%),color-mix(in srgb,var(--ink) 18%,transparent) 0)}
-/* the way on */
-#in3-next{position:fixed;z-index:21;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:52px;padding:8px 10px 8px 24px;border-radius:26px;font-weight:650;font-size:17px;display:flex;align-items:center;gap:14px;white-space:nowrap;box-shadow:0 6px 24px #0003;transition:opacity .3s ease,visibility .3s}
+/* at the foot: the way on, and the design in the picture */
+#in3-foot{position:fixed;z-index:21;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 12px;pointer-events:none;transition:opacity .3s ease}
+#in3-foot button{pointer-events:auto}#in3-foot.leaving{opacity:0}#in3-foot.leaving button{pointer-events:none}
+#in3-take{min-height:52px;padding:8px 22px;border-radius:26px;font-weight:600;font-size:16px;white-space:nowrap;background:var(--panel);color:var(--accent-ink);border:1px solid color-mix(in srgb,var(--accent-ink) 40%,transparent);box-shadow:0 6px 24px #0002;transition:opacity .3s ease,visibility .3s}
+#in3-take.gone{display:none}
+#in3-next{min-height:52px;padding:8px 10px 8px 24px;border-radius:26px;font-weight:650;font-size:17px;display:flex;align-items:center;gap:14px;white-space:nowrap;box-shadow:0 6px 24px #0003;transition:opacity .3s ease,visibility .3s}
 #in3-next em{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent)}
 #in3-next svg{width:18px;height:18px}
 #in3-next.first{min-height:60px;border-radius:30px;font-size:19px;padding-left:28px}
@@ -33,7 +37,7 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 .in3>div{position:sticky;top:0;height:100vh;height:100dvh;margin-left:62%;padding:61px clamp(24px,4.4vw,72px) 24px 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .in3 h2,.in3 h1{font:760 clamp(36px,3.9vw,60px)/1.03 Archivo,system-ui,sans-serif;font-stretch:108%;letter-spacing:-.022em;margin:0;text-wrap:balance;white-space:normal;display:block}
 .in3 p{font-size:clamp(17px,1.35vw,20px);line-height:1.5;color:var(--mute);margin:20px 0 0;max-width:30em;text-wrap:pretty}
-.in3 .in3-note{font-size:15px;margin-top:14px;padding-left:13px;border-left:2px solid currentColor}
+.in3 .in3-note{font-size:15px;margin-top:14px}.in3 .in3-note .xp{margin-right:4px}
 /* the first words come one after the other, with the light */
 @media(prefers-reduced-motion:no-preference){.in3:first-of-type h1,.in3:first-of-type p{animation:in3-in .9s cubic-bezier(.2,.7,.2,1) .15s both}.in3:first-of-type p{animation-delay:.4s}}
 @keyframes in3-in{from{opacity:0;transform:translateY(22px)}}
@@ -62,8 +66,9 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
   #in3-back{background:radial-gradient(120% 60% at 50% 34%,var(--s1) 0%,var(--bg) 62%,var(--s2) 100%)}
 }
 @media(max-height:480px){.in3>div{padding-top:56px;padding-right:max(18px,env(safe-area-inset-right));padding-bottom:8px}.in3 h2,.in3 h1{font-size:27px}.in3 p{font-size:16px;margin-top:8px;line-height:1.4}.in3 .do{margin-top:12px}}
-@media(max-aspect-ratio:1/1) and (max-height:780px){.in3-days{display:none}.in3-row>div{height:12px}.in3-row{margin-top:3px}.in3 h2,.in3 h1{font-size:29px}.in3 p{margin-top:8px;font-size:16px;line-height:1.4}.in3 .in3-plan p{font-size:14px;margin-top:6px}}
-@media(max-height:480px){.in3-plan{margin-top:8px}.in3-row{margin-top:3px}.in3-row>div{height:12px}.in3-days{display:none}.in3 .in3-plan p,.in3 .in3-note{font-size:14px;margin-top:6px}}
+@media(max-aspect-ratio:1/1) and (max-width:600px){.in3-days{display:none}}
+@media(max-aspect-ratio:1/1) and (max-height:780px){.in3-row>div{height:12px}.in3-row{margin-top:3px}.in3 h2,.in3 h1{font-size:29px}.in3 p{margin-top:8px;font-size:16px;line-height:1.4}.in3 .in3-plan p{font-size:14px;margin-top:6px}}
+@media(max-height:480px){.in3-plan{margin-top:6px}.in3-row{margin-top:2px;font-size:12.5px;line-height:1.2}.in3-row>div{height:10px}.in3-days{display:none}.in3 .in3-plan p,.in3 .in3-note{font-size:14px;margin-top:6px}}
 /* still pictures: an ordinary page */
 #intro.still .in3{height:auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:0 4vw;max-width:1360px;margin:0 auto;padding:70px clamp(20px,4vw,64px) 0}
 #intro.still .in3>div{position:static;height:auto;margin:0;padding:0;order:2}
@@ -74,5 +79,8 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#intro,#in3-top,#in3-canvas{transition:none}}
 @media(prefers-reduced-motion:reduce){#in3-next.first em{animation:none}}
 /* narrow: the chapters are a thin line under the name */
-@media(max-width:820px){#in3-top nav{left:0;right:0;transform:none;top:calc(56px + env(safe-area-inset-top));gap:4px;padding:0 max(16px,env(safe-area-inset-left));pointer-events:none}#in3-top nav button{flex:1;width:auto;min-height:0;padding:0;pointer-events:none}#in3-top nav span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#in3-top nav i{margin:0;height:3px}#in3-next{bottom:max(12px,env(safe-area-inset-bottom));min-height:48px;font-size:16px}#in3-next.first{min-height:54px;font-size:17px}}
-@media(max-height:480px){#in3-next,#in3-next.first{bottom:8px;left:auto;right:max(18px,env(safe-area-inset-right));transform:none;min-height:44px;font-size:15px}}
+@media(max-width:820px){#in3-top nav{left:0;right:0;transform:none;top:calc(56px + env(safe-area-inset-top));gap:4px;padding:0 max(16px,env(safe-area-inset-left));pointer-events:none}#in3-top nav button{flex:1;width:auto;min-height:0;padding:0;pointer-events:none}#in3-top nav span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#in3-top nav i{margin:0;height:3px}#in3-foot{bottom:max(12px,env(safe-area-inset-bottom));gap:8px}#in3-next,#in3-take{min-height:48px;font-size:16px}#in3-next{padding-left:20px;gap:10px}#in3-take{padding-inline:16px}#in3-next.first{min-height:54px;font-size:17px}}
+@media(max-height:480px){#in3-foot{bottom:8px;justify-content:flex-end;padding-right:max(18px,env(safe-area-inset-right))}#in3-next,#in3-next.first,#in3-take{min-height:44px;font-size:15px}}
+@media(max-width:374px){#in3-foot{gap:6px;padding:0 8px}#in3-next:not(.first),#in3-take{font-size:14px}#in3-next:not(.first){padding:6px 7px 6px 13px;gap:7px}#in3-next:not(.first) em{width:28px;height:28px}#in3-take{padding-inline:12px}}
+/* a very low phone: the picture a little smaller (intro.js: measure), and of the plan only its sentence */
+@media(max-aspect-ratio:1/1) and (max-height:639px){.in3>div{padding-top:calc(51vh + 4px);padding-top:calc(51dvh + 4px)}.in3 h2,.in3 h1{font-size:26px}.in3 p{font-size:15px;margin-top:6px}.in3 .in3-note{font-size:13px;margin-top:6px}.in3-plan>div{display:none}.in3 .do{margin-top:12px}}

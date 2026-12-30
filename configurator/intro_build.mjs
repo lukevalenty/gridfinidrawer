@@ -1,10 +1,10 @@
-// The meshes of the introduction (intro_scene.js) that the first picture (units.json) does not have: intro.json. Built with the page's own engine and worker, like
+// The meshes of the introduction (intro_scene.js) that the first picture (units.json) does not have: intro.json, what the story begins with, and intro_more.json, the rest. Built with the page's own engine and worker, like
 // prebuild.mjs, whose packing it shares: node intro_build.mjs. Only needed again when the model changes how the cabinet looks.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), read = f => fs.readFileSync(path.join(HERE, f)), require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 require('./customizer.js');
-const Units = require('./units.js'), Fit = require('./fit.js'), Cache = require('./enginecache.js'), src = JSON.parse(read('scad.json')), presets = JSON.parse(read('presets.json'));
+const Units = require('./units.js'), Drawers = require('./drawers.js'), Fit = require('./fit.js'), Cache = require('./enginecache.js'), src = JSON.parse(read('scad.json')), presets = JSON.parse(read('presets.json'));
 const U = Units(Customizer.parse(src.files, 'gridfinidrawer.scad').params, Customizer.toScad);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-intro-'));
 fs.mkdirSync(path.join(dir, 'wasm')); fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
@@ -14,30 +14,22 @@ await import(pathToFileURL(path.join(dir, 'viewworker.js')));
 const ask = async m => { await self.onmessage({ data: m }); if (answer.type === 'error') throw new Error(answer.message + '\n' + (answer.log || []).join('\n')); return answer; };
 const font = n => { const b = read('fonts/' + n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 const init = async model => ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), model, fonts: { 'LiberationSans-Bold.ttf': font('LiberationSans-Bold.ttf'), 'LiberationSans-Regular.ttf': font('LiberationSans-Regular.ttf') } });
-await init(src.view);
+// (the handle of the thin drawers moves in the story: the drawer without it, hf3, and its three parts, hf0 to hf2, are units of the introduction's own)
+const VIEW = src.view.replace('in_drawer(k)view_unit(n);', 'in_drawer(k)if(n=="hf3")let($mp_show="body")view_unit("drawer_floor");else if(n=="hf0")fo_asm(0);else if(n=="hf1")fo_asm(1);else if(n=="hf2")fo_asm(2);else view_unit(n);'); if (VIEW === src.view) throw new Error('intro: gd_view has changed');
+await init(VIEW);
 const full = (params, o = {}) => { const st = { use: 'workshop', load: 'medium', bed: 'h3c', ...o, params }; return { ...Fit.auto(st, k => k in params ? params[k] : U.def[k]), ...params }; };
 
-// the designs of the story. first: the cabinet the configurator opens with, with the words of the story; carry: the same with a carry handle and a lock
-const label_texts = ['Batteries', 'Tools', 'Desk'];
-const designs = {
-  first: full({ ...presets[0].params, drawer_open: 0, label_texts }),
-  carry: full({ carry_handle: true, drawer_lock: 'blade', grid_extra_thickness: 3, closed_floor: true, low_drawers: false, label_texts }),
-};
-// what is in the drawers, in bins of the model's own (bins.js). desk: the top drawer, the one of the story. Its last bin is the one that comes later; until then its place is free
-const Bins = require('./bins.js'), Things = require('./things.js');
-const boxes = {
-  desk: [['grooves', { sizes: [], count: 6, d: 9.8, length: 142 }, 0, 0, 2, 4, 'pen|Markers'], ['rolls', { d: 38, wide: 15, count: 4 }, 2, 0, 2, 2, 'tape|Tape'], ['upright', 'SD cards', 2, 2, 1, 2, 'SD'], ['upright', { wide: 22, high: 40, thick: 11, count: 4 }, 3, 2, 1, 2, 'Erasers']],
-  tools: [['tools', { items: [['PH1', 145, 16, 0], ['PH2', 145, 16, 0], ['Slot 4', 135, 16, 0]] }, 0, 0, 2, 4, 'screwdriver|Drivers'], ['sizes', { ...Bins.KINDS.sizes.sets['1/4 inch, 4 to 13'], sizes: [6, 7, 8, 9, 10, 11, 12, 13] }, 2, 2, 2, 2, 'socket|Sockets'], ['rounds', { d: 6.4, high: 25, sides: 6, count: 15 }, 2, 0, 1, 2, 'Bits']],
-  power: [['rounds', { d: 14.5, high: 50.5, count: 8, way: 'lie' }, 0, 0, 2, 4, 'battery|AA'], ['rounds', { d: 10.5, high: 44.5, count: 5, way: 'lie' }, 2, 2, 2, 2, 'battery|AAA'], ['rounds', { d: 33, high: 60, count: 2, way: 'lie' }, 2, 0, 2, 2, 'battery|D']],
-};
-const binsets = {};
-for (const [name, l] of Object.entries(boxes)) {
-  const all = l.map(([kind, P, x, y, w, d, word]) => { const { name: _, ...a } = typeof P === 'string' ? Bins.KINDS[kind].sets[P] : P, b = Bins.make(kind, { ...a, labels: [word] }, { w, d }), k = Bins.look(b); if (k.wrong.length || k.top > 48) throw new Error(`intro: ${kind} does not fit: ${JSON.stringify(k.wrong)} ${k.top}`);
-    return { kind, sizes: a.sizes, q: [kind, x, y, w, d, 0, Things.answers(kind, Bins.pairs(b.P)), 0], things: k.plan[4].map(t => t.map(v => Array.isArray(v) ? v.map(c => +c.toFixed(2)) : typeof v === 'number' ? +v.toFixed(2) : v)) }; });
-  const p = U.plan({ ...designs.first, bin_label_style: 'color', drawer_things: ['power', 'tools', 'desk'].map(n => n === name ? all.map(b => b.q) : []) }), us = p.units.filter(u => u.unit === 'bin'); if (us.length !== all.length) throw new Error('intro: bins ' + us.length);
-  binsets[name] = all.map((b, i) => ({ kind: b.kind, sizes: b.sizes, things: b.things, floor: Bins.FLOOR, key: us[i].key, at: us[i].at }));
-  binsets[name].units = us;
+// the designs of the story: those of "Open this one" (intro_designs.js), and end: the cabinet the configurator opens with
+const Tool = require('../tools/cabinet.js'), Said = Tool.plain(), SAYS = require('./intro_designs.js'), Bins = require('./bins.js'), Things = require('./things.js');
+const designs = {}, paints = {}, bins = {};
+for (const [name, says] of Object.entries(SAYS)) if (name !== 'wall') {      // (the wall: rows, below)
+  const c = Tool.check(says); if (c.changed.some(x => !/so they lie down/.test(x)) || c.problems.length) throw new Error(`intro: ${name}: ${[...c.changed, ...c.problems].join(' ')}`);
+  const { st } = Said.open(c.link.replace(/^[^#]*/, '')).cabs[0]; designs[name] = { ...full(st.params, st), ...st.params, drawer_open: 0 }; paints[name] = st.paint;
+  // what lies in the bins, as the model reckons with it. [kind, what the bin says about itself, its floor, its things]
+  const lists = st.params.only_bins ? [st.params.own_drawer_things] : designs[name].drawer_things || []; bins[name] = lists.map(l => (l || []).map(q => { const k = Things.look(q); return { kind: q[0], said: Object.fromEntries(q[6].filter(x => x[0] === 'labels' || x[0] === 'sizes')), w: q[3], d: q[4], floor: Bins.FLOOR, things: k.plan[4].map(t => t.map(v => Array.isArray(v) ? v.map(c => +c.toFixed(2)) : typeof v === 'number' ? +v.toFixed(3) : v)) }; }));
 }
+designs.end = full({ ...presets[0].params, drawer_open: 0 }); paints.end = { body: {}, text: {}, use: {}, piece: {} };
+const FIRST = ['pencils', 'first'];      // (what the story begins with. The rest comes in a second file, while people read)
 const plain = (a, planes) => { const b = Buffer.from(a.buffer), n = b.length / planes, o = Buffer.alloc(b.length); for (let p = 0; p < planes; p++) for (let i = 0; i < n; i++) o[p * n + i] = b[i * planes + p]; return zlib.deflateRawSync(o, { level: 9 }).toString('base64'); };
 function pack({ i, position, index }) {
   const at = new Map(), points = [], back = new Uint32Array(index.length), last = [0, 0, 0];
@@ -50,27 +42,29 @@ function pack({ i, position, index }) {
   const byAxis = new Uint32Array(points.length), n = points.length / 3; points.forEach((v, j) => { byAxis[(j % 3) * n + (j / 3 | 0)] = v; });
   return { i, p: plain(byAxis, 4), x: plain(back, 4) };
 }
-const have = new Set(JSON.parse(read('units.json')).units.map(u => `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`)), units = [], plans = {};
-const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, bodies: m.bodies.filter(b => unit !== 'lock' || b.i < 3).map(pack), key });      // (the lock spring and its cover: spring)
+const have = new Set(JSON.parse(read('units.json')).units.map(u => `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`)), units = [], plans = {}; let early = true;
+const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, bodies: m.bodies.filter(b => unit !== 'lock' || b.i < 3).map(pack), key, early });      // (the lock spring and its cover: spring)
   console.log(unit, slot, m.bodies.map(b => b.i).join(), tri, JSON.stringify(units.at(-1)).length); };
-for (const [name, d] of Object.entries(designs)) {
-  const p = U.plan(d);
+// (what the story does not show: the cabinet that grows is made by stretching the first one, and of the one with four bottoms only its drawers are there)
+const mine = (name, u) => u.unit !== 'back_code' && name !== 'shelf' && !(name === 'bottoms' && /^(cabinet_|feet|slider_)/.test(u.unit));
+for (const [name, d] of Object.entries(designs).sort((a, b) => FIRST.includes(b[0]) - FIRST.includes(a[0]))) {
+  const p = U.plan(d), us = p.units.filter(u => mine(name, u)).flatMap(u => name === 'pencils' && u.unit === 'drawer_floor' ? [3, 0, 1, 2].map(i => ({ ...u, unit: 'hf' + i, key: u.key.replace('drawer_floor', 'hf' + i) })) : [u]); early = FIRST.includes(name);
   // (the mesh a piece is made of, its place, its color tag)
-  plans[name] = { m: { ...p.m, slide: undefined }, units: p.units.map(u => ({ unit: u.unit, drawer: u.drawer, key: u.key, at: u.at })) };
-  for (const u of p.units) await build(u.key, u.unit, u.slot, u.set);
+  plans[name] = { m: { ...p.m, slide: undefined }, high: d.only_bins ? 0 : Drawers.inside(k => d[k] ?? U.def[k], p.s.drawers), units: us.map(u => ({ unit: u.unit, drawer: u.drawer, ...(u.unit === 'bin' ? { bin: u.bin } : {}), key: u.key, at: u.at })) };
+  for (const u of us) { early = FIRST.includes(name) && !(u.unit === 'bin' && u.drawer < 2); await build(u.key, u.unit, u.slot, u.set); }      // (bins in drawers that stay shut at first can come later)
 }
-for (const l of Object.values(binsets)) for (const u of l.units) await build(u.key, u.unit, u.slot, u.set);
+early = false;
 // other words for the labels: own (the same drawers, called otherwise), four (one drawer more), and the drawers of the wall: beside, rows
 const words = { own: [], four: [], beside: [], rows: [] };
 for (const [name, w] of Object.entries({ own: ['Power', 'Fix it', 'Pens & tape'], four: ['Cables', 'Batteries', 'Tools', 'Desk'], beside: ['Paper', 'Stickers', 'Paint', 'Yarn', 'Fabric', 'Buttons'], rows: ['Camera', 'Chargers', 'Cables', 'Knobs', 'Hooks', 'Glue', 'Games', 'Cards', 'Beads', 'Ribbon', 'Maps', 'Photos'] }))
-  for (let k = 0; k < w.length; k += 3) for (const u of U.plan({ ...designs.first, label_texts: w.slice(k, k + 3) }).units.filter(u => u.unit === 'labels').slice(0, w.length - k)) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
+  for (let k = 0; k < w.length; k += 3) for (const u of U.plan({ ...designs.first, drawer_things: [], label_texts: w.slice(k, k + 3) }).units.filter(u => u.unit === 'labels').slice(0, w.length - k)) { words[name].push(u.key); await build(u.key, u.unit, u.slot, u.set); }
 
 // ---------------------------------------------------------------- the wall: nine cabinets, the keys between them, and the plan to print it all on three printers
 // Its cabinets differ from the first one in their drawers only, so the page makes their pieces by stretching (stretch.js). The keys come out of the model like the other pieces
 const Together = require('./together.js'), Paint = require('./paint.js'), WHITE = '11100', BLACK = '11101', ORANGE = '10300';
 const paint = c => ({ body: { cabinet: '11103', drawer: c, slider: BLACK, label: WHITE }, text: { cabinet: BLACK, label: BLACK, slider: WHITE, drawer: WHITE }, use: { slider: ORANGE }, piece: {} });
 const rows = { A: { drawer_bin_units: [6, 6, 6], paint: paint('11602') }, M: { drawer_bin_units: [6, 6], paint: paint('11600') }, P: { drawer_bin_units: [5, 5], paint: paint('11603') } };
-for (const r of Object.values(rows)) r.params = { ...designs.first, front_side_gap: 0.5, num_drawers: r.drawer_bin_units.length, drawer_bin_units: r.drawer_bin_units };
+for (const r of Object.values(rows)) r.params = { ...designs.first, drawer_things: [], front_side_gap: 0.5, num_drawers: r.drawer_bin_units.length, drawer_bin_units: r.drawer_bin_units };
 const look = d => k => k in d ? d[k] : U.def[k], cols = [0, 1, 2].map(() => Object.keys(rows)), board = Together.board(cols.map(c => c.map(n => look(rows[n].params))));
 if (board.issues.length) throw new Error('The wall does not fit together: ' + JSON.stringify(board.issues));
 // (its fronts are a little narrower, so that neighbors do not rub: pieces of their own)
@@ -82,7 +76,7 @@ const wall = { rows: Object.fromEntries(Object.entries(rows).map(([n, r]) => [n,
 const soup = m => { const o = new Float64Array(3 * m.T.length); m.T.forEach((v, i) => { for (let d = 0; d < 3; d++) o[3 * i + d] = m.V[3 * v + d]; }); return o; };
 const KEYFILES = ['worker.js', 'plater.js', 'planner.js', 'timemodel.js', 'facts.js', 'fit.js', 'paint.js', 'filaments.js', 'drawers.js', 'things.js'], BEDS = ['h3c', 'h2c', 'h2c'];
 const stamp = createHash('sha256').update(JSON.stringify([src.files, wall, BEDS, 5])).update(KEYFILES.map(f => read(f)).join('')).digest('hex').slice(0, 16);
-let was = null; try { was = JSON.parse(read('intro.json')).wall; } catch (_) { /* the first time */ }
+let was = null; try { was = JSON.parse(read('intro_more.json')).wall; } catch (_) { /* the first time */ }
 if (was && was.stamp === stamp) Object.assign(wall, { stamp, turns: was.turns, plan: was.plan, keyset: was.keyset }); else Object.assign(wall, { stamp }, await planned());
 async function planned() {
   // every part of it, as it lies on the plate, by the engine that makes the print files (a minute and a half)
@@ -140,16 +134,11 @@ function pack3(t) {
   const lo = [0, 1, 2].map(d => Math.min(...t.filter((_, i) => i % 3 === d))), hi = [0, 1, 2].map(d => Math.max(...t.filter((_, i) => i % 3 === d))), id = new Map(), p = [], x = [];
   for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round((t[i + d] - (d < 2 ? (lo[d] + hi[d]) / 2 : lo[2])) * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x };
 }
-// ---------------------------------------------------------------- one snap joint between the right wall and the top (lib/xany.scad), cut open through its hooks, seen from inside the cabinet.
-// wall: without its hooks; bent: the hooks, pressed together by 0, 0.1, 0.2 ... mm; path: how far the top is above its place, and which of these the hooks then need to get out of its way
-const JOINT = `
-hk = ""; hk_t = 0; hk_q = xj_wt[1][1]; hk_x = cab_x1 - wt; hk_c = 3;
-module hk_box() translate([hk_x + hk_c, hk_q - 12, cab_z1 - 13]) cube([12, 24, 26]);
-translate([-hk_x - hk_c, -hk_q, -cab_z1]) {
-  if (hk == "wall") intersection() { let ($xt = 1) cabinet_side(right = true); hk_box(); }
-  if (hk == "top") intersection() { cabinet_top(); hk_box(); }
-  if (hk == "bent") xe_wall(hk_x, cab_z1, 1) translate([hk_q, 0, 0]) xe_swap() xa_sides() translate([0, 0, hk_c]) linear_extrude(xc_w[5] - hk_c) xa_2d(xc_w, hk_t / xa_pin);
-}`;
+// ---------------------------------------------------------------- the folding handle and the stop of the thin drawers in numbers (lib/one_layer_fold.scad, one_layer_stop.scad). turn: [how long a link is, from one to the other, their angle when it is folded and when it is open, the left hinge];
+// squeeze: [how far the drawer opens, the arm's root, its end, the middle of the pad]
+const FOLD = `
+if (hf == "turn") in_drawer(num_drawers - 1) { cube(1); echo(folds = [fo_L, fo_c, fo_t0, fo_t1, fo_x0(), fo_yA - ol_ft]); echo(squeezed = [wr_open(), wr_ya(), wr_yb(), wr_py()]); }
+hf = "";`;
 // ---- a slider in the cabinet's wall (b) and in the drawer, cut open along its middle and seen from the right, the front at the left (lib/slide_stops.scad, lib/slider_key.scad).
 // Its lever is a piece of its own here: at rest (sl_f 0) up to pressed clear (1)
 const SLIDE = `
@@ -168,21 +157,14 @@ ik = ""; if (ik == "cover") sl_cover(); if (ik == "slider") sl_at() { sl_ex(sl_d
 module ik_post(p, g = 0) translate([p[0], p[1], -g]) cylinder(r1 = 2.75 + g, r2 = 2 + g, h = 1 + g, $fn = 24);
 module ik_post2(p, g = 0) translate([p[0], p[1], 0.9]) cylinder(r = 2 + g, h = 2.7, $fn = 24);
 if (ik == "ends") { cube(1); echo(sprung = [[for (i = [0 : 2]) let (e = sl_ends[i]) [for (p = i < 2 ? [e[1], e[0]] : e) [p[0] + sl_am, p[1]]]], [for (P = sl_d_pose) P[0]], sl_S, sl_lift, sl_level, let ($u = drawer_units(0)) lk_fz_k()[0], -sl_h, sl_z1, sl_am, cab_z1]); }`;
-async function jointed() {
+async function moving() {
   fs.writeFileSync(path.join(dir, 'worker.js'), Cache.wrap('worker.js')); await import(pathToFileURL(path.join(dir, 'worker.js')) + '?joint');
-  await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: { ...src.files, 'gridfinidrawer.scad': src.files['gridfinidrawer.scad'] + JOINT + SLIDE + SPRING }, fonts: {} });
-  const defs = Object.entries(U.all(designs.first)).map(([k, v]) => `${k}=${v}`), get = async (n, t = 0) => { const b = Buffer.from((await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, 'part="none"', ...(Array.isArray(n) ? n : [`hk="${n}"`, `hk_t=${t}`])] })).bytes), N = b.readUInt32LE(80), o = []; for (let i = 0; i < N; i++) for (let c = 0; c < 9; c++) o.push(b.readFloatLE(84 + 50 * i + 12 + 4 * c)); return o; };
+  await ask({ type: 'init', module: await WebAssembly.compile(read('wasm/openscad.wasm')), files: { ...src.files, 'gridfinidrawer.scad': src.files['gridfinidrawer.scad'] + FOLD + SLIDE + SPRING }, fonts: {} });
+  const defs = Object.entries(U.all(designs.first)).map(([k, v]) => `${k}=${v}`), get = async n => { const b = Buffer.from((await ask({ type: 'render', id: 1, format: 'binstl', defines: [...defs, 'part="none"', ...n] })).bytes), N = b.readUInt32LE(80), o = []; for (let i = 0; i < N; i++) for (let c = 0; c < 9; c++) o.push(b.readFloatLE(84 + 50 * i + 12 + 4 * c)); return o; };
   // the outline of what is cut: the edges that only one triangle in the cut has
   const outline = t => { const m = new Map(); for (let i = 0; i < t.length; i += 9) if (Math.max(Math.abs(t[i]), Math.abs(t[i + 3]), Math.abs(t[i + 6])) < 1e-3) for (let k = 0; k < 3; k++) { const p = [t[i + 3 * k + 1], t[i + 3 * k + 2]], q = [t[i + 3 * ((k + 1) % 3) + 1], t[i + 3 * ((k + 1) % 3) + 2]], n = [p, q].map(v => v.map(x => x.toFixed(3)).join()).sort().join(' '); m.has(n) ? m.delete(n) : m.set(n, [p, q]); } return [...m.values()]; };
   const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), cross = (A, B, z) => A.some(([a, b]) => B.some(([p, q]) => { const c = [p[0], p[1] + z], d = [q[0], q[1] + z]; return side(a, b, c) * side(a, b, d) < -1e-9 && side(c, d, a) * side(c, d, b) < -1e-9; }));
-  const wall = await get('wall'), top = await get('top'), bent = []; for (let i = 0; i <= 15; i++) bent.push(await get('bent', i / 10));
-  const T = outline(top), H = bent.map(outline), path1 = []; if (!T.length || H.some(h => !h.length)) throw new Error('The joint: nothing is cut');
-  for (let z = 7; z > -0.001; z -= 0.05) { const i = H.findIndex(h => !cross(h, T, z)); if (i < 0) throw new Error(`The joint: the hooks can't get out of the way ${z.toFixed(2)} above`); path1.push([+z.toFixed(2), i / 10]); }
-  if (path1.at(-1)[1] || !path1.some(p => p[1] > 1)) throw new Error('The joint: no snap ' + JSON.stringify(path1));
-  console.log('joint:', path1.filter((p, i) => !i || p[1] !== path1[i - 1][1]).map(p => p.join(':')).join(' ')); 
   const mesh = t => { const id = new Map(), p = [], x = []; for (let i = 0; i < t.length; i += 3) { const q = [0, 1, 2].map(d => Math.round(t[i + d] * 100)), k = q.join(); if (!id.has(k)) { id.set(k, id.size); p.push(...q); } x.push(id.get(k)); } return { p, x }; };
-  // one of the two hooks (the other one is its mirror image) as a closed line, [along the edge, up]; how far it reaches behind the cut
-  const loop = l => { const k = p => p.map(v => v.toFixed(3)).join(), at = new Map(); for (const [a, b] of l) if (a[0] > 0 && b[0] > 0) at.set(k(a), [...(at.get(k(a)) || []), b]), at.set(k(b), [...(at.get(k(b)) || []), a]); const o = [], seen = new Set(); let c = l.find(([a, b]) => a[0] > 0 && b[0] > 0)[0]; while (c) { seen.add(k(c)); o.push(...c.map(v => Math.round(v * 100))); c = (at.get(k(c)) || []).find(n => !seen.has(k(n))); } if (seen.size !== at.size) throw new Error('The joint: a hook in pieces'); return o; };
   // the sliders. bent: the lever, more and more pressed; path: how far the slider is from its place in the wall (or the drawer from its place on the slider), and which of these the lever then needs at least
   const STEPS = 16, slides = {}, along = l => { const k = p => p.map(v => v.toFixed(3)).join(), at = new Map(); for (const [a, b] of l) { at.set(k(a), [...(at.get(k(a)) || []), b]); at.set(k(b), [...(at.get(k(b)) || []), a]); } const o = [], seen = new Set(); let c = l[0][0]; while (c) { seen.add(k(c)); o.push(...c.map(v => Math.round(v * 100))); c = at.get(k(c)).find(n => !seen.has(k(n))); } if (seen.size !== at.size) throw new Error('The slider: a lever in pieces');
     for (let i = 0; i < o.length && o.length > 12;) { const n = o.length, [ax, ay, bx, by, cx, cy] = [-2, -1, 0, 1, 2, 3].map(k => o[(i + k + n) % n]); if (Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) < 1.2 * Math.hypot(cx - ax, cy - ay)) o.splice(i, 2); else i += 2; } return o; };
@@ -201,9 +183,11 @@ async function jointed() {
   // (its floors are 5 mm here, as the lock needs them; the story's cabinet looks like the one without a lock)
   const said = (await one('"ends"')).log.find(l => /sprung/.test(l)), [ends, way, S, lift, level, finger, low, high, am, zTop] = JSON.parse(said.slice(said.indexOf('['))), m1 = plans.carry.m, spring = { ends, way, S, lift, level, fingers: m1.z.slice(0, 3).map(z => z + finger), low: m1.z1 + low, high: m1.z1 + high, up: m1.z1 - zTop, links: [] };
   for (const n of ['cover', 'slider']) spring[n] = mesh((await one(`"${n}"`)).t); for (const i of [0, 1, 2]) spring.links.push(mesh((await one(i)).t)); console.log('spring:', JSON.stringify({ ...spring, cover: 0, slider: 0, links: 0 }), zTop, m1.z1);
-  return { spring, slides, wall: mesh(wall), top: mesh(top), bent: H.map(loop), deep: Math.round(Math.max(...bent[0].filter((_, i) => i % 3 === 0)) * 100), path: path1 };
+  const D3 = [...Object.entries(U.all(designs.pencils)).map(([k, v]) => `${k}=${v}`), 'part="none"'], log = (await ask({ type: 'render', id: 1, format: 'binstl', defines: [...D3, 'hf="turn"'] })).log, num = w => { const l = log.find(l => l.includes(w)); return JSON.parse(l.slice(l.indexOf('['))); }, fold = { turn: num('folds'), squeeze: num('squeezed') }; console.log('fold:', JSON.stringify(fold));
+  return { spring, slides, fold };
 }
-const joint = await jointed(), spring = joint.spring; delete joint.spring;
-fs.writeFileSync(path.join(HERE, 'intro.json'), JSON.stringify({ built: src.built, plans, designs, words, wall, joint, spring, bins: binsets, units: units.map(({ key, ...u }) => u) }));
-console.log(`intro.json: ${units.length} units, ${(fs.statSync(path.join(HERE, 'intro.json')).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read('intro.json')).length / 1e3).toFixed(0)} kB`);
+const { spring, slides, fold } = await moving(), write = (f, o) => { fs.writeFileSync(path.join(HERE, f), JSON.stringify(o)); console.log(`${f}: ${o.units.length} units, ${(fs.statSync(path.join(HERE, f)).size / 1e3).toFixed(0)} kB, gzip ${(zlib.gzipSync(read(f)).length / 1e3).toFixed(0)} kB`); };
+const share = (o, on) => Object.fromEntries(Object.entries(o).filter(([k]) => FIRST.includes(k) === on)), some = on => ({ built: src.built, plans: share(plans, on), designs: share(designs, on), paints: share(paints, on), bins: share(bins, on), units: units.filter(u => u.early === on).map(({ key, early, ...u }) => u) });
+write('intro.json', { ...some(true), slides, fold });
+write('intro_more.json', { ...some(false), words, wall, spring });
 fs.rmSync(dir, { recursive: true, force: true });
