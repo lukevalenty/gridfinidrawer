@@ -69,6 +69,7 @@ html.intro-on>body>header,html.intro-on>body>main{visibility:hidden}
 @media(max-aspect-ratio:1/1) and (max-width:600px){.in3-days{display:none}}
 @media(max-aspect-ratio:1/1) and (max-height:780px){.in3-row>div{height:12px}.in3-row{margin-top:3px}.in3 h2,.in3 h1{font-size:29px}.in3 p{margin-top:8px;font-size:16px;line-height:1.4}.in3 .in3-plan p{font-size:14px;margin-top:6px}}
 @media(max-height:480px){.in3-plan{margin-top:6px}.in3-row{margin-top:2px;font-size:12.5px;line-height:1.2}.in3-row>div{height:10px}.in3-days{display:none}.in3 .in3-plan p,.in3 .in3-note{font-size:14px;margin-top:6px}}
+@media(max-height:400px) and (min-aspect-ratio:1/1){.in3-plan>div{display:none}}
 /* still pictures: an ordinary page */
 #intro.still .in3{height:auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:0 4vw;max-width:1360px;margin:0 auto;padding:70px clamp(20px,4vw,64px) 0}
 #intro.still .in3>div{position:static;height:auto;margin:0;padding:0;order:2}
