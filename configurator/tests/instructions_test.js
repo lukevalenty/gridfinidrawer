@@ -39,7 +39,7 @@ const inPage = async (bed, use, params, steps) => {
   try {
     await send('Runtime.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" }); await send('Page.navigate', { url: web.url });
     if (!await until("window.gfd && gfd.state && window.Instructions && window.Steps && gfd.engine !== 'loading'", 90)) throw new Error('the page did not load');
-    for (const [name, d] of Object.entries(DESIGNS)) { if (only.length && !only.some(o => name.startsWith(o))) continue; const r = await run(`(${inPage})(...${JSON.stringify(d)})`), w = r ? r.wrong : ['failed']; for (const e of errors.splice(0)) w.push(e.slice(0, 300)); for (const x of w) console.log(`WRONG ${name}: ${x}`); bad += w.length; n += r ? r.n : 0; }
+    for (const [name, d] of Object.entries(DESIGNS)) { if (only.length && !only.some(o => name.startsWith(o))) continue; const r = await run(`(${inPage})(...${JSON.stringify(d)})`), w = r && r.wrong ? r.wrong : ['no instructions']; for (const e of errors.splice(0)) w.push(e.slice(0, 300)); for (const x of w) console.log(`WRONG ${name}: ${x}`); bad += w.length; n += r && r.n || 0; }
   } catch (e) { bad++; console.log('WRONG', e.message); } finally { await web.close(); }
   console.log(bad ? `${bad} wrong` : `instructions: ${n} steps of ${only.length || Object.keys(DESIGNS).length} designs`); process.exit(bad ? 1 : 0);
 })();
