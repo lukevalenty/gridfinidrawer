@@ -398,6 +398,24 @@ const PLACES = [
   'piece.drawer_cover_7.body', 'piece.drawer_cover_8.body', 'piece.drawer_cover_9.body', 'piece.drawer_cover_10.body', 'piece.drawer_cover_11.body', 'piece.drawer_cover_12.body', 'piece.drawer_cover_13.body',
   'piece.drawer_cover_14.body', 'piece.drawer_cover_15.body', 'piece.drawer_cover_16.body', 'piece.drawer_cover_17.body', 'piece.drawer_cover_18.body', 'piece.drawer_cover_19.body', 'piece.drawer_cover_20.body',
   'piece.drawer_cover_21.body', 'piece.drawer_cover_22.body', 'piece.drawer_cover_23.body', 'piece.drawer_cover_24.body', 'piece.drawer_cover_25.body', 'piece.drawer_cover_26.body', 'piece.drawer_cover_27.body',
+  // drawers in one piece: their handle, sides, back and bottom
+  'piece.one_pull.body', 'piece.one_sides.body', 'piece.one_back.body', 'piece.one_bottom.body',
+  'piece.one_sides_0.body', 'piece.one_sides_1.body', 'piece.one_sides_2.body', 'piece.one_sides_3.body', 'piece.one_sides_4.body', 'piece.one_sides_5.body', 'piece.one_sides_6.body',
+  'piece.one_sides_7.body', 'piece.one_sides_8.body', 'piece.one_sides_9.body', 'piece.one_sides_10.body', 'piece.one_sides_11.body', 'piece.one_sides_12.body', 'piece.one_sides_13.body',
+  'piece.one_sides_14.body', 'piece.one_sides_15.body', 'piece.one_sides_16.body', 'piece.one_sides_17.body', 'piece.one_sides_18.body', 'piece.one_sides_19.body', 'piece.one_sides_20.body',
+  'piece.one_sides_21.body', 'piece.one_sides_22.body', 'piece.one_sides_23.body', 'piece.one_sides_24.body', 'piece.one_sides_25.body', 'piece.one_sides_26.body', 'piece.one_sides_27.body',
+  'piece.one_bottom_0.body', 'piece.one_bottom_1.body', 'piece.one_bottom_2.body', 'piece.one_bottom_3.body', 'piece.one_bottom_4.body', 'piece.one_bottom_5.body', 'piece.one_bottom_6.body',
+  'piece.one_bottom_7.body', 'piece.one_bottom_8.body', 'piece.one_bottom_9.body', 'piece.one_bottom_10.body', 'piece.one_bottom_11.body', 'piece.one_bottom_12.body', 'piece.one_bottom_13.body',
+  'piece.one_bottom_14.body', 'piece.one_bottom_15.body', 'piece.one_bottom_16.body', 'piece.one_bottom_17.body', 'piece.one_bottom_18.body', 'piece.one_bottom_19.body', 'piece.one_bottom_20.body',
+  'piece.one_bottom_21.body', 'piece.one_bottom_22.body', 'piece.one_bottom_23.body', 'piece.one_bottom_24.body', 'piece.one_bottom_25.body', 'piece.one_bottom_26.body', 'piece.one_bottom_27.body',
+  'piece.one_back_0.body', 'piece.one_back_1.body', 'piece.one_back_2.body', 'piece.one_back_3.body', 'piece.one_back_4.body', 'piece.one_back_5.body', 'piece.one_back_6.body',
+  'piece.one_back_7.body', 'piece.one_back_8.body', 'piece.one_back_9.body', 'piece.one_back_10.body', 'piece.one_back_11.body', 'piece.one_back_12.body', 'piece.one_back_13.body',
+  'piece.one_back_14.body', 'piece.one_back_15.body', 'piece.one_back_16.body', 'piece.one_back_17.body', 'piece.one_back_18.body', 'piece.one_back_19.body', 'piece.one_back_20.body',
+  'piece.one_back_21.body', 'piece.one_back_22.body', 'piece.one_back_23.body', 'piece.one_back_24.body', 'piece.one_back_25.body', 'piece.one_back_26.body', 'piece.one_back_27.body',
+  'piece.one_pull_0.body', 'piece.one_pull_1.body', 'piece.one_pull_2.body', 'piece.one_pull_3.body', 'piece.one_pull_4.body', 'piece.one_pull_5.body', 'piece.one_pull_6.body',
+  'piece.one_pull_7.body', 'piece.one_pull_8.body', 'piece.one_pull_9.body', 'piece.one_pull_10.body', 'piece.one_pull_11.body', 'piece.one_pull_12.body', 'piece.one_pull_13.body',
+  'piece.one_pull_14.body', 'piece.one_pull_15.body', 'piece.one_pull_16.body', 'piece.one_pull_17.body', 'piece.one_pull_18.body', 'piece.one_pull_19.body', 'piece.one_pull_20.body',
+  'piece.one_pull_21.body', 'piece.one_pull_22.body', 'piece.one_pull_23.body', 'piece.one_pull_24.body', 'piece.one_pull_25.body', 'piece.one_pull_26.body', 'piece.one_pull_27.body',
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(
