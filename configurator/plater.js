@@ -313,7 +313,7 @@ function build3MF(spec) {
   // that share its origin (e.g. printed-in TPU feet, filament 2)
   const partsOf = objects.map(o => [{ xml: xmlOf(o.mesh), name: o.name, extruder: o.extruder || 1 },
     ...(o.subs || []).map(sb => ({ xml: xmlOf(sb.mesh), name: sb.name, extruder: sb.extruder || 2 }))]);
-  const nfil = Math.max(1, ...partsOf.flat().map(pt => pt.extruder));
+  const nfil = Math.max(1, ((spec.project || {}).filament_colour || []).length, ...partsOf.flat().map(pt => pt.extruder));      // (all of the project: a file for toolheads can hold some that no part of it uses)
   const total = objects.map(() => 0), nth = instances.map(it => ++total[it.obj]);
   const label = (it, j) => total[it.obj] > 1 ? `${objects[it.obj].name} (${nth[j]} of ${total[it.obj]})` : objects[it.obj].name;
   let next = 1;
