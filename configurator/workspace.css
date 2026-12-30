@@ -169,7 +169,7 @@ body.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.roomy.w
 .sideopen body,.sideopen #tree{overscroll-behavior:contain}
 #side.slides .splitter{display:none}
 #side.slides #sidehead{padding:4px 6px 2px 18px}#side.slides #sidehead h2{font-size:18px}
-#sidetop{display:grid;grid-template-columns:.8fr 1.1fr 1fr;gap:6px;padding:4px 12px 10px;border-bottom:1px solid var(--rule)}
+#sidetop{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 12px 10px;border-bottom:1px solid var(--rule)}
 #sidetop button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 2px;font-size:13px;line-height:1.2;font-weight:550;background:var(--field);border-color:transparent}
 #sidetop svg{color:var(--accent-ink)}
 #side.slides #tree{padding:8px 8px 20px}
