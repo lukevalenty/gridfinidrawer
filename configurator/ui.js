@@ -24,9 +24,9 @@ const level = n => n === 'Home' ? 0 : TABS.includes(n) ? 1 : 2;
 // The browser's own Back (a button or a swipe on a phone) goes the same way as the page's: from a page to the design, from there to Home, and only from Home out of here. Design and Print take each other's place
 const past = (how, n, lv) => { try { history[how]({ ...(history.state || {}), pane: n, lv }, ''); } catch (_) { /* a frame that keeps no history */ } };
 function visit(n) { const s = history.state || {}, lv = s.lv || 0, to = level(n); if (s.pane === n) return; past(to > lv ? 'pushState' : 'replaceState', n, to); }
-// (a box that is open on top goes first, like with Escape, and the page under it stays: one step forward again to where it stands in the history)
+// (a box, or a menu (workspace.js), that is open on top goes first, like with Escape, and the page under it stays: one step forward again to where it stands in the history)
 let stepping = false; const upmost = () => (document.activeElement && document.activeElement.closest('dialog[open]')) || [...document.querySelectorAll('dialog[open]')].pop();
-function shutBox(s) { const d = s.pane && upmost(); if (!d) return false; if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); const by = (s.lv || 0) - level(tab); if (s.pane !== tab && by) { stepping = true; if (by < 0) history.forward(); else history.back(); } return true; }
+function shutBox(s) { const d = s.pane && upmost(); if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); } else if (!(s.pane && G.hooks.over && G.hooks.over())) return false; const by = (s.lv || 0) - level(tab); if (s.pane !== tab && by) { stepping = true; if (by < 0) history.forward(); else history.back(); } return true; }
 addEventListener('popstate', e => { if (stepping) { stepping = false; return; } if (shutBox(e.state || {}) || Intro.back() || G.hooks.back && G.hooks.back()) return; const n = (e.state || {}).pane || (location.hash ? '' : 'Home'); if (!n || !PANES.includes(n) && !WAS.includes(n)) return; if (n === tab || tab === 'Item' && WAS.includes(n)) { if (!document.documentElement.classList.contains('intro-on')) history.back(); return; } show(n, false, true); });
 function show(n, keepPlace, quiet) {
   if (WAS.includes(n)) n = 'Item'; else if (!PANES.includes(n)) n = 'Home';

@@ -297,6 +297,8 @@ function besides({ spot: [x, y], finger }) {
   if (high) list.style.maxHeight = `${high}px`; list.style.left = `${X}px`; list.style.top = `${Y}px`;
 }
 function shut(back) { if (list.hidden) return; list.hidden = true; if (back && menuBy && menuBy.isConnected) menuBy.focus({ preventScroll: true }); }
+// (the browser's Back, ui.js: a menu goes first, then the question where a cabinet should stand. A menu in the list of a phone goes together with the list)
+G.hooks.over = () => { const open = !list.hidden, by = menuBy; shut(); if (open && by && by.isConnected) by.focus({ preventScroll: true, focusVisible: false }); if (window.Sidebar && Sidebar.shown) return false; if (!open && !placing) return false; if (!open) leavePlace(); return true; };
 let closing = false;      // (a tap beside the menu only takes it away)
 addEventListener('pointerdown', e => { closing = !list.hidden && !list.contains(e.target); if (closing) shut(); }, true); addEventListener('resize', () => shut()); addEventListener('keydown', e => { if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); shut(true); } }, true);      // (Escape takes away the menu first, then the list)
 list.addEventListener('keydown', e => { const B = [...list.querySelectorAll('button:not(:disabled)')], i = B.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1 + B.length, Home: 0, End: B.length - 1 }[e.key]; if (to !== undefined) { e.preventDefault(); B[to % B.length].focus(); } else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); shut(true); } });
