@@ -8,7 +8,11 @@
 //
 // Frame of a rail: s the way it is pushed (its front end is the largest s), r out of its panel's edge into the groove, t from the flat side.
 // A profile: [neck, flank, reach, where the flank starts, run of the flank: 0 for a step]; the head is neck + flank thick.
-function or_on() = joint_style == "ordered";
+ordered_parts = "all"; // [all, drawers]      (drawers: they slide together, the cabinet keeps its hooks. Both fit each other's cabinets and drawers)
+function or_drw() = joint_style == "ordered";
+// (covered drawers: the lip that carries the bottom is only 1 mm there, 2.4 mm in open ones)
+function or_cab() = or_drw() && ordered_parts == "all";
+assert(!or_cab() || !lk_on(), "sliding cabinet: the drawer lock's frame goes into the sides from above, but this top comes in from the front. Use ordered_parts = drawers");
 or_T = [2.6, 1.7, 5.0, 1.4, 1.7];            // cabinet top ...
 or_B = [3.6, 1.4, 3.9, 1.4, 1.4];            // ... bottom: thicker and shallower; back: the thinnest and deepest. So none goes into another one's groove
 or_K = [2.2, 1.3, 5.9, 2.5, 1.3];            // back: its flank moves by or_kd at both ends (the wedges)
