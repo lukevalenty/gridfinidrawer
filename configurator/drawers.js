@@ -80,6 +80,18 @@ function list(g) {
 }
 // how a drawer's handle is made: 'apart' (the fold-out one: a part of its own), 'front' (printed on the front, as a body of its own), 'one' (part of a thin drawer, so it has that drawer's color), '' (none)
 const grip = d => d.type === 'thin' ? 'one' : d.type === 'slim' ? 'front' : { flip_pull: 'apart', original: 'front' }[d.pull] || '';
+// it is printed in one piece, so its parts can have other colors than its front or its body: 'one' with its front, 'body' where that clicks on, '' (five parts, each printed alone)
+const whole = d => d.type === 'thin' || d.made === 'one_piece' ? 'one' : d.made === 'body_front' ? 'body' : '';
+// ... and its handle, where that is printed on it (not the push button and the folding one of thin drawers: they move)
+const held = (g, d) => d.type === 'thin' && !d.fold && getter(g)('one_layer_pull') !== 'push_button';
+// ... and in how many layers of 0.2 its parts are (lib/drawer_colors.scad): all of it, its bottom, where sides and back start, and the handle on it. For the time that other colors take; near enough
+const DEEP = { pencils: 2.6, thin_markers: 3.8, markers: 6, pens: 4.4 };
+function tiers(g, d) {
+  const get = getter(g), n = v => Math.round(v / 0.2), ge = get('grid_extra_thickness') ?? 3, h = DEEP[d.bottom] || 0, wide = Math.max(get('grid_width'), get('grid_depth')) * 42;
+  if (d.type === 'thin') { const all = n(thinHigh(g, d) + (d.rise || 0)); return { all, bottom: d.low ? d.bottom === 'gridfinity' ? 28 : 16 : n(2.2 + h), wall: d.slides === 'simple' ? 16 : 4, handle: Math.min(50, all) }; }
+  const up = d.made === 'body_front' ? 4 : 0, plate = Math.max(get('flat_floor_thickness') || 0, wide > 150 ? 3 : 2.4);      // (up: a body starts higher, over the hooks at the walls' lower edge)
+  return { all: n(binPitch(g, d.u) - get('cover_gap') - (up ? 4 : 0)), bottom: Math.max(16, d.bottom === 'gridfinity' ? n(4.65 + ge + 2.5 - up) : n(plate + h)), wall: 16, handle: 0 };
+}
 // the settings for these drawers; g: today's. A choice that all drawers share becomes the cabinet's.
 function save(L, g) {
   const get = getter(g), trim = l => { while (l.length && (l[l.length - 1] === '' || (Array.isArray(l[l.length - 1]) && !l[l.length - 1].length))) l.pop(); return l; }, all = f => L.every(d => f(d) === f(L[0]));
@@ -165,6 +177,6 @@ function instead(o, get) {
 }
 // the same for the label of drawer n: 0 the label, 1 the words on it
 const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '0');
-const api = { grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { grid, setBack, grip, whole, held, tiers, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

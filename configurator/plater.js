@@ -38,6 +38,11 @@ function parseSTL(bytes, centre) {
   return { V: Vf, T: Uint32Array.from(keep), size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]], centre: c };
 }
 
+// a drawer that was cut into bodies (partsPlan: cut): its size and its middle are those of all of them together, not of the one that is left
+function joined(mesh) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity], all = [mesh, ...mesh.subs]; for (const { V } of all) for (let i = 0; i < V.length; i++) { const a = i % 3; if (V[i] < min[a]) min[a] = V[i]; if (V[i] > max[a]) max[a] = V[i]; }
+  const c = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]], size = max.map((v, a) => v - min[a]), centre = mesh.centre.map((v, a) => v + c[a]); for (const m of all) { for (let i = 0; i < m.V.length; i++) m.V[i] -= c[i % 3]; m.centre = centre; } mesh.size = size; return mesh;
+}
 // ---------------------------------------------------------------- plating (MaxRects, best short side fit)
 function Bin(W, H) { this.free = [{ x: 0, y: 0, w: W, h: H }]; }
 Bin.prototype.find = function (w, h) {
@@ -467,6 +472,8 @@ function basePlan(p, soft) {
   return [e('floor_base', 1, 'FLOOR BASE', false, { settings: { sparse_infill_density: '10%' } }), rubber ? e('base_foot_tpu', 4, 'FLOOR BASE FOOT - ' + soft, true) : e('base_foot', 4, 'FLOOR BASE FOOT'), e('base_shim', 4, 'LEVELING SHIM')];
 }
 const softOf = opts => Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
+// the bodies that a drawer in one piece can come apart into: [name in the model, in the print file]
+const CUTS = { sides: ['sides', 'Sides'], back: ['back', 'Back'], bottom: ['bottom', 'Bottom'], pull: ['handle', 'Handle'] };
 function partsPlan(p, opts) {
   if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
   const L = Drawers.list(p), n = L.length;
@@ -486,6 +493,11 @@ function partsPlan(p, opts) {
   const its = (part, g) => ({ piece: Paint.each(part, g[0]), ...(g.split ? { drawers: g } : {}) });
   // a front whose handle has another color: the handle is a body of its own in the same file (one change of filament, where it starts)
   const handled = g => P0 && stood(g[0]) && fil('pull_' + g[0], 'body') !== fil(Paint.front(g[0]), 'body') ? { subs: [{ part: 'drawer_face_pull', name: 'Handle' }], over: { pull_apart: true } } : {}, both = g => handled(g).subs ? ' + handle in its own color' : '';
+  // a drawer in one piece whose handle, sides, back or bottom have another color than its front (or its body): each a body of its own in the same file. The model cuts them out of it (lib/drawer_colors.scad)
+  const cut = (g, part) => { if (!P0) return {}; const d = L[g[0]], w = Drawers.whole(d), main = fil(w === 'body' ? Paint.each('drawer_body', g[0]) : Paint.front(g[0]), 'body'), l = Paint.partsOf(g[0], w === 'body', Drawers.held(p, d)).filter(k => fil(k, 'body') !== main).map(k => CUTS[k.split('_')[1]]); return l.length ? { subs: l.map(([k, name]) => ({ part: `${part}_${k}`, name })), over: { drawer_apart: l.map(x => x[0]) } } : {}; };
+  // drawers of one shape in other colors
+  const tinted = g => P0 ? Paint.alike(P0, g, opts.bed, k => { const w = Drawers.whole(L[k]); return [w === 'body' ? [Paint.each('drawer_body', k), 'body'] : [Paint.front(k), 'body'], ...(w === 'body' ? [] : [[Paint.front(k), 'text']]), ...Paint.partsOf(k, w === 'body', Drawers.held(p, L[k])).map(x => [x, 'body'])]; }) : [g];
+  const whole = g => tinted(g).map(x => Object.assign(x, { first: g[0] }));
   const out = [];
   // ks: the drawers it is for
   const add = (part, qty, name, drawer = 0, tpu = false) => out.push({ part, drawer, qty, name, tpu });
@@ -496,8 +508,8 @@ function partsPlan(p, opts) {
   for (const h of groups(bins, d => d.u)) {
     // (a drawer without sliders has other sides, one without bins a back without windows)
     const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = alike(groups(f5, d => d.bottom === 'gridfinity'), 'drawer_back'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : d.bottom === 'things' ? d.things : 0];
-    { const G = alike(groups(way('body_front'), inside), 'drawer_body'); for (const g of G) own('drawer_body', g, 'DRAWER BODY' + t + which(g, G), its('drawer_body', g)); }
-    { const G = groups(way('one_piece'), inside).flatMap(colors); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g }); }
+    { const G = groups(way('body_front'), inside).flatMap(g => tinted(g).map((x, i, a) => Object.assign(x, { first: g[0], split: a.length > 1 }))); for (const g of G) own('drawer_body', g, 'DRAWER BODY' + t + which(g, G), { ...its('drawer_body', g), ...cut(g, 'drawer_body') }); }
+    { const G = groups(way('one_piece'), inside).flatMap(whole); for (const g of G) own('drawer_body', g, 'DRAWER' + t + which(g, G), { piece: Paint.front(g[0]), drawers: g, ...cut(g, 'drawer_body') }); }
     for (const [part, name] of [['drawer_side_left', 'DRAWER LEFT'], ['drawer_side_right', 'DRAWER RIGHT']]) { const C = alike(S, part); for (const g of C) own(part, g, name + t + which(g, C), its(part, g)); }
     for (const g of B) own('drawer_back', g, 'DRAWER BACK' + t + which(g, B), its('drawer_back', g));
     // fronts of the same height but another color or handle are a part of their own; which: which of these drawers (0 = bottom) are in it
@@ -517,12 +529,12 @@ function partsPlan(p, opts) {
   // thin drawers are one piece in the color of their front. Their pulls stand left, in the middle and right by turns, or are the same on all (drawers.js: col)
   for (const h of groups(low, d => [d.low, d.bottom, ...(d.low ? floorOf(d) : [])])) {
     // named by what one can see: where the pull stands, and without sliders if there are both kinds; only drawers that then still have the same name also get their numbers
-    const F = groups(h, (d, k) => [d.slides, d.col, d.rise]).flatMap(colors), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => L[k].col)).size > 1;
+    const F = groups(h, (d, k) => [d.slides, d.col, d.rise]).flatMap(whole), both = new Set(h.map(k => L[k].slides)).size > 1, many = new Set(h.map(k => L[k].col)).size > 1;
     // (low ones with another bottom than others of their height say which)
     const like = d => d.low ? low.filter(k => L[k].low === d.low) : [], bottoms = new Set(like(L[h[0]]).map(k => L[k].bottom)).size > 1, same = like(L[h[0]]).some(k => L[k].bottom === L[h[0]].bottom && !h.includes(k)), inside = { gridfinity: 'squares', flat: 'flat', dividers: 'compartments' }[L[h[0]].bottom];
     const said = g => [bottoms ? inside : '', many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
     const name = g => { const s = said(g), twin = same || F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
-    for (const g of F) own('drawer_floor', g, (L[h[0]].low ? L[h[0]].low + ' UNIT DRAWER' : Drawers.THIN[L[h[0]].lane].part) + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1 });
+    for (const g of F) own('drawer_floor', g, (L[h[0]].low ? L[h[0]].low + ' UNIT DRAWER' : Drawers.THIN[L[h[0]].lane].part) + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1, ...cut(g, 'drawer_floor') });
   }
   out.push(...binsPlan(p, ALL.filter(k => (L[k].type === 'bins' || L[k].low) && L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
   // sliders: one entry for each real part
@@ -801,7 +813,7 @@ function layout(plan, meshes, bed, extra) {
   return { spec, plates, oversize, notes, tip, filaments: fils, towers, noTower };
 }
 
-const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, solidOf, areaOf, barsOf, changes, hours };
+const api = { parseSTL, joined, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, solidOf, areaOf, barsOf, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

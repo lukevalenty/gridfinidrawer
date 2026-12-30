@@ -196,11 +196,13 @@ function Units(params, lit) {
   return { design, own, measures, opens, plan, all, def };
 }
 // The color tag of a body: by it paint.js knows the piece. For the cabinet's parts the model's own (functions pc, pt and pu); every drawer's parts are pieces of their own ('drawer_back_2|text').
-// body: 0 the part, 1 the text on it, 2 its symbols, 3 words on bins that are part of it. own: the bin's own colors { ink, color }
+// body: 0 the part, 1 the text on it, 2 its symbols, 3 words on bins that are part of it; of a drawer in one piece 0 its front (where that clicks on, all of its body that has no color of its own: its bottom) and 4 its sides, 5 back, 6 bottom, 7 handle (lib/drawer_colors.scad). own: the bin's own colors { ink, color }
 const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', back_code: 'f2f2e5' };
 const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030', floor_base: '3a3d46' };
+const ONE = ['sides', 'back', 'bottom', 'pull'];
 Units.tag = (unit, body, drawer, s, own) => {
   const d = DRAWER[unit] && s && s.drawers ? s.drawers[drawer] : null;
+  if (unit === 'drawer_floor' && body > 3) return `${d.made === 'body_front' ? 'body' : 'one'}_${ONE[body - 4]}_${drawer}|body`;
   if (unit === 'drawer_face' || unit === 'drawer_floor' && (d.type === 'thin' || d.made === 'one_piece')) return Drawers.frontTag(drawer, body);
   if (unit === 'labels') return Drawers.labelTag(drawer, body);
   if (DRAWER[unit]) return `${unit === 'drawer_floor' && standing(d) ? 'drawer_body' : unit}_${drawer}|${['body', 'text', 'use', 'words'][body]}`;

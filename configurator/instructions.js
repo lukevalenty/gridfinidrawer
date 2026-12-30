@@ -26,7 +26,8 @@ function binsOf(d) {
 function jobs(d) {
   const v = d.value, two = v('joint_marks') === 'color' && v('assembly_marks'), lit = root.Paint.leverInk(v), J = [], add = (...items) => J.push({ items, over: [] });
   const cab = n => { const r = [[n, asPart(n)]]; if (two) r.push([n + '.ink', ink(n)]); return r; };
-  const drw = (n, k) => { const r = [[`${n}@${k}`, inDrawer(k, asPart(n))]]; if (two) r.push([`${n}@${k}.ink`, inDrawer(k, ink(n))]); return r; };
+  // (drawers in one piece of several colors: the bodies they print as, lib/drawer_colors.scad. All of them then, for one body serves drawers in other colors too)
+  const drw = (n, k) => { const w = d.tinted && /^drawer_(body|floor)$/.test(n) ? root.Drawers.whole(d.list[k]) : '', r = w ? [[`${n}@${k}`, inDrawer(k, `dc_rest(dc_parts()){${asPart(n)}}`)], ...root.Paint.partsOf(k, w === 'body', root.Drawers.held(v, d.list[k])).map(x => x.split('_')[1]).map(b => [`${n}@${k}.${b}`, inDrawer(k, `dc_body("${b === 'pull' ? 'handle' : b}"){${asPart(n)}}`)])] : [[`${n}@${k}`, inDrawer(k, asPart(n))]]; if (two) r.push([`${n}@${k}.ink`, inDrawer(k, ink(n))]); return r; };
   const sld = (s, k, tag = '') => { const n = 'slider_' + s, thin = d.list[k].type === 'thin', r = [[`${n}${tag}@${k}`, inDrawer(k, slider(s === 'right', thin, asPart(n)))]]; if (two) r.push([`${n}${tag}@${k}.ink`, inDrawer(k, slider(s === 'right', thin, ink(n)))]); if (lit) r.push([`${n}${tag}@${k}.use`, inDrawer(k, slider(s === 'right', thin, lever(n)))]); return r; };
   add(...cab('cabinet_side_left')); add(...cab('cabinet_side_right')); add(...cab('cabinet_back'));
   add(...cab('cabinet_top')); add(...cab('cabinet_bottom'));
@@ -104,7 +105,7 @@ function design(G) {
   const join = plan.some(e => e.part === 'sbs_keys'), tall = plan.some(e => e.part === 'sbs_tall_keys');
   const defs = G.params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
   const light = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;      // a phone
-  return { light, value, n, us, list, from, ready, last, demo, button, fold, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), handled: plan.some(e => e.over && e.over.pull_apart) };
+  return { light, value, n, us, list, from, ready, last, demo, button, fold, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), handled: plan.some(e => e.over && e.over.pull_apart), tinted: plan.some(e => e.over && e.over.drawer_apart) };
 }
 
 // what: { show: ['frame' | 'ring' (the floor base and its feet) | 'base' (the cabinet goes on it) | 'carry' | 'sliders' | 'make' | 'stand' | 'tray' | 'put' | 'bins' | 'use' | 'keys'], make: the drawer that is put together, put: [drawers that go into the cabinet, with their sliders],
@@ -223,13 +224,13 @@ async function build(d, say = () => {}) {
 
 // ---------------------------------------------------------------- the pieces, in their places
 // The filament of a piece ('body') or of what is on it ('text', 'use', 'pull': the handle on a front). own: a bin's own color and the one of its words
-const inkOf = id => /\.use$/.test(id) ? 'use' : /\.pull$/.test(id) ? 'pull' : 'text', filament = (d, p, what) => what === 'pull' ? root.Paint.filament(d.paint, 'pull_' + root.Paint.piece(p.paint).n, 'body', d.bed) : root.Paint.filament(d.paint, p.paint, (p.own || {})[what] || what, d.bed);
+const inkOf = id => /\.use$/.test(id) ? 'use' : /\.pull$/.test(id) ? /^drawer_floor/.test(id) ? 'handle' : 'pull' : (/\.(sides|back|bottom)$/.exec(id) || [, 'text'])[1], filament = (d, p, what) => /^(handle|sides|back|bottom)$/.test(what) ? root.Paint.filament(d.paint, (/^drawer_body/.test(p.paint) ? 'body_' : 'one_') + (what === 'handle' ? 'pull' : what) + '_' + root.Paint.piece(p.paint).n, 'body', d.bed) : what === 'pull' ? root.Paint.filament(d.paint, 'pull_' + root.Paint.piece(p.paint).n, 'body', d.bed) : root.Paint.filament(d.paint, p.paint, (p.own || {})[what] || what, d.bed);
 const ownBin = q => { const T = root.Things, c = T.find(q[6], 'color'), i = T.find(q[6], 'ink'); return c || i ? { own: { ...(c ? { body: 'body<' + c } : {}), text: c ? `text<${i || ''}<${c}` : 'text:' + i } } : {}; };
 // A piece: { mesh, inks: [mesh ids of its second colors: .ink its text, .use its symbols], paint: [piece in paint.js], at: [x, y, z] from the mesh to its place in the cabinet }.
 const FINISHED = [{ t: [0, 0, 0] }], add3 = (a, b) => a.map((v, i) => v + b[i]);
 function pieces(d, kit) {
   const has = id => kit.mesh.has(id), P = kit.P;
-  const make = (mesh, paint, at = [0, 0, 0], more = {}) => ({ mesh, inks: [mesh + '.ink', mesh + '.use', mesh + '.pull'].filter(has), paint, at, ...more });
+  const make = (mesh, paint, at = [0, 0, 0], more = {}) => ({ mesh, inks: ['ink', 'use', 'pull', 'sides', 'back', 'bottom'].map(x => `${mesh}.${x}`).filter(has), paint, at, ...more });
   const moved = (p, v) => ({ ...p, at: add3(p.at, v) }), many = n => { const o = []; for (let i = 0; has(`${n}#${i}`); i++) o.push(`${n}#${i}`); return o; };
   const cab = n => make('cabinet_' + n, 'cabinet_' + n), lift = (k, j) => [0, 0, P.z[k] - P.z[j]];
   const drw = (n, k) => { const j = d.from(n, k); return j < 0 ? null : make(`${n}@${j}`, n === 'drawer_face' || d.ready(d.list[k]) ? root.Paint.front(k) : root.Paint.each(n, k), lift(k, j)); };
