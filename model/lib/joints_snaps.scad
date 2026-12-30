@@ -10,7 +10,7 @@ js = joint_style == "snaps";
 // NOTHING IN A CLOSED JOINT STAYS BENT: PLA slowly gives way. Latches, nubs and the drawer's sides bend only while a part goes on, then they rest free. What holds firm is solid on solid.
 // js_fit: how tight, in mm on every face. 0: goes together even if a printer prints every face 0.15 too fat. 0.05: up to 0.10 too fat. More is firmer.
 // Print the part "fit_gauge" once: the tightest slot the finger still slides into by hand tells the number (one to six dots: 0, 0.025, 0.05, 0.075, 0.10, 0.125)
-js_fit = 0.05;                          // (0 to 0.14. When it goes on the page: add it at the end of SETTINGS in configurator/sharecode.js)
+js_fit = 5 / 100;                      // (0 to 0.14. Written as a sum so that it is no setting of the page yet. To make it one: add it at the end of SETTINGS in configurator/sharecode.js)
 function jg2() = 0.30 - 2 * js_fit;     // room between two faces that both print as outlines
 function jg1() = 0.15 - js_fit;         // ... where one of the two is a layer, which comes out true
 // With the drawer lock the top has to come last and from above: the lock frame hangs in it and its two blades go down into both walls. So that edge keeps the hooks and
