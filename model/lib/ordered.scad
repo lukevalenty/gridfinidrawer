@@ -13,7 +13,7 @@ or_T = [2.6, 1.7, 5.0, 1.4, 1.7];            // cabinet top ...
 or_B = [3.6, 1.4, 3.9, 1.4, 1.4];            // ... bottom: thicker and shallower; back: the thinnest and deepest. So none goes into another one's groove
 or_K = [2.2, 1.3, 5.9, 2.5, 1.3];            // back: its flank moves by or_kd at both ends (the wedges)
 or_S = [2.8, 1.4, 4.0, 2.0, 0];            // the drawer sides' front ends: thick and shallow ...
-or_R = [1.8, 1.2, 4.9, 2.4, 0];            // ... and rear ends: thin and deep (beside them the slide groove runs through the back: 4.5 mm are left)
+or_R = [1.8, 1.2, 4.4, 2.4, 0];            // ... and rear ends: thin and deep (beside them the slide groove runs through the back: 4.5 mm are left)
 function or_E(b) = b ? or_R : or_S;
 or_F = [3.2, 1.4, 4.4, 2.0, 0];            // the drawer bottom's edges
 or_ct = [0.1, 0.25];                    // play in t: at the flat side, at the other
@@ -26,11 +26,11 @@ or_wx = 4.4;
 or_kz = 4.8;                            // it is this much shorter than the walls at both ends
 // pads: a finger lying in the groove; its flank stands out by or_pp(p) and pulls the seam shut
 // (their size: bent by 0.75 more than nothing they stretch 1.5 %)
-function or_pl(p) = p[4] > 0 ? 16 : 13; function or_pt(p) = p[4] > 0 ? 2.6 : 2.2; function or_pp(p) = p[4] > 0 ? 0.6 : 0.45;
+function or_pl(p) = p[4] > 0 ? 16 : 14; function or_pt(p) = p[4] > 0 ? 2.4 : 2.1; function or_pp(p) = p[4] > 0 ? 0.5 : 0.45;
 function or_pq(p) = or_pp(p) + or_cr(p) - (p[4] > 0 ? or_ct[1] : 0); function or_pg(p) = p[3] - or_pq(p);      // (nothing of its head hangs over its neck)
 // latches: a finger at the rail's rear end with a tooth
-or_ul = 16; or_ut = 1.8; or_uh = 0.9;       // (on the drawer's low ends)
-or_ll = 20; or_lt = 2.2; or_lh = 1.2; or_lw = 2.4; or_tan = tan(12);
+or_ul = 16; or_ut = 1.8; or_uh = 1.7;       // (on the drawer's low ends)
+or_ll = 20; or_lt = 2.2; or_lh = 1.5; or_lw = 2.4; or_tan = tan(12);
 
 or_springs = true;                      // false: without pads and latches' fingers (for checks)
 module or_slice(s, P) translate([s, 0, 0]) rotate([90, 0, 90]) translate([0, 0, -0.005]) linear_extrude(0.01) polygon(P);       // P: [r, t]
@@ -70,13 +70,13 @@ module or_pad(p, s0) if (or_springs) { f = p[3]; N = p[0]; H = N + p[1]; L = or_
     } }
 // ---- a latch: free end at s0, root at s0 + or_ll
 module or_latch_cut(p, s0, L = or_ll) translate([s0 - 0.8, 0, -1]) cube([L + 0.8, 20, 30]);
-// h: its tooth's height; w: how wide the tooth's end is; k: how long the ramp behind it
-module or_latch(p, s0, h = or_lh, w = or_lw - 0.9, k = 3.3, L = or_ll, lt = or_lt) if (or_springs) { R = p[2]; r0 = R - lt; H = p[0] + p[1]; a = s0 + 1.2;
+// h: its tooth's height; w: how wide the tooth's end is; k: how long the ramp behind it; o: how far it stands from the free end
+module or_latch(p, s0, h = or_lh, w = or_lw - 0.9, k = 3.3, L = or_ll, lt = or_lt, o = 1.2) if (or_springs) { R = p[2]; r0 = R - lt; H = p[0] + p[1]; a = s0 + o;
     intersection() { linear_extrude(H) polygon([[s0, r0], [s0, R - 0.1], [a, R - 0.1], [a - h * or_tan, R + h], [a + w, R + h], [a + w + k, R - 0.1], [s0 + L + 0.5, R - 0.1], [s0 + L + 0.5, 0], [s0 + L, 0], [s0 + L, r0 - 1.2], [s0 + L - 1.2, r0]]);
         or_run(s0 - 1, s0 + L + 1) polygon([[-1, 0], [-1, p[0]], [p[3], p[0]], [p[3] + p[4], H], [R + 3, H], [R + 3, 0]]); } }
 // the same the other way up: root at s0, free end at s0 + L
 module or_latch_up(p, s0) if (or_springs) { L = or_ul; R = p[2]; r0 = R - or_ut; H = p[0] + p[1]; h = or_uh; a = s0 + L - 4.6;
-    intersection() { linear_extrude(H) polygon([[s0 - 0.5, 0], [s0 - 0.5, R - 0.1], [a, R - 0.1], [a - h * or_tan, R + h], [a + 1.4, R + h], [a + 4.0, R - 0.6], [s0 + L, R - 0.8], [s0 + L, r0], [s0 + 1.2, r0], [s0, r0 - 1.2], [s0, 0]]);
+    intersection() { linear_extrude(H) polygon([[s0 - 0.5, 0], [s0 - 0.5, R - 0.1], [a, R - 0.1], [a - h * or_tan, R + h], [a + 1.2, R + h], [a + 3.4, R - 0.4], [s0 + L, R - 0.8], [s0 + L, r0], [s0 + 1.2, r0], [s0, r0 - 1.2], [s0, 0]]);
         or_run(s0 - 1, s0 + L + 1) polygon([[-1, 0], [-1, p[0]], [p[3], p[0]], [p[3], H], [R + 3, H], [R + 3, 0]]); } }
 module or_notch_up(p, s0, e) let (a = s0 + or_ul - 4.6 - 0.25, R = p[2]) translate([0, 0, -or_ct[0]])
     linear_extrude(p[0] + p[1] + or_ct[1] + or_ct[0]) polygon([[a, R - 0.1], [a - (or_uh + e) * or_tan, R + or_uh + e], [a + 1.9, R + or_uh + e], [a + 4.4, R - 0.1]]);
@@ -84,7 +84,7 @@ module or_notch_up(p, s0, e) let (a = s0 + or_ul - 4.6 - 0.25, R = p[2]) transla
 module or_tail(p, s0, v, w = 1.8) if (or_springs) translate([s0, -v, 0]) cube([w, p[2] - or_lt + v + 0.3, p[0]]);
 module or_tail_room(p, s0, v, w = 1.8, g = 2.4) translate([s0 - 0.6, -v - g, -1]) cube([w + 1.2, v + g + 0.01, 1 + p[0] + 0.8]);
 // the hole for the tooth
-module or_notch(p, s0, e = or_cd, or_lh = or_lh) let (a = s0 + 1.2 - 0.25, R = p[2], b = s0 + 1.2 + or_lw - 0.4) translate([0, 0, -or_ct[0]])
+module or_notch(p, s0, e = or_cd, or_lh = or_lh, o = 1.2) let (a = s0 + o - 0.25, R = p[2], b = s0 + o + or_lw - 0.4) translate([0, 0, -or_ct[0]])
     linear_extrude(p[0] + p[1] + or_ct[1] + or_ct[0]) polygon([[a, R - 0.1], [a - (or_lh + e) * or_tan, R + or_lh + e], [b, R + or_lh + e], [b + 2.6, R - 0.1]]);
 // the back stops where it is tight, so its tooth finds one of a row of holes
 or_rh = 0.9; or_rp = 2.6; or_rn = 4;
@@ -154,11 +154,11 @@ function or_es(b) = [b ? fl_z0 + or_F[0] + or_F[1] + or_ct[1] + 0.6 : side_z0 + 
 function or_ez(b) = or_es(b)[0] + (b ? or_ul + 0.8 : or_ul);             // the latch ends here
 function or_ep(b) = let (a = or_ez(b) + 1.5, c = or_es(b)[1] - 4.5) c - a >= or_pl(or_S) + 0.8 ? or_pads(or_S, a, c, 15) : [];
 module or_e_rail(b) { p = or_E(b); e = or_es(b); difference() { or_rail_solid(p, [[e[0], 0], [e[1], 0]], or_nl = or_ne); if (b) translate([e[0], 0, -1]) cube([or_ul + 0.8, 20, 30]); else or_latch_cut(p, e[0], or_ul); for (s = or_ep(b)) or_pad_cut(p, s); }
-    if (b) { translate([-0.4, 0, 0]) or_run(e[0], e[0] + 0.41) polygon([[-0.6, 0], [p[2] - 0.6, 0], [p[2] - 0.6, p[0]], [-0.6, p[0]]]); or_latch_up(p, e[0]); translate([e[0] + or_ul - 1.7, 0, 0]) or_utail(p); } else { or_latch(p, e[0], or_uh, 1.5, 3.0, or_ul, or_ut); or_tail(p, e[0], 3.0, 1.7); translate([e[0], 0.05, 0]) cube([1.7, 1.75, p[0] + 0.65]); }      // (its step does the same for a front held upside down)
+    if (b) { translate([-0.4, 0, 0]) or_run(e[0], e[0] + 0.41) polygon([[-0.6, 0], [p[2] - 0.6, 0], [p[2] - 0.6, p[0]], [-0.6, p[0]]]); or_latch_up(p, e[0]); translate([e[0] + or_ul - 1.7, 0, 0]) or_utail(p); } else { or_latch(p, e[0], or_uh, 1.5, 3.0, or_ul, or_ut, 3.8); or_tail(p, e[0], 3.0, 1.7); translate([e[0], 0.05, 0]) cube([1.7, 1.75, p[0] + 0.65]); }      // (its step does the same for a front held upside down)
     for (s = or_ep(b)) or_pad(p, s); }
 module or_utail(p) if (or_springs) translate([0, -3, 0]) cube([1.7, p[2] - or_ut + 3.3, p[0]]);
 module or_e_room(b) { p = or_E(b); if (b) translate([or_es(b)[0] + or_ul - 1.7, 0, 0]) or_tail_room(p, 0, 3.0, 1.7); else or_tail_room(p, or_es(b)[0], 3.0, 1.7); }
-module or_e_groove(b, z0) { p = or_E(b); e = or_es(b); or_groove(p, [[z0 - 1, 0], [e[1] + 0.35, 0]], z0, or_cb); if (b) or_notch_up(p, e[0], 0.5); else or_notch(p, e[0], 0.5, or_uh); or_mouth(p, z0, 5, 2.4, or_cb); }
+module or_e_groove(b, z0) { p = or_E(b); e = or_es(b); or_groove(p, [[z0 - 1, 0], [e[1] + 0.35, 0]], z0, or_cb); if (b) or_notch_up(p, e[0], 0.35); else or_notch(p, e[0], 0.4, or_uh, 3.8); or_mouth(p, z0, 5, 2.4, or_cb); }
 // the bottom's tabs: dovetails that hold front and back in the middle. Their slots are open below
 function or_tw(b) = b ? 16 : 12; or_tr = 4.4; or_tf = 0.5; or_th = 4.6;      // width at the edge, reach, flare per mm, height
 function or_tx() = let (n = max(1, floor(grid_width / 2))) [for (k = [0 : n - 1]) (k + 0.5) * gw / n];
