@@ -11,7 +11,11 @@ def cabinet():
       drawer_face_clearance=R([2.5,2.5,1.5]),cover_gap=R([1,1,.6]),face_chamfer=R([2,2,1,3]),handle_width=R([0,0,0,100,130]),label_holder=R([True,True,False]),label_position=R(['auto','left']))
 def model(i,d):
     f=f'{T}/{i}.scad'; open(f,'w').write(f'include <{MODEL}>\n'+''.join(f'{k}={json.dumps(v)};\n' for k,v in d.items())+'part="none";\necho(ANSWER=[for(k=[0:num_drawers-1]) let($u=drawer_units(k),$drawer_index=k) $u<4?"":str(op()?op_one()?"one_piece":"body_front":""," ",hd_style(hs()))]);')
-    subprocess.run([OPENSCAD,'--backend=manifold','-o',f+'.echo',f],capture_output=True); a=[l for l in open(f+'.echo') if 'ANSWER' in l]; return json.loads(a[0].split('=',1)[1]) if a else None      # (None: a cabinet that cannot be, the model stops)
+    for _ in range(4):      # (on a busy computer OpenSCAD now and then ends without an answer: ask again)
+        r=subprocess.run([OPENSCAD,'--backend=manifold','-o',f+'.echo',f],capture_output=True)
+        if os.path.exists(f+'.echo'): break
+    else: raise SystemExit(f'OpenSCAD gave no answer four times (it ended with {r.returncode}): {r.stderr[-300:]}')
+    a=[l for l in open(f+'.echo') if 'ANSWER' in l]; return json.loads(a[0].split('=',1)[1]) if a else None      # (None: a cabinet that cannot be, the model stops)
 D=[cabinet() for _ in range(N)]
 with ThreadPoolExecutor(4) as e: A=list(e.map(model,range(N),D))
 JS="const D=require(process.argv[1]);let s='';process.stdin.on('data',x=>s+=x).on('end',()=>console.log(JSON.stringify(JSON.parse(s).map(p=>D.list({simple_stop:true,drawer_lock:'none',drawer_slides:'sliders',drawer_bottom:'gridfinity',bin_units:6,...p}).map(d=>d.type==='bins'?d.made+' '+d.pull:'')))))"
