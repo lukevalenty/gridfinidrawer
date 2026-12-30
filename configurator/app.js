@@ -335,7 +335,7 @@ function marks() {
 
 function put(name, v) { if (JSON.stringify(v) === JSON.stringify(defaultOf(name))) delete state.params[name]; else state.params[name] = v; }
 function set(name, v, commit) {
-  lastSet = [name];
+  lastSet = [name]; if (name === 'lock_type') state.sprung = undefined;
   const ok = sane(defs.params.find(p => p.name === name), v), was = others();
   if (ok === undefined) { syncControls(); return; }        // an empty box: the value from before stays
   const own = name === 'handle_style' && value('handle_style_each').some(Boolean); put(name, ok); if (own) put('handle_style_each', []);      // (for all drawers: also for the ones that had another one)
@@ -345,7 +345,7 @@ function set(name, v, commit) {
 }
 // several settings at once, as one step for Undo; tag: steps with the same tag soon after each other count as one
 function setMany(o, tag) {
-  lastSet = Object.keys(o); const was = others();
+  lastSet = Object.keys(o); if ('lock_type' in o) state.sprung = undefined; const was = others();
   for (const [k, v] of Object.entries(o)) { const ok = sane(defs.params.find(p => p.name === k), v); if (ok !== undefined) put(k, ok); }
   done(tag); syncControls(); tellOthers(was, o);
 }
@@ -394,7 +394,7 @@ function buildPresets() {
 }
 async function applyPreset(p) {
   const kept = hooks.keep(), step = kept || hooks.anew && hooks.anew(), last = presets.find(x => x.id === state.preset); if (hooks.printer && hooks.printer()) state.bed = hooks.printer();
-  state.params = {}; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
+  state.params = {}; state.sprung = undefined; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
   for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
   // (an example without colors of its own keeps the ones that were picked here, but not those of the example before it)
   const like = q => JSON.stringify(Paint.clean(q, state.bed)); if (p.paint || last && last.paint && like(last.paint) === like(state.paint)) state.paint = Paint.clean(p.paint || {}, state.bed);
@@ -567,7 +567,9 @@ async function savable(say) {
 async function makeMeshes(plan, over, say, stopped, st) {
   const meshes = [], hardware = [], base = st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
   const render = (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
-  const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))]);
+  // (one that cannot be made says which one it is: err.part)
+  const named = (p, e) => { const q = p.catch(err => { if (err.message !== 'cancelled' && !err.part) err.part = e.name; throw err; }); q.catch(() => {}); return q; };
+  const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))].map(p => named(p, e)));
   for (let i = 0; i < plan.length; i++) {
     const e = plan[i];
     say(i, e);
@@ -643,7 +645,7 @@ async function exportAll() {
     msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : `Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}`}${L.tip ? ' ' + L.tip : ''}`;
     status('Exported all parts', '');
   } catch (err) {
-    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : 'Not exported. This combination of settings cannot be made.';
+    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : err.part ? `Not exported. ${err.part} cannot be made with these settings.` : 'Not exported. This combination of settings cannot be made.';
     if (err.message !== 'cancelled') showLog([err.message, ...(err.log || [])]);
     status(err.message === 'cancelled' ? 'Export cancelled' : 'Export failed', err.message === 'cancelled' ? '' : 'err');
     Engine.stop();
@@ -769,7 +771,7 @@ $('xcopy').addEventListener('click', async () => {
 });
 const plain = () => applyPreset({ ...presets[0], paint: {} });      // (a new design has nothing of the one before it, also not its colors)
 // the example that the design on screen still is, whatever the printer: a printer is chosen for oneself, not for a design. null: it is somebody's own work
-const bareOne = st => { const { bed, chosen, preset, name, shelf, ...o } = D.write(st); return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => n !== 'drawer_open').sort()) : v); };
+const bareOne = st => { const { bed, chosen, preset, name, shelf, sprung, ...o } = D.write(st); return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => n !== 'drawer_open').sort()) : v); };
 let exampleOf = [null, null];
 function example() {
   if (!D || !presets.length) return null; const now = JSON.stringify(state); if (exampleOf[0] === now) return exampleOf[1]; let hit = null;
@@ -815,7 +817,7 @@ function step(from, to) {
   const e = from.pop(), op = e.op;
   to.push({ s: cur, op: op && { id: op.id, before: op.after, after: op.before }, at: hooks.at && hooks.at() });
   if (op) hooks.design(op.id, op.before);
-  if (e.s !== cur) { Object.assign(state, JSON.parse(e.s)); show(); }
+  if (e.s !== cur) { Object.assign(state, { sprung: undefined }, JSON.parse(e.s)); show(); }
   cur = JSON.stringify(state); lastTag = null;
   keepState();
   on.changed();

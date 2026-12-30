@@ -13,6 +13,7 @@ for (const [feet_style, want] of [['solid', 'base_foot'], ['push_in', 'base_foot
 { const t = state({ feet_style: 'solid' }), a = state({ floor_base: 'low', feet_style: 'solid' }), b = state({ floor_base: 'high', feet_style: 'solid' }); is('heights', [H(a) - H(t), H(b) - H(t)].map(v => Math.round((v + t.get('foot_protrude')) * 10) / 10), [Drawers.BASES.low, Drawers.BASES.high]); }
 { const x = state({ floor_base: 'low', feet: false }); is('no feet, no base', [x.get('floor_base'), x.told.map(c => c.k)], ['none', ['floor_base']]); }
 is('only bins', base(state({ floor_base: 'low', only_bins: true })), []);
+is('a drawer one has, for a small printer: nothing is said about a cabinet', state({ only_bins: true }, 'a1mini').told, []);
 // the model has the same heights
 { const src = fs.readFileSync(path.join(dir, '../model/lib/floor_base.scad'), 'utf8'), m = /fb_h = floor_base == "low" \? (\d+) : (\d+);/.exec(src); is('the model\'s heights', m && [+m[1], +m[2]], [Drawers.BASES.low, Drawers.BASES.high]); }
 // several cabinets: one line, only at the bottom

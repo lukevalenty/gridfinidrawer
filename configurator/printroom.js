@@ -20,7 +20,7 @@ const dated = () => me.when.mode !== 'none', tripName = t => { const n = t.day -
 
 // ---------------------------------------------------------------- the page
 const room = make('section'), modes = make('div', 'seg'); room.id = 'room'; room.setAttribute('aria-label', 'Print'); room.hidden = true; modes.id = 'modes'; modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', 'Design or print');
-room.innerHTML = `<div class="rm-top"><div><h2 id="rm-say" tabindex="-1"></h2><p id="rm-sub"></p></div><div class="rm-tools"><label class="rm-what" hidden><span class="sr">What do you want to print?</span><select></select></label></div></div><p id="rm-told" role="status" aria-live="polite"></p><div id="rm-notes"></div><div id="rm-wait" role="status"><p></p><progress max="1"></progress></div>
+room.innerHTML = `<div class="rm-top"><div><h2 id="rm-say" tabindex="-1"></h2><p id="rm-sub"></p></div><div class="rm-tools"><label class="rm-what" hidden><span class="sr">What do you want to print?</span><select></select></label></div></div><p id="rm-told" role="status" aria-live="polite"></p><div id="rm-notes"></div><div class="xpnote" hidden></div><div id="rm-wait" role="status"><p></p><progress max="1"></progress></div>
 <div class="rm-main"><div class="seg rm-which" role="group" aria-label="What to see"><button type="button" data-v="plate" aria-pressed="true">Plate</button><button type="button" data-v="world" aria-pressed="false">In the cabinet</button></div>
 <figure class="rm-plate"><canvas id="rm-plate" role="img"></canvas><div class="rm-names"></div><figcaption></figcaption></figure><figure class="rm-world"><canvas id="rm-world" role="img" aria-label="The cabinets. The parts of this plate have a blue line around them."></canvas><figcaption>Where its parts go</figcaption><p class="rm-none" hidden>Making the picture…</p></figure><div class="rm-card" role="region" aria-label="This plate"></div></div>
 <div id="rm-list" tabindex="-1" hidden></div><div class="rm-time"><div class="rm-bar"><h3>When it prints</h3><div class="seg rm-scale" role="group" aria-label="How much to see"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="all">All of it</button></div></div><div class="rm-lanes" tabindex="-1"></div></div>`;
@@ -94,7 +94,7 @@ const flagName = m => { const x = stepOf(m.step); return x ? nameOfStep(x) : m.t
 const titleOf = p => { const s = p.title || !StepPlan.state.S ? null : stepsOf(p)[0]; return s ? nameOn(p, s) : p.title || 'Plate'; }, shortOf = titleOf, printerOf = p => (K.printers().find(x => x.id === p.printer) || { name: 'A printer that is gone' }).name;
 
 function head() {
-  const h = $('rm-say'), p = $('rm-sub'); if (!PrintPlan.ready) { h.textContent = 'Which printer do you have?'; p.replaceChildren('Then you see what prints when, plate by plate. ', button('primary', 'Choose your printer', () => PrinterPick.open({ title: 'Which printer do you have?', done: b => { K.addRow(b); start(); } }))); return; }
+  const h = $('rm-say'), p = $('rm-sub'); room.classList.toggle('unknown', !PrintPlan.ready); if (!PrintPlan.ready) { h.textContent = 'Which printer do you have?'; p.replaceChildren('Then you see what prints when, plate by plate. ', button('primary', 'Choose your printer', () => PrinterPick.open({ title: 'Which printer do you have?', done: b => { K.addRow(b); start(); } }))); return; }
   if (!day) { h.textContent = 'Your print plan'; p.textContent = ''; return; } if (!day.count && day.missing.length) { h.textContent = 'These parts cannot be printed yet'; p.textContent = 'Below is what helps.'; return; } if (!day.count) { h.textContent = StepPlan.state.S.left.length ? 'Everything is printed, but for what you left out' : 'Everything is printed'; p.textContent = 'Enjoy it.'; return; }
   const t = day.trips.find(x => x.uids.length), run = day.plates.filter(x => x.state === 'started'), plan = day.count - run.length, ripe = run.filter(x => x.end <= now()), r = day.ready.filter(x => /bins|drawer/.test(x.kind)).sort((a, b) => a.at - b.at)[0];
   h.textContent = ripe.length ? `${ripe.length === 1 ? 'One plate' : `${ripe.length} plates`} should be ready` : !plan ? 'The last plates are printing' : !dated() ? `Next: ${titleOf(day.plates.find(x => x.state !== 'started'))}` : t ? `${tripName(t)}: ${many(t.uids.length, 'plate')} to start` : 'Your print plan';
@@ -128,7 +128,7 @@ function show(all) {
 let spots = null, which = 'plate'; const light = () => plate.light(part === null ? [] : [part]);
 plate.on = names; plate.tap = i => { part = i === null || part === i ? null : i; cab = ''; show(); tell(); };
 world.tap = h => { if (!h || !spots) return; for (const [u, l] of Object.entries(spots.items)) { const i = l.findIndex(x => x && x.ci === h.ci && x.test(h.id)); if (i >= 0) { go(u, i); tell(); return; } } const d = spots.done.find(x => x.ci === h.ci && x.test(h.id)); if (d) { say('That part is printed.'); Tree.draw(d.sel); } };
-function tell() { const s = part !== null && spots && (spots.items[at] || [])[part]; if (s) { Tree.draw(s.sel); if (s.sel.type === 'bin' && !Tree.el.querySelector('.sel')) Tree.draw({ type: 'drawer', id: s.sel.id, k: s.sel.k }); } }
+function tell() { const s = part !== null && spots && (spots.items[at] || [])[part]; if (s) { Tree.draw(s.sel); if (s.sel.type === 'bin' && !$('tree').querySelector('.sel')) Tree.draw({ type: 'drawer', id: s.sel.id, k: s.sel.k }); } }
 // the names on the plate: as many as have room, the picked one always. The rest is in the list beside it
 function names() {
   const box = q('.rm-names'), p = nowPlate(), W = box.clientWidth, H = box.clientHeight, had = [], l = plate.spots(); if (!p || !W || drawn !== PlatePics.signOf(p, p.bed)) { box.replaceChildren(); return; } const name = new Map(p.parts.map(e => [e.id, e.name])), out = [], short = t => t.replace(/ *\([^)]*\)$/, '');
@@ -273,7 +273,7 @@ async function getFiles(ids, more, heard) {
     // all are made first: then they are saved in one go, and the browser asks once
     for (const [i, w] of l.entries()) { if (i) await new Promise(r => setTimeout(r, 700)); await save(w); }
     making = null; heard(l.length ? `Saved ${list(l.map(w => w.name))}. ${l.length > 1 ? 'If your browser asks, allow it to save several files. Is one missing? Save it again here.' : ''}`.trim() : '');
-  } catch (e) { console.error(e); making = null; heard('The files could not be made. Try again.'); }
+  } catch (e) { console.error(e); making = null; heard(e.part ? `${e.part} cannot be made with these settings.` : 'The files could not be made. Try again.'); }
   finally { making = null; K.writing = false; refresh(); heard(); }
 }
 const off = f => f.other.length || f.gone.length, nos = l => `${l.length > 1 ? 'Plates' : 'Plate'} ${list(l.map(String))}`;
