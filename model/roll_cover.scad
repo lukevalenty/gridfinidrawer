@@ -51,7 +51,7 @@ p_back = 0.7;                               // room behind it
 p_ax = 3.1;                                 // hinge axis over its back (it prints on its back, the pins begin on the bed)
 p_zb = -1.9;                                // the folded grip's lowest edge: just above the front's own lower edge (-2.5)
 // The axis: in the middle of the front's height if it is tall enough, else as low as the folded grip lets it: then the drawer hangs straighter when it is carried
-p_z = min(fzt - 2 - 0.4 - 6, max((fzt - 2.5) / 2, p_zb + 43.5));
+p_z = min(fzt - 2.1 - 7.4 - 0.3, max((fzt - 2.5) / 2, p_zb + 43.5));
 p_L = min(43.5, p_z - p_zb);                // axis to the grip's lower edge
 p_wi = grid_width > 2 ? 48 : 43.5;          // half the room inside
 p_r = [3.2, 3.7]; p_e = 2.6; p_f = 0.25;    // pins right and left; how deep they sit; room round them
@@ -213,7 +213,7 @@ function p_arc(x, y, r, a, n = 14) = [for (i = [0 : n]) [x + r * cos(a + 90 * i 
 // an ear: it flows out of the front in a hollow curve and ends in a dome; both curves end 25 degrees steep, so there are no wide steps of single layers
 ea_h = 7.4; ea_w = 8.8; ea_t = 13.7; ea_x = p_wi - 0.35;      // half its height, its width, how far it stands out, its side beside the arm
 ea_R = 5.5; ea_a = 25; ea_D = 5;                              // the hollow curve; the angle; the dome
-ea_Ru = max(0.5, min(ea_R, (fzt - p_z - ea_h - 0.6) / (1 - sin(ea_a))));      // upward less on low fronts
+ea_Ru = max(0.5, min(ea_R, (fzt - p_z - ea_h - 2.1) / (1 - sin(ea_a))));      // upward less on low fronts: it ends before the bevel of the front's edge
 function ea_fil(z, R) = let (h = R * cos(ea_a)) z < h ? R - sqrt(R * R - pow(h - z, 2)) : 0;
 function ea_dom(z) = let (z0 = ea_t - ea_D * cos(ea_a)) z > z0 ? ea_D - sqrt(ea_D * ea_D - pow(z - z0, 2)) : 0;
 function ea_row(z) = let (f = ea_fil(max(z, 0), ea_R), u = ea_fil(max(z, 0), ea_Ru), d = ea_dom(z), a = ea_x - ea_w - f + d, b = ea_x - max(0, z - (ea_t - 1.8)), y1 = ea_h + u - d, y0 = -ea_h - f + d, w = b - a, ri = min(5 + f - d * 0.9, w * 0.56), ro = min(3 + f - d * 0.4, w * 0.4), ru = min(3 + u - d * 0.4, w * 0.4))
