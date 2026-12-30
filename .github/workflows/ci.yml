@@ -108,6 +108,8 @@ jobs:
     name: Build and open the page
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      page: ${{ steps.page.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,7 +130,9 @@ jobs:
           TESTS=0 configurator/build.sh
           git diff --quiet -- configurator/intro.json || echo "::notice::The pictures of the introduction (configurator/intro.json) are older than the model. To renew them, run configurator/build.sh and commit the file"
       - name: The page as it will be published
+        id: page
         run: |
+          echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           mkdir "$RUNNER_TEMP/page"; tools/page_files.sh "$RUNNER_TEMP/page" "${GITHUB_SHA::7}"
           grep -c "v=${GITHUB_SHA::7}" "$RUNNER_TEMP/page/index.html"; du -sh "$RUNNER_TEMP/page"
       - name: Keep what was built
@@ -167,6 +171,8 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          # (a name of its own for every attempt: two of the same name, after "Re-run all jobs", could not be published)
+          name: ${{ steps.page.outputs.name }}
           path: ${{ runner.temp }}/page
           retention-days: 7
       - name: Keep the engine's pieces
@@ -282,7 +288,7 @@ jobs:
 
   deploy:
     name: Publish the page
-    needs: passed
+    needs: [build, passed]
     # (said in full: a job is left out by itself when any job before it was skipped)
     if: ${{ !cancelled() && needs.passed.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_FROM_CI == 'true' }}
     runs-on: ubuntu-24.04
@@ -298,10 +304,12 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.page }}
 
   live:
     name: The live page is this one
-    needs: deploy
+    needs: [build, deploy]
     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -311,7 +319,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: github-pages
+          name: ${{ needs.build.outputs.page }}
           path: ${{ runner.temp }}
       - name: Every file, compared with what people get
         run: |

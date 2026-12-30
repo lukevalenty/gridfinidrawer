@@ -16,7 +16,7 @@ rm -rf squashfs-root; chmod +x "$file"; "./$file" --appimage-extract > /dev/null
 program=$PWD/squashfs-root/usr/bin/openscad; [ -x "$program" ] || { echo "::error::no openscad in $file"; find squashfs-root -maxdepth 3; exit 1; }
 lacks() { LD_LIBRARY_PATH=$PWD/squashfs-root/usr/lib ldd "$program" | grep 'not found' || true; }
 if [ -n "$(lacks)" ]; then
-  lacks; sudo apt-get update -q; sudo apt-get install -y -q --no-install-recommends libegl1 libgl1 libglu1-mesa libopengl0 libfontconfig1 libfreetype6 libharfbuzz0b libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0
+  lacks; sudo apt-get update -q; sudo apt-get install -y -q --no-install-recommends libegl1 libgl1 libglu1-mesa libopengl0 libfontconfig1 libfreetype6 libharfbuzz0b libxkbcommon0 libxkbcommon-x11-0 libx11-xcb1 libxcb-cursor0 libfribidi0 libgmp10
   [ -z "$(lacks)" ] || { echo "::error::OpenSCAD still lacks libraries"; lacks; exit 1; }
 fi
 printf '#!/bin/sh\nexport QT_QPA_PLATFORM=offscreen\nexec "%s" "$@"\n' "$PWD/squashfs-root/AppRun" > openscad; chmod +x openscad
