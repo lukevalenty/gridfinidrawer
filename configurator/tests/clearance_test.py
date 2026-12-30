@@ -29,7 +29,10 @@ PAIRS+=[('cabinet_top over the lock bar',lock,0,'part_asm("cabinet_top");','lb_b
 # (what, so little is allowed, between these heights, why)
 KNOWN=[('drawer_body, body',0.6,0,4,'hooks of the front: a joint that is pushed together once'),
   ('cabinet_top, lock',0.4,0,5.3,'hooks of the panels: they hold by their fit, printed often'),
-  ('lock spring, cabinet_top over the frame at LOCK',0.45,6.3,6.7,'the crossbar at the end of its lift: 0.65, and its small pads at 0.45 stop it there. The top would have to be 0.2 thicker'),
+  ('lock spring, cabinet_top over the frame at LOCK',0.45,6.1,6.7,'the crossbar at the end of its lift: 0.65, and its small pads stop it there. Behind the window 0.45, under threads only 5 long. The top would have to be 0.2 thicker'),
+  ('lock spring, cabinet_top over the bar',0.6,5.5,5.7,"the beam behind the window, over the bar's back: a layer more in the beam. The bar is a part of its own, nothing can stick"),
+  ('lock spring, cabinet_top',0.6,6.3,6.5,"over the slider's arm: a layer more under the visible top. 0.6 was right in the first spring that worked, 0.4 stuck"),
+  ('lock spring 3 wide, cabinet_top',0.6,6.3,6.5,"over the slider's arm, as above"),
   ('lock spring, cabinet_top',0.4,3.7,5.3,'hooks of the panels: they hold by their fit, printed often'),
   ('lock spring 3 wide, cabinet_top',0.4,3.7,5.3,'hooks of the panels: they hold by their fit, printed often'),
   ('lock spring, lock_bar',0.2,7.8,8,'a groove behind the grip: nothing moves in it'),
