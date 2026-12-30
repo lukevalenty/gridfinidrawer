@@ -564,7 +564,9 @@ async function savable(say) {
 async function makeMeshes(plan, over, say, stopped, st) {
   const meshes = [], hardware = [], base = st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
   const render = (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
-  const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))]);
+  // (one that cannot be made says which one it is: err.part)
+  const named = (p, e) => { const q = p.catch(err => { if (err.message !== 'cancelled' && !err.part) err.part = e.name; throw err; }); q.catch(() => {}); return q; };
+  const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))].map(p => named(p, e)));
   for (let i = 0; i < plan.length; i++) {
     const e = plan[i];
     say(i, e);
@@ -640,7 +642,7 @@ async function exportAll() {
     msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : `Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}`}${L.tip ? ' ' + L.tip : ''}`;
     status('Exported all parts', '');
   } catch (err) {
-    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : 'Not exported. This combination of settings cannot be made.';
+    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : err.part ? `Not exported. ${err.part} cannot be made with these settings.` : 'Not exported. This combination of settings cannot be made.';
     if (err.message !== 'cancelled') showLog([err.message, ...(err.log || [])]);
     status(err.message === 'cancelled' ? 'Export cancelled' : 'Export failed', err.message === 'cancelled' ? '' : 'err');
     Engine.stop();
