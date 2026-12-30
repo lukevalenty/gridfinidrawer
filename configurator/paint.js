@@ -51,12 +51,14 @@ const front = n => 'drawer_face_' + n, label = n => 'labels_' + n, each = (k, n)
 const AT = new Map(PIECES.map(p => [p.k, p])), piece = k => AT.get(k), group = k => GROUPS.find(g => g.k === k);
 const familyTypes = (bed, fam) => F.typesFor(bed, fam === 'TPU').filter(t => t.family === fam).map(t => t.id);
 const typeName = id => F.type(id).name;
-const firstTPU = bed => familyTypes(bed, 'TPU')[0];
+// TPU that needs a hotend the printer does not come with (Bambu Studio refuses it on the others: its printers/filaments_blacklist.json). One can choose it, but nothing starts with it
+const HOTEND = { h2d: { GFU04: 'TPU High Flow hotend' }, h2dp: { GFU04: 'TPU High Flow hotend' }, p3c: { GFU06: 'hotend for 2.85 mm filament' } }, hotend = (bed, type) => (HOTEND[bed] || {})[type] || '';
+const firstTPU = bed => familyTypes(bed, 'TPU').find(t => !hotend(bed, t));
 // a filament the printer has a preset for: this one, or the closest color of the first type of its family (else PLA Basic)
 function onPrinter(code, bed) {
   const f = F.get(code);
   if (!bed || F.has(bed, f.type)) return code;
-  return F.nearest(f.hex, [familyTypes(bed, f.family)[0] || BASE]).code;
+  return F.nearest(f.hex, [(f.family === 'TPU' ? firstTPU(bed) : familyTypes(bed, f.family)[0]) || BASE]).code;
 }
 // black or white, whichever shows better on it, in the piece's own type or in the first type of its family that has them
 function plainText(body, bed) {
@@ -173,6 +175,6 @@ function clean(p, bed, gone = {}) {      // gone: { code: { hex, family } }, for
 }
 // whether the slider levers have a color of their own (lv_ink in the model); get(name): a setting's value
 const leverInk = get => get('lever_marks') === 'color' || ((get('lever_marks') || 'follow') === 'follow' && get('joint_marks') === 'color' && !!get('assembly_marks'));
-const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, EACH, SINGLE, front, label, each, ofDrawer, moveFronts, sameFronts, alike, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, typeName, ofHex, ofPart, contrast, migrate, clean };
+const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, EACH, SINGLE, front, label, each, ofDrawer, moveFronts, sameFronts, alike, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, hotend, typeName, ofHex, ofPart, contrast, migrate, clean };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Paint = api;
 })(typeof self !== 'undefined' ? self : this);

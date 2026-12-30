@@ -351,8 +351,9 @@ function build3MF(spec) {
   plates.forEach((p, i) => {
     cfg.push(`  <plate>\n    <metadata key="plater_id" value="${i + 1}"/>\n    <metadata key="plater_name" value="${xmlEsc(p.name || '')}"/>\n    <metadata key="locked" value="false"/>\n`);
     // two filaments in the file (a two-material part): let Bambu Studio match filaments to nozzles, as its own files do
-    if (nfil > 1) cfg.push('    <metadata key="filament_map_mode" value="Auto For Match"/>\n',
-                           `    <metadata key="filament_maps" value="${Array(nfil).fill(1).join(' ')}"/>\n`);
+    // p.nozzles: which nozzle each filament gets (1 left, 2 right), or 'flush', where that must not be left to chance (layout)
+    if (nfil > 1) cfg.push(`    <metadata key="filament_map_mode" value="${!p.nozzles ? 'Auto For Match' : p.nozzles === 'flush' ? 'Auto For Flush' : 'Manual'}"/>\n`,
+                           `    <metadata key="filament_maps" value="${(Array.isArray(p.nozzles) ? p.nozzles : Array(nfil).fill(1)).join(' ')}"/>\n`);
     instances.forEach((it, j) => {
       if (it.plate !== i) return;
       cfg.push(`    <model_instance>\n      <metadata key="object_id" value="${ids[j].holder}"/>\n      <metadata key="instance_id" value="0"/>\n      <metadata key="identify_id" value="${1000 + j}"/>\n    </model_instance>\n`);
@@ -440,7 +441,7 @@ const browserStream = typeof CompressionStream === 'undefined' ? null : async (n
 
 // Colors: paint.js. Every part and every second-color body takes the color of the piece it belongs to.
 const Drawers = typeof module !== 'undefined' && module.exports ? require('./drawers.js') : self.Drawers;
-const Paint = typeof module !== 'undefined' && module.exports ? require('./paint.js') : self.Paint, Filaments = typeof module !== 'undefined' && module.exports ? require('./filaments.js') : self.Filaments;
+const Printers = typeof module !== 'undefined' && module.exports ? require('./printers.js') : self.Printers, Paint = typeof module !== 'undefined' && module.exports ? require('./paint.js') : self.Paint, Filaments = typeof module !== 'undefined' && module.exports ? require('./filaments.js') : self.Filaments;
 
 // ---------------------------------------------------------------- what to print
 // p: every parameter's value (settings over defaults). Returns the renders, each one object in the 3MF:
@@ -762,6 +763,12 @@ function layout(plan, meshes, bed, extra) {
   // the bottom panels with feet printed into them. (Of several cabinets one can have them and another not)
   const footed = plan.map((e, i) => i).filter(i => (plan[i].subs || []).some(sb => sb.part === 'cabinet_bottom_feet')), both = l => [...new Set(l)].join(' or ');
   const filsOf = re => [...new Set(plan.flatMap((e, i) => (e.subs || []).flatMap((sb, k) => re.test(sb.part) ? [subExt[i][k]] : [])))].sort((x, y) => x - y), inkFils = filsOf(/_(jmarks|names)$/), leverFils = filsOf(/_lever$/);
+  // Two nozzles and rubber in a part: the rubber gets a nozzle of its own, everything else the other one. Left alone, Bambu Studio now and then puts both into one nozzle (it counts what it purges, not that TPU
+  // comes from the outside holder and cannot take turns in there), and the time model (sameSide) counts on it too. Not where a part is out of reach for one of the nozzles
+  const isTPU = fils.map(f => f.family === 'TPU'), used = plates.map((_, i) => new Set(instances.filter(it => it.plate === i).flatMap(it => [ext[it.obj], ...subExt[it.obj]])));
+  const reached = i => instances.every(it => { if (it.plate !== i) return true; const w = meshes[it.obj].size[it.rot === 90 ? 1 : 0] / 2; return it.x - w >= bed.both[0] - 0.01 && it.x + w <= bed.both[1] + 0.01; });
+  const soft = bed.soft && !Printers.get(extra.bed) ? plates.map((_, i) => i).filter(i => [...used[i]].some(f => isTPU[f - 1]) && [...used[i]].some(f => !isTPU[f - 1]) && reached(i)) : [];
+  for (const i of soft) plates[i].nozzles = bed.soft > 0 ? isTPU.map(t => t ? bed.soft : 3 - bed.soft) : bed.soft;
   const project = extra.profile ? projectSettings(extra.profile, fils, towers) : null;
   if (project && noTower.length) project.enable_prime_tower = '0';
   const tpu = fils.find(f => f.family === 'TPU'), soft75 = !extra.bed || Filaments.has(extra.bed, 'GFU06'), other = Filaments.other(extra.bed);
@@ -769,6 +776,7 @@ function layout(plan, meshes, bed, extra) {
   // the tower is one switch for the whole file: say where it is missed
   const want = plates.map((p, i) => i).filter(i => !noTower.includes(i) && towers[i] && twoColors[i]), nums = l => l.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' and $1');
   const tip = project && noTower.length && want.length ? `Plate ${nums(noTower)} has no room for the prime tower, so it is off. For cleaner colors on plate${want.length > 1 ? 's' : ''} ${nums(want)}, turn it on before slicing (Process, Others, Prime tower), and off again for plate ${nums(noTower)}.` : '';
+  const side = soft.length && bed.soft > 0 ? `Plate ${nums(soft)}: the ${bed.soft === 2 ? 'right' : 'left'} nozzle prints the ${tpu.typeName}, the ${bed.soft === 2 ? 'left' : 'right'} one everything else.` : '';
   const notes = [
     'GridfiniDrawer: every part, plated, from the configurator.',
     `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.`,
@@ -777,13 +785,13 @@ function layout(plan, meshes, bed, extra) {
     '',
     fils.every(f => f.brand === undefined) ? 'Filaments (Bambu Lab, with product code):' : 'Filaments:',
     ...fils.map((f, i) => `${i + 1}: ${f.brand === undefined && fils.some(x => x.brand !== undefined) ? 'Bambu Lab ' : ''}${f.label}${f.brand === undefined ? ` (${f.code})` : f.sku ? ` (${f.sku})` : ''}`),
-    ...(tpu && other ? ['The softer the TPU of the feet, the better they grip.'] : tpu && tpu.type !== 'GFU06' ? [soft75 ? `The feet are set to ${tpu.typeName}. TPU 75A is softer and grips best.` : `Bambu Studio has no TPU 75A preset for this printer, so the feet are set to ${tpu.typeName}. For TPU 75A, check the filament maker's settings before printing them.`] : []),
+    ...(tpu && other ? ['The softer the TPU of the feet, the better they grip.'] : tpu && tpu.type !== 'GFU06' ? [soft75 ? `The feet are set to ${tpu.typeName}. TPU 75A is softer and grips best. It needs the hotend for 2.85 mm filament.` : `Bambu Studio has no TPU 75A preset for this printer, so the feet are set to ${tpu.typeName}. For TPU 75A, check the filament maker's settings before printing them.`] : []),
     ...(project && noTower.length ? [`No room for a prime tower beside the two-material part on plate ${noTower.map(i => i + 1).join(', ')}, so it is off in this file.`] : []),
     ...(tip ? [tip] : []),
     ...(plates.some(p => fils[p.fil - 1].family === 'TPU') ? [plan.some(e => e.bigFeet)
       ? `The feet print in ${tpu.typeName}, pad down. Each large pad fits only its own seat in the bottom panel (left / right, front / back): lay it in, push each anchor plug home by thumb, then press the pad flat into its seat.`
       : `The feet print in ${tpu.typeName}. Push them into the bottom panel’s sockets by thumb.`] : []),
-    ...(footed.length ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${both(footed.map(i => ext[i]))} and the feet in filament ${both(footed.map(i => subNo('cabinet_bottom', 'cabinet_bottom_feet', i)))} (${tpu.typeName}), locked into undercut cavities. Print it on a TPU-capable setup${other ? '' : ` (the H3C's TPU hotend)`}.`] : []),
+    ...(footed.length ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${both(footed.map(i => ext[i]))} and the feet in filament ${both(footed.map(i => subNo('cabinet_bottom', 'cabinet_bottom_feet', i)))} (${tpu.typeName}), locked into undercut cavities. ${side || `Print it on a TPU-capable setup${extra.bed === 'h3c' ? ` (the H3C's TPU hotend)` : ''}.`}`] : []),
     ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part, i)} (${fils[subNo(e.part, sb.part, i) - 1].label}).`)),
     ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.`] : []),
     ...(leverFils.length ? [`The unlock levers are in a second color: filament ${leverFils.join(', ')}.`] : []),
@@ -795,10 +803,10 @@ function layout(plan, meshes, bed, extra) {
     objects: plan.map((e, i) => ({ name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name, mesh: meshes[i], settings: e.settings, extruder: ext[i],
                                    subs: (e.subs || []).map((sb, k) => ({ name: sb.name, mesh: meshes[i].subs[k], extruder: subExt[i][k] })) })),
     project,
-    instances, plates: plates.map(p => ({ name: p.name })), bed, notes,
+    instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}) })), bed, notes,
     title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
-  return { spec, plates, oversize, notes, tip, filaments: fils, towers, noTower };
+  return { spec, plates, oversize, notes, tip: [side, tip].filter(Boolean).join(' '), filaments: fils, towers, noTower };
 }
 
 const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, solidOf, areaOf, barsOf, changes, hours };
