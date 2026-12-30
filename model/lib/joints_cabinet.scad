@@ -96,7 +96,7 @@ kc_w = 10; kc_e = 1.5;                  // a tab's width, and the skin left betw
 kc_g = 0.25;                            // room beside a tab, each side
 kc_b = 4.0; kc_v = 1.2;                 // this block's width; solid between its hole and the pair's pocket
 // the tabs along a wall's edge: [from, to]
-function kc_tabs(e) = !kc_on ? [] : e > 0 ? [] : e < 0 ? [[back_y0 - kc_e - kc_w, back_y0 - kc_e]] : js ? let (q = xj_wk[len(xj_wk) - 1]) [[q[1] + jp_ut + jp_a + 1.4, q[0] - jb_a - jb_f - 1.4]] : let (q = xj_wk[len(xj_wk) - 1]) let (k = kc_keys(0)) [[q[1] + xj_op + 0.6, (len(k) > 0 ? k[0][0] - xa_bg : q[0] - xj_ob) - 0.6]];      // (top: xw_y0)
+function kc_tabs(e) = !kc_on ? [] : e > 0 ? [] : e < 0 ? [[back_y0 - kc_e - kc_w, back_y0 - kc_e]] : js ? let (a = jp_c(xj_nz - 1, xj_nz) + jr_r() + 2.6) [[a, min(a + 8, cab_z1 - 1.4)]] : let (q = xj_wk[len(xj_wk) - 1]) let (k = kc_keys(0)) [[q[1] + xj_op + 0.6, (len(k) > 0 ? k[0][0] - xa_bg : q[0] - xj_ob) - 0.6]];      // (top: xw_y0)
 function kc_keys(e) = !kc_on || e != 0 || xj_nz < 2 ? [] : let (q = xj_wk[len(xj_wk) - 1], b = q[0] - xj_ob - kc_v - xa_bg) [[b - kc_b, b, q[2][1]]];      // [from, to, height]
 // 4. FINGERS, right through both thicknesses, at both ends of the edges between back and top or bottom, instead of the 45 degree line there:
 //      top      ONE wide one of the back's between TWO narrow ones of the top's       bottom    ONE wide one of the bottom's, the corner itself, then one of the back's

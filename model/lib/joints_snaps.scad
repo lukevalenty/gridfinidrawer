@@ -1,10 +1,9 @@
 // joint_style = "snaps": panels go together in one fixed order, and each stands firm at once. EXPERIMENTAL, not printed yet. Included by gridfinidrawer.scad.
 //
 // CABINET: the LEFT wall lies on the table, outside down. BACK, BOTTOM and TOP are pressed down into it, the RIGHT wall closes them. Every panel comes to a wall straight from its inner side.
-//   posts     of the walls, in the back's ends: 18 mm long, the first thing that touches and what the eye sees. They hold the back upright: a flat tongue of the back's own
-//             inside face presses on a slope of each of them: it pushes the post against solid plastic and pulls the seam shut, so nothing rattles, whatever the printer does.
-//             From 4 deep on top and bottom have one too, where no foot is in the way
-//   blocks    of the walls, in top, bottom and back: T-shaped, so weight, lifting and pushing sideways go through solid shoulders. No hook carries any of it
+//   fingers   of the walls: the first thing that touches and what the eye sees. In the back they are as wide and thick as a thumb and stand like the fingers of a box joint: they hold it
+//             upright. A flat spring of the panel presses each into a solid V, so nothing rattles, whatever the printer does
+//   blocks    of the walls, in top and bottom: T-shaped, so weight, lifting and pushing sideways go through solid shoulders. No hook carries any of it
 //   hooks     only those of lib/xany.scad that grab the walls (shape unchanged, test-printed), at every other place. The walls themselves have none
 //   lugs      along the back's top and bottom edge: hang top or bottom on them, 1 or 2.5 cm to the right of its place, and push it down: they hold it up and down, front and rear
 // DRAWER: BOTTOM, BACK, LEFT, RIGHT, then FRONT: see the end of this file.
@@ -27,45 +26,84 @@ module jb_block(a, h) intersection() { xe_along(-20, 20) xw_block_2d(h); union()
 module jb_pocket(a, h) intersection() { xe_along(-20, 20) xw_block_2d(h, true); jb_run(-1, 9) jb_hole(a, h); }      // (no wider at its mouth: the thin wall between two of them would end in the air)
 function jb_side(q) = q[1] > q[0] ? 1 : -1;
 
-// ---- posts (rear edges)
-jp_a = 7.5; jp_v = 18; jp_w = [2.15, 6.1];                       // half width, length, from .. to across the panel
-jp_u = 4; jp_ut = 1;                    // where they stand: so far over the place's lower mark; the topmost, so that no wall goes on one place too low
-jp_skin = 2.0; jp_roof = 6.2; jp_d = 29; // the back's inner skin (the springy tongue is cut from it), the hole's roof, its depth
-jp_b = 6; jp_slit = 0.5; jp_free = 6; jp_at = 12.5; jp_bump = 1.1;      // half the tongue's width; the slit round it; where its free end is, the front edge of its bump, and that one's height
-jp_n = [0.7, 0.45];                     // the post's notch for it: how deep, and tan of its slope (24 degrees). The bump rests half way down the slope and draws the wall in
-function jp_c(i, n) = xj_wk[i][1] + (i == n - 1 ? jp_ut : jp_u);
+// ---- fingers of the walls, 18 mm long (22 in the back). Both flanks are hollow like a V; the panel has a ridge for each.
+// THE BACK: 26 wide and as thick as the back itself, one for every 42 mm of height, side by side like the fingers of a box joint. No thin springs: the back's own tines between them bend a
+//   little. Their ridges stand off the middle near the mouth, by turns to the front and to the rear (jr_s), so tines and fingers squeeze each other and nothing can lean or rattle. A nub on
+//   every ridge drops into a wider part of the groove when it is home: that is the click.
+// TOP AND BOTTOM (from 4 deep, where no foot is near): 16 wide, under the skin. On one side the ridge is part of the panel, on the other it stands on a flat spring with a stop behind it.
+//   The spring pushes the finger into the solid V. Its nose rests on a slope of the finger and draws the wall in; pulled too hard it lets go.
+jr_b = 13; jr_v = 22; jr_g = 0.3; jr_ga = 0.18; jr_vd = 3;     // the back's: half a finger's width, its length; room beside its flat edges, and in the V; the V's depth
+jr_s = 0.3; jr_sv = [-14, -5];         // the ridges' way off the middle, growing from .. to
+jr_n = 0.18; jr_nv = [0.8, 1.8]; jr_w = 0.4; jr_wv = 0.3;    // the nub: how much more, from .. to; the groove is this much wider from here on
+jr_d = 32; jr_k = 0.6;                  // the slits that let the tines bend: how deep, how wide
+jp_v = 18; jp_d = 24;                   // length; how deep the slits go
+jp_bw = [2 * jr_b, 16]; jp_top = [panel_t, 6.0]; jp_roof = 6.2; jp_ptop = 5.2;       // [back, top and bottom]: width, upper face; under the skin: the hole's roof, the spring's upper face (1.0 of air: the roof is a bridge)
+jp_g = [0.25, 0.5]; jp_ga = [0.1, 0.3];  // room beside a finger's flat edges, and in its V: at the solid ridge, at the spring. (The V always touches first)
+function jp_rd(i) = jp_vd + jp_g[i] - jp_ga[i];      // so far a ridge stands out
+jp_t = 3.0; jp_s = 1.6;                 // the spring, the slit behind it
+jp_vd = 2.2; jp_vt = tan(38);           // depth and slope of the V
+jp_n = 0.8; jp_nt = tan(26); jp_nv = -2.6;     // the finger is this much narrower behind the slope, which starts here
+jp_h = 1.4; jp_hv = -1.8;               // the nose on the spring: 0.7 bent at rest, 1.1 while the finger passes; where its edge rests
+function jp_i(e) = e == 0 ? 0 : 1;
+function jp_b(e) = jp_bw[jp_i(e)] / 2;
+function jr_r() = jr_b + jr_g;
+function jp_wm(e) = e == 0 ? panel_t / 2 : 2.6;
+function jp_r(e) = jp_b(e) + jp_g[1] + jp_t + jp_s;            // from the finger's middle to the solid behind the slit
+function jp_c(i, n) = xj_mz + (i + 0.5 - n / 2) * gu - (n > 1 && i == n - 1 ? 4 : 2);
 // (top and bottom: in the middle between two places, where neither a foot nor a pocket for joining cabinets is near)
 jp_tops = true;
-function jp_mid(e) = !jp_tops || e == 0 || carry_handle || !js_new(e) || grid_width < 2 ? [] : let (Q = xj_of(e), R = concat(xj_side(e > 0), xj_foot(e > 0), xj_lock(e > 0), e > 0 ? xj_legs : xj_anc)) [for (i = [0 : 1 : len(Q) - 2]) let (c = (Q[i][0] + Q[i + 1][0]) / 2) if (Q[i + 1][0] - Q[i][0] > 38 && len([for (q = R) if (q[0] < c + jp_a + 2.5 && q[1] > c - jp_a - 2.5) 1]) == 0) c];
-function jp_at_(e) = let (n = len(xj_wk)) e == 0 ? [for (i = [0 : n - 1]) jp_c(i, n)] : jp_mid(e);
-module jp_places() for (c = jp_at_($e)) translate([c, 0, 0]) children();
-// the nose: 4.5 mm long, 3 mm narrower on either side, 0.8 and 1.5 thinner
-module jp_sec(d) let (e = jp_a - 3 * d, a = jp_w[0] + 0.8 * d, b = jp_w[1] - 1.5 * d, c = 0.5) polygon([[c - e, a], [e - c, a], [e, a + c], [e, b - c], [e - c, b], [c - e, b], [-e, b - c], [-e, a + c]]);
-module jp_post() difference() { jp_body(); jp_notch(); }
-module jp_notch() translate([-jp_b - 0.4, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jp_b + 0.8) let (a = jp_w[0], b = a + jp_n[0], v = -jp_at - 0.15 - (jp_n[0] / 2) / jp_n[1]) polygon([[v, a - 1], [v, a], [v + jp_n[0] / jp_n[1], b], [v + jp_n[0] / jp_n[1] + 1.9, b], [v + jp_n[0] / jp_n[1] + 2.7, a], [v + jp_n[0] / jp_n[1] + 2.7, a - 1]]);
-jp_foot = 4.6;                          // so far in, a post is as thick as the panel is deep: its foot fills a gap in the panel's inner face
-module jp_body() { hull() { jb_run(-jp_foot, xw_z0) translate([1 - jp_a, 0.02]) square([2 * jp_a - 2, jp_w[1] - 0.6]); jb_run(-jp_foot + 0.6, xw_z0) translate([-jp_a, 0.02]) square([2 * jp_a, jp_w[1] - 0.6]); }
-    hull() { jb_run(-jp_v, -jp_v + 0.2) jp_sec(1); jb_run(-jp_v + 2, -jp_v + 2.2) jp_sec(0.4); jb_run(-jp_v + 4.5, -1) jp_sec(0); }
-    hull() { jb_run(-1.01, xw_z0) jp_sec(0); }
-    intersection() { xe_along(-jp_a, jp_a) union() { xw_block_2d(jp_w[1]); translate([-0.02, jp_w[0]]) square([0.4, jp_w[1] - jp_w[0]]); } translate([-20, -1, -1]) cube([40, 20, jp_w[1] + 1]); } }
-module jp_hole() let (b = jp_a + 0.25) {
-    intersection() { xe_along(-20, 20) xw_block_2d(jp_roof - xa_bt, true); union() { jb_run(-1, 9) translate([-b, -1]) square([2 * b, 9]); hull() { jb_run(3.2, 3.3) translate([-b, -1]) square([2 * b, 9]); jb_run(6, 9) translate([-b - 2.2, -1]) square([2 * b + 4.4, 9]); } } }
-    jb_run(-jp_d, 0.2) translate([-b, jp_skin]) square([2 * b, jp_roof - jp_skin]);
-    // room for the foot; and the way in: the skin's edge slants away
-    jb_run(-jp_free + jp_slit - 0.02, 0.2) translate([-b, -1]) square([2 * b, 5]);
-    // the springy tongue
-    difference() { translate([-jp_b - jp_slit, -jp_d + 0.6, -1]) cube([2 * (jp_b + jp_slit), jp_d - 0.6 - jp_free + jp_slit, jp_skin + 1.1]); translate([-jp_b, -jp_d, -2]) cube([2 * jp_b, jp_d - jp_free, jp_skin + 3]); } }
-module jp_tongue() translate([-jp_b, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jp_b) let (a = -jp_free, t = jp_skin, m = -jp_at, h = jp_bump) polygon([[a, t - 0.7], [a - 0.6, t], [a - 2.6, t], [m + 1.0, t + h - 0.1], [m + 0.6, t + h], [m, t + h], [m - 3.5, t], [m - 3.5, t - 0.5], [a, t - 0.9]]);
-module js_bottom_solid() for (l = [true, false], c = jp_mid(-1)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? 0 : -jp_d - 3), c - jp_a - 3, cab_z0 - panel_t - 2]) cube([jp_d + 3, 2 * jp_a + 6, panel_t + 4]);
-module js_back_solid() for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt) jp_places_z() translate([x + (l ? 0 : -jp_d - 3), back_y0 - 1, -jp_a - 3]) cube([jp_d + 3, panel_t + 2, 2 * jp_a + 6]);
-module jp_places_z() let (n = len(xj_wk)) for (i = [0 : n - 1]) translate([0, 0, jp_c(i, n)]) children();
+function jp_mid(e) = !jp_tops || e == 0 || carry_handle || !js_new(e) || grid_width < 2 ? [] : let (Q = xj_of(e), R = concat(xj_side(e > 0), xj_foot(e > 0), xj_lock(e > 0), e > 0 ? xj_legs : xj_anc)) [for (i = [0 : 1 : len(Q) - 2]) let (c = (Q[i][0] + Q[i + 1][0]) / 2) if (Q[i + 1][0] - Q[i][0] > 38 && len([for (q = R) if (q[0] < c + 11.5 && q[1] > c - 11.5) 1]) == 0) c - 2.4];
+function jp_at_(e) = let (n = xj_nz) e == 0 ? [for (i = [0 : n - 1]) jp_c(i, n)] : jp_mid(e);
+module jp_places() let (L = jp_at_($e)) for ($i = [0 : 1 : len(L) - 1]) translate([L[$i], 0, 0]) children();
+// a finger's section, d: its nose (0 .. 1), n: how much narrower on the spring's side
+module jp_sec(d, n = 0) let (b = jp_b($e), t = jp_top[jp_i($e)] - ($e == 0 ? 0 : 1.5 * d), z = 0.02 + 1.6 * d, m = jp_wm($e), h = jp_vd * jp_vt, k = 3.2 * d) difference() {
+    polygon([[k - b, z], [b - n - k, z], [b - n - k, t], [k - b, t]]);
+    polygon([[-b - 0.01, m - h], [jp_vd - b, m], [-b - 0.01, m + h]]); polygon([[b - n + 0.01, m - h], [b - n - jp_vd, m], [b - n + 0.01, m + h]]); }
+// the back's: groove and ridge at a height off the middle
+module jr_vee(x, s, d, w = 0) let (m = panel_t / 2, h = d * jp_vt) polygon([[x, m - h - w], [x + s * d, m - w - 0.01], [x + s * d, m + w + 0.01], [x, m + h + w], [x - s * 0.5, m + h + w], [x - s * 0.5, m - h - w]]);
+module jr_sec(d, w = 0) let (b = jr_b - 3.2 * d) difference() { polygon([[-b, 0.02 + 1.6 * d], [b, 0.02 + 1.6 * d], [b, panel_t], [-b, panel_t]]); jr_vee(-jr_b, 1, jr_vd, w); jr_vee(jr_b, -1, jr_vd, w); }
+module jr_finger() { for (i = [0 : 11]) jb_run(-jr_v + i * 0.4, -jr_v + (i + 1) * 0.4 + 0.01) jr_sec(1 - i / 12);
+    jb_run(-jr_v + 4.8, jr_wv + 0.01) jr_sec(0); for (i = [0 : 3]) jb_run(jr_wv + i * 0.2, jr_wv + (i + 1) * 0.2 + 0.01) jr_sec(0, jr_w * (i + 1) / 5); jb_run(jr_wv + 0.79, wt - pb_r) jr_sec(0, jr_w); }
+function jr_off(v) = jr_s * max(0, min(1, (v - jr_sv[0]) / (jr_sv[1] - jr_sv[0]))) + jr_n * max(0, min(1, (v - jr_nv[0] + 0.4) / 0.4, (jr_nv[1] + 1.2 - v) / 1.2));
+module jr_hole() { let (a = jr_b + jr_g, D = 0.2, o = $i % 2 == 0 ? 1 : -1) { difference() {
+        union() { jb_run(-jr_v - 0.6, 30) translate([-a, -1]) square([2 * a, 30]); for (m = [-1, 1]) hull() { jb_run(3.8, 3.81) translate([m * (a - 0.5) - 0.5, -1]) square([1, 30]); jb_run(6, 30) translate([m * (a + 1.7) - 0.5, -1]) square([1, 30]); } }
+        for (m = [-1, 1]) let (d = jr_vd + jr_g - jr_ga - 0.35 * 0) { jb_run(-jr_v - 0.7, jr_sv[0]) jr_ridge(m, a, 0, 0); for (v = [jr_sv[0] : D : 3.6]) jb_run(v - 0.005, v + D + 0.005) jr_ridge(m, a, -m * o * jr_off(v + D / 2), max(0, v - 2) * 0.6); } }
+    for (m = [-1, 1]) translate([m * (a - jr_k / 2) - jr_k / 2, -jr_d, -1]) cube([jr_k, jr_d - jr_v, 30]); } }
+// the tine above a finger and the one below it: off the middle to different sides; c: lower at the mouth
+module jr_ridge(m, a, off, c) let (d = jr_vd + jr_g - jr_ga, e = min(d - 0.35, d - c)) if (e > 0.4) translate([0, off]) let (h = d * jp_vt, k = (d - e) * jp_vt, z = panel_t / 2) polygon([[m * a, z - h], [m * (a - e), z - k], [m * (a - e), z + k], [m * a, z + h], [m * (a + 0.5), z + h], [m * (a + 0.5), z - h]]);
+module jp_finger() if ($e == 0) jr_finger(); else { let (k = 12, v1 = jp_nv + jp_n / jp_nt) {
+        for (i = [0 : 11]) jb_run(-jp_v + i * 0.4, -jp_v + (i + 1) * 0.4 + 0.01) jp_sec(1 - i / 12);
+        jb_run(-jp_v + 4.8, jp_nv + 0.01) jp_sec(0);
+        for (i = [0 : k - 1]) jb_run(jp_nv + (v1 - jp_nv) * i / k, jp_nv + (v1 - jp_nv) * (i + 1) / k + 0.01) jp_sec(0, jp_n * (i + 0.5) / k);
+        jb_run(v1, 0.3) jp_sec(0, jp_n); }
+    // its root on the wall's edge, up to the wall's skin (the panel's outer face at the back ends there)
+    intersection() { jb_run(0, 9) let (b = jp_b($e), n = jp_n) difference() { translate([-b, -1]) square([2 * b - n, jp_top[jp_i($e)] + 1]); let (m = jp_wm($e), h = jp_vd * jp_vt) { polygon([[-b - 0.01, m - h], [jp_vd - b, m], [-b - 0.01, m + h]]); polygon([[b - n + 0.01, m - h], [b - n - jp_vd, m], [b - n + 0.01, m + h]]); } }
+        if ($e == 0) translate([-50, 0, -1]) cube([100, wt - pb_r, panel_t + 1]); else xe_along(-50, 50) xw_block_2d(jp_top[1]); } }
+module jp_ridge(x, s, d) let (m = jp_wm($e), h = d * jp_vt) let (q = 1 - 0.35 / d) if (d > 0.4) polygon([[x, m - h], [x + s * d * q, m - h * (1 - q)], [x + s * d * q, m + h * (1 - q)], [x, m + h], [x - s * 0.5, m + h], [x - s * 0.5, m - h]]);
+module jp_hole() if ($e == 0) jr_hole(); else let (b = jp_b($e), z1 = $e == 0 ? 20 : jp_roof, a = -b - jp_g[0], c = b + jp_g[1]) difference() {
+    union() { jb_run(-jp_v - 0.6, 30) translate([a, -1]) square([c - a, z1 + 1]);
+        jb_run(-jp_d, 30) translate([c + jp_t, -1]) square([jp_s, z1 + 1]);
+        if ($e != 0) jb_run(-jp_d, 30) translate([c - 0.01, jp_ptop]) square([jp_t + 0.02, z1 - jp_ptop]);
+        jb_run(5.5, 30) translate([c - 1, -1]) square([jp_t + 2, z1 + 1]);          // the spring's end stays clear of the wall's skin
+        hull() { jb_run(3.8, 3.81) translate([a, -1]) square([1, z1 + 1]); jb_run(6, 30) translate([a - 2.2, -1]) square([1, z1 + 1]); } }
+    // the solid ridge; at the mouth it starts from nothing
+    jb_run(-jp_v - 0.7, 1.4) jp_ridge(a, 1, jp_rd(0)); for (i = [0 : 5]) jb_run(1.39 + i * 0.4, 1.4 + (i + 1) * 0.4) jp_ridge(a, 1, jp_rd(0) * (1 - (i + 1) / 7));
+}
+// the spring's ridge and its nose: the same section moved towards the finger
+module jp_nose() if ($e != 0) let (c = jp_b($e) + jp_g[1], z1 = $e == 0 ? panel_t : jp_ptop, S = function (v) v < jp_hv ? max(0, jp_h + (v - jp_hv)) : v < 1 ? jp_h : max(0, jp_h - (v - 1) * 0.5), D = 0.2) {
+    jb_run(-jp_v, 4) intersection() { jp_ridge(c, -1, jp_rd(1)); translate([-50, 0]) square([100, z1]); }
+    if (jp_h > 0) for (v = [-3.4 : D : 5.2]) let (s = S(v + D / 2)) if (s > 0.02) jb_run(v, v + D + 0.005) { translate([c - s, 0]) square([s + 0.5, z1]); jp_ridge(c - s, -1, jp_rd(1)); } }
+// solid round them, where top, bottom and back have windows
+module js_pad(c, e) translate([c - jp_b(e) - 8, 0, -3]) children();
+module js_bottom_solid() for (l = [true, false], c = jp_mid(-1)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jp_d - 7), c - jp_b(-1) - 6, cab_z0 - panel_t - 2]) cube([jp_d + 8, jp_b(-1) + jp_r(-1) + 12, panel_t + 4]);
+module js_back_solid() for (l = [true, false], c = jp_at_(0)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jr_d - 7), back_y0 - 1, c - jr_b - 10]) cube([jr_d + 8, panel_t + 2, 2 * jr_b + 20]);
 
 // ---- lugs between back and top or bottom. Section (a, w): a to the rear from the back's inner face, w up (or down) from the panel's
-jl_l = 8; function jl_t() = len(jp_mid(1)) + len(jp_mid(-1)) > 0 ? 25 : 8.5;      // their length; how far the panel is pushed home (clear of the walls' posts, or of their blocks)
+jl_l = 11; function jl_t() = len(jp_mid(1)) + len(jp_mid(-1)) > 0 ? 25 : 11.5;      // their length; how far the panel is pushed home (clear of the walls' posts, or of their blocks)
 jl_g = 0.15; jl_m = 3;                  // how far off to the right it may be when it is hung on
-function jl_x(top) = [for (x = [gw - (jl_t() > 20 ? 14 : 0) - (top ? 20 : 30) : -84 : jl_t() > 20 ? 16 : 0.5]) x];        // (top and bottom: other places, so neither fits the other's edge)
-module jl_lug_2d() polygon([[0, 2.4], [2.3, 2.4], [2.3, 4.2], [4.3, 4.2], [4.3, -1], [6.2, -1], [6.2, 5.0], [5.2, 6], [1.1, 6], [0, 4.9]]);
-module jl_tongue_2d() polygon([[-1, 0], [3.9, 0], [3.9, 3.6], [3.6, 3.9], [2.8, 3.9], [2.5, 3.6], [2.5, 2.4 - jl_g], [-1, 2.4 - jl_g]]);
+function jl_x(top) = [for (x = [gw - (jl_t() > 20 ? 16 : 0) - (top ? 21 : 31) : -84 : jl_t() > 20 ? 14 : 0.5]) x];        // (top and bottom: other places, so neither fits the other's edge)
+module jl_lug_2d() polygon([[0, 2.4], [2.3, 2.4], [2.3, 3.5], [4.3, 3.5], [4.3, -1], [6.2, -1], [6.2, 5.0], [5.2, 6], [1.1, 6], [0, 4.9]]);
+module jl_tongue_2d() polygon([[-1, 0], [3.9, 0], [3.9, 3.0], [3.7, 3.2], [2.7, 3.2], [2.5, 3.0], [2.5, 2.4 - jl_g], [-1, 2.4 - jl_g]]);
 module jl_line_b(g) xe_line_b(panel_t, panel_t, 0, g);
 jl_e = 0.12;                            // each side of the 45 degree seam
 module jl_top_cut(top) { xe_along(cab_x0 - 1, cab_x1 + 1) jl_line_b(jl_e);
@@ -79,15 +117,17 @@ module jl_back_cut(top) { xe_swap() xe_along(cab_x0 - 1, cab_x1 + 1) difference(
 module jl_back_add(top) for (x = jl_x(top)) xe_swap() { xe_along(x, x + jl_l - 1.5) jl_lug_2d(); for (i = [0 : 4]) xe_along(x + jl_l - 1.6, x + jl_l - 1.5 + 0.3 * (i + 1)) offset(delta = -0.12 * (i + 1)) jl_lug_2d(); }
 
 // ---- what the walls, top, bottom and back get (called from lib/joints_cabinet.scad)
-module js_each() let (Q = xj_of($e), n = len(Q)) for (i = [0 : 1 : n - 1]) let ($q = Q[i], $hk = js_hook(i, n), $c = xc_p(Q[i][2][0]), $bh = Q[i][2][1]) children();
-module js_wall_cut() xw_edges() if (js_new($e)) js_each() if ($hk) xe_at($q[0]) xa_socket($c, hang = true, droop = xw_droop);
+module js_each() if ($e != 0) let (Q = xj_of($e), n = len(Q)) for (i = [0 : 1 : n - 1]) let ($q = Q[i], $hk = js_hook(i, n), $c = xc_p(Q[i][2][0]), $bh = Q[i][2][1]) children();
+module js_wall_cut() { xw_edges() if (js_new($e)) js_each() if ($hk) xe_at($q[0]) xa_socket($c, hang = true, droop = xw_droop);
+    xw_edges() if (js_new($e) && $e != 0) jp_places() translate([jp_b($e) + 0.1, -1, -0.25]) cube([jp_t + jp_s, 7, 1]); }      // (the springs slide over the wall's edge without touching it)
 module js_wall_add() if ($xt < 2) xw_edges() if (js_new($e)) { js_each() { xe_at($q[0]) difference() { jb_block(jb_a, $bh); if ($hk) xa_socket($c, hang = true, droop = xw_droop); }
         if ($e != 0 && js_small($e, $q)) xe_at($q[0] + jb_side($q) * jb_s) jb_block(jb_sa, $bh); }
-    jp_places() jp_post(); }
+    jp_places() jp_finger(); }
 module js_panel_cut(e) { js_each() { xe_at($q[0]) { jb_pocket(jb_a, $bh); if ($hk) xa_own_cut($c, hi = $c[5] + 0.4, v1 = $c[2]); }
         if (e != 0 && js_small(e, $q)) xe_at($q[0] + jb_side($q) * jb_s) jb_pocket(jb_sa, $bh); }
     jp_places() jp_hole(); }
-module js_panel_add(e) xp_walls(e) { js_each() if ($hk) xe_at($q[0]) xa_tines($c, ph = $c[5] + 0.41); if ($xt < 2) jp_places() jp_tongue(); }
+module js_panel_add(e) xp_walls(e) { js_each() if ($hk) xe_at($q[0]) xa_tines($c, ph = $c[5] + 0.41); if ($xt < 2 && !js_noprong) jp_places() jp_nose(); }
+js_noprong = false;                     // (the checks: springs left out, they are reckoned with as springs)
 function js_small(e, q) = let (u = q[0] + jb_side(q) * jb_s) len([for (c = jp_mid(e)) if (abs(c - u) < 15) 1]) == 0;       // (a post stands there instead)
 
 // ---- DRAWER. BOTTOM, then BACK, then LEFT and RIGHT (straight from the side), then FRONT.
@@ -108,7 +148,7 @@ module jd_pocket(b) let (H = jd_h + jd_c, f0 = b[5] > kp_fo ? jd_fl : b[5], f1 =
     gb_loft([[-1, kp_psec(b[0], b[1], b[2], b[3], H, f0, f1)], [0, kp_psec(b[0], b[1], b[2], b[3], H, f0, f1)], [1.2, P], [gb_d, P]]);
     hull() for (v = [[-1, jd_lip], [0, jd_lip], [jd_lip, 0]]) translate([b[0] + max(b[2], 0.3), v[0], -gb_b - v[1]]) cube([b[1] - b[0] - max(b[2], 0.3) - max(b[3], 0.3), 0.01, 1]); }
 // the springs of an edge: [middle, half length, thickness, hump]
-function jd_springs(e, n) = n == 1 ? [[gu / 2, 19, 1.6, 0]] : [for (k = [0 : n - 1]) if (n < 5 || min(k, n - 1 - k) % 2 == 0) let (one = kp_kind(e, n, k) == 1, c = one ? gu / 2 + (e == 2 && k == 0 ? 3 : 0) : k == n - 1 ? (kp_2[0] + kp_2[1]) / 2 : gu - (kp_2[0] + kp_2[1]) / 2) [k * gu + c, jd_L / 2, jd_t, jd_hump]];
+function jd_springs(e, n) = n == 1 ? [[gu / 2, 19, 1.6, 0]] : [for (k = [0 : n - 1]) if ((n < 5 && e > 0) || (e > 0 ? min(k, n - 1 - k) % 2 == 0 : k == 0 || k == n - 1)) let (one = kp_kind(e, n, k) == 1, c = one ? gu / 2 + (e == 2 && k == 0 ? 3 : 0) : k == n - 1 ? (kp_2[0] + kp_2[1]) / 2 : gu - (kp_2[0] + kp_2[1]) / 2) [k * gu + c, jd_L / 2, jd_t, jd_hump]];
 function jd_humps(e, n) = n == 1 ? let (q = kp_cell(kp_kind(e, 1, 0), true, true, 0, 0, gb_r), i = len(q) > 2 ? 1 : 0, c = (q[i][0] + q[i][1]) / 2) [c, gu - c] : [for (s = jd_springs(e, n)) s[0]];
 module jd_blk(e, n, p) translate([0, 0, fl_z0]) { let (E = kp_edge(e, n)) if (!p) for (b = E) let ($e_n = n) jd_block(b); else {
     difference() { union() { for (b = E) jd_pocket(b); for (s = jd_springs(e, n)) translate([s[0] - s[1], -1, jd_h + jd_c + s[2]]) { cube([2 * s[1], 1 + gb_d, jd_slit]); } }
@@ -137,14 +177,15 @@ module js_clips() { for (i = [0 : 5]) translate([(i % 3) * 15, floor(i / 3) * 21
 
 // for the checks: where the hooks and springs are: [kind, place, the way the outer part leaves, ...]
 if (js_say) { for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt, V = l ? -1 : 1) for (e = [1, -1, 0]) let (Q = xj_of(e), n = len(Q), P = e > 0 ? "cabinet_top" : e < 0 ? "cabinet_bottom" : "cabinet_back", S = l ? "cabinet_side_left" : "cabinet_side_right")
-        { for (i = [0 : 1 : n - 1]) { if (!js || js_hook(i, n)) echo("HOOK", P, S, e == 0 ? [x + V * 5, back_y0 + 2.4, Q[i][0]] : [x + V * 5, Q[i][0], (e > 0 ? cab_z1 : cab_z0) + e * 2.4], [V, 0, 0]);
+        { for (i = [0 : 1 : n - 1]) { if (!js || (js_hook(i, n) && e != 0)) echo("HOOK", P, S, e == 0 ? [x + V * 5, back_y0 + 2.4, Q[i][0]] : [x + V * 5, Q[i][0], (e > 0 ? cab_z1 : cab_z0) + e * 2.4], [V, 0, 0]);
             if (!js) echo("HOOK", P, S, e == 0 ? [x + V * 3, back_y0 + 4, Q[i][1]] : [x + V * 3, Q[i][1], (e > 0 ? cab_z1 : cab_z0) + e * 4], e == 0 ? [0, -1, 0] : [0, 0, -e]); }
-          if (js) for (c = jp_at_(e)) echo("POST", P, S, e == 0 ? [x - V * 11, back_y0 + 2.7, c] : [x - V * 11, c, (e > 0 ? cab_z1 : cab_z0) + e * 2.7], [V, 0, 0], e == 0 ? [0, 1, 0] : [0, 0, e]); }
+          if (js && js_new(e) && e != 0) for (c = jp_at_(e)) echo("VEE", P, S, e == 0 ? [x - V * 1.8, back_y0 + jp_wm(0), c + jp_b(0)] : [x - V * 1.8, c + jp_b(e), (e > 0 ? cab_z1 : cab_z0) + e * jp_wm(e)], [V, 0, 0], e == 0 ? [0, 0, -1] : [0, -1, 0], e == 0 ? [0, 1, 0] : [0, 0, e]); }
     if (!js) for (t = [1, -1], q = [t > 0 ? xj_kt : xj_kb], P = [t > 0 ? "cabinet_top" : "cabinet_bottom"]) { for (x = q[0]) echo("HOOK", "cabinet_back", P, [x, back_y0 + 2.4, (t > 0 ? cab_z1 : cab_z0) + t * 4], [0, 0, t]); for (x = q[1]) echo("HOOK", P, "cabinet_back", [x, back_y0 + 4, (t > 0 ? cab_z1 : cab_z0) + t * 2.4], [0, 1, 0]); }
     for (y = xj_dy, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 4 : -4, y, 1.6], [r ? 1 : -1, 0, 0]);
     for (x = xj_dx, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_back" : "drawer_face", [x, r ? gd + 4 : -4, 1.6], [0, r ? 1 : -1, 0]);
     for (q = xd_face_z(), r = [0, 1]) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_face", [r ? gw + 1.5 : -1.5, -4, q[0]], [0, -1, 0]);
     for (b = xk_b(), r = [0, 1]) { echo("ARM", "drawer_back", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 1.6 : -1.6, gd + 2.7, b[0] + xk_a(b[1]) - 2], [r ? 1 : -1, 0, 0]); if (!js) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_back", [r ? gw + 1.5 : -1.5, gd + 4, b[0] + xk_bh(b[1]) / 2], [0, 1, 0]); }
+    if (js) echo("FINGERS", jp_at_(0), 2 * jr_b, cab_z0, cab_z1);
     if (js) { for (r = [0, 1]) let (q = jf_q()) echo("FBAR", r ? "drawer_side_right" : "drawer_side_left", "drawer_face", [r ? gw + 4.4 : -4.4, -3.4, (q[0] + q[1]) / 2], [0, -1, 0], [r ? 1 : -1, 0, 0]);
         for (s = jd_springs(2, grid_depth), r = [0, 1]) echo("BAR", "drawer_floor", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 3.4 : -3.4, s[0], fl_z0 + jd_h], [r ? 1 : -1, 0, 0]);
         for (e = [0, 1], s = jd_springs(e, grid_width)) echo("BAR", "drawer_floor", e ? "drawer_back" : "drawer_face", [s[0], e ? gd + 3.4 : -3.4, fl_z0 + jd_h], [0, e ? 1 : -1, 0]); } }
