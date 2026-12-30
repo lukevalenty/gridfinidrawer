@@ -11,6 +11,7 @@ const { spawn } = require('child_process'), http = require('http'), fs = require
 const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf', webp: 'image/webp' };
 const wait = ms => new Promise(r => setTimeout(r, ms)), NAME = 'gfd-chrome-', running = new Map();
+const COARSE = [['new THREE.WebGLRenderer({ antialias: true,', 'new THREE.WebGLRenderer({ antialias: false,'], ['renderer.setPixelRatio(Math.min(devicePixelRatio, 2));', 'renderer.setPixelRatio(0.25);'], ['renderer.shadowMap.enabled = true;', 'renderer.shadowMap.enabled = false;']];
 // The page's folder. The workers that run OpenSCAD come with a cache around them (enginecache.js), unless engine is 'real': pieces that were built before are there at once
 const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q, a) => {
   const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u), say = (n, b = '', type = 'text/plain') => { a.writeHead(n, { 'content-type': type }); a.end(b); }, key = /^\/__engine\/([0-9a-f]{64})$/.exec(u);
@@ -21,6 +22,8 @@ const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q
   if (engine !== 'real' && u === '/render.js' && path.resolve(dir) === PAGE) { say(200, fs.readFileSync(f) + '\n;Render.likely = () => {};\n', TYPES.js); return; }
   // (its big store of ready pieces, unpacked for every page that opens, is not needed either: they come from the cache)
   if (engine !== 'real' && u === '/units_more.json' && path.resolve(dir) === PAGE) { say(200, '{"built":' + JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, 'units.json'))).built) + ',"units":[]}', TYPES.json); return; }
+  // (drawing in software takes most of the time of a test, and nobody looks at the picture: a quarter of the points in each direction, no smooth edges, no shadows. Where things are stays the same)
+  if (engine !== 'real' && process.env.SOFTWARE && u === '/app.js' && path.resolve(dir) === PAGE) { let t = fs.readFileSync(f, 'utf8'); for (const [a, b] of COARSE) { if (!t.includes(a)) throw new Error(`chrome.js: app.js has no longer ${a}`); t = t.replace(a, b); } say(200, t, TYPES.js); return; }
   fs.readFile(f, (e, b) => say(e ? 404 : 200, e ? '' : b, TYPES[f.split('.').pop()]));
 }).listen(0, '127.0.0.1', () => r(s)); });
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -37,7 +40,8 @@ if (process.env.PICTURES) { const say = console.error; console.error = (...a) =>
 // In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
 // (partstore.js gives no answer to what it is only to keep)
 // counted in turns of the page itself: on a busy computer the turns are longer, so it waits longer. With nothing to come it returns at once
-function watch() {
+// more: where the picture is drawn in software, a movement may have hardly begun by then. So long, in ms, it goes on waiting for what has begun: an animation, a frame, an answer
+function watch(more) {
   const real = setTimeout, clear = clearTimeout, frame = requestAnimationFrame, noFrame = cancelAnimationFrame, now = performance.now.bind(performance), timers = new Map(), frames = new Set(); let open = 0, held = false, free = 0;
   // (how long a finger or the mouse stays down is real time, and so is the time between two taps on the picture: two quick ones are a double tap; a menu that has just come takes none for 0.3 s)
   addEventListener('pointerdown', () => { held = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { held = false; free = now() + (e.target instanceof HTMLCanvasElement ? 400 : 310); }, true);
@@ -47,7 +51,7 @@ function watch() {
   const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };
   const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.addEventListener('message', () => { if (this.asked) { this.asked--; open--; } }); } postMessage(...a) { super.postMessage(...a); if (/^(start|put|yield)$/.test((a[0] || {}).type)) return; this.asked++; open++; } terminate() { open -= this.asked; this.asked = 0; super.terminate(); } };
   const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
-  window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms) done('calm'); else real(go, 16); }; real(go, 0); });
+  window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms && (now() > end + more || open <= 0 && !frames.size && !moving())) done('calm'); else real(go, 16); }; real(go, 0); });
 }
 async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];
@@ -69,7 +73,7 @@ async function open({ dir = null, engine = '', flags = [], quiet = false } = {})
     // waits until the page says so: true, or false after so many seconds
     const until = async (what, s = 60, every = 50) => { for (const t = Date.now(); ;) { if (await run(`!!(${what})`)) return true; if (Date.now() - t > s * 1000) return false; await wait(every); } };
     // as long as something is still to come in the page within ms, and ms at the most
-    await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${watch})()` });
+    await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${watch})(${process.env.SOFTWARE ? 10000 : 0})` });
     const calm = async ms => { const t = Date.now(), r = await send('Runtime.evaluate', { expression: `window.calm ? calm(${ms}) : ''`, returnByValue: true, awaitPromise: true }); if ((r.result || {}).value !== 'calm') await wait(Math.max(0, ms - (Date.now() - t))); };
     tabs.set(ws, send); return { send, run, until, calm, errors, close: () => { tabs.delete(ws); ws.close(); } };
   }
