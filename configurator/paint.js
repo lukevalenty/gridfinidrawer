@@ -51,14 +51,16 @@ const front = n => 'drawer_face_' + n, label = n => 'labels_' + n, each = (k, n)
 const AT = new Map(PIECES.map(p => [p.k, p])), piece = k => AT.get(k), group = k => GROUPS.find(g => g.k === k);
 const familyTypes = (bed, fam) => F.typesFor(bed, fam === 'TPU').filter(t => t.family === fam).map(t => t.id);
 const typeName = id => F.type(id).name;
-// TPU that needs a hotend the printer does not come with (Bambu Studio refuses it on the others: its printers/filaments_blacklist.json). One can choose it, but nothing starts with it
+// TPU that needs a hotend the printer does not come with (Bambu Studio refuses it on the others: its printers/filaments_blacklist.json). The page says so. (The feet still start with the softest kind: that is how links and saved designs have them)
 const HOTEND = { h2d: { GFU04: 'TPU High Flow hotend' }, h2dp: { GFU04: 'TPU High Flow hotend' }, p3c: { GFU06: 'hotend for 2.85 mm filament' } }, hotend = (bed, type) => (HOTEND[bed] || {})[type] || '';
-const firstTPU = bed => familyTypes(bed, 'TPU').find(t => !hotend(bed, t));
+const firstTPU = bed => familyTypes(bed, 'TPU')[0], easyTPU = bed => familyTypes(bed, 'TPU').find(t => !hotend(bed, t));
+// '' or what to do about the hotend that this filament needs
+const hotendNote = (code, bed) => { const f = F.get(code), h = hotend(bed, f.type); return h ? `${f.typeName} needs the ${h} on this printer. With the usual one, choose ${typeName(easyTPU(bed))} for the feet, under Colors.` : ''; };
 // a filament the printer has a preset for: this one, or the closest color of the first type of its family (else PLA Basic)
 function onPrinter(code, bed) {
   const f = F.get(code);
   if (!bed || F.has(bed, f.type)) return code;
-  return F.nearest(f.hex, [(f.family === 'TPU' ? firstTPU(bed) : familyTypes(bed, f.family)[0]) || BASE]).code;
+  return F.nearest(f.hex, [familyTypes(bed, f.family)[0] || BASE]).code;
 }
 // the same plastic of any brand: for a printer that has none of its own (ABS on an A1 mini), and for a filament that somebody typed in (its kind has no other colors)
 const anyBrand = fam => F.LINES.filter(t => t.maker === 'any' && t.family === fam).map(t => t.id);
@@ -177,6 +179,6 @@ function clean(p, bed, gone = {}) {      // gone: { code: { hex, family } }, for
 }
 // whether the slider levers have a color of their own (lv_ink in the model); get(name): a setting's value
 const leverInk = get => get('lever_marks') === 'color' || ((get('lever_marks') || 'follow') === 'follow' && get('joint_marks') === 'color' && !!get('assembly_marks'));
-const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, EACH, SINGLE, front, label, each, ofDrawer, moveFronts, sameFronts, alike, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, hotend, typeName, ofHex, ofPart, contrast, migrate, clean };
+const api = { leverInk, TEXT, SEEN, FRONTS, GROUPS, PIECES, EACH, SINGLE, front, label, each, ofDrawer, moveFronts, sameFronts, alike, piece, group, filament, color, groupFilament, groupColor, swapped, plainText, firstTPU, hotend, hotendNote, typeName, ofHex, ofPart, contrast, migrate, clean };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Paint = api;
 })(typeof self !== 'undefined' ? self : this);

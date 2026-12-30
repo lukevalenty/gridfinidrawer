@@ -776,8 +776,9 @@ function layout(plan, meshes, bed, extra) {
   const tpu = fils.find(f => f.family === 'TPU'), soft75 = !extra.bed || Filaments.has(extra.bed, 'GFU06'), other = Filaments.other(extra.bed);
   const list = parts => Object.entries(parts).map(([k, v]) => `${k} ×${v}`).join(', ');
   // the tower is one switch for the whole file: say where it is missed
-  const want = plates.map((p, i) => i).filter(i => !noTower.includes(i) && towers[i] && twoColors[i]), nums = l => l.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' and $1');
+  const want = plates.map((p, i) => i).filter(i => !noTower.includes(i) && towers[i] && twoColors[i]), nums = l => l.map(i => (job && /^\d+(?= )/.exec(job.plates[i].name) || [i + 1])[0]).join(', ').replace(/, (\d+)$/, ' and $1');
   const tip = project && noTower.length && want.length ? `Plate ${nums(noTower)} has no room for the prime tower, so it is off. For cleaner colors on plate${want.length > 1 ? 's' : ''} ${nums(want)}, turn it on before slicing (Process, Others, Prime tower), and off again for plate ${nums(noTower)}.` : '';
+  const heads = other ? [] : fils.map(f => Paint.hotendNote(f.code, extra.bed)).filter(Boolean);
   const side = soft.length && bed.soft > 0 ? `Plate ${nums(soft)}: the ${bed.soft === 2 ? 'right' : 'left'} nozzle prints the ${tpu.typeName}, the ${bed.soft === 2 ? 'left' : 'right'} one everything else.` : '';
   const none = extra.profile && extra.profile.more ? fils.filter(f => f.maker && !presetOf(extra.profile.more, f)).map(f => f.label) : [], odd = none.length ? `Bambu Studio has no settings for ${both(none).replace(/ or /g, ' and ')} on this printer, so the file has those of PLA. Choose the right ones there before you print.` : '';
   const notes = [
@@ -790,7 +791,7 @@ function layout(plan, meshes, bed, extra) {
     ...fils.map((f, i) => `${i + 1}: ${f.brand === undefined && fils.some(x => x.brand !== undefined) ? 'Bambu Lab ' : ''}${f.label}${f.brand === undefined ? ` (${f.code})` : f.sku ? ` (${f.sku})` : ''}`),
     ...(tpu && other ? ['The softer the TPU of the feet, the better they grip.'] : tpu && tpu.type !== 'GFU06' ? [soft75 ? `The feet are set to ${tpu.typeName}. TPU 75A is softer and grips best. It needs the hotend for 2.85 mm filament.` : `Bambu Studio has no TPU 75A preset for this printer, so the feet are set to ${tpu.typeName}. For TPU 75A, check the filament maker's settings before printing them.`] : []),
     ...(project && noTower.length ? [`No room for a prime tower beside the two-material part on plate ${noTower.map(i => i + 1).join(', ')}, so it is off in this file.`] : []),
-    ...(tip ? [tip] : []), ...(odd ? [odd] : []),
+    ...(tip ? [tip] : []), ...(odd ? [odd] : []), ...heads,
     ...(plates.some(p => fils[p.fil - 1].family === 'TPU') ? [plan.some(e => e.bigFeet)
       ? `The feet print in ${tpu.typeName}, pad down. Each large pad fits only its own seat in the bottom panel (left / right, front / back): lay it in, push each anchor plug home by thumb, then press the pad flat into its seat.`
       : `The feet print in ${tpu.typeName}. Push them into the bottom panel’s sockets by thumb.`] : []),
@@ -809,7 +810,7 @@ function layout(plan, meshes, bed, extra) {
     instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}) })), bed, notes,
     title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
-  return { spec, plates, oversize, notes, tip: [side, odd, tip].filter(Boolean).join(' '), filaments: fils, towers, noTower };
+  return { spec, plates, oversize, notes, tip: [...heads, side, odd, tip].filter(Boolean).join(' '), filaments: fils, towers, noTower };
 }
 
 const api = { parseSTL, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, solidOf, areaOf, barsOf, changes, hours };

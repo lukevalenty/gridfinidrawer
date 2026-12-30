@@ -513,10 +513,10 @@ function stand() {
 }
 function feet() {
   stand();
-  const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy();
+  const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy(), bed = G.state.bed, soft = /^(printed|push_in)$/.test(now) && Paint.hotendNote(Paint.groupFilament(G.state.paint, 'feet', 'body', bed), bed);
   press('feetseg', [['printed', 'Rubber, printed in'], ['solid', 'Solid'], ['push_in', 'Rubber, pushed in'], ['none', 'None']], now, v => G.setMany(v === 'none' ? { feet: false } : { feet: true, feet_style: v }));
   $('feetseg').children[0].disabled = !!why;
-  $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '');
+  $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '') + (soft ? ` ${soft}` : '');
   Experimental.feet($('feetseg').children, now);
   // from 4 wide a cabinet can have a lock and a handle, and those decide where the feet stand
   const any = !!V('stack_any'); $('stackbox').hidden = !mixes(); $('x-stack').checked = any;
