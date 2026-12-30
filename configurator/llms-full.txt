@@ -116,7 +116,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `lock_marks_style` | Symbols or words | `padlocks`, `words` (lOCK and UNLOCK) | `padlocks` |  |
 | `lock_marks_place` | Place of the symbols | `top` (on top, beside the bar), `front` (on the front of the bar) | `top` |  |
 | `lock_marks_depth` | Depth of the symbols | 0.4 to 1 | 0.6 |  |
-| `lock_type` | What holds the bar | `click` (click in the top), `spring` (lock spring (experimental)) | `click` | The lock spring snaps to both ends and also fits cabinets 3 wide (2 wide is too narrow for it). It prints inside the top, and a LOCK COVER closes it from below. New: the whole lock has not been test-printed yet. For widths 3 to 7. |
+| `lock_type` | What holds the bar | `click` (click in the top), `spring` (lock spring (experimental)) | `click` | The lock spring snaps to both ends and also fits cabinets 3 wide (2 wide is too narrow for it). It prints inside the top, and a LOCK COVER closes it from below. Test-printed 3 wide and good, wider ones not yet. For widths 3 to 7. |
 
 ### Carry handle
 
