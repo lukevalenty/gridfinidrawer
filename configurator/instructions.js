@@ -197,7 +197,7 @@ function apart(g) {
 let last = null;             // the pieces of one design are kept: the viewer and the PDF use the same ones
 async function build(d, say = () => {}) {
   // (the next step of the same design needs only what is not there yet)
-  const key = JSON.stringify([d.defs, d.light, d.handled]), more = last && last.key === key ? last : null, had = more ? more.had : new Set(), J = jobs(d).filter(j => (j.echo && !more) || j.items.some(([id]) => id && !had.has(id)));
+  const key = JSON.stringify([d.defs, d.light, d.handled, d.tinted]), more = last && last.key === key ? last : null, had = more ? more.had : new Set(), J = jobs(d).filter(j => (j.echo && !more) || j.items.some(([id]) => id && !had.has(id)));
   if (more && !J.length) return more.kit;
   const kit = more ? more.kit : { mesh: new Map(), P: null, ms: 0, triangles: 0, log: [] }, t0 = performance.now(); let done = 0;
   say(0, J.length);
@@ -216,6 +216,8 @@ async function build(d, say = () => {}) {
   }));
   if (kit.mesh.has('feet')) { apart(kit.mesh.get('feet')).forEach((g, i) => kit.mesh.set(`foot#${i}`, g)); kit.mesh.delete('feet'); }
   for (const n of ['base_foot', 'keys_top', 'keys_bottom', 'plugs_top', 'plugs_bottom', 'tall_keys']) if (kit.mesh.has(n)) { apart(kit.mesh.get(n)).forEach((g, i) => kit.mesh.set(`${n}#${i}`, g)); kit.mesh.delete(n); }
+  // (a drawer that is cut into its colors is as big as all of them: the pictures are framed by that)
+  for (const [id, g] of kit.mesh) { const m = /^(drawer_(?:body|floor)@\d+)\.(sides|back|bottom|pull)$/.exec(id), a = m && kit.mesh.get(m[1]); if (a) a.box = [a.box[0].map((v, i) => Math.min(v, g.box[0][i])), a.box[1].map((v, i) => Math.max(v, g.box[1][i]))]; }
   kit.ms = performance.now() - t0;
   for (const j of J) for (const [id] of j.items) if (id) had.add(id);
   last = { key, kit, had };
