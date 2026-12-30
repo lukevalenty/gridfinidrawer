@@ -15,15 +15,28 @@ const asPart = n => `part_asm("${n}");`, ink = n => `names_view("${n}");`, lever
 const slider = (right, thin, code) => `translate([${right ? 'gw+dt+slide_gap/2' : '-dt-slide_gap/2'}${thin ? right ? '-oz_lk' : '+oz_lk' : ''},0,slide_z()]){${code}}`;
 const SIDES = ['left', 'right'];
 
-// the bins that are drawn: [[drawer, number], ...]
+// the bins that are drawn: [{ k: drawer, i: number, of: [drawer, number] }]. of: the one it is drawn with: equal bins that stand the same way, in drawers of the same kind, are made once
 function binsOf(d) {
-  if (d.only) return [...new Set([...d.only.full, ...(d.only.bins === undefined ? [] : [d.only.bins])])].filter(k => d.list[k].bottom === 'gridfinity').flatMap(k => d.list[k].things.map((_, i) => [k, i]));
-  const k0 = d.last(x => x.bottom === 'gridfinity' && x.things.length), o = k0 < 0 ? [] : d.list[k0].things.map((_, i) => [k0, i]);
-  for (const e of d.plan) if (/^bin(_body)?$/.test(e.part) && e.drawer !== k0) o.push([e.drawer, e.over.bin_no]);
+  const o = [], made = new Map(), ks = d.only ? [...new Set([...d.only.full, ...(d.only.bins === undefined ? [] : [d.only.bins])])] : d.list.map((_, k) => k);
+  for (const k of ks) if (d.list[k].bottom === 'gridfinity') d.list[k].things.forEach((q, i) => { const x = JSON.stringify([d.list[k].type, d.list[k].low, d.list[k].made, q[0], q.slice(3)]); if (!made.has(x)) made.set(x, [k, i]); o.push({ k, i, of: made.get(x) }); });
   return o;
+}
+// a drawer somebody has: its inside, and a picture of it with the squares on its bottom and a knob on its front. Its sides are drawn low, so that one sees into it
+const ownBox = d => { const e = root.Things.drawer(d.value, 0).edge || { left: 0, right: 0, front: 0, back: 0 }; return [-e.left, -e.front, 42 * d.value('own_drawer_width') + e.right, 42 * d.value('own_drawer_depth') + e.back]; };
+function ownTray(d, x0, y0, x1, y1) {
+  const W = d.value('own_drawer_width'), D = d.value('own_drawer_depth'), box = (a, b, c, e, f, g) => `translate([${a},${b},${c}])cube([${e - a},${f - b},${g - c}]);`, t = 6, h = 16, line = [];
+  for (let i = 0; i <= W; i++) line.push(box(42 * i - 0.6, 0, -0.5, 42 * i + 0.6, 42 * D, 0.4)); for (let i = 0; i <= D; i++) line.push(box(0, 42 * i - 0.6, -0.5, 42 * W, 42 * i + 0.6, 0.4));
+  return `${box(x0 - t, y0 - t, -5, x1 + t, y1 + t, 0)}${line.join('')}difference(){${box(x0 - t, y0 - t, -5, x1 + t, y1 + t, h)}${box(x0, y0, -6, x1, y1, h + 1)}}translate([${(x0 + x1) / 2},${y0 - t + 1},${h / 2 - 2}])rotate([90,0,0])cylinder(d=12,h=14,$fn=48);`;
+}
+// Loose bins, each kind once. Their click-in labels (binlabel) and the words on those lie where they belong on the bin
+function addBins(d, J, inside, z, more = '') {
+  const style = d.value('bin_label_style'), cl = style === 'click', bins = binsOf(d).filter(b => b.of[0] === b.k && b.of[1] === b.i).flatMap(({ k, i }) => { const q = `bn_list()[${i}]`, put = c => inside(k, `translate([${q}[1]*bn_gu,${q}[2]*bn_gu${more},${z}])bn_turned(${q}[3],${q}[4],${q}[5]){bn_one(${q},"${c}");}`), id = `${k}.${i}`, t = d.list[k].things[i], S = cl ? root.Things.spots(t) : [];
+    return [['bin@' + id, put('all')], ...(S.length ? [['binlabel@' + id, put('seated')]] : []), ...(S.some(s => root.BinsDraw.said(s[3]).trim()) ? [[`binlabel@${id}.ink`, put('seated_text')]] : []), ...(style === 'color' && root.Things.worded(t) ? [[`bin@${id}.ink`, put('words')]] : [])]; });
+  for (let i = 0; i < bins.length; i += 8) J.push({ items: bins.slice(i, i + 8), over: [] });
 }
 // What to render: jobs of [id, scad]. A part that several drawers share is made once, with the first of them (d.from, from the list of parts); labels are all different.
 function jobs(d) {
+  if (d.own) { const [x0, y0, x1, y1] = ownBox(d), J = [{ items: [['own_tray', ownTray(d, x0, y0, x1, y1)]], over: [] }]; addBins(d, J, (_, c) => c, '0'); return J; }
   const v = d.value, two = v('joint_marks') === 'color' && v('assembly_marks'), lit = root.Paint.leverInk(v), J = [], add = (...items) => J.push({ items, over: [] });
   const cab = n => { const r = [[n, asPart(n)]]; if (two) r.push([n + '.ink', ink(n)]); return r; };
   const drw = (n, k) => { const r = [[`${n}@${k}`, inDrawer(k, asPart(n))]]; if (two) r.push([`${n}@${k}.ink`, inDrawer(k, ink(n))]); return r; };
@@ -69,9 +82,7 @@ function jobs(d) {
   }
   if (d.tall) x.push(['tall_keys', 'for(y=sbs_tall_y())translate([panel_x1,y,cab_z1+panel_t-sbs_depth])sbs_tall_key();']);
   // loose bins: all of the drawer that is shown, and one of each kind that is only in the others
-  const cl = v('bin_label_style') === 'click', bins = binsOf(d).flatMap(([k, i]) => { const q = `bn_list()[${i}]`, put = c => inDrawer(k, `translate([${q}[1]*bn_gu,${q}[2]*bn_gu,lw_()>0?lw_bin_z():bin_bottom_z])bn_turned(${q}[3],${q}[4],${q}[5]){${c}}`), id = `bin@${k}.${i}`, t = d.list[k].things[i];
-    return [[id, put(`bn_one(${q},"all");${cl ? `bn_one(${q},"seated");` : ''}`)], ...(cl && root.Things.spots(t).length ? [[`binlabel@${k}.${i}`, inDrawer(k, `bn_one(${q},"labels_plate");`)], ...(root.Things.spots(t).some(s => root.BinsDraw.said(s[3]).trim()) ? [[`binlabel@${k}.${i}.ink`, inDrawer(k, `bn_one(${q},"labels_text");`)]] : [])] : []), ...(v('bin_label_style') === 'color' && root.Things.worded(t) ? [[id + '.ink', put(`bn_one(${q},"words");`)]] : [])]; });
-  for (let i = 0; i < bins.length; i += 8) J.push({ items: bins.slice(i, i + 8), over: [] });
+  addBins(d, J, inDrawer, `lw_()>0?lw_bin_z():bin_bottom_z`, '+op_gy()');
   J.push({ items: [['', 'cube(1);'], ...x], over: [], echo: true });          // (the cube: a run that makes nothing is an error)
   // a phone has few workers, and every run first reads the whole model: fewer, longer runs there
   if (d.light) { const own = J.filter(j => j.over.length); J.splice(0, J.length, ...J.filter(j => !j.over.length)); for (let i = J.length - 3; i >= 0; i -= 2) J.splice(i, 2, { items: [...J[i].items, ...J[i + 1].items], over: [] }); J.unshift(...own); }
@@ -88,23 +99,30 @@ const ECHO = `echo(str("INSTR",${js({
 const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==0?z+slide_z():w==6?open_far()/2:w==5?ol_()?[wr_open(),wr_py(),ol_s0+ol_sg,z-ol_drop()+wr_pz(),z-ol_drop(),gr_y0(),ky_y]:cl_on()?[cl_open(),(cl_py()[0]+cl_py()[1])/2,-dt,z+(cl_pz()[0]+cl_pz()[1])/2]:[]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?fo_on()?[fo_lcx(),z-ol_drop()+ol_zt()-ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
 
 // ---------------------------------------------------------------- the design, as everything here needs it
+const defsOf = (params, value) => params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
+// another design than the one on the page, in the shape of window.gfd that design() reads. st: its state; values: all its settings, { name: value }; bed: the printer it is planned for
+function other(st, values, bed = st.bed) {
+  const G = root.gfd, value = G.valueOf(st), Paint = root.Paint;
+  return { params: G.params, value, state: st, drawers: () => root.Drawers.list(value), planAll: () => root.Plater.partsPlan(values, { paint: st.paint, bed }), labelWords: () => G.labelWords(value), closedSize: () => G.closedSize(value),
+    filaments: l => [...new Set(l.flatMap(e => [[e.part, e.piece], ...(e.subs || []).map(s => [s.part, e.piece])]).map(([p, q]) => { const o = Paint.ofPart(p, q); return Paint.filament(st.paint, o.k, o.what, bed); }))].map(x => root.Filaments.get(x)) };
+}
 // G: window.gfd. Nothing is changed by reading it.
 function design(G) {
-  const value = G.value, n = value('num_drawers'), list = G.drawers(), us = list.map(d => d.u), st = G.state, kinds = [], plan = G.planAll();
+  const value = G.value, own = !!value('only_bins'), n = own ? 1 : value('num_drawers'), list = own ? [{ type: 'own', bottom: 'gridfinity', slides: 'simple', things: value('own_drawer_things') || [] }] : G.drawers(), us = list.map(d => d.u || 0), st = G.state, kinds = [], plan = G.planAll();
   // the drawer whose mesh a part of drawer k is made with; -1: this drawer has no such part. Drawers put together from the same parts are of one kind; thin drawers are one part
   const from = (part, k) => { const e = plan.find(e => e.part === part && (e.ks || []).includes(k)); return e ? e.drawer : -1; };
-  const ready = x => x.type === 'thin' || x.made === 'one_piece';        // nothing to put together
+  const ready = x => own || x.type === 'thin' || x.made === 'one_piece';        // nothing to put together
   list.forEach((x, k) => { if (ready(x)) return; const sig = ['drawer_floor', 'drawer_body', 'drawer_side_left', 'drawer_back', 'drawer_face'].map(p => from(p, k)).join(), h = kinds.find(y => y.sig === sig); if (h) h.ks.push(k); else kinds.push({ sig, u: x.u, type: x.made === 'body_front' ? 'body' : x.type, low: x.low, first: k, ks: [k] }); });
   const sliderKinds = [...new Set(list.map((_, k) => from('slider_left', k)))].filter(k => k >= 0);
   const last = f => { for (let k = n - 1; k >= 0; k--) if (f(list[k])) return k; return -1; }, slides = x => x.slides !== 'simple';
   const lone = last(x => x.type !== 'thin' && slides(x)), demo = lone >= 0 ? lone : last(slides);             // the drawer that shows how one comes out
   const button = value('one_layer_pull') === 'push_button' && value('grid_width') >= 4 ? last(x => x.type === 'thin') : -1;       // the drawer that shows how the push button works
   const fold = last(x => x.fold);       // ... and how the folding handle does
-  const blank = value('label_style') === 'blank', words = us.map((_, k) => blank ? '' : G.labelWords()[k].trim());
+  const blank = value('label_style') === 'blank', words = us.map((_, k) => blank || own ? '' : G.labelWords()[k].trim());
   const join = plan.some(e => e.part === 'sbs_keys'), tall = plan.some(e => e.part === 'sbs_tall_keys');
-  const defs = G.params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
+  const defs = defsOf(G.params, value);
   const light = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;      // a phone
-  return { light, value, n, us, list, from, ready, last, demo, button, fold, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), handled: plan.some(e => e.over && e.over.pull_apart) };
+  return { light, own, value, n, us, list, from, ready, last, demo, button, fold, kinds, sliderKinds, words, plan, join, tall, defs, paint: st.paint, bed: st.bed, name: st.name || '', filaments: G.filaments(plan), closed: G.closedSize(), handled: plan.some(e => e.over && e.over.pull_apart) };
 }
 
 // what: { show: ['frame' | 'ring' (the floor base and its feet) | 'base' (the cabinet goes on it) | 'carry' | 'sliders' | 'make' | 'stand' | 'tray' | 'put' | 'bins' | 'use' | 'keys'], make: the drawer that is put together, put: [drawers that go into the cabinet, with their sliders],
@@ -221,10 +239,16 @@ async function build(d, say = () => {}) {
   return kit;
 }
 
+// a few things on their own, from one run of the model with these settings: [[id, scad]] -> Map(id -> mesh)
+async function meshes(defs, items) {
+  const r = await root.Engine.part([...defs, 'part="none"', `instr=1;${items.map(([, c], i) => at(i, c)).join('')}`]), cells = readStl(r.bytes); return new Map(items.map(([id], i) => [id, cells.get(i)]).filter(x => x[1]));
+}
+
 // ---------------------------------------------------------------- the pieces, in their places
 // The filament of a piece ('body') or of what is on it ('text', 'use', 'pull': the handle on a front). own: a bin's own color and the one of its words
-const inkOf = id => /\.use$/.test(id) ? 'use' : /\.pull$/.test(id) ? 'pull' : 'text', filament = (d, p, what) => what === 'pull' ? root.Paint.filament(d.paint, 'pull_' + root.Paint.piece(p.paint).n, 'body', d.bed) : root.Paint.filament(d.paint, p.paint, (p.own || {})[what] || what, d.bed);
+const inkOf = id => /\.use$/.test(id) ? 'use' : /\.pull$/.test(id) ? 'pull' : 'text', filament = (d, p, what) => p.fil ? p.fil : what === 'pull' ? root.Paint.filament(d.paint, 'pull_' + root.Paint.piece(p.paint).n, 'body', d.bed) : root.Paint.filament(d.paint, p.paint, (p.own || {})[what] || what, d.bed);
 const ownBin = q => { const T = root.Things, c = T.find(q[6], 'color'), i = T.find(q[6], 'ink'); return c || i ? { own: { ...(c ? { body: 'body<' + c } : {}), text: c ? `text<${i || ''}<${c}` : 'text:' + i } } : {}; };
+// (fil: its filament, hex: its color, where they are known already)
 // A piece: { mesh, inks: [mesh ids of its second colors: .ink its text, .use its symbols], paint: [piece in paint.js], at: [x, y, z] from the mesh to its place in the cabinet }.
 const FINISHED = [{ t: [0, 0, 0] }], add3 = (a, b) => a.map((v, i) => v + b[i]);
 function pieces(d, kit) {
@@ -248,13 +272,14 @@ function pieces(d, kit) {
 }
 
 // ---------------------------------------------------------------- the steps
-// A step: { id, kind: 'build' | 'use', title (for people who cannot see the picture), parts: [{ i: which entry of partsPlan(), n, show: piece }], times: how often (0: once),
+// A step: { id, kind: 'build' | 'use', title (for people who cannot see the picture), note: a few words that stand on the picture, where it cannot say it, parts: [{ i: which entry of partsPlan(), n, show: piece }], times: how often (0: once),
 //   done: pieces that are there already, still: new pieces that lie ready, move: [{ pieces, path, turn, arrow }], turned: how the whole thing is held, cam: [turn, height] in degrees,
 //   zoom: [{ at, span, cam, arrow }] close-ups, marks: small signs, show: how far along its way a piece is drawn on paper (0: at the start) }
 // path: poses from the start to the place: { t: shift, r: [x, y, z axis, degrees], c: point it turns about, at: time 0 to 1 }; the last pose is the place itself, a shift
 //   of zero, unless the piece rests elsewhere for a while (the lock bar). turn: pieces with a higher number go after those with a lower one.
 const plain = n => n.replace(/ \+ .*$/, '').replace(/ [-(].*$/, '').trim();       // the name as it is printed on the part
 function steps(d, kit) {
+  if (d.own) return ownSteps(d, kit);
   const P = kit.P, Q = pieces(d, kit), S = [], n = d.n, [cx0, cx1, cz0, cz1, cy1] = P.cab, [px0, px1, py0, py1, pt] = P.panel, H = cz1 - cz0 + 2 * pt;
   const idx = (part, test = () => true) => d.plan.findIndex(e => e.part === part && test(e)), need = (part, show, count, test) => { const i = idx(part, test); return i < 0 ? null : { i, n: count === undefined ? d.plan[i].qty : count, show }; };
   const go = (ps, ...path) => ({ pieces: ps, path: [...path.map(t => Array.isArray(t) ? { t } : t), ...FINISHED], turn: 0 });
@@ -358,24 +383,29 @@ function steps(d, kit) {
   const inside = P.gd + P.backT, stairs = k => 0.62 + 0.4 * (n - 1 - k) / Math.max(1, n - 1);        // the lower drawers further out, so that one sees into all of them
   const ready = act.filter(k => d.ready(d.list[k])), click = k => d.list[k].slides !== 'simple' || (d.list[k].type === 'bins' && !!d.value('simple_stop')), clicks = !act.some(click) ? '' : act.every(click) ? w && act.length < 2 ? ' until it clicks' : ' until they click' : act.every(k => click(k) === (d.list[k].slides !== 'simple')) ? '. Those with sliders click' : '. Some of them click';
   // a drawer by itself, on the table: a tray for its bins
-  const binPieces = k => w ? binsOf(d).filter(([j]) => j === k).map(([j, i]) => Q.make(`bin@${j}.${i}`, 'bins', undefined, ownBin(d.list[j].things[i]))) : [], alike = (a, b) => root.Things.groups([[0, [a, b]]]).length === 1;
-  // (equal bins of several drawers are one entry of the list: shown is one of this drawer)
-  const binParts = k => d.plan.map((e, i) => { if (!/^bin(_body)?$/.test(e.part) && !/^bin_labels/.test(e.part)) return null; const q = d.list[e.drawer].things[e.over.bin_no], j = d.list[k].things.findIndex(x => alike(x, q)); return { i, n: e.qty, show: Q.make(`${/labels/.test(e.part) ? 'binlabel' : 'bin'}@${k}.${j}`, /labels/.test(e.part) ? 'labels' : 'bins', undefined, /labels/.test(e.part) ? {} : ownBin(q)) }; });
+  // (equal bins are drawn with the mesh of the first one: binsOf. A label that clicks in is a piece of its own; it moves with its bin)
+  const bins = binsOf(d), things = k => d.list[k].things, binsIn = k => bins.filter(b => b.k === k), alike = (a, b) => root.Things.groups([[0, [a, b]]]).length === 1;
+  const binAt = (b, n = 'bin') => { const q = things(b.k)[b.i], p = things(b.of[0])[b.of[1]], m = `${n}@${b.of.join('.')}`; return kit.mesh.has(m) ? Q.make(m, n === 'bin' ? 'bins' : 'labels', [(q[1] - p[1]) * P.gu, (q[2] - p[2]) * P.gu, P.z[b.k] - P.z[b.of[0]]], n === 'bin' ? ownBin(q) : {}) : null; };
+  const binPieces = k => binsIn(k).flatMap(b => [binAt(b), binAt(b, 'binlabel')]).filter(Boolean), isBin = e => /^bin(_body)?$/.test(e.part), isLabel = e => /^bin_labels/.test(e.part);
+  // the parts for the bins of some drawers (ks: with the same bins in the same places). An entry of the list can be for others too: e.per
+  const binParts = ks => d.plan.map((e, i) => { if (!isBin(e)) return null; const q = things(e.drawer)[e.over.bin_no], b = binsIn(ks[0]).find(b => alike(things(b.k)[b.i], q)), n = w ? e.qty : ks.reduce((a, k) => a + ((e.per || {})[k] || 0), 0); return b && n ? { i, n, show: binAt(b) } : null; });
+  const binLabels = ks => { const o = binLabel(Q, ks.flatMap(binsIn).map(b => [things(b.k)[b.i][5], binAt(b), binAt(b, 'binlabel')])); if (o) add({ ...o, parts: d.plan.map((e, i) => { const b = isLabel(e) && ks.flatMap(binsIn).find(b => alike(things(b.k)[b.i], things(e.drawer)[e.over.bin_no])); return b ? { i, n: e.qty, show: binAt(b, 'binlabel') } : null; }) }); };
   sect = 'stand';
   if (w && mk.length && d.ready(d.list[mk[0]])) add({ id: 'stand', title: 'This drawer is one piece: stand it on the table', move: [go(Q.drawer(mk[0]), [0, 0, 40])], parts: [need('drawer_floor', Q.floor(mk[0])) || need('drawer_body', Q.floor(mk[0]))], cam: [30, 34] });
   sect = 'tray';
-  if (w && w.bins !== undefined && binPieces(w.bins).length) { const b = binPieces(w.bins); add({ id: 'tray', title: 'Stand the drawer on the table and put the bins in', done: Q.drawer(w.bins), move: [{ ...go(b, [0, 0, far(H, 0.5, 60, 110)]), noArrow: b.length > 6 }], parts: binParts(w.bins), cam: [30, 40] }); }
+  if (w && w.bins !== undefined && binPieces(w.bins).length) { const b = binPieces(w.bins); binLabels([w.bins]); add({ id: 'tray', title: 'Stand the drawer on the table and put the bins in', done: Q.drawer(w.bins), move: [{ ...go(b, [0, 0, far(H, 0.5, 60, 110)]), noArrow: b.length > 6 }], parts: binParts([w.bins]), cam: [30, 40] }); }
   sect = 'put';
   add({ id: 'drawers', title: `Push the drawer${w && act.length < 2 ? '' : 's'} in${clicks}${w && act.some(k => w.full.includes(k)) ? ', with everything in it' : ''}`,
     parts: d.plan.map((e, i) => /^drawer_(floor|body)$/.test(e.part) && (w ? ready.includes(mk[0]) : ready.includes(e.ks[0])) ? { i, n: e.qty, show: Q.floor(w ? mk[0] : e.ks[0]) } : null), done: [...cab(true), ...held, ...inPlace, ...act.flatMap(slidersOf)], move: act.map(k => ({ ...go([...Q.drawer(k), ...(w && w.full.includes(k) ? binPieces(k) : [])], [0, -inside * 1.12, 0]), behind: true, ...(n > 8 && ![0, n >> 1, n - 1].includes(k) ? { noArrow: true } : {}), show: act.length > 1 ? 1 - stairs(k) / 1.12 : 0.2 })), cam: [30, 26], marks: locked ? ['open'] : [] });
 
   sect = 'bins';
-  const filled = binsOf(d).filter(([k]) => !w || k === w.bins), kf0 = filled.length ? filled[0][0] : -1;
-  if (kf0 >= 0) {
-    const half = d.list[kf0].slides === 'simple' ? inside * 0.3 : P.stage[kf0] * 0.5, off = [0, -2 * half, 0], own = [...Q.drawer(kf0), ...slidersOf(kf0)], piece = (k, i, n = 'bin') => Q.make(`${n}@${k}.${i}`, n === 'bin' ? 'bins' : 'labels', undefined, n === 'bin' ? ownBin(d.list[k].things[i]) : {}), rest = [...cab(true), ...held, ...there.filter(j => j !== kf0).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])];
-    add({ id: 'bins', title: w ? 'Put the bins into the drawer' : 'Put the bins into the drawers', done: [...rest, ...slidersOf(kf0).map(p => Q.moved(p, [0, -half, 0])), ...Q.drawer(kf0).map(p => Q.moved(p, off))], move: [{ ...go(filled.filter(([k]) => k === kf0).map(([k, i]) => Q.moved(piece(k, i), off)), [0, 0, far(H, 0.5, 60, 110)]), noArrow: filled.length > 6 }], show: 0,
-      parts: w ? binParts(kf0) : d.plan.map((e, i) => /^bin(_body)?$/.test(e.part) || /^bin_labels/.test(e.part) ? { i, n: e.qty, show: piece(e.drawer, e.over.bin_no, /labels/.test(e.part) ? 'binlabel' : 'bin') } : null), cam: [30, 40] });
-  }
+  // one step for every drawer with bins, from the top down; drawers that hold the same in the same places share it. The drawer is all the way out, else its last bins would have to go through the cabinet
+  const filled = []; for (const k of w ? [w.bins] : [...ks].reverse()) if (k !== undefined && binsIn(k).length) { const x = JSON.stringify([things(k), d.list[k].slides, d.list[k].low]), h = filled.find(y => y.x === x); if (h) h.ks.push(k); else filled.push({ x, ks: [k] }); }
+  if (filled.length) binLabels(filled.flatMap(h => h.ks));
+  filled.forEach(({ ks }) => {
+    const k = ks[0], simple = d.list[k].slides === 'simple', half = simple ? inside * 0.56 : P.stage[k], off = [0, -2 * half, 0], b = binPieces(k).map(p => Q.moved(p, off)), rest = [...cab(true), ...held, ...there.filter(j => j !== k).flatMap(j => [...Q.drawer(j), ...slidersOf(j)])], word = d.words[k];
+    add({ id: `bins@${k}`, title: `Put ${filled.length > 1 ? 'these' : 'the'} bins into the drawer${word ? ` “${word}”` : n > 1 ? `, number ${n - k} from the top` : ''}`, times: ks.length > 1 ? ks.length : 0, done: [...rest, ...slidersOf(k).map(p => Q.moved(p, [0, -half, 0])), ...Q.drawer(k).map(p => Q.moved(p, off))], move: [{ ...go(b, [0, 0, far(H, 0.5, 60, 110)]), noArrow: b.length > 6 }], show: 0, parts: binParts(ks), cam: [30, 40] });
+  });
 
   // ---- cabinets side by side, only with joining keys
   sect = 'keys';
@@ -460,6 +490,21 @@ function steps(d, kit) {
   S.forEach((s, i) => { s.no = s.kind === 'build' ? i + 1 : 0; for (const p of s.parts) p.name = p.name || plain(d.plan[p.i].name); });
   return { steps: S, whole: all(false), pieces: Q, inventory: inventory(d, Q, S), tools: carry && /screw/i.test(d.value('carry_handle_pin')), box: Q.box(all(false)) };
 }
+// bins for a drawer somebody has: their labels, and where each of them stands
+function ownSteps(d, kit) {
+  const Q = pieces(d, kit), L = d.list[0].things, isLabel = e => /^bin_labels/.test(e.part), alike = (a, b) => root.Things.groups([[0, [a, b]]]).length === 1, S = [], add = s => S.push({ kind: 'build', times: 0, done: [], still: [], move: [], zoom: [], marks: [], cam: [24, 46], show: 0, turned: '', ...s, parts: s.parts.filter(Boolean) });
+  const at = (b, n = 'bin') => { const q = L[b.i], p = L[b.of[1]], m = `${n}@${b.of.join('.')}`; return kit.mesh.has(m) ? Q.make(m, n === 'bin' ? 'bins' : 'labels', [(q[1] - p[1]) * 42, (q[2] - p[2]) * 42, 0], n === 'bin' ? ownBin(q) : {}) : null; };
+  const bins = binsOf(d), tray = { ...Q.make('own_tray', 'bins'), hex: '#c9ab82' }, all = bins.flatMap(b => [at(b), at(b, 'binlabel')]).filter(Boolean), list = n => d.plan.map((e, i) => { if (isLabel(e) !== (n === 'binlabel')) return null; const b = bins.find(b => alike(L[b.i], L[e.over.bin_no])); return b ? { i, n: e.qty, show: at(b, n) } : null; }), labels = binLabel(Q, bins.map(b => [L[b.i][5], at(b), at(b, 'binlabel')]));
+  if (labels) add({ ...labels, parts: list('binlabel') });
+  if (all.length) add({ id: 'bins', title: 'Put the bins into your drawer: the squares show where each one stands', done: [tray], move: [{ pieces: all, path: [{ t: [0, 0, 75] }, ...FINISHED], turn: 0 }], parts: list('bin') });
+  S.forEach((s, i) => { s.no = i + 1; for (const p of s.parts) p.name = p.name || plain(d.plan[p.i].name); });
+  const whole = [tray, ...all]; return { steps: S, whole, pieces: Q, inventory: inventory(d, Q, S), tools: false, box: Q.box(whole) };
+}
+// The labels of loose bins slide in from behind, before the bins stand in the drawer. l: [quarter turns of the bin, its piece, its label's or null]. Shown is the widest label
+function binLabel(Q, l) {
+  l = l.filter(x => x[2]); if (!l.length) return null; const wide = x => { const b = Q.box([x[2]]); return Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]); }, x = l.reduce((a, b) => wide(b) > wide(a) ? b : a), a = x[0] * Math.PI / 2, back = [-Math.sin(a) * 30, Math.cos(a) * 30, 0].map(Math.round);
+  return { id: 'bin_labels', title: 'Slide the labels into the bins from behind until they click', times: l.length > 1 ? l.length : 0, done: [x[1]], move: [{ pieces: [x[2]], path: [{ t: back }, ...FINISHED], turn: 0 }], frame: { at: add3(Q.mid([x[2]]), back.map(v => v / 2)), span: Math.max(110, wide(x) * 1.5), cam: [32, 42] }, cam: [32, 42] };
+}
 // every part once: how many single pieces there are of it and what it looks like. Sets that print as one file (feet, labels, handles, keys) are counted piece by piece.
 function inventory(d, Q, S) {
   const o = [];
@@ -478,5 +523,5 @@ function pose(path, t) {
 }
 // said once, at the end of the instructions and in the Print tab: a light or high cabinet with every drawer open can tip forward
 const tip = n => n > 1 ? 'Open one drawer at a time, and put heavy things in the lowest drawer.' : '';
-root.Instructions = { filament, inkOf, design, only, build, jobs, steps, pieces, pose, plain, tip, forget() { last = null; } };
+root.Instructions = { filament, inkOf, design, defsOf, other, meshes, apart, only, build, jobs, steps, pieces, pose, plain, tip, forget() { last = null; } };
 })(window);

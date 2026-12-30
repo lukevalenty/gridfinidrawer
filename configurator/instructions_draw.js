@@ -42,7 +42,7 @@ class Pictures {
     this.quad = new T.Scene(); this.quad.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.postMat)); this.flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.maxSize = Math.min(r.capabilities.maxTextureSize, 4096);
   }
-  color(piece, what) { return root.Filaments.get(root.Instructions.filament(this.d, piece, what)).hex; }
+  color(piece, what) { return piece.hex || root.Filaments.get(root.Instructions.filament(this.d, piece, what)).hex; }
   geometry(id) {
     if (!this.geo.has(id)) {
       const T = root.THREE, m = this.kit.mesh.get(id), g = new T.BufferGeometry();
@@ -117,7 +117,7 @@ class Pictures {
   }
   still(view, dpr, line, ss) { const el = this.draw(view, dpr, line, ss), c = document.createElement('canvas'); c.width = el.width; c.height = el.height; c.getContext('2d').drawImage(el, 0, 0); return c; }
   // one piece on its own, for the list of parts
-  thumb(piece, w, h, cam, dpr, line) { const s = { id: '', done: [], still: [piece], move: [], show: 0, turned: '' }; this.load(s); return this.still(this.fit(this.corners(s), cam[0], cam[1], w, h, 0.04), dpr, line); }
+  thumb(piece, w, h, cam, dpr, line) { const s = { id: '', done: [], still: piece.all || [piece], move: [], show: 0, turned: '' }; this.load(s); return this.still(this.fit(this.corners(s), cam[0], cam[1], w, h, 0.04), dpr, line); }
   dispose() { for (const g of this.geo.values()) g.dispose(); for (const m of this.mats) m.mat.dispose(); if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); } this.postMat.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss && this.renderer.forceContextLoss(); }
 }
 
@@ -213,6 +213,7 @@ function layout(p, step, w, h, o) {
   L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
   const z = o.zoom ? step.zoom.length : 0; let main = { x: m, y: L.head, w: w - 2 * m, h: h - L.head - m * 0.6 };
   if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
+  if (step.note) { L.note = { x: main.x, y: main.y + t * 1.7, size: t * 1.7 }; main = { ...main, y: main.y + t * 2.6, h: main.h - t * 2.6 }; }
   L.zooms = [];
   if (z) {
     if (main.w > main.h * 1.05) { const s = Math.min(main.w * 0.32, (main.h - 6 * u * (z - 1)) / z, main.h * 0.72); main.w -= s + 8 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + main.w + 8 * u, y: main.y + (main.h - z * s - (z - 1) * 6 * u) / 2 + i * (s + 6 * u), s }); }
@@ -226,6 +227,7 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
   const { u, t } = L;
   if (step.no) p.text(String(step.no), x + L.m, y + L.m + L.no * 0.76, { size: L.no, bold: true });
   if (L.times) times(p, x + L.times.x, y + L.times.y, L.times.s, step.times);
+  if (L.note) p.text(step.note, x + L.note.x, y + L.note.y, { size: L.note.size, bold: true });
   for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
   for (const c of L.cells) {
     const im = stamps(c.q, c.w, c.th, step); p.image(im, x + c.x, y + c.y, c.w, c.th);
