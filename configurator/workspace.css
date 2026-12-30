@@ -82,8 +82,8 @@ body.roomy aside{min-width:0}
 @media(pointer:coarse){.trow,.tadd{min-height:44px;font-size:15.5px}.tmore{display:none!important}.tgrip{width:36px;height:44px}.tfold{width:40px;min-height:44px;margin:0 -9px 0 -14px}#sidefoot .linkish{min-height:44px}}
 #tree{container-type:inline-size}
 @container (max-width:250px){.tmeta span{display:none}.trow,.tadd{--step:11px}.trow,.tadd{gap:6px}}
-#tdrop{position:fixed;left:0;top:0;height:3px;border-radius:2px;background:var(--accent);z-index:60;pointer-events:none}
-#tghost{position:fixed;left:0;top:0;z-index:61;pointer-events:none;background:var(--accent);color:#fff;font-weight:600;padding:6px 12px;border-radius:9px}
+#tdrop{position:fixed;left:0;top:0;height:3px;border-radius:2px;background:var(--accent);z-index:85;pointer-events:none}      /* (over the list of a phone, 80) */
+#tghost{position:fixed;left:0;top:0;z-index:86;pointer-events:none;background:var(--accent);color:#fff;font-weight:600;padding:6px 12px;border-radius:9px}
 #tghost.no{opacity:.55}
 body.dragging,body.dragging *{cursor:grabbing!important}
 
