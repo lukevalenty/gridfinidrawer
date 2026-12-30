@@ -180,6 +180,8 @@ pre{font:13px/1.45 ui-monospace,Menlo,monospace;background:var(--field);border-r
 @media(max-width:599px),(max-width:860px) and (max-aspect-ratio:1/1){
   main{display:flex;flex-direction:column}
   #picker{margin:auto 0 0;width:100%;max-width:none;height:62%;border-radius:14px 14px 0 0}
+  /* what was typed in the choice of colors: its answers stand right under it, above the keyboard */
+  #picker.asked{height:calc(100% - 8px)}#picker.asked :is(#pk-now,#pk-default,#pk-why,#pk-hues){display:none}
   #stage{height:40%;flex:none}
   aside{flex:1;border-left:0;border-top:1px solid var(--rule)}
   #panes,#fitchange{padding-inline:28px}
