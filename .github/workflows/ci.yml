@@ -22,10 +22,10 @@ on:
 permissions:
   contents: read
 
-# A newer version of a pull request ends the run of the older one. On main a run is never ended; the next one waits, so that an older page cannot replace a newer one.
+# A newer version of a pull request or of an update branch ends the run of the older one. On main a run is never ended; the next one waits, so that an older page cannot replace a newer one.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/update-') }}
 
 defaults:
   run:
