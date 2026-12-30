@@ -643,8 +643,9 @@ function make(canvas, o = {}) {
   // fine: for a picture that stands still, with much finer light
   function draw(T, opening = 1, fine = still, over = null) { if (!ready) return false; first = opening; page = T; T = o.told(T); pose(T, opening); if (over) magnify(T, fine, over); aim(T); render(fine); return true; }
   // over the picture: a magnifying glass (the lever that stops a drawer, the frame that locks it), a finger's push, and how big a place is. over: a 2D canvas as big as the picture
-  let clean = true;
+  let clean = true, glass = null;      // glass: where the magnifying glass is, for the tests
   function magnify(T, fine, over) {
+    glass = null;
     const x = over.getContext('2d'); if (!clean) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, over.width, over.height); clean = true; } if (!rects) return;
     const k = (T - CARRY) / 0.76, f = whole ? span(k, 0.10, 0.18) - span(k, 0.85, 0.91) : 0, spot = [X.carry + 180.6, 5.6, whole ? D.spring.fingers[2] - 1.8 : 0];
     if (f > 0.001 && f <= 1) lens(T, fine, over, x, f, spot, spot, 62, 9, 8.6);
@@ -663,7 +664,7 @@ function make(canvas, o = {}) {
   // cut: shapes that are cut open, which nothing else shows; without them the glass shows the scene itself. push: a finger presses: where in the picture, and where in the glass.
   // spot: what the ring in the picture goes round. look at: what the glass shows, from the turn az and the height el, half: half as much as it shows.
   function lens(T, fine, over, x, f, spot, to, az, el, half, cut, click = 0, push = null) {
-    const m = rects.main, wide = m.w < W0 - 1, D = clamp(Math.min(m.w, m.h) * (wide ? 0.43 : 0.5), 150, 400) * mix(0.6, 1, f), R1 = clamp(D * 0.045, 7, 15), cx = m.x + m.w - D / 2 - (wide ? 12 : 10), cy = m.y + m.h - D / 2 - (wide ? 86 : 4);
+    const m = rects.main, wide = m.w < W0 - 1, D = clamp(Math.min(m.w, m.h) * (wide ? 0.43 : 0.5), 150, 400) * mix(0.6, 1, f), R1 = clamp(D * 0.045, 7, 15), cx = m.x + m.w - D / 2 - (wide ? 36 : 10), cy = m.y + m.h - D / 2 - (wide ? 86 : W0 < 700 ? 12 : 36); glass = { x: cx, y: cy, r: D / 2 + 4 };      // (the words begin where the picture's room ends: clear of the glass by 24 px and more)
     aim(T); const p = new T3.Vector3(spot[0], spot[2], -spot[1]).project(camera), px = (p.x + 1) / 2 * W0, py = (1 - p.y) / 2 * H0;
     const off = cut && scene.children.concat(world.children).filter(c => c.visible && c !== world && !c.isLight && c !== cut && c !== key.target);
     const on = (q, w, h) => { const p = new T3.Vector3(q[0], q[2], -q[1]).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; }, marks = push ? push.at.map(q => on([q[0], q[1], q[2] + 3 - 3 * push.down], W0, H0)) : [];
@@ -686,7 +687,7 @@ function make(canvas, o = {}) {
     x.globalAlpha = 1;
   }
   function dispose() { gone = true; for (const g of geos.keys()) g.dispose(); for (const m of mats) m.dispose(); for (const x of [dt, ra, rb]) if (x) x.dispose(); scene.environment.dispose(); R.dispose(); R.forceContextLoss(); units = D = null; ready = false; }
-  return { load, loadMore, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get bed() { return bed; }, get ready() { return ready; }, get whole() { return whole; }, get triangles() { return tris; }, renderer: R, scene, camera, get data() { return D; } };
+  return { load, loadMore, plan, resize, draw, dispose, X, get cabs() { return cabs; }, get bed() { return bed; }, get ready() { return ready; }, get whole() { return whole; }, get triangles() { return tris; }, get glass() { return glass; }, renderer: R, scene, camera, get data() { return D; } };
 }
 // ---------------------------------------------------------------- where the camera is. [T, looks at, half the size it must show, turn, height, how much of the room that fills, which room]
 const at = (n, x, y, z) => [X[n] + x, y, z];
