@@ -14,6 +14,7 @@ body.palette-on :is(#panes,#pagebar,#foot,#fitchange,#colorsgo,#lone){display:no
 .pal-blob[aria-pressed=true] i{transform:translateY(-3px) scale(1.12);box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--accent-ink),0 12px 14px rgb(0 0 0/.5)}.pal-blob[aria-pressed=true]>span{font-weight:750}
 .pal-blob svg{padding:4px;width:27px;height:27px;border-radius:50%;background:var(--panel);color:var(--accent-ink)}
 .pal-add i{background:none;border:2px dashed var(--mute);box-shadow:none;border-radius:50%;font:500 24px/1 Inter,sans-serif;color:var(--mute)}
+.pal-none{margin-top:12px}
 .pal-on{min-height:1.4em;margin:9px 2px 0;font-size:14px;line-height:1.4;color:var(--mute)}.pal-on b{color:var(--ink)}.pal-on.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #palparts{border-top:1px solid var(--rule);margin-top:10px}#palparts .ch{display:flex;align-items:center;gap:9px;width:100%;text-align:left;margin-top:8px;min-height:44px;padding:4px 9px;font-size:14px}#palparts .ch .dot{width:20px;height:20px}
 .pal-ask{padding:11px 12px;border:1px solid var(--accent-ink);border-radius:9px;margin-bottom:8px;font-size:14.5px;line-height:1.4}.pal-ask div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
