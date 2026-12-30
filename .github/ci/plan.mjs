@@ -18,4 +18,4 @@ if (event === 'pull_request') {
   } catch (e) { console.log(`no answer about earlier runs, so everything is tested: ${e.message.slice(0, 300)}`); }
 }
 const parts = Object.keys(JSON.parse(fs.readFileSync('configurator/tests/parts.json')).parts).filter(p => !/^(quick|build)$/.test(p));
-console.log(tests, why, parts); if (out) fs.appendFileSync(out, `tests=${tests}\nwhy=${why}\nparts=${JSON.stringify(parts)}\n`);
+console.log(`tests: ${tests} (${why}); parts: ${parts.join(', ')}`); if (out) fs.appendFileSync(out, `tests=${tests}\nwhy=${why}\nparts=${JSON.stringify(parts)}\n`);
