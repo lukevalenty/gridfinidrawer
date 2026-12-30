@@ -41,8 +41,8 @@ function xd_tall(c) = xd_put(c, xd_cap, fl_t - xd_cap);                         
 
 // ---- places: the inner grid lines (one unit wide or deep: no inner line, so mid-edge)
 function xj_lines(n) = n > 1 ? [for (k = [1 : n - 1]) k * gu] : [gu / 2];
-xj_dy = xj_lines(grid_depth);           // floor and sides
-xj_dx = xj_lines(grid_width);           // floor and back, floor and face
+xj_dy = js ? jd_lines(grid_depth) : xj_lines(grid_depth);           // floor and sides
+xj_dx = js ? jd_lines(grid_width) : xj_lines(grid_width);           // floor and back, floor and face
 module xd_l(right) if (right) translate([gw, 0, 0]) mirror(X) children(); else children();
 module xd_lr() { children(); translate([gw, 0, 0]) mirror(X) children(); }
 module xd_floor_side() for (y = xj_dy) let ($c = xd_c) place([0, y, floor_t], Y, neg(X), neg(Z)) children();   // left
@@ -206,7 +206,7 @@ include <corner_keys.scad>
 // edge on another panel is wrong at one end at least: so no floor holds turned or shifted, on any size from 2 x 2 up. (If all of an edge stood off alike,
 // a wrong floor would only have to be slid by as much.)
 xd_l = 2.5;
-xd_r1 = 3.0; xd_fu = 1.0;               // the sides' foremost block is shorter and its pocket opens wider: the side swings in there
+xd_r1 = js ? gb_r : 3.0; xd_fu = js ? 0 : 1.0;               // the sides' foremost block is shorter and its pocket opens wider: the side swings in there
 xd_bh = min(9, floor((floor_t - 1.9 - fl_z0) / 0.2 + 0.01) * 0.2);      // height: the pockets' mouths end 0.8 mm under the floor's top edge, out of sight
 function xd_at(n, a, z, one) = n > 1 ? [for (k = [0 : n - 1]) [(k + 0.5) * gu + (k == 0 ? a : k == n - 1 ? z : 0), gb_s, gb_r]] : [for (m = [-1, 1]) [gu / 2 + m * one[0], one[1], gb_r]];     // (one unit: a pair there, so one either side)
 xd_us = [for (q = xd_at(grid_depth, xd_l, xd_l, [16, 3.2])) q[0] < 0.75 * gu ? [q[0], q[1], xd_r1] : q];
@@ -214,9 +214,9 @@ xd_ub = xd_at(grid_width, -xd_l, xd_l, [17, 2.4]); xd_uf = xd_at(grid_width, xd_
 // p: the pocket. Ribs in the first and the last pocket of an edge: more would only make it harder to push
 module xd_blk(U, p) for (i = [0 : len(U) - 1]) let (q = U[i]) translate([q[0], 0, fl_z0]) if (p) gb_pocket(xd_bh, q[1], q[2], rib = i == 0 || i == len(U) - 1, fu = q[2] < gb_r ? xd_fu : 0); else gb_block(xd_bh, q[1], q[2]);
 // (pk: the outlines from lib/panel_keys.scad: ONE wide block or TWO legs in a cell; false: the older blocks above)
-module xd_lugs_side(p) rotate([0, 0, 90]) if (pk) kp_blk(2, grid_depth, p); else xd_blk(xd_us, p);          // left
-module xd_lugs_back(p) translate([0, gd, 0]) if (pk) kp_blk(1, grid_width, p); else xd_blk(xd_ub, p);
-module xd_lugs_face(p) mirror(Y) if (pk) kp_blk(0, grid_width, p); else xd_blk(xd_uf, p);
+module xd_lugs_side(p) rotate([0, 0, 90]) if (js) jd_blk(2, grid_depth, p); else if (pk) kp_blk(2, grid_depth, p); else xd_blk(xd_us, p);          // left
+module xd_lugs_back(p) translate([0, gd, 0]) if (js) jd_blk(1, grid_width, p); else if (pk) kp_blk(1, grid_width, p); else xd_blk(xd_ub, p);
+module xd_lugs_face(p) mirror(Y) if (js) jd_blk(0, grid_width, p); else if (pk) kp_blk(0, grid_width, p); else xd_blk(xd_uf, p);
 include <panel_keys.scad>
 
 // ---- floor
@@ -249,16 +249,16 @@ module xd_side_cut() {
         let (m = xc_S($c) + xc_fit, k = 1.2 + xd_fs) translate([0, 0, fl_t - xd_cap - 0.3]) linear_extrude(xd_cap + 0.55) polygon([[-m - k, -0.5], [m + k, -0.5], [m + k, 0], [m, k], [-m, k], [-m - k, 0]]);
     }
     xd_side_face() xc_own_cut($c);
-    if (xk_keys) { kk_hooks() xc_own_cut($c); kk_pockets(); kk_grooves(); } else { xk_hooks() xc_own_cut($c); difference() { xk_pockets(); cr_back(); } xr_pockets(); xk_arms() translate([0, 0, -0.05]) xg_socket(xg_k, 0.3, 30); }
+    if (xk_keys) { kk_hooks() xc_own_cut($c); kk_pockets(); kk_grooves(); } else { if (js) jd_holes(); else { xk_hooks() xc_own_cut($c); difference() { xk_pockets(); cr_back(); } xr_pockets(); } xk_arms() translate([0, 0, -0.05]) xg_socket(xg_k, 0.3, 30); }
 }
-module xd_side_tines() { xd_side_face() difference() { xc_tines($c); pk_cut($c, $k); } if (xk_keys) kk_hooks() difference() { xc_tines($c); pk_cut($c, xk_post); } else xk_hooks() xc_tines($c); }
+module xd_side_tines() { xd_side_face() difference() { xc_tines($c); pk_cut($c, $k); } if (xk_keys) kk_hooks() difference() { xc_tines($c); pk_cut($c, xk_post); } else if (!js) xk_hooks() xc_tines($c); }
 
 // ---- back plate
-module xd_back_add() xd_lr() if (xk_keys) { kk_blocks(); kk_keys(); } else { xk_blocks(); xr_ribs(); }
+module xd_back_add() xd_lr() if (xk_keys) { kk_blocks(); kk_keys(); } else if (js) jd_ends(); else { xk_blocks(); xr_ribs(); }
 module xd_back_cut() {
     xd_lugs_back(true);
     xd_floor_back() xd_edge_socket(xd_droop);
-    xd_lr() if (xk_keys) kk_hooks() difference() { xd_socket($c); pk_rib($c, xk_post, xh_t); } else { xk_hooks() xd_socket($c, droop = xd_droop); xk_arms() xg_slot(xg_k); }
+    xd_lr() if (xk_keys) kk_hooks() difference() { xd_socket($c); pk_rib($c, xk_post, xh_t); } else { if (!js) xk_hooks() xd_socket($c, droop = xd_droop); xk_arms() xg_slot(xg_k); }
 }
 module xd_back_tines() if (!xk_keys) xd_lr() xk_arms() xg_arm(xg_k);
 

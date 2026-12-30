@@ -194,6 +194,8 @@ only_drawer = -1;
 pull_apart = false;
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
+// How the panels hold together. any: hooks both ways, in any order (test-printed). snaps: fixed order, EXPERIMENTAL (lib/joints_snaps.scad)
+joint_style = "any"; // [any, snaps]
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -830,7 +832,7 @@ module cabinet_back() {
         xb_blank();
         xb_cut();
         if (!$jm_off) jm_marks("cabinet_back");
-        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); }
+        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); if (js) js_back_solid(); }
         ol_back_slots();
         words("cabinet_back");
         bc_cut();
