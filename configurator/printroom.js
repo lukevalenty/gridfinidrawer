@@ -126,7 +126,7 @@ function show(all) {
 let spots = null, which = 'plate'; const light = () => plate.light(part === null ? [] : [part]);
 plate.on = names; plate.tap = i => { part = i === null || part === i ? null : i; cab = ''; show(); tell(); };
 world.tap = h => { if (!h || !spots) return; for (const [u, l] of Object.entries(spots.items)) { const i = l.findIndex(x => x && x.ci === h.ci && x.test(h.id)); if (i >= 0) { go(u, i); tell(); return; } } const d = spots.done.find(x => x.ci === h.ci && x.test(h.id)); if (d) { say('That part is printed.'); Tree.draw(d.sel); } };
-function tell() { const s = part !== null && spots && (spots.items[at] || [])[part]; if (s) { Tree.draw(s.sel); if (s.sel.type === 'bin' && !Tree.el.querySelector('.sel')) Tree.draw({ type: 'drawer', id: s.sel.id, k: s.sel.k }); } }
+function tell() { const s = part !== null && spots && (spots.items[at] || [])[part]; if (s) { Tree.draw(s.sel); if (s.sel.type === 'bin' && !$('tree').querySelector('.sel')) Tree.draw({ type: 'drawer', id: s.sel.id, k: s.sel.k }); } }
 // the names on the plate: as many as have room, the picked one always. The rest is in the list beside it
 function names() {
   const box = q('.rm-names'), p = nowPlate(), W = box.clientWidth, H = box.clientHeight, had = [], l = plate.spots(); if (!p || !W || drawn !== PlatePics.signOf(p, p.bed)) { box.replaceChildren(); return; } const name = new Map(p.parts.map(e => [e.id, e.name])), out = [], short = t => t.replace(/ *\([^)]*\)$/, '');
