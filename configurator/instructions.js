@@ -447,7 +447,7 @@ function steps(d, kit) {
     const link = (i, x) => ({ pieces: [part(i)], path: [{ t: [0, 0, 0], r: [0, 0, 1, 0], c: [x, y0, 0] }, { t: [0, 0, 0], r: [0, 0, 1, t0 - t1], c: [x, y0, 0] }], turn: 0, noArrow: true });
     const arc = Array.from({ length: N + 1 }, (_, i) => { const t = t0 + (t1 - t0) * i / N; return { t: [l * (Math.cos(q(t)) - Math.cos(q(t0))), l * (Math.sin(q(t0)) - Math.sin(q(t))), 0] }; }), tip = [x0 + end, -P.faceT - 1, z];
     add({ kind: 'use', id: 'fold', title: 'Push the right end of the handle to the left: it comes out. Pull the drawer with it. Push it back, and it lies flat in the front again', done: [...besides(kg), ...slidersOf(kg)], still: shut, move: [link(0, x0), link(1, x0 + w), { pieces: [part(2)], path: arc, turn: 0, noArrow: true }], show: 1, marks: locked ? ['open'] : [], cam: [30, 26],
-      zoom: [{ at: [x0 + w / 2 + 14, -P.faceT - 10, z], span: 150, cam: [24, 34], arrow: { from: add3(tip, [24, 0, 0]), to: add3(tip, [3, 0, 0]) } }] });
+      zoom: [{ at: [(x0 - l + tip[0] + 28) / 2, -P.faceT - 10, z], span: Math.max(150, tip[0] + 40 - x0 + l), cam: [24, 34], arrow: { from: add3(tip, [24, 0, 0]), to: add3(tip, [3, 0, 0]) } }] });
   }
   // a thin drawer's stop: a pad on each side. Its flaps: one under every pencil
   const kt = d.last(x => x.type === 'thin' && x.slides === 'simple'), held1 = kt >= 0 && d.list[kt].stop, pt5 = kt >= 0 ? P.pads[kt] : [], away = held1 ? pt5[0] : P.gd + P.backT;
