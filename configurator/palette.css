@@ -23,6 +23,7 @@ body.palette-on :is(#panes,#pagebar,#foot,#fitchange,#colorsgo,#lone){display:no
 .pal-kinds .dot{width:20px;height:20px}
 .pal-cell{display:flex;min-width:0}.pal-cell>button:first-child{flex:1;min-width:0}.pal-cell>button:first-child:not(:last-child){border-radius:9px 0 0 9px}
 .pal-kinds .pal-open{flex:none;width:38px;padding:0;justify-content:center;border-left-width:0;border-radius:0 9px 9px 0}.pal-open svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.pal-open[aria-expanded=true] svg{transform:rotate(180deg)}
+@media(min-width:701px) and (max-width:1099px){.pal-kinds button{gap:7px;padding:4px 6px;font-size:13.5px}.pal-kinds .pal-open{width:32px}}      /* (a narrow panel: no word is broken) */
 .pal-one{grid-column:1/-1;padding:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 7%,var(--panel));margin-bottom:4px}.pal-one button>span:last-child,.pal-cell button>span:last-child{min-width:0;overflow-wrap:anywhere}.pal-kinds .dots{display:flex;flex:none}.pal-kinds .dot+.dot{margin-left:-11px}
 .pal-kinds [aria-pressed=true]{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
 .pal-ideas{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pal-ideas[hidden]{display:none!important}
