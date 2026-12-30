@@ -85,6 +85,7 @@ async function send() {
 // the code on the computer. MOST: the longest link in it, so that a phone can still read it from a screen (tests/atprinter_test.js)
 const MOST = 1700;
 function show(at1) {
+  if (!PrintPlan.ready) { R.say('Choose your printer first.'); return; }
   if (!R.day || !R.day.final) { R.say('The plan is still getting better. Try again in a moment.'); return; } if (touch) { open(at1 || id); return; }
   R.hold(R.day.plates.filter(p => p.state !== 'started')); R.refresh();      // (from now on the plates here are the plates there)
   R.sheet('At the printer', c => {
