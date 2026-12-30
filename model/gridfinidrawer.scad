@@ -977,6 +977,7 @@ else if (part == "cabinet_top") posed(part) cabinet_top();
 else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
+else if (part == "release_clips" && js) js_clips();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);

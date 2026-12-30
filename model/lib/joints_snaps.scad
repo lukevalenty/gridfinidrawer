@@ -14,13 +14,13 @@ function js_hook(i, n) = min(i, n - 1 - i) % 2 == 0;     // which places of an e
 // ---- blocks. Frame of an edge: u along it, v into the wall, w across the panel, outward
 jb_f = 1.6; jb_z = 2.0; jb_t = tan(20);  // the shoulders' reach; the panel's lip under them; they rise outward a little
 jb_gu = 0.2; jb_gw = 0.1;               // room beside a block, and between shoulder and lip
-jb_ld = 0.9;                            // how much a block starts narrower, and its pocket wider
+jb_ld = 0.9;                            // how much a block starts narrower
 jb_a = xa_bw; jb_s = 14.6; jb_sa = 2.5;  // half a hook block's neck; from there to the small block; half its neck
 module jb_out(a, h) let (z = jb_z + jb_gw, f = a + jb_f, y = z + jb_f * jb_t) polygon([[-a, -1], [-a, z], [-f, y], [-f, h - 0.4], [0.4 - f, h], [f - 0.4, h], [f, h - 0.4], [f, y], [a, z], [a, -1]]);
 module jb_hole(a, h) let (b = a + jb_gu, f = b + jb_f, y = jb_z + jb_f * jb_t) polygon([[-b, -1], [-b, jb_z], [-f, y], [-f, h + xa_bt], [f, h + xa_bt], [f, y], [b, jb_z], [b, -1]]);
 module jb_run(v0, v1) translate([0, v1, 0]) rotate([90, 0, 0]) linear_extrude(v1 - v0) children();
 module jb_block(a, h) intersection() { xe_along(-20, 20) xw_block_2d(h); union() { for (i = [0 : 7]) jb_run(xw_z0 + i * 0.2 - 0.01, xw_z0 + (i + 1) * 0.2) offset(delta = -jb_ld * (1 - i / 8)) jb_out(a, h); jb_run(xw_z0 + 1.59, 9) jb_out(a, h); } }
-module jb_pocket(a, h) intersection() { xe_along(-20, 20) xw_block_2d(h, true); union() { jb_run(-1, 9) jb_hole(a, h); for (i = [0 : 5]) jb_run(4.3 + i * 0.25, 9) intersection() { offset(delta = jb_ld * (i + 1) / 6) jb_hole(a, h); translate([-30, -1]) square([60, h + xa_bt + 1]); } } }
+module jb_pocket(a, h) intersection() { xe_along(-20, 20) xw_block_2d(h, true); jb_run(-1, 9) jb_hole(a, h); }      // (no wider at its mouth: the thin wall between two of them would end in the air)
 function jb_side(q) = q[1] > q[0] ? 1 : -1;
 
 // ---- posts (rear edges)
@@ -31,7 +31,8 @@ jp_b = 6; jp_slit = 0.5; jp_free = 5.5; jp_at = 12.5; jp_bump = 1.1;      // hal
 jp_n = [0.7, 0.45];                     // the post's notch for it: how deep, and tan of its slope (24 degrees). The bump rests half way down the slope and draws the wall in
 function jp_c(i, n) = xj_wk[i][1] + (i == n - 1 ? jp_ut : jp_u);
 // (top and bottom: in the middle between two places, where neither a foot nor a pocket for joining cabinets is near)
-function jp_mid(e) = e == 0 || carry_handle || grid_width < 2 ? [] : let (Q = xj_of(e), R = concat(xj_side(e > 0), xj_foot(e > 0), xj_lock(e > 0), e > 0 ? xj_legs : xj_anc)) [for (i = [0 : 1 : len(Q) - 2]) let (c = (Q[i][0] + Q[i + 1][0]) / 2) if (Q[i + 1][0] - Q[i][0] > 38 && len([for (q = R) if (q[0] < c + jp_a + 2.5 && q[1] > c - jp_a - 2.5) 1]) == 0) c];
+jp_tops = true;
+function jp_mid(e) = !jp_tops || e == 0 || carry_handle || grid_width < 2 ? [] : let (Q = xj_of(e), R = concat(xj_side(e > 0), xj_foot(e > 0), xj_lock(e > 0), e > 0 ? xj_legs : xj_anc)) [for (i = [0 : 1 : len(Q) - 2]) let (c = (Q[i][0] + Q[i + 1][0]) / 2) if (Q[i + 1][0] - Q[i][0] > 38 && len([for (q = R) if (q[0] < c + jp_a + 2.5 && q[1] > c - jp_a - 2.5) 1]) == 0) c];
 function jp_at_(e) = let (n = len(xj_wk)) e == 0 ? [for (i = [0 : n - 1]) jp_c(i, n)] : jp_mid(e);
 module jp_places() for (c = jp_at_($e)) translate([c, 0, 0]) children();
 // the nose: 4.5 mm long, 3 mm narrower on either side, 0.8 and 1.5 thinner
@@ -89,8 +90,8 @@ function js_small(e, q) = let (u = q[0] + jb_side(q) * jb_s) len([for (c = jp_mi
 // The bottom lies 2.5 mm lower than the walls when all stand on a table. The blocks' noses and the slanted lower lips of their pockets lift it by themselves.
 jd_h = floor_t - fl_z0 - 3.25;          // the blocks' height
 jd_c = 0.35;                            // from there to the spring
-jd_t = 1.8; jd_slit = 0.75; jd_L = 34;  // the spring's thickness, the slit over it, its length
-jd_hump = 0.3;                          // how far the hump bends it at rest; 0.6 while the block passes under it
+jd_t = 1.6; jd_slit = 0.75; jd_L = 34;  // the spring's thickness, the slit over it, its length
+jd_hump = 0.35;                         // how far the hump bends it at rest; 0.5 while the block passes under it
 jd_step = 3.2;                          // the block's top is 0.8 lower up to here: its edge comes to rest on the hump's rear slope, which draws the wall on
 jd_n = 1.5; jd_ns = 2.0; jd_nt = 0.8;   // the nose: length and rise, narrower on either side, lower
 jd_lip = floor_rise < side_drop + 0.01 && !covered_drawers && !low_on ? 1.4 : 0.4;        // the lower lip slants down by this much
@@ -105,7 +106,7 @@ function jd_springs(e, n) = n == 1 ? [[gu / 2, 19, 1.6, 0]] : [for (k = [0 : n -
 function jd_humps(e, n) = n == 1 ? let (q = kp_cell(kp_kind(e, 1, 0), true, true, 0, 0, gb_r), i = len(q) > 2 ? 1 : 0, c = (q[i][0] + q[i][1]) / 2) [c, gu - c] : [for (s = jd_springs(e, n)) s[0]];
 module jd_blk(e, n, p) translate([0, 0, fl_z0]) { let (E = kp_edge(e, n)) if (!p) for (b = E) let ($e_n = n) jd_block(b); else {
     difference() { union() { for (b = E) jd_pocket(b); for (s = jd_springs(e, n)) translate([s[0] - s[1], -1, jd_h + jd_c + s[2]]) { cube([2 * s[1], 1 + gb_d, jd_slit]); } }
-        if (n > 1 && jd_hump > 0) for (x = jd_humps(e, n)) let (z = jd_h + jd_c, d = jd_c + jd_hump, p = d + 0.3) translate([x - 4, 0, z]) rotate([90, 0, 90]) linear_extrude(8) polygon([[0.5, 0.1], [0.5, 0], [1.5, -p], [jd_step - 0.65, -p], [jd_step - 0.65 + p / 0.466, 0], [jd_step - 0.65 + p / 0.466, 0.1]]);
+        if (n > 1 && jd_hump > 0) for (x = jd_humps(e, n)) let (z = jd_h + jd_c, d = jd_c + jd_hump, p = d + 0.15) translate([x - 4, 0, z]) rotate([90, 0, 90]) linear_extrude(8) polygon([[0.5, 0.1], [0.5, 0], [1.5, -p], [jd_step - 0.65, -p], [jd_step - 0.65 + p / 0.466, 0], [jd_step - 0.65 + p / 0.466, 0.1]]);
         if (n == 1) for (x = jd_humps(e, n)) let (z = jd_h + jd_c, d = jd_c + (jd_hump > 0 ? 0.2 : -0.35)) if (d > 0) hull() { translate([x - 3.5, 0.6, z]) cube([7, gb_d, 0.02]); translate([x - 1.5, 2.2, z - d]) cube([3, gb_d - 2.2, d]); } } } }
 // the back's ends: solid blocks in closed pockets of the sides. The strip behind them carries what pushes the back rearward; their hooks are not needed any more
 jd_rear = 2.2; jd_e = 0.15;             // that strip; room in front of and behind a block
@@ -113,8 +114,21 @@ module jd_ends() for (b = xk_b()) let (h = xk_bh(b[1]), y1 = bt - jd_rear - jd_e
 module jd_holes() let (B = xk_b()) for (i = [0 : len(B) - 1]) translate([0, gd - jd_e, B[i][0] - xd_e]) let (h = xk_bh(B[i][1]) + 2 * xd_e, d = bt - jd_rear + jd_e) { translate([-xk_pd, 0, 0]) cube([xk_pd + 1, d, h]); hull() { translate([-0.9, 0, 0]) cube([0.1, d, h]); translate([0, -0.6, -0.4]) cube([0.1, d + 1.2, h + 0.8]); } }
 // the sides' ribs in the front (lib/joints_drawer.scad, xy_keys): longer than the hooks, so they find their pockets first
 js_xr = 6.9; js_xd = 7.5; js_xh = 6.4;  // their reach, their pockets' depth, the depth of the hooks' sockets
-module js_rib(w, q) let (h = q[1] - q[0], e = min(1.2, max(0, (h - 1.2) / 2))) hull() { translate([-w, -js_xr + 2.6, q[0]]) cube([w, js_xr - 1.1, h]); translate([-max(1.2, w - 1.2), -js_xr, q[0] + e]) cube([max(0.8, w - 2.0), 0.1, h - 2 * e]); }
-module js_rib_hole(w, q) hull() { translate([-w - 0.2, -0.9, q[0] - xy_e]) cube([w + 0.45, 1, q[1] - q[0] + 2 * xy_e]); translate([-w - 1.2, -0.01, q[0] - xy_e - 0.5]) cube([w + 1.45, 1, q[1] - q[0] + 2 * xy_e + 1]); }
+// The tallest rib is pressed inward by an upright flat spring of the front, hidden behind the side: the front sits tight on both sides and does not nod. Same step and hump as on the bottom
+jf_t = 1.4; jf_c = 0.3; jf_s = 0.7; jf_d = 0.35; jf_L = 14;         // thickness; from the rib to the spring; the slit behind it; how far it is bent at rest; half its length
+function jf_q() = let (Q = xy_z(), m = max([for (q = Q) q[1] - q[0]])) [for (q = Q) if (q[1] - q[0] >= m - 1e-6) q][0];
+function jf_z(q) = let (c = (q[0] + q[1]) / 2, a = face_z0 + 3.5, b = face_z0 + drawer_face_height() - 3.5) [max(a, c - jf_L), min(b, c + jf_L)];
+module js_front_cut() let (q = jf_q(), z = jf_z(q), x = -xh_t - 0.2) for (k = [[x - jf_t - jf_s, jf_s], [x - 0.01, 0.6]]) translate([k[0], -js_xd, z[0]]) cube([k[1], js_xd + 1, z[1] - z[0]]);
+module js_front_hump() if (jd_hump > 0) let (q = jf_q(), c = (q[0] + q[1]) / 2, l = min(3, (q[1] - q[0]) / 2 - 0.2), x = -xh_t - 0.2, p = jf_c + jf_d + 0.15) translate([x, 0, c - l]) linear_extrude(2 * l) polygon([[-0.1, -0.5], [0, -0.5], [p, -1.5], [p, -jd_step + 0.65], [0, -jd_step + 0.65 - p / 0.466], [-0.1, -jd_step + 0.65 - p / 0.466]]);
+module js_rib(w, q) difference() { js_rib0(w, q); if (q == jf_q()) translate([-w - 1, -jd_step, q[0] - 1]) cube([1.8, jd_step + 0.01, q[1] - q[0] + 2]); }
+module js_rib0(w, q) let (h = q[1] - q[0], e = min(1.2, max(0, (h - 1.2) / 2))) hull() { translate([-w, -js_xr + 2.6, q[0]]) cube([w, js_xr - 1.1, h]); translate([-max(1.2, w - 1.2), -js_xr, q[0] + e]) cube([max(0.8, w - 2.0), 0.1, h - 2 * e]); }
+module js_rib_hole(w, q) { translate([-w - 0.2, -js_xd, q[0] - xy_e]) cube([w + 0.35, js_xd + 1, q[1] - q[0] + 2 * xy_e]); hull() { translate([-w - 0.2, -0.9, q[0] - xy_e]) cube([w + 0.35, 1, q[1] - q[0] + 2 * xy_e]); let (o = q == jf_q() ? 0.2 : 1.2) translate([-w - o, -0.01, q[0] - xy_e - 0.5]) cube([w + o + 0.25, 1, q[1] - q[0] + 2 * xy_e + 1]); } }
+// ---- taking it apart: a small clip for every pair of hooks. Its two wedges go in from inside, between a hook's head and the panel, press the pair together and stay there by themselves.
+// With a clip in every pair of a wall (or of a drawer's front) the panel comes off by hand; the springy tongues only click back. The bottom's hooks in the drawer have their holes underneath, as before
+module js_clip(S, g, h, go) let (o = S + g - 0.05, z = min(h - 0.3, 4.3)) { linear_extrude(1.1) for (m = [0, 1]) mirror([m, 0]) polygon([[o, -0.01], [o, z - 0.4], [o - 0.25, z], [S - 0.35, z], [S - go - 0.1, z - 2.6], [S - go - 0.1, -0.01]]);
+    translate([-S - 1.5, -13, 0]) cube([2 * S + 3, 13, 1.1]); translate([-S - 1.5, -13, 0]) cube([2 * S + 3, 8, 3]); }
+module js_clips() { for (i = [0 : 5]) translate([(i % 3) * 15, floor(i / 3) * 21, 0]) js_clip(xa_S(xc_p0), xa_x, 4.8, xa_b - xa_fit + 0.1); let (c = xh_c(5)) for (i = [0 : 3]) translate([47 + (i % 2) * 17, floor(i / 2) * 21, 0]) js_clip(xf_S(c), xf_x, xh_t - 1.5, xf_b - xc_fit + 0.1); }
+
 // for the checks: where the hooks and springs are: [kind, place, the way the outer part leaves, ...]
 if (js_say) { for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt, V = l ? -1 : 1) for (e = [1, -1, 0]) let (Q = xj_of(e), n = len(Q), P = e > 0 ? "cabinet_top" : e < 0 ? "cabinet_bottom" : "cabinet_back", S = l ? "cabinet_side_left" : "cabinet_side_right")
         { for (i = [0 : 1 : n - 1]) { if (!js || js_hook(i, n)) echo("HOOK", P, S, e == 0 ? [x + V * 5, back_y0 + 2.4, Q[i][0]] : [x + V * 5, Q[i][0], (e > 0 ? cab_z1 : cab_z0) + e * 2.4], [V, 0, 0]);
@@ -125,6 +139,7 @@ if (js_say) { for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt, V 
     for (x = xj_dx, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_back" : "drawer_face", [x, r ? gd + 4 : -4, 1.6], [0, r ? 1 : -1, 0]);
     for (q = xd_face_z(), r = [0, 1]) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_face", [r ? gw + 1.5 : -1.5, -4, q[0]], [0, -1, 0]);
     for (b = xk_b(), r = [0, 1]) { echo("ARM", "drawer_back", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 1.6 : -1.6, gd + 2.7, b[0] + xk_a(b[1]) - 2], [r ? 1 : -1, 0, 0]); if (!js) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_back", [r ? gw + 1.5 : -1.5, gd + 4, b[0] + xk_bh(b[1]) / 2], [0, 1, 0]); }
-    if (js) { for (s = jd_springs(2, grid_depth), r = [0, 1]) echo("BAR", "drawer_floor", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 3.4 : -3.4, s[0], fl_z0 + jd_h], [r ? 1 : -1, 0, 0]);
+    if (js) { for (r = [0, 1]) let (q = jf_q()) echo("FBAR", r ? "drawer_side_right" : "drawer_side_left", "drawer_face", [r ? gw + 4.4 : -4.4, -3.4, (q[0] + q[1]) / 2], [0, -1, 0], [r ? 1 : -1, 0, 0]);
+        for (s = jd_springs(2, grid_depth), r = [0, 1]) echo("BAR", "drawer_floor", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 3.4 : -3.4, s[0], fl_z0 + jd_h], [r ? 1 : -1, 0, 0]);
         for (e = [0, 1], s = jd_springs(e, grid_width)) echo("BAR", "drawer_floor", e ? "drawer_back" : "drawer_face", [s[0], e ? gd + 3.4 : -3.4, fl_z0 + jd_h], [0, e ? 1 : -1, 0]); } }
 js_say = false;

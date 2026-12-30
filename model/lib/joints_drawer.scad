@@ -128,7 +128,7 @@ module xy_keys() { for (q = xy_z()) if (xy_own() != [q]) xy_body(q, 0.1); for (q
     } }
 // (0.7 beyond its end, and 0.6 more where it dips in while the side is swung on)
 module xy_pockets() { if (js) for (q = xy_z()) js_rib_hole(xh_t, q);
-    for (q = xy_z()) if (xy_own() != [q]) translate([-xh_t - 0.2, -xy_d, q[0] - xy_e]) cube([xh_t + 0.45, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
+    if (!js) for (q = xy_z()) if (xy_own() != [q]) translate([-xh_t - 0.2, -xy_d, q[0] - xy_e]) cube([xh_t + 0.45, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
     for (q = xy_foot()) translate([-xy_n - 0.3, -xy_d, q[0] - xy_e]) cube([xy_n + 0.55, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
     for (q = concat(xy_wide(), xy_lean())) translate([0, 0, q[0] - xy_e]) linear_extrude(q[1] - q[0] + 2 * xy_e) if (cur_u() != 5) xy_wide_2d(0.3); else xy_lean_2d(0.3); }
 // The kinds of post (lib/post_code.scad). Face: -1 at the lowest pair, 3 at all others (and at the 4-unit drawer's lone hook). Back: 2. So a side that is
@@ -267,7 +267,7 @@ module xd_back_tines() if (!xk_keys) xd_lr() xk_arms() xg_arm(xg_k);
 module xd_face_cut() {
     xd_lugs_face(true);
     xd_floor_face() xd_edge_socket();
-    for (r = [false, true]) xd_l(r) difference() { xy_pockets(); cr_front(); }
+    for (r = [false, true]) xd_l(r) difference() { union() { xy_pockets(); if (js) js_front_cut(); } cr_front(); if (js) js_front_hump(); }
     xd_lr() xd_side_face() difference() { union() {
         xd_socket($c, true);
         intersection() {        // (the flare ends at the groove's floor: nothing to see inside the groove)
