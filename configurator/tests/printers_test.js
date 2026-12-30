@@ -34,6 +34,10 @@ for (const l of Filaments.LINES) for (const c of l.codes) { const f = Filaments.
 ok(codes.size > 2000, `${codes.size} filaments`);
 for (const p of Printers.LIST) for (const g of Paint.GROUPS) { const f = Filaments.get(Paint.groupFilament({}, g.k, 'body', p.k)); ok(f && f.maker, `${p.b} ${p.n}: ${g.k} starts with ${f && f.label}`); }
 
+// every plastic on every printer, one that somebody typed in too: the words on it and a handle of another plastic get a filament that sticks to it
+for (const bed of Object.keys(Fit.BEDS)) for (const m of ['PLA', 'PETG', 'ABS', 'ASA', 'TPU']) for (const c of [Filaments.mine(m, '#8a2be2', 'Mine'), Filaments.LINES.find(l => l.maker !== 'any' && l.material === m).codes[0]]) for (const pull of ['10101', Filaments.mine('PETG', '#101010', 'Other'), Filaments.mine('ABS', '#f0f0f0', 'Other')]) {
+  const paint = { body: { drawer: c, cabinet: c, pull }, text: { all: '10100' }, use: {}, piece: {} }; for (const [k, w] of [['cabinet_top', 'text'], ['cabinet_top', 'use'], ['drawer_face', 'text'], ['pull', 'body']]) { let f = null; try { f = Filaments.get(Paint.filament(paint, k, w, bed)); } catch (e) { /* said below */ } ok(f && f.family === Filaments.get(c).family, `${m} on the ${bed}: ${k} ${w} is ${f && f.label}`); } }
+
 // ---- print files: four blocks on two plates, one of them with a second color
 const box = (w, d, h) => ({ V: new Float32Array([0, 0, 0, w, 0, 0, w, d, 0, 0, d, 0, 0, 0, h, w, 0, h, w, d, h, 0, d, h].map((v, i) => v - [w / 2, d / 2, 0][i % 3])), T: new Uint32Array([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]), size: [w, d, h], centre: [0, 0, 0] });
 const L = bed => { const b = Fit.BEDS[bed], f = ['10101', '11101', '10300'].map(c => Filaments.get(Filaments.start(c, bed)));
@@ -54,12 +58,17 @@ for (const p of Printers.LIST) for (const slicer of Slicers.of(p.k)) for (const 
     ok(s.skirt_loops === '0', `${t}: a skirt can leave the bed`);
     ok(p.way !== 'heads' || n <= p.places, `${t}: ${n} filaments in one file`); ok(s.wipe_tower_x.length === f.plates.length && s.wipe_tower_x.every(x => +x >= X - 1 && +x + 60 <= X + W + 1) && s.wipe_tower_y.every(y => +y >= Y - 1 && +y + 30 <= Y + H + 1), `${t}: tower at ${s.wipe_tower_x}, ${s.wipe_tower_y}`);
     ok(s.different_settings_to_system.length === n + 2 && s.inherits_group.length === n + 2 && s.flush_volumes_matrix.length === n * n, `${t}: lists`); ok(!/undefined|null|NaN/.test(JSON.stringify(s)), `${t}: empty values`);
+    for (const m of f.files['Metadata/model_settings.config'].matchAll(/key="filament_maps" value="([^"]*)"/g)) ok(m[1].split(' ').length === n, `${t}: the plate says which nozzle for ${m[1].split(' ').length} of ${n} filaments`);
     ok(p.way !== 'hand' && unit || p.way === 'heads' || n === 1 || s.manual_filament_change === '1', `${t}: the printer has to stop for the second color`);
   }
 }
+// any brand's plastic on Bambu Lab's printers: the file has settings for that plastic, or says that it has not
+for (const bed of Object.keys(Fit.BEDS).filter(b => !Printers.get(b))) for (const m of ['PLA', 'PETG', 'ABS', 'ASA', 'TPU']) { const id = Fit.BEDS[bed].profile || bed, x = Plater.layout([{ part: 'drawer_back', name: 'A', qty: 1 }], [{ ...box(40, 30, 5), subs: [] }], Fit.BEDS[bed], { bed, paint: { body: { drawer: Filaments.mine(m, '#112233', 'Mine') } }, profile: { ...json(`${id}.json`), more: json(`more/${id}.json`) } }), type = x.spec.project.filament_type[0];
+  ok(x.spec.project.filament_settings_id[0] && (type === m) !== /has no settings for Mine/.test(x.tip), `${m} on the ${bed}: ${type}, ${x.tip}`); }
 // six filaments on five toolheads: a filament stays in its toolhead from file to file while the printer needs it again soon, and every change is told
 { const l = L('xl5'), S = l.spec; l.filaments = ['10100', '10101', '10104', '10604', '10105', '56100'].map(c => Filaments.get(c)); S.plates = [1, 2, 3].map(name => ({ name })); l.plates = [1, 2, 3].map(() => ({ fil: 1, parts: { A: 1 } })); l.towers = l.plates.map(() => [200, 20]);
   const o = (extruder, sub) => ({ ...S.objects[1], extruder, subs: [{ name: 't', mesh: box(5, 5, 1), extruder: sub }] }); S.objects = [o(1, 2), o(3, 4), o(5, 6), o(1, 6)]; S.instances = [[0, 0], [1, 1], [2, 2], [3, 2]].map(([obj, plate]) => ({ obj, plate, x: 40, y: 40, rot: 0 }));
+  for (const slicer of ['snapmaker', 'orca']) for (const f of Slicers.files(l, { bed: 'u1', shape: Fit.BEDS.u1, slicer, prof: json(`${Slicers.V[slicer].from || 'orca'}/u1.json`), general: generals[Slicers.V[slicer].from || 'orca'] })) { const n = JSON.parse([].concat(f.files['Metadata/project_settings.config']).join('')).filament_colour.length; for (const m of f.files['Metadata/model_settings.config'].matchAll(/key="filament_maps" value="([^"]*)"/g)) ok(m[1].split(' ').length === n, `U1 in ${slicer}: ${m[1]} for ${n} filaments`); }
   const F = Slicers.files(l, { bed: 'xl5', shape: Fit.BEDS.xl5, slicer: 'prusa', prof: null, general: null }), at = F.map(f => f.fils.map(x => x.code)), moved = at.slice(1).map((a, i) => a.filter((c, k) => at[i][k] !== undefined && at[i][k] !== c).length);
   ok(F.length === 3 && at.every(a => a.length <= 5) && F.map(f => f.swap.length).join() === '0,0,1' && moved.join() === '0,1', `toolheads: ${JSON.stringify(at)}`); ok(/toolhead \d/.test(Slicers.readme(l, F, 'xl5', 'prusa')) && /6 filaments/.test(Slicers.open('xl5', 'prusa', F)), `the note says which toolhead changes: ${Slicers.open('xl5', 'prusa', F)}`); }
 // beds too small for thin drawers get ordinary ones, at the size that fits, and nothing changes a second time

@@ -15,6 +15,7 @@ lock=dict(grid_width=4,grid_depth=4,num_drawers=2,drawer_bin_units=[6,6],covered
 PARTS=[(f'drawer_body, one piece, {u} units',one(u,part='drawer_body')) for u in(4,5,6,10)]+[(f'drawer_body, body and front, {u} units, covered',{**one(u,part='drawer_body',covered_drawers=True),'simple_drawer_build':'body_front','handle_style':'original'}) for u in(4,5,8)]
 PARTS+=[('drawer_body, 3 deep',{**one(4,part='drawer_body'),'grid_depth':3})]
 PARTS+=[(f'thin drawer, {p}, {z}',thin(z,one_layer_pull=p,part='drawer_floor')) for p,z in(('columns','simple'),('push_button','simple'),('folding','simple'),('folding','sliders'))]
+PARTS+=[('thin drawer 4 wide, push_button, simple',{**thin('simple',one_layer_pull='push_button',part='drawer_floor'),'grid_width':4})]      # (narrower ones have a small grip instead of the arm)
 PARTS+=[('cabinet_top, lock and handle',{**lock,'part':'cabinet_top'}),('slider_left',dict(grid_width=2,grid_depth=2,num_drawers=1,drawer_bin_units=[6],part='slider_left')),('thin slider',thin('sliders',part='slider_left'))]
 PARTS+=[(f'lock spring, {p}',{**spring,'part':p}) for p in('cabinet_top','lock_bar','lock_portal','lock_cover')]
 PARTS+=[('lock spring 3 wide, cabinet_top',{**spring,'grid_width':3,'part':'cabinet_top'})]
@@ -29,11 +30,15 @@ PAIRS+=[('cabinet_top over the lock bar',lock,0,'part_asm("cabinet_top");','lb_b
 # (what, so little is allowed, between these heights, why)
 KNOWN=[('drawer_body, body',0.6,0,4,'hooks of the front: a joint that is pushed together once'),
   ('cabinet_top, lock',0.4,0,5.3,'hooks of the panels: they hold by their fit, printed often'),
-  ('lock spring, cabinet_top over the frame at LOCK',0.45,6.3,6.7,'the crossbar at the end of its lift: 0.65, and its small pads at 0.45 stop it there. The top would have to be 0.2 thicker'),
+  ('lock spring, cabinet_top over the frame at LOCK',0.45,6.1,6.7,'the crossbar at the end of its lift: 0.65, and its small pads stop it there. Behind the window 0.45, under threads only 5 long. The top would have to be 0.2 thicker'),
+  ('lock spring, cabinet_top over the bar',0.6,5.5,5.7,"the beam behind the window, over the bar's back: a layer more in the beam. The bar is a part of its own, nothing can stick"),
+  ('lock spring, cabinet_top',0.6,6.3,6.5,"over the slider's arm: a layer more under the visible top. 0.6 was right in the first spring that worked, 0.4 stuck"),
+  ('lock spring 3 wide, cabinet_top',0.6,6.3,6.5,"over the slider's arm, as above"),
   ('lock spring, cabinet_top',0.4,3.7,5.3,'hooks of the panels: they hold by their fit, printed often'),
   ('lock spring 3 wide, cabinet_top',0.4,3.7,5.3,'hooks of the panels: they hold by their fit, printed often'),
   ('lock spring, lock_bar',0.2,7.8,8,'a groove behind the grip: nothing moves in it'),
   ('thin drawer, folding',0.4,3,7.4,"rings of the folding handle's hinges, each held at one side: they need a near landing, and twice the room would let the handle hang down twice as far"),
+  ('thin drawer 4 wide, push_button',0.4,3,7.4,"the hinge of the arm that swings out: a ring held at one side, like those of the folding handle. Not test-printed yet"),
   ('cabinet_top over the lock bar',0.3,6,6.4,'the bar would have to be 0.5 lower (0.3 would be left over its slots) or the top 0.5 thicker'),
   ('slider over the drawer side',0.4,3.9,4.1,'a guide 4 wide, printed often; more room would leave 0.8 instead of 1.2 of the strap that carries the lever'),
   ('slider over the drawer side',0.7,.3,.5,'the name engraved in its underside, two layers deep: no bridge that could sag so far'),

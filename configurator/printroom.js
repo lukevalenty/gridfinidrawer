@@ -241,10 +241,10 @@ async function write(l, tellIt, called) {
   for (const i of job.use) { const u = uses[i], k = StepPlan.kit.keyOf(u.from.c, u.from.e); let m = K.meshes.get(k); if (!m) { tellIt(`Making the parts: ${++n}`); m = (await G.makeParts([StepPlan.kit.entry(u.from.c, u.from.e)], {}, () => {}, () => false, u.from.c.st)).meshes[0]; K.stow(k, m); } M.push(m); }
   tellIt('Making the file…'); const one = l.length === 1 ? l[0] : null, L = job.use.map((i, k) => ({ ...StepPlan.kit.entry(uses[i].from.c, uses[i].from.e), qty: job.qty[k] })), hw = [...new Set(uses.flatMap(u => u.part === 'carry_handle' ? StepPlan.kit.hardware(u.from.c) : []))], what = one ? `plate ${one.no}` : `plates ${list(l.map(p => String(p.no)))}`;
   const F = await G.write3mf(L, M, Q.bed, { ...groundOf(Q.id), hardware: hw, job, stream: l.length > 12, title: `${Q.name}: ${what}`, description: one ? `Plate ${one.no}: ${titleOf(one)}.` : `${upper(what)}, in the order in which they print.` }), blob = F.bytes instanceof Blob ? F.bytes : new Blob([F.bytes], { type: F.type });
-  return { name: `${safe(called || `${Q.name} - ${one ? `${one.no} ${titleOf(one)}` : `${l.length} plates`}`)}${F.ext}`, blob, bed: Q.bed, open: F.open.replace(/\.$/, '') };
+  return { name: `${safe(called || `${Q.name} - ${one ? `${one.no} ${titleOf(one)}` : `${l.length} plates`}`)}${F.ext}`, blob, bed: Q.bed, open: F.open.replace(/\.$/, ''), tip: F.L.tip || '' };
 }
 // the settings for this printer: the plate that lies in it
-const groundOf = id => { const u = K.unitOf(id), g = u && K.PLATES[u.plate]; return g ? { ground: g.file } : {}; };
+const groundOf = id => K.groundOf(id);
 // One file for each printer with all of its plates, in the order of the timeline and with the same numbers and names. These plates stay as they are from then on; nothing says that they are printing.
 // When the plan changes after that, the files that are different are named and only those are offered again.
 const MOST_IN_FILE = 36;      // (Bambu Studio has no more plates in a project)
@@ -272,8 +272,8 @@ async function getFiles(ids, more, heard) {
     const l = []; for (const id of ids) { const w = await files(id, t => { making[id] = t; heard(); }, more); making[id] = w.length ? 'Ready' : making[id]; ready[id] = w; l.push(...w); heard(); }
     // all are made first: then they are saved in one go, and the browser asks once
     for (const [i, w] of l.entries()) { if (i) await new Promise(r => setTimeout(r, 700)); await save(w); }
-    making = null; heard(l.length ? `Saved ${list(l.map(w => w.name))}. ${l.length > 1 ? 'If your browser asks, allow it to save several files. Is one missing? Save it again here.' : ''}`.trim() : '');
-  } catch (e) { console.error(e); making = null; heard(e.part ? `${e.part} cannot be made with these settings.` : 'The files could not be made. Try again.'); }
+    making = null; heard(l.length ? `Saved ${list(l.map(w => w.name))}. ${l.length > 1 ? 'If your browser asks, allow it to save several files. Is one missing? Save it again here.' : ''} ${l.filter(w => w.tip).map(w => l.length > 1 ? `${w.name}: ${w.tip}` : w.tip).join(' ')}`.trim() : '');
+  } catch (e) { console.error(e); making = null; heard(Engine.lost(e) ? 'This needs the internet. Try again when you are online.' : e.say || (e.part ? `${e.part} cannot be made with these settings.` : 'The files could not be made. Try again.')); }
   finally { making = null; K.writing = false; refresh(); heard(); }
 }
 const off = f => f.other.length || f.gone.length, nos = l => `${l.length > 1 ? 'Plates' : 'Plate'} ${list(l.map(String))}`;
@@ -309,8 +309,8 @@ function changedFiles() { if (!day || !day.final) return ''; const l = K.printer
 async function file(p) {
   if (busy || K.writing) return; busy = K.writing = true; said = ''; card(); const tellIt = t => { said = t; const e = q('.rm-said'); if (e) e.textContent = t; };
   try {
-    const w = await write([p], tellIt); if (!w) return; const t = `${await deliver(w.name, w.blob, slicer(w.bed))}${desk() ? '' : ` ${w.open}.`}`; const no = p.no; if (p.state !== 'started') at = record(p, 'started'); said = t; busy = K.writing = false; again(); refresh(); say(`Plate ${no} counts as printing now.`); return;
-  } catch (e) { console.error(e); said = 'The file could not be saved. Try again.'; } finally { busy = K.writing = false; if (on) card(); }
+    const w = await write([p], tellIt); if (!w) return; const t = `${await deliver(w.name, w.blob, slicer(w.bed))}${desk() ? '' : ` ${w.open}.`}${w.tip ? ` ${w.tip}` : ''}`; const no = p.no; if (p.state !== 'started') at = record(p, 'started'); said = t; busy = K.writing = false; again(); refresh(); say(`Plate ${no} counts as printing now.`); return;
+  } catch (e) { console.error(e); said = e.say || 'The file could not be saved. Try again.'; } finally { busy = K.writing = false; if (on) card(); }
 }
 // once: how the browser opens such a file by itself
 function help(name) {

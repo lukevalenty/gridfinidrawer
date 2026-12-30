@@ -24,7 +24,7 @@ sl_u0 = sl_am + sl_d_x[0]; sl_u1 = sl_am + sl_d_x[1]; sl_v0 = sl_am + sl_d_xw[0]
 sl_S = 12; sl_lift = 2.6; sl_level = 2.8; sl_tan = tan(22);                  // the bar's way, the frame's, level stretch at LOCK, slope
 function sl_up(s) = s <= sl_level ? sl_lift : max(0, sl_lift - (s - sl_level) * sl_tan);
 sl_z0 = 1.05; sl_z1 = 3.15;                      // crossbar, at UNLOCK
-sl_rf = 6.4;                                    // the channel's roof: 0.8 over the bar (its bridges may sag). 1.1 of the panel is left, 0.9 between the strips
+sl_rf = 6.4;                                    // the channel's roof, in one level: 0.8 over the bar, 0.6 over the slider's arm (its threads may sag). 1.1 of the panel is left over it
 sl_pl = 0.9; sl_cb = -0.1;                       // cover: its plate's top and bottom
 sl_bz = 0.95; sl_bt = 5.6; sl_yb = 1.5;          // bar: underside, top, back
 sl_hl = 3.4;                                     // half a lug
@@ -40,7 +40,15 @@ sl_last = 2 * face_cx - 2.7;
 sl_lugs = let (l = sl_am - 14.6, r = sl_w1 + 22.1) sl_right ? [3.3, sl_last] : sl_n() < 6 ? [3.3, l, r, sl_last] : [3.3, 58, l, r, 2 * face_cx - 56, sl_last];
 sl_rel = sl_lugs[sl_right ? 0 : len(sl_lugs) / 2] + 10.8;             // the cover's opening for a fingertip starts here, 14 long: no slot of the bar over it
 sl_c0 = -6.6; sl_c1 = 2 * face_cx + 6.6 - sl_side;                                         // the cover, in its place
-sl_posts = [sl_w0 - 4.5, sl_w1 + 3.2];                               // two posts carry a beam under the window's rear edge
+sl_posts = [sl_w0 - 4.5, sl_w1 + 3.2];                               // here two posts carry a beam under the window's rear edge (bar, frame and cover leave them 4.8 x 2.8)
+sl_py = [1.9, 3.65];                                                 // the posts, from front to rear: between the bar and the crossbar, 0.4 from each
+sl_bm = 5.6; sl_by = [2, 3.65];                                      // the beam's underside, 0.6 over the bar's back; its front, 0.4 behind the grip, and its rear: four threads side by side (with 0.1 more the slicer lays a fifth one through the air, thin as a hair)
+// Ceilings start as strips that lie on solid plastic at both ends, the short way, with nothing but narrow slits between them: whichever way the slicer turns the next layer, it lies on plastic.
+// (Printed 30 December 2026: gaps as wide as the strips, for the next layer to close. At rounded edges the slicer laid that layer along the gaps, 23 long over nothing, only two layers under the top)
+sl_sw = 0.5; sl_sp = 5.4;                                            // width of a slit, about so far from one to the next
+function sl_slits(a, b, p = sl_sp) = let (n = round((b - a) / p)) [for (i = [1 : 1 : n - 1]) a + i * (b - a) / n];
+sl_za = sl_v0 + sl_sw / 2; sl_zb = sl_v1 - sl_sw / 2;                // one at each side of the arm's room, where the strips become longer
+module sl_slit(x, y0, y1, z) translate([x - sl_sw / 2, y0, z - 0.04]) cube([sl_sw, y1 - y0, 0.24]);      // (one layer high)
 sl_x0 = panel_x0 + 1.2; sl_x1 = panel_x1 - 1.2;                                            // channel
 // hooks of the cover's rear edge and of its front edge
 function sl_clear(x) = len([for (p = sl_d_pf) if (x - 0.5 < sl_am + p[0] + 6 && x + sl_tw + sl_side + 0.5 > sl_am + p[0] - 6) 1]) == 0;      // no pocket in front of a hinge's room
@@ -52,7 +60,7 @@ sl_ft = sl_right ? [2.2, 30.7, 89, 109.4]
 // under the slider's arm the crossbar is lower, as long as the arm passes there with the frame up: it dips down to the panel's underside, through an opening in the cover.
 // So the arm can be 1.6 thick (the first one, 0.8, broke at a push on its end)
 sl_ry = 16.56; sl_rb = 4.2;                                  // rear end of the arm's room
-sl_nz = 1.3; sl_wy = 3.6;      // from sl_wy to the rear the arm's room is as wide as the arm there
+sl_nz = 1.3;
 sl_n0 = sl_am - 6 - 0.4 - sl_kw - 0.35; sl_n1 = sl_am - 6 + sl_level + sl_kw + 0.35;
 // the marks: behind the window, each where the grip stands when it applies
 sl_mx = 13; sl_my = 17;      // (behind the channel, where the panel is thick)
@@ -93,48 +101,49 @@ module sl_marks_2d() translate([sl_wc, sl_my]) if (lock_marks_style == "words") 
     } else { translate([-sl_mx, 0]) lb_padlock_2d(false, 9.6, 8); translate([sl_mx, 0]) lb_padlock_2d(true, 9.6, 8); }
 sl_md = min(lt_md, 0.5);                         // three layers stay under them
 module sl_marks(over = 0) translate([0, 0, cab_z1 + panel_t - sl_md]) linear_extrude(sl_md + over) sl_marks_2d();
+// a post, from its outer side toward the window. As thick as bar, crossbar and slider let it be: it holds twice what the first ones did (4 x 1.5, one broke off in the hand).
+// It is narrower where it goes through the cover's plate, on the slider's side it leaves room for the knob's foot, and the bar's back stays 0.9 away from it at both ends (the lugs stop the bar, not the posts). (On the bed it stands alone until the beam's threads pull at its top)
+module sl_post(r) let (free = r != sl_right, y0 = sl_py[0], y1 = sl_py[1], foot = free ? [[-0.2, y0], [4.2, y0], [4.2, y1], [-0.2, y1]] : [[0, y0 + 0.7], [0.9, y0], [4.2, y0], [4.2, y1], [0, y1]])
+    translate([sl_posts[r ? 1 : 0] + (r ? 4 : 0), 0, 0]) mirror([r ? 1 : 0, 0, 0]) {
+        translate([0, 0, -0.01]) linear_extrude(1.22) polygon(foot);
+        hull() { translate([0, 0, 1.2]) linear_extrude(0.01) polygon(foot); translate([0, 0, 3.2]) linear_extrude(3.8) polygon([[free ? -2 : 0, y0], [4.1, y0], [4.35, y0 + 0.3], [5.75, y1], [free ? -0.3 : 0, y1]]); }
+    }
 module sl_top_cut() {
     translate([sl_wc - face_cx, 0, 0]) lk_window_cut();
     translate([0, 0, cab_z1]) {
         difference() {
             union() {
                 intersection() {
-                    sl_yz(sl_x0, sl_x1) polygon([[-6.7, -1], [-6.7, sl_rf - 0.5], [-6.2, sl_rf], [6.3, sl_rf], [7.3, sl_rf - 1], [7.3, -1]]);
+                    sl_yz(sl_x0, sl_x1) polygon([[-6.7, -1], [-6.7, sl_rf - 0.9], [-5.8, sl_rf], [6.3, sl_rf], [7.3, sl_rf - 1], [7.3, -1]]);
                     translate([0, 0, -2]) linear_extrude(30) lk_panel_inset_2d(1.2);
                 }
                 // the cover's bed, with the pockets for its rear hooks and the way up beside them
                 sl_yz(sl_c0 - 0.4, sl_c1 + sl_side + 0.4) polygon([[6, -1], [9.55, -1], [9.55, sl_rf - 1], [8.55, sl_rf], [6, sl_rf]]);
-                // the roof's first layers are only short strips from front to back; the next ones lie on them: every bridge runs the short way
-                intersection() {
-                    let (c = sl_right ? [sl_x0, sl_w0 - 2.5, sl_w1 + 2.5, sl_v1 + 2.5, sl_x1] : [sl_x0, sl_v0 - 2.5, sl_w0 - 2.5, sl_w1 + 2.5, sl_x1]) for (k = [0 : 3]) let (e = [c[k], c[k + 1]], n = k == (sl_right ? 2 : 1) ? 1 : ceil((e[1] - e[0]) / 10), w = (e[1] - e[0]) / n) for (i = [0 : n - 1])      // (a whole strip on each side of the window and of the slider's arm: the bridges over the arm run sideways and need a start)
-                        sl_yz(e[0] + i * w + 2.5, e[0] + (i + 1) * w - 2.5) polygon([[-5.9, sl_rf - 0.1], [-5.9, sl_rf + 0.2], [8.55, sl_rf + 0.2], [8.55, sl_rf - 0.1]]);
-                    translate([0, 0, -2]) linear_extrude(30) lk_panel_inset_2d(1.2);
-                    union() { sl_yz(sl_x0, sl_x1) translate([-7, 0]) square([13.3, 9]); sl_yz(sl_c0 - 0.4, sl_c1 + sl_side + 0.4) translate([6, 0]) square([3, 9]); }      // (no closed slit beyond the cover's bed)
-                }
+                // the roof's strips, from the front wall to the wall behind, over the slider's arm to the solid edge of its room. Each slit ends over solid plastic: there the threads turn
+                for (x = concat([sl_za, sl_zb], [for (e = sl_right ? [[sl_x0, sl_w0], [sl_w1, sl_za], [sl_za, sl_zb], [sl_zb, sl_x1]] : [[sl_x0, sl_za], [sl_za, sl_zb], [sl_zb, sl_w0], [sl_w1, sl_x1]]) each sl_slits(e[0], e[1])]))
+                    sl_slit(x, -6.1, x > sl_v0 && x < sl_v1 ? sl_ry + 0.45 : x > sl_c0 && x < sl_c1 + sl_side ? 9 : 6.75, sl_rf);
             }
             // ledges under the bar
             for (x = sl_ft) sl_yz(x - 0.2, x + sl_tw - 0.2) polygon([[-7.2, -0.01], [-5.6, -0.01], [-5.6, 0.35], [-6.4, 1.15], [-7.2, 1.15]]);
-            // two posts and the beam on them
-            for (x = sl_posts) translate([x, 0, -0.01]) linear_extrude(7) polygon([[0, 2.7], [1.2, 2], [2.8, 2], [4, 2.7], [4, 3.5], [0, 3.5]]);
-            translate([sl_posts[0] + 1.4, 2, 5.8]) cube([sl_posts[1] - sl_posts[0] + 1.2, 1.5, 2]);
+            // the two posts and the beam on them. Behind the window the ceiling is a layer lower: threads 5 long from the beam to the wall tie the beam before the roof comes
+            for (r = [false, true]) sl_post(r);
+            translate([sl_posts[0] + 2, sl_by[0], sl_bm]) cube([sl_posts[1] - sl_posts[0], sl_by[1] - sl_by[0], 1.4]);
+            let (a = sl_right ? sl_posts[0] - 0.2 : sl_v1, b = sl_right ? sl_v0 : sl_posts[1] + 4.2) difference() {
+                translate([a, sl_by[0], sl_rf - 0.2]) cube([b - a, 9, 0.8]);
+                for (x = sl_slits(a, b, 3.8)) sl_slit(x, sl_by[1] - 0.05, 9, sl_rf - 0.2);      // (strips 3.3 wide are walls all through, with four walls a side: they turn on the beam, lines of a filling would end just behind it)
+            }
         }
         for (x = sl_rt) {
             sl_yz(x - 0.36, x + sl_tw + sl_side + 0.4) polygon([[9.3, 0.7], [10.95, 2.35], [10.95, sl_ht + 0.35], [9.7, sl_ht + 1.6], [9.3, sl_ht + 1.6]]);      // (closed below 6: the roof's strips hold on to the wall above)
             sl_yz(x + sl_side - 0.1, x + sl_tw + sl_side + 0.5) polygon([[9.3, -1], [10.95, -1], [10.95, sl_ht + 0.35], [9.7, sl_ht + 1.6], [9.3, sl_ht + 1.6]]);
         }
         for (q = [0, sl_side]) sl_yz(sl_rel + 9.7 + q, sl_rel + 12.75 + q) polygon([[9.3, -1], [10.55, -1], [10.55, sl_ht + 0.35], [9.3, sl_ht + 1.6]]);      // the strut's notches: in its place, and where it goes up
-        // over the way of the slider's arm
-        for (q = [[-6.7, sl_u0, sl_u1], [sl_wy, sl_v0, sl_v1]]) translate([q[1], q[0], 4.6]) cube([q[2] - q[1], 11.02 - q[0], 6.6 - 4.6]);      // 0.8 above the arm: with 0.4 the ceiling sagged onto it and stuck (printed 29 December 2026)
-        difference() {
-            // its ceiling: strips from the front wall to the solid edge of the slider's room, both ends on solid ground. (Sideways ones turned back in the air just before the roof's strips, and their threads hung loose: printed 29 December 2026)
-            translate([sl_v0, -6.7, 6.59]) cube([sl_v1 - sl_v0, 6.7 + sl_ry, 0.41]);
-            for (k = [0 : 4]) translate([sl_v0 + k * (sl_v1 - sl_v0 - 2.6) / 4 - (k == 0 ? 1 : 0), -8, 6]) cube([2.6 + (k == 0 || k == 4 ? 1 : 0), 30, 2]);
-        }
-        translate([sl_v0, 9, -1]) cube([sl_v1 - sl_v0, 2.02, 1 + sl_rf]);
+        // the way of the slider's arm, out of its room. Under its ceiling 0.6 is left: with 0.4 it sagged onto the arm and stuck (printed 29 December 2026)
+        translate([sl_v0, sl_py[1] + 0.05, -1]) cube([sl_v1 - sl_v0, 11.02 - sl_py[1] - 0.05, 1 + sl_rf]);
     }
     sl_at() difference() {
-        sl_ex([for (l = sl_d_neg) if (l[0] < 6.5) l]);
-        translate([sl_d_xw[0] - 1, sl_ry, 5.6]) cube([sl_d_xw[1] - sl_d_xw[0] + 2, sl_rb, 2]);      // solid from wall to wall, five layers: the strips over the arm end on it
+        sl_ex([for (l = sl_d_neg) if (l[0] < sl_rf - 0.1) l]);
+        translate([sl_d_xw[0] - 1, sl_ry, 5.6]) cube([sl_d_xw[1] - sl_d_xw[0] + 2, sl_rb, 2]);      // solid from wall to wall, four layers under the roof: the strips over the arm end on it
     }
     if (lock_marks != "none" && lock_marks_place == "top") sl_marks(1);
 }

@@ -588,20 +588,24 @@ async function makeMeshes(plan, over, say, stopped, st) {
   }
   return { meshes, hardware };
 }
+// The printer's settings for a file. A file without them has no colors and no printer in it, so rather none: err.say is what to tell the person
+async function presets3mf(f) {
+  for (let again = false; ; again = true) try { const r = await fetch(`profiles/${f}`); if (!r.ok) throw new Error(String(r.status)); return await r.json(); } catch (e) {
+    if (again) throw Object.assign(new Error(`profiles/${f}: ${e.message}`), { say: 'The settings of your printer did not load. Check your internet connection, then try again.' }); await sleep(700); }
+}
 // the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
 async function write3mf(plan, meshes, key, extra) {
   if (Printers.get(key)) return writeOther(plan, meshes, key, extra);
   const bed = { ...BEDS[key] }, pid = bed.profile === undefined ? key : bed.profile;
-  let profile = null;
-  if (pid) try { const r = await fetch(`profiles/${pid}.json`); if (r.ok) profile = await r.json(); } catch (e) { /* plain file below */ }
+  const profile = await presets3mf(`${pid}.json`);
   let L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
-  if (profile && L.filaments.some(f => f.maker)) { const r = await fetch(`profiles/more/${pid}.json`); if (r.ok) L = Plater.layout(plan, meshes, bed, { profile: { ...profile, more: await r.json() }, paint: state.paint, bed: key, ...extra }); }
+  if (L.filaments.some(f => f.maker)) L = Plater.layout(plan, meshes, bed, { profile: { ...profile, more: await presets3mf(`more/${pid}.json`) }, paint: state.paint, bed: key, ...extra });
   if (extra.ground && L.spec.project) L.spec.project.curr_bed_type = extra.ground;      // (the plate that lies in this printer)
   return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate, extra.stream ? Plater.browserStream : null), ext: '.3mf', type: 'model/3mf', open: 'Open it in Bambu Studio' };
 }
 // the same for a printer of another maker (slicers.js): one 3MF, or several in a .zip
 async function writeOther(plan, meshes, key, extra) {
-  const slicer = MyPrinters.slicer(key), json = async f => { const r = await fetch(`profiles/${Slicers.V[slicer].from || 'orca'}/${f}.json`); if (!r.ok) throw new Error('no profile ' + f); return r.json(); }, own = Slicers.kind(slicer) === 'project';
+  const slicer = MyPrinters.slicer(key), json = f => presets3mf(`${Slicers.V[slicer].from || 'orca'}/${f}.json`), own = Slicers.kind(slicer) === 'project';
   const [prof, general] = own ? await Promise.all([json(key), json('general')]) : [null, null], L = Plater.layout(plan, meshes, { ...BEDS[key] }, { profile: null, paint: state.paint, bed: key, ...extra });
   const F = Slicers.files(L, { bed: key, shape: BEDS[key], slicer, prof, general, unit: MyPrinters.unit(key) }), pack = f => Plater.zip(f, Plater.browserDeflate, extra.stream ? Plater.browserStream : null);
   if (F.length === 1) return { L, profile: prof, bytes: await pack(F[0].files), ext: '.3mf', type: 'model/3mf', open: Slicers.open(key, slicer, F) };
@@ -635,17 +639,17 @@ async function exportAll() {
       status(`Exporting: part ${i + 1} of ${plan.length}`, 'busy');
     }, () => exportCancel);
     msg.textContent = 'Placing the parts on plates…';
-    const { L, bytes, profile, ext, type, open } = await write3mf(plan, meshes, state.bed, { hardware });
+    const { L, bytes, ext, type, open } = await write3mf(plan, meshes, state.bed, { ...(window.PrintPlan ? PrintPlan.kit.groundOf('', state.bed) : {}), hardware });
     const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}${ext}`;
     window.gfdExport = { bytes, name, plates: L.plates, notes: L.notes, ms: performance.now() - t0 };
     showPlan(L.plates, L.oversize);
     const count = plan.reduce((a, e) => a + e.qty, 0), nc = L.filaments.length;
     const what = `${count} part${count > 1 ? 's' : ''} on ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}, ${nc} filament${nc === 1 ? '' : 's'}, ${(bytes.length / 1e6).toFixed(1)} MB, ${((performance.now() - t0) / 1000).toFixed(0)} s`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
-    msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : `Open it in Bambu Studio; each plate is ready to slice.${profile ? '' : ' Pick the printer and the filaments there.'}`}${L.tip ? ' ' + L.tip : ''}`;
+    msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : 'Open it in Bambu Studio; each plate is ready to slice.'}${L.tip ? ' ' + L.tip : ''}`;
     status('Exported all parts', '');
   } catch (err) {
-    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : err.part ? `Not exported. ${err.part} cannot be made with these settings.` : 'Not exported. This combination of settings cannot be made.';
+    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : err.say || (err.part ? `Not exported. ${err.part} cannot be made with these settings.` : 'Not exported. This combination of settings cannot be made.');
     if (err.message !== 'cancelled') showLog([err.message, ...(err.log || [])]);
     status(err.message === 'cancelled' ? 'Export cancelled' : 'Export failed', err.message === 'cancelled' ? '' : 'err');
     Engine.stop();
@@ -868,7 +872,7 @@ async function start(hotData) {
   save();
   on.ready();
   // The first picture comes from units built beforehand (units.json), if they fit this design; the engine loads at the same time.
-  const ready = f => fetch(f).then(r => r.text()).then(t => Render.library(t, built));
+  const ready = f => fetch(f).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(t => Render.library(t, built)).catch(e => { console.warn(`${f} did not load (${e.message}): the engine builds every piece, which takes longer`); throw e; });
   ready('units.json').then(() => { if (!good) request(); }).catch(() => {});
   try {
     await Engine.load(files, viewSource, t => status(t, 'busy'));

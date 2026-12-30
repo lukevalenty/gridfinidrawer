@@ -16,9 +16,9 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Or drawers without sliders, 4 units and higher, all in one piece or with a click-on front. Squeeze two pads to take one out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
 - Low drawers for Gridfinity bins of 2 and 3 units, 20 to 31 mm each, with or without sliders. The drawer above is their lid. Also with a flat bottom or with compartments.
-- [Take a picture. Get it organized.](#take-a-picture-get-it-organized) An assistant looks at a messy place, helps today, and plans bins or a whole storage system around your things if you like (experimental).
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
+- Bins for drawers you already have, in a kitchen, a desk or a tool chest: type in width, depth and free height, and choose what goes in (experimental).
 - Optional: carry handle, lock for all drawers, covered drawers, and rounded edges.
 - Drawer handles that fold out and lie flat otherwise; or standing ones, or none, for all drawers or for single ones.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
@@ -28,7 +28,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
 - No need to print everything at once: "One drawer at a time" starts with a few bins, then their drawer, which already works as a tray on the table, then the cabinet, then the next drawer. Every step has its own print file and instructions, and the page remembers what is printed.
 - A print planner for one cabinet or all of them on several printers: one file per printer, a timeline, and what an extra spool would save.
-- Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
+- Assembly instructions in pictures for exactly your design, and for how several cabinets go together: step by step on the screen, or as a PDF.
 - A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and a print file with all plates laid out.
 - Over 170 printers of 30 makers: Bambu Lab, Prusa, Creality, Snapmaker, Anycubic, Elegoo, Qidi, Flashforge, Sovol, Voron, and more, with files for the slicer you use. If yours is missing, type in its bed size. Filament colors of 17 makers, or any other filament you have. (All printers but those of Bambu Lab are experimental, see below.)
 
@@ -49,32 +49,6 @@ These are in the configurator, but no good test print is on record yet. They may
 If you print one of them, please [tell us how it went](#reporting-a-problem). The list is kept in one table, `configurator/experimental.js`.
 
 ![A carry case with a handle, a lock bar, and fold-out pulls](docs/images/carry-case.jpg)
-
-## Take a picture. Get it organized.
-
-Send a picture of the drawer, shelf or corner that gets on your nerves, just as it is. You first get something that helps today, usually without printing. If printed bins would make it better, you get an offer: what, about how long, how much filament. Stop there, or go on place by place, up to a whole room with everything fitted. (Experimental.)
-
-**On your phone:** open the configurator and tap [Take a picture. Get it organized.](https://lukevalenty.github.io/gridfinidrawer/#photo) It opens Claude or ChatGPT with a message that is already written. Add your picture, send it, and tap the link you get: your plan opens in the configurator. Any other assistant works too if it can see pictures. What it reads is one page, [organize.txt](configurator/organize.txt).
-
-**With Claude Code**, or another assistant that can see pictures and run Node, there is more: sizes, lists of your things, whole rooms. Tell it:
-
-> Read https://github.com/lukevalenty/gridfinidrawer/blob/main/skills/organize-from-photos/SKILL.md and look at this picture. What can I do about it today?
-
-**Drawers you already have** work too: a kitchen, a desk, a tool chest. No tape measure needed: print a page, lay four cards into the corners, take a photo. Or type width, depth and free height in. The plan fills these drawers first. The bins stand on a non-slip mat, or on a light printed grid that takes no height, if you like. New cabinets come only for what does not fit, if you want them. This is experimental: the grid and the trays are not test-printed yet.
-
-The tool uploads nothing: photos and lists stay on your computer. The assistant itself does see the pictures you give it. Any printer works: say its name, or its bed size.
-
-Want an exact list of everything first? Spread your things on the floor, put a few printed [markers](skills/organize-from-photos/assets/markers-a4.pdf) ([US Letter](skills/organize-from-photos/assets/markers-letter.pdf)) between them, and walk around taking pictures, or film it. The [picture guide](skills/organize-from-photos/references/floor.md) shows how. The tool makes one map of the floor and counts each thing once.
-
-So far it has only been tried with computer-made pictures, and the bins are not test-printed. Check the numbered photos it shows you, measure the heights it asks for, and print the small test first.
-
-To keep the skill in Claude Code:
-
-```sh
-git clone --depth 1 https://github.com/lukevalenty/gridfinidrawer ~/gridfinidrawer
-mkdir -p ~/.claude/skills
-ln -s ~/gridfinidrawer/skills/organize-from-photos ~/.claude/skills/
-```
 
 ## Printing
 
@@ -135,7 +109,7 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 | `model/` | The OpenSCAD model. `gridfinity_bins.scad` makes Gridfinity bins and holders alone (experimental, not test-printed) |
 | `configurator/` | The web page, its build script, and its tests |
 | `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio and OrcaSlicer; holds the facts about printers and filaments of other makers and where each was read (`printer_facts.json`, `filament_facts.json`) |
-| `skills/` | Skills for AI assistants: from photos of your things to a storage plan (`organize-from-photos`), designing the best bin for one use (`design-bins`), and judging a bin thoroughly (`evaluate-bins`) |
+| `skills/` | Skills for AI assistants, among them designing the best bin for one use (`design-bins`), and judging a bin thoroughly (`evaluate-bins`) |
 | `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
 | `docs/` | Pictures, and the sizes of household things the bins are made for |
 

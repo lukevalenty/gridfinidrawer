@@ -36,3 +36,4 @@
 @media(max-height:460px){#ht-back,#ht-next{min-height:44px}#howto .ht-head{padding-top:4px;padding-bottom:4px}}
 #ht-tip{flex:none;margin:0;padding:9px 16px;border-top:1px solid var(--rule);text-align:center;font-size:15px;line-height:1.35}
 #ht-parts .ht-which{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin:0 0 18px;font-weight:650}#ht-parts .ht-which select{width:auto;min-width:170px;min-height:44px;font:inherit;max-width:100%;padding:0 10px;color:inherit;background:#fff;border:1px solid #8a8f98;border-radius:9px}
+#ht-all{margin:0 0 0 14px;min-height:44px;font-weight:600}
