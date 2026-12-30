@@ -210,7 +210,10 @@ $('edges').addEventListener('change', e => { if (e.target.checked) buildEdges();
 $('fit').addEventListener('click', () => frame(frontView));
 
 // ---------------------------------------------------------------- controls
-function defaultOf(name) { const a = Fit.auto(state, rawValue); if (name in a) return a[name]; return rawDefault(name); }
+// (the automatic values are asked for thousands of times for one change. They are worked out again when something they depend on is another; on a slow phone one tap took three seconds without this)
+let autoKey = '', autos = null;
+function automatic() { const k = JSON.stringify([state.use, state.load, state.bed, state.params]); if (k !== autoKey || !autos) { autos = Object.freeze(Fit.auto(state, rawValue)); autoKey = k; } return autos; }
+function defaultOf(name) { const a = automatic(); if (name in a) return a[name]; return rawDefault(name); }
 let byName = null, byList = null;           // (asked many thousand times for a cabinet with many drawers)
 function rawDefault(name) { if (byList !== defs.params) { byList = defs.params; byName = new Map(); for (const p of byList) if (!byName.has(p.name)) byName.set(p.name, p); } const p = byName.get(name); return p ? p.value : undefined; }
 function rawValue(name) { return name in state.params ? state.params[name] : rawDefault(name); }   // without the automatic values
@@ -660,7 +663,7 @@ const BIG = ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'drawer_bin
 $('load').innerHTML = Object.entries(Fit.LOADS).map(([k, l]) => `<option value="${k}">${esc(l.name)}</option>`).join('');
 // every setting that differs from the .scad's own defaults: the automatic ones, then the user's
 const settingsOf = st => { const raw = n => n in st.params ? st.params[n] : rawDefault(n); return { ...Fit.auto(st, raw), ...st.params, [BUILD]: valueOf(st)(BUILD), ...onBack(st) }; };
-function settings() { return { ...Fit.auto(state, rawValue), ...state.params, [BUILD]: value(BUILD), ...onBack(state) }; }
+function settings() { return { ...automatic(), ...state.params, [BUILD]: value(BUILD), ...onBack(state) }; }
 // the QR code outside on the back (backcode.js): the code of this very design, without its name
 // what the page says about the outside of the back; backSaid: the model's messages of the last picture (what found room)
 let backSaid = null;
