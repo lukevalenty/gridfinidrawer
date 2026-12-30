@@ -2,6 +2,7 @@
 //   const { open } = require('./chrome.js'), web = await open({ dir }), page = await web.page(); await page.send('Page.navigate', { url: web.url }); await page.run('1 + 1'); await web.close();
 //   engine: 'real' starts the engine as people have it; without it, what was built once is taken from a cache (enginecache.js)
 //   CHROME=/path/to/chrome   SOFTWARE=1: draw without the graphics chip   LIMIT=900: seconds until a test that hangs is ended     Needs Node 22 or later (WebSocket)
+//   BARS=1: scroll bars that take room, as on Windows and Linux (a Mac's lie over the page)
 //   PICTURES=folder: a picture of every tab whenever a test says BAD, for the first six times
 // - It draws with the graphics chip where there is one. Where there is none (other machines, CI) Chrome draws in software, and one line says so.
 // - It never outlives the test: Chrome ends itself when the pipe it was started with closes, and the system closes that when this process ends, however it ends (error, Ctrl+C, kill -9).
@@ -38,7 +39,7 @@ process.on('exit', end); for (const [s, n] of [['SIGINT', 2], ['SIGTERM', 15], [
 const tabs = new Map(), taken = []; let times = 0;
 if (process.env.PICTURES) { const say = console.error; console.error = (...a) => { say(...a); if (!(a[0] instanceof Error || /^(BAD|ERRORS|PAGE TEST)/.test(a[0])) || ++times > 6) return;
   const name = [path.basename(process.argv[1], '.js'), ...process.argv.slice(2), times].join('-').replace(/[^\w-]/g, '_'); let n = 0;
-  for (const send of tabs.values()) { const f = path.join(process.env.PICTURES, `${name}${n++ ? '-tab' + n : ''}.jpg`); taken.push(send('Runtime.evaluate', { expression: '(r => r && r.now && (r.now(), new Promise(f => setTimeout(f, 400))))(window.gfd && gfd.view.renderer)', awaitPromise: true }).then(() => send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).then(r => { fs.mkdirSync(process.env.PICTURES, { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); }).catch(() => { /* the page is gone */ })); } }; }
+  for (const send of tabs.values()) { const f = path.join(process.env.PICTURES, `${name}${n++ ? '-tab' + n : ''}.jpg`); taken.push(Promise.race([send('Runtime.evaluate', { expression: '(r => r && r.now && (r.now(), new Promise(f => setTimeout(f, 300))))(window.gfd && gfd.view.renderer)', awaitPromise: true }), wait(1000)]).then(() => send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).then(r => { fs.mkdirSync(process.env.PICTURES, { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); }).catch(() => { /* the page is gone */ })); } }; }
 
 // In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
 // (partstore.js gives no answer to what it is only to keep; planner.js says how far it is until it is done, and nothing any more when it is stopped or gets another job)
@@ -59,9 +60,12 @@ function watch(more) {
     over(id) { if (this.jobs.delete(id)) open--; }
     postMessage(...a) { super.postMessage(...a); const m = a[0] || {}; if (/^(start|put|yield)$/.test(m.type) || m.take) return; if (m.stop) { this.over(m.stop); return; } if (m.kind && m.id && !m.type) { for (const j of this.jobs) this.over(j); this.jobs.add(m.id); } else this.asked++; open++; } terminate() { open -= this.asked + this.jobs.size; this.asked = 0; this.jobs.clear(); super.terminate(); } };
   const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
-  window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms && (held || now() > end + more || open <= 0 && !frames.size && !moving())) done('calm'); else real(go, 16); }; real(go, 0); });
+  window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms && (held || now() > end + more || open <= 0 && !frames.size && !moving())) { if (more) shown(() => done('calm')); else done('calm'); } else real(go, 16); }; real(go, 0); });
+  // (some events, like that of a closed dialog, come with the next picture, which takes long there. A page in the background has none)
+  const shown = f => { let over = false; const go = () => { if (!over) { over = true; real(f, 0); } }; frame(() => frame(go)); real(go, 700); };
   window.calm.left = () => JSON.stringify({ answers: open, frames: frames.size, moving: moving(), timers: [...timers.values()].map(t => Math.round(t - now())) });      // (what it waits for, to find out why a test takes long)
 }
+const bars = () => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*{scrollbar-width:auto!important}::-webkit-scrollbar{width:11px;height:11px;background:#eee}::-webkit-scrollbar-thumb{background:#888}'; document.head.append(s); });
 async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];
   const chrome = spawn(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run', '--enable-unsafe-swiftshader', ...(process.env.SOFTWARE ? ['--use-angle=swiftshader'] : []), ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
@@ -82,7 +86,7 @@ async function open({ dir = null, engine = '', flags = [], quiet = false } = {})
     // waits until the page says so: true, or false after so many seconds
     const until = async (what, s = 60, every = 50) => { for (const t = Date.now(); ;) { if (await run(`!!(${what})`)) return true; if (Date.now() - t > s * 1000) return false; await wait(every); } };
     // as long as something is still to come in the page within ms, and ms at the most
-    await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${watch})(${process.env.SOFTWARE ? 10000 : 0})` });
+    await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${watch})(${process.env.SOFTWARE ? 10000 : 0});${process.env.BARS ? `(${bars})();` : ''}` });
     const calm = async ms => { const t = Date.now(), r = await send('Runtime.evaluate', { expression: `window.calm ? calm(${ms}) : ''`, returnByValue: true, awaitPromise: true }); if ((r.result || {}).value !== 'calm') await wait(Math.max(0, ms - (Date.now() - t))); };
     tabs.set(ws, send); return { send, run, until, calm, errors, close: () => { tabs.delete(ws); ws.close(); } };
   }
