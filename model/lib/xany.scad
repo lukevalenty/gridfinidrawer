@@ -11,7 +11,7 @@
 xa_play = 0.106;
 // how far the squash ribs in a block's pocket stand in the way (as on the test plate: 0.1); 0 = they just touch
 xa_sq = 0.1;
-xa_ribs = true;
+xa_ribs = joint_style != "snaps";       // (snaps: nothing may stay squeezed)
 
 xa_ta = tan(12);
 xa_fit = 0.2;                           // the head beside its throat, each side

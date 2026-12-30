@@ -37,7 +37,7 @@ function jb_side(q) = q[1] > q[0] ? 1 : -1;
 // TOP AND BOTTOM (from 4 deep, where no foot is near): 16 wide, under the skin, solid all round: a long lever, nothing that moves.
 jr_b = 13; jr_v = 22; jr_ga = jg2(); jr_g = jr_ga + 0.12; jr_vd = 3;     // the back's: half a finger's width, its length; room beside its flat edges, and in the V; the V's depth
 jr_n = 0.5; jr_nv = [1.3, 2.2]; jr_w = 0.42; jr_wv = 0.5;    // the nub: how far off the ridge, from .. to; the groove is this much wider from here on, so the nub rests free
-jr_d = min(40, gw / 2 + 5); jr_k = 0.6;                  // the slits that let the tines bend: how deep, how wide
+function jr_d() = min(xj_nz == 1 ? 28 : 40, gw / 2 + 5); jr_k = 0.6;                  // the slits that let the tines bend: how deep, how wide
 jp_v = 18; jp_d = 24;                   // length; how deep the slits go
 jp_bw = [2 * jr_b, 16]; jp_top = [panel_t, 6.0]; jp_roof = 6.2;       // [back, top and bottom]: width, upper face; the hole's roof under the skin
 jp_vd = 2.2; jp_vt = tan(38);           // depth and slope of the V
@@ -65,7 +65,7 @@ function jr_off(v) = jr_n * max(0, min(1, (v - jr_nv[0] + 0.4) / 0.4, (jr_nv[1] 
 module jr_hole() { let (a = jr_b + jr_g, D = 0.2, o = $i % 2 == 0 ? 1 : -1) { difference() {
         union() { jb_run(-jr_v - 0.6, 30) translate([-a, -1]) square([2 * a, 30]); for (m = [-1, 1]) hull() { jb_run(3.8, 3.81) translate([m * (a - 0.5) - 0.5, -1]) square([1, 30]); jb_run(6, 30) translate([m * (a + 1.7) - 0.5, -1]) square([1, 30]); } }
         for (m = [-1, 1]) let (d = jr_vd + jr_g - jr_ga - 0.35 * 0) { jb_run(-jr_v - 0.7, jr_nv[0] - 0.4) jr_ridge(m, a, 0, 0); for (v = [jr_nv[0] - 0.4 : D : 3.6]) jb_run(v - 0.005, v + D + 0.005) jr_ridge(m, a, -m * o * jr_off(v + D / 2), max(0, v - 2) * 0.6); } }
-    for (m = [-1, 1]) translate([m * (a - jr_k / 2) - jr_k / 2, -jr_d, -1]) cube([jr_k, jr_d - jr_v, 30]); } }
+    for (m = [-1, 1]) translate([m * (a - jr_k / 2) - jr_k / 2, -jr_d(), -1]) cube([jr_k, jr_d() - jr_v, 30]); } }
 // the tine above a finger and the one below it: off the middle to different sides; c: lower at the mouth
 module jr_ridge(m, a, off, c) let (d = jr_vd + jr_g - jr_ga, e = min(d - 0.35, d - c)) if (e > 0.4) translate([0, off]) let (h = d * jp_vt, k = (d - e) * jp_vt, z = panel_t / 2) polygon([[m * a, z - h], [m * (a - e), z - k], [m * (a - e), z + k], [m * a, z + h], [m * (a + 0.5), z + h], [m * (a + 0.5), z - h]]);
 module jp_finger() if ($e == 0) jr_finger(); else { for (i = [0 : 11]) jb_run(-jp_v + i * 0.4, -jp_v + (i + 1) * 0.4 + 0.01) jp_sec(1 - i / 12); jb_run(-jp_v + 4.8, 0.3) jp_sec(0);
@@ -98,7 +98,7 @@ module jh_key(w = 6) linear_extrude(w) polygon([[0, 0], [16, 0], [16, 3], [3, 3]
 // solid round them, where top, bottom and back have windows
 module js_bottom_solid() for (l = [true, false], c = jp_mid(-1)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jp_v - 7), c - jp_b(-1) - 6, cab_z0 - panel_t - 2]) cube([jp_v + 8, 2 * jp_b(-1) + 12, panel_t + 4]);
 module js_latch_solid() for (l = [true, false], i = [0 : 1 : len(xj_wb) - 1]) if (js_hook(i, len(xj_wb)) && jh_ok(-1, xj_wb[i])) let (q = xj_wb[i], x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -17), q[0] + jb_side(q) * jh_o - 11, cab_z0 - panel_t - 2]) cube([18, 22, panel_t + 4]);
-module js_back_solid() for (l = [true, false], c = jp_at_(0)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jr_d - 7), back_y0 - 1, c - jr_b - 10]) cube([jr_d + 8, panel_t + 2, 2 * jr_b + 20]);
+module js_back_solid() for (l = [true, false], c = jp_at_(0)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jr_d() - 7), back_y0 - 1, c - jr_b - 10]) cube([jr_d() + 8, panel_t + 2, 2 * jr_b + 20]);
 
 // ---- lugs between back and top or bottom. Section (a, w): a to the rear from the back's inner face, w up (or down) from the panel's
 jl_l = 11; function jl_t() = len(jp_mid(1)) + len(jp_mid(-1)) > 0 ? 25 : 11.5;      // their length; how far the panel is pushed home (clear of the walls' posts, or of their blocks)
