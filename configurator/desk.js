@@ -166,6 +166,7 @@ function row(x) {
   const note = x.p ? inside(x.p) : 'Made with a newer version of this page', when = here ? 'Open now' : day(x.at);
   if (naming === x.id) {
     const f = make('form'), i = make('input'); i.type = 'text'; i.maxLength = 60; i.value = name; i.setAttribute('aria-label', 'Name of the project'); const end = yes => { if (naming !== x.id) return; naming = ''; const v = i.value; if (yes) Project.renameOf(x.id, v); projects(true); const o = [...desk.children].find(e => e.dataset.id === x.id); if (o) o.querySelector('.dk-open').focus({ preventScroll: true }); };
+    i.addEventListener('change', () => { if (naming === x.id && i.value.trim()) Project.renameOf(x.id, i.value); });      // (also when one goes on to something else without OK)
     f.append(i, button('primary', 'OK', () => end(true))); f.addEventListener('submit', e => { e.preventDefault(); end(true); }); i.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } }); d.append(pic, f); return d;
   }
   const o = button('dk-open', '', () => openIt(x)), t = make('span', 'dk-words'); t.append(make('b', '', name), make('span', 'note', note), make('span', 'note', when)); o.append(pic, t); if (here) o.setAttribute('aria-current', 'true'); o.setAttribute('aria-label', `${here ? 'Go to' : 'Open'} ${name}. ${note}. ${when}`);
