@@ -173,6 +173,9 @@ joint_dots = false;
 // Key the parts so they only go together one way: panels can't be swapped or flipped, sliders can't go in backwards
 foolproof = true;
 
+// How the panels of cabinet and drawers with sliders join. any: hooks that click together in any order. ordered: EXPERIMENTAL, not printed yet: they slide into each other in a fixed order (lib/ordered.scad)
+joint_style = "any"; // [any, ordered]
+
 /* [Fit] */
 // Clearance for slides and clip prongs
 fit = 0.15;
@@ -428,6 +431,7 @@ xw_mark = 4;                            // height of the walls' own mark: it fit
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
 include <lib/joints_drawer.scad>
+include <lib/ordered.scad>
 include <lib/bottoms.scad>
 include <lib/one_piece.scad>
 include <lib/slim.scad>
@@ -553,19 +557,19 @@ module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor
                 for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1])
                     translate([i * gu, k * gu, eps]) gf_pocket();
             }
-            xd_floor_add();
+            if (or_on()) or_floor_add(); else xd_floor_add();
         }
-        xd_floor_cut();
+        if (!or_on()) xd_floor_cut();
         if (!$jm_off) jm_marks("drawer_floor");
         words("drawer_floor");
     }
-    xd_floor_tines();
+    if (!or_on()) xd_floor_tines();
 }
 
 // Left drawer side in assembly position; the right side is its mirror image.
 // It runs from the face to behind the back plate, so the groove stays open at the back:
 // the drawer slides onto the sliders from there, and they stick out behind it when it is fully open.
-module drawer_side_body() {
+module drawer_side_body() if (or_on()) or_side(); else {
     difference() {
         translate([-dt, 0, side_z0]) cube([dt, drawer_len, drawer_height()]);
         // dovetail groove along the outer face, with a small lead-in at the back
@@ -608,13 +612,13 @@ module db_windows() {
 }
 module drawer_back() if (!th_() && !ol_()) {
     difference() {
-        union() { translate([0, gd, side_z0]) cube([gw, bt, drawer_height()]); xd_back_add(); }
-        xd_back_cut();
+        if (or_on()) or_dback(); else union() { translate([0, gd, side_z0]) cube([gw, bt, drawer_height()]); xd_back_add(); }
+        if (!or_on()) xd_back_cut();
         if (!$jm_off) jm_marks("drawer_back");
         words("drawer_back");
         if (db_open()) translate([0, gd - 1, 0]) mirror([0, -1, 0]) rotate([90, 0, 0]) linear_extrude(bt + 2) db_windows();
     }
-    xd_back_tines();
+    if (!or_on()) xd_back_tines();
 }
 // Face frame: origin at the centre of the face's front surface, +X right, +Y up, +Z toward the user.
 module face_frame() if (ol_()) ol_frame() children(); else place([face_cx, -face_t, face_cz()], X, Z, neg(Y)) children();
@@ -647,7 +651,7 @@ module face_blank() {
 module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()) th_face(); else if (op()) { if (!op_one()) op_face(); } else {
     difference() {
         face_blank();
-        xd_face_cut();
+        if (or_on()) or_face_cut(); else xd_face_cut();
         if (!$jm_off) jm_marks("drawer_face");
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         words("drawer_face");
@@ -692,8 +696,8 @@ module drawer() {
 module cabinet_side_body() {
     x_in = cab_x0 + wt;                 // inner face
     difference() {
-        union() { xw_blank(); ok_wall_blank(); }
-        xw_cut();
+        if (or_on()) or_wall(); else union() { xw_blank(); ok_wall_blank(); }
+        if (!or_on()) xw_cut();
         if (!$jm_off) jm_marks("cabinet_side_left");
         // safe edges: 1 mm 45° chamfer on the outer front edge (it prints on the bed, so a chamfer, not a round)
         if (safe_edges) translate([cab_x0, 0, cab_z0 - panel_t - 1]) linear_extrude(cabinet_height + 2)
@@ -713,7 +717,7 @@ module cabinet_side_body() {
     // the bumps the sliders' back levers stop: ramp toward the front (the sliders go in from the front), stop face toward the back
     for (k = [0 : num_drawers - 1]) in_drawer(k)
         if (ol_()) translate([x_in, 0, drawer_z(k) - ol_drop()]) ol_wall_rail(); else xw_rail() place([x_in - groove_depth, 0, drawer_z(k) + slide_z()], Y, Z, X) ts_wall_bump();
-    xw_tines();
+    if (!or_on()) xw_tines();
 }
 module cabinet_side(right = false) {
     difference() {
@@ -749,7 +753,7 @@ module cabinet_top() {
     difference() {
         // prints top face up: chamfer underneath (bed), round on top 
         union() { panel_blank(cab_z1, cab_z1 + panel_t, ["chamfer", panel_edge_chamfer], ["round", pe_r]); panel_on_wall(cab_z1, xw_y0 > 0 ? [[0, xw_y0 + 0.5]] : []); drawer_lock_top_blank(); }
-        xp_cut(true);
+        if (or_on()) or_panel_cut(true); else xp_cut(true);
         if (!$jm_off) jm_marks("cabinet_top");
         // underside (hidden once assembled): which panel, and which way is front
         words("cabinet_top");
@@ -760,14 +764,14 @@ module cabinet_top() {
     }
     top_panel_add();
     drawer_lock_top_add();
-    xp_tines(true);
+    if (or_on()) or_panel_add(true); else xp_tines(true);
 }
 
 module cabinet_bottom() {
     difference() {
         // prints inner face down: round on the outer (under)side, chamfer on the inner face (bed)
         union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); feet_solid(); }
-        xp_cut(false);
+        if (or_on()) or_panel_cut(false); else xp_cut(false);
         if (!$jm_off) jm_marks("cabinet_bottom");
         // lightening windows. With the opening for a folded carry handle (one rounded rectangle, cut in
         // bottom_panel_cut), an X in front of it and, if there's room, one behind it, with full struts between.
@@ -798,7 +802,7 @@ module cabinet_bottom() {
         drawer_lock_bottom_cut();
     }
     bottom_panel_add();
-    xp_tines(false);
+    if (or_on()) or_panel_add(false); else xp_tines(false);
 }
 
 // Rectangle [0, size] with all corners rounded. The straight edges come from exact squares and the arcs sit a hair
@@ -827,15 +831,15 @@ module round_corners_2d(size, r, round = [true, true, true, true], ch = 0) {
 }
 module cabinet_back() {
     difference() {
-        xb_blank();
-        xb_cut();
+        if (or_on()) or_back_blank(); else xb_blank();
+        if (!or_on()) xb_cut();
         if (!$jm_off) jm_marks("cabinet_back");
         if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); }
         ol_back_slots();
         words("cabinet_back");
         bc_cut();
     }
-    xb_tines();
+    if (!or_on()) xb_tines();
 }
 
 // The configurator builds the assembled view in pieces, side by side: view_piece = 0 .. 7; -1 = everything.
