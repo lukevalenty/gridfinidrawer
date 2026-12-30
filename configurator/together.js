@@ -8,6 +8,7 @@
 //   board(layout).place[col][row] = [x, y, z]: add it to the model's coordinates of that cabinet. The table is at z 0, the left end and the foremost front at x 0, y 0.
 //   board(layout).issues[i].fixes[j] = { text, cells, params, changes }: apply `changes` ([{ cells, params }]), because two cabinets can need different settings. (params: all of them together, only to look at)
 //   board(layout).from = { sbs_key: [col, row], ... }: the cabinet from whose settings that key is made (the flattest one, so that it fits everywhere)
+//   board(layout).joints = [{ kind: 'key' | 'tall', x, y, z: the plane of the pocket it lies in, cells }], .plugs = [{ cell, side: 1 on the right, face: 'top' | 'bottom', x, y }]: where they are
 //   board(layout).base = 'low' | 'high' | '': the floor base (lib/floor_base.scad) under the bottom row. One for the whole row, so that it is one line: the first that a bottom cabinet asks for.
 //     What the cabinets above say about it does not count. Every bottom cabinet gets a base of its own size.
 //   origin(get) = [x, y, z]: the low corner of the panel box (left, front, underside of the bottom panel; the feet reach further down) in the model's coordinates.
@@ -161,7 +162,7 @@ const tips = get => { const s = of(get); return s.base ? tipping([s], s.base) : 
 // ---------------------------------------------------------------- the whole arrangement
 function board(layout, plain) {
   const S = layout.map(c => c.map(of)), issues = [], add = (list, cells) => { for (const i of list) issues.push({ ...i, cells, fixes: [] }); }, cols = S.map((c, i) => [c, i]).filter(([c]) => c.length);
-  if (!cols.length) return { issues, keys: { sbs_key: 0, sbs_tall_key: 0, sbs_plug: 0 }, from: {}, joints: [], place: layout.map(() => []), size: [0, 0, 0], base: '' };
+  if (!cols.length) return { issues, keys: { sbs_key: 0, sbs_tall_key: 0, sbs_plug: 0 }, from: {}, joints: [], plugs: [], place: layout.map(() => []), size: [0, 0, 0], base: '' };
   // places. x: the columns one after the other, each as wide as its widest cabinet
   const y0 = Math.min(...S.flat().map(s => s.y0)), place = layout.map(() => []), left = [], base = cols.map(([c]) => c[0].base).find(Boolean) || '', up = s => Drawers.BASES[base] || s.foot; let x = 0;
   for (const [c, i] of cols) { const w = Math.max(...c.map(s => s.w)); left[i] = x; let z = up(c[0]); for (const s of c) { place[i].push([x + w / 2 - s.cx, -y0, z - s.z0]); z += s.h; } x += w; }
@@ -193,8 +194,8 @@ function board(layout, plain) {
     }));
   }
   // pockets that one can still see: at a free side, or open at the top
-  let plugs = 0, plugFrom; const beside2 = (c, r, side, z) => { const k = cols.findIndex(q => q[1] === c), n = cols[k + (side ? 1 : -1)]; return !!n && n[0].some((_, q) => under(n[1], q) - 0.3 <= z && over(n[1], q) + 0.3 >= z && (side ? touch(c, r, n[1], q) : touch(n[1], q, c, r))); };
-  for (const [c, i] of cols) c.forEach((s, r) => { for (const face of ['top', 'bottom']) for (const y of s[face]) for (const side of [0, 1]) { const z = face === 'top' ? over(i, r) - 2 : under(i, r) + 2; if (used.has([i, r, side, face, Math.round(y)].join())) continue; if (!beside2(i, r, side, z) || face === 'top' && r === c.length - 1) { plugs++; if (!plugFrom || s.keyT < S[plugFrom[0]][plugFrom[1]].keyT) plugFrom = [i, r]; } } });
+  let plugFrom; const plugs = []; const beside2 = (c, r, side, z) => { const k = cols.findIndex(q => q[1] === c), n = cols[k + (side ? 1 : -1)]; return !!n && n[0].some((_, q) => under(n[1], q) - 0.3 <= z && over(n[1], q) + 0.3 >= z && (side ? touch(c, r, n[1], q) : touch(n[1], q, c, r))); };
+  for (const [c, i] of cols) c.forEach((s, r) => { for (const face of ['top', 'bottom']) for (const y of s[face]) for (const side of [0, 1]) { const z = face === 'top' ? over(i, r) - 2 : under(i, r) + 2; if (used.has([i, r, side, face, Math.round(y)].join())) continue; if (!beside2(i, r, side, z) || face === 'top' && r === c.length - 1) { plugs.push({ cell: [i, r], side, face, x: place[i][r][0] + (side ? s.x1 : s.x0), y: y - y0 }); if (!plugFrom || s.keyT < S[plugFrom[0]][plugFrom[1]].keyT) plugFrom = [i, r]; } } });
   if (plugFrom) from.plug = plugFrom;
   // Falling over. All drawers equally heavy and one of them open all the way: if a slope of 10 degrees is then enough (the test for equipment that stands on a floor, IEC 60950-1 4.1), say so;
   // also from 27 inches (686 mm) on, the height from which the US rule against tipping chests of drawers applies (16 CFR 1261)
@@ -204,7 +205,7 @@ function board(layout, plain) {
     if (base && !c[0].feet) add([say('warn', 'base_feet', '{0} has no feet, so nothing holds it on its floor base.')], [[i, 0]]);
     if (c[c.length - 1].handle) add([say('info', 'lift', c.length > 1 ? 'The handle on {0} lifts only {0}. The cabinets below stay where they are.' : 'The handle on {0} lifts only {0}. Its floor base stays where it is.')], [[i, c.length - 1]]);
   }
-  const count = k => joints.filter(j => j.kind === k).length, B = { issues, keys: { sbs_key: count('key'), sbs_tall_key: count('tall'), sbs_plug: plugs }, from: { sbs_key: from.key, sbs_tall_key: from.tall, sbs_plug: from.plug }, joints, place, size, base };
+  const count = k => joints.filter(j => j.kind === k).length, B = { issues, keys: { sbs_key: count('key'), sbs_tall_key: count('tall'), sbs_plug: plugs.length }, plugs, from: { sbs_key: from.key, sbs_tall_key: from.tall, sbs_plug: from.plug }, joints, place, size, base };
   if (!plain) fixes(layout, B);
   return B;
 }

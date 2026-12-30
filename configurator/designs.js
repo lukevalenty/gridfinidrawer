@@ -113,7 +113,8 @@ function arrive(d, again, steps, plan) {
 }
 // a whole arrangement of cabinets
 // beside: it was asked for under Add, so that comes first
-function arriveSet(s, plan, beside) {
+function arriveSet(s, plan, beside, steps) {
+  if (steps) { look(); waiting = { set: s, steps: location.hash }; $('in-open').click(); window.InstructionsView.together(); return; }      // (the link on printed instructions for all of it)
   const p = s.p || Project.fromSet(s), who = [...new Set(p.items.map(c => c.who).filter(Boolean))]; look(plan, s.name); $('in-build').hidden = true; waiting = { set: s };
   $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${Desk.words(p)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
   $('in-drawers').textContent = Desk.named(p); $('in-note').textContent = `${Project.misfits(p).length ? fitsNot() : ''}Your own projects stay as they are.`;
@@ -140,7 +141,7 @@ document.addEventListener('close', e => { if (e.target.id === 'howto') forget();
 const own = () => Project.many || !!Project.now.name || !G.example();
 $('in-no').addEventListener('click', () => $('incoming').close());
 $('in-open').addEventListener('click', () => {
-  if (waiting.set) { const s = waiting.set; waiting = null; $('incoming').close(); G.hooks.take(s); return; }
+  if (waiting.set) { const { set: s, steps } = waiting; waiting = null; $('incoming').close(); G.hooks.take(s); if (steps) history.replaceState(history.state, '', location.pathname + location.search + steps); return; }
   const { d, code, plan, steps } = waiting;
   Arrange.remember({ name: G.design.read(d).name || 'Shared design', who: d.who, state: bare(G.design.read(d)) });
   Project.receive(d, G.hooks.keep(), steps);
@@ -174,7 +175,7 @@ async function fromAddress(e) {
   if (/^#photo$/i.test(location.hash)) { history.replaceState(history.state, '', location.pathname + location.search); UI.show('Photo'); return; }
   const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
   const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
-  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p); } catch (x) { await failed(x); } return; }
+  if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p, false, /-steps$/.test(hash)); } catch (x) { await failed(x); } return; }
   if (!/^#d-/.test(hash)) { if (isCode(hash)) await unread(); return; }
   try { arrive(await LinkModel.open(() => ShareCode.find(hash)), !!e, /-steps$/.test(hash), !!p); } catch (x) { await failed(x); }
 }
@@ -214,7 +215,7 @@ $('filein').addEventListener('change', async () => {
 });
 
 // the address on printed instructions: this design, open at its steps. Without the name of who made it
-const stepsLink = () => `${Host.open}#d-${linkOf(G.state, '')}-steps`;
+const stepsLink = (st = G.state) => `${Host.open}#d-${linkOf(st, '')}-steps`;
 // the address in a problem report: this design without its name and its maker
 const reportLink = () => `${Host.open}#d-${linkOf({ ...G.state, name: '' }, '')}`;
 window.Designs = { arriveSet, get coming() { return waiting; }, bare, read, stepsLink, reportLink, words, fromAddress, share, change, mirror, newer, toFile, get account() { return !!account && sure; }, get kept() { return kept; }, get list() { return designs; } };

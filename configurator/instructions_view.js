@@ -1,5 +1,6 @@
 // "How to put it together": the viewer. One step on a screen, Back and Next, a short looping movement, free turning; the PDF is made from here too.
 //   InstructionsView.open()   builds the pictures of the design on the page and shows them
+//   InstructionsView.together()   the same for how the cabinets of a project go together (instructions_together.js)
 //   InstructionsView.open({ design(), title, file, link })   the same for a part of a design, or another one: design() gives what Instructions.design or .only gives (stepplan.js)
 (function (root) {
 'use strict';
@@ -25,15 +26,16 @@ let how = null;                        // what open() was asked to show; null: t
 async function open(what) {
   if (what !== 'again') how = what && what.design ? what : null;
   if (!box.open) box.showModal(); root.LinkModel.load();
-  const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = how ? how.title : others().length > 1 ? Project.call(Project.now.active) : G.state.name || 'How to put it together';
+  const mine = ++run; clean(); box.classList.remove('papers', 'words'); $('ht-title').textContent = how ? how.title : others().length > 1 ? Project.call(Project.now.active) : G.state.name || (G.value('only_bins') ? 'Where the bins go' : 'How to put it together');
   for (const id of ['ht-parts', 'ht-stage', 'ht-paper', 'ht-again', 'ht-report']) $(id).hidden = true; $('ht-wait').hidden = $('ht-bar').hidden = false; box.classList.add('waiting');
   $('ht-say').textContent = 'Drawing the instructions for your design…'; $('ht-bar').value = 0;
   try {
     await new Promise(r => setTimeout(r, 30));
     while (G.engine === 'loading') { await new Promise(r => setTimeout(r, 100)); if (mine !== run || !box.open) return; }      // (a link can get here before the page has loaded everything)
-    d = how ? how.design() : I.design(G); const k = await I.build(d, (n, all) => { if (mine === run) $('ht-bar').value = n / all; });
+    const say = (n, all) => { if (mine === run) $('ht-bar').value = n / all; }; let r;
+    if (how && how.make) r = await how.make(say); else { r = { d: how ? how.design() : I.design(asItStands()) }; r.kit = await I.build(r.d, say); }
     if (mine !== run || !box.open) return;
-    kit = k; plan = I.steps(d, kit); at = 0; back1 = stopped(); if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
+    ({ d, kit } = r); plan = r.plan || I.steps(d, kit); at = 0; back1 = stopped(); if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
     if (mine !== run) return; console.error(e);
     $('ht-say').textContent = 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = $('ht-report').hidden = false;
@@ -53,11 +55,19 @@ function inWords() {
   which(el); box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
 }
 
-// several cabinets: each has its own steps
-const others = () => root.Project && Project.now ? Project.now.cols.flat() : [];
+// several cabinets: each has its own steps, and so has putting them together. Drawers one has already are in the list too
+const others = () => root.Project && Project.now ? [...Project.now.cols.flat(), ...Project.now.own] : [], T = root.InstructionsTogether, ALL = 'all together';
+// two of the same name: where they stand
+const nameAt = (id, l) => { const n = Project.call(id); return l.filter(x => Project.call(x) === n).length > 1 && Project.spot(id) ? `${n} (${Project.where(id)})` : n; };
 function which(el) {
-  const l = how ? [] : others(); if (l.length < 2) return; const p = document.createElement('p'), b = document.createElement('label'), s = document.createElement('select'); p.className = 'ht-which'; b.textContent = 'Which cabinet?'; b.htmlFor = s.id = 'ht-cab'; s.append(...l.map(id => new Option(Project.call(id), id))); s.value = Project.now.active; p.append(b, s); el.prepend(p);
-  s.addEventListener('change', () => { Project.activate(s.value); open(); });
+  const l = how && !how.all ? [] : others(); if (l.length < 2) return; const p = document.createElement('p'), b = document.createElement('label'), s = document.createElement('select'); p.className = 'ht-which'; b.textContent = Project.now.own.length ? 'Which one?' : 'Which cabinet?'; b.htmlFor = s.id = 'ht-cab'; s.append(...l.map(id => new Option(nameAt(id, l), id))); if (T.can()) s.append(new Option('Putting them together', ALL)); s.value = how ? ALL : Project.now.active; p.append(b, s); el.prepend(p);
+  s.addEventListener('change', () => { if (s.value === ALL) { together(); return; } Project.activate(s.value); open(); });
+}
+const together = () => !T.can() ? open() : open({ all: true, title: Project.title, file: 'together', get link() { return T.link(); }, design: () => null, make: T.make });
+// a cabinet of a project as it goes to its place: without a floor base (that is under the whole row) and without keys to a neighbor. Both are in the steps for all of them
+function asItStands() {
+  if (!root.Project || !Project.now || Project.cabs().length < 2 || G.value('only_bins')) return G; const { floor_base, ...params } = G.state.params, st = { ...G.state, join: false, params };
+  return I.other(st, { ...G.paramValues(), floor_base: 'none' });
 }
 
 // ---------------------------------------------------------------- the first screen: what has to be there
@@ -85,7 +95,7 @@ function show(n) {
   at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
   $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; const go = !at && back1; $('ht-back').disabled = at === 0 && !go; $('ht-back').textContent = go ? 'From the start' : 'Back'; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : go ? `Go on at step ${plan.steps[back1 - 1].no || back1}` : 'Start'; note();
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
-  const tip = last ? I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
+  const tip = last ? I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n) : ''; $('ht-tip').textContent = tip; const all = last && !(how && how.all) && (!how || how.whole) && T.can(); if (all) { const b = document.createElement('button'); b.type = 'button'; b.id = 'ht-all'; b.textContent = 'Put the cabinets together'; b.addEventListener('click', together); $('ht-tip').append(b); } $('ht-tip').hidden = !tip && !all;
   const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
   if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)
@@ -161,7 +171,7 @@ async function savePdf(size) {
   try {
     tell('One moment…'); if (H.files === undefined) await Promise.race([H.filesKnown, new Promise(r => setTimeout(r, 8000))]);
     if (!H.files) { tell('This device cannot save files from this page. You can follow the steps right here.'); return; }
-    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, paper: size, link: how ? how.link || '' : root.Designs.stepsLink(), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
+    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, paper: size, link: how ? how.link || '' : root.Designs.stepsLink(asItStands().state), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
     root.gfdInstructions = { blob, ms: performance.now() - t };
     const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}${how ? '_' + how.file : ''}_instructions.pdf`; await H.files.save({ filename: name, data: blob }); tell(`Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB). Open it to print it.`);
   } catch (e) { if (mine === run) { console.error(e); tell('The PDF could not be saved. Try again.'); } }
@@ -171,5 +181,5 @@ async function savePdf(size) {
 // ---------------------------------------------------------------- the two doors: the Print tab, and the question that a shared link asks
 const door = $('howtoopen'); if (door) door.addEventListener('click', open);
 const shared = $('in-build'); if (shared) shared.addEventListener('click', () => { $('in-open').click(); open(); });
-root.InstructionsView = { open, show, get state() { return { at, screens: plan ? screens() : 0, moving, slow, id: step && plan && step() ? step().id : '' }; } };
+root.InstructionsView = { open, together, asItStands, show, get state() { return { at, screens: plan ? screens() : 0, moving, slow, id: step && plan && step() ? step().id : '' }; } };
 })(window);

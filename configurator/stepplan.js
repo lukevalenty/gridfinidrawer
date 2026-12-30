@@ -304,14 +304,12 @@ async function file(key, printer) {
 // ---------------------------------------------------------------- the instructions for one step
 // a design as instructions.js asks for it: the one on the page, or a cabinet of the arrangement
 function gfdOf(c) {
-  if (!K.J) return G; const value = G.valueOf(c.st), plan = () => Plater.partsPlan(c.v, { paint: c.st.paint, bed: c.bed });
-  return { params: G.params, value, state: c.st, drawers: () => Drawers.list(value), planAll: plan, labelWords: () => G.labelWords(value), closedSize: () => G.closedSize(value),
-    filaments: l => [...new Set(l.flatMap(e => [[e.part, e.piece], ...(e.subs || []).map(s => [s.part, e.piece])]).map(([p, q]) => { const o = Paint.ofPart(p, q); return Paint.filament(c.st.paint, o.k, o.what, c.bed); }))].map(x => Filaments.get(x)) };
+  return K.J ? Instructions.other(c.st, c.v, c.bed) : G;
 }
 const onFloor = (c, over) => { const st = { ...c.st, params: { ...c.st.params, ...over } }; return { ...c, st, v: K.valuesOf(st, {}) }; };
 function how(key) {
   const s = S.all.find(x => x.key === key), what = Steps.howto(S.order, s, Drawers.list(s.c.v));
-  root.InstructionsView.open({ title: s.title, file: s.file, link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.floor ? onFloor(s.c, s.floor) : s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
+  root.InstructionsView.open({ title: s.title, file: s.file, whole: !!K.J && s.kind === 'frame', link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.floor ? onFloor(s.c, s.floor) : s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
 }
 
 function close() { if (!on) return; on = false; turn++; if (making) Engine.stop(); if (el) el.remove(); el = null; }
