@@ -22,7 +22,7 @@ const EDGE = { simple: -3, sliders: 12.3 }, SLIM_ROWS = { pencils: [7.7, 8.5, 48
 const lowOf = v => v === LOW[0] ? 2 : v === LOW[1] ? 3 : 0, typeOf = (v, slides) => lowOf(v) ? slides === 'simple' ? 'thin' : 'slim' : v === ONE ? 'thin' : v === SLIM ? 'slim' : 'bins';
 const LOW_BOTTOMS = ['gridfinity', 'flat', 'dividers'], lowBottom = b => LOW_BOTTOMS.includes(b) ? b : 'gridfinity';
 const LOW_SLIDE = 18.9;                                                   // with sliders: how far a side slides back on its hooks (lib/low_drawer.scad: ls_shift)
-const LOW_WIDTH = 2;                                                      // least width with sliders (in one cell the front could not be told from that of the highest drawer)
+const LOW_WIDTH = 2;                                                      // least width of slim ones and of low ones with sliders (in one cell the front could not be told from that of the highest drawer, and beside the label there is no room for the handle)
 const MOST = 28;                                                          // drawers in a cabinet: as many thin ones as the highest cabinet that a printer here can print (sharecode.js: a list in a link has room for 29)
 const BASES = { low: 40, high: 60 };                                    // the floor base (setting floor_base): from the floor to the cabinet, mm (lib/floor_base.scad: fb_h)
 const NEEDS = { depth: 3, width: 2, most: 6, height: 45 };                 // thin drawers: least depth, width from and to, and the cabinet higher than this
@@ -113,10 +113,12 @@ const coverNo = (g, d) => { const get = getter(g); return d.type !== 'bins' ? 'k
 const covering = (g, L) => L.some(d => d.wants && !['kind', 'slides', 'bottom', 'height', 'tall', 'size'].includes(coverNo(g, d)));
 // ---- measures
 const thin = L => L.some(d => d.type === 'thin'), special = L => L.some(d => d.type !== 'bins');
-const binPitch = (g, u) => { const get = getter(g); return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + (get('low_drawers') && !get('covered_drawers') ? 1.1 : 2.5) + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2); };
+// how far the walls and the front of a drawer reach below the model's zero, the underside of an ordinary floor (gridfinidrawer.scad: side_drop)
+const drop = g => getter(g)('low_drawers') && !getter(g)('covered_drawers') ? 1.1 : 2.5;
+const binPitch = (g, u) => { const get = getter(g); return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + drop(g) + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2); };
 // low drawers: how high one is, and where its bins stand over the model's zero (lib/low_drawer.scad: lw_bin_z)
 const lowHigh = (g, d) => { const b = 7 * d.low + (getter(g)('bin_stacking_lip') ? 4.4 : 0); return d.type === 'thin' ? Math.ceil((0.8 + b) / 0.2 - 0.01) / 5 : Math.max(23.2, 4.8 + b); };
-const lowStand = d => d.type === 'thin' ? -1.5 : 2.3;
+const lowStand = (g, d) => d.type === 'thin' ? -1.5 : 4.8 - drop(g);
 const thinHigh = (g, d) => d.low ? lowHigh(g, d) : THIN[d.lane].h;
 // a slim front is 3 mm higher on the highest drawer
 const highFront = (L, k) => k === L.length - 1;
@@ -185,6 +187,6 @@ const coverSet = (g, d) => { const get = getter(g), E = get('grid_extra_thicknes
 const COVER_PARTS = { cover_floor: 'floor', cover_side_left: 'side_left', cover_side_right: 'side_right', cover_front: 'front', cover_handle: 'handle', cover_key: 'key', cover_slats: 'cover', cover_band: 'cover_band',
   cover_floor_names: 'floor_names', cover_side_left_names: 'side_left_names', cover_side_right_names: 'side_right_names', cover_front_names: 'front_names' };
 const COVER_TAKES = ['grid_width', 'grid_depth', 'drawer_lock', 'front_side_gap', 'safe_edges', 'label_holder', 'joint_marks', 'print_layout', 'bin_units', 'grid_extra_thickness', 'groove_z0'];
-const api = { coverSet, COVER_PARTS, COVER_TAKES, COVERS, coverLabel, coverLeast, coverMost, coverNo, covering, grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { coverSet, COVER_PARTS, COVER_TAKES, COVERS, coverLabel, coverLeast, coverMost, coverNo, covering, grid, setBack, grip, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, drop, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

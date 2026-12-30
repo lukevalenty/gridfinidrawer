@@ -529,10 +529,10 @@ function stand() {
 }
 function feet() {
   stand();
-  const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy();
+  const now = V('feet') ? V('feet_style') : 'none', why = G.feetWhy(), bed = G.state.bed, soft = /^(printed|push_in)$/.test(now) && Paint.hotendNote(Paint.groupFilament(G.state.paint, 'feet', 'body', bed), bed);
   press('feetseg', [['printed', 'Rubber, printed in'], ['solid', 'Solid'], ['push_in', 'Rubber, pushed in'], ['none', 'None']], now, v => G.setMany(v === 'none' ? { feet: false } : { feet: true, feet_style: v }));
   $('feetseg').children[0].disabled = !!why;
-  $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '');
+  $('feetnote').textContent = FEET[now] + (why ? ` Rubber feet cannot be printed in: ${why}.` : '') + (soft ? ` ${soft}` : '');
   Experimental.feet($('feetseg').children, now);
   // from 4 wide a cabinet can have a lock and a handle, and those decide where the feet stand
   const any = !!V('stack_any'); $('stackbox').hidden = !mixes(); $('x-stack').checked = any;
@@ -651,7 +651,7 @@ function refresh() {
   size(); drawers(); if (tab !== 'Arrange') sizes(); BinsUI.show(); extras(); fixes(); Experimental.notes();
   $('askprinter').hidden = s.chosen; $('fitprinter').hidden = s.chosen; if (tab === 'Home') Home.show();
   for (const id of ['dname']) if (document.activeElement !== $(id)) $(id).value = s.name;
-  $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo; $('usetip').textContent = Instructions.tip(V('num_drawers'));
+  $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo;
   options($('xdrawer'), Number($('xdrawer').value) || 0);
   Colors.build();
   if (tab === 'Print') { parts(); if (!G.exporting) G.showPlan(); }

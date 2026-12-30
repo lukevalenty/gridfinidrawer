@@ -28,7 +28,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
 - No need to print everything at once: "One drawer at a time" starts with a few bins, then their drawer, which already works as a tray on the table, then the cabinet, then the next drawer. Every step has its own print file and instructions, and the page remembers what is printed.
 - A print planner for one cabinet or all of them on several printers: one file per printer, a timeline, and what an extra spool would save.
-- Assembly instructions in pictures for exactly your design: step by step on the screen, or as a PDF.
+- Assembly instructions in pictures for exactly your design, and for how several cabinets go together: step by step on the screen, or as a PDF.
 - A configurator for phones, tablets, and computers, with a live 3D view, filament colors, share links, and a print file with all plates laid out.
 - Over 170 printers of 30 makers: Bambu Lab, Prusa, Creality, Snapmaker, Anycubic, Elegoo, Qidi, Flashforge, Sovol, Voron, and more, with files for the slicer you use. If yours is missing, type in its bed size. Filament colors of 17 makers, or any other filament you have. (All printers but those of Bambu Lab are experimental, see below.)
 

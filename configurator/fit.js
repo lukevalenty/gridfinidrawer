@@ -5,20 +5,20 @@ const node = typeof module !== 'undefined' && module.exports, Drawers = node ? r
 // Beds from Bambu Studio's printer profiles (printable_area, extruder_printable_area, bed_exclude_area), mm.
 // reach / both: the x range one nozzle (the left) / both nozzles can print. corner: front-left area the printer can't use.
 // mixes: prints TPU and PLA in one part without changing the filament in a nozzle (two nozzles, or a hotend for each place), so the feet can be printed
-// into the bottom panel: see feetIn(). auto: settings it starts with (feet_style here: of several printers, this one makes that part).
+// into the bottom panel: see feetIn(). soft: of two nozzles the one that gets the TPU then, 1 the left one, 2 the right one (X2D: only the left one can). 'flush': Bambu Studio decides, by what it purges (H2C: its command line stops working when the file names the nozzles there, and the hotends that take turns keep all filaments apart anyway). auto: settings it starts with (feet_style here: of several printers, this one makes that part).
 const BEDS = {
   h3c: { name: 'Bambu Lab H3C', w: 330, d: 320, mixes: true, auto: { feet_style: 'printed', joint_marks: 'color' } },
-  h2d: { name: 'Bambu Lab H2D', w: 350, d: 320, reach: [0, 325], both: [25, 325], mixes: true, auto: { joint_marks: 'color' } },
-  h2dp: { name: 'Bambu Lab H2D Pro', w: 350, d: 320, reach: [0, 325], both: [25, 325], mixes: true, auto: { joint_marks: 'color' } },
-  h2c: { name: 'Bambu Lab H2C', w: 330, d: 320, reach: [0, 325], both: [25, 325], mixes: true, auto: { joint_marks: 'color' } },
+  h2d: { name: 'Bambu Lab H2D', w: 350, d: 320, reach: [0, 325], both: [25, 325], mixes: true, soft: 2, auto: { joint_marks: 'color' } },
+  h2dp: { name: 'Bambu Lab H2D Pro', w: 350, d: 320, reach: [0, 325], both: [25, 325], mixes: true, soft: 2, auto: { joint_marks: 'color' } },
+  h2c: { name: 'Bambu Lab H2C', w: 330, d: 320, reach: [0, 325], both: [25, 325], mixes: true, soft: 'flush', auto: { joint_marks: 'color' } },
   h2s: { name: 'Bambu Lab H2S', w: 340, d: 320 },
   a2l: { name: 'Bambu Lab A2L', w: 330, d: 320 },
   a1: { name: 'Bambu Lab A1', w: 256, d: 256 },
   p2s: { name: 'Bambu Lab P2S', w: 256, d: 256 },
   p3c: { name: 'Bambu Lab P3C', w: 256, d: 256, mixes: true },
-  x2d: { name: 'Bambu Lab X2D', w: 256, d: 256, reach: [0, 256], both: [20.5, 256], mixes: true },
+  x2d: { name: 'Bambu Lab X2D', w: 256, d: 256, reach: [0, 256], both: [20.5, 256], mixes: true, soft: 1 },
   p1s: { name: 'Bambu Lab P1S', w: 256, d: 256, corner: [18, 28] },
-  p1p: { name: 'Bambu Lab P1P', w: 256, d: 256, corner: [18, 28], profile: null },
+  p1p: { name: 'Bambu Lab P1P', w: 256, d: 256, corner: [18, 28] },
   x1: { name: 'Bambu Lab X1 / X1 Carbon', w: 256, d: 256, corner: [18, 28], profile: 'x1c' },
   x1e: { name: 'Bambu Lab X1E', w: 256, d: 256, corner: [18, 28] },
   a1mini: { name: 'Bambu Lab A1 mini', w: 180, d: 180 },
@@ -148,7 +148,9 @@ function handleRoom(get) {
   const rail = get('rail_thickness') || get('wall_thickness') - 0.2, panel = get('panel_thickness') || get('wall_thickness'), floor = get('carry_handle_floor'), dowel = get('carry_handle_pin') === 'printed dowel', L = Drawers.list(get);
   const low = get('covered_drawers') ? get('cover_gap') : get('drawer_face_clearance') / 2, z0 = -2.5 - low - (L[0].type === 'slim' ? 3 : 0);
   const most = Math.min(22, 2 * panel - floor - 1.3 - 2.5 - z0), out = dowel ? 9.9 : /screw/.test(get('carry_handle_pin')) ? 12 : 8;
-  return { carry_handle_thickness: [dowel ? Math.min(most, 2 * (0.5 + panel - floor)) : 5, most], carry_handle_width: [dowel ? 102.4 : 80, get('grid_unit') * get('grid_width') + 2 * rail + 2 * get('slide_gap') - 5.6 - 2 * (1.9 + out)] };
+  // (with the lock, or feet for any stack, nothing can stand at the very front: a hinge as far out as the feet would leave the cabinet with two of four)
+  const wide = get('grid_unit') * get('grid_width') + 2 * rail + 2 * get('slide_gap'), shy = get('feet') && (get('drawer_lock') === 'blade' || (get('stack_any') && get('grid_width') >= 4));
+  return { carry_handle_thickness: [dowel ? Math.min(most, 2 * (0.5 + panel - floor)) : 5, most], carry_handle_width: [dowel ? 102.4 : 80, wide - 2 * out - (shy ? Math.max(9.4, get('foot_d') + 5.3) : 9.4)] };
 }
 function sizes(get, w, d, n, u) {
   const wt = get('wall_thickness'), rail = get('rail_thickness') || wt - 0.2, panel = get('panel_thickness') || wt, back = get('drawer_back_thickness') || wt, out = get('panel_overhang') || 0;
@@ -193,6 +195,12 @@ function limits(bed, get) {
   // (bins and drawers in one piece stand on the bed)
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x) && (!bed.h || 7 * x + 8 <= bed.h)) };
 }
-const api = { coverSize, coverNo, BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, fits, colorFits, limits, depthFor, worth, closes, START };
+// The widest round or square foot that has room between the edge of the bottom and the first joint of the walls (lib/feet.scad: ft_front_band, ft_r)
+function footMost(get) {
+  const panel = get('panel_thickness') || get('wall_thickness'), face = get('face_thickness') || get('wall_thickness') + get('face_skin'), any = get('stack_any') && get('grid_width') >= 4;
+  const round = get('safe_edges') || any ? Math.max(get('panel_edge_round'), Math.min(get('safe_edge_r'), panel / 2 - 0.5)) : get('panel_edge_round');
+  return Math.floor((8.55 + face + 0.1 - Math.max(round, get('panel_edge_chamfer')) - 0.5 - 1.6 - 2 * Math.max(0, 0.8 - get('foot_snap'))) * 2 + 1e-6) / 2;
+}
+const api = { coverSize, coverNo, BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, footMost, fits, colorFits, limits, depthFor, worth, closes, START };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);

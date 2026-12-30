@@ -29,6 +29,8 @@ try {
 // each printer: [{ name: its own name, nozzle: 0.4, plate: what lies on it (PLATES), loaded: [the spool in each place, or null], never: [codes that are not to go in] }], for all projects
 // Types that do not stick to a plate or stick too well: the bed temperature of that plate is 0 in Bambu Lab's own profiles of these filaments (profiles/*.json)
 const PLATES = { 'Textured PEI': { file: 'Textured PEI Plate' }, 'Smooth PEI': { file: 'High Temp Plate' }, Engineering: { file: 'Engineering Plate' }, Cool: { file: 'Cool Plate', not: /^(PETG|ABS|ASA|PC|PCTG)/ }, SuperTack: { file: 'Supertack Plate', not: /^(ABS|ASA|PC|TPU)|Silk/ } }, NOZZLE = 0.4;
+// what a file needs to know about the build plate: that of this printer; or, for a kind of printer (bed), the one that lies in all of them. {}: the usual one
+const groundOf = (id, bed) => { const l = (id ? [id] : printers().filter(p => p.bed === bed).map(p => p.id)).map(x => (unitOf(x) || {}).plate || ''), g = l.length && l.every(x => x === l[0]) && PLATES[l[0]]; return g ? { ground: g.file } : {}; };
 const lies = (code, plate) => { const p = PLATES[plate], f = Filaments.get(code); return !p || !p.not || !p.not.test(f.typeName || '') && !p.not.test(f.type && (Filaments.type(f.type) || {}).name || '') && !/Silk/.test(plate === 'SuperTack' ? f.label : ''); };
 // what of these filaments cannot go into this printer: because of its plate, or because the person said so
 const barred = (id, codes) => { const u = unitOf(id); return u ? codes.filter(c => (u.never || []).includes(c) || !lies(c, u.plate)) : []; };
@@ -155,11 +157,11 @@ async function file(id, res, from, say, part) {
     const at = job.use.map(i => plan.findIndex(e => partId(e) === from.parts[i].id));
     const left = i => from.parts[i].subs.filter(s => !(s.words && from.look.names) && !(s.use && from.look.symbols)).map(s => s.part).join();
     if (at.includes(-1) || from.parts.some((x, i) => x.id !== ids[i]) || job.use.some((i, k) => (plan[at[k]].subs || []).map(s => s.part).join() !== left(i))) throw new Error('the parts of the plan and of the design differ');
-    const { L, bytes, ext, type, open } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { hardware: M.hardware, job });
+    const { L, bytes, ext, type, open } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { ...groundOf(p.id), hardware: M.hardware, job });
     const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
-  } catch (e) { console.error(e); say('The file could not be saved. Try again.'); }
+  } catch (e) { console.error(e); say(e.say || 'The file could not be saved. Try again.'); }
   finally { writing = false; }
 }
 
@@ -555,18 +557,18 @@ async function fileOf(id, res, from, say, part = 0) {
       }
     }
     say('Making the file…'); await new Promise(r => setTimeout(r, 30));
-    const { L, bytes, ext, type, open } = await G.write3mf(plan, M, p.bed, { hardware: [...new Set(hardware)], job, stream: true, title: here.name, description: `Plates ${f.from + 1} to ${f.to} of ${q.plates.length} for ${p.name}, from the print plan ${here.name}.` });
+    const { L, bytes, ext, type, open } = await G.write3mf(plan, M, p.bed, { ...groundOf(p.id), hardware: [...new Set(hardware)], job, stream: true, title: here.name, description: `Plates ${f.from + 1} to ${f.to} of ${q.plates.length} for ${p.name}, from the print plan ${here.name}.` });
     if (file.stop) throw new Error('cancelled');
     const name = `${G.fileName(here.name) || 'cabinets'}_${G.fileName(p.name) || 'printer'}${F.length > 1 ? f.to > f.from + 1 ? `_plates_${f.from + 1}-${f.to}` : `_plate_${f.to}` : ''}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     writing = false; say(`Saved ${name}, ${(bytes.size / 1e6 || bytes.length / 1e6).toFixed(0)} MB. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
-  } catch (e) { writing = false; if (e.message === 'cancelled' || file.stop) say('Cancelled.'); else { console.error(e); say('The file could not be saved. Try again.'); } }
+  } catch (e) { writing = false; if (e.message === 'cancelled' || file.stop) say('Cancelled.'); else { console.error(e); say(e.say || 'The file could not be saved. Try again.'); } }
   finally { writing = false; }
 }
 Host.filesKnown.then(() => { if (view) view.redraw(); });
 window.PrintPlan = { get ready() { return me.rows.length > 0; }, get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; },
   // for stepplan.js
-  kit: { stepper, unitOf, setUnit, setOff, barred, PLATES, NOZZLE, own, rows: () => me.rows, setSpools(c, n) { me.spools[c] = Math.max(0, Math.min(99, n)); keep(); }, owned: c => Planner.owned(me, c), addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
+  kit: { stepper, unitOf, setUnit, setOff, barred, PLATES, groundOf, NOZZLE, own, rows: () => me.rows, setSpools(c, n) { me.spools[c] = Math.max(0, Math.min(99, n)); keep(); }, owned: c => Planner.owned(me, c), addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
     work: () => work(), allOn() { mine().work.off = []; keep(); work(); }, get writing() { return writing; }, set writing(v) { writing = v; } } };
 }
