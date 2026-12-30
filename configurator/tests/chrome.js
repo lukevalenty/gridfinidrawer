@@ -26,6 +26,7 @@ const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q
   if (engine !== 'real' && u === '/units_more.json' && path.resolve(dir) === PAGE) { say(200, '{"built":' + JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, 'units.json'))).built) + ',"units":[]}', TYPES.json); return; }
   // (drawing in software takes most of the time of a test, and nobody looks at the picture: a quarter of the points in each direction, no smooth edges, no shadows, and one picture in a second. Where things are stays the same)
   if (engine !== 'real' && process.env.SOFTWARE && u === '/app.js' && path.resolve(dir) === PAGE) { let t = fs.readFileSync(f, 'utf8'); for (const [a, b] of COARSE) { if (!t.includes(a)) throw new Error(`chrome.js: app.js has no longer ${a}`); t = t.replace(a, b); } say(200, t, TYPES.js); return; }
+  if (engine !== 'real' && process.env.SOFTWARE && u === '/intro.js' && path.resolve(dir) === PAGE) { say(200, fs.readFileSync(f, 'utf8').replace('ratio = Math.min(devicePixelRatio || 1, 2)', 'ratio = 0.25'), TYPES.js); return; }
   fs.readFile(f, (e, b) => say(e ? 404 : 200, e ? '' : b, TYPES[f.split('.').pop()]));
 }).listen(0, '127.0.0.1', () => r(s)); });
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -42,7 +43,7 @@ if (process.env.PICTURES) { const say = console.error; console.error = (...a) =>
 // In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
 // (partstore.js gives no answer to what it is only to keep)
 // counted in turns of the page itself: on a busy computer the turns are longer, so it waits longer. With nothing to come it returns at once
-// more: where the picture is drawn in software, a movement may have hardly begun by then. So long, in ms, it goes on waiting for what has begun: an animation, a frame, an answer
+// more: where the picture is drawn in software, a movement may have hardly begun by then. So long, in ms, it goes on waiting for what has begun: an animation, a frame, an answer. Not while a finger is down: that would make a long press of a tap
 function watch(more) {
   const real = setTimeout, clear = clearTimeout, frame = requestAnimationFrame, noFrame = cancelAnimationFrame, now = performance.now.bind(performance), timers = new Map(), frames = new Set(); let open = 0, held = false, free = 0;
   // (how long a finger or the mouse stays down is real time, and so is the time between two taps on the picture: two quick ones are a double tap; a menu that has just come takes none for 0.3 s)
@@ -56,7 +57,7 @@ function watch(more) {
   const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };
   const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.addEventListener('message', () => { if (this.asked) { this.asked--; open--; } }); } postMessage(...a) { super.postMessage(...a); if (/^(start|put|yield)$/.test((a[0] || {}).type)) return; this.asked++; open++; } terminate() { open -= this.asked; this.asked = 0; super.terminate(); } };
   const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
-  window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms && (now() > end + more || open <= 0 && !frames.size && !moving())) done('calm'); else real(go, 16); }; real(go, 0); });
+  window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms && (held || now() > end + more || open <= 0 && !frames.size && !moving())) done('calm'); else real(go, 16); }; real(go, 0); });
 }
 async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];

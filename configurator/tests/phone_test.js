@@ -3,7 +3,7 @@
 // HOMES is the list. A setting that moves changes its line here; a line may only go when its setting goes on every screen.
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const path = require('path'), { open, wait } = require('./chrome.js');
+const path = require('path'), { open, wait: rest } = require('./chrome.js');
 const width = +process.argv[2] || 390, height = +process.argv[3] || 844, dir = path.join(__dirname, '..');
 
 // [what it is, where it was, what is selected, the section (- : the lines above the sections), what is there]
@@ -128,7 +128,7 @@ const WAYS = [['Lock', 'lock', 'sec-cab-extras'], ['Feet', 'rubber feet', 'sec-c
 let bad = 0;
 const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const web = await open({ dir }), { send, run, errors } = web.first;
+  const web = await open({ dir }), { send, run, errors, calm } = web.first, wait = async ms => { await rest(ms); await calm(ms); };      // (and after it, as long as something is still to come in the page)
   try {
     const until = async (x, ms = 8000) => { for (let i = 0; i < ms / 100; i++) { if (await run(x)) return true; await wait(100); } return false; };
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
@@ -190,9 +190,9 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     // turned while the story plays: it goes on to the same place
     await run("document.getElementById('in3-next').click()"); await wait(300); await turn(true); await wait(500);
     // (where the story comes to rest: it has begun, and three looks find it at the same place)
-    const rest = async () => { await until('Intro.state.goal > 0', 20000); let g = -1, same = 0; for (let i = 0; i < 60 && same < 2; i++) { await wait(300); const v = await run('Intro.state.goal'); same = v === g ? same + 1 : 0; g = v; } return g; }; const T0 = await rest();
+    const ended = async () => { await until('Intro.state.goal > 0', 20000); let g = -1, same = 0; for (let i = 0; i < 60 && same < 2; i++) { await wait(300); const v = await run('Intro.state.goal'); same = v === g ? same + 1 : 0; g = v; } return g; }; const T0 = await ended();
     await turn(false); await back(); ok('Back closes the introduction, and the page stays', await where() === 'Home|||', await where());
-    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); const g = await rest(); ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
+    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); const g = await ended(); ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
     await turn(false); await back();
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join(' | '));
   } finally { await web.close(); }
