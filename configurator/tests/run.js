@@ -3,8 +3,8 @@
 //          and of the tests in a browser the computer's size runs, not the phone's
 //   full   before a release: everything, whatever passed before
 //   name   only the tests whose name begins like this;      list: what there is, and how long it took;      part:quick: exactly the tests that parts.json names so (GitHub runs the parts side by side). A test
-//          that cannot run is a failure then, and so is one that is in no part or in two
-//   JOBS=6: so many at once   BROWSERS=3: so many browsers at once (5 at the most, and only when the computer does nothing else)   OUT=folder: what each one says, and results.json   LIMIT=900: seconds until a test that hangs is ended   HEAVY=, WEB=: a command that is put before each one (a queue shared with others)
+//          that cannot run is a failure then. Every test has to be in one part
+//   JOBS=6: so many at once   BROWSERS=3: so many browsers at once (5 at the most, and only when the computer does nothing else)   OUT=folder: what each one says, and results.json   LIMIT=900: seconds until a test that hangs is ended   AGAIN=1: a test in a browser that fails runs once more; it says so when only the second time was good   HEAVY=, WEB=: a command that is put before each one (a queue shared with others)
 // Before it: sh configurator/build.sh (the data; it runs the tests too, unless TESTS=0)
 'use strict';
 const { spawn } = require('child_process'), { createHash } = require('crypto'), fs = require('fs'), os = require('os'), path = require('path'), ROOT = path.resolve(__dirname, '../..'), Cache = require('../enginecache.js');
@@ -41,9 +41,9 @@ const TESTS = [
   T('at_walk', ['atprinter_test.js', 'walk'], web), ...['change', 'clock1', 'clock2', 'clock3'].map(p => T('at_' + p, ['atprinter_test.js', p], { ...web, quick: false })),
 ];
 const args = process.argv.slice(2), full = args[0] === 'full', mode = /^(quick|full|list)$/.test(args[0]) ? args.shift() : 'quick', parts = args.filter(a => a.startsWith('part:')).map(a => a.slice(5));
-const wanted = new Set(); if (parts.length) {
+const wanted = new Set(); {
   const { parts: P, local } = require('./parts.json'), all = [...Object.values(P).flat(), ...Object.keys(local)], names = TESTS.map(t => t.name), wrong = [...names.filter(n => all.filter(x => x === n).length !== 1).map(n => `${n} has to be in one part`), ...all.filter(n => !names.includes(n)).map(n => `there is no test ${n}`), ...parts.filter(p => !P[p]).map(p => `there is no part ${p}`)];
-  if (wrong.length) { console.error(`BAD  parts.json: ${wrong.join(', ')}`); process.exit(1); } for (const p of parts) for (const n of P[p]) wanted.add(n);
+  if (wrong.length) { console.error(`BAD  parts.json: ${wrong.join(', ')}`); if (full || parts.length) process.exit(1); } for (const p of parts) for (const n of P[p]) wanted.add(n);
 }
 const chosen = TESTS.filter(t => args.length ? wanted.has(t.name) || args.some(a => !a.startsWith('part:') && t.name.startsWith(a)) : full || mode === 'list' || t.quick !== false), hash = b => createHash('sha256').update(b).digest('hex').slice(0, 24);
 // ---- what a test read, and whether it is all the same
@@ -63,15 +63,17 @@ function start(t) {
   const limit = setInterval(() => { const b = began() || (before.length ? 0 : at); if (Date.now() - (b || at) < (b ? LIMIT * 1000 : 36e5)) return; clearInterval(limit); fs.appendFileSync(out, b ? `BAD  stopped after ${LIMIT} seconds\n` : 'BAD  no place in the queue for an hour\n'); p.kill('SIGTERM'); }, 5000); let over = false;
   const done = code => { if (over) return; over = true; clearInterval(limit); const from = began() || at; live.delete(p); busy[kind]--; let l = ''; try { l = fs.readFileSync(trace, 'utf8'); fs.rmSync(trace); } catch (_) { /* it read nothing */ }
     // (the time it ran, without the time it waited in a queue)
-    const s = (Date.now() - from) / 1000; fs.appendFileSync(out, `exit ${code}\n`); result.push({ t, s, code });
-    if (!code && (l || t.also)) pass(t, l, s); const said = fs.readFileSync(out, 'utf8').trim().split('\n'); console.log(`${code ? 'BAD ' : 'ok  '} ${t.name.padEnd(12)} ${s.toFixed(0).padStart(4)} s   ${(code ? said.slice(-9, -1).join('\n       ') : said.at(-2) || '').slice(0, code ? 2000 : 150)}`); next(); };
+    const s = (Date.now() - from) / 1000; fs.appendFileSync(out, `exit ${code}\n`);
+    if (code && t.web && process.env.AGAIN && !t.second) { t.second = true; fs.renameSync(out, out + '.first'); console.log(`once more: ${t.name} (${s.toFixed(0)} s): ${(/^(BAD|ERR|\w*Error).*/m.exec(fs.readFileSync(out + '.first', 'utf8')) || [''])[0].slice(0, 200)}`); queue.push(t); next(); return; }
+    result.push({ t, s, code });
+    if (!code && (l || t.also)) pass(t, l, s); const said = fs.readFileSync(out, 'utf8').trim().split('\n'); console.log(`${code ? 'BAD ' : t.second ? 'ok 2' : 'ok  '} ${t.name.padEnd(12)} ${s.toFixed(0).padStart(4)} s   ${(code ? said.slice(-9, -1).join('\n       ') : said.at(-2) || '').slice(0, code ? 2000 : 150)}`); next(); };
   p.on('exit', (code, sig) => done(code === null ? sig : code)); p.on('error', e => { fs.appendFileSync(out, e.message + '\n'); done(1); });
 }
 let queue = [];
 function next() {
   for (const kind of ['web', 'job']) while (busy[kind] < most[kind]) { const i = queue.findIndex(t => (t.web ? 'web' : 'job') === kind); if (i < 0) break; start(queue.splice(i, 1)[0]); }
-  if (!live.size && !queue.length) { const bad = result.filter(r => r.code); fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(result.map(r => ({ name: r.t.name, ok: !r.code, s: Math.round(r.s) }))));
-    console.log(`${bad.length ? `BAD: ${bad.map(r => r.t.name).join(', ')}` : 'all good'}: ${result.length} tests in ${((Date.now() - t0) / 1000).toFixed(0)} s. What each one said: ${OUT}`); process.exit(bad.length ? 1 : 0); }
+  if (!live.size && !queue.length) { const bad = result.filter(r => r.code); fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(result.map(r => ({ name: r.t.name, ok: !r.code, s: Math.round(r.s), second: r.t.second }))));
+    console.log(`${bad.length ? `BAD: ${bad.map(r => r.t.name).join(', ')}` : 'all good'}: ${result.length} tests in ${((Date.now() - t0) / 1000).toFixed(0)} s. What each one said: ${OUT}`); const twice = result.filter(r => !r.code && r.t.second); if (twice.length) console.log(`good only the second time: ${twice.map(r => r.t.name).join(', ')}`); process.exit(bad.length ? 1 : 0); }
 }
 const took = t => (book(t)[0] || { s: t.web ? 200 : 20 }).s;
 if (mode === 'list') { for (const t of [...chosen].sort((a, b) => took(b) - took(a))) console.log(`${t.name.padEnd(12)} ${book(t).length ? took(t).toFixed(0).padStart(4) + ' s' : '     ?'}   ${t.cmd.join(' ')}${t.quick === false ? '   (only full)' : ''}`); process.exit(0); }

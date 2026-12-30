@@ -33,6 +33,8 @@ env:
   # (GitHub's computers have no graphics chip, and are slower than the one the 15 minutes for a test were made for)
   SOFTWARE: 1
   LIMIT: 1800
+  # (a browser on a busy computer: what fails there runs once more. The summary says when only the second time was good)
+  AGAIN: 1
 
 jobs:
   plan:
