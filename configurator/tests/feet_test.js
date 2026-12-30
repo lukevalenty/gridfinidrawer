@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), up = f => path.join(__dirname, '..', f);
 globalThis.window = globalThis; require('vm').runInThisContext(fs.readFileSync(up('customizer.js'), 'utf8'));
-const S = require(up('sharecode.js')), Design = require(up('design.js')), Fit = require(up('fit.js')), Plater = require(up('plater.js')), Filaments = require(up('filaments.js'));
+const S = require(up('sharecode.js')), Design = require(up('design.js')), Fit = require(up('fit.js')), Plater = require(up('plater.js')), Filaments = require(up('filaments.js')), Paint = require(up('paint.js'));
 const defs = Customizer.parse(JSON.parse(fs.readFileSync(up('scad.json'))).files, 'gridfinidrawer.scad').params, D = Design(defs);
 const wrong = [], has = (got, want, text) => { if (got !== want) wrong.push(`${text}: ${got} instead of ${want}`); };
 const state = (bed, params = {}) => ({ params, paint: { body: {}, text: {}, use: {}, piece: {} }, preset: 'workshop', use: 'workshop', load: 'medium', bed, join: false, name: '', shelf: 0, chosen: true });
@@ -38,5 +38,12 @@ has(feet(state('h2c', { grid_width: 7, grid_depth: 7 })), 'solid L', '7 x 7 on t
   for (const [what, first] of [['solid feet', undefined], ['solid feet and names in a color', [{ part: 'cabinet_bottom_jmarks', name: 'Names' }]]]) {
     let said = ''; try { const L = Plater.layout([bottom(first), bottom([inFeet])], [{ ...box, subs: first ? [box] : [] }, { ...box, subs: [box] }], Fit.BEDS.h3c, { bed: 'h3c', paint: {} }), no = L.filaments.findIndex(f => f.family === 'TPU') + 1; said = (/the panel in filament (\d+) and the feet in filament (\d+) \(/.exec(L.notes) || []).slice(1).join() === `1,${no}` && no > 0 ? 'right' : L.notes; } catch (e) { said = String(e); }
     has(said, 'right', `one cabinet with ${what}, one with feet printed in: the notes in the file`); } }
+// rubber that needs a hotend the printer does not come with: the page says so, and names one that prints with the usual one
+for (const bed of ALL.filter(b => !Filaments.other(b))) { const b = Fit.BEDS[bed], P = JSON.parse(fs.readFileSync(up(`profiles/${b.profile || bed}.json`))), goes = type => ((P.filaments[type] || {}).filament_extruder_variant || P.filaments.GFA00.filament_extruder_variant).some(k => P.base.default_nozzle_volume_type.some(n => k.endsWith(' ' + n)));
+  for (const t of Filaments.typesFor(bed, true)) { const c = Filaments.colorsOf(t.id)[0].code, note = Paint.hotendNote(c, bed), other = /choose (.*) for the feet/.exec(note); if (goes(t.id) !== !note || (note && !goes(Filaments.typesFor(bed, true).find(x => x.name === other[1]).id))) wrong.push(`${bed}, ${t.name}: “${note}”`); } }
+// two nozzles: rubber printed into a part has one for itself, on every other plate Bambu Studio chooses
+{ const box = (w, x = 0) => ({ size: [w, 40, 5], V: new Float32Array([x, 0, 0, w, 0, 0, 0, 40, 0, 0, 0, 5]), T: new Uint32Array([0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2]), subs: [] }), plan = [{ part: 'cabinet_bottom', name: 'CABINET BOTTOM', qty: 1, subs: [{ part: 'cabinet_bottom_jmarks', name: 'Words' }, { part: 'cabinet_bottom_feet', name: 'Feet' }] }, { part: 'slider_left', name: 'LEFT SLIDER', qty: 1, subs: [{ part: 'slider_left_names', name: 'Words' }] }];
+  for (const [bed, soft] of [['h2d', 2], ['h2dp', 2], ['h2c', 'flush'], ['x2d', 1], ['h3c', 0], ['p3c', 0]]) { const L = Plater.layout(plan, [{ ...box(200), subs: [box(20), box(20)] }, { ...box(100), subs: [box(20)] }], Fit.BEDS[bed], { bed, paint: {}, profile: JSON.parse(fs.readFileSync(up(`profiles/${bed}.json`))) }), cfg = Plater.build3MF(L.spec)['Metadata/model_settings.config'];
+    const want = L.filaments.map(f => f.family === 'TPU' ? soft : 3 - soft).join(' '), got = cfg.split('<plate>').slice(1).map(p => [/filament_map_mode" value="([^"]*)/.exec(p)[1], /filament_maps" value="([^"]*)/.exec(p)[1]]), at = L.plates.findIndex(p => /TPU/.test(p.material)); got.forEach((g, i) => has(g.join(' '), i === at && soft > 0 ? 'Manual ' + want : `Auto For ${i === at && soft ? 'Flush' : 'Match'} ${L.filaments.map(() => 1).join(' ')}`, `${bed}, plate ${i + 1}: nozzles`)); } }
 if (wrong.length) { console.error('FEET:\n  ' + wrong.slice(0, 20).join('\n  ')); process.exit(1); }
 console.log(`Feet: printed in for ${MIX.join(', ')}; solid for the others; choices, old links and saved designs keep theirs.`);

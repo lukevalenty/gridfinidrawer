@@ -343,10 +343,10 @@ addEventListener('keydown', e => { if (!on || e.key !== 'Escape' || e.defaultPre
 // a section opened and shown
 function reveal(id) { if (id === 'cab-colors') { Palette.open(); return; } if (window.Palette) Palette.close(); const s = $('sec-' + id); if (!s || s.hidden) return; s.open = true; const p = panes.getBoundingClientRect(), y = s.getBoundingClientRect().top - p.top + panes.scrollTop; panes.scrollTo({ top: Math.max(0, y - 8), behavior: 'smooth' }); s.classList.remove('found'); void s.offsetWidth; s.classList.add('found'); }
 
-// ---------------------------------------------------------------- the pages that are not about one thing: Print, My projects, Take a picture, every small setting
+// ---------------------------------------------------------------- the pages that are not about one thing: Print, My projects, every small setting
 const back = () => { select(sel, { force: true }); };
 { const t = G.on.tab; G.on.tab = n => { t(n); if (!on) return; const item = n === 'Item'; $('pagebar').hidden = item || !wideNow; if (!item) endPlace(); else { if (!guard) { tellPage(); draw(); } UI.watch(); } }; }
-$('pageback').addEventListener('click', back); $('topphoto').addEventListener('click', () => UI.show('Photo')); $('tophow').addEventListener('click', () => $('howtoopen').click());
+$('pageback').addEventListener('click', back); $('tophow').addEventListener('click', () => $('howtoopen').click());
 
 // ---------------------------------------------------------------- on and off
 function size() { const W = innerWidth, tall = wideNow && W < innerHeight && W < 1000; document.body.classList.toggle('wstall', tall); const l = tall ? Math.max(200, Math.min(W * 0.55, form.leftTall || W * 0.37)) : Math.max(190, Math.min(420, form.left || (W < 1100 ? 236 : 264))), r = Math.max(300, Math.min(560, form.right || (W < 1100 ? 326 : W > 1700 ? 440 : 372))); document.body.style.setProperty('--left', `${l}px`); document.body.style.setProperty('--right', `${r}px`); }

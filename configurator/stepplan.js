@@ -293,25 +293,23 @@ async function file(key, printer) {
     for (const [k, u] of need) { say(`Making the parts: ${++n} of ${need.size}`); const m = await G.makeParts([entry(u.from.c, u.from.e)], {}, () => {}, () => false, u.from.c.st); M.set(k, m.meshes[0]); K.stow(k, m.meshes[0]); }
     say('Making the file…'); await sleep(30);
     const hw = steps.some(g => ['carry', 'frame'].includes(at(g.key).kind)) || key === 'all' ? [...new Set(uses.flatMap(u => u.part === 'carry_handle' ? hardware.get(u.from.c.base) || [] : []))] : [], title = K.J ? K.J.job.name : G.state.name || 'GridfiniDrawer';
-    const { L, bytes, ext, type, open: next } = await G.write3mf(uses.map((u, i) => ({ ...entry(u.from.c, u.from.e), qty: job1.qty[i] })), uses.map(u => M.get(keyOf(u.from.c, u.from.e))), p.bed, { hardware: hw, job: job1, stream: job1.plates.length > 12, title, description: key === 'all' ? `All steps of the print plan, in order.` : `Step ${no(key)} of ${S.order.length}: ${at(key).title}.` });
+    const { L, bytes, ext, type, open: next } = await G.write3mf(uses.map((u, i) => ({ ...entry(u.from.c, u.from.e), qty: job1.qty[i] })), uses.map(u => M.get(keyOf(u.from.c, u.from.e))), p.bed, { ...K.groundOf(p.id), hardware: hw, job: job1, stream: job1.plates.length > 12, title, description: key === 'all' ? `All steps of the print plan, in order.` : `Step ${no(key)} of ${S.order.length}: ${at(key).title}.` });
     const s = key === 'all' ? null : at(key), own = K.J ? G.fileName(K.J.job.name) || 'cabinets' : G.designName(), name = `${own}_${s ? `step_${pad(no(key))}_${s.of ? (G.fileName(s.of) || s.cab) + (s.kind === 'frame' && !K.J ? '' : '_' + s.file) : s.file}` : 'all_steps'}${K.printers().length > 1 ? '_' + (G.fileName(p.name) || 'printer') : ''}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     K.writing = false; say(`Saved ${name} with ${many(L.plates.length, 'plate')}. ${next.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
-  } catch (e) { root.console.error(e); K.writing = false; say('The file could not be saved. Try again.'); }
+  } catch (e) { root.console.error(e); K.writing = false; say(e.say || 'The file could not be saved. Try again.'); }
   finally { K.writing = false; }
 }
 
 // ---------------------------------------------------------------- the instructions for one step
 // a design as instructions.js asks for it: the one on the page, or a cabinet of the arrangement
 function gfdOf(c) {
-  if (!K.J) return G; const value = G.valueOf(c.st), plan = () => Plater.partsPlan(c.v, { paint: c.st.paint, bed: c.bed });
-  return { params: G.params, value, state: c.st, drawers: () => Drawers.list(value), planAll: plan, labelWords: () => G.labelWords(value), closedSize: () => G.closedSize(value),
-    filaments: l => [...new Set(l.flatMap(e => [[e.part, e.piece], ...(e.subs || []).map(s => [s.part, e.piece])]).map(([p, q]) => { const o = Paint.ofPart(p, q); return Paint.filament(c.st.paint, o.k, o.what, c.bed); }))].map(x => Filaments.get(x)) };
+  return K.J ? Instructions.other(c.st, c.v, c.bed) : G;
 }
 const onFloor = (c, over) => { const st = { ...c.st, params: { ...c.st.params, ...over } }; return { ...c, st, v: K.valuesOf(st, {}) }; };
 function how(key) {
   const s = S.all.find(x => x.key === key), what = Steps.howto(S.order, s, Drawers.list(s.c.v));
-  root.InstructionsView.open({ title: s.title, file: s.file, link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.floor ? onFloor(s.c, s.floor) : s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
+  root.InstructionsView.open({ title: s.title, file: s.file, whole: !!K.J && s.kind === 'frame', link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.floor ? onFloor(s.c, s.floor) : s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
 }
 
 function close() { if (!on) return; on = false; turn++; if (making) Engine.stop(); if (el) el.remove(); el = null; }

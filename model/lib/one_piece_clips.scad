@@ -105,5 +105,7 @@ module cl_shoulder() { h = -dt + op_in1; a = cl_d() + cl_hl + cl_g[0]; g = cl_g[
         op_pl(0, 199) polygon([[cl_sx, cl_he(cl_sx) + cl_g[0]], [h - cl_rl, cl_he(h - cl_rl) + cl_g[0]], [h + 0.5 - cl_rl, cl_he(h + 0.5 - cl_rl) + g], [h + 0.5, cl_he(h + 0.5) + g], [h + 0.5, a + cl_sb + 2.4], [h, a + cl_sb + 2.4], [cl_sx, a + cl_sb - 0.4]]);
     }
     x = cl_o + cl_th()[1] + 1.2; op_pl(op_z0(), cl_zt()) polygon([[-dt + op_in1 + 0.3, cl_he(-dt + op_in1) + g], [x, cl_he(x) + g], [x, a + cl_sb], [-dt + op_in1 + 0.3, a + cl_sb + x + dt - op_in1 - 0.3]]); }
+// ... and walls between compartments end at it: right behind it the hook's post swings in, up to over the side's bend (a wall there held it, and the drawer went neither in nor out)
+module cl_free() op_pl(op_top() + 0.01, side_z1() + 1) let (x = op_chx + 0.3, a = cl_ya() - 6, e = cl_d() + cl_hl + cl_g[1] + 2) polygon([[-9, a - 1.2 - x - 9], [x, a - 1.2], [x, e + 0.8], [-9, e + 0.8 + x + 9]]);
 // bottoms other than Gridfinity: a wall that keeps things off the arm
 module cl_fence() if (!bt_grid()) op_pl(op_z0(), side_z1()) let (x = op_chx + 0.2, a = cl_ya() - 6, e = cl_d() + cl_hl + cl_g[1] + 2) polygon([[-dt + 2.5, a - 7], [x, a - 1.2], [x, e + 0.8], [-dt + 2.5, e + 6.6], [-dt + 2.5, e + 8.2], [x + 1.2, e + 1.4], [x + 1.2, a - 1.8], [-dt + 2.5, a - 8.6]]);

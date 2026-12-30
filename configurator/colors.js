@@ -211,7 +211,7 @@ function fill() {
   $('pk-lines').hidden = !by; if (by) {
     $('pk-types').replaceChildren(...types.filter(front).map(chip)); $('pk-types2').replaceChildren(...types.filter(t => !front(t)).map(chip));
     $('pk-more').hidden = types.every(front); if (!front(T)) $('pk-more').open = true;
-    $('pk-note').textContent = [T.note, T.family !== 'PLA' && !feet ? 'The joints were tested in PLA. Print a small test first.' : ''].filter(Boolean).join(' ');
+    $('pk-note').textContent = [T.note, Paint.hotend(bed(), T.id) && `On this printer it needs the ${Paint.hotend(bed(), T.id)}.`, T.family !== 'PLA' && !feet ? 'The joints were tested in PLA. Print a small test first.' : ''].filter(Boolean).join(' ');
   }
   // what is shown: a line, a kind of color of a maker, or what was typed. Lists with many lines say which one every color belongs to
   let L; const hex = /^#?([0-9a-f]{6})$/i.exec(q), MANY = 150;

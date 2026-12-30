@@ -203,12 +203,12 @@ for (const [id, p] of [['ownw', 'own_drawer_width'], ['ownd', 'own_drawer_depth'
   i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); });
 }
 $('ownh').addEventListener('change', () => { const v = Math.round(Number($('ownh').value) * 10) / 10; G.setMany({ own_drawer_inside_height: v > 0 ? v : 0 }); if (!(v > 0)) $('ownh').value = ''; }); $('ownspare').addEventListener('change', () => G.setMany({ own_drawer_spare: $('ownspare').value }));
-// "Measure my drawer": its files are loaded when somebody asks for it. ?measure in the address opens it (the QR code for the phone)
+// "Measure my drawer": no button leads there now, but ?measure in the address still opens it, for links that people have. Its files are loaded only then
 async function measureIt() {
-  const b = $('ownmeasure'); b.disabled = true; try { if (!window.MeasureDrawer?.open) { window.MeasureDrawer = { file: 'measure_photo.js', pieces: 'drawer_pieces.json' }; const add = (tag, o) => new Promise((ok, no) => { const e = Object.assign(document.createElement(tag), o, { onload: ok, onerror: no }); document.head.append(e); }); await Promise.all([add('link', { rel: 'stylesheet', href: 'measure.css' }), add('script', { src: 'measure_sheets.js' })]); await add('script', { src: 'measure_ui.js' }); } window.MeasureDrawer.open(); }
-  catch (_) { $('ownnote').textContent = 'Couldn’t load the measuring. Check your connection and try again.'; } finally { b.disabled = false; }
+  try { if (!window.MeasureDrawer?.open) { window.MeasureDrawer = { file: 'measure_photo.js', pieces: 'drawer_pieces.json' }; const add = (tag, o) => new Promise((ok, no) => { const e = Object.assign(document.createElement(tag), o, { onload: ok, onerror: no }); document.head.append(e); }); await Promise.all([add('link', { rel: 'stylesheet', href: 'measure.css' }), add('script', { src: 'measure_sheets.js' })]); await add('script', { src: 'measure_ui.js' }); } window.MeasureDrawer.open(); }
+  catch (_) { $('ownnote').textContent = 'Couldn’t load the measuring. Check your connection and try again.'; }
 }
-$('ownmeasure').addEventListener('click', measureIt); if (/[?&]measure\b/.test(location.search)) setTimeout(measureIt, 0);
+if (/[?&]measure\b/.test(location.search)) setTimeout(measureIt, 0);
 let filled = null;
 // (Safari loses the place in the page while the plan is drawn anew: what one is about to tap must not move away)
 function show() { const pane = $('panes'), y = pane.scrollTop; show1(); if (pane.scrollTop !== y) pane.scrollTop = y; }
@@ -703,5 +703,5 @@ function together(k, is) {
 const far = (k = V('num_drawers') - 1) => { const d = !only() && G.drawers()[k]; return d ? Math.ceil(Render.U.opens(G.paramValues(), d)) : 0; };
 // for a bin that is pulled in the 3D picture (grips.js), as in the plan. plan: the list with bin i (or all of is) at x, y, or null; take: that list for the drawer
 const planned = (k, i, is, x, y) => { const l = listOf(k), dr = room(k); return is && is.length > 1 ? shift(l, is, x - l[i][1], y - l[i][2], dr) : T.put(l, i, x, y, dr.W, dr.D); };
-const api = window.BinsUI = { plan: planned, same: same1, ownColors, ownInks, add(k, to) { want = Array.isArray(to) ? to : null; open(k, -1); }, take(k, l, i, is) { at = k; was = UI.picked; sel = i; also = is && is.length > 1 ? is.slice() : []; keep(k, l); }, seen: null, ask: ask1, home: atHome, choose(k, i, is) { at = k; was = UI.picked; sel = i; also = is ? is.slice() : []; show(); }, get sel() { return sel; }, get also() { return some().slice(); }, word, heightRow, several(k, i) { at = k; was = UI.picked; sel = i; also = []; several = true; show(); }, tools: TOOLS, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, measure: measureIt, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
+const api = window.BinsUI = { plan: planned, same: same1, ownColors, ownInks, add(k, to) { want = Array.isArray(to) ? to : null; open(k, -1); }, take(k, l, i, is) { at = k; was = UI.picked; sel = i; also = is && is.length > 1 ? is.slice() : []; keep(k, l); }, seen: null, ask: ask1, home: atHome, choose(k, i, is) { at = k; was = UI.picked; sel = i; also = is ? is.slice() : []; show(); }, get sel() { return sel; }, get also() { return some().slice(); }, word, heightRow, several(k, i) { at = k; was = UI.picked; sel = i; also = []; several = true; show(); }, tools: TOOLS, list: listOf, room, icon: q => T.look(q, null, style()), show, open, far, name, takes: k => goesIn(G.drawers()[k]), get at() { return at; } };
 }

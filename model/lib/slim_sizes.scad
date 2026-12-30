@@ -7,7 +7,7 @@ function th_bot(u) = th(u) && (u - floor(u)) >= 0.5;
 function th_top(u) = th(u) && ((u * 2) % 1) >= 0.5;
 th_e = 3.0;                             // extra room over the highest and under the lowest slim drawer
 th_h = 23.2;                            // height of the sides
-th_z0 = -2.5;                           // their lower edge (as on every drawer)
+th_z0 = -side_drop;                     // their lower edge (as on every drawer: level with the front's, also with low_drawers)
 th_gz0 = th_z0 + 1.85;                  // the groove's lower edge
 function th_w0() = bin_unit_h * 4 + bin_lip_h + bin_headroom + drawer_face_clearance / 2 - 4.65 - 14;      // the groove of a 4-unit drawer
 function th_pitch(u) = th_H(u) + (covered_drawers ? cover_gap : face_gap) + (th_top(u) ? th_e : 0);

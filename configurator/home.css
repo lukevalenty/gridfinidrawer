@@ -1,10 +1,10 @@
-/* Home (home.js), "Take a picture" (photo.js), and how one gets around on a phone: the bar at the lower edge with My project (the list), Design and Print. Colors come from ui.css. */
+/* Home (home.js), and how one gets around on a phone: the bar at the lower edge with My project (the list), Design and Print. Colors come from ui.css. */
 #home[aria-current]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
 /* within reach of the thumb. While somebody types it makes room for the keyboard */
 #tabs{order:9;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);padding:0 6px max(0px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel)}
 #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:56px;padding:5px 0;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:600;line-height:1.2}
 #tabs button[aria-current],#tabs button[aria-expanded=true]{color:var(--accent-ink);border-top-color:var(--accent-ink)}
-.typing #tabs,:is([data-pane=Home],[data-pane=Photo],[data-pane=Designs],[data-pane=All]) #tabs{display:none}
+.typing #tabs,:is([data-pane=Home],[data-pane=Designs],[data-pane=All]) #tabs{display:none}
 #dsay{order:8}
 #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pane>h2:focus{outline:none}
@@ -35,17 +35,6 @@ body:not([data-pane=Home]) #goonbar{display:none}
 #panes>.pane>.goback::before{content:"";width:9px;height:9px;margin:0 3px 0 4px;border:solid currentColor;border-width:0 0 2.4px 2.4px;transform:rotate(45deg)}
 #panes>.pane>.goback+h2{margin-top:6px}
 
-/* take a picture */
-#pane-Photo>p{line-height:1.5}
-.ph-steps{list-style:none;counter-reset:n;margin:16px 0 4px;padding:0;display:grid;gap:16px}
-.ph-steps li{counter-increment:n;position:relative;padding-left:44px;min-height:32px}
-.ph-steps li::before{content:counter(n);position:absolute;left:0;top:-3px;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
-.ph-steps b{font-weight:600;font-size:16.5px}.ph-steps .two{gap:8px;margin-top:9px}.ph-steps .btn{min-height:50px;padding-inline:6px;text-align:center}.ph-steps .note{margin:4px 0 0}
-#ph-share{border-top:1px solid var(--rule);margin-top:18px}
-#ph-pic{display:block;max-width:100%;max-height:190px;border-radius:10px;margin-top:8px}
-#ph-more{margin-top:14px}#ph-text{font:14px/1.45 Inter,system-ui,sans-serif}#ph-more p>a{display:block;padding:11px 0;color:var(--accent-ink)}#ph-more p:has(>a){margin:4px 0}
-#ph-phone{display:flex;gap:16px;align-items:center;border:1px solid var(--rule);border-radius:12px;padding:12px;margin:14px 0}
-#ph-qr{flex:none;width:132px}#ph-qr svg{display:block;width:100%;border-radius:6px}#ph-phone b{font-weight:600}
 #in-name{font-weight:600;font-size:17px;margin-bottom:0}
 
 /* a print file needs a computer: on a phone or a tablet, the way there */
@@ -59,10 +48,6 @@ body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}
 @media(max-width:860px){.planning #panes>.pane>.goback{position:static}}
 @media(max-width:700px){
   #goonbar{padding-inline:14px}
-}
-@media(max-width:600px){
-  /* a page of words needs no cabinet above it; the picture keeps its size behind it, because pictures of the design are taken from it */
-  [data-pane=Photo] main{position:relative}[data-pane=Photo] #stage{position:absolute;top:0;left:0;width:100%;visibility:hidden}
 }
 @media(max-width:600px),(max-width:860px) and (max-height:520px){
   /* Print: what comes next and its button first. The three ways are one row of names; name, tips and lists come after the file */
@@ -82,7 +67,7 @@ body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}
   /* with a print plan the whole page is one list: ways, printers, what is next, and the rest below it */
   .planning main{display:flex;flex-direction:column;background:var(--panel)}.planning aside,.planning #panes,.planning #pane-Print:not([hidden]){display:contents}
   .planning #pane-Print>*{margin-inline:14px;flex:none}.planning #pane-Print>#dname{width:auto}.planning #planroom{order:2;flex:none;margin-top:4px}.planning #planroom>*{padding-bottom:16px}.planning #pane-Print>.xpnote{order:1}
-  .planning #pane-Print>#usetip{padding-bottom:24px}.planning #pane-Print>#printernow2{display:none}
+  .planning #pane-Print>#printernow2{display:none}
   .planning #tabs{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto}.planning #dsay{position:sticky;bottom:calc(56px + max(0px,env(safe-area-inset-bottom) - 8px));z-index:6;margin-top:auto}.planning aside:has(#dsay:not([hidden])) #tabs{margin-top:0}.planning #pane-Print>.wide{width:auto}
   .planning .sp-next{display:flex;flex-direction:column;margin-top:10px}.planning .sp-next>*{margin-bottom:0}.planning .sp-next>.sp-then,.planning .sp-next>.sp-then~details,.planning .sp-next>details~p{order:1}
   .sp-say,.sp-all,#xprog{scroll-margin-bottom:76px}

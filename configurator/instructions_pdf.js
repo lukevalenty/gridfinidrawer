@@ -75,9 +75,9 @@ async function make({ design: d, kit, plan: X, pic, paper = 'a4', link = '', say
   const inv = X.inventory, cols = 4, cw = (W - 2 * M) / cols, fil = d.filaments, foot = 24 + Math.ceil(fil.length / 2) * 17, top = M + 6, rh = Math.max(84, Math.min(118, (H - top - M - foot - 14) / Math.ceil(inv.length / cols))), per = Math.max(1, Math.floor((H - top - M - 14) / rh)) * cols;
   let y = top;
   for (let i = 0; i < inv.length; i++) {
-    if (i % per === 0) { p = doc.page(); y = top; } const q = inv[i], x = M + (i % per) % cols * cw, yy = top + Math.floor((i % per) / cols) * rh, th = rh - 40;
-    p.image(stamps(q, cw - 14, th), x + 7, yy, cw - 14, th); p.text(`${q.n}×`, x + cw / 2, yy + th + 13, { size: 12, bold: true, align: 'center' }); let f = 8.4; while (p.measure(q.name, f) > cw - 6 && f > 5) f -= 0.3; p.text(q.name, x + cw / 2, yy + th + 23, { size: f, bold: true, align: 'center' });
-    const cs = q.i < 0 ? [] : codes(d, X, q); cs.forEach((c, j) => p.circle(x + cw / 2 + (j - (cs.length - 1) / 2) * 11, yy + th + 31, 3.7, { fill: root.Filaments.get(c).hex, stroke: INK, lw: 0.6 })); y = yy + rh;
+    if (i % per === 0) { p = doc.page(); y = top; } const q = inv[i], x = M + (i % per) % cols * cw, yy = top + Math.floor((i % per) / cols) * rh, th = rh - (q.more ? 49 : 40);
+    p.image(stamps(q, cw - 14, th), x + 7, yy, cw - 14, th); p.text(`${q.n}×`, x + cw / 2, yy + th + 13, { size: 12, bold: true, align: 'center' }); let f = 8.4; while (p.measure(q.name, f) > cw - 6 && f > 5) f -= 0.3; p.text(q.name, x + cw / 2, yy + th + 23, { size: f, bold: true, align: 'center' }); if (q.more) { let g = 7.4; while (p.measure(q.more, g) > cw - 6 && g > 4.5) g -= 0.3; p.text(q.more, x + cw / 2, yy + th + 32, { size: g, align: 'center', color: GREY }); }
+    const cs = q.i < 0 ? [] : codes(d, X, q); cs.forEach((c, j) => p.circle(x + cw / 2 + (j - (cs.length - 1) / 2) * 11, yy + rh - 9, 3.7, { fill: root.Filaments.get(c).hex, stroke: INK, lw: 0.6 })); y = yy + rh;
   }
   if (y + foot > H - M - 10) { p = doc.page(); y = top; }
   p.line([[M, y + 8], [W - M, y + 8]], { stroke: '#c9ccd2', lw: 0.8 });
@@ -92,7 +92,6 @@ async function make({ design: d, kit, plan: X, pic, paper = 'a4', link = '', say
     const yy = M - 6 + slot * (ch + gap); if (slot) p.line([[M, yy - gap / 2], [W - M, yy - gap / 2]], { stroke: '#c9ccd2', lw: 0.8 });
     DR.card(p, pic, st, M, yy, cwid, ch, { text: 7.6, zoom: true, dpr, line: 0.95, stamps }); slot++; await tick();
   }
-  const tip = root.Instructions.tip(d.n); if (tip) p.text(tip, W / 2, H - 32, { size: 10.5, align: 'center' });
   doc.pages.forEach((q, i) => { if (i) doc.painter(q).text(String(i + 1), W / 2, H - 16, { size: 8.5, align: 'center', color: GREY }); });
   return doc.blob(name);
 }
