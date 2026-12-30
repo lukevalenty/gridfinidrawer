@@ -171,7 +171,7 @@ async function afresh() {
 }
 const unread = async () => { if (!await afresh()) say(LOST); };
 async function fromAddress(e) {
-  if (/^#photo$/i.test(location.hash)) { history.replaceState(history.state, '', location.pathname + location.search); UI.show('Photo'); return; }
+  if (/^#photo$/i.test(location.hash)) { history.replaceState(history.state, '', location.pathname + location.search); UI.show('Home'); return; }      // (a page there was once: links to it lead Home)
   const p = Plain.compact(location.hash, true); if (p && p.why) { say(p.why); return; } if (p) { history.replaceState(history.state, '', p.hash); tell(p.told); }      // plain settings become an ordinary link first
   const hash = LinkModel.fromDigits(location.hash);      // (a QR code has only digits there)
   if (/^#s-/.test(hash)) { try { arriveSet(await LinkModel.open(() => Arrange.decode(hash)), !!p); } catch (x) { await failed(x); } return; }

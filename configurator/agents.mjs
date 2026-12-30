@@ -1,7 +1,7 @@
 // What AI assistants (and everybody else who writes links or programs) get from the page's address:
 //   llms.txt        the guide, short enough to read whole
 //   llms-full.txt   every setting, printer and filament
-//   organize.txt    what "Take a picture. Get it organized." (photo.js) lets an assistant in a plain chat read: from a picture to a link, without any programs
+//   organize.txt    what an assistant in a plain chat reads that helps with a messy place: from a few words about it to a link, without any programs. The page does not lead there; people have the address in older messages
 //   cabinet.js      tools/cabinet.js with everything it needs in one file
 // All of it is made from the page's own tables: change those, not these files.  node agents.mjs   (build.sh runs it);  node agents.mjs --check   stops if one of the three texts is not up to date
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -108,7 +108,7 @@ Ordinary drawers of 4 and higher take any Gridfinity bin. The page can also make
 - They go to the next free squares, each as small as possible (\`cutlery 4x6\` makes it bigger). What has no room is left out. Many things are long: a depth of 6 needs a large printer.
 - \`built in\` makes the bins of a drawer part of it. \`pens\` or \`markers\` alone are lanes in the whole drawer; with a number, \`8 pens\`, a bin.
 - In JSON: \`{"label": "Power", "bins": ["12 AA batteries", "bin 2x2=Odds"]}\`. Without a height the drawer gets as high as they need.
-- Only bins, for a drawer they have already: they measure it with printed cards and a photo at ${PAGE}?measure, or tell you its inside.
+- Only bins, for a drawer they have already: ask for its width, depth and free height inside.
 
     ${link(EXAMPLES[6][1])}
 
@@ -215,23 +215,23 @@ ${printerTable('Printer', others)}
 Up to ${Plain.LONGEST} characters in a link, ${Drawers.MOST} drawers in a cabinet, ${MOST.designs} different cabinets, ${MOST.cabs} in all, ${MOST.cols} stacks of up to ${MOST.high}. Labels and names have up to 60 letters; letters of the Latin, Greek and Cyrillic alphabets can be printed.
 `;
 
-// ---- a picture of a messy place, and an assistant in a chat that has no programs: the short way of skills/organize-from-photos, and as much of the guide as a link by hand needs
+// ---- a messy place, and an assistant in a chat that has no programs: as much of the guide as a link by hand needs
 export const TALKS = {
   own: 'printer=P1S&own_drawer=340x430x80mm&bins=cutlery,2*bin+2x3=Peelers,12+AA+batteries,fill',
   field: 'printer=P1S&own_drawer=126x168mm&bins=bin+2x2=Batteries,bin+1x4=Pens,fill',
   cabinet: 'printer=P1S&name=Craft+corner&width=4&depth=5&drawers=8:Paint,6:Tape:bin+2x3=Rolls:fill,6:Glue,thin:Pencils',
 };
-const talk = `# Take a picture. Get it organized.
+const talk = `# Get a place organized
 
-For an AI assistant in a chat. The person you are talking with comes from ${PAGE}, a free page that designs fully customizable 3D-printed storage for people's things: bins, drawers and cabinets, compatible with Gridfinity. They send you a picture of a messy place, just as it is. You need no programs for this: you look, you answer, and later you write one link. Use their language and plain, short sentences.
+For an AI assistant in a chat. The person you are talking with comes from ${PAGE}, a free page that designs fully customizable 3D-printed storage for people's things: bins, drawers and cabinets, compatible with Gridfinity. They tell you about a messy place. You need no programs for this: you listen, you answer, and later you write one link. Use their language and plain, short sentences.
 
-No picture yet? Ask for it. A few words about the place work too.
+A few words about the place are enough. Is there a picture with it? Then look at that, too.
 
 ## 1. Your first answer: about 80 words
 
-1. What you see, in half a line, so that a mistake shows.
-2. **One thing to do now that helps today.** Ten minutes at most, nothing to print, nothing to buy. Often one thing lies on top of what they need, or does not belong there. Say where it lives from now on. Only what the picture shows: you cannot see whether something jams.
-3. **One question: what should it be like?** Give them two or three answers to choose from, made for this picture. One is that it is good enough now, another that you plan bins for it.
+1. What the place is like, in half a line, so that a mistake shows.
+2. **One thing to do now that helps today.** Ten minutes at most, nothing to print, nothing to buy. Often one thing lies on top of what they need, or does not belong there. Say where it lives from now on. Only what you know: do not guess whether something jams.
+3. **One question: what should it be like?** Give them two or three answers to choose from, made for this place. One is that it is good enough now, another that you plan bins for it.
 
 > The shelf by the front door with gloves, bike lights, dog things and chargers. The dog's towel covers half of it. Hang it on a hook beside the leash, and let it live there from now on. Then you see the rest.
 >
@@ -244,7 +244,7 @@ No list of everything they own. Nobody has to empty, count or sort anything for 
 Offer the smallest thing to print that makes this place better, in one sentence. If a box they have does the same, say that instead. After a yes, ask only what you do not know yet, in one message, with your guess beside each:
 
 - **Which 3D printer?** None? A library, a school or a print service can print the files. Leave \`printer\` out then.
-- **How big is the drawer inside:** width, depth, and the height that is free when it is shut? A ruler is enough. Without one, ${PAGE}?measure measures it from printed cards and a photo.
+- **How big is the drawer inside:** width, depth, and the height that is free when it is shut? A ruler is enough.
 
 ## 3. The link
 
@@ -274,7 +274,7 @@ After \`#\` come settings, \`name=value\`, with \`&\` between them. A space is \
 
 **Say this with the first link:** "Open the link. Change what you like. Press Get print file on the page Print, and open that file in the program of your printer." Bins are new and not test-printed yet, so one bin first shows whether it fits. Bins stay in place on a non-slip mat; take 2 mm off the height in the link for it.
 
-**Afterwards:** a wish, another picture or a word that was wrong: change the link and send the new one. If one step is enough for them, stop there. More places come one after the other.
+**Afterwards:** a wish, or a word that was wrong: change the link and send the new one. If one step is enough for them, stop there. More places come one after the other.
 
 ## Rules
 
@@ -285,7 +285,7 @@ After \`#\` come settings, \`name=value\`, with \`&\` between them. A space is \
 - **One layer.** Bins never stand on each other: with the drawer open, everything is seen and reached at once.
 - **What goes where is theirs to decide.** Any thing may go into any bin.
 
-With tools for files and programs (Claude Code, for example) there is more: lists, sizes, whole rooms: https://github.com/lukevalenty/gridfinidrawer/tree/main/skills/organize-from-photos
+With tools for files and programs (Claude Code, for example), tools/cabinet.js checks your link: https://github.com/lukevalenty/gridfinidrawer#let-an-assistant-write-the-settings
 `;
 
 // ---- the tool in one file

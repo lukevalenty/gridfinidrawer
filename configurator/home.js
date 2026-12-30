@@ -1,6 +1,6 @@
 // Home: "What would you like to do?" The ways into the page, each by its name, and one button to go on with what is there. The pages themselves are in ui.js.
 //   Home.show()     brings its words up to date
-//   gfdStart(way)   'picture' or 'design': where the introduction lets people go on
+//   gfdStart(way)   'design' or 'examples': where the introduction lets people go on
 'use strict';
 {
 const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n);
@@ -17,14 +17,13 @@ const land = () => { const t = Workspace.wide && UI.tab === 'Item' && $('it-titl
 const go = (id, f) => $(id).addEventListener('click', () => { const was = UI.tab; f(); if (UI.tab !== was && !document.documentElement.classList.contains('intro-on')) land(); });
 // after the introduction: at the question
 new MutationObserver(() => { const a = document.activeElement; if (UI.tab === 'Home' && !document.documentElement.classList.contains('intro-on') && (!a || a === document.body || a.closest('#intro,#in3-top'))) $('h-home').focus({ preventScroll: true }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-go('goon', () => UI.show(UI.last)); go('go-photo', () => UI.show('Photo')); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
+go('goon', () => UI.show(UI.last)); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
 go('go-own', () => { if (!plain()) G.plain(); UI.show('Item'); UI.top(); });
 // bins without a cabinet, in a drawer that is there already. A cabinet of one's own goes under My projects first
 function bins() { if (!V('only_bins')) { const op = G.hooks.keep(), st = G.design.write(G.state); G.open({ ...st, preset: null, name: '', params: { ...st.params, only_bins: true } }, op, Project.mine || undefined); if (op) UI.kept(op.after.name); } }
 go('go-bins', () => { bins(); UI.show('Item'); UI.top(); });
-go('go-measure', () => BinsUI.measure());
 go('fitprinter', () => $('printernow').click());
-// the two ways on at the end of the introduction (intro.js): a picture first, or one's own design. What is on the screen already stays
-window.gfdStart = way => { UI.show(way === 'picture' ? 'Photo' : 'Item'); land(); };
+// the two ways on at the end of the introduction (intro.js): one's own design, or the examples. What is on the screen already stays
+window.gfdStart = way => { UI.show(way === 'examples' ? 'Home' : 'Item'); land(); };
 window.Home = { show };
 }
