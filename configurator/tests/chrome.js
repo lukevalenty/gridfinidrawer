@@ -13,7 +13,8 @@ const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json:
 const wait = ms => new Promise(r => setTimeout(r, ms)), NAME = 'gfd-chrome-', running = new Map();
 // runs in app.js: one picture in a second is drawn, the others only put everything in its place. now(): the next one is drawn
 function seldom() { const real = renderer.render; let t0 = -1e9; renderer.now = () => { t0 = -1e9; gfd.draw(); }; renderer.render = (s, c) => { const t = performance.now(); if (t - t0 > 1000) t0 = t; if (t - t0 < 25) return real.call(renderer, s, c); s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); }; }
-const COARSE = [['new THREE.WebGLRenderer({ antialias: true,', 'new THREE.WebGLRenderer({ antialias: false,'], ['renderer.setPixelRatio(Math.min(devicePixelRatio, 2));', `renderer.setPixelRatio(0.25); (${seldom})();`], ['renderer.shadowMap.enabled = true;', 'renderer.shadowMap.enabled = false;']];
+const COARSE = { '/app.js': [['new THREE.WebGLRenderer({ antialias: true,', 'new THREE.WebGLRenderer({ antialias: false,'], ['renderer.setPixelRatio(Math.min(devicePixelRatio, 2));', `renderer.setPixelRatio(0.25); (${seldom})();`], ['renderer.shadowMap.enabled = true;', 'renderer.shadowMap.enabled = false;']],
+  '/platepics.js': [['new T.WebGLRenderer({ antialias: true,', 'new T.WebGLRenderer({ antialias: false,'], ['R.shadowMap.enabled = true;', 'R.shadowMap.enabled = false;']], '/intro.js': [['ratio = Math.min(devicePixelRatio || 1, 2)', 'ratio = 0.25']] };
 // The page's folder. The workers that run OpenSCAD come with a cache around them (enginecache.js), unless engine is 'real': pieces that were built before are there at once
 const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q, a) => {
   const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u), say = (n, b = '', type = 'text/plain') => { a.writeHead(n, { 'content-type': type }); a.end(b); }, key = /^\/__engine\/([0-9a-f]{64})$/.exec(u);
@@ -25,8 +26,7 @@ const serve = (dir, engine) => new Promise(r => { const s = http.createServer((q
   // (its big store of ready pieces, unpacked for every page that opens, is not needed either: they come from the cache)
   if (engine !== 'real' && u === '/units_more.json' && path.resolve(dir) === PAGE) { say(200, '{"built":' + JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, 'units.json'))).built) + ',"units":[]}', TYPES.json); return; }
   // (drawing in software takes most of the time of a test, and nobody looks at the picture: a quarter of the points in each direction, no smooth edges, no shadows, and one picture in a second. Where things are stays the same)
-  if (engine !== 'real' && process.env.SOFTWARE && u === '/app.js' && path.resolve(dir) === PAGE) { let t = fs.readFileSync(f, 'utf8'); for (const [a, b] of COARSE) { if (!t.includes(a)) throw new Error(`chrome.js: app.js has no longer ${a}`); t = t.replace(a, b); } say(200, t, TYPES.js); return; }
-  if (engine !== 'real' && process.env.SOFTWARE && u === '/intro.js' && path.resolve(dir) === PAGE) { say(200, fs.readFileSync(f, 'utf8').replace('ratio = Math.min(devicePixelRatio || 1, 2)', 'ratio = 0.25'), TYPES.js); return; }
+  if (engine !== 'real' && process.env.SOFTWARE && COARSE[u] && path.resolve(dir) === PAGE) { let t = fs.readFileSync(f, 'utf8'); for (const [a, b] of COARSE[u]) { if (!t.includes(a)) console.log(`(chrome.js: ${u} has no longer ${a}, so it is drawn as finely as for people, which takes long)`); t = t.replace(a, () => b); } say(200, t, TYPES.js); return; }
   fs.readFile(f, (e, b) => say(e ? 404 : 200, e ? '' : b, TYPES[f.split('.').pop()]));
 }).listen(0, '127.0.0.1', () => r(s)); });
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -57,9 +57,10 @@ function watch(more) {
   const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };
   const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.jobs = new Set(); this.addEventListener('message', e => { const m = e.data || {}; if (this.jobs.has(m.id)) { if (m.done !== undefined || m.error) this.over(m.id); } else if (this.asked) { this.asked--; open--; } }); }
     over(id) { if (this.jobs.delete(id)) open--; }
-    postMessage(...a) { super.postMessage(...a); const m = a[0] || {}; if (/^(start|put|yield)$/.test(m.type) || m.take) return; if (m.stop) { this.over(m.stop); return; } if (m.kind && m.id) { for (const j of this.jobs) this.over(j); this.jobs.add(m.id); } else this.asked++; open++; } terminate() { open -= this.asked + this.jobs.size; this.asked = 0; this.jobs.clear(); super.terminate(); } };
+    postMessage(...a) { super.postMessage(...a); const m = a[0] || {}; if (/^(start|put|yield)$/.test(m.type) || m.take) return; if (m.stop) { this.over(m.stop); return; } if (m.kind && m.id && !m.type) { for (const j of this.jobs) this.over(j); this.jobs.add(m.id); } else this.asked++; open++; } terminate() { open -= this.asked + this.jobs.size; this.asked = 0; this.jobs.clear(); super.terminate(); } };
   const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
   window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms && (held || now() > end + more || open <= 0 && !frames.size && !moving())) done('calm'); else real(go, 16); }; real(go, 0); });
+  window.calm.left = () => JSON.stringify({ answers: open, frames: frames.size, moving: moving(), timers: [...timers.values()].map(t => Math.round(t - now())) });      // (what it waits for, to find out why a test takes long)
 }
 async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];
