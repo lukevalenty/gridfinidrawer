@@ -1,10 +1,11 @@
 // Every kind of color change, in headless Chrome: it does what its name says (a color for all drawers is for ALL drawers), one Undo gives exactly the state before, and Redo the state after.
-//   node configurator/tests/colors_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
+//   node configurator/tests/colors_test.js [width] [height] [part ...]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
+//     parts: changes (every kind of change), all (a color for all of a kind is for all of them), ways (every way the picker offers, and Undo while it is open). Without one: all three, one after the other
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
 const path = require('path'), { open } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = process.env.PAGE || path.join(__dirname, '..'), J = JSON.stringify;
-let bad = 0, all = 0;
+let bad = 0, all = 0; const PARTS = ['changes', 'all', 'ways'], parts = process.argv.length > 4 ? process.argv.slice(4) : PARTS; if (parts.some(p => !PARTS.includes(p))) { console.error(`parts: ${PARTS.join(', ')}`); process.exit(2); }
 const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
   const web = await open({ dir });
@@ -40,7 +41,7 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     }
     const is = (got, want) => got === want || `${got} WANTED ${want}`, wide = !phone;
 
-    all: { if (process.env.CASES) break all;
+    if (parts.includes('changes')) {
     await begin('?t=1');
     await change('a drawer', () => D(2), () => dot('frontdots'), async () => (await fronts()).split(',')[2] !== '10604'); await change('a drawer from the picker, three tried', () => D(1), async () => { await more('frontdots'); for (const c of ['10400', '10300', '10200']) await take(c); await shut(); }, async () => is((await fronts()).split(',')[1], '10200'));
     await change('its label', () => D(1), () => dot('labeldots')); await change('the words on its label', () => D(1), () => dot('worddots')); await change('a label from the picker', () => D(0), async () => { await more('labeldots'); await take('10700'); await shut(); }, async () => is(await fil('labels_0'), '10700')); await change('the words from the picker', () => D(0), async () => { await more('worddots'); await take('10400'); await shut(); }, async () => is(await fil('labels_0', 'text'), '10400'));
@@ -64,6 +65,7 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     { await sel({ type: 'cab', id: b }); const s0 = J(JSON.parse(await see()).designs); await visit('#c-group-drawer-body', '10200'); await still(); await sel({ type: 'cab', id: a }); await still(); await press('#undo'); await still(); const s1 = JSON.parse(await see()); ok('Undo after another cabinet was selected', J(s1.designs) === s0); }
     if (wide) { id = a; await C(); await visit('#c-piece-drawer_face_0-body', '10300'); await change('these colors for all cabinets', C, () => press("[...document.querySelectorAll('#it-others button')].find(b => /colors for all/.test(b.textContent))"), async () => is(await run(`(p => JSON.stringify(p[0]) === JSON.stringify(p[1]))(['${a}', '${b}'].map(id => { const s = Project.item(id).state; return [0, 1, 2, 3].map(k => Paint.filament(s.paint, Paint.front(k), 'body', s.bed)); }))`), true)); }
     }
+    if (parts.includes('all')) {
     // ---- a color for all drawers is for all drawers, in whatever order they were colored before, and wherever it is chosen
     const own = { 'one by one': async () => { for (const [k, c] of [[0, '10300'], [2, '10400']]) { await D(k); await more('frontdots'); await take(c); await shut(); } }, 'given to all, then one': async () => { await D(1); await dot('frontdots'); await press('#sayfix'); await D(2); await more('frontdots'); await take('10700'); await shut(); }, 'all fronts, then one': async () => { await C(); await visit('#c-piece-drawer_face-body', '10101'); await visit('#c-piece-drawer_face_3-body', '10300'); }, 'and like the others again': async () => { await D(0); await more('frontdots'); await take('10300'); await shut(); await D(1); await more('frontdots'); await take('10300'); await shut(); await press('#row-colors .only'); await menu('Same as'); } };
     const where = { 'under Colors': async () => { await C(); await visit('#c-group-drawer-body', '10200'); }, ...(wide ? { 'what the drawers share': async () => { await C(); await more('frontdots'); await take('10200'); await shut(); } } : {}) }; let q = 10;
@@ -73,6 +75,8 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     await visit('#c-piece-slider_left-body', '10300'); ok('two colors are called Mixed', await run("document.getElementById('c-group-slider-body').textContent") === 'Mixed'); await visit('#c-group-slider-body', '10700'); ok('all sliders', await fil('slider_left') === '10700' && await fil('slider_right') === '10700' && /^All sliders are/.test(await say()), await say());
     await visit('#c-group-cabinet-text', '10400'); await visit('#c-piece-drawer_floor-text', '10300'); await visit('#c-all-all-text', '10100'); ok('all part names', await fil('cabinet_top', 'text') === '10100' && await fil('drawer_floor', 'text') === '10100' && /^All part names are/.test(await say()), await say()); ok('but not the words on the labels, which have a color of their own', await fil('labels_1', 'text') === '10101');
     await run("gfd.setMany({ handle_style: 'original', handle_style_each: ['', 'none'] })"); await run("(e => { e.value = 'none'; e.dispatchEvent(new Event('change')); })(document.getElementById('p-handle_style'))"); await wait(300); ok('the handle for all drawers is for all drawers too', await run("gfd.drawers().map(d => d.pull).join()") === 'none,none,none,none', await run("gfd.drawers().map(d => d.pull).join()"));
+    }
+    if (parts.includes('ways')) {
     // ---- from many colors to exactly the one underneath, which the ones without a color of their own still have: through every way the picker offers, for everything that is for all of a kind
     {
       await begin('?t=50'); await C(); const base = await run('JSON.stringify(gfd.state.paint)'), hueOf = c => run(`(h => [...document.querySelectorAll('#pk-hues button')].map(b => b.dataset.v.slice(4)).find(v => v && v === h))(Colors.hueOf(Filaments.get('${c}').hex))`);
@@ -111,7 +115,8 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     await tried(); await run("document.getElementById('pk-colors').querySelector('button').focus()"); await key('z', 90, 4); ok('the keys in the picker', await fronts() === four('10604') && await shown(), await fronts()); await key('z', 90, 12); ok('and Redo', await fronts() === four('10200'), await fronts()); await key('z', 90, 4); await shut();
     await tried(); await over('undo'); ok('Undo in the bar beside the picker', await fronts() === four('10604'), await fronts()); if (await shown()) await shut();
     await tried(); await take('10604'); const t0 = await run('gfd.stamp'); await shut(); await press('#undo'); await still(); ok('back to where it began is no step of its own', await run('gfd.stamp') !== t0 && await run('gfd.drawers().length') !== 4, await run('gfd.stamp') + t0);
+    }
     if (errors.length) { bad++; console.error('ERRORS', errors.slice(0, 5).join('\n')); }
-    console.log(bad ? `${bad} of ${all} went wrong` : `all ${all} colors checks passed (${width} x ${height})`);
+    console.log(bad ? `${bad} of ${all} went wrong` : `all ${all} colors checks passed (${width} x ${height}; ${parts.join(', ')})`);
   } catch (e) { bad++; console.error(e); } finally { await web.close(); process.exit(bad ? 1 : 0); }
 })();
