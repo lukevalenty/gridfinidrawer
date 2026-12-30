@@ -102,6 +102,8 @@ function key(e, k, i) {
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === i && !some().length && !e.shiftKey) open(k, i); else { pick(i, e); again(); } } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (!some().includes(i)) { sel = i; also = []; } remove(); }
 }
 
+// a drawer holds so many bins and no more (things.js: clean). true: n more are too many, and that is said
+const tooMany = (l, n = 1) => l.length + n > T.MANY && (UI.tell(`${T.MANY} bins is the most in one drawer.`), true);
 // ---------------------------------------------------------------- what can be done with the selected one
 const act = f => () => { const k = which(), l = listOf(k); if (l[sel]) f(k, l, room(k)); };
 const remove = act((k, l) => { if (some().length) { const s = also, n = s.length; sel = -1; also = []; several = false; keep(k, l.filter((_, j) => !s.includes(j))); UI.tell(`${n} bins are gone.`, true); return; } const n = the(l[sel]), i = sel; sel = -1; keep(k, l.filter((_, j) => j !== i)); UI.tell(`${n} is gone.`, true); });
@@ -110,11 +112,11 @@ const TOOLS = { remove() { remove(); }, move: act(() => { moving = true; show();
   turn: act((k, l, dr) => {
     const t = T.turned(l[sel], dr.W, dr.D); if (!T.inside(t, dr.W, dr.D)) { UI.tell('There is no room to turn it.'); return; }
     const a = l.slice(); a[sel] = t; const n = T.put(a, sel, t[1], t[2], dr.W, dr.D); if (n) keep(k, n); else UI.tell('There is no room to turn it. Take something out first.'); }),
-  copy: act((k, l, dr) => { if (some().length) { const n = l.slice(); for (const j of also) { const q = T.spot(l[j], n, dr.W, dr.D); if (!q) { UI.tell('There is no room for another set of them in this drawer.'); return; } n.push(q); } also = n.map((_, j) => j).slice(l.length); sel = also[0]; keep(k, n); return; } const q = T.spot(l[sel], l, dr.W, dr.D); if (!q) { UI.tell('There is no room for another one in this drawer.'); return; } sel = l.length; keep(k, [...l, q]); }) };
+  copy: act((k, l, dr) => { if (tooMany(l, some().length || 1)) return; if (some().length) { const n = l.slice(); for (const j of also) { const q = T.spot(l[j], n, dr.W, dr.D); if (!q) { UI.tell('There is no room for another set of them in this drawer.'); return; } n.push(q); } also = n.map((_, j) => j).slice(l.length); sel = also[0]; keep(k, n); return; } const q = T.spot(l[sel], l, dr.W, dr.D); if (!q) { UI.tell('There is no room for another one in this drawer.'); return; } sel = l.length; keep(k, [...l, q]); }) };
 for (const n of ['turn', 'copy', 'remove']) { const f = TOOLS[n]; TOOLS[n] = () => { moving = false; f(); }; }
 $('binadd').addEventListener('click', () => { want = null; open(which(), -1); });
 // with a bin selected: as many more of it as there is room for. Without: plain ones
-$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k); if (sel >= 0) { const n = l.slice(); for (let q; n.length < T.MANY && (q = T.spot(l[sel], n, dr.W, dr.D));) n.push(q); if (n.length === l.length) { UI.tell('No other one has room here.'); return; } keep(k, n); UI.tell(`${n.length - l.length} more ${n.length - l.length === 1 ? 'is' : 'are'} in the drawer.`, true); return; } const n = T.fill(l, dr.W, dr.D, only() ? T.fillHigh(dr) : dr.fixed ? 0 : dr.u); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.`, true); });
+$('binfill').addEventListener('click', () => { const k = which(), l = listOf(k), dr = room(k); if (tooMany(l)) return; if (sel >= 0) { const n = l.slice(); for (let q; n.length < T.MANY && (q = T.spot(l[sel], n, dr.W, dr.D));) n.push(q); if (n.length === l.length) { UI.tell('No other one has room here.'); return; } keep(k, n); UI.tell(`${n.length - l.length} more ${n.length - l.length === 1 ? 'is' : 'are'} in the drawer.`, true); return; } const all = T.fill(l, dr.W, dr.D, only() ? T.fillHigh(dr) : dr.fixed ? 0 : dr.u), n = all.slice(0, T.MANY); sel = -1; keep(k, n); UI.tell(`${n.length - l.length} plain ${n.length - l.length === 1 ? 'bin' : 'bins'} added.${all.length > n.length ? ` ${T.MANY} is the most in one drawer.` : ''}`, true); });
 $('binclear').addEventListener('click', () => { sel = -1; keep(which(), []); UI.tell('The drawer is empty.', true); });
 
 // what is wrong with a bin, in words, and the change that makes it right: [{ text, fix, go }]
@@ -255,7 +257,7 @@ function oddBin(k, list) {
 let E = null;      // { k: drawer, i: the bin that is changed or -1, kind, P: its answers, w, d: squares set by hand or 0, u, turn }
 const box = $('binbox'), P0 = kind => Object.fromEntries(L.defaults(kind)), val = k => k in E.P ? E.P[k] : L.get(E.kind, [], k);
 function open(k, i, by = {}) {
-  if (k < 0) return; atHome(); instead = by.instead ?? -1; const q = i < 0 ? null : listOf(k)[i];
+  if (k < 0 || i < 0 && !(by.instead >= 0) && tooMany(listOf(k))) return; atHome(); instead = by.instead ?? -1; const q = i < 0 ? null : listOf(k)[i];
   if (q) { const b = T.own(q); E = { k, i, kind: q[0], P: Object.fromEntries(q[6]), w: b.w, d: b.d, u: q[7], turn: q[5], hand: true }; const m = T.least(q, room(k), style()); if (m && same(m, [q[3], q[4]])) E.hand = false;
     // two halves are changed together, as the one bin they are
     const j = otherHalf(listOf(k), i); if (j >= 0) { const [d, row] = E.P.part, w = T.least([q[0], 0, 0, 1, 1, 0, q[6].filter(x => x[0] !== 'part'), q[7]], room(k), style()); delete E.P.part; Object.assign(E, { half: j, at: [q[1], q[2] - row], d, hand: !(w && same(w, [q[3], d])) }); } } else E = null;
