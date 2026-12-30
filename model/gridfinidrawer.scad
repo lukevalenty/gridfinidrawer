@@ -192,6 +192,8 @@ drawer_lock = "none"; // [none, blade]
 only_drawer = -1;
 // The standard handle stands on its front and is a body of its own, `drawer_face_pull`, when it has another color. true: the front comes without it. (The view always has it apart: unit `pull`)
 pull_apart = false;
+// Drawers in one piece in several colors: bodies that are left out here because they come alone, with another color (lib/drawer_colors.scad). E.g. ["sides", "bottom"]
+drawer_apart = [];
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
 $fn = 40;
@@ -435,6 +437,7 @@ include <lib/low_drawer.scad>
 include <lib/one_layer.scad>
 include <lib/bins_drawer.scad>
 include <lib/one_layer_lock.scad>
+include <lib/drawer_colors.scad>
 include <lib/back_code.scad>
 include <lib/view_light.scad>
 
@@ -677,7 +680,7 @@ module ink_view(n) if (vl) { vl_up(1) names_view(n); vl_up(2) lever_view(n); vl_
 module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
 module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op())) color(pt(n)) if (vl) vl_ink(n); else
     if (joint_dots || th_own(n) || ol_own(n) || ol_wall(n) || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
-module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) vl_part(n); else part_asm(n); ink_view(n); }
+module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) { if (n == "drawer_floor" && dc_on()) { dc_rest(dc_parts()) vl_part(n); for (i = [0 : 3]) if (search([dc_names[i]], dc_parts())[0] != []) vl_up(4 + i) dc_body(dc_names[i]) vl_part(n); } else vl_part(n); } else part_asm(n); ink_view(n); }
 module drawer() {
     if (bt_grid() && !only_bins) bn_all_loose();
     if (op()) { vp(4) piece("drawer_floor"); vp(5) { if (!op_one()) piece("drawer_face"); if (hs() == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle); } }
@@ -960,8 +963,8 @@ else in_drawer(export_drawer) export_part(part);
 
 // Single parts. Drawer parts are built for drawer `export_drawer`.
 module export_part(part) {
-if (part == "drawer_floor") posed(part) drawer_floor();
-else if (part == "drawer_body") posed(part) op_all();
+if (part == "drawer_floor") posed(part) dc_rest(drawer_apart) drawer_floor();
+else if (part == "drawer_body") posed(part) dc_rest(drawer_apart) op_all();
 else if (part == "drawer_side_left") posed(part) drawer_side();
 else if (part == "drawer_side_right") posed(part) drawer_side(right = true);
 else if (part == "drawer_back") posed(part) drawer_back();
@@ -979,6 +982,7 @@ else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
     for (n = ["drawer_floor", "drawer_body"]) if (part == str(n, "_things") && bn_fixed_ink()) posed(n) bn_all_fixed("words");
+    for (n = ["drawer_floor", "drawer_body"], b = dc_parts()) if (part == str(n, "_", b)) posed(n) dc_body(b) part_asm(n);
     handles_part(part);
     labels_part(part);
     stacking_part(part);
