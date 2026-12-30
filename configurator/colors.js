@@ -176,7 +176,7 @@ const changed = () => G.stamp !== start;
 function back(again) { if (again ? !undone || !G.canRedo : !changed()) return; undone = !again; told = ''; if (again) G.redo(); else G.undo(); if ($('picker').open) fill(); }
 function pick(c) {
   if (!$('picker').open) { G.within('colors'); start = G.stamp; told = ''; undone = false; }
-  cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; opener = c.id || `c-${c.scope}-${c.k}-${c.what}`;
+  cur = c; type = Filaments.get(now(c)).type; maker = makerOf(type); hue = ''; $('pk-q').value = ''; asked(false); opener = c.id || `c-${c.scope}-${c.k}-${c.what}`;
   $('pk-more').open = false; $('pk-another').open = false;
   fill();
   if (!$('picker').open) $('picker').showModal();
@@ -189,7 +189,9 @@ function typical(v) {
 }
 // (each: several drawer fronts at once, workspace.js. look: a dot of a color only shows its shades; a choice closes the picker, palette.js)
 const keep = v => { told = ''; undone = false; if (cur.set) cur.set(v); else { const c = cur; if (c.each) for (const x of c.each) put(...slotOf(x), v); else { const n = whole(c, v); told = said(c, n); } after(); } if (cur.then) cur.then(); if ($('picker').open) fill(); };
-function take(code) { MyPrinters.spool(code); keep(code); }
+function take(code) { asked(false); MyPrinters.spool(code); keep(code); }
+// while somebody types, a phone gives the answers the room above its keyboard (ui.css). With a color taken the picture is seen again
+function asked(on) { $('picker').classList.toggle('asked', on); if (!on && document.activeElement === $('pk-q') && matchMedia('(pointer:coarse)').matches) $('pk-q').blur(); }
 function fill() {
   const c = cur, feet = c.k === 'feet', text = c.what !== 'body', use = c.what === 'use', fams = text ? families(c) : null, f = Filaments.get(now(c)), on = mixed(c) ? '' : f.code, ok = allowed(c), q = $('pk-q').value.trim();
   const makers = MAKERS.filter(([m]) => typesOf(m, ok).length), home = Filaments.home(bed()); if (!makers.some(m => m[0] === maker) && maker !== 'all') maker = makers.some(m => m[0] === home) ? home : makers[0][0];
@@ -197,7 +199,7 @@ function fill() {
   if (types.length && !types.some(t => t.id === type)) type = types[0].id;
   const T = Filaments.type(type), foc = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.v : '';
   const M = mixed(c), S = c.each && !c.set ? '' : scopeOf(c); $('pk-undo').disabled = !changed();
-  $('picker').classList.toggle('asked', !!q); $('pk-title').textContent = c.k === 'drawer' && c.scope === 'group' && !text && G.value('num_drawers') > 1 ? `All ${G.value('num_drawers')} drawers` : text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
+  $('pk-title').textContent = c.k === 'drawer' && c.scope === 'group' && !text && G.value('num_drawers') > 1 ? `All ${G.value('num_drawers')} drawers` : text && !use && c.scope !== 'all' && !c.id ? `${c.name}: ${word(c)}` : c.name;
   $('pk-now').replaceChildren('Now: ', ...(M ? [make('b', '', M.length > 3 ? `${M.length} colors` : list(M.map(x => Filaments.get(x).name))), S ? `. ${/^All|all/.test(S) ? 'Your choice is for all of them.' : 'Your choice is for all of it.'}` : ''] : [make('b', '', f.label)]));
   $('pk-now').hidden = !!c.look && !c.get(); $('pk-default').hidden = !own(c) || !!c.look; $('pk-default').textContent = use && c.scope === 'all' ? 'Same as the part names again' : c.get ? 'Same as all bins again' : c.scope === 'piece' || (text && c.scope === 'group') ? 'Same as the others again' : 'Back to the first color';
   $('pk-why').textContent = text ? `${use ? 'A symbol' : 'Text'} has to stick to the part, so only ${list(fams)} is shown.` : feet ? 'The feet are soft, so only TPU is shown.' : '';
@@ -229,7 +231,7 @@ function fill() {
   $('pk-mat').replaceChildren(...['PLA', 'PETG', 'ABS', 'ASA', 'TPU'].filter(m => ok({ family: m === 'ASA' ? 'ABS' : m })).map(m => new Option(m, m)));
   if (foc) { const b = [...$('picker').querySelectorAll('[data-v]')].find(x => x.dataset.v === foc); if (b) b.focus(); }
 }
-$('pk-q').addEventListener('input', () => { hue = ''; fill(); }); $('pk-q').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+$('pk-q').addEventListener('input', () => { hue = ''; asked(!!$('pk-q').value.trim()); fill(); }); $('pk-q').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 $('pk-maker').addEventListener('change', () => { maker = $('pk-maker').value; fill(); });
 $('pk-another').addEventListener('toggle', () => { if ($('pk-another').open) { const q = $('pk-q').value.trim(); if (q && !/^#/.test(q) && !$('pk-name').value) $('pk-name').value = q.slice(0, 40); } if ($('pk-another').open) $('pk-another').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 $('pk-form').addEventListener('submit', e => { e.preventDefault(); const code = Filaments.mine($('pk-mat').value, $('pk-hex').value, $('pk-name').value); take(code); $('pk-another').open = false; $('picker').querySelector('.dbody').scrollTop = 0; });
