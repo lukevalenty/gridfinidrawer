@@ -11,7 +11,7 @@ LEAST=0.8; STEP=0.4; AREA=1.0      # the columns' distance; places smaller than 
 one=lambda u,w=2,**k:dict(grid_width=w,grid_depth=2,num_drawers=2,drawer_bin_units=[6,u],drawer_slides='simple',simple_drawer_build='one_piece',handle_style='none' if w<3 else 'flip_pull',export_drawer=1,**k)
 thin=lambda z,**k:dict(grid_width=3,grid_depth=3,num_drawers=3,covered_drawers=True,drawer_bin_units=[6,'one layer','low 2'],drawer_slides_each=['',z,z],one_layer_stop=True,export_drawer=1,**k)
 spring=dict(grid_width=4,grid_depth=2,num_drawers=1,drawer_bin_units=[6],covered_drawers=True,drawer_lock='blade',lock_type='spring')
-lock=dict(grid_width=4,grid_depth=4,num_drawers=2,drawer_bin_units=[6,6],covered_drawers=True,drawer_lock='blade',carry_handle=True)
+lock=dict(grid_width=4,grid_depth=4,num_drawers=2,drawer_bin_units=[6,6],covered_drawers=True,drawer_lock='blade',lock_type='click',carry_handle=True)
 PARTS=[(f'drawer_body, one piece, {u} units',one(u,part='drawer_body')) for u in(4,5,6,10)]+[(f'drawer_body, body and front, {u} units, covered',{**one(u,part='drawer_body',covered_drawers=True),'simple_drawer_build':'body_front','handle_style':'original'}) for u in(4,5,8)]
 PARTS+=[('drawer_body, 3 deep',{**one(4,part='drawer_body'),'grid_depth':3})]
 PARTS+=[(f'thin drawer, {p}, {z}',thin(z,one_layer_pull=p,part='drawer_floor')) for p,z in(('columns','simple'),('push_button','simple'),('folding','simple'),('folding','sliders'))]
