@@ -359,7 +359,7 @@ function turn(v) {
   if (first) { sel = valid(sel.type === 'project' && Project.now.items.length < 2 ? { type: 'cab', id: Project.now.active } : sel); tellPage(); } $('pagebar').hidden = !v || UI.tab === 'Item';
   // who has something already goes on with it
   if (v && first && UI.tab === 'Home' && !location.hash && !(G.plainOne && Project.now.items.length < 2)) select(sel, { force: true, first: true });
-  draw(); Stage.turn(true); Stage.show(sel, { reset: true, now: true }); if (!first && window.PrintRoom) PrintRoom.fit();
+  draw(); Stage.turn(true); Stage.show(sel, { reset: true, now: true }); if (window.PrintRoom) PrintRoom.fit();      // (also at the start: a page that is loaded again on Print is there before it is known how wide it is)
 }
 Object.assign(Tree.on, { select, act, hover: s => Stage.hover(s), drop(what, d) {
   if (what === 'drawer') { const { s, to } = d; if (to.id === s.id) { const at = to.at > s.k ? to.at - 1 : to.at; if (at !== s.k) { if (s.id !== Project.now.active) select(s); const n = UI.moveTo(s.k, at, 1); if (n !== null) select({ type: 'drawer', id: s.id, k: n }, { force: true, quiet: true }); } } else { const n = Project.moveDrawers(s.id, [s.k], to.id, to.at); if (n >= 0) select({ type: 'drawer', id: to.id, k: n }, { force: true, quiet: true }); } }
