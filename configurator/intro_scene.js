@@ -6,13 +6,13 @@
 'use strict';
 const T3 = root.THREE, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 // the acts in their order; intro.js has a part of the page for each. T = 3.5 is the middle of the fourth
-const ACTS = ['pencils', 'thin', 'open', 'size', 'bottoms', 'shop', 'craft', 'kitchen', 'carry', 'look', 'wall', 'print', 'build', 'end'], N = Object.fromEntries(ACTS.map((k, i) => [k, i]));
+const ACTS = ['pencils', 'thin', 'open', 'size', 'bottoms', 'shop', 'craft', 'kitchen', 'cover', 'carry', 'look', 'wall', 'print', 'build', 'end'], N = Object.fromEntries(ACTS.map((k, i) => [k, i]));
 const HUES = N.look, WALL = N.wall, PRINT = N.print, END = N.end, OPEN = N.open, CARRY = N.carry, EARLY = N.size;      // (EARLY: from here on intro_more.json is needed)
 const smooth = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };                       // starts and stops with weight
 const span = (T, a, b, f = smooth) => f(clamp((T - a) / (b - a)));
 const snap = t => { t = clamp(t); return t < 0.86 ? 0.965 * smooth(t / 0.86) : 0.965 + 0.035 * ((t - 0.86) / 0.14) ** 3; };     // a part arrives, feels its hook, and clicks home
 // where things stand on the table: far enough apart that a neighbor is not in the picture, near enough that the way from one to the next is never empty
-const X = { pencils: 0, first: -950, size: -1900, bottoms: -2900, shop: -3850, craft: -4700, kitchen: -5600, carry: -6550, look: -7550, end: -9050 }; X.plates = X.look;
+const X = { pencils: 0, first: -950, size: -1900, bottoms: -2900, shop: -3850, craft: -4700, kitchen: -5600, cover: -6500, carry: -7400, look: -8400, end: -9900 }; X.plates = X.look;
 const STOP = 200;                                                                             // how far a drawer comes out on its sliders (200.4 at most)
 
 // ---------------------------------------------------------------- light and material
@@ -121,7 +121,7 @@ function make(canvas, o = {}) {
   function put(parent, geo, mat) { const m = new T3.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m; }
   const library = text => new Promise((ok, no) => { const w = new Worker('viewworker.js?intro', { type: 'module' }); w.onerror = e => { w.terminate(); no(new Error(e.message)); }; w.onmessage = ({ data: m }) => { w.terminate(); m.type === 'error' ? no(new Error(m.message)) : ok(m.units); }; w.postMessage({ type: 'library', id: 1, text }); });
   const E3 = new T3.Euler(), quat = (x, y, z) => new T3.Quaternion().setFromEuler(E3.set(x, y, z, 'ZYX'));      // (first about x, then y, then z)
-  const absorb = async text => { const l = library(text), j = JSON.parse(text); delete j.units; for (const u of await l) { const k = `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(k)) units.set(k, u); } return j; };
+  const absorb = async text => { const l = library(text), j = JSON.parse(text); delete j.units; for (const u of await l) { const k = u.cover ? `cover ${u.unit} ${JSON.stringify(u.set)}` : `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`; if (!units.has(k)) units.set(k, u); } return j; };
   const rest = () => new Promise(r => setTimeout(r)), get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.text(); });
   // what the story begins with. The rest is fetched at once, but set up a piece at a time, while people read
   let more = null, whole = false, gone = false;
@@ -133,7 +133,7 @@ function make(canvas, o = {}) {
   async function loadMore(step = () => {}) {
     const d = await absorb(await more); if (gone) return; for (const k of ['plans', 'designs', 'paints', 'bins']) Object.assign(D[k], d[k]); for (const k of ['words', 'wall', 'spring']) D[k] = d[k]; for (const [n, p] of Object.entries(d.paints)) paintOf[n] = p;
     for (const [n, x] of Object.entries(D.wall.rows)) paintOf[n] = x.paint; paints[4] = paintOf.A;
-    for (const f of [() => { shapes(); buildSpace(); }, buildBottoms, buildShop, buildCraft, buildKitchen, () => { cabs.carry = cabinet('carry', X.carry, 'carry'); layOpen(cabs.carry); stock(cabs.carry, 2, 'first'); }, () => { W = cabs.look = cabinet('first', X.look, 'w'); }, buildWall, buildPlates, () => { cabs.end = cabinet('end', X.end, 'end'); }]) { await rest(); if (gone) return; f(); step(); }
+    for (const f of [() => { shapes(); buildSpace(); }, buildBottoms, buildShop, buildCraft, buildKitchen, buildCover, () => { cabs.carry = cabinet('carry', X.carry, 'carry'); layOpen(cabs.carry); stock(cabs.carry, 2, 'first'); }, () => { W = cabs.look = cabinet('first', X.look, 'w'); }, buildWall, buildPlates, () => { cabs.end = cabinet('end', X.end, 'end'); }]) { await rest(); if (gone) return; f(); step(); }
     whole = true;
   }
   // a cabinet as groups that move: p.top, p.left ..., and for each drawer d: { all (what slides), left, right (sliders), parts }. full: with its bins and what lies in them
@@ -146,7 +146,7 @@ function make(canvas, o = {}) {
       let parent;
       if (/^(drawer_|labels|handles|slider_|pull|bin|hf)/.test(u.unit)) {
         const d = c.d[u.drawer] || (c.d[u.drawer] = { all: group(c.all), parts: {}, sl: {} });
-        if (/^slider/.test(u.unit)) { parent = d.sl[u.unit.slice(7)] = group(c.all, ...u.at); parent.userData.home = u.at; } else { const short = u.unit === 'bin' ? 'bin' + u.bin : u.unit.replace('drawer_', ''); parent = d.parts[short] = group(d.all, ...u.at); parent.userData.home = u.at; }
+        if (/^slider/.test(u.unit)) { parent = d.sl[u.unit.slice(7)] = group(c.all, ...u.at); parent.userData.home = u.at; } else { const short = u.unit === 'bin' ? 'bin' + u.bin : /^drawer_cover/.test(u.unit) ? 'slat' + u.bin : u.unit.replace('drawer_', ''); parent = d.parts[short] = group(d.all, ...u.at); parent.userData.home = u.at; }
         if (u.unit === 'bin') { const b = D.bins[name][u.drawer][u.bin], own = { g: parent, b, drawer: u.drawer, home: u.at }; c.bins.push(own); own.things = thingsOf(b); for (const t of own.things) { parent.add(t.g); t.g.position.set(t.at[0], t.at[1], t.at[2] + b.floor); t.g.quaternion.copy(t.q); } }
       } else parent = c.p[to[u.unit]];
       for (const b of mesh.bodies) {
@@ -371,6 +371,22 @@ function make(canvas, o = {}) {
     old.stacks = []; const tray = c.bins[0]; ['fork', 'knife', 'knife', 'spoon'].forEach((k, i) => { const [, b, z] = tray.b.things[i], h = group(tray.g), n = k === 'knife' ? 3 : 6; for (let j = 0; j < n; j++) { const m = put(h, shared1(k, CUTLERY[k]), steelish()); m.position.set((b[0] + b[2]) / 2 + ((j * 7) % 3 - 1) * 0.7, (b[1] + b[3]) / 2 + ((j * 5) % 4 - 1.5) * 1.5, z + tray.b.floor + 1.5 + j * 3.1); m.rotation.z = ((j * 3) % 5 - 2) * 0.006; } old.stacks.push(h); });
     [[c.bins[1], cork, 7], [c.bins[2], clip, 6]].forEach(([b, k, n], i) => pour(b.g, [5, 9, floorAt(b.g.children[0].geometry, 21, 60), 32, 108], [k], n, 5 + i));
   }
+  // ---- a drawer with a sliding cover: it rolls shut over the bins, the handle in front folds out, and the drawer is a case. held: the drawer round the hinge of its handle; case: that, turned and lifted
+  let kase = null;
+  function buildCover() {
+    const c = cabs.cover = cabinet('cover', X.cover, 'cover'), d = c.d[2], z = c.m.z[2], spin = group(c.all, 84, 84, 0), tilt = group(spin), zh = 41.6; tilt.add(d.all); kase = { d, z, spin, tilt, s: c.s.drawers[2], low: tableZ + 0.2 - lowest(d.all), hinge: [-c.m.face - 3.8, zh] };
+    const u = 7, top = 3.1 + 4 + 7 * (u - 1) + 4.4 + 6.25 - 0.25; kase.hinge[1] = Math.min(top - 9.8, Math.max((top - 2.5) / 2, 41.6));
+  }
+  // shut: 0 .. 1; fold: the handle, 0 .. 1; up: 0 the drawer stands on the table, 1 it hangs from its handle
+  function coverAt(j) {
+    const c = (a, b, f) => span(j, a, b, f), shut = c(0.08, 0.36), fold = c(0.44, 0.52), up = c(0.55, 0.72), away = c(0.90, 1.08), K = kase, [hy, hz] = K.hinge, p = K.d.parts, r = Math.PI / 180;
+    for (const q of o.units.coverPoses(cabs.cover.s, K.s, 1 - shut)) { const g = p['slat' + q.i]; g.position.set(q.at[0], q.at[1], q.at[2] + K.z); g.rotation.x = q.turn * r; }
+    // (the side is glass for as long as the cover moves: one sees it run in its rails, round the back and under the floor)
+    ghosts(p.side_right.children, c(0.0, 0.07) - c(0.36, 0.43), 0.16);
+    const h = p.handles, home = h.userData.home, a = -fold * 90 * r; h.rotation.x = a; h.position.set(home[0], home[1] + hy - (hy * Math.cos(a) - hz * Math.sin(a)), home[2] + hz - (hy * Math.sin(a) + hz * Math.cos(a)));
+    // turned round the hinge until the front is on top, and round itself, so that one sees the cover
+    const t = -up * 90 * r, H = [hy, hz + K.z]; K.d.all.position.set(-84, -H[0], -H[1]); K.tilt.rotation.x = t; K.tilt.position.set(0, H[0] - 84, H[1] + K.low + 190 * up + 26 * c(0.62, 0.78) + 430 * away); K.spin.rotation.z = -150 * r * c(0.56, 0.78);
+  }
   // the bins of one drawer once more in a drawer of the same size of another cabinet
   function stock(c, k, from) { const a = cabs[from], z = c.m.z[k] + c.s.grid_extra_thickness - a.m.z[2] - a.s.grid_extra_thickness; for (const b of a.bins.filter(b => b.drawer === 2)) { const g = b.g.clone(); g.position.set(b.home[0], b.home[1], b.home[2] + z); c.d[k].all.add(g); c.d[k].parts['stock' + b.home] = g; } }
   // ---- the front levers of the top drawer: how their points move when pressed (lib/slide_stops.scad: ts_at, ts_put; the measures are those of a 6-unit slider)
@@ -547,6 +563,7 @@ function make(canvas, o = {}) {
     if (show(cabs.craft, near(N.craft))) { const j = N.craft, shut = 1 - s(j + 0.86, j + 1.0), D3 = cabs.craft.d, m = s(j + 0.40, j + 0.58); slide(D3[2], (122 * s(j + 0.03, j + 0.20) - 78 * m) * shut); slide(D3[1], 88 * s(j + 0.44, j + 0.60) * shut); slide(D3[0], 130 * s(j + 0.48, j + 0.66) * shut); }
     if (old.all) { old.all.visible = near(N.kitchen); if (old.all.visible) { const j = t - N.kitchen, out = OLD.far * (s(N.kitchen - 0.06, N.kitchen + 0.10) - s(N.kitchen + 0.85, N.kitchen + 1.0)); old.drawer.position.y = -out;
       cabs.kitchen.bins.forEach((b, i) => { const f = (j - 0.12 - 0.13 * i - (i ? 0.17 : 0)) / 0.16; b.g.visible = f > 0; b.g.position.z = b.home[2] + 560 * (1 - snapDown(f)); }); old.stacks.forEach((g, i) => { const f = (j - 0.27 - 0.045 * i) / 0.13; g.visible = f > 0; g.position.z = 420 * (1 - snapDown(f)); }); } }
+    if (show(cabs.cover, near(N.cover, 0.3, 0.12))) coverAt(t - N.cover);
     // ---- the lock bar, its frame and the lock spring (lib/spring_lock.scad: 12 mm sideways, a slope of 22 degrees after 2.8 mm; the spring snaps the bar over from its middle on)
     if (show(cabs.carry, near(CARRY, 0.25, 0.12))) {
       const h = cabs.carry, k = (t - CARRY) / 0.76, b = (t0, t1) => span(k, t0, t1), tug = k > 0.62 && k < 0.73 ? Math.abs(Math.sin((k - 0.62) / 0.11 * Math.PI * 4)) : 0, P = h.p, shut = b(0.46, 0.58), V = D.spring, x = V.S * (1 - shut), rise = -clamp((x - V.level) * Math.tan(22 * Math.PI / 180), 0, V.lift); P.bar.position.set(x, 0, 0); P.frame.position.z = rise;
@@ -704,28 +721,33 @@ const SHOTS = [
   [7.04, at('kitchen', 131, -60, 130), [176, 176, 86], 24, 40, 0.90],
   [7.40, at('kitchen', 131, -72, 140), [160, 160, 60], 16, 50, 0.92],
   [7.84, at('kitchen', 131, -84, 136), [160, 160, 46], 6, 60, 0.92],
-  [8.02, at('carry', 126, 60, 72), [146, 116, 100], 42, 27, 0.94],
-  [8.68, at('carry', 126, 60, 72), [146, 116, 100], 44, 27, 0.94],
-  [8.82, at('carry', 84, 76, 116), [116, 108, 128], 30, 18, 0.90],
-  [8.94, at('carry', 84, 76, 150), [122, 110, 156], 26, 15, 0.90],
-  [9.04, at('look', 84, 50, 76), [118, 130, 90], 26, 24, 0.86],
-  [9.40, at('look', 84, 40, 78), [118, 140, 92], 32, 25, 0.88],
-  [9.74, at('look', 84, 40, 80), [112, 146, 92], 30, 28, 0.90],
-  [9.90, at('look', 84, 60, 84), [130, 120, 96], 28, 25, 0.90],
-  [10.13, at('look', 116, 60, 100), [350, 110, 106], 30, 28, 0.98],
-  [10.28, at('look', 104, 60, 104), [334, 110, 106], 24, 31, 0.98],
-  [10.40, at('look', 84, 60, 120), [312, 110, 110], 19, 33, 0.98],
-  [10.53, at('look', 84, 70, 190), [312, 104, 170], 26, 20, 0.93],
-  [10.68, at('look', 84, 70, 225), [312, 104, 190], 25, 16, 0.93],
-  [10.84, at('look', 84, 70, 186), [312, 104, 204], 19, 9, 0.92],
-  [10.98, at('look', 84, 70, 186), [312, 104, 204], 17, 9, 0.92],
-  [11.20, at('look', 84, -625, 150), [580, 830, 220], 11, 28, 1],
-  [11.80, at('look', 84, -630, 100), [572, 825, 190], 5, 38, 1],
-  [12.03, at('end', 84, 40, 90), [150, 150, 110], 34, 26, 0.90],
-  [12.50, at('end', 84, 0, 86), [150, 200, 110], 36, 25, 0.90],
-  [12.82, at('end', 84, 0, 86), [150, 190, 106], 34, 24, 0.90],
-  [13.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
+  [8.03, at('cover', 84, 60, 26), [120, 140, 46], 46, 26, 0.90],
+  [8.36, at('cover', 84, 60, 26), [120, 140, 46], 40, 27, 0.90],
+  [8.52, at('cover', 84, 30, 50), [124, 170, 70], 24, 28, 0.90],
+  [8.72, at('cover', 84, 84, 106), [130, 90, 136], 16, 14, 0.88],
+  [8.86, at('cover', 84, 84, 112), [130, 90, 140], 12, 13, 0.88],
+  [9.02, at('carry', 126, 60, 72), [146, 116, 100], 42, 27, 0.94],
+  [9.68, at('carry', 126, 60, 72), [146, 116, 100], 44, 27, 0.94],
+  [9.82, at('carry', 84, 76, 116), [116, 108, 128], 30, 18, 0.90],
+  [9.94, at('carry', 84, 76, 150), [122, 110, 156], 26, 15, 0.90],
+  [10.04, at('look', 84, 50, 76), [118, 130, 90], 26, 24, 0.86],
+  [10.40, at('look', 84, 40, 78), [118, 140, 92], 32, 25, 0.88],
+  [10.74, at('look', 84, 40, 80), [112, 146, 92], 30, 28, 0.90],
+  [10.90, at('look', 84, 60, 84), [130, 120, 96], 28, 25, 0.90],
+  [11.13, at('look', 116, 60, 100), [350, 110, 106], 30, 28, 0.98],
+  [11.28, at('look', 104, 60, 104), [334, 110, 106], 24, 31, 0.98],
+  [11.40, at('look', 84, 60, 120), [312, 110, 110], 19, 33, 0.98],
+  [11.53, at('look', 84, 70, 190), [312, 104, 170], 26, 20, 0.93],
+  [11.68, at('look', 84, 70, 225), [312, 104, 190], 25, 16, 0.93],
+  [11.84, at('look', 84, 70, 186), [312, 104, 204], 19, 9, 0.92],
+  [11.98, at('look', 84, 70, 186), [312, 104, 204], 17, 9, 0.92],
+  [12.20, at('look', 84, -625, 150), [580, 830, 220], 11, 28, 1],
+  [12.80, at('look', 84, -630, 100), [572, 825, 190], 5, 38, 1],
+  [13.03, at('end', 84, 40, 90), [150, 150, 110], 34, 26, 0.90],
+  [13.50, at('end', 84, 0, 86), [150, 200, 110], 36, 25, 0.90],
+  [13.82, at('end', 84, 0, 86), [150, 190, 106], 34, 24, 0.90],
   [14.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
+  [15.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
 ];
 // the colors it tries on, in the filaments the configurator has
 const PAINTS = [

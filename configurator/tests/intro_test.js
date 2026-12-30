@@ -4,7 +4,7 @@
 const path = require('path'), { open } = require('./chrome.js'), Tool = require('../../tools/cabinet.js'), Designs = require('../intro_designs.js'), wait = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 // the designs in plain words: nothing of them is changed or left out (that batteries lie down in a low drawer is no change)
-for (const [n, says] of Object.entries(Designs)) { const c = Tool.check(says), l = [...c.changed.filter(x => !/so they lie down/.test(x)), ...c.problems]; ok(`the design ${n}`, !l.length, l.join(' ')); }
+for (const [n, says] of Object.entries(Designs)) { const c = Tool.check(says.replace(/^d-/, '#d-')), l = [...c.changed.filter(x => !/so they lie down/.test(x)), ...c.problems]; ok(`the design ${n}`, !l.length, l.join(' ')); }
 (async () => {
   const web = await open({ dir: path.join(__dirname, '..') }), { send, run, until } = web.first;
   try {

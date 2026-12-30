@@ -27,7 +27,7 @@ go('fitprinter', () => $('printernow').click());
 window.gfdStart = async (way, says) => {
   if (way !== 'open') { UI.show(way === 'examples' ? 'Home' : 'Item'); land(); return; }
   for (let i = 0; i < 400 && !(window.Project && Project.now && G.stamp); i++) await new Promise(r => setTimeout(r, 50));
-  const hash = Plain.compact('#' + says, true).hash; if (/^#s-/.test(hash)) { G.hooks.take(await LinkModel.open(() => Arrange.decode(hash))); return; }
+  const hash = /^d-/.test(says) ? '#' + says : Plain.compact('#' + says, true).hash; if (/^#s-/.test(hash)) { G.hooks.take(await LinkModel.open(() => Arrange.decode(hash))); return; }
   const op = G.hooks.keep(); Project.receive(await LinkModel.open(() => ShareCode.find(hash)), op); UI.show('Item'); land(); if (op) UI.kept(op.after.name);
 };
 window.Home = { show };

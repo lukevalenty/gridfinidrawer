@@ -23,7 +23,7 @@ const full = (params, o = {}) => { const st = { use: 'workshop', load: 'medium',
 const Tool = require('../tools/cabinet.js'), Said = Tool.plain(), SAYS = require('./intro_designs.js'), Bins = require('./bins.js'), Things = require('./things.js');
 const designs = {}, paints = {}, bins = {};
 for (const [name, says] of Object.entries(SAYS)) if (name !== 'wall') {      // (the wall: rows, below)
-  const c = Tool.check(says); if (c.changed.some(x => !/so they lie down/.test(x)) || c.problems.length) throw new Error(`intro: ${name}: ${[...c.changed, ...c.problems].join(' ')}`);
+  const c = Tool.check(says.replace(/^d-/, '#d-')); if (c.changed.some(x => !/so they lie down/.test(x)) || c.problems.length) throw new Error(`intro: ${name}: ${[...c.changed, ...c.problems].join(' ')}`);
   const { st } = Said.open(c.link.replace(/^[^#]*/, '')).cabs[0]; designs[name] = { ...full(st.params, st), ...st.params, drawer_open: 0 }; paints[name] = st.paint;
   // what lies in the bins, as the model reckons with it. [kind, what the bin says about itself, its floor, its things]
   const lists = st.params.only_bins ? [st.params.own_drawer_things] : designs[name].drawer_things || []; bins[name] = lists.map(l => (l || []).map(q => { const k = Things.look(q); return { kind: q[0], said: Object.fromEntries(q[6].filter(x => x[0] === 'labels' || x[0] === 'sizes')), w: q[3], d: q[4], floor: Bins.FLOOR, things: k.plan[4].map(t => t.map(v => Array.isArray(v) ? v.map(c => +c.toFixed(2)) : typeof v === 'number' ? +v.toFixed(3) : v)) }; }));
@@ -43,14 +43,14 @@ function pack({ i, position, index }) {
   return { i, p: plain(byAxis, 4), x: plain(back, 4) };
 }
 const have = new Set(JSON.parse(read('units.json')).units.map(u => `${u.unit} ${u.slot} ${JSON.stringify(u.set)}`)), units = [], plans = {}; let early = true;
-const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, bodies: m.bodies.filter(b => unit !== 'lock' || b.i < 3).map(pack), key, early });      // (the lock spring and its cover: spring)
+const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const cover = /^cover /.test(key), m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set, ...(cover ? { cover } : {}) }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, ...(cover ? { cover } : {}), bodies: m.bodies.filter(b => unit !== 'lock' || b.i < 3).map(pack), key, early });      // (the lock spring and its cover: spring)
   console.log(unit, slot, m.bodies.map(b => b.i).join(), tri, JSON.stringify(units.at(-1)).length); };
 // (what the story does not show: the cabinet that grows is made by stretching the first one, and of the one with four bottoms only its drawers are there)
-const mine = (name, u) => u.unit !== 'back_code' && name !== 'shelf' && !(name === 'bottoms' && /^(cabinet_|feet|slider_)/.test(u.unit));
+const mine = (name, u) => u.unit !== 'back_code' && name !== 'shelf' && !(name === 'cover' && u.drawer !== 2) && !(name === 'cover' && /^slider_/.test(u.unit)) && !(name === 'bottoms' && /^(cabinet_|feet|slider_)/.test(u.unit));
 for (const [name, d] of Object.entries(designs).sort((a, b) => FIRST.includes(b[0]) - FIRST.includes(a[0]))) {
   const p = U.plan(d), us = p.units.filter(u => mine(name, u)).flatMap(u => name === 'pencils' && u.unit === 'drawer_floor' ? [3, 0, 1, 2].map(i => ({ ...u, unit: 'hf' + i, key: u.key.replace('drawer_floor', 'hf' + i) })) : [u]); early = FIRST.includes(name);
   // (the mesh a piece is made of, its place, its color tag)
-  plans[name] = { m: { ...p.m, slide: undefined }, high: d.only_bins ? 0 : Drawers.inside(k => d[k] ?? U.def[k], p.s.drawers), units: us.map(u => ({ unit: u.unit, drawer: u.drawer, ...(u.unit === 'bin' ? { bin: u.bin } : {}), key: u.key, at: u.at })) };
+  plans[name] = { m: { ...p.m, slide: undefined }, high: d.only_bins ? 0 : Drawers.inside(k => d[k] ?? U.def[k], p.s.drawers), units: us.map(u => ({ unit: u.unit, drawer: u.drawer, ...(u.bin === undefined ? {} : { bin: u.bin }), key: u.key, at: u.at })) };
   for (const u of us) { early = FIRST.includes(name) && !(u.unit === 'bin' && u.drawer < 2); await build(u.key, u.unit, u.slot, u.set); }      // (bins in drawers that stay shut at first can come later)
 }
 early = false;
