@@ -50,6 +50,8 @@ def parts():
                 if u=='slim' and q=='simple': continue
                 for z in ((False,True) if w==4 else (False,)): add(f'{u}, {q}, {w} wide'+(', lock' if z else ''),dict(grid_width=w,grid_depth=4,num_drawers=3,drawer_bin_units=[6,u,6],covered_drawers=True,drawer_slides_each=['',q,''],one_layer_stop=True,**({'drawer_lock':'blade'} if z else {})),(['drawer_body'] if q=='simple' else DR+SL),(1,))
         add(f'cabinet of low drawers {w} wide',dict(grid_width=w,grid_depth=4,num_drawers=4,drawer_bin_units=[6,'one layer','slim','low 2'],covered_drawers=True),CAB)
+    for w,dp,u in((4,4,7),(2,2,5),(3,3,7),(6,6,6)):
+        for p in('side_left','side_right','floor','front','handle','key','cover'): out.append((f'sliding cover {w}x{dp}x{u}: {p}',dict(rc_part=p,grid_width=w,grid_depth=dp,bin_units=u,print_layout=True,_file='roll_cover.scad')))
     bins=json.loads(subprocess.run(['node','-e','''const A=process.argv[1]+'/../',B=require(A+'bins.js'),T=require(A+'things.js'),o=[];for(const k of T.ORDER)for(const [n,S] of Object.entries(B.KINDS[k].sets)){const q=T.bin([k,0,0,1,1,0,B.pairs(S),0]),m=T.least(q,null,'raised');if(m){q[3]=m[0];q[4]=m[1];o.push([k+', '+n,q])}}console.log(JSON.stringify(o))''',HERE],capture_output=True,text=True,check=True).stdout)
     for n,q in bins: out.append(('bin: '+n,dict(only_bins=True,own_drawer_width=8,own_drawer_depth=9,own_drawer_things=[q],bin_no=0,part='bin',print_layout=True)))
     return out
@@ -67,7 +69,7 @@ def one(q):
     if r[1]!='error': os.makedirs(os.path.dirname(p),exist_ok=True); w=f'{p}_{os.getpid()}_{i}'; json.dump(r[1:],open(w,'w')); os.replace(w,p)
     return r
 def made(q):
-    i,(n,d)=q; f=f'{T}/{i}'; open(f+'.scad','w').write(f'include <{MODEL}>\n'+''.join(f'{k}={json.dumps(v)};\n' for k,v in d.items()))
+    i,(n,d)=q; f=f'{T}/{i}'; open(f+'.scad','w').write(f'include <{os.path.join(os.path.dirname(MODEL),d.get("_file","gridfinidrawer.scad"))}>\n'+''.join(f'{k}={json.dumps(v)};\n' for k,v in d.items() if k[0]!='_'))
     for again in range(3):
         r=subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',f+'.stl',f+'.scad'],capture_output=True,text=True)
         if r.returncode>=0: break

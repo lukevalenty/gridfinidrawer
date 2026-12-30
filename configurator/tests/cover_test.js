@@ -27,7 +27,7 @@ const path = require('path'), fs = require('fs'), { open } = require('./chrome.j
     ok('the switch is there, off, with its badge', await run("!coverbox.hidden && !cover.checked && !cover.disabled && !!coverbox.querySelector('.xp')")); const before = await drawer();
     await run('cover.click()'); await drawn(); let d = await drawer();
     ok('it has a cover and is one unit higher', d.cover && d.u === before.u + 1 && !(await J('gfd.drawers()[0]')).cover, JSON.stringify([before.u, d.u, d.cover])); ok('the floors are thick enough, the drawers open', await V('grid_extra_thickness') >= 5 && !await V('covered_drawers') && !await V('low_drawers'));
-    const meshes = () => J("gfd.view.meshes.map(m => m.userData.id + '|' + m.userData.hex)"), M = await meshes(); ok('its parts are in the picture', ['drawer_cover', 'drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'handles'].every(n => M.some(x => x.startsWith(n + ' 1 ')))
+    const meshes = () => J("gfd.view.meshes.map(m => m.userData.id + '|' + m.userData.hex)"), M = await meshes(); ok('its parts are in the picture', ['drawer_cover_edge', 'drawer_cover_40', 'drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'handles'].every(n => M.some(x => x.startsWith(n + ' 1 ')))
       && !M.some(x => /^drawer_back 1 /.test(x)) && M.some(x => /^drawer_back 0 /.test(x)), M.filter(x => / 1 /.test(x)).join(' ')); await shot('cover_on');
     ok('bins of one unit less', await run("Things.drawer(gfd.value, 1, gfd.drawers()[1]).u") === before.u);
     // how it rolls: every piece on its way, in the picture and in the plan alike
