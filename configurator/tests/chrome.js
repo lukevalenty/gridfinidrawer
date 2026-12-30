@@ -41,7 +41,7 @@ if (process.env.PICTURES) { const say = console.error; console.error = (...a) =>
   for (const send of tabs.values()) { const f = path.join(process.env.PICTURES, `${name}${n++ ? '-tab' + n : ''}.jpg`); taken.push(send('Runtime.evaluate', { expression: '(r => r && r.now && (r.now(), new Promise(f => setTimeout(f, 400))))(window.gfd && gfd.view.renderer)', awaitPromise: true }).then(() => send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).then(r => { fs.mkdirSync(process.env.PICTURES, { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); }).catch(() => { /* the page is gone */ })); } }; }
 
 // In the page, before anything else: knows what is still to come there (timers, frames, fetches, answers of workers, animations). calm(ms): waits as long as something is to come within ms, and ms at the most,
-// (partstore.js gives no answer to what it is only to keep)
+// (partstore.js gives no answer to what it is only to keep; planner.js says how far it is until it is done, and nothing any more when it is stopped or gets another job)
 // counted in turns of the page itself: on a busy computer the turns are longer, so it waits longer. With nothing to come it returns at once
 // more: where the picture is drawn in software, a movement may have hardly begun by then. So long, in ms, it goes on waiting for what has begun: an animation, a frame, an answer. Not while a finger is down: that would make a long press of a tap
 function watch(more) {
@@ -55,7 +55,9 @@ function watch(more) {
   window.requestAnimationFrame = f => { const id = more ? --last : frame(t => { frames.delete(id); f(t); }); if (more) later.set(id, [real(() => { later.get(id)[1] = frame(t => { later.delete(id); frames.delete(id); f(t); }); }, 80), 0]); frames.add(id); return id; };
   window.cancelAnimationFrame = id => { frames.delete(id); if (!more) { noFrame(id); return; } const l = later.get(id); if (l) { clear(l[0]); noFrame(l[1]); later.delete(id); } };
   const get = window.fetch; window.fetch = (...a) => { open++; const p = get(...a), done = () => { open--; }; p.then(done, done); return p; };
-  const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.addEventListener('message', () => { if (this.asked) { this.asked--; open--; } }); } postMessage(...a) { super.postMessage(...a); if (/^(start|put|yield)$/.test((a[0] || {}).type)) return; this.asked++; open++; } terminate() { open -= this.asked; this.asked = 0; super.terminate(); } };
+  const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.asked = 0; this.jobs = new Set(); this.addEventListener('message', e => { const m = e.data || {}; if (this.jobs.has(m.id)) { if (m.done !== undefined || m.error) this.over(m.id); } else if (this.asked) { this.asked--; open--; } }); }
+    over(id) { if (this.jobs.delete(id)) open--; }
+    postMessage(...a) { super.postMessage(...a); const m = a[0] || {}; if (/^(start|put|yield)$/.test(m.type) || m.take) return; if (m.stop) { this.over(m.stop); return; } if (m.kind && m.id) { for (const j of this.jobs) this.over(j); this.jobs.add(m.id); } else this.asked++; open++; } terminate() { open -= this.asked + this.jobs.size; this.asked = 0; this.jobs.clear(); super.terminate(); } };
   const moving = () => document.getAnimations().some(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
   window.calm = ms => new Promise(done => { const end = now() + ms; let turns = 0, still = 0; const go = () => { turns++; still = !held && now() > free && open <= 0 && !frames.size && !moving() && ![...timers.values()].some(t => t <= end) ? still + 1 : 0; if (still > 2 || turns * 16 >= ms && (held || now() > end + more || open <= 0 && !frames.size && !moving())) done('calm'); else real(go, 16); }; real(go, 0); });
 }
