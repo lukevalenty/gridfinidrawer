@@ -117,5 +117,7 @@ function take(i) { const x = L[i]; if (!x) return; box.value = ''; shut(); box.b
 box.addEventListener('input', draw); box.addEventListener('focus', () => { small = null; if (box.value) draw(); }); box.addEventListener('blur', () => setTimeout(shut, 120));
 box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (box.value) { box.value = ''; shut(); } else box.blur(); return; } if (list.hidden || !L.length) return; const to = { ArrowDown: at + 1, ArrowUp: at - 1 + L.length }[e.key]; if (to !== undefined) { e.preventDefault(); point(to % L.length); } else if (e.key === 'Enter') { e.preventDefault(); take(at); } });
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && box.offsetParent && !document.querySelector('dialog[open]')) { e.preventDefault(); box.focus(); box.select(); } });
+// (where there is little room the words in the empty box are shorter, not cut off)
+new ResizeObserver(() => { const t = $('seek').clientWidth < 150 ? 'Find' : 'Find anything'; if (box.placeholder !== t) box.placeholder = t; }).observe($('seek'));
 window.Seek = { answers, go: place, get SETTINGS() { return SETTINGS; } };
 }
