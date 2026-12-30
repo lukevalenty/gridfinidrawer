@@ -14,7 +14,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # (update-*: a version is tested there first, and main then takes exactly that commit: main only takes commits that have "CI passed")
+    branches: [main, 'update-*']
   workflow_dispatch:
 
 permissions:
@@ -73,7 +74,7 @@ jobs:
         run: |
           case "$EVENT" in
             pull_request) python3 -I .github/ci/tidy.py HEAD^1 HEAD^2 ;;
-            push) python3 -I .github/ci/tidy.py "$BEFORE" ;;
+            push) if [ "$GITHUB_REF" = refs/heads/main ]; then python3 -I .github/ci/tidy.py "$BEFORE"; else python3 -I .github/ci/tidy.py origin/main; fi ;;
             *) python3 -I .github/ci/tidy.py ;;
           esac
         env:
