@@ -26,10 +26,10 @@ const HELP = () => {
   };
 };
 (async () => {
-  const web = await open({ dir: process.env.PAGE || path.join(__dirname, '..') }), { send, run, until } = web.first;
+  const web = await open({ dir: process.env.PAGE || path.join(__dirname, '..') }), { send, run, until, calm } = web.first;
   try {
     await send('Runtime.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" }); await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
-    const drawn = async () => { await wait(120); await until("/^Rendered/.test(document.getElementById('statustext').textContent)"); await wait(phone ? 650 : 520); };
+    const drawn = async () => { await wait(120); await until("/^Rendered/.test(document.getElementById('statustext').textContent)"); await wait(phone ? 650 : 520); await calm(500); };      // (the camera has come to rest too)
     const load = async (q = '') => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: web.url + q }); if (!await until("window.Workspace && Workspace.on && /^Rendered/.test(document.getElementById('statustext').textContent)", 120)) throw new Error('no picture'); await run(`(${HELP})()`); };
     const step = async (name, f) => { if (f) await run(f); await drawn(); const r = await run('sq.see()'); ok(`${name}: everything is in the picture`, r === '', r); }, inside = () => run("document.getElementById('sec-drawer-inside').open = true");
     await load(); await run("gfd.setPrinter('h2c')");

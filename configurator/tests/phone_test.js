@@ -3,9 +3,8 @@
 // HOMES is the list. A setting that moves changes its line here; a line may only go when its setting goes on every screen.
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open, wait: rest } = require('./chrome.js');
 const width = +process.argv[2] || 390, height = +process.argv[3] || 844, dir = path.join(__dirname, '..');
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 
 // [what it is, where it was, what is selected, the section (- : the lines above the sections), what is there]
 // selected: project, cab, flat, comps, bins, pencil, simple (drawers), several (drawers), bin, word (a bin with a word), some (bins), own (a drawer one has), floor (a cabinet on a floor base)
@@ -125,22 +124,15 @@ const LIST = ['Home', 'My projects', 'Instructions', 'Introduction', 'All settin
 // the names of the steps still lead somewhere: [name, what is asked for, the section that opens]
 const WAYS = [['Lock', 'lock', 'sec-cab-extras'], ['Feet', 'rubber feet', 'sec-cab-stand'], ['Colors', 'colors', 'palette'], ['Extras', 'extras', 'sec-cab-extras'], ['Bins', 'add a bin', 'sec-drawer-inside']];
 
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0;
+let bad = 0;
 const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir }), { send, run, errors, calm } = web.first, wait = async ms => { await rest(ms); await calm(ms); };      // (and after it, as long as something is still to come in the page)
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } }
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(JSON.stringify({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
     const until = async (x, ms = 8000) => { for (let i = 0; i < ms / 100; i++) { if (await run(x)) return true; await wait(100); } return false; };
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true });
-    const load = async q => { await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${q}` }); await wait(300); await until("!!(window.Workspace && Workspace.on && window.Seek)", 40000); await wait(300); };
+    const load = async q => { await send('Page.navigate', { url: `${web.url}${q}` }); await wait(300); await until("!!(window.Workspace && Workspace.on && window.Seek)", 40000); await wait(300); };
     const tap = async (x, y) => { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(250); };
     const hit = async q => { const p = await run(`(() => { const e = document.querySelector(${JSON.stringify(q)}); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!p) { ok(`${q} can be tapped`, false); return; } await tap(...p); };
 
@@ -195,9 +187,11 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     await back(); ok('the next Back goes Home', await where() === 'Home|||', await where());
     await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await wait(500); ok('the introduction is open', await where() === 'Home||introduction|', await where());
     // turned while the story plays: it goes on to the same place
-    await run("document.getElementById('in3-next').click()"); await wait(300); await turn(true); await wait(500); let g = await run('Intro.state.goal'); for (let i = 0; i < 60; i++) { await wait(300); const v = await run('Intro.state.goal'); if (v === g) break; g = v; } const T0 = g;
+    await run("document.getElementById('in3-next').click()"); await wait(300); await turn(true); await wait(500);
+    // (where the story comes to rest: it has begun, and three looks find it at the same place)
+    const ended = async () => { await until('Intro.state.goal > 0', 20000); let g = -1, same = 0; for (let i = 0; i < 60 && same < 2; i++) { await wait(300); const v = await run('Intro.state.goal'); same = v === g ? same + 1 : 0; g = v; } return g; }; const T0 = await ended();
     await turn(false); await back(); ok('Back closes the introduction, and the page stays', await where() === 'Home|||', await where());
-    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); g = await run('Intro.state.goal'); for (let i = 0; i < 60; i++) { await wait(300); const v = await run('Intro.state.goal'); if (v === g) break; g = v; } ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
+    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); const g = await ended(); ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
     await turn(false); await back();
     // ---- a finger scrolls the page everywhere: also where it starts on the drawing of the compartments, which can be as large as the whole pane
     const swipe = async (x, y, by) => { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); for (let i = 1; i <= 8; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + by * i / 8 }] }); await wait(16); } await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(300); };
@@ -218,6 +212,6 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     await run("UI.show('Print')"); await until("[...document.querySelectorAll('.rm-tools button')].some(b => b.textContent === 'Single parts')"); await run("[...document.querySelectorAll('.rm-tools button')].find(b => b.textContent === 'Single parts').click()"); await wait(400);
     ok('the way back to the print plan covers nothing', await run("(() => { const b = document.getElementById('rm-back'), r = b.getBoundingClientRect(), p = document.getElementById('panes').getBoundingClientRect(); return !b.hidden && b.closest('#pane-Print') && Math.abs(r.top - p.top) < 24; })()"), await run("JSON.stringify(document.getElementById('rm-back').getBoundingClientRect())"));
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join(' | '));
-  } finally { chrome.kill(); server.close(); await wait(300); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) { /* Chrome is still closing */ } }
+  } finally { await web.close(); }
   if (bad) { console.error(`${bad} wrong at ${width} x ${height}`); process.exit(1); } console.log(`ok   ${HOMES.length} settings of the phone are at their thing (${width} x ${height})`); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

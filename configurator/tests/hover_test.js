@@ -2,25 +2,19 @@
 //   node configurator/tests/hover_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone, where nothing of this may show)
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open, wait: rest } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = process.env.PAGE || path.join(__dirname, '..'), J = JSON.stringify;
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, all = 0;
+let bad = 0, all = 0;
 const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir }), { send, run, errors, calm } = web.first;
+  // (real time, for this is about how long the mouse rests on something. After a longer rest everything that has begun is let come to its end)
+  const wait = async ms => { await rest(ms); if (ms >= 300) await calm(ms); };
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } } if (!page) throw new Error('Chrome did not start');
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(J({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     const there = "/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent)", still = async () => { for (let i = 0; i < 150; i++) { await wait(80); if (await run(there)) break; } await wait(160); };
-    const load = async q => { await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
+    const load = async q => { await send('Page.navigate', { url: `${web.url}${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
     const mouse = async (type, p, more = {}) => send('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'none', buttons: 0, clickCount: 1, ...more }), over = async (p, ms = 900) => { await mouse('mouseMoved', [p[0] + 1, p[1]]); await wait(90); await mouse('mouseMoved', p); await wait(ms); };
     const down = p => mouse('mousePressed', p, { button: 'left', buttons: 1 }), up = p => mouse('mouseReleased', p, { button: 'left' }), click = async p => { await mouse('mouseMoved', p); await wait(120); await down(p); await up(p); await wait(500); await still(); };
     const at = (want, part = '') => run(`(() => { const r = gfd.view.renderer.domElement.getBoundingClientRect(); let best = null, B = -1; for (let y = 6; y < r.height; y += 9) for (let x = 6; x < r.width; x += 9) { const p = [r.left + x, r.top + y]; if (document.elementFromPoint(...p) !== gfd.view.renderer.domElement) continue; const f = q => { const h = Stage.hit(...q); return !!h && (${want}); }; if (!f(p)) continue; let s = 0; for (const d of [6, 12, 18, 26]) for (const [a, b] of [[d, 0], [-d, 0], [0, d], [0, -d]]) if (f([p[0] + a, p[1] + b])) s++; for (const g of document.querySelectorAll('.grip3.on')) { const b = g.getBoundingClientRect(); if (Math.hypot(b.left + 22 - p[0], b.top + 22 - p[1]) < 50) s -= 30; } if (s > B) { B = s; best = p; } } return best; })()`);
@@ -37,7 +31,8 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
       await over(await front(2)); g = await hand(); if (g) { await down(g); for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', [g[0] - 6 * i, g[1] + 6 * i], { button: 'left', buttons: 1 }); await wait(30); } await up([g[0] - 48, g[1] + 48]); await wait(500); await still(); } ok('it can be pulled too', await out(2) > 15 && await now() === was, `${await out(2)}`);
       // ---- it goes, and it does not blink
       await away(); ok('the mouse has left: it is gone', !await hand()); await mouse('mouseMoved', await front(0)); await wait(40); ok('not at once', !await hand()); await wait(500); const b = await front(0); await over(b); g = await hand(); if (g) { let gone = 0; for (let i = 1; i <= 12; i++) { await mouse('mouseMoved', [b[0] + (g[0] - b[0]) * i / 12, b[1] + (g[1] - b[1]) * i / 12]); await wait(25); const h = await hand(); if (!h || Math.hypot(h[0] - g[0], h[1] - g[1]) > 2) gone++; } ok('on the way to it, it stays where it is', gone === 0, `${gone}`); await wait(1000); ok('and while the mouse is on it', !!await hand()); } else ok('the button of drawer 0', false);
-      { const L = []; for (const k of [0, 1, 2, 3]) L.push(await front(k)); await away(); let n = 0; for (const p of L) { await mouse('mouseMoved', p); await wait(70); if (await hand()) n++; } ok('passing quickly over all of them shows none', n === 0, `${n}`); await wait(500); ok('stopping does', !!await hand()); }
+      { const L = []; for (const k of [0, 1, 2, 3]) L.push(await front(k)); let n = 0; for (let go = 0, slow = 0; go < 6; go++) { await away(); n = slow = 0; for (const p of L) { const t = Date.now(); await mouse('mouseMoved', p); await wait(70); if (await hand()) n++; slow = Math.max(slow, Date.now() - t); } if (!n || slow < 110) break; }      // (again, when this computer was too busy to pass quickly)
+        ok('passing quickly over all of them shows none', n === 0, `${n}`); await wait(500); ok('stopping does', !!await hand()); }
       // ---- not while the view is turned, a menu is open, or colors are on
       { const p = await front(1), t = [p[0] + 60, p[1]]; await over(p); await run("window.away = [Math.round(gfd.view.camera.position.x)]"); await down(p); await mouse('mouseMoved', [p[0] + 30, p[1]], { button: 'left', buttons: 1 }); await wait(60); await mouse('mouseMoved', t, { button: 'left', buttons: 1 }); await wait(300); ok('not while the view turns', !await hand()); await up(t); await wait(300); }
       await run("Workspace.select({ type: 'cab', id: Project.now.active }, { force: true })"); await wait(600); await still(); { const p = await front(1); await over(p); await mouse('mousePressed', p, { button: 'right', buttons: 2 }); await mouse('mouseReleased', p, { button: 'right' }); await wait(700); ok('not under a menu', !await hand() && !await run("document.getElementById('wsmenu').hidden")); await over(await front(3)); ok('nor over another one then', !await hand()); await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await wait(300); }
@@ -54,5 +49,5 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
     }
     if (errors.length) { bad++; console.error('ERRORS', errors.slice(0, 5).join('\n')); }
     console.log(bad ? `${bad} of ${all} went wrong` : `all ${all} checks of the buttons under the mouse passed (${width} x ${height})`);
-  } catch (e) { bad++; console.error(e); } finally { chrome.kill(); server.close(); await wait(300); fs.rmSync(profile, { recursive: true, force: true }); process.exit(bad ? 1 : 0); }
+  } catch (e) { bad++; console.error(e); } finally { await web.close(); process.exit(bad ? 1 : 0); }
 })();

@@ -2,25 +2,17 @@
 //   node configurator/tests/palette_test.js [width] [height]        (run build.sh first. 1280 800: the computer; 390 844: a phone)
 //   CHROME=/path/to/chrome       Needs Node 22 or later (WebSocket) and, for three.js, the internet.
 'use strict';
-const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const path = require('path'), { open } = require('./chrome.js');
 const width = +process.argv[2] || 1280, height = +process.argv[3] || 800, phone = width < 701, dir = process.env.PAGE || path.join(__dirname, '..'), J = JSON.stringify;
-const CHROME = process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TYPES = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', ttf: 'font/ttf' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(dir, u === '/' ? 'index.html' : u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
-const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, all = 0;
+let bad = 0, all = 0;
 const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}`); };
 (async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-chrome-')), errors = [], chrome = spawn(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const web = await open({ dir }), { send, run, errors, calm: wait } = web.first;      // (wait: as long as something is still to come in the page, chrome.js)
   try {
-    let page; for (let i = 0; i < 80 && !page; i++) { await wait(250); try { const port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch (_) { /* not yet */ } } if (!page) throw new Error('Chrome did not start');
-    const ws = new WebSocket(page.webSocketDebuggerUrl), open = {}; let n = 0; await new Promise(r => { ws.onopen = r; });
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) open[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const t = (d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text; if (!/ResizeObserver/.test(t)) errors.push(t); } };
-    const send = (method, params = {}) => new Promise(r => { open[++n] = r; ws.send(J({ id: n, method, params })); });
-    const run = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) errors.push(`${expression.slice(0, 90)}: ${(r.exceptionDetails.exception || {}).description}`); return (r.result || {}).value; };
     await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" });
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phone }); await send('Emulation.setTouchEmulationEnabled', { enabled: phone });
     const there = "/^(Rendered|Quick|Pre-)/.test(document.getElementById('statustext').textContent)", still = async () => { for (let i = 0; i < 150; i++) { await wait(80); if (await run(there)) break; } await wait(160); };
-    const load = async q => { await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
+    const load = async q => { await send('Page.navigate', { url: `${web.url}${q}` }); for (let i = 0; i < 200; i++) { await wait(200); if (await run(`!!(window.Workspace && Workspace.on && document.getElementById('statustext') && ${there})`)) break; } await wait(400); };
     const real = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 }); await wait(250); };
     const over = async id => { const p = await run(`(r => [r.left + r.width / 2, r.top + r.height / 2])(document.getElementById('${id}').getBoundingClientRect())`); await real(...p); };
     const key = async (k, code, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: code, modifiers }); await wait(250); };
@@ -121,5 +113,5 @@ const ok = (name, v, more = '') => { all++; if (!v) { bad++; console.error(`BAD 
       await tap('drawer_face_2', 'body', other); await press('#sayfix'); await still(); ok('all drawers of that one', await col(other, 'drawer_floor') === '10301' && await col(act, 'drawer_floor') === '10604', await say()); await change('in all cabinets', async () => {}, () => press('#sayfix'), async t => is(await col(other, 'drawer_floor') + await col(act, 'drawer_floor'), '1030110301') === true && /^All drawers in all cabinets/.test(t) || t); await free(); await press("[...document.querySelectorAll('#themes button')][0]"); await press('#palpill .primary'); await still(); ok('an idea is for one', /is on /.test(await say()) && await col(other, 'drawer_face_3') === '10301', await say()); await change('and then for all', async () => {}, () => press('#sayfix'), async () => is(await col(a, 'drawer_face_3') + await col(a, 'drawer_face_0'), await col(b, 'drawer_face_3') + await col(b, 'drawer_face_0'))); }
     if (errors.length) { bad++; console.error('ERRORS', errors.slice(0, 5).join('\n')); }
     console.log(bad ? `${bad} of ${all} went wrong` : `all ${all} checks of the colors view passed (${width} x ${height})`);
-  } catch (e) { bad++; console.error(e); } finally { chrome.kill(); server.close(); await wait(300); fs.rmSync(profile, { recursive: true, force: true }); process.exit(bad ? 1 : 0); }
+  } catch (e) { bad++; console.error(e); } finally { await web.close(); process.exit(bad ? 1 : 0); }
 })();
