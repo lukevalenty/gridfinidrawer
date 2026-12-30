@@ -117,6 +117,13 @@ if (process.argv.includes('--add') && !wrong.length) {
     const st = D.read({ v: 2, name: 'Low ' + (i + 1), use: S.USES[i % S.USES.length], load: 'light', bed: beds[i], chosen: true, params, paint: {} }), link = S.encode(D.forLink(st, ''));
     links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
   }
+  // and drawers with a sliding cover, one of them in a color of its own
+  const CO = 3;
+  for (let i = 0; i < CO; i++) {
+    const params = { num_drawers: 3, grid_width: 4 + i, grid_depth: 4, label_texts: [word(i), word(i + 1), word(i + 2)], drawer_bin_units: [[6, 7, 6], [8, 7, 5], [7, 7, 9]][i], drawer_covers: [['', 'sliding'], ['sliding', 'sliding'], ['', '', 'sliding']][i] };
+    const st = D.read({ v: 2, name: 'Cover ' + (i + 1), use: S.USES[i], load: S.LOADS[i % S.LOADS.length], bed: 'h3c', chosen: true, params, paint: i ? {} : { piece: { drawer_cover_1: { body: hard[0] } } } }), link = S.encode(D.forLink(st, ''));
+    links.push({ made: day, version: 2, defaults: S.DEFAULTS.length - 1, link, opens: shows(link) });
+  }
   // and bins: every ready set once, loose and as part of the bottom, and without a cabinet
   const Bins = require(up('bins.js')), T = require(up('things.js')), all53 = T.ORDER.flatMap(k => Object.keys(Bins.KINDS[k].sets).map(s => [k, s])), Z = Math.ceil(all53.length / 6);
   for (let i = 0; i < Z; i++) {
@@ -127,7 +134,7 @@ if (process.argv.includes('--add') && !wrong.length) {
   }
   fs.writeFileSync(at('old_links.json'), '[\n' + links.map(l => JSON.stringify(l)).join(',\n') + '\n]\n');
   fs.writeFileSync(at('old_tables.json'), JSON.stringify(tables, null, 1) + '\n');
-  console.log(`added ${N + M + Q + LO + Z} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
+  console.log(`added ${N + M + Q + LO + CO + Z} links; words left over ${words.length}, filaments used ${h} of ${hard.length} and ${t} of ${tpu.length} soft`);
 }
 if (wrong.length) { console.error(`OLD LINKS: ${wrong.length} problem${wrong.length > 1 ? 's' : ''}\n  ` + wrong.slice(0, 20).join('\n  ')); process.exit(1); }
 console.log(`old links: ${links.length} open as they did, tables only grew; ${stops} with thin drawers from before their stop was usual`);
