@@ -184,6 +184,11 @@ const SIGN = {
   out(p, x, y, s) {                     // a drawer comes out
     const w = s * 0.055; p.rect(x + s * 0.08, y + s * 0.14, s * 0.84, s * 0.42, { r: s * 0.04, stroke: INK, lw: w }); p.rect(x + s * 0.17, y + s * 0.23, s * 0.66, s * 0.24, { r: s * 0.02, fill: '#dfe2e6', stroke: INK, lw: w * 0.7 }); arrow(p, [[x + s / 2, y + s * 0.5], [x + s / 2, y + s * 0.97]], w * 1.5);
   },
+  rocks(p, x, y, s) {                   // only if it rocks: a plate that stands crooked, and a question mark
+    const w = s * 0.055, a = -9 * RAD, c = [x + s * 0.5, y + s * 0.74], T = (u, v) => [c[0] + u * s * Math.cos(a) - v * s * Math.sin(a), c[1] + u * s * Math.sin(a) + v * s * Math.cos(a)];
+    p.line([[x + s * 0.06, y + s * 0.93], [x + s * 0.94, y + s * 0.93]], { stroke: INK, lw: w }); p.poly([T(-0.36, -0.08), T(0.36, -0.08), T(0.36, 0.13), T(0.27, 0.13), T(0.27, 0.03), T(-0.27, 0.03), T(-0.27, 0.13), T(-0.36, 0.13)], { fill: '#dfe2e6', stroke: INK, lw: w * 0.8 });
+    p.text('?', x + s * 0.5, y + s * 0.5, { size: s * 0.56, bold: true, align: 'center' });
+  },
   pair(p, x, y, s) { for (const i of [0, 1]) { const q = x + s * (0.06 + 0.45 * i); p.rect(q, y + s * 0.25, s * 0.43, s * 0.55, { r: s * 0.03, fill: '#dfe2e6', stroke: INK, lw: s * 0.05 }); for (const j of [1, 2]) p.line([[q, y + s * (0.25 + 0.183 * j)], [q + s * 0.43, y + s * (0.25 + 0.183 * j)]], { stroke: INK, lw: s * 0.035 }); } },
 };
 // no tools: a screwdriver and a hammer, crossed out
