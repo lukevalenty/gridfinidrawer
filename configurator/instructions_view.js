@@ -88,7 +88,7 @@ function show(n) {
   const tip = last ? I.tip(d.only && !d.only.put.length && !d.only.had.length ? 1 : d.n) : ''; $('ht-tip').textContent = tip; $('ht-tip').hidden = !tip;
   const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${tip ? ' ' + tip : ''}${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(p => `${p.n} ${p.name}`).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(p => `${p.n} ${p.name}`).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
-  if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true });          // (what had the keyboard is hidden now)
+  if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true, ...(coarse.matches ? { focusVisible: false } : {}) });          // (what had the keyboard is hidden now)
 }
 const next = () => { if (at === screens() - 1) { box.close(); return; } const n = !at && back1 ? back1 : at + 1; back1 = 0; show(n); }, back = () => { if (at || !back1) { show(at - 1); return; } back1 = 0; show(1); };
 // everything that stands still is drawn once; the big picture anew for every frame
