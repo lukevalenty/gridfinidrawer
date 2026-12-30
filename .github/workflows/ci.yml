@@ -1,0 +1,321 @@
+# Tests every pull request and every change of main, and publishes the page from main.
+#
+#   plan      what has to be tested (.github/ci/plan.mjs)
+#   quick     an answer after some minutes: nothing private or built in the files, links, bins, print plans
+#   build     builds the page and opens it in Chrome; the other jobs take what it built
+#   tests     all other tests of configurator/tests/run.js, in the parts of configurator/tests/parts.json
+#   local     what GitHub cannot test. It is always shown as skipped
+#   passed    "CI passed", the one check that main asks for. It needs all of the above
+#   deploy    main only, and only when the repository's variable PAGES_FROM_CI is true: puts the page on GitHub Pages; live compares every file with what people get then
+#
+# Nothing here has a secret, and code of a pull request runs with rights to read only. Actions are pinned to a commit; Dependabot proposes newer ones.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer version of a pull request ends the run of the older one. On main a run is never ended; the next one waits, so that an older page cannot replace a newer one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # (GitHub's computers have no graphics chip, and are slower than the one the 15 minutes for a test were made for)
+  SOFTWARE: 1
+  LIMIT: 1800
+
+jobs:
+  plan:
+    name: What to test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+      why: ${{ steps.plan.outputs.why }}
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: plan
+        run: node .github/ci/plan.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  quick:
+    name: Quick tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # (all commits, but only the files that are needed)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Nothing private, nothing built, no link lost
+        run: |
+          case "$EVENT" in
+            pull_request) python3 -I .github/ci/tidy.py HEAD^1 HEAD^2 ;;
+            push) python3 -I .github/ci/tidy.py "$BEFORE" ;;
+            *) python3 -I .github/ci/tidy.py ;;
+          esac
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          OWN_BRANCH: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Build what these tests need
+        run: |
+          echo "ENGINE_CACHE=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
+          cd configurator; node scad2js.mjs; python3 bundle.py; node agents.mjs
+          git diff --exit-code --stat -- llms.txt llms-full.txt organize.txt || { echo "::error::The guide for AI assistants is not up to date. Run configurator/build.sh and commit llms.txt, llms-full.txt and organize.txt"; exit 1; }
+      - name: Tests
+        run: node configurator/tests/run.js full part:quick
+        env:
+          OUT: ${{ runner.temp }}/said
+          JOBS: 4
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: node .github/ci/said.mjs "$RUNNER_TEMP/said"
+      - name: Keep what the tests said
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: said-quick
+          path: ${{ runner.temp }}/said
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+
+  build:
+    name: Build and open the page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      # What the page's engine has built before. Every piece has the hash of everything it depends on as its name (configurator/enginecache.js), so an old one is never taken for a new one
+      - id: engine
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine
+          key: engine-build-${{ hashFiles('model/**', 'configurator/*.js', 'configurator/*.mjs', 'configurator/*.json', 'configurator/wasm/*') }}
+          restore-keys: engine-build-
+      - name: Build
+        run: |
+          echo "ENGINE_CACHE=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"; export ENGINE_CACHE="$RUNNER_TEMP/engine"
+          TESTS=0 configurator/build.sh
+          git diff --quiet -- configurator/intro.json || echo "::notice::The pictures of the introduction (configurator/intro.json) are older than the model. To renew them, run configurator/build.sh and commit the file"
+      - name: The page as it will be published
+        run: |
+          mkdir "$RUNNER_TEMP/page"; tools/page_files.sh "$RUNNER_TEMP/page" "${GITHUB_SHA::7}"
+          grep -c "v=${GITHUB_SHA::7}" "$RUNNER_TEMP/page/index.html"; du -sh "$RUNNER_TEMP/page"
+      - name: Keep what was built
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built
+          path: |
+            configurator/scad.json
+            configurator/units.json
+            configurator/units_more.json
+            configurator/intro.json
+            configurator/cabinet.js
+            configurator/bins_layout.js
+            model/view
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Open it in Chrome
+        run: google-chrome --version; node configurator/tests/run.js full part:build
+        env:
+          OUT: ${{ runner.temp }}/said
+          PICTURES: ${{ runner.temp }}/said/pictures
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: node .github/ci/said.mjs "$RUNNER_TEMP/said"
+      - name: Keep what the tests said
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: said-build
+          path: ${{ runner.temp }}/said
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+      - name: Keep the page for publishing
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/page
+          retention-days: 7
+      - name: Keep the engine's pieces
+        if: ${{ !cancelled() && steps.engine.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine
+          key: ${{ steps.engine.outputs.cache-primary-key }}
+
+  tests:
+    name: Tests (${{ matrix.part }})
+    needs: [plan, build]
+    if: needs.plan.outputs.tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Take what was built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built
+      - name: OpenSCAD from the last run
+        if: startsWith(matrix.part, 'model')
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/openscad/*.AppImage
+          key: openscad-${{ hashFiles('.github/ci/openscad.sh') }}
+      - name: OpenSCAD
+        if: startsWith(matrix.part, 'model')
+        run: |
+          bash .github/ci/openscad.sh "$RUNNER_TEMP/openscad"
+          echo "OPENSCAD=$RUNNER_TEMP/openscad/openscad" >> "$GITHUB_ENV"
+      - id: engine
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine
+          key: engine-${{ matrix.part }}-${{ hashFiles('model/**', 'configurator/*.js', 'configurator/*.mjs', 'configurator/presets.json', 'configurator/wasm/*', 'configurator/tests/*') }}
+          restore-keys: |
+            engine-${{ matrix.part }}-
+            engine-build-
+      - name: Tests
+        run: node configurator/tests/run.js full "part:$PART"
+        env:
+          PART: ${{ matrix.part }}
+          OUT: ${{ runner.temp }}/said
+          PICTURES: ${{ runner.temp }}/said/pictures
+          ENGINE_CACHE: ${{ runner.temp }}/engine
+          JOBS: ${{ startsWith(matrix.part, 'model') && 2 || 4 }}
+          BROWSERS: 1
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: node .github/ci/said.mjs "$RUNNER_TEMP/said"
+      - name: Keep what the tests said
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: said-${{ matrix.part }}
+          path: ${{ runner.temp }}/said
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
+      - name: Keep the engine's pieces
+        if: ${{ !cancelled() && steps.engine.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/engine
+          key: ${{ steps.engine.outputs.cache-primary-key }}
+
+  local:
+    name: Slicing with Bambu Studio (not on GitHub)
+    if: false
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Only on the maintainer's computer"
+
+  passed:
+    name: CI passed
+    needs: [plan, quick, build, tests]
+    # (always: a check that is skipped would count as passed)
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node .github/ci/passed.mjs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+      # When the very same files come to main, plan finds this mark and does not test them again
+      - name: Mark these files as tested
+        id: mark
+        if: needs.tests.result == 'success'
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}'); echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "All tests passed with the files of tree $tree" > "$RUNNER_TEMP/tested.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.tests.result == 'success'
+        with:
+          name: tested-${{ steps.mark.outputs.tree }}
+          path: ${{ runner.temp }}/tested.txt
+          retention-days: 14
+          overwrite: true
+
+  deploy:
+    name: Publish the page
+    needs: passed
+    # (said in full: a job is left out by itself when any job before it was skipped)
+    if: ${{ !cancelled() && needs.passed.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_FROM_CI == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    outputs:
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  live:
+    name: The live page is this one
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}
+      - name: Every file, compared with what people get
+        run: |
+          mkdir "$RUNNER_TEMP/page"; tar xf "$RUNNER_TEMP/artifact.tar" -C "$RUNNER_TEMP/page"
+          python3 -I tools/check_live.py "$RUNNER_TEMP/page" "$URL"
+        env:
+          URL: ${{ needs.deploy.outputs.url }}
