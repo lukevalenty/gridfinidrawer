@@ -141,7 +141,7 @@ module op_floor() {
         translate([op_x0, y0, z0]) cube([gw - 2 * op_x0, op_L - 0.5 - y0, op_plate()]);
         k = bt_kind(); i = search([k], bt_names)[0] - 2;
         if (k != "flat" && k != "dividers") let (a = op_chx + 1.3, n = op_iy()) translate([a, n[0], op_top()]) bl_lanes(i, gw - 2 * a, n[1] - n[0]);
-        if (k == "dividers") op_dividers();
+        if (k == "dividers") difference() { op_dividers(); if (cl_on()) op_lr() cl_free(); }
     }
     if (!op_one()) {      // the front edge: the roof over the hooks' slots, and the ledge the blocks are rooted in. (The bins start behind it: op_sy)
         h = op_bh() + 0.2; r = op_hh() + xd_air + 0.8; y = bt_grid() ? xc_deep + 0.8 : xd_band;

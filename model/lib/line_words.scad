@@ -107,10 +107,11 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
             wl_slider(wl_word(right ? "right" : "left"), wl_small(c) ? wl_H : wl_R, g, c, m, 1);
         }
         if (!ol_wall_named()) wl_on([a + m * g[6], 0, 0], m * Y, Z, m * X, q, colour) {
-            two = !any && !wl_one(g, D[0]); y = m * (two ? wl_m2(g, D[0]) : wl_margin); i = n > 1 || low[0] ? 1 : 0; c = (L[i][0] + L[i][1]) / 2;        // the name: between the two lowest grooves; one drawer: under the groove
+            two = !any && !wl_one(g, D[0]); y = m * (two ? wl_m2(g, D[0]) : wl_margin); i = n > 1 || low[0] ? 1 : 0; mid = function (j) j < n ? (L[j][0] + L[j][1]) / 2 : min((L[n][0] + L[n][1]) / 2, L[n][0] + 0.2 + 0.478 * wl_N); c = i > 0 ? mid(i) : max((L[0][0] + L[0][1]) / 2, L[0][1] - 0.2 - 0.478 * wl_N);        // the name: between the two lowest grooves; over the highest or under the only one: right beside it, clear of the hooks along the wall's edge
             f = wl_word("frame"); tw = two && n > 1;
             if (n > 1) for (j = [1 : n - 1]) let (z1 = g[13] ? D[j][1] - 3.5 : L[j][1]) if (z1 - L[j][0] > 8) wl_box(m * wl_line[0], L[j][0] + 1.2, m * wl_line[1], z1 - 1.2);
-            if (any) { wl_t(name, wl_N, y, c - 0.478 * wl_N, al); if (g[13]) wl_t(f, wl_R, y + m * (wl_w(name, wl_N) + 5), c - 0.478 * wl_N, al); }
+            if (any) { over = wl_margin + wl_w(name, wl_N) + 5 + wl_w(f, wl_R) > gd - 2 && i < n; wl_t(name, wl_N, y, c - 0.478 * wl_N, al);      // (2 deep there is no room for both in one line)
+                if (g[13]) wl_t(f, wl_R, over ? y : y + m * (wl_w(name, wl_N) + 5), (over ? mid(i + 1) : c) - 0.478 * wl_N, al); }
             else if (g[13] && n < 3 && !two && n > 1) { wl_t(name, wl_N, y, c + 1.6, al); wl_t(f, wl_R, y, c - 1.6 - 0.956 * wl_R, al); }
             else {
                 wl_lines(tw ? wl_two(name) : [name], wl_N, tw || !two ? y : m * wl_margin, c, al);
@@ -136,6 +137,8 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
                 wl_t(name, wl_N, mix ? -(wl_gap + ws) / 2 : 0, v, "center");
                 if (mix) wl_t(s, wl_S, (w + wl_gap) / 2, v, "center");
             }
+            else if (!f) let (low = d[10] < 36, h = low ? wl_R : wl_N, two = wl_two(name))      // 1 wide: between the slots of the lower and the upper hooks, the size on the second line
+                wl_lines([two[0], mix ? str(two[1], " ", s) : two[1]], h, 0, (low ? 16.6 : 18.6) + 0.5 * (0.956 + wl_pitch) * h, "center");
             else let (c = min(21, (9.5 + d[10]) / 2)) { wl_lines(wl_two(name), wl_N, 0, c + (mix ? 2.5 : 0), "center"); if (mix) wl_t(s, wl_S, 0, c - 8.5, "center"); }
     else if (part == "drawer_floor") let (r = floor(g[0] / 2) * gd / g[0], fit = gw > 50)          // underside, on the solid rib between the pockets
         union() {

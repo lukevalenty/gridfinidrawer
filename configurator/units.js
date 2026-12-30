@@ -126,26 +126,25 @@ function Units(params, lit) {
   }
   // drawers' heights, and their slide grooves': pitch, the sides' upper edge as the grooves reckon with it, the groove's lower edge and height
   function heights(s) {
-    const ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance;
-    const bin = u => 7 * u + (s.bin_stacking_lip ? 4.4 : 0), pitch = u => cov ? 2.5 + ge + bin(u) + s.cover_gap : ge + bin(u) + s.bin_headroom + 2.5 + gap / 2;
-    const open = u => ge + bin(u) + s.bin_headroom + s.drawer_face_clearance / 2 - 7.5, top = u => Math.min(open(u), cov ? pitch(u) - s.cover_gap - 2.5 : pitch(u) - 10), g0 = 4.65 + ge + 2.5;
+    const ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance, drop = Drawers.drop(s);
+    const bin = u => 7 * u + (s.bin_stacking_lip ? 4.4 : 0), pitch = u => cov ? drop + ge + bin(u) + s.cover_gap : ge + bin(u) + s.bin_headroom + drop + gap / 2;
+    const open = u => ge + bin(u) + s.bin_headroom + s.drawer_face_clearance / 2 - 7.5, top = u => Math.min(open(u), cov ? pitch(u) - s.cover_gap - drop : pitch(u) - 5 - 2 * drop), g0 = 4.65 + ge + 2.5;
     const w0 = u => { const w = top(Math.min(u, 5)) - 4 - g0; return s.slide_max_width > 0 ? Math.min(w, s.slide_max_width) : w; };
-    return { pitch, top, g0, w0, mid: u => -2.5 + (ge + bin(u) + s.bin_headroom + 2.5 - s.drawer_face_clearance / 2) / 2 };
+    return { pitch, top, g0, w0, mid: u => -drop + (ge + bin(u) + s.bin_headroom + drop - s.drawer_face_clearance / 2) / 2 };
   }
   // measures, as gridfinidrawer.scad and lib/stacking.scad work them out
   function measures(s) {
     const gu = s.grid_unit, wall = s.wall_thickness, dt = s.rail_thickness || wall - 0.2, wt = dt + 1.25, panel = s.panel_thickness || wall, face = s.face_thickness || wall + s.face_skin;
-    const bt = s.drawer_back_thickness || wall, gw = s.grid_width * gu, gd = s.grid_depth * gu, ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance;
+    const bt = s.drawer_back_thickness || wall, gw = s.grid_width * gu, gd = s.grid_depth * gu, ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance, drop = Drawers.drop(s);
     const { pitch, top, g0, w0, mid } = heights(s);
     // from 8 units on at the middle of the front (slide_z_of in gridfinidrawer.scad)
     const slideLow = u => g0 + (w0(u) + Math.max(0, Math.min(2.2, top(u) - g0 - w0(u) - 1.8))) / 2, slide = u => u < 8 ? slideLow(u) : Math.max(slideLow(u), mid(u));
     const L = s.drawers, z = [0]; for (const p of Drawers.pitches(s, L)) z.push(z[z.length - 1] + p);
     // the grooves of slim and thin drawers start lower; a slim one has the slider of a drawer of 4 units. ox: thin drawers' sliders stand that much further in
-    const slideOf = d => d.type === 'bins' ? slide(d.u) : -0.65 + (28 + 4.4 + s.bin_headroom + s.drawer_face_clearance / 2 - 18.65 + (d.type === 'slim' ? 2.2 : 0)) / 2;
-    const drop = s.low_drawers && !cov ? 1.1 : 2.5;      // how far a drawer's sides and front hang below its floor (side_drop)
-    const z0 = (cov ? -2.5 - s.cover_gap : -drop - gap / 2) - (L[0].type === 'slim' ? 3 : 0), z1 = cov ? z[z.length - 1] - 2.5 : -drop - gap / 2 + z[z.length - 1];
-    const m = { gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, slideOf, ox: 5.6, z0, z1, drop, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
-      y0: -face - 0.1, y1: gd + bt + s.fit + panel + s.panel_overhang, back: gd + bt + s.fit, faceZ: u => -2.5 + (pitch(u) - gap) / 2, faceH: u => pitch(u) - gap };
+    const slideOf = d => d.type === 'bins' ? slide(d.u) : 1.85 - drop + (28 + 4.4 + s.bin_headroom + s.drawer_face_clearance / 2 - 18.65 + (d.type === 'slim' ? 2.2 : 0)) / 2;
+    const z0 = (cov ? -drop - s.cover_gap : -drop - gap / 2) - (L[0].type === 'slim' ? 3 : 0), z1 = cov ? z[z.length - 1] - drop : -drop - gap / 2 + z[z.length - 1];
+    const m = { drop, gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, slideOf, ox: 5.6, z0, z1, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
+      y0: -face - 0.1, y1: gd + bt + s.fit + panel + s.panel_overhang, back: gd + bt + s.fit, faceZ: u => -drop + (pitch(u) - gap) / 2, faceH: u => pitch(u) - gap };
     if (s.carry_handle) {
       const T = s.carry_handle_thickness || Math.min(22, 2 * panel - s.carry_handle_floor - 1.3 - drop - z0), dowel = s.carry_handle_pin === 'printed dowel', e = dowel && (T / 2 < 7.5 || s.carry_handle_floor + 0.3 + T / 2 - panel < 1.6) ? 0.8 : 0;
       const hp = s.carry_handle_floor + 0.3 + T / 2 + e - panel;
@@ -184,7 +183,7 @@ function Units(params, lit) {
     for (let k = 0; k < n; k++) {
       const d = s.drawers[k], o = k === Math.min(s.open_which ?? n - 1, n - 1) ? Math.min(s.drawer_open, opens(s, d)) : 0, z = m.z[k], zs = z + m.slideOf(d), ox = m.slider - (d.type === 'thin' ? m.ox : 0);
       for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
-      if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(d)]); else if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, (d.made === 'body_front' ? Drawers.setBack(n => s[n]) : 0) - o, z + s.grid_extra_thickness]);
+      if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(s, d)]); else if (d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, (d.made === 'body_front' ? Drawers.setBack(n => s[n]) : 0) - o, z + s.grid_extra_thickness]);
       if (Drawers.grip(d) === 'apart') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
       if (Drawers.grip(d) === 'front') add('pull', k, [0, -o, z]);
       if (s.label_holder && !d.mute) add('labels', k, [0, -o, z]);

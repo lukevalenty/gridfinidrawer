@@ -103,12 +103,11 @@ module lbl_groove(len) let (a = label_detent + 0.3) hull() {
     translate([-len / 2, lbl_detent_y - 0.4, min(lbl_t - 0.8, ceil((label_detent + 0.25) / 0.2 - 0.01) * 0.2) - eps]) cube([len, 0.8, eps]);
 }
 
-// Text size: cap height ~ 0.55 × label height, shrunk to fit the width of the label's front face.
+// Text size: cap height ~ 0.55 × label height, shrunk to fit the width of the label's front face. One that is set by hand is shrunk too where the words would hang over the label's edges.
 function lbl_font_size(txt) =
-    label_font_size > 0 ? label_font_size :
     let (box_w = lbl_w() - 2 * lbl_t - 2 * lbl_margin,
-         m = textmetrics(txt, size = 10, font = label_font))
-    min((ol_() ? 0.62 : 0.55) * lbl_h(), 10 * box_w / max(m.size.x, eps));
+         m = textmetrics(txt, size = 10, font = label_font), wide = 10 * box_w / max(m.size.x, eps))
+    label_font_size > 0 ? min(label_font_size, wide, 10 * (lbl_h() - 1) / max(m.size.y, eps)) : min((ol_() ? 0.62 : 0.55) * lbl_h(), wide);
 
 module lbl_text_2d(txt) text(txt, size = lbl_font_size(txt), font = label_font, halign = "center", valign = "center");
 
