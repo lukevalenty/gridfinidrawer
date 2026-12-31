@@ -206,7 +206,7 @@ joint_style = "any"; // [any, mixed, snaps, ordered]
 // mixed: the cabinet too gets new joints. Off: it keeps its hooks, which are firmer once closed (calculated)
 mixed_cabinet = false;
 // mixed: how much thinner than drawn the printer prints every face, in mm (less than 0: fatter), as the fit gauge says. The joints' rooms get smaller or larger by it
-joint_fit = 0;
+joint_fit = -0.07;      // (-0.07: no number yet. Then the rooms are so large that it goes together on any printer, and the joints are no firmer than those of joint_style = "any")
 jfs = joint_style == "mixed" ? 0.07 + joint_fit : 0;      // (0.07: on a printer that prints true the rooms may be this much smaller at every face than those for any printer)
 $fn = 40;
 eps = 0.01;

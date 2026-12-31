@@ -137,5 +137,5 @@ module xa_rib(h, t, w0 = 0.5, w1 = 1.1, b = 0.6) hull() { translate([-b, -0.3, w
 xa_at = [[1.9, 0.5], [4.9, 0.5]]; xa_a45 = [[1.4, 2.0], [3.2, 3.8]];         // the second for a 45 degree seam: there the pocket has sides only behind the seam
 module xa_rib_set(f, bh, at = xa_at) if (xa_ribs && !jc) for (s = [1, -1]) scale([s, 1, 1]) {
     for (q = at) translate([xa_bw + xa_bG, q[0], 0]) rotate(90) xa_rib(xa_bG + xa_sqz + (jfs > 0 ? joint_fit : 0), bh - 0.05, q[1], q[1] + 0.6, b = q[1] > 1 ? 0.45 : 0.6);
-    translate([6.1, f, 0]) xa_rib(0.08 + xa_sqz, bh - 0.05);
+    translate([6.1, f, 0]) xa_rib(max(0.01, 0.08 + xa_sqz - jfs + (jfs > 0 ? joint_fit : 0)), bh - 0.05);
 }
