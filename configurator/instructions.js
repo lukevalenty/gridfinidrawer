@@ -408,7 +408,11 @@ function steps(d, kit) {
   // a simple drawer's body only gets its front
   d.kinds.filter(h => h.type === 'body').forEach((h, j) => {
     const k = h.first, body = Q.floor(k), fc = Q.face(k), ks = h.ks.length;
-    add({ id: `front@${k}`, title: j ? 'The same with the next kind of drawer body' : 'Push the front onto the drawer body until it clicks', times: ks > 1 ? ks : 0, still: [body], move: [go([fc], [0, -dOut, 0])], parts: [...those('drawer_body', h, Q.floor), ...ends(h)], cam: [30, 32] });
+    const bb = Q.box([body]), ff = Q.box([fc]), x = ff[0][0] + 14, y = ff[0][1] + 5;
+    // (the front hangs over the body's hooks as it does in a drawer of five parts; a low one's clicks straight on)
+    if (h.low) add({ id: `front@${k}`, title: j ? 'The same with the next kind of drawer body' : 'Push the front onto the drawer body until it clicks', times: ks > 1 ? ks : 0, still: [body], move: [go([fc], [0, -dOut, 0])], parts: [...those('drawer_body', h, Q.floor), ...ends(h)], cam: [30, 32] });
+    else add({ id: `front@${k}`, title: `${j ? 'The same with the next kind of drawer body: put' : 'Put'} the front straight onto the drawer body, a little too high, and press it down until it clicks at both ends`, times: ks > 1 ? ks : 0, still: [body], move: [{ pieces: [fc], path: [{ t: [0, -dOut, MV.front], at: 0 }, { t: [0, 0, MV.front], at: 0.65 }, { t: [0, 0, 0], at: 1 }], turn: 0, corner: far(Math.max(W, D), 0.17, 34, 70) }], parts: [...those('drawer_body', h, Q.floor), ...ends(h)], cam: [30, 32],
+      zoom: twice([x, 2, bb[1][2] - 2], 74, [-38, 30], 0.65, [x, y, ff[1][2] + MV.front + 26], [x, y, ff[1][2] + MV.front + 4]) });
   });
   // one with a sliding cover: the cover goes in from the front, before the front closes its tracks
   d.kinds.filter(h => h.type === 'cover').forEach(h => {
@@ -597,12 +601,14 @@ function steps(d, kit) {
   loose(bare, 'out_simple', stops ? `A drawer without sliders stops before it falls out. Squeeze the pads on its two sides ${hands}, just in front of the cabinet, and pull it out` : 'A drawer without sliders slides right out: hold it with both hands', by, stops ? { zoom: [pad(-1), pad(1)] } : {});
 
   // taking apart what is locked: a drawer (front, then the walls), and the cabinet's top
-  const ka = w ? w.make === undefined || d.ready(d.list[w.make]) ? -1 : w.make : d.last(x => x.type === 'bins' && !x.low && !x.cover && !d.ready(x) && x.made !== 'body_front');
-  if (ka >= 0 && Q.back(ka) && Q.face(ka)) {
-    const [fl, l, r, bk, fc] = [Q.floor(ka), Q.side('left', ka), Q.side('right', ka), Q.back(ka), Q.face(ka)], on = [fc, Q.handle(ka), Q.label(ka)].filter(Boolean), fb = Q.box([fc]), lb = Q.box([l]), up = ps => ps.map(p => Q.moved(p, [0, 0, MV.front])), sx = lb[0][0] - 3, sz = P.prop[ka] - 7;      // (at the free end of the spring)
-   
-    add({ kind: 'use', id: 'apart_front', marks: ['apart'], title: 'To take a drawer apart, push the spring behind one end of the front away from the drawer with something flat, and lift that end. Then the other end', done: [fl, l, r, bk], move: [{ pieces: up(on), path: [{ t: [0, 0, -MV.front] }, { t: [0, 0, 0] }], turn: 0, noArrow: true }], show: 1, cam: [148, 34],
+  const whole5 = x => x.type === 'bins' && !x.low && !x.cover && !d.ready(x), ka = w ? w.make === undefined || d.ready(d.list[w.make]) ? -1 : w.make : Math.max(d.last(x => whole5(x) && x.made !== 'body_front'), -1), kx = ka >= 0 || w ? ka : d.last(whole5);
+  if (kx >= 0 && whole5(d.list[kx]) && Q.face(kx)) {
+    const fc = Q.face(kx), five5 = [Q.floor(kx), Q.side('left', kx), Q.side('right', kx), Q.back(kx)].filter(Boolean), on = [fc, Q.handle(kx), Q.label(kx)].filter(Boolean), lb = Q.box(five5), up = ps => ps.map(p => Q.moved(p, [0, 0, MV.front])), sx = lb[0][0] - 3, sz = P.prop[kx] - 7;      // (at the free end of the spring)
+    add({ kind: 'use', id: 'apart_front', marks: ['apart'], title: 'To take a drawer apart, push the spring behind one end of the front away from the drawer with something flat, and lift that end. Then the other end', done: five5, move: [{ pieces: up(on), path: [{ t: [0, 0, -MV.front] }, { t: [0, 0, 0] }], turn: 0, noArrow: true }], show: 1, cam: [148, 34],
       zoom: SIDES.map((_, i) => { const v = i ? 1 : -1, x = i ? 2 * P.cx - sx : sx; return { at: [x, 4, sz], span: 78, cam: [v * 148, 30], t: 0, arrow: { from: [x - v * 4, 16, sz + 4], to: [x + v * 10, 10, sz + 4] } }; }) });
+  }
+  if (ka >= 0 && whole5(d.list[ka]) && Q.back(ka) && Q.face(ka)) {
+    const [fl, l, r, bk] = [Q.floor(ka), Q.side('left', ka), Q.side('right', ka), Q.back(ka)], lb = Q.box([l]);
     const off = [0, MV.walls, -MV.drop], x = lb[0][0], ps = [l, r, bk].map(p => Q.moved(p, off));
     add({ kind: 'use', id: 'apart_walls', marks: ['apart'], title: 'Without its front, lift the bottom a little and push the walls back 1 cm. The back comes out upward, and the sides come off', done: [], still: [fl], move: [{ pieces: ps, path: [{ t: [0, -MV.walls, MV.drop], at: 0 }, { t: [0, -MV.walls, 0], at: 0.15 }, { t: [0, 0, 0], at: 1 }], turn: 0, pts: [[P.cx, -P.faceT - 6, lb[0][2] + 8], [P.cx, P.gd * 0.36, lb[0][2] + 8]] }], show: 1, cam: [30, 34] });
   }
