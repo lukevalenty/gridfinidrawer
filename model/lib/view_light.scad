@@ -34,7 +34,7 @@ vl_q = 3;               // steps in a pocket's rounded corners
 vl_qa = [for (g = [180 : 90 : 450]) [for (j = [0 : vl_q]) let (w = g + 90 * j / vl_q) [cos(w), sin(w), 0]]];
 function vl_ring(a, r, z) = let (x0 = a[0] + r, x1 = gu - a[1] - r, y0 = a[2] + r, y1 = gu - a[3] - r, C = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]) [for (g = [0 : 3], p = vl_qa[g]) C[g] + r * p];
 module vl_floor_body() {
-    zt = floor_t; zb = fl_z0; ze = zb + xd_band_h; zc = open_pockets ? (covered_drawers ? zb + floor_skin : zb) : zt - 4.65; thru = zc == zb; gx = grid_width; gy = grid_depth; z4 = max(zc, min(ze, zt - 4.65));
+    zt = floor_t; zb = df_z0; ze = zb + (floor_flush ? floor((min(xd_room, xd_band_h + 1.4) + fl_z0 - df_z0) / 0.2 + 0.01) * 0.2 : xd_band_h); zc = open_pockets ? (covered_drawers ? zb + floor_skin : zb) : zt - 4.65; thru = zc == zb; gx = grid_width; gy = grid_depth; z4 = max(zc, min(ze, zt - 4.65));
     c = vl_q + 1; n = 4 * c; m = 7; s = m * n; B = gx * gy * s; w = gx + 1; T = B + w * (gy + 1);       // m outlines of n points to a pocket; from B the grid's nodes below, from T those above
     // one pocket's points and faces, for all; only the two lowest outlines differ beside the floor's edges
     d = 2.85; D = [d, d, d, d]; E = [2.15, 2.15, 2.15, 2.15]; l = (m - 1) * n;

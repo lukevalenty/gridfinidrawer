@@ -51,7 +51,7 @@ const FEATURES = {
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
-  flush_covers: { name: 'Drawer bottoms as covers', status: 'experimental', why: 'They are level with the sides now. Not test-printed yet.', used: d => !!d.get('covered_drawers') && d.drawers.every(x => x.type === 'bins') && d.drawers.some(x => x.type === 'bins' && !x.made) },
+  flush_covers: { name: 'Drawer bottoms as covers', status: 'experimental', why: 'They are level with the sides now. Not test-printed yet.', used: d => !!d.get('covered_drawers') && d.drawers.some(x => x.type === 'bins' && !x.made) },
   bins: { name: 'Bins for household things', status: 'experimental', why: NOTE, used: d => d.get('only_bins') ? (d.get('own_drawer_things') || []).length > 0 : d.drawers.some(x => x.things.length && x.bottom === 'gridfinity') },
   bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
   floor_base: { name: 'Floor base', status: 'tested', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },
