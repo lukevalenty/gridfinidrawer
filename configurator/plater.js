@@ -724,7 +724,7 @@ function layout(plan, meshes, bed, extra) {
   // extra.job (Planner.file): plates already packed for this printer, and which filament each part takes there
   const job = extra.job, fils = ((job || extra).order || []).map(Filaments.get);
   const fil = (part, piece, at, sub) => {
-    const o = Paint.ofPart(part, piece), code = job ? (sub === undefined ? job.parts[at].body : job.parts[at].subs[sub]) : Paint.filament(extra.paint || {}, o.k, o.what, extra.bed);
+    const o = job ? null : Paint.ofPart(part, piece), code = job ? (sub === undefined ? job.parts[at].body : job.parts[at].subs[sub]) : Paint.filament(extra.paint || {}, o.k, o.what, extra.bed);
     let i = fils.findIndex(f => f.code === code);
     if (i < 0) i = fils.push(Filaments.get(code)) - 1;
     return i + 1;
