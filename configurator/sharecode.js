@@ -283,6 +283,7 @@ const SETTINGS = [
   ['drawer_covers', { each: ['sliding'] }],
   // the number of a cabinet in a project, only where it is not the one its place gives it (project.js: asSet, setAs)
   ['cabinet_number', { from: 0, step: 1 }],
+  ['wl_no', { from: 0, step: 0.01 }],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [

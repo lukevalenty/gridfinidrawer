@@ -141,8 +141,8 @@ function follow() {
     eachStep(cur, key => { const m = /^(.*)#(\d+)\/([bd])(\d+|gone[a-z0-9]+)(.*)$/.exec(key || ''); return m && m[1] === id ? `${id}#${m[2]}/${m[3]}${now(/^\d/.test(m[4]) ? +m[4] : m[4])}${m[5]}` : key; });
   }
   // (what is printed keeps the number that is on it, but its drawer may have another one now: that is said once, after what the change itself has to say)
-  const shift = new Map(); for (const [said, now] of now1().values()) if (said && now && said !== now && told.get(said) !== now) shift.set(said, now); told = new Map([...now1().values()].filter(x => x[0] && x[1] && x[0] !== x[1]));
-  if (shift.size && root.UI && UI.more) { const l = [...shift].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })), t = l.length > 3 ? `Printed parts marked ${l.map(x => x[0]).slice(0, 2).join(', ')} and others have another number now. They still fit: the map shows where they go.` : l.map(([a, b], i) => `${i ? 'parts' : 'Printed parts'} marked ${a} now belong to drawer ${b}`).join(', ') + '.'; setTimeout(() => UI.more(t), 0); }
+  const and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`, shift = new Map(); for (const [said, now] of now1().values()) if (said && now && said !== now && told.get(said) !== now) shift.set(said, now); told = new Map([...now1().values()].filter(x => x[0] && x[1] && x[0] !== x[1]));
+  if (shift.size && root.UI && UI.more) { const l = [...shift].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })), t = l.length > 3 ? `Printed parts marked ${l.map(x => x[0]).slice(0, 2).join(', ')} and others have another number now. They still fit: the map shows where they go.` : `Printed parts marked ${and(l.map(x => x[0]))} now belong to drawer${l.length > 1 ? 's' : ''} ${and(l.map(x => x[1]))}.`; setTimeout(() => UI.more(t), 0); }
   cur.sign = s; keep();
 }
 let told = new Map();
