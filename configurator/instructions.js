@@ -47,8 +47,8 @@ function jobs(d) {
   add(...cab('cabinet_side_left')); add(...cab('cabinet_side_right')); add(...cab('cabinet_back')); add(...cab('top_bar_left'), ...cab('top_bar_right'));
   add(...cab('cabinet_top')); add(...cab('cabinet_bottom'));
   const made = new Set(), once = (n, k) => { const f = d.from(n, k), id = `${n}@${f}`; if (f < 0 || made.has(id)) return []; made.add(id); return drw(n, f); }, some = (...a) => { if (a.length) add(...a); };
-  // (drawer bottoms as covers: they print on small combs of support, which come off first)
-  for (let k = 0; k < d.n; k++) { const r = once('drawer_floor', k); if (r.length && v('covered_drawers')) r.push([`supports@${k}`, inDrawer(k, asPart('drawer_floor_supports'))]); some(...r); }
+  // (drawer bottoms as covers, of drawers in five parts: they print on small combs of support, which come off first)
+  for (let k = 0; k < d.n; k++) { const r = once('drawer_floor', k); const x = d.list[k]; if (r.length && v('covered_drawers') && x.type === 'bins' && !x.low && !x.cover) r.push([`supports@${k}`, inDrawer(k, asPart('drawer_floor_supports'))]); some(...r); }
   for (let k = 0; k < d.n; k++) { const r = once('drawer_body', k); if (r.length) add(...r.filter(x => !/\.ink$/.test(x[0]))); }      // (its name is engraved)
   const seen = d.seen || d;
   for (const h of seen.kinds) {
@@ -425,7 +425,7 @@ function steps(d, kit) {
     add({ id: `case_handle@${k}`, title: 'Hold the handle straight out, push it between the two ears until both pins click, and fold it down', times, done: [...on, C.half, C.front], move: [{ pieces: [C.handle], path: [{ t: [0, -50, 0], r, c, at: 0 }, { t: [0, 0, 0], r, c, at: 0.55 }, { t: [0, 0, 0], r, c, at: 0.65 }, { t: [0, 0, 0], at: 1 }], turn: 0 }], parts: those('cover_handle', h, () => C.handle), cam: [26, 24] });
   });
   const five = d.kinds.filter(h => h.type !== 'body' && h.type !== 'cover');
-  const propped = five.filter(h => combs(h.first).length);
+  const propped = five.filter(h => !h.low && Q.back(h.first) && combs(h.first).length);
   if (propped.length) {
     const h = propped[0], k = h.first, floor = Q.floor(k), C = combs(k), all = propped.reduce((a, x) => a + x.ks.length, 0), fb = Q.box([floor]), mid = [(fb[0][0] + fb[1][0]) / 2, (fb[0][1] + fb[1][1]) / 2], away = p => { const b = Q.box([p]), c = [(b[0][0] + b[1][0]) / 2 - mid[0], (b[0][1] + b[1][1]) / 2 - mid[1]]; return Math.abs(c[0]) > Math.abs(c[1]) ? [Math.sign(c[0]), 0] : [0, Math.sign(c[1])]; };
     const o = C.map(p => { const a = away(p), t = [a[0] * dOut * 0.45, a[1] * dOut * 0.45, -18]; return { pieces: [p], path: [{ t: [0, 0, 0] }, { t }], turn: 0, noArrow: true }; }), c = C.reduce((a, p) => Q.box([p])[1][0] > Q.box([a])[1][0] ? p : a), cb = Q.box([c]), at = [cb[1][0], cb[0][1] + 24, cb[0][2]];
