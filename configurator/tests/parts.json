@@ -1,7 +1,7 @@
 {
   "about": "GitHub runs the tests in these parts, side by side (.github/workflows/ci.yml). Every test of run.js is in exactly one part or in local; run.js checks that. quick runs without a browser and OpenSCAD, and says something first; build opens the page once; model has OpenSCAD. A part should take about ten minutes: the summary of every run on GitHub shows how long each test took. A new part needs only a new line here; GitHub runs 20 at once.",
   "parts": {
-    "quick": ["guide", "things", "old_bins", "organize", "measure", "report", "feet", "base", "copy", "order", "floors", "handle", "together", "printsched", "printed", "printers", "old_links", "link_fuzz"],
+    "quick": ["guide", "things", "old_bins", "organize", "measure", "report", "feet", "base", "copy", "order", "floors", "handle", "together", "printsched", "printed", "joints_print", "printers", "old_links", "link_fuzz"],
     "build": ["open_page"],
     "plans": ["steps", "set", "day", "share", "short_links", "plain", "skill", "together_steps"],
     "model-1": ["hold", "fitboard", "where", "units_more", "bin_fit", "places", "squeeze", "builds", "floor_skin", "open_far", "low"],

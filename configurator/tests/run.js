@@ -18,7 +18,7 @@ const TESTS = [
   T('guide', ['../agents.mjs', '--check']),
   T('report', ['report_test.js']), T('feet', ['feet_test.js']), T('base', ['base_test.js']), T('copy', ['copy_test.js']), T('order', ['order_test.js']), T('low', ['low_test.js'], { also: ['model'] }), T('floors', ['floors_test.js']), T('handle', ['handle_test.js']), T('drawer_colors', ['drawer_colors_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // print plans: no part is lost, every step can be used, plates start when somebody is there
-  T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
+  T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('joints_print', ['joints_print_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
   T('open_far', ['open_far.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // the model takes every design the page allows
   T('builds', ['builds_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
