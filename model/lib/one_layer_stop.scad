@@ -15,10 +15,11 @@
 /* [Hidden] */
 wr_in = 37.5;           // at the stop this much of the drawer stays in the cabinet ...
 wr_far = 182;           // ... or, in deeper cabinets, it opens this far: a pencil is out in front
-wr_ys = 10;             // the pocket's front end, from the wall's front
+wr_yr = 10.5;           // the tooth is this far in front of the drawer's rear end, or ...
+wr_ym = 45;             // ... in drawers that stay further in, this far behind the wall's front
 wr_zone = 2.2;          // the place beside the lanes, more than a drawer without the stop has there
 wr_out = 4.0;           // the arm's outer face (t). The runner's strip ends at the drawer's side, ol_lk + ol_sg = 3.6
-wr_th = [1.9, 1.25];    // its thickness: from its root to the pad, at the tooth
+wr_te = 1.25;           // its thickness at the tooth. From its root to the pad: wr_tr()
 wr_root = 38;           // its root is this far in front of the cabinet when the drawer is at the stop
 wr_pad = [27.5, 10.5];  // the pad, the same way: front end, rear end
 wr_pt = 2.7;            // the pad's thickness; its face lies in the drawer's side
@@ -33,7 +34,13 @@ wr_pitch = 7.68;        // pencils: a lane may be this narrow, 0.02 less than el
 function wr_on() = ol_simple_() && (lw_() > 0 ? simple_stop : one_layer_stop);      // (low drawers for bins: with the setting of the other simple drawers)
 function ol_stops() = len([for (k = [0 : num_drawers - 1]) if (du_ols(k) && (du_lw(k) ? simple_stop : one_layer_stop)) 1]) > 0;      // the walls have pockets for it somewhere
 function wr_open() = min(drawer_len - (lw_() > 0 ? lo_keep : wr_in), max(wr_far, 0.66 * drawer_len));
-function wr_d() = wr_open() + wr_ys;                    // the tooth's face at its tip
+// The tooth is near the drawer's rear corners. At the stop the drawer is held at two places on each side: the wall's front, and its own rear corners. Pulled at an angle it turns there: the side that is ahead
+// goes away from its wall in front, and into it at the rear. (The first ones, printed 5 wide in December 2026, had the tooth 10 behind the front: the wall gave, about 1 kg sideways let that side pass, and
+// it was too far ahead for the other one to help. Here it takes about five times as much. configurator/tests/hold_test.py)
+function wr_ys() = min(drawer_len - wr_open() - wr_yr, wr_ym);      // the pocket's front end, from the wall's front
+function wr_d() = wr_open() + wr_ys();                  // the tooth's face at its tip
+function wr_tr() = 1.9 * pow((3 * (wr_root + wr_ys()) - wr_pa) / (3 * (wr_root + 10) - wr_pa), 1 / 3);      // (1.9 with the tooth at 10, printed and liked. Longer: thicker, so that the pads take the same force)
+wr_pa = wr_root - (wr_pad[0] + wr_pad[1]) / 2;          // from the root to the pad's middle
 function wr_ya() = wr_open() - wr_root;                 // the opening's front end: the arm's root
 function wr_yb() = wr_d() + wr_tl[1] + 0.8;             // its rear end
 function wr_py() = wr_open() - (wr_pad[0] + wr_pad[1]) / 2;     // the pad's middle
@@ -48,10 +55,10 @@ module wr_fill() if (wr_on() && lw_() == 0) let (r = one_layer_groove == "round"
 // taken out of the tray, before the arm is put in. On t, y, z
 module wr_hole() if (wr_on()) wr_box(ol_lk + ol_sg, wr_t1(), wr_ya(), wr_yb(), -1, 60);
 // the arm in plan: root with round corners, pad, tooth's end
-module wr_arm_2d() let (P = wr_open(), a = wr_ya(), o = wr_out, q = P - wr_pad[0], p = P - wr_pad[1], e = wr_d() + wr_tl[1], i = o + wr_th[0], b = ol_lk + ol_sg + wr_pt) intersection() {
+module wr_arm_2d() let (P = wr_open(), a = wr_ya(), o = wr_out, q = P - wr_pad[0], p = P - wr_pad[1], e = wr_d() + wr_tl[1], i = o + wr_tr(), b = ol_lk + ol_sg + wr_pt) intersection() {
     offset(-1.2, $fn = 32) offset(1.2) union() { translate([-9, a - 9]) square([wr_t1() + 9 + 9, 9]);
-        polygon([[o, a - 1], [i, a - 1], [i, q - 1], [b, q + (b - i)], [b, p - (b - i)], [i, p + 1], [o + wr_th[1], wr_d() - 2], [o + wr_th[1], e], [o, e]]); }
-    translate([o, a - 0.01]) square([wr_th[0] + 1.2, 99]);
+        polygon([[o, a - 1], [i, a - 1], [i, q - 1], [b, q + (b - i)], [b, p - (b - i)], [i, p + 1], [o + wr_te, wr_d() - 2], [o + wr_te, e], [o, e]]); }
+    translate([o, a - 0.01]) square([wr_tr() + 1.2, 199]);
 }
 module wr_arm() if (wr_on()) let (P = wr_open(), z = wr_pz(), s = ol_lk + ol_sg, o = wr_out, q = P - wr_pad[0], p = P - wr_pad[1], d = wr_d(), zs = ol_rt[1] + 0.45) {
     ol_pl(0, z) wr_arm_2d();
@@ -70,7 +77,7 @@ module wr_arm() if (wr_on()) let (P = wr_open(), z = wr_pz(), s = ol_lk + ol_sg,
 // in the wall: the pocket for the tooth, from the stop to where it is when the drawer is closed, and the slope at the front
 module wr_recess() if (wr_on()) let (t = wr_tip - wr_c[0], e = ol_lk + 1, y1 = wr_d() + wr_tl[1] + 4) {
     intersection() {
-        ol_pl(0, wr_zt + wr_c[2]) polygon([[t, wr_ys + wr_ln * (t - wr_tip)], [e, wr_ys + wr_ln * (e - wr_tip)], [e, y1], [t, y1]]);
+        ol_pl(0, wr_zt + wr_c[2]) polygon([[t, wr_ys() + wr_ln * (t - wr_tip)], [e, wr_ys() + wr_ln * (e - wr_tip)], [e, y1], [t, y1]]);
         ol_ex(0, y1 + 1) polygon([[t, wr_u - wr_c[1] - t], [e, wr_u - wr_c[1] - e], [e, 40], [t, 40]]);
     }
 }

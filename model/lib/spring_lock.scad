@@ -162,8 +162,12 @@ module sl_lug_2d(x, z = 0, g = 0) let (t = sl_hl * sl_tan, h = sl_hl, k = 0.4) t
     polygon([[-h, sl_z0 + t - k * sl_tan], [-k, sl_z0], [2.55, sl_z0], [h, sl_z0 + 0.35], [h, sl_z1 - t + k * sl_tan], [k, sl_z1], [-2.55, sl_z1], [-h, sl_z1 - 0.35]]);
 module sl_notch() for (q = [[1, sl_fy + 0.01, sl_n1 - 1.6], [sl_fy, 8, sl_n1]]) sl_xz(q[0], q[1]) polygon([[sl_n0, sl_nz], [q[2], sl_nz], [q[2] + (9 - sl_nz) / sl_tan, 9], [sl_n0, 9]]);
 sl_h = cab_z1 - cab_z0 + lk_sock - 0.3;          // the blades end 0.3 over the bottom of their sockets
+// The finger stands 0.3 behind the leg only when its drawer is all the way in. Printed 5 wide (30 December 2026): a drawer that stood 0.4 or more open was not caught. Its finger was still in the window, the
+// leg went against it from below, and the crossbar is thin enough to give: the bar clicked at LOCK all the same, and nobody felt it. So only the leg's front, lk_cat thick, catches. Behind it the leg gives
+// way over the whole lift (sl_wr further down than the window): what stands up to 2.8 open is caught as well, without any force. (No slope that pulls the drawer in: a hard pull would push the leg down on it)
+sl_wr = 3.0;
 module sl_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) for (zf = lk_fz_k()) let (z = drawer_z(k) + zf - cab_z1, x = lk_x0)      // z: the finger's lower edge at its tip (from there down at 45 degrees; flat on slim drawers and on low ones with sliders)
-    sl_xz(0, 10) polygon([[x + 0.8, z - 0.8], [x + 1.15, z - 0.8], [x + 3.3, th_() ? z - 0.8 : z - 2.95], [x + 3.3, z + 3], [x + 2.3, z + 2.1], [x + 0.8, z + 2.1]]);
+    for (q = [[0, 0], [lk_y0 + lk_cat, sl_wr]]) sl_xz(q[0], 10) polygon([[x + 0.8, z - 0.8 - q[1]], [x + 1.15, z - 0.8 - q[1]], [x + 3.3, (th_() ? z - 0.8 : z - 2.95) - q[1]], [x + 3.3, z + 3], [x + 2.3, z + 2.1], [x + 0.8, z + 2.1]]);
 module sl_frame() translate([0, 0, cab_z1]) let (w = 2 * face_cx, a0 = sl_posts[0] - 0.4, a1 = sl_posts[1] + 4.4) difference() {
     union() {
         for (r = [false, true]) lk_mirror(r) difference() {
@@ -295,7 +299,7 @@ module sl_cover(turn = 0) translate([0, 0, cab_z1]) let (w = sl_rel, a = sl_w0, 
 // LOCK FRAME: on the inner face of the left blade, in the longest piece without a window; if that is too short, on the crossbar's underside from 4 wide on.
 // LOCK COVER: on its underside, clear of the thinner places
 function sl_word_l() = wl_w(wl_word("lock_frame"), wl_H) + 0.25;
-function sl_gaps() = let (W = [for (k = [num_drawers - 1 : -1 : 0]) let ($u = drawer_units(k), $drawer_index = k, $ts = ts_T[k], $fz = xd_fz[k]) for (zf = lk_fz_k()) drawer_z(k) + zf - cab_z1], t = concat([sl_z0 - 2.75], [for (z = W) z - 3.95]), b = concat([for (z = W) z + 2.6], [-sl_h + 1.5]))
+function sl_gaps() = let (W = [for (k = [num_drawers - 1 : -1 : 0]) let ($u = drawer_units(k), $drawer_index = k, $ts = ts_T[k], $fz = xd_fz[k]) for (zf = lk_fz_k()) drawer_z(k) + zf - cab_z1], t = concat([sl_z0 - 2.75], [for (z = W) z - 3.95 - sl_wr]), b = concat([for (z = W) z + 2.6], [-sl_h + 1.5]))
     [for (i = [0 : len(t) - 1]) [b[i], t[i]]];
 module sl_frame_word() let (G = [for (g = sl_gaps()) if (g[1] - g[0] >= sl_word_l()) g]) if (!vl) {
     if (len(G) > 0) translate([lk_x1, (lk_y0 + lk_y1) / 2, (G[0][0] + G[0][1]) / 2]) multmatrix([[0, 0, 1, 0], [0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 0, 1]]) model_words("lock_frame", 0, "one", 0.4);
