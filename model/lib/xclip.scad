@@ -45,15 +45,17 @@ xf_ta = xf_tan;
 xf_play = 0.2;          // the tooth's tip passes this high over the ledge's front edge. It has to: tip and edge would meet if the parts are 0.1 mm fat or the ledge sags
 // The ledge is drawn as one true slope. It runs across the neighbour's layers, so it prints as stairs of one 0.2 mm layer, cut at each layer's middle.
 // The first stair has to be a little wider than one line: at 0.47 the slicer left it out in some places. So the slope is drawn a hair higher (0.01; 0.03 at 15 degrees).
+xf_pl = xf_play - (joint_style == "mixed" ? 0.12 + joint_fit : 0);      // (mixed joints: 0.08, the tooth catches almost at once)
 xf_s1 = 0.5;
 function xf_up1(ta) = max(0, xf_s1 * ta - 0.1);
 xf_st = 1.7; xf_g = 0.42; xf_t = 0.84;  // head; slit between head and spring; spring: two lines ...
 xf_te = 1.05; xf_tr = 0.35; xf_wr = 2;    // ... thicker in its elbow, and at its root by this much, over this length
 xf_nc = 0.3;             // the nose ends this much sooner (not more: a shorter tooth prints hollow) ...
 // ... and the socket is deeper, its roof on a whole layer: the roof is a bridge and sags by up to 0.5 mm. 0.7 mm stay free (0.6 in walls: no roof there)
-function xf_ve(c) = let (t = c[1] - xf_play, z0 = t - floor(t / 0.2 + 0.01) * 0.2, w = z0 > 0.02 && z0 < 0.18) ceil((c[2] + (w ? 0.3 : 0.32) - (w ? z0 : 0)) / 0.2 - 0.01) * 0.2 + (w ? z0 : 0);
+function xf_ve(c) = let (t = c[1] - xf_pl, z0 = t - floor(t / 0.2 + 0.01) * 0.2, w = z0 > 0.02 && z0 < 0.18) ceil((c[2] + (w ? 0.3 : 0.32) - (w ? z0 : 0)) / 0.2 - 0.01) * 0.2 + (w ? z0 : 0);
 xf_dc = 0.6;             // the drawer's blocks are this much shorter than their pockets: 0.7 mm free
 xf_sh = 1.6; xf_gl = 0.32; xf_gs = 0.38; xf_x = 0.4; xf_gn = 0.4;     // the shoulder's reach under the lip; gaps: over it, under it, beside the head, beside the elbow
+xf_gL = joint_style == "mixed" ? min(xf_gl, 0.30 - 2 * joint_fit) : xf_gl;      // (mixed joints: 0.30 on a printer that prints as its number says. Print-in-place samples: 0.2 comes out open, 0.15 fuses.)
 xf_tl = xf_tan;         // shoulder and lip rise towards the outside: a load pushes the hook onto its ledge
 xf_p0 = 2.2;            // half the room between a pair's heads, less their travel: the post (on walls and panels it stands on their skin)
 xf_p1 = 1.95;           // ... wider where it stands on its foot alone: sides into the face
@@ -66,8 +68,8 @@ xf_up = 0.45; xf_br = 1.0; xf_rb = 0.35;   // the bridge from the spring to the 
 function xf_shc(c) = c[8] - xf_S(c) < 5 ? 1.35 : xf_sh;                            // short spring: the head turns nearer its lip
 function xf_lip(r) = r < 4.7 ? 1.0 : r < 5.5 ? 1.25 : r < 6.5 ? 1.6 : 1.9;
 function xf_len(r) = r < 4.7 ? 5.7 : r < 5.5 ? 4.9 : r < 6.5 ? 4.3 : 3.9;        // the spring's root beyond the tooth
-// the ledge's height lies on a whole 0.2 mm layer of the neighbour (z0: what is left over between v = 0 and its layers), the tooth xf_play above it
-function xf_T(vt, z0) = floor((vt - 2.0 - xf_play - z0) / 0.2 + 0.01) * 0.2 + z0 + xf_play;
+// the ledge's height lies on a whole 0.2 mm layer of the neighbour (z0: what is left over between v = 0 and its layers), the tooth xf_pl above it
+function xf_T(vt, z0) = floor((vt - 2.0 - xf_pl - z0) / 0.2 + 0.01) * 0.2 + z0 + xf_pl;
 function xf_L(c) = c[10] + xf_b - xc_fit; function xf_S(c) = xf_L(c) + xf_st;     // the head's back and front face
 function xc_w(c) = xc_cgt ? c[8] : max(xc_P(c), xc_ro(c) + xc_own);              // half width of everything the owner gives up
 xc_kp0 = 4.05; xc_kp1 = 6.0;
@@ -170,7 +172,7 @@ function xf_spring(c, L) = let (x2 = xf_x2(c), W = c[8], xe = x2 + xf_ro, n = 12
     concat([w([x2 + xf_te - 0.05, xf_yt(c, x2 + xf_te) - 0.2], 2), w([xf, xf_yt(c, xf) - 0.2], 2)], [for (i = [0 : 6]) let (a = 90 * i / 6, u = xf - xf_fc * sin(a)) w([u, xf_yt(c, u) + xf_fc * (1 - cos(a))], 2)], [w([x2 + xf_te - 0.05, xf_yt(c, x2 + xf_te) + xf_fc], 2)]),
 ];
 // the head at rest; the slit between it and the spring ends in a round hollow
-module xf_head_2d(c) let (S = xf_S(c), L = xf_L(c), T = c[1], vt = c[2], vn = vt - xf_nc, vs = -xf_lip(c[0]) - xf_gl, b = xf_b, ta = xf_ta, x3 = xf_x2(c) + xf_te, yl = xf_yt(c, x3)) difference() {
+module xf_head_2d(c) let (S = xf_S(c), L = xf_L(c), T = c[1], vt = c[2], vn = vt - xf_nc, vs = -xf_lip(c[0]) - xf_gL, b = xf_b, ta = xf_ta, x3 = xf_x2(c) + xf_te, yl = xf_yt(c, x3)) difference() {
     offset(r = 0.25, $fn = xf_fn) offset(delta = -0.25) offset(r = -0.15, $fn = xf_fn) offset(delta = 0.15) offset(r = 0.15, $fn = xf_fn) offset(delta = -0.15)
         polygon(concat([[S, vs - xf_shc(c) * xf_tl], [S, T + b * ta], [S + b, T], [S + b - xf_fl, T + xf_f], [S + 0.75 + xf_nc * (b - xf_fl - 0.75) / (vt - T - xf_f), vn], [L + 0.5, vn], [L, vn - 0.6]], [for (i = [0 : 8]) let (q = xf_fc + 0.12, w = i * 90 / 8) [L + q - q * cos(w), xf_yt(c, L) + xf_gs + q - q * sin(w)]],
             [for (i = [1 : 5]) let (u = L + xf_fc + 0.12 + (S + xf_shc(c) - L - xf_fc - 0.12) * i / 5) [u, xf_yt(c, u) + xf_gs]], [[S + xf_shc(c), vs]]));
@@ -242,7 +244,7 @@ module xf_key() { linear_extrude(1.2) for (e = [0, 1]) rotate(e * 180) let (S = 
 // droop > 0: this ledge prints hanging (its panel lies with the other face on the bed), with that much more room for sag. Only with a cheek (xc_socket), so that
 // it hangs between two solid ends (hang): its first layer is then a bridge, two lines wide, along its front edge, and the slope is drawn as stairs.
 // Without a cheek its front edge would have nothing to start from and come out flat, and a flat ledge lets go (seen in a test print): not allowed.
-module xf_sock_2d(c, droop, deep, ve, hang = false) let (S = xf_S(c), f = xc_fit, P = xc_P(c), a = c[1] - xf_play - droop, q = c[7] == 2 ? -0.01 : -xf_hw(c, 0) - 0.2, m = 1.2, top = is_undef(deep) ? ve : deep) {
+module xf_sock_2d(c, droop, deep, ve, hang = false) let (S = xf_S(c), f = xc_fit, P = xc_P(c), a = c[1] - xf_pl - droop, q = c[7] == 2 ? -0.01 : -xf_hw(c, 0) - 0.2, m = 1.2, top = is_undef(deep) ? ve : deep) {
     assert(droop == 0 || hang, "a hanging ledge needs a cheek, or it prints flat");
     us = hang ? [for (k = [0 : 8]) let (u = S + f + 0.95 + k * 0.2 / max(xf_tan, 0.02)) if (u < P - 0.35) u] : [];
     ledge = hang ? concat([[S + f, a]], [for (k = [0 : 1 : len(us) - 1], e = [0, 1]) [us[k], a - 0.2 * (k + e)]], [[P, a - 0.2 * len(us)]])
@@ -258,7 +260,7 @@ module xf_sock_2d(c, droop, deep, ve, hang = false) let (S = xf_S(c), f = xc_fit
 // does not bend the arm away. xg_var = 1: the first version 4 (nearly square tooth, stepped ledge), 2: hooked, 3: hooked and shifted.
 xg_var = 2;               // 2 did best in test prints
 xg_beta = xg_var == 1 ? 8.5 : 15; xg_shift = xg_var == 3; xg_ts = 2.0;
-xg_fit = 0.25; xg_gf = 0.42; xg_a = xg_var == 1 ? 0.1 : 0.2;       // tine to ledge; slit in front of the tine; the tooth's tip above the ledge
+xg_fit = 0.25; xg_gf = 0.42; xg_a = xg_var == 1 || joint_style == "snaps" || joint_style == "mixed" ? 0.1 : 0.2;       // tine to ledge; slit in front of the tine; the tooth's tip above the ledge
 xg_nk = [1.0, 3.0, 5.0];                 // release notch in the slot's front wall: depth, and where along the arm (a 2.5 mm peg pushed in there holds the arm back)
 function xg_ue(g) = g[6] + g[1] + xg_fit;                                 // the ledge's front edge
 function xg_xr(g) = xg_shift ? xg_ue(g) + g[2] * 0.45 + g[1] / 2 : xg_ue(g) - xg_fit;      // the long part's front face
