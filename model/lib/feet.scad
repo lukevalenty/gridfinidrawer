@@ -213,7 +213,7 @@ function ft_xw(s) = s > 0 ? cab_x0 + wt : cab_x1 - wt;   // s = +1 left wall, -1
 function ft_u2x(s, u) = ft_xw(s) + s * u;
 function ft_uo() = -(wt + panel_overhang) + ft_edge() + ft_K();   // stem's outer end: clear of the panel's edge treatment
 function ft_umax() = ft_strip - ft_M();                  // inner edge: clear of the windows' border
-function ft_us() = socket_fit_() / 2 + ft_M();           // leg's outer edge: clear of the wall clip sockets
+function ft_us() = socket_fit_() / 2 + ft_M() + (joint_style == "solid" ? 1.8 : 0);           // leg's outer edge: clear of the wall clip sockets (joint_style = "solid": of the pockets, which reach further in)
 ft_stem_min = 6;                        // a stem or leg shorter than this is left out
 // the large (stem) anchor is the round foot's 11 mm one; legs get small 5.5 mm ones
 function ft_arad(t) = t == "big" ? 5.5 : 2.75;

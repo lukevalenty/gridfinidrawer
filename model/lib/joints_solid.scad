@@ -13,33 +13,53 @@ function sd_g(w, n = 1) = max(0.05, w + n * sd_f);       // a gap: wanted, betwe
 
 // ================================================================ cabinet
 // THE FOOT. One shape for side - bottom and side - back. Frame of an edge (lib/joints_cabinet.scad: xw_edges): u along it, v into the wall from its inner face (less than 0: inside the
-// cabinet), w across the panel, outward. The foot grows on the wall's skin, which is on the bed: its neck ends just under the wall's inner face, its rim reaches sd_r further in, over a ridge of
-// the panel, and hangs down behind it. So the wall can move neither away from the panel nor outward. The panel prints with the ridge on its bed. Neither needs supports.
+// cabinet), w across the panel, outward. The foot grows on the wall's skin, which is on the bed: its neck ends just under the wall's inner face, its rim reaches sd_r further in, over a lip of
+// the panel: that holds the panel. Seen from above the foot has a nose: its leading end reaches further on the inside (45 degrees, so it prints), and the panel stands outside of that nose:
+// so the wall can't move outward. And the neck ends sd_hk before the rim does: there the rim is a hook under the panel. The panel prints with the lip on its bed. Neither needs supports.
 sd_S = 6;                               // the way a panel slides
 sd_L = 7.5;                             // a foot's length. (Way and length together are what the outer edge of the panel has to bridge: 14)
-sd_r = 4; sd_v = 0.35;                  // the rim's reach; where the neck ends (a whole layer of the wall)
-sd_rv = -2.2;                           // the ridge reaches in to here
-sd_lo = 1.6; sd_hi = 2.8;               // the panel's lip, and its ridge: whole layers
+sd_r = 2.4; sd_v = 0.35;                // the rim's reach; where the neck ends (a whole layer of the wall)
+sd_lip = 2.2;                           // the lip: whole layers
 sd_w = 5.4; sd_roof = 6.2;              // the rim's outer face; the pocket's roof, a bridge over a moving part: 0.8 above it
-sd_pad = 0.2; sd_pl = 2.5;              // at the end of the way the ridge is one layer higher: only there it gets snug
-function sd_wl() = sd_hi + sd_pad + sd_g(0.05);          // the rim's face over the ridge
-// home positions. Bottom: one in every cell, clear of the keys between cabinets that stand side by side (they are in the cells' middles)
-function sd_feet(e) = e < 0 ? [for (k = [0 : grid_depth - 1]) k * gu + (k == 0 ? 14 : 10)] : let (a = cab_z0 + 5 + sd_S, b = cab_z1 - 9 - sd_L, n = max(1, round((b - a) / 45))) b - a < 16 ? [a] : [for (i = [0 : n]) a + (b - a) * i / n];
+sd_n = 3; sd_nv = 5;                    // the nose: how much shorter the foot is at its outside, and where the slope ends (v)
+sd_hk = 3;                              // the hook: its leading end reaches this far under the lip, along the wall's layers. This carries most when the cabinet is lifted
+sd_pad = 0.2; sd_pl = 2.5;              // at the end of the way the lip is one layer higher: only there it gets snug
+sd_gap = 1.4;                           // solid between two feet's pockets
+function sd_wl() = sd_lip + sd_pad + sd_g(0.05);         // the rim's face over the lip
+function sd_use() = sd_S + sd_L + sd_g(0.15, 2) + sd_g(0.05, 2);         // what one foot takes along the edge
+// home positions. Bottom: as many as there is room for, clear of the feet's large anchors, of the keys between cabinets that stand side by side and of the lock's blade
+function sd_sort(L) = len(L) == 0 ? [] : let (m = min([for (q = L) q[0]])) concat([for (q = L) if (q[0] == m) q], sd_sort([for (q = L) if (q[0] > m) q]));
+function sd_free(R, a, b, i = 0) = i >= len(R) ? (b > a ? [[a, b]] : []) : concat(R[i][0] > a ? [[a, min(b, R[i][0])]] : [], sd_free(R, max(a, R[i][1]), b, i + 1));
+function sd_fill(q) = let (n = floor((q[1] - q[0] + sd_gap) / (sd_use() + sd_gap)), r = (q[1] - q[0] - n * sd_use()) / max(1, n + 1)) n < 1 ? [] : [for (i = [0 : n - 1]) q[0] + r * (i + 1) + i * sd_use() + sd_g(0.05, 2)];
+sd_bottom = sd ? [for (q = sd_free(sd_sort(concat(xj_big ? [for (p = xj_pads, st = [p[2]]) [st[2] - 0.7, st[3] + 0.7]] : xj_foot(false), xj_side(false), xj_lock(false))), 2, back_y0 - 1), a = sd_fill(q)) a] : [];
+function sd_feet(e) = e < 0 ? sd_bottom : let (a = cab_z0 + 5 + sd_S, b = cab_z1 - 9 - sd_L, n = max(1, round((b - a) / 30))) b - a < 16 ? [a] : [for (i = [0 : n]) a + (b - a) * i / n];
+if (sd) echo(str("solid joints: feet of a side in the bottom ", len(sd_bottom), ", in the back ", len(sd_feet(0)), "; teeth of its bar ", len(sb_teeth())), sd_bottom);
 function sd_dir(e) = e < 0 ? -1 : 1;    // the way it goes home, along u
 module sd_uw(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) children();      // a section (v, w), from u = a to b
+// seen from above, (u, v): the leading end with its nose. h: grown by; w: ... and the way it came
+module sd_plan(a0, d, h = 0, w = 0) let (a = d < 0 ? a0 : a0 - w, b = a0 + sd_L + (d < 0 ? w : 0), v1 = sd_nv - sd_n) translate([0, 0, -2]) linear_extrude(20)
+    if (d < 0) polygon([[a - h, 1 - sd_r], [a - h + 1, -sd_r - h], [b + h, -sd_r - h], [b + h, 9], [a + sd_n - h, 9], [a + sd_n - h, sd_nv - h * 0.41], [a - h, v1 - h * 0.41]]);
+    else polygon([[b + h, 1 - sd_r], [b + h - 1, -sd_r - h], [a - h, -sd_r - h], [a - h, 9], [b - sd_n + h, 9], [b - sd_n + h, sd_nv - h * 0.41], [b + h, v1 - h * 0.41]]);
 module sd_foot(a, d) let (b = a + sd_L, c = 1) intersection() {
-    sd_uw(a, b) let (q = sd_wl(), t = sd_rv - sd_g(0.1)) polygon([[sd_v, -0.5], [sd_v, q], [t, q], [t, sd_lo + sd_g(0.15)], [-sd_r, sd_lo + sd_g(0.15)], [-sd_r, sd_w - 0.6], [0.6 - sd_r, sd_w], [6.5, sd_w], [6.2, -0.5]]);
+    sd_uw(a, b) let (q = sd_wl()) polygon([[sd_v, -0.5], [sd_v, q], [-sd_r, q], [-sd_r, sd_w - 0.6], [0.6 - sd_r, sd_w], [6.5, sd_w], [6.2, -0.5]]);
     translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(60) polygon([[a, -1], [a, sd_w - c], [a + c, sd_w], [b - c, sd_w], [b, sd_w - c], [b, -1]]);
-    translate([0, 0, -1]) linear_extrude(20) polygon([[a, 9], [a, c - sd_r], [a + c, -sd_r], [b - c, -sd_r], [b, c - sd_r], [b, 9]]);
+    sd_plan(a, d);
+    // the neck ends earlier
+    difference() { translate([a - 50, -20, -2]) cube([200, 60, 30]); let (n = sd_hk + sd_g(0.05)) translate([d < 0 ? a - 20 : b - n, -20, -5]) cube([20 + n, 60, 5 + sd_wl()]); }
 }
 module sd_pocket(a, d) let (e = sd_g(0.15, 2), h = sd_g(0.05, 2), v0 = -sd_r - sd_g(0.15), p = d < 0 ? a + sd_S - e : a - sd_S - e, q = p + sd_L + 2 * e, x0 = d < 0 ? a - h : a - sd_S, x1 = d < 0 ? a + sd_S + sd_L : a + sd_L + h) {
     // the window (the way in), wider at its mouth
     sd_uw(p, q) polygon([[v0, -1], [v0, sd_roof], [9, sd_roof], [9, -1]]);
     for (k = [0 : 4]) let (m = 0.2 * (5 - k)) translate([p - m, v0 - m, k * 0.2 - (k == 0 ? 1 : 0)]) cube([q - p + 2 * m, 12, k == 0 ? 1.2 : 0.2]);
-    // the way home, over lip and ridge. Where the ridge starts it is beveled, so the foot finds it
-    let (o = d < 0 ? x0 : x1, n = sd_v - sd_g(0.1), P = [[d < 0 ? o + sd_pl : x0, d < 0 ? x1 : o - sd_pl, 0], [d < 0 ? o : o - sd_pl, d < 0 ? o + sd_pl : o, sd_pad]]) for (k = P) sd_uw(k[0] - 0.01, k[1] + 0.01)
-        polygon([[v0, sd_lo], [v0, sd_roof], [9, sd_roof], [9, -1], [n, -1], [n, sd_hi + k[2]], [sd_rv, sd_hi + k[2]], [sd_rv, sd_lo]]);
-    let (o = d < 0 ? p : q) for (k = [0 : 2]) let (m = 0.4 * (3 - k)) translate([o - m, sd_rv - 0.01 - m / 2, sd_hi - 0.2 * (k + 1)]) cube([2 * m, sd_v - sd_rv + m, 1]);
+    // the way home, over the lip, up to the nose. Where the lip starts it is beveled, so the foot finds it
+    intersection() {
+        let (o = d < 0 ? x0 : x1, n = sd_v - sd_g(0.1), m = d < 0 ? a + sd_hk : a + sd_L - sd_hk, P = [[d < 0 ? o + sd_pl : x0, d < 0 ? x1 : o - sd_pl, 0], [d < 0 ? o : o - sd_pl, d < 0 ? o + sd_pl : o, sd_pad]]) {
+            for (k = P) sd_uw(k[0] - 0.01, k[1] + 0.01) polygon([[v0, sd_lip + k[2]], [v0, sd_roof], [9, sd_roof], [9, sd_lip + k[2]]]);
+            sd_uw(d < 0 ? m : x0, d < 0 ? x1 : m) polygon([[n, -1], [n, 4], [9, 4], [9, -1]]);
+        }
+        sd_plan(a, d, h, sd_S + 3);
+    }
+    let (o = d < 0 ? p : q) for (k = [0 : 2]) let (m = 0.4 * (3 - k)) translate([o - m, v0, sd_lip - 0.2 * (k + 1)]) cube([2 * m, sd_v - v0, 1]);
 }
 // THE BACK'S FINGERS, into bottom and top: they keep both from sliding against the back. Behind each finger the panel goes right through the back's thickness: that shows as a small
 // rectangle in the back's lower and upper edge, as the keys of joint_style = "any" do. (A skin of the back over it would have to be printed in the air.)
@@ -91,7 +111,8 @@ module sb_groove() { g = sd_g(0.1, 2);
     translate([sb_y0 - g - 0.6, -3, sb_lo - g]) cube([sb_u0 - sb_y0, 3 + sb_v[1] + g, 20]);
     for (k = [0, sb_S]) translate([k, 0, sb_lo - g]) linear_extrude(sb_fh + 2 * g + 0.1) polygon([[sb_y0 - 0.45 - g, sb_v[1] - 0.5], [sb_y0 - 0.45 - g, sb_v[1] + g], [sb_y0 + sb_d * 0.9 - g - 0.3, sb_v[1] + sb_d + g + 0.1], [sb_y0 + 2.4 + g, sb_v[1] + sb_d + g + 0.1], [sb_y0 + 2.4 + g + 0.35 * sb_d, sb_v[1] - 0.5]]);
     // a nail gets behind the tongue's end
-    translate([sb_y0 - 4.6, -1, sb_lo - g]) cube([5, 1 + sb_v[1] - 0.4, 20]);
+    // (with the lock's blade shorter: its slot stays closed)
+    let (k = lk_on() ? 1.6 : 4.6) translate([sb_y0 - k, -1, sb_lo - g]) cube([k + 0.4, 1 + sb_v[1] - 0.4, 20]);
 }
 // in the top: a window for every tooth, and over the lip the room for its head (the lip's slope in steps of a layer)
 module sb_top_cut() for (u = sb_teeth()) let (e = sd_g(0.15, 2), h = sd_g(0.1, 2), gv = sd_g(0.1), gw = sd_g(0.05)) {
