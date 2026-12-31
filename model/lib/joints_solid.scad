@@ -77,8 +77,11 @@ module sd_wall_room() for (t = [true, false]) sd_at_rear(t) translate([-sd_fw / 
 
 // THE BAR. It lies in a groove of the wall's inner face, flush with it, along the top edge. Its foot runs under a ledge of the wall that slopes, so pulling draws it in; its teeth stand up into the top.
 // It prints on its lower edge: everything on it leans by 45 degrees at most. Same frame ($e = 1): w = 0 is the wall's top edge.
-sb_v = [0.15, 4.0]; sb_lo = -7;         // its body, and how far it reaches down
-sb_f = 1.5; sb_fh = 2.4;                // its foot: reach, height at its root is less by nothing: the slope goes up from here
+// Beside most top drawers there is room for a bar that reaches 7 mm down. A slim or one-layer drawer has its rail, or a hook at its front, high in the wall, and over the rail of a drawer
+// of 4 or 5 units less than 1 mm of wall would be left: beside all of these the bar is lower, 4 mm, with a shorter foot. (checks/check_top_bar.py measures all of them)
+sb_sm = sd && drawer_units(num_drawers - 1) < 6;
+sb_v = [0.15, 4.0]; sb_lo = sb_sm ? -4 : -7;         // its body, and how far it reaches down
+sb_f = sb_sm ? 0.9 : 1.5; sb_fh = sb_sm ? 1.1 : 2.4;                // its foot: reach, height at its root is less by nothing: the slope goes up from here
 sb_hi = 5; sb_h = 2.1;                  // the teeth's height over the wall; their heads' reach (45 degrees below)
 sb_S = 8.8;                             // its way, to where it is drawn
 sb_k = 1 / 9; sb_x = 3;                 // its teeth are wedges: their undersides fall by this much along the bar. So it is pushed until it is snug, up to sb_x further than drawn: that takes up whatever the
@@ -98,7 +101,7 @@ if (sd) assert(len(sb_T) > 0, "joint_style = solid: this cabinet is not deep eno
 sb_a = sd ? sb_T[0] - 1.4 : 0;                              // the bar without its tongue, from ...
 sb_b = sd ? max(sb_T[len(sb_T) - 1] + sb_L + 0.6, sb_end() - 24) : 0;      // ... to
 sb_y0 = sb_end() - sb_d - 0.6;          // the tooth of its tongue
-sb_nz = -2.7;                           // how low that starts: above the foot's groove, which runs all the way to the rear
+sb_nz = sb_sm ? -2 : -2.7;                           // how low that starts: above the foot's groove, which runs all the way to the rear
 module sb_sec() let (i = sb_v[0], o = sb_v[1], up = sb_lo + sb_fh) polygon([[i + sb_c, sb_lo], [i, sb_lo + sb_c], [i, -sb_e], [o, -sb_e], [o, up], [o + sb_f, up + sb_f], [o + sb_f, sb_lo]]);
 module sb_room_2d() let (g = sd_g(0.25), b = sd_g(0.12), o = sb_v[1] + g, up = sb_lo + sb_fh + g + sd_g(0.3), c = sb_c, k = sd_g(0.3)) polygon([[c + 0.15 - k, sb_lo - b], [-3, sb_lo + c + 3.15 - k], [-3, 1], [o, 1], [o, up], [o + sb_f, up + sb_f], [o + sb_f, sb_lo - b]]);
 module sb_tooth(u) { sd_uw(u, u + sb_L) polygon([[sb_v[0], -1], [sb_v[0], sb_hi], [sb_v[1] - 0.6, sb_hi], [sb_v[1], sb_hi - 0.6], [sb_v[1], -1]]);
@@ -122,7 +125,8 @@ module sd_bar(click = true) {
             }
         }
         // for the thumb: a hollow in every gap between two teeth but the last
-        let (T = sb_T) for (i = [0 : 1 : len(T) - 2]) let (m = (T[i] + sb_L + T[i + 1]) / 2) translate([m - 3.4, sb_v[0] - 0.01, sb_lo + 2.4]) rotate([-90, 0, 0]) linear_extrude(1.6, scale = [0.75, 0.7]) translate([-0.1, -3.4]) square([7, 3.4]);
+        let (T = sb_T) for (i = [0 : 1 : len(T) - 2]) let (m = (T[i] + sb_L + T[i + 1]) / 2) translate([m - 3.4, sb_v[0] - 0.01, 0])
+            if (sb_sm) translate([0, -1, sb_lo - 1]) cube([7, 2.6, 9]); else translate([0, 0, sb_lo + 2.4]) rotate([-90, 0, 0]) linear_extrude(1.6, scale = [0.75, 0.7]) translate([-0.1, -3.4]) square([7, 3.4]);
     }
 }
 module sb_groove() let (g = sd_g(0.12), f = sd_g(0.25)) {
