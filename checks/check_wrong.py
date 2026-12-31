@@ -35,9 +35,8 @@ def case_wrong(c):
                 while y<wide and v(w.translate((0,y+1,0)),L)<.4: y+=1
                 deep=max(deep,y-1)
         o.append((deep<min(45,.4*wide),f'{c}: {n} goes {deep:.0f} mm into the left side and sticks out {wide-deep:.0f} mm'))
-    k=[i for i,u in enumerate(N[3]) if u>=4][:1]
-    body=k and 'body' in c
-    if body or k and v(part(D,'drawer_side_left',k[0]),part(D,'drawer_floor',k[0]))<50:
+    body='body' in c; k=[i for i,t in enumerate(N[6]) if t==(3 if body else 2)][:1]
+    if k:
         k=k[0]; A=part(D,'drawer_face',k); X=part(D,'drawer_body',k) if body else None
         if not body: F,W,W2,K_=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back')]; X=F+W+W2+K_
         for n,m,t,X,off,al in(('DRAWER LEFT upside down',spin(W,1),W,F,(-1,0,0),1),('DRAWER RIGHT on the left',spin(W2,2),W,F,(-1,0,0),1),('DRAWER BACK upside down',spin(K_,1),K_,F+W+W2,(0,0,1),0),('DRAWER BACK inside out',spin(K_,2),K_,F+W+W2,(0,0,1),0),('DRAWER FRONT upside down',spin(A,1),A,X,(0,-1,0),0)) if not body else (('DRAWER FRONT upside down',spin(A,1),A,X,(0,-1,0),0),):
