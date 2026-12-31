@@ -86,7 +86,8 @@ sb_hi = 5; sb_h = 2.1;                  // the teeth's height over the wall; the
 sb_S = 8.8;                             // its way, to where it is drawn
 sb_k = 1 / 9; sb_x = 3;                 // its teeth are wedges: their undersides fall by this much along the bar. So it is pushed until it is snug, up to sb_x further than drawn: that takes up whatever the
                                         // heights are off by (one third of a millimeter up, half of that down)
-sb_nt = [1.4, 0, -1.4, -2.8];           // so there are four notches for its tongue
+sb_nt = [1, -3.3];                      // one click, before the bar can be snug: from there on, wherever it stops, its tongue lies free in one long groove. (Several notches would leave it bent when
+                                        // the bar stops between two.) Friction holds the wedge where it was pushed; the step only keeps it from ever getting out: at worst the top gets half a millimeter of play
 sb_c = 2;                               // the wall reaches over its lower inner edge, 45 degrees: so no wall leaves the bar, and the bar stands in the top's windows
 sb_L = 8.8;                             // a tooth's length
 sb_e = 0.4;                             // its upper edge stays this far under the top: only the teeth touch the top
@@ -137,8 +138,8 @@ module sb_groove() let (g = sd_g(0.12), f = sd_g(0.25)) {
     translate([sb_b - sb_x - 0.3, -3, sb_lo - g]) cube([back_y0 + 1 - sb_b + sb_x + 0.3, 3 + sb_v[1] + f, 20]);
     // its mouth at the rear is wider
     hull() for (k = [0, 1]) translate([back_y0 - 0.8 * (1 - k), -3, sb_lo - g - 0.5 * k]) cube([0.01 + k, 3 + sb_v[1] + f + 0.3 * k, 3]);
-    // the notches: home, and parked
-    for (k = concat(sb_nt, [sb_S])) translate([k, 0, sb_nz - 0.4]) linear_extrude(6) sb_nib(sd_g(0.2));
+    // home: one groove for every place where it can stop; and parked
+    translate([0, 0, sb_nz - 0.4]) linear_extrude(6) { hull() for (k = sb_nt) translate([k, 0]) sb_nib(sd_g(0.2)); translate([sb_S, 0]) sb_nib(sd_g(0.2)); }
 }
 // in the top: a window for every tooth, and over the lip the room for its head: the lip's slope rises the way the bar goes, both in steps of a layer
 module sb_top_cut() for (u = sb_T) let (e = sd_g(0.2, 2), h = sd_g(0.15, 2), gv = sd_g(0.12, 2), v0 = sb_v[0] - sb_h - sd_g(0.25, 2), v1 = sb_v[1] + gv, a = sb_v[0] - gv, U = u - sb_x - h, d = 0.2 / sb_k) {
