@@ -15,3 +15,4 @@
 .pm-open{display:block;border-radius:8px;margin:4px 0 8px}
 #ht-parts .ht-mapsay .linkish{color:#1f5fd0}
 .pm-top{display:flex;align-items:center;gap:12px;margin-top:14px}.pm-top h3{flex:1;margin:0}.pm-all{flex:none;min-height:44px;font-weight:600}
+.pm-left{flex-direction:column}.pm-key{flex:none;margin:0 0 4px;color:#16181c;font-weight:650;font-size:16px;text-align:center}

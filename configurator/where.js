@@ -1,30 +1,32 @@
 // WHERE A PART GOES: the one source for the numbers and names of cabinets, drawers and parts. What stands on a part, on the map, in the list, on plates and in the instructions comes from here.
 //   A cabinet has its number for good (project.js: no); its own name is shown beside it. Drawers are counted from the bottom, like the floors of a house, so a drawer added on top leaves the others' numbers as they are.
-//   Where.text({ cab, drawer })     'cabinet 2, drawer 3'. cab: its number, 0 where there is only one cabinet. drawer: 1 = the lowest, 0: a part of the cabinet itself
-//   Where.lines(place)              the same as [line, ...] for parts that are too narrow for one line
+//   On a part: its number before its name, "2-3 DRAWER LEFT 4x5": cabinet 2, drawer 3. Parts of the cabinet itself: "2 CABINET LEFT". One cabinet has the same form (1-3), so printed parts stay right when others join it
+//   Where.text({ cab, drawer })     '2-3'. drawer: 1 = the lowest, 0: a part of the cabinet itself. null: '' (a cabinet with one drawer, all alone, needs no numbers)
+//   Where.long(place)               'cabinet 2, drawer 3'
 //   Where.bare(name)                'DRAWER LEFT 4x5 (drawer 1, 3)' -> 'DRAWER LEFT 4x5': what stands on the part itself
-//   Where.spot(mesh, note, place)   free places for these words on the part, or null. note: what the model said about it (model/lib/where.scad)
-//   Where.scad(spot, mesh, deep, what)   the few lines of OpenSCAD that cut them in ('cut') or are the words alone ('words')
-//   Where.mark(L, plan, to, run)    puts the words on every part of a print file. The shapes of the parts are worked out once, whatever number of places they are for; the words are added at the very end
+//   Where.spot(mesh, notes, place)  where the number goes on the part, or null. notes: what the model said about it (model/lib/where.scad)
+//   Where.scad(spot, mesh, deep, what)  the few lines of OpenSCAD that cut it in ('cut') or are the number alone ('words')
+//   Where.mark(L, plan, to, run)    puts the number on every part of a print file. The shapes of the parts are worked out once, whatever number of places they are for; the numbers are added at the very end
 // Runs in node too.
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports;
-const text = p => [p && p.cab ? `cabinet ${p.cab}` : '', p && p.drawer ? `drawer ${p.drawer}` : ''].filter(Boolean).join(', ');
-const lines = p => [p && p.cab ? `cabinet ${p.cab}` : '', p && p.drawer ? `drawer ${p.drawer}` : ''].filter(Boolean);
+const text = p => p && p.cab ? `${p.cab}${p.drawer ? `-${p.drawer}` : ''}` : '', long = p => [p && p.cab ? `cabinet ${p.cab}` : '', p && p.drawer ? `drawer ${p.drawer}` : ''].filter(Boolean).join(', '), named = (p, name) => [text(p), name].filter(Boolean).join(' ');
 const bare = name => String(name).replace(/ \+ (TPU feet|lock marks|text|handle in its own color).*$/, '').replace(/ \((one per drawer|100 % infill)\)$/, '').replace(/ \((?:for DRAWER BODY, |handle (?:left|middle|right)[;,]? ?|(?:no|with) sliders[;,]? ?|squares[;,]? ?|flat[;,]? ?|compartments[;,]? ?)*(?:drawer [\d, ]+)?\)$/, '').trim();
-// parts that have words on them at all. The others are too small, too thin or in sight: the map says what they are, and the plate they lie on is named after its place
-const WORDED = /^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face|body)|cabinet_(side_left|side_right|top|bottom|back)|cover_(floor|side_left|side_right|front)|lock_(bar|cover))$/, worded = part => WORDED.test(part);
+// parts that have their number on them. The others are too small, too thin or in sight: the map says what they are, and the plate they lie on is named after its place
+const WORDED = /^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face|body)|cabinet_(side_left|side_right|top|bottom|back)|cover_(floor|side_left|side_right|front)|lock_(bar|cover|portal))$/, worded = part => WORDED.test(part);
 
-// ---------------------------------------------------------------- how wide are these words? Liberation Sans Bold, in parts of its height
-const ADV = { ' ': 0.278, ',': 0.278, i: 0.278, l: 0.278, t: 0.333, r: 0.389, w: 0.778, a: 0.556, c: 0.556, e: 0.556 }, adv = t => [...t].reduce((a, c) => a + (ADV[c] || (/\d/.test(c) ? 0.556 : 0.611)), 0);
-const TRACK = 1.05, PITCH = 1.36, LOW = 0.29, HIGH = 1.01, width = (t, s) => adv(t) * TRACK * s * 1.3889 + 0.2, fat = s => Math.max(0, (0.6 - 0.155 * s) / 2);      // (LOW, HIGH: how far a comma reaches down and a letter up, in sizes)
-// one line or two, from the usual size of the words beside a name (wl_R in line_words.scad) down to the smallest that prints cleanly
-const SHAPES = [[1, 3.8], [1, 3.4], [2, 3.6], [1, 3], [2, 3], [1, 2.7], [2, 2.7]];
+// ---------------------------------------------------------------- the number as it is drawn: digits of Liberation Sans Bold, as tall as the name's letters. The dash is a bar of its own, long and thick enough for a 0.4 nozzle at
+// every size, in color and cut in, and clear of both digits; so 2-3 never reads as 23
+const TRACK = 1.05, HIGH = 0.956, digits = (t, s) => t.length * 0.556 * TRACK * s * 1.3889, fat = s => Math.max(0, (0.6 - 0.155 * s) / 2), dash = s => ({ w: Math.max(1.8, 0.45 * s), h: Math.max(0.85, 0.2 * s), e: Math.max(0.75, 0.16 * s) });
+const width = (t, s) => { const [a, b] = t.split('-'), d = dash(s); return digits(a, s) + (b ? 2 * d.e + d.w + digits(b, s) : 0); };
+const FONT = 'Liberation Sans:style=Bold', r4 = v => Math.round(v * 1e4) / 1e4;
+const drawn = (t, s) => { const [a, b] = t.split('-'), d = dash(s), w = digits(a, s), one = (q, x) => `translate([${r4(x)},0])offset(${r4(fat(s))})text("${q}",size=${r4(s)},font="${FONT}",spacing=${TRACK},$fn=32);`; return one(a, 0) + (b ? `translate([${r4(w + d.e)},${r4(HIGH * s / 2 - d.h / 2)}])square([${r4(d.w)},${r4(d.h)}]);${one(b, w + 2 * d.e + d.w)}` : ''); };
+const gap = s => Math.max(2.4, 0.6 * s);      // between the number and the name: wider than anything inside the number
 
 // ---------------------------------------------------------------- a free place on the same face as the part's name
-const STEP = 0.25, AIR = [[3, 1.4], [3, 0.9], [2.5, 0.5]], LEFT = 1, THIN = 0.45;      // the grid; how clear the words stay of every edge and of other words, sideways and up: as they like it, and at least; how much must be left behind them, and on the lock's thin cover (mm)
-function note(log) { for (const l of log || []) { const m = /where (\[.*\])/.exec(l); if (m) { try { const [side, o, u, v, w] = JSON.parse(m[1]); return { side, o, u, v, w }; } catch (_) { /* not ours */ } } } return null; }
+const STEP = 0.25, LEFT = 1, THIN = 0.45, LEAST = 2.9;      // the grid; how much must be left behind the number, and on the lock's thin cover; the smallest size (mm)
+const note = log => { const l = (log || []).flatMap(t => { const m = /where (\[.*\])/.exec(t); if (!m) return []; try { const [s, o, u, v, w] = JSON.parse(m[1]); return [{ s, o, u, v, w }]; } catch (_) { return []; } }); return l.length ? l : null; };
 const dot = (a, x, y, z) => a[0] * x + a[1] * y + a[2] * z;
 // the face as a grid: which cells are whole down to `deep` and LEFT behind that
 function face(mesh, n, deep, LEFT) {
@@ -45,35 +47,25 @@ function face(mesh, n, deep, LEFT) {
   const S = new Int32Array((nx + 1) * (ny + 1)); for (let j = 0; j < ny; j++) for (let k = 0, row = 0; k < nx; k++) { row += top[j * nx + k] && back[j * nx + k] >= deep + LEFT ? 0 : 1; S[(j + 1) * (nx + 1) + k + 1] = S[j * (nx + 1) + k + 1] + row; }
   return { nx, ny, a0, b0, free: (k, j, w, h) => k >= 0 && j >= 0 && k + w <= nx && j + h <= ny && S[(j + h) * (nx + 1) + k + w] - S[j * (nx + 1) + k + w] - S[(j + h) * (nx + 1) + k] + S[j * (nx + 1) + k] === 0 };
 }
-// rows: the words, [one line] or [one, two]; taken: places that are used already, on this grid
-function find(F, n, rows, taken) {
-  let best = null;
-  AIR.forEach(([ax, ay], tight) => SHAPES.forEach(([lines1, s], rank) => {
-    if (lines1 > rows.length) return; const t = lines1 === 1 ? [rows.join(', ')] : rows, w = Math.max(...t.map(x => width(x, s))), h = (HIGH + LOW + PITCH * (lines1 - 1)) * s, cw = Math.ceil((w + 2 * ax) / STEP) + 1, ch = Math.ceil((h + 2 * ay) / STEP) + 1;
-    for (let j = 0; j + ch <= F.ny; j++) for (let k = 0; k + cw <= F.nx; k++) {
-      const x = F.a0 + k * STEP + ax, y = F.b0 + j * STEP + ay, off = n.side > 0 ? x : n.side < 0 ? x + w : x + w / 2, mid = y + h / 2;
-      // under the name first, then beside it, then anywhere on this face, but high up only as a last way out (there an open drawer would show it); under a name in the middle it is in the middle too; smaller words only where they save a long way
-      const cost = Math.abs(off) * 0.42 + Math.min(Math.abs(mid + 6), 5 + Math.abs(mid) * 1.6) + (mid > 5 ? 70 : 0) + (!n.side && mid < -4 && Math.abs(off) > 3 ? 16 : 0) + rank * 5 + tight * 12; if (best && cost >= best.cost || !F.free(k, j, cw, ch) || taken.some(b => k < b[2] && b[0] < k + cw && j < b[3] && b[1] < j + ch)) continue;
-      best = { cost, x: off, y: y + LOW * s, s, t, al: n.side > 0 ? 'left' : n.side < 0 ? 'right' : 'center', w, h, n, box: [k, j, k + cw, j + ch] };
-    }
-  }));
-  return best;
-}
-// [{ t: lines, s: size, x, y, ... }]: one place for all the words, or one for each of them on parts with narrow ribs; null: no room
-function spot(mesh, n, place, deep = 0.4, left = LEFT) {
-  const L = lines(place); if (!n || !L.length) return null;
-  const kept = mesh.faces || (mesh.faces = new Map()), on = m => { const key = `${deep}${m.turned ? 't' : ''}`; if (!kept.has(key)) kept.set(key, face(mesh, m, deep, left)); return kept.get(key); };
-  const turned = { side: 0, turned: true, o: n.o, u: n.v, v: n.u.map(x => -x), w: n.w }, ways = [n, turned].map(m => [m, on(m)]).filter(x => x[1]);
-  for (const [m, F] of ways) { const q = find(F, m, L, []); if (q) return [q]; }
-  if (L.length > 1) for (const [m, F] of ways) { const a = find(F, m, [L[0]], []), b = a && find(F, m, [L[1]], [a.box]); if (b) return [a, b]; }
+// notes: the faces to try. First right before the name, as large as its letters, a little smaller if it has to be; then the free place nearest to that, upright or along an edge
+function spot(mesh, notes, place, deep = 0.4, left = LEFT) {
+  const t = text(place); if (!notes || !t) return null; const kept = mesh.faces || (mesh.faces = new Map()), on = (n, i, turned) => { const key = `${i}${deep}${turned ? 't' : ''}`; if (!kept.has(key)) kept.set(key, face(mesh, n, deep, left)); return kept.get(key); };
+  const box = (F, x, y, w, h, ax, ay) => { const k = Math.floor((x - ax - F.a0) / STEP), j = Math.floor((y - ay - F.b0) / STEP); return F.free(k, j, Math.ceil((x + w + ax - F.a0) / STEP) - k + 1, Math.ceil((y + h + ay - F.b0) / STEP) - j + 1); };
+  const sizes = n => [1, 0.92, 0.84, 0.76].map(f => f * n.s).concat(LEAST).filter((s, i, l) => s >= LEAST && l.indexOf(s) === i);
+  for (const [i, n] of notes.entries()) { const F = on(n, i); if (F) for (const s of sizes(n)) { const w = width(t, s), x = -gap(n.s) - w; if (box(F, x - 1.4, 0, w + 1.4, HIGH * s, 0.7, 0.45)) return { n, t, s, x, y: 0, w, h: HIGH * s, before: true }; } }
+  for (const [i, n] of notes.entries()) {
+    let best = null; const turned = { s: n.s, o: n.o, u: n.v, v: n.u.map(x => -x), w: n.w };
+    for (const [m, way] of [[n, 0], [turned, 1]]) { const F = on(m, i, way); if (!F || best) continue;
+      for (const [ax, ay, tight] of [[2, 1.2, 0], [0.8, 0.5, 6]]) for (const s of sizes(n)) { const w = width(t, s), h = HIGH * s, cw = Math.ceil((w + 2 * ax) / STEP) + 1, ch = Math.ceil((h + 2 * ay) / STEP) + 1;
+        for (let j = 0; j + ch <= F.ny; j++) for (let k = 0; k + cw <= F.nx; k++) { const x = F.a0 + k * STEP + ax, y = F.b0 + j * STEP + ay, cost = Math.hypot(x + w + gap(n.s), y) + (n.s - s) * 5 + tight; if ((!best || cost < best.cost) && F.free(k, j, cw, ch)) best = { cost, n: m, t, s, x, y, w, h, before: false }; } } }
+    if (best) return best;
+  }
   return null;
 }
-const leftOf = part => part === 'lock_cover' ? THIN : LEFT;
-const FONT = 'Liberation Sans:style=Bold', r4 = v => Math.round(v * 1e4) / 1e4;
-function scad(l, mesh, deep, what) {
-  const c = mesh.centre || [0, 0, 0], one = (q, h) => { const n = q.n, M = [0, 1, 2].map(i => [n.u[i], n.v[i], n.w[i], r4(n.o[i] - c[i])]);
-    return `multmatrix(${JSON.stringify([...M, [0, 0, 0, 1]])})translate([0,0,${-deep}])linear_extrude(${r4(h)}){${q.t.map((t, i) => `translate([${r4(q.x)},${r4(q.y + (q.t.length - 1 - i) * PITCH * q.s)}])offset(${r4(fat(q.s))})text("${t}",size=${q.s},font="${FONT}",spacing=${TRACK},halign="${q.al}",$fn=32);`).join('')}}`; };
-  return what === 'words' ? l.map(q => one(q, deep)).join('') : `difference(){import("/part.stl");${l.map(q => one(q, deep + 1)).join('')}}`;
+const leftOf = part => part === 'lock_cover' ? THIN : LEFT, deepOf = (part, ink) => ink || /^slider|^lock_cover/.test(part) ? 0.4 : 0.6;      // (as deep as the names are)
+function scad(q, mesh, deep, what) {
+  const c = mesh.centre || [0, 0, 0], n = q.n, M = [0, 1, 2].map(i => [n.u[i], n.v[i], n.w[i], r4(n.o[i] - c[i])]), one = h => `multmatrix(${JSON.stringify([...M, [0, 0, 0, 1]])})translate([${r4(q.x)},${r4(q.y)},${-deep}])linear_extrude(${r4(h)}){${drawn(q.t, q.s)}}`;
+  return what === 'words' ? one(deep) : `difference(){import("/part.stl");${one(deep + 1)}}`;
 }
 // a mesh as a binary STL, where it lies
 function stl(m) {
@@ -89,10 +81,10 @@ async function mark(L, plan, to, run, Plater, tell) {
   const S = L.spec, nth = plan.map(() => 0), made = new Map(), jobs = [], out = { marked: 0, without: new Set() }, same = new Map();
   S.instances = S.instances.map(it => ({ ...it }));
   for (const it of S.instances) {
-    const i = it.obj, e = plan[i], p = (to[i] || [])[nth[i]++], w = text(p); if (!w) continue; const o = S.objects[i], name = `${bare(e.name)}, ${w}`, k = `${i}|${w}`;
+    const i = it.obj, e = plan[i], p = (to[i] || [])[nth[i]++], w = text(p); if (!w) continue; const o = S.objects[i], name = named(p, bare(e.name)), k = `${i}|${w}`;
     if (!made.has(k)) {
       const at = S.objects.push({ ...o, name }) - 1; made.set(k, at); const mine = S.objects[at];
-      const inkAt = (e.subs || []).findIndex(s => /_(jmarks|names)$/.test(s.part)), deep = inkAt >= 0 || /^slider/.test(e.part) ? 0.4 : 0.6, q = worded(e.part) ? spot(o.mesh, o.mesh.note, p, deep, leftOf(e.part)) : null;
+      const inkAt = (e.subs || []).findIndex(s => /_(jmarks|names)$/.test(s.part)), deep = deepOf(e.part, inkAt >= 0), q = worded(e.part) ? spot(o.mesh, o.mesh.note, p, deep, leftOf(e.part)) : null;
       if (!q) { if (worded(e.part)) out.without.add(bare(e.name)); } else {
         // (the same mesh and the same words, in other colors: worked out once)
         const j = scad(q, o.mesh, deep, 'cut'), had = same.get(o.mesh) || same.set(o.mesh, new Map()).get(o.mesh); if (!had.has(j)) had.set(j, Promise.all([run(stl(o.mesh), j), inkAt >= 0 ? run(null, scad(q, o.mesh, deep, 'words')) : null]).then(([a, b]) => [Plater.parseSTL(a, [0, 0, 0]), b && Plater.parseSTL(b, [0, 0, 0])]));
@@ -124,6 +116,6 @@ const steps = (job, S) => { const o = job.use.map(() => []), used = new Map(); j
 // plates that have their own order of rows: [rows, ...]; what one plate takes, the next one does not get
 const plates = (job, ids, R) => { const o = job.use.map(() => []), left = new Map(); job.plates.forEach((p, i) => p.items.forEach(it => { const has = r => left.has(r) ? left.get(r) : r.left, r = R[i].find(r => r.id === ids[it.ref] && has(r) > 0); if (r) left.set(r, has(r) - 1); o[it.ref].push(r ? A(r.cab, r.drawer) : null); })); return o; };
 
-const api = { text, lines, bare, worded, note, spot, leftOf, scad, stl, mark, width, toOf, deal, rows, steps, plates, at: null };
+const api = { text, long, named, bare, worded, note, spot, leftOf, deepOf, scad, stl, mark, width, toOf, deal, rows, steps, plates, at: null };
 if (node) module.exports = api; else root.Where = api;
 })(typeof self !== 'undefined' ? self : this);

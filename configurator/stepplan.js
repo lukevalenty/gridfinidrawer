@@ -47,12 +47,12 @@ const cap = t => t[0].toLowerCase() + t.slice(1);
 // (the numbers are those on the parts, on the map and in the list: where.js, map.js)
 function name(s, total) {
   if (s.own) { const n = K.J ? s.c.name : ''; Object.assign(s, { of: n, where: 'Your drawer', word: '', title: `${n ? `Bins for ${/^(my|the|your) /i.test(n) ? cap(n) : n}` : 'Your bins'}${s.lots > 1 ? `, ${s.no} of ${s.lots}` : ''}`, file: `bins${s.lots > 1 ? '_' + s.no : ''}` }); return; }
-  const { c, k } = s, n = c.v.num_drawers, words = c.v.label_holder && c.v.label_style !== 'blank' ? G.labelWords(x => c.v[x]).map(t => t.trim()) : [], whole = n === 1 ? 'The drawer' : `Drawer ${k + 1}`, word = k >= 0 && words[k] || '';
-  const cab = total > 1 ? c.ids ? root.Where.cabName(c.ids[s.copy - 1]) : K.J ? `${c.name}${c.n > 1 ? ` ${s.copy} of ${c.n}` : ''}` : `Cabinet ${s.cab}` : K.J ? c.name : '';
-  s.of = cab; s.where = whole; s.word = word; s.short = [root.Where.text(root.Where.at(s.place, k)) || (n === 1 ? word ? 'drawer' : 'the drawer' : cap(whole)), word].filter(Boolean).join(', ').replace(/^./, x => x.toUpperCase());
-  s.title = s.kind === 'frame' ? cab ? /^cabinet/i.test(cab) ? cab : `Cabinet: ${cab}` : 'The cabinet' : s.kind === 'drawer' ? word ? `${n === 1 ? 'Drawer' : whole}: ${word}` : whole : s.kind === 'bins' ? `Bins for ${n === 1 ? word ? `“${word}”` : 'the drawer' : `drawer ${k + 1}${word ? ` “${word}”` : ''}`}` : s.kind === 'carry' ? 'The carry handle' : s.kind === 'base' ? 'The floor base' : 'The keys that join cabinets';
+  const { c, k } = s, n = c.v.num_drawers, words = c.v.label_holder && c.v.label_style !== 'blank' ? G.labelWords(x => c.v[x]).map(t => t.trim()) : [], no = root.Where.text(root.Where.at(s.place, k)), whole = no && k >= 0 ? `Drawer ${no}` : n === 1 ? 'The drawer' : `Drawer ${k + 1}`, word = k >= 0 && words[k] || '';
+  const cab = total > 1 ? c.ids ? root.Where.cabName(c.ids[s.copy - 1]) : K.J ? `${c.name}${c.n > 1 ? ` ${s.copy} of ${c.n}` : ''}` : `Cabinet ${s.cab}` : K.J ? c.name : '', bare = whole.replace(/^The d/, 'D');
+  s.of = cab; s.where = whole; s.word = word; s.short = word ? `${bare}, ${word}` : whole;
+  s.title = s.kind === 'frame' ? cab ? /^cabinet/i.test(cab) ? cab : `Cabinet: ${cab}` : 'The cabinet' : s.kind === 'drawer' ? word ? `${bare}: ${word}` : whole : s.kind === 'bins' ? `Bins for ${cap(whole)}${word ? ` “${word}”` : ''}` : s.kind === 'carry' ? 'The carry handle' : s.kind === 'base' ? 'The floor base' : 'The keys that join cabinets';
   if (s.lots > 1) s.title += `, ${s.no} of ${s.lots}`;
-  const f = `${n === 1 ? '' : `_${k + 1}`}${word && G.fileName(word) ? `_${G.fileName(word)}` : ''}`; s.file = { frame: 'cabinet', base: 'floor_base', bins: `bins${f}${s.lots > 1 ? '_' + s.no : ''}`, drawer: `drawer${f}`, carry: 'carry_handle', keys: 'joining_keys' }[s.kind];
+  const f = `${n === 1 && !no ? '' : `_${no || k + 1}`}${word && G.fileName(word) ? `_${G.fileName(word)}` : ''}`; s.file = { frame: 'cabinet', base: 'floor_base', bins: `bins${f}${s.lots > 1 ? '_' + s.no : ''}`, drawer: `drawer${f}`, carry: 'carry_handle', keys: 'joining_keys' }[s.kind];
 }
 
 // The parts as the planner needs them. Each is made once by the model and measured: size, print time, and a description of its shape

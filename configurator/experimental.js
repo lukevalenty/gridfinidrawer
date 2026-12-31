@@ -57,7 +57,7 @@ const FEATURES = {
   bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
   floor_base: { name: 'Floor base', status: 'tested', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },
   join: { name: 'Keys to join cabinets', status: 'experimental', why: NOTE, used: d => !!d.join },
-  place_words: { name: 'Words that say where each part goes', status: 'experimental', why: NOTE, used: d => !!d.get('assembly_marks') && (d.drawers.length > 1 || d.many) },
+  place_words: { name: 'Numbers that say where each part goes', status: 'experimental', why: NOTE, used: d => !!d.get('assembly_marks') && (d.drawers.length > 1 || d.many) },
   metal_pin: { name: 'Screw, rod or filament as the hinge pin of the carry handle', status: 'experimental', why: 'Only the printed pin has been tested.', used: d => !!d.get('carry_handle') && d.get('carry_handle_pin') !== 'printed dowel' },
 };
 const is = k => !!FEATURES[k] && FEATURES[k].status === 'experimental';

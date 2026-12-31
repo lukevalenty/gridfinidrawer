@@ -595,7 +595,7 @@ async function presets3mf(f) {
     if (again) throw Object.assign(new Error(`profiles/${f}: ${e.message}`), { say: 'The settings of your printer did not load. Check your internet connection, then try again.' }); await sleep(700); }
 }
 // the words that say where each part goes (where.js). extra.to: for each part of the plan the places of its pieces, in the order in which they lie on the plates; extra.say(text): what it does now
-const placed = async (L, plan, extra) => { if (extra.to && extra.to.some(l => l.some(Boolean))) L.placed = await Where.mark(L, plan, extra.to, (stl, scad) => Engine.mark(stl, scad).then(m => m.bytes), Plater, n => { if (extra.say) extra.say(`Writing on each part where it goes: ${n}`); }); };
+const placed = async (L, plan, extra) => { if (extra.to && extra.to.some(l => l.some(Boolean))) L.placed = await Where.mark(L, plan, extra.to, (stl, scad) => Engine.mark(stl, scad).then(m => m.bytes), Plater, n => { if (extra.say) extra.say(`Putting its number on each part: ${n}`); }); };
 // the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
 async function write3mf(plan, meshes, key, extra) {
   if (Printers.get(key)) return writeOther(plan, meshes, key, extra);
@@ -708,7 +708,7 @@ function applyFit() {
   for (const o of $('ink').options) o.disabled = o.value === 'color' && !cf;
   for (const o of $('useink').options) o.disabled = o.value === 'engraved' && !lockOn();
   $('ink').value = m.names; $('useink').value = m.use;
-  $('inknote').textContent = (cf ? '' : big('names')) + (m.names === 'color' && (bed.hand || !MyPrinters.unit(state.bed)) && Printers.get(state.bed) ? 'You would have to change the filament by hand many times: engraved is easier. ' : '') + { color: 'DRAWER LEFT, CABINET TOP and so on, in a second color. Pick it under Colors. New: they also say which cabinet and drawer each part is for (experimental).', engraved: 'DRAWER LEFT, CABINET TOP and so on, cut into the surface. New: they also say which cabinet and drawer each part is for (experimental).', none: 'The parts carry no names. The instructions still show which is which.' }[m.names];
+  $('inknote').textContent = (cf ? '' : big('names')) + (m.names === 'color' && (bed.hand || !MyPrinters.unit(state.bed)) && Printers.get(state.bed) ? 'You would have to change the filament by hand many times: engraved is easier. ' : '') + { color: 'DRAWER LEFT, CABINET TOP and so on, in a second color. Pick it under Colors. New: a number before the name says where the part goes, 2-3 for cabinet 2, drawer 3 (experimental).', engraved: 'DRAWER LEFT, CABINET TOP and so on, cut into the surface. New: a number before the name says where the part goes, 2-3 for cabinet 2, drawer 3 (experimental).', none: 'The parts carry no names. The instructions still show which is which.' }[m.names];
   backNote();
   $('h-useink').textContent = lockOn() ? 'Lever and lock symbols' : 'Lever symbols';
   $('useinkwhy').textContent = `For everyday use. They show how to ${lockOn() ? 'open the lock and ' : ''}take a drawer out.`;
