@@ -46,7 +46,7 @@ const have = new Set(JSON.parse(read('units.json')).units.map(u => `${u.unit} ${
 const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const cover = /^cover /.test(key), m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set, ...(cover ? { cover } : {}) }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, ...(cover ? { cover } : {}), bodies: m.bodies.filter(b => unit !== 'lock' || b.i < 3).map(pack), key, early });      // (the lock spring and its cover: spring)
   console.log(unit, slot, m.bodies.map(b => b.i).join(), tri, JSON.stringify(units.at(-1)).length); };
 // (what the story does not show: the cabinet that grows is made by stretching the first one, and of the one with four bottoms only its drawers are there)
-const mine = (name, u) => u.unit !== 'back_code' && name !== 'shelf' && !(name === 'cover' && u.drawer !== 2) && !(name === 'cover' && /^slider_/.test(u.unit)) && !(name === 'bottoms' && /^(cabinet_|feet|slider_)/.test(u.unit));
+const mine = (name, u) => u.unit !== 'back_code' && name !== 'shelf' && !(name === 'cover' && u.drawer !== 2) && !(name === 'cover' && /^slider_/.test(u.unit)) && !(name === 'bottoms' && /^(cabinet_|top_bar_|feet|slider_)/.test(u.unit));
 for (const [name, d] of Object.entries(designs).sort((a, b) => FIRST.includes(b[0]) - FIRST.includes(a[0]))) {
   const p = U.plan(d), us = p.units.filter(u => mine(name, u)).flatMap(u => name === 'pencils' && u.unit === 'drawer_floor' ? [3, 0, 1, 2].map(i => ({ ...u, unit: 'hf' + i, key: u.key.replace('drawer_floor', 'hf' + i) })) : [u]); early = FIRST.includes(name);
   // (the mesh a piece is made of, its place, its color tag)
