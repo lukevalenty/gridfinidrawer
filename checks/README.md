@@ -1,6 +1,6 @@
 # Geometry checks
 
-These scripts build the parts with OpenSCAD and measure them: is every part one body, do parts overlap, does every hook have room to move, in which orders can the cabinet be put together, can a part click on the wrong way? They calculate; they do not replace a test print.
+These scripts build the parts with OpenSCAD and measure them: is every part one body, do parts overlap, do the parts go together and hold, can a part go on the wrong way? They calculate; they do not replace a test print.
 
 You need OpenSCAD with the Manifold backend, Node.js, a C compiler (for `check_voids.py`), and Python packages:
 
@@ -23,8 +23,8 @@ The set-ups (`min`, `two`, `std`, `carry`, ...) are listed in `bld.py`. Each scr
 
 `check_later.py` checks that a drawer can be added later, past the ones that are in already: `"$PYTHON" checks/check_later.py 12 5 more`.
 
-`check_top_bar.py` is for `joint_style = "solid"`: do the two bars that hold the top pass every kind of top drawer, and is enough of the wall left? `"$PYTHON" checks/check_top_bar.py`.
+`check_together.py` puts about 70 different cabinets and their drawers together the way the instructions say it and then pulls at every part. `check_wrong.py` holds parts on the wrong way, `check_errors.py` makes them as a printer does that is a little off, `check_top_bar.py` takes every kind of top drawer past the bars that hold the top. Each has its own list of cabinets: `"$PYTHON" checks/check_together.py`, or with a name: `"$PYTHON" checks/check_together.py 4x4`.
 
 `check_bins.py` checks the bins and holders by itself, on random ones: `"$PYTHON" checks/check_bins.py 60`.
 
-Some lines say BAD for the current model and are known: narrow necks (`check_print.py`) and overhanging corners (`check_overhang.py`) in the cabinet panels; slits that close around cabinet hooks when parts are printed 0.15 mm too fat (`check_hooks.py`); thin walls (`check_voids.py`); one low drawer under a side load (`check_load.py`); and the label, which also goes in upside down (`check_small.py`). So compare before and after a change instead of expecting zero.
+Some lines say BAD for the current model and are known: narrow necks (`check_print.py`), overhanging corners (`check_overhang.py`) and thin walls (`check_voids.py`), and the label, which also goes in upside down (`check_small.py`). So compare before and after a change instead of expecting zero.

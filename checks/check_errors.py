@@ -1,0 +1,57 @@
+# Do the parts still go together when the printer is a little off?     check_errors.py [CASE ...]      cases as in check_together.py; no name: a few of them
+# Every 0.2 mm layer's outline comes out up to 0.05 fatter or 0.025 thinner than drawn, flat upper faces 0.1 too high, inner corners round (0.2): as fit boards showed it on two printers, and a little more.
+# Then each part looks for its place (at most 0.3 mm away): what overlap is left there? The bar has to get snug somewhere on its way, with its tongue free.
+# (Small on purpose: arcs with many points in every slice once filled a computer's memory. Slices are simplified, a circle has 8 points, ten layers are added up at a time.)
+import sys
+from check_together import *
+# up: which way a part grows on its bed
+UP={'cabinet_bottom':(0,0,-1),'cabinet_top':(0,0,1),'cabinet_side_left':(1,0,0),'cabinet_back':(0,1,0),'top_bar_left':(0,0,1),'drawer_floor':(0,0,1),'drawer_side_left':(-1,0,0),'drawer_side_right':(1,0,0),'drawer_back':(0,1,0),'drawer_face':(0,-1,0)}
+def asmade(m,q,f,high,rnd):
+    u=np.array(UP[q],float); a=np.array((0,1,0) if abs(u[1])<.5 else (1,0,0),float); T=np.array([np.cross(a,u),a,u]); g=m.transform(np.hstack([T,np.zeros((3,1))]).tolist()); b=g.bounding_box(); J=m3.JoinType; Z=[float(z) for z in np.arange(b[2],b[5]-1e-3,.2)]
+    def cut(z):
+        c=g.slice(z+.1).simplify(.004)
+        if rnd: c=c.offset(f+rnd,J.Miter,2.).simplify(.004).offset(-rnd,J.Round,2.,8).simplify(.004)
+        elif f: c=c.offset(f,J.Miter,2.)
+        if c.num_vert()>30000: raise RuntimeError('a slice with too many points')
+        return c
+    r=m3.Manifold(); o=[]; c=cut(Z[0])
+    for i,z in enumerate(Z):
+        o.append(m3.Manifold.extrude(c,.2002).translate((0,0,z))); n=cut(Z[i+1]) if i+1<len(Z) else m3.CrossSection()
+        if high:          # faces wider than 0.6: the steps of a slope don't pile up
+            e=(c-n).offset(-.3,J.Miter,2.).simplify(.01).offset(.3,J.Miter,2.).simplify(.01)
+            if not e.is_empty(): o.append(m3.Manifold.extrude(e,high+.1).translate((0,0,z+.1002)))
+        c=n
+        if len(o)>=10: r=m3.Manifold.batch_boolean([r]+o,m3.OpType.Add); r.num_tri(); o=[]
+    if o: r=m3.Manifold.batch_boolean([r]+o,m3.OpType.Add)
+    return r.transform(np.hstack([T.T,np.zeros((3,1))]).tolist())
+def seat(a,X,mx=.3):
+    p=np.zeros(3); V=lambda q:v(a.translate(tuple(q)),X); best=V(p); st=.1
+    while st>.012 and best>.002:
+        im=False
+        for d in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
+            q=p+st*np.array(d)
+            if np.abs(q).max()<=mx+1e-9 and (o:=V(q))<best-1e-3: p,best,im=q,o,True
+        if not im: st/=2
+    return a.translate(tuple(p)),best
+CASES=['2x2','3x3','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','safe edges']
+def err(c,f,high,rnd,most=.6):
+    D=C[c]; N=nums(D); bad=[]; t=f'{c}, outlines {f:+.3f}, faces {high} high, corners {rnd} round: '
+    P={q:asmade(part(D,q),q,f,high,rnd) for q in('cabinet_bottom','cabinet_side_left','cabinet_back','cabinet_top','top_bar_left')}; B,L,Q,T,b=P.values()
+    def put(n,a,X):
+        q,o=seat(a,X)
+        if o>most: bad.append(f'{n} does not go home ({o:.1f} mm3 in the way)')
+        return q
+    L=put('side',L,B); Q=put('back',Q,B+L); T=put('top',T,L+Q); X=L+T; S=[]
+    for y in np.arange(-3,1.05,.5):
+        if min(v(b.translate((0,float(y),z)),X) for z in(0,.05,.1,.15,.2))<most: S.append(float(y))
+    if not S: bad.append('the bar does not get home')
+    k=[i for i,u in enumerate(N[3]) if u>=4][:1]
+    if k and not part(D,'drawer_floor',k[0]).is_empty():
+        k=k[0]; F,W,W2,K_,A=[asmade(part(D,q,k),q,f,high,rnd) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face')]
+        if v(W,F)<60: W=put('left',W,F); W2=put('right',W2,F); K_=put('drawer back',K_,F+W+W2); put('front',A,F+W+W2+K_)
+    return not bad,t+('goes together'+(f', the bar stops between {S[0]:g} and {S[-1]:g} mm' if S else '') if not bad else '; '.join(bad))
+if __name__=='__main__':
+    O=Out('check_errors')
+    for c in sys.argv[1:] or CASES:
+        for e in((-.025,.05,0),(0,.1,.2),(.05,.1,.2)): O(*err(c,*e))
+    O.end()
