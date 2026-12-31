@@ -48,6 +48,6 @@ module mj_room(q) let (h = mj_h(), a = q[0], b = q[1], e = jg2(), s = jg1() * sq
         mj_run(w1 - 1, b + 5) polygon(concat([[-2, H + 1], [-2, z + 2.6], [0.6, z]], let (n = max(0, ceil(mj_e() / 0.8 - 0.01) - 1)) [for (j = [n : -1 : 0], k = [0, 1]) [mj_v[0] + 0.2 * j, k == 0 && j == n ? z : h - 0.8 * (k == 0 ? j + 1 : j)]], [[mj_v[0], H + 1]]));
     }
     hull() { mj_run(w1 - 0.02, w1 - 0.01) polygon([[1.0, z - 0.01], [1.0, H], [D, H], [D, z - 0.01]]); mj_run(w1 + 2.4, w1 + 2.41) polygon([[mj_t(mj_g()), z - 0.01], [mj_t(mj_g()), H], [D, H], [D, z - 0.01]]); }
-    hull() { mj_run(w1 - 0.02, w1 - 0.01) translate([-1, 1]) square([5, z - 0.2]); mj_run(w1 + 2.4, w1 + 2.41) translate([-1, 1]) square([5, z - 1]); }
+    hull() { mj_run(w1 - 0.02, w1 - 0.01) translate([-1, 1]) square([D + 1, z - 0.2]); mj_run(w1 + 2.4, w1 + 2.41) translate([-1, 1]) square([D + 1, z - 1]); }
 }
 module mj_side_lugs(p) translate([0, 0, fl_z0]) for (q = mj_at()) if (p) mj_room(q); else mj_lug(q);

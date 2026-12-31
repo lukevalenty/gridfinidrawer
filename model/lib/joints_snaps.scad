@@ -7,7 +7,7 @@
 //   lugs      along the back's top and bottom edge: hang top or bottom on them, 1 or 2.5 cm to the right of its place, and push it down: they hold it up and down, front and rear
 // DRAWER: BOTTOM, BACK, LEFT, RIGHT, then FRONT: see the end of this file.
 js = joint_style == "snaps";             // the drawer's joints of this file
-jc = js || joint_style == "mixed";      // the cabinet's
+jc = js || joint_style == "mixed" && mixed_cabinet;      // the cabinet's
 // NOTHING IN A CLOSED JOINT STAYS BENT: PLA slowly gives way. Latches, nubs and the drawer's sides bend only while a part goes on, then they rest free. What holds firm is solid on solid.
 // js_fit: how tight, in mm on every face. 0: goes together even if a printer prints every face 0.15 too fat. 0.05: up to 0.10 too fat. More is firmer.
 // Print the part "fit_gauge" once: the tightest slot the finger still slides into by hand tells the number (one to six dots: 0, 0.025, 0.05, 0.075, 0.10, 0.125)

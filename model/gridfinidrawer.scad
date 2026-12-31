@@ -203,6 +203,8 @@ drawer_apart = [];
 bin_no = 0;
 // How the panels hold together. any: hooks both ways, in any order (test-printed). The others go together in a fixed order and are EXPERIMENTAL. mixed: the best joint for every edge (lib/joints_mixed.scad). snaps: lib/joints_snaps.scad. ordered: lib/ordered.scad
 joint_style = "any"; // [any, mixed, snaps, ordered]
+// mixed: the cabinet too gets new joints. Off: it keeps its hooks, which are firmer once closed (calculated)
+mixed_cabinet = false;
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's

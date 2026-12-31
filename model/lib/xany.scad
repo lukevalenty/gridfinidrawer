@@ -132,7 +132,7 @@ xa_bt = 0.5;                            // room over it (the pocket's roof is a 
 module xa_rib(h, t, w0 = 0.5, w1 = 1.1, b = 0.6) hull() { translate([-b, -0.3, w0]) cube([2 * b, 0.301, t - w0]); for (q = [w1, t - 0.01]) translate([-0.25, -0.3, q]) cube([0.5, 0.3 + h, 0.01]); }
 // f: the pocket's face towards P; bh: the block's height; at: the ribs beside the block, [v, where they start]
 xa_at = [[1.9, 0.5], [4.9, 0.5]]; xa_a45 = [[1.4, 2.0], [3.2, 3.8]];         // the second for a 45 degree seam: there the pocket has sides only behind the seam
-module xa_rib_set(f, bh, at = xa_at) if (xa_ribs && joint_style != "snaps" && joint_style != "mixed") for (s = [1, -1]) scale([s, 1, 1]) {
+module xa_rib_set(f, bh, at = xa_at) if (xa_ribs && !jc) for (s = [1, -1]) scale([s, 1, 1]) {
     for (q = at) translate([xa_bw + xa_bg, q[0], 0]) rotate(90) xa_rib(xa_bg + xa_sq, bh - 0.05, q[1], q[1] + 0.6, b = q[1] > 1 ? 0.45 : 0.6);
     translate([6.1, f, 0]) xa_rib(0.08 + xa_sq, bh - 0.05);
 }
