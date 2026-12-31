@@ -3,22 +3,20 @@
 //     guide    outlines: does it print fat or thin?  Every number is 0.025 mm a face
 //     long     lies crosswise to its row: are X and Y equally long?  Another number than the guide's: 0.1 mm for each, over 115.5 mm
 //   What comes of it goes into the print file, never into the shapes: outlines as settings of each part, the length as a stretch along Y. So every part has the same shape for everybody.
-//   ZERO prints true, and every printer is brought there. The two printers on which all fits were tried out are just beside it: worked out layer by layer from the shapes of two older gauges, one prints about 0.01 mm a face
-//   too thin (6 on the gauge in lib/joints_mixed.scad, which is 4 here), the other 0 to 0.01 too fat. The firm shape of the joints is made for ZERO too: joint_fit = 0.
-//   A reading is good to about half a number, so half a number is left alone (SURE): rather a little too little than a correction that is not needed.
+//   GOOD: the numbers of the two printers on which all fits were tried out, white and light gray, both PLA Basic. With them nothing is changed: labels, hinge pins, sliders and joints come out well as they are.
+//   Other printers are brought to the nearer end of GOOD, and half a number less than that (SURE), as a reading is no better: rather a little too little than a correction that is not needed.
+//   3 prints true (0 to 0.0125 mm a face too fat), so the firm shape of the joints is made for joint_fit = 0.
 //   Boards before counted otherwise (signs: a dot, a square). Their numbers were kept as `fits` and `fit2` and are not used; those of the boards since (sign: a triangle) are `fit3`.
 //   It also keeps the narrowest place of the cabinet's hooks open: 0.25 mm, which can print shut on a printer that prints fatter.
 //   The board does not test the hooks: they bend, so they go in anyway. Nor the short slide of drawer sides: its narrow place is inside the lug, between two outlines, so the guide's number is right for it too.
-//   NOT USED YET (USED = false): the first two boards read 2 and 1 on printers whose parts fit well, so the page would have made all their parts slimmer for nothing. In those boards height and inner corners decided, not
-//   only the side walls. The numbers are kept, but no print file changes until prints have shown which number means "nothing to do".
 //   Everything stays as it was without numbers. They belong to a printer, a filament and how the printer is set now; they are kept with the printer on this device (printplan.js: units) and are never in a link.
 //   Kept by the kind of filament ("PLA Basic"), and for a color that has its own board by kind and code ("PLA Basic|10100"), which goes first.
 // Runs in node too.
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Filaments = node ? require('./filaments.js') : root.Filaments;
-const USED = false, ZERO = 3, MOST = 5, SURE = 0.5, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
-const less = v => Math.sign(v) * Math.max(0, Math.abs(v) - SURE), r4 = v => Math.round(v * 1e4) / 1e4, r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5;
+const USED = true, GOOD = [3, 4], MOST = 5, SURE = 0.5, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
+const less = v => Math.sign(v) * Math.max(0, Math.abs(v) - SURE), off = g => g < GOOD[0] ? less(g - GOOD[0]) : g > GOOD[1] ? less(g - GOOD[1]) : 0, r4 = v => Math.round(v * 1e4) / 1e4, r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5;
 const clean = a => { if (!Array.isArray(a)) return null; const l = ROWS.map((_, i) => Number.isInteger(a[i]) && a[i] >= 1 && a[i] <= MOST ? a[i] : null); return l.some(Boolean) ? l : null; };
 const kind = code => { const f = Filaments.get(code); return [f.brand, f.typeName].filter(Boolean).join(' '); };
 const keyOf = (code, own) => own ? `${kind(code)}|${code}` : kind(code);
@@ -29,7 +27,7 @@ const find = (fits, code) => { if (!fits || !code) return null; const own = fits
 // what to do for these numbers: { contour (mm a face, + is wider), y (stretch along the plate's Y) }. part: further in than THIN a wall of the sliders is too narrow for its two lines, and is left out
 function correct(n, part) {
   n = clean(n); if (!n) return { contour: 0, y: 1 }; const [g, l] = n;      // the long one is too tight: X is too long for Y
-  return { contour: r4(g ? Math.max(/^slider/.test(part || '') ? THIN : -1, less(g - ZERO) * STEP) : 0), y: r5(1 + (g && l ? less(g - l) : 0) * 0.1 / LONG) };
+  return { contour: r4(g ? Math.max(/^slider/.test(part || '') ? THIN : -1, off(g) * STEP) : 0), y: r5(1 + (g && l && Math.abs(g - l) > 1 ? less(g - l) : 0) * 0.1 / LONG) };
 }
 const nothing = c => !c.contour && c.y === 1;
 // known well enough for parts that are made with less room (joint_style "mixed" with a fit number)
@@ -46,9 +44,9 @@ function apply(L, fit, used = USED) {
 // in words, for the person
 function says(n, used = USED) {
   n = clean(n); if (!n) return []; if (!used) return ['Kept. They do not change your print files yet: we are still testing what the numbers mean.']; const [g, l] = n, out = [];
-  if (g) out.push(g === ZERO ? 'Just right.' : g < ZERO ? 'It prints a tiny bit fat. The page makes up for it.' : 'It prints a tiny bit thin. The page makes up for it.');
+  if (g) out.push(!off(g) ? 'Just right.' : g === 1 ? 'It prints fat. The page makes up for it.' : g < GOOD[0] ? 'It prints a tiny bit fat. The page makes up for it.' : 'It prints a tiny bit thin. The page makes up for it.');
   if (g === 1) out.push('1 is the end of the scale, so it may be even fatter than that. Run the flow calibration in your slicer, then print a new board.');
-  if (g && l) out.push(g === l ? 'Both directions come out equally long.' : 'One direction comes out a tiny bit longer. The page makes up for it.');
+  if (g && l) out.push(correct(n).y === 1 ? 'Both directions come out equally long.' : 'One direction comes out a tiny bit longer. The page makes up for it.');
   return out;
 }
 // a number that is far from the other is more often a slip than a printer
@@ -72,6 +70,6 @@ const mesh = d => { const V = Float32Array.from(d.V, v => v / 1000), T = Uint32A
 const plan = PARTS.map(([k, name]) => ({ part: 'fit_' + k, name, qty: 1, settings: k === 'board' ? { top_shell_layers: '3', top_shell_thickness: '0', bottom_shell_layers: '2', sparse_infill_density: '10%' } : {}, subs: [] }));
 const job = (code, bed, name) => { const items = place(bed); return items && { order: [code], parts: plan.map(() => ({ body: code, subs: [] })), plates: [{ name, items }] }; };
 
-const api = { USED, ZERO, MOST, ROWS, PARTS, clean, tidy, kind, keyOf, find, correct, nothing, firm, apply, says, odd, place, word, source, mesh, plan, job };
+const api = { USED, GOOD, MOST, ROWS, PARTS, clean, tidy, kind, keyOf, find, correct, nothing, firm, apply, says, odd, place, word, source, mesh, plan, job };
 if (node) module.exports = api; else root.FitBoard = api;
 })(typeof self !== 'undefined' ? self : this);
