@@ -179,7 +179,7 @@ if (js_say) { for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt, V 
             if (!js) echo("HOOK", P, S, e == 0 ? [x + V * 3, back_y0 + 4, Q[i][1]] : [x + V * 3, Q[i][1], (e > 0 ? cab_z1 : cab_z0) + e * 4], e == 0 ? [0, -1, 0] : [0, 0, -e]); }
         }
     if (!js) for (t = [1, -1], q = [t > 0 ? xj_kt : xj_kb], P = [t > 0 ? "cabinet_top" : "cabinet_bottom"]) { for (x = q[0]) echo("HOOK", "cabinet_back", P, [x, back_y0 + 2.4, (t > 0 ? cab_z1 : cab_z0) + t * 4], [0, 0, t]); for (x = q[1]) echo("HOOK", P, "cabinet_back", [x, back_y0 + 4, (t > 0 ? cab_z1 : cab_z0) + t * 2.4], [0, 1, 0]); }
-    for (y = xj_dy, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 4 : -4, y, 1.6], [r ? 1 : -1, 0, 0]);
+    if (!mj) for (y = xj_dy, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 4 : -4, y, 1.6], [r ? 1 : -1, 0, 0]);
     for (x = xj_dx, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_back" : "drawer_face", [x, r ? gd + 4 : -4, 1.6], [0, r ? 1 : -1, 0]);
     for (q = xd_face_z(), r = [0, 1]) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_face", [r ? gw + 1.5 : -1.5, -4, q[0]], [0, -1, 0]);
     for (b = xk_b(), r = [0, 1]) { echo("ARM", "drawer_back", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 1.6 : -1.6, gd + 2.7, b[0] + xk_a(b[1]) - 2], [r ? 1 : -1, 0, 0]); if (!js) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_back", [r ? gw + 1.5 : -1.5, gd + 4, b[0] + xk_bh(b[1]) / 2], [0, 1, 0]); }

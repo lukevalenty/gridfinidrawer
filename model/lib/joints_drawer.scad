@@ -14,8 +14,8 @@
 // Order: floor, sides, then face and back. With the face on before a side, that side goes on at an angle: front hooks into the face with
 // the rear swung out, then closed onto the floor. For that its front edge falls back towards the outside, its foremost block is short, and
 // the sockets of its front hooks are flared at the mouth.
-xd_tilt = 0.3; xd_fs = 0.5;
-xd_e = 0.3;                             // room round the back's corner blocks: every face may print 0.15 fat
+xd_tilt = joint_style == "mixed" ? 0 : 0.3; xd_fs = 0.5;      // (mixed: no side swings in any more)
+xd_e = joint_style == "mixed" ? 0.2 : 0.3;                             // room round the back's corner blocks: every face may print 0.15 fat
 
 // ---- the floor's hooks
 // Bins sink up to 0.35 below the grid's profile (they rest on its slopes), so everything under them ends xd_sink below it.
@@ -78,7 +78,7 @@ xd_fz = let (Q = [for (u = du_all) let ($u = u) [u, xd_face_z_()]]) [for (k = [0
 // every unit of the drawer's height. So a side that is too high or too low by a pair, upside down, or from a drawer of any other height meets solid face with one
 // of them while the hooks are still more than 2 mm from catching. (Every height from 4 to 20 units on every other: checks/check_heights.py.) Turned inside
 // out: a key is as thick as the side behind its groove, 1.4 more than the hooks, so it stands that much too far in.
-xy_r = 5.4; xy_e = 0.3; xy_w = 1.1;     // reach; room round it; solid between its pocket and the hooks' sockets
+xy_r = 5.4; xy_e = joint_style == "mixed" ? 0.2 : 0.3; xy_w = 1.1;     // reach; room round it; solid between its pocket and the hooks' sockets
 xy_t = covered_drawers ? 1.5 : 0.6;     // from the side's upper end (covered drawers: the face is no taller than the side, 1.2 of it stays over the pocket)
 // 4 units: [the key over the lone hook: from, length; over the pair: from, length]; 5 units: the same over the lower and the upper pair; from 6 units: over the
 // lowest pair and under the topmost [length at 6 units, growth per unit]; over the topmost: length (0: no key there)
@@ -187,7 +187,7 @@ module xr_pockets() { for (q = xr_low()) { translate([-dt - 1, gd - xd_e, q[0] -
 // ---- THE UPPER CORNERS. The floor's ribs hold the walls at the bottom only; with everything clicked together an upper corner could still open by the play of its hooks.
 // So the highest key of the side (in the front) and the back's highest block (in the side) are squeezed between two short ribs of their pockets, one from below, one from
 // above. They bite over the last 2 mm of the push. Both squeeze up and down only, so they press on nothing while a side is swung on, and their friction holds the corner shut.
-cr_on = firm_corners && gb_sq > -0.4;     // (gb_sq: how far each is squashed)
+cr_on = firm_corners && gb_sq > -0.4 && !mj;     // (gb_sq: how far each is squashed)
 // one rib: P = [depth from the pocket's mouth, height] along it, w: half a crest
 module cr_rib(P, w = 0.25) for (i = [0 : len(P) - 2]) hull() for (k = [0, 1]) let (p = P[i + k], b = w + 0.35 + p[1] * 0.6) translate([p[0] - 0.005, 0, 0]) rotate([90, 0, 90])
     linear_extrude(0.01) polygon([[-b, -0.3], [b, -0.3], [b, 0], [w, max(0.02, p[1])], [-w, max(0.02, p[1])], [-b, 0]]);
@@ -215,9 +215,9 @@ xd_ub = xd_at(grid_width, -xd_l, xd_l, [17, 2.4]); xd_uf = xd_at(grid_width, xd_
 // p: the pocket. Ribs in the first and the last pocket of an edge: more would only make it harder to push
 module xd_blk(U, p) for (i = [0 : len(U) - 1]) let (q = U[i]) translate([q[0], 0, fl_z0]) if (p) gb_pocket(xd_bh, q[1], q[2], rib = i == 0 || i == len(U) - 1, fu = q[2] < gb_r ? xd_fu : 0); else gb_block(xd_bh, q[1], q[2]);
 // (pk: the outlines from lib/panel_keys.scad: ONE wide block or TWO legs in a cell; false: the older blocks above)
-module xd_lugs_side(p) rotate([0, 0, 90]) if (js) jd_blk(2, grid_depth, p); else if (pk) kp_blk(2, grid_depth, p); else xd_blk(xd_us, p);          // left
-module xd_lugs_back(p) translate([0, gd, 0]) if (js) jd_blk(1, grid_width, p); else if (pk) kp_blk(1, grid_width, p); else xd_blk(xd_ub, p);
-module xd_lugs_face(p) mirror(Y) if (js) jd_blk(0, grid_width, p); else if (pk) kp_blk(0, grid_width, p); else xd_blk(xd_uf, p);
+module xd_lugs_side(p) rotate([0, 0, 90]) if (mj) mj_side_lugs(p); else if (js) jd_blk(2, grid_depth, p); else if (pk) kp_blk(2, grid_depth, p); else xd_blk(xd_us, p);          // left
+module xd_lugs_back(p) translate([0, gd, 0]) if (js || mj) jd_blk(1, grid_width, p); else if (pk) kp_blk(1, grid_width, p); else xd_blk(xd_ub, p);
+module xd_lugs_face(p) mirror(Y) if (js || mj) jd_blk(0, grid_width, p); else if (pk) kp_blk(0, grid_width, p); else xd_blk(xd_uf, p);
 include <panel_keys.scad>
 
 // ---- floor
@@ -232,7 +232,7 @@ module xd_step() translate([0, 0, fl_z0]) linear_extrude(xd_band_h) difference()
 }
 // a post's upper part: as wide as the post, on the solid edge over the slots
 module xd_cap_2d(c) let (p = xf_pv(c), a = xf_hw(c, 0), b = xf_hw(c, p)) polygon([[-a, -1], [a, -1], [a, 0], [b, p], [b - 0.3, p + 0.4], [0.3 - b, p + 0.4], [-b, p], [-a, 0]]);
-module xd_floor_clips() { xd_lr() xd_floor_side() children(); xd_floor_back() children(); xd_floor_face() children(); }
+module xd_floor_clips() { if (!mj) xd_lr() xd_floor_side() children(); xd_floor_back() children(); xd_floor_face() children(); }
 module xd_floor_add() {
     xd_lr() xd_lugs_side(false); xd_lugs_back(false); xd_lugs_face(false);
     xd_step();
@@ -245,7 +245,7 @@ module xd_floor_tines() xd_floor_clips() xd_edge_tines($c);
 module xd_side_cut() {
     translate([0, 0, -50]) linear_extrude(400) polygon([[-0.4, -1], [-0.4, 0], [-dt, xd_tilt], [-dt - 3, xd_tilt], [-dt - 3, -1]]);
     xd_lugs_side(true);
-    xd_floor_side() {
+    if (!mj) xd_floor_side() {
         xd_edge_socket();
         let (m = xc_S($c) + xc_fit, k = 1.2 + xd_fs) translate([0, 0, fl_t - xd_cap - 0.3]) linear_extrude(xd_cap + 0.55) polygon([[-m - k, -0.5], [m + k, -0.5], [m + k, 0], [m, k], [-m, k], [-m - k, 0]]);
     }

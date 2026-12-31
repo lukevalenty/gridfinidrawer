@@ -191,8 +191,6 @@ socket_taper = true;
 drawer_lock = "none"; // [none, blade]
 
 /* [Hidden] */
-// How the panels of cabinet and drawers with sliders join. any: hooks that click together in any order. ordered: EXPERIMENTAL, not printed yet: they slide into each other in a fixed order (lib/ordered.scad)
-joint_style = "any"; // [any, ordered]
 // ordered: which of them. drawers: only these slide together, the cabinet keeps its hooks. all: the cabinet too, which is parked: it takes no drawer lock, and its springs press for good
 ordered_parts = "drawers"; // [drawers, all]
 // Print the labels and fold-out pulls of this drawer only (0: the lowest). -1: of all
@@ -203,8 +201,8 @@ pull_apart = false;
 drawer_apart = [];
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
-// How the panels hold together. any: hooks both ways, in any order (test-printed). snaps: fixed order, EXPERIMENTAL (lib/joints_snaps.scad)
-joint_style = "any"; // [any, snaps]
+// How the panels hold together. any: hooks both ways, in any order (test-printed). The others go together in a fixed order and are EXPERIMENTAL. mixed: the best joint for every edge (lib/joints_mixed.scad). snaps: lib/joints_snaps.scad. ordered: lib/ordered.scad
+joint_style = "any"; // [any, mixed, snaps, ordered]
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -439,6 +437,7 @@ xw_mark = 4;                            // height of the walls' own mark: it fit
 include <lib/short_bridges.scad>       // ceilings over long grooves
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
+include <lib/joints_mixed.scad>
 include <lib/joints_drawer.scad>
 include <lib/ordered.scad>
 include <lib/bottoms.scad>
