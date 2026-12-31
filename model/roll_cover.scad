@@ -123,7 +123,7 @@ module side_whole() let ($u = rc_u, $drawer_index = 0, $ts = undef) {
     difference() {
         yz(-dt, 0) difference() { translate([0, side_z0]) square([y_end, z_top - side_z0]);
             for (c = [[y_end, z_top, 180], [y_end, side_z0, 90]]) translate([c[0], c[1]]) rotate(c[2]) difference() { translate([-1, -1]) square(6); translate([5, 5]) circle(5, $fn = 64); } }
-        difference() { place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d(); sk_groove_end(); }
+        place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d();
         sk_drawer_mouth();
         // (the windows' mouths do not reach down to the track's: a wall of 0.6 mm and more stays between them)
         intersection() { translate([0, 0, f_dz]) rotate([0, 0, 90]) mj_side_lugs(true); translate([-60, -60, f_dz - gb_b]) cube(600); }
@@ -351,7 +351,7 @@ module side_l() difference() { side(); if (assembly_marks && !vl) rc_words("side
 module side_r() difference() { translate([gw, 0, 0]) mirror([1, 0, 0]) side(); if (assembly_marks && !vl) rc_words("side_right", "one", jm_ink ? 0.4 : 0.6); }
 // the second color's body, flush with the part
 module rc_ink(n) if (jm_ink) intersection() { if (n == "floor") floor_whole(); else if (n == "front") front_whole(); else if (n == "side_left") side_whole(); else translate([gw, 0, 0]) mirror([1, 0, 0]) side_whole();
-    union() { if (n == "side_right") translate([gw, 0, 0]) mirror([1, 0, 0]) rc_dots("side_left"); else rc_dots(n); if (assembly_marks) rc_words(n, "one", 0.4); } }
+    if (assembly_marks) rc_words(n, "one", 0.4); }
 
 // ---- for the 3D view of the configurator: the parts in their places; the cover's own parts each at its origin, the page moves them. Second color: vl_up (lib/view_light.scad)
 module rc_unit(n) {

@@ -150,9 +150,8 @@ module oz_kpocket() let (z0 = ol_zb() - oz_kledge, z1 = oz_kh + oz_kup) differen
     lk_finger_floor(lf_thin + oz_drop - 0.85, oz_ktip, oz_kt[0] - 0.4); }
 // the thicker wall. Under another drawer the next piece is the roof of the slider's groove; under a drawer without sliders that piece is ol_roof thick (lib/one_layer_sizes.scad)
 module oz_wall_blank() let (z = drawer_z($drawer_index) - oz_drop, u = cur_u(), b = ol_bot(u) ? cab_z0 - z + 0.1 : $drawer_index > 0 && ol_simple(drawer_units($drawer_index - 1)) ? -0.7 : -1.3,
-        z1 = ol_top(u) ? 3 : ol_under(u) ? 10.35 : ol_pitch(u) - 1.25, pl = ol_bot(u) ? ok_places() : []) translate([lk_xin - 0.01, 0, z]) difference() {
+        z1 = ol_top(u) ? 3 : ol_under(u) ? 10.35 : ol_pitch(u) - 1.25) translate([lk_xin - 0.01, 0, z]) difference() {
     union() { translate([0, 0, b]) cube([oz_lk + 0.01, gd, z1 - b]);
         // under another drawer: the roof of the groove, beside that drawer's side
         if (ol_under(u)) difference() { translate([0, 0, 3]) cube([oz_lk - 0.6, gd, 7.4 + oz_rf]); if (lk_on()) translate([-1, -1, 10.3]) cube([9, lk_ty1 + 2.2, 20]); } }
-    for (p = pl) { translate([-1, p[0], b - 1]) cube([oz_lk + 3, p[1] - p[0], 4.5 - b]); for (y = p) translate([-1, y, 1.4]) rotate([45, 0, 0]) translate([0, -0.7, -0.7]) cube([oz_lk + 3, 1.4, 1.4]); }
 }

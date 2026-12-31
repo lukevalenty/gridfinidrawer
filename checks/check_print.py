@@ -10,7 +10,7 @@ KNOWN=[('cabinet_top','slit',lambda x:x[5]>20,'the slits on purpose inside the t
        *[(p,'neck',lambda x:x[3]-x[2]<=.5,'two or three layers beside the recess of a large foot, solid below and above') for p in('cabinet_bottom','cabinet_top')]]
 def known(p,kind,x): return next((t for q,k,f,t in KNOWN if p.startswith(q) and k==kind and f(x)),None)
 def one(a):
-    s,p,k=a; F=[]
+    s,p,k=a; F=[]; flush=p=='drawer_floor' and 'covered_drawers=true' in bld.defs(s)          # (its tongues start 2.6 up on supports of their own, part drawer_floor_supports)
     m=load_print(s,p,k); b=m.bounding_box(); B=m.decompose(); F=[]
     if len(B)!=1: F.append(f'{len(B)} loose bodies: '+'; '.join('%.0f mm3 at %s'%(x.volume(),np.round(x.bounding_box()[:3],1).tolist()) for x in sorted(B,key=lambda x:-x.volume())[1:9]))
     z=b[2]+.1; slit={}; neck={}; roof=0; air=[]; low=None
@@ -33,7 +33,7 @@ def one(a):
                     if q.area()>3 and z-b[2]>.45: c=q.bounds(); neck.setdefault((round((c[0]+c[2])/2),round((c[1]+c[3])/2)),[]).append(round(z-b[2],1))
         z+=.2
     thin={k_:v for k_,v in neck.items() if len(v)<3 or min(v)>10}
-    X=[('air',(x,y,a_,z_)) for z_,(x,y),a_ in air]+[('slit',(x,y,v[0][0],v[-1][0],max(t[1] for t in v),min(x-b[0],b[3]-x,y-b[1],b[4]-y))) for (x,y),v in slit.items()]+[('neck',(x,y,min(v),max(v))) for (x,y),v in neck.items() if (x,y) not in thin]
+    X=[('air',(x,y,a_,z_)) for z_,(x,y),a_ in air if not (flush and 2.5<z_<2.8)]+[('slit',(x,y,v[0][0],v[-1][0],max(t[1] for t in v),min(x-b[0],b[3]-x,y-b[1],b[4]-y))) for (x,y),v in slit.items()]+[('neck',(x,y,min(v),max(v))) for (x,y),v in neck.items() if (x,y) not in thin]
     return s,p,k,F,X,roof,len(thin)
 if __name__=='__main__':
     O=Out('check_print'); T=[(s,p,0) for s in sets(sys.argv[1:]) for p in CAB+DRW]+[(s,p,k) for s in sets(sys.argv[1:]) for k in drawers(s) if k for p in DRW]

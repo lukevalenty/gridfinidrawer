@@ -1,6 +1,6 @@
 // Slider key (test-printed; shape, gaps and lever are settled). The channel goes over the rail, the closed end is the front.
 //   wall:   one rail in the upper half of the groove, from the groove's mouth right to the back lever's stop. Blunt end at the mouth.
-//   drawer: one rail in the lower half of the groove, from the groove's rear mouth to the front lever's stop. The groove is closed at the front (sk_groove_end).
+//   drawer: one rail in the lower half of the groove, from the groove's rear mouth to the front lever's stop.
 //   slider: a channel for each rail. The wall's is open at the rear only (closed in front by the head), the drawer's at the front only.
 // The mouths have a shelf, level with the groove, that a slider's end is laid on; the groove is not widened up or down.
 sk_head = true;

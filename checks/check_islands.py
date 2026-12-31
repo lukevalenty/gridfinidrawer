@@ -1,5 +1,5 @@
 # Does anything start in the air? Every part in the pose it prints in, cut into 0.2 mm layers as the slicer does (at mid layer): a patch of a layer that touches nothing of
-# the layer below is an island.     check_islands.py [SET ...]       ONLY=cabinet: panels only.   PLANT=1: a small bar is hung over the first part; must give BAD
+# the layer below is an island (but for the tongues of a flush bottom: they stand on part drawer_floor_supports).     check_islands.py [SET ...]       ONLY=cabinet: panels only.   PLANT=1: a small bar is hung over the first part; must give BAD
 from check_common import *
 from concurrent.futures import ThreadPoolExecutor
 PLANT=os.environ.get('PLANT'); LH=.2; MINA=.003
@@ -17,7 +17,7 @@ def one(s):
     for i,p in enumerate(P):
         m=bld.man(f[p])
         if PLANT and i==0: b=m.bounding_box(); m=m+m3.Manifold.cube((3,.2,.6)).translate((b[0]+20,b[1]-3,b[2]+4))
-        r=islands(m); o.append((not r,f'{s}: {short(p)}: '+(f'{len(r)} patches start in the air: '+'; '.join(f'at {z} mm {b} {a} mm2' for z,b,a in r[:6]) if r else 'nothing starts in the air')))
+        r=[x for x in islands(m) if not (p=='drawer_floor' and 'covered_drawers=true' in bld.defs(s) and 2.6<x[0]<2.9)]; o.append((not r,f'{s}: {short(p)}: '+(f'{len(r)} patches start in the air: '+'; '.join(f'at {z} mm {b} {a} mm2' for z,b,a in r[:6]) if r else 'nothing starts in the air')))
     return s,o
 if __name__=='__main__':
     O=Out('check_islands')

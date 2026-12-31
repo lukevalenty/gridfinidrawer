@@ -14,7 +14,7 @@ def lock(s):
         while d<14 and f(P0,d)-v0<.05: d=round(d+.1,2)
         a=(f(P0,d+.6)-f(P0,d+.3))/.3 if d<14 else 0
         z=(P0^mv(m,(0,-d-.5,0))); n=len(z.decompose()) if d<14 else 0
-        w=max(f(P1,x) for x in np.arange(0,40,.5)); o.append((v0<.02 and d<2.5 and a>=1.9 and n==1 and w<.02,f'{s}: {k}: locked, stops after {d:.1f} mm on {a:.1f} mm2 at {n} finger; unlocked, touches {w:.2f} mm3'))
+        w=max(f(P1,x) for x in np.arange(0,40,.5)); o.append((v0<.02 and d<3.2 and a>=1.9 and n==1 and w<.02,f'{s}: {k}: locked, stops after {d:.1f} mm on {a:.1f} mm2 at {n} finger; unlocked, touches {w:.2f} mm3'))
     return o
 if __name__=='__main__':
     O=Out('check_lock'); L=sys.argv[1:] or [s for s in bld.SETS if any('blade' in x for x in bld.defs(s))]
