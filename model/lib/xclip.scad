@@ -55,7 +55,7 @@ xf_nc = 0.3;             // the nose ends this much sooner (not more: a shorter 
 function xf_ve(c) = let (t = c[1] - xf_pl, z0 = t - floor(t / 0.2 + 0.01) * 0.2, w = z0 > 0.02 && z0 < 0.18) ceil((c[2] + (w ? 0.3 : 0.32) - (w ? z0 : 0)) / 0.2 - 0.01) * 0.2 + (w ? z0 : 0);
 xf_dc = 0.6;             // the drawer's blocks are this much shorter than their pockets: 0.7 mm free
 xf_sh = 1.6; xf_gl = 0.32; xf_gs = 0.38; xf_x = 0.4; xf_gn = 0.4;     // the shoulder's reach under the lip; gaps: over it, under it, beside the head, beside the elbow
-xf_gL = joint_style == "mixed" ? min(xf_gl, 0.30 - 2 * joint_fit) : xf_gl;      // (mixed joints: 0.30 on a printer that prints as its number says. Print-in-place samples: 0.2 comes out open, 0.15 fuses.)
+xf_gL = joint_style == "mixed" ? min(jfs > 0 ? 0.42 : xf_gl, 0.30 - 2 * joint_fit) : xf_gl;      // (mixed joints: 0.30 on a printer that prints as its number says. Print-in-place samples: 0.2 comes out open, 0.15 fuses.)
 xf_tl = xf_tan;         // shoulder and lip rise towards the outside: a load pushes the hook onto its ledge
 xf_p0 = 2.2;            // half the room between a pair's heads, less their travel: the post (on walls and panels it stands on their skin)
 xf_p1 = 1.95;           // ... wider where it stands on its foot alone: sides into the face
