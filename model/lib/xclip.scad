@@ -258,7 +258,7 @@ module xf_sock_2d(c, droop, deep, ve, hang = false) let (S = xf_S(c), f = xc_fit
 // does not bend the arm away. xg_var = 1: the first version 4 (nearly square tooth, stepped ledge), 2: hooked, 3: hooked and shifted.
 xg_var = 2;               // 2 did best in test prints
 xg_beta = xg_var == 1 ? 8.5 : 15; xg_shift = xg_var == 3; xg_ts = 2.0;
-xg_fit = 0.25; xg_gf = 0.42; xg_a = xg_var == 1 ? 0.1 : 0.2;       // tine to ledge; slit in front of the tine; the tooth's tip above the ledge
+xg_fit = 0.25; xg_gf = 0.42; xg_a = xg_var == 1 || joint_style == "snaps" ? 0.1 : 0.2;       // tine to ledge; slit in front of the tine; the tooth's tip above the ledge
 xg_nk = [1.0, 3.0, 5.0];                 // release notch in the slot's front wall: depth, and where along the arm (a 2.5 mm peg pushed in there holds the arm back)
 function xg_ue(g) = g[6] + g[1] + xg_fit;                                 // the ledge's front edge
 function xg_xr(g) = xg_shift ? xg_ue(g) + g[2] * 0.45 + g[1] / 2 : xg_ue(g) - xg_fit;      // the long part's front face

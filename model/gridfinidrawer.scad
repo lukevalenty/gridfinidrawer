@@ -199,6 +199,8 @@ pull_apart = false;
 drawer_apart = [];
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
+// How the panels hold together. any: hooks both ways, in any order (test-printed). snaps: fixed order, EXPERIMENTAL (lib/joints_snaps.scad)
+joint_style = "any"; // [any, snaps]
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -778,7 +780,7 @@ module cabinet_bottom() {
         if (!$jm_off) jm_marks("cabinet_bottom");
         // lightening windows. With the opening for a folded carry handle (one rounded rectangle, cut in
         // bottom_panel_cut), an X in front of it and, if there's room, one behind it, with full struts between.
-        if (lighten_panels) translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) {
+        if (lighten_panels) difference() { translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) {
             w = cab_x1 - cab_x0 - 2 * wt;
             if (!ch_slot) x_windows(w, cab_y1);
             else {
@@ -794,7 +796,7 @@ module cabinet_bottom() {
                 if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0])
                     translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
             }
-        }
+        } if (js) { js_bottom_solid(); js_latch_solid(); } }
         // inside face: which way is front
         // (on the front strip in front of the lightening windows, under the bottom drawer)
         // (with the lock, 4.5 mm further back: clear of the finger relief over the unit below's lock bar)
@@ -837,9 +839,9 @@ module cabinet_back() {
         xb_blank();
         xb_cut();
         if (!$jm_off) jm_marks("cabinet_back");
-        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); }
+        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); if (js) js_back_solid(); }
         ol_back_slots();
-        words("cabinet_back");
+        translate([0, 0, js && grid_width < 3 ? 14 - xj_H : 0]) words("cabinet_back");      // (snaps, narrow: below, clear of the springy tongues)
         bc_cut();
     }
     xb_tines();
@@ -982,6 +984,8 @@ else if (part == "cabinet_top") posed(part) cabinet_top();
 else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
+else if (part == "release_clips" && js) js_clips();
+else if (part == "fit_gauge" && js) js_gauge();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
