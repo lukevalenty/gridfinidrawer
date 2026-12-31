@@ -111,7 +111,9 @@ module sb_nib(h = 0) polygon([[sb_y0 - h - 0.1, sb_v[1] - 0.1], [sb_y0 - h + sb_
 module sd_bar(click = true) {
     difference() {
         union() {
-            sd_uw(sb_a, sb_b) sb_sec();
+            // (its front end is beveled all round: it finds the groove)
+            intersection() { sd_uw(sb_a, sb_b) sb_sec(); translate([0, 0, -20]) linear_extrude(40) polygon([[sb_a, sb_v[0] + 0.8], [sb_a + 0.8, sb_v[0]], [sb_b, sb_v[0]], [sb_b, 9], [sb_a + 1.6, 9], [sb_a + 1.6, sb_v[1] + sb_f], [sb_a, sb_v[1] + sb_f - 1.6]]);
+                translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(60) polygon([[sb_a, sb_lo + 0.8], [sb_a + 0.8, sb_lo], [sb_b, sb_lo], [sb_b, 1], [sb_a, 1]]); }
             for (u = sb_T) intersection() { sb_tooth(u); translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(60) polygon([[u, -2], [u, sb_hi - 1.2], [u + 1.2, sb_hi], [u + sb_L, sb_hi], [u + sb_L, -2]]); }
             // the tongue: it bends into the cabinet. Its root is rounded
             if (click) let (t = sb_v[1] - sb_t, r = 1.6) difference() {
@@ -133,6 +135,8 @@ module sb_groove() let (g = sd_g(0.12), f = sd_g(0.25)) {
     sd_uw(sb_a - sb_x - g - 0.2, back_y0 + 1) sb_room_2d();
     // where the tongue goes, nothing reaches over it: it bends into the cabinet. A nail behind its end (into the foot's groove) lifts it out
     translate([sb_b - sb_x - 0.3, -3, sb_lo - g]) cube([back_y0 + 1 - sb_b + sb_x + 0.3, 3 + sb_v[1] + f, 20]);
+    // its mouth at the rear is wider
+    hull() for (k = [0, 1]) translate([back_y0 - 0.8 * (1 - k), -3, sb_lo - g - 0.5 * k]) cube([0.01 + k, 3 + sb_v[1] + f + 0.3 * k, 3]);
     // the notches: home, and parked
     for (k = concat(sb_nt, [sb_S])) translate([k, 0, sb_nz - 0.4]) linear_extrude(6) sb_nib(sd_g(0.2));
 }
