@@ -7,7 +7,7 @@ include <gridfinidrawer.scad>
 part = "none";
 rc_part = "none";       // floor, side_left, side_right, front, handle, key, cover, cover_band, and names in a second color: floor_names, side_left_names, side_right_names, front_names
 rc_bins = bin_units - 1;   // units of the bins in it
-joint_style = "solid"; joint_fit = 0;        // its sides, back wall and front go together with the solid joints (lib/joints_solid.scad); nothing solid is printed yet
+joint_fit = 0;        // its sides, back wall and front go together with the solid joints (lib/joints_solid.scad); nothing solid is printed yet
 num_drawers = 1;
 bin_units = 7;
 drawer_bin_units = [];
@@ -341,13 +341,12 @@ module slat_at(s, i) let (p = i == c_n ? cl_last(s) : rc_way(gd - 3.1 + s + c_p 
 module cover_at(s) { edge_at(s) { edge_bar(); edge_tabs(); } for (i = [1 : c_n]) slat_at(s, i) slat(i); }
 
 // ---- names and joint marks, as on the other drawers (gridfinidrawer.scad: jm_marks, words). The sides' names lie in the slider's groove, the bottom's under the floor, the front's inside
-module rc_dots(n) translate([0, 0, f_dz]) if (n == "floor") { for (r = [false, true], q = jm_floor_side(r)) jm_at(q, 2, false, jm_o); for (q = jm_floor_face) jm_at(q, 3, false, jm_o); } else jm_drawer(n == "front" ? "drawer_face" : "drawer_side_left");
 module rc_words(n, colour, deep) let ($u = rc_u, $drawer_index = 0, g = model_sizes()) if (n == "floor") translate([0, 0, f_dz]) { r = floor(grid_depth / 2) * gu; X = [1, 0, 0]; Y = [0, 1, 0]; Z = [0, 0, 1]; q = deep;
         wl_on([gw / 2, r, 0], -X, Y, -Z, q, colour) wl_t(wl_word("drawer_floor"), wl_R, 0, -0.48 * wl_R, "center");
         for (x = grid_width % 2 == 1 ? [gw / 2] : [gw / 2 - gu / 2, gw / 2 + gu / 2]) wl_on([x, 0, 0], -X, Y, -Z, q, colour) wl_edge("edge_front");
         wl_on([0, gu / 2, 0], Y, X, -Z, q, colour) wl_edge("edge_left"); wl_on([gw, gu / 2, 0], -Y, -X, -Z, q, colour) wl_edge("edge_right"); }
     else line_words(n == "front" ? "drawer_face" : n == "side_left" ? "drawer_side_left" : "drawer_side_right", g, 0, deep, colour);
-module rc_marks(n) if (!vl && !$jm_off) { rc_dots(n); if (assembly_marks && n != "side_left") rc_words(n, "one", jm_ink ? 0.4 : 0.6); }
+module rc_marks(n) if (!vl && !$jm_off) { if (assembly_marks && n != "side_left") rc_words(n, "one", jm_ink ? 0.4 : 0.6); }
 module side_l() difference() { side(); if (assembly_marks && !vl) rc_words("side_left", "one", jm_ink ? 0.4 : 0.6); }
 module side_r() difference() { translate([gw, 0, 0]) mirror([1, 0, 0]) side(); if (assembly_marks && !vl) rc_words("side_right", "one", jm_ink ? 0.4 : 0.6); }
 // the second color's body, flush with the part

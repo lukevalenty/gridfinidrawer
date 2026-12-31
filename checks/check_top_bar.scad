@@ -1,4 +1,4 @@
-// for check_top_bar.py: joint_style = "solid", the bars, the top drawer, its sliders and the sides, where they stand
+// for check_top_bar.py: the bars, the top drawer, its sliders and the sides, where they stand
 include <../model/gridfinidrawer.scad>
 T = "bar"; tk = num_drawers - 1;
 if (T == "bar") xw_edges() if ($e > 0) sd_bar();

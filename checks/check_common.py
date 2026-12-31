@@ -1,5 +1,5 @@
 # Shared by the check_*.py scripts. Everything is built through bld.py from a snapshot of the model folder, so that a file saved
-# half way through a check can't mix two versions. Where the hooks are comes from the model itself (check_frames.scad).
+# half way through a check can't mix two versions.
 #   MODEL=/path/to/gridfinidrawer.scad   check another model folder        FAT=0.15 / -0.15   where a script says so
 import os,sys,glob,hashlib,shutil,json,time,re,itertools,numpy as np,manifold3d as m3
 from concurrent.futures import ProcessPoolExecutor
@@ -29,23 +29,13 @@ def _scadfile(name,model=None):       # the scad files here, pointed at the snap
     t=open(f'{bld.HERE}/{name}.scad').read(); k=hashlib.sha1(t.encode()).hexdigest()[:8]; f=f'{os.path.dirname(os.path.dirname(model or SNAP))}/{name}_{k}.scad'
     if not os.path.exists(f): u=f'{f}.{os.getpid()}'; open(u,'w').write(t.replace('<../model/','<model/')); os.rename(u,f)
     return f
-def files(s,ck,p='cabinet_top',drawer=0,extra=(),model=None): return bld.build(s,['none'],file=_scadfile('check_parts',model),model=model or SNAP,drawer=drawer,extra=[f'hp="{p}"',f'ck="{ck}"','gb_sq=-0.5','xa_ribs=false',*extra])['none']      # (without the guide blocks' ribs: they are squashed on purpose, check_wobble.py looks at them)
+def files(s,ck,p='cabinet_top',drawer=0,extra=(),model=None): return bld.build(s,['none'],file=_scadfile('check_parts',model),model=model or SNAP,drawer=drawer,extra=[f'hp="{p}"',f'ck="{ck}"',*extra])['none']      # (without the guide blocks' ribs: they are squashed on purpose, check_wobble.py looks at them)
 def nothing(f):            # a part without hooks (the drawer's back with solid keys) gives an empty export: that is an answer, any other failure is not
     try: return f()
     except SystemExit as x:
         if 'top level object is empty' in str(x): return None
         raise
-def _mark(k): return f"{TMP}/keep/empty_{hashlib.sha1((HASH+repr(k)).encode()).hexdigest()[:18]}"
-def piece(s,ck,p='cabinet_top',drawer=0,extra=(),model=None):
-    if ck not in('flex','solid'): return bld.man(files(s,ck,p,drawer,extra,model))
-    m=_mark((s,ck,p,drawer,model))
-    if os.path.exists(m): return m3.Manifold()
-    f=nothing(lambda:files(s,ck,p,drawer,extra,model))
-    if f: return bld.man(f)
-    os.makedirs(TMP+'/keep',exist_ok=True); open(m,'w').close(); return m3.Manifold()
-def pinched(s,p,k,drawer=0):          # the hooks bent by k (1 = as far as they must); the right parts' are the left ones' mirror image, as in the model
-    if p.endswith('side_right'): n=numbers(s)['cab']; return pinched(s,p.replace('right','left'),k,drawer).mirror((1,0,0)).translate((n[0]+n[1],0,0))
-    return piece(s,'flex',p,drawer,(f'xc_pinch={k:.4f}',))
+def piece(s,ck,p='cabinet_top',drawer=0,extra=(),model=None): return bld.man(files(s,ck,p,drawer,extra,model))
 def numbers(s):
     f=f"{bld.N}/cache/num_{hashlib.sha1((_scadfile('check_parts')+HASH+'|'.join(bld.defs(s))).encode()).hexdigest()[:14]}.echo"
     if not os.path.exists(f): t=f.replace('.echo',f'.{os.getpid()}.echo'); bld.scad(sum([['-D',x] for x in bld.defs(s)],[])+['-D','ck="numbers"'],t,_scadfile('check_parts'),quiet=True); os.rename(t,f)
@@ -61,22 +51,6 @@ def drawers(s):            # one export_drawer number per different drawer heigh
     return o
 def part_groups(s):             # ONLY=drawer or ONLY=cabinet: half of the checks
     o=os.environ.get('ONLY'); return [g for g in((CAB,[0]),(DRW,drawers(s))) if not o or (o=='drawer')==(g[0] is DRW)]
-def frames(s,p,drawer=0):  # every hook of a part: o (the tooth's catch corner, hook's inner side), u (tooth), v (into the neighbour), w (across), h
-    if p=='drawer_face': return []
-    k=_mark(('frames',s,p,drawer))
-    if os.path.exists(k): return []
-    f=nothing(lambda:bld.build(s,['none'],file=_scadfile('check_frames'),model=SNAP,drawer=drawer,extra=[f'hp="{p}"'])['none']); o=[]
-    if not f: os.makedirs(TMP+'/keep',exist_ok=True); open(k,'w').close(); return []
-    for b in bld.man(f).decompose():
-        q=b.to_mesh(); V=np.asarray(q.vert_properties,float)[:,:3]
-        assert len(V)==4,('marker',p,len(V))
-        for i in range(4):
-            E=[V[j]-V[i] for j in range(4) if j!=i]; L=[np.linalg.norm(e) for e in E]
-            if all(abs(E[a]@E[b_])<1e-3 for a,b_ in((0,1),(0,2),(1,2))):
-                j=sorted(range(3),key=lambda k:L[k]); r=lambda e:np.round(e/np.linalg.norm(e),4)+0.
-                o.append(dict(part=p,o=V[i],u=r(E[j[0]]),v=r(E[j[1]]),w=r(E[j[2]]),h=(L[j[2]]-1)*4,lip=round((L[j[0]]-.3)*50,2),T=round((L[j[1]]-.5)*50,2))); break
-        else: raise SystemExit('marker not understood')
-    return sorted(o,key=lambda d:tuple(np.round(d['o'],1)))
 def tmat(R,t): return np.hstack([np.asarray(R,float),np.asarray(t,float).reshape(3,1)])
 def mv(m,v): return m.translate(tuple(float(x) for x in v))
 def box(lo,hi): lo,hi=np.minimum(lo,hi),np.maximum(lo,hi); return m3.Manifold.cube(tuple(float(x) for x in hi-lo)).translate(tuple(float(x) for x in lo))
@@ -84,17 +58,7 @@ def bb(m): b=np.array(m.bounding_box()); return b[:3],b[3:]
 def ctr(m): l,h=bb(m); return (l+h)/2
 def vol(a,b): return (a^b).volume()
 def at(x): return '('+', '.join('%.1f'%v for v in x)+')'
-# ---- as printed: every 0.2 mm layer grown (fat > 0) or shrunk by so much per face, in the print plane only. first: the same for the first layer
-_P={0:[[0,1,0,0],[0,0,1,0],[1,0,0,0]],1:[[0,0,1,0],[1,0,0,0],[0,1,0,0]],2:[[1,0,0,0],[0,1,0,0],[0,0,1,0]]}
-def printed(m,p,fat,layer=.2,first=None):
-    if abs(fat)<1e-9 and first is None: return m
-    a=AX[p]; A=np.array(_P[a],float); q=m.transform(A); b=q.bounding_box(); z0,z1=b[2],b[5]; up=BED[p]<0; n=int(round((z1-z0)/layer)); o=[]; J=m3.JoinType.Round
-    for i in range(n):
-        lo=z0+i*layer; hi=min(z1,lo+layer); c=q.slice(float((lo+hi)/2)); f=fat if not(first is not None and i==(0 if up else n-1)) else first
-        if c.area()<1e-6: continue
-        c=c.offset(f,J,2.,24) if f>0 else c.offset(f,m3.JoinType.Miter,2.)
-        if c.area()>1e-6: o.append(c.simplify(.003).extrude(hi-lo).translate((0,0,lo)))
-    r=m3.Manifold.batch_boolean(o,m3.OpType.Add); B=np.zeros((3,4)); B[:,:3]=A[:,:3].T; return r.transform(B)
+_P={0:[[0,1,0,0],[0,0,1,0],[1,0,0,0]],1:[[0,0,1,0],[1,0,0,0],[0,1,0,0]],2:[[1,0,0,0],[0,1,0,0],[0,0,1,0]]}          # a part laid on its bed, by its thin axis
 def keep(tag,fn):          # keep a slow manifold between runs, by model hash and tag
     f=f'{TMP}/keep/{HASH}_{hashlib.sha1(tag.encode()).hexdigest()[:16]}.npz'
     if os.path.exists(f):

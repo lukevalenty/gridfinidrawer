@@ -1,4 +1,4 @@
-// joint_style = "solid": every panel is held by solid plastic, in a fixed order. EXPERIMENTAL, not printed yet. Included by gridfinidrawer.scad.
+// THE JOINTS: every panel is held by solid plastic, in a fixed order. Included by gridfinidrawer.scad.
 //
 // Cabinet   1 BOTTOM   2 LEFT, 3 RIGHT: down into the bottom, then sd_S forward   4 BACK: against the sides, then sd_S down: now no side slides back
 //           5 TOP: straight down (the drawer lock's frame wants that)   6 a BAR in each side is pushed sd_S forward: its teeth go under the top's lips, and its tongue clicks
@@ -7,7 +7,6 @@
 // Springs: the two bars' tongues and the front's two props. They only stop the way back, and rest free. No other joint has one.
 //
 // Every room is drawn for a printer with the number joint_fit stands for: gap = what is wanted + the outlines' error of both parts (sd_g).
-sd = joint_style == "solid";
 sd_f = -joint_fit;                      // how much fatter than drawn every outline prints (0.07: no number yet)
 // Closed pockets print tighter than an outline tells: what is printed last stands 0.05 - 0.1 high, inner corners come out round (measured 30 December 2026 on two printers, with boards that fit into
 // each other). So only a few upright faces are firm, near the end of a way. Everywhere else, over and under a part and in corners, there is sd_h of room.
@@ -34,9 +33,9 @@ function sd_use() = sd_S + sd_L + sd_g(0.15, 2) + sd_g(0.1, 2);         // what 
 function sd_sort(L) = len(L) == 0 ? [] : let (m = min([for (q = L) q[0]])) concat([for (q = L) if (q[0] == m) q], sd_sort([for (q = L) if (q[0] > m) q]));
 function sd_free(R, a, b, i = 0) = i >= len(R) ? (b > a ? [[a, b]] : []) : concat(R[i][0] > a ? [[a, min(b, R[i][0])]] : [], sd_free(R, max(a, R[i][1]), b, i + 1));
 function sd_fill(q) = let (n = floor((q[1] - q[0] + sd_gap) / (sd_use() + sd_gap)), r = (q[1] - q[0] - n * sd_use()) / max(1, n + 1)) n < 1 ? [] : [for (i = [0 : n - 1]) q[0] + r * (i + 1) + i * sd_use() + sd_g(0.1, 2)];
-sd_bottom = sd ? [for (q = sd_free(sd_sort(concat(xj_big ? [for (p = xj_pads, st = [p[2]]) [st[2] - 0.7, st[3] + 0.7]] : xj_foot(false), xj_side(false), xj_lock(false))), 2, back_y0 - 1), a = sd_fill(q)) a] : [];
+sd_bottom = [for (q = sd_free(sd_sort(concat(xj_big ? [for (p = xj_pads, st = [p[2]]) [st[2] - 0.7, st[3] + 0.7]] : xj_foot(false), xj_side(false), xj_lock(false))), 2, back_y0 - 1), a = sd_fill(q)) a];
 function sd_feet(e) = e < 0 ? sd_bottom : let (a = cab_z0 + 5 + sd_S, b = cab_z1 - 9 - sd_L, n = max(1, round((b - a) / 30))) b - a < 16 ? [a] : [for (i = [0 : n]) a + (b - a) * i / n];
-if (sd) echo(str("solid joints: feet of a side in the bottom ", len(sd_bottom), ", in the back ", len(sd_feet(0)), "; teeth of its bar ", len(sb_T)), sd_bottom);
+echo(str("solid joints: feet of a side in the bottom ", len(sd_bottom), ", in the back ", len(sd_feet(0)), "; teeth of its bar ", len(sb_T)), sd_bottom);
 function sd_dir(e) = e < 0 ? -1 : 1;    // the way it goes home, along u
 module sd_uw(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) children();      // a section (v, w), from u = a to b
 // seen from above, (u, v): the leading end with its nose. h: grown by; w: ... and the way it came
@@ -65,7 +64,7 @@ module sd_pocket(a, d) let (e = sd_g(0.15, 2), h = sd_g(0.1, 2), v0 = -sd_r - sd
     let (o = d < 0 ? p : q) for (k = [0 : 2]) let (m = 0.4 * (3 - k)) translate([o - m, v0, sd_lip - 0.2 * (k + 1)]) cube([2 * m, sd_v - v0, 1]);
 }
 // THE BACK'S FINGERS, into bottom and top: they keep both from sliding against the back. Behind each finger the panel goes right through the back's thickness: that shows as a small
-// rectangle in the back's lower and upper edge, as the keys of joint_style = "any" do. (A skin of the back over it would have to be printed in the air.)
+// rectangle in the back's lower and upper edge. (A skin of the back over it would have to be printed in the air.)
 sd_fw = 8; sd_ft = 2.6; sd_fh = 5;      // width, thickness, height
 function sd_fx() = [for (k = [0 : grid_width - 1]) (k + 0.5) * gu];
 module sd_at_rear(top) for (x = sd_fx()) translate([x, back_y0, top ? cab_z1 : cab_z0]) scale([1, 1, top ? 1 : -1]) children();        // w: out of the cabinet
@@ -79,7 +78,7 @@ module sd_wall_room() for (t = [true, false]) sd_at_rear(t) translate([-sd_fw / 
 // It prints on its lower edge: everything on it leans by 45 degrees at most. Same frame ($e = 1): w = 0 is the wall's top edge.
 // Beside most top drawers there is room for a bar that reaches 7 mm down. A slim or one-layer drawer has its rail, or a hook at its front, high in the wall, and over the rail of a drawer
 // of 4 or 5 units less than 1 mm of wall would be left: beside all of these the bar is lower, 4 mm, with a shorter foot. (checks/check_top_bar.py measures all of them)
-sb_sm = sd && drawer_units(num_drawers - 1) < 6;
+sb_sm = drawer_units(num_drawers - 1) < 6;
 sb_v = [0.15, 4.0]; sb_lo = sb_sm ? -4 : -7;         // its body, and how far it reaches down
 sb_f = sb_sm ? 0.9 : 1.5; sb_fh = sb_sm ? 1.1 : 2.4;                // its foot: reach, height at its root is less by nothing: the slope goes up from here
 sb_hi = 5; sb_h = 2.1;                  // the teeth's height over the wall; their heads' reach (45 degrees below)
@@ -97,10 +96,10 @@ function sb_use() = sb_S + sb_L + sb_x + sd_g(0.2, 2) + sd_g(0.15, 2);       // 
 // as many as there is room for, between the dimples for the feet of a cabinet on top, the pockets for keys to a cabinet beside it, and the lock's frame: over a window there has to be a roof
 function sb_teeth() = [for (q = sd_free(sd_sort(concat(xj_foot(true), [for (q = xj_side(true)) [q[0] - 0.5, q[1] + 0.5]], xj_lock(true))), lk_on() ? 9.6 : 7, sb_end() - sb_tl + sb_S + sd_g(0.2, 2)), n = [floor((q[1] - q[0] + sd_gap) / (sb_use() + sd_gap))]) if (n > 0) for (k = [0 : n - 1])
     q[0] + sb_x + sd_g(0.15, 2) + k * (n > 1 ? (q[1] - q[0] - sb_use()) / (n - 1) : 0)];
-sb_T = sd ? sb_teeth() : [];
-if (sd) assert(len(sb_T) > 0, "joint_style = solid: this cabinet is not deep enough for the bar that holds its top");
-sb_a = sd ? sb_T[0] - 1.4 : 0;                              // the bar without its tongue, from ...
-sb_b = sd ? max(sb_T[len(sb_T) - 1] + sb_L + 0.6, sb_end() - 24) : 0;      // ... to
+sb_T = sb_teeth();
+assert(len(sb_T) > 0, "this cabinet is not deep enough for the bar that holds its top");
+sb_a = sb_T[0] - 1.4;                              // the bar without its tongue, from ...
+sb_b = max(sb_T[len(sb_T) - 1] + sb_L + 0.6, sb_end() - 24);      // ... to
 sb_y0 = sb_end() - sb_d - 0.6;          // the tooth of its tongue
 sb_nz = sb_sm ? -2 : -2.7;                           // how low that starts: above the foot's groove, which runs all the way to the rear
 module sb_sec() let (i = sb_v[0], o = sb_v[1], up = sb_lo + sb_fh) polygon([[i + sb_c, sb_lo], [i, sb_lo + sb_c], [i, -sb_e], [o, -sb_e], [o, up], [o + sb_f, up + sb_f], [o + sb_f, sb_lo]]);
@@ -178,7 +177,7 @@ module st_pockets() for (x = sd_fx()) let (h = st_top() + mj_d + sd_g(0.2), e = 
     translate([0, 1 + st_n - sd_g(sd_h), z1]) cube([st_w + 2 * e, y1 - st_n + sd_g(sd_h), h - z1]);
     hull() for (k = [0, 1]) translate([-0.8 * (1 - k), 1 - 0.01 + k * 0.8, z0]) cube([st_w + 2 * e + 1.6 * (1 - k), 0.01, h - z0 + 0.6 * (1 - k)]); }
 
-// FRONT - SIDES. The solid hooks of lib/ordered.scad: the front comes straight on, sp_up too high, and goes down; their slope makes it snug. The upper hook carries a bump on its outer side.
+// FRONT - SIDES. The solid hooks below: the front comes straight on, sp_up too high, and goes down; their slope makes it snug. The upper hook carries a bump on its outer side.
 // THE PROP. A tongue of the front beside that hook, hidden behind the side's end. On the way down its tooth rides over the bump, then it stands under it: lifting the front presses it lengthwise.
 // The hook's tip meets solid plastic of the front first, however the front is held: the bump ends 3 mm nearer to the side.
 sp_w = [2.8, 3.4];                      // the hooks' widths, lower and upper
@@ -204,7 +203,7 @@ module sp_prop_0() { t0 = sp_t0(); T = sp_top(); s = sp_s0(); t = sp_t(); rotate
     polygon([[T, t0 + 0.1], [T, t0 - sp_b + 0], [T - 1.6, t0 - sp_b], [T - 1.6 - sp_b, t0], [T - 1.6 - sp_b, t0 + 0.1]]);
     for (m = [0, 1]) translate([0, m ? 2 * t0 + t : 0]) mirror([0, m]) polygon([[s - 0.01, t0 + 0.1], [s - 0.01, t0 - 1.5], for (a = [90 : -15 : 0]) [s + 1.5 - 1.5 * sin(a), t0 - 1.5 * (1 - sin(90 - a)) ]]); } }
 // its room: narrow beside the tongue (a wall of 1 mm stays to the hook's room), wider from where the bump passes
-// The front comes on this much too high, and it stops on the hooks' feet, solid on solid: its slots are made for the hooks here, not those of lib/ordered.scad. Nothing pinches in height
+// The front comes on this much too high, and it stops on the hooks' feet, solid on solid: its slots are made for the hooks here. Nothing pinches in height
 sp_up = 6.2;
 function sp_f(z) = z + oh_n + 0.05;
 // where the hooks stand. The lower one so high that its window stays inside the front; in a low drawer there is no room for that: there the window is open at the front's lower edge
@@ -222,7 +221,7 @@ module sd_face_add() if (!sd_no_spring) or_dl() or_at_E(false) sp_prop();
 module sd_side() {
     difference() {
         union() { translate([-dt, 0, side_z0]) cube([dt, drawer_len, drawer_height()]); }
-        difference() { place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d(); sk_groove_end(); }
+        place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d();
         sk_drawer_mouth();
         rotate([0, 0, 90]) mj_side_lugs(true);
         sr_groove();
@@ -259,3 +258,100 @@ module sd_floor_supports() if (floor_flush) {
 function sd_moves() = [sd_S, sd_S, sb_S, sb_a, sb_end(), sb_x];
 function sd_moves_d() = [mj_S, mj_d, sp_up];
 module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); tf_tabs(); st_tongues(); }
+
+// ================================================================ BOTTOM - SIDES of a drawer: the short slide
+// Lugs of the bottom go straight into windows of the side; then the side is pushed forward by mj_S (1 cm, however deep the drawer is), and a lip of the side stands in a groove of every lug. Nothing bends.
+// The back, and then the front, keep the side from sliding out again. (Numbers are written as a fraction where the page's reader would take them for a setting.)
+//
+// THE LUG. Seen from the drawer's front, u to the rear, v out of the bottom's edge into the side, w up:
+//      a slab as thick as the bottom allows, and at its outer end a ridge that stands up. The side's lip hangs down behind the ridge.
+//      Both parts print flat and without supports: the ridge grows upward, the lip is the side's first layers. The ridge leans in a little (1:mj_k), so pulling draws the side down and in.
+//      Its rear end has a 45 degree shoulder (as every block here): the drawer's weight stands on it.
+// Front half of the drawer: ONE wide lug in a cell, rear half: TWO small ones. So a side does not go on shifted by a cell or turned round.
+jt_z0 = floor_flush ? df_z0 + 2.6 : fl_z0;          // the lower edge of the joints round the drawer's bottom (flush: 2.6 over the bed, whole layers, on supports)
+mj_gap = sd_g(0.16);      // (until the bottom drops, the lean of lip and ridge gives 0.2 more)
+mj_ey = 0.1 - 2 * joint_fit; mj_ea = mj_ey + 0.1;                         // room between two faces that both print as outlines: it goes together on a printer that prints every face 0.15 mm too fat
+mj_S = 20 / 2;                            // the way it slides
+mj_1 = [[21.7, 37.7]]; mj_2 = [[9.0, 16.0], [28.7, 35.7]];      // a cell's lugs: ONE, TWO [front end, rear end]
+mj_0 = [each [[21.7, 39.3]]];                  // the foremost one is wider than any other window: a side a whole cell too far forward does not go on
+mj_v = [1.8, 5.5]; mj_k = 4;            // the lip's thickness where it leaves the side; the lug's reach; the lean
+mj_ld = floor((floor_t - 1.9 - jt_z0) / 0.2 + 0.01) * 0.2 < 7.1 ? 0.4 : 2.4;      // how long the lip's beveled front end is
+mj_thin = floor((floor_t - 1.9 - jt_z0) / 0.2 + 0.01) * 0.2 < 7.1;      // a bottom thinner than usual
+mj_d = mj_thin ? 0.4 : 0.8;              // THE DROP. While the side slides, the bottom rides this much higher on the windows' floor, with 0.4 of room round the lip. At the end it falls
+                                        // behind a step: that is felt, it holds the side from sliding back by solid plastic, and the lean takes half of the room away
+function mj_g(h) = min(3.2, h - 2.2);         // the groove's depth ...
+function mj_e(h) = mj_g(h) - mj_d - 0.2;            // ... and how much of it the lip fills
+function mj_p(q) = q[1] - q[0] > 10 ? (mj_thin ? 0.4 : 1) : 3;                            // the shoulder
+function mj_h() = min(9, floor((floor_t - 1.9 - jt_z0) / 0.2 + 0.01) * 0.2) - mj_d;
+// (the wide ones are so much lower that no small one gets into a wide window: a side turned round does not go on. A thin bottom has less height: there the drop is half as high, and so is this)
+// (and a wide one has its lower front corner cut off, more than its shoulder at the rear, and the window is filled there: turned round it does not go in either)
+function mj_c(q) = q[1] - q[0] > 10 ? min(5, mj_hq(q) - 0.2) : 0.3;      // (a small one: just a bevel, so it also drops in when it is printed fat)
+function mj_hq(q) = let (h = mj_h()) q[1] - q[0] > 10 ? h - (mj_thin ? 1.2 : 1.6) : h;
+function mj_at() = [for (k = [0 : grid_depth - 1], q = kp_kind(2, grid_depth, k) != 1 ? mj_2 : k == 0 && grid_depth > 2 ? mj_0 : mj_1) [q[0] + k * gu, q[1] + k * gu]];
+module mj_run(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) children();      // a section (v, w) from u = a to b
+function mj_t(d) = mj_v[0] + d / mj_k;  // the lip's thickness, d below the lug's top
+// the lug. g: room between lip and ridge
+module mj_lug(q) let (h = mj_hq(q), g = mj_gap, R = mj_v[1], a = q[0], b = q[1], z = h - mj_g(h)) difference() {
+    intersection() {
+        mj_run(a, b) polygon([[-0.5, 0], [R - 0.8, 0], [R, 0.8], [R, h - 0.8], [R - 0.8, h], [mj_t(0) + g, h], [mj_t(mj_g(h)) + g, z], [0.3, z], [-0.01, z + 0.3], [-0.01, h], [-0.5, h]]);
+        // its ends: the shoulder at the rear, a taper at the front; both find the window
+        translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(40) let (c = mj_c(q)) polygon([[a + c, 0], [b - mj_p(q), 0], [b, mj_p(q)], [b, h], [a, h], [a, c]]);
+        linear_extrude(40, center = true) polygon([[a, -1], [a, R - 1.6], [a + 1.6, R], [b - 1.6, R], [b, R - 1.6], [b, -1]]);
+    }
+    // the groove is wider where the lip comes in (from the rear: the side slides forward)
+    hull() { mj_run(b - 2.5, b - 2.49) mj_free(g, 0, h); mj_run(b, b + 0.1) mj_free(g, 0.5, h); }
+}
+module mj_free(g, x, h) polygon([[0, h + 1], [mj_t(-1) + g + x, h + 1], [mj_t(mj_g(h)) + g + x, h - mj_g(h)], [0.3, h - mj_g(h)], [0, h - mj_g(h) + 0.3]]);
+// the side's hollow for it: the window (the way straight in) and the room under the lip
+module mj_room(q) let (h = mj_hq(q), a = q[0], b = q[1], e = mj_gap, s = mj_ey * sqrt(2), D = mj_v[1] + 0.7, H = h + e + mj_d, z = h - mj_e(h), sl = mj_thin && b - a > 10 ? 0.25 : 0.4, w0 = a - mj_S - sl, w1 = b - mj_S + sl) {
+    // window: its floor is mj_d higher, up to the step. Its mouth is wider all round
+    let (c = (q[1] - q[0] > 10 ? mj_c(q) - 0.2 : 0), z0 = mj_d - gb_b) translate([0, D, 0]) rotate([90, 0, 0]) linear_extrude(D + 1) polygon([[w0, z0 + c], [w0 + c, z0], [w1, z0], [w1, H], [w0, H]]);
+    translate([a - mj_ea, -1, -gb_b]) cube([max(0.1, w1 - a + mj_ea), D + 1, 1.5]);
+    let (c = (q[1] - q[0] > 10 ? mj_c(q) - 0.2 : 0), z0 = mj_d - gb_b) for (k = [0 : 5]) let (m = 1.2 * (1 - k / 6), n = m * 0.7) translate([0, (k + 1) * 0.2, 0]) rotate([90, 0, 0]) linear_extrude(0.21) polygon([[w0 - m, z0 + c - n], [w0 + c - m, z0 - n], [w1 + m, z0 - n], [w1 + m, H + n], [w0 - m, H + n]]);
+    // under the lip. The lip's outer face in steps of a layer; its front end starts thin, so it finds the groove
+    difference() {
+        intersection() { translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(40) polygon([[max(w1, a - mj_ea) - 0.01, -gb_b], [b - mj_p(q) + s - gb_b, -gb_b], [b + mj_ey, mj_p(q) + mj_ey - s], [b + mj_ey, H], [w1 - 0.01, H], [w1 - 0.01, mj_d - gb_b], [max(w1, a - mj_ea) - 0.01, mj_d - gb_b]]); translate([0, -1, -5]) cube([500, D + 1, 50]); }
+        mj_run(w1 - 1, b + 5) polygon(concat([[-2, H + 1], [-2, z + 2.6], [0.6, z]], let (n = max(0, ceil(mj_e(h) / 0.8 - 0.01) - 1)) [for (j = [n : -1 : 0], k = [0, 1]) [mj_v[0] + 0.2 * j, k == 0 && j == n ? z : h - 0.8 * (k == 0 ? j + 1 : j)]], [[mj_v[0], H + 1]]));
+    }
+    hull() { mj_run(w1 - 0.02, w1 - 0.01) polygon([[mj_thin ? 1.4 : 1.0, z - 0.01], [mj_thin ? 1.4 : 1.0, H], [D, H], [D, z - 0.01]]); mj_run(w1 + mj_ld, w1 + mj_ld + 0.01) polygon([[mj_t(mj_g(h)), z - 0.01], [mj_t(mj_g(h)), H], [D, H], [D, z - 0.01]]); }
+    hull() { mj_run(w1 - 0.02, w1 - 0.01) translate([-1, 1]) square([D + 1, z - (mj_thin ? 0.9 : 0.2)]); mj_run(w1 + mj_ld, w1 + mj_ld + 0.01) translate([-1, 1]) square([D + 1, z - 1]); }
+}
+module mj_side_lugs(p) translate([0, 0, jt_z0]) for (q = mj_at()) if (p) mj_room(q); else mj_lug(q);
+
+// ================================================================ the solid hooks between a drawer's front and its sides
+// A lip of the front goes into a slot of a hook on the side's end that gets narrower. The lip is as thick as its layers say, which is exact; only the slot is an outline and may be up to 0.3 mm too wide or
+// too narrow. The slope is gentle enough to stay where it was pushed. The lip has steps of one layer that follow it, so it bears at its tip and at its foot.
+module or_dl() { children(); translate([gw, 0, 0]) mirror(X) children(); }
+or_smooth = false;                      // the lips' steps as one slope (for calculations)
+
+ob_g = 0.8;                             // room behind it, under a bridge
+// the side's hollow: the lip's back in steps of a layer
+
+// ---- hooks on the sides' ends. Frame: s up, r out of the side's end into the panel, t from the side's inner face toward its outer one
+oh_k = 1 / 4; oh_d = 3.6;               // slope; the lip stands this deep in the slot
+oh_n = 5.5; oh_h = 5.2;                 // the hook's foot; its slot's depth
+oh_H = oh_n + oh_h; oh_up = 5.4;        // its height; the panel starts this much higher
+oh_dn = 1.2;                            // it may seat this much deeper or higher (0.15 mm on every outline)
+// [lip, width (t), the hook's tip]: front; rear (the slide groove runs through the back: 4.5 mm are left)
+// the front's lower one is narrower than the rear's: a front held at the rear finds no place for it, and higher up the rear's finger is in its way
+function oh_w(p, d) = p[0] + (oh_d - d) * oh_k;           // the slot at the depth d
+function oh_R(p) = oh_w(p, 0) + p[2];
+oh_x = 0.17;                            // room beside a hook, each side
+module or_at_E(b) place([0, b ? gd : 0, 0], Z, b ? Y : neg(Y), neg(X)) children();   // the left side's rear and front end
+// where: the lower one at the front stands so high that its way in stays clear of the front's bevel; at the rear it is over the bottom's edge, which comes in there
+function oh_u() = side_z1() - (covered_drawers ? 3.1 : 2.0) - oh_H;        // (a covered drawer's front is no taller than its sides: 1.4 mm stay over the window)                                            // the highest
+oh_c = 1.4;                             // its tip is beveled on both sides, to find the window
+module oh_hook(z, p) { R = oh_R(p); w0 = oh_w(p, 0); w1 = oh_w(p, oh_h); intersection() {
+    linear_extrude(p[1]) translate([z, 0]) polygon([[0, -0.6], [0, R - 2.4], [2.4, R], [oh_H - 0.8, R], [oh_H, R - 0.8], [oh_H, w0 + 0.5], [oh_H - 0.6, oh_w(p, 0.6)], [oh_n, w1], [oh_n, -0.6]]);
+    translate([z - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(oh_H + 2) polygon([[-1, 0], [R - oh_c, 0], [R, oh_c * 0.8], [R, p[1] - oh_c * 0.8], [R - oh_c, p[1]], [-1, p[1]]]); } }
+// what a panel gives up for one hook: the window it comes in by, the hollow behind its lip. z0: the panel's lower edge
+// the hooks' tips are led in by the window's upper and lower ends, and the window is wider at its mouth
+
+// ---- latch at the rear: a finger that hangs from the highest hook. The back's ridge passes its tooth
+// to let it go: a slot through the back, for a pen or the like (as wide as the hollow, so no ring of thread hangs in the air). Nobody sees it in the cabinet
+
+// ---- latch at the front: an arm of the front, beside the hooks, whose tooth goes under the foot of the highest one
+
+// ---- the bottom's tabs: a neck and a wide head, which hold front and back in the middle, down at the bottom
+function or_tx() = grid_width == 1 ? [gw / 2] : [for (k = [1 : grid_width - 1]) k * gu];
+

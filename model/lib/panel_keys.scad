@@ -38,5 +38,5 @@ module kp_pocket(h, b, fu) let (r = b[4], d = gb_d - gb_r + r, two = r > gb_v2 +
         if (b[7]) for (x = kp_ribs(a, e, r)) translate([x, 0, 0]) { kp_rib1(gb_m + 0.1, two ? gb_v1 : r - gb_n, H); if (two) kp_rib1(gb_v2 + 0.7, r - gb_n + 0.3, t); }
     }
 function kp_ribs(a, e, r) = let (w = e - a) w > 12 ? [a + 2, e - 2] : [(a + e) / 2];
-module kp_rib1(v0, v1, z) let (h = gb_C + gb_drop + gb_sqz + (jfs > 0 ? joint_fit : 0)) hull() { translate([-gb_rw / 2 - h / 5, v0, z]) cube([gb_rw + h / 2.5, v1 - v0 + 0.3, 0.3]); translate([-gb_rw / 2, v0 + gb_rr, z - h]) cube([gb_rw, v1 - v0 - gb_rr, h]); }
+module kp_rib1(v0, v1, z) let (h = gb_C + gb_drop + gb_sqz) hull() { translate([-gb_rw / 2 - h / 5, v0, z]) cube([gb_rw + h / 2.5, v1 - v0 + 0.3, 0.3]); translate([-gb_rw / 2, v0 + gb_rr, z - h]) cube([gb_rw, v1 - v0 - gb_rr, h]); }
 module kp_blk(e, n, p) for (b = kp_edge(e, n)) translate([0, 0, fl_z0]) let (h = is_undef($bh) ? xd_bh : $bh) if (p) kp_pocket(h, b, b[8]); else kp_block(h, b[4] < gb_r ? [b[0], b[1] + 1.5, b[2], b[3], b[4]] : b);      // (the short part runs on into the deep one)

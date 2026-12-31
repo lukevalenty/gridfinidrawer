@@ -169,7 +169,6 @@ ch_pin_room = (ch_bi - (ch_screw && !ch_snap ? ch_pin[4] : 0)) + 2 * ch_g + ch_b
 ch_pin_len = ch_screw ? max([for (l = [12, 16, 20, 25, 30, 35, 40]) if (l <= ch_pin_room - (ch_snap ? 0.5 : 1)) l]) : ch_pin_room + ch_pp;
 // shortest screw: thread mode 6 mm into the outer block; snap mode 4 mm of plain pin in it
 ch_pin_min = ch_pin_room - ch_bo + 1 + (ch_snap ? 4 : 6);
-ch_slot_d = ch_P + 0.5;                         // slot in a bottom panel, from its bottom face
 ch_slot = carry_handle || carry_handle_stack_slot || sa_on() && grid_depth >= 4;      // (stack_any: a cabinet below could have a handle)
 
 ch_rect = [face_cx - ch_xo - ch_side, face_cx + ch_xo + ch_side, ch_y0, ch_y1];
@@ -177,7 +176,6 @@ ch_rect = [face_cx - ch_xo - ch_side, face_cx + ch_xo + ch_side, ch_y0, ch_y1];
 // its hinge blocks, right through the panel.
 ch_open_rect = [face_cx - ch_xo - ch_side - ch_open_e, face_cx + ch_xo + ch_side + ch_open_e,
                 min(ch_y0, ch_yp - ch_Rp - ch_flank) - ch_open_e, ch_y1 + ch_open_e];
-ch_slot_rect = ch_open_rect;
 if (carry_handle) {
     if (ch_rect[0] < panel_x0 + 14.5 || ch_rect[1] > panel_x1 - 14.5) echo("WARNING carry handle: hinge blocks are closer than 15 mm to the panel's side edge");
     if (ch_rect[3] > back_y0 - 1) echo("WARNING carry handle: tray runs into the back panel sockets; reduce carry_handle_clearance");
@@ -206,12 +204,7 @@ assert(!ch_slot || (ch_open_rect[3] <= back_y0 - 3 && ch_open_rect[2] >= panel_y
 // Handle frame: origin on the pivot axis, centred left to right; folded, it lies along +Y with its faces at z = ±ch_R.
 
 // Edge-rounding tool: round on top, 45° underneath, so the handle prints flat without supports.
-module ch_teardrop(r) rotate_extrude($fn = 24) intersection() {
-    hull() { circle(r = r, $fn = 24); translate([0, -r]) square([r * (sqrt(2) - 1), eps]); }
-    translate([0, -r]) square([r, 2 * r]);
-}
 // The same in 2D, in a (y, z) plane: round on top, 45° below to a flat at z = -r
-module ch_drop2d(r) hull() { circle(r = r, $fn = 48); translate([-r * (sqrt(2) - 1), -r]) square([2 * r * (sqrt(2) - 1), eps]); }
 // A hole in a (y, z) plane with a 45° roof, so it prints without support lying flat
 module ch_hole2d(d) hull() { circle(d = d, $fn = 32); translate([-0.01, d / 2 * sqrt(2) - 0.01]) square(0.02); }
 // A prism along +X, from x0 to x1, of a 2D profile drawn in the (y, z) plane
@@ -415,7 +408,6 @@ dw_hk = 1.45;                                   // the hooks stand this far off 
 dw_pw = 6.6;                                    // half width over the finger pads
 dw_lip = dw_aw + 0.25;                          // half the gap between the lips
 dw_zl = -1.6;                                   // the tail's underside, above the panel
-dw_zc = 2.0;                                    // top of the lips and their cheeks: just below the dowel's flat
 dw_ys = 9.3;                                    // the foot's slots end here
 dw_zt = min(6.2, ch_R - ch_e);                  // top of the hinge blocks, above the axis: no higher than the folded handle
 dw_ov = dw_aw + dw_hk - dw_lip;                 // hook over lip, each side

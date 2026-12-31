@@ -1,4 +1,4 @@
-# joint_style = "solid": the two bars that hold the cabinet's top lie in the walls beside the top drawer. Does it pass them, and is enough of the wall left?
+# The two bars that hold the cabinet's top lie in the walls beside the top drawer. Does it pass them, and is enough of the wall left?
 #     check_top_bar.py [CASE ...]      no name: every kind of top drawer, with and without lock and cover
 # The drawer closed and on its way out, each time moved 0.3 mm to either side, up and down: it must not touch a bar, wherever the bar came to rest (up to 3 mm further than drawn). The sliders stand
 # still: 0.3 mm. The wall between the bar's groove and the drawer's rail: at least 1 mm, and the side is one piece.
@@ -21,7 +21,7 @@ def part(D,t):
     f=f"{bld.N}/cache/tb_{hashlib.sha1((_f+HASH+t+'|'.join(D)).encode()).hexdigest()[:16]}.stl"
     if not os.path.exists(f):
         g=f.replace('.stl',f'.{os.getpid()}.stl')
-        e=bld.scad(sum([['-D',x] for x in D+['joint_style="solid"','part="none"','assembly_marks=false',f'T="{t}"']],[]),g,_f,quiet=True)
+        e=bld.scad(sum([['-D',x] for x in D+['part="none"','assembly_marks=false',f'T="{t}"']],[]),g,_f,quiet=True)
         if t=='sliders' and 'top level object is empty' in e: return m3.Manifold()          # a drawer without sliders
         if not os.path.exists(g): raise SystemExit(e[-600:])
         os.rename(g,f)

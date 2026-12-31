@@ -31,14 +31,11 @@ module ok_pocket() if (!ol_simple_()) oz_kpocket(); else let (z0 = ol_zb() - ok_
     // (under the finger the wall stays: its underside slopes, so does this)
     lk_finger_floor(lf_thin + ol_drop() - 0.55, ok_tip, ok_t[0] - 0.4); }
 // the thicker wall. Under another drawer it is only a strip over the slider's groove; under the cabinet's top the panel is the groove's roof.
-// Beside the lowest drawer it leaves the places of the hooks for the bottom panel free (they need their room to bend): the slider runs over the pieces between
-function ok_places() = [for (q = xj_wb) [min(q[0] - xj_ob, q[1] - xj_op) - 0.6, max(q[0] + xj_ob, q[1] + xj_op) + 0.6]];
 module ok_wall_blank() for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) if (!ol_simple_()) oz_wall_blank(); else let (z = drawer_z(k) - ol_drop, u = cur_u(), b = ol_bot(u) ? cab_z0 - z + 0.1 : $drawer_index > 0 && ol_simple(drawer_units($drawer_index - 1)) ? -0.51 : $drawer_index > 0 && ol(drawer_units($drawer_index - 1)) ? -ol_roof : -1.3, up = $drawer_index < num_drawers - 1 ? drawer_units($drawer_index + 1) : 9,
-        z1 = ol_top(u) || ol_under(u) ? min(ol_h(u) - 1, 8.5) : ol_pitch(u) - (ol(up) && !ol_simple(up) ? 0 : 0.5), pl = ol_bot(u) ? ok_places() : []) translate([lk_xin - 0.01, 0, z]) difference() {
+        z1 = ol_top(u) || ol_under(u) ? min(ol_h(u) - 1, 8.5) : ol_pitch(u) - (ol(up) && !ol_simple(up) ? 0 : 0.5)) translate([lk_xin - 0.01, 0, z]) difference() {
     union() { translate([0, 0, b]) cube([ol_lk + 0.01, gd, z1 - b]);
     }
     ol_wall_corner(); wr_front();
     // over any other drawer: that drawer's sides end just below, so the shelf is thinner than its root there (ol_thin)
     if ($drawer_index > 0 && !ol(drawer_units($drawer_index - 1))) ol_ex(-1, gd + 1) polygon([[0, b], [ol_root, -ol_thin], [ol_lk + 1, -ol_thin], [ol_lk + 1, b - 1], [0, b - 1]]);
-    for (p = pl) { translate([-1, p[0], b - 1]) cube([ol_lk + 3, p[1] - p[0], 3.5 - b]); for (y = p) translate([-1, y, 1.4]) rotate([45, 0, 0]) translate([0, -0.7, -0.7]) cube([ol_lk + 3, 1.4, 1.4]); }
 }

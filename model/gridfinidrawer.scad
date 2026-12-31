@@ -124,8 +124,6 @@ simple_stop = true;
 simple_drawer_build = "one_piece"; // [body_front:Body and front, one_piece:One piece]
 // Every wall gets both grooves, the sliders' and the simple drawers', so that any drawer can be changed for the other kind later
 wall_takes_both = true;
-// Drawers with sliders get firmer corners. Extra ribs keep a side from going on the wrong way, the slide groove is closed in front, two small ribs squeeze each upper corner
-firm_corners = false;
 // EXPERIMENTAL, not printed yet. The pull of thin drawers: handles left, middle and right by turns, or on every drawer the same arm in the middle that a push button swings out (cabinets narrower than 4: a small grip in the middle), or a D-handle that folds to the side, flat into the front (from 3 wide)
 one_layer_pull = "columns"; // [columns, push_button, folding]
 // Thin drawers without sliders stop before they fall out. To take one out, squeeze the two pads on its sides, just in front of the cabinet, and pull (lib/one_layer_stop.scad)
@@ -173,10 +171,6 @@ assembly_marks = true;
 joint_marks = "engraved"; // [engraved, color]
 // The unlock levers on the sliders, with an arrow and an open padlock, for everyday use: in a second color, or plain. follow: as the names
 lever_marks = "follow"; // [follow, color, none]
-// Also dots (drawer) and bars (cabinet) beside every joint: the same number on both parts that go together
-joint_dots = false;
-// Key the parts so they only go together one way: panels can't be swapped or flipped, sliders can't go in backwards
-foolproof = true;
 
 /* [Fit] */
 // Clearance for slides and clip prongs
@@ -193,8 +187,6 @@ socket_taper = true;
 drawer_lock = "none"; // [none, blade]
 
 /* [Hidden] */
-// ordered: which of them. drawers: only these slide together, the cabinet keeps its hooks. all: the cabinet too, which is parked: it takes no drawer lock, and its springs press for good
-ordered_parts = "drawers"; // [drawers, all]
 // Print the labels and fold-out pulls of this drawer only (0: the lowest). -1: of all
 only_drawer = -1;
 // The standard handle stands on its front and is a body of its own, `drawer_face_pull`, when it has another color. true: the front comes without it. (The view always has it apart: unit `pull`)
@@ -203,13 +195,8 @@ pull_apart = false;
 drawer_apart = [];
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
-// How the panels hold together. any: hooks both ways, in any order (test-printed). The others go together in a fixed order and are EXPERIMENTAL. mixed: the best joint for every edge (lib/joints_mixed.scad). snaps: lib/joints_snaps.scad. ordered: lib/ordered.scad
-joint_style = "solid"; // [solid, any, mixed, snaps, ordered]
-// mixed: the cabinet too gets new joints. Off: it keeps its hooks, which are firmer once closed (calculated)
-mixed_cabinet = false;
-// mixed: how much thinner than drawn the printer prints every face, in mm (less than 0: fatter), as the fit gauge says. The joints' rooms get smaller or larger by it
+// How much thinner than drawn the printer prints every face, in mm (less than 0: fatter). The joints' rooms get smaller or larger by it
 joint_fit = 0;
-jfs = 0;
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -238,7 +225,6 @@ wt = rail_t + wall_extra;               // cabinet side walls
 dt = rail_t;                            // drawer sides
 bt = drawer_back_thickness > 0 ? drawer_back_thickness : wall_thickness;
 face_t = face_thickness > 0 ? face_thickness : wall_thickness + face_skin;
-face_clip_len = face_t - face_skin - fit;   // clips into a face stop short of its front (socket ends `fit` past the tip)
 assert(rail_t - bt <= 1.75, str("drawer_back_thickness: at least ", rail_t - 1.75, " mm with sides of ", rail_t, " mm, or the drawer's floor touches the cabinet's back"));
 assert(face_t >= face_chamfer + face_back_round + 1, "face too thin for its edge treatment");
 panel_t = panel_thickness > 0 ? panel_thickness : wall_thickness;
@@ -333,7 +319,6 @@ function groove_width() = groove_width_of(cur_u());
 function groove_h() = groove_width();
 function slide_z() = slide_z_of(cur_u());
 function slide_lo() = slide_lo_of(cur_u());
-function slide_scale() = groove_width() / 31.35;
 function groove_mouth() = groove_width() - 2 * groove_undercut;
 function slider_height() = groove_width() - 2 * fit;
 for (k = [0 : num_drawers - 1])
@@ -429,28 +414,15 @@ fl_z0 = -floor_skirt;                           // drawer floor: underside, thic
 fl_t = floor_t + floor_skirt;
 df_z0 = floor_flush ? side_z0 : fl_z0;           // ... of a drawer in five parts
 
-// Dots and bars (joint_dots): the same mark sits on both faces of a joint, between the hooks: dots on the drawer, bars on the cabinet. Panels go on in
-// any order, so the number only says which edges belong together (it is also a good order: 1, 2, 3). Hidden once joined.
-jm_dot = 1.7; jm_gap = 2.2; jm_bar_h = 1.0; jm_bar_gap = 2.0; jm_depth = 0.4;
 lv_ink = lever_marks == "color" || (lever_marks == "follow" && joint_marks == "color" && assembly_marks);      // the levers have a color of their own
-jm_ink = joint_marks == "color"; jm_upright = jm_ink ? 0.8 : jm_depth;   // color on a face that prints upright: two lines deep
-module jm_shape(n, bars, len) for (i = [0 : n - 1]) if (bars) translate([-len / 2, (i - (n - 1) / 2) * jm_bar_gap - jm_bar_h / 2]) square([len, jm_bar_h]);
-    else translate([0, (i - (n - 1) / 2) * jm_gap]) circle(d = jm_dot, $fn = 24);
-// q: [point, along the edge, across it, face normal]; d: [below, above] the face
-module jm_at(q, n, bars, d) if (joint_dots && foolproof) place(q[0], q[1], q[2], q[3]) translate([0, 0, d[0]]) linear_extrude(d[1] - d[0]) rotate(bars ? 0 : 90) jm_shape(n, bars, 4.5);
-function jm_us(n) = n > 1 ? [for (k = [1 : n - 1]) k * gu] : [];
-function jm_u1(n) = let (a = jm_us(n)) len(a) > 0 ? a : [n * gu - 2.6];
-jm_o = [-jm_upright, 1]; jm_i = [-1, jm_depth];     // end face; inner face (on the bed: color is two layers)
+jm_ink = joint_marks == "color";
 $jm_off = false;
-xw_mark = 4;                            // height of the walls' own mark: it fits between two places
 
 include <lib/short_bridges.scad>       // ceilings over long grooves
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
-include <lib/joints_solid.scad>           // joint_style = "solid"
-include <lib/joints_mixed.scad>
+include <lib/joints_solid.scad>
 include <lib/joints_drawer.scad>
-include <lib/ordered.scad>
 include <lib/bottoms.scad>
 include <lib/one_piece.scad>
 include <lib/slim.scad>
@@ -463,13 +435,12 @@ include <lib/back_code.scad>
 include <lib/view_light.scad>
 include <lib/where.scad>
 
-module jm_marks(name) { if (!ol_own(name) && !op()) jm_drawer(name); jm_cabinet(name); }
 // joint_marks = color: the second colour's body, flush with the part, e.g. part "drawer_floor_jmarks"
 jm_parts = ["drawer_floor", "drawer_side_left", "drawer_side_right", "drawer_back", "drawer_face", "cabinet_side_left", "cabinet_side_right", "cabinet_top", "cabinet_bottom", "cabinet_back", "slider_left", "slider_right"];
 // (a simple drawer's body stands: a name in color on its back would cost a change of filament in 22 layers, so it is always engraved)
 // what: "names" (what one needs to put it together), "lever" (what one needs to use it) or "all"
 module jm_ink(name, what = "all") if ((jm_ink && what != "lever") || (lv_ink && what != "names")) intersection() { let ($jm_off = true) part_asm(name);
-    union() { if (jm_ink && what != "lever") { jm_marks(name); words(name); if (name == "cabinet_back") bc_ink(); if (ol_wall(name)) ol_wall_words(name == "cabinet_side_right"); } if (what != "names") lever_ink(name); } }
+    union() { if (jm_ink && what != "lever") { words(name); if (name == "cabinet_back") bc_ink(); if (ol_wall(name)) ol_wall_words(name == "cabinet_side_right"); } if (what != "names") lever_ink(name); } }
 function ol_wall(name) = (name == "cabinet_side_left" || name == "cabinet_side_right") && ol_any() && ol_wall_named();      // the wall's name is on a shelf over a one-layer drawer
 // Second colour only: the front release lever, an arrow down and an open padlock (lib/lever_mark.scad)
 module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); }
@@ -578,36 +549,19 @@ module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor
                 for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1])
                     translate([i * gu, k * gu, eps]) gf_pocket();
             }
-            if (or_drw()) or_floor_add(); else if (sd) sd_floor_add(); else xd_floor_add();
+            sd_floor_add();
         }
-        if (or_drw()) or_floor_cut(); else if (!sd) xd_floor_cut();
-        if (!$jm_off && !sd) jm_marks("drawer_floor");
+        
+        
         words("drawer_floor");
     }
-    if (!or_drw() && !sd) xd_floor_tines();
+    
 }
 
 // Left drawer side in assembly position; the right side is its mirror image.
 // It runs from the face to behind the back plate, so the groove stays open at the back:
 // the drawer slides onto the sliders from there, and they stick out behind it when it is fully open.
-module drawer_side_body() if (or_drw()) or_side(); else if (sd) sd_side(); else {
-    difference() {
-        translate([-dt, 0, side_z0]) cube([dt, drawer_len, drawer_height()]);
-        // dovetail groove along the outer face, with a small lead-in at the back
-        difference() { place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d(); sk_groove_end(); }      // (closed at the front)
-        if (sk) sk_drawer_mouth(); else hull() {
-            // starts as the groove mouth (lips intact) and opens to 1.5 mm past the groove at the back end
-            place([-dt, drawer_len - 3, slide_z()], X, Z, Y) linear_extrude(eps) translate([-1, -groove_mouth() / 2 + 0.05]) square([groove_lip + 1, groove_mouth() - 0.1]);
-            place([-dt, drawer_len + eps, slide_z()], X, Z, Y) linear_extrude(eps) groove_lead_2d(1.5, 0.05);
-        }
-        xd_side_cut();
-        if (!$jm_off && !sd) jm_marks("drawer_side_left");
-    }
-    // the bump the slider's front lever stops: stop face toward the front, ramp toward the back
-    place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump();
-    xy_keys();
-    xd_side_tines();
-}
+module drawer_side_body() sd_side();
 // Lead-in profile for a groove mouth: the groove widened by `e` on every edge and with no lips.
 // (`shallow` keeps it a hair off the groove floor, so the two cuts don't share a plane)
 module groove_lead_2d(e, shallow = 0) translate([-1, -groove_width() / 2 - e]) square([groove_depth + 1 - shallow, groove_width() + 2 * e]);
@@ -633,13 +587,13 @@ module db_windows() {
 }
 module drawer_back() if (!th_() && !ol_()) {
     difference() {
-        if (or_drw()) or_dback(); else if (sd) sd_back(); else union() { translate([0, gd, side_z0]) cube([gw, bt, drawer_height()]); xd_back_add(); }
-        if (!or_drw() && !sd) xd_back_cut();
-        if (!$jm_off && !sd) jm_marks("drawer_back");
+        sd_back();
+        
+        
         words("drawer_back");
         if (db_open()) translate([0, gd - 1, 0]) mirror([0, -1, 0]) rotate([90, 0, 0]) linear_extrude(bt + 2) db_windows();
     }
-    if (!or_drw() && !sd) xd_back_tines();
+    
 }
 // Face frame: origin at the centre of the face's front surface, +X right, +Y up, +Z toward the user.
 module face_frame() if (ol_()) ol_frame() children(); else place([face_cx, -face_t, face_cz()], X, Z, neg(Y)) children();
@@ -672,12 +626,12 @@ module face_blank() {
 module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()) th_face(); else if (op()) { if (!op_one()) op_face(); } else {
     difference() {
         face_blank();
-        if (or_drw()) or_face_cut(); else if (sd) sd_face_cut(); else xd_face_cut();
-        if (!$jm_off && !sd) jm_marks("drawer_face");
+        sd_face_cut();
+        
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         words("drawer_face");
     }
-    if (or_drw()) or_face_add(); else if (sd) sd_face_add();
+    sd_face_add();
     face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
 }
 function pull_off() = pull_apart || view_unit != "";
@@ -702,7 +656,7 @@ module things_view(n) if (n == "drawer_floor" && bn_fixed_ink()) color(pw()) bn_
 module ink_view(n) if (vl) { vl_up(1) names_view(n); vl_up(2) lever_view(n); vl_up(3) things_view(n); } else { names_view(n); lever_view(n); things_view(n); }
 module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) color(pu(n)) if (vl) vl_lever_ink(n); else jm_ink(n, "lever");
 module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op())) color(pt(n)) if (vl) vl_ink(n); else
-    if (joint_dots || th_own(n) || ol_own(n) || ol_wall(n) || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
+    if (th_own(n) || ol_own(n) || ol_wall(n) || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
 module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) { if (n == "drawer_floor" && dc_on()) { dc_rest(dc_parts()) vl_part(n); for (i = [0 : 3]) if (search([dc_names[i]], dc_parts())[0] != []) vl_up(4 + i) dc_body(dc_names[i]) vl_part(n); } else vl_part(n); } else part_asm(n); ink_view(n); }
 module drawer() {
     if (bt_grid() && !only_bins) bn_all_loose();
@@ -718,9 +672,9 @@ module drawer() {
 module cabinet_side_body() {
     x_in = cab_x0 + wt;                 // inner face
     difference() {
-        if (or_cab()) or_wall(); else union() { xw_blank(); ok_wall_blank(); }
-        if (!or_cab()) xw_cut();
-        if (!$jm_off && !sd) jm_marks("cabinet_side_left");
+        union() { xw_blank(); ok_wall_blank(); }
+        xw_cut();
+        
         // safe edges: 1 mm 45° chamfer on the outer front edge (it prints on the bed, so a chamfer, not a round)
         if (safe_edges) translate([cab_x0, 0, cab_z0 - panel_t - 1]) linear_extrude(cabinet_height + 2)
             polygon([[-1, -1], [1, -1], [-1, 1]]);
@@ -739,7 +693,7 @@ module cabinet_side_body() {
     // the bumps the sliders' back levers stop: ramp toward the front (the sliders go in from the front), stop face toward the back
     for (k = [0 : num_drawers - 1]) in_drawer(k)
         if (ol_()) translate([x_in, 0, drawer_z(k) - ol_drop()]) ol_wall_rail(); else xw_rail() place([x_in - groove_depth, 0, drawer_z(k) + slide_z()], Y, Z, X) ts_wall_bump();
-    if (!or_cab()) xw_tines();
+    sd_wall_add();
 }
 module cabinet_side(right = false) {
     difference() {
@@ -775,8 +729,8 @@ module cabinet_top() {
     difference() {
         // prints top face up: chamfer underneath (bed), round on top 
         union() { panel_blank(cab_z1, cab_z1 + panel_t, ["chamfer", panel_edge_chamfer], ["round", pe_r]); panel_on_wall(cab_z1, xw_y0 > 0 ? [[0, xw_y0 + 0.5]] : []); drawer_lock_top_blank(); }
-        if (or_cab()) or_panel_cut(true); else xp_cut(true);
-        if (!$jm_off && !sd) jm_marks("cabinet_top");
+        xp_cut(true);
+        
         // underside (hidden once assembled): which panel, and which way is front
         words("cabinet_top");
         top_panel_cut();
@@ -786,15 +740,15 @@ module cabinet_top() {
     }
     top_panel_add();
     drawer_lock_top_add();
-    if (or_cab()) or_panel_add(true); else xp_tines(true);
+    sd_wall_behind(true);
 }
 
 module cabinet_bottom() {
     difference() {
         // prints inner face down: round on the outer (under)side, chamfer on the inner face (bed)
-        union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); feet_solid(); }
-        if (or_cab()) or_panel_cut(false); else xp_cut(false);
-        if (!$jm_off && !sd) jm_marks("cabinet_bottom");
+        union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); feet_solid(); }
+        xp_cut(false);
+        
         // lightening windows. With the opening for a folded carry handle (one rounded rectangle, cut in
         // bottom_panel_cut), an X in front of it and, if there's room, one behind it, with full struts between.
         if (lighten_panels) difference() { translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) {
@@ -813,7 +767,7 @@ module cabinet_bottom() {
                 if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0])
                     translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
             }
-        } if (jc) { js_bottom_solid(); js_latch_solid(); } }
+        }  }
         // inside face: which way is front
         // (on the front strip in front of the lightening windows, under the bottom drawer)
         // (with the lock, 4.5 mm further back: clear of the finger relief over the unit below's lock bar)
@@ -824,7 +778,7 @@ module cabinet_bottom() {
         drawer_lock_bottom_cut();
     }
     bottom_panel_add();
-    if (or_cab()) or_panel_add(false); else xp_tines(false);
+    sd_wall_behind(false);
 }
 
 // Rectangle [0, size] with all corners rounded. The straight edges come from exact squares and the arcs sit a hair
@@ -853,15 +807,15 @@ module round_corners_2d(size, r, round = [true, true, true, true], ch = 0) {
 }
 module cabinet_back() {
     difference() {
-        if (or_cab()) or_back_blank(); else xb_blank();
-        if (!or_cab()) xb_cut();
-        if (!$jm_off && !sd) jm_marks("cabinet_back");
-        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); if (jc) js_back_solid(); }
+        xb_blank();
+        xb_cut();
+        
+        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid();  }
         ol_back_slots();
-        translate([0, 0, jc && grid_width < 3 ? 14 - xj_H : 0]) words("cabinet_back");      // (snaps, narrow: below, clear of the springy tongues)
+        words("cabinet_back");
         bc_cut();
     }
-    if (!or_cab()) xb_tines();
+    sd_fingers();
 }
 
 // The configurator builds the assembled view in pieces, side by side: view_piece = 0 .. 7; -1 = everything.
@@ -917,7 +871,7 @@ module view_unit(n) {
 }
 // a bar of the solid joints, home in its side
 module top_bar_one() xw_edges() if ($e > 0) sd_bar();
-module top_bar_view(n) if (sd) color(pc(n == "top_bar_left" ? "cabinet_side_left" : "cabinet_side_right")) if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) top_bar_one(); else top_bar_one();
+module top_bar_view(n) color(pc(n == "top_bar_left" ? "cabinet_side_left" : "cabinet_side_right")) if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) top_bar_one(); else top_bar_one();
 module label_insert_in_place_at0() face_frame() label_insert_in_place();
 
 // ---------------------------------------------------------------- print poses
@@ -970,21 +924,10 @@ module part_asm(name) {
     else if (name == "drawer_floor_supports") { sd_floor_supports(); }
 }
 function m_apply(M, p) = [for (i = [0 : 2]) M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3]];
-function box_corners(lo, hi) = [for (x = [lo[0], hi[0]], y = [lo[1], hi[1]], z = [lo[2], hi[2]]) [x, y, z]];
 // lowest corner of an assembly-space box after the part's print pose
-function posed_box_min(name, lo, hi) = let (c = [for (q = box_corners(lo, hi)) m_apply(print_pose(name), q)])
-    [min([for (q = c) q[0]]), min([for (q = c) q[1]]), min([for (q = c) q[2]])];
-function posed_box_size(name, lo, hi) = let (c = [for (q = box_corners(lo, hi)) m_apply(print_pose(name), q)])
-    [max([for (q = c) q[0]]) - min([for (q = c) q[0]]), max([for (q = c) q[1]]) - min([for (q = c) q[1]]), max([for (q = c) q[2]]) - min([for (q = c) q[2]])];
 // The piece of part `name` inside the assembly-space box [lo, hi], in the part's print orientation, with the box's
 // lowest corner at the origin. Children (optional) are extra cuts in assembly space, e.g. a label.
 // Note the box's bottom must coincide with the part's bed face for the piece to sit on the bed.
-module coupon_chunk(name, lo, hi) {
-    translate(-posed_box_min(name, lo, hi)) multmatrix(print_pose(name)) difference() {
-        intersection() { part_asm(name); translate(lo) cube(hi - lo); }
-        if ($children > 0) children();
-    }
-}
 
 // ---------------------------------------------------------------- output
 if (part == "assembly" && view_unit != "") in_drawer(export_drawer) view_unit(view_unit);
@@ -996,7 +939,7 @@ else in_drawer(export_drawer) export_part(part);
 module export_part(part) {
 where(part);
 if (part == "drawer_floor") posed(part) dc_rest(drawer_apart) drawer_floor();
-if (part == "drawer_floor_supports") posed("drawer_floor") sd_floor_supports();        // (joint_style = "solid", covered drawers: printed together with the bottom)
+if (part == "drawer_floor_supports") posed("drawer_floor") sd_floor_supports();        // (covered drawers: printed together with the bottom)
 else if (part == "drawer_body") posed(part) dc_rest(drawer_apart) op_all();
 else if (part == "drawer_side_left") posed(part) drawer_side();
 else if (part == "drawer_side_right") posed(part) drawer_side(right = true);
@@ -1011,12 +954,9 @@ else if (part == "cabinet_top") posed(part) cabinet_top();
 else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
-else if (part == "release_clips" && (js || mj)) js_clips();
-else if (part == "fit_gauge" && mj) mj_gauge();
-else if (part == "top_bar_left" && sd) translate([0, 0, -sb_lo]) sd_bar();       // on its lower edge
-else if (part == "top_bar_right" && sd) mirror([0, 1, 0]) translate([0, 0, -sb_lo]) sd_bar();
-else if (part == "top_bar_no_click" && sd) translate([0, 0, -sb_lo]) sd_bar(false);
-else if (part == "fit_gauge" && js) js_gauge();
+else if (part == "top_bar_left") translate([0, 0, -sb_lo]) sd_bar();       // on its lower edge
+else if (part == "top_bar_right") mirror([0, 1, 0]) translate([0, 0, -sb_lo]) sd_bar();
+else if (part == "top_bar_no_click") translate([0, 0, -sb_lo]) sd_bar(false);
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);

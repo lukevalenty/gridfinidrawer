@@ -27,7 +27,6 @@ function xc_flex(c) = c[4] - xc_fit + (xc_new ? 0.45 : 0.35);
 // the head: under load the head's shoulder sits under a solid lip of its own panel. A post of the same panel stands beside
 // the head (between the two of a pair) and stops it near its tip when it is pressed in too far. A pair each way in every place.
 xc_new = xc_kind != "now";
-xc_two = xc_kind == "two";
 xc_cgt = xc_kind == "caught";
 xc_duo = xc_kind == "duo" || xc_cgt;     // (what both share: blocks and places)
 xd_post = 0.6; xd_flex = 0.4; xd_t = 2.8;       // duo: half the web between the tines, spare room behind them, head thickness
@@ -45,7 +44,7 @@ xf_ta = xf_tan;
 xf_play = 0.2;          // the tooth's tip passes this high over the ledge's front edge. It has to: tip and edge would meet if the parts are 0.1 mm fat or the ledge sags
 // The ledge is drawn as one true slope. It runs across the neighbour's layers, so it prints as stairs of one 0.2 mm layer, cut at each layer's middle.
 // The first stair has to be a little wider than one line: at 0.47 the slicer left it out in some places. So the slope is drawn a hair higher (0.01; 0.03 at 15 degrees).
-xf_pl = xf_play - (joint_style == "mixed" ? 0.12 + joint_fit : 0);      // (mixed joints: 0.08, the tooth catches almost at once)
+xf_pl = xf_play;
 xf_s1 = 0.5;
 function xf_up1(ta) = max(0, xf_s1 * ta - 0.1);
 xf_st = 1.7; xf_g = 0.42; xf_t = 0.84;  // head; slit between head and spring; spring: two lines ...
@@ -53,9 +52,8 @@ xf_te = 1.05; xf_tr = 0.35; xf_wr = 2;    // ... thicker in its elbow, and at it
 xf_nc = 0.3;             // the nose ends this much sooner (not more: a shorter tooth prints hollow) ...
 // ... and the socket is deeper, its roof on a whole layer: the roof is a bridge and sags by up to 0.5 mm. 0.7 mm stay free (0.6 in walls: no roof there)
 function xf_ve(c) = let (t = c[1] - xf_pl, z0 = t - floor(t / 0.2 + 0.01) * 0.2, w = z0 > 0.02 && z0 < 0.18) ceil((c[2] + (w ? 0.3 : 0.32) - (w ? z0 : 0)) / 0.2 - 0.01) * 0.2 + (w ? z0 : 0);
-xf_dc = 0.6;             // the drawer's blocks are this much shorter than their pockets: 0.7 mm free
 xf_sh = 1.6; xf_gl = 0.32; xf_gs = 0.38; xf_x = 0.4; xf_gn = 0.4;     // the shoulder's reach under the lip; gaps: over it, under it, beside the head, beside the elbow
-xf_gL = joint_style == "mixed" ? min(jfs > 0 ? 0.42 : xf_gl, 0.30 - 2 * joint_fit) : xf_gl;      // (mixed joints: 0.30 on a printer that prints as its number says. Print-in-place samples: 0.2 comes out open, 0.15 fuses.)
+xf_gL = xf_gl;
 xf_tl = xf_tan;         // shoulder and lip rise towards the outside: a load pushes the hook onto its ledge
 xf_p0 = 2.2;            // half the room between a pair's heads, less their travel: the post (on walls and panels it stands on their skin)
 xf_p1 = 1.95;           // ... wider where it stands on its foot alone: sides into the face
@@ -71,7 +69,6 @@ function xf_len(r) = r < 4.7 ? 5.7 : r < 5.5 ? 4.9 : r < 6.5 ? 4.3 : 3.9;       
 // the ledge's height lies on a whole 0.2 mm layer of the neighbour (z0: what is left over between v = 0 and its layers), the tooth xf_pl above it
 function xf_T(vt, z0) = floor((vt - 2.0 - xf_pl - z0) / 0.2 + 0.01) * 0.2 + z0 + xf_pl;
 function xf_L(c) = c[10] + xf_b - xc_fit; function xf_S(c) = xf_L(c) + xf_st;     // the head's back and front face
-function xc_w(c) = xc_cgt ? c[8] : max(xc_P(c), xc_ro(c) + xc_own);              // half width of everything the owner gives up
 xc_kp0 = 4.05; xc_kp1 = 6.0;
 function xc_rel(c) = (c[4] - xc_fit + 0.1) / (1 + 1.5 * (c[1] + 1.05) / max(1, c[0] - 1.05));
 function xc_S(c) = xc_cgt ? xf_S(c) : xc_duo ? xd_post + xd_flex + c[4] - xc_fit + c[3] : xc_new ? xc_post - 0.1 + xc_flex(c) + c[3] : max(xc_kp0 + 0.03 + xc_rel(c), xc_post - 0.05 + xc_flex(c) + c[3]);       // stem's outer side
@@ -88,7 +85,6 @@ function xc_vb(vt) = vt <= 6.1 ? vt / 2 : vt - 3.4;      // a long, sturdy barb
 function xc_vs(vt) = vt <= 6.15 ? [2.3, 4.3] : vt < 7.1 ? [2.8, 5.2] : [2.7, 5.1];
 function xc_dtr(r) = r < 5.5 ? 1.3 : r < 6.6 ? 1.5 : r < 7.5 ? 1.6 : 1.8;
 function xc_tr(r) = r < 5 ? 1.3 : r < 7 ? 1.6 : 2.0;
-function xc_both(c, bh) = [for (i = [0 : len(c) - 1]) i == 10 ? bh : c[i]];
 function xc_root(c) = xc_cgt ? c[8] : xc_S(c) - c[3] / 2 + c[8];         // the root's middle
 function xc_ro(c) = xc_cgt ? c[8] : xc_new ? max(xc_S(c), xc_root(c) + c[9] / 2) : xc_S(c);      // outermost part of the stem below v = 0
 function xc_e(c, v) = let (q = max(0, min(1, (0.2 - v) / 2.2))) q * q * (3 - 2 * q);   // 0 head .. 1 root
@@ -144,7 +140,6 @@ function xf_end(c, k) = let (L = xf_line(c, k)) L[len(L) - 1];
 function xf_put(e, c, p) = let (q = p - xf_e0(c), a = xf_deg(e[2])) [e[0] + q[0] * cos(a) - q[1] * sin(a), e[1] + q[0] * sin(a) + q[1] * cos(a)];
 function xf_at(c, s) = s == xf_go ? c[12][1] : xf_end(c, s * xf_k1(c));        // the spring's end after the tooth has moved by s
 function xf_k1(c) = c[12][0];
-function xf_trav(c, v, s) = xf_L(c) - xf_put(xf_at(c, s), c, [xf_L(c), v])[0];                        // the head's back at height v has moved so far
 xf_pin = xf_b - xc_fit + 0.1;           // xc_pinch = 1: the tooth just clear of its ledge, 0.1 off centre. The stop: xc_pinch = xf_go / xf_pin
 // a straight face of the bent head that runs through p and q when at rest: where it is at height v. (The head also drops as it turns.)
 function xf_face(c, p, q, v, s) = let (e = xf_at(c, s), a = xf_put(e, c, p), b = xf_put(e, c, q)) a[0] + (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]);
@@ -260,44 +255,19 @@ module xf_sock_2d(c, droop, deep, ve, hang = false) let (S = xf_S(c), f = xc_fit
 // does not bend the arm away. xg_var = 1: the first version 4 (nearly square tooth, stepped ledge), 2: hooked, 3: hooked and shifted.
 xg_var = 2;               // 2 did best in test prints
 xg_beta = xg_var == 1 ? 8.5 : 15; xg_shift = xg_var == 3; xg_ts = 2.0;
-xg_fit = 0.25; xg_gf = 0.42; xg_a = xg_var == 1 || joint_style == "snaps" || joint_style == "mixed" ? 0.1 : 0.2;       // tine to ledge; slit in front of the tine; the tooth's tip above the ledge
+xg_fit = 0.25; xg_gf = 0.42; xg_a = xg_var == 1 ? 0.1 : 0.2;       // tine to ledge; slit in front of the tine; the tooth's tip above the ledge
 xg_nk = [1.0, 3.0, 5.0];                 // release notch in the slot's front wall: depth, and where along the arm (a 2.5 mm peg pushed in there holds the arm back)
 function xg_ue(g) = g[6] + g[1] + xg_fit;                                 // the ledge's front edge
 function xg_xr(g) = xg_shift ? xg_ue(g) + g[2] * 0.45 + g[1] / 2 : xg_ue(g) - xg_fit;      // the long part's front face
 function xg_xl(g) = xg_xr(g) - g[1];
 function xg_ls(g) = xg_shift ? xg_ue(g) - xg_fit - xg_ts : g[6];                             // the neck's back
 function xg_w(g) = xg_xr(g) + xg_gf;                                      // the slot's front wall
-function xg_x(g) = let (x = g[0] / (g[0] + g[3])) x * x * (3 - x) / 2;   // travel at the panel's edge / at the tooth
 function xg_out(g) = xg_ue(g) + g[2] + 0.35;                              // outer side of the socket
 function xg_in(g) = min(0, xg_ls(g) - (g[2] + xg_fit + 0.15) * 1.3);      // ... and its inner side
-module xg_2d(g, pin = xc_pinch) let (ue = xg_ue(g), r = ue - xg_fit, l = xg_ls(g), xr = xg_xr(g), xl = xg_xl(g), ub = ue + g[2], T = g[3], vt = g[4] - 0.3, L = g[0], d = pin * (g[2] + xg_fit), n = 12, tb = tan(xg_beta),
-        v1 = xg_shift ? -(xr - r) - 0.45 : T, v2 = xg_shift ? -(xl - l) - 0.1 : vt - 0.6,
-        B = function (p) let (s = max(0, (p[1] + L) / (L + T))) [p[0] - d * (s <= 1 ? s * s * (3 - s) / 2 : 1 + 1.5 * (s - 1)), p[1]])
-    polygon([for (p = concat([for (i = [0 : n]) [xr, -L + i * (L + v1) / n]], xg_shift ? [[r, -0.45]] : [], [[r, T + (ub - r) * tb - 0.12], [r + 0.12, T + (ub - r - 0.12) * tb], [ub, T], [ub - 0.12, T + (xg_var == 1 ? 0.75 : 0.87)], [r + 0.35, vt], [l + 0.4, vt], [l, vt - 0.4]],
-        xg_shift ? [[l, -0.1]] : [], [for (i = [n : -1 : 0]) [xl, -L + i * (L + v2) / n]])) B(p)]);
 // cv > 0: covered (off unless asked for). The arm floats cv above the bed (xf_cs of closed skin, then a gap), its tip beyond the panel's edge stands on the bed.
-module xg_arm(g, bed = -1, cv = 0) { translate([0, 0, cv]) xg_arm_(g, bed, cv);
-    if (cv > 0 && $xt != 1 && $xt != 3) { translate([0, 0, 0.4]) linear_extrude(cv - 0.39) xg_tip(g); linear_extrude(0.41) offset(delta = -0.08) xg_tip(g); } }
-module xg_tip(g) intersection() { xg_2d(g); translate([-20, 0.4]) square([60, 20]); }
-module xg_arm_(g, bed, cv) let (xr = xg_xr(g), xl = xg_xl(g)) if ($xt == 3) translate([xl - 0.3, -g[0] - 1.5, 0.01]) cube([g[1] + 0.6, 1.4, g[5] - 0.02]); else { if ($xt != 1) difference() {
-        linear_extrude(g[5]) xg_2d(g);
-        if (bed != 0) translate([0, 0, -0.01]) linear_extrude(0.41) difference() { translate([-6, -g[0] - 1]) square([40, 40]); offset(delta = cv > 0 ? -0.05 : -0.15) { xg_2d(g); translate([xl, -g[0] - 1]) square([g[1], 2]); } if (cv > 0) translate([-20, 0.3]) square([60, 20]); }
-        if (cv > 0) translate([xr, -xg_nk[2] - 1.05, g[5]]) rotate([-90, 0, 0]) linear_extrude(2.1) polygon([[-0.95, -0.01], [0.2, -0.01], [0.2, 1.15]]);      // chamfer for the release key, from the panel's other face
-        if ($xt == 2) translate([-6, -g[0] - 3, -1]) cube([40, 3.8, g[5] + 2]);
-    }
-    if ($xt != 2) linear_extrude(g[5]) for (m = [0, 1]) let (q = m ? 0.35 : 0.6) translate([m ? xr : xl, -g[0]]) mirror([1 - m, 0]) difference() { translate([-0.1, -0.5]) square([q + 0.12, q + 0.5]); translate([q, q]) circle(q, $fn = 32); }
-    if ($xt != 2) linear_extrude(g[5]) translate([xl - 0.6, -g[0] - 0.5]) square([g[1] + 1.15, 0.52]); }
-module xg_slot(g, up = 0.5, cv = 0) { translate([0, 0, cv > 0 ? xf_cs : -1]) linear_extrude(g[5] + (cv > 0 ? cv - xf_cs : 1) + up) let (w0 = xg_xl(g) - g[6], w1 = xg_ls(g) - g[6], w = xg_w(g)) {
-    polygon(xg_shift ? [[w0, -g[0]], [w, -g[0]], [w, 0.01], [w1, 0.01], [w1, -0.3], [w0, -(w0 - w1) - 0.3]] : [[0, -g[0]], [w, -g[0]], [w, 0.01], [0, 0.01]]);
-    if (xg_var > 1 && cv == 0) translate([w - 0.1, -xg_nk[2] - 1.5]) square([xg_nk[0] + 0.1, xg_nk[1]]);
-}
-    // covered: a 1.5 mm hex key goes in through a small hole in the panel's other face, between the arm and the slot's front wall
-    if (cv > 0) translate([xg_xr(g) - 0.1, -xg_nk[2], cv + g[5] - 2.2]) cylinder(r = 0.95, h = 20, $fn = 32);
-}
 module xg_socket(g, deep = 0.3, hi = 30) let (ue = xg_ue(g), T = g[3], P = xg_out(g), m = min(1.2, T * 0.3), a = T - xg_a, l = xg_in(g), tb = tan(xg_beta), u1 = xf_up1(tb)) translate([0, 0, -0.25]) linear_extrude(hi)
     polygon(concat([[l, -1], [ue + m, -1], [ue + m, 0], [ue, m]], xg_var == 1 ? [[ue, a - 0.4], [ue + 0.75, a - 0.4], [ue + 0.75, a], [P, a]] : [[ue, a + u1], [P, a + u1 - (P - ue) * tb]], [[P, g[4] + deep], [l, g[4] + deep]]));
 // release peg for the arm: push the two parts of the corner together, then the peg into the notch beside the arm: it holds the arm off its ledge
-module xg_peg() { translate([-5, -9, 0]) cube([10, 14, 4]); translate([-1.25, 4.9, 0]) linear_extrude(2.4) polygon([[0, 0], [2.5, 0], [2.5, 6], [1.9, 8], [0.6, 8], [0, 6]]); }
 // the tines (added to the owner). bed: the w side that prints on the bed gets elephant-foot relief: -1 inner, +1 outer, 0 none
 // (bed = 2: the outer side floats over air: its first two layers are ragged, so they stand back a little)
 module xc_tines(c, bed = -1, ph = undef, cv = 0, key = -1) if (cv > 0 && xc_cgt && $xt != 3) xc_sides(c) translate([0, 0, bed < 0 ? c[6] : c[6] + c[5]]) scale([1, 1, bed < 0 ? 1 : -1]) xf_tine_cv(c, c[5], cv, key); else xc_sides(c) let (S = xc_S(c), t = c[3] + 0.2, r = c[0]) translate([0, 0, c[6]]) if (xc_cgt) xf_tine(c, bed, is_undef(ph) ? c[5] : ph); else {
@@ -321,7 +291,6 @@ module xc_tines(c, bed = -1, ph = undef, cv = 0, key = -1) if (cv > 0 && xc_cgt 
 module xc_own_cut(c, lo = -1, hi = undef, v1 = 0, notch = true) { xc_own_cut_(c, lo, hi, v1, notch); if (xc_cgt) xc_sides(c) xf_lead(c); }
 // caught, cabinet only: the neighbour's socket roof is a thin skin that ends freely at the 45 degree seam. Where it sags it must not meet the hooks' own panel:
 // this much of that panel's edge goes, behind the socket only (o: the neighbour's thickness less this panel's)
-module xc_relief(c, o = 0) if (xc_cgt) xc_sides(c) let (ve = xf_ve(c)) translate([-0.01, 0, 0]) rotate([90, 0, 90]) linear_extrude(xc_P(c) + 0.1) translate([ve - 0.6, -1]) square([0.62, ve + 1.02 - o]);
 module xc_own_cut_(c, lo, hi, v1, notch) xc_sides(c) let (S = xc_S(c), z1 = is_undef(hi) ? c[6] + c[5] + 0.5 : hi) translate([0, 0, lo]) linear_extrude(z1 - lo) if (xc_cgt) xf_slot_2d(c, v1); else {
     if (xc_duo) let (r = c[0], p = xc_po(c), i = xc_root(c) - c[9] / 2 - 0.6, k = xd_sh ? max(0, min(r - 2.4, i - p - 1.4)) : 0)     // the slot; its floor rises to a shoulder beside the foot
         polygon([[p, v1], [p, -r + k], [i - k, -r + k], [i, -r], [xc_ro(c) + xc_own, -r], [xc_ro(c) + xc_own, v1]]);

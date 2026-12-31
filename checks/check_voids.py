@@ -2,10 +2,9 @@
 # Every part is cut into slices along all three axes (0.2 to 0.5 mm apart). In every slice: the least distance through solid between two edges
 # that face each other, and between corners of hollows. A wall seen too thin in any slice is at least that thin in space.
 # Left out: the hooks' moving pieces, and with REF=/path/to/an/older/model/gridfinidrawer.scad every thin wall which that one has at the same place.
-#    PLANT=1: a pocket is planted half a millimetre beside one spring's slot in the top; the wall must be found.
 from check_common import *
 import subprocess,struct,tempfile
-LIM=.8; SEE=1.6; PLANT=os.environ.get('PLANT')
+LIM=.8; SEE=1.6
 MAIN=os.environ.get('REF')
 C=r'''
 #include <stdio.h>
@@ -71,8 +70,7 @@ def group(S,r=2.5):        # spots closer than r to each other are one place
     t=cKDTree(S[:,:3]); l=connected_components(t.sparse_distance_matrix(t,r).tocsr()+0*0,directed=False)[1] if len(S)>1 else np.zeros(1,int)
     return sorted([S[l==i] for i in range(l.max()+1)],key=lambda g:g[:,3].min())
 def one(a):
-    s,p,e=a; m=bld.man(files(s,'full' if p=='drawer_face' else 'rest',p,e)); tag=s+(f' drawer {e}' if e else ''); o=[]       # (rest: the part without its hooks' moving pieces)
-    if PLANT and p=='cabinet_top': q=frames(s,p)[5]; c=q['o']+4.2*q['u']-5.*q['v']-q['w']; m=m-box(c,c+q['u']*3-q['v']*2.5+q['w']*9)      # half a millimetre beside the end of one spring's slot
+    s,p,e=a; m=bld.man(files(s,'full',p,e)); tag=s+(f' drawer {e}' if e else ''); o=[]
     S=spots(m,p); base=np.zeros((0,5))
     try:
         if not MAIN: raise AssertionError
@@ -90,14 +88,6 @@ def one(a):
         if np.sort(np.ptp(g[:,:3],0))[1]>=.3 and np.median(g[:,3])>=.03: walls.append(g)
         else: ridges+=1
     q=lambda g:np.percentile(g[:,3],25); walls.sort(key=q)
-    # the post between a pair's heads stands on a thin neck: drawn like that in the hook itself (lib/xclip.scad)
-    F=[] if p=='drawer_face' else frames(s,p,e); mid=[(( A['o']+B['o'])/2,A) for A,B in itertools.combinations(F,2) if A['u']@B['u']<-.99 and np.linalg.norm(A['o']-B['o'])<16 and abs((A['o']-B['o'])@A['v'])<.1]
-    def post(g):
-        for c,A in mid:
-            d=np.median(g[:,:3],0)-c
-            if abs(d@A['u'])<1.2 and -11<d@A['v']<3 and -.5<d@A['w']<A['h']+1: return True
-        return False
-    necks=[g for g in walls if post(g)]; walls=[g for g in walls if not post(g)]
     K=[]                   # the same wall at several places: one entry
     for g in walls:
         z=np.sort(np.ptp(g[:,:3],0))
@@ -105,15 +95,14 @@ def one(a):
             if abs(k[0]-q(g))<.04 and np.all(abs(k[1]-z)<.7): k[2].append(g); break
         else: K.append([q(g),z,[g]])
     line=lambda k:f"{k[0]:.2f} thick, {k[1][2]:.1f} x {k[1][1]:.1f}, {len(k[2])} x at "+' '.join(at(np.median(g[:,:3],0)) for g in k[2][:4])+(' ...' if len(k[2])>4 else '')
-    o.append((not walls,f"{tag}: {short(p)}: {len(walls)} walls under {LIM}: "+'; '.join(map(line,K))+f" (not counted: {len(necks)} post necks{f', {min(map(q,necks)):.2f}' if necks else ''}; {len([g for g in group(drawn[drawn[:,3]<LIM-.005],1.2) if np.sort(np.ptp(g[:,:3],0))[1]>=.3])} as in REF; {ridges} edges and crumbs)"))
+    o.append((not walls,f"{tag}: {short(p)}: {len(walls)} walls under {LIM}: "+'; '.join(map(line,K))+f" ({len([g for g in group(drawn[drawn[:,3]<LIM-.005],1.2) if np.sort(np.ptp(g[:,:3],0))[1]>=.3])} as in REF; {ridges} edges and crumbs)"))
     return o
 _m=[]
 def MAIN_():
     if not _m: _m.append(snap(MAIN)[1])
     return _m[0]
 if __name__=='__main__':
-    O=Out('check_voids'+('_planted' if PLANT else '')); J=[(s,p,e) for s in sets(sys.argv[1:]) for g,ee in part_groups(s) for e in ee for p in g if not p.endswith('right')]
-    if PLANT: J=[j for j in J if j[1]=='cabinet_top']
+    O=Out('check_voids'); J=[(s,p,e) for s in sets(sys.argv[1:]) for g,ee in part_groups(s) for e in ee for p in g if not p.endswith('right')]
     for o in work('check_voids','one',J):
         for ok,t in o: O.say('   ',t) if ok is None else O(ok,t)
     sys.exit(O.end()>0)
