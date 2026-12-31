@@ -185,7 +185,7 @@ module xp_wall_cut(e, y0, y1) xp_walls(e) {
     if (!js_new(e)) for (k = kc_keys(e)) kc_pocket(k, xw_pf) xw_block_2d(k[2], true);
 }
 module xp_wall_add(e) if (js_new(e)) js_panel_add(e); else xp_walls(e) let (Q = xj_of(e), n = len(Q)) for (i = [0 : 1 : n - 1]) xe_at(Q[i][0]) let ($c = xc_p(Q[i][2][0])) {
-    if ($xt < 2) xa_rib_set(xw_pf, Q[i][2][1], i == 0 || i == n - 1 ? xa_at : []);
+    if ($xt < 2 && (!mj || i == 0 || i == n - 1)) xa_rib_set(xw_pf, Q[i][2][1], i == 0 || i == n - 1 ? (mj ? [xa_at[1]] : xa_at) : []);      // (mixed: ribs at the ends of an edge only, half as many)
     xa_tines($c, ph = $c[5] + 0.41); }
 
 // ---- back with top and bottom. In each panel's own frame: mine = its own pairs, theirs = the neighbour's, for which it carries the blocks
@@ -199,7 +199,7 @@ module xq_cut(mine, theirs, top, back) {
 // The post between these hooks: under its head it is only 0.31 thick, less than a printed line, so the head would come off the bed as a loose piece. Above the hooks nothing moves:
 // there it runs on up to the pocket's roof and is one with the panel. (The neighbour's block is open there: its socket goes right through.)
 module xb_post() { translate([0, 0, xc_b[5] + 0.4]) linear_extrude(xb_bh + xa_bt + 0.1 - xc_b[5] - 0.4) { xa_post_2d(xc_b); translate([-0.8, -0.9]) square([1.6, 1.4]); } }
-module xq_add(mine, theirs) { for (x = mine) xe_at(x) { if ($xt < 2) xa_rib_set(-xe_g, xb_bh, x == min(mine) || x == max(mine) ? xa_a45 : []); xa_tines(xc_b, ph = xc_b[5] + 0.41); if ($xt != 2) xb_post(); }
+module xq_add(mine, theirs) { for (x = mine) xe_at(x) { if ($xt < 2 && (!mj || x == min(mine) || x == max(mine))) xa_rib_set(-xe_g, xb_bh, x == min(mine) || x == max(mine) ? (mj ? [xa_a45[1]] : xa_a45) : []); xa_tines(xc_b, ph = xc_b[5] + 0.41); if ($xt != 2) xb_post(); }
     if ($xt < 2) for (x = theirs) xe_at(x) xe_swap() difference() { xe_block(xb_bh) xb_block_2d(xb_bh); xa_socket(xc_b); } }
 module xp_rear(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, Y, [0, 0, top ? 1 : -1]) children();       // the edge seen from top or bottom
 module xb_edge(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, [0, 0, top ? 1 : -1], Y) children();       // ... and from the back

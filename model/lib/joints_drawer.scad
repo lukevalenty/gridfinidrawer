@@ -64,7 +64,7 @@ xh_w0 = xh_p + xf_b - xc_fit + xf_st + 0.7;                                   //
 xh_m1 = 1.4; xh_mw = 1.2;               // solid above and between; below: covered drawers have a face as low as the sides, so there the
 xh_m0 = covered_drawers ? 3.4 : 1.2;    // lower pair stands higher: the face doesn't fit upside down
 xh_one = 2.5;                                                            // a lone hook's plain side
-function xh_c(X, n = 2) = xc(xc_deep, js ? js_xh : face_t - face_skin, xh_t - 1.5, n = n, X = X, p0 = xh_p);
+function xh_c(X, n = 2) = xc(xc_deep, js || mj ? js_xh : face_t - face_skin, xh_t - 1.5, n = n, X = X, p0 = xh_p);
 // [z, clip] of a side's hooks. Two pairs, as far apart as they go; a third between them when more than xh_far lies between. Where two
 // pairs would have too short springs (4-unit bins): one pair at the top and a lone hook at the bottom
 xh_far = 85;
@@ -78,7 +78,7 @@ xd_fz = let (Q = [for (u = du_all) let ($u = u) [u, xd_face_z_()]]) [for (k = [0
 // every unit of the drawer's height. So a side that is too high or too low by a pair, upside down, or from a drawer of any other height meets solid face with one
 // of them while the hooks are still more than 2 mm from catching. (Every height from 4 to 20 units on every other: checks/check_heights.py.) Turned inside
 // out: a key is as thick as the side behind its groove, 1.4 more than the hooks, so it stands that much too far in.
-xy_r = 5.4; xy_e = 0.3; xy_w = 1.1;     // reach; room round it; solid between its pocket and the hooks' sockets
+xy_r = joint_style == "mixed" ? 6.9 : 5.4; xy_e = 0.3; xy_w = 1.1;     // reach; room round it; solid between its pocket and the hooks' sockets
 xy_t = covered_drawers ? 1.5 : 0.6;     // from the side's upper end (covered drawers: the face is no taller than the side, 1.2 of it stays over the pocket)
 // 4 units: [the key over the lone hook: from, length; over the pair: from, length]; 5 units: the same over the lower and the upper pair; from 6 units: over the
 // lowest pair and under the topmost [length at 6 units, growth per unit]; over the topmost: length (0: no key there)
@@ -104,7 +104,7 @@ module xy_tip(w, q, b) hull() { translate([-w, -xy_s, q[0]]) cube([w, xy_s + 1.5
 module xy_body(q, a) if (js) js_rib(xh_t - a, q); else xy_tip(xh_t - a, q, 0.8);
 // 5 units, covered: there is room for this one rib only, and in the middle it fitted a face that is upside down. So it fills the whole gap, thick in its upper
 // half and thin (xy_n) in its lower half: upside down the thick half meets solid face, and no loose hook finds a gap beside the rib.
-xy_n = 1.6; xy_d = js ? js_xd : min(xy_r + 1.3, gb_d);
+xy_n = 1.6; xy_d = js || mj ? js_xd : min(xy_r + 1.3, gb_d);
 function xy_foot() = covered_drawers && cur_u() == 5 && xy_on ? let (z = xy_z()[0], Q = xd_face_z()[0]) [[max(z[0] - 2.65, Q[0] + xc_P(Q[1]) + xy_w + xy_e), z[0] + 0.5]] : [];
 module xy_thin(q) xy_tip(xy_n, q, 0.4);
 // 4 and 5 units: their ribs lie so evenly round the highest pair of hooks that a side also went on upside down at the front's other end, and a 4-unit side one unit
@@ -128,7 +128,8 @@ module xy_keys() { for (q = xy_z()) if (xy_own() != [q]) xy_body(q, 0.1); for (q
     } }
 // (0.7 beyond its end, and 0.6 more where it dips in while the side is swung on)
 module xy_pockets() { if (js) for (q = xy_z()) js_rib_hole(xh_t, q);
-    if (!js) for (q = xy_z()) if (xy_own() != [q]) translate([-xh_t - 0.2, -xy_d, q[0] - xy_e]) cube([xh_t + 0.45, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
+    if (!js) for (q = xy_z()) if (xy_own() != [q]) { translate([-xh_t - 0.2, -xy_d, q[0] - xy_e]) cube([xh_t + 0.45, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
+        if (mj) hull() for (k = [0, 1]) translate([-xh_t - 0.2, -1.0 * (1 - k) - 0.01, q[0] - xy_e - 0.7 * k]) cube([xh_t + 0.45 + 0.2 * k, 0.01 + k, q[1] - q[0] + 2 * xy_e + 1.4 * k]); }      // (mixed: these ribs are longer than the hooks and find their pockets first)
     for (q = xy_foot()) translate([-xy_n - 0.3, -xy_d, q[0] - xy_e]) cube([xy_n + 0.55, xy_d + 1, q[1] - q[0] + 2 * xy_e]);
     for (q = concat(xy_wide(), xy_lean())) translate([0, 0, q[0] - xy_e]) linear_extrude(q[1] - q[0] + 2 * xy_e) if (cur_u() != 5) xy_wide_2d(0.3); else xy_lean_2d(0.3); }
 // The kinds of post (lib/post_code.scad). Face: -1 at the lowest pair, 3 at all others (and at the 4-unit drawer's lone hook). Back: 2. So a side that is
