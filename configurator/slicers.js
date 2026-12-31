@@ -95,7 +95,7 @@ function cut(L, g, shape) {
   const objects = used.map(k => { const o = spec.objects[k]; return { ...o, extruder: no.get(o.extruder), subs: (o.subs || []).map(s => ({ ...s, extruder: no.get(s.extruder) })) }; });
   return { ...spec, objects, instances, plates: g.plates.map(p => spec.plates[p]), bed: { w, d }, project: null };
 }
-const PRUSA = { sparse_infill_density: v => ['fill_density', v], sparse_infill_pattern: v => v === 'zig-zag' ? ['fill_pattern', 'rectilinear'] : null, top_shell_layers: v => ['top_solid_layers', v], bottom_shell_layers: v => ['bottom_solid_layers', v], wall_loops: v => ['perimeters', v], top_shell_thickness: v => ['top_solid_min_thickness', v] };
+const PRUSA = { sparse_infill_density: v => ['fill_density', v], sparse_infill_pattern: v => v === 'zig-zag' ? ['fill_pattern', 'rectilinear'] : null, top_shell_layers: v => ['top_solid_layers', v], bottom_shell_layers: v => ['bottom_solid_layers', v], wall_loops: v => ['perimeters', v], top_shell_thickness: v => ['top_solid_min_thickness', v], xy_contour_compensation: v => ['xy_size_compensation', v] };
 // PrusaSlicer's names for what the parts need. Everything else is left to the settings chosen there
 function prusaConfig(spec) {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]), out = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'];

@@ -603,14 +603,14 @@ async function write3mf(plan, meshes, key, extra) {
   const profile = await presets3mf(`${pid}.json`);
   let L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
   if (L.filaments.some(f => f.maker)) L = Plater.layout(plan, meshes, bed, { profile: { ...profile, more: await presets3mf(`more/${pid}.json`) }, paint: state.paint, bed: key, ...extra });
-  await placed(L, plan, extra);
+  await placed(L, plan, extra); if (extra.fit) FitBoard.apply(L, extra.fit);
   if (extra.ground && L.spec.project) L.spec.project.curr_bed_type = extra.ground;      // (the plate that lies in this printer)
   return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate, extra.stream ? Plater.browserStream : null), ext: '.3mf', type: 'model/3mf', open: 'Open it in Bambu Studio' };
 }
 // the same for a printer of another maker (slicers.js): one 3MF, or several in a .zip
 async function writeOther(plan, meshes, key, extra) {
   const slicer = MyPrinters.slicer(key), json = f => presets3mf(`${Slicers.V[slicer].from || 'orca'}/${f}.json`), own = Slicers.kind(slicer) === 'project';
-  const [prof, general] = own ? await Promise.all([json(key), json('general')]) : [null, null], L = Plater.layout(plan, meshes, { ...BEDS[key] }, { profile: null, paint: state.paint, bed: key, ...extra }); await placed(L, plan, extra);
+  const [prof, general] = own ? await Promise.all([json(key), json('general')]) : [null, null], L = Plater.layout(plan, meshes, { ...BEDS[key] }, { profile: null, paint: state.paint, bed: key, ...extra }); await placed(L, plan, extra); if (extra.fit) FitBoard.apply(L, extra.fit);
   const F = Slicers.files(L, { bed: key, shape: BEDS[key], slicer, prof, general, unit: MyPrinters.unit(key) }), told = F.filter(f => f.note).map(f => F.length > 1 ? `${f.name}.3mf: ${f.note}` : f.note), pack = f => Plater.zip(f, Plater.browserDeflate, extra.stream ? Plater.browserStream : null);
   if (told.length) L.tip = [L.tip, ...told].filter(Boolean).join(' ');
   if (F.length === 1) return { L, profile: prof, bytes: await pack(F[0].files), ext: '.3mf', type: 'model/3mf', open: Slicers.open(key, slicer, F) };

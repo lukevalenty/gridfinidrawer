@@ -340,7 +340,7 @@ function build3MF(spec) {
   parts.push(' </resources>\n <build>\n');
   instances.forEach((it, j) => {
     const [ox, oy] = plateOrigin(it.plate, plates.length, bed);
-    const r = it.rot === 90 ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1';
+    const k = num(it.sy || 1), r = it.rot === 90 ? `0 ${k} 0 -1 0 0 0 0 1` : `1 0 0 0 ${k} 0 0 0 1`;      // (sy: a stretch along the plate's Y, fitboard.js)
     parts.push(`  <item objectid="${ids[j].holder}" transform="${r} ${num(ox + it.x)} ${num(oy + it.y)} 0" printable="1"/>\n`);
   });
   parts.push(' </build>\n</model>\n');
