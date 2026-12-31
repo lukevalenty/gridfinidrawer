@@ -8,6 +8,7 @@
 //
 // Clip: [r, vb, vt, t, b, h, w0, n]  r root depth in the owner, vb catch depth, vt tip, t tine width, b barb, h tine height,
 //        w0 the tine's inner side, n = 2 a pair of tines, +1 / -1 one tine on that side of the post
+/* [Hidden] */
 xc_post = 1.0;          // least half width of the post between the tines
 xc_fit = 0.25;           // tine to throat, each side
 xc_own = 0.35;          // tine to its own panel, outer side
