@@ -3,8 +3,10 @@
 //     guide    outlines: does it print fat or thin?  Every number is 0.025 mm a face
 //     long     lies crosswise to its row: are X and Y equally long?  Another number than the guide's: 0.1 mm for each, over 115.5 mm
 //   What comes of it goes into the print file, never into the shapes: outlines as settings of each part, the length as a stretch along Y. So every part has the same shape for everybody.
-//   ZERO: every printer is brought to this number, exactly. The two printers on which all fits were tried out are at about 3 and 4 (read with an older gauge), so what comes out is as fat as one that is known to be good.
-//   The numbers count as in the gauge of the model's joints (lib/joints_mixed.scad): 5 prints true, 3 is 0.05 mm a face fatter. The firm shape of the joints is made for ZERO: joint_fit = (ZERO - 5) / 40.
+//   ZERO prints true, and every printer is brought there. The two printers on which all fits were tried out are just beside it: worked out layer by layer from the shapes of two older gauges, one prints about 0.01 mm a face
+//   too thin (6 on the gauge in lib/joints_mixed.scad, which is 4 here), the other 0 to 0.01 too fat. The firm shape of the joints is made for ZERO too: joint_fit = 0.
+//   A reading is good to about half a number, so half a number is left alone (SURE): rather a little too little than a correction that is not needed.
+//   The first boards (sign: a dot) counted otherwise. Their numbers were kept as `fits` and are not used; those of the boards since (sign: a square) are `fit2`.
 //   It also keeps the narrowest place of the cabinet's hooks open: 0.25 mm, which can print shut on a printer that prints fatter.
 //   The board does not test the hooks: they bend, so they go in anyway. Nor the short slide of drawer sides: its narrow place is inside the lug, between two outlines, so the guide's number is right for it too.
 //   Everything stays as it was without numbers. They belong to a printer, a filament and how the printer is set now; they are kept with the printer on this device (printplan.js: units) and are never in a link.
@@ -13,8 +15,8 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Filaments = node ? require('./filaments.js') : root.Filaments;
-const ZERO = 3, MOST = 5, LEAST = -0.05, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
-const r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5;
+const ZERO = 3, MOST = 5, SURE = 0.5, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
+const less = v => Math.sign(v) * Math.max(0, Math.abs(v) - SURE), r4 = v => Math.round(v * 1e4) / 1e4, r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5;
 const clean = a => { if (!Array.isArray(a)) return null; const l = ROWS.map((_, i) => Number.isInteger(a[i]) && a[i] >= 1 && a[i] <= MOST ? a[i] : null); return l.some(Boolean) ? l : null; };
 const kind = code => { const f = Filaments.get(code); return [f.brand, f.typeName].filter(Boolean).join(' '); };
 const keyOf = (code, own) => own ? `${kind(code)}|${code}` : kind(code);
@@ -25,7 +27,7 @@ const find = (fits, code) => { if (!fits || !code) return null; const own = fits
 // what to do for these numbers: { contour (mm a face, + is wider), y (stretch along the plate's Y) }. part: further in than THIN a wall of the sliders is too narrow for its two lines, and is left out
 function correct(n, part) {
   n = clean(n); if (!n) return { contour: 0, y: 1 }; const [g, l] = n;      // the long one is too tight: X is too long for Y
-  return { contour: r3(g ? Math.max(/^slider/.test(part || '') ? THIN : LEAST, (g - ZERO) * STEP) : 0), y: r5(1 + (g && l ? g - l : 0) * 0.1 / LONG) };
+  return { contour: r4(g ? Math.max(/^slider/.test(part || '') ? THIN : -1, less(g - ZERO) * STEP) : 0), y: r5(1 + (g && l ? less(g - l) : 0) * 0.1 / LONG) };
 }
 const nothing = c => !c.contour && c.y === 1;
 // known well enough for parts that are made with less room (joint_style "mixed" with a fit number)
@@ -50,7 +52,7 @@ function says(n) {
 const odd = n => { n = clean(n); return !!(n && n[0] && n[1] && Math.abs(n[0] - n[1]) >= 3); };
 
 // ---------------------------------------------------------------- its print. The pieces keep the way they lie: the stick along X, its row along Y
-const BOX = [156, 126.4], PARTS = [['board', 'FIT BOARD', -8, 18.7], ['guide', 'GUIDE, dot', -60, -40], ['long', 'LONG, bar', 72, 0]];      // where each one's middle is, from the middle of all
+const BOX = [156, 126.4], PARTS = [['board', 'FIT BOARD', -8, 18.7], ['guide', 'GUIDE, square', -60, -40], ['long', 'LONG, bar', 72, 0]];      // where each one's middle is, from the middle of all
 function place(bed) {
   const no = bed.no || [], g = 3, ok = (x, y) => x - BOX[0] / 2 >= g && y - BOX[1] / 2 >= g && x + BOX[0] / 2 <= bed.w - g && y + BOX[1] / 2 <= bed.d - g && no.every(([a, b, c, d]) => x + BOX[0] / 2 <= a - g || x - BOX[0] / 2 >= c + g || y + BOX[1] / 2 <= b - g || y - BOX[1] / 2 >= d + g);
   let best = null; const cx = bed.both ? (bed.both[0] + bed.both[1]) / 2 : bed.w / 2, cy = bed.d / 2;

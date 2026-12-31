@@ -12,7 +12,7 @@ fb_i = 3;                               // (before the model, whose rooms depend
 include <gridfinidrawer.scad>
 fb = "all";                             // what to show: blank (the board without its pockets), guide, long (as they print); pockets: only the pockets with the number fb_i
 part = "none"; joint_style = "mixed"; grid_width = 3; grid_depth = 3; $fn = 32;
-function fb_j(i) = (i - 5) / 40;        // (5 prints true, 3 every face 0.05 fat: the same count as the gauge of lib/joints_mixed.scad. The two printers whose fits are good are at about 3 and 4: configurator/fitboard.js, ZERO)
+function fb_j(i) = (i - 3) / 40;        // (3 prints true: number 5 of the gauge in lib/joints_mixed.scad, so 1 to 5 are its 3 to 7. The two printers whose fits are good are just beside it: configurator/fitboard.js, ZERO)
 joint_fit = fb_j(fb_i); jfs = 0.07 + joint_fit;
 gb_E = 0.025 - 2 * joint_fit; gb_C = 0.035 - 1.3 * joint_fit; gb_drop = (0.01 - 1.5 * joint_fit) * sqrt(2);
 
@@ -38,8 +38,8 @@ module fb_blank() difference() {
         fb_signs(1);
     }
 }
-// a sign for each row, and the same on its insert: a dot, a bar
-module fb_sign(k) linear_extrude(1) if (k == 0) circle(2); else square([7, 1.8], center = true);
+// a sign for each row, and the same on its insert: a square, a bar. (The first boards had a dot, and other numbers)
+module fb_sign(k) linear_extrude(1) if (k == 0) square(3.8, center = true); else square([7, 1.8], center = true);
 module fb_signs(h) { translate([fb_W - 12, fb_yg + 4, 0]) fb_sign(0); translate([5, fb_yl + fb_n * fb_pl + 0.6, 0]) fb_sign(2); }
 // the inserts: a piece of the bottom's edge, its joint, and enough of the bottom to hold it by
 module fb_slab(a, b, d, h = 9.6) translate([a, -d, 0]) cube([b - a, d + 0.01, h]);
