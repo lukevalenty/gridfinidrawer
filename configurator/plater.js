@@ -484,6 +484,18 @@ const CUTS = { sides: ['sides', 'Sides'], back: ['back', 'Back'], bottom: ['bott
 // Covers under the drawers (gridfinidrawer.scad: floor_flush): the bottom of a drawer in five parts lies level with its sides, the only part that prints with supports. These are a body of their own in the file, with
 // their gap drawn in, so every slicer prints the same ones and its own supports stay off
 const flush = p => !!p.covered_drawers;
+const and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`, once = l => [...new Set(l)];
+// in words: which parts have supports in the file, and which bottoms have none
+function combsOf(plan) {
+  const has = e => (e.subs || []).some(s => /_supports$/.test(s.part)), own = once(plan.filter(has).map(e => e.name)), none = once(plan.filter(e => e.part === 'drawer_floor' && !has(e)).map(e => e.name)); if (!own.length) return '';
+  return `${and(own)}: small supports come along in the file, four combs at the edges. Break them off by hand before you put the drawer together. Your slicer's supports stay off.${none.length ? ` ${and(none)}: no supports.` : ''}`;
+}
+// in words, for programs that do not read the settings of single parts: what is not as the rest. Made from the settings themselves. objects: those of layout()
+function byHand(objects) {
+  const by = (k, f) => { const m = new Map(); for (const o of objects) { const v = (o.settings || {})[k]; if (v !== undefined && f(v)) m.set(v, [...(m.get(v) || []), o.name.replace(/ ×\d+$/, '').replace(/ \+ .*$| \(100 % infill\)$/, '')]); } return [...m].sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])); };
+  const walls = by('wall_loops', v => +v !== 2), full = by('sparse_infill_density', v => parseFloat(v) > 15);
+  return [walls.length ? `Walls: ${walls.map(([v, l]) => `${v} for ${and(once(l))}`).join('; ')}; 2 for everything else.` : '', full.length ? `Infill: ${full.map(([v, l]) => `${v.replace('%', ' %')} for ${and(once(l))}`).join('; ')}; 15 % is enough for everything else.` : ''].filter(Boolean).join(' ');
+}
 function partsPlan(p, opts) {
   if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
   const L = Drawers.list(p), n = L.length;
@@ -565,10 +577,8 @@ function partsPlan(p, opts) {
   add('cabinet_bottom', 1, 'CABINET BOTTOM');
   add('cabinet_back', 1, 'CABINET BACK');
   // the joints (lib/joints_solid.scad): thicker walls round feet, hooks and pockets, and a bar for each side. It lies on its lower edge, so that its teeth and its spring bend along their layers
-  if (p.joint_style !== 'any') {      // ('any' goes when the model has only one kind of joint)
-    for (const e of out) if (/^cabinet_/.test(e.part)) e.settings = { wall_loops: '4' };
-    for (const [part, name] of [['top_bar_left', 'TOP BAR LEFT'], ['top_bar_right', 'TOP BAR RIGHT']]) { add(part, 1, name); out[out.length - 1].settings = { wall_loops: '6' }; }
-  }
+  for (const e of out) if (/^cabinet_/.test(e.part)) e.settings = { wall_loops: '4' };
+  for (const [part, name] of [['top_bar_left', 'TOP BAR LEFT'], ['top_bar_right', 'TOP BAR RIGHT']]) { add(part, 1, name); out[out.length - 1].settings = { wall_loops: '6' }; }
   // fold-out handles in different colors: one print for each drawer (one: which)
   { const H = bins.filter(k => Drawers.grip(L[k]) === 'apart'), c = k => fil('handles_' + k, 'body'), one = (!P0 || new Set(H.map(c)).size < 2) && !covered.length;      // (one print would hold one for a drawer with a cover too)
     if (H.length && one) { add('handles', 1, 'DRAWER HANDLE (one per drawer)'); out[out.length - 1].piece = 'handles_' + H[0]; }
@@ -821,7 +831,7 @@ function layout(plan, meshes, bed, extra) {
   const heads = other ? [] : fils.map(f => Paint.hotendNote(f.code, extra.bed)).filter(Boolean);
   const side = soft.length && bed.soft > 0 ? `Plate ${nums(soft)}: the ${bed.soft === 2 ? 'right' : 'left'} nozzle prints the ${tpu.typeName}, the ${bed.soft === 2 ? 'left' : 'right'} one everything else.` : '';
   const none = extra.profile && extra.profile.more ? fils.filter(f => f.maker && !presetOf(extra.profile.more, f)).map(f => f.label) : [], odd = none.length ? `Bambu Studio has no settings for ${both(none).replace(/ or /g, ' and ')} on this printer, so the file has those of PLA. Choose the right ones there before you print.` : '';
-  const combs = plan.some(e => (e.subs || []).some(sb => /_supports$/.test(sb.part))) ? 'Each DRAWER BOTTOM brings its own small supports along: four combs at its edges. Break them off by hand before you put the drawer together. Your slicer\'s supports stay off.' : '';
+  const combs = combsOf(plan);
   const notes = [
     'GridfiniDrawer: every part, plated, from the configurator.',
     `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.${combs ? ' ' + combs : ''}`,
@@ -851,10 +861,10 @@ function layout(plan, meshes, bed, extra) {
     instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}) })), bed, notes,
     title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
-  return { spec, plates, oversize, notes, combs: !!combs, tip: [...heads, side, odd, tip, combs].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
+  return { spec, plates, oversize, notes, combs, tip: [...heads, side, odd, tip, combs].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
 }
 
-const api = { parseSTL, joined, spread, flush, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };
+const api = { parseSTL, joined, spread, flush, combsOf, byHand, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

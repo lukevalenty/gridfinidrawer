@@ -30,7 +30,7 @@ function correct(n, part) {
   return { contour: r4(g ? Math.max(/^slider/.test(part || '') ? THIN : -1, off(g) * STEP) : 0), y: r5(1 + (g && l && Math.abs(g - l) > 1 ? less(g - l) : 0) * 0.1 / LONG) };
 }
 const nothing = c => !c.contour && c.y === 1;
-// known well enough for parts that are made with less room (joint_style "mixed" with a fit number)
+// known well enough for parts that are made with less room
 const firm = n => { n = clean(n); return USED && !!(n && n[0] > 1 && n[1]); };
 // L: Plater.layout(). fit(code) => numbers or null. Changes the file's parts, and says for which filaments
 function apply(L, fit, used = USED) {

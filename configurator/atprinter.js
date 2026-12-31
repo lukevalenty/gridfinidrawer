@@ -43,7 +43,7 @@ function draw() {
 }
 const wrong = p => { const b = button('linkish', 'Something went wrong', () => { asking = true; const no = () => { asking = false; draw(); }, l = make('div', 'st-wrong'); l.append(make('h3', '', 'What went wrong?'), h('', 'It is printed again on another plate.')); for (const e of p.parts) l.append(big('', e.name, () => { asking = false; R.fail(p, [{ id: e.id, qty: 1 }]); draw(); }, 'w' + e.id)); l.append(big('', 'The whole plate', () => { asking = false; R.fail(p); draw(); }, 'wall')); draw1([title('Plate', p), l], [big('', 'Back', no, 'back')]); }); b.dataset.k = 'wrong'; return b; };
 // (covers under the drawers: the supports in the file come off by hand)
-const combs = p => p.parts.some(e => StepPlan.state.S.all.some(x => x.full.some(y => y.id === e.id && y.subs.some(s => /_supports$/.test(s.part))))) ? h('st-combs', 'Break the four combs of support off each DRAWER BOTTOM. They come off by hand.') : null;
+const combs = p => { const l = p.parts.filter(e => StepPlan.state.S.all.some(x => x.full.some(y => y.id === e.id && y.subs.some(s => /_supports$/.test(s.part))))); return l.length ? h('st-combs', `${upper(list([...new Set(l.map(e => Where.bare(e.name)))]))}: break off the four combs of support. They come off by hand.`) : null; };
 const top = () => { box.querySelector('.st-body').scrollTop = 0; const e = one.querySelector('h2'); if (e) e.focus({ preventScroll: true }); };
 // ---------------------------------------------------------------- off the printer: what these parts are, and where they go
 async function done(p) {

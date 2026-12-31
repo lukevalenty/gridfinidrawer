@@ -147,7 +147,7 @@ function files(L, o) {
     // the prime tower is one switch for each file: said where a plate has no room for it. (Where the printer stops for a change by hand there is never one)
     const no2 = prof && g.fils.length > 1 && most > 1 ? g.plates.filter(n => L.noTower.includes(n)) : [], note = no2.length ? Plater.towerNote(no2.map(n => L.no1 ? L.no1(n) : n + 1), g.plates.filter(n => !no2.includes(n) && (L.twoColors || [])[n]).map(n => L.no1 ? L.no1(n) : n + 1), 'Process, Multimaterial, Prime tower') : '';
     return { name, note, files: out, fils, plates: g.plates, swap: (g.swap || []).map(([i, f]) => [i, L.filaments[f - 1].label]) };
-  }), { unit });
+  }), { unit, own: k === 'plain' ? Plater.byHand(L.spec.objects) : '' });
 }
 // ---- in words
 const nameOf = bed => { const p = Printers.get(bed); return p.b ? `${p.b} ${p.n}` : p.n; };
@@ -158,7 +158,7 @@ function how(bed, slicer, unit) {
   if (k === 'project') return `For ${name}: every part on its plate, with the colors you picked and the settings for the ${nameOf(bed)}.${less ? ` ${name} has no settings for the MMU3, so you change the filament by hand. With PrusaSlicer the MMU3 does it.` : ''}${box}`;
   if (k === 'layout') return `For ${name}: every part on its plate. Choose your printer, the 0.20 mm settings and your filaments there.${box}${untried(slicer, bed)}`;
   if (k === 'prusa') return `For PrusaSlicer: one file for each plate, with infill and colors. Choose your printer, 0.20 mm and your filament first, then open a file.${untried(slicer, bed)}`;
-  return 'One 3MF file for each plate (what the printer prints in one go), for any program. Set there: 0.20 mm layers, 15 % infill, no supports. Walls: 4 for the CABINET parts, 6 for the TOP BARS, 2 for everything else.';
+  return 'One 3MF file for each plate (what the printer prints in one go), for any program. Set there: 0.20 mm layers, 15 % infill, no supports. Some parts need more walls: which ones is said here when the files are made.';
 }
 // after it is saved, in steps. F: files()
 function open(bed, slicer, F) {
@@ -166,7 +166,7 @@ function open(bed, slicer, F) {
   const free = slicer === 'orca' || slicer === 'bare' ? ', a free program for the computer' : '', stops = k !== 'plain' && k !== 'prusa' && together(bed, F.unit) === 1 && F.some(f => f.fils.length > 1);
   if (!one) L.push(`Send the file to a computer and unzip it. There are ${F.length} files in it, and a note that says which is which.`);
   const what = one ? 'it' : 'one file at a time';
-  L.push(k === 'project' ? `Open ${what} in ${name}${free}. Each plate is ready to slice.` : k === 'layout' ? `Open ${what} in ${name}${free}. Choose your printer, the 0.20 mm settings and your filaments there.` : k === 'prusa' ? `In PrusaSlicer, choose your printer, 0.20 mm and your filament${P.places > 1 ? 's' : ''}. Then open ${one ? 'it' : 'a file: there is one for each plate'}. Leave the parts where they lie.` : `Open ${one ? 'it' : 'a file'} in your program. Set 0.20 mm layers and no supports, and leave the parts as they lie. Walls: 4 for the CABINET parts, 6 for the TOP BARS, 2 for everything else.`);
+  L.push(k === 'project' ? `Open ${what} in ${name}${free}. Each plate is ready to slice.` : k === 'layout' ? `Open ${what} in ${name}${free}. Choose your printer, the 0.20 mm settings and your filaments there.` : k === 'prusa' ? `In PrusaSlicer, choose your printer, 0.20 mm and your filament${P.places > 1 ? 's' : ''}. Then open ${one ? 'it' : 'a file: there is one for each plate'}. Leave the parts where they lie.` : `Open ${one ? 'it' : 'a file'} in your program. Set 0.20 mm layers and no supports, and leave the parts as they lie.${F.own ? ' ' + F.own : ''}`);
   if (P.way === 'heads' && all.size > 1 && k !== 'plain') L.push(`${F[(F.findIndex(f => f.swap.length) + F.length) % (F.length + 1)].fils.map((f, i) => `Toolhead ${i + 1}: ${f.label}`).join('. ')}.${F.some(f => f.swap.length) ? ` This design uses ${all.size} filaments, and the printer holds ${P.places}: the note says when to change one.` : ''}`);
   else if (!one && together(bed, F.unit) === 1) L.push('Put the filament of that file into the printer.');
   if (stops) L.push('On a plate in two colors the printer stops for each change of filament. Stay close the first time and see that it does.');
@@ -174,7 +174,7 @@ function open(bed, slicer, F) {
 }
 function readme(L, F, bed, slicer) {
   const k = kind(slicer), slot = (Printers.get(bed) || {}).way === 'heads' ? 'Toolhead' : 'Filament';
-  return `GridfiniDrawer, for the ${nameOf(bed)} and ${k === 'plain' ? 'your slicer' : V[slicer].name}\r\n${open(bed, slicer, F).replace(/\n/g, '\r\n')}\r\n0.2 mm layers, 0.4 mm nozzle, no supports.${L.combs ? ' Each DRAWER BOTTOM has its own small supports in the file, four combs at its edges. Break them off by hand.' : ''}\r\n\r\n${F.map(f => `${f.name}.3mf\r\n${f.swap.map(([i, t]) => `  First put ${t} into toolhead ${i}.\r\n`).join('')}${f.note ? `  ${f.note}\r\n` : ''}${f.fils.map((x, i) => `  ${slot} ${i + 1}: ${x.label}`).join('\r\n')}\r\n${f.plates.map(n => `  Plate ${n + 1}: ${Object.entries(L.plates[n].parts).map(([p, q]) => q > 1 ? `${p} x${q}` : p).join(', ')}`).join('\r\n')}`).join('\r\n\r\n')}\r\n`;
+  return `GridfiniDrawer, for the ${nameOf(bed)} and ${k === 'plain' ? 'your slicer' : V[slicer].name}\r\n${open(bed, slicer, F).replace(/\n/g, '\r\n')}\r\n0.2 mm layers, 0.4 mm nozzle, no supports.${L.combs ? ' ' + L.combs : ''}\r\n\r\n${F.map(f => `${f.name}.3mf\r\n${f.swap.map(([i, t]) => `  First put ${t} into toolhead ${i}.\r\n`).join('')}${f.note ? `  ${f.note}\r\n` : ''}${f.fils.map((x, i) => `  ${slot} ${i + 1}: ${x.label}`).join('\r\n')}\r\n${f.plates.map(n => `  Plate ${n + 1}: ${Object.entries(L.plates[n].parts).map(([p, q]) => q > 1 ? `${p} x${q}` : p).join(', ')}`).join('\r\n')}`).join('\r\n\r\n')}\r\n`;
 }
 const api = { how, open, readme, V, of, kind, tried, preset, projectSettings, together, groups, cut, prusaConfig, joined, files };
 if (node) module.exports = api; else root.Slicers = api;
