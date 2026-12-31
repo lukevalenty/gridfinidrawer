@@ -481,9 +481,9 @@ function basePlan(p, soft) {
 const softOf = opts => Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
 // the bodies that a drawer in one piece can come apart into: [name in the model, in the print file]
 const CUTS = { sides: ['sides', 'Sides'], back: ['back', 'Back'], bottom: ['bottom', 'Bottom'], pull: ['handle', 'Handle'] };
-// Covers under the drawers with bottoms that lie level with the sides (gridfinidrawer.scad: floor_flush): the only parts that print with supports. These are a body of their own in the file, with their gap drawn in, so
-// every slicer prints the same ones and its own supports stay off
-const flush = p => !!p.covered_drawers && Drawers.list(p).every(d => d.type === 'bins');
+// Covers under the drawers (gridfinidrawer.scad: floor_flush): the bottom of a drawer in five parts lies level with its sides, the only part that prints with supports. These are a body of their own in the file, with
+// their gap drawn in, so every slicer prints the same ones and its own supports stay off
+const flush = p => !!p.covered_drawers;
 function partsPlan(p, opts) {
   if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
   const L = Drawers.list(p), n = L.length;

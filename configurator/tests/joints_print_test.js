@@ -12,7 +12,9 @@ for (const [name, o] of [['usual', base], ['lock and handle', { ...base, grid_wi
   ok(`${name}: supports only where a bottom is a cover`, combs(l).length === (name === 'covers' ? l.filter(e => e.part === 'drawer_floor').length : 0) && combs(l).every(e => e.part === 'drawer_floor'));
   ok(`${name}: nothing of the old joints`, !l.some(e => /release_|cover_key/.test(e.part)));
 }
-ok('covers with a low drawer among them: that bottom is not flush, so no supports', !combs(plan({ ...base, covered_drawers: true, drawer_bin_units: [6, 'slim'] })).length);
+for (const [u, more] of [[[6, 'low 3', 'low 2'], {}], [[6, 'slim'], {}], [[7, 6], { grid_depth: 4, drawer_covers: ['sliding', ''] }], [[6, 5, 6], { drawer_slides_each: ['', 'simple', 'simple'], simple_drawer_build: 'one_piece' }]]) {
+  const l = plan({ ...base, covered_drawers: true, num_drawers: u.length, drawer_bin_units: u, ...more }), f = l.filter(e => e.part === 'drawer_floor' && typeof u[e.drawer] === 'number'); ok(`covers, ${u.join()}: every bottom of a drawer in five parts has its supports, nothing else has`, f.length > 0 && combs(l).length === f.length && f.every(e => combs(l).includes(e)), JSON.stringify(l.filter(e => /floor|body/.test(e.part)).map(e => [e.part, e.name, e.subs])));
+}
 // in the files of every kind of program
 const l = plan({ ...base, covered_drawers: true }), mesh = () => l.map(e => { const m = box(60, 40, 8); m.subs = (e.subs || []).map(() => box(66, 46, 2)); return P.spread(e) ? P.joined(m) : m; });
 for (const [bed, how] of [['h2c', ''], ['h2s', ''], ['h3c', ''], ['mk4s', 'prusa'], ['mk4s', 'orca'], ['mk4s', 'plain']]) {
