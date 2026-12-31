@@ -123,12 +123,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      # What the page's engine has built before. Every piece has the hash of everything it depends on as its name (configurator/enginecache.js), so an old one is never taken for a new one
+      # What the page's engine has built before. Every piece has the hash of everything it depends on as its name (configurator/enginecache.js), so an old one is never taken for a new one.
+      # The key is only about when they are saved anew: when the model, the engine or the parts change. All parts together are some 3 GB, and GitHub keeps 10
       - id: engine
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/engine
-          key: engine-build-${{ hashFiles('model/**', 'configurator/*.js', 'configurator/*.mjs', 'configurator/*.json', 'configurator/wasm/*') }}
+          key: engine-build-${{ hashFiles('model/**', 'configurator/*worker.js', 'configurator/enginecache.js', 'configurator/wasm/*', 'configurator/prebuild.mjs', 'configurator/intro_build.mjs', 'configurator/intro_designs.js', 'configurator/presets.json') }}
           restore-keys: engine-build-
       - name: Build
         run: |
@@ -229,7 +230,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/engine
-          key: engine-${{ matrix.part }}-${{ hashFiles('model/**', 'configurator/*.js', 'configurator/*.mjs', 'configurator/presets.json', 'configurator/wasm/*', 'configurator/tests/*') }}
+          key: engine-${{ matrix.part }}-${{ hashFiles('model/**', 'configurator/*worker.js', 'configurator/enginecache.js', 'configurator/wasm/*', 'configurator/tests/parts.json') }}
           restore-keys: |
             engine-${{ matrix.part }}-
             engine-build-

@@ -6,6 +6,6 @@
 
 <!--
 Before you send it: configurator/build.sh. It builds everything and runs the tests that your change can affect.
-GitHub runs all tests: a first answer comes after some minutes, all of it after about 20.
+GitHub runs all tests: a first answer comes after some minutes, all of it after about 10.
 By contributing you agree that your work may be used under the licenses in the README.
 -->
