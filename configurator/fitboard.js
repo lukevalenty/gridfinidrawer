@@ -9,13 +9,15 @@
 //   The first boards (sign: a dot) counted otherwise. Their numbers were kept as `fits` and are not used; those of the boards since (sign: a square) are `fit2`.
 //   It also keeps the narrowest place of the cabinet's hooks open: 0.25 mm, which can print shut on a printer that prints fatter.
 //   The board does not test the hooks: they bend, so they go in anyway. Nor the short slide of drawer sides: its narrow place is inside the lug, between two outlines, so the guide's number is right for it too.
+//   NOT USED YET (USED = false): the first two boards read 2 and 1 on printers whose parts fit well, so the page would have made all their parts slimmer for nothing. In those boards height and inner corners decided, not
+//   only the side walls. The numbers are kept, but no print file changes until prints have shown which number means "nothing to do".
 //   Everything stays as it was without numbers. They belong to a printer, a filament and how the printer is set now; they are kept with the printer on this device (printplan.js: units) and are never in a link.
 //   Kept by the kind of filament ("PLA Basic"), and for a color that has its own board by kind and code ("PLA Basic|10100"), which goes first.
 // Runs in node too.
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Filaments = node ? require('./filaments.js') : root.Filaments;
-const ZERO = 3, MOST = 5, SURE = 0.5, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
+const USED = false, ZERO = 3, MOST = 5, SURE = 0.5, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
 const less = v => Math.sign(v) * Math.max(0, Math.abs(v) - SURE), r4 = v => Math.round(v * 1e4) / 1e4, r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5;
 const clean = a => { if (!Array.isArray(a)) return null; const l = ROWS.map((_, i) => Number.isInteger(a[i]) && a[i] >= 1 && a[i] <= MOST ? a[i] : null); return l.some(Boolean) ? l : null; };
 const kind = code => { const f = Filaments.get(code); return [f.brand, f.typeName].filter(Boolean).join(' '); };
@@ -31,9 +33,10 @@ function correct(n, part) {
 }
 const nothing = c => !c.contour && c.y === 1;
 // known well enough for parts that are made with less room (joint_style "mixed" with a fit number)
-const firm = n => { n = clean(n); return !!(n && n[0] > 1 && n[1]); };
+const firm = n => { n = clean(n); return USED && !!(n && n[0] > 1 && n[1]); };
 // L: Plater.layout(). fit(code) => numbers or null. Changes the file's parts, and says for which filaments
-function apply(L, fit) {
+function apply(L, fit, used = USED) {
+  if (!used) return L;
   const S = L.spec, done = new Map(), c = S.objects.map(o => { const f = L.filaments[o.extruder - 1], n = f && fit(f.code), k = n && correct(n, o.part); if (n) done.set(f.code, k); return k && !nothing(k) ? k : null; });
   S.objects = S.objects.map((o, i) => c[i] ? { ...o, settings: { ...o.settings, ...(c[i].contour ? { xy_contour_compensation: String(c[i].contour), xy_hole_compensation: String(-c[i].contour) } : {}) } } : o);
   S.instances = S.instances.map(it => c[it.obj] && c[it.obj].y !== 1 ? { ...it, sy: c[it.obj].y } : it);
@@ -41,8 +44,8 @@ function apply(L, fit) {
   return L;
 }
 // in words, for the person
-function says(n) {
-  n = clean(n); if (!n) return []; const [g, l] = n, out = [];
+function says(n, used = USED) {
+  n = clean(n); if (!n) return []; if (!used) return ['Kept. They do not change your print files yet: we are still testing what the numbers mean.']; const [g, l] = n, out = [];
   if (g) out.push(g === ZERO ? 'Just right.' : g < ZERO ? 'It prints a tiny bit fat. The page makes up for it.' : 'It prints a tiny bit thin. The page makes up for it.');
   if (g === 1) out.push('1 is the end of the scale, so it may be even fatter than that. Run the flow calibration in your slicer, then print a new board.');
   if (g && l) out.push(g === l ? 'Both directions come out equally long.' : 'One direction comes out a tiny bit longer. The page makes up for it.');
@@ -69,6 +72,6 @@ const mesh = d => { const V = Float32Array.from(d.V, v => v / 1000), T = Uint32A
 const plan = PARTS.map(([k, name]) => ({ part: 'fit_' + k, name, qty: 1, settings: k === 'board' ? { top_shell_layers: '3', top_shell_thickness: '0', bottom_shell_layers: '2', sparse_infill_density: '10%' } : {}, subs: [] }));
 const job = (code, bed, name) => { const items = place(bed); return items && { order: [code], parts: plan.map(() => ({ body: code, subs: [] })), plates: [{ name, items }] }; };
 
-const api = { ZERO, MOST, ROWS, PARTS, clean, tidy, kind, keyOf, find, correct, nothing, firm, apply, says, odd, place, word, source, mesh, plan, job };
+const api = { USED, ZERO, MOST, ROWS, PARTS, clean, tidy, kind, keyOf, find, correct, nothing, firm, apply, says, odd, place, word, source, mesh, plan, job };
 if (node) module.exports = api; else root.FitBoard = api;
 })(typeof self !== 'undefined' ? self : this);
