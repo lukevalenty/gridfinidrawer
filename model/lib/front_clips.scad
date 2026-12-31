@@ -57,13 +57,16 @@ module kc_cut() {
 }
 // the hollow at the front's end, on its inner side: here a finger takes hold of the clip (not under it: there the front has to stand on its bed)
 module kc_thumb() let (x1 = kc_x0() + kc_hx + 0.15, z0 = kc_z() + 0.1, z1 = kc_zc() + 5, y = -2.2, r = 2) hull() { translate([kc_x0() - 9, y, z0]) cube([9 + kc_hx + 0.15, 4, 0.1]); translate([kc_x0() - 9, y, z1 - r]) cube([9 + kc_hx + 0.15 - r, 4, r]); translate([x1 - r, y + 4, z1 - r]) rotate([90, 0, 0]) cylinder(r = r, h = 4, $fn = 48); }
-// ---- the bottom's tabs: as the others (tf_tabs), but they lie on the clips, and an outer leg stands on the bed, so the tab prints as a short bridge between two walls. Where the bottom lies higher, there is no leg
+// ---- the bottom's tabs: as the others (tf_tabs), but they lie on the clips, and an outer leg stands on the bed, so the tab prints as a short bridge between two walls.
+// Two kinds have no leg: a bottom that lies higher (there the tab is on the bed itself), and a flush one (floor_flush: there the comb of supports reaches up to the tab, as it does under the other lugs)
 kc_r = [-kc_yc + kc_a + 0.3, 6.6];     // the leg: from, to
+function kc_legged() = kc_leg() > 0 && !floor_flush;
+function kc_reach() = kc_legged() ? kc_r[1] : tf_r;
 function kc_th() = min(tf_h, floor((floor_t - 1.4 - (jt_z0 - fl_z0) - kc_leg()) / 0.2 + 0.01) * 0.2);
-module kc_tabs() let (w = tf_w / 2, h = w + tf_s, r = kc_r[1], g = kc_leg(), t = kc_th()) for (x = or_tx()) translate([x, 0, jt_z0]) scale([1, -1, 1]) {
+module kc_tabs() let (w = tf_w / 2, h = w + tf_s, r = kc_reach(), g = kc_leg(), t = kc_th()) for (x = or_tx()) translate([x, 0, jt_z0]) scale([1, -1, 1]) {
     translate([0, 0, g]) { linear_extrude(t) translate([-w, -1]) square([2 * w, 1 + r - 0.5]);
         hull() for (q = [[t - 0.8, 0], [t, 0.8]]) linear_extrude(q[0]) polygon([[-h + q[1], tf_n], [h - q[1], tf_n], [h - q[1], r - 0.6], [h - q[1] - 0.6, r], [0.6 + q[1] - h, r], [q[1] - h, r - 0.6]]); }
-    if (g > 0) linear_extrude(g + 0.01) polygon([[-h, kc_r[0] + 0.5], [0.5 - h, kc_r[0]], [h - 0.5, kc_r[0]], [h, kc_r[0] + 0.5], [h, r - 0.6], [h - 0.6, r], [0.6 - h, r], [-h, r - 0.6]]); }
+    if (kc_legged()) linear_extrude(g + 0.01) polygon([[-h, kc_r[0] + 0.5], [0.5 - h, kc_r[0]], [h - 0.5, kc_r[0]], [h, kc_r[0] + 0.5], [h, r - 0.6], [h - 0.6, r], [0.6 - h, r], [-h, r - 0.6]]); }
 module kc_slots() let (w = tf_w / 2, h = w + tf_s + 0.45, R = kc_r[1] + 0.8, z0 = face_z0_()) for (x = or_tx()) translate([x, 0, 0]) scale([1, -1, 1]) {
     translate([0, 0, kc_roof() - 0.2]) linear_extrude(kc_th() + 0.2 + 1.6) polygon([[-w - 0.45, -1], [-w - 0.45, tf_n - tf_g], [-h, tf_n - tf_g], [-h, R], [h, R], [h, tf_n - tf_g], [w + 0.45, tf_n - tf_g], [w + 0.45, -1]]);
     translate([-h - 0.5, -1, z0 - 1]) cube([2 * h + 1, kc_r[1] + 1.3, kc_zc() - z0 + 1]);          // (below, the front's bevel stays whole)

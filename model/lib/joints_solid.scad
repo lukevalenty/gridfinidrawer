@@ -265,14 +265,14 @@ module tf_slots(z0) let (w = tf_w / 2, h = w + tf_s + 0.45, R = tf_r + 0.8) for 
 // touches; the strip that joins them lies outside: take hold of it and the whole comb comes off. It only ever stands under a lug, on the bed: nothing of it gets into a pocket.
 fs_gap = 0.2; fs_r = 0.9; fs_p = 2.6;   // room under a lug; a ridge, from one to the next
 fs_in = 0.5; fs_x = [6.8, 10.8]; fs_h = 1;       // beside the bottom; the strip: from, to (outward from the bottom's edge), height
-module fs_tooth(a, b, r, h = 0) let (n = max(1, floor((b - a - fs_r) / fs_p + 0.5)), top = jt_z0 - df_z0 - fs_gap) translate([0, 0, df_z0]) {
+module fs_tooth(a, b, r, h = 0, up = 0) let (n = max(1, floor((b - a - fs_r) / fs_p + 0.5)), top = jt_z0 + up - df_z0 - fs_gap) translate([0, 0, df_z0]) {
     translate([a, fs_in, 0]) cube([b - a, fs_x[0] + 0.5 - fs_in, fs_h]);
     for (i = [0 : n]) translate([a + (b - a - fs_r) * i / n, fs_in, 0]) { cube([fs_r, r - fs_in, top]); if (h > 0) cube([fs_r, 2.2 - fs_in, top + h]); } }
 module fs_strip(a, b) translate([a, fs_x[0], df_z0]) cube([b - a, fs_x[1] - fs_x[0], fs_h]);
 module sd_floor_supports() if (floor_flush) {
     or_dl() rotate([0, 0, 90]) let (Q = mj_at()) { for (q = Q) fs_tooth(q[0] + mj_c(q) - 0.2, q[1] - mj_p(q) + 0.2, mj_v[1] - 0.6); fs_strip(Q[0][0] + mj_c(Q[0]) - 0.2, Q[len(Q) - 1][1]); }
     let (X = sd_fx()) translate([0, gd, 0]) { for (x = X) fs_tooth(x - st_w / 2, x + st_w / 2, st_r + 1, st_s()); fs_strip(X[0] - st_w / 2, X[len(X) - 1] + st_w / 2); }
-    let (X = or_tx(), h = tf_w / 2 + tf_s) mirror([0, 1, 0]) { for (x = X) fs_tooth(x - h, x + h, kc_on() ? kc_r[1] : tf_r); fs_strip(X[0] - h, X[len(X) - 1] + h); }
+    let (X = or_tx(), h = tf_w / 2 + tf_s) mirror([0, 1, 0]) { for (x = X) if (kc_on()) fs_tooth(x - h, x + h, kc_reach(), up = kc_leg()); else fs_tooth(x - h, x + h, tf_r); fs_strip(X[0] - h, X[len(X) - 1] + h); }
 }
 // HOW THE PARTS GO TOGETHER, for pictures and instructions: mm from where each part ends up. Cabinet: [a side stands so far to the rear and goes forward, the back starts so far up, a bar waits so far to the
 // front (less than 0) and goes to the rear, its front end at home, its rear end at home, it may go on so far until it is snug, the middle of the hollow where a thumb pulls it back: all y]. A bar comes in
