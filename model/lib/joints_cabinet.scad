@@ -22,7 +22,8 @@ xj_d = 13.8;                            // from one panel's pair to the other's 
 xj_w = 0.6;                             // solid left between a pocket and whatever stands beside it
 xc_T = 4.1; xc_vt = panel_t - xw_skin - 0.3;                      // hooks into a 7.5 mm panel: where they catch, where they end
 xc_w = xa(xc_T, xc_vt, xw_sk - 0.4);                              // walls -> top, bottom. The walls print outside down: their hooks float 0.4 over their skin
-xc_wk = xa(xc_T + fit, xc_vt + fit, xw_sk - 0.4);                 // walls -> back (the walls end that much short of the back)
+fiT = fit - jfs;
+xc_wk = xa(xc_T + fiT, xc_vt + fiT, xw_sk - 0.4);                 // walls -> back (the walls end that much short of the back)
 xc_p0 = xa(5.15, wt - xw_skin - 0.3, 4.8);
 function xc_p(h) = xa_high(xc_p0, h);                             // top, bottom, back -> walls
 xc_b = xa_high(xc_w, 4.8);                                        // back <-> top, bottom
@@ -47,7 +48,7 @@ function xj_side(top) = [for (y = sbs_enable && (top ? sbs_top_keys : sbs_bottom
 function xj_lock(top) = !lk_on() ? [] : top ? [[-9, lc_yb + xj_w]] : [[0, lk_y1 + 0.8 + xj_w]];          // the lock's channel in the top; its blade's socket in the bottom
 xj_rt = xc_b[8] + 1.0;                  // half a pair with the springs' roots and the solid behind them
 // a place in the grid unit k, in the order o (1: the panel's pair first): [the panel's pair, the wall's pair, heights]
-xj_ob = xa_bw + xa_bg; xj_op = xa_P(xc_w); xj_len = xj_ob + xj_d + xj_op;
+xj_ob = xa_bw + xa_bG; xj_op = xa_P(xc_w); xj_len = xj_ob + xj_d + xj_op;
 function xj_put(k, o, a, h) = o > 0 ? [a + xj_ob, a + xj_ob + xj_d, h] : [a + xj_op + xj_d, a + xj_op, h];     // a: where it starts
 function xj_wall(k, top) = let (m = (k + 0.5) * gu, o = kc_on ? (top ? -1 : 1) : top && lk_on() && k == 0 ? -1 : k % 2 == 0 ? 1 : -1, F = xj_foot(top), R = concat(F, xj_side(top), xj_lock(top)),
         lo = max(concat([-3], [for (r = R) if ((r[0] + r[1]) / 2 < m) r[1]])), hi = min(concat([gd + 6], [for (r = R) if ((r[0] + r[1]) / 2 > m) r[0]])),
@@ -64,7 +65,7 @@ function xj_over(b, L) = len([for (r = L) if (r[0] < b + xj_rt && r[1] > b - xj_
 function xj_fit(q, top) = q[2] == xj_hl ? q : [q[0], q[1], top ? (foot_dimples && xj_over(q[0], xj_legs) ? xj_hd : xj_hi) : xj_over(q[0], xj_anc) ? xj_ha : xj_hi];
 function xj_row(top) = [for (k = [0 : grid_depth - 1], q = [xj_wall(k, top)]) if (len(q) > 0) xj_fit(q, top)];
 xj_wt = xj_row(true); xj_wb = xj_row(false);
-// ---- places along the walls' rear edge: as many grid units as fit, centred
+// ---- places along the walls' rear edge: as many grid units as fiT, centred
 xj_H = cab_z1 - cab_z0; xj_nz = max(1, floor((xj_H - 2.4) / gu)); xj_mz = (cab_z0 + cab_z1) / 2;
 xj_dk = kc_on ? min(26, xj_H - (xj_nz - 1) * gu - 2 * xj_rt - 0.6) : xj_d;   // KEYS: the two pairs stand further apart here than anywhere else
 xj_wk = [for (k = [0 : xj_nz - 1]) let (m = xj_mz + (k + 0.5 - xj_nz / 2) * gu, o = kc_on ? -1 : k % 2 == 0 ? 1 : -1) kc_on ? [m + xj_dk / 2, m - xj_dk / 2, xj_hi] : xj_put(k, o, m - xj_len / 2, xj_hi)];
@@ -99,8 +100,8 @@ kc_w = 10; kc_e = 1.5;                  // a tab's width, and the skin left betw
 kc_g = 0.25;                            // room beside a tab, each side
 kc_b = 4.0; kc_v = 1.2;                 // this block's width; solid between its hole and the pair's pocket
 // the tabs along a wall's edge: [from, to]
-function kc_tabs(e) = !kc_on ? [] : e > 0 ? [] : e < 0 ? [[back_y0 - kc_e - kc_w, back_y0 - kc_e]] : jc ? let (a = jp_c(xj_nz - 1, xj_nz) + jr_r() + 2.6) [[a, min(a + 8, cab_z1 - 1.4)]] : let (q = xj_wk[len(xj_wk) - 1]) let (k = kc_keys(0)) [[q[1] + xj_op + 0.6, (len(k) > 0 ? k[0][0] - xa_bg : q[0] - xj_ob) - 0.6]];      // (top: xw_y0)
-function kc_keys(e) = !kc_on || e != 0 || xj_nz < 2 ? [] : let (q = xj_wk[len(xj_wk) - 1], b = q[0] - xj_ob - kc_v - xa_bg) [[b - kc_b, b, q[2][1]]];      // [from, to, height]
+function kc_tabs(e) = !kc_on ? [] : e > 0 ? [] : e < 0 ? [[back_y0 - kc_e - kc_w, back_y0 - kc_e]] : jc ? let (a = jp_c(xj_nz - 1, xj_nz) + jr_r() + 2.6) [[a, min(a + 8, cab_z1 - 1.4)]] : let (q = xj_wk[len(xj_wk) - 1]) let (k = kc_keys(0)) [[q[1] + xj_op + 0.6, (len(k) > 0 ? k[0][0] - xa_bG : q[0] - xj_ob) - 0.6]];      // (top: xw_y0)
+function kc_keys(e) = !kc_on || e != 0 || xj_nz < 2 ? [] : let (q = xj_wk[len(xj_wk) - 1], b = q[0] - xj_ob - kc_v - xa_bG) [[b - kc_b, b, q[2][1]]];      // [from, to, height]
 // 4. FINGERS, right through both thicknesses, at both ends of the edges between back and top or bottom, instead of the 45 degree line there:
 //      top      ONE wide one of the back's between TWO narrow ones of the top's       bottom    ONE wide one of the bottom's, the corner itself, then one of the back's
 //    (The top's is wide so that it can't slip through a side pocket's gap in a wall's skin.)
@@ -113,7 +114,7 @@ function kc_fl(top, mine) = let (a = cab_x0 - 2) top ? (mine ? [[a, kc_f[0] - kc
 function kc_fw(top, mine) = let (a = cab_x0 - 2, f = top ? kc_f : kc_bb()) mine ? (top ? [[a, f[0]], [f[1], kc_fe(true) + kc_g]] : [[a, kc_fb]]) : [[f[0] - kc_g, f[1] + kc_g]];       // ... and the room for them in the other panel
 function kc_two(L) = concat(L, [for (i = [len(L) - 1 : -1 : 0]) [2 * xj_c - L[i][1], 2 * xj_c - L[i][0]]]);
 module kc_block(k) let (a = k[0], b = k[1], h = k[2], c = xj_ch) intersection() { xe_along(a, b) children(); translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(40) polygon([[a, -1], [a, h - c], [a + c, h], [b - c, h], [b, h - c], [b, -1]]); }
-module kc_pocket(k, f) let (a = k[0] - xa_bg, b = k[1] + xa_bg, c = xj_ch) { xe_along(a, b) children(); translate([0, f, 0]) rotate([-90, 0, 0]) linear_extrude(9) polygon([[a - c, 0.01], [b + c, 0.01], [b, -c], [a, -c]]); }
+module kc_pocket(k, f) let (a = k[0] - xa_bG, b = k[1] + xa_bG, c = xj_ch) { xe_along(a, b) children(); translate([0, f, 0]) rotate([-90, 0, 0]) linear_extrude(9) polygon([[a - c, 0.01], [b + c, 0.01], [b, -c], [a, -c]]); }
 // [from, to] without the tabs
 function kc_rest(a, b, L, i = 0) = i >= len(L) ? [[a, b]] : concat([[a, L[i][0]]], kc_rest(L[i][1], b, L, i + 1));
 
@@ -122,6 +123,7 @@ function kc_rest(a, b, L, i = 0) = i >= len(L) ? [[a, b]] : concat([[a, L[i][0]]
 // The outside shows one 45 degree line, exactly at the corner. Inside, B's outer skin (from v = xe_sk) rises past A's end and
 // A bears flat on the rest of B's end; where A's own clip needs B behind it, and on edges between two panels that both print
 // inside down (sk = 0), the 45 degree line runs right through.
+xe_G = 0.08 - jfs;
 xe_g = 0.08;            // each side of the 45 degree seam, along v
 module xe_line_b(Ta, Tb, sk, g) let (o = Tb - Ta, k = 6)                // B's region (grown by g on A)
     polygon([[max(sk, o) - (sk > o ? 0.1 : 0) - (sk > o ? 0 : g + k), sk > o ? -k : -k], if (sk > o) [sk - 0.1, sk - 0.1 - o + g], [Tb + k, Ta + k + g], [Tb + 40, Ta + k + g], [Tb + 40, -k]]);
@@ -134,28 +136,28 @@ module xe_wall(x, z, dz) place([x, 0, z], Y, x < face_cx ? neg(X) : X, [0, 0, dz
 module xe_swap() multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) children();       // the same edge seen by the other panel
 module xe_at(u) translate([u, 0, 0]) children();
 xw_z0 = wt - floor((wt - 0.05) / 0.2) * 0.2;            // a block's inner face stands on a whole layer of the wall: 0.15 from the wall's inner face
-xw_pf = xw_z0 - xe_g;                   // the pocket's
+xw_pf = xw_z0 - xe_G;                   // the pocket's
 // a wall's block, (v, w); e: its pocket in the panel. It follows the 45 degree seam outside
 module xw_block_2d(bh, e = false) let (o = wt - panel_t, m = xw_sk + 0.3, p = bh + xa_bt) if (e) polygon([[xw_pf, -1], [xw_pf, p], [p + o + 0.1, p], [m, m - o - 0.1], [m, -1]]);
-    else polygon([[xw_z0, -0.5], [xw_z0, bh], [min(m - 0.85, bh + o + xe_g), bh], [m + xe_g, m - o], [m, -0.5]]);
+    else polygon([[xw_z0, -0.5], [xw_z0, bh], [min(m - 0.85, bh + o + xe_G), bh], [m + xe_G, m - o], [m, -0.5]]);
 // a block between back and top or bottom; there both print inside down, so it starts on the bed
-module xb_block_2d(bh, e = false) let (p = bh + xa_bt) if (e) polygon([[-xe_g, -1], [-xe_g, p], [7.4, p], [7.4, -1]]); else polygon([[0, -0.5], [0, bh], [bh + 0.12, bh], [6.3, 6.15], [6.3, -0.5]]);
+module xb_block_2d(bh, e = false) let (p = bh + xa_bt) if (e) polygon([[-xe_G, -1], [-xe_G, p], [7.4, p], [7.4, -1]]); else polygon([[0, -0.5], [0, bh], [bh + 0.12, bh], [6.3, 6.15], [6.3, -0.5]]);
 xj_ch = 0.4;                            // the blocks' upper corners, and the mouth of their pockets
 module xe_block(bh) intersection() { xe_along(-xa_bw, xa_bw) children(); translate([0, 20, 0]) rotate([90, 0, 0]) linear_extrude(40) polygon([[-xa_bw, -1], [-xa_bw, bh - xj_ch], [xj_ch - xa_bw, bh], [xa_bw - xj_ch, bh], [xa_bw, bh - xj_ch], [xa_bw, -1]]); }
-module xe_pocket(f) { xe_along(-xa_bw - xa_bg, xa_bw + xa_bg) children(); for (s = [1, -1]) scale([s, 1, 1]) translate([0, f, 0]) rotate([-90, 0, 0]) linear_extrude(9) polygon([[xa_bw, 0.01], [xa_bw + xa_bg + xj_ch, 0.01], [xa_bw + xa_bg, -xj_ch], [xa_bw, -xj_ch]]); }
+module xe_pocket(f) { xe_along(-xa_bw - xa_bG, xa_bw + xa_bG) children(); for (s = [1, -1]) scale([s, 1, 1]) translate([0, f, 0]) rotate([-90, 0, 0]) linear_extrude(9) polygon([[xa_bw, 0.01], [xa_bw + xa_bG + xj_ch, 0.01], [xa_bw + xa_bG, -xj_ch], [xa_bw, -xj_ch]]); }
 
 // ---- walls (left; the right one is its mirror image)
 module xw_blank() let (cr = pe_r * 0.586, cv = pb_r * 0.586, x1 = cab_x0 + wt, z0 = cab_z0 - panel_t, z1 = cab_z1 + panel_t, y1 = back_y0 + panel_t)
     difference() {
         translate([cab_x0, 0, z0]) cube([wt, y1, z1 - z0]);
-        // everything the panels own, xe_g clear of the 45 degree faces
-        xe_wall(x1, cab_z1, 1) { xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_g); if (xw_y0 > 0) translate([-1, -20, 0]) cube([xw_y0 + 1 + xw_fg, 60, 40]); }
-        xe_wall(x1, cab_z0, -1) xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_g);
+        // everything the panels own, xe_G clear of the 45 degree faces
+        xe_wall(x1, cab_z1, 1) { xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_G); if (xw_y0 > 0) translate([-1, -20, 0]) cube([xw_y0 + 1 + xw_fg, 60, 40]); }
+        xe_wall(x1, cab_z0, -1) xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_G);
         // (the corners behind belong to top and bottom: up there the back is cut away, and so the wall stays whole)
-        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(kc_on ? cab_z0 - xe_g : z0 - 1, kc_on ? cab_z1 + xe_g : z1 + 1) translate([0, jc ? -0.02 : -fit]) xe_line_a(panel_t, wt, xw_sk, xe_g);
+        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(kc_on ? cab_z0 - xe_G : z0 - 1, kc_on ? cab_z1 + xe_G : z1 + 1) translate([0, jc ? -0.02 : -fiT]) xe_line_a(panel_t, wt, xw_sk, xe_G);
         // the windows for the tabs
         for (k = kc_tabs(-1)) xe_wall(x1, cab_z0, -1) translate([k[0] - kc_g, -20, 0]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
-        for (k = kc_tabs(0)) place([x1, back_y0, 0], Z, neg(X), Y) translate([k[0] - kc_g, -20, jc ? -0.02 : -fit]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
+        for (k = kc_tabs(0)) place([x1, back_y0, 0], Z, neg(X), Y) translate([k[0] - kc_g, -20, jc ? -0.02 : -fiT]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
         // outer edges: 45 degrees, tangent to the panels' rounds (this face prints on the bed)
         for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) polygon([[cab_x0 - 1, -1], [cab_x0 + cr + 1, -1], [cab_x0 - 1, cr + 1]]);
         if (cv > 0) translate([0, 0, z0 - 1]) linear_extrude(z1 - z0 + 2) polygon([[cab_x0 - 1, y1 + 1], [cab_x0 + cv + 1, y1 + 1], [cab_x0 - 1, y1 - cv - 1]]);
@@ -164,7 +166,7 @@ module xw_blank() let (cr = pe_r * 0.586, cv = pb_r * 0.586, x1 = cab_x0 + wt, z
 module xw_edges(left = true) let (x = left ? cab_x0 + wt : cab_x1 - wt, V = left ? neg(X) : X) {
     let ($e = 1) place([x, 0, cab_z1], Y, V, Z) children(); let ($e = -1) place([x, 0, cab_z0], Y, V, neg(Z)) children(); let ($e = 0) place([x, back_y0, 0], Z, V, Y) children(); }
 function xj_of(e) = e > 0 ? xj_wt : e < 0 ? xj_wb : xj_wk;
-module xw_own() for (q = xj_of($e)) translate([q[1], 0, $e == 0 ? -fit : 0]) xe_swap() let ($c = $e == 0 ? xc_wk : xc_w) children();        // the wall's own pairs
+module xw_own() for (q = xj_of($e)) translate([q[1], 0, $e == 0 ? -fiT : 0]) xe_swap() let ($c = $e == 0 ? xc_wk : xc_w) children();        // the wall's own pairs
 module xw_theirs() for (q = xj_of($e)) xe_at(q[0]) let ($c = xc_p(q[2][0]), $bh = q[2][1]) children();                                    // the other panels' pairs
 module xw_cut() {
     if (jc) js_wall_cut(); if (!jc || js_lid) xw_edges() if (!jc || $e > 0) { xw_own() xa_own_cut($c, hi = xw_sk); xw_theirs() xa_socket($c, hang = true, droop = xw_droop); }
@@ -179,7 +181,7 @@ module xw_shared_cut(right) for (t = [true, false], d = [0, 0.1]) translate([rig
 // ---- the other panels at the walls: e as above
 module xp_walls(e) for (l = [true, false]) xw_edges(l) if ($e == e) children();
 module xp_wall_cut(e, y0, y1) xp_walls(e) {
-    for (r = kc_rest(y0, y1, kc_tabs(e))) xe_along(r[0], r[1]) { xe_line_b(panel_t, wt, xw_sk, xe_g); translate([xw_sk - xw_end, -6]) square([1, 6 + xw_sk - (wt - panel_t) - xw_end + xe_g]); }
+    for (r = kc_rest(y0, y1, kc_tabs(e))) xe_along(r[0], r[1]) { xe_line_b(panel_t, wt, xw_sk, xe_G); translate([xw_sk - xw_end, -6]) square([1, 6 + xw_sk - (wt - panel_t) - xw_end + xe_G]); }
     if (js_new($e)) js_panel_cut($e); else { xw_theirs() { xa_own_cut($c, hi = $c[5] + 0.4, v1 = $c[2]); xe_pocket(xw_pf) xw_block_2d($bh, true); }
     xw_own() xa_socket($c); }
     if (!js_new(e)) for (k = kc_keys(e)) kc_pocket(k, xw_pf) xw_block_2d(k[2], true);
@@ -191,15 +193,15 @@ module xp_wall_add(e) if (js_new(e)) js_panel_add(e); else xp_walls(e) let (Q = 
 // ---- back with top and bottom. In each panel's own frame: mine = its own pairs, theirs = the neighbour's, for which it carries the blocks
 xb_bh = pe_r > 1 ? 5.35 : xj_hi[1];     // the blocks' height; lower where the outside edge is cut off by safe_edges: 1.2 mm of cover stay at the corner
 module xq_cut(mine, theirs, top, back) {
-    if (!kc_on) xe_along(cab_x0 - 1, cab_x1 + 1) xe_line_b(panel_t, panel_t, 0, xe_g);
-    else { for (r = kc_rest(cab_x0 - 1, cab_x1 + 1, kc_two(kc_fl(top, !back)))) if (r[1] > r[0]) xe_along(r[0], r[1]) xe_line_b(panel_t, panel_t, 0, xe_g);
-        for (r = kc_two(kc_fw(top, back))) xe_along(r[0], r[1]) translate([-xe_g, -1]) square(40); }
-    for (x = mine) xe_at(x) { xa_own_cut(xc_b, hi = xc_b[5] + 0.4, v1 = xc_b[2]); xe_pocket(-xe_g) xb_block_2d(xb_bh, true); }
+    if (!kc_on) xe_along(cab_x0 - 1, cab_x1 + 1) xe_line_b(panel_t, panel_t, 0, xe_G);
+    else { for (r = kc_rest(cab_x0 - 1, cab_x1 + 1, kc_two(kc_fl(top, !back)))) if (r[1] > r[0]) xe_along(r[0], r[1]) xe_line_b(panel_t, panel_t, 0, xe_G);
+        for (r = kc_two(kc_fw(top, back))) xe_along(r[0], r[1]) translate([-xe_G, -1]) square(40); }
+    for (x = mine) xe_at(x) { xa_own_cut(xc_b, hi = xc_b[5] + 0.4, v1 = xc_b[2]); xe_pocket(-xe_G) xb_block_2d(xb_bh, true); }
     for (x = theirs) xe_at(x) xe_swap() xa_socket(xc_b); }
 // The post between these hooks: under its head it is only 0.31 thick, less than a printed line, so the head would come off the bed as a loose piece. Above the hooks nothing moves:
 // there it runs on up to the pocket's roof and is one with the panel. (The neighbour's block is open there: its socket goes right through.)
 module xb_post() { translate([0, 0, xc_b[5] + 0.4]) linear_extrude(xb_bh + xa_bt + 0.1 - xc_b[5] - 0.4) { xa_post_2d(xc_b); translate([-0.8, -0.9]) square([1.6, 1.4]); } }
-module xq_add(mine, theirs) { for (x = mine) xe_at(x) { if ($xt < 2 && (!mj || x == min(mine) || x == max(mine))) xa_rib_set(-xe_g, xb_bh, x == min(mine) || x == max(mine) ? (mj ? [xa_a45[1]] : xa_a45) : []); xa_tines(xc_b, ph = xc_b[5] + 0.41); if ($xt != 2) xb_post(); }
+module xq_add(mine, theirs) { for (x = mine) xe_at(x) { if ($xt < 2 && (!mj || x == min(mine) || x == max(mine))) xa_rib_set(-xe_G, xb_bh, x == min(mine) || x == max(mine) ? (mj ? [xa_a45[1]] : xa_a45) : []); xa_tines(xc_b, ph = xc_b[5] + 0.41); if ($xt != 2) xb_post(); }
     if ($xt < 2) for (x = theirs) xe_at(x) xe_swap() difference() { xe_block(xb_bh) xb_block_2d(xb_bh); xa_socket(xc_b); } }
 module xp_rear(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, Y, [0, 0, top ? 1 : -1]) children();       // the edge seen from top or bottom
 module xb_edge(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, [0, 0, top ? 1 : -1], Y) children();       // ... and from the back
@@ -249,7 +251,7 @@ jm_wall_back   = [for (w = walls, z = jm_wz) [[w[0] + w[1][0] * (wt - 2.9), back
 jm_back_top    = [for (x = jm_wm(xj_kt)) [[x, back_y0 + 3.2, cab_z1 + 3.2], X, [0, 1, 1] / sqrt(2), [0, -1, 1] / sqrt(2)]];
 jm_back_bottom = [for (x = jm_wm(xj_kb)) [[x, back_y0 + 3.2, cab_z0 - 3.2], X, [0, 1, -1] / sqrt(2), [0, -1, -1] / sqrt(2)]];
 module jm_cabinet(name) {
-    if (name == "cabinet_side_left" || name == "cabinet_side_right") let (l = name == "cabinet_side_left") for (g = [[jm_wall_back, 1], [jm_wall_bottom, 2], [jm_wall_top, 3]], q = g[0]) { if ((q[0][0] < face_cx) == l) jm_at(q, g[1], true, [-jm_upright - (g[1] == 1 ? fit : 0), 1]); }
+    if (name == "cabinet_side_left" || name == "cabinet_side_right") let (l = name == "cabinet_side_left") for (g = [[jm_wall_back, 1], [jm_wall_bottom, 2], [jm_wall_top, 3]], q = g[0]) { if ((q[0][0] < face_cx) == l) jm_at(q, g[1], true, [-jm_upright - (g[1] == 1 ? fiT : 0), 1]); }
     else if (name == "cabinet_top") { for (q = jm_wall_top) jm_at(q, 3, true, jm_i); for (q = jm_back_top) jm_at(q, 3, true, [-1, jm_upright]); }
     else if (name == "cabinet_bottom") { for (q = jm_wall_bottom) jm_at(q, 2, true, jm_i); for (q = jm_back_bottom) jm_at(q, 2, true, [-1, jm_upright]); }
     else if (name == "cabinet_back") { for (q = jm_wall_back) jm_at(q, 1, true, jm_i); for (q = jm_back_top) jm_at(q, 3, true, [-jm_upright, 1]); for (q = jm_back_bottom) jm_at(q, 2, true, [-jm_upright, 1]); }

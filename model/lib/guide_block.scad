@@ -19,7 +19,7 @@ gb_b = 0.25; gb_c = 0.3;  gb_e = 0.3;   // play under the foot, over the block, 
 gb_m = 0.8;                             // flare of the mouth
 gb_sq = 0.1;                            // ONE setting for all joints: how much a rib is squashed once the block rests in its seat
 gb_sqz = joint_style == "mixed" ? min(0, gb_sq) : gb_sq;      // (mixed: the ribs only touch)
-gb_drop = gb_g * sqrt(2);
+gb_drop = (gb_g - 1.5 * jfs) * sqrt(2); gb_E = gb_e - 2 * jfs; gb_C = gb_c - jfs;
 // section: foot half width k at height b, slopes, sides at s, top t
 function gb_sec(k, b, s, t) = let (q = min(b + s - k, t - 0.2)) [[-k, b], [k, b], [s, q], [s, t], [-s, t], [-s, q]];
 module gb_at(v, p) translate([0, v, 0]) rotate([90, 0, 0]) translate([0, 0, -0.005]) linear_extrude(0.01) polygon(p);

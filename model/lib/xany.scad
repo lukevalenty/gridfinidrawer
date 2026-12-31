@@ -9,6 +9,7 @@
 
 // ---- THE FIT. One number: how much room the tooth has over its ledge. More if the hooks do not click home, less if the joint feels loose (0.05 mm at a time).
 xa_play = 0.106;
+xa_pl = xa_play - jfs;
 // how far the squash ribs in a block's pocket stand in the way (as on the test plate: 0.1); 0 = they just touch
 xa_sq = 0.1;
 xa_sqz = joint_style == "mixed" ? min(0, xa_sq) : xa_sq;      // (mixed: the ribs only touch)
@@ -119,7 +120,7 @@ module xa_own_cut(c, hi, v1 = 3) xa_sides() {
 }
 // The other panel's socket, up to ve. hang: the ledge hangs in the air while it prints (the walls: outer face on the bed). Then its front edge is the lowest layer, a strip that
 // bridges from the hook's own panel to a rib beyond the hook's end, and droop is the room for its sagging.
-module xa_sock_2d(c, droop, ve, lev = -1) let (S = xa_S(c), f = xa_fit, T = c[1], P = S + xa_b + 0.2, a = xa_play + droop, q = -0.01, m = 1.2, e = T + (xa_b - f - xa_c) * xa_ta - a)
+module xa_sock_2d(c, droop, ve, lev = -1) let (S = xa_S(c), f = xa_fit, T = c[1], P = S + xa_b + 0.2, a = xa_pl + droop, q = -0.01, m = 1.2, e = T + (xa_b - f - xa_c) * xa_ta - a)
     polygon([[q, -1], [S + f + m, -1], [S + f + m, 0], [S + f + m - 0.422, 0.422], [S + f, 1.9], [S + f, e - xa_c - max(lev, 0)], [S + f + xa_c, e - max(lev, 0)], [P, lev >= 0 ? e - lev : T - 0.2 * xa_ta - a], [P, ve], [q, ve]]);
 module xa_socket(c, hang = false, droop = 0) xa_sides() let (lo = -0.25, ve = c[2] + 0.3) translate([0, 0, lo]) if (!hang) linear_extrude(40) xa_sock_2d(c, droop, ve); else {
     linear_extrude(c[5] + xa_rg - lo) xa_sock_2d(c, droop, ve);
@@ -128,12 +129,13 @@ module xa_socket(c, hang = false, droop = 0) xa_sides() let (lo = -0.25, ve = c[
 
 // ---- the block round the sockets, its pocket in the other panel, and the ribs in that pocket. Frame of the edge: the block belongs to Q
 xa_bw = 6.8; xa_bg = 0.2;               // half its width; room beside it
+xa_bG = xa_bg - 2 * jfs;
 xa_bt = 0.5;                            // room over it (the pocket's roof is a bridge)
 // a rib up a pocket's side that faces +v: its crest stands h proud, over w0 .. t
 module xa_rib(h, t, w0 = 0.5, w1 = 1.1, b = 0.6) hull() { translate([-b, -0.3, w0]) cube([2 * b, 0.301, t - w0]); for (q = [w1, t - 0.01]) translate([-0.25, -0.3, q]) cube([0.5, 0.3 + h, 0.01]); }
 // f: the pocket's face towards P; bh: the block's height; at: the ribs beside the block, [v, where they start]
 xa_at = [[1.9, 0.5], [4.9, 0.5]]; xa_a45 = [[1.4, 2.0], [3.2, 3.8]];         // the second for a 45 degree seam: there the pocket has sides only behind the seam
 module xa_rib_set(f, bh, at = xa_at) if (xa_ribs && !jc) for (s = [1, -1]) scale([s, 1, 1]) {
-    for (q = at) translate([xa_bw + xa_bg, q[0], 0]) rotate(90) xa_rib(xa_bg + xa_sqz, bh - 0.05, q[1], q[1] + 0.6, b = q[1] > 1 ? 0.45 : 0.6);
+    for (q = at) translate([xa_bw + xa_bG, q[0], 0]) rotate(90) xa_rib(xa_bG + xa_sqz + (jfs > 0 ? joint_fit : 0), bh - 0.05, q[1], q[1] + 0.6, b = q[1] > 1 ? 0.45 : 0.6);
     translate([6.1, f, 0]) xa_rib(0.08 + xa_sqz, bh - 0.05);
 }

@@ -78,7 +78,7 @@ xd_fz = let (Q = [for (u = du_all) let ($u = u) [u, xd_face_z_()]]) [for (k = [0
 // every unit of the drawer's height. So a side that is too high or too low by a pair, upside down, or from a drawer of any other height meets solid face with one
 // of them while the hooks are still more than 2 mm from catching. (Every height from 4 to 20 units on every other: checks/check_heights.py.) Turned inside
 // out: a key is as thick as the side behind its groove, 1.4 more than the hooks, so it stands that much too far in.
-xy_r = joint_style == "mixed" ? 6.9 : 5.4; xy_e = 0.3; xy_w = 1.1;     // reach; room round it; solid between its pocket and the hooks' sockets
+xy_r = joint_style == "mixed" ? 6.9 : 5.4; xy_e = joint_style == "mixed" ? 0.3 - 2 * jfs : 0.3; xy_w = 1.1;     // reach; room round it; solid between its pocket and the hooks' sockets
 xy_t = covered_drawers ? 1.5 : 0.6;     // from the side's upper end (covered drawers: the face is no taller than the side, 1.2 of it stays over the pocket)
 // 4 units: [the key over the lone hook: from, length; over the pair: from, length]; 5 units: the same over the lower and the upper pair; from 6 units: over the
 // lowest pair and under the topmost [length at 6 units, growth per unit]; over the topmost: length (0: no key there)

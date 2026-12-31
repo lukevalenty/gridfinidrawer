@@ -24,13 +24,13 @@ function kp_edge(e, n) = [for (k = [0 : n - 1], q = kp_cell(kp_kind(e, n, k), k 
     [b[0] + k * gu, b[1] + k * gu, b[2], b[3], b[4], b[5], b[6], k == 0 || k == n - 1, e == 2 && k == 0 ? xd_fu : 0]];        // [.., ribs, extra flare]
 // outline seen from the edge: from a to b, shoulders p and q, from z0 to t; foot moved in by i
 function kp_sec(a, b, p, q, z0, t) = concat(p > 0 ? [[a, z0 + p], [a + p, z0]] : [[a, z0]], q > 0 ? [[b - q, z0], [b, z0 + q]] : [[b, z0]], [[b, t], [a, t]]);
-// the pocket's outline: 0.16 square to the shoulders, gb_e beside, gb_b under the foot
-function kp_psec(a, b, p, q, t, f0 = 0, f1 = 0, fz = 0) = let (d = gb_drop, A = a - gb_e - f0, B = b + gb_e + f1, z0 = -gb_b)
+// the pocket's outline: 0.16 square to the shoulders, gb_E beside, gb_b under the foot
+function kp_psec(a, b, p, q, t, f0 = 0, f1 = 0, fz = 0) = let (d = gb_drop, A = a - gb_E - f0, B = b + gb_E + f1, z0 = -gb_b)
     concat(p > 0 ? [[A, a + p - d - f0 - A], [a + p - d - f0 - z0, z0]] : [[A, z0]], q > 0 ? [[b - q + d + f1 + z0, z0], [B, B - (b - q + d + f1)]] : [[B, z0]], [[B, t + fz], [A, t + fz]]);
 module kp_block(h, b) let (r = b[4], two = r > gb_v2 + gb_n + 0.5, t = two ? h - gb_st : h, n = gb_in) gb_loft(concat([[-0.5, kp_sec(b[0], b[1], b[2], b[3], 0, h)]],
     two ? [[gb_v1, kp_sec(b[0], b[1], b[2], b[3], 0, h)], [gb_v2, kp_sec(b[0], b[1], b[2], b[3], 0, t)]] : [],
     r < gb_r ? [[0.4, kp_sec(b[0], b[1], b[2], b[3], 0, t)]] : [], [[r - gb_n, kp_sec(b[0] + (r < gb_r ? kp_sn * (r - gb_n - 0.4) / (r - 0.4) : 0), b[1], b[2], b[3], 0, t)], [r, kp_sec(b[0] + (r < gb_r ? kp_sn : n), b[1] - n, b[2], b[3], n, t - n)]]));
-module kp_pocket(h, b, fu) let (r = b[4], d = gb_d - gb_r + r, two = r > gb_v2 + gb_n + 0.5, H = h + gb_c, t = two ? H - gb_st : H, a = b[0], e = b[1], p = b[2], q = b[3], m = kp_fl + fu, f0 = b[5] + fu, f1 = b[6] + fu, mid = (a + e) / 2, w = (e - a) / 2 - 2)
+module kp_pocket(h, b, fu) let (r = b[4], d = gb_d - gb_r + r, two = r > gb_v2 + gb_n + 0.5, H = h + gb_C, t = two ? H - gb_st : H, a = b[0], e = b[1], p = b[2], q = b[3], m = kp_fl + fu, f0 = b[5] + fu, f1 = b[6] + fu, mid = (a + e) / 2, w = (e - a) / 2 - 2)
     difference() {
         gb_loft(concat([[-1, kp_psec(a, e, p, q, H, f0, f1, kp_fl)], [0, kp_psec(a, e, p, q, H, f0, f1, kp_fl)]], fu > 0 ? [[kp_fl, kp_psec(a, e, p, q, H, fu, fu)]] : [], [[m, kp_psec(a, e, p, q, H)]],
             two ? [[gb_v1 + 0.5, kp_psec(a, e, p, q, H)], [gb_v2 + 0.5, kp_psec(a, e, p, q, t)]] : [], [[d, kp_psec(a, e, p, q, t)]]));
@@ -38,5 +38,5 @@ module kp_pocket(h, b, fu) let (r = b[4], d = gb_d - gb_r + r, two = r > gb_v2 +
         if (b[7]) for (x = kp_ribs(a, e, r)) translate([x, 0, 0]) { kp_rib1(gb_m + 0.1, two ? gb_v1 : r - gb_n, H); if (two) kp_rib1(gb_v2 + 0.7, r - gb_n + 0.3, t); }
     }
 function kp_ribs(a, e, r) = let (w = e - a) w > 12 ? [a + 2, e - 2] : [(a + e) / 2];
-module kp_rib1(v0, v1, z) let (h = gb_c + gb_drop + gb_sqz) hull() { translate([-gb_rw / 2 - h / 5, v0, z]) cube([gb_rw + h / 2.5, v1 - v0 + 0.3, 0.3]); translate([-gb_rw / 2, v0 + gb_rr, z - h]) cube([gb_rw, v1 - v0 - gb_rr, h]); }
+module kp_rib1(v0, v1, z) let (h = gb_C + gb_drop + gb_sqz + (jfs > 0 ? joint_fit : 0)) hull() { translate([-gb_rw / 2 - h / 5, v0, z]) cube([gb_rw + h / 2.5, v1 - v0 + 0.3, 0.3]); translate([-gb_rw / 2, v0 + gb_rr, z - h]) cube([gb_rw, v1 - v0 - gb_rr, h]); }
 module kp_blk(e, n, p) for (b = kp_edge(e, n)) translate([0, 0, fl_z0]) let (h = is_undef($bh) ? xd_bh : $bh) if (p) kp_pocket(h, b, b[8]); else kp_block(h, b[4] < gb_r ? [b[0], b[1] + 1.5, b[2], b[3], b[4]] : b);      // (the short part runs on into the deep one)

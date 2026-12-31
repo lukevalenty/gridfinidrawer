@@ -205,6 +205,9 @@ bin_no = 0;
 joint_style = "any"; // [any, mixed, snaps, ordered]
 // mixed: the cabinet too gets new joints. Off: it keeps its hooks, which are firmer once closed (calculated)
 mixed_cabinet = false;
+// mixed: how much thinner than drawn the printer prints every face, in mm (less than 0: fatter), as the fit gauge says. The joints' rooms get smaller or larger by it
+joint_fit = 0;
+jfs = joint_style == "mixed" ? 0.07 + joint_fit : 0;      // (0.07: on a printer that prints true the rooms may be this much smaller at every face than those for any printer)
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -992,7 +995,8 @@ else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
 else if (part == "release_clips" && (js || mj)) js_clips();
-else if (part == "fit_gauge" && (js || mj)) js_gauge();
+else if (part == "fit_gauge" && mj) mj_gauge();
+else if (part == "fit_gauge" && js) js_gauge();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);
