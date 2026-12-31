@@ -48,9 +48,9 @@ def err(c,f,high,rnd,most=.6):
         q,o=seat(a,X)
         if o>most: bad.append(f'{n} does not go home ({o:.1f} mm3 in the way)')
         return q
-    L=put('side',L,B); R=put('right side',R,B); Q=put('back',Q,B+L+R)
+    L=put('side',L,B); R=put('right side',R,B)
     if N[7][0]: F0=asmade(part(D,'lock_frame'),'lock_frame',f,high,rnd); F=put('waiting lock frame',F0.translate((0,0,-N[0][3])),B+L+R)
-    T=put('top',T,L+R+Q+(F if N[7][0] else m3.Manifold()))
+    T=put('top',T,B+L+R+(F if N[7][0] else m3.Manifold())); Q=put('back',Q,B+L+R+T)
     if N[7][0]: put('lock frame',F0,B+L+R+T)
     k=[i for i,t_ in enumerate(N[6]) if t_==2][:1]          # (a drawer of five parts)
     if k:

@@ -11,10 +11,13 @@ if (Q == "numbers") echo(NUM = [sd_moves(), sd_moves_d(), [gw, gd, gu], [for (k 
     // [... of the top, at the end of the list the same of the bottom], how far inside the wall the thumb goes (its middle)
     sc_nums(1),
     // the nubs, of the back and of the lock frame: [thickness, height, length to the nose, how far the part presses it, how many]
-    [[sn_t, sd_fh, sn_bl - 0.2 - sn_n / 2, sn_r - sd_g(0.12), len([for (k = [0 : grid_width - 1]) if (sn_back(k)) k])], if (lk_on()) [lk_nt, lk_sockd() - 0.6, lk_nl - 0.2 - 0.95, lk_nr - 0.3, 2]], sc_nums(-1)]);
+    [[bk_bt, bk_bh, bk_bl - bk_bo - bk_bn / 2, bk_br, len(bk_nubs())], if (lk_on()) [lk_nt, lk_sockd() - 0.6, lk_nl - 0.2 - 0.95, lk_nr - 0.3, 2]], sc_nums(-1)]);
 // the lock: its frame at its lowest place in use (so far lower it waits: sd_moves()[3]), its bar at LOCK, its cover; the lock spring at LOCK and at UNLOCK
 else if (Q == "lock_frame") { if (lk_sp_on()) sl_frame(); else if (lk_on()) lp_portal(); }
 else if (Q == "lock_bar") { if (lk_sp_on()) sl_bar(); else if (lk_on()) lb_bar(); }
 else if (Q == "lock_cover") { if (lk_sp_on()) sl_cover(); }
 else if (Q == "lock_spring0" || Q == "lock_spring1") { if (lk_sp_on()) sl_moving(Q == "lock_spring0" ? 0 : 1); }
+// the raised carry handle, and its two dowels
+else if (Q == "handle") { if (carry_handle) ch_place(true) carry_handle(); }
+else if (Q == "handle_pins") { if (carry_handle) translate([face_cx, ch_yp, ch_zp]) for (m = [0, 1]) mirror([m, 0, 0]) ch_pin_asm(); }
 else if (Q[0] == "c") part_asm(Q); else if (Q == "drawer:whole") in_drawer(dk) drawer(); else in_drawer(dk) part_asm(Q);

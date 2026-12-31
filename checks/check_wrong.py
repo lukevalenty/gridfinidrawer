@@ -23,8 +23,13 @@ def tries(n,m,right,X,off,along):          # off: the way it comes off; along: t
     return not held,f'{n}: '+(f'never holds (least overlap {best[0]:.1f} mm3)' if not held else f'HOLDS, moved by {held[0].round(1).tolist()}')
 def case_wrong(c):
     D=C[c]; N=nums(D); o=[]; P=[part(D,q) for q in CABINET]; B,L,R,Q,T=P; G=N[2]
-    for n,m,t,X,off,al in(('CABINET LEFT upside down',spin(L,1),L,B,(0,0,1),1),('CABINET RIGHT on the left',spin(R,2),L,B,(0,0,1),1),('CABINET BACK upside down',spin(Q,1),Q,B+L+R,(0,1,0),0),('CABINET BACK inside out',spin(Q,2),Q,B+L+R,(0,1,0),0),('CABINET TOP turned round',spin(T,2),T,L+R+Q,(0,0,1),1),('CABINET BOTTOM as the top',spin(B,1),T,L+R+Q,(0,0,1),1)):
+    for n,m,t,X,off,al in(('CABINET LEFT upside down',spin(L,1),L,B,(0,0,1),1),('CABINET RIGHT on the left',spin(R,2),L,B,(0,0,1),1),('CABINET BACK upside down',spin(Q,1),Q,B+L+R+T,(0,1,0),0),('CABINET BACK inside out',spin(Q,2),Q,B+L+R+T,(0,1,0),0),('CABINET TOP turned round',spin(T,2),T,L+R,(0,0,1),1),('CABINET BOTTOM as the top',spin(B,1),T,L+R,(0,0,1),1)):
         ok,s=tries(n,m,t,X,off,al); o.append((ok,f'{c}: {s}'))
+    # the back is what locks the top. Forgotten: the cabinet is open behind. Put on, but not pushed home: it stands out under the cabinet, nothing holds it there, and it must not seem to click on the way.
+    # Put on while the top is not home: it stops too low, and stands out as well
+    F0,T0=[part(D+['sd_no_spring=true'],q) for q in('cabinet_bottom','cabinet_top')]; nub=(B-F0)^box((-999,L.bounding_box()[1]+40,-999),(999,999,999)); at_=lambda z:Q.translate((0,0,-float(z)))
+    s=[z for z in np.arange(.9,N[0][1]+.01,.3) if v(at_(z),nub)<.3]; o.append((not s,f'{c}: CABINET BACK on its way home: '+('its nubs are pressed all the way, no click before the end' if not s else f'SEEMS TO CLICK {s[0]:.1f} mm too low')))
+    low=min(next((z for z in np.arange(N[0][1],-.01,-.2) if v(at_(z),T0.translate((0,-y,0)))>1),-1) for y in(.8,1.5,3,4.5,6)); o.append((low>4,f'{c}: CABINET BACK with a top that is 0.8 to 6 mm from home: '+(f'stops at least {low:.1f} mm too low, and stands out under the cabinet as far' if low>0 else 'GOES HOME')))
     if N[7][0]:          # the lock frame the wrong way: turned round, upside down or over its other side, let down from above. It has to stay so high that it stands out over the sides: then the top doesn't go on
         F=part(D,'lock_frame').translate((0,0,-N[0][3])); A=part(D+['sd_no_spring=true'],'cabinet_bottom')+L+R+Q; H=[40,30,20,15,12,10,8,6,5,4,3.4,2.8,2.2,1.8,1.4,1,.6,.2,0]
         def sink(m):          # how far over its waiting place it stops, at best

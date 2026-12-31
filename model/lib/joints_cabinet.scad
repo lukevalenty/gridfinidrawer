@@ -1,4 +1,4 @@
-// The seams of the cabinet: where walls, top, bottom and back meet, seen from outside one 45 degree line at every corner. What holds them is in lib/joints_solid.scad. Included by gridfinidrawer.scad.
+// The seams of the cabinet: where walls, top, bottom and back meet. At the walls they are one 45 degree line at every corner, seen from outside; behind, the top lies over the back and the back covers the bottom's edge. What holds them is in lib/joints_solid.scad. Included by gridfinidrawer.scad.
 // The panels stand on the walls' flat edges: weight goes through solid plastic.
 xw_sk = 6.0;                            // the walls' outer skin starts here (from the inner face) and rises past the panels' edges
 xw_skin = 1.2;                          // cover over sockets that would show outside
@@ -30,7 +30,7 @@ function back_clip_x(k, top) = (k + 0.5) * gu;          // (read by lib/feet.sca
 // ---- the mitred edge
 // Section in (v, w) of panel A: w = 0 its inner face, v = 0 the neighbour B's inner face, Tb = B's thickness, Ta = A's.
 // The outside shows one 45 degree line, exactly at the corner. Inside, B's outer skin (from v = xe_sk) rises past A's end and
-// A bears flat on the rest of B's end; on edges between two panels that both print inside down (sk = 0) the 45 degree line runs right through.
+// A bears flat on the rest of B's end.
 xe_G = max(0.1, 0.13 - joint_fit);
 xe_g = 0.08;            // each side of the 45 degree seam, along v
 module xe_line_b(Ta, Tb, sk, g) let (o = Tb - Ta, k = 6, E = 0.35)                // B's region (grown by g on A)
@@ -47,9 +47,9 @@ module xw_blank() let (cr = pe_r * 0.586, cv = pb_r * 0.586, x1 = cab_x0 + wt, z
         translate([cab_x0, 0, z0]) cube([wt, y1, z1 - z0]);
         // everything the panels own, xe_G clear of the 45 degree faces
         xe_wall(x1, cab_z1, 1) { xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_G); if (xw_y0 > 0) translate([-1, -20, 0]) cube([xw_y0 + 1 + xw_fg, 60, 40]); }
-        xe_wall(x1, cab_z0, -1) xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_G);
-        // (the corners behind belong to top and bottom: up there the back is cut away, and so the wall stays whole)
-        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(z0 - 1, z1 + 1) translate([0, -fit]) xe_line_a(panel_t, wt, xw_sk, xe_G);
+        xe_wall(x1, cab_z0, -1) xe_along(-1, back_y0 + 0.01) xe_line_a(panel_t, wt, xw_sk, xe_G);          // (behind the bottom the back goes all the way down)
+        // (the lower corner behind belongs to the back, the upper one to the top)
+        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(z0 - 1, cab_z1 + 0.01) translate([0, -fit]) xe_line_a(panel_t, wt, xw_sk, xe_G);
         // outer edges: 45 degrees, tangent to the panels' rounds (this face prints on the bed)
         for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) polygon([[cab_x0 - 1, -1], [cab_x0 + cr + 1, -1], [cab_x0 - 1, cr + 1]]);
         if (cv > 0) translate([0, 0, z0 - 1]) linear_extrude(z1 - z0 + 2) polygon([[cab_x0 - 1, y1 + 1], [cab_x0 + cv + 1, y1 + 1], [cab_x0 - 1, y1 - cv - 1]]);
@@ -71,12 +71,9 @@ module xp_wall_cut(e, y0, y1) xp_walls(e) {
     xe_along(y0, y1) { xe_line_b(panel_t, wt, xw_sk, xe_G); translate([xw_sk - xw_end, -6]) square([1, 6 + xw_sk - (wt - panel_t) - xw_end + xe_G]); }
     sd_panel_cut($e, $left);
 }
-module xq_cut() xe_along(cab_x0 - 1, cab_x1 + 1) xe_line_b(panel_t, panel_t, 0, xe_G);          // back with top and bottom: the 45 degree seam
-module xp_rear(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, Y, [0, 0, top ? 1 : -1]) children();       // the edge seen from top or bottom
-module xb_edge(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, [0, 0, top ? 1 : -1], Y) children();       // ... and from the back
 
 // ---- top and bottom panel: what they give up along their edges
-module xp_cut(top) { if (!top) sd_finger_room(); xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + 1); xp_rear(top) xq_cut(); }
+module xp_cut(top) { xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + 1); if (top) bk_tooth_room(); else bk_bottom_cut(); }
 // (front corners round, r; rear corners rb: the walls' half of the round is their 45 degree edge)
 module xp_plan_2d(size, r, rb = 0) let (w = size[0], h = size[1]) difference() {
     hull() {
@@ -90,7 +87,7 @@ module xp_plan_2d(size, r, rb = 0) let (w = size[0], h = size[1]) difference() {
 
 // ---- back panel
 module xb_blank() let (z0 = cab_z0 - panel_t, H = cabinet_height, i = pe_r) {
-    // rounded top and bottom outer edges, as the panels' (they meet at the 45 degree line)
+    // rounded lower outer edge, as the panels' (the upper one is the top's)
     intersection() {
         translate([0, 0, z0]) linear_extrude(H) xb_plan_2d();
         translate([panel_x0 - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(cabinet_width + 2) translate([back_y0, z0]) round_corners_2d([panel_t, H], i, [false, true, true, false], 0);
@@ -100,8 +97,7 @@ module xb_plan_2d() translate([panel_x0, back_y0]) difference() {
     square([cabinet_width, panel_t]);
     if (pb_r > 0) for (m = [0, 1]) translate([m * cabinet_width, panel_t]) mirror([m, 0]) difference() { translate([-1, -pb_r]) square([pb_r + 1, pb_r + 1]); translate([pb_r, -pb_r]) circle(r = pb_r); translate([pb_r - 0.01, -pb_r - 1]) square(1); }
 }
-module xb_cut() { sd_wall_room(); xp_wall_cut(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); for (t = [true, false]) xb_edge(t) xq_cut();  }
-// the back's fingers end in the outside of top and bottom: where a foot or its hole reaches over them, they make room as those do
+module xb_cut() { xp_wall_cut(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); bk_cut(); }
 
 // The slider rails in the wall's grooves, with the drawer lock: its slot closes behind them with a 45 degree roof. In front of the roof's ridge a rail would start in the air,
 // so there it begins at the ridge (0.8 further back; without the lock it keeps the test-printed shape).

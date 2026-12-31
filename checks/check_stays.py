@@ -1,14 +1,14 @@
 # Does every part stay where it was put when nobody holds it, however one tilts, turns or knocks what is built so far?     check_stays.py [CASE ...]      cases as in check_together.py; no name: a few of them
 # After every step the parts are split into two groups in every possible way, and one group wanders against the other: from its place it goes every way that is free, in steps of 0.12 mm, straight, across and
 # turned a little about all three axes, over every place it can reach (so "up a little, then inward, then out" is found as well). Springs count as solid where they rest. Held is a group that gets nowhere further
-# than 1.5 mm. What only a spring holds (it gets away without the springs) must be held with at least 5 times the weight the lighter group would have if it were solid: with
+# than 1.5 mm. Once the back is on, the last part, no spring may be needed any more but for the back itself: every other group is held by solid plastic alone. What only a spring holds (it gets away without the springs) must be held with at least 5 times the weight the lighter group would have if it were solid: with
 # the usual walls and filling that is about 10 times its weight, a knock of 10 g.
 # With the lock spring the bar is held from the moment it is pushed to LOCK over the frame's lugs. Before that it only LIES in the top, which lies upside down on the table: no check here says otherwise.
 # (A first version of these joints had loose bars in grooves of the sides: 1 mm up, a little inward, and they fell out. Pushed straight they had seemed to hold.)
 import sys,heapq
 from check_together import *
-PLANT=os.environ.get('PLANT')          # check_all.sh -t: groove: such a loose bar in such a groove; click: the top without its tongues; nub: the bottom without its nubs. All have to be found
-CASES=['1x2','2x2','4x4','8x2','8x8','one slim drawer','feet L','carry handle','lock, spring','lock, 3x2','lock','lock with a click, 8x3','lock, one layer on top','thick printer']
+PLANT=os.environ.get('PLANT')          # check_all.sh -t: groove: such a loose bar in such a groove; click: the top without its tongues; nub: the bottom without its nubs; teeth: the back without the teeth that lock the top. All have to be found
+CASES=['1x2','2 wide, one layer lowest','2x2','4x4','8x2','8x8','one slim drawer','feet L','carry handle','lock, spring','lock, 3x2','lock','lock with a click, 8x3','lock, one layer on top','thick printer']
 STEP,FAR,TURN,MOST=.12,1.5,.12,60000
 def wander(A,X,most=MOST,STEP=STEP):          # how far A gets away from its place against X: (largest shift, where, how many places it tried)
     b=np.array(A.bounding_box()); c=(b[:3]+b[3:])/2; size=np.maximum(b[3:]-b[:3],1); r=max(size)/2; th=np.degrees(TURN/r); A=A.translate(tuple(-c)); k0=(0,)*6; seen={k0}; H=[(0.,k0)]; far=0.; at=k0; turned={}
@@ -30,15 +30,17 @@ def grams(m): return m.volume()*1.24e-3          # as if it were solid: about tw
 G_=9.81e-3; E_=3000.; MU=.3
 def push(t,h,L,d): return 3*E_*(h*t**3/12)*d/L**3          # what a tongue presses, bent by d
 over=lambda f:f*(1+MU)/(1-MU)          # along the way, over a slope of 45 degrees
+steep=lambda f:f*(1/.7+MU)/(1-MU/.7)          # over the back's grooves, 55 degrees
 def steps(c):
     D=C[c]; N=nums(D); P={q:part(D,q) for q in CABINET}; free=D+['sd_no_spring=true']; P0=dict(P); P0['cabinet_bottom'],P0['cabinet_top']=part(free,'cabinet_bottom'),part(free,'cabinet_top')
     if PLANT=='click': P['cabinet_top']=P0['cabinet_top']
     if PLANT=='nub': P['cabinet_bottom']=P0['cabinet_bottom']
-    S=[('LEFT',['cabinet_bottom','cabinet_side_left']),('RIGHT',['cabinet_bottom','cabinet_side_left','cabinet_side_right']),('BACK',list(CABINET[:4]))]
-    if N[7][0]: P['lock_frame']=P0['lock_frame']=part(D,'lock_frame').translate((0,0,-N[0][3])); S.append(('LOCK FRAME',[*CABINET[:4],'lock_frame']))
-    S.append(('TOP',[*CABINET,*(['lock_frame'] if N[7][0] else [])])); return D,N,P,P0,S
+    if PLANT=='teeth': zt=P['cabinet_top'].bounding_box()[2]; b=P['cabinet_back'].bounding_box(); P['cabinet_back']=P0['cabinet_back']=P['cabinet_back']-box((b[0]-1,b[1]-1,zt-.05),(b[3]+1,b[1]+7.6,zt+9))
+    S=[('LEFT',['cabinet_bottom','cabinet_side_left']),('RIGHT',['cabinet_bottom','cabinet_side_left','cabinet_side_right'])]; fr=[]
+    if N[7][0]: P['lock_frame']=P0['lock_frame']=part(D,'lock_frame').translate((0,0,-N[0][3])); fr=['lock_frame']; S.append(('LOCK FRAME',S[-1][1]+fr))
+    S+=[('TOP',S[-1][1]+['cabinet_top']),('BACK',S[-1][1]+['cabinet_top','cabinet_back'])]; return D,N,P,P0,S
 def holds(N):          # N: what each spring holds, over its slope: a side's click, the back's nubs, the lock frame's
-    o={'click':None,'back':N[9][0][4]*over(push(*N[9][0][:4]))}
+    o={'click':None,'back':N[9][0][4]*steep(push(*N[9][0][:4]))}
     if len(N[9])>1: o['frame']=N[9][1][4]*over(push(*N[9][1][:4]))
     return o
 LOCK={'LOCK BAR':[['bar'],['frame'],['bar','frame']],'LOCK COVER':[['cover'],['bar','frame','cover']]}
@@ -55,9 +57,10 @@ def one(a):
     if f>FAR: return False,f'{c}: after {step}: {nm(g)} gets away from {nm(r)}: {at}'+(' (still wandering)' if f==99 else '')
     f0,at0,_=wander(*near(P0)); t=f'{c}: after {step}: {nm(g)} stays on {nm(r)}, moves {f:.2f} mm at most ({n} places)'; ok=True
     if f0>FAR:          # only a spring holds it
-        w=min(sum(grams(P[q]) for q in l) for l in(g,r)); H=holds(N); both=set(g)|set(r)
-        F=H['frame'] if 'lock_frame' in g and len(g)==1 or 'lock_frame' in r and len(r)==1 else H['back'] if abs(at0[2])>1 and 'cabinet_top' not in both else None
+        w=min(sum(grams(P[q]) for q in l) for l in(g,r)); H=holds(N); alone=lambda q:g==[q] or r==[q]
+        F=H['frame'] if alone('lock_frame') else H['back'] if alone('cabinet_back') else None
         if F is not None: ok=F>=5*w*G_; t+=f', by nubs with {F:.0f} N, {F/(w*G_):.0f} times the weight of the lighter group'
+        elif step=='BACK': ok=False; t+=': but only a spring holds it, and once the back is on nothing but the back itself may hang on a spring'
         else: t+=', by a click (solid plastic in the way)'
     return ok,t
 def loose_bar():          # the fault this check was made for: a bar in a groove that looks firm when it is pushed straight

@@ -16,7 +16,7 @@ def load(c):
     P={q:part(D,q) for q in CABINET}; B,L,R,Q,T=P.values(); X=L+R
     if PLANT: b=X.bounding_box(); X=X-box((b[0]-1,b[1]+3,b[5]-30),(b[3]+1,b[4]+1,b[5]+1))
     kg=1.0*sq*len(N[3])          # 1 kg on every Gridfinity square of every drawer
-    J=[('top on the walls (a full cabinet of the same size on it)',T,X,(0,0,-1),9.81*kg+100),('walls on the bottom',L+R,B,(0,0,-1),9.81*kg+100),('feet over the top, lifted by it',T,X,(0,0,1),9.81*kg),('clicks of the top, pulled forward',T,X,(0,-1,0),50*sum(N[8][7])),('wall against the bottom, outward',L,B+Q,(-1,0,0),150),('wall against the top, outward',L,T+Q,(-1,0,0),150),('back in the walls, pushed from inside',Q,L+R,(0,1,0),200)]
+    J=[('top on the walls (a full cabinet of the same size on it)',T,X,(0,0,-1),9.81*kg+100),('walls on the bottom',L+R,B,(0,0,-1),9.81*kg+100),('feet over the top, lifted by it',T,X,(0,0,1),9.81*kg),('top against the back\'s teeth, forward',part(D+['sd_no_spring=true'],'cabinet_top'),Q,(0,-1,0),500),('clicks of the top, until the back is on',T,X,(0,-1,0),25*sum(N[8][7])),('wall against the bottom, outward',L,B+Q,(-1,0,0),150),('wall against the top, outward',L,T+Q,(-1,0,0),150),('back in the walls, pushed from inside',Q,L+R,(0,1,0),200)]
     k=[i for i,t in enumerate(N[6]) if t in(2,3)][:1]
     if k:
         k=k[0]; A=part(D,'drawer_face',k)

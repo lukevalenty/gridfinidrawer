@@ -778,7 +778,7 @@ module cabinet_bottom() {
         drawer_lock_bottom_cut();
     }
     bottom_panel_add();
-    sd_wall_behind();
+    bk_bottom_add();
 }
 
 // Rectangle [0, size] with all corners rounded. The straight edges come from exact squares and the arcs sit a hair
@@ -815,7 +815,7 @@ module cabinet_back() {
         words("cabinet_back");
         bc_cut();
     }
-    sd_fingers();
+    bk_tooth();
 }
 
 // The configurator builds the assembled view in pieces, side by side: view_piece = 0 .. 7; -1 = everything.

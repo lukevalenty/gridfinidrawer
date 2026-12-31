@@ -161,7 +161,7 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
             if (slot > 0 && slot < 20) wl_t(wl_word("bar"), wl_R, 0, y - 0.35 * wl_R, "center");
             wl_t(name, s, 0, (lo + hi) / 2 - 0.48 * s - (b ? g[17] : 0), "center");
         }
-    else if (part == "cabinet_back") let (s = gw > 50 ? wl_N : wl_H) wl_on([gw / 2, g[5], g[3] + g[10] - 3.5], X, Z, -Y, q, colour) wl_t(name, s, 0, -0.48 * s, "center");
+    else if (part == "cabinet_back") let (s = gw > 50 ? wl_N : wl_H) wl_on([gw / 2, g[5], g[4] - 3.9], X, Z, -Y, q, colour) wl_t(name, s, 0, -0.48 * s, "center");
     else if (part == "lock_bar" || part == "lock_frame" || part == "lock_cover") wl_on([0, 0, 0], X, Y, Z, q, colour) if (k == 2) wl_lines(wl_two(name), wl_H, 0, 0, "center"); else wl_t(name, wl_H, 0, -0.48 * wl_H, "center");      // (k = 2: in two lines)
 }
 function wl_sizebase(d) = (-d[3] + 0.8 + d[8]) / 2 - 0.478 * (wl_small(d) ? wl_H : wl_S);                // lower band of the slider: between its edge (0.8 chamfer) and its rib

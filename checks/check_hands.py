@@ -1,7 +1,8 @@
 # Can every push be made with two hands, and is there room for them?     check_hands.py [CASE ...]      cases as in check_together.py; no name: a few of them
 # CALCULATED: springs as simple beams (PLA 3000 N/mm2), friction 0.3, every outline printed 0.05 mm too fat, parts as heavy as if they were solid. Nothing here was measured on a print. At most 30 N for a push with
 # both hands, 15 N for one thumb. (30 N: the weight of three liters of water.)
-# Where the hands go:   a side        its front end is free: push it, or pull at its rear end, low down, near the bottom        the back        press on its upper edge
+# Where the hands go:   a side        its front end is free: push it, or pull at its rear end, low down, near the bottom        the back        press on its lower edge
+#                       (the back comes last, easiest with the cabinet upside down: one presses down on its lower edge. Opening: a thumb in each hollow of its outer face, near the top, the fingers on the top's edge)
 #                       lock frame    both ends of its crossbar, down as one lets it in, up from inside the open front
 #                       the top       its front edge, left and right, with the cabinet's back against one's belly or a wall. Opening: both thumbs inside, on the two tongues that say PRESS, the fingers on the top's
 #                                     front edge: press and pull
@@ -14,7 +15,7 @@ FAT=.05; THUMB=(18.,15.)
 def hands(c):
     D=C[c]; N=nums(D); lock=N[7][0]; P={q:part(D,q) for q in CABINET}; B,L,R,Q,T=P.values(); X=L+R; o=[]; g=lambda m:grams(m)*G_*MU
     h,up,t,w,l,y,at,on_=N[8]; t=4 if PLANT=='stiff' else t; F1=over(push(t,w+2*FAT,l,h+FAT)); n=sum(on_); q=N[10]; F0=over(push(q[2],q[3]+2*FAT,q[4],q[0]+FAT))
-    Bk=N[9][0]; F2=Bk[4]*over(push(Bk[0]+2*FAT,Bk[1],Bk[2],Bk[3]+FAT)); J=[('a side forward',F0+g(L)),('the back down',F2),('the top to the rear',n*F1+g(T)+(g(X+B+Q) if lock==2 else 0))]          # (with the lock spring this is done upside down, and the cabinet slides over the top)
+    Bk=N[9][0]; F2=Bk[4]*push(Bk[0]+2*FAT,Bk[1],Bk[2],Bk[3]+FAT); J=[('a side forward',F0+g(L)),('the top to the rear',n*F1+g(T)+(g(X+B) if lock==2 else 0)),('the back on',F2),('the back home',2*MU*F2+g(Q)),('the back off again',steep(F2))]          # (with the lock spring this is done upside down, and the cabinet slides over the top)
     if lock: Fk=N[9][1]; J.append(('the lock frame down, and up again',Fk[4]*over(push(Fk[0]+2*FAT,Fk[1],Fk[2],Fk[3]+FAT))))
     bad=[f'{a} takes {f:.0f} N' for a,f in J if f>30]
     a=l-5.2-at; I=(w+2*FAT)*t**3/12; press=6*E_*I*h/(a*a*(3*l-a)); deep=press*a**3/3/E_/I          # a thumb close to the wall, or beside the shelf for a one-layer drawer; how far it has to go in there
