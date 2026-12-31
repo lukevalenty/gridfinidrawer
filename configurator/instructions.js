@@ -295,6 +295,11 @@ function heart({ position: V, index: T, box: [a, b] }) {
   return [x / v - (a[0] + b[0]) / 2, y / v - (a[1] + b[1]) / 2];
 }
 // ---------------------------------------------------------------- the steps
+// What a picture cannot show: until when, from where, what first. One short sentence under it, only for steps that have such a thing
+const RAD = Math.PI / 180, NOTES = { bars: 'Until it clicks once', bars_home: 'Until they stop, about 1 cm', lock_cover: 'Until it holds', sliders: 'Until they click', case_sides: 'Start 1 cm too far back, then push forward until they drop into place', case_half: 'The front needs this room',
+  case_front: 'Until it clicks at both ends', case_handle: 'Until both pins click, then fold it down', handles: 'Until it clicks, then fold it down', supports: 'Bend off all four supports', push: 'Until all three drop into place', base_feet: 'Until they click',
+  apart_front: 'Push the spring aside, then lift that end. One end at a time', apart_walls: 'Lift the bottom a little first', apart_top: 'Take the drawers out first', cover: 'Until both tabs click', out_press: 'Both at the same time', out_simple: 'Squeeze both sides at the same time' };
+const told = s => { const k = s.id.replace(/@.*/, ''), t = s.title; return k === 'front' || k === 'ends' ? (/both ends/.test(t) ? 'Until it clicks at both ends' : 'Until it clicks') : k === 'sides' ? (/2 cm/.test(t) ? 'Start 2 cm too far forward' : '') : k === 'drawer' ? (/2 cm/.test(t) ? 'Start 2 cm too far forward' : /1 cm/.test(t) ? 'Start 1 cm too far back, as before' : '') : k === 'drawers' ? (/until they click/.test(t) ? (s.move.length > 1 ? 'Until they click' : 'Until it clicks') : /until it clicks/.test(t) ? 'Until it clicks' : '') : NOTES[k] || ''; };
 // A step: { id, kind: 'build' | 'use', title (for people who cannot see the picture), note: a few words that stand on the picture, where it cannot say it, parts: [{ i: which entry of partsPlan(), n, show: piece }], times: how often (0: once),
 //   done: pieces that are there already, still: new pieces that lie ready, move: [{ pieces, path, turn, arrow }], turned: how the whole thing is held, cam: [turn, height] in degrees,
 //   zoom: [{ at, span, cam, arrow }] close-ups, marks: small signs, show: how far along its way a piece is drawn on paper (0: at the start) }
@@ -306,12 +311,12 @@ function steps(d, kit) {
   const P = kit.P, Q = pieces(d, kit), S = [], n = d.n, [cx0, cx1, cz0, cz1, cy1] = P.cab, [px0, px1, py0, py1, pt] = P.panel, H = cz1 - cz0 + 2 * pt;
   const idx = (part, test = () => true) => d.plan.findIndex(e => e.part === part && test(e)), need = (part, show, count, test) => { const i = idx(part, test); return i < 0 ? null : { i, n: count === undefined ? d.plan[i].qty : count, show }; };
   const go = (ps, ...path) => ({ pieces: ps, path: [...path.map(t => Array.isArray(t) ? { t } : t), ...FINISHED], turn: 0 });
-  let sect = 'frame'; const w = d.only, add = s => { if (!w || w.show.includes(sect)) S.push({ kind: 'build', times: 0, done: [], still: [], move: [], zoom: [], marks: [], cam: [32, 26], show: 0, turned: '', ...s, parts: (s.parts || []).filter(Boolean) }); };
+  let sect = 'frame'; const w = d.only, add = s => { if (!w || w.show.includes(sect)) S.push({ note: told(s), kind: 'build', times: 0, done: [], still: [], move: [], zoom: [], marks: [], cam: [32, 26], show: 0, turned: '', ...s, parts: (s.parts || []).filter(Boolean) }); };
   const far = (v, f, least, most) => Math.max(least, Math.min(most, v * f)), W = px1 - px0, D = py1 - py0, out = far(W, 0.4, 55, 110);
   const bottom = Q.cab('bottom'), back = Q.cab('back'), wl = Q.cab('side_left'), wr = Q.cab('side_right'), roof = Q.cab('top');
   const base = [bottom, ...Q.feet];
-  // How far the parts go to lock each other (mm): a side forward on the bottom; the back down behind the sides; a bar from where it waits to where it holds; a drawer's walls forward, and up at the end (0.3 less than the model leaves: there the bottom rides on the windows); its front down
-  const MV = (([side, back, bar, , , , walls, drop, front]) => ({ side, back, bar, walls, drop: drop - 0.3, front }))(P.moves), bars = SIDES.map(s => Q.bar(s)), waiting = bars.map(p => Q.moved(p, [0, MV.bar, 0]));
+  // How far the parts go to lock each other (mm): a side forward on the bottom; the back down behind the sides; a bar from where it waits to where it holds; a drawer's walls forward, and up at the end (a little less than the model leaves: there the bottom rides on the windows); its front down
+  const MV = (([side, back, bar, , , , walls, drop, front]) => ({ side, back, bar, walls, drop: Math.max(0.3, drop * 0.6), front }))(P.moves), bars = SIDES.map(s => Q.bar(s)), waiting = bars.map(p => Q.moved(p, [0, MV.bar, 0]));
   // two pictures of one place: before the last movement, with its arrow, and when it is right
   const twice = (at, span, cam, t, from, to) => [{ at, span, cam, t, arrow: { from, to } }, { at, span, cam, t: 1, ok: true }];
   // mk: the drawers that are put together; act: those that go in; there: those that stand in the cabinet at the end; inPlace: those that were in it before
@@ -367,11 +372,15 @@ function steps(d, kit) {
       { pieces: [portalAt(U)], path: [{ t: [0, 0, -L[3]], at: 0 }, { t: [0, 0, -L[3]], at: q(L[4]) }, { t: [0, 0, 0], at: q(bend) }, { t: [0, 0, 0], at: 1 }], turn: 0, noArrow: true, old: true }],
       zoom: [{ at: [P.cx, L[7] + 6, cz1 + pt], span: 105, cam: [14, 44], arrow: { from: [L[6] - 8, L[7] - 15, cz1 + pt], to: [L[6] + 26, L[7] - 15, cz1 + pt] } }], marks: ['open'], cam: [22, 30] });
   } else add({ id: 'top', title: 'Lower the top onto the cabinet', done: shell, move: [go([roof], [0, 0, out])], parts: [need('cabinet_top', roof)] });
-  { // the bars pull the top down: seen from the front, from a little below
-    const g = Q.box([bars[0]]), q = [g[1][0], (g[0][1] + g[1][1]) / 2, (g[0][2] + g[1][2]) / 2], fr = v => { const x = v < 0 ? g[1][0] + 2 : 2 * P.cx - g[1][0] - 2; return { from: [x, Math.min(g[1][1] + 6, q[1] + 34), g[0][2] - 3], to: [x, Math.min(g[1][1] + 6, q[1] + 34) - 30, g[0][2] - 3] }; };
+  // The bars, from the front and a little from below: however narrow, deep or low the cabinet is, the eye looks in through its open front, not through the other side
+  const barsFrom = (b, span, t, fwd) => {
+    const g = Q.box([b]), wide = 2 * (P.cx - g[1][0]), z = (g[0][2] + g[1][2]) / 2, len = g[1][1] - g[0][1], y = Math.min((g[0][1] + g[1][1]) / 2, g[0][1] + span * 0.42), tilt = Math.min(48, Math.max(11, Math.atan((wide - 14) / (y + span * 0.32)) / RAD)), low = Math.max(-16, -Math.atan((z - cz0) * 0.7 / (y + span * 0.32)) / RAD), arm = Math.min(len * 0.7, Math.max(30, span * 0.2 / Math.sin(tilt * RAD))) / 2;
+    return [-1, 1].map(v => { const x = v < 0 ? g[1][0] : 2 * P.cx - g[1][0], a = { from: [x - v * 2, y + arm, g[0][2] - 3], to: [x - v * 2, y - arm, g[0][2] - 3] }; return { at: [x, y, z], span, cam: [-v * tilt, low], t, arrow: fwd ? a : { from: a.to, to: a.from } }; });
+  };
+  { // the bars pull the top down
     const topOn = locked && spring ? [roof, barAt(L[2]), portalAt(L[2]), ...more(true)] : locked ? [roof, barAt(P.lock[1]), portalAt(P.lock[1])] : [roof], span = Math.min(120, Math.max(80, D * 0.62));
-    add({ id: 'bars_home', title: 'Push both bars forward with your thumb until they stop, about 1 cm. They pull the top down', done: [...base, back, wl, wr, ...topOn], move: bars.map((p, i) => ({ pieces: [p], path: [{ t: [0, MV.bar, 0] }, { t: [0, 0, 0] }], turn: 0, ...(i ? { noArrow: true } : { pts: Object.values(fr(-1)) }) })), cam: [30, -14], note: 'until they stop',
-      zoom: [-1, 1].map(v => ({ at: [v < 0 ? q[0] : 2 * P.cx - q[0], q[1], q[2]], span, cam: [-v * 48, -16], arrow: fr(v) })) });
+    add({ id: 'bars_home', title: 'Push both bars forward with your thumb until they stop, about 1 cm. They pull the top down', done: [...base, back, wl, wr, ...topOn], move: bars.map((p, i) => ({ pieces: [p], path: [{ t: [0, MV.bar, 0] }, { t: [0, 0, 0] }], turn: 0, noArrow: true })), cam: [Math.min(30, Math.atan(W * 0.8 / (D * 0.75)) / RAD), -14],
+      zoom: barsFrom(bars[0], span, 0, true) });
   }
   if (unlock) unlock();
   const cab = open => locked ? [...closedShell, roof, barAt(open ? L[2] : 0), portalAt(open ? L[2] : 0), ...more(open)] : [...closedShell, roof], carry = Q.one('carry_handle', 'carry_handle'), pins = [Q.one('pin_left', 'ch_dowel'), Q.one('pin_right', 'ch_dowel')], held = [];
@@ -613,9 +622,8 @@ function steps(d, kit) {
     add({ kind: 'use', id: 'apart_walls', marks: ['apart'], title: 'Without its front, lift the bottom a little and push the walls back 1 cm. The back comes out upward, and the sides come off', done: [], still: [fl], move: [{ pieces: ps, path: [{ t: [0, -MV.walls, MV.drop], at: 0 }, { t: [0, -MV.walls, 0], at: 0.15 }, { t: [0, 0, 0], at: 1 }], turn: 0, pts: [[P.cx, -P.faceT - 6, lb[0][2] + 8], [P.cx, P.gd * 0.36, lb[0][2] + 8]] }], show: 1, cam: [30, 34] });
   }
   if (!w || w.show.includes('frame')) {
-    const g = Q.box([bars[0]]), e = [g[1][0], g[1][1] + MV.bar, (g[0][2] + g[1][2]) / 2];
-    add({ kind: 'use', id: 'apart_top', marks: ['apart'], title: 'To take the cabinet apart, take the drawers out and slide both top bars back 1 cm. Then the top lifts off, the back comes up, and the sides go back and up', done: [...base, back, wl, wr, ...(locked ? [roof, barAt(L[2]), portalAt(L[2]), ...more(true)] : [roof])], move: waiting.map((p, i) => ({ pieces: [p], path: [{ t: [0, -MV.bar, 0] }, { t: [0, 0, 0] }], turn: 0, noArrow: true })), show: 1, cam: [30, -14],
-      zoom: [-1, 1].map(v => { const x = v < 0 ? g[1][0] + 2 : 2 * P.cx - g[1][0] - 2, y = (g[0][1] + g[1][1]) / 2; return { at: [x, y, e[2]], span: Math.min(120, Math.max(80, D * 0.62)), cam: [-v * 48, -16], t: 0, arrow: { from: [x, y - 14, g[0][2] - 3], to: [x, y + 16, g[0][2] - 3] } }; }) });
+    add({ kind: 'use', id: 'apart_top', marks: ['apart'], title: 'To take the cabinet apart, take the drawers out and slide both top bars back 1 cm. Then the top lifts off, the back comes up, and the sides go back and up', done: [...base, back, wl, wr, ...(locked ? [roof, barAt(L[2]), portalAt(L[2]), ...more(true)] : [roof])], move: waiting.map((p, i) => ({ pieces: [p], path: [{ t: [0, -MV.bar, 0] }, { t: [0, 0, 0] }], turn: 0, noArrow: true })), show: 1, cam: [Math.min(30, Math.atan(W * 0.8 / (D * 0.75)) / RAD), -14],
+      zoom: barsFrom(bars[0], Math.min(120, Math.max(80, D * 0.62)), 0, false) });
   }
 
   S.forEach((s, i) => { s.no = s.kind === 'build' ? i + 1 : 0; for (const p of s.parts) p.name = p.name || plain(d.plan[p.i].name); });
@@ -636,7 +644,7 @@ function ownSteps(d, kit) {
 // The labels of loose bins slide in from behind, before the bins stand in the drawer. l: [quarter turns of the bin, its piece, its label's or null]. Shown is the widest label
 function binLabel(Q, l) {
   l = l.filter(x => x[2]); if (!l.length) return null; const wide = x => { const b = Q.box([x[2]]); return Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]); }, x = l.reduce((a, b) => wide(b) > wide(a) ? b : a), a = x[0] * Math.PI / 2, back = [-Math.sin(a) * 30, Math.cos(a) * 30, 0].map(Math.round);
-  return { id: 'bin_labels', title: 'Slide the labels into the bins from behind until they click', times: l.length > 1 ? l.length : 0, done: [x[1]], move: [{ pieces: [x[2]], path: [{ t: back }, ...FINISHED], turn: 0 }], frame: { at: add3(Q.mid([x[2]]), back.map(v => v / 2)), span: Math.max(110, wide(x) * 1.5), cam: [32, 42] }, cam: [32, 42] };
+  return { id: 'bin_labels', note: 'Until they click', title: 'Slide the labels into the bins from behind until they click', times: l.length > 1 ? l.length : 0, done: [x[1]], move: [{ pieces: [x[2]], path: [{ t: back }, ...FINISHED], turn: 0 }], frame: { at: add3(Q.mid([x[2]]), back.map(v => v / 2)), span: Math.max(110, wide(x) * 1.5), cam: [32, 42] }, cam: [32, 42] };
 }
 // every part once: how many single pieces there are of it and what it looks like. Sets that print as one file (feet, labels, handles, keys) are counted piece by piece.
 function inventory(d, Q, S) {

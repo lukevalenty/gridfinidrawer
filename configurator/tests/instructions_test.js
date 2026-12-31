@@ -13,6 +13,7 @@ const DESIGNS = {
   'carry case with screws': ['h2d', 'carry', { carry_handle_pin: 'M3 screw', lock_type: 'click' }, ['unlock', 'pin_right']],
   'a cover and bins': ['h2c', 'workshop', { num_drawers: 3, drawer_bin_units: [6, 7, 7], drawer_covers: ['', 'sliding'], covered_drawers: false, grid_extra_thickness: 5, drawer_things: [[], [['plain', 0, 0, 2, 2, 0, [], 0]], [['plain', 0, 0, 2, 2, 0, [], 0]]] }, ['case_sides@1', 'case_cover@1', 'case_half@1', 'case_front@1', 'case_handle@1', 'bins@1', 'bins@2', 'cover', 'cover_open']],
   'on the floor': ['p1s', 'workshop', { grid_depth: 3, num_drawers: 2, floor_base: 'low', feet_style: 'push_in', foot_shape: 'round' }, ['feet', 'base_feet', 'base', 'base_shims']],
+  'narrow and deep': ['h2d', 'workshop', { grid_width: 2, grid_depth: 7, num_drawers: 2 }, ['bars_home', 'apart_top']],
   'large feet': ['h2d', 'workshop', { grid_width: 5, num_drawers: 1, feet_style: 'push_in', foot_shape: 'L' }, ['feet']],
 };
 const inPage = async (bed, use, params, steps) => {
@@ -22,6 +23,8 @@ const inPage = async (bed, use, params, steps) => {
     const kit = await I.build(d), X = I.steps(d, kit), used = new Map(), pull = L.filter(x => x.type === 'bins' && x.pull === 'flip_pull' && !x.cover).length, bare = q => /^(labels|handles|tpu_feet)/.test(d.plan[q.i].part);
     for (const s of X.steps) { for (const q of s.parts) if (!q.show || !kit.mesh.has(q.show.mesh)) wrong.push(`${what}, ${s.id}: no picture of ${q.name}`); for (const p of [...s.done, ...s.still, ...s.move.flatMap(m => m.pieces)]) if (!p || !kit.mesh.has(p.mesh)) wrong.push(`${what}, ${s.id}: a piece that is not there`); }
     for (const s of X.steps) if (s.id === 'labels') { const m = X.pieces.mid(s.move[0].pieces); if (Math.hypot(m[0] - s.frame.at[0], m[1] - s.frame.at[1]) > 3) wrong.push(`${what}: the close-up of the label is ${Math.round(Math.hypot(m[0] - s.frame.at[0], m[1] - s.frame.at[1]))} mm beside it`); }
+    // the eye that looks at a top bar is in the open front, not behind the other side
+    for (const s of X.steps) if (/^(bars_home|apart_top)$/.test(s.id)) for (const z of s.zoom) { const w = X.pieces.box([X.pieces.bar(z.at[0] < kit.P.cx ? 'right' : 'left')]), wall = z.at[0] < kit.P.cx ? w[0][0] : w[1][0], x = z.at[0] + Math.tan(z.cam[0] * Math.PI / 180) * z.at[1]; if (z.at[0] < kit.P.cx ? x > wall : x < wall) wrong.push(`${what}, ${s.id}: the close-up looks through a side`); }
     for (const q of X.inventory) used.set(q.i, (used.get(q.i) || 0) + q.n);
     d.plan.forEach((e, i) => { const want = /^(labels|tpu_feet|base_foot|base_shim)/.test(e.part) ? null : e.part === 'handles' ? d.only || e.one !== undefined ? 1 : pull : e.qty; if (want === null ? !used.get(i) : used.get(i) !== want) wrong.push(`${what}: ${e.name} is used ${used.get(i) || 0} times, not ${want === null ? 'at all' : want}`); });
     const names = X.inventory.filter(q => q.i >= 0 && !bare(q)).map(q => q.name + '|' + (q.more || '')), twice = names.filter((n, i) => names.indexOf(n) !== i); if (twice.length) wrong.push(`${what}: different parts with the same words: ${twice.join(', ')}`);

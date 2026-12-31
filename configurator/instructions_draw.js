@@ -226,7 +226,9 @@ function layout(p, step, w, h, o) {
   L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
   const z = o.zoom ? step.zoom.length : 0; let main = { x: m, y: L.head, w: w - 2 * m, h: h - L.head - m * 0.6 };
   if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
-  if (step.note) { L.note = { x: main.x, y: main.y + t * 1.7, size: t * 1.7 }; main = { ...main, y: main.y + t * 2.6, h: main.h - t * 2.6 }; }
+  // the sentence stands under the picture, in as many lines as it needs
+  if (step.note) { const size = t * 1.45, l = ['']; for (const word of step.note.split(' ')) { const a = l[l.length - 1], b = a ? a + ' ' + word : word; if (a && p.measure(b, size, true) > main.w) l.push(word); else l[l.length - 1] = b; }
+    const high = l.length * size * 1.25 + size * 0.45; L.note = { x: main.x + main.w / 2, y: main.y + main.h - high + size * 1.3, size, lines: l }; main = { ...main, h: main.h - high }; }
   L.zooms = [];
   if (z) {
     if (main.w > main.h * 1.05) { const s = Math.min(main.w * 0.32, (main.h - 6 * u * (z - 1)) / z, main.h * 0.72); main.w -= s + 8 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + main.w + 8 * u, y: main.y + (main.h - z * s - (z - 1) * 6 * u) / 2 + i * (s + 6 * u), s }); }
@@ -240,7 +242,7 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
   const { u, t } = L;
   if (step.no) p.text(String(step.no), x + L.m, y + L.m + L.no * 0.76, { size: L.no, bold: true });
   if (L.times) times(p, x + L.times.x, y + L.times.y, L.times.s, step.times);
-  if (L.note) p.text(step.note, x + L.note.x, y + L.note.y, { size: L.note.size, bold: true });
+  if (L.note) L.note.lines.forEach((l, i) => p.text(l, x + L.note.x, y + L.note.y + i * L.note.size * 1.25, { size: L.note.size, bold: true, align: 'center' }));
   for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
   for (const c of L.cells) {
     const im = stamps(c.q, c.w, c.th, step); p.image(im, x + c.x, y + c.y, c.w, c.th);
@@ -263,7 +265,7 @@ function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
 }
 // so it is right: a tick, black and white on paper too
 function right(p, x, y, r) { p.circle(x, y, r, { fill: '#1f7a45', stroke: PAPER, lw: r * 0.2 }); p.line([[x - r * 0.45, y + r * 0.04], [x - r * 0.1, y + r * 0.4], [x + r * 0.5, y - r * 0.36]], { stroke: PAPER, lw: r * 0.26, cap: 'round' }); }
-function view(pic, step, w, h) { const A = arrows(step, pic.kit); return step.frame ? { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) } : pic.fit(pic.corners(step, step.zoom.length ? [] : A.flatMap(a => a.pts)), step.cam[0], step.cam[1], w, h); }
+function view(pic, step, w, h) { const A = arrows(step, pic.kit); return step.frame ? { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) } : pic.fit(pic.corners(step, step.zoom.length && !step.move.some(m => m.pts) ? [] : A.flatMap(a => a.pts)), step.cam[0], step.cam[1], w, h); }
 // a whole step, still, as on paper
 function card(p, pic, step, x, y, w, h, o) {
   const L = layout(p, step, w, h, o); furniture(p, pic, step, L, x, y, o.dpr, o.stamps); pic.load(step);
