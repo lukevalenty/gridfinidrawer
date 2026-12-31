@@ -123,9 +123,9 @@ function kc_rest(a, b, L, i = 0) = i >= len(L) ? [[a, b]] : concat([[a, L[i][0]]
 // The outside shows one 45 degree line, exactly at the corner. Inside, B's outer skin (from v = xe_sk) rises past A's end and
 // A bears flat on the rest of B's end; where A's own clip needs B behind it, and on edges between two panels that both print
 // inside down (sk = 0), the 45 degree line runs right through.
-xe_G = joint_style == "solid" ? max(0.08, 0.1 - joint_fit) : 0.08 - jfs;
+xe_G = joint_style == "solid" ? max(0.1, 0.13 - joint_fit) : 0.08 - jfs;
 xe_g = 0.08;            // each side of the 45 degree seam, along v
-module xe_line_b(Ta, Tb, sk, g) let (o = Tb - Ta, k = 6, E = joint_style == "solid" ? 0.25 : 0.1)                // B's region (grown by g on A)
+module xe_line_b(Ta, Tb, sk, g) let (o = Tb - Ta, k = 6, E = joint_style == "solid" ? 0.35 : 0.1)                // B's region (grown by g on A)
     polygon([[max(sk, o) - (sk > o ? E : 0) - (sk > o ? 0 : g + k), sk > o ? -k : -k], if (sk > o) [sk - E, sk - E - o + g], [Tb + k, Ta + k + g], [Tb + 40, Ta + k + g], [Tb + 40, -k]]);
 module xe_line_a(Ta, Tb, sk, g) let (o = Tb - Ta, k = 6)                // A's region (grown by g on B)
     polygon([[-40, 0], [sk > o ? sk : o + g, 0], if (sk > o) [sk, sk - o - g], [Tb + k, Ta + k - g], [Tb + k, 40], [-40, 40]]);
