@@ -1,6 +1,6 @@
 # GridfiniDrawer
 
-A storage system for your things that you design yourself and print at home. You choose the size, every drawer and what goes inside it, the labels, and the colors; the parts snap together without screws or glue. It is compatible with [Gridfinity](https://gridfinity.xyz/), so bins you already have fit too.
+A storage system for your things that you design yourself and print at home. You choose the size, every drawer and what goes inside it, the labels, and the colors; the parts go together by hand, without screws or glue. It is compatible with [Gridfinity](https://gridfinity.xyz/), so bins you already have fit too.
 
 **[Open the configurator](https://lukevalenty.github.io/gridfinidrawer/)**
 
@@ -11,7 +11,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 ## Features
 
 - Cabinets from 1 to 8 grid units wide and 2 to 8 deep, with up to 28 drawers. The drawers can differ in height. The printer's bed sets the practical limit.
-- Snap joints on every edge. The cabinet panels go together in any order, and every main part carries its own name.
+- Solid joints on every edge. Each part locks the one before it, and only the last step clicks: no tools, no force, and nothing stays bent. It comes apart the same way. (Experimental, see below.)
+- Every main part says what it is and where it goes, like "2-3 DRAWER LEFT", and a map shows the place.
 - Drawer slides with stops, and levers to take a drawer out.
 - Or drawers without sliders, 4 units and higher, all in one piece or with a click-on front. Squeeze two pads to take one out.
 - Thin drawers for one layer of pencils, about 11 mm each, with or without sliders, and slim ones, 24 mm high.
@@ -19,7 +20,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Choices for every single drawer: its height, how it slides, its bottom, and its handle.
 - Bins and holders made to measure for tools, kitchen, desk, and craft things, loose or built into a drawer (experimental, see below).
 - Bins for drawers you already have, in a kitchen, a desk or a tool chest: type in width, depth and free height, and choose what goes in (experimental).
-- Optional: carry handle, lock for all drawers, covered drawers, and rounded edges.
+- Optional: carry handle, lock for all drawers, and rounded edges. A drawer can be covered by the one above it, or have its own cover that slides shut.
 - A color for every part. Drawers in one piece, too: front, handle, sides, back, and bottom can differ (experimental). The page says when that takes much longer.
 - Drawer handles that fold out and lie flat otherwise; or standing ones, or none, for all drawers or for single ones.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
@@ -39,6 +40,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 These are in the configurator, but no good test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
+- The joints of cabinet and drawers. They are new and stand on calculations and small test prints; no whole cabinet with them is on record yet
+- Drawer bottoms as covers with a flush bottom, which prints with small supports
 - A cover for a drawer: it slides shut over the bins, so you can carry the drawer like a case, and open it lies under the drawer. All its parts are printed, 4 wide and 4 deep; the newest cover and handle are not judged as a set yet. The cover needs TPU 75A and a printer that prints it together with PLA
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a handle that folds flat into the front (the handle is printed and works well, a whole drawer with it not yet), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
 - The drawer lock on cabinets 4 to 7 wide: it has a new lock spring that snaps to both ends (test-printed 3 wide and good, wider ones not yet)
@@ -59,7 +62,7 @@ If you print one of them, please [tell us how it went](#reporting-a-problem). Th
 2. Press **Get print file** and open the file in your slicer. The page says what to do there.
 3. Print the plates as they are placed.
 
-The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile, without supports. 
+The parts are made for PLA, a 0.4 mm nozzle, 0.2 mm layers, and the standard profile. Only one option prints with supports: drawer bottoms as covers. They are small and come off by hand; the print file has them set.
 
 The feet start as TPU printed into the bottom panel where the printer can do that: on Bambu Lab's H3C, H2C, H2D, H2D Pro, X2D, and P3C, and on printers with several toolheads that take soft TPU, like the Snapmaker U1 and the Prusa XL. You need a spool of TPU for them. All other printers start with solid feet in the cabinet's own plastic, and so do cabinets too big for both nozzles of a printer with two. You can pick another kind in the settings of the cabinet, under **Where it stands, and feet**. Every kind fits the same cabinet tops.
 
@@ -113,7 +116,7 @@ After a change, run `configurator/build.sh` and reload the page. [CONTRIBUTING.m
 | `configurator/` | The web page, its build script, and its tests |
 | `tools/` | Designs cabinets from the command line (`cabinet.js`); reads printer presets and filament colors from Bambu Studio and OrcaSlicer; holds the facts about printers and filaments of other makers and where each was read (`printer_facts.json`, `filament_facts.json`) |
 | `skills/` | Skills for AI assistants, among them designing the best bin for one use (`design-bins`), and judging a bin thoroughly (`evaluate-bins`) |
-| `checks/` | Geometry checks: overlaps, hooks, wrong ways to assemble, and more |
+| `checks/` | Geometry checks: overlaps, the way every part goes on, wrong ways to assemble, and more |
 | `docs/` | Pictures, and the sizes of household things the bins are made for |
 
 ## Let an assistant write the settings
