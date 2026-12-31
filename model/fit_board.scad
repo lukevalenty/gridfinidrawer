@@ -14,7 +14,8 @@ fb = "all";                             // what to show: blank (the board withou
 part = "none"; joint_style = "mixed"; grid_width = 3; grid_depth = 3; $fn = 32;
 function fb_j(i) = (i - 3) / 40;        // (3 prints true: number 5 of the gauge in lib/joints_mixed.scad, so 1 to 5 are its 3 to 7. The two printers whose fits are good are just beside it: configurator/fitboard.js, ZERO)
 joint_fit = fb_j(fb_i); jfs = 0.07 + joint_fit;
-gb_E = 0.025 - 2 * joint_fit; gb_C = 0.035 - 1.3 * joint_fit; gb_drop = (0.01 - 1.5 * joint_fit) * sqrt(2);
+gb_E = 0.025 - 2 * joint_fit; gb_C = 0.4; gb_drop = 0.35;      // only the side walls decide. Over the block and under its slopes there is plenty of room: on the first boards tops that print a little high, and
+                                        // round inner corners, stopped the block one or two numbers too early (the real joints have that room, 0.23 mm at least)
 
 fb_n = 5; fb_T = 7.5;                   // the numbers; the board is as thick as a drawer's back
 fb_G = kp_edge(0, 4)[1]; fb_g = [fb_G[0] - 2 * gu + gu, fb_G[1] - gu, fb_G[2], fb_G[3], fb_G[4], fb_G[5], fb_G[6], false, 0];      // ONE in a cell of its own
@@ -38,8 +39,8 @@ module fb_blank() difference() {
         fb_signs(1);
     }
 }
-// a sign for each row, and the same on its insert: a square, a bar. (The first boards had a dot, and other numbers)
-module fb_sign(k) linear_extrude(1) if (k == 0) square(3.8, center = true); else square([7, 1.8], center = true);
+// a sign for each row, and the same on its insert: a triangle, a bar. (Boards before had a dot and a square, and other numbers)
+module fb_sign(k) linear_extrude(1) if (k == 0) polygon([[-2.5, -2], [2.5, -2], [0, 2.4]]); else square([7, 1.8], center = true);
 module fb_signs(h) { translate([fb_W - 12, fb_yg + 4, 0]) fb_sign(0); translate([5, fb_yl + fb_n * fb_pl + 0.6, 0]) fb_sign(2); }
 // the inserts: a piece of the bottom's edge, its joint, and enough of the bottom to hold it by
 module fb_slab(a, b, d, h = 9.6) translate([a, -d, 0]) cube([b - a, d + 0.01, h]);

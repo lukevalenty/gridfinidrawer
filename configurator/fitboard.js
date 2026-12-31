@@ -6,7 +6,7 @@
 //   ZERO prints true, and every printer is brought there. The two printers on which all fits were tried out are just beside it: worked out layer by layer from the shapes of two older gauges, one prints about 0.01 mm a face
 //   too thin (6 on the gauge in lib/joints_mixed.scad, which is 4 here), the other 0 to 0.01 too fat. The firm shape of the joints is made for ZERO too: joint_fit = 0.
 //   A reading is good to about half a number, so half a number is left alone (SURE): rather a little too little than a correction that is not needed.
-//   The first boards (sign: a dot) counted otherwise. Their numbers were kept as `fits` and are not used; those of the boards since (sign: a square) are `fit2`.
+//   Boards before counted otherwise (signs: a dot, a square). Their numbers were kept as `fits` and `fit2` and are not used; those of the boards since (sign: a triangle) are `fit3`.
 //   It also keeps the narrowest place of the cabinet's hooks open: 0.25 mm, which can print shut on a printer that prints fatter.
 //   The board does not test the hooks: they bend, so they go in anyway. Nor the short slide of drawer sides: its narrow place is inside the lug, between two outlines, so the guide's number is right for it too.
 //   NOT USED YET (USED = false): the first two boards read 2 and 1 on printers whose parts fit well, so the page would have made all their parts slimmer for nothing. In those boards height and inner corners decided, not
@@ -55,7 +55,7 @@ function says(n, used = USED) {
 const odd = n => { n = clean(n); return !!(n && n[0] && n[1] && Math.abs(n[0] - n[1]) >= 3); };
 
 // ---------------------------------------------------------------- its print. The pieces keep the way they lie: the stick along X, its row along Y
-const BOX = [156, 126.4], PARTS = [['board', 'FIT BOARD', -8, 18.7], ['guide', 'GUIDE, square', -60, -40], ['long', 'LONG, bar', 72, 0]];      // where each one's middle is, from the middle of all
+const BOX = [156, 126.4], PARTS = [['board', 'FIT BOARD', -8, 18.7], ['guide', 'GUIDE, triangle', -60, -40], ['long', 'LONG, bar', 72, 0]];      // where each one's middle is, from the middle of all
 function place(bed) {
   const no = bed.no || [], g = 3, ok = (x, y) => x - BOX[0] / 2 >= g && y - BOX[1] / 2 >= g && x + BOX[0] / 2 <= bed.w - g && y + BOX[1] / 2 <= bed.d - g && no.every(([a, b, c, d]) => x + BOX[0] / 2 <= a - g || x - BOX[0] / 2 >= c + g || y + BOX[1] / 2 <= b - g || y - BOX[1] / 2 >= d + g);
   let best = null; const cx = bed.both ? (bed.both[0] + bed.both[1]) / 2 : bed.w / 2, cy = bed.d / 2;

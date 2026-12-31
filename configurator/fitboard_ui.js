@@ -4,8 +4,8 @@
 'use strict';
 {
 const F = FitBoard, K = PrintPlan.kit, R = PrintRoom, { make, button } = R.words1, fil = c => Filaments.get(c), hard = c => fil(c).family !== 'TPU', G = window.gfd;
-const fitsOf = id => (K.unitOf(id) || {}).fit2 || {}, both = n => n.map(x => x || '–').join(' and ');
-function set(id, key, n) { const f = { ...fitsOf(id) }; if (n) f[key] = n; else delete f[key]; K.setUnit(id, { fit2: f, ...(n ? { fitOld: false } : {}) }); R.refresh1(); }
+const fitsOf = id => (K.unitOf(id) || {}).fit3 || {}, both = n => n.map(x => x || '–').join(' and ');
+function set(id, key, n) { const f = { ...fitsOf(id) }; if (n) f[key] = n; else delete f[key]; K.setUnit(id, { fit3: f, ...(n ? { fitOld: false } : {}) }); R.refresh1(); }
 
 // (before there is a plan: the filament of the cabinet's sides)
 const usual = id => { try { return Paint.filament(G.state.paint, 'cabinet_side_left', 'body', K.unitOf(id).r.bed); } catch (_) { return '10100'; } };
@@ -18,7 +18,7 @@ function section(id, codes, again) {
     row(k, n ? `${both(n)}${mine.length > 1 || own.length ? ', for every color without its own numbers' : ''}` : 'Not tried yet. It prints as it always did.', like, n);
     for (const c of own) row(fil(c).label, `${both(fitsOf(id)[F.keyOf(c, true)])}, its own numbers`, c, true);
   }
-  if ((K.unitOf(id) || {}).fitOld) g.append(make('p', 'notice', 'Your numbers came from the first board, with a dot. They were read wrongly, so they are not used any more. Please print the new board, with a square.'));
+  if ((K.unitOf(id) || {}).fitOld) g.append(make('p', 'notice', 'Your numbers came from an older board, with a dot or a square. It was too tight, so they are not used any more. The new board has a triangle.'));
   g.append(make('p', 'note', 'One small print shows how well parts will fit. You can print without it.')); return g;
 }
 
@@ -27,12 +27,12 @@ const W = 140, H = 88.6, at = (e, x, y, w, h) => { e.style.left = `${x / W * 100
 const block = (x, y, w, h, c) => `<path class="${c}" d="M${x} ${H - y - 3}v${3 - h}h${w}v${h - 3}l-3 3h${6 - w}z"/>`, leg = (x, y, w, h, c, m) => `<path class="${c}" d="${m ? `M${x + w} ${H - y}v${-h}h${-w}v${h - 3}l3 3z` : `M${x} ${H - y}v${-h}h${w}v${h - 3}l-3 3z`}"/>`;
 function board(n, tap) {
   const b = make('div', 'fb-board'), X = i => 14 + (i - 1) * 21.6, Y = i => 12 + (i - 1) * 11.4, yg = H - 11.4, s = [], w = 'fb-hole';
-  s.push(`<rect class="fb-plate" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2"/><rect class="fb-open" x="22.5" y="${H - 9 - 59.6}" width="101" height="59.6" rx="2"/><rect class="fb-sign" x="126" y="${H - yg - 6}" width="4" height="4"/><rect class="fb-sign" x="1.5" y="${H - 70.5}" width="7" height="1.9"/>`);
+  s.push(`<rect class="fb-plate" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2"/><rect class="fb-open" x="22.5" y="${H - 9 - 59.6}" width="101" height="59.6" rx="2"/><path class="fb-sign" d="M125.5 ${H - yg - 2}h5l-2.5 -4.4z"/><rect class="fb-sign" x="1.5" y="${H - 70.5}" width="7" height="1.9"/>`);
   for (let i = 1; i <= F.MOST; i++) { s.push(block(X(i) - 9.3, yg, 18.6, 8, w), leg(11.7, Y(i), 7, 8, w), leg(127.3, Y(i), 7, 8, w, true), `<text x="${X(i)}" y="${H - yg + 5.3}">${i}</text><text x="5" y="${H - Y(i) - 2.4}">${i}</text>`); }
   if (n[1]) s.push(`<rect class="fb-in" x="10" y="${H - Y(n[1]) - 8}" width="126" height="8" rx=".8"/><rect class="fb-sign" x="69.5" y="${H - Y(n[1]) - 5}" width="7" height="1.9"/>`);
-  if (n[0]) s.push(`<rect class="fb-in" x="${X(n[0]) - 10.5}" y="${H - yg - 9.6}" width="21" height="9.6" rx=".8"/><rect class="fb-sign" x="${X(n[0]) - 2}" y="${H - yg - 6.8}" width="4" height="4"/>`);
+  if (n[0]) s.push(`<rect class="fb-in" x="${X(n[0]) - 10.5}" y="${H - yg - 9.6}" width="21" height="9.6" rx=".8"/><path class="fb-sign" d="M${X(n[0]) - 2.5} ${H - yg - 2.8}h5l-2.5 -4.4z"/>`);
   b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s.join('')}</svg>`;
-  const spot = (r, i, ...p) => { const e = at(button('', undefined, () => tap(r, i), `${r ? 'Long bar' : 'Block with the square'} in ${i}`), ...p); e.setAttribute('aria-pressed', String(n[r] === i)); e.dataset.k = `${r}${i}`; b.append(e); };
+  const spot = (r, i, ...p) => { const e = at(button('', undefined, () => tap(r, i), `${r ? 'Long bar' : 'Block with the triangle'} in ${i}`), ...p); e.setAttribute('aria-pressed', String(n[r] === i)); e.dataset.k = `${r}${i}`; b.append(e); };
   for (let i = 1; i <= F.MOST; i++) spot(0, i, X(i) - 10.8, yg - 6.4, 21.6, 17.4); for (let i = F.MOST; i > 0; i--) spot(1, i, 0, Y(i) - 1.7, W, 11.4);
   return b;
 }
@@ -59,13 +59,13 @@ function open(id, first, done) {
       sel.append(...colors.map(x => new Option(fil(x).name, x))); sel.value = code; sel.dataset.k = 'spool'; sel.addEventListener('change', () => { code = sel.value; const f = F.find(fitsOf(id), code); n = f ? f.n.slice() : [null, null]; own = !!(f && !f.borrowed); msg = ''; draw(); }); lb.append(sel);
       const b = button('primary wide', busy ? 'Making it …' : 'Save the board', async () => { if (busy) return; busy = true; draw(); try { await save(id, code, t => { msg = t; draw(); }); } catch (e) { msg = 'That did not work. Check your internet connection, then try again.'; console.error(e); } busy = false; draw(); }); b.dataset.k = 'save'; b.disabled = busy;
       one.append(h('1', 'Print the fit board'), lb, b, make('p', 'note', 'One board and two pieces to push in, about an hour, 28 g.')); const say = make('p', 'fb-say', msg); say.setAttribute('role', 'status'); one.append(say);
-      two.append(h('2', 'Try the pieces, then tap where they fit'), make('p', '', 'The board has a square on it; an older one with a dot counts otherwise. Turn the board over. Push each piece in by hand and start at 1. Leave it in the highest number where no gap is left.'), board(n, (r, i) => { n[r] = i; none = false; keep(); draw(); }));
+      two.append(h('2', 'Try the pieces, then tap where they fit'), make('p', '', 'The board has a triangle on it. Older ones, with a dot or a square, count otherwise. Turn the board over. Push each piece in by hand and start at 1. Leave it in the highest number where no gap is left.'), board(n, (r, i) => { n[r] = i; none = false; keep(); draw(); }));
       const x = button('linkish', 'A piece does not even go into 1', () => { none = !none; draw(); }); x.dataset.k = 'none'; x.setAttribute('aria-expanded', String(none)); two.append(x);
       if (none) two.append(make('p', 'notice', 'Then this printer prints very fat with this filament, more than the page can make up for. Run the flow calibration in your slicer, then print a new board. Until then everything prints as it always did.'));
       const kids = [one, two], l = F.clean(n);
       if (l) {
         const r = make('section', 'fb-res'); r.setAttribute('role', 'status'); r.append(make('h3', '', l[0] && l[1] ? `${l[0]} and ${l[1]}` : `${l[0] || l[1]}, and one is missing`)); for (const t of F.says(l)) r.append(make('p', '', t));
-        if (F.odd(l)) r.append(make('p', 'notice', 'These two are far apart. Try both pieces once more.')); if (!l[0]) r.append(make('p', '', 'The block with the square is the important one.'));
+        if (F.odd(l)) r.append(make('p', 'notice', 'These two are far apart. Try both pieces once more.')); if (!l[0]) r.append(make('p', '', 'The block with the triangle is the important one.'));
         const f = make('fieldset', 'fb-for'); f.append(make('legend', '', 'Use these numbers for')); for (const [v, t] of [[false, `Every ${kind} in ${p.name}`], [true, `Only ${fil(code).name}`]]) { const q = make('label', 'rm-tick'), i = make('input'); i.type = 'radio'; i.name = 'fb-for'; i.checked = own === v; i.dataset.k = `for${v}`; i.addEventListener('change', () => { if (own) set(id, F.keyOf(code, true), null); else if (!fitsOf(id)[F.keyOf(code, true)] && had === null) set(id, F.keyOf(code), null); own = v; keep(); draw(); }); q.append(i, make('span', '', t)); f.append(q); }
         const z = button('linkish', 'Forget these numbers', () => { set(id, F.keyOf(code, own), null); const g = F.find(fitsOf(id), code); n = g ? g.n.slice() : [null, null]; own = false; draw(); }); z.dataset.k = 'forget'; r.append(f, z); kids.push(r);
       }
