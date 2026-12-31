@@ -10,7 +10,8 @@
 // ---- THE FIT. One number: how much room the tooth has over its ledge. More if the hooks do not click home, less if the joint feels loose (0.05 mm at a time).
 xa_play = 0.106;
 // how far the squash ribs in a block's pocket stand in the way (as on the test plate: 0.1); 0 = they just touch
-xa_sq = joint_style == "mixed" ? 0 : 0.1;                     // mixed: the ribs touch, nothing is squashed
+xa_sq = 0.1;
+xa_sqz = joint_style == "mixed" ? min(0, xa_sq) : xa_sq;      // (mixed: the ribs only touch)
 xa_ribs = true;
 
 xa_ta = tan(12);
@@ -133,6 +134,6 @@ module xa_rib(h, t, w0 = 0.5, w1 = 1.1, b = 0.6) hull() { translate([-b, -0.3, w
 // f: the pocket's face towards P; bh: the block's height; at: the ribs beside the block, [v, where they start]
 xa_at = [[1.9, 0.5], [4.9, 0.5]]; xa_a45 = [[1.4, 2.0], [3.2, 3.8]];         // the second for a 45 degree seam: there the pocket has sides only behind the seam
 module xa_rib_set(f, bh, at = xa_at) if (xa_ribs && !jc) for (s = [1, -1]) scale([s, 1, 1]) {
-    for (q = at) translate([xa_bw + xa_bg, q[0], 0]) rotate(90) xa_rib(xa_bg + xa_sq, bh - 0.05, q[1], q[1] + 0.6, b = q[1] > 1 ? 0.45 : 0.6);
-    translate([6.1, f, 0]) xa_rib(0.08 + xa_sq, bh - 0.05);
+    for (q = at) translate([xa_bw + xa_bg, q[0], 0]) rotate(90) xa_rib(xa_bg + xa_sqz, bh - 0.05, q[1], q[1] + 0.6, b = q[1] > 1 ? 0.45 : 0.6);
+    translate([6.1, f, 0]) xa_rib(0.08 + xa_sqz, bh - 0.05);
 }

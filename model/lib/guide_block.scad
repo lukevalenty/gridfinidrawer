@@ -17,7 +17,8 @@ gb_v1 = 1.5; gb_v2 = 1.9;               // ... from here to here: early, so that
 gb_g = 0.16;                            // gap on the slopes (square to them): the block sinks 0.23 until it rests
 gb_b = 0.25; gb_c = 0.3;  gb_e = 0.3;   // play under the foot, over the block, beside it: goes in up to 0.15 fat (2.41 x 0.15 + 0.15 <= gb_c + 1.41 gb_g)
 gb_m = 0.8;                             // flare of the mouth
-gb_sq = joint_style == "mixed" ? 0 : 0.1;                            // ONE setting for all joints: how much a rib is squashed once the block rests in its seat
+gb_sq = 0.1;                            // ONE setting for all joints: how much a rib is squashed once the block rests in its seat
+gb_sqz = joint_style == "mixed" ? min(0, gb_sq) : gb_sq;      // (mixed: the ribs only touch)
 gb_drop = gb_g * sqrt(2);
 // section: foot half width k at height b, slopes, sides at s, top t
 function gb_sec(k, b, s, t) = let (q = min(b + s - k, t - 0.2)) [[-k, b], [k, b], [s, q], [s, t], [-s, t], [-s, q]];
@@ -36,5 +37,5 @@ module gb_pocket(h, s = gb_s, r = gb_r, rib = true, fu = 0) let (k = gb_kk(s) - 
     }
 // a rib on the pocket's ceiling at height z, from v0 (after a short ramp) to v1; gb_rw wide at its top
 gb_rw = 0.5; gb_ru = [-2.4, 2.4]; gb_rr = 0.4;
-module gb_rib(v0, v1, z) let (h = gb_c + gb_drop + gb_sq) for (u = gb_ru) translate([u, 0, 0]) hull() {
+module gb_rib(v0, v1, z) let (h = gb_c + gb_drop + gb_sqz) for (u = gb_ru) translate([u, 0, 0]) hull() {
     translate([-gb_rw / 2 - h / 5, v0, z]) cube([gb_rw + h / 2.5, v1 - v0 + 0.3, 0.3]); translate([-gb_rw / 2, v0 + gb_rr, z - h]) cube([gb_rw, v1 - v0 - gb_rr, h]); }

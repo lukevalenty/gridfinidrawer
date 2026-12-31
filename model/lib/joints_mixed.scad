@@ -16,13 +16,13 @@ mj = joint_style == "mixed";
 mj_gap = 3 / 10;                           // room between two faces that both print as outlines: it goes together on a printer that prints every face 0.15 mm too fat
 mj_S = 20 / 2;                            // the way it slides
 mj_1 = [[21.7, 37.7]]; mj_2 = [[9.0, 16.0], [28.7, 35.7]];      // a cell's lugs: ONE, TWO [front end, rear end]
-mj_0 = [[21.7, 39.3]];                  // the foremost one is wider than any other window: a side a whole cell too far forward does not go on
+mj_0 = [each [[21.7, 39.3]]];                  // the foremost one is wider than any other window: a side a whole cell too far forward does not go on
 mj_v = [1.8, 5.5]; mj_k = 4;            // the lip's thickness where it leaves the side; the lug's reach; the lean
 mj_d = 8 / 10;                           // THE DROP. While the side slides, the bottom rides this much higher on the windows' floor, with 0.4 of room round the lip. At the end it falls
                                         // behind a step: that is felt, it holds the side from sliding back by solid plastic, and the lean takes half of the room away
 function mj_g(h) = min(3.2, h - 2.2);         // the groove's depth ...
 function mj_e(h) = mj_g(h) - mj_d - 0.2;            // ... and how much of it the lip fills
-function mj_p(q) = q[1] - q[0] > 10 ? 1 : 3;                            // the shoulder
+function mj_p(q) = q[1] - q[0] > 10 ? (mj_h() > 6.3 ? 1 : 0.4) : 3;                            // the shoulder
 function mj_h() = min(9, floor((floor_t - 1.9 - fl_z0) / 0.2 + 0.01) * 0.2) - mj_d;
 // (the wide ones are so much lower that no small one gets into a wide window: a side turned round does not go on. Floors thinner than usual have no height for that)
 // (and a wide one has its lower front corner cut off, more than its shoulder at the rear, and the window is filled there: turned round it does not go in either)

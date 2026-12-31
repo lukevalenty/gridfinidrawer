@@ -192,7 +192,7 @@ cr_on = firm_corners && gb_sq > -0.4;     // (gb_sq: how far each is squashed)
 // one rib: P = [depth from the pocket's mouth, height] along it, w: half a crest
 module cr_rib(P, w = 0.25) for (i = [0 : len(P) - 2]) hull() for (k = [0, 1]) let (p = P[i + k], b = w + 0.35 + p[1] * 0.6) translate([p[0] - 0.005, 0, 0]) rotate([90, 0, 90])
     linear_extrude(0.01) polygon([[-b, -0.3], [b, -0.3], [b, 0], [w, max(0.02, p[1])], [-w, max(0.02, p[1])], [-b, 0]]);
-function cr_p(e, r, t = 0) = let (h = e + gb_sq) [[0.5, 0.02], [1.2, h], [r, h + t * (r - 1.2)]];          // t: the key's taper, which the rib follows
+function cr_p(e, r, t = 0) = let (h = e + gb_sqz) [[0.5, 0.02], [1.2, h], [r, h + t * (r - 1.2)]];          // t: the key's taper, which the rib follows
 module cr_front() if (cr_on && len(xy_z()) > 0) let (Q = xy_z(), q = Q[len(Q) - 1], own = xy_own() == [q], x = !own ? -min(2.4, xh_t / 2) : cur_u() != 5 ? -2.4 : -4.4, P = cr_p(xy_e, own ? 2 : 2.2, own ? 0 : 0.125))
     for (m = [0, 1]) translate([x, 0, m ? q[1] + xy_e : q[0] - xy_e]) mirror([0, 0, m]) rotate(-90) cr_rib(P);
 // (4 units, open: right under the back's upper block lies the arm of the lower one. There the lower rib stands under the lower block)
