@@ -499,7 +499,7 @@ $('shelf').addEventListener('change', () => { G.state.shelf = Math.min(9999, Mat
 const EXTRAS = [
   { p: 'carry_handle', n: 'Carry handle', t: 'Folds down into the top.', size: { grid_width: 4, grid_depth: 4 }, off: () => V('grid_width') >= 4 && V('grid_depth') >= 4 ? '' : 'Needs a width and a depth of 4 or more.' },
   { p: 'drawer_lock', n: 'Drawer lock', t: 'One sliding bar at the top keeps every drawer shut.', on: 'blade', no: 'none', size: { grid_width: 3 }, off: () => V('grid_width') >= 3 ? '' : 'Needs a width of 3 or more.' },
-  { p: 'covered_drawers', n: 'Covered drawers', t: 'Each drawer closes the one below, so small things stay in their own drawer when the cabinet tips over. The drawers\' bottoms print with small supports that you take off.', must: () => Drawers.thin(G.drawers()) ? 'Thin drawers need this: the drawer above is their lid.' : '' },
+  { p: 'covered_drawers', n: 'Covered drawers', t: 'Each drawer closes the one below, so small things stay in their own drawer when the cabinet tips over.', more: () => G.drawers().every(d => d.type === 'bins') && G.drawers().some(d => !d.made) ? ' The bottoms print with small supports that come off by hand.' : '', must: () => Drawers.thin(G.drawers()) ? 'Thin drawers need this: the drawer above is their lid.' : '' },
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
   { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
   { p: 'bin_stacking_lip', n: 'Room for stackable bins', t: 'For bins with a stacking rim. Drawers are 4.4 mm taller.' },

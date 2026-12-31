@@ -51,7 +51,7 @@ const FEATURES = {
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
-  flush_covers: { name: 'Drawer bottoms as covers', status: 'experimental', why: 'The bottom is level with the sides now and prints with small supports that you take off. Not test-printed yet.', used: d => !!d.get('covered_drawers') && d.drawers.some(x => x.type === 'bins' && !x.made) },
+  flush_covers: { name: 'Drawer bottoms as covers', status: 'experimental', why: 'They are level with the sides now. Not test-printed yet.', used: d => !!d.get('covered_drawers') && d.drawers.every(x => x.type === 'bins') && d.drawers.some(x => x.type === 'bins' && !x.made) },
   bins: { name: 'Bins for household things', status: 'experimental', why: NOTE, used: d => d.get('only_bins') ? (d.get('own_drawer_things') || []).length > 0 : d.drawers.some(x => x.things.length && x.bottom === 'gridfinity') },
   bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
   floor_base: { name: 'Floor base', status: 'tested', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },
@@ -95,9 +95,9 @@ api.drawers = (L, look, ks) => {
 };
 // the settings of a cabinet: the box of one extra. note: where its text stands
 api.extra = (p, box, note, on) => {
-  if (p !== 'drawer_lock' && p !== '') return;
+  if (!['drawer_lock', 'covered_drawers', ''].includes(p)) return;
   // (the lock: what it would be on these drawers, on or off)
-  const d = { get: n => n === 'drawer_lock' ? 'blade' : root.gfd.value(n), drawers: root.gfd.drawers() }, ks = p === '' ? ['join'] : ['spring_lock', 'lock', 'thin_lock'].filter(k => FEATURES[k].used(d)), k = ks.find(is);
+  const d = { get: n => n === 'drawer_lock' ? 'blade' : n === 'covered_drawers' ? true : root.gfd.value(n), drawers: root.gfd.drawers() }, ks = p === '' ? ['join'] : p === 'covered_drawers' ? ['flush_covers'].filter(k => FEATURES[k].used(d)) : ['spring_lock', 'lock', 'thin_lock'].filter(k => FEATURES[k].used(d)), k = ks.find(is);
   badge(box, !!k); if (k && on) note.textContent += ' ' + FEATURES[k].why;
 };
 // the settings of a cabinet: the kinds of feet
