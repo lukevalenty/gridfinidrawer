@@ -1,5 +1,5 @@
 // Plain names, help and limits for the settings on the "All settings" page. A setting that is not listed here keeps the
-// comment from the .scad and lands in "More settings" (or in "Joint shapes", for the values inside the joints).
+// comment from the .scad and lands in "More settings" (or in "Inner shapes", for the values inside the sliders and small parts).
 (function (root) {
 'use strict';
 const GROUPS = [
@@ -8,7 +8,7 @@ const GROUPS = [
   { k: 'walls', name: 'Walls and edges' }, { k: 'names', name: 'Part names and lever symbols' }, { k: 'view', name: 'View' },
   { k: 'fit', name: 'Fit', note: 'These values come from test prints. They rarely need changing. If you do: change one value by 0.05, print the parts it names, and try them before you print the rest.' },
   { k: 'more', name: 'More settings' },
-  { k: 'inside', name: 'Joint shapes', note: 'Internal shapes of the joints and sliders, under the names they have in the model. Changing them can make parts that do not fit together.' },
+  { k: 'inside', name: 'Inner shapes', note: 'Internal shapes of the sliders and other parts, under the names they have in the model. Changing them can make parts that do not fit together.' },
 ];
 // name: [group, label, help, more words to search for, {r: [least, most, step], auto: the value to start from when 0 = automatic is switched off (a number, or a function of the other settings),
 //        o: option names, link: the tab where it is set, fixed: shown, not editable}]
@@ -149,7 +149,7 @@ const L = {
   drawer_lock_view: ['view', 'Lock position', 'In the picture only. Automatic: unlocked while a drawer is open.', '', { o: { auto: 'Automatic', locked: 'Locked', unlocked: 'Unlocked' } }],
   sbs_show_keys: ['view', 'Show joining keys', 'In the picture only.'],
 
-  fit: ['fit', 'Play in the slides, label holders and cabinet back', 'Tight or loose: this one value works in several joints. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, DRAWER FRONT, the labels, and all five cabinet parts.', 'clearance tolerance tight loose gap slider', { r: [0, 0.4, 0.01] }],
+  fit: ['fit', 'Play in the slides and label holders', 'Tight or loose: this one value works in several places. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, DRAWER FRONT, the labels, and all cabinet parts.', 'clearance tolerance tight loose gap slider', { r: [0, 0.4, 0.01] }],
   slide_gap: ['fit', 'Space beside each drawer', 'Between a drawer and the cabinet wall. Changes the width of the cabinet: print everything again.', 'clearance tolerance tight loose gap slider', { r: [0.4, 1.5, 0.05] }],
   slider_thickness: ['fit', 'Slider thickness', 'In steps of 0.2. The levers and their stops follow it. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, CABINET LEFT and RIGHT.', 'tight loose', { r: [5, 5.8, 0.2] }],
   groove_depth: ['fit', 'Depth of the slide grooves', '', 'slider', { r: [2.7, 3.4, 0.05] }],

@@ -208,7 +208,7 @@ These values come from test prints. They rarely need changing. If you do: change
 | `groove_undercut` | Slope behind each lip | 0.6 to 1.4 | 1 |  |
 | `groove_lead_in` | Wider start of the grooves | 0 to 30 | 12 | Helps the slider in. |
 | `slide_max_width` | Tallest slider | 0 to 60 | 31.35 | 0 means no limit. |
-| `fit` | Play in the slides, label holders and cabinet back | 0 to 0.4 | 0.15 | Tight or loose: this one value works in several joints. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, DRAWER FRONT, the labels, and all five cabinet parts. |
+| `fit` | Play in the slides and label holders | 0 to 0.4 | 0.15 | Tight or loose: this one value works in several places. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, DRAWER FRONT, the labels, and all cabinet parts. |
 | `handle_flip_fit` | Play in the fold-out handle hinge | 0.15 to 0.4 | 0.25 | Print again: DRAWER HANDLE. |
 | `label_detent` | How firmly a label clicks in | 0 to 0.8 | 0.5 | Print again: the labels. |
 | `foot_fit` | How tightly the feet sit | 0 to 0.4 | 0.15 | More holds tighter. |
