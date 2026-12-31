@@ -9,15 +9,13 @@
 //   Boards before counted otherwise (signs: a dot, a square). Their numbers were kept as `fits` and `fit2` and are not used; those of the boards since (sign: a triangle) are `fit3`.
 //   It also keeps the narrowest place of the cabinet's hooks open: 0.25 mm, which can print shut on a printer that prints fatter.
 //   The board does not test the hooks: they bend, so they go in anyway. Nor the short slide of drawer sides: its narrow place is inside the lug, between two outlines, so the guide's number is right for it too.
-//   NOT USED YET (USED = false): the first two boards read 2 and 1 on printers whose parts fit well, so the page would have made all their parts slimmer for nothing. In those boards height and inner corners decided, not
-//   only the side walls. The numbers are kept, but no print file changes until prints have shown which number means "nothing to do".
 //   Everything stays as it was without numbers. They belong to a printer, a filament and how the printer is set now; they are kept with the printer on this device (printplan.js: units) and are never in a link.
 //   Kept by the kind of filament ("PLA Basic"), and for a color that has its own board by kind and code ("PLA Basic|10100"), which goes first.
 // Runs in node too.
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Filaments = node ? require('./filaments.js') : root.Filaments;
-const USED = false, GOOD = [3, 4], MOST = 5, SURE = 0.5, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
+const USED = true, GOOD = [3, 4], MOST = 5, SURE = 0.5, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
 const less = v => Math.sign(v) * Math.max(0, Math.abs(v) - SURE), off = g => g < GOOD[0] ? less(g - GOOD[0]) : g > GOOD[1] ? less(g - GOOD[1]) : 0, r4 = v => Math.round(v * 1e4) / 1e4, r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5;
 const clean = a => { if (!Array.isArray(a)) return null; const l = ROWS.map((_, i) => Number.isInteger(a[i]) && a[i] >= 1 && a[i] <= MOST ? a[i] : null); return l.some(Boolean) ? l : null; };
 const kind = code => { const f = Filaments.get(code); return [f.brand, f.typeName].filter(Boolean).join(' '); };
