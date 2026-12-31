@@ -68,6 +68,9 @@ xj_wt = xj_row(true); xj_wb = xj_row(false);
 xj_H = cab_z1 - cab_z0; xj_nz = max(1, floor((xj_H - 2.4) / gu)); xj_mz = (cab_z0 + cab_z1) / 2;
 xj_dk = kc_on ? min(26, xj_H - (xj_nz - 1) * gu - 2 * xj_rt - 0.6) : xj_d;   // KEYS: the two pairs stand further apart here than anywhere else
 xj_wk = [for (k = [0 : xj_nz - 1]) let (m = xj_mz + (k + 0.5 - xj_nz / 2) * gu, o = kc_on ? -1 : k % 2 == 0 ? 1 : -1) kc_on ? [m + xj_dk / 2, m - xj_dk / 2, xj_hi] : xj_put(k, o, m - xj_len / 2, xj_hi)];
+// joint_style = "mixed": which places have a latch, [bottom, top] (lib/joints_snaps.scad)
+mj_pick = [for (e = [-1, 1]) let (Q = e > 0 ? xj_wt : xj_wb, n = len(Q), C = [for (i = [0 : 1 : n - 1]) if (jh_ok(e, Q[i])) i]) [for (i = C) if (len([for (k = C) if (mj_rank(k, n) < mj_rank(i, n)) k]) < mj_n(e)) i]];
+if (mjc) { t = len(mj_pick[0]) + (js_lid ? 0 : len(mj_pick[1])); if (t * mj_LA < 0.98 * mj_need()) echo(str("WARNING cabinet joints: room for ", t, " latches a side only, for the strength of joint_style any it takes ", ceil(mj_need() / mj_LA))); echo("LATCHES", mj_pick, "force of any", mj_need(), "here", t * mj_LA); }
 for (t = [true, false]) if (len(t ? xj_wt : xj_wb) < grid_depth) echo(str("WARNING cabinet joints: ", grid_depth - len(t ? xj_wt : xj_wb), " of ", grid_depth, " places along a wall's ", t ? "top" : "bottom", " edge have no room"));
 if (xj_H < xj_len + 1.6) echo("WARNING cabinet joints: too low for a whole place at the back's side edges");
 echo(str("cabinet joints: hook pairs along a wall's top edge ", 2 * len(xj_wt), ", bottom ", 2 * len(xj_wb), ", rear ", 2 * len(xj_wk), "; along the back's top edge ", len(xj_kt[0]) + len(xj_kt[1]), ", bottom ", len(xj_kb[0]) + len(xj_kb[1])));
@@ -96,7 +99,7 @@ kc_w = 10; kc_e = 1.5;                  // a tab's width, and the skin left betw
 kc_g = 0.25;                            // room beside a tab, each side
 kc_b = 4.0; kc_v = 1.2;                 // this block's width; solid between its hole and the pair's pocket
 // the tabs along a wall's edge: [from, to]
-function kc_tabs(e) = !kc_on ? [] : e > 0 ? [] : e < 0 ? [[back_y0 - kc_e - kc_w, back_y0 - kc_e]] : js ? let (a = jp_c(xj_nz - 1, xj_nz) + jr_r() + 2.6) [[a, min(a + 8, cab_z1 - 1.4)]] : let (q = xj_wk[len(xj_wk) - 1]) let (k = kc_keys(0)) [[q[1] + xj_op + 0.6, (len(k) > 0 ? k[0][0] - xa_bg : q[0] - xj_ob) - 0.6]];      // (top: xw_y0)
+function kc_tabs(e) = !kc_on ? [] : e > 0 ? [] : e < 0 ? [[back_y0 - kc_e - kc_w, back_y0 - kc_e]] : jc ? let (a = jp_c(xj_nz - 1, xj_nz) + jr_r() + 2.6) [[a, min(a + 8, cab_z1 - 1.4)]] : let (q = xj_wk[len(xj_wk) - 1]) let (k = kc_keys(0)) [[q[1] + xj_op + 0.6, (len(k) > 0 ? k[0][0] - xa_bg : q[0] - xj_ob) - 0.6]];      // (top: xw_y0)
 function kc_keys(e) = !kc_on || e != 0 || xj_nz < 2 ? [] : let (q = xj_wk[len(xj_wk) - 1], b = q[0] - xj_ob - kc_v - xa_bg) [[b - kc_b, b, q[2][1]]];      // [from, to, height]
 // 4. FINGERS, right through both thicknesses, at both ends of the edges between back and top or bottom, instead of the 45 degree line there:
 //      top      ONE wide one of the back's between TWO narrow ones of the top's       bottom    ONE wide one of the bottom's, the corner itself, then one of the back's
@@ -149,10 +152,10 @@ module xw_blank() let (cr = pe_r * 0.586, cv = pb_r * 0.586, x1 = cab_x0 + wt, z
         xe_wall(x1, cab_z1, 1) { xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_g); if (xw_y0 > 0) translate([-1, -20, 0]) cube([xw_y0 + 1 + xw_fg, 60, 40]); }
         xe_wall(x1, cab_z0, -1) xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_g);
         // (the corners behind belong to top and bottom: up there the back is cut away, and so the wall stays whole)
-        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(kc_on ? cab_z0 - xe_g : z0 - 1, kc_on ? cab_z1 + xe_g : z1 + 1) translate([0, js ? -0.02 : -fit]) xe_line_a(panel_t, wt, xw_sk, xe_g);
+        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(kc_on ? cab_z0 - xe_g : z0 - 1, kc_on ? cab_z1 + xe_g : z1 + 1) translate([0, jc ? -0.02 : -fit]) xe_line_a(panel_t, wt, xw_sk, xe_g);
         // the windows for the tabs
         for (k = kc_tabs(-1)) xe_wall(x1, cab_z0, -1) translate([k[0] - kc_g, -20, 0]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
-        for (k = kc_tabs(0)) place([x1, back_y0, 0], Z, neg(X), Y) translate([k[0] - kc_g, -20, js ? -0.02 : -fit]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
+        for (k = kc_tabs(0)) place([x1, back_y0, 0], Z, neg(X), Y) translate([k[0] - kc_g, -20, jc ? -0.02 : -fit]) cube([k[1] - k[0] + 2 * kc_g, 60, 40]);
         // outer edges: 45 degrees, tangent to the panels' rounds (this face prints on the bed)
         for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) polygon([[cab_x0 - 1, -1], [cab_x0 + cr + 1, -1], [cab_x0 - 1, cr + 1]]);
         if (cv > 0) translate([0, 0, z0 - 1]) linear_extrude(z1 - z0 + 2) polygon([[cab_x0 - 1, y1 + 1], [cab_x0 + cv + 1, y1 + 1], [cab_x0 - 1, y1 - cv - 1]]);
@@ -164,10 +167,10 @@ function xj_of(e) = e > 0 ? xj_wt : e < 0 ? xj_wb : xj_wk;
 module xw_own() for (q = xj_of($e)) translate([q[1], 0, $e == 0 ? -fit : 0]) xe_swap() let ($c = $e == 0 ? xc_wk : xc_w) children();        // the wall's own pairs
 module xw_theirs() for (q = xj_of($e)) xe_at(q[0]) let ($c = xc_p(q[2][0]), $bh = q[2][1]) children();                                    // the other panels' pairs
 module xw_cut() {
-    if (js) js_wall_cut(); if (!js || js_lid) xw_edges() if (!js || $e > 0) { xw_own() xa_own_cut($c, hi = xw_sk); xw_theirs() xa_socket($c, hang = true, droop = xw_droop); }
+    if (jc) js_wall_cut(); if (!jc || js_lid) xw_edges() if (!jc || $e > 0) { xw_own() xa_own_cut($c, hi = xw_sk); xw_theirs() xa_socket($c, hang = true, droop = xw_droop); }
     for (z = [cab_z0 - 40 + 0.01, cab_z1 - 0.01]) translate([-500, -5, z]) cube([1000, 5 + xw_fg, 40]);
 }
-module xw_tines() { if (js) js_wall_add(); if (!js || js_lid) xw_edges() if (!js || $e > 0) { xw_own() xa_tines($c, bed = 2, ph = xw_sk + 0.01); if ($xt < 2) xw_theirs() difference() { xe_block($bh) xw_block_2d($bh); xa_socket($c, hang = true, droop = xw_droop); }
+module xw_tines() { if (jc) js_wall_add(); if (!jc || js_lid) xw_edges() if (!jc || $e > 0) { xw_own() xa_tines($c, bed = 2, ph = xw_sk + 0.01); if ($xt < 2) xw_theirs() difference() { xe_block($bh) xw_block_2d($bh); xa_socket($c, hang = true, droop = xw_droop); }
     if ($xt < 2) for (k = kc_keys($e)) kc_block(k) xw_block_2d(k[2]); } }
 // side-by-side key pockets reach over the seam into the walls' skin: the same pocket in both (and 0.1 further in: the pry notch would
 // leave a film at the skin's end)
@@ -227,9 +230,9 @@ module xb_plan_2d() translate([panel_x0, back_y0]) difference() {
     square([cabinet_width, panel_t]);
     if (pb_r > 0) for (m = [0, 1]) translate([m * cabinet_width, panel_t]) mirror([m, 0]) difference() { translate([-1, -pb_r]) square([pb_r + 1, pb_r + 1]); translate([pb_r, -pb_r]) circle(r = pb_r); translate([pb_r - 0.01, -pb_r - 1]) square(1); }
 }
-module xb_cut() { xp_wall_cut(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); for (t = [true, false], q = [t ? xj_kt : xj_kb]) if (js_new(t ? 1 : -1)) xb_edge(t) jl_back_cut(t); else xb_edge(t) xq_cut(q[0], q[1], t, true); if (kc_on && !(js && !js_lid)) kc_feet(); }
+module xb_cut() { xp_wall_cut(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); for (t = [true, false], q = [t ? xj_kt : xj_kb]) if (js_new(t ? 1 : -1)) xb_edge(t) jl_back_cut(t); else xb_edge(t) xq_cut(q[0], q[1], t, true); if (kc_on && !(jc && !js_lid)) kc_feet(); }
 // the back's fingers end in the outside of top and bottom: where a foot or its hole reaches over them, they make room as those do
-module kc_feet() for (t = js ? [true] : [true, false]) intersection() { xb_edge(t) for (k = kc_two(kc_fl(t, false))) translate([k[0] - 0.1, 0.5, -1]) cube([k[1] - k[0] + 0.2, 20, 20]);
+module kc_feet() for (t = jc ? [true] : [true, false]) intersection() { xb_edge(t) for (k = kc_two(kc_fl(t, false))) translate([k[0] - 0.1, 0.5, -1]) cube([k[1] - k[0] + 0.2, 20, 20]);
     // (above: without the hole's lip, which would start in the air here, and with a 45 degree slope behind it; below: 0.2 clear of the feet)
     if (t) for (d = [0 : 0.2 : 2.4]) translate([0, d, d]) feet_top_cut(); else for (d = [-0.2, 0, 0.2]) translate([d, 0.2, 0]) feet_bottom_cut(); }
 module xb_tines() { xp_wall_add(0); for (t = [true, false], q = [t ? xj_kt : xj_kb]) if (js_new(t ? 1 : -1)) xb_edge(t) jl_back_add(t); else xb_edge(t) xq_add(q[0], q[1]); }

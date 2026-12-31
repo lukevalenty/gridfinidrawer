@@ -801,7 +801,7 @@ module cabinet_bottom() {
                 if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0])
                     translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
             }
-        } if (js) { js_bottom_solid(); js_latch_solid(); } }
+        } if (jc) { js_bottom_solid(); js_latch_solid(); } }
         // inside face: which way is front
         // (on the front strip in front of the lightening windows, under the bottom drawer)
         // (with the lock, 4.5 mm further back: clear of the finger relief over the unit below's lock bar)
@@ -844,9 +844,9 @@ module cabinet_back() {
         if (or_cab()) or_back_blank(); else xb_blank();
         if (!or_cab()) xb_cut();
         if (!$jm_off) jm_marks("cabinet_back");
-        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); if (js) js_back_solid(); }
+        if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); if (jc) js_back_solid(); }
         ol_back_slots();
-        translate([0, 0, js && grid_width < 3 ? 14 - xj_H : 0]) words("cabinet_back");      // (snaps, narrow: below, clear of the springy tongues)
+        translate([0, 0, jc && grid_width < 3 ? 14 - xj_H : 0]) words("cabinet_back");      // (snaps, narrow: below, clear of the springy tongues)
         bc_cut();
     }
     if (!or_cab()) xb_tines();
@@ -989,8 +989,8 @@ else if (part == "cabinet_top") posed(part) cabinet_top();
 else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
-else if (part == "release_clips" && js) js_clips();
-else if (part == "fit_gauge" && js) js_gauge();
+else if (part == "release_clips" && (js || mj)) js_clips();
+else if (part == "fit_gauge" && (js || mj)) js_gauge();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);

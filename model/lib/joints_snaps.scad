@@ -6,7 +6,8 @@
 //   latches   top and bottom grab the walls with flat tongues of their inner skin, 12 wide, each with one blunt tooth. No thin springs
 //   lugs      along the back's top and bottom edge: hang top or bottom on them, 1 or 2.5 cm to the right of its place, and push it down: they hold it up and down, front and rear
 // DRAWER: BOTTOM, BACK, LEFT, RIGHT, then FRONT: see the end of this file.
-js = joint_style == "snaps";
+js = joint_style == "snaps";             // the drawer's joints of this file
+jc = js || joint_style == "mixed";      // the cabinet's
 // NOTHING IN A CLOSED JOINT STAYS BENT: PLA slowly gives way. Latches, nubs and the drawer's sides bend only while a part goes on, then they rest free. What holds firm is solid on solid.
 // js_fit: how tight, in mm on every face. 0: goes together even if a printer prints every face 0.15 too fat. 0.05: up to 0.10 too fat. More is firmer.
 // Print the part "fit_gauge" once: the tightest slot the finger still slides into by hand tells the number (one to six dots: 0, 0.025, 0.05, 0.075, 0.10, 0.125)
@@ -15,9 +16,17 @@ function jg2() = 0.30 - 2 * js_fit;     // room between two faces that both prin
 function jg1() = 0.15 - js_fit;         // ... where one of the two is a layer, which comes out true
 // With the drawer lock the top has to come last and from above: the lock frame hangs in it and its two blades go down into both walls. So that edge keeps the hooks and
 // blocks of joint_style = "any": LEFT, BACK, BOTTOM, RIGHT, then (standing) TOP.
-js_lid = js && lk_on();
-function js_new(e) = js && !(js_lid && e > 0);
+js_lid = jc && lk_on();
+function js_new(e) = jc && !(js_lid && e > 0);
+mjc = jc && !js;                        // the cabinet of joint_style = "mixed": wider latches, and as many as it takes to hold a side at least as well as the hooks of joint_style = "any" do
 function js_hook(i, n) = min(i, n - 1 - i) % 2 == 0;     // which places of an edge have hooks: both ends, then every other one
+// mixed: the places with a latch. A side pulled off (calculated): a hook of "any" 117 N, a latch 720, a finger of the back lets go at 75
+mj_XA = 117; mj_LA = 700; mj_FI = 75;
+function mj_need() = 2 * mj_XA * (len(xj_wb) + (js_lid ? 0 : len(xj_wt)) + len(xj_wk)) - mj_FI * xj_nz;       // (with a lock the top keeps its hooks: the same on both sides)
+function mj_n(e) = let (t = max(js_lid ? 2 : 4, ceil(mj_need() / mj_LA - 0.02)), o = js_lid ? 0 : mj_room(-e)) max(2, ceil(t / (js_lid ? 1 : 2)), t - o);      // where one of the two edges has no room for its half, the other takes more
+function mj_room(e) = let (Q = e > 0 ? xj_wt : xj_wb) len([for (q = Q) if (jh_ok(e, q)) 1]);
+function mj_rank(i, n) = let (o = min(i, n - 1 - i)) o == 0 ? i / 1000 : (o % 2 == 0 ? 1 : 2) + abs(i - (n - 1) / 2) / 100 + i / 1000;      // first the ends, then every other, then the rest
+function js_hk(e, i, n, q) = mjc ? len([for (k = mj_pick[e > 0 ? 1 : 0]) if (k == i) k]) > 0 : js_hook(i, n) && jh_ok(e, q);
 
 // ---- blocks. Frame of an edge: u along it, v into the wall, w across the panel, outward
 jb_f = 1.6; jb_z = 2.0; jb_t = tan(20);  // the shoulders' reach; the panel's lip under them; they rise outward a little
@@ -78,17 +87,18 @@ module jp_hole() if ($e == 0) jr_hole(); else let (a = jp_b($e) + jp_g, d = jp_v
 
 // ---- latches (top and bottom, at every other place): a tongue of the inner skin, free on three sides. Its tooth clicks in behind a lip under the block; pulling draws it further in (12 degrees).
 // The notch in the wall's edge below lets it bend by 1.1 and stops it at 1.5. A window in it takes the release key
-jh_b = 6; jh_t = 1.8; jh_L = [-14, 5.2]; jh_k = 0.6; jh_air = 0.8;       // half its width; thickness; from its root to its tip; the slit round it; free height over it (that ceiling is a bridge)
-jh_a = 9; jh_o = 3.9;                   // half the neck of the block over it; how far that block stands off its place
+jh_b = mjc ? 8.8 : 6; jh_t = 1.8; jh_L = [mjc ? -16 : -14, 5.2]; jh_k = 0.6; jh_air = 0.8;       // half its width; thickness; from its root to its tip; the slit round it; free height over it (that ceiling is a bridge)
+jh_a = mjc ? 11.6 : 9; jh_o = 3.9;                   // half the neck of the block over it; how far that block stands off its place
 jh_u = 2.1; jh_h = 1.05; jh_v = 2.3; jh_p = jg1() + 0.02;       // the block's underside; the tooth stands so far over it; where it catches; room between tooth and lip
 // (not where the carry handle's recess in the bottom comes too near for the tongue's root)
-function jh_ok(e, q) = let (y = q[0] + jb_side(q) * jh_o, r = ch_slot || carry_handle ? ch_open_rect : [0, 0, -99, -99]) !(r[0] < cab_x0 + wt - jh_L[0] + 3 && y + jh_b + 2 > r[2] && y - jh_b - 2 < r[3]);
+function jh_ok(e, q) = let (y = q[0] + jb_side(q) * jh_o, r = ch_slot || carry_handle ? ch_open_rect : [0, 0, -99, -99], x = cab_x0 + wt - jh_L[0], top = mjc && e > 0,
+    b = top && r[0] + 11.2 >= x ? min(r[3], r[2] + 30) : r[3]) !(r[0] < x + 3 && y + jh_b + 2 > r[2] && y - jh_b - 2 < b);      // (the top's recess reaches so far out only at the hinge, its front 30 mm)
 module jh_at(q) xe_at(q[0] + jb_side(q) * jh_o) children();
 module jh_block(h) difference() { jb_block(jh_a, h); jb_run(-1, 6.3) translate([-jh_b - 0.9, -3]) square([2 * jh_b + 1.8, jh_u + 3]);
     // behind the lip; the lip's lead
     translate([-jh_b - 0.9, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jh_b + 1.8) { polygon([[jh_v - jh_p, jh_u - 0.1], [jh_v - jh_p - (jh_h + 0.35) * xa_ta, jh_u + jh_h + 0.35], [6.3, jh_u + jh_h + 0.35], [6.3, jh_u - 0.1]]); polygon([[-1, jh_u - 0.1], [1.3, jh_u - 0.1], [0, jh_u + 0.7], [-1, jh_u + 0.7]]); } }
 module jh_notch() translate([-jh_b - 0.9, -1, -1.5]) cube([2 * jh_b + 1.8, 7.3, 2]);
-module jh_cut() { difference() { union() { translate([-jh_b - jh_k, jh_L[0] + 0.6, -1]) cube([2 * (jh_b + jh_k), 20, jh_t + 1.01]); translate([-jh_b - jh_k, jh_L[0], jh_t]) cube([2 * (jh_b + jh_k), 14.2, jh_air]); } translate([-jh_b, jh_L[0] - 1, -2]) cube([2 * jh_b, jh_L[1] - jh_L[0] + 1, jh_t + 2]); }
+module jh_cut() { difference() { union() { translate([-jh_b - jh_k, jh_L[0] + 0.6, -1]) cube([2 * (jh_b + jh_k), 6 - jh_L[0], jh_t + 1.01]); translate([-jh_b - jh_k, jh_L[0], jh_t]) cube([2 * (jh_b + jh_k), 0.2 - jh_L[0], jh_air]); } translate([-jh_b, jh_L[0] - 1, -2]) cube([2 * jh_b, jh_L[1] - jh_L[0] + 1, jh_t + 2]); }
     translate([-3.5, -10.5, -1]) cube([7, 4.5, 4]); }
 module jh_tongue() difference() { union() { translate([-jh_b, -1, 0]) cube([2 * jh_b, jh_L[1] + 1, jh_t]);
         translate([-jh_b, 0, 0]) rotate([90, 0, 90]) linear_extrude(2 * jh_b) let (t = jh_t - 0.01, h = jh_u + jh_h) polygon([[jh_v, t], [jh_v - (h - t) * xa_ta, h], [jh_v + 1.1, h], [jh_L[1] - 0.2, t + 0.1], [jh_L[1] - 0.2, t]]); }
@@ -97,7 +107,7 @@ module jh_tongue() difference() { union() { translate([-jh_b, -1, 0]) cube([2 * 
 module jh_key(w = 6) linear_extrude(w) polygon([[0, 0], [16, 0], [16, 3], [3, 3], [3, 3.9], [9.6, 4.9], [9.6, 5.5], [0, 5.5 + 0.35], [-0.6, 5.2], [-0.6, 0.6]]);
 // solid round them, where top, bottom and back have windows
 module js_bottom_solid() for (l = [true, false], c = jp_mid(-1)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jp_v - 7), c - jp_b(-1) - 6, cab_z0 - panel_t - 2]) cube([jp_v + 8, 2 * jp_b(-1) + 12, panel_t + 4]);
-module js_latch_solid() for (l = [true, false], i = [0 : 1 : len(xj_wb) - 1]) if (js_hook(i, len(xj_wb)) && jh_ok(-1, xj_wb[i])) let (q = xj_wb[i], x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -17), q[0] + jb_side(q) * jh_o - 11, cab_z0 - panel_t - 2]) cube([18, 22, panel_t + 4]);
+module js_latch_solid() for (l = [true, false], i = [0 : 1 : len(xj_wb) - 1]) if (js_hk(-1, i, len(xj_wb), xj_wb[i])) let (q = xj_wb[i], x = l ? cab_x0 + wt : cab_x1 - wt, w = 3 - jh_L[0]) translate([x + (l ? -1 : -w), q[0] + jb_side(q) * jh_o - jh_b - 5, cab_z0 - panel_t - 2]) cube([w + 1, 2 * jh_b + 10, panel_t + 4]);
 module js_back_solid() for (l = [true, false], c = jp_at_(0)) let (x = l ? cab_x0 + wt : cab_x1 - wt) translate([x + (l ? -1 : -jr_d() - 7), back_y0 - 1, c - jr_b - 10]) cube([jr_d() + 8, panel_t + 2, 2 * jr_b + 20]);
 
 // ---- lugs between back and top or bottom. Section (a, w): a to the rear from the back's inner face, w up (or down) from the panel's
@@ -119,7 +129,7 @@ module jl_back_cut(top) { xe_swap() xe_along(cab_x0 - 1, cab_x1 + 1) difference(
 module jl_back_add(top) for (x = jl_x(top)) xe_swap() { xe_along(x, x + jl_l - 1.5) jl_lug_2d(); for (i = [0 : 4]) xe_along(x + jl_l - 1.6, x + jl_l - 1.5 + 0.3 * (i + 1)) offset(delta = -0.12 * (i + 1)) jl_lug_2d(); }
 
 // ---- what the walls, top, bottom and back get (called from lib/joints_cabinet.scad)
-module js_each() if ($e != 0) let (Q = xj_of($e), n = len(Q)) for (i = [0 : 1 : n - 1]) let ($q = Q[i], $hk = js_hook(i, n) && jh_ok($e, Q[i]), $c = xc_p(Q[i][2][0]), $bh = Q[i][2][1]) children();
+module js_each() if ($e != 0) let (Q = xj_of($e), n = len(Q)) for (i = [0 : 1 : n - 1]) let ($q = Q[i], $hk = js_hk($e, i, n, Q[i]), $c = xc_p(Q[i][2][0]), $bh = Q[i][2][1]) children();
 module js_wall_cut() xw_edges() if (js_new($e)) js_each() if ($hk) jh_at($q) jh_notch();
 module js_wall_add() if ($xt < 2) xw_edges() if (js_new($e)) { js_each() { if ($hk) jh_at($q) jh_block($bh); else xe_at($q[0]) jb_block(jb_a, $bh);
         if (!$hk && js_small($e, $q)) xe_at($q[0] + jb_side($q) * jb_s) jb_block(jb_sa, $bh); }
@@ -174,16 +184,16 @@ module js_clips() { for (i = [0 : 3]) translate([(i % 2) * 20, floor(i / 2) * 10
 
 // for the checks: where the hooks and springs are: [kind, place, the way the outer part leaves, ...]
 if (js_say) { for (l = [true, false]) let (x = l ? cab_x0 + wt : cab_x1 - wt, V = l ? -1 : 1) for (e = [1, -1, 0]) let (Q = xj_of(e), n = len(Q), P = e > 0 ? "cabinet_top" : e < 0 ? "cabinet_bottom" : "cabinet_back", S = l ? "cabinet_side_left" : "cabinet_side_right")
-        { for (i = [0 : 1 : n - 1]) { if (js && js_new(e) && e != 0 && js_hook(i, n) && jh_ok(e, Q[i])) echo("LATCH", P, S, [x + V * 3, Q[i][0] + jb_side(Q[i]) * jh_o, (e > 0 ? cab_z1 : cab_z0) + e * 2.6], [V, 0, 0]);
-            if (!js || (js_lid && e > 0)) echo("HOOK", P, S, e == 0 ? [x + V * 5, back_y0 + 2.4, Q[i][0]] : [x + V * 5, Q[i][0], (e > 0 ? cab_z1 : cab_z0) + e * 2.4], [V, 0, 0]);
-            if (!js) echo("HOOK", P, S, e == 0 ? [x + V * 3, back_y0 + 4, Q[i][1]] : [x + V * 3, Q[i][1], (e > 0 ? cab_z1 : cab_z0) + e * 4], e == 0 ? [0, -1, 0] : [0, 0, -e]); }
+        { for (i = [0 : 1 : n - 1]) { if (jc && js_new(e) && e != 0 && js_hk(e, i, n, Q[i])) echo("LATCH", P, S, [x + V * 3, Q[i][0] + jb_side(Q[i]) * jh_o, (e > 0 ? cab_z1 : cab_z0) + e * 2.6], [V, 0, 0]);
+            if (!jc || (js_lid && e > 0)) echo("HOOK", P, S, e == 0 ? [x + V * 5, back_y0 + 2.4, Q[i][0]] : [x + V * 5, Q[i][0], (e > 0 ? cab_z1 : cab_z0) + e * 2.4], [V, 0, 0]);
+            if (!jc) echo("HOOK", P, S, e == 0 ? [x + V * 3, back_y0 + 4, Q[i][1]] : [x + V * 3, Q[i][1], (e > 0 ? cab_z1 : cab_z0) + e * 4], e == 0 ? [0, -1, 0] : [0, 0, -e]); }
         }
-    if (!js) for (t = [1, -1], q = [t > 0 ? xj_kt : xj_kb], P = [t > 0 ? "cabinet_top" : "cabinet_bottom"]) { for (x = q[0]) echo("HOOK", "cabinet_back", P, [x, back_y0 + 2.4, (t > 0 ? cab_z1 : cab_z0) + t * 4], [0, 0, t]); for (x = q[1]) echo("HOOK", P, "cabinet_back", [x, back_y0 + 4, (t > 0 ? cab_z1 : cab_z0) + t * 2.4], [0, 1, 0]); }
+    if (!jc) for (t = [1, -1], q = [t > 0 ? xj_kt : xj_kb], P = [t > 0 ? "cabinet_top" : "cabinet_bottom"]) { for (x = q[0]) echo("HOOK", "cabinet_back", P, [x, back_y0 + 2.4, (t > 0 ? cab_z1 : cab_z0) + t * 4], [0, 0, t]); for (x = q[1]) echo("HOOK", P, "cabinet_back", [x, back_y0 + 4, (t > 0 ? cab_z1 : cab_z0) + t * 2.4], [0, 1, 0]); }
     if (!mj) for (y = xj_dy, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 4 : -4, y, 1.6], [r ? 1 : -1, 0, 0]);
     for (x = xj_dx, r = [0, 1]) echo("FHOOK", "drawer_floor", r ? "drawer_back" : "drawer_face", [x, r ? gd + 4 : -4, 1.6], [0, r ? 1 : -1, 0]);
     for (q = xd_face_z(), r = [0, 1]) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_face", [r ? gw + 1.5 : -1.5, -4, q[0]], [0, -1, 0]);
     for (b = xk_b(), r = [0, 1]) { echo("ARM", "drawer_back", r ? "drawer_side_right" : "drawer_side_left", [r ? gw + 1.6 : -1.6, gd + 2.7, b[0] + xk_a(b[1]) - 2], [r ? 1 : -1, 0, 0]); if (!js) echo("FHOOK", r ? "drawer_side_right" : "drawer_side_left", "drawer_back", [r ? gw + 1.5 : -1.5, gd + 4, b[0] + xk_bh(b[1]) / 2], [0, 1, 0]); }
-    if (js) echo("FINGERS", jp_at_(0), 2 * jr_b, cab_z0, cab_z1);
+    if (jc) echo("FINGERS", jp_at_(0), 2 * jr_b, cab_z0, cab_z1);
     if (js) { for (r = [0, 1]) let (q = jf_q()) echo("FBAR", r ? "drawer_side_right" : "drawer_side_left", "drawer_face", [r ? gw + 4.4 : -4.4, -3.4, (q[0] + q[1]) / 2], [0, -1, 0], [r ? 1 : -1, 0, 0]);
     } }
 js_say = false;
