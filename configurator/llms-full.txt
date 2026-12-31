@@ -193,7 +193,6 @@ Write the name in the first column, or the words on the page if only one setting
 | `assembly_marks` | Part names | yes, no | yes | DRAWER LEFT, CABINET BOTTOM and so on, on sides you no longer see when the cabinet is built. |
 | `joint_marks` | Part names: color or engraved | `engraved`, `color` | automatic | For putting the cabinet together. |
 | `lever_marks` | Unlock levers | `follow` (as the part names), `color` (second color), `none` (plain) | automatic | For everyday use: the lever, an arrow and an open padlock. The lever is never engraved. |
-| `foolproof` | Parts fit only the right way | yes, no | yes |  |
 | `back_code` | On the back, outside | `none` (nothing), `link` (name and address), `code` (address and QR code) | `none` | A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts. |
 
 ### Fit
@@ -224,7 +223,7 @@ These values come from test prints. They rarely need changing. If you do: change
 
 ### Joint shapes
 
-Leave these alone: parts may not fit together any more. They are `xc_post`, `xc_kind`, `xc_own`, `xc_strain`, `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`, `gb_st`, `gb_g`, `gb_m`, `gb_sq`, `xw_sk`, `xw_skin`, `xw_yb`, `xw_fg`, `xw_end`, `xw_droop`, `xc_deep`, `xt_on`, `xj_d`, `xj_w`, `sd_h`, `xd_e`, `xd_sink`, `xd_air`, `xd_droop`, `xk_kr`, `xk_kw`, `pk`, `kp_sh`, `kp_sn`, `xa_play`, `xa_sq`, `xa_ribs`, `xa_fit`, `xa_p0`, `xa_dn`, `xa_X`, `xa_rg`.
+Leave these alone: parts may not fit together any more. They are `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`.
 
 ## Colors
 
