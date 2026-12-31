@@ -655,7 +655,7 @@ function refresh() {
   $('askprinter').hidden = s.chosen; $('fitprinter').hidden = s.chosen; if (tab === 'Home') Home.show();
   for (const id of ['dname']) if (document.activeElement !== $(id)) $(id).value = s.name;
   $('undo').disabled = !G.canUndo; $('redo').disabled = !G.canRedo;
-  options($('xdrawer'), Number($('xdrawer').value) || 0);
+  G.singleList();
   Colors.build();
   if (tab === 'Print') { parts(); if (!G.exporting) G.showPlan(); }
   if ($('onlychanged').checked) find();

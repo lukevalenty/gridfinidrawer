@@ -864,7 +864,29 @@ function layout(plan, meshes, bed, extra) {
   return { spec, plates, oversize, notes, combs, tip: [...heads, side, odd, tip, combs].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
 }
 
-const api = { parseSTL, joined, spread, flush, combsOf, byHand, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };
+// Every part of a design as an STL of its own: [{ name, parts: what goes into the file, drawer, over, file }]. An STL has no colors, so what prints in a second filament is an entry of its own, in the same place;
+// but the small supports of a bottom belong to it: without them its joints hang in the air. options: all values of the model's `part`; those that are not in the plan and can be of use alone come last (more: true)
+function singles(p, o = {}, options = []) {
+  const out = [], seen = new Set(), put = (name, parts, e, more) => {
+    const k = JSON.stringify([parts, e.drawer, e.over || {}]); if (seen.has(k)) return; seen.add(k); let n = name; for (let i = 2; out.some(x => x.name === n); i++) n = `${name} (${i})`;
+    out.push({ name: n, parts, drawer: e.drawer || 0, over: e.over || {}, more: !!more, file: 'gridfinidrawer_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.stl' }); };
+  for (const e of partsPlan(p, { ...o, paint: undefined })) {
+    const of = / \((?:[^()]*, )?(drawer [^()]*)\)$/.exec(e.name), name = / \+ /.test(e.name) ? e.name.replace(/ \+ .*$/, '') + (of ? ` (${of[1]})` : '') : e.name, S = e.subs || [], comb = s => /_supports$/.test(s.part);
+    put(name, [e.part, ...S.filter(comb).map(s => s.part)], e);
+    for (const s of S) if (!comb(s)) put(`${name}: only ${s.name.charAt(0).toLowerCase() + s.name.slice(1)}`, [s.part], e);
+  }
+  const used = new Set(out.flatMap(x => x.parts)), names = o.names || {};
+  const like_ = { labels: 'labels_plate', handle: 'handles', ch_dowels: 'ch_dowel' };      // (another form of something in the plan)
+  for (const v of options) if (!used.has(v) && (used.has(like_[v]) || used.has('sbs_keys') && /^sbs_/.test(v))) put(names[v] || v, [v], {}, true);
+  return out;
+}
+// binary STLs that lie in the same place, as one
+function joinSTL(L) {
+  if (L.length < 2) return L[0]; const U = L.map(b => b instanceof Uint8Array ? b : new Uint8Array(b)), n = U.map(b => new DataView(b.buffer, b.byteOffset).getUint32(80, true)), out = new Uint8Array(84 + 50 * n.reduce((a, x) => a + x, 0)); out.set(U[0].subarray(0, 80));
+  new DataView(out.buffer).setUint32(80, n.reduce((a, x) => a + x, 0), true); let at = 84; U.forEach((b, i) => { out.set(b.subarray(84, 84 + 50 * n[i]), at); at += 50 * n[i]; }); return out;
+}
+
+const api = { singles, joinSTL, parseSTL, joined, spread, flush, combsOf, byHand, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

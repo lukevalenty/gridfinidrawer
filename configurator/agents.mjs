@@ -194,7 +194,7 @@ Write the name in the first column, or the words on the page if only one setting
 
 ${groups}
 
-### Joint shapes
+### Inner shapes
 
 Leave these alone: parts may not fit together any more. They are ${defs.filter(p => !skip(p) && Labels.of(p).group === 'inside').map(p => `\`${p.name}\``).join(', ')}.
 

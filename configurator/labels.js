@@ -179,11 +179,11 @@ function of(p) {
 const range = p => (L[p.name] && L[p.name][4] && L[p.name][4].r) || (p.min !== undefined ? [p.min, p.max, p.step] : null);
 // single parts for the STL list
 const PARTS = {
-  drawer_floor: 'DRAWER BOTTOM', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'DRAWER LEFT', drawer_side_right: 'DRAWER RIGHT', drawer_back: 'DRAWER BACK', drawer_face: 'DRAWER FRONT',
+  drawer_floor: 'DRAWER BOTTOM', drawer_floor_supports: 'Only the small supports of the DRAWER BOTTOM', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'DRAWER LEFT', drawer_side_right: 'DRAWER RIGHT', drawer_back: 'DRAWER BACK', drawer_face: 'DRAWER FRONT',
   slider_left: 'LEFT SLIDER', slider_right: 'RIGHT SLIDER', cabinet_side_left: 'CABINET LEFT', cabinet_side_right: 'CABINET RIGHT', cabinet_top: 'CABINET TOP', cabinet_bottom: 'CABINET BOTTOM', cabinet_back: 'CABINET BACK', top_bar_left: 'TOP BAR LEFT', top_bar_right: 'TOP BAR RIGHT',
   labels: 'All labels', labels_plate: 'All labels, without the words', labels_text: 'Only the words of the labels', handle: 'One fold-out drawer handle', handles: 'All fold-out drawer handles',
   carry_handle: 'CARRY HANDLE', ch_dowel: 'HANDLE PIN', ch_dowels: 'HANDLE PIN, both', tpu_feet: 'All feet (TPU)', cabinet_bottom_feet: 'Feet for printing with the bottom (TPU)',
-  release_key: 'Release key', lock_portal: 'LOCK FRAME', lock_bar: 'LOCK BAR', lock_cover: 'LOCK COVER', lock_bar_marks: 'Only the symbols of the lock bar', lock_top_marks: 'Only the lock symbols of the top',
+  lock_portal: 'LOCK FRAME', lock_bar: 'LOCK BAR', lock_cover: 'LOCK COVER', lock_bar_marks: 'Only the symbols of the lock bar', lock_top_marks: 'Only the lock symbols of the top',
   sbs_key: 'One joining key', sbs_keys: 'All joining keys', sbs_plugs: 'Plugs for unused key pockets', sbs_tall_key: 'One tall joining key', sbs_tall_keys: 'All tall joining keys',
   floor_base: 'FLOOR BASE', base_foot: 'FLOOR BASE FOOT', base_foot_tpu: 'FLOOR BASE FOOT (TPU)', base_shim: 'LEVELING SHIM',
 };

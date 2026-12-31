@@ -300,9 +300,6 @@ function buildControls() {
   $('viewfields').innerHTML = of({ k: 'view' }).map(field).join('');
   for (const p of shown) if (!LINKED(p)) bind(p);
   marks();
-  const part = defs.params.find(p => p.name === 'part');
-  $('xpart').innerHTML = (part && part.options ? part.options : []).filter(o => o.value !== 'assembly')
-    .map(o => `<option value="${esc(o.value)}">${esc(Labels.PARTS[o.value] || o.label.replace(/_/g, ' '))}</option>`).join('');
 }
 
 function syncControls() {
@@ -499,20 +496,25 @@ function showLog(log) {
 }
 
 // ---------------------------------------------------------------- export
+// every part of the design on the screen, and at the end what can be of use besides
+let single = [];
+function singleList() {
+  const sel = $('xpart'), had = sel.value, part = defs.params.find(p => p.name === 'part');
+  single = Plater.singles(paramValues(), { joiningKeys: Fit.joins(value), bed: state.bed, names: Labels.PARTS }, part && part.options ? part.options.map(o => o.value) : []);
+  const opts = more => single.filter(x => x.more === more).map(x => `<option value="${esc(x.file)}">${esc(x.name)}</option>`).join(''), html = `<optgroup label="In this design">${opts(false)}</optgroup>${single.some(x => x.more) ? `<optgroup label="More">${opts(true)}</optgroup>` : ''}`;
+  if (sel.dataset.html === html) return; sel.dataset.html = html; sel.innerHTML = html; if (single.some(x => x.file === had)) sel.value = had;
+}
 $('xstl').addEventListener('click', async () => {
-  const part = $('xpart').value, k = Number($('xdrawer').value) || 0, called = $('xpart').selectedOptions[0].textContent;
-  const msg = $('xmsg');
+  const e = single.find(x => x.file === $('xpart').value), msg = $('xmsg'); if (!e) return;
   if (engine !== 'ready') { msg.textContent = 'Still getting ready. Try again in a moment.'; return; }
-  msg.textContent = `Making ${called}…`;
-  const d = defines().filter(x => !/^part=/.test(x));
-  d.push(`part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${k}`);
+  msg.textContent = `Making ${e.name}…`;
+  const base = defines().filter(d => { const k = d.slice(0, d.indexOf('=')); return k !== 'part' && !(k in e.over); }), more = Object.entries(e.over).map(([k, v]) => `${k}=${Customizer.toScad(v)}`);
   try {
-    const m = await Engine.part(d);
-    const name = `gridfinidrawer_${part}${k ? '_drawer_' + Drawers.no(k, value('num_drawers')) : ''}.stl`;
+    const M = await Promise.all(e.parts.map(p => Engine.part([...base, ...more, `part=${JSON.stringify(p)}`, 'print_layout=true', `export_drawer=${e.drawer}`]))), bytes = Plater.joinSTL(M.map(m => m.bytes));
     if (!Host.files) msg.textContent = 'This device cannot save files from this page.';
     else {
-      await Host.files.save({ filename: name, data: new Blob([m.bytes], { type: 'model/stl' }) });
-      msg.textContent = `Saved ${name} (${(m.bytes.length / 1e6).toFixed(1)} MB).`;
+      await Host.files.save({ filename: e.file, data: new Blob([bytes], { type: 'model/stl' }) });
+      msg.textContent = `Saved ${e.file} (${(bytes.length / 1e6).toFixed(1)} MB).${e.parts.length > 1 ? ' Its small supports are in the file: leave the supports of your slicer off, and break them off by hand after printing.' : ''}`;
     }
   } catch (err) {
     if (err.message !== 'cancelled') { msg.textContent = 'This part cannot be made with these settings.'; showLog([err.message, ...(err.log || [])]); status('Part not made: ' + err.message, 'err'); }
@@ -926,7 +928,7 @@ window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).i
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
-  setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
+  singleList, get single() { return single; }, setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));
 if (hot && hot.ready) hot.ready(d => start(d)); else start(hot && hot.data);
