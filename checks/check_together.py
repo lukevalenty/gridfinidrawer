@@ -1,0 +1,75 @@
+# Do the parts go together the way the instructions say, and does the finished thing hold? On the real shapes, for many sizes and options.
+#     check_together.py [CASE ...]      no name: all of them.    
+# Cabinet: a side down into the bottom, forward; the back against it, down; the top straight down past the parked bars; the bars home. Drawer: walls straight on, the back down between them, all forward,
+# up; the front on, down. On the way nothing may touch by more than a trace (the front's springs and the bar's tongue bend: they are measured by themselves). Closed: no overlap, every part in one piece.
+# Then every part is pushed 0.6 mm each way it could come off: something solid has to be in the way.
+import sys,os
+os.environ.setdefault('OMP_NUM_THREADS','2')
+from check_common import *
+from check_common import _scadfile
+_f=_scadfile('check_together')
+G=lambda w,d,n,u,*r:[f'grid_width={w}',f'grid_depth={d}',f'num_drawers={n}',f'bin_units={u}',*r]
+V='covered_drawers=true'; K='drawer_lock="blade"'; S='drawer_slides="simple"'; Y='carry_handle=true'
+C={}
+for w,d in((1,2),(2,2),(3,2),(1,3),(3,3),(4,4),(5,5),(2,7),(8,2),(8,8),(7,7),(6,4)): C[f'{w}x{d}']=G(w,d,2,6)
+for u in(4,5,7,8,10,12): C[f'{u} units']=G(3,3,2,u); C[f'{u} units, cover']=G(3,3,2,u,V)
+for g in(3,4,6,7,9,10): C[f'bottom + {g}']=G(3,3,2,6,f'grid_extra_thickness={g}'); C[f'bottom + {g}, cover']=G(3,3,2,5,f'grid_extra_thickness={g}',V)
+C.update({'lock':G(4,4,3,5,K),'lock, cover':G(4,4,3,5,K,V),'lock, spring':G(3,3,2,5,K,'lock_type="spring"'),'carry handle':G(4,4,2,5,Y),'carry handle, lock, cover, safe edges':G(4,4,2,5,Y,K,V,'safe_edges=true'),'safe edges':G(3,3,2,6,'safe_edges=true'),
+ 'no feet':G(3,3,2,6,'feet=false'),'solid feet':G(3,3,2,6,'feet_style="solid"'),'feet to push in':G(3,3,2,6,'feet_style="push_in"'),'feet L':G(4,4,2,6,'foot_shape="L"'),'feet bar':G(2,3,1,6,'foot_shape="bar"'),'feet round':G(3,3,2,6,'foot_shape="round"'),
+ 'no side keys':G(3,3,2,6,'sbs_enable=false'),'all side keys':G(4,7,2,6,'sbs_mid_keys=true'),'closed panels':G(3,3,2,6,'lighten_panels=false'),'one drawer':G(2,2,1,4),'ten drawers':G(3,3,10,4),'mixed heights':G(3,3,4,6,'drawer_bin_units=[8,6,5,4]'),
+ 'simple on top':G(3,3,3,5,'drawer_slides_each=["sliders","sliders","simple"]'),'all simple':G(3,3,3,5,S),'flat bottoms':G(3,3,2,6,'drawer_bottom="flat"'),'lanes':G(3,3,2,6,'drawer_bottom="pencils"'),'dividers':G(3,3,2,6,'drawer_bottom="dividers"'),
+ 'original handle':G(3,3,2,6,'handle_style="original"'),'no handle':G(3,3,2,6,'handle_style="none"'),'labels':G(3,3,2,6,'label_holder=true'),'slim top':G(3,3,2,5,'drawer_bin_units=[5,"slim"]'),'one layer top':G(3,3,2,5,'drawer_bin_units=[5,"one layer"]','drawer_bottom="pencils"',V)})
+def part(D,q,k=0):
+    f=f"{bld.N}/cache/tg_{hashlib.sha1((_f+HASH+q+str(k)+'|'.join(D)).encode()).hexdigest()[:16]}.stl"
+    if not os.path.exists(f):
+        g=f.replace('.stl',f'.{os.getpid()}.stl'); e=bld.scad(sum([['-D',x] for x in D+['part="none"','assembly_marks=false','drawer_names=false',f'Q="{q}"',f'dk={k}']],[]),g,_f,quiet=True)
+        if 'top level object is empty' in e: return m3.Manifold()
+        if not os.path.exists(g): raise RuntimeError(next((l for l in e.split('\n') if 'ssert' in l or 'ERROR' in l),e[-300:])[:260])
+        os.rename(g,f)
+    return bld.man(f)
+def nums(D):
+    g=f"{bld.N}/cache/tg_{hashlib.sha1((_f+HASH+'|'.join(D)).encode()).hexdigest()[:16]}.echo"
+    if not os.path.exists(g):
+        e=bld.scad(sum([['-D',x] for x in D+['part="none"','Q="numbers"']],[]),g,_f,quiet=True)
+        if not os.path.exists(g): raise RuntimeError(next((l for l in e.split('\n') if 'ssert' in l or 'ERROR' in l),e[-300:])[:260])
+    t=open(g).read(); m=re.search(r'NUM = (\[.*\])',t)
+    if not m or 'undef' in m.group(1): raise RuntimeError(next((l for l in t.split('\n') if 'ssert' in l or 'ERROR' in l),t[-300:])[:260])
+    return json.loads(m.group(1))
+v=lambda a,b:(a^b).volume()
+def case(c):
+    D=C[c]; bad=[]
+    try: N=nums(D)
+    except RuntimeError as x: return False,f'{c}: the model refuses: {x}'
+    def say(n,x,most): 
+        if x>most: bad.append(f'{n} {x:.2f}')
+    def hold(n,a,b,d):
+        x=v(a.translate(d),b)
+        if x<.3: bad.append(f'{n}: nothing holds it ({x:.2f})')
+    P={q:part(D,q) for q in('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top','top_bar_left','top_bar_right')}
+    n1=lambda n,q:say(n+' pieces',sum(x.volume()>.3 for x in q.decompose()),1)
+    for q,m in P.items(): n1(q,m)
+    B,L,R,Q,T,l,r=P.values(); sf,bu,pk=N[0][:3]; X=L+R; tr=lambda m,*p:m.translate(p)
+    for a,b in itertools.combinations(P,2): say(f'closed: {a} in {b}',v(P[a],P[b]),.05)
+    say('side down',max(v(tr(X,0,sf,z),B) for z in(9,6,4,2,1,.1)),.05); say('side forward',max(v(tr(X,0,y,.02),B) for y in(sf,4,2,1,.3)),.05)
+    say('back on',max(v(tr(Q,0,y,bu),X+B) for y in(8,5,2,.1)),.05); say('back down',max(v(tr(Q,0,.02,z),X+B) for z in(bu,4,2,1,.3)),.05)
+    b0=tr(l+r,0,pk,0); say('top down',max(v(tr(T,0,0,z),X+Q+b0) for z in(9,6,4,2,1,.3)),.05); say('bars home, against the top',max(v(tr(l+r,0,y,0),T+Q) for y in(pk,6,4,2,1,.3)),.05)
+    hold('side up',X,B,(0,0,.6)); hold('side out',L,B,(-.6,0,0)); hold('side to the rear',X,Q,(0,.6,0)); hold('back out',Q,X,(0,.6,0)); hold('top up',T,l+r,(0,0,.6)); hold('bar up',l+r,X,(0,0,.6)); hold('side out at the top',L,l,(-.6,0,0))
+    u=N[3]
+    for k,x in enumerate(u):
+        if x in u[:k] or x<4: continue
+        F=part(D,'drawer_floor',k); W=part(D,'drawer_side_left',k); 
+        if F.is_empty() or W.is_empty() or v(W,F)>50: continue               # a drawer whose body is one piece
+        W2=part(D,'drawer_side_right',k); K_=part(D,'drawer_back',k); A=part(D,'drawer_face',k); s=f'drawer {len(u)-k}: '
+        for q,m in(('bottom',F),('left',W),('right',W2),('back',K_)): n1(s+q,m)
+        fw,dr,up=N[1]; H=W+W2; Z=lambda m,X_,*p:min(v(tr(m,p[0],p[1],-dr+e),X_) for e in(0,-.05,.05))
+        for (qa,a),(qb,b) in itertools.combinations((('bottom',F),('walls',H),('back',K_),('front',A)),2): say(s+f'closed: {qa} in {qb}',v(a,b),.05)
+        say(s+'walls on',max(Z(W,F,-x_,fw) for x_ in(8,5,3,1,.1)),.05); say(s+'back down',max(v(tr(K_,0,0,z),H) for z in(35,15,8,3,1,.3)),.05); say(s+'walls and back forward',max(Z(H+K_,F,0,y) for y in(fw,7,4,2,1,.3)),.05)
+        E=F+H+K_; say(s+'front on',max(v(tr(A,0,-y,up),E) for y in(8,5,3,1,.1)),.05)
+        hold(s+'wall out',W,F,(-.6,0,0)); hold(s+'back out',K_,H,(0,.6,0)); hold(s+'wall to the rear',H,F,(0,.6,0)); hold(s+'front off',A,H,(0,-.6,0)); hold(s+'front up',A,H,(0,0,.6)); hold(s+'front off, below',A,F,(0,-.8,0))
+    return not bad,f'{c}: '+('goes together and holds' if not bad else '; '.join(bad[:9])+(f' (+{len(bad)-9})' if len(bad)>9 else ''))
+if __name__=='__main__':
+    O=Out('check_together')
+    for c in sys.argv[1:] or C:
+        try: O(*case(c))
+        except RuntimeError as x: O(False,f'{c}: {x}')
+    O.end()
