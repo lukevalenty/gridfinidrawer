@@ -18,6 +18,7 @@ const WORDED = /^(slider_(left|right)|drawer_(floor|side_left|side_right|back|fa
 
 // ---------------------------------------------------------------- the number as it is drawn: digits of Liberation Sans Bold, as tall as the name's letters. The dash is a bar of its own, long and thick enough for a 0.4 nozzle at
 // every size, in color and cut in, and clear of both digits; so 2-3 never reads as 23
+// (Test-printed on a slider, a drawer side and a back, 30 December, and good: their look stays as it is)
 const TRACK = 1.05, HIGH = 0.956, digits = (t, s) => t.length * 0.556 * TRACK * s * 1.3889, fat = s => Math.max(0, (0.6 - 0.155 * s) / 2), dash = s => ({ w: Math.max(1.8, 0.45 * s), h: Math.max(0.85, 0.2 * s), e: Math.max(0.75, 0.16 * s) });
 const width = (t, s) => { const [a, b] = t.split('-'), d = dash(s); return digits(a, s) + (b ? 2 * d.e + d.w + digits(b, s) : 0); };
 const FONT = 'Liberation Sans:style=Bold', r4 = v => Math.round(v * 1e4) / 1e4;
