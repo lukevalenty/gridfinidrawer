@@ -106,6 +106,7 @@ lb_sw = 7.5; lb_sz = 2.6;        // half width, floor
 // ---------------------------------------------------------------- the finger: ONE a side, the same on every kind of drawer. And its opening in the leg
 lk_li = 0.3; lk_h = 1.35; lk_fs = 7.2013;    // lk_h: its height at the tip. lk_fs: how high it is on ordinary drawers, over the root's lower end
 lk_m = 1.0;                      // window top under the finger at LOCK
+lk_cat = 2.0;                    // this much of the leg, at its front, catches the finger. Behind it there is room, so a drawer that is not quite in (up to 2.8 open) is caught too (lib/spring_lock.scad: sl_windows)
 lk_wz1 = -lk_m; lk_wz0 = -5.2;      // (reaches 0.4 further down than up: drawers on sliders settle)
 lk_ty0 = lk_y1 + lk_cy; lk_T = 8; lk_ty1 = lk_ty0 + lk_T; lk_tx0 = lk_sx1 + 0.3; lk_fil = 0.6;
 lk_tz0 = side_z0 + 1.3; lk_root_h = 10; lk_pc = 0.4;
@@ -172,9 +173,9 @@ module lk_tooth() {
 }
 
 // ---------------------------------------------------------------- portal (at LOCK)
-module lk_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) for (zf = lk_fz_k()) let (
-        w0 = drawer_z(k) + zf + lk_wz0, w1 = drawer_z(k) + zf + lk_wz1, e = lk_li, xs = lk_x0 + lk_sp)
-    lk_xz(lk_y0 - 1, lk_y1 + 1) polygon([[xs, w0], [lk_x1 - e, w0], [lk_x1 + 1, w0 - e - 1], [lk_x1 + 1, w1 + e + 1], [lk_x1 - e, w1], [xs, w1]]);
+module lk_windows() for (k = [0 : num_drawers - 1]) in_drawer(k) for (zf = lk_fz_k()) for (r = [[lk_y0 - 1, 0], [lk_y0 + lk_cat, lb_L + 0.4]]) let (
+        w0 = drawer_z(k) + zf + lk_wz0, w1 = drawer_z(k) + zf + lk_wz1 + r[1], e = lk_li, xs = lk_x0 + lk_sp)
+    lk_xz(r[0], lk_y1 + 1) polygon([[xs, w0], [lk_x1 - e, w0], [lk_x1 + 1, w0 - e - 1], [lk_x1 + 1, w1 + e + 1], [lk_x1 - e, w1], [xs, w1]]);
 lp_f = 2.8;                      // fillet between leg and crossbar (dips into a notch in the wall's top)
 lp_o = 2.2;                      // round on the portal's outer top corners
 // the whole U, x-z outline (one polygon: legs and crossbar share their faces)

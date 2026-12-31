@@ -32,6 +32,8 @@ const TESTS = [
   { name: 'clearance', cmd: ['python3', '-I', 'configurator/tests/clearance_test.py'], also: ['model', 'configurator/tests/clearance_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // the squeeze pads of drawers without sliders have room, whatever is in the drawer
   { name: 'squeeze', cmd: ['python3', '-I', 'configurator/tests/squeeze_test.py'], also: ['model', 'configurator/tests/squeeze_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
+  // drawers without sliders stop also when pulled at an angle, and the lock catches a drawer that is not quite in
+  { name: 'hold', cmd: ['python3', '-I', 'configurator/tests/hold_test.py'], also: ['model', 'configurator/tests/hold_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // a closed floor is as thick as it should be; which handle a drawer gets, by the page and by the model
   ...[['floor_skin'], ['label_side'], ['fold', '200', '4']].map(([n, ...a]) => ({ name: n, cmd: ['python3', '-I', `configurator/tests/${n}_test.py`, ...a], also: ['model', `configurator/tests/${n}_test.py`, 'configurator/drawers.js'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
   // the cabinet's top: enough plastic over every hollow and nothing in it that snaps off; and where the slicer really leaves threads in the air under the visible side
