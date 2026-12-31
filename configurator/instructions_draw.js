@@ -126,7 +126,7 @@ function arrows(step, kit) {
   const o = [], sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, f = 1) => a.map((v, i) => v + b[i] * f), len = a => Math.hypot(...a);
   const many = step.move.some(m => m.turn);
   for (const m of step.move) {
-    const first = o.length, number = () => { if (m.n || many) for (let i = first; i < o.length; i++) o[i].n = m.n || (m.turn || 0) + 1; }; if (m.noArrow) continue;
+    const first = o.length, number = () => { if (m.n || many) for (let i = first; i < o.length; i++) o[i].n = m.n || (m.turn || 0) + 1; }; if (m.noArrow) continue; if (m.pts) { o.push({ pts: m.pts }); number(); o.push(...(m.more || [])); continue; }      // (drawn by hand: the points themselves)
     const box = ps => { const b = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]; for (const p of ps) kit.mesh.get(p.mesh).box.forEach((q, j) => q.forEach((v, i) => { b[0][i] = Math.min(b[0][i], v + p.at[i]); b[1][i] = Math.max(b[1][i], v + p.at[i]); })); return b; };
     if (m.bent) {                                                // laid down, then pushed along: one arrow with a bend, just in front of the part
       const b = box(m.pieces), c = [(b[0][0] + b[1][0]) / 2, b[0][1] - 1, (b[0][2] + b[1][2]) / 2], a = m.path[0].t; const s = add(c, a);
@@ -246,12 +246,20 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
 }
 function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
   L.zooms.forEach((z, i) => {
-    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, atTime); for (const m of pic.movers) m.g.visible = !q.hide;      // (hide: without what moves)
+    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, q.t === undefined ? atTime : q.t); for (const m of pic.movers) m.g.visible = !q.hide;      // (hide: without what moves)
     const c = pic.still(v, dpr, line), g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(c.width / 2, c.height / 2, c.width / 2 - 1, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
     p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) }); for (const m of pic.movers) m.g.visible = true;
     if (q.arrow) { const pts = [q.arrow.from, q.arrow.to].map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), k = Math.max(3, 4.6 * L.u); arrow(p, pts, k); if (q.arrow.n) number(p, pts, k, q.arrow.n); }
+    if (q.size) {                         // how far something stands out: a line between two marks, and the measure
+      const [a, b] = [q.size.from, q.size.to].map(e => { const s = pic.spot(e, v); return [x + z.x + s[0], y + z.y + s[1]]; }), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], sg = n[1] < 0 ? -1 : 1, g = z.s * 0.05, c = [(a[0] + b[0]) / 2 + n[0] * sg * z.s * 0.1, (a[1] + b[1]) / 2 + n[1] * sg * z.s * 0.1], f = z.s * 0.095, lw = Math.max(1.4, z.s * 0.014);
+      for (const [k, col] of [[2.6, PAPER], [1, INK]]) { p.line([a, b], { stroke: col, lw: lw * k }); for (const e of [a, b]) p.line([[e[0] - n[0] * g, e[1] - n[1] * g], [e[0] + n[0] * g, e[1] + n[1] * g]], { stroke: col, lw: lw * k }); }
+      const tw = p.measure(q.size.text, f, true); p.rect(c[0] - tw / 2 - f * 0.25, c[1] - f * 0.55, tw + f * 0.5, f * 1.25, { r: f * 0.25, fill: PAPER }); p.text(q.size.text, c[0], c[1] + f * 0.42, { size: f, bold: true, align: 'center' });
+    }
+    if (q.ok) right(p, x + z.x + z.s * 0.84, y + z.y + z.s * 0.84, Math.max(9, z.s * 0.115));
   });
 }
+// so it is right: a tick, black and white on paper too
+function right(p, x, y, r) { p.circle(x, y, r, { fill: '#1f7a45', stroke: PAPER, lw: r * 0.2 }); p.line([[x - r * 0.45, y + r * 0.04], [x - r * 0.1, y + r * 0.4], [x + r * 0.5, y - r * 0.36]], { stroke: PAPER, lw: r * 0.26, cap: 'round' }); }
 function view(pic, step, w, h) { const A = arrows(step, pic.kit); return step.frame ? { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) } : pic.fit(pic.corners(step, step.zoom.length ? [] : A.flatMap(a => a.pts)), step.cam[0], step.cam[1], w, h); }
 // a whole step, still, as on paper
 function card(p, pic, step, x, y, w, h, o) {
