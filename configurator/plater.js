@@ -561,6 +561,11 @@ function partsPlan(p, opts) {
   add('cabinet_top', 1, 'CABINET TOP');
   add('cabinet_bottom', 1, 'CABINET BOTTOM');
   add('cabinet_back', 1, 'CABINET BACK');
+  // the joints (lib/joints_solid.scad): thicker walls round feet, hooks and pockets, and a bar for each side. It lies on its lower edge, so that its teeth and its spring bend along their layers
+  if (p.joint_style !== 'any') {      // ('any' goes when the model has only one kind of joint)
+    for (const e of out) if (/^cabinet_/.test(e.part)) e.settings = { wall_loops: '4' };
+    for (const [part, name] of [['top_bar_left', 'TOP BAR LEFT'], ['top_bar_right', 'TOP BAR RIGHT']]) { add(part, 1, name); out[out.length - 1].settings = { wall_loops: '6' }; }
+  }
   // fold-out handles in different colors: one print for each drawer (one: which)
   { const H = bins.filter(k => Drawers.grip(L[k]) === 'apart'), c = k => fil('handles_' + k, 'body'), one = (!P0 || new Set(H.map(c)).size < 2) && !covered.length;      // (one print would hold one for a drawer with a cover too)
     if (H.length && one) { add('handles', 1, 'DRAWER HANDLE (one per drawer)'); out[out.length - 1].piece = 'handles_' + H[0]; }

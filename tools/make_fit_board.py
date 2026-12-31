@@ -1,5 +1,5 @@
 """The fit board's shapes for the page: configurator/fit_board.json, made from model/fit_board.scad and with it from the joints of the model.   make_fit_board.py [--check]
-Each number's pockets need a run of their own, because the rooms of the joints are settings of the whole model. Run it when the guides (lib/panel_keys.scad, lib/guide_block.scad) change; the test says so."""
+Each number's pockets need a run of their own, because the rooms of the joints are settings of the whole model. Run it when the guides (lib/joints_solid.scad: st_tongues, st_pockets) change; the test says so."""
 import json,os,re,struct,subprocess,sys,tempfile
 from concurrent.futures import ThreadPoolExecutor
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); M=ROOT+'/model/fit_board.scad'; OUT=ROOT+'/configurator/fit_board.json'; SCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad'); T=tempfile.mkdtemp(prefix='gfd-fit-')
