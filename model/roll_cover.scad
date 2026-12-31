@@ -7,6 +7,7 @@ include <gridfinidrawer.scad>
 part = "none";
 rc_part = "none";       // floor, side_left, side_right, front, handle, key, cover, cover_band, and names in a second color: floor_names, side_left_names, side_right_names, front_names
 rc_bins = bin_units - 1;   // units of the bins in it
+joint_style = "solid"; joint_fit = 0;        // its sides, back wall and front go together with the solid joints (lib/joints_solid.scad); nothing solid is printed yet
 num_drawers = 1;
 bin_units = 7;
 drawer_bin_units = [];
@@ -118,27 +119,39 @@ function rc_fz() = let (q = xd_face_z_()) [cur_u(), [for (i = [0 : len(q) - 1]) 
 module rc_hooks() for (i = [0 : len(xd_face_z()) - 1]) if (!(rc_bins < 5 && i > 0)) let (q = xd_face_z()[i], $c = q[1], $k = i == 0 && q[1][7] == 2 ? -1 : 3) place([0, 0, q[0]], Z, neg(Y), neg(X)) children();
 module rc_low() intersection() { children(); translate([-50, -50, -50]) cube([500, 500, 50 + tn_z0 - 0.9]); }
 module side() difference() { side_whole(); rc_marks("side_left"); }
-module side_whole() let ($u = rc_u, $drawer_index = 0, $ts = undef) let ($fz = rc_fz()) {
+module side_whole() let ($u = rc_u, $drawer_index = 0, $ts = undef) {
     difference() {
-        union() {
-            difference() {
-                yz(-dt, 0) difference() { translate([0, side_z0]) square([y_end, z_top - side_z0]);
-                    for (c = [[y_end, z_top, 180], [y_end, side_z0, 90]]) translate([c[0], c[1]]) rotate(c[2]) difference() { translate([-1, -1]) square(6); translate([5, 5]) circle(5, $fn = 64); } }
-                difference() { place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d(); sk_groove_end(); }
-                sk_drawer_mouth();
-                translate([0, 0, -50]) linear_extrude(400) polygon([[-0.4, -1], [-0.4, 0], [-dt, xd_tilt], [-dt - 3, xd_tilt], [-dt - 3, -1]]);
-                translate([0, 0, f_dz]) { xd_lugs_side(true);
-                    // (nothing below the floor's underside: there the slats run. So no release holes from below)
-                    intersection() { translate([-60, -60, -0.05]) cube(600); xd_floor_side() { xd_edge_socket(); let (m = xc_S($c) + xc_fit, k = 1.2 + xd_fs) translate([0, 0, fl_t - xd_cap - 0.3]) linear_extrude(xd_cap + 0.55) polygon([[-m - k, -0.5], [m + k, -0.5], [m + k, 0], [m, k], [-m, k], [-m - k, 0]]); } } }
-                rc_hooks() xc_own_cut($c);
-                track(); back_slot();
-            }
-            place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump();
-            rc_low() xy_keys(); tongue();
-            rc_hooks() difference() { xc_tines($c); pk_cut($c, $k); }
-        }
+        yz(-dt, 0) difference() { translate([0, side_z0]) square([y_end, z_top - side_z0]);
+            for (c = [[y_end, z_top, 180], [y_end, side_z0, 90]]) translate([c[0], c[1]]) rotate(c[2]) difference() { translate([-1, -1]) square(6); translate([5, 5]) circle(5, $fn = 64); } }
+        difference() { place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d(); sk_groove_end(); }
+        sk_drawer_mouth();
+        // (the windows' mouths do not reach down to the track's: a wall of 0.6 mm and more stays between them)
+        intersection() { translate([0, 0, f_dz]) rotate([0, 0, 90]) mj_side_lugs(true); translate([-60, -60, f_dz - gb_b]) cube(600); }
+        track(); bh_slot();
     }
+    difference() { place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump(); translate([-50, y_end, -50]) cube(400); }
+    or_at_E(false) difference() { sp_hooks(); sp_bump_bevel(); }
     if (drawer_lock == "blade") drawer_lock_side_add(false);
+}
+// THE BACK WALL IN THE SIDES (it is one piece with the bottom). Inside the track's loop. The back wall's ends carry a tongue with a head: seen from the side the head stands higher than its neck,
+// and the side's lip (its first layers) goes over that edge. The side comes on bh_S too far back (the head goes through a window) and slides forward with the lugs. So no side leans outward.
+bh_S = mj_S; bh_x = [1.4, 3.0];             // the way; neck and head: reach
+bh_y = [-1.0, 1.4];                         // the tongue, from the back wall's inner face
+bh_z0 = f_dz + 9.4; bh_z1 = z_tt - 6.4; bh_h = 2.4;   // its ends (over the last lug's window); how much lower the neck's top is
+module bh_tongue() intersection() {
+    translate([0, gd, 0]) union() {
+        translate([-bh_x[0] - sd_g(0.22), bh_y[0], bh_z0]) cube([bh_x[0] + sd_g(0.22) + 1, bh_y[1] - bh_y[0], bh_z1 - bh_h - bh_z0]);
+        translate([-bh_x[1], bh_y[0], bh_z0]) cube([bh_x[1] - bh_x[0] - sd_g(0.22), bh_y[1] - bh_y[0], bh_z1 - bh_z0]); }
+    translate([0, gd + 9, 0]) rotate([90, 0, 0]) linear_extrude(20) polygon([[1, bh_z0], [0, bh_z0], [-9, bh_z0 + 9], [-9, 400], [1, 400]]);
+    // its front edge finds the way under the lip
+    translate([-9, gd, 0]) rotate([90, 0, 90]) linear_extrude(12) polygon([[bh_y[0], 0], [bh_y[1], 0], [bh_y[1], bh_z1 - 0.8], [bh_y[1] - 0.8, bh_z1], [bh_y[0] + 0.8, bh_z1], [bh_y[0], bh_z1 - 0.8]]);
+}
+module bh_slot() let (g = sd_g(0.3), y0 = gd + bh_y[0] - g, y1 = gd + bh_y[1] + sd_g(0.15), D = bh_x[1] + 0.4, zb = bh_z0 - 0.3, up = mj_d + 0.4) {
+    // home: neck through the lip, head behind it (the bottom comes on mj_d higher and drops)
+    translate([-D, y0 - bh_S, zb]) cube([D + 1, y1 - y0 + bh_S, bh_z1 - bh_h - zb + up]);
+    translate([-D, y0 - bh_S, zb]) cube([D - bh_x[0], y1 - y0 + bh_S, bh_z1 - zb + up]);
+    // the window, bh_S further to the front
+    let (w = 0.4) translate([-D, y0 - bh_S - w, zb]) cube([D + 1, y1 - y0 + 2 * w - 0.2, bh_z1 - zb + up]);
 }
 // ---- the side's tongue in the front, and the key through both
 module tongue() difference() {
@@ -163,17 +176,14 @@ module floor_whole() let ($u = rc_u, $drawer_index = 0) {
         union() {
             difference() { cube([gw, gd, floor_t]);
                 for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1]) translate([i * gu, k * gu, eps]) gf_pocket(); }
-            xd_lr() xd_lugs_side(false); xd_lugs_face(false); xd_step();
-            fclips() translate([0, 0, fl_t - xd_cap]) linear_extrude(xd_cap - xd_h + 0.01) xd_cap_2d($c);
+            xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); tf_tabs();
             translate([0, gd, 0]) cube([gw, bk_t, pt]); translate([0, gd - 1, 0]) cube([gw, 1 + bk_t, 4]);
             let (d = bk_2 - bk_t) yz(4.5, gw - 4.5) polygon([[gd + 1, 7], [gd + bk_t, 7], [gd + bk_2, 7 + d], [gd + bk_2, pt - 5 - d], [gd + bk_t, pt - 5], [gd + 1, pt - 5]]);
         }
-        fclips() xc_own_cut($c, lo = $c[6] - xd_air, hi = 40);
         // round the lower bend
         yz(-9, gw + 9) polygon([[gd - 3.1, -1], [gd - 3.1, 0], [gd + bk_t + 0.01, 5.11], [gd + 20, 5.11], [gd + 20, -1]]);
     }
-    lr() { back_tongue(); back_ribs(); }
-    translate([0, 0, f_dz]) fclips() xd_edge_tines($c);
+    lr() bh_tongue();
 }
 module fclips() { xd_lr() xd_floor_side() children(); xd_floor_face() children(); }
 
@@ -193,15 +203,14 @@ module front() difference() { front_whole(); rc_marks("front"); }
 module front_whole() let ($u = rc_u, $drawer_index = 0) let ($fz = rc_fz()) {
     difference() {
         face_blank();
-        translate([0, 0, f_dz]) { xd_lugs_face(true); xd_floor_face() xd_edge_socket(); }
-        for (r = [false, true]) xd_l(r) { rc_low() xy_pockets(); tongue_room(); }
-        xd_lr() rc_hooks() difference() { union() { xd_socket($c, true);
-            intersection() { xc_socket(xd_put($c, xh_t + 5, 0), blind = true); let (h = $c[5]) translate([-20, 0, 0]) rotate([90, 0, 90]) linear_extrude(40) polygon([[-0.5, h], [-0.5, xh_t], [0, xh_t], [$c[2] + 0.3, h + 0.1], [$c[2] + 0.3, h]]); } } pk_rib($c, $k, xh_t + 0.2); }
+        or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); }
+        translate([0, 0, f_dz]) tf_slots(face_z0_() - f_dz);
         finger_room();
         thumb_dish(); two() tab_pocket();
         rc_label() label_slot_cut();
     }
     rc_label() label_slot_add();
+    sd_face_add();
     p_frame() for (m = [0, 1]) p_ear(m);
 }
 // ---- the handle. Its frame: hinge axis on the x axis, folded, z out of the front, y up. Pins, their holes and the sloped edge they ride in over: as printed
