@@ -204,7 +204,7 @@ sp_up = 6.2;
 function sp_f(z) = z + oh_n + 0.05;
 // where the hooks stand. The lower one so high that its window stays inside the front; in a low drawer there is no room for that: there the window is open at the front's lower edge
 function sp_zs() = let (u = oh_u(), c = face_z0_() + 0.8 + sp_up + 0.5, a = u - c >= 19 ? c : face_z0_() + 5.4) u - a >= oh_H + oh_up + 0.4 ? [a, u] : [u];
-function sp_open(z) = z - sp_up - 0.5 < face_z0_() + 0.6;
+function sp_open(z) = z - sp_up - 0.5 < (z == oh_u() && len(sp_zs()) > 1 ? sp_zs()[0] + oh_H + oh_dn + 0.5 : face_z0_()) + 0.8;      // (and in a drawer of 4 units the upper one runs into the lower: no sliver between them)
 module sp_room(z, p) let (R = oh_R(p) + 0.25 + ob_g, l = z + oh_H - oh_d, f = sp_f(z), w = p[0] - 0.6, t0 = -oh_x, t1 = p[1] + oh_x, top = z + oh_H + oh_dn + 0.5) translate([0, 0, t0]) linear_extrude(t1 - t0)
     polygon(concat([[z - sp_up - 0.5, -1], [z - sp_up - 0.5, sp_open(z) ? R : R - 2.4], [z - sp_up + 1.9, R], [top, R], [top, p[0] + 0.8]], or_smooth ? [[l + 0.8 / oh_k, p[0] + 0.8], [l, p[0]]] : [for (i = [4 : -1 : 1], k = [0, 1]) [l + 0.2 / oh_k * (k == 0 ? i : i - 1), p[0] + 0.2 * (i - 1)]], [[l, w], [f + 0.5, w], [f, w - 0.5], [f, -1]]));
 module sp_mouth(z, p) hull() for (q = [[0.8, -0.01], [0, 0.8]]) translate([z - sp_up - 0.5, q[1] - 0.01, -oh_x - q[0]]) cube([sp_f(z) - z + sp_up + 0.5, 0.01, p[1] + 2 * oh_x + 1.4 * q[0]]);      // (wider at its mouth, less so beside the prop: a wall of 0.7 stays)
