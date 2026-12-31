@@ -91,7 +91,7 @@ sb_t = 1.5; sb_d = 0.9; sb_tl = 18.5;    // the tongue at its rear end: thicknes
 function sb_end() = back_y0 - sb_S - 1.6;                                  // its rear end, home (the back is on before the bar moves; parked it stays inside the wall)
 function sb_use() = sb_S + sb_L + sb_x + sd_g(0.2, 2) + sd_g(0.15, 2);       // what a tooth takes in the top, with its way
 // as many as there is room for, between the dimples for the feet of a cabinet on top, the pockets for keys to a cabinet beside it, and the lock's frame: over a window there has to be a roof
-function sb_teeth() = [for (q = sd_free(sd_sort(concat(xj_foot(true), xj_side(true), xj_lock(true))), lk_on() ? 9.6 : 7, sb_end() - sb_tl + sb_S + sd_g(0.2, 2)), n = [floor((q[1] - q[0] + sd_gap) / (sb_use() + sd_gap))]) if (n > 0) for (k = [0 : n - 1])
+function sb_teeth() = [for (q = sd_free(sd_sort(concat(xj_foot(true), [for (q = xj_side(true)) [q[0] - 0.5, q[1] + 0.5]], xj_lock(true))), lk_on() ? 9.6 : 7, sb_end() - sb_tl + sb_S + sd_g(0.2, 2)), n = [floor((q[1] - q[0] + sd_gap) / (sb_use() + sd_gap))]) if (n > 0) for (k = [0 : n - 1])
     q[0] + sb_x + sd_g(0.15, 2) + k * (n > 1 ? (q[1] - q[0] - sb_use()) / (n - 1) : 0)];
 sb_T = sd ? sb_teeth() : [];
 if (sd) assert(len(sb_T) > 0, "joint_style = solid: this cabinet is not deep enough for the bar that holds its top");
