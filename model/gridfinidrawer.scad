@@ -202,12 +202,12 @@ drawer_apart = [];
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
 // How the panels hold together. any: hooks both ways, in any order (test-printed). The others go together in a fixed order and are EXPERIMENTAL. mixed: the best joint for every edge (lib/joints_mixed.scad). snaps: lib/joints_snaps.scad. ordered: lib/ordered.scad
-joint_style = "any"; // [any, mixed, snaps, ordered]
+joint_style = "any"; // [any, solid, mixed, snaps, ordered]
 // mixed: the cabinet too gets new joints. Off: it keeps its hooks, which are firmer once closed (calculated)
 mixed_cabinet = false;
 // mixed: how much thinner than drawn the printer prints every face, in mm (less than 0: fatter), as the fit gauge says. The joints' rooms get smaller or larger by it
 joint_fit = -0.07;      // (-0.07: no number yet. Then the rooms are so large that it goes together on any printer, and the joints are no firmer than those of joint_style = "any")
-jfs = joint_style == "mixed" ? 0.07 + joint_fit : 0;      // (0.07: on a printer that prints true the rooms may be this much smaller at every face than those for any printer)
+jfs = joint_style == "mixed" || joint_style == "solid" ? 0.07 + joint_fit : 0;      // (0.07: on a printer that prints true the rooms may be this much smaller at every face than those for any printer)
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -442,6 +442,7 @@ xw_mark = 4;                            // height of the walls' own mark: it fit
 include <lib/short_bridges.scad>       // ceilings over long grooves
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
+include <lib/joints_solid.scad>           // joint_style = "solid"
 include <lib/joints_mixed.scad>
 include <lib/joints_drawer.scad>
 include <lib/ordered.scad>
@@ -571,19 +572,19 @@ module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor
                 for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1])
                     translate([i * gu, k * gu, eps]) gf_pocket();
             }
-            if (or_drw()) or_floor_add(); else xd_floor_add();
+            if (or_drw()) or_floor_add(); else if (sd) sd_floor_add(); else xd_floor_add();
         }
-        if (or_drw()) or_floor_cut(); else xd_floor_cut();
-        if (!$jm_off) jm_marks("drawer_floor");
+        if (or_drw()) or_floor_cut(); else if (!sd) xd_floor_cut();
+        if (!$jm_off && !sd) jm_marks("drawer_floor");
         words("drawer_floor");
     }
-    if (!or_drw()) xd_floor_tines();
+    if (!or_drw() && !sd) xd_floor_tines();
 }
 
 // Left drawer side in assembly position; the right side is its mirror image.
 // It runs from the face to behind the back plate, so the groove stays open at the back:
 // the drawer slides onto the sliders from there, and they stick out behind it when it is fully open.
-module drawer_side_body() if (or_drw()) or_side(); else {
+module drawer_side_body() if (or_drw()) or_side(); else if (sd) sd_side(); else {
     difference() {
         translate([-dt, 0, side_z0]) cube([dt, drawer_len, drawer_height()]);
         // dovetail groove along the outer face, with a small lead-in at the back
@@ -594,7 +595,7 @@ module drawer_side_body() if (or_drw()) or_side(); else {
             place([-dt, drawer_len + eps, slide_z()], X, Z, Y) linear_extrude(eps) groove_lead_2d(1.5, 0.05);
         }
         xd_side_cut();
-        if (!$jm_off) jm_marks("drawer_side_left");
+        if (!$jm_off && !sd) jm_marks("drawer_side_left");
     }
     // the bump the slider's front lever stops: stop face toward the front, ramp toward the back
     place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump();
@@ -626,13 +627,13 @@ module db_windows() {
 }
 module drawer_back() if (!th_() && !ol_()) {
     difference() {
-        if (or_drw()) or_dback(); else union() { translate([0, gd, side_z0]) cube([gw, bt, drawer_height()]); xd_back_add(); }
-        if (!or_drw()) xd_back_cut();
-        if (!$jm_off) jm_marks("drawer_back");
+        if (or_drw()) or_dback(); else if (sd) sd_back(); else union() { translate([0, gd, side_z0]) cube([gw, bt, drawer_height()]); xd_back_add(); }
+        if (!or_drw() && !sd) xd_back_cut();
+        if (!$jm_off && !sd) jm_marks("drawer_back");
         words("drawer_back");
         if (db_open()) translate([0, gd - 1, 0]) mirror([0, -1, 0]) rotate([90, 0, 0]) linear_extrude(bt + 2) db_windows();
     }
-    if (!or_drw()) xd_back_tines();
+    if (!or_drw() && !sd) xd_back_tines();
 }
 // Face frame: origin at the centre of the face's front surface, +X right, +Y up, +Z toward the user.
 module face_frame() if (ol_()) ol_frame() children(); else place([face_cx, -face_t, face_cz()], X, Z, neg(Y)) children();
@@ -665,12 +666,12 @@ module face_blank() {
 module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()) th_face(); else if (op()) { if (!op_one()) op_face(); } else {
     difference() {
         face_blank();
-        if (or_drw()) or_face_cut(); else xd_face_cut();
-        if (!$jm_off) jm_marks("drawer_face");
+        if (or_drw()) or_face_cut(); else if (sd) sd_face_cut(); else xd_face_cut();
+        if (!$jm_off && !sd) jm_marks("drawer_face");
         face_frame() { handle_cut(hs()); label_slot_cut(); }
         words("drawer_face");
     }
-    if (or_drw()) or_face_add();
+    if (or_drw()) or_face_add(); else if (sd) sd_face_add();
     face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
 }
 function pull_off() = pull_apart || view_unit != "";
@@ -713,7 +714,7 @@ module cabinet_side_body() {
     difference() {
         if (or_cab()) or_wall(); else union() { xw_blank(); ok_wall_blank(); }
         if (!or_cab()) xw_cut();
-        if (!$jm_off) jm_marks("cabinet_side_left");
+        if (!$jm_off && !sd) jm_marks("cabinet_side_left");
         // safe edges: 1 mm 45° chamfer on the outer front edge (it prints on the bed, so a chamfer, not a round)
         if (safe_edges) translate([cab_x0, 0, cab_z0 - panel_t - 1]) linear_extrude(cabinet_height + 2)
             polygon([[-1, -1], [1, -1], [-1, 1]]);
@@ -769,7 +770,7 @@ module cabinet_top() {
         // prints top face up: chamfer underneath (bed), round on top 
         union() { panel_blank(cab_z1, cab_z1 + panel_t, ["chamfer", panel_edge_chamfer], ["round", pe_r]); panel_on_wall(cab_z1, xw_y0 > 0 ? [[0, xw_y0 + 0.5]] : []); drawer_lock_top_blank(); }
         if (or_cab()) or_panel_cut(true); else xp_cut(true);
-        if (!$jm_off) jm_marks("cabinet_top");
+        if (!$jm_off && !sd) jm_marks("cabinet_top");
         // underside (hidden once assembled): which panel, and which way is front
         words("cabinet_top");
         top_panel_cut();
@@ -787,7 +788,7 @@ module cabinet_bottom() {
         // prints inner face down: round on the outer (under)side, chamfer on the inner face (bed)
         union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); feet_solid(); }
         if (or_cab()) or_panel_cut(false); else xp_cut(false);
-        if (!$jm_off) jm_marks("cabinet_bottom");
+        if (!$jm_off && !sd) jm_marks("cabinet_bottom");
         // lightening windows. With the opening for a folded carry handle (one rounded rectangle, cut in
         // bottom_panel_cut), an X in front of it and, if there's room, one behind it, with full struts between.
         if (lighten_panels) difference() { translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) {
@@ -848,7 +849,7 @@ module cabinet_back() {
     difference() {
         if (or_cab()) or_back_blank(); else xb_blank();
         if (!or_cab()) xb_cut();
-        if (!$jm_off) jm_marks("cabinet_back");
+        if (!$jm_off && !sd) jm_marks("cabinet_back");
         if (lighten_panels) difference() { place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0); ol_back_solid(); if (jc) js_back_solid(); }
         ol_back_slots();
         translate([0, 0, jc && grid_width < 3 ? 14 - xj_H : 0]) words("cabinet_back");      // (snaps, narrow: below, clear of the springy tongues)
@@ -996,6 +997,9 @@ else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
 else if (part == "release_clips" && (js || mj)) js_clips();
 else if (part == "fit_gauge" && mj) mj_gauge();
+else if (part == "top_bar_left" && sd) translate([0, 0, -sb_lo]) sd_bar();       // on its lower edge
+else if (part == "top_bar_right" && sd) mirror([0, 1, 0]) translate([0, 0, -sb_lo]) sd_bar();
+else if (part == "top_bar_no_click" && sd) translate([0, 0, -sb_lo]) sd_bar(false);
 else if (part == "fit_gauge" && js) js_gauge();
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
