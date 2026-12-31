@@ -228,7 +228,14 @@ module sp_room(z, p, open = undef) let (R = oh_R(p) + 0.25 + ob_g, l = z + oh_H 
 module sp_mouth(z, p) hull() for (q = [[0.8, -0.01], [0, 0.8]]) translate([z - sp_up - 0.5, q[1] - 0.01, -oh_x - q[0]]) cube([sp_f(z) - z + sp_up + 0.5, 0.01, p[1] + 2 * oh_x + 1.4 * q[0]]);      // (wider at its mouth, less so beside the prop: a wall of 0.7 stays)
 module sp_prop_room() { t0 = sp_t0(); s = sp_s0(); e = sp_top() + sp_bh + 1.4; w = t0 + sp_t() + sp_b + 0.5; m = sp_z0() - sp_up - 0.8;
     translate([s, -1, t0 - 0.35]) cube([e - s, sp_r + 0.8 + 1, w - t0 + 0.35]); translate([m, -1, sp_w[1] - 0.1]) cube([e - m, sp_r + 0.8 + 1, w - sp_w[1] + 0.1]); }
-module sd_face_cut() { or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); } tf_slots(face_z0_()); }
+// THE RIB between the two hooks of a wall, in a groove of the front that ends above what the lower hook holds. The front of a lower drawer has solid plastic there: it does not come onto a higher wall.
+// (A wall of 4 units has no room for a rib, and its front no groove: so it, too, stops at the rib of any other wall.)
+sr_rib = [2.6, 1.8];                    // width, reach
+function sp_rib() = let (Z = sp_zs()) len(Z) < 2 ? [0, 0] : [Z[0] + oh_H + oh_dn + 0.5 + 1 + sp_up + 0.5, Z[1] + 0.5];          // from, to
+function sp_ribbed() = let (r = sp_rib()) r[1] - r[0] > 3;
+module sp_rib_add() if (sp_ribbed()) let (r = sp_rib()) hull() for (q = [[0, sr_rib[1] - 0.5], [0.5, sr_rib[1]]]) translate([r[0] + q[0], -0.5, 0]) cube([r[1] - r[0] - q[0], 0.5 + q[1], sr_rib[0] - q[0]]);
+module sp_rib_cut() if (sp_ribbed()) let (r = sp_rib()) translate([r[0] - sp_up - 0.5, -1, -oh_x]) cube([r[1] - r[0] + sp_up + 0.5, 1 + sr_rib[1] + 0.6, sr_rib[0] + 2 * oh_x]);
+module sd_face_cut() { or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); sp_rib_cut(); } tf_slots(face_z0_()); }
 sd_no_spring = false;                   // for checks: the front without its props, the bar without its tongue
 module sd_face_add() if (!sd_no_spring) or_dl() or_at_E(false) sp_prop();
 
@@ -240,7 +247,7 @@ module sd_side() {
         rotate([0, 0, 90]) mj_side_lugs(true);
         sr_groove();
     }
-    or_at_E(false) difference() { sp_hooks(); sp_bump_bevel(); }
+    or_at_E(false) { difference() { sp_hooks(); sp_bump_bevel(); } sp_rib_add(); }
     difference() { place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump(); translate([-50, gd, -50]) cube(400); }
 }
 module sd_back() difference() {

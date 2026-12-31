@@ -57,8 +57,17 @@ def err(c,f,high,rnd,most=.6):
         k=k[0]; F,W,W2,K_,A=[asmade(part(D,q,k),q,f,high,rnd) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face')]
         if v(W,F)<60: W=put('left',W,F); W2=put('right',W2,F); K_=put('drawer back',K_,F+W+W2); put('front',A,F+W+W2+K_)
     return not bad,t+('goes together'+(f', the bar goes on to {S[-1]:g} mm' if S else '') if not bad else '; '.join(bad))
+PLANT=os.environ.get('PLANT')          # check_all.sh -t: a printer that is far too fat has to be found
+# How far may a printer be off, for each value of joint_fit? This is what the page tells people who have not printed the fit board.
+RANGE={0:.05,-.05:.075,-.1:.125}; THIN=-.15
+def ranges(j):
+    c=f'3x3, joint_fit {j}'; C[c]=C['3x3']+[f'joint_fit={j}']; good=[f for f in(THIN,.05,.075,.1,.125,.15) if err(c,f,.1 if f>0 else .05,.2 if f>0 else 0)[0]]; top=max([f for f in good if f>0 and all(g in good for g in(.05,.075,.1,.125,.15) if g<=f)],default=0)
+    return THIN in good and top>=RANGE[j]-1e-9,f'joint_fit {j}: goes together on printers whose outlines come out {-THIN} too thin to {top} mm too fat, on every face'
 if __name__=='__main__':
-    O=Out('check_errors')
+    O=Out('check_errors'+('_planted' if PLANT else ''))
+    if PLANT: O(*err('2x2',.15,.1,.2)); O.end(); sys.exit()
+    if not sys.argv[1:]:
+        for j in RANGE: O(*ranges(j))
     for c in sys.argv[1:] or CASES:
         for e in((-.025,.05,0),(0,.1,.2),(.05,.1,.2)): O(*err(c,*e))
     O.end()

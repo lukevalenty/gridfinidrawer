@@ -38,8 +38,11 @@ def wall(W,B,c):              # least height of wall under the left bar's groove
         o.append(m)
     return o
 v0=lambda m:m.volume()
+PLANT=os.environ.get('PLANT')          # check_all.sh -t: the drawer stands 5 mm too high, or the bar is so short that nobody would miss it: both have to be found
 def case(c):
     D=C[c]; B,A,S_,W=[part(D,t) for t in('bar','drawer','sliders','side')]; w=0.; at=None
+    if PLANT=='high': A=A.translate((0,0,5))
+    if PLANT=='short': b=B.bounding_box(); B=B-m3.Manifold.cube((999,25,99)).translate((b[0]-9,b[1]-1,b[2]-9))
     for s in(-1,0,3):
         b=B.translate((0,s,0))
         for y in(0,.5,1,2,4,8,15,30,50,80,120,160):

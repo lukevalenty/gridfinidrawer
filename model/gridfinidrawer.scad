@@ -405,7 +405,7 @@ X = [1, 0, 0]; Y = [0, 1, 0]; Z = [0, 0, 1];
 function neg(a) = -a;
 
 // ---------------------------------------------------------------- joints
-// One snap hook (lib/xclip.scad) at every joint. Where the hooks go: lib/joints_cabinet.scad and lib/joints_drawer.scad.
+// Cabinet and drawers: solid joints in a fixed order (lib/joints_solid.scad). Slim and low drawers: hooks that click (lib/xclip.scad, lib/joints_drawer.scad).
 // Test coupons can override clearances locally with $fit_override / $socket_fit_override.
 function fit_() = is_undef($fit_override) ? fit : $fit_override;
 function socket_fit_() = is_undef($socket_fit_override) ? socket_fit : $socket_fit_override;

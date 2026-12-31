@@ -6,9 +6,9 @@ BUILT = set('''let for each if else assert echo function module include use abs 
  is_function dxf_dim dxf_cross children parent_module cube sphere cylinder polyhedron square circle polygon text import surface projection linear_extrude rotate_extrude scale resize rotate translate mirror multmatrix color offset hull minkowski union difference
  intersection intersection_for render group textmetrics fontmetrics'''.split())
 clean = lambda t: re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', lambda m: '""' if m.group(0)[0] == '"' else re.sub(r'[^\n]', ' ', m.group(0)), t, flags=re.S)
-T = {f: clean(open(f).read()) for f in F}; there = set(BUILT)
+T = {f: clean(open(f).read()) for f in F}; there = set(BUILT); GONE = {'sb_leaf'} if os.environ.get('PLANT') else set()          # (check_all.sh -t: one name is taken away and has to be missed)
 for t in T.values(): there |= set(re.findall(r'\b(?:function|module)\s+(\w+)', t)) | set(re.findall(r'\b(\w+)\s*=\s*function\b', t))
-bad = 0
+there -= GONE; bad = 0
 for f, t in T.items():
     for m in re.finditer(r'(?<![\w$.])([A-Za-z_]\w*)\s*\(', t):
         if m.group(1) not in there and not re.search(r'[(,]\s*' + m.group(1) + r'\s*[,)=]', t): bad += 1; print(f'{os.path.relpath(f, M)}:{t.count(chr(10), 0, m.start()) + 1}: {m.group(1)} is not there BAD')

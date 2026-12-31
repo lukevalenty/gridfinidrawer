@@ -1,5 +1,6 @@
 #!/bin/sh
 # All assembly checks, one after the other; results/summary.txt gets the last lines and every BAD.
+#   sh check_all.sh -t               only the planted faults: every one must give BAD, or the tool is broken
 #   sh check_all.sh [SET ...]        no name: all set-ups in bld.py. Finished pieces are kept by model version, so a second run is quick.
 # It ends with 1 if anything is BAD.
 # Needs: OpenSCAD (OPENSCAD=...), python3 with the packages in requirements.txt (PYTHON=...), node; a C compiler for check_voids.py.
@@ -7,11 +8,19 @@ cd "$(dirname "$0")" || exit 2
 R=${RESULTS:-results}; mkdir -p "$R"; S="$R/summary.txt"
 py() { ${PYTHON:-python3} "$@" </dev/null; }
 bad=0
+if [ "$1" = "-t" ]; then
+    : > "$R/planted.txt"
+    for t in "PLANT=1 check_names.py" "PLANT=gap check_together.py 2x2" "PLANT=lump check_together.py 2x2" "PLANT=spring check_together.py 2x2" "PLANT=1 check_strength.py" "PLANT=1 check_load.py 2x2" "PLANT=1 check_wrong.py" "PLANT=1 check_errors.py" "PLANT=high check_top_bar.py slim" "PLANT=short check_top_bar.py slim" "PLANT=1 check_bodies.py two" "PLANT=1 check_small.py two" "PLANT=1 check_islands.py two"; do
+        l=$(env ${t%% *} sh -c 'exec ${PYTHON:-python3} "$@" </dev/null' x ${t#* } 2>&1 | tail -1)
+        case "$l" in *BAD*) echo "found: $t: $l";; *) echo "NOT FOUND, THE TOOL IS BROKEN: $t: $l";; esac | tee -a "$R/planted.txt"
+    done
+    ! grep -q "NOT FOUND" "$R/planted.txt"; exit
+fi
 echo "# assembly checks $(date '+%d %b %H:%M'), set-ups: ${*:-all}" > "$S"
-# (together, wrong, errors and top_bar have their own lists of cabinets)
-L="names together strength wrong errors top_bar print bodies islands overhang lock finger small seams"
+# (together, load, wrong, errors and top_bar have their own lists of cabinets)
+L="names together strength load wrong errors top_bar print bodies islands overhang lock finger small seams"
 for c in $L; do
-    case $c in names|together|strength|wrong|errors|top_bar|finger) py "check_$c.py";; *) py "check_$c.py" "$@";; esac > "$R/.check_$c.log" 2>&1; e=$?
+    case $c in names|together|strength|load|wrong|errors|top_bar|finger) py "check_$c.py";; *) py "check_$c.py" "$@";; esac > "$R/.check_$c.log" 2>&1; e=$?
     l=$(tail -1 "$R/.check_$c.log"); echo "$l"; echo "$l" >> "$S"; [ $e -ne 0 ] && bad=1
 done
 

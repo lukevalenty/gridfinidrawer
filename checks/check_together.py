@@ -15,7 +15,7 @@ C={}
 for w,d in((1,2),(2,2),(3,2),(1,3),(3,3),(4,4),(5,5),(2,7),(8,2),(8,8),(7,7),(6,4)): C[f'{w}x{d}']=G(w,d,2,6)
 for u in(4,5,7,8,10,12): C[f'{u} units']=G(3,3,2,u); C[f'{u} units, cover']=G(3,3,2,u,V)
 for g in(3,4,6,7,9,10): C[f'bottom + {g}']=G(3,3,2,6,f'grid_extra_thickness={g}'); C[f'bottom + {g}, cover']=G(3,3,2,5,f'grid_extra_thickness={g}',V)
-C.update({'lock':G(4,4,3,5,K),'lock, cover':G(4,4,3,5,K,V),'lock, spring':G(3,3,2,5,K,'lock_type="spring"'),'carry handle':G(4,4,2,5,Y),'carry handle, lock, cover, safe edges':G(4,4,2,5,Y,K,V,'safe_edges=true'),'safe edges':G(3,3,2,6,'safe_edges=true'),
+C.update({'slim and low':G(4,4,4,5,'drawer_bin_units=[5,"slim","low 2","low 3"]'),'slim and low, cover, lock':G(4,4,4,5,V,K,'drawer_bin_units=[5,"slim","low 2","low 3"]'),'slim and low, 2 wide':G(2,3,3,5,'drawer_bin_units=[5,"slim","low 2"]'),'lock':G(4,4,3,5,K),'lock, cover':G(4,4,3,5,K,V),'lock, spring':G(3,3,2,5,K,'lock_type="spring"'),'carry handle':G(4,4,2,5,Y),'carry handle, lock, cover, safe edges':G(4,4,2,5,Y,K,V,'safe_edges=true'),'safe edges':G(3,3,2,6,'safe_edges=true'),
  'no feet':G(3,3,2,6,'feet=false'),'solid feet':G(3,3,2,6,'feet_style="solid"'),'feet to push in':G(3,3,2,6,'feet_style="push_in"'),'feet L':G(4,4,2,6,'foot_shape="L"'),'feet bar':G(2,3,1,6,'foot_shape="bar"'),'feet round':G(3,3,2,6,'foot_shape="round"'),
  'no side keys':G(3,3,2,6,'sbs_enable=false'),'all side keys':G(4,7,2,6,'sbs_mid_keys=true'),'closed panels':G(3,3,2,6,'lighten_panels=false'),'one drawer':G(2,2,1,4),'ten drawers':G(3,3,10,4),'mixed heights':G(3,3,4,6,'drawer_bin_units=[8,6,5,4]'),
  'simple on top':G(3,3,3,5,'drawer_slides_each=["sliders","sliders","simple"]'),'all simple':G(3,3,3,5,S),'flat bottoms':G(3,3,2,6,'drawer_bottom="flat"'),'lanes':G(3,3,2,6,'drawer_bottom="pencils"'),'dividers':G(3,3,2,6,'drawer_bottom="dividers"'),
@@ -31,6 +31,7 @@ def part(D,q,k=0):
         if not os.path.exists(g): raise RuntimeError(next((l for l in e.split('\n') if 'ssert' in l or 'ERROR' in l),e[-300:])[:260])
         os.rename(g,f)
     return bld.man(f)
+PLANT=os.environ.get('PLANT')          # check_all.sh -t: a fault is planted, and has to be found. gap: a wall 1 mm lower, its feet cut off; lump: a grain on a lug; spring: a bar's heel missing
 def nums(D):
     g=f"{bld.N}/cache/tg_{hashlib.sha1((_f+HASH+'|'.join(D)).encode()).hexdigest()[:16]}.echo"
     if not os.path.exists(g):
@@ -50,6 +51,9 @@ def case(c):
         x=v(a.translate(d),b)
         if x<.3: bad.append(f'{n}: nothing holds it ({x:.2f})')
     P={q:part(D,q) for q in('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top','top_bar_left','top_bar_right')}
+    if PLANT=='gap': b=P['cabinet_bottom'].bounding_box(); P['cabinet_side_left']=P['cabinet_side_left']-box((b[0]-1,b[1]-9,b[2]-9),(b[3]+1,b[4]-12,b[5]-.02))
+    if PLANT=='lump': b=P['top_bar_left'].bounding_box(); P['top_bar_left']=P['top_bar_left']+box((b[0]+1,b[1]+30,b[2]-.6),(b[0]+4,b[1]+33,b[2]+1))
+    if PLANT=='spring': b=P['top_bar_left'].bounding_box(); P['top_bar_left']=P['top_bar_left']-box((b[0]-1,b[4]-4,b[2]-1),(b[3]+1,b[4]+1,b[5]+1)); b=P['top_bar_right'].bounding_box(); P['top_bar_right']=P['top_bar_right']-box((b[0]-1,b[4]-4,b[2]-1),(b[3]+1,b[4]+1,b[5]+1))
     n1=lambda n,q:say(n+' pieces',sum(x.volume()>.3 for x in q.decompose()),1)
     for q,m in P.items(): n1(q,m)
     B,L,R,Q,T,l,r=P.values(); sf,bu,pk=N[0][:3]; X=L+R; tr=lambda m,*p:m.translate(p)
@@ -63,15 +67,20 @@ def case(c):
     u=N[3]; say('a leaf bent at home',max(v(tr(l+r,0,y,0),T+X) for y in(-1,-.5,0,1)),.05)
     hold('a bar back out',l+r,T+X,(0,-3,0))
     for k,x in enumerate(u):
-        if (x,N[6][k]) in list(zip(u,N[6]))[:k] or x<4: continue
-        if N[6][k] and (A:=part(D,'drawer_body',k)) and not A.is_empty():          # a body in one piece with a front of its own
-            E=part(D,'drawer_face',k); s=f'drawer {len(u)-k}: '; up=N[1][2]
-            if E.is_empty() or v(A,E)>50: continue
+        kind=N[6][k]; s=f'drawer {len(u)-k}: '
+        if (x,kind) in list(zip(u,N[6]))[:k] or kind in(0,4): continue          # (seen already; or one piece: nothing to put together)
+        if kind==1:          # slim, low: the front clicks on, with small ribs that are squashed on purpose; the sides hang on the bottom
+            F,W,W2,E=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_face')]; Y=F+W+W2
+            for q,m in(('bottom',F),('left',W),('right',W2),('front',E)): n1(s+q,m)
+            say(s+'closed: front',v(E,Y),4); say(s+'closed: walls in bottom',v(W+W2,F),6); a=[v(tr(E,0,-d,0),Y) for d in(.3,.6,1,2)]
+            if not(a[0]<a[1]<a[2]<a[3] and a[2]>5): bad.append(s+'pulling the front does not draw its hooks tighter')
+            hold(s+'wall out',W,F,(-1,0,0)); hold(s+'wall back',W+W2,F,(0,1,0)); hold(s+'wall forward',W+W2,F+E,(0,-1,0)); hold(s+'front up',E,Y,(0,0,.6)); hold(s+'front down',E,Y,(0,0,-.6)); continue
+        if kind==3:          # a body in one piece with a front of its own
+            A=part(D,'drawer_body',k); E=part(D,'drawer_face',k); up=N[1][2]
             n1(s+'body',A); say(s+'closed: front in body',v(A,E),.05); say(s+'front on',max(v(tr(E,0,-y,up),A) for y in(9,7,5,3,1,.1)),.05); say(s+'front down',max(v(tr(E,0,-.02,z),A) for z in(6,5,4)),.05)
             hold(s+'front off',E,A,(0,-.6,0)); hold(s+'front up',E,A,(0,0,.6)); hold(s+'front aside',E,A,(.6,0,0)); continue
-        F=part(D,'drawer_floor',k); W=part(D,'drawer_side_left',k); 
-        if F.is_empty() or W.is_empty() or v(W,F)>50: continue               # a drawer whose body is one piece
-        W2=part(D,'drawer_side_right',k); K_=part(D,'drawer_back',k); A=part(D,'drawer_face',k); s=f'drawer {len(u)-k}: '
+        F=part(D,'drawer_floor',k); W=part(D,'drawer_side_left',k)
+        W2=part(D,'drawer_side_right',k); K_=part(D,'drawer_back',k); A=part(D,'drawer_face',k)
         for q,m in(('bottom',F),('left',W),('right',W2),('back',K_)): n1(s+q,m)
         fw,dr,up=N[1]; H=W+W2; Z=lambda m,X_,*p:min(v(tr(m,p[0],p[1],-dr+e),X_) for e in(0,-.05,.05))
         for (qa,a),(qb,b) in itertools.combinations((('bottom',F),('walls',H),('back',K_),('front',A)),2): say(s+f'closed: {qa} in {qb}',v(a,b),.05)
@@ -84,7 +93,7 @@ def case(c):
             if g<.4: bad.append(f'only {g:.2f} mm between drawer {len(u)-k} and the one over it')
     return not bad,f'{c}: '+('goes together and holds' if not bad else '; '.join(bad[:9])+(f' (+{len(bad)-9})' if len(bad)>9 else ''))
 if __name__=='__main__':
-    O=Out('check_together')
+    O=Out('check_together'+(f'_planted_{PLANT}' if PLANT else ''))
     for c in sys.argv[1:] or C:
         try: O(*case(c))
         except RuntimeError as x: O(False,f'{c}: {x}')

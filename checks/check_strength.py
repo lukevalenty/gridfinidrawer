@@ -1,6 +1,6 @@
 # What do the solid joints carry? CALCULATED, with simple beams and the data sheet's figures for PLA Basic, reduced: nothing here is a test of a print.     check_strength.py
 # Lifted by its top; the bottom loaded until the walls' feet give way; a drawer pulled by its front; and how far the springs bend, also when every face prints 0.15 fat (at most 1.05 %).
-# The older hooks, by the same sums, gave at 4 units of depth: top or bottom off the walls 2820 N, front 540 N. The solid ones have to carry at least that, per unit of depth.
+# (PLANT=1: one tooth is missing; check_all.sh -t.) The older hooks, by the same sums, gave at 4 units of depth: top or bottom off the walls 2820 N, front 540 N. The solid ones have to carry at least that, per unit of depth.
 import sys,os,math
 os.environ.setdefault('OMP_NUM_THREADS','1')
 from check_common import *
@@ -11,7 +11,7 @@ C={f'{w}x{d}{n}':[f'grid_width={w}',f'grid_depth={d}','num_drawers=2',f'bin_unit
 if __name__=='__main__':
     O=Out('check_strength')
     for c,D in C.items():
-        n,L,foot,fh,fr,led,feet,tabs,bt,bd,bl,pl,pt=echo('check_strength',D)[0]; depth=int(c[2]); old=2820*depth/4
+        n,L,foot,fh,fr,led,feet,tabs,bt,bd,bl,pl,pt=echo('check_strength',D)[0]; n=n-1 if os.environ.get('PLANT') else n; depth=int(c[2]); old=2820*depth/4
         top=2*min(lip(1,2.8,1.125)*8.3*n,lip(1,2.8,1.125)*8.3*n,BX*3.85**2/6/3.075*min(n*(L+4),foot),lip(1,fh,.75 if fr>1 else .6)*foot*.7,lip(1,led,.75 if fr>1 else .6,BX)*foot*.7)
         bot=2*feet*min(lip(4.,2.75,1.35,BX)+lip(5.,2.75,1.6),lip(6.,2.4,1.5)+lip(4.,2.4,1.5))
         hook=lambda w:BL/(1/(w*5.5)+5.3/(w*5.5**2/6)); front=2*(hook(2.8)+hook(3.4))+tabs*2*lip(3.6,2.3,1.4)
