@@ -158,7 +158,7 @@ function how(bed, slicer, unit) {
   if (k === 'project') return `For ${name}: every part on its plate, with the colors you picked and the settings for the ${nameOf(bed)}.${less ? ` ${name} has no settings for the MMU3, so you change the filament by hand. With PrusaSlicer the MMU3 does it.` : ''}${box}`;
   if (k === 'layout') return `For ${name}: every part on its plate. Choose your printer, the 0.20 mm settings and your filaments there.${box}${untried(slicer, bed)}`;
   if (k === 'prusa') return `For PrusaSlicer: one file for each plate, with infill and colors. Choose your printer, 0.20 mm and your filament first, then open a file.${untried(slicer, bed)}`;
-  return 'One 3MF file for each plate (what the printer prints in one go), for any program. Set there: 0.20 mm layers, 2 walls, 15 % infill, no supports.';
+  return 'One 3MF file for each plate (what the printer prints in one go), for any program. Set there: 0.20 mm layers, 15 % infill, no supports. Walls: 4 for the CABINET parts, 6 for the TOP BARS, 2 for everything else.';
 }
 // after it is saved, in steps. F: files()
 function open(bed, slicer, F) {
