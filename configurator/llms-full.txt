@@ -23,7 +23,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `colors` | Filaments by part. | the usual colors |
 | `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 3 or more. | no (carry case: yes) |
 | `carry handle` | A handle on top that folds down. | no (carry case: yes) |
-| `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. | no (carry case or thin drawers: yes) |
+| `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. Its bottoms print with small supports that come off by hand. | no (carry case or thin drawers: yes) |
 | `rounded` | Rounded edges. | no (carry case: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
 | `stands` | `table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and tie a stack to the wall. | table |
@@ -228,7 +228,7 @@ These values come from test prints. They rarely need changing. If you do: change
 
 ### Joint shapes
 
-Leave these alone: parts may not fit together any more. They are `xc_post`, `xc_kind`, `xc_own`, `xc_strain`, `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`, `gb_st`, `gb_g`, `gb_m`, `gb_sq`, `kc_on`, `xw_sk`, `xw_skin`, `xw_yb`, `xw_fg`, `xw_end`, `xw_droop`, `xc_deep`, `xt_on`, `xj_d`, `xj_w`, `xd_e`, `xd_sink`, `xd_air`, `xd_droop`, `xk_kr`, `xk_kw`, `pk`, `kp_sh`, `kp_sn`, `xa_play`, `xa_sq`, `xa_ribs`, `xa_fit`, `xa_p0`, `xa_dn`, `xa_X`, `xa_rg`.
+Leave these alone: parts may not fit together any more. They are `xc_post`, `xc_kind`, `xc_own`, `xc_strain`, `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`, `gb_st`, `gb_g`, `gb_m`, `gb_sq`, `xw_sk`, `xw_skin`, `xw_yb`, `xw_fg`, `xw_end`, `xw_droop`, `xc_deep`, `xt_on`, `xj_d`, `xj_w`, `sd_h`, `xd_e`, `xd_sink`, `xd_air`, `xd_droop`, `xk_kr`, `xk_kw`, `pk`, `kp_sh`, `kp_sn`, `xa_play`, `xa_sq`, `xa_ribs`, `xa_fit`, `xa_p0`, `xa_dn`, `xa_X`, `xa_rg`.
 
 ## Colors
 

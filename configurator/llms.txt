@@ -32,7 +32,7 @@ After `#` come settings, `name=value`, with `&` between them. A space is `+`. In
 | `handle` | Drawer handles: `fold-out` (lies flat), `standard` (stands out) or `none`. | fold-out if it fits |
 | `colors` | Filaments by part. | the usual colors |
 | `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 3 or more. | no (carry case: yes) |
-| `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. | no (carry case or thin drawers: yes) |
+| `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. Its bottoms print with small supports that come off by hand. | no (carry case or thin drawers: yes) |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
 
 Every other setting of the page works too: https://lukevalenty.github.io/gridfinidrawer/llms-full.txt
