@@ -821,9 +821,10 @@ function layout(plan, meshes, bed, extra) {
   const heads = other ? [] : fils.map(f => Paint.hotendNote(f.code, extra.bed)).filter(Boolean);
   const side = soft.length && bed.soft > 0 ? `Plate ${nums(soft)}: the ${bed.soft === 2 ? 'right' : 'left'} nozzle prints the ${tpu.typeName}, the ${bed.soft === 2 ? 'left' : 'right'} one everything else.` : '';
   const none = extra.profile && extra.profile.more ? fils.filter(f => f.maker && !presetOf(extra.profile.more, f)).map(f => f.label) : [], odd = none.length ? `Bambu Studio has no settings for ${both(none).replace(/ or /g, ' and ')} on this printer, so the file has those of PLA. Choose the right ones there before you print.` : '';
+  const combs = plan.some(e => (e.subs || []).some(sb => /_supports$/.test(sb.part))) ? 'Each DRAWER BOTTOM brings its own small supports along: four combs at its edges. Break them off by hand before you put the drawer together. Your slicer\'s supports stay off.' : '';
   const notes = [
     'GridfiniDrawer: every part, plated, from the configurator.',
-    `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.${plan.some(e => (e.subs || []).some(sb => sb.part === 'drawer_floor_supports')) ? ' Each DRAWER BOTTOM brings its own small supports along: four combs at its edges. Break them off by hand before you put the drawer together.' : ''}`,
+    `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.${combs ? ' ' + combs : ''}`,
     '',
     ...plates.map((p, i) => `Plate ${i + 1} (filament ${p.fil}, ${p.material}): ${list(p.parts)}${p.why ? `. ${p.why}` : ''}`),
     '',
@@ -850,7 +851,7 @@ function layout(plan, meshes, bed, extra) {
     instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}) })), bed, notes,
     title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
-  return { spec, plates, oversize, notes, tip: [...heads, side, odd, tip].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
+  return { spec, plates, oversize, notes, combs: !!combs, tip: [...heads, side, odd, tip, combs].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
 }
 
 const api = { parseSTL, joined, spread, flush, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };

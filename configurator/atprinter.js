@@ -42,6 +42,8 @@ function draw() {
     [big('primary', 'I started it', () => { R.begin(p); }, 'go'), big('', 'Printed', () => done(p), 'done')]);
 }
 const wrong = p => { const b = button('linkish', 'Something went wrong', () => { asking = true; const no = () => { asking = false; draw(); }, l = make('div', 'st-wrong'); l.append(make('h3', '', 'What went wrong?'), h('', 'It is printed again on another plate.')); for (const e of p.parts) l.append(big('', e.name, () => { asking = false; R.fail(p, [{ id: e.id, qty: 1 }]); draw(); }, 'w' + e.id)); l.append(big('', 'The whole plate', () => { asking = false; R.fail(p); draw(); }, 'wall')); draw1([title('Plate', p), l], [big('', 'Back', no, 'back')]); }); b.dataset.k = 'wrong'; return b; };
+// (covers under the drawers: the supports in the file come off by hand)
+const combs = p => p.parts.some(e => StepPlan.state.S.all.some(x => x.full.some(y => y.id === e.id && y.subs.some(s => /_supports$/.test(s.part))))) ? h('st-combs', 'Break the four combs of support off each DRAWER BOTTOM. They come off by hand.') : null;
 const top = () => { box.querySelector('.st-body').scrollTop = 0; const e = one.querySelector('h2'); if (e) e.focus({ preventScroll: true }); };
 // ---------------------------------------------------------------- off the printer: what these parts are, and where they go
 async function done(p) {
@@ -56,7 +58,7 @@ function finished() {
   const l = make('dl', 'st-goes'); for (const [t, m] of goes) l.append(make('dt', '', upper(t)), make('dd', '', [...m].map(([e, q]) => q > 1 ? `${e} ×${q}` : e).join(', ')));
   const map = window.PlaceMap && PlaceMap.can() ? button('linkish', 'Show it on the map', () => { const s = (p.for || []).map(f => R.stepOf(f.step)).find(Boolean); PlaceMap.open(s && s.place ? { id: s.place.replace(/#\d+$/, ''), k: s.kind === 'drawer' ? s.k : -1 } : null); }) : null;
   const how = builds.map(x => button('linkish', `How to put it together: ${R.nameOfStep(x)}`, () => { box.close(); StepPlan.kit.how(x.key); }));
-  draw1([title('Printed', p), h('st-full', full.length ? `${upper(list(full.map(x => R.nameOfStep(x))))}: all parts are printed.` : 'Keep these parts together. The rest comes with a later plate.'), f, make('h3', '', 'Where they go'), l, map, ...how, n ? h('st-next', `Next: plate ${n.no}, ${R.titleOf(n)}${at(n.start) ? `, ${at(n.start)}` : ''}.`) : null, foot()], [big('primary', n ? `Next: plate ${n.no}` : 'Done', () => { over = null; draw(); top(); }, 'next')]);
+  draw1([title('Printed', p), h('st-full', full.length ? `${upper(list(full.map(x => R.nameOfStep(x))))}: all parts are printed.` : 'Keep these parts together. The rest comes with a later plate.'), combs(p), f, make('h3', '', 'Where they go'), l, map, ...how, n ? h('st-next', `Next: plate ${n.no}, ${R.titleOf(n)}${at(n.start) ? `, ${at(n.start)}` : ''}.`) : null, foot()], [big('primary', n ? `Next: plate ${n.no}` : 'Done', () => { over = null; draw(); top(); }, 'next')]);
 }
 // ---------------------------------------------------------------- to the phone, and back
 // CAME: which project of the computer a project on this phone is. The computer knows its own one by it when the link comes back, however the design is written. MADE, on the computer: which cabinets a code was made for,

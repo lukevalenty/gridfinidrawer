@@ -22,18 +22,18 @@ function section(id, codes, again) {
   g.append(make('p', 'note', 'One small print shows how well parts will fit. You can print without it.')); return g;
 }
 
-// ---- the board as it lies there, turned over: every pocket is a button. Places in mm, as in model/fit_board.scad
-const W = 120, H = 88.6, at = (e, x, y, w, h) => { e.style.left = `${x / W * 100}%`; e.style.top = `${(H - y - h) / H * 100}%`; e.style.width = `${w / W * 100}%`; e.style.height = `${h / H * 100}%`; return e; };
-const hole = (x, y, w, h) => `<rect class="fb-hole" x="${x}" y="${H - y - h}" width="${w}" height="${h}"/>`;
+// ---- the board as it lies there, turned over: every pocket is a button. Places in mm, as in fit_board.json
+const W = 140, H = 88.6, at = (e, x, y, w, h) => { e.style.left = `${x / W * 100}%`; e.style.top = `${(H - y - h) / H * 100}%`; e.style.width = `${w / W * 100}%`; e.style.height = `${h / H * 100}%`; return e; };
+const block = (x, y, w, h, c) => `<path class="${c}" d="M${x} ${H - y - 3}v${3 - h}h${w}v${h - 3}l-3 3h${6 - w}z"/>`, leg = (x, y, w, h, c, m) => `<path class="${c}" d="${m ? `M${x + w} ${H - y}v${-h}h${-w}v${h - 3}l3 3z` : `M${x} ${H - y}v${-h}h${w}v${h - 3}l-3 3z`}"/>`;
 function board(n, tap) {
-  const b = make('div', 'fb-board'), X = i => 17 + (i - 1) * 18, Y = i => 12 + (i - 1) * 11.4, yg = H - 11.4, s = [];
-  s.push(`<rect class="fb-plate" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2"/><rect class="fb-open" x="28" y="${H - 9 - 59.6}" width="64" height="59.6" rx="2"/><path class="fb-sign" d="M105.5 ${H - yg - 2}h5l-2.5 -4.4z"/><rect class="fb-sign" x="1.5" y="${H - 70.5}" width="7" height="1.9"/>`);
-  for (let i = 1; i <= F.MOST; i++) { s.push(hole(X(i) - 5.3, yg, 10.6, 7), hole(12.7, Y(i), 10.6, 7), hole(96.7, Y(i), 10.6, 7), `<text x="${X(i)}" y="${H - yg + 5.3}">${i}</text><text x="5" y="${H - Y(i) - 2.4}">${i}</text>`); }
-  if (n[1]) s.push(`<rect class="fb-in" x="11.5" y="${H - Y(n[1]) - 8}" width="97" height="8" rx=".8"/><rect class="fb-sign" x="56.5" y="${H - Y(n[1]) - 5}" width="7" height="1.9"/>`);
-  if (n[0]) s.push(`<rect class="fb-in" x="${X(n[0]) - 7.5}" y="${H - yg - 9.6}" width="15" height="9.6" rx=".8"/><path class="fb-sign" d="M${X(n[0]) - 2.5} ${H - yg - 2.8}h5l-2.5 -4.4z"/>`);
+  const b = make('div', 'fb-board'), X = i => 14 + (i - 1) * 21.6, Y = i => 12 + (i - 1) * 11.4, yg = H - 11.4, s = [], w = 'fb-hole';
+  s.push(`<rect class="fb-plate" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2"/><rect class="fb-open" x="22.5" y="${H - 9 - 59.6}" width="101" height="59.6" rx="2"/><path class="fb-sign" d="M125.5 ${H - yg - 2}h5l-2.5 -4.4z"/><rect class="fb-sign" x="1.5" y="${H - 70.5}" width="7" height="1.9"/>`);
+  for (let i = 1; i <= F.MOST; i++) { s.push(block(X(i) - 9.3, yg, 18.6, 8, w), leg(11.7, Y(i), 7, 8, w), leg(127.3, Y(i), 7, 8, w, true), `<text x="${X(i)}" y="${H - yg + 5.3}">${i}</text><text x="5" y="${H - Y(i) - 2.4}">${i}</text>`); }
+  if (n[1]) s.push(`<rect class="fb-in" x="10" y="${H - Y(n[1]) - 8}" width="126" height="8" rx=".8"/><rect class="fb-sign" x="69.5" y="${H - Y(n[1]) - 5}" width="7" height="1.9"/>`);
+  if (n[0]) s.push(`<rect class="fb-in" x="${X(n[0]) - 10.5}" y="${H - yg - 9.6}" width="21" height="9.6" rx=".8"/><path class="fb-sign" d="M${X(n[0]) - 2.5} ${H - yg - 2.8}h5l-2.5 -4.4z"/>`);
   b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s.join('')}</svg>`;
   const spot = (r, i, ...p) => { const e = at(button('', undefined, () => tap(r, i), `${r ? 'Long bar' : 'Block with the triangle'} in ${i}`), ...p); e.setAttribute('aria-pressed', String(n[r] === i)); e.dataset.k = `${r}${i}`; b.append(e); };
-  for (let i = 1; i <= F.MOST; i++) spot(0, i, X(i) - 9, yg - 6.4, 18, 17.4); for (let i = F.MOST; i > 0; i--) spot(1, i, 0, Y(i) - 1.7, W, 11.4);
+  for (let i = 1; i <= F.MOST; i++) spot(0, i, X(i) - 10.8, yg - 6.4, 21.6, 17.4); for (let i = F.MOST; i > 0; i--) spot(1, i, 0, Y(i) - 1.7, W, 11.4);
   return b;
 }
 
@@ -43,7 +43,7 @@ async function save(id, code, say) {
   const p = K.printers().find(x => x.id === id); say('Making the board …');
   if (!shapes) shapes = fetch('fit_board.json').then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch(e => { shapes = null; throw e; });
   const d = await shapes, M = F.PARTS.map(([k]) => F.mesh(d[k])), ground = { ...K.groundOf(id) }, job = F.job(code, Fit.BEDS[p.bed], `Fit board, ${p.name}`); delete ground.fit;      // (the board itself is never corrected)
-  if (!job) { say(`The board is 14 by 11 cm. That is too big for the ${K.nameOf(p.bed)}.`); return; }
+  if (!job) { say(`The board is 16 by 13 cm. That is too big for the ${K.nameOf(p.bed)}.`); return; }
   const m = await Engine.mark(Where.stl(M[0]), F.source(p.name, fil(code).label, d)); M[0] = { ...Plater.parseSTL(m.bytes, [0, 0, 0]), size: M[0].size, centre: [0, 0, 0] };
   const o = await G.write3mf(F.plan, M, p.bed, { ...ground, job, title: `Fit board, ${p.name}`, description: `Shows how ${p.name} prints ${fil(code).label}.` }), name = `Fit board ${G.plainText(`${p.name} ${fil(code).label}`).replace(/[\\/:*?"<>|]+/g, ' ').trim()}${o.ext}`;
   await Host.files.save({ filename: name, data: o.bytes instanceof Blob ? o.bytes : new Blob([o.bytes], { type: o.type }) }); say(`Saved: ${name}. Print it with the filament ${fil(code).label}, then come back here.`);
