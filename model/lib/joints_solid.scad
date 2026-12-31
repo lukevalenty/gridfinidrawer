@@ -53,7 +53,7 @@ module sd_foot(a, d) let (b = a + sd_L, c = 1) intersection() {
 module sd_pocket(a, d) let (e = sd_g(0.15, 2), h = sd_g(0.1, 2), v0 = -sd_r - sd_g(0.3), p = d < 0 ? a + sd_S - e : a - sd_S - e, q = p + sd_L + 2 * e, x0 = d < 0 ? a - h : a - sd_S, x1 = d < 0 ? a + sd_S + sd_L : a + sd_L + h) {
     // the window (the way in), wider at its mouth
     sd_uw(p, q) polygon([[v0, -1], [v0, sd_roof], [9, sd_roof], [9, -1]]);
-    for (k = [0 : 4]) let (m = 0.2 * (5 - k)) translate([p - m, v0 - m, k * 0.2 - (k == 0 ? 1 : 0)]) cube([q - p + 2 * m, 12, k == 0 ? 1.2 : 0.2]);
+    for (k = [0 : 4]) let (m = 0.2 * (5 - k)) translate([p - m, v0 - m, k * 0.2 - (k == 0 ? 1 : 0.02)]) cube([q - p + 2 * m, 12, k == 0 ? 1.2 : 0.22]);
     // the way home, over the lip, up to the nose. Where the lip starts it is beveled, so the foot finds it
     intersection() {
         let (o = d < 0 ? x0 : x1, n = sd_v - sd_g(0.25), m = d < 0 ? a + sd_hk : a + sd_L - sd_hk, P = [[d < 0 ? o + sd_pl : x0, d < 0 ? x1 : o - sd_pl, 0], [d < 0 ? o : o - sd_pl, d < 0 ? o + sd_pl : o, sd_pad]]) {
@@ -71,7 +71,7 @@ function sd_fx() = [for (k = [0 : grid_width - 1]) (k + 0.5) * gu];
 module sd_at_rear(top) for (x = sd_fx()) translate([x, back_y0, top ? cab_z1 : cab_z0]) scale([1, 1, top ? 1 : -1]) children();        // w: out of the cabinet
 module sd_fingers() for (t = [true, false]) sd_at_rear(t) rotate([90, 0, 0]) translate([0, 0, -sd_ft]) linear_extrude(sd_ft) polygon([[-sd_fw / 2, -1], [-sd_fw / 2, sd_fh - 1.2], [1.2 - sd_fw / 2, sd_fh], [sd_fw / 2 - 1.2, sd_fh], [sd_fw / 2, sd_fh - 1.2], [sd_fw / 2, -1]]);
 module sd_finger_room(top) sd_at_rear(top) let (e = sd_g(0.12, 2), y1 = sd_ft + sd_g(sd_h)) { translate([-sd_fw / 2 - e, -sd_g(0.12), -1]) cube([sd_fw + 2 * e, y1 + sd_g(0.12), sd_fh + 0.8 + 1]);
-    for (k = [0 : 3]) let (m = 0.2 * (4 - k)) translate([-sd_fw / 2 - e - m, -sd_g(0.12) - m, k * 0.2 - (k == 0 ? 1 : 0)]) cube([sd_fw + 2 * e + 2 * m, y1 + sd_g(0.12) + m, k == 0 ? 1.2 : 0.2]); }
+    for (k = [0 : 3]) let (m = 0.2 * (4 - k)) translate([-sd_fw / 2 - e - m, -sd_g(0.12) - m, k * 0.2 - (k == 0 ? 1 : 0.02)]) cube([sd_fw + 2 * e + 2 * m, y1 + sd_g(0.12) + m, k == 0 ? 1.2 : 0.22]); }
 module sd_wall_behind(top) sd_at_rear(top) translate([-sd_fw / 2 - 1.5, sd_ft + sd_g(sd_h), 0]) cube([sd_fw + 3, panel_t - sd_ft - sd_g(sd_h) - 0.01, panel_t - max(1, pe_r)]);
 module sd_wall_room() for (t = [true, false]) sd_at_rear(t) translate([-sd_fw / 2 - 1.5 - sd_g(0.2, 2), sd_ft, -sd_g(0.15, 2)]) cube([sd_fw + 3 + 2 * sd_g(0.2, 2), 20, 20]);
 
@@ -144,7 +144,7 @@ module sb_groove() let (g = sd_g(0.12), f = sd_g(0.25)) {
 // in the top: a window for every tooth, and over the lip the room for its head: the lip's slope rises the way the bar goes, both in steps of a layer
 module sb_top_cut() for (u = sb_T) let (e = sd_g(0.2, 2), h = sd_g(0.15, 2), gv = sd_g(0.12, 2), v0 = sb_v[0] - sb_h - sd_g(0.25, 2), v1 = sb_v[1] + gv, a = sb_v[0] - gv, U = u - sb_x - h, d = 0.2 / sb_k) {
     translate([u + sb_S - e, v0, -1]) cube([sb_L + 2 * e, v1 - v0, sb_hi + 1.9]);
-    for (k = [0 : 3]) let (m = 0.2 * (4 - k)) translate([u + sb_S - e - m, v0 - m, k * 0.2 - (k == 0 ? 1 : 0)]) cube([sb_L + 2 * e + 2 * m, v1 - v0 + 2 * m, k == 0 ? 1.2 : 0.2]);
+    for (k = [0 : 3]) let (m = 0.2 * (4 - k)) translate([u + sb_S - e - m, v0 - m, k * 0.2 - (k == 0 ? 1 : 0.02)]) cube([sb_L + 2 * e + 2 * m, v1 - v0 + 2 * m, k == 0 ? 1.2 : 0.22]);
     translate([U, a, -1]) cube([u + sb_S - U, v1 - a, sb_hi + 1.9]);
     for (n = [0 : ceil((sb_S + sb_x + h) / d) - 1]) let (x0 = U + n * d, x1 = min(x0 + d, u + sb_S), w0 = floor((sb_hi - 0.7 - sb_h - (x1 - u) * sb_k - sd_g(0.1)) * 5 + 0.01) / 5) if (x1 > x0) sd_uw(x0 - 0.001, x1 + 0.001)
         polygon(concat([[a + 0.1, sb_hi + 0.9], [a + 0.1, w0 + 0.2]], [for (i = [0 : 30], j = [0, 1]) let (z = w0 + 0.2 * (i + j), x = max(v0, sb_v[0] - 0.2 * (i + 1))) if (z <= sb_hi + 0.9) [x, z]], [[v0, sb_hi + 0.9]]));
@@ -245,10 +245,10 @@ module tf_slots(z0) let (w = tf_w / 2, h = w + tf_s + 0.45, R = tf_r + 0.8) for 
 // touches; the strip that joins them lies outside: take hold of it and the whole comb comes off. It only ever stands under a lug, on the bed: nothing of it gets into a pocket.
 fs_gap = 0.2; fs_r = 0.9; fs_p = 2.6;   // room under a lug; a ridge, from one to the next
 fs_in = 0.5; fs_x = [6.8, 10.8]; fs_h = 1;       // beside the bottom; the strip: from, to (outward from the bottom's edge), height
-module fs_tooth(a, b, r, h = 0) let (n = max(1, floor((b - a - fs_r) / fs_p + 0.5)), top = jt_z0 - fl_z0 - fs_gap) translate([0, 0, fl_z0]) {
+module fs_tooth(a, b, r, h = 0) let (n = max(1, floor((b - a - fs_r) / fs_p + 0.5)), top = jt_z0 - df_z0 - fs_gap) translate([0, 0, df_z0]) {
     translate([a, fs_in, 0]) cube([b - a, fs_x[0] + 0.5 - fs_in, fs_h]);
     for (i = [0 : n]) translate([a + (b - a - fs_r) * i / n, fs_in, 0]) { cube([fs_r, r - fs_in, top]); if (h > 0) cube([fs_r, 2.2 - fs_in, top + h]); } }
-module fs_strip(a, b) translate([a, fs_x[0], fl_z0]) cube([b - a, fs_x[1] - fs_x[0], fs_h]);
+module fs_strip(a, b) translate([a, fs_x[0], df_z0]) cube([b - a, fs_x[1] - fs_x[0], fs_h]);
 module sd_floor_supports() if (floor_flush) {
     or_dl() rotate([0, 0, 90]) let (Q = mj_at()) { for (q = Q) fs_tooth(q[0] + mj_c(q) - 0.2, q[1] - mj_p(q) + 0.2, mj_v[1] - 0.6); fs_strip(Q[0][0] + mj_c(Q[0]) - 0.2, Q[len(Q) - 1][1]); }
     let (X = sd_fx()) translate([0, gd, 0]) { for (x = X) fs_tooth(x - st_w / 2, x + st_w / 2, st_r + 1, st_s()); fs_strip(X[0] - st_w / 2, X[len(X) - 1] + st_w / 2); }

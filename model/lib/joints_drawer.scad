@@ -226,7 +226,7 @@ include <panel_keys.scad>
 // either a roof of 0.8 or more, or none.
 xd_band = xc_deep + 1.6;                // its width
 xd_band_h = let (o = xd_h + xd_air) xd_room >= o + 0.8 ? min(xd_room, o + 1) : min(xd_room, o);
-module xd_step() translate([0, 0, fl_z0]) linear_extrude(floor_flush ? min(xd_room, xd_band_h + 2.5) : xd_band_h) difference() {
+module xd_step() translate([0, 0, df_z0]) linear_extrude(floor_flush ? floor((min(xd_room, xd_band_h + 1.4) + fl_z0 - df_z0) / 0.2 + 0.01) * 0.2 : xd_band_h) difference() {
     translate([0.5, 0.5]) square([gw - 1, gd - 1]);
     for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1]) let (r = 2.7, a = i == 0 ? xd_band : r, b = i == grid_width - 1 ? xd_band : r, c = k == 0 ? xd_band : r, d = k == grid_depth - 1 ? xd_band : r)
         translate([i * gu + a, k * gu + c]) rounded_square([gu - a - b, gu - c - d], 4 - r);

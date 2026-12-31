@@ -209,7 +209,7 @@ joint_style = "solid"; // [solid, any, mixed, snaps, ordered]
 mixed_cabinet = false;
 // mixed: how much thinner than drawn the printer prints every face, in mm (less than 0: fatter), as the fit gauge says. The joints' rooms get smaller or larger by it
 joint_fit = 0;
-jfs = joint_style == "mixed" || joint_style == "solid" ? 0.07 + joint_fit : 0;      // (0.07: on a printer that prints true the rooms may be this much smaller at every face than those for any printer)
+jfs = 0;
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -277,9 +277,9 @@ side_drop = low_on ? floor_rise : 2.5;  // drawer sides hang below the floor
 // drawer below as it slides out), so each drawer's whole underside sits cover_gap over the drawer below.
 // Covered drawers: the floor comes down to floor_rise above the sides' bottom edges. That rim round it hides the tips of the floor's
 // hooks and closes the pockets of its blocks from below, and both can start on the bed. (Open drawers have 2.5 mm there anyway.)
-// joint_style = "solid", covered drawers: the underside is flush with the sides'. The joints stay those of an open drawer, 2.5 mm over the bed: they stand on small supports (part = "drawer_floor_supports")
-floor_flush = covered_drawers && joint_style == "solid" && len([for (k = [0 : num_drawers - 1]) let (v = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units) if (!is_num(v) || v < 4) 1]) == 0;
-floor_skirt = covered_drawers ? (floor_flush ? side_drop : side_drop - floor_rise) : 0;
+// The bottom of a drawer in five parts: under covered drawers its underside is flush with the sides'. Its joints stay those of an open drawer, 2.6 mm over the bed: they stand on small supports (part = "drawer_floor_supports")
+floor_flush = covered_drawers;
+floor_skirt = covered_drawers ? side_drop - floor_rise : 0;
 floor_skin = 0.8;                       // ...and open pockets stop this far above it
 face_drop = side_drop;                  // drawer faces reach this far below their floor: level with the sides' bottom edges
 face_gap = covered_drawers ? min(drawer_face_clearance, cover_gap) : drawer_face_clearance;
@@ -427,6 +427,7 @@ function socket_fit_() = is_undef($socket_fit_override) ? socket_fit : $socket_f
 walls = [[cab_x0, X], [cab_x1, neg(X)]];        // outer face, inward direction
 fl_z0 = -floor_skirt;                           // drawer floor: underside, thickness
 fl_t = floor_t + floor_skirt;
+df_z0 = floor_flush ? side_z0 : fl_z0;           // ... of a drawer in five parts
 
 // Dots and bars (joint_dots): the same mark sits on both faces of a joint, between the hooks: dots on the drawer, bars on the cabinet. Panels go on in
 // any order, so the number only says which edges belong together (it is also a good order: 1, 2, 3). Hidden once joined.
@@ -565,7 +566,7 @@ module gf_pocket() {
     hull() { lvl(0, top); lvl(2.15, top - 2.15); }
     hull() { lvl(2.15, top - 2.15); lvl(2.15, top - 3.95); }
     hull() { lvl(2.15, top - 3.95); lvl(2.85, top - 4.65); }
-    if (open_pockets) hull() { lvl(2.85, top - 4.65); lvl(2.85, covered_drawers ? -floor_skirt + floor_skin : closed_floor ? 0.6 : -1); }
+    if (open_pockets) hull() { lvl(2.85, top - 4.65); lvl(2.85, covered_drawers ? df_z0 + floor_skin : closed_floor ? 0.6 : -1); }
 }
 
 module op_all() { op_body(); if (bt_things()) bn_all_fixed(); }
@@ -573,7 +574,7 @@ module drawer_floor() if (ol_()) difference() { ol_drawer(); words("drawer_floor
     difference() {
         union() {
             if (!bt_grid()) bt_body(); else difference() {
-                translate([0, 0, -floor_skirt]) cube([gw, gd, floor_t + floor_skirt]);
+                translate([0, 0, df_z0]) cube([gw, gd, floor_t - df_z0]);
                 for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1])
                     translate([i * gu, k * gu, eps]) gf_pocket();
             }
@@ -930,7 +931,7 @@ function m_rot_y(a) = [[cos(a), 0, sin(a), 0], [0, 1, 0, 0], [-sin(a), 0, cos(a)
 function m_rot_x(a) = [[1, 0, 0, 0], [0, cos(a), -sin(a), 0], [0, sin(a), cos(a), 0], [0, 0, 0, 1]];
 function m_tr(v) = [[1, 0, 0, v[0]], [0, 1, 0, v[1]], [0, 0, 1, v[2]], [0, 0, 0, 1]];
 function print_pose(name) =
-    name == "drawer_floor"       ? m_tr([0, 0, ol_() ? ol_drop() : lw_() > 0 ? -th_z0 : th_() ? -th_tz : floor_skirt]) :
+    name == "drawer_floor"       ? m_tr([0, 0, ol_() ? ol_drop() : lw_() > 0 ? -th_z0 : th_() ? -th_tz : -df_z0]) :
     name == "drawer_body"        ? m_tr([-cab_x0, 0, -op_z0()]) :                         // as it stands
     name == "drawer_side_left"   ? m_rot_y(90) * m_tr([th_() ? -th_si() : 0, 0, -side_z0]) :                 // inner face (x = 0) down
     name == "drawer_side_right"  ? m_rot_y(-90) * m_tr([-gw + (th_() ? th_si() : 0), 0, -side_z0]) :              // inner face (x = gw) down

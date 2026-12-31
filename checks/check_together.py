@@ -18,7 +18,8 @@ C.update({'lock':G(4,4,3,5,K),'lock, cover':G(4,4,3,5,K,V),'lock, spring':G(3,3,
  'no feet':G(3,3,2,6,'feet=false'),'solid feet':G(3,3,2,6,'feet_style="solid"'),'feet to push in':G(3,3,2,6,'feet_style="push_in"'),'feet L':G(4,4,2,6,'foot_shape="L"'),'feet bar':G(2,3,1,6,'foot_shape="bar"'),'feet round':G(3,3,2,6,'foot_shape="round"'),
  'no side keys':G(3,3,2,6,'sbs_enable=false'),'all side keys':G(4,7,2,6,'sbs_mid_keys=true'),'closed panels':G(3,3,2,6,'lighten_panels=false'),'one drawer':G(2,2,1,4),'ten drawers':G(3,3,10,4),'mixed heights':G(3,3,4,6,'drawer_bin_units=[8,6,5,4]'),
  'simple on top':G(3,3,3,5,'drawer_slides_each=["sliders","sliders","simple"]'),'all simple':G(3,3,3,5,S),'flat bottoms':G(3,3,2,6,'drawer_bottom="flat"'),'lanes':G(3,3,2,6,'drawer_bottom="pencils"'),'dividers':G(3,3,2,6,'drawer_bottom="dividers"'),
- 'original handle':G(3,3,2,6,'handle_style="original"'),'no handle':G(3,3,2,6,'handle_style="none"'),'labels':G(3,3,2,6,'label_holder=true'),'slim top':G(3,3,2,5,'drawer_bin_units=[5,"slim"]'),'one layer top':G(3,3,2,5,'drawer_bin_units=[5,"one layer"]','drawer_bottom="pencils"',V)})
+ 'cover, slim between':G(3,3,3,5,V,'drawer_bin_units=[5,"slim",6]'),'cover, one layer between':G(3,3,3,5,V,'drawer_bin_units=[5,"one layer",6]','drawer_bottom="pencils"','drawer_bottoms=["gridfinity","","gridfinity"]'),'cover, low between':G(3,3,3,5,V,'drawer_bin_units=[5,"low 3",6]'),
+ 'cover, simple between':G(3,3,3,5,V,'drawer_slides_each=["","simple",""]'),'cover, flat bottoms':G(3,3,2,5,V,'drawer_bottom="flat"'),'cover, dividers':G(3,3,2,5,V,'drawer_bottom="dividers"'), 'original handle':G(3,3,2,6,'handle_style="original"'),'no handle':G(3,3,2,6,'handle_style="none"'),'labels':G(3,3,2,6,'label_holder=true'),'slim top':G(3,3,2,5,'drawer_bin_units=[5,"slim"]'),'one layer top':G(3,3,2,5,'drawer_bin_units=[5,"one layer"]','drawer_bottom="pencils"',V)})
 def part(D,q,k=0):
     f=f"{bld.N}/cache/tg_{hashlib.sha1((_f+HASH+q+str(k)+'|'.join(D)).encode()).hexdigest()[:16]}.stl"
     if not os.path.exists(f):
@@ -66,6 +67,10 @@ def case(c):
         say(s+'walls on',max(Z(W,F,-x_,fw) for x_ in(8,5,3,1,.1)),.05); say(s+'back down',max(v(tr(K_,0,0,z),H) for z in(35,15,8,3,1,.3)),.05); say(s+'walls and back forward',max(Z(H+K_,F,0,y) for y in(fw,7,4,2,1,.3)),.05)
         E=F+H+K_; say(s+'front on',max(v(tr(A,0,-y,up),E) for y in(8,5,3,1,.1)),.05)
         hold(s+'wall out',W,F,(-.6,0,0)); hold(s+'back out',K_,H,(0,.6,0)); hold(s+'wall to the rear',H,F,(0,.6,0)); hold(s+'front off',A,H,(0,-.6,0)); hold(s+'front up',A,H,(0,0,.6)); hold(s+'front off, below',A,F,(0,-.8,0))
+    if V in D and len(u)>1:                                    # a flush bottom is the lid of the drawer below: how far over it does it run?
+        for k in range(len(u)-1):
+            lo,hi=[part(D,'drawer:whole',i) for i in(k,k+1)]; g=hi.translate((0,0,N[5][k+1]-N[5][k])).min_gap(lo,6.); say(f'drawer {len(u)-k} and the one over it touch',(hi.translate((0,0,N[5][k+1]-N[5][k]))^lo).volume(),.02)
+            if g<.4: bad.append(f'only {g:.2f} mm between drawer {len(u)-k} and the one over it')
     return not bad,f'{c}: '+('goes together and holds' if not bad else '; '.join(bad[:9])+(f' (+{len(bad)-9})' if len(bad)>9 else ''))
 if __name__=='__main__':
     O=Out('check_together')

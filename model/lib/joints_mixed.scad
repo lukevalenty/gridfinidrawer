@@ -13,7 +13,7 @@
 //      Its rear end has a 45 degree shoulder (as every block here): the drawer's weight stands on it.
 // Front half of the drawer: ONE wide lug in a cell, rear half: TWO small ones. So a side does not go on shifted by a cell or turned round.
 mj = joint_style == "mixed";
-jt_z0 = floor_flush ? fl_z0 + 2.6 : fl_z0;          // the lower edge of the joints round the drawer's bottom (flush: 2.6 over the bed, whole layers, on supports)
+jt_z0 = floor_flush ? df_z0 + 2.6 : fl_z0;          // the lower edge of the joints round the drawer's bottom (flush: 2.6 over the bed, whole layers, on supports)
 mj_gap = joint_style == "solid" ? sd_g(0.16) : 0.3 - 2 * jfs;      // (solid: until the bottom drops, the lean of lip and ridge gives 0.2 more; first print: the slide itself was easy, the closed joint had too much play)
  mj_ey = (joint_style == "solid" ? 0.1 : 0.05) - 2 * joint_fit; mj_ea = mj_ey + (joint_style == "solid" ? 0.1 : 0.15);                         // room between two faces that both print as outlines: it goes together on a printer that prints every face 0.15 mm too fat
 mj_S = 20 / 2;                            // the way it slides

@@ -13,8 +13,8 @@ function bt_things() = bt_kind_of(bt_i()) == "things";                      // b
 function bt_kind() = bt_things() ? "flat" : bt_kind_of(bt_i());
 function bt_grid() = bt_kind() == "gridfinity";
 function bt_least() = xd_h + xd_air + 0.8;                        // the plate's least thickness
-function bt_t() = min(max(bt_least(), ceil(flat_floor_thickness / 0.2 - 0.01) * 0.2), fl_t - 1.2);
-function bt_top() = fl_z0 + bt_t();
+function bt_t() = min(max(bt_least(), ceil(flat_floor_thickness / 0.2 - 0.01) * 0.2), floor_t - df_z0 - 1.2);
+function bt_top() = df_z0 + bt_t();
 // ---- compartments: [[lines across the width, mm from the left], [lines across the depth, mm from the front], walls taken out]
 // A plain number instead of a list: that many equal parts, whatever the drawer's size. [3, 2, ""] is three beside each other, two deep. artifact/bottoms.js has the same rules.
 // The last is a text of 0 and 1, one for every piece of wall between two crossings, 1: taken out. First the walls from front to back (line by line from the left, each from the
@@ -48,7 +48,7 @@ module bt_dividers() { L = bt_layout(); H = bt_wall_h(); dz = vl ? 1 : 0.2; top 
 }
 // ---- the plate with its rim, and what stands on it
 module bt_plate() difference() {
-    translate([0, 0, fl_z0]) cube([gw, gd, fl_t]);
+    translate([0, 0, df_z0]) cube([gw, gd, floor_t - df_z0]);
     let (a = bt_top(), b = floor_t - bt_rim, r = 3) hull() {
         if (b > a) { translate([0, 0, a]) linear_extrude(0.01) translate([bt_rim, bt_rim]) rounded_square([gw - 2 * bt_rim, gd - 2 * bt_rim], r); translate([bt_rim, bt_rim, b]) linear_extrude(0.01) rounded_square([gw - 2 * bt_rim, gd - 2 * bt_rim], r); }
         else let (i = floor_t - a) translate([i, i, a]) linear_extrude(0.01) rounded_square([gw - 2 * i, gd - 2 * i], r);
