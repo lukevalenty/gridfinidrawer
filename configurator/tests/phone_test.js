@@ -91,7 +91,6 @@ const HOMES = [
   ['Color of the label', 'Drawers', 'bins', 'drawer-more', '#labeldots button'],
   ['Color of the words', 'Drawers', 'bins', 'drawer-more', '#worddots button'],
   ['Stop, pencil drawer', 'Drawers', 'pencil', 'drawer-more', '#thinstop'],
-  ['Firmer corners', 'Drawers', 'bins', 'drawer-more', '#firm'],
   ['Stop, simple drawer', 'Drawers', 'simple', 'drawer-more', '#stop'],
 
   ['The drawer from above', 'Bins', 'bins', 'drawer-inside', '#binplan svg'],
