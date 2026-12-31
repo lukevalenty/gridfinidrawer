@@ -47,12 +47,12 @@ function face(mesh, n, deep, LEFT) {
   const S = new Int32Array((nx + 1) * (ny + 1)); for (let j = 0; j < ny; j++) for (let k = 0, row = 0; k < nx; k++) { row += top[j * nx + k] && back[j * nx + k] >= deep + LEFT ? 0 : 1; S[(j + 1) * (nx + 1) + k + 1] = S[j * (nx + 1) + k + 1] + row; }
   return { nx, ny, a0, b0, free: (k, j, w, h) => k >= 0 && j >= 0 && k + w <= nx && j + h <= ny && S[(j + h) * (nx + 1) + k + w] - S[j * (nx + 1) + k + w] - S[(j + h) * (nx + 1) + k] + S[j * (nx + 1) + k] === 0 };
 }
-// notes: the faces to try. First right before the name, as large as its letters, a little smaller if it has to be; then the free place nearest to that, upright or along an edge
+// notes: the faces to try. First right before the name, as large as its letters, a little smaller if it has to be, and if there is room a little further from what stands before it; then the free place nearest to that, upright or along an edge
 function spot(mesh, notes, place, deep = 0.4, left = LEFT) {
   const t = text(place); if (!notes || !t) return null; const kept = mesh.faces || (mesh.faces = new Map()), on = (n, i, turned) => { const key = `${i}${deep}${turned ? 't' : ''}`; if (!kept.has(key)) kept.set(key, face(mesh, n, deep, left)); return kept.get(key); };
   const box = (F, x, y, w, h, ax, ay) => { const k = Math.floor((x - ax - F.a0) / STEP), j = Math.floor((y - ay - F.b0) / STEP); return F.free(k, j, Math.ceil((x + w + ax - F.a0) / STEP) - k + 1, Math.ceil((y + h + ay - F.b0) / STEP) - j + 1); };
   const sizes = n => [1, 0.92, 0.84, 0.76].map(f => f * n.s).concat(LEAST).filter((s, i, l) => s >= LEAST && l.indexOf(s) === i);
-  for (const [i, n] of notes.entries()) { const F = on(n, i); if (F) for (const s of sizes(n)) { const w = width(t, s), x = -gap(n.s) - w; if (box(F, x - 1.4, 0, w + 1.4, HIGH * s, 0.7, 0.45)) return { n, t, s, x, y: 0, w, h: HIGH * s, before: true }; } }
+  for (const [i, n] of notes.entries()) { const F = on(n, i); if (F) for (const [free, least] of [[1.4, 0.9], [0, 0.8], [1.4, 0]]) for (const s of sizes(n)) { const w = width(t, s), x = -gap(n.s) - w; if (s >= least * n.s && box(F, x - free, 0, w + free, HIGH * s, 0.7, 0.45)) return { n, t, s, x, y: 0, w, h: HIGH * s, before: true }; } }
   for (const [i, n] of notes.entries()) {
     let best = null; const turned = { s: n.s, o: n.o, u: n.v, v: n.u.map(x => -x), w: n.w };
     for (const [m, way] of [[n, 0], [turned, 1]]) { const F = on(m, i, way); if (!F || best) continue;
