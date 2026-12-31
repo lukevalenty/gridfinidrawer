@@ -19,7 +19,7 @@ function section(id, codes, again) {
     for (const c of own) row(fil(c).label, `${both(fitsOf(id)[F.keyOf(c, true)])}, its own numbers`, c, true);
   }
   if ((K.unitOf(id) || {}).fitOld) g.append(make('p', 'notice', 'Your numbers came from an older board, with a dot or a square. It was too tight, so they are not used any more. The new board has a triangle.'));
-  g.append(make('p', 'note', 'One small print shows how well parts will fit. You can print without it.')); return g;
+  g.append(make('p', 'note', 'One small print shows how well parts will fit. Without it, parts go together only if your printer is accurate: at most 0.05 mm too big on each side. If you don’t know, print it first.')); return g;
 }
 
 // ---- the board as it lies there, turned over: every pocket is a button. Places in mm, as in fit_board.json
