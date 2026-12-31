@@ -3,7 +3,7 @@
 //   node configurator/tests/where_test.js        OPENSCAD=/path/to/openscad
 'use strict';
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), W = require('../where.js'), Plater = require('../plater.js');
-const OSCAD = process.env.OPENSCAD || '/opt/homebrew/bin/openscad', MODEL = path.join(__dirname, '../../model/gridfinidrawer.scad'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-where-'));
+const OSCAD = process.env.OPENSCAD || '/opt/homebrew/bin/openscad', MODEL = path.join(__dirname, '../../model/gridfinidrawer.scad'), COVER = path.join(__dirname, '../../model/roll_cover.scad'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-where-'));
 let bad = 0; const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } else if (process.env.ALL) console.log(`ok   ${name}  ${more}`); };
 const run = args => new Promise(r => { const c = spawn(OSCAD, ['--backend=manifold', '--export-format=binstl', ...args]); let log = ''; c.stderr.on('data', d => { log += d; }); c.stdout.on('data', d => { log += d; }); c.on('error', e => r(String(e))); c.on('close', () => r(log)); });
 const volume = ({ V, T }) => { let v = 0; for (let i = 0; i < T.length; i += 3) { const [a, b, c] = [T[i], T[i + 1], T[i + 2]].map(k => 3 * k); v += (V[a] * (V[b + 1] * V[c + 2] - V[b + 2] * V[c + 1]) + V[a + 1] * (V[b + 2] * V[c] - V[b] * V[c + 2]) + V[a + 2] * (V[b] * V[c + 1] - V[b + 1] * V[c])) / 6; } return v; };
@@ -31,13 +31,14 @@ const SETS = {
   'one piece': [['grid_width=3', 'num_drawers=3', 'drawer_slides="simple"', 'simple_drawer_build="one_piece"'], ['drawer_body', 'cabinet_side_left']],
   'body and front': [['grid_width=2', 'grid_depth=2', 'num_drawers=2', 'drawer_slides="simple"', 'simple_drawer_build="body_front"'], ['drawer_body', 'drawer_face']],
   'thin ones': [['grid_depth=5', 'num_drawers=4', 'covered_drawers=true', 'drawer_bin_units=[6,"one layer","one layer","one layer"]', 'drawer_bottoms=["","pencils","pencils","pencils"]'], ['drawer_floor', 'cabinet_side_left', 'cabinet_back']],
+  'with a sliding cover': [['grid_width=4', 'grid_depth=4'], ['cover_floor', 'cover_side_left', 'cover_side_right', 'cover_front']],
   'low and slim ones': [['num_drawers=3', 'covered_drawers=true', 'drawer_bin_units=[6,"slim","low 3"]'], ['drawer_floor', 'drawer_side_left', 'slider_left']],
 };
 let before = 0; const beside = [];
 (async () => {
   const jobs = Object.entries(SETS).flatMap(([name, [defs, parts]]) => parts.map(part => ({ name, defs, part }))); let next = 0;
   const one = async () => { while (next < jobs.length) {
-    const n = next++, { name, defs, part } = jobs[n], a = path.join(tmp, `${n}.stl`), b = path.join(tmp, `${n}b.stl`), s = path.join(tmp, `${n}.scad`), who = `${name}: ${part}`, log = await run(['-o', a, ...[...defs, 'print_layout=true', 'export_drawer=1', `part="${part}"`].flatMap(d => ['-D', d]), MODEL]);
+    const n = next++, { name, defs, part } = jobs[n], a = path.join(tmp, `${n}.stl`), b = path.join(tmp, `${n}b.stl`), s = path.join(tmp, `${n}.scad`), who = `${name}: ${part}`, log = await run(['-o', a, ...[...defs, 'print_layout=true', 'export_drawer=1', /^cover/.test(part) ? `rc_part="${part.slice(6)}"` : `part="${part}"`].flatMap(d => ['-D', d]), /^cover/.test(part) ? COVER : MODEL]);
     if (!fs.existsSync(a)) { ok(`${who} is there`, false, log.slice(-200)); continue; } const m = Plater.parseSTL(fs.readFileSync(a)); m.note = W.note(log.split('\n')); if (!m.note) { ok(`${who}: the model says where`, false); continue; }
     for (const p of [{ cab: 2, drawer: 3 }, { cab: 12, drawer: 8 }]) {
       const at = CAB.test(part) || /^lock/.test(part) ? { cab: p.cab, drawer: 0 } : p, deep = W.deepOf(part, /color/.test(defs.join()) && !/^lock/.test(part)), q = W.spot(m, m.note, at, deep, W.leftOf(part)); if (!q) { ok(`${who}: room for ${W.text(at)}`, false); continue; }

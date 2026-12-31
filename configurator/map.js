@@ -20,7 +20,7 @@ W.no = (id, k = -1) => W.text(W.at(`${id}#1`, k));
 W.cabName = id => { const i = P().item(id); if (!i) return ''; return P().isOwn(i.state) ? P().call(id) : [`Cabinet ${W.no(id)}`.trim(), i.name].filter(Boolean).join(', '); };
 W.drawerName = (id, k) => { const d = list(id)[k]; return [`Drawer ${W.no(id, k)}`.trim(), d && d.text].filter(Boolean).join(', '); };
 // what a number means, said once, with one that is there
-W.key = () => { const id = P().cabs().find(x => list(x).length > 1) || P().cabs()[0], p = id && W.at(`${id}#1`, Math.max(0, list(id).length - 1)); return p ? `${W.text(p)} = ${W.long(p)}` : ''; };
+W.key = () => { const l = P().cabs(), id = l.slice(1).find(x => list(x).length > 1) || l.find(x => list(x).length > 1) || l[0], p = id && W.at(`${id}#1`, Math.max(0, list(id).length - 1)); return p ? `${W.text(p)} = ${W.long(p)}` : ''; };
 
 // ---------------------------------------------------------------- where everything is, seen from the front
 const GAP = 34, HEAD = 40;      // mm between columns; over each cabinet for its name (more where the picture is small)
@@ -45,7 +45,7 @@ function draw(p, X, Y, w, h, o = {}) {
     p.rect(...r, { r: 3, fill: '#eceae4', stroke: '#16181c', lw: 1.4 });
     if (c.title) { const q = big * 0.95; p.circle(r[0] + q, r[1] - q - 3, q, { fill: '#16181c' }); p.text(c.title, r[0] + q, r[1] - q - 3 + big * 0.42, { size: big * 1.15, bold: true, align: 'center', color: '#ffffff' }); if (c.name) p.text(cut(p, c.name, big * 0.9, r[2] - 2 * q - 8), r[0] + 2 * q + 6, r[1] - q - 3 + big * 0.32, { size: big * 0.9, bold: true }); }
     for (const d of c.drawers) {
-      const q = [px(d.x), py(d.y + d.h), d.w * s, d.h * s], z = Math.max(6, Math.min(q[3] * 0.72, 22, q[2] * 0.3)), col = mix(d.color, pale(c.id, d.k)), f = ink(col); out.push({ id: c.id, k: d.k, r: q, c, d });
+      const q = [px(d.x), py(d.y + d.h), d.w * s, d.h * s], z = Math.max(6, Math.min(q[3] * 0.72, 22, q[2] * 0.16)), col = mix(d.color, pale(c.id, d.k)), f = ink(col); out.push({ id: c.id, k: d.k, r: q, c, d });
       p.rect(...q, { r: 2, fill: col, stroke: '#16181c', lw: 0.8 }); if (!d.no && !d.name) continue;
       const n = d.no, base = q[1] + q[3] / 2 + z * 0.36, t = Math.min(z * 0.72, 14), left = q[0] + Math.min(8, q[2] * 0.06); if (n) p.text(n, left, base, { size: z, bold: true, color: f }); const a = left + (n ? p.measure(n, z, true) + Math.min(8, z * 0.5) : 0);
       if (d.name && t >= 5.5) p.text(cut(p, d.name, t, q[0] + q[2] - a - 4), a, q[1] + q[3] / 2 + t * 0.36, { size: t, bold: true, color: f });

@@ -40,7 +40,7 @@ function unzip(b, name) { for (let i = b.length - 22; ; i--) if (b.readUInt32LE(
       await run("(L => { L.splice(1, 0, { ...L[1], text: 'New' }); gfd.setMany(Drawers.save(L, gfd.value)); })(gfd.drawers())"); await wait(800); await run("PlaceMap.open({ id: 'a', k: 3 })"); ok('it says what stands on them', /1-3 on (them|it)\. (They|It) belongs? here|still has 1-3/.test(await list()), await list());
     }
     // ---- one cabinet alone has the same form, so its parts stay right when others join it. With one drawer there is nothing to mix up
-    await run("Project.remove(['b', 'c'])"); await wait(400); await run('PlaceMap.open()'); ok('alone it keeps the same form', /^Cabinet 1 \| Drawer 1-1/.test(await spots()), await spots()); ok('and says once what the number means', /^1-\d = cabinet 1, drawer \d$/.test(await run("document.querySelector('.pm-key').textContent")), await run("document.querySelector('.pm-key').textContent"));
+    await run("Project.remove(['b', 'c'])"); await wait(400); await run('PlaceMap.open()'); ok('alone it keeps the same form', /^Cabinet 1 \| Drawer 1-1/.test(await spots()), await spots()); ok('and says once what the number means', /^1-3 = cabinet 1, drawer 3$/.test(await run("document.querySelector('.pm-key').textContent")), await run("document.querySelector('.pm-key').textContent"));
     await run("gfd.setMany({ num_drawers: 1, drawer_bin_units: [5], label_texts: [''] })"); await wait(400); ok('one drawer needs no number', await run("Where.no('a', 0) + Where.no('a')") === '');
     ok('no errors', !errors.length, errors.join('\n').slice(0, 800));
   } finally { await web.close(); }

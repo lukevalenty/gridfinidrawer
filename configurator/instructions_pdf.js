@@ -63,7 +63,7 @@ const codes = (d, X, q) => [...new Set(inks(X, q).map(([p, w]) => root.Instructi
 function maps(doc, M, W, H, o) {
   const PM = root.PlaceMap, P = root.Project, ids = P.cabs(), many = ids.length > 1, w = W - 2 * M; let p = doc.page(), y = M + 16; const n = Drawers.list(P.facts(o.id).get).length; if (!many && n < 2) { doc.pages.pop(); return; }
   p.text('Where each part goes', M, y, { size: 19, bold: true }); y += 18; const tell = `The number on a part tells its place: ${root.Where.key()}.`; p.text(tell, M, y, { size: 9.5, color: GREY }); y += 12;
-  const high = many ? Math.min(H - y - M - 20, ids.length > 1 && !o.all ? 236 : H - y - M - 20) : 250; PM.draw(p, M, y, w, high, { pick: many && !o.all ? { id: o.id, k: -1 } : null, most: 2 }); y += high + 14;
+  const high = many ? Math.min(H - y - M - 20, ids.length > 1 && !o.all ? 280 : H - y - M - 20) : 250; PM.draw(p, M, y, w, high, { pick: many && !o.all ? { id: o.id, k: -1 } : null, most: 2 }); y += high + 14;
   const cols = 3, gap = 12, cw = (w - gap * (cols - 1)) / cols, fit = (t, s, m, bold) => { while (s > 4.5 && p.measure(t, s) > m) s -= 0.2; return s; };
   for (const id of o.all ? ids : [o.id]) {
     const X = PM.setOf(id), L = Drawers.list(P.facts(id).get), blocks = [-1, ...L.map((_, k) => k).reverse()].map(k => ({ t: k < 0 ? root.Where.cabName(id) : root.Where.drawerName(id, k), l: PM.parts(id, k, X) })).filter(b => b.l.length);
