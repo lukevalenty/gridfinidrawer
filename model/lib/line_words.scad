@@ -57,15 +57,9 @@ function wl_drawer(units, z, slide, half, mouth, rail0, rail1, band, band0, win,
 //   thin          Drawer Front: [lower, upper] edge of a recess in its front that leaves only a thin wall behind it (the fold-out pull's finger recess); undef: none
 /* ---------------------------------------------------------------- */
 function wl_word(n) = wl_names[search([n], wl_names)[0]][1];
-// Joints that go together in a fixed order (joint_style = "mixed"): a number before the name says when the part joins its drawer or its cabinet. The bottom's four edges have the
-// number of the part that goes there. The same numbers whether there are sliders, a lock or a cover: those have none. (The page's instructions show them on their pictures)
-wl_steps = joint_style == "mixed";
-wl_step = [["drawer_floor", 1], ["drawer_side_left", 2], ["drawer_side_right", 2], ["drawer_back", 3], ["drawer_face", 4], ["edge_left", 2], ["edge_right", 2], ["edge_back", 3], ["edge_front", 4],
-    ["cabinet_bottom", 1], ["cabinet_back", 2], ["cabinet_side_left", 3], ["cabinet_side_right", 3], ["cabinet_top", 4]];
-function wl_name(n) = let (i = wl_steps ? search([n], wl_step)[0] : []) is_num(i) ? str(wl_step[i][1], " ", wl_word(n)) : wl_word(n);
 function wl_w(t, s) = textmetrics(t, size = 10, font = wl_font, spacing = wl_track).advance[0] / 10 * s;
 function wl_part(t, a, b) = chr([for (i = [a : 1 : b - 1]) ord(t[i])]);
-function wl_two(t) = let (S = search(" ", t, 0)[0], w = S[ord(t[0]) < 58 ? 1 : 0]) [wl_part(t, 0, w), wl_part(t, w + 1, len(t))];
+function wl_two(t) = let (w = search(" ", t)[0]) [wl_part(t, 0, w), wl_part(t, w + 1, len(t))];
 function wl_size(g, d) = d[0] == 2.5 || d[0] == 3.5 ? str(g[0], wl_word("x"), floor(d[0])) :       // (low drawers)
     d[0] < 4 ? wl_word("slim") : str(g[0], wl_word("x"), d[0]);                    // a drawer part: its own height
 // a slider, and its groove: one name for one part. From 5 units up all sliders of one depth are the same part: "2x5". Sliders for covered drawers are other parts: "2x5 covered"
@@ -91,14 +85,14 @@ module wl_frontline(a, b, y) let (w = wl_w(wl_word("front"), wl_H) / 2 + 2.5, c 
 }
 // a face of the part: o = origin, u = to the reader's right, v = up, w = out of the part
 module wl_on(o, u, v, w, deep, colour) multmatrix([for (i = [0 : 2]) [u[i], v[i], w[i], o[i]]]) translate([0, 0, is_undef($wl_hover) ? -deep : 0.01]) linear_extrude(is_undef($wl_hover) ? deep + (colour == "one" ? 1 : 0) : 0.02) children();      // ($wl_hover, 3D view only: just over the face)
-module wl_edge(w) wl_t(wl_name(w), wl_H, 0, 1.55, "center");          // on the 6 mm strip under the floor's edge
+module wl_edge(w) wl_t(wl_word(w), wl_H, 0, 1.55, "center");          // on the 6 mm strip under the floor's edge
 // left parts as they are; right parts: the layout mirrored, the letters not
 function wl_al(m) = m > 0 ? "left" : "right";
 
 module line_words(part, g, k = 0, deep = undef, colour = "second") {
     gw = g[1]; gd = g[2]; D = g[14]; d = D[k]; right = part == "slider_right" || part == "drawer_side_right" || part == "cabinet_side_right"; m = right ? -1 : 1; al = wl_al(m); n = len(D);
     q = !is_undef(deep) ? deep : colour == "one" && part != "slider_left" && part != "slider_right" ? 0.6 : 0.4; X = [1, 0, 0]; Y = [0, 1, 0]; Z = [0, 0, 1];
-    name = !is_undef(d) && d[0] < 4 && part[0] == "d" ? wl_word(part) : wl_name(part); mix = wl_mixed(g);
+    name = wl_word(part); mix = wl_mixed(g);
     if (part == "slider_left" || part == "slider_right") wl_on([m * 2.8, 0, 0], m * Y, Z, m * X, q, colour) {
         wl_box(m * wl_slline[0], d[7] + 1.3, m * wl_slline[1], d[3] - 2.2);
         wl_t(wl_word("front"), wl_H, m * wl_front, wl_mid(g, d) - 0.48 * wl_H, al);
