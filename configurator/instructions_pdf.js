@@ -63,8 +63,9 @@ const codes = (d, X, q) => [...new Set(inks(X, q).map(([p, w]) => root.Instructi
 function maps(doc, M, W, H, o) {
   const PM = root.PlaceMap, P = root.Project, ids = P.cabs(), many = ids.length > 1, w = W - 2 * M; let p = doc.page(), y = M + 16; const n = Drawers.list(P.facts(o.id).get).length; if (!many && n < 2) { doc.pages.pop(); return; }
   p.text('Where each part goes', M, y, { size: 19, bold: true }); y += 18; const tell = `The number on a part tells its place: ${root.Where.key()}.`; p.text(tell, M, y, { size: 9.5, color: GREY }); y += 12;
+  const grey = 'Names in grey have no number on them: they are too small, or it would show. The word on a label tells its drawer, and bins fit into any drawer.', fit = (t, s, m) => { while (s > 4.5 && p.measure(t, s) > m) s -= 0.2; return s; }; p.text(grey, M, y, { size: fit(grey, 8, w), color: GREY }); y += 12;
   const high = many ? Math.min(H - y - M - 20, ids.length > 1 && !o.all ? 280 : H - y - M - 20) : 250; PM.draw(p, M, y, w, high, { pick: many && !o.all ? { id: o.id, k: -1 } : null, most: 2 }); y += high + 14;
-  const cols = 3, gap = 12, cw = (w - gap * (cols - 1)) / cols, fit = (t, s, m, bold) => { while (s > 4.5 && p.measure(t, s) > m) s -= 0.2; return s; };
+  const cols = 3, gap = 12, cw = (w - gap * (cols - 1)) / cols;
   for (const id of o.all ? ids : [o.id]) {
     const X = PM.setOf(id), L = Drawers.list(P.facts(id).get), blocks = [-1, ...L.map((_, k) => k).reverse()].map(k => ({ t: k < 0 ? root.Where.cabName(id) : root.Where.drawerName(id, k), l: PM.parts(id, k, X) })).filter(b => b.l.length);
     let c = 0, top = y, low = y, sheet = 1; const next = () => { c++; if (c >= cols) { p.text('The list goes on on the next page', W - M, H - M - 2, { size: 9, bold: true, align: 'right' }); p = doc.page(); const t = `Where each part goes: ${root.Where.cabName(id)}, page ${++sheet}`; p.text(t, M, M + 16, { size: fit(t, 13, w), bold: true }); y = top = low = M + 30; c = 0; } y = top; }; if (H - y < 190) { p = doc.page(); y = top = low = M + 16; c = 0; }
@@ -72,7 +73,6 @@ function maps(doc, M, W, H, o) {
       for (const e of b.l) { const h = 14, name = `${e.qty > 1 ? `${e.qty} × ` : ''}${e.words && e.words.length ? e.words[0] : e.name}`; if (y + h > H - M - 12) { next(); head(true); } const x1 = M + c * (cw + gap); if (e.words && e.words.length) { p.rect(x1, y + 1, cw, h - 2, { r: 2, fill: '#f1efe9', stroke: '#b9b5a9', lw: 0.5 }); p.text(name, x1 + 5, y + 10, { size: fit(name, 7.6, cw - 10), bold: true }); } else p.text(name, x1 + 5, y + 10, { size: fit(name, 7.6, cw - 10), color: GREY }); y += h + 1; low = Math.max(low, y); } y += 8; low = Math.max(low, y); }
     y = low + 8;
   }
-  if (y > H - M - 26) { p = doc.page(); y = M + 16; } p.text('Names in grey have no number on them: they are too small, or it would show. The word on a label tells its drawer, and bins fit into any drawer.', M, Math.min(y + 8, H - M - 12), { size: fit('Names in grey have no number on them: they are too small, or it would show. The word on a label tells its drawer, and bins fit into any drawer.', 8, w), color: GREY });
 }
 
 async function make({ design: d, kit, plan: X, pic, map = null, paper = 'a4', link = '', say = () => {} }) {

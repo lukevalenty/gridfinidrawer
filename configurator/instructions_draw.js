@@ -134,7 +134,7 @@ function arrows(step, kit) {
     }
     if (m.corner) {                                              // put on beside its place, then pushed along: one arrow round the corner
       const b = box(m.pieces), c = b[0].map((v, i) => (v + b[1][i]) / 2), [p, q, r] = m.path.map(x => add(c, x.t)), v = sub(r, q), L = len(v) || 1;
-      o.push({ pts: [add(p, sub(q, p), 0.2), q, add(q, v, Math.max(1, 34 / L))] }); number(); continue;
+      o.push({ pts: [add(p, sub(q, p), 0.2), q, add(q, v, Math.max(1, (m.corner === true ? 34 : m.corner) / L))] }); number(); continue;
     }
     const each = m.each ? m.pieces.map(p => [p]) : [m.pieces], f = m.show === undefined ? step.show : m.show;
     for (const ps of each) {
@@ -188,6 +188,9 @@ const SIGN = {
   open(p, x, y, s) { SIGN.pad(p, x, y, s, true); }, closed(p, x, y, s) { SIGN.pad(p, x, y, s, false); },
   out(p, x, y, s) {                     // a drawer comes out
     const w = s * 0.055; p.rect(x + s * 0.08, y + s * 0.14, s * 0.84, s * 0.42, { r: s * 0.04, stroke: INK, lw: w }); p.rect(x + s * 0.17, y + s * 0.23, s * 0.66, s * 0.24, { r: s * 0.02, fill: '#dfe2e6', stroke: INK, lw: w * 0.7 }); arrow(p, [[x + s / 2, y + s * 0.5], [x + s / 2, y + s * 0.97]], w * 1.5);
+  },
+  apart(p, x, y, s) {                   // taking apart: two halves, each with an arrow away from the other
+    const w = s * 0.055; for (const v of [-1, 1]) { const c = x + s / 2; p.rect(v < 0 ? c - s * 0.24 : c + s * 0.04, y + s * 0.14, s * 0.2, s * 0.42, { r: s * 0.03, fill: '#dfe2e6', stroke: INK, lw: w * 0.8 }); arrow(p, [[c + v * s * 0.06, y + s * 0.8], [c + v * s * 0.5, y + s * 0.8]], w * 1.3); }
   },
   rocks(p, x, y, s) {                   // only if it rocks: a plate that stands crooked, and a question mark
     const w = s * 0.055, a = -9 * RAD, c = [x + s * 0.5, y + s * 0.74], T = (u, v) => [c[0] + u * s * Math.cos(a) - v * s * Math.sin(a), c[1] + u * s * Math.sin(a) + v * s * Math.cos(a)];
