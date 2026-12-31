@@ -3,7 +3,7 @@
 // Cabinet   1 BOTTOM   2 LEFT, 3 RIGHT: down into the bottom, then sd_S forward   4 BACK: against the sides, then sd_S down: now no side slides back
 //           5 TOP: straight down (the drawer lock's frame wants that)   6 a BAR in each side is pushed sd_S forward: its teeth go under the top's lips, and its tongue clicks
 // Drawer    1 BOTTOM   2 LEFT, 3 RIGHT: straight on, 1 cm too far back   4 BACK: down between the sides   5 all three forward until they drop
-//           6 FRONT: straight on, oh_up too high, then down over solid hooks: a prop at either end springs under a hook
+//           6 FRONT: straight on, sp_up too high, then down over solid hooks: a prop at either end springs under a hook
 // Springs: the two bars' tongues and the front's two props. They only stop the way back, and rest free. No other joint has one.
 //
 // Every room is drawn for a printer with the number joint_fit stands for: gap = what is wanted + the outlines' error of both parts (sd_g).
@@ -80,18 +80,24 @@ module sd_wall_room() for (t = [true, false]) sd_at_rear(t) translate([-sd_fw / 
 sb_v = [0.15, 4.0]; sb_lo = -7;         // its body, and how far it reaches down
 sb_f = 1.5; sb_fh = 2.4;                // its foot: reach, height at its root is less by nothing: the slope goes up from here
 sb_hi = 5; sb_h = 2.1;                  // the teeth's height over the wall; their heads' reach (45 degrees below)
-sb_S = 8;                               // its way
+sb_S = 7;                               // its way, to where it is drawn
+sb_k = 1 / 8; sb_x = 3;                 // its teeth are wedges: their undersides fall by this much along the bar. So it is pushed until it is snug, up to sb_x further than drawn: that takes up whatever the
+                                        // heights are off by (one third of a millimeter up, half of that down)
+sb_nt = [1.4, 0, -1.4, -2.8];           // so there are four notches for its tongue
 sb_c = 2;                               // the wall reaches over its lower inner edge, 45 degrees: so no wall leaves the bar, and the bar stands in the top's windows
-sb_L = 8; sb_p = 18;                    // a tooth's length; from one to the next
+sb_L = 7; sb_p = 19;                    // a tooth's length; from one to the next
 sb_u0 = 35;                             // the first one
-sb_y0 = 10;                             // the bar's front end: behind the lock's frame
-sb_t = 2.0; sb_d = 1.0;                 // the tongue: thickness, how far its tooth reaches into the notch
+sb_y0 = 11;                             // the bar's front end: behind the lock's frame, also pushed on
+sb_t = 2.0; sb_d = 1.05;                // the tongue: thickness, how far its tooth reaches into a notch
 function sb_end() = back_y0 - sb_S - 0.8;                                  // its rear end, home (the back is on before the bar moves)
 function sb_teeth() = let (n = floor((sb_end() - sb_L - sb_u0) / sb_p + 0.001)) [for (k = [0 : n]) sb_u0 + k * sb_p];
 sb_room = sb_u0 - 1.4 - sb_y0;          // the tongue's length
 module sb_sec() let (i = sb_v[0], o = sb_v[1], up = sb_lo + sb_fh) polygon([[i + sb_c, sb_lo], [i, sb_lo + sb_c], [i, 0.01], [o, 0.01], [o, up], [o + sb_f, up + sb_f], [o + sb_f, sb_lo]]);
-module sb_room_2d(g, lip = true) let (o = sb_v[1] + g, up = sb_lo + sb_fh + g + sd_g(0.08, 2), c = sb_c, k = sd_g(0.12, 2)) polygon(concat(lip ? [[c + 0.15 - k, sb_lo - g], [-3, sb_lo + c + 3.15 - k]] : [[-3, sb_lo - g]], [[-3, 1], [o, 1], [o, up], [o + sb_f, up + sb_f], [o + sb_f, sb_lo - g]]));
-module sb_tooth(u) { sd_uw(u, u + sb_L) polygon([[sb_v[0], -1], [sb_v[0], sb_hi - 0.7 - sb_h], [sb_v[0] - sb_h, sb_hi - 0.7], [sb_v[0] - sb_h, sb_hi], [sb_v[1] - 0.6, sb_hi], [sb_v[1], sb_hi - 0.6], [sb_v[1], -1]]); }
+module sb_room_2d() let (g = sd_g(0.25), b = sd_g(0.12), o = sb_v[1] + g, up = sb_lo + sb_fh + g + sd_g(sd_h), c = sb_c, k = sd_g(0.3)) polygon([[c + 0.15 - k, sb_lo - b], [-3, sb_lo + c + 3.15 - k], [-3, 1], [o, 1], [o, up], [o + sb_f, up + sb_f], [o + sb_f, sb_lo - b]]);
+module sb_tooth(u) { sd_uw(u, u + sb_L) polygon([[sb_v[0], -1], [sb_v[0], sb_hi], [sb_v[1] - 0.6, sb_hi], [sb_v[1], sb_hi - 0.6], [sb_v[1], -1]]);
+    hull() for (t = [0, sb_L - 0.01], z = t * sb_k) sd_uw(u + t, u + t + 0.01) polygon([[sb_v[0] + 1, sb_hi - 1.7 - sb_h - z], [sb_v[0] - sb_h, sb_hi - 0.7 - z], [sb_v[0] - sb_h, sb_hi], [sb_v[0] + 1, sb_hi]]); }
+// the tooth of its tongue, seen from above (h: a notch, so much larger): 45 degrees in front, steep behind
+module sb_nib(h = 0) polygon([[sb_y0 - h - 0.1, sb_v[1] - 0.1], [sb_y0 - h + sb_d, sb_v[1] + sb_d + h], [sb_y0 + sb_d + 0.25 + h, sb_v[1] + sb_d + h], [sb_y0 + sb_d + 0.45 + h, sb_v[1] - 0.1]]);
 module sd_bar(click = true) {
     difference() {
         union() {
@@ -102,28 +108,27 @@ module sd_bar(click = true) {
                 polygon([[sb_u0 - 1.3, sb_v[1]], [sb_u0 - 1.3, sb_v[1] - sb_t - 1.6], for (a = [90 : -15 : 0]) [sb_u0 - 1.4 - 1.6 + 1.6 * sin(a) - 0.01, sb_v[1] - sb_t - 1.6 * (1 - cos(a))], [sb_u0 - 4, sb_v[1]]]);
                 }
                 // (its tooth is only as high as the room for the bar's foot: so it comes all the way from behind without being bent)
-                translate([0, 0, sb_lo]) linear_extrude(sb_fh - 0.2) polygon([[sb_y0, sb_v[1] - 0.1], [sb_y0, sb_v[1]], [sb_y0 + sb_d * 0.9, sb_v[1] + sb_d], [sb_y0 + 2.4, sb_v[1] + sb_d], [sb_y0 + 2.4 + sb_d * 0.35, sb_v[1] - 0.1]]); }
+                translate([0, 0, sb_lo]) linear_extrude(sb_fh - 0.2) sb_nib(); }
         }
         // for the thumb: a hollow in every gap between two teeth but the last
         for (u = sb_teeth()) if (u + sb_L + 2 < sb_end() - 4) translate([u + sb_L + sb_p / 2 - sb_L / 2 - 3.2 - 0.9, sb_v[0] - 0.01, sb_lo + 2.4]) rotate([-90, 0, 0]) linear_extrude(1.6, scale = [0.75, 0.7]) translate([-0.1, -3.4]) square([7, 3.4]);
     }
 }
-module sb_groove() { g = sd_g(0.1, 2);
-    sd_uw(sb_u0 - 1.4 - g - 0.2, back_y0 + 1) sb_room_2d(g);
-    // in front of it: the tongue's place, and two notches, home and parked
-    translate([sb_y0 - g - 0.6, -3, sb_lo - g]) cube([sb_u0 - sb_y0, 3 + sb_v[1] + g, 20]);
-    for (k = [0, sb_S]) translate([k, 0, sb_lo - g]) linear_extrude(sb_fh + 2 * g + 0.1) polygon([[sb_y0 - 0.45 - g, sb_v[1] - 0.5], [sb_y0 - 0.45 - g, sb_v[1] + g], [sb_y0 + sb_d * 0.9 - g - 0.3, sb_v[1] + sb_d + g + 0.1], [sb_y0 + 2.4 + g, sb_v[1] + sb_d + g + 0.1], [sb_y0 + 2.4 + g + 0.35 * sb_d, sb_v[1] - 0.5]]);
-    // a nail gets behind the tongue's end
-    // (with the lock's blade shorter: its slot stays closed)
-    let (k = lk_on() ? 1.6 : 4.6) translate([sb_y0 - k, -1, sb_lo - g]) cube([k + 0.4, 1 + sb_v[1] - 0.4, 20]);
+module sb_groove() let (g = sd_g(0.12), f = sd_g(0.25)) {
+    sd_uw(sb_u0 - 1.4 - sb_x - g - 0.2, back_y0 + 1) sb_room_2d();
+    // in front of it: the tongue's place, and the notches: home, and parked
+    translate([sb_y0 - sb_x - 0.3, -3, sb_lo - g]) cube([sb_u0 - sb_y0, 3 + sb_v[1] + f, 20]);
+    for (k = concat(sb_nt, [sb_S])) translate([k, 0, sb_lo - g]) linear_extrude(sb_fh + 0.4) sb_nib(sd_g(0.08));
+    // a nail gets behind the tongue's end (with the lock's blade shorter: its slot stays closed)
+    let (k = lk_on() ? 2.6 : 5) translate([sb_y0 - k, -1, sb_lo - g]) cube([k + 0.4, 1 + sb_v[1] - 0.4, 20]);
 }
-// in the top: a window for every tooth, and over the lip the room for its head (the lip's slope in steps of a layer)
-module sb_top_cut() for (u = sb_teeth()) let (e = sd_g(0.15, 2), h = sd_g(0.1, 2), gv = sd_g(0.1), gw = sd_g(0.05)) {
-    sd_uw(u + sb_S - e, u + sb_S + sb_L + e) polygon([[sb_v[0] - sb_h - gv - 0.1, -1], [sb_v[0] - sb_h - gv - 0.1, sb_hi + 0.9], [sb_v[1] + gv, sb_hi + 0.9], [sb_v[1] + gv, -1]]);
-    for (k = [0 : 3]) let (m = 0.2 * (4 - k)) translate([u + sb_S - e - m, sb_v[0] - sb_h - gv - 0.1 - m, k * 0.2 - (k == 0 ? 1 : 0)]) cube([sb_L + 2 * e + 2 * m, sb_v[1] - sb_v[0] + sb_h + 2 * gv + 0.1 + 2 * m, k == 0 ? 1.2 : 0.2]);
-    difference() {
-        sd_uw(u - h, u + sb_S) let (a = sb_v[0] - gv, w0 = sb_hi - 0.7 - sb_h - gw * 1.4) polygon(concat([[sb_v[1] + gv, -1], [a, -1]], [for (i = [0 : 30], j = [0, 1]) let (z = 0.2 * (i + j), x = a - max(0, min(sb_h, z - 0.2 * j - w0 + 0.2 * j))) if (z <= sb_hi + 0.9) [x - (z > sb_hi - 0.9 ? 0.1 : 0), z]], [[sb_v[1] + gv, sb_hi + 0.9]]));
-    }
+// in the top: a window for every tooth, and over the lip the room for its head: the lip's slope rises the way the bar goes, both in steps of a layer
+module sb_top_cut() for (u = sb_teeth()) let (e = sd_g(0.2, 2), h = sd_g(0.15, 2), gv = sd_g(0.12, 2), v0 = sb_v[0] - sb_h - sd_g(0.25, 2), v1 = sb_v[1] + gv, a = sb_v[0] - gv, U = u - sb_x - h, d = 0.2 / sb_k) {
+    translate([u + sb_S - e, v0, -1]) cube([sb_L + 2 * e, v1 - v0, sb_hi + 1.9]);
+    for (k = [0 : 3]) let (m = 0.2 * (4 - k)) translate([u + sb_S - e - m, v0 - m, k * 0.2 - (k == 0 ? 1 : 0)]) cube([sb_L + 2 * e + 2 * m, v1 - v0 + 2 * m, k == 0 ? 1.2 : 0.2]);
+    translate([U, a, -1]) cube([u + sb_S - U, v1 - a, sb_hi + 1.9]);
+    for (n = [0 : ceil((sb_S + sb_x + h) / d) - 1]) let (x0 = U + n * d, x1 = min(x0 + d, u + sb_S), w0 = floor((sb_hi - 0.7 - sb_h - (x1 - u) * sb_k - sd_g(0.1)) * 5 + 0.01) / 5) if (x1 > x0) sd_uw(x0 - 0.001, x1 + 0.001)
+        polygon(concat([[a + 0.1, sb_hi + 0.9], [a + 0.1, w0 + 0.2]], [for (i = [0 : 30], j = [0, 1]) let (z = w0 + 0.2 * (i + j), x = max(v0, sb_v[0] - 0.2 * (i + 1))) if (z <= sb_hi + 0.9) [x, z]], [[v0, sb_hi + 0.9]]));
 }
 module sd_wall_cut() xw_edges() if ($e > 0) sb_groove();
 module sd_wall_add() { xw_edges() if ($e <= 0) for (a = sd_feet($e)) sd_foot(a, sd_dir($e)); }
@@ -154,7 +159,7 @@ module st_pockets() for (x = sd_fx()) let (h = st_top() + mj_d + sd_g(0.2), e = 
     translate([0, 1 + st_n - sd_g(sd_h), z1]) cube([st_w + 2 * e, y1 - st_n + sd_g(sd_h), h - z1]);
     hull() for (k = [0, 1]) translate([-0.8 * (1 - k), 1 - 0.01 + k * 0.8, z0]) cube([st_w + 2 * e + 1.6 * (1 - k), 0.01, h - z0 + 0.6 * (1 - k)]); }
 
-// FRONT - SIDES. The solid hooks of lib/ordered.scad: the front comes straight on, oh_up too high, and goes down; their slope makes it snug. The upper hook carries a bump on its outer side.
+// FRONT - SIDES. The solid hooks of lib/ordered.scad: the front comes straight on, sp_up too high, and goes down; their slope makes it snug. The upper hook carries a bump on its outer side.
 // THE PROP. A tongue of the front beside that hook, hidden behind the side's end. On the way down its tooth rides over the bump, then it stands under it: lifting the front presses it lengthwise.
 // The hook's tip meets solid plastic of the front first, however the front is held: the bump ends 3 mm nearer to the side.
 sp_w = [2.8, 3.4];                      // the hooks' widths, lower and upper
@@ -180,9 +185,15 @@ module sp_prop_0() { t0 = sp_t0(); T = sp_top(); s = sp_s0(); t = sp_t(); rotate
     polygon([[T, t0 + 0.1], [T, t0 - sp_b + 0], [T - 1.6, t0 - sp_b], [T - 1.6 - sp_b, t0], [T - 1.6 - sp_b, t0 + 0.1]]);
     for (m = [0, 1]) translate([0, m ? 2 * t0 + t : 0]) mirror([0, m]) polygon([[s - 0.01, t0 + 0.1], [s - 0.01, t0 - 1.5], for (a = [90 : -15 : 0]) [s + 1.5 - 1.5 * sin(a), t0 - 1.5 * (1 - sin(90 - a)) ]]); } }
 // its room: narrow beside the tongue (a wall of 1 mm stays to the hook's room), wider from where the bump passes
-module sp_prop_room() { t0 = sp_t0(); s = sp_s0(); e = sp_top() + sp_bh + 1.4; w = t0 + sp_t() + sp_b + 0.5; m = sp_z0() - oh_up - 0.8;
+// The front comes on this much too high, and it stops on the hooks' feet, solid on solid: its slots are made for the hooks here, not those of lib/ordered.scad. Nothing pinches in height
+sp_up = 6.2;
+function sp_f(z) = z + oh_n + 0.05;
+module sp_room(z, p) let (R = oh_R(p) + 0.25 + ob_g, l = z + oh_H - oh_d, f = sp_f(z), w = p[0] - 0.6, t0 = -oh_x, t1 = p[1] + oh_x, top = z + oh_H + oh_dn + 0.5) translate([0, 0, t0]) linear_extrude(t1 - t0)
+    polygon(concat([[z - sp_up - 0.5, -1], [z - sp_up - 0.5, R - 2.4], [z - sp_up + 1.9, R], [top, R], [top, p[0] + 0.8]], or_smooth ? [[l + 0.8 / oh_k, p[0] + 0.8], [l, p[0]]] : [for (i = [4 : -1 : 1], k = [0, 1]) [l + 0.2 / oh_k * (k == 0 ? i : i - 1), p[0] + 0.2 * (i - 1)]], [[l, w], [f + 0.5, w], [f, w - 0.5], [f, -1]]));
+module sp_mouth(z, p) hull() for (q = [[0.8, -0.01], [0, 0.8]]) translate([z - sp_up - 0.5, q[1] - 0.01, -oh_x - q[0]]) cube([sp_f(z) - z + sp_up + 0.5, 0.01, p[1] + 2 * oh_x + 2 * q[0]]);
+module sp_prop_room() { t0 = sp_t0(); s = sp_s0(); e = sp_top() + sp_bh + 1.4; w = t0 + sp_t() + sp_b + 0.5; m = sp_z0() - sp_up - 0.8;
     translate([s, -1, t0 - 0.35]) cube([e - s, sp_r + 0.8 + 1, w - t0 + 0.35]); translate([m, -1, sp_w[1] - 0.1]) cube([e - m, sp_r + 0.8 + 1, w - sp_w[1] + 0.1]); }
-module sd_face_cut() { or_dl() or_at_E(false) { for (z = oh_z(false)) { oh_room(z, sp_q(z)); oh_mouth(z, sp_q(z)); } sp_prop_room(); } tf_slots(face_z0_()); }
+module sd_face_cut() { or_dl() or_at_E(false) { for (z = oh_z(false)) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); } tf_slots(face_z0_()); }
 sd_no_spring = false;                   // for checks: the front without its props, the bar without its tongue
 module sd_face_add() if (!sd_no_spring) or_dl() or_at_E(false) sp_prop();
 
