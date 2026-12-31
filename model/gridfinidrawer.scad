@@ -953,7 +953,6 @@ else if (part == "cabinet_side_right") posed(part) cabinet_side(right = true);
 else if (part == "cabinet_top") posed(part) cabinet_top();
 else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
-else if (part == "release_key") xf_key();
 else if (part == "top_bar_left") translate([0, 0, -sb_lo]) sd_bar();       // on its lower edge
 else if (part == "top_bar_right") let ($sb_right = true) mirror([0, 1, 0]) translate([0, 0, -sb_lo]) sd_bar();
 else if (part == "top_bar_no_click") translate([0, 0, -sb_lo]) sd_bar(false);

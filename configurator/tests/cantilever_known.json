@@ -1,8 +1,4 @@
 {
-  "covered.*: drawer_floor.*": [
-    5.4,
-    "The tongues of a flush bottom, 2.6 mm over the bed. They stand on supports of their own (part drawer_floor_supports, 0.2 mm lower), which this test does not lay beside them. Not printed yet"
-  ],
   "(slim|low [23]), sliders.*: drawer_side_(left|right) 2": [
     3.8,
     "A guide block of 2.6 x 4.4 mm that starts one layer over the bed: its first lines settle on the bed. Printed with the slim and the low drawers, works"

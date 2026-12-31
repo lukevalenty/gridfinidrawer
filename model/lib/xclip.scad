@@ -171,9 +171,6 @@ module xf_lead(c) let (x = xf_S(c) + xf_x, w1 = c[6] > 0 ? c[6] + c[5] : 0, m = 
     translate([0, 0.02, 0]) rotate([90, 0, 0]) linear_extrude(xf_lip(c[0]) + 0.3) polygon([[x - 0.1, w1 + m * 0.1], [x + 0.6, w1 + m * 0.1], [x - 0.1, w1 - m * 0.6]]);
 // release key: its two blades go in beside a pair's heads, between head and lip, flat side against the neighbour panel. They
 // push the heads towards each other until the teeth are free. One end for the cabinet's pairs, the other for the drawer floor's.
-module xf_key() { linear_extrude(1.2) for (e = [0, 1]) rotate(e * 180) let (S = (e == 0 ? xf_p0 : xf_p2) + xf_b - xc_fit + xf_st, o = S + xf_x - 0.05) translate([0, 13]) for (m = [0, 1]) mirror([m, 0])
-        polygon([[o, 3.4], [o - 0.5, 3.4], [o - 0.78, 2.2], [o - 0.78, 0], [o - 2.2, -1.2], [o - 2.2, -6], [o, -6]]);
-    translate([0, 0, 0]) linear_extrude(4) offset(2, $fn = 32) square([9, 18], center = true); }
 // the neighbour's socket: one ledge under the tooth, a true slope like the tooth's; no post in it, that is the hooks' own panel's
 // droop > 0: this ledge prints hanging (its panel lies with the other face on the bed), with that much more room for sag. Only with a cheek (xc_socket), so that
 // it hangs between two solid ends (hang): its first layer is then a bridge, two lines wide, along its front edge, and the slope is drawn as stairs.

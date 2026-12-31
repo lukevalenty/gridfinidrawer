@@ -5,7 +5,7 @@ With files: every object of every plate. Without: every kind of part and bin the
 cantilever_known.json: the ones somebody has looked at, with the reason they are fine: {part: [most mm, reason]}. A new one, or one that has grown, wants a look at its sliced layers before it is printed.
    JOBS=4   ONLY=text: only parts with that in their name
 """
-import hashlib,json,os,re,shutil,subprocess,sys,tempfile,zipfile
+import hashlib,json,os,re,shutil,struct,subprocess,sys,tempfile,zipfile
 from concurrent.futures import Future,ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); MODEL=os.path.abspath(HERE+'/../../model/gridfinidrawer.scad'); BINS=os.path.dirname(MODEL)+'/gridfinity_bins.scad'
 OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad'); APP=os.environ.get('BAMBU','/Applications/BambuStudio.app/Contents/MacOS/BambuStudio'); T=tempfile.mkdtemp(prefix='gfd-cant-'); KEEP=os.environ.get('KEEP')
@@ -24,14 +24,14 @@ JS='''const fs=require('fs'),A=process.argv[1]+'/../',P=require(A+'plater.js'),{
 const r=P.packFor([{w:m.size[0],d:m.size[1],ref:0}],bed,{gap:4,tries:50});if(r.oversize.length||!r.plates.length){console.error('too big');process.exit(4)}const s=r.plates[0][0],project=P.projectSettings(JSON.parse(fs.readFileSync(A+'profiles/h3c.json')),[{type:'PLA',colour:'#D8D4C6',hex:'#D8D4C6'}],[[15,15]]);
 P.zip(P.build3MF({project,objects:[{name:'part',mesh:m,settings:{},extruder:1,subs:[]}],instances:[{obj:0,plate:0,x:s.x,y:s.y,rot:s.rot||0}],plates:[{name:'part'}],bed,title:'part',description:''}),async b=>require('zlib').deflateRawSync(b)).then(z=>fs.writeFileSync(O,z))'''
 def parts():
-    CAB=['cabinet_side_left','cabinet_side_right','cabinet_top','cabinet_bottom','cabinet_back']; SL=['slider_left','slider_right']; DR=['drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face']; BF=['drawer_body','drawer_face']
+    CAB=['cabinet_side_left','cabinet_side_right','cabinet_top','cabinet_bottom','cabinet_back','top_bar_left','top_bar_right']; SL=['slider_left','slider_right']; DR=['drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face']; BF=['drawer_body','drawer_face']
     b=dict(grid_width=4,grid_depth=4,num_drawers=3,drawer_bin_units=[6,4,8]); s=dict(drawer_slides='simple'); out=[]
     def add(name,d,l,ks=(None,)):
         for p in l:
             for k in ks: out.append((f'{name}: {p}'+('' if k is None else f' {k+1}'),{**d,'part':p,'print_layout':True,**({} if k is None else {'export_drawer':k})}))
     for n,d in (('open',{}),('lock and handle',dict(drawer_lock='blade',carry_handle=True,feet_style='printed')),('covered',dict(covered_drawers=True)),('any stack',dict(stack_any=True,feet_style='solid',bottom_edge_closed=True)),('small',dict(grid_width=2,grid_depth=2)),('narrow',dict(grid_width=1,grid_depth=2)),('large',dict(grid_width=7,grid_depth=6))):
         D={**b,**d}; add(n,D,CAB); add(n,D,DR,(0,1,2)); add(n,D,SL+['labels','handles'])
-    add('lock and handle',{**b,'drawer_lock':'blade','carry_handle':True,'feet_style':'push_in'},['carry_handle','ch_dowel','lock_portal','lock_bar','tpu_feet','cabinet_bottom_feet','release_key','cabinet_bottom'])
+    add('lock and handle',{**b,'drawer_lock':'blade','carry_handle':True,'feet_style':'push_in'},['carry_handle','ch_dowel','lock_portal','lock_bar','tpu_feet','cabinet_bottom_feet','cabinet_bottom'])
     add('pins',{**b,'carry_handle':True,'carry_handle_pin':'M3 screw'},['carry_handle','cabinet_top'])
     add('side by side',b,['sbs_key','sbs_plugs','sbs_tall_key']); add('back code',{**b,'back_code':'link'},['cabinet_back'])
     for h in ('low','high'): add('base '+h,{**b,'floor_base':h},['floor_base','base_foot','base_shim'])
@@ -74,6 +74,14 @@ def made(q):
         r=subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',f+'.stl',f+'.scad'],capture_output=True,text=True)
         if r.returncode>=0: break
     if not os.path.exists(f+'.stl') or os.path.getsize(f+'.stl')<200: return n,'none',''
+    if d.get('covered_drawers') and d['part']=='drawer_floor':          # a flush bottom prints with its supports, a part of their own: lay them beside it, once as they are and once one layer
+        # higher: they end that far below what they carry, so that they come off, and the slicer would take the empty layer for air. What is left is what they do not reach
+        g=f+'_s'; open(g+'.scad','w').write(open(f+'.scad').read()+'part="drawer_floor_supports";\n'); subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',g+'.stl',g+'.scad'],capture_output=True)
+        if os.path.exists(g+'.stl') and os.path.getsize(g+'.stl')>200:
+            a,b=open(f+'.stl','rb').read(),open(g+'.stl','rb').read(); up=bytearray(b[84:])
+            for t in range(0,len(up)//50*50,50):
+                for c in (20,32,44): struct.pack_into('<f',up,t+c,struct.unpack_from('<f',up,t+c)[0]+.2)
+            k=int.from_bytes(a[80:84],'little')+2*int.from_bytes(b[80:84],'little'); open(f+'.stl','wb').write(a[:80]+k.to_bytes(4,'little')+a[84:]+b[84:]+bytes(up)); os.remove(g+'.stl')
     h=hashlib.sha1(open(f+'.stl','rb').read()).hexdigest()
     if h in seen: return n,*seen[h].result()
     seen[h]=Future()

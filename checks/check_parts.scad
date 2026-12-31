@@ -16,7 +16,6 @@ in_drawer(export_drawer) {
     if (ck == "pull") { if (handle_style == "flip_pull" && fp_ok()) face_frame() fp_in_place(0); else nothing(); }
     if (ck == "slide_l") translate([-dt - slide_gap / 2, 0, slide_z()]) slider();
     if (ck == "slide_r") translate([gw + dt + slide_gap / 2, 0, slide_z()]) slider(right = true);
-    if (ck == "key") xf_key();
     if (ck == "label") { if (label_holder) face_frame() label_insert_in_place(); else nothing(); }
 }
 if (ck == "numbers") echo(NUM = [["cab", cab_x0, cab_x1, panel_y0, panel_y1, cab_z0 - panel_t, cab_z1 + panel_t], ["in", cab_x0 + wt, cab_x1 - wt, back_y0, cab_z0, cab_z1], ["t", wt, dt, bt, face_t, panel_t, fl_t],
