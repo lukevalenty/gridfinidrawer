@@ -104,7 +104,7 @@ function features(mesh, opts) {
   for (let j = 1; j < ny; j += 3) for (let i = 1; i < nx; i += 3) { const o = (j * nx + i) * W; for (let k = 0; k < L; k++) if (M[o + (k >> 5)] >>> (k & 31) & 1) { const p = o + (k >> 5); al[k] += 9 * g * g; if ((C[0][p] | C[1][p] | C[2][p] | C[6][p]) >>> (k & 31) & 1) so[k] += 9 * g * g; } }
   const r = v => Math.round(v * 10) / 10, sum = a => a.reduce((x, y) => x + y, 0);
   const turns = all.map(corners);
-  return { ...((opts || {}).lanes ? { lanes: 1 } : {}), ...((opts || {}).bin ? { bin: 1 } : {}), layers: L, dens: parseFloat(st.sparse_infill_density || 15) / 100, vol: bodies.map(b => r(b.vol)), wall: bodies.map(b => r(sum(b.P))), wall1: bodies.map(b => r(b.P[0])),
+  return { ...((opts || {}).lanes ? { lanes: 1 } : {}), ...((opts || {}).bin ? { bin: 1 } : {}), layers: L, dens: parseFloat(st.sparse_infill_density || 15) / 100, ...(+st.wall_loops > 2 ? { loops: +st.wall_loops } : {}), vol: bodies.map(b => r(b.vol)), wall: bodies.map(b => r(sum(b.P))), wall1: bodies.map(b => r(b.P[0])),
     turn: turns.map(t => Math.round(t[0])), arc: turns.map(t => Math.round(t[1])), area: [...area].map(r), edge: [...edge].map(r), own: (bodies[0].layers.at(-1) || 0) + 1, at: bodies.slice(1).map(b => b.layers), P: [...P].map(Math.round), A: [...al].map(Math.round), S: [...so].map(Math.round) };
 }
 
@@ -193,15 +193,19 @@ const at = (T, k, d) => k in T ? T[k] : d;
 // n lines of together L mm, each from standstill to standstill
 function lines(L, n, v, a) { if (!(L > 0)) return 0; const l = L / Math.max(n, L / 1e4); return L / l * (l >= v * v / a ? l / v + v / a : 2 * Math.sqrt(l / a)); }
 
+// more walls than two: where the infill is sparse they take the place of some of it. In solid layers it makes no difference. [mm more to draw, mm2 of sparse infill less], of the whole part. (On seven sliced plates of cabinets: 2 % off on average, 9 % without it)
+function moreWalls(feat) {
+  const n = (feat.loops || 2) - 2; if (n < 1 || !(feat.area[3] > 0)) return [0, 0]; const [Ato, Abr, Aso, Asp, , , Ain] = feat.area, w = feat.wall[0] - feat.wall1[0], L = Math.min(n * w * Asp / (Asp + Ato + Abr + Aso + Ain), 0.8 * Asp / 0.45); return [L, L * 0.45];
+}
 // seconds of one body (0: the part, 1..: second colors) by what is printed; share: its share of the areas
 function times(feat, bed, i, f, share) {
   const B = rowOf(bed), [la, lb] = feat.lanes ? LANES : [1, 1], [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map((v, i) => v * share * (i === 6 ? lb : i === 4 ? 1 : la));
-  const v = k => Math.min(B[k][0], f[0] / (B[k][2] * H)), Z = feat.bin && i === 0 ? BINS : null, wall = feat.wall[i] - feat.wall1[i], w1 = feat.wall1[i], turn = feat.turn[i], solid = feat.dens >= 0.999;
+  const v = k => Math.min(B[k][0], f[0] / (B[k][2] * H)), Z = feat.bin && i === 0 ? BINS : null, wall = feat.wall[i] - feat.wall1[i], more = i ? [0, 0] : moreWalls(feat), w1 = feat.wall1[i], turn = feat.turn[i], solid = feat.dens >= 0.999;
   const o = {
     outer: lines(wall, K.No * turn, v('outer'), B.outer[1]) * K.So,
-    inner: lines(K.Mi1 * wall + K.Mi2 * Esp, K.Ni * turn, v('inner'), B.inner[1]) * K.Si,
+    inner: (lines(K.Mi1 * wall + K.Mi2 * Esp, K.Ni * turn, v('inner'), B.inner[1]) + lines(more[0], (feat.loops || 2) * K.Ni * turn / 2, v('inner'), B.inner[1])) * K.Si,
     solid: lines(K.Mso * Aso + K.Msb * Ein, K.Nso * Eso, v('solid'), B.solid[1]) * K.Sso,
-    sparse: lines(Asp * feat.dens * (solid ? 1 : K.Msp) / B.sparse[2], K.Nsp * Esp * Math.min(feat.dens, 0.3), v('sparse'), B.sparse[1]) * K.Ssp,
+    sparse: lines(Math.max(0, Asp - more[1]) * feat.dens * (solid ? 1 : K.Msp) / B.sparse[2], K.Nsp * Esp * Math.min(feat.dens, 0.3), v('sparse'), B.sparse[1]) * K.Ssp,
     bridge: (K.Mbr * Ain + K.Mba * Abr) / v('bridge') * K.Sbr,
     top: lines(K.Mto * Ato + K.Mte * Eto, K.Nto * Eto, v('top'), B.top[1]) * K.Sto * (B.arcs ? K.Arc : 1),
     first: lines(K.Mfi * A1 / B.first[2], K.Nfi * E1 * 0.5 / B.first[2], v('first'), B.first[1]) * K.Sfi, first1: K.W1 * w1 / B.wall1,
@@ -218,7 +222,7 @@ function part(feat, bed, fil) {
   let sP = 1e-9, sA = 1e-9, sS = 1e-9; for (let k = 1; k < L; k++) { sP += P[k]; sA += A[k] - S[k]; sS += S[k]; }
   const [t, a, f, m] = one(0, f0, s0); lt[0] = f; for (let k = 1; k < L; k++) lt[k] = t * P[k] / sP + a * S[k] / sS + m * (A[k] - S[k]) / sA;
   // grams: walls and solid layers full, sparse infill by its density
-  const Asp = feat.area[3], grams = [f0[1] / 1000 * (K.Gf * (feat.vol[0] - Asp * H * s0) + Asp * H * s0 * Math.min(1, feat.dens * K.Gs) + K.Gw * feat.wall[0])], layers = [];
+  const Asp = Math.max(0, feat.area[3] - moreWalls(feat)[1]), grams = [f0[1] / 1000 * (K.Gf * (feat.vol[0] - Asp * H * s0) + Asp * H * s0 * Math.min(1, feat.dens * K.Gs) + K.Gw * feat.wall[0])], layers = [];
   sub.forEach((q, i) => {
     if (!q) {
       grams.push(0); layers.push([]);
