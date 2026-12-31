@@ -7,7 +7,7 @@ const BEDS = Fit.BEDS;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STORE = 'gfd-config-v1';
 const MAIN = 'gridfinidrawer.scad';
-const { SKIP_SECTIONS, SKIP_PARAMS, printable, plainText } = Design;
+const { SKIP_SECTIONS, SKIP_PARAMS, ofJoints, printable, plainText } = Design;
 const LINKED = p => Labels.of(p).opts.link || Labels.of(p).opts.fixed;      // set at another place, or never: shown without a control
 const FINISH = {                 // how each finish of a filament (filaments.js) looks
   matte: { roughness: 0.78, clearcoat: 0, metalness: 0 },
@@ -291,7 +291,7 @@ function bind(p) {
 }
 
 function buildControls() {
-  const shown = defs.params.filter(p => !SKIP_SECTIONS.includes(p.section) && !SKIP_PARAMS.includes(p.name));
+  const shown = defs.params.filter(p => !SKIP_SECTIONS.includes(p.section) && !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name));
   const order = Object.keys(Labels.L), rank = p => { const i = order.indexOf(p.name); return i < 0 ? 1e3 : i; };
   const field = p => { const l = Labels.of(p); return `<div class="field" id="f-${p.name}" data-find="${esc([l.label, l.help, l.words, p.name, p.name.replace(/_/g, ' ')].join(' ').toLowerCase())}">${fieldHTML(p)}</div>`; };
   const of = g => shown.filter(p => Labels.of(p).group === g.k).sort((a, b) => rank(a) - rank(b));
@@ -891,7 +891,7 @@ async function start(hotData) {
   }
 }
 
-addEventListener('claude:export', e => e.detail.setRows('#groups', defs ? defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section)).map(p => ({
+addEventListener('claude:export', e => e.detail.setRows('#groups', defs ? defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section)).map(p => ({
   Section: p.section, Parameter: p.name, Value: Customizer.toScad(value(p.name)), Default: Customizer.toScad(p.value),
 })) : []));
 
@@ -925,7 +925,7 @@ window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).i
    also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
-  get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
+  get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
   setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));

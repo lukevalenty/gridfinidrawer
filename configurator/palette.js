@@ -49,7 +49,7 @@ const ALL = { key: 'drawers', name: 'all drawers', say: 'All drawers are', of: (
 const atomsOf = (I, K) => I.atoms.filter(a => K.of(a, I));
 // what one part is called: 'Handle of Nuts'. A thin drawer is one piece with its handle: painting that alone would change the filament on many layers
 const SIDE = { drawer_side_left: 'Left side', drawer_side_right: 'Right side', drawer_back: 'Back', drawer_floor: 'Bottom', drawer_body: 'Bottom', drawer_cover: 'Sliding cover', one_sides: 'Sides', one_back: 'Back', one_bottom: 'Bottom', one_pull: 'Handle', slider_left: 'Left slider', slider_right: 'Right slider' };
-const CAB = { cabinet_top: 'Top', cabinet_side_left: 'Left side', cabinet_side_right: 'Right side', cabinet_bottom: 'Bottom', cabinet_back: 'Back', top_bar_left: 'Left bar under the top', top_bar_right: 'Right bar under the top' };
+const CAB = { cabinet_top: 'Top', cabinet_side_left: 'Left side', cabinet_side_right: 'Right side', cabinet_bottom: 'Bottom', cabinet_back: 'Back' };
 const up = (t, n) => { const x = nameOf(n[0], n[1]); return `${t} of ${x}`; };
 function named(I, a) {
   const p = Paint.piece(a.k), base = p.of || a.k, n = p.n ?? 0, of = t => up(t, [I, n]), d = I.L[n] || {};

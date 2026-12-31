@@ -195,7 +195,7 @@ function close(c, all) {
 function Plain({ design, defs, looks, address }) {
   const S = Sets(design, looks), def = n => defs().find(p => p.name === n), at = () => address ? address() : '';
   // every other setting: by its name in the model, or by its name on the page. Two settings can have one name there (then: { twice })
-  let byName = null; const usable = p => !Design.SKIP_PARAMS.includes(p.name) && !Design.SKIP_SECTIONS.includes(p.section) && !Labels.of(p).opts.fixed && !['view', 'link'].includes(Labels.of(p).group);
+  let byName = null; const usable = p => !Design.SKIP_PARAMS.includes(p.name) && !Design.ofJoints(p.name) && !Design.SKIP_SECTIONS.includes(p.section) && !Labels.of(p).opts.fixed && !['view', 'link'].includes(Labels.of(p).group);
   function names() {
     if (byName) return byName; byName = new Map(); const L = defs().filter(usable);
     for (const p of L) { const c = canon(Labels.of(p).label), was = byName.get(c); byName.set(c, was ? { twice: [...(was.twice || [was.name]), p.name] } : p); }

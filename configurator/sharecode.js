@@ -419,8 +419,6 @@ const PLACES = [
   'piece.one_pull_7.body', 'piece.one_pull_8.body', 'piece.one_pull_9.body', 'piece.one_pull_10.body', 'piece.one_pull_11.body', 'piece.one_pull_12.body', 'piece.one_pull_13.body',
   'piece.one_pull_14.body', 'piece.one_pull_15.body', 'piece.one_pull_16.body', 'piece.one_pull_17.body', 'piece.one_pull_18.body', 'piece.one_pull_19.body', 'piece.one_pull_20.body',
   'piece.one_pull_21.body', 'piece.one_pull_22.body', 'piece.one_pull_23.body', 'piece.one_pull_24.body', 'piece.one_pull_25.body', 'piece.one_pull_26.body', 'piece.one_pull_27.body',
-  // 31 December: the bars that hold the cabinet's top
-  'piece.top_bar_left.body', 'piece.top_bar_right.body',
 ];
 // product codes per brand, in the order of BRANDS
 const FILAMENTS = [(

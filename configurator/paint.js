@@ -34,7 +34,6 @@ const P = (k, g, name, body, text, use) => ({ k, g, name, body, text, use });
 const PIECES = [
   P('cabinet_side_left', 'cabinet', 'Cabinet Left', '3a3d41', 'f2f2e1'), P('cabinet_side_right', 'cabinet', 'Cabinet Right', '3a3d42', 'f2f2e2'),
   P('cabinet_top', 'cabinet', 'Cabinet Top', '3a3d43', 'f2f2e3', 'f2f2ec'), P('cabinet_bottom', 'cabinet', 'Cabinet Bottom', '3a3d44', 'f2f2e4'), P('cabinet_back', 'cabinet', 'Cabinet Back', '3a3d45', 'f2f2e5'),
-  P('top_bar_left', 'cabinet', 'Top Bar Left', '3a3d47'), P('top_bar_right', 'cabinet', 'Top Bar Right', '3a3d48'),
   P('floor_base', 'cabinet', 'Floor base', '3a3d46'),
   P('drawer_face', 'drawer', 'Drawer Front', '4a5fc1', 'f2f2e6'), P('drawer_side_left', 'drawer', 'Drawer Left', '4a5fc2', 'f2f2e7'), P('drawer_side_right', 'drawer', 'Drawer Right', '4a5fc3', 'f2f2e8'),
   P('drawer_back', 'drawer', 'Drawer Back', '4a5fc4', 'f2f2e9'), P('drawer_floor', 'drawer', 'Drawer Bottom', '4a5fc5', 'f2f2ea'),

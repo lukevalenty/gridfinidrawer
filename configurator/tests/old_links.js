@@ -8,7 +8,7 @@ globalThis.window = globalThis;
 require('vm').runInThisContext(fs.readFileSync(up('customizer.js'), 'utf8'));
 const S = require(up('sharecode.js')), Design = require(up('design.js')), Paint = require(up('paint.js')), F = require(up('filaments.js')), Fit = require(up('fit.js')), Labels = require(up('labels.js'));
 const defs = Customizer.parse(JSON.parse(fs.readFileSync(up('scad.json'))).files, 'gridfinidrawer.scad').params, D = Design(defs);
-const mine = defs.filter(p => !Design.SKIP_PARAMS.includes(p.name) && !Design.SKIP_SECTIONS.includes(p.section)), group = p => Labels.of(p).group;
+const mine = defs.filter(p => !Design.SKIP_PARAMS.includes(p.name) && !Design.ofJoints(p.name) && !Design.SKIP_SECTIONS.includes(p.section)), group = p => Labels.of(p).group;
 const wrong = [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b), sorted = o => Object.fromEntries(Object.entries(o).sort((a, b) => a[0] < b[0] ? -1 : 1));
 const json = o => JSON.parse(JSON.stringify(o)), load = f => fs.existsSync(at(f)) ? JSON.parse(fs.readFileSync(at(f))) : null;
 const last = S.DEFAULTS[S.DEFAULTS.length - 1], visible = [...Object.keys(last.settings), ...S.AUTO.slice(0, last.auto)];
@@ -61,7 +61,7 @@ links.forEach(({ link, opens }, i) => {
   const loose = !locked(link); if (!loose && d0.defaults < 18) { clicks++; if (now.shows.lock_type !== (d0.params.lock_type || 'click')) wrong.push(`link ${i + 1}: its lock is ${now.shows.lock_type} now`); }
   // (a setting that came later is not in the old notes; one that is gone shows its stand-in from GONE, or nothing)
   const standIn = (k, v) => (Design.GONE.options[k] || {})[v] ?? Design.GONE.printers[v] ?? v;
-  const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (Design.GONE.settings[k] || (free && k === 'one_layer_stop') || (loose && d0.defaults < 18 && k === 'lock_type')) continue; if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
+  const diff = (a, b, w) => { for (const k of Object.keys(a)) { if (Design.GONE.settings[k] || Design.ofJoints(k) || (free && k === 'one_layer_stop') || (loose && d0.defaults < 18 && k === 'lock_type')) continue; if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) diff(a[k], (b || {})[k], w + k + '.'); else if (!same(standIn(k, a[k]), (b || {})[k]) && !Design.GONE.filaments[a[k]]) wrong.push(`link ${i + 1} opens differently: ${w}${k} was ${JSON.stringify(a[k])}, is ${JSON.stringify((b || {})[k])}`); } };
   diff(opens, { ...now, hidden: { ...now.shows, ...now.hidden } }, '');      // (a hidden setting may belong to the visible ones by now)
   // (links from before the symbols had a color of their own: they look like the text. A piece that came later than the link is no matter)
   if (!Object.keys(opens.filaments).some(k => /\.use$/.test(k))) for (const p of Paint.PIECES) if (p.use && !((p.k + '.use') in opens.filaments) && now.filaments[p.k + '.use'] !== now.filaments[p.k + '.text']) wrong.push(`link ${i + 1}: the symbols of ${p.k} no longer have the color of its text`);

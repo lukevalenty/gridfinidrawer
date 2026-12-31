@@ -916,7 +916,7 @@ module view_unit(n) {
 }
 // a bar of the solid joints, home in its side
 module top_bar_one() xw_edges() if ($e > 0) sd_bar();
-module top_bar_view(n) if (sd) color(n == "top_bar_left" ? "#3a3d47" : "#3a3d48") if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) top_bar_one(); else top_bar_one();
+module top_bar_view(n) if (sd) color(pc(n == "top_bar_left" ? "cabinet_side_left" : "cabinet_side_right")) if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) top_bar_one(); else top_bar_one();
 module label_insert_in_place_at0() face_frame() label_insert_in_place();
 
 // ---------------------------------------------------------------- print poses
