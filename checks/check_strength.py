@@ -11,10 +11,10 @@ C={f'{w}x{d}{n}':[f'grid_width={w}',f'grid_depth={d}','num_drawers=2',f'bin_unit
 if __name__=='__main__':
     O=Out('check_strength')
     for c,D in C.items():
-        n,L,foot,fh,fr,led,feet,tabs,bt,bd,bl,pl,pt=echo('check_strength',D)[0]; n=n-1 if os.environ.get('PLANT') else n; depth=int(c[2]); old=2820*depth/4
+        n,L,foot,fh,fr,led,feet,tabs,bt,bd,bl,pl,pt,pb,kc,kh=echo('check_strength',D)[0]; n=n-1 if os.environ.get('PLANT') else n; depth=int(c[2]); old=2820*depth/4
         top=2*min(lip(1,2.8,1.125)*8.3*n,lip(1,2.8,1.125)*8.3*n,BX*3.85**2/6/3.075*min(n*(L+4),foot),lip(1,fh,.75 if fr>1 else .6)*foot*.7,lip(1,led,.75 if fr>1 else .6,BX)*foot*.7)
         bot=2*feet*min(lip(4.,2.75,1.35,BX)+lip(5.,2.75,1.6),lip(6.,2.4,1.5)+lip(4.,2.4,1.5))
         hook=lambda w:BL/(1/(w*5.5)+5.3/(w*5.5**2/6)); front=2*(hook(2.8)+hook(3.4))+tabs*2*lip(3.6,2.3,1.4)
-        b=[bend(bl,bt,bd),bend(bl,bt,bd+.15),bend(pl,pt,1.3),bend(pl,pt+.3,1.6)]
-        O(top>=.98*old and bot>=.98*old and front>=540 and max(b)<=1.05,f'{c}: lifted by the top {top:.0f} N, bottom off the walls {bot:.0f} N (older hooks {old:.0f}), front pulled off {front:.0f} N; springs bend {b[0]:.2f} and {b[2]:.2f} %, printed fat {b[1]:.2f} and {b[3]:.2f} %')
+        b=[bend(bl,bt,bd),bend(bl,bt,bd+.15),bend(pl,pt,pb),bend(pl,pt+.3,pb+.3)]
+        O(top>=.98*old and bot>=.98*old and front>=540 and max(b)<=1.05,f'{c}: lifted by the top {top:.0f} N, bottom off the walls {bot:.0f} N (older hooks {old:.0f}), front pulled off {front:.0f} N; springs bend {b[0]:.2f} and {b[2]:.2f} %, printed fat {b[1]:.2f} and {b[3]:.2f} %'+((lambda L,t,p,h:f'; a front clip: its click bends {1200*t*(p-.4)/L**2:.2f} %, fat {1200*(t+.3)*p/L**2:.2f} %')(*kc) if kc else ''))
     O.end()

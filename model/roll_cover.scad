@@ -35,6 +35,7 @@ t_R = 7.5;              // the bend, middle of the groove
 z_lip = -0.5;           // lower groove's lower face
 z_tb = z_lip + t_g / 2; // its middle
 f_dz = 3.1;             // the floor's underside
+kc_dz = 3.1;            // (as f_dz, written out: it is read before f_dz is. lib/front_clips.scad: the same clips as in the other drawers, at the same place in the front. The bottom's tabs lie on them just as they are)
 z_bt = f_dz + grid_extra_thickness + rc_bins * 7 + 4.4;        // the bins' top
 z_tt = z_bt + 1.4 + t_g / 2;                // the upper groove's middle
 z_top = z_bt + 6.25;                        // the sides' upper edge
@@ -176,7 +177,7 @@ module floor_whole() let ($u = rc_u, $drawer_index = 0) {
         union() {
             difference() { cube([gw, gd, floor_t]);
                 for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1]) translate([i * gu, k * gu, eps]) gf_pocket(); }
-            xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); tf_tabs();
+            xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); if (kc_on()) kc_tabs(); else tf_tabs();
             translate([0, gd, 0]) cube([gw, bk_t, pt]); translate([0, gd - 1, 0]) cube([gw, 1 + bk_t, 4]);
             let (d = bk_2 - bk_t) yz(4.5, gw - 4.5) polygon([[gd + 1, 7], [gd + bk_t, 7], [gd + bk_2, 7 + d], [gd + bk_2, pt - 5 - d], [gd + bk_t, pt - 5], [gd + 1, pt - 5]]);
         }
@@ -204,7 +205,7 @@ module front_whole() let ($u = rc_u, $drawer_index = 0) let ($fz = rc_fz()) {
     difference() {
         face_blank();
         or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); }
-        translate([0, 0, f_dz]) tf_slots(face_z0_() - f_dz);
+        if (kc_on()) { kc_slots(); kc_cut(); } else translate([0, 0, f_dz]) tf_slots(face_z0_() - f_dz);
         finger_room();
         thumb_dish(); two() tab_pocket();
         rc_label() label_slot_cut();
@@ -358,6 +359,7 @@ module rc_unit(n) {
     if (n == "drawer_floor") { floor_back(); rc_view_words("floor"); }
     else if (n == "drawer_side_left") { side(); rc_view_words("side_left"); }
     else if (n == "drawer_side_right") { translate([gw, 0, 0]) mirror([1, 0, 0]) side(); rc_view_words("side_right"); }
+    else if (n == "front_clip_left" || n == "front_clip_right") { if (kc_on()) kc_home(n == "front_clip_right"); }
     else if (n == "drawer_face") { front(); key_in_place(); translate([gw, 0, 0]) mirror([1, 0, 0]) key_in_place(); rc_view_words("front"); }
     else if (n == "handles") handle_at(0);
     else if (n == "drawer_cover_edge") translate([0, -cl_pin, -c_tt / 2]) { edge_bar(); edge_tabs(); }
