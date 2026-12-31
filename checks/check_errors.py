@@ -16,10 +16,11 @@ def asmade(m,q,f,high,rnd):
         return c
     r=m3.Manifold(); o=[]; c=cut(Z[0])
     for i,z in enumerate(Z):
-        o.append(m3.Manifold.extrude(c,.2002).translate((0,0,z))); n=cut(Z[i+1]) if i+1<len(Z) else m3.CrossSection()
+        if not c.is_empty(): o.append(m3.Manifold.extrude(c,.21).translate((0,0,z)))          # (an empty layer in the sum takes all memory there is)
+        n=cut(Z[i+1]) if i+1<len(Z) else m3.CrossSection()
         if high:          # faces wider than 0.6: the steps of a slope don't pile up
             e=(c-n).offset(-.3,J.Miter,2.).simplify(.01).offset(.3,J.Miter,2.).simplify(.01)
-            if not e.is_empty(): o.append(m3.Manifold.extrude(e,high+.1).translate((0,0,z+.1002)))
+            if not e.is_empty(): o.append(m3.Manifold.extrude(e,high+.1).translate((0,0,z+.1)))
         c=n
         if len(o)>=10: r=m3.Manifold.batch_boolean([r]+o,m3.OpType.Add); r.num_tri(); o=[]
     if o: r=m3.Manifold.batch_boolean([r]+o,m3.OpType.Add)
@@ -32,7 +33,13 @@ def seat(a,X,mx=.3):
             q=p+st*np.array(d)
             if np.abs(q).max()<=mx+1e-9 and (o:=V(q))<best-1e-3: p,best,im=q,o,True
         if not im: st/=2
-    return a.translate(tuple(p)),best
+    for _ in range(3):          # no further than it has to
+        for i in range(3):
+            for k in range(6):
+                q=p.copy(); q[i]*=.5 if k<5 else 0
+                if abs(p[i])>.004 and V(q)<best+.1: p=q
+                else: break
+    return a.translate(tuple(p)),V(p)
 CASES=['2x2','3x3','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','safe edges']
 def err(c,f,high,rnd,most=.6):
     D=C[c]; N=nums(D); bad=[]; t=f'{c}, outlines {f:+.3f}, faces {high} high, corners {rnd} round: '

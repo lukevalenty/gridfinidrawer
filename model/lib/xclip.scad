@@ -253,20 +253,7 @@ module xf_sock_2d(c, droop, deep, ve, hang = false) let (S = xf_S(c), f = xc_fit
 // The tooth is hooked: its catch face leans back by xg_beta, so a pull draws it further in; it does not rely on friction.
 // xg_shift: the long part lies in line with the tooth and only a short thick neck (xg_ts) goes round the ledge, so a pull
 // does not bend the arm away. xg_var = 1: the first version 4 (nearly square tooth, stepped ledge), 2: hooked, 3: hooked and shifted.
-xg_var = 2;               // 2 did best in test prints
-xg_beta = xg_var == 1 ? 8.5 : 15; xg_shift = xg_var == 3; xg_ts = 2.0;
-xg_fit = 0.25; xg_gf = 0.42; xg_a = xg_var == 1 ? 0.1 : 0.2;       // tine to ledge; slit in front of the tine; the tooth's tip above the ledge
-xg_nk = [1.0, 3.0, 5.0];                 // release notch in the slot's front wall: depth, and where along the arm (a 2.5 mm peg pushed in there holds the arm back)
-function xg_ue(g) = g[6] + g[1] + xg_fit;                                 // the ledge's front edge
-function xg_xr(g) = xg_shift ? xg_ue(g) + g[2] * 0.45 + g[1] / 2 : xg_ue(g) - xg_fit;      // the long part's front face
-function xg_xl(g) = xg_xr(g) - g[1];
-function xg_ls(g) = xg_shift ? xg_ue(g) - xg_fit - xg_ts : g[6];                             // the neck's back
-function xg_w(g) = xg_xr(g) + xg_gf;                                      // the slot's front wall
-function xg_out(g) = xg_ue(g) + g[2] + 0.35;                              // outer side of the socket
-function xg_in(g) = min(0, xg_ls(g) - (g[2] + xg_fit + 0.15) * 1.3);      // ... and its inner side
 // cv > 0: covered (off unless asked for). The arm floats cv above the bed (xf_cs of closed skin, then a gap), its tip beyond the panel's edge stands on the bed.
-module xg_socket(g, deep = 0.3, hi = 30) let (ue = xg_ue(g), T = g[3], P = xg_out(g), m = min(1.2, T * 0.3), a = T - xg_a, l = xg_in(g), tb = tan(xg_beta), u1 = xf_up1(tb)) translate([0, 0, -0.25]) linear_extrude(hi)
-    polygon(concat([[l, -1], [ue + m, -1], [ue + m, 0], [ue, m]], xg_var == 1 ? [[ue, a - 0.4], [ue + 0.75, a - 0.4], [ue + 0.75, a], [P, a]] : [[ue, a + u1], [P, a + u1 - (P - ue) * tb]], [[P, g[4] + deep], [l, g[4] + deep]]));
 // release peg for the arm: push the two parts of the corner together, then the peg into the notch beside the arm: it holds the arm off its ledge
 // the tines (added to the owner). bed: the w side that prints on the bed gets elephant-foot relief: -1 inner, +1 outer, 0 none
 // (bed = 2: the outer side floats over air: its first two layers are ragged, so they stand back a little)

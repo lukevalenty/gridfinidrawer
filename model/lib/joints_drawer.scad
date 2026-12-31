@@ -65,22 +65,6 @@ assert(grid_extra_thickness >= 3, "grid_extra_thickness must be at least 3 mm: t
 // One at the bottom, one at the top (so the arm holds the side right at the drawer's top corner), one between them in very tall
 // drawers. All the same way up: nothing fits upside down. At the bottom the floor's pairs help, so one hook does; above it a pair
 // holds the back, where it fits (from 5-unit bins on).
-xk_c = let (z = (2 - xd_e / 0.2 + floor(xd_e / 0.2)) % 1 * 0.2) [xc(xc_deep, bt - 1.1, xh_t - 1.5, n = 1, p0 = 1.2, z0 = z), xc(xc_deep, bt - 1.1, xh_t - 1.5, p0 = xh_p, z0 = z)];       // one hook, a pair (z0: they start xd_e before the back's inner face, so its layers lie half a layer off)
-xk_pr = 2.9; xk_pd = xh_t - 0.9;         // the blocks' reach into the side; their pockets' depth (0.7 to spare: the pocket's roof is a bridge, it may sag)
-xk_bot = drawer_height_of(min(concat([99], [for (u = du_all) if (u >= 4) u]))) > 38 ? 1.4 : 1.2;    // a strip of the side closes the lowest pocket from below: without it the pocket's roof would end in a free corner over air
-xg_k = [18, 1.26, 1.3, 1.6, xh_t - 1.2, bt - 1.1 - 1.0, 1.9]; xg_p = max(0.25, -xg_in(xg_k) - 0.15);   // the arm (over it 1.5 to click, the rest for parts printed 0.15 fat); its socket's plain side
-function xk_f() = max(-0.2, min(1, (drawer_height() - 36) / 4));          // low drawers: thinner walls between (below 0 only with a floor thinner than usual)
-function xk_wb(f = xk_f()) = 0.8 + 0.4 * f;                                // in the block, either side of the sockets
-function xk_wa(f = xk_f()) = 1.1 + 0.7 * f;                                // between the block's pocket and the arm's ledge
-function xk_q(n) = n == 1 ? xf_hw(xk_c[0], 0) + 0.3 : xc_P(xk_c[1]);       // the sockets' lower end, below the post
-function xk_bh(n, f = xk_f()) = xk_q(n) + xc_P(xk_c[n - 1]) + 2 * xk_wb(f);  // height of a block
-function xk_a(n, f = xk_f()) = xk_bh(n, f) + xd_e + xk_wa(f) + xg_out(xg_k); // the arm's upper side, above the station's lower end
-function xk_b() = let (a = side_z0 + xk_bot, t = side_z1() - 0.8 - 0.4 * xk_f() - xg_p, n = t - xk_a(2) - a >= xk_a(1) + xg_p + xd_e ? 2 : 1, b = t - xk_a(n))
-    concat([[a, 1]], b - a > xh_far ? [[(a + b) / 2, n]] : [], [[b, n]]);     // [lower end, hooks]
-module xk_arms() for (b = xk_b()) place([0, gd, b[0] + xk_a(b[1])], neg(Z), neg(X), Y) children();
-module xk_blocks() for (b = xk_b()) translate([-xk_pr, gd, b[0]]) cube([xk_pr + 0.5, bt, xk_bh(b[1])]);
-module xk_pockets() let (B = xk_b()) for (i = [0 : len(B) - 1]) let (low = i == 0 ? 0 : B[i - 1][0] + xk_a(B[i - 1][1]) - B[i][0], lo = i == 0 ? (xk_bot > 0 ? -xd_e : -20) : -low - xg_p - xd_e < 0.8 ? low : -xd_e)   // (no thin wall to the arm below)
-    translate([-xk_pd, gd - xd_e, B[i][0] + lo]) cube([xk_pd + 1, bt + 10, xk_bh(B[i][1]) + xd_e - lo]);
 
 // ---- the floor's guide blocks. Their outlines come from lib/panel_keys.scad (pk = true). What follows is the older kind, used only with pk = false:
 // one in the middle of every cell, on all four edges. [centre along the edge, half width, reach]

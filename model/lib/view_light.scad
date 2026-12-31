@@ -3,26 +3,11 @@
 //   left out    what lies between two parts: guide blocks, keys, sockets, the hooks' teeth and posts, feet inside the panel, ridges behind the labels
 //   kept        every outside face, seam, window, groove, word; and where a joint shows on a panel's inner face, its seam
 // ---- the slits round a pair of hooks, on the face it shows on: two outlines, (u, v) as in lib/xclip.scad, for the hook on the +u side
-vl_t = 0.6;             // they run on this far beyond the panel's end
 vl_e = 0.12;            // a hook's first layers stand back
-function vl_slit(r, x, x2, x3, L, S, sh, g, gl, gs, lip, ta, up, br, ro, el, n0, n1, nx, yb, yt) = let (e = vl_e, x1 = S + sh + g, vs = -lip - gl, y = -lip - (sh - 0.2) * ta) [
-    [[n0, vl_t], [n0, -0.17], [n1, -r / 2], [nx, -r + 0.5], [nx, -r - el], [x2 + 2.2, -r - el], [x2 + 3, -r], [x, -r], [x, yb(x)], each el > 0 ? [[(x + x2 + ro) / 2, yb((x + x2 + ro) / 2)]] : [],
-        [x2 + ro, yb(x2 + ro)], [x2 + 0.3 * ro, yb(x2) + 0.3 * ro], [x2, yb(x2) + ro], [x2, -up], [L + e, -up], [L + e, vl_t]],
-    [[x, yt(x)], [x, yt(x) + gs], [x1, yt(x1) + gs], [x1, -lip], [S + g + 0.3, y], [S + g + 0.3, vl_t], [S - e, vl_t], [S - e, vs - sh * ta], [S + sh - e, vs], [S + sh - e, yt(S + sh) + gs + e],
-        [L + 0.8, yt(L + 0.8) + gs + e], [L + e, yt(L) + gs + 0.9], [L + e, -up - br], [x3, -up - br], [x3, yt(x3) + 0.6], [x3 + 0.6, yt(x3 + 0.6)]]];
-function vl_xf(c) = vl_slit(c[0], c[8], xf_x2(c), xf_x2(c) + xf_te, xf_L(c), xf_S(c), xf_shc(c), xf_x, xf_gl, xf_gs, xf_lip(c[0]), xf_tl, xf_up, xf_br, xf_ro, xf_el, xf_neck(c, -0.17), xf_neck(c, -c[0] / 2), xf_x2(c) - xf_gn,
-    function (u) xf_yb(c, u), function (u) xf_yt(c, u));
 // ... and round a long arm (a lone tooth beside its slot's plain side)
-function vl_xg(g) = let (L = -g[0], w = xg_w(g), a = xg_xl(g), b = xg_xr(g), n = -xg_nk[2] - 1.5) [[[0, L], [a, L], [a, vl_t], [0, vl_t]],
-    [[b, L], [w, L], [w, n], [w + xg_nk[0], n], [w + xg_nk[0], n + xg_nk[1]], [w, n + xg_nk[1]], [w, vl_t], [b, vl_t]]];
 // a pair (or, n = +1 / -1, one side) put in its place on the face: o, directions of u and v
-function vl_put(G, o, U, V, n = 2) = [for (m = n == 2 ? [1, -1] : [n], P = G) [for (p = P) o + U * (m * p[0]) + V * p[1]]];
 // many outlines, none touching another, as one polygon
-module vl_poly(L) if (len(L) > 0) polygon([for (P = L) each P], [for (i = 0, a = 0; i < len(L); a = a + len(L[i]), i = i + 1) [for (k = [0 : len(L[i]) - 1]) a + k]]);
 // a drawing on a wall (y, z), from x0 to x1; on an upright cross panel (x, z), from y0 to y1; on a level one (x, y), from z0 to z1
-module vl_yz(x0, x1) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) children();
-module vl_xz(y0, y1) translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) children();
-module vl_xy(z0, z1) translate([0, 0, z0]) linear_extrude(z1 - z0) children();
 module vl_words(name) if (!jm_ink) words(name);         // (second color: the page draws the words on the plain face)
 
 // ---- the drawer's floor: one closed skin, no cuts but the slits and words
@@ -65,54 +50,9 @@ module vl_floor() difference() {
     vl_words("drawer_floor");
 }
 // in the walls' lower rim: the release holes beside the floor's hooks, and the hooks' room as far as it shows through the slits. P their pairs' middles, U along the edge, V into the wall
-module vl_rim(P, U, V, z0) { h = xf_S(xd_c) + 1.4;
-    vl_xy(z0 - 1, fl_z0 + 1.5) vl_poly([for (p = P, m = [-1, 1]) [for (a = [0 : 24 : 336]) p + U * (m * (xf_S(xd_c) + xd_rk[0]) + xd_rk[2] * cos(a)) + V * (xd_rk[1] + xd_rk[2] * sin(a))]]);
-    vl_xy(fl_z0 - 0.25, fl_z0 + xd_h) vl_poly([for (p = P, s = [[-h, 2.4 - h], [h - 2.4, h]]) [p + U * s[0] - V, p + U * s[1] - V, p + U * s[1] + V * 3, p + U * s[0] + V * 3]]);
-}
 // ---- drawer side (left): one profile from the face to the rear end
-module vl_drawer_side_body() let (a = groove_mouth() / 2, b = groove_width() / 2, z = slide_z(), z0 = side_z0, z1 = side_z0 + drawer_height(), l = groove_lip, u = groove_lip + groove_undercut) {
-    difference() {
-        union() {
-            vl_xz(0, drawer_len) polygon([[0, z0], [0, z1], [-dt, z1], [-dt, z + a], [l - dt, z + a], [u - dt, z + b], [groove_depth - dt, z + b], [groove_depth - dt, z - b], [u - dt, z - b], [l - dt, z - a], [-dt, z - a], [-dt, z0]]);
-            intersection() { sk_groove_end(); translate([-dt, 0, z - b - 0.3]) cube([dt, 9, 2 * b + 0.6]); }        // the groove's closed front end
-        }
-        if (sk) sk_drawer_mouth();
-        vl_xy(-50, 350) polygon([[-0.4, -1], [-0.4, 0], [-dt, xd_tilt], [-dt - 3, xd_tilt], [-dt - 3, -1]]);
-        vl_yz(-xh_t + 1, 1) vl_poly(concat([for (q = xd_face_z()) each vl_put(vl_xf(q[1]), [0, q[0]], [0, 1], [-1, 0], q[1][7])],
-            [for (b = xk_b()) let (c = xk_c[b[1] - 1]) each vl_put(vl_xf(c), [gd - xd_e, b[0] + xk_wb() + xk_q(b[1])], [0, 1], [1, 0], c[7])]));
-        xk_pockets(); xk_arms() translate([0, 0, -0.05]) xg_socket(xg_k, 0.3, 30);
-        vl_rim([for (y = xj_dy) [0, y]], [0, 1], [-1, 0], side_z0);
-    }
-}
-module vl_drawer_side_bump() place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump();
-module vl_drawer_side(right) {
-    difference() {
-        if (right) translate([gw, 0, 0]) mirror(X) vl_drawer_side_body(); else vl_drawer_side_body();
-        vl_words(right ? "drawer_side_right" : "drawer_side_left");
-    }
-    vl_by(1) if (right) translate([gw, 0, 0]) mirror(X) vl_drawer_side_bump(); else vl_drawer_side_bump();
-    vl_by(2) drawer_lock_side_add(right);
-}
 // ---- drawer back
-module vl_drawer_back() let (A = [for (b = xk_b()) b[0] + xk_a(b[1])], T = xg_k[3], r = xg_ue(xg_k) - xg_fit, l = xg_ls(xg_k), vt = xg_k[4] - 0.3, ub = r + xg_fit + xg_k[2]) {
-    difference() {
-        union() { vl_xz(gd, gd + bt) difference() { translate([0, side_z0]) square([gw, drawer_height()]); if (db_open()) db_windows($fn = 16); } xd_lr() xk_blocks(); }
-        vl_xz(gd - 1, gd + xg_k[5] + 0.5) let (G = vl_xg(xg_k)) vl_poly([for (z = A, s = [0, 1]) each vl_put(G, [s * gw, z], [0, -1], [2 * s - 1, 0], 1)]);
-        vl_rim([for (x = xj_dx) [x, gd]], [1, 0], [0, 1], side_z0);
-        vl_words("drawer_back");
-    }
-    // the arms' teeth, seen from behind in the sides' ends
-    vl_by(1) vl_xz(gd, gd + xg_k[5]) vl_poly([for (z = A, s = [0, 1]) each vl_put([[[l, -0.5], [r, -0.5], [r, T], [ub, T], [ub, T + 0.87], [r + 0.35, vt], [l, vt]]], [s * gw, z], [0, -1], [2 * s - 1, 0], 1)]);
-}
 // ---- drawer face
-module vl_drawer_face() {
-    difference() {
-        face_blank();
-        vl_rim([for (x = xj_dx) [x, 0]], [1, 0], [0, -1], face_z0);
-        face_frame() { handle_cut(hs()); label_slot_cut(); }
-        vl_words("drawer_face");
-    }
-}
 // the original pull as one skin: its outline (from the face round the front) once for every inset, from the lower web over the bead to the upper web
 module vl_pull() let (w = ho_w() / 2, R = ho_reach(), web = ho_h / 2 - ho_r, f = max(3, w - ho_slope * R), t = (w - f) / R, k = norm([1, t]), h = atan(t), y0 = -0.5, q = 4,
         A = concat([for (a = [0 : 30 : 90]) [ho_r - ho_r * cos(a), ho_r * sin(a)]], [for (a = [20 : 20 : 60]) [3.54 + ho_r * sin(a), ho_r * cos(a)]], [for (a = [40 : -20 : 0]) [7 - ho_r * sin(a), ho_r - ho_r * cos(a)]]),
@@ -376,10 +316,6 @@ module vl_part(name) {
     else if (op() && (name == "drawer_floor" || name == "drawer_face")) part_asm(name);
     else if (ol_() && (name == "drawer_floor" || name == "slider_left" || name == "slider_right") || vl_special && (name == "cabinet_side_left" || name == "cabinet_side_right" || name == "cabinet_top" || name == "cabinet_bottom" && drawer_units(0) < 4 || name == "cabinet_back")) part_asm(name);
     else if (name == "drawer_floor") vl_floor();
-    else if (name == "drawer_side_left") vl_drawer_side(false);
-    else if (name == "drawer_side_right") vl_drawer_side(true);
-    else if (name == "drawer_back") vl_drawer_back();
-    else if (name == "drawer_face") vl_drawer_face();
     else if (name == "slider_left") vl_slider(false);
     else if (name == "slider_right") vl_slider(true);
     else if (name == "cabinet_side_left") vl_wall(false);
