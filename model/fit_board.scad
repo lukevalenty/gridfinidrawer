@@ -12,7 +12,7 @@ fb_i = 3;                               // (before the model, whose rooms depend
 include <gridfinidrawer.scad>
 fb = "all";                             // what to show: blank (the board without its pockets), guide, long (as they print); pockets: only the pockets with the number fb_i
 part = "none"; joint_style = "mixed"; grid_width = 3; grid_depth = 3; $fn = 32;
-function fb_j(i) = (i - 6) / 40;        // (4 is a printer that prints every face 0.05 fat. The two whose fits are good read about 3.5 and 4.5 with an older gauge: configurator/fitboard.js, ZERO)
+function fb_j(i) = (i - 5) / 40;        // (5 prints true, 3 every face 0.05 fat: the same count as the gauge of lib/joints_mixed.scad. The two printers whose fits are good are at about 3 and 4: configurator/fitboard.js, ZERO)
 joint_fit = fb_j(fb_i); jfs = 0.07 + joint_fit;
 gb_E = 0.025 - 2 * joint_fit; gb_C = 0.035 - 1.3 * joint_fit; gb_drop = (0.01 - 1.5 * joint_fit) * sqrt(2);
 

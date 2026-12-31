@@ -3,7 +3,8 @@
 //     guide    outlines: does it print fat or thin?  Every number is 0.025 mm a face
 //     long     lies crosswise to its row: are X and Y equally long?  Another number than the guide's: 0.1 mm for each, over 115.5 mm
 //   What comes of it goes into the print file, never into the shapes: outlines as settings of each part, the length as a stretch along Y. So every part has the same shape for everybody.
-//   ZERO is the middle of the printers on which all fits were tried out (two of them, with an older gauge: about 3.5 and 4.5). Every printer is brought there, so what comes out lies between two that are known to be good.
+//   ZERO: every printer is brought to this number, exactly. The two printers on which all fits were tried out are at about 3 and 4 (read with an older gauge), so what comes out is as fat as one that is known to be good.
+//   The numbers count as in the gauge of the model's joints (lib/joints_mixed.scad): 5 prints true, 3 is 0.05 mm a face fatter. The firm shape of the joints is made for ZERO: joint_fit = (ZERO - 5) / 40.
 //   It also keeps the narrowest place of the cabinet's hooks open: 0.25 mm, which can print shut on a printer that prints fatter.
 //   The board does not test the hooks: they bend, so they go in anyway. Nor the short slide of drawer sides: its narrow place is inside the lug, between two outlines, so the guide's number is right for it too.
 //   Everything stays as it was without numbers. They belong to a printer, a filament and how the printer is set now; they are kept with the printer on this device (printplan.js: units) and are never in a link.
@@ -12,7 +13,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, Filaments = node ? require('./filaments.js') : root.Filaments;
-const ZERO = 4, MOST = 5, LEAST = -0.05, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
+const ZERO = 3, MOST = 5, LEAST = -0.05, THIN = -0.035, ROWS = ['guide', 'long'], STEP = 0.025, LONG = 115.5;
 const r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5;
 const clean = a => { if (!Array.isArray(a)) return null; const l = ROWS.map((_, i) => Number.isInteger(a[i]) && a[i] >= 1 && a[i] <= MOST ? a[i] : null); return l.some(Boolean) ? l : null; };
 const kind = code => { const f = Filaments.get(code); return [f.brand, f.typeName].filter(Boolean).join(' '); };
@@ -40,8 +41,8 @@ function apply(L, fit) {
 // in words, for the person
 function says(n) {
   n = clean(n); if (!n) return []; const [g, l] = n, out = [];
-  if (g) out.push(g < 3 ? 'It prints fat. The page makes the parts a little slimmer.' : g === ZERO ? 'Just right.' : g < ZERO ? 'It prints a tiny bit fat. The page makes up for it.' : 'It prints a tiny bit thin. The page makes up for it.');
-  if (g === 1) out.push('That is more than the page can make up for. Run the flow calibration in your slicer, then print a new board.');
+  if (g) out.push(g === ZERO ? 'Just right.' : g < ZERO ? 'It prints a tiny bit fat. The page makes up for it.' : 'It prints a tiny bit thin. The page makes up for it.');
+  if (g === 1) out.push('1 is the end of the scale, so it may be even fatter than that. Run the flow calibration in your slicer, then print a new board.');
   if (g && l) out.push(g === l ? 'Both directions come out equally long.' : 'One direction comes out a tiny bit longer. The page makes up for it.');
   return out;
 }

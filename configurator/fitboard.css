@@ -1,0 +1,8 @@
+/* The fit board (fitboard_ui.js) */
+.fb-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}.fb-row:first-of-type{border-top:0}.fb-row>div{flex:1;min-width:0}.fb-row small{display:block;color:var(--mute);font-weight:450;line-height:1.35}.fb-row button{flex:none;min-height:44px}
+.fb-sheet section{margin-bottom:22px}.fb-h{display:flex;align-items:center;gap:10px;font-size:18px;margin:4px 0 10px}.fb-no{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:16px}
+.fb-sheet .lb{margin-bottom:10px}.fb-sheet .primary{min-height:48px}.fb-say:empty{display:none}.fb-say{color:var(--accent-ink);font-weight:550}
+.fb-board{position:relative;width:100%;max-width:560px;margin:12px auto 6px;touch-action:manipulation}.fb-board svg{display:block;width:100%;height:auto}
+.fb-plate{fill:#dfe3ea;stroke:#8b93a3;stroke-width:.7}.fb-open{fill:var(--panel);stroke:#8b93a3;stroke-width:.5}.fb-hole{fill:#6b7383}.fb-in{fill:#f39a1d;stroke:#8a5200;stroke-width:.5}.fb-sign{fill:#1c2030}.fb-board text{font:700 6px Arial,"Liberation Sans",sans-serif;fill:#1c2030;text-anchor:middle}
+.fb-board button{position:absolute;min-width:0;min-height:0;padding:0;border:0;background:none;border-radius:6px}.fb-board button:focus-visible{outline:3px solid var(--accent);outline-offset:-2px}@media(hover:hover){.fb-board button:hover{background:rgba(31,95,208,.16)}}
+.fb-res{padding:14px 16px;border-radius:12px;background:var(--field)}.fb-res h3{margin:0 0 6px;font-size:22px}.fb-res p{margin:4px 0}.fb-for{margin:14px 0 6px}
