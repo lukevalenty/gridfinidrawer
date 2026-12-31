@@ -3,6 +3,18 @@ include <../model/gridfinidrawer.scad>
 Q = "cabinet_top"; dk = 0;
 // 0 one layer, 1 slim or low with sliders, 2 five parts, 3 a body and a front, 4 all in one piece
 function kind(k) = let ($drawer_index = k, $u = drawer_units(k)) ol($u) ? 0 : $u < 4 ? 1 : !sm_on(k) ? 2 : op_one() ? 4 : 3;
-if (Q == "numbers") echo(NUM = [sd_moves(), sd_moves_d(), [gw, gd, gu], [for (k = [0 : num_drawers - 1]) drawer_units(k)], cab_z1, [for (k = [0 : num_drawers - 1]) drawer_z(k)], [for (k = [0 : num_drawers - 1]) kind(k)]]);
-else if (Q == "bars_stiff") for (m = [0, 1]) translate([m * (cab_x0 + cab_x1), 0, 0]) mirror([m, 0, 0]) { xw_edges() if ($e > 0) sd_bar(false); }        // (without their leaves)
-else if (Q[0] == "c" || Q[0] == "t") part_asm(Q); else if (Q == "drawer:whole") in_drawer(dk) drawer(); else in_drawer(dk) part_asm(Q);
+function sc_nums(e) = [sc_h(e), sc_up(e), sc_t(e), sc_e - sc_f(e), sc_r(e) + sc_v[1], sc_y + (sc_f(e) + sc_e) / 2, sc_thumb(e), [sc_on(e, true) ? 1 : 0, sc_on(e, false) ? 1 : 0]];
+if (Q == "numbers") echo(NUM = [sd_moves(), sd_moves_d(), [gw, gd, gu], [for (k = [0 : num_drawers - 1]) drawer_units(k)], cab_z1, [for (k = [0 : num_drawers - 1]) drawer_z(k)], [for (k = [0 : num_drawers - 1]) kind(k)],
+    // [how the lock is made: 0 none, 1 with a click, 2 with a lock spring; the bar's way; so far the frame is up at LOCK; the bar's place when the frame goes into it; the cover comes on so far beside its place]
+    [!lk_on() ? 0 : lk_sp_on() ? 2 : 1, lk_sp_on() ? sl_S : lb_S, lk_sp_on() ? sl_lift : 0, lk_sp_on() ? sl_S : lb_sa, sl_side],
+    // the click: [the bump's height, how far a tongue can be pressed, its thickness, its width, from its root to the bump's outer end; its middle: x inside the wall, y]
+    // [... of the top, at the end of the list the same of the bottom], how far inside the wall the thumb goes (its middle)
+    sc_nums(1),
+    // the nubs, of the back and of the lock frame: [thickness, height, length to the nose, how far the part presses it, how many]
+    [[sn_t, sd_fh, sn_bl - 0.2 - sn_n / 2, sn_r - sd_g(0.12), len([for (k = [0 : grid_width - 1]) if (sn_back(k)) k])], if (lk_on()) [lk_nt, lk_sockd() - 0.6, lk_nl - 0.2 - 0.95, lk_nr - 0.3, 2]], sc_nums(-1)]);
+// the lock: its frame at its lowest place in use (so far lower it waits: sd_moves()[3]), its bar at LOCK, its cover; the lock spring at LOCK and at UNLOCK
+else if (Q == "lock_frame") { if (lk_sp_on()) sl_frame(); else if (lk_on()) lp_portal(); }
+else if (Q == "lock_bar") { if (lk_sp_on()) sl_bar(); else if (lk_on()) lb_bar(); }
+else if (Q == "lock_cover") { if (lk_sp_on()) sl_cover(); }
+else if (Q == "lock_spring0" || Q == "lock_spring1") { if (lk_sp_on()) sl_moving(Q == "lock_spring0" ? 0 : 1); }
+else if (Q[0] == "c") part_asm(Q); else if (Q == "drawer:whole") in_drawer(dk) drawer(); else in_drawer(dk) part_asm(Q);

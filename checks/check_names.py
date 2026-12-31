@@ -6,7 +6,7 @@ BUILT = set('''let for each if else assert echo function module include use abs 
  is_function dxf_dim dxf_cross children parent_module cube sphere cylinder polyhedron square circle polygon text import surface projection linear_extrude rotate_extrude scale resize rotate translate mirror multmatrix color offset hull minkowski union difference
  intersection intersection_for render group textmetrics fontmetrics'''.split())
 clean = lambda t: re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', lambda m: '""' if m.group(0)[0] == '"' else re.sub(r'[^\n]', ' ', m.group(0)), t, flags=re.S)
-T = {f: clean(open(f).read()) for f in F}; there = set(BUILT); GONE = {'sb_leaf'} if os.environ.get('PLANT') else set()          # (check_all.sh -t: one name is taken away and has to be missed)
+T = {f: clean(open(f).read()) for f in F}; there = set(BUILT); GONE = {'sc_tongue'} if os.environ.get('PLANT') else set()          # (check_all.sh -t: one name is taken away and has to be missed)
 for t in T.values(): there |= set(re.findall(r'\b(?:function|module)\s+(\w+)', t)) | set(re.findall(r'\b(\w+)\s*=\s*function\b', t))
 there -= GONE; bad = 0
 for f, t in T.items():

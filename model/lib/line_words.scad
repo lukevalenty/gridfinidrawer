@@ -21,7 +21,7 @@ wl_names = [["slider_left", "LEFT SLIDER"], ["slider_right", "RIGHT SLIDER"], ["
     ["drawer_back", "DRAWER BACK"], ["drawer_floor", "DRAWER BOTTOM"], ["drawer_body", "DRAWER BODY"], ["drawer_one", "DRAWER"], ["cabinet_side_left", "CABINET LEFT"], ["cabinet_side_right", "CABINET RIGHT"], ["cabinet_top", "CABINET TOP"],
     ["cabinet_bottom", "CABINET BOTTOM"], ["cabinet_back", "CABINET BACK"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"], ["lock_cover", "LOCK COVER"],
     ["left", "left slider"], ["right", "right slider"], ["front", "front"], ["bar", "lock bar"], ["frame", "lock frame"], ["x", "x"], ["slim", "slim"], ["covered", "covered"],
-    ["edge_front", "front"], ["edge_back", "back"], ["edge_left", "left"], ["edge_right", "right"]];
+    ["edge_front", "front"], ["edge_back", "back"], ["edge_left", "left"], ["edge_right", "right"], ["press", "PRESS"]];
 wl_font = "Liberation Sans:style=Bold";
 /* ---------------------------------------------------------------- the design */
 wl_N = 4.6;              // the part's own name: capitals 4.4 mm
@@ -79,6 +79,8 @@ module wl_t(t, s, u, v, al = "left") let (n = is_undef($wl_fn) ? 32 : $wl_fn) tr
 module wl_fat(r) if (is_undef($wl_fn)) offset(r) children(); else if (r > 0.02) offset(delta = r) children(); else children();
 module wl_lines(L, s, u, vc, al = "left") let (h = (0.956 + wl_pitch * (len(L) - 1)) * s) for (i = [0 : len(L) - 1]) wl_t(L[i], s, u, vc + h / 2 - 0.956 * s - i * wl_pitch * s, al);
 module wl_box(u0, v0, u1, v1) if (abs(u1 - u0) > 0.1 && v1 > v0) translate([min(u0, u1), v0]) square([abs(u1 - u0), v1 - v0]);
+// the front line ends before the tongues of the cabinet's joints: those that say PRESS (lib/joints_solid.scad), and with the lock those that hold its frame
+function wl_ends(g, y, bottom) = y > 5 ? (!is_undef(sc_y) && sc_long(bottom ? -1 : 1) ? 25 : 21) : g[13] && bottom ? 6 : 2;
 // a word that sits in the middle of the front line, seen with the front toward the reader
 module wl_frontline(a, b, y) let (w = wl_w(wl_word("front"), wl_H) / 2 + 2.5, c = (a + b) / 2) {
     if (b - a > 2 * w - 4) wl_t(wl_word("front"), wl_H, c, y - 0.35 * wl_H, "center");
@@ -154,8 +156,8 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
     else if (part == "cabinet_bottom" || part == "cabinet_top") let (b = part == "cabinet_bottom", s = gw > 50 ? (b && g[11][0] > 0 ? wl_R : wl_N) : wl_H, slot = b ? 0 : g[12], nt = slot > 20 ? [0, 0] : slot > 0 ? [max(g[11][0], wl_w(wl_word("bar"), wl_R) / 2 + 5), 0] : b ? g[11] : [0, 0],
             y = slot > 0 ? slot + 4.2 : 1.2, lo = slot > 0 ? y + 5.5 : nt[0] > 0 ? nt[1] : y + 1.8, hi = slot > 20 ? lo + 6 : slot > 0 ? lo + 8.4 : g[10])
         wl_on([gw / 2, 0, b ? g[3] : g[4]], b ? X : -X, Y, b ? Z : -Z, q, colour) {
-            if (nt[0] > 0) for (i = [-1, 1]) let (a = i * (nt[0] + 2), e = i * (gw / 2 - 2)) wl_frontline(min(a, e), max(a, e), y);          // the notch, or the lock bar's name, takes the middle
-            else wl_frontline(-gw / 2 + 2, gw / 2 - 2, y);
+            if (nt[0] > 0) for (i = [-1, 1]) let (a = i * (nt[0] + 2), e = i * (gw / 2 - wl_ends(g, y, b))) wl_frontline(min(a, e), max(a, e), y);          // the notch, or the lock bar's name, takes the middle
+            else let (e = gw / 2 - wl_ends(g, y, b)) wl_frontline(-e, e, y);
             if (slot > 0 && slot < 20) wl_t(wl_word("bar"), wl_R, 0, y - 0.35 * wl_R, "center");
             wl_t(name, s, 0, (lo + hi) / 2 - 0.48 * s - (b ? g[17] : 0), "center");
         }

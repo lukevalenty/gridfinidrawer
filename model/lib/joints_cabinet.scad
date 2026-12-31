@@ -66,17 +66,17 @@ module xw_cut() {
 module xw_shared_cut(right) for (t = [true, false], d = [0, 0.1]) translate([right ? -d : d, 0, 0]) side_by_side_panel_cut(t);
 
 // ---- the other panels at the walls: e as above
-module xp_walls(e) for (l = [true, false]) xw_edges(l) if ($e == e) children();
+module xp_walls(e) for (l = [true, false]) let ($left = l) xw_edges(l) if ($e == e) children();
 module xp_wall_cut(e, y0, y1) xp_walls(e) {
     xe_along(y0, y1) { xe_line_b(panel_t, wt, xw_sk, xe_G); translate([xw_sk - xw_end, -6]) square([1, 6 + xw_sk - (wt - panel_t) - xw_end + xe_G]); }
-    sd_panel_cut($e);
+    sd_panel_cut($e, $left);
 }
 module xq_cut() xe_along(cab_x0 - 1, cab_x1 + 1) xe_line_b(panel_t, panel_t, 0, xe_G);          // back with top and bottom: the 45 degree seam
 module xp_rear(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, Y, [0, 0, top ? 1 : -1]) children();       // the edge seen from top or bottom
 module xb_edge(top) place([0, back_y0, top ? cab_z1 : cab_z0], X, [0, 0, top ? 1 : -1], Y) children();       // ... and from the back
 
 // ---- top and bottom panel: what they give up along their edges
-module xp_cut(top) { sd_finger_room(top); xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + 1); xp_rear(top) xq_cut(); }
+module xp_cut(top) { if (!top) sd_finger_room(); xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + 1); xp_rear(top) xq_cut(); }
 // (front corners round, r; rear corners rb: the walls' half of the round is their 45 degree edge)
 module xp_plan_2d(size, r, rb = 0) let (w = size[0], h = size[1]) difference() {
     hull() {

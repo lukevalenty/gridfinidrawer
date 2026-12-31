@@ -10,7 +10,7 @@
 // the part that receives it subtracts the matching socket from the same placement.
 
 /* [Part] */
-part = "assembly"; // [assembly, drawer_floor, drawer_floor_supports, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, lock_portal, lock_bar, lock_cover, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back, top_bar_left, top_bar_right]
+part = "assembly"; // [assembly, drawer_floor, drawer_floor_supports, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, lock_portal, lock_bar, lock_cover, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
 // Export single parts in their print orientation, on the bed (off = in assembly position)
 print_layout = true;
 // Which drawer (0 = bottom) single drawer parts are exported for, when drawers differ in height
@@ -445,7 +445,8 @@ function ol_wall(name) = (name == "cabinet_side_left" || name == "cabinet_side_r
 // Second colour only: the front release lever, an arrow down and an open padlock (lib/lever_mark.scad)
 module lever_ink(name) if (lv_ink && !$jm_off) { if (name == "slider_left") lever_mark(false); if (name == "slider_right") lever_mark(true); }
 // The words of a part (lib/line_words.scad), as what is cut out of it: engraved 0.6 deep (sliders 0.4), or 0.4 deep for the second colour
-module words(name) if (assembly_marks && !$jm_off) if (ol_own(name)) ol_words(name); else if (th_own(name)) th_words(name); else model_words(name, is_undef($drawer_index) ? 0 : $drawer_index, "one", jm_ink ? 0.4 : undef);
+module words(name) if (assembly_marks && !$jm_off) { if (name == "cabinet_top" || name == "cabinet_bottom") sc_words(name == "cabinet_top"); part_words(name); }
+module part_words(name) if (ol_own(name)) ol_words(name); else if (th_own(name)) th_words(name); else model_words(name, is_undef($drawer_index) ? 0 : $drawer_index, "one", jm_ink ? 0.4 : undef);
 
 // ---------------------------------------------------------------- helpers
 module rounded_square(size, r) translate([r, r]) offset(r = r) square([size[0] - 2 * r, size[1] - 2 * r]);
@@ -740,7 +741,6 @@ module cabinet_top() {
     }
     top_panel_add();
     drawer_lock_top_add();
-    sd_wall_behind(true);
 }
 
 module cabinet_bottom() {
@@ -767,7 +767,7 @@ module cabinet_bottom() {
                 if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0])
                     translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
             }
-        }  }
+        }  sc_keep(); }
         // inside face: which way is front
         // (on the front strip in front of the lightening windows, under the bottom drawer)
         // (with the lock, 4.5 mm further back: clear of the finger relief over the unit below's lock bar)
@@ -778,7 +778,7 @@ module cabinet_bottom() {
         drawer_lock_bottom_cut();
     }
     bottom_panel_add();
-    sd_wall_behind(false);
+    sd_wall_behind();
 }
 
 // Rectangle [0, size] with all corners rounded. The straight edges come from exact squares and the arcs sit a hair
@@ -825,7 +825,6 @@ module cabinet() {
     vp(0) piece("cabinet_side_left");
     vp(1) piece("cabinet_side_right");
     vp(2) { piece("cabinet_top"); piece("cabinet_bottom"); }
-    vp(0) top_bar_view("top_bar_left"); vp(1) top_bar_view("top_bar_right");
     vp(3) { piece("cabinet_back"); if (jm_ink) color(pt("cabinet_back")) bc_ink(); }
 }
 
@@ -866,12 +865,8 @@ module view_unit(n) {
     else if (n == "joining") side_by_side_assembly();
     else if (n == "back_code") bc_view();
     else if (n == "bin") bn_view(bin_no);
-    else if (n == "top_bar_left" || n == "top_bar_right") top_bar_view(n);
     else piece(n);
 }
-// a bar of the solid joints, home in its side
-module top_bar_one() xw_edges() if ($e > 0) sd_bar();
-module top_bar_view(n) color(pc(n == "top_bar_left" ? "cabinet_side_left" : "cabinet_side_right")) if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) let ($sb_right = true) top_bar_one(); else top_bar_one();
 module label_insert_in_place_at0() face_frame() label_insert_in_place();
 
 // ---------------------------------------------------------------- print poses
@@ -919,8 +914,6 @@ module part_asm(name) {
     else if (name == "cabinet_top") cabinet_top();
     else if (name == "cabinet_bottom") cabinet_bottom();
     else if (name == "cabinet_back") cabinet_back();
-    else if (name == "top_bar_left") { top_bar_one(); }
-    else if (name == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) let ($sb_right = true) top_bar_one();
     else if (name == "drawer_floor_supports") { sd_floor_supports(); }
 }
 function m_apply(M, p) = [for (i = [0 : 2]) M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3]];
@@ -953,9 +946,6 @@ else if (part == "cabinet_side_right") posed(part) cabinet_side(right = true);
 else if (part == "cabinet_top") posed(part) cabinet_top();
 else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
-else if (part == "top_bar_left") translate([0, 0, -sb_lo]) sd_bar();       // on its lower edge
-else if (part == "top_bar_right") let ($sb_right = true) mirror([0, 1, 0]) translate([0, 0, -sb_lo]) sd_bar();
-else if (part == "top_bar_no_click") translate([0, 0, -sb_lo]) sd_bar(false);
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);
     for (n = ["slider_left", "slider_right", "drawer_body"], w = ["names", "lever"]) if (part == str(n, "_", w)) posed(n) jm_ink(n, w);

@@ -1,11 +1,11 @@
 # Do the parts still go together when the printer is a little off?     check_errors.py [CASE ...]      cases as in check_together.py; no name: a few of them
 # Every 0.2 mm layer's outline comes out up to 0.05 fatter or 0.025 thinner than drawn, flat upper faces 0.1 too high, inner corners round (0.2): as fit boards showed it on two printers, and a little more.
-# Then each part looks for its place (at most 0.3 mm away): what overlap is left there? The bar has to get home, with its leaf free, and may get snug up to 3 mm further.
+# Then each part looks for its place (at most 0.3 mm away): what overlap is left there? The tongues of the clicks and the nubs have to be free there, and the lock frame has to fit both where it waits and where it works.
 # (Small on purpose: arcs with many points in every slice once filled a computer's memory. Slices are simplified, a circle has 8 points, ten layers are added up at a time.)
 import sys
 from check_together import *
 # up: which way a part grows on its bed
-UP={'cabinet_bottom':(0,0,-1),'cabinet_top':(0,0,1),'cabinet_side_left':(1,0,0),'cabinet_back':(0,1,0),'top_bar_left':(0,0,1),'drawer_floor':(0,0,1),'drawer_side_left':(-1,0,0),'drawer_side_right':(1,0,0),'drawer_back':(0,1,0),'drawer_face':(0,-1,0)}
+UP={'cabinet_bottom':(0,0,-1),'cabinet_top':(0,0,1),'cabinet_side_left':(1,0,0),'cabinet_side_right':(-1,0,0),'cabinet_back':(0,1,0),'lock_frame':(0,-1,0),'drawer_floor':(0,0,1),'drawer_side_left':(-1,0,0),'drawer_side_right':(1,0,0),'drawer_back':(0,1,0),'drawer_face':(0,-1,0)}
 def asmade(m,q,f,high,rnd):
     u=np.array(UP[q],float); a=np.array((0,1,0) if abs(u[1])<.5 else (1,0,0),float); T=np.array([np.cross(a,u),a,u]); g=m.transform(np.hstack([T,np.zeros((3,1))]).tolist()); b=g.bounding_box(); J=m3.JoinType; Z=[float(z) for z in np.arange(b[2],b[5]-1e-3,.2)]
     def cut(z):
@@ -40,23 +40,23 @@ def seat(a,X,mx=.3):
                 if abs(p[i])>.004 and V(q)<best+.1: p=q
                 else: break
     return a.translate(tuple(p)),V(p)
-CASES=['2x2','3x3','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','safe edges']
+CASES=['2x2','3x3','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','lock, 3x2','safe edges']
 def err(c,f,high,rnd,most=.6):
     D=C[c]; N=nums(D); bad=[]; t=f'{c}, outlines {f:+.3f}, faces {high} high, corners {rnd} round: '
-    P={q:asmade(part(D,q),q,f,high,rnd) for q in('cabinet_bottom','cabinet_side_left','cabinet_back','cabinet_top','top_bar_left')}; B,L,Q,T,b=P.values()
+    P={q:asmade(part(D,q),q,f,high,rnd) for q in('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top')}; B,L,R,Q,T=P.values()
     def put(n,a,X):
         q,o=seat(a,X)
         if o>most: bad.append(f'{n} does not go home ({o:.1f} mm3 in the way)')
         return q
-    L=put('side',L,B); Q=put('back',Q,B+L); T=put('top',T,L+Q); X=L+T; S=[]
-    for y in np.arange(-1,3.05,.5):
-        if min(v(b.translate((0,float(y),z)),X) for z in(0,.05,.1,.15,.2))<most: S.append(float(y))
-    if not S: bad.append('the bar does not get home')
+    L=put('side',L,B); R=put('right side',R,B); Q=put('back',Q,B+L+R)
+    if N[7][0]: F0=asmade(part(D,'lock_frame'),'lock_frame',f,high,rnd); F=put('waiting lock frame',F0.translate((0,0,-N[0][3])),B+L+R)
+    T=put('top',T,L+R+Q+(F if N[7][0] else m3.Manifold()))
+    if N[7][0]: put('lock frame',F0,B+L+R+T)
     k=[i for i,t_ in enumerate(N[6]) if t_==2][:1]          # (a drawer of five parts)
     if k:
         k=k[0]; F,W,W2,K_,A=[asmade(part(D,q,k),q,f,high,rnd) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face')]
         W=put('left',W,F); W2=put('right',W2,F); K_=put('drawer back',K_,F+W+W2); put('front',A,F+W+W2+K_)
-    return not bad,t+('goes together'+(f', the bar goes on to {S[-1]:g} mm' if S else '') if not bad else '; '.join(bad))
+    return not bad,t+('goes together' if not bad else '; '.join(bad))
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: a printer that is far too fat has to be found
 # How far may a printer be off, for each value of joint_fit? This is what the page tells people who have not printed the fit board.
 RANGE={0:.05,-.05:.075,-.1:.1}; THIN=-.15

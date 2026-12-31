@@ -182,8 +182,7 @@ module vl_sbs(top, side) if (sbs_enable && (top ? sbs_top_keys : sbs_bottom_keys
 module vl_wall_body() let (x = cab_x0 + wt) {
     difference() {
         xw_blank();
-        // (solid joints: the bar's groove; the feet are out of sight)
-        xw_edges() if ($e > 0) sb_groove();
+        // (the feet and bumps of the joints are out of sight)
         for (z = [cab_z0 - 40 + 0.01, cab_z1 - 0.01]) translate([-500, -5, z]) cube([1000, 5 + xw_fg, 40]);
         if (safe_edges) translate([cab_x0, 0, cab_z0 - panel_t - 1]) linear_extrude(cabinet_height + 2) polygon([[-1, -1], [1, -1], [-1, 1]]);
         place([x, -1, 0], neg(X), Z, Y) linear_extrude(gd + 1 + fit) for (k = [0 : num_drawers - 1]) in_drawer(k) translate([0, drawer_z(k) + slide_z()]) groove_2d();
@@ -213,7 +212,6 @@ module vl_top() {
         vl_dimples();
         drawer_lock_top_cut();
     }
-    sd_wall_behind(true);
     vl_top_add();
     vl_by(-1) drawer_lock_top_add();
 }
@@ -223,12 +221,12 @@ module vl_bottom_windows() { w = cab_x1 - cab_x0 - 2 * wt; f1 = ch_open_rect[2] 
         if (b1 - 10 - b0 >= 40) translate([0, b0 - 10]) diag_windows(w, b1 - b0 + 10, flip = true);
         if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0]) translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
     } }
-module vl_bottom() { vl_bottom_body(); sd_wall_behind(false); }
+module vl_bottom() { vl_bottom_body(); sd_wall_behind(); }
 module vl_bottom_body() difference() {
     union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); if (ft_solid()) vl_feet_solid(); }
     vl_seam(-1, xw_yb, back_y0 + panel_t + 1); xp_rear(false) vl_seam_back(false, false);
     
-    if (lighten_panels) translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) vl_bottom_windows($fn = 24);
+    if (lighten_panels) difference() { translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) vl_bottom_windows($fn = 24); sc_keep(); }
     vl_words("cabinet_bottom");
     bottom_panel_cut();
     vl_sbs(false);
