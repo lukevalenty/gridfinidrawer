@@ -94,7 +94,7 @@ sb_F = sb_y + 0.3;                      // its front end: inside the wall, where
 sb_fv = 3.3;                            // in front of its body it is only so thick: it passes the leg of the drawer lock
 sb_kw = [3, 1.9, 0.6];                  // the shoulder: length, reach, how much of the foot's slope it has
 sb_ll = 17.5; sb_lt = 1.4; sb_lv = [0.4, 3.1];       // the leaf: length, thickness, from the inner side to here
-sb_ls = 0.95; sb_nu = 3.2; sb_he = 2.5;        // how far the top presses it; length of its nub and of its heel
+sb_ls = 0.85; sb_nu = 3.2; sb_he = 2.5;        // how far the top presses it; length of its nub and of its heel
 function sb_end() = back_y0 - sb_x - 0.8;                                  // its rear end, home
 function sb_use() = sb_S + sb_L + sb_x + sd_g(0.2, 2) + sd_g(0.15, 2);       // what a tooth takes in the top, with its way
 // as many as there is room for, between the dimples for the feet of a cabinet on top, the pockets for keys to a cabinet beside it, and the lock's frame: over a window there has to be a roof
@@ -139,7 +139,7 @@ module sd_bar(click = true) {
 }
 // its name, on its upper side behind the first tooth: one reads it when the bar waits in its wall. There is no room for more words. ($sb_right: a right bar is this one mirrored, so its name is mirrored once more)
 module sb_name() if (assembly_marks && !$jm_off) let (r = !is_undef($sb_right) && $sb_right) translate([sb_T[0] + sb_L + 1.2, (sb_v[0] + sb_v[1]) / 2, -sb_e - 0.4]) mirror([0, r ? 1 : 0, 0]) linear_extrude(1) text(r ? "RIGHT" : "LEFT", size = 2.4, valign = "center", font = "Liberation Sans:style=Bold", $fn = 8);
-module sb_groove() let (g = sd_g(0.12), f = sd_g(0.25), o = sb_v[1] + sb_f + sd_g(0.25), E = sb_end(), b = sb_b + sb_x + 0.3, p = E - sb_S, h = E - sb_y - sb_he - 0.9 - 0.3, r = E + sb_x + 0.3, down = sb_ls + 0.2) {
+module sb_groove() let (g = sd_g(0.12), f = sd_g(0.25), o = sb_v[1] + sb_f + sd_g(0.25), E = sb_end(), b = sb_b + sb_x + 0.3, p = E - sb_S, h = E - sb_y - sb_he - 0.9 - 0.3, r = E + sb_x + 0.3, down = sb_ls + 0.1) {
     sd_uw(-1, b) sb_room_2d();
     sd_uw(-1, sb_a + sb_kw[0] + sb_x + 0.4) sb_key_2d(g, f + sd_g(0.3));
     // its mouth, at the front, is wider

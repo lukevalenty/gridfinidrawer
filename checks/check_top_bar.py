@@ -29,7 +29,7 @@ def part(D,t):
     return bld.man(f)
 def wall(W,B,c):              # least height of wall under the left bar's groove, under its outer half, where the rail is cut: [under the bar, under the deeper room for its leaf at the rear]
     b=B.bounding_box(); o=[]
-    for z,ys in((b[2]-.2,np.arange(b[1]+24,b[4]-30,6.)),(b[2]-1.35,np.arange(b[4]-12,b[4]+1,3.))):
+    for z,ys in((b[2]-.2,np.arange(b[1]+24,b[4]-30,6.)),(b[2]-1.15,np.arange(b[4]-12,b[4]+1,3.))):
         m=9.
         for y in ys:
             g=m3.Manifold.cube((2.4,.4,m)).translate((b[0]+.8,float(y),z-m))-W
