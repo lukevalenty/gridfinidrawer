@@ -116,6 +116,11 @@ function Units(params, lit) {
       else if (name === 'opened') { if (s.drawer_open > 0) o.drawer_open = '1'; }
       else put(name, s[name]);
     }
+    // with a thin, slim or low drawer in the cabinet the bottoms of the others don't lie flush with their sides (gridfinidrawer.scad: floor_flush), and that shows in every wall round them
+    if (d && d.type === 'bins' && s.covered_drawers && /^drawer_/.test(unit)) {
+      const odd = v => typeof v !== 'number' || v < 4, l = o.drawer_bin_units ? JSON.parse(o.drawer_bin_units) : [d.v];
+      if (L.some(x => odd(x.v)) && !l.some(odd)) { l.push('one layer'); o.num_drawers = lit(l.length); o.drawer_bin_units = lit(l); }
+    }
     if (unit === 'drawer_floor' && d.low && d.bottom === 'dividers') compartments(k, put, slot);
     for (const [name, v] of s.other) o[name] = lit(v);
     if (unit === 'labels' && d.cover && Drawers.coverLabel(s) < s.label_width) o.label_width = lit(Drawers.coverLabel(s));

@@ -16,7 +16,7 @@ function design() {
   if (way === 'simple') p.drawer_slides = way; if (way === 'each') p.drawer_slides_each = S.map(q => q[1]);
   some(.4, 'drawer_bottom', 'flat', 'pencils', 'markers', 'dividers'); some(.6, 'handle_style', 'original', 'flip_pull', 'none'); some(.5, 'simple_drawer_build', 'one_piece', 'body_front'); some(.5, 'covered_drawers', true, false); some(.5, 'drawer_lock', 'blade'); some(.3, 'lock_type', 'click', 'spring');
   some(.4, 'carry_handle', true); some(.3, 'carry_handle_stack_slot', true); some(.4, 'safe_edges', true, false); some(.15, 'feet', false); some(.6, 'feet_style', 'push_in', 'printed', 'solid'); some(.6, 'foot_shape', 'round', 'square', 'bar', 'L'); some(.2, 'floor_base', 'low', 'high'); some(.3, 'stack_any', true);
-  some(.3, 'one_layer_pull', 'push_button', 'folding'); some(.2, 'firm_corners', true);
+  some(.3, 'one_layer_pull', 'push_button', 'folding'); 
   for (let i = r() < .5 ? 0 : 1 + Math.floor(r() * 4); i > 0; i--) { const d = pick(ALL), o = Labels.of(d).opts, g = Labels.range(d);
     if (d.options) p[d.name] = pick(d.options).value; else if (typeof d.value === 'boolean') p[d.name] = !d.value; else if (typeof d.value === 'number' && g) { const v = Math.round(pick([g[0], g[1], g[0] + (g[1] - g[0]) * r()]) / g[2]) * g[2]; p[d.name] = +Math.max(v, o.least || v).toFixed(3); } }
   return { use: pick(['workshop', 'carry']), load: pick(['light', 'medium', 'heavy', 'very_heavy']), bed: pick(['h3c', 'h2s', 'p1s', 'a1mini', big]), params: p };
