@@ -14,7 +14,7 @@
 const I = root.Instructions, DEG = Math.PI / 180, NAMES = { sbs_key: 'JOINING KEY', sbs_tall_key: 'TALL JOINING KEY', sbs_plug: 'JOINING PLUG', floor_base: 'FLOOR BASE', base_foot: 'FLOOR BASE FOOT', base_shim: 'LEVELING SHIM' };
 const P = () => root.Project, near = (a, b, e = 0.4) => Math.abs(a - b) <= e, add3 = (a, b) => a.map((v, i) => v + b[i]), many = (l, f) => [...new Set(l.map(f))];
 const can = () => !!P() && P().now && P().cabs().length > 1 && !P().board().issues.some(i => i.level === 'bad');
-function link() { try { const p = P(); if (!p.whole()) return ''; const code = p.S.encode(p.asSet(true, true)), t = `${root.Host.open}#s-${code}-steps`, q = /^[0-9A-Za-z]+$/.test(code) && code[0] !== '1' ? `${root.Host.open}#i${root.LinkModel.toDigits(code)}` : t; return root.QR.size(q) <= 89 ? q : ''; } catch (_) { return ''; } }
+function link() { try { const p = P(); if (!p.whole()) return ''; const code = p.S.encode(p.asSet(true, true, undefined, true)), t = `${root.Host.open}#s-${code}-steps`, q = /^[0-9A-Za-z]+$/.test(code) && code[0] !== '1' ? `${root.Host.open}#i${root.LinkModel.toDigits(code)}` : t; return root.QR.size(q) <= 89 ? q : ''; } catch (_) { return ''; } }
 
 // ---------------------------------------------------------------- where everything is: [{ id, c: stack, r: from below, at, S: its shape (together.js), name, look: which are alike }]
 function cells() {

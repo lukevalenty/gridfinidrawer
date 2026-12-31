@@ -1780,6 +1780,20 @@
      "sliding"
     ]
    }
+  ],
+  [
+   "cabinet_number",
+   {
+    "from": 0,
+    "step": 1
+   }
+  ],
+  [
+   "wl_no",
+   {
+    "from": 0,
+    "step": 0.01
+   }
   ]
  ],
  "PLACES": [

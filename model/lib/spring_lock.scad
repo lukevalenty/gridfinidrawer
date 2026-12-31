@@ -308,6 +308,12 @@ M_sl_frame = M_portal_y() ;
 M_sl_bar = [[1, 0, 0, -sl_lugs[0] + sl_S + sl_hl + 1.65], [0, 0, -1, cab_z1 + 11.5], [0, 1, 0, 6.4], [0, 0, 0, 1]];
 function M_portal_y() = [[1, 0, 0, -lk_x0], [0, 0, 1, sl_h - cab_z1], [0, -1, 0, lk_y1], [0, 0, 0, 1]];
 module sl_part(name) {
+    // (the number of the cabinet: before the name, or on another side that is hidden in the top; on the frame on a leg's side)
+    if (assembly_marks && print_layout) {
+        if (name == "lock_bar") { wh_say(wh_at([sl_sc, 3.7, cab_z1 + 3.03], -X, Z, Y, wh_mid(wl_word(name), wl_H, -0.48 * wl_H)), M_sl_bar); wh_say(wh_at([sl_sc, sl_yb, cab_z1 + 3.03], -X, Z, Y, [-22, 0, wl_N]), M_sl_bar); }
+        if (name == "lock_cover") wh_say(wh_at([sl_wc, 2, cab_z1 + sl_cb], -X, Y, -Z, wh_mid(wl_word(name), wl_H, -0.48 * wl_H)), [[1, 0, 0, -sl_c0], [0, 1, 0, 6.35], [0, 0, 1, -cab_z1 - sl_cb], [0, 0, 0, 1]]);
+        if (name == "lock_portal") let (G = [for (q = sl_gaps()) if (q[1] - q[0] >= sl_word_l()) q], z = len(G) > 0 ? (G[0][0] + G[0][1]) / 2 : -sl_h / 2) wh_say(wh_at([lk_x1, (lk_y0 + lk_y1) / 2, z], -Z, Y, X, wh_mid(wl_word("lock_frame"), wl_H, -0.48 * wl_H)), M_sl_frame);
+    }
     if (name == "lock_portal") multmatrix(M_sl_frame) sl_frame();
     else if (name == "lock_bar") multmatrix(M_sl_bar) sl_bar();
     else if (name == "lock_cover") translate([-sl_c0, 6.35, -cab_z1 - sl_cb]) sl_cover(0.7 / 15.3 * 180 / PI);     // (its release prints a little past its place: it presses there)

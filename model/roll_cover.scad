@@ -359,6 +359,8 @@ module rc_unit(n) {
 module rc_view_words(n) if (assembly_marks) vl_up(1) let ($wl_hover = true, $wl_fn = 8) rc_words(n, "second", 0.4);
 
 module rc_pose(n) if (!print_layout) children(); else if (n == "floor") translate([0, 0, -f_dz]) children(); else if (n == "side_left") rotate([0, 90, 0]) children(); else if (n == "side_right") rotate([0, -90, 0]) translate([-gw, 0, 0]) children(); else rotate([-90, 0, 0]) children();
+if (print_layout && !vl) let ($u = rc_u, $drawer_index = 0, n = rc_part == "floor" ? "drawer_floor" : rc_part == "side_left" ? "drawer_side_left" : rc_part == "side_right" ? "drawer_side_right" : rc_part == "front" ? "drawer_face" : "", f = n == "" ? undef : wh_face(n))
+    wh_say(is_undef(f) || rc_part != "floor" ? f : concat([[f[0][0], f[0][1], f_dz]], [f[1], f[2], f[3], f[4]]), rc_part == "floor" ? m_tr([0, 0, -f_dz]) : rc_part == "side_left" ? m_rot_y(90) : rc_part == "side_right" ? m_rot_y(-90) * m_tr([-gw, 0, 0]) : m_rot_x(-90));
 if (rc_part == "floor") rc_pose("floor") floor_back();
 else if (rc_part == "side_left") rc_pose("side_left") side_l();
 else if (rc_part == "side_right") rc_pose("side_right") side_r();

@@ -340,7 +340,7 @@ function build3MF(spec) {
   parts.push(' </resources>\n <build>\n');
   instances.forEach((it, j) => {
     const [ox, oy] = plateOrigin(it.plate, plates.length, bed);
-    const r = it.rot === 90 ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1';
+    const k = num(it.sy || 1), r = it.rot === 90 ? `0 ${k} 0 -1 0 0 0 0 1` : `1 0 0 0 ${k} 0 0 0 1`;      // (sy: a stretch along the plate's Y, fitboard.js)
     parts.push(`  <item objectid="${ids[j].holder}" transform="${r} ${num(ox + it.x)} ${num(oy + it.y)} 0" printable="1"/>\n`);
   });
   parts.push(' </build>\n</model>\n');
@@ -488,7 +488,7 @@ function partsPlan(p, opts) {
   const ALL = L.map((_, k) => k), kind = t => ALL.filter(k => L[k].type === t && !L[k].cover), covered = ALL.filter(k => L[k].cover), bins = kind('bins'), slim = kind('slim'), low = kind('thin');
   // names as on the parts: a size (depth x height) on drawer parts only in cabinets with several drawer heights; sliders from 5 units up are one part
   const gd = p.grid_depth | 0, sizes = new Set([...bins.map(k => L[k].u), ...covered.map(k => 'cover' + L[k].u), ...slim.map(k => L[k].low ? 'low' + L[k].low : 'slim')]), tag = d => sizes.size <= 1 ? '' : d.low ? ` ${gd}x${d.low}` : d.type === 'slim' ? ' slim' : ` ${gd}x${d.u}`;
-  const which = (g, all) => all.length > 1 ? ` (drawer ${g.map(k => k + 1).join(', ')})` : '';
+  const which = (g, all) => all.length > 1 ? ` (drawer ${Drawers.nos(g, n).join(', ')})` : '';
   // (first: the drawer whose mesh is made; the same shape in other colors needs only one)
   const P0 = opts && opts.paint, fil = (k, w) => Paint.filament(P0, k, w, opts.bed), stood = k => Drawers.grip(L[k]) === 'front';
   const colors = g => (P0 ? Paint.sameFronts(P0, g, opts.bed, stood) : [g]).map(x => Object.assign(x, { first: g[0] }));
@@ -549,7 +549,7 @@ function partsPlan(p, opts) {
     // (low ones with another bottom than others of their height say which)
     const like = d => d.low ? low.filter(k => L[k].low === d.low) : [], bottoms = new Set(like(L[h[0]]).map(k => L[k].bottom)).size > 1, same = like(L[h[0]]).some(k => L[k].bottom === L[h[0]].bottom && !h.includes(k)), inside = { gridfinity: 'squares', flat: 'flat', dividers: 'compartments' }[L[h[0]].bottom];
     const said = g => [bottoms ? inside : '', many ? 'handle ' + ['left', 'middle', 'right'][L[g[0]].col] : '', both ? L[g[0]].slides === 'simple' ? 'no sliders' : 'with sliders' : ''].filter(Boolean).join(', ');
-    const name = g => { const s = said(g), twin = same || F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + g.map(k => k + 1).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
+    const name = g => { const s = said(g), twin = same || F.filter(x => said(x) === s).length > 1, w = [s, twin ? 'drawer ' + Drawers.nos(g, n).join(', ') : ''].filter(Boolean).join('; '); return w ? ` (${w})` : ''; };
     for (const g of F) own('drawer_floor', g, (L[h[0]].low ? L[h[0]].low + ' UNIT DRAWER' : Drawers.THIN[L[h[0]].lane].part) + name(g), { piece: Paint.front(g[0]), drawers: g, lanes: 1, ...cut(g, 'drawer_floor') });
   }
   out.push(...binsPlan(p, ALL.filter(k => (L[k].type === 'bins' || L[k].low) && L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
@@ -564,7 +564,7 @@ function partsPlan(p, opts) {
   // fold-out handles in different colors: one print for each drawer (one: which)
   { const H = bins.filter(k => Drawers.grip(L[k]) === 'apart'), c = k => fil('handles_' + k, 'body'), one = (!P0 || new Set(H.map(c)).size < 2) && !covered.length;      // (one print would hold one for a drawer with a cover too)
     if (H.length && one) { add('handles', 1, 'DRAWER HANDLE (one per drawer)'); out[out.length - 1].piece = 'handles_' + H[0]; }
-    else for (const k of H) { add('handles', 1, `DRAWER HANDLE (drawer ${k + 1})`, k); Object.assign(out[out.length - 1], { piece: 'handles_' + k, one: k, over: { only_drawer: k } }); } }
+    else for (const k of H) { add('handles', 1, `DRAWER HANDLE (drawer ${Drawers.no(k, n)})`, k); Object.assign(out[out.length - 1], { piece: 'handles_' + k, one: k, over: { only_drawer: k } }); } }
   if (p.carry_handle) add('carry_handle', 1, 'CARRY HANDLE');
   if (p.carry_handle && p.carry_handle_pin === 'printed dowel') add('ch_dowel', 2, 'HANDLE PIN');
   if (p.drawer_lock === 'blade') {
@@ -601,7 +601,7 @@ function partsPlan(p, opts) {
     const inks = k => [Paint.filament(opts.paint, Paint.label(k), 'body', opts.bed), said(k) ? Paint.filament(opts.paint, Paint.label(k), 'text', opts.bed) : ''], said = k => p.label_style === 'raised' && String((p.label_texts || [])[k] ?? '').trim() !== '';
     const I = opts && opts.paint ? LAB.map(inks) : [], alike = l => new Set(l).size < 2, short = k => L[k].cover && Drawers.coverLabel(p) < p.label_width, one = !LAB.some(short) && alike(I.map(i => i[0])) && alike(I.map(i => i[1]).filter(Boolean)), sub = [{ part: 'labels_text', name: 'Label text' }];
     if (one) { add(two ? 'labels_plate' : 'labels', 1, two ? 'LABEL + text (2 colors)' : 'LABEL (one per drawer)'); const e = out[out.length - 1], k = LAB.find(said); if (I.length) e.piece = Paint.label(k === undefined ? LAB[0] : k); if (two) e.subs = sub; }
-    else for (const k of LAB) { add(said(k) ? 'labels_plate' : 'labels', 1, said(k) ? `LABEL + text (2 colors, drawer ${k + 1})` : `LABEL (drawer ${k + 1})`, k); Object.assign(out[out.length - 1], { piece: Paint.label(k), label: k, over: { only_drawer: k, ...(short(k) ? { label_width: Drawers.coverLabel(p) } : {}) }, ...(said(k) ? { subs: sub.map(x => ({ ...x })) } : {}) }); }
+    else for (const k of LAB) { add(said(k) ? 'labels_plate' : 'labels', 1, said(k) ? `LABEL + text (2 colors, drawer ${Drawers.no(k, n)})` : `LABEL (drawer ${Drawers.no(k, n)})`, k); Object.assign(out[out.length - 1], { piece: Paint.label(k), label: k, over: { only_drawer: k, ...(short(k) ? { label_width: Drawers.coverLabel(p) } : {}) }, ...(said(k) ? { subs: sub.map(x => ({ ...x })) } : {}) }); }
   }
   if (p.drawer_lock === 'blade' && p.lock_marks === 'inlay') {
     // the lock / unlock marks inlaid in the cabinet's top (or the lock bar's front), in a second colour (the next free filament)
@@ -724,7 +724,7 @@ function layout(plan, meshes, bed, extra) {
   // extra.job (Planner.file): plates already packed for this printer, and which filament each part takes there
   const job = extra.job, fils = ((job || extra).order || []).map(Filaments.get);
   const fil = (part, piece, at, sub) => {
-    const o = Paint.ofPart(part, piece), code = job ? (sub === undefined ? job.parts[at].body : job.parts[at].subs[sub]) : Paint.filament(extra.paint || {}, o.k, o.what, extra.bed);
+    const o = job ? null : Paint.ofPart(part, piece), code = job ? (sub === undefined ? job.parts[at].body : job.parts[at].subs[sub]) : Paint.filament(extra.paint || {}, o.k, o.what, extra.bed);
     let i = fils.findIndex(f => f.code === code);
     if (i < 0) i = fils.push(Filaments.get(code)) - 1;
     return i + 1;

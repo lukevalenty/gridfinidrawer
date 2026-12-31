@@ -6,7 +6,7 @@ Write the settings of a cabinet into a link. Your user opens it, sees it in 3D, 
 
     https://lukevalenty.github.io/gridfinidrawer/#printer=P1S&width=4&depth=4&drawers=6:M3+screws,6:M4+screws,6:M5+screws,2*thin:Pencils
 
-This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, with five drawers. The lowest drawer comes first.
+This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, with five drawers, lowest first.
 
 ## What to do
 
@@ -39,7 +39,7 @@ Every other setting of the page works too: https://lukevalenty.github.io/gridfin
 
 ## Drawers
 
-`drawers=` lists them **from the bottom up**, with commas. Each one is `height:label:options`:
+`drawers=` lists them **from the bottom up**, with commas. The page counts from the top: its drawer 1 is last here. Each one is `height:label:options`:
 
     drawers=8:Drills,6:M3+screws,2*4:Bits,slim:Markers,thin:Pencils
 
@@ -104,24 +104,24 @@ What does not fit becomes smaller or is left out, and the page says so. 174 prin
 
 ## As JSON
 
-The same settings as JSON, encoded, work after the `#` too (Python: `urllib.parse.quote(json.dumps(plan))`). Drawers and stacks are bottom first here as well.
+The same settings as JSON, encoded, work after the `#` too (Python: `urllib.parse.quote(json.dumps(plan))`). Bottom first here as well.
 
     {"name":"Garage","printer":"P1S","width":4,"depth":4,"space":"600x300x500mm","cabinets":{"Screws":{"drawers":[{"height":6,"label":"M3 & M4"},{"height":6,"label":"M5"}]},"Pencils":{"drawers":[6,{"height":"thin","label":"Pencils","count":3}]}},"stacks":[["Screws","Pencils"],["Screws"]]}
 
 ## Check it
 
-With Node 18 or later. One file, no packages, no network:
+With Node 18+. One file, no packages, no network:
 
     curl -O https://lukevalenty.github.io/gridfinidrawer/cabinet.js
     node cabinet.js check "printer=P1S&width=4&depth=4&drawers=6:M3+screws,6:M4+screws,6:M5+screws,2*thin:Pencils"
 
-It says what comes out, what had to be changed and why, and gives a short link for your user. It also takes a JSON file or `-`. `--json` prints everything as data. `node cabinet.js read LINK` turns a link back into settings. `node cabinet.js sizes --printer P1S` lists what is possible.
+It says what comes out, what had to be changed and why, and gives a short link for your user. JSON files work too, or `-`. `--json` prints everything as data. `node cabinet.js read LINK` turns a link back into settings. `node cabinet.js sizes --printer P1S` lists what is possible.
 
 ## Test-printed or not
 
 Prefer what has been test-printed, unless your user wants otherwise, and tell your user if you use something that has not.
 
-- Test-printed: snap joints of drawers and cabinet; keys that make parts fit only the right way; sliders with unlock levers; click-in labels; lock on drawers with sliders; lock on simple drawers; carry handle with the printed pin; rubber feet printed with the bottom; handle on the drawer front; fold-out handle; low drawer floors for light things; thin pencil drawers, with and without sliders; address and QR code on the back; slim drawers, 24 mm high; low drawers with sliders, for bins of 2 or 3 units; low drawers without sliders, for bins of 2 or 3 units; low drawers with a flat bottom or compartments; lock on thin, slim or low drawers; simple drawers as body and front; squeeze pads on simple drawers; fold-out handle on one-piece drawers; simple drawers all in one piece; stop on thin and low drawers without sliders; firmer drawer corners; floor base.
+- Test-printed: snap joints of drawers and cabinet; keys that make parts fit only the right way; sliders with unlock levers; click-in labels; lock on drawers with sliders; lock on simple drawers; carry handle with the printed pin; rubber feet printed with the bottom; handle on the drawer front; fold-out handle; low drawer floors for light things; thin pencil drawers, with and without sliders; address and QR code on the back; slim drawers, 24 mm high; low drawers with sliders, for bins of 2 or 3 units; low drawers without sliders, for bins of 2 or 3 units; low drawers with a flat bottom or compartments; lock on thin, slim or low drawers; simple drawers as body and front; squeeze pads on simple drawers; fold-out handle on one-piece drawers; simple drawers all in one piece; stop on thin and low drawers without sliders; firmer drawer corners; floor base; numbers that say where each part goes.
 - Not yet: printers of other makers; solid feet; rubber feet that you push in; stacks on any cabinet of its size (`stack_any`); closed front edge; narrower fronts (`front_side_gap`); thin drawers for pens and markers; multicolored one-piece drawers; push-button handle on thin drawers; middle grip on thin drawers; folding handle on thin drawers; flaps to lift the pencils; sliding cover; flat bottom; pencil and pen lanes in ordinary drawers; compartments; bins for household things; bins built into a drawer; keys to join cabinets; screw, rod or filament as the hinge pin of the carry handle. The page and check name what your design uses.
 
 ## Examples

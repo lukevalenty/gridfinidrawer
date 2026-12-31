@@ -85,7 +85,13 @@ function partsScreen() {
   const f = document.createElement('p'); f.className = 'ht-fil'; for (const x of d.filaments) { const a = document.createElement('span'), u = document.createElement('u'); u.style.background = x.hex; a.append(u, `${root.Filaments.type(x.type).name} ${x.name}`); f.append(a); }
   if (plan.tools) el.append(ul, f); else el.append(none, ul, f);
   const x = root.Experimental.text(); if (x) { const p = document.createElement('p'); p.className = 'ht-xp'; p.textContent = `${x.lead} ${x.names.join('; ')}. ${x.tail}`; el.prepend(p); }
-  which(el);
+  mapIn(el); which(el);
+}
+// the map of the whole project, or of this cabinet: what is written on the parts leads to their places (map.js)
+function mapIn(el) {
+  const M = root.PlaceMap; if (!M || !M.can() || how && !how.all && !how.whole || G.value('only_bins')) return; const all = Project.cabs().length > 1, drawers = Project.cabs().some(id => Drawers.list(Project.facts(id).get).length > 1); if (!all && !drawers) return;
+  const b = document.createElement('button'), c = document.createElement('canvas'), p = document.createElement('p'), t = document.createElement('button'); b.type = t.type = 'button'; b.className = 'ht-map'; b.setAttribute('aria-label', 'The map: where each part goes'); b.append(c); p.className = 'ht-mapsay'; t.className = 'linkish'; t.textContent = 'Find the place of a part'; p.append(G.value('assembly_marks') ? `The number on a part tells its place: ${root.Where.key()}. ` : '', t); el.prepend(b, p);
+  const open = () => M.open(how && how.all ? null : { id: Project.now.active, k: -1 }); b.addEventListener('click', open); t.addEventListener('click', open); requestAnimationFrame(() => M.paint(c, { pick: all && !(how && how.all) ? { id: Project.now.active, k: -1 } : null }));
 }
 function dots() { const el = $('ht-dots'); el.textContent = ''; const b = document.createElement('span'), i = document.createElement('i'); b.className = 'ht-track'; b.append(i); el.append(b); }
 
@@ -172,7 +178,7 @@ async function savePdf(size) {
   try {
     tell('One moment…'); if (H.files === undefined) await Promise.race([H.filesKnown, new Promise(r => setTimeout(r, 8000))]);
     if (!H.files) { tell('This device cannot save files from this page. You can follow the steps right here.'); return; }
-    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, paper: size, link: how ? how.link || '' : root.Designs.stepsLink(asItStands().state), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
+    tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, map: root.PlaceMap && root.PlaceMap.can() && !(how && !how.all && !how.whole) && !G.value('only_bins') ? { all: !!(how && how.all), id: Project.now.active } : null, paper: size, link: how ? how.link || '' : root.Designs.stepsLink(asItStands().state), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
     root.gfdInstructions = { blob, ms: performance.now() - t };
     const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}${how ? '_' + how.file : ''}_instructions.pdf`; await H.files.save({ filename: name, data: blob }); tell(`Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB). Open it to print it.`);
   } catch (e) { if (mine === run) { console.error(e); tell('The PDF could not be saved. Try again.'); } }

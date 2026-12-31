@@ -4,6 +4,7 @@
 //   plate = { id, key, step, title, printer, state, due, minutes, started, ended, parts: [part, ...] }
 //     state: 'planned' | 'started' | 'printed' | 'failed' (some of it or all of it: part.failed). started, ended: when (ms). key: its key in the plan it came from; due, minutes: what that plan said
 //   part = { id, part, name, qty, failed, colors: [codes, the main one first], form, cab, drawer }
+//     said: the words that stand on it (cabinet 2, drawer 3), if it was printed with any
 //     cab: which cabinet it is for, "<id of the cabinet in the project>#1" ("#2": the second of several alike). drawer: which one there, 0 = the lowest, -1: the cabinet itself. When drawers are added,
 //     moved or taken out, these numbers follow. So a part stays with ITS drawer. form describes the shape (PrintPlan.kit.form)
 //   Printed.put(plates)     adds plates, or replaces those whose id is there. Returns the ids
@@ -73,7 +74,7 @@ function moved(a, b) {
 const text = (t, n) => typeof t === 'string' ? t.slice(0, n) : '', list = l => Array.isArray(l) ? l : [], num = v => Number.isInteger(v) && v > 0 ? Math.min(v, 9999) : 0, time = v => Number.isFinite(v) && v > 0 ? { v } : null;
 const kindOf = id => id.replace(/-[^-]*$/, '').replace(/(_\d+)+$/, '');
 const tidyPart = p => p && typeof p.id === 'string' && num(p.qty) ? { id: p.id.slice(0, 200), part: text(p.part, 80) || kindOf(p.id), name: text(p.name, 200), qty: num(p.qty), ...(num(p.failed) ? { failed: Math.min(num(p.failed), num(p.qty)) } : {}), ...(Array.isArray(p.colors) ? { colors: p.colors.map(String).slice(0, 9) } : {}),
-  ...(Array.isArray(p.form) && p.form.every(Number.isFinite) ? { form: p.form.map(v => +v.toPrecision(7)) } : {}), ...(Array.isArray(p.covers) ? { covers: p.covers.filter(c => Array.isArray(c) && Number.isInteger(c[0])).map(c => [c[0], String(c[1])]) } : {}), cab: text(p.cab, 80), drawer: Number.isInteger(p.drawer) || /^gone/.test(p.drawer) ? p.drawer : -1 } : null;
+  ...(Array.isArray(p.form) && p.form.every(Number.isFinite) ? { form: p.form.map(v => +v.toPrecision(7)) } : {}), ...(Array.isArray(p.covers) ? { covers: p.covers.filter(c => Array.isArray(c) && Number.isInteger(c[0])).map(c => [c[0], String(c[1])]) } : {}), ...(p.said ? { said: text(p.said, 60) } : {}), cab: text(p.cab, 80), drawer: Number.isInteger(p.drawer) || /^gone/.test(p.drawer) ? p.drawer : -1 } : null;
 const tidyPlate = x => { const parts = list(x && x.parts).map(tidyPart).filter(Boolean); if (!parts.length) return null; const o = { id: text(x.id, 60) || newId(), key: text(x.key, 400), step: text(x.step, 120), title: text(x.title, 200), printer: text(x.printer, 60), state: ['planned', 'started', 'failed'].includes(x.state) ? x.state : 'printed', parts };
   if (o.state === 'planned' || o.state === 'started') for (const p of parts) delete p.failed; else o.state = parts.some(p => p.failed) ? 'failed' : 'printed'; for (const k of ['due', 'minutes', 'started', 'ended']) if (time(x[k])) o[k] = x[k]; return o; };
 const tidy = r => r && typeof r === 'object' && typeof r.id === 'string' ? { ...r, projects: list(r.projects).filter(x => typeof x === 'string'), sign: text(r.sign, 60), at: Number(r.at) || 0, order: list(r.order), skip: list(r.skip), plates: list(r.plates).map(tidyPlate).filter(Boolean), cabs: r.cabs && typeof r.cabs === 'object' ? r.cabs : {}, gone: list(r.gone) } : null;
@@ -129,6 +130,7 @@ function rename(r, a, b) { if (a === b) return; const f = k => k && k.startsWith
 // The design changed. The numbers of its drawers follow, and a copy of it that is opened later is known by how it is then
 function follow() {
   const L = itemsNow().map(i => ({ id: i.id, ...lookAt(i) })), s = wholeSign(L.map(c => c.sign)); if (s === cur.sign && L.every(c => cur.cabs[c.id])) return;
+  const T = root.Where, now1 = () => new Map(cur.plates.flatMap((x, i) => x.state === 'planned' ? [] : x.parts.map((p, j) => [`${i} ${j}`, [p.said, typeof p.drawer === 'number' && p.drawer >= 0 ? T.text(T.at(p.cab, p.drawer)) : '']])));
   for (const { id, sign, drawers } of L) {
     const was = cur.cabs[id]; cur.cabs[id] = { sign, drawers }; if (!was || J1(was.drawers) === J1(drawers)) continue;
     const to = moved(was.drawers, drawers), mine = c => c.replace(/#\d+$/, '') === id, back = new Map(), name = new Map(), used = new Set(to);
@@ -138,8 +140,12 @@ function follow() {
     for (const x of cur.plates) for (const p of x.parts) if (mine(p.cab)) { p.drawer = now(p.drawer); if (p.covers) p.covers = p.covers.map(([k, t]) => [now(k), t]).filter(c => typeof c[0] === 'number'); }
     eachStep(cur, key => { const m = /^(.*)#(\d+)\/([bd])(\d+|gone[a-z0-9]+)(.*)$/.exec(key || ''); return m && m[1] === id ? `${id}#${m[2]}/${m[3]}${now(/^\d/.test(m[4]) ? +m[4] : m[4])}${m[5]}` : key; });
   }
+  // (what is printed keeps the number that is on it, but its drawer may have another one now: that is said once, after what the change itself has to say)
+  const and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`, shift = new Map(); for (const [said, now] of now1().values()) if (said && now && said !== now && told.get(said) !== now) shift.set(said, now); told = new Map([...now1().values()].filter(x => x[0] && x[1] && x[0] !== x[1]));
+  if (shift.size && root.UI && UI.more) { const l = [...shift].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })), t = l.length > 3 ? `Printed parts marked ${l.map(x => x[0]).slice(0, 2).join(', ')} and others have another number now. They still fit: the map shows where they go.` : `Printed parts marked ${and(l.map(x => x[0]))} now belong to drawer${l.length > 1 ? 's' : ''} ${and(l.map(x => x[1]))}.`; setTimeout(() => UI.more(t), 0); }
   cur.sign = s; keep();
 }
+let told = new Map();
 { const c = G.on.changed; G.on.changed = () => { c(); if (root.Project && root.Project.now && root.PrintPlan) record(); }; }
 // steps were named after "c" for the only cabinet, or after the first of several that are alike and a number
 function rekey(r, at) {
@@ -148,7 +154,8 @@ function rekey(r, at) {
 }
 
 const change = f => { const r = record(), v = f(r); if (root.Project.now.id === curId) follow(); keep(); tell(); return v; }, one = id => record().plates.find(x => x.id === id), all1 = (x, bad) => { for (const e of x.parts) if (bad) e.failed = e.qty; else delete e.failed; };
-const put = (r, l) => l.map(x => { const y = tidyPlate(copy(x)); if (!y) return null; const i = r.plates.findIndex(q => q.id === y.id); if (i < 0) r.plates.push(y); else r.plates[i] = y; return y.id; });
+// (said: the words that were on it when it was printed (where.js). Its drawer can get another number later, what stands on the part cannot)
+const put = (r, l) => l.map(x => { const y = tidyPlate(copy(x)); if (!y) return null; if (y.state !== 'planned') for (const p of y.parts) if (p.said === undefined && typeof p.drawer === 'number') { const t = root.Where.text(root.Where.at(p.cab, p.drawer)); if (t) p.said = t; } const i = r.plates.findIndex(q => q.id === y.id); if (i < 0) r.plates.push(y); else r.plates[i] = y; return y.id; });
 const set = (id, f) => { if (!one(id)) return false; change(() => f(one(id))); return true; };
 root.Printed = {
   get now() { return record(); }, get saved() { return saved; }, get all() { return jobs; }, keep, kindOf, goodOf, share, on: f => heard.push(f), core, check: (needs, o) => check(record().plates, needs, root.PrintPlan.kit.alike, o),

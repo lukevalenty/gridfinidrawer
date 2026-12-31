@@ -24,7 +24,7 @@ function todo(p) {
   for (const o of p.takeOut || []) if (!p.fils.some(f => f.place === o.place)) row('out', String(o.place), o.code, name(o.code), 'Take out');
   const f1 = p.fils.slice().sort((a, b) => a.place - b.place); for (const f of f1) if (put.has(f.code)) row('put', String(f.place || ''), f.code, name(f.code), 'Put in', from(f.code)); if (first && g) row('put', '', '', g, 'Build plate');
   const none = !l.children.length, had = f1.filter(f => !put.has(f.code)); q.append(make('b', '', none ? 'Nothing to change.' : 'Is in:'), ' '); had.forEach((f, i) => { const s = make('span'); s.append(dot(f.code), ` ${name(f.code)}${i < had.length - 1 || g && !first ? ',' : ''}`); q.append(s, ' '); }); if (g && !first) q.append(make('span', '', `${g} plate`.replace(/plate plate$/i, 'plate')));
-  if (!none) w.append(l); if (none || had.length || g && !first) w.append(q); return w;
+  if (!none) w.append(l); if (none || had.length || g && !first) w.append(q); { const f = K.groundOf(id).fit; if (f && FitBoard.USED && p.fils.some(x => f(x.code))) w.append(h('st-may', 'Made for how this printer prints, with the numbers of its fit board.')); } return w;
 }
 function picture(p) { const f = make('figure', 'st-fig'); f.classList.add('of-plate'); f.append(pic); pic.setAttribute('aria-label', `Plate ${p.no}: ${p.parts.map(e => `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`).join(', ')}`); const k = 'p' + PlatePics.signOf(p, p.bed); if (shown !== k) { shown = k; view.plate(p, p.bed).then(ok => { f.hidden = !ok; }); } return f; }
 function after(p) { const l = next().filter(x => x !== p), n = l[0]; return n ? h('st-next', `Then plate ${n.no}, ${R.titleOf(n)}${at(n.start) && n.start > now() + 20 ? `, ${at(n.start)}` : ''}.`) : h('st-next', 'After this one, everything for this printer is printed.'); }
@@ -46,7 +46,7 @@ const top = () => { box.querySelector('.st-body').scrollTop = 0; const e = one.q
 // ---------------------------------------------------------------- off the printer: what these parts are, and where they go
 async function done(p) {
   const W = await PlatePics.cabinets(), s = W && PrintDay.spots(R.day, W), lit = s ? s.items[p.uid] || [] : [], goes = new Map();
-  p.items.forEach((it, i) => { const st = R.stepOf(it.step), k = st ? R.nameOfStep(st) : 'Other parts', n = (p.parts.find(e => e.id === it.id) || {}).name || '', m = goes.get(k) || goes.set(k, new Map()).get(k); m.set(n, (m.get(n) || 0) + 1); });
+  p.items.forEach((it, i) => { const st = R.stepOf(it.step), k = st ? R.nameOfStep(st) : 'Other parts', n = Where.bare((p.parts.find(e => e.id === it.id) || {}).name || ''), m = goes.get(k) || goes.set(k, new Map()).get(k); m.set(n, (m.get(n) || 0) + 1); });
   const steps = (p.for || []).map(f => R.stepOf(f.step)).filter(Boolean), full = steps.filter(x => !R.day.plates.some(y => y !== p && (y.for || []).some(g => g.step === x.key)));
   over = { p, lit: lit.filter(Boolean), was: s ? s.done : [], goes, full, builds: full.filter(x => StepPlan.kit.builds(x)) }; busy = ''; R.done(p); draw(); top();
 }
@@ -54,8 +54,9 @@ function finished() {
   const { p, lit, was, goes, full, builds } = over, k = 'w' + p.uid, f = make('figure', 'st-fig'), n = next()[0]; f.append(pic); pic.setAttribute('aria-label', 'The cabinets. The parts of this plate have a blue line around them.');
   if (shown !== k) { shown = k; const hit = (l, ci, x) => l.some(s => s.ci === ci && s.test(x)), a = lit[0], mine1 = new Set(lit.map(s => s.ci)); view.world((ci, x) => lit.length && !mine1.has(ci) ? 'none' : hit(lit, ci, x) ? 'lit' : hit(was, ci, x) ? 'on' : 'ghost', a && !a.frame ? { ci: a.ci, k: a.k } : null, true); }
   const l = make('dl', 'st-goes'); for (const [t, m] of goes) l.append(make('dt', '', upper(t)), make('dd', '', [...m].map(([e, q]) => q > 1 ? `${e} ×${q}` : e).join(', ')));
+  const map = window.PlaceMap && PlaceMap.can() ? button('linkish', 'Show it on the map', () => { const s = (p.for || []).map(f => R.stepOf(f.step)).find(Boolean); PlaceMap.open(s && s.place ? { id: s.place.replace(/#\d+$/, ''), k: s.kind === 'drawer' ? s.k : -1 } : null); }) : null;
   const how = builds.map(x => button('linkish', `How to put it together: ${R.nameOfStep(x)}`, () => { box.close(); StepPlan.kit.how(x.key); }));
-  draw1([title('Printed', p), h('st-full', full.length ? `${upper(list(full.map(x => R.nameOfStep(x))))}: all parts are printed.` : 'Keep these parts together. The rest comes with a later plate.'), f, make('h3', '', 'Where they go'), l, ...how, n ? h('st-next', `Next: plate ${n.no}, ${R.titleOf(n)}${at(n.start) ? `, ${at(n.start)}` : ''}.`) : null, foot()], [big('primary', n ? `Next: plate ${n.no}` : 'Done', () => { over = null; draw(); top(); }, 'next')]);
+  draw1([title('Printed', p), h('st-full', full.length ? `${upper(list(full.map(x => R.nameOfStep(x))))}: all parts are printed.` : 'Keep these parts together. The rest comes with a later plate.'), f, make('h3', '', 'Where they go'), l, map, ...how, n ? h('st-next', `Next: plate ${n.no}, ${R.titleOf(n)}${at(n.start) ? `, ${at(n.start)}` : ''}.`) : null, foot()], [big('primary', n ? `Next: plate ${n.no}` : 'Done', () => { over = null; draw(); top(); }, 'next')]);
 }
 // ---------------------------------------------------------------- to the phone, and back
 // CAME: which project of the computer a project on this phone is. The computer knows its own one by it when the link comes back, however the design is written. MADE, on the computer: which cabinets a code was made for,

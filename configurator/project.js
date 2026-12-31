@@ -152,8 +152,10 @@ const base = () => { if (cabs().length > 1) return board().base || ''; const v =
 const standing = id => { const get = facts(id).get, at = spot(id); if (!at || cabs().length < 2) return get; const v = at[1] ? 'none' : base() || 'none'; return n => n === 'floor_base' ? v : get(n); };
 // as an arrangement: every cabinet by itself (merge: those that are alike share one entry, as links have them)
 // all: the drawers one has already too, each as a stack of its own behind the cabinets (a project sorts them out again: tidy)
-function asSet(merge, all, p = P) {
-  const list = [], cols = [...p.cols, ...(all ? p.own.map(id => [id]) : [])].map(c => c.map(id => { const i = item(id, p), c1 = { id: i.id, name: merge ? i.name : call(id), who: i.who, state: i.state, from: i.from, at: i.at }; if (merge) { const n = list.findIndex(x => Sets.sameCab(x, c1)); if (n >= 0) return n; } list.push(c1); return list.length - 1; }));
+function asSet(merge, all, p = P, numbers) {
+  // (a cabinet keeps its number, which is on its parts, also where the link is opened. Usually its place says it already)
+  const usual = p.cols.flat().every((id, n) => item(id, p).no === n + 1), numbered = i => usual || !numbers || p.own.includes(i.id) ? i.state : { ...i.state, params: { ...i.state.params, cabinet_number: i.no } };
+  const list = [], cols = [...p.cols, ...(all ? p.own.map(id => [id]) : [])].map(c => c.map(id => { const i = item(id, p), c1 = { id: i.id, name: merge ? i.name : call(id), who: i.who, state: numbered(i), from: i.from, at: i.at }; if (merge) { const n = list.findIndex(x => Sets.sameCab(x, c1)); if (n >= 0) return n; } list.push(c1); return list.length - 1; }));
   return { v: 1, id: p.id, name: p.name, at: p.at, cabs: list, cols, ...(p.plugs ? { plugs: true } : {}) };
 }
 function look() { sync(); const key = J([P.cols, P.cols.flat().map(id => [item(id).state, item(id).name])]); if (!seen || seen.key !== key) { const set = asSet(); seen = { key, set, board: P.cols.length ? S.board(set) : { issues: [], keys: {}, from: {}, joints: [], place: [], size: [0, 0, 0], base: '' } }; } return seen; }
@@ -266,7 +268,7 @@ function moveBin(a, k, i, b, k2, leave) {
 }
 
 // ---------------------------------------------------------------- other projects, links, and the print plan
-const sets1 = new WeakMap(), fromSet = s => { const k = sets1.get(s); if (k && k.at === s.at) return copy(k.p); const p = setAs(s); sets1.set(s, { at: s.at, p }); return copy(p); }, setAs = s => { const items = [], cols = s.cols.map(c => c.map(i => { const x = s.cabs[i], id = newId(); items.push({ id, no: items.length + 1, name: x.name === 'Cabinet' ? '' : x.name, who: x.who || '', state: copy(x.state), from: x.from || '', at: 0 }); return id; })); return tidy({ id: s.id, name: s.name, items, cols, own: [], active: items[0].id, plugs: s.plugs }); };
+const sets1 = new WeakMap(), fromSet = s => { const k = sets1.get(s); if (k && k.at === s.at) return copy(k.p); const p = setAs(s); sets1.set(s, { at: s.at, p }); return copy(p); }, setAs = s => { const items = [], cols = s.cols.map(c => c.map(i => { const x = s.cabs[i], id = newId(), st = copy(x.state), no = (st.params || {}).cabinet_number; if (st.params) delete st.params.cabinet_number; items.push({ id, no: Number.isInteger(no) && no > 0 ? no : items.length + 1, name: x.name === 'Cabinet' ? '' : x.name, who: x.who || '', state: st, from: x.from || '', at: 0 }); return id; })); return tidy({ id: s.id, name: s.name, items, cols, own: [], active: items[0].id, plugs: s.plugs }); };
 function open(p) {
   p = tidy(copy(p)); if (!p) return false; sync(); if (p.id === P.id) p.id = newId(); const op = G.hooks.keep() || { id: 'project', before: { p: copy(P) }, after: {} }, my = mine(), small = settle(p, my); P = p; const a = active(); say('swap');
   G.open({ ...a.state, name: a.name }, op, a.state.chosen ? a.state.bed : undefined); return small.length ? were(small) : true;
@@ -298,7 +300,7 @@ function addAll(p, left) {
   return change(q => { for (const i of p.items) q.items.push({ ...i, id: id(i.id), no: free(q), at: Date.now(), state: { ...i.state, chosen: i.state.bed === G.state.bed ? G.state.chosen : !!i.state.chosen } }); const c = p.cols.map(c => c.map(id)); q.cols = left ? [...c, ...q.cols] : [...q.cols, ...c]; q.own = [...q.own, ...p.own.map(id)]; q.active = id(p.cols.flat()[0] || p.items[0].id); if (p.plugs) q.plugs = true; }, n > 1 ? `${n} are added.` : () => `${call(P.active)} is added.`);
 }
 const whole = () => P.cols.length + P.own.length <= MOST.cols && P.items.length <= MOST.designs;      // (a link has room for that many)
-const link = (p = P) => { const all = p.cols.length + p.own.length <= MOST.cols && p.items.length <= MOST.designs; return `${Host.address}#s-${S.encode(asSet(true, all, p))}`; };
+const link = (p = P) => { const all = p.cols.length + p.own.length <= MOST.cols && p.items.length <= MOST.designs; return `${Host.address}#s-${S.encode(asSet(true, all, p, true))}`; };
 function job() {
   const own = P.own.map(id => ({ id, name: call(id), state: { ...item(id).state, name: call(id) }, qty: 1, cabs: [id] })); if (!P.cols.length) return own.length ? { id: P.id, name: title(), items: own, extras: [] } : null; const s = asSet(true), b = board(), K = b.keys || {}, flat = s.cols.flat(), f = i => S.facts(s.cabs[i]), noBase = st => { const { floor_base, ...params } = st.params; return { ...st, params }; };
   const names = s.cabs.map((c, i) => c.name || (() => { const ids = P.cols.flat().filter((_, n) => flat[n] === i); return call(ids[0]); })()), items = s.cabs.map((c, i) => ({ id: c.id, name: names[i], state: { ...noBase(f(i).st), name: names[i] }, qty: flat.filter(x => x === i).length, cabs: P.cols.flat().filter((_, n) => flat[n] === i) }));

@@ -5,6 +5,7 @@
 // Messages in:
 //   {type:'init', module: WebAssembly.Module, files: {path: text}, fonts: {name: ArrayBuffer}}
 //   {type:'render', id, defines: ['name=value', ...], format: 'off' | 'binstl'}
+//   {type:'mark', id, stl, scad}     a small text of its own (where.js) that works on a part that is there already: /part.stl. Answers with a file
 //   {type:'mesh', id, mesh}           a pre-rendered mesh, parsed JSON (see prerender.py)
 // Messages out:
 //   {type:'mesh', id, groups: [{rgba, position, normal}], box: [min, max], triangles, ms, log}
@@ -28,7 +29,7 @@ self.onmessage = async (e) => {
       const t = performance.now();
       const mesh = await readMesh(m.mesh);
       post(m.id, groupsOf(mesh), t, []);
-    } else if (m.type === 'render') {
+    } else if (m.type === 'render' || m.type === 'mark') {
       if (!ready) throw new Error('engine not initialised');
       await ready;
       await render(m);
@@ -38,7 +39,7 @@ self.onmessage = async (e) => {
   }
 };
 
-async function render({ id, defines, format }) {
+async function render({ id, defines = [], format, stl, scad }) {
   const log = [];
   const t = performance.now();
   const inst = await factory({
@@ -52,10 +53,10 @@ async function render({ id, defines, format }) {
   });
   const FS = inst.FS;
   for (const d of ['/work', '/work/lib', '/fonts']) try { FS.mkdir(d); } catch (_) {}
-  for (const [p, text] of Object.entries(files)) FS.writeFile('/work/' + p, text);
+  if (scad) { format = 'binstl'; FS.writeFile('/work/mark.scad', scad); if (stl) FS.writeFile('/part.stl', stl); } else for (const [p, text] of Object.entries(files)) FS.writeFile('/work/' + p, text);
   for (const [n, buf] of Object.entries(fonts)) FS.writeFile('/fonts/' + n, new Uint8Array(buf));
   const out = format === 'binstl' ? '/out.stl' : '/out.off';
-  const args = [defines.some(d => /^rc_part=/.test(d)) ? '/work/roll_cover.scad' : '/work/gridfinidrawer.scad', '--backend=manifold', '-o', out];
+  const args = [scad ? '/work/mark.scad' : defines.some(d => /^rc_part=/.test(d)) ? '/work/roll_cover.scad' : '/work/gridfinidrawer.scad', '--backend=manifold', '-o', out];
   if (format === 'binstl') args.push('--export-format=binstl');
   for (const d of defines) args.push('-D', d);
   let code;

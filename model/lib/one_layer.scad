@@ -152,7 +152,8 @@ module ol_drawer() translate([0, 0, 0]) {
     ky_keys();
     ol_frame() label_slot_add();
 }
-module ol_drawer_word() let (t = str(["PENCIL", "THIN MARKER", "MARKER", "PEN", "2 UNIT", "3 UNIT"][ol_kind(cur_u()) - 1], " DRAWER"))
+function ol_drawer_name() = str(["PENCIL", "THIN MARKER", "MARKER", "PEN", "2 UNIT", "3 UNIT"][ol_kind(cur_u()) - 1], " DRAWER");
+module ol_drawer_word() let (t = ol_drawer_name())
     translate([gw / 2, drawer_len / 2, -ol_drop()]) rotate([0, 180, 0]) translate([0, 0, -0.4]) linear_extrude(1) text(t, size = min(7, (ol_W_() - 12) / len(t) / 0.95), font = wl_font, halign = "center", valign = "center", spacing = wl_track);
 
 // ---------------------------------------------------------------- the pull: a D with a hole for the fingertips, left, middle or right by turns. The label is on its front.

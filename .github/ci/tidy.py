@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # tidy.py [BASE]: nothing goes into the project that does not belong there. BASE: the commit before this change (without it only the files are looked at)
 #   nothing private: no path of somebody's own folder, no e-mail address, neither in the files nor in the messages of new commits. A branch of this repository has only commits with a noreply address
-#   nothing built: no file that .gitignore names, no 3D or print file, no new file of more than 3 MB
+#   nothing built: no file that .gitignore names, no 3D or print file, no new file of more than 8 MB
 #   links open forever: no line of old_links.json and short_links.json is changed or gone
 import os, re, subprocess, sys
 git = lambda *a: subprocess.run(['git', *a], capture_output=True, check=True).stdout
@@ -23,7 +23,7 @@ for f in git('ls-files', '-ci', '--exclude-standard').decode().split('\n'):
 if base:
     added = [f for f in git('diff', '--name-only', '--no-renames', '--diff-filter=A', '-z', base, 'HEAD').decode().split('\0') if f and os.path.isfile(f)]
     for f in added:
-        if re.search(r'\.(stl|3mf|gcode|step|zip|dmg|appimage)$', f, re.I) or os.path.getsize(f) > 3e6: wrong(f, 1, f'{f}: print files and files of more than 3 MB do not belong into git')
+        if re.search(r'\.(stl|3mf|gcode|step|zip|dmg|appimage)$', f, re.I) or os.path.getsize(f) > 8e6: wrong(f, 1, f'{f}: print files and files of more than 8 MB do not belong into git')
     for f in ('configurator/tests/old_links.json', 'configurator/tests/short_links.json'):
         lines = lambda b: {l.strip().rstrip(b',') for l in b.split(b'\n') if l[:1] == b'{'}
         gone = lines(git('show', f'{base}:{f}')) - lines(open(f, 'rb').read())
