@@ -277,7 +277,9 @@ side_drop = low_on ? floor_rise : 2.5;  // drawer sides hang below the floor
 // drawer below as it slides out), so each drawer's whole underside sits cover_gap over the drawer below.
 // Covered drawers: the floor comes down to floor_rise above the sides' bottom edges. That rim round it hides the tips of the floor's
 // hooks and closes the pockets of its blocks from below, and both can start on the bed. (Open drawers have 2.5 mm there anyway.)
-floor_skirt = covered_drawers ? side_drop - floor_rise : 0;
+// joint_style = "solid", covered drawers: the underside is flush with the sides'. The joints stay those of an open drawer, 2.5 mm over the bed: they stand on small supports (part = "drawer_floor_supports")
+floor_flush = covered_drawers && joint_style == "solid" && len([for (k = [0 : num_drawers - 1]) let (v = k < len(drawer_bin_units) ? drawer_bin_units[k] : bin_units) if (!is_num(v) || v < 4) 1]) == 0;
+floor_skirt = covered_drawers ? (floor_flush ? side_drop : side_drop - floor_rise) : 0;
 floor_skin = 0.8;                       // ...and open pockets stop this far above it
 face_drop = side_drop;                  // drawer faces reach this far below their floor: level with the sides' bottom edges
 face_gap = covered_drawers ? min(drawer_face_clearance, cover_gap) : drawer_face_clearance;
@@ -990,6 +992,7 @@ else in_drawer(export_drawer) export_part(part);
 module export_part(part) {
 where(part);
 if (part == "drawer_floor") posed(part) dc_rest(drawer_apart) drawer_floor();
+if (part == "drawer_floor_supports") posed("drawer_floor") sd_floor_supports();        // (joint_style = "solid", covered drawers: printed together with the bottom)
 else if (part == "drawer_body") posed(part) dc_rest(drawer_apart) op_all();
 else if (part == "drawer_side_left") posed(part) drawer_side();
 else if (part == "drawer_side_right") posed(part) drawer_side(right = true);

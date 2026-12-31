@@ -13,20 +13,21 @@
 //      Its rear end has a 45 degree shoulder (as every block here): the drawer's weight stands on it.
 // Front half of the drawer: ONE wide lug in a cell, rear half: TWO small ones. So a side does not go on shifted by a cell or turned round.
 mj = joint_style == "mixed";
+jt_z0 = floor_flush ? fl_z0 + 2.6 : fl_z0;          // the lower edge of the joints round the drawer's bottom (flush: 2.6 over the bed, whole layers, on supports)
 mj_gap = joint_style == "solid" ? sd_g(0.16) : 0.3 - 2 * jfs;      // (solid: until the bottom drops, the lean of lip and ridge gives 0.2 more; first print: the slide itself was easy, the closed joint had too much play)
  mj_ey = (joint_style == "solid" ? 0.1 : 0.05) - 2 * joint_fit; mj_ea = mj_ey + (joint_style == "solid" ? 0.1 : 0.15);                         // room between two faces that both print as outlines: it goes together on a printer that prints every face 0.15 mm too fat
 mj_S = 20 / 2;                            // the way it slides
 mj_1 = [[21.7, 37.7]]; mj_2 = [[9.0, 16.0], [28.7, 35.7]];      // a cell's lugs: ONE, TWO [front end, rear end]
 mj_0 = [each [[21.7, 39.3]]];                  // the foremost one is wider than any other window: a side a whole cell too far forward does not go on
 mj_v = [1.8, 5.5]; mj_k = 4;            // the lip's thickness where it leaves the side; the lug's reach; the lean
-mj_ld = floor((floor_t - 1.9 - fl_z0) / 0.2 + 0.01) * 0.2 < 7.1 ? 0.4 : 2.4;      // how long the lip's beveled front end is
-mj_thin = floor((floor_t - 1.9 - fl_z0) / 0.2 + 0.01) * 0.2 < 7.1;      // a bottom thinner than usual
+mj_ld = floor((floor_t - 1.9 - jt_z0) / 0.2 + 0.01) * 0.2 < 7.1 ? 0.4 : 2.4;      // how long the lip's beveled front end is
+mj_thin = floor((floor_t - 1.9 - jt_z0) / 0.2 + 0.01) * 0.2 < 7.1;      // a bottom thinner than usual
 mj_d = mj_thin ? 0.4 : 0.8;              // THE DROP. While the side slides, the bottom rides this much higher on the windows' floor, with 0.4 of room round the lip. At the end it falls
                                         // behind a step: that is felt, it holds the side from sliding back by solid plastic, and the lean takes half of the room away
 function mj_g(h) = min(3.2, h - 2.2);         // the groove's depth ...
 function mj_e(h) = mj_g(h) - mj_d - 0.2;            // ... and how much of it the lip fills
 function mj_p(q) = q[1] - q[0] > 10 ? (mj_thin ? 0.4 : 1) : 3;                            // the shoulder
-function mj_h() = min(9, floor((floor_t - 1.9 - fl_z0) / 0.2 + 0.01) * 0.2) - mj_d;
+function mj_h() = min(9, floor((floor_t - 1.9 - jt_z0) / 0.2 + 0.01) * 0.2) - mj_d;
 // (the wide ones are so much lower that no small one gets into a wide window: a side turned round does not go on. A thin bottom has less height: there the drop is half as high, and so is this)
 // (and a wide one has its lower front corner cut off, more than its shoulder at the rear, and the window is filled there: turned round it does not go in either)
 function mj_c(q) = q[1] - q[0] > 10 ? min(5, mj_hq(q) - 0.2) : 0.3;      // (a small one: just a bevel, so it also drops in when it is printed fat)
@@ -60,7 +61,7 @@ module mj_room(q) let (h = mj_hq(q), a = q[0], b = q[1], e = mj_gap, s = mj_ey *
     hull() { mj_run(w1 - 0.02, w1 - 0.01) polygon([[mj_thin ? 1.4 : 1.0, z - 0.01], [mj_thin ? 1.4 : 1.0, H], [D, H], [D, z - 0.01]]); mj_run(w1 + mj_ld, w1 + mj_ld + 0.01) polygon([[mj_t(mj_g(h)), z - 0.01], [mj_t(mj_g(h)), H], [D, H], [D, z - 0.01]]); }
     hull() { mj_run(w1 - 0.02, w1 - 0.01) translate([-1, 1]) square([D + 1, z - (mj_thin ? 0.9 : 0.2)]); mj_run(w1 + mj_ld, w1 + mj_ld + 0.01) translate([-1, 1]) square([D + 1, z - 1]); }
 }
-module mj_side_lugs(p) translate([0, 0, fl_z0]) for (q = mj_at()) if (p) mj_room(q); else mj_lug(q);
+module mj_side_lugs(p) translate([0, 0, jt_z0]) for (q = mj_at()) if (p) mj_room(q); else mj_lug(q);
 
 // ---- the gauge for joint_fit: a finger, and eleven slots with room from 0.45 (1) to -0.55 mm (11) as drawn. The highest number the finger still goes into by hand is the printer's: 5 is a
 // printer that prints true, joint_fit = (number - 5) / 40. Finger and slot have two faces each, so 0.1 of room is 0.025 a face

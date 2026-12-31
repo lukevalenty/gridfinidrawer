@@ -197,7 +197,7 @@ function oh_R(p) = oh_w(p, 0) + p[2];
 oh_x = 0.17;                            // room beside a hook, each side
 module or_at_E(b) place([0, b ? gd : 0, 0], Z, b ? Y : neg(Y), neg(X)) children();   // the left side's rear and front end
 // where: the lower one at the front stands so high that its way in stays clear of the front's bevel; at the rear it is over the bottom's edge, which comes in there
-function oh_u() = side_z1() - 2.0 - oh_H;                                            // the highest
+function oh_u() = side_z1() - (covered_drawers ? 3.1 : 2.0) - oh_H;        // (a covered drawer's front is no taller than its sides: 1.4 mm stay over the window)                                            // the highest
 function oh_z(b) = let (a = b ? fl_z0 + ob_h + ob_n + ob_up + 0.5 : face_z0_() + 5.4, u = oh_u()) u - a >= (b ? 2 * oh_up + 15 + 8.6 : oh_H + oh_up + 0.4) ? [a, u] : [u];
 oh_c = 1.4;                             // its tip is beveled on both sides, to find the window
 module oh_hook(z, p) { R = oh_R(p); w0 = oh_w(p, 0); w1 = oh_w(p, oh_h); intersection() {

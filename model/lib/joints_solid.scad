@@ -169,11 +169,11 @@ module sr_groove() let (g = sd_g(0.25), f = sd_g(0.12), h = 0.3) translate([0, g
 // back's pocket: that holds the middle of a wide back
 st_w = 10; st_h = 5.6; st_r = 5.4; st_n = 2.6;       // width, height, reach; where the head starts, how much lower it reaches than the neck
 function st_s() = mj_d - 0.2;
-function st_top() = min(st_h, fl_t - 2.4);
-module st_tongues() for (x = sd_fx()) translate([x - st_w / 2, gd - 1, fl_z0]) difference() {
+function st_top() = min(st_h, floor_t - jt_z0 - 2.4);
+module st_tongues() for (x = sd_fx()) translate([x - st_w / 2, gd - 1, jt_z0]) difference() {
     linear_extrude(st_top()) polygon([[0, 0], [0, st_r - 0.2], [1.2, st_r + 1], [st_w - 1.2, st_r + 1], [st_w, st_r - 0.2], [st_w, 0]]);
     translate([-1, 1 - sd_g(0.1), -1]) cube([st_w + 2, st_n + sd_g(0.1), 1 + st_s()]); }
-module st_pockets() for (x = sd_fx()) let (h = st_top() + mj_d + sd_g(0.2), e = sd_g(0.2, 2), y1 = st_r + 0.8, z0 = st_s() - sd_g(sd_h), z1 = -sd_g(sd_h)) translate([x - st_w / 2 - e, gd - 1, fl_z0]) {
+module st_pockets() for (x = sd_fx()) let (h = st_top() + mj_d + sd_g(0.2), e = sd_g(0.2, 2), y1 = st_r + 0.8, z0 = st_s() - sd_g(sd_h), z1 = -sd_g(sd_h)) translate([x - st_w / 2 - e, gd - 1, jt_z0]) {
     translate([0, 0, z0]) cube([st_w + 2 * e, y1 + 1, h - z0]);
     translate([0, 1 + st_n - sd_g(sd_h), z1]) cube([st_w + 2 * e, y1 - st_n + sd_g(sd_h), h - z1]);
     hull() for (k = [0, 1]) translate([-0.8 * (1 - k), 1 - 0.01 + k * 0.8, z0]) cube([st_w + 2 * e + 1.6 * (1 - k), 0.01, h - z0 + 0.6 * (1 - k)]); }
@@ -236,9 +236,22 @@ module sd_back() difference() {
 }
 // BOTTOM - FRONT. T-shaped tabs of the bottom, which the front goes down over: they hold its middle, down at the bottom
 tf_w = 6; tf_s = 2.8; tf_n = 2.6; tf_r = 5.4; tf_h = 3.6; tf_g = 0.3;        // neck; how much wider the head is, each side; where it starts; reach; height; room behind it
-module tf_tabs() let (w = tf_w / 2, h = w + tf_s) for (x = or_tx()) translate([x, 0, fl_z0]) scale([1, -1, 1]) { linear_extrude(tf_h) translate([-w, -1]) square([2 * w, 1 + tf_r - 0.5]);
+module tf_tabs() let (w = tf_w / 2, h = w + tf_s) for (x = or_tx()) translate([x, 0, jt_z0]) scale([1, -1, 1]) { linear_extrude(tf_h) translate([-w, -1]) square([2 * w, 1 + tf_r - 0.5]);
     hull() for (q = [[tf_h - 0.8, 0], [tf_h, 0.8]]) linear_extrude(q[0]) polygon([[-h + q[1], tf_n], [h - q[1], tf_n], [h - q[1], tf_r - 0.6], [h - q[1] - 0.6, tf_r], [0.6 + q[1] - h, tf_r], [q[1] - h, tf_r - 0.6]]); }
 module tf_slots(z0) let (w = tf_w / 2, h = w + tf_s + 0.45, R = tf_r + 0.8) for (x = or_tx()) translate([x, 0, 0]) scale([1, -1, 1]) {
-    translate([0, 0, fl_z0 - 0.5]) linear_extrude(tf_h + 0.5 + 2.4) polygon([[-w - 0.45, -1], [-w - 0.45, tf_n - tf_g], [-h, tf_n - tf_g], [-h, R], [h, R], [h, tf_n - tf_g], [w + 0.45, tf_n - tf_g], [w + 0.45, -1]]);
-    translate([-h - 0.5, -1, z0 - 1]) cube([2 * h + 1, R + 1, fl_z0 - 0.3 - z0 + 1]); }
+    translate([0, 0, jt_z0 - 0.5]) linear_extrude(tf_h + 0.5 + 2.4) polygon([[-w - 0.45, -1], [-w - 0.45, tf_n - tf_g], [-h, tf_n - tf_g], [-h, R], [h, R], [h, tf_n - tf_g], [w + 0.45, tf_n - tf_g], [w + 0.45, -1]]);
+    translate([-h - 0.5, -1, z0 - 1]) cube([2 * h + 1, R + 1, jt_z0 - 0.3 - z0 + 1]); }
+// SUPPORTS of a flush bottom (floor_flush): one comb along each edge, a body of its own. Its teeth stand under the lugs, 0.2 mm below them and half a millimeter beside the bottom, on ridges, so little
+// touches; the strip that joins them lies outside: take hold of it and the whole comb comes off. It only ever stands under a lug, on the bed: nothing of it gets into a pocket.
+fs_gap = 0.2; fs_r = 0.9; fs_p = 2.6;   // room under a lug; a ridge, from one to the next
+fs_in = 0.5; fs_x = [6.8, 10.8]; fs_h = 1;       // beside the bottom; the strip: from, to (outward from the bottom's edge), height
+module fs_tooth(a, b, r, h = 0) let (n = max(1, floor((b - a - fs_r) / fs_p + 0.5)), top = jt_z0 - fl_z0 - fs_gap) translate([0, 0, fl_z0]) {
+    translate([a, fs_in, 0]) cube([b - a, fs_x[0] + 0.5 - fs_in, fs_h]);
+    for (i = [0 : n]) translate([a + (b - a - fs_r) * i / n, fs_in, 0]) { cube([fs_r, r - fs_in, top]); if (h > 0) cube([fs_r, 2.2 - fs_in, top + h]); } }
+module fs_strip(a, b) translate([a, fs_x[0], fl_z0]) cube([b - a, fs_x[1] - fs_x[0], fs_h]);
+module sd_floor_supports() if (floor_flush) {
+    or_dl() rotate([0, 0, 90]) let (Q = mj_at()) { for (q = Q) fs_tooth(q[0] + mj_c(q) - 0.2, q[1] - mj_p(q) + 0.2, mj_v[1] - 0.6); fs_strip(Q[0][0] + mj_c(Q[0]) - 0.2, Q[len(Q) - 1][1]); }
+    let (X = sd_fx()) translate([0, gd, 0]) { for (x = X) fs_tooth(x - st_w / 2, x + st_w / 2, st_r + 1, st_s()); fs_strip(X[0] - st_w / 2, X[len(X) - 1] + st_w / 2); }
+    let (X = or_tx(), h = tf_w / 2 + tf_s) mirror([0, 1, 0]) { for (x = X) fs_tooth(x - h, x + h, tf_r); fs_strip(X[0] - h, X[len(X) - 1] + h); }
+}
 module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); tf_tabs(); st_tongues(); }
