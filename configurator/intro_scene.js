@@ -585,21 +585,21 @@ function make(canvas, o = {}) {
       for (const [n, a] of [['left', 0.03], ['right', 0.08]]) { P[n].position.set(0, 6 * g(a + 0.10, 0.03), 900 * far(a, 0.10)); P[n].visible = u > a; P[`bar_${n}`].position.set(0, P[n].position.y + 8.8 * g(0.335, 0.045), P[n].position.z); P[`bar_${n}`].visible = P[n].visible; }
       P.back.position.set(0, 60 * g(0.17, 0.05), 6 * g(0.225, 0.02) + 900 * far(0.12, 0.10)); P.back.visible = u > 0.12; P.top.position.z = 900 * far(0.22, 0.12); P.top.visible = u > 0.22;
       cabs.end.d.forEach((d, k) => {
-        for (const x of ['left', 'right']) { const q = d.sl[x].userData.home; d.sl[x].visible = u > 0.34; d.sl[x].position.set(q[0], q[1] - 420 * (1 - snap((u - 0.34 - 0.015 * k) / 0.11)), q[2]); }
-        if (k < 2) { const a = 0.42 + 0.045 * k, f = snap((u - a) / 0.11); d.all.visible = u > a; if (f < 1) d.all.position.set(0, -520 * (1 - f), 0); else slide(d, 0); } else own(d, u);
+        for (const x of ['left', 'right']) { const q = d.sl[x].userData.home; d.sl[x].visible = u > 0.33; d.sl[x].position.set(q[0], q[1] - 420 * (1 - snap((u - 0.33 - 0.012 * k) / 0.09)), q[2]); }
+        if (k < 2) { const a = 0.375 + 0.04 * k, f = snap((u - a) / 0.10); d.all.visible = u > a; if (f < 1) d.all.position.set(0, -520 * (1 - f), 0); else slide(d, 0); } else own(d, u);
       });
     }
   }
   // the drawer that goes together on the table, u: how far in its part of the story
   const AWAY = 250;
   function own(d, u) {
-    const p = d.parts, a = 0.40, g = (x, b) => 1 - snap((u - a - x) / b), down = (x, b) => 1 - snapDown((u - a - x) / b), at = (q, x, y, z) => { if (q) q.position.set(q.userData.home[0] + x, q.userData.home[1] + y, q.userData.home[2] + z); }, see = (q, on) => { if (q) q.visible = on; };
+    const p = d.parts, a = 0.47, g = (x, b) => 1 - snap((u - a - x) / b), down = (x, b) => 1 - snapDown((u - a - x) / b), at = (q, x, y, z) => { if (q) q.position.set(q.userData.home[0] + x, q.userData.home[1] + y, q.userData.home[2] + z); }, see = (q, on) => { if (q) q.visible = on; };
     if (d.floor === undefined) d.floor = tableZ - Math.min(...['floor', 'side_left', 'face'].map(n => lowest(p[n])));
     const push = 10 * g(0.17, 0.035), low = 0.8 * g(0.20, 0.012); d.all.visible = u > a;
     at(p.floor, 0, 0, 420 * down(0, 0.07)); for (const [n, x, o] of [['side_left', 0.05, -1], ['side_right', 0.075, 1]]) { at(p[n], o * 190 * g(x, 0.06), push, -low); see(p[n], u > a + x); }
     at(p.back, 0, push, 260 * down(0.11, 0.06) - low); see(p.back, u > a + 0.11); const on = u > a + 0.20; for (const n of ['face', 'labels', 'handles', 'pull']) { at(p[n], 0, -170 * g(0.20, 0.06), 6.2 * g(0.262, 0.022)); see(p[n], on); }
     for (const n in p) if (/^bin/.test(n)) { at(p[n], 0, 0, 0); see(p[n], u > a + 0.30); }
-    const up = smooth((u - 0.69) / 0.06), f = snap((u - 0.73) / 0.13); if (u < 0.86) d.all.position.set(0, -AWAY - 60 * smooth((u - 0.69) / 0.05) * (1 - f) + AWAY * f, d.floor * (1 - up)); else slide(d, 110 * span(END + (u - 1), END + 0.02, END + 0.2));
+    const up = smooth((u - 0.757) / 0.05), f = snap((u - 0.79) / 0.12); if (u < 0.91) d.all.position.set(0, -AWAY - 60 * smooth((u - 0.757) / 0.045) * (1 - f) + AWAY * f, d.floor * (1 - up)); else slide(d, 110 * span(END + (u - 1), END + 0.02, END + 0.2));
   }
   const STAIR = 46; let swap = null;
   // labels go up and out of their fronts, others come down into them
@@ -762,9 +762,9 @@ const SHOTS = [
   [12.80, at('look', 84, -630, 100), [572, 825, 190], 5, 38, 1],
   [13.03, at('end', 84, 40, 90), [150, 150, 110], 34, 26, 0.90],
   [13.34, at('end', 84, 20, 88), [140, 160, 108], 36, 27, 0.90],
-  [13.46, at('end', 84, -110, 70), [150, 270, 110], 34, 30, 0.92],
-  [13.68, at('end', 84, -110, 70), [150, 270, 110], 30, 29, 0.92],
-  [13.88, at('end', 84, 0, 86), [150, 190, 106], 33, 24, 0.90],
+  [13.50, at('end', 84, -110, 66), [150, 260, 104], 34, 31, 0.92],
+  [13.74, at('end', 84, -110, 66), [150, 260, 104], 30, 30, 0.92],
+  [13.90, at('end', 84, 0, 86), [150, 190, 106], 33, 24, 0.90],
   [14.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
   [15.00, at('end', 84, 22.125, 78), [100.55, 161.025, 89.45], 31.80, 22.19, 0.86, 'last'],
 ];
