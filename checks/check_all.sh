@@ -9,9 +9,9 @@ py() { ${PYTHON:-python3} "$@" </dev/null; }
 bad=0
 echo "# assembly checks $(date '+%d %b %H:%M'), set-ups: ${*:-all}" > "$S"
 # (together, wrong, errors and top_bar have their own lists of cabinets)
-L="names together wrong errors top_bar print bodies islands overhang lock finger small seams"
+L="names together strength wrong errors top_bar print bodies islands overhang lock finger small seams"
 for c in $L; do
-    case $c in names|together|wrong|errors|top_bar|finger) py "check_$c.py";; *) py "check_$c.py" "$@";; esac > "$R/.check_$c.log" 2>&1; e=$?
+    case $c in names|together|strength|wrong|errors|top_bar|finger) py "check_$c.py";; *) py "check_$c.py" "$@";; esac > "$R/.check_$c.log" 2>&1; e=$?
     l=$(tail -1 "$R/.check_$c.log"); echo "$l"; echo "$l" >> "$S"; [ $e -ne 0 ] && bad=1
 done
 
