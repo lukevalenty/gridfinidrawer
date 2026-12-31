@@ -16,7 +16,7 @@ ok('a long bar that is two too tight stretches the other way, one is left alone'
 ok('odd ones are seen', F.odd([1, 4]) && !F.odd([3, 4])); ok('known well enough', F.firm([3, 3]) === F.USED && !F.firm([3, null]) && !F.firm([1, 1]) && !F.firm(null));
 // a printer that prints true, one a little thin and one a little fat: what a reading does, for every reading it can give (its own number, and one that is off by half a number)
 for (const [who, e, reads] of [['true', 0, [3]], ['a little thin', -0.0125, [3, 4]], ['a little fat', 0.0125, [2, 3]], ['thin', -0.025, [4]], ['fat', 0.025, [2]]]) for (const g of reads) { const left = e + F.correct([g, g]).contour; ok(`a printer that prints ${who}, read as ${g}: no worse than before, never past true by more than it was off`, Math.abs(left) <= Math.abs(e) + 1e-9, `${e} becomes ${left}`); }
-ok('the middle of the board is what prints true', F.ZERO === (F.MOST + 1) / 2);
+ok('the middle of the board is what prints true', F.GOOD[0] === (F.MOST + 1) / 2);
 // kept: by kind, a color of its own goes first, and nothing else gets in
 const kind = F.kind(W), fits = F.tidy({ [kind]: [3, 4], [F.keyOf(X, true)]: [2, 2], bad: [9, 0], '__proto__x': 'no', [kind + '<b>']: [1, 1.5] });
 ok('the numbers of the kind', String(F.find(fits, W).n) === '3,4' && F.find(fits, W).borrowed); ok('a color with its own', String(F.find(fits, X).n) === '2,2' && !F.find(fits, X).borrowed); ok('another kind has none', F.find(fits, Fil.colorsOf('GFA01')[0].code) === null); ok('nothing wrong is kept', !fits.bad && Object.keys(fits).every(k => !/[<>]/.test(k)), JSON.stringify(fits));
