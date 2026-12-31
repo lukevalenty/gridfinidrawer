@@ -204,7 +204,7 @@ drawer_apart = [];
 // parts and view units of single bins: which one of its drawer
 bin_no = 0;
 // How the panels hold together. any: hooks both ways, in any order (test-printed). The others go together in a fixed order and are EXPERIMENTAL. mixed: the best joint for every edge (lib/joints_mixed.scad). snaps: lib/joints_snaps.scad. ordered: lib/ordered.scad
-joint_style = "any"; // [any, solid, mixed, snaps, ordered]
+joint_style = "solid"; // [solid, any, mixed, snaps, ordered]
 // mixed: the cabinet too gets new joints. Off: it keeps its hooks, which are firmer once closed (calculated)
 mixed_cabinet = false;
 // mixed: how much thinner than drawn the printer prints every face, in mm (less than 0: fatter), as the fit gauge says. The joints' rooms get smaller or larger by it
@@ -868,6 +868,7 @@ module cabinet() {
     vp(0) piece("cabinet_side_left");
     vp(1) piece("cabinet_side_right");
     vp(2) { piece("cabinet_top"); piece("cabinet_bottom"); }
+    vp(0) top_bar_view("top_bar_left"); vp(1) top_bar_view("top_bar_right");
     vp(3) { piece("cabinet_back"); if (jm_ink) color(pt("cabinet_back")) bc_ink(); }
 }
 
@@ -908,8 +909,12 @@ module view_unit(n) {
     else if (n == "joining") side_by_side_assembly();
     else if (n == "back_code") bc_view();
     else if (n == "bin") bn_view(bin_no);
+    else if (n == "top_bar_left" || n == "top_bar_right") top_bar_view(n);
     else piece(n);
 }
+// a bar of the solid joints, home in its side
+module top_bar_one() xw_edges() if ($e > 0) sd_bar();
+module top_bar_view(n) if (sd) color(n == "top_bar_left" ? "#3a3d47" : "#3a3d48") if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) top_bar_one(); else top_bar_one();
 module label_insert_in_place_at0() face_frame() label_insert_in_place();
 
 // ---------------------------------------------------------------- print poses

@@ -226,7 +226,7 @@ function copyDrawer(k) {
   did(() => redo(M, [...at.slice(0, k + 1), k, ...at.slice(k + 1)], k + 1), `Copied ${called(L, k)}. The copy is above it${named(L, k) ? ', without the label' : ''}.`); return picked;
 }
 // what is one choice for all drawers says so while the settings of one drawer are open
-for (const [q, how] of [['#h-build', 'after'], ['#stopbox .t', 'after'], ['#thinstopbox .t', 'after'], ['#firmbox .t', 'after'], ['#keysbox .t', 'after']]) document.querySelector(q)[how](make('small', 'forall', 'The same for all drawers'));
+for (const [q, how] of [['#h-build', 'after'], ['#stopbox .t', 'after'], ['#thinstopbox .t', 'after'], ['#keysbox .t', 'after']]) document.querySelector(q)[how](make('small', 'forall', 'The same for all drawers'));
 // the picture opens the drawer that is worked on
 let latest = 0;      // the drawer somebody worked on last
 const watch = () => { const k = (tab === 'Item' || tab === 'All') && picked >= 0 ? picked : null; if (k !== null) latest = k; G.showOpen(k); };
@@ -348,7 +348,7 @@ const setSlides = v => { const L = G.drawers(), l = mine(L), ks = l.filter(k => 
 // a choice in a row that does not go now stays there, gray, and says why when it is tapped
 const shut1 = (b, why) => { b.why = why; b.classList.toggle('off', !!why); if (why) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); };
 $('stop').addEventListener('change', () => G.setMany({ simple_stop: $('stop').checked }));
-for (const [id, name] of [['keys', 'one_layer_keys'], ['thinstop', 'one_layer_stop'], ['firm', 'firm_corners']]) $(id).addEventListener('change', () => G.setMany({ [name]: $(id).checked }));
+for (const [id, name] of [['keys', 'one_layer_keys'], ['thinstop', 'one_layer_stop']]) $(id).addEventListener('change', () => G.setMany({ [name]: $(id).checked }));
 // a sliding cover. It takes one unit of the height, so the drawer gets one higher with it and one lower without it: the bins stay
 $('cover').addEventListener('change', () => {
   const L = G.drawers(), on = $('cover').checked, ks = mine(L).filter(k => L[k].wants !== on && (!on || !coverWhy(L, k))), f = d => ({ ...Drawers.resize(d, Math.max(on ? Drawers.coverLeast(V('grid_width')) : G.lowest(), d.u + (on ? 1 : -1))), wants: on }), no = on && cannot(L.map((d, k) => ks.includes(k) ? f(d) : d));
@@ -414,7 +414,6 @@ function settings(L) {
   tick('thinstop', thins.some(k => L[k].slides === 'simple' && !L[k].low), 'one_layer_stop', '',
     `To take it out, squeeze the pads on its two sides and pull.${stopped ? ` ${stopped.map(x => x[1] === x[0] ? `${x[1]} lanes, as many as without it` : `${x[1]} lanes, ${x[0]} without it`).join('; ')}.` : ''} Print the cabinet walls with the same choice.`);
   const fives = look.filter(k => L[k].type === 'bins' && !L[k].made);
-  tick('firm', fives.length, 'firm_corners', '', 'Tighter upper corners, and no side can go on the wrong way. These parts do not mix with ones printed without it.');
   // a cover of slats
   { const own = look.filter(k => L[k].type === 'bins'), can = own.filter(k => !coverWhy(L, k)), C = $('cover'), w = V('grid_width'), dp = V('grid_depth'), bed = Fit.BEDS[G.state.bed], no = can.length ? Fit.coverNo(bed, w, dp) : '';
     const say = { '': '', big: `The cover is ${Fit.coverSize(w, dp).map(Math.round).join(' x ')} mm, too big for the ${printer()}.`, mix: `The ${printer()} does not print PLA and TPU in one part${bed.mixes ? ' of this size' : ''}. For the cover you need a printer that does.`, tower: `The cover fits on the ${printer()}, but not with a prime tower beside it.` }[no] || (can.length && !Filaments.has(G.state.bed, 'GFU06') ? `There are no settings for TPU 75A on the ${printer()} yet, so check the filament maker’s.` : '');
@@ -500,7 +499,7 @@ $('shelf').addEventListener('change', () => { G.state.shelf = Math.min(9999, Mat
 const EXTRAS = [
   { p: 'carry_handle', n: 'Carry handle', t: 'Folds down into the top.', size: { grid_width: 4, grid_depth: 4 }, off: () => V('grid_width') >= 4 && V('grid_depth') >= 4 ? '' : 'Needs a width and a depth of 4 or more.' },
   { p: 'drawer_lock', n: 'Drawer lock', t: 'One sliding bar at the top keeps every drawer shut.', on: 'blade', no: 'none', size: { grid_width: 3 }, off: () => V('grid_width') >= 3 ? '' : 'Needs a width of 3 or more.' },
-  { p: 'covered_drawers', n: 'Covered drawers', t: 'Each drawer closes the one below, so small things stay in their own drawer when the cabinet tips over.', must: () => Drawers.thin(G.drawers()) ? 'Thin drawers need this: the drawer above is their lid.' : '' },
+  { p: 'covered_drawers', n: 'Covered drawers', t: 'Each drawer closes the one below, so small things stay in their own drawer when the cabinet tips over. The drawers\' bottoms print with small supports that you take off.', must: () => Drawers.thin(G.drawers()) ? 'Thin drawers need this: the drawer above is their lid.' : '' },
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
   { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
   { p: 'bin_stacking_lip', n: 'Room for stackable bins', t: 'For bins with a stacking rim. Drawers are 4.4 mm taller.' },

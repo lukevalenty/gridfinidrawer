@@ -72,7 +72,7 @@ function parts(id, k, X = setOf(id)) {
 // ---------------------------------------------------------------- opened up: every big part where it sits, with its words. A drawer from above, its front toward the reader; the cabinet from the front
 // where: part -> [x, y, w, h] of the picture
 const SEEN = { drawer: { drawer_back: [0.27, 0, 0.46, 0.17], drawer_floor: [0.27, 0.22, 0.46, 0.5], drawer_side_left: [0.135, 0.22, 0.115, 0.5], drawer_side_right: [0.75, 0.22, 0.115, 0.5], drawer_face: [0.12, 0.77, 0.76, 0.2], slider_left: [0, 0.22, 0.115, 0.5], slider_right: [0.885, 0.22, 0.115, 0.5] },
-  cabinet: { lock_cover: [0.1, 0, 0.25, 0.12], lock_bar: [0.375, 0, 0.25, 0.12], lock_portal: [0.65, 0, 0.25, 0.12], cabinet_top: [0.06, 0.16, 0.88, 0.15], cabinet_side_left: [0, 0.35, 0.17, 0.44], cabinet_side_right: [0.83, 0.35, 0.17, 0.44], cabinet_back: [0.2, 0.35, 0.6, 0.44], cabinet_bottom: [0.06, 0.83, 0.88, 0.15] } };
+  cabinet: { lock_cover: [0.1, 0, 0.25, 0.12], lock_bar: [0.375, 0, 0.25, 0.12], lock_portal: [0.65, 0, 0.25, 0.12], cabinet_top: [0.06, 0.16, 0.88, 0.13], top_bar_left: [0, 0.32, 0.31, 0.075], top_bar_right: [0.69, 0.32, 0.31, 0.075], cabinet_side_left: [0, 0.425, 0.17, 0.375], cabinet_side_right: [0.83, 0.425, 0.17, 0.375], cabinet_back: [0.2, 0.425, 0.6, 0.375], cabinet_bottom: [0.06, 0.83, 0.88, 0.15] } };
 const LIKE = { cover_floor: 'drawer_floor', cover_side_left: 'drawer_side_left', cover_side_right: 'drawer_side_right', cover_front: 'drawer_face' }, seat = e => LIKE[e.part] || e.part;
 // words in a box: as large as they fit, in as many lines as it takes; upright where the box is narrow
 function words1(p, l, [x, y, w, h], most) {
@@ -118,7 +118,7 @@ function rows() {
   kids.push(ul); if (blank && l.length) kids.push(make('p', 'note', 'The names on the parts are switched off, so there are no numbers either.')); side.replaceChildren(...kids);
 }
 // what is too small for words, or would show them
-const small = part => /^bin/.test(part) ? 'Without a number, so it can move to any drawer.' : /^labels/.test(part) ? 'The word on it tells you which drawer.' : /^(handles|cover_handle|carry_handle)/.test(part) ? 'Without a number, because you would see it.' : 'Too small for a number.';
+const small = part => /^top_bar/.test(part) ? 'Without a number: it is thin, and it sits inside the cabinet, along the top of its side.' : /^bin/.test(part) ? 'Without a number, so it can move to any drawer.' : /^labels/.test(part) ? 'The word on it tells you which drawer.' : /^(handles|cover_handle|carry_handle)/.test(part) ? 'Without a number, because you would see it.' : 'Too small for a number.';
 function go(p) { pick = p; show(); if (matchMedia('(max-width: 760px)').matches && pick) side.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 // printed parts that have this number on them although their drawer has another one now: [where they belong, 'gone' for a drawer that is no more]
 const olds = t => { const o = new Map(); for (const x of Printed.now.plates) if (x.state !== 'planned') for (const p of x.parts) if (p.said === t) { const id = String(p.cab).replace(/#\d+$/, ''), now = typeof p.drawer === 'number' && ids().includes(id) ? W.text(W.at(p.cab, p.drawer)) : 'gone'; if (now !== t) o.set(now, now === 'gone' ? null : { id, k: p.drawer }); } return [...o]; }, ids = () => P().cabs();

@@ -17,13 +17,13 @@ const WHOLE = [...EACH, 'heights', 'safe_edges', 'drawer_lock', 'feet', 'foot_sh
 // (thin and slim drawers, drawers.js: THIN and SLIM below)
 const DRAWER = {
   drawer_floor: ['grid_width', ...EACH, 'open_pockets', 'bottom'],
-  drawer_side_left: [...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides', 'firm_corners'],
-  drawer_side_right: ['grid_width', ...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides', 'firm_corners'],
-  drawer_back: ['grid_width', ...EACH, 'u', 'bins', 'firm_corners'],
-  drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges', 'firm_corners', 'front_side_gap'],
+  drawer_side_left: [...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides'],
+  drawer_side_right: ['grid_width', ...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides'],
+  drawer_back: ['grid_width', ...EACH, 'u', 'bins'],
+  drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges', 'front_side_gap'],
   pull: ['grid_width', ...EACH, 'u', 'handle_style'],            // the standard handle on the front: a body of its own, so it can have another color
-  slider_left: [...EACH, 'kinds', 'lever_marks', 'firm_corners'],
-  slider_right: [...EACH, 'kinds', 'lever_marks', 'firm_corners'],
+  slider_left: [...EACH, 'kinds', 'lever_marks'],
+  slider_right: [...EACH, 'kinds', 'lever_marks'],
   handles: ['grid_width', ...EACH, 'u', 'handle_style'],
   labels: ['grid_width', ...EACH, 'u', 'handle_style', 'label_texts'],
 };
@@ -31,6 +31,8 @@ const CABINET = {
   cabinet_side_left: ['wide', ...WHOLE, 'all_slides', 'handle_feet'],
   cabinet_side_right: ['grid_width', ...WHOLE, 'all_slides', 'handle_feet'],
   cabinet_top: ['grid_width', ...WHOLE, 'carry_handle', 'lock_marks'],
+  top_bar_left: ['wide', ...WHOLE, 'all_slides', 'handle_feet'],            // the bars that hold the top: each lies in its side
+  top_bar_right: ['grid_width', ...WHOLE, 'all_slides', 'handle_feet'],
   cabinet_bottom: ['grid_width', 'ground', 'grid_depth', 'covered_drawers', 'joint_marks', 'safe_edges', 'drawer_lock', 'feet', 'foot_shape', 'solid', 'carry_handle', 'bottom_edge_closed'],
   cabinet_back: ['grid_width', ...WHOLE, 'carry_handle', 'solid_back', 'back_code', 'back_code_size'],      // (never the code itself: that changes with every setting)
   back_code: ['grid_width', ...EACH, 'heights', 'drawer_lock', 'back_code', 'back_code_size', 'back_code_ink', 'back_code_rows'],      // the QR code and the words outside on the back (backcode.js)
@@ -51,7 +53,7 @@ const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'botto
 const COVER = ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'handles'];
 const standing = d => STANDING[d.made], LONGER = Object.fromEntries(['handles', 'labels'].map(n => [n, [...DRAWER[n], 'slides']]));      // LONGER: a low one in one piece has a longer fold-out pull (drawers.js: deep)
 SLIM.slider_left = SLIM.slider_right = DRAWER.slider_left;
-const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'firm_corners', 'feet_style'];
+const SPECIAL = ['drawer_slides', 'drawer_slides_each', 'simple_stop', 'simple_drawer_build', 'wall_takes_both', 'handle_style_each', 'one_layer_groove', 'one_layer_pull', 'one_layer_stop', 'one_layer_keys', 'feet_style'];
 const BOTTOM = ['drawer_covers', 'drawer_bottom', 'drawer_bottoms', 'divider_layouts', 'divider_height', 'divider_scoops', 'drawer_things', 'bin_label_style', 'only_bins', 'own_drawer_width', 'own_drawer_depth', 'own_drawer_things', 'own_drawer_inside_width', 'own_drawer_inside_depth', 'own_drawer_inside_height', 'own_drawer_spare'];
 const EVERYDAY = new Set(['num_drawers', 'bin_units', 'drawer_bin_units', ...BOTTOM, ...SPECIAL, ...VIEW_ONLY, ...[...Object.values(DRAWER), ...Object.values(CABINET)].flat()]);
 
@@ -61,7 +63,7 @@ function Units(params, lit) {
   // settings: {name: value}, those that differ from the model's defaults at least
   function design(settings) {
     const s = { ...def, ...settings }, L = s.drawers = Drawers.list(s);
-    s.heights = L.map(d => d.v); s.special = Drawers.special(L) || L.some(standing) || !!s.firm_corners;
+    s.heights = L.map(d => d.v); s.special = Drawers.special(L) || L.some(standing);
     s.other = Object.entries(settings).filter(([k, v]) => !EVERYDAY.has(k) && !same(v, def[k])).sort((a, b) => a[0] < b[0] ? -1 : 1);
     return s;
   }
@@ -197,7 +199,7 @@ function Units(params, lit) {
     // bin: which one of its drawer
     const bins = (list, k, x) => list.forEach((q, i) => { const { set, slot } = bin(s, q); out.push({ unit: 'bin', drawer: k, bin: i, set, slot, key: `bin ${slot} ${JSON.stringify(set)}`, at: [42 * q[1], 42 * q[2] + x[1], x[2]], turn: 0, ink: (q[6].find(a => a[0] === 'ink') || [])[1], color: (q[6].find(a => a[0] === 'color') || [])[1] }); });
     if (s.only_bins) { bins(s.own_drawer_things, 0, [0, 0, 0]); return { units: out, s, m }; }
-    for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back']) add(unit, 0, [0, 0, 0]);
+    for (const unit of ['cabinet_side_left', 'cabinet_side_right', 'cabinet_top', 'cabinet_bottom', 'cabinet_back', 'top_bar_left', 'top_bar_right']) add(unit, 0, [0, 0, 0]);
     if (s.feet && s.feet_style !== 'solid') add('feet', 0, [0, 0, 0]);
     if (Drawers.BASES[s.floor_base]) { add('floor_base', 0, [0, 0, 0]); add('base_feet', 0, [0, 0, 0]); }
     if (s.drawer_lock !== 'none') add('lock', 0, [0, 0, 0]);
@@ -223,7 +225,7 @@ function Units(params, lit) {
 // The color tag of a body: by it paint.js knows the piece. For the cabinet's parts the model's own (functions pc, pt and pu); every drawer's parts are pieces of their own ('drawer_back_2|text').
 // body: 0 the part, 1 the text on it, 2 its symbols, 3 words on bins that are part of it; of a drawer in one piece 0 its front (where that clicks on, all of its body that has no color of its own: its bottom) and 4 its sides, 5 back, 6 bottom, 7 handle (lib/drawer_colors.scad). own: the bin's own colors { ink, color }
 const TEXT = { cabinet_side_left: 'f2f2e1', cabinet_side_right: 'f2f2e2', cabinet_top: 'f2f2e3', cabinet_bottom: 'f2f2e4', cabinet_back: 'f2f2e5', back_code: 'f2f2e5' };
-const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', back_code: '3a3d45', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030', floor_base: '3a3d46' };
+const BODY = { cabinet_side_left: '3a3d41', cabinet_side_right: '3a3d42', cabinet_top: '3a3d43', cabinet_bottom: '3a3d44', cabinet_back: '3a3d45', top_bar_left: '3a3d47', top_bar_right: '3a3d48', back_code: '3a3d45', bin: 'd9d4c9', carry_handle: 'e8a33a', ch_dowel: '9aa0a6', feet: '2c2c2c', joining: 'e0a030', floor_base: '3a3d46' };
 const ONE = ['sides', 'back', 'bottom', 'pull'];
 Units.tag = (unit, body, drawer, s, own) => {
   const d = DRAWER[unit] && s && s.drawers ? s.drawers[drawer] : null;

@@ -21,7 +21,7 @@ const L = {
   bin_units: ['size', 'Height of a new drawer', 'For Gridfinity bins this high, in steps of 7 mm. Drawers without a height of their own use it too.', 'units', { r: [4, 20, 1] }],
   drawer_bin_units: ['size', 'Height of each drawer', '', 'units mixed', { link: 'drawer-base' }],
 
-  covered_drawers: ['drawers', 'Covered drawers', 'The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too.', 'lid spill'],
+  covered_drawers: ['drawers', 'Covered drawers', 'The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too. The bottoms print with small supports that you take off.', 'lid spill'],
   cover_gap: ['drawers', 'Space under each cover', 'Covered drawers only.', 'gap clearance', { r: [0.5, 4, 0.1] }],
   bin_stacking_lip: ['drawers', 'Room for stackable bins', 'Bins with a stacking rim need 4.4 mm more. Without it, drawers start at a height of 5.', 'lip'],
   bin_headroom: ['drawers', 'Space above the bins', 'In the top drawer, the tightest one.', 'clearance headroom', { r: [0.5, 20, 0.05] }],
@@ -50,7 +50,6 @@ const L = {
   one_layer_pull: ['drawers', 'Handle of thin drawers', 'Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle. Folds flat: a handle that lies flat in the front, from 3 wide. It makes the drawer 10 mm shorter inside, and 3 wide there is no room for a label.', 'pull push button arm grip fold flat flush thin pencils experimental', { link: 'drawer-base', o: { columns: 'Left, middle, right', push_button: 'Push button', folding: 'Folds flat' } }],
   one_layer_stop: ['drawers', 'Stop on thin drawers', 'Only without sliders. Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'catch thin pencils simple squeeze pads release', { link: 'drawer-more' }],
   one_layer_keys: ['drawers', 'Flaps to lift the pencils', 'Thin pencil drawers with round grooves only.', 'keys pick up thin pencils experimental', { link: 'drawer-inside' }],
-  firm_corners: ['drawers', 'Firmer drawer corners', 'For drawers with sliders. Their sides, back, front and sliders go together only with others made this way.', 'ribs groove joint stiff loose', { link: 'drawer-more' }],
   drawer_slides: ['drawers', 'How the drawers slide', '', 'sliders simple rails', { link: 'drawer-base', o: { sliders: 'With sliders', simple: 'Simple, no sliders' } }],
   drawer_slides_each: ['drawers', 'How each drawer slides', '', 'sliders simple rails mixed', { link: 'drawer-base' }],
   simple_drawer_build: ['drawers', 'How drawers without sliders are made', '', 'simple one piece front', { link: 'drawer-more', o: { body_front: 'Body and front', one_piece: 'All in one piece' } }],
@@ -127,7 +126,7 @@ const L = {
   face_thickness: ['walls', 'Drawer fronts', 'Automatic follows the wall thickness.', 'face', { r: [0, 14, 0.1], auto: v => wall(v) + v('face_skin'), least: 7.5, was: [6.5, 14] }],
   panel_thickness: ['walls', 'Top, bottom and back', 'Automatic follows the wall thickness.', 'panel', { r: [0, 12, 0.1], auto: wall, least: 6.8, was: [5.2, 12] }],
   drawer_back_thickness: ['walls', 'Drawer backs', 'Automatic follows the wall thickness. At most 1.7 mm thinner than the drawer sides.', '', { r: [0, 12, 0.1], auto: wall, least: 5.6, was: [5.2, 12] }],
-  face_skin: ['walls', 'Solid layer on drawer fronts', 'Hides the joints behind it.', '', { r: [0.8, 3, 0.1] }],
+  face_skin: ['walls', 'Solid layer on drawer fronts', 'The outside, before the pockets of the joints begin.', '', { r: [0.8, 3, 0.1] }],
   face_chamfer: ['walls', 'Slope on the front edges of drawer fronts', '', 'chamfer', { r: [0, 4, 0.25] }],
   face_back_round: ['walls', 'Rounding on the back edges of drawer fronts', '', '', { r: [0, 4, 0.25] }],
   panel_overhang: ['walls', 'Top and bottom stick out', '', 'overhang', { r: [0, 10, 0.5] }],
@@ -142,7 +141,6 @@ const L = {
   lever_marks: ['names', 'Unlock levers', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
   assembly_marks: ['names', 'Part names', 'DRAWER LEFT, CABINET BOTTOM and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'cab-marks' }],
   back_code: ['names', 'On the back, outside', 'A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts.', 'qr link code address scan outside', { o: { none: 'Nothing', link: 'Name and address', code: 'Address and QR code' } }],
-  joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
 
   cabinet_number: ['link', 'Number of the cabinet', 'Among several. It stands on its parts. Only in links: a project keeps it by itself (project.js).'],      // (a group of its own, so no list of settings has it)
@@ -160,8 +158,6 @@ const L = {
   groove_undercut: ['fit', 'Slope behind each lip', '', 'slider groove', { r: [0.6, 1.4, 0.05] }],
   groove_lead_in: ['fit', 'Wider start of the grooves', 'Helps the slider in.', 'slider', { r: [0, 30, 1] }],
   slide_max_width: ['fit', 'Tallest slider', '0 means no limit.', 'slider', { r: [0, 60, 0.05] }],
-  socket_fit: ['fit', 'Play in the clip sockets', '', 'clearance tolerance tight loose gap', { r: [0.2, 1.2, 0.05] }],
-  socket_taper: ['fit', 'Clips bend little by little', 'On their way in.', 'taper'],
   handle_flip_fit: ['fit', 'Play in the fold-out handle hinge', 'Print again: DRAWER HANDLE.', 'clearance tolerance tight loose gap', { r: [0.15, 0.4, 0.05] }],
   label_detent: ['fit', 'How firmly a label clicks in', 'Print again: the labels.', 'tight loose', { r: [0, 0.8, 0.1] }],
   foot_fit: ['fit', 'How tightly the feet sit', 'More holds tighter.', 'tight loose', { r: [0, 0.4, 0.05] }],
@@ -185,7 +181,7 @@ const range = p => (L[p.name] && L[p.name][4] && L[p.name][4].r) || (p.min !== u
 // single parts for the STL list
 const PARTS = {
   drawer_floor: 'DRAWER BOTTOM', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'DRAWER LEFT', drawer_side_right: 'DRAWER RIGHT', drawer_back: 'DRAWER BACK', drawer_face: 'DRAWER FRONT',
-  slider_left: 'LEFT SLIDER', slider_right: 'RIGHT SLIDER', cabinet_side_left: 'CABINET LEFT', cabinet_side_right: 'CABINET RIGHT', cabinet_top: 'CABINET TOP', cabinet_bottom: 'CABINET BOTTOM', cabinet_back: 'CABINET BACK',
+  slider_left: 'LEFT SLIDER', slider_right: 'RIGHT SLIDER', cabinet_side_left: 'CABINET LEFT', cabinet_side_right: 'CABINET RIGHT', cabinet_top: 'CABINET TOP', cabinet_bottom: 'CABINET BOTTOM', cabinet_back: 'CABINET BACK', top_bar_left: 'TOP BAR LEFT', top_bar_right: 'TOP BAR RIGHT',
   labels: 'All labels', labels_plate: 'All labels, without the words', labels_text: 'Only the words of the labels', handle: 'One fold-out drawer handle', handles: 'All fold-out drawer handles',
   carry_handle: 'CARRY HANDLE', ch_dowel: 'HANDLE PIN', ch_dowels: 'HANDLE PIN, both', tpu_feet: 'All feet (TPU)', cabinet_bottom_feet: 'Feet for printing with the bottom (TPU)',
   release_key: 'Release key', lock_portal: 'LOCK FRAME', lock_bar: 'LOCK BAR', lock_cover: 'LOCK COVER', lock_bar_marks: 'Only the symbols of the lock bar', lock_top_marks: 'Only the lock symbols of the top',

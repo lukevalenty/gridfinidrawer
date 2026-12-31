@@ -142,6 +142,7 @@ function STEP(unit, x, s, t, a, b) {
     else x = shift(x, 1, [[a.gd / 2 - 8, dy / 2], [a.gd / 2 + 8, dy / 2]]);
     return unit === 'cabinet_top' ? shift(x, 2, [[-1e3, dz]]) : x;
   }
+  if (unit === 'top_bar_left' || unit === 'top_bar_right') { if (unit === 'top_bar_right') x = shift(x, 0, [[-1e3, dx]]); D(); return shift(x, 2, [[-1e3, dz]]); }
   if (unit === 'cabinet_back') { W(); x = shift(x, 1, [[-1e3, dy]]); const c = (a.z0 + a.z1) / 2; return shift(x, 2, [[c - 8, dz / 2], [c + 8, dz / 2]]); }
   if (unit === 'floor_base') return shift(shift(x, 0, mid(half(46))), 1, [[a.gd / 2, dy]]);
   if (unit === 'feet' || unit === 'base_feet') { x = shift(x, 0, [[a.gw / 2, dx]]); return shift(x, 1, [[a.gd / 2, dy]]); }

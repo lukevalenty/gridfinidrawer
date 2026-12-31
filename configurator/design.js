@@ -16,13 +16,13 @@ const V = 2;      // 2: has thin or slim drawers, or choices for single drawers;
 // Things that were once offered, and what stands in for them today. Add to this when something goes; never remove from it.
 // Without a rule here a setting that is gone is left out, and an option that is gone goes back to the default.
 const GONE = {
-  settings: { simple_release: () => null },      // old name: v => [new name, new value], or null: nothing is said. (Every simple drawer is let out by squeezing now)
+  settings: { simple_release: () => null, ...Object.fromEntries(['joint_style', 'joint_fit', 'ordered_parts', 'mixed_cabinet', 'firm_corners', 'joint_dots', 'socket_fit', 'socket_taper'].map(k => [k, () => null])) },      // old name: v => [new name, new value], or null: nothing is said. (Every simple drawer is let out by squeezing now)
   options: { handle_style: { d_pull: 'original', bar: 'original', knob: 'original', finger_recess: 'original', edge_lip: 'original', slot: 'original', label_lip: 'original', side_grips: 'original' }, simple_drawer_build: { parts: 'body_front' } },      // setting: { old option: today's }
   printers: {},                          // old key: today's key
   filaments: {},                         // product code: { hex, family }; the nearest color of that family's first type is used
 };
 const EACH = { drawer_slides_each: 'drawer_slides', drawer_bottoms: 'drawer_bottom', handle_style_each: 'handle_style' };      // lists with a choice for single drawers, and the setting that has the same choices for all
-const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer', 'back_code_ink'];      // never part of a design
+const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer', 'back_code_ink', 'joint_style', 'joint_fit', 'ordered_parts', 'mixed_cabinet', 'firm_corners', 'joint_dots', 'socket_fit', 'socket_taper'];      // never part of a design. (The joints are the same for everybody)
 const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks', 'lever_marks'];                                  // automatic values that belong to the printer
 // Links and saved designs from before DEFAULTS[6]: the feet their printer started with. (Now: Fit.auto.)
 const OLD_FEET = bed => bed === 'h3c' ? { feet_style: 'printed', foot_shape: 'L' } : { feet_style: 'push_in', foot_shape: 'round' };

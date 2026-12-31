@@ -1,7 +1,7 @@
 // The light parts of the live 3D view (view_light = true, only with view_unit): the finished cabinet as one sees it, open or closed, from any side,
 // built from as few pieces as possible. Included by gridfinidrawer.scad. Nothing here is ever printed: export_part() never comes here.
 //   left out    what lies between two parts: guide blocks, keys, sockets, the hooks' teeth and posts, feet inside the panel, ridges behind the labels
-//   kept        every outside face, seam, window, groove, word; and where a hook shows on a panel's inner face, the slits round it (vl_slits)
+//   kept        every outside face, seam, window, groove, word; and where a joint shows on a panel's inner face, its seam
 function vl_mir(P) = [for (p = P) [-p[0], p[1]]];
 // ---- the slits round a pair of hooks, on the face it shows on: two outlines, (u, v) as in lib/xclip.scad and lib/xany.scad, for the hook on the +u side
 vl_t = 0.6;             // they run on this far beyond the panel's end
@@ -64,7 +64,7 @@ module vl_floor_body() {
 }
 module vl_floor() difference() {
     if (bt_grid()) vl_floor_body(); else bt_body();
-    vl_xy(fl_z0 - 1, fl_z0 + xd_h + xd_air) let (G = vl_xf(xd_c)) vl_poly(concat([for (y = xj_dy, s = [0, 1]) each vl_put(G, [s * gw, y], [0, 1], [2 * s - 1, 0])], [for (x = xj_dx, s = [0, 1]) each vl_put(G, [x, s * gd], [1, 0], [0, 2 * s - 1])]));
+    if (!sd) vl_xy(fl_z0 - 1, fl_z0 + xd_h + xd_air) let (G = vl_xf(xd_c)) vl_poly(concat([for (y = xj_dy, s = [0, 1]) each vl_put(G, [s * gw, y], [0, 1], [2 * s - 1, 0])], [for (x = xj_dx, s = [0, 1]) each vl_put(G, [x, s * gd], [1, 0], [0, 2 * s - 1])]));
     vl_words("drawer_floor");
 }
 // in the walls' lower rim: the release holes beside the floor's hooks, and the hooks' room as far as it shows through the slits. P their pairs' middles, U along the edge, V into the wall
@@ -245,7 +245,8 @@ module vl_sbs(top, side) if (sbs_enable && (top ? sbs_top_keys : sbs_bottom_keys
 module vl_wall_body() let (x = cab_x0 + wt) {
     difference() {
         xw_blank();
-        vl_yz(x - xw_sk, x + 1) let (G = vl_xa(xc_w)) vl_poly(concat([for (q = xj_wt) each vl_put(G, [q[1], cab_z1], [1, 0], [0, 1])], [for (q = xj_wb) each vl_put(G, [q[1], cab_z0], [1, 0], [0, -1])], [for (q = xj_wk) each vl_put(G, [back_y0 - fit, q[1]], [0, 1], [1, 0])]));
+        // (solid joints: the bar's groove; the feet are out of sight)
+        if (sd) xw_edges() if ($e > 0) sb_groove(); else vl_yz(x - xw_sk, x + 1) let (G = vl_xa(xc_w)) vl_poly(concat([for (q = xj_wt) each vl_put(G, [q[1], cab_z1], [1, 0], [0, 1])], [for (q = xj_wb) each vl_put(G, [q[1], cab_z0], [1, 0], [0, -1])], [for (q = xj_wk) each vl_put(G, [back_y0 - fit, q[1]], [0, 1], [1, 0])]));
         for (z = [cab_z0 - 40 + 0.01, cab_z1 - 0.01]) translate([-500, -5, z]) cube([1000, 5 + xw_fg, 40]);
         if (safe_edges) translate([cab_x0, 0, cab_z0 - panel_t - 1]) linear_extrude(cabinet_height + 2) polygon([[-1, -1], [1, -1], [-1, 1]]);
         place([x, -1, 0], neg(X), Z, Y) linear_extrude(gd + 1 + fit) for (k = [0 : num_drawers - 1]) in_drawer(k) translate([0, drawer_z(k) + slide_z()]) groove_2d();
@@ -274,13 +275,14 @@ module vl_top() {
     difference() {
         union() { panel_blank(cab_z1, cab_z1 + panel_t, ["chamfer", panel_edge_chamfer], ["round", pe_r]); panel_on_wall(cab_z1, xw_y0 > 0 ? [[0, xw_y0 + 0.5]] : []); }
         vl_seam(1, xw_y0, back_y0 + panel_t + 1); xp_rear(true) vl_seam_back(true, false);
-        vl_xy(cab_z1 - 1, cab_z1 + 4.4) vl_poly(vl_level(true));
+        if (!sd) vl_xy(cab_z1 - 1, cab_z1 + 4.4) vl_poly(vl_level(true));
         vl_words("cabinet_top");
         vl_top_cut();
         vl_sbs(true);
         vl_dimples();
         drawer_lock_top_cut();
     }
+    if (sd) sd_wall_behind(true);
     vl_top_add();
     vl_by(-1) drawer_lock_top_add();
 }
@@ -290,10 +292,11 @@ module vl_bottom_windows() { w = cab_x1 - cab_x0 - 2 * wt; f1 = ch_open_rect[2] 
         if (b1 - 10 - b0 >= 40) translate([0, b0 - 10]) diag_windows(w, b1 - b0 + 10, flip = true);
         if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0]) translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
     } }
-module vl_bottom() difference() {
+module vl_bottom() { vl_bottom_body(); if (sd) sd_wall_behind(false); }
+module vl_bottom_body() difference() {
     union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); panel_on_wall(cab_z0 - panel_edge_chamfer - 0.01, kc_tabs(-1)); if (ft_solid()) vl_feet_solid(); }
     vl_seam(-1, xw_yb, back_y0 + panel_t + 1); xp_rear(false) vl_seam_back(false, false);
-    vl_xy(cab_z0 - 4.4, cab_z0 + 1) vl_poly(vl_level(false));
+    if (!sd) vl_xy(cab_z0 - 4.4, cab_z0 + 1) vl_poly(vl_level(false));
     if (lighten_panels) translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) vl_bottom_windows($fn = 24);
     vl_words("cabinet_bottom");
     bottom_panel_cut();
@@ -317,7 +320,7 @@ module vl_back() difference() {
     xb_blank();
     vl_seam(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); for (t = [true, false]) xb_edge(t) vl_seam_back(t, true);
     if (kc_on) vl_kc_feet();
-    vl_xz(back_y0 - 1, back_y0 + 4.4) vl_poly(vl_upright());
+    if (sd) sd_wall_room(); else vl_xz(back_y0 - 1, back_y0 + 4.4) vl_poly(vl_upright());
     if (lighten_panels) place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24);
     vl_words("cabinet_back");
     bc_cut();
@@ -380,6 +383,8 @@ module vl_top_cut() if (carry_handle) { if (!ch_dw) top_panel_cut(); else { ch_t
 // ---- by name. Thin and slim drawers, and a cabinet that has any, are the printed parts themselves
 vl_special = len([for (u = du_all) if (u < 4) 1]) > 0;
 module vl_part(name) {
+    // (solid joints: a drawer's walls are simple parts now, and they show their hooks when it stands open)
+    if (sd && search([name], ["drawer_side_left", "drawer_side_right", "drawer_back", "drawer_face"])[0] != []) part_asm(name); else
     if (th_() && search("drawer_", name) != [] && (name == "drawer_floor" || name == "drawer_side_left" || name == "drawer_side_right" || name == "drawer_back" || name == "drawer_face")) part_asm(name);
     else if (op() && (name == "drawer_floor" || name == "drawer_face")) part_asm(name);
     else if (ol_() && (name == "drawer_floor" || name == "slider_left" || name == "slider_right") || vl_special && (name == "cabinet_side_left" || name == "cabinet_side_right" || name == "cabinet_top" || name == "cabinet_bottom" && drawer_units(0) < 4 || name == "cabinet_back")) part_asm(name);
