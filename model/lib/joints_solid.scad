@@ -254,4 +254,8 @@ module sd_floor_supports() if (floor_flush) {
     let (X = sd_fx()) translate([0, gd, 0]) { for (x = X) fs_tooth(x - st_w / 2, x + st_w / 2, st_r + 1, st_s()); fs_strip(X[0] - st_w / 2, X[len(X) - 1] + st_w / 2); }
     let (X = or_tx(), h = tf_w / 2 + tf_s) mirror([0, 1, 0]) { for (x = X) fs_tooth(x - h, x + h, tf_r); fs_strip(X[0] - h, X[len(X) - 1] + h); }
 }
+// HOW THE PARTS GO TOGETHER, for pictures and instructions: mm from where each part ends up. Cabinet: [a side stands so far to the rear and goes forward, the back starts so far up, a bar waits so far to the
+// rear, its front end at home, its rear end at home, it may go on so far until it is snug]. Drawer (in_d): [its walls start so far to the rear, and so much lower than they end, its front starts so far up]
+function sd_moves() = [sd_S, sd_S, sb_S, sb_a, sb_end(), sb_x];
+function sd_moves_d() = [mj_S, mj_d, sp_up];
 module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); tf_tabs(); st_tongues(); }

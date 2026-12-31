@@ -208,7 +208,7 @@ joint_style = "solid"; // [solid, any, mixed, snaps, ordered]
 // mixed: the cabinet too gets new joints. Off: it keeps its hooks, which are firmer once closed (calculated)
 mixed_cabinet = false;
 // mixed: how much thinner than drawn the printer prints every face, in mm (less than 0: fatter), as the fit gauge says. The joints' rooms get smaller or larger by it
-joint_fit = -0.07;      // (-0.07: no number yet. Then the rooms are so large that it goes together on any printer, and the joints are no firmer than those of joint_style = "any")
+joint_fit = 0;
 jfs = joint_style == "mixed" || joint_style == "solid" ? 0.07 + joint_fit : 0;      // (0.07: on a printer that prints true the rooms may be this much smaller at every face than those for any printer)
 $fn = 40;
 eps = 0.01;
@@ -964,6 +964,9 @@ module part_asm(name) {
     else if (name == "cabinet_top") cabinet_top();
     else if (name == "cabinet_bottom") cabinet_bottom();
     else if (name == "cabinet_back") cabinet_back();
+    else if (name == "top_bar_left") { top_bar_one(); }
+    else if (name == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) { top_bar_one(); }
+    else if (name == "drawer_floor_supports") { sd_floor_supports(); }
 }
 function m_apply(M, p) = [for (i = [0 : 2]) M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3]];
 function box_corners(lo, hi) = [for (x = [lo[0], hi[0]], y = [lo[1], hi[1]], z = [lo[2], hi[2]]) [x, y, z]];
