@@ -20,7 +20,11 @@ const [,, picture, preset, width = 1440, height = 900] = process.argv, dir = pat
     }
     await wait(1500);
     // the newest rules for links (linkmodel.js: load): not there at first; without them a clear word; with them links open, and what goes out is as short as here
-    const L = require('../linkmodel.js'), S = require('../sharecode.js'), last = L.EPOCHS.length - 1, lists = require('./link_designs.json'), set = lists.sets[1], of = c => S.decode(c), ask = async (hash, want) => { await run(`document.getElementById('incoming').close()`); await wait(300); await run(`(location.hash = ${JSON.stringify(hash)}, 0)`); let t = ''; for (let i = 0; i < 40; i++) { await wait(250); t = String(await run(`document.getElementById('incoming').open ? ['in-title', 'in-name', 'in-size'].map(i => document.getElementById(i)).filter(e => e.offsetHeight).map(e => e.textContent).join(' / ') : ''`)); if (t.includes(want)) return; } throw new Error(`the link ${hash.slice(0, 30)}... says “${t}”, not “${want}”`); };
+    const L = require('../linkmodel.js'), S = require('../sharecode.js'), last = L.EPOCHS.length - 1, lists = require('./link_designs.json'), set = lists.sets[1], of = c => S.decode(c), ask = async (hash, want) => {
+      // (closing the question before takes its link out of the address. Only then is the same link a new one)
+      await run(`document.getElementById('incoming').close()`); for (let i = 0; i < 80 && await run('!!location.hash'); i++) await wait(250); await wait(300); await run(`(location.hash = ${JSON.stringify(hash)}, 0)`);
+      let t = ''; for (let i = 0; i < 100; i++) { await wait(250); t = String(await run(`document.getElementById('incoming').open ? ['in-title', 'in-name', 'in-size'].map(i => document.getElementById(i)).filter(e => e.offsetHeight).map(e => e.textContent).join(' / ') : ''`)); if (t.includes(want)) return; }
+      throw new Error(`the link ${hash.slice(0, 30)}... says “${t}”, not “${want}”. ${await run("JSON.stringify([location.hash.slice(0, 20), !!window.LinkRefs, !!window.LinkWords, performance.getEntriesByType('resource').filter(r => /link(words|refs)/.test(r.name)).map(r => [r.name.split('/').pop(), Math.round(r.startTime), Math.round(r.duration), r.responseStatus]), Math.round(performance.now())])")}`); };
     const one = L.encode(of(lists.opened[0]), last), all = L.encodeSet({ ...set, cabs: set.cabs.map(of) }, last), named = L.encode({ ...of(lists.opened[1]), name: 'Zebra box' }, last);
     if (await run('!!window.LinkRefs || !!window.LinkWords')) throw new Error('the newest rules for links were loaded before a link needed them');
     await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*linkwords.js*'] }); await ask('#d-' + named, 'did not load'); await send('Network.setBlockedURLs', { urls: [] });
@@ -39,9 +43,8 @@ const [,, picture, preset, width = 1440, height = 900] = process.argv, dir = pat
     if (!back || S.decode(short).params.back_code !== 'code' || JSON.stringify(rows && rows[0]) !== JSON.stringify(want) || short.length > S.encode(S.decode(design), 0).length) throw new Error('the code on the back is not the shortest link');
     if (errors.length) throw new Error('errors in the page:\n' + errors.join('\n'));
     console.log('page opened: ' + said + '; links by the newest rules open');
-  } catch (e) { failed = e.message; } finally {
+  } catch (e) { failed = e.message; console.error('PAGE TEST: ' + failed); } finally {
     await web.close();
   }
-  if (failed) { console.error('PAGE TEST: ' + failed); process.exit(1); }
-  process.exit(0);
+  process.exit(failed ? 1 : 0);
 })();

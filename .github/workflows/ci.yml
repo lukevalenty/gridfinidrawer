@@ -1,4 +1,5 @@
-# Tests every pull request and every change of main, and publishes the page from main.
+# Tests every pull request, every branch update-... and every change of main, and publishes the page from main.
+# The maintainer's way: a version goes to a branch update-..., and main takes exactly that commit when it has passed.
 #
 #   plan      what has to be tested (.github/ci/plan.mjs)
 #   quick     an answer after some minutes: nothing private or built in the files, links, bins, print plans
@@ -21,10 +22,10 @@ on:
 permissions:
   contents: read
 
-# A newer version of a pull request ends the run of the older one. On main a run is never ended; the next one waits, so that an older page cannot replace a newer one.
+# A newer version of a pull request or of an update branch ends the run of the older one. On main a run is never ended; the next one waits, so that an older page cannot replace a newer one.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/update-') }}
 
 defaults:
   run:
@@ -34,6 +35,8 @@ env:
   # (GitHub's computers have no graphics chip, and are slower than the one the 15 minutes for a test were made for)
   SOFTWARE: 1
   LIMIT: 1800
+  # (how long a plan may take is measured in processor time against a small task: twice as much here, configurator/tests/fair.js)
+  SLACK: 2
   # (a browser on a busy computer: what fails there runs once more. The summary says when only the second time was good)
   AGAIN: 1
 
@@ -120,12 +123,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      # What the page's engine has built before. Every piece has the hash of everything it depends on as its name (configurator/enginecache.js), so an old one is never taken for a new one
+      # What the page's engine has built before. Every piece has the hash of everything it depends on as its name (configurator/enginecache.js), so an old one is never taken for a new one.
+      # The key is only about when they are saved anew: when the model, the engine or the parts change. All parts together are some 3 GB, and GitHub keeps 10
       - id: engine
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/engine
-          key: engine-build-${{ hashFiles('model/**', 'configurator/*.js', 'configurator/*.mjs', 'configurator/*.json', 'configurator/wasm/*') }}
+          key: engine-build-${{ hashFiles('model/**', 'configurator/*worker.js', 'configurator/enginecache.js', 'configurator/wasm/*', 'configurator/prebuild.mjs', 'configurator/intro_build.mjs', 'configurator/intro_designs.js', 'configurator/presets.json') }}
           restore-keys: engine-build-
       - name: Build
         run: |
@@ -179,6 +183,10 @@ jobs:
           name: ${{ steps.page.outputs.name }}
           path: ${{ runner.temp }}/page
           retention-days: 7
+      # (a piece that is used gets a new date; the others would pile up from one run to the next)
+      - name: Leave old pieces behind
+        if: ${{ !cancelled() }}
+        run: find "$RUNNER_TEMP/engine" -type f -mtime +2 -delete || true
       - name: Keep the engine's pieces
         if: ${{ !cancelled() && steps.engine.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -222,7 +230,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/engine
-          key: engine-${{ matrix.part }}-${{ hashFiles('model/**', 'configurator/*.js', 'configurator/*.mjs', 'configurator/presets.json', 'configurator/wasm/*', 'configurator/tests/*') }}
+          key: engine-${{ matrix.part }}-${{ hashFiles('model/**', 'configurator/*worker.js', 'configurator/enginecache.js', 'configurator/wasm/*', 'configurator/tests/parts.json') }}
           restore-keys: |
             engine-${{ matrix.part }}-
             engine-build-
@@ -247,6 +255,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
           overwrite: true
+      # (a piece that is used gets a new date; the others would pile up from one run to the next)
+      - name: Leave old pieces behind
+        if: ${{ !cancelled() }}
+        run: find "$RUNNER_TEMP/engine" -type f -mtime +2 -delete || true
       - name: Keep the engine's pieces
         if: ${{ !cancelled() && steps.engine.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
