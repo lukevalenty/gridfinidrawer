@@ -22,12 +22,6 @@ wl_names = [["slider_left", "LEFT SLIDER"], ["slider_right", "RIGHT SLIDER"], ["
     ["cabinet_bottom", "CABINET BOTTOM"], ["cabinet_back", "CABINET BACK"], ["lock_bar", "LOCK BAR"], ["lock_frame", "LOCK FRAME"], ["lock_cover", "LOCK COVER"],
     ["left", "left slider"], ["right", "right slider"], ["front", "front"], ["bar", "lock bar"], ["frame", "lock frame"], ["x", "x"], ["slim", "slim"], ["covered", "covered"],
     ["edge_front", "front"], ["edge_back", "back"], ["edge_left", "left"], ["edge_right", "right"]];
-// Joints that go together in a fixed order (joint_style = "mixed"): a number before the name says when the part joins its drawer or its cabinet. The bottom's four edges have the
-// number of the part that goes there. The same numbers whether there are sliders, a lock or a cover: those have none. (The page's instructions show them on their pictures)
-wl_steps = joint_style == "mixed";
-wl_step = [["drawer_floor", 1], ["drawer_side_left", 2], ["drawer_side_right", 2], ["drawer_back", 3], ["drawer_face", 4], ["edge_left", 2], ["edge_right", 2], ["edge_back", 3], ["edge_front", 4],
-    ["cabinet_bottom", 1], ["cabinet_back", 2], ["cabinet_side_left", 3], ["cabinet_side_right", 3], ["cabinet_top", 4]];
-function wl_name(n) = let (i = wl_steps ? search([n], wl_step)[0] : []) is_num(i) ? str(wl_step[i][1], " ", wl_word(n)) : wl_word(n);
 wl_font = "Liberation Sans:style=Bold";
 /* ---------------------------------------------------------------- the design */
 wl_N = 4.6;              // the part's own name: capitals 4.4 mm
@@ -63,6 +57,12 @@ function wl_drawer(units, z, slide, half, mouth, rail0, rail1, band, band0, win,
 //   thin          Drawer Front: [lower, upper] edge of a recess in its front that leaves only a thin wall behind it (the fold-out pull's finger recess); undef: none
 /* ---------------------------------------------------------------- */
 function wl_word(n) = wl_names[search([n], wl_names)[0]][1];
+// Joints that go together in a fixed order (joint_style = "mixed"): a number before the name says when the part joins its drawer or its cabinet. The bottom's four edges have the
+// number of the part that goes there. The same numbers whether there are sliders, a lock or a cover: those have none. (The page's instructions show them on their pictures)
+wl_steps = joint_style == "mixed";
+wl_step = [["drawer_floor", 1], ["drawer_side_left", 2], ["drawer_side_right", 2], ["drawer_back", 3], ["drawer_face", 4], ["edge_left", 2], ["edge_right", 2], ["edge_back", 3], ["edge_front", 4],
+    ["cabinet_bottom", 1], ["cabinet_back", 2], ["cabinet_side_left", 3], ["cabinet_side_right", 3], ["cabinet_top", 4]];
+function wl_name(n) = let (i = wl_steps ? search([n], wl_step)[0] : []) is_num(i) ? str(wl_step[i][1], " ", wl_word(n)) : wl_word(n);
 function wl_w(t, s) = textmetrics(t, size = 10, font = wl_font, spacing = wl_track).advance[0] / 10 * s;
 function wl_part(t, a, b) = chr([for (i = [a : 1 : b - 1]) ord(t[i])]);
 function wl_two(t) = let (S = search(" ", t, 0)[0], w = S[ord(t[0]) < 58 ? 1 : 0]) [wl_part(t, 0, w), wl_part(t, w + 1, len(t))];

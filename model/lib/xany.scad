@@ -10,7 +10,7 @@
 // ---- THE FIT. One number: how much room the tooth has over its ledge. More if the hooks do not click home, less if the joint feels loose (0.05 mm at a time).
 xa_play = 0.106;
 // how far the squash ribs in a block's pocket stand in the way (as on the test plate: 0.1); 0 = they just touch
-xa_sq = 0.1;
+xa_sq = joint_style == "mixed" ? 0 : 0.1;                     // mixed: the ribs touch, nothing is squashed
 xa_ribs = true;
 
 xa_ta = tan(12);

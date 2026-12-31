@@ -17,7 +17,7 @@ gb_v1 = 1.5; gb_v2 = 1.9;               // ... from here to here: early, so that
 gb_g = 0.16;                            // gap on the slopes (square to them): the block sinks 0.23 until it rests
 gb_b = 0.25; gb_c = 0.3;  gb_e = 0.3;   // play under the foot, over the block, beside it: goes in up to 0.15 fat (2.41 x 0.15 + 0.15 <= gb_c + 1.41 gb_g)
 gb_m = 0.8;                             // flare of the mouth
-gb_sq = 0.1;                            // ONE setting for all joints: how much a rib is squashed once the block rests in its seat
+gb_sq = joint_style == "mixed" ? 0 : 0.1;                            // ONE setting for all joints: how much a rib is squashed once the block rests in its seat
 gb_drop = gb_g * sqrt(2);
 // section: foot half width k at height b, slopes, sides at s, top t
 function gb_sec(k, b, s, t) = let (q = min(b + s - k, t - 0.2)) [[-k, b], [k, b], [s, q], [s, t], [-s, t], [-s, q]];
