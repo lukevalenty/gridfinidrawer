@@ -1,7 +1,8 @@
 # The two bars that hold the cabinet's top lie in the walls beside the top drawer. Does it pass them, and is enough of the wall left?
 #     check_top_bar.py [CASE ...]      no name: every kind of top drawer, with and without lock and cover
-# The drawer closed and on its way out, each time moved 0.3 mm to either side, up and down: it must not touch a bar, wherever the bar came to rest (up to 3 mm further than drawn). The sliders stand
-# still: 0.3 mm. The wall between the bar's groove and the drawer's rail: at least 1 mm, and the side is one piece.
+# The drawer closed and on its way out, each time moved 0.3 mm to either side, up and down: it must not touch a bar, wherever the bar came to rest (1 mm less to 3 mm further than drawn). A bar
+# that still waits, 8.8 mm in front of its place, has to stand in the closed drawer's way: so nobody forgets it. The sliders stand
+# still: 0.3 mm. The wall between the bar's groove and the drawer's rail: at least 1 mm (0.6 on the last 2 cm at the rear, where the bar's leaf goes down), and the side is one piece.
 # (A slim drawer's lock finger has its pocket right under the bar's first centimeter: there the two rooms are one, so that is not measured.)
 import sys,os
 os.environ.setdefault('OMP_NUM_THREADS','2')
@@ -26,24 +27,28 @@ def part(D,t):
         if not os.path.exists(g): raise SystemExit(e[-600:])
         os.rename(g,f)
     return bld.man(f)
-def wall(W,B,c):            # least height of wall under the left bar's groove, under its outer half, where the rail is cut
-    b=B.bounding_box(); z=b[2]-.2; m=9.
-    for y in np.arange(b[1]+(16 if 'slim' in c and 'lock' in c else 8),b[4]-22,6.):
-        g=m3.Manifold.cube((2.4,.4,m)).translate((b[0]+.8,float(y),z-m))-W
-        if not g.is_empty(): m=min(m,z-g.bounding_box()[5])
-        if m<=0: break
-    return m
+def wall(W,B,c):              # least height of wall under the left bar's groove, under its outer half, where the rail is cut: [under the bar, under the deeper room for its leaf at the rear]
+    b=B.bounding_box(); o=[]
+    for z,ys in((b[2]-.2,np.arange(b[1]+24,b[4]-30,6.)),(b[2]-1.35,np.arange(b[4]-12,b[4]+1,3.))):
+        m=9.
+        for y in ys:
+            g=m3.Manifold.cube((2.4,.4,m)).translate((b[0]+.8,float(y),z-m))-W
+            if not g.is_empty(): m=min(m,z-g.bounding_box()[5])
+            if m<=0: break
+        o.append(m)
+    return o
+v0=lambda m:m.volume()
 def case(c):
     D=C[c]; B,A,S_,W=[part(D,t) for t in('bar','drawer','sliders','side')]; w=0.; at=None
-    for s in(0,-3):
+    for s in(-1,0,3):
         b=B.translate((0,s,0))
         for y in(0,.5,1,2,4,8,15,30,50,80,120,160):
             for dx in(-.3,0,.3):
                 for dz in(-.3,0,.3):
                     v=(b^A.translate((dx,-y,dz))).volume()
                     if v>w: w,at=v,(s,y,dx,dz)
-    g=9. if S_.is_empty() else min(B.translate((0,s,0)).min_gap(S_,9.) for s in(0,-3)); t=wall(W,B,c); n=sum(x.volume()>.5 for x in W.decompose())
-    return w<.02 and g>=.3 and t>=1 and n==1 and (B^W).volume()<.05,f'{c}: drawer touches a bar {w:.2f} mm3'+(f' (bar, way out, x, z: {at})' if w>.02 else '')+f', sliders {g:.2f} mm away, wall under the groove {t:.1f} mm, side in {n} piece(s)'
+    g=9. if S_.is_empty() else min(B.translate((0,s,0)).min_gap(S_,9.) for s in(-1,0,3)); t=wall(W,B,c); blocks=min(v0(q.translate((0,-8.8,0))^A) for q in B.decompose()); n=sum(x.volume()>.5 for x in W.decompose())
+    return blocks>5 and w<.02 and g>=.3 and t[0]>=1 and t[1]>=.6 and n==1 and (B^W).volume()<.05,f'{c}: a waiting bar stands in its way by {blocks:.0f} mm3, home the drawer touches a bar {w:.2f} mm3'+(f' (bar, way out, x, z: {at})' if w>.02 else '')+f', sliders {g:.2f} mm away, wall under the groove {t[0]:.1f} mm, under the leaf's room {t[1]:.1f} mm, side in {n} piece(s)'
 if __name__=='__main__':
     O=Out('check_top_bar')
     for c in sys.argv[1:] or C: O(*case(c))

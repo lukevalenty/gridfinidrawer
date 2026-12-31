@@ -1,7 +1,8 @@
 # Do the parts go together the way the instructions say, and does the finished thing hold? On the real shapes, for many sizes and options.
 #     check_together.py [CASE ...]      no name: all of them.    
-# Cabinet: a side down into the bottom, forward; the back against it, down; the top straight down past the parked bars; the bars home. Drawer: walls straight on, the back down between them, all forward,
-# up; the front on, down. On the way nothing may touch by more than a trace (the front's springs and the bar's tongue bend: they are measured by themselves). Closed: no overlap, every part in one piece.
+# Cabinet: a side down into the bottom, forward; the back against it, down; the bars in from the front until they wait; the top
+# straight down over them; the bars home. Drawer: walls straight on, the back down between them, all forward,
+# up; the front on, down. On the way nothing may touch by more than a trace (the front's springs bend, and the top presses the bars' leaves: these are left out on that way). Closed: no overlap, every part in one piece.
 # Then every part is pushed 0.6 mm each way it could come off: something solid has to be in the way.
 import sys,os
 os.environ.setdefault('OMP_NUM_THREADS','2')
@@ -55,9 +56,12 @@ def case(c):
     for a,b in itertools.combinations(P,2): say(f'closed: {a} in {b}',v(P[a],P[b]),.05)
     say('side down',max(v(tr(X,0,sf,z),B) for z in(9,6,4,2,1,.1)),.05); say('side forward',max(v(tr(X,0,y,.02),B) for y in(sf,4,2,1,.3)),.05)
     say('back on',max(v(tr(Q,0,y,bu),X+B) for y in(8,5,2,.1)),.05); say('back down',max(v(tr(Q,0,.02,z),X+B) for z in(bu,4,2,1,.3)),.05)
-    b0=tr(l+r,0,pk,0); say('top down',max(v(tr(T,0,0,z),X+Q+b0) for z in(9,6,4,2,1,.3)),.05); say('bars home, against the top',max(v(tr(l+r,0,y,0),T+Q) for y in(pk,6,4,2,1,.3)),.05)
+    st=part(D,'bars_stiff'); say('bars in from the front',max(v(tr(l+r,0,float(y),0),X) for y in np.arange(-X.bounding_box()[4]-9,pk+.01,4.)),.05)
+    if v(tr(l+r,0,pk+1,0),X)<.3: bad.append('a bar can be pushed on without the top')
+    b0=tr(st,0,pk,0); say('top down',max(v(tr(T,0,0,z),X+Q+b0) for z in(9,6,4,2,1,.3)),.05); say('bars home, against the top',max(v(tr(st,0,y,0),T+Q+X) for y in(pk,-6,-4,-2,-1,-.3,0)),.05)
     hold('side up',X,B,(0,0,.6)); hold('side out',L,B,(-.6,0,0)); hold('side to the rear',X,Q,(0,.6,0)); hold('back out',Q,X,(0,.6,0)); hold('top up',T,l+r,(0,0,.6)); hold('bar up',l+r,X,(0,0,.6)); hold('side out at the top',L,l,(-.6,0,0))
-    u=N[3]
+    u=N[3]; say('a leaf bent at home',max(v(tr(l+r,0,y,0),T+X) for y in(-1,-.5,0,1)),.05)
+    hold('a bar back out',l+r,T+X,(0,-3,0))
     for k,x in enumerate(u):
         if (x,N[6][k]) in list(zip(u,N[6]))[:k] or x<4: continue
         if N[6][k] and (A:=part(D,'drawer_body',k)) and not A.is_empty():          # a body in one piece with a front of its own

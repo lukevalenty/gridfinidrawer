@@ -871,7 +871,7 @@ module view_unit(n) {
 }
 // a bar of the solid joints, home in its side
 module top_bar_one() xw_edges() if ($e > 0) sd_bar();
-module top_bar_view(n) color(pc(n == "top_bar_left" ? "cabinet_side_left" : "cabinet_side_right")) if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) top_bar_one(); else top_bar_one();
+module top_bar_view(n) color(pc(n == "top_bar_left" ? "cabinet_side_left" : "cabinet_side_right")) if (n == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) let ($sb_right = true) top_bar_one(); else top_bar_one();
 module label_insert_in_place_at0() face_frame() label_insert_in_place();
 
 // ---------------------------------------------------------------- print poses
@@ -920,7 +920,7 @@ module part_asm(name) {
     else if (name == "cabinet_bottom") cabinet_bottom();
     else if (name == "cabinet_back") cabinet_back();
     else if (name == "top_bar_left") { top_bar_one(); }
-    else if (name == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) { top_bar_one(); }
+    else if (name == "top_bar_right") translate([cab_x0 + cab_x1, 0, 0]) mirror(X) let ($sb_right = true) top_bar_one();
     else if (name == "drawer_floor_supports") { sd_floor_supports(); }
 }
 function m_apply(M, p) = [for (i = [0 : 2]) M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3]];
@@ -955,7 +955,7 @@ else if (part == "cabinet_bottom") posed(part) cabinet_bottom();
 else if (part == "cabinet_back") posed(part) cabinet_back();
 else if (part == "release_key") xf_key();
 else if (part == "top_bar_left") translate([0, 0, -sb_lo]) sd_bar();       // on its lower edge
-else if (part == "top_bar_right") mirror([0, 1, 0]) translate([0, 0, -sb_lo]) sd_bar();
+else if (part == "top_bar_right") let ($sb_right = true) mirror([0, 1, 0]) translate([0, 0, -sb_lo]) sd_bar();
 else if (part == "top_bar_no_click") translate([0, 0, -sb_lo]) sd_bar(false);
 else {
     for (n = jm_parts) if (part == str(n, "_jmarks")) posed(n) jm_ink(n);

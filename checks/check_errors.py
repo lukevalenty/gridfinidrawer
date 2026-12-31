@@ -1,6 +1,6 @@
 # Do the parts still go together when the printer is a little off?     check_errors.py [CASE ...]      cases as in check_together.py; no name: a few of them
 # Every 0.2 mm layer's outline comes out up to 0.05 fatter or 0.025 thinner than drawn, flat upper faces 0.1 too high, inner corners round (0.2): as fit boards showed it on two printers, and a little more.
-# Then each part looks for its place (at most 0.3 mm away): what overlap is left there? The bar has to get snug somewhere on its way, with its tongue free.
+# Then each part looks for its place (at most 0.3 mm away): what overlap is left there? The bar has to get home, with its leaf free, and may get snug up to 3 mm further.
 # (Small on purpose: arcs with many points in every slice once filled a computer's memory. Slices are simplified, a circle has 8 points, ten layers are added up at a time.)
 import sys
 from check_together import *
@@ -49,14 +49,14 @@ def err(c,f,high,rnd,most=.6):
         if o>most: bad.append(f'{n} does not go home ({o:.1f} mm3 in the way)')
         return q
     L=put('side',L,B); Q=put('back',Q,B+L); T=put('top',T,L+Q); X=L+T; S=[]
-    for y in np.arange(-3,1.05,.5):
+    for y in np.arange(-1,3.05,.5):
         if min(v(b.translate((0,float(y),z)),X) for z in(0,.05,.1,.15,.2))<most: S.append(float(y))
     if not S: bad.append('the bar does not get home')
     k=[i for i,u in enumerate(N[3]) if u>=4][:1]
     if k and not part(D,'drawer_floor',k[0]).is_empty():
         k=k[0]; F,W,W2,K_,A=[asmade(part(D,q,k),q,f,high,rnd) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face')]
         if v(W,F)<60: W=put('left',W,F); W2=put('right',W2,F); K_=put('drawer back',K_,F+W+W2); put('front',A,F+W+W2+K_)
-    return not bad,t+('goes together'+(f', the bar stops between {S[0]:g} and {S[-1]:g} mm' if S else '') if not bad else '; '.join(bad))
+    return not bad,t+('goes together'+(f', the bar goes on to {S[-1]:g} mm' if S else '') if not bad else '; '.join(bad))
 if __name__=='__main__':
     O=Out('check_errors')
     for c in sys.argv[1:] or CASES:

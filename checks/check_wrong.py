@@ -20,11 +20,18 @@ def tries(n,m,right,X,off,along):          # off: the way it comes off; along: t
     return not held,f'{n}: '+(f'never holds (least overlap {best[0]:.1f} mm3)' if not held else f'HOLDS, moved by {held[0].round(1).tolist()}')
 def case_wrong(c):
     D=C[c]; N=nums(D); o=[]; P=[part(D,q) for q in('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top','top_bar_left','top_bar_right')]; B,L,R,Q,T,l,r=P; G=N[2]
-    for n,m,t,X,off,al in(('CABINET LEFT upside down',spin(L,1),L,B,(0,0,1),1),('CABINET RIGHT on the left',spin(R,2),L,B,(0,0,1),1),('CABINET BACK upside down',spin(Q,1),Q,B+L+R,(0,1,0),0),('CABINET BACK inside out',spin(Q,2),Q,B+L+R,(0,1,0),0),
-                          ('CABINET TOP turned round',spin(T,2),T,L+R+Q,(0,0,1),1),('CABINET BOTTOM as the top',spin(B,1),T,L+R+Q,(0,0,1),1),('TOP BAR RIGHT on the left',spin(r,2),l,L+T,(0,1,0),1)):
-        if n.startswith('TOP BAR'):          # it lies in the groove; does the top go down over it, waiting or home?
-            x=min(v(onto(m,t).translate((0,y,0)),L+T) for y in np.arange(-3,9,.5)); o.append((x>.5,f'{c}: {n}: the top does not go down over it ({x:.1f} mm3)'))
-        else: ok,s=tries(n,m,t,X,off,al); o.append((ok,f'{c}: {s}'))
+    for n,m,t,X,off,al in(('CABINET LEFT upside down',spin(L,1),L,B,(0,0,1),1),('CABINET RIGHT on the left',spin(R,2),L,B,(0,0,1),1),('CABINET BACK upside down',spin(Q,1),Q,B+L+R,(0,1,0),0),('CABINET BACK inside out',spin(Q,2),Q,B+L+R,(0,1,0),0),('CABINET TOP turned round',spin(T,2),T,L+R+Q,(0,0,1),1),('CABINET BOTTOM as the top',spin(B,1),T,L+R+Q,(0,0,1),1)):
+        ok,s=tries(n,m,t,X,off,al); o.append((ok,f'{c}: {s}'))
+    # a wrong bar must not even go in: pushed in from the front, in every way it can be turned, moved a little to every side, most of it has to stay outside
+    q=l.bounding_box(); wide=q[4]-q[1]; edge=L.bounding_box()[1]
+    for n,m in(('TOP BAR RIGHT turned round',spin(r,2)),('TOP BAR RIGHT',r),('TOP BAR RIGHT upside down',spin(r,1)),('TOP BAR RIGHT over its front end',spin(r,0)),('TOP BAR LEFT turned round',spin(l,2)),('TOP BAR LEFT upside down',spin(l,1)),('TOP BAR LEFT over its front end',spin(l,0))):
+        a=m.bounding_box(); deep=0.
+        for dx in(q[0]-a[0]-.15,q[0]-a[0],q[0]-a[0]+.15,q[3]-a[3],(q[0]+q[3]-a[0]-a[3])/2):
+            for dz in(0,.15,-.12,q[2]-a[2],q[2]-a[2]+.15,q[5]-a[5]):
+                w=m.translate((dx,edge-a[4]-1,dz)); y=0.
+                while y<wide and v(w.translate((0,y+1,0)),L)<.4: y+=1
+                deep=max(deep,y-1)
+        o.append((deep<min(45,.4*wide),f'{c}: {n} goes {deep:.0f} mm into the left side and sticks out {wide-deep:.0f} mm'))
     k=[i for i,u in enumerate(N[3]) if u>=4][:1]
     body=k and 'body' in c
     if body or k and v(part(D,'drawer_side_left',k[0]),part(D,'drawer_floor',k[0]))<50:
