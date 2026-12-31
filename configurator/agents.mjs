@@ -64,7 +64,7 @@ Write the settings of a cabinet into a link. Your user opens it, sees it in 3D, 
 
     ${link(EXAMPLES[0][1])}
 
-This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, with five drawers. The lowest drawer comes first.
+This is a cabinet for the Bambu Lab P1S, 4 Gridfinity squares wide and 4 deep, with five drawers, lowest first.
 
 ## What to do
 
@@ -83,7 +83,7 @@ Every other setting of the page works too: ${PAGE}llms-full.txt
 
 ## Drawers
 
-\`drawers=\` lists them **from the bottom up**, with commas. Each one is \`height:label:options\`:
+\`drawers=\` lists them **from the bottom up**, with commas. The page counts from the top: its drawer 1 is last here. Each one is \`height:label:options\`:
 
     drawers=8:Drills,6:M3+screws,2*4:Bits,slim:Markers,thin:Pencils
 
@@ -140,18 +140,18 @@ What does not fit becomes smaller or is left out, and the page says so. ${others
 
 ## As JSON
 
-The same settings as JSON, encoded, work after the \`#\` too (Python: \`urllib.parse.quote(json.dumps(plan))\`). Drawers and stacks are bottom first here as well.
+The same settings as JSON, encoded, work after the \`#\` too (Python: \`urllib.parse.quote(json.dumps(plan))\`). Bottom first here as well.
 
     ${JSON.stringify(J)}
 
 ## Check it
 
-With Node 18 or later. One file, no packages, no network:
+With Node 18+. One file, no packages, no network:
 
     curl -O ${PAGE}cabinet.js
     node cabinet.js check "${EXAMPLES[0][1]}"
 
-It says what comes out, what had to be changed and why, and gives a short link for your user. It also takes a JSON file or \`-\`. \`--json\` prints everything as data. \`node cabinet.js read LINK\` turns a link back into settings. \`node cabinet.js sizes --printer P1S\` lists what is possible.
+It says what comes out, what had to be changed and why, and gives a short link for your user. JSON files work too, or \`-\`. \`--json\` prints everything as data. \`node cabinet.js read LINK\` turns a link back into settings. \`node cabinet.js sizes --printer P1S\` lists what is possible.
 
 ## Test-printed or not
 
@@ -202,7 +202,7 @@ Leave these alone: parts may not fit together any more. They are ${defs.filter(p
 
 \`colors=cabinet:Blue,drawers:Jade+White,text:Black\`, or \`drawer color=Blue\`. A color is the name of a filament, with its type if it is not PLA Basic (\`PLA Matte Charcoal\`), its product code, or a color like \`#3366cc\` (then the closest filament is used). ${PAGE} shows them all. Filaments of ${Object.keys(Filaments.MAKERS).length} other makers work too, with the maker's name: \`color=Prusament PLA Galaxy Black\`. Without a color, the printer's own brand is used.
 
-Parts: ${places.map(low).join(', ')}. With \`text\` after it, what is written on that part: \`label text:Black\`. One part of one drawer: \`Drawer Handle 2:Red\`, \`Left Slider 1:Blue\` (1 is the lowest drawer), or \`handle color=Red\` with the drawer itself.
+Parts: ${places.map(low).join(', ')}. With \`text\` after it, what is written on that part: \`label text:Black\`. One part of one drawer: \`Drawer Handle 2:Red\`, \`Left Slider 1:Blue\` (1 is the lowest), or \`handle color=Red\` with the drawer itself.
 
 ${Filaments.TYPES.filter(t => t.tier < 2 || t.family === 'TPU').map(t => { const c = Filaments.colorsOf(t.id); return c.length ? `- **${t.name}**${t.family === 'TPU' ? ' (feet only)' : ''}: ${c.map(f => f.name).join(', ')}` : ''; }).filter(Boolean).join('\n')}
 

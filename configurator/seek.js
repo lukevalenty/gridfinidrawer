@@ -56,7 +56,7 @@ const PAGES = [
   ['Instructions', 'manual assembly assemble build put together how steps pdf', () => $('tophow').click()], ['Introduction', 'intro start tour show help', () => Intro.open()], ['Examples, and starting over', 'example start new home begin reset plain', () => UI.show('Home')], ['All settings', 'every small setting advanced number expert', () => UI.show('All')], ['Undo', 'undo back mistake wrong', () => $('undo').click()], ['Report a problem', 'problem bug report issue wrong help', () => document.querySelector('#sidefoot [data-report]').click()],
 ];
 // things to do: [what it is called, or how to call it, the words for doing it, those for what it is done to, to whom, Workspace.act's word for it, only if]. They answer only when a word for doing is typed
-const RM = 'delete remove erase throw away trash get rid take out', CP = 'copy duplicate double again same clone', nameOf = s => s.type === 'cab' ? Project.call(s.id) : s.type === 'drawer' ? Tree.nameOfDrawer(Drawers.list(Project.facts(s.id).get)[s.k], s.k) : (things().find(x => x.s.type === 'bin' && x.s.id === s.id && (x.s.k || 0) === (s.k || 0) && x.s.i === s.i) || { t: 'Bin' }).t;
+const RM = 'delete remove erase throw away trash get rid take out', CP = 'copy duplicate double again same clone', nameOf = s => s.type === 'cab' ? Project.call(s.id) : s.type === 'drawer' ? (L => Tree.nameOfDrawer(L[s.k], s.k, L.length))(Drawers.list(Project.facts(s.id).get)) : (things().find(x => x.s.type === 'bin' && x.s.id === s.id && (x.s.k || 0) === (s.k || 0) && x.s.i === s.i) || { t: 'Bin' }).t;
 const ACTS = [
   ...[['cab', 'cabinet'], ['drawer', 'drawer'], ['bin', 'bin box holder']].flatMap(([who, w]) => [['Remove', RM, w, who, 'rm'], ['Copy', CP, w, who, 'copy'], ['Move', 'move put bring other place', w, who, 'to'], ['Rename', 'rename name call title', w, who, 'name']]), ['Turn', 'turn rotate', 'bin box holder', 'bin', 'turn'],
   ['Print', 'print', 'cabinet', 'cab', 'print'], ['Print', 'print', 'drawer', 'drawer', 'print'], ['Share', 'share send link', 'cabinet', 'cab', 'share'],
@@ -78,7 +78,7 @@ function owner(who) {
 }
 function things() {
   const out = [], P = Project.now; for (const i of [...P.cols.flat(), ...P.own]) { const f = Project.facts(i), own = isOwn(i), at = Project.call(i); out.push({ s: { type: 'cab', id: i }, t: at, icon: own ? 'own' : 'cab', in: own ? 'A drawer you have' : 'Cabinet' }); const bin = (q, k, j, where) => out.push({ s: { type: 'bin', id: i, k, i: j }, t: BinsUI.name(q), icon: 'bin', in: where }); if (own) { (f.get('own_drawer_things') || []).forEach((q, j) => bin(q, 0, j, at)); continue; }
-    Drawers.list(f.get).forEach((d, k) => { const n = Tree.nameOfDrawer(d, k); out.push({ s: { type: 'drawer', id: i, k }, t: n, icon: 'drawer', in: `Drawer in ${at}` }); d.things.forEach((q, j) => bin(q, k, j, `Bin in ${n}`)); }); }
+    Drawers.list(f.get).forEach((d, k, L) => { const n = Tree.nameOfDrawer(d, k, L.length); out.push({ s: { type: 'drawer', id: i, k }, t: n, icon: 'drawer', in: `Drawer in ${at}` }); d.things.forEach((q, j) => bin(q, k, j, `Bin in ${n}`)); }); }
   return out;
 }
 const WHO = { into: 'Drawer', project: 'Project', cab: 'Cabinet', drawer: 'Drawer', bin: 'Bin' };

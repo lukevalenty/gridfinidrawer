@@ -77,7 +77,7 @@ function ofBin(s) {
       },
       point: () => at.clone().add(away.has(M[0]) ? away.get(M[0]).now : v3()),
       show() { lay(free ? [] : is.map(i => [x0 + (to[i][1] + to[i][3] / 2) * GU, y0 + (to[i][2] + to[i][4] / 2) * GU, z + 5.5, to[i][3] * GU, to[i][4] * GU])); return ''; },
-      words() { if (!free) return null; if (!into) return ['Hold it over a drawer.']; if (into.home) return [`Back into ${Tree.nameOfDrawer(G.drawers()[k], k)}`]; const n = into.g ? into.g.text : ''; return into.room ? [`Into ${n}`] : into.g ? [n, is.length > 1 ? 'No room for all of them' : 'No room for it'] : ['Not here', 'Bins need a Gridfinity bottom.']; },
+      words() { if (!free) return null; if (!into) return ['Hold it over a drawer.']; if (into.home) return [`Back into ${Tree.nameOfDrawer(G.drawers()[k], k, G.drawers().length)}`]; const n = into.g ? into.g.text : ''; return into.room ? [`Into ${n}`] : into.g ? [n, is.length > 1 ? 'No room for all of them' : 'No room for it'] : ['Not here', 'Bins need a Gridfinity bottom.']; },
       drop() { if (free) { if (!into || !into.g || !Workspace.act('into', s, into.g)) return false; letGo(); Stage.back(true); return true; } if (JSON.stringify(to) === JSON.stringify(list)) return false; for (const i of is) send(Stage.meshes({ type: 'bin', id: s.id, k, i }), v3((to[i][1] - list[i][1]) * GU, (to[i][2] - list[i][2]) * GU, 0)); landed(); BinsUI.take(k, to, s.i, s.is); return true; },
     };
   } }];
@@ -95,7 +95,7 @@ function ofDrawer(s, f = 0.5) {
         for (let j = 0; j < L.length; j++) if (j !== k) { const mid = z[j] + h[j] / 2, q = j < lo || j > hi ? 0 : j > k && z[k] + h[k] + dz > mid ? 1 : j < k && z[k] + dz < mid ? -1 : 0; to += q; send(Stage.meshes({ type: 'drawer', id: s.id, k: j }), v3(0, 0, -q * h[k])); }
       },
       point: () => at.clone().add(away.has(M[0]) ? away.get(M[0]).now : v3()), show: () => '',
-      words() { const o = Drawers.moved(L, k, to), i = o.indexOf(k), n = j => Tree.nameOfDrawer(L[o[j]], o[j]); return [i === o.length - 1 ? 'At the top' : i ? `Under ${n(i + 1)}` : 'At the bottom']; },
+      words() { const o = Drawers.moved(L, k, to), i = o.indexOf(k), n = j => Tree.nameOfDrawer(L[o[j]], o[j], L.length); return [i === o.length - 1 ? 'At the top' : i ? `Under ${n(i + 1)}` : 'At the bottom']; },
       drop() { const go = past > 0 && to === hi ? hi + 1 : past < 0 && to === lo ? lo - 1 : to; if (go === k) return false; if (to !== k) landed(); Workspace.act('order', s, go); return to !== k; },
     };
   } };
@@ -191,7 +191,7 @@ function later(t, ms) { still0(); next = t; wait = setTimeout(() => { wait = 0; 
 // its button; f: where along the front or the handle, so that it keeps clear of those of the selected thing
 function ofPassed(f) {
   const t = passed, i = t && Project.item(t.id); if (!i || !calm() || turning || Stage.moving) return null; const s = Workspace.sel, now = t.id === Project.now.active, get = Project.facts(t.id).get;
-  if (t.k !== undefined ? s.type === 'drawer' && !s.ks && s.id === t.id && s.k === t.k : !get('carry_handle') || Stage.under(t.id) || s.type === 'cab' && s.id === t.id) return null; const D = Drawers.list(get)[t.k], who = D ? Tree.nameOfDrawer(D, t.k) : '';
+  if (t.k !== undefined ? s.type === 'drawer' && !s.ks && s.id === t.id && s.k === t.k : !get('carry_handle') || Stage.under(t.id) || s.type === 'cab' && s.id === t.id) return null; const D = Drawers.list(get)[t.k], who = D ? Tree.nameOfDrawer(D, t.k, Drawers.list(get).length) : '';
   if (now) { if (t.k !== undefined) { const g = ofDrawer({ type: 'drawer', id: t.id, k: t.k }, f)[0]; return g && { ...g, id: 'hopen', hint: `${Stage.outOf(t.k) ? 'Close' : 'Open'} ${who}` }; } const g = ofHandle(null, f); return g && { ...g, id: 'hhandle', hint: Stage.handle > 45 ? 'Fold the handle down' : 'Lift the handle' }; }
   const O = Stage.others(t.id), M = O ? O.children.filter(m => { const [u, d] = m.userData.id.split(' '); return t.k === undefined ? u === 'carry_handle' : /^drawer_/.test(u) && Number(d) === t.k; }) : []; if (!M.length) return null;
   const b = boxOf(M), at = model.worldToLocal(O.localToWorld(t.k === undefined ? v3(b.min.x + (b.max.x - b.min.x) * f, b.min.y + 14, b.max.z) : v3(b.min.x + (b.max.x - b.min.x) * f, b.min.y - 20, (b.min.z + b.max.z) / 2))), up = get('carry_handle_raised');

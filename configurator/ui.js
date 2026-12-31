@@ -192,13 +192,15 @@ function tell(text, undoable, ...fixes) {
   const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
   saying = setTimeout(gone, Math.max(8000, text.length * 90));
 }
+// one more sentence for what was said just now, or said by itself
+function more(text) { const el = $('dsay'), t = el.querySelector('span'); if (el.hidden || !t || performance.now() - born > 500) { tell(text, true); return; } t.textContent += ' ' + text; clearTimeout(saying); saying = setTimeout(() => tell(''), Math.max(8000, t.textContent.length * 90)); }
 // Another thing is selected (workspace.js): what was said about the one before goes, with its buttons. A change often selects something itself (a copy, a new drawer): its own words, said just now, stay
 const moved = () => { const el = $('dsay'); if (!el.hidden && el.querySelector('button') && performance.now() - born > 700) tell(''); };
 // a change made here, and the words for it. The change can add some about other things
 function did(f, text) { also = ''; f(); const more = also; tell(`${typeof text === 'function' ? text() : text}${more ? ' ' + more : ''}`, true); }
 
 // ---------------------------------------------------------------- another order: in the list, in the picture (grips.js), or with Up and Down. Where a drawer may go: Drawers.places
-const named = (L, k) => V('label_holder') && V('label_style') !== 'blank' ? L[k].text : '', called = (L, k) => named(L, k) || `drawer ${k + 1}`;
+const named = (L, k) => V('label_holder') && V('label_style') !== 'blank' ? L[k].text : '', called = (L, k) => named(L, k) || `drawer ${Drawers.no(k, L.length)}`;
 const ORDINAL = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 // n drawers from place `at` on go to place `to`, as far as they may. Returns where they are then; null: they stay, and the page says why. tag: steps for Undo with the same tag soon after each other are one
 function moveTo(at, to, n = 1, tag) {
@@ -213,9 +215,9 @@ function moveTo(at, to, n = 1, tag) {
     // what else the new place changes: how a simple drawer is made, its handle, and the height by a few mm (thin and slim ones)
     const N = G.drawers(), at2 = N.length - n - to + 1, place = to === N.length - n ? 'at the top' : to === 0 ? 'at the bottom' : `${ORDINAL[at2] || 'number ' + at2} from the top`, who = (k, other) => k === to && n === 1 ? 'It' : named(N, k) || other;
     const made = N.map((d, k) => ({ d, k, was: L[from[k]].made, had: L[from[k]].pull })).filter(x => x.d.made !== x.was), fronts = /simple drawers are made/.test(also) ? [] : made.filter(x => x.d.made === 'body_front'), one = made.find(x => x.d.made === 'one_piece'), mm = Math.round((high(N) - high(L)) * 10) / 10;
-    return `${what} ${n > 1 ? 'are' : 'is'} ${place} now.${fronts.map(x => x.k ? ` ${who(x.k, `Drawer ${x.k + 1} from the bottom`)} gets a separate front: it is right over a ${N[x.k - 1].type === 'slim' ? 'slim drawer' : 'thin drawer with sliders'}.` : ` ${who(0, 'The new lowest drawer')} gets a separate front, as the lowest drawer always does${x.d.pull !== x.had ? ', and has the standard handle' : ''}.`).join('')}${one && one.d.pull !== one.had ? ` ${who(one.k, 'Another drawer')} is in one piece now and has the fold-out handle.` : ''}${Math.abs(mm) >= 0.5 ? ` The cabinet is ${Math.abs(mm)} mm ${mm > 0 ? 'higher' : 'lower'}.` : ''}${rule ? ' ' + rule : ''}`;
+    return `${what} ${n > 1 ? 'are' : 'is'} ${place} now.${fronts.map(x => x.k ? ` ${who(x.k, `Drawer ${Drawers.no(x.k, N.length)}`)} gets a separate front: it is right over a ${N[x.k - 1].type === 'slim' ? 'slim drawer' : 'thin drawer with sliders'}.` : ` ${who(0, 'The new lowest drawer')} gets a separate front, as the lowest drawer always does${x.d.pull !== x.had ? ', and has the standard handle' : ''}.`).join('')}${one && one.d.pull !== one.had ? ` ${who(one.k, 'Another drawer')} is in one piece now and has the fold-out handle.` : ''}${Math.abs(mm) >= 0.5 ? ` The cabinet is ${Math.abs(mm)} mm ${mm > 0 ? 'higher' : 'lower'}.` : ''}${rule ? ' ' + rule : ''}`;
   });
-  if (window.Report) Report.did(`Moved ${n > 1 ? `${n} drawers` : 'a drawer'} from place ${at + 1} to place ${to + 1} from the bottom`);
+  if (window.Report) Report.did(`Moved ${n > 1 ? `${n} drawers` : 'a drawer'} from place ${L.length - n - at + 1} to place ${L.length - n - to + 1} from the top`);
   return to;
 }
 // a copy of drawer k, above it. -> its place, or -1
@@ -471,7 +473,7 @@ const STRAIN = { warn: 'These things are too heavy for a simple drawer. It gets 
 function strain(L) {
   for (const [id, own] of [['strain0'], ['strain1', true], ['strain2']]) {
     const ks = (own ? mine(L) : L.map((_, k) => k)).filter(k => Drawers.strain(L[k], G.state.load)), el = $(id), kind = ks.length ? Drawers.strain(L[ks[0]], G.state.load) : '';
-    const text = kind ? (L.length > 1 && ks.length < L.length && !(own && scope >= 0) ? `Drawer${ks.length > 1 ? 's' : ''} ${every(ks.map(k => k + 1))}: ` : '') + STRAIN[kind] : '';
+    const text = kind ? (L.length > 1 && ks.length < L.length && !(own && scope >= 0) ? `Drawer${ks.length > 1 ? 's' : ''} ${every(Drawers.nos(ks, L.length))}: ` : '') + STRAIN[kind] : '';
     el.ks = ks; if (el.dataset.text === text) continue;
     el.dataset.text = text; el.replaceChildren(); el.className = 'strain'; if (!kind) continue;
     el.className = 'strain notice' + (kind === 'hint' ? ' calm' : ''); el.setAttribute('role', 'status');
@@ -664,7 +666,7 @@ G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.also = (text, more) => { also = more && also && performance.now() - born < 300 ? `${also} ${text}` : text; tell(also, true); };
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
-window.UI = { squares, extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, toView, aim, copyDrawer, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { more, squares, extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, toView, aim, copyDrawer, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = PANES.includes(was) ? was : WAS.includes(was) ? 'Item' : 'Home';
 function begin() { show(landing, false, landing === was); }

@@ -198,7 +198,7 @@ function shownPieces() {              // pieces in the view, and which of them c
   return seen;
 }
 function labelWords(get = value) { const l = get('label_texts') || []; return Array.from({ length: get('num_drawers') }, (_, k) => l[k] === undefined ? '' : String(l[k])); }
-function drawerName(k) { const n = value('num_drawers'), t = value('label_holder') && value('label_style') !== 'blank' ? labelWords()[k] : ''; return `Drawer ${k + 1}${n > 1 ? k === 0 ? ', bottom' : k === n - 1 ? ', top' : '' : ''}${t ? `: ${t}` : ''}`; }
+function drawerName(k) { const n = value('num_drawers'), t = value('label_holder') && value('label_style') !== 'blank' ? labelWords()[k] : ''; return `Drawer ${Drawers.no(k, n)}${n > 1 ? k === 0 ? ', bottom' : k === n - 1 ? ', top' : '' : ''}${t ? `: ${t}` : ''}`; }
 // where a choice is kept in state.paint; v undefined: read it, null: forget it
 function slot(scope, k, what, v) {
   if (scope === 'piece') k = Paint.keep(k);
@@ -508,7 +508,7 @@ $('xstl').addEventListener('click', async () => {
   d.push(`part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${k}`);
   try {
     const m = await Engine.part(d);
-    const name = `gridfinidrawer_${part}${k ? '_drawer_' + (k + 1) : ''}.stl`;
+    const name = `gridfinidrawer_${part}${k ? '_drawer_' + Drawers.no(k, value('num_drawers')) : ''}.stl`;
     if (!Host.files) msg.textContent = 'This device cannot save files from this page.';
     else {
       await Host.files.save({ filename: name, data: new Blob([m.bytes], { type: 'model/stl' }) });
@@ -645,7 +645,7 @@ async function exportAll() {
     }, () => exportCancel);
     msg.textContent = 'Placing the parts on plates…';
     const { L, bytes, ext, type, open } = await write3mf(plan, meshes, state.bed, { ...(window.PrintPlan ? PrintPlan.kit.groundOf('', state.bed) : {}), hardware, to: Where.toOf(plan, `${Project.now.active}#1`), say: t => { msg.textContent = t; } });
-    const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}${ext}`;
+    const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${Drawers.no(Math.min(pick.drawer || 0, value('num_drawers') - 1), value('num_drawers'))}` : pick.mode === 'parts' ? '_parts' : ''}${ext}`;
     window.gfdExport = { bytes, name, plates: L.plates, notes: L.notes, ms: performance.now() - t0 };
     showPlan(L.plates, L.oversize);
     const count = plan.reduce((a, e) => a + e.qty, 0), nc = L.filaments.length;

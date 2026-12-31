@@ -1,7 +1,7 @@
 // WHERE A PART GOES: the one source for the numbers and names of cabinets, drawers and parts. What stands on a part, on the map, in the list, on plates and in the instructions comes from here.
-//   A cabinet has its number for good (project.js: no); its own name is shown beside it. Drawers are counted from the bottom, like the floors of a house, so a drawer added on top leaves the others' numbers as they are.
+//   A cabinet has its number for good (project.js: no); its own name is shown beside it. Drawers are counted from the top: 1 is the top one (drawers.js: no). Inside, in settings and links, they are listed from the lowest up.
 //   On a part: its number before its name, "2-3 DRAWER LEFT 4x5": cabinet 2, drawer 3. Parts of the cabinet itself: "2 CABINET LEFT". One cabinet has the same form (1-3), so printed parts stay right when others join it
-//   Where.text({ cab, drawer })     '2-3'. drawer: 1 = the lowest, 0: a part of the cabinet itself. null: '' (a cabinet with one drawer, all alone, needs no numbers)
+//   Where.text({ cab, drawer })     '2-3'. drawer: 1 = the top one, 0: a part of the cabinet itself. null: '' (a cabinet with one drawer, all alone, needs no numbers)
 //   Where.long(place)               'cabinet 2, drawer 3'
 //   Where.bare(name)                'DRAWER LEFT 4x5 (drawer 1, 3)' -> 'DRAWER LEFT 4x5': what stands on the part itself
 //   Where.spot(mesh, notes, place)  where the number goes on the part, or null. notes: what the model said about it (model/lib/where.scad)

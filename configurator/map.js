@@ -14,13 +14,13 @@ const many = () => P().cabs().length > 1;
 W.at = (cab, k) => {
   const [id, n] = String(cab || '').split('#'), i = P() && P().now ? P().item(id) : null; if (!i || P().isOwn(i.state)) return null; const copies = !many() && !PrintPlan.kit.J ? PrintPlan.kit.cabinets() : 1;
   // (a cabinet with one drawer, all alone: nothing to mix up)
-  return !many() && copies < 2 && list(id).length < 2 ? null : { cab: copies > 1 ? +n || 1 : i.no, drawer: k >= 0 ? k + 1 : 0 };
+  return !many() && copies < 2 && list(id).length < 2 ? null : { cab: copies > 1 ? +n || 1 : i.no, drawer: k >= 0 && k < list(id).length ? Drawers.no(k, list(id).length) : 0 };
 };
 W.no = (id, k = -1) => W.text(W.at(`${id}#1`, k));
 W.cabName = id => { const i = P().item(id); if (!i) return ''; return P().isOwn(i.state) ? P().call(id) : [`Cabinet ${W.no(id)}`.trim(), i.name].filter(Boolean).join(', '); };
 W.drawerName = (id, k) => { const d = list(id)[k]; return [`Drawer ${W.no(id, k)}`.trim(), d && d.text].filter(Boolean).join(', '); };
 // what a number means, said once, with one that is there
-W.key = () => { const l = P().cabs(), id = l.slice(1).find(x => list(x).length > 1) || l.find(x => list(x).length > 1) || l[0], p = id && W.at(`${id}#1`, Math.max(0, list(id).length - 1)); return p ? `${W.text(p)} = ${W.long(p)}` : ''; };
+W.key = () => { const l = P().cabs(), id = l.slice(1).find(x => list(x).length > 1) || l.find(x => list(x).length > 1) || l[0], p = id && W.at(`${id}#1`, Math.max(0, list(id).length - 3)); return p ? `${W.text(p)} = ${W.long(p)}` : ''; };
 
 // ---------------------------------------------------------------- where everything is, seen from the front
 const GAP = 34, HEAD = 40;      // mm between columns; over each cabinet for its name (more where the picture is small)
@@ -64,7 +64,7 @@ function parts(id, k, X = setOf(id)) {
   for (const e of X.plan) {
     const set = /^(handles|labels)/.test(e.part) && (e.one ?? e.label) === undefined, mine = e.ks ? k >= 0 && e.ks.includes(k) : set ? k >= 0 && (/^h/.test(e.part) ? Drawers.grip(L[k]) === 'apart' : !L[k].mute) : (e.one ?? e.label) !== undefined ? (e.one ?? e.label) === k : k < 0;      // (set: one print with a piece for every drawer)
     if (!mine) continue; const p = W.at(cab, k), had = rec.filter(q => q.part === e.part), here = W.text(p);
-    out.push({ part: e.part, name: W.bare(e.name), qty: e.ks ? e.per ? e.per[k] : 1 : set ? 1 : e.qty, words: said(e, p, X.v), also: (e.ks || []).filter(q => q !== k).map(q => W.no(id, q) || String(q + 1)), done: had.reduce((a, q) => a + Printed.goodOf(q), 0), says: [...new Set(had.map(q => q.said).filter(t => t && t !== here))] });
+    out.push({ part: e.part, name: W.bare(e.name), qty: e.ks ? e.per ? e.per[k] : 1 : set ? 1 : e.qty, words: said(e, p, X.v), also: (e.ks || []).filter(q => q !== k).sort((a, b) => b - a).map(q => W.no(id, q) || String(Drawers.no(q, L.length))), done: had.reduce((a, q) => a + Printed.goodOf(q), 0), says: [...new Set(had.map(q => q.said).filter(t => t && t !== here))] });
   }
   return out;
 }
@@ -107,6 +107,7 @@ function rows() {
   const blank = !l.some(e => e.words && e.words.length), ul = make('ul'), c = make('canvas'), r = Math.max(260, side.clientWidth), d = Math.min(2, devicePixelRatio || 1), high = r * (k < 0 ? 0.86 : 0.8), g = c.getContext('2d'); Object.assign(c, { width: r * d, height: high * d }); c.style.cssText = `width:${r}px`; c.className = 'pm-open'; g.scale(d, d); g.fillStyle = '#fff'; g.fillRect(0, 0, r, high);
   const rest = explode(InstructionsDraw.canvasPainter(g), 6, 8, r - 12, high - 16, l, 14); if (rest) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${k < 0 ? 'The cabinet from the front' : 'The drawer from above, its front at the bottom'}, opened up: ${l.filter(e => !rest.includes(e)).map(e => (e.words && e.words.length ? e.words : [e.name]).join(', ')).join('; ')}`); kids.push(c); }
   // (what fits elsewhere too is said once, if it is the same for all)
+  { const t = k < 0 ? '' : W.no(pick.id, k); for (const [now, to] of t ? olds(t) : []) { const q = make('p', 'note', to ? `Parts printed earlier with ${t} on them belong to drawer ${now} now. ` : `Parts printed earlier with ${t} on them belong to a drawer that is gone.`); if (to) { const b = make('button', 'linkish', `Show ${now}`); b.type = 'button'; b.addEventListener('click', () => go(to)); q.append(b); } kids.push(q); } }
   const drawers = a => `drawer${a.length > 1 ? 's' : ''} ${a.length > 1 ? `${a.slice(0, -1).join(', ')} and ` : ''}${a[a.length - 1]}`, sets = new Map(); for (const e of l) if (e.also.length) { const q = e.also.join(); if (!sets.has(q)) sets.set(q, []); sets.get(q).push(e); }
   if (sets.size) kids.push(make('p', 'note', [...sets.values()].sort((a, b) => b.length - a.length).map(q => `${q.length === l.length ? 'All of these are' : q.length > 2 ? `${q.length} of these are` : `${q.map(e => e.name).join(' and ')} ${q.length > 1 ? 'are' : 'is'}`} the same in ${drawers(q[0].also)}.`).join(' ') + ' Mixed up, they still fit.')); const old = l.filter(e => e.says.length);
   if (old.length && rest) kids.push(make('p', 'note', `Printed before the numbers changed, so ${old.length > 1 ? 'some parts have' : `the ${old[0].name} has`} ${[...new Set(old.flatMap(e => e.says))].join(' or ')} on ${old.length > 1 ? 'them' : 'it'}. ${old.length > 1 ? 'They belong' : 'It belongs'} here.`));
@@ -119,14 +120,16 @@ function rows() {
 // what is too small for words, or would show them
 const small = part => /^bin/.test(part) ? 'Without a number, so it can move to any drawer.' : /^labels/.test(part) ? 'The word on it tells you which drawer.' : /^(handles|cover_handle|carry_handle)/.test(part) ? 'Without a number, because you would see it.' : 'Too small for a number.';
 function go(p) { pick = p; show(); if (matchMedia('(max-width: 760px)').matches && pick) side.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+// printed parts that have this number on them although their drawer has another one now: [where they belong, 'gone' for a drawer that is no more]
+const olds = t => { const o = new Map(); for (const x of Printed.now.plates) if (x.state !== 'planned') for (const p of x.parts) if (p.said === t) { const id = String(p.cab).replace(/#\d+$/, ''), now = typeof p.drawer === 'number' && ids().includes(id) ? W.text(W.at(p.cab, p.drawer)) : 'gone'; if (now !== t) o.set(now, now === 'gone' ? null : { id, k: p.drawer }); } return [...o]; }, ids = () => P().cabs();
 // from what is on a part to its place: '2-3', '2.3', '2 3', '2-3 drawer left', 'cabinet 2 drawer 3', 'drawer 3', '2', or a name that somebody gave
 function look(t) {
-  t = t.toLowerCase().trim(); if (!t) return null; const ids = P().cabs(), by = no => ids.find(i => (W.at(`${i}#1`, -1) || { cab: P().item(i).no }).cab === no), here = pick && ids.includes(pick.id) ? pick.id : ids[0], at = (id, n) => !id ? null : n === 0 ? { id, k: -1 } : n <= list(id).length ? { id, k: n - 1 } : null;
+  t = t.toLowerCase().trim(); if (!t) return null; const ids = P().cabs(), by = no => ids.find(i => (W.at(`${i}#1`, -1) || { cab: P().item(i).no }).cab === no), here = pick && ids.includes(pick.id) ? pick.id : ids[0], at = (id, n) => !id ? null : n === 0 ? { id, k: -1 } : n <= list(id).length ? { id, k: list(id).length - n } : null;
   const c = /cab[a-z]*\D{0,3}(\d+)/.exec(t), d = /dr[a-z]*\D{0,3}(\d+)/.exec(t); if (c || d) return at(c ? by(+c[1]) : here, d ? +d[1] : 0);
   const two = /^(\d+)\s*[-–—.,/ ]\s*(\d+)(?!\s*x)/.exec(t), one = /^(\d+)(?=\D|$)/.exec(t); if (two) return at(by(+two[1]), +two[2]); if (one) return at(by(+one[1]), 0);
   for (const id of ids) { if (P().item(id).name && P().item(id).name.toLowerCase().includes(t)) return { id, k: -1 }; const k = list(id).findIndex(x => x.text && x.text.toLowerCase().includes(t)); if (k >= 0) return { id, k }; } return null;
 }
-find.addEventListener('input', () => { const p = look(find.value); if (p) { pick = p; show(); } else if (find.value.trim()) { pick = null; show(); side.replaceChildren(make('p', 'note', 'There is no such place in this project.')); } });
+find.addEventListener('input', () => { const n = (/^\s*(\d+)\s*[-–—.,/ ]\s*(\d+)/.exec(find.value) || []).slice(1).join('-'), p = look(find.value) || (olds(n).find(x => x[1]) || [])[1]; if (p) { pick = p; show(); } else if (find.value.trim()) { pick = null; show(); side.replaceChildren(make('p', 'note', 'There is no such place in this project.')); } });
 function open(p) { pick = p || null; find.value = ''; find.placeholder = W.key().split(' =')[0]; box.querySelector('.pm-find').hidden = !W.key(); box.querySelector('.pm-key').textContent = W.key(); if (!box.open) box.showModal(); show(); }
 addEventListener('resize', () => { if (box.open) show(); });
 const can = () => !!P() && !!P().now && P().cabs().length > 0;

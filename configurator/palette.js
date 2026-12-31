@@ -30,7 +30,7 @@ function info(id) {
   }
   return { id, st: f.st, get: f.get, bed: f.st.bed, L: k.L, atoms: k.atoms, paint: f.st.paint };
 }
-const keyOf = a => a.k + '|' + a.what, isFront = a => Paint.piece(a.k).of === 'drawer_face', has = (paint, a, bed) => Paint.filament(paint, a.k, a.what, bed), called1 = (I, k) => I.L[k] && I.get('label_holder') && I.get('label_style') !== 'blank' ? I.L[k].text : '', nameOf = (I, k) => { const t = called1(I, k); return t ? I.L.some((_, j) => j !== k && called1(I, j) === t) ? `${t} (drawer ${k + 1})` : t : I.L.length > 1 ? `Drawer ${k + 1}` : 'the drawer'; };
+const keyOf = a => a.k + '|' + a.what, isFront = a => Paint.piece(a.k).of === 'drawer_face', has = (paint, a, bed) => Paint.filament(paint, a.k, a.what, bed), called1 = (I, k) => I.L[k] && I.get('label_holder') && I.get('label_style') !== 'blank' ? I.L[k].text : '', nameOf = (I, k) => { const t = called1(I, k); return t ? I.L.some((_, j) => j !== k && called1(I, j) === t) ? `${t} (drawer ${Drawers.no(k, I.L.length)})` : t : I.L.length > 1 ? `Drawer ${Drawers.no(k, I.L.length)}` : 'the drawer'; };
 // the kinds of things: [key, in the list, at the beginning of a sentence, which atoms]
 const body = g => a => a.g === g && /^body/.test(a.what), one = (...l) => a => a.what === 'body' && l.includes(Paint.piece(a.k).of || a.k), inkOf = a => a.g === 'bins' && !/^body/.test(a.what) || a.what === 'words', grips = a => a.what === 'body' && (a.g === 'handles' || a.g === 'pull') || one('one_pull')(a);
 const KINDS = [

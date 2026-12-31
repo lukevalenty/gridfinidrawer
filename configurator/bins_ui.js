@@ -313,7 +313,7 @@ function fill(k) {
   step(50);
 }
 function shelf(k) {
-  $('bbtitle').textContent = `What goes in ${only() ? 'your drawer' : (t => !t || [...t].length > 24 ? `drawer ${k + 1}` : t)(V('label_holder') && V('label_style') !== 'blank' ? G.labelWords()[k] : '')}?`; $('bbback').hidden = true; $('bbfoot').hidden = true; $('bbask').hidden = true; $('bbshelf').hidden = false; $('bbbody').scrollTop = 0; $('bbfind').value = ''; $('bbshelf').dataset.k = k; if (matchMedia('(hover:hover) and (pointer:fine)').matches) queueMicrotask(() => { if (box.open && !$('bbshelf').hidden) $('bbfind').focus({ preventScroll: true }); });
+  $('bbtitle').textContent = `What goes in ${only() ? 'your drawer' : (t => !t || [...t].length > 24 ? `drawer ${Drawers.no(k, V('num_drawers'))}` : t)(V('label_holder') && V('label_style') !== 'blank' ? G.labelWords()[k] : '')}?`; $('bbback').hidden = true; $('bbfoot').hidden = true; $('bbask').hidden = true; $('bbshelf').hidden = false; $('bbbody').scrollTop = 0; $('bbfind').value = ''; $('bbshelf').dataset.k = k; if (matchMedia('(hover:hover) and (pointer:fine)').matches) queueMicrotask(() => { if (box.open && !$('bbshelf').hidden) $('bbfind').focus({ preventScroll: true }); });
   most = only() ? 99 : deepest(); if (!box.open) box.showModal(); fill(k);
 }
 // how each one goes into drawer k, said on its card: it fits; the drawer gets higher for it; or no room. fit: { rank, u: the height the drawer needs, q }

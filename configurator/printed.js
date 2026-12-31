@@ -130,6 +130,7 @@ function rename(r, a, b) { if (a === b) return; const f = k => k && k.startsWith
 // The design changed. The numbers of its drawers follow, and a copy of it that is opened later is known by how it is then
 function follow() {
   const L = itemsNow().map(i => ({ id: i.id, ...lookAt(i) })), s = wholeSign(L.map(c => c.sign)); if (s === cur.sign && L.every(c => cur.cabs[c.id])) return;
+  const T = root.Where, now1 = () => new Map(cur.plates.flatMap((x, i) => x.state === 'planned' ? [] : x.parts.map((p, j) => [`${i} ${j}`, [p.said, typeof p.drawer === 'number' && p.drawer >= 0 ? T.text(T.at(p.cab, p.drawer)) : '']])));
   for (const { id, sign, drawers } of L) {
     const was = cur.cabs[id]; cur.cabs[id] = { sign, drawers }; if (!was || J1(was.drawers) === J1(drawers)) continue;
     const to = moved(was.drawers, drawers), mine = c => c.replace(/#\d+$/, '') === id, back = new Map(), name = new Map(), used = new Set(to);
@@ -139,8 +140,12 @@ function follow() {
     for (const x of cur.plates) for (const p of x.parts) if (mine(p.cab)) { p.drawer = now(p.drawer); if (p.covers) p.covers = p.covers.map(([k, t]) => [now(k), t]).filter(c => typeof c[0] === 'number'); }
     eachStep(cur, key => { const m = /^(.*)#(\d+)\/([bd])(\d+|gone[a-z0-9]+)(.*)$/.exec(key || ''); return m && m[1] === id ? `${id}#${m[2]}/${m[3]}${now(/^\d/.test(m[4]) ? +m[4] : m[4])}${m[5]}` : key; });
   }
+  // (what is printed keeps the number that is on it, but its drawer may have another one now: that is said once, after what the change itself has to say)
+  const shift = new Map(); for (const [said, now] of now1().values()) if (said && now && said !== now && told.get(said) !== now) shift.set(said, now); told = new Map([...now1().values()].filter(x => x[0] && x[1] && x[0] !== x[1]));
+  if (shift.size && root.UI && UI.more) { const l = [...shift].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })), t = l.length > 3 ? `Printed parts marked ${l.map(x => x[0]).slice(0, 2).join(', ')} and others have another number now. They still fit: the map shows where they go.` : l.map(([a, b], i) => `${i ? 'parts' : 'Printed parts'} marked ${a} now belong to drawer ${b}`).join(', ') + '.'; setTimeout(() => UI.more(t), 0); }
   cur.sign = s; keep();
 }
+let told = new Map();
 { const c = G.on.changed; G.on.changed = () => { c(); if (root.Project && root.Project.now && root.PrintPlan) record(); }; }
 // steps were named after "c" for the only cabinet, or after the first of several that are alike and a number
 function rekey(r, at) {

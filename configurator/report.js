@@ -67,7 +67,7 @@ function browser() {
   const pad = /Macintosh/.test(u) && navigator.maxTouchPoints > 1, os = pad ? 'iPad' : m(['iPhone, iOS', /iPhone OS ([\d_]+)/], ['iPad, iPadOS', /iPad; CPU OS ([\d_]+)/], ['Android', /Android ([\d.]+)/], ['Windows', /Windows NT ([\d.]+)/], ['ChromeOS', /CrOS/], ['macOS', /Mac OS X/], ['Linux', /Linux/]);
   return `${m(['Edge', /Edg\w*\/([\d.]+)/], ['Firefox', /(?:Firefox|FxiOS)\/([\d.]+)/], ['Chrome', /(?:Chrome|CriOS)\/([\d.]+)/], ['Safari', /Version\/([\d.]+).*Safari/]) || 'Browser'} on ${os || 'an unknown system'} (${u})`;
 }
-const ORD = (k, n) => n < 2 ? 'the drawer' : `drawer ${k + 1} from the bottom`;
+const ORD = (k, n) => n < 2 ? 'the drawer' : `drawer ${root.Drawers.no(k, n)}, counted from the top`;
 function facts(what) {
   const G = root.gfd, U = root.UI, I = root.InstructionsView, f = { steps: [], about: [], changed: [], experimental: [], tech: [], errors: [...errors], trail: trail.map(x => x.n > 1 ? `${x.t} (${x.n} times)` : x.t) };
   f.link = attempt(() => root.Designs.reportLink(), '');
@@ -93,7 +93,7 @@ function facts(what) {
     if (G.value('only_bins')) { f.about.push(`Only bins, for a drawer of ${G.value('own_drawer_width')} × ${G.value('own_drawer_depth')} squares, printer ${bed || 'not chosen'}`, `Bins: ${what(G.value('own_drawer_things')) || 'none'}`); return; }
     f.about.push(`${G.value('grid_width')} wide, ${G.value('grid_depth')} deep, ${n} drawer${n > 1 ? 's' : ''}, for ${G.state.use === 'carry' ? 'a carry case' : 'a desk or bench'}, ${Fit.LOADS[G.state.load].name.split(':')[0].replace(/^U/, 'u')} in each drawer, printer ${bed || 'not chosen'}`);
     f.about.push(`Feet: ${G.value('feet') ? { printed: 'rubber, printed in', push_in: 'rubber, pushed in', solid: 'solid' }[G.value('feet_style')] : 'none'}`);
-    L.forEach((d, k) => f.about.push(`Drawer ${k + 1}${n > 1 && !k ? ' (bottom)' : ''}: ${d.low ? `low, ${d.low} units` : kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}${{ body_front: ', body and front', one_piece: ', all in one piece' }[d.made] || ''}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}${d.fell ? ' (no room for the fold-out one)' : ''}` : ''}${d.things.length ? `, bins: ${what(d.things)}` : ''}`));
+    L.forEach((d, k) => f.about.push(`Drawer ${root.Drawers.no(k, n)}${n > 1 && k === n - 1 ? ' (top)' : ''}: ${d.low ? `low, ${d.low} units` : kind[d.type] || `${d.u} units`}, ${d.slides === 'simple' ? 'no sliders' : 'sliders'}${{ body_front: ', body and front', one_piece: ', all in one piece' }[d.made] || ''}, ${bottom[d.bottom]}${d.type === 'bins' ? `, ${pull[d.pull]}${d.fell ? ' (no room for the fold-out one)' : ''}` : ''}${d.things.length ? `, bins: ${what(d.things)}` : ''}`));
   });
   f.changed = attempt(() => G.changed(), []); if (attempt(() => G.joined(), false)) f.changed.push('Keys to join cabinets: on');
   f.experimental = attempt(() => root.Experimental.used(G.value, G.joined(), attempt(() => root.Printers.get(G.state.bed), null) ? bed : '', G.state).map(x => x.name), []);
