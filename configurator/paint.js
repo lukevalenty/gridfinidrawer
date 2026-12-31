@@ -131,7 +131,7 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (part === 'base_foot' || part === 'base_shim') return { k: 'floor_base', what: 'body' };
   { const w = /^cover_(floor|side_left|side_right|front)_names$/.exec(part); if (w) return { k: own || (w[1] === 'front' ? 'drawer_face' : 'drawer_' + w[1]), what: 'text' }; }
   if (part === 'cover_slats') return { k: own || 'drawer_cover', what: 'body' };
-  if (/^cover_(?!band)/.test(part)) return { k: own || ({ cover_front: 'drawer_face', cover_handle: 'handles', cover_key: 'drawer_face' }[part] || part.replace('cover', 'drawer')), what: 'body' };
+  if (/^cover_(?!band)/.test(part)) return { k: own || ({ cover_front: 'drawer_face', cover_handle: 'handles' }[part] || part.replace('cover', 'drawer')), what: 'body' };
   if (part === 'cover_band' || part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
   if (part === 'drawer_face_pull') { const p = piece(own); return { k: p && p.n !== undefined ? 'pull_' + p.n : 'pull', what: 'body' }; }
   // the bodies of a drawer in one piece (own: its front or its body)
@@ -140,6 +140,7 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (/^bin(_|$)/.test(part) && !/labels/.test(part) && /^bin</.test(own || '')) { const [, b, w] = own.split('<'); return { k: 'bins', what: /_(words|text)$/.test(part) ? `text<${w}<${b}` : 'body<' + b }; }
   if (/^bin(_|$)/.test(part)) return { k: /labels/.test(part) ? 'labels' : 'bins', what: /_(words|text)$/.test(part) ? part === 'bin_words' && /^ink:/.test(own || '') ? 'text:' + own.slice(4) : 'text' : 'body' };
   if (/_things$/.test(part)) return { k: own || part.slice(0, -7), what: 'words' };
+  if (/_supports$/.test(part)) return { k: own || part.slice(0, -9), what: 'body' };      // (in the part's own filament)
   if (/^sbs_/.test(part)) return { k: 'joining', what: 'body' };
   const w = /_(jmarks|names|lever)$/.exec(part), k = w ? part.slice(0, w.index) : part;
   if (!piece(k)) throw new Error(`No color is set for part ${part}`);

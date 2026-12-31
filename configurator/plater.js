@@ -43,6 +43,8 @@ function joined(mesh) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity], all = [mesh, ...mesh.subs]; for (const { V } of all) for (let i = 0; i < V.length; i++) { const a = i % 3; if (V[i] < min[a]) min[a] = V[i]; if (V[i] > max[a]) max[a] = V[i]; }
   const c = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2]], size = max.map((v, a) => v - min[a]), centre = mesh.centre.map((v, a) => v + c[a]); for (const m of all) { for (let i = 0; i < m.V.length; i++) m.V[i] -= c[i % 3]; m.centre = centre; } mesh.size = size; return mesh;
 }
+// a part whose bodies reach further than its first one: a drawer in several colors, a bottom with its supports
+const spread = e => !!(e.over && e.over.drawer_apart) || (e.subs || []).some(s => /_supports$/.test(s.part));
 // ---------------------------------------------------------------- plating (MaxRects, best short side fit)
 function Bin(W, H) { this.free = [{ x: 0, y: 0, w: W, h: H }]; }
 Bin.prototype.find = function (w, h) {
@@ -479,6 +481,9 @@ function basePlan(p, soft) {
 const softOf = opts => Filaments.get(Paint.filament((opts || {}).paint || {}, 'feet', 'body', (opts || {}).bed)).typeName;      // the feet's TPU
 // the bodies that a drawer in one piece can come apart into: [name in the model, in the print file]
 const CUTS = { sides: ['sides', 'Sides'], back: ['back', 'Back'], bottom: ['bottom', 'Bottom'], pull: ['handle', 'Handle'] };
+// Covers under the drawers with bottoms that lie level with the sides (gridfinidrawer.scad: floor_flush): the only parts that print with supports. These are a body of their own in the file, with their gap drawn in, so
+// every slicer prints the same ones and its own supports stay off
+const flush = p => !!p.covered_drawers && Drawers.list(p).every(d => d.type === 'bins');
 function partsPlan(p, opts) {
   if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
   const L = Drawers.list(p), n = L.length;
@@ -509,7 +514,7 @@ function partsPlan(p, opts) {
   const own = (part, g, name, more) => { add(part, g.length, name, g.first === undefined ? g[0] : g.first); Object.assign(out[out.length - 1], { ks: g }, more); };
   // simple drawers stand: bottom, sides and back are one part, the DRAWER BODY, or with the front all of it is one, the DRAWER. Those with sliders are five parts
   const stands = d => !!d.made, flat = bins.filter(k => !stands(L[k]));
-  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : d.bottom === 'things' ? [d.u, d.things] : 0]), C = alike(G, 'drawer_floor'); for (const g of C) own('drawer_floor', g, 'DRAWER BOTTOM' + which(g, C), its('drawer_floor', g)); }
+  { const G = groups(flat, d => [d.bottom, d.bottom === 'dividers' ? [d.u, d.layout] : d.bottom === 'things' ? [d.u, d.things] : 0]), C = alike(G, 'drawer_floor'); for (const g of C) own('drawer_floor', g, 'DRAWER BOTTOM' + which(g, C), { ...its('drawer_floor', g), ...(flush(p) ? { subs: [{ part: 'drawer_floor_supports', name: 'SUPPORTS, take them off' }] } : {}) }); }
   for (const h of groups(bins, d => d.u)) {
     // (a drawer without sliders has other sides, one without bins a back without windows)
     const t = tag(L[h[0]]), f5 = h.filter(k => !stands(L[k])), S = groups(f5, d => d.slides), B = alike(groups(f5, d => d.bottom === 'gridfinity'), 'drawer_back'), way = m => h.filter(k => L[k].made === m), inside = d => [d.bottom, d.bottom === 'dividers' ? d.layout : d.bottom === 'things' ? d.things : 0];
@@ -528,8 +533,6 @@ function partsPlan(p, opts) {
     const one = (part, piece, name, more) => { for (const g of piece === 'drawer_face' ? colors(h) : alike([h], piece)) { own(part, g, name + which(g, covered), { ...(piece === 'drawer_face' ? { piece: Paint.front(g[0]), drawers: g } : its(part, g)), over, ...more }); if (piece !== 'drawer_face') out[out.length - 1].piece = Paint.each(piece, g[0]); } };
     for (const [part, piece, name, more] of [['cover_floor', 'drawer_floor', 'DRAWER BOTTOM'], ['cover_side_left', 'drawer_side_left', 'DRAWER LEFT'], ['cover_side_right', 'drawer_side_right', 'DRAWER RIGHT'], ['cover_front', 'drawer_face', 'DRAWER FRONT', { settings: strong }]]) one(part, piece, name + t + ' for the cover', more);
     one('cover_handle', 'handles', 'DRAWER CARRY HANDLE', { settings: { wall_loops: '6' } });
-    // (two keys for each front, in its color)
-    { const n = out.length; one('cover_key', 'drawer_face', 'FRONT KEY'); for (const e of out.slice(n)) { e.qty *= 2; e.per = Object.fromEntries(e.ks.map(k => [k, 2])); } }
     // the slats lie flat on the bed, the soft tracks that hold them together run through them: one object of two plastics, slats without holes inside. (alone: project: what the whole file needs then)
     one('cover_slats', 'drawer_cover', 'DRAWER COVER' + t, { settings: { sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' }, project: { top_one_wall_type: 'not apply' }, subs: [{ part: 'cover_band', name: 'Soft tracks - ' + soft, settings: { wall_loops: '2' } }] });
   }
@@ -820,7 +823,7 @@ function layout(plan, meshes, bed, extra) {
   const none = extra.profile && extra.profile.more ? fils.filter(f => f.maker && !presetOf(extra.profile.more, f)).map(f => f.label) : [], odd = none.length ? `Bambu Studio has no settings for ${both(none).replace(/ or /g, ' and ')} on this printer, so the file has those of PLA. Choose the right ones there before you print.` : '';
   const notes = [
     'GridfiniDrawer: every part, plated, from the configurator.',
-    `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.`,
+    `Printer: ${bed.name || ''}, ${bed.w} × ${bed.d} mm.${bed.both ? ' Parts lie where both nozzles reach; any wider than 300 mm sit within the left nozzle’s reach.' : ''} Parts are already in their print orientation; print them as placed, supports off.${plan.some(e => (e.subs || []).some(sb => sb.part === 'drawer_floor_supports')) ? ' Each DRAWER BOTTOM brings its own small supports along: four combs at its edges. Break them off by hand before you put the drawer together.' : ''}`,
     '',
     ...plates.map((p, i) => `Plate ${i + 1} (filament ${p.fil}, ${p.material}): ${list(p.parts)}${p.why ? `. ${p.why}` : ''}`),
     '',
@@ -850,7 +853,7 @@ function layout(plan, meshes, bed, extra) {
   return { spec, plates, oversize, notes, tip: [...heads, side, odd, tip].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
 }
 
-const api = { parseSTL, joined, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };
+const api = { parseSTL, joined, spread, flush, pack, packFor, xmlEsc, plateColumns, plateOrigin, build3MF, zip, browserDeflate, browserStream, crc32, partsPlan, basePlan, softOf, layout, projectSettings, towerSpot, towerInside, towerBy, towerNote, solidOf, areaOf, barsOf, changes, hours };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Plater = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -585,7 +585,7 @@ async function makeMeshes(plan, over, say, stopped, st) {
       if (stopped()) throw new Error('cancelled');
       mesh.subs.push(Plater.parseSTL(ms.bytes, mesh.centre));
     }
-    meshes.push(e.over && e.over.drawer_apart ? Plater.joined(mesh) : mesh);
+    meshes.push(Plater.spread(e) ? Plater.joined(mesh) : mesh);
   }
   return { meshes, hardware };
 }
