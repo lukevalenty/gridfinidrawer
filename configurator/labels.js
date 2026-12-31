@@ -145,6 +145,7 @@ const L = {
   joint_dots: ['names', 'Dots beside the joints', 'The same number of dots on two parts that go together.', 'marks bars'],
   foolproof: ['names', 'Parts fit only the right way', '', 'key'],
 
+  cabinet_number: ['link', 'Number of the cabinet', 'Among several. It stands on its parts. Only in links: a project keeps it by itself (project.js).'],      // (a group of its own, so no list of settings has it)
   drawer_open: ['view', 'How far the drawer is open', 'In the picture only: the drawer you work on, else the top one. In mm.', '', { r: [0, 400, 1] }],
   carry_handle_raised: ['view', 'Show the carry handle raised', 'In the picture only.'],
   drawer_lock_shown: ['view', 'Show the lock', 'In the picture only.'],

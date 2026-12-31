@@ -70,6 +70,9 @@ function part(defs) {
   return p;
 }
 
+// words on a part that is there already (where.js): stl: the part, or nothing for the words alone
+function mark(stl, scad) { clearTimeout(last); Render.rest(true); const p = poolJob({ type: 'mark', stl, scad }), done = () => { clearTimeout(last); last = setTimeout(idle, 1500); }; p.then(done, done); return p; }
+
 // The engine's code is compiled while it comes in where the browser can do that, and the browser may keep the result for the next visit.
 async function code(url) {
   if (WebAssembly.compileStreaming) try { return { module: await WebAssembly.compileStreaming(fetch(url)) }; } catch (_) { /* sent under another type: below */ }
@@ -93,5 +96,5 @@ async function load(sources, model, cover, say) {
 }
 // a part could not be made because the engine's own files did not come: no internet (they are asked for when the first part is made)
 const lost = e => navigator.onLine === false || /render worker failed/.test(e && e.message || '');
-window.Engine = { WAIT, setup, load, quick, recall, view, likely, part, stop, lost };
+window.Engine = { WAIT, setup, load, quick, recall, view, likely, part, mark, stop, lost };
 }

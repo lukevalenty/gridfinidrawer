@@ -48,6 +48,8 @@ const TESTS = [
   T('squares', ['squares_test.js', '1280', '800'], web), T('squares_phone', ['squares_test.js', '390', '844'], { ...web, quick: false }),
   T('hover', ['hover_test.js', '1280', '800'], web), T('hover_phone', ['hover_test.js', '390', '844'], { ...web, quick: false }),
   T('instructions', ['instructions_test.js'], web),
+  // where each part goes: the words on the parts, the map, the files
+  T('where', ['where_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }), T('where_wide', ['where_page_test.js', '1280', '800'], web), T('where_phone', ['where_page_test.js', '390', '844'], { ...web, quick: false }),
   T('at_walk', ['atprinter_test.js', 'walk'], web), ...['change', 'clock1', 'clock2', 'clock3'].map(p => T('at_' + p, ['atprinter_test.js', p], { ...web, quick: false })),
 ];
 const args = process.argv.slice(2), full = args[0] === 'full', mode = /^(quick|full|list)$/.test(args[0]) ? args.shift() : 'quick', parts = args.filter(a => a.startsWith('part:')).map(a => a.slice(5));

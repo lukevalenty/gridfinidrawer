@@ -43,16 +43,16 @@ function allSteps() {
   const total = no; for (const s of out) name(s, total);
   return out;
 }
-const cap = t => t[0].toLowerCase() + t.slice(1), ORD = ['', 'top', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
+const cap = t => t[0].toLowerCase() + t.slice(1);
+// (the numbers are those on the parts, on the map and in the list: where.js, map.js)
 function name(s, total) {
   if (s.own) { const n = K.J ? s.c.name : ''; Object.assign(s, { of: n, where: 'Your drawer', word: '', title: `${n ? `Bins for ${/^(my|the|your) /i.test(n) ? cap(n) : n}` : 'Your bins'}${s.lots > 1 ? `, ${s.no} of ${s.lots}` : ''}`, file: `bins${s.lots > 1 ? '_' + s.no : ''}` }); return; }
-  const { c, k } = s, n = c.v.num_drawers, words = c.v.label_holder && c.v.label_style !== 'blank' ? G.labelWords(x => c.v[x]).map(t => t.trim()) : [], from = n - k, where = n === 1 ? 'only' : k === n - 1 ? 'top' : k === 0 ? 'bottom' : n === 3 ? 'middle' : `${ORD[from] || 'number ' + from}`, whole = where === 'only' ? 'The drawer' : /^(top|bottom|middle)$/.test(where) ? `The ${where} drawer` : where.startsWith('number') ? `Drawer ${from} from the top` : `The ${where} drawer from the top`;
-  const cab = K.J ? `${c.name}${c.n > 1 ? ` ${s.copy} of ${c.n}` : ''}` : total > 1 ? `Cabinet ${s.cab}` : '', word = k >= 0 && words[k] || '';
-  s.of = cab; s.where = whole; s.word = word;
-  s.title = s.kind === 'frame' ? cab ? K.J ? `Cabinet: ${cab}` : cab : 'The cabinet' : s.kind === 'drawer' ? word ? `Drawer: ${word}` : whole : s.kind === 'bins' ? `Bins for ${word ? `“${word}”` : cap(whole)}` : s.kind === 'carry' ? 'The carry handle' : s.kind === 'base' ? 'The floor base' : 'The keys that join cabinets';
-  if (k >= 0 && word && words.filter(w => w === word).length > 1) s.title += ` (${whole.replace(/^The | drawer/g, '')})`;
+  const { c, k } = s, n = c.v.num_drawers, words = c.v.label_holder && c.v.label_style !== 'blank' ? G.labelWords(x => c.v[x]).map(t => t.trim()) : [], whole = n === 1 ? 'The drawer' : `Drawer ${k + 1}`, word = k >= 0 && words[k] || '';
+  const cab = total > 1 ? c.ids ? root.Where.cabName(c.ids[s.copy - 1]) : K.J ? `${c.name}${c.n > 1 ? ` ${s.copy} of ${c.n}` : ''}` : `Cabinet ${s.cab}` : K.J ? c.name : '';
+  s.of = cab; s.where = whole; s.word = word; s.short = [root.Where.text(root.Where.at(s.place, k)) || (n === 1 ? word ? 'drawer' : 'the drawer' : cap(whole)), word].filter(Boolean).join(', ').replace(/^./, x => x.toUpperCase());
+  s.title = s.kind === 'frame' ? cab ? /^cabinet/i.test(cab) ? cab : `Cabinet: ${cab}` : 'The cabinet' : s.kind === 'drawer' ? word ? `${n === 1 ? 'Drawer' : whole}: ${word}` : whole : s.kind === 'bins' ? `Bins for ${n === 1 ? word ? `“${word}”` : 'the drawer' : `drawer ${k + 1}${word ? ` “${word}”` : ''}`}` : s.kind === 'carry' ? 'The carry handle' : s.kind === 'base' ? 'The floor base' : 'The keys that join cabinets';
   if (s.lots > 1) s.title += `, ${s.no} of ${s.lots}`;
-  s.file = { frame: 'cabinet', base: 'floor_base', bins: `bins_${word ? G.fileName(word) || from : from}${s.lots > 1 ? '_' + s.no : ''}`, drawer: `drawer_${word ? G.fileName(word) || from : from}`, carry: 'carry_handle', keys: 'joining_keys' }[s.kind];
+  const f = `${n === 1 ? '' : `_${k + 1}`}${word && G.fileName(word) ? `_${G.fileName(word)}` : ''}`; s.file = { frame: 'cabinet', base: 'floor_base', bins: `bins${f}${s.lots > 1 ? '_' + s.no : ''}`, drawer: `drawer${f}`, carry: 'carry_handle', keys: 'joining_keys' }[s.kind];
 }
 
 // The parts as the planner needs them. Each is made once by the model and measured: size, print time, and a description of its shape
@@ -137,13 +137,15 @@ function compare(mine, open, B) {
   next();
 }
 const gramsOf = r => r.printers.reduce((a, p) => a + Object.values(p.grams).reduce((b, g) => b + g, 0), 0), sum = o => Object.values(o).reduce((a, g) => a + g, 0);
+// the places that still need parts, those of this step first, then those of the next ones
+function ownRows(key) { const s = S.open.find(s => s.key === key), i = S.open.indexOf(s); return [s, ...S.open.slice(i + 1), ...S.open.slice(0, i), ...S.left].flatMap(x => S.check.rows.filter(r => x.full.includes(r.need))); }
 // a step is printed: its parts, and those of the next one that were on its plates
 function printed(key, yes) {
   if (!yes) write(() => R.take(job.plates.filter(x => x.step === key).map(x => x.id)));
   else {
     // (printed before others that were to come first: then it is the first)
     if (S.open[0].key !== key) { const l = [...S.order, ...S.left].map(x => x.key).filter(k => k !== key); l.splice(l.indexOf(S.open[0].key), 0, key); job.order = l; }
-    const s = S.open.find(s => s.key === key), g = S.by.get(key), i = S.open.indexOf(s), own = [s, ...S.open.slice(i + 1), ...S.open.slice(0, i), ...S.left], rows = own.flatMap(x => S.check.rows.filter(r => x.full.includes(r.need)).map(r => ({ ...r })));
+    const s = S.open.find(s => s.key === key), g = S.by.get(key), rows = ownRows(key).map(r => ({ ...r }));
     if (!K.J) job.state = JSON.parse(J1({ ...G.state }));
     write(() => R.put(g.res.printers.flatMap(p => p.plates.map(x => ({ key: x.key, step: key, title: s.title, printer: p.id, state: 'printed', ended: Date.now(), minutes: x.minutes, parts: R.share(x.parts, rows) })))));
   }
@@ -296,7 +298,7 @@ async function file(key, printer) {
     for (const [k, u] of need) { say(`Making the parts: ${++n} of ${need.size}`); const m = await G.makeParts([entry(u.from.c, u.from.e)], {}, () => {}, () => false, u.from.c.st); M.set(k, m.meshes[0]); K.stow(k, m.meshes[0]); }
     say('Making the file…'); await sleep(30);
     const hw = steps.some(g => ['carry', 'frame'].includes(at(g.key).kind)) || key === 'all' ? [...new Set(uses.flatMap(u => u.part === 'carry_handle' ? hardware.get(u.from.c.base) || [] : []))] : [], title = K.J ? K.J.job.name : G.state.name || 'GridfiniDrawer';
-    const { L, bytes, ext, type, open: next } = await G.write3mf(uses.map((u, i) => ({ ...entry(u.from.c, u.from.e), qty: job1.qty[i] })), uses.map(u => M.get(keyOf(u.from.c, u.from.e))), p.bed, { ...K.groundOf(p.id), hardware: hw, job: job1, stream: job1.plates.length > 12, title, description: key === 'all' ? `All steps of the print plan, in order.` : `Step ${no(key)} of ${S.order.length}: ${at(key).title}.` });
+    const { L, bytes, ext, type, open: next } = await G.write3mf(uses.map((u, i) => ({ ...entry(u.from.c, u.from.e), qty: job1.qty[i] })), uses.map(u => M.get(keyOf(u.from.c, u.from.e))), p.bed, { ...K.groundOf(p.id), hardware: hw, job: job1, say, to: Where.plates(job1, uses.map(u => u.id), steps.flatMap(g => { const l = ownRows(g.key); return g.res.printers.find(q => q.id === printer).plates.map(() => l); })), stream: job1.plates.length > 12, title, description: key === 'all' ? `All steps of the print plan, in order.` : `Step ${no(key)} of ${S.order.length}: ${at(key).title}.` });
     const s = key === 'all' ? null : at(key), own = K.J ? G.fileName(K.J.job.name) || 'cabinets' : G.designName(), name = `${own}_${s ? `step_${pad(no(key))}_${s.of ? (G.fileName(s.of) || s.cab) + (s.kind === 'frame' && !K.J ? '' : '_' + s.file) : s.file}` : 'all_steps'}${K.printers().length > 1 ? '_' + (G.fileName(p.name) || 'printer') : ''}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     K.writing = false; say(`Saved ${name} with ${many(L.plates.length, 'plate')}. ${next.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);

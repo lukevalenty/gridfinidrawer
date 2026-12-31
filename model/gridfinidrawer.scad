@@ -15,6 +15,8 @@ part = "assembly"; // [assembly, drawer_floor, drawer_body, drawer_side_left, dr
 print_layout = true;
 // Which drawer (0 = bottom) single drawer parts are exported for, when drawers differ in height
 export_drawer = 0; // [0:1:7]
+// Its number among the cabinets of a project, when it is not the one its place gives it (only in links; the model does not use it)
+cabinet_number = 0; // [0:1:99]
 // Pull the top drawer out in the assembly view (mm)
 drawer_open = 0; // [0:1:400]
 
@@ -444,6 +446,7 @@ include <lib/one_layer_lock.scad>
 include <lib/drawer_colors.scad>
 include <lib/back_code.scad>
 include <lib/view_light.scad>
+include <lib/where.scad>
 
 module jm_marks(name) { if (!ol_own(name) && !op()) jm_drawer(name); jm_cabinet(name); }
 // joint_marks = color: the second colour's body, flush with the part, e.g. part "drawer_floor_jmarks"
@@ -967,6 +970,7 @@ else in_drawer(export_drawer) export_part(part);
 
 // Single parts. Drawer parts are built for drawer `export_drawer`.
 module export_part(part) {
+where(part);
 if (part == "drawer_floor") posed(part) dc_rest(drawer_apart) drawer_floor();
 else if (part == "drawer_body") posed(part) dc_rest(drawer_apart) op_all();
 else if (part == "drawer_side_left") posed(part) drawer_side();

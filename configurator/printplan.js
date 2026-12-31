@@ -157,7 +157,7 @@ async function file(id, res, from, say, part) {
     const at = job.use.map(i => plan.findIndex(e => partId(e) === from.parts[i].id));
     const left = i => from.parts[i].subs.filter(s => !(s.words && from.look.names) && !(s.use && from.look.symbols)).map(s => s.part).join();
     if (at.includes(-1) || from.parts.some((x, i) => x.id !== ids[i]) || job.use.some((i, k) => (plan[at[k]].subs || []).map(s => s.part).join() !== left(i))) throw new Error('the parts of the plan and of the design differ');
-    const { L, bytes, ext, type, open } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { ...groundOf(p.id), hardware: M.hardware, job });
+    const { L, bytes, ext, type, open } = await G.write3mf(at.map((i, k) => ({ ...plan[i], qty: job.qty[k] })), at.map(i => M.meshes[i]), p.bed, { ...groundOf(p.id), hardware: M.hardware, job, say, to: Where.deal(at.map((i, k) => ({ e: plan[i], qty: job.qty[k] })), Array.from({ length: me.cabinets }, (_, n) => `${Project.now.active}#${n + 1}`), res.printers.slice(0, res.printers.findIndex(q => q.id === id)).flatMap(q => q.plates), job.use.map(i => from.parts[i].id)) });
     const name = `${G.designName()}_${G.fileName(p.name) || 'printer'}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
     say(`Saved ${name} with ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}. ${open.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
@@ -557,7 +557,7 @@ async function fileOf(id, res, from, say, part = 0) {
       }
     }
     say('Making the file…'); await new Promise(r => setTimeout(r, 30));
-    const { L, bytes, ext, type, open } = await G.write3mf(plan, M, p.bed, { ...groundOf(p.id), hardware: [...new Set(hardware)], job, stream: true, title: here.name, description: `Plates ${f.from + 1} to ${f.to} of ${q.plates.length} for ${p.name}, from the print plan ${here.name}.` });
+    const { L, bytes, ext, type, open } = await G.write3mf(plan, M, p.bed, { ...groundOf(p.id), hardware: [...new Set(hardware)], job, stream: true, say, to: Where.rows(job.use.map(i => from.parts[i].id), job.qty, checkNow().rows, [...res.printers.slice(0, res.printers.indexOf(q)).flatMap(x => x.plates), ...q.plates.slice(0, f.from)]), title: here.name, description: `Plates ${f.from + 1} to ${f.to} of ${q.plates.length} for ${p.name}, from the print plan ${here.name}.` });
     if (file.stop) throw new Error('cancelled');
     const name = `${G.fileName(here.name) || 'cabinets'}_${G.fileName(p.name) || 'printer'}${F.length > 1 ? f.to > f.from + 1 ? `_plates_${f.from + 1}-${f.to}` : `_plate_${f.to}` : ''}${ext}`;
     await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });

@@ -57,12 +57,13 @@ const FEATURES = {
   bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
   floor_base: { name: 'Floor base', status: 'tested', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },
   join: { name: 'Keys to join cabinets', status: 'experimental', why: NOTE, used: d => !!d.join },
+  place_words: { name: 'Words that say where each part goes', status: 'experimental', why: NOTE, used: d => !!d.get('assembly_marks') && (d.drawers.length > 1 || d.many) },
   metal_pin: { name: 'Screw, rod or filament as the hinge pin of the carry handle', status: 'experimental', why: 'Only the printed pin has been tested.', used: d => !!d.get('carry_handle') && d.get('carry_handle_pin') !== 'printed dowel' },
 };
 const is = k => !!FEATURES[k] && FEATURES[k].status === 'experimental';
 // the experimental things in a design: [{ k, name, why }]
 function used(get, join, other, st) {      // other: the name of the printer, if it is another maker's; st: the design, for its colors
-  const d = { get, join, other, st, drawers: Drawers.list(get) };
+  const d = { get, join, other, st, drawers: Drawers.list(get), many: !node && !!root.Project && !!root.Project.now && root.Project.cabs().length > 1 };
   return Object.entries(FEATURES).filter(([k, f]) => is(k) && (k === 'bins' || k === 'other_printers' || !get('only_bins')) && f.used(d)).map(([k, f]) => ({ k, name: k === 'other_printers' ? `Printing on the ${other}` : f.name, why: f.why }));
 }
 // what choosing this bottom, or no sliders, means for a drawer of this type: the key of a feature, or ''

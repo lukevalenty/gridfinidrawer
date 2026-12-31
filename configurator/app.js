@@ -534,7 +534,7 @@ function planNow() {
   const own = plan.filter(e => (e.ks || []).includes(k)).map(e => ({ ...e, qty: e.per ? e.per[k] : 1 }));
   // the label and the fold-out handle print as a set for all drawers: here the set for this drawer alone
   const d = drawersOf()[k], one = Plater.partsPlan({ ...paramValues(), label_texts: Array.from({ length: k + 1 }, (_, i) => i === k ? d.text : '') }, { paint: state.paint, bed: state.bed });
-  return [...own, ...one.filter(e => /^labels/.test(e.part) && (e.label ?? k) === k || (e.part === 'handles' && Drawers.grip(d) === 'apart' && (e.one ?? k) === k)).map(e => ({ ...e, over: { only_drawer: k } }))];
+  return [...own, ...one.filter(e => /^labels/.test(e.part) && (e.label ?? k) === k || (e.part === 'handles' && Drawers.grip(d) === 'apart' && (e.one ?? k) === k)).map(e => ({ ...e, over: { only_drawer: k }, ks: [k] }))];
 }
 // the filaments a list of parts needs, the ones for the most parts first, soft ones last: [Filaments.get(code)]
 function filaments(plan) {
@@ -576,7 +576,7 @@ async function makeMeshes(plan, over, say, stopped, st) {
     say(i, e);
     const m = await todo[i][0];
     if (stopped()) throw new Error('cancelled');
-    const mesh = Plater.parseSTL(m.bytes);
+    const mesh = Plater.parseSTL(m.bytes); mesh.note = Where.note(m.log);
     for (const l of m.log) { const h = /carry handle: (hinge pins are .*)"?$/.exec(l); if (h && !hardware.length) hardware.push('Hardware: ' + h[1].replace(/"$/, '') + '.'); }
     // parts printed together with this one (printed-in TPU feet): same print pose, so keep the shared origin
     mesh.subs = [];
@@ -594,6 +594,8 @@ async function presets3mf(f) {
   for (let again = false; ; again = true) try { const r = await fetch(`profiles/${f}`); if (!r.ok) throw new Error(String(r.status)); return await r.json(); } catch (e) {
     if (again) throw Object.assign(new Error(`profiles/${f}: ${e.message}`), { say: 'The settings of your printer did not load. Check your internet connection, then try again.' }); await sleep(700); }
 }
+// the words that say where each part goes (where.js). extra.to: for each part of the plan the places of its pieces, in the order in which they lie on the plates; extra.say(text): what it does now
+const placed = async (L, plan, extra) => { if (extra.to && extra.to.some(l => l.some(Boolean))) L.placed = await Where.mark(L, plan, extra.to, (stl, scad) => Engine.mark(stl, scad).then(m => m.bytes), Plater, n => { if (extra.say) extra.say(`Writing on each part where it goes: ${n}`); }); };
 // the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
 async function write3mf(plan, meshes, key, extra) {
   if (Printers.get(key)) return writeOther(plan, meshes, key, extra);
@@ -601,13 +603,14 @@ async function write3mf(plan, meshes, key, extra) {
   const profile = await presets3mf(`${pid}.json`);
   let L = Plater.layout(plan, meshes, bed, { profile, paint: state.paint, bed: key, ...extra });
   if (L.filaments.some(f => f.maker)) L = Plater.layout(plan, meshes, bed, { profile: { ...profile, more: await presets3mf(`more/${pid}.json`) }, paint: state.paint, bed: key, ...extra });
+  await placed(L, plan, extra);
   if (extra.ground && L.spec.project) L.spec.project.curr_bed_type = extra.ground;      // (the plate that lies in this printer)
   return { L, profile, bytes: await Plater.zip(Plater.build3MF(L.spec), Plater.browserDeflate, extra.stream ? Plater.browserStream : null), ext: '.3mf', type: 'model/3mf', open: 'Open it in Bambu Studio' };
 }
 // the same for a printer of another maker (slicers.js): one 3MF, or several in a .zip
 async function writeOther(plan, meshes, key, extra) {
   const slicer = MyPrinters.slicer(key), json = f => presets3mf(`${Slicers.V[slicer].from || 'orca'}/${f}.json`), own = Slicers.kind(slicer) === 'project';
-  const [prof, general] = own ? await Promise.all([json(key), json('general')]) : [null, null], L = Plater.layout(plan, meshes, { ...BEDS[key] }, { profile: null, paint: state.paint, bed: key, ...extra });
+  const [prof, general] = own ? await Promise.all([json(key), json('general')]) : [null, null], L = Plater.layout(plan, meshes, { ...BEDS[key] }, { profile: null, paint: state.paint, bed: key, ...extra }); await placed(L, plan, extra);
   const F = Slicers.files(L, { bed: key, shape: BEDS[key], slicer, prof, general, unit: MyPrinters.unit(key) }), told = F.filter(f => f.note).map(f => F.length > 1 ? `${f.name}.3mf: ${f.note}` : f.note), pack = f => Plater.zip(f, Plater.browserDeflate, extra.stream ? Plater.browserStream : null);
   if (told.length) L.tip = [L.tip, ...told].filter(Boolean).join(' ');
   if (F.length === 1) return { L, profile: prof, bytes: await pack(F[0].files), ext: '.3mf', type: 'model/3mf', open: Slicers.open(key, slicer, F) };
@@ -641,7 +644,7 @@ async function exportAll() {
       status(`Exporting: part ${i + 1} of ${plan.length}`, 'busy');
     }, () => exportCancel);
     msg.textContent = 'Placing the parts on plates…';
-    const { L, bytes, ext, type, open } = await write3mf(plan, meshes, state.bed, { ...(window.PrintPlan ? PrintPlan.kit.groundOf('', state.bed) : {}), hardware });
+    const { L, bytes, ext, type, open } = await write3mf(plan, meshes, state.bed, { ...(window.PrintPlan ? PrintPlan.kit.groundOf('', state.bed) : {}), hardware, to: Where.toOf(plan, `${Project.now.active}#1`), say: t => { msg.textContent = t; } });
     const name = `${designName()}${pick.mode === 'drawer' ? `_drawer_${(pick.drawer || 0) + 1}` : pick.mode === 'parts' ? '_parts' : ''}${ext}`;
     window.gfdExport = { bytes, name, plates: L.plates, notes: L.notes, ms: performance.now() - t0 };
     showPlan(L.plates, L.oversize);
@@ -705,7 +708,7 @@ function applyFit() {
   for (const o of $('ink').options) o.disabled = o.value === 'color' && !cf;
   for (const o of $('useink').options) o.disabled = o.value === 'engraved' && !lockOn();
   $('ink').value = m.names; $('useink').value = m.use;
-  $('inknote').textContent = (cf ? '' : big('names')) + (m.names === 'color' && (bed.hand || !MyPrinters.unit(state.bed)) && Printers.get(state.bed) ? 'You would have to change the filament by hand many times: engraved is easier. ' : '') + { color: 'DRAWER LEFT, CABINET TOP and so on, in a second color. Pick it under Colors.', engraved: 'DRAWER LEFT, CABINET TOP and so on, cut into the surface.', none: 'The parts carry no names. The instructions still show which is which.' }[m.names];
+  $('inknote').textContent = (cf ? '' : big('names')) + (m.names === 'color' && (bed.hand || !MyPrinters.unit(state.bed)) && Printers.get(state.bed) ? 'You would have to change the filament by hand many times: engraved is easier. ' : '') + { color: 'DRAWER LEFT, CABINET TOP and so on, in a second color. Pick it under Colors. New: they also say which cabinet and drawer each part is for (experimental).', engraved: 'DRAWER LEFT, CABINET TOP and so on, cut into the surface. New: they also say which cabinet and drawer each part is for (experimental).', none: 'The parts carry no names. The instructions still show which is which.' }[m.names];
   backNote();
   $('h-useink').textContent = lockOn() ? 'Lever and lock symbols' : 'Lever symbols';
   $('useinkwhy').textContent = `For everyday use. They show how to ${lockOn() ? 'open the lock and ' : ''}take a drawer out.`;

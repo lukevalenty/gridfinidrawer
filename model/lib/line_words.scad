@@ -89,6 +89,8 @@ module wl_edge(w) wl_t(wl_word(w), wl_H, 0, 1.55, "center");          // on the 
 // left parts as they are; right parts: the layout mirrored, the letters not
 function wl_al(m) = m > 0 ? "left" : "right";
 
+// the base line of the name in Drawer Front (f) and Drawer Back: low, behind the bins, and clear of the recess in the front: under it where there is room, over it if not
+function wl_low(d, f) = let (v0 = min(14, (10.5 + d[10]) / 2 - 2.2), h = f ? d[11] : undef) h == undef || v0 > h[1] + 1.2 || v0 + 0.97 * wl_N < h[0] - 1.2 ? v0 : h[0] - 1.5 - 0.97 * wl_N > 10.5 ? h[0] - 1.5 - 0.97 * wl_N : h[1] + 1.5;
 module line_words(part, g, k = 0, deep = undef, colour = "second") {
     gw = g[1]; gd = g[2]; D = g[14]; d = D[k]; right = part == "slider_right" || part == "drawer_side_right" || part == "cabinet_side_right"; m = right ? -1 : 1; al = wl_al(m); n = len(D);
     q = !is_undef(deep) ? deep : colour == "one" && part != "slider_left" && part != "slider_right" ? 0.6 : 0.4; X = [1, 0, 0]; Y = [0, 1, 0]; Z = [0, 0, 1];
@@ -132,8 +134,7 @@ module line_words(part, g, k = 0, deep = undef, colour = "second") {
                 wl_lines(wl_two(name), wl_N, a, 14.8, "center");
                 if (mix) wl_t(s, wl_S, a + w2 / 2 + wl_gap, 14.8 - 0.478 * wl_S);
             }
-            else if (wide) let (v0 = min(14, (10.5 + d[10]) / 2 - 2.2), h = f ? d[11] : undef,                    // clear of that recess: under it where there is room, over it if not
-                v = h == undef || v0 > h[1] + 1.2 || v0 + 0.97 * wl_N < h[0] - 1.2 ? v0 : h[0] - 1.5 - 0.97 * wl_N > 10.5 ? h[0] - 1.5 - 0.97 * wl_N : h[1] + 1.5) {
+            else if (wide) let (v = wl_low(d, f)) {
                 wl_t(name, wl_N, mix ? -(wl_gap + ws) / 2 : 0, v, "center");
                 if (mix) wl_t(s, wl_S, (w + wl_gap) / 2, v, "center");
             }

@@ -308,6 +308,8 @@ M_sl_frame = M_portal_y() ;
 M_sl_bar = [[1, 0, 0, -sl_lugs[0] + sl_S + sl_hl + 1.65], [0, 0, -1, cab_z1 + 11.5], [0, 1, 0, 6.4], [0, 0, 0, 1]];
 function M_portal_y() = [[1, 0, 0, -lk_x0], [0, 0, 1, sl_h - cab_z1], [0, -1, 0, lk_y1], [0, 0, 0, 1]];
 module sl_part(name) {
+    if (assembly_marks && print_layout) wh_say(name == "lock_bar" ? [[sl_sc, 3.7, cab_z1 + 3.03 + 1.5], -X, Z, Y] : name == "lock_cover" ? [[sl_wc, 2, cab_z1 + sl_cb], -X, Y, -Z] : undef,
+        name == "lock_bar" ? M_sl_bar : [[1, 0, 0, -sl_c0], [0, 1, 0, 6.35], [0, 0, 1, -cab_z1 - sl_cb], [0, 0, 0, 1]]);
     if (name == "lock_portal") multmatrix(M_sl_frame) sl_frame();
     else if (name == "lock_bar") multmatrix(M_sl_bar) sl_bar();
     else if (name == "lock_cover") translate([-sl_c0, 6.35, -cab_z1 - sl_cb]) sl_cover(0.7 / 15.3 * 180 / PI);     // (its release prints a little past its place: it presses there)
