@@ -26,7 +26,7 @@ const STORY = [
   ['look', 3.6, 'Your colors', 'Your colors, your\u00a0words.', 'Every part in the color you like, down to a single drawer. Your own words on the labels.', { stop: 0.7, open: 'first' }],
   ['wall', 3.7, 'A whole wall', 'Start small. Add\u00a0to it.', 'Cabinets stand on each other and side by side. Small keys hold them together.', { stop: 0.9, open: 'wall', new: ['join', 'the keys'] }],
   ['print', 3.2, 'Print it', 'One file, ready to\u00a0print.', 'For your printer, or shared out over several. Every plate is laid out for you.', { stop: 0.74 }],
-  ['build', 4.4, 'Put together', 'No screws. No\u00a0glue.', 'Solid plastic holds it, and only the last step clicks. Your hands are all you need. Pictures show every step, for exactly your design.', { stop: 0.90, still: 0.715, new: ['solid_joints', 'the new joints'] }],
+  ['build', 4.4, 'Put together', 'No screws. No\u00a0glue.', 'Each part holds the one before it. Your hands are all you need. Pictures show every step, for exactly your design.', { stop: 0.90, still: 0.715, new: ['solid_joints', 'the new joints'] }],
   ['end', 1.35, 'Your turn', 'What will be in\u00a0yours?', 'It is free, and it all happens in your browser. Your design fits in a link: send it to a friend, or keep it for later.', { stop: 0.2 }],
 ];
 const at = k => STORY.findIndex(s => s[0] === k), PLAN = at('print'), CHAPTERS = [['The drawers', 0], ['Your things', at('bottoms')], ['Your way', at('look')]], LONG = { open: 12000, build: 10000, carry: 10000, thin: 9000 };

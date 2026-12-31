@@ -577,12 +577,12 @@ function make(canvas, o = {}) {
     // ---- colors and words; then the wall goes round it
     if (show(W, t > HUES - 0.3 && t < GONE)) { const j = HUES, stairs = s(j + 0.47, j + 0.56) - s(j + 0.80, j + 0.89); W.d.forEach((d, k) => { d.all.visible = true; slide(d, (STAIR * (2 - k) + 22) * stairs); for (const n in d.parts) if (/^bin/.test(n)) d.parts[n].visible = d.all.position.y < -0.6; }); }
     if (wall && bed) { wallAt(t); platesAt(t); if (W) { labelsAt(6 + t - HUES); wash(6 + t - HUES); } }
-    // ---- put together, as the instructions do it: the sides go down into the bottom, a little too far back, and forward; the back comes down behind them; the top; a push on both bars.
+    // ---- put together, as the instructions do it: the sides go down into the bottom, a little too far back, and forward; the back comes down behind them; the top; then both bars go home to the rear.
     // Then the highest drawer on the table in front: sides, back, one push, the front from above. It goes in last, and at the end it opens once more
     if (show(cabs.end, t > N.build - 0.12)) {
       const u = t - N.build, P = cabs.end.p, g = (a, b) => 1 - snap((u - a) / b), far = (a, b) => 1 - snapDown((u - a) / b);
       P.bottom.position.z = 700 * far(-0.10, 0.12);
-      for (const [n, a] of [['left', 0.03], ['right', 0.08]]) { P[n].position.set(0, 6 * g(a + 0.10, 0.03), 900 * far(a, 0.10)); P[n].visible = u > a; P[`bar_${n}`].position.set(0, P[n].position.y + 8.8 * g(0.335, 0.045), P[n].position.z); P[`bar_${n}`].visible = P[n].visible; }
+      for (const [n, a] of [['left', 0.03], ['right', 0.08]]) { P[n].position.set(0, 6 * g(a + 0.10, 0.03), 900 * far(a, 0.10)); P[n].visible = u > a; P[`bar_${n}`].position.set(0, P[n].position.y - 8 * g(0.335, 0.045), P[n].position.z); P[`bar_${n}`].visible = P[n].visible; }
       P.back.position.set(0, 60 * g(0.17, 0.05), 6 * g(0.225, 0.02) + 900 * far(0.12, 0.10)); P.back.visible = u > 0.12; P.top.position.z = 900 * far(0.22, 0.12); P.top.visible = u > 0.22;
       cabs.end.d.forEach((d, k) => {
         for (const x of ['left', 'right']) { const q = d.sl[x].userData.home; d.sl[x].visible = u > 0.33; d.sl[x].position.set(q[0], q[1] - 420 * (1 - snap((u - 0.33 - 0.012 * k) / 0.09)), q[2]); }
