@@ -48,7 +48,7 @@ def case(c):
                     v=(b^A.translate((dx,-y,dz))).volume()
                     if v>w: w,at=v,(s,y,dx,dz)
     g=9. if S_.is_empty() else min(B.translate((0,s,0)).min_gap(S_,9.) for s in(-1,0,3)); t=wall(W,B,c); blocks=min(v0(q.translate((0,-8.8,0))^A) for q in B.decompose()); n=sum(x.volume()>.5 for x in W.decompose())
-    return blocks>5 and w<.02 and g>=.3 and t[0]>=1 and t[1]>=.6 and n==1 and (B^W).volume()<.05,f'{c}: a waiting bar stands in its way by {blocks:.0f} mm3, home the drawer touches a bar {w:.2f} mm3'+(f' (bar, way out, x, z: {at})' if w>.02 else '')+f', sliders {g:.2f} mm away, wall under the groove {t[0]:.1f} mm, under the leaf's room {t[1]:.1f} mm, side in {n} piece(s)'
+    return blocks>5 and w<.02 and g>=.3 and t[0]>=1 and t[1]>=.6 and n==1 and (B^W).volume()<.05,f'{c}: a waiting bar stands in its way by {blocks:.0f} mm3, home the drawer touches a bar {w:.2f} mm3'+(f' (bar, way out, x, z: {at})' if w>.02 else '')+f', sliders {g:.2f} mm away, wall under the groove {t[0]:.1f} mm, under the room for its leaf {t[1]:.1f} mm, side in {n} piece(s)'
 if __name__=='__main__':
     O=Out('check_top_bar')
     for c in sys.argv[1:] or C: O(*case(c))
