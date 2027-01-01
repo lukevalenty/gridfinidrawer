@@ -5,7 +5,7 @@
 import sys
 from check_together import *
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: nearly all of the contact is taken away, and has to be missed
-CASES=['2x2','4x4','8x8','4 units','5 units, cover','bottom + 3','lock','body and front','snug, 2x2','firm, lock, 4x4, safe edges']
+CASES=['2x2','4x4','8x8','4 units','5 units, cover','bottom + 3','lock','body and front','snug, 2x2','snug, lock, 4x4, safe edges']
 def carries(a,X,d,far=1.5):
     d=np.array(d,float); g=lambda s:v(a.translate(tuple(d*s)),X); lo,hi=0.,far
     if g(hi)<.2: return 0.,far

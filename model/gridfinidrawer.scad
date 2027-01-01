@@ -198,8 +198,8 @@ drawer_apart = [];
 bin_no = 0;
 // How much thinner than drawn the printer prints every face, in mm (less than 0: fatter). The joints' rooms get smaller or larger by it
 joint_fit = 0;
-// How firmly the cabinet's panels sit at the end of their way. easy: on every printer, with a little play. snug, firm: only for a printer whose numbers on the fit board are known (3 or 4)
-joint_hold = "easy"; // [easy, snug, firm]
+// How firmly the cabinet's panels sit at the end of their way. easy: on every printer, with a little play. snug: only for a printer whose numbers on the fit board are known
+joint_hold = "easy"; // [easy, snug]
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's

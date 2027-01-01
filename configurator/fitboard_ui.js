@@ -3,7 +3,7 @@
 // Nobody has to do this: it never opens by itself, and nothing waits for it.
 'use strict';
 {
-const F = FitBoard, K = PrintPlan.kit, R = PrintRoom, { make, button } = R.words1, fil = c => Filaments.get(c), hard = c => fil(c).family !== 'TPU', G = window.gfd;
+const $ = id => document.getElementById(id), F = FitBoard, K = PrintPlan.kit, R = PrintRoom, { make, button } = R.words1, fil = c => Filaments.get(c), hard = c => fil(c).family !== 'TPU', G = window.gfd;
 const fitsOf = id => (K.unitOf(id) || {}).fit3 || {}, both = n => n.map(x => x || '–').join(' and ');
 function set(id, key, n) { const f = { ...fitsOf(id) }; if (n) f[key] = n; else delete f[key]; K.setUnit(id, { fit3: f, ...(n ? { fitOld: false } : {}) }); R.refresh1(); }
 
@@ -20,6 +20,26 @@ function section(id, codes, again) {
   }
   if ((K.unitOf(id) || {}).fitOld) g.append(make('p', 'notice', 'Your numbers came from an older board, with a dot or a square. It was too tight, so they are not used any more. The new board has a triangle.'));
   g.append(make('p', 'note', 'One small print shows how well parts will fit. Without it, parts go together only if your printer is accurate: at most 0.05 mm too big on each side. If you don’t know, print it first.')); return g;
+}
+
+// ---- snug or easy (fitboard.js: hold). One calm line before the print file, only where panels of a cabinet are in it. h: kit.holdOf(). again: draws the place anew
+function line(h, again) {
+  if (!h || h.own) return null; const p = make('p', 'note fb-line'), names = l => R.words1.list([...new Set(l)]);
+  if (h.hold === 'snug') { p.append(`The cabinet is made snug for ${names(h.by)}.`); return p; }
+  const s = h.stop.find(x => ['unknown', 'half'].includes(x.why)), fat = h.stop.filter(x => x.why === 'fat'); if (!h.stop.length) return null;
+  if (!s) { p.append(fat.length ? `The cabinet keeps a little play, because ${names(fat.map(x => x.name))} ${new Set(fat.map(x => x.name)).size > 1 ? 'print' : 'prints'} a bit fat.` : 'The cabinet keeps a little play. At this size a snug one might not close.'); return p; }
+  const known = h.by.filter(n => !h.stop.some(x => x.name === n)), b = button('linkish', 'Show me', () => { let id = s.id; if (!id) { K.own(G.state.bed); id = K.printers().find(x => x.bed === G.state.bed).id; } open(id, s.code || usual(id), again); }, 'Show me the calibration print'); b.dataset.k = 'fitline';
+  p.append(make('b', '', 'Want a firmer cabinet?'), ` Print a small calibration board${known.length || h.stop.some(x => x.name !== s.name) ? ` on ${s.name}` : ''} first: about 1 hour, 28 g. Then the page fits the cabinet to your printer. `, b); return p;
+}
+// the one place to decide it by hand (printroom.js: askPrinters)
+function choice() {
+  const g = make('fieldset', 'fb-hold'), s = make('select'), n = make('p', 'note'), h = () => K.holdOf(G.state), now = () => { n.textContent = { easy: 'The panels go together easily and keep a little play.', snug: 'Only for a printer that prints true (3 on the calibration board). On one that prints fat, or on a large cabinet, the back may not close.' }[K.me.hold] || (h().hold === 'snug' ? 'Now: snug, by the numbers of your printers.' : h().stop.some(x => x.why === 'long') ? 'Now: a little play. Snug is only worked out for cabinets up to 4 units wide and deep.' : 'Now: a little play. Snug as soon as every printer in use has its numbers.'); };
+  s.append(new Option('The page decides', ''), new Option('Always with a little play', 'easy'), new Option('Always snug', 'snug')); s.value = K.me.hold; s.setAttribute('aria-label', 'How the cabinet’s panels sit'); s.addEventListener('change', () => { K.setHold(s.value); now(); R.refresh1(); show(); }); now();
+  g.append(make('legend', '', 'How the cabinet’s panels sit'), s, n); return g;
+}
+// under Single parts, before the button for the file
+function show() {
+  const at = $('fitline'), plan = G.state.chosen && !G.value('only_bins') && G.planNow().some(e => F.PANELS.includes(e.part)), h = plan && K.holdOf(G.state, G.state.bed), p = h && line(h.by.length ? h : { ...h, stop: [{ why: 'unknown', name: '' }] }, show); at.replaceChildren(...(p ? [p] : [])); at.hidden = !p;
 }
 
 // ---- the board as it lies there, turned over: every pocket is a button. Places in mm, as in fit_board.json
@@ -74,5 +94,5 @@ function open(id, first, done) {
     }; draw();
   }, 'fb-sheet'); d.addEventListener('close', () => { if (done) done(); }); return d;
 }
-window.FitBoardUI = { section, open, save };
+window.FitBoardUI = { section, open, save, line, choice, show };
 }

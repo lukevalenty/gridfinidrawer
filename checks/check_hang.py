@@ -8,7 +8,7 @@ import sys
 from check_stays import *
 from check_load import carries
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: teeth: the back without its teeth has to be found
-CASES=['1x2','2x2','4x4','8x8','2x7','carry handle','carry handle, lock, cover, safe edges','lock, spring','lock with a click, 4x4','one layer lowest','2 wide, one layer lowest','one slim drawer','no feet','safe edges','snug, 1x2','snug, 4x4, safe edges','snug, 8x8','firm, lock, 4x4, safe edges']
+CASES=['1x2','2x2','4x4','8x8','2x7','carry handle','carry handle, lock, cover, safe edges','lock, spring','lock with a click, 4x4','one layer lowest','2 wide, one layer lowest','one slim drawer','no feet','safe edges','snug, 1x2','snug, 4x4, safe edges','snug, 8x8','snug, lock, 4x4, safe edges']
 DIR=(('down',(0,0,-1)),('up',(0,0,1)),('forward',(0,-1,0)),('to the rear',(0,1,0)),('left',(-1,0,0)),('right',(1,0,0))); MOST=20.
 KG={'one slim drawer':15}          # (one drawer of 2 x 2 squares, 3 units high, never weighs 30)
 def hang(c):

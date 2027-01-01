@@ -40,7 +40,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 These are in the configurator, but no good test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
-- The joints of cabinet and drawers. They are new and calculated; the first test prints are under way, and no whole cabinet with them is on record yet
+- The joints of cabinet and drawers. Those of the cabinet are printed and good: a small one, 1 wide and 2 deep, sits firmly (the snug fit, see below). Bigger cabinets and the drawers' new joints are calculated, but not printed yet
 - Drawer bottoms as covers with a flush bottom, which prints with small supports
 - A cover for a drawer: it slides shut over the bins, so you can carry the drawer like a case, and open it lies under the drawer. All its parts are printed, 4 wide and 4 deep; the newest cover and handle are not judged as a set yet. The cover needs TPU 75A and a printer that prints it together with PLA
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a handle that folds flat into the front (the handle is printed and works well, a whole drawer with it not yet), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
@@ -51,6 +51,8 @@ These are in the configurator, but no good test print is on record yet. They may
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle
+
+**A firmer cabinet.** The page has a small calibration print, about 1 hour and 28 g. Put two pieces into it by hand, tap the two numbers, and the page makes the cabinet's panels snug for your printer. Without it they go together easily and keep a little play. The numbers stay in your browser: no design and no link changes.
 
 If you print one of them, please [tell us how it went](#reporting-a-problem). The list is kept in one table, `configurator/experimental.js`.
 

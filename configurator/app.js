@@ -555,7 +555,7 @@ function showPlan(plates, oversize) {
     const plan = planNow(), count = plan.reduce((a, e) => a + e.qty, 0);
     el.innerHTML = plan.length ? `<p class="note">${count} part${count === 1 ? '' : 's'}.</p>` + (pick.mode === 'parts' ? '' : '<ol>' +
       plan.map(e => `<li>${esc(e.name)} ×${e.qty}</li>`).join('') + '</ol>') : '<p class="note">Pick at least one part.</p>';
-    $('x3mf').disabled = !plan.length || exporting || !state.chosen;
+    $('x3mf').disabled = !plan.length || exporting || !state.chosen; if (window.FitBoardUI) FitBoardUI.show();
     return;
   }
   el.innerHTML = (oversize.length ? `<p class="note warn">Too big for this printer’s bed: ${esc(oversize.join(', '))}. Each is on a plate of its own anyway.</p>` : '') +
@@ -573,8 +573,8 @@ async function savable(say) {
 // A list of parts in their print position: {meshes, hardware}. over: settings that are different for this; say(i, part): it is being made. One run at a time (making).
 // st: the parts of another design (a whole state), not of the one on the screen
 // own: (e, part) -> a promise of the part, for parts of an older design (spare.js)
-async function makeMeshes(plan, over, say, stopped, st, own) {
-  const meshes = [], hardware = [], base = own ? [] : st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
+async function makeMeshes(plan, over, say, stopped, st, own, again) {
+  if (again) over = again.over; const meshes = [], hardware = [], base = again ? again.base : own ? [] : st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
   const render = own ? (part, e) => own(e, part) : (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
   // (one that cannot be made says which one it is: err.part)
   const named = (p, e) => { const q = p.catch(err => { if (err.message !== 'cancelled' && !err.part) err.part = e.name; throw err; }); q.catch(() => {}); return q; };
@@ -594,8 +594,18 @@ async function makeMeshes(plan, over, say, stopped, st, own) {
       mesh.subs.push(Plater.parseSTL(ms.bytes, mesh.centre));
     }
     meshes.push(Plater.spread(e) ? Plater.joined(mesh) : mesh);
+    // (a panel of the cabinet can be wanted again for a printer whose numbers are known: see held())
+    if (FitBoard.PANELS.includes(e.part)) { const d = st || { paint: JSON.parse(JSON.stringify(state.paint)), bed: state.bed, params: { ...state.params } }, had = new Map(); meshes[i].held = { design: d, make: o => { const k = JSON.stringify(o); if (!had.has(k)) { const p = makeMeshes([e], {}, () => {}, () => false, st, own ? (x, part) => own({ ...x, over: { ...x.over, ...o } }, part) : undefined, { base, over: { ...over, ...o } }).then(r => r.meshes[0]); had.set(k, p); p.catch(() => had.delete(k)); } return had.get(k); } }; }
   }
   return { meshes, hardware };
+}
+// Snug or easy (fitboard.js: hold)? Everything is planned and shown with the easy shape; only the print file gets the other one, which has the same size and lies the same way. So no design, link or plan knows of it,
+// and a cabinet that is half printed when its printer gets its numbers goes on as it is.
+async function held(plan, meshes, hold, say) {
+  const todo = hold ? plan.map((e, i) => [i, meshes[i].held && hold(meshes[i].held.design)]).filter(([, h]) => h && h.hold === 'snug') : []; if (!todo.length) return meshes;
+  const mine = !exporting, out = meshes.slice(); if (mine) { while (making) await sleep(100); making = true; }
+  try { let n = 0; for (const [i, h] of todo) { if (say) say(`Fitting the cabinet to your printer: ${++n} of ${todo.length}`); out[i] = await meshes[i].held.make({ joint_hold: 'snug', ...(h.fit ? { joint_fit: h.fit } : {}) }); } } finally { if (mine) making = false; }
+  return out;
 }
 // The printer's settings for a file. A file without them has no colors and no printer in it, so rather none: err.say is what to tell the person
 async function presets3mf(f) {
@@ -606,6 +616,7 @@ async function presets3mf(f) {
 const placed = async (L, plan, extra) => { if (extra.to && extra.to.some(l => l.some(Boolean))) L.placed = await Where.mark(L, plan, extra.to, (stl, scad) => Engine.mark(stl, scad).then(m => m.bytes), Plater, n => { if (extra.say) extra.say(`Putting its number on each part: ${n}`); }); };
 // the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
 async function write3mf(plan, meshes, key, extra) {
+  meshes = await held(plan, meshes, extra.hold, extra.say);
   if (Printers.get(key)) return writeOther(plan, meshes, key, extra);
   const bed = { ...BEDS[key] }, pid = bed.profile === undefined ? key : bed.profile;
   const profile = await presets3mf(`${pid}.json`);
@@ -937,7 +948,7 @@ window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).i
   get exporting() { return exporting; }, get engine() { return engine; }, get files() { return files; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
-  singleList, get single() { return single; }, setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
+  singleList, get single() { return single; }, setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, planNow, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));
 if (hot && hot.ready) hot.ready(d => start(d)); else start(hot && hot.data);

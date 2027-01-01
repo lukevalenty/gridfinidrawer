@@ -1,7 +1,7 @@
 # Can every push be made with two hands, and is there room for them?     check_hands.py [CASE ...]      cases as in check_together.py; no name: a few of them
 # CALCULATED: springs as simple beams (PLA 3000 N/mm2), friction 0.3, every outline printed 0.05 mm too fat, parts as heavy as if they were solid. Nothing here was measured on a print. At most 30 N for a push with
 # both hands, 15 N for one thumb. (30 N: the weight of three liters of water.)
-# Snug and firm: on the last mm fins are pressed flat, once. Each: one layer, 0.3 wide at the crest and 6 mm wider for every mm pressed, at 100 N/mm2 (a guess between 60 and 150), friction on both faces and the
+# Snug: on the last mm fins are pressed flat, once. Each: one layer, 0.3 wide at the crest and 6 mm wider for every mm pressed, at 100 N/mm2 (a guess between 60 and 150), friction on both faces and the
 # fin's slope: 0.93 of that along the way. Two for a side, four for the top, four for the back. That may take 75 N: both palms, for one mm, once.
 # Where the hands go:   a side        its front end is free: push it, or pull at its rear end, low down, near the bottom        the back        press on its lower edge
 #                       (the back comes last, easiest with the cabinet upside down: one presses down on its lower edge. Opening: a thumb in each hollow of its outer face, near the top, the fingers on the top's edge)
@@ -12,7 +12,7 @@
 import sys
 from check_stays import *
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: stiff: a tongue 4 mm thick; slope: the bottom's clicks let go as easily as they go in; room: the inside is filled up to 9 mm under the top. Both have to be found
-CASES=['1x2','2x2','4x4','8x2','8x8','one slim drawer','lock, spring','lock, 3x2','lock, 7x4','lock with a click, 8x3','lock, one layer on top','carry handle, lock, cover, safe edges','thick printer','ten drawers','safe edges','snug, 2x2','snug, 8x8','firm, lock, 4x4, safe edges']
+CASES=['1x2','2x2','4x4','8x2','8x8','one slim drawer','lock, spring','lock, 3x2','lock, 7x4','lock with a click, 8x3','lock, one layer on top','carry handle, lock, cover, safe edges','thick printer','ten drawers','safe edges','snug, 2x2','snug, 8x8','snug, lock, 4x4, safe edges']
 FAT=.05; THUMB=(18.,15.)
 def hands(c):
     D=C[c]; N=nums(D); lock=N[7][0]; P={q:part(D,q) for q in CABINET}; B,L,R,Q,T=P.values(); X=L+R; o=[]; g=lambda m:grams(m)*G_*MU

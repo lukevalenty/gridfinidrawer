@@ -26,7 +26,7 @@ const GONE = {
 const EACH = { drawer_slides_each: 'drawer_slides', drawer_bottoms: 'drawer_bottom', handle_style_each: 'handle_style' };      // lists with a choice for single drawers, and the setting that has the same choices for all
 const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer', 'back_code_ink'];      // never part of a design
 // The joints are the same for everybody since 31 December 2026: nothing about them is a setting. Links from before may name such values; they are left out without a word
-const JOINT = /^(joint_(style|fit|dots)$|ordered_parts$|mixed_cabinet$|firm_corners$|foolproof$|socket_|(xa|xc|xd|xj|xk|xt|xw|kc|kp|gb|sd|sb|vl|po|sf)_|pk$)/, ofJoints = n => JOINT.test(n);
+const JOINT = /^(joint_(style|fit|hold|dots)$|ordered_parts$|mixed_cabinet$|firm_corners$|foolproof$|socket_|(xa|xc|xd|xj|xk|xt|xw|kc|kp|gb|sd|sb|vl|po|sf)_|pk$)/, ofJoints = n => JOINT.test(n);
 const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks', 'lever_marks'];                                  // automatic values that belong to the printer
 // Links and saved designs from before DEFAULTS[6]: the feet their printer started with. (Now: Fit.auto.)
 const OLD_FEET = bed => bed === 'h3c' ? { feet_style: 'printed', foot_shape: 'L' } : { feet_style: 'push_in', foot_shape: 'round' };

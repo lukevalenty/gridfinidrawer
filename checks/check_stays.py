@@ -8,7 +8,7 @@
 import sys,heapq
 from check_together import *
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: groove: such a loose bar in such a groove; click: the top without its tongues; nub: the bottom without its nubs; teeth: the back without the teeth that lock the top. All have to be found
-CASES=['1x2','2 wide, one layer lowest','2x2','4x4','8x2','8x8','one slim drawer','feet L','carry handle','lock, spring','lock, 3x2','lock','lock with a click, 8x3','lock, one layer on top','thick printer','safe edges','snug, 2x2','snug, lock, 3x2, safe edges','firm, 2x2']
+CASES=['1x2','2 wide, one layer lowest','2x2','4x4','8x2','8x8','one slim drawer','feet L','carry handle','lock, spring','lock, 3x2','lock','lock with a click, 8x3','lock, one layer on top','thick printer','safe edges','snug, 2x2','snug, lock, 3x2, safe edges']
 STEP,FAR,TURN,MOST=.12,1.5,.12,60000
 HOLD=5.          # (the bottom's clicks also have to let go at a firm pull: lib/joints_solid.scad, sc_open)
 def wander(A,X,most=MOST,STEP=STEP):          # how far A gets away from its place against X: (largest shift, where, how many places it tried)

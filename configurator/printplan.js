@@ -14,14 +14,15 @@ const now = () => { const d = new Date(); return Math.ceil((d.getHours() * 60 + 
 const placesOf = bed => { const p = PrinterFacts.placesFor(bed), q = Printers.get(bed); return q && q.way === 'changer' ? { ...p, places: MyPrinters.unit(bed) ? q.places : 1 } : p; };
 
 // ---------------------------------------------------------------- what this person has
+// hold: 'easy' or 'snug' if the cabinet's panels are always to sit that way, '' (usual): by the printers' numbers
 // rows: [{ id, bed, name, n: how many, places }]; spools: { code: how many }, only where it was changed; work: what was set by hand in the plan
-let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, goal: '', work: {} }, start = null;
+let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, goal: '', work: {}, hold: '' }, start = null;
 try {
   const o = JSON.parse(localStorage.getItem(STORE) || 'null'), n = (v, lo, hi, or) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : or;
   if (o && typeof o === 'object') {
     me.rows = (Array.isArray(o.rows) ? o.rows : []).filter(r => r && typeof r.bed === 'string' && Fit.know(r.bed)).slice(0, 20).map((r, i, a) => ({ id: Number.isInteger(r.id) && !a.slice(0, i).some(q => q.id === r.id) ? r.id : 1000 + i, bed: r.bed, name: String(r.name || nameOf(r.bed)).slice(0, 30), n: n(r.n, 1, 9, 1), places: n(r.places, 1, placesOf(r.bed).most, placesOf(r.bed).places), units: units(r.units) }));
     for (const [c, k] of Object.entries(o.spools || {})) if (Filaments.get(c)) me.spools[c] = n(k, 0, 99, 1);
-    me.cabinets = n(o.cabinets, 1, 50, 1); me.open = o.open === true; me.goal = ['plates', 'steps'].includes(o.goal) ? o.goal : '';
+    me.hold = ['easy', 'snug'].includes(o.hold) ? o.hold : ''; me.cabinets = n(o.cabinets, 1, 50, 1); me.open = o.open === true; me.goal = ['plates', 'steps'].includes(o.goal) ? o.goal : '';
     if (o.awake && Number.isInteger(o.awake.from) && Number.isInteger(o.awake.to)) me.awake = { from: n(o.awake.from, 0, 1439, 480), to: n(o.awake.to, 0, 1439, 1320) };
     if (o.work && typeof o.work === 'object') me.work = o.work;
   }
@@ -30,8 +31,19 @@ try {
 // Types that do not stick to a plate or stick too well: the bed temperature of that plate is 0 in Bambu Lab's own profiles of these filaments (profiles/*.json)
 const PLATES = { 'Textured PEI': { file: 'Textured PEI Plate' }, 'Smooth PEI': { file: 'High Temp Plate' }, Engineering: { file: 'Engineering Plate' }, Cool: { file: 'Cool Plate', not: /^(PETG|ABS|ASA|PC|PCTG)/ }, SuperTack: { file: 'Supertack Plate', not: /^(ABS|ASA|PC|TPU)|Silk/ } }, NOZZLE = 0.4;
 // what a file needs to know about the build plate: that of this printer; or, for a kind of printer (bed), the one that lies in all of them. {}: the usual one
-const groundOf = (id, bed) => { const ids = id ? [id] : printers().filter(p => p.bed === bed).map(p => p.id), l = ids.map(x => (unitOf(x) || {}).plate || ''), g = l.length && l.every(x => x === l[0]) && PLATES[l[0]]; return { ...(g ? { ground: g.file } : {}), ...(ids.some(x => (unitOf(x) || {}).fit3) ? { fit: fitOf(ids) } : {}) }; };
+const groundOf = (id, bed) => { const ids = id ? [id] : printers().filter(p => p.bed === bed).map(p => p.id), l = ids.map(x => (unitOf(x) || {}).plate || ''), g = l.length && l.every(x => x === l[0]) && PLATES[l[0]]; return { ...(g ? { ground: g.file } : {}), ...(ids.some(x => (unitOf(x) || {}).fit3) ? { fit: fitOf(ids) } : {}), hold: d => holdOf(d, id ? '' : bed) }; };
 // the numbers of the fit board (fitboard.js) for a filament: those of this printer; for a kind of printer only if all of them have the same
+// how firmly the panels of this cabinet may sit (fitboard.js: hold). One answer for the whole project, whoever prints which panel: it counts every printer that is in use for it and can print them.
+// d: a design ({ paint, bed, params }); bed: only printers of this kind (one file, and no plan). { hold, fit, stop: [{ id, name, code, why }], by: [names] }. What the person chose by hand goes first
+function holdOf(d, bed) {
+  const all = printers().filter(p => (bed ? p.bed === bed : !p.off) && ((unitOf(p.id) || {}).nozzle || NOZZLE) === NOZZLE), codes = [...new Set(FitBoard.PANELS.map(k => { const o = Paint.ofPart(k); return Paint.filament(d.paint || {}, o.k, o.what, d.bed); }))];
+  let size = 1; const sizes = (() => { try { const get = G.valueOf(d), s = Fit.sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')); size = Math.max(get('grid_width'), get('grid_depth')); return [s.panel, s.back, s.side]; } catch (_) { return null; } })(), can = sizes ? all.filter(p => sizes.some(s => Fit.fits(Fit.BEDS[p.bed], s))) : all;
+  const list = can.flatMap(p => { const no = barred(p.id, codes), fits = (unitOf(p.id) || {}).fit3; return codes.filter(c => !no.includes(c)).map(code => ({ id: p.id, name: p.name, code, size, n: (FitBoard.find(fits, code) || {}).n, set: corrects(p.bed) && (!bed || !!fitOf(all.map(q => q.id))(code)) })); });
+  const r = { ...FitBoard.hold(list), by: [...new Set(list.map(x => x.name))], own: me.hold };
+  return !me.hold || me.hold === r.hold ? r : me.hold === 'easy' ? { ...r, hold: 'easy', fit: 0 } : { ...r, hold: 'snug', fit: Math.min(0, ...list.map(x => FitBoard.snug(x.n, x.set).fit).filter(Number.isFinite)) };
+}
+// does the program for this printer take the outline correction from the file? (Those nobody has tried it with count as no)
+const corrects = bed => !Printers.get(bed) || ['project', 'prusa'].includes(Slicers.kind(MyPrinters.slicer(bed)));
 const fitOf = ids => code => { const l = ids.map(x => FitBoard.find((unitOf(x) || {}).fit3, code)); return l.length && l.every(x => x && String(x.n) === String(l[0].n)) ? l[0].n : null; };
 const lies = (code, plate) => { const p = PLATES[plate], f = Filaments.get(code); return !p || !p.not || !p.not.test(f.typeName || '') && !p.not.test(f.type && (Filaments.type(f.type) || {}).name || '') && !/Silk/.test(plate === 'SuperTack' ? f.label : ''); };
 // what of these filaments cannot go into this printer: because of its plate, or because the person said so
@@ -234,7 +246,8 @@ function addRow(bed) {
 
 // the printer of a design was picked in the settings: it is one of mine now. The only one I have was then the wrong one
 function own(bed) {
-  if (me.rows.some(r => r.bed === bed)) return; if (me.rows.length === 1 && me.rows[0].n === 1) { const r = me.rows[0], P = placesOf(bed); if (r.name === nameOf(r.bed)) r.name = nameOf(bed); r.bed = bed; r.places = P.places; if (r.units && r.units[0]) { delete r.units[0].loaded; delete r.units[0].plate; } } else addRow(bed); keep(); if (on || J) { side(); work(); }
+  if (me.rows.some(r => r.bed === bed)) return; if (me.rows.length === 1 && me.rows[0].n === 1 && !Object.keys(((me.rows[0].units || [])[0] || {}).fit3 || {}).length) { const r = me.rows[0], P = placesOf(bed); if (r.name === nameOf(r.bed)) r.name = nameOf(bed); r.bed = bed; r.places = P.places; if (r.units && r.units[0]) { delete r.units[0].loaded; delete r.units[0].plate; } } else { const only = printers(); addRow(bed); if (only.length === 1) setOff(only[0].id, true); }      // (one that has been calibrated stays in the list with its numbers, but this project is for the new one)
+  keep(); if (on || J) { side(); work(); }
 }
 const shown = () => UI.tab === 'Print';
 function layout() {
@@ -571,6 +584,6 @@ Host.filesKnown.then(() => { if (view) view.redraw(); });
 window.PrintPlan = { get ready() { return me.rows.length > 0; }, get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; },
   // for stepplan.js
-  kit: { stepper, unitOf, setUnit, setOff, barred, PLATES, groundOf, NOZZLE, own, rows: () => me.rows, setSpools(c, n) { me.spools[c] = Math.max(0, Math.min(99, n)); keep(); }, owned: c => Planner.owned(me, c), addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
+  kit: { stepper, unitOf, setUnit, setOff, barred, PLATES, groundOf, holdOf, setHold(v) { me.hold = ['easy', 'snug'].includes(v) ? v : ''; keep(); }, NOZZLE, own, rows: () => me.rows, setSpools(c, n) { me.spools[c] = Math.max(0, Math.min(99, n)); keep(); }, owned: c => Planner.owned(me, c), addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
     work: () => work(), allOn() { mine().work.off = []; keep(); work(); }, get writing() { return writing; }, set writing(v) { writing = v; } } };
 }

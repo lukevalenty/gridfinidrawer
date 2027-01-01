@@ -78,9 +78,9 @@ module sd_uw(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a
 // The slopes leave sd_t (and bk_t1, bk_t2): what a printer with a known number (fit board: 3, or 4 with joint_fit = 0.025) may be off at most. So they never press. A lip's upper side is printed last in its
 // pocket and stands 0.05 to 0.1 higher than drawn: that is part of sd_t.
 // What is left is taken up by fins: one layer, 0.3 wide at the crest, sd_fin higher than the slope. They are pressed flat the first time and then only touch: nothing stays bent, no slope is jammed.
-// Snug and firm differ only in the height of the fins on the walls: only CABINET LEFT and RIGHT are different.
-sd_on = joint_hold != "easy"; sd_firm = joint_hold == "firm"; assert(len([for (q = ["easy", "snug", "firm"]) if (q == joint_hold) q]) == 1, "joint_hold is easy, snug or firm");
-sd_t = 0.13; sd_fin = sd_firm ? 0.1 : 0.05; bk_t1 = 0.14; bk_t2 = 0.15; bk_fin = 0.1;
+// Printed on 31 December, 1 wide and 2 deep: good. Its shape stays as it is. (A firmer one, with fins twice as high on the walls, was drawn too and is not needed.)
+sd_on = joint_hold != "easy"; assert(joint_hold == "easy" || joint_hold == "snug", "joint_hold is easy or snug");
+sd_t = 0.13; sd_fin = 0.05; bk_t1 = 0.14; bk_t2 = 0.15; bk_fin = 0.1;
 module sd_fin_2d(s, h) let (b = 0.15 + 3 * h) polygon([[-b, s], [-b, 0], [-0.15, -h], [0.15, -h], [b, 0], [b, s]]);          // its crest looks to -y; s: so far it goes into what carries it
 function sd_tight(e, a) = let (L = sd_feet(e)) sd_on && (a == L[0] || a == L[len(L) - 1]);
 function sd_cu() = sd_S - sd_g(0.15, 2) - 1.2;          // the lip is full height up to here (from the foot's leading end)

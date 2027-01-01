@@ -1,8 +1,8 @@
 # How far does the closed cabinet sway and twist when one holds it by its top and its bottom?     check_play.py [CASE ...]      cases as in check_together.py; no name: a few of them
 # Rigid parts, small movements. Every place where two faces look at each other (real shapes, a point every 0.5 mm) is a limit: so much room, in this direction. A linear program finds how far all five parts can move
 # together. As a printer makes them: outlines a little fatter or thinner than drawn, a lip's upper side (printed last, in its pocket) higher, slopes across the layers as steps. Where that is more than the room, as
-# under the fins of snug and firm: what has to be pressed flat, the least there can be, and the rooms that are left after that. Nothing was measured on a print; PLA also bends, and that is not in here.
-# snug and firm are for printers whose number is known: 0.0125 is the most they are off then. Limits: in the middle of that range the front edge sways 0.3 mm at most, at its thin end 1.2; at its fat end no more than
+# under the fins of snug: what has to be pressed flat, the least there can be, and the rooms that are left after that. Nothing was measured on a print; PLA also bends, and that is not in here.
+# snug is for printers whose number is known: 0.0125 is the most they are off then. Limits: in the middle of that range the front edge sways 0.3 mm at most, at its thin end 1.2; at its fat end no more than
 # the fins is pressed flat (0.11 deep). easy has no limit, its numbers are only said.
 import sys
 from check_together import *
@@ -65,7 +65,7 @@ class Box:
     def swing(s,c): return s.go(c),s.go(-c)
     def point(s,a,x,d,b=None): c=s.row(a,np.array(x,float),np.array(d,float)); return c-(s.row(b,np.array(x,float),np.array(d,float)) if b else 0)
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: rim: the sides without the slopes on their feet count as snug, and have to be found
-CASES=['2x2','snug, 2x2','firm, 2x2','snug, 1x2','snug, 4x4, safe edges','firm, lock, 4x4, safe edges','snug, number 4']
+CASES=['2x2','snug, 2x2','snug, 1x2','snug, 4x4, safe edges','snug, lock, 4x4, safe edges','snug, number 2','snug, number 4','snug, number 5']
 def one(c):
     D=C[c]; P={q:part(D,q) for q in CABINET}; off=-sum(float(x.split('=')[1]) for x in D if x.startswith('joint_fit')); hold='joint_hold' in ' '.join(D)
     if PLANT: P.update({q:part(C['2x2'],q) for q in('cabinet_side_left','cabinet_side_right')})

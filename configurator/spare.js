@@ -94,7 +94,7 @@ async function go() {
     for (const C of groups) {
       const at = plan.map((_, i) => i).filter(i => from[i] === C), mine = at.map(i => plan[i]), own = (e, part) => C.old ? Engine.partOf(C.R.files, Released.ask(C.R, C, e, part)) : Engine.part(Released.ask(C.R, C, e, part));
       const M = await G.makeParts(mine, {}, (i, e) => say(mine.length > 1 ? `Making part ${i + 1} of ${mine.length}…` : 'Making your part…'), () => working === 'stop', undefined, own); if (working === 'stop') throw new Error('cancelled'); say('Writing the file…');
-      const F = await G.write3mf(mine, M.meshes, bed, { paint: C.paint, ...PrintPlan.kit.groundOf('', bed), hardware: M.hardware, to: at.map(i => to[i]), title: 'Spare part', say }), words = at.map(i => [...job.chosen.values()][i].words);
+      const F = await G.write3mf(mine, M.meshes, bed, { paint: C.paint, ...PrintPlan.kit.groundOf('', bed), hold: C.old ? null : () => PrintPlan.kit.holdOf({ ...C.st, paint: C.paint, bed }, bed), hardware: M.hardware, to: at.map(i => to[i]), title: 'Spare part', say }), words = at.map(i => [...job.chosen.values()][i].words);
       const name = `${G.fileName(words.length > 1 ? `spare parts ${words[0]}` : words[0])}${F.ext}`; files.push({ F, name }); await Host.files.save({ filename: name, data: new Blob([F.bytes], { type: F.type }) });
     }
     const { F, name } = files[0], big = files.flatMap(f => f.F.L.oversize || []); window.gfdSpare = { files: files.map(f => f.name), bytes: F.bytes, plates: F.L.plates };
