@@ -40,7 +40,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 
 These are in the configurator, but no good test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
-- The joints of cabinet and drawers. Printed and good: a small cabinet, 1 wide and 2 deep, that sits firmly (the snug fit, see below), and the sides, backs, and bottoms of two drawers, 2 and 4 wide. The pins that hold a drawer's front are not printed yet, and neither is a whole cabinet
+- The joints of cabinet and drawers. Printed and good: a small cabinet, 1 wide and 2 deep, that sits firmly (the snug fit, see below), and drawers 2 and 4 wide with the pins that hold their fronts. A whole cabinet is not printed yet
 - A cover for a drawer: it slides shut over the bins, so you can carry the drawer like a case, and open it lies under the drawer. All its parts are printed, 4 wide and 4 deep; the newest cover and handle are not judged as a set yet. The cover needs TPU 75A and a printer that prints it together with PLA
 - The two latches of that cover: they are small parts of their own now, level with the front, and not printed yet
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a handle that folds flat into the front (the handle is printed and works well, a whole drawer with it not yet), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)

@@ -12,8 +12,8 @@ const NOTE = 'Not test-printed yet. It may need changes.';
 const any = f => d => d.drawers.some(x => f(x, d)), lockNew = x => x.type !== 'bins', locked = d => (d.get('drawer_lock') || 'none') !== 'none';
 const FEATURES = {
   cover_latch: { name: 'Cover latches', status: 'experimental', why: 'Two small parts that you put into the cover. Not test-printed yet.', used: d => (d.get('drawer_covers') || []).includes('sliding') },
-  front_pins: { name: 'Front pins', status: 'experimental', why: 'Two small parts that you push into the ends of each front. Not test-printed yet.', used: any(x => Drawers.pins(x)) },
-  solid_joints: { name: 'Solid joints', status: 'experimental', why: 'Solid plastic holds every part. A drawer closes with a click, and the back, which goes on last, locks the cabinet. Printed and good: a small cabinet, 1 wide and 2 deep, and the sides, backs and bottoms of two drawers, 2 and 4 wide. A whole cabinet is not printed yet.', used: d => !d.get('only_bins') },
+  front_pins: { name: 'Front pins', status: 'tested', used: any(x => Drawers.pins(x)) },
+  solid_joints: { name: 'Solid joints', status: 'experimental', why: 'Solid plastic holds every part. A drawer closes with a click, and the back, which goes on last, locks the cabinet. Printed and good: a small cabinet, 1 wide and 2 deep, and drawers 2 and 4 wide with the pins that hold their fronts. A whole cabinet is not printed yet.', used: d => !d.get('only_bins') },
   sliders: { name: 'Sliders with unlock levers', status: 'tested' },
   labels: { name: 'Click-in labels', status: 'tested' },
   lock: { name: 'Lock on drawers with sliders', status: 'tested', why: 'Its finger is new: the same as on drawers without sliders, where it is test-printed.', used: d => locked(d) && d.drawers.some(x => !lockNew(x) && !x.made) },
