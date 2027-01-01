@@ -5,7 +5,7 @@
 'use strict';
 const FULL = 8;      // from this height on every fold-out pull has its full length (lib/handles.scad: fp_len_max)
 const SIZES = new Set(['grid_width', 'grid_depth', 'grid_extra_thickness', 'num_drawers', 'drawer_bin_units']);
-const PER_DRAWER = /^(drawer_|slider_|handles|pull|labels)/;
+const PER_DRAWER = /^(drawer_|front_clip|slider_|handles|pull|labels)/;
 const read = v => { try { return JSON.parse(v); } catch (_) { return undefined; } };
 
 // steps: [at, by]: everything beyond `at` moves by `by`; steps add up. Where room is taken away, points stop at the cut instead of passing it.
@@ -109,6 +109,8 @@ function STEP(unit, x, s, t, a, b) {
   const mid = (half) => [[a.gw / 2 - half, dx / 2], [a.gw / 2 + half, dx / 2]];
   const half = h => Math.max(4, Math.min(h, a.gw / 2 - 6)), nx = Math.round(dx / gu), ny = Math.round(dy / gu);
   const W = () => { x = shift(x, 0, mid(half(46))); }, D = () => { x = shift(x, 1, [[a.gd / 2, dy]]); };
+  // the joints of top, bottom and back (teeth, tabs, slots) stand alike in every square: a wide panel grows at the lines between squares, where none of them is
+  const seams = () => { if (s.grid_width < 4) return mid(half(46)); const l = gu * Math.max(1, Math.round((a.gw / 2 - 46) / gu)); return [[l, dx / 2], [a.gw - l, dx / 2]]; };
   const floor = 2.4;                                                // a height inside the drawer's floor, under every groove, hook and pocket's edge
   if (unit === 'drawer_floor') {
     if (x.i === 0 && s.grid_width > 1 && s.grid_depth > 1) {
@@ -125,6 +127,9 @@ function STEP(unit, x, s, t, a, b) {
   }
   if (unit === 'drawer_back') { W(); x = shift(x, 1, [[-1e3, dy]]); return shift(x, 2, [[floor, dg], [Math.max(22, a.faceH(u) / 2), dh - dg]]); }
   if (unit === 'drawer_face') { x = shift(x, 0, mid(half(s.handle_style === 'flip_pull' ? 75 : 46))); const c = a.faceZ(u); return shift(x, 2, s.handle_style === 'flip_pull' ? [[c + Math.max(a.faceH(u) / 2 - 54, 2 - a.faceH(u) / 2), dh]] : [[c - 9, dh / 2], [c + 7, dh / 2]]); }      // (the fold-out pull goes with the upper edge: there is room under it)
+  // a clip reaches from the front's end to its middle: it grows between its two springs
+  if (unit === 'front_clip_left') return shift(x, 0, [[a.gw / 2 - 27.5, dx / 2]]);
+  if (unit === 'front_clip_right') return shift(x, 0, [[-1e3, dx / 2], [a.gw / 2 + 27.5, dx / 2]]);
   if (unit === 'pull') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh / 2]]);
   if (unit === 'labels') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);
   if (unit === 'handles') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);
@@ -137,13 +142,12 @@ function STEP(unit, x, s, t, a, b) {
     D(); return walls(x, s, t, a, b);
   }
   if (unit === 'cabinet_top' || unit === 'cabinet_bottom') {
-    x = shift(x, 0, pivot ? mid(Math.min(86, a.gw / 2 + 4)) : mid(half(46)));            // (the handle's hinges keep their distance)
+    x = shift(x, 0, pivot ? mid(Math.min(86, a.gw / 2 + 4)) : seams());            // (the handle's hinges keep their distance)
     if (pivot) { const e = b.pivot[1] - a.pivot[1], f = Math.max(10, a.pivot[1] - 28); x = shift(x, 1, [[f, e], [a.gd - 6, dy - e]]); }
     else x = shift(x, 1, [[a.gd / 2 - 8, dy / 2], [a.gd / 2 + 8, dy / 2]]);
     return unit === 'cabinet_top' ? shift(x, 2, [[-1e3, dz]]) : x;
   }
-  if (unit === 'top_bar_left' || unit === 'top_bar_right') { if (unit === 'top_bar_right') x = shift(x, 0, [[-1e3, dx]]); D(); return shift(x, 2, [[-1e3, dz]]); }
-  if (unit === 'cabinet_back') { W(); x = shift(x, 1, [[-1e3, dy]]); const c = (a.z0 + a.z1) / 2; return shift(x, 2, [[c - 8, dz / 2], [c + 8, dz / 2]]); }
+  if (unit === 'cabinet_back') { x = shift(x, 0, seams()); x = shift(x, 1, [[-1e3, dy]]); const c = (a.z0 + a.z1) / 2; return shift(x, 2, [[c - 8, dz / 2], [c + 8, dz / 2]]); }
   if (unit === 'floor_base') return shift(shift(x, 0, mid(half(46))), 1, [[a.gd / 2, dy]]);
   if (unit === 'feet' || unit === 'base_feet') { x = shift(x, 0, [[a.gw / 2, dx]]); return shift(x, 1, [[a.gd / 2, dy]]); }
   if (unit === 'lock') { x = shift(x, 0, mid(half(60))); return x.i === 0 ? walls(x, s, t, a, b) : shift(x, 2, [[-1e3, dz]]); }

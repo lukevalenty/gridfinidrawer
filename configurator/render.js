@@ -18,7 +18,7 @@ const KEEP = (PHONE ? 25 : TOUCH ? 60 : 250) * 1e6;           // bytes of finish
 const MOST = (PHONE ? 90 : TOUCH ? 110 : 160) * 1e6;         // bytes one worker's engine may grow to before a new one takes its place
 const BUILD = PartStore.BUILD;
 // the slowest first, so that the workers finish together
-const COST = { drawer_floor: 9, slider_left: 10, slider_right: 10, cabinet_top: 8, cabinet_side_left: 7, cabinet_side_right: 7, cabinet_bottom: 6, carry_handle: 6, cabinet_back: 5, top_bar_left: 4, top_bar_right: 4, lock: 5, floor_base: 5 };
+const COST = { drawer_floor: 9, slider_left: 10, slider_right: 10, cabinet_top: 8, cabinet_side_left: 7, cabinet_side_right: 7, cabinet_bottom: 6, carry_handle: 6, cabinet_back: 5, lock: 5, floor_base: 5 };
 let U = null, base = null, pool = [], queue = [], building = new Map(), current = null, checked = new Map(), sleeping = false;
 const units = new Map();         // key -> {unit, set, slot, bodies, bytes}, the least recently used first
 

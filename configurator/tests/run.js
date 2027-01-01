@@ -53,7 +53,7 @@ const TESTS = [
   T('palette_wide', ['palette_test.js', '1280', '800'], web), T('palette_phone', ['palette_test.js', '390', '844'], { ...web, quick: false }), T('phone', ['phone_test.js', '390', '844'], { ...web, quick: false }), T('phone_small', ['phone_test.js', '320', '568'], { ...web, quick: false }),
   T('squares', ['squares_test.js', '1280', '800'], web), T('squares_phone', ['squares_test.js', '390', '844'], { ...web, quick: false }),
   T('hover', ['hover_test.js', '1280', '800'], web), T('hover_phone', ['hover_test.js', '390', '844'], { ...web, quick: false }),
-  T('instructions', ['instructions_test.js'], web),
+  T('instructions', ['instructions_test.js'], web), T('repair', ['repair_test.js'], web),
   // where each part goes: the words on the parts, the map, the files
   T('where', ['where_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }), T('where_wide', ['where_page_test.js', '1280', '800'], web), T('where_phone', ['where_page_test.js', '390', '844'], { ...web, quick: false }),
   // calibrating a printer: the board, its numbers, and what they do to a print file

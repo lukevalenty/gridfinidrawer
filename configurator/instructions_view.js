@@ -1,6 +1,7 @@
 // "How to put it together": the viewer. One step on a screen, Back and Next, a short looping movement, free turning; the PDF is made from here too.
 //   InstructionsView.open()   builds the pictures of the design on the page and shows them
 //   InstructionsView.together()   the same for how the cabinets of a project go together (instructions_together.js)
+//   InstructionsView.repair(id, k)   "Something broke?": what can break, and the steps for it (repair.js). id, k: go straight to this part (of this drawer)
 //   InstructionsView.open({ design(), title, file, link })   the same for a part of a design, or another one: design() gives what Instructions.design or .only gives (stepplan.js)
 (function (root) {
 'use strict';
@@ -22,7 +23,7 @@ const STEPS = 'gfd-howto-at'; let back1 = 0; const recall = () => { try { const 
 const isMe = m => x => x.id === m.id || x.code === m.code;
 function note() { if (how || !plan) return; const m = me(), l = recall().filter(x => !isMe(m)(x)); if (at > 1 && at < screens() - 1) l.unshift({ ...m, step: plan.steps[at - 1].id, at }); else if (!at) return; G.store(STEPS, JSON.stringify(l.slice(0, 20))); }
 function stopped() { if (how) return 0; const m = me(), l = recall(), x = l.find(x => x.id === m.id) || l.find(isMe(m)); if (!x) return 0; const n = plan.steps.findIndex(s => s.id === x.step); return n > 0 && n + 1 < screens() - 1 ? n + 1 : 0; }
-let how = null;                        // what open() was asked to show; null: the design on the page
+let fix = null, how = null;                        // what open() was asked to show; null: the design on the page
 async function open(what) {
   if (what !== 'again') how = what && what.design ? what : null;
   if (!box.open) box.showModal(); root.LinkModel.load();
@@ -35,13 +36,13 @@ async function open(what) {
     const say = (n, all) => { if (mine === run) $('ht-bar').value = n / all; }; let r;
     if (how && how.make) r = await how.make(say); else { r = { d: how ? how.design() : I.design(asItStands()) }; r.kit = await I.build(r.d, say); }
     if (mine !== run || !box.open) return;
-    ({ d, kit } = r); plan = r.plan || I.steps(d, kit); at = 0; back1 = stopped(); if (G.no3d) { inWords(); return; } pic = new DR.Pictures(d, kit); dots(); partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
+    ({ d, kit } = r); plan = r.plan || I.steps(d, kit); at = 0; back1 = stopped(); fix = how && how.repair ? { list: root.Repair.list(d, kit), cur: null, full: plan } : null; if (fix && how.start) choose(...how.start, true); if (G.no3d) { if (fix) fixWords(); else inWords(); return; } pic = new DR.Pictures(d, kit); dots(); if (fix) fixScreen(); else partsScreen(); box.classList.remove('waiting'); $('ht-wait').hidden = true; show(0);
   } catch (e) {
     if (mine !== run) return; console.error(e);
     const net = Engine.lost(e); $('ht-say').textContent = net ? 'This needs the internet. Try again when you are online.' : 'The instructions could not be drawn. Close this, check that the picture of your cabinet is there, and try again.'; $('ht-bar').hidden = true; $('ht-again').hidden = false; $('ht-report').hidden = net;
   }
 }
-function clean() { cancelAnimationFrame(frame); frame = 0; if (pic) pic.dispose(); pic = kit = plan = base = null; stamps = null; }
+function clean() { cancelAnimationFrame(frame); frame = 0; if (pic) pic.dispose(); pic = kit = plan = base = fix = null; stamps = null; }
 box.addEventListener('close', () => { if (box.open) return; run++; making = false; clean(); if (coarse.matches) I.forget(); });      // (closed and at once opened for another step: this comes late, and that one is not to stop)
 
 // a browser that cannot draw in 3D: every step in words, on one page
@@ -55,13 +56,43 @@ function inWords() {
   which(el); box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
 }
 
+// ---------------------------------------------------------------- "Something broke?": first what, then the way to it
+// (the page's own design, as open() has it. Every path is made of the same pieces, so the pictures are there at once)
+const repair = (...start) => open({ repair: true, title: 'Something broke?', file: 'repair', design: () => I.design(asItStands()), start: start.length ? start : null });
+const asked = () => !!(fix && !fix.cur);
+function choose(id, k, quiet) { fix.cur = { id, k }; plan = root.Repair.path(d, kit, id, k); at = 0; back1 = 0; stamps = null; if (quiet) return; if (G.no3d) { fixWords(); return; } fixScreen(); show(0); }
+function ask() { fix.cur = null; plan = fix.full; at = 0; if (G.no3d) { fixWords(); return; } fixScreen(); show(0); }
+const el1 = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; }, drawerName = k => d.n < 2 ? 'the drawer' : `${root.Where && root.Project && Project.now ? root.Where.drawerName(Project.now.active, k) : `Drawer ${d.n - k}`}${d.words[k] && !(root.Where && root.Project && Project.now) ? ` “${d.words[k]}”` : ''}`;
+function printButton(cls) { if (!root.Repair.canPrint() || !plan.part) return null; const b = el1('button', plan.inventory.length > 1 ? 'Print these parts' : 'Print this part', cls); b.addEventListener('click', () => { const { part, all } = plan; box.close(); root.Repair.print(part, all); }); return b; }
+function fixScreen() {
+  const el = $('ht-parts'), dpr = Math.min(2, devicePixelRatio || 1); el.textContent = '';
+  if (!fix.cur) {
+    const st = DR.stamper(pic, dpr, 0.9), cs = el1('div', undefined, 'fx-cases'); el.append(el1('h3', 'What broke?'));
+    for (const c of fix.list.cases) { const b = el1('button', c.title); b.addEventListener('click', () => choose(c.id)); cs.append(b); } el.append(cs);
+    for (const g of fix.list.groups) { const ul = el1('ul', undefined, 'fx-tiles'); for (const t of g.tiles) { const li = el1('li'), b = el1('button'), c = st({ show: t.show }, 128, 84); c.style.width = '128px'; c.style.height = '84px'; c.setAttribute('aria-hidden', 'true'); b.append(c, el1('span', t.name)); if (t.more) b.append(el1('small', t.more)); b.dataset.part = t.id; b.addEventListener('click', () => choose(t.id)); li.append(b); ul.append(li); } el.append(el1('h4', g.title), ul); }
+    which(el); return;
+  }
+  const back = fix.cur, h = el1('h3', plan.title); el.append(h);
+  if (plan.inventory.length) { const st = DR.stamper(pic, dpr, 0.9), ul = el1('ul', undefined, 'fx-new'); for (const q of plan.inventory) { const li = el1('li'), c = st(q, 168, 110); c.style.width = '168px'; c.style.height = '110px'; c.setAttribute('aria-hidden', 'true'); li.append(c, el1('span', q.name)); ul.append(li); } el.append(ul); }
+  if (plan.ks.length > 1) { const p = el1('p', undefined, 'ht-which'), l = el1('label', 'Which drawer?'), s = el1('select'); l.htmlFor = s.id = 'fx-drawer'; s.append(...plan.ks.map(k => new Option(drawerName(k), k))); s.value = plan.k; s.addEventListener('change', () => choose(back.id, +s.value)); p.append(l, s); el.append(p); }
+  if (plan.say) el.append(el1('p', plan.say + '.', 'fx-say fx-first'));
+  el.append(el1('p', `${plan.steps.length} ${plan.steps.length === 1 ? 'step' : 'steps'}. ${plan.tools ? `One of them needs ${/pliers/i.test(plan.steps.map(s => s.title).join()) ? 'pliers' : 'a small screwdriver'}.` : 'No tools needed.'}`, 'fx-say')); const b = printButton('fx-print'); if (b) el.append(b);
+}
+// the same in words, where nothing can be drawn
+function fixWords() {
+  const el = $('ht-parts'); el.textContent = ''; const list = (title, l) => { el.append(el1('h3', title)); for (const t of l) { const p = el1('p'), b = el1('button', t.name ? `${t.name}${t.more ? ` (${t.more})` : ''}` : t.title); b.addEventListener('click', () => choose(t.id)); p.append(b); el.append(p); } };
+  if (!fix.cur) { list('What broke?', fix.list.cases); for (const g of fix.list.groups) list(g.title, g.tiles); }
+  else { const b = el1('button', 'Back to the list'), ol = el1('ol'), p = printButton(); b.addEventListener('click', ask); el.append(b, el1('h3', plan.title)); if (plan.say) el.append(el1('p', plan.say + '.')); for (const s of plan.steps) ol.append(el1('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}`)); el.append(ol); if (p) el.append(p); }
+  box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
+}
+
 // several cabinets: each has its own steps, and so has putting them together. Drawers one has already are in the list too
 const others = () => root.Project && Project.now ? [...Project.now.cols.flat(), ...Project.now.own] : [], T = root.InstructionsTogether, ALL = 'all together';
 // two of the same name: where they stand
 const nameAt = (id, l) => { const n = Project.call(id); return l.filter(x => Project.call(x) === n).length > 1 && Project.spot(id) ? `${n} (${Project.where(id)})` : n; };
 function which(el) {
-  const l = how && !how.all ? [] : others(); if (l.length < 2) return; const p = document.createElement('p'), b = document.createElement('label'), s = document.createElement('select'); p.className = 'ht-which'; b.textContent = Project.now.own.length ? 'Which one?' : 'Which cabinet?'; b.htmlFor = s.id = 'ht-cab'; s.append(...l.map(id => new Option(nameAt(id, l), id))); if (T.can()) s.append(new Option('Putting them together', ALL)); s.value = how ? ALL : Project.now.active; p.append(b, s); el.prepend(p);
-  s.addEventListener('change', () => { if (s.value === ALL) { together(); return; } Project.activate(s.value); open(); });
+  const l = how && !how.all && !how.repair ? [] : others(); if (l.length < 2) return; const p = document.createElement('p'), b = document.createElement('label'), s = document.createElement('select'); p.className = 'ht-which'; b.textContent = Project.now.own.length ? 'Which one?' : 'Which cabinet?'; b.htmlFor = s.id = 'ht-cab'; s.append(...l.map(id => new Option(nameAt(id, l), id))); if (T.can() && !fix) s.append(new Option('Putting them together', ALL)); s.value = how && !fix ? ALL : Project.now.active; p.append(b, s); el.prepend(p);
+  s.addEventListener('change', () => { if (s.value === ALL) { together(); return; } const again = fix; Project.activate(s.value); if (again) repair(); else open(); });
 }
 const together = () => !T.can() ? open() : open({ all: true, title: Project.title, file: 'together', get link() { return T.link(); }, design: () => null, make: T.make });
 // a cabinet of a project as it goes to its place: without a floor base (that is under the whole row) and without keys to a neighbor. Both are in the steps for all of them
@@ -85,6 +116,7 @@ function partsScreen() {
   const f = document.createElement('p'); f.className = 'ht-fil'; for (const x of d.filaments) { const a = document.createElement('span'), u = document.createElement('u'); u.style.background = x.hex; a.append(u, `${root.Filaments.type(x.type).name} ${x.name}`); f.append(a); }
   if (plan.tools) el.append(ul, f); else el.append(none, ul, f);
   const x = root.Experimental.text(); if (x) { const p = document.createElement('p'); p.className = 'ht-xp'; p.textContent = `${x.lead} ${x.names.join('; ')}. ${x.tail}`; el.prepend(p); }
+  if (!how && !G.value('only_bins')) { const p = el1('p', undefined, 'fx-door'), b = el1('button', 'Something broke?', 'linkish'); b.id = 'ht-broke'; b.addEventListener('click', () => repair()); p.append(b); el.prepend(p); }
   mapIn(el); which(el);
 }
 // the map of the whole project, or of this cabinet: what is written on the parts leads to their places (map.js)
@@ -99,15 +131,15 @@ function dots() { const el = $('ht-dots'); el.textContent = ''; const b = docume
 const called = p => `${p.n} ${p.name}${p.more ? ` (${p.more})` : ''}`;
 function show(n) {
   if (!pic) return;
-  at = clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
-  $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; const go = !at && back1; $('ht-back').disabled = at === 0 && !go; $('ht-back').textContent = go ? 'From the start' : 'Back'; $('ht-next').textContent = last ? 'Done' : at ? 'Next' : go ? `Go on at step ${plan.steps[back1 - 1].no || back1}` : 'Start'; note();
+  at = asked() ? 0 : clamp(n, 0, screens() - 1); const s = step(), last = at === screens() - 1; cancelAnimationFrame(frame); frame = 0;
+  $('ht-paper').hidden = true; box.classList.remove('papers'); $('ht-parts').hidden = !!s; $('ht-stage').hidden = !s; const go = !at && back1; $('ht-back').disabled = at === 0 && !go && !(fix && fix.cur); box.classList.toggle('asking', asked()); $('ht-back').textContent = go ? 'From the start' : 'Back'; $('ht-next').textContent = last ? s && s.goto ? 'Go on' : 'Done' : at ? 'Next' : go ? `Go on at step ${plan.steps[back1 - 1].no || back1}` : 'Start'; note();
   $('ht-dots').querySelector('i').style.width = `${100 * (at + 1) / screens()}%`;
-  $('ht-tip').textContent = ''; const all = last && !(how && how.all) && (!how || how.whole) && T.can(); if (all) { const b = document.createElement('button'); b.type = 'button'; b.id = 'ht-all'; b.textContent = 'Put the cabinets together'; b.addEventListener('click', together); $('ht-tip').append(b); } $('ht-tip').hidden = !all;
-  const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(called).join(', ') + '.' : ''}` : `All parts: ${plan.inventory.map(called).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
+  $('ht-tip').textContent = ''; const all = last && !(how && how.all) && (!how || how.whole) && T.can(); if (all) { const b = document.createElement('button'); b.type = 'button'; b.id = 'ht-all'; b.textContent = 'Put the cabinets together'; b.addEventListener('click', together); $('ht-tip').append(b); } const part = s && s.spare ? printButton() : null, on = s && s.goto ? fix.list.tiles.find(t => t.id === s.goto) : null; if (part) { part.id = 'fx-now'; $('ht-tip').append(part); } if (on) $('ht-tip').append(`It is open. Now the new ${on.name}.`); $('ht-tip').hidden = !all && !part && !on;
+  const text = s ? `${s.no ? `Step ${s.no}. ` : ''}${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ' Parts: ' + s.parts.map(called).join(', ') + '.' : ''}` : asked() ? 'What broke?' : fix ? plan.title : `All parts: ${plan.inventory.map(called).join(', ')}.${plan.tools ? '' : ' No tools needed.'}`;
   $('ht-live').textContent = text; canvas.setAttribute('aria-label', text); if (!s) $('ht-parts').scrollTop = 0; else { home = null; place(); play(); }
   if (box.open && !box.contains(document.activeElement)) $(s ? 'ht-next' : 'ht-parts').focus({ preventScroll: true, ...(coarse.matches ? { focusVisible: false } : {}) });          // (what had the keyboard is hidden now)
 }
-const next = () => { if (at === screens() - 1) { box.close(); return; } const n = !at && back1 ? back1 : at + 1; back1 = 0; show(n); }, back = () => { if (at || !back1) { show(at - 1); return; } back1 = 0; show(1); };
+const next = () => { if (asked()) return; if (at === screens() - 1) { if (step() && step().goto) choose(step().goto); else box.close(); return; } const n = !at && back1 ? back1 : at + 1; back1 = 0; show(n); }, back = () => { if (fix && !at) { if (fix.cur) ask(); return; } if (at || !back1) { show(at - 1); return; } back1 = 0; show(1); };
 // everything that stands still is drawn once; the big picture anew for every frame
 function place() {
   const s = step(), r = $('ht-stage').getBoundingClientRect(), w = Math.floor(r.width), h = Math.floor(r.height); if (!s || !w || !h) return;
@@ -163,7 +195,7 @@ $('ht-next').addEventListener('click', next); $('ht-back').addEventListener('cli
 // (on the document: with nothing in the viewer in use, the keys go to the page behind it)
 document.addEventListener('keydown', e => {
   if (!box.open || !plan || !pic || e.metaKey || e.ctrlKey || e.altKey || !box.contains(e.target) && e.target !== document.body) return; e.stopPropagation(); if (!$('ht-paper').hidden) return; const k = e.key;
-  if (k === 'ArrowRight' || k === 'PageDown') { if (at < screens() - 1) show(at + 1); } else if (k === 'ArrowLeft' || k === 'PageUp') back(); else if (k === 'Home') show(0); else if (k === 'End') show(screens() - 1); else return; e.preventDefault();
+  if (asked()) return; if (k === 'ArrowRight' || k === 'PageDown') { if (at < screens() - 1) show(at + 1); } else if (k === 'ArrowLeft' || k === 'PageUp') back(); else if (k === 'Home') show(0); else if (k === 'End') show(screens() - 1); else return; e.preventDefault();
 });
 new ResizeObserver(() => { if (box.open && plan && step() && $('ht-paper').hidden && !making) place(); }).observe($('ht-stage'));
 document.addEventListener('visibilitychange', () => { lastFrame = 0; });
@@ -188,5 +220,5 @@ async function savePdf(size) {
 // ---------------------------------------------------------------- the two doors: the Print tab, and the question that a shared link asks
 const door = $('howtoopen'); if (door) door.addEventListener('click', open);
 const shared = $('in-build'); if (shared) shared.addEventListener('click', () => { $('in-open').click(); open(); });
-root.InstructionsView = { open, together, asItStands, show, get state() { return { at, screens: plan ? screens() : 0, moving, slow, id: step && plan && step() ? step().id : '' }; } };
+root.InstructionsView = { open, together, repair, get plan() { return plan; }, asItStands, show, get state() { return { at, screens: plan ? screens() : 0, moving, slow, id: step && plan && step() ? step().id : '' }; } };
 })(window);

@@ -740,7 +740,7 @@ function suggest(input, res) {
   });
   // the look: engraved names, another text color on a printer, one type of filament for two nearly equal colors
   const words = T.parts.some(e => e.subs.some(s => s.words)) && !look.names, uses = new Set(look.symbols ? [] : T.parts.flatMap(e => e.subs.map(s => s.use).filter(Boolean)));
-  const stays = uses.size ? ` The unlock levers${uses.has('lock') ? ' and the lock symbols' : ''} keep their second color.` : '', CUT = `The part names are cut into the parts, in the color of the part.${stays}`;
+  const stays = uses.size ? ` The unlock levers${uses.has('lock') ? ' and the lock symbols' : ''} keep their second color.` : '', CUT = `The part names${T.parts.some(e => /^CABINET BACK/.test(e.name) && e.subs.some(s => s.words)) ? ' and what is on the outside of the back' : ''} are cut into the parts, in the color of the part.${stays}`;
   if (uses.size) todo.push(() => {
     const lock = uses.has('lock'), a = lock && tryOut({ kind: 'look', text: 'Engrave the lock symbols and leave the unlock levers plain', looks: `The lock symbols are cut into the surface, and the levers are in the color of the slider.${words ? ' The part names keep their second color.' : ''}`, codes: ['symbols'] }, { ...input, look: { ...look, symbols: 'engraved' } });
     const b = tryOut({ kind: 'look', text: lock ? 'Leave out the lock symbols and leave the unlock levers plain' : 'Leave the unlock levers plain', looks: `${lock ? 'The cabinet has no lock symbols, and the' : 'The'} levers are in the color of the slider.${words ? ' The part names keep their second color.' : ''}`, codes: ['symbols'] }, { ...input, look: { ...look, symbols: 'none' } });

@@ -23,7 +23,7 @@ function close(back) {
 G.hooks.back = () => { if (!shown) return false; close(true); return true; };      // (the browser's Back, ui.js)
 burger.addEventListener('click', () => { folded = !folded; G.store(FOLD, folded ? '1' : ''); state(); });
 tab.addEventListener('click', () => open(tab)); $('sideclose').addEventListener('click', () => close()); dim.addEventListener('click', () => close());
-side.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-report]'); if (!b) return; const to = b.dataset.go; close(); if (to === 'How') $('howtoopen').click(); else if (to === 'Intro') Intro.open(); else if (to) { UI.show(to); const h = document.querySelector(`#pane-${to} h2`); if (h) { h.tabIndex = -1; UI.focusOn(h); } } }, true);
+side.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-report]'); if (!b) return; const to = b.dataset.go; close(); if (to === 'How') $('howtoopen').click(); else if (to === 'Broke') InstructionsView.repair(); else if (to === 'Intro') Intro.open(); else if (to) { UI.show(to); const h = document.querySelector(`#pane-${to} h2`); if (h) { h.tabIndex = -1; UI.focusOn(h); } } }, true);
 side.addEventListener('keydown', e => {
   if (!shown) return; if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); return; } if (e.key !== 'Tab') return;
   const l = [...side.querySelectorAll('button,[tabindex="0"],input')].filter(x => x.offsetParent && x.tabIndex >= 0 && !x.disabled), i = l.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === l.length - 1 || i < 0) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }

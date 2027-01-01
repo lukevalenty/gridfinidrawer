@@ -42,17 +42,21 @@ module xe_wall(x, z, dz) place([x, 0, z], Y, x < face_cx ? neg(X) : X, [0, 0, dz
 
 // ---- building blocks. Frame of an edge: u along it, v into the wall or neighbour, w across the panel, outward
 // ---- walls (left; the right one is its mirror image)
-module xw_blank() let (cr = pe_r * 0.586, cv = pb_r * 0.586, x1 = cab_x0 + wt, z0 = cab_z0 - panel_t, z1 = cab_z1 + panel_t, y1 = back_y0 + panel_t)
+// A wall's outer edges. This face prints on the bed: a small round (r under 1.5) is one 45 degree face, tangent to the panels' round. A larger one is the real round, but for its first three layers: there each
+// layer reaches only 0.3 further out than the one before, so nothing hangs. What is cut away, seen along the edge: (into the wall, along its face), from the corner
+function xw_edge(r) = r < 1.5 ? let (c = r * 0.586) [[-1, -1], [c + 1, -1], [-1, c + 1]]
+    : concat([[-1, -1], [-1, 0.7 * r]], [for (d = concat([for (i = [0 : 8]) 0.1 * i], [for (i = [1 : 8]) 0.8 + (r - 0.8) * i / 8])) [d, min(0.7 * r - 1.25 * d + (d > 0.5 ? 9 : 0), r - sqrt(max(0, r * r - (r - d) * (r - d))))]], [[r, -1]]);
+module xw_blank() let (x1 = cab_x0 + wt, z0 = cab_z0 - panel_t, z1 = cab_z1 + panel_t, y1 = back_y0 + panel_t)
     difference() {
         translate([cab_x0, 0, z0]) cube([wt, y1, z1 - z0]);
         // everything the panels own, xe_G clear of the 45 degree faces
         xe_wall(x1, cab_z1, 1) { xe_along(-1, y1 + 1) xe_line_a(panel_t, wt, xw_sk, xe_G); if (xw_y0 > 0) translate([-1, -20, 0]) cube([xw_y0 + 1 + xw_fg, 60, 40]); }
         xe_wall(x1, cab_z0, -1) xe_along(-1, back_y0 + 0.01) xe_line_a(panel_t, wt, xw_sk, xe_G);          // (behind the bottom the back goes all the way down)
         // (the lower corner behind belongs to the back, the upper one to the top)
-        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(z0 - 1, cab_z1 + 0.01) translate([0, -fit]) xe_line_a(panel_t, wt, xw_sk, xe_G);
-        // outer edges: 45 degrees, tangent to the panels' rounds (this face prints on the bed)
-        for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) polygon([[cab_x0 - 1, -1], [cab_x0 + cr + 1, -1], [cab_x0 - 1, cr + 1]]);
-        if (cv > 0) translate([0, 0, z0 - 1]) linear_extrude(z1 - z0 + 2) polygon([[cab_x0 - 1, y1 + 1], [cab_x0 + cv + 1, y1 + 1], [cab_x0 - 1, y1 - cv - 1]]);
+        place([x1, back_y0, 0], Z, neg(X), Y) xe_along(z0 - 1, cab_z1 + 0.01) translate([0, sd_on ? 0 : -fit]) xe_line_a(panel_t, wt, xw_sk, xe_G);
+        // outer edges
+        for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) translate([cab_x0, 0]) polygon(xw_edge(pe_r));
+        if (pb_r > 0) translate([0, 0, z0 - 1]) linear_extrude(z1 - z0 + 2) translate([cab_x0, y1]) scale([1, -1]) polygon(xw_edge(pb_r));
     }
 // a wall's edges, in the edge's frame: $e = 1 top, -1 bottom, 0 back
 module xw_edges(left = true) let (x = left ? cab_x0 + wt : cab_x1 - wt, V = left ? neg(X) : X) {

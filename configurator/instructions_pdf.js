@@ -86,6 +86,7 @@ async function make({ design: d, kit, plan: X, pic, map = null, paper = 'a4', li
   pic.load(whole); { const h = H - 130 - head; p.image(pic.still(pic.fit(pic.corners(whole), 30, 24, W - 2 * M, h, 0.03), dpr, 1.1), M, head, W - 2 * M, h); }
   if (!X.tools) DR.noTools(p, M, H - M - 58, 58);
   if (link) { const w = 92, x = W - M - w, yy = H - M - w; p.modules(root.QR.make(link), x, yy, w); p.text('See every step move', x - 16, yy + 42, { size: 13, bold: true, align: 'right' }); p.text('Scan the code with your phone or tablet', x - 16, yy + 58, { size: 9.5, align: 'right', color: GREY }); p.link(x - 210, yy, w + 210, w, link); }
+  if (!X.part && link) { const t = 'Something broke? The same code leads to the page: “Something broke?” on its first screen shows how to get at each part.'; let f = 9.5; while (p.measure(t, f) > W - 2 * M - 2 && f > 6) f -= 0.2; p.text(t, M, H - M + 14, { size: f, color: GREY }); }
   await tick();
   if (map) { maps(doc, M, W, H, map); await doc.settle(); }
   // the parts

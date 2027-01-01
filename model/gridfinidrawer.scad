@@ -198,6 +198,8 @@ drawer_apart = [];
 bin_no = 0;
 // How much thinner than drawn the printer prints every face, in mm (less than 0: fatter). The joints' rooms get smaller or larger by it
 joint_fit = 0;
+// How firmly the cabinet's panels sit at the end of their way. easy: on every printer, with a little play. snug, firm: only for a printer whose numbers on the fit board are known (3 or 4)
+joint_hold = "easy"; // [easy, snug, firm]
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -406,7 +408,7 @@ X = [1, 0, 0]; Y = [0, 1, 0]; Z = [0, 0, 1];
 function neg(a) = -a;
 
 // ---------------------------------------------------------------- joints
-// Cabinet and drawers: solid joints in a fixed order (lib/joints_solid.scad). Slim and low drawers: hooks that click (lib/xclip.scad, lib/joints_drawer.scad).
+// Cabinet and drawers: solid joints in a fixed order (lib/joints_solid.scad). Slim and low drawers: lib/slim_front.scad; their bottoms: hooks that click (lib/xclip.scad, lib/joints_drawer.scad).
 // Test coupons can override clearances locally with $fit_override / $socket_fit_override.
 function fit_() = is_undef($fit_override) ? fit : $fit_override;
 function socket_fit_() = is_undef($socket_fit_override) ? socket_fit : $socket_fit_override;
@@ -423,10 +425,12 @@ include <lib/short_bridges.scad>       // ceilings over long grooves
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
 include <lib/joints_solid.scad>
+include <lib/front_opens.scad>          // how a front comes off again
 include <lib/front_clips.scad>          // what carries a wide bottom's front edge
 include <lib/joints_drawer.scad>
 include <lib/bottoms.scad>
 include <lib/one_piece.scad>
+include <lib/slim_front.scad>
 include <lib/slim.scad>
 include <lib/low_drawer.scad>
 include <lib/one_layer.scad>
@@ -632,7 +636,7 @@ module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()
         sd_face_cut();
         
         face_frame() { handle_cut(hs()); label_slot_cut(); }
-        words("drawer_face");
+        words("drawer_face"); po_words();
     }
     sd_face_add();
     face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
@@ -720,8 +724,8 @@ module panel_blank(z0, z1, e0, e1) {
     // inset at distance d (0..size) in from an edge treated with e
     function inset(e, d) = e[1] <= 0 ? 0 : e[0] == "round" ? e[1] - sqrt(max(0, e[1] * e[1] - (e[1] - d) * (e[1] - d))) : e[1] - d;
     hull() {
-        for (d = [0 : max(e0[1], 0.01) / 6 : max(e0[1], 0.01)]) slab(z0 + min(d, e0[1]), inset(e0, min(d, e0[1])));
-        for (d = [0 : max(e1[1], 0.01) / 6 : max(e1[1], 0.01)]) slab(z1 - eps - min(d, e1[1]), inset(e1, min(d, e1[1])));
+        for (n = max(6, round(5 * e0[1])), i = [0 : n]) let (d = max(e0[1], 0.01) * i / n) slab(z0 + min(d, e0[1]), inset(e0, min(d, e0[1])));
+        for (n = max(6, round(5 * e1[1])), i = [0 : n]) let (d = max(e1[1], 0.01) * i / n) slab(z1 - eps - min(d, e1[1]), inset(e1, min(d, e1[1])));
     }
 }
 
