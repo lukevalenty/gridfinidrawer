@@ -96,7 +96,7 @@ const fitsNot = () => `Not all of it fits your ${printer(Project.mine)}. It open
 let waiting = null;
 // made with an earlier design, whose parts do not fit today's (sharecode.js: DESIGNS): a spare part, or a new cabinet? (spare.js)
 const earlier = d => ShareCode.madeWith(d) < ShareCode.NOW;
-function askOlder(o, beside) { look(); if (G.hooks.arrived) G.hooks.arrived({}); forget(); if ($('incoming').open) $('incoming').close(); Spare.older({ ...o, fresh: () => $(beside ? 'in-join' : 'in-open').click() }); }
+function askOlder(o, beside) { look(); if (G.hooks.arrived) G.hooks.arrived({}); forget(); if ($('incoming').open) $('incoming').close(); Spare.older({ ...o, fresh: () => { if (waiting && waiting.set) waiting.set = Project.renewed(waiting.set); $(beside ? 'in-join' : 'in-open').click(); } }); }
 // steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
 // plan: from a link in plain words. Assistants write those, so it is the answer somebody has been waiting for
 function arrive(d, again, steps, plan) {
