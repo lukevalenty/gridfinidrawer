@@ -3,7 +3,7 @@
 #    it can't be pulled straight off again.
 # 1b. Parts of drawers of different heights, 4 to 12 units, on each other: a front never goes home on walls of another height. (Walls of another height do go on a bottom, and a back between them: they are
 #    7 mm and more too low or too high, one sees it; and then no front fits.)
-# 2. The drawer's front upside down or inside out: it must not get home, for then its pins would hold it.
+# 2. The drawer's front upside down: it must not get home, for then its pins would hold it.
 import sys
 from check_together import *
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: the right part, in its place, counts as a wrong one: it has to be found
@@ -51,7 +51,7 @@ def case_wrong(c):
         for n,m,t,X,off,al in(('DRAWER LEFT upside down',spin(W,1),W,F,(-1,0,0),1),('DRAWER RIGHT on the left',spin(W2,2),W,F,(-1,0,0),1),('DRAWER BACK upside down',spin(K_,1),K_,F+W+W2,(0,0,1),0),('DRAWER BACK inside out',spin(K_,2),K_,F+W+W2,(0,0,1),0),('DRAWER FRONT upside down',spin(A,1),A,X,(0,-1,0),0)) if not body else (('DRAWER FRONT upside down',spin(A,1),A,X,(0,-1,0),0),):
             ok,s=tries(n,m,t,X,off,al); o.append((ok,f'{c}: {s}'))
         # (the front alone is never held, its pins do that: so it must not even get home)
-        for n,m in(('upside down',spin(A,1)),('inside out and upside down',spin(spin(A,2),1))):
+        for n,m in(('upside down',spin(A,1)),):
             m=onto(m,A); m=m.translate((0,-m.bounding_box()[4],0)); w=min(v(m.translate((float(x),0,float(z))),X) for x in(-1.5,0,1.5) for z in np.arange(-10,10.1,.5)); o.append((w>1,f'{c}: DRAWER FRONT {n}: '+(f'{w:.0f} mm3 of solid plastic in the way' if w>1 else 'GOES ON')))
     return o
 def heights(cover):

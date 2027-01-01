@@ -662,12 +662,15 @@ module lever_view(n) if (lv_ink && (n == "slider_left" || n == "slider_right")) 
 module names_view(n) if (jm_ink && assembly_marks && !(n == "drawer_floor" && op())) color(pt(n)) if (vl) vl_ink(n); else
     if (th_own(n) || ol_own(n) || ol_wall(n) || n == "slider_left" || n == "slider_right") jm_ink(n, "names"); else model_words(n, is_undef($drawer_index) ? 0 : $drawer_index, "second", 0.4);
 module piece(n) { $wl_fn = vl ? 8 : undef; color(pc(n)) if (vl) { if (n == "drawer_floor" && dc_on()) { dc_rest(dc_parts()) vl_part(n); for (i = [0 : 3]) if (search([dc_names[i]], dc_parts())[0] != []) vl_up(4 + i) dc_body(dc_names[i]) vl_part(n); } else vl_part(n); } else part_asm(n); ink_view(n); }
+// the two pins that hold the front (lib/front_pins.scad), in its color
+module drawer_pins() if (pn_on()) color(pc("drawer_face")) { pn_home(); pn_home(true); }
 module drawer() {
     if (bt_grid() && !only_bins) bn_all_loose();
-    if (op()) { vp(4) piece("drawer_floor"); vp(5) { if (!op_one()) piece("drawer_face"); if (hs() == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle); } }
+    if (op()) { vp(4) piece("drawer_floor"); vp(5) { if (!op_one()) { piece("drawer_face"); drawer_pins(); } if (hs() == "flip_pull" && fp_ok()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle); } }
     else vp(4) piece("drawer_floor");
     if (!op()) vp(5) {
         for (n = ["drawer_side_left", "drawer_side_right", "drawer_back", "drawer_face"]) piece(n);
+        drawer_pins();
         if (hs() == "flip_pull" && fp_ok() && !ol_()) color(pc("handles")) face_frame() fp_in_place(handle_flip_angle);
     }
 }
