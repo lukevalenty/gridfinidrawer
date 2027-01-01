@@ -41,8 +41,8 @@ pn_wd = [0.2, 4.4, 5.6];                // from the front's inner face: the back
 pn_wx0 = 0.4;                           // (with pn_wd[2]: where the slope starts. Toward the front's end it gets a little flatter, 0.3 a layer, and runs out into its round edge: no line in the air)
 pn_wg = 0.45;                           // room at the slope (across: 0.3)
 pn_nail = [3.0, 12];                    // the hollow for a fingernail: what is left of the back there; its height at most. In the front it is one slope, from beside the wall out to the edge
-// Where the upper tongue ends: at the wall's edge, and far enough under the front's. A body with a front has its tongues up to 1.4 higher, for they start on its bed: so it takes the same pin
-function pn_zt() = lw_() > 0 ? min(side_z1() - 0.4, face_z0_() + face_h() - 2.8) : min(side_z1() - 0.1, face_z0_() + face_h() - 4.6);
+// Where the upper tongue ends: at the wall's edge, and far enough under the front's. A body with a front has its tongues up to 1.4 higher, for they start on its bed: so it takes the same pin. (Low: measured from the wall alone, for the highest drawer's front is taller and takes the same pin, too)
+function pn_zt() = lw_() > 0 ? side_z1() - 2.8 : min(side_z1() - 0.1, face_z0_() + face_h() - 4.6);
 function pn_Ht() = pn_zt() - 3.2 - (lw_() > 0 ? 0 : pn_dz + jt_z0);          // the fork's height
 function pn_tall() = !pn_up() && pn_Ht() > 20;
 function pn_hh() = pn_tall() ? pn_Ht() : pn_H;                      // the pin's height
@@ -139,15 +139,16 @@ function pn_bx_() = pn_up() ? [] : or_tx();
 // a front of the highest or the lowest low drawer is taller and goes onto no other: beside each tongue stands a small block, as deep as the front's rear wall, in another place for each of the three
 pn_key = [6, 1.2];                      // width, reach
 function pn_kx() = lw_() > 0 ? let (u = cur_u(), o = th_top(u) == th_bot(u) ? 9 : th_top(u) ? -9 : 17) [for (x = or_tx()) x + o] : [];
-module pn_keys(g = 0) for (x = pn_kx()) pn_b3(x - pn_key[0] / 2 - g, x + pn_key[0] / 2 + g, -1, pn_key[1] + g, pn_b() - g, pn_b() + 5 + g);
+pn_rt0 = 0.5;                           // so far a tongue's root goes into the bottom: no further, behind it is the place of the Gridfinity bins
+module pn_keys(g = 0) for (x = pn_kx()) pn_b3(x - pn_key[0] / 2 - g, x + pn_key[0] / 2 + g, -pn_rt0, pn_key[1] + g, pn_b() - g, pn_b() + 5 + g);
 pn_lo = 2.0;                            // there the bevel starts
 module pn_bottom() for (x = pn_bx_()) let (w = pn_tw / 2, b = pn_b(), t = b + pn_bh()) difference() {
-    hull() { pn_b3(x - w, x + w, -1, pn_r - 1, b, t); pn_b3(x - w, x + w, -1, pn_r - 0.6, b + 0.6, t); pn_b3(x - w + 0.6, x + w - 0.6, 0, pn_r, b + 1, t - 0.6); }      // (beveled under its tip: on the combs of a flush bottom it prints in the air for so much less)
+    hull() { pn_b3(x - w, x + w, -pn_rt0, pn_r - 1, b, t); pn_b3(x - w, x + w, -pn_rt0, pn_r - 0.6, b + 0.6, t); pn_b3(x - w + 0.6, x + w - 0.6, 0, pn_r, b + 1, t - 0.6); }      // (beveled under its tip: on the combs of a flush bottom it prints in the air for so much less)
     for (q = [b - 99]) if (lw_() > 0) kc_yz(x - w - 1, x + w + 1) polygon([[1, th_z0], [-pn_lo, th_z0], [-pn_lo - 9, th_z0 + 9], [-pn_lo - 9, -20], [1, -20]]);
     pn_bw(x, w); }
 module pn_bw(x, w) pn_at() { q = [0, pn_h]; pn_window(x - w, x + w, q, 0); for (m = [0, 1]) translate([m * 2 * x, 0, 0]) mirror([m, 0, 0]) hull() { pn_b3(x - w - 1, x - w + 0.01, pn_ly[0], pn_ly[1], -pn_w - 0.4, pn_h + pn_w + 0.4); pn_b3(x - w, x - w + 0.6, pn_ly[0], pn_ly[1], -pn_w, pn_h + pn_w); } }
 // low drawers: the tongue goes down to the bottom's own underside
-module pn_bottom_low() { pn_keys(); for (x = pn_bx_()) let (w = pn_tw / 2, b = pn_b()) difference() { pn_b3(x - w, x + w, -1, pn_r, th_z0, b + 1); kc_yz(x - w - 1, x + w + 1) polygon([[1.1, th_z0 - 1], [1.1, th_z0], [-pn_lo, th_z0], [-pn_lo - 9, th_z0 + 9], [-pn_lo - 9, th_z0 - 1]]); pn_bw(x, w); } }
+module pn_bottom_low() { pn_keys(); for (x = pn_bx_()) let (w = pn_tw / 2, b = pn_b()) difference() { pn_b3(x - w, x + w, -pn_rt0, pn_r, th_z0, b + 1); kc_yz(x - w - 1, x + w + 1) polygon([[1.1, th_z0 - 1], [1.1, th_z0], [-pn_lo, th_z0], [-pn_lo - 9, th_z0 + 9], [-pn_lo - 9, th_z0 - 1]]); pn_bw(x, w); } }
 module kc_yz(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) children();
 // slim, from 5 wide on: posts on the bosses at the bottom's front edge, where no pencils reach into the front; their tongues lie as high as the long prong
 function pn_mid() = pn_up() ? [for (x = th_mids()) gw / 2 + x] : [];

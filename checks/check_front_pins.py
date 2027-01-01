@@ -16,6 +16,7 @@ THIN,ROUND=.1,.3; SE='safe_edges=true'; PLANT=os.environ.get('PLANT'); B3='simpl
 CP={'1x2, 4 units':G(1,2,2,4,SE),'2x2, 4 units':G(2,2,2,4,SE),'3x3':G(3,3,2,5,SE),'4x4':G(4,4,2,5,SE),'4x4 cover':G(4,4,2,5,SE,V),'5x3, 6 units':G(5,3,2,6,SE),'7x4, 6 units':G(7,4,2,6,SE),'8 wide':G(8,2,2,6,SE),'3x3, 12 units':G(3,3,2,12,SE),'4 units, thin bottom':G(4,2,2,4,SE,'grid_extra_thickness=3'),'4 units, thin bottom, cover':G(3,2,2,4,SE,V,'grid_extra_thickness=3'),
  'low edges, 4 units':G(4,2,2,4,SE,'low_drawers=true'),'low edges, thin bottom':G(3,2,2,5,SE,'low_drawers=true','grid_extra_thickness=3'),'flat bottom':G(4,2,2,5,SE,'drawer_bottom="flat"'),'dividers':G(3,2,2,5,SE,'drawer_bottom="dividers"'),'original handle':G(3,2,2,4,SE,'handle_style="original"'),'label':G(4,2,2,4,SE,'label_holder=true'),'lock':G(4,3,2,5,SE,K),'square edges':G(3,2,2,5,'safe_edges=false'),'narrower fronts':G(3,2,2,5,SE,'front_side_gap=0.5'),
  'all kinds in one':G(4,2,4,5,SE,'drawer_bin_units=[5,"slim","low 2","low 3"]'),
+ 'low 3 in three places':G(3,2,4,6,SE,'drawer_bin_units=["low 3","low 3",5,"low 3"]'),
  'body and front':G(4,2,2,5,SE,S,B3),'body and front, 1 wide':G(1,3,2,4,SE,S,B3),'body and front, cover':G(3,2,2,5,SE,S,V,B3),'body and front, dividers':G(3,2,2,5,SE,S,B3,'drawer_bottom="dividers"'),'body and front, thin':G(3,2,2,5,SE,S,B3,'grid_extra_thickness=3'),
  'slim 2x2':U(2,2,'slim'),'slim 4x4, cover':U(4,4,'slim',V),'slim 5x3':U(5,3,'slim'),'slim 8x2, lock':U(8,2,'slim',K),'markers 5x4':U(5,4,'markers'),'thin markers 3x4':U(3,4,'thin markers'),'low 2 2x2':U(2,2,'low 2'),'low 2 5x2, cover':U(5,2,'low 2',V),'low 3 4x4':U(4,4,'low 3'),'low 3 7x2':U(7,2,'low 3'),'low 2, flat':U(3,2,'low 2','drawer_bottoms=["flat","flat","flat"]')}
 tr=lambda m,*p:m.translate(tuple(float(x) for x in p))
@@ -90,7 +91,10 @@ def one(c,f=0.):
         b,i,A,X=drawer(D,k,kind,f); bad+=[f'{k}: {t}' for t in b]; info.append(f'{k}: '+', '.join(i)); fr[k]=(A,X,kind)
     if not f:
         # the pins of the other drawers: the same one fits, every other one does not go home
-        PP={k:part(D+['sd_no_spring=true'],'front_pin_left',k) for k in fr}
+        PP={k:part(D+['sd_no_spring=true'],'front_pin_left',k) for k in fr}; lay=lambda m:(lambda b:m.translate((-b[0],0,-b[2])))(m.bounding_box())
+        for a,b in itertools.combinations(fr,2):
+            p,q=lay(PP[a]),lay(PP[b]); h=abs(p.bounding_box()[5]-q.bounding_box()[5])
+            if h<3.5 and fr[a][2]==fr[b][2] and v(p-q,p)+v(q-p,q)>1.5 and v(p.mirror((0,0,1)).translate((0,0,p.bounding_box()[5]))-q,box((-9,-9,-9),(999,9,99)))>8: bad.append(f'the pins of drawers {a} and {b} are nearly the same, but not quite')
         for a,b in itertools.permutations(fr,2):
             p,q=PP[a],PP[b]; ba,bb=p.bounding_box(),q.bounding_box()
             if abs((ba[5]-ba[2])-(bb[5]-bb[2]))<.05 and abs(p.volume()-q.volume())<(1 if fr[a][2]!=1 else 99): continue
