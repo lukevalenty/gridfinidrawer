@@ -4,3 +4,4 @@ trimesh
 networkx
 manifold3d
 pillow
+shapely

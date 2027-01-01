@@ -3,7 +3,7 @@
 #    it can't be pulled straight off again.
 # 1b. Parts of drawers of different heights, 4 to 12 units, on each other: a front never goes home on walls of another height. (Walls of another height do go on a bottom, and a back between them: they are
 #    7 mm and more too low or too high, one sees it; and then no front fits.)
-# 2. The drawer's front held on crooked, too high, too low, aside or turned: solid plastic has to meet solid plastic before anything touches one of its two springs.
+# 2. The drawer's front upside down or inside out (its plate against the walls, a fixed handle reaches into the drawer): it must not get home, for then its pins would hold it.
 import sys
 from check_together import *
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: the right part, in its place, counts as a wrong one: it has to be found
@@ -50,23 +50,13 @@ def case_wrong(c):
         if not body: F,W,W2,K_=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back')]; X=F+W+W2+K_
         for n,m,t,X,off,al in(('DRAWER LEFT upside down',spin(W,1),W,F,(-1,0,0),1),('DRAWER RIGHT on the left',spin(W2,2),W,F,(-1,0,0),1),('DRAWER BACK upside down',spin(K_,1),K_,F+W+W2,(0,0,1),0),('DRAWER BACK inside out',spin(K_,2),K_,F+W+W2,(0,0,1),0),('DRAWER FRONT upside down',spin(A,1),A,X,(0,-1,0),0)) if not body else (('DRAWER FRONT upside down',spin(A,1),A,X,(0,-1,0),0),):
             ok,s=tries(n,m,t,X,off,al); o.append((ok,f'{c}: {s}'))
-        A0=part(D+['sd_no_spring=true'],'drawer_face',k); b=A.bounding_box(); mid=((b[0]+b[3])/2,0,(b[2]+b[5])/2); n=free=0; hit=None
-        for r_ in(0,180):
-            for t_ in(0,-4,4):
-                H=[m.translate(tuple(-x for x in mid)).rotate((0,r_,0)).rotate((t_,0,0)).translate(mid) for m in(A0,A)]
-                for x in(-1.5,0,1.5):
-                    for z in np.arange(-8,9.1,1.):
-                        for y in(6,4,3,2,1.2,.6):
-                            n+=1; p=(x,-y,float(z))
-                            if v(H[0].translate(p),X)>.02: continue
-                            free+=1; h=v(H[1].translate(p),X)
-                            if h>.02 and hit is None: hit=(r_,t_,*p,round(h,2))
-        o.append((hit is None,f'{c}: DRAWER FRONT held wrong in {n} ways, {free} of them free: '+('no spring is touched' if hit is None else f'a spring is touched at {hit}')))
+        # (the front alone is never held, its pins do that: so it must not even get home)
+        for n,m in(('upside down',spin(A,1)),('inside out and upside down',spin(spin(A,2),1)),('inside out',spin(A,2))):
+            m=onto(m,A); m=m.translate((0,-m.bounding_box()[4] if n=='upside down' else -8.9-m.bounding_box()[1],0)); w=min(v(m.translate((float(x),0,float(z))),X) for x in(-1.5,0,1.5) for z in np.arange(-10,10.1,.5)); o.append((w>1,f'{c}: DRAWER FRONT {n}: '+(f'{w:.0f} mm3 of solid plastic in the way' if w>1 else 'GOES ON')))
     return o
 def heights(cover):
     H=[4,5,6,7,8,10,12]; o=[]; D=G(2,2,len(H),6,f'drawer_bin_units={json.dumps(H)}'.replace(' ',''),*([V] if cover else [])); N=nums(D); S=[]
     for k,u in enumerate(H): F,W,W2,A=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_face')]; S.append((F+W+W2,A,part(D+['sd_no_spring=true'],'drawer_face',k)))
-    up_=N[1][2]
     for i,a in enumerate(H):
         for j,b in enumerate(H):
             for up in(False,True):
@@ -77,7 +67,7 @@ def heights(cover):
                 for z in (np.arange(-60,60.1,.5) if not PLANT else [0]):
                     if min(fb[5]+z,wb[5])-max(fb[2]+z,wb[2])<half: continue
                     q=f.translate((0,0,float(z)))
-                    if v(q,X)<.05 and any(all(free(y,z+h) for y in(8,5,3,1.5,.02)) and all(free(.02,z+g) for g in np.arange(0,h,.5)) for h in((up_,0,up_-1.5,3) if not up else (0,-up_))) and min(v(q.translate(d),X) for d in((0,-.8,0),(0,0,.8),(0,-1.5,3)))>.3:          # neither off, nor up, nor up and off
+                    if v(q,X)<.05 and all(free(y,z) for y in(8,5,3,1.5,.5,.02)):          # it is home: its pins would click
                         o.append(f'front of {b} units'+(', upside down,' if up else '')+f' on walls of {a}, {z:+.1f} mm')
     return not o,('covered' if cover else 'open')+f' drawers of {H} units, every front on all other walls: '+(f'{len(o)} CLICK: '+'; '.join(o[:60]) if o else 'none goes home')
 if __name__=='__main__':

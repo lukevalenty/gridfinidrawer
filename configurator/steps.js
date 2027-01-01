@@ -5,7 +5,7 @@
 //   Steps.search(job)              { step(ms), progress, result() } like Planner.search; job and result: see there
 //   Steps.firstUse(steps, plan)    minutes until something can be used, the bins of a drawer or a drawer, in any print plan
 //   Steps.days(...)                the same in days, for somebody who prints now and then
-// WHY THIS ORDER CAN BE BUILT (instructions.js is the reference): a drawer is put together by itself and stands on a table (checks/check_tray.py). The frame goes together first: feet, bottom, both sides, lock, top, and the back last: it locks all of them. The lock's frame and bar are caught under the top, so they cannot wait. The clips of a wide front go in from its ends when it is on, so they come with their drawer.
+// WHY THIS ORDER CAN BE BUILT (instructions.js is the reference): a drawer is put together by itself and stands on a table (checks/check_tray.py). The frame goes together first: feet, bottom, both sides, lock, top, and the back last: it locks all of them. The lock's frame and bar are caught under the top, so they cannot wait. The two pins of a front go in from its ends when it is on, so they come with their drawer.
 // Sliders and drawers go in from the front of the finished cabinet, each at its own height: checks/check_later.py moves them past their neighbors in the model. The carry handle is
 // laid in from above, so it can come at any time after the top. Nothing here has to be taken apart again.
 // A plain script: a global `Steps` in the page, module.exports in node.

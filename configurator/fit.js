@@ -135,7 +135,7 @@ function auto(state, get) {
   return { ...bed, ...use, ...floor };
 }
 // a cover prints as one flat piece with two plastics: [width, depth] in mm. What is in the way on this printer: '' | 'big' | 'mix' (TPU in PLA at this size) | 'tower' (no room for the prime tower beside it): coverNo
-const coverSize = (w, d) => [w * 42 + 5.8, d * 42 + 21.1]
+const coverSize = (w, d) => [w * 42 + 5.8, d * 42 + 15.6]
 // can this printer print TPU into a part of this size? With two nozzles both have to reach all of it
 const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4; return !!bed.mixes && (a <= w && b <= d || b <= w && a <= d) && (!bed.no || fits(bed, [a, b])); };
 // is there room for the keys that join cabinets side by side? (2 deep, the feet stand where the only ones would be)

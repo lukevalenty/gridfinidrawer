@@ -123,13 +123,13 @@ const ofHex = hex => HEX.get(hex) || (String(hex).startsWith('bins|') ? { k: 'bi
 function ofPart(part, own) {            // own: the drawer front it is, when fronts differ
   if (part === 'lock_top_marks') return { k: 'cabinet_top', what: 'use' };
   if (part === 'lock_cover') return { k: 'cabinet_top', what: 'body' };
-  if (part === 'front_clip') return { k: own || 'drawer_face', what: 'body' };      // the clips have the color of their front
+  if (/^(front|cover)_pin/.test(part)) return { k: own || 'drawer_face', what: 'body' };      // the pins have the color of their front
   if (part === 'lock_bar_marks') return { k: 'lock_bar', what: 'use' };
   if (part === 'labels_text') return { k: own || 'labels', what: 'text' };
   if (part === 'labels_plate') return { k: own || 'labels', what: 'body' };
   if (part === 'base_foot' || part === 'base_shim') return { k: 'floor_base', what: 'body' };
   { const w = /^cover_(floor|side_left|side_right|front)_names$/.exec(part); if (w) return { k: own || (w[1] === 'front' ? 'drawer_face' : 'drawer_' + w[1]), what: 'text' }; }
-  if (part === 'cover_slats') return { k: own || 'drawer_cover', what: 'body' };
+  if (part === 'cover_slats' || part === 'cover_latch') return { k: own || 'drawer_cover', what: 'body' };
   if (/^cover_(?!band)/.test(part)) return { k: own || ({ cover_front: 'drawer_face', cover_handle: 'handles' }[part] || part.replace('cover', 'drawer')), what: 'body' };
   if (part === 'cover_band' || part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
   if (part === 'drawer_face_pull') { const p = piece(own); return { k: p && p.n !== undefined ? 'pull_' + p.n : 'pull', what: 'body' }; }

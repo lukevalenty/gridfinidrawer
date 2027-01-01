@@ -31,7 +31,7 @@ def parts():
             for k in ks: out.append((f'{name}: {p}'+('' if k is None else f' {k+1}'),{**d,'part':p,'print_layout':True,**({} if k is None else {'export_drawer':k})}))
     for n,d in (('open',{}),('lock and handle',dict(drawer_lock='blade',carry_handle=True,feet_style='printed')),('covered',dict(covered_drawers=True)),('any stack',dict(stack_any=True,feet_style='solid',bottom_edge_closed=True)),('small',dict(grid_width=2,grid_depth=2)),('narrow',dict(grid_width=1,grid_depth=2)),('large',dict(grid_width=7,grid_depth=6))):
         D={**b,**d}; add(n,D,CAB); add(n,D,DR,(0,1,2)); add(n,D,SL+['labels','handles'])
-    add('front clip',b,['front_clip'])
+    for w in(1,2,4): add(f'front pin, {w} wide',{**b,'grid_width':w,'drawer_bin_units':[6,'slim',8] if w>2 else [6,4,8]},['front_pin_left','front_pin_right'],(0,1,2))
     add('lock and handle',{**b,'drawer_lock':'blade','carry_handle':True,'feet_style':'push_in'},['carry_handle','ch_dowel','lock_portal','lock_bar','tpu_feet','cabinet_bottom_feet','cabinet_bottom'])
     add('pins',{**b,'carry_handle':True,'carry_handle_pin':'M3 screw'},['carry_handle','cabinet_top'])
     add('side by side',b,['sbs_key','sbs_plugs','sbs_tall_key']); add('back code',{**b,'back_code':'link'},['cabinet_back'])
@@ -52,7 +52,7 @@ def parts():
                 for z in ((False,True) if w==4 else (False,)): add(f'{u}, {q}, {w} wide'+(', lock' if z else ''),dict(grid_width=w,grid_depth=4,num_drawers=3,drawer_bin_units=[6,u,6],covered_drawers=True,drawer_slides_each=['',q,''],one_layer_stop=True,**({'drawer_lock':'blade'} if z else {})),(['drawer_body'] if q=='simple' else DR+SL),(1,))
         add(f'cabinet of low drawers {w} wide',dict(grid_width=w,grid_depth=4,num_drawers=4,drawer_bin_units=[6,'one layer','slim','low 2'],covered_drawers=True),CAB)
     for w,dp,u in((4,4,7),(2,2,5),(3,3,7),(6,6,6)):
-        for p in('side_left','side_right','floor','front','handle','key','cover'): out.append((f'sliding cover {w}x{dp}x{u}: {p}',dict(rc_part=p,grid_width=w,grid_depth=dp,bin_units=u,print_layout=True,_file='roll_cover.scad')))
+        for p in('side_left','side_right','floor','front','pin_left','pin_right','handle','latch','cover'): out.append((f'sliding cover {w}x{dp}x{u}: {p}',dict(rc_part=p,grid_width=w,grid_depth=dp,bin_units=u,print_layout=True,_file='roll_cover.scad')))
     bins=json.loads(subprocess.run(['node','-e','''const A=process.argv[1]+'/../',B=require(A+'bins.js'),T=require(A+'things.js'),o=[];for(const k of T.ORDER)for(const [n,S] of Object.entries(B.KINDS[k].sets)){const q=T.bin([k,0,0,1,1,0,B.pairs(S),0]),m=T.least(q,null,'raised');if(m){q[3]=m[0];q[4]=m[1];o.push([k+', '+n,q])}}console.log(JSON.stringify(o))''',HERE],capture_output=True,text=True,check=True).stdout)
     for n,q in bins: out.append(('bin: '+n,dict(only_bins=True,own_drawer_width=8,own_drawer_depth=9,own_drawer_things=[q],bin_no=0,part='bin',print_layout=True)))
     return out
