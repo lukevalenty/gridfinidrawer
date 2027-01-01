@@ -680,7 +680,7 @@ function settings() { return { ...automatic(), ...state.params, [BUILD]: value(B
 // the QR code outside on the back (backcode.js): the code of this very design, without its name
 // what the page says about the outside of the back; backSaid: the model's messages of the last picture (what found room)
 let backSaid = null;
-function backNote() { $('backcode').value = value('back_code'); $('backcodenote').textContent = BackCode.hint(value, backSaid, state.paint, state.bed); Experimental.back(value('back_code') !== 'none'); }
+function backNote() { $('backcode').value = value('back_code'); $('backcodenote').textContent = BackCode.hint(value, backSaid, state.paint, state.bed); Experimental.back(true); }
 // the shortest link there is: a smaller code has bigger dots. Until its rules have come (linkmodel.js: load) a longer one that opens the same stands there; then the picture is made again
 const shortest = () => !!(window.LinkRefs && window.LinkWords);
 function onBack(st) {

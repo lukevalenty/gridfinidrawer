@@ -21,7 +21,7 @@ const KEYS = {
   name: { also: ['title'], t: 'The name of the cabinet, or of the whole arrangement if it stands before the first `cabinet=`.' },
   by: { also: ['who', 'maker', 'author', 'madeby'], t: 'Who made it. Leave it out unless your user wants a name in the link.' },
   printer: { also: ['bed', '3dprinter', 'machine', 'printbed'], t: 'The printer it has to fit.' },
-  use: { also: [], t: '`workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers, rounded edges).' },
+  use: { also: [], t: '`workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers).' },
   weight: { also: ['load', 'weightperdrawer', 'drawerweight', 'maxweight'], t: 'How heavy the fullest drawer gets.' },
   width: { p: 'grid_width', also: ['wide', 'w', 'columns', 'cols', 'gridwidth', 'unitswide', 'gridx'], t: 'In Gridfinity squares of 42 mm. Or an outside size, `400mm` or `16in`: then as many squares as fit into it.' },
   depth: { p: 'grid_depth', also: ['deep', 'd', 'rows', 'griddepth', 'unitsdeep', 'gridy', 'length'], t: 'The same, front to back.' },

@@ -9,7 +9,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `name` | The name of the cabinet, or of the whole arrangement if it stands before the first `cabinet=`. |  |
 | `by` | Who made it. Leave it out unless your user wants a name in the link. |  |
 | `printer` | The printer it has to fit. | the user chooses it |
-| `use` | `workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers, rounded edges). | workshop |
+| `use` | `workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers). | workshop |
 | `weight` | How heavy the fullest drawer gets. `light` (up to 1 kg), `medium` (up to 3 kg), `heavy` (up to 6 kg) or `very+heavy` (up to 14 kg). Or a weight: `4kg`, `9lb`. | medium |
 | `width` | In Gridfinity squares of 42 mm. Or an outside size, `400mm` or `16in`: then as many squares as fit into it. 1 to 8. | 4 |
 | `depth` | The same, front to back. 2 to 8. | 4 |
@@ -24,7 +24,7 @@ The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that fi
 | `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 3 or more. | no (carry case: yes) |
 | `carry handle` | A handle on top that folds down. | no (carry case: yes) |
 | `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. Prints with a few small supports. | no (carry case or thin drawers: yes) |
-| `rounded` | Rounded edges. | no (carry case: yes) |
+| `rounded` | Rounded edges. | yes |
 | `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
 | `stands` | `table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and tie a stack to the wall. | table |
 | `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with its free height: `340x430x80mm`). Then the page shows it at its true size. Ask for the sizes, never guess them. | a cabinet is made |
@@ -193,7 +193,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `assembly_marks` | Part names | yes, no | yes | DRAWER LEFT, CABINET BOTTOM and so on, on sides you no longer see when the cabinet is built. |
 | `joint_marks` | Part names: color or engraved | `engraved`, `color` | automatic | For putting the cabinet together. |
 | `lever_marks` | Unlock levers | `follow` (as the part names), `color` (second color), `none` (plain) | automatic | For everyday use: the lever, an arrow and an open padlock. The lever is never engraved. |
-| `back_code` | On the back, outside | `none` (nothing), `link` (name and address), `code` (address and QR code) | `none` | A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts. |
+| `back_code` | On the back, outside | `link` (name and address), `code` (address and QR code) | `code` | A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts. |
 
 ### Fit
 

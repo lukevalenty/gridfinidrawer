@@ -42,6 +42,7 @@
   <button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg><span>Redo</span></button>
   <button id="designs" type="button" aria-label="My projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button>
   <button id="tophow" class="ws" type="button" aria-label="How to put it together"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM21 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg><span>Instructions</span></button>
+  <a id="repo" href="https://github.com/lukevalenty/gridfinidrawer" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg><span>GitHub</span></a>
   <button id="share" type="button" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
   <button id="xall" class="primary" type="button" aria-label="Get print file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/></svg><span>Get print file</span></button>
   <claude-header></claude-header>
@@ -52,7 +53,7 @@
     <div id="sidehead"><h2>Your project</h2><button type="button" id="sideclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="sidetop"><button type="button" data-go="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button><button type="button" data-go="Designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button></div>
     <div id="tree" role="tree" aria-label="Your project" aria-multiselectable="true"></div>
-    <div id="sidefoot"><button type="button" class="linkish" data-go="How">Instructions</button><button type="button" class="linkish" data-go="Intro">Introduction</button><button type="button" class="linkish" data-go="All">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button></div>
+    <div id="sidefoot"><button type="button" class="linkish" data-go="How">Instructions</button><button type="button" class="linkish" data-go="Intro">Introduction</button><button type="button" class="linkish" data-go="All">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button><a class="linkish" href="https://github.com/lukevalenty/gridfinidrawer" target="_blank" rel="noopener">GitHub</a></div>
     <div class="splitter" id="sidesplit" role="separator" aria-orientation="vertical" aria-label="Width of the list" tabindex="0"></div>
   </nav>
   <section id="stage" aria-label="3D view of the cabinet. Drag to turn it, tap a part to select it.">
@@ -98,6 +99,7 @@
           <button type="button" id="go-intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9v6l5-3z"/></svg><span>Introduction</span></button>
           <button type="button" id="go-all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg><span>All settings</span></button>
           <button type="button" data-report=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg><span>Report a problem</span></button>
+          <a class="btn" href="https://github.com/lukevalenty/gridfinidrawer" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg><span>Project on GitHub</span></a>
         </div>
       </div>
 
@@ -208,7 +210,7 @@
           <div class="field" data-find="openscad output log messages triangles time"><b>Messages from OpenSCAD</b><p class="note" id="statustext"></p><pre id="log">–</pre></div>
         </details>
         <button type="button" class="linkish" data-report="">Report a problem</button>
-        <p class="note" id="credits"><a href="https://github.com/lukevalenty/gridfinidrawer">Source code and licenses of this page</a>. Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, CC BY-SA.</p>
+        <p class="note" id="credits"><a href="https://github.com/lukevalenty/gridfinidrawer">Source code and licenses of this page</a>. Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, GPL-3.0-or-later or CC BY-SA 4.0; <a href="https://github.com/lukevalenty/gridfinidrawer/blob/main/ATTRIBUTION.md">the address stays on the back</a>.</p>
       </div>
     </div>
     <div id="goonbar" hidden><button type="button" class="primary" id="goon"><span><b id="goonname"></b><small id="goonwhat"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -315,8 +317,8 @@
   <div class="seg" id="useinkseg" role="group" aria-labelledby="h-useink"></div>
   <p class="note" id="useinknote"></p>
   <div class="marking"><svg id="backcodepic" viewBox="0 0 72 44" aria-hidden="true"><rect x="2" y="4" width="68" height="36" rx="3"/><path class="mk" d="M27 9h7v7h-7zM38 9h7v7h-7zM27 20h7v7h-7zM37 19h4v4h-4zM42 24h4v4h-4zM28 32h16v2H28z"/></svg>
-  <h3><span id="h-backcode">On the back, outside</span><small>For finding this design again.</small></h3></div>
-  <select id="backcode" hidden><option value="code">QR code</option><option value="link">Address</option><option value="none">Nothing</option></select>
+  <h3><span id="h-backcode">On the back, outside</span><small>The project's address is on every cabinet. The QR code opens this design again.</small></h3></div>
+  <select id="backcode" hidden><option value="code">QR code and address</option><option value="link">Only the address</option></select>
   <div class="seg" id="backcodeseg" role="group" aria-labelledby="h-backcode"></div>
   <p class="note" id="backcodenote" role="status"></p>
   </div>

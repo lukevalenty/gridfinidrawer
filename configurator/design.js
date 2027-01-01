@@ -17,7 +17,7 @@ const V = 2;      // 2: has thin or slim drawers, or choices for single drawers;
 // Without a rule here a setting that is gone is left out, and an option that is gone goes back to the default.
 const GONE = {
   settings: { simple_release: () => null },      // old name: v => [new name, new value], or null: nothing is said. (Every simple drawer is let out by squeezing now)
-  options: { handle_style: { d_pull: 'original', bar: 'original', knob: 'original', finger_recess: 'original', edge_lip: 'original', slot: 'original', label_lip: 'original', side_grips: 'original' }, simple_drawer_build: { parts: 'body_front' } },      // setting: { old option: today's }
+  options: { handle_style: { d_pull: 'original', bar: 'original', knob: 'original', finger_recess: 'original', edge_lip: 'original', slot: 'original', label_lip: 'original', side_grips: 'original' }, simple_drawer_build: { parts: 'body_front' }, back_code: { none: 'link' } },      // setting: { old option: today's }
   printers: {},                          // old key: today's key
   filaments: {},                         // product code: { hex, family }; the nearest color of that family's first type is used
 };
@@ -35,6 +35,8 @@ const OLD_STOP = 15, slidOut = get => Drawers.list(get).some(d => d.type === 'th
 const OLD_PULL = 16, oldPull = (st, get) => st.use === 'carry' && get('grid_width') >= 3 && Math.min(get('bin_units'), ...Drawers.list(get).filter(d => d.type === 'bins').map(d => d.u)) >= 5 ? 'flip_pull' : 'original';
 // Designs from before DEFAULTS[18]: the lock they have is the one with a click unless they say so. Without a lock they follow today's: the first one they get is the one with the lock spring
 const OLD_LOCK = 18;
+// Designs from before DEFAULTS[20]: where nothing is said about the edges they were straight, on carry cases round
+const OLD_EDGES = 20;
 // Designs from before DEFAULTS[19]: on these printers the feet started with the softest TPU, which needs another hotend. Where nothing is said about their color they keep it (TPU 85A and 75A, in black)
 const OLD_TPU = 19, OLD_RUBBER = { h2d: '51107', h2dp: '51107', p3c: '56100' };
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -133,6 +135,7 @@ function Design(defs) {
       if (!ShareCode.AUTO.includes(k) || k in st.params || !belongs(k) || (PRINTERS.includes(k) && st.bed !== made)) continue;
       const ok = sane(def.get(k), v, undefined, true); if (ok !== undefined && !same(ok, look(st, true)(k))) st.params[k] = ok;
     }
+    if ((o.defaults || 0) < OLD_EDGES && !own(st.params, 'safe_edges') && !own(obj(o.auto), 'safe_edges') && belongs('safe_edges')) st.params.safe_edges = st.use === 'carry';
     if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'handle_style') && !own(obj(o.auto), 'handle_style')) st.params.handle_style = oldPull(st, look(st));
     if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'simple_drawer_build') && belongs('simple_drawer_build')) st.params.simple_drawer_build = 'body_front';      // (the oldest tables do not name it)
     if ((o.defaults || 0) < OLD_LOCK && !own(params, 'lock_type') && belongs('lock_type')) { delete st.params.lock_type; if (look(st)('drawer_lock') !== 'none') st.params.lock_type = 'click'; }

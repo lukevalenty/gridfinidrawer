@@ -23,7 +23,7 @@ After `#` come settings, `name=value`, with `&` between them. A space is `+`. In
 | --- | --- | --- |
 | `name` | The name of the cabinet, or of the whole arrangement if it stands before the first `cabinet=`. |  |
 | `printer` | The printer it has to fit. | the user chooses it |
-| `use` | `workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers, rounded edges). | workshop |
+| `use` | `workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers). | workshop |
 | `weight` | How heavy the fullest drawer gets. `light` (up to 1 kg), `medium` (up to 3 kg), `heavy` (up to 6 kg) or `very+heavy` (up to 14 kg). Or a weight: `4kg`, `9lb`. | medium |
 | `width` | In Gridfinity squares of 42 mm. Or an outside size, `400mm` or `16in`: then as many squares as fit into it. 1 to 8. | 4 |
 | `depth` | The same, front to back. 2 to 8. | 4 |

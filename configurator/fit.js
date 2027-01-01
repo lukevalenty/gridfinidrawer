@@ -29,8 +29,8 @@ for (const p of Printers.LIST) BEDS[p.k] = Printers.bed(p);
 function know(k) { if (Object.prototype.hasOwnProperty.call(BEDS, k)) return true; const p = Printers.parse(k); if (p) Object.defineProperty(BEDS, k, { value: Printers.bed(p), enumerable: false }); return !!p; }
 const USES = {
   workshop: { name: 'Workshop', note: 'Stands on a bench or shelf.', params: {} },
-  carry: { name: 'Carry case', note: 'Adds a carry handle, a drawer lock, covered drawers and rounded edges.',
-    params: { carry_handle: true, carry_handle_raised: true, covered_drawers: true, safe_edges: true, drawer_lock: 'blade' } },
+  carry: { name: 'Carry case', note: 'Adds a carry handle, a drawer lock and covered drawers.',
+    params: { carry_handle: true, carry_handle_raised: true, covered_drawers: true, drawer_lock: 'blade' } },
 };
 const LOADS = {
   light: { name: 'Up to 1 kg (2 lb): pencils and craft supplies', kg: 1 },

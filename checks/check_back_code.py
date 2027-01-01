@@ -42,7 +42,7 @@ if sys.platform == 'darwin':
 read = asked = 0
 A = sys.argv[1] if len(sys.argv) > 1 else ''; i0, n0 = map(int, A.split('/')) if '/' in A else (0, 1)
 for k, size in list(SIZES.items())[i0::n0] if '/' in A else list(SIZES.items())[:int(A) if A else None]:
-    plain, _ = part('cabinet_back', size, ['joint_marks="color"']); ink0, _ = part('cabinet_back_jmarks', size, ['joint_marks="color"']); cut, _ = part('cabinet_back', size, ['joint_marks="engraved"']); b0 = plain.bounding_box(); top = b0[5]; win = M.Manifold.cube([b0[3] - b0[0] - 36, b0[4] - b0[1] - 36, 99]).translate([b0[0] + 18, b0[1] + 18, -9]); lost = lambda m: (m - win).volume()      # (the braces may differ, the border not)
+    plain, _ = part('cabinet_back', size, ['joint_marks="color"', 'bc_plain=true']); ink0, _ = part('cabinet_back_jmarks', size, ['joint_marks="color"', 'bc_plain=true']); cut, _ = part('cabinet_back', size, ['joint_marks="engraved"', 'bc_plain=true']); b0 = plain.bounding_box(); top = b0[5]; win = M.Manifold.cube([b0[3] - b0[0] - 36, b0[4] - b0[1] - 36, 99]).translate([b0[0] + 18, b0[1] + 18, -9]); lost = lambda m: (m - win).volume()      # (the braces may differ, the border not)
     for how in ('light', 'dark', 'engraved'):
         two = how != 'engraved'; E = ['back_code="code"', 'back_code_rows=' + rows, 'joint_marks="%s"' % ('color' if two else 'engraved')] + ([f'back_code_ink="{how}"'] if two else [])
         m, said = part('cabinet_back', size, E); was = plain if two else cut; full = m

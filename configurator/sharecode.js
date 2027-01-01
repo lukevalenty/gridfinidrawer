@@ -512,6 +512,8 @@ DEFAULTS.push({ ...DEFAULTS[16], settings: { ...DEFAULTS[16].settings, lock_type
 DEFAULTS.push({ ...DEFAULTS[17], settings: { ...DEFAULTS[17].settings, lock_type: 'spring' } });
 // 30 December: rubber feet start with a TPU that prints with the printer's usual hotend (paint.js: easyTPU; design.js has a rule for the ones from before: OLD_TPU). This table only says that it is a new one
 DEFAULTS.push({ ...DEFAULTS[18] });
+// 31 December: rounded edges on every cabinet (they are always in a link; this table only says that it is a new one), and the QR code on its back (design.js has rules for the ones from before: OLD_EDGES)
+DEFAULTS.push({ ...DEFAULTS[19], settings: { ...DEFAULTS[19].settings, back_code: 'code' } });
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

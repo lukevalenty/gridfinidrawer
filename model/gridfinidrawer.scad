@@ -1,5 +1,6 @@
 // GridfiniDrawer: a parametric drawer cabinet for your things, compatible with Gridfinity, rebuilt in OpenSCAD from the original Fusion design.
 // SPDX-License-Identifier: GPL-3.0-or-later OR CC-BY-SA-4.0
+// Credit: the address on the outside of the cabinet's back stays there (ATTRIBUTION.md; GPL: an additional term under section 7(b))
 //
 // Assembly frame:
 //   origin = front-left corner of the Gridfinity grid, underside of the bottom drawer's floor
@@ -160,7 +161,7 @@ panel_edge_chamfer = 0.75; // [0:0.25:3]
 // Round off every outermost corner and edge, so a carried cabinet has nothing to catch a hand on: the cabinet's
 // vertical corners (top, bottom and back panels, and the drawer faces' ends below them), the top and bottom panels'
 // outer edges, and the side walls' front edges
-safe_edges = false;
+safe_edges = true;
 // Safe edges: radius of the cabinet's front corners (top, bottom and the drawer faces' ends)
 safe_corner_r = 6; // [2:0.5:12]
 // Safe edges: radius of all the other outer edges, round the top, the bottom and the back

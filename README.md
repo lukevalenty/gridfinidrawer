@@ -26,7 +26,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - A base for cabinets that stand on the floor, with room for your toes, under one cabinet or a whole row.
 - Labels with raised or engraved text, and words and marks on bins in a second color that you choose.
-- A QR code on the back of the cabinet, if you like: scan it to open exactly that design again, for a spare part or a second cabinet.
+- A QR code on the back of the cabinet, next to the project's address: scan it to open exactly that design again, for a spare part or a second cabinet.
 - Several cabinets on top of each other and side by side: place your own designs and shared ones, see what fits, get one-tap fixes, and share the whole arrangement with one short link.
 - No need to print everything at once: "One drawer at a time" starts with a few bins, then their drawer, which already works as a tray on the table, then the cabinet, then the next drawer. Every step has its own print file and instructions, and the page remembers what is printed.
 - A print planner for one cabinet or all of them on several printers: one file per printer, a timeline, and what an extra spool would save.
@@ -152,6 +152,7 @@ The first part of a link is the address the page was opened at. A host that hide
 - **Code** (configurator, tools, checks): GNU General Public License, version 3 or later. See [LICENSE](LICENSE).
 - **Pictures, printed parts, and the coming manual:** Creative Commons Attribution-ShareAlike 4.0. See [LICENSES/CC-BY-SA-4.0.txt](LICENSES/CC-BY-SA-4.0.txt).
 - **Model files** (`model/`): either of the two, as you choose.
+- **Credit:** the address `lukevalenty.github.io/gridfinidrawer` stays on the back of every cabinet. This is part of the license of the model and of everything made from it. See [ATTRIBUTION.md](ATTRIBUTION.md).
 - **Work by others** keeps its own license. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Credits

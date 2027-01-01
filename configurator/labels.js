@@ -140,7 +140,7 @@ const L = {
   joint_marks: ['names', 'Part names: color or engraved', 'For putting the cabinet together.', 'two color second color engraved assembly marks', { link: 'cab-marks' }],
   lever_marks: ['names', 'Unlock levers', 'For everyday use: the lever, an arrow and an open padlock. The lever is never engraved.', 'symbols marks two color second color everyday use padlock arrow slider', { o: { follow: 'As the part names', color: 'Second color', none: 'Plain' } }],
   assembly_marks: ['names', 'Part names', 'DRAWER LEFT, CABINET BOTTOM and so on, on sides you no longer see when the cabinet is built.', 'words marks assembly none', { link: 'cab-marks' }],
-  back_code: ['names', 'On the back, outside', 'A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts.', 'qr link code address scan outside', { o: { none: 'Nothing', link: 'Name and address', code: 'Address and QR code' } }],
+  back_code: ['names', 'On the back, outside', 'A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts.', 'qr link code address scan outside', { o: { link: 'Name and address', code: 'Address and QR code' } }],
 
   cabinet_number: ['link', 'Number of the cabinet', 'Among several. It stands on its parts. Only in links: a project keeps it by itself (project.js).'],      // (a group of its own, so no list of settings has it)
   drawer_open: ['view', 'How far the drawer is open', 'In the picture only: the drawer you work on, else the top one. In mm.', '', { r: [0, 400, 1] }],

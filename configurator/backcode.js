@@ -1,5 +1,5 @@
 // The outside of the cabinet's back (model/lib/back_code.scad): a QR code that opens the design again, and the project's name and address.
-//   BackCode.extra(get, code, paint, bed) -> {setting: value}   what the model needs besides the design's own settings; {} if nothing goes on the back
+//   BackCode.extra(get, code, paint, bed) -> {setting: value}   what the model needs besides the design's own settings; {} if the usual address is all
 //       get(setting); code(): the design's code for a link (sharecode.js), without its name and its maker; it goes in as digits (linkmodel.js), which take the least room in a QR code; paint, bed: as in paint.js
 //   BackCode.shown(log) -> {what: 'design' | 'project' | 'none', words, dots, mm} | null    what the model says it could fit, from its messages
 //   BackCode.hint(get, log, paint, bed) -> text                                         what the page says about it
@@ -17,8 +17,7 @@ const known = new Map(), rows = t => {
 };
 const colors = (paint, bed) => ['body', 'text'].map(w => Filaments.get(Paint.filament(paint || {}, 'cabinet_back', w, bed)).hex), light = c => Paint.contrast(c, '#000000');
 function extra(get, code, paint, bed) {
-  const want = get('back_code') || 'none', o = {};
-  if (want === 'none') return o;
+  const want = get('back_code'), o = {};
   const [body, ink] = colors(paint, bed); if (light(ink) < light(body)) o.back_code_ink = 'dark';
   if (want !== 'code') return o;
   let r; try { r = rows(`${root.Host ? root.Host.open : HOME}#${Links.toDigits(code())}`); } catch (_) { return o; }      // too long for any code: the project's
@@ -31,10 +30,9 @@ function shown(log) {
   return null;
 }
 function hint(get, log, paint, bed) {
-  const want = get('back_code') || 'none', s = shown(log), t = [];
-  if (want === 'none') return '';
-  if (want === 'link') return s && s.words === 'bare' ? 'This back is too small for the words.' : '';
-  if (s && s.what === 'none') return `This back is too small for a QR code${s.words === 'bare' ? '' : s.words === 'name' ? ', so only the name goes on it' : ', so only the name and address go on it'}.`;
+  const want = get('back_code'), s = shown(log), t = [];
+  if (want === 'link') return '';
+  if (s && s.what === 'none') return `This back is too small for a QR code${s.words === 'bare' ? '' : ', so only the address goes on it'}.`;
   if (s && s.what === 'project') t.push('This back is too small for the code of your design, so the code opens the project page.');
   else t.push('Scan it to open this exact design: for a spare part, or a second cabinet that matches. The code contains your label texts.');
   if (get('joint_marks') !== 'color') t.push('Engraved, a phone reads it by its shadows: in a bright room, not with the phone’s light. A second color works better.');
