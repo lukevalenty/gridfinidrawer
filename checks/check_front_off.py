@@ -16,7 +16,7 @@ def ordinary(c,f=0.):
     if f: P=[E.asmade(m,q,f,0,0) for q,m in zip(q4,P)]; A=E.asmade(A,'drawer_face',f,0,0); A0=E.asmade(A0,'drawer_face',f,0,0); up0=2*f; P[0]=P[0].translate((0,0,f))
     else: up0=0
     X=sum(P[1:],P[0]); yo=-f-.01 if f>0 else 0.; A=A.translate((0,yo,up0)); A0=A0.translate((0,yo,up0)); bb_=A0.bounding_box(); w=bb_[3]-bb_[0]; bad=[]; t=[]
-    sp=[x for x in (A-A0).decompose() if x.volume()>20]; L=min(sp,key=lambda m:m.bounding_box()[0]); Rr=max(sp,key=lambda m:m.bounding_box()[0]); b=L.bounding_box(); n=echo('check_strength',D)[0]; Lb,tb=n[11],n[12]
+    sp=[x for x in (A-A0).decompose() if x.volume()>20]; L=min(sp,key=lambda m:m.bounding_box()[0]); Rr=max(sp,key=lambda m:m.bounding_box()[0]); b=L.bounding_box(); n=echo('check_strength',D)[0]; Lb,tb=n[6],n[7]
     if len(sp)!=2 or v(A,X)>.05+(.6 if f else 0): bad.append(f'closed: {len(sp)} clicks, overlap {v(A,X):.2f}')
     for s,m in((-1,L),(1,Rr)):
         need=next((d for d in np.arange(0,3,.05) if v(lean(m,s*d).translate((0,0,.5)),X)<.01),9); room=next((d for d in np.arange(.3,3,.05) if v(lean(m,s*d),A0)>.05+v(m,A0)),9)
