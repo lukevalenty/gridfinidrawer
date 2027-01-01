@@ -39,6 +39,8 @@ def cases(w,d,u,lock):
         for z in (5,12,25,45): C[f'bins lifted {z} mm, cover open']=f'{{bins({z});opened();}}'
         for f in (0,.2,.4,.6,.8,.9,.95,1): C[f'slats at {f} of the way']=f'let(s=cl_s0+{f}*(tb_op-cl_s0)) {{union(){{edge_at(s) edge_bar();for(i=[2:2:c_n]) slat_at(s,i) slat(i);}} for(i=[1:2:c_n]) slat_at(s,i) slat(i);}}'
         for a in range(0,121,20): C[f'handle at {a} degrees']=f'{{swung({a});union(){{ends();body();moving(cl_s0,0);}}}}'
+        C['stopped: 0.4 mm further than open']='{slat_at(tb_op+0.4,c_n) slat(c_n);side();}'      # (here they have to touch: the tracks end there)
+        for a in (-9,9): C[f'last slat leaning {a} degrees']=f'{{union() for(m=[0:5:55]) let(p=rc_way(gd-3.1+tb_op+c_p*c_n-m)) translate([0,p[0],p[1]]) rotate([-p[2]+{a},0,0]) translate([gw,0,-c_tt/2]) rotate([0,0,180]) slat(c_n);union(){{body();}}}}'
         C['covered drawer above']='{union(){body();ends();opened();} translate([0,0,pitch()]) union(){body();ends();opened();}}'
         for y in (25,42*d//2): C[f'covered drawer above, {y} mm out']=f'{{translate([0,{-y},0]) opened(); translate([0,0,pitch()]) union(){{body();ends();opened();}}}}'
     for y in (0,30,42*d//2): C[f'in the cabinet{", with the lock" if lock else ""}, {y} mm out']=f'{{translate([0,{-y},0]) union(){{body();ends();handle_at(0);opened();}} union(){{part_asm("cabinet_top");part_asm("cabinet_back");{"drawer_lock_assembly();" if lock else ""}}}}}'
@@ -51,7 +53,7 @@ def run(q):
     with tempfile.TemporaryDirectory(prefix='gfd-cover-') as t:
         head=f'include <{MODEL}>\nrc_part="none";grid_width={w};grid_depth={d};bin_units={u};covered_drawers=false;low_drawers=false;drawer_lock="{"blade" if lock else "none"}";\n'+SCAD
         body='translate([-1000,0,0]) cube(1);\n'+'\n'.join(f'at({k}) {c}' if not c.startswith('let') else c.replace(') {',f') at({k}) {{',1) for k,c in enumerate(C.values()))
-        if not lock: body+='\nfor(v=[0,.4,.93,1]) let(s=cl_s0+v*(tb_op-cl_s0)) echo(Q=[concat(cl_pose(s),0),for(i=[1:c_n]) concat(i==c_n?cl_last(s):rc_way(gd-3.1+s+c_p*i),c_ti(i))]);'
+        if not lock: body+='\nfor(v=[0,.4,.93,1]) let(s=cl_s0+v*(tb_op-cl_s0)) echo(Q=[concat(cl_pose(s),0),for(i=[1:c_n]) concat(rc_way(gd-3.1+s+c_p*i),c_ti(i))]);'
         open(t+'/a.scad','w').write(head+body); r=subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',t+'/a.stl',t+'/a.scad'],capture_output=True,text=True)
         wrong=re.findall('ERROR.*|WARNING: (?:Ignoring unknown|undefined operation).*',r.stderr)
         if wrong or not os.path.exists(t+'/a.stl'): return name,len(C),[f'cannot be built: {(wrong or [r.stderr[-300:]])[0][:300]}']
@@ -61,7 +63,7 @@ def run(q):
         q=struct.unpack_from('<9f',b,96+50*n); a,c,e=q[:3],q[3:6],q[6:]; k=round((a[0]-150)/1000)
         if k<0: continue
         V[k]+=(a[0]*(c[1]*e[2]-c[2]*e[1])-a[1]*(c[0]*e[2]-c[2]*e[0])+a[2]*(c[0]*e[1]-c[1]*e[0]))/6; B[k]=[round(v,1) for v in a] if B[k] is None else B[k]
-    bad+=[f'{N[k]}: {v:.2f} mm3 in each other, near x {B[k][0]-1000*k:.1f}, y {B[k][1]}, z {B[k][2]}' for k,v in enumerate(V) if v>.05]
+    bad+=[f'{N[k]}: {v:.2f} mm3 in each other, near x {B[k][0]-1000*k:.1f}, y {B[k][1]}, z {B[k][2]}' for k,v in enumerate(V) if v>.05 and not N[k].startswith('stopped')]+[f'{N[k]}: nothing stops it' for k,v in enumerate(V) if v<.05 and N[k].startswith('stopped')]
     if not lock:
         M=[json.loads(l) for l in re.findall(r'Q = (\[.*\])',r.stderr)]; P=poses(w,d,u)
         if [len(m) for m in M]!=[len(p) for p in P]: bad.append('the page has another number of slats than the model')

@@ -182,10 +182,10 @@ function Units(params, lit) {
     const gd = s.grid_depth * s.grid_unit, R = 7.5, P = 7, zt = 2.7 + s.grid_extra_thickness + 7 * d.u - 0.6, zb = 0.7, S1 = gd - 3.1, yv = gd + 4.4, q = R * Math.PI / 2, h = zt - zb - 2 * R, n = Math.ceil((gd - 5.4) / P), deg = 180 / Math.PI, s0 = 9.5 - S1, at = s0 + (17 - s0) * open;
     // the way of the slats: back under the drawer's edge, down behind it and forward under its floor: [y, z, angle]
     const way = S => S < 0 ? [S1 + S, zt, 0] : S < q ? [yv - R + R * Math.sin(S / R), zt - R + R * Math.cos(S / R), S / R * deg] : S < q + h ? [yv, zt - R - (S - q), 90] : S < 2 * q + h ? (f => [yv - R + R * Math.cos(f), zb + R - R * Math.sin(f), 90 + f * deg])((S - q - h) / R) : [yv - R - (S - 2 * q - h), zb, 180];
-    // the edge and the last slat run on two pins each, `far` apart: the place of the second one, before (-1) or behind (1) the first
-    const other = (S, far, side) => { const [y, z] = way(S); let lo = 0, hi = far * 1.6; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, w = way(S + side * m); if (Math.hypot(w[0] - y, w[1] - z) < far) lo = m; else hi = m; } return way(S + side * lo); };
-    const e = way(at), f = other(at, 4.2, -1), out = [{ unit: 'drawer_cover_edge', i: 0, at: [0, e[0], e[1]], turn: -Math.atan2(f[1] - e[1], e[0] - f[0]) * deg }];
-    for (let i = 1; i <= n; i++) { const S = at + P * i, w = way(S); let a = w[2]; if (i === n) { const b = other(S, 3.65, 1); a = Math.atan2(w[1] - b[1], b[0] - w[0]) * deg; } out.push({ unit: `drawer_cover_${thick(i)}`, i, at: [0, w[0], w[1]], turn: -a }); }
+    // the edge runs on two pins, 4.2 apart: the place of the one in front
+    const ahead = S => { const [y, z] = way(S); let lo = 0, hi = 6.7; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, w = way(S - m); if (Math.hypot(w[0] - y, w[1] - z) < 4.2) lo = m; else hi = m; } return way(S - lo); };
+    const e = way(at), f = ahead(at), out = [{ unit: 'drawer_cover_edge', i: 0, at: [0, e[0], e[1]], turn: -Math.atan2(f[1] - e[1], e[0] - f[0]) * deg }];
+    for (let i = 1; i <= n; i++) { const w = way(at + P * i); out.push({ unit: `drawer_cover_${thick(i)}`, i, at: [0, w[0], w[1]], turn: -w[2] }); }
     // tenths of a mm: as thick as its place allows while the cover is open
     function thick(i) { if (i === n) return 30; const S = 17 + P * i - q - h, f = Math.max(0, Math.min(Math.PI / 2, S / R)), l = P / 2 - 0.45, y = S > q ? 99 : (R * (1 - Math.cos(f)) + 2.8 - l * Math.sin(f)) / Math.max(0.05, Math.cos(f)), z = S < 0 ? 99 : (3.15 + R * (1 - Math.sin(f)) - l * Math.cos(f)) / Math.max(0.05, Math.sin(f)); return Math.max(30, Math.min(40, Math.floor((0.9 + Math.min(y, z)) / 0.2 + 0.01) * 2)); }
     return out;

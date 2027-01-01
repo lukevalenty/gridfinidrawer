@@ -44,7 +44,7 @@ y_end = gd + 7.3;       // the sides' rear end
 bk_t = 2.0;             // the back wall
 c_n = ceil((gd + 5 - 10.4) / c_p);          // slats behind the first
 tb_op = 17.0;           // how far the cover goes: its front edge's rear pin so far behind the bend's start (printed: 12.5; then the open latches stood 4 mm too high for the cabinet's top and the drawer above)
-y_stop = gd + 15.8 - tb_op + z_tt - z_tb - 2 * t_R - c_p * c_n;     // (the band holds the slats at their printed distance) the lower groove ends here: the open cover's end meets it
+y_stop = gd + 20.35 - c_tl / 2 - tb_op + z_tt - z_tb - 2 * t_R - c_p * c_n;     // (the band holds the slats at their printed distance) the lower groove ends here: the last slat's tongues meet it when the cover is open
 /* The handle: carried upright like a suitcase, front up. A D-shaped pull in front of the front, folded flat; the arms' pins click into two ears of the front. For 5 units and more, 2 wide and more */
 fzt = z_top - 0.25;                         // the front's upper edge
 p_t = 15; p_ta = 9.6;                       // thickness of the grip, of the arms (first print: 13 and 9)
@@ -272,12 +272,10 @@ module rx(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) c
 module band_2d(i0 = 0, i1 = c_n) for (k = [0 : b_k - 1]) translate([b_x + (gw - 2 * b_x) * (k + 0.5) / b_k, 0]) { translate([-b_tr / 2, -i1 * c_p - (i1 == c_n ? b_el2 / 2 : c_p / 2)]) square([b_tr, (i1 - i0) * c_p + (i1 == c_n ? b_el2 / 2 : c_p / 2) + (i0 == 0 ? 0.4 : c_p / 2)]);
     for (i = [i0 : i1]) translate([0, -i * c_p - (i == 0 ? 0.6 : 0)]) let (a = b_tr / 2, l = b_el2 / 2) polygon([[-a, -l], [-a - b_ear, 0.4 - l], [-a - b_ear, l - 0.4], [-a, l], [a, l], [a + b_ear, l - 0.4], [a + b_ear, 0.4 - l], [a, -l]]); }
 module slat(i, t = undef) { h = c_p / 2; e = b_g / 2; t = is_undef(t) ? c_ti(i) : t; p = [[h - b_q - 0.3, 0], [h - b_q, 0.3], [h - b_q, b_n + b_t], [h - e, t - 1.0], [h - e, t - 0.3], [h - e - 0.3, t]];
+    // every slat has ONE tongue on each side, the last one too: a stiff slat with two of them has one tilt for both, which the bends don't allow when one end of the cover leads a little. (Printed with two: it caught there)
     difference() { union() { rx(c_sx, gw - c_sx) polygon(concat([for (q = p) [-q[0], q[1]]], [for (j = [5 : -1 : 0]) p[j]]));
-            two() rx(i < c_n ? -c_td : 0, 3) offset(delta = 0.35, chamfer = true) offset(delta = -0.35) translate([-c_tl / 2, 0]) square([c_tl, c_tt]); }
-        two() for (m = [-1, 1]) translate([0, 0, -1]) linear_extrude(20) polygon([[c_sx + b_el, m * (h - e)], [c_sx - 0.01, m * (h - e - b_eg)], [c_sx - 0.01, m * (h + 1)], [c_sx + b_el, m * (h + 1)]]); }
-    // the last one has two round pins on each side, the second one 3.65 behind: it is the stop. The cover's end meets the end of the lower rails when the front edge stands right
-    if (i == c_n) two() { translate([c_sx, -cl_l - 0.9, 0]) cube([14, 3.5, 1.8]); for (u = [-cl_l, 0]) translate([0, u, 0]) c_pin(); } }
-cl_l = 3.65;
+            two() rx(-c_td, 3) offset(delta = 0.35, chamfer = true) offset(delta = -0.35) translate([-c_tl / 2, 0]) square([c_tl, c_tt]); }
+        two() for (m = [-1, 1]) translate([0, 0, -1]) linear_extrude(20) polygon([[c_sx + b_el, m * (h - e)], [c_sx - 0.01, m * (h - e - b_eg)], [c_sx - 0.01, m * (h + 1)], [c_sx + b_el, m * (h + 1)]]); } }
 module c_oct(r) translate([0, 0.9]) polygon([[-r, -0.4 * r], [-0.55 * r, -r], [0.55 * r, -r], [r, -0.4 * r], [r, 0.4 * r], [0.55 * r, r], [-0.55 * r, r], [-r, 0.4 * r]]);
 module c_pin() translate([-c_td, 0, 0]) hull() { translate([0.4, 0, 0]) rx(0, 4) c_oct(0.9); rx(0, 1) c_oct(0.6); }
 // ---- THE FRONT EDGE. Frame: x from the left side's inner face, y back from the front's inner face, z over the slats' inner face (on the bed). It runs on two round pins on each side, cl_D apart; open, it
@@ -304,11 +302,10 @@ function rc_way(S) = let (S1 = gd - 3.1, q = t_R * PI / 2, h = z_tt - z_tb - 2 *
     S < S1 + q + h ? [y_v, z_tt - t_R - (S - S1 - q), 90] : S < S1 + 2 * q + h ? let (f = (S - S1 - q - h) / t_R * 180 / PI) [y_v - t_R + t_R * cos(f), z_tb + t_R - t_R * sin(f), 90 + f] : [y_v - t_R - (S - S1 - 2 * q - h), z_tb, 180];
 cl_s0 = cl_pin - (gd - 3.1);
 function cl_way(s) = let (w = rc_way(gd - 3.1 + s)) [w[0], w[1]];
-function cl_find(p, lo, hi, i, d) = i == 0 ? cl_way(lo) : let (m = (lo + hi) / 2, q = cl_way(m)) (norm(p - q) > d) == (d == cl_D) ? cl_find(p, m, hi, i - 1, d) : cl_find(p, lo, m, i - 1, d);
-function cl_pose(s) = let (p = cl_way(s), q = cl_find(p, s - cl_D - 1.5, s - cl_D + 3, 40, cl_D)) [p[0], p[1], atan2(q[1] - p[1], p[0] - q[0])];
-function cl_last(s) = let (S = s + c_p * c_n, p = cl_way(S), q = cl_find(p, S + cl_l - 1, S + cl_l + 1.5, 40, cl_l)) [p[0], p[1], atan2(p[1] - q[1], q[0] - p[0])];
+function cl_find(p, lo, hi, i) = i == 0 ? cl_way(lo) : let (m = (lo + hi) / 2, q = cl_way(m)) norm(p - q) > cl_D ? cl_find(p, m, hi, i - 1) : cl_find(p, lo, m, i - 1);
+function cl_pose(s) = let (p = cl_way(s), q = cl_find(p, s - cl_D - 1.5, s - cl_D + 3, 40)) [p[0], p[1], atan2(q[1] - p[1], p[0] - q[0])];
 module edge_at(s) let (p = cl_pose(s)) translate([0, p[0], p[1]]) rotate([-p[2], 0, 0]) translate([0, -cl_pin, -c_tt / 2]) children();
-module slat_at(s, i) let (p = i == c_n ? cl_last(s) : rc_way(gd - 3.1 + s + c_p * i)) translate([0, p[0], p[1]]) rotate([-p[2], 0, 0]) translate([gw, 0, -c_tt / 2]) rotate([0, 0, 180]) children();
+module slat_at(s, i) let (p = rc_way(gd - 3.1 + s + c_p * i)) translate([0, p[0], p[1]]) rotate([-p[2], 0, 0]) translate([gw, 0, -c_tt / 2]) rotate([0, 0, 180]) children();
 module cover_at(s) { edge_at(s) { edge_bar(); edge_tabs(); } for (i = [1 : c_n]) slat_at(s, i) slat(i); }
 
 // ---- names and joint marks, as on the other drawers (gridfinidrawer.scad: jm_marks, words). The sides' names lie in the slider's groove, the bottom's under the floor, the front's inside
