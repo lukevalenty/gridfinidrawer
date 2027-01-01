@@ -55,4 +55,6 @@ module sl_cover(turn = 0) translate([0, 0, cab_z1]) let (w = sl_rel, a = sl_w0, 
 }
 
 module sl_arm() sl_pad();
-function sl_hinge() = [sl_hx, sl_hy];
+function sl_catch() = [sl_rel + 9.6, sl_rel + 12.4];
+function sl_hooks() = sl_rt;
+sl_two = false;
