@@ -448,7 +448,7 @@ async function render(now, key, id) {
   busy = true;
   status('Rendering…', 'busy');
   try {
-    const m = await Engine.view(now);
+    const m = await Engine.view(now, m => { if (id === count) { clearTimeout(standIn); late = 0; showMesh(m); shownKey = null; } });
     if (id !== count) return;
     clearTimeout(standIn); late = 0;
     showMesh(good = m);

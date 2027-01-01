@@ -52,7 +52,7 @@ function poolJob(msg, of) {
 // The picture: settings ({name: value}) in, a picture (render.js) out. quick: at once, or null; view: the one from OpenSCAD, throws with .log
 // WAIT: how long (ms) to wait for that one before a stretched one shows: a computer mostly has it by then
 const WAIT = TOUCH ? 0 : 40, quick = (settings, ready) => Render.quick(settings, ready), likely = list => Render.likely(list), recall = settings => Render.recall(settings);
-function view(settings) { idle(); return Render.exact(settings); }
+function view(settings, soon) { idle(); return Render.exact(settings, soon); }
 // after parts have been built, their workers go
 let last = 0;
 function idle() { if (!queue.length && pool.length && pool.every(s => !s.job)) { for (const s of pool) s.w.terminate(); pool = []; } if (!pool.length) Render.rest(false); }

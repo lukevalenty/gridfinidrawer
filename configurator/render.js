@@ -149,7 +149,8 @@ function quick(settings, ready) {
   if (entries.some(e => !e)) return null;
   seen = plan.s; return Object.assign(compose(plan, entries, exact), { ms: performance.now() - t, log: [], built: 0 });
 }
-async function exact(settings) {
+// soon(picture): all but the code on the back is there. The code is new with every change, and nobody should wait for what stands behind the cabinet
+async function exact(settings, soon) {
   if (current) { current.over = true; current = null; }
   const me = current = {}, t = performance.now(), plan = U.plan(settings), needed = new Set(plan.units.map(p => p.key)), all = U.all(settings), ck = JSON.stringify(all);
   clear(needed);
@@ -167,10 +168,12 @@ async function exact(settings) {
   const jobs = plan.units.map(p => { if (!units.has(p.key) && !building.has(p.key)) built++; return unit(p, false).done; });
   feed();
   const rest = Promise.all(jobs); rest.catch(() => {});
+  const at = plan.units.findIndex(p => p.unit === 'back_code'); let end = false;
+  if (soon && at >= 0 && !units.has(plan.units[at].key)) { const less = { ...plan, units: plan.units.filter((_, i) => i !== at) }; Promise.all([check, ...jobs.filter((_, i) => i !== at)]).then(([c, ...l]) => { if (!end && !me.over && !c.error) soon(Object.assign(compose(less, l, false), { ms: performance.now() - t, log: c.log, built })); }, () => {}); }
   const c = await check;
   if (me.over) throw new Error('cancelled');
   if (c.error) { current = null; clear(null); throw c.error; }
-  const list = await rest;
+  const list = await rest; end = true;
   if (me.over) throw new Error('cancelled');
   current = null;
   for (const e of new Set(list)) keepLater(e); if (!c.kept) { c.kept = true; keepLater({ check: all, log: c.log }); }
