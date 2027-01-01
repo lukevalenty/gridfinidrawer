@@ -52,7 +52,7 @@ function inWords() {
   add('h3', 'You need'); add('p', list(plan.inventory) + '.' + (plan.tools ? '' : ' No tools needed.')); add('h3', 'Steps'); const ol = add('ol', '');
   for (const s of plan.steps) add('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}${s.parts.length ? ` Parts: ${list(s.parts)}.` : ''}`, ol);
 
-  const x = root.Experimental.text(); if (x) { const p = add('p', `${x.lead} ${x.names.join('; ')}. ${x.tail}`); p.className = 'ht-xp'; el.prepend(p); }
+  const x = root.Experimental.text(); if (x) { const p = add('p', `${x.wait && `${x.wait} `}${x.lead} ${x.names.join('; ')}. ${x.tail}`); p.className = 'ht-xp'; el.prepend(p); }
   which(el); box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
 }
 
@@ -115,7 +115,7 @@ function partsScreen() {
   }
   const f = document.createElement('p'); f.className = 'ht-fil'; for (const x of d.filaments) { const a = document.createElement('span'), u = document.createElement('u'); u.style.background = x.hex; a.append(u, `${root.Filaments.type(x.type).name} ${x.name}`); f.append(a); }
   if (plan.tools) el.append(ul, f); else el.append(none, ul, f);
-  const x = root.Experimental.text(); if (x) { const p = document.createElement('p'); p.className = 'ht-xp'; p.textContent = `${x.lead} ${x.names.join('; ')}. ${x.tail}`; el.prepend(p); }
+  const x = root.Experimental.text(); if (x) { const p = document.createElement('p'); p.className = 'ht-xp'; p.textContent = `${x.wait && `${x.wait} `}${x.lead} ${x.names.join('; ')}. ${x.tail}`; el.prepend(p); }
   if (!how && !G.value('only_bins')) { const p = el1('p', undefined, 'fx-door'), b = el1('button', 'Something broke?', 'linkish'); b.id = 'ht-broke'; b.addEventListener('click', () => repair()); p.append(b); el.prepend(p); }
   mapIn(el); which(el);
 }

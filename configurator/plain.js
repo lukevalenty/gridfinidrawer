@@ -508,6 +508,7 @@ function Plain({ design, defs, looks, address }) {
     if (r.space && !tooBig) notes.push('It fits into the space.');
     C.forEach(c => { if (!c.prints) problems.push(`${c.name || 'The cabinet'} is too big for ${c.printer ? `the ${c.printer}` : 'every printer in the list'}.`); });
     const xp = [...new Set(C.flatMap(c => c.experimental))]; if (xp.length) notes.push(`Not test-printed yet: ${list(xp.map(x => x[0].toLowerCase() + x.slice(1)))}.`);
+    for (const w of Object.values(Experimental.FEATURES).filter(f => f.wait && xp.includes(f.name))) warnings.push(w.wait);
     const h = hash(r); return { ok: !problems.length && !(r.told.length && !link), name: r.set ? r.set.name : C[0].name, link: `${at()}#${h}`, plain_link: `${at()}#${text(write(r))}`, changed: r.told, problems, warnings, notes, fixes: [...new Set(fixes)], size_mm: size, ...(r.space ? { space_mm: box([r.space[0] || 0, r.space[1] || 0, r.space[2] || null]) } : {}), ...(keys === null ? {} : { joining_keys: keys }), cabinets: C, stacks };
   }
 

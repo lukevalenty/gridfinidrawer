@@ -56,7 +56,7 @@ const L = {
   wall_takes_both: ['drawers', 'Cabinet walls for both kinds of drawers', 'Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later.', 'groove simple sliders'],
   simple_stop: ['drawers', 'Stop on drawers without sliders', 'Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'simple catch squeeze pads release', { link: 'drawer-more' }],
 
-  drawer_covers: ['drawers', 'Cover on each drawer', 'It slides shut over the bins, so you can carry the drawer like a case. Needs TPU 75A. For drawers of 5 units or more with sliders and Gridfinity bottom, in a cabinet without covered drawers.', 'lid sliding roll tambour shutter tonneau slats case carry tools experimental', { link: 'drawer-more' }],
+  drawer_covers: ['drawers', 'Cover on each drawer', 'Better wait with printing it: its latches came loose in our test, and new ones are being made. It slides shut over the bins, so you can carry the drawer like a case. Needs TPU 75A. For drawers of 5 units or more with sliders and Gridfinity bottom, in a cabinet without covered drawers.', 'lid sliding roll tambour shutter tonneau slats case carry tools experimental', { link: 'drawer-more' }],
 
   open_pockets: ['drawers', 'Open drawer floor', 'Saves plastic. Chosen from the weight you picked.', 'holes solid load weight'],
 
