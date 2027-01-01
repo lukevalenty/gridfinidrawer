@@ -22,7 +22,7 @@
     "page-14": ["ws_wide_projects", "ws_wide_designing", "hover_phone"],
     "page-15": ["where_phone", "fitboard_phone", "instructions", "ws_phone_heights"],
     "page-16": ["at_clock1", "kept"],
-    "page-17": ["palette_wide", "project_steps"]
+    "page-17": ["palette_wide", "project_steps", "repair"]
   },
   "local": {
     "cantilever": "what would hang in the air while it prints, as Bambu Studio's slicer sees it. It needs Bambu Studio", "threads": "whether threads hang in the air close under the top: needs Bambu Studio"
