@@ -13,7 +13,7 @@ const any = f => d => d.drawers.some(x => f(x, d)), lockNew = x => x.type !== 'b
 const FEATURES = {
   cover_latch: { name: 'Cover latches', status: 'experimental', why: 'Two small parts that you put into the cover. Not test-printed yet.', used: d => (d.get('drawer_covers') || []).includes('sliding') },
   front_pins: { name: 'Front pins', status: 'experimental', why: 'Two small parts that you push into the ends of each front. Not test-printed yet.', used: any(x => Drawers.pins(x)) },
-  solid_joints: { name: 'Solid joints', status: 'experimental', why: 'Solid plastic holds every part. A drawer closes with a click, and the back, which goes on last, locks the cabinet. The cabinet’s joints are printed and good, on a small one: 1 wide and 2 deep. Bigger cabinets and the drawers’ joints are not printed yet.', used: d => !d.get('only_bins') },
+  solid_joints: { name: 'Solid joints', status: 'experimental', why: 'Solid plastic holds every part. A drawer closes with a click, and the back, which goes on last, locks the cabinet. Printed and good: a small cabinet, 1 wide and 2 deep, and the sides, backs and bottoms of two drawers, 2 and 4 wide. A whole cabinet is not printed yet.', used: d => !d.get('only_bins') },
   sliders: { name: 'Sliders with unlock levers', status: 'tested' },
   labels: { name: 'Click-in labels', status: 'tested' },
   lock: { name: 'Lock on drawers with sliders', status: 'tested', why: 'Its finger is new: the same as on drawers without sliders, where it is test-printed.', used: d => locked(d) && d.drawers.some(x => !lockNew(x) && !x.made) },
@@ -53,7 +53,7 @@ const FEATURES = {
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
-  flush_covers: { name: 'Drawer bottoms as covers', status: 'experimental', why: 'They are level with the sides now. Not test-printed yet.', used: d => !!d.get('covered_drawers') && d.drawers.some(x => x.type === 'bins' && !x.made) },
+  flush_covers: { name: 'Drawer bottoms as covers', status: 'tested', used: d => !!d.get('covered_drawers') && d.drawers.some(x => x.type === 'bins' && !x.made) },
   bins: { name: 'Bins for household things', status: 'experimental', why: NOTE, used: d => d.get('only_bins') ? (d.get('own_drawer_things') || []).length > 0 : d.drawers.some(x => x.things.length && x.bottom === 'gridfinity') },
   bins_fixed: { name: 'Bins built into a drawer', status: 'experimental', why: NOTE, used: any((x, d) => !d.get('only_bins') && x.bottom === 'things') },
   floor_base: { name: 'Floor base', status: 'tested', why: NOTE, used: d => !!Drawers.BASES[d.get('floor_base')] },

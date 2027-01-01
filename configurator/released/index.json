@@ -1,3 +1,4 @@
 {
-  "1": {"sha256":"8da4c883da54fc405c30f743e346021023524650385c953222b8b95cfa2e0462","better":[{"part":"lock_cover","why":"The one this design had came loose: two printed ones slid out with the lock bar. This one, of 31 December 2026, is held by solid blocks on soft springs; it was printed in a cabinet of this design and is good. It goes into the same CABINET TOP, 3 to 7 wide."}]}
+  "1": {"sha256":"8da4c883da54fc405c30f743e346021023524650385c953222b8b95cfa2e0462","better":[{"part":"lock_cover","why":"The one this design had came loose: two printed ones slid out with the lock bar. This one, of 31 December 2026, is held by solid blocks on soft springs; it was printed in a cabinet of this design and is good. It goes into the same CABINET TOP, 3 to 7 wide."}]},
+  "2": {"sha256":"cc5421ac1ec484a9b7d3bf6407e975e836576d72fc3301dd8be64b55569afcf3"}
 }
