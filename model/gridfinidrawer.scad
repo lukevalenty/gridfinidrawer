@@ -197,6 +197,8 @@ drawer_apart = [];
 bin_no = 0;
 // How much thinner than drawn the printer prints every face, in mm (less than 0: fatter). The joints' rooms get smaller or larger by it
 joint_fit = 0;
+// How firmly the cabinet's panels sit at the end of their way. easy: on every printer, with a little play. snug, firm: only for a printer whose numbers on the fit board are known (3 or 4)
+joint_hold = "easy"; // [easy, snug, firm]
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -718,8 +720,8 @@ module panel_blank(z0, z1, e0, e1) {
     // inset at distance d (0..size) in from an edge treated with e
     function inset(e, d) = e[1] <= 0 ? 0 : e[0] == "round" ? e[1] - sqrt(max(0, e[1] * e[1] - (e[1] - d) * (e[1] - d))) : e[1] - d;
     hull() {
-        for (d = [0 : max(e0[1], 0.01) / 6 : max(e0[1], 0.01)]) slab(z0 + min(d, e0[1]), inset(e0, min(d, e0[1])));
-        for (d = [0 : max(e1[1], 0.01) / 6 : max(e1[1], 0.01)]) slab(z1 - eps - min(d, e1[1]), inset(e1, min(d, e1[1])));
+        for (n = max(6, round(5 * e0[1])), i = [0 : n]) let (d = max(e0[1], 0.01) * i / n) slab(z0 + min(d, e0[1]), inset(e0, min(d, e0[1])));
+        for (n = max(6, round(5 * e1[1])), i = [0 : n]) let (d = max(e1[1], 0.01) * i / n) slab(z1 - eps - min(d, e1[1]), inset(e1, min(d, e1[1])));
     }
 }
 

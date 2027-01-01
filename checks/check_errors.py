@@ -40,7 +40,7 @@ def seat(a,X,mx=.3):
                 if abs(p[i])>.004 and V(q)<best+.1: p=q
                 else: break
     return a.translate(tuple(p)),V(p)
-CASES=['2x2','3x3','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','lock, 3x2','safe edges']
+CASES=['2x2','3x3','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','lock, 3x2','safe edges','snug, 2x2','snug, 4x4, safe edges','snug, lock, 3x2, safe edges','firm, 2x2','firm, lock, 4x4, safe edges']
 def err(c,f,high,rnd,most=.6):
     D=C[c]; N=nums(D); bad=[]; t=f'{c}, outlines {f:+.3f}, faces {high} high, corners {rnd} round: '
     P={q:asmade(part(D,q),q,f,high,rnd) for q in('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top')}; B,L,R,Q,T=P.values()
@@ -69,5 +69,5 @@ if __name__=='__main__':
     if not sys.argv[1:]:
         for j in RANGE: O(*ranges(j))
     for c in sys.argv[1:] or CASES:
-        for e in((-.025,.05,0),(0,.1,.2),(.05,.1,.2)): O(*err(c,*e))
+        for e in((-.025,.05,0),(0,.1,.2),(.0125 if any('joint_hold' in x for x in C[c]) else .05,.1,.2)): O(*err(c,*e))          # (snug and firm are only for a printer whose number is known: 0.0125 is what is left then)
     O.end()

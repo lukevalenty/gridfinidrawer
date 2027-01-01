@@ -240,7 +240,7 @@ module vl_feet_solid() let (z = cab_z0 - panel_t) for (f = vl_feet_at()) let (q 
 module vl_dimples() if (foot_dimples) let (z = cab_z1 + panel_t, s = foot_snap) for (f = vl_feet_at()) vl_loft([for (q = [[-foot_protrude - 0.3, 0.3], [-1.1 - s, 0.3], [-0.8, -s], [1, 1.8 - s]]) [vl_foot(f, q[1]), z + q[0]]]);
 module vl_back() difference() {
     xb_blank();
-    vl_seam(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); translate([-500, back_y0 - 1, cab_z1 - 0.1]) cube([1000, 50, 50]);
+    vl_seam(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); bk_upper(0.1, safe_edges ? panel_edge_chamfer : 0.4);
     bk_hollow_cut();
     if (lighten_panels) place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24);
     vl_words("cabinet_back");
