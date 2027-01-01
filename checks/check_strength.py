@@ -13,11 +13,12 @@ C={f'{w}x{d}{n}':[f'grid_width={w}',f'grid_depth={d}','num_drawers=2',f'bin_unit
 if __name__=='__main__':
     O=Out('check_strength')
     for c,D in C.items():
-        n,feet,tabs,ck,nb,nf,pl,pt,cb,ch,cn,c0,(tn,tw,td,th,tg,pw)=echo('check_strength',D)[0]; tn=1 if os.environ.get('PLANT')=='teeth' else tn; n=n-1 if os.environ.get('PLANT')=='1' else n; depth=int(c[2]); old=2820*depth/4; bars=BARS[depth]['lock' in c]
+        n,feet,tabs,ck,nb,nf,pl,pt,cb,ch,cn,c0,(tn,tw,td,th,tg,pw),kc=echo('check_strength',D)[0]; tn=1 if os.environ.get('PLANT')=='teeth' else tn; n=n-1 if os.environ.get('PLANT')=='1' else n; depth=int(c[2]); old=2820*depth/4; bars=BARS[depth]['lock' in c]
         foot=min(lip(4.,2.75,1.35,BX)+lip(5.,2.75,1.6),lip(6.,2.4,1.5)+lip(4.,2.4,1.5)); top,bot=2*n*foot,2*feet*foot
         hook=lambda w:BL/(1/(w*5.5)+5.3/(w*5.5**2/6)); front=2*(hook(2.8)+hook(3.4))+tabs*2*lip(3.6,2.3,1.4)
         click=cn*40*cb*(ch-.3)          # the top pulled forward while it is lifted (0.3 higher): the bumps press on the tongues
         arm=tg+(.8+th-.8)/2; tooth=tw*td**2/6*BL/arm; wall=((10.5-pw)*(th+.8)+10.5*(7.5-th-.8))*BL*.6; solid=tn*min(tooth,wall)          # a tooth of the back bends (its root is the back's upper edge); or the strip of the top behind it tears off between the teeth
         S=[('click',ck),('click below',c0),('nub',nb)]+([('nub of the frame',nf)] if 'lock' in c else []); b=[bend(l,t_,d) for _,(t_,d,l) in S]+[bend(pl,pt,1.3)]; f=[bend(l,t_,d+.15) for _,(t_,d,l) in S]+[bend(pl,pt+.3,1.6)]
-        O(top>=max(.98*old,bars) and bot>=.98*old and front>=540 and max(f)<=1.05 and solid>=1000,f'{c}: lifted by the top {top:.0f} N (bars {bars}), bottom off the walls {bot:.0f} N (older hooks {old:.0f}), top pulled forward {solid:.0f} N by {tn} teeth of the back (until the back is on: {click:.0f} N by the clicks), front pulled off {front:.0f} N; springs bend {max(b):.2f} % at most, printed fat {max(f):.2f} %')
+        k=[(1200*t*d/(L+3)**2,1200*(t+.1)*(d+.15)/(L+3)**2) for L,t,d in kc]          # (a front clip, held at both ends; 3 mm longer than the slit: so a model of small squares comes out)
+        O(top>=max(.98*old,bars) and bot>=.98*old and front>=540 and max(f+[x for q in k for x in q])<=1.05 and solid>=1000,f'{c}: lifted by the top {top:.0f} N (bars {bars}), bottom off the walls {bot:.0f} N (older hooks {old:.0f}), top pulled forward {solid:.0f} N by {tn} teeth of the back (until the back is on: {click:.0f} N by the clicks), front pulled off {front:.0f} N; springs bend {max(b):.2f} % at most, printed fat {max(f):.2f} %'+(f'; a front clip, 1, 2, 3 dots: its click bends '+', '.join(f'{x:.2f}' for x,_ in k)+' %, 0.05 fat '+', '.join(f'{y:.2f}' for _,y in k)+' %' if k else ''))
     O.end()

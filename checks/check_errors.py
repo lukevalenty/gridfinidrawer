@@ -5,7 +5,7 @@
 import sys
 from check_together import *
 # up: which way a part grows on its bed
-UP={'cabinet_bottom':(0,0,-1),'cabinet_top':(0,0,1),'cabinet_side_left':(1,0,0),'cabinet_side_right':(-1,0,0),'cabinet_back':(0,1,0),'lock_frame':(0,-1,0),'drawer_floor':(0,0,1),'drawer_side_left':(-1,0,0),'drawer_side_right':(1,0,0),'drawer_back':(0,1,0),'drawer_face':(0,-1,0)}
+UP={'cabinet_bottom':(0,0,-1),'cabinet_top':(0,0,1),'cabinet_side_left':(1,0,0),'cabinet_side_right':(-1,0,0),'cabinet_back':(0,1,0),'lock_frame':(0,-1,0),'drawer_floor':(0,0,1),'drawer_side_left':(-1,0,0),'drawer_side_right':(1,0,0),'drawer_back':(0,1,0),'drawer_face':(0,-1,0),'front_clip_left':(0,0,1),'front_clip_right':(0,0,1)}
 def asmade(m,q,f,high,rnd):
     u=np.array(UP[q],float); a=np.array((0,1,0) if abs(u[1])<.5 else (1,0,0),float); T=np.array([np.cross(a,u),a,u]); g=m.transform(np.hstack([T,np.zeros((3,1))]).tolist()); b=g.bounding_box(); J=m3.JoinType; Z=[float(z) for z in np.arange(b[2],b[5]-1e-3,.2)]
     def cut(z):
@@ -40,7 +40,7 @@ def seat(a,X,mx=.3):
                 if abs(p[i])>.004 and V(q)<best+.1: p=q
                 else: break
     return a.translate(tuple(p)),V(p)
-CASES=['2x2','3x3','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','lock, 3x2','safe edges']
+CASES=['2x2','3x3','4x4','4 units, cover','5 units','bottom + 3','bottom + 9, cover','lock','lock, 3x2','safe edges']
 def err(c,f,high,rnd,most=.6):
     D=C[c]; N=nums(D); bad=[]; t=f'{c}, outlines {f:+.3f}, faces {high} high, corners {rnd} round: '
     P={q:asmade(part(D,q),q,f,high,rnd) for q in('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top')}; B,L,R,Q,T=P.values()
@@ -55,7 +55,8 @@ def err(c,f,high,rnd,most=.6):
     k=[i for i,t_ in enumerate(N[6]) if t_==2][:1]          # (a drawer of five parts)
     if k:
         k=k[0]; F,W,W2,K_,A=[asmade(part(D,q,k),q,f,high,rnd) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face')]
-        W=put('left',W,F); W2=put('right',W2,F); K_=put('drawer back',K_,F+W+W2); put('front',A,F+W+W2+K_)
+        W=put('left',W,F); W2=put('right',W2,F); K_=put('drawer back',K_,F+W+W2); A=put('front',A,F+W+W2+K_); q=part(D,'front_clip_left',k)
+        if not q.is_empty(): put('front clip',asmade(q,'front_clip_left',f,high,rnd),F+W+W2+K_+A)
     return not bad,t+('goes together' if not bad else '; '.join(bad))
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: a printer that is far too fat has to be found
 # How far may a printer be off, for each value of joint_fit? This is what the page tells people who have not printed the fit board.

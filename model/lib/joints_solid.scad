@@ -225,13 +225,13 @@ function sp_h(z) = let (p = sp_q(z)) [p[0] + 0.25 + 2 * sd_f, p[1] - 0.12, p[2]]
 function sp_q(z) = [2.6, z < oh_u() ? sp_w[0] : sp_w[1], 3.1];
 function sp_z0() = oh_u() + oh_n - sp_bh - 0.3;           // the bump's lower face
 function sp_top() = sp_z0() - sd_g(0.2, 2);               // the prop's end
-function sp_s0() = face_z0_() + 3.5;                      // its root
+function sp_s0() = kc_on() ? kc_s0() : face_z0_() + 3.5;                      // its root (over the clips' channel: lib/front_clips.scad)
 function sp_L() = sp_top() - 1.3 - sp_s0();
-function sp_bend() = sp_b;                                // how far it bends
+function sp_bend() = kc_on() && sp_L() < 21 ? sp_b - 0.4 : sp_b;                                // how far it bends
 // 1 % at most, also printed 0.15 mm too fat at every face
-function sp_t() = max(1.4, min(2.6, floor((0.01 * pow(sp_L(), 2) / 1.5 / (sp_bend() + 0.3) - 0.3) * 10) / 10));
+function sp_t() = max(kc_on() ? 1.2 : 1.4, min(2.6, floor((0.01 * pow(sp_L(), 2) / 1.5 / (sp_bend() + 0.3) - 0.3) * 10) / 10));
 sp_r = 5;                               // its depth in the front
-function sp_t0() = sp_w[1] + sp_b + sp_g;
+function sp_t0() = sp_w[1] + sp_b + sp_g + sp_b - sp_bend();
 module sp_hooks() for (z = sp_zs()) { oh_hook(z, sp_h(z)); if (z == oh_u()) translate([sp_z0(), 0, sp_w[1] - 0.6]) rotate([90, 0, 90]) rotate([0, 0, 0]) mirror([0, 0, 0]) linear_extrude(sp_bh) polygon([[-0.6, 0], [-0.6, sp_b + 0.5], [sp_br - 0.8, sp_b + 0.5], [sp_br, sp_b - 0.3], [sp_br, 0]]); }
 module sp_bump_bevel() translate([sp_z0() + sp_bh, 0, sp_w[1] + sp_b]) rotate([-90, 0, 0]) translate([0, 0, -1]) linear_extrude(9) polygon([[-sp_b - 0.2, -0.01], [1, -0.01], [1, sp_b + 1.2]]);
 // (its tooth is beveled at the front's face: a front held 1 mm to the side pushes it aside, and it cannot be bent further than its room, 0.5 more than it needs, or deeper than 0.8)
@@ -259,7 +259,7 @@ function sp_rib() = let (Z = sp_zs()) len(Z) < 2 ? [0, 0] : [Z[0] + oh_H + oh_dn
 function sp_ribbed() = let (r = sp_rib()) r[1] - r[0] > 3;
 module sp_rib_add() if (sp_ribbed()) let (r = sp_rib()) hull() for (q = [[0, sr_rib[1] - 0.5], [0.5, sr_rib[1]]]) translate([r[0] + q[0], -0.5, 0]) cube([r[1] - r[0] - q[0], 0.5 + q[1], sr_rib[0] - q[0]]);
 module sp_rib_cut() if (sp_ribbed()) let (r = sp_rib()) translate([r[0] - sp_up - 0.5, -1, -sr_ribg]) cube([r[1] - r[0] + sp_up + 0.7, 1 + sr_rib[1] + 0.6, sr_rib[0] + 2 * sr_ribg]);
-module sd_face_cut() { or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); sp_rib_cut(); } tf_slots(face_z0_()); }
+module sd_face_cut() { or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); sp_rib_cut(); } if (kc_on()) { kc_slots(); kc_cut(); } else tf_slots(face_z0_()); }
 module sd_face_add() if (!sd_no_spring) or_dl() or_at_E(false) sp_prop();
 
 module sd_side() {
@@ -288,21 +288,21 @@ module tf_slots(z0) let (w = tf_w / 2, h = w + tf_s + 0.45, R = tf_r + 0.8) for 
 // touches; the strip that joins them lies outside: take hold of it and the whole comb comes off. It only ever stands under a lug, on the bed: nothing of it gets into a pocket.
 fs_gap = 0.2; fs_r = 0.9; fs_p = 2.6;   // room under a lug; a ridge, from one to the next
 fs_in = 0.5; fs_x = [6.8, 10.8]; fs_h = 1;       // beside the bottom; the strip: from, to (outward from the bottom's edge), height
-module fs_tooth(a, b, r, h = 0) let (n = max(1, floor((b - a - fs_r) / fs_p + 0.5)), top = jt_z0 - df_z0 - fs_gap) translate([0, 0, df_z0]) {
+module fs_tooth(a, b, r, h = 0, up = 0) let (n = max(1, floor((b - a - fs_r) / fs_p + 0.5)), top = jt_z0 + up - df_z0 - fs_gap) translate([0, 0, df_z0]) {
     translate([a, fs_in, 0]) cube([b - a, fs_x[0] + 0.5 - fs_in, fs_h]);
     for (i = [0 : n]) translate([a + (b - a - fs_r) * i / n, fs_in, 0]) { cube([fs_r, r - fs_in, top]); if (h > 0) cube([fs_r, 2.2 - fs_in, top + h]); } }
 module fs_strip(a, b) translate([a, fs_x[0], df_z0]) cube([b - a, fs_x[1] - fs_x[0], fs_h]);
 module sd_floor_supports() if (floor_flush) {
     or_dl() rotate([0, 0, 90]) let (Q = mj_at()) { for (q = Q) fs_tooth(q[0] + mj_c(q) - 0.2, q[1] - mj_p(q) + 0.2, mj_v[1] - 0.6); fs_strip(Q[0][0] + mj_c(Q[0]) - 0.2, Q[len(Q) - 1][1]); }
     let (X = sd_fx()) translate([0, gd, 0]) { for (x = X) fs_tooth(x - st_w / 2, x + st_w / 2, st_r + 1, st_s()); fs_strip(X[0] - st_w / 2, X[len(X) - 1] + st_w / 2); }
-    let (X = or_tx(), h = tf_w / 2 + tf_s) mirror([0, 1, 0]) { for (x = X) fs_tooth(x - h, x + h, tf_r); fs_strip(X[0] - h, X[len(X) - 1] + h); }
+    let (X = or_tx(), h = tf_w / 2 + tf_s) mirror([0, 1, 0]) { for (x = X) if (kc_on()) fs_tooth(x - h, x + h, kc_reach(), up = kc_leg()); else fs_tooth(x - h, x + h, tf_r); fs_strip(X[0] - h, X[len(X) - 1] + h); }
 }
 // HOW THE PARTS GO TOGETHER, for pictures and instructions: mm from where each part ends up. Cabinet: [a side stands so far to the rear and goes forward, the back starts so far toward the bottom and goes toward
 // the top, the top stands so far to the front and goes to the rear, the lock frame waits so far below its place (0: no lock)]. The back comes last.
 // Drawer (in_d): [its walls start so far to the rear, and so much lower than they end, its front starts so far up]
 function sd_moves() = [sd_S, sd_S, sd_S, lk_on() ? lk_park() : 0];
 function sd_moves_d() = [mj_S, mj_d, sp_up];
-module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); tf_tabs(); st_tongues(); }
+module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); if (kc_on()) kc_tabs(); else tf_tabs(); st_tongues(); }
 
 // ================================================================ BOTTOM - SIDES of a drawer: the short slide
 // Lugs of the bottom go straight into windows of the side; then the side is pushed forward by mj_S (1 cm, however deep the drawer is), and a lip of the side stands in a groove of every lug. Nothing bends.
