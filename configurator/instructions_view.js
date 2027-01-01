@@ -63,7 +63,7 @@ const asked = () => !!(fix && !fix.cur);
 function choose(id, k, quiet) { fix.cur = { id, k }; plan = root.Repair.path(d, kit, id, k); at = 0; back1 = 0; stamps = null; if (quiet) return; if (G.no3d) { fixWords(); return; } fixScreen(); show(0); }
 function ask() { fix.cur = null; plan = fix.full; at = 0; if (G.no3d) { fixWords(); return; } fixScreen(); show(0); }
 const el1 = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; }, drawerName = k => d.n < 2 ? 'the drawer' : `${root.Where && root.Project && Project.now ? root.Where.drawerName(Project.now.active, k) : `Drawer ${d.n - k}`}${d.words[k] && !(root.Where && root.Project && Project.now) ? ` “${d.words[k]}”` : ''}`;
-function printButton(cls) { if (!root.Repair.canPrint() || !plan.part) return null; const b = el1('button', plan.inventory.length > 1 ? 'Print these parts' : 'Print this part', cls); b.addEventListener('click', () => { const id = plan.part; box.close(); root.Repair.print(id); }); return b; }
+function printButton(cls) { if (!root.Repair.canPrint() || !plan.part) return null; const b = el1('button', plan.inventory.length > 1 ? 'Print these parts' : 'Print this part', cls); b.addEventListener('click', () => { const { part, all } = plan; box.close(); root.Repair.print(part, all); }); return b; }
 function fixScreen() {
   const el = $('ht-parts'), dpr = Math.min(2, devicePixelRatio || 1); el.textContent = '';
   if (!fix.cur) {
@@ -75,14 +75,14 @@ function fixScreen() {
   const back = fix.cur, h = el1('h3', plan.title); el.append(h);
   if (plan.inventory.length) { const st = DR.stamper(pic, dpr, 0.9), ul = el1('ul', undefined, 'fx-new'); for (const q of plan.inventory) { const li = el1('li'), c = st(q, 168, 110); c.style.width = '168px'; c.style.height = '110px'; c.setAttribute('aria-hidden', 'true'); li.append(c, el1('span', q.name)); ul.append(li); } el.append(ul); }
   if (plan.ks.length > 1) { const p = el1('p', undefined, 'ht-which'), l = el1('label', 'Which drawer?'), s = el1('select'); l.htmlFor = s.id = 'fx-drawer'; s.append(...plan.ks.map(k => new Option(drawerName(k), k))); s.value = plan.k; s.addEventListener('change', () => choose(back.id, +s.value)); p.append(l, s); el.append(p); }
-  const say = plan.steps.find(s => s.id === 'new'); if (say && say.title !== 'Here is the new part') el.append(el1('p', say.title + '.', 'fx-say'));
-  el.append(el1('p', `${plan.steps.length} ${plan.steps.length === 1 ? 'step' : 'steps'}. ${plan.tools ? 'One of them needs a tool.' : 'No tools needed.'}`, 'fx-say')); const b = printButton('fx-print'); if (b) el.append(b);
+  if (plan.say) el.append(el1('p', plan.say + '.', 'fx-say fx-first'));
+  el.append(el1('p', `${plan.steps.length} ${plan.steps.length === 1 ? 'step' : 'steps'}. ${plan.tools ? `One of them needs ${/pliers/i.test(plan.steps.map(s => s.title).join()) ? 'pliers' : 'a small screwdriver'}.` : 'No tools needed.'}`, 'fx-say')); const b = printButton('fx-print'); if (b) el.append(b);
 }
 // the same in words, where nothing can be drawn
 function fixWords() {
   const el = $('ht-parts'); el.textContent = ''; const list = (title, l) => { el.append(el1('h3', title)); for (const t of l) { const p = el1('p'), b = el1('button', t.name ? `${t.name}${t.more ? ` (${t.more})` : ''}` : t.title); b.addEventListener('click', () => choose(t.id)); p.append(b); el.append(p); } };
   if (!fix.cur) { list('What broke?', fix.list.cases); for (const g of fix.list.groups) list(g.title, g.tiles); }
-  else { const b = el1('button', 'Back to the list'), ol = el1('ol'), p = printButton(); b.addEventListener('click', ask); el.append(b, el1('h3', plan.title)); for (const s of plan.steps) ol.append(el1('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}`)); el.append(ol); if (p) el.append(p); }
+  else { const b = el1('button', 'Back to the list'), ol = el1('ol'), p = printButton(); b.addEventListener('click', ask); el.append(b, el1('h3', plan.title)); if (plan.say) el.append(el1('p', plan.say + '.')); for (const s of plan.steps) ol.append(el1('li', `${s.title}.${s.times ? ` Do this ${s.times} times.` : ''}`)); el.append(ol); if (p) el.append(p); }
   box.classList.remove('waiting'); box.classList.add('words'); $('ht-wait').hidden = true; el.hidden = false; el.scrollTop = 0;
 }
 
@@ -220,5 +220,5 @@ async function savePdf(size) {
 // ---------------------------------------------------------------- the two doors: the Print tab, and the question that a shared link asks
 const door = $('howtoopen'); if (door) door.addEventListener('click', open);
 const shared = $('in-build'); if (shared) shared.addEventListener('click', () => { $('in-open').click(); open(); });
-root.InstructionsView = { open, together, repair, asItStands, show, get state() { return { at, screens: plan ? screens() : 0, moving, slow, id: step && plan && step() ? step().id : '' }; } };
+root.InstructionsView = { open, together, repair, get plan() { return plan; }, asItStands, show, get state() { return { at, screens: plan ? screens() : 0, moving, slow, id: step && plan && step() ? step().id : '' }; } };
 })(window);
