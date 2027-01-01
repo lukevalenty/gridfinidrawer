@@ -235,7 +235,8 @@ function sp_t0() = sp_w[1] + sp_b + sp_g + sp_b - sp_bend();
 module sp_hooks() for (z = sp_zs()) { oh_hook(z, sp_h(z)); if (z == oh_u()) translate([sp_z0(), 0, sp_w[1] - 0.6]) rotate([90, 0, 90]) rotate([0, 0, 0]) mirror([0, 0, 0]) linear_extrude(sp_bh) polygon([[-0.6, 0], [-0.6, sp_b + 0.5], [sp_br - 0.8, sp_b + 0.5], [sp_br, sp_b - 0.3], [sp_br, 0]]); }
 module sp_bump_bevel() translate([sp_z0() + sp_bh, 0, sp_w[1] + sp_b]) rotate([-90, 0, 0]) translate([0, 0, -1]) linear_extrude(9) polygon([[-sp_b - 0.2, -0.01], [1, -0.01], [1, sp_b + 1.2]]);
 // (its tooth is beveled at the front's face: a front held 1 mm to the side pushes it aside, and it cannot be bent further than its room, 0.5 more than it needs, or deeper than 0.8)
-module sp_prop() difference() { sp_prop_0(); let (T = sp_top(), t = sp_t0() - sp_b) translate([T - 6, 0, t]) rotate([90, 0, 90]) linear_extrude(8) polygon([[-0.01, -0.01], [1.3, -0.01], [-0.01, 1.3]]); }
+module sp_prop() { sp_prop_1(); po_fin(); }
+module sp_prop_1() difference() { sp_prop_0(); let (T = sp_top(), t = sp_t0() - sp_b) translate([T - 6, 0, t]) rotate([90, 0, 90]) linear_extrude(8) polygon([[-0.01, -0.01], [1.3, -0.01], [-0.01, 1.3]]); }
 module sp_prop_0() { t0 = sp_t0(); T = sp_top(); s = sp_s0(); t = sp_t(); rotate([-90, 0, 0]) mirror([0, 1, 0]) linear_extrude(sp_r) {
     translate([s - 1.5, t0]) square([T - s + 1.5, t]);
     polygon([[T, t0 + 0.1], [T, t0 - sp_b + 0], [T - 1.6, t0 - sp_b], [T - 1.6 - sp_b, t0], [T - 1.6 - sp_b, t0 + 0.1]]);
@@ -250,7 +251,7 @@ function sp_open(z) = z - sp_up - 0.5 < (z == oh_u() && len(sp_zs()) > 1 ? sp_zs
 module sp_room(z, p, open = undef) let (R = oh_R(p) + 0.25 + ob_g, l = z + oh_H - oh_d, f = sp_f(z), w = p[0] - 0.6, t0 = -oh_x, t1 = p[1] + oh_x, top = z + oh_H + oh_dn + 0.5) translate([0, 0, t0]) linear_extrude(t1 - t0)
     polygon(concat([[z - sp_up - 0.5, -1], [z - sp_up - 0.5, (is_undef(open) ? sp_open(z) : open) ? R : R - 2.4], [z - sp_up + 1.9, R], [top, R], [top, p[0] + 0.8]], or_smooth ? [[l + 0.8 / oh_k, p[0] + 0.8], [l, p[0]]] : [for (i = [4 : -1 : 1], k = [0, 1]) [l + 0.2 / oh_k * (k == 0 ? i : i - 1), p[0] + 0.2 * (i - 1)]], [[l, w], [f + 0.5, w], [f, w - 0.5], [f, -1]]));
 module sp_mouth(z, p) hull() for (q = [[0.8, -0.01], [0, 0.8]]) translate([z - sp_up - 0.5, q[1] - 0.01, -oh_x - q[0]]) cube([sp_f(z) - z + sp_up + 0.5, 0.01, p[1] + 2 * oh_x + 1.4 * q[0]]);      // (wider at its mouth, less so beside the prop: a wall of 0.7 stays)
-module sp_prop_room() { t0 = sp_t0(); s = sp_s0(); e = sp_top() + sp_bh + 1.4; w = t0 + sp_t() + sp_b + 0.5; m = sp_z0() - sp_up - 0.8;
+module sp_prop_room() { po_room(); t0 = sp_t0(); s = sp_s0(); e = sp_top() + sp_bh + 1.4; w = t0 + sp_t() + sp_b + 0.5; m = sp_z0() - sp_up - 0.8;
     translate([s, -1, t0 - 0.35]) cube([e - s, sp_r + 0.8 + 1, w - t0 + 0.35]); translate([m, -1, sp_w[1] - 0.1]) cube([e - m, sp_r + 0.8 + 1, w - sp_w[1] + 0.1]); }
 // THE RIB between the two hooks of a wall, in a groove of the front that ends above what the lower hook holds. The front of a lower drawer has solid plastic there: it does not come onto a higher wall.
 // (A wall of 4 units has no room for a rib, and its front no groove: so it, too, stops at the rib of any other wall.)

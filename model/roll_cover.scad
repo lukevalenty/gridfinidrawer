@@ -200,7 +200,7 @@ module thumb_dish() two() for (i = [23 : 44]) let (y = i * 0.2, d = th_d(y)) tra
 // the label, between the two dishes: up to gw - 70 wide. 2 wide there is no room for one (configurator/drawers.js: coverLabel)
 label_position = "center";
 module rc_label() if (grid_width > 2) let ($lbl_w = min(label_width, lbl_w_max, gw - 70)) face_frame() children();
-module front() difference() { front_whole(); rc_marks("front"); }
+module front() difference() { front_whole(); rc_marks("front"); po_words(); }
 module front_whole() let ($u = rc_u, $drawer_index = 0) let ($fz = rc_fz()) {
     difference() {
         face_blank();

@@ -87,11 +87,11 @@ def case(c):
     for k,x in enumerate(u):
         kind=N[6][k]; s=f'drawer {len(u)-k}: '
         if (x,kind) in list(zip(u,N[6]))[:k] or kind in(0,4): continue          # (seen already; or one piece: nothing to put together)
-        if kind==1:          # slim, low: the front clicks on, with small ribs that are squashed on purpose; the sides hang on the bottom
+        if kind==1:          # slim, low: the front goes on 4 mm too far right, then left (more in check_front_off.py); the sides hang on the bottom
             F,W,W2,E=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_face')]; Y=F+W+W2
             for q,m in(('bottom',F),('left',W),('right',W2),('front',E)): n1(s+q,m)
-            say(s+'closed: front',v(E,Y),4); say(s+'closed: walls in bottom',v(W+W2,F),6); a=[v(tr(E,0,-d,0),Y) for d in(.3,.6,1,2)]
-            if not(a[0]<a[1]<a[2]<a[3] and a[2]>5): bad.append(s+'pulling the front does not draw its hooks tighter')
+            E0=part(D+['sd_no_spring=true'],'drawer_face',k); say(s+'closed: front',v(E,Y),.05); say(s+'closed: walls in bottom',v(W+W2,F),6); say(s+'front on',max(v(tr(E0,4,-y,0),Y) for y in(9,7,5,3,1,0)),.05); say(s+'front to the left',max(v(tr(E0,float(x),0,0),Y) for x in np.arange(0,4.1,.5)),.05)
+            hold(s+'front off',E0,Y,(0,-.5,0)); hold(s+'front to the right',E,Y,(.6,0,0)); hold(s+'front further left',E,Y,(-.6,0,0))
             hold(s+'wall out',W,F,(-1,0,0)); hold(s+'wall back',W+W2,F,(0,1,0)); hold(s+'wall forward',W+W2,F+E,(0,-1,0)); hold(s+'front up',E,Y,(0,0,.6)); hold(s+'front down',E,Y,(0,0,-.6)); continue
         if kind==3:          # a body in one piece with a front of its own
             A=part(D,'drawer_body',k); E=part(D,'drawer_face',k); up=N[1][2]

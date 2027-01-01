@@ -219,7 +219,7 @@ module op_face() {
         op_lr() bf_room();
         bf_tabs() tf_slots(face_z0_() - op_z0() + jt_z0);
         face_frame() { handle_cut(hs()); label_slot_cut(); }
-        words("drawer_face");
+        words("drawer_face"); po_words();
     }
     face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
     if (!sd_no_spring) op_lr() or_at_E(false) sp_prop();
