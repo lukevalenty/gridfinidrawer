@@ -1,8 +1,8 @@
 // "Something broke?": for every printed part of a cabinet the way to get exactly that one out and the new one in, with only the parts that have to come off.
 //   Repair.list(d, kit)            what can be picked: { cases: [{ id, title }], groups: [{ title, tiles: [{ id, name, more, show, ks }] }] }; a tile's ks: the drawers with this very part
 //   Repair.path(d, kit, id, k)     the steps for it, in the shape Instructions.steps() gives: { steps, part, ... }. k: of which drawer
-//   Repair.print(id)               the way on to the one new part. The page's own dialog for it, if it has one:   window.SparePart.open(id)
-//                                  id: the part as partsPlan() calls it, and its drawer: "cabinet_top", "drawer_face@2", "slider_left@0", "labels@1", "tpu_feet"
+//   Repair.print(id)               the way on to the one new part. The page's own dialog for it, if it has one:   window.SparePart.open(id, all)
+//                                  id: the part as partsPlan() calls it, and its drawer: "cabinet_top", "drawer_face@2", "slider_left@0", "labels@1", "tpu_feet". all: every part that has to be printed again with it, [id] or more (a slim drawer: bottom and both sides)
 // (d, kit: of Instructions.design and .build, the whole design)
 //
 // Nothing here knows a shape or a distance of a joint: the steps are those of Instructions.steps(), run backward (rev) to take something off and forward to put it on again. Where a part comes off another way
@@ -106,7 +106,7 @@ function pieceOf(Q, d, part, k) {
 function path(d, kit, id, k) {
   const T = tools(d, kit), { X, Q, P, MV, L, S, go, home, near, scene, pick, all, top } = T, l = list(d, kit), kase = l.cases.find(c => c.id === id);
   const kind = id.replace(/@.*/, ''), tile = l.tiles.find(t => t.id === id) || l.tiles.find(t => t.part === kind), kk = k !== undefined ? k : /@/.test(id) ? +id.split('@')[1] : tile && tile.ks[0];
-  let o = []; const mark = { parts: [], id: '', say: '', goto: '' };
+  let o = [], say = ''; const mark = { parts: [], id: '' };      // (say: what has to be known before the first step)
   const fits = (e, n) => ofDrawer(e) ? (e.ks || [e.drawer]).includes(n) : e.one !== undefined ? e.one === n : e.label !== undefined ? e.label === n : true;
   const swap = (part, n, shows, title, note, names) => { const p = (names || [part]).map((x, j) => ({ i: d.plan.findIndex(e => (e.part === x || lump(e) === x || e.part.replace(/_plate$/, '') === x) && fits(e, n)), n: 1, show: shows[j] || shows[0] })).filter(q => q.i >= 0 && q.show); mark.id = idOf(part, n); mark.parts = p; return S('new', title || 'Here is the new part', note || '', { marks: [], still: shows.filter(Boolean), parts: p, spare: mark.id, cam: [30, 30] }); };
   // (the sliders stay in the sides, wherever those are. sides: the sides that have theirs)
@@ -149,7 +149,7 @@ function path(d, kit, id, k) {
       { ...T.backOut({}, 'shut'), title: 'Still locked? The back comes off all the same. Let the rear of the cabinet stand 1 cm over the edge of the table. Thumbs in the hollows, fingers on the top: push the back down until it comes off', note: 'Still locked? Push the back down, then it comes off' },
       T.bottomOut({}, 'shut', true),
       S('spread', 'Pull the two sides apart at the open end, about 2 mm each, and pull the lowest drawer out past the lock. Then the next one', 'Sides 2 mm apart, lowest drawer first', { turned: 'over', done: scene({ back: true, bottom: true, left: true, right: true, drawers: [low], sliders: [low] }, 'shut'), move: [go([v], lean(-1), { turn: 0, pts: [[P.cab[0] - 8, 20, P.cab[2] + 12], [P.cab[0] - 46, 20, P.cab[2] + 12]] }), go([w], lean(1), { turn: 0, pts: [[P.cab[1] + 8, 20, P.cab[2] + 12], [P.cab[1] + 46, 20, P.cab[2] + 12]] }), go(out1, [home, { t: [0, -2 * P.stage[low], 0] }], { turn: 1 }), ...(T.slidersOf(low).length ? [go(T.slidersOf(low), [home, { t: [0, -P.stage[low], 0] }], { turn: 1, noArrow: true })] : [])], cam: [208, 26], goto: 'lock_bar' }));
-    else o.push(S('break', 'Still locked? This lock lets go only when its bar is broken: break the bar in the window with pliers and push both pieces to the right', 'Pliers: break the bar in the window, push both pieces to the right', { done: [...scene({ lock: true }, 'shut')], still: [L.bar(0)], move: [], marks: ['open'], cam: [22, 30], tools: true, goto: 'lock_bar' }));
+    else say = 'Try the bar first: step 1 costs nothing. If it is stuck, pliers are the last resort with this cabinet: the lock bar breaks, and you print it again'; if (say) o.push(S('break', 'Still locked? This lock lets go only when its bar is broken: break the bar in the window with pliers and push both pieces to the right', 'Pliers: break the bar in the window, push both pieces to the right', { done: [...scene({ lock: true }, 'shut')], still: [L.bar(0)], move: [], marks: ['open'], cam: [22, 30], tools: true, goto: 'lock_bar' }));
   } else if (id === 'blade') {
     // (with the lock spring LOCK is up: the broken piece falls to OPEN by itself. With the other one LOCK is down)
     o.push(L.spring ? { ...grip(), title: 'Slide the bar to the open padlock. The broken piece falls down, and the drawers open', note: 'The broken piece falls down by itself' } : S('tip', 'Slide the bar to the open padlock and turn the cabinet upside down: the broken piece falls out of the way, and the drawers open', 'Upside down the broken piece falls away', { turned: 'over', marks: ['over', 'open'], done: scene({}, 'open'), cam: [208, 24] }));
@@ -226,10 +226,10 @@ function path(d, kit, id, k) {
   o = o.filter(Boolean).map((s, i) => ({ ...s, no: i + 1, kind: 'build', parts: s.parts || [], marks: s.marks || [], note: s.note || '' }));
   for (const s of o) for (const p of s.parts) { p.name = p.name || (lump(d.plan[p.i]) === 'labels' ? 'LABEL' : I.plain(d.plan[p.i].name)); }
   const name = kase ? kase.title : tile ? tile.name : 'FOOT';
-  return { ...X, steps: o, inventory: mark.parts, tools: o.some(s => s.tools), part: mark.id, name, ks: id === 'stuck' ? all.slice().reverse() : tile && !kase ? tile.ks : [], k: id === 'stuck' && kk === undefined ? top : kk, title: name };
+  return { ...X, steps: o, inventory: mark.parts, tools: o.some(s => s.tools), say: say || ((o.find(s => s.id === 'new' && s.title !== 'Here is the new part') || {}).title || ''), part: mark.id, all: mark.parts.length > 1 ? mark.parts.map(q => idOf(d.plan[q.i].part, ofDrawer(d.plan[q.i]) ? kk : undefined)) : [mark.id], name, ks: id === 'stuck' ? all.slice().reverse() : tile && !kase ? tile.ks : [], k: id === 'stuck' && kk === undefined ? top : kk, title: name };
 }
 
 // ---------------------------------------------------------------- the one new part
-const canPrint = () => !!(root.SparePart && root.SparePart.open), print = id => { if (canPrint()) root.SparePart.open(id); };
+const canPrint = () => !!(root.SparePart && root.SparePart.open), print = (id, all = [id]) => { if (canPrint()) root.SparePart.open(id, all); };
 root.Repair = { list, path, print, canPrint };
 })(window);
