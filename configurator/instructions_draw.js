@@ -133,7 +133,8 @@ function arrows(step, kit) {
       o.push({ pts: [add(s, sub(m.path[1].t, a), 0.22), add(c, m.path[1].t), add(c, m.path[2].t)] }); number(); continue;
     }
     if (m.corner) {                                              // put on beside its place, then pushed along: one arrow round the corner
-      const b = box(m.pieces), c = b[0].map((v, i) => (v + b[1][i]) / 2), [p, q, r] = m.path.map(x => add(c, x.t)), v = sub(r, q), L = len(v) || 1;
+      const b = box(m.pieces), c = b[0].map((v, i) => (v + b[1][i]) / 2), [p, q, r] = (m.away && m.path.length > 3 ? [m.path[0], ...m.path.slice(-2)] : m.path).map(x => add(c, x.t)), v = sub(r, q), L = len(v) || 1;
+      if (m.away) { const u = sub(q, p), l = len(u) || 1, g = m.corner === true ? 34 : m.corner; o.push({ pts: [add(q, u, -Math.max(1, g / l)), q, add(q, v, 0.8)] }); number(); continue; }      // (backward: first along, then off)
       o.push({ pts: [add(p, sub(q, p), 0.2), q, add(q, v, Math.max(1, (m.corner === true ? 34 : m.corner) / L))] }); number(); continue;
     }
     const each = m.each ? m.pieces.map(p => [p]) : [m.pieces], f = m.show === undefined ? step.show : m.show;
@@ -149,7 +150,7 @@ function arrows(step, kit) {
         const from = m.path.length === 2 ? I.pose(m.path, f).t : p.t, v = sub(q.t, from), L = len(v); if (L < 0.5) continue;
         const d = v.map(x => x / L), ext = Math.abs((b[1][0] - b[0][0]) * d[0]) + Math.abs((b[1][1] - b[0][1]) * d[1]) + Math.abs((b[1][2] - b[0][2]) * d[2]), at = add(c, from);
         if (m.lead) { const s = add(m.lead, from); o.push({ pts: [add(s, d, L * 0.1), add(s, d, L * 0.86)] }); }      // from one place of the part
-        else if (m.soft) { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, -L * 0.1), add(s, d, clamp(L * 0.5, 28, 80))] }); }      // pulled: it goes ahead of the part
+        else if (m.soft || m.away) { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, -L * 0.1), add(s, d, clamp(L * 0.5, 28, 80))] }); }      // pulled: it goes ahead of the part
         else if (m.behind || (ext > 1.15 * L && ext > 40)) { const s = add(at, d, -ext / 2), k = clamp(0.4 * L, 26, 70); o.push({ pts: [add(s, d, -k - 5), add(s, d, -5)] }); }              // long parts: pushed from behind
         else { const s = add(at, d, ext / 2); o.push({ pts: [add(s, d, L * 0.1), add(s, d, L * 0.86)] }); }
       }
