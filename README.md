@@ -11,7 +11,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 ## Features
 
 - Cabinets from 1 to 8 grid units wide and 2 to 8 deep, with up to 28 drawers. The drawers can differ in height. The printer's bed sets the practical limit.
-- Solid joints on every edge. Each part locks the one before it. A drawer closes with a click, the cabinet with two bars that you push home: no tools, no force, and nothing stays bent. It comes apart the same way. (Experimental, see below.)
+- Solid joints on every edge. Each part locks the one before it. A drawer closes with a click, and the back, which goes on last, locks the cabinet: no tools, no force, and nothing stays bent. It comes apart the same way. (Experimental, see below.)
 - Every main part says what it is and where it goes, like "2-3 DRAWER LEFT", and a map shows the place.
 - Drawer slides with stops, and levers to take a drawer out.
 - Or drawers without sliders, 4 units and higher, all in one piece or with a click-on front. Squeeze two pads to take one out.
