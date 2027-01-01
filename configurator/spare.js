@@ -3,6 +3,8 @@
 //   Spare.open({ cabs, id, k })     the parts of these cabinets; id, k: the one to begin with (k: a drawer, counted from below; -1: the cabinet itself). cabs: [{ id, no, name, o }], o: a design object of any age
 //   Spare.project(p, at)            the same for a project. Without one: the one on the screen. at: { id, k }
 //   Spare.design(d)                 the same for a design that came in a link
+//   SparePart.open(id, all)        for "Something broke?" (repair.js): the parts that have to be printed again are picked already. id: a part as in Plater.partsPlan, with its drawer: 'cabinet_top', 'drawer_face@2', 'labels@1',
+//                                  'tpu_feet' (where the feet are printed into the bottom: a foot to push in). all: every part that is printed together with it, [id] or more
 //   Spare.older({ p | d, name, fresh, here, steps })     made with an earlier design: a spare part, or a new cabinet? fresh(): makes the new one. here: the new one is on the screen already. steps: it came from printed instructions
 'use strict';
 {
@@ -37,8 +39,14 @@ const q = s => box.querySelector(s), say = t => { q('.sp-say').textContent = t; 
 let J = null, turn = 0, working = false;             // J: { cabs, cab, k, bed, R, C, chosen: Map(key -> part) }
 const keyOf = (cab, k, p) => JSON.stringify([cab.id, k, p.e.part, p.e.drawer, p.e.over || '', p.name]);
 const nameOf = c => c.name || `Cabinet ${c.no}`;
-async function open({ cabs, id, k }) {
-  J = { cabs, cab: cabs.find(c => c.id === id) || cabs[0], k: k === undefined ? null : k, bed: Project.mine || '', chosen: new Map(), C: new Map() }; say(''); q('.sp-pic').replaceChildren(); q('.sp-list').replaceChildren(); q('.sp-of').textContent = ''; if (!box.open) box.showModal(); await show();
+async function open({ cabs, id, k, want = [] }) {
+  J = { cabs, cab: cabs.find(c => c.id === id) || cabs[0], k: k === undefined ? null : k, bed: Project.mine || '', chosen: new Map(), C: new Map() }; say(''); q('.sp-pic').replaceChildren(); q('.sp-list').replaceChildren(); q('.sp-of').textContent = ''; if (!box.open) box.showModal(); J.want = want; await show();
+}
+const PART = /^(labels|bin|handles|base_foot)/, same = (id, part) => part === id || PART.test(id) && (part || '').startsWith(PART.exec(id)[0]) && !/^bin_labels/.test(id + part);
+function pickFirst(C) {
+  for (const w of J.want) { const [part, at] = w.split('@'), k = at === undefined ? -1 : +at, P = [...C.places.filter(p => p.k === k), ...(at === undefined ? C.places.filter(p => p.k !== k) : [])], p = P.find(p => p.parts.some(x => same(part, x.e.part))); if (!p) continue;
+    const x = p.parts.find(x => x.e.part === part) || p.parts.find(x => same(part, x.e.part)), key = keyOf(J.cab, p.k, x); if (J.k === null) J.k = p.k; if (!/^bin/.test(part)) J.chosen.set(key, { cab: J.cab, k: p.k, key, words: x.words }); }      // (which bin it is, only they know: the drawer is open at its bins)
+  J.want = [];
 }
 // a cabinet with all its parts, for the printer that is picked
 async function ready(c) {
@@ -50,7 +58,7 @@ async function ready(c) {
 async function show() {
   const me = ++turn, c = J.cab; draw1(); let C; if (!J.C.has(c.id + J.bed)) say('One moment…');
   try { C = await ready(c); } catch (e) { console.error(e); if (me === turn) say(navigator.onLine === false || /fetch|load|\d{3}$/i.test(e.message) ? 'This did not load. Check your internet connection, then try again.' : 'The parts of this cabinet could not be found.'); return; }
-  if (me !== turn) return; if (!working) say(''); if (J.k === null || !C.places.some(p => p.k === J.k)) J.k = C.places[0].k; picture(C); list(C); foot();
+  if (me !== turn) return; if (!working) say(''); if (J.want.length) pickFirst(C); if (J.k === null || !C.places.some(p => p.k === J.k)) J.k = C.places[0].k; picture(C); list(C); foot();
 }
 // the buttons for several cabinets, and the printer
 function draw1() {
@@ -77,7 +85,7 @@ function list(C) {
 const choose = then => PrinterPick.open({ title: 'Which printer do you have?', from: J.bed, done: k => { J.bed = k; show().then(() => { if (then) then(); }); } });
 async function go() {
   if (working) { working = 'stop'; Engine.stop(); return; } if (!J.chosen.size) return; if (!J.bed) { choose(go); return; } const job = J, bed = J.bed; if (!await G.savable(say)) { say('This page cannot save files here.'); return; }
-  working = true; foot();
+  working = true; foot(); say('One moment…');
   try {
     const plan = [], to = [], from = []; let paint = null;
     for (const s of job.chosen.values()) { const C = await ready(s.cab), x = C.places.find(p => p.k === s.k).parts.find(p => keyOf(s.cab, s.k, p) === s.key); if (!x) continue; plan.push(x.e); to.push([x.place]); from.push(C); paint = paint || C.paint; }
@@ -91,10 +99,11 @@ async function go() {
     }
     const { F, name } = files[0], big = files.flatMap(f => f.F.L.oversize || []); window.gfdSpare = { files: files.map(f => f.name), bytes: F.bytes, plates: F.L.plates };
     say(big.length ? `${big.join(', ')}: too big for this printer. The file is saved all the same.` : `Saved ${files.map(f => f.name).join(', ')}. ${Printers.get(bed) ? F.open : 'Open it in Bambu Studio and print'}.${F.L.tip ? ` ${F.L.tip}` : ''}`.replace(/\.\./g, '.'));
-  } catch (e) { const stopped = e.message === 'cancelled'; if (!stopped) console.error(e); say(stopped ? '' : Engine.lost(e) ? 'This needs the internet. Try again when you are online.' : e.say || 'This part could not be made.'); }
+  } catch (e) { const stopped = e.message === 'cancelled'; if (!stopped) console.error(e); say(stopped ? working === 'stop' ? '' : 'Something else came in between. Tap once more.' : Engine.lost(e) ? 'This needs the internet. Try again when you are online.' : e.say || 'This part could not be made.'); }
   working = false; if (J === job) foot();
 }
 q('.sp-go').addEventListener('click', go); q('.sp-printer').addEventListener('click', () => { if (!working) choose(); }); q('#sp-close').addEventListener('click', () => box.close());
-box.addEventListener('close', () => { if (working) { working = 'stop'; Engine.stop(); } });
+box.addEventListener('close', () => { if (working && !box.open) { working = 'stop'; Engine.stop(); } });
+window.SparePart = { open(id, all = [id]) { Project.sync(); open({ cabs: cabsOf(Project.now), id: Project.now.active, want: all.includes(id) ? [id, ...all.filter(x => x !== id)] : [id, ...all] }); } };
 window.Spare = { open, project, design, older, get state() { return J; }, get working() { return !!working; } };
 }

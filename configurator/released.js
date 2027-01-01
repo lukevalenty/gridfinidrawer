@@ -52,6 +52,8 @@ function cabinet(R, o, bed, x) {
   // the label and the fold-out handle of a single drawer
   if (plan.some(e => sets.test(e.part) && (e.one ?? e.label) === undefined)) for (let k = 0; k < L.length; k++) for (const e of M.Plater.partsPlan({ ...all, label_texts: Array.from({ length: k + 1 }, (_, i) => i === k ? L[k].text : '') }, opts))
     if (/^labels/.test(e.part) && (e.label ?? k) === k && !L[k].mute || e.part === 'handles' && M.Drawers.grip(L[k]) === 'apart' && (e.one ?? k) === k) put(k, { ...e, over: { ...e.over, only_drawer: k }, ks: [k] }, bare(e.name));
+  // a foot that was printed into the bottom and is worn: what is left of it comes out, and one that is pushed in goes into the same hollow
+  if (get('feet') && get('feet_style') === 'printed' && !plan.some(e => e.part === 'tpu_feet')) { const over = { feet_style: 'push_in' }, e = M.Plater.partsPlan({ ...all, ...over }, opts).find(e => e.part === 'tpu_feet'); if (e) put(-1, { ...e, over: { ...e.over, ...over } }, bare(e.name)); }
   for (const p of places) { const seen = new Map(); p.parts = p.parts.filter(q => { const s = JSON.stringify([q.e.part, q.e.drawer, q.e.over]); return !seen.has(s) && seen.set(s, 1); }); }
   return { get, st, list: L, places: places.filter(p => p.parts.length), base, size: [get('grid_width'), get('grid_depth')] };
 }
