@@ -3,7 +3,7 @@
 const P = n => Array(n).fill('pencils'), one = n => Array(n).fill('one layer');
 // name: [printer, use, settings, ids of steps that must be there]
 const DESIGNS = {
-  'heights that share sliders': ['p1s', 'workshop', { grid_width: 5, num_drawers: 3, drawer_bin_units: [8, 6, 4], covered_drawers: true, drawer_lock: 'blade' }, ['supports@0', 'walls', 'lock_frame', 'top', 'back', 'lock_cover', 'sides@0', 'back@0', 'push@0', 'front@0', 'clips@0', 'handles', 'out_press']],
+  'heights that share sliders': ['p1s', 'workshop', { grid_width: 5, num_drawers: 3, drawer_bin_units: [8, 6, 4], covered_drawers: true, drawer_lock: 'blade' }, ['supports@0', 'walls', 'lock_frame', 'top', 'back', 'lock_cover', 'sides@0', 'back@0', 'push@0', 'front@0', 'pins@0', 'handles', 'out_press']],
   'thin ones without a label': ['h2c', 'workshop', { grid_width: 3, grid_depth: 5, num_drawers: 3, drawer_bin_units: [6, ...one(2)], drawer_slides_each: ['', 'simple', 'simple'], drawer_bottoms: ['', ...P(2)], covered_drawers: true, one_layer_pull: 'folding' }, ['labels', 'fold', 'out_thin']],
   'all kinds': ['h2c', 'workshop', { num_drawers: 6, drawer_bin_units: [6, 6, 'slim', 'low 2', 'one layer', 'one layer'], drawer_slides_each: ['', 'simple', '', 'simple', 'sliders', 'simple'], drawer_bottoms: ['', '', 'pencils', '', 'pencils', 'pencils'], covered_drawers: true, drawer_lock: 'blade' }, ['supports@0', 'out_press', 'out_press_flat', 'out_thin', 'out_simple']],
   'push button': ['h2c', 'workshop', { grid_depth: 5, num_drawers: 2, drawer_bin_units: [5, 'one layer'], drawer_slides_each: ['', 'simple'], drawer_bottoms: ['', 'pencils'], covered_drawers: true, one_layer_pull: 'push_button' }, ['button']],
@@ -19,7 +19,7 @@ const DESIGNS = {
   'narrow and deep': ['h2d', 'workshop', { grid_width: 2, grid_depth: 7, num_drawers: 2 }, ['walls', 'top', 'back']],
   // the lock with a lock spring, and the one with a click (8 wide)
   'lock spring': ['h2c', 'workshop', { grid_width: 3, num_drawers: 3, drawer_bin_units: [6, 'low 3', 'low 2'], drawer_slides_each: ['', 'sliders', 'sliders'], drawer_lock: 'blade', feet_style: 'push_in', foot_shape: 'round' }, ['walls', 'lock_frame', 'lock_bar', 'top', 'back', 'lock_up', 'lock_cover', 'sides@1', 'ends@1']],
-  'eight wide with a lock': ['sv08max', 'workshop', { grid_width: 8, num_drawers: 2, drawer_lock: 'blade', lock_type: 'click' }, ['lock_frame', 'lock_bar', 'top', 'back', 'lock_up', 'unlock', 'clips@0']],
+  'eight wide with a lock': ['sv08max', 'workshop', { grid_width: 8, num_drawers: 2, drawer_lock: 'blade', lock_type: 'click' }, ['lock_frame', 'lock_bar', 'top', 'back', 'lock_up', 'unlock', 'pins@0']],
   'large feet': ['h2d', 'workshop', { grid_width: 5, num_drawers: 1, feet_style: 'push_in', foot_shape: 'L' }, ['feet']],
 };
 module.exports = DESIGNS;

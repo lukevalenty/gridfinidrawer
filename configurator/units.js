@@ -21,8 +21,8 @@ const DRAWER = {
   drawer_side_right: ['grid_width', ...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides'],
   drawer_back: ['grid_width', ...EACH, 'u', 'bins'],
   drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges', 'front_side_gap'],
-  front_clip_left: ['grid_width', ...EACH, 'front_side_gap'],      // two clips in the front of a wide drawer (lib/front_clips.scad); in print they are the same part
-  front_clip_right: ['grid_width', ...EACH, 'front_side_gap'],
+  front_pin_left: ['grid_width', ...EACH, 'u', 'slides', 'front_side_gap'],      // the two pins that hold a front (lib/front_pins.scad); in print they are the same part
+  front_pin_right: ['grid_width', ...EACH, 'u', 'slides', 'front_side_gap'],
   pull: ['grid_width', ...EACH, 'u', 'handle_style'],            // the standard handle on the front: a body of its own, so it can have another color
   slider_left: [...EACH, 'kinds', 'lever_marks'],
   slider_right: [...EACH, 'kinds', 'lever_marks'],
@@ -46,7 +46,7 @@ const CABINET = {
 };
 // parts of a thin drawer: the drawer itself is its floor. (It lies in the same place of three alike, because the pulls take turns across the cabinet.) Those of a slim one: its front depends on what is over it
 const THIN = { drawer_floor: ['grid_width', ...EACH, 'alike', 'safe_edges', 'front_side_gap'], slider_left: [...EACH, 'alike', 'lever_marks'], slider_right: [...EACH, 'alike', 'lever_marks'], labels: ['grid_width', ...EACH, 'alike', 'label_texts'] };
-const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'pull', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : n === 'drawer_face' ? ['front_side_gap'] : [])]]));
+const SLIM = Object.fromEntries(['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_face', 'front_pin_left', 'front_pin_right', 'pull', 'labels'].map(n => [n, ['grid_width', ...WHOLE, 'heights', ...(n === 'labels' ? ['label_texts'] : /^(drawer_face|front_pin)/.test(n) ? ['front_side_gap'] : [])]]));
 // a simple drawer (drawers.js: made): its floor is the whole body, and in one piece also the front
 const BODY_FLOOR = ['grid_width', ...EACH, 'open_pockets', 'u', 'slides', 'bottom', 'drawer_lock', 'lever_marks'], STANDING = { body_front: { drawer_floor: BODY_FLOOR, drawer_face: [...DRAWER.drawer_face, 'slides', 'drawer_lock'] }, one_piece: { drawer_floor: [...BODY_FLOOR, 'handle_style', 'safe_edges', 'front_side_gap'] } };
 // a drawer with a sliding cover (drawers.js: cover) comes from a model of its own (roll_cover.scad); its sliders and its label are the ordinary ones. What its parts depend on is in cover() below
@@ -124,7 +124,7 @@ function Units(params, lit) {
   // the settings of one part of a drawer with a sliding cover: of a cabinet of one such drawer
   function cover(s, unit, k) {
     const o = Object.fromEntries(Object.entries(Drawers.coverSet(s, s.drawers[k])).map(([name, v]) => [name, lit(v)])), put = (name, v) => { if (!same(v, def[name])) o[name] = lit(v); };
-    put('grid_width', s.grid_width); put('grid_depth', s.grid_depth); if (/^drawer_(floor|side|face)/.test(unit)) put('joint_marks', s.joint_marks); if (/side/.test(unit)) put('drawer_lock', s.drawer_lock); if (/^(drawer_face|front_clip)/.test(unit)) { put('front_side_gap', s.front_side_gap); put('safe_edges', s.safe_edges); put('label_holder', s.label_holder); }
+    put('grid_width', s.grid_width); put('grid_depth', s.grid_depth); if (/^drawer_(floor|side|face)/.test(unit)) put('joint_marks', s.joint_marks); if (/side/.test(unit)) put('drawer_lock', s.drawer_lock); if (/^(drawer_face|front_pin)/.test(unit)) { put('front_side_gap', s.front_side_gap); put('safe_edges', s.safe_edges); put('label_holder', s.label_holder); }
     for (const [name, v] of s.other) o[name] = lit(v);
     return { set: o, slot: 0 };
   }
@@ -211,7 +211,7 @@ function Units(params, lit) {
       if (d.cover) { for (const unit of COVER) slats(unit, k, [0, -o, z]); for (const p of coverPoses(s, d, s.cover_shut && s.cover_shut[0] === k ? 1 - s.cover_shut[1] : 1)) slats(p.unit, k, [0, p.at[1] - o, p.at[2] + z], p.turn, p.i); bins(d.things, k, [0, -o, z + s.grid_extra_thickness + 2.1]); }
       else for (const unit of ['drawer_floor', 'drawer_side_left', 'drawer_side_right', 'drawer_back', 'drawer_face']) if (standing(d) ? standing(d)[unit] : d.type === 'bins' || (d.type === 'thin' ? THIN : SLIM)[unit]) add(unit, k, [0, -o, z]);
       if (d.low) bins(d.things, k, [0, -o, z + Drawers.lowStand(s, d)]); else if (!d.cover && d.type === 'bins' && d.bottom === 'gridfinity') bins(d.things, k, [0, (d.made === 'body_front' ? Drawers.setBack(n => s[n]) : 0) - o, z + s.grid_extra_thickness]);
-      if (Drawers.clips(s, d)) for (const unit of ['front_clip_left', 'front_clip_right']) if (d.cover) slats(unit, k, [0, -o, z]); else add(unit, k, [0, -o, z]);
+      if (Drawers.pins(d)) for (const unit of ['front_pin_left', 'front_pin_right']) if (d.cover) slats(unit, k, [0, -o, z]); else add(unit, k, [0, -o, z]);
       if (Drawers.grip(d) === 'apart') add('handles', k, [0, -o, z], s.handle_flip_angle ? -s.handle_flip_angle : 0);
       if (Drawers.grip(d) === 'front') add('pull', k, [0, -o, z]);
       if (s.label_holder && !d.mute) add('labels', k, [0, -o, z]);
@@ -232,7 +232,7 @@ const ONE = ['sides', 'back', 'bottom', 'pull'];
 Units.tag = (unit, body, drawer, s, own) => {
   const d = DRAWER[unit] && s && s.drawers ? s.drawers[drawer] : null;
   if (unit === 'drawer_floor' && body > 3) return `${d.made === 'body_front' ? 'body' : 'one'}_${ONE[body - 4]}_${drawer}|body`;
-  if (/^front_clip/.test(unit) || unit === 'drawer_face' || unit === 'drawer_floor' && (d.type === 'thin' || d.made === 'one_piece')) return Drawers.frontTag(drawer, body);
+  if (/^front_pin/.test(unit) || unit === 'drawer_face' || unit === 'drawer_floor' && (d.type === 'thin' || d.made === 'one_piece')) return Drawers.frontTag(drawer, body);
   if (/^drawer_cover/.test(unit)) return body ? BODY.feet : `drawer_cover_${drawer}|body`;
   if (unit === 'labels') return Drawers.labelTag(drawer, body);
   if (DRAWER[unit]) return `${unit === 'drawer_floor' && standing(d) ? 'drawer_body' : unit}_${drawer}|${['body', 'text', 'use', 'words'][body]}`;

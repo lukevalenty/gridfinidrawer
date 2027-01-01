@@ -12,6 +12,7 @@ const NOTE = 'Not test-printed yet. It may need changes.';
 const any = f => d => d.drawers.some(x => f(x, d)), lockNew = x => x.type !== 'bins', locked = d => (d.get('drawer_lock') || 'none') !== 'none';
 const FEATURES = {
   cover_latch: { name: 'Latches of the sliding cover', status: 'experimental', why: 'Two small parts that you put into the cover. Not test-printed yet.', used: d => (d.get('drawer_covers') || []).includes('sliding') },
+  front_pins: { name: 'Pins that hold the drawer fronts', status: 'experimental', why: 'Two small parts that you push into the ends of each front. Not test-printed yet.', used: any(x => Drawers.pins(x)) },
   solid_joints: { name: 'Solid joints of drawers and cabinet', status: 'experimental', why: 'Solid plastic holds every part. A drawer closes with a click, and the back, which goes on last, locks the cabinet. Not test-printed yet.', used: d => !d.get('only_bins') },
   sliders: { name: 'Sliders with unlock levers', status: 'tested' },
   labels: { name: 'Click-in labels', status: 'tested' },

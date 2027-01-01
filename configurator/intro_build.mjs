@@ -102,7 +102,7 @@ async function planned() {
   }
   // how a part turns from its place in the cabinet to the plate: the one of 24 turns after which the piece looks like the print
   function turnOf(part, mesh) {
-    const u = flat.get(U.plan(rows.A.params).units.find(u => u.unit === (part === 'front_clip' ? 'front_clip_left' : part)).key); if (!u) throw new Error('no piece for ' + part);
+    const u = flat.get(U.plan(rows.A.params).units.find(u => u.unit === (part === 'front_pin' ? 'front_pin_left' : part)).key); if (!u) throw new Error('no piece for ' + part);
     const inflate = (b, planes) => { const a = zlib.inflateRawSync(Buffer.from(b, 'base64')), n = a.length / planes, o = Buffer.alloc(a.length); for (let p = 0; p < planes; p++) for (let i = 0; i < n; i++) o[i * planes + p] = a[p * n + i]; return new Uint32Array(o.buffer, o.byteOffset, n); };
     const tris = []; for (const b of u.bodies) { const q = inflate(b.p, 4), x = inflate(b.x, 4), n = q.length / 3, P = [new Float64Array(n), new Float64Array(n), new Float64Array(n)]; for (let d = 0, k = 0; d < 3; d++) for (let i = 0, v = 0; i < n; i++, k++) { v += q[k] & 1 ? -(q[k] + 1) / 2 : q[k] / 2; P[d][i] = v / 1000; }
       let top = 0; const ix = new Uint32Array(x.length); for (let i = 0; i < x.length; i++) { ix[i] = x[i] ? top - x[i] : top++; } for (const i of ix) tris.push(P[0][i], P[1][i], P[2][i]); }

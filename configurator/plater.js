@@ -549,13 +549,14 @@ function partsPlan(p, opts) {
     one('cover_slats', 'drawer_cover', 'DRAWER COVER' + t, { settings: { sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' }, project: { top_one_wall_type: 'not apply' }, subs: [{ part: 'cover_band', name: 'Soft tracks - ' + soft, settings: { wall_loops: '2' } }] });
   }
   // the two latches of each cover (model/lib/cover_latch.scad): the same part for covers of every size, in the color of the cover's slats. Four walls and no room inside: the pins and the spring arms are thin
-  // (per, over: as the front clips)
+  // (per, over: as the front pins)
   { const C = covered.length ? alike([covered], 'drawer_cover') : [];
     for (const g of C) { own('cover_latch', g, 'COVER LATCH' + which(g, C), { ...its('drawer_cover', g), over: Drawers.coverSet(p, L[g[0]]), per: Object.fromEntries(g.map(k => [k, 2])), settings: { wall_loops: '4', sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' } }); out[out.length - 1].qty = 2 * g.length; } }
-  // wide fronts have two clips (model/lib/front_clips.scad), the same part for both ends and for all drawers; in the color of the front. five walls: as they were test-printed
+  // every front is held by two pins (model/lib/front_pins.scad): one part for both ends, for each kind of drawer; in the color of the front
   // (over: empty, because what has a number for each drawer has one)
-  { const K = ALL.filter(k => Drawers.clips(p, L[k])), C = !K.length ? [] : P0 ? Paint.alike(P0, K, opts.bed, k => [[Paint.front(k), 'body']]) : [K];
-    for (const g of C) { own('front_clip', g, 'FRONT CLIP' + which(g, C), { piece: Paint.front(g[0]), drawers: g, per: Object.fromEntries(g.map(k => [k, 2])), over: {}, settings: { wall_loops: '5' } }); out[out.length - 1].qty = 2 * g.length; } }
+  { const K = groups(ALL.filter(k => Drawers.pins(L[k])), d => Drawers.pinKind(d)), several = K.length > 1, size = d => !several ? '' : d.cover ? ` ${gd}x${d.u} for the cover` : tag(d);
+    for (const h of K) { const C = P0 ? Paint.alike(P0, h, opts.bed, k => [[Paint.front(k), 'body']]) : [h];
+      for (const g of C) { own('front_pin', g, 'FRONT PIN' + size(L[h[0]]) + which(g, C), { piece: Paint.front(g[0]), drawers: g, per: Object.fromEntries(g.map(k => [k, 2])), over: {}, settings: { wall_loops: '5' } }); out[out.length - 1].qty = 2 * g.length; } } }
   // a low drawer's bottom, with its compartments
   const floorOf = d => d.bottom === 'dividers' ? [d.bottom, d.layout] : [d.bottom];
   // slim drawers: floor and back in one piece; the front hangs on what is over it

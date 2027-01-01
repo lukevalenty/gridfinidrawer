@@ -29,7 +29,7 @@ const inPage = async (bed, use, params) => {
     }
     const go = p.steps.at(-1).goto; if (go && !ids.includes(go)) wrong.push(`${what}: goes on to ${go}`);
     // the words name only what this cabinet has
-    for (const [re, has] of [[/lock|padlock/i, () => kit.P.lock.length], [/front clip/, () => L.some((_, j) => Q.clips(j).length)], [/carry handle/, () => kit.mesh.has('carry_handle')], [/\blabel/, () => L.some((_, j) => Q.label(j))], [/its handle|the handle/, () => L.some((_, j) => Q.handle(j) || L[j].cover)], [/slider/, () => L.some((_, j) => Q.slider('left', j)) || /without sliders/.test(words)], [/word OPEN/, () => L.some(x => x.type === 'bins' && !x.low || x.cover)], [/lock cover/, () => kit.mesh.has('lock_cover')]])
+    for (const [re, has] of [[/lock|padlock/i, () => kit.P.lock.length], [/front pin/, () => L.some((_, j) => Q.pins(j).length)], [/carry handle/, () => kit.mesh.has('carry_handle')], [/\blabel/, () => L.some((_, j) => Q.label(j))], [/its handle|the handle/, () => L.some((_, j) => Q.handle(j) || L[j].cover)], [/slider/, () => L.some((_, j) => Q.slider('left', j)) || /without sliders/.test(words)], [/word OPEN/, () => L.some(x => x.type === 'bins' && !x.low || x.cover)], [/lock cover/, () => kit.mesh.has('lock_cover')]])
       if (re.test(words.replace(/It locks the cabinet|locks everything/g, '')) && !has()) wrong.push(`${what}: speaks of ${re.exec(words)[0]}`);
     if (/screwdriver|pliers|knife|hammer/i.test(words) !== !!p.tools) wrong.push(`${what}: a tool is ${p.tools ? 'announced but not used' : 'not announced'}`);
   };
@@ -55,7 +55,7 @@ const sameDrawer = async params => {
     n++; const P = InstructionsView.plan, what = `${id}, drawer ${k} from below`, name = $('#fx-drawer') ? $('#fx-drawer').selectedOptions[0].textContent : ''; if (name && !(name.includes(`-${d.n - k}`) && (!words[k].trim() || name.endsWith(words[k].trim())))) wrong.push(`${what}: it says ${name}`);
     for (const s of P.steps) if (/^(out_|drawers$)/.test(s.id)) for (const p of s.move[0].pieces) if (!mine[k].has(place(p))) wrong.push(`${what}, ${s.id}: ${place(p)} is of another drawer`);
     if (P.steps.every(s => !/^(out_|drawers$|slider)/.test(s.id))) for (const s of P.steps) for (const p of pieces(s)) { const l = /^(label|handle)@(\d+)$/.exec(p.mesh); if (l && +l[2] !== k) wrong.push(`${what}, ${s.id}: the ${l[1]} of drawer ${l[2]}`); }
-    else for (const s of P.steps) if (/^(labels|handles|clips|fins|front|ends|new|case_)/.test(s.id)) for (const p of pieces(s)) { const l = /^(label|handle)@(\d+)$/.exec(p.mesh); if (l && +l[2] !== k) wrong.push(`${what}, ${s.id}: the ${l[1]} of drawer ${l[2]}`); }
+    else for (const s of P.steps) if (/^(labels|handles|pins|front|ends|new|case_)/.test(s.id)) for (const p of pieces(s)) { const l = /^(label|handle)@(\d+)$/.exec(p.mesh); if (l && +l[2] !== k) wrong.push(`${what}, ${s.id}: the ${l[1]} of drawer ${l[2]}`); }
     if (P.part && P.part !== id.replace(/@.*/, '@' + k)) wrong.push(`${what}: asks for ${P.part}`);
   };
   const ids = [...document.querySelectorAll('.fx-tiles [data-part*="@"]')].map(b => b.dataset.part); if (!ids.length) wrong.push('no parts of drawers');

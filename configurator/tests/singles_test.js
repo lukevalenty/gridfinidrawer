@@ -18,7 +18,7 @@ for (const [name, params] of Object.entries(DESIGNS)) {
   for (const e of Plater.partsPlan(all, o)) for (const p of [e.part, ...(e.subs || []).map(s => s.part)]) ok(`${name}: ${p} of drawer ${e.drawer} is in the list`, has(p, e.drawer || 0));
   ok(`${name}: every name is there once`, new Set(L.map(x => x.name)).size === L.length && new Set(L.map(x => x.file)).size === L.length, L.map(x => x.file).join(' '));
   ok(`${name}: the cover's latch`, L.some(x => x.parts[0] === 'cover_latch') === (all.drawer_covers || []).includes('sliding'));
-  ok(`${name}: the clip of a wide front, and no bars any more`, L.some(x => x.parts[0] === 'front_clip') === (all.grid_width >= 4) && !L.some(x => x.parts.some(p => /^top_bar/.test(p))));
+  ok(`${name}: the pins of the fronts, and no bars any more`, L.some(x => x.parts[0] === 'front_pin') && !L.some(x => x.parts.some(p => /^top_bar/.test(p))));
   for (const e of L) { if (e.parts.length > 1) combs++; if (/^cover_/.test(e.parts[0])) covers++; if (e.parts[0] === 'drawer_floor' && all.covered_drawers && /BOTTOM/.test(e.name)) ok(`${name}: ${e.name} with its supports`, e.parts.includes('drawer_floor_supports')); jobs.push({ who: `${name}: ${e.name}`, e, all }); }
 }
 ok('there are bottoms with supports, and a sliding cover', combs >= 2 && covers >= 5, `${combs} ${covers}`);

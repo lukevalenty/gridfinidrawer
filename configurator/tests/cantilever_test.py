@@ -31,7 +31,7 @@ def parts():
             for k in ks: out.append((f'{name}: {p}'+('' if k is None else f' {k+1}'),{**d,'part':p,'print_layout':True,**({} if k is None else {'export_drawer':k})}))
     for n,d in (('open',{}),('lock and handle',dict(drawer_lock='blade',carry_handle=True,feet_style='printed')),('covered',dict(covered_drawers=True)),('any stack',dict(stack_any=True,feet_style='solid',bottom_edge_closed=True)),('small',dict(grid_width=2,grid_depth=2)),('narrow',dict(grid_width=1,grid_depth=2)),('large',dict(grid_width=7,grid_depth=6))):
         D={**b,**d}; add(n,D,CAB); add(n,D,DR,(0,1,2)); add(n,D,SL+['labels','handles'])
-    add('front clip',b,['front_clip'])
+    for w in(1,2,4): add(f'front pin, {w} wide',{**b,'grid_width':w,'drawer_bin_units':[6,'slim',8] if w>2 else [6,4,8]},['front_pin'],(0,1,2))
     add('lock and handle',{**b,'drawer_lock':'blade','carry_handle':True,'feet_style':'push_in'},['carry_handle','ch_dowel','lock_portal','lock_bar','tpu_feet','cabinet_bottom_feet','cabinet_bottom'])
     add('pins',{**b,'carry_handle':True,'carry_handle_pin':'M3 screw'},['carry_handle','cabinet_top'])
     add('side by side',b,['sbs_key','sbs_plugs','sbs_tall_key']); add('back code',{**b,'back_code':'link'},['cabinet_back'])

@@ -33,7 +33,7 @@ def part(D,q,k=0):
         os.rename(g,f)
     return bld.man(f)
 CABINET=('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top')
-PLANT=os.environ.get('PLANT')          # check_all.sh -t: a fault is planted, and has to be found. gap: a wall 1 mm lower, its feet cut off; lump: a grain on a foot; spring: a tongue of the top missing
+PLANT=os.environ.get('PLANT')          # check_all.sh -t: a fault is planted, and has to be found. gap: a wall 1 mm lower, its feet cut off; lump: a grain on a foot; spring: a tongue of the top missing; cover: a catch of the lock cover that doesn't spring
 def nums(D):
     g=f"{bld.N}/cache/tg_{hashlib.sha1((_f+HASH+'|'.join(D)).encode()).hexdigest()[:16]}.echo"
     if not os.path.exists(g):
@@ -43,6 +43,7 @@ def nums(D):
     if not m or 'undef' in m.group(1): raise RuntimeError(next((l for l in t.split('\n') if 'ssert' in l or 'ERROR' in l),t[-300:])[:260])
     return json.loads(m.group(1))
 v=lambda a,b:(a^b).volume()
+from check_cover import bent          # a beam bent down at its end
 def case(c):
     D=C[c]; bad=[]
     try: N=nums(D)
@@ -78,11 +79,20 @@ def case(c):
             i,j=(4,0) if v(s.translate((.3,0,0)),M)<v(s.translate((-.3,0,0)),M) else (0,4); g=(s^box((b[0]+i,b[1],b[2]),(b[3]-j,b[4],b[5]))).min_gap(M,1.)
             if g<.25: bad.append(f'a spring of the {n} at {at(b[:3])} is only {g:.2f} mm free')
     if N[7][0]:          # the lock
-        F,K=[part(D,q) for q in('lock_frame','lock_bar')]; low=lambda z:tr(F,0,0,-z); n1('lock_frame',F); kind_,way,lift,s0,aside=N[7]; A=X+B0; Z=np.arange(0,wait+.01,.4)
+        F,K=[part(D,q) for q in('lock_frame','lock_bar')]; low=lambda z:tr(F,0,0,-z); n1('lock_frame',F); kind_,way,lift,s0,aside=N[7][:5]; A=X+B0; Z=np.arange(0,wait+.01,.4)
         say('lock frame down into the sides',max(v(low(-z),A) for z in(*np.arange(2,30,2.),*-Z)),.05); say('lock frame waits',v(low(wait),B+X+Q),.05); say('top over the waiting lock frame',max(v(tr(T0,0,-y,0),low(wait)) for y in Y),.05)
         if kind_==2: say('lock bar into the top',max(v(tr(K,s0,0,-z),T) for z in(0,1,3,6,9,12)),.05); say('top with its bar over the sides',max(v(tr(K,s0,-y,z),X+low(wait)) for y in Y for z in(0,.7)),.05)
         say('lock frame up into top and bar',max(v(low(z),T+X+B0+tr(K,s0,0,0)) for z in Z),.05)
-        if kind_==2: C_=part(D,'lock_cover'); say('lock cover on',max(v(tr(C_,aside,*p),T+X+F+tr(K,s,0,0)+(tr(F,0,0,0) if s else tr(F,0,0,lift))) for s in(0,s0) for p in((0,0),(0,-1),(0,-2),(0,-3),(0,-4.5),(-2,-4.5),(-6,-4.5),(-12,-4.5),(-20,-4.5))),.05); hold('lock cover on while the frame waits',C_,low(wait),(0,0,-2))
+        if kind_==2:          # the cover: from below, `aside` to the right of its place, then to the left. Its two catches are bent down on that way (check_cover.py looks at how they hold)
+            C_=part(D,'lock_cover'); a_=[part(D,f'lock_catch{i}') for i in(0,1)]; S_=C_-a_[0]-a_[1]; room=lambda s:T+X+F+tr(K,s,0,0)+(tr(F,0,0,0) if s else tr(F,0,0,lift)); ON=[(aside,y,z) for y,z in((-20,-4.5),(-12,-4.5),(-6,-4.5),(-2,-4.5),(0,-4.5),(0,-3),(0,-2),(0,-1),(0,-.02))]+[(float(x),0,-.02) for x in np.arange(aside,-.01,-.5)]+[(0,0,0)]
+            if PLANT=='cover': S_=S_+a_[1]; a_[1]=m3.Manifold()          # (a catch that does not spring)
+            down=S_+sum((bent(m,*k[:2],k[2]+.1) for m,k in zip(a_,N[7][5]) if m.volume()>0),m3.Manifold())          # so far they have to be bent for their blocks to pass under the top: with that the cover goes in without touching anything
+            say('lock cover on',max(v(tr(S_,*p),room(s)) for s in(0,s0) for p in ON),.05); say('lock cover on, its catches bent down',max(v(tr(down,*p),room(s0)) for p in ON[:-1]),.05)
+            for i,(m,k) in enumerate(zip(a_,N[7][5])):
+                if m.volume()<=0: continue
+                z=[(lambda o:0. if o.volume()<1e-5 else o.bounding_box()[5]-o.bounding_box()[2])(tr(m,*p)^T) for p in ON]; say(f'lock cover, catch {i+1}: it is pressed down so far',max(z),k[2]+.02); say(f'lock cover, catch {i+1}: it rests bent',z[-1],.01)
+                if max(z)<k[2]*.6: bad.append(f'lock cover, catch {i+1}: no click')
+            hold('lock cover on while the frame waits',C_,low(wait),(0,0,-2))
         d=len(u)-1; W=tr(part(D,'drawer:whole',d),0,0,N[5][d]); x=max(v(tr(W,0,-y,0),low(wait)) for y in(0,1,2,5,10,20)); bad+=[] if x>9 else [f'the top drawer goes in while the lock frame waits ({x:.1f})']
     hold('side up',X,B,(0,0,.6)); hold('side out',L,B,(-.6,0,0)); hold('side to the rear',X,Q,(0,.6,0)); hold('side to the rear, without the back',X,B,(0,.7,0)); hold('back out',Q,X,(0,.6,0)); hold('back out, below',Q,B0,(0,.6,0)); hold('back out, above',Q,T0,(0,.6,0)); hold('back up',Q,T0+B0+X,(0,0,.6)); hold('back down',Q,B,(0,0,-1.)); hold('top up',T,X,(0,0,.6)); hold('top forward, without the back',T,X,(0,-.7,0)); hold('top forward, no spring',T0,Q,(0,-.6,0)); hold('top to the rear',T0,X,(0,.6,0)); hold('bottom forward, no spring',B0,Q,(0,-.7,0)); hold('side out at the top',L,T,(-.6,0,0))
     for k,x in enumerate(u):

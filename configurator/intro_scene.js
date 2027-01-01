@@ -144,7 +144,7 @@ function make(canvas, o = {}) {
     for (const u of plan.units) {
       if (!only(u) || u.unit === 'bin' && !full) continue; const mesh = units.get(u.key); if (!mesh) { if (u.unit === 'bin') continue; throw new Error('missing ' + u.key); }      // (a bin that is not here yet lies in a drawer that stays shut)
       let parent;
-      if (/^(drawer_|front_clip_|labels|handles|slider_|pull|bin|hf)/.test(u.unit)) {
+      if (/^(drawer_|front_pin_|labels|handles|slider_|pull|bin|hf)/.test(u.unit)) {
         const d = c.d[u.drawer] || (c.d[u.drawer] = { all: group(c.all), parts: {}, sl: {} });
         if (/^slider/.test(u.unit)) { parent = d.sl[u.unit.slice(7)] = group(c.all, ...u.at); parent.userData.home = u.at; } else { const short = u.unit === 'bin' ? 'bin' + u.bin : /^drawer_cover/.test(u.unit) ? 'slat' + u.bin : u.unit.replace('drawer_', ''); parent = d.parts[short] = group(d.all, ...u.at); parent.userData.home = u.at; }
         if (u.unit === 'bin') { const b = D.bins[name][u.drawer][u.bin], own = { g: parent, b, drawer: u.drawer, home: u.at }; c.bins.push(own); own.things = thingsOf(b); for (const t of own.things) { parent.add(t.g); t.g.position.set(t.at[0], t.at[1], t.at[2] + b.floor); t.g.quaternion.copy(t.q); } }
@@ -497,7 +497,7 @@ function make(canvas, o = {}) {
           if (keys[it.part]) for (let a = 0; a < it.many; a++) add(keys[it.part], orange, 25 * (a % 2), 18.6 * (a >> 1));
           else if (/^labels/.test(it.part)) for (let a = 0; a < rows[it.n].params.num_drawers; a++) { const e = units.get(words[word++ % words.length]); for (const b of e.bodies) put(group(inner, 0, 0, 17.1 * a), geometry(b), of(root.Units.tag('labels', b.i, 0), it.n)); }
           else if (it.part === 'handles') kit.get(it.n).units.filter(u => u.unit === 'handles').forEach((u, a) => { for (const [geo, tag] of pieceOf(it.n, 'handles', u.drawer)) put(group(inner, 0, 0, HANDLES * a), geo, of(tag, it.n)); });
-          else { for (const [geo, tag] of pieceOf(it.n, it.part === 'front_clip' ? 'front_clip_left' : it.part, it.drawer)) add(geo, of(tag, it.n)); if (it.part === 'cabinet_bottom') for (const [geo, tag] of pieceOf(it.n, 'feet')) add(geo, of(tag, it.n)); }
+          else { for (const [geo, tag] of pieceOf(it.n, it.part === 'front_pin' ? 'front_pin_left' : it.part, it.drawer)) add(geo, of(tag, it.n)); if (it.part === 'cabinet_bottom') for (const [geo, tag] of pieceOf(it.n, 'feet')) add(geo, of(tag, it.n)); }
           // turned as it prints, then moved so that its middle is where the planner has it, and its lowest point on the plate
           const end = new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 0, 1), it.rot * Math.PI / 180).multiply(turn), v = new T3.Vector3();
           inner.updateMatrixWorld(true); const back = h.matrixWorld.clone().invert(), local = new T3.Matrix4(); const mid = new T3.Box3(); inner.traverse(m => { if (m.isMesh) { local.multiplyMatrices(back, m.matrixWorld); const a = m.geometry.attributes.position; for (let c = 0; c < a.count; c += 3) mid.expandByPoint(v.fromBufferAttribute(a, c).applyMatrix4(local)); } });
@@ -598,8 +598,8 @@ function make(canvas, o = {}) {
     if (d.floor === undefined) d.floor = tableZ - Math.min(...['floor', 'side_left', 'face'].map(n => lowest(p[n])));
     const push = 10 * g(0.17, 0.035), low = 0.8 * g(0.20, 0.012); d.all.visible = u > a;
     at(p.floor, 0, 0, 420 * down(0, 0.07)); for (const [n, x, o] of [['side_left', 0.05, -1], ['side_right', 0.075, 1]]) { at(p[n], o * 190 * g(x, 0.06), push, -low); see(p[n], u > a + x); }
-    at(p.back, 0, push, 260 * down(0.11, 0.06) - low); see(p.back, u > a + 0.11); const on = u > a + 0.20; for (const n of ['face', 'labels', 'handles', 'pull']) { at(p[n], 0, -170 * g(0.20, 0.06), 6.2 * g(0.262, 0.022)); see(p[n], on); }
-    for (const [n, o] of [['front_clip_left', -1], ['front_clip_right', 1]]) { at(p[n], o * 120 * g(0.284, 0.035), 0, 0); see(p[n], u > a + 0.284); }      // (the two clips of a wide front: from its ends)
+    at(p.back, 0, push, 260 * down(0.11, 0.06) - low); see(p.back, u > a + 0.11); const on = u > a + 0.20; for (const n of ['face', 'labels', 'handles', 'pull']) { at(p[n], 0, -170 * g(0.20, 0.06), 0); see(p[n], on); }
+    for (const [n, o] of [['front_pin_left', -1], ['front_pin_right', 1]]) { at(p[n], o * 120 * g(0.262, 0.05), 0, 0); see(p[n], u > a + 0.262); }      // (the two pins that hold it: into its ends)
     for (const n in p) if (/^bin/.test(n)) { at(p[n], 0, 0, 0); see(p[n], u > a + 0.30); }
     const up = smooth((u - 0.757) / 0.05), f = snap((u - 0.79) / 0.12); if (u < 0.91) d.all.position.set(0, -AWAY - 60 * smooth((u - 0.757) / 0.045) * (1 - f) + AWAY * f, d.floor * (1 - up)); else slide(d, 110 * span(END + (u - 1), END + 0.02, END + 0.2));
   }
