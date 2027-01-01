@@ -11,7 +11,7 @@
 // the part that receives it subtracts the matching socket from the same placement.
 
 /* [Part] */
-part = "assembly"; // [assembly, drawer_floor, drawer_floor_supports, front_clip, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, lock_portal, lock_bar, lock_cover, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
+part = "assembly"; // [assembly, drawer_floor, drawer_floor_supports, front_pin, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, lock_portal, lock_bar, lock_cover, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
 // Export single parts in their print orientation, on the bed (off = in assembly position)
 print_layout = true;
 // Which drawer (0 = bottom) single drawer parts are exported for, when drawers differ in height
@@ -425,12 +425,10 @@ include <lib/short_bridges.scad>       // ceilings over long grooves
 include <lib/guide_block.scad>
 include <lib/joints_cabinet.scad>
 include <lib/joints_solid.scad>
-include <lib/front_opens.scad>          // how a front comes off again
-include <lib/front_clips.scad>          // what carries a wide bottom's front edge
+include <lib/front_pins.scad>           // the front, and the two pins that hold it
 include <lib/joints_drawer.scad>
 include <lib/bottoms.scad>
 include <lib/one_piece.scad>
-include <lib/slim_front.scad>
 include <lib/slim.scad>
 include <lib/low_drawer.scad>
 include <lib/one_layer.scad>
@@ -636,9 +634,8 @@ module drawer_face() if (ol_()) {} else if (lw_() > 0) ls_face(); else if (th_()
         sd_face_cut();
         
         face_frame() { handle_cut(hs()); label_slot_cut(); }
-        words("drawer_face"); po_words();
+        words("drawer_face");
     }
-    sd_face_add();
     face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
 }
 function pull_off() = pull_apart || view_unit != "";
@@ -921,7 +918,7 @@ module part_asm(name) {
     else if (name == "cabinet_bottom") cabinet_bottom();
     else if (name == "cabinet_back") cabinet_back();
     else if (name == "drawer_floor_supports") { sd_floor_supports(); }
-    else if (name == "front_clip_left" || name == "front_clip_right") { if (kc_on()) kc_home(name == "front_clip_right"); }
+    else if (name == "front_pin_left" || name == "front_pin_right") { if (pn_on()) pn_home(name == "front_pin_right"); }
 }
 function m_apply(M, p) = [for (i = [0 : 2]) M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3]];
 // lowest corner of an assembly-space box after the part's print pose
@@ -939,7 +936,7 @@ else in_drawer(export_drawer) export_part(part);
 module export_part(part) {
 where(part);
 if (part == "drawer_floor") posed(part) dc_rest(drawer_apart) drawer_floor();
-if (part == "front_clip" && kc_on()) translate([0, 5, 0]) kc_clip();        // two for each front that has a channel for them
+if (part == "front_pin" && pn_on()) pn_pin();        // two for each front
 if (part == "drawer_floor_supports") posed("drawer_floor") sd_floor_supports();        // (covered drawers: printed together with the bottom)
 else if (part == "drawer_body") posed(part) dc_rest(drawer_apart) op_all();
 else if (part == "drawer_side_left") posed(part) drawer_side();

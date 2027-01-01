@@ -82,38 +82,8 @@ module op_runner() { b = op_ry[1];
 // The hook's underside leans by 45 degrees down to the corner's post. The catch is the ceiling of a window: a bridge, held on both sides.
 op_cy = 14;                             // the lower corner is solid this deep
 bf_post = 9;                            // ... and the post over it (beside the bins)
-bf_low = 1.5;                           // the slope starts so much lower than the hook's tip needs: the window's outer side stands on it
-bf_ty = sp_r + 0.35;                    // the window: from the post to here
-function bf_z0() = oh_u() + 2.4 - bf_low - oh_R(sp_h(oh_u()));      // the slope at the post
 module op_corner() { op_pl(op_z0(), op_zl()) let (r = cl_ya()) polygon([[-dt, 0.2], [-dt + 0.2, 0], [0, 0], [0, op_cy + 3], [-dt + op_w - 0.5, r - 0.4], [-dt, r - 0.4]]);
     intersection() { op_box(0, 0, op_L, 0.01); translate([-dt, 0, op_z0()]) cube([dt, bf_post, side_z1() - op_z0()]); } }
-module bf_hook() { z = oh_u(); p = sp_h(z); R = oh_R(p); W = sp_w[1] + sp_b; a = bf_z0();
-    // (beveled at its tip as the hook is)
-    module tip(w) translate([z - 40, 0, 0]) rotate([90, 0, 90]) linear_extrude(80) polygon([[-1, 0], [R - oh_c, 0], [R, oh_c * 0.8], [R, w - oh_c * 0.8], [R - oh_c, w], [-1, w]]);
-    module under(d = 0) polygon([[a - 0.6 + d, -0.6], [a + R + d, R], [z + oh_n - 0.01, R], [z + oh_n - 0.01, -0.6]]);
-    or_at_E(false) {
-    oh_hook(z, p);
-    intersection() { linear_extrude(p[1]) under(); tip(p[1]); }
-    difference() {
-        intersection() { translate([0, 0, sp_w[1] - 0.6]) linear_extrude(W - sp_w[1] + 0.6) under(); tip(W); translate([0, -5, 0]) cube([sp_z0() + sp_bh, 30, 20]); }
-        // the window, and the slope under its outer side
-        translate([-50, 0, sp_w[1]]) cube([50 + sp_z0(), bf_ty, 9]);
-        multmatrix([[1, 0, 1, -sp_w[1]], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) translate([0, 0, sp_w[1] - 0.01]) linear_extrude(9) polygon([[a - 30, -1], [a - 1, -1], [a + R + 1, R + 1], [a - 30, R + 1]]);
-        sp_bump_bevel();
-    }
-} }
-// what the front gives up for it
-module bf_room() or_at_E(false) let (z = oh_u(), p = sp_q(z), R = oh_R(p) + 0.25 + ob_g, a = bf_z0() - sp_up - 0.6) {
-    intersection() { sp_room(z, p, false); translate([a - 9, -2, -5]) cube([99, 40, 40]); }
-    translate([0, 0, -oh_x]) linear_extrude(p[1] + 2 * oh_x) polygon([[a - 1, -1], [a + R, R], [sp_f(z), R], [sp_f(z), -1]]);
-    hull() for (q = [[0.8, -0.01], [0, 0.8]]) translate([a + q[1] - q[0], q[1] - 0.01, -oh_x - q[0]]) cube([sp_f(z) - a - q[1] + q[0], 0.01, p[1] + 2 * oh_x + 1.4 * q[0]]);
-    // (beside the hook, for the window's outer side: it starts with that side's slope, so its edge over the spring's room is short enough for a bridge)
-    let (s0 = a + bf_ty, s1 = sp_z0() + sp_bh + 0.6, t0 = sp_w[1], t1 = sp_w[1] + sp_b + 0.25) translate([0, bf_ty - 0.3, 0]) rotate([90, 0, 0]) mirror([0, 0, 1]) linear_extrude(R - bf_ty + 0.3) polygon([[s0, t0 - 0.1], [s0, t0], [s0 + t1 - t0, t1], [s1, t1], [s1, t0 - 0.1]]);
-    // (the window's outer side comes in past the spring's lower part, under its tooth)
-    translate([a + bf_ty - 0.3, -1, sp_w[1]]) cube([sp_z0() + sp_bh - sp_up + 0.4 - a - bf_ty + 0.3, bf_ty + 1, sp_b + 0.2]);
-    sp_prop_room();
-}
-
 // ---------------------------------------------------------------- floor
 function op_plate() = max(flat_floor_thickness, max(gw, gd) > 150 ? 3.0 : 2.4);
 function op_top() = op_z0() + op_plate();
@@ -145,7 +115,6 @@ function op_cap() = min(xd_cap, op_bh());
 function op_bh() = xd_bh;                  // the blocks: as high as on other floors, whatever the bottom is like: the front does not know it
 module op_hooks() xd_floor_face() let ($c = xd_put(xd_c, op_hh(), fl_t - op_hh())) children();
 module op_blocks(p) let ($bh = op_bh()) xd_lugs_face(p);
-module bf_tabs() translate([0, 0, op_z0() - jt_z0]) children();          // the floor's tabs start on this body's bed
 module op_floor() {
     z0 = op_z0(); y0 = op_one() ? -face_t + op_fw : 0;      // (in one piece the floor runs on into the front)
     if (bt_grid()) difference() {
@@ -187,7 +156,7 @@ module op_body() {
             op_lr() { op_runner(); if (cl_on()) { cl_shoulder(); cl_anchor(); cl_fence(); }
                 if (!op_one()) op_corner(); }
             if (op_one()) op_front();
-            else { bf_tabs() tf_tabs(); op_lr() bf_hook(); }
+            else { pn_bottom(); op_lr() pn_wall(); }
         }
         if (cl_on()) op_lr() cl_slot();
         if (op_one()) face_frame() { handle_cut(hs(), up = true); label_slot_cut(); }
@@ -216,11 +185,9 @@ module op_words() if (assembly_marks && !$jm_off) let (g = model_sizes(), n = wl
 module op_face() {
     difference() {
         face_blank();
-        op_lr() bf_room();
-        bf_tabs() tf_slots(face_z0_() - op_z0() + jt_z0);
+        pn_face_cut();
         face_frame() { handle_cut(hs()); label_slot_cut(); }
-        words("drawer_face"); po_words();
+        words("drawer_face");
     }
     face_frame() { if (!pull_off()) handle_add(hs()); label_slot_add(); }
-    if (!sd_no_spring) op_lr() or_at_E(false) sp_prop();
 }
