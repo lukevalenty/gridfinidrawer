@@ -4,7 +4,7 @@
 #   hold    the catch goes to the front until something solid stops it. Is it still behind the wall then, plastic against plastic? If not, only its spring holds it there: it slips at k * e / tan(a), e: how deep it is in,
 #           a: the slope where the two round corners touch. Wanted: 30 N (face x 60 N/mm2), toward UNLOCK
 #   edges   an edge of the bar that looks toward UNLOCK and has no cover under it at LOCK pushes the cover's rim as soon as it gets there, as hard as a hand can
-#   rest    at home nothing is bent, bar and frame touch none of the catches; if the main catch is loose the second one stops the cover while the hooks still hold it up (5 wide and more);
+#   rest    at home nothing is bent, bar and frame touch none of the catches; if the main catch is loose the second one stops the cover while the hooks still hold it up;
 #           it goes in from below with bar and frame in place, the bar at UNLOCK; nothing stands lower than 0.1 under the panel; one body
 import sys,os,json,re,subprocess,tempfile,itertools,numpy as np,trimesh,manifold3d as m3
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +15,7 @@ THIN,ROUND,SPRING=.1,.3,.94
 PARTS=dict(top='cabinet_top();',cover='sl_cover();',arm='translate([0,0,cab_z1]) sl_arm();',bar='sl_bar(0);',frame='sl_frame();',slider='sl_moving(1);',walls='cabinet_side(); cabinet_side(right=true);')
 if not PLANT: PARTS['arm2']='translate([0,0,cab_z1]) sl_arm2();'
 def get(w,k):
-    f=f'{T}/{w}_{k}'; num='echo(NUM=[cab_z1,sl_side,sl_catch()[0],sl_catch()[1]'+(']' if PLANT else ',sl_kr1,sl_h0,sl_hn,sl_two?1:0,sl_kh,sl_kh2]')+');'
+    f=f'{T}/{w}_{k}'; num='echo(NUM=[cab_z1,sl_side,sl_catch()[0],sl_catch()[1]'+(']' if PLANT else ',sl_kr1,sl_h0,sl_hn,sl_two?1:0,sl_kh,sl_two?sl_kh2:sl_kh3,sl_kr2]')+');'
     old='' if not PLANT else f'include <{HERE}/check_cover_{"old" if PLANT=="1" else "last"}.scad>\n'
     open(f+'.scad','w').write(f'include <{MODEL}>\n{old}part="none"; print_layout=false; assembly_marks=false; $jm_off=true; grid_width={w}; grid_depth=4; num_drawers=2; bin_units=5; covered_drawers=true; drawer_lock="blade"; lock_type="spring";\n{PARTS.get(k,num)}\n')
     e='off' if k in PARTS else 'echo'; r=subprocess.run([OPENSCAD,'--backend=manifold','-o',f'{f}.{e}',f+'.scad'],capture_output=True,text=True)
@@ -63,11 +63,10 @@ def one(w):
     c=max([v(mv(bar,s,dy,-.35),A+A2) for s in np.arange(-.8,12.81,.4) for dy in(-.3,.3)]+[v(mv(fr,dx,dy,h-.1),A+A2) for h in np.arange(0,2.61,.2) for dx in(-.4,.4) for dy in(-.3,.3)]); say(c<.01,f'bar and frame against the catches, over their whole way with all their play: {c:.2f} mm3')
     a=(v(mv(body,-way(body,top,(-1,0,0))-.3,0,0),top)-v(mv(body,-way(body,top,(-1,0,0))-.1,0,0),top))/.2; say(a>=5,f'toward LOCK its hooks stand on {a:.1f} mm2')
     if not PLANT:
-        kr1,h0,hn,two,kh,kh2=num[4:]; d=body+bent(A,kr1,h0+10.9,kh+.1)+bent(A2,hn-12.6,hn+5.95,kh2+.1); E=top+mv(bar,12,0,.03)+fr+P['slider']
+        kr1,h0,hn,two,kh,kh2,kr2=num[4:]; d=body+bent(A,kr1,h0+10.9,kh+.1)+bent(A2,kr2,hn+(5.95 if two else 8.1),kh2+.1); E=top+mv(bar,12,0,.03)+fr+P['slider']
         q=min(max(v(mv(d,x,0,-k),E) for k in np.arange(0,6,.25)) for x in(5.5,5.6)); r=max(v(mv(d,x,0,0),E) for x in np.arange(0,5.61,.4)); s=v(mv(d,5.55,0,-.01),P['walls']); say(q<.05 and r<.05 and s<.05,f'in from below, blocks bent down: straight up {q:.2f}, slid home {r:.2f}, cabinet sides {s:.2f} mm3 in the way')
         n=way(C,top,(1,0,0)); say(n<=.25,f'at home it can go {n:.2f} toward UNLOCK')
-        if two: n=way(body+A2,top,(1,0,0),7); g=way(mv(body,n+.3,0,0),top,(0,0,-1)); say(n<3.5 and g<.3,f'the main catch loose: stops after {n:.1f}, hangs {g:.2f} lower, no more')
-        else: o.append((None,f'{w} wide: no second catch (no bay for it in the top)'))
+        n=way(body+A2,top,(1,0,0),7); g=way(mv(body,n+.3,0,0),top,(0,0,-1)); say(n<3.5 and g<.3,f'the main catch loose: stops after {n:.1f}, hangs {g:.2f} lower, no more')
     lo=C.bounding_box()[2]; say(lo>-.101 and len(C.decompose())==1,f'lowest {lo:.2f}, {len(C.decompose())} body'); return o
 if __name__=='__main__':
     bad=0

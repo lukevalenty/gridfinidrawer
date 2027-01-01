@@ -1,5 +1,5 @@
 // The drawer lock with a lock spring that prints in place: lock_type = "spring". Widths 3 to 7.
-// The usual lock since 29 December 2026: the whole lock is test-printed 3 wide and good, wider ones are not printed yet, so the configurator still calls it experimental.
+// The usual lock since 29 December 2026: the whole lock is printed 3 and 5 wide and good (the lock cover of today 5 wide, 31 December: its shape is frozen), other widths are not printed yet, so the configurator still calls it experimental.
 //
 //   CABINET TOP   carries the lock spring under its skin: a slider on three links and a springy arm (lib/spring_lock_data.scad). It snaps to both ends of its way and rests relaxed there.
 //                 The slider's arm reaches forward over the lock frame and ends in a knob
@@ -245,12 +245,15 @@ module sl_bar(s = 0) translate([s, 0, cab_z1]) let (x0 = sl_lugs[0] - sl_S - sl_
 // play, rounded corners and a thin print it slipped at 1 N, and the bar's left end, which at LOCK stands out past the cover, caught on the cover's end and pushed it: printed 5 wide, December 2026)
 //   main catch    a block, 2.5 high, between a hook of the cover and the far wall of the bay: pushed toward UNLOCK, plastic stands against plastic. It sits on the end of a beam that bends down and springs up.
 //                 Its face bears low, at the beam's middle or under it, so the push does not turn it out. A fingernail over the ledge in the opening draws it down
-//   second catch  (5 wide and more) a shorter block in the last bay, on a tongue at the cover's right end. Were the first one ever loose, the cover stops after 3, its hooks still hold it up
+//   second catch  a shorter block in the last bay, on a tongue at the cover's right end (3 and 4 wide there is no room: on a small beam, in the bay of a hook that has 20 free to its right). Were the first one ever loose, the cover stops after 3, its hooks still hold it up
 //   left end      reaches under the bar's end, also at LOCK: no edge there for the bar to push
 //   at home nothing is bent. Bar and frame touch neither beam nor tongue
 sl_h0 = max([for (x = sl_rt) if (x + 5 < sl_rel - 9) x]);                     // the hook before the ring
 sl_kr1 = min([for (x = sl_rt) if (x - 2.4 > sl_rel + 19) x]) - 2.4;           // the beam's root, before another hook. (Hooks between are left out)
-sl_hn = max(sl_rt); sl_two = sl_n() >= 5;                                      // the last hook
+sl_two = sl_n() >= 5;                                                           // where the second catch is: at the right end, or on a small beam
+sl_hn = sl_two ? max(sl_rt) : sl_right ? sl_rt[1] : sl_rt[0];                   // ... beside this hook
+sl_kr2 = sl_two ? sl_hn - 12.6 : sl_n0 - 11.6;                                  // its root (the small beam's: 2.7 before the opening under the crossbar's low place)
+sl_kh3 = 1.7; sl_kt3 = 1.3;                                                     // the small beam's block and its top
 sl_kh = 2.5; sl_kh2 = 2.1; sl_kt = 2.1; sl_ky = 10.8;                           // the blocks' heights over the panel's underside, the beam's top, how far the blocks reach to the rear
 function sl_catch() = [sl_h0 + 5.95, sl_h0 + 10.9];      // the main block (checks/check_cover.py)
 function sl_hooks() = [for (x = sl_rt) if (x + 5 < sl_rel - 9 || x > sl_kr1) x];
@@ -271,7 +274,7 @@ module sl_arm() let (w = sl_rel, x = sl_h0) {
         sl_yz(w + 0.2, w + 11) polygon([[5.7, sl_cb + 0.3], [6, sl_cb], [7.6, sl_cb], [7.6, 0.5], [6.3, 0.5], [6.1, 0.7], [5.7, 0.7]]);
     }
 }
-module sl_arm2() if (sl_two) let (x = sl_hn) difference() {
+module sl_arm2() if (!sl_two) sl_arm3(); else let (x = sl_hn) difference() {
     union() {
         sl_block(x, x + 8.1, sl_kh2);
         sl_box([x - 12.6, 4.2, sl_cb], [sl_c1 - 2.4, 7.2, 0.7]);
@@ -279,12 +282,19 @@ module sl_arm2() if (sl_two) let (x = sl_hn) difference() {
     }
     sl_yz(x + 8.7, sl_c1 - 3) polygon([[5.5, 9], [5.5, 0.7], [5.7, 0.5], [7.3, 0.3], [7.3, 9]]);       // thinner at the rear: a nail goes over it
 }
+// 3 and 4 wide. The ledge for the nail is thin: the crossbar is close above it
+module sl_arm3() let (x = sl_hn) {
+    sl_block(x, x + 8.1, sl_kh3);
+    sl_yz(x + 6.3, sl_kr2 + 0.5) polygon([[7.5, sl_cb], [8.8, sl_cb], [9.2, sl_cb + 0.4], [9.2, sl_kt3], [7.5, sl_kt3]]);
+    sl_yz(x + 6.6, x + 13) polygon([[5.7, 0.3], [5.7, sl_cb + 0.2], [5.9, sl_cb], [7.6, sl_cb], [7.6, 0.3]]);
+}
 // the room for them in the cover
 module sl_room() let (w = sl_rel, x = sl_h0, n = sl_hn) {
     sl_box([x + 5, 7.25, -1], [sl_kr1, 9.4, 9]);        // (the plate's edge in front of the beam: it cannot yield to the front)
     sl_pl(-1, 9, [[w - 0.3, 7.3], [w - 0.3, -1.5], [w + 0.5, -2.3], [w + 13.2, -2.3], [w + 14, -1.5], [w + 14, 7.3]]);      // the opening for the finger
     sl_box([sl_c1 - 1.2, 0, -1], [sl_c1 + 1, 9.4, 9]);      // the cabinet's side stands there while the cover goes up
     if (sl_two) { sl_box([n - 12.6, 3.9, -1], [sl_c1 + 1, 7.5, 9]); sl_box([n + 5, 3.9, -1], [sl_c1 + 1, 9.4, 9]); }
+    else { sl_box([n + 5, 7.25, -1], [sl_kr2, 9.4, 9]); sl_box([n + 6.2, 2, -1], [n + 13.4, 7.3, 9]); }
 }
 // the left end goes on under the bar's end, in front of the cabinet's side
 module sl_tab() sl_pl(sl_cb, sl_pl, [[sl_c0 + 2.5, -4.6], [sl_c0 - 6.4, -4.6], [sl_c0 - 7.6, -3.4], [sl_c0 - 7.6, -0.3], [sl_c0 + 2.5, -0.3]]);
@@ -301,7 +311,7 @@ module sl_cover() translate([0, 0, cab_z1]) let (w = sl_rel, f0 = max(max([for (
             sl_room();
         }
         sl_arm(); sl_arm2();
-        sl_shoulder(sl_h0); if (sl_two) sl_shoulder(sl_hn);
+        sl_shoulder(sl_h0); sl_shoulder(sl_hn);
         sl_tab();
     }
     for (e = [[c0, 1], [c1, -1]]) {
