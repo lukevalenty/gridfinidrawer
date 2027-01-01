@@ -2,7 +2,7 @@
 #     check_together.py [CASE ...]      no name: all of them.    
 # Cabinet: a side down into the bottom, forward; with the lock its frame down into the sides, where it waits; the top on the sides, too far
 # forward, then to the rear; last the back, from behind, too far toward the bottom, then toward the top. With the lock the bar lies in the top before (all this upside down, the top on the table), and through the open front the frame goes into top and bar, the bar to LOCK, the cover on. Drawer: walls straight on, the back down between them, all forward,
-# up; the front on, down; in wide ones a clip in from each end of the front. On the way nothing may touch by more than a trace (what springs bends on that way, so it is left out there; how far it has to give way is measured on its own). Closed: no overlap, every part in one piece.
+# up; the front straight on, a pin into each end of it (more in check_front_pins.py). On the way nothing may touch by more than a trace (what springs bends on that way, so it is left out there; how far it has to give way is measured on its own). Closed: no overlap, every part in one piece.
 # Then every part is pushed 0.6 mm each way it could come off: something solid has to be in the way.
 import sys,os
 os.environ.setdefault('OMP_NUM_THREADS','2')
@@ -88,32 +88,24 @@ def case(c):
     for k,x in enumerate(u):
         kind=N[6][k]; s=f'drawer {len(u)-k}: '
         if (x,kind) in list(zip(u,N[6]))[:k] or kind in(0,4): continue          # (seen already; or one piece: nothing to put together)
-        if kind==1:          # slim, low: the front goes on 4 mm too far right, then left (more in check_front_off.py); the sides hang on the bottom
-            F,W,W2,E=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_face')]; Y=F+W+W2
-            for q,m in(('bottom',F),('left',W),('right',W2),('front',E)): n1(s+q,m)
-            E0=part(D+['sd_no_spring=true'],'drawer_face',k); say(s+'closed: front',v(E,Y),.05); say(s+'closed: walls in bottom',v(W+W2,F),6); say(s+'front on',max(v(tr(E0,4,-y,0),Y) for y in(9,7,5,3,1,0)),.05); say(s+'front to the left',max(v(tr(E0,float(x),0,0),Y) for x in np.arange(0,4.1,.5)),.05)
-            hold(s+'front off',E0,Y,(0,-.5,0)); hold(s+'front to the right',E,Y,(.6,0,0)); hold(s+'front further left',E,Y,(-.6,0,0))
-            hold(s+'wall out',W,F,(-1,0,0)); hold(s+'wall back',W+W2,F,(0,1,0)); hold(s+'wall forward',W+W2,F+E,(0,-1,0)); hold(s+'front up',E,Y,(0,0,.6)); hold(s+'front down',E,Y,(0,0,-.6)); continue
+        pins=part(D,'front_pin_left',k)+part(D,'front_pin_right',k)
+        if kind==1:          # slim, low: the sides hang on the bottom
+            F,W,W2,E_=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_face')]; Y_=F+W+W2; EP=E_+pins
+            for q,m in(('bottom',F),('left',W),('right',W2),('front',E_)): n1(s+q,m)
+            say(s+'closed: front and pins',v(E_,Y_)+v(pins,Y_+E_),.05); say(s+'closed: walls in bottom',v(W+W2,F),6); say(s+'front on',max(v(tr(E_,0,-y,0),Y_) for y in(9,7,5,3,1,.3)),.05)
+            hold(s+'front off',EP,Y_,(0,-.7,0)); hold(s+'wall out',W,F,(-1,0,0)); hold(s+'wall back',W+W2,F,(0,1,0)); hold(s+'wall forward',W+W2,F+EP,(0,-1,0)); hold(s+'front up',EP,Y_,(0,0,.6)); hold(s+'front down',EP,Y_,(0,0,-.6)); continue
         if kind==3:          # a body in one piece with a front of its own
-            A=part(D,'drawer_body',k); E=part(D,'drawer_face',k); up=N[1][2]
-            n1(s+'body',A); say(s+'closed: front in body',v(A,E),.05); say(s+'front on',max(v(tr(E,0,-y,up),A) for y in(9,7,5,3,1,.1)),.05); say(s+'front down',max(v(tr(E,0,-.02,z),A) for z in(6,5,4)),.05)
-            hold(s+'front off',E,A,(0,-.6,0)); hold(s+'front up',E,A,(0,0,.6)); hold(s+'front aside',E,A,(.6,0,0)); continue
+            A=part(D,'drawer_body',k); E_=part(D,'drawer_face',k)
+            n1(s+'body',A); say(s+'closed: front and pins in body',v(A,E_)+v(pins,A+E_),.05); say(s+'front on',max(v(tr(E_,0,-y,0),A) for y in(9,7,5,3,1,.1)),.05)
+            hold(s+'front off',E_+pins,A,(0,-.7,0)); hold(s+'front up',E_+pins,A,(0,0,.6)); hold(s+'front aside',E_+pins,A,(.6,0,0)); continue
         F=part(D,'drawer_floor',k); W=part(D,'drawer_side_left',k)
         W2=part(D,'drawer_side_right',k); K_=part(D,'drawer_back',k); A=part(D,'drawer_face',k)
         for q,m in(('bottom',F),('left',W),('right',W2),('back',K_)): n1(s+q,m)
-        fw,dr,up=N[1]; H=W+W2; Z=lambda m,X_,*p:min(v(tr(m,p[0],p[1],-dr+e),X_) for e in(0,-.05,.05))
+        fw,dr,up=N[1][:3]; H=W+W2; Z=lambda m,X_,*p:min(v(tr(m,p[0],p[1],-dr+e),X_) for e in(0,-.05,.05))
         for (qa,a),(qb,b) in itertools.combinations((('bottom',F),('walls',H),('back',K_),('front',A)),2): say(s+f'closed: {qa} in {qb}',v(a,b),.05)
         say(s+'walls on',max(Z(W,F,-x_,fw) for x_ in(8,5,3,1,.1)),.05); say(s+'back down',max(v(tr(K_,0,0,z),H) for z in(35,15,8,3,1,.3)),.05); say(s+'walls and back forward',max(Z(H+K_,F,0,y) for y in(fw,7,4,2,1,.3)),.05)
         E=F+H+K_; say(s+'front on',max(v(tr(A,0,-y,up),E) for y in(8,5,3,1,.1)),.05)
-        hold(s+'wall out',W,F,(-.6,0,0)); hold(s+'back out',K_,H,(0,.6,0)); hold(s+'wall to the rear',H,F,(0,.6,0)); hold(s+'front off',A,H,(0,-.6,0)); hold(s+'front up',A,H,(0,0,.6)); hold(s+'front off, below',A,F,(0,-.8,0))
-        c1=part(D,'front_clip_left',k); c2=part(D,'front_clip_right',k)          # (lib/front_clips.scad: from 4 wide on)
-        if c1.is_empty(): continue
-        z=.1; dy=(0,-.05,.05,-.08); W0=c1.bounding_box()[3]-c1.bounding_box()[0]; st=[part(D+['sd_no_spring=true'],q,k) for q in('drawer_face','front_clip_left','front_clip_right')]
-        for n,m in(('left',c1),('right',c2)): n1(s+n+' clip',m)
-        say(s+'closed: clips',min(v(tr(c1+c2,0,y,z),E+A) for y in dy),.05); say(s+'clips in from the ends',max(min(v(tr(m,q*float(d),y,z),E+st[0]) for y in dy) for m,q in((st[1],-1),(st[2],1)) for d in np.arange(0,W0+3,2.5)),.05)
-        yc=(st[1].bounding_box()[1]+st[1].bounding_box()[4])/2; say(s+'a clip that is rolled over',min(v(tr(tr(c1.mirror((0,1,0)),0,2*yc,0),0,y,z),E+A) for y in (*dy,.1)),.05)
-        for n,m,q in(('left clip',c1,-1),('right clip',c2,1)): hold(s+n+' out',m,A,(q*1.2,-.08,0)); hold(s+n+' too far in',m,A,(-q*.8,0,0)); hold(s+n+' to the rear',m,A,(0,.6,0)); hold(s+n+' up',m,A,(0,0,.6))
-        hold(s+'bottom down in front',F,c1,(0,0,-.6)); hold(s+'front up, its clicks taken away',st[0]+c1+c2,E,(0,0,.7))
+        hold(s+'wall out',W,F,(-.6,0,0)); hold(s+'back out',K_,H,(0,.6,0)); hold(s+'wall to the rear',H,F,(0,.6,0)); say(s+'closed: pins',v(pins,E+A),.05); hold(s+'front off',A+pins,H,(0,-.7,0)); hold(s+'front up',A+pins,H,(0,0,.6)); hold(s+'front off, below',A+pins,F,(0,-.8,0)); hold(s+'bottom down in front',F,A,(0,0,-.5))
     if V in D and len(u)>1:                                    # a flush bottom is the lid of the drawer below: how far over it does it run?
         for k in range(len(u)-1):
             lo,hi=[part(D,'drawer:whole',i) for i in(k,k+1)]; g=hi.translate((0,0,N[5][k+1]-N[5][k])).min_gap(lo,6.); say(f'drawer {len(u)-k} and the one over it touch',(hi.translate((0,0,N[5][k+1]-N[5][k]))^lo).volume(),.02)

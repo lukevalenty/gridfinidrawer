@@ -5,7 +5,7 @@
 //                    One piece. The stop is lib/one_layer_stop.scad's; it follows simple_stop, as that of the other simple drawers does.
 //   with sliders     24.2 mm (3 units: 31.2). A slim drawer (lib/slim.scad: groove, stop, slider of a 4-unit drawer, lock, pull, label), but its sides are no thicker than other drawers'
 //                    sides: Gridfinity bins need the whole width. So there is no room behind the groove for the floor's click hooks. In their place are rigid slide-on hooks (ls_):
-//                    hold a side ls_shift too far forward against the bottom, press it on, push it back until it stops. The front goes on last (lib/slim_front.scad) and keeps both sides from coming
+//                    hold a side ls_shift too far forward against the bottom, press it on, push it back until it stops. The front goes on last (lib/front_pins.scad) and keeps both sides from coming
 //                    forward again. Nothing springy between bottom and sides; the weight rests on 45 degree slopes.
 // With "flat" or "dividers" in drawer_bottoms for just this drawer the floor is smooth, and everything else is the same (lf_, at the end of this file).
 /* [Hidden] */
@@ -66,17 +66,13 @@ module ls_tray() { H = th_H(cur_u()); y1 = drawer_len - th_bw; r = xd_h + xd_air
             translate([0.5, 0.5, th_z0]) cube([gw - 1, xd_band - 0.5, r]);                            // the roof over the front hooks' slots
             translate([-ls_bt, y1, th_z0]) cube([gw + 2 * ls_bt, th_bw, H]);
             if (bt_grid()) translate([0, y1, th_z0 + ls_top]) rotate([90, 0, 90]) linear_extrude(gw) polygon([[-1.6, -0.2], [-1.6, 0], [0, 1.6], [0.2, 1.6], [0.2, -0.2]]);
-            for (b = sf_low()) sf_block(b, th_z0, 7.6, true);
+            pn_bottom(); pn_bottom_low();
         }
         for (s = [0, 1]) translate([0, y1 + s * th_bw, th_z0 + H]) rotate([0, 90, 0]) translate([0, 0, -50]) linear_extrude(gw + 100) rotate(45) square(0.8, center = true);
     }
     for (q = ls_hooks(false)) ls_hook(q);
     translate([gw, 0, 0]) mirror(X) for (q = ls_hooks(true)) ls_hook(q);
 }
-// The front and the bottom know each other: the bottom's solid hooks (lib/slim_front.scad: ONE wide or TWO in a cell). ONE everywhere; the highest drawer: TWO everywhere;
-// the lowest: ONE at the sides, TWO between them (2 wide: ONE left, TWO right). So the taller front of the highest or lowest drawer goes on no other
-function ls_kind(k) = let (u = cur_u(), t = th_top(u), b = th_bot(u), e = k == 0 || grid_width > 2 && k == grid_width - 1) t == b ? (t ? (e ? 2 : 1) : 1) : t ? 2 : e ? 1 : 2;
-
 // ---- side (left; the right one is its mirror image)
 module ls_side_body(right) { H = th_H(cur_u());
     difference() {
@@ -93,12 +89,10 @@ module ls_side_body(right) { H = th_H(cur_u());
 module ls_face() {
     difference() {
         face_blank();
-        for (b = sf_low()) sf_block_room(b, th_z0, 7.6, true);
-        for (r = [false, true]) sf_room(r);
+        pn_face_cut();
         face_frame() label_slot_cut();
         words("drawer_face");
     }
-    sf_tongue();
     face_frame() { if (!pull_off()) th_pull(); label_slot_add(); }
 }
 // ---- names, on the underside

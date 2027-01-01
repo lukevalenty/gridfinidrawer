@@ -7,7 +7,7 @@
 //           Easiest upside down: the back then goes home downward. With the lock spring the top lies upside down on the table anyway, the LOCK BAR in it, and what is built is set onto it upside down, then the back. Last,
 //           through the open front: LOCK FRAME into top and bar, bar to LOCK, LOCK COVER (lib/spring_lock.scad)
 // Drawer    1 BOTTOM   2 LEFT, 3 RIGHT: straight on, 1 cm too far back   4 BACK: down between the sides   5 all three forward until they drop
-//           6 FRONT: straight on, sp_up too high, then down over solid hooks: a prop at either end springs under a hook
+//           6 FRONT: straight on, over solid tongues   7 a PIN into each end of it, until it clicks
 // Springs: the clicks of the two sides and of the top, which matter only until the back is on; the nubs of the back and of the waiting lock frame; and the front's two props. They only stop the way back, and rest free.
 // NO SPRING CARRIES: once the back is on every part stands against solid plastic in every direction, but for the back's way down: there its nubs hold its own weight (checks/check_hang.py).
 // EVERY PART STAYS where it was put, however one holds, tilts or turns what is built so far: checks/check_stays.py moves each of them every way it could go.
@@ -244,53 +244,8 @@ module st_pockets() for (x = sd_fx()) let (h = st_top() + mj_d + sd_g(0.2), e = 
     translate([0, 1 + st_n - sd_g(sd_h), z1]) cube([st_w + 2 * e, y1 - st_n + sd_g(sd_h), h - z1]);
     hull() for (k = [0, 1]) translate([-0.8 * (1 - k), 1 - 0.01 + k * 0.8, z0]) cube([st_w + 2 * e + 1.6 * (1 - k), 0.01, h - z0 + 0.6 * (1 - k)]); }
 
-// FRONT - SIDES. The solid hooks below: the front comes straight on, sp_up too high, and goes down; their slope makes it snug. The upper hook carries a bump on its outer side.
-// THE PROP. A tongue of the front beside that hook, hidden behind the side's end. On the way down its tooth rides over the bump, then it stands under it: lifting the front presses it lengthwise.
-// The hook's tip meets solid plastic of the front first, however the front is held: the bump ends 3 mm nearer to the side.
-sp_w = [2.8, 3.4];                      // the hooks' widths, lower and upper
-sp_b = 1.3; sp_bh = 2.3; sp_br = 3.0;   // the bump: reach, height, depth
-sp_g = 0.25;                            // free beside it
-function sp_h(z) = let (p = sp_q(z)) [p[0] + 0.25 + 2 * sd_f, p[1] - 0.12, p[2]];      // (the hook's slot prints narrower than drawn: so much wider, and the front comes to rest at its height)
-function sp_q(z) = [2.6, z < oh_u() ? sp_w[0] : sp_w[1], 3.1];
-function sp_z0() = oh_u() + oh_n - sp_bh - 0.3;           // the bump's lower face
-function sp_top() = sp_z0() - sd_g(0.2, 2);               // the prop's end
-function sp_s0() = kc_on() ? kc_s0() : face_z0_() + 3.5;                      // its root (over the clips' channel: lib/front_clips.scad)
-function sp_L() = sp_top() - 1.3 - sp_s0();
-function sp_bend() = kc_on() && sp_L() < 21 ? sp_b - 0.4 : sp_b;                                // how far it bends
-// 1 % at most, also printed 0.15 mm too fat at every face
-function sp_t() = max(kc_on() ? 1.2 : 1.4, min(2.6, floor((0.01 * pow(sp_L(), 2) / 1.5 / (sp_bend() + 0.3) - 0.3) * 10) / 10));
-sp_r = 5;                               // its depth in the front
-function sp_t0() = sp_w[1] + sp_b + sp_g + sp_b - sp_bend();
-module sp_hooks() for (z = sp_zs()) { oh_hook(z, sp_h(z)); if (z == oh_u()) translate([sp_z0(), 0, sp_w[1] - 0.6]) rotate([90, 0, 90]) rotate([0, 0, 0]) mirror([0, 0, 0]) linear_extrude(sp_bh) polygon([[-0.6, 0], [-0.6, sp_b + 0.5], [sp_br - 0.8, sp_b + 0.5], [sp_br, sp_b - 0.3], [sp_br, 0]]); }
-module sp_bump_bevel() translate([sp_z0() + sp_bh, 0, sp_w[1] + sp_b]) rotate([-90, 0, 0]) translate([0, 0, -1]) linear_extrude(9) polygon([[-sp_b - 0.2, -0.01], [1, -0.01], [1, sp_b + 1.2]]);
-// (its tooth is beveled at the front's face: a front held 1 mm to the side pushes it aside, and it cannot be bent further than its room, 0.5 more than it needs, or deeper than 0.8)
-module sp_prop() { sp_prop_1(); po_fin(); }
-module sp_prop_1() difference() { sp_prop_0(); let (T = sp_top(), t = sp_t0() - sp_b) translate([T - 6, 0, t]) rotate([90, 0, 90]) linear_extrude(8) polygon([[-0.01, -0.01], [1.3, -0.01], [-0.01, 1.3]]); }
-module sp_prop_0() { t0 = sp_t0(); T = sp_top(); s = sp_s0(); t = sp_t(); rotate([-90, 0, 0]) mirror([0, 1, 0]) linear_extrude(sp_r) {
-    translate([s - 1.5, t0]) square([T - s + 1.5, t]);
-    polygon([[T, t0 + 0.1], [T, t0 - sp_b + 0], [T - 1.6, t0 - sp_b], [T - 1.6 - sp_b, t0], [T - 1.6 - sp_b, t0 + 0.1]]);
-    for (m = [0, 1]) translate([0, m ? 2 * t0 + t : 0]) mirror([0, m]) polygon([[s - 0.01, t0 + 0.1], [s - 0.01, t0 - 1.5], for (a = [90 : -15 : 0]) [s + 1.5 - 1.5 * sin(a), t0 - 1.5 * (1 - sin(90 - a)) ]]); } }
-// its room: narrow beside the tongue (a wall of 1 mm stays to the hook's room), wider from where the bump passes
-// The front comes on this much too high, and it stops on the hooks' feet, solid on solid: its slots are made for the hooks here. Nothing pinches in height
-sp_up = 6.2;
-function sp_f(z) = z + oh_n + 0.05;
-// where the hooks stand. The lower one so high that its window stays inside the front; in a low drawer there is no room for that: there the window is open at the front's lower edge
-function sp_zs() = let (u = oh_u(), c = face_z0_() + 0.8 + sp_up + 0.5, a = u - c >= 19 ? c : face_z0_() + 5.4) u - a >= oh_H + oh_up + 0.4 ? [a, u] : [u];
-function sp_open(z) = z - sp_up - 0.5 < (z == oh_u() && len(sp_zs()) > 1 ? sp_zs()[0] + oh_H + oh_dn + 0.5 : face_z0_()) + 0.8;      // (and in a drawer of 4 units the upper one runs into the lower: no sliver between them)
-module sp_room(z, p, open = undef) let (R = oh_R(p) + 0.25 + ob_g, l = z + oh_H - oh_d, f = sp_f(z), w = p[0] - 0.6, t0 = -oh_x, t1 = p[1] + oh_x, top = z + oh_H + oh_dn + 0.5) translate([0, 0, t0]) linear_extrude(t1 - t0)
-    polygon(concat([[z - sp_up - 0.5, -1], [z - sp_up - 0.5, (is_undef(open) ? sp_open(z) : open) ? R : R - 2.4], [z - sp_up + 1.9, R], [top, R], [top, p[0] + 0.8]], or_smooth ? [[l + 0.8 / oh_k, p[0] + 0.8], [l, p[0]]] : [for (i = [4 : -1 : 1], k = [0, 1]) [l + 0.2 / oh_k * (k == 0 ? i : i - 1), p[0] + 0.2 * (i - 1)]], [[l, w], [f + 0.5, w], [f, w - 0.5], [f, -1]]));
-module sp_mouth(z, p) hull() for (q = [[0.8, -0.01], [0, 0.8]]) translate([z - sp_up - 0.5, q[1] - 0.01, -oh_x - q[0]]) cube([sp_f(z) - z + sp_up + 0.5, 0.01, p[1] + 2 * oh_x + 1.4 * q[0]]);      // (wider at its mouth, less so beside the prop: a wall of 0.7 stays)
-module sp_prop_room() { po_room(); t0 = sp_t0(); s = sp_s0(); e = sp_top() + sp_bh + 1.4; w = t0 + sp_t() + sp_b + 0.5; m = sp_z0() - sp_up - 0.8;
-    translate([s, -1, t0 - 0.35]) cube([e - s, sp_r + 0.8 + 1, w - t0 + 0.35]); translate([m, -1, sp_w[1] - 0.1]) cube([e - m, sp_r + 0.8 + 1, w - sp_w[1] + 0.1]); }
-// THE RIB between the two hooks of a wall, in a groove of the front that ends above what the lower hook holds. The front of a lower drawer has solid plastic there: it does not come onto a higher wall.
-// (A wall of 4 units has no room for a rib, and its front no groove: so it, too, stops at the rib of any other wall.)
-sr_rib = [2.1, 1.8]; sr_ribg = 0.45;     // width, reach; free beside it (it only has to be in the way of a wrong front)
-function sp_rib() = let (Z = sp_zs()) len(Z) < 2 ? [0, 0] : [Z[0] + oh_H + oh_dn + 0.5 + 1 + sp_up + 0.5, Z[1] + 0.5];          // from, to
-function sp_ribbed() = let (r = sp_rib()) r[1] - r[0] > 3;
-module sp_rib_add() if (sp_ribbed()) let (r = sp_rib()) hull() for (q = [[0, sr_rib[1] - 0.5], [0.5, sr_rib[1]]]) translate([r[0] + q[0], -0.5, 0]) cube([r[1] - r[0] - q[0], 0.5 + q[1], sr_rib[0] - q[0]]);
-module sp_rib_cut() if (sp_ribbed()) let (r = sp_rib()) translate([r[0] - sp_up - 0.5, -1, -sr_ribg]) cube([r[1] - r[0] + sp_up + 0.7, 1 + sr_rib[1] + 0.6, sr_rib[0] + 2 * sr_ribg]);
-module sd_face_cut() { or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); sp_rib_cut(); } if (kc_on()) { kc_slots(); kc_cut(); } else tf_slots(face_z0_()); }
-module sd_face_add() if (!sd_no_spring) or_dl() or_at_E(false) sp_prop();
+// FRONT. Straight on, over tongues of the walls and the bottom; two pins hold it: lib/front_pins.scad
+module sd_face_cut() pn_face_cut();
 
 module sd_side() {
     difference() {
@@ -300,20 +255,13 @@ module sd_side() {
         rotate([0, 0, 90]) mj_side_lugs(true);
         sr_groove();
     }
-    or_at_E(false) { difference() { sp_hooks(); sp_bump_bevel(); } sp_rib_add(); }
+    pn_wall();
     difference() { place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump(); translate([-50, gd, -50]) cube(400); }
 }
 module sd_back() difference() {
     union() { let (a = sd_g(0.12)) translate([a, gd, side_z0]) cube([gw - 2 * a, bt, drawer_height()]); or_dl() sr_ridge(0); }
     st_pockets();
 }
-// BOTTOM - FRONT. T-shaped tabs of the bottom, which the front goes down over: they hold its middle, down at the bottom
-tf_w = 6; tf_s = 2.8; tf_n = 2.6; tf_r = 5.4; tf_h = 3.6; tf_g = 0.3;        // neck; how much wider the head is, each side; where it starts; reach; height; room behind it
-module tf_tabs() let (w = tf_w / 2, h = w + tf_s) for (x = or_tx()) translate([x, 0, jt_z0]) scale([1, -1, 1]) { linear_extrude(tf_h) translate([-w, -1]) square([2 * w, 1 + tf_r - 0.5]);
-    hull() for (q = [[tf_h - 0.8, 0], [tf_h, 0.8]]) linear_extrude(q[0]) polygon([[-h + q[1], tf_n], [h - q[1], tf_n], [h - q[1], tf_r - 0.6], [h - q[1] - 0.6, tf_r], [0.6 + q[1] - h, tf_r], [q[1] - h, tf_r - 0.6]]); }
-module tf_slots(z0) let (w = tf_w / 2, h = w + tf_s + 0.45, R = tf_r + 0.8) for (x = or_tx()) translate([x, 0, 0]) scale([1, -1, 1]) {
-    translate([0, 0, jt_z0 - 0.5]) linear_extrude(tf_h + 0.5 + 2.4) polygon([[-w - 0.45, -1], [-w - 0.45, tf_n - tf_g], [-h, tf_n - tf_g], [-h, R], [h, R], [h, tf_n - tf_g], [w + 0.45, tf_n - tf_g], [w + 0.45, -1]]);
-    translate([-h - 0.5, -1, z0 - 1]) cube([2 * h + 1, R + 1, jt_z0 - 0.3 - z0 + 1]); }
 // SUPPORTS of a flush bottom (floor_flush): one comb along each edge, a body of its own. Its teeth stand under the lugs, 0.2 mm below them and half a millimeter beside the bottom, on ridges, so little
 // touches; the strip that joins them lies outside: take hold of it and the whole comb comes off. It only ever stands under a lug, on the bed: nothing of it gets into a pocket.
 fs_gap = 0.2; fs_r = 0.9; fs_p = 2.6;   // room under a lug; a ridge, from one to the next
@@ -325,14 +273,14 @@ module fs_strip(a, b) translate([a, fs_x[0], df_z0]) cube([b - a, fs_x[1] - fs_x
 module sd_floor_supports() if (floor_flush) {
     or_dl() rotate([0, 0, 90]) let (Q = mj_at()) { for (q = Q) fs_tooth(q[0] + mj_c(q) - 0.2, q[1] - mj_p(q) + 0.2, mj_v[1] - 0.6); fs_strip(Q[0][0] + mj_c(Q[0]) - 0.2, Q[len(Q) - 1][1]); }
     let (X = sd_fx()) translate([0, gd, 0]) { for (x = X) fs_tooth(x - st_w / 2, x + st_w / 2, st_r + 1, st_s()); fs_strip(X[0] - st_w / 2, X[len(X) - 1] + st_w / 2); }
-    let (X = or_tx(), h = tf_w / 2 + tf_s) mirror([0, 1, 0]) { for (x = X) if (kc_on()) fs_tooth(x - h, x + h, kc_reach(), up = kc_leg()); else fs_tooth(x - h, x + h, tf_r); fs_strip(X[0] - h, X[len(X) - 1] + h); }
+    let (X = pn_bx_(), w = pn_tw / 2) mirror([0, 1, 0]) { for (x = X) fs_tooth(x - w, x + w, pn_r - 0.6); fs_strip(X[0] - w, X[len(X) - 1] + w); }
 }
 // HOW THE PARTS GO TOGETHER, for pictures and instructions: mm from where each part ends up. Cabinet: [a side stands so far to the rear and goes forward, the back starts so far toward the bottom and goes toward
 // the top, the top stands so far to the front and goes to the rear, the lock frame waits so far below its place (0: no lock)]. The back comes last.
-// Drawer (in_d): [its walls start so far to the rear, and so much lower than they end, its front starts so far up]
+// Drawer (in_d): [its walls start so far to the rear, and so much lower than they end, its front starts so far up: not at all, it comes straight on; then a pin goes so far into each end]
 function sd_moves() = [sd_S, sd_S, sd_S, lk_on() ? lk_park() : 0];
-function sd_moves_d() = [mj_S, mj_d, sp_up];
-module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); if (kc_on()) kc_tabs(); else tf_tabs(); st_tongues(); }
+function sd_moves_d() = [mj_S, mj_d, 0, gw / 2 - pn_x0()];
+module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); pn_bottom(); st_tongues(); }
 
 // ================================================================ BOTTOM - SIDES of a drawer: the short slide
 // Lugs of the bottom go straight into windows of the side; then the side is pushed forward by mj_S (1 cm, however deep the drawer is), and a lip of the side stands in a groove of every lug. Nothing bends.
@@ -393,40 +341,7 @@ module mj_room(q) let (h = mj_hq(q), a = q[0], b = q[1], e = mj_gap, s = mj_ey *
 }
 module mj_side_lugs(p) translate([0, 0, jt_z0]) for (q = mj_at()) if (p) mj_room(q); else mj_lug(q);
 
-// ================================================================ the solid hooks between a drawer's front and its sides
-// A lip of the front goes into a slot of a hook on the side's end that gets narrower. The lip is as thick as its layers say, which is exact; only the slot is an outline and may be up to 0.3 mm too wide or
-// too narrow. The slope is gentle enough to stay where it was pushed. The lip has steps of one layer that follow it, so it bears at its tip and at its foot.
 module or_dl() { children(); translate([gw, 0, 0]) mirror(X) children(); }
-or_smooth = false;                      // the lips' steps as one slope (for calculations)
-
-ob_g = 0.8;                             // room behind it, under a bridge
-// the side's hollow: the lip's back in steps of a layer
-
-// ---- hooks on the sides' ends. Frame: s up, r out of the side's end into the panel, t from the side's inner face toward its outer one
-oh_k = 1 / 4; oh_d = 3.6;               // slope; the lip stands this deep in the slot
-oh_n = 5.5; oh_h = 5.2;                 // the hook's foot; its slot's depth
-oh_H = oh_n + oh_h; oh_up = 5.4;        // its height; the panel starts this much higher
-oh_dn = 1.2;                            // it may seat this much deeper or higher (0.15 mm on every outline)
-// [lip, width (t), the hook's tip]: front; rear (the slide groove runs through the back: 4.5 mm are left)
-// the front's lower one is narrower than the rear's: a front held at the rear finds no place for it, and higher up the rear's finger is in its way
-function oh_w(p, d) = p[0] + (oh_d - d) * oh_k;           // the slot at the depth d
-function oh_R(p) = oh_w(p, 0) + p[2];
-oh_x = 0.17;                            // room beside a hook, each side
-module or_at_E(b) place([0, b ? gd : 0, 0], Z, b ? Y : neg(Y), neg(X)) children();   // the left side's rear and front end
-// where: the lower one at the front stands so high that its way in stays clear of the front's bevel; at the rear it is over the bottom's edge, which comes in there
-function oh_u() = side_z1() - (covered_drawers ? 3.1 : 2.0) - oh_H;        // (a covered drawer's front is no taller than its sides: 1.4 mm stay over the window)                                            // the highest
-oh_c = 1.4;                             // its tip is beveled on both sides, to find the window
-module oh_hook(z, p) { R = oh_R(p); w0 = oh_w(p, 0); w1 = oh_w(p, oh_h); intersection() {
-    linear_extrude(p[1]) translate([z, 0]) polygon([[0, -0.6], [0, R - 2.4], [2.4, R], [oh_H - 0.8, R], [oh_H, R - 0.8], [oh_H, w0 + 0.5], [oh_H - 0.6, oh_w(p, 0.6)], [oh_n, w1], [oh_n, -0.6]]);
-    translate([z - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(oh_H + 2) polygon([[-1, 0], [R - oh_c, 0], [R, oh_c * 0.8], [R, p[1] - oh_c * 0.8], [R - oh_c, p[1]], [-1, p[1]]]); } }
-// what a panel gives up for one hook: the window it comes in by, the hollow behind its lip. z0: the panel's lower edge
-// the hooks' tips are led in by the window's upper and lower ends, and the window is wider at its mouth
-
-// ---- latch at the rear: a finger that hangs from the highest hook. The back's ridge passes its tooth
-// to let it go: a slot through the back, for a pen or the like (as wide as the hollow, so no ring of thread hangs in the air). Nobody sees it in the cabinet
-
-// ---- latch at the front: an arm of the front, beside the hooks, whose tooth goes under the foot of the highest one
-
-// ---- the bottom's tabs: a neck and a wide head, which hold front and back in the middle, down at the bottom
+// the webs between the bottom's squares, 1 wide its middle: here its tongues are
 function or_tx() = grid_width == 1 ? [gw / 2] : [for (k = [1 : grid_width - 1]) k * gu];
 

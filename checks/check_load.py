@@ -19,9 +19,9 @@ def load(c):
     J=[('top on the walls (a full cabinet of the same size on it)',T,X,(0,0,-1),9.81*kg+100),('walls on the bottom',L+R,B,(0,0,-1),9.81*kg+100),('feet over the top, lifted by it',T,X,(0,0,1),9.81*kg),('top against the back\'s teeth, forward',part(D+['sd_no_spring=true'],'cabinet_top'),Q,(0,-1,0),500),('clicks of the top, until the back is on',T,X,(0,-1,0),25*sum(N[8][7])),('wall against the bottom, outward',L,B+Q,(-1,0,0),150),('wall against the top, outward',L,T+Q,(-1,0,0),150),('back in the walls, pushed from inside',Q,L+R,(0,1,0),200)]
     k=[i for i,t in enumerate(N[6]) if t in(2,3)][:1]
     if k:
-        k=k[0]; A=part(D,'drawer_face',k)
-        if N[6][k]==2: F,W,W2,K_=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back')]; J+=[('drawer: bottom in the walls',F,W+W2,(0,0,-1),9.81*sq*2),('drawer: back pushed to the rear',K_,W+W2,(0,1,0),200),('drawer: front pulled',A,F+W+W2,(0,-1,0),250)]
-        else: J+=[('drawer: front pulled',A,part(D,'drawer_body',k),(0,-1,0),250)]
+        k=k[0]; A=part(D,'drawer_face',k); PN=part(D,'front_pin_left',k)+part(D,'front_pin_right',k)
+        if N[6][k]==2: F,W,W2,K_=[part(D,q,k) for q in('drawer_floor','drawer_side_left','drawer_side_right','drawer_back')]; J+=[('drawer: bottom in the walls',F,W+W2,(0,0,-1),9.81*sq*2),('drawer: back pushed to the rear',K_,W+W2,(0,1,0),200),('drawer: front pulled, on its pins',A+PN,F+W+W2,(0,-1,0),250)]
+        else: J+=[('drawer: front pulled, on its pins',A+PN,part(D,'drawer_body',k),(0,-1,0),250)]
     for n,a,b,d,f in J:
         s,w=carries(a,b,d); o.append((s>0 and f/s<=10,f'{c}: {n}: {s:.0f} mm2 after {w:.2f} mm, {f:.0f} N: '+(f'{f/s:.1f} N/mm2' if s else 'nothing carries')))
     return o

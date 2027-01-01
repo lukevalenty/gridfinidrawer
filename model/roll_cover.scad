@@ -35,7 +35,7 @@ t_R = 7.5;              // the bend, middle of the groove
 z_lip = -0.5;           // lower groove's lower face
 z_tb = z_lip + t_g / 2; // its middle
 f_dz = 3.1;             // the floor's underside
-kc_dz = 3.1;            // (as f_dz, written out: it is read before f_dz is. lib/front_clips.scad: the same clips as in the other drawers, at the same place in the front. The bottom's tabs lie on them just as they are)
+pn_dz = 3.1;            // (as f_dz, written out: it is read before f_dz is. lib/front_pins.scad)
 z_bt = f_dz + grid_extra_thickness + rc_bins * 7 + 4.4;        // the bins' top
 z_tt = z_bt + 1.4 + t_g / 2;                // the upper groove's middle
 z_top = z_bt + 6.25;                        // the sides' upper edge
@@ -131,7 +131,7 @@ module side_whole() let ($u = rc_u, $drawer_index = 0, $ts = undef) {
         track(); bh_slot();
     }
     difference() { place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump(); translate([-50, y_end, -50]) cube(400); }
-    or_at_E(false) difference() { sp_hooks(); sp_bump_bevel(); }
+    pn_wall();
     if (drawer_lock == "blade") drawer_lock_side_add(false);
 }
 // THE BACK WALL IN THE SIDES (it is one piece with the bottom). Inside the track's loop. The back wall's ends carry a tongue with a head: seen from the side the head stands higher than its neck,
@@ -177,7 +177,7 @@ module floor_whole() let ($u = rc_u, $drawer_index = 0) {
         union() {
             difference() { cube([gw, gd, floor_t]);
                 for (i = [0 : grid_width - 1], k = [0 : grid_depth - 1]) translate([i * gu, k * gu, eps]) gf_pocket(); }
-            xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); if (kc_on()) kc_tabs(); else tf_tabs();
+            xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); translate([0, 0, -f_dz]) pn_bottom();
             translate([0, gd, 0]) cube([gw, bk_t, pt]); translate([0, gd - 1, 0]) cube([gw, 1 + bk_t, 4]);
             let (d = bk_2 - bk_t) yz(4.5, gw - 4.5) polygon([[gd + 1, 7], [gd + bk_t, 7], [gd + bk_2, 7 + d], [gd + bk_2, pt - 5 - d], [gd + bk_t, pt - 5], [gd + 1, pt - 5]]);
         }
@@ -194,18 +194,16 @@ include <lib/cover_latch.scad>
 // the label, between the two dishes: up to gw - 70 wide. 2 wide there is no room for one (configurator/drawers.js: coverLabel)
 label_position = "center";
 module rc_label() if (grid_width > 2) let ($lbl_w = min(label_width, lbl_w_max, gw - 70)) face_frame() children();
-module front() difference() { front_whole(); rc_marks("front"); po_words(); }
+module front() difference() { front_whole(); rc_marks("front"); }
 module front_whole() let ($u = rc_u, $drawer_index = 0) let ($fz = rc_fz()) {
     difference() {
         face_blank();
-        or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); }
-        if (kc_on()) { kc_slots(); kc_cut(); } else translate([0, 0, f_dz]) tf_slots(face_z0_() - f_dz);
+        pn_face_cut();
         finger_room();
         two() cv_pocket(); cv_groove_behind();
         rc_label() label_slot_cut();
     }
     rc_label() label_slot_add();
-    sd_face_add();
     difference() { p_frame() for (m = [0, 1]) p_ear(m); two() cv_groove(); }
 }
 // ---- the handle. Its frame: hinge axis on the x axis, folded, z out of the front, y up. Pins, their holes and the sloped edge they ride in over: as printed
@@ -326,7 +324,7 @@ module rc_unit(n) {
     if (n == "drawer_floor") { floor_back(); rc_view_words("floor"); }
     else if (n == "drawer_side_left") { side(); rc_view_words("side_left"); }
     else if (n == "drawer_side_right") { translate([gw, 0, 0]) mirror([1, 0, 0]) side(); rc_view_words("side_right"); }
-    else if (n == "front_clip_left" || n == "front_clip_right") { if (kc_on()) kc_home(n == "front_clip_right"); }
+    else if (n == "front_pin_left" || n == "front_pin_right") pn_home(n == "front_pin_right");
     else if (n == "drawer_face") { front(); key_in_place(); translate([gw, 0, 0]) mirror([1, 0, 0]) key_in_place(); rc_view_words("front"); }
     else if (n == "handles") handle_at(0);
     else if (n == "drawer_cover_edge") translate([0, -cl_pin, -c_tt / 2]) { edge_bar(); edge_tabs(); }
