@@ -128,8 +128,8 @@ function STEP(unit, x, s, t, a, b) {
   if (unit === 'drawer_back') { W(); x = shift(x, 1, [[-1e3, dy]]); return shift(x, 2, [[floor, dg], [Math.max(22, a.faceH(u) / 2), dh - dg]]); }
   if (unit === 'drawer_face') { x = shift(x, 0, mid(half(s.handle_style === 'flip_pull' ? 75 : 46))); const c = a.faceZ(u); return shift(x, 2, s.handle_style === 'flip_pull' ? [[c + Math.max(a.faceH(u) / 2 - 54, 2 - a.faceH(u) / 2), dh]] : [[c - 9, dh / 2], [c + 7, dh / 2]]); }      // (the fold-out pull goes with the upper edge: there is room under it)
   // a pin reaches from the front's end to its middle: it grows between its catch and the spring near its tip
-  if (unit === 'front_pin_left') return shift(x, 0, [[Math.max(11.5, a.gw / 2 - 27.5), dx / 2]]);
-  if (unit === 'front_pin_right') return shift(x, 0, [[-1e3, dx / 2], [Math.min(a.gw - 11.5, a.gw / 2 + 27.5), dx / 2]]);
+  // (and a fork's upper prong goes up with the front's edge, the hollow in its back half as far)
+  if (unit === 'front_pin_left' || unit === 'front_pin_right') { x = shift(x, 0, unit === 'front_pin_left' ? [[Math.max(11.5, a.gw / 2 - 27.5), dx / 2]] : [[-1e3, dx / 2], [Math.min(a.gw - 11.5, a.gw / 2 + 27.5), dx / 2]]); return shift(x, 2, [[12, dh / 2], [a.faceH(u) - 14, dh / 2]]); }
   if (unit === 'pull') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh / 2]]);
   if (unit === 'labels') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);
   if (unit === 'handles') return shift(shift(x, 0, [[-1e3, dx / 2]]), 2, [[-1e3, dh]]);

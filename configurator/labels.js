@@ -179,7 +179,7 @@ function of(p) {
 const range = p => (L[p.name] && L[p.name][4] && L[p.name][4].r) || (p.min !== undefined ? [p.min, p.max, p.step] : null);
 // single parts for the STL list
 const PARTS = {
-  drawer_floor: 'DRAWER BOTTOM', drawer_floor_supports: 'Only the small supports of the DRAWER BOTTOM', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'DRAWER LEFT', drawer_side_right: 'DRAWER RIGHT', drawer_back: 'DRAWER BACK', drawer_face: 'DRAWER FRONT', front_pin: 'FRONT PIN (each front needs two)',
+  drawer_floor: 'DRAWER BOTTOM', drawer_floor_supports: 'Only the small supports of the DRAWER BOTTOM', drawer_body: 'DRAWER BODY (simple drawers)', drawer_side_left: 'DRAWER LEFT', drawer_side_right: 'DRAWER RIGHT', drawer_back: 'DRAWER BACK', drawer_face: 'DRAWER FRONT', front_pin: 'FRONT PIN (each front needs two)', front_pin_left: 'FRONT PIN LEFT', front_pin_right: 'FRONT PIN RIGHT',
   slider_left: 'LEFT SLIDER', slider_right: 'RIGHT SLIDER', cabinet_side_left: 'CABINET LEFT', cabinet_side_right: 'CABINET RIGHT', cabinet_top: 'CABINET TOP', cabinet_bottom: 'CABINET BOTTOM', cabinet_back: 'CABINET BACK',
   labels: 'All labels', labels_plate: 'All labels, without the words', labels_text: 'Only the words of the labels', handle: 'One fold-out drawer handle', handles: 'All fold-out drawer handles',
   carry_handle: 'CARRY HANDLE', ch_dowel: 'HANDLE PIN', ch_dowels: 'HANDLE PIN, both', tpu_feet: 'All feet (TPU)', cabinet_bottom_feet: 'Feet for printing with the bottom (TPU)',

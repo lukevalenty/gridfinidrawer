@@ -5,7 +5,7 @@
 // Printed, but not judged as a set yet: thicker slats, the rounded hinge and the thicker grip. Not printed: any other size; the two latches as parts of their own (lib/cover_latch.scad), which take the place of tabs printed in the cover.
 include <gridfinidrawer.scad>
 part = "none";
-rc_part = "none";       // floor, side_left, side_right, front, handle, key, cover, latch (two of them), cover_band, and names in a second color: floor_names, side_left_names, side_right_names, front_names
+rc_part = "none";       // floor, side_left, side_right, front, pin_left, pin_right, handle, key, cover, latch (two of them), cover_band, and names in a second color: floor_names, side_left_names, side_right_names, front_names
 rc_bins = bin_units - 1;   // units of the bins in it
 joint_fit = 0;        // its sides, back wall and front go together with the solid joints (lib/joints_solid.scad); nothing solid is printed yet
 num_drawers = 1;
@@ -346,5 +346,6 @@ else if (rc_part == "handle") if (print_layout) translate([0, 0, p_ax]) handle()
 else if (rc_part == "key") if (print_layout) key(); else key_in_place();
 else if (rc_part == "cover") cover();
 else if (rc_part == "latch") cv_latch();
+else if (rc_part == "pin_left" || rc_part == "pin_right") pn_print(rc_part == "pin_right");
 else if (rc_part == "cover_band") band();
 else for (n = ["floor", "side_left", "side_right", "front"]) if (rc_part == str(n, "_names")) rc_pose(n) let ($jm_off = false) rc_ink(n);

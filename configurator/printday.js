@@ -78,10 +78,12 @@ function tell(r, o, final) {
 }
 
 // ---------------------------------------------------------------- where the parts go
+// (parts of a drawer with a sliding cover: the pieces of the picture they are)
+const COVERS = { cover_floor: 'drawer_floor', cover_side_left: 'drawer_side_left', cover_side_right: 'drawer_side_right', cover_front: 'drawer_face', cover_handle: 'handles', cover_slats: 'drawer_cover', cover_latch: 'drawer_cover_edge', cover_pin_left: 'front_pin_left', cover_pin_right: 'front_pin_right' };
 function spots(day, W) {
   const s = S(), pool = new Map(), used = new Set(), out = { items: {}, done: [] }, ci = place => { const i = W.findIndex(w => w.place === place); return i >= 0 ? i : W.findIndex(w => w.id === String(place).replace(/#\d+$/, '')); };
   for (const x of s.all) for (const p of x.full) {
-    const c = ci(x.place), w = W[c], k = x.k >= 0 ? x.k : 0, key = x.key + '|' + p.id, l = pool.get(key) || pool.set(key, []).get(key), kind = p.part === 'labels_plate' ? 'labels' : p.part; if (!w) continue;
+    const c = ci(x.place), w = W[c], k = x.k >= 0 ? x.k : 0, key = x.key + '|' + p.id, l = pool.get(key) || pool.set(key, []).get(key), kind = p.part === 'labels_plate' ? 'labels' : COVERS[p.part] || p.part; if (!w) continue;
     if (kind === 'bin') { const near = (a, b) => Math.abs(a - b) < 3, ids = [...new Set(w.pieces.filter(y => y.startsWith(`bin ${k} `)).map(y => y.split(' ').pop()))].filter(n => { const b = w.box(w.pieces.find(y => y.startsWith(`bin ${k} `) && y.endsWith(' ' + n))); return !used.has(`${c}/${k}/${n}`) && b && (near(b[0], p.w) && near(b[1], p.d) || near(b[0], p.d) && near(b[1], p.w)); }).slice(0, p.qty); for (const n of ids) { used.add(`${c}/${k}/${n}`); l.push({ ci: c, k, sel: { type: 'bin', id: w.id, k, i: +n }, test: id => id.startsWith(`bin ${k} `) && id.endsWith(' ' + n) }); } }
     else for (let i = 0; i < p.qty; i++) l.push({ ci: c, k, frame: x.k < 0, sel: x.kind === 'base' ? { type: 'base', id: w.id } : x.kind === 'bins' || x.kind === 'drawer' ? { type: 'drawer', id: w.id, k } : { type: 'cab', id: w.id }, test: id => { const [a, d] = id.split(' '); if (/^(floor_base|base_)/.test(kind)) return a === (kind === 'floor_base' ? kind : 'base_feet'); if (/^cabinet_|^feet/.test(a)) return a === kind || kind === 'cabinet_bottom' && a === 'feet'; return (a === kind || a.startsWith(kind + '_') || kind === 'drawer_face' && a === 'pull') && (x.k < 0 || +d === k); } });
   }

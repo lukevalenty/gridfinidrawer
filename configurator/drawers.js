@@ -196,15 +196,18 @@ const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '
 // what roll_cover.scad gets for drawer d: { setting: value }. Its floor is 1 mm thinner than the others', the cover runs in that room
 const coverSet = (g, d) => { const get = getter(g), E = get('grid_extra_thickness'); return { bin_units: d.u, grid_extra_thickness: E - 1, groove_z0: Math.round((E + 7.15) * 100) / 100 }; };
 // its parts for printing (plater.js: part names) -> the model's; and the settings of the design that count for them, beside the less usual ones (units.js: other)
-const COVER_PARTS = { cover_floor: 'floor', cover_side_left: 'side_left', cover_side_right: 'side_right', cover_front: 'front', cover_handle: 'handle', cover_slats: 'cover', cover_latch: 'latch', cover_band: 'cover_band',
+const COVER_PARTS = { cover_floor: 'floor', cover_side_left: 'side_left', cover_side_right: 'side_right', cover_front: 'front', cover_handle: 'handle', cover_slats: 'cover', cover_latch: 'latch', cover_pin_left: 'pin_left', cover_pin_right: 'pin_right', cover_band: 'cover_band',
   cover_floor_names: 'floor_names', cover_side_left_names: 'side_left_names', cover_side_right_names: 'side_right_names', cover_front_names: 'front_names' };
 const COVER_TAKES = ['grid_width', 'grid_depth', 'drawer_lock', 'front_side_gap', 'safe_edges', 'label_holder', 'joint_marks', 'print_layout', 'bin_units', 'grid_extra_thickness', 'groove_z0'];
 // THE NUMBER OF A DRAWER, as people see it: 1 is the top one. Everywhere inside, in settings and in links drawers are listed from the lowest (0) up; n: how many there are
 const no = (k, n) => n - k, nos = (ks, n) => ks.map(k => n - k).sort((a, b) => a - b);
 // Which drawers have the two FRONT PINS (model/lib/front_pins.scad: pn_on): every one with a front of its own. Those in one piece with their front have none
 const pins = d => !!d.cover || d.type === 'slim' || d.type === 'bins' && d.made !== 'one_piece';
-// Drawers of one cabinet whose pins are the same part have the same word here. A pin is as long as the cabinet is wide, and as high as its drawer's side
-const pinKind = d => d.cover ? 'cover ' + d.u : String(d.v);
-const api = { no, nos, pins, pinKind, coverSet, COVER_PARTS, COVER_TAKES, COVERS, coverLabel, coverLeast, coverMost, coverNo, covering, grid, setBack, grip, whole, held, tiers, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, drop, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+// Drawers of one cabinet whose pins are the same parts have the same word here. A pin is as long as the cabinet is wide. 'small': a low front has the small pin, one part for both ends. All others have a fork
+// as high as their side, LEFT and RIGHT (front_pins.scad: pn_tall)
+const pinKind = d => d.cover ? 'cover ' + d.u : d.type === 'slim' && d.v !== 'low 3' ? 'small' : String(d.v);
+// what stands on a fork beside LEFT or RIGHT (pn_name)
+const pinSays = d => d.cover ? 'COVER ' + d.u : String(d.low || d.u);
+const api = { no, nos, pins, pinKind, pinSays, coverSet, COVER_PARTS, COVER_TAKES, COVERS, coverLabel, coverLeast, coverMost, coverNo, covering, grid, setBack, grip, whole, held, tiers, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, drop, binPitch, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

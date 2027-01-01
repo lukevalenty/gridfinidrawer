@@ -79,7 +79,7 @@ function slab(a, b) {
 }
 
 // ---------------------------------------------------------------- what can be picked
-const DRAWER = /^(drawer_|cover_|front_pin|handles|labels|slider_)/, LOCK = /^lock_/, SMALL = /^(front_pin|handles|labels|tpu_feet|base_foot|base_shim|sbs_|ch_dowel|carry_handle|cover_latch)/, BIN = /^bin/;
+const DRAWER = /^(drawer_|cover_|front_pin|handles|labels|slider_)/, LOCK = /^lock_/, SMALL = /^(front_pin|cover_pin|handles|labels|tpu_feet|base_foot|base_shim|sbs_|ch_dowel|carry_handle|cover_latch)/, BIN = /^bin/;
 // parts that are one tile, however many entries of the list they are
 const lump = e => /^labels/.test(e.part) ? 'labels' : /^tpu_feet/.test(e.part) ? 'tpu_feet' : /^base_foot/.test(e.part) ? 'base_foot' : BIN.test(e.part) ? e.part.replace(/^bin_body/, 'bin').replace(/^bin_labels.*/, 'bin_labels') : null;
 const ofDrawer = e => DRAWER.test(e.part) && !/^(labels|handles)/.test(e.part);
@@ -98,8 +98,8 @@ function list(d, kit) {
   return { cases, groups, tiles };
 }
 function pieceOf(Q, d, part, k) {
-  const C = /^cover_/.test(part) && Q.case(k); if (C) return C[{ cover_floor: 'floor', cover_side_left: 'left', cover_side_right: 'right', cover_front: 'front', cover_slats: 'slats', cover_latch: 'latch_left', cover_handle: 'handle' }[part] || 'slats'];
-  return part === 'drawer_floor' || part === 'drawer_body' ? Q.floor(k) : /^drawer_side_/.test(part) ? Q.side(part.slice(12), k) : part === 'drawer_back' ? Q.back(k) : part === 'drawer_face' ? Q.face(k) : part === 'front_pin' ? Q.pins(k)[0] : /^slider_/.test(part) ? Q.slider(part.slice(7), k) : part === 'handles' ? Q.handle(k) : part === 'labels' ? Q.label(k) : null;
+  const C = /^cover_/.test(part) && Q.case(k); if (C) return C[{ cover_floor: 'floor', cover_side_left: 'left', cover_side_right: 'right', cover_front: 'front', cover_slats: 'slats', cover_latch: 'latch_left', cover_pin_left: 'pin_left', cover_pin_right: 'pin_right', cover_handle: 'handle' }[part] || 'slats'];
+  return part === 'drawer_floor' || part === 'drawer_body' ? Q.floor(k) : /^drawer_side_/.test(part) ? Q.side(part.slice(12), k) : part === 'drawer_back' ? Q.back(k) : part === 'drawer_face' ? Q.face(k) : /^front_pin/.test(part) ? Q.pins(k)[/right$/.test(part) ? 1 : 0] : /^slider_/.test(part) ? Q.slider(part.slice(7), k) : part === 'handles' ? Q.handle(k) : part === 'labels' ? Q.label(k) : null;
 }
 
 // ---------------------------------------------------------------- the way to one part
@@ -118,9 +118,12 @@ function path(d, kit, id, k) {
   // a drawer on the table: everything up to a bare bottom, or only as far as asked
   const M = k => T.make(k), step = (k, id) => pick(M(k), id), drawerKind = k => { const x = d.list[k]; return x.cover ? 'cover' : d.ready(x) ? 'whole' : x.made === 'body_front' ? 'body' : x.low ? 'low' : Q.back(k) ? 'five' : 'slim'; };
   const onFront = k => [Q.handle(k), Q.label(k)].filter(Boolean), isFace = p => /^(drawer_face|case_front)/.test(p.mesh), carryOver = (s, k, keep) => ({ ...s, move: s.move.map(m => m.pieces.some(isFace) ? { ...m, pieces: [...m.pieces, ...keep] } : m) });
-  const pinsOff = k => { const s = step(k, 'pins'); if (!s) return []; const b = Q.pins(k).map(p => Q.box([p])), z = s.zoom[0].at[2], pull = [0, 1].map(i => { const x = i ? b[1][1][0] : b[0][0][0], v = i ? 1 : -1, y = (b[i][0][1] + b[i][1][1]) / 2; return [[x + 3 * v, y, z], [x + 40 * v, y, z]]; });
-    // (from behind: beside the wall the pin's end has a gap. x: where it is)
-    return [rev(s, { arrows: pull, cam: [148, 30], zoom: SIDES.map((_, i) => { const v = i ? 1 : -1, x = i ? b[1][1][0] : b[0][0][0], h = (b[i][0][2] + b[i][1][2]) / 2; return near([x - 6 * v, 2, h], 62, [v * 150, 24], [x - 3 * v, 6, h], [x + 22 * v, 6, h]); }), add: onFront(k), title: 'Look at the front from behind. Beside each side there is a gap in the end of the front pin: put a fingernail in and pull the pin outward', note: 'Fingernail into the gap, pull outward' })]; }, pinsOn = k => { const s = step(k, 'pins'); return s ? [again(s, { add: onFront(k) })] : []; };
+  // (only: 0 or 1, the left or the right one alone)
+  const pinsOff = (k, only) => { const Drawers = root.Drawers, s = step(k, 'pins'); if (!s) return []; const C = Q.pins(k), b = C.map(p => Q.box([p])), on = [0, 1].filter(i => only === undefined || i === only), tall = Drawers.pinKind(d.list[k]) !== 'small', x = b.map((q, i) => i ? q[1][0] : q[0][0]), v = [-1, 1], h = b.map(q => q[0][2] + P.nail[k]), one = only !== undefined;
+    // (from behind: beside the wall is the hollow in the fork's back, or the gap in the small pin's end)
+    return [rev(s, { only: p => on.some(i => C[i].mesh === p.mesh), arrows: on.map(i => [[x[i] + 3 * v[i], (b[i][0][1] + b[i][1][1]) / 2, h[i]], [x[i] + 40 * v[i], (b[i][0][1] + b[i][1][1]) / 2, h[i]]]), cam: [148, 30], zoom: on.map(i => near([x[i] - 6 * v[i], 2, h[i]], 62, [v[i] * 150, 24], [x[i] - 3 * v[i], 6, h[i]], [x[i] + 22 * v[i], 6, h[i]])), add: onFront(k),
+      title: `Look at the front from behind. Beside ${one ? `the ${SIDES[only]} side` : 'each side'} there is a ${tall ? 'hollow in the back' : 'gap in the end'} of the front pin: put a fingernail in and pull the pin outward`, note: `Fingernail into the ${tall ? 'hollow' : 'gap'}, pull outward` })]; },
+    pinsOn = (k, only) => { const s = step(k, 'pins'), C = Q.pins(k); return !s ? [] : [only === undefined ? again(s, { add: onFront(k) }) : again(s, { only: p => p.mesh === C[only].mesh, add: onFront(k), title: `Push the new front pin into the ${SIDES[only]} end, the long prong ${/on top/.test(s.title) ? 'on top' : 'below'} and first, until it clicks`, zoom: only ? [] : s.zoom })]; };
   const frontStep = k => step(k, d.list[k].cover ? 'case_front' : /^(low|slim)$/.test(drawerKind(k)) ? 'ends' : 'front');
   // (keep: what stays on the front: its handle and its label)
   const frontOff = (k, keep = onFront(k)) => {
@@ -193,7 +196,7 @@ function path(d, kit, id, k) {
   // ---- small parts on a drawer
   else if (kind === 'labels') o = [rev(step(kk, 'labels'), { title: 'Pull the drawer open. Push the label up and out', note: 'Up and out' }), swap(kind, kk, [Q.label(kk)], 'Here is the new label'), again(step(kk, 'labels'))];
   else if (kind === 'handles' || kind === 'cover_handle') { const s = step(kk, 'handles') || step(kk, 'case_handle'); o = [rev(s, { title: 'Pull the drawer open. Swing the handle straight out, spread its arms a little and pull it off', note: 'Straight out, arms apart, pull', add: [Q.label(kk)].filter(Boolean) }), swap(kind, kk, [Q.handle(kk) || Q.case(kk).handle]), again(s, { add: [Q.label(kk)].filter(Boolean) })]; }
-  else if (kind === 'front_pin') o = [...pinsOff(kk).map(s => ({ ...s, title: 'Pull the drawer open. ' + s.title })), swap(kind, kk, [Q.pins(kk)[0]], 'Here is the new front pin. Both are alike'), ...pinsOn(kk)];
+  else if (/^(front|cover)_pin/.test(kind)) { const i = /right$/.test(kind) ? 1 : 0; o = [...pinsOff(kk, i).map(s => ({ ...s, title: 'Pull the drawer open. ' + s.title })), swap(kind, kk, [Q.pins(kk)[i]], kind === 'front_pin' ? 'Here is the new front pin. It fits both ends' : ''), ...pinsOn(kk, i)]; }
   else if (kind === 'bin' || kind === 'bin_labels') { const s = X.steps.find(s => s.id === (kind === 'bin' ? 'bins' : 'bin_labels') || bare(s) === 'bins' && kind === 'bin'), q = X.inventory.find(q => q.i >= 0 && lump(d.plan[q.i]) === kind), part = d.plan[q.i].part; o = kind === 'bin' ? [swap(part, undefined, [q.show], 'A bin is one piece: take the old one out and put the new one in')] : [rev(s, { title: 'Push the label out of the bin to the rear', note: '' }), swap(part, undefined, [q.show]), again(s)]; }
   // (the cover's latches as parts of their own: they go in and out as their step in instructions.js says, case_latch)
   else if (kind === 'cover_latch' && step(kk, 'case_latch')) { const s = step(kk, 'case_latch'), C = Q.case(kk), only = p => p.mesh === C.latch_left.mesh, add = [C.floor, C.left, C.right, C.front, ...Q.pins(kk)]; o = [rev(s, { only, add, title: 'Pull the drawer open. Lift the latch until it stands up, slanted, and pull it straight up and out of the cover', note: 'Slanted, then straight up' }), swap(kind, kk, [C.latch_left], 'Here is the new latch. Both are alike'), again(s, { only, add })]; }

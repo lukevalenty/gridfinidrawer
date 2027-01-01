@@ -18,6 +18,8 @@ const SIDES = ['left', 'right'];
 const CASE = { floor: 'floor_back();', left: 'side();', right: 'translate([gw,0,0])mirror([1,0,0])side();', front: 'front();', slats: 'cover_at(cl_s0);', half: 'cover_at(cl_s0+0.45*(tb_op-cl_s0));', open: 'cover_at(tb_op);', bare: 'edge_at(cl_s0)edge_bar();for(i=[1:c_n])slat_at(cl_s0,i)slat(i);',
   latch_left: 'edge_at(cl_s0)translate([tb_x,0,0])cv_latch();', latch_right: 'edge_at(cl_s0)translate([gw-tb_x,0,0])cv_latch();', handle: 'handle_at(0);' };
 // (and the two pins that hold its front)
+// (drawer k's are drawn with those of the first drawer of its kind that is made the same way: in a body they stand a little higher)
+const pinned = (d, k) => { const D = root.Drawers, like = x => [D.pinKind(x), x.type, x.v, x.made || ''].join(), x = d.list[k]; return x.cover || !D.pins(x) ? -1 : d.list.findIndex(y => !y.cover && D.pins(y) && like(y) === like(x)); };
 Object.assign(CASE, { pin_left: 'rc_unit("front_pin_left");', pin_right: 'rc_unit("front_pin_right");' });
 
 // the bins that are drawn: [{ k: drawer, i: number, of: [drawer, number] }]. of: the one it is drawn with: equal bins that stand the same way, in drawers of the same kind, are made once
@@ -54,7 +56,7 @@ function jobs(d) {
   for (let k = 0; k < d.n; k++) { const r = once('drawer_floor', k); const x = d.list[k]; if (r.length && v('covered_drawers') && x.type === 'bins' && !x.low && !x.cover) r.push([`supports@${k}`, inDrawer(k, asPart('drawer_floor_supports'))]); some(...r); }
   for (let k = 0; k < d.n; k++) { const r = once('drawer_body', k); if (r.length) add(...r.filter(x => !/\.ink$/.test(x[0]))); }      // (its name is engraved)
   // the two pins of each kind of front
-  for (const k of new Set(d.list.map((x, k) => x.cover ? -1 : d.from('front_pin', k)).filter(k => k >= 0))) add(...SIDES.map(s => [`front_pin_${s}@${k}`, inDrawer(k, asPart('front_pin_' + s))]));
+  for (const k of new Set(d.list.map((_, k) => pinned(d, k)).filter(k => k >= 0))) add(...SIDES.map(s => [`front_pin_${s}@${k}`, inDrawer(k, asPart('front_pin_' + s))]));
   const seen = d.seen || d;
   for (const h of seen.kinds) {
     some(...once('drawer_side_left', h.first), ...once('drawer_back', h.first));
@@ -103,11 +105,11 @@ const js = (o) => 'str(' + Object.entries(o).map(([k, e], i) => `"${i ? ',' : '{
 const ECHO = `echo(str("INSTR",${js({
   gw: 'gw', gd: 'gd', gu: 'gu', cab: '[cab_x0,cab_x1,cab_z0,cab_z1,cab_y1]', panel: '[panel_x0,panel_x1,panel_y0,panel_y1,panel_t]', z: '[for(k=[0:num_drawers-1])drawer_z(k)]',
   units: '[for(k=[0:num_drawers-1])drawer_units(k)]', stage: '[for(k=[0:num_drawers-1])in_d(k,6)]', thin: 'mp_arm()?[face_cx,-ol_ft,(ma_bx+ma_re)/2]:[]', fold: 'fo_wide()?[fo_x0(),fo_yA-ol_ft,fo_t0,fo_t1,fo_L,fo_c,fo_xe]:[]', pads: '[for(k=[0:num_drawers-1])in_d(k,5)]', cx: 'face_cx', faceT: 'face_t', backT: 'bt', wall: 'wt', size: '[cabinet_width,cabinet_depth,cabinet_height]',
-  slide: '[for(k=[0:num_drawers-1])in_d(k,0)]', lever: '[for(k=[0:num_drawers-1])in_d(k,1)]', hinge: '[for(k=[0:num_drawers-1])in_d(k,2)]', face: '[for(k=[0:num_drawers-1])in_d(k,3)]', label: '[for(k=[0:num_drawers-1])in_d(k,4)]',
+  slide: '[for(k=[0:num_drawers-1])in_d(k,0)]', nail: '[for(k=[0:num_drawers-1])in_d(k,9)]', lever: '[for(k=[0:num_drawers-1])in_d(k,1)]', hinge: '[for(k=[0:num_drawers-1])in_d(k,2)]', face: '[for(k=[0:num_drawers-1])in_d(k,3)]', label: '[for(k=[0:num_drawers-1])in_d(k,4)]',
   lock: 'lk_sp_on()?[0,sl_S,sl_S,-sl_lift,sl_level,22,sl_sc,lb_yf,lk_win_hw,lc_yb,sl_side,sl_am-6]:lk_on()?[lb_e1,lb_sa,lb_S,lb_L,lb_dL,lb_a,lb_sc,lb_yf,lk_win_hw,lc_yb]:[]', carry: 'carry_handle?[ch_yp,ch_zp,ch_dw?dw_xin(ch_two):-ch_xi+ch_g+ch_bi,ch_xo,ch_reach,ch_ztop]:[]', keys: 'sbs_enable?sbs_key_y():[]', moves: '[each sd_moves(),each sd_moves_d()]',
   press: '[sc_y+(sc_f(1)+sc_e)/2,cab_x0+wt+sc_thumb(1)+1,cab_x1-wt-sc_thumb(1)-1,sc_on(1,true)?1:0,sc_on(1,false)?1:0,sc_y+(sc_f(-1)+sc_e)/2,sc_on(-1,true)?1:0,sc_on(-1,false)?1:0]', hollows: 'bk_hollows()' })}));`;
-// (values that hang on the drawer: its slide's height, the middle of its front lever's finger rest, its handle's hinge, its front's middle and height, its label's middle)
-const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==0?z+slide_z():w==6?open_far()/2:w==5?ol_()?[wr_open(),wr_py(),ol_s0+ol_sg,z-ol_drop()+wr_pz(),z-ol_drop(),gr_y0(),ky_y]:cl_on()?[cl_open(),(cl_py()[0]+cl_py()[1])/2,-dt,z+(cl_pz()[0]+cl_pz()[1])/2]:[]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?fo_on()?[fo_lcx(),z-ol_drop()+ol_zt()-ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
+// (values that hang on the drawer: how high over a front pin's lower edge a fingernail finds its hollow, its slide's height, the middle of its front lever's finger rest, its handle's hinge, its front's middle and height, its label's middle)
+const IN_D = 'function in_d(k,w)=let($u=drawer_units(k),$drawer_index=k,$ts=ts_T[k],$fz=xd_fz[k],z=drawer_z(k))w==9?(pn_on()?pn_tall()?(pn_nz()[0]+pn_nz()[1])/2:pn_hh()/2:0):w==0?z+slide_z():w==6?open_far()/2:w==5?ol_()?[wr_open(),wr_py(),ol_s0+ol_sg,z-ol_drop()+wr_pz(),z-ol_drop(),gr_y0(),ky_y]:cl_on()?[cl_open(),(cl_py()[0]+cl_py()[1])/2,-dt,z+(cl_pz()[0]+cl_pz()[1])/2]:[]:w==1?ol_()?[oz_yf-10,z-oz_drop+6]:[ts_ftip()-ts_a(ts_L(false))/2,z+slide_z()+ts_zd1()]:w==2?(hs()=="flip_pull"&&!ol_()&&!th_()&&fp_ok()?[-face_t+fp_ax,z+face_cz()+fp_yax()]:[]):w==3?(ol_()?[z-oz_drop+ol_ph/2,ol_ph]:[z+face_cz(),face_h()]):(label_holder?ol_()?fo_on()?[fo_lcx(),z-ol_drop()+ol_zt()-ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[ol_pcx(),z-ol_drop()+ol_ph/2+lbl_y0(),lbl_w(),lbl_h()]:[face_cx+lbl_cx(),z+face_cz()+lbl_y0(),lbl_w(),lbl_h()]:[]);';
 
 // ---------------------------------------------------------------- the design, as everything here needs it
 const defsOf = (params, value) => params.filter(p => !['part', 'print_layout', 'export_drawer', 'drawer_open'].includes(p.name) && JSON.stringify(value(p.name)) !== JSON.stringify(p.value)).map(p => `${p.name}=${root.Customizer.toScad(value(p.name))}`);
@@ -284,7 +286,7 @@ function pieces(d, kit) {
     set: n => many(n).map(i => make(i, 'joining')), one: (id, paint) => has(id) ? make(id, paint) : null,
   };
   // the two pins that hold a front
-  o.pins = k => { const C = d.list[k].cover && o.case(k), j = d.from('front_pin', k); return C ? [C.pin_left, C.pin_right] : j < 0 ? [] : SIDES.map(s => make(`front_pin_${s}@${j}`, root.Paint.front(k), lift(k, j))); };
+  o.pins = k => { const C = d.list[k].cover && o.case(k), j = pinned(d, k); return C ? [C.pin_left, C.pin_right] : j < 0 ? [] : SIDES.map(s => make(`front_pin_${s}@${j}`, root.Paint.front(k), lift(k, j))); };
   // a drawer with a sliding cover: { floor, left, right, front, slats, half and open: the cover half and all the way open, handle }
   o.case = k => { const j = d.list[k].cover ? d.from('cover_floor', k) : -1, C = {}, paint = { floor: 'drawer_floor', left: 'drawer_side_left', right: 'drawer_side_right', slats: 'drawer_cover', bare: 'drawer_cover', latch_left: 'drawer_cover', latch_right: 'drawer_cover', half: 'drawer_cover', open: 'drawer_cover', handle: 'handles' }; if (j < 0) return null;
     for (const n of Object.keys(CASE)) C[n] = make(`case_${n}@${j}`, paint[n] ? root.Paint.each(paint[n], k) : root.Paint.front(k), [0, 0, P.z[k]]); return C; };
@@ -414,10 +416,11 @@ function steps(d, kit) {
   const dw = P.gw, dOut = far(dw, 0.38, 50, 85), sideParts = h => SIDES.flatMap(s => those('drawer_side_' + s, h, k => Q.side(s, k)));
   // (the same part in several colors is a print each)
   function those(part, h, show) { return d.plan.map((e, i) => { const own = e.part === part ? (e.ks || []).filter(k => h.ks.includes(k)) : []; return own.length ? { i, n: own.length, show: show(own[0]) } : null; }); }
-  // the two pins that hold a front: sideways, into both its ends. (A slim drawer's are turned over: pencils lie where the long prong would be)
-  const pinsIn = (h, k, times, done) => { const C = Q.pins(k); if (!C.length) return; const up = d.list[k].type === 'slim' && !d.list[k].low, b = Q.box([C[0]]), at = [b[0][0], (b[0][1] + b[1][1]) / 2, up ? b[1][2] - 7 : b[0][2] + 7];
-    add({ id: `pins@${k}`, title: `Push a front pin into each end of the front, the long prong ${up ? 'on top' : 'below'}, until it clicks. Left and right are the same part, turned round`, note: `Long prong ${up ? 'on top' : 'below'}, until it clicks`, times, done, move: C.map((p, i) => go([p], [(i ? 1 : -1) * (MV.pin + 8), 0, 0])), show: 0.45, parts: those('front_pin', h, () => C[0]).map(q => q && { ...q, n: 2 * q.n }), cam: [24, 30],
-      zoom: [{ at, span: 74, cam: [-38, 20], t: 0.8, arrow: { from: [at[0] - 30, at[1], at[2]], to: [at[0] - 6, at[1], at[2]] } }, { at, span: 74, cam: [-38, 20], t: 1, ok: true }] }); };
+  // the two pins that hold a front: sideways, into both its ends. Forks are LEFT and RIGHT; a low front has two small ones that are alike. (A slim drawer's are turned over: pencils lie where the long prong would be)
+  const pinsIn = (h, k, times, done) => { const C = Q.pins(k); if (!C.length) return; const x = d.list[k], small = root.Drawers.pinKind(x) === 'small', up = x.type === 'slim' && !x.low, parts = small ? those('front_pin', h, () => C[0]).map(q => q && { ...q, n: 2 * q.n }) : SIDES.flatMap((s, i) => those(`${x.cover ? 'cover' : 'front'}_pin_${s}`, h, () => C[i]));
+    const near = i => { const b = Q.box([C[i]]), v = i ? 1 : -1, X = i ? b[1][0] : b[0][0], at = [X, (b[0][1] + b[1][1]) / 2, up ? b[1][2] - 7 : b[0][2] + 7]; return { at, span: 74, cam: [v * 38, 20], t: 0.8, arrow: { from: [X + 30 * v, at[1], at[2]], to: [X + 6 * v, at[1], at[2]] } }; };
+    add({ id: `pins@${k}`, title: small ? `Push a front pin into each end of the front, the long prong ${up ? 'on top' : 'below'}, until it clicks. Both are the same part, turned round` : 'Push the front pin LEFT into the left end of the front, the long prong below and first, until it clicks. Then RIGHT into the right end', note: `Long prong ${up ? 'on top' : 'below'}, until it clicks`, times, done,
+      move: C.map((p, i) => ({ ...go([p], [(i ? 1 : -1) * (MV.pin + 8), 0, 0]), turn: small ? 0 : i })), show: 0.45, parts, cam: [24, 30], zoom: [near(0), { ...near(0), t: 1, arrow: undefined, ok: true }] }); };
   // its supports: off with them before anything else
   const combs = k => { const f = Q.floor(k); return f ? many2(`supports@${f.mesh.split('@')[1]}`).map(m => Q.make(m, f.paint, f.at)) : []; };
   function many2(n) { const o = []; for (let i = 0; kit.mesh.has(`${n}#${i}`); i++) o.push(`${n}#${i}`); return o; }

@@ -21,7 +21,7 @@ const DRAWER = {
   drawer_side_right: ['grid_width', ...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides'],
   drawer_back: ['grid_width', ...EACH, 'u', 'bins'],
   drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges', 'front_side_gap'],
-  front_pin_left: ['grid_width', ...EACH, 'u', 'slides', 'front_side_gap'],      // the two pins that hold a front (lib/front_pins.scad); in print they are the same part
+  front_pin_left: ['grid_width', ...EACH, 'u', 'slides', 'front_side_gap'],      // the two pins that hold a front (lib/front_pins.scad); LEFT and RIGHT, or for a low front the same one twice
   front_pin_right: ['grid_width', ...EACH, 'u', 'slides', 'front_side_gap'],
   pull: ['grid_width', ...EACH, 'u', 'handle_style'],            // the standard handle on the front: a body of its own, so it can have another color
   slider_left: [...EACH, 'kinds', 'lever_marks'],
