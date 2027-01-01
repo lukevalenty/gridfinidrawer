@@ -121,6 +121,8 @@ async function arrive() {
   let set; try { set = await LinkModel.open(() => Arrange.decode(l)); } catch (_) { set = null; } if (!o || !set) { fail1('This code cannot be opened. Make a new one on the computer.'); return; }
   // its own project is opened, a copy only on another device
   const has = x => Project.now.id === x || Project.list().some(k => k.id === x), go = x => { if (Project.now.id !== x) Project.open(Project.list().find(k => k.id === x).p); }, m = came(), home = has(o.j), old = Object.keys(m).find(k => m[k].j === o.j && m[k].l === l && has(k));
+  // (a plan from before the design of today: its plates cannot be made here any more, only single parts)
+  const mine = home ? Project.now.id === o.j ? Project.now : Project.list().find(k => k.id === o.j).p : Project.fromSet(set); if (mine && Project.older(mine)) { asking = false; box.close(); Spare.older({ p: mine, name: o.n || set.name, fresh: () => Project.open(mine, true) }); return; }
   // older copies on this phone, with taps that the computer may not have: they go along if it is known where their cabinets are now. If not, this person can send them first
   const late = home ? [] : Object.keys(m).filter(k => k !== old && m[k].j === o.j && !m[k].moved && has(k)).map(k => ({ k, l: tapped(k), y: m[k].c === o.c ? true : (o.y || {})[m[k].c] })).filter(x => x.l.length);
   for (const x of late.filter(x => !x.y)) { go(x.k); plan(); if (!await until(() => R.on && fresh() && R.day && R.day.final)) continue;
