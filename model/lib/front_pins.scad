@@ -72,12 +72,12 @@ module pn_wall() let (x = pn_wx()) {
     pn_at() difference() { pn_block(x[0], x[1], -1.6, pn_H + 1.6); for (q = pn_wz) pn_window(x[0], x[1], q, 0); for (q = pn_wz) hull() { pn_b3(x[0] - 1, x[0] + 0.01, pn_ly[0], pn_ly[1], q[0] - pn_w - 0.4, q[1] + pn_w + 0.4); pn_b3(x[0], x[0] + 0.6, pn_ly[0], pn_ly[1], q[0] - pn_w, q[1] + pn_w); } }
     if (pn_up()) pn_block(x[0], x[1], th_z0 + 1.5, 3.4); else pn_high(0); }      // (slim: down to where it carries)
 // A front goes on no wall of another height, though the tongues are the same: from the tongue a low rib runs up the wall's end, and near the top it ends in a wider knob. In a taller front the knob meets solid
-// plastic, in a lower one the rib does. Both reach only into the front's rear wall. (g: the room for them in the front)
+// plastic, in a lower one the rib does. Both reach only into the front's rear wall, and both lie on the bed when the wall prints. (g: the room for them in the front)
 pn_hr = [1.2, 2.0];                     // reach, the rib's width
 function pn_hz() = let (t = side_z1() - (lw_() > 0 ? 1.2 : 3.0), h = lw_() > 0 ? 2.0 : 3.0) [pn_b() + pn_H + 2.4, t - h, t];
-module pn_high(g) let (x = pn_wx(), z = pn_hz(), m = (x[0] + x[1]) / 2, w = pn_hr[1] / 2 + g, r = pn_hr[0] + g, c = 1.1) {
+module pn_high(g) let (x = pn_wx(), z = pn_hz(), m = x[1] - pn_hr[1] / 2, w = pn_hr[1] / 2 + g, r = pn_hr[0] + g, c = 1.1) {
     hull() { pn_b3(m - w, m + w, -0.5, 0, z[0] - g, z[2] - 0.5); pn_b3(m - w, m + w, 0, r, z[0] + c - g, z[2] - 0.5); }
-    hull() { pn_b3(x[0] + 0.3 - g, x[1] - 0.3 + g, -0.5, 0, z[1] - c - g, z[2] + g); pn_b3(x[0] + 0.3 - g, x[1] - 0.3 + g, 0, r, z[1] - g, z[2] + g); } }
+    hull() { pn_b3(x[0] + 0.3 - g, x[1] + g, -0.5, 0, z[1] - c - g, z[2] + g); pn_b3(x[0] + 0.3 - g, x[1] + g, 0, r, z[1] - g, z[2] + g); } }
 module pn_block(x0, x1, z0, z1, c = 0.6) hull() { pn_b3(x0, x1, -0.5, pn_r - c, z0, z1); pn_b3(x0, x1, 0, pn_r, z0 + c, z1 - c); }
 // ---- the bottom's tongues. low: its underside is the front's lower edge, too, so a tongue is beveled from below, and a slope of the front carries it
 function pn_bx_() = pn_up() ? [] : or_tx();
@@ -87,7 +87,7 @@ function pn_kx() = lw_() > 0 ? let (u = cur_u(), o = th_top(u) == th_bot(u) ? 9 
 module pn_keys(g = 0) for (x = pn_kx()) pn_b3(x - pn_key[0] / 2 - g, x + pn_key[0] / 2 + g, -1, pn_key[1] + g, pn_b() - g, pn_b() + 5 + g);
 pn_lo = 2.0;                            // there the bevel starts
 module pn_bottom() for (x = pn_bx_()) let (w = pn_tw / 2, b = pn_b(), t = b + pn_bh()) difference() {
-    hull() { pn_b3(x - w, x + w, -1, pn_r - 0.6, b, t); pn_b3(x - w + 0.6, x + w - 0.6, 0, pn_r, b, t - 0.6); }
+    hull() { pn_b3(x - w, x + w, -1, pn_r - 1, b, t); pn_b3(x - w, x + w, -1, pn_r - 0.6, b + 0.6, t); pn_b3(x - w + 0.6, x + w - 0.6, 0, pn_r, b + 1, t - 0.6); }      // (beveled under its tip: on the combs of a flush bottom it prints in the air for so much less)
     for (q = [b - 99]) if (lw_() > 0) kc_yz(x - w - 1, x + w + 1) polygon([[1, th_z0], [-pn_lo, th_z0], [-pn_lo - 9, th_z0 + 9], [-pn_lo - 9, -20], [1, -20]]);
     pn_bw(x, w); }
 module pn_bw(x, w) pn_at() { q = [0, pn_h]; pn_window(x - w, x + w, q, 0); for (m = [0, 1]) translate([m * 2 * x, 0, 0]) mirror([m, 0, 0]) hull() { pn_b3(x - w - 1, x - w + 0.01, pn_ly[0], pn_ly[1], -pn_w - 0.4, pn_h + pn_w + 0.4); pn_b3(x - w, x - w + 0.6, pn_ly[0], pn_ly[1], -pn_w, pn_h + pn_w); } }

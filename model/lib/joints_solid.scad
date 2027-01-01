@@ -273,7 +273,7 @@ module fs_strip(a, b) translate([a, fs_x[0], df_z0]) cube([b - a, fs_x[1] - fs_x
 module sd_floor_supports() if (floor_flush) {
     or_dl() rotate([0, 0, 90]) let (Q = mj_at()) { for (q = Q) fs_tooth(q[0] + mj_c(q) - 0.2, q[1] - mj_p(q) + 0.2, mj_v[1] - 0.6); fs_strip(Q[0][0] + mj_c(Q[0]) - 0.2, Q[len(Q) - 1][1]); }
     let (X = sd_fx()) translate([0, gd, 0]) { for (x = X) fs_tooth(x - st_w / 2, x + st_w / 2, st_r + 1, st_s()); fs_strip(X[0] - st_w / 2, X[len(X) - 1] + st_w / 2); }
-    let (X = pn_bx_(), w = pn_tw / 2) mirror([0, 1, 0]) { for (x = X) fs_tooth(x - w, x + w, pn_r); fs_strip(X[0] - w, X[len(X) - 1] + w); }
+    let (X = pn_bx_(), w = pn_tw / 2) mirror([0, 1, 0]) { for (x = X) fs_tooth(x - w, x + w, pn_r - 0.6); fs_strip(X[0] - w, X[len(X) - 1] + w); }
 }
 // HOW THE PARTS GO TOGETHER, for pictures and instructions: mm from where each part ends up. Cabinet: [a side stands so far to the rear and goes forward, the back starts so far toward the bottom and goes toward
 // the top, the top stands so far to the front and goes to the rear, the lock frame waits so far below its place (0: no lock)]. The back comes last.
