@@ -1,3 +1,4 @@
+/* [Hidden] */
 // THE COVER'S LATCHES. Included by roll_cover.scad. Two equal parts (COVER LATCH), one near each end of the sliding cover's front edge; printed alone, put in and taken out by hand, so a broken one is a few grams.
 // Frame: the edge's (x from the latch's middle, y back from the front's inner face, z over the slats' inner face). The latch prints as it stands here: on its lower side, no supports.
 //
