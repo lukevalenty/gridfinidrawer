@@ -25,22 +25,37 @@ kc_e = 0.15;                            // it ends so much inside the front's en
 function kc_x0() = cab_x0 + front_side_gap;
 function kc_L() = gw / 2 - 0.2 - kc_x0() - kc_e;
 kc_hd = 0.9; kc_hx = 6.35 - kc_e;                  // the thick end: how much thicker on each side; its length up to the stop, less the play there
-kc_xb = 13;                             // the click: where it is in the drawer (x), the spring's half length, its thickness; the slit; how far the bump stands out (30 degrees on the way in, 50 on the way out)
-kc_bl = 21; kc_bt = 1.25; kc_sl = 1.25; kc_p = 1.05; kc_bf = 1.75;
-kc_ft = 1.1; kc_fx = [25.6, 12.6, 9.6]; // the spring that rubs: thickness; its root, its bump, its end, from the clip's thin end (so far that the clip is whole where its thin end carries the middle tab)
-module kc_slit(a, b, y) translate([0, y + kc_sl / 2]) hull() for (x = [a, b]) translate([x, 0]) circle(d = kc_sl, $fn = 24);
-module kc_bump(x, f, r, l) polygon([[x - f - r, kc_a - 0.01], [x - f, kc_a + kc_p], [x + f, kc_a + kc_p], [x + f + l, kc_a - 0.01]]);
+kc_ch = 2.8;                            // its height. (Whole layers; the channel is kc_h + 0.45 high)
+kc_nk = [6.9, 0.1];                     // behind the thick end it is a little deeper, for so long: that part comes into the channel last and holds the end still
+// THE CLICK. A stiff leaf, held at both ends, with a bump in its middle; behind it a slit, and the clip's back. Home the bump fills its pocket: its two slopes lie against the pocket's two ends, the leaf is straight.
+// So the clip can't move along, and not away from the slopes of the channel's ceiling; those keep it at its height
+kc_grip = 2;                            // how firm: 1, 2, 3 (dots on the clip)
+// leaf, slit, bump, its slopes on the way in and out, the slit's half length
+kc_gr = [[1.5, 0.95, 0.95, 35, 42, 18.5], [1.75, 0.85, 0.93, 40, 45, 18.1], [1.85, 0.8, 0.9, 50, 50, 17.3]];
+function kc_q(i) = kc_gr[kc_grip - 1][i];
+kc_pk = [10.17, 16.77];                 // the pocket, in the drawer (x): its two ends
+kc_sy = 2.08;                           // at this distance from the clip's middle the bump is as long as the pocket, less kc_sx at each end
+kc_sx = 0.04;
+kc_p = 1.05;                            // (the pocket's depth)
+kc_ft = 1.1; kc_fl = 1.25; kc_fp = 1.0; kc_fx = [25.6, 12.6, 9.6]; // the spring that rubs: thickness; its slit; its bump's height; its root, its bump, its end, from the clip's thin end (so far that the clip is whole where its thin end carries the middle tab)
+module kc_slit(a, b, y, d) translate([0, y + d / 2]) hull() for (x = [a, b]) translate([x, 0]) circle(d = d, $fn = 24);
+function kc_cot(a) = 1 / tan(a);
+// (base, tip: where the bump's two slopes start and end)
+module kc_bump() let (o = -kc_x0() - kc_e, a = kc_pk[0] + kc_sx + o, b = kc_pk[1] - kc_sx + o, lo = kc_a - 0.01 - kc_sy, hi = kc_a + kc_q(2) - kc_sy) polygon([[a + lo * kc_cot(kc_q(4)), kc_a - 0.01], [a + hi * kc_cot(kc_q(4)), kc_a + kc_q(2)], [b - hi * kc_cot(kc_q(3)), kc_a + kc_q(2)], [b - lo * kc_cot(kc_q(3)), kc_a - 0.01]]);
+module kc_rub(x) polygon([[x - 0.5 - kc_fp * 1.732, kc_a - 0.01], [x - 0.5, kc_a + kc_fp], [x + 0.5, kc_a + kc_fp], [x + 0.5 + kc_fp * 1.732, kc_a - 0.01]]);
 // d: its edges are beveled, on the bed and above; not the slits' edges, so no wall gets thinner
-module kc_plan(d = 0) { L = kc_L(); b = kc_xb - kc_x0() - kc_e; a = kc_a; h = kc_a + kc_hd;
+module kc_plan(d = 0) { L = kc_L(); m = (kc_pk[0] + kc_pk[1]) / 2 - kc_x0() - kc_e; a = kc_a; n = a + kc_nk[1]; h = kc_a + kc_hd; s = kc_hx - 0.15; e = s + kc_nk[0];
     difference() {
-        offset(delta = -d) union() { polygon([[0, 1.2 - h], [1.2, -h], [kc_hx - 0.3, -h], [kc_hx - 0.3, -a], [L - 2.5, -a], [L, -0.7], [L, 0.7], [L - 2.5, a], [kc_hx - 0.3, a], [kc_hx - 0.3, h], [1.2, h], [0, h - 1.2]]);
-            if (!sd_no_spring) { kc_bump(b, kc_bf, kc_p * 0.84, kc_p * 1.732); kc_bump(L - kc_fx[1], 0.5, kc_p * 1.732, kc_p * 1.732); } }
-        kc_slit(b - kc_bl, b + kc_bl, a - kc_bt - kc_sl);
-        kc_slit(L - kc_fx[0], L - kc_fx[2] - kc_sl / 2, a - kc_ft - kc_sl); translate([L - kc_fx[2] - kc_sl, a - kc_ft - kc_sl / 2]) square([kc_sl * 0.75, 5]);
-        for (m = [0, 1]) mirror([0, m]) polygon([[1.7, h + 1], [1.7, h - 1.4], [3.0, h - 1.4], [4.6, h], [4.6, h + 1]]);           // for a fingernail, to pull it out
+        offset(delta = -d) union() { polygon(concat([[0, 1.2 - h], [1.2, -h], [s, -h], [s, -n], [e - 1.5, -n], [e, -a], [L - 2.5, -a], [L, -0.7]], [[L, 0.7], [L - 2.5, a], [e, a], [e - 1.5, n], [s, n], [s, h], [1.2, h], [0, h - 1.2]]));
+            if (!sd_no_spring) { offset(r = -0.5, $fn = 32) offset(delta = 0.5) { kc_bump(); translate([m - 12, 0]) square([24, a]); } kc_rub(L - kc_fx[1]); } }      // (round where the bump leaves the leaf: there it bends most)
+        kc_slit(m - kc_q(5), m + kc_q(5), a - kc_q(0) - kc_q(1), kc_q(1));
+        kc_slit(L - kc_fx[0], L - kc_fx[2] - kc_fl / 2, a - kc_ft - kc_fl, kc_fl); translate([L - kc_fx[2] - kc_fl, a - kc_ft - kc_fl / 2]) square([kc_fl * 0.75, 5]);
+        for (m = [0, 1]) mirror([0, m]) polygon([[1.7, h + 1], [1.7, h - 1.5], [3.0, h - 1.5], [4.8, h], [4.8, h + 1]]);           // for a fingernail, to pull it out
     }
 }
-module kc_clip() { for (q = [[0, 0.3, 0.2], [0.2, kc_h - 0.4, 0], [kc_h - 0.3, 0.3, 0.2]]) translate([0, 0, q[0]]) linear_extrude(q[1]) kc_plan(q[2]); }
+// its dots, on both faces: behind the first tab, where it is whole
+module kc_dots() for (i = [1 : kc_grip], z = [-1, kc_ch - 0.4]) translate([(kc_pk[0] + kc_pk[1]) / 2 - kc_x0() - kc_e + 34 + 3 * i, 0, z]) cylinder(d = 1.8, h = 1.4, $fn = 24);
+module kc_clip() difference() { for (q = [[0, 0.3, 0.2], [0.2, kc_ch - 0.4, 0], [kc_ch - 0.3, 0.3, 0.2]]) translate([0, 0, q[0]]) linear_extrude(q[1]) kc_plan(q[2]); kc_dots(); }
 // home, in the drawer; the right one is the same part, turned over
 module kc_home(right = false) if (right) translate([gw, 0, 0]) mirror(X) kc_left() ; else kc_left();
 module kc_left() translate([kc_x0() + kc_e, kc_yc, kc_z()]) kc_clip();
@@ -50,7 +65,7 @@ module kc_sec(t, lips = true) let (z0 = kc_z(), z1 = kc_zc(), y0 = kc_yc + kc_a 
 module kc_run(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) children();
 module kc_cut() {
     kc_run(kc_x0() - 1, gw - kc_x0() + 1) kc_sec(0);
-    let (b = kc_xb, e = 0.2) or_dl() { kc_run(b - kc_bf - kc_p * 0.84 - e, b + kc_bf + kc_p * 1.732 + e) kc_sec(kc_p + 0.1, false);          // the click's pocket, on both sides of the clip
+    let (e = 0.2) or_dl() { kc_run(kc_pk[0], kc_pk[1]) kc_sec(kc_p + 0.1, false);          // the click's pocket, on both sides of the clip
         let (c = gw / 2 - 0.2 - kc_fx[1], w = 0.5 + kc_p * 1.732 + e) kc_run(c - w, c + w) kc_sec(kc_p + 0.1, false);                                 // and where the spring that rubs comes to rest
         kc_run(kc_x0() - 1, kc_x0() + kc_hx + 0.15) kc_sec(kc_hd, false);                                                               // the thick end
         kc_thumb(); }
