@@ -107,13 +107,19 @@ def build(root=HERE):
 def cover(root=HERE):
     """What roll_cover.scad (the drawer with the sliding cover) adds. Put after view.scad it makes a second source: gd_cover("drawer_side_left"); its settings are $s_ like the others.
     Its own values for the model's settings count, because the last value of a name does, in the place of the first."""
-    s, out = open(os.path.join(root, 'roll_cover.scad')).read(), []
-    asked = {'bin_units', 'grid_extra_thickness', 'groove_z0', 'bin_headroom'}      # units.js: COVER
-    for kind, name, a, b in statements(s):
-        t = s[a:b]
-        if kind in ('include', 'call') or name in ('rc_part', 'part'): continue
-        if kind == 'assign' and name in asked: t = f'{name}=is_undef($s_{name})?({small(t[t.index("=") + 1:t.rindex(";")]).strip()}):$s_{name};'
-        out.append(small(t).strip())
+    out, asked = [], {'bin_units', 'grid_extra_thickness', 'groove_z0', 'bin_headroom'}      # units.js: COVER
+    def add(file):
+        s = open(os.path.join(root, file)).read()
+        for kind, name, a, b in statements(s):
+            t = s[a:b]
+            if kind == 'include':      # (the model itself is in view.scad; the files that belong to the cover alone come along)
+                f = re.search(r'<([^>]+)>', t).group(1)
+                if f != 'gridfinidrawer.scad': add(f)
+                continue
+            if kind == 'call' or name in ('rc_part', 'part'): continue
+            if kind == 'assign' and name in asked: t = f'{name}=is_undef($s_{name})?({small(t[t.index("=") + 1:t.rindex(";")]).strip()}):$s_{name};'
+            out.append(small(t).strip())
+    add('roll_cover.scad')
     return '\n'.join(out) + '\nmodule gd_cover(n){rc_unit(n);}\n'
 
 

@@ -1,11 +1,11 @@
 // EXPERIMENTAL: a drawer with a sliding cover. Stiff slats (PLA) on 16 slim soft tracks (TPU 75A), printed in one go, roll round the drawer's back and lie under its floor while it is open, as on a truck bed.
 // It is closed to carry the drawer like a suitcase; in the cabinet it stays open. A drawer of N units with this cover takes exactly the place of an ordinary one of N units (open drawers, floors of 5 mm),
 // and the bins in it are one unit lower. Frame: the model's. Set bin_units (the place it takes), grid_width, grid_depth.
-// PRINTED (4 x 4, 7 units; what the parts here have to stay like): sides with their track, floor with the back wall, tracks and slats; two clicking tabs, their arms then 1.4 thick; front with its tongues and keys, handle and its pins.
-// Printed, but not judged as a set yet: arms 1.57 thick, thicker slats, the rounded hinge and the thicker grip. Not printed: any other size.
+// PRINTED (4 x 4, 7 units; what the parts here have to stay like): sides with their track, floor with the back wall, tracks and slats; front with its tongues and keys, handle and its pins.
+// Printed, but not judged as a set yet: thicker slats, the rounded hinge and the thicker grip. Not printed: any other size; the two latches as parts of their own (lib/cover_latch.scad), which take the place of tabs printed in the cover.
 include <gridfinidrawer.scad>
 part = "none";
-rc_part = "none";       // floor, side_left, side_right, front, handle, key, cover, cover_band, and names in a second color: floor_names, side_left_names, side_right_names, front_names
+rc_part = "none";       // floor, side_left, side_right, front, handle, key, cover, latch (two of them), cover_band, and names in a second color: floor_names, side_left_names, side_right_names, front_names
 rc_bins = bin_units - 1;   // units of the bins in it
 joint_fit = 0;        // its sides, back wall and front go together with the solid joints (lib/joints_solid.scad); nothing solid is printed yet
 num_drawers = 1;
@@ -43,7 +43,7 @@ y_v = gd + 4.4;         // the groove behind the back wall
 y_end = gd + 7.3;       // the sides' rear end
 bk_t = 2.0;             // the back wall
 c_n = ceil((gd + 5 - 10.4) / c_p);          // slats behind the first
-tb_op = 17.0;           // how far the cover goes: its front edge's rear pin so far behind the bend's start (printed: 12.5; then the open tabs stood 4 mm too high for the cabinet's top and the drawer above)
+tb_op = 17.0;           // how far the cover goes: its front edge's rear pin so far behind the bend's start (printed: 12.5; then the open latches stood 4 mm too high for the cabinet's top and the drawer above)
 y_stop = gd + 15.8 - tb_op + z_tt - z_tb - 2 * t_R - c_p * c_n;     // (the band holds the slats at their printed distance) the lower groove ends here: the open cover's end meets it
 /* The handle: carried upright like a suitcase, front up. A D-shaped pull in front of the front, folded flat; the arms' pins click into two ears of the front. For 5 units and more, 2 wide and more */
 fzt = z_top - 0.25;                         // the front's upper edge
@@ -189,14 +189,8 @@ module floor_whole() let ($u = rc_u, $drawer_index = 0) {
 module fclips() { xd_lr() xd_floor_side() children(); xd_floor_face() children(); }
 
 // ---- front
-// the thumbs' places in its upper edge: a smooth dish in front of each tab; and behind it, on the inside, the tab's pocket with the ridge its arms click past
-tb_x = 20.5;                                // a tab's middle, from the drawer's inner side
-module two() for (m = [0, 1]) translate([m * gw, 0, 0]) mirror([m, 0, 0]) children();
-tu_f = 4.6; tu_s = 8.8;                     // half the dish's flat middle; its shoulder
-function th_u(x) = let (t = min(1, max(0, (abs(x - tb_x) - tu_f) / tu_s))) 1 - t * t * t * (t * (6 * t - 15) + 10);
-function th_d(y) = 2.7 + 1.9 * pow(min(1, y / 7), 1.5) + (y > 7 ? 1.2 * (1 - sqrt(max(0, 1 - pow((y - 7) / 1.9, 2)))) : 0);
-module thumb_dish() two() for (i = [23 : 44]) let (y = i * 0.2, d = th_d(y)) translate([0, -y + 0.001, 0]) rotate([90, 0, 0]) linear_extrude(0.202)
-    polygon(concat([[tb_x - tu_f - tu_s, z_top + 9]], [for (j = [0 : 72]) let (x = tb_x - tu_f - tu_s + j * 2 * (tu_f + tu_s) / 72) [x, fzt - d * th_u(x)]], [[tb_x + tu_f + tu_s, z_top + 9]]));
+// THE THUMBS' GROOVES in its upper edge, one under each latch (lib/cover_latch.scad): a thumb slides up the front, the groove leads it under the latch's lip. Smooth, deepest under the lip
+include <lib/cover_latch.scad>
 // the label, between the two dishes: up to gw - 70 wide. 2 wide there is no room for one (configurator/drawers.js: coverLabel)
 label_position = "center";
 module rc_label() if (grid_width > 2) let ($lbl_w = min(label_width, lbl_w_max, gw - 70)) face_frame() children();
@@ -207,12 +201,12 @@ module front_whole() let ($u = rc_u, $drawer_index = 0) let ($fz = rc_fz()) {
         or_dl() or_at_E(false) { for (z = sp_zs()) { sp_room(z, sp_q(z)); sp_mouth(z, sp_q(z)); } sp_prop_room(); }
         if (kc_on()) { kc_slots(); kc_cut(); } else translate([0, 0, f_dz]) tf_slots(face_z0_() - f_dz);
         finger_room();
-        thumb_dish(); two() tab_pocket();
+        two() cv_pocket(); cv_groove_behind();
         rc_label() label_slot_cut();
     }
     rc_label() label_slot_add();
     sd_face_add();
-    p_frame() for (m = [0, 1]) p_ear(m);
+    difference() { p_frame() for (m = [0, 1]) p_ear(m); two() cv_groove(); }
 }
 // ---- the handle. Its frame: hinge axis on the x axis, folded, z out of the front, y up. Pins, their holes and the sloped edge they ride in over: as printed
 module p_frame() translate([gw / 2, -face_t, p_z]) rotate([90, 0, 0]) children();
@@ -287,7 +281,7 @@ cl_l = 3.65;
 module c_oct(r) translate([0, 0.9]) polygon([[-r, -0.4 * r], [-0.55 * r, -r], [0.55 * r, -r], [r, -0.4 * r], [r, 0.4 * r], [0.55 * r, r], [-0.55 * r, r], [-r, 0.4 * r]]);
 module c_pin() translate([-c_td, 0, 0]) hull() { translate([0.4, 0, 0]) rx(0, 4) c_oct(0.9); rx(0, 1) c_oct(0.6); }
 // ---- THE FRONT EDGE. Frame: x from the left side's inner face, y back from the front's inner face, z over the slats' inner face (on the bed). It runs on two round pins on each side, cl_D apart; open, it
-// stands behind the rear bins, under the cabinet's top (z_top + 1) and in front of its back. In the middle a dish to pull it shut (2 wide there is no room for one: pull on the tabs)
+// stands behind the rear bins, under the cabinet's top (z_top + 1) and in front of its back. In the middle a dish to pull it shut (2 wide there is no room for one: pull on the latches)
 cl_pin = 9.5; cl_D = 4.2;                   // the rear pin; the pins' distance
 cl_h = 5.42; cl_k = 0.197; cl_e = cl_pin + 3.5; cl_gw = 16.5;      // thickness at the front, its fall per mm; the rear edge; half the dish
 tb_yb = gd + 7.25;            // how far it goes: tb_op, above; the open cover may reach this far back (the cabinet's back: gd + 7.65)
@@ -296,37 +290,13 @@ module cl_prof() polygon([[0.2, 0.4], [0.6, 0], [cl_e - 1.0, 0], [cl_e - 0.7, 0.
 module cl_dish() if (grid_width > 2) translate([gw / 2, 0, 0]) {
     hull() for (j = [0, 1]) let (d = j * 2.5) translate([0, 0, 1.4 + j * 2.8]) linear_extrude(0.01) offset(2, $fn = 48) offset(-2) polygon([[-cl_gw - d, 4.4], [cl_gw + d, 4.4], [cl_gw + d, 8.6 + j * 4.6], [-cl_gw - d, 8.6 + j * 4.6]]);
     translate([0, 0, 4.1]) hull() { translate([-cl_gw - 2.4, 4.1, 0.45]) cube([2 * cl_gw + 4.8, 4, 3]); translate([-cl_gw - 2.4, 4.6, 0]) cube([2 * cl_gw + 4.8, 3, 3]); } }
-// ---- THE LATCH: two tabs on printed-in hinges at the edge, one in front of each thumb. Each reaches over the drawer's front and turns down behind it; springy arms at its sides carry bumps that click past a ridge in the
-// front's pocket. The thumb goes into the dish, lifts the tab out and pushes the cover open in one movement; to lock, press the tab down
-tb_w = 23; tb_u = 6; tb_n = 2.3; tb_r = 1.4; tb_g = 0.43;      // a tab's width; its axis (y, z); the hinge pin; room round it
-tb_a = 1.57; tb_s = 0.8;                    // an arm's thickness (1.4 printed and liked, "maybe a little firmer": this is 36 % more click); the slit beside it
-tb_b = 0.7; tb_wg = 0.95; tb_rh = 0.65;     // the bump; room beside the tab in the pocket; the ridge
-tb_0 = tb_x - tb_w / 2; tb_1 = tb_x + tb_w / 2;
-module tb_lr() for (m = [0, 1]) translate([2 * m * tb_x, 0, 0]) mirror([m, 0, 0]) children();      // both edges of one tab
-module tb_2d() { intersection() { translate([tb_u, tb_n]) circle(2.9, $fn = 48); translate([-20, 0]) square(40); }
-    offset(0.35, $fn = 20) offset(-0.35) polygon([[tb_u, 5.0], [tb_u, 2.95], [-2.35, 2.95], [-2.55, 0], [-4.3, 0], [-7.0, 2.7], [-7.0, 4.9], [-6.6, 5.3], [-3.2, 5.3], [2, 5.1]]); }
-module tb_oct(r) translate([tb_u, tb_n]) rotate(22.5) circle(r, $fn = 8);
-module tb_bump() translate([0, -2.75, 0]) rotate([90, 0, 0]) linear_extrude(1.9) polygon([[tb_0 + 0.3, 0], [tb_0 - 0.15, 0], [tb_0 - tb_b, 0.75], [tb_0 - tb_b, 1.05], [tb_0 + 0.3, 2.2]]);
-module tb_body() { difference() { rx(tb_0, tb_1) tb_2d(); tb_lr() translate([tb_0 + tb_a, -20, -1]) cube([tb_s, 20 + 4.5, 20]); } rx(tb_0 - 2.6, tb_1 + 2.6) tb_oct(tb_r); tb_lr() tb_bump(); }
-module tb_room() { rx(tb_0 - 0.3, tb_1 + 0.3) translate([-9, -1]) square([18.3, 12]); rx(tb_0 - 3.0, tb_1 + 3.0) { tb_oct(tb_r + tb_g);
-    translate([tb_u - 0.7, tb_n]) square([1.4, tb_r * cos(22.5) + 0.8]); } }      // (0.8 mm for sagging threads over the pin; the slopes beside it hold it as before)
-// under the tab a rest: open, the tab leans on it, 16 degrees forward (tb_lean): so it has room in front of the cabinet's back,, and does not come over the bins; it stiffens the edge there
-module tb_rest() { rx(tb_0 - 1, tb_1 + 1) polygon(concat([[0.2, 0.4], [0.6, 0], [2.2, 0], [2.6, 0.4]], [for (y = [2.6, 0.2]) [y, tb_n + 0.65 / cos(tb_lean) - (tb_u - y) * tan(tb_lean)]])); }
-tb_lean = 16;
-// behind the pin the hub ends in a flat that comes to lie on a shelf of the edge when the tab is turned up by 50 degrees: a tab never lies back
-tb_sa = 50; tb_sd = 1.5; tb_sr = norm([tb_sd, 2.3]);
-module tb_hub() translate([tb_u, tb_n]) { rotate(tb_sa - 90) translate([tb_sd, -9]) square([9, 18 - 5.2]); difference() { square([5, 12]); circle(tb_sr, $fn = 64); } difference() { translate([0, -9]) square([5, 9.01]); circle(tb_sr, $fn = 64); } }
-module tb_shelf() difference() { rx(tb_0 - 0.4, tb_1 + 0.4) translate([tb_u, tb_n]) difference() { union() { translate([1.1, -tb_n]) square([2.4, tb_n - tb_sd]); translate([1.6, -tb_n]) square([1.9, tb_n]); } difference() { circle(tb_sr + 0.35, $fn = 64); translate([-9, -9]) square([18, 9 - tb_sd]); } } }
-// open, everything stays in front of tb_yb: tab and edge are cut flat there
+// open, everything stays in front of tb_yb: the edge is cut flat there
 module tb_rear() let (p = cl_pose(tb_op), c = cos(p[2]), q = sin(p[2])) rx(-5, gw + 5) polygon([for (u = [-1, 20]) [u, 0.9 + (tb_yb - p[0] - (u - cl_pin) * c) / q], [20, 30], [-1, 30]]);
-module edge_tabs() difference() { two() difference() { tb_body(); rx(tb_0 - 0.1, tb_1 + 0.1) tb_hub(); } translate([0, tb_u, tb_n]) rotate([-tb_lean, 0, 0]) translate([0, -tb_u, -tb_n]) tb_rear(); }
-module edge_bar() difference() { union() { difference() { union() { rx(c_sx, gw - c_sx) cl_prof(); two() for (u = [cl_pin - cl_D, cl_pin]) translate([0, u, 0]) c_pin(); } two() tb_room(); cl_dish(); } two() { tb_rest(); tb_shelf(); } } tb_rear(); }
-module tab_pocket() translate([0, 0, z_tt - c_tt / 2]) difference() { rx(tb_0 - tb_wg, tb_1 + tb_wg) polygon([[0.1, 2.6], [-2.25, 2.6], [-2.25, -0.45], [-4.6, -0.45], [-5.9, 0.8], [-7.6, 2.5], [-7.6, 9], [0.1, 9]]);
-    tb_lr() translate([0, -2.2, 0]) rotate([90, 0, 0]) linear_extrude(4.6) polygon([[tb_0 - tb_wg - 1, 1.35], [tb_0 - tb_wg, 1.35], [tb_0 - tb_wg + tb_rh, 2.0], [tb_0 - tb_wg + tb_rh, 2.25], [tb_0 - tb_wg, 2.95], [tb_0 - tb_wg - 1, 2.95]]); }
-// ---- as it prints: outside up, the front edge at y = 0, then slat by slat. (The tracks end in the edge in front of the tabs' room)
+module edge_bar() difference() { union() { rx(c_sx, gw - c_sx) cl_prof(); cv_tongue(); two() for (u = [cl_pin - cl_D, cl_pin]) translate([0, u, 0]) c_pin(); } two() cv_seat(); cl_dish(); tb_rear(); }
+// ---- as it prints: outside up, the front edge at y = 0, then slat by slat. (The tracks end in the edge in front of the latches' room)
 module edge_turned() translate([gw, cl_pin, 0]) rotate([0, 0, 180]) children();
-module band() translate([0, 0, b_n]) linear_extrude(b_t) difference() { band_2d(); edge_turned() two() translate([tb_0 - 0.3, 5]) square([tb_w + 0.6, 4.75]); }
-module cover() { difference() { union() { edge_turned() edge_bar(); for (i = [1 : c_n]) translate([0, -i * c_p, 0]) slat(i); } band(); } edge_turned() edge_tabs(); }
+module band() translate([0, 0, b_n]) linear_extrude(b_t) difference() { band_2d(); edge_turned() two() translate([tb_x - cv_w - 0.5, 5]) square([2 * cv_w + 1, 4.75]); }
+module cover() { difference() { union() { edge_turned() edge_bar(); for (i = [1 : c_n]) translate([0, -i * c_p, 0]) slat(i); } band(); } }
 
 // ---- where the slats are. s: the way of the edge's rear pin from the start of the rear bend; closed cl_s0, open tb_op. The page's picture does the same (configurator/units.js: coverPoses)
 function rc_way(S) = let (S1 = gd - 3.1, q = t_R * PI / 2, h = z_tt - z_tb - 2 * t_R)      // the slats' way, back from the front: [y, z, angle]
@@ -378,5 +348,6 @@ else if (rc_part == "front") rc_pose("front") front();
 else if (rc_part == "handle") if (print_layout) translate([0, 0, p_ax]) handle(); else handle_at(0);
 else if (rc_part == "key") if (print_layout) key(); else key_in_place();
 else if (rc_part == "cover") cover();
+else if (rc_part == "latch") cv_latch();
 else if (rc_part == "cover_band") band();
 else for (n = ["floor", "side_left", "side_right", "front"]) if (rc_part == str(n, "_names")) rc_pose(n) let ($jm_off = false) rc_ink(n);

@@ -18,9 +18,9 @@ module bin(h) { hull(){ sq(35.6,0.8,0); sq(37.2,1.6,0.8); } hull(){ sq(37.2,1.6,
 module bins(up=0) for(i=[0:grid_width-1],k=[0:grid_depth-1]) translate([21+42*i,21+42*k,z_bt-7*rc_bins-4.4+up-0.02]) bin(7*rc_bins+4.4);
 module body() { side_l(); side_r(); floor_back(); }
 module ends() { front(); key_in_place(); translate([gw,0,0]) mirror([1,0,0]) key_in_place(); }
-module edge_tilted(s,a) edge_at(s) { edge_bar(); translate([0,tb_u,tb_n]) rotate([-a,0,0]) translate([0,-tb_u,-tb_n]) edge_tabs(); }
+module edge_tilted(s,a) edge_at(s) { edge_bar(); edge_tabs(a); }
 module moving(s,a) { edge_tilted(s,a); for(i=[1:c_n]) slat_at(s,i) slat(i); }
-OUT=-tb_lean; module opened() moving(tb_op,OUT);
+OUT=-5; module opened(a=OUT) moving(tb_op,a);      // (open, the latches lean 3 to 11 degrees forward, as the pins' play lets them)
 module at(k) translate([k*1000,0,0]) intersection() { children(0); children(1); }
 module swung(a) translate([gw/2,-face_t-p_ap,p_z]) rotate([90-a,0,0]) handle();
 '''
@@ -30,8 +30,12 @@ def cases(w,d,u,lock):
     if not lock:
         way=[0,1,3,6,10,20]+list(range(40,42*d-20,37)); C['bins, cover shut']='{bins();union(){body();ends();moving(cl_s0,0);}}'
         for m in way: C[f'cover {m} mm open']=f'{{moving(cl_s0+{m},{0 if m==0 else 40});union(){{body();bins();{"ends();handle_at(0);" if m<25 else ""}}}}}'
-        for m in (24,20,16,13,10,8,6,4,2): C[f'cover {m} mm before open']=f'{{moving(tb_op-{m},40);union(){{body();bins();}}}}'
-        C['cover open']='{opened();union(){body();bins();}}'
+        for a in (-5,90):       # the latches hang down over the bins' rims, or stand up under the thumbs
+            for m in [*([20] if a<0 else [3,6,10,20]),*range(40,42*d-20,37)]: C[f'cover {m} mm open, latches at {a}']=f'{{moving(cl_s0+{m},{a});union(){{body();bins();{"ends();" if m<25 else ""}}}}}'
+        for a in (-5,40,90):
+            for m in (24,20,16,13,10,8,6,4,2): C[f'cover {m} mm before open, latches at {a}']=f'{{moving(tb_op-{m},{a});union(){{body();bins();}}}}'
+        for a in (-11,-5,-2): C[f'cover open, latches at {a}']=f'{{opened({a});union(){{body();bins();}}}}'
+        for a in range(0,91,5): C[f'latches turned up {a} degrees, cover half open']=f'{{edge_at(cl_s0+50) edge_tabs({a});edge_at(cl_s0+50) edge_bar();}}'
         for z in (5,12,25,45): C[f'bins lifted {z} mm, cover open']=f'{{bins({z});opened();}}'
         for f in (0,.2,.4,.6,.8,.9,.95,1): C[f'slats at {f} of the way']=f'let(s=cl_s0+{f}*(tb_op-cl_s0)) {{union(){{edge_at(s) edge_bar();for(i=[2:2:c_n]) slat_at(s,i) slat(i);}} for(i=[1:2:c_n]) slat_at(s,i) slat(i);}}'
         for a in range(0,121,20): C[f'handle at {a} degrees']=f'{{swung({a});union(){{ends();body();moving(cl_s0,0);}}}}'
