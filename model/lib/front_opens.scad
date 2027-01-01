@@ -1,3 +1,4 @@
+/* [Hidden] */
 // TAKING A DRAWER'S FRONT OFF AGAIN, by hand. Included by gridfinidrawer.scad after lib/joints_solid.scad.
 //
 // Ordinary drawers. Each of the front's two hidden clicks (sp_prop) carries a fin. It stands beside the wall's outer face, in a hollow of the front's rear face, where the front reaches further out than the wall:

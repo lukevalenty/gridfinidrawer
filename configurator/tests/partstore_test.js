@@ -26,8 +26,8 @@ const COUNT = DB("async (data, about, all) => (await all(about)).length");
       const p = first ? web.first : await web.page('tab'), { send, run, until } = p; await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${WATCH})();${before}` });
       await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false }); const drawn = () => until("window.gfd && /^Rendered/.test(document.getElementById('statustext').textContent)", 240);
       const o = { ...p, drawn, visit: async () => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url }); return drawn(); }, set: async s => { await run(`gfd.setMany(${JSON.stringify(s)})`); await rest(300); return drawn(); }, built: () => run('built'),
-        // until nothing more is written
-        kept: async () => { let n = -1, same = 0; for (let i = 0; i < 240 && same < 12; i++) { await rest(250); const m = await run(COUNT); same = m === n && m > 0 ? same + 1 : 0; n = m; } return n; } };
+        // until nothing more is written. (7 seconds: the page first takes in the pieces that came with it, then waits until it has nothing else to do; on a busy computer that took more than 3)
+        kept: async () => { let n = -1, same = 0; for (let i = 0; i < 240 && same < 28; i++) { await rest(250); const m = await run(COUNT); same = m === n && m > 0 ? same + 1 : 0; n = m; } return n; } };
       return o;
     }
     // its print file, as bytes; the page's own way to save is replaced

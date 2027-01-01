@@ -1,3 +1,4 @@
+/* [Hidden] */
 // THE FRONT OF SLIM AND LOW DRAWERS with sliders. Included by gridfinidrawer.scad before lib/slim.scad.
 //
 // On:  straight on, sf_s too far right, then left until it clicks.      Off: press the tongue behind its left end (it says PRESS), and push the front to the right.
