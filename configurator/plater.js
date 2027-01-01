@@ -203,7 +203,8 @@ function packFor(items, bed, opts) {
   } else res = pack(items, bed, opts);
   if (!bed.corner) return res;
   const [cw, cd] = bed.corner, size = s => s.rot === 90 ? [part[s.ref].d, part[s.ref].w] : [part[s.ref].w, part[s.ref].d];
-  const blocked = s => { const [w, d] = size(s); return s.x - w / 2 < cw && s.y - d / 2 < cd; };
+  // (0.1: Bambu Studio does not slice a plate with a part that touches this corner, "too close to exclusion area". 0.05 is enough for it)
+  const blocked = s => { const [w, d] = size(s); return s.x - w / 2 < cw + 0.1 && s.y - d / 2 < cd + 0.1; };
   // (an open part is not the same in a mirror: what stands in it may not touch it there)
   const apart = pl => { const l = pl.map(s => barsOf(s, part[s.ref])); return !pl.some(s => part[s.ref].solid) || l.every((a, i) => l.every((b, j) => j <= i || a.every(p => b.every(q => Math.abs(p.x - q.x) >= (p.w + q.w) / 2 + 3.9 || Math.abs(p.y - q.y) >= (p.d + q.d) / 2 + 3.9)))); };
   const clear = pl => {

@@ -28,6 +28,11 @@ for (const [q, b] of [['anycubik', 'Anycubic'], ['bamboo lab', 'Bambu Lab'], ['c
 // one that somebody describes: any size, and links carry only its size
 for (const o of [{ w: 220, d: 220, h: 250, way: 'hand' }, { w: 400, d: 300, h: 400, way: 'changer', places: 8, closed: true }, { w: 270, d: 270, h: 270, way: 'heads', places: 4, mix: true }]) { const k = Printers.ownKey(o), p = Printers.get(k); ok(p && p.w === o.w && p.h === o.h && p.way === o.way && Fit.know(k) && !!p.mix === !!o.mix, `own printer ${k}`); }
 
+// P1 and X1: no part on the edge of the corner they keep free. Bambu Studio does not slice such a plate. (A 4 x 4 cabinet: a drawer's bottom, gap and back beside each other left exactly 18 mm)
+{ const S = [[179, 180.3], [50, 182.4], [174.4, 50], [201.1, 55], [100.1, 44.2], [26.3, 168], [186.7, 183.1], [95.5, 128.9], [137, 138.3], [50, 140.4], [132.4, 50], [159.1, 55]]; let seed = 7; const rnd = n => (seed = seed * 16807 % 2147483647) % n;
+  const sets = [[0, 2, 3], ...Array.from({ length: 300 }, () => Array.from({ length: 2 + rnd(12) }, () => rnd(S.length)))];
+  for (const k of Object.keys(Fit.BEDS).filter(k => Fit.BEDS[k].corner)) { const [cw, cd] = Fit.BEDS[k].corner; let n = 0; for (const l of sets) for (const pl of Plater.packFor(l.map((i, ref) => ({ ref, w: S[i][0], d: S[i][1], qty: 1, h: 8 })), Fit.BEDS[k], {}).plates) for (const s of pl) { const [w, d] = s.rot === 90 ? [...S[l[s.ref]]].reverse() : S[l[s.ref]]; if (s.x - w / 2 < cw + 0.05 && s.y - d / 2 < cd + 0.05) n++; } ok(!n, `${k}: ${n} parts touch the corner that stays free`); } }
+
 // ---- filaments
 const codes = new Set();
 for (const l of Filaments.LINES) for (const c of l.codes) { const f = Filaments.get(c); ok(!codes.has(c), `${c} twice`); codes.add(c); ok(f && /^#[0-9a-f]{6}$/i.test(f.hex) && f.name && ['PLA', 'PETG', 'ABS', 'TPU'].includes(f.family), `${c}: ${JSON.stringify(f)}`); }
