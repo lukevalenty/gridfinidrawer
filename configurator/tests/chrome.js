@@ -5,6 +5,8 @@
 //   BARS=1: scroll bars that take room, as on Windows and Linux (a Mac's lie over the page)
 //   PICTURES=folder: a picture of every tab whenever a test says BAD, for the first six times
 // - It draws with the graphics chip where there is one. Where there is none (other machines, CI) Chrome draws in software, and one line says so.
+// - It forgets a page that a test leaves (BackForwardCache off). Otherwise it keeps the last ones for the Back button, each with all its workers, 1 GB for one that had to build its pieces: project_steps, which opens
+//   seven pages, came to more than 10 GB when nothing was in the cache yet, as after every change of the model.
 // - It never outlives the test: Chrome ends itself when the pipe it was started with closes, and the system closes that when this process ends, however it ends (error, Ctrl+C, kill -9).
 //   A folder left behind by a killed test is removed by the next one.
 'use strict';
@@ -71,7 +73,7 @@ const MOUSE = process.platform === 'linux' ? ['--blink-settings=primaryPointerTy
 const bars = () => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*{scrollbar-width:auto!important}::-webkit-scrollbar{width:11px;height:11px;background:#eee}::-webkit-scrollbar-thumb{background:#888}'; document.head.append(s); });
 async function open({ dir = null, engine = '', flags = [], quiet = false } = {}) {
   sweep(); const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}${process.pid}-`)), errors = [];
-  const chrome = spawn(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run', '--enable-unsafe-swiftshader', ...(process.env.SOFTWARE ? ['--use-angle=swiftshader'] : []), ...MOUSE, ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  const chrome = spawn(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--remote-debugging-port=0', '--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run', '--enable-unsafe-swiftshader', '--disable-features=BackForwardCache', ...(process.env.SOFTWARE ? ['--use-angle=swiftshader'] : []), ...MOUSE, ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   running.set(chrome, profile); for (const s of chrome.stdio) if (s) s.on('error', () => {}); chrome.stdio[4].resume(); let gone = null; const over = new Promise(r => { chrome.on('exit', () => { gone = gone || 'Chrome ended'; running.delete(chrome); r(); }); chrome.on('error', e => { gone = e.message; running.delete(chrome); r(); }); });
   const limit = setTimeout(() => { console.error(`BAD  the test took longer than ${process.env.LIMIT || 900} s`); process.exit(1); }, 1000 * (process.env.LIMIT || 900)); limit.unref();
   const server = dir ? await serve(dir, engine) : null; let port;
