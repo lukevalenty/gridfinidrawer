@@ -59,7 +59,7 @@ module pn_plan(d = 0) { e = pn_x0() + pn_e; T = pn_tip(); z = pn_az; c = pn_ch; 
 // SNUG: where the prongs lie in the wall's windows at home, the pin is one layer thicker. So it slides easily nearly all the way and closes the room over the last 7 mm: then the front does not wobble. (It does not
 // matter which side that layer is on: the room is between the front's rear wall and the tongue's leg.) 0: without
 pn_snug = 0.2;                          // (0 for a printer that prints every face 0.05 too fat and its tops 0.1 too high: checks/check_errors.py)
-module pn_pin() { let (h = pn_y[2] - pn_y[1], e = pn_x0() + pn_e + 0.6, t = min(pn_wi() + 2.5, pn_sx - 0.3)) if (pn_snug > 0) for (z = [0, pn_H - pn_h]) translate([0, 0, h - 0.1]) linear_extrude(0.1 + pn_snug) polygon([[e, z + 0.5], [t - 2, z + 0.5], [t, z + pn_h / 2 - 0.3], [t, z + pn_h / 2 + 0.3], [t - 2, z + pn_h - 0.5], [e, z + pn_h - 0.5]]);
+module pn_pin() { let (h = pn_y[2] - pn_y[1], e = pn_x0() + pn_e + 0.6, t = pn_sx - 0.3) if (pn_snug > 0) for (z = [0, pn_H - pn_h]) translate([0, 0, h - 0.1]) linear_extrude(0.1 + pn_snug) polygon([[e, z + 0.5], [t - 2, z + 0.5], [t, z + pn_h / 2 - 0.3], [t, z + pn_h / 2 + 0.3], [t - 2, z + pn_h - 0.5], [e, z + pn_h - 0.5]]);
     pn_pin_0(); }
 module pn_pin_0() let (h = pn_y[2] - pn_y[1]) for (q = [[0, 0.3, 0.2], [0.2, h - 0.4, 0], [h - 0.3, 0.3, 0.2]]) translate([0, 0, q[0]]) linear_extrude(q[1]) pn_plan(q[2]);
 module pn_home(right = false) if (right) translate([gw, 0, 0]) mirror(X) pn_home(); else pn_at() translate([0, -pn_y[1], 0]) rotate([90, 0, 0]) pn_pin();

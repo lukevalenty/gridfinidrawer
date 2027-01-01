@@ -14,6 +14,7 @@ from shapely.ops import unary_union
 THIN,ROUND=.1,.3; SE='safe_edges=true'; PLANT=os.environ.get('PLANT'); B3='simple_drawer_build="body_front"'; U=lambda w,d,b,*r:G(w,d,3,5,SE,'drawer_bin_units=["%s","%s","%s"]'%(b,b,b),*r)
 CP={'1x2, 4 units':G(1,2,2,4,SE),'2x2, 4 units':G(2,2,2,4,SE),'3x3':G(3,3,2,5,SE),'4x4':G(4,4,2,5,SE),'4x4 cover':G(4,4,2,5,SE,V),'5x3, 6 units':G(5,3,2,6,SE),'7x4, 6 units':G(7,4,2,6,SE),'8 wide':G(8,2,2,6,SE),'3x3, 12 units':G(3,3,2,12,SE),'4 units, thin bottom':G(4,2,2,4,SE,'grid_extra_thickness=3'),'4 units, thin bottom, cover':G(3,2,2,4,SE,V,'grid_extra_thickness=3'),
  'low edges, 4 units':G(4,2,2,4,SE,'low_drawers=true'),'low edges, thin bottom':G(3,2,2,5,SE,'low_drawers=true','grid_extra_thickness=3'),'flat bottom':G(4,2,2,5,SE,'drawer_bottom="flat"'),'dividers':G(3,2,2,5,SE,'drawer_bottom="dividers"'),'original handle':G(3,2,2,4,SE,'handle_style="original"'),'label':G(4,2,2,4,SE,'label_holder=true'),'lock':G(4,3,2,5,SE,K),'square edges':G(3,2,2,5,'safe_edges=false'),'narrower fronts':G(3,2,2,5,SE,'front_side_gap=0.5'),
+ 'all kinds in one':G(4,2,4,5,SE,'drawer_bin_units=[5,"slim","low 2","low 3"]'),
  'body and front':G(4,2,2,5,SE,S,B3),'body and front, 1 wide':G(1,3,2,4,SE,S,B3),'body and front, cover':G(3,2,2,5,SE,S,V,B3),'body and front, dividers':G(3,2,2,5,SE,S,B3,'drawer_bottom="dividers"'),'body and front, thin':G(3,2,2,5,SE,S,B3,'grid_extra_thickness=3'),
  'slim 2x2':U(2,2,'slim'),'slim 4x4, cover':U(4,4,'slim',V),'slim 5x3':U(5,3,'slim'),'slim 8x2, lock':U(8,2,'slim',K),'markers 5x4':U(5,4,'markers'),'thin markers 3x4':U(3,4,'thin markers'),'low 2 2x2':U(2,2,'low 2'),'low 2 5x2, cover':U(5,2,'low 2',V),'low 3 4x4':U(4,4,'low 3'),'low 3 7x2':U(7,2,'low 3'),'low 2, flat':U(3,2,'low 2','drawer_bottoms=["flat","flat","flat"]')}
 tr=lambda m,*p:m.translate(tuple(float(x) for x in p))
@@ -21,6 +22,9 @@ xz=lambda m,y:m.transform([[1,0,0,0],[0,0,1,0],[0,-1,0,0]]).slice(-y)
 def sh(c):
     P=[np.array(p) for p in c.to_polygons()]; a=lambda p:np.sum(p[:,0]*np.roll(p[:,1],-1)-np.roll(p[:,0],-1)*p[:,1]); o=unary_union([Polygon(p) for p in P if a(p)>0]); return o.difference(unary_union([Polygon(p) for p in P if a(p)<0]))
 worn=lambda s,t=THIN,r=ROUND:s.buffer(-t,join_style=2).buffer(-r).buffer(r)
+def updown(m):          # 1: the long prong lies below (the arm bends down); -1: above
+    b=m.bounding_box(); x=b[0]+20 if (m^box((b[0]+20,-9,b[2]-1),(b[0]+21,9,b[5]+1))).volume()>.1 and (m^box((b[3]-3,-9,b[2]-1),(b[3]-2,9,b[5]+1))).volume()<(m^box((b[0]+1,-9,b[2]-1),(b[0]+2,9,b[5]+1))).volume() else b[3]-21
+    q=(m^box((x,-9,b[2]-1),(x+1,9,b[5]+1))).bounding_box(); return 1 if (q[2]+q[5])/2<(b[2]+b[5])/2 else -1
 def drawer(D,k,kind,f):
     bad=[]; info=[]; q3=('drawer_body',) if kind==3 else ('drawer_floor','drawer_side_left','drawer_side_right')+(('drawer_back',) if kind==2 else ()); PL=['pn_ch=0.5'] if PLANT else []
     R=[part(D,q,k) for q in q3]; A=part(D,'drawer_face',k); pq=('front_pin_left','front_pin_right'); P=[part(D+PL,q,k) for q in pq]; S_=[part(D+PL+['sd_no_spring=true'],q,k) for q in pq]; A0=A; worn0=(sh(xz(A,-3.)),[sh(xz(p,-3.)) for p in P])
@@ -40,8 +44,7 @@ def drawer(D,k,kind,f):
         w=0
         for d in [*np.arange(W0+1,4,-3.),4,3,2,1,.5,.2,0]: w=max(w,min(v(tr(s,g*float(d),y,z),Y) for y,z in YZ[:1 if not f else None]))
         say(('left','right')[i]+' pin in',w)
-        bl=max((p-s).decompose(),key=lambda m:m.volume() if abs(m.bounding_box()[0]-s.bounding_box()[0 if g<0 else 3])<40 else 0); up=1 if bl.bounding_box()[5]-s.bounding_box()[2]<s.bounding_box()[5]-bl.bounding_box()[2] else -1
-        up=1 if abs(s.bounding_box()[2]-1.6)<4 and not('slim' in str(D[4:]) or 'markers' in str(D[4:])) else -1
+        bl=max((p-s).decompose(),key=lambda m:m.volume() if abs(m.bounding_box()[0]-s.bounding_box()[0 if g<0 else 3])<40 else 0); up=updown(s)
         need=max(next((float(t) for t in np.arange(0,3,.05) if min(v(tr(bl,g*d,y,-up*t),Y) for y in((0,) if not f else (0,.05,.1,-.05)))<.02+(.05 if f else 0)),9) for d in(1.,2.5,4.,6.,9.,14.,20.)); hm=min(v(tr(p,0,y,z),Y) for y,z in YZ[:1 if not f else None]); say(('left','right')[i]+' pin home',hm)
         if i==0: info.append(f'arm bends {need:.2f}')
         if need>1.62: bad.append(f'the arm has to bend {need:.2f}')
@@ -68,6 +71,16 @@ def one(c,f=0.):
         if kind in(0,4) or (x,kind) in list(zip(n[3],n[6]))[:k]: continue
         b,i,A,X=drawer(D,k,kind,f); bad+=[f'{k}: {t}' for t in b]; info.append(f'{k}: '+', '.join(i)); fr[k]=(A,X,kind)
     if not f:
+        # the same pin for every drawer of the cabinet, both ends: laid on each other they are one
+        L=[]
+        for k in fr:
+            for q in('front_pin_left','front_pin_right'):
+                p=part(D,q,k); z=xz(p,-3.); z=sh(z); b=z.bounds; from shapely.affinity import affine_transform as AT
+                sx=1 if q.endswith('left') else -1; sz=updown(p)
+                L.append((k,q,p.volume(),AT(z,[sx,0,0,sz,-min(sx*b[0],sx*b[2]),-min(sz*b[1],sz*b[3])])))
+        for k,q,V_,z in L[1:]:
+            d=z.symmetric_difference(L[0][3]).area
+            if d>.3 or abs(V_-L[0][2])>.5: bad.append(f'{q} of drawer {k} is another part than that of drawer {L[0][0]}: {d:.1f} mm2, {V_-L[0][2]:.1f} mm3')
         for a,b in itertools.permutations(fr,2):
             if fr[a][2]==fr[b][2]==1 and min(v(tr(fr[a][0],float(s),0,z),fr[b][1]) for s in np.arange(-3,3.1,.5) for z in(0,3,-3))<.5: bad.append(f'the front of drawer {a} goes onto drawer {b}')
     return not bad,f'{c} {f:+.2f}: {"; ".join(bad) or "goes on, holds, comes off"} | '+' | '.join(info)

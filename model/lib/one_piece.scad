@@ -6,7 +6,7 @@
 // How it runs: as the thin drawers without sliders do. Its two bottom edges are its runners, in a groove of their own in the cabinet's walls, far below the slider's
 // groove. So one wall takes both kinds of drawer.
 // Everything starts on the print bed; nothing leans out by more than 45 degrees.
-//   front    solid hooks and tabs, as on other drawers, in a shape that prints standing (bf_)
+//   front    solid tongues and two pins, as on other drawers (lib/front_pins.scad)
 // Frame: the model's; everything is drawn for the left side and mirrored.
 include <one_piece_clips.scad>
 /* [Hidden] */
@@ -77,9 +77,7 @@ module op_runner() { b = op_ry[1];
     }
 }
 
-// ---------------------------------------------------------------- the front of a body: the same solid joint as other drawers' (lib/joints_solid.scad), made so that the body prints standing
-// It comes straight on, sp_up too high, and goes down: T-shaped tabs of the floor hold it below, a solid hook in each corner above, and beside each hook a spring of the front stands under a catch.
-// The hook's underside leans by 45 degrees down to the corner's post. The catch is the ceiling of a window: a bridge, held on both sides.
+// ---------------------------------------------------------------- the front of a body: the same tongues and pins as other drawers' (lib/front_pins.scad). The tongues start on the bed, so the body prints standing
 op_cy = 14;                             // the lower corner is solid this deep
 bf_post = 9;                            // ... and the post over it (beside the bins)
 module op_corner() { op_pl(op_z0(), op_zl()) let (r = cl_ya()) polygon([[-dt, 0.2], [-dt + 0.2, 0], [0, 0], [0, op_cy + 3], [-dt + op_w - 0.5, r - 0.4], [-dt, r - 0.4]]);
