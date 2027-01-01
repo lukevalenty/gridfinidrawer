@@ -41,10 +41,10 @@ sc_y = 10.2;                            // the bump's front end, behind the wall
 function sc_h(e) = e > 0 ? 1.2 : 0.8; sc_l = 2;                  // its height and length; its front is a ramp of 45 degrees
 sc_v = [0.2, 5.2]; sc_hi = 0.7;         // where on the wall's edge; so much of the height it has at its inner end (the tongue bends: so they touch all along)
 sc_lean = tan(7);
-// how the bump's rear face leans, toward the front for each mm up. Top: over the tongue, 7 degrees: only PRESS opens it. Bottom: away from it, a steep slope: PRESS opens it, and so does a firm pull, about 15 N a side (20 in large
-// cabinets): with the back off the bottom comes forward and out although a drawer over it is stuck or locked and nobody gets to PRESS. Once the back is on these clicks have nothing to do. (Steeper: with more friction
-// than usual it would not let go any more. Flatter: a side would not stay by itself.)
-function sc_open() = gd * (cab_z1 - cab_z0) > 34000 ? 68 : 66;          // degrees
+// how the bump's rear face leans, toward the front for each mm up. Top: over the tongue, 7 degrees: only PRESS opens it. Bottom: away from it, a steep slope: PRESS opens it, and so does a firm pull, about 20 N a side:
+// with the back off the bottom comes forward and out although a drawer over it is stuck or locked and nobody gets to PRESS. Once the back is on these clicks have nothing to do. (Steeper: with more friction
+// than usual it would not let go any more. Flatter: a side of a large cabinet would not stay by itself. The same for every size, so a bottom does not depend on how high its cabinet is.)
+function sc_open() = 68;                // degrees
 function sc_tilt(e) = e > 0 ? sc_lean : -1 / tan(sc_open());
 sc_e = 8.3 - 2 * max(0, sd_f - 0.1);    // the tongue's rear edge (for a printer that prints very fat it is narrower: 2 deep, two feet still have to find room beside it)
 // its root, so far inside the wall's inner face, and its thickness: a thumb close to the wall (its middle 10 mm away from it) presses it with 6 to 13 N. Beside a one-layer drawer the wall has a shelf right there:

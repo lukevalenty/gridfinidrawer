@@ -717,6 +717,7 @@ module cabinet_side(right = false) {
 
 // Panel blank from z0 to z1 over the panel footprint. Edge treatment on the z0 and z1 perimeters: [type, size],
 // type "round" or "chamfer". Hull of inset slabs, so it stays a single convex block.
+// (a chamfer is made of its two ends alone: slabs between them stand a few thousandths of a mm out of its plane, and a cut that came close once took a whole corner of the bevel with it)
 module panel_blank(z0, z1, e0, e1) {
     module slab(z, i) translate([panel_x0 + i, panel_y0 + i, z])
         if (pc_r > i) linear_extrude(eps) xp_plan_2d([panel_x1 - panel_x0 - 2 * i, panel_y1 - panel_y0 - 2 * i], pc_r - i, max(0, pb_r - i));
@@ -724,8 +725,8 @@ module panel_blank(z0, z1, e0, e1) {
     // inset at distance d (0..size) in from an edge treated with e
     function inset(e, d) = e[1] <= 0 ? 0 : e[0] == "round" ? e[1] - sqrt(max(0, e[1] * e[1] - (e[1] - d) * (e[1] - d))) : e[1] - d;
     hull() {
-        for (n = max(6, round(5 * e0[1])), i = [0 : n]) let (d = max(e0[1], 0.01) * i / n) slab(z0 + min(d, e0[1]), inset(e0, min(d, e0[1])));
-        for (n = max(6, round(5 * e1[1])), i = [0 : n]) let (d = max(e1[1], 0.01) * i / n) slab(z1 - eps - min(d, e1[1]), inset(e1, min(d, e1[1])));
+        for (n = e0[0] == "round" ? max(6, round(5 * e0[1])) : 1, i = [0 : n]) let (d = max(e0[1], 0.01) * i / n) slab(z0 + min(d, e0[1]), inset(e0, min(d, e0[1])));
+        for (n = e1[0] == "round" ? max(6, round(5 * e1[1])) : 1, i = [0 : n]) let (d = max(e1[1], 0.01) * i / n) slab(z1 - eps - min(d, e1[1]), inset(e1, min(d, e1[1])));
     }
 }
 

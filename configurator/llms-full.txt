@@ -223,7 +223,7 @@ These values come from test prints. They rarely need changing. If you do: change
 
 ### Inner shapes
 
-Leave these alone: parts may not fit together any more. They are `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`, `po_d`, `po_h`, `sf_s`, `sf_lt`, `sf_hz`.
+Leave these alone: parts may not fit together any more. They are `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`.
 
 ## Colors
 

@@ -249,7 +249,7 @@ module sl_bar(s = 0) translate([s, 0, cab_z1]) let (x0 = sl_lugs[0] - sl_S - sl_
 //   left end      reaches under the bar's end, also at LOCK: no edge there for the bar to push
 //   at home nothing is bent. Bar and frame touch neither beam nor tongue
 sl_h0 = max([for (x = sl_rt) if (x + 5 < sl_rel - 9) x]);                     // the hook before the ring
-sl_kr1 = min([for (x = sl_rt) if (x - 2.4 > sl_rel + 19) x]) - 2.4;           // the beam's root, before another hook. (Hooks between are left out)
+sl_kr1 = let (q = [for (x = sl_rt) if (x - 2.4 > sl_rel + 19) x]) len(q) > 0 ? min(q) - 2.4 : 0;           // the beam's root, before another hook. (Hooks between are left out. 1 and 2 wide there is none, and no such lock)
 sl_two = sl_n() >= 5;                                                           // where the second catch is: at the right end, or on a small beam
 sl_hn = sl_two ? max(sl_rt) : sl_right ? sl_rt[1] : sl_rt[0];                   // ... beside this hook
 sl_kr2 = sl_two ? sl_hn - 12.6 : sl_n0 - 11.6;                                  // its root (the small beam's: 2.7 before the opening under the crossbar's low place)
