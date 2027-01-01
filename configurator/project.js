@@ -188,11 +188,12 @@ function fitsAt(state, g, id) {
 const putIn = (q, id, g) => { if (g.fresh) q.cols.splice(g.col, 0, [id]); else q.cols[g.col].splice(g.row, 0, id); };
 
 // ---------------------------------------------------------------- adding, copying, taking out
+const NEWER = ' It has today’s design: its parts do not fit the old one.';      // (an older cabinet that somebody adds to this project)
 const full = p => p.items.length >= MOST.cabs ? `A project holds up to ${MOST.cabs} cabinets.` : '';
 // c: { name, who, state, from }; g: its place (null: the very first). It is the active one then
 function add(c, g, text) {
   const no = full(P); if (no) { UI.tell(no); return null; } const id = newId(); if (!g && P.cols.length && !isOwn(c.state)) return null;
-  change(q => { q.items.push({ id, no: free(q), name: plain(c.name), who: plain(c.who).slice(0, 40), state: { ...copy(today(c.state)), chosen: c.state.bed === G.state.bed ? G.state.chosen : !!c.state.chosen }, from: c.from || '', at: Date.now() }); if (isOwn(c.state)) q.own.push(id); else if (g) putIn(q, id, g); else q.cols.push([id]); q.active = id; }, text || (() => `${call(id)} is there now.`));
+  change(q => { q.items.push({ id, no: free(q), name: plain(c.name), who: plain(c.who).slice(0, 40), state: { ...copy(today(c.state)), chosen: c.state.bed === G.state.bed ? G.state.chosen : !!c.state.chosen }, from: c.from || '', at: Date.now() }); if (isOwn(c.state)) q.own.push(id); else if (g) putIn(q, id, g); else q.cols.push([id]); q.active = id; }, ShareCode.madeWith(c.state) < ShareCode.NOW ? () => `${typeof text === 'function' ? text() : text || `${call(id)} is there now.`}${NEWER}` : text || (() => `${call(id)} is there now.`));
   return id;
 }
 // a new cabinet: as large as this one, in its colors, the same drawers without names and bins. A cabinet to copy: the active one, else the first
@@ -299,9 +300,9 @@ function forget(id) {
 }
 // all cabinets of another project beside those that are here, as they stand there. left: on the left
 function addAll(p, left) {
-  sync(); p = tidy(copy(p)); if (!p) return false; renew(p); if (P.items.length + p.items.length > MOST.cabs) { UI.tell(`A project holds up to ${MOST.cabs} cabinets.`); return false; } if (P.cols.length + p.cols.length > MOST.cols) { UI.tell(`There is room for ${MOST.cols} stacks side by side. That would be ${P.cols.length + p.cols.length}.`); return false; }
+  sync(); p = tidy(copy(p)); if (!p) return false; const was = older(p); renew(p); if (P.items.length + p.items.length > MOST.cabs) { UI.tell(`A project holds up to ${MOST.cabs} cabinets.`); return false; } if (P.cols.length + p.cols.length > MOST.cols) { UI.tell(`There is room for ${MOST.cols} stacks side by side. That would be ${P.cols.length + p.cols.length}.`); return false; }
   const to = new Map(p.items.map(i => [i.id, newId()])), id = x => to.get(x), n = p.items.length;
-  return change(q => { for (const i of p.items) q.items.push({ ...i, id: id(i.id), no: free(q), at: Date.now(), state: { ...i.state, chosen: i.state.bed === G.state.bed ? G.state.chosen : !!i.state.chosen } }); const c = p.cols.map(c => c.map(id)); q.cols = left ? [...c, ...q.cols] : [...q.cols, ...c]; q.own = [...q.own, ...p.own.map(id)]; q.active = id(p.cols.flat()[0] || p.items[0].id); if (p.plugs) q.plugs = true; }, n > 1 ? `${n} are added.` : () => `${call(P.active)} is added.`);
+  return change(q => { for (const i of p.items) q.items.push({ ...i, id: id(i.id), no: free(q), at: Date.now(), state: { ...i.state, chosen: i.state.bed === G.state.bed ? G.state.chosen : !!i.state.chosen } }); const c = p.cols.map(c => c.map(id)); q.cols = left ? [...c, ...q.cols] : [...q.cols, ...c]; q.own = [...q.own, ...p.own.map(id)]; q.active = id(p.cols.flat()[0] || p.items[0].id); if (p.plugs) q.plugs = true; }, () => (n > 1 ? `${n} are added.` : `${call(P.active)} is added.`) + (was ? n > 1 ? NEWER.replace('It has', 'They have').replace('its', 'their').replace('the old one', 'the old ones') : NEWER : ''));
 }
 const whole = () => P.cols.length + P.own.length <= MOST.cols && P.items.length <= MOST.designs;      // (a link has room for that many)
 const link = (p = P) => { const all = p.cols.length + p.own.length <= MOST.cols && p.items.length <= MOST.designs; return `${Host.address}#s-${S.encode(asSet(true, all, p, true))}`; };

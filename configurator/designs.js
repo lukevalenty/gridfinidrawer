@@ -96,7 +96,7 @@ const fitsNot = () => `Not all of it fits your ${printer(Project.mine)}. It open
 let waiting = null;
 // made with an earlier design, whose parts do not fit today's (sharecode.js: DESIGNS): a spare part, or a new cabinet? (spare.js)
 const earlier = d => ShareCode.madeWith(d) < ShareCode.NOW;
-function askOlder(o) { look(); if (G.hooks.arrived) G.hooks.arrived({}); forget(); if ($('incoming').open) $('incoming').close(); Spare.older({ ...o, fresh: () => $('in-open').click() }); }
+function askOlder(o, beside) { look(); if (G.hooks.arrived) G.hooks.arrived({}); forget(); if ($('incoming').open) $('incoming').close(); Spare.older({ ...o, fresh: () => $(beside ? 'in-join' : 'in-open').click() }); }
 // steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
 // plan: from a link in plain words. Assistants write those, so it is the answer somebody has been waiting for
 function arrive(d, again, steps, plan) {
@@ -118,7 +118,7 @@ function arrive(d, again, steps, plan) {
 // a whole arrangement of cabinets
 // beside: it was asked for under Add, so that comes first
 function arriveSet(s, plan, beside, steps) {
-  const was = s.p || Project.fromSet(s); if (Project.older(was) && !plan) { waiting = { set: s }; askOlder({ p: was, name: s.name, steps }); return; }
+  const was = s.p || Project.fromSet(s); if (Project.older(was) && !plan) { waiting = { set: s }; askOlder({ p: was, name: s.name, steps }, beside); return; }
   if (steps) { look(); waiting = { set: s, steps: location.hash }; $('in-open').click(); window.InstructionsView.together(); return; }      // (the link on printed instructions for all of it)
   const p = s.p || Project.fromSet(s), who = [...new Set(p.items.map(c => c.who).filter(Boolean))]; look(plan, s.name); $('in-build').hidden = true; $('in-spare').hidden = !!plan || !p.cols.length; waiting = { set: s };
   $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${Desk.words(p)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
