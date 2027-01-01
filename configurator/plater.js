@@ -865,7 +865,7 @@ function layout(plan, meshes, bed, extra) {
     ...(oversize.length ? ['', 'TOO BIG FOR THIS BED: ' + oversize.join(', ') + ' (each on its own plate; pick a bigger printer or change the size).'] : []),
   ].join('\n') + '\n';
   const spec = {
-    objects: plan.map((e, i) => ({ name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name, mesh: meshes[i], settings: e.settings, extruder: ext[i],
+    objects: plan.map((e, i) => ({ name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name, mesh: meshes[i], part: e.part, settings: e.settings, extruder: ext[i],
                                    subs: (e.subs || []).map((sb, k) => ({ name: sb.name, mesh: meshes[i].subs[k], extruder: subExt[i][k], ...(sb.settings ? { settings: sb.settings } : {}) })) })),
     project, whole,
     instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}) })), bed, notes,
