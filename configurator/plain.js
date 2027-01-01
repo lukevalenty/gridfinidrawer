@@ -463,9 +463,11 @@ function Plain({ design, defs, looks, address }) {
   // a design or an arrangement as the part of a link behind the #
   const hash = r => r.set ? 's-' + S.encode(r.set) : 'd-' + ShareCode.encode(design().forLink(r.cabs[0].st, r.cabs[0].who));
   // an ordinary link or code -> the same as read(). null: there is none in it
+  // (a link of an older design: what comes out is a new one, and whoever asked has to hear that)
+  const older = l => l.some(d => ShareCode.madeWith(d) < ShareCode.NOW) ? ['This link is from an earlier design. What is written here is a new cabinet with today’s design, and its parts do not fit the one that was printed. For a spare part, open the link itself on the page.'] : [];
   function open(t) {
-    if (typeof t !== 'string') return null; const s = S.decode(t); if (s) return { set: s, cabs: s.cabs.map(c => ({ st: { ...S.facts(c).st, name: c.name }, who: c.who, name: c.name })), told: [], notes: [], space: null };
-    if (!/\bd-[0-9A-Za-z]|#i?\d{6}/.test(t)) return null; const d = ShareCode.find(t); if (!d) return null; const st = design().read(d), told = st.told || []; delete st.told; Rules.fit(design(), defs(), st); return { set: null, cabs: [{ st, who: Design.plainText(d.who || ''), name: st.name }], told, notes: [], space: null };
+    if (typeof t !== 'string') return null; const s = S.decode(t); if (s) return { set: s, cabs: s.cabs.map(c => ({ st: { ...S.facts(c).st, name: c.name }, who: c.who, name: c.name })), told: [], notes: older(s.cabs.map(c => c.state)), space: null };
+    if (!/\bd-[0-9A-Za-z]|#i?\d{6}/.test(t)) return null; const d = ShareCode.find(t); if (!d) return null; const st = design().read(d), told = st.told || []; delete st.told; Rules.fit(design(), defs(), st); return { set: null, cabs: [{ st, who: Design.plainText(d.who || ''), name: st.name }], told, notes: older([d]), space: null };
   }
 
   // the settings behind a change, as somebody would write them
