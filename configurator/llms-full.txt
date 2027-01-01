@@ -116,7 +116,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `lock_marks_style` | Symbols or words | `padlocks`, `words` (lOCK and UNLOCK) | `padlocks` |  |
 | `lock_marks_place` | Place of the symbols | `top` (on top, beside the bar), `front` (on the front of the bar) | `top` |  |
 | `lock_marks_depth` | Depth of the symbols | 0.4 to 1 | 0.6 |  |
-| `lock_type` | What holds the bar | `spring` (lock spring), `click` (click in the top) | `spring` | The lock spring snaps to both ends. It prints inside the top, and a LOCK COVER closes it from below. Test-printed 3 wide and good, wider ones not yet. For widths 3 to 7 with the usual walls; other cabinets get the click, the kind from before. |
+| `lock_type` | What holds the bar | `spring` (lock spring), `click` (click in the top) | `spring` | The lock spring snaps to both ends. It prints inside the top, and a LOCK COVER closes it from below. Printed 3 and 5 wide and good, other widths not yet. For widths 3 to 7 with the usual walls; other cabinets get the click, the kind from before. |
 
 ### Carry handle
 
@@ -223,7 +223,7 @@ These values come from test prints. They rarely need changing. If you do: change
 
 ### Inner shapes
 
-Leave these alone: parts may not fit together any more. They are `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`.
+Leave these alone: parts may not fit together any more. They are `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`, `po_d`, `po_h`, `sf_s`, `sf_lt`, `sf_hz`.
 
 ## Colors
 

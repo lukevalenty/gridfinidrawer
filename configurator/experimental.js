@@ -16,7 +16,7 @@ const FEATURES = {
   labels: { name: 'Click-in labels', status: 'tested' },
   lock: { name: 'Lock on drawers with sliders', status: 'tested', why: 'Its finger is new: the same as on drawers without sliders, where it is test-printed.', used: d => locked(d) && d.drawers.some(x => !lockNew(x) && !x.made) },
   simple_lock: { name: 'Lock on simple drawers', status: 'tested' },
-  spring_lock: { name: 'Lock with a lock spring', status: 'experimental', why: 'Test-printed 3 wide and good. Wider ones are not printed yet.', used: d => locked(d) && d.get('lock_type') === 'spring' },
+  spring_lock: { name: 'Lock with a lock spring', status: 'experimental', why: 'Printed 3 and 5 wide and good, the lock cover 5 wide. Other widths are made the same way, but not printed yet.', used: d => locked(d) && d.get('lock_type') === 'spring' },
   carry_handle: { name: 'Carry handle with the printed pin', status: 'tested' },
   printed_feet: { name: 'Rubber feet printed with the bottom', status: 'tested' },
   handle: { name: 'Handle on the drawer front', status: 'tested' },
