@@ -11,7 +11,7 @@
 // the part that receives it subtracts the matching socket from the same placement.
 
 /* [Part] */
-part = "assembly"; // [assembly, drawer_floor, drawer_floor_supports, front_pin, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, lock_portal, lock_bar, lock_cover, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
+part = "assembly"; // [assembly, drawer_floor, drawer_floor_supports, front_pin_left, front_pin_right, drawer_body, drawer_side_left, drawer_side_right, drawer_back, drawer_face, slider_left, slider_right, labels, labels_plate, labels_text, handle, handles, carry_handle, ch_dowel, ch_dowels, tpu_feet, cabinet_bottom_feet, lock_portal, lock_bar, lock_cover, lock_bar_marks, lock_top_marks, sbs_key, sbs_keys, sbs_plugs, sbs_tall_key, sbs_tall_keys, floor_base, base_foot, base_foot_tpu, base_shim, cabinet_side_left, cabinet_side_right, cabinet_top, cabinet_bottom, cabinet_back]
 // Export single parts in their print orientation, on the bed (off = in assembly position)
 print_layout = true;
 // Which drawer (0 = bottom) single drawer parts are exported for, when drawers differ in height
@@ -940,7 +940,7 @@ else in_drawer(export_drawer) export_part(part);
 module export_part(part) {
 where(part);
 if (part == "drawer_floor") posed(part) dc_rest(drawer_apart) drawer_floor();
-if (part == "front_pin" && pn_on()) pn_pin();        // two for each front
+if ((part == "front_pin" || part == "front_pin_left" || part == "front_pin_right") && pn_on()) pn_print(part == "front_pin_right");        // one of each for each front
 if (part == "drawer_floor_supports") posed("drawer_floor") sd_floor_supports();        // (covered drawers: printed together with the bottom)
 else if (part == "drawer_body") posed(part) dc_rest(drawer_apart) op_all();
 else if (part == "drawer_side_left") posed(part) drawer_side();
