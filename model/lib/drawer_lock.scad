@@ -12,8 +12,9 @@
 //                        it holds its blade square at rest
 // Bar right = portal up = UNLOCK, bar left = down = LOCK. Slopes are in both parts' print planes: smooth, no staircase.
 // ASSEMBLY: bar into the band from below, 2.8 mm left of LOCK (front notches pass the four ledges), then right to the LOCK
-// click. Portal into the wall slots from above. Panel down with the bar about 1.5 mm right of LOCK (every slot is open
-// downward there). Bar left to LOCK. From then on the lugs stop the bar at LOCK: solid on solid.
+// click. Portal into the wall slots from above, all the way down: its crossbar waits below the walls' upper edge (lk_park), so the
+// panel can slide on over it. Panel on. Bar about 1.5 mm right of LOCK (every slot is open downward there), portal up into it from
+// inside the cabinet. Bar left to LOCK. From then on the lugs stop the bar at LOCK: solid on solid.
 //
 // PARAMS-BEGIN
 /* [Drawer lock] */
@@ -50,6 +51,22 @@ lk_y0 = 2.5; lk_d = 4.5; lk_y1 = lk_y0 + lk_d; lk_cy = 0.3;
 lk_xin = cab_x0 + wt; lk_sp = 0.8; lk_rc = 0.3;
 lk_tip = lk_x0 + 1.15;            // finger tip: 0.35 from the opening's back web
 lk_sock = 1;
+// THE FRAME WAITS. The panel comes from the front and slides to the rear (lib/joints_solid.scad), so until it is home nothing may stand up into it: the frame stands so much lower than at its lowest place in use,
+// its crossbar under the walls' upper edge, its blades that much deeper in the bottom. There a nub of the bottom looks into a notch in each blade's front face and holds it, whichever way one turns the cabinet.
+// Once the panel is home it is pushed up from inside: past the nubs, into the bar. Forgotten? Its crossbar is in the way of the top drawer and of the lock cover.
+function lk_park() = lk_sp_on() ? sl_z1 + 0.4 + 0.25 : 3.6;
+function lk_tipd() = lk_sock - (lk_sp_on() ? 0.3 : 0);        // so deep in the bottom the blades end at their lowest place in use
+function lk_sockd() = lk_tipd() + lk_park() + 0.2;             // the sockets
+lk_nt = 1.5; lk_nr = 1; lk_nl = 17.5; lk_np = 5.9;             // the nub: its tongue's thickness, its reach, its tongue's length, where that ends in the wall
+function lk_nw() = lk_tipd() + 0.3 + lk_nr + sn_f / 2;         // how deep it sits: free under a blade in use
+module lk_nub_cut() let (g = 0.3, ys = lk_y0 - g, M = [[0, -1, 0, lk_np], [-1, 0, 0, ys], [0, 0, 1, 0], [0, 0, 0, 1]], v0 = lk_xin - lk_x1 - g, v1 = lk_xin - lk_x0 + g, u1 = lk_y1 + g)
+    multmatrix([[0, -1, 0, ys], [-1, 0, 0, lk_np], [0, 0, 1, 0], [0, 0, 0, 1]]) sn_cut(lk_nl, lk_sockd() - 0.6, lk_nt, lk_nr, lk_nw(), lk_np - v0, 1.9) multmatrix(M) {
+        difference() { translate([ys, v0, -1]) cube([u1 - ys, v1 - v0, 1 + lk_sockd()]); let (c = lk_kc - 0.45) translate([0, 50, 0]) rotate([90, 0, 0]) linear_extrude(100) polygon([[u1 + 1, lk_sockd() - c - 1], [u1 - c, lk_sockd()], [u1 - c, lk_sockd() + 1], [u1 + 1, lk_sockd() + 1]]); }
+        for (k = [0 : 2]) let (m = 0.2 * (3 - k)) translate([ys, v0 - m, k * 0.2 - (k == 0 ? 1 : 0.02)]) cube([u1 - ys + m, v1 - v0 + m, k == 0 ? 1.2 : 0.22]); }
+// (a frame turned round must not get that far: its blades' lower rear edge is cut off, and the sockets are filled there. Turned round it stands 2 mm too high, over the walls: the panel does not go on)
+lk_kc = 3.2;
+function lk_nfloor() = (lk_sp_on() ? sl_z0 : lp_z0) - lk_park() - 0.4;           // the floor of the room in the walls for its crossbar while it waits (from cab_z1)
+module lk_notch(z) lk_yz(lk_x0 - 1, lk_x1 + 1) { translate([lk_y0, z]) sn_notch_2d(lk_tipd() + lk_park() - lk_nw(), 0.95); polygon([[lk_y1 - lk_kc - 1, z - 1], [lk_y1 + 1, z - 1], [lk_y1 + 1, z + lk_kc + 1]]); }          // z: the blade's lower end
 
 // ---------------------------------------------------------------- drive (z relative to cab_z1; bar x given at LOCK)
 lb_S = 12;                       // travel LOCK -> UNLOCK
@@ -202,7 +219,7 @@ module lp_portal() let (zb = cab_z1) difference() {
             lk_xz(lp_yl, lp_yl + 0.2) offset(delta = -0.2) lg_2d(n);
         }
     }
-    for (r = [false, true]) lk_mirror(r) lk_windows();
+    for (r = [false, true]) lk_mirror(r) { lk_windows(); lk_notch(lk_z0()); }
     // its name, on the crossbar's underside at the left end
     if (assembly_marks) model_lock_frame_word();
     // back top edge: 45° (under the roof's 45° start)
@@ -300,11 +317,12 @@ lk_flat = 0.3; lk_sv = lk_sx1 - 0.1;
 module lk_slot_2d() let (v = lk_sv, a = lk_flat, yc = (lk_y0 + lk_y1) / 2)
     polygon([[lk_sx0, lk_y0 - lk_cy], [v, lk_y0 - lk_cy], [v, lk_y0 + a], [v + yc - lk_y0 - a, yc], [v, lk_y1 - a], [v, lk_y1 + lk_cy],
              [lk_sx0, lk_y1 + lk_cy]]);
-module lk_sock_2d() translate([lk_x0, lk_y0]) square([lk_w, lk_d]);
 module lk_wall_cut() {
-    translate([0, 0, cab_z0 - 1]) linear_extrude(cab_z1 - cab_z0 + 2) lk_slot_2d();
-    // the wall's top: room for the portal's corner fillet (open upward and inward; 0.05 past the slot's faces)
-    translate([lk_sx0 - 0.05, lk_y0 - lk_cy - 0.05, cab_z1 - lp_f - 0.2]) cube([lk_xin + 1.05 - lk_sx0, lk_d + 2 * lk_cy + 0.1, lp_f + 2]);
+    translate([0, 0, cab_z0 - panel_t - 1]) linear_extrude(cab_z1 - cab_z0 + panel_t + 2) lk_slot_2d();          // (down into the skin that covers the bottom's end: the waiting frame reaches that deep. All the way, or a thin rib stays)
+    // the wall's top: room for the portal's corner fillet and, while the frame waits, for the end of its crossbar (open upward and inward; 0.05 past the slot's faces)
+    // (the crossbar reaches further forward than the blades. The room follows the fillet, 45 degrees: the lip of the uppermost slider's groove stays whole)
+    let (z = lk_nfloor(), q = lp_f, x = lk_x1 + 0.4) lk_xz(lp_yc - 0.35, lk_y1 + lk_cy + 0.05) translate([0, cab_z1])
+        polygon([[lk_sx0 - 0.05, 2], [lk_sx0 - 0.05, z - q], [x, z - q], [x + q, z], [lk_xin + 1, z], [lk_xin + 1, 2]]);
     for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) translate([lk_xin, 0, drawer_z(k) - ol_drop()]) ok_pocket(); else translate([0, 0, drawer_z(k)]) let (sv = lk_sv) {
         H = lk_H_k();
         // (from the inner flats' plane lk_sv, so no sliver of wall is left between the slot and the pocket)
@@ -316,6 +334,8 @@ module lk_wall_cut() {
             lk_xz(lk_y0 - lk_cy - 0.1, lk_y1 + lk_cy + 0.1) polygon([[sv - 0.5, z - s * 0.05], [sv + 0.55, z - s * 0.05], [sv - 0.5, z + s * 1.0]]);
         // slim drawers: the finger's pocket and the groove under it are one opening; behind it the groove's lip starts with a slope
         if (th_()) let (z = slide_z() + groove_mouth() / 2 - 0.02, y = lk_ty0 + th_lT + lk_pc) translate([lk_xin - groove_depth + 0.02, 0, z]) rotate([90, 0, 90]) linear_extrude(4) polygon([[-1, 0], [y + 1.6, 0], [y, 1.6], [y, 2.4], [-1, 2.4]]);
+        // (a slim drawer right under the top: only a thin edge would stay between its finger's pocket and the room for the waiting frame's crossbar. It goes, the two rooms are one)
+        if (th_()) let (r = lk_fz_k()[0] + lk_h + lk_pc, f = cab_z1 + lk_nfloor() - drawer_z(k)) if (f - r < 1.2) translate([lk_x1 + 0.4, lp_yc - 0.35, r - 0.1]) cube([lk_xin + 1 - lk_x1 - 0.4, lk_y1 + lk_cy + 0.05 - lp_yc + 0.35, f - r + 0.2]);
         for (zf = lk_fz_k()) {
             // (0.05 taller each way than lk_pd and lk_pc: its floor and roof are never in the tooth pocket's planes)
             if (th_()) translate([lk_tip - lk_pc, -1, zf - lk_pd - 0.05]) cube([lk_xin + 1 - (lk_tip - lk_pc), lk_ty0 + th_lT + lk_pc + 1, lk_h + lk_pd + lk_pc + 0.1]);
@@ -375,13 +395,7 @@ module lk_rel_plan_r(d) offset(delta = d) offset(r = -lb_rwrv) offset(delta = lb
     translate([panel_x0 - 40, panel_y0 - 30]) square([cabinet_width + 80, 30]);
 }
 module lk_bottom_cut() {
-    if (lk_on()) for (r = [false, true]) lk_mirror(r) {
-        translate([0, 0, cab_z0 - lk_sock]) linear_extrude(lk_sock + 1) offset(delta = 0.3) lk_sock_2d();
-        hull() {
-            translate([0, 0, cab_z0 - 0.5]) linear_extrude(0.01) offset(delta = 0.3) lk_sock_2d();
-            translate([0, 0, cab_z0 - 0.01]) linear_extrude(0.5) offset(delta = 0.8) lk_sock_2d();
-        }
-    }
+    if (lk_on()) xp_walls(-1) lk_nub_cut();
     translate([sl_shift, 0, 0]) let (zr = cab_z0 - panel_t, zi = cab_z0) {
         translate([0, 0, zr]) linear_extrude(zi - zr + 1) lk_rel_plan_r(0);
         for (i = [0 : round(lb_rwch / 0.2) - 1]) let (h = (i + 1) * 0.2, d = lb_rwch - sqrt(max(0, lb_rwch * lb_rwch - h * h)))

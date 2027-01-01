@@ -182,8 +182,7 @@ module vl_sbs(top, side) if (sbs_enable && (top ? sbs_top_keys : sbs_bottom_keys
 module vl_wall_body() let (x = cab_x0 + wt) {
     difference() {
         xw_blank();
-        // (solid joints: the bar's groove; the feet are out of sight)
-        xw_edges() if ($e > 0) sb_groove();
+        // (the feet and bumps of the joints are out of sight)
         for (z = [cab_z0 - 40 + 0.01, cab_z1 - 0.01]) translate([-500, -5, z]) cube([1000, 5 + xw_fg, 40]);
         if (safe_edges) translate([cab_x0, 0, cab_z0 - panel_t - 1]) linear_extrude(cabinet_height + 2) polygon([[-1, -1], [1, -1], [-1, 1]]);
         place([x, -1, 0], neg(X), Z, Y) linear_extrude(gd + 1 + fit) for (k = [0 : num_drawers - 1]) in_drawer(k) translate([0, drawer_z(k) + slide_z()]) groove_2d();
@@ -198,22 +197,19 @@ module vl_wall(right) { vl_by(1) if (right) translate([cab_x0 + cab_x1, 0, 0]) m
     drawer_lock_wall_cut(right);
     vl_words(right ? "cabinet_side_right" : "cabinet_side_left");
 } }
-// ---- top, bottom, back: the seams as in lib/joints_cabinet.scad (xp_wall_cut, xq_cut)
+// ---- top, bottom, back: the seams as in lib/joints_cabinet.scad (xp_wall_cut, bk_cut)
 module vl_seam(e, y0, y1) xp_walls(e) xe_along(y0, y1) { xe_line_b(panel_t, wt, xw_sk, xe_g); translate([xw_sk - xw_end, -6]) square([1, 6 + xw_sk - (wt - panel_t) - xw_end + xe_g]); }
-module vl_seam_back(top, back) xe_along(cab_x0 - 1, cab_x1 + 1) xe_line_b(panel_t, panel_t, 0, xe_g);
 // the slits on the inside of top or bottom, and of the back
 module vl_top() {
     difference() {
         union() { panel_blank(cab_z1, cab_z1 + panel_t, ["chamfer", panel_edge_chamfer], ["round", pe_r]); panel_on_wall(cab_z1, xw_y0 > 0 ? [[0, xw_y0 + 0.5]] : []); }
-        vl_seam(1, xw_y0, back_y0 + panel_t + 1); xp_rear(true) vl_seam_back(true, false);
-        
+        vl_seam(1, xw_y0, back_y0 + panel_t + 1);
         vl_words("cabinet_top");
         vl_top_cut();
         vl_sbs(true);
         vl_dimples();
         drawer_lock_top_cut();
     }
-    sd_wall_behind(true);
     vl_top_add();
     vl_by(-1) drawer_lock_top_add();
 }
@@ -223,12 +219,12 @@ module vl_bottom_windows() { w = cab_x1 - cab_x0 - 2 * wt; f1 = ch_open_rect[2] 
         if (b1 - 10 - b0 >= 40) translate([0, b0 - 10]) diag_windows(w, b1 - b0 + 10, flip = true);
         if (sx - 10 >= 25) for (m = [0, 1]) translate([m * w, 0]) mirror([m, 0]) translate([0, ch_open_rect[2] - 10]) diag_windows(sx + 10, ch_open_rect[3] - ch_open_rect[2] + 20, flip = true);
     } }
-module vl_bottom() { vl_bottom_body(); sd_wall_behind(false); }
+module vl_bottom() vl_bottom_body();
 module vl_bottom_body() difference() {
     union() { panel_blank(cab_z0 - panel_t, cab_z0, ["round", pe_r], ["chamfer", panel_edge_chamfer]); if (ft_solid()) vl_feet_solid(); }
-    vl_seam(-1, xw_yb, back_y0 + panel_t + 1); xp_rear(false) vl_seam_back(false, false);
+    vl_seam(-1, xw_yb, back_y0 + panel_t + 1); translate([-500, back_y0 - 0.05, cab_z0 - panel_t - 1]) cube([1000, 50, panel_t + 2]);
     
-    if (lighten_panels) translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) vl_bottom_windows($fn = 24);
+    if (lighten_panels) difference() { translate([cab_x0 + wt, 0, cab_z0 - panel_t - 1]) linear_extrude(panel_t + 2) vl_bottom_windows($fn = 24); sc_keep(); }
     vl_words("cabinet_bottom");
     bottom_panel_cut();
     vl_sbs(false);
@@ -242,12 +238,10 @@ function vl_feet_at() = ft_big() ? [for (p = ft_pads(), c = p[0]) c] : ft_feet()
 module vl_feet() if (!ft_solid()) let (z = cab_z0 - panel_t) color("#2c2c2c") for (f = vl_feet_at()) vl_loft([[vl_foot(f, -0.6), z - foot_protrude], [vl_foot(f, 0), z - foot_protrude + 0.6], [vl_foot(f, 0), z]]);
 module vl_feet_solid() let (z = cab_z0 - panel_t) for (f = vl_feet_at()) let (q = fs_prof()) vl_loft([for (i = [len(q) - 1 : -1 : 0]) [vl_foot(f, q[i][1]), z - q[i][0]]]);
 module vl_dimples() if (foot_dimples) let (z = cab_z1 + panel_t, s = foot_snap) for (f = vl_feet_at()) vl_loft([for (q = [[-foot_protrude - 0.3, 0.3], [-1.1 - s, 0.3], [-0.8, -s], [1, 1.8 - s]]) [vl_foot(f, q[1]), z + q[0]]]);
-// where a dimple reaches over the back's fingers (kc_feet): each hole as one piece, the slope behind it as a hull
 module vl_back() difference() {
     xb_blank();
-    vl_seam(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); for (t = [true, false]) xb_edge(t) vl_seam_back(t, true);
-    
-    sd_wall_room();
+    vl_seam(0, cab_z0 - panel_t - 1, cab_z1 + panel_t + 1); translate([-500, back_y0 - 1, cab_z1 - 0.1]) cube([1000, 50, 50]);
+    bk_hollow_cut();
     if (lighten_panels) place([cab_x0 + wt, back_y0 - 1, cab_z0], X, Z, Y) linear_extrude(panel_t + 2) bc_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24) x_windows(cab_x1 - cab_x0 - 2 * wt, cab_z1 - cab_z0, $fn = 24);
     vl_words("cabinet_back");
     bc_cut();

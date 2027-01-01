@@ -21,7 +21,7 @@ function wh_face(name) = let (X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], g = m
     name == "cabinet_side_left" || name == "cabinet_side_right" ? wh_at([(right ? gw : 0) + m * g[6], 0, 0], m * Y, Z, m * X, wh_wall(g, t, m)) :
     name == "cabinet_top" || name == "cabinet_bottom" ? let (b = name == "cabinet_bottom", s = wide ? (b && g[11][0] > 0 ? wl_R : wl_N) : wl_H, sl = b ? 0 : g[12], nt = b && g[11][0] > 0, y = sl > 0 ? sl + 4.2 : 1.2, lo = sl > 0 ? y + 5.5 : nt ? g[11][1] : y + 1.8, hi = sl > 20 ? lo + 6 : sl > 0 ? lo + 8.4 : g[10])      // (as in line_words.scad)
         wh_at([gw / 2, 0, b ? g[3] : g[4]], b ? X : -X, Y, b ? Z : -Z, wh_mid(t, s, (lo + hi) / 2 - 0.48 * s - (b ? g[17] : 0))) :
-    name == "cabinet_back" ? let (s = wide ? wl_N : wl_H) wh_at([gw / 2, g[5], g[3] + g[10] - 3.5], X, Z, -Y, wh_mid(t, s, -0.48 * s)) : undef;
+    name == "cabinet_back" ? let (s = wide ? wl_N : wl_H) wh_at([gw / 2, g[5], g[4] - 3.9], X, Z, -Y, wh_mid(t, s, -0.48 * s)) : undef;
 // the walls' names stand between the two lowest grooves, or over the only one (line_words.scad). Close by is enough here: the page finds where the name is
 function wh_wall(g, t, m) = let (D = g[14], n = len(D), c = n > 1 ? (D[0][1] + D[0][2] + D[0][4] + D[1][1] + D[1][2] - D[1][4]) / 2 : min((D[0][1] + D[0][2] + D[0][4] + 1 + g[4]) / 2, D[0][1] + D[0][2] + D[0][4] + 1.2 + 0.478 * wl_N), one = wl_one(g, D[0])) wh_first(!one && n > 1 ? wl_two(t) : [t], wl_N, m * (one ? wl_margin : wl_m2(g, D[0])), c, m);
 function wh_turn(M, v) = [for (i = [0 : 2]) M[i][0] * v[0] + M[i][1] * v[1] + M[i][2] * v[2]];

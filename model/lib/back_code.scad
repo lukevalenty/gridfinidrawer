@@ -49,8 +49,8 @@ function bc_cx_of(L) = let (b = bc_box()) b[0] + L[3] / 2 + max(0, min(bc_edge, 
 function bc_cz_of(L) = let (b = bc_box()) b[2] + L[4] / 2 + max(0, min(bc_edge, (bc_h() - L[4]) / 2));
 // ---- which code: the exact one while its dots are big enough, else the project's
 bc_deepest = min(bc_deep, panel_t - 3);
-// (cut deep it has to stay clear of the pockets round the edge: they end 4.5 inside the walls, top and bottom)
-function bc_room(L) = jm_ink ? 1e3 : let (c = bc_code_at(L)) 2 * min(c[0] - cab_x0 - wt, cab_x1 - wt - c[0], c[1] - cab_z0, cab_z1 - c[1]) - 11;
+// (cut deep it has to stay clear of the pockets round the edge: they end 4.5 inside the walls and the top, and 6.3 over the bottom)
+function bc_room(L) = jm_ink ? 1e3 : let (c = bc_code_at(L)) 2 * min(c[0] - cab_x0 - wt, cab_x1 - wt - c[0], cab_z1 - c[1], c[1] - cab_z0 - 1.8) - 11;
 function bc_dot(R, L = bc_L) = let (n = len(R), t = L[1], a = t / (n + 8)) min(bc_room(L) / n, a >= 1.68 ? 1.68 : a >= 1.26 ? 1.26 : a >= 1.1 ? a : max(a, t / (n + 6)));      // (whole lines of 0.42, else a single dot keeps a hole in its middle; small backs: 3 dots of border instead of 4)
 function bc_fits(R, least, L = bc_L) = L[1] > 0 && len(R) > 0 && bc_dot(R, L) >= least;
 bc_L = !bc_on() ? [6, 0, [0, false, 0, 0], 0, 0] : back_code == "code" && bc_fits(bc_home[1], bc_min, bc_Lc) ? bc_Lc : bc_text_of();
@@ -59,6 +59,9 @@ bc_pick = bc_L[1] <= 0 ? [] : let (E = back_code_rows, H = bc_home, a = [for (c 
 bc_exact = len(bc_pick) > 0 && len(back_code_rows) > 0 && (bc_pick == back_code_rows[0] || bc_pick == back_code_rows[1]);
 if (bc_on()) echo(str("BACK_CODE ", bc_L[1] > 0 && len(bc_pick) > 0 ? bc_exact ? "design" : "project" : "none", " ", bc_L[0] == 6 ? "bare" : bc_L[2][1] ? "address" : "name", " ", len(bc_pick), " ", len(bc_pick) > 0 ? bc_dot(bc_pick) : 0));
 // ---- drawn as seen from behind: u to the reader's right, v up, 0,0 = bc_cx, bc_cz
+// what of the back's width, [x0, x1], code and words need in the band under its upper edge that begins at z: the hollows for the thumbs keep clear of it (bk_hollows, lib/joints_solid.scad)
+function bc_blocks(z) = !bc_on() || bc_L[0] == 6 ? [] : let (k = bc_L[0], W = bc_L[3], t = bc_L[1], q = bc_L[2], c = bc_code_at(bc_L)) k == 4 || k == 5 || k == 2 ? (bc_cz + bc_L[4] / 2 > z ? [[bc_cx - W / 2, bc_cx + W / 2]] : [])
+    : concat(c[1] + t / 2 > z ? [[c[0] - t / 2, c[0] + t / 2]] : [], k == 1 && bc_cz + q[3] / 2 > z ? [[bc_cx - W / 2, bc_cx - W / 2 + q[2]]] : []);
 function bc_code_uv(L = bc_L) = let (k = L[0], W = L[3], H = L[4], t = L[1]) k == 0 ? [0, H / 2 - t / 2] : k == 1 || k == 2 ? [-W / 2 + t / 2, 0] : [0, 0];
 function bc_code_at(L) = [bc_cx_of(L) - bc_code_uv(L)[0], bc_cz_of(L) + bc_code_uv(L)[1]];
 module bc_face(deep, colour) let ($wl_hover = undef) wl_on([bc_cx, bc_y(), bc_cz], neg(X), Z, Y, deep, colour) children();

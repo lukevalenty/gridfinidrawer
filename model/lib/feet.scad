@@ -106,7 +106,7 @@ function sa_pc() = sa_on() ? max(pc_r, min(safe_corner_r, panel_t - 0.5)) : pc_r
 function sa_pe() = sa_on() ? max(pe_r, panel_edge_round, min(safe_edge_r, panel_t / 2 - 0.5)) : pe_r;
 function ft_edge() = max(sa_pe(), panel_edge_chamfer) + 0.5;
 function ft_front_band() = [panel_y0 + ft_edge(), gu / 2 - ft_clip_half()];
-function ft_back_band() = [(grid_depth - 0.5) * gu + ft_clip_half(), panel_y1 - max(ft_edge(), 3.5)];   // clear of the 45 degree seam to the back (0.6 mm of wall beside the foot's hole)
+function ft_back_band() = [(grid_depth - 0.5) * gu + ft_clip_half(), back_y0 - 1.5];                       // clear of the seam to the back, which goes all the way down behind the bottom, and of the pockets for the back's teeth in the top
 // pad shape, centred on the foot (e grows it); y runs along the wall
 // (push-in square feet: the round anchor plug under a square pad)
 function ft_shape() = foot_shape == "square" ? "square" : "round";

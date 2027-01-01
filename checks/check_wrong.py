@@ -22,19 +22,28 @@ def tries(n,m,right,X,off,along):          # off: the way it comes off; along: t
                 if x<.05 and v(a.translate(tuple(.8*np.array(off))),X)>.4: held.append(d)
     return not held,f'{n}: '+(f'never holds (least overlap {best[0]:.1f} mm3)' if not held else f'HOLDS, moved by {held[0].round(1).tolist()}')
 def case_wrong(c):
-    D=C[c]; N=nums(D); o=[]; P=[part(D,q) for q in('cabinet_bottom','cabinet_side_left','cabinet_side_right','cabinet_back','cabinet_top','top_bar_left','top_bar_right')]; B,L,R,Q,T,l,r=P; G=N[2]
-    for n,m,t,X,off,al in(('CABINET LEFT upside down',spin(L,1),L,B,(0,0,1),1),('CABINET RIGHT on the left',spin(R,2),L,B,(0,0,1),1),('CABINET BACK upside down',spin(Q,1),Q,B+L+R,(0,1,0),0),('CABINET BACK inside out',spin(Q,2),Q,B+L+R,(0,1,0),0),('CABINET TOP turned round',spin(T,2),T,L+R+Q,(0,0,1),1),('CABINET BOTTOM as the top',spin(B,1),T,L+R+Q,(0,0,1),1)):
+    D=C[c]; N=nums(D); o=[]; P=[part(D,q) for q in CABINET]; B,L,R,Q,T=P; G=N[2]
+    for n,m,t,X,off,al in(('CABINET LEFT upside down',spin(L,1),L,B,(0,0,1),1),('CABINET RIGHT on the left',spin(R,2),L,B,(0,0,1),1),('CABINET BACK upside down',spin(Q,1),Q,B+L+R+T,(0,1,0),0),('CABINET BACK inside out',spin(Q,2),Q,B+L+R+T,(0,1,0),0),('CABINET TOP turned round',spin(T,2),T,L+R,(0,0,1),1),('CABINET BOTTOM as the top',spin(B,1),T,L+R,(0,0,1),1)):
         ok,s=tries(n,m,t,X,off,al); o.append((ok,f'{c}: {s}'))
-    # a wrong bar must not even go in: pushed in from the front, in every way it can be turned, moved a little to every side, most of it has to stay outside
-    q=l.bounding_box(); wide=q[4]-q[1]; edge=L.bounding_box()[1]
-    for n,m in(('TOP BAR RIGHT turned round',spin(r,2)),('TOP BAR RIGHT',r),('TOP BAR RIGHT upside down',spin(r,1)),('TOP BAR RIGHT over its front end',spin(r,0)),('TOP BAR LEFT turned round',spin(l,2)),('TOP BAR LEFT upside down',spin(l,1)),('TOP BAR LEFT over its front end',spin(l,0))):
-        a=m.bounding_box(); deep=0.
-        for dx in(q[0]-a[0]-.15,q[0]-a[0],q[0]-a[0]+.15,q[3]-a[3],(q[0]+q[3]-a[0]-a[3])/2):
-            for dz in(0,.15,-.12,q[2]-a[2],q[2]-a[2]+.15,q[5]-a[5]):
-                w=m.translate((dx,edge-a[4]-1,dz)); y=0.
-                while y<wide and v(w.translate((0,y+1,0)),L)<.4: y+=1
-                deep=max(deep,y-1)
-        o.append((deep<min(45,.4*wide),f'{c}: {n} goes {deep:.0f} mm into the left side and sticks out {wide-deep:.0f} mm'))
+    # the back is what locks the top. Forgotten: the cabinet is open behind. Put on, but not pushed home: it stands out under the cabinet, nothing holds it there, and it must not seem to click on the way.
+    # Put on while the top is not home: it stops too low, and stands out as well
+    F0,T0=[part(D+['sd_no_spring=true'],q) for q in('cabinet_bottom','cabinet_top')]; nub=(B-F0)^box((-999,L.bounding_box()[1]+40,-999),(999,999,999)); at_=lambda z:Q.translate((0,0,-float(z)))
+    s=[z for z in np.arange(.9,N[0][1]+.01,.3) if v(at_(z),nub)<.3]; o.append((not s,f'{c}: CABINET BACK on its way home: '+('its nubs are pressed all the way, no click before the end' if not s else f'SEEMS TO CLICK {s[0]:.1f} mm too low')))
+    low=min(next((z for z in np.arange(N[0][1],-.01,-.2) if v(at_(z),T0.translate((0,-y,0)))>1),-1) for y in(.8,1.5,3,4.5,6)); o.append((low>4,f'{c}: CABINET BACK with a top that is 0.8 to 6 mm from home: '+(f'stops at least {low:.1f} mm too low, and stands out under the cabinet as far' if low>0 else 'GOES HOME')))
+    if N[7][0]:          # the lock frame the wrong way: turned round, upside down or over its other side, let down from above. It has to stay so high that it stands out over the sides: then the top doesn't go on
+        F=part(D,'lock_frame').translate((0,0,-N[0][3])); A=part(D+['sd_no_spring=true'],'cabinet_bottom')+L+R+Q; H=[40,30,20,15,12,10,8,6,5,4,3.4,2.8,2.2,1.8,1.4,1,.6,.2,0]
+        def sink(m):          # how far over its waiting place it stops, at best
+            low=99.
+            for x in(0,-.3,.3,-.8,.8):
+                for y in np.arange(-4.8,4.9,.3):
+                    h=99.
+                    for z in H:
+                        if v(m.translate((float(x),float(y),z)),A)>.3: break
+                        h=z
+                    low=min(low,h)
+            return low
+        h=sink(F); o.append((h<.1,f'{c}: LOCK FRAME the right way: '+('goes down to its place' if h<.1 else f'stops {h:.1f} mm too high')))
+        for n,m in(('LOCK FRAME turned round',spin(F,2)),('LOCK FRAME upside down',spin(F,1)),('LOCK FRAME over its front',spin(F,0))): h=sink(onto(m,F)); o.append((h>=1.4,f'{c}: {n}: '+('does not go in at all' if h>40 else f'stops {h:.1f} mm too high')))
     body='body' in c; k=[i for i,t in enumerate(N[6]) if t==(3 if body else 2)][:1]
     if k:
         k=k[0]; A=part(D,'drawer_face',k); X=part(D,'drawer_body',k) if body else None

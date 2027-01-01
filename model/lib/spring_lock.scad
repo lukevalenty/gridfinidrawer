@@ -6,7 +6,9 @@
 //   LOCK BAR      slides 12 mm in the front channel, the knob sits in a notch in it. Prints on its front: its ramps are smooth
 //   LOCK FRAME    one U: a blade in each side wall, a crossbar over the drawers with lugs that run in closed slots of the bar. Bar left = frame up = LOCK, bar right = frame down = UNLOCK
 //   LOCK COVER    closes the channel from below. No click on it: a stiff strut that a fingertip turns aside
-// ASSEMBLY: top upside down; slider at UNLOCK; bar, frame, cover (up 5.6 mm toward UNLOCK, then toward LOCK until it holds). Then the top onto the cabinet, the blades into the walls' slots.
+// ASSEMBLY: the frame into the walls' slots, all the way down until it holds (lk_park, lib/drawer_lock.scad). The top upside down on the table, slider at UNLOCK, the bar in it. The cabinet upside down onto the
+// top, 6 mm too far to the rear, then forward until it clicks. Through its open front: the frame's crossbar down into top and bar; bar to LOCK: now both stay by themselves; cover (up 5.6 mm toward UNLOCK, then
+// toward LOCK until it holds). (The bar can't come later: at UNLOCK it reaches over the right wall.)
 // To take a broken lock apart: open the top drawer, take the cover off from below.
 //
 // Lengths along x are the model's, z from the panel's underside (cab_z1). s: way of the bar from LOCK (0) to UNLOCK (12).
@@ -161,7 +163,7 @@ module sl_top_add() {
 module sl_lug_2d(x, z = 0, g = 0) let (t = sl_hl * sl_tan, h = sl_hl, k = 0.4) translate([x, z]) offset(r = g + 0.3, $fn = 16) offset(delta = -0.3) mirror([1, 0])
     polygon([[-h, sl_z0 + t - k * sl_tan], [-k, sl_z0], [2.55, sl_z0], [h, sl_z0 + 0.35], [h, sl_z1 - t + k * sl_tan], [k, sl_z1], [-2.55, sl_z1], [-h, sl_z1 - 0.35]]);
 module sl_notch() for (q = [[1, sl_fy + 0.01, sl_n1 - 1.6], [sl_fy, 8, sl_n1]]) sl_xz(q[0], q[1]) polygon([[sl_n0, sl_nz], [q[2], sl_nz], [q[2] + (9 - sl_nz) / sl_tan, 9], [sl_n0, 9]]);
-sl_h = cab_z1 - cab_z0 + lk_sock - 0.3;          // the blades end 0.3 over the bottom of their sockets
+sl_h = cab_z1 - cab_z0 + lk_tipd();
 // The finger stands 0.3 behind the leg only when its drawer is all the way in. Printed 5 wide (30 December 2026): a drawer that stood 0.4 or more open was not caught. Its finger was still in the window, the
 // leg went against it from below, and the crossbar is thin enough to give: the bar clicked at LOCK all the same, and nobody felt it. So only the leg's front, lk_cat thick, catches. Behind it the leg gives
 // way over the whole lift (sl_wr further down than the window): what stands up to 2.8 open is caught as well, without any force. (No slope that pulls the drawer in: a hard pull would push the leg down on it)
@@ -177,7 +179,7 @@ module sl_frame() translate([0, 0, cab_z1]) let (w = 2 * face_cx, a0 = sl_posts[
                     difference() { translate([e - 0.01, sl_z0 - q]) square([q + 0.01, q + 0.1]); translate([e + q, sl_z0 - q]) circle(r = q, $fn = 48); }
                 }
             }
-            sl_windows();
+            sl_windows(); lk_notch(-sl_h);
         }
         difference() {
             union() {
