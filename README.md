@@ -44,7 +44,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - Drawer bottoms as covers with a flush bottom, which prints with small supports
 - A cover for a drawer: it slides shut over the bins, so you can carry the drawer like a case, and open it lies under the drawer. All its parts are printed, 4 wide and 4 deep; the newest cover and handle are not judged as a set yet. The cover needs TPU 75A and a printer that prints it together with PLA
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a handle that folds flat into the front (the handle is printed and works well, a whole drawer with it not yet), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
-- The drawer lock on cabinets 4 to 7 wide: it has a new lock spring that snaps to both ends (test-printed 3 wide and good, wider ones not yet)
+- The drawer lock on cabinets 4 to 7 wide: it has a new lock spring that snaps to both ends (printed 3 and 5 wide and good, other widths not yet)
 - The drawer lock on thin, slim or low drawers (on ordinary ones, with and without sliders, it is printed and works well)
 - Bins for household things, loose or built into a drawer, and bins without a cabinet, for a drawer you already have
 - Drawers in one piece in several colors: the joints between the colors
