@@ -15,7 +15,7 @@ function unpack(box, given = {}) {
   };
   const C = need('customizer.js'), M = { Customizer: C, params: C.parse(box.files, 'gridfinidrawer.scad').params };
   for (const [k, f] of Object.entries({ Design: 'design.js', Rules: 'rules.js', Plater: 'plater.js', Units: 'units.js', Fit: 'fit.js', Drawers: 'drawers.js', BackCode: 'backcode.js' })) M[k] = need(f);
-  return { n: box.design, files: box.files, M };
+  return { n: box.design, files: box.files, M, note: box.note || [] };      // note: [{ part, file, why }], parts that are newer than the design, because the one it had was faulty (same fit)
 }
 const gunzip = async b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');

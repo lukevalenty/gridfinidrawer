@@ -20,7 +20,7 @@ Only what has passed all tests gets to `main`. GitHub tests every pull request (
 
 Parts of one design fit each other; parts of two designs do not. People scan the code on the back of a cabinet years later for a spare part, so the page knows every design that was ever published.
 
-- **At a release**, when the newest design has no file yet: `configurator/build.sh`, then `node tools/freeze.mjs`. It packs the model and the scripts that know its parts into `configurator/released/`. That file never changes again.
+- **At a release**, when the newest design has no file yet: `configurator/build.sh`, then `node tools/freeze.mjs`. It packs the model and the scripts that know its parts into `configurator/released/`. That file never changes again, with one exception: a part that turned out to be faulty may get a better one of the same fit, never another shape where it meets its neighbors (`--better` in that tool). It builds all other parts before and after and writes only if they are the same to the last byte; that the new part fits its old neighbors has to be checked first. The file says which part is newer, and why.
 - **Whoever changes a joint after that**, so that a new part does not fit a cabinet that was printed before, adds a table to `DEFAULTS` and a line to `DESIGNS` in `configurator/sharecode.js`. Nothing else: links, QR codes and saved projects say by their table which design they are from.
 - `node configurator/tests/released_test.js` says when this is needed: it builds the parts of some cabinets as they were released and as they are now. If a part changed and still fits, it says what to write down.
 

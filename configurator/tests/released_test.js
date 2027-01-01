@@ -32,6 +32,7 @@ const all = (r, params, bed, no) => { const d = o(r.n, params), c = R.cabinet(r,
   let made = 0;
   for (const n of Object.keys(index).map(Number)) {
     const r = await R.load(n, async f => fs.readFileSync(at(f))), from = place(r, `d${n}`), jobs = [];
+    ok(`design ${n}: a part that is newer than the design says so, and why`, JSON.stringify(r.note.map(x => [x.part, x.why])) === JSON.stringify((index[n].better || []).map(x => [x.part, x.why])) && r.note.every(x => x.part && x.why && r.files[x.file]));
     for (const [i, params] of CABINETS.entries()) {
       const { c, parts } = all(r, params, i ? 'h3c' : 'ender3v3se', 2); ok(`design ${n}: all drawers and the cabinet are there`, c.places.length === params.num_drawers + 1, c.places.map(p => p.no).join()); ok(`design ${n}: the names say the place`, parts.some(p => p.words === '2-1 DRAWER LEFT' || /^2-1 (DRAWER|PENCIL DRAWER)/.test(p.words)) && parts.some(p => p.words === '2 CABINET BACK'), parts.map(p => p.words).join(', '));
       ok(`design ${n}: no name twice in one place`, c.places.every(p => new Set(p.parts.map(q => q.name)).size === p.parts.length)); ok(`design ${n}: the address is on the back`, !/^back_code="none"/m.test(c.base.join('\n')));
