@@ -129,7 +129,7 @@ function ofPart(part, own) {            // own: the drawer front it is, when fro
   if (part === 'labels_plate') return { k: own || 'labels', what: 'body' };
   if (part === 'base_foot' || part === 'base_shim') return { k: 'floor_base', what: 'body' };
   { const w = /^cover_(floor|side_left|side_right|front)_names$/.exec(part); if (w) return { k: own || (w[1] === 'front' ? 'drawer_face' : 'drawer_' + w[1]), what: 'text' }; }
-  if (part === 'cover_slats') return { k: own || 'drawer_cover', what: 'body' };
+  if (part === 'cover_slats' || part === 'cover_latch') return { k: own || 'drawer_cover', what: 'body' };
   if (/^cover_(?!band)/.test(part)) return { k: own || ({ cover_front: 'drawer_face', cover_handle: 'handles' }[part] || part.replace('cover', 'drawer')), what: 'body' };
   if (part === 'cover_band' || part === 'cabinet_bottom_feet' || part === 'tpu_feet' || part === 'base_foot_tpu') return { k: 'feet', what: 'body' };
   if (part === 'drawer_face_pull') { const p = piece(own); return { k: p && p.n !== undefined ? 'pull_' + p.n : 'pull', what: 'body' }; }

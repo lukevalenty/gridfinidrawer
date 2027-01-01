@@ -21,7 +21,7 @@ PARTS+=[(f'lock spring, {p}',{**spring,'part':p}) for p in('cabinet_top','lock_b
 PARTS+=[('lock spring 3 wide, cabinet_top',{**spring,'grid_width':3,'part':'cabinet_top'})]
 # the drawer with a sliding cover (roll_cover.scad): _file: another model; _code: what to make of it. (The soft tracks fill their hollows in the slats)
 roll=lambda c,**k:dict(_file='roll_cover.scad',_code=c,grid_width=3,grid_depth=2,bin_units=7,rc_part='none',**k)
-PARTS+=[('sliding cover, slats and tabs',roll('cover(); band();')),('sliding cover, drawer side',roll('rotate([0,90,0]) side();')),('sliding cover, drawer front',roll('rotate([-90,0,0]) front();'))]
+PARTS+=[('sliding cover, slats',roll('cover(); band();')),('sliding cover, latch',roll('cv_latch();')),('sliding cover, drawer side',roll('rotate([0,90,0]) side();')),('sliding cover, drawer front',roll('rotate([-90,0,0]) front();'))]
 # (name, settings, drawer, the part with the ceiling, what moves under it). Both stand as the first one prints
 at='drawer_z($drawer_index)'
 PAIRS=[(f'one-piece drawer over its fold-out handle, {u} units',{**one(u,3),'covered_drawers':c},1,'part_asm("drawer_floor");','face_frame()fp_in_place(0);','print_pose("drawer_body")') for u,c in((4,True),(5,False),(8,False))]
@@ -31,9 +31,10 @@ PAIRS+=[('cabinet_top over the lock bar',lock,0,'part_asm("cabinet_top");','lb_b
   ('slider over the drawer side',dict(grid_width=2,grid_depth=4,num_drawers=1,drawer_bin_units=[6]),0,'translate([-dt-slide_gap/2,0,slide_z()])part_asm("slider_left");','part_asm("drawer_side_left");','print_pose("slider_left")*m_tr([dt+slide_gap/2,0,-slide_z()])'),
   ('wall over a thin drawer',thin('simple',drawer_lock='none'),1,f'translate([0,0,-{at}])part_asm("cabinet_side_left");','part_asm("drawer_floor");',f'print_pose("cabinet_side_left")*m_tr([0,0,{at}])')]
 PAIRS+=[(f'sliding cover, drawer side over the slats, {n}',roll('',num_drawers=1),0,'side();',f'cover_at({w});','[[0,0,1,0],[0,1,0,0],[-1,0,0,0],[0,0,0,1]]') for n,w in(('shut','cl_s0'),('open','tb_op'))]
+M1='[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]'
+PAIRS+=[('sliding cover, front over the edge and its latches',roll('',num_drawers=1),0,'front();','edge_at(cl_s0){edge_bar();edge_tabs();}','[[1,0,0,0],[0,0,1,0],[0,-1,0,0],[0,0,0,1]]'),('sliding cover, latch over the front and the edge',roll('',num_drawers=1),0,'edge_at(cl_s0)edge_tabs();','{front();edge_at(cl_s0)edge_bar();}',M1),('sliding cover, edge over its latches',roll('',num_drawers=1),0,'edge_bar();','edge_tabs();',M1)]
 # (what, so little is allowed, between these heights, why)
-KNOWN=[('sliding cover, slats and tabs',0.4,0.9,1.1,"undersides of the tabs' hinge pins, 1 mm wide: printed, they turn well. Lower the hole would come through to the bed"),
-  ('sliding cover, drawer side over the slats',0.5,3.3,3.7,'the two steps of the gable over the rails: each stands out 0.35 over the layer under it, so nothing hangs. The bridge that closes it has 0.9'),
+KNOWN=[('sliding cover, drawer side over the slats',0.5,3.3,3.7,'the two steps of the gable over the rails: each stands out 0.35 over the layer under it, so nothing hangs. The bridge that closes it has 0.9'),
   ('sliding cover, drawer side',0.6,3.4,3.6,'hooks of the front: a joint that is pushed together once'),
   ('drawer_body, body',0.6,0,4,'hooks of the front: a joint that is pushed together once'),
   ('cabinet_top, lock',0.4,0,5.3,'hooks of the panels: they hold by their fit, printed often'),

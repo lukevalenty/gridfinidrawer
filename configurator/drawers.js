@@ -196,7 +196,7 @@ const labelTag = (n, body) => (body ? '1b1c' : 'f2f5') + String(n).padStart(2, '
 // what roll_cover.scad gets for drawer d: { setting: value }. Its floor is 1 mm thinner than the others', the cover runs in that room
 const coverSet = (g, d) => { const get = getter(g), E = get('grid_extra_thickness'); return { bin_units: d.u, grid_extra_thickness: E - 1, groove_z0: Math.round((E + 7.15) * 100) / 100 }; };
 // its parts for printing (plater.js: part names) -> the model's; and the settings of the design that count for them, beside the less usual ones (units.js: other)
-const COVER_PARTS = { cover_floor: 'floor', cover_side_left: 'side_left', cover_side_right: 'side_right', cover_front: 'front', cover_handle: 'handle', cover_slats: 'cover', cover_band: 'cover_band',
+const COVER_PARTS = { cover_floor: 'floor', cover_side_left: 'side_left', cover_side_right: 'side_right', cover_front: 'front', cover_handle: 'handle', cover_slats: 'cover', cover_latch: 'latch', cover_band: 'cover_band',
   cover_floor_names: 'floor_names', cover_side_left_names: 'side_left_names', cover_side_right_names: 'side_right_names', cover_front_names: 'front_names' };
 const COVER_TAKES = ['grid_width', 'grid_depth', 'drawer_lock', 'front_side_gap', 'safe_edges', 'label_holder', 'joint_marks', 'print_layout', 'bin_units', 'grid_extra_thickness', 'groove_z0'];
 // THE NUMBER OF A DRAWER, as people see it: 1 is the top one. Everywhere inside, in settings and in links drawers are listed from the lowest (0) up; n: how many there are
