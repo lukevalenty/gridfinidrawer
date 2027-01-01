@@ -7,7 +7,7 @@
 import sys
 from check_together import *
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: the right part, in its place, counts as a wrong one: it has to be found
-CASES=['body and front','2x2','3x3','4x4','4 units','5 units, cover','8 units','lock']
+CASES=['body and front','2x2','3x3','4x4','4 units','5 units, cover','8 units','lock','snug, 2x2','firm, lock, 4x4, safe edges']
 def spin(m,ax):          # half a turn about an axis through the middle of its box
     b=m.bounding_box(); c=[(b[i]+b[i+3])/2 for i in range(3)]; return m.translate(tuple(-x for x in c)).rotate(tuple(180. if i==ax else 0. for i in range(3))).translate(tuple(c))
 def onto(m,r):          # with its box's middle where the right one's is

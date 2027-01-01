@@ -8,8 +8,9 @@
 import sys,heapq
 from check_together import *
 PLANT=os.environ.get('PLANT')          # check_all.sh -t: groove: such a loose bar in such a groove; click: the top without its tongues; nub: the bottom without its nubs; teeth: the back without the teeth that lock the top. All have to be found
-CASES=['1x2','2 wide, one layer lowest','2x2','4x4','8x2','8x8','one slim drawer','feet L','carry handle','lock, spring','lock, 3x2','lock','lock with a click, 8x3','lock, one layer on top','thick printer']
+CASES=['1x2','2 wide, one layer lowest','2x2','4x4','8x2','8x8','one slim drawer','feet L','carry handle','lock, spring','lock, 3x2','lock','lock with a click, 8x3','lock, one layer on top','thick printer','safe edges','snug, 2x2','snug, lock, 3x2, safe edges','firm, 2x2']
 STEP,FAR,TURN,MOST=.12,1.5,.12,60000
+HOLD=5.          # (the bottom's clicks also have to let go at a firm pull: lib/joints_solid.scad, sc_open)
 def wander(A,X,most=MOST,STEP=STEP):          # how far A gets away from its place against X: (largest shift, where, how many places it tried)
     b=np.array(A.bounding_box()); c=(b[:3]+b[3:])/2; size=np.maximum(b[3:]-b[:3],1); r=max(size)/2; th=np.degrees(TURN/r); A=A.translate(tuple(-c)); k0=(0,)*6; seen={k0}; H=[(0.,k0)]; far=0.; at=k0; turned={}
     while H and len(seen)<most:
@@ -39,8 +40,9 @@ def steps(c):
     S=[('LEFT',['cabinet_bottom','cabinet_side_left']),('RIGHT',['cabinet_bottom','cabinet_side_left','cabinet_side_right'])]; fr=[]
     if N[7][0]: P['lock_frame']=P0['lock_frame']=part(D,'lock_frame').translate((0,0,-N[0][3])); fr=['lock_frame']; S.append(('LOCK FRAME',S[-1][1]+fr))
     S+=[('TOP',S[-1][1]+['cabinet_top']),('BACK',S[-1][1]+['cabinet_top','cabinet_back'])]; return D,N,P,P0,S
-def holds(N):          # N: what each spring holds, over its slope: a side's click, the back's nubs, the lock frame's
-    o={'click':None,'back':N[9][0][4]*steep(push(*N[9][0][:4]))}
+leans=lambda f,a,mu=MU:f*(np.tan(np.radians(a))+mu)/(1-mu*np.tan(np.radians(a)))          # over the click of a side in the bottom, a degrees steep
+def holds(N):          # N: what each spring holds, over its slope: a side's click in the bottom, the back's nubs, the lock frame's
+    q=N[10]; o={'click':leans(push(q[2],q[3],q[4],q[0]),q[-1]),'back':N[9][0][4]*steep(push(*N[9][0][:4]))}
     if len(N[9])>1: o['frame']=N[9][1][4]*over(push(*N[9][1][:4]))
     return o
 LOCK={'LOCK BAR':[['bar'],['frame'],['bar','frame']],'LOCK COVER':[['cover'],['bar','frame','cover']]}
@@ -60,6 +62,7 @@ def one(a):
         w=min(sum(grams(P[q]) for q in l) for l in(g,r)); H=holds(N); alone=lambda q:g==[q] or r==[q]
         F=H['frame'] if alone('lock_frame') else H['back'] if alone('cabinet_back') else None
         if F is not None: ok=F>=5*w*G_; t+=f', by nubs with {F:.0f} N, {F/(w*G_):.0f} times the weight of the lighter group'
+        elif step!='BACK' and wander(*near({**P,'cabinet_bottom':P0['cabinet_bottom']}))[0]>FAR: F=sum('side' in q for q in(r if 'cabinet_bottom' in g else g))*H['click']; ok=F>=HOLD*w*G_; t+=f', by the bottom\'s clicks with {F:.0f} N, {F/(w*G_):.1f} times the weight of the lighter group'
         elif step=='BACK': ok=False; t+=': but only a spring holds it, and once the back is on nothing but the back itself may hang on a spring'
         else: t+=', by a click (solid plastic in the way)'
     return ok,t
@@ -80,6 +83,6 @@ if __name__=='__main__':
         if nums(C[c])[7][0]==2: S+=list(LOCK); J+=[(c,st,g) for st in LOCK for g in LOCK[st]]
         R=list(work('check_stays','one',J)); bad=[t for ok,t in R if not ok]
         for t in bad: O(False,t)
-        soft=[t.split(', by nubs with ')[1] for ok,t in R if ok and ', by nubs with ' in t]; most=max([float(t.split('moves ')[1].split(' mm')[0]) for ok,t in R if ok],default=0)
-        if not bad: O(True,f'{c}: {len(J)} ways to split what is built after {len(S)} steps, nothing gets away; it moves {most:.2f} mm at most'+(f'; weakest nubs: {min(soft,key=lambda x:float(x.split(", ")[1].split()[0]))}' if soft else ''))
+        soft=[t.split(' with ')[-1] for ok,t in R if ok and(', by nubs with ' in t or 'clicks with' in t)]; most=max([float(t.split('moves ')[1].split(' mm')[0]) for ok,t in R if ok],default=0)
+        if not bad: O(True,f'{c}: {len(J)} ways to split what is built after {len(S)} steps, nothing gets away; it moves {most:.2f} mm at most'+(f'; weakest spring: {min(soft,key=lambda x:float(x.split(", ")[1].split()[0]))}' if soft else ''))
     sys.exit(O.end()>0)
