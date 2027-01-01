@@ -5,7 +5,7 @@
 //                    One piece. The stop is lib/one_layer_stop.scad's; it follows simple_stop, as that of the other simple drawers does.
 //   with sliders     24.2 mm (3 units: 31.2). A slim drawer (lib/slim.scad: groove, stop, slider of a 4-unit drawer, lock, pull, label), but its sides are no thicker than other drawers'
 //                    sides: Gridfinity bins need the whole width. So there is no room behind the groove for the floor's click hooks. In their place are rigid slide-on hooks (ls_):
-//                    hold a side ls_shift too far forward against the bottom, press it on, push it back until it stops. The front clicks on last and keeps both sides from coming
+//                    hold a side ls_shift too far forward against the bottom, press it on, push it back until it stops. The front goes on last (lib/slim_front.scad) and keeps both sides from coming
 //                    forward again. Nothing springy between bottom and sides; the weight rests on 45 degree slopes.
 // With "flat" or "dividers" in drawer_bottoms for just this drawer the floor is smooth, and everything else is the same (lf_, at the end of this file).
 /* [Hidden] */
@@ -59,7 +59,6 @@ module ls_pocket(q) let (ls_n = ls_n + q[2], ls_h1 = ls_h1 + q[2] + q[3], s = ls
 
 // ---- bottom and back, one piece
 ls_bt = 2.4;                            // the back's ends reach this far into the sides
-ls_dz = th_z0 - fl_z0;                  // the joint with the front is that of every drawer's floor, on the bed
 module ls_tray() { H = th_H(cur_u()); y1 = drawer_len - th_bw; r = xd_h + xd_air + 0.6;
     difference() {
         union() {
@@ -67,52 +66,39 @@ module ls_tray() { H = th_H(cur_u()); y1 = drawer_len - th_bw; r = xd_h + xd_air
             translate([0.5, 0.5, th_z0]) cube([gw - 1, xd_band - 0.5, r]);                            // the roof over the front hooks' slots
             translate([-ls_bt, y1, th_z0]) cube([gw + 2 * ls_bt, th_bw, H]);
             if (bt_grid()) translate([0, y1, th_z0 + ls_top]) rotate([90, 0, 90]) linear_extrude(gw) polygon([[-1.6, -0.2], [-1.6, 0], [0, 1.6], [0.2, 1.6], [0.2, -0.2]]);
-            ls_lugs(false);
-            translate([0, 0, ls_dz]) xd_floor_face() translate([0, 0, fl_t - xd_cap]) linear_extrude(xd_cap - xd_h + 0.01) xd_cap_2d($c);
+            for (b = sf_low()) sf_block(b, th_z0, 7.6, true);
         }
-        translate([0, 0, ls_dz]) xd_floor_face() xc_own_cut($c, lo = $c[6] - xd_air, hi = 40);
         for (s = [0, 1]) translate([0, y1 + s * th_bw, th_z0 + H]) rotate([0, 90, 0]) translate([0, 0, -50]) linear_extrude(gw + 100) rotate(45) square(0.8, center = true);
     }
     for (q = ls_hooks(false)) ls_hook(q);
     translate([gw, 0, 0]) mirror(X) for (q = ls_hooks(true)) ls_hook(q);
-    translate([0, 0, ls_dz]) xd_floor_face() xd_edge_tines($c);
 }
-// The front and the bottom know each other: the blocks between their hooks (lib/panel_keys.scad: ONE wide or TWO legs in a cell). ONE everywhere; the highest drawer: TWO everywhere;
+// The front and the bottom know each other: the bottom's solid hooks (lib/slim_front.scad: ONE wide or TWO in a cell). ONE everywhere; the highest drawer: TWO everywhere;
 // the lowest: ONE at the sides, TWO between them (2 wide: ONE left, TWO right). So the taller front of the highest or lowest drawer goes on no other
 function ls_kind(k) = let (u = cur_u(), t = th_top(u), b = th_bot(u), e = k == 0 || grid_width > 2 && k == grid_width - 1) t == b ? (t ? (e ? 2 : 1) : 1) : t ? 2 : e ? 1 : 2;
-function ls_edge() = [for (k = [0 : grid_width - 1], b = kp_cell(ls_kind(k), k == 0, k == grid_width - 1, 0, 0, gb_r)) [b[0] + k * gu, b[1] + k * gu, b[2], b[3], b[4], b[5], b[6], k == 0 || k == grid_width - 1, 0]];
-module ls_lugs(p) translate([0, 0, th_z0]) mirror(Y) for (b = ls_edge()) if (p) kp_pocket(xd_bh, b, 0); else kp_block(xd_bh, b);
 
 // ---- side (left; the right one is its mirror image)
-ls_rx = [-dt + groove_depth + 0.2, -0.2];                                   // the rib into the front, across
 module ls_side_body(right) { H = th_H(cur_u());
     difference() {
         translate([-dt, 0, th_z0]) cube([dt, drawer_len, H]);
         place([-dt, -1, slide_z()], X, Z, Y) linear_extrude(drawer_len + 2) groove_2d();
         sk_drawer_mouth();
         for (q = ls_hooks(right)) ls_pocket(q);
-        ls_face_pair() xc_own_cut($c);
         translate([-ls_bt - 0.3, drawer_len - th_bw - 0.25, th_z0 - 1]) cube([ls_bt + 2, th_bw + 2, H + 2]);      // the back wall's end
         translate([0, -1, th_z0 + H]) rotate([-90, 0, 0]) linear_extrude(drawer_len + 2) rotate(45) square(1.4, center = true);
     }
     place([-dt + groove_depth, 0, slide_z()], Y, Z, neg(X)) ts_drawer_bump();
-    th_rib(ls_rx);
-    ls_face_pair() xc_tines($c);
 }
-// side -> front: the pair of hooks behind the groove that every side has, and under it slim drawers' solid rib, which carries the weight
-ls_fc = xh_c(4.0);
-module ls_face_pair() let ($c = ls_fc) place([0, 0, th_fz], Z, neg(Y), neg(X)) children();
-
 // ---- front
 module ls_face() {
     difference() {
         face_blank();
-        ls_lugs(true);
-        translate([0, 0, ls_dz]) xd_floor_face() xd_edge_socket();
-        th_lr() { ls_face_pair() xd_socket($c, true); th_rib_pocket(ls_rx); }
+        for (b = sf_low()) sf_block_room(b, th_z0, 7.6, true);
+        for (r = [false, true]) sf_room(r);
         face_frame() label_slot_cut();
         words("drawer_face");
     }
+    sf_tongue();
     face_frame() { if (!pull_off()) th_pull(); label_slot_add(); }
 }
 // ---- names, on the underside
