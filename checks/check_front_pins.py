@@ -3,7 +3,8 @@
 #   home    nothing is bent or pressed. The front pulled, lifted, pushed aside: solid plastic is in the way. With ONE pin only it still does not come off
 #   catch   the block that keeps a pin in, as a printer makes it in the bad case: every face THIN back, corners ROUND, the pin where its play lets it. So much of it still stands behind the edge: at least 0.5 mm.
 #           No force is given on purpose: calculated ones were wrong by ten times (front clips, lock cover)
-#   wrong   a pin upside down sticks out; one that is turned over its length is right, too. The front of the highest or lowest drawer goes onto no other. Room for a fingernail from behind
+#   wrong   a pin upside down, in the other end (the small one may go there) or from a drawer of another height stands out of the front's end. The front of the highest or lowest drawer goes onto no other. Room for a fingernail from behind
+#   pull    at the front's upper edge, and at one end only: solid plastic is in the way within 0.9 mm
 # F=0.05, F=-0.1: every outline so much fatter or thinner. PLANT=1: a catch of 0.5 mm, has to be found (check_all.sh -t)
 import sys,os
 os.environ.setdefault('OMP_NUM_THREADS','2')
