@@ -47,6 +47,8 @@ tb_op = 17.0;           // how far the cover goes: its front edge's rear pin so 
 y_stop = gd + 15.8 - tb_op + z_tt - z_tb - 2 * t_R - c_p * c_n;     // (the band holds the slats at their printed distance) the lower groove ends here: the open cover's end meets it
 /* The handle: carried upright like a suitcase, front up. A D-shaped pull in front of the front, folded flat; the arms' pins click into two ears of the front. For 5 units and more, 2 wide and more */
 fzt = z_top - 0.25;                         // the front's upper edge
+function pn_zt() = z_top - 6.75;             // the front pins' upper tongues end under the cover's tracks (lib/front_pins.scad)
+function pn_name() = "COVER";
 p_t = 15; p_ta = 9.6;                       // thickness of the grip, of the arms (first print: 13 and 9)
 p_b = 14; p_aw = 8;                         // the grip's height (folded), an arm's width
 p_back = 0.7;                               // room behind it
