@@ -98,7 +98,7 @@ function list(d, kit) {
   return { cases, groups, tiles };
 }
 function pieceOf(Q, d, part, k) {
-  const C = /^cover_/.test(part) && Q.case(k); if (C) return C[{ cover_floor: 'floor', cover_side_left: 'left', cover_side_right: 'right', cover_front: 'front', cover_slats: 'slats', cover_handle: 'handle' }[part] || 'slats'];
+  const C = /^cover_/.test(part) && Q.case(k); if (C) return C[{ cover_floor: 'floor', cover_side_left: 'left', cover_side_right: 'right', cover_front: 'front', cover_slats: 'slats', cover_latch: 'latch_left', cover_handle: 'handle' }[part] || 'slats'];
   return part === 'drawer_floor' || part === 'drawer_body' ? Q.floor(k) : /^drawer_side_/.test(part) ? Q.side(part.slice(12), k) : part === 'drawer_back' ? Q.back(k) : part === 'drawer_face' ? Q.face(k) : part === 'front_clip' ? Q.clips(k)[0] : /^slider_/.test(part) ? Q.slider(part.slice(7), k) : part === 'handles' ? Q.handle(k) : part === 'labels' ? Q.label(k) : null;
 }
 
@@ -199,7 +199,7 @@ function path(d, kit, id, k) {
   else if (kind === 'front_clip') o = [...clipsOff(kk).map(s => ({ ...s, title: 'Pull the drawer open. ' + s.title })), swap(kind, kk, [Q.clips(kk)[0]], 'Here is the new front clip. Both are alike'), ...clipsOn(kk)];
   else if (kind === 'bin' || kind === 'bin_labels') { const s = X.steps.find(s => s.id === (kind === 'bin' ? 'bins' : 'bin_labels') || bare(s) === 'bins' && kind === 'bin'), q = X.inventory.find(q => q.i >= 0 && lump(d.plan[q.i]) === kind), part = d.plan[q.i].part; o = kind === 'bin' ? [swap(part, undefined, [q.show], 'A bin is one piece: take the old one out and put the new one in')] : [rev(s, { title: 'Push the label out of the bin to the rear', note: '' }), swap(part, undefined, [q.show]), again(s)]; }
   // (the cover's latches as parts of their own: they go in and out as their step in instructions.js says, case_latch)
-  else if (kind === 'cover_latch' && step(kk, 'case_latch')) { const s = step(kk, 'case_latch'); o = [rev(s, { title: 'Pull the drawer open and take the latch off the cover', note: '' }), swap(kind, kk, [s.move[0].pieces[0]]), again(s)]; }
+  else if (kind === 'cover_latch' && step(kk, 'case_latch')) { const s = step(kk, 'case_latch'), C = Q.case(kk), only = p => p.mesh === C.latch_left.mesh, add = [C.floor, C.left, C.right, C.front, ...Q.clips(kk)]; o = [rev(s, { only, add, title: 'Pull the drawer open. Lift the latch until it stands up, slanted, and pull it straight up and out of the cover', note: 'Slanted, then straight up' }), swap(kind, kk, [C.latch_left], 'Here is the new latch. Both are alike'), again(s, { only, add })]; }
   // ---- drawers
   else if (/^(drawer|cover)_/.test(kind)) {
     const t = drawerKind(kk), side = (/_side_(left|right)$/.exec(kind) || [])[1];
@@ -211,7 +211,7 @@ function path(d, kit, id, k) {
     else if (t === 'slim') o = outAnd(kk, [...frontOff(kk), swap(kind, kk, [Q.floor(kk), Q.side('left', kk), Q.side('right', kk)], 'The sides of a slim drawer do not come off its bottom. Print the bottom and both sides again. The front stays', 'Bottom and both sides again', ['drawer_floor', 'drawer_side_left', 'drawer_side_right']), again(step(kk, 'sides')), ...frontOn(kk)], EMPTY);
     else { // with a sliding cover
       const C = Q.case(kk), cov = step(kk, 'case_cover'), half = step(kk, 'case_half'), sides = step(kk, 'case_sides'), deep = !/^cover_(slats|latch)/.test(kind), only = p => !side || p.mesh === C[side].mesh, shut = { ...rev(cov, { title: 'Pull the cover out to the front', note: '' }) };
-      o = outAnd(kk, [...frontOff(kk), shut, ...(deep ? [rev(sides, { only, title: `Push the ${side ? 'side' : 'two sides'} 1 cm to the rear and take ${side ? 'it' : 'them'} off`, note: 'Lift the bottom a little first' })] : []), swap(kind, kk, [deep ? side ? C[side] : C.floor : C.slats], deep ? '' : step(kk, 'case_latch') ? '' : 'The cover is one piece with its tabs: the whole cover is printed again', deep ? '' : 'The whole cover again'), ...(deep ? [again(sides, { only })] : []), again(cov), again(half), ...frontOn(kk)], EMPTY);
+      o = outAnd(kk, [...frontOff(kk), shut, ...(deep ? [rev(sides, { only, title: `Push the ${side ? 'side' : 'two sides'} 1 cm to the rear and take ${side ? 'it' : 'them'} off`, note: 'Lift the bottom a little first' })] : []), swap(kind, kk, [deep ? side ? C[side] : C.floor : C.slats], deep ? '' : step(kk, 'case_latch') ? '' : 'The cover is one piece: the whole cover is printed again', deep ? '' : 'The whole cover again'), ...(deep ? [again(sides, { only })] : []), again(cov), again(half), ...frontOn(kk)], EMPTY);
     }
   } else throw new Error(`no way to ${id}`);
   // a slider: pulled out as far as it goes, then its rear lever, from inside. ks: of these drawers (one picture), gone: drawers that are out

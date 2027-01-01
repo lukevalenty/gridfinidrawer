@@ -10,17 +10,17 @@ py() { ${PYTHON:-python3} "$@" </dev/null; }
 bad=0
 if [ "$1" = "-t" ]; then
     : > "$R/planted.txt"
-    for t in "PLANT=1 check_cover.py 5" "PLANT=2 check_cover.py 5" "PLANT=1 check_names.py" "PLANT=gap check_together.py 2x2" "PLANT=lump check_together.py 2x2" "PLANT=spring check_together.py 2x2" "PLANT=1 check_front_off.py" "PLANT=1 check_strength.py" "PLANT=teeth check_strength.py" "PLANT=teeth check_hang.py" "PLANT=teeth check_stays.py" "PLANT=1 check_load.py 2x2" "PLANT=1 check_wrong.py" "PLANT=1 check_errors.py" "PLANT=groove check_stays.py" "PLANT=click check_stays.py" "PLANT=nub check_stays.py" "PLANT=stiff check_hands.py" "PLANT=room check_hands.py" "PLANT=slope check_hands.py" "PLANT=rim check_play.py" "PLANT=aside check_top_drawer.py" "PLANT=low check_top_drawer.py" "PLANT=1 check_bodies.py two" "PLANT=1 check_small.py two" "PLANT=1 check_islands.py two"; do
+    for t in "PLANT=1 check_cover.py 5" "PLANT=2 check_cover.py 5" "PLANT=slope check_cover_latch.py" "PLANT=mouth check_cover_latch.py" "PLANT=1 check_names.py" "PLANT=gap check_together.py 2x2" "PLANT=lump check_together.py 2x2" "PLANT=spring check_together.py 2x2" "PLANT=1 check_front_off.py" "PLANT=1 check_strength.py" "PLANT=teeth check_strength.py" "PLANT=teeth check_hang.py" "PLANT=teeth check_stays.py" "PLANT=1 check_load.py 2x2" "PLANT=1 check_wrong.py" "PLANT=1 check_errors.py" "PLANT=groove check_stays.py" "PLANT=click check_stays.py" "PLANT=nub check_stays.py" "PLANT=stiff check_hands.py" "PLANT=room check_hands.py" "PLANT=slope check_hands.py" "PLANT=rim check_play.py" "PLANT=aside check_top_drawer.py" "PLANT=low check_top_drawer.py" "PLANT=1 check_bodies.py two" "PLANT=1 check_small.py two" "PLANT=1 check_islands.py two"; do
         l=$(env ${t%% *} sh -c 'exec ${PYTHON:-python3} "$@" </dev/null' x ${t#* } 2>&1 | tail -1)
         case "$l" in *BAD*) echo "found: $t: $l";; *) echo "NOT FOUND, THE TOOL IS BROKEN: $t: $l";; esac | tee -a "$R/planted.txt"
     done
     ! grep -q "NOT FOUND" "$R/planted.txt"; exit
 fi
 echo "# assembly checks $(date '+%d %b %H:%M'), set-ups: ${*:-all}" > "$S"
-# (together, stays, hang, play, hands, load, wrong, errors, front_off, top_drawer and cover have their own lists of cabinets)
-L="names together front_off stays hang play hands strength load wrong errors top_drawer cover print bodies islands overhang lock finger small seams"
+# (together, stays, hang, play, hands, load, wrong, errors, front_off, top_drawer, cover and cover_latch have their own lists of cabinets)
+L="names together front_off stays hang play hands strength load wrong errors top_drawer cover cover_latch print bodies islands overhang lock finger small seams"
 for c in $L; do
-    case $c in names|together|front_off|stays|hang|play|hands|strength|load|wrong|errors|top_drawer|cover|finger) py "check_$c.py";; *) py "check_$c.py" "$@";; esac > "$R/.check_$c.log" 2>&1; e=$?
+    case $c in names|together|front_off|stays|hang|play|hands|strength|load|wrong|errors|top_drawer|cover|cover_latch|finger) py "check_$c.py";; *) py "check_$c.py" "$@";; esac > "$R/.check_$c.log" 2>&1; e=$?
     l=$(tail -1 "$R/.check_$c.log"); echo "$l"; echo "$l" >> "$S"; [ $e -ne 0 ] && bad=1
 done
 

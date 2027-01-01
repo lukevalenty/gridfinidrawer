@@ -548,6 +548,10 @@ function partsPlan(p, opts) {
     // the slats lie flat on the bed, the soft tracks that hold them together run through them: one object of two plastics, slats without holes inside. (alone: project: what the whole file needs then)
     one('cover_slats', 'drawer_cover', 'DRAWER COVER' + t, { settings: { sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' }, project: { top_one_wall_type: 'not apply' }, subs: [{ part: 'cover_band', name: 'Soft tracks - ' + soft, settings: { wall_loops: '2' } }] });
   }
+  // the two latches of each cover (model/lib/cover_latch.scad): the same part for covers of every size, in the color of the cover's slats. Four walls and no room inside: the pins and the spring arms are thin
+  // (per, over: as the front clips)
+  { const C = covered.length ? alike([covered], 'drawer_cover') : [];
+    for (const g of C) { own('cover_latch', g, 'COVER LATCH' + which(g, C), { ...its('drawer_cover', g), over: Drawers.coverSet(p, L[g[0]]), per: Object.fromEntries(g.map(k => [k, 2])), settings: { wall_loops: '4', sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' } }); out[out.length - 1].qty = 2 * g.length; } }
   // wide fronts have two clips (model/lib/front_clips.scad), the same part for both ends and for all drawers; in the color of the front. five walls: as they were test-printed
   // (over: empty, because what has a number for each drawer has one)
   { const K = ALL.filter(k => Drawers.clips(p, L[k])), C = !K.length ? [] : P0 ? Paint.alike(P0, K, opts.bed, k => [[Paint.front(k), 'body']]) : [K];
