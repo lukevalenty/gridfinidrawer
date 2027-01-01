@@ -11,7 +11,7 @@
 {
 const G = window.gfd, V3 = G.view, T = THREE, { scene, camera, controls, renderer, model } = V3, canvas = renderer.domElement, still = matchMedia('(prefers-reduced-motion: reduce)');
 let on = false, sel = { type: 'project' }, over = null, alone = false, waiting = false, places = null;
-const BODY = /^(drawer_|slider_|labels$|handles$|pull$|bin$)/, UP = new T.Vector3(0, 1, 0), world = ([x, y, z]) => new T.Vector3(x, z, -y);
+const BODY = /^(drawer_|front_clip_|slider_|labels$|handles$|pull$|bin$)/, UP = new T.Vector3(0, 1, 0), world = ([x, y, z]) => new T.Vector3(x, z, -y);
 let pulled = null;                         // how far the selected drawer is out, in mm (0: "Close drawer" was pressed; or pulled there by hand: grips.js). null: all the way. The next one opens again
 let lift = null;                           // how far the handle on top is up, in degrees: 0 it lies in the top, 90 it stands. null: as in the design. Only in the picture, and only of the cabinet one works on
 let aside = null;                          // a drawer that was opened without being selected: { id, k, mm }, mm null: all the way. The selected one is shut meanwhile

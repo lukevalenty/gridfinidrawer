@@ -139,12 +139,12 @@ function make(canvas, o = {}) {
   // a cabinet as groups that move: p.top, p.left ..., and for each drawer d: { all (what slides), left, right (sliders), parts }. full: with its bins and what lies in them
   function cabinet(name, x, set, full = true, only = () => true) {
     const plan = D.plans[name], m = plan.m, s = o.units.design(D.designs[name]), c = { name, m, s, x, all: group(world, x), d: [], bins: [] };
-    c.p = {}; for (const n of ['bottom', 'back', 'left', 'right', 'bar_left', 'bar_right', 'top', 'frame', 'bar', 'handle', 'pins']) c.p[n] = group(c.all);
-    const to = { cabinet_side_left: 'left', cabinet_side_right: 'right', top_bar_left: 'bar_left', top_bar_right: 'bar_right', cabinet_top: 'top', cabinet_bottom: 'bottom', cabinet_back: 'back', feet: 'bottom', carry_handle: 'handle', ch_dowel: 'pins' };
+    c.p = {}; for (const n of ['bottom', 'back', 'left', 'right', 'top', 'frame', 'bar', 'handle', 'pins']) c.p[n] = group(c.all);
+    const to = { cabinet_side_left: 'left', cabinet_side_right: 'right', cabinet_top: 'top', cabinet_bottom: 'bottom', cabinet_back: 'back', feet: 'bottom', carry_handle: 'handle', ch_dowel: 'pins' };
     for (const u of plan.units) {
       if (!only(u) || u.unit === 'bin' && !full) continue; const mesh = units.get(u.key); if (!mesh) { if (u.unit === 'bin') continue; throw new Error('missing ' + u.key); }      // (a bin that is not here yet lies in a drawer that stays shut)
       let parent;
-      if (/^(drawer_|labels|handles|slider_|pull|bin|hf)/.test(u.unit)) {
+      if (/^(drawer_|front_clip_|labels|handles|slider_|pull|bin|hf)/.test(u.unit)) {
         const d = c.d[u.drawer] || (c.d[u.drawer] = { all: group(c.all), parts: {}, sl: {} });
         if (/^slider/.test(u.unit)) { parent = d.sl[u.unit.slice(7)] = group(c.all, ...u.at); parent.userData.home = u.at; } else { const short = u.unit === 'bin' ? 'bin' + u.bin : /^drawer_cover/.test(u.unit) ? 'slat' + u.bin : u.unit.replace('drawer_', ''); parent = d.parts[short] = group(d.all, ...u.at); parent.userData.home = u.at; }
         if (u.unit === 'bin') { const b = D.bins[name][u.drawer][u.bin], own = { g: parent, b, drawer: u.drawer, home: u.at }; c.bins.push(own); own.things = thingsOf(b); for (const t of own.things) { parent.add(t.g); t.g.position.set(t.at[0], t.at[1], t.at[2] + b.floor); t.g.quaternion.copy(t.q); } }
@@ -497,7 +497,7 @@ function make(canvas, o = {}) {
           if (keys[it.part]) for (let a = 0; a < it.many; a++) add(keys[it.part], orange, 25 * (a % 2), 18.6 * (a >> 1));
           else if (/^labels/.test(it.part)) for (let a = 0; a < rows[it.n].params.num_drawers; a++) { const e = units.get(words[word++ % words.length]); for (const b of e.bodies) put(group(inner, 0, 0, 17.1 * a), geometry(b), of(root.Units.tag('labels', b.i, 0), it.n)); }
           else if (it.part === 'handles') kit.get(it.n).units.filter(u => u.unit === 'handles').forEach((u, a) => { for (const [geo, tag] of pieceOf(it.n, 'handles', u.drawer)) put(group(inner, 0, 0, HANDLES * a), geo, of(tag, it.n)); });
-          else { for (const [geo, tag] of pieceOf(it.n, it.part, it.drawer)) add(geo, of(tag, it.n)); if (it.part === 'cabinet_bottom') for (const [geo, tag] of pieceOf(it.n, 'feet')) add(geo, of(tag, it.n)); }
+          else { for (const [geo, tag] of pieceOf(it.n, it.part === 'front_clip' ? 'front_clip_left' : it.part, it.drawer)) add(geo, of(tag, it.n)); if (it.part === 'cabinet_bottom') for (const [geo, tag] of pieceOf(it.n, 'feet')) add(geo, of(tag, it.n)); }
           // turned as it prints, then moved so that its middle is where the planner has it, and its lowest point on the plate
           const end = new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 0, 1), it.rot * Math.PI / 180).multiply(turn), v = new T3.Vector3();
           inner.updateMatrixWorld(true); const back = h.matrixWorld.clone().invert(), local = new T3.Matrix4(); const mid = new T3.Box3(); inner.traverse(m => { if (m.isMesh) { local.multiplyMatrices(back, m.matrixWorld); const a = m.geometry.attributes.position; for (let c = 0; c < a.count; c += 3) mid.expandByPoint(v.fromBufferAttribute(a, c).applyMatrix4(local)); } });
@@ -577,13 +577,14 @@ function make(canvas, o = {}) {
     // ---- colors and words; then the wall goes round it
     if (show(W, t > HUES - 0.3 && t < GONE)) { const j = HUES, stairs = s(j + 0.47, j + 0.56) - s(j + 0.80, j + 0.89); W.d.forEach((d, k) => { d.all.visible = true; slide(d, (STAIR * (2 - k) + 22) * stairs); for (const n in d.parts) if (/^bin/.test(n)) d.parts[n].visible = d.all.position.y < -0.6; }); }
     if (wall && bed) { wallAt(t); platesAt(t); if (W) { labelsAt(6 + t - HUES); wash(6 + t - HUES); } }
-    // ---- put together, as the instructions do it: the sides go down into the bottom, a little too far back, and forward; the back comes down behind them; the top; then both bars go home to the rear.
+    // ---- put together, as the instructions do it: the sides go down into the bottom, a little too far back, and forward; the top onto them, a little too far forward, and to the rear; the back from behind, a little too low, and up.
     // Then the highest drawer on the table in front: sides, back, one push, the front from above. It goes in last, and at the end it opens once more
     if (show(cabs.end, t > N.build - 0.12)) {
       const u = t - N.build, P = cabs.end.p, g = (a, b) => 1 - snap((u - a) / b), far = (a, b) => 1 - snapDown((u - a) / b);
       P.bottom.position.z = 700 * far(-0.10, 0.12);
-      for (const [n, a] of [['left', 0.03], ['right', 0.08]]) { P[n].position.set(0, 6 * g(a + 0.10, 0.03), 900 * far(a, 0.10)); P[n].visible = u > a; P[`bar_${n}`].position.set(0, P[n].position.y - 8 * g(0.335, 0.045), P[n].position.z); P[`bar_${n}`].visible = P[n].visible; }
-      P.back.position.set(0, 60 * g(0.17, 0.05), 6 * g(0.225, 0.02) + 900 * far(0.12, 0.10)); P.back.visible = u > 0.12; P.top.position.z = 900 * far(0.22, 0.12); P.top.visible = u > 0.22;
+      for (const [n, a] of [['left', 0.03], ['right', 0.08]]) { P[n].position.set(0, 6 * g(a + 0.10, 0.03), 900 * far(a, 0.10)); P[n].visible = u > a; }
+      // (the top: down onto the sides, a little too far forward, then to the rear. The back comes last: from behind, a little too low, then up into the top)
+      P.top.position.set(0, -6 * g(0.215, 0.025), 900 * far(0.12, 0.10)); P.top.visible = u > 0.12; P.back.position.set(0, 420 * far(0.22, 0.09), -6 * g(0.305, 0.025)); P.back.visible = u > 0.22;
       cabs.end.d.forEach((d, k) => {
         for (const x of ['left', 'right']) { const q = d.sl[x].userData.home; d.sl[x].visible = u > 0.33; d.sl[x].position.set(q[0], q[1] - 420 * (1 - snap((u - 0.33 - 0.012 * k) / 0.09)), q[2]); }
         if (k < 2) { const a = 0.375 + 0.04 * k, f = snap((u - a) / 0.10); d.all.visible = u > a; if (f < 1) d.all.position.set(0, -520 * (1 - f), 0); else slide(d, 0); } else own(d, u);
@@ -598,6 +599,7 @@ function make(canvas, o = {}) {
     const push = 10 * g(0.17, 0.035), low = 0.8 * g(0.20, 0.012); d.all.visible = u > a;
     at(p.floor, 0, 0, 420 * down(0, 0.07)); for (const [n, x, o] of [['side_left', 0.05, -1], ['side_right', 0.075, 1]]) { at(p[n], o * 190 * g(x, 0.06), push, -low); see(p[n], u > a + x); }
     at(p.back, 0, push, 260 * down(0.11, 0.06) - low); see(p.back, u > a + 0.11); const on = u > a + 0.20; for (const n of ['face', 'labels', 'handles', 'pull']) { at(p[n], 0, -170 * g(0.20, 0.06), 6.2 * g(0.262, 0.022)); see(p[n], on); }
+    for (const [n, o] of [['front_clip_left', -1], ['front_clip_right', 1]]) { at(p[n], o * 120 * g(0.284, 0.035), 0, 0); see(p[n], u > a + 0.284); }      // (the two clips of a wide front: from its ends)
     for (const n in p) if (/^bin/.test(n)) { at(p[n], 0, 0, 0); see(p[n], u > a + 0.30); }
     const up = smooth((u - 0.757) / 0.05), f = snap((u - 0.79) / 0.12); if (u < 0.91) d.all.position.set(0, -AWAY - 60 * smooth((u - 0.757) / 0.045) * (1 - f) + AWAY * f, d.floor * (1 - up)); else slide(d, 110 * span(END + (u - 1), END + 0.02, END + 0.2));
   }

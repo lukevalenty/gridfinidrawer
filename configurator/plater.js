@@ -548,6 +548,10 @@ function partsPlan(p, opts) {
     // the slats lie flat on the bed, the soft tracks that hold them together run through them: one object of two plastics, slats without holes inside. (alone: project: what the whole file needs then)
     one('cover_slats', 'drawer_cover', 'DRAWER COVER' + t, { settings: { sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' }, project: { top_one_wall_type: 'not apply' }, subs: [{ part: 'cover_band', name: 'Soft tracks - ' + soft, settings: { wall_loops: '2' } }] });
   }
+  // wide fronts have two clips (model/lib/front_clips.scad), the same part for both ends and for all drawers; in the color of the front. five walls: as they were test-printed
+  // (over: empty, because what has a number for each drawer has one)
+  { const K = ALL.filter(k => Drawers.clips(p, L[k])), C = !K.length ? [] : P0 ? Paint.alike(P0, K, opts.bed, k => [[Paint.front(k), 'body']]) : [K];
+    for (const g of C) { own('front_clip', g, 'FRONT CLIP' + which(g, C), { piece: Paint.front(g[0]), drawers: g, per: Object.fromEntries(g.map(k => [k, 2])), over: {}, settings: { wall_loops: '5' } }); out[out.length - 1].qty = 2 * g.length; } }
   // a low drawer's bottom, with its compartments
   const floorOf = d => d.bottom === 'dividers' ? [d.bottom, d.layout] : [d.bottom];
   // slim drawers: floor and back in one piece; the front hangs on what is over it
@@ -576,9 +580,8 @@ function partsPlan(p, opts) {
   add('cabinet_top', 1, 'CABINET TOP');
   add('cabinet_bottom', 1, 'CABINET BOTTOM');
   add('cabinet_back', 1, 'CABINET BACK');
-  // the joints (lib/joints_solid.scad): thicker walls round feet, hooks and pockets, and a bar for each side. It lies on its lower edge, so that its teeth and its spring bend along their layers
+  // the joints (lib/joints_solid.scad): thicker walls round feet, teeth and pockets
   for (const e of out) if (/^cabinet_/.test(e.part)) e.settings = { wall_loops: '4' };
-  for (const [part, name] of [['top_bar_left', 'TOP BAR LEFT'], ['top_bar_right', 'TOP BAR RIGHT']]) { add(part, 1, name); out[out.length - 1].settings = { wall_loops: '6' }; }
   // fold-out handles in different colors: one print for each drawer (one: which)
   { const H = bins.filter(k => Drawers.grip(L[k]) === 'apart'), c = k => fil('handles_' + k, 'body'), one = (!P0 || new Set(H.map(c)).size < 2) && !covered.length;      // (one print would hold one for a drawer with a cover too)
     if (H.length && one) { add('handles', 1, 'DRAWER HANDLE (one per drawer)'); out[out.length - 1].piece = 'handles_' + H[0]; }

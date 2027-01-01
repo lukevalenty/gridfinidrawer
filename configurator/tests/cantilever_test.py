@@ -24,13 +24,14 @@ JS='''const fs=require('fs'),A=process.argv[1]+'/../',P=require(A+'plater.js'),{
 const r=P.packFor([{w:m.size[0],d:m.size[1],ref:0}],bed,{gap:4,tries:50});if(r.oversize.length||!r.plates.length){console.error('too big');process.exit(4)}const s=r.plates[0][0],project=P.projectSettings(JSON.parse(fs.readFileSync(A+'profiles/h3c.json')),[{type:'PLA',colour:'#D8D4C6',hex:'#D8D4C6'}],[[15,15]]);
 P.zip(P.build3MF({project,objects:[{name:'part',mesh:m,settings:{},extruder:1,subs:[]}],instances:[{obj:0,plate:0,x:s.x,y:s.y,rot:s.rot||0}],plates:[{name:'part'}],bed,title:'part',description:''}),async b=>require('zlib').deflateRawSync(b)).then(z=>fs.writeFileSync(O,z))'''
 def parts():
-    CAB=['cabinet_side_left','cabinet_side_right','cabinet_top','cabinet_bottom','cabinet_back','top_bar_left','top_bar_right']; SL=['slider_left','slider_right']; DR=['drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face']; BF=['drawer_body','drawer_face']
+    CAB=['cabinet_side_left','cabinet_side_right','cabinet_top','cabinet_bottom','cabinet_back']; SL=['slider_left','slider_right']; DR=['drawer_floor','drawer_side_left','drawer_side_right','drawer_back','drawer_face']; BF=['drawer_body','drawer_face']
     b=dict(grid_width=4,grid_depth=4,num_drawers=3,drawer_bin_units=[6,4,8]); s=dict(drawer_slides='simple'); out=[]
     def add(name,d,l,ks=(None,)):
         for p in l:
             for k in ks: out.append((f'{name}: {p}'+('' if k is None else f' {k+1}'),{**d,'part':p,'print_layout':True,**({} if k is None else {'export_drawer':k})}))
     for n,d in (('open',{}),('lock and handle',dict(drawer_lock='blade',carry_handle=True,feet_style='printed')),('covered',dict(covered_drawers=True)),('any stack',dict(stack_any=True,feet_style='solid',bottom_edge_closed=True)),('small',dict(grid_width=2,grid_depth=2)),('narrow',dict(grid_width=1,grid_depth=2)),('large',dict(grid_width=7,grid_depth=6))):
         D={**b,**d}; add(n,D,CAB); add(n,D,DR,(0,1,2)); add(n,D,SL+['labels','handles'])
+    add('front clip',b,['front_clip'])
     add('lock and handle',{**b,'drawer_lock':'blade','carry_handle':True,'feet_style':'push_in'},['carry_handle','ch_dowel','lock_portal','lock_bar','tpu_feet','cabinet_bottom_feet','cabinet_bottom'])
     add('pins',{**b,'carry_handle':True,'carry_handle_pin':'M3 screw'},['carry_handle','cabinet_top'])
     add('side by side',b,['sbs_key','sbs_plugs','sbs_tall_key']); add('back code',{**b,'back_code':'link'},['cabinet_back'])

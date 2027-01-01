@@ -46,7 +46,7 @@ const have = new Set(JSON.parse(read('units.json')).units.map(u => `${u.unit} ${
 const build = async (key, unit, slot, set) => { if (have.has(key)) return; have.add(key); const cover = /^cover /.test(key), m = await ask({ type: 'unit', id: 1, unit, drawer: slot, set, ...(cover ? { cover } : {}) }); const tri = m.bodies.reduce((a, b) => a + b.index.length / 3, 0); units.push({ unit, slot, set, ...(cover ? { cover } : {}), bodies: m.bodies.filter(b => unit !== 'lock' || b.i < 3).map(pack), key, early });      // (the lock spring and its cover: spring)
   console.log(unit, slot, m.bodies.map(b => b.i).join(), tri, JSON.stringify(units.at(-1)).length); };
 // (what the story does not show: the cabinet that grows is made by stretching the first one, and of the one with four bottoms only its drawers are there)
-const mine = (name, u) => u.unit !== 'back_code' && name !== 'shelf' && !(name === 'cover' && u.drawer !== 2) && !(name === 'cover' && /^slider_/.test(u.unit)) && !(name === 'bottoms' && /^(cabinet_|top_bar_|feet|slider_)/.test(u.unit));
+const mine = (name, u) => u.unit !== 'back_code' && name !== 'shelf' && !(name === 'cover' && u.drawer !== 2) && !(name === 'cover' && /^slider_/.test(u.unit)) && !(name === 'bottoms' && /^(cabinet_|feet|slider_)/.test(u.unit));
 for (const [name, d] of Object.entries(designs).sort((a, b) => FIRST.includes(b[0]) - FIRST.includes(a[0]))) {
   const p = U.plan(d), us = p.units.filter(u => mine(name, u)).flatMap(u => name === 'pencils' && u.unit === 'drawer_floor' ? [3, 0, 1, 2].map(i => ({ ...u, unit: 'hf' + i, key: u.key.replace('drawer_floor', 'hf' + i) })) : [u]); early = FIRST.includes(name);
   // (the mesh a piece is made of, its place, its color tag)
@@ -102,7 +102,7 @@ async function planned() {
   }
   // how a part turns from its place in the cabinet to the plate: the one of 24 turns after which the piece looks like the print
   function turnOf(part, mesh) {
-    const u = flat.get(U.plan(rows.A.params).units.find(u => u.unit === part).key); if (!u) throw new Error('no piece for ' + part);
+    const u = flat.get(U.plan(rows.A.params).units.find(u => u.unit === (part === 'front_clip' ? 'front_clip_left' : part)).key); if (!u) throw new Error('no piece for ' + part);
     const inflate = (b, planes) => { const a = zlib.inflateRawSync(Buffer.from(b, 'base64')), n = a.length / planes, o = Buffer.alloc(a.length); for (let p = 0; p < planes; p++) for (let i = 0; i < n; i++) o[i * planes + p] = a[p * n + i]; return new Uint32Array(o.buffer, o.byteOffset, n); };
     const tris = []; for (const b of u.bodies) { const q = inflate(b.p, 4), x = inflate(b.x, 4), n = q.length / 3, P = [new Float64Array(n), new Float64Array(n), new Float64Array(n)]; for (let d = 0, k = 0; d < 3; d++) for (let i = 0, v = 0; i < n; i++, k++) { v += q[k] & 1 ? -(q[k] + 1) / 2 : q[k] / 2; P[d][i] = v / 1000; }
       let top = 0; const ix = new Uint32Array(x.length); for (let i = 0; i < x.length; i++) { ix[i] = x[i] ? top - x[i] : top++; } for (const i of ix) tris.push(P[0][i], P[1][i], P[2][i]); }
