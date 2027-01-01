@@ -44,7 +44,7 @@ function takeIn(o) { const k = entry(o.id); if (k && J(k.p) === J(o)) return; ke
 // the list here has it as it is now. A page that slept (a phone) hears nothing of it, so it also looks when it is seen again
 let meeting = false;
 function meet() {
-  const s = raw(STORE); if (!P || meeting || G.exporting || s === null || s === wrote) return; let o = mineOf(recall(STORE)); if (!o) return;
+  const s = raw(STORE); if (!P || meeting || G.exporting || s === null || s === wrote) return; let o = mineOf(recall(STORE)); if (!o || older(o)) return;
   if (o.id !== P.id) { const k = entry(o.id); if (k) takeIn(o); o = (heldIn(raw(KEPT)).find(k => k && k.p && k.p.id === P.id && Number(k.at) > P.at) || {}).p; o = o && mineOf(o); if (!o) return; } else wrote = s;
   sync(); if (J({ ...o, at: 0, active: '' }) === J({ ...P, at: 0, active: '' })) return;
   // (it is not written again: that would only come back as something new)
@@ -79,10 +79,11 @@ function misfits(d) {
 const fitMine = () => { const my = mine(); return held() && change(q => { for (const i of q.items) i.state = { ...fitted(i.state, my)[0], bed: my, chosen: true }; delete q.guest; }, () => `It fits your ${Rules.nameOf(my)} now.`); };
 // a design from a link, a file or My designs takes the place of the one on the screen. op: from hooks.keep. asMade: for its own printer, whatever fits (printed instructions)
 function receive(d, op, asMade) {
-  const my = mine(), p = { items: [{ state: S.bare(G.design.read(d)) }] }; if (!op) { sync(); op = { id: 'project', before: { p: copy(P) }, after: {} }; }
+  // (the code on the back of a cabinet says its number: it is on all its parts)
+  const { cabinet_number: no, ...params } = d.params || {}; d = { ...d, params }; const my = mine(), p = { items: [{ state: S.bare(G.design.read(d)) }] }; if (!op) { sync(); op = { id: 'project', before: { p: copy(P) }, after: {} }; }
   if (P.id === op.before.p.id) P = fresh(S.bare(G.state));      // (it takes the place of an untouched example: what is printed of that one is not printed of this one)
   if (asMade) { const st = p.items[0].state; if (my && st.chosen && st.bed !== my) p.guest = { mine: my, made: st.bed }; } else settle(p, my);
-  if (p.guest) P.guest = p.guest; else delete P.guest;
+  if (p.guest) P.guest = p.guest; else delete P.guest; if (!many()) active().no = Number.isInteger(no) && no > 0 ? no : 1;
   const st = p.items[0].state; G.open(p.guest ? { ...d, bed: st.bed, chosen: true } : d, op, st.chosen ? st.bed : undefined);
 }
 document.getElementById('xbed').addEventListener('change', () => { if (P && P.guest && held()) { delete P.guest; keep(); say('printer'); } });      // (they say themselves that they have that one)
@@ -122,6 +123,8 @@ function store() {
   const s = J([...kept.map(({ p, at }) => ({ p, at })), ...odd]), ok = () => G.store(KEPT, s) && raw(KEPT) === s; room1 = ok(); if (!room1) { try { localStorage.removeItem('gfd-pics-v1'); } catch (_) { /* nothing is kept here */ } room1 = ok(); } if (room1) last1 = s; return room1;
 }
 let last1 = null; const heldIn = s => { try { const l = JSON.parse(s); return Array.isArray(l) ? l : []; } catch (_) { return []; } }, idsOf = s => heldIn(s).map(k => k && k.p && k.p.id);
+// ---- an older design: its parts do not fit today's (sharecode.js: DESIGNS). Such a project stays in the list as it is, for spare parts (spare.js); what is on the screen is always of today
+const older = p => !!p && p.items.some(i => ShareCode.madeWith(i.state) < ShareCode.NOW), today = st => ShareCode.madeWith(st) < ShareCode.NOW ? S.bare(G.design.read(st)) : st, renew = p => { for (const i of p.items) i.state = today(i.state); return p; };
 const entry = id => kept.find(k => k.p.id === id) || null;
 // l: { id: what is kept of it now, or null: nothing }. Returns the same for how it was, for Undo
 function put(l) { const was = {}; if (raw(BEFORE) !== null) { const g = new Set(recall('gfd-projects-gone') || []); for (const [id, e] of Object.entries(l)) if (e) g.delete(id); else g.add(id); G.store('gfd-projects-gone', J([...g])); } for (const [id, e] of Object.entries(l)) { was[id] = copy(entry(id)); kept = kept.filter(k => k.p.id !== id); if (e) kept.unshift({ p: copy(e.p), at: e.at }); } store(); return was; }
@@ -189,7 +192,7 @@ const full = p => p.items.length >= MOST.cabs ? `A project holds up to ${MOST.ca
 // c: { name, who, state, from }; g: its place (null: the very first). It is the active one then
 function add(c, g, text) {
   const no = full(P); if (no) { UI.tell(no); return null; } const id = newId(); if (!g && P.cols.length && !isOwn(c.state)) return null;
-  change(q => { q.items.push({ id, no: free(q), name: plain(c.name), who: plain(c.who).slice(0, 40), state: { ...copy(c.state), chosen: c.state.bed === G.state.bed ? G.state.chosen : !!c.state.chosen }, from: c.from || '', at: Date.now() }); if (isOwn(c.state)) q.own.push(id); else if (g) putIn(q, id, g); else q.cols.push([id]); q.active = id; }, text || (() => `${call(id)} is there now.`));
+  change(q => { q.items.push({ id, no: free(q), name: plain(c.name), who: plain(c.who).slice(0, 40), state: { ...copy(today(c.state)), chosen: c.state.bed === G.state.bed ? G.state.chosen : !!c.state.chosen }, from: c.from || '', at: Date.now() }); if (isOwn(c.state)) q.own.push(id); else if (g) putIn(q, id, g); else q.cols.push([id]); q.active = id; }, text || (() => `${call(id)} is there now.`));
   return id;
 }
 // a new cabinet: as large as this one, in its colors, the same drawers without names and bins. A cabinet to copy: the active one, else the first
@@ -269,8 +272,9 @@ function moveBin(a, k, i, b, k2, leave) {
 
 // ---------------------------------------------------------------- other projects, links, and the print plan
 const sets1 = new WeakMap(), fromSet = s => { const k = sets1.get(s); if (k && k.at === s.at) return copy(k.p); const p = setAs(s); sets1.set(s, { at: s.at, p }); return copy(p); }, setAs = s => { const items = [], cols = s.cols.map(c => c.map(i => { const x = s.cabs[i], id = newId(), st = copy(x.state), no = (st.params || {}).cabinet_number; if (st.params) delete st.params.cabinet_number; items.push({ id, no: Number.isInteger(no) && no > 0 ? no : items.length + 1, name: x.name === 'Cabinet' ? '' : x.name, who: x.who || '', state: st, from: x.from || '', at: 0 }); return id; })); return tidy({ id: s.id, name: s.name, items, cols, own: [], active: items[0].id, plugs: s.plugs }); };
-function open(p) {
-  p = tidy(copy(p)); if (!p) return false; sync(); if (p.id === P.id) p.id = newId(); const op = G.hooks.keep() || { id: 'project', before: { p: copy(P) }, after: {} }, my = mine(), small = settle(p, my); P = p; const a = active(); say('swap');
+// now: a project of an older design becomes a new one of today. Without it the person is asked first (spare.js), and the answer opens it
+function open(p, now) {
+  p = tidy(copy(p)); if (!p) return false; if (older(p)) { if (!now) { Spare.older({ p, fresh: () => open(p, true) }); return false; } renew(p); p.id = newId(); } sync(); if (p.id === P.id) p.id = newId(); const op = G.hooks.keep() || { id: 'project', before: { p: copy(P) }, after: {} }, my = mine(), small = settle(p, my); P = p; const a = active(); say('swap');
   G.open({ ...a.state, name: a.name }, op, a.state.chosen ? a.state.bed : undefined); return small.length ? were(small) : true;
 }
 const openSet = s => { const p = fromSet(s); for (const c of s.cabs) Arrange.remember(c); return open(p); };
@@ -295,7 +299,7 @@ function forget(id) {
 }
 // all cabinets of another project beside those that are here, as they stand there. left: on the left
 function addAll(p, left) {
-  sync(); p = tidy(copy(p)); if (!p) return false; if (P.items.length + p.items.length > MOST.cabs) { UI.tell(`A project holds up to ${MOST.cabs} cabinets.`); return false; } if (P.cols.length + p.cols.length > MOST.cols) { UI.tell(`There is room for ${MOST.cols} stacks side by side. That would be ${P.cols.length + p.cols.length}.`); return false; }
+  sync(); p = tidy(copy(p)); if (!p) return false; renew(p); if (P.items.length + p.items.length > MOST.cabs) { UI.tell(`A project holds up to ${MOST.cabs} cabinets.`); return false; } if (P.cols.length + p.cols.length > MOST.cols) { UI.tell(`There is room for ${MOST.cols} stacks side by side. That would be ${P.cols.length + p.cols.length}.`); return false; }
   const to = new Map(p.items.map(i => [i.id, newId()])), id = x => to.get(x), n = p.items.length;
   return change(q => { for (const i of p.items) q.items.push({ ...i, id: id(i.id), no: free(q), at: Date.now(), state: { ...i.state, chosen: i.state.bed === G.state.bed ? G.state.chosen : !!i.state.chosen } }); const c = p.cols.map(c => c.map(id)); q.cols = left ? [...c, ...q.cols] : [...q.cols, ...c]; q.own = [...q.own, ...p.own.map(id)]; q.active = id(p.cols.flat()[0] || p.items[0].id); if (p.plugs) q.plugs = true; }, n > 1 ? `${n} are added.` : () => `${call(P.active)} is added.`);
 }
@@ -306,7 +310,9 @@ function job() {
   const names = s.cabs.map((c, i) => c.name || (() => { const ids = P.cols.flat().filter((_, n) => flat[n] === i); return call(ids[0]); })()), items = s.cabs.map((c, i) => ({ id: c.id, name: names[i], state: { ...noBase(f(i).st), name: names[i] }, qty: flat.filter(x => x === i).length, cabs: P.cols.flat().filter((_, n) => flat[n] === i) }));
   const extras = ['sbs_key', 'sbs_tall_key', ...(P.plugs ? ['sbs_plug'] : [])].filter(k => K[k]).map(part => { const [c, r] = b.from[part] || [0, 0]; return { part, qty: K[part], id: items[s.cols[c][r]].id }; });
   if (b.base) s.cabs.forEach((c, i) => { const n = s.cols.filter(x => x[0] === i).length, get = f(i).get, over = { floor_base: b.base }; if (n) for (const e of Plater.basePlan({ ...over, feet: get('feet'), feet_style: get('feet_style') }, '')) extras.push({ part: e.part, qty: n * e.qty, id: items[i].id, over }); });
-  return { id: P.id, name: title(), items: [...items, ...own.filter(o => o.state.params.own_drawer_things && o.state.params.own_drawer_things.length)], extras };
+  // (the code on the back opens the cabinet with its number, so two that are alike have backs of their own)
+  const coded = items.flatMap((i, n) => { const get = f(n).get, no = id => item(id).no; if (get('back_code') !== 'code') return [i]; return i.cabs.map((id, k) => ({ ...i, id: k ? id : i.id, name: k ? call(id) : i.name, qty: 1, cabs: [id], state: { ...i.state, ...(k ? { name: call(id) } : {}), no: no(id) } })); });
+  return { id: P.id, name: title(), items: [...coded, ...own.filter(o => o.state.params.own_drawer_things && o.state.params.own_drawer_things.length)], extras };
 }
 
 // ---------------------------------------------------------------- start: before the page says that it is ready
@@ -330,14 +336,17 @@ function start() {
   // (there was no room for the project, but for the cabinet that was changed last: it goes to its own place, never over another one)
   const [home, of] = G.camefrom.split(' '), name = G.state.name; if (of && home !== P.id) { takeIn(P); P = fresh(S.bare(G.state), name); }
   else if (of && of !== P.active) { if (item(of)) P.active = of; else { P.items.push({ id: of, no: free(P), name, who: '', state: S.bare(G.state), from: '', at: 0 }); if (isOwn(G.state)) P.own.push(of); else P.cols.push([of]); P.active = of; } }
+  // (an older design was on the screen: it goes to the others as it is, and a new one of today takes its place. An example that nobody has touched is simply today's)
+  if (older(P)) { const was = copy(P), mineOnly = P.items.length > 1 || P.name || G.state.name || !G.state.preset || inUse(); renew(P); if (mineOnly) { kept = [{ p: was, at: was.at || Date.now() }, ...kept.filter(k => k.p.id !== was.id)]; store(); P.id = newId(); P.at = Date.now(); before1 = was; } }
   sync(); keep();
 }
+let before1 = null;
 {
   const ready = G.on.ready, changed = G.on.changed;
-  G.on.ready = () => { start(); ready(); };
+  G.on.ready = () => { start(); ready(); if (before1 && !location.hash) Spare.older({ p: before1, here: true }); };
   G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellShrunk(); };
 }
 G.hooks.printer = () => mine(); G.hooks.stands = () => P && cabs().length > 1 && !isOwn(G.state) ? standing(P.active) : G.value;
-window.Project = { takes, get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, base, standing, add, like, blank, ownDrawer, remove, move, rename, others, moveDrawers, moveBin, moveBins, roomFor,
+window.Project = { takes, older, numberOf: st => st && st.no || (P && (st === G.state || !many() || !(window.PrintPlan && PrintPlan.kit.J)) ? active().no : 1), get now() { return P; }, get mine() { return mine(); }, get held() { return held(); }, misfits, misfitsOf: s => misfits(fromSet(s)), fitMine, receive, get many() { return many(); }, get title() { return title(); }, S, item, call, size, cabs, facts, spot, where, isOwn, on: f => heard.push(f), sync, activate, change, look, board, asSet, places, fitsAt, fitAll, fixBy, offers, lookAll, altered, adopt, stand, base, standing, add, like, blank, ownDrawer, remove, move, rename, others, moveDrawers, moveBin, moveBins, roomFor,
   told: (t, cells) => told(t, cells, look().set), list, open, openSet, copyOut, forget, renameOf, nameOf, addAll, fromSet, tidy, byId, snap, picOf, get full() { return !room1; }, link, whole, job };
 }

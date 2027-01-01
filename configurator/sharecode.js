@@ -514,6 +514,12 @@ DEFAULTS.push({ ...DEFAULTS[17], settings: { ...DEFAULTS[17].settings, lock_type
 DEFAULTS.push({ ...DEFAULTS[18] });
 // 31 December: rounded edges on every cabinet (they are always in a link; this table only says that it is a new one), and the QR code on its back (design.js has rules for the ones from before: OLD_EDGES)
 DEFAULTS.push({ ...DEFAULTS[19], settings: { ...DEFAULTS[19].settings, back_code: 'code' } });
+// THE DESIGNS. Parts of one design fit each other. A link, a QR code and a saved project always have the number of their table in them (defaults), and so they say which design their parts were made with, without one more
+// letter. from: the first table of a design. RULE: whoever changes a joint so that a new part does not fit a cabinet of today adds a table above, and a design here; the one before is kept (tools/freeze.mjs).
+// 1: all that was published before the solid joints. 2: the solid joints, and a back that goes on last
+const DESIGNS = [{ n: 1, from: 0 }, { n: 2, from: 20 }], NOW = DESIGNS[DESIGNS.length - 1].n;
+// d: a design object as it was saved or came in a link. (Without a number of its table it is from before there were any.) Bins for a drawer one has have no joints
+const madeWith = d => d && d.params && d.params.only_bins ? NOW : DESIGNS.filter(x => x.from <= ((d && d.defaults) || 0)).pop().n;
 const SIGNS = 'abcdefghijklmnopqrstuvwxyz0123456789 -&.';              // most labels need no other
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const COMMON = 14, LONGEST = 6000, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -687,6 +693,6 @@ function find(t) {
   if (err) throw err;
   return null;
 }
-const api = { encode, same, alike, first, decode, find, fits, SETTINGS, PLACES, FILAMENTS, USES, LOADS, BRANDS, WORDS, AUTO, DEFAULTS };
+const api = { encode, same, alike, first, decode, find, fits, SETTINGS, PLACES, FILAMENTS, USES, LOADS, BRANDS, WORDS, AUTO, DEFAULTS, DESIGNS, NOW, madeWith };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ShareCode = api;
 })(typeof self !== 'undefined' ? self : this);

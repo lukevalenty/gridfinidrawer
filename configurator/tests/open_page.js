@@ -19,6 +19,8 @@ const [,, picture, preset, width = 1440, height = 900] = process.argv, dir = pat
       await send('Page.reload'); await wait(1000); said = await built();
     }
     await wait(1500);
+    // (the code on the back, which is usual, needs the rules below. A cabinet with only the address there does not)
+    await run(`localStorage.setItem('gfd-config-v1', JSON.stringify({ v: 1, defaults: ShareCode.DEFAULTS.length - 1, use: 'workshop', load: 'medium', params: { back_code: 'link' } })), localStorage.removeItem('gfd-project-v1'), 0`); await send('Page.reload'); await wait(1000); await built(); await wait(1500);
     // the newest rules for links (linkmodel.js: load): not there at first; without them a clear word; with them links open, and what goes out is as short as here
     const L = require('../linkmodel.js'), S = require('../sharecode.js'), last = L.EPOCHS.length - 1, lists = require('./link_designs.json'), set = lists.sets[1], of = c => S.decode(c), ask = async (hash, want) => {
       // (closing the question before takes its link out of the address. Only then is the same link a new one)
@@ -33,11 +35,9 @@ const [,, picture, preset, width = 1440, height = 900] = process.argv, dir = pat
     if (await run(`ShareCode.encode(ShareCode.decode(${JSON.stringify(one)}))`) !== S.encode(of(lists.opened[0]))) throw new Error('the page writes another link than node');
     await run(`document.getElementById('incoming').close()`);
     if (picture) fs.writeFileSync(picture, Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 })).data, 'base64'));
-    // the QR code on the back holds the shortest link: a page that has just opened gets the rules for it by itself, and makes the picture again
+    // the QR code on the back holds the shortest link: a page that has just opened gets the rules for it by itself, and the back is built once, with the code that stays
     await run('localStorage.clear()'); await send('Page.navigate', { url: web.url + '?back' }); await built();
-    if (await run('!!window.LinkRefs')) throw new Error('the newest rules were there before the back needed them');
-    await run(`(() => { const b = document.getElementById('backcode'); b.value = 'code'; b.dispatchEvent(new Event('change', { bubbles: true })); return 0; })()`);
-    let back = false; for (let i = 0; i < 40 && !back; i++) { await wait(250); back = await run('!!(window.LinkRefs && window.LinkWords)'); } await wait(500); await built();
+    const back = await run('!!(window.LinkRefs && window.LinkWords)'), backs = await run("[...Render.units.values()].filter(e => e.unit === 'back_code' && e.set.back_code_rows && e.set.back_code_rows !== gfd.params.find(p => p.name === 'grid_unit') && JSON.stringify(e.set).includes(JSON.stringify(gfd.onBack().back_code_rows[0][0]).slice(1, -1))).length"); if (backs !== 1) throw new Error(`the back with the code was built ${backs} times`);
     const [design, rows] = JSON.parse(await run(`JSON.stringify([ShareCode.encode({ ...gfd.design.forLink({ ...gfd.state, name: '' }, '') }), gfd.onBack().back_code_rows])`) || '[]'), short = S.encode(S.decode(design));
     const want = require('../qr.js').make(require('../backcode.js').HOME + '#' + L.toDigits(short), 'M').map(r => r.map(Number).join(''));
     if (!back || S.decode(short).params.back_code !== 'code' || JSON.stringify(rows && rows[0]) !== JSON.stringify(want) || short.length > S.encode(S.decode(design), 0).length) throw new Error('the code on the back is not the shortest link');

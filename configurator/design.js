@@ -6,6 +6,8 @@
 //   params    what the user set; everything else is at its default. So that a later change of a default does not change old designs:
 //   defaults  which table of ShareCode.DEFAULTS was in use (visible settings and colors), and
 //   auto      what the page had chosen by itself then (ShareCode.AUTO).
+//   An older table can also mean an older DESIGN, whose parts do not fit today's (sharecode.js: DESIGNS, madeWith). read() always gives a design of today; asMade() keeps what an older one is, for links and spare parts.
+//   no        the cabinet's number in its project, while its print file is made (project.js: job). Never kept
 //   sprung    true: the lock with a click only stands in for the lock spring, which does not fit now (rules.js). Not in links
 // Fit and joint values are in neither: parts must fit today's parts, so an old design takes today's value unless the user had set one.
 (function (root) {
@@ -144,12 +146,12 @@ function Design(defs) {
     for (const k of Object.keys(st.params)) if (same(st.params[k], under(k))) delete st.params[k];
     // simple drawers in one piece had the standard handle low on the front once
     if ((o.defaults || 0) < OLD_PULL && look(st)('simple_drawer_build') === 'one_piece' && Drawers.list(look(st)).some(d => d.apart === 'pull')) told.push('The simple drawers get a separate front now: the standard handle needs one.');
-    st.told = told;
+    st.told = told; if (o.no > 0) st.no = o.no;
     return st;
   }
   // a state as a design object that a later page can read
   function write(st) {
-    const under = look(st, true), { told, ...s } = st;
+    const under = look(st, true), { told, no, ...s } = st;
     const more = Object.entries(s.params).some(([k, v]) => own(EACH, k) || k === 'divider_layouts' || (k === 'drawer_bin_units' && v.some(x => typeof x !== 'number')));
     return JSON.parse(JSON.stringify({ v: more ? V : 1, defaults: ShareCode.DEFAULTS.length - 1, auto: Object.fromEntries(ShareCode.AUTO.map(k => [k, under(k)])), ...s }));
   }
@@ -159,7 +161,12 @@ function Design(defs) {
     for (const [k, v] of Object.entries(o.params)) if (Labels.of(def.get(k)).group !== 'view') params[k] = v;
     delete o.sprung; return { ...o, who: who || '', bed: o.chosen ? o.bed : null, params };
   }
-  return { sane, look, read, write, forLink, isAuto, rawDefault };
+  // an older design for a link, as it was made: it still says which one it is. no: the cabinet's number, which the code on its back has
+  function asMade(o, who, no) {
+    const params = {}; for (const [k, v] of Object.entries(obj(o.params))) if (!def.has(k) || Labels.of(def.get(k)).group !== 'view') params[k] = v; if (no > 1) params.cabinet_number = no; else if (no) delete params.cabinet_number;
+    return JSON.parse(JSON.stringify({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(o.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) }));
+  }
+  return { sane, look, read, write, forLink, asMade, isAuto, rawDefault };
 }
 Object.assign(Design, { V, EACH, GONE, ofJoints, SKIP_SECTIONS, SKIP_PARAMS, plainText, printable });
 if (node) module.exports = Design; else root.Design = Design;

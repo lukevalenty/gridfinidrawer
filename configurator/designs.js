@@ -68,12 +68,12 @@ function message() {
   if (who !== (recall(WHO) || '')) G.store(WHO, who);
   if (sharing.mine && name !== G.state.name) { G.state.name = name; G.save('dname'); }
   const bins = sharing.st.params.only_bins, title = name || (bins ? 'My bins' : 'My cabinet');
-  return { title, text: `${title}${who ? `, by ${who}` : ''}. ${bins ? 'Bins for a drawer' : 'A cabinet with drawers'}, to 3D print. Tap to see it and change it`, url: `${Host.address}#d-${linkOf({ ...sharing.st, name }, who)}` };
+  return { title, text: `${title}${who ? `, by ${who}` : ''}. ${bins ? 'Bins for a drawer' : 'A cabinet with drawers'}, to 3D print. Tap to see it and change it`, url: `${Host.address}#d-${sharing.made ? ShareCode.encode(G.design.asMade({ ...sharing.made, name }, who)) : linkOf({ ...sharing.st, name }, who)}` };
 }
 function share(st, who, set1) {
   // set: several cabinets together, from the arrangement or from the workspace (desk.js): { name, title, label, link(), rename(name) }
   const set = set1 || (st ? null : G.hooks.whole ? G.hooks.whole() : window.UI.tab === 'Arrange' && Arrange.set && Arrange.set.cols.length ? { name: Arrange.set.name, link: Arrange.link, rename: Arrange.rename } : null); $('sh-title').textContent = (set || {}).title || (set ? 'Share this arrangement' : 'Share this design'); $('sh-namelabel').textContent = (set || {}).label || (set ? 'Name of the arrangement' : 'Name of the design'); $('sh-whobox').hidden = !!set;
-  sharing = { set, st: st ? read(st) : { ...G.state }, mine: !st };
+  sharing = { set, st: st ? read(st) : { ...G.state }, mine: !st, made: st && earlier(st) ? st : null };      // (made: an older cabinet stays one)
   $('sh-name').placeholder = set ? 'My cabinets' : sharing.st.params.only_bins ? 'My bins' : 'My cabinet'; $('sh-name').value = set ? set.name : sharing.st.name; $('sh-who').value = who || recall(WHO) || '';
   $('sh-msg').textContent = ''; $('sh-text').hidden = true; $('sh-send').hidden = !Host.send; $('sh-copy').className = Host.send ? '' : 'primary'; $('sh-how').textContent = Host.send ? 'Sends' : 'Copies';
   LinkModel.load(); $('sharebox').showModal(); $(Host.send ? 'sh-send' : 'sh-copy').focus({ preventScroll: true });
@@ -94,6 +94,9 @@ const { TOLD } = LinkModel;
 const printer = b => Fit.BEDS[b].name.replace('Bambu Lab ', '');
 const fitsNot = () => `Not all of it fits your ${printer(Project.mine)}. It opens as it was made, and then you can make it fit. `;
 let waiting = null;
+// made with an earlier design, whose parts do not fit today's (sharecode.js: DESIGNS): a spare part, or a new cabinet? (spare.js)
+const earlier = d => ShareCode.madeWith(d) < ShareCode.NOW;
+function askOlder(o) { look(); if (G.hooks.arrived) G.hooks.arrived({}); forget(); if ($('incoming').open) $('incoming').close(); Spare.older({ ...o, fresh: () => $('in-open').click() }); }
 // steps: the link on printed instructions. It goes straight to the steps, for the printer they were made for
 // plan: from a link in plain words. Assistants write those, so it is the answer somebody has been waiting for
 function arrive(d, again, steps, plan) {
@@ -102,8 +105,9 @@ function arrive(d, again, steps, plan) {
   if (last && last.code === code && last.now === codeOf(mine)) { if (steps) window.InstructionsView.open(); else { forget(); if (again || plan) say(plan ? 'This plan is open already.' : 'This design is already open.'); } return; }
   const w = words(st), who = Design.plainText(String(d.who || '')).slice(0, 40), over = !steps && Project.misfits(d).length;
   waiting = { d: { ...d, params: { ...d.params, drawer_open: G.value('drawer_open') } }, code, plan, steps: steps && location.hash };
+  if (earlier(d) && !plan) { waiting.steps = undefined; askOlder({ d, name: st.name, steps }); return; }
   if (steps) { $('in-open').click(); window.InstructionsView.open(); return; }
-  $('in-build').hidden = !!plan || !!(d.params || {}).only_bins; look(plan, st.name);
+  $('in-build').hidden = $('in-spare').hidden = !!plan || !!(d.params || {}).only_bins; look(plan, st.name);
   $('in-title').textContent = plan ? 'Here is your plan' : st.name || 'A shared design';
   $('in-size').textContent = `${who ? `By ${who}. ` : ''}${w.size.replace(/^./, c => c.toUpperCase())}.`;
   $('in-drawers').textContent = w.bins ? w.bins : w.labels.length ? `Labels: ${w.labels.slice().reverse().join(', ')}.` : '';
@@ -114,8 +118,9 @@ function arrive(d, again, steps, plan) {
 // a whole arrangement of cabinets
 // beside: it was asked for under Add, so that comes first
 function arriveSet(s, plan, beside, steps) {
+  const was = s.p || Project.fromSet(s); if (Project.older(was) && !plan) { waiting = { set: s }; askOlder({ p: was, name: s.name, steps }); return; }
   if (steps) { look(); waiting = { set: s, steps: location.hash }; $('in-open').click(); window.InstructionsView.together(); return; }      // (the link on printed instructions for all of it)
-  const p = s.p || Project.fromSet(s), who = [...new Set(p.items.map(c => c.who).filter(Boolean))]; look(plan, s.name); $('in-build').hidden = true; waiting = { set: s };
+  const p = s.p || Project.fromSet(s), who = [...new Set(p.items.map(c => c.who).filter(Boolean))]; look(plan, s.name); $('in-build').hidden = true; $('in-spare').hidden = !!plan || !p.cols.length; waiting = { set: s };
   $('in-title').textContent = plan ? 'Here is your plan' : s.name || 'A project'; $('in-size').textContent = `${Desk.words(p)}${who.length ? `, by ${who.join(' and ')}` : ''}.`;
   $('in-drawers').textContent = Desk.named(p); $('in-note').textContent = `${Project.misfits(p).length ? fitsNot() : ''}Your own projects stay as they are.`;
   $('in-open').hidden = false; $('in-no').textContent = 'Not now'; if (G.hooks.arrived) G.hooks.arrived(waiting, beside); if (!$('incoming').open) $('incoming').showModal(); if (beside) $('in-join').focus({ preventScroll: true });
@@ -126,7 +131,7 @@ function tell(l = []) { $('in-told').hidden = !l.length; $('in-changes').replace
 function look(plan, name) { $('in-name').hidden = !plan || !name; $('in-name').textContent = name || ''; $('in-open').textContent = plan ? 'Open my plan' : 'Open'; }
 $('incoming').addEventListener('close', () => tell());
 function say(text) {
-  look(); $('in-build').hidden = true; waiting = null; if (G.hooks.arrived) G.hooks.arrived({}); $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
+  look(); $('in-build').hidden = $('in-spare').hidden = true; waiting = null; if (G.hooks.arrived) G.hooks.arrived({}); $('in-title').textContent = 'Shared design'; $('in-size').textContent = text; $('in-drawers').textContent = $('in-note').textContent = '';
   $('in-open').hidden = true; $('in-no').textContent = 'OK';
   if (!$('incoming').open) $('incoming').showModal();
 }
@@ -140,6 +145,7 @@ document.addEventListener('close', e => { if (e.target.id === 'howto') forget();
 // is there something of one's own on the screen? Not an example that nobody has touched
 const own = () => Project.many || !!Project.now.name || !G.example();
 $('in-no').addEventListener('click', () => $('incoming').close());
+$('in-spare').addEventListener('click', () => { const w = waiting; $('incoming').close(); if (!w) return; if (w.set) Spare.project(w.set.p || Project.fromSet(w.set)); else Spare.design(w.d); });
 $('in-open').addEventListener('click', () => {
   if (waiting.set) { const { set: s, steps } = waiting; waiting = null; $('incoming').close(); G.hooks.take(s); if (steps) history.replaceState(history.state, '', location.pathname + location.search + steps); return; }
   const { d, code, plan, steps } = waiting;
@@ -210,7 +216,7 @@ $('filein').addEventListener('change', async () => {
     if (f.size > 1e6) throw new Error('too big');
     const o = JSON.parse(await f.text()); if (!o || !o.gridfinidrawer) throw new Error('not ours'); $('filenote').textContent = '';
     if (o.project) { const p = Project.tidy({ ...o.project, id: '', name: o.name }); if (!p) throw new Error('not ours'); if (p.items.some(i => !read(i.state))) throw new Error('newer'); arriveSet({ name: p.name, p }); return; }
-    if (!o.state || typeof o.state !== 'object') throw new Error('not ours'); arrive(G.design.forLink(G.design.read({ ...o.state, name: o.name }), ''), true);
+    if (!o.state || typeof o.state !== 'object') throw new Error('not ours'); arrive(earlier(o.state) ? G.design.asMade({ ...o.state, name: o.name }, '') : G.design.forLink(G.design.read({ ...o.state, name: o.name }), ''), true);
   } catch (e) { $('filenote').textContent = e.message === 'newer' ? TOLD.newer : 'This is not a design from this page.'; }
 });
 

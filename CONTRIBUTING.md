@@ -16,6 +16,14 @@ Only what has passed all tests gets to `main`. GitHub tests every pull request (
 - The maintainer takes your commits as they are, together with what is new on `main`, and tests the two once more. Your name and the address in your commits stay in them. To keep the address private, use the one GitHub gives you in [your settings](https://github.com/settings/emails).
 - After that, the page is built from `main` and published.
 
+## New joints
+
+Parts of one design fit each other; parts of two designs do not. People scan the code on the back of a cabinet years later for a spare part, so the page knows every design that was ever published.
+
+- **At a release**, when the newest design has no file yet: `configurator/build.sh`, then `node tools/freeze.mjs`. It packs the model and the scripts that know its parts into `configurator/released/`. That file never changes again.
+- **Whoever changes a joint after that**, so that a new part does not fit a cabinet that was printed before, adds a table to `DEFAULTS` and a line to `DESIGNS` in `configurator/sharecode.js`. Nothing else: links, QR codes and saved projects say by their table which design they are from.
+- `node configurator/tests/released_test.js` says when this is needed: it builds the parts of some cabinets as they were released and as they are now. If a part changed and still fits, it says what to write down.
+
 ## A few rules
 
 - **Share links open forever.** In `configurator/sharecode.js`, only add to the end of a table. Never edit or remove links in `configurator/tests/old_links.json`. After adding to a table, run `node configurator/tests/old_links.js --add`. Short links are written by `configurator/linkmodel.js` with `linkrefs.js` and `linkwords.js`; the top of the first file says what is frozen. The same rule holds for `configurator/tests/short_links.json` and `node configurator/tests/short_links.js --add`.

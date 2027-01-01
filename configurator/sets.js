@@ -74,7 +74,7 @@ function Sets(design, looks) {
   const D36 = '0123456789abcdefghijklmnopqrstuvwxyz', sumOf = s => { let h = 7; for (const c of s) h = (h * 131 + c.charCodeAt(0)) % 46656; return h.toString(36).padStart(3, '0'); };
   const b64 = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '.').replace(/\//g, '~').replace(/=/g, ''), un64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\./g, '+').replace(/~/g, '/')), c => c.charCodeAt(0)));
   // Version 2 (linkmodel.js): #s-<code>, one code for all of it. Version 1 stays for what it cannot say
-  const Short = () => node ? require('./linkmodel.js') : root.LinkModel, linked = s => s.cabs.map(c => design().forLink(read({ ...c.state, name: c.name }), c.who));
+  const Short = () => node ? require('./linkmodel.js') : root.LinkModel, linked = s => s.cabs.map(c => ShareCode.madeWith(c.state) < ShareCode.NOW ? design().asMade({ ...c.state, name: c.name }, c.who) : design().forLink(read({ ...c.state, name: c.name }), c.who));      // (an older cabinet stays one)
   // epoch: only by these rules (0: always the same code for the same arrangement)
   function encode(s, epoch) {
     try { return Short().encodeSet({ name: s.name, plugs: s.plugs === true, cols: s.cols, cabs: linked(s) }, epoch); } catch (_) { /* version 1 */ }

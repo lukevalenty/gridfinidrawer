@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n)
 // the design on screen in a few words; plain: nobody has done anything with it yet
 const plain = () => G.plainOne && !V('only_bins'), named = () => G.state.name || (G.example() || {}).name || (V('only_bins') ? 'your bins' : 'your cabinet');
 function show() {
-  const p = plain(); $('goonbar').hidden = p;
+  const p = plain(); $('goonbar').hidden = p; $('go-spare').hidden = !Project.now || !Project.now.cols.length;
   const many = window.Desk && G.hooks.several && G.hooks.several();
   $('goonname').textContent = `Go on with ${many ? Project.title : named()}`; $('goonwhat').textContent = p ? '' : many ? Desk.words(Project.now) : Designs.words(G.state).size;
   $('ownname').textContent = p ? 'Design your own' : 'Design a new one'; $('ownwhat').textContent = p ? 'Choose the size, drawers and colors' : 'It starts as a plain cabinet';
@@ -17,7 +17,7 @@ const land = () => { const t = Workspace.wide && UI.tab === 'Item' && $('it-titl
 const go = (id, f) => $(id).addEventListener('click', () => { const was = UI.tab; f(); if (UI.tab !== was && !document.documentElement.classList.contains('intro-on')) land(); });
 // after the introduction: at the question
 new MutationObserver(() => { const a = document.activeElement; if (UI.tab === 'Home' && !document.documentElement.classList.contains('intro-on') && (!a || a === document.body || a.closest('#intro,#in3-top'))) $('h-home').focus({ preventScroll: true }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-go('goon', () => UI.show(UI.last)); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); go('go-intro', () => Intro.open());
+go('goon', () => UI.show(UI.last)); go('go-designs', () => UI.show('Designs')); go('go-all', () => UI.show('All')); $('go-spare').addEventListener('click', () => Spare.project()); go('go-intro', () => Intro.open());
 go('go-own', () => { if (!plain()) G.plain(); UI.show('Item'); UI.top(); });
 // bins without a cabinet, in a drawer that is there already. A cabinet of one's own goes under My projects first
 function bins() { if (!V('only_bins')) { const op = G.hooks.keep(), st = G.design.write(G.state); G.open({ ...st, preset: null, name: '', params: { ...st.params, only_bins: true } }, op, Project.mine || undefined); if (op) UI.kept(op.after.name); } }

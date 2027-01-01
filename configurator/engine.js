@@ -17,8 +17,9 @@ function stop() {
   pool = []; queue = []; turn++;
   Render.rest(false);
 }
-function poolWorker() {
-  const s = { w: new Worker('worker.js?b=' + BUILD, { type: 'module' }), job: null, n: 0 };
+// of: the model's files it works with. Those of an older design (released.js) need a worker of their own
+function poolWorker(of) {
+  const s = { of, w: new Worker('worker.js?b=' + BUILD, { type: 'module' }), job: null, n: 0 };
   s.w.onmessage = e => {
     const m = e.data, j = s.job;
     if (m.type === 'ready' || !j) return;
@@ -28,21 +29,22 @@ function poolWorker() {
     feed();
   };
   s.w.onerror = e => { const j = s.job; s.job = null; s.w.terminate(); pool = pool.filter(x => x !== s); if (j) j.reject(new Error('the render worker failed: ' + (e.message || 'unknown error'))); feed(); };
-  const base = { type: 'init', files, fonts };
+  const base = { type: 'init', files: of, fonts };
   try { s.w.postMessage({ ...base, module: wasmModule }); } catch (_) { s.w.postMessage({ ...base, bytes: wasmBytes }); }
   pool.push(s);
   return s;
 }
 function feed() {
   while (queue.length) {
-    const s = pool.find(x => !x.job) || (pool.length < POOL ? poolWorker() : null);
+    const of = queue[0].of || files, idle1 = pool.find(x => !x.job && x.of !== of); let s = pool.find(x => !x.job && x.of === of); if (!s && pool.length >= POOL && idle1) { idle1.w.terminate(); pool = pool.filter(x => x !== idle1); }
+    s = s || (pool.length < POOL ? poolWorker(of) : null);
     if (!s) return;
     s.job = queue.shift();
     s.w.postMessage({ ...s.job.msg, id: 1 });
   }
 }
-function poolJob(msg) {
-  const p = new Promise((resolve, reject) => queue.push({ msg, resolve, reject }));
+function poolJob(msg, of) {
+  const p = new Promise((resolve, reject) => queue.push({ msg, of, resolve, reject }));
   p.catch(() => {});                  // a cancelled job nobody waits for any more
   feed();
   return p;
@@ -70,6 +72,9 @@ function part(defs) {
   return p;
 }
 
+// the same for a part of an older design: its own files, and its own commands (released.js: ask). Nothing of it is kept
+function partOf(files, defines) { clearTimeout(last); Render.rest(true); const p = poolJob({ type: 'render', defines, format: 'binstl' }, files), done = () => { clearTimeout(last); last = setTimeout(idle, 1500); }; p.then(done, done); return p; }
+
 // words on a part that is there already (where.js): stl: the part, or nothing for the words alone
 function mark(stl, scad) { clearTimeout(last); Render.rest(true); const p = poolJob({ type: 'mark', stl, scad }), done = () => { clearTimeout(last); last = setTimeout(idle, 1500); }; p.then(done, done); return p; }
 
@@ -96,5 +101,5 @@ async function load(sources, model, cover, say) {
 }
 // a part could not be made because the engine's own files did not come: no internet (they are asked for when the first part is made)
 const lost = e => navigator.onLine === false || /render worker failed/.test(e && e.message || '');
-window.Engine = { WAIT, setup, load, quick, recall, view, likely, part, mark, stop, lost };
+window.Engine = { WAIT, setup, load, quick, recall, view, likely, part, partOf, mark, stop, lost };
 }

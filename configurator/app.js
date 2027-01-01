@@ -423,12 +423,17 @@ let shownKey = null, shownText = '', good = null, count = 0, asked = false, late
 // which drawer stands open in the picture: the one worked on; null: the top one, as in the model. Not part of the design
 let openWhich = null, openShown = null;
 function showOpen(k) { if (k === openWhich) return; openWhich = k; queueMicrotask(() => { if (defs && openShown !== openWhich) request(); }); }      // (a change of the design in the same moment asks for the picture itself)
+// The code on the back is the shortest link there is, and its rules come by themselves (linkmodel.js: load). Until they are there the picture shows without the code, so the back is built once and not twice
+let noRules = false, coming = null;
+const waits = () => value('back_code') === 'code' && !shortest() && !noRules;
+function rulesCome() { coming = coming || LinkModel.load().then(ok => !!ok, () => false).then(ok => { coming = null; noRules = !ok; request(); }); }
 function request() {
   if (exporting) { asked = true; return; }                     // (exportAll asks again when it is done)
   asked = false; openShown = openWhich;
   const set = openWhich === null ? settings() : { ...settings(), open_which: openWhich }, now = hooks.view ? hooks.view(set) : set, key = JSON.stringify(now), id = ++count;
   clearTimeout(standIn);
   if (key === shownKey) { busy = false; late = 0; banner(''); status(shownText, ''); if (hooks.still) hooks.still(); return; }      // already on screen
+  if (waits()) { const p = Engine.quick(now, true); if (p) { showMesh(p); shownKey = null; } rulesCome(); if (engine === 'ready') { busy = true; status('Rendering…', 'busy'); } return; }
   const q = Engine.quick(now, true), t = performance.now();
   if (q) { showMesh(q); shownKey = null; late = 0; }
   else {
@@ -475,7 +480,7 @@ function nextSteps() {
     const s2 = { ...state, ...st, params: { ...state.params, ...o } }, all = { ...Fit.auto(s2, k => k in s2.params ? s2.params[k] : rawDefault(k)), ...s2.params };
     const g = k => k in all ? all[k] : rawDefault(k); all[BUILD] = madeBy(g, s2); const L = Fit.limits(bed, g);
     if (g('grid_width') > L.width || g('grid_depth') > L.depth || g('num_drawers') > L.drawers || g('grid_width') < 1 || g('grid_depth') < 2 || g('num_drawers') < 1) return;
-    out.push({ first: Object.keys(o).some(k => lastSet.includes(k)) ? 0 : 1, all });
+    out.push({ first: Object.keys(o).some(k => lastSet.includes(k)) ? 0 : 1, all: () => ({ ...all, ...onBack({ ...s2, no: window.Project ? Project.numberOf(state) : 1 }) }) });      // (another design has another code on its back; it is worked out when its turn comes)
   };
   // (first what cannot be shown by stretching)
   if (value('drawer_lock') !== 'none') add({ drawer_open: value('drawer_open') ? 0 : 110 });
@@ -567,9 +572,10 @@ async function savable(say) {
 }
 // A list of parts in their print position: {meshes, hardware}. over: settings that are different for this; say(i, part): it is being made. One run at a time (making).
 // st: the parts of another design (a whole state), not of the one on the screen
-async function makeMeshes(plan, over, say, stopped, st) {
-  const meshes = [], hardware = [], base = st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
-  const render = (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
+// own: (e, part) -> a promise of the part, for parts of an older design (spare.js)
+async function makeMeshes(plan, over, say, stopped, st, own) {
+  const meshes = [], hardware = [], base = own ? [] : st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
+  const render = own ? (part, e) => own(e, part) : (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
   // (one that cannot be made says which one it is: err.part)
   const named = (p, e) => { const q = p.catch(err => { if (err.message !== 'cancelled' && !err.part) err.part = e.name; throw err; }); q.catch(() => {}); return q; };
   const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))].map(p => named(p, e)));
@@ -620,12 +626,12 @@ async function writeOther(plan, meshes, key, extra) {
   return { L, profile: prof, bytes: await Plater.zip(all, null, null), ext: '.zip', type: 'application/zip', open: Slicers.open(key, slicer, F) };
 }
 // for printplan.js; the picture has workers of its own and goes on meanwhile
-async function makeParts(plan, over, say, stopped, st) {
+async function makeParts(plan, over, say, stopped, st, own) {
   while (engine === 'loading') { if (stopped()) throw new Error('cancelled'); await sleep(200); }
   if (engine === 'none') throw new Error('no engine');
   while (making) { if (stopped()) throw new Error('cancelled'); await sleep(100); }
   making = true;
-  try { return await makeMeshes(plan, over, say, stopped, st); } catch (e) { Engine.stop(); throw e; } finally { making = false; }
+  try { return await makeMeshes(plan, over, say, stopped, st, own); } catch (e) { Engine.stop(); throw e; } finally { making = false; }
 }
 async function exportAll() {
   const msg = $('xprog');
@@ -683,9 +689,10 @@ let backSaid = null;
 function backNote() { $('backcode').value = value('back_code'); $('backcodenote').textContent = BackCode.hint(value, backSaid, state.paint, state.bed); Experimental.back(true); }
 // the shortest link there is: a smaller code has bigger dots. Until its rules have come (linkmodel.js: load) a longer one that opens the same stands there; then the picture is made again
 const shortest = () => !!(window.LinkRefs && window.LinkWords);
+const numbered = (d, no) => no > 1 ? { ...d, params: { ...d.params, cabinet_number: no } } : d;      // (the code on the back of cabinet 2 opens as cabinet 2)
 function onBack(st) {
-  if (valueOf(st)('back_code') === 'code' && !shortest()) LinkModel.load().then(ok => { if (ok) request(); });
-  return BackCode.extra(valueOf(st), () => ShareCode.encode(D.forLink({ ...st, name: '' }, '')), st.paint, st.bed);
+  if (waits() && st === state) return BackCode.extra(n => n === 'back_code' ? 'link' : valueOf(st)(n), null, st.paint, st.bed);      // (without rows: render.js leaves the code out)
+  return BackCode.extra(valueOf(st), () => ShareCode.encode(numbered(D.forLink({ ...st, name: '' }, ''), window.Project ? Project.numberOf(st) : 1)), st.paint, st.bed);
 }
 // Bring the size within the printer's reach and say what changed.
 // The value of a setting if these were changed too (nothing is changed yet).
@@ -786,7 +793,7 @@ const bareOne = st => { const { bed, chosen, preset, name, shelf, sprung, ...o }
 let exampleOf = [null, null];
 function example() {
   if (!D || !presets.length) return null; const now = JSON.stringify(state); if (exampleOf[0] === now) return exampleOf[1]; let hit = null;
-  if (state.preset) hit = presets.find(p => p.id === state.preset) || null; else { const mine = bareOne(state); hit = presets.find(p => { try { return bareOne({ ...state, ...D.read({ v: 1, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || state.paint }, state.bed), join: state.join }) === mine; } catch (_) { return false; } }) || null; }
+  if (state.preset) hit = presets.find(p => p.id === state.preset) || null; else { const mine = bareOne(state); hit = presets.find(p => { try { return bareOne({ ...state, ...D.read({ v: 1, defaults: ShareCode.DEFAULTS.length - 1, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || state.paint }, state.bed), join: state.join }) === mine; } catch (_) { return false; } }) || null; }
   exampleOf = [now, hit]; return hit;
 }
 
@@ -852,6 +859,8 @@ function restore(hotData) {
   let s = hotData && hotData.state;
   if (!s) try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (_) {}
   if (!s || typeof s !== 'object') return false; if (typeof s.of === 'string') camefrom = s.of;
+  // (an example that nobody has touched, from before the design of today: the example as it is now)
+  const p = s.preset && !s.name && ShareCode.madeWith(s) < ShareCode.NOW && presets.find(p => p.id === s.preset); if (p) s = { v: 1, defaults: ShareCode.DEFAULTS.length - 1, preset: p.id, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || s.paint || {}, bed: s.bed, chosen: s.chosen };
   try { adopt(s); } catch (_) { return false; }      // (from a later version of the page)
   return true;
 }
@@ -925,7 +934,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
 window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    view: { scene, camera, controls, renderer, model, place, frame, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
    also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
-  get exporting() { return exporting; }, get engine() { return engine; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
+  get exporting() { return exporting; }, get engine() { return engine; }, get files() { return files; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
   singleList, get single() { return single; }, setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };

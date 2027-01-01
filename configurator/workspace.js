@@ -191,14 +191,15 @@ function path() {
 // the common things to do with it: in its menu in the list and in the one in the picture (right click, or a finger held on it). One list of them, the same words and commands as in the settings
 function common(s, more) {
   const cmd = actions(s).map(([k, t, off]) => ({ k, t, icon: I[k], off, f: () => act(k, s, more) })), pick = (...l) => l.flatMap(k => cmd.filter(x => x.k === k)), one = !s.ks && !s.is, name = { t: 'Rename', icon: I.name, f: () => rename(s, more) };
+  const spare = { t: 'Print a spare part', icon: '<path d="M14 4a5 5 0 0 0-5.500 6.500L3 16l5 5 5.500-5.500A5 5 0 0 0 20 10l-3 3-3-1-1-3 3-3z"/>', f: () => Spare.project(null, { id: s.id, k: s.type === 'drawer' ? s.k : -1 }) };
   if (s.type === 'project') return [name]; if (s.type === 'cab') {
     if (isOwn(s.id)) return [name, { t: 'Add a bin', icon: PLUS, f: () => act('add bin', s) }, ...pick('copy', 'print', 'rm')]; const mine = s.id === Project.now.active, X = UI.extra('carry_handle'), has = mine && V('carry_handle'), full = mine && $('adddrawer').disabled;
     return [name, { t: 'Color', icon: I.color, f: () => { select(s, { force: true }); reveal('cab-colors'); } }, { t: 'Add a drawer', icon: PLUS, off: full, sub: full ? 'There is no room for another one.' : '', f: () => act('add drawer', s) },
-      ...(mine ? [{ t: has ? 'Take the handle off the top' : 'Handle on top', icon: I.handle, off: !has && !!X.off, sub: has ? '' : X.off, f: () => X.set(!has) }] : []), ...pick('copy', 'to', 'print', 'rm')];
+      ...(mine ? [{ t: has ? 'Take the handle off the top' : 'Handle on top', icon: I.handle, off: !has && !!X.off, sub: has ? '' : X.off, f: () => X.set(!has) }] : []), ...pick('copy', 'to', 'print'), spare, ...pick('rm')];
   }
   if (s.type === 'bin') return [...(one && BinsUI.word(s.k || 0, s.i) ? [name] : []), ...pick('other', 'turn', 'copy', 'to', 'rm')];
   const out = same(sel, s) && Stage.out > 0; return [...(one ? [{ t: out ? 'Close' : 'Open', icon: out ? I.shut : I.open, f: () => { if (same(sel, s)) Stage.press(); else select(s); } }, name] : []), { t: 'Color', icon: I.color, f: () => { select(s); UI.frontColor(); } }, ...pick('copy'),
-    ...(one ? [{ t: 'Copy its settings', sub: 'Height, sliders, handle, color', icon: I.brush, f: () => act('take', s) }] : []), ...(looks ? [{ t: `Settings of ${looks.name}`, sub: 'Put them on this drawer', icon: I.brush, f: () => act('give', s) }] : []), ...pick('to', 'print', 'rm')];
+    ...(one ? [{ t: 'Copy its settings', sub: 'Height, sliders, handle, color', icon: I.brush, f: () => act('take', s) }] : []), ...(looks ? [{ t: `Settings of ${looks.name}`, sub: 'Put them on this drawer', icon: I.brush, f: () => act('give', s) }] : []), ...pick('to', 'print'), ...(one ? [spare] : []), ...pick('rm')];
 }
 const PLUS = '<path d="M12 5v14M5 12h14"/>', titleOf = s => s.ks ? `${s.ks.length} drawers` : s.is ? `${s.is.length} bins` : s.type === 'project' ? Project.title : s.type === 'cab' ? Project.call(s.id) : s.type === 'drawer' ? Tree.nameOfDrawer(drawersOf(s.id)[s.k], s.k, drawersOf(s.id).length) : BinsUI.name(binsAt(s.id, s.k || 0)[s.i]);
 // a new name: where one can see it. In the list for one who opened the menu there; from the picture on the drawer's label itself, or in the settings

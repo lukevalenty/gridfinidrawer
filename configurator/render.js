@@ -137,6 +137,7 @@ function compose(plan, entries, exact) {
 function quick(settings, ready) {
   if (!U) return null;
   const t = performance.now(), plan = U.plan(settings), made = new Map();
+  if (settings.back_code !== 'link' && !settings.back_code_rows) { const n = plan.units.length; plan.units = plan.units.filter(p => p.unit !== 'back_code' || find(p.key)); if (plan.units.length < n && !ready) return null; }      // (the code on the back follows: app.js, waits)
   let exact = true;
   const entries = plan.units.map(p => {
     const e = find(p.key) || made.get(p.key); if (e) { if (e.guess) exact = false; return e; }
@@ -195,8 +196,12 @@ function likely(list) {
   if (!AHEAD || !base || low) return;
   ahead = setTimeout(() => {
     if (current || sleeping || document.hidden) return;
-    for (const s of list) { try { for (const p of U.plan(s).units) if (!units.has(p.key) && !building.has(p.key)) unit(p, true); } catch (_) { /* not a design */ } }
-    feed();
+    // (one after the other: working out what a design needs takes some ms, and nobody should feel it)
+    const me = ahead, next = i => {
+      if (me !== ahead || current || sleeping || i >= list.length) return;
+      try { const s = typeof list[i] === 'function' ? list[i]() : list[i]; for (const p of U.plan(s).units) if (!units.has(p.key) && !building.has(p.key)) unit(p, true); } catch (_) { /* not a design */ }
+      feed(); setTimeout(next, 0, i + 1);
+    }; next(0);
   }, TOUCH ? 700 : 60);
 }
 // text of units.json; built: which model the page has. Read in a worker of its own, which needs no engine for it
