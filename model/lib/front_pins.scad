@@ -12,7 +12,7 @@
 //
 // Prints: the pin flat, its layers run along the prongs. The front on its inner face: rooms of the pins are bridged across, 14 at most. The windows of the walls are holes upright on the bed.
 pn_y = [1.4, 1.6, 4.4, 5.2];            // from the front's inner face: its rear wall's thickness (whole layers); the pin, from, to; the rooms' ceiling
-pn_ly = [1.0, 4.4, 2.2];                // a tongue: its window, from, to; the leg before the window
+pn_ly = [1.0, 4.6, 2.2];                // a tongue: its window, from, to; the leg before the window. (0.35 of room for the pin, drawn: what prints uppermost in front and pin stands 0.05 - 0.1 high each, so about 0.2 is left)
 pn_r = pn_ly[1] + pn_ly[2];             // so far it reaches
 pn_h = 3.2;                             // a prong's height
 pn_H = 13.4;                            // both prongs and what is between them
@@ -22,7 +22,7 @@ pn_bx = [6.5, 7.6]; pn_ba = [55, 35];   // the block's flat top, in the drawer (
 pn_sx = 4.2;                            // the short prong ends here
 pn_cap = 1.8; pn_gx = [-12.2, -10.4];   // the pin's end: its thickness; the second post, which the arm stands on. Between them is the gap for the nail
 pn_e = 0.25;                            // it ends so much inside the front's end
-pn_g = 0.25; pn_w = 0.2;                // room over and under a prong: in the front, in a tongue's window
+pn_g = 0.25; pn_w = 0.3;                // room over and under a prong: in the front, in a tongue's window
 pn_tw = 8;                              // the bottom's tongues: their width
 pn_dz = 0;                              // how much higher than usual the bottom lies (roll_cover.scad: its cover runs under it)
 function pn_on() = !ol_() && !(op() && op_one());      // has this drawer a front of its own?
@@ -56,7 +56,12 @@ module pn_plan(d = 0) { e = pn_x0() + pn_e; T = pn_tip(); z = pn_az; c = pn_ch; 
     }
     offset(r = -0.5, $fn = 24) offset(delta = 0.5) { translate([pn_gx[0], 0.5]) square([pn_gx[1] - pn_gx[0], pn_H - 1]); translate([pn_gx[0], z[0] + z[1] - pn_at_[0]]) square([3, pn_at_[0]]); translate([pn_gx[0], 0.2]) square([4, pn_h - 0.4]); translate([pn_gx[0], pn_H - pn_h + 0.2]) square([4, pn_h - 0.4]); }
 }
-module pn_pin() let (h = pn_y[2] - pn_y[1]) for (q = [[0, 0.3, 0.2], [0.2, h - 0.4, 0], [h - 0.3, 0.3, 0.2]]) translate([0, 0, q[0]]) linear_extrude(q[1]) pn_plan(q[2]);
+// SNUG: where the prongs lie in the wall's windows at home, the pin is one layer thicker. So it slides easily nearly all the way and closes the room over the last 7 mm: then the front does not wobble. (It does not
+// matter which side that layer is on: the room is between the front's rear wall and the tongue's leg.) 0: without
+pn_snug = 0.2;                          // (0 for a printer that prints every face 0.05 too fat and its tops 0.1 too high: checks/check_errors.py)
+module pn_pin() { let (h = pn_y[2] - pn_y[1], e = pn_x0() + pn_e + 0.6, t = min(pn_wi() + 2.5, pn_sx - 0.3)) if (pn_snug > 0) for (z = [0, pn_H - pn_h]) translate([0, 0, h - 0.1]) linear_extrude(0.1 + pn_snug) polygon([[e, z + 0.5], [t - 2, z + 0.5], [t, z + pn_h / 2 - 0.3], [t, z + pn_h / 2 + 0.3], [t - 2, z + pn_h - 0.5], [e, z + pn_h - 0.5]]);
+    pn_pin_0(); }
+module pn_pin_0() let (h = pn_y[2] - pn_y[1]) for (q = [[0, 0.3, 0.2], [0.2, h - 0.4, 0], [h - 0.3, 0.3, 0.2]]) translate([0, 0, q[0]]) linear_extrude(q[1]) pn_plan(q[2]);
 module pn_home(right = false) if (right) translate([gw, 0, 0]) mirror(X) pn_home(); else pn_at() translate([0, -pn_y[1], 0]) rotate([90, 0, 0]) pn_pin();
 
 // ---- the walls' tongues: one on each, behind the slide groove, with a window for each prong and one for the arm
@@ -65,7 +70,14 @@ pn_wz = [[0, pn_h], [4.95, 8.35], [pn_H - pn_h, pn_H]];      // the windows, wit
 module pn_window(x0, x1, q, f) hull() { pn_b3(x0 - 1, x1 + 1, pn_ly[0], pn_ly[1], q[0] - pn_w, q[1] + pn_w); pn_b3(x0 - 1, x0, pn_ly[0], pn_ly[1], q[0] - pn_w - f, q[1] + pn_w + f); }      // wider where the prong comes in
 module pn_wall() let (x = pn_wx()) {
     pn_at() difference() { pn_block(x[0], x[1], -1.6, pn_H + 1.6); for (q = pn_wz) pn_window(x[0], x[1], q, 0); for (q = pn_wz) hull() { pn_b3(x[0] - 1, x[0] + 0.01, pn_ly[0], pn_ly[1], q[0] - pn_w - 0.4, q[1] + pn_w + 0.4); pn_b3(x[0], x[0] + 0.6, pn_ly[0], pn_ly[1], q[0] - pn_w, q[1] + pn_w); } }
-    if (pn_up()) pn_block(x[0], x[1], th_z0 + 1.5, 3.4); }      // (slim: down to where it carries)
+    if (pn_up()) pn_block(x[0], x[1], th_z0 + 1.5, 3.4); else pn_high(0); }      // (slim: down to where it carries)
+// A front goes on no wall of another height, though the tongues are the same: from the tongue a low rib runs up the wall's end, and near the top it ends in a wider knob. In a taller front the knob meets solid
+// plastic, in a lower one the rib does. Both reach only into the front's rear wall. (g: the room for them in the front)
+pn_hr = [1.2, 2.0];                     // reach, the rib's width
+function pn_hz() = let (t = side_z1() - (lw_() > 0 ? 1.2 : 3.0), h = lw_() > 0 ? 2.0 : 3.0) [pn_b() + pn_H + 2.4, t - h, t];
+module pn_high(g) let (x = pn_wx(), z = pn_hz(), m = (x[0] + x[1]) / 2, w = pn_hr[1] / 2 + g, r = pn_hr[0] + g, c = 1.1) {
+    hull() { pn_b3(m - w, m + w, -0.5, 0, z[0] - g, z[2] - 0.5); pn_b3(m - w, m + w, 0, r, z[0] + c - g, z[2] - 0.5); }
+    hull() { pn_b3(x[0] + 0.3 - g, x[1] - 0.3 + g, -0.5, 0, z[1] - c - g, z[2] + g); pn_b3(x[0] + 0.3 - g, x[1] - 0.3 + g, 0, r, z[1] - g, z[2] + g); } }
 module pn_block(x0, x1, z0, z1, c = 0.6) hull() { pn_b3(x0, x1, -0.5, pn_r - c, z0, z1); pn_b3(x0, x1, 0, pn_r, z0 + c, z1 - c); }
 // ---- the bottom's tongues. low: its underside is the front's lower edge, too, so a tongue is beveled from below, and a slope of the front carries it
 function pn_bx_() = pn_up() ? [] : or_tx();
@@ -87,10 +99,10 @@ function pn_mid() = pn_up() ? [for (x = th_mids()) gw / 2 + x] : [];
 module pn_posts() for (x = pn_mid()) let (w = pn_tw / 2) difference() { union() { pn_b3(x - w, x + w, -3, 0, th_ft, 18.7); kc_yz(x - w, x + w) polygon([[1, 18.7], [-pn_r, 18.7], [-pn_r, 12.3], [0, 12.3 - pn_r], [1, 12.3 - pn_r]]); } pn_bw(x, w); }
 
 // ---- what the front gives up
-pn_sl = [0.25, 0.1, 0.3];               // beside a tongue of the bottom; under it; over it
+pn_sl = [0.3, 0.12, 0.35];               // beside a tongue of the bottom; under it; over it
 module pn_mouth(x0, x1, z0, z1, c = 0.6) hull() { pn_b3(x0 - c, x1 + c, -1, 0, z0 - c, z1 + c); pn_b3(x0, x1, -1, c, z0, z1); }
 module pn_face_cut() { D = pn_r + 0.4; Y = [pn_y[0], pn_y[3]];
-    or_dl() { x = pn_wx(); e = pn_x0() - 1; f = 0.15;
+    or_dl() { x = pn_wx(); e = pn_x0() - 1; f = 0.3;
         pn_at() {
             pn_b3(e, pn_gx[1] + 0.3, Y[0], Y[1], -pn_g, pn_H + pn_g);                                 // the pin's end
             pn_b3(e, pn_tip() + 0.3, Y[0], Y[1], -pn_g, pn_h + pn_g);                                 // the long prong
@@ -100,8 +112,9 @@ module pn_face_cut() { D = pn_r + 0.4; Y = [pn_y[0], pn_y[3]];
             let (r = pn_tip() - pn_rb[1]) pn_b3(r - 2.3, r + 2.3, Y[0], Y[1], 0, pn_h + pn_rt[2] + pn_g);
             pn_b3(e, pn_gx[0] + 0.6, -1, Y[0] + 0.1, 2.6, pn_H - 2.6);                                // from behind: here a nail goes in
         }
-        // the wall's tongue. Its lower side is the snug one: it holds the front at its height
-        let (z = pn_up() ? [th_z0 + 1.5, 18.7] : [pn_b(), pn_b() + 1.6 + pn_H + 1.6]) { pn_b3(x[0] - f, x[1] + f, -1, D, z[0] - 0.1, z[1] + 0.2); pn_mouth(x[0] - f, x[1] + f, z[0] - 0.1, z[1] + 0.2); }
+        // the wall's tongue, with room in height: the bottom's tongues lie on the front's ledges and give the height
+        let (z = pn_up() ? [th_z0 + 1.5, 18.7] : [pn_b(), pn_b() + 1.6 + pn_H + 1.6]) { pn_b3(x[0] - f, x[1] + f, -1, D, z[0] - 0.35, z[1] + 0.3); pn_mouth(x[0] - f, x[1] + f, z[0] - 0.35, z[1] + 0.3); }
+        if (!pn_up()) pn_high(0.35);
     }
     for (x = pn_bx_()) let (w = pn_tw / 2 + pn_sl[0], b = pn_b(), t = b + pn_bh() + pn_sl[2]) { pn_b3(x - w, x + w, -1, D, b - pn_sl[1], t); pn_mouth(x - w, x + w, b - pn_sl[1], t);
         if (lw_() > 0) kc_yz(x - w, x + w) polygon([[1, b], [1, th_z0 - 1], [-pn_lo - 0.8, th_z0 - 1], [-pn_lo - 0.8, th_z0 + 0.65], [-pn_lo - 0.8 - (b - th_z0) + 0.65, b]]); }

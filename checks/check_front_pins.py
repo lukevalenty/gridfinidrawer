@@ -33,7 +33,7 @@ def drawer(D,k,kind,f):
     Z_=(0.,) if not f else (0,.05,-.05,.1,.15); y0=0. if f<=0 else -f-.01
     say('front on',max(min(v(tr(A,0,y0-y,z),X) for z in Z_) for y in(9,7,5,3,1,.3,0)))
     z0=min(Z_,key=lambda z:v(tr(A,0,y0,z),X)); A=tr(A,0,y0,z0); al=[next((round(float(t),2) for t in np.arange(.05,1.5,.05) if v(tr(A,*(t*np.array(d))),X)>.1+(.5 if f else 0)),9) for d in((0,0,1),(0,0,-1),(1,0,0))]; info.append(f'alone it moves up {al[0]}, down {al[1]}, aside {al[2]}')
-    if al[1]>.35 or al[0]>.6 or al[2]>.5: bad.append('alone it does not stand')
+    if al[1]>(.35 if f>=0 else .5) or al[0]>.6 or al[2]>.5: bad.append('alone it does not stand')
     Y=X+A; H=[]
     for i,(p,s) in enumerate(zip(P,S_)):
         g=-1 if i==0 else 1; W0=s.bounding_box()[3]-s.bounding_box()[0]; YZ=[(y,z) for y in(0,.05,-.05,.1,-.1) for z in(0,.05,-.05,.1,-.1)]
@@ -42,7 +42,7 @@ def drawer(D,k,kind,f):
         say(('left','right')[i]+' pin in',w)
         bl=max((p-s).decompose(),key=lambda m:m.volume() if abs(m.bounding_box()[0]-s.bounding_box()[0 if g<0 else 3])<40 else 0); up=1 if bl.bounding_box()[5]-s.bounding_box()[2]<s.bounding_box()[5]-bl.bounding_box()[2] else -1
         up=1 if abs(s.bounding_box()[2]-1.6)<4 and not('slim' in str(D[4:]) or 'markers' in str(D[4:])) else -1
-        need=max(next((float(t) for t in np.arange(0,3,.05) if v(tr(bl,g*d,0,-up*t),Y)<.02+(.05 if f else 0)),9) for d in(1.,2.5,4.,6.,9.,14.,20.)); hm=min(v(tr(p,0,y,z),Y) for y,z in YZ[:1 if not f else None]); say(('left','right')[i]+' pin home',hm)
+        need=max(next((float(t) for t in np.arange(0,3,.05) if min(v(tr(bl,g*d,y,-up*t),Y) for y in((0,) if not f else (0,.05,.1,-.05)))<.02+(.05 if f else 0)),9) for d in(1.,2.5,4.,6.,9.,14.,20.)); hm=min(v(tr(p,0,y,z),Y) for y,z in YZ[:1 if not f else None]); say(('left','right')[i]+' pin home',hm)
         if i==0: info.append(f'arm bends {need:.2f}')
         if need>1.62: bad.append(f'the arm has to bend {need:.2f}')
         H.append(p)

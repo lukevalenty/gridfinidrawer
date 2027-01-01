@@ -277,9 +277,9 @@ module sd_floor_supports() if (floor_flush) {
 }
 // HOW THE PARTS GO TOGETHER, for pictures and instructions: mm from where each part ends up. Cabinet: [a side stands so far to the rear and goes forward, the back starts so far toward the bottom and goes toward
 // the top, the top stands so far to the front and goes to the rear, the lock frame waits so far below its place (0: no lock)]. The back comes last.
-// Drawer (in_d): [its walls start so far to the rear, and so much lower than they end, its front comes straight on, then a pin goes so far into each end]
+// Drawer (in_d): [its walls start so far to the rear, and so much lower than they end, its front starts so far up: not at all, it comes straight on; then a pin goes so far into each end]
 function sd_moves() = [sd_S, sd_S, sd_S, lk_on() ? lk_park() : 0];
-function sd_moves_d() = [mj_S, mj_d, gw / 2 - pn_x0()];
+function sd_moves_d() = [mj_S, mj_d, 0, gw / 2 - pn_x0()];
 module sd_floor_add() { xd_step(); or_dl() rotate([0, 0, 90]) mj_side_lugs(false); pn_bottom(); st_tongues(); }
 
 // ================================================================ BOTTOM - SIDES of a drawer: the short slide
