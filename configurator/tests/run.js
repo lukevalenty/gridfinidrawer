@@ -33,7 +33,7 @@ const TESTS = [
   T('spare', ['spare_test.js', 'wide'], web), T('spare_phone', ['spare_test.js', 'phone'], { ...web, quick: false }),
   T('singles', ['singles_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // the picture's pieces against the model
-  ...[[], ['more'], ['simple'], ['bins'], ['lock']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
+  ...[[], ['more'], ['simple'], ['low'], ['bins'], ['lock']].map(k => ({ name: ['units', ...k].join('_'), cmd: ['python3', '-I', 'configurator/tests/units_test.py', '14', '41', ...k], also: ['model', 'configurator/tests/units_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' })),
   // standard bins go all the way down in every square of every kind of drawer
   { name: 'bin_fit', cmd: ['python3', '-I', 'configurator/tests/bin_fit_test.py'], also: ['model', 'configurator/tests/bin_fit_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // a drawer with a sliding cover: the cover's whole way, the bins, the cabinet

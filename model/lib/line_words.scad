@@ -43,8 +43,8 @@ wl_gap = 6;              // between a name and the size behind it
 wl_no = 12;              // room before a name for the number of its place, "2-3" (lib/where.scad), where the name begins at the front edge
 /* ---------------------------------------------------------------- the build's sizes */
 // drawers: one wl_drawer(...) for each drawer, from the lowest up
-function wl_sizes(units_deep, gw, gd, bottom, top, back, wall = -8, groove = -10.8, side = -4.5, floor_z = 0, strip = 11.6, notch = [0, 0], slot = 0, lock = false, covered = false, drawers, arm = 0, bottom_front = 0, under = undef, hidden = true) =
-    [units_deep, gw, gd, bottom, top, back, wall, groove, side, floor_z, strip, notch, slot, lock, drawers, covered, arm, bottom_front, under, hidden];
+function wl_sizes(units_deep, gw, gd, bottom, top, back, wall = -8, groove = -10.8, side = -4.5, floor_z = 0, strip = 11.6, notch = [0, 0], slot = 0, lock = false, covered = false, drawers, arm = 0, bottom_front = 0, under = undef, hidden = true, slim_slide = false) =
+    [units_deep, gw, gd, bottom, top, back, wall, groove, side, floor_z, strip, notch, slot, lock, drawers, covered, arm, bottom_front, under, hidden, slim_slide];
 //   units_deep    grid units from front to back             gw, gd        inside width and depth of a drawer
 //   bottom, top   inner faces of Bottom and Cabinet Top (z)  back          inner face of Cabinet Back (y)
 //   wall, groove  inner face of Cabinet Left and floor of its grooves (x)  side   floor of the groove in Drawer Left (x)
@@ -53,6 +53,7 @@ function wl_sizes(units_deep, gw, gd, bottom, top, back, wall = -8, groove = -10
 //   bottom_front  Cabinet Bottom: moves the name this far towards the front, clear of the carry handle's recess
 //   under         Cabinet Bottom: [z of its underside, y of the front line there, of the name's base line, how far both may go from the middle], if its front strip is free
 //   hidden        false: the walls of cabinets without sliders too have their names in the old place (names_hidden in gridfinidrawer.scad; `hid`, `front`, `rear` and `under` are undef then)
+//   slim_slide    true: the sliders of slim drawers are lower than those of 4 units, parts of their own
 //   notch         opening in Cabinet Bottom's front edge: [half its width, how far back]     slot   how far back the lock bar's channel goes in Cabinet Top
 function wl_drawer(units, z, slide, half, mouth, rail0, rail1, band, band0, win, top, thin, hid, front, rear) = [units, z, slide, half, mouth, rail0, rail1, band, band0, win, top, thin, hid, front, rear];
 //   units, z      height in units (0: a one-layer drawer with its own flat sliders, -1: no sliders), height of the drawer      slide         middle of its slider above z
@@ -72,7 +73,7 @@ function wl_size(g, d) = d[0] == 2.5 || d[0] == 3.5 ? str(g[0], wl_word("x"), fl
     d[0] < 4 ? wl_word("slim") : str(g[0], wl_word("x"), d[0]);                    // a drawer part: its own height
 // a slider, and its groove: one name for one part. From 5 units up all sliders of one depth are the same part: "2x5". Sliders for covered drawers are other parts: "2x5 covered"
 wl_same = 5;
-function wl_slsize(g, d) = d[0] < 1 ? "" : str(g[0], wl_word("x"), max(4, min(d[0], wl_same)), g[15] ? str(" ", wl_word("covered")) : "");
+function wl_slsize(g, d) = d[0] < 1 ? "" : d[0] < 4 && g[20] ? wl_word("slim") : str(g[0], wl_word("x"), max(4, min(d[0], wl_same)), g[15] ? str(" ", wl_word("covered")) : "");
 function wl_small(d) = d[3] < 11;
 function wl_like(g, d) = [for (c = g[14]) if ((c[0] > 0) == (d[0] > 0) && (c[0] < 0) == (d[0] < 0)) c];        // ordinary drawers, one-layer ones with sliders, and those without, each keep their own words' places
 // ---- names behind the slider. nr: room for the number of the part's place before its name ("2-3 ", lib/where.scad), as configurator/where.js draws it

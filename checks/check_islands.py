@@ -3,7 +3,7 @@
 from check_common import *
 from concurrent.futures import ThreadPoolExecutor
 PLANT=os.environ.get('PLANT'); LH=.2; MINA=.003
-# low and slim drawers with sliders (they have no part for the back), also with low edges: their tongues for the front stand on the bed
+# low and slim drawers with sliders (they have no part for the back). Their tongues for the front stand on the bed, also with low edges
 LOW={f'{u}{e}':['grid_width=3','grid_depth=2','num_drawers=2',f'drawer_bin_units=["{u}",5]',*more] for u in('low 2','low 3','slim') for e,more in(('',[]),(', low edges',['low_drawers=true']))}; bld.SETS.update(LOW)
 def islands(m):
     b=m.bounding_box(); z0=b[2]; n=int(round((b[5]-z0)/LH)); o=[]; low=None

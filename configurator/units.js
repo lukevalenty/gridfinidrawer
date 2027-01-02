@@ -105,7 +105,7 @@ function Units(params, lit) {
       else if (name === 'handle_style') put(name, d ? d.pull : s.handle_style);
       else if (name === 'kinds') {
         // (the bottom drawer's kind stays first: a few of the model's measures are those of the bottom drawer)
-        const kind = x => x.type === 'slim' ? s.bin_stacking_lip ? 4 : 'slim' : x.u < 5 ? 4 : 6, own = kind(d), H = L.filter(x => x.type !== 'thin').map(kind), low = H[0], l = [low, ...[...new Set(H)].filter(x => x !== low).sort()];
+        const kind = x => x.type === 'slim' ? Drawers.slimSlider(s) : x.u < 5 ? 4 : 6, own = kind(d), H = L.filter(x => x.type !== 'thin').map(kind), low = H[0], l = [low, ...[...new Set(H)].filter(x => x !== low).sort()];
         put('num_drawers', l.length); o.drawer_bin_units = lit(l); slot = l.indexOf(own);
       }
       else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back and front only ask whether bins stand between them
@@ -154,7 +154,7 @@ function Units(params, lit) {
     const slideLow = u => g0 + (w0(u) + Math.max(0, Math.min(2.2, top(u) - g0 - w0(u) - 1.8))) / 2, slide = u => u < 8 ? slideLow(u) : Math.max(slideLow(u), mid(u));
     const L = s.drawers, z = [0]; for (const p of Drawers.pitches(s, L)) z.push(z[z.length - 1] + p);
     // the grooves of slim and thin drawers start lower; a slim one has the slider of a drawer of 4 units. ox: thin drawers' sliders stand that much further in
-    const slideOf = d => d.type === 'bins' ? slide(d.u) : 1.85 - drop + (28 + 4.4 + s.bin_headroom + s.drawer_face_clearance / 2 - 18.65 + (d.type === 'slim' ? 2.2 : 0)) / 2;
+    const slideOf = d => d.type === 'bins' ? slide(d.u) : 1.85 - drop + (Drawers.slimGroove(s) + (d.type === 'slim' ? 2.2 : 0)) / 2;
     const z0 = (cov ? -drop - s.cover_gap : -drop - gap / 2) - (L[0].type === 'slim' ? 3 : 0), z1 = cov ? z[z.length - 1] - drop : -drop - gap / 2 + z[z.length - 1];
     const m = { drop, gw, gd, gu, dt, wt, bt, face, panel, z, pitch, slide, slideOf, ox: 5.6, z0, z1, slider: dt + s.slide_gap / 2, x0: -dt - s.slide_gap - wt, x1: gw + dt + s.slide_gap + wt, over: s.panel_overhang,
       y0: -face - 0.1, y1: gd + bt + s.fit + panel + s.panel_overhang, back: gd + bt + s.fit, faceZ: u => -drop + (pitch(u) - gap) / 2, faceH: u => pitch(u) - gap };
@@ -173,7 +173,7 @@ function Units(params, lit) {
       const deep = gd >= 150, short = gd < 100, want = (d.type === 'bins' ? gd : L - 1.6) + (s.face_thickness || s.wall_thickness + s.face_skin) + 23.5;
       if (d.type === 'thin') return Math.min(want, 2 * (gd - (deep ? 7.5 : 4) - 50), 2 * (gd - 53.5));
       // a drawer of 4 units and a slim one take the low slider (ts_low4 in lib/slide_stops.scad)
-      const low = ((d.type === 'bins' ? heights(s).w0(d.u) : 13.75 + s.bin_headroom + s.drawer_face_clearance / 2) - 2 * s.fit - 16) / 15 < 0.5, lever = short ? (low ? 17 : 20.5) : low ? 28 : deep ? 34 : 30, end = b => deep ? 14 : short ? (b ? 3 : 5) : low ? 5 : 6;
+      const low = ((d.type === 'bins' ? heights(s).w0(d.u) : Drawers.slimGroove(s)) - 2 * s.fit - 16) / 15 < 0.5, lever = short ? (low ? 17 : 20.5) : low ? 28 : deep ? 34 : 30, end = b => deep ? 14 : short ? (b ? 3 : 5) : low ? 5 : 6;
       return Math.min(want, 2 * (gd - 9.3 - end(false) - lever), 2 * (gd - end(true) - lever - 10.5));
     }
     return Math.min(L - (d.type !== 'bins' && !d.low ? 37.5 : d.low || s.grid_depth >= 3 ? 56 : 38), Math.max(182, 0.66 * L));

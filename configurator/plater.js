@@ -602,7 +602,7 @@ function partsPlan(p, opts) {
   }
   out.push(...binsPlan(p, ALL.filter(k => (L[k].type === 'bins' || L[k].low) && L[k].bottom === 'gridfinity').map(k => [k, L[k].things])));
   // sliders: one entry for each real part
-  const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? (p.bin_stacking_lip ? 4 : 'slim') : Math.min(d.u, 5);
+  const run = ALL.filter(k => L[k].slides !== 'simple'), size = d => d.type === 'thin' ? 'thin' : d.type === 'slim' ? Drawers.slimSlider(p) : Math.min(d.u, 5);
   for (const g of groups(run, size)) { const z = size(L[g[0]]), t = z === 'thin' ? (run.length > g.length ? ' (thin drawers)' : '') : z === 'slim' ? ' slim' : ` ${gd}x${z}`; for (const [part, name] of [['slider_left', 'LEFT SLIDER'], ['slider_right', 'RIGHT SLIDER']]) { const C = alike([g], part); for (const h of C) own(part, h, name + t + which(h, C), its(part, h)); } }
   add('cabinet_side_left', 1, 'CABINET LEFT');
   add('cabinet_side_right', 1, 'CABINET RIGHT');
