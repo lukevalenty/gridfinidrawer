@@ -506,7 +506,15 @@ rf_on = carry_handle_reinforce && carry_handle && ch_dw;
 rf_y1 = -ch_rs;                     // front end of the hinge blocks' own slits under the top face (handle frame)
 rf_n = 8;                                       // slits, front to back
 rf_p = 1.9;                                     // pitch: four walls between two slits
-module rf_slits() if (rf_on) dw_on() for (k = [0 : rf_n - 1]) let (y = -ch_rs - 0.5 - 1.8 - rf_p * k,
+function rf_y(k) = -ch_rs - 0.5 - 1.8 - rf_p * k;
+// With much room for the hand, 4 units deep, they reach the room of the lock's spring. Over that room lie the threads that are its roof, and a slit across them would cut them off in the air: there is none there, nor within 0.8 of it
+function rf_spring() = lk_sp_on() ? max([for (l = sl_d_neg, p = l[2], q = p) q[1]]) + 0.8 : -1000;
+function rf_clear(k) = ch_yp + rf_y(k) > rf_spring();
+module rf_slits() if (rf_on) {
+    rf_slits_of([for (k = [0 : rf_n - 1]) if (rf_clear(k)) k]);
+    let (L = [for (k = [0 : rf_n - 1]) if (!rf_clear(k)) k]) if (len(L) > 0) difference() { rf_slits_of(L); translate([sl_am, 0, -500]) linear_extrude(1000) offset(delta = 0.8) for (l = sl_d_neg, p = l[2]) polygon(p); }
+}
+module rf_slits_of(L) dw_on() for (k = L) let (y = rf_y(k),
         xo = -(min(cab_x1 - wt - 0.3 - face_cx - 1.9 - (xt_on ? 5.0 : 0), ch_xo + ch_side + 6)), xi = dw_x + 8 - 1.2 * k) {
     translate([xo, y - dw_slit / 2, cab_z1 + 1 - ch_zp]) cube([xi - xo, dw_slit, panel_t - 2]);
     // under the blocks' front feet there is no top skin: the first slit goes on up into them
