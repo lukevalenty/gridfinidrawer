@@ -99,14 +99,14 @@ const again = () => { const e = view.querySelector('.bn.sel'); if (e && document
 function key(e, k, i) {
   const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], list = listOf(k), dr = room(k);
   if (by) { e.preventDefault(); const many = some().includes(i) ? also : null; if (!many) { sel = i; also = []; } const n = many ? shift(list, many, ...by, dr) : T.put(list, i, list[i][1] + by[0], list[i][2] + by[1], dr.W, dr.D); if (n) { keep(k, n, {}, 'binkey'); again(); } }
-  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === i && !some().length && !e.shiftKey) open(k, i); else { pick(i, e); again(); } } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (!some().includes(i)) { sel = i; also = []; } remove(); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (sel === i && !some().length && !e.shiftKey) open(k, i); else { pick(i, e); again(); } } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); if (!some().includes(i)) { sel = i; also = []; } if (UI.takes('bin')) remove(); }
 }
 
 // a drawer holds so many bins and no more (things.js: clean). true: n more are too many, and that is said
 const tooMany = (l, n = 1) => l.length + n > T.MANY && (UI.tell(`${T.MANY} bins is the most in one drawer.`), true);
 // ---------------------------------------------------------------- what can be done with the selected one
 const act = f => () => { const k = which(), l = listOf(k); if (l[sel]) f(k, l, room(k)); };
-const remove = act((k, l) => { if (some().length) { const s = also, n = s.length; sel = -1; also = []; several = false; keep(k, l.filter((_, j) => !s.includes(j))); UI.tell(`${n} bins are gone.`, true); return; } const n = the(l[sel]), i = sel; sel = -1; keep(k, l.filter((_, j) => j !== i)); UI.tell(`${n} is gone.`, true); });
+const remove = act((k, l) => { if (some().length) { const s = also, n = s.length; sel = -1; also = []; several = false; keep(k, l.filter((_, j) => !s.includes(j))); UI.tell(`${n} bins are gone.`, true); return; } const n = the(l[sel]), i = sel; sel = Math.min(i, l.length - 2); keep(k, l.filter((_, j) => j !== i)); UI.tell(`${n} is gone.`, true); });      // (the next one is selected then, and after the last one the drawer)
 // (move: the next tap in the plan says where to. For whoever does not want to drag it)
 const TOOLS = { remove() { remove(); }, move: act(() => { moving = true; show(); UI.tell('Now tap the new place in the drawer.'); }),
   turn: act((k, l, dr) => {

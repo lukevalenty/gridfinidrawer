@@ -56,9 +56,10 @@ function fill(r, l) {
   r.classList.toggle('sel', on); r.classList.toggle('within', !on && (now.type !== 'project') && (l.key === `c:${now.id}` || now.type === 'bin' && l.key === `d:${now.id}:${now.k}`)); r.setAttribute('aria-selected', String(on)); r.querySelector('.tgrip').hidden = !l.drag && l.s.type !== 'bin' || !on; r.title = l.name.length > 18 ? l.name : '';
 }
 function draw(s = now, how = {}) {
-  now = s; L = lines(); const keep = new Set(L.map(l => l.key)); for (const [k, r] of rows) if (!keep.has(k)) { r.remove(); rows.delete(k); }
+  const had = !editing && box.contains(document.activeElement); now = s; L = lines(); const keep = new Set(L.map(l => l.key)); for (const [k, r] of rows) if (!keep.has(k)) { r.remove(); rows.delete(k); }
   let at = null; for (const l of L) { let r = rows.get(l.key); if (!r) { r = row(l); rows.set(l.key, r); } fill(r, l); const next = at ? at.nextSibling : box.firstChild; if (next !== r) box.insertBefore(r, next); at = r; }
   const main = rows.get(keyOf(now)) || rows.get('p'); for (const r of rows.values()) r.tabIndex = r === main ? 0 : -1; if (!how.still && main) near(main);
+  if (had && main && document.activeElement === document.body) main.focus({ preventScroll: true });      // (the row with the keyboard's focus is gone: it goes on at what is selected)
 }
 const near = r => { const p = box.getBoundingClientRect(), b = r.getBoundingClientRect(), d = b.top < p.top + 30 ? b.top - p.top - 30 : b.bottom > p.bottom - 44 ? b.bottom - p.bottom + 44 : 0; if (d) box.scrollTop += d; };
 

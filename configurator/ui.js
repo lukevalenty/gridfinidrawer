@@ -182,8 +182,26 @@ function tell(text, undoable, ...fixes) {
   const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
   saying = setTimeout(gone, Math.max(8000, text.length * 90));
 }
-// one more sentence for what was said just now, or said by itself
+// one more sentence for what was said just now, or said by itself.
 function more(text) { const el = $('dsay'), t = el.querySelector('span'); if (el.hidden || !t || performance.now() - born > 500) { tell(text, true); return; } t.textContent += ' ' + text; clearTimeout(saying); saying = setTimeout(() => tell(''), Math.max(8000, t.textContent.length * 90)); }
+// ---------------------------------------------------------------- one press takes away one thing. Where a Remove was pressed, the Remove of the next thing stands a moment later (and where the message with Undo was, something of the page):
+// the second half of a double click, and a key that is still held down, do nothing there. A new press of a key always counts, so that several things can go one after the other
+const DEAF = 400, rest = () => { gone = Infinity; setTimeout(() => { gone = performance.now(); }); }, TAKES = b => !!b && (b.dataset.do === 'rm' || b.dataset.m === 'rm' || b.id === 'sayundo' || /^Remove\b/.test(b.getAttribute('aria-label') || b.textContent.trim()));
+let gone = -1e9, goneAt = [0, 0], early = false, row = false, last = '', taken = -1e9;      // gone, goneAt: when and where the pointer took something away; early: this press began too soon; row: the first click of this double click took something; last, taken: what kind of thing went, and when
+// (from the moment the page has shown it: a press from before that counts as too soon, however long the page took)
+const soon = e => e.timeStamp - gone < DEAF && Math.hypot(e.clientX - goneAt[0], e.clientY - goneAt[1]) < 30;
+addEventListener('pointerdown', e => { early = soon(e); }, true);
+addEventListener('click', e => {
+  if (!e.detail) return; const b = e.target.closest && e.target.closest('button');
+  if (early || soon(e) || row && e.detail > 1) { e.preventDefault(); e.stopImmediatePropagation(); rest(); return; }      // (the time begins again with each of them. How quick a double click is, the computer knows: detail)
+  if (row = TAKES(b)) { rest(); goneAt = [e.clientX, e.clientY]; }
+}, true);
+addEventListener('keydown', e => {
+  if (!e.repeat || e.target.matches && e.target.matches('input,textarea,select,[contenteditable]')) return;
+  const at = document.activeElement; if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Enter' && (TAKES(at) || /^(undo|redo)$/.test(at.id))) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+// may a thing of this kind go now? From the last bin to the drawer that held it, or from one kind to another, it takes a short rest, also with the keys
+function takes(kind) { const t = performance.now(), ok = kind === last || t - taken > 700; if (ok) { last = kind; taken = Infinity; setTimeout(() => { taken = performance.now(); }); } return ok; }
 // Another thing is selected (workspace.js): what was said about the one before goes, with its buttons. A change often selects something itself (a copy, a new drawer): its own words, said just now, stay
 const moved = () => { const el = $('dsay'); if (!el.hidden && el.querySelector('button') && !just && performance.now() - born > 700) tell(''); };
 // a change made here, and the words for it. The change can add some about other things
@@ -656,7 +674,7 @@ G.on.shown = () => { if (ready) Colors.build(); };
 G.on.noFiles = noFiles;
 G.on.also = (text, more) => { also = more && also && performance.now() - born < 300 ? `${also} ${text}` : text; tell(also, true); };
 G.on.ready = () => { ready = true; Experimental.settings(); refresh(); begin(); Designs.fromAddress(); };
-window.UI = { more, squares, extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, toView, aim, copyDrawer, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, get tab() { return tab; }, get picked() { return picked; } };
+window.UI = { more, takes, squares, extra, frontColor() { front(); $('frontdots').more(); }, sizeEnds, sizeTo, highEnds, highTo, moved, oddLabel, looksOf, giveLooks, holding, boxed, dots, handy, usedNow, front, lowestWhy, sized, toView, aim, copyDrawer, cannot, another, find, get many() { return many; }, top: () => { $('panes').scrollTop = 0; }, kept: n => tell(`Yours is kept under My projects: ${n}.`, true), focusOn, get last() { return from; }, show, refresh, stepper, moveTo, redo, tell, watch, get tab() { return tab; }, get picked() { return picked; } };
 // where the page begins: where it was when it is loaded again (a phone throws a page away while one is in another app), else Home
 const was = (history.state || {}).pane; let landing = PANES.includes(was) ? was : WAS.includes(was) ? 'Item' : 'Home';
 function begin() { show(landing, false, landing === was); }
