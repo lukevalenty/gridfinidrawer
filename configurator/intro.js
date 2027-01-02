@@ -21,7 +21,7 @@ const STORY = [
   ['shop', 3.6, 'A workshop', 'Every screw in its\u00a0place.', 'One look into the drawer, and you see what you have.', { stop: 0.8, open: 'shop', new: ['bins', 'the bins'] }],
   ['craft', 3.4, 'Beads', 'Nothing rolls\u00a0away.', 'In low drawers the one above is the lid. Beads and buttons stay in their compartments.', { stop: 0.8, still: 0.3, open: 'craft' }],
   ['kitchen', 3.4, 'Your drawers', 'You have a\u00a0drawer\u00a0already?', 'Then print only the bins for it. Type in how big it is inside, and pick what goes in.', { stop: 0.8, open: 'kitchen', new: ['bins', 'the bins'] }],
-  ['cover', 4.4, 'A cover', 'A cover that rolls\u00a0away.', 'Open, it lies under the drawer. Pull it shut until it clicks, fold the handle out, and the drawer is a case.', { stop: 0.82, still: 0.3, open: 'cover', new: ['sliding_cover', 'the cover. Its latches came loose in our test, and new ones are being made.'] }],
+  ['cover', 4.4, 'A cover', 'A cover that rolls\u00a0away.', 'Open, it lies under the drawer. Pull it shut until it clicks, fold the handle out, and the drawer is a case.', { stop: 0.82, still: 0.3, open: 'cover', new: ['sliding_cover', 'the cover'] }],
   ['carry', 4.4, 'Carry it', 'Lock it. Take it with\u00a0you.', 'One slide of the orange bar locks every drawer. The handle folds up, and off you go.', { stop: 0.9, still: 0.36, open: 'carry', new: ['spring_lock', 'the lock at this width'] }],
   ['look', 3.6, 'Your colors', 'Your colors, your\u00a0words.', 'Every part in the color you like, down to a single drawer. Your own words on the labels.', { stop: 0.7, open: 'first' }],
   ['wall', 3.7, 'A whole wall', 'Start small. Add\u00a0to it.', 'Cabinets stand on each other and side by side. Small keys hold them together.', { stop: 0.9, open: 'wall', new: ['join', 'the keys'] }],
@@ -130,7 +130,7 @@ function measure() {
   if (!box || isStill) return; const h = box.clientHeight, w = box.clientWidth; let y = 0;
   edges = [...box.querySelectorAll('.in3')].map(s => { const from = y, len = s.offsetHeight; y += len; return { from, len }; });
   if (scene) {
-    const up = mq('(max-aspect-ratio:1/1)').matches, stage = document.getElementById('stage').getBoundingClientRect(), top = 61;
+    const up = mq('(max-aspect-ratio:1/1)').matches, stage = (b => { const was = b.dataset.pane; b.dataset.pane = 'Item'; const r = document.getElementById('stage').getBoundingClientRect(); b.dataset.pane = was; return r; })(document.body), top = 61;      // (the picture as it stands in Design, where the introduction leads to)
     const main = up ? { x: 0, y: top - 6, w, h: h * (h < 640 ? 0.51 : 0.57) - top + 8 } : { x: 0, y: top * 0.6, w: w * (w > 1100 ? 0.62 : 0.60), h: h - top * 0.6 - 50 };
     box.style.setProperty('--under', `${Math.round(stage.bottom + 26)}px`);
     over.width = w * ratio; over.height = h * ratio; scene.resize(w, h, ratio); scene.plan(root.IntroScene.SHOTS, { main, last: up || stage.right < w * 0.64 ? { x: stage.x, y: stage.y, w: stage.width, h: stage.height } : main });      // (where the configurator's own picture would be under the words it stays beside them)

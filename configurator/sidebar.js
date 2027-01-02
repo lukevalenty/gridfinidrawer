@@ -1,6 +1,6 @@
-// The list of the project comes from the left: one button for it is always in sight.
+// The list of the project comes from the left: one button for it is always in sight, on all three pages of a project.
 //   wide (iPad, computer): the list stands beside the picture; the button with three lines at the top left folds it away and brings it back.
-//   phone: My project in the bar at the bottom; it slides in over the page and keeps its place. A choice closes it. Beside it, a swipe to the left, Back, Escape or a tap on a thing closes it. The keyboard and the screen reader stay inside while it is open.
+//   phone: the button with the name of the chosen thing, in the head of the page; it slides in over the page and keeps its place. A choice closes it. Beside it, a swipe to the left, Back, Escape or a tap on a thing closes it. The keyboard and the screen reader stay inside while it is open.
 //   Sidebar.open(by), close(), form(wide), shown
 'use strict';
 {
@@ -23,7 +23,6 @@ function close(back) {
 G.hooks.back = () => { if (!shown) return false; close(true); return true; };      // (the browser's Back, ui.js)
 burger.addEventListener('click', () => { folded = !folded; G.store(FOLD, folded ? '1' : ''); state(); });
 tab.addEventListener('click', () => open(tab)); $('sideclose').addEventListener('click', () => close()); dim.addEventListener('click', () => close());
-side.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-report]'); if (!b) return; const to = b.dataset.go; close(); if (to === 'How') $('howtoopen').click(); else if (to === 'Broke') InstructionsView.repair(); else if (to === 'Intro') Intro.open(); else if (to) { UI.show(to); const h = document.querySelector(`#pane-${to} h2`); if (h) { h.tabIndex = -1; UI.focusOn(h); } } }, true);
 side.addEventListener('keydown', e => {
   if (!shown) return; if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); return; } if (e.key !== 'Tab') return;
   const l = [...side.querySelectorAll('button,[tabindex="0"],input')].filter(x => x.offsetParent && x.tabIndex >= 0 && !x.disabled), i = l.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === l.length - 1 || i < 0) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }

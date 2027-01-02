@@ -48,11 +48,11 @@ addEventListener('error', e => { if (/^ResizeObserver loop/.test(e.message || ''
 addEventListener('unhandledrejection', e => heard(said(e.reason)));
 { const was = console.error; console.error = (...a) => { const e = a.find(x => x instanceof Error); if (e) heard(said(e)); was.apply(console, a); }; }
 const GROUPS = { usecards: 'What is it for', loadcards: 'What goes in each drawer', presets: 'Example', inkseg: 'Part names', useinkseg: 'Lever and lock symbols', bkinds: 'Bottom', lanekinds: 'Lanes', slidecards: 'How it slides', buildseg: 'How a simple drawer is made', handlecards: 'Drawer handle', feetseg: 'Feet', whatseg: 'What to print', 's-width': 'Width', 's-depth': 'Depth' };
-const NAMES = 'undo redo designs xall lone fit adddrawer addthin samesize moreprinters oneprinter several bitbybit x3mf xcancel howtoopen xstl xcopy dk-new dk-link fromfile share it-all bannerundo ht-again ht-back ht-next ht-pdf in-open in-build home goon go-own go-bins go-designs go-intro go-all fitprinter'.split(' ');
+const NAMES = 'undo redo home t-list helpgo go-own go-see go-bins lone fit adddrawer addthin samesize moreprinters oneprinter several bitbybit x3mf xcancel howtoopen xstl xcopy dk-new dk-link fromfile share it-all bannerundo ht-again ht-back ht-next ht-pdf in-open in-build rm-every ht-up paldone fitprinter'.split(' ');
 function pressed(e) {
   const b = e.target.closest && e.target.closest('button,label.bool'); if (!b) return; let t = '';
   const g = Object.keys(GROUPS).find(id => b.closest('#' + id)), word = () => { const c = (b.querySelector('b') || b).cloneNode(true); for (const x of c.querySelectorAll('small,svg')) x.remove(); return c.textContent.replace(/\s+/g, ' ').trim(); };
-  if (g) t = `${GROUPS[g]}: ${word()}`; else if (NAMES.includes(b.id)) t = word() || b.getAttribute('aria-label'); else if (/^t-/.test(b.id)) t = `The ${word()} button in the bar`; else if (b.closest('#it-do')) t = `With the ${attempt(() => root.Workspace.sel.type, '').replace('cab', 'cabinet')}: ${word()}`; else if (b.closest('[id^=sec-drawer],#it-every') && !b.closest('#binplan')) { const l = b.matches('label'); if (l && !e.target.matches('input')) return; t = `Settings of a drawer: ${l ? b.querySelector('.t').firstChild.textContent : word()}`; } else if (b.closest('#dsay')) t = 'Undo in the message'; else if (b.matches('.fixit')) t = `Extras: ${word()}`; else if (b.matches('#extras label')) { if (!e.target.matches('input')) return; t = `Extras: ${b.querySelector('.t').firstChild.textContent}`; }
+  if (g) t = `${GROUPS[g]}: ${word()}`; else if (NAMES.includes(b.id)) t = word() || b.getAttribute('aria-label'); else if (/^t-/.test(b.id)) t = `The page ${word()}`; else if (b.closest('.dk-go')) t = `A project under My projects: ${b.querySelector('span') ? b.querySelector('span').firstChild.textContent.trim() : word()}`; else if (b.closest('#it-do')) t = `With the ${attempt(() => root.Workspace.sel.type, '').replace('cab', 'cabinet')}: ${word()}`; else if (b.closest('[id^=sec-drawer],#it-every') && !b.closest('#binplan')) { const l = b.matches('label'); if (l && !e.target.matches('input')) return; t = `Settings of a drawer: ${l ? b.querySelector('.t').firstChild.textContent : word()}`; } else if (b.closest('#dsay')) t = 'Undo in the message'; else if (b.matches('.fixit')) t = `Extras: ${word()}`; else if (b.matches('#extras label')) { if (!e.target.matches('input')) return; t = `Extras: ${b.querySelector('.t').firstChild.textContent}`; }
   if (t) did(t);
 }
 // (ui.js: what was done without a press, like dragging a drawer. Never words that a person typed)
@@ -77,15 +77,15 @@ function facts(what) {
   const others = attempt(() => [...new Set(root.PrintPlan.beds)].filter(k => root.Printers.get(k)), []), on = others.length ? others : attempt(() => G.state.chosen ? [G.state.bed] : [], []);
   const program = k => attempt(() => root.Printers.get(k) ? root.Slicers.V[root.MyPrinters.slicer(k)].name : 'Bambu Studio', 'not known');
   // (on the phone Home is in the list)
-  const home = attempt(() => root.Workspace.wide, true) ? 'Press **Home**' : 'Press the house at the top left';
+  const home = 'Press **My projects** at the top left';
   const item = attempt(() => tab === 'Item', false), way = item || attempt(() => root.Project.now.items.length > 1, false) ? attempt(() => root.Workspace.plainWay(), []) : [];
-  f.steps.push(...(bed ? [`Check that the printer under **Print** is ${bed}.`] : []), ...(item ? way : way.slice(0, way.length > 1 ? 1 : 0)), ...(tab && !item ? [{ Home: `${home}.`, Arrange: `${home}, then **Arrange several cabinets**.`, All: `${home}, then **All settings**.`, Designs: `${home}, then **My projects**.` }[tab] || `Press **${tab}**.`] : []));
+  f.steps.push(...(bed ? [`Check that the printer under **Print** is ${bed}.`] : []), ...(item ? way : way.slice(0, way.length > 1 ? 1 : 0)), ...(tab && !item ? [{ Home: `${home}.`, Arrange: `${home}.`, All: '**Every small setting**, the last line under the settings.', How: '' }[tab] || `Press **${tab}**.`] : []));
   if (item && attempt(() => ['drawer', 'bin'].includes(root.Workspace.sel.type) && root.Stage.on && !root.Stage.out, false)) f.steps.push('Close the drawer with the round button on it in the picture.');
   if (tab === 'Print' && plan) f.steps.push(attempt(() => root.PrintPlan.kit.bySteps(), false) ? 'Choose **One drawer at a time**.' : 'Choose **Several printers**. (The report does not say which ones: add that if it matters.)');
   if (tab === 'Print' && !plan) { const p = attempt(() => G.pick, {}); if (p.mode === 'drawer') f.steps.push(`Under **What to print** choose **One drawer**, ${ORD(p.drawer || 0, n)}.`); if (p.mode === 'parts') f.steps.push('Under **What to print** choose **Some parts**.'); }
   if (what === 'printed') f.steps = [`Printer: ${on.map(nameOf).join(' or ')}`, `Slicer program: ${[...new Set(on.map(program))].join(' or ')}`, 'Filament: (which one did you use?)', 'What I printed: (one drawer, the whole cabinet, ...)', 'Did the file open, with the parts in place? (yes or no)', 'Do the parts click together? (too tight, too loose, or just right)'];
-  if (what === 'export') f.steps.push('Press **Get print file**.');
-  if (what === 'instructions' || howto) f.steps.push(`Press **How to put it together**${howto && howto.at ? ` and go to picture ${howto.at + 1} of ${howto.screens}` : ''}.`);
+  if (what === 'export') f.steps.push('Under **Print** make the print file.');
+  if (what === 'instructions' || howto) f.steps.push(`Press **Instructions**${howto && howto.at ? ` and go to picture ${howto.at + 1} of ${howto.screens}` : ''}.`);
   f.steps = f.steps.filter(Boolean); if (what !== 'printed') f.steps.push('Look for the problem described above.');
   attempt(() => {
     const L = G.drawers(), kind = { thin: 'thin', slim: 'slim' }, bottom = { gridfinity: 'Gridfinity bottom', flat: 'flat bottom', dividers: 'compartments', pencils: 'lanes for pencils', pens: 'lanes for pens', thin_markers: 'lanes for thin markers', markers: 'lanes for markers', things: 'bins built in' }, pull = { original: 'handle', flip_pull: 'fold-out handle', none: 'no handle' };
@@ -102,7 +102,7 @@ function facts(what) {
     ['Picture', `seen from ${eye}`], ['Engine', attempt(() => `${G.engine}. ${clean($('statustext').textContent)}`, 'not started')]];
   if (on.some(k => attempt(() => root.Printers.get(k), null))) f.tech.push(['Printer and slicer program', on.map(k => `${nameOf(k)}, ${program(k)}`).join('; ')]);
   const size = attempt(() => `${G.value('grid_width')}×${G.value('grid_depth')}, ${n} drawer${n > 1 ? 's' : ''}`, '');
-  if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'All settings', Designs: 'My projects', Item: 'design' }[tab] || tab} page` : ''}`}${size ? ` (${size})` : ''}`;
+  if (what === 'printed') f.title = `How it printed: ${on.map(nameOf).join(', ')}`; else f.title = `${{ export: 'The print file could not be made', instructions: 'The instructions could not be drawn', picture: 'The cabinet could not be shown' }[what] || `Problem${tab ? ` on the ${{ All: 'Every small setting', Home: 'My projects', Item: 'design', How: 'Instructions' }[tab] || tab} page` : ''}`}${size ? ` (${size})` : ''}`;
   return f;
 }
 

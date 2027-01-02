@@ -25,7 +25,7 @@ function older({ p, d, name, fresh, here, steps }) {
   const way = (id, icon, t, s, f) => { const b = button('way1', undefined, () => { ask.close(); f(); }), w = make('span'); b.id = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`; w.append(make('b', '', t), make('small', '', s)); b.append(w); return b; };
   const many = p && p.cols.flat().length > 1, it = many ? 'These cabinets were' : 'This cabinet was', head = make('div', 'dhead'), body = make('div', 'dbody'), h = make('h2', '', name || (p ? p.name || p.items[0].name : d.name) || (many ? 'Your cabinets' : 'Your cabinet')); h.id = 'ol-title'; head.append(h);
   const ways = make('div', 'ways'), say = make('p', '', here ? `${it} made with an earlier design, and new parts do not fit ${many ? 'them' : 'it'}. What do you need?` : `${it} made with an earlier design. New parts do not fit ${many ? 'them' : 'it'}. What do you need?`);
-  ways.append(way('ol-spare', '<path d="M14 4a5 5 0 0 0-5.500 6.500L3 16l5 5 5.500-5.500A5 5 0 0 0 20 10l-3 3-3-1-1-3 3-3z"/>', 'A spare part', many ? 'It fits the cabinets you have' : 'It fits the cabinet you have', () => p ? project(p) : design(d)),
+  ways.append(way('ol-spare', '<path d="M14 4a5 5 0 0 0-5.500 6.500L3 16l5 5 5.500-5.500A5 5 0 0 0 20 10l-3 3-3-1-1-3 3-3z"/>', 'One part again', many ? 'It fits the cabinets you have' : 'It fits the cabinet you have', () => p ? project(p) : design(d)),
     way('ol-new', '<path d="M4 20V4h16v16zM4 9.300h16M4 14.600h16M10.500 6.700h3M10.500 12h3M10.500 17.300h3"/>', here ? 'Go on designing' : many ? 'New cabinets' : 'A new cabinet', here ? 'With today’s design, for new prints' : 'Like this one, with today’s design', () => { if (fresh) fresh(); }));
   body.append(say, ways); if (steps) body.append(make('p', 'note', 'Your printed steps are still the right ones for this cabinet.')); if (p && here) body.append(make('p', 'note', 'You find the old one under My projects.'));
   if (!here) { const a = make('div', 'actions'); a.append(button('', 'Not now', () => ask.close())); body.append(a); }
@@ -50,6 +50,8 @@ function pickFirst(C) {
 }
 // a cabinet with all its parts, for the printer that is picked
 async function ready(c) {
+  // (a code or a link has no pictures. If this device knows the cabinet, it has them: artwork.js)
+  if (window.Artwork) c.o = Artwork.recall(c.o);
   const key = c.id + J.bed; if (J.C.has(key)) return J.C.get(key); const n = madeWith(c.o), R = n < NOW ? await Released.load(n) : Released.now(G.files), D = G.design, bed = J.bed || c.o.bed || 'h3c';
   await LinkModel.load().catch(() => {});      // (the code on the back is the shortest there is)
   const o = n < NOW ? c.o : D.write({ ...D.read(c.o), name: '' }), code = () => ShareCode.encode(D.asMade({ ...o, name: '' }, '', c.no));

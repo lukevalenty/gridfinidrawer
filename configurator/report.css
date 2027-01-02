@@ -14,5 +14,3 @@
 #rp-text{font-size:13px}
 #rp-msg:empty{display:none}
 @media(max-width:600px){#banner{flex-wrap:wrap}#bannertext{flex:1 0 100%}}
-
-.xpnote .xpwait{margin:0 0 8px;font-weight:600;color:var(--ink)}

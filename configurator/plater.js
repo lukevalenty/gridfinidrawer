@@ -322,7 +322,9 @@ function build3MF(spec) {
   // each object's parts: [{xml, name, extruder}]; the first is the object's own mesh (its own filament), then any sub-meshes
   // that share its origin (e.g. printed-in TPU feet, filament 2)
   const partsOf = objects.map(o => [{ xml: xmlOf(o.mesh), name: o.name, extruder: o.extruder || 1 },
-    ...(o.subs || []).map(sb => ({ xml: xmlOf(sb.mesh), name: sb.name, extruder: sb.extruder || 2, settings: sb.settings }))]);
+    ...(o.subs || []).map(sb => ({ xml: xmlOf(sb.mesh), name: sb.name, extruder: sb.extruder || 2, settings: sb.settings })),
+    // (no plastic of their own: inside them the part is filled solid. Under heights the slicer leaves holes in the skin below every narrow place, and lines of another color would be printed over air)
+    ...((o.mesh || {}).solid || []).map(m => ({ xml: xmlOf(m), name: 'Solid under the relief', extruder: 0, type: 'modifier_part', settings: { sparse_infill_density: '100%', sparse_infill_pattern: 'zig-zag' } }))]);
   const nfil = Math.max(1, ((spec.project || {}).filament_colour || []).length, ...partsOf.flat().map(pt => pt.extruder));      // (all of the project: a file for toolheads can hold some that no part of it uses)
   const total = objects.map(() => 0), nth = instances.map(it => ++total[it.obj]);
   const label = (it, j) => total[it.obj] > 1 ? `${objects[it.obj].name} (${nth[j]} of ${total[it.obj]})` : objects[it.obj].name;
@@ -353,7 +355,7 @@ function build3MF(spec) {
     cfg.push(`  <object id="${ids[j].holder}">\n    <metadata key="name" value="${xmlEsc(label(it, j))}"/>\n    <metadata key="extruder" value="${objects[it.obj].extruder || 1}"/>\n`,
       ...Object.entries(objects[it.obj].settings || {}).map(([k, v]) => `    <metadata key="${k}" value="${xmlEsc(v)}"/>\n`));   // per-object print settings
     partsOf[it.obj].forEach((pt, k) => cfg.push(
-      `    <part id="${ids[j].parts[k]}" subtype="normal_part">\n      <metadata key="name" value="${xmlEsc(k ? pt.name : label(it, j))}"/>\n`,
+      `    <part id="${ids[j].parts[k]}" subtype="${pt.type || 'normal_part'}">\n      <metadata key="name" value="${xmlEsc(k ? pt.name : label(it, j))}"/>\n`,
       '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n',
       `      <metadata key="extruder" value="${pt.extruder}"/>\n`, ...Object.entries(pt.settings || {}).map(([k, v]) => `      <metadata key="${k}" value="${xmlEsc(v)}"/>\n`), '    </part>\n'));
     cfg.push('  </object>\n');
@@ -364,6 +366,7 @@ function build3MF(spec) {
     // p.nozzles: which nozzle each filament gets (1 left, 2 right), or 'flush', where that must not be left to chance (layout)
     if (nfil > 1) cfg.push(`    <metadata key="filament_map_mode" value="${!p.nozzles ? 'Auto For Match' : p.nozzles === 'flush' ? 'Auto For Flush' : 'Manual'}"/>\n`,
                            `    <metadata key="filament_maps" value="${(Array.isArray(p.nozzles) ? p.nozzles : Array(nfil).fill(1)).join(' ')}"/>\n`);
+    if (p.first) cfg.push(`    <metadata key="first_layer_print_sequence" value="${p.first.join(' ')}"/>\n`);
     instances.forEach((it, j) => {
       if (it.plate !== i) return;
       cfg.push(`    <model_instance>\n      <metadata key="object_id" value="${ids[j].holder}"/>\n      <metadata key="instance_id" value="0"/>\n      <metadata key="identify_id" value="${1000 + j}"/>\n    </model_instance>\n`);
@@ -382,6 +385,7 @@ function build3MF(spec) {
     '3D/3dmodel.model': parts,
     'Metadata/model_settings.config': cfg.join(''),
   };
+  if (!spec.plain && instances.some(it => it.fine)) files['Metadata/layer_config_ranges.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<objects>\n${instances.map((it, j) => it.fine ? ` <object id="${j + 1}">\n${[[0, it.fine[0], 0.2], [it.fine[0], 60, it.fine[1]]].map(([a, b, h]) => `  <range min_z="${a}" max_z="${b}">\n   <option opt_key="extruder">0</option>\n   <option opt_key="layer_height">${h}</option>\n  </range>\n`).join('')} </object>\n` : '').join('')}</objects>\n`;
   if (spec.plain) delete files['Metadata/model_settings.config'];
   if (spec.project) files['Metadata/project_settings.config'] = JSON.stringify(spec.project, null, 1);
   if (spec.notes) files['Metadata/parts_list.txt'] = spec.notes;
@@ -497,6 +501,23 @@ function byHand(objects) {
   const walls = by('wall_loops', v => +v !== 2), full = by('sparse_infill_density', v => parseFloat(v) > 15);
   return [walls.length ? `Walls: ${walls.map(([v, l]) => `${v} for ${and(once(l))}`).join('; ')}; 2 for everything else.` : '', full.length ? `Infill: ${full.map(([v, l]) => `${v.replace('%', ' %')} for ${and(once(l))}`).join('; ')}; 15 % is enough for everything else.` : ''].filter(Boolean).join(' ');
 }
+// What lies on the outside of a part, a picture or what its theme draws (skins.js): each color on it is a body of its own, cut out of the finished part (artwork.js). Its name holds all it depends on, so a part with another
+// picture is another part. Where a picture has no color of its own (cut lines, a relief in the color of the front) its one body stays empty and is only there for that name
+const artOn = (out, paint, bed, p) => {
+  const S = node ? require('./skins.js') : root.Skins, hash = s => { let a = 7, b = 11; for (let i = 0; i < s.length; i++) { a = (a * 31 + s.charCodeAt(i)) % 2147483647; b = (b * 131 + s.charCodeAt(i)) % 2147483629; } return a.toString(36) + b.toString(36); }, get = k => p[k]; let land = 0; if (!S) return; if (!node && paint.theme && root.Theming && !root.Theming.whole(paint.theme, root.Theming.geo(get, paint.theme))) for (const e of out) if (S.onPart(get, e.part, e.one !== undefined ? e.one : (e.ks || [0])[0]).length) Object.defineProperty(e, 'late', { value: true, enumerable: true });      // (its pattern or its map is not there yet: app.js makes no such part)
+  for (const e of out) {
+    const k = e.one !== undefined ? e.one : (e.ks || [0])[0], keys = S.onPart(get, e.part, k); if (!keys.length) continue; const art = [], subs = [];
+    for (const key of keys) {
+      const w = S.on(paint, key, get); if (!w) continue; const s = S.skin(paint, key, get, bed), A = node ? require('./art.js') : root.Art, l = w.layer; if (!s && !l) continue;
+      // (a picture that is not on this device, or in node: its colors are known all the same)
+      const piece = e.piece || e.part, codes = s ? s.none ? [] : s.codes.filter((c, i) => i && (s.area[i] > 0 || s.nest)) : l.ink === 'groove' || l.how === 'relief' && l.ink !== 'steps' ? [] : (l.colors || []).slice(1, A.nOf(l)).filter(Boolean).map(c => Paint.filament(paint, piece, 'art:' + c, bed)), h = hash(JSON.stringify([key, l || [S.sign(paint, k, 'drawer_face'), w.plain || 0]]));
+      if (w.theme && s && s.field && s.field.step < 0.2 && /^(drawer_face|cabinet_top)$/.test(e.part)) e.fine = [e.part === 'cabinet_top' ? A.layersOf(s.face.high) * 0.2 : 8.8, s.field.step]; if (e.part === 'handles' && !e.fine && w.theme && /^handle_/.test(key)) { const q = S.skin(paint, key.replace('handle', 'front'), get, bed, { rough: true }); if (q && q.field && !q.none && Theming.fine(w.theme.ref)) e.fine = [8.8, 0.12]; }      /* (a colored handle is lower than that, so nothing changes for it, but it may lie beside its front and share its tower) */ if (s && s.field && s.field.block) land = Math.ceil(s.field.up * s.field.step + 0.3); art.push(key); for (const c of codes.length ? [...new Set(codes)] : [Paint.filament(paint, piece, 'body', bed)]) subs.push({ part: `art:${e.part}:${key}:${h}:${c}`, name: 'Picture', art: key, code: codes.length ? c : '' });
+    }
+    if (!art.length) continue; if (subs.some(s => s.code)) e.name += ' + picture'; e.subs = [...(e.subs || []), ...subs]; e.art = Object.defineProperty({ keys: art }, 'p', { value: p });
+  }
+  // a top with land on it is made as a block, and the sides under it have an upright upper edge
+  if (land) for (const e of out) if (/^cabinet_(top|side_left|side_right|back)$/.test(e.part)) e.over = { ...e.over, top_land: land };
+};
 function partsPlan(p, opts) {
   if (p.only_bins) return binsPlan(p, [[0, p.own_drawer_things || []]]);
   const L = Drawers.list(p), n = L.length;
@@ -512,7 +533,7 @@ function partsPlan(p, opts) {
   const colors = g => (P0 ? Paint.sameFronts(P0, g, opts.bed, stood) : [g]).map(x => Object.assign(x, { first: g[0] }));
   // the same for the other parts of a drawer: each drawer's can have its own color. twin: names and levers count only where they are a second color
   const inked = p.joint_marks === 'color' && p.assembly_marks, lit = Paint.leverInk(k => p[k]);
-  const alike = (G, ...ps) => G.flatMap(g => (P0 ? Paint.alike(P0, g, opts.bed, k => ps.flatMap(q => [[Paint.each(q, k), 'body'], ...(inked && q !== 'drawer_body' ? [[Paint.each(q, k), 'text']] : []), ...(lit && /^slider/.test(q) ? [[Paint.each(q, k), 'use']] : [])])) : [g]).map((x, i, a) => Object.assign(x, { first: g[0], split: a.length > 1 })));
+  const alike = (G, ...ps) => G.flatMap(g => (P0 ? Paint.alike(P0, g, opts.bed, k => ps.flatMap(q => [[Paint.each(q, k), 'body'], ...(/^drawer_side/.test(q) && (P0.theme || P0.art) ? [[Paint.each(q, k), 'art']] : []), ...(inked && q !== 'drawer_body' ? [[Paint.each(q, k), 'text']] : []), ...(lit && /^slider/.test(q) ? [[Paint.each(q, k), 'use']] : [])])) : [g]).map((x, i, a) => Object.assign(x, { first: g[0], split: a.length > 1 })));
   const its = (part, g) => ({ piece: Paint.each(part, g[0]), ...(g.split ? { drawers: g } : {}) });
   // a front whose handle has another color: the handle is a body of its own in the same file (one change of filament, where it starts)
   const handled = g => P0 && stood(g[0]) && fil('pull_' + g[0], 'body') !== fil(Paint.front(g[0]), 'body') ? { subs: [{ part: 'drawer_face_pull', name: 'Handle' }], over: { pull_apart: true } } : {}, both = g => handled(g).subs ? ' + handle in its own color' : '';
@@ -591,7 +612,7 @@ function partsPlan(p, opts) {
   // the joints (lib/joints_solid.scad): thicker walls round feet, teeth and pockets
   for (const e of out) if (/^cabinet_/.test(e.part)) e.settings = { wall_loops: '4' };
   // fold-out handles in different colors: one print for each drawer (one: which)
-  { const H = bins.filter(k => Drawers.grip(L[k]) === 'apart'), c = k => fil('handles_' + k, 'body'), one = (!P0 || new Set(H.map(c)).size < 2) && !covered.length;      // (one print would hold one for a drawer with a cover too)
+  { const H = bins.filter(k => Drawers.grip(L[k]) === 'apart'), c = k => fil('handles_' + k, 'body'), one = (!P0 || new Set(H.map(c)).size < 2 && !H.some(k => fil('handles_' + k, 'art'))) && !covered.length;      // (one print would hold one for a drawer with a cover too)
     if (H.length && one) { add('handles', 1, 'DRAWER HANDLE (one per drawer)'); out[out.length - 1].piece = 'handles_' + H[0]; }
     else for (const k of H) { add('handles', 1, `DRAWER HANDLE (drawer ${Drawers.no(k, n)})`, k); Object.assign(out[out.length - 1], { piece: 'handles_' + k, one: k, over: { only_drawer: k } }); } }
   if (p.carry_handle) add('carry_handle', 1, 'CARRY HANDLE');
@@ -649,6 +670,7 @@ function partsPlan(p, opts) {
   if (p.bin_label_style === 'color') for (const e of out) if (/^drawer_(floor|body)$/.test(e.part)) { const d = L[(e.ks || [e.drawer])[0]]; if (d.bottom === 'things' && d.things.some(q => Things.worded(q, true))) (e.subs = e.subs || []).push({ part: e.part + '_things', name: 'Words on the bins' }); }
   // the code or words on the outside of the back (lib/back_code.scad), without names on the parts
   if (p.joint_marks === 'color' && !p.assembly_marks && ['code', 'link'].includes(p.back_code)) for (const e of out) if (e.part === 'cabinet_back') (e.subs = e.subs || []).unshift({ part: 'cabinet_back_jmarks', name: 'Words' });
+  if (opts && opts.paint && ((opts.paint.art || []).length || opts.paint.theme)) artOn(out, opts.paint, opts.bed, p);
   // less filament where it carries little: drawer faces, the backs, and a cabinet top without a handle or lock in it
   const light = { sparse_infill_density: '10%' }, thin = { ...light, top_shell_layers: '4', top_shell_thickness: '0.8' };
   for (const e of out) {
@@ -669,7 +691,7 @@ const changes = n => `${n} filament change${n === 1 ? '' : 's'}`, hours = m => m
 function share(plates, o) {
   const T = o.T, B = o.shape, norm = l => l.filter(e => e[1] > 0).sort((a, b) => a[0] - b[0]), key = l => l.map(e => e.join('x')).join('+');      // what lies on a plate: [[ref, how many]]
   const add = (a, b, k = 1) => { const m = new Map(a); for (const [r, q] of b) m.set(r, (m.get(r) || 0) + k * q); return norm([...m]); }, list = pl => add([], pl.map(s => [s.ref, 1]));
-  const fam = r => { const l = [o.body(r), ...o.subs(r)].map(o.family); return l.includes('TPU') ? '' : l[0]; }, free = l => l.every(([r]) => fam(r));      // '': rubber. Such a plate stays as it is
+  const fam = r => { if (o.still && o.still(r)) return ''; const l = [o.body(r), ...o.subs(r)].map(o.family); return l.includes('TPU') ? '' : l[0]; }, free = l => l.every(([r]) => fam(r));      // '': rubber. Such a plate stays as it is
   const fils = l => new Set(l.flatMap(([r]) => [o.body(r), ...o.subs(r)])), start = plates.map(list), sets = start.map(fils), usual = f => sets.some(s => [...f].every(x => s.has(x)));      // no plate asks for filaments together that none asked for before: somebody may change spools by hand
   const area = r => areaOf({ w: o.size(r)[0], d: o.size(r)[1], solid: o.solid(r) }), count = l => l.reduce((a, e) => a + e[1], 0), items = l => l.flatMap(([ref, q]) => Array.from({ length: q }, () => ({ w: o.size(ref)[0], d: o.size(ref)[1], solid: o.solid(ref), ref })));
   const known = new Map(), parts = new Map(), costs = new Map(), spots = new Map(plates.map((pl, i) => [key(start[i]), pl]));
@@ -796,8 +818,9 @@ function layout(plan, meshes, bed, extra) {
   if (job) job.plates.forEach(p => put(p.items, ext[p.items[0].ref]));
   else fils.slice().forEach((fl, k) => {
     const f = k + 1;
-    let items = [];
-    plan.forEach((e, i) => { if (ext[i] === f) for (let q = 0; q < e.qty; q++) items.push({ ...flat[i] }); });
+    let items = [], later = [];
+    plan.forEach((e, i) => { if (ext[i] === f) for (let q = 0; q < e.qty; q++) (e.fine ? later : items).push({ ...flat[i] }); });
+    for (const some of [items, later]) { items = some;
     // a sliding cover prints alone: a plate where one of two plastics fails takes nothing else with it
     for (const it of items.filter(it => /^cover_slats$/.test(plan[it.ref].part))) { const r = packFor([it], bed); r.plates.forEach(pl => down.push([pl, f])); over.push(...r.oversize); items.splice(items.indexOf(it), 1); }
     // look for an order that needs fewer plates
@@ -810,11 +833,11 @@ function layout(plan, meshes, bed, extra) {
       const ref = bad.find(isMulti).ref, one = packFor([items.find(it => it.ref === ref)], bed);
       one.plates.forEach(pl => down.push([pl, f])); over.push(...one.oversize);
       items.splice(items.findIndex(it => it.ref === ref), 1);
-    }
+    } }      // (later: what prints in finer layers has plates of its own: on one plate all parts go up together)
   });
   // packed for room so far; now for the filament changes too
   const T = !job && extra.bed && down.length ? node ? require('./timemodel.js') : root.TimeModel : null;
-  const shared = T && share(down.map(d => d[0]), { T, bed: extra.bed, shape: bed, size: r => meshes[r].size, solid: r => flat[r].solid, body: r => ext[r], subs: r => subExt[r], type: f => fils[f - 1].type, family: f => fils[f - 1].family, part: r => plan[r].part,
+  const shared = T && share(down.map(d => d[0]), { T, bed: extra.bed, shape: bed, size: r => meshes[r].size, solid: r => flat[r].solid, body: r => ext[r], subs: r => subExt[r], type: f => fils[f - 1].type, family: f => fils[f - 1].family, still: r => !!plan[r].fine, part: r => plan[r].part,
     light: r => T.colors(meshes[r], { subs: meshes[r].subs }), full: r => T.features(meshes[r], { settings: plan[r].settings, subs: meshes[r].subs, lanes: plan[r].lanes }) });
   // the main filament: the one most of the plate is printed in
   const main = pl => { const a = new Map(); for (const { ref } of pl) a.set(ext[ref], (a.get(ext[ref]) || 0) + meshes[ref].size[0] * meshes[ref].size[1]); return [...a].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0]; };
@@ -831,6 +854,8 @@ function layout(plan, meshes, bed, extra) {
   const reached = i => instances.every(it => { if (it.plate !== i) return true; const w = meshes[it.obj].size[it.rot === 90 ? 1 : 0] / 2; return it.x - w >= bed.both[0] - 0.01 && it.x + w <= bed.both[1] + 0.01; });
   const soft = bed.soft && !Printers.get(extra.bed) ? plates.map((_, i) => i).filter(i => [...used[i]].some(f => isTPU[f - 1]) && [...used[i]].some(f => !isTPU[f - 1]) && reached(i)) : [];
   for (const i of soft) plates[i].nozzles = bed.soft > 0 ? isTPU.map(t => t ? bed.soft : 3 - bed.soft) : bed.soft;
+  // a picture on a side lies on the plate. There the side itself goes first and its colors into the places it leaves for them: a small spot of color printed first would stand all alone on the plate, and could come off
+  plates.forEach((p, i) => { if (!instances.some(it => it.plate === i && /^cabinet_side/.test(plan[it.obj].part) && (plan[it.obj].subs || []).some(s => s.art))) return; const own = [...new Set(instances.filter(it => it.plate === i).map(it => ext[it.obj]))]; p.first = [...own, ...fils.map((_, k) => k + 1).filter(f => !own.includes(f))]; });
   const project = extra.profile ? projectSettings(extra.profile, fils, towers) : null;
   if (project && noTower.length) project.enable_prime_tower = '0';
   const whole = Object.assign({}, ...plan.map(e => e.project)); if (project) Object.assign(project, whole);      // (settings that a part needs and that a slicer has only for the whole file)
@@ -865,11 +890,13 @@ function layout(plan, meshes, bed, extra) {
     ...((extra && extra.hardware) || []),
     ...(oversize.length ? ['', 'TOO BIG FOR THIS BED: ' + oversize.join(', ') + ' (each on its own plate; pick a bigger printer or change the size).'] : []),
   ].join('\n') + '\n';
+  // finer layers over the face of the fronts, on plates where every part has them
+  plates.forEach((_, i) => { const l = instances.filter(it => it.plate === i); if (l.length && l.every(it => plan[it.obj].fine)) for (const it of l) it.fine = plan[it.obj].fine; });
   const spec = {
     objects: plan.map((e, i) => ({ name: e.qty > 1 ? `${e.name} ×${e.qty}` : e.name, mesh: meshes[i], part: e.part, settings: e.settings, extruder: ext[i],
-                                   subs: (e.subs || []).map((sb, k) => ({ name: sb.name, mesh: meshes[i].subs[k], extruder: subExt[i][k], ...(sb.settings ? { settings: sb.settings } : {}) })) })),
+                                   subs: (e.subs || []).map((sb, k) => ({ name: sb.name, mesh: meshes[i].subs[k], extruder: subExt[i][k], ...(sb.settings ? { settings: sb.settings } : {}) })).filter(s => s.mesh.T.length) })),
     project, whole,
-    instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}) })), bed, notes,
+    instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}), ...(p.first ? { first: p.first } : {}) })), bed, notes,
     title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
   return { spec, plates, oversize, notes, combs, tip: [...heads, side, odd, tip, combs].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };

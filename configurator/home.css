@@ -1,34 +1,16 @@
-/* Home (home.js), and how one gets around on a phone: the bar at the lower edge with My project (the list), Design and Print. Colors come from ui.css. */
-#home[aria-current]{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
-/* within reach of the thumb. While somebody types it makes room for the keyboard */
-#tabs{order:9;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);padding:0 6px max(0px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel)}
-#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:56px;padding:5px 0;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:600;line-height:1.2}
-#tabs button[aria-current],#tabs button[aria-expanded=true]{color:var(--accent-ink);border-top-color:var(--accent-ink)}
-.typing #tabs,:is([data-pane=Home],[data-pane=Designs],[data-pane=All]) #tabs{display:none}
+/* The tabs of a project: in the head of the page on a wide screen, within reach of the thumb on a phone (body without .roomy). My projects itself: projects.css. Colors come from ui.css. */
+#tabs{display:flex}#tabs svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body:not(.roomy) #tabs{order:9;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);padding:0 6px max(0px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel)}
+body:not(.roomy) #tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:56px;padding:5px 0;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:600;line-height:1.2}
+body:not(.roomy) #tabs button[aria-current]{color:var(--accent-ink);border-top-color:var(--accent-ink)}body:not(.roomy) #tabs svg{width:24px;height:24px}
+/* (while somebody types it makes room for the keyboard, and in a color or theme for that) */
+body:not(.roomy):is(.typing,[data-pane=All],.tuning) #tabs,[data-pane=Home] #tabs{display:none!important}
 #dsay{order:8}
-#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pane>h2:focus{outline:none}
-#pane-Home>h3{margin-top:22px}
+/* how many plates are next */
+#tabs em{font-style:normal;background:var(--accent);color:#fff;border-radius:99px;font-size:12px;font-weight:700;line-height:18px;min-width:18px;padding:0 5px;text-align:center}body:not(.roomy) #tabs em{position:absolute;top:4px;left:calc(50% + 9px);font-size:11px;line-height:16px;min-width:16px}
 
 .arranging #bins-empty{display:none}
-
-/* the ways: one line each, with a picture, a name and a few words */
-.ways{display:grid;gap:8px}
-.way1{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:9px 12px 9px 9px;min-height:66px;line-height:1.3;background:var(--panel);border-radius:12px}
-.way1 svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px;color:var(--mute)}
-.way1 svg:first-child{width:46px;height:46px;padding:10px;border-radius:10px;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
-.way1>span{flex:1}.way1 b{display:block;font-weight:600;text-wrap:balance}.way1 small{display:block;color:var(--mute);font-size:13.5px}.way1 .xp{margin-top:4px}
-.more{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.more button{display:flex;align-items:center;gap:10px;text-align:left;padding:7px 10px;line-height:1.25;background:var(--panel);min-height:50px}
-.more svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-ink)}
-/* the way on stays in sight below the list */
-#goonbar{flex:none;padding:10px 18px;border-top:1px solid var(--rule);background:var(--panel)}
-body:not([data-pane=Home]) #goonbar{display:none}
-#goon{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 14px 9px 16px;border-radius:12px;line-height:1.25;min-height:56px}
-#goon span{flex:1}#goon b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#goon small{display:block;font-weight:400;font-size:13.5px}
-#goon svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-@media(prefers-reduced-motion:no-preference){#goonbar{animation:goon-in .3s ease-out}@keyframes goon-in{from{transform:translateY(100%)}}}
-[data-pane=Home] #dsay{order:-1}
 
 /* a page that was opened from somewhere has its way back always in sight */
 #panes>.pane>.goback{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;width:100%;background:var(--panel);text-decoration:none;font-weight:600;border-radius:0}
@@ -43,12 +25,7 @@ body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}
 
 /* the settings of all drawers, folded */
 
-@media(max-width:1100px){#goonbar{padding-inline:15px}}
-@media(max-width:599px),(max-width:860px) and (max-aspect-ratio:1/1){#goonbar{padding-inline:28px}}
 @media(max-width:860px){.planning #panes>.pane>.goback{position:static}}
-@media(max-width:700px){
-  #goonbar{padding-inline:14px}
-}
 @media(max-width:600px),(max-width:860px) and (max-height:520px){
   /* Print: what comes next and its button first. The three ways are one row of names; name, tips and lists come after the file */
   #pane-Print:not([hidden]){display:flex;flex-direction:column}#pane-Print>*{order:3}
@@ -74,20 +51,16 @@ body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}
 }
 @media(max-height:520px) and (min-width:560px){
   /* a phone held sideways */
-  #tabs button{flex-direction:row;gap:8px;min-height:46px;padding:0}
-  #goonbar{padding:6px 12px}#goon{min-height:48px;padding-block:5px}
+  body:not(.roomy) #tabs button{flex-direction:row;gap:8px;min-height:46px;padding:0}body:not(.roomy) #tabs em{position:static}
 }
-@media(max-width:374px){.more button{padding-inline:8px;gap:7px;font-size:14.5px}}
-/* the head of the page on a phone: the way home, what was changed last, and Share */
-body:not(.roomy) header :is(#home,#undo,#redo,#share){flex:none;width:44px;max-width:none;display:grid;place-items:center;padding:0}
-body:not(.roomy) header #share{width:auto;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font-weight:600}body:not(.roomy) header #share span{display:inline}
-body:not(.roomy) header :is(#designs,#xall,#home span,#undo span,#redo span){display:none}
+
+/* the head of the page on a phone: the way to My projects, the list with the name of the chosen thing, what was changed last, and Share */
+body:not(.roomy) header{gap:2px;padding-inline:6px}body:not(.roomy) header h1,body:not(.roomy) #burger{display:none}body:not(.roomy)[data-pane=Home] header h1{display:block;padding-left:8px}
+#home,#t-list{display:flex;align-items:center;gap:5px;flex:none;border-color:transparent;background:none;font-weight:600;color:var(--accent-ink);padding:0 9px 0 3px;min-height:44px;white-space:nowrap}header :is(#home,#t-list,#helpgo) svg{display:block;width:22px;height:22px;flex:none}
+#t-list{flex:0 1 auto;min-width:0;color:var(--ink);background:var(--field);padding:0 12px 0 8px;gap:7px}#t-list span{overflow:hidden;text-overflow:ellipsis}[data-pane=Home] :is(#home,#t-list){display:none!important}body.roomy #t-list{display:none}
+body:not(.roomy) header :is(#undo,#redo,#share,#helpgo){flex:none;width:42px;display:grid;place-items:center;padding:0;border-color:transparent;background:none}body:not(.roomy) header :is(#undo,#redo,#share,#helpgo) span{display:none}body:not(.roomy) header :is(#undo,#redo,#share,#helpgo) svg{display:block}
+body:not(.roomy):not([data-pane=Home]) #helpgo{display:none}[data-pane=Home] header :is(#undo,#redo):disabled,[data-pane=Home] #share{display:none!important}
 body:not(.roomy) header .gap:not(.ws){display:block;flex:1}
-body:not(.roomy)[data-pane=Home] h1{display:block}body:not(.roomy):not([data-pane=Home]) h1,body:not(.roomy)[data-pane=Home] header #home{display:none}
-/* nothing to take back yet: no gray buttons beside the name */
-@media(max-width:700px){[data-pane=Home] header #undo:disabled,[data-pane=Home] header #redo:disabled{display:none}}
-/* the way to the project's own page: a button of Home that is a link; in the header only where there is room */
-.more .btn{display:flex;align-items:center;gap:10px;padding:7px 10px;line-height:1.25;background:var(--panel);min-height:50px;border:1px solid var(--rule);border-radius:var(--btn-r,8px);color:inherit;text-decoration:none;font-weight:inherit}
-.more .btn:hover{background:var(--field)}
-header #repo{display:none}
-@media(min-width:1440px){body.roomy header #repo{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 9px;border-radius:8px;font-weight:550;font-size:14.5px;color:inherit;text-decoration:none;white-space:nowrap}body.roomy header #repo:hover{background:var(--field)}}
+body:not(.roomy) header :is(#home,#t-list){display:flex;width:auto;max-width:none}body:not(.roomy) header #home{flex:none}body:not(.roomy) header #t-list{flex:0 1 auto;min-width:44px}body:not(.roomy) header :is(#home,#t-list) span{display:block}
+@media(max-width:374px){body:not(.roomy) header #home span{display:none}body:not(.roomy) header #home{padding:0;width:38px;justify-content:center}}
+@media(max-width:400px){body:not(.roomy) header #redo:disabled{display:none}}

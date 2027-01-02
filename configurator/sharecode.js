@@ -284,6 +284,8 @@ const SETTINGS = [
   // the number of a cabinet in a project, only where it is not the one its place gives it (project.js: asSet, setAs)
   ['cabinet_number', { from: 0, step: 1 }],
   ['wl_no', { from: 0, step: 0.01 }],
+  // a theme: not a setting of the model, but the letters that stand for it (theming.js: pack)
+  ['theme', 'theme'],
 ];
 // where a filament can be set (paint.js); the first 14 take the least room
 const PLACES = [
@@ -569,6 +571,7 @@ const steps = (how, v) => { const k = Math.round((v - how.from) / how.step); ret
 function fits(how, v) {
   if (how === 'yesno') return typeof v === 'boolean';
   if (how === 'text') return typeof v === 'string' && v.length < 200;
+  if (how === 'theme') return ThemeCode().fits(v);
   if (how === 'heights') return Array.isArray(v) && v.length < 30 && v.every(x => whole(x) && x >= 4);
   if (how === 'texts') return Array.isArray(v) && v.length < 30 && v.every(x => typeof x === 'string' && x.length < 200);
   if (how === 'layouts') return Bottoms.fitsLayouts(v);
@@ -582,6 +585,7 @@ function fits(how, v) {
 function putValue(w, how, v) {
   if (how === 'yesno') w.put(v ? 1 : 0, 2);
   else if (how === 'text') w.text(v);
+  else if (how === 'theme') ThemeCode().put(w, v);
   else if (how === 'heights') { w.num(v.length, 8); for (const x of v) w.num(x - 4, 8); }
   else if (how === 'texts') { w.num(v.length, 8); for (const x of v) w.text(x); }
   else if (how === 'layouts') Bottoms.putLayouts(w, v);
@@ -595,6 +599,7 @@ function putValue(w, how, v) {
 function getValue(r, how) {
   if (how === 'yesno') return r.get(2) === 1;
   if (how === 'text') return r.text();
+  if (how === 'theme') return ThemeCode().get(r);
   if (how === 'heights') return Array.from({ length: r.count(8, 30) }, () => r.num(8) + 4);
   if (how === 'texts') return Array.from({ length: r.count(8, 30) }, () => r.text());
   if (how === 'layouts') return Bottoms.getLayouts(r);
@@ -651,6 +656,7 @@ function first(d) { const n = said(d).done(); let k = 0; while (n >= power(k)) k
 // would version 1 write the two the same way? Then they are the same design
 const alike = (a, b) => { const x = said(a).steps, y = said(b).steps; return x.length === y.length && x.every(([v, r], i) => v === y[i][0] && r === y[i][1]); };
 // Version 2 (linkmodel.js) is much shorter. Version 1 stays for the links that are out there, and for a design that version 2 cannot say
+const ThemeCode = () => typeof module !== 'undefined' && module.exports ? require('./themecode.js') : root.ThemeCode;
 const Short = () => typeof module !== 'undefined' && module.exports ? require('./linkmodel.js') : root.LinkModel;
 function encode(d, epoch) { const long = first(d); try { const s = Short().encode(d, epoch); return s.length < long.length ? s : long; } catch (_) { return long; } }
 // the same design always has the same code here, whatever comes later: for comparing two. The links to send, and the code on a cabinet's back, are encode()'s: they get shorter with new rules

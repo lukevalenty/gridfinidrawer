@@ -102,11 +102,13 @@ module oz_mark() {
 }
 module oz_slider(right) mirror([right ? 1 : 0, 0, 0]) translate([-slide_gap / 2, 0, -slide_z() - oz_drop]) oz_slider_body();      // (the frame of slider(): its middle at the gap's middle)
 module oz_lever_mark(right) mirror([right ? 1 : 0, 0, 0]) translate([-slide_gap / 2, 0, -slide_z() - oz_drop]) oz_mark() lb_padlock_2d(true, 7, 6);
-// names: the sliders' on their upper face, the drawer's on its underside
+// names: on the underside of sliders and drawer (names_hidden = false: the sliders' on their upper face)
 module oz_words(name) { r = name == "slider_right";
     if (name == "slider_left" || r) mirror([r ? 1 : 0, 0, 0]) translate([-slide_gap / 2, 0, -slide_z() - oz_drop]) { oz_word_l(r); for (i = [1 : 1 : oz_dots]) translate([4, 76 + 5 * i, oz_top_z - 0.4]) cylinder(d = 2.8, h = 1); }
 }
-module oz_word_l(right) translate([6.9, (oz_yo + oz_yb) / 2 + 6, oz_top_z - 0.4]) linear_extrude(1) mirror([right ? 1 : 0, 0]) rotate(right ? 90 : -90) text(right ? "RIGHT SLIDER" : "LEFT SLIDER", size = 5, font = wl_font, halign = "center", valign = "center", spacing = wl_track);
+// (underneath, where the drawer covers it: on its upper face one reads it in every open drawer. Along the flat strip between the drawer's lane and the inner edge, behind the front lever)
+module oz_word_l(right) if (!names_hidden) translate([6.9, (oz_yo + oz_yb) / 2 + 6, oz_top_z - 0.4]) linear_extrude(1) mirror([right ? 1 : 0, 0]) rotate(right ? 90 : -90) text(right ? "RIGHT SLIDER" : "LEFT SLIDER", size = 5, font = wl_font, halign = "center", valign = "center", spacing = wl_track);
+    else translate([6.65, (oz_yo + oz_yb) / 2 + 6, oz_bot_z + 0.4]) rotate([180, 0, 0]) linear_extrude(1) mirror([right ? 1 : 0, 0]) rotate(right ? 90 : -90) text(right ? "RIGHT SLIDER" : "LEFT SLIDER", size = 5, font = wl_font, halign = "center", valign = "center", spacing = wl_track);
 
 // ---------------------------------------------------------------- cabinet wall (left): one groove per drawer, and its rail
 module oz_wall_cut() translate([oz_lk, 0, 0]) ol_ex(-1, gd + 0.5) polygon([[-oz_gd, 1.4], [-1.8, 1.4], [-0.7, 2.5], [1, 2.5], [1, 10.4], [-oz_gd, 10.4]]);

@@ -12,7 +12,7 @@
 'use strict';
 const node = typeof module !== 'undefined' && module.exports;
 const text = p => p && p.cab ? `${p.cab}${p.drawer ? `-${p.drawer}` : ''}` : '', long = p => [p && p.cab ? `cabinet ${p.cab}` : '', p && p.drawer ? `drawer ${p.drawer}` : ''].filter(Boolean).join(', '), named = (p, name) => [text(p), name].filter(Boolean).join(' ');
-const bare = name => String(name).replace(/ \+ (TPU feet|lock marks|text|handle in its own color).*$/, '').replace(/ \((one per drawer|100 % infill)\)$/, '').replace(/ \((?:for DRAWER BODY, |handle (?:left|middle|right)[;,]? ?|(?:no|with) sliders[;,]? ?|squares[;,]? ?|flat[;,]? ?|compartments[;,]? ?)*(?:drawer [\d, ]+)?\)$/, '').trim();
+const bare = name => String(name).replace(/ \+ (TPU feet|lock marks|text|handle in its own color|picture).*$/, '').replace(/ \((one per drawer|100 % infill)\)$/, '').replace(/ \((?:for DRAWER BODY, |handle (?:left|middle|right)[;,]? ?|(?:no|with) sliders[;,]? ?|squares[;,]? ?|flat[;,]? ?|compartments[;,]? ?)*(?:drawer [\d, ]+)?\)$/, '').trim();
 // parts that have their number on them. The others are too small, too thin or in sight: the map says what they are, and the plate they lie on is named after its place
 const WORDED = /^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face|body)|cabinet_(side_left|side_right|top|bottom|back)|cover_(floor|side_left|side_right|front)|lock_(bar|cover|portal))$/, worded = part => WORDED.test(part);
 

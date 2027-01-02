@@ -188,6 +188,9 @@ socket_taper = true;
 drawer_lock = "none"; // [none, blade]
 
 /* [Hidden] */
+// EXPERIMENTAL, not printed yet. A top with land on it: the highest the land may stand over the top's face, in mm. 0: the top as it is. The top is then a block with upright edges, so much higher, and whoever makes the
+// land cuts it to its shape from above (lib/land_top.scad). Every joint stays where it is, so such a top goes on a cabinet with a plain one. Nothing can be stacked on it
+top_land = 0;
 // Print the labels and fold-out pulls of this drawer only (0: the lowest). -1: of all
 only_drawer = -1;
 // The standard handle stands on its front and is a body of its own, `drawer_face_pull`, when it has another color. true: the front comes without it. (The view always has it apart: unit `pull`)
@@ -200,6 +203,9 @@ bin_no = 0;
 joint_fit = 0;
 // How firmly the cabinet's panels sit at the end of their way. easy: on every printer, with a little play. snug: only for a printer whose numbers on the fit board are known
 joint_hold = "easy"; // [easy, snug]
+// WHERE THE NAMES STAND on the parts. true: where a part meets its neighbor, so nobody reads one in a cabinet that is put together. false: as in the released design 2, every part byte for byte (configurator/tests/names_switch_test.js).
+// This line is the only switch. The model reads it in lib/for_this_model.scad and lib/one_layer_sliders.scad, the 3D view by customizer.js and units.js. With false the pictures behind the sliders have to be off too: the old names stand where they are drawn
+names_hidden = false;
 $fn = 40;
 eps = 0.01;
 // The configurator builds the view from units (artifact/render.js): one part or one group of small parts, each in its own frame, without the drawer's
@@ -397,6 +403,7 @@ include <lib/line_words.scad>
 include <lib/lever_mark.scad>
 include <lib/for_this_model.scad>
 include <lib/floor_base.scad>
+include <lib/land_top.scad>
 
 // ---------------------------------------------------------------- placement
 // Map a local frame onto the model: local X -> u, local Y -> v, local Z -> w, origin -> o.
@@ -736,17 +743,17 @@ module panel_on_wall(z, R) for (x = [cab_x0, cab_x1 - 1], r = R) translate([x, r
 module cabinet_top() {
     difference() {
         // prints top face up: chamfer underneath (bed), round on top 
-        union() { panel_blank(cab_z1, cab_z1 + panel_t, ["chamfer", panel_edge_chamfer], ["round", pe_r]); panel_on_wall(cab_z1, xw_y0 > 0 ? [[0, xw_y0 + 0.5]] : []); drawer_lock_top_blank(); }
+        union() { if (top_land > 0) lt_blank(); else panel_blank(cab_z1, cab_z1 + panel_t, ["chamfer", panel_edge_chamfer], ["round", pe_r]); panel_on_wall(cab_z1, xw_y0 > 0 ? [[0, xw_y0 + 0.5]] : []); drawer_lock_top_blank(); }
         xp_cut(true);
         
         // underside (hidden once assembled): which panel, and which way is front
         words("cabinet_top");
         top_panel_cut();
-        side_by_side_panel_cut(true);
-        feet_top_cut();
+        if (top_land == 0) side_by_side_panel_cut(true);
+        if (top_land == 0) feet_top_cut();        // (each by itself: cut as one body the top would come out in other triangles than the released one)
         drawer_lock_top_cut();
     }
-    top_panel_add();
+    if (top_land == 0) top_panel_add();
     drawer_lock_top_add();
 }
 

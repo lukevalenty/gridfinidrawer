@@ -177,7 +177,7 @@ function ofHandle(mid, x) {
 // Only these two: they change the picture and not the design. A moment later, so that nothing blinks while the mouse is on its way somewhere; and they stay a moment, also while it goes over a neighbor to the button.
 // What is selected stays selected, and the camera stays if the open drawer fits into the picture. Only in another cabinet than the one one works on that one is selected first: the drawers of the others are pictures and cannot open
 let passed = null, next = null, wait = 0, looked = 0; const alike = (a, b) => !a === !b && (!a || a.id === b.id && a.k === b.k);
-const calm = () => Stage.on && !writing && !window.Palette?.on && !G.no3d && !G.view.guest && !Stage.placing && $('wsmenu').hidden, still0 = () => { clearTimeout(wait); wait = 0; }, forget = () => { still0(); next = null; if (passed) { passed = null; G.draw(); } };
+const calm = () => Stage.on && !writing && !(window.Palette?.on || window.Artwork?.on || window.ThemesUI?.on) && !G.no3d && !G.view.guest && !Stage.placing && $('wsmenu').hidden, still0 = () => { clearTimeout(wait); wait = 0; }, forget = () => { still0(); next = null; if (passed) { passed = null; G.draw(); } };
 function passing(e) {
   if (!calm()) return null; const h = Stage.hit(e.clientX, e.clientY), s = Workspace.sel, i = h && !h.g && Project.item(h.id); if (!i || Project.isOwn(i.state)) return null; const get = Project.facts(h.id).get; if (get('only_bins')) return null;
   if (h.k !== undefined) return s.type === 'drawer' && !s.ks && s.id === h.id && s.k === h.k ? null : { id: h.id, k: h.k };      // (the selected one has its own)
@@ -205,7 +205,7 @@ controls.addEventListener('start', () => { turning = true; G.draw(); }); control
 // those of a cabinet come with the mouse or a finger on the picture and go when one works beside it: a cabinet is what is selected most of the time
 const near = on => { if (here !== on) { here = on; G.draw(); } };
 stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') near(true); }); stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !held) near(false); }); addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') near(stage.contains(e.target)); }, true);
-function wanted() { const s = Workspace.sel; if (!Stage.on || writing || window.Palette?.on || G.no3d || G.view.guest || turning || Stage.moving || !s || s.type === 'project' || s.id !== Project.now.active || !Project.item(s.id)) return []; return s.type === 'bin' ? ofBin(s) : s.type === 'drawer' ? ofDrawer(s) : here ? ofCabinet(s) : []; }
+function wanted() { const s = Workspace.sel; if (!Stage.on || writing || (window.Palette?.on || window.Artwork?.on || window.ThemesUI?.on) || G.no3d || G.view.guest || turning || Stage.moving || !s || s.type === 'project' || s.id !== Project.now.active || !Project.item(s.id)) return []; return s.type === 'bin' ? ofBin(s) : s.type === 'drawer' ? ofDrawer(s) : here ? ofCabinet(s) : []; }
 function button(id) { const b = make('div', 'grip3'); b.setAttribute('aria-hidden', 'true'); b.dataset.grip = id; b.passing = /^h(open|handle)$/.test(id); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"></svg>`; layer.append(b); buttons.set(id, b); return b; }
 // They are only drawn there. What counts is where the finger really is: browsers give a finger that comes down beside a button to the button, and then the thing would move instead of the view
 const canvas = stage.querySelector('canvas'), REACH = 22;

@@ -82,7 +82,7 @@ async function make({ design: d, kit, plan: X, pic, map = null, paper = 'a4', li
   let p = doc.page(); const whole = { id: 'whole', done: X.whole, still: [], move: [], bright: true, show: 0, turned: '' }; let s = 34; while (p.measure(name, s) > W - 2 * M && s > 12) s--;
   p.text(name, M, M + 44, { size: s, bold: true }); p.text(`${d.closed.map(Math.round).join(' × ')} mm`, M, M + 66, { size: 13, color: GREY });
   let head = 120; const xp = root.Experimental.text();
-  if (xp) { const wide = [], most = W - 2 * M; for (const w of (xp.wait || '').split(' ').filter(Boolean)) { const l = wide.length - 1; if (l >= 0 && p.measure(`${wide[l]} ${w}`, 9.5) <= most) wide[l] += ` ${w}`; else wide.push(w); } const rows = [...wide, xp.lead, ...xp.names.map(n => `-  ${n}`), xp.tail]; rows.forEach((t, i) => p.text(t, M, M + 90 + i * 13, { size: 9.5, color: t === xp.lead || t === xp.tail ? GREY : INK })); head += 8 + rows.length * 13; }
+  if (xp) { const rows = [xp.lead, ...xp.names.map(n => `-  ${n}`), xp.tail]; rows.forEach((t, i) => p.text(t, M, M + 90 + i * 13, { size: 9.5, color: i && i < rows.length - 1 ? INK : GREY })); head += 8 + rows.length * 13; }
   pic.load(whole); { const h = H - 130 - head; p.image(pic.still(pic.fit(pic.corners(whole), 30, 24, W - 2 * M, h, 0.03), dpr, 1.1), M, head, W - 2 * M, h); }
   if (!X.tools) DR.noTools(p, M, H - M - 58, 58);
   if (link) { const w = 92, x = W - M - w, yy = H - M - w; p.modules(root.QR.make(link), x, yy, w); p.text('See every step move', x - 16, yy + 42, { size: 13, bold: true, align: 'right' }); p.text('Scan the code with your phone or tablet', x - 16, yy + 58, { size: 9.5, align: 'right', color: GREY }); p.link(x - 210, yy, w + 210, w, link); }
@@ -110,6 +110,8 @@ async function make({ design: d, kit, plan: X, pic, map = null, paper = 'a4', li
     const yy = M - 6 + slot * (ch + gap); if (slot) p.line([[M, yy - gap / 2], [W - M, yy - gap / 2]], { stroke: '#c9ccd2', lw: 0.8 });
     DR.card(p, pic, st, M, yy, cwid, ch, { text: 7.6, zoom: true, dpr, line: 0.95, stamps }); slot++; await tick();
   }
+  // whose heights and maps the drawers show, and what somebody who sells prints has to say
+  { const t = (d.paint || {}).theme, N = t && root.Topo ? [t.id ? t : null, ...Object.values(t.one || {})].filter(Boolean).map(r => root.Topo.notes(r)).filter(Boolean) : []; if (N.length) { p = doc.page(); let y = M + 24; p.text('Where the map is from', M, y, { size: 18, bold: true }); y += 26; const say1 = s => { let l = ''; const out = () => { p.text(l, M, y, { size: 10.5 }); y += 15; l = ''; }; for (const w of s.split(' ')) { if (l && p.measure(l + ' ' + w, 10.5) > W - 2 * M) out(); l = l ? l + ' ' + w : w; } if (l) out(); y += 6; }; for (const s of new Set(N.flatMap(n => [...n.lines, n.sell]).filter(Boolean))) say1(s); } }
   doc.pages.forEach((q, i) => { if (i) doc.painter(q).text(String(i + 1), W / 2, H - 16, { size: 8.5, align: 'center', color: GREY }); });
   return doc.blob(name);
 }

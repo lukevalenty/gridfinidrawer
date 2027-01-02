@@ -12,6 +12,8 @@
 (function (root) {
 'use strict';
 const F = typeof module !== 'undefined' && module.exports ? require('./filaments.js') : root.Filaments;
+const M = (f, n) => typeof module !== 'undefined' && module.exports ? require(f) : root[n], Themed = () => M('./theming.js', 'Theming'), Worn = () => M('./skins.js', 'Skins');      // themes (paint.theme), and what lies on a part
+const A = typeof module !== 'undefined' && module.exports ? require('./art.js') : root.Art;      // a picture on the outside: paint.art
 const TEXT = '10100', SEEN = 1.8, BASE = F.TYPES[0].id, BED = Object.keys(F.PRINTER)[0], BASE_BIN = '10104';      // BASE: the type to fall back to       // SEEN: the least contrast at which text still shows
 // body: the filament it starts with (feet: the printer's first TPU that prints with its usual hotend, in black); t: false: carries no text; like: takes that group's color until it gets its own
 const GROUPS = [
@@ -92,14 +94,24 @@ const binBody = (c, bed) => onPrinter(F.known(c) && F.get(c).family !== 'TPU' ? 
 const ground = (paint, k, what) => { const p = piece(k), q = paint.piece || {}; return p.of === 'drawer_face' && what === 'text' && ((q['one_bottom_' + p.n] || {}).body || (q.one_bottom || {}).body) ? 'one_bottom_' + p.n : k; };
 // the filament of a piece ('body'), of the text on it ('text') or of its symbols ('use'); bed: the printer's key (fit.js)
 function filament(paint, k, what, bed) {
+  // a picture on this part: 'art:code' is the filament of one of its colors; 'art' only says whether two parts have the same one on them
+  if (what.startsWith('art:')) return sticks(onPrinter(what.slice(4), bed), filament(paint, k, 'body', bed), bed); if (what === 'art') { const p = piece(k); return p && ['drawer_face', 'handles', 'drawer_side_left', 'drawer_side_right'].includes(p.of) && (paint.art || paint.theme) && Worn() ? Worn().sign(paint, p.n, p.of) : ''; }
   if (what.startsWith('body<')) return binBody(what.slice(5), bed); if (what.startsWith('text<')) { const [, w, b] = what.split('<'); return textOn(binBody(b, bed), onPrinter(F.known(w) ? w : ((paint.piece || {}).bins || {}).text || shared(paint, 'bins', 'text', null, bed), bed), bed); }
   // (words on bins: 'text:code' is the color of one bin's own; 'words': on bins that are part of a drawer, as on all bins but readable on that drawer)
   const w = what.startsWith('text:') ? what.slice(5) : what === 'words' ? ((paint.piece || {}).bins || {}).text || shared(paint, 'bins', 'text', null, bed) : ''; if (w) return textOn(filament(paint, k, 'body', bed), onPrinter(F.known(w) ? w : TEXT, bed), bed);
-  const p = piece(k), g = group(p.g), q = paint.piece || {}, of = w => (q[p.own || k] || {})[w] || (p.of && (q[p.of] || {})[w]), own = of(what);
-  if (p.g === 'pull') { const c = own || (paint.body || {}).pull, on = filament(paint, p.of ? front(p.n) : 'drawer_face', 'body', bed); return c ? sticks(onPrinter(c, bed), on, bed) : on; }
-  if (p.g === 'one') { const on = filament(paint, p.own ? each('drawer_body', p.n) : p.of ? front(p.n) : 'drawer_face', 'body', bed); return own ? sticks(onPrinter(own, bed), on, bed) : on; }
-  if (what === 'body') return own ? onPrinter(own, bed) : bodyOf(paint, g, bed);
-  return textOn(filament(paint, ground(paint, k, what), 'body', bed), onPrinter(own || shared(paint, g.k, what, of, bed), bed), bed);
+  const p = piece(k), g = group(p.g), q = paint.piece || {}, of = w => (q[p.own || k] || {})[w] || (p.of && (q[p.of] || {})[w]), own = of(what), T = !own && paint.theme && Themed() ? Themed().color(paint, p, what) : '';      // (T: what its theme gives it. Anything set by hand goes before)
+  if (p.g === 'pull') { const c = own || (paint.body || {}).pull || T, on = filament(paint, p.of ? front(p.n) : 'drawer_face', 'body', bed); return c ? sticks(onPrinter(c, bed), on, bed) : on; }
+  if (p.g === 'one') { const on = filament(paint, p.own ? each('drawer_body', p.n) : p.of ? front(p.n) : 'drawer_face', 'body', bed); return own || T ? sticks(onPrinter(own || T, bed), on, bed) : on; }
+  if (what === 'body') { const B = paint.body || {}; return own ? onPrinter(own, bed) : T && !B[g.k] && !(g.like && B[g.like]) ? onPrinter(T, bed) : bodyOf(paint, g, bed); }
+  const on = filament(paint, ground(paint, k, what), 'body', bed); if (what === 'text' && !own && ((paint.art || []).length || paint.theme) && A) { const c = inkOf(paint, k, on, bed); if (c) return c; }
+  return textOn(on, onPrinter(own || (T && !(paint.text || {})[g.k] && !(paint.text || {}).all ? T : '') || shared(paint, g.k, what, of, bed), bed), bed);
+}
+// The name on a part with a picture takes one of the picture's colors, whichever shows best: one spool less. '': the picture has none that shows
+const ART_ON = { cabinet_side_left: 'left', cabinet_side_right: 'right', cabinet_top: 'top' };
+function inkOf(paint, k, on, bed) {
+  const p = piece(k), l = paint.art && A.layerOf(paint.art, p.of === 'drawer_face' ? 'front_' + p.n : ART_ON[k] || '-'), t = !l && paint.theme && Themed() && p.g !== 'label' ? Themed() : null; if (l && (l.ink === 'groove' || l.how === 'relief' && l.ink !== 'steps')) return '';
+  const r = t && t.of(paint.theme, p.n), a = r && t.about(r.id), list = l ? (l.colors || []).slice(1, A.nOf(l)) : a && (p.of === 'drawer_face' || ART_ON[k] || Themed().shows(r, a) && /^drawer_side/.test(p.of || '')) ? (Array.isArray(r.pal) ? r.pal : a.pals[(r.pal || 0) % a.pals.length].c) : []; if (!list.length) return '';
+  const c = list.filter(Boolean).map(x => sticks(onPrinter(x, bed), on, bed)).sort((a, b) => contrast(F.get(b).hex, F.get(on).hex) - contrast(F.get(a).hex, F.get(on).hex))[0]; return c && contrast(F.get(c).hex, F.get(on).hex) >= SEEN ? c : '';
 }
 // what of a drawer in one piece can have its own color; body: its front clicks on. grip: the handle is printed on it. Its layers: lib/drawer_colors.scad
 const partsOf = (n, body, grip) => body ? ['body_sides_' + n, 'body_back_' + n] : ['one_sides_' + n, 'one_back_' + n, 'one_bottom_' + n, ...(grip ? ['one_pull_' + n] : [])];
@@ -121,6 +133,7 @@ for (let n = 0; n < FRONTS; n++) for (const k of ['drawer_floor', 'drawer_body']
 const ofHex = hex => HEX.get(hex) || (String(hex).startsWith('bins|') ? { k: 'bins', what: hex.slice(5) } : null) || (String(hex).startsWith('ink:') ? { k: 'bins', what: 'text:' + hex.slice(4) } : null);
 // which piece a printed part (or its second-color body) belongs to
 function ofPart(part, own) {            // own: the drawer front it is, when fronts differ
+  if (/^art:/.test(part)) { const [, k, , , ...c] = part.split(':'); return { k: own || k, what: 'art:' + c.join(':') }; }      // (plater.js: artOn)
   if (part === 'lock_top_marks') return { k: 'cabinet_top', what: 'use' };
   if (part === 'lock_cover') return { k: 'cabinet_top', what: 'body' };
   if (/^(front|cover)_pin/.test(part)) return { k: own || 'drawer_face', what: 'body' };      // the pins have the color of their front
@@ -152,12 +165,14 @@ function moveFronts(paint, from) {
     for (let n = 0; n < FRONTS; n++) delete o.piece[each(k, n)];
     from.forEach((was, n) => { const q = was === undefined ? null : (paint.piece || {})[each(k, was)]; if (q) o.piece[each(k, n)] = q; });
   }
+  if (paint.art) { o.art = paint.art.flatMap(l => { const m = /^front_(\d+)$/.exec(l.on); if (!m) return [l]; const n = from.indexOf(+m[1]); return n < 0 ? [] : [{ ...l, on: 'front_' + n }]; }); if (!o.art.length) delete o.art; }
+  if (paint.theme) { const by = m => m && Object.fromEntries(from.flatMap((was, n) => m[was] ? [[n, m[was]]] : [])), t = o.theme = { ...paint.theme }; if (t.one) t.one = by(t.one); if (t.c) { t.c = { ...t.c }; for (const w of ['face', 'handle', 'scoop', 'label', 'ink', 'inside', 'sideInk']) if (t.c[w]) t.c[w] = by(t.c[w]); } if (!t.id && !Object.keys(t.one || {}).length) delete o.theme; }
   return o;
 }
 // what single drawers have of their own: { drawer_side_left: { body, text } ... } of drawer n; and the same given to one
 const ofDrawer = (paint, n) => Object.fromEntries(EACH.map(k => [k, ((paint || {}).piece || {})[each(k, n)]]).filter(x => x[1]));
 // drawers whose fronts print alike: [[0, 2], [1]]; ks: the drawers to sort; pull(k): the handle is printed on it
-const sameFronts = (paint, ks, bed, pull = () => false) => alike(paint, ks, bed, k => [[front(k), 'body'], [front(k), 'text'], ...(pull(k) ? [['pull_' + k, 'body']] : [])]);
+const sameFronts = (paint, ks, bed, pull = () => false) => alike(paint, ks, bed, k => [[front(k), 'body'], [front(k), 'text'], [front(k), 'art'], ...(pull(k) ? [['pull_' + k, 'body']] : [])]);
 // the same for any part. of(k): what is printed of drawer k: [[piece, what] ...]
 function alike(paint, ks, bed, of) {
   const m = new Map();
@@ -194,6 +209,8 @@ function clean(p, bed, gone = {}) {      // gone: { code: { hex, family } }, for
     const c = code(obj(q)[w], k === 'feet');
     if (c && carries(group(piece(k).g), w) && (w !== 'use' || piece(k).use)) (o.piece[k] = o.piece[k] || {})[w] = c;
   }
+  if (p.art && A) { const l = A.tidy(p.art, c => F.known(c) && F.get(c).family !== 'TPU'); if (l.length) o.art = l; }
+  if (p.theme && Themed()) { const t = Themed().tidy(p.theme, c => F.known(c) && F.get(c).family !== 'TPU'); if (t) o.theme = t; }
   return o;
 }
 // whether the slider levers have a color of their own (lv_ink in the model); get(name): a setting's value

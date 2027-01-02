@@ -98,12 +98,14 @@ async function show() {
   S = { raw: all, made: false, plan: null, spare: [], tint: [] }; sort(); state = 'making'; part01 = 0; draw(); if (making) { Engine.stop(); while (making) { await sleep(50); if (stop()) return; } }
   while (G.engine === 'loading') { await sleep(200); if (stop()) return; }
   try {
+    // (planned before its pattern or its map was there: wait for them, and plan again)
+    if (entries(all).some(({ e }) => e.late)) { await G.patterns([...new Set(entries(all).filter(({ e }) => e.late).map(({ c }) => c.st))]); if (!stop()) show(); return; }
     if (entries(all).some(({ c, e }) => !bits.has(keyOf(c, e)))) { making = true; try { await make(all, (i, n) => { part01 = i / n; if (!stop()) { status(); K.tell('making', 'Making the parts to see how long they take', part01); } }, stop); } finally { making = false; } }
     if (stop()) return;
     for (const s of all) { s.full = s.parts.map(e => part(s.c, e, s.place)); if (s.slide) s.slideFull = s.slide.map(e => part(s.c, e, s.place)); } if (all.keys) all.keys.full = all.keys.parts.map(e => part(e.c, e)); S.made = true; sort();
   } catch (e) { if (stop() || e.message === 'cancelled') return; root.console.error(e); state = '';
     // (the engine's files come when the first part is made: without the internet it is not the settings' fault, and it goes on as soon as there is some)
-    const net = Engine.lost(e); error = net ? 'This needs the internet. It goes on by itself when you are online again.' : `${e.part || 'These parts'} cannot be made here with these settings.`; draw(); K.tell('error', error);
+    const net = !e.say && Engine.lost(e); error = e.say ? e.say : net ? 'This needs the internet. It goes on by itself when you are online again.' : `${e.part || 'These parts'} cannot be made here with these settings.`; draw(); K.tell('error', error);
     if (net) { const said = error, again = () => { root.removeEventListener('online', again); clearTimeout(t); if (!stop() && error === said) show(); }, t = setTimeout(again, 20000); root.addEventListener('online', again); } return; }
   K.side(); look(); plan();
 }
@@ -206,7 +208,7 @@ function runsLow(key) { const n = {}, out = []; for (const g of S.plan.steps) { 
 function buttons(s, g, big) {
   const P = g ? g.res.printers.filter(p => p.plates.length) : [], no = Host.files === null, busy = K.writing;
   return `<div class="sp-do">${no ? '' : g ? P.map((p, i) => `<button type="button"${big && !i ? ' class="primary"' : ''} data-do="file" data-k="${esc(s.key)}" data-p="${esc(p.id)}">${P.length > 1 ? `Get print file for ${esc(p.name)}` : 'Get print file'}</button>`).join('') : `<button type="button"${big ? ' class="primary"' : ''} disabled>Get print file</button>`}
-    ${!builds(s) ? '' : `<button type="button" data-do="how" data-k="${esc(s.key)}">How to put it together</button>`}
+    ${!builds(s) ? '' : `<button type="button" data-do="how" data-k="${esc(s.key)}">Instructions</button>`}
     <label class="pv-tickbox"><input type="checkbox" data-do="done" data-k="${esc(s.key)}"${g ? '' : ' disabled'}><span>Printed<span class="sr">: ${esc(s.title)}</span></span></label></div>${g && g.res.unplaced.length ? `<div class="notice calm"><b>Not in this file</b>${g.res.unplaced.map(u => `<p>${esc(u.name)} ×${u.qty}: ${esc(u.why)}.</p>`).join('')}</div>` : ''}<p class="note sp-say" role="status">${esc(said[s.key] || '')}</p>`;
 }
 const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>', DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>', CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg>';
@@ -229,7 +231,7 @@ function draw() {
   if (a.length > 1) h += `<section><h3>After that, when you like</h3><p class="note">${why()}</p>${other1()}<ol class="sp-list">${a.slice(1).map((x, j) => { const q = S.plan && S.by.get(x.key), i = j + 1, b = (by, icon, t) => `<button type="button" data-do="move" data-k="${esc(x.key)}" data-by="${by}" aria-label="${t}: ${esc(x.title)}"${Steps.movable(a, i, by) ? '' : ' disabled'}>${icon}</button>`;
     return `<li data-key="${esc(x.key)}"><details data-open="${esc(x.key)}"${open[x.key] ? ' open' : ''}><summary><span class="sp-no">${no(x)}</span><span><b>${esc(x.title)}</b>${x.of && x.kind !== 'frame' ? ` <span class="note">${K.J ? 'in ' : ''}${esc(x.of)}</span>` : ''}<small>${q ? facts(q) + '.' + date(x) : '…'}</small></span></summary><p>${esc(after(x, i))}</p>${buttons(x, q, false)}${platesOf(x, q)}${x.kind === 'frame' ? '' : `<button type="button" class="linkish" data-do="skip" data-k="${esc(x.key)}">Leave this one out</button>`}</details><span class="sp-move">${b(-1, UP, 'Earlier')}${b(1, DOWN, 'Later')}</span></li>`; }).join('')}</ol></section>`;
   if (S.left.length) h += `<section><h3>Left out</h3><ul class="sp-rows">${S.left.map(x => `<li><span>${esc(x.title)}${x.of ? ` <span class="note">${esc(x.of)}</span>` : ''}</span><button type="button" data-do="back" data-k="${esc(x.key)}">Print it after all</button></li>`).join('')}</ul></section>`;
-  if (done().length) h += `<section><h3>Printed</h3><ul class="sp-rows">${done().map(d => { const x = S.all.find(y => y.key === d.key); return `<li><span class="sp-ok">${CHECK}${esc(x ? x.title : d.title)}${x && S.open.some(y => y.key === d.key) && S.made ? '<span class="note"> (some parts of it)</span>' : ''}</span>${x && builds(x) ? `<button type="button" data-do="how" data-k="${esc(d.key)}">How to put it together</button>` : ''}<button type="button" class="linkish" data-do="undo" data-k="${esc(d.key)}">Not printed</button></li>`; }).join('')}</ul></section>`;
+  if (done().length) h += `<section><h3>Printed</h3><ul class="sp-rows">${done().map(d => { const x = S.all.find(y => y.key === d.key); return `<li><span class="sp-ok">${CHECK}${esc(x ? x.title : d.title)}${x && S.open.some(y => y.key === d.key) && S.made ? '<span class="note"> (some parts of it)</span>' : ''}</span>${x && builds(x) ? `<button type="button" data-do="how" data-k="${esc(d.key)}">Instructions</button>` : ''}<button type="button" class="linkish" data-do="undo" data-k="${esc(d.key)}">Not printed</button></li>`; }).join('')}</ul></section>`;
   if (s) h += `<section><h3 id="sp-pace">How often do you print?</h3><div class="seg sp-pace" role="group" aria-labelledby="sp-pace">${PACE.map(([v, t]) => `<button type="button" data-do="pace" data-v="${v}" aria-pressed="${v === pace()}">${t}</button>`).join('')}</div>${pace() ? `<p class="note">The dates are only a rough idea. Nothing goes wrong if it takes longer.${K.printers().filter(p => !p.off).length > 1 ? ' Counted for each printer.' : ''}</p>` : ''}</section>`;
   if (S.plan) h += total1(S.plan, a.length) + ways();
   if (off.length) h += `<p class="note">Not used for this: ${esc(list(off.map(p => p.name)))}. <button type="button" class="linkish" data-do="allon">Use every printer</button></p>`;
@@ -313,7 +315,9 @@ function gfdOf(c) {
 }
 const onFloor = (c, over) => { const st = { ...c.st, params: { ...c.st.params, ...over } }; return { ...c, st, v: K.valuesOf(st, {}) }; };
 function how(key) {
-  const s = S.all.find(x => x.key === key), what = Steps.howto(S.order, s, Drawers.list(s.c.v));
+  // (the list goes along. A drawer has its own page there, everything else is shown as the step is)
+  const s = S.all.find(x => x.key === key), id = s.place.replace(/#\d+$/, ''), on = Project.item(id) ? s.kind === 'drawer' ? { type: 'drawer', id, k: s.k } : { type: 'cab', id } : null; if (on) { Workspace.select(on, { stayPage: true, quiet: true, force: true }); if (s.kind === 'drawer') { UI.show('How'); return; } }
+  const what = Steps.howto(S.order, s, Drawers.list(s.c.v));
   root.InstructionsView.open({ title: s.title, file: s.file, whole: !!K.J && s.kind === 'frame', link: K.J ? '' : root.Designs.stepsLink(), design: () => { const g = gfdOf(s.floor ? onFloor(s.c, s.floor) : s.c), d = Instructions.design(g), o = Instructions.only(d, what); return { ...o, filaments: g.filaments(what.parts) }; } });
 }
 

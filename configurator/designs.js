@@ -34,7 +34,7 @@ function got(docs, certain) {
 Host.account().then(a => { account = a; if (a) a.listen(got, () => { sure = false; render(); }); }).catch(() => {});
 
 // ---- changing the list; d null: remove. Returns the step for Undo.
-const render = () => { if (window.Desk && window.UI && UI.tab === 'Designs') Desk.projects(); };
+const render = () => { if (window.Desk && window.UI && UI.tab === 'Home') Home.show(); };
 function change(id, d) {
   const before = designs.find(x => x.id === id) || null;
   designs = designs.filter(x => x.id !== id);
@@ -206,23 +206,25 @@ document.addEventListener('paste', e => {
 // ---- files, as an extra. One cabinet as always: { gridfinidrawer: 1, name, state }. A project of several: { gridfinidrawer: 1, name, project }
 async function toFile(p, name) {
   const say = t => { $('filenote').textContent = t; }, one = p.items.length === 1, i = p.items[0], { active, guest, ...rest } = p;
-  try { await Host.files.save({ filename: `${G.fileName(name) || 'cabinet'}.json`, data: new Blob([JSON.stringify({ gridfinidrawer: 1, name, ...(one ? { state: i.state } : { project: rest }) })], { type: 'application/json' }) }); say(`${name} is saved to a file.`); return true; } catch (_) { say('Not saved.'); return false; }
+  // (the pictures on its cabinets go with it: a file is the one place beside this browser that has them)
+  const pics = await ArtStore.pack(p.items.flatMap(i => { const q = i.state.paint || {}, t = q.theme || {}; return [...(q.art || []).map(l => l.pic), ...[t, ...Object.values(t.one || {})].map(r => r.data).filter(Boolean)]; }));
+  try { await Host.files.save({ filename: `${G.fileName(name) || 'cabinet'}.json`, data: new Blob([JSON.stringify({ gridfinidrawer: 1, name, ...(Object.keys(pics).length ? { pics } : {}), ...(one ? { state: i.state } : { project: rest }) })], { type: 'application/json' }) }); say(`${name} is saved to a file.`); return true; } catch (_) { say('Not saved.'); return false; }
 }
 $('fromfile').addEventListener('click', () => $('filein').click());
 $('filein').addEventListener('change', async () => {
   const f = $('filein').files[0]; $('filein').value = '';
   if (!f) return;
   try {
-    if (f.size > 1e6) throw new Error('too big');
-    const o = JSON.parse(await f.text()); if (!o || !o.gridfinidrawer) throw new Error('not ours'); $('filenote').textContent = '';
+    if (f.size > 60e6) throw new Error('too big');
+    const o = JSON.parse(await f.text()); if (!o || !o.gridfinidrawer) throw new Error('not ours'); await ArtStore.unpack(o.pics); $('filenote').textContent = '';
     if (o.project) { const p = Project.tidy({ ...o.project, id: '', name: o.name }); if (!p) throw new Error('not ours'); if (p.items.some(i => !read(i.state))) throw new Error('newer'); arriveSet({ name: p.name, p }); return; }
-    if (!o.state || typeof o.state !== 'object') throw new Error('not ours'); arrive(earlier(o.state) ? G.design.asMade({ ...o.state, name: o.name }, '') : G.design.forLink(G.design.read({ ...o.state, name: o.name }), ''), true);
+    if (!o.state || typeof o.state !== 'object') throw new Error('not ours'); arrive(earlier(o.state) ? G.design.asMade({ ...o.state, name: o.name }, '') : (d => { const { art, theme } = G.design.read(o.state).paint || {}, params = { ...d.params }; if (!d.paint || !art && !theme) return d; if (theme) delete params.theme; return { ...d, params, paint: { ...d.paint, ...(art ? { art } : {}), ...(theme ? { theme } : {}) } }; })(G.design.forLink(G.design.read({ ...o.state, name: o.name }), '')), true);
   } catch (e) { $('filenote').textContent = e.message === 'newer' ? TOLD.newer : 'This is not a design from this page.'; }
 });
 
 // the address on printed instructions: this design, open at its steps. Without the name of who made it
 const stepsLink = (st = G.state) => `${Host.open}#d-${linkOf(st, '')}-steps`;
 // the address in a problem report: this design without its name and its maker
-const reportLink = () => `${Host.open}#d-${linkOf({ ...G.state, name: '' }, '')}`;
+const reportLink = () => `${Host.open}#d-${ShareCode.encode(G.design.forLink({ ...G.state, name: '' }, '', true))}`;      // (a report is public: it tells no more than the code on the back)
 window.Designs = { arriveSet, get coming() { return waiting; }, bare, read, stepsLink, reportLink, words, fromAddress, share, change, mirror, newer, toFile, get account() { return !!account && sure; }, get kept() { return kept; }, get list() { return designs; } };
 }

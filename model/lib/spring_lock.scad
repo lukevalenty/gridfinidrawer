@@ -102,7 +102,7 @@ module sl_marks_2d() translate([sl_wc, sl_my]) if (lock_marks_style == "words") 
         translate([sl_mx, 0]) text("UNLOCK", size = 4.2, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
     } else { translate([-sl_mx, 0]) lb_padlock_2d(false, 9.6, 8); translate([sl_mx, 0]) lb_padlock_2d(true, 9.6, 8); }
 sl_md = min(lt_md, 0.5);                         // three layers stay under them
-module sl_marks(over = 0) translate([0, 0, cab_z1 + panel_t - sl_md]) linear_extrude(sl_md + over) sl_marks_2d();
+module sl_marks(over = 0) translate([0, 0, cab_z1 + panel_t - sl_md + (top_land > 0 ? lt_min : 0)]) linear_extrude(sl_md + over) sl_marks_2d();
 // a post, from its outer side toward the window. As thick as bar, crossbar and slider let it be: it holds twice what the first ones did (4 x 1.5, one broke off in the hand).
 // It is narrower where it goes through the cover's plate, on the slider's side it leaves room for the knob's foot, and the bar's back stays 0.9 away from it at both ends (the lugs stop the bar, not the posts). (On the bed it stands alone until the beam's threads pull at its top)
 module sl_post(r) let (free = r != sl_right, y0 = sl_py[0], y1 = sl_py[1], foot = free ? [[-0.2, y0], [4.2, y0], [4.2, y1], [-0.2, y1]] : [[0, y0 + 0.7], [0.9, y0], [4.2, y0], [4.2, y1], [0, y1]])

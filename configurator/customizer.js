@@ -87,6 +87,8 @@ const Customizer = (() => {
       if (!g) groups.push(g = { name: p.section, params: [] });
       g.params.push(p);
     }
+    // (no setting, so it is not among them: where the parts' names stand. units.js asks for it)
+    const at = /^names_hidden\s*=\s*(true|false);/m.exec(files[main]); if (at) params.names_hidden = at[1] === 'true';
     return { params, groups };
   }
 

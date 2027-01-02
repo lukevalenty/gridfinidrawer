@@ -20,7 +20,7 @@ const DRAWER = {
   drawer_side_left: [...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides'],
   drawer_side_right: ['grid_width', ...EACH, 'u', 'beside_slim', 'drawer_lock', 'slides'],
   drawer_back: ['grid_width', ...EACH, 'u', 'bins'],
-  drawer_face: ['grid_width', ...EACH, 'u', 'handle_style', 'safe_edges', 'front_side_gap'],
+  drawer_face: ['grid_width', ...EACH, 'u', 'bins', 'handle_style', 'safe_edges', 'front_side_gap'],      // (bins: its name stands in front of the bottom's edge, if the bottom is thick)
   front_pin_left: ['grid_width', ...EACH, 'u', 'slides', 'safe_edges', 'front_side_gap'],      // the two pins that hold a front (lib/front_pins.scad), their backs rounded as it is; LEFT and RIGHT, or for a low front the same one twice
   front_pin_right: ['grid_width', ...EACH, 'u', 'slides', 'safe_edges', 'front_side_gap'],
   pull: ['grid_width', ...EACH, 'u', 'handle_style'],            // the standard handle on the front: a body of its own, so it can have another color
@@ -82,6 +82,7 @@ function Units(params, lit) {
     const compartments = (k, put, at) => { const l = (s.divider_layouts || [])[k]; put('divider_layouts', l && l.length ? [...Array(at).fill([]), l] : []); put('divider_height', s.divider_height); put('divider_scoops', s.divider_scoops); };
     const uses = d && (d.type === 'thin' ? THIN : d.type === 'slim' ? SLIM : { ...DRAWER, ...standing(d), ...(d.deep ? LONGER : {}) })[unit] || CABINET[unit];
     for (const name of uses) {
+      if (name === 'bins' && unit === 'drawer_face' && params.names_hidden === false) continue;      // (names_hidden in the model: with the names in their old places a front does not ask for the bottom)
       if (name === 'heights') { these(L, uses.includes('all_slides')); if (uses === SLIM[unit]) slot = me = k; }
       else if (name === 'all_slides') { if (L.some(x => x.made)) {
         put('wall_takes_both', s.wall_takes_both); const one = L.map((x, i) => s.simple_drawer_build === 'one_piece' && x.type === 'bins' && !Drawers.apart(n => s[n], i, x.u, x.wish));      // (the groove of one in one piece is lower: op_one in lib/one_piece.scad)
@@ -107,7 +108,7 @@ function Units(params, lit) {
         const kind = x => x.type === 'slim' ? s.bin_stacking_lip ? 4 : 'slim' : x.u < 5 ? 4 : 6, own = kind(d), H = L.filter(x => x.type !== 'thin').map(kind), low = H[0], l = [low, ...[...new Set(H)].filter(x => x !== low).sort()];
         put('num_drawers', l.length); o.drawer_bin_units = lit(l); slot = l.indexOf(own);
       }
-      else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back only asks whether bins stand in front of it
+      else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back and front only ask whether bins stand between them
         const b = d.bottom; put('drawer_bottom', name === 'bins' && b !== 'gridfinity' ? 'flat' : b);
         if (name === 'bottom' && b === 'things') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } put('drawer_things', [...Array(slot).fill([]), d.things]); put('bin_label_style', s.bin_label_style === 'click' ? 'engraved' : s.bin_label_style); }      // (there labels are engraved)
         if (name === 'bottom' && b === 'dividers') { if (!standing(d)) { put('num_drawers', 1); o.drawer_bin_units = lit([d.u]); } compartments(k, put, slot); }
@@ -221,7 +222,7 @@ function Units(params, lit) {
   }
   // all settings that are not the default, for the model's own checks
   const all = settings => Object.fromEntries(Object.entries(settings).filter(([k, v]) => (k in def || /^back_code_(rows|size)$/.test(k)) && !VIEW_ONLY.includes(k) && !same(v, def[k])).map(([k, v]) => [k, lit(v)]));
-  return { design, own, cover, coverPoses, measures, opens, plan, all, def };
+  return { names_hidden: params.names_hidden !== false, design, own, cover, coverPoses, measures, heights, opens, plan, all, def };
 }
 // The color tag of a body: by it paint.js knows the piece. For the cabinet's parts the model's own (functions pc, pt and pu); every drawer's parts are pieces of their own ('drawer_back_2|text').
 // body: 0 the part, 1 the text on it, 2 its symbols, 3 words on bins that are part of it; of a drawer in one piece 0 its front (where that clicks on, all of its body that has no color of its own: its bottom) and 4 its sides, 5 back, 6 bottom, 7 handle (lib/drawer_colors.scad). own: the bin's own colors { ink, color }

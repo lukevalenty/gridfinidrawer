@@ -43,6 +43,9 @@ const OLD_EDGES = 20;
 const OLD_TPU = 19, OLD_RUBBER = { h2d: '51107', h2dp: '51107', p3c: '56100' };
 const obj = v => v && typeof v === 'object' ? v : {}, own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plainText = t => String(t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 60).replace(/[\ud800-\udbff]$/, '');      // (never half a character)
+// A link has no pictures in it, and of a theme only the few letters that stand for it (theming.js: pack), as if they were a setting. Everything is drawn again from them
+const Theming = () => get('./theming.js', 'Theming');
+function light(o, back) { if (!o.paint || !(o.paint.art || o.paint.theme)) return o; const { art, theme, ...paint } = o.paint, s = theme && Theming() ? Theming().pack(theme, { share: true, back: back === true }) : ''; return { ...o, paint, params: s ? { ...o.params, theme: s } : o.params }; }
 // what the label font can print
 const printable = t => String(t === null || t === undefined ? '' : t).normalize('NFC').replace(/[^\u0020-\u007e\u00a1-\u024f\u0370-\u03ff\u0400-\u04ff\u2010-\u2026\u20ac]/g, '').replace(/ {2,}/g, ' ').slice(0, 60);
 
@@ -94,7 +97,7 @@ function Design(defs) {
     st.chosen = Fit.know(bed) || (Fit.know(made) && (o.chosen === undefined || !!o.chosen));      // (designs from before this question existed)
     if (o.chosen !== false && made && !Fit.know(made)) told.push('Its printer is no longer in the list. Choose yours.');
     // ---- before version 1: colors by the old color of a group, lock symbols with a setting of their own, no Use
-    let paint = o.paint, params = { ...obj(o.params) };
+    let paint = o.paint, params = { ...obj(o.params) }; if (typeof params.theme === 'string' && Theming()) { const t = Theming().unpack(params.theme); if (t) paint = { ...obj(paint), theme: t }; } delete params.theme;
     if (o.v === undefined) {
       if (!paint) { paint = Paint.migrate(obj(o.colours)); if (params.lock_marks !== 'none') delete params.lock_marks; }
       if (!own(Fit.USES, o.use) && params.carry_handle) st.use = 'carry';      // a cabinet with the carry handle was the Portable preset
@@ -156,15 +159,15 @@ function Design(defs) {
     return JSON.parse(JSON.stringify({ v: more ? V : 1, defaults: ShareCode.DEFAULTS.length - 1, auto: Object.fromEntries(ShareCode.AUTO.map(k => [k, under(k)])), ...s }));
   }
   // the same without what only changes the picture, for a link
-  function forLink(st, who) {
+  function forLink(st, who, back) {
     const o = write(st), params = {};
     for (const [k, v] of Object.entries(o.params)) if (Labels.of(def.get(k)).group !== 'view') params[k] = v;
-    delete o.sprung; return { ...o, who: who || '', bed: o.chosen ? o.bed : null, params };
+    delete o.sprung; return light({ ...o, who: who || '', bed: o.chosen ? o.bed : null, params }, back);
   }
   // an older design for a link, as it was made: it still says which one it is. no: the cabinet's number, which the code on its back has
   function asMade(o, who, no) {
     const params = {}; for (const [k, v] of Object.entries(obj(o.params))) if (!def.has(k) || Labels.of(def.get(k)).group !== 'view') params[k] = v; if (no > 1) params.cabinet_number = no; else if (no) delete params.cabinet_number;
-    return JSON.parse(JSON.stringify({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(o.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) }));
+    return JSON.parse(JSON.stringify(light({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(o.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) })));
   }
   return { sane, look, read, write, forLink, asMade, isAuto, rawDefault };
 }

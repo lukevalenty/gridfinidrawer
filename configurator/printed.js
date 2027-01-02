@@ -15,6 +15,8 @@
 //       left: still to print. printing: on a printer now. changed: printed for this place, but the design is another one since. recolored: counts, but it was printed in another color
 //       o: { without: ids of plates that do not count }
 //   Printed.share(parts, rows)   [{ id, qty }] of a plate as parts of the record: each gets the place that still needs it
+//   Printed.build(cab, ks, on)   these are put together (on: false: not any more). cab: id of the cabinet; ks: its drawers, -1: the cabinet itself. Ticked off by hand in the instructions
+//   Printed.isBuilt(cab, k)      is it?      record.built: [{ cab, drawer, at }]; the numbers of the drawers follow as with the parts
 //   Printed.on(f)           f() after every change, also one made in another tab
 // WHICH PART GOES WHERE: a part belongs to the drawer it was printed for. Only what its own drawer cannot use any more may serve another one, and only with the same shape in the same colors.
 // It belongs to the PROJECT (project.js: its id stays when cabinets are added, changed or taken out). A saved design or a link that is opened again has a new id: then the record is known by the design (sign).
@@ -77,7 +79,7 @@ const tidyPart = p => p && typeof p.id === 'string' && num(p.qty) ? { id: p.id.s
   ...(Array.isArray(p.form) && p.form.every(Number.isFinite) ? { form: p.form.map(v => +v.toPrecision(7)) } : {}), ...(Array.isArray(p.covers) ? { covers: p.covers.filter(c => Array.isArray(c) && Number.isInteger(c[0])).map(c => [c[0], String(c[1])]) } : {}), ...(p.said ? { said: text(p.said, 60) } : {}), cab: text(p.cab, 80), drawer: Number.isInteger(p.drawer) || /^gone/.test(p.drawer) ? p.drawer : -1 } : null;
 const tidyPlate = x => { const parts = list(x && x.parts).map(tidyPart).filter(Boolean); if (!parts.length) return null; const o = { id: text(x.id, 60) || newId(), key: text(x.key, 400), step: text(x.step, 120), title: text(x.title, 200), printer: text(x.printer, 60), state: ['planned', 'started', 'failed'].includes(x.state) ? x.state : 'printed', parts };
   if (o.state === 'planned' || o.state === 'started') for (const p of parts) delete p.failed; else o.state = parts.some(p => p.failed) ? 'failed' : 'printed'; for (const k of ['due', 'minutes', 'started', 'ended']) if (time(x[k])) o[k] = x[k]; return o; };
-const tidy = r => r && typeof r === 'object' && typeof r.id === 'string' ? { ...r, projects: list(r.projects).filter(x => typeof x === 'string'), sign: text(r.sign, 60), at: Number(r.at) || 0, order: list(r.order), skip: list(r.skip), plates: list(r.plates).map(tidyPlate).filter(Boolean), cabs: r.cabs && typeof r.cabs === 'object' ? r.cabs : {}, gone: list(r.gone) } : null;
+const tidy = r => r && typeof r === 'object' && typeof r.id === 'string' ? { ...r, projects: list(r.projects).filter(x => typeof x === 'string'), sign: text(r.sign, 60), at: Number(r.at) || 0, order: list(r.order), skip: list(r.skip), built: list(r.built).filter(b => b && typeof b.cab === 'string' && (Number.isInteger(b.drawer) || /^gone/.test(b.drawer))).map(b => ({ cab: b.cab.slice(0, 80), drawer: b.drawer, at: Number(b.at) || 0 })), plates: list(r.plates).map(tidyPlate).filter(Boolean), cabs: r.cabs && typeof r.cabs === 'object' ? r.cabs : {}, gone: list(r.gone) } : null;
 const placeOf = step => { const m = /^(.*#\d+)\/(.*)$/.exec(step || ''), k = m && /^[bd](\d+)/.exec(m[2]); return m ? { cab: m[1], drawer: k ? +k[1] : -1 } : { cab: '', drawer: -1 }; };
 // the record of before there was one for all (gfd-steps-v1: { jobs: [{ id, sign, state, order, skip, done: [{ key, title, at, parts: [{ id, part, name, form, body, qty, key }] }] }] })
 const fromSteps = j => tidy({ id: j.id, projects: String(j.id).startsWith('set:') ? [j.id.slice(4)] : [], sign: j.sign, at: j.at, state: j.state, ok: j.ok, no: j.no, order: j.order, skip: j.skip, old: true,
@@ -90,7 +92,7 @@ const G = root.gfd, heard = []; let jobs = [], cur = null, curId = '', saved = t
 const recall = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
 const read = () => { const o = recall(STORE); return o && o.v === 1 ? list(o.jobs).map(tidy).filter(Boolean) : null; };
 jobs = read() || list((recall('gfd-steps-v1') || {}).jobs).filter(j => j && typeof j.id === 'string' && Array.isArray(j.done)).map(fromSteps).filter(Boolean);
-const some = r => r.plates.length > 0 || r.order.length > 0 || r.skip.length > 0, fresh = id => ({ id: newId(), projects: [id], sign: '', at: 0, order: [], skip: [], plates: [], cabs: {}, gone: [] });
+const some = r => r.plates.length > 0 || r.built.length > 0 || r.order.length > 0 || r.skip.length > 0, fresh = id => ({ id: newId(), projects: [id], sign: '', at: 0, order: [], skip: [], built: [], plates: [], cabs: {}, gone: [] });
 // (another tab may have written meanwhile: only this record is replaced)
 function keep() {
   cur.at = Date.now(); if (curId && !cur.projects.includes(curId)) cur.projects = [...cur.projects, curId].slice(-40);
@@ -126,7 +128,7 @@ function record() {
   cur = r; if (r.old && mine) { rekey(r, at); delete r.old; keep(); } else if (!r.projects.includes(id)) keep(); if (mine) follow(); return cur;
 }
 const eachStep = (r, f) => { r.order = r.order.map(f); r.skip = r.skip.map(f); for (const x of r.plates) x.step = f(x.step); };
-function rename(r, a, b) { if (a === b) return; const f = k => k && k.startsWith(a + '#') ? b + k.slice(a.length) : k; eachStep(r, f); for (const x of r.plates) for (const p of x.parts) p.cab = f(p.cab); if (r.cabs[a]) { r.cabs[b] = r.cabs[a]; delete r.cabs[a]; } for (const g of r.gone) if (g.cab === a) g.cab = b; }
+function rename(r, a, b) { if (a === b) return; const f = k => k && k.startsWith(a + '#') ? b + k.slice(a.length) : k; eachStep(r, f); for (const x of r.plates) for (const p of x.parts) p.cab = f(p.cab); if (r.cabs[a]) { r.cabs[b] = r.cabs[a]; delete r.cabs[a]; } for (const g of [...r.gone, ...r.built]) if (g.cab === a) g.cab = b; }
 // The design changed. The numbers of its drawers follow, and a copy of it that is opened later is known by how it is then
 function follow() {
   const L = itemsNow().map(i => ({ id: i.id, ...lookAt(i) })), s = wholeSign(L.map(c => c.sign)); if (s === cur.sign && L.every(c => cur.cabs[c.id])) return;
@@ -138,6 +140,7 @@ function follow() {
     drawers.forEach((d, n) => { if (used.has(n)) return; const i = cur.gone.findIndex(g => g.cab === id && g.d[0] === d[0]); if (i >= 0) back.set(cur.gone.splice(i, 1)[0].t, n); }); cur.gone = cur.gone.slice(-60);
     const now = k => typeof k === 'string' ? back.has(k) ? back.get(k) : k : k < 0 ? k : to[k] === undefined ? k : to[k] >= 0 ? to[k] : name.get(k);
     for (const x of cur.plates) for (const p of x.parts) if (mine(p.cab)) { p.drawer = now(p.drawer); if (p.covers) p.covers = p.covers.map(([k, t]) => [now(k), t]).filter(c => typeof c[0] === 'number'); }
+    for (const b of cur.built) if (b.cab === id) b.drawer = now(b.drawer);
     eachStep(cur, key => { const m = /^(.*)#(\d+)\/([bd])(\d+|gone[a-z0-9]+)(.*)$/.exec(key || ''); return m && m[1] === id ? `${id}#${m[2]}/${m[3]}${now(/^\d/.test(m[4]) ? +m[4] : m[4])}${m[5]}` : key; });
   }
   // (what is printed keeps the number that is on it, but its drawer may have another one now: that is said once, after what the change itself has to say)
@@ -162,6 +165,8 @@ root.Printed = {
   put: l => change(r => put(r, [l].flat())), plan: l => change(r => { r.plates = r.plates.filter(x => x.state !== 'planned'); return put(r, [l].flat().map(x => ({ ...x, state: 'planned' }))); }),
   start: (id, at = Date.now()) => set(id, x => { x.state = 'started'; x.started = at; delete x.ended; all1(x); }), done: (id, at = Date.now()) => set(id, x => { x.state = 'printed'; x.ended = at; all1(x); }),
   fail: (id, parts, at = Date.now()) => set(id, x => { x.ended = at; all1(x, !parts); if (parts) for (const { id: p, qty } of parts) { let n = qty; for (const e of x.parts) if (e.id === p && n > 0) { const q = Math.min(n, e.qty - (e.failed || 0)); n -= q; if (q) e.failed = (e.failed || 0) + q; } } x.state = x.parts.some(e => e.failed) ? 'failed' : 'printed'; }),
+  build: (cab, ks, yes = true) => change(r => { const l = [ks].flat(); r.built = r.built.filter(b => !(b.cab === cab && l.includes(b.drawer))); if (yes) r.built.push(...l.map(drawer => ({ cab, drawer, at: Date.now() }))); }),
+  isBuilt: (cab, k = -1) => record().built.some(b => b.cab === cab && b.drawer === k),
   take: ids => { const s = new Set([ids].flat()); change(r => { r.plates = r.plates.filter(x => !s.has(x.id)); }); }, clear: () => change(r => { const l = r.plates; r.plates = []; return l; }),
   // the same settings again, but another cabinet of plastic: it starts with nothing, and the first one keeps its record
   another() { const r = record(), id = curId; r.projects = r.projects.filter(x => x !== id); r.sign = ''; curId = ''; keep(); curId = id; cur = fresh(id); follow(); keep(); tell(); },

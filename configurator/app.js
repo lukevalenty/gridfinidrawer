@@ -63,6 +63,8 @@ const camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
+// what a finger has turned goes on turning a little by itself. Before the camera is sent somewhere that has to end, or it arrives beside the place (on a slow phone far beside it)
+const rest = () => { const p = camera.position.clone(), t = controls.target.clone(); controls.enableDamping = false; controls.update(); controls.enableDamping = true; camera.position.copy(p); controls.target.copy(t); controls.update(); };
 controls.maxPolarAngle = Math.PI / 2;             // never from below the floor: there the cabinet is a black shape
 controls.addEventListener('change', () => draw());
 
@@ -191,7 +193,7 @@ ro.observe(stage);
 window.gfdDebug = () => ({ cam: camera.position.toArray().map(Math.round), target: controls.target.toArray().map(Math.round), up: camera.up.toArray(), box, rot: model.rotation.x });
 
 // ---------------------------------------------------------------- colors: a filament per kind of part, one for all text, and any piece on its own (the controls: colors.js)
-function paintMeshes() { for (const m of meshes) { const o = m.material; m.material = material(m.userData.hex); o.dispose(); } draw(); }
+function paintMeshes() { for (const m of meshes) { const o = m.material; m.material = material(m.userData.hex); o.dispose(); } if (hooks.dress && !no3d) hooks.dress(meshes, hooks.trial || state.paint); draw(); }
 function shownPieces() {              // pieces in the view, and which of them carry text or symbols in a second color
   const seen = new Map();
   for (const m of meshes) { const o = Paint.ofHex(m.userData.hex); if (o) for (const k of [o.k, Paint.piece(o.k).of]) if (k) { const own = o.what === 'words' ? 'bins' : k, q = seen.get(own) || {}; q[/^body/.test(o.what) ? 'body' : o.what === 'use' ? o.what : 'text'] = true; if (o.what === 'words') q.on = o.k; seen.set(own, q); } }
@@ -573,12 +575,22 @@ async function savable(say) {
 // A list of parts in their print position: {meshes, hardware}. over: settings that are different for this; say(i, part): it is being made. One run at a time (making).
 // st: the parts of another design (a whole state), not of the one on the screen
 // own: (e, part) -> a promise of the part, for parts of an older design (spare.js)
+// Patterns and maps of these designs have to be here before anything is planned: without them the fronts would come out plain and flat, and nobody would know. Waits for them, or says why there is no file
+const WAIT = 60000, MAPLESS = 'The heights of the map on this design are not here, so its fronts would come out flat. No file was made. Open Themes and load the map there, or open the project file it is in.', LIBLESS = 'The patterns of this design could not be loaded, so its fronts would come out plain. No file was made. This needs the internet: try again when you are online.';
+async function patterns(states = [state]) {
+  for (const s of states) {
+    const t = s && s.paint && s.paint.theme; if (!t || !window.Theming) continue; const get = s === state ? value : valueOf(s), geo = () => Theming.geo(get, t); if (Theming.lib && Theming.whole(t, geo())) continue;
+    let ok; try { ok = await Promise.race([(async () => { await Theming.load(); return Theming.prepare(t, geo()); })(), sleep(WAIT).then(() => { throw new Error('not in time'); })]); } catch (e) { console.warn(e); throw Object.assign(new Error('the patterns are missing'), { say: LIBLESS }); }
+    if (!ok || !Theming.whole(t, geo())) throw Object.assign(new Error('a map is missing'), { say: MAPLESS });
+  }
+}
 async function makeMeshes(plan, over, say, stopped, st, own, again) {
+  if (!own && plan.some(e => e.late)) { await patterns([st || state]); throw Object.assign(new Error('planned too early'), { say: 'The pattern of this design has only just arrived. Please press once more.', late: true }); }
   if (again) over = again.over; const meshes = [], hardware = [], base = again ? again.base : own ? [] : st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
   const render = own ? (part, e) => own(e, part) : (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
   // (one that cannot be made says which one it is: err.part)
   const named = (p, e) => { const q = p.catch(err => { if (err.message !== 'cancelled' && !err.part) err.part = e.name; throw err; }); q.catch(() => {}); return q; };
-  const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).map(sb => render(sb.part, e))].map(p => named(p, e)));
+  const todo = plan.map(e => [render(e.part, e), ...(e.subs || []).filter(sb => !sb.art).map(sb => render(sb.part, e))].map(p => named(p, e)));
   for (let i = 0; i < plan.length; i++) {
     const e = plan[i];
     say(i, e);
@@ -588,12 +600,14 @@ async function makeMeshes(plan, over, say, stopped, st, own, again) {
     for (const l of m.log) { const h = /carry handle: (hinge pins are .*)"?$/.exec(l); if (h && !hardware.length) hardware.push('Hardware: ' + h[1].replace(/"$/, '') + '.'); }
     // parts printed together with this one (printed-in TPU feet): same print pose, so keep the shared origin
     mesh.subs = [];
-    for (const sb of e.subs || []) {
+    for (const sb of (e.subs || []).filter(sb => !sb.art)) {
       const ms = await todo[i][1 + e.subs.indexOf(sb)];
       if (stopped()) throw new Error('cancelled');
       mesh.subs.push(Plater.parseSTL(ms.bytes, mesh.centre));
     }
-    meshes.push(Plater.spread(e) ? Plater.joined(mesh) : mesh);
+    // a picture on it (artwork.js): its colors are cut out of the finished part
+    const whole = Plater.spread(e) ? Plater.joined(mesh) : mesh, art = e.art && await named(Artwork.cut(e, whole, st || state), e); if (stopped()) throw new Error('cancelled');
+    meshes.push(art || whole);
     // (a panel of the cabinet can be wanted again for a printer whose numbers are known: see held())
     if (FitBoard.PANELS.includes(e.part)) { const d = st || { paint: JSON.parse(JSON.stringify(state.paint)), bed: state.bed, params: { ...state.params } }, had = new Map(); meshes[i].held = { design: d, make: o => { const k = JSON.stringify(o); if (!had.has(k)) { const p = makeMeshes([e], {}, () => {}, () => false, st, own ? (x, part) => own({ ...x, over: { ...x.over, ...o } }, part) : undefined, { base, over: { ...over, ...o } }).then(r => r.meshes[0]); had.set(k, p); p.catch(() => had.delete(k)); } return had.get(k); } }; }
   }
@@ -616,6 +630,8 @@ async function presets3mf(f) {
 const placed = async (L, plan, extra) => { if (extra.to && extra.to.some(l => l.some(Boolean))) L.placed = await Where.mark(L, plan, extra.to, (stl, scad) => Engine.mark(stl, scad).then(m => m.bytes), Plater, n => { if (extra.say) extra.say(`Putting its number on each part: ${n}`); }); };
 // the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
 async function write3mf(plan, meshes, key, extra) {
+  // (whose heights and maps are in a theme has to stand in the file)
+  { const t = window.Topo && state.paint && state.paint.theme, l = t ? [t.id ? t : null, ...Object.values(t.one || {})].filter(Boolean).map(r => Topo.notes(r)).filter(Boolean) : []; if (l.length && !(extra || {}).description) extra = { ...extra, description: ['Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.', ...new Set(l.flatMap(n => [...n.lines, n.sell]).filter(Boolean))].join('\n') }; }
   meshes = await held(plan, meshes, extra.hold, extra.say);
   if (Printers.get(key)) return writeOther(plan, meshes, key, extra);
   const bed = { ...BEDS[key] }, pid = bed.profile === undefined ? key : bed.profile;
@@ -644,19 +660,21 @@ async function makeParts(plan, over, say, stopped, st, own) {
   making = true;
   try { return await makeMeshes(plan, over, say, stopped, st, own); } catch (e) { Engine.stop(); throw e; } finally { making = false; }
 }
-async function exportAll() {
-  const msg = $('xprog');
+// just: only for this file, what to print (like pick)
+async function exportAll(just) {
+  const msg = $('xprog'), was = pick;
   if (!state.chosen) { msg.textContent = 'Choose your printer first.'; return; }
   if (!await savable(t => { msg.textContent = t; })) return;
   if (engine !== 'ready') { msg.textContent = 'Still getting ready. Try again in a moment.'; return; }
   if (exporting) return;
   exporting = true; exportCancel = false;
   $('x3mf').disabled = true; $('xcancel').hidden = false;
-  const t0 = performance.now();
+  const t0 = performance.now(); if (just && just.mode) pick = just;
   try {
     if (value('back_code') === 'code') await LinkModel.load();        // (onBack: the code must not change between two parts)
     while (busy || making) await sleep(100);        // let the view's render or the planner's parts finish
     making = true;
+    if (state.paint && state.paint.theme && window.Theming) { msg.textContent = 'Waiting for the pattern …'; await patterns(); }
     const plan = planNow();
     const { meshes, hardware } = await makeMeshes(plan, {}, (i, e) => {
       msg.textContent = `Making part ${i + 1} of ${plan.length}: ${e.name}`;
@@ -673,12 +691,12 @@ async function exportAll() {
     msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : 'Open it in Bambu Studio; each plate is ready to slice.'}${L.tip ? ' ' + L.tip : ''}`;
     status('Exported all parts', '');
   } catch (err) {
-    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : err.say || (err.part ? `Not exported. ${err.part} cannot be made with these settings.` : 'Not exported. This combination of settings cannot be made.');
+    msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : err.say ? err.say : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : err.say || (err.part ? `Not exported. ${err.part} cannot be made with these settings.` : 'Not exported. This combination of settings cannot be made.');
     if (err.message !== 'cancelled') showLog([err.message, ...(err.log || [])]);
     status(err.message === 'cancelled' ? 'Export cancelled' : 'Export failed', err.message === 'cancelled' ? '' : 'err');
     Engine.stop();
   }
-  making = false; exporting = false;
+  making = false; exporting = false; pick = was;
   $('x3mf').disabled = false; $('xcancel').hidden = true;
   if (asked) request();
 }
@@ -703,7 +721,7 @@ const shortest = () => !!(window.LinkRefs && window.LinkWords);
 const numbered = (d, no) => no > 1 ? { ...d, params: { ...d.params, cabinet_number: no } } : d;      // (the code on the back of cabinet 2 opens as cabinet 2)
 function onBack(st) {
   if (waits() && st === state) return BackCode.extra(n => n === 'back_code' ? 'link' : valueOf(st)(n), null, st.paint, st.bed);      // (without rows: render.js leaves the code out)
-  return BackCode.extra(valueOf(st), () => ShareCode.encode(numbered(D.forLink({ ...st, name: '' }, ''), window.Project ? Project.numberOf(st) : 1)), st.paint, st.bed);
+  return BackCode.extra(valueOf(st), bare => ShareCode.encode(numbered(D.forLink({ ...st, name: '', ...(bare && st.paint && st.paint.theme ? { paint: { ...st.paint, theme: undefined } } : {}) }, '', true), window.Project ? Project.numberOf(st) : 1)), st.paint, st.bed);
 }
 // Bring the size within the printer's reach and say what changed.
 // The value of a setting if these were changed too (nothing is changed yet).
@@ -787,7 +805,7 @@ $('ink').addEventListener('change', () => setMarks({ ...markings(), names: $('in
 $('backcode').addEventListener('change', () => set('back_code', $('backcode').value, true));
 $('useink').addEventListener('change', () => { const u = $('useink').value; setMarks({ lever: u === 'color', lock: { color: Fit.colorFits(BEDS[state.bed], value, 'use') ? 'inlay' : 'engraved', engraved: 'engraved', none: 'none' }[u] }); });
 $('xjoin').addEventListener('change', () => { state.join = $('xjoin').checked; save(); });
-$('x3mf').addEventListener('click', exportAll);
+$('x3mf').addEventListener('click', () => exportAll());
 $('xcancel').addEventListener('click', () => { exportCancel = true; Engine.stop(); });
 $('xcopy').addEventListener('click', async () => {
   const set = {};
@@ -824,6 +842,7 @@ function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_
 let camefrom = ''; const keepState = () => store(STORE, JSON.stringify({ ...D.write(state), of: hooks.of && hooks.of() }));
 // op: {id, before, after}, a change to the list of saved designs
 function save(tag, op) {
+  if (hooks.settle) hooks.settle();      // (a theme's plain colors follow the cabinet: theming.js)
   const s = JSON.stringify(state), t = Date.now();
   keepState();
   if (cur === null) cur = s;
@@ -943,12 +962,12 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   return c.toDataURL('image/jpeg', 0.8);
 }
 window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
-   view: { scene, camera, controls, renderer, model, place, frame, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
+   view: { scene, camera, controls, renderer, model, place, frame, rest, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
    also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, get files() { return files; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),
-  singleList, get single() { return single; }, setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, planNow, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
+  singleList, get single() { return single; }, setPick(p) { pick = p; }, get pick() { return pick; }, exportAll, planNow, patterns, makeParts, write3mf, setPrinter, wouldChange, savable, designName, paramValues, markings };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ state: D ? D.write(state) : state }));
 if (hot && hot.ready) hot.ready(d => start(d)); else start(hot && hot.data);

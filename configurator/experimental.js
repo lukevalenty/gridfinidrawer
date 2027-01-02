@@ -2,7 +2,6 @@
 // instructions and the problem report all read this table. When a print comes out well, change its status here and nothing else.
 //   status   'tested' | 'experimental'
 //   why      one short sentence for the person who picks it
-//   wait     a test print failed and something better is being made: one sentence that says so and advises to wait. Shown where it is chosen, before printing, and on the instructions
 //   used(d)  is it in this design? d: { get(setting), drawers (drawers.js), join (joining keys are wanted), st (the whole design, where its colors matter) }. Only needed for what can become experimental
 // Runs in node too.
 (function (root) {
@@ -12,7 +11,7 @@ const tones = (...a) => (node ? require('./paint.js') : root.Paint).tones(...a);
 const NOTE = 'Not test-printed yet. It may need changes.';
 const any = f => d => d.drawers.some(x => f(x, d)), lockNew = x => x.type !== 'bins', locked = d => (d.get('drawer_lock') || 'none') !== 'none';
 const FEATURES = {
-  cover_latch: { name: 'Cover latches', status: 'experimental', why: 'They came loose in our test print.', used: d => (d.get('drawer_covers') || []).includes('sliding') },
+  cover_latch: { name: 'Cover latches', status: 'experimental', why: 'Two small parts that you put into the cover. Not test-printed yet.', used: d => (d.get('drawer_covers') || []).includes('sliding') },
   front_pins: { name: 'Front pins', status: 'tested', used: any(x => Drawers.pins(x)) },
   solid_joints: { name: 'Solid joints', status: 'experimental', why: 'Solid plastic holds every part. A drawer closes with a click, and the back, which goes on last, locks the cabinet. Printed and good: a small cabinet, 1 wide and 2 deep, and drawers 2 and 4 wide with the pins that hold their fronts. A whole cabinet is not printed yet.', used: d => !d.get('only_bins') },
   sliders: { name: 'Sliders with unlock levers', status: 'tested' },
@@ -32,6 +31,7 @@ const FEATURES = {
   push_feet: { name: 'Rubber feet that you push in', status: 'experimental', why: NOTE, used: d => !!d.get('feet') && d.get('feet_style') === 'push_in' },
   stack_any: { name: 'Stacks on any cabinet of its size', status: 'experimental', why: NOTE, used: d => !!d.get('stack_any') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 },
   closed_edge: { name: 'Closed front edge', status: 'experimental', why: NOTE, used: d => !!d.get('bottom_edge_closed') && d.get('grid_width') >= 4 && d.get('grid_depth') >= 2 && (!!d.get('stack_any') || locked(d)) },
+  artwork: { name: 'Themes and pictures', status: 'experimental', why: 'Their colors lie in the outermost layers of the parts. Sliced and checked on a computer, not test-printed yet.', used: d => !!d.st && (((d.st.paint || {}).art || []).length > 0 || !!(d.st.paint || {}).theme) },
   narrow_fronts: { name: 'Narrower fronts', status: 'experimental', why: NOTE, used: d => d.get('front_side_gap') > 0 },
   back_code: { name: 'Address and QR code on the back', status: 'tested', why: NOTE, used: d => ['code', 'link'].includes(d.get('back_code')) },
   thin_lanes: { name: 'Thin drawers for pens and markers', status: 'experimental', why: 'Only thin drawers for pencils have been printed.', used: any(x => x.type === 'thin' && !x.low && x.lane !== 'pencils') },
@@ -50,8 +50,7 @@ const FEATURES = {
   thin_fold: { name: 'Folding handle on thin drawers', status: 'experimental', why: 'The handle has been printed and works well, but not yet on a whole drawer.', used: any(x => !!x.fold) },
   thin_stop: { name: 'Stop on thin and low drawers without sliders', status: 'tested', why: NOTE, used: any(x => x.stop) },
   thin_keys: { name: 'Flaps to lift the pencils', status: 'experimental', why: NOTE, used: any((x, d) => x.type === 'thin' && x.lane === 'pencils' && !!d.get('one_layer_keys') && d.get('one_layer_groove') === 'round') },
-  sliding_cover: { name: 'Sliding cover', status: 'experimental', why: 'Better wait with printing it: new latches are being made.',
-    wait: 'The latches of the sliding cover came loose in our test. New ones are being made, so better wait with printing a sliding cover.', used: any(x => !!x.cover) },
+  sliding_cover: { name: 'Sliding cover', status: 'experimental', why: 'All its parts are printed, 4 wide and 4 deep. The newest cover and handle are not judged as a set yet, and other sizes are not printed.', used: any(x => !!x.cover) },
   flat: { name: 'Flat bottom', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'flat') },
   lanes: { name: 'Pencil and pen lanes in ordinary drawers', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && !!x.lane) },
   dividers: { name: 'Compartments', status: 'experimental', why: NOTE, used: any(x => x.type === 'bins' && x.bottom === 'dividers') },
@@ -67,7 +66,7 @@ const is = k => !!FEATURES[k] && FEATURES[k].status === 'experimental';
 // the experimental things in a design: [{ k, name, why }]
 function used(get, join, other, st) {      // other: the name of the printer, if it is another maker's; st: the design, for its colors
   const d = { get, join, other, st, drawers: Drawers.list(get), many: !node && !!root.Project && !!root.Project.now && root.Project.cabs().length > 1 };
-  return Object.entries(FEATURES).filter(([k, f]) => is(k) && (k === 'bins' || k === 'other_printers' || !get('only_bins')) && f.used(d)).map(([k, f]) => ({ k, name: k === 'other_printers' ? `Printing on the ${other}` : f.name, why: f.why, ...(f.wait ? { wait: f.wait } : {}) }));
+  return Object.entries(FEATURES).filter(([k, f]) => is(k) && (k === 'bins' || k === 'other_printers' || !get('only_bins')) && f.used(d)).map(([k, f]) => ({ k, name: k === 'other_printers' ? `Printing on the ${other}` : f.name, why: f.why }));
 }
 // what choosing this bottom, or no sliders, means for a drawer of this type: the key of a feature, or ''
 const bottomIs = (type, b) => type === 'slim' ? '' : Drawers.isLane(b) || b === 'lanes' ? type === 'thin' ? (b === 'lanes' || b === 'pencils' ? '' : 'thin_lanes') : 'lanes' : b === 'gridfinity' ? '' : b;
@@ -110,10 +109,10 @@ api.floor = (button, on) => { badge(button, is('floor_base')); if (on && is('flo
 api.stack = on => { badge($('stackbox').querySelector('.t'), is('stack_any')); if (on && is('stack_any')) $('stacknote').textContent += ' ' + NOTE; };
 api.feet = (buttons, now) => { const F = { solid: 'solid_feet', push_in: 'push_feet' }; for (const b of buttons) badge(b, !!F[b.dataset.v] && is(F[b.dataset.v])); if (is(F[now] || '')) $('feetnote').textContent += ' ' + NOTE; };
 // everywhere: the one note that lists them all, before printing and on the instructions
-api.text = () => { const l = now(); const many = l.length > 1; return !l.length ? null : { lead: l.some(x => x.k === 'other_printers') ? 'New, please try it first:' : many ? 'This design uses experimental parts:' : 'This design uses an experimental part:', names: l.map(x => x.name), tail: l.some(x => x.k === 'other_printers') ? (root.PrintPlan && root.PrintPlan.beds.length ? root.PrintPlan.steps ? 'Print the first drawer and put it together before you print the rest:' : 'Tap One drawer at a time, and print the first drawer before the rest:' : 'Print one drawer first:') + ' it shows whether the joints fit on your printer. Then tell us how it went.' : many ? 'They are not fully test-printed yet and may need changes.' : NOTE, tell: l.some(x => x.k === 'other_printers'), wait: l.flatMap(x => x.wait || []).join(' ') }; };
+api.text = () => { const l = now(); const many = l.length > 1; return !l.length ? null : { lead: l.some(x => x.k === 'other_printers') ? 'New, please try it first:' : many ? 'This design uses experimental parts:' : 'This design uses an experimental part:', names: l.map(x => x.name), tail: l.some(x => x.k === 'other_printers') ? (root.PrintPlan && root.PrintPlan.beds.length ? root.PrintPlan.steps ? 'Print the first drawer and put it together before you print the rest:' : 'Tap One drawer at a time, and print the first drawer before the rest:' : 'Print one drawer first:') + ' it shows whether the joints fit on your printer. Then tell us how it went.' : many ? 'They are not fully test-printed yet and may need changes.' : NOTE, tell: l.some(x => x.k === 'other_printers') }; };
 function note(el) {
   const t = api.text(), key = JSON.stringify(t); if (el.dataset.key === key) return; el.dataset.key = key; el.hidden = !t; el.replaceChildren(); if (!t) return;
-  const ul = make('ul'); ul.append(...t.names.map(n => make('li', '', n))); if (t.wait) el.append(make('p', 'xpwait', t.wait)); el.append(make('b', '', t.lead), ul, make('span', '', t.tail));
+  const ul = make('ul'); ul.append(...t.names.map(n => make('li', '', n))); el.append(make('b', '', t.lead), ul, make('span', '', t.tail));
   if (t.tell) { const b = make('button', 'linkish', 'Tell us how it went'); b.type = 'button'; b.dataset.report = 'printed'; el.append(make('br'), b); }
 }
 api.notes = () => { for (const el of document.querySelectorAll('.xpnote')) note(el); };

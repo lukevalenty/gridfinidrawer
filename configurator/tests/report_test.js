@@ -15,7 +15,7 @@ for (const n of [100, 1000, 3000, 4500, 20000]) {
 const dirty = 'at f (file:///Users/ann/My stuff/app.js:3:4)\nC:\\Users\\ann\\x.js /Users/ann/secret/app.js:9 http://localhost:8000/app.js?v=1#d-SECRET:12:3 https://example.org/a.js?token=SECRET ann@example.org ```', tidy = R.clean(dirty);
 has(!/ann|secret|localhost|```/i.test(tidy), 'left in an error: ' + tidy); has(/app\.js/.test(tidy), 'the name of the file is gone: ' + tidy);
 // ---- the table
-for (const [k, x] of Object.entries(X.FEATURES)) { if ('wait' in x) has(x.status === 'experimental' && x.wait.length > 40, `${k}: wait needs a sentence, and the status experimental`); has(['tested', 'experimental'].includes(x.status), `${k}: no status`); if (x.status === 'experimental') has(x.why && x.used, `${k}: no reason or no way to find it in a design`); }
+for (const [k, x] of Object.entries(X.FEATURES)) { has(['tested', 'experimental'].includes(x.status), `${k}: no status`); if (x.status === 'experimental') has(x.why && x.used, `${k}: no reason or no way to find it in a design`); }
 const base = { drawer_bin_units: [], label_texts: [], num_drawers: 3, bin_units: 6, drawer_bottom: 'gridfinity', drawer_bottoms: [], drawer_slides: 'sliders', drawer_slides_each: [], handle_style: 'original', handle_style_each: [], divider_layouts: [], drawer_lock: 'none', carry_handle: true, carry_handle_pin: 'printed dowel', feet: true, feet_style: 'printed' };
 const THIN = { drawer_bin_units: [6, 6, 'one layer'], drawer_bottoms: ['', '', 'pencils'], drawer_slides_each: ['', '', 'simple'], drawer_lock: 'none', one_layer_groove: 'round', one_layer_pull: 'push_button', one_layer_stop: true, one_layer_keys: true };
 const used = (o, join) => X.used(k => ({ ...base, ...o })[k], join).map(x => x.k).sort().join();

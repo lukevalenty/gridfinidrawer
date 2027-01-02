@@ -138,7 +138,14 @@ function sync() {
   if ($('picker').open) fill();
 }
 // ---- the shopping list
+// (with a theme on, the exact shapes of its colors take a second or more, and the list is seldom in sight: then it is made when it comes in sight, piece by piece, and is pale until it is ready. themes_tune.js: exactly)
+let owed = 0; const LISTS = ['shop1', 'shop2'], inSight = () => LISTS.some(id => { const e = $(id); return e.checkVisibility ? e.checkVisibility() : e.offsetParent !== null; });
 function shop() {
+  const P = G.state.paint, me = ++owed, pale = v => { for (const id of LISTS) $(id).style.opacity = v ? 0.45 : ''; }; if (!P.theme || !window.Tune) { owed = 0; pale(false); made(); return; } pale(true); if (!inSight()) return;
+  Tune.exactly(P, () => me === owed && G.state.paint === P && inSight()).then(v => { if (me !== owed || !v) return; owed = 0; pale(false); made(); });
+}
+new IntersectionObserver(l => { if (owed && l.some(e => e.isIntersecting)) shop(); }).observe($('shop1')); new IntersectionObserver(l => { if (owed && l.some(e => e.isIntersecting)) shop(); }).observe($('shop2')); document.addEventListener('toggle', () => { if (owed) shop(); }, true);
+function made() {
   for (const [id, plan] of [['shop1', G.planAll()], ['shop2', G.planNow()]]) {
     const f = G.filaments(plan);
     $(id).replaceChildren(...f.map(x => { const li = make('li'), t = make('span', '', x.label + ' '); t.append(make('small', '', x.brand === undefined ? x.code : x.sku)); li.append(dot(x), t); return li; }));

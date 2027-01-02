@@ -12,10 +12,10 @@ const { spawn } = require('child_process'), { createHash } = require('crypto'), 
 const T = (name, args, more = {}) => ({ name, cmd: ['node', `configurator/tests/${args[0]}`, ...args.slice(1)], ...more }), web = { web: true };
 const TESTS = [
   // links people have sent must open forever
-  T('old_links', ['old_links.js']), T('short_links', ['short_links.js']), T('link_fuzz', ['link_fuzz.js']),
+  T('old_links', ['old_links.js']), T('theme_links', ['theme_links.js']), T('short_links', ['short_links.js']), T('link_fuzz', ['link_fuzz.js']),
   // bins: what can be picked fits, and comes back from a link
-  T('things', ['things_test.js']), T('old_bins', ['old_bins.js']), T('plain', ['plain_test.js']), T('organize', ['organize_test.js']), T('measure', ['measure_test.js']), { name: 'skill', cmd: ['node', 'skills/organize-from-photos/tests/run.mjs'] },
-  T('guide', ['../agents.mjs', '--check']),
+  T('things', ['things_test.js']), T('topo', ['topo_test.js']), T('land', ['land_test.js']), T('block', ['block_test.js']), T('looks', ['looks_test.js']), T('tune', ['tune_test.js']), T('old_bins', ['old_bins.js']), T('plain', ['plain_test.js']), T('organize', ['organize_test.js']), T('measure', ['measure_test.js']), { name: 'skill', cmd: ['node', 'skills/organize-from-photos/tests/run.mjs'] },
+  T('guide', ['../agents.mjs', '--check']), T('sky', ['sky_test.js']),
   T('report', ['report_test.js']), T('feet', ['feet_test.js']), T('base', ['base_test.js']), T('copy', ['copy_test.js']), T('order', ['order_test.js']), T('low', ['low_test.js'], { also: ['model'] }), T('floors', ['floors_test.js']), T('handle', ['handle_test.js']), T('edges', ['edges_test.js']), T('drawer_colors', ['drawer_colors_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // print plans: no part is lost, every step can be used, plates start when somebody is there
   T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('joints_print', ['joints_print_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
@@ -24,6 +24,8 @@ const TESTS = [
   T('builds', ['builds_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // designs that people have printed stay as they were, and give spare parts
   T('released', ['released_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
+  // ... and the switch for the places of the names, off, gives exactly those parts
+  T('names_switch', ['names_switch_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   T('spare', ['spare_test.js', 'wide'], web), T('spare_phone', ['spare_test.js', 'phone'], { ...web, quick: false }),
   T('singles', ['singles_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // the picture's pieces against the model
@@ -50,9 +52,11 @@ const TESTS = [
   // in a real browser. open_page and export start the engine as people have it; the others take pieces from the cache
   T('open_page', ['open_page.js'], web), T('intro', ['intro_test.js'], web), T('export', ['export_test.js'], web), T('cover', ['cover_test.js'], web), T('project_steps', ['project_steps_test.js'], web), ...['main', 'projects', 'heights', 'controls', 'hands', 'designing'].flatMap(p => [T('ws_wide_' + p, ['workspace_test.js', '1280', '800', p], web), T('ws_phone_' + p, ['workspace_test.js', '390', '844', p], { ...web, quick: false })]),
   ...['changes', 'all', 'ways'].flatMap(p => [T('colors_wide_' + p, ['colors_test.js', '1280', '800', p], web), T('colors_phone_' + p, ['colors_test.js', '390', '844', p], { ...web, quick: false })]), T('saving', ['saving_test.js'], web), T('kept', ['partstore_test.js', 'again', 'model', 'damaged'], web), T('kept_more', ['partstore_test.js', 'full', 'tabs', 'off'], { ...web, quick: false }), T('room_wide', ['printroom_test.js', '1440', '900'], web), T('room_phone', ['printroom_test.js', '390', '844'], { ...web, quick: false }),
-  T('palette_wide', ['palette_test.js', '1280', '800'], web), T('palette_phone', ['palette_test.js', '390', '844'], { ...web, quick: false }), T('phone', ['phone_test.js', '390', '844'], { ...web, quick: false }), T('phone_small', ['phone_test.js', '320', '568'], { ...web, quick: false }),
+  T('art', ['art_test.js'], {}), T('theme_dots', ['theme_dots_test.js']), T('themes', ['themes_test.js'], { quick: false }), T('themegeo', ['themegeo_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }), T('themes_wide', ['themes_page_test.js', '1280', '800'], web), T('late_theme', ['late_theme_test.js'], web), T('themes_phone', ['themes_page_test.js', '390', '844'], { ...web, quick: false }), T('tune_wide', ['tune_page_test.js', '1280', '800'], web), T('tune_phone', ['tune_page_test.js', '390', '844'], { ...web, quick: false }), T('art_wide', ['art_page_test.js', '1280', '800'], web), T('art_phone', ['art_page_test.js', '390', '844'], { ...web, quick: false }), T('palette_wide', ['palette_test.js', '1280', '800'], web), T('palette_phone', ['palette_test.js', '390', '844'], { ...web, quick: false }), T('phone', ['phone_test.js', '390', '844'], { ...web, quick: false }), T('phone_small', ['phone_test.js', '320', '568'], { ...web, quick: false }),
   T('squares', ['squares_test.js', '1280', '800'], web), T('squares_phone', ['squares_test.js', '390', '844'], { ...web, quick: false }),
   T('hover', ['hover_test.js', '1280', '800'], web), T('hover_phone', ['hover_test.js', '390', '844'], { ...web, quick: false }),
+  // the frame: My projects, Design, Print, Instructions
+  T('nav_wide', ['nav_test.js', '1440', '900'], web), T('nav_phone', ['nav_test.js', '390', '844'], { ...web, quick: false }), T('live_saved', ['live_saved_test.js', '1280', '800'], web), T('live_saved_phone', ['live_saved_test.js', '390', '844'], { ...web, quick: false }), T('reach_wide', ['reach_test.js', '1440', '900'], { ...web, quick: false }), T('reach_phone', ['reach_test.js', '390', '844'], { ...web, quick: false }),
   T('instructions', ['instructions_test.js'], web), T('repair', ['repair_test.js'], web),
   // where each part goes: the words on the parts, the map, the files
   T('where', ['where_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }), T('where_wide', ['where_page_test.js', '1280', '800'], web), T('where_phone', ['where_page_test.js', '390', '844'], { ...web, quick: false }),

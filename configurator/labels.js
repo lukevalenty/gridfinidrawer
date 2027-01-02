@@ -56,7 +56,7 @@ const L = {
   wall_takes_both: ['drawers', 'Cabinet walls for both kinds of drawers', 'Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later.', 'groove simple sliders'],
   simple_stop: ['drawers', 'Stop on drawers without sliders', 'Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'simple catch squeeze pads release', { link: 'drawer-more' }],
 
-  drawer_covers: ['drawers', 'Cover on each drawer', 'Better wait with printing it: its latches came loose in our test, and new ones are being made. It slides shut over the bins, so you can carry the drawer like a case. Needs TPU 75A. For drawers of 5 units or more with sliders and Gridfinity bottom, in a cabinet without covered drawers.', 'lid sliding roll tambour shutter tonneau slats case carry tools experimental', { link: 'drawer-more' }],
+  drawer_covers: ['drawers', 'Cover on each drawer', 'It slides shut over the bins, so you can carry the drawer like a case. Needs TPU 75A. For drawers of 5 units or more with sliders and Gridfinity bottom, in a cabinet without covered drawers.', 'lid sliding roll tambour shutter tonneau slats case carry tools experimental', { link: 'drawer-more' }],
 
   open_pockets: ['drawers', 'Open drawer floor', 'Saves plastic. Chosen from the weight you picked.', 'holes solid load weight'],
 
@@ -190,7 +190,7 @@ const PARTS = {
 // Values that older versions offered and that work badly (opts.was): a design that has one keeps it, with this warning. '' : all is well
 const poor = (p, v) => { const o = of(p).opts; if (!o.was || typeof v !== 'number' || (o.auto !== undefined && v === 0)) return ''; const lo = o.least || o.r[0], hi = o.r[1]; return v >= lo && v <= hi ? '' : `${of(p).label} ${v} mm: parts can come loose or not fit. Use ${lo} to ${hi} mm.`; };
 // a setting with a place of its own at the project, a cabinet, a drawer or a bin (opts.link: its section there, workspace.js): the words on the button that leads there
-const way = to => ({ project: 'Go to the project', cab: 'Go to the cabinet', drawer: 'Go to the drawer', own: 'Go to your drawer', bin: 'Go to the bin' })[to.split('-')[0]] || `Go to ${to}`;
+const way = to => ({ project: 'Go to the project', cab: 'Go to the cabinet', drawer: 'Go to the drawer', own: 'Go to your drawer', bin: 'Go to the bin' })[to.split('-')[0]] || `Go to ${to === 'How' ? 'Instructions' : to}`;
 const api = { GROUPS, L, way, of, range, poor, PARTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Labels = api;
 })(typeof self !== 'undefined' ? self : this);

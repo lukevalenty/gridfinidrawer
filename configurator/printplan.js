@@ -131,6 +131,7 @@ async function work() {
   if (!me.rows.length) { closePlan(); return; }
   if (bySteps()) { if (making) { making.stop = true; Engine.stop(); } if (view) closePlan(); wait(''); $('plan').hidden = false; input = null; StepPlan.show(); return; }
   if (window.StepPlan) StepPlan.close();
+  if (G.state.paint && G.state.paint.theme && partsOf().some(e => e.late)) { wait('Waiting for the pattern …'); try { await G.patterns(); } catch (e) { wait(e.say || 'This needs the internet.'); return; } }
   const plan = partsOf(), key = shape(plan);
   if (made.key !== key) {
     if (making) { if (making.key !== key) { making.stop = true; Engine.stop(); } return; }
@@ -509,7 +510,7 @@ async function planJob() {
     let bad = null;
     try {
       const srcs = [...job.items.map(i => ({ item: i.id })), ...job.extras.map(x => ({ item: job.items.some(i => i.id === x.id) ? x.id : job.items[0].id, extra: x.part, qty: x.qty, over: x.over }))], all = [];
-      for (const src of srcs) all.push({ src, E: entriesOf(job, src) });
+      for (const src of srcs) all.push({ src, E: entriesOf(job, src) }); { const slow = all.filter(x => x.E.plan.some(e => e.late)); if (slow.length) { await G.patterns(slow.map(x => x.E.st)); for (const x of slow) x.E = entriesOf(job, x.src); } }
       const todo = [...new Map(all.filter(x => !kinds.has(x.E.key)).map(x => [x.E.key, x])).values()], total = todo.reduce((a, x) => a + x.E.plan.length, 0); const cabs = todo.filter(x => !x.src.extra).length; let before = 0, k = 0;
       for (const { E, src } of todo) {
         const name = src.extra ? src.over ? 'the floor base' : 'the keys' : job.items.find(i => i.id === src.item).name; k++;

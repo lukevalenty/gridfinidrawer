@@ -1,6 +1,7 @@
-// The print view: Design | Print. What prints when, on which printer, with every plate in plain sight and its parts lit up in the cabinet beside it.
+// The page Print. What prints when, on which printer, with every plate in plain sight and its parts lit up in the cabinet beside it.
 //   the plates and their times: printday.js, printsched.js. The pictures: platepics.js. What is printed: printed.js. The parts and the steps: stepplan.js, which goes on working behind this view.
-//   "The plan as a list" (printlist.js) is the same plan in words, with what to buy, ideas and paper. "Single parts" is the Print page from before without its plans: some parts, or all in one file
+//   "As a list" (printlist.js) is the same plan in words, with what to buy, ideas and paper. "Choose the parts yourself" is the Print page from before without its plans: some parts, or all in one file
+//   It is about everything, or about what is chosen in the list (about): then the head says when that prints, its own file is there, and its plates stand out in the time below
 // Kept in this browser only (gfd-room-v1): { when, goal, scale, pins, plates: { id in the record: the plate as it was planned }, helped }. When somebody is there, and what is printed, is never in a link.
 'use strict';
 {
@@ -19,16 +20,18 @@ const roughly = t => { const n = P.dayOf(t) - P.dayOf(now()), p = partOf(t); ret
 const dated = () => me.when.mode !== 'none', tripName = t => { const n = t.day - P.dayOf(now()); return n === 0 ? { morning: 'This morning', afternoon: 'This afternoon', evening: 'Tonight', night: 'Late tonight' }[t.part] : upper(`${dayName(t.from)} ${t.part}`); };
 
 // ---------------------------------------------------------------- the page
-const room = make('section'), modes = make('div', 'seg'); room.id = 'room'; room.setAttribute('aria-label', 'Print'); room.hidden = true; modes.id = 'modes'; modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', 'Design or print');
-room.innerHTML = `<div class="rm-top"><div><h2 id="rm-say" tabindex="-1"></h2><p id="rm-sub"></p></div><div class="rm-tools"><label class="rm-what" hidden><span class="sr">What do you want to print?</span><select></select></label></div></div><p id="rm-told" role="status" aria-live="polite"></p><div id="rm-notes"></div><div class="xpnote" hidden></div><div id="rm-wait" role="status"><p></p><progress max="1"></progress></div>
+const room = make('section'); room.id = 'room'; room.setAttribute('aria-label', 'Print'); room.hidden = true;
+room.innerHTML = `<div class="rm-top"><div><button type="button" class="wayback" id="rm-every" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>The whole plan</span></button><h2 id="rm-say" tabindex="-1"></h2><p id="rm-sub"></p></div><div class="rm-tools"><label class="rm-what" hidden><span class="sr">What do you want to print?</span><select></select></label></div></div><p id="rm-told" role="status" aria-live="polite"></p><div id="rm-notes"></div><div class="xpnote" hidden></div><div id="rm-wait" role="status"><p></p><progress max="1"></progress></div>
 <div class="rm-main"><div class="seg rm-which" role="group" aria-label="What to see"><button type="button" data-v="plate" aria-pressed="true">Plate</button><button type="button" data-v="world" aria-pressed="false">In the cabinet</button></div>
 <figure class="rm-plate"><canvas id="rm-plate" role="img"></canvas><div class="rm-names"></div><figcaption></figcaption></figure><figure class="rm-world"><canvas id="rm-world" role="img" aria-label="The cabinets. The parts of this plate have a blue line around them."></canvas><figcaption>Where its parts go</figcaption><p class="rm-none" hidden>Making the picture…</p></figure><div class="rm-card" role="region" aria-label="This plate"></div></div>
 <div id="rm-list" tabindex="-1" hidden></div><div class="rm-time"><div class="rm-bar"><h3>When it prints</h3><div class="seg rm-scale" role="group" aria-label="How much to see"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="all">All of it</button></div></div><div class="rm-lanes" tabindex="-1"></div></div>`;
 document.querySelector('main').append(room); const q = s => room.querySelector(s), say = t => { q('#rm-told').textContent = t; };
-const design = button('', 'Design', () => leave()), print = button('', 'Print', () => UI.show('Print')); modes.append(design, print); $('seek').before(modes);
-const TOOLS = [['files', 'Get print files', () => askFiles()], ['all', 'All plates', () => wall()], ['list', 'The plan as a list', () => words(!inWords)], ['when', 'Your times', () => askWhen()], ['mine', 'Printers and spools', () => askPrinters()], ['stand', 'At the printer', () => AtPrinter.show()], ['parts', 'Single parts', () => single()]];
-for (const [k, t, f] of TOOLS) { const b = button('', t, f); b.dataset.k = k; if (k === 'files') b.className = 'primary'; q('.rm-tools').append(b); }
-const back = button('', 'Back to the print plan', () => old(false)); back.id = 'rm-back'; back.hidden = true; body.append(back);
+// [key, its name, what it does, where: '' beside the title, 'more' behind More, 'own' only for a chosen thing, 'more own' both]
+const TOOLS = [['files', 'Get print files', () => askFiles(), ''], ['all', 'All plates', () => wall(), ''], ['list', 'As a list', () => words(!inWords), ''], ['own', 'Get its print file', () => ownFile(), 'own'], ['again', 'Print one part again', () => Spare.project(null, about ? { id: about.id, k: about.type === 'cab' ? -1 : about.k } : {}), 'own'], ['only', 'Plan only this cabinet', () => onlyThis(), 'more own'],
+  ['when', 'Your times', () => askWhen(), 'more'], ['mine', 'Printers and spools', () => askPrinters(), 'more'], ['stand', 'At the printer', () => AtPrinter.show(), 'more'], ['spare', 'Print one part again', () => Spare.project(), 'more'], ['parts', 'Choose the parts yourself', () => single(), 'more']];
+const more1 = make('details', 'rm-more1'), moreBox = make('div'); more1.append(make('summary', '', 'More'), moreBox); more1.addEventListener('click', e => { if (e.target.closest('button')) more1.open = false; }); addEventListener('pointerdown', e => { if (more1.open && !more1.contains(e.target)) more1.open = false; }, true); more1.addEventListener('keydown', e => { if (e.key === 'Escape' && more1.open) { e.stopPropagation(); more1.open = false; more1.firstChild.focus(); } });
+for (const [k, t, f, where] of TOOLS) { const b = button('', t, f); b.dataset.k = k; if (k === 'files' || k === 'own') b.className = 'primary'; if (/own/.test(where)) b.classList.add('rm-own'); (/more/.test(where) ? moreBox : q('.rm-tools')).append(b); } q('.rm-tools').append(more1);
+const back = button('', 'The print plan', () => old(false)); back.id = 'rm-back'; back.hidden = true; body.append(back);
 const plate = PlatePics.view($('rm-plate')), world = PlatePics.view($('rm-world'));
 
 // ---------------------------------------------------------------- on and off
@@ -38,9 +41,9 @@ function form() { const w = window.Workspace && Workspace.wide, home = w ? docum
 // (beside the list it lies over the lower corner; on a phone it is the first line of the page, where every other page has its way back)
 function wayBack() { const home = window.Workspace && Workspace.wide ? body : $('pane-Print'); if (back.parentNode !== home) home === body ? home.append(back) : home.prepend(back); }
 function check() {
-  const want = UI.tab === 'Print' && !listed && can(); design.setAttribute('aria-pressed', String(UI.tab !== 'Print')); print.setAttribute('aria-pressed', String(UI.tab === 'Print')); back.hidden = !(UI.tab === 'Print' && listed && can()); body.classList.toggle('roomlist', !back.hidden); wayBack();
+  const want = UI.tab === 'Print' && !listed && can(); back.hidden = !(UI.tab === 'Print' && listed && can()); body.classList.toggle('roomlist', !back.hidden); wayBack();
   if (want === on) { if (on) form(); return; } on = want; room.hidden = !on; body.classList.toggle('roomon', on); K.room = on; form();
-  if (on) { Tree.mark = mark; Tree.under = id => (StepPlan.state.S ? StepPlan.state.S.all : []).some(x => x.kind === 'base' && x.place.replace(/#\d+$/, '') === id); start(); } else { Tree.mark = Tree.under = null; if (Workspace.on) Tree.draw(Workspace.sel, { still: true }); }
+  if (on) { about = oneOf(Workspace.sel); Tree.mark = mark; Tree.word = word1; Tree.under = id => (StepPlan.state.S ? StepPlan.state.S.all : []).some(x => x.kind === 'base' && x.place.replace(/#\d+$/, '') === id); start(); } else { if (Tree.mark === mark) Tree.mark = null; Tree.under = Tree.word = null; if (Workspace.on) Tree.draw(Workspace.sel, { still: true }); }
 }
 function start() { what(); if (!K.J && !PrintPlan.beds.length) PrintPlan.turn(true); else K.work(); refresh(); }
 // the page from before. For single parts it has no plan of its own: one printer, one file
@@ -48,14 +51,37 @@ function old(v) { listed = v; if (!v) { if (body.classList.contains('rmsingle'))
 function single() { if (K.J) Desk.print(Project.now.active); PrintPlan.turn(false); old(true); body.classList.add('rmsingle'); }
 // the plan in words instead of the pictures
 let inWords = false;
-function words(v) { inWords = v; $('rm-list').hidden = !v; room.classList.toggle('words', v); const b = q('.rm-tools [data-k=list]'); b.textContent = v ? 'The timeline' : 'The plan as a list'; if (v) { PrintList.draw(); $('rm-list').scrollTop = 0; $('rm-list').focus({ preventScroll: true }); } else { cab = ''; lanes(); show(true); b.focus({ preventScroll: true }); } }
+function words(v) { inWords = v; $('rm-list').hidden = !v; room.classList.toggle('words', v); const b = q('.rm-tools [data-k=list]'); b.textContent = v ? 'The timeline' : 'As a list'; if (v) { PrintList.draw(); $('rm-list').scrollTop = 0; $('rm-list').focus({ preventScroll: true }); } else { cab = ''; lanes(); show(true); b.focus({ preventScroll: true }); } }
 // all of the project, or one cabinet of it
 { const s = q('.rm-what select'); s.addEventListener('change', () => { const b = $('dk-pick'); b.value = s.value; b.dispatchEvent(new Event('change')); if (G.pick.mode === 'all') { day = null; where = null; at = null; start(); } }); }
 function what() { const b = $('dk-pick'), l = q('.rm-what'), s = l.querySelector('select'); l.hidden = Project.now.items.length < 2; if (l.hidden || !b) return; const k = b.dataset.key || ''; if (s.dataset.key !== k) { s.dataset.key = k; s.innerHTML = b.innerHTML; } s.value = b.value; }
 function leave() { Workspace.select(Workspace.sel, { force: true }); }
+// ---- what is chosen in the list: everything, or one thing
+let about = null;
+// (the only cabinet of a project is everything)
+const oneOf = s => !s || s.type === 'project' || s.type === 'cab' && Project.now.items.length < 2 ? null : s;
+const keysOf = s => new Set(StepPlan.state.S ? StepPlan.state.S.all.filter(x => x.place.replace(/#\d+$/, '') === s.id && (s.type === 'cab' || x.k === (s.k || 0) && x.kind !== 'frame' && x.kind !== 'base' && x.kind !== 'carry')).map(x => x.key) : []), hasOf = s => { const K1 = keysOf(s); return p => (p.for || []).some(f => K1.has(f.step)); };
+function whole() { Workspace.select({ type: 'project' }, { stayPage: true, quiet: true }); if ($('dk-pick') && $('dk-pick').value !== 'all' && Project.now.items.length > 1) onlyThis(false); pick({ type: 'project' }); $('rm-say').focus({ preventScroll: true }); }
+q('#rm-every').addEventListener('click', whole);
+// one cabinet of several gets a plan of its own, and back
+function onlyThis(yes = true) { const b = $('dk-pick'); b.value = yes ? about.id : 'all'; b.dispatchEvent(new Event('change')); if (G.pick.mode === 'all') { day = null; where = null; at = null; start(); } }
+const alone = () => Project.now.items.length > 1 && !Desk.all;
+// the head for it: when it prints, and its own file. Its parts share plates with others, so this file is made for it alone
+function aboutHead() {
+  const s = about, L = day ? day.plates.filter(hasOf(s)).sort((a, b) => a.start - b.start) : [], own = s.type !== 'project' && Project.isOwn((Project.item(s.id) || {}).state), h = $('rm-say'), p = $('rm-sub'), N = [...new Set(L.map(x => x.no))];
+  q('#rm-every').hidden = false; h.textContent = s.type === 'bin' ? Workspace.nameOf({ type: 'drawer', id: s.id, k: s.k || 0 }) : Workspace.nameOf(s);
+  p.textContent = !day ? '' : !L.length ? StepPlan.state.S && mark(s.type === 'bin' ? { ...s, type: 'drawer' } : s) === 'done' ? 'All of it is printed.' : 'Nothing of it is in the plan.' : `On ${N.length > 1 ? 'plates' : 'plate'} ${list(N.map(String))}${dated() ? `. ${L.length > 1 ? 'All of it is' : 'It is'} ready ${roughly(Math.max(...L.map(x => x.end)))}` : ''}.`;
+  q('[data-k=only]').hidden = s.type !== 'cab' || own || Project.now.cols.flat().length < 2 || alone(); q('[data-k=again]').hidden = own; q('[data-k=own]').hidden = Host.files === null;
+}
+let making1 = false;
+async function ownFile() {
+  if (making1 || G.exporting || !about) return; const s = about, m = $('xprog'), name = $('rm-say').textContent; if (s.id !== Project.now.active) Project.activate(s.id); if (!G.state.chosen) { askPrinters(); return; }
+  making1 = true; const b = q('[data-k=own]'), watch = new MutationObserver(() => say(m.textContent)); b.disabled = true; m.textContent = ''; watch.observe(m, { childList: true, characterData: true, subtree: true }); say(`Making the file for ${name}…`);
+  try { await G.exportAll(s.type === 'cab' || Project.isOwn(G.state) ? { mode: 'all' } : { mode: 'drawer', drawer: s.k, qty: {} }); await new Promise(r => setTimeout(r, 0)); } finally { watch.disconnect(); making1 = false; b.disabled = false; }
+}
 { const t = G.on.tab; G.on.tab = n => { if (n !== 'Print') { listed = false; if (body.classList.contains('rmsingle')) { body.classList.remove('rmsingle'); PrintPlan.turn(true); } } else if (can() && !listed) K.room = true; t(n); check(); }; }
 { const c = G.on.changed; G.on.changed = () => { c(); check(); if (on) { where = null; if (!K.J && !PrintPlan.beds.length) start(); else refresh(); } }; }      // (one cabinet is left of several: its plan was never on)
-{ const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); pick(x); }; Tree.on.act = (what, x, el) => { if (x && x.type === 'base') { if (what === 'settings') { leave(); s({ type: 'cab', id: x.id }, { force: true, open: 'cab-stand' }); } return; } if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }
+{ const s = Tree.on.select, a = Tree.on.act; Tree.on.select = (x, how) => { if (!on) return s(x, how); if (window.Sidebar && Sidebar.shown) Sidebar.close(); if (x.type !== 'base') s(x, { ...how, stayPage: true, quiet: true }); pick(x); }; Tree.on.act = (what, x, el) => { if (x && x.type === 'base') { if (what === 'settings') { leave(); s({ type: 'cab', id: x.id }, { force: true, open: 'cab-stand' }); } return; } if (on && !['menu'].includes(what)) leave(); return a(what, x, el); }; }
 const fit = () => { wayBack(); if (on) { form(); lanes(); } }; addEventListener('resize', fit);      // (also from workspace.js, when a phone's page becomes a wide one or back: that is known only after the resize)
 setInterval(() => { if (on && document.visibilityState === 'visible') refresh(true); }, 60000);
 PrintDay.heard = () => { if (on) refresh(); }; StepPlan.kit.heard = small => { if (on) small ? wait() : refresh(); }; Printed.on(() => { if (on) refresh(); });
@@ -73,7 +99,7 @@ function refresh(tick) {
   if (day.final) { const gone = Object.keys(me.pins).filter(u => !day.plates.some(p => p.uid === u)); if (gone.length) { for (const u of gone) delete me.pins[u]; keep(); } }
   { const t = arrived(); if (t) { asked = null; say(t); } }
   if (asked && day.final && (day.missing.length || asked.missing)) { say(asked.text); asked = null; } if (asked && day.final) { const d = day.end - asked.end; say(`${asked.text}${asked.text ? ' ' : ''}${dated() ? Math.abs(d) < 45 ? `Everything is printed ${roughly(day.end)}, as before.` : `Everything is printed ${roughly(day.end)}, ${span(Math.abs(d))} ${d < 0 ? 'sooner' : 'later'}.` : ''}`); asked = null; }
-  what(); head(); notes(); if (inWords) PrintList.draw(tick); else { lanes(); show(!tick); } if (redraw && !making) redraw(); if (window.Workspace && Workspace.on) Tree.draw(undefined, { still: true }); if (!where) places(); if (window.AtPrinter && AtPrinter.on) AtPrinter.draw();
+  what(); head(); tellFar(); notes(); if (inWords) PrintList.draw(tick); else { lanes(); show(!tick); } if (redraw && !making) redraw(); if (window.Workspace && Workspace.on) Tree.draw(undefined, { still: true }); if (!where) places(); if (window.AtPrinter && AtPrinter.on) AtPrinter.draw();
 }
 let asked = null; const ask = (text, f) => { asked = { text, end: day ? day.end : 0, missing: !!day && day.missing.length > 0 }; f(); keep(); refresh(); };
 async function places() { const mine = ++ticket, W = await PlatePics.cabinets(); if (mine !== ticket || !on || !day) return; where = W ? W : null; room.querySelector('.rm-none').hidden = !!W; if (!W) { room.querySelector('.rm-none').textContent = 'The picture of the cabinet cannot be made here.'; return; } if (inWords) spots = PrintDay.spots(day, where); else show(true); Tree.draw(undefined, { still: true }); }
@@ -93,7 +119,10 @@ function nameOn(p, s) {
 const flagName = m => { const x = stepOf(m.step); return x ? nameOfStep(x) : m.title; };
 const titleOf = p => { const s = p.title || !StepPlan.state.S ? null : stepsOf(p)[0]; return s ? nameOn(p, s) : p.title || 'Plate'; }, shortOf = titleOf, printerOf = p => (K.printers().find(x => x.id === p.printer) || { name: 'A printer that is gone' }).name;
 
+// how far the project is, for its card on the first page (progress.js)
+function tellFar() { if (!day || !day.final || alone() || !StepPlan.state.S) return; const L = day.plates.filter(x => x.state !== 'started'), t = day.trips.find(x => x.uids.length); Progress.plan({ left: L.length, next: L.length ? { n: t ? t.uids.length : 1, at: dated() && t ? P.date(t.from).getTime() : 0 } : null, printers: [...new Set(day.plates.map(x => x.printer))] }); }
 function head() {
+  if (about && !Project.item(about.id)) about = null; room.classList.toggle('about', !!about); if (about && PrintPlan.ready) { room.classList.remove('unknown'); aboutHead(); return; } q('#rm-every').hidden = !alone();
   const h = $('rm-say'), p = $('rm-sub'); room.classList.toggle('unknown', !PrintPlan.ready); if (!PrintPlan.ready) { h.textContent = 'Which printer do you have?'; p.replaceChildren('Then you see what prints when, plate by plate. ', button('primary', 'Choose your printer', () => PrinterPick.open({ title: 'Which printer do you have?', done: b => { K.addRow(b); start(); } }))); return; }
   if (!day) { h.textContent = 'Your print plan'; p.textContent = ''; return; } if (!day.count && day.missing.length) { h.textContent = 'These parts cannot be printed yet'; p.textContent = 'Below is what helps.'; return; } if (!day.count) { h.textContent = StepPlan.state.S.left.length ? 'Everything is printed, but for what you left out' : 'Everything is printed'; p.textContent = 'Enjoy it.'; return; }
   const t = day.trips.find(x => x.uids.length), run = day.plates.filter(x => x.state === 'started'), plan = day.count - run.length, ripe = run.filter(x => x.end <= now()), r = day.ready.filter(x => /bins|drawer/.test(x.kind)).sort((a, b) => a.at - b.at)[0];
@@ -112,7 +141,8 @@ function missing(sig) {
 }
 function notes() { const h = StepPlan.kit.notes(), n = $('rm-notes'); if (n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } const had = n.querySelector('.rm-trouble'); if (had) had.remove(); if (day.trouble.length) { const d = make('div', 'notice rm-trouble'); d.append(...day.trouble.slice(0, 6).map(t => make('p', '', t))); n.append(d); }
   const box1 = n.querySelector('.rm-missing'), sig = JSON.stringify(day.missing); if (box1 && box1.dataset.t === sig) { /* (as it is: somebody may be about to press a button) */ } else { if (box1) box1.remove(); if (day.missing.length) n.append(missing(sig)); }
-  const old1 = n.querySelector('.rm-files1'), t = changedFiles(); if (old1 && old1.dataset.t !== t) old1.remove(); if (t && !(old1 && old1.dataset.t === t)) { const d = make('div', 'notice calm rm-files1'), b = button('', 'See which plates', () => askFiles()); d.dataset.t = t; d.append(make('span', '', `${t} Plates that did not change are still right in it.`), b); n.append(d); } }
+  const old1 = n.querySelector('.rm-files1'), t = changedFiles(); if (old1 && old1.dataset.t !== t) old1.remove(); if (t && !(old1 && old1.dataset.t === t)) { const d = make('div', 'notice calm rm-files1'), b = button('', 'See which plates', () => askFiles()); d.dataset.t = t; d.append(make('span', '', `${t} Plates that did not change are still right in it.`), b); n.append(d); }  { const o = Progress.others(K.printers().filter(x => !x.off).map(x => x.id)), t = o.length ? `${list(o.slice(0, 3).map(x => x.name))} ${o.length > 1 ? 'have' : 'has'} plates left for the same printers. This plan does not know about ${o.length > 1 ? 'them' : 'that'}, so the times here are for this project alone.` : '', e = n.querySelector('.rm-others'); if (e && e.textContent !== t) e.remove(); if (t && !(e && e.isConnected)) n.append(make('p', 'note rm-others', t)); }
+}
 $('rm-notes').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) StepPlan.kit.act(b.dataset.do, b.dataset); });
 
 // ---------------------------------------------------------------- one plate: its picture, the names of its parts, the same parts in the cabinet, and what to do
@@ -139,15 +169,21 @@ for (const b of q('.rm-which').children) b.addEventListener('click', () => { whi
 function go(uid, i = null, quiet) { const same = at === uid; at = uid; part = i; if (!same) said = ''; cab = ''; lanes(); show(true); if (!quiet) { const b = q('.rm-block.sel'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
 // a thing in the list: the next plate with something of it
 function pick(s) {
-  Tree.draw(s); if (!spots || !day) return; const fits = x => x && (s.type === 'project' ? false : x.sel.id === s.id && (s.type === 'base' ? x.sel.type === 'base' : s.type === 'cab' || x.sel.k === s.k && x.sel.type !== 'cab' && (s.type === 'drawer' || x.sel.type === 'bin' && x.sel.i === s.i))); if (s.type === 'project') return;
-  const ring = p => p.parts.some(e => /^floor_base/.test(e.id)); for (const p of s.type === 'base' ? [...day.plates].sort((a, b) => ring(b) - ring(a)) : day.plates) { const i = (spots.items[p.uid] || []).findIndex(fits); if (i >= 0) { go(p.uid, s.type === 'bin' ? i : null); say(`Plate ${p.no} has ${s.type === 'bin' ? 'this bin' : 'parts for it'}.`); return; } } say(spots.done.some(fits) ? 'That is printed.' : 'Nothing of it is in the plan.');
+  about = oneOf(s.type === 'base' ? { type: 'cab', id: s.id } : s); Tree.draw(s); head(); lanes(); if (!spots || !day) return; const fits = x => x && (s.type === 'project' ? false : x.sel.id === s.id && (s.type === 'base' ? x.sel.type === 'base' : s.type === 'cab' || x.sel.k === s.k && x.sel.type !== 'cab' && (s.type === 'drawer' || x.sel.type === 'bin' && x.sel.i === s.i))); if (s.type === 'project') return;
+  const ring = p => p.parts.some(e => /^floor_base/.test(e.id)); const mine = p => (spots.items[p.uid] || []).filter(fits).length, gone = p => p.state === 'started'; // (the plate with the most of it, of those that are still to come)
+  for (const p of [...day.plates].sort(s.type === 'base' ? (a, b) => ring(b) - ring(a) : (a, b) => gone(a) - gone(b) || mine(b) - mine(a))) { const i = (spots.items[p.uid] || []).findIndex(fits); if (i >= 0) { go(p.uid, s.type === 'bin' ? i : null); say(s.type === 'bin' ? `Plate ${p.no} has this bin.` : ''); return; } } say(s.type === 'bin' ? spots.done.some(fits) ? 'This bin is printed.' : 'This bin is not in the plan.' : '');
 }
 const next = () => (day.trips.find(t => t.uids.length) || {}).id;      // the next walk to the printers that starts something
 function mark(s) {
   if (!day || !StepPlan.state.S || !StepPlan.state.S.check) return ''; if (s.type === 'project') return '';
   if (s.type === 'bin') { if (!spots) return ''; const f = x => x && x.sel.type === 'bin' && x.sel.id === s.id && x.sel.k === s.k && x.sel.i === s.i; if (spots.done.some(f)) return 'done'; const p = day.plates.find(p => (spots.items[p.uid] || []).some(f)); return !p ? '' : p.state === 'started' ? 'now' : p.trip === next() ? 'next' : ''; }
   const l = StepPlan.state.S.all.filter(x => x.place.replace(/#\d+$/, '') === s.id && (s.type === 'base' ? x.kind === 'base' : s.type === 'cab' ? x.k < 0 || x.kind === 'frame' : x.k === s.k && x.kind !== 'frame')); if (!l.length) return ''; const keys = new Set(l.map(x => x.key)), of = p => (p.for || []).some(f => keys.has(f.step)), run = day.plates.some(p => p.state === 'started' && of(p)), left = day.plates.some(of) || l.some(x => StepPlan.state.S.left.some(y => y.key === x.key));
-  if (!left) return 'done'; if (run) return 'now'; return day.plates.some(p => p.trip === next() && of(p)) ? 'next' : l.some(x => { const y = StepPlan.state.S.order.find(y => y.key === x.key); return y && y.had > 0; }) ? 'part' : '';
+  if (!left) return 'done'; if (run) return 'now'; return day.plates.some(p => p.trip === next() && of(p)) ? 'next' : l.some(x => { const y = StepPlan.state.S.order.find(y => y.key === x.key); return y && y.had > 0; }) ? 'part' : day.plates.some(of) ? 'later' : '';
+}
+// how the list says it: when it prints, or how much of a cabinet is there, the cabinet itself and its drawers counted
+function word1(s, k) {
+  if (s.type === 'cab' && k !== 'now' && !Project.isOwn(Project.item(s.id).state)) { const n = Drawers.list(Project.facts(s.id).get).length, d = Array.from({ length: n }, (_, i) => i).filter(i => mark({ type: 'drawer', id: s.id, k: i }) === 'done').length + (k === 'done' ? 1 : 0); if (d || k === 'done' || k === 'part') return d > n ? 'Printed' : `${d} of ${n + 1}`; }
+  if ((k === 'next' || k === 'later') && dated() && s.type !== 'bin') { const p = day.plates.filter(x => x.state !== 'started').filter(s.type === 'base' ? () => false : hasOf(s)).sort((a, b) => a.start - b.start)[0]; if (p) { const t = dayName(p.start), e = partOf(p.start); return t === 'today' ? e === 'evening' || e === 'night' ? 'Tonight' : 'Today' : upper(t); } } return k === 'later' ? 'Later' : '';
 }
 
 // what changing colors costs on this plate, where it is worth a word. p.color: { changes, min, grams } (dayplan.js)
@@ -173,7 +209,7 @@ function card() {
   else { const first = day.plates.find(x => x.state !== 'started'); if (first !== p) more.append(K1(button('linkish', 'Print this one sooner', () => ask(`Plate ${p.no} comes first on ${printerOf(p)} now.`, () => pin(p, p.printer, now()))), 'sooner'));
     const later = day.plates.filter(x => x.printer === p.printer && x.start > p.start).sort((a, b) => a.start - b.start)[0]; if (later) more.append(K1(button('linkish', 'Print it later', () => ask(`Plate ${p.no} comes after plate ${later.no} now.`, () => pin(p, p.printer, later.start + 1))), 'later'));
     const others = K.printers().filter(x => !x.off && x.id !== p.printer && x.bed === p.bed && x.places >= p.codes.length); if (others.length) { const s = make('select'); s.setAttribute('aria-label', 'Print it on another printer'); s.append(new Option('On another printer…', ''), ...others.map(x => new Option(x.name, x.id))); s.addEventListener('change', () => { if (s.value) move(p, s.value, p.start); }); more.append(K1(s, 'to')); } if (part !== null) other(p, more, K1); if (me.pins[p.uid] && !me.pins[p.uid].file) more.append(K1(button('linkish', 'Back to its own time', () => ask('', () => { const o = me.pins[p.uid]; if (o.held && o.home === o.pr) { for (const x of day.plates) if (me.pins[x.uid] && me.pins[x.uid].file) me.pins[x.uid].at = x.start; me.pins[p.uid] = { pr: o.pr, at: o.after ? (day.plates.find(x => x.uid === o.after) || { start: now() }).start + 1 : now(), n: Date.now(), file: true, plate: o.plate }; } else delete me.pins[p.uid]; })), 'free')); }
-  const s = (p.for || []).map(x => stepOf(x.step)).find(x => x && StepPlan.kit.builds(x)); if (s) more.append(K1(button('linkish', 'How to put it together', () => StepPlan.kit.how(s.key)), 'how')); kids.push(more); box.replaceChildren(...kids); if (had) { const e = [...box.querySelectorAll('[data-k]')].find(e => e.dataset.k === had) || box.querySelector('button'); if (e) e.focus({ preventScroll: true }); }
+  const s = (p.for || []).map(x => stepOf(x.step)).find(x => x && StepPlan.kit.builds(x)); if (s) more.append(K1(button('linkish', 'Instructions', () => StepPlan.kit.how(s.key)), 'how')); kids.push(more); box.replaceChildren(...kids); if (had) { const e = [...box.querySelectorAll('[data-k]')].find(e => e.dataset.k === had) || box.querySelector('button'); if (e) e.focus({ preventScroll: true }); }
 }
 // this part on another plate: both plates are kept as they are then
 function other(p, more, K1) {
@@ -275,7 +311,7 @@ async function getFiles(ids, more, heard) {
     // all are made first: then they are saved in one go, and the browser asks once
     for (const [i, w] of l.entries()) { if (i) await new Promise(r => setTimeout(r, 700)); await save(w); }
     making = null; heard(l.length ? `Saved ${list(l.map(w => w.name))}. ${l.length > 1 ? 'If your browser asks, allow it to save several files. Is one missing? Save it again here.' : ''} ${l.filter(w => w.tip).map(w => l.length > 1 ? `${w.name}: ${w.tip}` : w.tip).join(' ')}`.trim() : '');
-  } catch (e) { console.error(e); making = null; heard(Engine.lost(e) ? 'This needs the internet. Try again when you are online.' : e.say || (e.part ? `${e.part} cannot be made with these settings.` : 'The files could not be made. Try again.')); }
+  } catch (e) { console.error(e); making = null; heard(e.say ? e.say : Engine.lost(e) ? 'This needs the internet. Try again when you are online.' : e.say || (e.part ? `${e.part} cannot be made with these settings.` : 'The files could not be made. Try again.')); }
   finally { making = null; K.writing = false; refresh(); heard(); }
 }
 const off = f => f.other.length || f.gone.length, nos = l => `${l.length > 1 ? 'Plates' : 'Plate'} ${list(l.map(String))}`;
@@ -339,6 +375,7 @@ function lanes() {
     const u = K.unitOf(p.id), n = make('div', 'rm-who'), i = make('input'); i.type = 'text'; i.maxLength = 30; i.value = p.name; i.setAttribute('aria-label', `Name of this printer, a ${u ? u.model : ''}`); i.dataset.u = 'n' + p.id; i.addEventListener('change', () => { K.setUnit(p.id, { name: G.plainText(i.value) }); refresh(); }); i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); }); const m = button('linkish', u ? u.model : '', () => askPrinter(p.id), `${p.name}: nozzle, plate and spools`); m.dataset.u = 'p' + p.id; const two = make('span', 'rm-row2'); two.append(m); if (Host.files !== null && toPrint(p.id).length) { const g = button('linkish', K.printers().length > 0 && up ? 'File' : 'Get file', () => askFiles(p.id), `Get the print file for ${p.name}`); g.dataset.u = 'f' + p.id; two.append(g); } if (day.plates.some(x => x.printer === p.id)) { const s = button('linkish', matchMedia('(pointer:coarse)').matches ? 'Next' : 'Phone', () => AtPrinter.show(p.id), `${p.name}: what comes next, big enough to read at the printer`); s.dataset.u = 's' + p.id; two.append(s); } n.append(i, two);
     const B = stagger(day.plates.filter(x => x.printer === p.id).sort((a, b) => a.start - b.start).map(x => block(x, px, put))), l = lane('rm-row', [...bands(), ...(up && dated() ? day.trips.filter(x => x.uids.length).map(x => put(make('i', 'rm-visit'), x.from)) : []), ...B]); l.dataset.p = p.id; const w = make('div', 'rm-line'); w.append(n, l); return w; });
   const track = make('div', 'rm-track'), headRow = (cls, name, kids) => { const w = make('div', 'rm-line ' + cls), n = make('div', 'rm-who', name); w.append(n, lane('', kids)); return w; }; if (dated()) track.append(headRow('rm-axis', '', axis), headRow('rm-trips', up ? '' : 'You', trips)); track.append(...rows); if (flags.length && !up) track.append(headRow('rm-flags', 'Ready', flags)); if (dated()) { if (from < t) { const nl = put(make('i', 'rm-now'), t); nl.title = 'Now'; track.append(nl); } }
+  if (about) { const mine = hasOf(about), by = new Map(day.plates.map(x => [x.uid, x])); for (const b of track.querySelectorAll('.rm-block')) { const x = by.get(b.dataset.u); b.classList.toggle('other', !!x && !mine(x)); } }
   box.replaceChildren(track); edge = { from, px, up }; box.scrollLeft = had; box.scrollTop = hadTop; if (focus) { const e = [...box.querySelectorAll('[data-u]')].find(e => e.dataset.u === focus); if (e) e.focus({ preventScroll: true }); } lazy();
 }
 // plates that are too short for their number: it stands over them, those of neighbors at different heights
@@ -395,5 +432,5 @@ function askPrinter(id) { const u0 = K.unitOf(id), Q = () => K.printers().find(p
     }
     c.replaceChildren(...kids); const e = [...c.querySelectorAll('input,select')][had]; if (e) e.focus({ preventScroll: true });
   }; draw(); }); }
-window.PrintRoom = { get on() { return on; }, get day() { return day; }, get at() { return at; }, get spots() { return spots; }, get me() { return me; }, go, refresh, fit, check, list: old, words, ask: { when: askWhen, printers: askPrinters }, titleOf, nameOfStep, stepOf, printerOf, stepsOf, begin, fail, hold, sumOf, takeOver, takeBack, sheet, askFiles, colorsOf, unfile, files, deliver, changedFiles, words1: { exact, roughly, clock, dayName, tripName, upper, many, list, span, dated, now, dot, fil, slicer, make, button }, askFiles, fetched, getFiles, toPrint, refresh1: () => { if (day) asked = { text: '', end: day.end }; refresh(); }, say, sums, done, get busy() { return busy || K.writing; }, file: () => file(nowPlate()), studioLink, safe };
+window.PrintRoom = { get on() { return on; }, get day() { return day; }, get at() { return at; }, get spots() { return spots; }, get me() { return me; }, go, refresh, fit, check, list: old, words, ask: { when: askWhen, printers: askPrinters, printer: askPrinter }, get about() { return about; }, whole, titleOf, nameOfStep, stepOf, printerOf, stepsOf, begin, fail, hold, sumOf, takeOver, takeBack, sheet, askFiles, colorsOf, unfile, files, deliver, changedFiles, words1: { exact, roughly, clock, dayName, tripName, upper, many, list, span, dated, now, dot, fil, slicer, make, button }, askFiles, fetched, getFiles, toPrint, refresh1: () => { if (day) asked = { text: '', end: day.end }; refresh(); }, say, sums, done, get busy() { return busy || K.writing; }, file: () => file(nowPlate()), studioLink, safe };
 }

@@ -19,9 +19,9 @@ const HOMES = [
   ['Do they look like one piece', 'Project', 'project', 'project-looks', '#it-looks'],
   ['Where the cabinets stand', 'Project', 'project', 'project-stands', '#it-stands =Floor, high base'],
   ['How big is all of it', 'Project', 'project', 'project-numbers', '#it-numbers'],
-  ['Print file of the project', 'Project', 'project', 'project-do', '#it-projdo =Get print file'],
-  ['Share the project', 'Project', 'project', 'project-do', '#it-projdo =Share'],
-  ['My projects', 'Project', 'project', 'project-do', '#it-projdo =My projects'],
+  ['Look: colors of the project', 'Colors', 'project', 'project-look', '#colorsgo'],
+  ['Look: themes', 'new', 'project', 'project-look', '#themesgo'],
+  ['Look: pictures', 'new', 'project', 'project-look', '#artgo'],
 
   ['Width', 'Drawers', 'cab', 'cab-size', '#s-width button'],
   ['Depth', 'Drawers', 'cab', 'cab-size', '#s-depth button'],
@@ -118,8 +118,8 @@ const HOMES = [
   ['Its bins', 'Bins', 'own', 'own-ownbins', '#binadd'],
   ['Fill it', 'Bins', 'own', 'own-ownbins', '#binfill'],
 ];
-// what stands in the list behind My project
-const LIST = ['Home', 'My projects', 'Instructions', 'Introduction', 'All settings', 'Report a problem'];
+// what stands on the first page, and in the head of the page of a project
+const FIRST = ['My projects', 'New project', 'Your printers', 'Your times', 'Introduction', 'Report a problem', 'Source code', 'Bins for a drawer you have', 'Open a link', 'Open a file'], HEAD = ['home', 't-list', 'undo', 'share'];
 // the names of the steps still lead somewhere: [name, what is asked for, the section that opens]
 const WAYS = [['Lock', 'lock', 'sec-cab-extras'], ['Feet', 'rubber feet', 'sec-cab-stand'], ['Colors', 'colors', 'palette'], ['Extras', 'extras', 'sec-cab-extras'], ['Bins', 'add a bin', 'sec-drawer-inside']];
 
@@ -159,13 +159,13 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     ok('all of them are large enough for a finger', !small.length, small.join('; '));
     // ---- only the settings of the selected thing
     for (const [who, t] of [['project', 'project'], ['cab', 'cab'], ['bins', 'drawer'], ['bin', 'bin']]) { await run(`Workspace.select(${JSON.stringify(SEL[who])}, { force: true })`); await wait(250); const l = await run("[...document.querySelectorAll('.sec')].filter(e => e.offsetParent).map(e => e.id)"); ok(`${who}: only its own settings`, l.length && l.every(x => x.startsWith(`sec-${t}-`)), l.join()); ok(`${who}: nothing to push sideways`, await run('document.documentElement.scrollWidth <= innerWidth && document.getElementById("panes").scrollWidth <= document.getElementById("panes").clientWidth')); }
-    // ---- the path: its last part is whole, and the parts before it lead there
-    ok('the selected thing can be read in the path', await run("(() => { const b = document.querySelector('#path [aria-current]'), p = document.getElementById('path').getBoundingClientRect(); return b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= p.right + 1; })()"));
-    await run("document.querySelectorAll('#path button')[1].click()"); await wait(300); ok('from a bin to its cabinet by the path', await run("Workspace.sel.type === 'cab'"));
+    // ---- the button for the list has the name of the selected thing
+    ok('the name of the selected thing is in the head of the page', await run("(b => b.textContent.trim() === Workspace.nameOf(Workspace.sel) && b.getBoundingClientRect().width >= 44)(document.getElementById('t-list'))"), await run("document.getElementById('t-list').textContent")); await run(`Workspace.select(${JSON.stringify(SEL.cab)}, { force: true })`); await wait(250);
     // ---- the bar and the list
-    ok('three buttons at the bottom', await run("(() => { const b = [...document.querySelectorAll('#tabs button')].map(e => [e, e.getBoundingClientRect()]); return b.length === 3 && b.every(([, r]) => r.height >= 44 && r.width >= 44 && r.bottom <= innerHeight + 1) && b[1][0].getAttribute('aria-current') === 'page'; })()"));
-    await hit('#t-list'); await wait(300); ok('My project opens the list', await run('Sidebar.shown && document.getElementById("t-list").getAttribute("aria-expanded") === "true"'));
-    ok('everything of the list is there', await run(`(() => { const t = document.getElementById('side').innerText; return ${JSON.stringify(LIST)}.filter(x => !t.includes(x)); })()`).then(l => !l.length || l.join()) === true);
+    ok('three buttons at the bottom', await run("(() => { const b = [...document.querySelectorAll('#tabs button')].map(e => [e, e.getBoundingClientRect()]); return b.length === 3 && b.every(([, r]) => r.height >= 44 && r.width >= 44 && r.bottom <= innerHeight + 1) && b[0][0].getAttribute('aria-current') === 'page'; })()"));
+    { const l = await run(`${JSON.stringify(HEAD)}.filter(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return !(e.getClientRects().length && r.height >= 40 && r.width >= 36 && r.left >= 0 && r.right <= innerWidth + .5); }).join()`); ok('the head of the page has its buttons, all in sight', !l, l); }
+    await hit('#t-list'); await wait(300); ok('the button with the name of the chosen thing opens the list', await run('Sidebar.shown && document.getElementById("t-list").getAttribute("aria-expanded") === "true"'));
+    ok('the project is in the list, and Find anything', await run("!!document.querySelector('#side #seekbox') && document.querySelectorAll('#tree .trow').length > 2"));
     await run("document.querySelector('#tree [data-key=\"d:" + C + ":2\"]').scrollIntoView({ block: 'center' })"); await wait(150); const top = await run("document.getElementById('tree').scrollTop"); await hit(`#tree [data-key="d:${C}:2"] .tname`); await wait(400);
     ok('a choice selects and closes it', await run('!Sidebar.shown && Workspace.sel.type === "drawer" && Workspace.sel.k === 2'), JSON.stringify(await run('Workspace.sel')));
     await hit('#t-list'); await wait(400); ok('it keeps its place', Math.abs(await run("document.getElementById('tree').scrollTop") - top) < 4); await run('Sidebar.close()'); await wait(350);
@@ -175,22 +175,23 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     // ---- print and back
     ok('Put a bin into a drawer opens the choice of bins', await run("document.getElementById('binbox').open")); await run("document.getElementById('bbclose').click()"); await wait(400);
     await hit('#t-Print'); await wait(400); ok('Print has its page', await run("UI.tab === 'Print' && document.getElementById('t-Print').getAttribute('aria-current') === 'page'")); await hit('#t-Item'); await wait(300); ok('and Design comes back', await run("UI.tab === 'Item'"));
-    await run('history.back()'); await wait(400); ok('Back goes Home: Design and Print take each other\'s place', await run("UI.tab === 'Home'"));
+    await run('history.back()'); await wait(400); ok('Back goes to My projects: the three pages take each other\'s place', await run("UI.tab === 'Home'"));
+    { const l = await run(`(t => ${JSON.stringify(FIRST)}.filter(x => !t.includes(x)).join())(document.getElementById('pane-Home').innerText)`); ok('everything of the first page is there', !l, l); ok('a project has its three ways in, large enough', await run("(b => b.length >= 3 && b.every(e => e.getBoundingClientRect().height >= 40))([...document.querySelectorAll('.dk-proj.lead .dk-go button')])")); }
     // ---- the phone's Back closes what is open on top, and only that
     const back = async () => { await run('setTimeout(() => history.back(), 0); 1'); await wait(900); }, where = () => run("[UI.tab, [...document.querySelectorAll('dialog[open]')].map(d => d.id).join(), Intro.state.open ? 'introduction' : '', Palette.on ? 'colors' : ''].join('|')");
-    await run("UI.show('Item')"); await hit('#colorsgo'); await wait(300); await run("document.getElementById('pal-x').click()"); await wait(300); ok('the choice of colors is open', await where() === 'Item|picker||colors', await where());
+    await run("UI.show('Item'); document.getElementById('colorsgo').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#colorsgo'); await wait(300); await run("document.getElementById('pal-x').click()"); await wait(300); ok('the choice of colors is open', await where() === 'Item|picker||colors', await where());
     await back(); ok('Back closes the choice of colors, and the design stays', await where() === 'Item|||colors', await where());
     // the arrow of "Pick a color" points to the colors: below the picture, beside it on a phone that lies on its side
     const turn = async on => { await send('Emulation.setDeviceMetricsOverride', { width: on ? height : width, height: on ? width : height, deviceScaleFactor: 1, mobile: true }); await wait(500); }, arrow = () => run("document.querySelector('#palpill .pal-to path').getAttribute('d').startsWith('M12') ? 'down' : 'right'");
     const a0 = await arrow(); await turn(true); const a1 = await arrow(); await turn(false); ok('the arrow turns with the phone', a0 === 'down' && a1 === 'right' && await arrow() === 'down', `${a0} ${a1}`);
-    await back(); ok('the next Back goes Home', await where() === 'Home|||', await where());
-    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await wait(500); ok('the introduction is open', await where() === 'Home||introduction|', await where());
+    await back(); ok('the next Back closes the colors, and the design stays', await where() === 'Item|||', await where()); await back(); ok('and the one after that goes to My projects', await where() === 'Home|||', await where());
+    await run("document.querySelector('#pj-help .pj-line').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#pj-help .pj-line'); await until('Intro.state.ready', 20000); await wait(500); ok('the introduction is open', await where() === 'Home||introduction|', await where());
     // turned while the story plays: it goes on to the same place
     await run("document.getElementById('in3-next').click()"); await wait(300); await turn(true); await wait(500);
     // (where the story comes to rest: it has begun, and three looks find it at the same place)
     const ended = async () => { await until('Intro.state.goal > 0', 20000); let g = -1, same = 0; for (let i = 0; i < 60 && same < 2; i++) { await wait(300); const v = await run('Intro.state.goal'); same = v === g ? same + 1 : 0; g = v; } return g; }; const T0 = await ended();
     await turn(false); await back(); ok('Back closes the introduction, and the page stays', await where() === 'Home|||', await where());
-    await run("document.getElementById('go-intro').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#go-intro'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); const g = await ended(); ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
+    await run("document.querySelector('#pj-help .pj-line').scrollIntoView({ block: 'center' })"); await wait(200); await hit('#pj-help .pj-line'); await until('Intro.state.ready', 20000); await turn(true); await wait(500); await run("document.getElementById('in3-next').click()"); await wait(500); const g = await ended(); ok('a turn while the story plays does not stop it', g > 0 && Math.abs(T0 - g) < 0.05, `${T0} WANTED ${g}`);
     await turn(false); await back();
     // ---- a finger scrolls the page everywhere: also where it starts on the drawing of the compartments, which can be as large as the whole pane
     const swipe = async (x, y, by) => { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); for (let i = 1; i <= 8; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + by * i / 8 }] }); await wait(16); } await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(300); };
@@ -208,7 +209,7 @@ const ok = (name, v, more = '') => { if (!v) { bad++; console.error(`BAD  ${name
     // ---- one change asks for the automatic values a few times, not thousands of times (a slow phone took three seconds for a tap)
     const often = await run("(() => { const f = Fit.auto; let n = 0; Fit.auto = (...a) => { n++; return f(...a); }; const w = gfd.value('grid_width'); gfd.setMany({ grid_width: w - 1 }); gfd.setMany({ grid_width: w }); Fit.auto = f; return n; })()"); ok('a change is worked out once', often < 400, `${often} times`);
     // ---- single parts: the way back is the first line of the page
-    await run("UI.show('Print')"); await until("[...document.querySelectorAll('.rm-tools button')].some(b => b.textContent === 'Single parts')"); await run("[...document.querySelectorAll('.rm-tools button')].find(b => b.textContent === 'Single parts').click()"); await wait(400);
+    await run("UI.show('Print')"); await until("[...document.querySelectorAll('.rm-tools button')].some(b => b.textContent === 'Choose the parts yourself')"); await run("[...document.querySelectorAll('.rm-tools button')].find(b => b.textContent === 'Choose the parts yourself').click()"); await wait(400);
     ok('the way back to the print plan covers nothing', await run("(() => { const b = document.getElementById('rm-back'), r = b.getBoundingClientRect(), p = document.getElementById('panes').getBoundingClientRect(); return !b.hidden && b.closest('#pane-Print') && Math.abs(r.top - p.top) < 24; })()"), await run("JSON.stringify(document.getElementById('rm-back').getBoundingClientRect())"));
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join(' | '));
   } finally { await web.close(); }

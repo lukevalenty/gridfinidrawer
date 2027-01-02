@@ -22,6 +22,7 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 - Bins for drawers you already have, in a kitchen, a desk or a tool chest: type in width, depth and free height, and choose what goes in (experimental).
 - Optional: carry handle, lock for all drawers, and rounded edges. A drawer can be covered by the one above it, or have its own cover that slides shut.
 - A color for every part. Drawers in one piece, too: front, handle, sides, back, and bottom can differ (experimental). The page says when that takes much longer.
+- Your own pictures on it: a photo, a child's drawing, a logo, pixel art or words, over all drawer fronts together, on one of them, on the sides or on top. The page makes it printable in a few filament colors, or in one as a relief or as lines, and says what it costs in time. Pictures stay on your device (experimental).
 - Drawer handles that fold out and lie flat otherwise; or standing ones, or none, for all drawers or for single ones.
 - Feet that also let cabinets stack: soft TPU ones printed into the bottom in one go, solid ones without any TPU, or separate TPU ones to push in.
 - A base for cabinets that stand on the floor, with room for your toes, under one cabinet or a whole row.
@@ -41,7 +42,8 @@ This repository holds the parametric model (OpenSCAD) and a configurator that ru
 These are in the configurator, but no good test print is on record yet. They may need changes. The page marks them with an "Experimental" badge and lists the ones in your design before you print.
 
 - The joints of cabinet and drawers. Printed and good: a small cabinet, 1 wide and 2 deep, that sits firmly (the snug fit, see below), and drawers 2 and 4 wide with the pins that hold their fronts. A whole cabinet is not printed yet
-- A cover for a drawer: it slides shut over the bins, so you can carry the drawer like a case, and open it lies under the drawer. All its parts but the latches are printed, 4 wide and 4 deep. **Better wait with printing one:** its latches came loose in our test, and new ones are being made. The cover needs TPU 75A and a printer that prints it together with PLA
+- A cover for a drawer: it slides shut over the bins, so you can carry the drawer like a case, and open it lies under the drawer. All its parts are printed, 4 wide and 4 deep; the newest cover and handle are not judged as a set yet. The cover needs TPU 75A and a printer that prints it together with PLA
+- The two latches of that cover: they are small parts of their own now, level with the front, and not printed yet
 - For thin drawers: a handle that swings out at the press of a button (a small grip in the middle on narrow cabinets), a handle that folds flat into the front (the handle is printed and works well, a whole drawer with it not yet), and flaps that lift the pencils (the stop that you squeeze to take the drawer out is printed and works well)
 - The drawer lock on cabinets 4 to 7 wide: it has a new lock spring that snaps to both ends (printed 3 and 5 wide and good, other widths not yet)
 - The drawer lock on thin, slim or low drawers (on ordinary ones, with and without sliders, it is printed and works well)
@@ -49,6 +51,7 @@ These are in the configurator, but no good test print is on record yet. They may
 - Drawers in one piece in several colors: the joints between the colors
 - Solid feet, and TPU feet that you push in (the ones printed into the bottom are printed and work well)
 - Keys that join cabinets side by side
+- Pictures of your own on fronts, sides and top. They are sliced and checked on a computer, for printers with one and with two nozzles
 - A screw, a rod, or filament instead of the printed hinge pin in the carry handle
 
 **A firmer cabinet.** The page has a small calibration print, about 1 hour and 28 g. Put two pieces into it by hand, tap the two numbers, and the page makes the cabinet's panels snug for your printer. Without it they go together easily and keep a little play. The numbers stay in your browser: no design and no link changes.
@@ -84,7 +87,7 @@ The lock frame has to be solid (100 % infill); the 3MF sets that for you.
 
 ## Reporting a problem
 
-In the configurator, press **Report a problem** under the list of your project (on a phone, tap **My project** first). It opens a new issue on GitHub with the steps to reproduce already filled in: a link to your design, what you pressed last, errors, and your browser and screen size. Add what happened, and send it. Nothing is sent before that. The link includes the words on your labels. The report does not include the name of your design, your saved designs, or your printers and spools.
+In the configurator, press **Report a problem** under **Help** (on a phone, go to **My projects** first). It opens a new issue on GitHub with the steps to reproduce already filled in: a link to your design, what you pressed last, errors, and your browser and screen size. Add what happened, and send it. Nothing is sent before that. The link includes the words on your labels. The report does not include the name of your design, your saved designs, or your printers and spools.
 
 You can also [open an issue yourself](https://github.com/lukevalenty/gridfinidrawer/issues/new/choose). For a part that does not fit, say which printer and filament you used; a photo helps a lot.
 

@@ -1,10 +1,8 @@
 /* The print view (printroom.js): the plate, the cabinet and the card side by side, the timeline under them. On a phone one under the other, and the time runs down */
-#modes{flex:none;margin:0 6px 0 10px;width:176px}#modes button{min-height:38px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}body:not(.roomy) #modes{display:none}
 #room[hidden],#rm-back[hidden],#rm-peek[hidden]{display:none!important}
 body.roomon #stage,body.roomon aside>#pagebar,body.roomon #dk-planroom,body.roomon #planroom{display:none!important}
 body.roomon.roomy aside{display:none!important}body.roomon.roomy #room{grid-area:1/2/2/4}body.roomon.roomy.foldleft #room{grid-area:1/1/2/3}
 body.roomon.roomy.wstall main{grid-template:minmax(0,1fr)/200px minmax(0,1fr)!important}body.roomon.roomy.wstall #side{grid-area:1/1;border-top:0}body.roomon.roomy.wstall #room{grid-area:1/2}body.roomon.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)!important}body.roomon.roomy.wstall.foldleft #room{grid-area:1/1}
-body.roomon #xall{display:none}
 body.roomon:not(.roomy) #pane-Print>:not(#room){display:none!important}
 #rm-back{position:fixed;right:18px;bottom:18px;z-index:40;background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.25)}body.roomy.roomlist #panes{padding-bottom:84px}
 #pane-Print>#rm-back{order:-2;position:sticky;top:0;right:auto;bottom:auto;z-index:5;display:flex;align-items:center;gap:6px;width:100%;padding:8px 0;border:0;border-radius:0;box-shadow:none;background:var(--panel);color:var(--accent-ink);font-weight:600}#pane-Print>#rm-back::before{content:"";width:9px;height:9px;margin:0 3px 0 4px;border:solid currentColor;border-width:0 0 2.4px 2.4px;transform:rotate(45deg)}
@@ -98,7 +96,15 @@ body.roomy.wstall #room:not(.bare){display:grid;grid-template-columns:minmax(0,1
 @media(max-width:345px){.rm-hours .pair{grid-template-columns:minmax(0,1fr)}}
 #room.tall #rm-sub .primary{display:block}
 /* a tablet: what a finger has to hit in the plan is large enough for it. The small signs of the timeline keep their size, and take a tap beside them too */
-@media(pointer:coarse){#modes button,#room .rm-tools button,#room .rm-scale button,#room .rm-parts button,#rm-list .seg button,.rm-what select,.rm-more select{min-height:44px}#rm-list .rl-do button,.rm-more .linkish{min-height:44px}#rm-list .rl-on button{min-height:40px}#room:not(.tall) :is(.rm-trip,.rm-flag)::after{content:"";position:absolute;inset:-12px -2px -7px}
+@media(pointer:coarse){#room .rm-tools button,#room .rm-scale button,#room .rm-parts button,#rm-list .seg button,.rm-what select,.rm-more select{min-height:44px}#rm-list .rl-do button,.rm-more .linkish{min-height:44px}#rm-list .rl-on button{min-height:40px}#room:not(.tall) :is(.rm-trip,.rm-flag)::after{content:"";position:absolute;inset:-12px -2px -7px}
 body.roomy.wstall .rm-row{height:88px}body.roomy.wstall #room .rm-block{height:77px}body.roomy.wstall #room .rm-block .rm-pic{width:74px;height:74px}body.roomy.wstall #room .rm-who input{min-height:40px;height:40px}body.roomy.wstall #room .rm-who .linkish{min-height:40px}}
 /* beside the plan the list is narrow, and nothing is moved there: the room of the grip goes to the name */
-body.roomon.roomy .trow.sel .tgrip:not([hidden]){display:none}
+
+
+/* (what is experimental: in full at the whole plan, here one quiet line) */
+#room.about .xpnote:not(:has(button))>span{display:none}#room.about .xpnote:not(:has(button)),#room.about .xpnote>b{font-size:13px;font-weight:400}
+/* about one thing: the way back to everything, and its own buttons instead of those for all plates */
+#rm-every{margin:-8px 0 0 -4px;min-height:36px}#room .rm-own{display:none}#room.about .rm-own:not([hidden]){display:inline-flex;align-items:center}#room.about .rm-tools>:is([data-k=files],[data-k=all],[data-k=list]),#room.unknown .rm-own{display:none!important}
+.rm-more1{position:relative;border:0;margin:0;padding:0}.rm-more1>summary{list-style:none;cursor:pointer;min-height:38px;padding:0 30px 0 12px;display:flex;align-items:center;font-size:14px;background:var(--field);border:1px solid transparent;border-radius:9px;position:relative}.rm-more1>summary::-webkit-details-marker{display:none}.rm-more1>summary::before{display:none}.rm-more1>summary::after{content:"";position:absolute;right:13px;top:14px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}@media(hover:hover){.rm-more1>summary:hover{border-color:var(--accent)}}
+.rm-more1>div{position:absolute;right:0;top:calc(100% + 5px);z-index:30;min-width:220px;display:grid;gap:2px;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgb(0 0 0/.28)}#room .rm-more1 button{background:none;border:0;text-align:left;min-height:44px;font-size:15px;padding:0 12px}@media(hover:hover){#room .rm-more1 button:hover{background:var(--field)}}#room.tall .rm-more1>summary{min-height:44px;padding:0 24px 0 10px}#room.tall .rm-more1>summary::after{right:9px;top:17px}#room.tall .rm-tools{gap:6px}#room.tall .rm-tools>button{padding-inline:10px}
+#room .rm-block.other{opacity:.38}.rm-what{display:none!important}

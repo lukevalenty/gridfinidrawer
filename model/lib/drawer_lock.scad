@@ -309,7 +309,7 @@ module lt_marks_2d() translate([face_cx, lt_my]) if (lock_marks_style == "words"
         translate([-lt_mx, 0]) text("LOCK", size = 4.2, font = "Liberation Sans:style=Bold", halign = "right", valign = "center");
         translate([lt_mx, 0]) text("UNLOCK", size = 4.2, font = "Liberation Sans:style=Bold", halign = "left", valign = "center");
     } else { translate([-lt_mx - 4, 0]) lb_padlock_2d(false, 9.6, 8); translate([lt_mx + 4, 0]) lb_padlock_2d(true, 9.6, 8); }
-module lt_marks(over = 0) translate([0, 0, cab_z1 + panel_t - lt_md]) linear_extrude(lt_md + over) lt_marks_2d();
+module lt_marks(over = 0) translate([0, 0, cab_z1 + panel_t - lt_md + (top_land > 0 ? lt_min : 0)]) linear_extrude(lt_md + over) lt_marks_2d();
 module lb_bar(s = 0, dz = 0, dy = 0) translate([s, dy, cab_z1 + dz]) lb_body();
 
 // ---------------------------------------------------------------- cuts
@@ -381,9 +381,10 @@ module lk_top_cut() let (zb = cab_z1) {
 }
 module lk_window_cut() let (zb = cab_z1, zt = zb + lk_T_band) {
     translate([0, 0, zb - 1]) linear_extrude(lk_T_band + 2) lk_open_plan_r(0);
-    for (i = [0 : round(lk_wch / 0.2) - 1]) let (h = (i + 1) * 0.2, d = lk_wch - sqrt(max(0, lk_wch * lk_wch - h * h)))
+    if (top_land > 0) translate([0, 0, zb]) linear_extrude(lk_T_band + top_land + 1) lk_open_plan_r(0);
+    if (top_land == 0) for (i = [0 : round(lk_wch / 0.2) - 1]) let (h = (i + 1) * 0.2, d = lk_wch - sqrt(max(0, lk_wch * lk_wch - h * h)))
         translate([0, 0, zt - lk_wch + i * 0.2]) linear_extrude(0.201) lk_open_plan_r(d);
-    translate([0, 0, zt - 0.001]) linear_extrude(2) lk_open_plan_r(lk_wch);
+    if (top_land == 0) translate([0, 0, zt - 0.001]) linear_extrude(2) lk_open_plan_r(lk_wch);
 }
 // the bump on the tongue (it points at the bar)
 module lk_tongue_bump() let (x = lt_x(), o = lw_y0 - lt_tip, w = o / tan(lt_f)) translate([0, 0, cab_z1])

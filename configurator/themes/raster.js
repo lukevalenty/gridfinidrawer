@@ -1,0 +1,27 @@
+// From the shapes of a drawing (pen.js) to a map of cells: which color each one has, and how high it stands. Every cell is asked for its middle, so there are no mixed colors at the edges.
+(function (root) { 'use strict';
+const T = root.Themes, { sqrt, ceil, floor, min, max, abs } = T.M;
+// runs of cells in row j between two x: f(from, to). C: closed lines [x, y, x, y ...]; nz: what is wound round counts as full, else what is inside an odd number of lines
+function scan(C, nz, x0, y0, cell, w, h, f) {
+  let top = h, low = -1; const rows = new Map(); for (const P of C) { const n = P.length; for (let i = 0; i < n; i += 2) { let ax = P[i], ay = P[i + 1], k = i + 2 < n ? i + 2 : 0, bx = P[k], by = P[k + 1], d = 1; if (ay === by) continue; if (ay > by) { [ax, ay, bx, by] = [bx, by, ax, ay]; d = -1; } const a = max(0, ceil((ay - y0) / cell - .5)), b = min(h - 1, ceil((by - y0) / cell - .5) - 1); if (a > b) continue; const s = (bx - ax) / (by - ay); if (a < top) top = a; if (b > low) low = b; for (let j = a; j <= b; j++) { let r = rows.get(j); if (!r) rows.set(j, r = []); r.push((ax + (y0 + (j + .5) * cell - ay) * s - x0) / cell - .5, d); } } }
+  for (let j = top; j <= low; j++) { const r = rows.get(j); if (!r) continue; const n = r.length / 2; if (n === 2) { const a = min(r[0], r[2]), b = max(r[0], r[2]); const p = max(0, ceil(a)), q = min(w, ceil(b)); if (p < q) f(j, p, q); continue; } const o = new Array(n); for (let i = 0; i < n; i++) o[i] = i; o.sort((a, b) => r[2 * a] - r[2 * b] || a - b); let wind = 0, from = 0; for (let i = 0; i < n; i++) { const was = nz ? wind !== 0 : wind & 1; wind += nz ? r[2 * o[i] + 1] : 1; const is = nz ? wind !== 0 : wind & 1; if (!was && is) from = r[2 * o[i]]; else if (was && !is) { const p = max(0, ceil(from)), q = min(w, ceil(r[2 * o[i]])); if (p < q) f(j, p, q); } } }
+}
+// pen -> { w, h, L: color of each cell (base where nothing is drawn), Z: height or NaN }. Rows from the top down
+function raster(pen, x0, y0, w, h, cell, base, high) {
+  const L = new Uint8Array(w * h).fill(base), Z = high ? new Float32Array(w * h).fill(NaN) : null, masks = new Map(), mask = k => { if (!k) return null; if (masks.has(k)) return masks.get(k); const c = pen.clips[k], up = mask(c.up), m = new Uint8Array(w * h); scan(c.C, true, x0, y0, cell, w, h, (j, a, b) => { const o = j * w; for (let i = a; i < b; i++) if (!up || up[o + i]) m[o + i] = 1; }); masks.set(k, m); return m; };
+  for (const p of pen.ops) { const m = mask(p.k), z = p.z, fn = typeof z === 'function'; scan(p.C, p.nz, x0, y0, cell, w, h, (j, a, b) => { const o = j * w, y = y0 + (j + .5) * cell; if (m || Z) for (let i = a; i < b; i++) { if (m && !m[o + i]) continue; if (p.c < 250) L[o + i] = p.c; if (Z) Z[o + i] = z === null ? p.c < 250 ? NaN : Z[o + i] : fn ? z(x0 + (i + .5) * cell, y) : z; } else L.fill(p.c, o + a, o + b); }); }
+  return { w, h, L, Z };
+}
+// the color of a place, without a map: the last shape that covers it
+const inside = (C, nz, x, y) => { let n = 0; for (const P of C) for (let i = 0; i < P.length; i += 2) { const k = i + 2 < P.length ? i + 2 : 0, ay = P[i + 1], by = P[k + 1]; if (ay > y !== by > y && P[i] + (y - ay) * (P[k] - P[i]) / (by - ay) > x) n += nz ? (ay > by ? 1 : -1) : 1; } return nz ? n !== 0 : n & 1; };
+T.seek = (pen, x, y, base) => { const ok = k => { for (; k; k = pen.clips[k].up) if (!inside(pen.clips[k].C, true, x, y)) return false; return true; }; for (let i = pen.ops.length - 1; i >= 0; i--) { const p = pen.ops[i]; if (x < p.b[0] || x > p.b[2] || y < p.b[1] || y > p.b[3] || p.c >= 250) continue; if (inside(p.C, p.nz, x, y) && ok(p.k)) return p.c; } return base; };
+// distance of every cell that is on to the nearest one that is off, in cells (exact; Felzenszwalb and Huttenlocher)
+function away(on, w, h) {
+  const INF = 1e12, D = new Float64Array(w * h), n = max(w, h), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  const line = m => { let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < m; q++) { let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); } k++; v[k] = q; z[k] = s; z[k + 1] = INF; } k = 0; for (let q = 0; q < m; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; } };
+  for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = on[y * w + x] ? 1e9 : 0; line(h); for (let y = 0; y < h; y++) D[y * w + x] = d[y]; } for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = D[y * w + x]; line(w); for (let x = 0; x < w; x++) D[y * w + x] = sqrt(d[x]); } return D;
+}
+// nothing that stands higher is narrower than r cells to each side: what is lower next to it wins, and what is left grows back
+function blunt(Z, w, h, r) { const K = []; for (let b = -ceil(r); b <= r; b++) for (let a = -ceil(r); a <= r; a++) if (a * a + b * b <= r * r + .3) K.push([a, b]); const go = (A, low) => { const O = new Float32Array(A.length); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = A[y * w + x]; for (const [a, b] of K) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = A[Y * w + X]; if (low ? q < m : q > m) m = q; } O[y * w + x] = m; } return O; }; return go(go(Z, true), false); }
+Object.assign(T, { scan, raster, away, blunt });
+})(typeof self !== 'undefined' ? self : globalThis);

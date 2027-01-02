@@ -55,7 +55,7 @@ module xw_blank() let (x1 = cab_x0 + wt, z0 = cab_z0 - panel_t, z1 = cab_z1 + pa
         // (the lower corner behind belongs to the back, the upper one to the top)
         place([x1, back_y0, 0], Z, neg(X), Y) xe_along(z0 - 1, cab_z1 + 0.01) translate([0, sd_on ? 0 : -fit]) xe_line_a(panel_t, wt, xw_sk, xe_G);
         // outer edges
-        for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) translate([cab_x0, 0]) polygon(xw_edge(pe_r));
+        for (e = [[z0, 1], [z1, -1]]) translate([0, -1, e[0]]) rotate([-90, 0, 0]) linear_extrude(y1 + 2) scale([1, -e[1]]) translate([cab_x0, 0]) polygon(xw_edge(e[1] < 0 && top_land > 0 ? lt_wall_r : pe_r));
         if (pb_r > 0) translate([0, 0, z0 - 1]) linear_extrude(z1 - z0 + 2) translate([cab_x0, y1]) scale([1, -1]) polygon(xw_edge(pb_r));
     }
 // a wall's edges, in the edge's frame: $e = 1 top, -1 bottom, 0 back
@@ -67,7 +67,7 @@ module xw_cut() {
 }
 // side-by-side key pockets reach over the seam into the walls' skin: the same pocket in both (and 0.1 further in: the pry notch would
 // leave a film at the skin's end)
-module xw_shared_cut(right) for (t = [true, false], d = [0, 0.1]) translate([right ? -d : d, 0, 0]) side_by_side_panel_cut(t);
+module xw_shared_cut(right) for (t = [if (top_land == 0) true, false], d = [0, 0.1]) translate([right ? -d : d, 0, 0]) side_by_side_panel_cut(t);
 
 // ---- the other panels at the walls: e as above
 module xp_walls(e) for (l = [true, false]) let ($left = l) xw_edges(l) if ($e == e) children();

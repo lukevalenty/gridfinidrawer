@@ -27,8 +27,8 @@ const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok
     // ---- the browser's own Back after a link was opened: Home, and not the same question again. The steps of a printed code: the address stays as long as they are open
     for (const l of ['#printer=H2D&width=6&depth=6&drawers=8:A', '#printer=H2D&width=6&depth=6&cabinet=A&drawers=8:A&cabinet=B', 'steps']) {
       const h = l === 'steps' ? await a.run("'#d-' + ShareCode.encode(gfd.design.forLink(gfd.state, '')) + '-steps'") : l; await a.run('localStorage.clear(), 1'); await a.go('?' + l.length + h); const S = "[UI.tab, location.hash.length > 1, [...document.querySelectorAll('dialog[open]')].map(d => d.id).join()].join()";
-      if (l === 'steps') { await a.until("document.getElementById('howto').open", 20); ok('the steps are open, and a reload would open them again', await a.run(S) === 'Item,true,howto', await a.run(S)); await a.run("document.getElementById('ht-close').click(), 1"); } else { await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); }
-      await wait(200); ok(`${l.slice(0, 40)}: opened`, await a.run(S) === 'Item,false,', await a.run(S)); await a.run('history.back(), 1'); await wait(400); ok('Back is Home', await a.run(S) === 'Home,false,', await a.run(S));
+      if (l === 'steps') { await a.until("document.getElementById('howto').open", 20); ok('the steps are open, and a reload would open them again', await a.run(S) === 'How,true,', await a.run(S)); await a.run("UI.show('Item'), 1"); } else { await a.until("document.getElementById('incoming').open", 20); await a.run("document.getElementById('in-open').click(), 1"); }
+      await wait(200); ok(`${l.slice(0, 40)}: opened`, await a.run(S) === 'Item,false,', await a.run(S)); await a.run('history.back(), 1'); await wait(400); ok('Back is My projects', await a.run(S) === 'Home,false,', await a.run(S));
     }
     // ---- a whole message with the link in the middle, pasted
     await a.run('localStorage.clear(), 1'); await a.go('?paste'); await a.run("UI.show('Designs'), document.getElementById('dk-link').click(), 1");

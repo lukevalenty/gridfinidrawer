@@ -57,7 +57,7 @@ function finished() {
   if (shown !== k) { shown = k; const hit = (l, ci, x) => l.some(s => s.ci === ci && s.test(x)), a = lit[0], mine1 = new Set(lit.map(s => s.ci)); view.world((ci, x) => lit.length && !mine1.has(ci) ? 'none' : hit(lit, ci, x) ? 'lit' : hit(was, ci, x) ? 'on' : 'ghost', a && !a.frame ? { ci: a.ci, k: a.k } : null, true); }
   const l = make('dl', 'st-goes'); for (const [t, m] of goes) l.append(make('dt', '', upper(t)), make('dd', '', [...m].map(([e, q]) => q > 1 ? `${e} ×${q}` : e).join(', ')));
   const map = window.PlaceMap && PlaceMap.can() ? button('linkish', 'Show it on the map', () => { const s = (p.for || []).map(f => R.stepOf(f.step)).find(Boolean); PlaceMap.open(s && s.place ? { id: s.place.replace(/#\d+$/, ''), k: s.kind === 'drawer' ? s.k : -1 } : null); }) : null;
-  const how = builds.map(x => button('linkish', `How to put it together: ${R.nameOfStep(x)}`, () => { box.close(); StepPlan.kit.how(x.key); }));
+  const how = builds.map(x => button('linkish', `Instructions: ${R.nameOfStep(x)}`, () => { box.close(); StepPlan.kit.how(x.key); }));
   draw1([title('Printed', p), h('st-full', full.length ? `${upper(list(full.map(x => R.nameOfStep(x))))}: all parts are printed.` : 'Keep these parts together. The rest comes with a later plate.'), combs(p), f, make('h3', '', 'Where they go'), l, map, ...how, n ? h('st-next', `Next: plate ${n.no}, ${R.titleOf(n)}${at(n.start) ? `, ${at(n.start)}` : ''}.`) : null, foot()], [big('primary', n ? `Next: plate ${n.no}` : 'Done', () => { over = null; draw(); top(); }, 'next')]);
 }
 // ---------------------------------------------------------------- to the phone, and back

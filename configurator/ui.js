@@ -1,5 +1,6 @@
-// The pages: the design (the settings of what is selected, workspace.js), Print, and those around them: Home (home.js), My projects, All settings. Under them on a phone the bar
-// with My project, Design and Print. Settings, rendering and files are in app.js (window.gfd).
+// The pages. First My projects ('Home', home.js and desk.js): every project with its three ways in. In a project three pages, always side by side: Design ('Item': the settings of what is chosen, workspace.js),
+// Print (printroom.js) and Instructions ('How', instructions_view.js). On a wide screen their tabs are in the head of the page, on a phone at the lower edge. 'All', every small setting, lies over Design.
+// Settings, rendering and files are in app.js (window.gfd).
 'use strict';
 {
 const $ = id => document.getElementById(id), G = window.gfd, V = n => G.value(n);
@@ -17,24 +18,23 @@ const printer = () => Fit.BEDS[G.state.bed].name.replace('Bambu Lab ', '');
 const drive = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); };
 
 // ---------------------------------------------------------------- pages
-const TABS = ['Item', 'Print'], PANES = ['Home', ...TABS, 'Designs', 'All', 'Arrange'];      // Item: the design
-const WAS = ['Drawers', 'Bins', 'Colors', 'Extras', 'Arrange'];      // (the steps of a phone until the end of 2026, and the page for several cabinets: a browser still has them in its history. All of that is the design now)
-let tab = 'Home', from = 'Item', before = 'Home';       // from: design or print; before: where a page was opened from, for its Back
+const TABS = ['Item', 'Print', 'How'], PANES = ['Home', ...TABS, 'All', 'Arrange'];
+const ONCE = { Designs: 'Home' }, WAS = ['Drawers', 'Bins', 'Colors', 'Extras', 'Arrange'];      // (pages until the end of 2026: a browser still has them in its history. Designs was the list of projects, now the first page; the others are the design)
+let tab = 'Home', from = 'Item', before = 'Home';       // from: the page of the project that was open last; before: where a page was opened from, for its Back
 const level = n => n === 'Home' ? 0 : TABS.includes(n) ? 1 : 2;
-// The browser's own Back (a button or a swipe on a phone) goes the same way as the page's: from a page to the design, from there to Home, and only from Home out of here. Design and Print take each other's place
+// The browser's own Back (a button or a swipe on a phone) goes the same way as the page's: from every small setting to the design, from a project to My projects, and only from there out of here. The pages of a project take each other's place
 const past = (how, n, lv) => { try { history[how]({ ...(history.state || {}), pane: n, lv }, ''); } catch (_) { /* a frame that keeps no history */ } };
 function visit(n) { const s = history.state || {}, lv = s.lv || 0, to = level(n); if (s.pane === n) return; past(to > lv ? 'pushState' : 'replaceState', n, to); }
 // (a box, or a menu (workspace.js), that is open on top goes first, like with Escape, and the page under it stays: one step forward again to where it stands in the history)
 let stepping = false; const upmost = () => (document.activeElement && document.activeElement.closest('dialog[open]')) || [...document.querySelectorAll('dialog[open]')].pop();
 function shutBox(s) { const d = s.pane && upmost(); if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); } else if (!(s.pane && G.hooks.over && G.hooks.over())) return false; const by = (s.lv || 0) - level(tab); if (s.pane !== tab && by) { stepping = true; if (by < 0) history.forward(); else history.back(); } return true; }
-addEventListener('popstate', e => { if (stepping) { stepping = false; return; } if (shutBox(e.state || {}) || Intro.back() || G.hooks.back && G.hooks.back()) return; const n = (e.state || {}).pane || (location.hash ? '' : 'Home'); if (!n || !PANES.includes(n) && !WAS.includes(n)) return; if (n === tab || tab === 'Item' && WAS.includes(n)) { if (!document.documentElement.classList.contains('intro-on')) history.back(); return; } show(n, false, true); });
+addEventListener('popstate', e => { if (stepping) { stepping = false; return; } if (shutBox(e.state || {}) || Intro.back() || G.hooks.back && G.hooks.back()) return; const was = (e.state || {}).pane, n = ONCE[was] || was || (location.hash ? '' : 'Home'); if (!n || !PANES.includes(n) && !WAS.includes(n)) return; if (n === tab || tab === 'Item' && WAS.includes(n)) { if (!document.documentElement.classList.contains('intro-on')) history.back(); return; } show(n, false, true); });
 function show(n, keepPlace, quiet) {
-  if (WAS.includes(n)) n = 'Item'; else if (!PANES.includes(n)) n = 'Home';
+  if (WAS.includes(n)) n = 'Item'; else if (!PANES.includes(n)) n = ONCE[n] || 'Home';
   if (TABS.includes(tab)) from = tab; if (level(n) === 2 && level(tab) < 2) before = tab;
   tab = n; if (!quiet) { visit(n); if (!ready) landing = n; } document.body.dataset.pane = n;
   for (const k of PANES) $('pane-' + k).hidden = k !== n;
   for (const k of TABS) { const t = $('t-' + k); if (k === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
-  $('designs').setAttribute('aria-pressed', String(n === 'Designs')); if (n === 'Home') $('home').setAttribute('aria-current', 'page'); else $('home').removeAttribute('aria-current');
   if (!keepPlace) $('panes').scrollTop = document.querySelector('main').scrollTop = 0;
   tell(''); watch();
   if (n === 'Print') { parts(); G.showPlan(); }
@@ -51,16 +51,6 @@ document.querySelector('aside').addEventListener('click', e => {
   const to = !b.classList.contains('goback') ? b.dataset.tab : b.dataset.tab ? from : before; if (!to) return;
   show(to); focusOn(to === 'Home' ? $('h-home') : to === 'Item' && $('it-title') || $('t-' + tab));
 });
-// from another page: to Print. There: the file, or what is still missing for it
-$('xall').addEventListener('click', () => {
-  if (tab === 'Arrange') { $('ar-next').click(); return; }
-  if (tab !== 'Print') { show('Print'); return; }
-  const plan = !$('planroom').hidden, ask = document.body.classList.contains('several') ? $('planset') : $('askprinter'), el = plan ? $('planroom') : !G.state.chosen ? ask : $('x3mf').hidden ? $('nofiles') : $('x3mf');
-  if (plan) { el.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' }); return; }
-  toView(el, 0.5, true);
-  if (el === ask) ask.querySelector('select').focus({ preventScroll: true }); else if (el === $('x3mf') && !el.disabled) { el.focus({ preventScroll: true }); el.click(); }
-});
-$('designs').addEventListener('click', () => show(tab === 'Designs' ? before : 'Designs'));
 $('undo').addEventListener('click', G.undo); $('redo').addEventListener('click', G.redo);
 addEventListener('keydown', e => {
   if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== 'z' || /^(text|search|number)$/.test(e.target.type || '')) return; const box = document.querySelector('dialog[open]');
@@ -359,7 +349,7 @@ $('cover').addEventListener('change', () => {
 const coverWhy = (L, k) => {
   const d = L[k], C = Drawers.COVERS, w = V('grid_width'), dp = V('grid_depth'); if (d.slides === 'simple') return 'Only for drawers with sliders.'; if (d.bottom !== 'gridfinity') return 'Only for drawers with a Gridfinity bottom and loose bins.'; if (w < C.width || dp < C.depth) return `Needs a cabinet at least ${C.width} wide and ${C.depth} deep.`;
   if (Drawers.thin(L) || L.some(x => x.low)) return 'Not in a cabinet with thin or low drawers: there the drawer above is the lid.'; const u = Math.max(d.u + (d.wants ? 0 : 1), Drawers.coverLeast(w)); if (u > Drawers.coverMost(dp)) return `In a cabinet ${dp} deep, only for drawers of up to ${Drawers.coverMost(dp) - 1} units.`;
-  return Drawers.coverNo(n => n === 'covered_drawers' ? false : n === 'grid_extra_thickness' ? Math.max(C.floor, V(n)) : n === 'low_drawers' ? false : V(n), { ...d, u }) ? 'Not with the measures you changed under All settings.' : ''; };
+  return Drawers.coverNo(n => n === 'covered_drawers' ? false : n === 'grid_extra_thickness' ? Math.max(C.floor, V(n)) : n === 'low_drawers' ? false : V(n), { ...d, u }) ? 'Not with the measures you changed under Every small setting.' : ''; };
 const counts = [['Side by side', 0], ['Front to back', 1]].map(([t, a]) => {
   const box = make('div', 'num'), s = make('div', 'stepper'), h = make('span'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); h.append(make('b', '', t)); box.append(h, s); $('compcount').append(box);
   const to = f => { const W = V('grid_width') * 42, D = V('grid_depth') * 42, l = layoutNow(), z = Bottoms.shape(l, W, D), n = Math.max(1, Math.min(Bottoms.most(a ? D : W), f(a ? z.ny : z.nx))); setLayout(Bottoms.parts(l, a, n, W, D)); return n; };
@@ -408,7 +398,7 @@ function settings(L) {
   $('thinstopbox').querySelector('.t').firstChild.data = $('stopbox').hidden ? 'Stop before it falls out (recommended)' : 'Thin drawers: stop before it falls out (recommended)';
   // what is not test-printed yet, for the drawers that can have it (one setting for all of them)
   const thins = ks.filter(k => L[k].type === 'thin'), tick = (id, show, name, no, text) => { $(id + 'box').hidden = !show; $(id).disabled = !!no; $(id).checked = !no && !!V(name); $(id + 'note').textContent = no || text; };
-  tick('keys', thins.some(k => L[k].lane === 'pencils'), 'one_layer_keys', V('one_layer_groove') !== 'round' ? 'Only in round grooves. You have ridges, under All settings.' : '',
+  tick('keys', thins.some(k => L[k].lane === 'pencils'), 'one_layer_keys', V('one_layer_groove') !== 'round' ? 'Only in round grooves. You have ridges, under Every small setting.' : '',
     `Push a flap up from below, and that pencil rises.${thins.some(k => L[k].lane !== 'pencils') ? ' Only pencil drawers get them.' : ''}`);
   const thinSimple = L.filter(d => d.type === 'thin' && d.slides === 'simple' && !d.low), stopped = thinSimple[0] && ['pencils', 'pens', 'thin_markers', 'markers'].filter(v => thinSimple.some(d => d.lane === v)).map(v => [false, true].map(stop => Drawers.lanes({ ...thinSimple.find(d => d.lane === v), stop }, V('grid_width'))));
   tick('thinstop', thins.some(k => L[k].slides === 'simple' && !L[k].low), 'one_layer_stop', '',
@@ -418,7 +408,7 @@ function settings(L) {
   { const own = look.filter(k => L[k].type === 'bins'), can = own.filter(k => !coverWhy(L, k)), C = $('cover'), w = V('grid_width'), dp = V('grid_depth'), bed = Fit.BEDS[G.state.bed], no = can.length ? Fit.coverNo(bed, w, dp) : '';
     const say = { '': '', big: `The cover is ${Fit.coverSize(w, dp).map(Math.round).join(' x ')} mm, too big for the ${printer()}.`, mix: `The ${printer()} does not print PLA and TPU in one part${bed.mixes ? ' of this size' : ''}. For the cover you need a printer that does.`, tower: `The cover fits on the ${printer()}, but not with a prime tower beside it.` }[no] || (can.length && !Filaments.has(G.state.bed, 'GFU06') ? `There are no settings for TPU 75A on the ${printer()} yet, so check the filament maker’s.` : '');
     $('coverbox').hidden = !own.length; C.disabled = !can.length && !own.some(k => L[k].wants); C.checked = own.some(k => L[k].wants); C.indeterminate = C.checked && !own.every(k => L[k].wants);
-    $('covernote').textContent = !can.length && own.length ? coverWhy(L, own[0]) : `${Experimental.FEATURES.sliding_cover.wait ? `${Experimental.FEATURES.sliding_cover.wait} ` : ''}It slides shut over the bins, so you can carry the drawer like a case. Open, it lies under the drawer. The drawer gets one unit higher. Needs TPU 75A.${w < 3 ? ' There is no room for a label.' : ''}${C.checked && V('covered_drawers') ? ' There is no cover now, because the drawers are covered (All settings).' : ''}${say && ` ${say}`}`; }
+    $('covernote').textContent = !can.length && own.length ? coverWhy(L, own[0]) : `It slides shut over the bins, so you can carry the drawer like a case. Open, it lies under the drawer. The drawer gets one unit higher. Needs TPU 75A.${w < 3 ? ' There is no room for a label.' : ''}${C.checked && V('covered_drawers') ? ' There is no cover now, because the drawers are covered (All settings).' : ''}${say && ` ${say}`}`; }
   // how a simple drawer is made. Shown as soon as the model has the setting
   const plainOnes = look.filter(k => L[k].made), made = V('simple_drawer_build');
   $('buildbox').hidden = !plainOnes.length || !made;
@@ -503,7 +493,7 @@ const EXTRAS = [
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
   { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
   { p: 'bin_stacking_lip', n: 'Room for stackable bins', t: 'For bins with a stacking rim. Drawers are 4.4 mm taller.' },
-  { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', more: () => mixes() && !V('stack_any') ? ' Both need the same size and the same lock and handle choice.' : '', off: () => !Fit.joins(V) ? 'No room for them in a cabinet that is 4 or more wide and only 2 deep.' : V('sbs_enable') ? '' : 'The pockets for the keys are switched off under All settings.' },
+  { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', more: () => mixes() && !V('stack_any') ? ' Both need the same size and the same lock and handle choice.' : '', off: () => !Fit.joins(V) ? 'No room for them in a cabinet that is 4 or more wide and only 2 deep.' : V('sbs_enable') ? '' : 'The pockets for the keys are switched off under Every small setting.' },
 ];
 for (const x of EXTRAS) {
   const l = make('label', 'bool'), i = make('input'), s = make('span'); x.i = i; x.note = make('div', 'note', x.t);
@@ -610,7 +600,7 @@ function find() {
   // things that have a place of their own at the project, a cabinet, a drawer or a bin
   const there = !q.length || only ? [] : ELSEWHERE.filter(([, , words]) => q.every(w => w.length > 2 && words.split(' ').some(x => x.startsWith(w) || x.length > 3 && w.startsWith(x))));
   $('findnote').textContent = !on ? '' : n ? `${n} setting${n > 1 ? 's' : ''}` : only && !q.length ? 'You have not changed anything here.' : there.length ? '' : 'Nothing found. Try another word.';
-  $('findthere').replaceChildren(...there.map(([to, what]) => { const p = make('p', '', `${what} `), b = button('golink', Labels.way(to)); if (to === 'Print') b.dataset.tab = to; else b.dataset.place = to; p.append(b); return p; }));
+  $('findthere').replaceChildren(...there.map(([to, what]) => { const p = make('p', '', `${what} `), b = button('golink', Labels.way(to)); if (TABS.includes(to)) b.dataset.tab = to; else b.dataset.place = to; p.append(b); return p; }));
 }
 const ELSEWHERE = [      // [Print, or the section it is in (workspace.js), what is there, the words people look for]
   ['drawer', 'The order of the drawers: drag them, or use Up and Down.', 'order reorder move swap sort drag up down arrange position'],
@@ -625,9 +615,9 @@ const ELSEWHERE = [      // [Print, or the section it is in (workspace.js), what
   ['cab-stand', 'Feet, and a base for the floor.', 'floor base kickboard toe kick plinth feet foot rubber stack'],
   ['drawer-inside', 'What is inside a drawer: bins, compartments, lanes for pencils.', 'pencil pen marker compartment divider bottom gridfinity bin'],
   ['drawer-base', 'How high a drawer is, how it slides, its handle and its color.', 'drawer height slider simple slide handle pull'],
-  ['Print', 'One drawer at a time, everything at once, single parts, and plans for several printers.', '3mf file print export plate download part plan spool time'],
+  ['Print', 'One drawer at a time, everything at once, one part again, and plans for several printers.', '3mf file print export plate download part plan spool time'],
   ['cab-marks', 'The names and symbols on the parts, and the code on the back.', 'names marks symbols engraved qr code back address letters'],
-  ['Print', 'How to put it together.', 'instruction manual assembly assemble build step pdf'],
+  ['How', 'How everything goes together.', 'instruction manual assembly assemble build step pdf'],
 ];
 $('find').addEventListener('input', find); $('onlychanged').addEventListener('change', find);
 

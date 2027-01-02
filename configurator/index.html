@@ -24,7 +24,11 @@
 <link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="spare.css">
 <link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="projects.css">
 <link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="artwork.css">
+<link rel="stylesheet" href="themes_ui.css">
+<link rel="stylesheet" href="themes_tune.css">
 <link rel="stylesheet" href="printroom.css">
 <link rel="stylesheet" href="atprinter.css">
 </head>
@@ -35,26 +39,27 @@
 <header>
   <button id="burger" type="button" aria-label="Your project" title="Your project" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg></button>
   <h1>GridfiniDrawer</h1>
-  <button id="home" type="button" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button>
+  <button id="home" type="button" aria-label="My projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>My projects</span></button>
+  <nav id="tabs" aria-label="Pages of this project">
+    <button type="button" id="t-Item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg><span>Design</span></button>
+    <button type="button" id="t-Print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/></svg><span>Print</span></button>
+    <button type="button" id="t-How"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM21 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg><span>Instructions</span></button>
+  </nav>
+  <button type="button" id="t-list" aria-haspopup="dialog" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M8 12h12M8 17.500h12M4 12h.01M4 17.500h.01"/></svg><span></span></button>
   <span class="gap"></span>
   <div id="seek" role="search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/></svg><input type="search" id="seekbox" placeholder="Find anything" aria-label="Find a setting" role="combobox" aria-expanded="false" aria-controls="seeklist" autocomplete="off" spellcheck="false"><div id="seeklist" role="listbox" aria-label="Settings" hidden></div></div>
   <span class="gap ws"></span>
   <button id="undo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg><span>Undo</span></button>
   <button id="redo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3"/></svg><span>Redo</span></button>
-  <button id="designs" type="button" aria-label="My projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button>
-  <button id="tophow" class="ws" type="button" aria-label="How to put it together"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM21 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg><span>Instructions</span></button>
-  <a id="repo" href="https://github.com/lukevalenty/gridfinidrawer" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg><span>GitHub</span></a>
   <button id="share" type="button" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
-  <button id="xall" class="primary" type="button" aria-label="Get print file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/></svg><span>Get print file</span></button>
+  <button id="helpgo" type="button" aria-label="Help" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 16.600v.1"/></svg><span>Help</span></button>
   <claude-header></claude-header>
 </header>
 <main>
   <div id="sideback" hidden></div>
   <nav id="side" aria-label="Your project" hidden>
     <div id="sidehead"><h2>Your project</h2><button type="button" id="sideclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="sidetop"><button type="button" data-go="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Home</span></button><button type="button" data-go="Designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button></div>
     <div id="tree" role="tree" aria-label="Your project" aria-multiselectable="true"></div>
-    <div id="sidefoot"><button type="button" class="linkish" data-go="How">Instructions</button><button type="button" class="linkish" data-go="Broke">Something broke?</button><button type="button" class="linkish" data-go="Intro">Introduction</button><button type="button" class="linkish" data-go="All">All settings</button><button type="button" class="linkish" data-report="">Report a problem</button><a class="linkish" href="https://github.com/lukevalenty/gridfinidrawer" target="_blank" rel="noopener">GitHub</a></div>
     <div class="splitter" id="sidesplit" role="separator" aria-orientation="vertical" aria-label="Width of the list" tabindex="0"></div>
   </nav>
   <section id="stage" aria-label="3D view of the cabinet. Drag to turn it, tap a part to select it.">
@@ -63,7 +68,6 @@
     <p id="no3d" hidden><b>This browser cannot show the 3D picture.</b> Everything else works: change your cabinet, share it, and save the file for printing.</p>
     <p id="bins-empty" hidden><b>Your bins will stand here</b>Say how big your drawer is inside. Then tap a square and choose what goes there.</p>
     <p id="ar-empty" hidden><b>Place your first cabinet</b>Choose one from the list. It shows here, and you can put others beside it and on top.</p>
-    <nav id="path" aria-label="Where you are" hidden></nav>
     <div id="hud">
       <div id="dims"></div>
       <div id="viewbtns">
@@ -76,32 +80,39 @@
     <div class="splitter" id="setsplit" role="separator" aria-orientation="vertical" aria-label="Width of the settings" tabindex="0" hidden></div>
     <div id="pagebar" hidden><button type="button" id="pageback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button></div>
     <div id="ar-bar" hidden><span>You are changing <b id="ar-barname"></b> of your arrangement.</span><button type="button" id="ar-cancel">Cancel</button><button type="button" class="primary" id="ar-done">Done</button></div>
-    <nav id="tabs" aria-label="Pages">
-      <button type="button" id="t-list" aria-haspopup="dialog" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M8 12h12M8 17.500h12M4 12h.01M4 17.500h.01"/></svg><span>My project</span></button>
-      <button type="button" id="t-Item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg><span>Design</span></button>
-      <button type="button" id="t-Print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h16v18M2 21h20M4 7h16M10 7v3l2 2 2-2V7M8.500 21v-5h7v5"/></svg><span>Print</span></button>
-    </nav>
     <p id="fitchange" class="warn" role="status" aria-live="polite"></p>
     <div id="panes">
       <div class="pane" id="pane-Item" role="region" aria-label="Settings" hidden></div>
 
       <div class="pane" id="pane-Home" role="region" aria-labelledby="h-home" hidden>
-        <h2 id="h-home" tabindex="-1">What would you like to do?</h2>
-        <div class="ways" role="group" aria-labelledby="h-home">
-          <button type="button" class="way1" id="go-own"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg><span><b><span id="ownname">Design your own</span></b><small><span id="ownwhat">Choose the size, drawers and colors</span></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-          <button type="button" class="way1" id="go-bins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM11 4v16M4 10h7M11 14h9"/></svg><span><b>Bins for a drawer you have</b><small>In your kitchen, desk or tool chest</small><small class="xp">Experimental</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="pj-main">
+          <div class="pj-head"><h2 id="h-home" tabindex="-1">My projects</h2><button type="button" class="primary" id="dk-new">+ New project</button></div>
+          <div id="pj-first" hidden>
+            <img id="pj-pic" alt="" src="intro_6.webp" loading="lazy" width="1120" height="840">
+            <div><h3>Storage that fits your things</h3><p>Choose a size, give every drawer its job, and print it at home. It goes together by hand.</p>
+            <button type="button" class="primary" id="go-own">Make your first cabinet</button>
+            <button type="button" class="linkish" id="go-see">See what it can do</button></div>
+          </div>
+          <div id="dk-projects"></div>
+          <h3 id="h-example">Start from an example</h3>
+          <div class="cards" id="presets" role="group" aria-labelledby="h-example"></div>
+          <div class="pj-ways">
+            <button type="button" class="linkish" id="go-bins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 9h18"/></svg><span>Bins for a drawer you have</span></button>
+            <button type="button" class="linkish" id="dk-link" aria-expanded="false" aria-controls="dk-linkbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.300 1.300M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.300-1.300"/></svg><span>Open a link</span></button>
+            <button type="button" class="linkish" id="fromfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>Open a file</span></button><input type="file" id="filein" accept=".json,application/json" hidden>
+          </div>
+          <div id="dk-linkbox" hidden>
+            <label for="pasted">Paste the message or the link you got.</label>
+            <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
+            <p class="note warn" id="pastenote" role="status"></p>
+          </div>
+          <p class="note" id="filenote" role="status"></p>
         </div>
-        <h3 id="h-example">Or start from an example</h3>
-        <div class="cards" id="presets" role="group" aria-labelledby="h-example"></div>
-        <h3 id="h-more">More</h3>
-        <div class="more" role="group" aria-labelledby="h-more">
-          <button type="button" id="go-designs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>My projects</span></button>
-          <button type="button" class="arrange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h9v10zM12 21V3h9v18zM12 12h9M3 16h9M15.500 7.500h2M15.500 16.500h2"/></svg><span>Arrange several cabinets</span></button>
-          <button type="button" id="go-spare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4a5 5 0 0 0-5.500 6.500L3 16l5 5 5.500-5.500A5 5 0 0 0 20 10l-3 3-3-1-1-3 3-3z"/></svg><span>A spare part</span></button>
-          <button type="button" id="go-intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9v6l5-3z"/></svg><span>Introduction</span></button>
-          <button type="button" id="go-all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg><span>All settings</span></button>
-          <button type="button" data-report=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg><span>Report a problem</span></button>
-          <a class="btn" href="https://github.com/lukevalenty/gridfinidrawer" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg><span>Project on GitHub</span></a>
+        <div class="pj-side">
+          <h3>Your printers</h3>
+          <div id="pj-printers"></div>
+          <h3>Help</h3>
+          <div id="pj-help"></div>
         </div>
       </div>
 
@@ -132,7 +143,7 @@
         </div>
         <div id="planset" hidden></div>
         <div id="nofiles" class="notice calm" hidden><b>This device cannot save the print file.</b> Share your design instead: the person you send it to can open it and make the file.<div class="actions"><button type="button" class="primary sharenow">Share</button></div></div>
-        <button type="button" class="wide" id="howtoopen">How to put it together</button>
+        <button type="button" class="wide" id="howtoopen">Instructions</button>
         <div class="onefile">
         <h3>You need these filaments</h3>
         <ul class="shop" id="shop2"></ul>
@@ -178,23 +189,10 @@
         </div>
       </div>
 
-      <div class="pane" id="pane-Designs" hidden>
-        <button type="button" class="linkish goback">Back</button>
-        <h2>My projects</h2>
-        <div id="dk-projects"></div>
-        <button type="button" class="primary wide" id="dk-new">+ New project</button>
-        <div class="dk-two"><button type="button" id="dk-link" aria-expanded="false" aria-controls="dk-linkbox">Open a link</button><button type="button" id="fromfile">Open a file</button><input type="file" id="filein" accept=".json,application/json" hidden></div>
-        <div id="dk-linkbox" hidden>
-          <label for="pasted">Paste the message or the link you got.</label>
-          <div class="row"><input type="text" id="pasted" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="openpasted">Open</button></div>
-          <p class="note warn" id="pastenote" role="status"></p>
-        </div>
-        <p class="note" id="filenote" role="status"></p>
-      </div>
+      <div class="pane" id="pane-How" role="region" aria-label="Instructions" hidden></div>
 
       <div class="pane" id="pane-All" hidden>
-        <button type="button" class="linkish goback">Back</button>
-        <h2>All settings</h2>
+        <h2>Every small setting</h2>
         <p class="note">Everything the model can do. You do not need this page for a good cabinet.</p>
         <label class="sr" for="find">Search the settings</label>
         <input type="search" id="find" placeholder="Search, for example: tight, stack, font" autocomplete="off">
@@ -216,7 +214,6 @@
         <p class="note" id="credits"><a href="https://github.com/lukevalenty/gridfinidrawer">Source code and licenses of this page</a>. Rendered in your browser by <a href="https://openscad.org">OpenSCAD</a> 2026.12.19 (WebAssembly, Manifold backend; GPL-2.0-or-later, <a href="https://github.com/openscad/openscad">source</a>) and <a href="https://threejs.org">three.js</a>. Label font: Liberation Sans (SIL OFL 1.1). Design: GridfiniDrawer, GPL-3.0-or-later or CC BY-SA 4.0; <a href="https://github.com/lukevalenty/gridfinidrawer/blob/main/ATTRIBUTION.md">the address stays on the back</a>.</p>
       </div>
     </div>
-    <div id="goonbar" hidden><button type="button" class="primary" id="goon"><span><b id="goonname"></b><small id="goonwhat"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <p id="dsay" role="status" hidden></p>
   </aside>
   <section id="ar-planroom" aria-label="Print plan for all cabinets" hidden></section>
@@ -377,7 +374,7 @@
   <div class="dbody">
     <p id="in-name" hidden></p><p id="in-size"></p><p id="in-drawers"></p><p class="note" id="in-note"></p>
     <div id="in-told" hidden><p><b>Not quite as the link asked</b></p><ul id="in-changes"></ul></div>
-    <div class="actions"><button type="button" class="primary" id="in-open">Open</button> <button type="button" id="in-spare">Print a spare part</button> <button type="button" id="in-build">How to put it together</button> <button type="button" id="in-no">Not now</button></div>
+    <div class="actions"><button type="button" class="primary" id="in-open">Open</button> <button type="button" id="in-spare">Print one part again</button> <button type="button" id="in-build">Instructions</button> <button type="button" id="in-no">Not now</button></div>
   </div>
 </dialog>
 <script src="report.js"></script>
@@ -400,6 +397,12 @@
 <script src="drawers.js"></script>
 <script src="experimental.js"></script>
 <script src="editor.js"></script>
+<script src="art.js"></script>
+<script src="themegeo.js"></script>
+<script src="theming.js"></script>
+<script src="themecodes.js"></script>
+<script src="themecode.js"></script>
+<script src="skins.js"></script>
 <script src="paint.js"></script>
 <script src="plater.js"></script>
 <script src="where.js"></script>
@@ -454,16 +457,25 @@
 <script src="stage.js"></script>
 <script src="tree.js"></script>
 <script src="workspace.js"></script>
+<script src="look.js"></script>
 <script src="grips.js"></script>
 <script src="sidebar.js"></script>
+<script src="progress.js"></script>
 <script src="desk.js"></script>
 <script src="palette.js"></script>
+<script src="artbuilt.js"></script>
+<script src="artstore.js"></script>
+<script src="artwork.js"></script>
+<script src="themes_ui.js"></script>
+<script src="themes_tune_data.js"></script>
+<script src="themes_tune.js"></script>
 <script src="seek.js"></script>
 <script src="printsched.js"></script>
 <script src="printday.js"></script>
 <script src="platepics.js"></script>
 <script src="printroom.js"></script>
 <script src="fitboard_ui.js"></script>
+<script src="howpage.js"></script>
 <script src="printlist.js"></script>
 <script src="atprinter.js"></script>
 </body>
