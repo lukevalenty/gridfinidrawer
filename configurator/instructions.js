@@ -427,9 +427,10 @@ function steps(d, kit) {
   // the two pins that hold a front: sideways, into both its ends. Forks are LEFT and RIGHT; a low front has two small ones that are alike. (A slim drawer's are turned over: pencils lie where the long prong would be)
   const pinsIn = (h, k, times, done) => { const C = Q.pins(k); if (!C.length) return; const x = d.list[k], small = root.Drawers.pinKind(x) === 'small', up = x.type === 'slim' && !x.low, parts = small ? those('front_pin', h, () => C[0]).map(q => q && { ...q, n: 2 * q.n }) : SIDES.flatMap((s, i) => those(`${x.cover ? 'cover' : 'front'}_pin_${s}`, h, () => C[i]));
     // (close up: the right way up with a tick, upside down with a cross)
-    const near = bad => { const b = Q.box([C[0]]), c = b[0].map((v, j) => (v + b[1][j]) / 2), far = b[1][0] - b[0][0] + 7, way = { t: [-far, 0, 0], r: [1, 0, 0, bad ? 180 : 0], c }; return { at: [b[0][0] - far * 0.42, c[1], c[2]], span: Math.max(far * 1.2, (b[1][2] - b[0][2]) * 1.5), cam: [-16, 14], step: { done, move: [{ pieces: [C[0]], path: [way, way], turn: 0 }] }, [bad ? 'bad' : 'ok']: true }; };
+    // (i: the left or the right pin. The right one is shown in the repairs, where it is the only one)
+    const near = (bad, i = 0) => { const v = i ? 1 : -1, b = Q.box([C[i]]), c = b[0].map((v, j) => (v + b[1][j]) / 2), far = b[1][0] - b[0][0] + 7, way = { t: [v * far, 0, 0], r: [1, 0, 0, bad ? 180 : 0], c }; return { at: [b[i][0] + v * far * 0.42, c[1], c[2]], span: Math.max(far * 1.2, (b[1][2] - b[0][2]) * 1.5), cam: [v * 16, 14], step: { done, move: [{ pieces: [C[i]], path: [way, way], turn: 0 }] }, [bad ? 'bad' : 'ok']: true }; };
     add({ id: `pins@${k}`, title: small ? `Push a front pin into each end of the front, the long prong ${up ? 'on top' : 'below'}, until it clicks. Both are the same part, turned round` : 'Push the front pin LEFT into the left end of the front, the long prong below and first, until it clicks. Then RIGHT into the right end', until: [['click', 2]], times, done,
-      move: C.map((p, i) => ({ ...go([p], [(i ? 1 : -1) * (MV.pin + 8), 0, 0]), turn: small ? 0 : i })), show: 0.45, parts, cam: [24, 30], zoom: [near(false), near(true)] }); };
+      move: C.map((p, i) => ({ ...go([p], [(i ? 1 : -1) * (MV.pin + 8), 0, 0]), turn: small ? 0 : i })), show: 0.45, parts, cam: [24, 30], zoom: [near(false), near(true)], right: [near(false, 1), near(true, 1)] }); };
   // its supports: off with them before anything else
   const combs = k => { const f = Q.floor(k); return f ? many2(`supports@${f.mesh.split('@')[1]}`).map(m => Q.make(m, f.paint, f.at)) : []; };
   function many2(n) { const o = []; for (let i = 0; kit.mesh.has(`${n}#${i}`); i++) o.push(`${n}#${i}`); return o; }
@@ -649,7 +650,9 @@ function steps(d, kit) {
   numbered(S); S.forEach(s => { for (const p of s.parts) p.name = p.name || plain(d.plan[p.i].name); });
   // different parts with the same name: with what tells them apart, as in the print file
   { const twins = new Map(); d.plan.forEach((e, i) => { const n = plain(e.name); twins.set(n, (twins.get(n) || 0) + 1); }); for (const s of S) for (const p of s.parts) if (p.more === undefined && p.i >= 0 && twins.get(p.name) > 1 && !/^(labels|handles)/.test(d.plan[p.i].part)) p.more = (/\(([^()]*)\)$/.exec(d.plan[p.i].name.replace(/ \+ .*$/, '')) || [])[1]; }
-  return { steps: S, whole: all(false), pieces: Q, MV, lock: locked ? { spring, bar: barAt, frame: portalAt, snap, cover, open: L[2], seat: spring ? L[2] : L[1], low: Q.moved(portal, [0, 0, (spring ? rise(L[2]) : 0) - MV.park]) } : null, inventory: inventory(d, Q, S), tools: carry && /screw/i.test(d.value('carry_handle_pin')), box: Q.box(all(false)) };
+  // (the picture of what comes of it. A drawer that is made before there is a cabinet stands alone, with its bins)
+  const lone = w && !there.length && !w.show.some(s => /^(frame|ring|base)$/.test(s)) ? mk[0] ?? w.bins : undefined, alone = lone === undefined ? null : [...Q.drawer(lone), ...(w.bins === lone ? binPieces(lone) : [])];
+  return { steps: S, whole: alone || all(false), ...(alone ? { size: (b => b[1].map((v, i) => v - b[0][i]))(Q.box(alone)) } : {}), pieces: Q, MV, lock: locked ? { spring, bar: barAt, frame: portalAt, snap, cover, open: L[2], seat: spring ? L[2] : L[1], low: Q.moved(portal, [0, 0, (spring ? rise(L[2]) : 0) - MV.park]) } : null, inventory: inventory(d, Q, S), tools: carry && /screw/i.test(d.value('carry_handle_pin')), box: Q.box(all(false)) };
 }
 // the numbers of the steps
 function numbered(S) { S.forEach((s, i) => { s.no = s.kind === 'build' ? i + 1 : 0; }); }

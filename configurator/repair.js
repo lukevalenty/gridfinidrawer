@@ -150,7 +150,7 @@ function path(d, kit, id, k) {
     // (from behind: beside the wall is the hollow in the fork's back, or the gap in the small pin's end)
     return [rev(s, { only: p => on.some(i => C[i].mesh === p.mesh), arrows: on.map(i => [[x[i] + 3 * v[i], (b[i][0][1] + b[i][1][1]) / 2, h[i]], [x[i] + 40 * v[i], (b[i][0][1] + b[i][1][1]) / 2, h[i]]]), cam: [148, 30], zoom: on.map(i => near([x[i] - 6 * v[i], 2, h[i]], 62, [v[i] * 150, 24], [x[i] - 3 * v[i], 6, h[i]], [x[i] + 22 * v[i], 6, h[i]])), add: onFront(k),
       title: `Look at the front from behind. Beside ${one ? `the ${SIDES[only]} side` : 'each side'} there is a ${tall ? 'hollow in the back' : 'gap in the end'} of the front pin: put a fingernail in and pull the pin outward`})]; },
-    pinsOn = (k, only) => { const s = step(k, 'pins'), C = Q.pins(k); return !s ? [] : [only === undefined ? again(s, { add: onFront(k) }) : again(s, { only: p => p.mesh === C[only].mesh, add: onFront(k), title: `Push the new front pin into the ${SIDES[only]} end, the long prong ${/on top/.test(s.title) ? 'on top' : 'below'} and first, until it clicks`, zoom: only ? [] : s.zoom })]; };
+    pinsOn = (k, only) => { const s = step(k, 'pins'), C = Q.pins(k); return !s ? [] : [only === undefined ? again(s, { add: onFront(k) }) : again(s, { only: p => p.mesh === C[only].mesh, add: onFront(k), title: `Push the new front pin into the ${SIDES[only]} end, the long prong ${/on top/.test(s.title) ? 'on top' : 'below'} and first, until it clicks`, zoom: only ? s.right : s.zoom })]; };
   const frontStep = k => step(k, d.list[k].cover ? 'case_front' : /^(low|slim)$/.test(drawerKind(k)) ? 'ends' : 'front');
   // (keep: what stays on the front: its handle and its label)
   const frontOff = (k, keep = onFront(k)) => {

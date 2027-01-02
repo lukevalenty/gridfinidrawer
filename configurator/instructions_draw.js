@@ -255,9 +255,10 @@ function layout(p, step, w, h, o) {
     for (const q of step.parts) { const name = tight ? split(q.name, tight + 1) : [q.name], more = q.more ? tight ? split(q.more, tight + 1) : [q.more] : [], nw = Math.max(...name.map(l => p.measure(l, t, true)), ...more.map(l => p.measure(l, t * 0.92, true))), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * under; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, name, more, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
     return { cells, rows, bottom: n ? y + th + t * under : 0 };
   };
-  // (too high even when they are small: the names go in two or three lines, and more parts fit beside each other)
+  // (too high, or only very small: the names go in two or three lines, and more parts fit beside each other)
   const long = l => Math.max(...l.map(x => x.length)), split = (l, k) => { const W = l.split(' '); return k < 2 || W.length < 2 ? [l] : W.slice(1).map((_, i) => [W.slice(0, i + 1).join(' '), ...split(W.slice(i + 1).join(' '), k - 1)]).sort((a, b) => long(a) - long(b) || a.length - b.length)[0]; };
-  const most = h * (wide ? 0.97 : w > h ? 0.36 : 0.3), shrink = () => { let f = 1, a = place(f); while (n && a.bottom > most && f > 0.55) a = place(f -= 0.08); return a; }; let tight = 0, a = shrink(); while (n && tight < 2 && a.bottom > most * 1.15) { const was = a; tight++; a = shrink(); if (a.bottom > was.bottom * 0.95) { a = was; if (tight > 1) break; } }
+  const most = h * (wide ? 0.97 : w > h ? 0.36 : 0.3), shrink = () => { let f = 1, a = place(f); while (n && a.bottom > most && f > 0.55) a = place(f -= 0.08); return { ...a, f }; }; let tight = 0, a = shrink();
+  if (n && (a.bottom > most * 1.15 || a.f < 0.7)) { const good = a => a.bottom > most * 1.15 ? -a.bottom : a.f - 0.13 * a.tight, all = [0, 1, 2].map(k => { tight = k; return { ...shrink(), tight: k }; }).sort((p, q) => good(q) - good(p)); a = all[0]; tight = a.tight; }
   L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
   const z = o.zoom ? step.zoom.length : 0; let main = { x: m, y: L.head, w: w - 2 * m, h: h - L.head - m * 0.6 };
   if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
