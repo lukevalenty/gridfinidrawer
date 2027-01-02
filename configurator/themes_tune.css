@@ -45,3 +45,4 @@ body.roomy.tuning:not(.wstall):not(.lookwide) main{grid-template-columns:0 minma
   body.tuning :is(#tabs,#path){display:none!important}.tn-pics{scroll-snap-type:x proximity}}
 @media(max-width:700px) and (max-aspect-ratio:1/1){body.tuning #stage{height:41%!important}}
 @media(prefers-reduced-motion:reduce){.tn-ground{transition:none}}
+@media(pointer:coarse){.tn-code input,.tn-fav input{font-size:16px}}      /* (smaller ones make an iPhone zoom in: workspace.css) */

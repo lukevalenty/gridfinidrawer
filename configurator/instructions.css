@@ -41,7 +41,7 @@
 @media(max-width:420px){#ht-parts ul{grid-template-columns:repeat(2,1fr)}#ht-back,#ht-next{min-width:96px}}
 @media(max-height:460px){#ht-back,#ht-next{min-height:44px}#howto .ht-head{padding-top:4px;padding-bottom:4px}}
 #ht-tip{flex:none;margin:0;padding:9px 16px;border-top:1px solid var(--rule);text-align:center;font-size:15px;line-height:1.35}
-#ht-parts .ht-which{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin:0 0 18px;font-weight:650}#ht-parts .ht-which select{width:auto;min-width:170px;min-height:44px;font:inherit;max-width:100%;padding:0 10px;color:inherit;background:#fff;border:1px solid #8a8f98;border-radius:9px}
+#ht-parts .ht-which{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin:0 0 18px;font-weight:650}#ht-parts .ht-which select{width:auto;min-width:170px;min-height:44px;font:inherit;font-size:16px;max-width:100%;padding:0 10px;color:inherit;background:#fff;border:1px solid #8a8f98;border-radius:9px}
 #howto.asking .ht-foot,#howto.asking #ht-pdf{display:none}
 #ht-parts h3{margin:4px 0 12px;font-size:20px}#ht-parts h4{margin:26px 0 0;font-size:15px}
 .fx-cases{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:820px;margin:0 auto}.fx-cases button{min-height:52px;padding:8px 18px;font-weight:600;font-size:16px}
