@@ -193,7 +193,7 @@ ro.observe(stage);
 window.gfdDebug = () => ({ cam: camera.position.toArray().map(Math.round), target: controls.target.toArray().map(Math.round), up: camera.up.toArray(), box, rot: model.rotation.x });
 
 // ---------------------------------------------------------------- colors: a filament per kind of part, one for all text, and any piece on its own (the controls: colors.js)
-function paintMeshes() { for (const m of meshes) { const o = m.material; m.material = material(m.userData.hex); o.dispose(); } if (hooks.dress && !no3d) hooks.dress(meshes, hooks.trial || state.paint); draw(); }
+function paintMeshes() { for (const m of meshes) { const o = m.material; m.material = material(m.userData.hex); o.dispose(); } if (hooks.dress && !no3d) try { hooks.dress(meshes, hooks.trial || state.paint); } catch (e) { reportError(e); } draw(); }
 function shownPieces() {              // pieces in the view, and which of them carry text or symbols in a second color
   const seen = new Map();
   for (const m of meshes) { const o = Paint.ofHex(m.userData.hex); if (o) for (const k of [o.k, Paint.piece(o.k).of]) if (k) { const own = o.what === 'words' ? 'bins' : k, q = seen.get(own) || {}; q[/^body/.test(o.what) ? 'body' : o.what === 'use' ? o.what : 'text'] = true; if (o.what === 'words') q.on = o.k; seen.set(own, q); } }
@@ -842,7 +842,7 @@ function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_
 let camefrom = ''; const keepState = () => store(STORE, JSON.stringify({ ...D.write(state), of: hooks.of && hooks.of() }));
 // op: {id, before, after}, a change to the list of saved designs
 function save(tag, op) {
-  if (hooks.settle) hooks.settle();      // (a theme's plain colors follow the cabinet: theming.js)
+  if (hooks.settle) try { hooks.settle(); } catch (e) { reportError(e); }      // (a theme's plain colors follow the cabinet: theming.js. Whatever goes wrong with how it looks, a change is always kept)
   const s = JSON.stringify(state), t = Date.now();
   keepState();
   if (cur === null) cur = s;
