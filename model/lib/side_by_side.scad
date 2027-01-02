@@ -105,7 +105,7 @@ module sbs_half_2d(inset = 0) {
 // The bite: round, with a 45 degree bevel above and below, so that a blade gets under the key whichever way up it lies.
 sbs_bite_r = 2.2; sbs_bite_c = 1.2;
 module sbs_bite() if (sbs_pry_notch) translate([sbs_key_len / 2, 0, 0]) rotate_extrude($fn = 48)
-    polygon([[0, -1], [sbs_bite_r + sbs_bite_c + 1, -1], [sbs_bite_r, sbs_bite_c], [sbs_bite_r, sbs_t - sbs_bite_c], [sbs_bite_r + sbs_bite_c + 1, sbs_t + 1], [0, sbs_t + 1]]);
+    let (r = sbs_bite_r, c = sbs_bite_c, m = min(c, sbs_t / 2)) polygon([[0, -1], [r + c + 1, -1], [r + c - m, m], if (sbs_t - m > m + 1e-6) [r + c - m, sbs_t - m], [r + c + 1, sbs_t + 1], [0, sbs_t + 1]]);      // (in a thin key the two bevels meet in the middle)
 
 // Key: flat, z 0..sbs_t, centred on the seam. Chamfered top and bottom edges.
 module sbs_key() {
