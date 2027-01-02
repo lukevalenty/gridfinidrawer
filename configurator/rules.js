@@ -36,7 +36,18 @@ const lowest = get => get('bin_stacking_lip') ? 4 : 5;           // the slides n
 const feetWhy = (get, bed) => { const b = Fit.BEDS[bed], n = nameOf(bed); return Fit.feetIn(b, get) ? '' : b.mixes ? `the two nozzles of the ${n} cannot both reach all of a bottom this big` : `the ${n} cannot print rubber and hard plastic in one part`; };
 
 // Bring the settings of a state within what the model and the printer can do. Returns what was changed: [{ k: the setting, t: in words }]
+// One rule can undo what another one did: without the thin drawers on top the others are no longer covered and get higher, and the lock makes thin walls thicker. So all of them are gone through again
+// until nothing changes, and what is said is what came of it: "drawers 5 to 3", not each step
+const ROUNDS = 6;
 function fit(D, defs, state) {
+  const all = new Map(), now = () => JSON.stringify([Object.entries(state.params).sort(([a], [b]) => a < b ? -1 : 1), state.sprung]);
+  for (let was = '', i = 0; i < ROUNDS && was !== now(); i++) {
+    was = now();
+    for (const c of once(D, defs, state)) { const id = c.what || c.bins ? c.k : c.k + c.t, old = all.get(id); all.set(id, !old ? c : c.what ? { ...c, from: old.from } : c.bins ? { ...c, bins: old.bins + c.bins } : old); }
+  }
+  return [...all.values()].filter(c => !c.what || c.from !== c.to).map(c => ({ k: c.k, t: c.what ? `${c.what} ${c.from} to ${c.to}` : c.bins ? `${c.bins === 1 ? 'one bin' : c.bins + ' bins'} less (no room ${c.k === 'drawer_things' ? `for ${c.bins === 1 ? 'it' : 'them'} ` : ''}at this size)` : c.t }));
+}
+function once(D, defs, state) {
   const bed = Fit.BEDS[state.bed], changes = [], P = state.params, note = (k, t) => { changes.push({ k, t }); };
   // values are asked many thousand times: they are kept until a setting changes, so change settings only with set, del and put
   let kept = new Map(), autos = null; const set = (n, v) => { P[n] = v; kept = new Map(); autos = null; }, del = n => { delete P[n]; kept = new Map(); autos = null; };
@@ -44,7 +55,7 @@ function fit(D, defs, state) {
   const value = n => { if (!kept.has(n)) { const v = n === BUILD ? madeBy(m => m === BUILD ? rawValue(m) : value(m), state.bed) : n in P ? P[n] : defaultOf(n); kept.set(n, v); } return kept.get(n); };
   const put = (n, v) => { if (JSON.stringify(v) === JSON.stringify(defaultOf(n))) del(n); else set(n, v); }, lockOn = () => value('drawer_lock') !== 'none', drawers = () => Drawers.list(value);
   for (const [k, v] of Object.entries(P)) { const p = defs.find(x => x.name === k), ok = p && D.sane(p, v, rawValue('bin_units'), true); if (ok === undefined) del(k); else if (ok !== v) set(k, ok); }
-  const move = (name, v, what) => { const old = value(name); if (old === v) return; note(name, `${what} ${old} to ${v}`); put(name, v); };
+  const move = (name, v, what) => { const old = value(name); if (old === v) return; changes.push({ k: name, what, from: old, to: v }); put(name, v); };
   if (Drawers.thin(drawers()) && Fit.limits(bed, value).depth < Drawers.NEEDS.depth) {      // (a printer too small for their long parts)
     const was = drawers(), L = was.map(d => d.type === 'thin' ? Drawers.resize(d, lowest(value)) : d); for (const [k, v] of Object.entries(Drawers.save(L, value))) if (!['label_texts', 'num_drawers'].includes(k)) put(k, v);
     note('drawer_bin_units', `no thin drawers (their parts are too long for the ${nameOf(state.bed)})`);
@@ -77,12 +88,12 @@ function fit(D, defs, state) {
     redo(d => { if (!d.layout.length) return d; const l = Bottoms.clean(d.layout, W, H) || []; return JSON.stringify(l) === JSON.stringify(d.layout) ? d : { ...d, layout: l }; });
     redo(d => d.bottom === 'things' && !d.things.length ? { ...d, bottom: 'gridfinity' } : d);
     let lost = 0; redo(d => { if (!d.things.length) return d; const s = Things.settle(d.things, value('grid_width'), value('grid_depth')); lost += s.gone.length; return s.moved || s.gone.length ? { ...d, things: s.list } : d; });      // (bins of a drawer that is smaller now)
-    if (lost) note('drawer_things', `${lost === 1 ? 'one bin' : lost + ' bins'} less (no room for ${lost === 1 ? 'it' : 'them'} at this size)`);
+    if (lost) changes.push({ k: 'drawer_things', bins: lost });
     if (other) for (const [k, v] of Object.entries(Drawers.save(L, value))) if (!['label_texts', 'num_drawers'].includes(k)) put(k, v);
   }
   // the sliders of 4 units, which slim drawers have too, need a groove of 16 mm (gridfinidrawer.scad: groove_w0_of)
   if (drawers().some(d => d.type !== 'bins' || d.u < 5)) { const least = Math.round((2.25 - value('drawer_face_clearance') / 2) * 100) / 100; if (value('bin_headroom') < least - 1e-9) move('bin_headroom', least, 'space above the bins'); }
-  { const s = Things.settle(value('own_drawer_things') || [], value('own_drawer_width'), value('own_drawer_depth')); if (s.moved || s.gone.length) put('own_drawer_things', s.list); if (s.gone.length) note('own_drawer_things', `${s.gone.length === 1 ? 'one bin' : s.gone.length + ' bins'} less (no room at this size)`); }
+  { const s = Things.settle(value('own_drawer_things') || [], value('own_drawer_width'), value('own_drawer_depth')); if (s.moved || s.gone.length) put('own_drawer_things', s.list); if (s.gone.length) changes.push({ k: 'own_drawer_things', bins: s.gone.length }); }
   // what the lock and the carry handle need
   if (lockOn() && value('grid_width') === 3 && value('lock_type') === 'click') { put('lock_type', 'spring'); note('lock_type', 'the lock with a lock spring (3 wide has no room for the click)'); }
   if (lockOn() && value('grid_width') < 3) { del('drawer_lock'); if (lockOn()) put('drawer_lock', 'none'); note('drawer_lock', 'no lock (a cabinet this narrow has no room for it: 3 wide or more)'); }

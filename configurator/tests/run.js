@@ -17,6 +17,8 @@ const TESTS = [
   T('things', ['things_test.js']), T('topo', ['topo_test.js']), T('land', ['land_test.js']), T('block', ['block_test.js']), T('looks', ['looks_test.js']), T('tune', ['tune_test.js']), T('old_bins', ['old_bins.js']), T('plain', ['plain_test.js']), T('organize', ['organize_test.js']), T('measure', ['measure_test.js']), { name: 'skill', cmd: ['node', 'skills/organize-from-photos/tests/run.mjs'] },
   T('guide', ['../agents.mjs', '--check']), T('sky', ['sky_test.js']),
   T('report', ['report_test.js']), T('feet', ['feet_test.js']), T('base', ['base_test.js']), T('copy', ['copy_test.js']), T('order', ['order_test.js']), T('low', ['low_test.js'], { also: ['model'] }), T('floors', ['floors_test.js']), T('handle', ['handle_test.js']), T('edges', ['edges_test.js']), T('drawer_colors', ['drawer_colors_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
+  // what the page makes of a change fits the printer, in one step
+  T('limits', ['limits_test.js']),
   // print plans: no part is lost, every step can be used, plates start when somebody is there
   T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('joints_print', ['joints_print_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
   T('open_far', ['open_far.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
