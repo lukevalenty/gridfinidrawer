@@ -18,7 +18,7 @@ CP={'1x2, 4 units':G(1,2,2,4,SE),'2x2, 4 units':G(2,2,2,4,SE),'3x3':G(3,3,2,5,SE
  'all kinds in one':G(4,2,4,5,SE,'drawer_bin_units=[5,"slim","low 2","low 3"]'),
  'low 3 in three places':G(3,2,4,6,SE,'drawer_bin_units=["low 3","low 3",5,"low 3"]'),
  'body and front':G(4,2,2,5,SE,S,B3),'body and front, 1 wide':G(1,3,2,4,SE,S,B3),'body and front, cover':G(3,2,2,5,SE,S,V,B3),'body and front, dividers':G(3,2,2,5,SE,S,B3,'drawer_bottom="dividers"'),'body and front, thin':G(3,2,2,5,SE,S,B3,'grid_extra_thickness=3'),
- 'slim 2x2':U(2,2,'slim'),'slim 4x4, cover':U(4,4,'slim',V),'slim 5x3':U(5,3,'slim'),'slim 8x2, lock':U(8,2,'slim',K),'markers 5x4':U(5,4,'markers'),'thin markers 3x4':U(3,4,'thin markers'),'low 2 2x2':U(2,2,'low 2'),'low 2 5x2, cover':U(5,2,'low 2',V),'low 3 4x4':U(4,4,'low 3'),'low 3 7x2':U(7,2,'low 3'),'low 2, flat':U(3,2,'low 2','drawer_bottoms=["flat","flat","flat"]')}
+ 'slim 2x2':U(2,2,'slim'),'slim 4x4, cover':U(4,4,'slim',V),'slim 5x3':U(5,3,'slim'),'slim 8x2, lock':U(8,2,'slim',K),'markers 5x4':U(5,4,'markers'),'thin markers 3x4':U(3,4,'thin markers'),'low 2 2x2':U(2,2,'low 2'),'low 2 5x2, cover':U(5,2,'low 2',V),'low 3 4x4':U(4,4,'low 3'),'low 3 7x2':U(7,2,'low 3'),'low 2, flat':U(3,2,'low 2','drawer_bottoms=["flat","flat","flat"]'),'low 2, low edges':U(3,2,'low 2','low_drawers=true'),'low 3, low edges':U(4,2,'low 3','low_drawers=true')}
 tr=lambda m,*p:m.translate(tuple(float(x) for x in p))
 xz=lambda m,y:m.transform([[1,0,0,0],[0,0,1,0],[0,-1,0,0]]).slice(-y)
 def sh(c):

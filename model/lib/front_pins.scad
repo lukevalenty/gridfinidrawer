@@ -142,7 +142,7 @@ pn_key = [6, 1.2];                      // width, reach
 function pn_kx() = lw_() > 0 ? let (u = cur_u(), o = th_top(u) == th_bot(u) ? 9 : th_top(u) ? -9 : 17) [for (x = or_tx()) x + o] : [];
 pn_rt0 = 0.5;                           // so far a tongue's root goes into the bottom: no further, behind it is the place of the Gridfinity bins
 module pn_keys(g = 0) for (x = pn_kx()) pn_b3(x - pn_key[0] / 2 - g, x + pn_key[0] / 2 + g, -pn_rt0, pn_key[1] + g, pn_b() - g, pn_b() + 5 + g);
-pn_lo = 2.0;                            // there the bevel starts
+pn_lo = 2.0 + 2.5 - side_drop;          // there the bevel starts: so far out that 1.1 mm of plastic stay under the window for the pin. (low_drawers: the underside is 1.4 closer to the window, so it starts so much further out)
 module pn_bottom() for (x = pn_bx_()) let (w = pn_tw / 2, b = pn_b(), t = b + pn_bh()) difference() {
     hull() { pn_b3(x - w, x + w, -pn_rt0, pn_r - 1, b, t); pn_b3(x - w, x + w, -pn_rt0, pn_r - 0.6, b + 0.6, t); pn_b3(x - w + 0.6, x + w - 0.6, 0, pn_r, b + 1, t - 0.6); }      // (beveled under its tip: on the combs of a flush bottom it prints in the air for so much less)
     for (q = [b - 99]) if (lw_() > 0) kc_yz(x - w - 1, x + w + 1) polygon([[1, th_z0], [-pn_lo, th_z0], [-pn_lo - 9, th_z0 + 9], [-pn_lo - 9, -20], [1, -20]]);
