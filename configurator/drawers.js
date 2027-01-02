@@ -128,10 +128,8 @@ const thin = L => L.some(d => d.type === 'thin'), special = L => L.some(d => d.t
 // how far the walls and the front of a drawer reach below the model's zero, the underside of an ordinary floor (gridfinidrawer.scad: side_drop)
 const drop = g => getter(g)('low_drawers') && !getter(g)('covered_drawers') ? 1.1 : 2.5;
 const binPitch = (g, u) => { const get = getter(g); return 7 * u + (get('bin_stacking_lip') ? 4.4 : 0) + get('grid_extra_thickness') + drop(g) + (get('covered_drawers') ? get('cover_gap') : get('bin_headroom') + get('drawer_face_clearance') / 2); };
-// A slim drawer's groove for its slider (lib/slim_sizes.scad: th_w0), and that slider's kind: 4, the slider of a drawer of 4 units, or 'slim', a part of its own. The groove of a drawer of 4 units grows with the
-// space above the bins and with the gap between fronts; a slim one's does not, its sides stay as low as they are
-const SLIM_GROOVE = 17.35, slimGroove = g => Math.min(SLIM_GROOVE, 13.75 + getter(g)('bin_headroom') + getter(g)('drawer_face_clearance') / 2);
-const slimSlider = g => getter(g)('bin_stacking_lip') && 13.75 + getter(g)('bin_headroom') + getter(g)('drawer_face_clearance') / 2 < SLIM_GROOVE + 1e-6 ? 4 : 'slim';
+// The groove for the slider of a slim or low drawer (lib/slim_sizes.scad: th_w0). It is the same as in a drawer of 4 units, whose groove never gets higher than GROOVE_4: one slider for all of them
+const GROOVE_4 = 17.35, slimGroove = g => Math.min(GROOVE_4, 13.75 + getter(g)('bin_headroom') + getter(g)('drawer_face_clearance') / 2, getter(g)('slide_max_width') || GROOVE_4);
 // low drawers: how high one is, and where its bins stand over the model's zero (lib/low_drawer.scad: lw_bin_z)
 const lowHigh = (g, d) => { const b = 7 * d.low + (getter(g)('bin_stacking_lip') ? 4.4 : 0); return d.type === 'thin' ? Math.ceil((0.8 + b) / 0.2 - 0.01) / 5 : Math.max(23.2, 4.8 + b); };
 const lowStand = (g, d) => d.type === 'thin' ? -1.5 : 4.8 - drop(g);
@@ -212,6 +210,6 @@ const pins = d => !!d.cover || d.type === 'slim' || d.type === 'bins' && d.made 
 const pinKind = d => d.cover ? 'cover ' + d.u : d.type === 'slim' && d.v !== 'low 3' ? 'small' : String(d.v);
 // what stands on a fork beside LEFT or RIGHT (pn_name)
 const pinSays = d => d.cover ? 'COVER ' + d.u : String(d.low || d.u);
-const api = { no, nos, pins, pinKind, pinSays, coverSet, COVER_PARTS, COVER_TAKES, COVERS, coverLabel, coverLeast, coverMost, coverNo, covering, grid, setBack, grip, whole, held, tiers, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, drop, binPitch, slimGroove, slimSlider, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
+const api = { no, nos, pins, pinKind, pinSays, coverSet, COVER_PARTS, COVER_TAKES, COVERS, coverLabel, coverLeast, coverMost, coverNo, covering, grid, setBack, grip, whole, held, tiers, frontTag, labelTag, MOST, groups, ONE, SLIM, LOW, LOW_BOTTOMS, lowBottom, WORDS, LOW_WIDTH, LOW_SLIDE, BASES, lowOf, typeOf, lowHigh, lowStand, THIN, SLIMS, NEEDS, list, save, thin, special, drop, binPitch, GROOVE_4, slimGroove, highFront, pitch, pitches, inside, LONG, long, FOLD_WIDTH, FOLD_DEEP, lanes, instead, mm, folds, foldLong, apart, ladder, lows, step, resize, slid, order, ORDER_WHY, moved, places, strain, isLane, BUILDS, makes, build };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Drawers = api;
 })(typeof self !== 'undefined' ? self : this);

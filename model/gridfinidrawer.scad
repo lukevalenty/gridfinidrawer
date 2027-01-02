@@ -309,7 +309,7 @@ function side_z1_of(u) = drawer_height_of(u) - side_drop;
 // walls' hooks at the top. side_z1_open: where an open drawer's side ends; side_z1_sl: the side's end as the grooves reckon with it.
 function side_z1_open(u) = bin_bottom_z + bin_h_of(u) + bin_headroom + drawer_face_clearance / 2 - 5 - 2.5;      // (2.5 also for low drawers, so that they take the same sliders)
 function side_z1_sl(u) = sk ? min(side_z1_of(u), side_z1_open(u)) : side_z1_of(u);
-function groove_w0_of(u) = th(u) || ol(u) ? th_w0() : let (w = side_z1_sl(sk ? min(u, 5) : u) - 4 - groove_z0) slide_max_width > 0 ? min(w, slide_max_width) : w;      // (slider keys: one slider for all drawers of 5 units and more)
+function groove_w0_of(u) = th(u) || ol(u) ? th_w0() : let (w = side_z1_sl(sk ? min(u, 5) : u) - 4 - groove_z0) min(w, slide_max_width > 0 ? slide_max_width : w, u < 5 ? th_w0_most : w);      // (slider keys: one slider for all drawers of 5 units and more, and one for all up to 4: lib/slim_sizes.scad)
 function groove_width_of(u) = groove_w0_of(u) + sk_x_of(u);      // slider keys: a little more height at the top
 function slide_lo_of(u) = (th(u) || ol(u) ? th_gz0 : groove_z0) + groove_width_of(u) / 2;      // as low as it goes
 // From 8 units on it sits at the middle of the front, where the handle is: a pull does not tip the drawer. Reckoned with an open drawer's front, so covered ones have the same height.

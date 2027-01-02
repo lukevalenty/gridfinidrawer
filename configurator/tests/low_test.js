@@ -33,8 +33,8 @@ for (const [w, d] of [[2, 2], [3, 3], [4, 4], [6, 4], [8, 8]]) for (const way of
 // ---- links: long and short
 { const p = { num_drawers: 3, drawer_bin_units: ['low 2', 'low 3', 6], drawer_bottoms: ['flat', 'dividers'], divider_layouts: [[], [3, 2, '']] }, st = { v: 1, defaults: Code.DEFAULTS.length - 1, auto: {}, params: p, paint: { body: {}, text: {}, use: {}, piece: {} }, use: 'workshop', load: 'medium', bed: 'h3c', join: false, name: '', who: '' };
   const q = Code.decode(Code.encode(st)).params; is('a link keeps them', Object.keys(p).map(k => q[k]), Object.values(p)); }
-// ---- sliders: a slim or low drawer takes those of a drawer of 4 units, until the space above the bins or the gap between fronts makes that one's groove higher: then it has its own, and the plan counts them
-for (const [room, gap, lip, own] of [[2.35, 2.5, true, 0], [1, 2.5, true, 0], [1.1, 5, true, 0], [2.4, 2.5, true, 1], [5, 2.5, true, 1], [2.35, 6, true, 1], [20, 6, true, 1], [2.35, 2.5, false, 1]]) for (const low of ['slim', 'low 2', 'low 3']) for (const covered_drawers of [true, false]) {
+// ---- sliders: slim and low drawers take those of a drawer of 4 units, whatever the space above the bins and the gap between fronts are. (Bins without a lip: no drawer of 4 units, and the higher ones have others)
+for (const [room, gap, lip, own] of [[2.35, 2.5, true, 0], [1, 2.5, true, 0], [1.1, 5, true, 0], [2.4, 2.5, true, 0], [5, 2.5, true, 0], [2.35, 6, true, 0], [20, 6, true, 0], [2.35, 2.5, false, 1]]) for (const low of ['slim', 'low 2', 'low 3']) for (const covered_drawers of [true, false]) {
   const p = { ...base, covered_drawers, bin_headroom: room, drawer_face_clearance: gap, bin_stacking_lip: lip, drawer_bin_units: [low, lip ? 4 : 5, low] }, S = Plater.partsPlan(p, { bed: 'h2c', paint: { body: {}, text: {}, use: {}, piece: {} } }).filter(e => /^slider/.test(e.part)).map(e => [e.part, e.ks, e.qty]);
   is(`sliders: ${low}, ${room}, ${gap}, ${lip}`, S.map(x => x.slice(0, 2)), own ? [['slider_left', [0, 2]], ['slider_right', [0, 2]], ['slider_left', [1]], ['slider_right', [1]]] : [['slider_left', [0, 1, 2]], ['slider_right', [0, 1, 2]]]); }
 // ---- the model's numbers
@@ -48,15 +48,15 @@ if (!fs.existsSync(scad)) console.log('(no OpenSCAD: the model\'s numbers are no
       spawnSync(scad, ['-o', o, f]); const got = [...fs.readFileSync(o, 'utf8').matchAll(/"LOW", ([\d.]+), ([\d.]+), "(\w+)"/g)].map(m => [+m[1], +m[2], m[3]]), g = { ...base, grid_width: w, grid_depth: d, num_drawers: 4, drawer_bin_units: ['low 2', 'low 3', 'low 2', 'low 3'], drawer_slides_each: ['', '', 'simple', 'simple'], drawer_bottoms: ['flat', 'dividers', 'flat', 'dividers'] };
       is(`model ${w}x${d}, ${flat}, ${extra}`, got, D.list(g).map(x => [B.lowThick(x.slides, w, d, flat, extra, true), Math.round(10 * D.lowHigh(g, x)) / 10, x.bottom]));
     }
-    // the slider's groove: the page's number and place are the model's, and 1.8 mm of rail stay over it, whatever room the bins have
+    // the slider's groove: the page's number and place are the model's, it is the same in all drawers up to 4 units (else a wrong slider clicks in), and 1.8 mm of rail stay over it, whatever room the bins have
     global.window = global; require(up('customizer.js')); const C = global.Customizer, U0 = require(up('units.js'))(C.parse(JSON.parse(fs.readFileSync(up('scad.json'), 'utf8')).files, 'gridfinidrawer.scad').params, C.toScad), near = (a, b) => Math.abs(a - b) < 0.01;
-    for (const [room, gap] of [[2.35, 2.5], [1.05, 2.5], [2.4, 2.5], [4, 2.5], [5.5, 2.5], [20, 2.5], [2.35, 6], [20, 6]]) for (const covered of [true, false]) {
+    for (const [room, gap, most = 31.35] of [[2.35, 2.5], [1.05, 2.5], [2.4, 2.5], [4, 2.5], [5.5, 2.5], [20, 2.5], [2.35, 6], [20, 6], [2.35, 2.5, 16], [10, 2.5, 17], [10, 2.5, 0]]) for (const covered of [true, false]) {
       const f = path.join(dir, 'b.scad'), o = path.join(dir, 'b.echo'), U = ['slim', 4, 'low 2', 'low 3'];
-      fs.writeFileSync(f, `include <${path.resolve(up('../model/gridfinidrawer.scad'))}>\npart="none";grid_width=3;grid_depth=3;num_drawers=4;grid_extra_thickness=3;drawer_bin_units=${J(U)};covered_drawers=${covered};low_drawers=${!covered};bin_headroom=${room};drawer_face_clearance=${gap};\n`
-        + 'for(k=[0:3])in_drawer(k)echo("SLIDE",groove_width()-sk_x_of(cur_u()),slide_z(),th_()?th_z0+th_H(cur_u())-slide_z()-groove_width()/2:9,th_own_slide());');
-      spawnSync(scad, ['-o', o, f]); const got = [...fs.readFileSync(o, 'utf8').matchAll(/"SLIDE", ([-\d.]+), ([-\d.]+), ([-\d.]+), (\w+)/g)].map(m => [+m[1], +m[2], +m[3], m[4]]), g = { ...base, grid_width: 3, grid_depth: 3, num_drawers: 4, drawer_bin_units: U, covered_drawers: covered, low_drawers: !covered, bin_headroom: room, drawer_face_clearance: gap };
+      fs.writeFileSync(f, `include <${path.resolve(up('../model/gridfinidrawer.scad'))}>\npart="none";grid_width=3;grid_depth=3;num_drawers=4;grid_extra_thickness=3;drawer_bin_units=${J(U)};covered_drawers=${covered};low_drawers=${!covered};bin_headroom=${room};drawer_face_clearance=${gap};slide_max_width=${most};\n`
+        + 'for(k=[0:3])in_drawer(k)echo("SLIDE",groove_width()-sk_x_of(cur_u()),slide_z(),th_()?th_z0+th_H(cur_u())-slide_z()-groove_width()/2:9,groove_width());');
+      spawnSync(scad, ['-o', o, f]); const got = [...fs.readFileSync(o, 'utf8').matchAll(/"SLIDE", ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+)/g)].map(m => m.slice(1, 5).map(Number)), g = { ...base, grid_width: 3, grid_depth: 3, num_drawers: 4, drawer_bin_units: U, covered_drawers: covered, low_drawers: !covered, bin_headroom: room, drawer_face_clearance: gap, slide_max_width: most };
       const m = U0.measures(U0.design({ ...U0.def, ...g })), L = D.list(g);
-      is(`slides: ${room}, ${gap}, ${covered}`, got.map((x, i) => near(x[1], m.slideOf(L[i])) && (L[i].type !== 'slim' || near(x[0], D.slimGroove(g)))), [true, true, true, true]); is('sliders of their own', got.map(x => x[3]), L.map(() => String(D.slimSlider(g) === 'slim')));
+      is(`slides: ${room}, ${gap}, ${covered}`, got.map((x, i) => near(x[1], m.slideOf(L[i])) && near(x[0], D.slimGroove(g))), [true, true, true, true]); is(`one slider for all of them: ${room}, ${gap}, ${most}`, got.map(x => near(x[3], got[0][3])), [true, true, true, true]);
       is(`rail over a slim drawer's groove: ${room}, ${gap}`, got.filter(x => !(x[2] > 1.79)).length, 0);
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

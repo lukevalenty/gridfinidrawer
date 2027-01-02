@@ -105,7 +105,7 @@ function Units(params, lit) {
       else if (name === 'handle_style') put(name, d ? d.pull : s.handle_style);
       else if (name === 'kinds') {
         // (the bottom drawer's kind stays first: a few of the model's measures are those of the bottom drawer)
-        const kind = x => x.type === 'slim' ? Drawers.slimSlider(s) : x.u < 5 ? 4 : 6, own = kind(d), H = L.filter(x => x.type !== 'thin').map(kind), low = H[0], l = [low, ...[...new Set(H)].filter(x => x !== low).sort()];
+        const kind = x => x.type === 'slim' ? s.bin_stacking_lip ? 4 : 'slim' : x.u < 5 ? 4 : 6, own = kind(d), H = L.filter(x => x.type !== 'thin').map(kind), low = H[0], l = [low, ...[...new Set(H)].filter(x => x !== low).sort()];
         put('num_drawers', l.length); o.drawer_bin_units = lit(l); slot = l.indexOf(own);
       }
       else if (name === 'bottom' || name === 'bins') {      // the drawer's bottom; its back and front only ask whether bins stand between them
@@ -142,7 +142,7 @@ function Units(params, lit) {
     const ge = s.grid_extra_thickness, cov = s.covered_drawers, gap = cov ? Math.min(s.drawer_face_clearance, s.cover_gap) : s.drawer_face_clearance, drop = Drawers.drop(s);
     const bin = u => 7 * u + (s.bin_stacking_lip ? 4.4 : 0), pitch = u => cov ? drop + ge + bin(u) + s.cover_gap : ge + bin(u) + s.bin_headroom + drop + gap / 2;
     const open = u => ge + bin(u) + s.bin_headroom + s.drawer_face_clearance / 2 - 7.5, top = u => Math.min(open(u), cov ? pitch(u) - s.cover_gap - drop : pitch(u) - 5 - 2 * drop), g0 = 4.65 + ge + 2.5;
-    const w0 = u => { const w = top(Math.min(u, 5)) - 4 - g0; return s.slide_max_width > 0 ? Math.min(w, s.slide_max_width) : w; };
+    const w0 = u => { const w = top(Math.min(u, 5)) - 4 - g0; return Math.min(w, s.slide_max_width || w, u < 5 ? Drawers.GROOVE_4 : w); };
     return { pitch, top, g0, w0, mid: u => -drop + (ge + bin(u) + s.bin_headroom + drop - s.drawer_face_clearance / 2) / 2 };
   }
   // measures, as gridfinidrawer.scad and lib/stacking.scad work them out
