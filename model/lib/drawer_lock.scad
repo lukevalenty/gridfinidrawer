@@ -317,12 +317,18 @@ lk_flat = 0.3; lk_sv = lk_sx1 - 0.1;
 module lk_slot_2d() let (v = lk_sv, a = lk_flat, yc = (lk_y0 + lk_y1) / 2)
     polygon([[lk_sx0, lk_y0 - lk_cy], [v, lk_y0 - lk_cy], [v, lk_y0 + a], [v + yc - lk_y0 - a, yc], [v, lk_y1 - a], [v, lk_y1 + lk_cy],
              [lk_sx0, lk_y1 + lk_cy]]);
-module lk_wall_cut() {
+module lk_wall_cut(right) {
     translate([0, 0, cab_z0 - panel_t - 1]) linear_extrude(cab_z1 - cab_z0 + panel_t + 2) lk_slot_2d();          // (down into the skin that covers the bottom's end: the waiting frame reaches that deep. All the way, or a thin rib stays)
     // the wall's top: room for the portal's corner fillet and, while the frame waits, for the end of its crossbar (open upward and inward; 0.05 past the slot's faces)
     // (the crossbar reaches further forward than the blades. The room follows the fillet, 45 degrees: the lip of the uppermost slider's groove stays whole)
     let (z = lk_nfloor(), q = lp_f, x = lk_x1 + 0.4) lk_xz(lp_yc - 0.35, lk_y1 + lk_cy + 0.05) translate([0, cab_z1])
         polygon([[lk_sx0 - 0.05, 2], [lk_sx0 - 0.05, z - q], [x, z - q], [x + q, z], [lk_xin + 1, z], [lk_xin + 1, 2]]);
+    // (a one-layer drawer without sliders on top: the wall is thicker there, and the ledge over the drawer's runner stands so high that the waiting frame would lie on it, too high for the panel. So that room goes on through the ledge's front end.
+    //  And the LOCK COVER comes from below, 4.5 mm under and sl_side beside its place: the right ledge's corner makes way for it)
+    if (ol_simple(drawer_units(num_drawers - 1))) {
+        translate([lk_xin, -1, cab_z1 + lk_nfloor()]) cube([ol_lk + 1, lk_y1 + lk_cy + 0.05 + 1, 9]);
+        if (right && lk_sp_on()) translate([lk_xin + ol_lk - 0.85, 0, cab_z1]) rotate([90, 0, 90]) linear_extrude(2) polygon([[-1, -6], [5, -6], [5, -5], [9.65, -5], [9.65, 2], [-1, 2]]);
+    }
     for (k = [0 : num_drawers - 1]) in_drawer(k) if (ol_()) translate([lk_xin, 0, drawer_z(k) - ol_drop()]) ok_pocket(); else translate([0, 0, drawer_z(k)]) let (sv = lk_sv) {
         H = lk_H_k();
         // (from the inner flats' plane lk_sv, so no sliver of wall is left between the slot and the pocket)
@@ -406,7 +412,7 @@ module lk_bottom_cut() {
 }
 
 // ---------------------------------------------------------------- hooks for the main file
-module drawer_lock_wall_cut(right) if (lk_on()) lk_mirror(right) lk_wall_cut();
+module drawer_lock_wall_cut(right) if (lk_on()) lk_mirror(right) lk_wall_cut(right);
 module drawer_lock_side_add(right) if (lk_on()) lk_mirror(right) lk_tooth();
 module drawer_lock_top_blank() {}
 module drawer_lock_top_cut() if (lk_sp_on()) sl_top_cut(); else if (lk_on()) { lk_top_cut(); if (lock_marks != "none" && lock_marks_place == "top") lt_marks(1); }
