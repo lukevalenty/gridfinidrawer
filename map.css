@@ -1,0 +1,19 @@
+/* The map of a project (map.js): the paper is white in the dark look too, as in the instructions */
+#placemap{width:min(1080px,100vw);height:min(760px,100dvh);max-width:none;max-height:none;padding:0;overflow:hidden;border-radius:14px}
+#placemap[open]{display:flex;flex-direction:column}
+.pm-head{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-bottom:1px solid var(--rule)}.pm-head h2{flex:1;margin:0}.pm-x{width:44px;height:44px;padding:0}
+.pm-body{flex:1;min-height:0;display:flex}.pm-left{flex:1.3;min-width:0;padding:12px;background:#fff;display:flex}.pm-pic{position:relative;flex:1;min-height:0;min-width:0}.pm-pic canvas{position:absolute;inset:0;display:block}
+.pm-spots button{position:absolute;min-width:0;min-height:0;padding:0;border:0;background:none;border-radius:4px}.pm-spots button:hover{background:rgba(31,95,208,.14)}.pm-spots button:focus-visible{outline:3px solid #1f5fd0;outline-offset:1px}
+.pm-right{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 24px}.pm-find{display:block;font-weight:600}.pm-find[hidden]{display:none}.pm-find input{display:block;width:100%;min-height:48px;margin-top:6px;font-size:17px;box-sizing:border-box}
+.pm-list h3{font-size:19px;margin:18px 0 6px}.pm-list ul{list-style:none;margin:0;padding:0}.pm-list li{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:9px 0;border-bottom:1px solid var(--rule)}.pm-what{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.pm-words{display:inline-flex;flex-direction:column;background:#eceae4;color:#16181c;border:1px solid #b9b5a9;border-radius:5px;padding:5px 11px;line-height:1.25;font-family:Arial,"Liberation Sans",sans-serif}.pm-words b{font-size:14.5px;letter-spacing:.03em}.pm-words small{font-size:13px;font-weight:700}
+.pm-plain{font-weight:600}.pm-n{font-weight:600}.pm-done{color:var(--mute);font-size:14px}.pm-done::before{content:"✓ "}.pm-more{flex-basis:100%;color:var(--mute);font-size:14px;line-height:1.35}
+@media(max-width:760px){#placemap{width:100vw;height:100dvh;border:0;border-radius:0}.pm-head{padding-top:max(8px,env(safe-area-inset-top))}.pm-body{flex-direction:column;overflow-y:auto;display:block}.pm-left{height:min(52dvh,430px)}.pm-right{overflow:visible;padding-bottom:max(28px,env(safe-area-inset-bottom))}}
+/* on the first page of the instructions */
+#ht-parts .ht-map{position:relative;display:block;width:min(100%,760px);height:clamp(190px,34vh,330px);margin:0 auto 6px;padding:0;border:0;background:none;min-height:0}#ht-parts .ht-map canvas{position:absolute;left:0;top:0}#ht-parts .ht-mapsay{margin:0 0 20px;font-size:14px}#ht-parts .ht-mapsay button{min-height:44px;font-weight:600}
+
+.pm-open{display:block;max-width:100%;height:auto;border-radius:8px;margin:4px 0 8px}
+.pm-legend{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px}.pm-legend b{padding:4px 9px;border:1px solid #b9b5a9;border-radius:4px;background:#f1efe9;color:#16181c;font-size:13px}.pm-legend i{position:relative;display:block;width:96px;height:72px}.pm-legend i::before{content:"→";position:absolute;right:100%;top:50%;transform:translateY(-50%);font-style:normal;font-size:20px;color:#16181c}.pm-legend b{margin-right:22px}.pm-legend canvas{position:absolute;left:0;top:0}
+#ht-parts .ht-mapsay .linkish{color:#1f5fd0}
+.pm-top{display:flex;align-items:center;gap:12px;margin-top:14px}.pm-top h3{flex:1;margin:0}.pm-all{flex:none;min-height:44px;font-weight:600}
+.pm-left{flex-direction:column}.pm-key{flex:none;margin:0 0 4px;color:#16181c;font-weight:650;font-size:16px;text-align:center}

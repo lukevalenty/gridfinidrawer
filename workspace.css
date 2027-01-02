@@ -1,0 +1,264 @@
+/* The project: its list (tree.js, sidebar.js), the picture, and the settings of the selected thing (workspace.js), the same on every screen. body.roomy (iPad, computer): the list on the left, the picture in the middle, the settings on the right */
+:root{--ring:#2f4bd8;--sel:#e4e8fb;--sel-ink:#26378f;--place:#2f9e63}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}}
+:root[data-theme=dark]{--ring:#7d92ff;--sel:#2c3564;--sel-ink:#dfe4ff}
+.ws{display:none}
+body.roomy .ws{display:flex}
+body:not(.roomy) #burger{display:none}
+#burger{width:44px;padding:0;flex:none;display:grid;place-items:center;border-color:transparent;background:none;color:var(--ink)}
+#burger svg{display:block;width:24px;height:24px;stroke-width:2.2}
+body.roomy #burger{margin-left:-6px;padding:0;justify-content:center}
+body.roomy header{gap:6px;padding:6px 12px}
+body.roomy header .gap:not(.ws){display:none}
+body.roomy header button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-weight:550;font-size:14.5px;background:none;border-color:transparent}
+body.roomy header button:not(.primary):hover:not(:disabled){background:var(--field)}
+body.roomy header button.primary{background:var(--accent);border-color:var(--accent)}
+body.roomy header svg{display:block;width:21px;height:21px;flex:none}
+body.roomy #undo span,body.roomy #redo span{display:none}
+body.roomy #undo,body.roomy #redo{padding:0 11px}
+body.roomy header h1{display:block;flex:none;font-size:18px;margin-right:2px}
+#seek{position:relative;flex:0 1 280px;min-width:110px}
+#seek>svg{position:absolute;left:10px;top:11px;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--mute);pointer-events:none}
+#seek input{padding-left:38px;font-size:15px}
+#seeklist{position:absolute;left:0;top:calc(100% + 6px);z-index:80;width:max(100%,330px);max-height:min(70vh,520px);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.sopt{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 10px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1.25}
+.sopt svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}.sopt small{display:block;font-size:13px;color:var(--mute)}
+.sopt[aria-selected=true]{background:var(--sel);color:var(--sel-ink)}.sopt[aria-selected=true] :is(svg,small){color:inherit}
+@media(hover:hover){.sopt:hover{background:var(--field)}.sopt[aria-selected=true]:hover{background:var(--sel)}}
+#seeklist .note{margin:8px 10px}
+.foundit{animation:foundit 2.1s;border-radius:9px}@keyframes foundit{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
+@media(prefers-reduced-motion:reduce){.foundit{animation-timing-function:step-end}}
+
+body.roomy main{display:grid;grid-template:minmax(0,1fr)/var(--left,264px) minmax(0,1fr) var(--right,372px)}
+body.roomy.foldleft main{grid-template-columns:minmax(0,1fr) var(--right,372px)}body.roomy.foldleft #side{display:none}
+body.roomy aside{position:relative;display:flex}
+body.roomy #sideclose,body.roomy #sideback,body.roomy #ar-bar{display:none!important}
+body.roomy #panes{padding:0 16px 40px;scrollbar-width:thin;overscroll-behavior:contain}
+body.roomy #stage{height:auto}
+body.roomy aside{min-width:0}
+.splitter{position:absolute;top:0;bottom:0;width:11px;cursor:col-resize;z-index:3;touch-action:none}
+.splitter::after{content:"";position:absolute;top:0;bottom:0;left:5px;width:1px}
+.splitter:hover::after,.splitter:focus-visible::after{background:var(--accent-ink);width:3px;left:4px}
+.splitter:focus-visible{outline:none}
+#sidesplit{right:-5px}#setsplit{left:-5px}
+
+/* the list */
+#side{position:relative;background:var(--panel);border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0}
+#sidehead{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 2px 14px}
+#sidehead h2{margin:0;font-size:15px}
+#sideclose{width:44px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--ink)}
+#sideclose svg,.trow svg,.tadd svg,#wsmenu svg,.it-line svg,#it-icon svg,#it-do svg,#pageback svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#tree{flex:1;min-height:0;overflow:auto;padding:2px 6px 20px;scrollbar-width:thin;overscroll-behavior:contain}
+.trow,.tadd{position:relative;display:flex;align-items:center;gap:7px;min-height:36px;padding:0 4px 0 calc(var(--in)*var(--step,15px));border-radius:8px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:14.5px}
+.trow[aria-level="1"]{font-weight:650}
+.trow[aria-level="2"]{font-weight:600}
+.tfold{width:22px;min-height:32px;margin-right:-5px;padding:0;border:0;background:none;color:var(--mute);display:grid;place-items:center;flex:none}
+.tfold svg{width:15px;height:15px;stroke-width:2.6;transition:transform .12s}
+.trow[aria-expanded=true] .tfold svg{transform:rotate(90deg)}
+.trow[aria-level="1"] .tfold{display:none}.trow[aria-level="1"]{padding-left:6px}
+.ticon{display:grid;color:var(--mute);flex:none}
+.tchip{width:13px;height:13px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.16)}
+.tw{flex:1;min-width:0;display:flex;flex-wrap:wrap;column-gap:8px;height:30px;line-height:30px;overflow:hidden}
+.tname{flex:1 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tname.blank{font-weight:400}
+.tname:has(input){flex:1 1 100%}.tname input{height:30px;min-height:30px;padding:2px 7px;font-size:14.5px;border-color:var(--accent)}
+.tmeta{font-size:12.5px;font-weight:400;color:var(--mute);white-space:nowrap;padding-right:5px}
+.tmore,.tgrip{display:none;width:30px;min-height:32px;height:32px;padding:0;border:0;background:none;place-items:center;color:inherit;flex:none;border-radius:7px}
+.tgrip{touch-action:none;cursor:grab;width:26px}
+.trow.sel{background:var(--sel);color:var(--sel-ink)}.trow.sel .ticon,.trow.sel .tmeta,.trow.sel .tfold{color:inherit}
+.trow.sel .tmore,.trow.sel .tgrip:not([hidden]){display:grid}
+.trow.sel .tmeta{display:none}.trow.editing .tmore,.trow.editing .tgrip{display:none!important}
+.trow.within::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--accent)}
+.tadd{color:var(--accent-ink);font-size:14px;padding-left:calc(var(--in)*var(--step,15px) + 22px);min-height:34px}
+.tadd .tname{font-weight:500}.tadd .ticon{color:inherit}.tadd .ticon svg{width:17px;height:17px;stroke-width:2.4}
+.trow.into{outline:2px solid var(--accent);outline-offset:-2px;background:var(--sel)}
+.trow.lifted{opacity:.4}
+.trow:focus-visible,.tadd:focus-visible{outline-offset:-3px}
+@media(hover:hover){.trow:not(.sel):hover,.tadd:hover{background:var(--field)}.trow:not(.sel):hover .tmore{display:grid}.trow:not(.sel):hover .tmeta{display:none}}
+/* a finger: taller lines. What the ... offers stands on the right too, so the room goes to the name */
+/* (a field with letters under 16 px: an iPhone zooms the page in when one taps it, and leaves it so) */
+@media(pointer:coarse){.tname input,#seek input{font-size:16px}.trow,.tadd{min-height:44px;font-size:15.5px}.tmore{display:none!important}.tgrip{width:36px;height:44px}.tfold{width:40px;min-height:44px;margin:0 -9px 0 -14px}}
+#tree{container-type:inline-size}
+@container (max-width:250px){.tmeta span{display:none}.trow,.tadd{--step:11px}.trow,.tadd{gap:6px}}
+#tdrop{position:fixed;left:0;top:0;height:3px;border-radius:2px;background:var(--accent);z-index:85;pointer-events:none}      /* (over the list of a phone, 80) */
+#tghost{position:fixed;left:0;top:0;z-index:86;pointer-events:none;background:var(--accent);color:#fff;font-weight:600;padding:6px 12px;border-radius:9px}
+#tghost.no{opacity:.55}
+body.dragging,body.dragging *{cursor:grabbing!important}
+
+/* the picture */
+body.roomy #pill{top:auto;bottom:70px;left:50%;transform:translateX(-50%)}
+
+/* the settings of the selected thing */
+
+#pagebar{border-bottom:1px solid var(--rule);padding:4px 8px}
+#pageback{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent-ink);font-weight:600;padding:0 10px 0 4px}
+body.roomy #panes .goback{display:none}
+#pane-Item{padding-top:12px}
+.it-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.it-head>div:nth-child(2){flex:1;min-width:120px}
+#it-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:var(--sel);color:var(--sel-ink)}#it-icon svg{width:25px;height:25px}
+#it-kind{margin:0;font-size:13px;color:var(--mute);line-height:1.25}
+#it-title{margin:0;font-size:20px;overflow-wrap:anywhere}
+#it-do{display:flex;gap:4px;width:100%}
+#it-do:empty{display:none}
+#it-do button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12.5px;padding:5px 2px;min-height:52px;white-space:nowrap}
+#it-name{font:700 18px/1.2 Archivo,system-ui,sans-serif;font-stretch:104%;margin-top:3px;padding:4px 10px}#it-name::placeholder{color:var(--ink);opacity:.75}
+#it-do{margin:10px 0 12px}
+.sec{border-top:1px solid var(--rule)}
+.sec>summary{display:flex;align-items:baseline;gap:10px;min-height:48px;padding:13px 0 11px;cursor:pointer;list-style:none;font:650 15.5px/1.3 Archivo,system-ui,sans-serif;font-stretch:104%}
+.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:none!important}
+.sec>summary::before{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2.2px 2.2px 0;transform:rotate(-45deg) translate(-1px,-1px);flex:none;transition:transform .12s}
+.sec[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+.sec>summary small{margin-left:auto;font:400 13px/1.3 Inter,system-ui,sans-serif;color:var(--mute);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sec-cab-size[open]>summary small{visibility:hidden}.sec>summary small .dot{display:inline-block;width:17px;height:17px;margin-left:4px;vertical-align:-3px}
+.secin{padding-bottom:16px}.secin>:first-child,.secin>.it-group:first-child>:first-child{margin-top:0}
+.sec.bare{border:0}.sec.bare>summary{display:none}
+.sec.found>summary{animation:found 1.6s}
+@keyframes found{0%,60%{background:var(--sel)}}
+.it-group:empty{display:none}
+#sec-drawer-inside #h-bottom{display:none}
+.stepper.big{max-width:240px}
+.quicks{display:flex;flex-wrap:wrap;gap:6px}
+.quick{width:44px;padding:0;display:grid;place-items:center;border-radius:12px}
+.quick .dot{width:28px;height:28px}
+.quick[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.quickmore{flex:1 1 auto}
+.it-line{display:flex;align-items:center;gap:11px;width:100%;text-align:left;margin-bottom:6px;padding:7px 12px}
+.it-line small,#wsmenu small,#it-place small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+#it-ask #bbsee{position:static}
+#it-place .wide{margin-bottom:7px}
+.placing>:not(#it-place){display:none!important}
+#wsmenu{position:fixed;z-index:90;min-width:210px;max-width:310px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:6px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+#wsmenu p{margin:6px 10px;font-weight:650}
+#wsmenu button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 10px}
+@media(hover:hover){#wsmenu button:hover:not(:disabled){background:var(--field)}}
+
+/* an upright iPad: the picture on top over the whole width, the list and the settings side by side below it. Nothing covers the picture */
+body.roomy.wstall main{grid-template:minmax(0,44fr) minmax(0,56fr)/var(--left,284px) minmax(0,1fr)}
+body.roomy.wstall #stage{grid-area:1/1/2/3}
+body.roomy.wstall #side{grid-area:2/1;border-top:1px solid var(--rule)}
+body.roomy.wstall aside{grid-area:2/2;border-top:1px solid var(--rule);border-left:0;width:auto;height:auto}
+body.roomy.wstall #setsplit{display:none}
+body.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)}body.roomy.wstall.foldleft #stage{grid-area:1/1}body.roomy.wstall.foldleft aside{grid-area:2/1}
+
+/* the questions about a bin, beside the picture: one under the other (in their own window they stand in two columns: bins.css) */
+#it-ask #bbask{display:block;padding:0}
+#it-ask #bbsee{display:grid;grid-template-columns:96px 1fr;column-gap:14px;align-items:center;width:auto;margin:0 0 12px}
+#it-ask #bbpic{grid-row:1/3;margin:0}#it-ask #bbsize,#it-ask #bbsizemm{text-align:left;margin:0}#it-ask #bbsize{align-self:end}#it-ask #bbsizemm{align-self:start}
+#sec-bin-ask .secin{padding-top:14px}
+.it-head{margin-bottom:12px}#it-do:empty+.sec{margin-top:0}#it-add>*+*,#sec-cab-size .wide+.wide{margin-top:7px}#sec-cab-size .fact{margin-top:10px}
+
+/* on a phone the list slides in from the left, over the page: the button with the name of the chosen thing. Its first line is Find anything */
+#side #seek{flex:none;margin:10px 12px 8px;min-width:0}#side #seek input{font-size:16px;min-height:44px}#side #seeklist{width:100%;max-height:max(150px,36vh)}
+#side.slides{position:fixed;left:0;top:0;bottom:0;width:min(85vw,372px);z-index:80;border:0;border-radius:0 16px 16px 0;padding:max(4px,env(safe-area-inset-top)) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.7,.3,1),visibility 0s .22s;box-shadow:0 0 40px rgba(0,0,0,.3);overflow:hidden}
+.sideopen #side.slides{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.2,.7,.3,1)}
+#side.slides.held{transition:none}
+#sideback{position:fixed;inset:0;z-index:79;background:rgba(10,14,22,.5);opacity:0;transition:opacity .22s}
+.sideopen #sideback{opacity:1}
+.sideopen body,.sideopen #tree{overscroll-behavior:contain}
+#side.slides .splitter{display:none}
+#side.slides #sidehead{padding:4px 6px 2px 18px}#side.slides #sidehead h2{font-size:18px}
+#side.slides #tree{padding:8px 8px 20px}
+#side.slides .trow,#side.slides .tadd{min-height:44px;font-size:15.5px}
+#side.slides .tmore{display:grid!important;width:40px;height:44px;color:var(--mute)}#side.slides .trow.sel .tmore{color:inherit}
+#side.slides .tfold{width:40px;min-height:44px;margin:0 -9px 0 -13px}
+#side.slides #dsay{margin:0;padding-left:18px}
+body:not(.roomy) #viewbtns button{min-width:44px;min-height:44px}
+body:not(.roomy) #pill{top:8px}
+/* the words over an empty drawer stay readable on the drawer */
+#bins-empty{background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);border-radius:12px;padding:8px 12px}body:not(.roomy) #bins-empty{font-size:14px;width:min(20em,84%)}body:not(.roomy) #bins-empty b{font-size:16px}body:not(.roomy)[data-pane=Home] #bins-empty{display:none}
+body:not(.roomy) #pane-Item .it-head{margin-top:2px}
+@media(max-height:520px) and (min-width:560px){#side.slides{width:min(56vw,372px)}}
+@media(prefers-reduced-motion:reduce){#side.slides,#sideback{transition:none!important}}
+
+/* the print plan of the whole project (desk.js) stands where the picture is */
+#dk-what{margin:12px 0 4px}#dk-what label{display:block;font-weight:650;margin-bottom:6px}#dk-pick{width:100%}#dk-what .notice{margin-bottom:0}
+.wsplan #stage{visibility:hidden}
+:is(.wsplan,.wsset) #pane-Print>:not(#room):not(#rm-back):not(#dk-what):not(#dk-planset):not(#howtoopen):not(.xpnote):not(.goback){display:none!important}
+#dk-planroom,body.roomy #planroom{overflow-y:auto;min-height:0;background:var(--panel);overscroll-behavior:contain}
+body.roomy #side{grid-area:1/1}body.roomy #stage,body.roomy #dk-planroom,body.roomy #planroom,body.roomy.planning #planroom{grid-area:1/2}body.roomy aside,body.roomy.planning aside{grid-area:1/3}
+body.roomy.foldleft #stage,body.roomy.foldleft #dk-planroom,body.roomy.foldleft #planroom{grid-area:1/1}body.roomy.foldleft aside{grid-area:1/2}
+body.roomy.wsplan #stage,body.roomy.planning #stage{position:relative;width:auto}
+body.roomy.wstall.wsplan main,body.roomy.wstall.planning main{grid-template-rows:minmax(0,58fr) minmax(0,42fr)}
+body.roomy.wstall.wsplan #dk-planroom,body.roomy.wstall.planning #planroom,body.roomy.wstall.wsplan #stage,body.roomy.wstall.planning #stage{grid-area:1/1/2/3}
+body.roomy.wstall.wsplan aside,body.roomy.wstall.planning aside{grid-area:2/2;display:flex}body.roomy.wstall.foldleft.wsplan aside,body.roomy.wstall.foldleft.planning aside{grid-area:2/1}
+body.roomy.wsplan #panes,body.roomy.planning #panes{overflow-y:auto;padding-bottom:40px}
+@media(max-width:600px),(max-width:860px) and (max-height:520px){
+  /* a phone: one list, as with the plan of one cabinet (home.css) */
+  #pane-Print>#dk-what{order:0}
+  .wsplan main{display:flex!important;flex-direction:column;overflow-y:auto;background:var(--panel)}.wsplan #stage{position:absolute;width:100%;pointer-events:none}.wsplan aside,.wsplan #panes,.wsplan #pane-Print:not([hidden]){display:contents}
+  .wsplan #pane-Print>*{margin-inline:14px;flex:none}.wsplan #pane-Print>#dk-what{order:0}.wsplan #pane-Print>#dk-planset{order:1}.wsplan #dk-planroom{order:2;flex:none;overflow:visible}.wsplan #dk-planroom #planroom{overflow:visible}.wsplan #dk-planroom>#planroom>*{padding-bottom:16px}.wsplan #pane-Print>#howtoopen{order:3;width:auto;margin-bottom:20px}
+  .wsplan #tabs{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto}
+  .wsplan #dsay{position:sticky;bottom:56px;z-index:6}
+  .wsplan header{position:relative;z-index:7}
+}
+
+.dk-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--sel);color:var(--sel-ink)}.dk-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ar-card>.dk-icon{margin:auto}.dk-of{margin:0 0 6px}
+#dk-addlist>h3:first-child{margin-top:0}#dk-add .ar-card{cursor:default}
+#it-multi{margin:-8px 0 2px;font-size:14.5px;line-height:1.4}#it-multi .linkish{padding:0;min-height:32px}#it-multi.on{background:var(--sel);color:var(--sel-ink);border-radius:10px;padding:7px 12px}
+@media(pointer:coarse){#it-multi .linkish{min-height:44px}}
+/* a phone held sideways: the list gets the height */
+@media(max-height:520px){#sidehead{position:absolute;right:0;top:0;padding:6px 4px;z-index:1}#sidehead h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#side.slides #seek{margin:6px 52px 6px 10px}}
+
+#it-binsize{margin-bottom:6px}
+#bbstyle{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+#panes{container-type:inline-size}
+@container (max-width:345px){#it-do{gap:3px}#it-do button{font-size:12px;letter-spacing:-.01em;padding-inline:0}#panes .pr .three{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}#panes .pr .three>:first-child{grid-column:1/-1}}
+body.onedrawer #howmany,body.onedrawer #h-howmany{display:none}
+body.roomy #pill:not([hidden])~#hud #dims{visibility:hidden}
+#it-do button{max-width:130px}
+/* a design made for another printer: what would change, and the one tap for it (desk.js) */
+#dk-guest{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 18px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--accent) 9%,var(--panel));font-size:14.5px;line-height:1.4}#dk-guest:empty{display:none}
+#dk-guest>div{flex:1 1 180px;min-width:0}#dk-guest b,#dk-guest .note{display:block;margin:0}#dk-guest button{flex:none;min-height:44px}#dk-guest summary{min-height:44px;padding:10px 0}#dk-guest ul{margin:0 0 6px;padding-left:18px;max-height:30vh;overflow:auto}
+
+/* a bin: where it stands comes first, then its questions */
+#binxp{float:right;margin:0 0 4px 8px}#pane-Item[data-type=bin] :is(#binxp,#binsay,#binfixbox,#binclear){display:none}#it-binhint{margin:0 0 4px;text-align:center}#pane-Item[data-type=bin] #sec-bin-above .secin{padding-bottom:6px}
+#it-ask #bbwords.one,#it-ask #bbask.plain #bbsee{display:none}#pane-Item[data-type=bin] #binplan .bn-pic{max-height:min(38vh,330px)}#it-binmany .wide{margin-top:8px}#it-binmany [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+/* a narrow list: the name of the selected line comes before its ... (all of that is on the right too) */
+@container (max-width:330px){.trow.sel:not(:hover):not(:focus-visible) .tmore{display:none}@media(pointer:fine){.trow.sel .tgrip{width:16px;margin:0 -4px 0 -8px}}}
+.trow .odd{margin:0 3px 0 1px}.sec summary small .odd{margin-right:6px}
+/* hands in the 3D picture (grips.js): a small button with arrows on what is selected, 44 px for the finger and calmer to look at. Pulled: the squares, and where it will stand */
+#grips{position:absolute;inset:0;pointer-events:none;overflow:hidden}#grips>svg{position:absolute;inset:0;width:100%;height:100%}
+.grip3{position:absolute;left:0;top:0;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+.grip3.on{opacity:1;visibility:inherit}.grip3::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--panel);border:2px solid var(--ring);box-shadow:0 1px 5px rgb(0 0 0/.35);transition:inset .12s}
+.grip3 svg{position:relative;width:18px;height:18px;fill:none;stroke:var(--ring);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.grip3.held::before{inset:3px;background:var(--ring);border-color:#fff}.grip3.held svg{stroke:#fff}
+#stage{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.grip3:is([data-grip=open],[data-grip=hopen]) svg{stroke:var(--panel)!important}#stage.ongrip canvas{cursor:grab!important}#stage.pull canvas{cursor:grabbing!important}.grip3.over::before{inset:4px}
+#grips path{fill:none;stroke-linejoin:round}#grips .g{stroke:var(--ring);stroke-width:1;opacity:.5}#grips .box{stroke:var(--ring);stroke-width:2.500;fill:var(--ring);fill-opacity:.12}
+#gripsay{position:absolute;left:0;top:0;background:var(--panel);color:var(--ink);border-radius:9px;padding:6px 11px;box-shadow:0 2px 10px rgb(0 0 0/.3);max-width:230px;text-align:center}#gripsay b{display:block;font-size:15px}#gripsay small{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+/* the button for the height is square, so it is not taken for the round one that moves the drawer. A tapped square has a plus, a label a line round it */
+.grip3[data-grip=high]::before{border-radius:9px}.grip3:is([data-grip=open],[data-grip=hopen])::before{inset:4px;background:var(--ring);border-color:#fff}.grip3:is([data-grip=open],[data-grip=hopen]) svg{stroke:#fff;width:21px;height:21px}.grip3:is([data-grip=open],[data-grip=hopen]):is(.over,.held)::before{inset:1px}.grip3:is([data-grip=handle],[data-grip=hhandle]) svg{width:20px;height:20px}.grip3.off::before{border-color:var(--mute)}.grip3.off svg{stroke:var(--mute)}#stage.onsquare canvas{cursor:pointer!important}#stage.onlabel canvas{cursor:text!important}#grips .plus{stroke:#fff;stroke-width:4;stroke-linecap:round}#grips .spot{stroke:var(--ring);stroke-width:2.500}
+#griplabel{position:absolute;left:0;top:0;height:44px;box-sizing:border-box;padding:0 12px;border:2px solid var(--ring);outline:2px solid #fff;border-radius:9px;font:600 17px/1 inherit;font-family:inherit;text-align:center;pointer-events:auto;box-shadow:0 2px 10px rgb(0 0 0/.35)}#griplabel::placeholder{color:inherit;opacity:.6}
+body.wsall #bins-empty{display:none}#bins-empty{pointer-events:none}      /* (one taps the squares through it) */
+@media(prefers-reduced-motion:reduce){.grip3,.grip3::before{transition:none}}
+/* a drawer without squares: what bins need */
+#it-squares{margin:4px 0 0;font-size:14.5px;line-height:1.4;color:var(--mute)}#it-squares .linkish{display:block;padding:0;min-height:32px}@media(pointer:coarse){#it-squares .linkish{min-height:44px}}#it-squares [hidden]{display:none}
+/* what a section is set to: on a phone over two lines rather than cut off */
+@container (max-width:420px){.sec>summary small{white-space:normal;text-wrap:balance}}
+/* the smallest pictures: the words over an empty drawer between the path and the buttons */
+@media(max-width:345px){body:not(.roomy) #bins-empty{width:95%;padding:3px 8px;font-size:12.5px;line-height:1.3}body:not(.roomy) #bins-empty b{font-size:14.5px}}
+
+/* ---- the frame: in the head the way to My projects, the three pages of the project, and what one can do from everywhere */
+body.roomy #tabs{gap:4px;margin:0 8px 0 4px}body.roomy header #tabs button{font-size:15.5px;font-weight:650;padding:0 15px 0 12px;gap:8px;color:var(--mute)}body.roomy header #tabs button[aria-current]{background:var(--sel);border-color:var(--ring);color:var(--sel-ink)}
+body.roomy header #home{color:var(--accent-ink);font-weight:600;padding:0 12px 0 6px;gap:5px}body.roomy[data-pane=Home] :is(#burger,#seek){display:none}body.roomy:not([data-pane=Home]) header h1{display:none}body.roomy[data-pane=Home] header .ws.gap{flex:1}
+body.roomy header .gap.ws{flex:1}#seek{margin-left:6px}
+@media(max-width:1180px){body.roomy header button:is(#share,#helpgo) span{display:none}body.roomy header button:is(#share,#helpgo){padding:0 10px}}
+@media(max-width:1000px){body.roomy header #tabs button{padding:0 10px 0 8px;font-size:14.5px}body.roomy:not([data-pane=Home]) header .gap.ws{display:none}body.roomy header #seek{flex:1 1 150px;max-width:none}}
+@media(max-width:880px){body.roomy header{gap:2px;padding-inline:8px}body.roomy header #home span{display:none}body.roomy header #home{padding:0 8px}body.roomy #tabs{margin:0 2px;gap:1px}body.roomy header #tabs button{gap:6px;padding:0 8px 0 6px;font-size:14px}}
+/* one way back, everywhere the same: an arrow and the name of what one gets back to */
+.wayback{display:inline-flex;align-items:center;gap:5px;max-width:100%;border-color:transparent;background:none;color:var(--accent-ink);font-weight:600;padding:0 10px 0 2px;min-height:44px}.wayback svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.wayback span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wayback[hidden]{display:none}
+/* the choice of a color leaves the head of the page free: Undo is there */
+body.roomy #picker{margin-top:57px;height:calc(100% - 57px)}
+/* how a thing looks: one line with its buttons (look.js) */
+#row-look{align-items:center}#lookbtns{display:flex;flex-wrap:wrap;gap:6px}#lookbtns button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1 1 auto;min-width:0;padding:0 11px;font-weight:550;font-size:14.5px;background:var(--field);border:1px solid var(--rule);border-radius:9px;min-height:44px}#lookbtns button[hidden]{display:none}#lookbtns svg{width:20px;height:20px;flex:none}#lookbtns button span{display:inline}#lookbtns .dots{display:inline-flex}
+.sec.bare .secin:has(#row-look){padding-bottom:12px}#sec-project-look .secin:has(#row-look),#sec-cab-look .secin:has(#row-look){border-top:1px solid var(--rule);padding-top:12px}
+.look-top{padding:2px 0 8px;width:100%}:is(#themeshop,#artwork) .look-top{padding:8px 16px 10px;box-sizing:border-box}:is(#themeshop,#artwork) .look-name .xp{align-self:center}@media(max-width:700px),(max-height:520px){:is(#themeshop,#artwork) .look-top{padding:2px 12px 6px}}.look-name{display:flex;align-items:baseline;gap:10px}.look-name h2{margin:0}.pal-top .pal-at{color:var(--mute)}
+/* the panels beside the picture: the list and the picture stay */
+body.roomy.lookwide:not(.wstall) main{grid-template-columns:var(--left) minmax(300px,1fr) clamp(360px,42%,620px)}body.roomy.lookwide.foldleft:not(.wstall) main{grid-template-columns:minmax(320px,1fr) clamp(380px,44%,640px)}body.lookwide #setsplit{display:none}
+@media(max-width:1100px){body.roomy.lookwide:not(.wstall) main{grid-template-columns:200px minmax(240px,1fr) clamp(360px,46%,520px)}}
+/* instructions beside the list */
+body.howon #stage,body.howon.roomy aside,body.howon #pagebar{display:none!important}body.howon.roomy #howto{grid-area:1/2/2/4}body.howon.roomy.foldleft #howto{grid-area:1/1/2/3}
+body.howon.roomy.wstall main{grid-template:minmax(0,1fr)/210px minmax(0,1fr)!important}body.howon.roomy.wstall #side{grid-area:1/1;border-top:0}body.howon.roomy.wstall #howto{grid-area:1/2}body.howon.roomy.wstall.foldleft main{grid-template-columns:minmax(0,1fr)!important}body.howon.roomy.wstall.foldleft #howto{grid-area:1/1}
+body.howon:not(.roomy) main{display:flex!important;flex-direction:column}body.howon:not(.roomy) aside{flex:1;width:auto!important;height:auto;min-height:0;border:0}body.howon:not(.roomy) #panes{padding:0;display:flex;overflow:hidden}#pane-How:not([hidden]){flex:1;display:flex;min-width:0;min-height:0}
+.tmark{white-space:nowrap}
+/* in Print and Instructions nothing is moved in the list, and the chosen line says too how far it is */
+body:is([data-pane=Print],[data-pane=How]) .trow.sel .tgrip:not([hidden]){display:none}body:is([data-pane=Print],[data-pane=How]) .trow.sel[data-mark] .tmeta{display:block}body.roomy:is([data-pane=Print],[data-pane=How]) .trow.sel[data-mark]:not(:hover):not(:focus-visible) .tmore{display:none}body.roomy:is([data-pane=Print],[data-pane=How]) .trow.sel[data-mark]:is(:hover,:focus-visible) .tmeta{display:none}

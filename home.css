@@ -1,0 +1,66 @@
+/* The tabs of a project: in the head of the page on a wide screen, within reach of the thumb on a phone (body without .roomy). My projects itself: projects.css. Colors come from ui.css. */
+#tabs{display:flex}#tabs svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body:not(.roomy) #tabs{order:9;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);padding:0 6px max(0px,calc(env(safe-area-inset-bottom) - 8px));background:var(--panel)}
+body:not(.roomy) #tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:56px;padding:5px 0;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:13px;font-weight:600;line-height:1.2}
+body:not(.roomy) #tabs button[aria-current]{color:var(--accent-ink);border-top-color:var(--accent-ink)}body:not(.roomy) #tabs svg{width:24px;height:24px}
+/* (while somebody types it makes room for the keyboard, and in a color or theme for that) */
+body:not(.roomy):is(.typing,[data-pane=All],.tuning) #tabs,[data-pane=Home] #tabs{display:none!important}
+#dsay{order:8}
+.pane>h2:focus{outline:none}
+/* how many plates are next */
+#tabs em{font-style:normal;background:var(--accent);color:#fff;border-radius:99px;font-size:12px;font-weight:700;line-height:18px;min-width:18px;padding:0 5px;text-align:center}body:not(.roomy) #tabs em{position:absolute;top:4px;left:calc(50% + 9px);font-size:11px;line-height:16px;min-width:16px}
+
+.arranging #bins-empty{display:none}
+
+/* a page that was opened from somewhere has its way back always in sight */
+#panes>.pane>.goback{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;width:100%;background:var(--panel);text-decoration:none;font-weight:600;border-radius:0}
+#panes>.pane>.goback::before{content:"";width:9px;height:9px;margin:0 3px 0 4px;border:solid currentColor;border-width:0 0 2.4px 2.4px;transform:rotate(45deg)}
+#panes>.pane>.goback+h2{margin-top:6px}
+
+#in-name{font-weight:600;font-size:17px;margin-bottom:0}
+
+/* a print file needs a computer: on a phone or a tablet, the way there */
+@media not all and (pointer:coarse){#onphone{display:none}}
+body:has(#nofiles:not([hidden])) #onphone{display:none}#onphone{margin-top:12px}#onphone .linkish{display:block}
+
+/* the settings of all drawers, folded */
+
+@media(max-width:860px){.planning #panes>.pane>.goback{position:static}}
+@media(max-width:600px),(max-width:860px) and (max-height:520px){
+  /* Print: what comes next and its button first. The three ways are one row of names; name, tips and lists come after the file */
+  #pane-Print:not([hidden]){display:flex;flex-direction:column}#pane-Print>*{order:3}
+  #pane-Print>#howmany{order:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;margin-top:12px;margin-bottom:0}#howmany:has(#bitbybit[hidden]){grid-template-columns:1fr 1fr!important}
+  #howmany .card,#howmany #bitbybit{grid-column:auto;flex-direction:row;align-items:center;justify-content:center;text-align:center;padding:6px 5px;min-height:50px;border-radius:10px}
+  #howmany .card svg,#howmany .card small{display:none}#howmany .card b{font-size:14.5px;line-height:1.2;display:block;text-wrap:balance}
+  #pane-Print>#h-file{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #pane-Print>#askprinter,#pane-Print>#printernow2,#pane-Print>#slicerbox,#pane-Print>#strain2,#pane-Print>#nofiles{order:1}
+  #pane-Print>.onefile:has(#x3mf){order:1}#pane-Print>#planset{order:0}
+  #pane-Print>#printernow2{margin-top:8px;margin-bottom:0;padding-block:5px;min-height:52px}#pane-Print>#printernow2 svg{height:34px}
+  #pane-Print #h-what{margin-top:12px}
+  #pane-Print>#planset>details{margin-top:8px}#planset>details>summary{padding:8px 0;min-height:44px;align-items:center}
+  /* what is experimental, as a line of text */
+  #pane-Print>.xpnote{order:2;border:0;background:none;padding:0;margin-top:9px;margin-bottom:0;font-size:13.5px;line-height:1.4;color:var(--mute)}
+  #pane-Print>.xpnote>b{font-weight:600}#pane-Print>.xpnote ul{display:inline;padding:0;margin:0 0 0 4px}#pane-Print>.xpnote li{display:inline}#pane-Print>.xpnote li:not(:last-child)::after{content:", "}#pane-Print>.xpnote li:last-child::after{content:". "}
+  /* with a print plan the whole page is one list: ways, printers, what is next, and the rest below it */
+  .planning main{display:flex;flex-direction:column;background:var(--panel)}.planning aside,.planning #panes,.planning #pane-Print:not([hidden]){display:contents}
+  .planning #pane-Print>*{margin-inline:14px;flex:none}.planning #pane-Print>#dname{width:auto}.planning #planroom{order:2;flex:none;margin-top:4px}.planning #planroom>*{padding-bottom:16px}.planning #pane-Print>.xpnote{order:1}
+  .planning #pane-Print>#printernow2{display:none}
+  .planning #tabs{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto}.planning #dsay{position:sticky;bottom:calc(56px + max(0px,env(safe-area-inset-bottom) - 8px));z-index:6;margin-top:auto}.planning aside:has(#dsay:not([hidden])) #tabs{margin-top:0}.planning #pane-Print>.wide{width:auto}
+  .planning .sp-next{display:flex;flex-direction:column;margin-top:10px}.planning .sp-next>*{margin-bottom:0}.planning .sp-next>.sp-then,.planning .sp-next>.sp-then~details,.planning .sp-next>details~p{order:1}
+  .sp-say,.sp-all,#xprog{scroll-margin-bottom:76px}
+}
+@media(max-height:520px) and (min-width:560px){
+  /* a phone held sideways */
+  body:not(.roomy) #tabs button{flex-direction:row;gap:8px;min-height:46px;padding:0}body:not(.roomy) #tabs em{position:static}
+}
+
+/* the head of the page on a phone: the way to My projects, the list with the name of the chosen thing, what was changed last, and Share */
+body:not(.roomy) header{gap:2px;padding-inline:6px}body:not(.roomy) header h1,body:not(.roomy) #burger{display:none}body:not(.roomy)[data-pane=Home] header h1{display:block;padding-left:8px}
+#home,#t-list{display:flex;align-items:center;gap:5px;flex:none;border-color:transparent;background:none;font-weight:600;color:var(--accent-ink);padding:0 9px 0 3px;min-height:44px;white-space:nowrap}header :is(#home,#t-list,#helpgo) svg{display:block;width:22px;height:22px;flex:none}
+#t-list{flex:0 1 auto;min-width:0;color:var(--ink);background:var(--field);padding:0 12px 0 8px;gap:7px}#t-list span{overflow:hidden;text-overflow:ellipsis}[data-pane=Home] :is(#home,#t-list){display:none!important}body.roomy #t-list{display:none}
+body:not(.roomy) header :is(#undo,#redo,#share,#helpgo){flex:none;width:42px;display:grid;place-items:center;padding:0;border-color:transparent;background:none}body:not(.roomy) header :is(#undo,#redo,#share,#helpgo) span{display:none}body:not(.roomy) header :is(#undo,#redo,#share,#helpgo) svg{display:block}
+body:not(.roomy):not([data-pane=Home]) #helpgo{display:none}[data-pane=Home] header :is(#undo,#redo):disabled,[data-pane=Home] #share{display:none!important}
+body:not(.roomy) header .gap:not(.ws){display:block;flex:1}
+body:not(.roomy) header :is(#home,#t-list){display:flex;width:auto;max-width:none}body:not(.roomy) header #home{flex:none}body:not(.roomy) header #t-list{flex:0 1 auto;min-width:44px}body:not(.roomy) header :is(#home,#t-list) span{display:block}
+@media(max-width:374px){body:not(.roomy) header #home span{display:none}body:not(.roomy) header #home{padding:0;width:38px;justify-content:center}}
+@media(max-width:400px){body:not(.roomy) header #redo:disabled{display:none}}

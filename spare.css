@@ -1,0 +1,23 @@
+/* One spare part (spare.js): the cabinet from the front, the names of the parts, the printer and the way to the file */
+/* (the two ways: a picture, a name and a few words. This dialog owns these rules: it borrowed them from the first screen once, and lost them when that was rebuilt) */
+#olderbox .ways{display:grid;gap:8px;margin-top:12px}
+#olderbox .way1{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:9px 12px 9px 9px;min-height:74px;line-height:1.3;background:var(--panel);border-radius:12px}
+#olderbox .way1 svg{flex:none;width:46px;height:46px;padding:10px;border-radius:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+#olderbox .way1>span{flex:1;min-width:0}#olderbox .way1 b{display:block;font-weight:600;text-wrap:balance}#olderbox .way1 small{display:block;color:var(--mute);font-size:13.5px}
+#olderbox p{margin:0 0 4px}#olderbox .note{margin-top:12px}
+#sparebox{width:min(860px,calc(100vw - 24px));height:min(660px,calc(100% - 32px));overflow:hidden}
+.sp-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+.sp-left{padding:14px 18px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;border-right:1px solid var(--rule)}.sp-right{padding:4px 18px 18px;overflow-y:auto;overscroll-behavior:contain;scroll-margin-top:0}
+.sp-cabs{display:flex;flex-wrap:wrap;gap:6px}.sp-cabs[hidden]{display:none}.sp-cabs button{min-height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-pic{display:flex;flex-direction:column;align-items:center;gap:10px}
+.sp-cab{position:relative;width:min(100%,calc(var(--ratio)*310px));aspect-ratio:var(--ratio);min-height:150px;max-height:310px;border-radius:8px;padding:14px;display:flex}
+.sp-frame{position:absolute;inset:0;border:0;background:none;border-radius:8px;min-height:0;padding:0}.sp-frame[aria-pressed=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--accent-ink)}
+.sp-drawers{position:relative;flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sp-drawer{flex:1 1 0;min-height:26px;min-width:0;border:0;border-radius:4px;padding:0 10px;display:flex;align-items:center;gap:10px;text-align:left;overflow:hidden;white-space:nowrap}.sp-drawer span{overflow:hidden;text-overflow:ellipsis}.sp-drawer b{flex:none;font-size:16px}
+.sp-drawer[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 5px var(--accent-ink);z-index:1}
+.sp-whole{min-height:44px}.sp-cabs button[aria-pressed=true],.sp-whole[aria-pressed=true],.sp-part[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+.sp-of{margin:12px 0 10px;overflow-wrap:anywhere}.sp-list{display:grid;gap:7px}
+.sp-part{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;text-align:left;font-weight:600;padding:8px 14px}.sp-part::after{content:"";flex:none;width:22px;height:22px;border:2px solid var(--mute);border-radius:6px}.sp-part[aria-pressed=true]::after{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4.500 4.500L19 7'/%3E%3C/svg%3E") center/18px no-repeat}
+.sp-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 18px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--rule)}.sp-printer{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;padding:4px 14px 4px 8px;line-height:1.2}.sp-printer svg{width:38px;height:40px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4}.sp-printer .q{fill:color-mix(in srgb,var(--accent) 38%,transparent);stroke:none}.sp-printer small{display:block;font-weight:400;color:var(--mute);font-size:13.5px}
+.sp-go{flex:1;min-width:190px;min-height:52px}.sp-say{flex-basis:100%;margin:0;max-height:5.6em;overflow-y:auto;line-height:1.4}.sp-say:empty{display:none}
+@media(max-width:700px){#sparebox{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0}#sparebox .dhead{padding-top:max(10px,env(safe-area-inset-top))}.sp-body{display:block;overflow-y:auto;overscroll-behavior:contain}.sp-left{border:0;overflow:visible;padding-bottom:4px}.sp-right{overflow:visible}.sp-cab{max-height:300px;width:min(100%,calc(var(--ratio)*300px))}.sp-printer{flex:1 1 40%}}

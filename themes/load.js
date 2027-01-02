@@ -1,0 +1,3 @@
+// All themes at once, for node (the page loads the same files one after the other: Themes.files)
+'use strict';
+const files = ['num', 'letters', 'pen', 'raster', 'themes', 'kit', 'grow', 'collapse', 'things', 'living', 'closet', 'maker', 'kid', 'wild', 'grown', 'tiles', 'stone', 'automata', 'rules_waves', 'rules_rows', 'rules_life', 'rules_growth', 'chamber', 'sky_data', 'sky', 'topo', 'letters_more', 'land', 'block', 'looks_letters', 'looks', 'worlds']; for (const f of files) require('./' + f + '.js'); globalThis.Themes.files = files.map(f => `themes/${f}.js`); module.exports = globalThis.Themes;

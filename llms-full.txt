@@ -1,0 +1,314 @@
+# GridfiniDrawer: every setting
+
+The guide is https://lukevalenty.github.io/gridfinidrawer/llms.txt. Read that first. This file is for looking things up.
+
+## The usual settings
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `name` | The name of the cabinet, or of the whole arrangement if it stands before the first `cabinet=`. |  |
+| `by` | Who made it. Leave it out unless your user wants a name in the link. |  |
+| `printer` | The printer it has to fit. | the user chooses it |
+| `use` | `workshop` (stands on a desk or bench) or `carry` (carry case: handle, lock, covered drawers). | workshop |
+| `weight` | How heavy the fullest drawer gets. `light` (up to 1 kg), `medium` (up to 3 kg), `heavy` (up to 6 kg) or `very+heavy` (up to 14 kg). Or a weight: `4kg`, `9lb`. | medium |
+| `width` | In Gridfinity squares of 42 mm. Or an outside size, `400mm` or `16in`: then as many squares as fit into it. 1 to 8. | 4 |
+| `depth` | The same, front to back. 2 to 8. | 4 |
+| `like` | For several cabinets: the name of another one that this one is like. It gets all its settings; write only what differs. |  |
+| `drawers` | A number, or every drawer from the bottom up. | 3 |
+| `height` | The height of drawers that do not say their own, in steps of 7 mm. 4 to 20, `thin` or `slim`. | 6 |
+| `labels` | The words on the drawers from the bottom up, if they are not in `drawers`. `no`: no label holders. | empty labels |
+| `bottom` | The bottom of all drawers that do not say their own. | gridfinity |
+| `sliders` | `yes` or `no`, for all drawers. | yes |
+| `handle` | Drawer handles: `fold-out` (lies flat), `standard` (stands out) or `none`. | fold-out if it fits |
+| `colors` | Filaments by part. | the usual colors |
+| `lock` | A bar at the top front: slide it, and all drawers stay shut. It has no key. Needs a width of 3 or more. | no (carry case: yes) |
+| `carry handle` | A handle on top that folds down. | no (carry case: yes) |
+| `covered` | Every drawer closes the one below. Only washers and other very thin things can change places if it tips over. Prints with a few small supports. | no (carry case or thin drawers: yes) |
+| `rounded` | Rounded edges. | yes |
+| `feet` | `yes`, `no`, `rubber` or `solid`. They also hold a cabinet in place on the one below. | rubber if the printer can print it with the bottom, else solid |
+| `stands` | `table` (or a shelf), `floor` or `floor high`. On the floor it gets a base of 40 or 60 mm with room for the toes. Then your user must open one drawer at a time and tie a stack to the wall. | table |
+| `own drawer` | No cabinet, only bins for a drawer you have already: its inside, width x depth, in squares (`8x10`) or in mm (`340x430mm`, with its free height: `340x430x80mm`). Then the page shows it at its true size. Ask for the sizes, never guess them. | a cabinet is made |
+| `own drawer_space` | Where the space beside the bins of that drawer is, if it is 20 mm or more: `right front`, `left front`, `right back` or `left back`. |  |
+| `bins` | The bins in that drawer: `cutlery,12 AA batteries,bin 2x3=Keys,fill`. (For a cabinet, write them with each drawer.) | none |
+| `joining keys` | Adds the keys that join two cabinets to the print file of this one. An arrangement does that by itself. | no |
+
+For several cabinets:
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `cabinet` | Starts a cabinet and names it. The settings after it are for this one only. |  |
+| `stacks` | Where they stand: `,` goes up (bottom first), `;` starts the next stack to the right. | side by side |
+| `space` | The room there is, outside, as width x depth x height: `850x400x600mm`. It is checked, nothing is changed for it. | not checked |
+| `match` | `yes`: makes the cabinets look like one piece (level tops, the same colors, handles and edges) where that is possible. | no |
+
+Bins in words: those of the guide, and **Kitchen**: `cutlery five lanes` 7x6/7, `square spice jars` 4x3/7. **Tools**: `long screwdrivers` 4x7/6, `small pliers` 4x5/4, `ratcheting wrenches` 5x7/7, `open-end wrenches` 3x6/7, `sockets with ratchet` 5x2/5, `deep sockets` 4x3/10, `impact sockets` 4x3/7, `inch sockets` 5x1/4, `large inch sockets` 4x2/5, `torx sockets` 2x2/8, `ball end hex keys` 2x7/4, `inch hex keys` 2x4/4, `long torx keys` 2x5/4, `half size drills` 5x4/4, `inch drills` 4x4/4, `spade bits` 5x4/4, `inch spade bits` 4x4/4, `hex shank drills` 3x4/4. **Desk**: `a place for each color` 5x4/4, `big scissors` 3x6/4, `small scissors` 2x5/4. **Batteries and gadgets**: `CR2025 batteries` 1x1/4, `LR44 batteries` 1x2/4, `CFexpress cards` 1x2/6. **Craft and bathroom**: `wire spools` 2x2/11, `small electrical tape` 4x3/4. After the word: `2x3` squares, `at 1x4` its front left square (1x1 is the front left corner), `turned` or `turned 2` quarter turns to the left, `6u` its height in steps of 7 mm, `=LABEL` or `=A;B;C`. What no word can say is written as the page keeps it: `["rounds",0,0,2,2,0,[["d",22],["high",40],["count",6]],0]`.
+
+One drawer, as JSON or as `name=value` between colons: `height`, `label`, `bottom`, `sliders`, `handle`, `bins`, `color`, `text color`, `handle color`, `count`. Compartments of different sizes: `40 90x2` puts walls at 40 and 90 mm from the left and makes 2 rows; as JSON `{"across": [40, 90], "deep": 2}`. No room can be smaller than 20 mm.
+
+## All other settings
+
+Write the name in the first column, or the words on the page if only one setting has them: `wall_thickness=8` or `wall+thickness=8`. Numbers are mm if nothing else is said. "Automatic" depends on the printer, the use, the weight and the size.
+
+### Drawers
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `bin_stacking_lip` | Room for stackable bins | yes, no | yes | Bins with a stacking rim need 4.4 mm more. Without it, drawers start at a height of 5. |
+| `bin_headroom` | Space above the bins | 0.5 to 20 | 2.35 | In the top drawer, the tightest one. |
+| `drawer_face_clearance` | Gap between drawer fronts | 0.5 to 6 | 2.5 |  |
+| `covered_drawers` | Covered drawers | yes, no | automatic | The bottom of each drawer closes the one below, just above its bins, so things stay in. If the cabinet tips over, washers and other things thinner than 1.5 mm can still change places. Makes the cabinet a little lower, too. The bottoms print with small supports that you take off. |
+| `cover_gap` | Space under each cover | 0.5 to 4 | 1 | Covered drawers only. |
+| `one_layer_groove` | Lanes of thin drawers | `round` (round grooves), `ridges` | `round` | Round grooves hold a pencil best. Ridges stand on a flat floor. |
+| `front_side_gap` | Narrower fronts | 0 to 1 | 0 | For cabinets side by side: this much less at each end of every drawer front, so that neighbors do not rub. 0.5 mm is a good start. The rest of the drawer stays the same. |
+| `grid_extra_thickness` | Depth of the floor under the bins | 3 to 12 | automatic | Chosen from the weight you picked. Deeper is stiffer. |
+| `open_pockets` | Open drawer floor | yes, no | automatic | Saves plastic. Chosen from the weight you picked. |
+| `closed_floor` | Closed skin under the floor | yes, no | automatic | As stiff as a floor 2 mm deeper. Chosen from the weight you picked. |
+| `divider_height` | Height of the compartment walls | 10 to 140, 0 = automatic | automatic | Automatic: as high as the drawer walls. |
+| `divider_scoops` | Curved front in every compartment | yes, no | yes | Lets you slide small things up with a finger. |
+| `flat_floor_thickness` | Thickness of a flat bottom | 1.6 to 12.6, 0 = automatic | automatic | Chosen from the weight you picked. For every bottom but Gridfinity. |
+| `low_drawers` | Lower drawers | yes, no | automatic | The drawer walls reach only 1.1 mm below the floor, so each drawer takes 1.4 mm less height. Not for covered drawers or with the lock. |
+| `drawer_things` | Bins in the drawers | a list | empty |  |
+| `bin_label_style` | Words and marks on bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `engraved` | Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then. |
+| `only_bins` | Only bins, no cabinet | yes, no | no | For a drawer you already have. |
+| `own_drawer_width` | Width of your own drawer | 1 to 24 | 8 |  |
+| `own_drawer_depth` | Depth of your own drawer | 1 to 24 | 10 |  |
+| `own_drawer_things` | Bins in your own drawer | a list | empty |  |
+| `own_drawer_inside_width` | Your own drawer: width inside | 0 to 1100 | 0 | In mm, where it is narrowest. |
+| `own_drawer_inside_depth` | Your own drawer: depth inside | 0 to 1100 | 0 | In mm, where it is shortest. |
+| `own_drawer_inside_height` | Your own drawer: free height | 0 to 500 | 0 | In mm, from its floor to the lowest edge above it. |
+| `own_drawer_spare` | Your own drawer: space beside the bins | `right front`, `left front`, `right back`, `left back` | `right front` | Where it is, if it is 20 mm or more. |
+| `simple_stop` | Stop on drawers without sliders | yes, no | yes | Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out. |
+| `simple_drawer_build` | How drawers without sliders are made | `body_front` (body and front), `one_piece` (all in one piece) | `one_piece` |  |
+| `wall_takes_both` | Cabinet walls for both kinds of drawers | yes, no | yes | Only in a cabinet with a simple drawer: every place takes a drawer with sliders or a simple one, so you can change your mind later. |
+| `one_layer_pull` | Handle of thin drawers | `columns` (left, middle, right), `push_button`, `folding` (folds flat) | `columns` | Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle. Folds flat: a handle that lies flat in the front, from 3 wide. It makes the drawer 10 mm shorter inside, and 3 wide there is no room for a label. |
+| `one_layer_stop` | Stop on thin drawers | yes, no | yes | Only without sliders. Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out. |
+| `one_layer_keys` | Flaps to lift the pencils | yes, no | no | Thin pencil drawers with round grooves only. |
+| `drawer_covers` | Cover on each drawer | a list | empty | It slides shut over the bins, so you can carry the drawer like a case. Needs TPU 75A. For drawers of 5 units or more with sliders and Gridfinity bottom, in a cabinet without covered drawers. |
+
+### Drawer handles
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `handle_style` | Handle on each drawer | `flip_pull` (folds out), `original` (standard), `none` | automatic | The fold-out one needs a width of 3 or more and drawers of 5 or higher, in one piece 4. Lower drawers get the standard one. |
+| `handle_width` | Handle width | 0 to 300, 0 = automatic | automatic |  |
+| `handle_projection` | How far the handle stands out | 0 to 40, 0 = automatic | automatic |  |
+
+### Drawer labels
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `label_holder` | Label holder on each drawer | yes, no | yes |  |
+| `label_style` | Label text | `raised` (raised, in a second color), `engraved`, `blank` | `raised` | Blank labels are for a pen or for label tape. |
+| `label_font` | Font | text | Liberation Sans:style=Bold | This page has Liberation Sans, in Bold and Regular. |
+| `label_font_size` | Text height | 0 to 20, 0 = automatic | automatic | Automatic makes each word as large as fits. |
+| `label_width` | Label width | 30 to 120 | 72 | The same on every drawer, so labels can swap places. Beside a fold-out pull there is room for 76 mm. |
+| `label_height` | Label height | 8 to 20 | 12 | 12 mm label tape fits a blank label of 12 mm. |
+| `label_position` | Place on the drawer | `auto` (automatic), `center` (middle), `left`, `right` | `auto` | With a fold-out pull the label is always in the middle. |
+| `label_thickness` | Label thickness | 1.2 to 2.4 | 1.6 |  |
+| `label_text_depth` | Text depth | 0.2 to 1.2 | 0.6 | How far raised text stands out, or how deep engraved text goes. |
+
+### Drawer lock
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `drawer_lock` | Drawer lock | `none` (no lock), `blade` (sliding bar) | automatic | One sliding bar at the top front keeps every drawer shut. Needs a width of 3 or more. |
+| `lock_marks` | Lock symbols | `engraved`, `inlay` (second color), `none` | automatic | For everyday use. Set together with the levers at the cabinet (Names and symbols on the parts), or on their own here. |
+| `lock_marks_style` | Symbols or words | `padlocks`, `words` (lOCK and UNLOCK) | `padlocks` |  |
+| `lock_marks_place` | Place of the symbols | `top` (on top, beside the bar), `front` (on the front of the bar) | `top` |  |
+| `lock_marks_depth` | Depth of the symbols | 0.4 to 1 | 0.6 |  |
+| `lock_type` | What holds the bar | `spring` (lock spring), `click` (click in the top) | `spring` | The lock spring snaps to both ends. It prints inside the top, and a LOCK COVER closes it from below. Printed 3 and 5 wide and good, other widths not yet. For widths 3 to 7 with the usual walls; other cabinets get the click, the kind from before. |
+
+### Carry handle
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `carry_handle` | Carry handle | yes, no | automatic | Folds down into the top. Needs a width and depth of 4 or more. |
+| `carry_handle_width` | Handle width | 0 to 340, 0 = automatic | automatic | Automatic leaves a grip of 120 mm where there is room. A wider one must fit between the walls. |
+| `carry_handle_clearance` | Room for your hand | 35 to 70 | 50 | Under the raised handle. |
+| `carry_handle_grip_w` | Grip height | 22 to 40 | 32 |  |
+| `carry_handle_thickness` | Grip thickness | 0 to 22, 0 = automatic | automatic | Automatic: as thick as fits in the top. With covered drawers there is little choice. |
+| `carry_handle_pin` | Hinge pin | `printed dowel` (printed pin), `M3 screw`, `M4 screw`, `3 mm rod`, `2 mm rod`, `1.75 filament` (1.75 mm filament) | `printed dowel` | The printed pin needs no hardware. Screws and rods are for people who prefer metal. |
+| `carry_handle_pin_lock` | What holds a screw or rod in | `snap` (a printed catch), `thread` (the thread of the screw) | `snap` | Not used with the printed pin. |
+| `carry_handle_floor` | Thickness left under the folded handle | 1.3 to 4 | 2 |  |
+| `carry_handle_reinforce` | Stronger top around the hinges | yes, no | yes | Prints solid there, whatever infill you use. |
+| `carry_handle_stack_slot` | Room below for the handle of another cabinet | yes, no | no | For a cabinet that stands on top of one with a carry handle. |
+
+### Feet
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `feet` | Feet | yes, no | yes | Hold stacked cabinets in place. Rubber ones also stop the cabinet sliding. |
+| `feet_style` | How the feet are made | `push_in` (rubber, pushed in), `printed` (rubber, printed with the bottom), `solid` | automatic | Rubber feet need a spool of TPU. Solid ones are part of the bottom, in its own plastic. |
+| `foot_shape` | Foot shape | `round`, `square`, `bar`, `L` | automatic | Bar and L have the most grip. |
+| `foot_d` | Foot width | 8 to 14 | 11 | Round and square feet. |
+| `foot_w` | Foot width under the wall | 6 to 22, 0 = automatic | automatic | Bar and L feet. |
+| `foot_len` | Foot length | 14 to 70 | 40 | L feet. |
+| `foot_protrude` | How far the feet stand out | 1 to 3 | 1.6 | L feet at most 2.6 mm: deeper hollows in the top would not print. |
+| `foot_dimples` | Dimples in the top for stacking | yes, no | yes | The feet of a cabinet on top sit in them. |
+| `stack_any` | Stacks on any cabinet of its size | yes, no | no | Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn't match tops and bottoms printed before. Only matters from a width of 4. |
+| `bottom_edge_closed` | Closed front edge | yes, no | no | For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can't stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”. |
+| `floor_base` | Where it stands | `none` (table or shelf), `low` (floor, low base (40 mm)), `high` (floor, high base (60 mm)) | `none` | On the floor it gets a base with room for your toes, which keeps the cabinet off a wet floor. Needs the feet. In an arrangement only the bottom row gets one. |
+
+### Joining cabinets side by side
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `sbs_enable` | Pockets for joining keys | yes, no | yes | At the left and right edges, to join cabinets side by side. |
+| `sbs_top_keys` | Keys at the top | yes, no | yes | For neighbors of the same height. |
+| `sbs_bottom_keys` | Keys at the bottom | yes, no | yes | For neighbors of any height. |
+| `sbs_mid_keys` | More pockets along the edge | yes, no | no |  |
+| `sbs_key_len` | Key length | 12 to 28 | 20 |  |
+| `sbs_key_neck` | Key width in the middle | 5 to 12 | 8 |  |
+| `sbs_key_end` | Key width at the ends | 8 to 16 | 14 |  |
+| `sbs_key_t` | Key thickness | 2 to 6 | 4 |  |
+| `sbs_pry_notch` | Notch to lift the keys out | yes, no | yes |  |
+| `sbs_tall` | Tall keys for four cabinets | yes, no | no | For cabinets that stand side by side and on top of each other. Needs the feet, and with a lock a depth of 3 or more. |
+| `sbs_tall_lead` | Slope on top of tall keys | 0.5 to 2.5 | 1.5 |  |
+| `sbs_tall_light` | Easier tall keys | yes, no | no | Held by their sides only, so they need no push. |
+
+### Walls and edges
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `wall_thickness` | Wall thickness | 6.8 to 9 | 7.5 | All other thicknesses follow it. The drawer lock needs 7.5 or more. |
+| `rail_thickness` | Side walls and drawer sides | 6.6 to 9, 0 = automatic | automatic | Automatic follows the wall thickness. |
+| `face_thickness` | Drawer fronts | 8 to 14, 0 = automatic | automatic | Automatic follows the wall thickness. Under 8 mm the outside over the joints would be too thin. |
+| `face_skin` | Solid layer on drawer fronts | 0.8 to 3 | 1.4 | The outside, before the pockets of the joints begin. |
+| `face_chamfer` | Slope on the front edges of drawer fronts | 0 to 4 | 2 |  |
+| `face_back_round` | Rounding on the back edges of drawer fronts | 0 to 4 | 2 |  |
+| `panel_thickness` | Top, bottom and back | 6.8 to 12, 0 = automatic | automatic | Automatic follows the wall thickness. |
+| `drawer_back_thickness` | Drawer backs | 5.6 to 12, 0 = automatic | automatic | Automatic follows the wall thickness. At most 1.7 mm thinner than the drawer sides. |
+| `panel_overhang` | Top and bottom stick out | 0 to 10 | 0 |  |
+| `lighten_panels` | Openings in the bottom and back | yes, no | yes | Saves plastic. |
+| `panel_edge_round` | Rounding on the edges of top and bottom | 0 to 3 | 1 |  |
+| `panel_edge_chamfer` | Slope on the edges of top and bottom | 0 to 3 | 0.75 | On the side that prints on the bed. |
+| `safe_edges` | Rounded edges | yes, no | automatic | Nothing sharp to catch a hand on. |
+| `safe_corner_r` | Rounding of the front corners | 2 to 12 | 6 | With rounded edges only. |
+| `safe_edge_r` | Rounding of the other edges | 1 to 3.5 | 2.5 | With rounded edges only. |
+
+### Part names and lever symbols
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `assembly_marks` | Part names | yes, no | yes | DRAWER LEFT, CABINET BOTTOM and so on, on sides you no longer see when the cabinet is built. |
+| `joint_marks` | Part names: color or engraved | `engraved`, `color` | automatic | For putting the cabinet together. |
+| `lever_marks` | Unlock levers | `follow` (as the part names), `color` (second color), `none` (plain) | automatic | For everyday use: the lever, an arrow and an open padlock. The lever is never engraved. |
+| `back_code` | On the back, outside | `link` (name and address), `code` (address and QR code) | `code` | A QR code that opens this design, or only the name and address of the project. In the second color or engraved, like the part names. The code contains your label texts. |
+
+### Fit
+
+These values come from test prints. They rarely need changing. If you do: change one value by 0.05, print the parts it names, and try them before you print the rest.
+
+| Setting | On the page | Possible | Usual | What it does |
+| --- | --- | --- | --- | --- |
+| `slider_thickness` | Slider thickness | 5 to 5.8 | 5.6 | In steps of 0.2. The levers and their stops follow it. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, CABINET LEFT and RIGHT. |
+| `slide_gap` | Space beside each drawer | 0.4 to 1.5 | 0.7 | Between a drawer and the cabinet wall. Changes the width of the cabinet: print everything again. |
+| `groove_depth` | Depth of the slide grooves | 2.7 to 3.4 | 2.8 |  |
+| `groove_lip` | Lips that hold the slider | 0.6 to 1.2 | 0.8 |  |
+| `groove_undercut` | Slope behind each lip | 0.6 to 1.4 | 1 |  |
+| `groove_lead_in` | Wider start of the grooves | 0 to 30 | 12 | Helps the slider in. |
+| `slide_max_width` | Tallest slider | 0 to 60 | 31.35 | 0 means no limit. |
+| `fit` | Play in the slides and label holders | 0 to 0.4 | 0.15 | Tight or loose: this one value works in several places. Print again: LEFT and RIGHT SLIDER, DRAWER LEFT and RIGHT, DRAWER FRONT, the labels, and all cabinet parts. |
+| `handle_flip_fit` | Play in the fold-out handle hinge | 0.15 to 0.4 | 0.25 | Print again: DRAWER HANDLE. |
+| `label_detent` | How firmly a label clicks in | 0 to 0.8 | 0.5 | Print again: the labels. |
+| `foot_fit` | How tightly the feet sit | 0 to 0.4 | 0.15 | More holds tighter. |
+| `foot_snap` | Light click when stacking | 0 to 0.5 | 0.2 | How far the feet push past the edge of the dimples. |
+| `foot_print_gap` | Air around printed-in feet | 0 to 0.2 | 0 | Only for files that merge everything into one body. |
+| `lock_slot_floor_gap` | Room below the lock blades | 0.1 to 0.5 | 0.4 |  |
+| `lock_slot_roof_gap` | Room above the lock blades | 0.2 to 0.7 | 0.55 |  |
+| `carry_handle_dowel_fit` | Play of the printed hinge pin | 0.1 to 0.35 | 0.2 | Print again: HANDLE PIN. |
+| `sbs_fit` | Play of the joining keys | 0 to 0.3 | 0.1 | Print again: the joining keys. |
+| `sbs_recess` | Joining keys sit below the surface | 0 to 0.5 | 0.3 |  |
+| `sbs_tall_clear` | Room above tall joining keys | 0.2 to 1 | 0.4 |  |
+
+### Inner shapes
+
+Leave these alone: parts may not fit together any more. They are `pk_on`, `pk_f`, `pk_g`, `pk_w`, `pk_v`, `pk_e`, `ts_press_f`, `ts_press_b`, `ts_hide`, `ts_round`, `ts_crown`, `ts_fillet`, `ts_cl`, `ts_abut`, `ts_far`, `sk_head`, `sk_toe`, `sk_toe_t`, `sk_len`, `sk_shelf`, `sk_tail`, `sk_gap`, `sk_two`, `wl_font`, `wl_N`, `wl_R`, `wl_H`, `wl_S`, `wl_track`, `wl_pitch`, `wl_bold`, `wl_line`, `wl_front`, `wl_margin`, `wl_clear`, `wl_gap`, `wl_no`, `lv_final`, `lv_deep`, `lv_max`, `lv_aw`.
+
+## Colors
+
+`colors=cabinet:Blue,drawers:Jade+White,text:Black`, or `drawer color=Blue`. A color is the name of a filament, with its type if it is not PLA Basic (`PLA Matte Charcoal`), its product code, or a color like `#3366cc` (then the closest filament is used). https://lukevalenty.github.io/gridfinidrawer/ shows them all. Filaments of 17 other makers work too, with the maker's name: `color=Prusament PLA Galaxy Black`. Without a color, the printer's own brand is used.
+
+Parts: cabinet, drawers, sliders, drawer labels, drawer handles, carry handle, handle pins, lock bar, lock frame, feet, joining keys, bins, parts of one-piece drawers, fronts, text. With `text` after it, what is written on that part: `label text:Black`. One part of one drawer: `Drawer Handle 2:Red`, `Left Slider 1:Blue` (1 is the lowest), or `handle color=Red` with the drawer itself.
+
+- **PLA Basic**: Jade White, Black, Silver, Gray, Light Gray, Dark Gray, Red, Beige, Magenta, Pink, Hot Pink, Maroon Red, Orange, Pumpkin Orange, Yellow, Gold, Sunflower Yellow, Bambu Green, Mistletoe Green, Bright Green, Blue, Blue Gray, Cyan, Cobalt Blue, Turquoise, Purple, Indigo Purple, Brown, Bronze, Cocoa Brown
+- **PLA Matte**: Ivory White, Charcoal, Ash Gray, Bone White, Nardo Gray, Scarlet Red, Sakura Pink, Dark Red, Terracotta, Plum, Mandarin Orange, Lemon Yellow, Desert Tan, Grass Green, Dark Green, Apple Green, Marine Blue, Ice Blue, Dark Blue, Sky Blue, Lilac Purple, Latte Brown, Dark Brown, Dark Chocolate, Caramel
+- **PLA Tough+**: Black, Gray, Silver, White, Orange, Yellow, Cyan
+- **PLA Silk+**: Titan Gray, Silver, White, Candy Red, Rose Gold, Pink, Champagne, Gold, Candy Green, Mint, Baby Blue, Blue, Purple
+- **PETG HF**: White, Gray, Black, Dark Gray, Red, Orange, Yellow, Cream, Green, Lime Green, Forest Green, Blue, Lake Blue, Peanut Brown
+- **PETG Matte**: White, Black, Gray, Red, Orange, Yellow, Lime, Avocado Green, Baby Blue, Cyan, Dark Blue, Turquoise, Pink, Rose Beige, Violet, Hot Pink, Caramel
+- **PETG Basic**: Black, White, Gray, Misty Blue, Red, Orange, Yellow, Dark Beige, Sunflower Yellow, Green, Pine Green, Bright Green, Reflex Blue, Navy Blue, Purple, Hot Pink, Dark Brown
+- **TPU 75A** (feet only): Black, Red, Mandarin Orange, Lemon Yellow, Dark Ivory, Dark Green, Grass Green, Cyan, Purple, Pink
+- **TPU 85A** (feet only): Black, Rose Beige/Flesh, Neon Orange, Light Cyan, Lime Green
+- **TPU 90A** (feet only): Black, White, Quicksilver, Crystal Blue, Grape Jelly, Cocoa Brown
+- **TPU for AMS** (feet only): White, Black, Gray, Red, Yellow, Neon Green, Blue
+- **TPU 95A HF** (feet only): Black, Gray, White, Red, Yellow, Blue
+- **TPU 95A** (feet only): White, Black
+
+## Printers of other makers
+
+| Printer | Bed | Largest, width x depth | the same with thin drawers | Highest | Drawers of 6 that fit at any size | of 4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Prusa CORE One | 250 x 220 mm | 4 x 5 or 5 x 4 | 4 x 5 or 5 x 4 | 251 mm (from a width of 1 on 221) | 3 | 5 |
+| Prusa CORE One+ INDX | 248 x 205 mm | 4 x 5 or 5 x 4 | 4 x 4 or 5 x 3 | 249 mm (from a width of 1 on 206) | 3 | 4 |
+| Prusa CORE One L, Creality K1 Max, Creality Ender-3 V3 Plus, Creality Ender-3 S1 Plus, Creality CR-10 V3, Creality CR-10 V2, Creality CR-10S Pro V2, Creality CR-10 Smart Pro, Anycubic Kobra Plus, Flashforge Guider 4, Flashforge Guider 4 Pro, Sovol SV06 Plus, Sovol SV06 Plus ACE, Sovol SV07 Plus, Artillery Sidewinder X4 Plus, Artillery Sidewinder X3 Plus, Artillery Sidewinder X2, Voron 2.4 300, Voron Trident 300, RatRig V-Core 4 300, RatRig V-Core 4 IDEX 300, RatRig V-Core 3 300, Two Trees SP-5, Phrozen Arco, Comgrow T300, FlyingBear Reborn 3 | 300 x 300 mm | 6 x 6 | 6 x 6 | 301 mm | 5 | 6 |
+| Prusa CORE One L+ INDX | 298 x 275 mm | 5 x 6 or 6 x 5 | 5 x 6 or 6 x 5 | 299 mm (from a width of 6 on 276) | 4 | 6 |
+| Prusa MK4S, Prusa MK4, Prusa MK3.9S, Prusa MK3.5S, Prusa MK3S+, Voron Switchwire | 250 x 210 mm | 4 x 5 or 5 x 4 | 4 x 5 or 5 x 4 | 251 mm (from a width of 1 on 211) | 3 | 4 |
+| Prusa MINI+, Kingroon KP3S | 180 x 180 mm | 3 x 3 | 3 x 3 | 181 mm | 3 | 4 |
+| Prusa XL (1 toolhead), Prusa XL (2 toolheads), Prusa XL (5 toolheads) | 360 x 360 mm | 7 x 7 | 6 x 7 | 361 mm | 6 | 8 |
+| Creality K2 Plus | 350 x 350 mm | 7 x 7 | 6 x 7 | 351 mm (from a width of 4 on 350) | 5 | 7 |
+| Creality K2 Pro | 300 x 300 mm | 6 x 6 | 6 x 6 | 301 mm (from a width of 3 on 300) | 5 | 6 |
+| Creality K2, Creality Hi | 260 x 260 mm | 5 x 5 | 5 x 5 | 261 mm (from a width of 2 on 260) | 4 | 6 |
+| Creality K2 SE | 220 x 215 mm | 4 x 4 | 4 x 4 | 220 mm | 3 | 5 |
+| Creality K3, Creality SPARKX i7, Creality SPARKX i8, Anycubic Kobra X, Anycubic Kobra 4, Artillery M1 Pro | 260 x 260 mm | 5 x 5 | 5 x 5 | 261 mm | 4 | 6 |
+| Creality K1, Creality K1C, Creality K1 SE, Creality Ender-3 V3, Creality Ender-3 V3 KE, Creality Ender-3 V3 SE, Creality Ender-3 V3 Neo, Creality Ender-3 V4, Creality Ender-3, Creality Ender-3 V2, Creality Ender-3 V2 Neo, Creality Ender-3 S1, Creality Ender-3 S1 Pro, Creality Ender-5 Pro, Creality Ender-5 S1, Creality CR-10 SE, Anycubic Kobra 2, Anycubic Kobra 2 Neo, Anycubic Kobra 2 Pro, Anycubic Kobra, Anycubic Kobra Neo, Elegoo Neptune 3, Elegoo Neptune 2, Flashforge Adventurer 5M, Flashforge Adventurer 5M Pro, Flashforge AD5X, Sovol SV06, Sovol SV06 ACE, Sovol SV07, AnkerMake M5C, Artillery Genius Pro, Artillery Hornet, BIQU Hurakan, FlyingBear S1, InfiMech TX, Voxelab Aquila X2 | 220 x 220 mm | 4 x 4 | 4 x 4 | 221 mm | 3 | 5 |
+| Creality Ender-3 V3 Mega, Anycubic Kobra 3 Max, Anycubic Kobra 2 Max, Elegoo Neptune 4 Max, Elegoo Neptune 3 Max | 420 x 420 mm | 8 x 8 | 6 x 8 | 421 mm | 6 | 9 |
+| Creality Ender-5 Plus, Anycubic Kobra S1 Max, Sovol SV08, Voron 2.4 350, Voron Trident 350 | 350 x 350 mm | 7 x 7 | 6 x 7 | 351 mm | 5 | 7 |
+| Creality Ender-5 Max, Anycubic Kobra Max, RatRig V-Core 4 400, RatRig V-Core 4 IDEX 400, RatRig V-Core 3 400, Eryone Thinker X400, Tronxy X5SA-400 | 400 x 400 mm | 8 x 8 | 6 x 8 | 401 mm | 6 | 8 |
+| Creality CR-6 SE | 225 x 235 mm | 4 x 5 | 4 x 4 | 236 mm (from a width of 1 on 226) | 3 | 5 |
+| Snapmaker U1, Qidi Q2, Qidi Q2C | 270 x 270 mm | 5 x 5 | 5 x 5 | 271 mm | 4 | 6 |
+| Snapmaker J1s | 300 x 200 mm | 3 x 6 or 6 x 4 | 3 x 6 or 6 x 3 | 301 mm (from a width of 1 on 198) | 3 | 4 |
+| Snapmaker Artisan | 350 x 400 mm | 7 x 8 or 8 x 7 | 6 x 8 | 398 mm (from a width of 1 on 351) | 5 | 7 |
+| Snapmaker 2.0 A350 | 320 x 350 mm | 7 x 7 | 6 x 7 | 348 mm (from a width of 7 on 321) | 5 | 7 |
+| Snapmaker 2.0 A350 Dual | 310 x 325 mm | 6 x 7 | 6 x 6 | 323 mm | 5 | 7 |
+| Snapmaker 2.0 A250 | 230 x 250 mm | 4 x 5 or 5 x 4 | 5 x 4 | 248 mm (from a width of 5 on 231) | 3 | 5 |
+| Snapmaker 2.0 A250 Dual | 220 x 235 mm | 4 x 4 | 4 x 4 | 233 mm | 4 | 5 |
+| Snapmaker 2.0 A150 | 160 x 160 mm | 3 x 3 |  | 161 mm | 2 | 3 |
+| Snapmaker 2.0 A150 Dual | 135 x 140 mm | 2 x 2 |  | 141 mm | 2 | 3 |
+| Anycubic Kobra S1, Anycubic Kobra 3, Voron 2.4 250, Voron Trident 250, Geeetech Thunder | 250 x 250 mm | 5 x 5 | 5 x 5 | 251 mm | 4 | 5 |
+| Anycubic Kobra 2 Plus, Elegoo Neptune 4 Plus, Elegoo Neptune 3 Plus, Qidi Plus5, Longer LK10 Plus | 320 x 320 mm | 6 x 7 | 6 x 6 | 321 mm | 5 | 7 |
+| Anycubic Vyper | 245 x 245 mm | 5 x 5 | 5 x 4 | 246 mm (from a width of 5 on 239) | 4 | 5 |
+| Elegoo Centauri Carbon, Elegoo Centauri, Elegoo Centauri Carbon 2, Elegoo Centauri 2, Flashforge Creator 5, Flashforge Creator 5 Pro | 256 x 256 mm | 5 x 5 | 5 x 5 | 257 mm | 4 | 6 |
+| Elegoo Neptune 4, Elegoo Neptune 4 Pro, Elegoo Neptune 3 Pro, Longer LK10 | 225 x 225 mm | 4 x 4 | 4 x 4 | 226 mm | 3 | 5 |
+| Qidi Q1 Pro | 245 x 245 mm | 4 x 5 or 5 x 3 | 4 x 4 | 246 mm (from a width of 1 on 156) | 2 | 3 |
+| Qidi Plus4 | 305 x 305 mm | 6 x 6 | 6 x 6 | 306 mm (from a width of 1 on 300) | 5 | 6 |
+| Qidi Max4 | 390 x 390 mm | 8 x 8 | 6 x 8 | 391 mm (from a width of 8 on 385) | 6 | 8 |
+| Qidi X-Max 3 | 325 x 325 mm | 6 x 7 | 6 x 6 | 326 mm (from a width of 1 on 323) | 5 | 7 |
+| Qidi X-Plus 3 | 280 x 280 mm | 5 x 6 | 5 x 5 | 281 mm (from a width of 1 on 278) | 4 | 6 |
+| Qidi X-Smart 3 | 175 x 180 mm | 3 x 3 | 3 x 3 | 179 mm (from a width of 2 on 178) | 2 | 4 |
+| Flashforge Adventurer 4 | 220 x 200 mm | 4 x 4 | 3 x 4 or 4 x 3 | 221 mm (from a width of 4 on 201) | 3 | 4 |
+| Flashforge Adventurer 3 | 150 x 150 mm | 2 x 2 |  | 151 mm | 2 | 3 |
+| Flashforge Artemis | 190 x 195 mm | 3 x 4 | 3 x 3 | 196 mm | 3 | 4 |
+| Sovol SV08 Max, RatRig V-Core 4 500, RatRig V-Core 4 IDEX 500, RatRig V-Core 3 500, Comgrow T500 | 500 x 500 mm | 8 x 8 | 6 x 8 | 421 mm | 6 | 9 |
+| Sovol Zero | 152 x 152 mm | 2 x 3 |  | 153 mm | 2 | 3 |
+| Sovol SV01 | 280 x 240 mm | 4 x 6 or 5 x 5 | 4 x 5 or 5 x 4 | 281 mm (from a width of 1 on 241) | 4 | 5 |
+| AnkerMake M5, VzBot Vz235 | 235 x 235 mm | 4 x 5 | 4 x 4 | 236 mm | 4 | 5 |
+| Artillery Sidewinder X4 Pro, Artillery Sidewinder X3 Pro | 240 x 240 mm | 4 x 5 | 4 x 4 | 241 mm | 4 | 5 |
+| FLSun S1 | 226 x 226 mm | 4 x 4 | 4 x 4 | 227 mm | 3 | 5 |
+| FLSun T1, FLSun Super Racer, FLSun QQ-S Pro | 183 x 183 mm | 3 x 3 | 3 x 3 | 184 mm | 3 | 4 |
+| FLSun V400 | 212 x 212 mm | 4 x 4 | 4 x 4 | 213 mm | 3 | 4 |
+| Kingroon KLP1 | 210 x 210 mm | 4 x 4 | 4 x 4 | 211 mm | 3 | 4 |
+| Kingroon KP3S Pro V2 | 200 x 200 mm | 3 x 4 | 3 x 3 | 201 mm | 3 | 4 |
+| Two Trees SK1 | 256 x 256 mm | 5 x 5 | 4 x 5 or 5 x 4 | 257 mm (from a width of 5 on 244) | 4 | 5 |
+| FlyingBear Ghost 7 | 250 x 250 mm | 5 x 5 | 4 x 5 or 5 x 4 | 251 mm (from a width of 5 on 243) | 4 | 5 |
+| Geeetech Mizar S | 255 x 255 mm | 5 x 5 | 5 x 5 | 256 mm | 4 | 5 |
+| Peopoly Magneto X | 300 x 400 mm | 6 x 8 or 8 x 6 | 6 x 8 | 401 mm (from a width of 1 on 301) | 5 | 6 |
+| UltiMaker S5 | 330 x 240 mm | 4 x 7 or 7 x 5 | 4 x 6 or 6 x 4 | 331 mm (from a width of 1 on 241) | 4 | 5 |
+| UltiMaker S3 | 230 x 190 mm | 3 x 4 or 4 x 3 | 3 x 4 or 4 x 3 | 231 mm (from a width of 4 on 191) | 3 | 4 |
+| VzBot Vz330 | 330 x 330 mm | 7 x 7 | 6 x 6 | 331 mm | 5 | 7 |
+| WonderMaker ZR Ultra, WonderMaker ZR Ultra S | 300 x 270 mm | 5 x 6 or 6 x 5 | 5 x 6 or 6 x 5 | 301 mm (from a width of 6 on 271) | 4 | 6 |
+| WonderMaker ZR | 300 x 300 mm | 6 x 6 | 5 x 6 or 6 x 5 | 301 mm (from a width of 6 on 283) | 4 | 6 |
+
+## Limits
+
+Up to 30000 characters in a link, 28 drawers in a cabinet, 36 different cabinets, 60 in all, 12 stacks of up to 12. Labels and names have up to 60 letters; letters of the Latin, Greek and Cyrillic alphabets can be printed.
