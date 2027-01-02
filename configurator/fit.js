@@ -195,11 +195,11 @@ function limits(bed, get) {
   // (bins and drawers in one piece stand on the bed)
   return { width, depth, drawers, units: max(20, 4, x => tall(Math.min(n, drawers), x) && (!bed.h || 7 * x + 8 <= bed.h)) };
 }
-// The widest round or square foot that has room between the edge of the bottom and the first joint of the walls (lib/feet.scad: ft_front_band, ft_r)
+// The widest round or square foot that has room between the edge of the bottom and the first joint of the walls, at the front, and between the last joint and the back (lib/feet.scad: ft_front_band, ft_back_band, ft_r)
 function footMost(get) {
-  const panel = get('panel_thickness') || get('wall_thickness'), face = get('face_thickness') || get('wall_thickness') + get('face_skin'), any = get('stack_any') && get('grid_width') >= 4;
+  const back = get('drawer_back_thickness') || get('wall_thickness'), panel = get('panel_thickness') || get('wall_thickness'), face = get('face_thickness') || get('wall_thickness') + get('face_skin'), any = get('stack_any') && get('grid_width') >= 4;
   const round = get('safe_edges') || any ? Math.max(get('panel_edge_round'), Math.min(get('safe_edge_r'), panel / 2 - 0.5)) : get('panel_edge_round');
-  return Math.floor((8.55 + face + 0.1 - Math.max(round, get('panel_edge_chamfer')) - 0.5 - 1.6 - 2 * Math.max(0, 0.8 - get('foot_snap'))) * 2 + 1e-6) / 2;
+  return Math.floor((8.55 + Math.min(face + 0.1 - Math.max(round, get('panel_edge_chamfer')) - 0.5, back + get('fit') - 1.5) - 1.6 - 2 * Math.max(0, 0.8 - get('foot_snap'))) * 2 + 1e-6) / 2;
 }
 const api = { coverSize, coverNo, BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, footMost, fits, colorFits, limits, depthFor, worth, closes, START };
 if (node) module.exports = api; else root.Fit = api;

@@ -331,7 +331,7 @@ function slide_lo() = slide_lo_of(cur_u());
 function groove_mouth() = groove_width() - 2 * groove_undercut;
 function slider_height() = groove_width() - 2 * fit;
 for (k = [0 : num_drawers - 1])
-    assert(groove_w0_of(drawer_units(k)) >= 16, str("drawer ", k, " is too short for the slides: use more bin units"));
+    assert(groove_w0_of(drawer_units(k)) >= 16 - 1e-6, str("drawer ", k, " is too short for the slides: use more bin units"));
 // bottom-drawer values, for code that reads them as plain variables
 pitch = pitch();
 drawer_face_height = drawer_face_height();

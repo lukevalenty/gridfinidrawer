@@ -22,7 +22,7 @@ NAMES = 'bottom top feet lock handle drawer key tall'.split()
 def man(v):
     u, i = np.unique(np.round(v.reshape(-1, 3), 4), axis=0, return_inverse=True); i = i.reshape(-1, 3); i = i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]
     m = m3.Manifold(m3.Mesh64(u, i.astype(np.uint64))); return m
-NUM = 'echo(str("NUM",[panel_x0,panel_y0,cab_z0-panel_t,panel_x1,panel_y1,cab_z1+panel_t],"|",sbs_enable?sbs_key_y():[],"|",ft_big()?[for(p=ft_pads())for(c=p[0])[c[0],c[1],c[2],c[3],c[4]]]:[for(f=ft_feet())[f[0]-foot_d/2,f[0]+foot_d/2,f[1]-foot_d/2,f[1]+foot_d/2]],"|",ch_slot?ch_open_rect:[],"|",sbs_depth));'
+NUM = 'echo(str("NUM",[panel_x0,panel_y0,cab_z0-panel_t,panel_x1,panel_y1,cab_z1+panel_t],"|",sbs_enable?sbs_key_y():[],"|",ft_big()?[for(p=ft_pads())for(c=p[0])[c[0],c[1],c[2],c[3],c[4]]]:[for(f=ft_feet())[f[0]-foot_d/2,f[0]+foot_d/2,f[1]-foot_d/2,f[1]+foot_d/2]],"|",ch_slot?ch_open_rect:[],"|",sbs_depth,"|",[len(sd_bottom),len(sd_top)]));'
 def build(s):
     code = 'zz=1;' + NUM + ''.join(f'translate([{i * CELL},0,0]){{{c}}}' for i, c in enumerate(PARTS))
     with tempfile.TemporaryDirectory() as t:
@@ -49,8 +49,8 @@ def numbers(s, a):      # the model's numbers for cabinet s, without building it
     no = re.search(r'ERROR.*', said); known = bool(no and re.search('"(feet|carry handle):', no[0]))
     if no and (a['refused'] or not known): return None
     if no or not m or a['refused']: return [f'together.js says the model {"refuses" if a["refused"] else "takes"} it; the model: {(no or [said[-300:] if not m else "takes it"])[0][:300]}']
-    box, keys, feet, room, depth = [json.loads(x) for x in m[1].split('|')]; flat = lambda l: [q for p in l for q in p] if l and isinstance(l[0], list) else l; same = lambda x, y: len(flat(x)) == len(flat(y)) and all(abs(p - q) < .02 for p, q in zip(flat(x), flat(y)))
-    both = [('outside', a['box'], box), ('key pockets at', a['keys'], keys), ('feet at', sorted([round(v, 2) for v in p[:4]] for p in a['pads']), sorted([round(v, 2) for v in p[:4]] for p in feet)), ('opening for the handle', a['open'] or [], room), ('pockets this deep', [a['depth']], [depth])]
+    box, keys, feet, room, depth, walls = [json.loads(x) for x in m[1].split('|')]; flat = lambda l: [q for p in l for q in p] if l and isinstance(l[0], list) else l; same = lambda x, y: len(flat(x)) == len(flat(y)) and all(abs(p - q) < .02 for p, q in zip(flat(x), flat(y)))
+    both = [('outside', a['box'], box), ('key pockets at', a['keys'], keys), ('feet at', sorted([round(v, 2) for v in p[:4]] for p in a['pads']), sorted([round(v, 2) for v in p[:4]] for p in feet)), ('opening for the handle', a['open'] or [], room), ('pockets this deep', [a['depth']], [depth]), ('feet of a side in bottom and top', a['walls'] or walls, walls)]
     return [f'{what}: {x} in together.js, {y} in the model' for what, x, y in both if not same(x, y)]
 def vol(a, b): return max(0, (a ^ b).volume()) if a and b else 0
 def stack(U, L, p, q, solid):      # (it finds its place: up to 0.3 to the front or the back)

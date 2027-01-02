@@ -1,14 +1,18 @@
 // Does the model take every design the page allows?  node configurator/tests/builds_test.js [N] [SEED]        needs the desktop OpenSCAD (OPENSCAD=/path/to/openscad)
 // N random designs, from the everyday choices and from "All settings", brought within the rules as the page does it (rules.js: fit). Every part in the list of parts is worked out, not built:
 // a check in the model that says no ("too short", "no room") is a print file that nobody gets, and one that leaves a foot out ("no L foot") a cabinet that does not stand. JOBS=4
+// Before them KNOWN: settings that are fine alone and were refused together, or at one end of what the page offers
 'use strict';
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), up = f => require(path.join(__dirname, '..', f)), { defs } = require('./designs.js');
-const Rules = up('rules.js'), Fit = up('fit.js'), Plater = up('plater.js'), Labels = up('labels.js'), Drawers = up('drawers.js'), D = up('design.js')(defs.params), root = path.join(__dirname, '../../model');
-const N = +process.argv[2] || 60, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-builds-')), lit = v => typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(lit).join()}]` : String(v);
+const Rules = up('rules.js'), Fit = up('fit.js'), Plater = up('plater.js'), Labels = up('labels.js'), Drawers = up('drawers.js'), Design = up('design.js'), D = Design(defs.params), root = path.join(__dirname, '../../model');
+const KNOWN = [{ grid_width: 4, drawer_lock: 'blade', lock_slot_floor_gap: 0.3 }, { drawer_lock: 'blade', lock_slot_floor_gap: 0.5 }, { grid_width: 4, drawer_lock: 'blade', panel_overhang: 0.1, slide_gap: 0.6 }, { drawer_bin_units: [4, 4, 4], bin_headroom: 0.5 }, { drawer_bin_units: [4, 4, 4], bin_headroom: 0.5, drawer_face_clearance: 0.5 },
+  { drawer_back_thickness: 5.6, foot_shape: 'round' }, { drawer_back_thickness: 6.5, foot_shape: 'square' }, { face_skin: 1.9, foot_shape: 'round', foot_d: 14 }, { safe_edges: false, foot_shape: 'round', foot_d: 14 }, { face_chamfer: 4, face_back_round: 4 }, { drawer_bin_units: [6, 'low 2', 'low 3'], groove_depth: 3.05 }, { drawer_bin_units: [6, 'low 2', 'low 3'], groove_depth: 3.4 },
+  { slide_gap: 0.4, groove_depth: 2.7 }, { slide_gap: 0.4, slider_thickness: 5.8 }, { slide_max_width: 10 }, { grid_depth: 2, sbs_key_len: 12 }, { grid_depth: 2, sbs_key_neck: 12, sbs_key_end: 16 }];
+const N = (+process.argv[2] || 60) + KNOWN.length, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gfd-builds-')), lit = v => typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(lit).join()}]` : String(v);
 let x = +process.argv[3] || 7; const r = () => (x = (x * 48271) % 2147483647) / 2147483647, pick = a => a[Math.floor(r() * a.length)]; for (let i = 0; i < 5; i++) r();
 const big = Object.keys(Fit.BEDS).find(k => Fit.BEDS[k].w >= 400 && Fit.BEDS[k].d >= 400);
 // the settings with numbers or choices under "All settings" that change a part
-const ALL = defs.params.filter(p => { const o = Labels.of(p); return !o.opts.link && !['inside', 'view', 'fit', 'more', 'size'].includes(o.group); });
+const ALL = defs.params.filter(p => { const o = Labels.of(p); return !o.opts.link && !Design.ofJoints(p.name) && !['inside', 'view', 'more', 'size'].includes(o.group); });
 function design() {
   const n = pick([1, 1, 2, 3, 4, 6]), way = pick(['', 'simple', 'each']), H = pick([[4, 5, 6, 8, 20], [4, 4, 5], ['low 2', 'low 3', 6, 4], ['one layer', 'one layer', 5, 'slim']]), thin = q => Drawers.typeOf(q[0], q[1] || (way === 'simple' ? way : 'sliders')) === 'thin';
   const L = Array.from({ length: n }, () => [pick(H), way === 'each' ? pick(['', 'simple']) : '']), S = [...L.filter(q => !thin(q)), ...L.filter(thin)];      // (thin ones on top, as the page orders them)
@@ -22,7 +26,7 @@ function design() {
   return { use: pick(['workshop', 'carry']), load: pick(['light', 'medium', 'heavy', 'very_heavy']), bed: pick(['h3c', 'h2s', 'p1s', 'a1mini', big]), params: p };
 }
 fs.writeFileSync(path.join(dir, 'all.scad'), `include <${root}/gridfinidrawer.scad>\npart = "none"; PL = [];\nfor (q = PL) in_drawer(q[1]) export_part(q[0]);\nin_drawer(0) assembly(0);\n`);
-const J = Array.from({ length: N }, design); let bad = 0, live = 0, i = 0;
+const J = Array.from({ length: N }, (_, i) => i < KNOWN.length ? { use: 'workshop', load: 'medium', bed: 'h3c', params: { ...KNOWN[i] } } : design()); let bad = 0, live = 0, i = 0;
 function one(st, k) {
   const asked = JSON.stringify(st), said = Rules.fit(D, defs.params, st), get = Rules.valueOf(D, st), all = Object.fromEntries(defs.params.map(p => [p.name, get(p.name)])), parts = Plater.partsPlan(all, { bed: st.bed, joiningKeys: Fit.joins(get) }), out = path.join(dir, k + '.echo');
   const PL = parts.flatMap(e => [e.part, ...(e.subs || []).map(s => s.part)].map(p => [p, e.drawer])), set = Object.entries(all).filter(([n, v]) => n !== 'part' && JSON.stringify(v) !== JSON.stringify(defs.params.find(p => p.name === n).value));

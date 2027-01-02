@@ -18,7 +18,7 @@ const node = typeof module !== 'undefined' && module.exports, Drawers = node ? r
 // settings that a page may not know are fixed numbers in the model
 const FIXED = { grid_unit: 42, face_skin: 1.4, rail_thickness: 0, panel_thickness: 0, face_thickness: 0, drawer_back_thickness: 0, panel_overhang: 0, slide_gap: 0.7, fit: 0.15, socket_fit: 0.6, lighten_panels: true, safe_corner_r: 6, safe_edge_r: 2.5,
   panel_edge_round: 1, panel_edge_chamfer: 0.75, foot_d: 11, foot_w: 0, foot_len: 40, foot_protrude: 1.6, foot_dimples: true, foot_snap: 0.2, stack_any: false, carry_handle_stack_slot: false, bottom_edge_closed: false, front_side_gap: 0, sbs_enable: true, sbs_top_keys: true, sbs_bottom_keys: true, sbs_mid_keys: false,
-  sbs_key_len: 20, sbs_key_neck: 8, sbs_key_end: 14, sbs_key_t: 4, sbs_fit: 0.1, sbs_recess: 0.3 };
+  sbs_key_len: 20, sbs_key_neck: 8, sbs_key_end: 14, sbs_key_t: 4, sbs_fit: 0.1, sbs_recess: 0.3, joint_fit: 0 };
 const E = 1e-6, model = Units([], String), sum = l => l.reduce((a, b) => a + b, 0), near = (a, b, e = 0.25) => Math.abs(a - b) <= e;
 
 // ---------------------------------------------------------------- one cabinet: its box, feet, hollows, pockets, and what stands on its top or is open in its bottom
@@ -91,7 +91,7 @@ function shape(get) {
     fronts: L.map((_, k) => [m.z[k] - 2.5, m.z[k + 1] - 5]), ends: [m.x0 + g('front_side_gap'), m.x1 - g('front_side_gap')],        // (the drawers' fronts: heights, and from where to where)
     room: room + (L[0].type === 'bins' && L[0].slides === 'simple' ? 3.5 : 0),        // over a folded handle below: up to the lowest drawer. Without sliders its floor and back stand higher (measured: 4)
     base: Drawers.BASES[g('floor_base')] ? g('floor_base') : '', stand: y0 + Math.max(1, safe ? round : g('panel_edge_round')) + 2.6,        // (stand: the front end of the base's feet)
-    top: has && g('sbs_top_keys') ? keyY : [], bottom: has && g('sbs_bottom_keys') ? keyY : [], keyY, lines, key: [g('sbs_key_len'), g('sbs_key_neck'), g('sbs_key_end'), g('sbs_fit')], keyT, keyDepth: keyT + g('sbs_recess'), travel: Math.max(...L.map(d => model.opens(s, d))) };
+    top: has && g('sbs_top_keys') ? keyY : [], bottom: has && g('sbs_bottom_keys') ? keyY : [], keyY, lines, key: [g('sbs_key_len'), g('sbs_key_neck'), g('sbs_key_end'), g('sbs_fit')], keyT, keyDepth: keyT + g('sbs_recess'), back, side: wt, travel: Math.max(...L.map(d => model.opens(s, d))) };
 }
 // how deep a point lies inside a rounded box (below 0: outside)
 function inside([x, y], [x0, x1, y0, y1, c], dx = 0, dy = 0) {
@@ -290,6 +290,14 @@ function fixes(layout, B) {
   }
 }
 const size = get => { const s = of(get); return { w: s.w, d: s.d, h: s.h, foot: s.foot, y0: s.y0 }; }, origin = get => { const s = of(get); return [s.x0, s.y0, s.z0]; };
-const api = { size, tips, origin, on, beside, board, shape, apply };
+// How many feet of a side wall find room in the bottom and in the top, beside the click, the cabinet's feet and the pockets for keys: the model wants two in each (lib/joints_solid.scad: sd_bottom, sd_top;
+// lib/joints_cabinet.scad: xj_foot, xj_side). null without such pockets: then there always is. That includes the lock on a cabinet 2 deep, so its channel is not in here
+function wallFeet(get) {
+  const s = of(get); if (!s.top.length && !s.bottom.length || s.lock) return null;
+  const f = -(get('joint_fit') || 0), gap = (w, n = 1) => Math.max(0.05, w + n * f), fat = Math.max(0, f - 0.1), use = 13.5 + gap(0.15, 2) + gap(0.1, 2), [len, neck, end, play] = s.key, half = neck / 2 + play + (end - neck) / len * s.side + 0.6, big = s.form === 'bar' || s.form === 'L';
+  const count = (rows, to) => { let at = 2, n = 0; for (const [a, b] of [[9.2, 19.2 - 7 * fat + gap(0.35, 2)], ...rows].sort((p, q) => p[0] - q[0]).concat([[to, to]])) { n += Math.max(0, Math.floor((Math.min(a, to) - at + 1.4) / (use + 1.4))); at = Math.max(at, b); } return n; }, pads = l => l.map(p => [p[0][2], p[0][3]]);
+  return [count([...pads(s.feet ? s.pads : []).map(([a, b]) => big ? [a - 0.7, b + 0.7] : [a - 0.9, b + 0.9]), ...s.bottom.map(y => [y - half, y + half])], s.back - 2.5), count([...pads(s.hollows).map(([a, b]) => [a - 0.9, b + 0.9]), ...s.top.map(y => [y - half - 0.5, y + half + 0.5])], s.back - 1)];
+}
+const api = { size, tips, origin, on, beside, board, shape, wallFeet, apply };
 if (node) module.exports = api; else root.Together = api;
 })(typeof self !== 'undefined' ? self : this);
