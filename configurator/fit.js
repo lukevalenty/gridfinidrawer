@@ -138,8 +138,8 @@ function auto(state, get) {
 const coverSize = (w, d) => [w * 42 + 5.8, d * 42 + 15.6]
 // can this printer print TPU into a part of this size? With two nozzles both have to reach all of it
 const mixFits = (bed, a, b) => { const w = (bed.both ? bed.both[1] - bed.both[0] : bed.w) - 0.4, d = bed.d - 0.4; return !!bed.mixes && (a <= w && b <= d || b <= w && a <= d) && (!bed.no || fits(bed, [a, b])); };
-// is there room for the keys that join cabinets side by side? (2 deep, the feet stand where the only ones would be)
-const joins = get => !(get('grid_width') >= 4 && get('grid_depth') < 3 && (get('stack_any') || get('drawer_lock') === 'blade'));
+// is there room for the keys that join cabinets side by side? (2 deep, the lock or the feet are where the only ones would be: lib/side_by_side.scad, sbs_free)
+const joins = get => get('grid_depth') > 2 || !(get('drawer_lock') === 'blade' || get('stack_any') && get('grid_width') >= 4);
 const feetIn = (bed, get) => mixFits(bed, ...sizes(get, get('grid_width'), get('grid_depth'), get('num_drawers'), get('bin_units')).panel);
 // Print sizes of the big parts, clips included, from the parameters (as gridfinidrawer.scad works them out).
 // tests/size_test.py compares them with the real parts: run it after any change to the panels, walls or joints.

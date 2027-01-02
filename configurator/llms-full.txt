@@ -162,7 +162,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `sbs_key_end` | Key width at the ends | 8 to 16 | 14 |  |
 | `sbs_key_t` | Key thickness | 2 to 6 | 4 |  |
 | `sbs_pry_notch` | Notch to lift the keys out | yes, no | yes |  |
-| `sbs_tall` | Tall keys for four cabinets | yes, no | no | For cabinets that stand side by side and on top of each other. Needs the feet. |
+| `sbs_tall` | Tall keys for four cabinets | yes, no | no | For cabinets that stand side by side and on top of each other. Needs the feet, and with a lock a depth of 3 or more. |
 | `sbs_tall_lead` | Slope on top of tall keys | 0.5 to 2.5 | 1.5 |  |
 | `sbs_tall_light` | Easier tall keys | yes, no | no | Held by their sides only, so they need no push. |
 

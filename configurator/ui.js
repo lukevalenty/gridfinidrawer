@@ -493,7 +493,7 @@ const EXTRAS = [
   { p: 'safe_edges', n: 'Rounded edges', t: 'Smooth to carry and to bump into.' },
   { p: 'label_holder', n: 'Drawer labels', t: 'What is in it, on the front of every drawer.' },
   { p: 'bin_stacking_lip', n: 'Room for stackable bins', t: 'For bins with a stacking rim. Drawers are 4.4 mm taller.' },
-  { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', more: () => mixes() && !V('stack_any') ? ' Both need the same size and the same lock and handle choice.' : '', off: () => !Fit.joins(V) ? 'No room for them in a cabinet that is 4 or more wide and only 2 deep.' : V('sbs_enable') ? '' : 'The pockets for the keys are switched off under Every small setting.' },
+  { p: '', n: 'Keys to join cabinets', t: 'Adds small keys to the print file, to join two cabinets side by side.', more: () => mixes() && !V('stack_any') ? ' Both need the same size and the same lock and handle choice.' : '', off: () => !Fit.joins(V) ? V('drawer_lock') === 'blade' ? 'No room for them in a cabinet with a lock that is only 2 deep.' : 'No room for them in a cabinet that is 4 or more wide and only 2 deep.' : V('sbs_enable') ? '' : 'The pockets for the keys are switched off under Every small setting.' },
 ];
 for (const x of EXTRAS) {
   const l = make('label', 'bool'), i = make('input'), s = make('span'); x.i = i; x.note = make('div', 'note', x.t);

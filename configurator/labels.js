@@ -112,7 +112,7 @@ const L = {
   sbs_top_keys: ['join', 'Keys at the top', 'For neighbors of the same height.'],
   sbs_bottom_keys: ['join', 'Keys at the bottom', 'For neighbors of any height.'],
   sbs_mid_keys: ['join', 'More pockets along the edge', ''],
-  sbs_tall: ['join', 'Tall keys for four cabinets', 'For cabinets that stand side by side and on top of each other. Needs the feet.', 'stack 2 x 2'],
+  sbs_tall: ['join', 'Tall keys for four cabinets', 'For cabinets that stand side by side and on top of each other. Needs the feet, and with a lock a depth of 3 or more.', 'stack 2 x 2'],
   sbs_key_len: ['join', 'Key length', '', '', { r: [12, 28, 1] }],
   sbs_key_neck: ['join', 'Key width in the middle', '', '', { r: [5, 12, 0.5] }],
   sbs_key_end: ['join', 'Key width at the ends', '', '', { r: [8, 16, 0.5] }],

@@ -1,7 +1,7 @@
 // together_test.js: does together.js answer rightly and quickly, and does every fix it offers really help?   node tests/together_test.js
 // together_test.js pairs N SEED MODE: N random pairs of cabinets as JSON, for together_fit.py, which builds their real parts
 const [what, N, SEED, MODE] = process.argv.slice(2); process.argv.length = 2; if (MODE !== 'old') process.argv[4] = 'more';
-const { U, defs, design } = require('./designs.js'), T = require('../together.js'), Fit = require('../fit.js');
+const { U, defs, design } = require('./designs.js'), T = require('../together.js'), Fit = require('../fit.js'), Plater = require('../plater.js');
 const base = Object.fromEntries(defs.params.map(p => [p.name, p.value])), look = s => k => k in s ? s[k] : base[k];
 let x = +SEED * 7919 + 13; const r = () => (x = x * 48271 % 2147483647) / 2147483647, pick = a => a[Math.floor(r() * a.length)];
 // what can differ in everything that meets another cabinet
@@ -51,6 +51,11 @@ else {
   { const lift = l => T.board([l]).issues.filter(i => i.code === 'lift').map(i => i.text).join(), H = { carry_handle: true }; ok(/cabinets below/.test(lift([W({}), W(H)])), 'a handle on a stack: ' + lift([W({}), W(H)])); const alone = lift([W({ ...H, floor_base: 'low' })]); ok(/floor base/.test(alone) && !/cabinets/.test(alone), 'a handle on one cabinet with a floor base: ' + alone); }
   b = T.board([[W({})], [W({ num_drawers: 3 })]]); ok(b.keys.sbs_key === 2, 'different heights: ' + JSON.stringify(b.keys)); b = T.board([[]]); ok(!b.issues.length && b.size[0] === 0, 'nothing');
   ok(T.board([[W({}), W({ grid_width: 3 })]]).issues[0].fixes.length === 2, 'another size'); ok(T.board([[W({ drawer_lock: 'blade' }), W({ grid_width: 3 })]]).issues[0].fixes.every(f => f.changes.every(c => c.params.grid_width !== 3)), 'a lock needs 4');
+  // joining keys are in the list of parts where the cabinet has pockets for them, tall ones where its top and its bottom have them at the same place
+  for (const grid_width of [2, 3, 4, 6]) for (const grid_depth of [2, 3, 6]) for (const drawer_lock of ['none', 'blade']) for (const more of [{}, { stack_any: true }, { foot_shape: 'round', feet_style: 'push_in' }, { feet: false }, { sbs_top_keys: false }, { sbs_bottom_keys: false }, { sbs_top_keys: false, sbs_bottom_keys: false }, { sbs_enable: false }]) {
+    if (drawer_lock === 'blade' && grid_width < 3) continue; const all = { ...base, grid_width, grid_depth, drawer_lock, sbs_tall: true, ...more }, get = k => all[k], { top, bottom } = T.shape(get), parts = Plater.partsPlan(all, { bed: 'h3c', joiningKeys: Fit.joins(get) }).map(e => e.part), has = k => parts.includes(k), who = `${grid_width} x ${grid_depth}, lock ${drawer_lock}, ${JSON.stringify(more)}`;
+    ok(has('sbs_keys') === top.length + bottom.length > 0, `joining keys of ${who}`); ok(has('sbs_tall_keys') === (top.length > 0 && bottom.length > 0 && all.feet), `tall joining keys of ${who}`);
+  }
   // Every fix, applied, takes its issue away, brings no new fault, and changes no more than it says. (Counted: how many faults have one)
   x = 4711; const seen = {}, helped = {}; let slow = 0, big = 0;
   for (let n = 0; n < 400; n++) {

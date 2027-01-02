@@ -628,10 +628,11 @@ function partsPlan(p, opts) {
       out.find(e => e.part === 'cabinet_top').settings = { wall_loops: '4', sparse_infill_density: '25%', bottom_shell_layers: '4' };
     }
   }
-  if (opts && opts.joiningKeys && p.sbs_enable) { add('sbs_keys', 1, 'JOINING KEY'); add('sbs_plugs', 1, 'JOINING PLUG'); }
+  if (opts && opts.joiningKeys && p.sbs_enable && (p.sbs_top_keys || p.sbs_bottom_keys)) { add('sbs_keys', 1, 'JOINING KEY'); add('sbs_plugs', 1, 'JOINING PLUG'); }
   // tall joining keys (2 x 2 blocks): only when asked for (sbs_tall, off by default), and only where the top and bottom
-  // pockets line up and stacked panels sit face to face, i.e. with the TPU feet (lib/side_by_side.scad)
-  if (p.sbs_enable && p.sbs_tall && p.feet && p.sbs_top_keys && p.sbs_bottom_keys) add('sbs_tall_keys', 1, 'TALL JOINING KEY (2 x 2 blocks)');
+  // pockets line up and stacked panels sit face to face, i.e. with the TPU feet (lib/side_by_side.scad). 2 deep there may be no pockets (fit.js: joins)
+  const pockets = p.grid_depth > 2 || !(p.drawer_lock === 'blade' || p.stack_any && p.grid_width >= 4);
+  if (pockets && p.sbs_enable && p.sbs_tall && p.feet && p.sbs_top_keys && p.sbs_bottom_keys) add('sbs_tall_keys', 1, 'TALL JOINING KEY (2 x 2 blocks)');
   if (p.feet && p.feet_style === 'printed') {
     // the feet print with the bottom panel, in TPU (filament 2), in the panel's own coordinates
     const b = out.find(e => e.part === 'cabinet_bottom');
