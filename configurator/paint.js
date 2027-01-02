@@ -65,7 +65,7 @@ const firstTPU = bed => familyTypes(bed, 'TPU')[0], easyTPU = bed => familyTypes
 const hotendNote = (code, bed) => { const f = F.get(code), h = hotend(bed, f.type); return h ? `${f.typeName} needs the ${h} on this printer. With the usual one, choose ${typeName(easyTPU(bed))} for the feet, under Colors.` : ''; };
 // a filament the printer has a preset for: this one, or the closest color of the first type of its family (else PLA Basic)
 function onPrinter(code, bed) {
-  const f = F.get(code);
+  const f = F.get(code); if (!f) return onPrinter(TEXT, bed);      // (a filament this page does not know)
   if (!bed || F.has(bed, f.type)) return code;
   return F.nearest(f.hex, [familyTypes(bed, f.family)[0] || BASE]).code;
 }
