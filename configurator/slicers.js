@@ -57,6 +57,12 @@ function projectSettings(prof, general, fils, towers, o = {}) {
   if (!towers || n < 2 || o.stop) { towers = null; set('process', 'enable_prime_tower', '0'); } else set('process', 'enable_prime_tower', '1');
   if ((o.whole || {}).top_one_wall_type) set('process', 'only_one_wall_top', '0');      // (Bambu Studio's top_one_wall_type)
   if (+out.skirt_loops) set('process', 'skirt_loops', '0');      // (a line around all parts: they may lie so close to the edge that it would leave the bed; each printer's start draws a line of its own)
+  // What these parts cannot have, if the maker's settings do. A brim round every part: they lie 4 mm apart and have to slide and click straight off the bed, so only where one is needed. Layers of other heights: bridges
+  // and joints are drawn in steps of 0.2 mm from the bed on. Seams here and there instead of in one line: on a face that slides they are bumps. Infill before the walls: it shows through, and pushes the walls out
+  if (!['auto_brim', 'no_brim'].includes(out.brim_type) && +out.brim_width) set('process', 'brim_type', 'auto_brim');
+  if (+out.initial_layer_print_height > 0.2) set('process', 'initial_layer_print_height', '0.2');
+  for (const [k, v] of [['precise_z_height', '0'], ['seam_position', 'aligned'], ['is_infill_first', '0'], ['raft_layers', '0'], ['ironing_type', 'no ironing'], ['spiral_mode', '0']]) if (k in out && String(out[k]) !== v) set('process', k, v);
+  if (out.fuzzy_skin && !/^(none|disabled_fuzzy)$/.test(out.fuzzy_skin)) set('process', 'fuzzy_skin', 'none');
   if (out.enable_prime_tower === '1' && +out.prime_tower_width > 45) set('process', 'prime_tower_width', '35');      // (the room that plater.js keeps for it is 50 wide)
   if (o.stop && n > 1) { set('machine', 'single_extruder_multi_material', '1'); set('machine', 'manual_filament_change', '1'); const was = String(list(out.change_filament_gcode)[0] || ''), stop = String(list(out.machine_pause_gcode)[0] || '').trim(); if (!/^\s*(M600|M601|PAUSE)\b[^{]{0,80}$/.test(was)) set('machine', 'change_filament_gcode', /klipper/.test(out.gcode_flavor) ? /^(PAUSE|M60[01])\b/.test(stop) ? stop : 'PAUSE' : 'M600'); }      // (what a changer does there is no use without it)
   // the kind of build plate: the one the maker starts with, if all these filaments have a temperature for it
@@ -88,12 +94,14 @@ function groups(L, most, one) {
   });
   return out;
 }
+// what a plate says about filaments, in the numbers of its own file: the order of its first layer (plater.js: first)
+const renumber = (p, no) => p.first ? { ...p, first: p.first.map(f => no.get(f)).filter(Boolean) } : p;
 // the part of a spec with these plates and filaments, numbered from 1 again
 function cut(L, g, shape) {
   const { spec } = L, no = new Map(g.fils.map((f, i) => [f, i + 1])), at = new Map(g.plates.map((p, i) => [p, i])), used = [], [dx, dy] = shape.at || [0, 0], [w, d] = shape.plate || [shape.w, shape.d];
   const instances = spec.instances.filter(it => at.has(it.plate)).map(it => { let k = used.indexOf(it.obj); if (k < 0) k = used.push(it.obj) - 1; return { ...it, obj: k, plate: at.get(it.plate), x: it.x + dx, y: it.y + dy }; });
   const objects = used.map(k => { const o = spec.objects[k]; return { ...o, extruder: no.get(o.extruder), subs: (o.subs || []).map(s => ({ ...s, extruder: no.get(s.extruder) })) }; });
-  return { ...spec, objects, instances, plates: g.plates.map(p => spec.plates[p]), bed: { w, d }, project: null };
+  return { ...spec, objects, instances, plates: g.plates.map(p => renumber(spec.plates[p], no)), bed: { w, d }, project: null };
 }
 const PRUSA = { sparse_infill_density: v => ['fill_density', v], sparse_infill_pattern: v => v === 'zig-zag' ? ['fill_pattern', 'rectilinear'] : null, top_shell_layers: v => ['top_solid_layers', v], bottom_shell_layers: v => ['bottom_solid_layers', v], wall_loops: v => ['perimeters', v], top_shell_thickness: v => ['top_solid_min_thickness', v], xy_contour_compensation: v => ['xy_size_compensation', v] };
 // PrusaSlicer's names for what the parts need. Everything else is left to the settings chosen there
