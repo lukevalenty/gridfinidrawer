@@ -29,6 +29,8 @@ CASES={
  'a thin back, low: name and address':(dict(grid_width=2,grid_depth=2,num_drawers=1,drawer_bin_units=[4],panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
  'a thin back, slim drawer: name and address':(dict(grid_width=3,grid_depth=2,num_drawers=1,drawer_bin_units=['slim'],panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
  'a thin back, high: name and address':(dict(grid_width=4,grid_depth=2,num_drawers=3,panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
+ 'slim, 5 wide, with a label':(dict(grid_width=5,grid_depth=3,num_drawers=2,drawer_bin_units=[5,'slim'],drawer_slides='sliders'),'drawer_face',1,dict(skin=.55,open=1,names=1)),
+ 'slim, 6 wide, thick label':(dict(grid_width=6,grid_depth=3,num_drawers=2,drawer_bin_units=[5,'slim'],drawer_slides='sliders',label_thickness='most'),'drawer_face',1,dict(skin=.3,open=1,names=1)),
  'slim, lowest':(dict(grid_width=3,grid_depth=3,num_drawers=2,drawer_bin_units=['slim',5],drawer_slides='sliders'),'drawer_face',0,dict(names=1)),
  'slim, highest':(dict(grid_width=3,grid_depth=3,num_drawers=2,drawer_bin_units=[5,'slim'],drawer_slides='sliders'),'drawer_face',1,dict(names=1)),
  'slim, between others':(dict(grid_width=4,grid_depth=3,num_drawers=3,drawer_bin_units=[5,'slim',5],drawer_slides='sliders'),'drawer_face',1,dict(names=1)),

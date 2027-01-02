@@ -153,7 +153,9 @@ module pn_bottom_low() { pn_keys(); for (x = pn_bx_()) let (w = pn_tw / 2, b = p
 module kc_yz(a, b) translate([a, 0, 0]) rotate([90, 0, 90]) linear_extrude(b - a) children();
 // slim, from 5 wide on: posts on the bosses at the bottom's front edge, where no pencils reach into the front; their tongues lie as high as the long prong
 function pn_mid() = pn_up() ? [for (x = th_mids()) gw / 2 + x] : [];
-module pn_posts() for (x = pn_mid()) let (w = pn_tw / 2) difference() { union() { pn_b3(x - w, x + w, -3, 0, th_ft, 18.7); kc_yz(x - w, x + w) polygon([[1, 18.7], [-pn_r, 18.7], [-pn_r, 12.3], [0, 12.3 - pn_r], [1, 12.3 - pn_r]]); } pn_bw(x, w); }
+// (under the label's slot one reaches less far: 0.6 mm stay between its pocket and the slot)
+function pn_mr(x) = label_holder && !lbl_none() && abs(x - gw / 2 - lbl_cx()) < lbl_w() / 2 + fit + pn_tw / 2 + 1 ? min(pn_r, max(pn_ly[1] + 1, face_t - lbl_d - 0.9)) : pn_r;
+module pn_posts() for (x = pn_mid()) let (w = pn_tw / 2, r = pn_mr(x)) difference() { union() { pn_b3(x - w, x + w, -3, 0, th_ft, 18.7); kc_yz(x - w, x + w) polygon([[1, 18.7], [-r, 18.7], [-r, 12.3 - pn_r + r], [0, 12.3 - pn_r], [1, 12.3 - pn_r]]); } pn_bw(x, w); }
 
 // ---- what the front gives up
 pn_sl = [sd_g(0.3, 2), sd_g(0.12), sd_g(0.35)];               // beside a tongue of the bottom; under it; over it
@@ -184,6 +186,6 @@ translate([0, 0, q[0]]) linear_extrude(q[1] - q[0]) let (b = -dt - 0.8, d = p[1]
     for (x = pn_bx_()) let (w = pn_tw / 2 + pn_sl[0], b = pn_b(), t = b + pn_bh() + pn_sl[2]) { pn_b3(x - w, x + w, -1, D, b - pn_sl[1], t); pn_mouth(x - w, x + w, b - pn_sl[1], t);
         if (lw_() > 0) kc_yz(x - w, x + w) polygon([[1, b], [1, th_z0 - 1], [-pn_lo - 0.8, th_z0 - 1], [-pn_lo - 0.8, th_z0 + 0.65], [-pn_lo - 0.8 - (b - th_z0) + 0.65, b]]); }
     pn_keys(sd_g(0.25, 2));
-    for (x = pn_mid()) let (w = pn_tw / 2 + pn_sl[0]) kc_yz(x - w, x + w) polygon([[1, 19], [-D, 19], [-D, 12.1], [0, 12.1 - D], [1, 12.1 - D]]);
+    for (x = pn_mid()) let (w = pn_tw / 2 + pn_sl[0], d = pn_mr(x) + 0.3) kc_yz(x - w, x + w) polygon([[1, 19], [-d, 19], [-d, 12.1 - D + d], [0, 12.1 - D], [1, 12.1 - D]]);
 }
 // (the walls and the bottom of a body that prints standing are drawn in lib/one_piece.scad; their tongues are these)
