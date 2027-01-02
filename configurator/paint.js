@@ -104,14 +104,22 @@ function filament(paint, k, what, bed) {
   if (p.g === 'one') { const on = filament(paint, p.own ? each('drawer_body', p.n) : p.of ? front(p.n) : 'drawer_face', 'body', bed); return own || T ? sticks(onPrinter(own || T, bed), on, bed) : on; }
   if (what === 'body') { const B = paint.body || {}; return own ? onPrinter(own, bed) : T && !B[g.k] && !(g.like && B[g.like]) ? onPrinter(T, bed) : bodyOf(paint, g, bed); }
   const on = filament(paint, ground(paint, k, what), 'body', bed); if (what === 'text' && !own && ((paint.art || []).length || paint.theme) && A) { const c = inkOf(paint, k, on, bed); if (c) return c; }
-  return textOn(on, onPrinter(own || (T && !(paint.text || {})[g.k] && !(paint.text || {}).all ? T : '') || shared(paint, g.k, what, of, bed), bed), bed);
+  const hand = own || (paint.text || {})[g.k] || (paint.text || {}).all, c = textOn(on, onPrinter(own || (T && !hand ? T : '') || shared(paint, g.k, what, of, bed), bed), bed);
+  return k === 'cabinet_back' && what === 'text' && !hand && paint.theme && Themed() ? scans(paint, c, on, bed) : c;
+}
+// the code on the back of a cabinet in a theme's color: a phone needs more contrast than an eye (backcode.js: CLEAR). Another of the theme's colors then, or black or white
+const SCANS = 3;
+function scans(paint, c, on, bed) {
+  const see = x => contrast(F.get(x).hex, F.get(on).hex); if (see(c) >= SCANS) return c; const t = Themed(), r = t.of(paint.theme), l = r && t.about(r.id) ? t.printed(r, paint.theme) : [];
+  const b = l.filter(Boolean).map(x => sticks(onPrinter(x, bed), on, bed)).sort((a, b) => see(b) - see(a))[0]; return b && see(b) >= SCANS ? b : plainText(on, bed);
 }
 // The name on a part with a picture takes one of the picture's colors, whichever shows best: one spool less. '': the picture has none that shows
 const ART_ON = { cabinet_side_left: 'left', cabinet_side_right: 'right', cabinet_top: 'top' };
 function inkOf(paint, k, on, bed) {
   const p = piece(k), l = paint.art && A.layerOf(paint.art, p.of === 'drawer_face' ? 'front_' + p.n : ART_ON[k] || '-'), t = !l && paint.theme && Themed() && p.g !== 'label' ? Themed() : null; if (l && (l.ink === 'groove' || l.how === 'relief' && l.ink !== 'steps')) return '';
-  const r = t && t.of(paint.theme, p.n), a = r && t.about(r.id), list = l ? (l.colors || []).slice(1, A.nOf(l)) : a && (p.of === 'drawer_face' || ART_ON[k] || Themed().shows(r, a) && /^drawer_side/.test(p.of || '')) ? (Array.isArray(r.pal) ? r.pal : a.pals[(r.pal || 0) % a.pals.length].c) : []; if (!list.length) return '';
-  const c = list.filter(Boolean).map(x => sticks(onPrinter(x, bed), on, bed)).sort((a, b) => contrast(F.get(b).hex, F.get(on).hex) - contrast(F.get(a).hex, F.get(on).hex))[0]; return c && contrast(F.get(c).hex, F.get(on).hex) >= SEEN ? c : '';
+  const r = t && t.of(paint.theme, p.n), a = r && t.about(r.id), list = l ? (l.colors || []).slice(1, A.nOf(l)) : a && (p.of === 'drawer_face' || ART_ON[k] || Themed().shows(r, a) && /^drawer_side/.test(p.of || '')) ? t.printed(r, paint.theme) : []; if (!list.length) return '';
+  const see = c => contrast(F.get(c).hex, F.get(on).hex), best = l => { const c = l.filter(Boolean).map(x => sticks(onPrinter(x, bed), on, bed)).sort((a, b) => see(b) - see(a))[0]; return c && see(c) >= SEEN ? c : ''; };
+  return best(list) || (r && r.most ? best(Object.values((paint.theme.c || {}).ink || {})) : '');      // (a theme that was cut down to the printer's places: then the black or white of its labels, which is there already)
 }
 // what of a drawer in one piece can have its own color; body: its front clicks on. grip: the handle is printed on it. Its layers: lib/drawer_colors.scad
 const partsOf = (n, body, grip) => body ? ['body_sides_' + n, 'body_back_' + n] : ['one_sides_' + n, 'one_back_' + n, 'one_bottom_' + n, ...(grip ? ['one_pull_' + n] : [])];
