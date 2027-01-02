@@ -26,6 +26,8 @@ function bed(p) {
   if (p.way === 'heads' && !p.part && p.places > 1) b.auto = { joint_marks: 'color' };
   return b;
 }
+// Two toolheads and no more: a part with rubber in it takes both, so nothing on it can have a color of its own
+const pair = k => { const p = get(k); return !!p && p.way === 'heads' && p.places === 2; };
 // ---- Bambu Lab's, for the search. More words for them than their names; rank 1: shown first
 const BAMBU = { p1s: [1, ['p1s combo']], a1: [1, ['a1 combo']], a1mini: [1, ['a1 mini', 'mini']], p2s: [1, []], h2d: [2, []], h2s: [2, []], h2c: [2, []], h3c: [2, []], x1: [2, ['x1c', 'x1 carbon', 'x1 combo']], x1e: [3, []], p1p: [2, []], a2l: [2, []], h2dp: [3, ['h2d pro']], p3c: [2, []], x2d: [2, []] };
 let all = null;
@@ -66,6 +68,6 @@ const without = k => { const p = get(k); return !p ? 'no AMS' : p.way === 'chang
 // whether the changer comes with it, for somebody who has not said: always there or in the usual kit
 const usual = k => { const p = get(k); return !p || p.way !== 'changer' || p.sold !== 'extra'; };
 const places = k => { const p = get(k); return !p ? null : { places: p.way === 'changer' && p.sold === 'extra' ? 1 : p.places, most: Math.max(p.most, p.places), sure: true }; };
-const api = { LIST, get, bed, parse, ownKey, names, everyone, find, meant, brands, canon, unit, without, usual, places };
+const api = { LIST, get, pair, bed, parse, ownKey, names, everyone, find, meant, brands, canon, unit, without, usual, places };
 if (node) module.exports = api; else root.Printers = api;
 })(typeof self !== 'undefined' ? self : this);

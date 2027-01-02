@@ -667,6 +667,8 @@ function partsPlan(p, opts) {
     for (const e of out) if (/^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face)|cabinet_(side_left|side_right|top|bottom|back))$/.test(e.part))
       (e.subs = e.subs || []).unshift({ part: e.part + (/^slider/.test(e.part) ? '_names' : '_jmarks'), name: 'Words' });
     else if (/^cover_(floor|side_left|side_right|front)$/.test(e.part)) (e.subs = e.subs || []).unshift({ part: e.part + '_names', name: 'Words' });
+  // the rubber feet in the bottom take the second of two toolheads: its names are cut in then, which costs nobody anything; feet to push in would have to be printed by themselves and pushed in
+  if (p.joint_marks === 'color' && p.assembly_marks && opts && Printers.pair(opts.bed)) for (const e of out) if ((e.subs || []).some(s => s.part === 'cabinet_bottom_feet')) { e.subs = e.subs.filter(s => !/_jmarks$/.test(s.part)); e.over = { ...e.over, joint_marks: 'engraved' }; }
   // words and marks on bins that are part of the drawer
   if (p.bin_label_style === 'color') for (const e of out) if (/^drawer_(floor|body)$/.test(e.part)) { const d = L[(e.ks || [e.drawer])[0]]; if (d.bottom === 'things' && d.things.some(q => Things.worded(q, true))) (e.subs = e.subs || []).push({ part: e.part + '_things', name: 'Words on the bins' }); }
   // the code or words on the outside of the back (lib/back_code.scad), without names on the parts
@@ -868,6 +870,7 @@ function layout(plan, meshes, bed, extra) {
   const heads = other ? [] : fils.map(f => Paint.hotendNote(f.code, extra.bed)).filter(Boolean);
   const side = soft.length && bed.soft > 0 ? `Plate ${nums(soft)}: the ${bed.soft === 2 ? 'right' : 'left'} nozzle prints the ${tpu.typeName}, the ${bed.soft === 2 ? 'left' : 'right'} one everything else.` : '';
   const none = extra.profile && extra.profile.more ? fils.filter(f => f.maker && !presetOf(extra.profile.more, f)).map(f => f.label) : [], odd = none.length ? `Bambu Studio has no settings for ${both(none).replace(/ or /g, ' and ')} on this printer, so the file has those of PLA. Choose the right ones there before you print.` : '';
+  const cutIn = footed.some(i => (plan[i].over || {}).joint_marks === 'engraved') ? `The names on the CABINET BOTTOM are cut in: the ${Printers.get(extra.bed).n} has two toolheads, and the rubber feet take the second one.` : '';
   const combs = combsOf(plan);
   const notes = [
     'GridfiniDrawer: every part, plated, from the configurator.',
@@ -885,7 +888,7 @@ function layout(plan, meshes, bed, extra) {
     ...(footed.length ? [`Printed-in feet: the bottom panel is one object of two parts: the panel in filament ${both(footed.map(i => ext[i]))} and the feet in filament ${both(footed.map(i => subNo('cabinet_bottom', 'cabinet_bottom_feet', i)))} (${tpu.typeName}), locked into undercut cavities. ${side || `Print it on a TPU-capable setup${extra.bed === 'h3c' ? ` (the H3C's TPU hotend)` : ''}.`}`] : []),
     ...plan.flatMap((e, i) => (e.subs || []).some(sb => sb.part === 'cover_band') ? [`Drawer cover: ${e.name} is one object of two parts: the slats in filament ${ext[i]} and the soft tracks that hold them together in filament ${subNo(e.part, 'cover_band', i)}. The tracks need TPU 75A${tpu && tpu.type !== 'GFU06' ? `; this file has ${tpu.typeName}, which is stiffer` : ''}. Print it as it lies, and keep "Only one wall on top surfaces" at "Not applied": then the soft lines run through in one go.`] : []),
     ...plan.flatMap((e, i) => (e.subs || []).filter(sb => /^lock_(top|bar)_marks$/.test(sb.part)).map(sb => `Inlaid lock marks: ${e.name.split(' + ')[0]} is one object of two parts: the part itself in filament ${ext[i]} and the marks in filament ${subNo(e.part, sb.part, i)} (${fils[subNo(e.part, sb.part, i) - 1].label}).`)),
-    ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.`] : []),
+    ...(inkFils.length ? [`The names on the parts are in a second color, flush with the part: filament ${inkFils.join(', ')}.${cutIn ? ' ' + cutIn : ''}`] : []),
     ...(leverFils.length ? [`The unlock levers are in a second color: filament ${leverFils.join(', ')}.`] : []),
     ...(plan.some(e => e.part === 'lock_portal') ? ['Lock frame: print it solid, 100 % infill. The 3MF sets this for that object; check it if you import the parts another way.'] : []),
     ...((extra && extra.hardware) || []),
@@ -900,7 +903,7 @@ function layout(plan, meshes, bed, extra) {
     instances, plates: plates.map(p => ({ name: p.name, ...(p.nozzles ? { nozzles: p.nozzles } : {}), ...(p.first ? { first: p.first } : {}) })), bed, notes,
     title: extra.title || 'GridfiniDrawer', description: extra.description || 'Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.',
   };
-  return { spec, plates, oversize, notes, combs, tip: [...heads, side, odd, tip, combs].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
+  return { spec, plates, oversize, notes, combs, tip: [...heads, side, cutIn, odd, tip, combs].filter(Boolean).join(' '), filaments: fils, towers, noTower, twoColors, no1 };
 }
 
 // Every part of a design as an STL of its own: [{ name, parts: what goes into the file, drawer, over, file }]. An STL has no colors, so what prints in a second filament is an entry of its own, in the same place;
