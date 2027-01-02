@@ -30,8 +30,27 @@ function dressed(paint, ref, get, { wall, k } = {}) {
 const cabs = () => Project.now ? Project.now.cols.flat() : [];
 // where the cabinets of the project stand: [{ id, get, at }]
 function standing() { const P = Project.now, b = Project.board(), out = []; P.cols.forEach((c, i) => c.forEach((id, r) => { const get = id === P.active ? G.value : Project.facts(id).get, f = Skins.groups(get).fronts; if (!f) return; const p = b.place[i][r], o = f.faces[0].org; out.push({ id, get, at: [p[0] + o[0], p[2] + o[2]] }); })); return out; }
+// Is a front of one of these cabinets printed, or on a printer? Then their themes stay as they are, or it would not go with the others any more
+const begun = ids => !!window.Printed && !!Printed.now && Printed.now.plates.some(p => /^(started|printed)$/.test(p.state) && p.parts.some(x => x.part === 'drawer_face' && (x.failed || 0) < (x.qty || 1) && ids.includes(String(x.cab).split('#')[0])));
+// One picture over several cabinets stays one when a cabinet grows, moves, comes or goes: which piece of it each has is worked out again. The last one that is left has the picture to itself. What just opened stays as it was sent (also a single piece
+// of a picture, from the code on a back), and a cabinet that gets another theme leaves its hole in the picture. parts: theme -> the cabinets it is on, and where they stood
+let parts = new Map(), partsIn = ''; function frames() {
+  const P = Project.now, themeOf = id => ((id === P.active ? G.state : (Project.item(id) || {}).state || {}).paint || {}).theme; if (!P) return; if (partsIn !== P.id) parts = new Map(); const first = partsIn !== P.id, was = parts; partsIn = P.id; parts = new Map(); if (!cabs().some(id => (themeOf(id) || {}).wall)) return;
+  const S = standing(), by = new Map(); for (const c of S) { const t = themeOf(c.id) || {}; if (t.wall) { const k = J([t.id, t.v, t.seed, t.pal, t.knobs]); by.set(k, [...(by.get(k) || []), c.id]); } }
+  for (const [k, ids] of by) {
+    const o = was.get(k), l = S.filter(c => ids.includes(c.id) || o && o.ids.includes(c.id)), W = ThemeGeo.wall(l, Render.U).map(g => g && g.wall ? [g.wall.x, g.wall.y, g.wall.w, g.wall.h, g.wall.i, g.wall.n] : null), at = J([l.map(c => c.id), W]); parts.set(k, { ids: l.map(c => c.id), at }); if (first || !o || o.at === at || o.ids.length < 2 && l.length < 2 || begun(l.map(c => c.id))) continue;
+    l.forEach((c, i) => { const t = themeOf(c.id); if (!ids.includes(c.id) || J(W[i]) === J(t.wall)) return; const { wall: old, ...rest } = t, mine = c.id === P.active, st = mine ? G.state : Project.item(c.id).state, paint = { ...st.paint, theme: W[i] ? { ...rest, wall: W[i] } : rest }; void old; Theming.settle(paint, c.get); if (mine) { G.state.paint = paint; G.repaint(); } else Project.item(c.id).state = { ...st, paint }; });
+  }
+}
 // no more filaments than the printer holds; by hand, or with one place, the theme has all of its own
 function within(ref) { if (ref.handle === 'pattern') { const { handle, ...x } = ref; void handle; ref = x; } const a = Theming.about(ref.id), m = Artwork.spools(), n = a && colors(a, ref).length, { most, ...r0 } = ref, std = Object.fromEntries(((a || {}).knobs || []).map(k => [k.id, k.def])), r = { ...r0, knobs: only(r0.knobs, k => J(r0.knobs[k]) !== J(std[k])) }; void most; return a && m > 1 && m < 8 && n > m ? { ...r, most: m } : r; }
+// Another printer, or another number of spools on it: as many colors as it holds, in every cabinet of the project. (Not for a design that comes from somebody else: it opens as it was sent)
+let held = '', heldIn = ''; function holds() {
+  const P = Project.now; if (!P) return; const now = String(Artwork.spools()), was = heldIn === P.id ? held : now; if (was !== now && !Theming.lib) return; held = now; heldIn = P.id; if (was === now || begun(P.items.map(i => i.id))) return;
+  const as = r => { if (!r || !r.id || !Theming.about(r.id)) return r; const { most, ...x } = r, m = within(r).most; void most; return m ? { ...x, most: m } : x; };
+  for (const it of P.items) { const mine = it.id === P.active, at = mine ? G.state : it.state, t = (at.paint || {}).theme; if (!t) continue; const q = { ...as(t), ...(t.one ? { one: Object.fromEntries(Object.entries(t.one).map(([k, r]) => [k, as(r)])) } : {}) }; if (J(q) === J(t)) continue; const paint = { ...at.paint, theme: q }; Theming.settle(paint, mine ? G.value : Project.facts(it.id).get); if (mine) { G.state.paint = paint; G.repaint(); } else it.state = { ...at, paint }; }
+}
+const follow = () => { try { holds(); frames(); } catch (e) { reportError(e); } };
 function put(ref, where = scope, soon) {      // soon: it is in the design at once, but painted and saved by the one who asks (themes_tune.js)
   ref = within(ref); if (window.Tune) Tune.pay();      // (the choice before this one is a step of Undo of its own)
   if (where === 'wall' || where === 'each') {
@@ -235,8 +254,10 @@ function star(e) {
 function tap(e) { if (!on) return false; if (star(e)) return true; const h = Stage.hit(e.clientX, e.clientY); if (h && h.k !== undefined && (!h.id || h.id === Project.now.active) && /^(drawer|pull|handles|labels|slider|bin)/.test(h.unit || '')) { Stage.press(h.k); if (window.Tune && Tune.on) Tune.Skin.again(); } return true; }
 { const top = make('div', 'art-top'), h = make('h2', '', 'Themes'); h.id = 'h-themeshop'; h.tabIndex = -1; top.append(h, make('span', 'xp', 'Experimental'), button('primary', 'Done', close)); body.append(head, sieve, shelf); panel.append(top, body); framed = () => { if (!LOOK() || !top.parentNode) return; const b = Look.bar('Themes', close, { xp: true }); (b.querySelector('h2') || b).id = 'h-themeshop'; top.replaceWith(b); framed = () => {}; }; const p = $('palette'); p.parentNode.insertBefore(panel, p); $('viewbtns').insertBefore(go, $('viewbtns').firstChild); go.addEventListener('click', () => on ? close() : open()); }
 addEventListener('keydown', e => { if (e.key !== 'Escape' || !on || document.querySelector('dialog[open]') || html.classList.contains('intro-on')) return; e.preventDefault(); e.stopImmediatePropagation(); close(); }, true); $('tree').addEventListener('click', () => { if (!LOOK()) close(true); }, true);      // (in the frame of the page the list decides for what the themes count: heed)
-G.hooks.settle = () => { const p = G.state.paint; if (p && p.theme && Theming.lib) { Theming.settle(p, G.value); if (plain1 && !Theming.fails(p.theme, G.value)) plain1 = ''; } };
-{ const t = G.on.tab; G.on.tab = n => { t(n); if (!opening && n !== 'Item') close(true); }; const c = G.on.changed; G.on.changed = () => { c(); covers(); if (on) drawSoon(); if (G.state.paint.theme) { if (Theming.lib) whole(); else Theming.load().then(() => { Theming.settle(G.state.paint, G.value); G.repaint(); whole(); }, () => {}); } }; }
+{ const r = G.on.ready; G.on.ready = () => { r(); follow(); }; }      // (from the start it knows how many spools there are, and where the cabinets stand)
+G.hooks.spools = () => { if (Project.now && heldIn === Project.now.id && held !== String(Artwork.spools())) G.save(); };
+G.hooks.settle = () => { follow(); const p = G.state.paint; if (p && p.theme && Theming.lib) { Theming.settle(p, G.value); if (plain1 && !Theming.fails(p.theme, G.value)) plain1 = ''; } };
+{ const t = G.on.tab; G.on.tab = n => { t(n); if (!opening && n !== 'Item') close(true); }; const c = G.on.changed; G.on.changed = () => { follow(); c(); covers(); if (on) drawSoon(); if (G.state.paint.theme) { if (Theming.lib) whole(); else Theming.load().then(() => { Theming.settle(G.state.paint, G.value); G.repaint(); whole(); }, () => {}); } }; }
 window.ThemesUI = { open, close, put, tap, within, kin, costOf, paintOf, likes, like, round, off, chooserOf, get on() { return on; }, get moving() { return on && moving(); }, get scope() { return scope; }, set scope(v) { scope = v; draw(); }, get now() { return now(); }, filter(o) { Object.assign(filter, o); list(); }, more(v) { more = v; draw(); }, shoot, draw };
 draw();
 }

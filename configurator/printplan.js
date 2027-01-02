@@ -119,6 +119,7 @@ function heard(next) {
 // a change made in the setup
 function send() {
   if (J) { keep(); side(); planJob(); return; }
+  if (G.hooks.spools) G.hooks.spools();      // (a theme has as many colors as the printer holds: themes_ui.js)
   keep(); layout(); side();
   if (!view || bySteps()) { work(); return; }
   input = compose(input.parts); view.set(input);
