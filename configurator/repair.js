@@ -21,6 +21,19 @@ function rev(s, o = {}) {
 // the same step again, for a part that comes back or a new one. fresh: the new part's pieces have their picture in the step
 const again = (s, o = {}) => { const { add = [], only = () => true, ...more } = o, count = l => l.flatMap(m => m.pieces).length, kept = s.move.filter(m => m.pieces.some(only)), clicks = (s.until || []).map(q => Array.isArray(q) && q[0] === 'click' && q[1] === count(s.move) && kept.length < s.move.length ? ['click', count(kept)] : q).map(q => q[1] === 1 ? q[0] : q), rest = s.move.filter(m => !m.pieces.some(only)).flatMap(m => m.pieces); return { ...s, kind: 'build', times: 0, parts: [], until: clicks, done: [...s.done, ...rest, ...add], move: kept, ...more }; };      // (fewer parts than in the step: fewer clicks)
 
+// meshes of our own, for pictures only: triangles [[a, b, c], ...] with flat sides
+function flat(T) {
+  const p = [], n = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const [a, b, c] of T) { const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...m); if (l < 1e-6) continue; for (const q of [a, b, c]) { p.push(...q); n.push(...m.map(v => Math.round(v / l * 127)), 0); q.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); } }
+  return { position: Float32Array.from(p), normal: Int8Array.from(n), index: Uint32Array.from({ length: p.length / 3 }, (_, i) => i), box: [lo, hi] };
+}
+// rings of points, one on top of the other, closed at both ends: a pen
+const skin = R => { const T = [], n = R[0].length, mid = r => r[0].map((_, i) => r.reduce((s, q) => s + q[i], 0) / n); for (let k = 1; k < R.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, [a, b] = [R[k - 1], R[k]]; T.push([a[i], a[j], b[j]], [a[i], b[j], b[i]]); } for (const [r, v] of [[R[0], 1], [R[R.length - 1], 0]]) { const c = mid(r); for (let i = 0; i < n; i++) T.push(v ? [c, r[(i + 1) % n], r[i]] : [c, r[i], r[(i + 1) % n]]); } return flat(T); };
+// the key between two cabinets: narrow in the middle
+const bow = (l, n, e, h) => { const o = [[-l, -e], [0, -n], [l, -e], [l, e], [0, n], [-l, e]], at = (i, z) => [...o[i], z], T = []; for (const q of [[0, 1, 4, 5], [1, 2, 3, 4]]) { const [a, b, c, d] = q; T.push([at(a, h), at(b, h), at(c, h)], [at(a, h), at(c, h), at(d, h)], [at(c, 0), at(b, 0), at(a, 0)], [at(d, 0), at(c, 0), at(a, 0)]); } o.forEach((_, i) => { const j = (i + 1) % 6; T.push([at(i, 0), at(j, 0), at(j, h)], [at(i, 0), at(j, h), at(i, h)]); }); return flat(T); };
+// a pen that stands aslant with its tip at 0
+const pen = () => { const lean = [0.34, -0.3], ring = (r, z) => Array.from({ length: 16 }, (_, i) => [Math.cos(i * Math.PI / 8) * r + lean[0] * z, Math.sin(i * Math.PI / 8) * r + lean[1] * z, z]); return skin([ring(0.5, 0), ring(1.1, 3), ring(4, 11), ring(4, 70)]); };
+// a mesh whose upper part has broken off, a little aslant: above(x) is as high as it goes
+const stub = (g, above) => { const q = i => { const [x, y, z] = [0, 1, 2].map(j => g.position[g.index[i] * 3 + j]); return [x, y, Math.min(z, above(x, y))]; }, T = []; for (let i = 0; i < g.index.length; i += 3) T.push([q(i), q(i + 1), q(i + 2)]); return flat(T); };
 function tools(d, kit) {
   const X = I.steps(d, kit), Q = X.pieces, P = kit.P, MV = X.MV, L = X.lock, all = [...Array(d.n).keys()], top = d.n - 1, [cx0, cx1, cz0, cz1] = P.cab, [px0, px1, py0, py1, pt] = P.panel, W = px1 - px0, D = py1 - py0, H = cz1 - cz0;
   const some = what => I.steps(I.only(d, { parts: d.plan, ...what }), kit).steps, memo = new Map(), once = (key, f) => { if (!memo.has(key)) memo.set(key, f()); return memo.get(key); };
@@ -51,7 +64,7 @@ function tools(d, kit) {
   // (drawers that hook into the back: 1 they come out a little, 2 the back goes down)
   const backOut = (no, at) => { const p = pegs(no), z = no.drawers || [], on = [...new Set([...z, ...p])]; return S('back_off', `${p.length ? 'Pull the drawers without sliders open a little. ' : ''}Let the rear of the cabinet stand 1 cm over the edge of the table. Thumbs in the hollows of the back, fingers on the top: push the back down until it comes off`, ['press'], { done: [table(), ...scene({ ...no, back: true, drawers: on }, at)],
     move: [...p.map(k => go(ajar(k, { ...no, back: true }), [{ t: [0, 20, 0] }, home], { soft: true, n: 1 })), go([Q.cab('back')], backward(backWay()), { corner: long, ...(p.length ? { turn: 1, n: 2 } : {}) })], cam: [146, 20], zoom: [...thumb().map(q => ({ ...q, arrow: { ...q.arrow, n: p.length ? 2 : 0 } })), edge()] }); };
-  const backIn = (no, at) => { const empty = (no.drawers || []).length === d.n; return empty ? again(pick(frame(), 'back'), { marks: ['over'], done: scene({ ...no, back: true }, at) }) : S('back', 'Hold the back behind the cabinet, a little too low. One hand on the top, push the back up until it clicks', ['click', 'closed'], { marks: [], done: [table(), ...scene({ ...no, back: true }, at)], move: [{ pieces: [Q.cab('back')], path: backWay(), turn: 0, corner: long }], cam: [146, 20] }); };
+  const backIn = (no, at) => { const empty = (no.drawers || []).length === d.n; return empty ? again(pick(frame(), 'back'), { marks: ['over'], done: scene({ ...no, back: true }, at) }) : S('back', 'Hold the back behind the cabinet, a little too low. One hand on the top, push the back up until it clicks', ['click'], { marks: [], done: [table(), ...scene({ ...no, back: true }, at)], move: [{ pieces: [Q.cab('back')], path: backWay(), turn: 0, corner: long }], cam: [146, 20] }); };
 
   // ---- the lock. Its cover from below, its frame down and up, all through the open front
   const coverWay = () => pick(frame(), 'lock_cover').move[0].path, below = [22, -28], coverEnds = () => { const b = Q.box([L.cover]); return { b, y: (b[0][1] + b[1][1]) / 2, z: b[0][2] }; };
@@ -60,7 +73,9 @@ function tools(d, kit) {
   // (seat: where the bar stands when the frame goes into it: at the open padlock with a lock spring, just beside the closed one with the other lock)
   const held = () => L.frame(L.seat), lowWay = () => [{ t: L.low.at.map((v, i) => v - held().at[i]) }, home], ends = f => { if (!L) return []; const b = Q.box([held()]); return [b[0][0] + 14, b[1][0] - 14].map(x => f([x, b[0][1] - 4, b[1][2]])); };
   const pull = ends(([x, y, z]) => [[x, y, z], [x, y, z - 32]]);
-  const frameDown = no => S('frame_down', `Slide the bar ${L.spring ? 'to the open padlock' : 'to the closed padlock, and 2 mm back'}. Pull the lock frame down at both ends until it holds`, [['click', 2]], { marks: ['apart', L.spring ? 'open' : 'closed'], done: [...scene({ ...no, lock: true }), L.bar(L.seat)], move: [go([held()], backward(lowWay()), { pts: pull[0], more: [{ pts: pull[1] }] })], cam: [22, -14], zoom: L.spring ? [] : [{ at: [P.lock[6] + 4, P.lock[7] + 2, cz1 + pt], span: 70, cam: [14, 44], t: 0, size: { from: [P.lock[6] + 4, P.lock[7] - 10, cz1 + pt], to: [P.lock[6] + 4 + L.seat, P.lock[7] - 10, cz1 + pt], text: '2 mm' } }] });
+  // (the bar's left end, a little off the left end of its window)
+  const beside = done => { const x = P.lock[6] - 15, y = P.lock[7], z = cz1 + pt; return [{ at: [x + 6, y + 2, z], span: 46, cam: [14, 48], step: { done, still: [L.bar(L.seat)], move: [] }, size: { from: [x, y - 3, z], to: [x + L.seat, y - 3, z], text: '2 mm' } }]; };
+  const frameDown = no => S('frame_down', `Slide the bar ${L.spring ? 'to the open padlock' : 'to the closed padlock, and 2 mm back'}. Pull the lock frame down at both ends until it holds`, [['click', 2]], { marks: ['apart', L.spring ? 'open' : 'closed'], done: [...scene({ ...no, lock: true }), L.bar(L.seat)], move: [go([held()], backward(lowWay()), { pts: pull[0], more: [{ pts: pull[1] }] })], cam: [22, -14], zoom: L.spring ? [] : beside(scene({ ...no, lock: true })) });
 
   // ---- top, sides, bottom: they say PRESS
   const pressTop = () => press(false).map(([x, y, z]) => near([x, y, z - 6], 76, [x < P.cx ? 26 : -26, -30], [x, y, z - 34], [x, y, z - 3], { n: 1 }));
@@ -74,7 +89,21 @@ function tools(d, kit) {
   const bottomOut = (no, at, firm) => S('bottom_off', firm ? 'Turn the cabinet upside down. Pull the bottom firmly to the front, left and right, until it has come 6 mm. Then lift it off' : 'Turn the cabinet upside down. Through the front press where the bottom says PRESS, pull the bottom 6 mm to the front, and lift it off', [], { turned: 'over', marks: ['apart', 'over'], done: scene({ ...no, back: true, bottom: true }, at), move: [go(low, lowPath(), { corner: long, ...(firm ? {} : { n: 2 }) })], cam: [214, 26], zoom: firm ? [] : press(true).map(([x, y, z]) => near([x, y, z + 6], 76, [x < P.cx ? 206 : 154, -30], [x, y, z + 34], [x, y, z + 3], { n: 1 })) });
   const bottomIn = (no, at) => S('bottom_on', 'Set the bottom on, a little too far to the front, and push it to the rear until it clicks', ['click'], { turned: 'over', marks: [], done: scene({ ...no, back: true, bottom: true }, at), move: [{ pieces: low, path: backward(lowPath()), turn: 0, corner: long }], cam: [214, 26] });
 
-  return { X, Q, P, MV, L, d, kit, all, top, W, D, H, out, long, frame, make, carry, some, pick, not, take, put, rails, slidersOf, lockOf, spring, scene, rail, S, go, home, near, drawersOut, drawersIn, backOut, backIn, pegs, coverOut, coverIn, frameDown, topOut, sideOut, sideIn, bottomOut, bottomIn, table, hat };
+  // the cabinet out of its place among others: 1 what stands on it, 2 the keys to what stands beside it, 3 the cabinet. The others are plain blocks of their real size, with their drawers
+  const block = (id, a, b, hex, at) => { const m = `block ${[...a, ...b].map(v => Math.round(v * 10))}`; if (!kit.mesh.has(m)) kit.mesh.set(m, I.slab(a, b)); return { ...Q.make(m, 'bins'), hex, at }; };
+  const alone = () => {
+    const p = root.Project, cols = p.now.cols, b = p.board(), me = p.spot(p.now.active), up = { t: [0, 0, 60] }; if (!me) return []; const [c0, r0] = me, at = (c, r) => b.place[c][r].map((v, i) => v - b.place[c0][r0][i]), full = cols.map((c, i) => i).filter(i => cols[i].length), by = full.indexOf(c0), near2 = [by - 1, by + 1].map(i => full[i]).filter(c => c !== undefined), mine = j => j.cells.some(q => q[0] === c0 && q[1] === r0);
+    const cab = (c, r) => { const s = root.Together.shape(p.facts(cols[c][r]).get), o = at(c, r); return [block('', [s.x0, s.y0, s.z0], [s.x1, s.y1, s.z1], '#c3c8cf', o), ...s.fronts.map(f => block('', [s.ends[0], s.y0 - 4, f[0]], [s.ends[1], s.y0 - 0.2, f[1]], '#e4e7eb', o))]; };
+    const own = root.Together.shape(p.facts(cols[c0][r0]).get), high = own.z0 + own.h, joins = b.joints.filter(j => mine(j) && Math.abs(j.z - b.place[c0][r0][2] - high) < 1);
+    // (a tall key holds four: what stands on its other lower cabinet has to go too)
+    const off = new Map([[c0, r0 + 1]]); for (const j of joins) if (j.kind === 'tall') for (const [c, r] of j.cells) if (r > r0 && c !== c0) off.set(c, Math.min(off.get(c) ?? 99, r));
+    const above = [], rest = []; for (const c of [c0, ...near2]) cols[c].forEach((_, r) => { if (c !== c0 || r !== r0) (r >= (off.get(c) ?? 99) ? above : rest).push(...cab(c, r)); });
+    const key = j => { const [len, neck, end] = own.key, o = [j.x, j.y, j.z].map((v, i) => v - b.place[c0][r0][i]), h = own.keyT, m = `key ${[len, neck, end, h]}`; if (!kit.mesh.has(m)) kit.mesh.set(m, bow(len / 2, neck / 2, end / 2, h)); return { ...Q.make(m, 'joining'), at: [o[0], o[1], o[2] - h - 0.3] }; }, keys = joins.map(key), d1 = 30;
+    return [above.length ? S('above', 'Lift off what stands on the cabinet', [], { done: [...scene(), ...rest], move: [go(above, [home, up])], cam: [30, 22] }) : null,
+      keys.length ? S('keys_out', 'Lift the keys between the cabinets out with a small screwdriver in the notch', ['driver'], { tools: true, done: [...scene(), ...rest], move: [go(keys, [home, { t: [0, 0, d1] }], { each: true })], cam: [28, 42], zoom: [{ ...near(keys[0].at.map((v, i) => v + (i > 1 ? d1 / 2 : 0)), d1 + 40, [28, 42], keys[0].at.map((v, i) => v + (i > 1 ? 6 : 0)), keys[0].at.map((v, i) => v + (i > 1 ? d1 - 4 : 0))), t: 1 }] }) : null,
+      S('alone', 'Lift the cabinet out of its place', [], { done: rest, move: [go(scene(), [home, up])], cam: [30, 22] })];
+  };
+  return { X, Q, P, MV, L, d, kit, all, top, W, D, H, out, long, frame, make, carry, some, pick, not, take, put, rails, slidersOf, lockOf, spring, scene, rail, S, go, home, near, drawersOut, drawersIn, backOut, backIn, pegs, coverOut, coverIn, frameDown, topOut, sideOut, sideIn, bottomOut, bottomIn, table, hat, alone };
 }
 // ---------------------------------------------------------------- what can be picked
 const DRAWER = /^(drawer_|cover_|front_pin|handles|labels|slider_)/, LOCK = /^lock_/, SMALL = /^(front_pin|cover_pin|handles|labels|tpu_feet|base_foot|base_shim|sbs_|ch_dowel|carry_handle|cover_latch)/, BIN = /^bin/;
@@ -139,7 +168,9 @@ function path(d, kit, id, k) {
 
   if (kase && id === 'foot') return path(d, kit, d.value('feet_style') === 'solid' || !Q.feet.length ? 'cabinet_bottom' : 'tpu_feet');
   if (kase && id === 'words') return path(d, kit, 'labels', k);
-  const grip = (shut = false) => { const z = P.cab[3] + P.panel[4], [x, y] = [P.lock[6], P.lock[7]]; return S('unlock', 'Slide the bar to the open padlock. Has the grip broken off? A fingertip or a pen in the window moves the bar too', [], { marks: ['open'], done: [...scene({ lock: true }, 'open'), ...(L.cover ? [L.cover] : [])], move: [{ pieces: [L.bar(shut ? 0 : L.open)], path: [{ t: [shut ? L.open : -L.open, 0, 0] }, home], turn: 0, noArrow: true }], cam: [22, 30], zoom: [shut ? near([x + 4, y + 6, z], 105, [14, 44], [x + 20, y - 15, z], [x - 14, y - 15, z]) : near([x + 4, y + 6, z], 105, [14, 44], [x - 8, y - 15, z], [x + 26, y - 15, z])] }); };
+  // (its grip has broken off: a pen in the window moves what is left of the bar)
+  const broken = (x, y, z) => { const b = L.bar(0), m = b.mesh + ' broken', top = P.cab[3] + 5.6 - b.at[2]; if (!kit.mesh.has(m)) { kit.mesh.set(m, stub(kit.mesh.get(b.mesh), (u, v) => Math.abs(u + b.at[0] - x) < 15 ? top + 0.06 * (u + b.at[0] - x) + 0.15 * (v - y - 4) : 1e9)); kit.mesh.set('pen', pen()); } return { step: { done: [...scene({ lock: true }, 'shut'), ...(L.cover ? [L.cover] : [])], still: [{ ...b, mesh: m }, { ...Q.make('pen', 'bins'), hex: '#4a515b', at: [x - 2, y + 4, P.cab[3] + 5.4] }], move: [] } }; };
+  const grip = (shut = false) => { const z = P.cab[3] + P.panel[4], [x, y] = [P.lock[6], P.lock[7]]; return S('unlock', 'Slide the bar to the open padlock. Has the grip broken off? A fingertip or a pen in the window moves the bar too', [], { marks: ['open'], done: [...scene({ lock: true }, 'open'), ...(L.cover ? [L.cover] : [])], move: [{ pieces: [L.bar(shut ? 0 : L.open)], path: [{ t: [shut ? L.open : -L.open, 0, 0] }, home], turn: 0, noArrow: true }], cam: [22, 30], zoom: [shut ? near([x + 4, y + 6, z], 105, [14, 44], [x + 20, y - 15, z], [x - 14, y - 15, z]) : near([x + 4, y + 6, z], 105, [14, 44], [x - 8, y - 15, z], [x + 26, y - 15, z]), ...(shut ? [] : [{ at: [x + 4, y + 6, z + 8], span: 90, cam: [14, 44], ...broken(x, y, z), arrow: { from: [x - 8, y - 15, z], to: [x + 26, y - 15, z] } }])] }); };
   // ---- it is locked
   if (id === 'locked') {
     const low = 0, out1 = Q.drawer(low), v = Q.cab('side_left'), w = Q.cab('side_right');
@@ -222,9 +253,9 @@ function path(d, kit, id, k) {
 
   // another cabinet that stands on this one or beside it
   const many = root.Project && root.Project.now && root.Project.cabs().length > 1;
-  if (!kase && many && /^(cabinet_|tpu_feet|floor_base|base_|lock_portal)/.test(kind)) o.unshift(S('alone', 'Take the cabinet out of its place: first what stands on it, then the keys to its neighbor', [], { done: [], move: [go(scene(), [home, { t: [0, 0, 40] }])], cam: [30, 24] }));
+  if (!kase && many && /^(cabinet_|tpu_feet|floor_base|base_|lock_portal)/.test(kind)) o.unshift(...T.alone());
   const from0 = l => { const t = Math.min(...l.map(m => m.turn || 0)); return t > 0 ? l.map(m => ({ ...m, turn: (m.turn || 0) - t })) : l; };      // (one of two is left: it is the first now)
-  o = o.filter(Boolean).map((s, i) => ({ ...s, move: from0(s.move), no: i + 1, kind: 'build', parts: s.parts || [], marks: s.marks || [] })); I.numbered(o);
+  o = o.filter(Boolean).map((s, i) => ({ ...s, move: from0(s.move), no: i + 1, kind: 'build', parts: s.parts || [], marks: s.marks || [] }));
   for (const s of o) for (const p of s.parts) { p.name = p.name || (lump(d.plan[p.i]) === 'labels' ? 'LABEL' : I.plain(d.plan[p.i].name)); }
   const name = kase ? kase.title : tile ? tile.name : 'FOOT';
   return { ...X, steps: o, inventory: mark.parts, tools: o.some(s => s.tools), say: say || ((o.find(s => s.id === 'new' && s.title !== 'Here is the new part') || {}).title || ''), part: mark.id, all: mark.parts.length > 1 ? mark.parts.map(q => idOf(d.plan[q.i].part, ofDrawer(d.plan[q.i]) ? kk : undefined)) : [mark.id], name, ks: id === 'stuck' ? all.slice().reverse() : tile && !kase ? tile.ks : [], k: id === 'stuck' && kk === undefined ? top : kk, title: name };

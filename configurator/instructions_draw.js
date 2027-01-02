@@ -203,6 +203,8 @@ const SIGN = {
   rocks(p, x, y, s) { const q = grid(p, x, y, s), a = -9 * RAD, T = (u, v) => [50 + u * Math.cos(a) - v * Math.sin(a), 68 + u * Math.sin(a) + v * Math.cos(a)]; q.line([[6, 90], [94, 90]], 5.5); q.poly([T(-36, -8), T(36, -8), T(36, 14), T(27, 14), T(27, 3), T(-27, 3), T(-27, 14), T(-36, 14)], GREY, 4.5); q.arrow([[14, 48], [14, 14]], 6); q.arrow([[86, 10], [86, 44]], 6); },
   // it stands firmly: the same plate, level
   stands(p, x, y, s) { const q = grid(p, x, y, s); q.line([[6, 90], [94, 90]], 5.5); q.poly([[14, 62], [86, 62], [86, 87], [77, 87], [77, 73], [23, 73], [23, 87], [14, 87]], GREY, 4.5); right(p, x + s * 0.5, y + s * 0.3, s * 0.2); },
+  // a thin plate goes between a foot and what stands on it
+  shim(p, x, y, s) { const q = grid(p, x, y, s); q.poly([[16, 4], [72, 4], [72, 30], [52, 30], [52, 16], [36, 16], [36, 30], [16, 30]], GREY, 4.5); q.poly([[12, 46], [76, 46], [76, 56], [12, 56]], INK); q.poly([[38, 66], [50, 66], [50, 78], [72, 78], [72, 94], [16, 94], [16, 78], [38, 78]], GREY, 4.5); q.arrow([[90, 86], [90, 24]], 6); },
   // it snaps in: the barb of one part behind the shoulders of the other, and short rays round the joint
   click(p, x, y, s) {
     const q = grid(p, x, y, s); q.poly([[4, 30], [54, 30], [54, 43], [41, 43], [41, 36], [18, 36], [18, 68], [41, 68], [41, 61], [54, 61], [54, 74], [4, 74]], GREY, 4.5); q.poly([[22, 52], [37, 40], [37, 47], [60, 47], [60, 30], [96, 30], [96, 74], [60, 74], [60, 57], [37, 57], [37, 64]], INK);
@@ -261,7 +263,7 @@ function layout(p, step, w, h, o) {
   if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
   // what tells that the step is done stands under the picture, as a row of signs (until, in instructions.js)
   const signs2 = () => { if (!(step.until || []).length) return;
-    const size = t * 1.75; let S = Math.max(38, 50 * u); const row = S => { let x = 0; const l = step.until.map((q, i) => { const [k, n] = [].concat(q), arrow = i > 0 && k !== 'level' ? S * 0.85 : i ? S * 0.25 : 0, tw = n ? p.measure(`${n}×`, size, true) + S * 0.12 : 0, no = typeof k === 'number', o = { k, n, no, arrow, from: x, x: x + arrow + tw, tx: x + arrow }; x = o.x + (no ? p.measure(String(k), S * 0.8, true) : S); return o; }); return { l, w: x }; };
+    const size = t * 1.75; let S = Math.max(38, 50 * u); const row = S => { let x = 0; const l = step.until.map((q, i) => { const [k, n] = [].concat(q), arrow = i > 0 && k !== 'level' ? S * 0.85 : i ? S * 0.25 : 0, tw = n ? p.measure(`${n}×`, size, true) + S * 0.12 : 0, o = { k, n, arrow, from: x, x: x + arrow + tw, tx: x + arrow }; x = o.x + S; return o; }); return { l, w: x }; };
     let r = row(S); if (r.w > main.w) { S *= main.w / r.w; r = row(S); } const high = S + 8 * u; L.until = { ...r, S, size, x: main.x + (main.w - r.w) / 2, y: main.y + main.h - S }; main = { ...main, h: main.h - high };
   };
   L.zooms = [];
@@ -280,7 +282,7 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
   if (L.times) times(p, x + L.times.x, y + L.times.y, L.times.s, step.times);
   if (L.until) { const { S, size, l } = L.until, X = x + L.until.x, Y = y + L.until.y; for (const q of l) {
     if (q.arrow > S * 0.5) arrow(p, [[X + q.from + S * 0.14, Y + S * 0.5], [X + q.from + q.arrow - S * 0.14, Y + S * 0.5]], S * 0.075);
-    if (q.n) p.text(`${q.n}×`, X + q.tx, Y + S * 0.5 + size * 0.36, { size, bold: true }); if (q.no) p.text(String(q.k), X + q.x, Y + S * 0.79, { size: S * 0.8, bold: true }); else SIGN[q.k](p, X + q.x, Y, S);
+    if (q.n) p.text(`${q.n}×`, X + q.tx, Y + S * 0.5 + size * 0.36, { size, bold: true }); SIGN[q.k](p, X + q.x, Y, S);
   } }
   for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
   for (const c of L.cells) {

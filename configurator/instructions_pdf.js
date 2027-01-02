@@ -82,8 +82,7 @@ async function make({ design: d, kit, plan: X, pic, map = null, paper = 'a4', li
   // cover
   let p = doc.page(); const whole = { id: 'whole', done: X.whole, still: [], move: [], bright: true, show: 0, turned: '' }; let s = 34; while (p.measure(name, s) > W - 2 * M && s > 12) s--;
   p.text(name, M, M + 44, { size: s, bold: true }); p.text(`${d.closed.map(Math.round).join(' × ')} mm`, M, M + 66, { size: 13, color: GREY });
-  let head = 120; const xp = root.Experimental.text();
-  if (xp) { const rows = [xp.lead, ...xp.names.map(n => `-  ${n}`), xp.tail]; rows.forEach((t, i) => p.text(t, M, M + 90 + i * 13, { size: 9.5, color: i && i < rows.length - 1 ? INK : GREY })); head += 8 + rows.length * 13; }
+  const head = 120;
   pic.load(whole); { const h = H - 130 - head; p.image(pic.still(pic.fit(pic.corners(whole), 30, 24, W - 2 * M, h, 0.03), dpr, 1.1), M, head, W - 2 * M, h); }
   if (!X.tools) DR.noTools(p, M, H - M - 58, 58);
   // (the code: a telephone shows every step moving, and what to do when a part is broken)
