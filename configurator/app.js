@@ -58,7 +58,10 @@ renderer.shadowMap.autoUpdate = false;            // only when the cabinet chang
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-if (!no3d) scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+const roomLight = () => { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new THREE.RoomEnvironment(), 0.04).texture; p.dispose(); }; if (!no3d) roomLight();
+// An iPhone takes the graphics away from an app in the background and gives them back. three.js then brings back whatever it has the numbers of. The light of the room and the shadows were made on the graphics chip: those are made again
+renderer.domElement.addEventListener('webglcontextrestored', () => { roomLight(); renderer.shadowMap.needsUpdate = true; draw(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
 const camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;

@@ -46,9 +46,10 @@ function make(canvas, o = {}) {
   const shared = { uAO: { value: null }, uRes: { value: new T3.Vector2(1, 1) }, uFrame: { value: 0 }, uTaps: { value: 16 }, uSpread: { value: 0.03 }, uWash: { value: new T3.Vector4(1, 0, 0, 1e6) }, uDim: { value: 1 } };
 
   // a studio: a wide soft light overhead, a tall one at the left, a weak one at the right, a dark floor
-  const studio = new T3.Scene(), pm = new T3.PMREMGenerator(R), box = (w, h, d, x, y, z, c, side = T3.FrontSide) => { const m = new T3.Mesh(new T3.BoxGeometry(w, h, d), new T3.MeshBasicMaterial({ color: new T3.Color(c, c, c), side })); m.position.set(x, y, z); studio.add(m); return m; };
+  const studio = new T3.Scene(), box = (w, h, d, x, y, z, c, side = T3.FrontSide) => { const m = new T3.Mesh(new T3.BoxGeometry(w, h, d), new T3.MeshBasicMaterial({ color: new T3.Color(c, c, c), side })); m.position.set(x, y, z); studio.add(m); return m; };
   box(20, 12, 20, 0, 4, 0, 0.34, T3.BackSide); box(8, 0.1, 6, -2, 9.6, 1, 5.2); box(0.1, 6, 7, -9.6, 4, 2, 3.6); box(0.1, 5, 3, 9.6, 3, -2, 1.1); box(9, 3.5, 0.1, 0, 4.5, 9.6, 1.5); box(20, 0.1, 20, 0, -1.8, 0, 0.30);
-  scene.environment = pm.fromScene(studio, 0.05).texture; studio.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); pm.dispose();
+  const room = () => { const pm = new T3.PMREMGenerator(R); scene.environment = pm.fromScene(studio, 0.05).texture; studio.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); pm.dispose(); }; room();
+  canvas.addEventListener('webglcontextrestored', () => { room(); if (ready) draw(page, first); });      // (given back after it was taken away: app.js)
   const key = new T3.DirectionalLight(0xffffff, 1.75); key.castShadow = true; const SM = touch ? 1536 : 2560; key.shadow.mapSize.set(SM, SM); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.5; scene.add(key, key.target);
 
   function patch(m, extra = {}) {

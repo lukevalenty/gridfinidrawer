@@ -9,10 +9,10 @@
 'use strict';
 {
 const T = window.THREE, G = window.gfd, K = PrintPlan.kit, wait = ms => new Promise(r => setTimeout(r, ms));
-let R = null, env = null; const mats = new Map(), geos = new WeakMap(), edges = new WeakMap();
+let R = null, env = null; const views = new Set(), mats = new Map(), geos = new WeakMap(), edges = new WeakMap();
 function renderer() {
   if (R) return R; R = new T.WebGLRenderer({ antialias: true, alpha: true }); R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setPixelRatio(1);
-  const p = new T.PMREMGenerator(R); env = p.fromScene(new T.RoomEnvironment(), 0.04).texture; p.dispose(); return R;
+  const room = () => { const p = new T.PMREMGenerator(R); env = p.fromScene(new T.RoomEnvironment(), 0.04).texture; p.dispose(); }; room(); R.domElement.addEventListener('webglcontextrestored', () => { room(); thumbs.clear(); for (const f of views) f(); }); return R;      // (given back after it was taken away: app.js)
 }
 const paint = (code, low) => { const k = code + (low ? '-' : ''); if (!mats.has(k)) { const f = Filaments.get(code); mats.set(k, new T.MeshPhysicalMaterial({ color: new T.Color(f.hex).convertSRGBToLinear(), ...G.finish(f.finish), envMapIntensity: 0.6, flatShading: true, ...(low ? { transparent: true, opacity: 0.28 } : {}) })); } return mats.get(k); };
 const geo = m => { let g = geos.get(m); if (!g) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(m.V, 3)); g.setIndex(new T.BufferAttribute(m.T, 1)); g.computeBoundingBox(); geos.set(m, g); } return g; };
@@ -96,7 +96,7 @@ function view(cv) {
   const dir = () => { const a = base[0] + turn[0], e = Math.max(0.12, Math.min(1.5, base[1] + turn[1])); return new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
   function draw() {
     raf = 0; const b = cv.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), w = Math.round(b.width * q), h = Math.round(b.height * q); if (!o || w < 20 || h < 20) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    cam = camera(w, h, o.lo, o.up, dir(), kind === 'plate' ? 0.95 : 0.9, o.pts); R.setSize(w, h, false); R.setClearColor(0, 0); R.render(o.s, cam); ctx.clearRect(0, 0, w, h); ctx.drawImage(R.domElement, 0, 0);
+    o.s.environment = env; cam = camera(w, h, o.lo, o.up, dir(), kind === 'plate' ? 0.95 : 0.9, o.pts); R.setSize(w, h, false); R.setClearColor(0, 0); R.render(o.s, cam); ctx.clearRect(0, 0, w, h); ctx.drawImage(R.domElement, 0, 0);
     // a line around what is lit
     const L = kind === 'plate' ? [...lit].flatMap(i => { const l = []; if (o.items[i]) o.items[i].traverse(n => { if (n.isMesh) l.push(n); }); return l; }) : o.lit;
     if (L.length) {
@@ -105,7 +105,7 @@ function view(cv) {
     }
     v.on();
   }
-  const ask = () => { if (!raf) raf = requestAnimationFrame(draw); }; new ResizeObserver(ask).observe(cv);
+  const ask = () => { if (!raf) raf = requestAnimationFrame(draw); }; new ResizeObserver(ask).observe(cv); views.add(ask);
   const ray = (x, y, l) => { const b = cv.getBoundingClientRect(), r = new T.Raycaster(); r.setFromCamera({ x: (x - b.left) / b.width * 2 - 1, y: 1 - (y - b.top) / b.height * 2 }, cam); return r.intersectObjects(l, true)[0]; };
   // turning: sideways always; up and down with the mouse. A finger that moves up or down scrolls the page
   cv.addEventListener('pointerdown', e => {
