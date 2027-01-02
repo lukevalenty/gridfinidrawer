@@ -2,5 +2,9 @@
   "(slim|low [23]), sliders.*: drawer_side_(left|right) 2": [
     3.8,
     "A guide block of 2.6 x 4.4 mm that starts one layer over the bed: its first lines settle on the bed. Printed with the slim and the low drawers, works"
+  ],
+  "lock and handle: cabinet_top": [
+    4.8,
+    "The lock spring in the top, layers 17 and 21 from 0. 21: the arm to the lock bar bridges 10 mm onto its block; its two shoulders stand out 5 mm, but every line of them runs on to the block or back. 17: the roofs over the wedges' feet, held at both ends and by a post. The same lines as in the top that was printed and works"
   ]
 }
