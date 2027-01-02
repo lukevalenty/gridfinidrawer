@@ -3,6 +3,7 @@
   - open it hangs just above the bins, and it stands up against the edge when a thumb pushes
   - shut, a pull at the cover presses it down, whatever the friction: nothing but solid plastic holds
   - it turns far enough to let the cover go
+And the front of that drawer: what the page draws is what is printed.
 Each as it is drawn, and as printers make it: every face 0.1 mm too thin, every corner 0.2 mm round; and every face 0.05 mm too fat. All play is used up in the worst direction.
 PLANT=slope (a shallow catch that leans outward) or PLANT=mouth (a wide mouth for the pins) has to give BAD.
 Needs the desktop OpenSCAD; Python with numpy, scipy, shapely, trimesh and manifold3d."""
@@ -16,9 +17,9 @@ from shapely.ops import unary_union
 MODEL=os.path.abspath(os.path.dirname(os.path.abspath(__file__))+'/../model/roll_cover.scad'); OPENSCAD=os.environ.get('OPENSCAD','/opt/homebrew/bin/openscad')
 U,V=6.8,1.4; H=.05; PLANT={'slope':'cv_rt=[1.0,0.7]; cv_ry=[-2.25,-1.6];','mouth':'cv_b=1.3;'}.get(os.environ.get('PLANT'),'')
 CODE={'latch':'cv_latch();','edge':'translate([-tb_x,0,0]) edge_bar();','front':'translate([-tb_x,0,c_tt/2-z_tt]) front();'}
-def build(d,over=''):
+def build(d,over='',code=CODE):
     M={}
-    for n,c in CODE.items():
+    for n,c in code.items():
         f=f'{d}/{n}'; open(f+'.scad','w').write(f'include <{MODEL}>\nrc_part="none";grid_width=4;grid_depth=4;bin_units=7;covered_drawers=false;low_drawers=false;label_holder=false;assembly_marks=false;{over}\n{c}')
         r=subprocess.run([OPENSCAD,'--backend=manifold','--export-format','binstl','-o',f+'.stl',f+'.scad'],capture_output=True,text=True); assert os.path.exists(f+'.stl'),r.stderr[-500:]
         t=trimesh.load(f+'.stl'); M[n]=m3.Manifold(m3.Mesh(np.asarray(t.vertices,np.float32),np.asarray(t.faces,np.uint32)))
@@ -65,6 +66,9 @@ def check(M,name):
         print(f'  {name}, {what}: turns from {a[0]} to {a[-1]} degrees, comes out between {(away[0],away[-1]) if away else None}, hangs {-low:.1f} mm down; a pull turns it {"shut" if worst<0 else "open"} with {abs(worst):.2f} mm of lever',flush=True)
     return bad
 if __name__=='__main__':
-    with tempfile.TemporaryDirectory(prefix='gfd-latch-') as d: bad=check(build(d,PLANT),'cover latch')
+    with tempfile.TemporaryDirectory(prefix='gfd-latch-') as d:
+        bad=check(build(d,PLANT),'cover latch'); D=build(d,code={'drawn':'rc_unit("drawer_face");','printed':'front();'}); v=(D['drawn']-D['printed']).volume()+(D['printed']-D['drawn']).volume()
+    print(f'  the front in the page\'s picture and the one that is printed: {v:.1f} mm3 differ')
+    if v>.5: bad.append('the page draws something in the front that nobody prints')
     for b in bad: print('  '+b+' BAD')
     print('cover latch: '+(f'{len(bad)} BAD' if bad else 'ok')); sys.exit(1 if bad else 0)

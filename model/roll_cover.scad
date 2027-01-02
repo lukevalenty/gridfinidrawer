@@ -327,7 +327,7 @@ module rc_unit(n) {
     else if (n == "drawer_side_left") { side(); rc_view_words("side_left"); }
     else if (n == "drawer_side_right") { translate([gw, 0, 0]) mirror([1, 0, 0]) side(); rc_view_words("side_right"); }
     else if (n == "front_pin_left" || n == "front_pin_right") pn_home(n == "front_pin_right");
-    else if (n == "drawer_face") { front(); key_in_place(); translate([gw, 0, 0]) mirror([1, 0, 0]) key_in_place(); rc_view_words("front"); }
+    else if (n == "drawer_face") { front(); rc_view_words("front"); }
     else if (n == "handles") handle_at(0);
     else if (n == "drawer_cover_edge") translate([0, -cl_pin, -c_tt / 2]) { edge_bar(); edge_tabs(); }
     else for (i = [30 : 2 : 40]) let (k = i == 30 ? c_n : 1) if (n == str("drawer_cover_", i)) translate([gw, 0, -c_tt / 2]) rotate([0, 0, 180]) {      // (a slat 3.0 thick .. 4.0 thick; 3.0: the last one)
