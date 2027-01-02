@@ -116,7 +116,7 @@ function tint(I, f, only) {
 // One step for Undo, in one cabinet or in several. f(I) -> { paint, set }, set: other settings. false: nothing changed
 const canon = p => J(['body', 'text', 'use', 'piece'].map(w => Object.entries((p || {})[w] || {}).map(([k, v]) => [k, typeof v === 'string' ? v : Object.entries(v).sort()]).sort((a, b) => a[0] < b[0] ? -1 : 1)));
 function change(ids, f) {
-  const N = ids.map(id => [id, info(id), f(info(id))]).filter(([, I, n]) => n && (n.set || canon(n.paint) !== canon(I.paint))); if (!N.length) return false; mine = true;
+  const N = ids.map(id => [id, info(id), f(info(id))]).filter(([, I, n]) => n && (n.set || canon(n.paint) !== canon(I.paint))); if (!N.length) return false; mine = true; for (const [, I, n] of N) n.paint = Skins.chosen(I.paint, n.paint, I.get, I.bed);
   try {
     if (N.length === 1 && N[0][0] === active()) { const n = N[0][2]; G.state.paint = n.paint; if (n.set) G.setMany(n.set); G.repaint(); if (!n.set) G.save(); }
     else Project.change(q => { for (const [id, , n] of N) { const i = Project.item(id, q); i.state = { ...(n.set ? S.withParams({ state: i.state }, n.set).state : i.state), paint: n.paint }; } });

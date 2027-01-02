@@ -23,8 +23,8 @@ const now = () => { const t = G.state.paint.theme; if (!t) return null; if (bare
 const KEEP = ['feet', 'bins', 'joining', 'lock_portal'], only = (o, f) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => f(k)));
 function dressed(paint, ref, get, { wall, k } = {}) {
   const was = paint.theme, stays = was && was.id === ref.id || k !== undefined, p = stays ? { ...paint, body: { ...paint.body }, piece: { ...paint.piece } } : { body: only(paint.body, g => KEEP.includes(g)), text: only(paint.text, g => g === 'bins'), use: {}, piece: only(paint.piece, g => KEEP.includes(g)) };
-  if (k !== undefined) { p.theme = { ...(was || {}), one: { ...((was || {}).one || {}), [k]: ref } }; p.piece = only(p.piece, q => (Paint.piece(q) || {}).n !== k); if (p.art) { p.art = p.art.filter(l => l.on !== 'front_' + k); if (!p.art.length) delete p.art; } }
-  else { const out = Object.entries((was || {}).one || {}).filter(([, r]) => r.id === Theming.NONE.id); p.theme = { ...ref, ...(wall ? { wall } : {}), ...(out.length ? { one: Object.fromEntries(out) } : {}) }; }      // (a drawer that somebody left out stays left out)
+  if (k !== undefined) { p.theme = { ...(was || {}), one: { ...((was || {}).one || {}), [k]: ref } }; if (p.theme.hand) p.theme.hand = [...p.theme.hand].map((c, i) => i === k + 1 ? '0' : c).join(''); p.piece = only(p.piece, q => (Paint.piece(q) || {}).n !== k); if (p.art) { p.art = p.art.filter(l => l.on !== 'front_' + k); if (!p.art.length) delete p.art; } }
+  else { const out = Object.entries((was || {}).one || {}).filter(([, r]) => r.id === Theming.NONE.id); p.theme = { ...ref, ...(wall ? { wall } : {}), ...(stays && was.hand ? { hand: was.hand } : {}), ...(out.length ? { one: Object.fromEntries(out) } : {}) }; }      // (a drawer that somebody left out stays left out)
   Theming.settle(p, get); return p;
 }
 const cabs = () => Project.now ? Project.now.cols.flat() : [];

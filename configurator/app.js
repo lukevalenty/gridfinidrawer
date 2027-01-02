@@ -205,9 +205,11 @@ function drawerName(k) { const n = value('num_drawers'), t = value('label_holder
 function slot(scope, k, what, v) {
   if (scope === 'piece') k = Paint.keep(k);
   const key = scope === 'piece' ? what : k; if (v === undefined) return ((scope === 'piece' ? state.paint.piece[k] : state.paint[what]) || {})[key];      // (looking leaves nothing behind)
+  const P = state.paint, was = what === 'body' && P.theme && window.Skins ? { ...P, body: { ...P.body }, piece: { ...P.piece, ...(P.piece[k] ? { [k]: { ...P.piece[k] } } : {}) } } : null;
   const box = scope === 'piece' ? (state.paint.piece[k] = state.paint.piece[k] || {}) : (state.paint[what] = state.paint[what] || {});
   if (v === null) delete box[key]; else box[key] = v;
   if (scope === 'piece' && !Object.keys(box).length) delete state.paint.piece[k];
+  if (was) P.theme = Skins.chosen(was, P, value, state.bed).theme;      // (chosen by hand under a theme: the pattern stands on it)
 }
 $('edges').addEventListener('change', e => { if (e.target.checked) buildEdges(); else { clearEdges(); draw(); } });
 $('fit').addEventListener('click', () => frame(frontView));

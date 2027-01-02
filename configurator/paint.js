@@ -174,7 +174,7 @@ function moveFronts(paint, from) {
     from.forEach((was, n) => { const q = was === undefined ? null : (paint.piece || {})[each(k, was)]; if (q) o.piece[each(k, n)] = q; });
   }
   if (paint.art) { o.art = paint.art.flatMap(l => { const m = /^front_(\d+)$/.exec(l.on); if (!m) return [l]; const n = from.indexOf(+m[1]); return n < 0 ? [] : [{ ...l, on: 'front_' + n }]; }); if (!o.art.length) delete o.art; }
-  if (paint.theme) { const by = m => m && Object.fromEntries(from.flatMap((was, n) => m[was] ? [[n, m[was]]] : [])), t = o.theme = { ...paint.theme }; if (t.one) t.one = by(t.one); if (t.c) { t.c = { ...t.c }; for (const w of ['face', 'handle', 'scoop', 'label', 'ink', 'inside', 'sideInk']) if (t.c[w]) t.c[w] = by(t.c[w]); } if (!t.id && !Object.keys(t.one || {}).length) delete o.theme; }
+  if (paint.theme) { const by = m => m && Object.fromEntries(from.flatMap((was, n) => m[was] ? [[n, m[was]]] : [])), t = o.theme = { ...paint.theme }; if (t.one) t.one = by(t.one); if (t.hand) { t.hand = (t.hand[0] + from.map(was => t.hand[was + 1] || '0').join('')).replace(/0+$/, ''); if (t.hand === '8') delete t.hand; } if (t.c) { t.c = { ...t.c }; for (const w of ['face', 'handle', 'scoop', 'label', 'ink', 'inside', 'sideInk']) if (t.c[w]) t.c[w] = by(t.c[w]); } if (!t.id && !Object.keys(t.one || {}).length) delete o.theme; }
   return o;
 }
 // what single drawers have of their own: { drawer_side_left: { body, text } ... } of drawer n; and the same given to one
