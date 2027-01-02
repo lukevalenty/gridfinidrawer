@@ -132,6 +132,8 @@ function once(D, defs, state) {
     if ((value('drawer_back_thickness') || value('wall_thickness')) < need) { put('drawer_back_thickness', need); note('drawer_back_thickness', `drawer backs ${need} mm`); }
   }
   if (value('feet') && ['bar', 'L'].includes(value('foot_shape')) && value('foot_w') && value('foot_w') < 6) move('foot_w', 6, 'foot width under the wall');      // (the model leaves narrower ones out: ft_stem_min in lib/feet.scad)
+  // (the hollows for the legs of L feet lie over the click of the sides: lib/feet.scad: ft_hollow. A top under 5.9, from an old link, has no room for both and stays as it was)
+  if (value('feet') && value('foot_dimples') && value('foot_shape') === 'L') { const most = Math.floor(((value('panel_thickness') || value('wall_thickness')) - 4.9) * 10 + 1e-6) / 10; if (most >= 1 && value('foot_protrude') > most) move('foot_protrude', most, 'height of the feet'); }
   if (value('feet') && ['round', 'square'].includes(value('foot_shape')) && value('foot_d') > Fit.footMost(value)) move('foot_d', Math.max(8, Fit.footMost(value)), 'foot width');
   if (value('grid_depth') === 2) {      // (the pockets for joining keys take room from the feet of the walls: a longer key has narrower ones)
     const room = n => Math.min(...Together().wallFeet(k => k === 'sbs_key_len' ? n : value(k)) || [2]) > 1; let n = value('sbs_key_len'); while (n < 28 && !room(n)) n++; if (room(n)) move('sbs_key_len', n, 'key length');

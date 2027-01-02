@@ -143,7 +143,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `foot_d` | Foot width | 8 to 14 | 11 | Round and square feet. |
 | `foot_w` | Foot width under the wall | 6 to 22, 0 = automatic | automatic | Bar and L feet. |
 | `foot_len` | Foot length | 14 to 70 | 40 | L feet. |
-| `foot_protrude` | How far the feet stand out | 1 to 3 | 1.6 |  |
+| `foot_protrude` | How far the feet stand out | 1 to 3 | 1.6 | L feet at most 2.6 mm: deeper hollows in the top would not print. |
 | `foot_dimples` | Dimples in the top for stacking | yes, no | yes | The feet of a cabinet on top sit in them. |
 | `stack_any` | Stacks on any cabinet of its size | yes, no | no | Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn't match tops and bottoms printed before. Only matters from a width of 4. |
 | `bottom_edge_closed` | Closed front edge | yes, no | no | For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can't stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”. |

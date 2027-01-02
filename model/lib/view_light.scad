@@ -234,7 +234,7 @@ function vl_foot(f, e) = ft_big() ? [for (i = [0 : 3], j = [0 : 4]) let (r = max
 function vl_feet_at() = ft_big() ? [for (p = ft_pads(), c = p[0]) c] : ft_feet();
 module vl_feet() if (!ft_solid()) let (z = cab_z0 - panel_t) color("#2c2c2c") for (f = vl_feet_at()) vl_loft([[vl_foot(f, -0.6), z - foot_protrude], [vl_foot(f, 0), z - foot_protrude + 0.6], [vl_foot(f, 0), z]]);
 module vl_feet_solid() let (z = cab_z0 - panel_t) for (f = vl_feet_at()) let (q = fs_prof()) vl_loft([for (i = [len(q) - 1 : -1 : 0]) [vl_foot(f, q[i][1]), z - q[i][0]]]);
-module vl_dimples() if (foot_dimples) let (z = cab_z1 + panel_t, s = foot_snap) for (f = vl_feet_at()) vl_loft([for (q = [[-foot_protrude - 0.3, 0.3], [-1.1 - s, 0.3], [-0.8, -s], [1, 1.8 - s]]) [vl_foot(f, q[1]), z + q[0]]]);
+module vl_dimples() if (foot_dimples) let (z = cab_z1 + panel_t, s = foot_snap) for (f = vl_feet_at()) vl_loft([for (q = [[-ft_hollow(), 0.3], [-1.1 - s, 0.3], [-0.8, -s], [1, 1.8 - s]]) [vl_foot(f, q[1]), z + q[0]]]);
 module vl_back() { bk_tooth(); vl_back_body(); }
 module vl_back_body() difference() {
     xb_blank();

@@ -37,6 +37,9 @@ CASES={
  **{f'{u}, {w}':(dict(grid_width=3,grid_depth=3,num_drawers=3,drawer_bin_units=[u if k==i else 5 for i in range(3)],drawer_slides='sliders'),'drawer_face',k,dict(names=1)) for u in('low 2','low 3') for k,w in((0,'lowest'),(1,'between others'),(2,'highest'))},
  'body and front, thin floor, fold-out pull, 6 units':(dict(grid_width=4,grid_depth=3,num_drawers=1,drawer_bin_units=[6],covered_drawers=False,low_drawers=True,grid_extra_thickness=3,handle_style='flip_pull',**BF),'drawer_face',0,dict(skin=.75,wall=1.)),
  'body and front, thin floor, fold-out pull, 5 units':(dict(grid_width=4,grid_depth=3,num_drawers=1,drawer_bin_units=[5],covered_drawers=False,low_drawers=True,grid_extra_thickness=3,handle_style='flip_pull',**BF),'drawer_face',0,dict(skin=.75,wall=1.)),
+ 'thin top, L feet':(dict(grid_width=3,grid_depth=3,num_drawers=2,panel_thickness='least',foot_shape='L'),'cabinet_top',0,dict(skin=.45,open=1)),
+ 'feet that stand out far, L feet':(dict(grid_width=3,grid_depth=3,num_drawers=2,foot_protrude='most',foot_shape='L'),'cabinet_top',0,dict(skin=.45,open=1)),
+ 'thin bottom, feet to push in':(dict(grid_width=3,grid_depth=3,num_drawers=2,panel_thickness='least',foot_shape='L',feet_style='push_in'),'cabinet_bottom',0,dict(skin=.45)),
 }
 def skins(m,lim,H=.1):          # runs of plastic from bed to top that are shorter than lim
     b=m.bounding_box(); n=int(round((b[5]-b[2])/H)); k=int(round(lim/H)); E=m3.CrossSection(); S=[m.slice(b[2]+(i+.5)*H) for i in range(n)]; s=lambda i:S[i] if 0<=i<n else E; o=[]

@@ -372,7 +372,11 @@ module ft_big_printed(p) translate([0, 0, -min(foot_print_gap, 0.02)]) { ft_big_
 // (the oversize seat starts at the panel's face, so nothing stands out beside the pad)
 module ft_big_tpu(p) difference() { union() { ft_big_pad(p); ft_big_seat(p, foot_fit, 0); ft_big_anchors(p, foot_fit); } ft_big_relief(p); }
 // dimple, as ft_dimple(), built piece by piece (each piece is convex, so each slope is an exact hull)
-module ft_big_dimple(p) let (h = foot_protrude + 0.3, s = foot_snap,
+// How deep the dimples in the top are. The legs of L feet lie over the room in which the sides' click bends (lib/joints_solid.scad: sc_cut): 0.5 of roof has to stay over it, or its threads end in the air.
+// In a thin top, or for feet that stand out far, that room gets lower first (sc_up), down to 4.4. Then a pad cannot go in deeper: the page lets such feet stand out no further (configurator/rules.js)
+function ft_over_click() = feet && foot_dimples && foot_shape == "L" && panel_t > 5.9 - 1e-6;      // (a thinner top, in old links only, has no room for both: it stays as it was)
+function ft_hollow() = ft_over_click() ? min(foot_protrude + 0.3, panel_t - 4.9) : foot_protrude + 0.3;
+module ft_big_dimple(p, h = foot_protrude + 0.3) let (s = foot_snap,
                              prof = [[-h, 0.3], [-0.5 - (0.3 + s) - 0.3, 0.3], [-0.8, -s], [0, -s + 0.8], [1, -s + 1.8]])
     translate([0, 0, cab_z1 + panel_t]) for (c = p[0], i = [0 : len(prof) - 2]) hull()
         for (q = [prof[i], prof[i + 1]]) translate([0, 0, q[0]]) linear_extrude(eps) ft_rr(c, q[1]);
@@ -383,7 +387,7 @@ module feet_bottom_cut() if (ft_solid()) {} else if (ft_big()) { for (p = ft_pad
     else for (f = ft_feet()) if (feet_style == "printed") ft_anchor_cavity(f); else ft_socket(f);
 // the printed-in TPU feet as one part, in the bottom panel's frame (assembly coordinates)
 module feet_printed() if (ft_big()) { for (p = ft_pads()) ft_big_printed(p); } else for (f = ft_feet()) ft_printed_foot(f);
-module feet_top_cut() if (foot_dimples) { if (ft_big()) { for (p = ft_pads()) ft_big_dimple(p); } else for (f = ft_feet()) ft_dimple(f); }
+module feet_top_cut() if (foot_dimples) { if (ft_big()) { for (p = ft_pads()) ft_big_dimple(p, ft_hollow()); } else for (f = ft_feet()) ft_dimple(f); }
 module feet_assembly() if (!ft_solid()) color("#2c2c2c")
     if (feet_style == "printed") feet_printed();
     else if (ft_big()) { for (p = ft_pads()) ft_big_tpu(p); }

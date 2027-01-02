@@ -100,7 +100,7 @@ const L = {
   foot_d: ['feet', 'Foot width', 'Round and square feet.', 'diameter', { r: [8, 14, 0.5] }],
   foot_w: ['feet', 'Foot width under the wall', 'Bar and L feet.', '', { r: [0, 22, 0.5], auto: 18, least: 6, was: [0.5, 22] }],
   foot_len: ['feet', 'Foot length', 'L feet.', '', { r: [14, 70, 1] }],
-  foot_protrude: ['feet', 'How far the feet stand out', '', 'height', { r: [1, 3, 0.1] }],
+  foot_protrude: ['feet', 'How far the feet stand out', 'L feet at most 2.6 mm: deeper hollows in the top would not print.', 'height', { r: [1, 3, 0.1] }],
   foot_dimples: ['feet', 'Dimples in the top for stacking', 'The feet of a cabinet on top sit in them.', 'stack'],
   stack_any: ['feet', 'Stacks on any cabinet of its size', 'Every cabinet gets the same feet and a notch in its front edge, and tips a little more easily without a lock. Doesn\'t match tops and bottoms printed before. Only matters from a width of 4.', 'stack mix'],
   bottom_edge_closed: ['feet', 'Closed front edge', 'For the lowest cabinet of a stack: no notch in the front edge of its bottom. It can\'t stand on a cabinet with a lock then. Only matters with a lock, or with “Stacks on any cabinet of its size”.', 'stack notch lowest'],

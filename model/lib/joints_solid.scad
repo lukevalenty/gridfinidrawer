@@ -53,7 +53,7 @@ function sc_long(e) = ol(drawer_units(e > 0 ? num_drawers - 1 : 0));
 function sc_r(e) = e < 0 ? (sc_long(e) ? 26 : 20) : sc_long(e) && grid_width > 1 ? 30 : 26;
 function sc_t(e) = e < 0 ? 2 : sc_long(e) && grid_width == 1 ? 2.2 : 2.8;
 function sc_thumb(e) = sc_long(e) ? 15 : 10.4;
-function sc_up(e) = e > 0 ? 1.8 : 1.1;           // how far it can be pressed: a third more than it needs, so nobody bends it too far
+function sc_up(e) = e > 0 ? (ft_over_click() ? min(1.8, max(1.4, panel_t - foot_protrude - 1 - sc_t(e))) : 1.8) : 1.1;           // how far it can be pressed: a third more than it needs, so nobody bends it too far. (Less where a foot's dimple lies over it: lib/feet.scad: ft_hollow)
 function sc_pd(e) = sc_h(e) - 0.2;               // its hollow
 function sc_f(e) = sc_l - sc_h(e) * sc_lean + sd_g(0.28, 2);         // its front edge, at the bed
 function sc_end() = sc_e + sd_g(0.35, 2);
