@@ -411,7 +411,8 @@ function tidy(list, known = () => true) {
   return out;
 }
 // the layer that lies on a face: a drawer's own goes before the one over all fronts
-const layerOf = (art, key) => (art || []).find(l => l.on === key) || (/^front_/.test(key) ? (art || []).find(l => l.on === 'fronts') : null) || null;
+// theme: of the cabinet (paint.theme). A theme that one drawer has for itself goes before a picture over all fronts, or nothing of it would be seen; a picture on that front alone goes before both
+const layerOf = (art, key, theme) => { const own = (art || []).find(l => l.on === key); if (own || !/^front_/.test(key)) return own || null; const r = theme && theme.one && theme.one[key.slice(6)]; return r && r.id && r.id !== 'none' ? null : (art || []).find(l => l.on === 'fronts') || null; };
 // the lightest and darkest of a picture, without the last two in a hundred
 function tones(img) { const v = [], s = Math.max(1, Math.floor(Math.sqrt(img.w * img.h / 9000))); for (let y = 0; y < img.h; y += s) for (let x = 0; x < img.w; x += s) { const i = 4 * (y * img.w + x); if (img.data[i + 3] > 127) v.push(lab(img.data[i], img.data[i + 1], img.data[i + 2])[0]); } v.sort((a, b) => a - b); return v.length ? [v[Math.floor(v.length * 0.02)], v[Math.floor(v.length * 0.98)]] : [0, 1]; }
 

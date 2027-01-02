@@ -116,7 +116,7 @@ function scans(paint, c, on, bed) {
 // The name on a part with a picture takes one of the picture's colors, whichever shows best: one spool less. '': the picture has none that shows
 const ART_ON = { cabinet_side_left: 'left', cabinet_side_right: 'right', cabinet_top: 'top' };
 function inkOf(paint, k, on, bed) {
-  const p = piece(k), l = paint.art && A.layerOf(paint.art, p.of === 'drawer_face' ? 'front_' + p.n : ART_ON[k] || '-'), t = !l && paint.theme && Themed() && p.g !== 'label' ? Themed() : null; if (l && (l.ink === 'groove' || l.how === 'relief' && l.ink !== 'steps')) return '';
+  const p = piece(k), l = paint.art && A.layerOf(paint.art, p.of === 'drawer_face' ? 'front_' + p.n : ART_ON[k] || '-', paint.theme), t = !l && paint.theme && Themed() && p.g !== 'label' ? Themed() : null; if (l && (l.ink === 'groove' || l.how === 'relief' && l.ink !== 'steps')) return '';
   const r = t && t.of(paint.theme, p.n), a = r && t.about(r.id), list = l ? (l.colors || []).slice(1, A.nOf(l)) : a && (p.of === 'drawer_face' || ART_ON[k] || Themed().shows(r, a) && /^drawer_side/.test(p.of || '')) ? t.printed(r, paint.theme) : []; if (!list.length) return '';
   const see = c => contrast(F.get(c).hex, F.get(on).hex), best = l => { const c = l.filter(Boolean).map(x => sticks(onPrinter(x, bed), on, bed)).sort((a, b) => see(b) - see(a))[0]; return c && see(c) >= SEEN ? c : ''; };
   return best(list) || (r && r.most ? best(Object.values((paint.theme.c || {}).ink || {})) : '');      // (a theme that was cut down to the printer's places: then the black or white of its labels, which is there already)

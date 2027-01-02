@@ -51,13 +51,16 @@ let held = '', heldIn = ''; function holds() {
   for (const it of P.items) { const mine = it.id === P.active, at = mine ? G.state : it.state, t = (at.paint || {}).theme; if (!t) continue; const q = { ...as(t), ...(t.one ? { one: Object.fromEntries(Object.entries(t.one).map(([k, r]) => [k, as(r)])) } : {}) }; if (J(q) === J(t)) continue; const paint = { ...at.paint, theme: q }; Theming.settle(paint, mine ? G.value : Project.facts(it.id).get); if (mine) { G.state.paint = paint; G.repaint(); } else it.state = { ...at, paint }; }
 }
 const follow = () => { try { holds(); frames(); } catch (e) { reportError(e); } };
+// (pictures of one's own in all cabinets: how many)
+const pictures = () => Project.now ? Project.now.items.reduce((n, i) => n + (((i.id === Project.now.active ? G.state : i.state).paint || {}).art || []).length, 0) : 0;
 function put(ref, where = scope, soon) {      // soon: it is in the design at once, but painted and saved by the one who asks (themes_tune.js)
-  ref = within(ref); if (window.Tune) Tune.pay();      // (the choice before this one is a step of Undo of its own)
+  const own1 = pictures(); ref = within(ref); if (window.Tune) Tune.pay();      // (the choice before this one is a step of Undo of its own)
   if (where === 'wall' || where === 'each') {
     const S = standing(), W = where === 'wall' ? ThemeGeo.wall(S, Render.U) : null, V = where === 'each' ? (l => S.map((_, i) => l[i % l.length]))(kin(ref, S.length)) : null;
     Project.change(q => { S.forEach((c, i) => { const it = Project.item(c.id, q), w = W && W[i] && W[i].wall; it.state = { ...it.state, paint: dressed({ body: {}, text: {}, use: {}, piece: {}, ...it.state.paint }, V ? V[i] : ref, c.get, w ? { wall: [w.x, w.y, w.w, w.h, w.i, w.n] } : {}) }; }); });
   } else { G.state.paint = dressed(G.state.paint, ref, G.value, typeof where === 'number' ? { k: where } : {}); if (!soon) { if (on && where === scope && window.Tune && Tune.Draw.able && !Theming.lacks(ref, Theming.geo(G.value, { id: ref.id }))) Tune.lay(ref); else { if (window.Tune) Tune.check(null); G.repaint(); G.save(); } } }
   whole(); reveal(ref); drawSoon(); showAll(where === 'wall' || where === 'each');
+  const gone = own1 - pictures(); if (gone > 0) UI.tell(`${Theming.about(ref.id).name} is there now in place of your ${gone > 1 ? 'pictures' : 'picture'}.`, true);
 }
 // one picture over all cabinets: then all of them are in the view, none faded
 let broad = false; function showAll(v) { if (window.Look) return; if (v === broad || !window.Workspace) return; broad = v; Workspace.select(v ? { type: 'project' } : { type: 'cabinet', id: Project.now.active }, { quiet: true, force: true, stayPage: true }); requestAnimationFrame(() => { if (on && !v) look(); }); }

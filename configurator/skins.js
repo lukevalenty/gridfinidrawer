@@ -20,7 +20,7 @@ const keysOf = (part, k) => part === 'drawer_face' ? ['front_' + k, 'scoop_' + k
 // the same, only those that this part really has: a fold-out handle is a part of its own, the standing one is on the front
 const onPart = (get, part, k) => keysOf(part, k).filter(key => { if (!units()) return !/^(scoop|handle)/.test(key); const f = design(get).at.get(key); return f && (f.part === part || part === 'drawer_face' && f.part === 'drawer_face_pull'); });
 function on(paint, key, get) {
-  const m = /^(scoop|handle)_(\d+)$/.exec(key), l = Art.layerOf(paint.art, m ? 'front_' + m[2] : key);
+  const m = /^(scoop|handle)_(\d+)$/.exec(key), l = Art.layerOf(paint.art, m ? 'front_' + m[2] : key, paint.theme);
   if (l) { if (!m) return { layer: l }; const w = m[1] === 'handle' ? l.handle === 'plain' || design(get).at.get(key).part !== 'handles' ? 'plain' : 'pattern' : l[m[1]]; if (w === 'pattern' && l.how !== 'relief') return { layer: l }; if (m[1] === 'scoop' && w === 'plain' && l.scoop_color) return { plain: l.scoop_color }; return null; }
   if (!Theming) return null; const t = Theming.surface(paint, key, get); if (!t) return null; if (t.plain) { const c = (((paint.theme || {}).c || {}).scoop || {})[+m[2]]; return c ? { plain: c } : null; } return { theme: t };
 }
@@ -72,7 +72,7 @@ const LOW = { half: 31.8, deep: 23, least: 0.6 };
 function lowered(q, f, get) { const lock = (get('drawer_lock') || 'none') !== 'none', c = f.x + f.w / 2; for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { const k = j * q.w + i; let v = LOW.least + Math.max(0, q.H[k]); if (lock) { const x = Math.abs(q.x + (i + 0.5) * q.cell - c) - LOW.half, y = q.y + (j + 0.5) * q.cell - f.y - LOW.deep, d = Math.hypot(Math.max(0, x), Math.max(0, y)); v = Math.min(v, LOW.least + d); } q.H[k] = v; } return q; }
 function cropH(q, f) { const c = q.cell, i0 = Math.round((f.x - 1 - q.x) / c), j0 = Math.round((f.y - 1 - q.y) / c), w = Math.ceil((f.w + 2) / c), h = Math.ceil((f.h + 2) / c), A = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i + i0, y = j + j0; if (x >= 0 && y >= 0 && x < q.w && y < q.h) A[j * w + i] = q.H[y * q.w + x]; } return { w, h, cell: c, x: q.x + i0 * c, y: q.y + j0 * c, H: A }; }
 const sign = (paint, k, what) => {
-  const l = Art.layerOf(paint.art, 'front_' + k), t = Theming && Theming.of(paint.theme, k), a = t && Theming.about(t.id), s = () => Theming.sign(paint, k); if (what === 'drawer_face') return l ? J([k, l]) : t ? s() : '';
+  const l = Art.layerOf(paint.art, 'front_' + k, paint.theme), t = Theming && Theming.of(paint.theme, k), a = t && Theming.about(t.id), s = () => Theming.sign(paint, k); if (what === 'drawer_face') return l ? J([k, l]) : t ? s() : '';
   if (what === 'handles') return l ? l.handle !== 'plain' && l.how !== 'relief' ? J([k, l]) : '' : t && Theming.want(t, a).handle === 'pattern' ? s() : ''; return t && (a ? Theming.shows(t, a) : ((paint.theme || {}).c || {}).sides) ? s() : '';
 };
 const api = { use, faces: get => design(get).all, groups: get => design(get).faces, face: (get, key) => design(get).at.get(key), on, skin, climbs, keysOf, onPart, pieceOf, surfaceOf, sign, merge, crop, landTop, forget() { done.clear(); } };
