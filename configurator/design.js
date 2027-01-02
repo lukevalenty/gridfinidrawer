@@ -84,6 +84,12 @@ function Design(defs) {
     const raw = n => n in st.params ? st.params[n] : rawDefault(n), a = Fit.auto(st, raw);
     return n => !under && n in st.params ? st.params[n] : n in a ? a[n] : rawDefault(n);
   }
+  // What is the same as the automatic value is no choice: it goes. But not when something else would change with it: who chose engraved names has plain levers too, and keeps them where names in color would not
+  // fit anyway (fit.js: auto). names: only these settings
+  function unchosen(st, names = Object.keys(st.params)) {
+    const P = st.params, under = look(st, true), all = () => { const g = look(st); return ShareCode.AUTO.map(g); }, was = all();
+    for (const k of names) if (k in P && same(P[k], under(k))) { const v = P[k]; delete P[k]; if (!same(all(), was)) P[k] = v; }
+  }
   // A design of any age as a state of today, with st.told: what had to be changed, in sentences. Only settings, choices, printers and
   // filaments that exist get through, whatever is in it. Throws Error('newer') for one from a later version of the page: never half open it.
   // bed: open it for this printer instead of its own.
@@ -145,8 +151,7 @@ function Design(defs) {
     if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'simple_drawer_build') && belongs('simple_drawer_build')) st.params.simple_drawer_build = 'body_front';      // (the oldest tables do not name it)
     if ((o.defaults || 0) < OLD_LOCK && !own(params, 'lock_type') && belongs('lock_type')) { delete st.params.lock_type; if (look(st)('drawer_lock') !== 'none') st.params.lock_type = 'click'; }
     if (!own(obj(o.auto), 'lever_marks') && !own(st.params, 'lever_marks')) st.params.lever_marks = 'follow';      // (automatic only since the evening of 24 December)
-    const under = look(st, true);
-    for (const k of Object.keys(st.params)) if (same(st.params[k], under(k))) delete st.params[k];
+    unchosen(st);
     // simple drawers in one piece had the standard handle low on the front once
     if ((o.defaults || 0) < OLD_PULL && look(st)('simple_drawer_build') === 'one_piece' && Drawers.list(look(st)).some(d => d.apart === 'pull')) told.push('The simple drawers get a separate front now: the standard handle needs one.');
     st.told = told; if (o.no > 0) st.no = o.no;
@@ -170,7 +175,7 @@ function Design(defs) {
     const params = {}; for (const [k, v] of Object.entries(obj(o.params))) if (!def.has(k) || Labels.of(def.get(k)).group !== 'view') params[k] = v; if (no > 1) params.cabinet_number = no; else if (no) delete params.cabinet_number;
     return JSON.parse(JSON.stringify(light({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(o.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) }, back)));
   }
-  return { sane, look, read, write, forLink, asMade, isAuto, rawDefault };
+  return { sane, look, unchosen, read, write, forLink, asMade, isAuto, rawDefault };
 }
 Object.assign(Design, { V, EACH, GONE, ofJoints, SKIP_SECTIONS, SKIP_PARAMS, plainText, printable });
 if (node) module.exports = Design; else root.Design = Design;

@@ -401,7 +401,7 @@ function Plain({ design, defs, looks, address }) {
       }
     });
     if (st.use === 'carry') { const off = [get('grid_width') < 3 && get('drawer_lock') === 'none' && !wanted.has('drawer_lock') ? 'the lock' : '', (get('grid_width') < 4 || get('grid_depth') < 4) && !get('carry_handle') && !wanted.has('carry_handle') ? 'the carry handle' : ''].filter(Boolean); if (off.length) tell(`A carry case without ${off.join(' and ')}: ${off.length > 1 ? 'the lock needs a width of 3 or more, the handle' : off[0] === 'the lock' ? 'it needs a width of 3 or more.' : 'it'}${off.join().includes('carry') ? ' needs a width and a depth of 4 or more.' : ''}`); }
-    for (const k of wanted.keys()) if (k in P && same(P[k], under(k))) delete P[k];      // (as on the page: what is so anyway is not a choice)
+    design().unchosen(st, [...wanted.keys()]);      // (as on the page: what is so anyway is not a choice)
     for (const [a, b] of Paint.swapped(st.paint, st.bed)) if (st.chosen) tell(`${Filaments.get(a).label}: there are no settings for it on ${whoBed}. ${Filaments.get(b).label} is used.`);
     now.forEach((d, i) => { if (Drawers.strain(d, st.load) === 'warn') hint(i, 'without sliders it is not strong enough for this weight.'); if (d.lane && !Bottoms.longEnough(d.lane, get('grid_depth'))) hint(i, `new ${BOTTOM_NAMES[d.lane]} are up to ${Bottoms.LANES[d.lane].long} mm long, but the drawer is ${get('grid_depth') * 42} mm deep inside.`); });
     for (const [t, l] of hints) notes.push(`Drawer${l.length > 1 ? 's' : ''} ${list(ranges(l))}: ${t}`);
