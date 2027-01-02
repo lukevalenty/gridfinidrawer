@@ -574,7 +574,7 @@ async function savable(say) {
 }
 // A list of parts in their print position: {meshes, hardware}. over: settings that are different for this; say(i, part): it is being made. One run at a time (making).
 // st: the parts of another design (a whole state), not of the one on the screen
-// own: (e, part) -> a promise of the part, for parts of an older design (spare.js)
+// own: (e, part) -> a promise of the part, for a spare part, also one of an older design (spare.js). st is its design then: a picture or a pattern on it is that design's, not the one on the screen
 // Patterns and maps of these designs have to be here before anything is planned: without them the fronts would come out plain and flat, and nobody would know. Waits for them, or says why there is no file
 const WAIT = 60000, MAPLESS = 'The heights of the map on this design are not here, so its fronts would come out flat. No file was made. Open Themes and load the map there, or open the project file it is in.', LIBLESS = 'The patterns of this design could not be loaded, so its fronts would come out plain. No file was made. This needs the internet: try again when you are online.';
 async function patterns(states = [state]) {
@@ -585,7 +585,7 @@ async function patterns(states = [state]) {
   }
 }
 async function makeMeshes(plan, over, say, stopped, st, own, again) {
-  if (!own && plan.some(e => e.late)) { await patterns([st || state]); throw Object.assign(new Error('planned too early'), { say: 'The pattern of this design has only just arrived. Please press once more.', late: true }); }
+  if (plan.some(e => e.late)) { await patterns([st || state]); throw Object.assign(new Error('planned too early'), { say: 'The pattern of this design has only just arrived. Please press once more.', late: true }); }
   if (again) over = again.over; const meshes = [], hardware = [], base = again ? again.base : own ? [] : st ? Object.entries(settingsOf(st)).map(([k, v]) => `${k}=${Customizer.toScad(v)}`) : defines().filter(x => !/^part=/.test(x));
   const render = own ? (part, e) => own(e, part) : (part, e) => { const o = { ...over, ...e.over }; return Engine.part([...base.filter(d => !(d.slice(0, d.indexOf('=')) in o)), ...Object.entries(o).map(([k, v]) => `${k}=${Customizer.toScad(v)}`), `part=${JSON.stringify(part)}`, 'print_layout=true', `export_drawer=${e.drawer}`]); };
   // (one that cannot be made says which one it is: err.part)
@@ -631,7 +631,7 @@ const placed = async (L, plan, extra) => { if (extra.to && extra.to.some(l => l.
 // the 3MF for one printer, with its own Bambu Studio settings, so the file opens with the right printer, materials and colours
 async function write3mf(plan, meshes, key, extra) {
   // (whose heights and maps are in a theme has to stand in the file)
-  { const t = window.Topo && state.paint && state.paint.theme, l = t ? [t.id ? t : null, ...Object.values(t.one || {})].filter(Boolean).map(r => Topo.notes(r)).filter(Boolean) : []; if (l.length && !(extra || {}).description) extra = { ...extra, description: ['Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.', ...new Set(l.flatMap(n => [...n.lines, n.sell]).filter(Boolean))].join('\n') }; }
+  { const on1 = (extra || {}).paint || state.paint, t = window.Topo && on1 && on1.theme, l = t ? [t.id ? t : null, ...Object.values(t.one || {})].filter(Boolean).map(r => Topo.notes(r)).filter(Boolean) : []; if (l.length && !(extra || {}).description) extra = { ...extra, description: ['Every part of a GridfiniDrawer cabinet, in print orientation, plated by the configurator.', ...new Set(l.flatMap(n => [...n.lines, n.sell]).filter(Boolean))].join('\n') }; }
   meshes = await held(plan, meshes, extra.hold, extra.say);
   if (Printers.get(key)) return writeOther(plan, meshes, key, extra);
   const bed = { ...BEDS[key] }, pid = bed.profile === undefined ? key : bed.profile;

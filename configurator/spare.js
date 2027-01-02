@@ -90,12 +90,14 @@ async function go() {
   working = true; foot(); say('One moment…');
   try {
     const plan = [], to = [], from = []; let paint = null;
-    for (const s of job.chosen.values()) { const C = await ready(s.cab), x = C.places.find(p => p.k === s.k).parts.find(p => keyOf(s.cab, s.k, p) === s.key); if (!x) continue; plan.push(x.e); to.push([x.place]); from.push(C); paint = paint || C.paint; }
+    // (the patterns of its theme have to be here before a part is planned for the file, or it would come out plain. If they do not come there is no file, and it says why)
+    for (const c of new Set([...job.chosen.values()].map(s => s.cab))) { const s = G.design.read(c.o); if (!s.paint.theme) continue; say('Waiting for the pattern …'); await G.patterns([s]); J.C.delete(c.id + J.bed); }
+    for (const s of job.chosen.values()) { const C = await ready(s.cab), at = C.places.find(p => p.k === s.k).parts, x = at.find(p => keyOf(s.cab, s.k, p) === s.key) || at.find(p => p.words === s.words); if (!x) continue; plan.push(x.e); to.push([x.place]); from.push(C); paint = paint || C.paint; }
     // (cabinets in other colors: every part keeps its own, in a file of one color set each. Usually it is one cabinet)
     const groups = [...new Set(from)], files = [];
     for (const C of groups) {
       const at = plan.map((_, i) => i).filter(i => from[i] === C), mine = at.map(i => plan[i]), own = (e, part) => C.old ? Engine.partOf(C.R.files, Released.ask(C.R, C, e, part)) : Engine.part(Released.ask(C.R, C, e, part));
-      const M = await G.makeParts(mine, {}, (i, e) => say(mine.length > 1 ? `Making part ${i + 1} of ${mine.length}…` : 'Making your part…'), () => working === 'stop', undefined, own); if (working === 'stop') throw new Error('cancelled'); say('Writing the file…');
+      const M = await G.makeParts(mine, {}, (i, e) => say(mine.length > 1 ? `Making part ${i + 1} of ${mine.length}…` : 'Making your part…'), () => working === 'stop', { ...C.st, paint: C.paint, bed }, own); if (working === 'stop') throw new Error('cancelled'); say('Writing the file…');
       const F = await G.write3mf(mine, M.meshes, bed, { paint: C.paint, ...PrintPlan.kit.groundOf('', bed), hold: C.old ? null : () => PrintPlan.kit.holdOf({ ...C.st, paint: C.paint, bed }, bed), hardware: M.hardware, to: at.map(i => to[i]), title: 'Spare part', say }), words = at.map(i => [...job.chosen.values()][i].words);
       const name = `${G.fileName(words.length > 1 ? `spare parts ${words[0]}` : words[0])}${F.ext}`; files.push({ F, name }); await Host.files.save({ filename: name, data: new Blob([F.bytes], { type: F.type }) });
     }
