@@ -140,8 +140,9 @@ const picOf = x => goodPic(pics()[x.id]) || goodPic(x.pic);
 function noRoom(id) { UI.tell('This browser has no room to keep one more project. Save it to a file, or it is gone when you close the page.', true, ['Save to a file', () => Desk.toFile(id)]); }
 // is something of it printed, or planned by hand? Then it is more than its settings
 const inUse = () => !!window.Printed && Printed.all.some(r => r.projects.includes(P.id) && r.plates.some(x => x.state !== 'planned'));
-// the same single cabinet, by the same name, is there already
-function twin() { const a = active(), c = S.codeOf(a); return list().some(x => x.p && x.p.items.length === 1 && (x.p.name || x.p.items[0].name) === a.name && S.codeOf(x.p.items[0]) === c); }
+// the same single cabinet, by the same name and with the same pictures and theme, is there already (a code leaves pictures out, and what of a theme is private. c: colors that follow from the rest: theming.js)
+const painted = st => { const { art, theme } = (S.read(st) || {}).paint || {}; return J([art || 0, theme || 0], (k, v) => k === 'c' && v && typeof v === 'object' ? undefined : v); };
+function twin() { const a = active(), c = S.codeOf(a), q = painted(a.state); return list().some(x => x.p && x.p.items.length === 1 && (x.p.name || x.p.items[0].name) === a.name && S.codeOf(x.p.items[0]) === c && painted(x.p.items[0].state) === q); }
 
 // ---------------------------------------------------------------- names, and how they stand
 const title = () => P.name || 'My project';
@@ -340,7 +341,7 @@ function start() {
   const [home, of] = G.camefrom.split(' '), name = G.state.name; if (of && home !== P.id) { takeIn(P); P = fresh(S.bare(G.state), name); }
   else if (of && of !== P.active) { if (item(of)) P.active = of; else { P.items.push({ id: of, no: free(P), name, who: '', state: S.bare(G.state), from: '', at: 0 }); if (isOwn(G.state)) P.own.push(of); else P.cols.push([of]); P.active = of; } }
   // (an older design was on the screen: it goes to the others as it is, and a new one of today takes its place. An example that nobody has touched is simply today's)
-  if (older(P)) { const was = copy(P), mineOnly = P.items.length > 1 || P.name || G.state.name || !G.state.preset || inUse(); renew(P); if (mineOnly) { kept = [{ p: was, at: was.at || Date.now() }, ...kept.filter(k => k.p.id !== was.id)]; store(); P.id = newId(); P.at = Date.now(); before1 = was; } }
+  if (older(P)) { const was = copy(P), mineOnly = P.items.length > 1 || P.name || !G.example() || inUse(); renew(P); if (mineOnly) { kept = [{ p: was, at: was.at || Date.now() }, ...kept.filter(k => k.p.id !== was.id)]; store(); P.id = newId(); P.at = Date.now(); before1 = was; } }
   sync(); keep();
 }
 let before1 = null;

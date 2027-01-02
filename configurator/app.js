@@ -393,11 +393,10 @@ function buildPresets() {
   for (const p of presets.filter(p => p.example)) $('pre-' + p.id).addEventListener('click', () => applyPreset(p));
 }
 async function applyPreset(p) {
-  const kept = hooks.keep(), step = kept || hooks.anew && hooks.anew(), last = presets.find(x => x.id === state.preset); if (hooks.printer && hooks.printer()) state.bed = hooks.printer();
+  const kept = hooks.keep(), step = kept || hooks.anew && hooks.anew(); if (hooks.printer && hooks.printer()) state.bed = hooks.printer();
   state.params = {}; state.sprung = undefined; state.use = p.use || 'workshop'; state.load = p.load || 'medium'; state.name = '';
   for (const [k, v] of Object.entries(p.params)) if (defs.params.some(x => x.name === k)) state.params[k] = v;
-  // (an example without colors of its own keeps the ones that were picked here, but not those of the example before it)
-  const like = q => JSON.stringify(Paint.clean(q, state.bed)); if (p.paint || last && last.paint && like(last.paint) === like(state.paint)) state.paint = Paint.clean(p.paint || {}, state.bed);
+  state.paint = Paint.clean(p.paint || {}, state.bed);      // (colors that were picked here made what was there somebody's own work: it is under My projects, and the example comes as its picture shows it)
   state.preset = p.id;
   applyFit();
   for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.id === 'pre-' + p.id));
@@ -776,13 +775,14 @@ function applyFit() {
   if (changes.length) syncControls();
   return changes;
 }
-function setupChanged() { noPreset(); applyFit(); syncControls(); save(); request(); }
+// (another printer alone does not make an example somebody's own work, also when the example had to become smaller for it)
+function setupChanged(printer) { if (!printer) noPreset(); applyFit(); syncControls(); save(); request(); }
 $('use').addEventListener('change', () => {
   state.use = $('use').value;
   for (const u of Object.values(Fit.USES)) for (const k of Object.keys(u.params)) delete state.params[k];   // the new use decides these
   setupChanged();
 });
-$('xbed').addEventListener('change', () => { const was = others(); state.bed = $('xbed').value; state.chosen = true; paintMeshes(); setupChanged(); tellOthers(was, {}); });
+$('xbed').addEventListener('change', () => { const was = others(); state.bed = $('xbed').value; state.chosen = true; paintMeshes(); setupChanged(true); tellOthers(was, {}); });
 $('load').addEventListener('change', () => {
   const was = others(); state.load = $('load').value; for (const k of ['grid_extra_thickness', 'open_pockets', 'closed_floor', 'low_drawers']) delete state.params[k];
   setupChanged(); tellOthers(was, {});
@@ -817,12 +817,15 @@ $('xcopy').addEventListener('click', async () => {
   } catch (_) { $('xmsg').textContent = 'The clipboard isn’t available here.'; }
 });
 const plain = () => applyPreset({ ...presets[0], paint: {} });      // (a new design has nothing of the one before it, also not its colors)
-// the example that the design on screen still is, whatever the printer: a printer is chosen for oneself, not for a design. null: it is somebody's own work
+// the example that the design on screen still is, whatever the printer: a printer is chosen for oneself, not for a design. null: it is somebody's own work.
+// A name, a color, a theme or a picture makes it their own as much as another size does (looks: everything that is painted, in one text)
+const looks = (q, bed = state.bed) => JSON.stringify(sorted(Paint.clean(q || {}, bed)));
 const bareOne = st => { const { bed, chosen, preset, name, shelf, sprung, ...o } = D.write(st); return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([n]) => n !== 'drawer_open').sort()) : v); };
 let exampleOf = [null, null];
 function example() {
   if (!D || !presets.length) return null; const now = JSON.stringify(state); if (exampleOf[0] === now) return exampleOf[1]; let hit = null;
-  if (state.preset) hit = presets.find(p => p.id === state.preset) || null; else { const mine = bareOne(state); hit = presets.find(p => { try { return bareOne({ ...state, ...D.read({ v: 1, defaults: ShareCode.DEFAULTS.length - 1, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || state.paint }, state.bed), join: state.join }) === mine; } catch (_) { return false; } }) || null; }
+  const like = state.name ? [] : presets.filter(p => looks(p.paint) === looks(state.paint));
+  if (state.preset) hit = like.find(p => p.id === state.preset) || null; else { const mine = bareOne(state); hit = like.find(p => { try { const t = D.read({ v: 1, defaults: ShareCode.DEFAULTS.length - 1, use: p.use || 'workshop', load: p.load || 'medium', params: p.params }, state.bed); Rules.fit(D, defs.params, t); return bareOne({ ...state, ...t, paint: state.paint, join: state.join }) === mine; } catch (_) { return false; } }) || null; }
   exampleOf = [now, hit]; return hit;
 }
 
@@ -889,8 +892,8 @@ function restore(hotData) {
   let s = hotData && hotData.state;
   if (!s) try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (_) {}
   if (!s || typeof s !== 'object') return false; if (typeof s.of === 'string') camefrom = s.of;
-  // (an example that nobody has touched, from before the design of today: the example as it is now)
-  const p = s.preset && !s.name && ShareCode.madeWith(s) < ShareCode.NOW && presets.find(p => p.id === s.preset); if (p) s = { v: 1, defaults: ShareCode.DEFAULTS.length - 1, preset: p.id, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || s.paint || {}, bed: s.bed, chosen: s.chosen };
+  // (an example that nobody has touched, from before the design of today: the example as it is now. One in colors of somebody's own is theirs: project.js keeps it)
+  const p = s.preset && !s.name && !Object.keys(s.colours || {}).length && ShareCode.madeWith(s) < ShareCode.NOW && presets.find(p => p.id === s.preset && looks(p.paint, s.bed) === looks(s.paint, s.bed)); if (p) s = { v: 1, defaults: ShareCode.DEFAULTS.length - 1, preset: p.id, use: p.use || 'workshop', load: p.load || 'medium', params: p.params, paint: p.paint || {}, bed: s.bed, chosen: s.chosen };
   try { adopt(s); } catch (_) { return false; }      // (from a later version of the page)
   return true;
 }
@@ -961,7 +964,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   g.drawImage(el, (w - el.width * f) / 2, (h - el.height * f) / 2, el.width * f, el.height * f);
   return c.toDataURL('image/jpeg', 0.8);
 }
-window.gfd = { plain, get plainOne() { return !state.name && (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
+window.gfd = { plain, get plainOne() { return (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    view: { scene, camera, controls, renderer, model, place, frame, rest, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
    also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, get files() { return files; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,

@@ -36,7 +36,7 @@ function show(n, keepPlace, quiet) {
   for (const k of PANES) $('pane-' + k).hidden = k !== n;
   for (const k of TABS) { const t = $('t-' + k); if (k === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
   if (!keepPlace) $('panes').scrollTop = document.querySelector('main').scrollTop = 0;
-  tell(''); watch();
+  if (!just) tell(''); watch();      // (what was said with the same press is about where one is now)
   if (n === 'Print') { parts(); G.showPlan(); }
   if (n === 'Home' && window.Home) Home.show();
   G.on.tab(n);
@@ -172,11 +172,11 @@ let picked = -1, scope = -1, span = 1, many = null;
 function aim(ks, still) { many = ks && ks.length > 1 ? ks.slice().sort((a, b) => a - b) : null; picked = ks && ks.length === 1 ? ks[0] : -1; scope = ks && ks.length ? Math.min(...ks) : -1; span = ks && ks.length ? ks.length : 1; if (ready && !still) drawers(); }
 // ---------------------------------------------------------------- the message at the lower edge of the panel: what just happened, with Undo beside it
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let saying = 0, saidAt = null, born = 0, also = '';                       // saidAt: the design it speaks of; also: what the last change did to other things (app.js: tellOthers)
+let saying = 0, saidAt = null, born = 0, just = false, also = '';        // just: said with the press that is still at work, however long that takes; saidAt: the design it speaks of; also: what the last change did to other things (app.js: tellOthers)
 // fixes: [words, what it does]: the next steps it offers
 function tell(text, undoable, ...fixes) {
   const el = $('dsay'); clearTimeout(saying); el.replaceChildren(); el.hidden = !text; if (!text) return;
-  el.append(make('span', '', text)); saidAt = undoable ? G.stamp : null; born = performance.now();
+  el.append(make('span', '', text)); saidAt = undoable ? G.stamp : null; born = performance.now(); just = true; setTimeout(() => { just = false; });
   if (undoable) { const b = button('', 'Undo'); b.id = 'sayundo'; b.addEventListener('click', e => { G.undo(); tell(''); if (!e.detail) $('redo').focus(); }); el.append(b); }
   fixes.filter(Boolean).forEach((fix, i) => { const b = button('', fix[0]); b.id = 'sayfix' + (i ? i + 1 : ''); b.addEventListener('click', () => { tell(''); fix[1](); }); el.append(b); });
   const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
@@ -185,7 +185,7 @@ function tell(text, undoable, ...fixes) {
 // one more sentence for what was said just now, or said by itself
 function more(text) { const el = $('dsay'), t = el.querySelector('span'); if (el.hidden || !t || performance.now() - born > 500) { tell(text, true); return; } t.textContent += ' ' + text; clearTimeout(saying); saying = setTimeout(() => tell(''), Math.max(8000, t.textContent.length * 90)); }
 // Another thing is selected (workspace.js): what was said about the one before goes, with its buttons. A change often selects something itself (a copy, a new drawer): its own words, said just now, stay
-const moved = () => { const el = $('dsay'); if (!el.hidden && el.querySelector('button') && performance.now() - born > 700) tell(''); };
+const moved = () => { const el = $('dsay'); if (!el.hidden && el.querySelector('button') && !just && performance.now() - born > 700) tell(''); };
 // a change made here, and the words for it. The change can add some about other things
 function did(f, text) { also = ''; f(); const more = also; tell(`${typeof text === 'function' ? text() : text}${more ? ' ' + more : ''}`, true); }
 
