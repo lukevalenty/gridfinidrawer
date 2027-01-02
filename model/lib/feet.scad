@@ -234,6 +234,8 @@ function ft_aprof(t, e = 0) = let (d = ft_adims(t), rD = ft_arad(t) + e, rn = rD
 
 // Everything a pad (or its dimple, or its anchors) must keep ft_M() clear of: [x0, x1, y0, y1, name]. The top and
 // bottom panels' features are pooled (the pads of one cabinet nest in the dimples of the next).
+// (Left out on purpose: the lock spring's room in the top. At 3 wide with 1.6 mm feet the front right dimple's floor ends just there, without a skin. The slider needs that height; a skin would make the dimple shallower than the foot,
+//  and a shorter foot would let the cabinet tip sooner and no longer stand on the tops that people have printed.)
 function ft_obst() = let (hw = ft_hw, sf = socket_fit_() / 2) concat(
     [for (xw = [cab_x0, cab_x1 - wt], k = [0 : grid_depth - 1]) [xw - sf, xw + wt + sf, (k + 0.5) * gu - hw, (k + 0.5) * gu + hw, "a wall clip"]],
     [for (k = [0 : grid_width - 1], top = [true, false]) let (h = (top ? 19 : 18) / 2 + 1.45, c = back_clip_x(k, top))
