@@ -15,10 +15,12 @@ function kept(s, what) {
 }
 // names and symbols engraved on a small cabinet; then it grows so large that names in color would not fit. The levers and lock symbols came back in a second color
 for (const bed of ['h2c', 'h3c', 'h2d', 'h2dp', 'p1s']) for (const names of ['engraved', 'color']) for (const lock of ['none', 'blade']) { const s = set(state({ bed }), { grid_width: 4, grid_depth: 4, num_drawers: 1, drawer_lock: lock }); set(s, { joint_marks: names }); kept(s, `${bed} ${names} ${lock}, 4 x 4`); set(s, { grid_width: 6, grid_depth: 6, drawer_bin_units: [8] }); kept(s, `${bed} ${names} ${lock}, 6 x 6`); }
+// what the page picks for the weight is within what it offers: the thickest flat bottom, on the largest beds, became thinner
+for (const load of Object.keys(Fit.LOADS)) for (const size of [3, 5, 6, 7, 8]) for (const drawer_bottom of ['gridfinity', 'flat', 'dividers']) for (const covered_drawers of [true, false]) { const s = state({ bed: 'sv08max', load }); set(s, { grid_width: size, grid_depth: size, num_drawers: 2, drawer_bin_units: [8, 8], drawer_bottom, covered_drawers }); kept(s, `${load} ${size} x ${size} ${drawer_bottom}`); }
 // any design, one choice after the other
 const ANY = [['grid_width', 1, 2, 3, 4, 5, 6, 7, 8], ['grid_depth', 2, 3, 4, 5, 6, 7, 8], ['num_drawers', 1, 2, 3, 4], ['drawer_bin_units', [6, 6, 6], [8, 5, 4], [8, 'one layer'], ['slim', 8, 8], [12]], ['drawer_slides', 'simple', 'sliders'], ['drawer_bottom', 'gridfinity', 'flat', 'pencils'], ['covered_drawers', true, false], ['drawer_lock', 'blade', 'none'], ['lock_type', 'spring', 'click'], ['carry_handle', true, false],
   ['joint_marks', 'color', 'engraved'], ['joint_marks', 'engraved'], ['lever_marks', 'follow', 'color', 'none'], ['lock_marks', 'inlay', 'engraved', 'none'], ['assembly_marks', true, false], ['safe_edges', true, false], ['feet_style', 'solid', 'push_in', 'printed'], ['foot_shape', 'round', 'L'], ['handle_style', 'original', 'flip_pull', 'none'], ['grid_extra_thickness', 3, 5, 7], ['closed_floor', true, false], ['low_drawers', true, false], ['open_pockets', true, false], ['flat_floor_thickness', 2, 5]];
-const BEDS = ['h2c', 'h3c', 'h2d', 'h2s', 'p1s', 'x2d'];
+const BEDS = ['h2c', 'h3c', 'h2d', 'h2s', 'p1s', 'x2d', 'sv08max'];
 for (let i = 0; i < N; i++) {
   const s = state({ use: pick(['workshop', 'workshop', 'carry']), load: pick(Object.keys(Fit.LOADS)), bed: pick(BEDS) }), done = [s.use, s.load, s.bed]; fit(s);
   for (let k = 2 + Math.floor(r() * 7); k > 0; k--) { const [name, ...v] = pick(ANY), o = { [name]: pick(v) }; done.push(J(o)); set(s, o); } kept(s, done.join(' '));

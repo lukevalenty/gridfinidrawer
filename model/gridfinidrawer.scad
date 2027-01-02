@@ -84,7 +84,7 @@ divider_height = 0; // [0:1:140]
 // Compartments: a curve at the front of each, to slide small things up on
 divider_scoops = true;
 // Bottoms other than Gridfinity: thickness of the plate. 0 = the least the hooks need (3.8, or 4.6)
-flat_floor_thickness = 0; // [0:0.2:12]
+flat_floor_thickness = 0; // [0:0.2:12.6]
 // Lower drawers: the sides, front and back reach 1.1 mm below the floor instead of 2.5, so every drawer takes 1.4 mm less height. The floor and all joints stay
 // as they are. For open drawers only: covered ones need the height for the ribs between their sides and fronts. With the drawer lock the floor has to be
 // 6 or deeper: its tooth needs the height under the slide groove.

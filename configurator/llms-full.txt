@@ -65,7 +65,7 @@ Write the name in the first column, or the words on the page if only one setting
 | `closed_floor` | Closed skin under the floor | yes, no | automatic | As stiff as a floor 2 mm deeper. Chosen from the weight you picked. |
 | `divider_height` | Height of the compartment walls | 10 to 140, 0 = automatic | automatic | Automatic: as high as the drawer walls. |
 | `divider_scoops` | Curved front in every compartment | yes, no | yes | Lets you slide small things up with a finger. |
-| `flat_floor_thickness` | Thickness of a flat bottom | 1.6 to 12, 0 = automatic | automatic | Chosen from the weight you picked. For every bottom but Gridfinity. |
+| `flat_floor_thickness` | Thickness of a flat bottom | 1.6 to 12.6, 0 = automatic | automatic | Chosen from the weight you picked. For every bottom but Gridfinity. |
 | `low_drawers` | Lower drawers | yes, no | automatic | The drawer walls reach only 1.1 mm below the floor, so each drawer takes 1.4 mm less height. Not for covered drawers or with the lock. |
 | `drawer_things` | Bins in the drawers | a list | empty |  |
 | `bin_label_style` | Words and marks on bins | `raised`, `engraved`, `color` (flush, in a second color), `click` (click-in labels), `none` | `engraved` | Click-in labels only on plain bins and on bins for tools and knives; the others get engraved words then. |

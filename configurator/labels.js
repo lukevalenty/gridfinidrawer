@@ -45,7 +45,7 @@ const L = {
   own_drawer_things: ['drawers', 'Bins in your own drawer', '', 'bins', { link: 'own-ownbins' }],
   divider_height: ['drawers', 'Height of the compartment walls', 'Automatic: as high as the drawer walls.', 'dividers', { r: [10, 140, 1], auto: 30 }],
   divider_scoops: ['drawers', 'Curved front in every compartment', 'Lets you slide small things up with a finger.', 'scoop dividers'],
-  flat_floor_thickness: ['drawers', 'Thickness of a flat bottom', 'Chosen from the weight you picked. For every bottom but Gridfinity.', 'strength load weight', { r: [1.6, 12, 0.2], auto: 3.8 }],
+  flat_floor_thickness: ['drawers', 'Thickness of a flat bottom', 'Chosen from the weight you picked. For every bottom but Gridfinity.', 'strength load weight', { r: [1.6, 12.6, 0.2], auto: 3.8 }],
   one_layer_groove: ['drawers', 'Lanes of thin drawers', 'Round grooves hold a pencil best. Ridges stand on a flat floor.', 'pencils pens markers lanes thin', { o: { round: 'Round grooves', ridges: 'Ridges' } }],
   one_layer_pull: ['drawers', 'Handle of thin drawers', 'Push button: press it and an arm swings out. In cabinets narrower than 4 it is a small grip in the middle. Folds flat: a handle that lies flat in the front, from 3 wide. It makes the drawer 10 mm shorter inside, and 3 wide there is no room for a label.', 'pull push button arm grip fold flat flush thin pencils experimental', { link: 'drawer-base', o: { columns: 'Left, middle, right', push_button: 'Push button', folding: 'Folds flat' } }],
   one_layer_stop: ['drawers', 'Stop on thin drawers', 'Only without sliders. Stops a drawer before it falls out. Squeeze the pads on both sides to take the drawer out.', 'catch thin pencils simple squeeze pads release', { link: 'drawer-more' }],
