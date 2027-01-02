@@ -127,13 +127,14 @@ function ft_back_y() = let (b = ft_back_band()) max(b[0] + ft_r(), min(b[1] - ft
 // wall clips)
 function ft_front_y_lk() = sa_lock() && grid_depth >= 2 ? gu : ft_front_y();
 function ft_ys0() = grid_depth >= 6 ? [ft_front_y_lk(), floor(grid_depth / 2) * gu, ft_back_y()] : [ft_front_y_lk(), ft_back_y()];
-assert(!feet || ft_big() || (ft_front_band()[1] - ft_front_band()[0] >= 2 * ft_r() && ft_back_band()[1] - ft_back_band()[0] >= 2 * ft_r()),
+assert(!feet || ft_big() || (ft_front_band()[1] - ft_front_band()[0] >= 2 * ft_r() - 1e-6 && ft_back_band()[1] - ft_back_band()[0] >= 2 * ft_r() - 1e-6),
        "feet: no room for a foot between the panel's corner and the first/last wall clip; use a smaller foot_d");
 // The carry handle's hinge blocks (and their stacking slot in the bottom panel) reach out toward the walls around the
 // pivot: a foot there moves to the nearest free gap (or end band), keeping 1 mm clear.
-// (the auto handle width keeps it clear in x; this only matters with a carry_handle_width set by hand)
+// (the auto handle width keeps it clear in x, to the last digit: rounding may not decide, or a cabinet 4 deep gets all its feet at the front.
+// Deeper ones keep the middle foot where it always was. Otherwise this only matters with a carry_handle_width set by hand)
 function ft_hinge_zone() = (carry_handle || carry_handle_stack_slot) &&
-    ch_open_rect[1] + 1 > (cab_x1 - wt + 0.3) - foot_d / 2 ? [ch_open_rect[2], ch_open_rect[3]] : undef;
+    ch_open_rect[1] + 1 > (cab_x1 - wt + 0.3) - foot_d / 2 + (grid_depth < 6 ? 1e-6 : 0) ? [ch_open_rect[2], ch_open_rect[3]] : undef;
 function ft_ok(y) = let (z = ft_hinge_zone()) is_undef(z) || y < z[0] - foot_d / 2 - 1 || y > z[1] + foot_d / 2 + 1;
 function ft_cands() = concat(
     [for (b = [ft_front_band(), ft_back_band()]) if (b[1] - b[0] >= foot_d) (b[0] + b[1]) / 2],

@@ -25,6 +25,7 @@ if (what === 'pairs') {
   design(); for (let i = 0; i < SEED * 37; i++) design();
   const out = []; for (let i = 0; i < +N; i++) {
     let [A, B] = pair(MODE === 'fixed' ? pick(['near', 'wild']) : MODE);
+    if (MODE === 'wild' && i < 2) { const s = { grid_width: 4, grid_depth: 4, num_drawers: 2, carry_handle: true, foot_shape: 'L' }; A = clean({ ...s, slide_gap: [0.6, 0.4][i] }); B = clean({ ...s, slide_gap: [0.65, 0.9][i], foot_d: [11, 11.5][i], foot_shape: 'round' }); }      // (rounding in the model once put all feet of these at the front, and they fell over)
     if (MODE === 'fixed') {
       if (r() < .3) { B.grid_width = pick([2, 3, 4, 5, 6]); B.grid_depth = pick([3, 4, 5]); clean(B); }
       const f = T.board([[look(A), look(B)]]).issues.filter(q => q.level === 'bad' && q.fixes.length); if (!f.length) { i--; continue; }
