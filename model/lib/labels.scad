@@ -98,9 +98,12 @@ module lbl_lip_clip(g = 0) translate([-lbl_w(), 0, 0]) rotate([90, 0, 90]) linea
     polygon([[-lbl_lip, -1], [-lbl_lip, lbl_lip_v + g], [10 - lbl_lip, 10 + lbl_lip_v + g], [200, 10 + lbl_lip_v + g], [200, -1]]);
 // Groove for the detent: as wide as the ridge plus 0.15 each side, but deeper and steeper, so that a sagging roof can't
 // rest on the ridge and push the label's middle out.
+function lbl_groove_d() = min(lbl_t - 0.8, ceil((label_detent + 0.25) / 0.2 - 0.01) * 0.2);
+// the ridge in the holder: always 0.1 lower than that. A thin label has a shallow groove, and a ridge as high as usual would push its middle out
+function lbl_ridge_h() = min(label_detent, lbl_groove_d() - 0.1 + 1e-6);
 module lbl_groove(len) let (a = label_detent + 0.3) hull() {
     translate([-len / 2, lbl_detent_y - a, 0]) cube([len, 2 * a, eps]);
-    translate([-len / 2, lbl_detent_y - 0.4, min(lbl_t - 0.8, ceil((label_detent + 0.25) / 0.2 - 0.01) * 0.2) - eps]) cube([len, 0.8, eps]);
+    translate([-len / 2, lbl_detent_y - 0.4, lbl_groove_d() - eps]) cube([len, 0.8, eps]);
 }
 
 // Text size: cap height ~ 0.55 × label height, shrunk to fit the width of the label's front face. One that is set by hand is shrunk too where the words would hang over the label's edges.
@@ -167,7 +170,7 @@ module label_slot_cut() if (label_holder && !lbl_none()) translate([lbl_cx(), 0,
 }
 // Positive geometry added to the face: the detent ridge on the channel floor.
 module label_slot_add() if (label_holder && !lbl_none() && label_detent > 0)
-    for (s = [-1, 1]) translate([lbl_cx() + s * lbl_ridge_x(), 0, -lbl_d - eps]) lbl_ridge(lbl_ridge_len(), label_detent + eps, lbl_y0() + lbl_detent_y);
+    for (s = [-1, 1]) translate([lbl_cx() + s * lbl_ridge_x(), 0, -lbl_d - eps]) lbl_ridge(lbl_ridge_len(), lbl_ridge_h() + eps, lbl_y0() + lbl_detent_y);
 
 // The label in its seated position, for the assembly view ($drawer_index picks the text).
 module label_insert_in_place() if (label_holder && !lbl_none()) {

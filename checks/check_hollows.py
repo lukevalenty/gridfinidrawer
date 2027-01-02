@@ -40,6 +40,7 @@ CASES={
  'thin top, L feet':(dict(grid_width=3,grid_depth=3,num_drawers=2,panel_thickness='least',foot_shape='L'),'cabinet_top',0,dict(skin=.45,open=1)),
  'feet that stand out far, L feet':(dict(grid_width=3,grid_depth=3,num_drawers=2,foot_protrude='most',foot_shape='L'),'cabinet_top',0,dict(skin=.45,open=1)),
  'thin bottom, feet to push in':(dict(grid_width=3,grid_depth=3,num_drawers=2,panel_thickness='least',foot_shape='L',feet_style='push_in'),'cabinet_bottom',0,dict(skin=.45)),
+ **{f'label {t} thick':(dict(grid_width=3,grid_depth=2,num_drawers=1,label_thickness=t),'drawer_face',0,dict(label=1)) for t in(1.2,1.4,1.6,2.4)},
 }
 def skins(m,lim,H=.1):          # runs of plastic from bed to top that are shorter than lim
     b=m.bounding_box(); n=int(round((b[5]-b[2])/H)); k=int(round(lim/H)); E=m3.CrossSection(); S=[m.slice(b[2]+(i+.5)*H) for i in range(n)]; s=lambda i:S[i] if 0<=i<n else E; o=[]
