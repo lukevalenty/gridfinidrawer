@@ -69,7 +69,10 @@ const comes = new Map(); function fetch1(ref, then) { const g = Theming.geo(G.va
 function again(done) { Artwork.forget(typeof done === 'string' ? done : ''); pics.clear(); costs.clear(); counted.clear(); Theming.settle(G.state.paint, G.value); G.repaint(); if (on) { listed = ''; drawSoon(); } } addEventListener('theme-data', again);
 // a theme that cannot be drawn on this cabinet (theming.js: safe): the cabinet stands there plain, and that is said once. It is drawn again as soon as it can be
 let plain1 = '', late1 = 0; Theming.failed = () => { clearTimeout(late1); late1 = setTimeout(() => { const r = Theming.fails(G.state.paint.theme, G.value); if (!r) return; again(); if (plain1 !== r.id) UI.tell(`${Theming.about(r.id).name} cannot be drawn on this cabinet, so it stays plain.`); plain1 = r.id; }, 0); };
-const whole = () => { const t = G.state.paint.theme, g = t && Theming.lib && Theming.geo(G.value, t); if (g && Theming.lacks(t, g)) Theming.prepare(t, g).then(again, () => {}); };
+const whole = () => { const t = G.state.paint.theme, g = t && Theming.lib && Theming.geo(G.value, t); if (g && Theming.lacks(t, g)) Theming.prepare(t, g).then(() => again('worlds'), later); };      // (worlds: each comes with a file of its own. The ones that are drawn already stay)
+// No internet while files of a theme were on their way: it goes on by itself, as soon as there is some again or after a while (not every loss is noticed)
+let try1 = 0; const later = () => { clearTimeout(try1); try1 = setTimeout(goOn, 20000); };
+function goOn() { clearTimeout(try1); if (own && own.lost) { stopChooser(); drawSoon(); } if (Theming.lib) { whole(); if (on) { listed = ''; drawSoon(); } } else if (on || G.state.paint.theme) Theming.load().then(() => { again(); whole(); }, later); } addEventListener('online', goOn);
 // a theme that shows something more inside opens a drawer by itself, once, so that it is found
 const peek = () => setTimeout(() => { const L = G.drawers(); if (on && !(window.Tune && Tune.on) && !L.some((_, k) => Stage.outOf(k) > 5)) { Stage.press(typeof scope === 'number' ? scope : Math.min(L.length - 1, Math.ceil((L.length - 1) / 2))); if (!broad) look(true); } }, 1800);      // (first the whole cabinet, shut: it is made to be seen as one)
 const told = new Set(); function reveal(ref) { const a = Theming.about(ref.id); if (!a || !a.reveal || told.has(ref.id) || !on || Themes.opens && !Themes.opens(ref)) return; if (ref.sides === 'none' || window.Tune && Tune.on) return; told.add(ref.id); peek(); }
@@ -182,7 +185,7 @@ function filters() {
 let own = null; const stopChooser = () => { if (own && own.stop) own.stop(); own = null; };
 function chooserOf(r) {
   const name = `${r.id} ${scope}`; if (own && own.name === name && same(own.ref, r)) return own.box; stopChooser(); const me = own = { name, ref: r, box: make('div', 'th-chooser'), stop: null }; me.box.append(make('p', 'note', 'One moment…'));
-  Theming.chooser(r.id).then(f => { if (own !== me || !f) return; me.box.replaceChildren(); me.stop = f(me.box, r, x => { const y = within(Theming.core(x)); me.ref = y; put(y); }, { geo: Theming.geo(G.value, G.state.paint.theme) }) || null; }, () => { me.box.replaceChildren(make('p', 'note', 'This did not load. It needs the internet.')); }); return me.box;
+  Theming.chooser(r.id).then(f => { if (own !== me || !f) return; me.box.replaceChildren(); me.stop = f(me.box, r, x => { const y = within(Theming.core(x)); me.ref = y; put(y); }, { geo: Theming.geo(G.value, G.state.paint.theme) }) || null; }, () => { me.lost = true; me.box.replaceChildren(make('p', 'note', 'This did not load. It needs the internet.')); if (own === me) later(); }); return me.box;
 }
 function back1() { const p = { ...G.state.paint }, t = { ...p.theme, one: { ...p.theme.one } }; delete t.one[scope]; if (!Object.keys(t.one).length) delete t.one; p.theme = t; Theming.settle(p, G.value); G.state.paint = p; G.repaint(); G.save(); UI.tell('The drawer has the theme of its cabinet again.', true); drawSoon(); }
 function tray() {
@@ -246,7 +249,7 @@ async function open() {
   if (!Project.now || G.value('only_bins') || on) return; if (window.Palette && Palette.on) Palette.close(); if (Artwork.on) Artwork.close(true); if (UI.tab !== 'Item') { opening = true; UI.show('Item'); opening = false; } on = true; if (window.Sidebar) Sidebar.close(); Stage.hover(null); { const s = window.Workspace && Workspace.sel, k = s && s.type === 'drawer' && !s.ks && (!s.id || s.id === Project.now.active) && G.drawers().length > 1 ? s.k : undefined; scope = Number.isInteger(k) && G.drawers()[k] ? k : 'cab'; }      // (with one drawer chosen, it is about that drawer)
   }
   listed = ''; row = null; draw();
-  if (!Theming.lib) { shelf.replaceChildren(make('p', 'note', 'Opening the themes…')); try { await Theming.load(); } catch (_) { shelf.replaceChildren(make('p', 'note', 'The themes did not load. This needs the internet.')); return; } if (!on) return; } draw(); body.scrollTop = 0; UI.focusOn($('h-themeshop')); requestAnimationFrame(() => look());
+  if (!Theming.lib) { shelf.replaceChildren(make('p', 'note', 'Opening the themes…')); try { await Theming.load(); } catch (_) { shelf.replaceChildren(make('p', 'note', 'The themes did not load. This needs the internet.')); later(); return; } if (!on) return; } draw(); body.scrollTop = 0; UI.focusOn($('h-themeshop')); requestAnimationFrame(() => look());
 }
 function close(stay) { if (!on) return; if (window.Tune) Tune.close(); if (stay !== true) showAll(false); broad = false; on = false; if (window.Tune) Tune.later(); near.clear(); wanted.clear(); eye.disconnect(); draw(); if (unfollow) { unfollow(); unfollow = null; } if (LOOK()) Look.closed('themes'); if (stay !== true) { UI.focusOn(go); requestAnimationFrame(() => G.view.frame(false)); } }
 // the sky: a tap on a star says which one it is
@@ -260,7 +263,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || !on || document.que
 { const r = G.on.ready; G.on.ready = () => { r(); follow(); }; }      // (from the start it knows how many spools there are, and where the cabinets stand)
 G.hooks.spools = () => { if (Project.now && heldIn === Project.now.id && held !== String(Artwork.spools())) G.save(); };
 G.hooks.settle = () => { follow(); const p = G.state.paint; if (p && p.theme && Theming.lib) { Theming.settle(p, G.value); if (plain1 && !Theming.fails(p.theme, G.value)) plain1 = ''; } };
-{ const t = G.on.tab; G.on.tab = n => { t(n); if (!opening && n !== 'Item') close(true); }; const c = G.on.changed; G.on.changed = () => { follow(); c(); covers(); if (on) drawSoon(); if (G.state.paint.theme) { if (Theming.lib) whole(); else Theming.load().then(() => { Theming.settle(G.state.paint, G.value); G.repaint(); whole(); }, () => {}); } }; }
+{ const t = G.on.tab; G.on.tab = n => { t(n); if (!opening && n !== 'Item') close(true); }; const c = G.on.changed; G.on.changed = () => { follow(); c(); covers(); if (on) drawSoon(); if (G.state.paint.theme) { if (Theming.lib) whole(); else Theming.load().then(() => { Theming.settle(G.state.paint, G.value); G.repaint(); whole(); }, later); } }; }
 window.ThemesUI = { open, close, put, tap, within, kin, costOf, paintOf, likes, like, round, off, chooserOf, get on() { return on; }, get moving() { return on && moving(); }, get scope() { return scope; }, set scope(v) { scope = v; draw(); }, get now() { return now(); }, filter(o) { Object.assign(filter, o); list(); }, more(v) { more = v; draw(); }, shoot, draw };
 draw();
 }

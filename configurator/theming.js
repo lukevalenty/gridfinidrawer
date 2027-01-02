@@ -25,9 +25,10 @@ const guard = l => l && careful ? Object.assign(Object.create(l), { map: (r, s, 
 const use = (l, units, page) => { if (page) careful = true; lib = l ? guard(l) : lib; U = units || U; }, units = () => U || (root.Render && root.Render.U), L = () => lib;      // (only when all of its files are there: a half one has no list yet)
 const now1 = (/\?v=[\w.-]+$/.exec((!node && root.document && root.document.currentScript || {}).src || '') || [''])[0];      // (the page's version, as on its own files)
 const script = f => new Promise((y, n) => { const s = root.document.createElement('script'); s.src = f + now1; s.onload = y; s.onerror = () => n(new Error(f)); root.document.head.append(s); });
+const came = new Set();      // (a file that is here already is not run a second time when another one of them did not come)
 function load() {
   if (L()) return Promise.resolve(lib); if (coming) return coming;
-  return coming = (async () => { try { for (const f of root.THEME_FILES || FILES) await script(f); if (root.Themes.ready) await root.Themes.ready; return lib = guard(root.Themes); } catch (e) { coming = null; throw e; } })();
+  return coming = (async () => { try { for (const f of root.THEME_FILES || FILES) if (!came.has(f)) { await script(f); came.add(f); } if (root.Themes.ready) await root.Themes.ready; return lib = guard(root.Themes); } catch (e) { coming = null; throw e; } })();
 }
 // a drawer that the theme of its cabinet leaves out: theme.one[k] = { id: 'none' }, so links, files and moved drawers carry it like a theme of its own
 const BARE = 'none', NONE = { id: BARE, v: 1, pal: 0, seed: 0, knobs: {} };
@@ -154,8 +155,8 @@ async function prepare(t, geo) { await load(); for (const r of all1(t)) { for (c
 const CHOOSE = { sky: ['sky_places', 'sky_ui'], topo: ['sky_places', 'sky_ui', 'topo_names', 'topo_ui'], worlds: ['topo_ui'] }, got = new Set(); async function chooser(id) { if (!CHOOSE[id]) return null; if (!got.has(id)) { for (const f of CHOOSE[id]) await once(f); got.add(id); } return (about(id) || {}).chooser || null; }
 const OWN = /^[\w-]{1,500}$/;      // (a small drawing of one's own that a pattern grows from: Themes.packSample)
 // back: for the code on the cabinet's back, where room is short: without the rough grid of a landscape
-// A drawer's own drawing and the rough heights of its map stand behind the drawers, as if they were drawers 64 and 128 further on with a theme 'own' or 'coarse': so nothing in an older link moves. apart: what is written, for links (themecode.js)
 // (192: the colors chosen by hand, theme.hand)
+// A drawer's own drawing and the rough heights of its map stand behind the drawers, as if they were drawers 64 and 128 further on with a theme 'own' or 'coarse': so nothing in an older link moves. apart: what is written, for links (themecode.js)
 const HAND_AT = 192, MORE = { own: [64, OWN], coarse: [128, /^[\w-]{1,240}$/] }, apart1 = (t, back) => { const l = Object.entries(t.one || {}); return [...l, ...(HAND.test(t.hand || '') ? [[String(HAND_AT), { id: 'hand', v: 1, pal: 0, seed: t.hand, knobs: {} }]] : []), ...l.flatMap(([k, r]) => Object.entries(MORE).filter(([n, [, is]]) => r && is.test(r[n] || '') && !(back && n === 'coarse')).map(([n, [d]]) => [String(+k + d), { id: n, v: 1, pal: 0, seed: r[n], knobs: {} }]))]; };
 const join1 = t => { const h = (t.one || {})[HAND_AT]; if (h && h.id === 'hand') { delete t.one[HAND_AT]; if (HAND.test(h.seed)) t.hand = h.seed; if (!Object.keys(t.one).length) delete t.one; } for (const [k, r] of Object.entries(t.one || {})) { const m = MORE[r.id]; if (!m || +k < m[0]) continue; delete t.one[k]; const q = t.one[+k - m[0]]; if (q && typeof r.seed === 'string' && m[1].test(r.seed)) q[r.id] = r.seed; } return t; };
 function pack(t, { share = false, back = false } = {}) { if (!t) return ''; if (share) t = leaves(t, back ? 'print' : 'link'); const C = t.coarse && !back && /^[\w-]{1,240}$/.test(t.coarse) ? t.coarse : '', O = OWN.test(t.own || '') ? t.own : '', out = [t.id ? packOne(t) : '', t.wall ? t.wall.map((v, i) => b36(i < 4 ? v * 10 : v)).join('.') : '', ...apart1(t, back).map(([k, r]) => `${b36(k)}.${packOne(r)}`)]; return out.join('!').replace(/!+$/, '') + (C || O ? '$' + C : '') + (O ? '$' + O : ''); }
