@@ -93,11 +93,13 @@ function rename(s) {
 // ---------------------------------------------------------------- dragging: a line shows where it goes. A drawer between drawers or onto a cabinet, a bin onto a drawer; a cabinet onto one of the places in the picture
 const mark = make('div'); mark.id = 'tdrop'; mark.hidden = true; document.body.append(mark); const ghost = make('div'); ghost.id = 'tghost'; ghost.hidden = true; document.body.append(ghost);
 function placeFor(l, y) {
-  const over = [...rows.values()].filter(r => { const b = r.getBoundingClientRect(); return y >= b.top && y < b.bottom; })[0]; if (!over || over.l.add && over.l.add !== 'drawer') return null; const o = over.l, b = over.getBoundingClientRect(), low = y > (b.top + b.bottom) / 2;
+  const over = [...rows.values()].filter(r => { const b = r.getBoundingClientRect(); return y >= b.top && y < b.bottom; })[0]; if (!over || over.l.add && over.l.add !== 'drawer') return null; const o = over.l;
   if (l.s.type === 'bin') { const to = o.s.type === 'drawer' || o.s.type === 'bin' ? { id: o.s.id, k: o.s.k ?? 0 } : o.s.type === 'cab' && Project.isOwn(Project.item(o.s.id).state) ? { id: o.s.id, k: 0 } : null; if (!to || to.id === l.s.id && to.k === l.s.k || !Project.takes(to.id, to.k)) return null; const r = rows.get(`d:${to.id}:${to.k}`) || rows.get(`c:${to.id}`); return { to, on: r }; }
   if (o.s.type === 'project' || Project.isOwn(Project.item(o.s.id).state)) return null; const n = Drawers.list(Project.facts(o.s.id).get).length;
   if (o.s.type === 'cab') return { to: { id: o.s.id, at: n }, line: (over.nextSibling || over).getBoundingClientRect().top, on: l.s.id === o.s.id ? null : over };       // (on the cabinet itself: on top)
-  return { to: { id: o.s.id, at: low ? o.s.k : o.s.k + 1 }, line: low ? b.bottom : b.top };
+  // (an unfolded drawer is one thing together with its bins: the line goes above the drawer or below its last bin, for nothing lands in between)
+  const head = rows.get(`d:${o.s.id}:${o.s.k}`) || over; let tail = head; for (let n = tail.nextSibling; n && n.l && n.l.level > head.l.level && n.l.s.k === o.s.k; n = n.nextSibling) tail = n;
+  const p = box.getBoundingClientRect(), y0 = head.getBoundingClientRect().top, y1 = tail.getBoundingClientRect().bottom, under = y > (y0 + y1) / 2; return { to: { id: o.s.id, at: under ? o.s.k : o.s.k + 1 }, line: under ? Math.min(y1, p.bottom - 1) : Math.max(y0, p.top + 1) };
 }
 box.addEventListener('pointerdown', e => {
   const r = rowAt(e); if (!r || r.l.add || e.button || !e.isPrimary || editing || e.target.closest('.tfold,.tmore,input')) return; const grip = e.target.closest('.tgrip'), l = r.l; if (!l.drag && l.s.type !== 'bin') return;
