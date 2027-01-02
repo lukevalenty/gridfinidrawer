@@ -165,9 +165,10 @@ function Design(defs) {
     delete o.sprung; return light({ ...o, who: who || '', bed: o.chosen ? o.bed : null, params }, back);
   }
   // an older design for a link, as it was made: it still says which one it is. no: the cabinet's number, which the code on its back has
-  function asMade(o, who, no) {
+  // back: for the code on its back, which tells less of a theme than a link (theming.js: leaves)
+  function asMade(o, who, no, back) {
     const params = {}; for (const [k, v] of Object.entries(obj(o.params))) if (!def.has(k) || Labels.of(def.get(k)).group !== 'view') params[k] = v; if (no > 1) params.cabinet_number = no; else if (no) delete params.cabinet_number;
-    return JSON.parse(JSON.stringify(light({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(o.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) })));
+    return JSON.parse(JSON.stringify(light({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(o.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) }, back)));
   }
   return { sane, look, read, write, forLink, asMade, isAuto, rawDefault };
 }

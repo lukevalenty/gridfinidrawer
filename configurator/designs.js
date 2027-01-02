@@ -218,7 +218,7 @@ $('filein').addEventListener('change', async () => {
     if (f.size > 60e6) throw new Error('too big');
     const o = JSON.parse(await f.text()); if (!o || !o.gridfinidrawer) throw new Error('not ours'); await ArtStore.unpack(o.pics); $('filenote').textContent = '';
     if (o.project) { const p = Project.tidy({ ...o.project, id: '', name: o.name }); if (!p) throw new Error('not ours'); if (p.items.some(i => !read(i.state))) throw new Error('newer'); arriveSet({ name: p.name, p }); return; }
-    if (!o.state || typeof o.state !== 'object') throw new Error('not ours'); arrive(earlier(o.state) ? G.design.asMade({ ...o.state, name: o.name }, '') : (d => { const { art, theme } = G.design.read(o.state).paint || {}, params = { ...d.params }; if (!d.paint || !art && !theme) return d; if (theme) delete params.theme; return { ...d, params, paint: { ...d.paint, ...(art ? { art } : {}), ...(theme ? { theme } : {}) } }; })(G.design.forLink(G.design.read({ ...o.state, name: o.name }), '')), true);
+    if (!o.state || typeof o.state !== 'object') throw new Error('not ours'); arrive((d => { const { art, theme } = G.design.read(o.state).paint || {}, params = { ...d.params }; if (!d.paint || !art && !theme) return d; if (theme) delete params.theme; return { ...d, params, paint: { ...d.paint, ...(art ? { art } : {}), ...(theme ? { theme } : {}) } }; })(earlier(o.state) ? G.design.asMade({ ...o.state, name: o.name }, '') : G.design.forLink(G.design.read({ ...o.state, name: o.name }), '')), true);      // (a file has the pictures and all of the theme, an older one too)
   } catch (e) { $('filenote').textContent = e.message === 'newer' ? TOLD.newer : 'This is not a design from this page.'; }
 });
 

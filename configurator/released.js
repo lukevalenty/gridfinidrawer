@@ -38,7 +38,7 @@ function cabinet(R, o, bed, x) {
   if (look('joint_marks') === 'color' && !x.colorFits(B, look)) { P.joint_marks = 'engraved'; if (look('lever_marks') === 'color') P.lever_marks = 'none'; }
   if (look('lock_marks') === 'inlay' && !x.colorFits(B, look, 'use')) P.lock_marks = 'engraved';
   const get = M.Rules.valueOf(D, st), all = Object.fromEntries(M.params.map(p => [p.name, get(p.name)])), L = M.Drawers.list(get), opts = { paint: st.paint, bed: st.bed };
-  const set = { ...M.Fit.auto(st, n => n in P ? P[n] : raw(n)), ...P, [BUILD]: get(BUILD), ...M.BackCode.extra(get, () => x.code(o), st.paint, st.bed) };
+  const set = { ...M.Fit.auto(st, n => n in P ? P[n] : raw(n)), ...P, [BUILD]: get(BUILD), ...M.BackCode.extra(get, bare => x.code(o, bare), st.paint, st.bed) };
   const base = Object.entries(set).filter(([k]) => k !== 'drawer_open').map(([k, v]) => `${k}=${M.Customizer.toScad(v)}`);
   const plan = M.Plater.partsPlan(all, { ...opts, joiningKeys: !!o.join && M.Fit.joins(get) }), no = x.no || 1, bare = n => x.bare(n), several = L.length > 1 || x.many || no > 1;
   const places = [...L.map((d, k) => ({ k, no: M.Drawers.no(k, L.length), d, parts: [] })).reverse(), { k: -1, no: 0, parts: [] }], at = k => places.find(p => p.k === k);

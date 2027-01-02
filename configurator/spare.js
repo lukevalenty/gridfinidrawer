@@ -54,7 +54,7 @@ async function ready(c) {
   if (window.Artwork) c.o = Artwork.recall(c.o);
   const key = c.id + J.bed; if (J.C.has(key)) return J.C.get(key); const n = madeWith(c.o), R = n < NOW ? await Released.load(n) : Released.now(G.files), D = G.design, bed = J.bed || c.o.bed || 'h3c';
   await LinkModel.load().catch(() => {});      // (the code on the back is the shortest there is)
-  const o = n < NOW ? c.o : D.write({ ...D.read(c.o), name: '' }), code = () => ShareCode.encode(D.asMade({ ...o, name: '' }, '', c.no));
+  const o = n < NOW ? c.o : D.write({ ...D.read(c.o), name: '' }), code = (_, bare) => ShareCode.encode(D.asMade({ ...o, name: '', ...(bare && o.paint && o.paint.theme ? { paint: { ...o.paint, theme: undefined } } : {}) }, '', c.no, true));      // (bare: a code that would not fit the back stands there without the theme, as on the cabinet: app.js, onBack)
   const C = { R, old: n < NOW, paint: D.read(c.o, Fit.know(J.bed) ? J.bed : undefined).paint, ...Released.cabinet(R, o, bed, { beds: Fit.BEDS, colorFits: Fit.colorFits, feetIn: Fit.feetIn, code, no: c.no, many: J.cabs.length > 1, bare: Where.bare, worded: Where.worded }) }; J.C.set(key, C); return C;
 }
 async function show() {
