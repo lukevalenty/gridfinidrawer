@@ -133,5 +133,10 @@ find.addEventListener('input', () => { const n = (/^\s*(\d+)\s*[-–—.,/ ]\s*(
 function open(p) { pick = p || null; find.value = ''; find.placeholder = W.key().split(' =')[0]; box.querySelector('.pm-find').hidden = !W.key(); box.querySelector('.pm-key').textContent = W.key(); if (!box.open) box.showModal(); show(); }
 addEventListener('resize', () => { if (box.open) show(); });
 const can = () => !!P() && !!P().now && P().cabs().length > 0;
-root.PlaceMap = { plan, draw, explode, parts, setOf, open, look, can, paint, get pick() { return pick; } };
+// how the numbers are read, without words: what is written on a part, an arrow, and the drawer it means. eg: that drawer, { id, k } (the second from above of the first cabinet with two or more)
+const example = l => l.flatMap(id => list(id).map((_, k) => ({ id, k })).reverse().slice(1, 2)).find(q => W.no(q.id, q.k)) || null;
+function legend(l = ids()) {
+  const eg = example(l), s = make('span', 'pm-legend'); if (!eg) return s; const say = make('span', 'sr', `The number on a part tells its place: ${W.key()}. `), chip = make('b', '', `${W.no(eg.id, eg.k)} DRAWER LEFT`), c = make('canvas'), box1 = make('i'); chip.setAttribute('aria-hidden', 'true'); box1.setAttribute('aria-hidden', 'true'); box1.append(c); s.append(say, chip, box1); requestAnimationFrame(() => { if (c.isConnected && ids().includes(eg.id)) paint(c, { pick: eg, own: eg.id }); }); return s;
+}
+root.PlaceMap = { example, legend, plan, draw, explode, parts, setOf, open, look, can, paint, get pick() { return pick; } };
 })(window);

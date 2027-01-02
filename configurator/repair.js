@@ -19,7 +19,7 @@ function rev(s, o = {}) {
   return { ...s, kind: 'build', times: 0, parts: [], zoom: [], show: 0, marks: ['apart'], until: [], done: [...s.done, ...s.still, ...gone, ...add], still: [], move: s.move.filter(m => m.pieces.some(only)).map(({ pts, more: x, n, ...m }) => ({ ...m, path: backward(m.path), turn: last - (m.turn || 0), away: true, ...(pts ? { noArrow: true } : {}) })).map((m, i) => o.arrows && o.arrows[i] ? { ...m, noArrow: false, pts: o.arrows[i] } : m), ...more };
 }
 // the same step again, for a part that comes back or a new one. fresh: the new part's pieces have their picture in the step
-const again = (s, o = {}) => { const { add = [], only = () => true, ...more } = o, rest = s.move.filter(m => !m.pieces.some(only)).flatMap(m => m.pieces); return { ...s, kind: 'build', times: 0, parts: [], done: [...s.done, ...rest, ...add], move: s.move.filter(m => m.pieces.some(only)), ...more }; };
+const again = (s, o = {}) => { const { add = [], only = () => true, ...more } = o, count = l => l.flatMap(m => m.pieces).length, kept = s.move.filter(m => m.pieces.some(only)), clicks = (s.until || []).map(q => Array.isArray(q) && q[0] === 'click' && q[1] === count(s.move) && kept.length < s.move.length ? ['click', count(kept)] : q).map(q => q[1] === 1 ? q[0] : q), rest = s.move.filter(m => !m.pieces.some(only)).flatMap(m => m.pieces); return { ...s, kind: 'build', times: 0, parts: [], until: clicks, done: [...s.done, ...rest, ...add], move: kept, ...more }; };      // (fewer parts than in the step: fewer clicks)
 
 function tools(d, kit) {
   const X = I.steps(d, kit), Q = X.pieces, P = kit.P, MV = X.MV, L = X.lock, all = [...Array(d.n).keys()], top = d.n - 1, [cx0, cx1, cz0, cz1] = P.cab, [px0, px1, py0, py1, pt] = P.panel, W = px1 - px0, D = py1 - py0, H = cz1 - cz0;
@@ -223,7 +223,8 @@ function path(d, kit, id, k) {
   // another cabinet that stands on this one or beside it
   const many = root.Project && root.Project.now && root.Project.cabs().length > 1;
   if (!kase && many && /^(cabinet_|tpu_feet|floor_base|base_|lock_portal)/.test(kind)) o.unshift(S('alone', 'Take the cabinet out of its place: first what stands on it, then the keys to its neighbor', [], { done: [], move: [go(scene(), [home, { t: [0, 0, 40] }])], cam: [30, 24] }));
-  o = o.filter(Boolean).map((s, i) => ({ ...s, no: i + 1, kind: 'build', parts: s.parts || [], marks: s.marks || [] })); I.numbered(o);
+  const from0 = l => { const t = Math.min(...l.map(m => m.turn || 0)); return t > 0 ? l.map(m => ({ ...m, turn: (m.turn || 0) - t })) : l; };      // (one of two is left: it is the first now)
+  o = o.filter(Boolean).map((s, i) => ({ ...s, move: from0(s.move), no: i + 1, kind: 'build', parts: s.parts || [], marks: s.marks || [] })); I.numbered(o);
   for (const s of o) for (const p of s.parts) { p.name = p.name || (lump(d.plan[p.i]) === 'labels' ? 'LABEL' : I.plain(d.plan[p.i].name)); }
   const name = kase ? kase.title : tile ? tile.name : 'FOOT';
   return { ...X, steps: o, inventory: mark.parts, tools: o.some(s => s.tools), say: say || ((o.find(s => s.id === 'new' && s.title !== 'Here is the new part') || {}).title || ''), part: mark.id, all: mark.parts.length > 1 ? mark.parts.map(q => idOf(d.plan[q.i].part, ofDrawer(d.plan[q.i]) ? kk : undefined)) : [mark.id], name, ks: id === 'stuck' ? all.slice().reverse() : tile && !kase ? tile.ks : [], k: id === 'stuck' && kk === undefined ? top : kk, title: name };

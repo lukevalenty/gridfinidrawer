@@ -63,8 +63,8 @@ const codes = (d, X, q) => [...new Set(inks(X, q).map(([p, w]) => root.Instructi
 function maps(doc, M, W, H, o) {
   const PM = root.PlaceMap, P = root.Project, ids = P.cabs(), many = ids.length > 1, w = W - 2 * M; let p = doc.page(), y = M + 16; const n = Drawers.list(P.facts(o.id).get).length; if (!many && n < 2) { doc.pages.pop(); return; }
   // (no words: what is written on a part, an arrow, and the place it means. What has no number on it has no frame in the list)
-  const fit = (t, s, m) => { while (s > 4.5 && p.measure(t, s) > m) s -= 0.2; return s; }, eg = !root.gfd.value('assembly_marks') ? null : [o.id, ...ids].flatMap(id => Drawers.list(P.facts(id).get).map((_, k) => ({ id, k })).reverse().slice(1, 2)).find(q => root.Where.no(q.id, q.k)) || null;
-  if (eg) { const t = `${root.Where.no(eg.id, eg.k)} DRAWER LEFT`, tw = p.measure(t, 13) + 20, x = W / 2 - (tw + 46 + 96) / 2; p.rect(x, y + 8, tw, 26, { r: 3, fill: '#f1efe9', stroke: '#b9b5a9', lw: 0.8 }); p.text(t, x + 10, y + 25.6, { size: 13, bold: true }); DR.arrow(p, [[x + tw + 8, y + 21], [x + tw + 38, y + 21]], 3.4); PM.draw(p, x + tw + 46, y - 14, 96, 70, { pick: eg, most: 2 }); y += 66; }
+  const fit = (t, s, m) => { while (s > 4.5 && p.measure(t, s) > m) s -= 0.2; return s; }, eg = !root.gfd.value('assembly_marks') ? null : PM.example([o.id, ...ids]);
+  if (eg) { const t = `${root.Where.no(eg.id, eg.k)} DRAWER LEFT`, tw = p.measure(t, 13) + 20, x = W / 2 - (tw + 46 + 96) / 2; p.rect(x, y + 8, tw, 26, { r: 3, fill: '#f1efe9', stroke: '#b9b5a9', lw: 0.8 }); p.text(t, x + 10, y + 25.6, { size: 13, bold: true }); DR.arrow(p, [[x + tw + 8, y + 21], [x + tw + 38, y + 21]], 3.4); PM.draw(p, x + tw + 46, y - 14, 96, 70, { pick: eg, own: eg.id }); y += 66; }
   const high = many ? Math.min(H - y - M - 20, ids.length > 1 && !o.all ? 280 : H - y - M - 20) : 250; PM.draw(p, M, y, w, high, { pick: many && !o.all ? { id: o.id, k: -1 } : null, most: 2 }); y += high + 14;
   const cols = 3, gap = 12, cw = (w - gap * (cols - 1)) / cols;
   for (const id of o.all ? ids : [o.id]) {

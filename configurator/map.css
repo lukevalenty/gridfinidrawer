@@ -13,6 +13,7 @@
 #ht-parts .ht-map{position:relative;display:block;width:min(100%,760px);height:clamp(190px,34vh,330px);margin:0 auto 6px;padding:0;border:0;background:none;min-height:0}#ht-parts .ht-map canvas{position:absolute;left:0;top:0}#ht-parts .ht-mapsay{margin:0 0 20px;font-size:14px}#ht-parts .ht-mapsay button{min-height:44px;font-weight:600}
 
 .pm-open{display:block;max-width:100%;height:auto;border-radius:8px;margin:4px 0 8px}
+.pm-legend{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px}.pm-legend b{padding:4px 9px;border:1px solid #b9b5a9;border-radius:4px;background:#f1efe9;color:#16181c;font-size:13px}.pm-legend i{position:relative;display:block;width:96px;height:72px}.pm-legend i::before{content:"→";position:absolute;right:100%;top:50%;transform:translateY(-50%);font-style:normal;font-size:20px;color:#16181c}.pm-legend b{margin-right:22px}.pm-legend canvas{position:absolute;left:0;top:0}
 #ht-parts .ht-mapsay .linkish{color:#1f5fd0}
 .pm-top{display:flex;align-items:center;gap:12px;margin-top:14px}.pm-top h3{flex:1;margin:0}.pm-all{flex:none;min-height:44px;font-weight:600}
 .pm-left{flex-direction:column}.pm-key{flex:none;margin:0 0 4px;color:#16181c;font-weight:650;font-size:16px;text-align:center}

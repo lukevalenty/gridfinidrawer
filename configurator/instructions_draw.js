@@ -243,17 +243,19 @@ function times(p, x, y, s, n) { const pts = []; for (let a = -50; a <= 235; a +=
 // ---------------------------------------------------------------- the layout of one step in w by h
 // o: { text: smallest text, zoom: close-ups wanted }. Returns the places; nothing is drawn yet.
 function layout(p, step, w, h, o) {
-  const u = Math.min(w / 540, h / 385, 1.6), t = Math.max(o.text, 9.2 * u), under = 2.75 + (step.parts.some(q => q.more) ? 1.1 : 0), m = Math.max(8, 10 * u), no = step.no ? Math.max(28, 44 * u) : 0, L = { u, t, m, w, h, no, cells: [] };
+  const u = Math.min(w / 540, h / 385, 1.6), t = Math.max(o.text, 9.2 * u), anyMore = step.parts.some(q => q.more), m = Math.max(8, 10 * u), no = step.no ? Math.max(28, 44 * u) : 0, L = { u, t, m, w, h, no, cells: [] };
   const numW = step.no ? p.measure(String(step.no), no, true) + 14 * u : 0, signs = [...step.marks.map(k => [k])]; L.sign = Math.max(34, 46 * u);
   let right = w - m; L.signs = []; for (const [k] of signs.slice().reverse()) { right -= L.sign; L.signs.unshift({ k, x: right, y: m * 0.6 }); right -= 8 * u; }
   if (step.times) { right -= L.sign * 1.15; L.times = { x: right, y: m * 0.6, s: L.sign * 1.15 }; right -= 8 * u; }
   // the parts: thumbs with number and name, in as many rows as they need
   const wide = w > 1.85 * h && step.parts.length > 0, x0 = m + numW, room = wide ? w * 0.36 - x0 : right - x0, base = Math.max(46, 62 * u), n = step.parts.length, place = k => {
-    const th = base * k, cells = []; let x = x0, y = m, row = 0, rows = 1;
-    for (const q of step.parts) { const nw = Math.max(p.measure(q.name, t * k2, true), q.more ? p.measure(q.more, t * 0.92, true) : 0), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * under; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
+    const th = base * k, cells = [], under = 2.75 + tight + (anyMore ? 1.1 * (tight + 1) : 0); let x = x0, y = m, row = 0, rows = 1;
+    for (const q of step.parts) { const name = tight ? split(q.name, tight + 1) : [q.name], more = q.more ? tight ? split(q.more, tight + 1) : [q.more] : [], nw = Math.max(...name.map(l => p.measure(l, t, true)), ...more.map(l => p.measure(l, t * 0.92, true))), cw = Math.max(th * 1.35, nw + 6, 52 * u) + 12 * u, ch = th + t * under; if (x + cw > x0 + room && x > x0) { x = row ? m : (w > h ? x0 : m); if (!row && w <= h) x = m; y += ch; rows++; row++; } cells.push({ q, name, more, x, y, w: cw - 12 * u, th, h: ch }); x += cw; }
     return { cells, rows, bottom: n ? y + th + t * under : 0 };
-  }, k2 = 1;
-  let f = 1, a = place(f); while (n && a.bottom > h * (wide ? 0.97 : w > h ? 0.36 : 0.3) && f > 0.55) a = place(f -= 0.08);
+  };
+  // (too high even when they are small: the names go in two or three lines, and more parts fit beside each other)
+  const long = l => Math.max(...l.map(x => x.length)), split = (l, k) => { const W = l.split(' '); return k < 2 || W.length < 2 ? [l] : W.slice(1).map((_, i) => [W.slice(0, i + 1).join(' '), ...split(W.slice(i + 1).join(' '), k - 1)]).sort((a, b) => long(a) - long(b) || a.length - b.length)[0]; };
+  const most = h * (wide ? 0.97 : w > h ? 0.36 : 0.3), shrink = () => { let f = 1, a = place(f); while (n && a.bottom > most && f > 0.55) a = place(f -= 0.08); return a; }; let tight = 0, a = shrink(); while (n && tight < 2 && a.bottom > most * 1.15) { const was = a; tight++; a = shrink(); if (a.bottom > was.bottom * 0.95) { a = was; if (tight > 1) break; } }
   L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
   const z = o.zoom ? step.zoom.length : 0; let main = { x: m, y: L.head, w: w - 2 * m, h: h - L.head - m * 0.6 };
   if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
@@ -283,7 +285,7 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
   for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
   for (const c of L.cells) {
     const im = stamps(c.q, c.w, c.th, step); p.image(im, x + c.x, y + c.y, c.w, c.th);
-    p.text(`${c.q.n}×`, x + c.x + c.w / 2, y + c.y + c.th + t * 1.25, { size: t * 1.3, bold: true, align: 'center' }); p.text(c.q.name, x + c.x + c.w / 2, y + c.y + c.th + t * 2.4, { size: t, bold: true, align: 'center' }); if (c.q.more) p.text(c.q.more, x + c.x + c.w / 2, y + c.y + c.th + t * 3.45, { size: t * 0.92, align: 'center' });
+    p.text(`${c.q.n}×`, x + c.x + c.w / 2, y + c.y + c.th + t * 1.25, { size: t * 1.3, bold: true, align: 'center' }); c.name.forEach((l, i) => p.text(l, x + c.x + c.w / 2, y + c.y + c.th + t * (2.4 + i), { size: t, bold: true, align: 'center' })); c.more.forEach((l, i) => p.text(l, x + c.x + c.w / 2, y + c.y + c.th + t * (2.45 + c.name.length + i * 1.1), { size: t * 0.92, align: 'center' }));
   }
 }
 function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
@@ -292,7 +294,8 @@ function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
     const v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(own, q.t === undefined ? atTime : q.t); for (const m of pic.movers) m.g.visible = !q.hide;      // (hide: without what moves)
     const c = pic.still(v, dpr, line), g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(c.width / 2, c.height / 2, c.width / 2 - 1, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
     p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) }); for (const m of pic.movers) m.g.visible = true;
-    if (q.arrow) { const pts = (q.arrow.pts || [q.arrow.from, q.arrow.to]).map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), k = Math.max(3, 4.6 * L.u); arrow(p, pts, k); if (q.arrow.n) number(p, pts, k, q.arrow.n); }
+    if (q.arrow) { const pts = (q.arrow.pts || [q.arrow.from, q.arrow.to]).map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), k = Math.max(3, 4.6 * L.u), edge = x + L.w - 4 - (q.arrow.n ? k * 2 : 0); if (pts[0][0] > edge && pts[1][0] < edge) { const f = (edge - pts[1][0]) / (pts[0][0] - pts[1][0]); pts[0] = [edge, pts[1][1] + (pts[0][1] - pts[1][1]) * f]; } arrow(p, pts, k);      // (it begins outside of the circle, but not outside of the page)
+      if (q.arrow.n) number(p, pts, k, q.arrow.n); }
     if (q.size) {                         // how far something stands out: a line between two marks, and the measure
       const [a, b] = [q.size.from, q.size.to].map(e => { const s = pic.spot(e, v); return [x + z.x + s[0], y + z.y + s[1]]; }), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], sg = n[1] < 0 ? -1 : 1, g = z.s * 0.05, c = [(a[0] + b[0]) / 2 + n[0] * sg * z.s * 0.1, (a[1] + b[1]) / 2 + n[1] * sg * z.s * 0.1], f = z.s * 0.095, lw = Math.max(1.4, z.s * 0.014);
       for (const [k, col] of [[2.6, PAPER], [1, INK]]) { p.line([a, b], { stroke: col, lw: lw * k }); for (const e of [a, b]) p.line([[e[0] - n[0] * g, e[1] - n[1] * g], [e[0] + n[0] * g, e[1] + n[1] * g]], { stroke: col, lw: lw * k }); }
@@ -308,7 +311,7 @@ function wrong(p, x, y, r) { const k = r * 0.38; p.circle(x, y, r, { fill: '#c62
 function right(p, x, y, r) { p.circle(x, y, r, { fill: '#1f7a45', stroke: PAPER, lw: r * 0.2 }); p.line([[x - r * 0.45, y + r * 0.04], [x - r * 0.1, y + r * 0.4], [x + r * 0.5, y - r * 0.36]], { stroke: PAPER, lw: r * 0.26, cap: 'round' }); }
 function view(pic, step, w, h) {
   const A = arrows(step, pic.kit); if (step.frame) return { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) };
-  const see = l => pic.fit(pic.corners(step, l), step.cam[0], step.cam[1], w, h), all = A.filter(a => a.n || !step.zoom.length || step.move.some(m => m.pts)), v = see(all.flatMap(a => a.pts));
+  const see = l => pic.fit(pic.corners(step, l), step.cam[0], step.cam[1], w, h), all = A, v = see(all.flatMap(a => a.pts));
   // (the number stands before the start of its arrow: that has to be in the picture too)
   return !all.some(a => a.n) ? v : see(all.flatMap(a => { if (!a.n) return a.pts; const [q, r] = a.pts, l = Math.hypot(...q.map((x, i) => x - r[i])) || 1, k = Math.min(w, h) * 0.085 / v.px / l; return [...a.pts, q.map((x, i) => x + (x - r[i]) * k)]; }));
 }
