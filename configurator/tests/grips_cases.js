@@ -77,8 +77,8 @@ module.exports = async ({ ok, run, load, key, send, wait, touch, phone }) => {
 
   // ---- what is tapped: an empty square
   await sel({ type: 'drawer', k: 3 }); const free = await square(3, 1, 3); if (!phone) { await ev('move', free); await wait(150); ok('the square under the mouse lights up', await lit()); }
-  // (again, when this computer was so slow that it became a long press)
-  let seen = []; for (let go = 0; go < 5; go++) { const t = Date.now(); await ev('down', free); await wait(60); seen = JSON.parse(await run("JSON.stringify([document.getElementById('stage').classList.contains('onsquare'), document.getElementById('binbox').open])")); await ev('up', free); const ms = Date.now() - t; await wait(600); if (ms < 300 || await box()) break; await key('Escape', 27); await still(); }
+  // (again, when this computer was so slow that it became a long press. Escape has left the drawer then)
+  let seen = []; for (let go = 0; go < 5; go++) { const t = Date.now(); await ev('down', free); await wait(60); seen = JSON.parse(await run("JSON.stringify([document.getElementById('stage').classList.contains('onsquare'), document.getElementById('binbox').open])")); await ev('up', free); const ms = Date.now() - t; await wait(600); if (ms < 300 || await box()) break; await key('Escape', 27); await sel({ type: 'drawer', k: 3 }); }
   ok('the square lights up as soon as it is pressed', seen[0]); ok('and nothing has opened yet', !seen[1]); ok('let go: what goes in it?', await box() && !await lit());
   await run("[...document.querySelectorAll('.bb-card')].find(e => e.offsetParent).click()"); await wait(500); if (phone) { await run("document.getElementById('bbput').click()"); await wait(500); } await still(); ok('it went to that square', await J('gfd.drawers()[3].things[2].slice(1, 3)') === '[1,2]' || await run('(q => q[1] <= 1 && 1 < q[1] + q[3] && q[2] <= 3 && 3 < q[2] + q[4])(gfd.drawers()[3].things[2])'), await design()); if (await box()) await shutBox(); await run("while (gfd.drawers()[3].things.length > 2) gfd.undo()"); await still();
   // never by accident
