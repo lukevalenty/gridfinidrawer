@@ -211,7 +211,7 @@ async function savePdf(size) {
     if (!H.files) { tell('This device cannot save files from this page. You can follow the steps right here.'); return; }
     tell('Drawing the pages…'); bar.hidden = false; bar.value = 0; const t = performance.now(), blob = await root.InstructionsPdf.make({ design: d, kit, plan, pic, map: root.PlaceMap && root.PlaceMap.can() && !(how && !how.all && !how.whole) && !G.value('only_bins') ? { all: !!(how && how.all), id: Project.now.active } : null, paper: size, link: how ? how.link || '' : root.Designs.stepsLink(asItStands().state), say: (n, all) => { bar.value = n / all; if (mine !== run) throw new Error('closed'); } });
     root.gfdInstructions = { blob, ms: performance.now() - t };
-    const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}${how ? '_' + how.file : ''}_instructions.pdf`; await H.files.save({ filename: name, data: blob }); tell(`Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB). Open it to print it.`);
+    const v = G.value, name = `${G.fileName(d.name) || `gridfinidrawer_${v('grid_width')}x${v('grid_depth')}x${d.n}`}${how ? '_' + how.file : ''}_instructions.pdf`; const r = await H.files.save({ filename: name, data: blob }); tell(H.said(r, `Saved ${name} (${(blob.size / 1e6).toFixed(1)} MB). Open it to print it.`));
   } catch (e) { if (mine === run) { console.error(e); tell('The PDF could not be saved. Try again.'); } }
   finally { making = false; bar.hidden = true; bs.forEach(b => { b.disabled = false; }); $('ht-pdf').disabled = $('ht-next').disabled = false; if (mine === run) $('ht-back').disabled = at === 0; }
 }

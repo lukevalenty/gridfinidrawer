@@ -27,7 +27,8 @@
     "page-19": ["reach_wide", "reach_phone", "live_saved", "live_saved_phone"],
     "page-20": ["ways_out", "ways_out_pdf", "one_filament"],
     "page-21": ["tune_wide", "tune_phone", "theme_fault", "theme_net"],
-    "page-22": ["own_work_mine", "own_work_remove", "own_work_printer", "own_work_room"]
+    "page-22": ["own_work_mine", "own_work_remove", "own_work_printer", "own_work_room"],
+    "page-23": ["sharefile"]
   },
   "local": {
     "cantilever": "what would hang in the air while it prints, as Bambu Studio's slicer sees it. It needs Bambu Studio", "threads": "whether threads hang in the air close under the top: needs Bambu Studio"

@@ -521,8 +521,8 @@ $('xstl').addEventListener('click', async () => {
     const M = await Promise.all(e.parts.map(p => Engine.part([...base, ...more, `part=${JSON.stringify(p)}`, 'print_layout=true', `export_drawer=${e.drawer}`]))), bytes = Plater.joinSTL(M.map(m => m.bytes));
     if (!Host.files) msg.textContent = 'This device cannot save files from this page.';
     else {
-      await Host.files.save({ filename: e.file, data: new Blob([bytes], { type: 'model/stl' }) });
-      msg.textContent = `Saved ${e.file} (${(bytes.length / 1e6).toFixed(1)} MB).${e.parts.length > 1 ? ' Its small supports are in the file: leave the supports of your slicer off, and break them off by hand after printing.' : ''}`;
+      const r = await Host.files.save({ filename: e.file, data: new Blob([bytes], { type: 'model/stl' }) });
+      msg.textContent = Host.said(r, `Saved ${e.file} (${(bytes.length / 1e6).toFixed(1)} MB).${e.parts.length > 1 ? ' Its small supports are in the file: leave the supports of your slicer off, and break them off by hand after printing.' : ''}`);
     }
   } catch (err) {
     if (err.message !== 'cancelled') { msg.textContent = 'This part cannot be made with these settings.'; showLog([err.message, ...(err.log || [])]); status('Part not made: ' + err.message, 'err'); }
@@ -688,9 +688,9 @@ async function exportAll(just) {
     showPlan(L.plates, L.oversize);
     const count = plan.reduce((a, e) => a + e.qty, 0), nc = L.filaments.length;
     const what = `${count} part${count > 1 ? 's' : ''} on ${L.plates.length} plate${L.plates.length > 1 ? 's' : ''}, ${nc} filament${nc === 1 ? '' : 's'}, ${(bytes.length / 1e6).toFixed(1)} MB, ${((performance.now() - t0) / 1000).toFixed(0)} s`;
-    await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
-    msg.textContent = `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : 'Open it in Bambu Studio; each plate is ready to slice.'}${L.tip ? ' ' + L.tip : ''}`;
-    status('Exported all parts', '');
+    const r = await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
+    msg.textContent = Host.said(r, `Saved ${name}: ${what}. ${Printers.get(state.bed) ? open : 'Open it in Bambu Studio; each plate is ready to slice.'}${L.tip ? ' ' + L.tip : ''}`);
+    status(r === '' ? 'Export cancelled' : 'Exported all parts', '');
   } catch (err) {
     msg.textContent = err.message === 'cancelled' ? 'Cancelled.' : err.say ? err.say : Engine.lost(err) ? 'Not exported. This needs the internet. Try again when you are online.' : err.say || (err.part ? `Not exported. ${err.part} cannot be made with these settings.` : 'Not exported. This combination of settings cannot be made.');
     if (err.message !== 'cancelled') showLog([err.message, ...(err.log || [])]);

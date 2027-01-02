@@ -66,7 +66,7 @@ async function save(id, code, say) {
   if (!job) { say(`The board is 16 by 13 cm. That is too big for the ${K.nameOf(p.bed)}.`); return; }
   const m = await Engine.mark(Where.stl(M[0]), F.source(p.name, fil(code).label, d)); M[0] = { ...Plater.parseSTL(m.bytes, [0, 0, 0]), size: M[0].size, centre: [0, 0, 0] };
   const o = await G.write3mf(F.plan, M, p.bed, { ...ground, job, title: `Fit board, ${p.name}`, description: `Shows how ${p.name} prints ${fil(code).label}.` }), name = `Fit board ${G.plainText(`${p.name} ${fil(code).label}`).replace(/[\\/:*?"<>|]+/g, ' ').trim()}${o.ext}`;
-  await Host.files.save({ filename: name, data: o.bytes instanceof Blob ? o.bytes : new Blob([o.bytes], { type: o.type }) }); say(`Saved: ${name}. Print it with the filament ${fil(code).label}, then come back here.`);
+  const r = await Host.files.save({ filename: name, data: o.bytes instanceof Blob ? o.bytes : new Blob([o.bytes], { type: o.type }) }); say(Host.said(r, `Saved: ${name}. Print it with the filament ${fil(code).label}, then come back here.`));
 }
 
 function open(id, first, done) {

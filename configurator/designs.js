@@ -208,7 +208,7 @@ async function toFile(p, name) {
   const say = t => { $('filenote').textContent = t; }, one = p.items.length === 1, i = p.items[0], { active, guest, ...rest } = p;
   // (the pictures on its cabinets go with it: a file is the one place beside this browser that has them)
   const pics = await ArtStore.pack(p.items.flatMap(i => { const q = i.state.paint || {}, t = q.theme || {}; return [...(q.art || []).map(l => l.pic), ...[t, ...Object.values(t.one || {})].map(r => r.data).filter(Boolean)]; }));
-  try { await Host.files.save({ filename: `${G.fileName(name) || 'cabinet'}.json`, data: new Blob([JSON.stringify({ gridfinidrawer: 1, name, ...(Object.keys(pics).length ? { pics } : {}), ...(one ? { state: i.state } : { project: rest }) })], { type: 'application/json' }) }); say(`${name} is saved to a file.`); return true; } catch (_) { say('Not saved.'); return false; }
+  try { const r = await Host.files.save({ filename: `${G.fileName(name) || 'cabinet'}.json`, data: new Blob([JSON.stringify({ gridfinidrawer: 1, name, ...(Object.keys(pics).length ? { pics } : {}), ...(one ? { state: i.state } : { project: rest }) })], { type: 'application/json' }) }); say(Host.said(r, `${name} is saved as a file.`)); return r !== ''; } catch (_) { say('Not saved.'); return false; }
 }
 $('fromfile').addEventListener('click', () => $('filein').click());
 $('filein').addEventListener('change', async () => {

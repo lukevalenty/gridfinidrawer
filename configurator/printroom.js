@@ -281,7 +281,7 @@ const pin = (p, pr, t) => { for (const x of day.plates) if (me.pins[x.uid] && me
 // ---- the file of one plate. Where it goes is one function: with a server the address takes the place of the download
 const server = null;       // async ({ name, blob }) => an https address from which the slicer can load the file
 const studioLink = url => /Mac/i.test(navigator.platform) ? `bambustudioopen://${encodeURIComponent(url)}` : `bambustudio://open?file=${encodeURIComponent(url)}`;
-async function deliver(name, blob, program) { if (server && program === 'Bambu Studio') { const url = await server({ name, blob }); location.href = studioLink(url); return `Bambu Studio opens ${name}.`; } await Host.files.save({ filename: name, data: blob }); return `Saved ${name}.`; }
+async function deliver(name, blob, program) { if (server && program === 'Bambu Studio') { const url = await server({ name, blob }); location.href = studioLink(url); return `Bambu Studio opens ${name}.`; } return Host.said(await Host.files.save({ filename: name, data: blob }), `Saved ${name}.`); }
 const safe = t => t.replace(/[\\/:*?"<>|“”\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 // makes one file of these plates of one printer: { name, blob, bed, open }, or '' if it cannot be
 async function write(l, tellIt, called) {
@@ -310,13 +310,14 @@ const already = id => Printed.now.plates.filter(x => x.printer === id && me.plat
 async function files(id, tellIt, more) {
   const l = toPrint(id), name = `${(K.printers().find(p => p.id === id) || {}).name} - ${Project.title}`, all = [...(more ? already(id) : []), ...l].sort((a, b) => a.no - b.no || 0), out = []; if (more) all.sort((a, b) => (a.start || 0) - (b.start || 0));
   if (!all.length) return []; const lots = Math.ceil(all.length / MOST_IN_FILE); for (let i = 0; i < lots; i++) { const w = await write(all.slice(i * MOST_IN_FILE, (i + 1) * MOST_IN_FILE), tellIt, `${name}${lots > 1 ? ` ${i + 1} of ${lots}` : ''}`); if (!w) return []; out.push(w); }
-  const k = projectKey(); me.got[k] = { ...me.got[k], [id]: { at: Date.now(), name: out.map(w => w.name).join(', '), plates: Object.fromEntries(l.map(p => [p.uid, plateSign(p)])) } }; me.got = Object.fromEntries(Object.entries(me.got).slice(-20));
-  hold(l); return out;
+  out.got = () => { const k = projectKey(); me.got[k] = { ...me.got[k], [id]: { at: Date.now(), name: out.map(w => w.name).join(', '), plates: Object.fromEntries(l.map(p => [p.uid, plateSign(p)])) } }; me.got = Object.fromEntries(Object.entries(me.got).slice(-20));
+  hold(l); }; return out;
 }
 // these plates stay as they are: they are in a file, or in the code for a phone
 function hold(l) { for (const p of l) { const o = me.pins[p.uid]; me.pins[p.uid] = o && !o.file ? { ...o, held: true, home: p.printer, after: before(p), plate: snap(p) } : { pr: p.printer, at: p.start, n: 0, file: true, plate: snap(p) }; } keep(); }
 const unfile = () => { for (const [k, v] of Object.entries(me.pins)) if (v.file) delete me.pins[k]; else delete v.held; };
-const save = w => Host.files.save({ filename: w.name, data: w.blob });
+// (a file counts as one that somebody has when it was not closed again on the way)
+const save = async l => { const r = await Host.saveAll(l.map(w => ({ filename: w.name, data: w.blob }))); l.forEach((w, i) => { w.had = r[i] !== ''; }); return r.includes('') ? '' : r[0]; };
 let making = null;      // { printer: what it says } while files are made; ready: { printer: [files] } of this visit, to save them once more
 const ready = {};
 async function getFiles(ids, more, heard) {
@@ -324,8 +325,8 @@ async function getFiles(ids, more, heard) {
   try {
     const l = []; for (const id of ids) { const w = await files(id, t => { making[id] = t; heard(); }, more); making[id] = w.length ? 'Ready' : making[id]; ready[id] = w; l.push(...w); heard(); }
     // all are made first: then they are saved in one go, and the browser asks once
-    for (const [i, w] of l.entries()) { if (i) await new Promise(r => setTimeout(r, 700)); await save(w); }
-    making = null; heard(l.length ? `Saved ${list(l.map(w => w.name))}. ${l.length > 1 ? 'If your browser asks, allow it to save several files. Is one missing? Save it again here.' : ''} ${l.filter(w => w.tip).map(w => l.length > 1 ? `${w.name}: ${w.tip}` : w.tip).join(' ')}`.trim() : '');
+    const r = await save(l); for (const id of ids) if (ready[id].length && ready[id].every(w => w.had)) ready[id].got();
+    making = null; heard(l.length ? Host.said(r, `Saved ${list(l.map(w => w.name))}. ${l.length > 1 && r !== 'shared' ? 'If your browser asks, allow it to save several files. Is one missing? Save it again here.' : ''} ${l.filter(w => w.tip).map(w => l.length > 1 ? `${w.name}: ${w.tip}` : w.tip).join(' ')}`.trim()) : '');
   } catch (e) { console.error(e); making = null; heard(e.say ? e.say : Engine.lost(e) ? 'This needs the internet. Try again when you are online.' : e.say || (e.part ? `${e.part} cannot be made with these settings.` : 'The files could not be made. Try again.')); }
   finally { making = null; K.writing = false; refresh(); heard(); }
 }
@@ -346,7 +347,7 @@ function askFiles(only) {
         const l = toPrint(p.id), g = state.get(p.id), li = make('li'), t = make('div'), ok = g && !off(g), again1 = ready[p.id] && ready[p.id].length && ok, s = making && making[p.id];
         const said = s || (!g ? '' : ok ? `You have this file, from ${roughly(P.at(new Date(g.at)))}.` : differ(g, l));
         t.append(make('b', '', p.name), make('small', '', `${many(l.length, 'plate')}${l.length ? `: ${list(l.map(x => String(x.no)))}` : ''}`), ...(said ? [make('small', g && !ok || s ? 'rm-new' : 'rm-has', said)] : []));
-        const b = K1(button(P1.length > 1 ? '' : 'primary', again1 ? 'Save it again' : g && !ok ? 'Get it again' : 'Get file', async () => { if (again1 && !more) { for (const w of ready[p.id]) await save(w); draw(`Saved ${list(ready[p.id].map(w => w.name))}.`); } else getFiles([p.id], more, draw); }, `Get the file for ${p.name}`), 'p' + p.id); b.disabled = !!making || !day.final; li.append(t, b); u.append(li);
+        const b = K1(button(P1.length > 1 ? '' : 'primary', again1 ? 'Save it again' : g && !ok ? 'Get it again' : 'Get file', async () => { if (again1 && !more) draw(Host.said(await save(ready[p.id]), `Saved ${list(ready[p.id].map(w => w.name))}.`)); else getFiles([p.id], more, draw); }, `Get the file for ${p.name}`), 'p' + p.id); b.disabled = !!making || !day.final; li.append(t, b); u.append(li);
       }
       { const l = P1.flatMap(p => toPrint(p.id)).flatMap(p => p.parts).map(e => StepPlan.kit.parts().get(e.id)).find(u => u && FitBoard.PANELS.includes(u.from.e.part)), f = l && FitBoardUI.line(K.holdOf(l.from.c.st), () => draw()); if (f) kids.push(f); }
       kids.push(u); const st = make('p', 'note rm-saved', text); st.setAttribute('role', 'status'); kids.push(st);
@@ -363,7 +364,7 @@ function changedFiles() { if (!day || !day.final) return ''; const l = K.printer
 async function file(p) {
   if (busy || K.writing) return; busy = K.writing = true; said = ''; card(); const tellIt = t => { said = t; const e = q('.rm-said'); if (e) e.textContent = t; };
   try {
-    const w = await write([p], tellIt); if (!w) return; const t = `${await deliver(w.name, w.blob, slicer(w.bed))}${desk() ? '' : ` ${w.open}.`}${w.tip ? ` ${w.tip}` : ''}`; const no = p.no; if (p.state !== 'started') at = record(p, 'started'); said = t; busy = K.writing = false; again(); refresh(); say(`Plate ${no} counts as printing now.`); return;
+    const w = await write([p], tellIt); if (!w) return; const d = await deliver(w.name, w.blob, slicer(w.bed)); if (!d) { said = ''; return; } const t = `${d}${desk() ? '' : ` ${w.open}.`}${w.tip ? ` ${w.tip}` : ''}`; const no = p.no; if (p.state !== 'started') at = record(p, 'started'); said = t; busy = K.writing = false; again(); refresh(); say(`Plate ${no} counts as printing now.`); return;
   } catch (e) { console.error(e); said = e.say || 'The file could not be saved. Try again.'; } finally { busy = K.writing = false; if (on) card(); }
 }
 // once: how the browser opens such a file by itself

@@ -302,8 +302,8 @@ async function file(key, printer) {
     const hw = steps.some(g => ['carry', 'frame'].includes(at(g.key).kind)) || key === 'all' ? [...new Set(uses.flatMap(u => u.part === 'carry_handle' ? hardware.get(u.from.c.base) || [] : []))] : [], title = K.J ? K.J.job.name : G.state.name || 'GridfiniDrawer';
     const { L, bytes, ext, type, open: next } = await G.write3mf(uses.map((u, i) => ({ ...entry(u.from.c, u.from.e), qty: job1.qty[i] })), uses.map(u => M.get(keyOf(u.from.c, u.from.e))), p.bed, { ...K.groundOf(p.id), hardware: hw, job: job1, say, to: Where.plates(job1, uses.map(u => u.id), steps.flatMap(g => { const l = ownRows(g.key); return g.res.printers.find(q => q.id === printer).plates.map(() => l); })), stream: job1.plates.length > 12, title, description: key === 'all' ? `All steps of the print plan, in order.` : `Step ${no(key)} of ${S.order.length}: ${at(key).title}.` });
     const s = key === 'all' ? null : at(key), own = K.J ? G.fileName(K.J.job.name) || 'cabinets' : G.designName(), name = `${own}_${s ? `step_${pad(no(key))}_${s.of ? (G.fileName(s.of) || s.cab) + (s.kind === 'frame' && !K.J ? '' : '_' + s.file) : s.file}` : 'all_steps'}${K.printers().length > 1 ? '_' + (G.fileName(p.name) || 'printer') : ''}${ext}`;
-    await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
-    K.writing = false; say(`Saved ${name} with ${many(L.plates.length, 'plate')}. ${next.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`);
+    const r = await Host.files.save({ filename: name, data: new Blob([bytes], { type }) });
+    K.writing = false; say(Host.said(r, `Saved ${name} with ${many(L.plates.length, 'plate')}. ${next.replace(/\.$/, '')}.${L.tip ? ' ' + L.tip : ''}`));
   } catch (e) { root.console.error(e); K.writing = false; say(e.say || 'The file could not be saved. Try again.'); }
   finally { K.writing = false; }
 }
