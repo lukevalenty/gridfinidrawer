@@ -26,6 +26,9 @@ CASES={
  'a longer slope, fronts 8 mm':(dict(grid_width=3,grid_depth=2,num_drawers=1,face_chamfer='most',face_thickness=8),'drawer_face',0,dict(skin=.75,open=1)),
  **{f'the longest slope, {n}':(dict(grid_width=3,grid_depth=3,num_drawers=2,drawer_bin_units=[5,u],drawer_slides='sliders',face_chamfer='most'),'drawer_face',1,dict(open=1)) for u,n in(('slim','slim'),('low 2','low 2'),('low 3','low 3'),(4,'4 units'),(7,'7 units'))},
  'the longest slope, body and front':(dict(grid_width=3,grid_depth=3,num_drawers=1,face_chamfer='most',covered_drawers=False,**BF),'drawer_face',0,dict(open=1)),
+ 'a thin back, low: name and address':(dict(grid_width=2,grid_depth=2,num_drawers=1,drawer_bin_units=[4],panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
+ 'a thin back, slim drawer: name and address':(dict(grid_width=3,grid_depth=2,num_drawers=1,drawer_bin_units=['slim'],panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
+ 'a thin back, high: name and address':(dict(grid_width=4,grid_depth=2,num_drawers=3,panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
 }
 def skins(m,lim,H=.1):          # runs of plastic from bed to top that are shorter than lim
     b=m.bounding_box(); n=int(round((b[5]-b[2])/H)); k=int(round(lim/H)); E=m3.CrossSection(); S=[m.slice(b[2]+(i+.5)*H) for i in range(n)]; s=lambda i:S[i] if 0<=i<n else E; o=[]

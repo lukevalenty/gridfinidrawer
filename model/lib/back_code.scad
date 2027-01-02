@@ -28,7 +28,9 @@ function bc_y() = back_y0 + panel_t;
 // (openings that begin higher than the code and its words reach, bc_high, are not in the way)
 bc_high = 95;
 function bc_by_openings() = len([for (k = [0 : num_drawers - 1]) if (du_ol(k) && drawer_z(k) - cab_z0 < bc_high) k]) > 0;
-function bc_box() = [bc_by_openings() ? ol_pegx() + ol_pegw / 2 + 3 : cab_x0 + wt + 1.5, cab_x1 - wt - 1.5, cab_z0 + 1.5, cab_z1 - 1.5];
+// (a back thinner than 7.4: the pockets for the bottom's tabs, 6.2 deep and up to 6.3 high, would end less than 0.6 behind the letters. So everything stands over them: lib/joints_solid.scad: bk_slot)
+bc_lift = panel_t < 7.4 - 1e-6 ? 5 : 0;
+function bc_box() = [bc_by_openings() ? ol_pegx() + ol_pegw / 2 + 3 : cab_x0 + wt + 1.5, cab_x1 - wt - 1.5, cab_z0 + 1.5 + bc_lift, cab_z1 - 1.5];
 function bc_w() = bc_box()[1] - bc_box()[0];
 function bc_h() = bc_box()[3] - bc_box()[2];
 // words: [size of the name, lines of the address, their width, their height]
@@ -46,7 +48,7 @@ bc_Lc = let (A = [for (k = [0 : 6]) bc_lay_of(k)], a = [for (t = [0.75 * back_co
 // Openings behind thin drawers are on that side too: then it stands beside them
 bc_edge = 5;
 function bc_cx_of(L) = let (b = bc_box()) b[0] + L[3] / 2 + max(0, min(bc_edge, (bc_w() - L[3]) / 2));
-function bc_cz_of(L) = let (b = bc_box()) b[2] + L[4] / 2 + max(0, min(bc_edge, (bc_h() - L[4]) / 2));
+function bc_cz_of(L) = let (b = bc_box()) b[2] + L[4] / 2 + max(0, min(bc_edge - bc_lift, (bc_h() - L[4]) / 2));
 // ---- which code: the exact one while its dots are big enough, else the project's
 bc_deepest = min(bc_deep, panel_t - 3);
 // (cut deep it has to stay clear of the pockets round the edge: they end 4.5 inside the walls and the top, and 6.3 over the bottom)
