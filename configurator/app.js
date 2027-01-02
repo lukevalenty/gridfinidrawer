@@ -857,7 +857,8 @@ const sorted = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.fro
 const within = name => { visit = name ? `${name} ${Date.now()}` : null; lastTag = null; };
 function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { PartStore.yield(); return false; } }      // (no room: the kept parts go first)
 // (with the cabinet of the project it is: project.js writes the project by itself, and without room only one of the two may arrive)
-let camefrom = ''; const keepState = () => store(STORE, JSON.stringify({ ...D.write(state), of: hooks.of && hooks.of() }));
+// wrote: it is in the browser. Without room the small pictures of the projects go first (project.js: hooks.room); if that does not help, what was kept last stays, and project.js says so at once
+let camefrom = '', wrote = true; const keepState = () => { const t = JSON.stringify({ ...D.write(state), of: hooks.of && hooks.of() }), put = () => store(STORE, t); wrote = put() || !!hooks.room && hooks.room() && put(); };
 // op: {id, before, after}, a change to the list of saved designs
 function save(tag, op) {
   if (hooks.settle) try { hooks.settle(); } catch (e) { reportError(e); }      // (a theme's plain colors follow the cabinet: theming.js. Whatever goes wrong with how it looks, a change is always kept)
@@ -981,7 +982,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
 }
 window.gfd = { plain, get plainOne() { return (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    view: { scene, camera, controls, renderer, model, place, frame, rest, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
-   also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get fitted() { return fitted; }, get left() { return left && { words: mending().l, tall: left.some(c => c.k === 'num_drawers') }; }, mend, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+   also, showOpen, get stamp() { return cur; }, get wrote() { return wrote; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get fitted() { return fitted; }, get left() { return left && { words: mending().l, tall: left.some(c => c.k === 'num_drawers') }; }, mend, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, get files() { return files; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),

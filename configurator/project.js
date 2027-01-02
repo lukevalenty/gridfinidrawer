@@ -35,9 +35,13 @@ function keep() {
   if (meeting) return;
   // (another tab has another project on the screen, and wrote it to the same place: that one goes to the others first)
   const was = raw(STORE); if (wrote !== null && was !== null && was !== wrote) { const r = recall(STORE), o = mineOf(r); if (o ? o.id !== P.id : r && Array.isArray(r.items) && r.items.length) { if (o) takeIn(o); else { odd.push({ p: r, at: Date.now() }); store(); } } }
-  const now = J(P), ok = () => G.store(STORE, now); if (ok() || (localRemove('gfd-pics-v1'), ok())) { wrote = now; noRoomNow = false; } else if (!noRoomNow && (many() || P.name || !G.example())) { noRoomNow = true; setTimeout(() => UI.tell('This browser has no room to keep what you change. Save it to a file, or it is gone when you close the page.', false, ['Save to a file', () => Desk.toFile(P.id)]), 60); }
+  const now = J(P), ok = () => G.store(STORE, now), kept1 = ok() || lessPics() && ok(); if (kept1) wrote = now;
+  // (the cabinet on the screen has a place of its own, app.js, and a page that opens takes it from there: only with both is the change kept)
+  if (kept1 && G.wrote) saidFull = 0; else if (Date.now() - saidFull > 60000 && (many() || P.name || !G.example())) { saidFull = Date.now(); setTimeout(() => UI.tell('This browser has no room to keep what you change, so it is gone when you close the page.', false, ['Save to a file', () => Desk.toFile(P.id)]), 60); }
 }
-let noRoomNow = false; const localRemove = k => { try { localStorage.removeItem(k); } catch (_) { /* nothing is kept here */ } };
+let saidFull = 0;          // when that was said: once a minute, as long as it is so
+// the small pictures of the projects can be made again: they go before anything else is lost. true: there were some
+const lessPics = G.hooks.room = () => { try { const had = localStorage.getItem('gfd-pics-v1') !== null; localStorage.removeItem('gfd-pics-v1'); return had; } catch (_) { return false; } };
 // what another tab has on the screen, as one of the others here
 function takeIn(o) { const k = entry(o.id); if (k && J(k.p) === J(o)) return; kept = [{ p: o, at: o.at || Date.now() }, ...kept.filter(k => k.p.id !== o.id)]; store(); for (const f of heard) f('list'); }
 // Two tabs, or two windows. The same project in both: what was changed in the other one comes here as one step for Undo, so this one never writes an older state over it. Another project there:

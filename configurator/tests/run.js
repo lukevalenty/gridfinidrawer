@@ -62,7 +62,7 @@ const TESTS = [
   T('squares', ['squares_test.js', '1280', '800'], web), T('squares_phone', ['squares_test.js', '390', '844'], { ...web, quick: false }),
   T('hover', ['hover_test.js', '1280', '800'], web), T('hover_phone', ['hover_test.js', '390', '844'], { ...web, quick: false }),
   // what somebody has made stays theirs
-  ...['mine', 'remove', 'printer'].map(p => T('own_work_' + p, ['own_work_test.js', p], web)),
+  ...['mine', 'remove', 'printer', 'room'].map(p => T('own_work_' + p, ['own_work_test.js', p], web)),
   // the frame: My projects, Design, Print, Instructions
   T('nav_wide', ['nav_test.js', '1440', '900'], web), T('nav_phone', ['nav_test.js', '390', '844'], { ...web, quick: false }), T('live_saved', ['live_saved_test.js', '1280', '800'], web), T('live_saved_phone', ['live_saved_test.js', '390', '844'], { ...web, quick: false }), T('reach_wide', ['reach_test.js', '1440', '900'], { ...web, quick: false }), T('reach_phone', ['reach_test.js', '390', '844'], { ...web, quick: false }),
   T('instructions', ['instructions_test.js'], web), T('repair', ['repair_test.js'], web),
