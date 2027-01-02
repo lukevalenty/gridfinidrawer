@@ -42,8 +42,8 @@ let parts = new Map(), partsIn = ''; function frames() {
     l.forEach((c, i) => { const t = themeOf(c.id); if (!ids.includes(c.id) || J(W[i]) === J(t.wall)) return; const { wall: old, ...rest } = t, mine = c.id === P.active, st = mine ? G.state : Project.item(c.id).state, paint = { ...st.paint, theme: W[i] ? { ...rest, wall: W[i] } : rest }; void old; Theming.settle(paint, c.get); if (mine) { G.state.paint = paint; G.repaint(); } else Project.item(c.id).state = { ...st, paint }; });
   }
 }
-// no more filaments than the printer holds; by hand, or with one place, the theme has all of its own
-function within(ref) { if (ref.handle === 'pattern') { const { handle, ...x } = ref; void handle; ref = x; } const a = Theming.about(ref.id), m = Artwork.spools(), n = a && colors(a, ref).length, { most, ...r0 } = ref, std = Object.fromEntries(((a || {}).knobs || []).map(k => [k.id, k.def])), r = { ...r0, knobs: only(r0.knobs, k => J(r0.knobs[k]) !== J(std[k])) }; void most; return a && m > 1 && m < 8 && n > m ? { ...r, most: m } : r; }
+// no more filaments than the printer holds; by hand, or with one place, the theme has all of its own. (Also where the theme has just as many: its drawing stays the same, but then no scoop takes one more)
+function within(ref) { if (ref.handle === 'pattern') { const { handle, ...x } = ref; void handle; ref = x; } const a = Theming.about(ref.id), m = Artwork.spools(), n = a && colors(a, ref).length, { most, ...r0 } = ref, std = Object.fromEntries(((a || {}).knobs || []).map(k => [k.id, k.def])), r = { ...r0, knobs: only(r0.knobs, k => J(r0.knobs[k]) !== J(std[k])) }; void most; return a && m > 1 && m < 8 && n >= m ? { ...r, most: m } : r; }
 // Another printer, or another number of spools on it: as many colors as it holds, in every cabinet of the project. (Not for a design that comes from somebody else: it opens as it was sent)
 let held = '', heldIn = ''; function holds() {
   const P = Project.now; if (!P) return; const now = String(Artwork.spools()), was = heldIn === P.id ? held : now; if (was !== now && !Theming.lib) return; held = now; heldIn = P.id; if (was === now || begun(P.items.map(i => i.id))) return;
