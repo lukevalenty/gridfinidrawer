@@ -29,6 +29,10 @@ CASES={
  'a thin back, low: name and address':(dict(grid_width=2,grid_depth=2,num_drawers=1,drawer_bin_units=[4],panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
  'a thin back, slim drawer: name and address':(dict(grid_width=3,grid_depth=2,num_drawers=1,drawer_bin_units=['slim'],panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
  'a thin back, high: name and address':(dict(grid_width=4,grid_depth=2,num_drawers=3,panel_thickness='least'),'cabinet_back',0,dict(skin=.55)),
+ 'slim, lowest':(dict(grid_width=3,grid_depth=3,num_drawers=2,drawer_bin_units=['slim',5],drawer_slides='sliders'),'drawer_face',0,dict(names=1)),
+ 'slim, highest':(dict(grid_width=3,grid_depth=3,num_drawers=2,drawer_bin_units=[5,'slim'],drawer_slides='sliders'),'drawer_face',1,dict(names=1)),
+ 'slim, between others':(dict(grid_width=4,grid_depth=3,num_drawers=3,drawer_bin_units=[5,'slim',5],drawer_slides='sliders'),'drawer_face',1,dict(names=1)),
+ **{f'{u}, {w}':(dict(grid_width=3,grid_depth=3,num_drawers=3,drawer_bin_units=[u if k==i else 5 for i in range(3)],drawer_slides='sliders'),'drawer_face',k,dict(names=1)) for u in('low 2','low 3') for k,w in((0,'lowest'),(1,'between others'),(2,'highest'))},
 }
 def skins(m,lim,H=.1):          # runs of plastic from bed to top that are shorter than lim
     b=m.bounding_box(); n=int(round((b[5]-b[2])/H)); k=int(round(lim/H)); E=m3.CrossSection(); S=[m.slice(b[2]+(i+.5)*H) for i in range(n)]; s=lambda i:S[i] if 0<=i<n else E; o=[]

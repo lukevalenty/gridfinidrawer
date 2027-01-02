@@ -199,6 +199,8 @@ module th_words(name) if (assembly_marks) if (lw_() > 0 && name == "drawer_floor
         n = grid_width; for (x = n % 2 == 1 ? [gw / 2] : [gw / 2 - gu / 2, gw / 2 + gu / 2]) { wl_on([x, 0, th_tz], -X, Y, -Z, q, c) wl_edge("edge_front"); wl_on([x, drawer_len, th_tz], X, -Y, -Z, q, c) wl_edge("edge_back"); }
         wl_on([th_x0, gu / 2, th_tz], Y, X, -Z, q, c) wl_edge("edge_left"); wl_on([th_x1, gu / 2, th_tz], -Y, -X, -Z, q, c) wl_edge("edge_right");
         if (th_place() != "") wl_on([gw / 2, drawer_len / 2 - 8, th_tz], -X, Y, -Z, q, c) wl_t(th_place(), wl_H, 0, -0.48 * wl_H, "center");
-    } else if (name == "drawer_face") { // behind the front's right end (where the pin's end is not), hidden by the slider and the cabinet's wall: two short lines, on end
-        let (w = wl_two(wl_word(name)), t = th_place() == "" ? w : [w[1], th_place()]) for (i = [0, 1]) wl_on([gw + dt + 3.9 + i * 3.4, 0, th_z0 + th_H(cur_u()) / 2], neg(Z), neg(X), Y, q, c) wl_t(t[i], 2.6, 0, -1.3, "center"); }
+    } else if (name == "drawer_face") { // behind the front's right end, hidden by the drawer's wall: two short lines, on end, between the pocket for the wall's tongue and the one for the pin (lib/front_pins.scad: pn_face_cut).
+        // As large as that strip lets them be: 0.3 stays at both sides. Over the higher pin's foot, whose hollow for a fingernail comes closer
+        let (w = wl_two(wl_word(name)), t = th_place() == "" ? w : [w[1], th_place()], a = gw + dt - groove_depth + 0.7, b = gw - (pn_tall() ? pn_xs() : pn_gx[0] + 0.6), z0 = th_z0 + 0.8, z1 = pn_tall() ? pn_f0() + pn_nz()[0] - 0.3 : 2 * th_z0 + th_H(cur_u()) - z0,
+            g = th_place() == "highest" ? 2.23 : 1.95 /* (its g hangs lower) */, s = min(2.6, (b - a - 1.06) / g, (z1 - z0) / max(wl_w(t[0], 1), wl_w(t[1], 1))), x = (a + b - g * s - 0.42) / 2 + 0.48 * s, z = (z0 + z1) / 2) for (i = [0, 1]) wl_on([x + i * (0.95 * s + 0.42), 0, z], neg(Z), neg(X), Y, q, c) wl_t(t[i], s, 0, -s / 2, "center"); }
 }
