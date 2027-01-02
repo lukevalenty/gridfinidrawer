@@ -22,7 +22,7 @@ const TESTS = [
   // what somebody chose stays so when the page is opened again and in links
   T('choices', ['choices_test.js']),
   // print plans: no part is lost, every step can be used, plates start when somebody is there
-  T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('joints_print', ['joints_print_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('printers', ['printers_test.js']),
+  T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('joints_print', ['joints_print_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('spools', ['spools_test.js']), T('printers', ['printers_test.js']),
   T('open_far', ['open_far.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // the model takes every design the page allows
   T('builds', ['builds_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
@@ -68,7 +68,7 @@ const TESTS = [
   T('where', ['where_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }), T('where_wide', ['where_page_test.js', '1280', '800'], web), T('where_phone', ['where_page_test.js', '390', '844'], { ...web, quick: false }),
   // calibrating a printer: the board, its numbers, and what they do to a print file
   T('fitboard', ['fitboard_test.js'], {}), T('fitboard_wide', ['fitboard_page_test.js', '1280', '800'], web), T('fitboard_phone', ['fitboard_page_test.js', '390', '844'], { ...web, quick: false }), T('snug_wide', ['hold_page_test.js', '1280', '800'], web), T('snug_phone', ['hold_page_test.js', '390', '844'], { ...web, quick: false }),
-  T('at_walk', ['atprinter_test.js', 'walk'], web), ...['change', 'clock1', 'clock2', 'clock3'].map(p => T('at_' + p, ['atprinter_test.js', p], { ...web, quick: false })),
+  T('spools_page', ['spools_page_test.js'], web), T('at_walk', ['atprinter_test.js', 'walk'], web), ...['change', 'clock1', 'clock2', 'clock3'].map(p => T('at_' + p, ['atprinter_test.js', p], { ...web, quick: false })),
 ];
 const args = process.argv.slice(2), full = args[0] === 'full', mode = /^(quick|full|list)$/.test(args[0]) ? args.shift() : 'quick', parts = args.filter(a => a.startsWith('part:')).map(a => a.slice(5));
 const wanted = new Set(); {

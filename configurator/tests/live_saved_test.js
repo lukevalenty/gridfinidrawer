@@ -16,6 +16,8 @@ let bad = 0; const ok = (name, v, more = '') => { if (!v) { bad++; console.error
     const { count, ...seen } = OLD.seen, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await load(); let now = await run(LOOK); for (const k of Object.keys(seen)) ok(`as it was saved: ${k}`, same(now[k], seen[k]), `${JSON.stringify(now[k])} WAS ${JSON.stringify(seen[k])}`);
     ok('it begins with My projects, and all of them are there', await run(`UI.tab === 'Home' && document.getElementById('pj-first').hidden && [...document.querySelectorAll('.dk-proj b')].map(b => b.textContent).join() === ${JSON.stringify(seen.names.join())}`), await run("document.getElementById('pane-Home').innerText")); ok('what was printed is known', /plate printed/.test(await run("document.querySelector('.dk-proj.lead').innerText")), await run("document.querySelector('.dk-proj.lead').innerText"));
+    // spools.js is younger than this store: what was printed then is counted as taken from the spools, once, also after the page was closed
+    const grams = `JSON.stringify([...Spools.now.list].filter(s => s.g > 0 || s.p).map(s => [s.c, Math.round(s.g * 10) / 10, s.p]).sort())`, were = await run(grams); ok('the grams of the plates from then are on the spools', were === JSON.stringify([['10100', 6.8, 'p1-1'], ['10101', 0.2, 'p1-1'], ['10101', 4.7, 'p2-1'], ['10104', 92.4, 'p2-1'], ['10604', 158.1, 'p1-1']]), were);
     ok('no page for a first visit', await run("!document.documentElement.classList.contains('intro-on')"));
     // each project, in each of its pages
     for (const id of [seen.now.id, ...seen.list.map(x => x.id)]) for (const t of ['Item', 'Print', 'How']) {
@@ -25,6 +27,7 @@ let bad = 0; const ok = (name, v, more = '') => { if (!v) { bad++; console.error
     }
     await run("UI.show('Home')"); await wait(300); await run(`document.querySelector('.dk-proj[data-id="${seen.now.id}"] .dk-open').click()`); await wait(400); await load(); now = await run(LOOK);
     for (const k of Object.keys(seen)) ok(`still the same after all of it: ${k}`, same(now[k], seen[k]), `${JSON.stringify(now[k])} WAS ${JSON.stringify(seen[k])}`);
+    ok('and its grams are counted once', await run(grams) === were, await run(grams));
     const gone = Object.keys(S).filter(k => !/pics/.test(k)); ok('nothing that was saved is gone', same(await run(`${JSON.stringify(gone)}.filter(k => localStorage.getItem(k) === null)`), []), JSON.stringify(await run(`${JSON.stringify(gone)}.filter(k => localStorage.getItem(k) === null)`)));
     ok('no errors in the page', !errors.length, errors.slice(0, 4).join('\n'));
   } catch (e) { bad++; console.error(e); } finally { await web.close(); }

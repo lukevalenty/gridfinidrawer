@@ -11,7 +11,7 @@ const TimeModel = get('./time/timemodel.js', 'TimeModel'), Facts = get('./facts/
 
 // Minutes a person needs. Not measured: Bambu Lab gives no numbers.
 const CHANGE = 5, LOAD = 2, CARRY = 5;
-const USABLE = 950, MARGIN = 1.05;             // grams counted on per 1 kg spool; estimates are taken 5 % higher here
+const USABLE = 950, USED_LESS = 50, MARGIN = 1.05;             // grams counted on per 1 kg spool; estimates are taken 5 % higher here
 const LEAST = 15, SHARE = 0.03;                // a suggestion must save this many minutes and this share of the time
 // what a plan costs besides its length, in minutes: a spool changed later on, one loaded at the start, a plate, a minute of uneven finishing, a minute a printer stands waiting
 const W = { wait: 0.02, spool: 3, first: 0.3, plate: 1, uneven: 0.01, cabinet: 0.08, stay: 1.5, wander: 6, short: 60 };
@@ -21,8 +21,11 @@ const FEWEST = 180;                            // the same for a plate when the 
 const label = c => Filaments.get(c).label, clone = o => JSON.parse(JSON.stringify(o));
 const owned = (input, c) => { const n = (input.spools || {})[c]; return n === undefined ? (/^#(000000|ffffff)$/i.test(Filaments.get(c).hex) && Filaments.get(c).family !== 'TPU' ? 2 : 1) : n; };
 // what sits in a printer is owned too
-const having = (input, c) => Math.max(owned(input, c), input.printers.reduce((a, p) => a + (p.loaded || []).filter(x => x === c).length, 0));
+const having = (input, c) => Math.max(owned(input, c) - ((input.empty || {})[c] || 0), input.printers.reduce((a, p) => a + (p.loaded || []).filter(x => x === c).length, 0) + (input.opened || []).filter(x => x.code === c).length);
+// how many spools this many grams take, the fullest first. left: what is on those there are, cap: on a new one. more: so many of them have to be bought
+function spoolsFor(grams, left, cap) { let g = grams * MARGIN, n = 0; for (const x of left.slice().sort((a, b) => b - a)) { if (g < 1e-6 && n || x <= 0) break; g -= x; n++; } const more = g > 1e-6 ? Math.ceil(g / cap - 1e-9) : 0; return { need: n + more, more }; }
 const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const grams1 = t => (Facts.SPOOL_GRAMS[t] || 1000) - 50;      // what is counted on in a new spool of this type
 const ordinal = n => ['', 'one', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][n] || `${n}th`;
 
 // ---------------------------------------------------------------- one plate: do these parts fit on this printer together?
@@ -92,9 +95,11 @@ function prepare(input) {
     const g = plateOf(classes[cls[Math.max(0, k)]], [[i, 1]]).grams;
     for (const c in g) grams[no(c)] += g[c] * e.all;
   });
-  const have = codes.map(c => having(input, c)), need = codes.map((c, f) => grams[f] ? Math.max(1, Math.ceil(grams[f] * MARGIN / ((Facts.SPOOL_GRAMS[type[f]] || 1000) - 50))) : 0);
-  const cap = type.map(t => (Facts.SPOOL_GRAMS[t] || 1000) - 50);
-  const plus = codes.map(c => (input.added || {})[c] || 0), tokens = [], count = codes.map((c, f) => have[f] + plus[f] > 0 ? Math.max(have[f], need[f]) + plus[f] : 0), left = count.slice();
+  // what has left the spools (spools.js): printers[].gone, beside loaded; opened: [{ code, gone }], those on the shelf; empty: { code: how many were used up }. Without these all are full
+  const have = codes.map(c => having(input, c)), cap = type.map(grams1), part = codes.map(() => []), opened = (input.opened || []).filter(x => codeNo.has(x.code)).map(x => ({ f: codeNo.get(x.code), gone: x.gone }));
+  P.forEach(p => (p.loaded || []).forEach((c, k) => { const f = codeNo.get(c); if (c && f !== undefined) part[f].push(Math.max(0, cap[f] - ((p.gone || [])[k] || 0))); })); for (const x of opened) part[x.f].push(Math.max(0, cap[x.f] - x.gone));
+  const wants = codes.map((c, f) => grams[f] ? spoolsFor(grams[f], [...part[f], ...Array(Math.max(0, have[f] - part[f].length)).fill(cap[f])], cap[f]) : { need: 0, more: 0 }), need = wants.map(x => x.need);
+  const plus = codes.map(c => (input.added || {})[c] || 0), tokens = [], count = codes.map((c, f) => have[f] + plus[f] > 0 || (input.empty || {})[c] ? have[f] + wants[f].more + plus[f] : 0), left = count.slice();
   const taken = P.map(() => new Set());
   for (const x of input.fixed || []) {
     const p = pi(x.printer), f = codeNo.get(x.code);
@@ -103,8 +108,10 @@ function prepare(input) {
   }
   P.forEach((p, i) => { if (!p.off) (p.loaded || []).forEach((c, k) => {
     const f = codeNo.get(c);
-    if (c && f !== undefined && left[f] && k < places[i] && !taken[i].has(k + 1) && !without[i].has(f) && goes[i][f].includes(k + 1)) { left[f]--; taken[i].add(k + 1); tokens.push({ f, p: i, k: k + 1, fix: false }); }
-  }); });
+    const gone = (p.gone || [])[k] || 0; if (!c || f === undefined || !left[f]) return;
+    if (!taken[i].has(k + 1) && !without[i].has(f) && goes[i][f].includes(k + 1)) { left[f]--; taken[i].add(k + 1); tokens.push({ f, p: i, k: k + 1, fix: false, gone }); } else if (gone) opened.push({ f, gone });
+  }); else (p.loaded || []).forEach((c, k) => { const f = codeNo.get(c), gone = (p.gone || [])[k] || 0; if (c && f !== undefined && gone) opened.push({ f, gone }); }); });
+  for (const x of opened) if (left[x.f]) { left[x.f]--; tokens.push({ f: x.f, p: -1, k: 0, fix: false, gone: x.gone }); }
   left.forEach((n, f) => { for (let k = 0; k < Math.min(n, P.length + need[f]); k++) tokens.push({ f, p: -1, k: 0, fix: false }); });
   // spools nobody has counted, for when what is left sits in printers where it cannot be used; each one used has to be bought
   grams.forEach((g, f) => { if (count[f] && g * MARGIN > 0.5 * cap[f]) for (let k = 0; k < P.length; k++) tokens.push({ f, p: -1, k: 0, fix: false, buy: true }); });
@@ -135,7 +142,7 @@ function prepare(input) {
   const allowed = parts.map((e, i) => P.map((p, k) => k).filter(p => !why(p, i)));
   // printed-in TPU feet: on the printer that starts with them (H3C) when there is one that can
   parts.forEach((e, i) => { if (e.feetIn) { const best = allowed[i].filter(p => (Fit.BEDS[P[p].bed].auto || {}).feet_style === 'printed'); if (best.length) allowed[i] = best; } });
-  const T = { input, N, P, parts, classes, cls, codes, type, places, goes, tokens, byCode, have, need, plus, cap, allowed, why, holds, contents: new Map(), okP: allowed.map(a => P.map((p, k) => a.includes(k))), nT: tokens.length, sets,
+  const T = { input, N, P, parts, classes, cls, codes, type, places, goes, tokens, byCode, have, need, more: wants.map(x => x.more), plus, cap, allowed, why, holds, contents: new Map(), okP: allowed.map(a => P.map((p, k) => a.includes(k))), nT: tokens.length, sets,
     marks: sets && parts.map(e => { let n = 0; return sets.flatMap((s, k) => s.need[e.id] ? [{ k, from: n, to: n += s.need[e.id] }] : []); }) };
   T.todo = parts.map((e, i) => i).filter(i => allowed[i].length);
   // parts of different colors may share a plate if they are of one kind of plastic and none is or holds rubber
@@ -199,7 +206,7 @@ function run(T, list, skip, out, home, mem, keep) {
   const { P, tokens, byCode, places, goes, cap, input, N, day } = T, awake = day ? day.next : t => awakeAt(input, t), nP = P.length, nT = T.nT, MAX = 32, nC = T.codes.length;
   const loc = new Int16Array(nT), plc = new Int16Array(nT), free = new Float64Array(nT), used = new Uint8Array(nT), left = new Float64Array(nT);
   const occ = new Int16Array(nP * MAX).fill(-1), was = new Uint8Array(nP * MAX), place = new Int16Array(nP * nC), ready = new Float64Array(nP).fill(-1);
-  for (let t = 0; t < nT; t++) { const x = tokens[t]; loc[t] = x.p; plc[t] = x.k; left[t] = cap[x.f]; if (x.p >= 0) { occ[x.p * MAX + x.k] = t; was[x.p * MAX + x.k] = 1; if (!place[x.p * nC + x.f]) place[x.p * nC + x.f] = x.k; } }
+  for (let t = 0; t < nT; t++) { const x = tokens[t]; loc[t] = x.p; plc[t] = x.k; left[t] = Math.max(0, cap[x.f] - (x.gone || 0)); if (x.p >= 0) { occ[x.p * MAX + x.k] = t; was[x.p * MAX + x.k] = 1; if (!place[x.p * nC + x.f]) place[x.p * nC + x.f] = x.k; } }
   if (day) for (const b of day.busy) { ready[b.p] = b.end; for (const [t, g] of b.uses) { free[t] = b.end; used[t] = 1; left[t] = Math.max(0, left[t] - g); } }      // plates that are printing now
   let extra = 0, moved = 0, miss = 0;
   const ends = N > 1 || day ? new Float64Array(list.length) : null, go = day ? new Float64Array(list.length) : null, now = [], all = { loc, plc, free, used, left, occ, was, place, ready };
@@ -211,7 +218,7 @@ function run(T, list, skip, out, home, mem, keep) {
       // the spool that is here, else the one that can be here first
       let best = -1, bs = Infinity, shelf = false, shop = false;
       for (const t of byCode[f]) {
-        if (loc[t] < 0 && !used[t] && !tokens[t].fix && !(skip && skip.has(t))) { if (tokens[t].buy ? shop : shelf) continue; if (tokens[t].buy) shop = true; else shelf = true; }      // new spools are all alike: the first one will do
+        if (loc[t] < 0 && !used[t] && !tokens[t].fix && !tokens[t].gone && !(skip && skip.has(t))) { if (tokens[t].buy ? shop : shelf) continue; if (tokens[t].buy) shop = true; else shelf = true; }      // new spools are all alike: the first one will do
         if (left[t] < 3 || now.includes(t) || (skip && skip.has(t))) continue;
         let s;
         if (loc[t] === p) s = base - 1; else { if (tokens[t].fix) continue; s = Math.max(base, used[t] ? awake(free[t]) + CARRY : 0) + (loc[t] < 0 ? 0.5 : 0.7); }
@@ -278,7 +285,7 @@ function run(T, list, skip, out, home, mem, keep) {
     for (let j = 0; j < pay.length; j += 2) { left[pay[j]] -= pay[j + 1]; used[pay[j]] = 1; free[pay[j]] = end; }
     if (ends) ends[n] = end;
     if (out) {
-      const uses = []; for (let j = 0; j < pay.length; j += 2) { const t = pay[j]; uses.push({ t, place: loc[t] === p ? plc[t] : dry.place, spare: !!dry && dry.swap === t }); }
+      const uses = []; for (let j = 0; j < pay.length; j += 2) { const t = pay[j]; uses.push({ t, place: loc[t] === p ? plc[t] : dry.place, spare: !!dry && dry.swap === t, left: left[t] + pay[j + 1] }); }
       out.plates.push({ p, c: list[n].c, r, start, end, dry, uses, turn: n, at: first ? 0 : Math.max(ready[p], start - CHANGE - LOAD * loads), before: first ? 0 : ready[p], steps: [] });
     }
     ready[p] = end;
@@ -554,11 +561,14 @@ function describe(T, sol, plain, tries = 40) {      // plain: without words abou
   }
   for (const q of printers) { q.idle = r1(q.idle); q.places.sort((a, b) => a.no - b.no); q.plates.forEach((x, i) => { x.no = i + 1; x.of = q.plates.length; x.name = `${i + 1} of ${q.plates.length}`; }); }
   // spools that were loaded early belong to the first plate's steps
-  const spools = codes.map((c, f) => { const grams = r1(printers.reduce((a, q) => a + (q.grams[c] || 0), 0)), need = more[f] ? Math.max(T.need[f], T.have[f]) + more[f] : T.need[f]; return { code: c, grams, have: T.have[f], need, buy: Math.max(0, need - T.have[f]), added: T.plus[f], used: tokens.filter((t, i) => t.f === f && out.plates.some(x => x.uses.some(u => u.t === i))).length }; }).filter(s => s.used > 0);
+  const spools = codes.map((c, f) => { const grams = r1(printers.reduce((a, q) => a + (q.grams[c] || 0), 0)), need = more[f] ? Math.max(T.need[f], T.have[f]) + more[f] : T.need[f]; return { code: c, grams, have: T.have[f], need, buy: T.more[f] + more[f], added: T.plus[f], used: tokens.filter((t, i) => t.f === f && out.plates.some(x => x.uses.some(u => u.t === i))).length }; }).filter(s => s.used > 0);
   const b = T.day ? { printers: 0, spools: 0, each: {} } : bound(T, more), notes = [];
   for (const q of printers) if (q.plates.length && !TimeModel.sure(q.bed)) notes.push(printers.some(x => x.plates.length && TimeModel.sure(x.bed)) ? `Times for the ${Fit.BEDS[q.bed].name} are less certain than for the other printers.` : `Times for the ${Fit.BEDS[q.bed].name} are estimates from its speed settings. A print can take a good deal longer.`);
   return { minutes: r1(out.M), start: T.input.start || 0, cabinets: [...out.done].map((d, i) => ({ n: i + 1, done: r1(d), ...(T.sets ? { name: T.sets[i].name } : {}) })), bound: { printers: r1(b.printers), spools: r1(b.spools), each: b.each }, printers, spools, unplaced: unplaced(T), notes: [...new Set(notes)], cost: sol.cost };
 }
+const full = c => grams1(Filaments.get(c).type);
+// what is on a spool still, for people: in steps of 10 g. left: of the grams that are counted on
+const onSpool = (c, left) => Math.max(10, Math.round((full(c) + USED_LESS - (full(c) - left) / MARGIN) / 10) * 10);
 // The steps for a person: load, move, take out. Every spool stays in a place from its first to its last use there; from these stays follows
 // who has to be done when. A spool goes straight from printer to printer when the first one stands still then, else it is taken out at a plate change before.
 function spoolSteps(T, plates) {
@@ -583,14 +593,16 @@ function spoolSteps(T, plates) {
     if (here && !s.spare && !here.out) { here.out = true; step(x, { kind: 'remove', code: name(here.t), place: s.k, at: x.at }); }
     if (!here && !s.spare) { const c = (P[s.p].loaded || [])[s.k - 1]; if (c && !P[s.p].off && !early.has(s.p * 100 + s.k)) step(x, { kind: 'remove', code: c, place: s.k, at: x.at }); }
     const more = s.spare ? { spare: true } : {};
-    if (!old) { step(x, { kind: 'load', code: name(u.t), place: s.k, at: here || s.spare || (P[s.p].loaded || [])[s.k - 1] ? x.at : 0, ...more }); continue; }
+    // (fresh: a new spool, and there is one that was opened before, so it has to be said. left: one of several that were opened, known by what is on it still)
+    const opened = (i, t = tokens[i]) => t.p >= 0 || t.gone > 0 || stays[i].some(z => z.first && z.first.start < x.start), others = tokens.some((o, i) => i !== u.t && o.f === tokens[u.t].f && opened(i)), which = others && opened(u.t) && !s.spare ? { left: onSpool(codes[tokens[u.t].f], u.left) } : {};
+    if (!old) { const t = tokens[u.t], fresh = !t.gone && t.p < 0 && others; step(x, { kind: 'load', code: name(u.t), place: s.k, at: here || s.spare || (P[s.p].loaded || [])[s.k - 1] ? x.at : 0, ...more, ...(fresh ? { fresh: true } : which) }); continue; }
     const at = Math.max(x.at, old.last ? old.last.end : 0);
-    if (old.out) { step(x, { kind: 'load', code: name(u.t), place: s.k, at, ...more }); continue; }
+    if (old.out) { step(x, { kind: 'load', code: name(u.t), place: s.k, at, ...more, ...which }); continue; }
     old.out = true;
     const after = spot(old.p, old.k)[spot(old.p, old.k).indexOf(old) + 1], busy = plates.find(y => y.p === old.p && y.start < at && y.end > at);
     let y = busy && busy !== x ? busy : null;
     if (after && after.first && !after.spare && Math.round(after.first.at) <= Math.round(at) && (!y || after.first.at <= y.at)) y = after.first;
-    if (y) { step(y, { kind: 'remove', code: name(u.t), place: old.k, at: Math.max(y.at, y.before), to: P[s.p].id }, true); step(x, { kind: 'load', code: name(u.t), place: s.k, at, ...more }); }
+    if (y) { step(y, { kind: 'remove', code: name(u.t), place: old.k, at: Math.max(y.at, y.before), to: P[s.p].id }, true); step(x, { kind: 'load', code: name(u.t), place: s.k, at, ...more, ...which }); }
     else step(x, { kind: 'move', code: name(u.t), place: s.k, from: P[old.p].id, fromPlace: old.k, at, ...more });
   }
 }
@@ -841,7 +853,7 @@ function file(input, res, printerId, range) {
     plates: q.plates.map(x => ({ name: x.name, items: x.items.map(s => ({ ref: ref.get(s.id), x: s.x, y: s.y, rot: s.rot })) })) };
 }
 
-const api = { plan, quick, settle, file, search, suggest, effects, apply, compare, change: byHand, owned, having, freePlace, CHANGE, LOAD, CARRY };
+const api = { plan, quick, settle, file, search, suggest, effects, apply, compare, change: byHand, owned, having, spoolsFor, full, onSpool, freePlace, CHANGE, LOAD, CARRY };
 api._ = { nozzlesOf: (T, c, p) => { const cl = T.classes[T.cls[p]]; return TimeModel.nozzles(cl.bed, c.list.map(([i, q]) => ({ c: cl.parts[i].c, q, body: cl.parts[i].body, subs: cl.parts[i].subs }))); }, prepare, onPrinter, content, run, bound, awakeAt, packed, describe, pack };
 if (node) module.exports = api; else root.Planner = api;
 

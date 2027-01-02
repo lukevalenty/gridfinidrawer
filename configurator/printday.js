@@ -1,8 +1,8 @@
 // The plan for the print view (printroom.js): what the steps, the record of what is printed and the person's hours make of DayPlan, and its answer in the words of that view.
-//   PrintDay.make({ goal, when, now, pins, running: [{ rec, plate, printer, start }], loaded: { printer: [codes] } }) -> day, or null while the first one is being worked out. It asks a worker and says
+//   PrintDay.make({ goal, when, now, pins, running: [{ rec, plate, printer, start }], spools: Spools.plan(...) }) -> day, or null while the first one is being worked out. It asks a worker and says
 //     PrintDay.heard() when there is a better answer, so call it again then. The same question gives the same answer without work, and a plan only changes where it has to (DayPlan: from)
 //   day { plates: [plate], trips: [{ from, day, part, uids, take }], ready: [{ step, title, kind, at, uids }], end, trouble: [texts], missing: [{ why, parts, fix }], count, final }
-//   plate { uid, state: 'plan' | 'pinned' | 'started', rec, no, bed, printer, start, end, minutes, parts, items: [{ id, x, y, rot, step }], fils, codes, grams, for: [{ step, parts }], load: [{ code, from, place }], why, trip }
+//   plate { uid, state: 'plan' | 'pinned' | 'started', rec, no, bed, printer, start, end, minutes, parts, items: [{ id, x, y, rot, step }], fils, codes, grams, for: [{ step, parts }], load: [{ code, from, place, fresh, left, spare }], takeOut: [{ code, place }], why, trip }
 //   PrintDay.spots(day, W) -> { items: { uid: [spot] }, done: [spot] }: where in the cabinets (PlatePics.cabinets) each part goes. spot { ci, k, sel, test(piece id) }
 // pins: { uid: { pr, at, plate } }: moved by hand. Times: minutes since 1970 (printsched.js); DayPlan counts from 2024.
 'use strict';
@@ -23,12 +23,12 @@ function input(o) {
   for (const own of [true, false]) for (const e of rows) for (const t of there) if (e.qty > 0 && t.qty > 0 && t.id === e.id && (!own || t.step === e.step)) { const q = Math.min(e.qty, t.qty), m = going[e.i]; e.qty -= q; t.qty -= q; (m.get(t.step) || m.set(t.step, []).get(t.step)).push({ id: e.id, qty: q }); }
   printed.push(...there.filter(t => t.qty > 0)); const forNow = i => going[i].size ? [...going[i]].map(([step, parts]) => ({ step, parts })) : [{ step: '', parts: [] }];
   const codes = [...new Set([...parts.values()].flatMap(p => [p.body, ...p.subs.map(x => x.fil)]))], base = K.input([...parts.values()]), without = base.printers.flatMap(p => K.barred(p.id, codes).map(code => ({ printer: p.id, code }))), wrong = base.printers.filter(p => !p.off && (K.unitOf(p.id).nozzle || K.NOZZLE) !== K.NOZZLE);
-  const printers = base.printers.map(p => { const l = Array(p.places).fill(null); (o.loaded[p.id] || []).slice(0, p.places).forEach((c, i) => { l[i] = c; }); return { ...p, off: p.off || wrong.includes(p), loaded: l }; });
+  const printers = base.printers.map(p => { const x = o.spools.at[p.id] || { codes: [], gone: [] }, l = Array.from({ length: p.places + 1 }, (_, i) => x.codes[i] || null); return { ...p, off: p.off || wrong.includes(p), loaded: l, gone: l.map((c, i) => c ? x.gone[i] || 0 : 0) }; });
   // plates in a file follow one another in their order, without times. One that is moved by hand among them takes its place in that order
   const row = new Set(Object.values(o.pins).filter(p => p.file).map(p => p.pr));
   // (several whose time has passed all come now: then still one after the other as planned)
-  const keep = [...o.running.map((r, i) => ({ ...r.plate, for: forNow(i), id: r.rec, printer: r.printer, state: 'started', start: r.start - P.SINCE })), ...Object.entries(o.pins).sort(([, a], [, b]) => a.at - b.at || a.plate.no - b.plate.no).map(([id, p]) => ({ ...p.plate, id, printer: p.pr, state: row.has(p.pr) ? 'file' : 'pinned', start: Math.max(o.now, p.at) - P.SINCE, asked: p.n || 0 })).sort((a, b) => a.start - b.start || b.asked - a.asked)];
-  return { when: P.plan(o.when), goal: o.goal, parts: [...parts.values()], steps, printers, spools: base.spools, added: {}, look: {}, without, printed, keep };
+  const keep = [...o.running.map((r, i) => ({ ...r.plate, counted: r.counted, for: forNow(i), id: r.rec, printer: r.printer, state: 'started', start: r.start - P.SINCE })), ...Object.entries(o.pins).sort(([, a], [, b]) => a.at - b.at || a.plate.no - b.plate.no).map(([id, p]) => ({ ...p.plate, id, printer: p.pr, state: row.has(p.pr) ? 'file' : 'pinned', start: Math.max(o.now, p.at) - P.SINCE, asked: p.n || 0 })).sort((a, b) => a.start - b.start || b.asked - a.asked)];
+  return { when: P.plan(o.when), goal: o.goal, parts: [...parts.values()], steps, printers, spools: base.spools, opened: o.spools.shelf, empty: o.spools.empty, added: {}, look: {}, without, printed, keep };
 }
 function take(r, final) { answer = { r, final }; if (final) stow(r); if (PrintDay.heard) PrintDay.heard(); }
 function ask(q, from) {
@@ -67,8 +67,8 @@ function helps(c) {
 function tell(r, o, final) {
   const Q = K.printers(), here = t => t + P.SINCE, taken = new Set(o.taken || []), run = new Map(o.running.map(x => [x.rec, x])); let n = 0;
   const plates = r.plates.filter(x => x.state !== 'started' || run.has(x.id)).map(x => { const q = Q.find(p => p.id === x.printer), k = run.get(x.id); if (!q && !k) return null; const f = k ? k.plate : x;
-    return { ...f, uid: x.id, rec: k ? x.id : undefined, state: x.state, printer: x.printer, bed: k ? k.plate.bed : q.bed, start: here(x.start), end: here(x.end), minutes: x.minutes, codes: [...new Set(f.fils.map(c => c.code))], load: k ? [] : x.before.filter(b => b.kind !== 'remove').map(b => ({ code: b.code, from: b.from || null, place: b.place })), out: x.before.filter(b => b.kind === 'remove').map(b => b.code), takeOut: x.before.filter(b => b.kind === 'remove').map(b => ({ code: b.code, place: b.place })), trip: x.trip, why: x.why }; }).filter(Boolean);
-  for (const x of o.running) if (!plates.some(p => p.uid === x.rec)) plates.unshift({ ...x.plate, uid: x.rec, rec: x.rec, state: 'started', printer: x.printer, start: x.start, end: x.start + x.plate.minutes, load: [], out: [] });
+    return { ...f, uid: x.id, rec: k ? x.id : undefined, state: x.state, printer: x.printer, bed: k ? k.plate.bed : q.bed, start: here(x.start), end: here(x.end), minutes: x.minutes, codes: [...new Set(f.fils.map(c => c.code))], load: k ? [] : x.before.filter(b => b.kind !== 'remove').map(b => ({ code: b.code, from: b.from || null, place: b.place, ...(b.fresh ? { fresh: true } : {}), ...(b.left ? { left: b.left } : {}), ...(b.spare ? { spare: true } : {}) })), takeOut: x.before.filter(b => b.kind === 'remove').map(b => ({ code: b.code, place: b.place })), trip: x.trip, why: x.why }; }).filter(Boolean);
+  for (const x of o.running) if (!plates.some(p => p.uid === x.rec)) plates.unshift({ ...x.plate, uid: x.rec, rec: x.rec, state: 'started', printer: x.printer, start: x.start, end: x.start + x.plate.minutes, load: [], takeOut: [] });
   // a plate that has a file keeps its number: it stands in the file
   for (const p of plates) { const k = o.pins[p.uid], no = p.state !== 'started' && k && (k.file || k.held) && k.plate.no; if (no && !taken.has(no)) { p.no = no; p.title = k.plate.title; p.filed = true; } }
   if (plates.some(p => p.filed)) { for (const no of o.filed || []) taken.add(no); for (const p of plates) if (p.filed) taken.add(p.no); }      // (nor is the number of a plate in a file given to another one)

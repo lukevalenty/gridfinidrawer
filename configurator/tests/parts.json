@@ -3,7 +3,7 @@
   "parts": {
     "quick": ["guide", "sky", "things", "topo", "land", "block", "looks", "old_bins", "organize", "measure", "report", "feet", "base", "copy", "order", "floors", "handle", "edges", "together", "printsched", "printed", "joints_print", "printers", "old_links", "theme_links", "link_fuzz", "limits", "choices"],
     "build": ["open_page"],
-    "plans": ["themes", "steps", "set", "day", "share", "short_links", "plain", "skill", "together_steps"],
+    "plans": ["themes", "steps", "set", "day", "share", "short_links", "plain", "skill", "together_steps", "spools"],
     "model-1": ["released", "hold", "fitboard", "art", "themegeo", "theme_dots", "themes_odd", "theme_colors", "tune", "where", "units_more", "bin_fit", "places", "squeeze", "builds", "floor_skin", "open_far", "low"],
     "model-2": ["names_switch", "singles", "units_lock", "units", "units_simple", "cover_fit", "units_bins", "roof", "clearance", "label_side", "fold", "drawer_colors", "together_model"],
     "page-1": ["spare", "ws_wide_heights", "at_change"],
@@ -23,7 +23,7 @@
     "page-15": ["where_phone", "fitboard_phone", "snug_phone", "instructions", "ws_phone_heights"],
     "page-16": ["at_clock1", "kept"],
     "page-17": ["palette_wide", "art_wide", "art_phone", "themes_wide", "late_theme", "themes_phone", "project_steps", "repair"],
-    "page-18": ["nav_wide", "nav_phone"],
+    "page-18": ["nav_wide", "nav_phone", "spools_page"],
     "page-19": ["reach_wide", "reach_phone", "live_saved", "live_saved_phone"],
     "page-20": ["ways_out", "ways_out_pdf"],
     "page-21": ["tune_wide", "tune_phone", "theme_fault"]

@@ -19,13 +19,15 @@ function title(kick, p) { const t = make('header', 'st-title'), n = make('b', 's
 // what somebody has to do before this plate can start, in big rows; what is right already in one quiet line below. The first plate of a printer: nobody knows what is in it, so its build plate is in the rows too
 function todo(p) {
   const w = make('section', 'st-todo'), l = make('ul', 'st-spools'), q = make('p', 'st-in'), put = new Set(p.load.map(x => x.code)), g = ground(), first = !Printed.now.plates.some(x => x.printer === id && x.state !== 'planned'), row = (cls, place, code, name, verb, more) => { const li = make('li', cls), t = make('span', 'st-fil', name); if (more) t.append(make('small', '', more)); li.append(make('b', '', verb), make('span', 'st-place', place), code ? dot(code) : make('i', 'st-plate'), t); l.append(li); };
-  const from = c => { const y = p.load.find(z => z.code === c), o = y && y.from && y.from !== id && K.printers().find(z => z.id === y.from); return o ? `It is in ${o.name}` : ''; }, name = c => fil(c).label;
+  const from = c => { const y = p.load.find(z => z.code === c), o = y && y.from && y.from !== id && K.printers().find(z => z.id === y.from); return o ? `It is in ${o.name}` : y && y.left ? `The opened one with about ${y.left} g left` : ''; }, name = c => fil(c).label;
   w.setAttribute('aria-label', 'Before you start it');
   for (const o of p.takeOut || []) if (!p.fils.some(f => f.place === o.place)) row('out', String(o.place), o.code, name(o.code), 'Take out');
-  const f1 = p.fils.slice().sort((a, b) => a.place - b.place); for (const f of f1) if (put.has(f.code)) row('put', String(f.place || ''), f.code, name(f.code), 'Put in', from(f.code)); if (first && g) row('put', '', '', g, 'Build plate');
+  const f1 = p.fils.slice().sort((a, b) => a.place - b.place); for (const f of f1) if (put.has(f.code)) row('put', String(f.place || ''), f.code, (p.load.find(l => l.code === f.code) || {}).fresh ? `a new spool of ${name(f.code)}` : name(f.code), 'Put in', from(f.code)); if (first && g) row('put', '', '', g, 'Build plate');
   const none = !l.children.length, had = f1.filter(f => !put.has(f.code)); q.append(make('b', '', none ? 'Nothing to change.' : 'Is in:'), ' '); had.forEach((f, i) => { const s = make('span'); s.append(dot(f.code), ` ${name(f.code)}${i < had.length - 1 || g && !first ? ',' : ''}`); q.append(s, ' '); }); if (g && !first) q.append(make('span', '', `${g} plate`.replace(/plate plate$/i, 'plate')));
-  if (!none) w.append(l); if (none || had.length || g && !first) w.append(q); { const f = K.groundOf(id).fit; if (f && FitBoard.USED && p.fils.some(x => f(x.code))) w.append(h('st-may', 'Made for how this printer prints, with the numbers of its fit board.')); } return w;
+  if (!none) w.append(l); if (none || had.length || g && !first) w.append(q); { const d = dry(p); if (d) w.append(d); } { const f = K.groundOf(id).fit; if (f && FitBoard.USED && p.fils.some(x => f(x.code))) w.append(h('st-may', 'Made for how this printer prints, with the numbers of its fit board.')); } return w;
 }
+// (a spool that will be empty before the plate is done)
+const dry = p => p.runsOut ? h('st-dry', `A spool of ${fil(p.runsOut.code).label} may run empty on this plate. Have another one ready.`) : null;
 function picture(p) { const f = make('figure', 'st-fig'); f.classList.add('of-plate'); f.append(pic); pic.setAttribute('aria-label', `Plate ${p.no}: ${p.parts.map(e => `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`).join(', ')}`); const k = 'p' + PlatePics.signOf(p, p.bed); if (shown !== k) { shown = k; view.plate(p, p.bed).then(ok => { f.hidden = !ok; }); } return f; }
 function after(p) { const l = next().filter(x => x !== p), n = l[0]; return n ? h('st-next', `Then plate ${n.no}, ${R.titleOf(n)}${at(n.start) && n.start > now() + 20 ? `, ${at(n.start)}` : ''}.`) : h('st-next', 'After this one, everything for this printer is printed.'); }
 function foot() {
@@ -37,7 +39,7 @@ function draw() {
   who.replaceChildren(...(Q.length > 1 ? Q.map(p => { const b = button('', p.name, () => { over = null; asking = false; busy = ''; id = p.id; draw(); top(); }); b.setAttribute('aria-pressed', String(p.id === id)); return b; }) : [make('b', '', Q[0] ? Q[0].name : '')]));
   if (over) { finished(); return; } const run = running(), p = run || next()[0], name = (Q.find(q => q.id === id) || {}).name;
   if (!p) { shown = ''; draw1([Object.assign(make('h2', 'st-all', `Everything for ${name} is printed`), { id: 'st-name' }), h('st-next', R.day.count ? `The other printers have ${many(R.day.count, 'plate')} left.` : 'Enjoy it.'), foot()]); return; }
-  if (run) { draw1([title(`On ${name}. ${ready(p)}`, p), picture(p), after(p), wrong(p), foot()], [big('primary', 'Printed', () => done(p), 'done')]); return; }
+  if (run) { draw1([title(`On ${name}. ${ready(p)}`, p), dry(p), picture(p), after(p), wrong(p), foot()], [big('primary', 'Printed', () => done(p), 'done')]); return; }
   draw1([title(`Next on ${name}`, p), todo(p), picture(p), h('st-when', [`Prints ${span(p.minutes)}.`, dated() && p.start > now() + 20 ? `Planned for ${at(p.start)}.` : ''].filter(Boolean).join(' ')), after(p), h('st-may', 'Tapping is not needed for printing. It only keeps this page and the plan up to date.'), foot()],
     [big('primary', 'I started it', () => { R.begin(p); }, 'go'), big('', 'Printed', () => done(p), 'done')]);
 }
@@ -73,7 +75,7 @@ const moved = (cabs, c) => Object.fromEntries(Object.entries(read(MADE)).filter(
 async function link(open, back) {
   const I = ids(), at1 = new Map(I.map((x, i) => [x, i])), Q = K.printers(), pr = x => Math.max(0, Q.findIndex(p => p.id === x)), parts = l => pairs(l).filter(e => at1.has(e[0])).map(([e, n]) => [at1.get(e), n]), T0 = Math.min(now(), ...R.day.plates.map(p => p.start)), mine1 = came()[Project.now.id], cabs = cabsNow(), c = mine1 ? mine1.c : K.hash(cabs.join()).slice(0, 5);
   if (!mine1) { const m = read(MADE); delete m[c]; m[c] = cabs; gfd.store(MADE, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-30)))); }
-  const y = mine1 ? {} : moved(cabs, c), o = { v: 1, j: mine1 ? mine1.j : Project.now.id, c, ...(Object.keys(y).length ? { y } : {}), i: K.hash(I.join()).slice(0, 6), o: pr(open), r: K.rows().map(r => [r.bed, r.name, r.n, r.places, (r.units || []).slice(0, r.n).map(u => ({ ...u }))]), x: Q.map((p, i) => p.off ? i : -1).filter(i => i >= 0), w: R.me.when, g: R.me.goal, t: T0,
+  const y = mine1 ? {} : moved(cabs, c), o = { v: 1, j: mine1 ? mine1.j : Project.now.id, c, ...(Object.keys(y).length ? { y } : {}), i: K.hash(I.join()).slice(0, 6), o: pr(open), r: K.rows().map(r => [r.bed, r.name, r.n, r.places, (r.units || []).slice(0, r.n).map(({ loaded, ...u }) => u)]), s: [Spools.now.list.map(s => [s.c, Math.round(s.g), s.p ? Q.findIndex(p => p.id === s.p) : -1, s.k]), Spools.now.empty], x: Q.map((p, i) => p.off ? i : -1).filter(i => i >= 0), w: R.me.when, g: R.me.goal, t: T0,
     p: R.day.plates.filter(p => p.state !== 'started').map(p => [p.no, pr(p.printer), p.start - T0, parts(p.parts)]),
     d: record((x, q, run, t) => { const sum = q.sum || (q.no && q.parts.some(e => !at1.has(e.id)) ? R.sumOf(q) : ''); return [q.no, pr(x.printer), run ? 1 : 0, t, parts(q.parts), q.title, ...(x.state === 'failed' || sum ? [parts(x.parts.map(e => ({ id: e.id, qty: e.failed || 0 }))), ...(sum ? [sum] : [])] : [])]; }) };
   // What counts here although it was printed for the design as it was before (a drawer has another color since: printed.js, recolored). The phone knows only the design as it is now: so it is told which parts are not needed any more
@@ -134,6 +136,8 @@ async function arrive() {
   if (!use) use = await new Promise(r => { draw1([Object.assign(make('h2', 'st-all', 'This phone knows other printers'), { id: 'st-name' }), h('', `The plan is for ${list(o.r.map(x => x[2] > 1 ? `${x[2]} × ${x[1]}` : (x[4][0] || {}).name || x[1]))}. Use them here from now on?`)], [big('primary', 'Yes, use them', () => r(true), 'yes'), big('', 'No, go back', () => r(false), 'no')]); });
   if (!use) { box.close(); return; } waiting('Getting your plan…');
   if (!same) { K.me.rows = rows; Object.assign(R.me, { when: P.clean(o.w), goal: o.g }); }
+  // (the spools as the computer knows them. s: [[filament, grams that left it, which printer, place]], used up ones; codes from before had them with the printers)
+  if (!home) { const Q = K.printers(), s = Array.isArray(o.s) ? o.s : [o.r.flatMap((r, i) => (r[4] || []).flatMap((u, k) => (u.loaded || []).map((c, n) => [c, 0, o.r.slice(0, i).reduce((s, x) => s + x[2], 0) + k, n + 1])).filter(x => x[0])), {}], S = Spools.clean({ v: 1, list: s[0].map(([c, g, p, k], i) => ({ id: i + 1, c, g, p: (Q[p] || { id: '' }).id, k })), empty: s[1] }); if (S) Spools.set(S); }
   plan(); if (!same) K.rowsChanged(); if (!await until(() => R.on && fresh() && (R.day || !StepPlan.state.S.order.length))) { fail1('That took too long. Try the code once more.'); return; }
   const Q = K.printers(), who1 = p => ({ printer: (Q[p] || Q[0]).id, bed: (Q[p] || Q[0]).bed }), qty = l => l.map(([i, n]) => ({ id: i, qty: n }));
   if (home) {

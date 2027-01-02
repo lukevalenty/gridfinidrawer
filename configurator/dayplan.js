@@ -7,7 +7,7 @@
 //
 // WHAT A PLAN COSTS, in minutes (COST): an hour until everything is there costs an hour; so does, by its share, an hour until each step is ready, the earlier ones more; the first thing that is of use counts extra, and so does the first drawer.
 // A walk to the printers, a plate and a spool to move cost minutes too, and a long plate what it loses on average when it fails. So a plate gets parts of later steps as long as the first useful thing is not much later by it.
-//   input   { now, when, goal, parts, steps: [{ key, kind, title, parts: [{ id, qty }] }], printers, spools, added, look, printed: [{ id, qty, step, at }], keep: [plates with state 'started' | 'file' | 'pinned'], most }
+//   input   { now, when, goal, parts, steps: [{ key, kind, title, parts: [{ id, qty }] }], printers, spools, opened, empty (spools.js), added, look, printed: [{ id, qty, step, at }], keep: [plates with state 'started' | 'file' | 'pinned'], most }
 //   result  { plates, trips, milestones, first, end, stats, changed, problems, unplaced, notes, printers, spools, input }
 // A plain script: a global `DayPlan` in the page and in the worker planner.js, module.exports in node.
 (function (root) {
@@ -69,11 +69,11 @@ function prepare(input, opts = {}) {
   const keep = (input.keep || []).filter(k => k && k.printer), at = id => input.printers.findIndex(p => p.id === id), started = [], locked = [];
   const rows = k => k.for && k.for.length ? k.for.flatMap(f => f.parts.map(e => ({ ...e, step: f.step }))) : k.parts.map(e => ({ ...e, step: undefined }));
   for (const k of keep) if (k.state === 'started') { const end = Math.max(Math.ceil(k.end === undefined ? k.start + k.minutes : k.end), now); started.push({ ...k, start: k.start, end, late: end === now }); for (const e of rows(k)) take(e.id, e.qty, e.step, end + C.wait[mod(end)]); }
-  // what sits in a printer that is printing: the spools of that plate
-  const printers = input.printers.map(p => { const s = started.find(k => k.printer === p.id); if (!s) return p; const l = Array.from({ length: p.places }, (_, i) => (p.loaded || [])[i] || null); for (const f of s.fils || []) if (f.place > 0 && f.place <= p.places) l[f.place - 1] = f.code; return { ...p, loaded: l }; });
+  // what sits in a printer that is printing: the spools of that plate. What it takes of them is gone already (counted: p.gone has it in it, spools.js)
+  const printers = input.printers.map(p => { const s = started.find(k => k.printer === p.id); if (!s) return p; const l = Array.from({ length: p.places + 1 }, (_, i) => (p.loaded || [])[i] || null), g = l.map((c, i) => (p.gone || [])[i] || 0); for (const f of s.fils || []) if (f.place > 0 && f.place <= l.length) { const i = f.place - 1; if (l[i] !== f.code) { l[i] = f.code; g[i] = 0; } if (!s.counted) g[i] += ((s.grams || {})[f.code] || 0) * 1.05; } return { ...p, loaded: l, gone: g }; });
   const sum = {}; for (const n of need) for (const id in n) sum[id] = (sum[id] || 0) + n[id];
   const open = input.steps.map((s, j) => j).filter(j => Object.values(need[j]).some(Boolean)), clean = o => Object.fromEntries(Object.entries(o).filter(e => e[1] > 0));
-  const job = { parts: input.parts.filter(p => sum[p.id]).map(p => ({ ...p, qty: sum[p.id] })), sets: open.map(j => ({ name: input.steps[j].title || '', need: clean(need[j]) })), cabinets: 1, printers, spools: input.spools || {}, added: input.added || {}, fixed: input.fixed || [], without: input.without || [], look: input.look || {}, awake: null, start: 0, goal: '' };
+  const job = { parts: input.parts.filter(p => sum[p.id]).map(p => ({ ...p, qty: sum[p.id] })), sets: open.map(j => ({ name: input.steps[j].title || '', need: clean(need[j]) })), cabinets: 1, printers, spools: input.spools || {}, opened: input.opened || [], empty: input.empty || {}, added: input.added || {}, fixed: input.fixed || [], without: input.without || [], look: input.look || {}, awake: null, start: 0, goal: '' };
   const { content, onPrinter } = P$()._, T = P$()._.prepare(job), nS = open.length, w0 = mod(now), kinds = open.map(j => input.steps[j].kind), f1 = input.steps.findIndex((s, j) => useful(s.kind) && did[j]) >= 0 ? -1 : kinds.findIndex(useful), f2 = input.steps.findIndex((s, j) => s.kind === 'drawer' && did[j]) >= 0 ? -1 : kinds.indexOf('drawer'), late = open.map(j => ready[j] ? Math.max(0, ready[j] - now) : 0);
   const share = Float64Array.from({ length: nS }, (_, j) => W.steps * 2 * (nS - j) / (nS * (nS + 1))), quiet = !!(C.all && (input.when === 'any' || !input.when)), nP = T.P.length, most = Math.min(Number.isFinite(input.most) ? input.most : MOST, C.span), lastOf = new Float64Array(nP), moments = [];
   // The shims of a floor base belong on its plate when there is room: a small thing, so it is worth no other plate and no other walk. Its rubber feet too, on a printer where they may stand in it (planner.js: onPrinter). ofBase: [shims or feet, the base]
@@ -94,7 +94,7 @@ function prepare(input, opts = {}) {
       D.trips = trips; D.last = last; return c;
     },
   };
-  for (const [n, b] of D.busy.entries()) { const k = started.filter(k => at(k.printer) >= 0)[n]; for (const f of k.fils || []) { const i = T.codes.indexOf(f.code), t = i < 0 ? undefined : T.tokens.findIndex((x, t) => x.f === i && x.p === b.p && !b.uses.some(u => u[0] === t)); if (t >= 0) b.uses.push([t, ((k.grams || {})[f.code] || 0) * 1.05]); } }
+  for (const [n, b] of D.busy.entries()) { const k = started.filter(k => at(k.printer) >= 0)[n]; for (const f of k.fils || []) { const i = T.codes.indexOf(f.code), t = i < 0 ? undefined : T.tokens.findIndex((x, t) => x.f === i && x.p === b.p && !b.uses.some(u => u[0] === t)); if (t >= 0) b.uses.push([t, 0]); } }
   // plates that stay as they are
   const idx = new Map(T.parts.map((e, i) => [e.id, i])), left = T.parts.map(e => e.all);
   for (const k of keep) {

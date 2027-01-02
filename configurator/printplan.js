@@ -54,7 +54,11 @@ const unitOf = id => { const m = /^p(\d+)-(\d+)$/.exec(id), r = m && me.rows.fin
 function setUnit(id, o) { const x = unitOf(id); if (!x) return; const l = x.r.units || (x.r.units = []); while (l.length <= x.k) l.push({}); Object.assign(l[x.k], o); x.r.units = units(l); keep(); if (on || J) side(); }
 const setOff = (id, v) => { const w = mine().work, l = new Set(w.off || []); if (v) l.add(id); else l.delete(id); w.off = [...l]; keep(); if (J) saveJob(); };
 const kept = () => { try { return !!localStorage.getItem(STORE); } catch (_) { return false; } };
-const keep = () => { G.store(STORE, JSON.stringify(me)); };
+const keep = () => { G.store(STORE, JSON.stringify(me)); if (Spools.now.list.some(s => s.p) && Spools.only(JSON.parse(JSON.stringify(Spools.now)), printers())) Spools.change(S => Spools.only(S, printers())); };      // (a printer that is gone: its spools lie on the shelf)
+// the spools there are (spools.js). owned: how many, used up ones not counted; short: how many these grams take, and how many of them (more) are to be bought
+const reel = { cap: c => Planner.full(c), owned: c => Planner.owned(me, c) }, owned = c => Spools.have(Spools.now, c, reel);
+function setSpools(c, n) { me.spools[c] = Math.max(0, Math.min(99, n)); Spools.change(S => Spools.count(S, c, me.spools[c])); keep(); }
+function short(c, grams) { const l = Spools.now.list.filter(s => s.c === c).map(s => Math.max(0, reel.cap(c) - s.g)); return Planner.spoolsFor(grams, [...l, ...Array(Math.max(0, owned(c) - l.length)).fill(reel.cap(c))], reel.cap(c)); }
 
 // ---------------------------------------------------------------- the parts of this design, as the planner needs them
 let J = null;                          // the arrangement that is planned, or null: the design on the screen
@@ -226,7 +230,7 @@ function side() {
   const steps = bySteps(), codes = steps && window.StepPlan ? StepPlan.codes : input ? [...new Set(input.parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)]))] : [];
   if (codes.length) {
     kids.push(make('h3', '', 'My spools'), make('p', 'note', J ? 'How many you have of the filaments in these cabinets. The plan says how many more to buy.' : 'How many you have of the filaments in this cabinet.'));
-    for (const c of codes) { const f = Filaments.get(c), d = make('div', 'sp'), o = make('i', 'dot'); o.style.setProperty('--c', f.hex); d.append(o, make('span', '', f.label), stepper(`Spools of ${f.label}`, Planner.owned(me, c), 0, J ? 99 : 20, v => { me.spools[c] = v; send(); })); kids.push(d); }
+    for (const c of codes) { const f = Filaments.get(c), d = make('div', 'sp'), o = make('i', 'dot'); o.style.setProperty('--c', f.hex); d.append(o, make('span', '', f.label), stepper(`Spools of ${f.label}`, owned(c), 0, J ? 99 : 20, v => { setSpools(c, v); send(); })); kids.push(d); }
   }
   if (steps) { rooms.replaceChildren(...kids); refocus(); return; }        // (how often somebody prints is asked in the plan itself)
   kids.push(make('h3', '', 'When can you change plates?'));
@@ -247,7 +251,7 @@ function addRow(bed) {
 
 // the printer of a design was picked in the settings: it is one of mine now. The only one I have was then the wrong one
 function own(bed) {
-  if (me.rows.some(r => r.bed === bed)) return; if (me.rows.length === 1 && me.rows[0].n === 1 && !Object.keys(((me.rows[0].units || [])[0] || {}).fit3 || {}).length) { const r = me.rows[0], P = placesOf(bed); if (r.name === nameOf(r.bed)) r.name = nameOf(bed); r.bed = bed; r.places = P.places; if (r.units && r.units[0]) { delete r.units[0].loaded; delete r.units[0].plate; } } else { const only = printers(); addRow(bed); if (only.length === 1) setOff(only[0].id, true); }      // (one that has been calibrated stays in the list with its numbers, but this project is for the new one)
+  if (me.rows.some(r => r.bed === bed)) return; if (me.rows.length === 1 && me.rows[0].n === 1 && !Object.keys(((me.rows[0].units || [])[0] || {}).fit3 || {}).length) { const r = me.rows[0], P = placesOf(bed); if (r.name === nameOf(r.bed)) r.name = nameOf(bed); r.bed = bed; r.places = P.places; if (r.units && r.units[0]) { delete r.units[0].loaded; delete r.units[0].plate; } Spools.change(S => Spools.only(S, [])); } else { const only = printers(); addRow(bed); if (only.length === 1) setOff(only[0].id, true); }      // (one that has been calibrated stays in the list with its numbers, but this project is for the new one)
   keep(); if (on || J) { side(); work(); }
 }
 const shown = () => UI.tab === 'Print';
@@ -585,6 +589,6 @@ Host.filesKnown.then(() => { if (view) view.redraw(); });
 window.PrintPlan = { get ready() { return me.rows.length > 0; }, get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; },
   // for stepplan.js
-  kit: { stepper, unitOf, setUnit, setOff, barred, PLATES, groundOf, holdOf, setHold(v) { me.hold = ['easy', 'snug'].includes(v) ? v : ''; keep(); }, NOZZLE, own, rows: () => me.rows, setSpools(c, n) { me.spools[c] = Math.max(0, Math.min(99, n)); keep(); }, owned: c => Planner.owned(me, c), addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
+  kit: { stepper, unitOf, setUnit, setOff, barred, PLATES, groundOf, holdOf, setHold(v) { me.hold = ['easy', 'snug'].includes(v) ? v : ''; keep(); }, NOZZLE, own, rows: () => me.rows, setSpools, owned, short, reel, addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
     work: () => work(), allOn() { mine().work.off = []; keep(); work(); }, get writing() { return writing; }, set writing(v) { writing = v; } } };
 }

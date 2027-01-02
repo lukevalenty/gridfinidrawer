@@ -10,12 +10,12 @@ const spot = (id, no) => { const p = K.printers().find(q => q.id === id); return
 
 // ---------------------------------------------------------------- what there is to do, one walk after the other. Also for paper
 function walks() {
-  const d = R.day, plate = u => d.plates.find(p => p.uid === u), one = p => ({ p, out: p.out || [], load: p.load || [] });
+  const d = R.day, plate = u => d.plates.find(p => p.uid === u), one = p => ({ p, out: (p.takeOut || []).filter(o => !(p.load || []).some(l => l.code === o.code && l.place === o.place)).map(o => o.code), load: p.load || [] });      // (a new spool of the same color in the same place is one thing to do, not two)
   if (!W.dated()) return [{ title: 'One plate after the other', at: 0, take: [], start: d.plates.filter(p => p.state !== 'started').map(one) }];
   const T = d.trips.map(t => ({ title: `${W.tripName(t)}, ${W.clock(t.from)}`, at: t.from, take: t.take.map(plate).filter(Boolean), start: t.uids.map(plate).filter(p => p && p.state !== 'started').map(one) })), run = d.plates.filter(p => p.state === 'started');
   return [...(run.length ? [{ title: 'Printing now', at: 0, take: [], start: [], run }] : []), ...T];
 }
-const loads = x => [...x.out.map(c => `Take out ${fil(c).label}.`), ...x.load.map(l => `Put in ${fil(l.code).label}${spot(x.p.printer, l.place)}${l.from ? `, from ${nameOf(l.from)}` : ''}.`), ...(x.p.runsOut ? [`A spool of ${fil(x.p.runsOut.code).label} may run empty. Have another one ready.`] : [])];
+const loads = x => [...x.out.map(c => `Take out ${fil(c).label}.`), ...x.load.map(l => `Put in ${l.fresh ? 'a new spool of ' : ''}${fil(l.code).label}${spot(x.p.printer, l.place)}${l.from ? `, from ${nameOf(l.from)}` : l.left ? `, the opened spool with about ${l.left} g left` : ''}.`), ...(x.p.runsOut ? [`A spool of ${fil(x.p.runsOut.code).label} may run empty. Have another one ready.`] : [])];
 const parts = p => p.parts.map(e => `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`).join(', ');
 function row(p, extra = []) {
   const li = make('li', 'rl-plate'), pic = K1(button('rm-pic', undefined, () => { R.go(p.uid); R.words(false); }, `Plate ${p.no}: show it`), 'see' + p.uid), t = make('div'); PlatePics.thumb(p, p.bed).then(u => { if (u) pic.style.backgroundImage = `url(${u})`; }).catch(() => {});
@@ -43,10 +43,10 @@ function steps() {
 }
 
 // ---------------------------------------------------------------- filament: what the plates that are not started need
-const need = () => { const g = {}; for (const p of R.day.plates) if (p.state !== 'started') for (const [c, n] of Object.entries(p.grams)) g[c] = (g[c] || 0) + n; return Object.entries(g).sort((a, b) => b[1] - a[1]).map(([c, n]) => { const f = fil(c), at = new Set(R.day.plates.filter(p => p.state !== 'started' && p.codes.includes(c)).map(p => p.printer)); return { c, g: n, no: f.brand === undefined ? f.code : f.sku || '', spools: Math.max(1, Math.ceil(n * 1.05 / 950)), at: at.size }; }); };
+const need = () => { const g = {}; for (const p of R.day.plates) if (p.state !== 'started') for (const [c, n] of Object.entries(p.grams)) g[c] = (g[c] || 0) + n; return Object.entries(g).sort((a, b) => b[1] - a[1]).map(([c, n]) => { const f = fil(c), s = K.short(c, n), at = new Set(R.day.plates.filter(p => p.state !== 'started' && p.codes.includes(c)).map(p => p.printer)); return { c, g: n, no: f.brand === undefined ? f.code : f.sku || '', spools: Math.max(1, s.need), buy: s.more, at: at.size }; }); };
 function filament() {
   const u = make('ul', 'rl-fil'), L = need(), all = L.reduce((a, x) => a + x.g, 0);
-  for (const x of L) { const li = make('li'), t = make('div'), have = K.owned(x.c), s = K.stepper(`Spools of ${fil(x.c).label} you have`, have, 0, 99, n => { K.setSpools(x.c, n); R.refresh1(); }, 'you have'); t.append(make('b', '', fil(x.c).label), make('small', '', [x.no, weight(x.g), `needs ${many(x.spools, 'spool')}`].filter(Boolean).join(', '))); if (have < x.spools) t.append(make('small', 'buy', `${many(x.spools - have, 'more spool')} to buy`)); li.append(dot(x.c), t, s); u.append(li); }
+  for (const x of L) { const li = make('li'), t = make('div'), have = K.owned(x.c), s = K.stepper(`Spools of ${fil(x.c).label} you have`, have, 0, 99, n => { K.setSpools(x.c, n); R.refresh1(); }, 'you have'); t.append(make('b', '', fil(x.c).label), make('small', '', [x.no, weight(x.g), `needs ${many(x.spools, 'spool')}`].filter(Boolean).join(', '))); if (x.buy) t.append(make('small', 'buy', `${many(x.buy, 'more spool')} to buy`)); li.append(dot(x.c), t, s); u.append(li); }
   return [...h3('Filament', `${weight(all)} in all. A spool can only be in one printer at a time, so more spools can also make it faster.`), u];
 }
 
@@ -55,7 +55,7 @@ const inPlan = c => R.day.plates.some(p => p.state !== 'started' && p.codes.incl
 function tries() {
   const I = PrintDay.question, out = [], me = R.me, w = me.when;
   for (const p of I.printers) if (p.off && (K.unitOf(p.id).nozzle || K.NOZZLE) === K.NOZZLE) out.push({ text: `Use ${p.name} too`, change: { printers: I.printers.map(q => q.id === p.id ? { ...q, off: false } : q) }, yes: () => K.setOff(p.id, false) });
-  for (const x of need().slice(0, 6)) { const n = K.owned(x.c); out.push({ text: `One more spool of ${fil(x.c).label}`, act: 'I have one more', change: { spools: { ...I.spools, [x.c]: n + 1 } }, yes: () => K.setSpools(x.c, n + 1) }); }
+  for (const x of need().slice(0, 6)) { const n = K.owned(x.c); out.push({ text: `One more spool of ${fil(x.c).label}`, act: 'I have one more', change: { spools: { ...I.spools, [x.c]: n + 1 }, empty: { ...I.empty, [x.c]: 0 } }, yes: () => K.setSpools(x.c, n + 1) }); }
   const names = I.parts.some(p => p.subs.some(s => s.words && s.fil !== p.body)); if (names) out.push({ text: 'Engrave the names of the parts instead of printing them in color', note: 'Changes how the parts look.', act: 'Engrave them', change: { look: { names: 'engraved' } }, design: true, yes: engrave });
   if (w.mode === 'ends') { const v = { ...w, week: [...w.week.slice(0, 1), [720, 780], ...w.week.slice(1)] }; if (w.week.length < 3) out.push({ text: 'Change plates at noon on weekdays too', act: 'I can do that', change: { when: P.plan(v) }, yes: () => { me.when = P.clean(v); } }); }
   if (w.mode === 'once') out.push({ text: 'Change plates in the morning and in the evening', act: 'I can do that', change: { when: P.plan({ ...w, mode: 'ends' }) }, yes: () => { me.when = P.clean({ ...w, mode: 'ends' }); } });
@@ -87,7 +87,7 @@ function print() {
 }
 
 function draw(tick) {
-  const d = R.day; if (el.hidden || !d) return; const key = JSON.stringify([by, d.final, d.plates.map(p => [p.uid, p.no, p.start, p.state]), StepPlan.state.job && StepPlan.state.job.skip, K.printers(), K.me.spools]); if (tick && key === last) return; last = key;
+  const d = R.day; if (el.hidden || !d) return; const key = JSON.stringify([by, d.final, d.plates.map(p => [p.uid, p.no, p.start, p.state]), StepPlan.state.job && StepPlan.state.job.skip, K.printers(), K.me.spools, Spools.plan(Spools.now)]); if (tick && key === last) return; last = key;
   const had = el.contains(document.activeElement) ? document.activeElement.dataset.k : '', top = el.scrollTop, seg = make('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'In which order'); for (const [k, t] of [['time', 'By time'], ['steps', 'By drawer']]) { const b = K1(button('', t, () => { by = k; draw(); }), 'by' + k); b.setAttribute('aria-pressed', String(by === k)); seg.append(b); }
   const a = make('div', 'rl-main'), b = make('div', 'rl-side'), id = make('div', 'rl-ideas'); a.append(seg, ...(d.count ? by === 'time' ? time() : steps() : steps())); if (d.count) b.append(...h3('Ideas to make it faster'), id, ...filament()); b.append(K1(button('', 'Print this plan on paper', print), 'paper')); el.replaceChildren(a, b); el.scrollTop = top;
   if (had) { const e = [...el.querySelectorAll('[data-k]')].find(x => x.dataset.k === had && !x.disabled); if (e) e.focus({ preventScroll: true }); } if (d.count && d.final) { if (asked === d.raw) show(); else think(); } else if (d.count) { looking = true; show(); }
