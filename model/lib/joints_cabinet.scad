@@ -77,7 +77,9 @@ module xp_wall_cut(e, y0, y1) xp_walls(e) {
 }
 
 // ---- top and bottom panel: what they give up along their edges
-module xp_cut(top) { xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + 1); if (top) bk_tooth_room(); else bk_bottom_cut(); }
+// (how far behind the walls' ends: the top is set down too far forward and slides home, so the way for the walls' skin goes on to its rear edge, also where that sticks out)
+function xp_rear(top) = top && panel_overhang >= 1 ? panel_overhang + 1 : 1;
+module xp_cut(top) { xp_wall_cut(top ? 1 : -1, top ? xw_y0 : xw_yb, back_y0 + panel_t + xp_rear(top)); if (top) bk_tooth_room(); else bk_bottom_cut(); }
 // (front corners round, r; rear corners rb: the walls' half of the round is their 45 degree edge)
 module xp_plan_2d(size, r, rb = 0) let (w = size[0], h = size[1]) difference() {
     hull() {
