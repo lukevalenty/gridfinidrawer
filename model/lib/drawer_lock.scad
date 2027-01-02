@@ -57,7 +57,8 @@ lk_sock = 1;
 function lk_park() = lk_sp_on() ? sl_z1 + 0.4 + 0.25 : 3.6;
 function lk_tipd() = lk_sock - (lk_sp_on() ? 0.3 : 0);        // so deep in the bottom the blades end at their lowest place in use
 function lk_sockd() = lk_tipd() + lk_park() + 0.2;             // the sockets
-lk_nt = 1.5; lk_nr = 1; lk_nl = 17.5; lk_np = 5.9;             // the nub: its tongue's thickness, its reach, its tongue's length, where that ends in the wall
+lk_nt = 1.5; lk_nr = 1; lk_nl = 17.5;                  // the nub: its tongue's thickness, its reach, its tongue's length
+lk_np = 5.9 + max(0, round(100 * (lk_xin - lk_x1 - 3.7)) / 100);             // where the tongue ends, in from the wall's inner face: as far beside the blade in walls of any thickness (3.7: the usual ones)
 function lk_nw() = lk_tipd() + 0.3 + lk_nr + sn_f / 2;         // how deep it sits: free under a blade in use
 module lk_nub_cut() let (g = 0.3, ys = lk_y0 - g, M = [[0, -1, 0, lk_np], [-1, 0, 0, ys], [0, 0, 1, 0], [0, 0, 0, 1]], v0 = lk_xin - lk_x1 - g, v1 = lk_xin - lk_x0 + g, u1 = lk_y1 + g)
     multmatrix([[0, -1, 0, ys], [-1, 0, 0, lk_np], [0, 0, 1, 0], [0, 0, 0, 1]]) sn_cut(lk_nl, lk_sockd() - 0.6, lk_nt, lk_nr, lk_nw(), lk_np - v0, 1.9) multmatrix(M) {
