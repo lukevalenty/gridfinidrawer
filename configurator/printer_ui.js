@@ -109,6 +109,6 @@ function slicer() {
 }
 for (const [, id] of LINES) $(id).addEventListener('click', () => PrinterPick.open({ from: G.state.chosen ? G.state.bed : '', check: G.wouldChange, done: k => { G.setPrinter(k); if (window.PrintPlan) PrintPlan.kit.own(k); show(); } }));
 $('slicer').addEventListener('change', () => { MyPrinters.setSlicer(G.state.bed, $('slicer').value); $('xprog').textContent = ''; slicer(); });
-$('unit').addEventListener('change', () => { MyPrinters.setUnit(G.state.bed, $('unit').checked); show(); });
+$('unit').addEventListener('change', () => { const was = G.others(); MyPrinters.setUnit(G.state.bed, $('unit').checked); show(); G.respooled(was); });
 PrinterPick.show = show;
 }

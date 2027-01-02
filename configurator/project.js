@@ -363,6 +363,8 @@ function start() {
 let before1 = null;
 {
   const ready = G.on.ready, changed = G.on.changed;
+  // the printer holds more or fewer filaments now: the words on the labels of the other cabinets go along, unless somebody chose them (design.js: WORDS)
+  G.hooks.holds = () => { const bed = G.state.bed, w = Fit.holds(bed) < 2 ? 'engraved' : 'raised'; for (const i of P ? P.items : []) if (i.id !== active().id && i.state.bed === bed && !('label_style' in (i.state.params || {}))) i.state = { ...i.state, auto: { ...i.state.auto, label_style: w } }; };
   G.on.ready = () => { start(); ready(); if (before1 && !location.hash) Spare.older({ p: before1, here: true }); };
   G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellMoved(); };
 }

@@ -5,7 +5,7 @@
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, from = (f, n) => node ? require(f) : root[n];
-const Rules = from('./rules.js', 'Rules'), Design = from('./design.js', 'Design'), ShareCode = from('./sharecode.js', 'ShareCode'), Drawers = from('./drawers.js', 'Drawers');
+const Rules = from('./rules.js', 'Rules'), Design = from('./design.js', 'Design'), ShareCode = from('./sharecode.js', 'ShareCode'), Fit = from('./fit.js', 'Fit'), Drawers = from('./drawers.js', 'Drawers');
 const Together = () => node ? require('./together.js') : root.Together;        // (the page loads it later)
 const MOST = { cols: 12, high: 12, cabs: 60, designs: 36 };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), copy = o => JSON.parse(JSON.stringify(o)), plain = t => Design.plainText(String(t || ''));
@@ -40,7 +40,7 @@ function Sets(design, looks, defs) {
   // the cabinets as settings
   const known = new Map();             // a state's text -> {st, get, size, code}
   function facts(c) {
-    const key = JSON.stringify(c.state); let k = known.get(key);
+    const key = Fit.holds(c.state.bed) + JSON.stringify(c.state); let k = known.get(key);
     if (!k) { const st = read(c.state); k = st ? { st, get: Rules.valueOf(design(), st), code: codeOf(c) } : null; if (k) k.size = Together().size(k.get); known.set(key, k); if (known.size > 200) known.delete(known.keys().next().value); }
     return k;
   }

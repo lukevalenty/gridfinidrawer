@@ -220,7 +220,7 @@ $('fit').addEventListener('click', () => frame(frontView));
 // ---------------------------------------------------------------- controls
 // (the automatic values are asked for thousands of times for one change. They are worked out again when something they depend on is another; on a slow phone one tap took three seconds without this)
 let autoKey = '', autos = null;
-function automatic() { const k = JSON.stringify([state.use, state.load, state.bed, state.params]); if (k !== autoKey || !autos) { autos = Object.freeze(Fit.auto(state, rawValue)); autoKey = k; } return autos; }
+function automatic() { const k = JSON.stringify([state.use, state.load, state.bed, Fit.holds(state.bed), state.params]); if (k !== autoKey || !autos) { autos = Object.freeze(Fit.auto(state, rawValue)); autoKey = k; } return autos; }
 function defaultOf(name) { const a = automatic(); if (name in a) return a[name]; return rawDefault(name); }
 let byName = null, byList = null;           // (asked many thousand times for a cabinet with many drawers)
 function rawDefault(name) { if (byList !== defs.params) { byList = defs.params; byName = new Map(); for (const p of byList) if (!byName.has(p.name)) byName.set(p.name, p); } const p = byName.get(name); return p ? p.value : undefined; }
@@ -358,7 +358,7 @@ function setMany(o, tag) {
 function others() {
   const L = drawersOf(), bins = L.filter(d => d.type === 'bins');
   return { L: JSON.stringify(L.map(d => [d.type, d.u || d.low, d.lane])), drawer_lock: value('drawer_lock') || 'none', carry_handle: !!value('carry_handle'), covered_drawers: !!value('covered_drawers'), n: L.length, bins: bins.length, fell: bins.filter(d => d.fell).length, apart: L.filter(d => d.apart === 'pull').length, one: L.filter(d => d.made === 'one_piece').length,
-    joint_marks: value('assembly_marks') ? value('joint_marks') : '', lock_marks: lockOn() ? value('lock_marks') : '', [BUILD]: L.some(d => d.made) ? value(BUILD) : '', feet_style: value('feet') ? value('feet_style') : '', grid_extra_thickness: bins.length ? value('grid_extra_thickness') : 0, high: closedSize()[2] };
+    label_style: value('label_holder') ? value('label_style') : '', joint_marks: value('assembly_marks') ? value('joint_marks') : '', lock_marks: lockOn() ? value('lock_marks') : '', [BUILD]: L.some(d => d.made) ? value(BUILD) : '', feet_style: value('feet') ? value('feet_style') : '', grid_extra_thickness: bins.length ? value('grid_extra_thickness') : 0, high: closedSize()[2] };
 }
 function tellOthers(was, asked) {
   const now = others(), out = [], fit = [], name = BEDS[state.bed].name.replace('Bambu Lab ', '');
@@ -375,6 +375,7 @@ function tellOthers(was, asked) {
   }
   const n = went('joint_marks'), k = went('lock_marks', 'inlay') || went('lock_marks', 'engraved', 'inlay'), ink = n && now.joint_marks === 'color' || !n && now.lock_marks === 'inlay';
   if (n || k) say(`The ${n ? 'part names' : ''}${n && k ? ' and the ' : ''}${k ? 'lock symbols' : ''} ${ink ? 'print in a second color again.' : Fit.colorFits(BEDS[state.bed], value, n ? '' : 'use') ? `are engraved now, because the ${name} would have to change the filament many times for a second color.` : 'are engraved now: at this size there is no room on the plate for a second color.'}`, /^(part names|lock symbols) engraved/);
+  say(went('label_style', 'raised', 'engraved') ? `The words on the labels are engraved now, because the ${name} holds one filament.` : went('label_style', 'engraved', 'raised') ? 'The words on the labels print in a second color again.' : '');
   say(went(BUILD, 'body_front', 'one_piece') ? 'The simple drawers are made in one piece again.' : went(BUILD, 'one_piece', 'body_front') ? `The simple drawers are made of two parts now: this size is too big for the ${name} in one.` : '');
   say(went('feet_style', 'printed', 'solid') ? `The feet are solid plastic now: ${feetWhy()}.` : went('feet_style', 'solid', 'printed') ? 'The feet are printed in rubber now.' : '', /^solid feet/);
   const mm = Math.round(now.high - was.high), up = mm > 0 ? 'higher' : 'lower';
@@ -390,6 +391,8 @@ function done(tag, dragging) {
   save(tag);
   request();
 }
+// the person's printers hold more or fewer filaments now (printplan.js); was: others() from before. The words on the labels follow, on every cabinet of the project, unless somebody chose them
+function respooled(was) { if (was.label_style === others().label_style) return; if (hooks.holds) hooks.holds(); save(); syncControls(); request(); tellOthers(was, {}); }
 function noPreset() { state.preset = null; for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', 'false'); }
 
 // ---------------------------------------------------------------- presets
@@ -985,7 +988,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
   g.drawImage(el, (w - el.width * f) / 2, (h - el.height * f) / 2, el.width * f, el.height * f);
   return c.toDataURL('image/jpeg', 0.8);
 }
-window.gfd = { plain, get plainOne() { return (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
+window.gfd = { others, respooled, plain, get plainOne() { return (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    view: { scene, camera, controls, renderer, model, place, frame, rest, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
    also, showOpen, get stamp() { return cur; }, get wrote() { return wrote; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get fitted() { return fitted; }, get left() { return left && { words: mending().l, tall: left.some(c => c.k === 'num_drawers') }; }, mend, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, get files() { return files; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,

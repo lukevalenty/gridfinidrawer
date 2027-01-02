@@ -17,6 +17,8 @@ const placesOf = bed => { const p = PrinterFacts.placesFor(bed), q = Printers.ge
 // hold: 'easy' or 'snug' if the cabinet's panels are always to sit that way, '' (usual): by the printers' numbers
 // rows: [{ id, bed, name, n: how many, places }]; spools: { code: how many }, only where it was changed; work: what was set by hand in the plan
 let me = { rows: [], spools: {}, cabinets: 1, awake: null, open: false, goal: '', work: {}, hold: '' }, start = null;
+// how many filaments the printers here take at once (several: a part with more colors goes to the one with more places); for a printer that is not among them, what it usually holds
+Fit.holds = bed => me.rows.some(r => r.bed === bed) ? Math.max(...me.rows.map(r => r.places)) : placesOf(bed).places;
 try {
   const o = JSON.parse(localStorage.getItem(STORE) || 'null'), n = (v, lo, hi, or) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : or;
   if (o && typeof o === 'object') {
@@ -220,19 +222,19 @@ function side() {
   const rowsChanged = () => { lead(); send(); Experimental.notes(); }, none = !me.rows.length;
   if (none) kids.push(make('h3', '', 'Which printers do you have?'), make('p', 'note', 'Start with one. You can add the others then, and you see what prints where and when it is done.')); else kids.push(make('h3', '', 'My printers'));
   for (const r of me.rows) {
-    const d = make('div', 'pr'), top = make('div', 'row'), s = button('printernow', undefined, () => PrinterPick.open({ title: 'Which printer?', from: r.bed, done: k => { if (r.name === nameOf(r.bed)) r.name = nameOf(k); r.bed = k; r.places = placesOf(k).places; rowsChanged(); } })), three = make('div', 'three'), P = placesOf(r.bed), st = make('span');
+    const d = make('div', 'pr'), top = make('div', 'row'), s = button('printernow', undefined, () => PrinterPick.open({ title: 'Which printer?', from: r.bed, done: k => { if (r.name === nameOf(r.bed)) r.name = nameOf(k); const was = G.others(); r.bed = k; r.places = placesOf(k).places; rowsChanged(); G.respooled(was); } })), three = make('div', 'three'), P = placesOf(r.bed), st = make('span');
     s.setAttribute('aria-label', `${Fit.BEDS[r.bed].name}. Change the printer`); s.innerHTML = PrinterPick.drawing(r.bed); st.append(make('b', '', Fit.BEDS[r.bed].name)); s.append(st);
     top.append(s);
-    if (me.rows.length > 1) { const x = button('', 'Remove', () => { me.rows = me.rows.filter(q => q !== r); rowsChanged(); }); x.setAttribute('aria-label', `Remove ${r.name}`); top.append(x); }
+    if (me.rows.length > 1) { const x = button('', 'Remove', () => { const was = G.others(); me.rows = me.rows.filter(q => q !== r); rowsChanged(); G.respooled(was); }); x.setAttribute('aria-label', `Remove ${r.name}`); top.append(x); }
     const n = make('input'); n.type = 'text'; n.maxLength = 30; n.value = unitName(r, 0); n.addEventListener('change', () => { r.name = nameOf(r.bed); setUnit(`p${r.id}-1`, { name: n.value === r.name ? '' : n.value }); send(); });
     const c = make('div'), q = make('div');
     c.append(make('span', 'lb', 'How many'), stepper(`How many ${r.name}`, r.n, 1, 9, v => { r.n = v; send(); }));
-    q.append(make('span', 'lb', 'Spool places'), stepper(`Spool places of ${r.name}`, r.places, 1, P.most, v => { r.places = v; send(); }, r.places === 1 ? Printers.without(r.bed) : ''));
+    q.append(make('span', 'lb', 'Spool places'), stepper(`Spool places of ${r.name}`, r.places, 1, P.most, v => { const was = G.others(); r.places = v; send(); G.respooled(was); }, r.places === 1 ? Printers.without(r.bed) : ''));
     three.append(...(r.n > 1 ? [] : [field('Your name for it', n)]), c, q); d.append(top, three);
     if (r.n > 1) { const l = make('div', 'pair'); for (let k = 0; k < r.n; k++) { const i = make('input'); i.type = 'text'; i.maxLength = 30; i.value = unitName(r, k); i.addEventListener('change', () => { setUnit(`p${r.id}-${k + 1}`, { name: i.value }); send(); }); l.append(field(`Name of number ${k + 1}`, i)); } d.append(l); } kids.push(d);
   }
   if (!none && narrow.matches && !J) kids.push(button('wide', 'See the plan', () => $('planroom').scrollIntoView({ behavior: 'smooth' })));
-  const add = button('wide', none ? 'Choose a printer' : '+ Add a printer', () => PrinterPick.open({ title: none ? 'Which printer do you have?' : 'Which other printer do you have?', done: k => { addRow(k); rowsChanged(); setTimeout(() => $('addprinter').focus({ preventScroll: true }), 0); } })); add.id = 'addprinter'; add.setAttribute('aria-haspopup', 'dialog'); kids.push(add);
+  const add = button('wide', none ? 'Choose a printer' : '+ Add a printer', () => PrinterPick.open({ title: none ? 'Which printer do you have?' : 'Which other printer do you have?', done: k => { const was = G.others(); addRow(k); rowsChanged(); G.respooled(was); setTimeout(() => $('addprinter').focus({ preventScroll: true }), 0); } })); add.id = 'addprinter'; add.setAttribute('aria-haspopup', 'dialog'); kids.push(add);
   if (none) { set.open = true; $('plansum').textContent = 'No printer yet'; rooms.replaceChildren(...kids); return; }        // (the rest has nothing to work with yet)
   const note = J ? '' : leadNote(); if (note) kids.push(make('p', 'note', note));
   if (!J) { const cabs = make('div', 'cabs'); cabs.append(make('h3', '', 'How many cabinets?'), stepper('How many cabinets', me.cabinets, 1, 50, v => { me.cabinets = v; send(); })); kids.push(cabs); }
@@ -260,8 +262,8 @@ function addRow(bed) {
 
 // the printer of a design was picked in the settings: it is one of mine now. The only one I have was then the wrong one
 function own(bed) {
-  if (me.rows.some(r => r.bed === bed)) return; if (me.rows.length === 1 && me.rows[0].n === 1 && !Object.keys(((me.rows[0].units || [])[0] || {}).fit3 || {}).length) { const r = me.rows[0], P = placesOf(bed); if (r.name === nameOf(r.bed)) r.name = nameOf(bed); r.bed = bed; r.places = P.places; if (r.units && r.units[0]) { delete r.units[0].loaded; delete r.units[0].plate; } Spools.change(S => Spools.only(S, [])); } else { const only = printers(); addRow(bed); if (only.length === 1) setOff(only[0].id, true); }      // (one that has been calibrated stays in the list with its numbers, but this project is for the new one)
-  keep(); if (on || J) { side(); work(); }
+  if (me.rows.some(r => r.bed === bed)) return; const was = G.others(); if (me.rows.length === 1 && me.rows[0].n === 1 && !Object.keys(((me.rows[0].units || [])[0] || {}).fit3 || {}).length) { const r = me.rows[0], P = placesOf(bed); if (r.name === nameOf(r.bed)) r.name = nameOf(bed); r.bed = bed; r.places = P.places; if (r.units && r.units[0]) { delete r.units[0].loaded; delete r.units[0].plate; } Spools.change(S => Spools.only(S, [])); } else { const only = printers(); addRow(bed); if (only.length === 1) setOff(only[0].id, true); }      // (one that has been calibrated stays in the list with its numbers, but this project is for the new one)
+  keep(); if (on || J) { side(); work(); } G.respooled(was);
 }
 const shown = () => UI.tab === 'Print';
 function layout() {

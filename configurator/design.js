@@ -27,6 +27,9 @@ const EACH = { drawer_slides_each: 'drawer_slides', drawer_bottoms: 'drawer_bott
 const SKIP_SECTIONS = ['Snap test coupons'], SKIP_PARAMS = ['part', 'print_layout', 'export_drawer', 'back_code_ink'];      // never part of a design
 // The joints are the same for everybody since 31 December 2026: nothing about them is a setting. Links from before may name such values; they are left out without a word
 const JOINT = /^(joint_(style|fit|hold|dots)$|ordered_parts$|mixed_cabinet$|firm_corners$|foolproof$|socket_|(xa|xc|xd|xj|xk|xt|xw|kc|kp|gb|sd|sb|vl|po|sf)_|pk$)/, ofJoints = n => JOINT.test(n);
+// The words on the labels, by how many filaments the printer holds at once (fit.js: holds). A saved design says what they were, and keeps it; one that does not say it is from before, and a link says it only where
+// it is not the usual: they are in color then. With another printer they are chosen anew, like the names of the parts. Engraved ones that somebody chose stay a choice also where they would be engraved by themselves
+const WORDS = 'label_style';
 const PRINTERS = ['feet_style', 'foot_shape', 'joint_marks', 'lock_marks', 'lever_marks'];                                  // automatic values that belong to the printer
 // Links and saved designs from before DEFAULTS[6]: the feet their printer started with. (Now: Fit.auto.)
 const OLD_FEET = bed => bed === 'h3c' ? { feet_style: 'printed', foot_shape: 'L' } : { feet_style: 'push_in', foot_shape: 'round' };
@@ -88,7 +91,7 @@ function Design(defs) {
   // fit anyway (fit.js: auto). names: only these settings
   function unchosen(st, names = Object.keys(st.params)) {
     const P = st.params, under = look(st, true), all = () => { const g = look(st); return ShareCode.AUTO.map(g); }, was = all();
-    for (const k of names) if (k in P && same(P[k], under(k))) { const v = P[k]; delete P[k]; if (!same(all(), was)) P[k] = v; }
+    for (const k of names) if (k in P && same(P[k], under(k)) && !(k === WORDS && P[k] !== rawDefault(k))) { const v = P[k]; delete P[k]; if (!same(all(), was)) P[k] = v; }
   }
   // A design of any age as a state of today, with st.told: what had to be changed, in sentences. Only settings, choices, printers and
   // filaments that exist get through, whatever is in it. Throws Error('newer') for one from a later version of the page: never half open it.
@@ -150,6 +153,7 @@ function Design(defs) {
     if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'handle_style') && !own(obj(o.auto), 'handle_style')) st.params.handle_style = oldPull(st, look(st));
     if ((o.defaults || 0) < OLD_PULL && !own(st.params, 'simple_drawer_build') && belongs('simple_drawer_build')) st.params.simple_drawer_build = 'body_front';      // (the oldest tables do not name it)
     if ((o.defaults || 0) < OLD_LOCK && !own(params, 'lock_type') && belongs('lock_type')) { delete st.params.lock_type; if (look(st)('drawer_lock') !== 'none') st.params.lock_type = 'click'; }
+    if (!own(st.params, WORDS) && (own(o, 'auto') || o.v === undefined) && (st.bed === made || !Fit.know(made))) { const was = sane(def.get(WORDS), obj(o.auto)[WORDS] || rawDefault(WORDS), undefined, true); if (was !== undefined && was !== look(st)(WORDS)) st.params[WORDS] = was; }
     if (!own(obj(o.auto), 'lever_marks') && !own(st.params, 'lever_marks')) st.params.lever_marks = 'follow';      // (automatic only since the evening of 24 December)
     unchosen(st);
     // simple drawers in one piece had the standard handle low on the front once
@@ -161,19 +165,21 @@ function Design(defs) {
   function write(st) {
     const under = look(st, true), { told, no, ...s } = st;
     const more = Object.entries(s.params).some(([k, v]) => own(EACH, k) || k === 'divider_layouts' || (k === 'drawer_bin_units' && v.some(x => typeof x !== 'number')));
-    return JSON.parse(JSON.stringify({ v: more ? V : 1, defaults: ShareCode.DEFAULTS.length - 1, auto: Object.fromEntries(ShareCode.AUTO.map(k => [k, under(k)])), ...s }));
+    return JSON.parse(JSON.stringify({ v: more ? V : 1, defaults: ShareCode.DEFAULTS.length - 1, auto: Object.fromEntries([...ShareCode.AUTO, WORDS].map(k => [k, under(k)])), ...s }));
   }
+  // a link has no place for the words' own choice: where they are not in color it goes with the settings
+  function said(o, params) { const was = obj(o.auto)[WORDS]; if (was && was !== rawDefault(WORDS) && !own(params, WORDS)) params[WORDS] = was; if (was) { o.auto = { ...o.auto }; delete o.auto[WORDS]; } }
   // the same without what only changes the picture, for a link
   function forLink(st, who, back) {
     const o = write(st), params = {};
     for (const [k, v] of Object.entries(o.params)) if (Labels.of(def.get(k)).group !== 'view') params[k] = v;
-    delete o.sprung; return light({ ...o, who: who || '', bed: o.chosen ? o.bed : null, params }, back);
+    said(o, params); delete o.sprung; return light({ ...o, who: who || '', bed: o.chosen ? o.bed : null, params }, back);
   }
   // an older design for a link, as it was made: it still says which one it is. no: the cabinet's number, which the code on its back has
   // back: for the code on its back, which tells less of a theme than a link (theming.js: leaves)
   function asMade(o, who, no, back) {
-    const params = {}; for (const [k, v] of Object.entries(obj(o.params))) if (!def.has(k) || Labels.of(def.get(k)).group !== 'view') params[k] = v; if (no > 1) params.cabinet_number = no; else if (no) delete params.cabinet_number;
-    return JSON.parse(JSON.stringify(light({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(o.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) }, back)));
+    const params = {}; for (const [k, v] of Object.entries(obj(o.params))) if (!def.has(k) || Labels.of(def.get(k)).group !== 'view') params[k] = v; if (no > 1) params.cabinet_number = no; else if (no) delete params.cabinet_number; const q = { auto: o.auto }; said(q, params);
+    return JSON.parse(JSON.stringify(light({ v: o.v || 1, defaults: o.defaults || 0, auto: obj(q.auto), use: o.use, load: o.load, join: !!o.join, name: o.name || '', who: who || '', bed: o.chosen === false ? null : o.bed || null, params, paint: obj(o.paint) }, back)));
   }
   return { sane, look, unchosen, read, write, forLink, asMade, isAuto, rawDefault };
 }

@@ -123,7 +123,7 @@ function auto(state, get) {
   const thick = Math.max(0, ...L.filter(d => d.low && d.bottom !== 'gridfinity').map(d => Bottoms.lowFloor(LOADS[state.load].kg, d.slides, get('grid_width'), get('grid_depth'), covered)));
   if (thick) floor.flat_floor_thickness = Math.max(thick, floor.flat_floor_thickness || 0);
   if (slats) { if (!covered) { floor.grid_extra_thickness = Math.max(floor.grid_extra_thickness, Drawers.COVERS.floor); floor.low_drawers = false; } }
-  const bed = { ...BEDS[state.bed].auto };
+  const bed = { ...BEDS[state.bed].auto }; if (api.holds(state.bed) < 2) bed.label_style = 'engraved';      // (a label with words in a second color needs two filaments at once)
   const P = state.params || {}, all = n => P[n] ?? use[n] ?? floor[n] ?? get(n);
   // too big for names in a second color: they are engraved, but the levers on the sliders, which are small, keep theirs
   if (bed.joint_marks && !colorFits(BEDS[state.bed], all)) { delete bed.joint_marks; if (P.joint_marks === undefined && all('assembly_marks') !== false) bed.lever_marks = 'color'; }
@@ -201,6 +201,7 @@ function footMost(get) {
   const round = get('safe_edges') || any ? Math.max(get('panel_edge_round'), Math.min(get('safe_edge_r'), panel / 2 - 0.5)) : get('panel_edge_round');
   return Math.floor((8.55 + Math.min(face + 0.1 - Math.max(round, get('panel_edge_chamfer')) - 0.5, back + get('fit') - 1.5) - 1.6 - 2 * Math.max(0, 0.8 - get('foot_snap'))) * 2 + 1e-6) / 2;
 }
-const api = { coverSize, coverNo, BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, footMost, fits, colorFits, limits, depthFor, worth, closes, START };
+// holds(printer): how many filaments the person's printers take at once. Here as they are usually sold; the page knows what somebody has (printplan.js)
+const api = { holds: k => (Printers.places(k) || { places: 4 }).places, coverSize, coverNo, BEDS, know, beside, USES, LOADS, floorFor, floorPick, lowMost, flipFits, auto, joins, mixFits, feetIn, sizes, handleRoom, footMost, fits, colorFits, limits, depthFor, worth, closes, START };
 if (node) module.exports = api; else root.Fit = api;
 })(typeof self !== 'undefined' ? self : this);
