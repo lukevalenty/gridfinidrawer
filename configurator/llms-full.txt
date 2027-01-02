@@ -172,7 +172,7 @@ Write the name in the first column, or the words on the page if only one setting
 | --- | --- | --- | --- | --- |
 | `wall_thickness` | Wall thickness | 6.8 to 9 | 7.5 | All other thicknesses follow it. The drawer lock needs 7.5 or more. |
 | `rail_thickness` | Side walls and drawer sides | 6.6 to 9, 0 = automatic | automatic | Automatic follows the wall thickness. |
-| `face_thickness` | Drawer fronts | 7.5 to 14, 0 = automatic | automatic | Automatic follows the wall thickness. |
+| `face_thickness` | Drawer fronts | 8 to 14, 0 = automatic | automatic | Automatic follows the wall thickness. Under 8 mm the outside over the joints would be too thin. |
 | `face_skin` | Solid layer on drawer fronts | 0.8 to 3 | 1.4 | The outside, before the pockets of the joints begin. |
 | `face_chamfer` | Slope on the front edges of drawer fronts | 0 to 4 | 2 |  |
 | `face_back_round` | Rounding on the back edges of drawer fronts | 0 to 4 | 2 |  |

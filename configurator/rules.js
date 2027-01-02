@@ -77,6 +77,13 @@ function once(D, defs, state) {
     if (value('rail_thickness') && value('rail_thickness') < 7.3) { del('rail_thickness'); note('rail_thickness', 'walls 7.5 mm, for the low drawers'); }
     if (!value('rail_thickness') && value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the low drawers'); }
   }
+  // The pockets for the front's pins and tongues are 7.2 deep (lib/front_pins.scad: pn_r). Over them 0.8 mm stay, on the side one sees. And near the lower edge, which slopes, 0.3 of slope and front, as the usual ones have: with low edges the pockets start
+  // 0.75 over it, else 2.15. A longer slope gets a thicker front; only where somebody chose the thickness, or the lock spring needs the usual one, the slope gets shorter
+  { const wt = value('wall_thickness'), up = v => Math.ceil(v * 10 - 1e-6) / 10, under = value('low_drawers') ? 6.9 : 5.5, auto = () => !value('face_thickness');
+    if (auto() && wt + value('face_skin') < 8 - 1e-6) move('face_skin', up(8 - wt), 'solid layer on the drawer fronts');
+    const need = up(value('face_chamfer') + under);
+    if (auto() && !(lockOn() && value('lock_type') === 'spring') && wt + value('face_skin') < need - 1e-6) { if (need - wt > 3 + 1e-6) { put('face_thickness', need); note('face_thickness', `drawer fronts ${need} mm, for their slope`); } else move('face_skin', up(need - wt), 'solid layer on the drawer fronts'); }
+    move('face_chamfer', Math.min(value('face_chamfer'), Math.floor(((value('face_thickness') || wt + value('face_skin')) - under) * 4 + 1e-6) / 4), 'slope on the front edges of the fronts'); }
   // what the walls, the fronts and the slides need of each other ("All settings"). The same sums as the model's asserts, so that rounding is the same too
   { const lower = (k, n, step, ok, low = 0) => { let v = value(k), i = Math.ceil(v / step - 1e-6); while (!ok(v) && v > low) v = +Math.max(low, --i * step).toFixed(3); move(k, v, n); }, rail = value('rail_thickness') || value('wall_thickness') - 0.2, face = value('face_thickness') || value('wall_thickness') + value('face_skin');
     lower('face_back_round', 'rounding on the back edges of the fronts', 0.25, v => face >= value('face_chamfer') + v + 1); lower('face_chamfer', 'slope on the front edges of the fronts', 0.25, v => face >= v + value('face_back_round') + 1);      // (gridfinidrawer.scad: face_t)
@@ -109,7 +116,7 @@ function once(D, defs, state) {
     if (value('grid_extra_thickness') < 5) { del('grid_extra_thickness'); note('grid_extra_thickness', 'drawer floors 5 mm, for the lock'); }
     if (P.low_drawers && value('grid_extra_thickness') < 6) { del('low_drawers'); note('low_drawers', 'normal bottom edges, for the lock'); }
     if (value('wall_thickness') < 7.5) { put('wall_thickness', 7.5); note('wall_thickness', 'walls 7.5 mm, for the lock'); }
-    for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2], ['face_thickness', 7.8]]) if (value(n) && value(n) < least) { del(n); note(n, 'walls 7.5 mm, for the lock'); }
+    for (const [n, least] of [['rail_thickness', 7.3], ['panel_thickness', 7.2], ['face_thickness', 8]]) if (value(n) && value(n) < least) { del(n); note(n, 'walls 7.5 mm, for the lock'); }
     // (sprung: the click is only there because the lock spring did not fit. It comes back as soon as it fits again)
     if (state.sprung && (value('lock_type') !== 'click' || springFits(value))) { state.sprung = undefined; if (value('lock_type') === 'click') { put('lock_type', 'spring'); note('lock_type', 'the lock with the lock spring again'); } }
     if (value('lock_type') === 'spring' && !springFits(value)) {
