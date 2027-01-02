@@ -610,6 +610,7 @@ const ELSEWHERE = [      // [Print, or the section it is in (workspace.js), what
   ['drawer-inside', 'There are no holes for magnets: the squares hold the bins.', 'magnet hole'],
   ['cab-load', 'What the drawers carry. The floors are made strong enough for it.', 'weight heavy load strong strength screw metal magnet kg lb'],
   ['project-printer', 'Which printer you have.', 'printer bed bambu a1 mini p1s p2s x1 h2d h2s h2c h3c prusa creality ender snapmaker anycubic elegoo qidi flashforge sovol voron other brand slicer'],
+  ['cab-look', 'Themes, and your own pictures on the fronts.', 'theme themes pattern picture photo image artwork design look style stone map sky'],
   ['cab-colors', 'Colors and filaments.', 'color colour filament pla petg tpu ams theme brand spool prusament polymaker esun sunlu overture'],
   ['cab-extras', 'The lock, the carry handle and covers.', 'lock padlock carry handle cover lid rounded join connect'],
   ['cab-stand', 'Feet, and a base for the floor.', 'floor base kickboard toe kick plinth feet foot rubber stack'],

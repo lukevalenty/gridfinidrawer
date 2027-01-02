@@ -11,6 +11,8 @@ const SETTINGS = [
   ['Fit under a shelf', 'height tall shelf space high', 'cab', 'size', id('shelf')],
   ['Add a drawer', 'more new another number of drawers how many', 'cab', 'size', id('adddrawer')],
   ['Add a pencil drawer', 'thin flat pen paper low shallow', 'cab', 'size', id('addthin')],
+  ['Themes', 'theme pattern design look style skin decoration picture stone map sky wood cloth animals paint surface', 'cab', 'look', id('themesgo')],
+  ['Your own picture on the fronts', 'picture photo image artwork drawing import poster pixel theme', 'cab', 'look', id('artgo')],
   ['Ideas for colors', 'color colour colors of the cabinet theme rainbow candy filament pla petg blue red green white black', 'cab', 'colors', id('themes')],
   ['Pick a color, then click parts', 'paint color colour picture brush every all drawers labels levers', 'cab', 'colors', id('h-palette')],
   ['Color single pieces', 'color colour part piece one side top', 'cab', 'colors', id('g-pieces')],

@@ -1,5 +1,10 @@
 /* One spare part (spare.js): the cabinet from the front, the names of the parts, the printer and the way to the file */
-#olderbox .ways{margin-top:12px}#olderbox .way1{min-height:74px}#olderbox p{margin:0 0 4px}#olderbox .note{margin-top:12px}
+/* (the two ways: a picture, a name and a few words. This dialog owns these rules: it borrowed them from the first screen once, and lost them when that was rebuilt) */
+#olderbox .ways{display:grid;gap:8px;margin-top:12px}
+#olderbox .way1{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:9px 12px 9px 9px;min-height:74px;line-height:1.3;background:var(--panel);border-radius:12px}
+#olderbox .way1 svg{flex:none;width:46px;height:46px;padding:10px;border-radius:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+#olderbox .way1>span{flex:1;min-width:0}#olderbox .way1 b{display:block;font-weight:600;text-wrap:balance}#olderbox .way1 small{display:block;color:var(--mute);font-size:13.5px}
+#olderbox p{margin:0 0 4px}#olderbox .note{margin-top:12px}
 #sparebox{width:min(860px,calc(100vw - 24px));height:min(660px,calc(100% - 32px));overflow:hidden}
 .sp-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
 .sp-left{padding:14px 18px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;border-right:1px solid var(--rule)}.sp-right{padding:4px 18px 18px;overflow-y:auto;overscroll-behavior:contain;scroll-margin-top:0}
