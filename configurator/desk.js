@@ -115,10 +115,16 @@ async function paste() {
 }
 $('dk-pasted').addEventListener('click', paste); $('dk-paste').addEventListener('keydown', e => { if (e.key === 'Enter') paste(); });
 
-// ---------------------------------------------------------------- a design that was made for another printer and does not fit the person's own: it stays as it came, and here is what would change
+// ---------------------------------------------------------------- a design that was made for another printer and does not fit the person's own: it stays as it came, and here is what would change. The same for a cabinet
+// that was saved too big for its own printer, which an older page could do (app.js: left): it stays as it was saved
 const guest = make('div'); guest.id = 'dk-guest'; guest.setAttribute('role', 'status'); $('fitchange').after(guest);
 function guests() {
-  const l = Project.held ? Project.misfits() : null, key = l ? JSON.stringify([Project.mine, l]) : ''; if (guest.dataset.key === key) return; guest.dataset.key = key; guest.replaceChildren(); if (!l) return;
+  const l = Project.held ? Project.misfits() : null, big = !l && G.left, key = l ? JSON.stringify([Project.mine, l]) : big ? JSON.stringify([G.state.bed, G.state.chosen, big]) : ''; if (guest.dataset.key === key) return; guest.dataset.key = key; guest.replaceChildren();
+  if (big) {
+    const t = make('div'), of = `${G.state.chosen ? 'your' : 'the'} ${Rules.nameOf(G.state.bed)}`; t.append(make('b', '', big.tall ? `This cabinet is too tall for ${of}` : `Not all of this cabinet fits ${of}`), make('span', 'note', `It is as you saved it, nothing was changed. To fit, this would change: ${big.words.join(', ')}.`));
+    guest.append(t, button('primary', 'Make it fit', () => { const n = G.mend(); UI.tell(`It fits now: ${n.join(', ')}.`, true); const h = document.querySelector('#tree [tabindex="0"]'); if (h && h.offsetParent) h.focus(); })); return;
+  }
+  if (!l) return;
   const name = Rules.nameOf(Project.mine), t = make('div'); t.append(make('b', '', l.length ? `Not all of this fits your ${name}` : `This fits your ${name}`));
   if (l.length > 3) { const d = make('details'), u = make('ul'); u.append(...l.map(x => make('li', '', x))); d.append(make('summary', '', Project.many ? `${l.length} cabinets would change` : `${l.length} things would change`), u); t.append(d); } else t.append(make('span', 'note', l.length ? `To fit, this would change: ${l.join(Project.many ? '; ' : ', ')}.` : 'It was made for another printer.'));
   guest.append(t, button('primary', l.length ? 'Make it fit' : `Use my ${name}`, () => { Project.fitMine(); const h = document.querySelector('#tree [tabindex="0"]'); if (h && h.offsetParent) h.focus(); }));

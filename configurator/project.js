@@ -12,7 +12,7 @@
 // A project that this version cannot read is not shown, and stays where it is (odd). gfd-pics-v1: small pictures of them, which can be made again at any time.
 'use strict';
 {
-const G = window.gfd, STORE = 'gfd-project-v1', KEPT = 'gfd-projects-v1', { newId, copy, plain, tidyCab, MOST, nth, told } = Sets, S = Sets(() => G.design, () => window.Looks);
+const G = window.gfd, STORE = 'gfd-project-v1', KEPT = 'gfd-projects-v1', { newId, copy, plain, tidyCab, MOST, nth, told } = Sets, S = Sets(() => G.design, () => window.Looks, () => G.params);
 const J = JSON.stringify, recall = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, heard = [];
 let P = null, kept = [], odd = [], seen = null, wrote = null, room1 = true;                        // seen: { key, set, board } of the last look at how they stand together
 const isOwn = st => !!((st || {}).params || {}).only_bins, item = (id, p = P) => p.items.find(i => i.id === id), active = () => item(P.active), many = () => !!P && P.items.length > 1;
@@ -48,47 +48,58 @@ function meet() {
   if (o.id !== P.id) { const k = entry(o.id); if (k) takeIn(o); o = (heldIn(raw(KEPT)).find(k => k && k.p && k.p.id === P.id && Number(k.at) > P.at) || {}).p; o = o && mineOf(o); if (!o) return; } else wrote = s;
   sync(); if (J({ ...o, at: 0, active: '' }) === J({ ...P, at: 0, active: '' })) return;
   // (it is not written again: that would only come back as something new)
-  const before = { p: copy(P) }; meeting = true; try { P = o; const a = active(); say('swap'); G.open({ ...a.state, name: a.name }, { id: 'project', before }, a.state.chosen ? a.state.bed : undefined); } finally { meeting = false; }
+  const before = { p: copy(P) }; meeting = true; try { P = o; const a = active(); say('swap'); G.open({ ...a.state, name: a.name }, { id: 'project', before }, a.state.chosen ? a.state.bed : undefined, true); } finally { meeting = false; }
 }
 // the active one is always what the page has. A cabinet can become a drawer one has already, and the other way round (Home): then its place changes too
 function sync() {
   const a = active(), st = S.bare(G.state); if (!a) return; if (P.at && (a.name !== G.state.name || J(a.state) !== J(st))) P.at = Date.now(); a.state = st; a.name = G.state.name;
   if (isOwn(st) !== P.own.includes(a.id)) { P.cols = P.cols.map(c => c.filter(x => x !== a.id)).filter(c => c.length); P.own = P.own.filter(x => x !== a.id); if (isOwn(st)) P.own.push(a.id); else P.cols.push([a.id]); }
-  // (a printer belongs to the person, not to a cabinet. Another one: what does not fit it is brought down in every cabinet, not only in the one on the screen, and with one Undo for all of it)
-  for (const i of P.items) if (i !== a && (i.state.bed !== st.bed || i.state.chosen !== st.chosen)) { const was = i.state, [now, n] = st.chosen && was.bed !== st.bed ? fitted(was, st.bed) : [was, []]; if (n.length) shrunk.push([i.id, was, n]); i.state = { ...now, bed: st.bed, chosen: st.chosen }; }
+  // (a printer belongs to the person, not to a cabinet. Another one: every cabinet changes with it as the one on the screen does, and one Undo brings all of them back)
+  for (const i of P.items) if (i !== a && (i.state.bed !== st.bed || i.state.chosen !== st.chosen)) { const was = i.state, [now, n] = was.bed !== st.bed ? fitted(was, st.bed) : [was, []]; if (now !== was) moved.push([i.id, was, n]); i.state = { ...now, bed: st.bed, chosen: st.chosen }; }
 }
-let shrunk = [];
-// a cabinet as this printer can make it, by the page's own rules (rules.js), and what had to change for that, in words
-function brought(st, bed) { try { const s = S.bare(G.design.read(st, bed)); return [s, [...new Set(Rules.fit(G.design, G.params, s).map(c => c.t))]]; } catch (_) { return [st, []]; } }
-function fitted(st, bed) { const [s, n] = brought(st, bed); if (!n.length) return [s, n]; const own = brought(st)[1]; return [s, n.filter(t => !own.includes(t))]; }      // (what its own printer would need as well has nothing to do with this one)
+let moved = [];          // the others that got another printer with the last change: [id, what it was, what had to change in words]
+// a cabinet as this printer can make it, what was changed for that in words, and whether its own printer would not have needed it (sets.js: brought)
+function fitted(st, bed, how) { const { state: s, changes: l, more } = S.brought(st, bed, how); return [inTheme(s), [...new Set(l.map(c => c.t))], more]; }
+// (the plain colors of a theme follow the size of the cabinet: theming.js. The one on the screen has that with every change)
+function inTheme(s) { if (!s.paint || !s.paint.theme || !window.Theming || !Theming.lib) return s; try { const paint = copy(s.paint); return Theming.settle(paint, S.facts({ state: s }).get) ? { ...s, paint } : s; } catch (e) { reportError(e); return s; } }
 // ---- the person's own printer. A design that came for another one, and does not fit theirs, is shown as it was made: nothing is taken from it before they say so
 const held = () => !!(P && P.guest) && G.state.bed === P.guest.made, mine = () => held() ? P.guest.mine : G.state.chosen ? G.state.bed : '', room = b => { const B = Fit.BEDS[b]; return B ? (B.w || 0) * (B.d || 0) : 0; };
-// one printer for all of p: the person's (my) if everything fits it, else one that it was made for, else any that can make it. sure: they have picked my themselves. Returns the cabinets that had to change after all
-function settle(p, my, sure = true) {
-  const all = b => p.items.map(i => fitted(i.state, b)), ok = l => !l.some(x => x[1].length), put = (l, bed, chosen) => l.forEach(([st], n) => { p.items[n].state = { ...st, bed, chosen }; }), some = p.items.some(i => i.state.chosen !== false && Fit.know(i.state.bed)), big = (a, b) => room(b) - room(a); delete p.guest;
-  const l = my && all(my); if (l && ok(l)) { put(l, my, sure); return []; }
+// one printer for all of p: the person's (my) if everything fits it, else one that it was made for, else any that can make it. sure: they have picked my themselves. Returns the cabinets that had to change after all: [id, words]
+// mend: it comes from somebody else (a link): what the rules of today ask for is changed. One's own stays as it was saved
+function settle(p, my, sure = true, mend = false) {
+  const all = b => p.items.map(i => fitted(i.state, b, { opens: true, mend })), ok = l => !l.some(x => x[2]), put = (l, bed, chosen) => l.forEach(([st], n) => { p.items[n].state = { ...st, bed, chosen }; }), some = p.items.some(i => i.state.chosen !== false && Fit.know(i.state.bed)), big = (a, b) => room(b) - room(a); delete p.guest;
+  const l = my && all(my), told = n => p.items.map((i, k) => [i.id, n[k][1]]).filter(x => x[1].length); if (l && ok(l)) { put(l, my, sure); return told(l); }
   // (a design whose maker chose no printer says none: then the one it is read with)
-  const beds = [...new Set(p.items.map(i => i.state.bed || brought(i.state)[0].bed))].filter(Fit.know).sort(big), made = [...beds, ...Object.keys(Fit.BEDS).filter(b => !beds.includes(b)).sort(big)].find(b => ok(all(b))), to = made || my || beds[0]; if (!to) return [];
-  const n = all(to), out = p.items.filter((_, k) => n[k][1].length).map(i => i.id); put(n, to, my && sure ? true : some); if (made && my && sure) p.guest = { mine: my, made }; return out;
+  const beds = [...new Set(p.items.map(i => i.state.bed || (S.read(i.state) || {}).bed))].filter(Fit.know).sort(big), made = [...beds, ...Object.keys(Fit.BEDS).filter(b => !beds.includes(b)).sort(big)].find(b => ok(all(b))), to = made || my || beds[0]; if (!to) return [];
+  const n = all(to); put(n, to, my && sure ? true : some); if (made && my && sure) p.guest = { mine: my, made }; return told(n);
 }
 // what would have to change for the person's printer, in words. d: a design, or a project that is not open yet; without: the one on the screen
 function misfits(d) {
   const my = mine(); if (!my || !d && !held()) return []; const items = d ? d.items || [{ state: d }] : P.items, names = items.length > 1;
-  return items.flatMap(i => { const l = fitted(i.state, my)[1]; return !names ? l : l.length ? [`${d ? i.name || `Cabinet ${i.no}` : call(i.id)}: ${l.join(', ')}`] : []; });
+  return items.flatMap(i => { const [, n, more] = fitted(i.state, my, d && { opens: true }), l = more ? n : []; return !names ? l : l.length ? [`${d ? i.name || `Cabinet ${i.no}` : call(i.id)}: ${l.join(', ')}`] : []; });
 }
-const fitMine = () => { const my = mine(); return held() && change(q => { for (const i of q.items) i.state = { ...fitted(i.state, my)[0], bed: my, chosen: true }; delete q.guest; }, () => `It fits your ${Rules.nameOf(my)} now.`); };
+const fitMine = () => { const my = mine(), l = []; return held() && change(q => { for (const i of q.items) { const [s, n] = fitted(i.state, my); i.state = { ...s, bed: my, chosen: true }; if (n.length) l.push([i.id, n]); } delete q.guest; }, () => `${many() ? 'All of it fits' : 'It fits'} your ${Rules.nameOf(my)} now${l.length ? many() ? '. ' + changes(l) : `: ${short(l[0][1])}.` : '.'}`); };
 // a design from a link, a file or My designs takes the place of the one on the screen. op: from hooks.keep. asMade: for its own printer, whatever fits (printed instructions)
 function receive(d, op, asMade) {
   // (the code on the back of a cabinet says its number: it is on all its parts)
   const { cabinet_number: no, ...params } = d.params || {}; d = { ...d, params }; const my = mine(), p = { items: [{ state: S.bare(G.design.read(d)) }] }; if (!op) { sync(); op = { id: 'project', before: { p: copy(P) }, after: {} }; }
   if (P.id === op.before.p.id) P = fresh(S.bare(G.state));      // (it takes the place of an untouched example: what is printed of that one is not printed of this one)
-  if (asMade) { const st = p.items[0].state; if (my && st.chosen && st.bed !== my) p.guest = { mine: my, made: st.bed }; } else settle(p, my);
+  if (asMade) { const st = p.items[0].state; if (my && st.chosen && st.bed !== my) p.guest = { mine: my, made: st.bed }; } else settle(p, my, true, true);
   if (p.guest) P.guest = p.guest; else delete P.guest; if (!many()) active().no = Number.isInteger(no) && no > 0 ? no : 1;
   const st = p.items[0].state; G.open(p.guest ? { ...d, bed: st.bed, chosen: true } : d, op, st.chosen ? st.bed : undefined);
 }
 document.getElementById('xbed').addEventListener('change', () => { if (P && P.guest && held()) { delete P.guest; keep(); say('printer'); } });      // (they say themselves that they have that one)
-const were = (ids, how) => `${ids.length > 3 ? `${ids.length} cabinets` : ids.map(call).join(' and ')} ${ids.length > 1 ? 'were' : 'was'} changed ${G.state.chosen ? 'to fit your printer' : 'so that ' + (ids.length > 1 ? 'they' : 'it') + ' can be printed'}${how && how.length < 3 ? ': ' + how.join(', ') : ''}.`;
-function tellShrunk() { const l = shrunk; shrunk = []; if (!l.length) return; const before = copy(P); for (const [id, st] of l) { const i = item(id, before); if (i) i.state = st; } setTimeout(() => { G.also({ id: 'project', before: { p: before } }); UI.tell(were(l.map(x => x[0]).filter(id => item(id)), [...new Set(l.flatMap(x => x[2]))]), true); }); }
+// ---- what had to change, for the message: l: [[id, words], ...]. Every drawer that goes is named, whatever else there is to say; of the smaller things only the first ones
+const drawersGo = t => /\(without /.test(t), short = n => { const a = [...n.filter(drawersGo), ...n.filter(t => !drawersGo(t))], rest = a.length - 3; return a.length > 4 ? `${a.slice(0, 3).join(', ')} and ${rest} smaller things` : a.join(', '); };
+const changes = l => { const same = l.length > 1 && l.every(x => J(x[1]) === J(l[0][1])), by = [...l].sort((a, b) => b[1].some(drawersGo) - a[1].some(drawersGo)), n = l.length, go = by.filter(x => x[1].some(drawersGo)).length; return same ? `${n > 3 ? 'Each of them' : Sets.listed(l.map(x => call(x[0])))}: ${short(l[0][1])}.` : `${by.slice(0, Math.max(go, 3)).map(x => `${call(x[0])}: ${short(x[1])}`).join('. ')}.`; };
+const were = l => { const n = l.length, how = G.state.chosen ? 'to fit your printer' : `so that ${n > 1 ? 'they' : 'it'} can be printed`; return n > 1 ? `${n} cabinets were changed ${how}. ${changes(l)}` : `${call(l[0][0])} was changed ${how}: ${short(l[0][1])}.`; };
+// Another printer, in a project of several: it was one step, and one Undo takes all of it back. own: what the cabinet on the screen had to change (app.js), so that one message names everything
+function tellMoved() {
+  const l = moved; moved = []; if (!l.length) return; const before = copy(P), own = [...new Set(G.fitted)]; for (const [id, st] of l) { const i = item(id, before); if (i) i.state = st; } const said = [[P.active, own], ...l.map(x => [x[0], x[2]])].filter(x => x[1].length && item(x[0]));
+  setTimeout(() => { if (!G.canRedo) G.also({ id: 'project', before: { p: before } }); if (said.some(x => x[0] !== P.active)) UI.more(were(said), true); });      // (after an Undo there is nothing to add: what it brings back is whole, and Redo stays)
+}
+// what another printer would change in the others, for the question before it is chosen (app.js: wouldChange)
+G.hooks.who = () => call(P.active); G.hooks.would = (k, big) => many() && k !== G.state.bed ? P.items.filter(i => i.id !== P.active).flatMap(i => { const l = S.brought(i.state, k).changes.filter(c => big.includes(c.k)); return l.length ? [`${call(i.id)}: ${[...new Set(l.map(c => c.t))].join(', ')}`] : []; }) : [];
 const say = (what) => { if (what === 'swap' && window.UI) UI.aim(undefined, true); for (const f of heard) f(what); };      // (another cabinet: no drawer of the one before stays picked)
 
 // ---------------------------------------------------------------- one after the other: which is active, and one step back
@@ -96,9 +107,9 @@ function activate(id) { if (id === P.active || !item(id)) return false; sync(); 
 // f changes a copy of the project; false: nothing happens. text: said with an Undo beside it
 function change(f, text) {
   sync(); const before = { p: copy(P) }, q = copy(P); if (f(q) === false) return false;
-  if (q.items.some(i => i.state.bed !== G.state.bed)) settle(q, mine() || G.state.bed, G.state.chosen);      // (something came from another printer)
+  if (new Set([...q.items.map(i => i.state.bed), ...(q.guest ? [G.state.bed] : [])]).size > 1) settle(q, mine() || G.state.bed, G.state.chosen);      // (something came from another printer)
   q.at = Date.now(); P = q; const a = active(), op = { id: 'project', before };
-  if (J(a.state) !== J(S.bare(G.state)) || a.name !== G.state.name) { say('swap'); G.open({ ...a.state, name: a.name }, op, a.state.chosen ? a.state.bed : undefined); } else G.save(null, op);
+  if (J(a.state) !== J(S.bare(G.state)) || a.name !== G.state.name) { say('swap'); G.open({ ...a.state, name: a.name }, op, a.state.chosen ? a.state.bed : undefined, J(a.state) === J((item(a.id, before.p) || {}).state)); } else G.save(null, op);
   if (text) UI.tell(typeof text === 'function' ? text() : text, true); return true;
 }
 {
@@ -245,7 +256,7 @@ function moveDrawers(a, ks, b, at, leave) {
   const f = S.facts({ state: sb }); if (!f || !Rules.prints(f.get, f.st.bed)) return no(`${call(b)} would be too tall for your printer with it.`);
   const rest = LA.filter((_, k) => !ks.includes(k)), to = mark.indexOf(0), name = ks.length > 1 ? `${ks.length} drawers` : D[0].text || 'The drawer';
   // (what stays there has to be a cabinet that can be built, also while nobody looks at it: only thin or low drawers can be too low for its joints)
-  let sa = leave ? null : withL(item(a), rest, LA.map((_, k) => k).filter(k => !ks.includes(k))), left = []; if (sa) { const [now, n] = brought(sa); if (n.length) { sa = now; left = n; } }
+  let sa = leave ? null : withL(item(a), rest, LA.map((_, k) => k).filter(k => !ks.includes(k))), left = []; if (sa) { const due = S.brought(item(a).state, '', { mend: true }).changes.map(c => c.k), r = S.brought(sa, '', { mend: true }); if (r.changes.some(c => !due.includes(c.k))) { sa = r.state; left = [...new Set(r.changes.map(c => c.t))]; } }      // (due: what was so before is said beside that cabinet, desk.js)
   change(q => { if (sa) item(a, q).state = sa; item(b, q).state = sb; q.active = b; }, `${name} ${ks.length > 1 ? 'are' : 'is'} in ${call(b)} now.${left.length ? ` ${call(a)} was changed so that it can be built: ${left.join(', ')}.` : ''}`); return to;
 }
 // bin i of drawer k in member a goes to drawer k2 of member b (own drawers have only drawer 0). Returns its number there, or -1
@@ -277,11 +288,12 @@ function moveBin(a, k, i, b, k2, leave) {
 // ---------------------------------------------------------------- other projects, links, and the print plan
 const sets1 = new WeakMap(), fromSet = s => { const k = sets1.get(s); if (k && k.at === s.at) return copy(k.p); const p = setAs(s); sets1.set(s, { at: s.at, p }); return copy(p); }, setAs = s => { const items = [], cols = s.cols.map(c => c.map(i => { const x = s.cabs[i], id = newId(), st = copy(x.state), no = (st.params || {}).cabinet_number; if (st.params) delete st.params.cabinet_number; items.push({ id, no: Number.isInteger(no) && no > 0 ? no : items.length + 1, name: x.name === 'Cabinet' ? '' : x.name, who: x.who || '', state: st, from: x.from || '', at: 0 }); return id; })); return tidy({ id: s.id, name: s.name, items, cols, own: [], active: items[0].id, plugs: s.plugs }); };
 // now: a project of an older design becomes a new one of today. Without it the person is asked first (spare.js), and the answer opens it
-function open(p, now) {
-  p = tidy(copy(p)); if (!p) return false; if (older(p)) { if (!now) { Spare.older({ p, fresh: () => open(p, true) }); return false; } renew(p); p.id = newId(); } sync(); if (p.id === P.id) p.id = newId(); const op = G.hooks.keep() || { id: 'project', before: { p: copy(P) }, after: {} }, my = mine(), small = settle(p, my); P = p; const a = active(); say('swap');
-  G.open({ ...a.state, name: a.name }, op, a.state.chosen ? a.state.bed : undefined); return small.length ? were(small) : true;
+// link: it comes from somebody else
+function open(p, now, link) {
+  p = tidy(copy(p)); if (!p) return false; if (older(p)) { if (!now) { Spare.older({ p, fresh: () => open(p, true, link) }); return false; } renew(p); p.id = newId(); } sync(); if (p.id === P.id) p.id = newId(); const op = G.hooks.keep() || { id: 'project', before: { p: copy(P) }, after: {} }, my = mine(), small = settle(p, my, true, !!(now || link)); P = p; const a = active(); say('swap');
+  G.open({ ...a.state, name: a.name }, op, a.state.chosen ? a.state.bed : undefined, !now && !link); return small.length ? were(small) : true;
 }
-const openSet = s => { const p = fromSet(s); for (const c of s.cabs) Arrange.remember(c); return open(p); };
+const openSet = s => { const p = fromSet(s); for (const c of s.cabs) Arrange.remember(c); return open(p, false, true); };
 // a design that was saved by itself: a project with one cabinet, or with one drawer one has already
 const known1 = new WeakMap(), idOf = d => ('d-' + d.id).slice(0, 60), fromDesign = d => { if (known1.has(d)) return known1.get(d); const p = design1(d); known1.set(d, p); return p; }, design1 = d => { const id = ('i-' + d.id).slice(0, 60); return Designs.read(d.state) ? tidy({ id: idOf(d), name: '', at: d.at, items: [{ id, no: 1, name: d.name, who: d.who, state: d.state, from: '', at: d.at }], cols: [[id]], own: [id], active: id }) : null; };
 // all projects but the one on the screen, the last one changed first: { id, name, at, p, pic }. p null: made with a newer version of this page
@@ -348,7 +360,7 @@ let before1 = null;
 {
   const ready = G.on.ready, changed = G.on.changed;
   G.on.ready = () => { start(); ready(); if (before1 && !location.hash) Spare.older({ p: before1, here: true }); };
-  G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellShrunk(); };
+  G.on.changed = () => { if (P) { sync(); keep(); } changed(); if (P) tellMoved(); };
 }
 G.hooks.printer = () => mine(); G.hooks.stands = () => P && cabs().length > 1 && !isOwn(G.state) ? standing(P.active) : G.value;
 // s: an arrangement or a project of an older design that came in a link or a file, as one of today

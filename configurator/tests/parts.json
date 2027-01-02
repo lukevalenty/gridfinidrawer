@@ -1,7 +1,7 @@
 {
   "about": "GitHub runs the tests in these parts, side by side (.github/workflows/ci.yml). Every test of run.js is in exactly one part or in local; run.js checks that. quick runs without a browser and OpenSCAD, and says something first; build opens the page once; model has OpenSCAD. A part should take about ten minutes: the summary of every run on GitHub shows how long each test took. A new part needs only a new line here; GitHub runs 20 at once.",
   "parts": {
-    "quick": ["guide", "sky", "things", "topo", "land", "block", "looks", "old_bins", "organize", "measure", "report", "feet", "base", "copy", "order", "floors", "handle", "edges", "together", "printsched", "printed", "joints_print", "printers", "old_links", "theme_links", "link_fuzz", "limits", "choices", "times"],
+    "quick": ["guide", "sky", "things", "topo", "land", "block", "looks", "old_bins", "organize", "measure", "report", "feet", "base", "copy", "order", "floors", "handle", "edges", "together", "printsched", "printed", "joints_print", "printers", "old_links", "brought", "theme_links", "link_fuzz", "limits", "choices", "times"],
     "build": ["open_page"],
     "plans": ["themes", "steps", "set", "day", "share", "short_links", "plain", "skill", "together_steps", "spools"],
     "model-1": ["released", "hold", "fitboard", "art", "themegeo", "theme_dots", "themes_odd", "theme_colors", "tune", "where", "units_more", "bin_fit", "places", "squeeze", "builds", "floor_skin", "open_far", "low"],
@@ -27,7 +27,7 @@
     "page-19": ["reach_wide", "reach_phone", "live_saved", "live_saved_phone"],
     "page-20": ["ways_out", "ways_out_pdf"],
     "page-21": ["tune_wide", "tune_phone", "theme_fault"],
-    "page-22": ["own_work_mine", "own_work_remove"]
+    "page-22": ["own_work_mine", "own_work_remove", "own_work_printer"]
   },
   "local": {
     "cantilever": "what would hang in the air while it prints, as Bambu Studio's slicer sees it. It needs Bambu Studio", "threads": "whether threads hang in the air close under the top: needs Bambu Studio"

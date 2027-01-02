@@ -12,7 +12,7 @@ const { spawn } = require('child_process'), { createHash } = require('crypto'), 
 const T = (name, args, more = {}) => ({ name, cmd: ['node', `configurator/tests/${args[0]}`, ...args.slice(1)], ...more }), web = { web: true };
 const TESTS = [
   // links people have sent must open forever
-  T('old_links', ['old_links.js']), T('theme_links', ['theme_links.js']), T('short_links', ['short_links.js']), T('link_fuzz', ['link_fuzz.js']),
+  T('old_links', ['old_links.js']), T('brought', ['brought_test.js']), T('theme_links', ['theme_links.js']), T('short_links', ['short_links.js']), T('link_fuzz', ['link_fuzz.js']),
   // bins: what can be picked fits, and comes back from a link
   T('things', ['things_test.js']), T('topo', ['topo_test.js']), T('land', ['land_test.js']), T('block', ['block_test.js']), T('looks', ['looks_test.js']), T('tune', ['tune_test.js']), T('old_bins', ['old_bins.js']), T('plain', ['plain_test.js']), T('organize', ['organize_test.js']), T('measure', ['measure_test.js']), { name: 'skill', cmd: ['node', 'skills/organize-from-photos/tests/run.mjs'] },
   T('guide', ['../agents.mjs', '--check']), T('sky', ['sky_test.js']),
@@ -62,7 +62,7 @@ const TESTS = [
   T('squares', ['squares_test.js', '1280', '800'], web), T('squares_phone', ['squares_test.js', '390', '844'], { ...web, quick: false }),
   T('hover', ['hover_test.js', '1280', '800'], web), T('hover_phone', ['hover_test.js', '390', '844'], { ...web, quick: false }),
   // what somebody has made stays theirs
-  ...['mine', 'remove'].map(p => T('own_work_' + p, ['own_work_test.js', p], web)),
+  ...['mine', 'remove', 'printer'].map(p => T('own_work_' + p, ['own_work_test.js', p], web)),
   // the frame: My projects, Design, Print, Instructions
   T('nav_wide', ['nav_test.js', '1440', '900'], web), T('nav_phone', ['nav_test.js', '390', '844'], { ...web, quick: false }), T('live_saved', ['live_saved_test.js', '1280', '800'], web), T('live_saved_phone', ['live_saved_test.js', '390', '844'], { ...web, quick: false }), T('reach_wide', ['reach_test.js', '1440', '900'], { ...web, quick: false }), T('reach_phone', ['reach_test.js', '390', '844'], { ...web, quick: false }),
   T('instructions', ['instructions_test.js'], web), T('repair', ['repair_test.js'], web),

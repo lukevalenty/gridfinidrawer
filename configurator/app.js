@@ -705,7 +705,10 @@ $('xbed').innerHTML = '<option value="" disabled>Choose your printer</option>' +
 const bedOption = k => { if (![...$('xbed').options].some(o => o.value === k)) $('xbed').append(new Option(BEDS[k].name, k)); };       // (a printer of one's own)
 function setPrinter(k) { if (!Fit.know(k)) return; bedOption(k); $('xbed').value = k; $('xbed').dispatchEvent(new Event('change')); }
 // what would have to change for another printer, in words: only what one sees of the cabinet
-function wouldChange(k) { if (!Fit.know(k)) return []; const st = JSON.parse(JSON.stringify(state)); st.bed = k; st.chosen = true; return [...new Set(Rules.fit(D, defs.params, st).filter(c => BIG.includes(c.k)).map(c => c.t[0].toUpperCase() + c.t.slice(1)))]; }
+function wouldChange(k) {
+  if (!Fit.know(k)) return []; const st = JSON.parse(JSON.stringify(state)); st.bed = k; st.chosen = true; const l = [...new Set(fitState(st).filter(c => BIG.includes(c.k)).map(c => c.t))], more = hooks.would ? hooks.would(k, BIG) : [], name = more.length && l.length ? hooks.who() + ': ' : '';
+  return [...name ? [name + l.join(', ')] : l.map(t => t[0].toUpperCase() + t.slice(1)), ...more];      // (the other cabinets of the project too: project.js)
+}
 const BIG = ['grid_width', 'grid_depth', 'num_drawers', 'bin_units', 'drawer_bin_units', 'drawer_lock', 'carry_handle', 'drawer_things', 'own_drawer_things'];
 $('load').innerHTML = Object.entries(Fit.LOADS).map(([k, l]) => `<option value="${k}">${esc(l.name)}</option>`).join('');
 // every setting that differs from the .scad's own defaults: the automatic ones, then the user's
@@ -735,8 +738,20 @@ const poor = () => Object.entries(state.params).map(([k, v]) => { const p = defs
 let fitChanges = '', fitted = [];      // fitted: the same, one by one
 // why rubber feet cannot be printed into the bottom, or ''
 const feetWhy = () => Rules.feetWhy(value, state.bed);
-function applyFit() {
-  const bed = BEDS[state.bed], changes = Rules.fit(D, defs.params, state).map(c => c.t);
+// makes a design fit its printer. -> what had to change, in words, with the drawers that go by name (sets.js)
+const fitState = st => Cabs.fit(st), Cabs = Sets(() => D, () => window.Looks, () => defs.params);
+// Somebody's own cabinet that is not what its printer can make (an older page could leave one like that, too high by a little): it stays as it was saved. left says what would have to change, and desk.js shows that beside it, until
+// they tap Make it fit, or change something that has to do with it. own: it was just opened, as it was saved
+let left = null;
+function fitNow(own) {
+  if (own || left) { const l = fitState(JSON.parse(JSON.stringify(state))), same = c => left.some(x => x.rule === c.rule); if (l.length && (own || l.every(same))) { left = l; return []; } }
+  left = null; return fitState(state).map(c => c.t);
+}
+// what was wrong is made right. Of two ways the one that loses fewer drawers: floors for the weight, as a new cabinet has them, can be all that it takes
+const FLOORS = ['grid_extra_thickness', 'open_pockets', 'closed_floor', 'low_drawers'], mending = () => { const way = drop => { const st = JSON.parse(JSON.stringify(state)), was = valueOf(st)('grid_extra_thickness'); if (drop) for (const k of FLOORS) delete st.params[k]; const l = fitState(st), now = valueOf(st)('grid_extra_thickness'); return { st, n: Drawers.list(valueOf(st)).length, l: [...new Set([...(drop && now !== was ? [`drawer floors ${was} to ${now} mm`] : []), ...l.map(c => c.t)])] }; }, a = way(false), b = way(true); return b.n > a.n ? b : a; };
+function mend() { if (!left) return []; const m = mending(); state.params = m.st.params; state.sprung = m.st.sprung; show(); save(null); return m.l; }
+function applyFit(own) {
+  const bed = BEDS[state.bed], changes = fitNow(own);
   const L = Fit.limits(bed, value);
   for (const [name, max] of [['grid_width', L.width], ['grid_depth', L.depth], ['num_drawers', L.drawers], ['bin_units', L.units]])
     for (const el of [$('p-' + name), $(`p-${name}-n`)]) if (el) el.max = max;
@@ -868,23 +883,23 @@ function step(from, to) {
   const e = from.pop(), op = e.op;
   to.push({ s: cur, op: op && { id: op.id, before: op.after, after: op.before }, at: hooks.at && hooks.at() });
   if (op) hooks.design(op.id, op.before);
-  if (e.s !== cur) { Object.assign(state, { sprung: undefined }, JSON.parse(e.s)); show(); }
+  if (e.s !== cur) { Object.assign(state, { sprung: undefined }, JSON.parse(e.s)); show(true); }
   cur = JSON.stringify(state); lastTag = null;
   keepState();
   on.changed();
 }
 const undo = () => step(hist, future), redo = () => step(future, hist);
-// the page as state says
-function show() {
+// the page as state says. own: as it was saved
+function show(own) {
   $('xjoin').checked = state.join;
   paintMeshes();
   for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.id === 'pre-' + state.preset));
-  applyFit(); syncControls(); request();
+  applyFit(own); syncControls(); request();
 }
 // a design from a file or from the list: it becomes the present one, as one step for Undo
-function open(o, op, bed) { const { told: t, ...st } = D.read(o, bed); Object.assign(state, st); told = t; show(); save(null, op); }
+function open(o, op, bed, own) { const { told: t, ...st } = D.read(o, bed); Object.assign(state, st); told = t; show(own); save(null, op); }
 // another cabinet of the project in place of this one (project.js): no step for Undo
-function swap(o) { const { told: t, ...st } = D.read(o, state.chosen ? state.bed : undefined); Object.assign(state, st); told = t; show(); cur = JSON.stringify(state); lastTag = null; keepState(); on.changed(); }
+function swap(o) { const { told: t, ...st } = D.read(o, state.chosen ? state.bed : undefined); Object.assign(state, st); told = t; show(true); cur = JSON.stringify(state); lastTag = null; keepState(); on.changed(); }
 // take over a design of any age (design.js); told: what had to be changed for it
 let told = [];
 function adopt(o) { const { told: t, ...st } = D.read(o); Object.assign(state, st); told = t; }
@@ -913,11 +928,11 @@ async function start(hotData) {
     banner('The page could not load its files. Reload it to try again.');
     return;
   }
-  if (!restore(hotData)) for (const [k, v] of Object.entries(presets[0].params)) state.params[k] = v;
+  const again = restore(hotData); if (!again) for (const [k, v] of Object.entries(presets[0].params)) state.params[k] = v;
   $('xjoin').checked = state.join;
   buildPresets();
   buildControls();
-  applyFit();
+  applyFit(again);
   save();
   on.ready();
   // The first picture comes from units built beforehand (units.json), if they fit this design; the engine loads at the same time.
@@ -966,7 +981,7 @@ function picture(w = 200, h = 150) {      // a small picture of the cabinet, for
 }
 window.gfd = { plain, get plainOne() { return (example() || {}).id === presets[0].id; }, example, onBack: (st = state) => onBack(st), no3d, showGuest, draw, valueOf, settingsOf, finish: f => FINISH[f] || FINISH.basic, aim: (x, y) => { const r = renderer.domElement.getBoundingClientRect(), ray = new (THREE.Raycaster)(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray; },
    view: { scene, camera, controls, renderer, model, place, frame, rest, get box() { return box; }, get own() { return own; }, get meshes() { return meshes; }, get guest() { return !!guest; } }, request, swap,
-   also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
+   also, showOpen, get stamp() { return cur; }, get camefrom() { return camefrom; }, on, hooks, get state() { return state; }, get changes() { return fitChanges; }, get fitted() { return fitted; }, get left() { return left && { words: mending().l, tall: left.some(c => c.k === 'num_drawers') }; }, mend, get canUndo() { return hist.length > 0; }, get canRedo() { return future.length > 0; },
   get exporting() { return exporting; }, get engine() { return engine; }, get files() { return files; }, rawValue, get params() { return defs.params; }, value, drawers: drawersOf, settingsFor, tooLow, labelWords, drawerName, closedSize, ifSet, fits: printable3, lowest, printable, filaments, planAll, planNow, partKey, showPlan,
   shownPieces, slot, setMany, save, within, store, undo, redo, open, look, plainText, get design() { return D; }, repaint: paintMeshes, partAt, picture, showMesh, fileName, feetWhy, joined,
   get built() { return built; }, changed: () => defs.params.filter(p => !SKIP_PARAMS.includes(p.name) && !ofJoints(p.name) && !SKIP_SECTIONS.includes(p.section) && Labels.of(p).group !== 'view' && !Array.isArray(p.value) && isModified(p)).map(p => `${Labels.of(p).label}: ${say(p, value(p.name))}`),

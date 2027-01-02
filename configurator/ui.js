@@ -182,8 +182,8 @@ function tell(text, undoable, ...fixes) {
   const gone = () => { if (el.contains(document.activeElement) || el.matches(':hover')) saying = setTimeout(gone, 3000); else tell(''); };
   saying = setTimeout(gone, Math.max(8000, text.length * 90));
 }
-// one more sentence for what was said just now, or said by itself.
-function more(text) { const el = $('dsay'), t = el.querySelector('span'); if (el.hidden || !t || performance.now() - born > 500) { tell(text, true); return; } t.textContent += ' ' + text; clearTimeout(saying); saying = setTimeout(() => tell(''), Math.max(8000, t.textContent.length * 90)); }
+// one more sentence for what was said just now, or said by itself. first: it matters more than what stands there
+function more(text, first) { const el = $('dsay'), t = el.querySelector('span'); if (el.hidden || !t || performance.now() - born > 500) { tell(text, true); return; } t.textContent = first ? `${text} ${t.textContent}` : `${t.textContent} ${text}`; clearTimeout(saying); saying = setTimeout(() => tell(''), Math.max(8000, t.textContent.length * 90)); }
 // ---------------------------------------------------------------- one press takes away one thing. Where a Remove was pressed, the Remove of the next thing stands a moment later (and where the message with Undo was, something of the page):
 // the second half of a double click, and a key that is still held down, do nothing there. A new press of a key always counts, so that several things can go one after the other
 const DEAF = 400, rest = () => { gone = Infinity; setTimeout(() => { gone = performance.now(); }); }, TAKES = b => !!b && (b.dataset.do === 'rm' || b.dataset.m === 'rm' || b.id === 'sayundo' || /^Remove\b/.test(b.getAttribute('aria-label') || b.textContent.trim()));

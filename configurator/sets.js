@@ -1,11 +1,11 @@
 // Arrangements of several cabinets, apart from the page: keeping one tidy, changing its cabinets, making them fit and match, and the link that holds all of it. The page Arrange
 // (arrange.js), the plain settings (plain.js) and the command line (tools/cabinet.js) use this. Nothing here touches the page. Runs in node too.
 // An arrangement: {v: 1, id, name, at, cabs: [{id, name, who, state, from}], cols: [[number in cabs, bottom first]]}. Two of the same share one entry in cabs.
-//   Sets(() => design rules (design.js), () => looks.js)
+//   Sets(() => design rules (design.js), () => looks.js, () => the settings of the .scad: only for fit and brought)
 (function (root) {
 'use strict';
 const node = typeof module !== 'undefined' && module.exports, from = (f, n) => node ? require(f) : root[n];
-const Rules = from('./rules.js', 'Rules'), Design = from('./design.js', 'Design'), ShareCode = from('./sharecode.js', 'ShareCode');
+const Rules = from('./rules.js', 'Rules'), Design = from('./design.js', 'Design'), ShareCode = from('./sharecode.js', 'ShareCode'), Drawers = from('./drawers.js', 'Drawers');
 const Together = () => node ? require('./together.js') : root.Together;        // (the page loads it later)
 const MOST = { cols: 12, high: 12, cabs: 60, designs: 36 };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), copy = o => JSON.parse(JSON.stringify(o)), plain = t => Design.plainText(String(t || ''));
@@ -27,8 +27,14 @@ const where = ([c, r], s) => [s.cols.length > 1 ? `${nth(c + 1)} stack` : '', s.
 function call(at, s) { const n = cabAt(at, s).name, twin = s.cols.flat().filter(i => s.cabs[i].name === n).length > 1; return twin ? `${n} (${where(at, s)})` : n; }
 const told = (t, cells, s) => t.replace(/\{(\d)\}/g, (_, i) => cells[i] ? call(cells[i], s) : '');
 const badOf = b => b.issues.filter(i => i.level === 'bad').length;
+// What rules.js changed, [{ k, t }], with the drawers that go by their names: L0 the drawers before, L1 after. The top ones go. rule: the words of rules.js alone
+const listed = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`;
+function named(l, L0, L1) {
+  const n = L0.length, out = L0.slice(L1.length).map((d, j) => [plain(String(d.text || '').replace(/^[a-z]+\|/, '')), `Drawer ${Drawers.no(L1.length + j, n)}`]).reverse(), some = out.some(x => x[0]), t = !out.length ? '' : some ? listed(out.map(x => x[0] || x[1])) : out.length > 1 ? `the top ${out.length}` : 'the top one';
+  const r = l.map(c => ({ ...c, rule: c.t })), last = t && r.filter(c => c.k === 'num_drawers').pop(); if (last) last.t += ` (without ${t})`; return r;
+}
 
-function Sets(design, looks) {
+function Sets(design, looks, defs) {
   const read = o => { try { return design().read(o); } catch (_) { return null; } }, bare = st => { const { preset, name, ...o } = design().write(st); return o; };
   const codeOf = c => { const st = read({ ...c.state, name: '' }); return st ? ShareCode.same(design().forLink(st, '')) : ''; };
   // the cabinets as settings
@@ -92,8 +98,20 @@ function Sets(design, looks) {
     const s = tidy({ ...a, at: Date.now(), cabs: designs.map(d => ({ name: d.name, who: d.who, state: (({ name: n, who, ...o }) => o)(d) })) });
     if (!s || !s.cols.length || s.cabs.some(c => !read(c.state))) throw new Error('damaged'); return s;
   }
-  return { read, bare, codeOf, facts, board, altered, withParams, byFix, fitAll, offers, lookAll, encode, decode };
+  // ---- makes a state fit its printer, by the rules of the page (rules.js). Returns what had to change: [{ k: the setting, t: in words }]
+  function fit(st) { const L0 = Drawers.list(Rules.valueOf(design(), st)), l = Rules.fit(design(), defs(), st); return l.length ? named(l, L0, Drawers.list(Rules.valueOf(design(), st))) : []; }
+  // A cabinet that is not on the screen gets another printer (bed), and comes out exactly as the one on the screen would: it is read as it is, gets the printer, and is made to fit. Only then it is written down, with the automatic
+  // values it has THEN. Written down before, those of the old size would count as chosen by a person: floors for the old height, in a cabinet that is too high with them. (the test: tests/brought_test.js)
+  // opens: it is only now opened, from a link, a file or the list: then it is read for the printer at once, as the page reads it. mend: what its own printer would need as well is changed too. Without that it stays as it was:
+  // an older page could leave a cabinet like that, and it says so itself (desk.js). -> { state, changes: what was changed, more: some of it is asked for by this printer and not by its own }
+  function brought(st, bed, { opens, mend } = {}) {
+    try {
+      const go = bed => { const t = opens && bed ? design().read(st, bed) : design().read(st); if (bed && !opens) { t.bed = bed; t.chosen = true; } const was = bare(t), changes = fit(t); return { was, state: changes.length ? bare(t) : was, changes }; };
+      const a = go(bed), own = a.changes.length ? go().changes.map(c => c.rule) : [], more = a.changes.some(c => !own.includes(c.rule)); return more || mend ? { state: a.state, changes: a.changes, more } : { state: a.was, changes: [], more };
+    } catch (_) { return { state: st, changes: [], more: false }; }
+  }
+  return { read, bare, fit, brought, codeOf, facts, board, altered, withParams, byFix, fitAll, offers, lookAll, encode, decode };
 }
-Object.assign(Sets, { MOST, newId, copy, plain, goodCab, tidyCab, tidy, prune, sameCab, nth, cabAt, where, call, told, badOf });
+Object.assign(Sets, { MOST, named, listed, newId, copy, plain, goodCab, tidyCab, tidy, prune, sameCab, nth, cabAt, where, call, told, badOf });
 if (node) module.exports = Sets; else root.Sets = Sets;
 })(typeof self !== 'undefined' ? self : this);
