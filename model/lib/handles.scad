@@ -120,12 +120,15 @@ function fp_len1() = let (d = fp_yax() + face_h() / 2 - fp_gap) min(fp_len_max, 
 fp_least = 14.5;                                           // least room for the fingers
 function fp_bar_of(l) = l >= 32 ? 9 : 7;
 function fp_room_of(l) = l - fp_bar_of(l) - fp_ax;
-function fp_len() = op() && op_one() && fp_room_of(fp_len0()) < fp_least ? fp_len1() : fp_len0();
+// (in a front of its own: 0.45, one line, over the pockets for the bottom's tongues, too: lib/front_pins.scad. With low edges and a thin floor these come closer than that. Where that would leave too little room for the fingers, as near as it has to be)
+function fp_over(a) = pn_on() && !pn_up() && pn_dz == 0 /* (a drawer with a sliding cover has no such pull) */ ? let (b = fp_yax() + face_cz() - pn_b() - pn_bh() - pn_sl[2] - 0.45 - fp_gap) b >= a - 0.001 ? a : fp_room_of(a) >= fp_least - 0.001 ? max(b, min(a, fp_least + 7 + fp_ax)) : b : a;
+function fp_lenk() = op() && op_one() && fp_room_of(fp_len0()) < fp_least ? fp_len1() : fp_len0();      // (what decides whether it fits: fp_ok)
+function fp_len() = fp_over(fp_lenk());
 function fp_wide() = fp_wo + fp_ear + 1 <= hd_x_lim0;
 function fp_ok1() = fp_wide() && max(fp_room_of(fp_len0()), fp_room_of(fp_len1())) >= fp_least - 0.001;      // the same as fp_ok(), if the front were one piece with the drawer (op_one() asks). The page's rule: configurator/drawers.js, folds()
 function fp_bar() = fp_bar_of(fp_len());                   // bar height
 function fp_room() = fp_room_of(fp_len());                 // for the fingers, between face and bar, swung out
-function fp_ok() = fp_room() >= fp_least - 0.001 && fp_wide();
+function fp_ok() = fp_room_of(fp_lenk()) >= fp_least - 0.001 && fp_wide();
 module fp_d(w, y0, y1, r) intersection() { translate([-w - 1, y0 - 1]) square([2 * w + 2, y1 - y0 + 1]); hull() {      // a D: round lower corners, square on top (on a short pull the corners' circles would stand out over it)
     for (m = [-1, 1]) translate([m * (w - r), y0 + r]) circle(r, $fn = 72);
     translate([-w, y1 - 1]) square([2 * w, 1]);
