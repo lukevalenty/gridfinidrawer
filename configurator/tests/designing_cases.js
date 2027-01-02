@@ -58,6 +58,11 @@ module.exports = async ({ ok, run, load, send, wait, touch, phone, errors }) => 
   await fresh('?w=8'); await run("gfd.setPrinter(Object.entries(Fit.BEDS).find(([, b]) => b.w >= 400 && b.d >= 400)[0]); gfd.setMany({ grid_width: 7, drawer_lock: 'blade' })"); await wait(250); const lock = w => run(`gfd.setMany({ grid_width: ${w} }); gfd.value('lock_type')`);
   ok('8 wide: the click', await lock(8) === 'click'); ok('7 wide again: the lock spring', await lock(7) === 'spring'); await undo(); await undo(); await undo(); ok('Undo leaves nothing of it', await run("!('sprung' in JSON.parse(JSON.stringify(gfd.state)))")); await run("gfd.setMany({ lock_type: 'click', drawer_lock: 'blade' })"); await lock(8); ok('a chosen click stays', await lock(6) === 'click');
 
+  // ---- a lock that goes says why: too narrow, or 3 wide with other walls or fronts than usual
+  await fresh('?w=10'); await run("gfd.setMany({ grid_width: 3, drawer_lock: 'blade' })"); await wait(250); ok('3 wide has a lock', await run("gfd.value('drawer_lock')") === 'blade'); await run("gfd.setMany({ face_skin: 1.9 })"); await wait(250);
+  ok('3 wide with a thicker front: no lock, and the reason is the front', await run("gfd.value('drawer_lock')") === 'none' && /^The lock is gone: 3 wide needs the usual walls and fronts for it\./.test(await said()), await said()); await undo(); ok('Undo brings the lock back', await run("gfd.value('drawer_lock')") === 'blade');
+  await run("gfd.setMany({ grid_width: 2 })"); await wait(250); ok('2 wide: no lock, and the reason is the width', /^The lock is gone: it needs a width of 3 or more\./.test(await said()), await said());
+
   // ---- the last ordinary drawer is taken out, and only a low one stays: it is higher then, and that is said
   await fresh('?w=9'); await run("gfd.setMany({ num_drawers: 2, drawer_bin_units: [6, 'low 2'], label_texts: ['A', 'B'], drawer_slides_each: ['', 'simple'], covered_drawers: true })"); await wait(250); await select("{ type: 'drawer', id: Project.now.active, k: 0 }"); await run("Workspace.act('rm', Workspace.sel)"); await wait(300);
   ok('the low drawer that stays says why it is higher now', await run('gfd.drawers()[0].type') === 'bins' && /^A is gone\. B is \d+ mm high now: /.test(await said()), await said());
