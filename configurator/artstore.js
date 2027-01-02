@@ -5,14 +5,23 @@
 //   ArtStore.url(id)             for showing it as it came
 //   ArtStore.addData(text, name) a promise of the id of something else that a design needs and a link cannot hold, like the heights of a landscape: letters, digits, + / = - _ . , ; : only
 //   ArtStore.data(id)            it, or null: not here yet; then ArtStore.loadData(id) is a promise of it
+//   ArtStore.loose(id)           true: this device did not keep it, so it is gone when the page is closed
+//   ArtStore.dark(id)            true: whether this device has it cannot be said, because the store did not answer
 //   ArtStore.pack([id])          { id: { name, data } } for a file; unpack() takes it in again
 'use strict';
 {
-const NAME = 'gfd-art', MOST = 1400, BUILT = window.ArtBuilt, have = new Map(), coming = new Map(); let db = null, kept = true;
+const NAME = 'gfd-art', MOST = 1400, BUILT = window.ArtBuilt, have = new Map(), coming = new Map(), loose = new Set(), dark = new Set(); let db = null;
 const done = r => new Promise((y, n) => { r.onsuccess = () => y(r.result); r.onerror = () => n(r.error); });
-const open = () => db = db || (async () => { const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('pics'); return done(r); })().catch(() => { kept = false; return null; });
-const read = async id => { const d = await open(); return d ? done(d.transaction('pics').objectStore('pics').get(id)).catch(() => null) : null; };
-const write = async (id, v) => { const d = await open(); if (!d) { kept = false; return; } try { await done(d.transaction('pics', 'readwrite').objectStore('pics').put(v, id)); } catch (_) { kept = false; } };
+const over = t => new Promise((y, n) => { t.oncomplete = () => y(); t.onabort = t.onerror = () => n(t.error || new Error('stopped')); });
+function open() {
+  if (db) return db; const gone = () => { if (db === p) db = null; }, p = (async () => { const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('pics'); const d = await done(r); d.onclose = gone; d.onversionchange = () => { d.close(); gone(); }; return d; })(); db = p; return p;
+}
+// An iPhone closes the store of an app that was in the background, often without saying so: only the next question fails. So everything is asked once more, over a new connection, before it counts as failed
+async function ask(f) { for (let again = false; ; again = true) { const p = open(); try { return await f(await p); } catch (e) { if (db === p) db = null; if (again) throw e; } } }
+const read = async id => { try { const v = await ask(d => done(d.transaction('pics').objectStore('pics').get(id))); dark.delete(id); return v; } catch (_) { dark.add(id); return null; } };
+const put = (id, v) => ask(d => { const t = d.transaction('pics', 'readwrite'), r = over(t); t.objectStore('pics').put(v, id); return r; });
+// loose: what this device did not take. It tries again with the next one
+const write = async (id, v) => { try { await put(id, v); loose.delete(id); } catch (_) { loose.add(id); return; } for (const k of [...loose]) { const { name, data, text, mm } = have.get(k) || {}; try { await put(k, text ? { name, text } : { name, data, ...(mm ? { mm } : {}) }); loose.delete(k); } catch (_) { return; } } };
 const picture = url => new Promise((y, n) => { const i = new Image(); i.onload = () => y(i); i.onerror = () => n(new Error('no picture')); i.src = url; });
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const dataOf = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
@@ -40,5 +49,5 @@ function load(id) {
 }
 const pack = async ids => { const o = {}; for (const id of new Set(ids)) { if (BUILT && BUILT.get(id)) continue; await loadData(id); if ((have.get(id) || {}).text) { o[id] = { name: have.get(id).name, text: have.get(id).text }; continue; } await load(id); const h = have.get(id); if (h) o[id] = { name: h.name, data: h.data, ...(h.mm ? { mm: h.mm } : {}) }; } return o; };
 async function unpack(o) { for (const [id, v] of Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 60)) if (v && typeof v.text === 'string') { if (TEXT.test(v.text) && await hash(v.text) === id) await addData(v.text, v.name); } else if (/^[\w-]{1,80}$/.test(id) && v && /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(v.data) && v.data.length < 12e6 && await hash(v.data) === id) await keep(id, { name: String(v.name || '').slice(0, 60), data: v.data, ...(Array.isArray(v.mm) && v.mm.length === 2 && v.mm.every(x => x > 5 && x < 5000) ? { mm: v.mm } : {}) }).catch(() => {}); }
-window.ArtStore = { addData, loadData, data: id => (have.get(id) || {}).text || null, take, add, load, pack, unpack, canvas, img: id => (have.get(id) || {}).img || null, url: id => (have.get(id) || {}).data || '', name: id => (have.get(id) || {}).name || '', get kept() { return kept; } };
+window.ArtStore = { addData, loadData, data: id => (have.get(id) || {}).text || null, take, add, load, pack, unpack, canvas, img: id => (have.get(id) || {}).img || null, url: id => (have.get(id) || {}).data || '', name: id => (have.get(id) || {}).name || '', loose: id => loose.has(id), dark: id => dark.has(id) };
 }
