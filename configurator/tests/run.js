@@ -22,7 +22,7 @@ const TESTS = [
   // what somebody chose stays so when the page is opened again and in links
   T('choices', ['choices_test.js']),
   // print plans: no part is lost, every step can be used, plates start when somebody is there
-  T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('joints_print', ['joints_print_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('spools', ['spools_test.js']), T('printers', ['printers_test.js']),
+  T('together', ['together_test.js']), T('together_steps', ['together_steps_test.js']), T('set', ['set_test.js']), T('share', ['share_test.js']), T('printsched', ['printsched_test.js']), T('printed', ['printed_test.js']), T('joints_print', ['joints_print_test.js']), T('steps', ['steps_test.js', '25']), T('day', ['day_test.js', '20']), T('spools', ['spools_test.js']), T('printers', ['printers_test.js']), T('times', ['times_test.js']),
   T('open_far', ['open_far.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),
   // the model takes every design the page allows
   T('builds', ['builds_test.js'], { also: ['model'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' }),

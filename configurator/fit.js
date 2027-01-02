@@ -5,7 +5,7 @@ const node = typeof module !== 'undefined' && module.exports, Drawers = node ? r
 // Beds from Bambu Studio's printer profiles (printable_area, extruder_printable_area, bed_exclude_area), mm.
 // reach / both: the x range one nozzle (the left) / both nozzles can print. corner: front-left area the printer can't use.
 // mixes: prints TPU and PLA in one part without changing the filament in a nozzle (two nozzles, or a hotend for each place), so the feet can be printed
-// into the bottom panel: see feetIn(). soft: of two nozzles the one that gets the TPU then, 1 the left one, 2 the right one (X2D: only the left one can). 'flush': Bambu Studio decides, by what it purges (H2C: its command line stops working when the file names the nozzles there, and the hotends that take turns keep all filaments apart anyway). auto: settings it starts with (feet_style here: of several printers, this one makes that part).
+// into the bottom panel: see feetIn(). soft: of two nozzles the one that gets the TPU then, 1 the left one, 2 the right one (X2D: only the left one can). 'flush': Bambu Studio decides, by what it purges (H2C: its command line stops working when the file names the nozzles there, and the hotends that take turns keep all filaments apart anyway). auto: settings it starts with (feet_style here: of several printers, this one makes that part). late: beside rubber all the rest goes through a slow nozzle there (timemodel.js: bowden), so a bottom with its feet printed in takes this much longer.
 const BEDS = {
   h3c: { name: 'Bambu Lab H3C', w: 330, d: 320, mixes: true, auto: { feet_style: 'printed', joint_marks: 'color' } },
   h2d: { name: 'Bambu Lab H2D', w: 350, d: 320, reach: [0, 325], both: [25, 325], mixes: true, soft: 2, auto: { joint_marks: 'color' } },
@@ -16,7 +16,7 @@ const BEDS = {
   a1: { name: 'Bambu Lab A1', w: 256, d: 256 },
   p2s: { name: 'Bambu Lab P2S', w: 256, d: 256 },
   p3c: { name: 'Bambu Lab P3C', w: 256, d: 256, mixes: true },
-  x2d: { name: 'Bambu Lab X2D', w: 256, d: 256, reach: [0, 256], both: [20.5, 256], mixes: true, soft: 1 },
+  x2d: { name: 'Bambu Lab X2D', w: 256, d: 256, reach: [0, 256], both: [20.5, 256], mixes: true, soft: 1, late: '2 hours' },
   p1s: { name: 'Bambu Lab P1S', w: 256, d: 256, corner: [18, 28] },
   p1p: { name: 'Bambu Lab P1P', w: 256, d: 256, corner: [18, 28] },
   x1: { name: 'Bambu Lab X1 / X1 Carbon', w: 256, d: 256, corner: [18, 28], profile: 'x1c' },

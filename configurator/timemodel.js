@@ -74,7 +74,7 @@ function features(mesh, opts) {
   let lo = [1e9, 1e9], hi = [-1e9, -1e9, 0];
   for (const m of all) for (let i = 0; i < m.V.length; i += 3) { const x = m.V[i], y = m.V[i + 1], z = m.V[i + 2]; if (x < lo[0]) lo[0] = x; if (x > hi[0]) hi[0] = x; if (y < lo[1]) lo[1] = y; if (y > hi[1]) hi[1] = y; if (z > hi[2]) hi[2] = z; }
   const L = Math.max(1, Math.round(hi[2] / H)), W = (L + 31) >> 5, w = hi[0] - lo[0], d = hi[1] - lo[1];
-  const N0 = w * d / 0.757, g = N0 * 4 < 60000 ? 0.435 : N0 * W < 450000 ? 0.87 : 1.74, nx = Math.ceil(w / g) + 3, ny = Math.ceil(d / g) + 3, x0 = lo[0] - 0.4137 * g - g, y0 = lo[1] - 0.4371 * g - g;
+  const N0 = w * d / 0.757, slopes = !!(opts || {}).lanes, g = N0 * 4 < 60000 || slopes ? 0.435 : N0 * W < 450000 ? 0.87 : 1.74, nx = Math.ceil(w / g) + 3, ny = Math.ceil(d / g) + 3, x0 = lo[0] - 0.4137 * g - g, y0 = lo[1] - 0.4371 * g - g;
   const M = new Int32Array(nx * ny * W), bodies = all.map((m, i) => {
     const P = new Float64Array(L), on = new Uint8Array(L), vol = outline(m, P, on), layers = [];      // layers: where the body is cut at half height
     on.forEach((v, k) => { if (v) layers.push(k); });
@@ -91,12 +91,16 @@ function features(mesh, opts) {
     for (let k = 0; k < W; k++) {
       const m = M[o + k], up = k + 1 < W ? M[o + k + 1] : 0, dn = k ? M[o + k - 1] : 0, i = I[o + k];
       let A = m >>> 1 | up << 31, B = m << 1 | (k ? dn >>> 31 : 0); const T0 = i & ~A, B0 = i & ~B & (k ? -1 : ~1), F = k ? 0 : i & 1;
+      if (slopes) { const u = k + 1 < W ? I[o + k + 1] : 0, d = k ? I[o + k - 1] : 0; for (let s = 1; s < top; s++) A &= i >>> s | u << 32 - s; for (let s = 1; s < bot; s++) B &= i << s | (k ? d >>> 32 - s : 0); }
       for (let s = 2; s <= top; s++) A &= m >>> s | up << 32 - s;
       for (let s = 2; s <= bot; s++) B &= m << s | (k ? dn >>> 32 - s : 0);
       C[4][o + k] = F; C[0][o + k] = T0 & ~F; C[1][o + k] = B0 & ~T0; C[3][o + k] = i & A & B; C[2][o + k] = i & ~(A & B) & ~T0 & ~B0 & ~F;
     }
-    for (let k = 0; k < W; k++) { const v = C[2][o + k] & (C[3][o + k] << 1 | (k ? C[3][o + k - 1] >>> 31 : 0)); C[6][o + k] = v; C[2][o + k] &= ~v; }
   }
+  // Round and V-shaped lanes are slopes. The slicer keeps the shell beside a slope as thick as on top (ensure vertical shell thickness), so sparse infill is only where there is plastic in all the layers counted above and below,
+  // and nowhere in a strip as narrow as one line. Upright walls do not change by it, so the other parts are counted without (their numbers K have it in them)
+  if (slopes) { const S = C[3].slice(), dy = nx * W; for (let p = dy; p < S.length - dy; p++) { const v = S[p] && S[p] & (~S[p - W] & ~S[p + W] | ~S[p - dy] & ~S[p + dy]); if (v) { C[3][p] &= ~v; C[2][p] |= v; } } }
+  for (let c = 0; c < n; c++) { const o = c * W; for (let k = 0; k < W; k++) { const v = C[2][o + k] & (C[3][o + k] << 1 | (k ? C[3][o + k - 1] >>> 31 : 0)); C[6][o + k] = v; C[2][o + k] &= ~v; } }
   for (let q = 0; q < 7; q++) { const X = C[q], dn = nx * W; let a = 0, b = 0;
     for (let p = 0; p < X.length - dn; p++) { const v = X[p]; if (v) a += pop(v); const h = v ^ X[p + W], u = v ^ X[p + dn]; if (h) b += pop(h); if (u) b += pop(u); }
     area[q] = a * g * g; edge[q] = b * g; }
@@ -121,13 +125,16 @@ const BED = {
   a1: {outer:[200,5000,0.42],inner:[300,6000,0.45],solid:[250,6000,0.42],sparse:[270,6000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,6000,0.4],gap:[250,6000,0.42],wall1:50,arcs:1,load:25,unload:29,swap:0,two:0},
   p2s: {outer:[200,6000,0.42],inner:[300,10000,0.45],solid:[250,10000,0.42],sparse:[270,10000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,10000,0.4],gap:[250,10000,0.42],wall1:50,arcs:0,load:26,unload:31,swap:0,two:0},
   p3c: {outer:[200,7000,0.42],inner:[300,12000,0.45],solid:[250,20000,0.42],sparse:[350,20000,0.45],top:[200,2000,0.42],first:[105,500,0.6],bridge:[50,20000,0.4],gap:[250,20000,0.42],wall1:50,arcs:0,load:15,unload:28,swap:4,two:0},
-  x2d: {outer:[200,5000,0.42],inner:[300,10000,0.45],solid:[250,10000,0.42],sparse:[270,10000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,10000,0.4],gap:[250,10000,0.42],wall1:50,arcs:0,load:29,unload:29,swap:5,two:1},
+  x2d: {outer:[200,5000,0.42],inner:[300,10000,0.45],solid:[250,10000,0.42],sparse:[270,10000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,10000,0.4],gap:[250,10000,0.42],wall1:50,arcs:0,load:29,unload:29,swap:5,two:1,
+    bowden:{outer:[50,1000,0.42],inner:[200,1000,0.45],solid:[200,1000,0.42],sparse:[200,1000,0.45],top:[200,1000,0.42],first:[105,500,0.5],bridge:[50,1000,0.4],gap:[250,1000,0.42],wall1:50,arcs:0,So:1.19,Gs:0.42}},
   p1s: {outer:[200,5000,0.42],inner:[300,10000,0.45],solid:[250,10000,0.42],sparse:[270,10000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,10000,0.4],gap:[250,10000,0.42],wall1:50,arcs:1,load:29,unload:28,swap:0,two:0},
   p1p: {outer:[200,5000,0.42],inner:[300,10000,0.45],solid:[250,10000,0.42],sparse:[270,10000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,10000,0.4],gap:[250,10000,0.42],wall1:50,arcs:1,load:29,unload:28,swap:0,two:0},
   x1: {outer:[200,5000,0.42],inner:[300,10000,0.45],solid:[250,10000,0.42],sparse:[270,10000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,10000,0.4],gap:[250,10000,0.42],wall1:50,arcs:1,load:29,unload:28,swap:0,two:0},
   x1e: {outer:[200,5000,0.42],inner:[300,10000,0.45],solid:[250,10000,0.42],sparse:[270,10000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,10000,0.4],gap:[250,10000,0.42],wall1:50,arcs:1,load:29,unload:28,swap:0,two:0},
   a1mini: {outer:[200,5000,0.42],inner:[300,6000,0.45],solid:[250,6000,0.42],sparse:[270,6000,0.45],top:[200,2000,0.42],first:[105,500,0.5],bridge:[50,6000,0.4],gap:[250,6000,0.42],wall1:50,arcs:1,load:28,unload:34,swap:0,two:0},
 };
+// bowden: the other nozzle of the X2D, by its own profile. Bambu Studio prints through it whatever lies on a plate with rubber: a cabinet bottom with its feet took 288 minutes instead of the 178 that the first row gives.
+// So, Gs (in place of K.So, and a share of the gaps): at 50 mm/s there is nothing left to slow down at holes and overhangs, and the gaps are so short that the nozzle never gets fast. Both measured by feature on two sliced plates
 const TYPE = {
   GFA00: [[21,1.235,4,20],{h3c:[25,1.235,4,20],h2d:[25,1.235,4,20],h2dp:[25,1.235,4,20],h2s:[25,1.235,4,20],p3c:[25,1.235,4,20],a1:[21,1.235,6,20],a1mini:[21,1.235,6,20],h2c:[25,1.247,4,20],a2l:[23,1.235,6,20]}],
   GFA01: [[25,1.294,4,20],{p1s:[22,1.294,4,20],p1p:[22,1.294,4,20],x1:[22,1.294,4,20],x1e:[22,1.294,4,20],a1:[22,1.294,6,20],a1mini:[22,1.294,6,20],h2c:[25,1.32,4,20],a2l:[24,1.294,6,20],p2s:[22,1.333,4,20],x2d:[22,1.328,4,20]}],
@@ -179,8 +186,8 @@ const K = {Mi1: 0.4028, Mi2: 0.6109, Mso: 2.408, Msb: 7.745, Msp: 1.206, Mbr: 2.
 // Per printer, read off its sliced plates (start.js): seconds before the first layer (heating, bed levelling, loading one filament), seconds per travel move
 const START = { h3c: 440, h2c: 322, p1s: 404, a1: 400, a1mini: 386, p2s: 448, p3c: 445, x1: 465, x1e: 476, h2d: 344, h2dp: 352, h2s: 354, a2l: 425, x2d: 338 }, TRAVEL = { h3c: 0.0304, h2c: 0.0406, p1s: 0.0353, a1: 0.0343, a1mini: 0.0315, p2s: 0.0286, p3c: 0.0293, x1: 0.0337, x1e: 0.0337, h2d: 0.0406, h2dp: 0.0404, h2s: 0.0393, a2l: 0.0533, x2d: 0.0399 };
 // Thin drawers for pencils (features: lanes): the edges in them are long straight strips, so a mm of edge takes far fewer stops and far less travel. The shares of the edges of all
-// infill and of the solid layers just above sparse infill; fitted on 8 sliced plates, 3 others were 4 to 13 percent low. No other part uses them.
-const LANES = [0.3, 0];
+// infill and of the solid layers just above sparse infill; fitted on 11 sliced plates (4 of them not used for the rule about slopes in features). No other part uses them.
+const LANES = [0.25, 0];
 // Bins (features: bin): thin walls with nothing between them, and round pockets that are printed slowly. With the numbers for cabinet parts, plain bins came out 20 % too long and battery bins 25 % too short.
 // Shares of walls, solid layers, bridges, top and first layer, sparse infill and travel, and seconds per radian the outline turns at an acceleration of 1000. Fitted on 87 sliced plates with 21 kinds of bins
 // on four printers (H3C, H2C, P1S, A1): 5 % off on average instead of 14 %, 6 % for a kind that was left out of the fit, 20 % at most
@@ -198,18 +205,18 @@ function moreWalls(feat) {
   const n = (feat.loops || 2) - 2; if (n < 1 || !(feat.area[3] > 0)) return [0, 0]; const [Ato, Abr, Aso, Asp, , , Ain] = feat.area, w = feat.wall[0] - feat.wall1[0], L = Math.min(n * w * Asp / (Asp + Ato + Abr + Aso + Ain), 0.8 * Asp / 0.45); return [L, L * 0.45];
 }
 // seconds of one body (0: the part, 1..: second colors) by what is printed; share: its share of the areas
-function times(feat, bed, i, f, share) {
-  const B = rowOf(bed), [la, lb] = feat.lanes ? LANES : [1, 1], [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map((v, i) => v * share * (i === 6 ? lb : i === 4 ? 1 : la));
+function times(feat, bed, i, f, share, B = rowOf(bed)) {
+  const [la, lb] = feat.lanes ? LANES : [1, 1], [Ato, Abr, Aso, Asp, A1, , Ain] = feat.area.map(v => v * share), [Eto, , Eso, Esp, E1, , Ein] = feat.edge.map((v, i) => v * share * (i === 6 ? lb : i === 4 ? 1 : la));
   const v = k => Math.min(B[k][0], f[0] / (B[k][2] * H)), Z = feat.bin && i === 0 ? BINS : null, wall = feat.wall[i] - feat.wall1[i], more = i ? [0, 0] : moreWalls(feat), w1 = feat.wall1[i], turn = feat.turn[i], solid = feat.dens >= 0.999;
   const o = {
-    outer: lines(wall, K.No * turn, v('outer'), B.outer[1]) * K.So,
+    outer: lines(wall, K.No * turn, v('outer'), B.outer[1]) * (B.So || K.So),
     inner: (lines(K.Mi1 * wall + K.Mi2 * Esp, K.Ni * turn, v('inner'), B.inner[1]) + lines(more[0], (feat.loops || 2) * K.Ni * turn / 2, v('inner'), B.inner[1])) * K.Si,
     solid: lines(K.Mso * Aso + K.Msb * Ein, K.Nso * Eso, v('solid'), B.solid[1]) * K.Sso,
     sparse: lines(Math.max(0, Asp - more[1]) * feat.dens * (solid ? 1 : K.Msp) / B.sparse[2], K.Nsp * Esp * Math.min(feat.dens, 0.3), v('sparse'), B.sparse[1]) * K.Ssp,
     bridge: (K.Mbr * Ain + K.Mba * Abr) / v('bridge') * K.Sbr,
     top: lines(K.Mto * Ato + K.Mte * Eto, K.Nto * Eto, v('top'), B.top[1]) * K.Sto * (B.arcs ? K.Arc : 1),
     first: lines(K.Mfi * A1 / B.first[2], K.Nfi * E1 * 0.5 / B.first[2], v('first'), B.first[1]) * K.Sfi, first1: K.W1 * w1 / B.wall1,
-    gap: (K.Ga * wall + K.Gb * Eso) / Math.sqrt(B.gap[1]),
+    gap: (K.Ga * wall + K.Gb * Eso) / Math.sqrt(B.gap[1]) * (B.Gs || 1),
     travel: (K.Ta * wall + K.Tb * turn + K.Tc * Eto + K.Td * Ein) * at(TRAVEL, bed, 0.034),
   };
   if (Z) { for (const [k, z] of [['outer', Z.wall], ['inner', Z.wall], ['gap', Z.wall], ['solid', Z.flat], ['bridge', Z.bridge], ['top', Z.top], ['first', Z.top], ['first1', Z.top], ['sparse', Z.sparse], ['travel', Z.travel]]) o[k] *= z; o.outer += Z.arc * 1000 * ((feat.arc || [0])[0]) / B.outer[1]; }
@@ -217,36 +224,40 @@ function times(feat, bed, i, f, share) {
 }
 function part(feat, bed, fil) {
   const ty = id => flowOf(id, bed), f0 = ty(fil.body), sub = (fil.subs || []).map(t => t == null ? null : ty(t));
-  const volAll = feat.vol.reduce((a, b) => a + b, 0), one = (i, f, share) => { const t = times(feat, bed, i, f, share); return [t.outer + t.inner + t.gap + t.travel, t.solid + t.bridge + t.top, t.first + t.first1, t.sparse]; };
-  const L = feat.layers, lt = new Float64Array(L), s0 = 1 - sub.reduce((a, f, i) => a + (f ? feat.vol[i + 1] : 0), 0) / volAll, { P, A, S } = feat;
+  const B = rowOf(bed), volAll = feat.vol.reduce((a, b) => a + b, 0), one = (i, f, share, row = B) => { const t = times(feat, bed, i, f, share, row); return [t.outer + t.inner + t.gap + t.travel, t.solid + t.bridge + t.top, t.first + t.first1, t.sparse]; };
+  const L = feat.layers, s0 = 1 - sub.reduce((a, f, i) => a + (f ? feat.vol[i + 1] : 0), 0) / volAll, { P, A, S } = feat;
   let sP = 1e-9, sA = 1e-9, sS = 1e-9; for (let k = 1; k < L; k++) { sP += P[k]; sA += A[k] - S[k]; sS += S[k]; }
-  const [t, a, f, m] = one(0, f0, s0); lt[0] = f; for (let k = 1; k < L; k++) lt[k] = t * P[k] / sP + a * S[k] / sS + m * (A[k] - S[k]) / sA;
+  // seconds per layer; row: the nozzle the hard plastic goes through. Rubber always has the good one (fit.js: soft)
+  const layers = [], secs = row => {
+    const hard = f0[0] > 12 ? row : B, [t, a, f, m] = one(0, f0, s0, hard), lt = new Float64Array(L); lt[0] = f; for (let k = 1; k < L; k++) lt[k] = t * P[k] / sP + a * S[k] / sS + m * (A[k] - S[k]) / sA;
+    sub.forEach((q, i) => {
+      if (!q) {
+        // engraved: the outline once more, and solid layers under every letter. Measured on 36 pairs of sliced plates, engraved against none (tools/cutfit.js)
+        if (fil.cut && fil.cut[i]) { const on = feat.at[i].filter(k => k < L), s = CUT[0] * one(i + 1, f0, feat.vol[i + 1] / volAll, hard)[0] + CUT[1] * feat.wall[i + 1]; for (const k of on) lt[k] += s / on.length; }
+        return;
+      }
+      const on = feat.at[i], r = one(i + 1, q, feat.vol[i + 1] / volAll, q[0] > 12 ? row : B), x = q[0] <= 12 ? one(i + 1, f0, feat.vol[i + 1] / volAll, hard) : [0, 0, 0, 0], s = r[0] + r[1] + r[3] + 1.5 * (x[0] + x[1] + x[3]),      // (TPU also cuts up the layers of the part around it)
+        up = on.filter(k => k > 0);
+      if (on[0] === 0) lt[0] += r[2] + (up.length ? 0 : s); for (const k of up) if (k < L) lt[k] += s / up.length;
+    });
+    return lt;
+  }, lt = secs(B);
   // grams: walls and solid layers full, sparse infill by its density
-  const Asp = Math.max(0, feat.area[3] - moreWalls(feat)[1]), grams = [f0[1] / 1000 * (K.Gf * (feat.vol[0] - Asp * H * s0) + Asp * H * s0 * Math.min(1, feat.dens * K.Gs) + K.Gw * feat.wall[0])], layers = [];
-  sub.forEach((q, i) => {
-    if (!q) {
-      grams.push(0); layers.push([]);
-      // engraved: the outline once more, and solid layers under every letter. Measured on 36 pairs of sliced plates, engraved against none (tools/cutfit.js)
-      if (fil.cut && fil.cut[i]) { const on = feat.at[i].filter(k => k < L), s = CUT[0] * one(i + 1, f0, feat.vol[i + 1] / volAll)[0] + CUT[1] * feat.wall[i + 1]; for (const k of on) lt[k] += s / on.length; }
-      return;
-    }
-    const on = feat.at[i], r = one(i + 1, q, feat.vol[i + 1] / volAll), x = q[0] <= 12 ? one(i + 1, f0, feat.vol[i + 1] / volAll) : [0, 0, 0, 0], s = r[0] + r[1] + r[3] + 1.5 * (x[0] + x[1] + x[3]),      // (TPU also cuts up the layers of the part around it)
-      up = on.filter(k => k > 0);
-    if (on[0] === 0) lt[0] += r[2] + (up.length ? 0 : s); for (const k of up) if (k < L) lt[k] += s / up.length;
-    grams.push(feat.vol[i + 1] / 1000 * q[1]); layers.push(on);
-  });
+  const Asp = Math.max(0, feat.area[3] - moreWalls(feat)[1]), grams = [f0[1] / 1000 * (K.Gf * (feat.vol[0] - Asp * H * s0) + Asp * H * s0 * Math.min(1, feat.dens * K.Gs) + K.Gw * feat.wall[0])];
+  sub.forEach((q, i) => { grams.push(q ? feat.vol[i + 1] / 1000 * q[1] : 0); layers.push(q ? feat.at[i] : []); });
   let min = 0; for (const x of lt) min += x;
-  return { min: min / 60, own: feat.own, edge: feat.wall1[0], grams, lt, layers, least: f0[2], slow: Math.max(1, Math.min(200, f0[0] / 0.084) / f0[3]), rubber: f0[0] <= 12, soft: sub.map(q => !!q && q[0] <= 12) };
+  return { min: min / 60, own: feat.own, edge: feat.wall1[0], grams, lt, ...(B.bowden ? { beside: secs(B.bowden) } : {}), layers, least: f0[2], slow: Math.max(1, Math.min(200, f0[0] / 0.084) / f0[3]), rubber: f0[0] <= 12, soft: sub.map(q => !!q && q[0] <= 12) };
 }
 
 const LT = new Float64Array(2000), ON = new Int32Array(2000);
 // lays the entries together: LT the seconds of every layer, ON the filaments of every layer (bits); returns the sums
 function lay(bed, entries) {
+  const rub = entries.some(e => e.c.rubber || e.c.soft.some((s, i) => s && (e.subs || [])[i] != null));      // beside rubber everything else goes through the other nozzle, and that one is slow on some printers (X2D)
   let L = 0, least = 0, slow = 1; for (const { c } of entries) { if (c.lt.length > L) L = c.lt.length; if (c.least > least) least = c.least; if (c.slow > slow) slow = c.slow; }
   for (let k = 0; k < L; k++) { LT[k] = 0; ON[k] = 0; }
   const edge = [], codes = [], grams = {}, no = c => { let i = codes.indexOf(c); if (i < 0) { i = codes.push(c) - 1; grams[c] = 0; } return i; }; let soft = 0;
   for (const e of entries) {
-    const c = e.c, q = e.q, l = c.lt, b = 1 << no(e.body); grams[e.body] += q * c.grams[0]; if (c.rubber) soft |= b;
+    const c = e.c, q = e.q, l = rub && c.beside || c.lt, b = 1 << no(e.body); grams[e.body] += q * c.grams[0]; if (c.rubber) soft |= b;
     for (let k = 0; k < l.length; k++) LT[k] += q * l[k];
     for (let k = 0; k < c.own; k++) ON[k] |= b; const i = codes.indexOf(e.body); edge[i] = Math.min(edge[i] || Infinity, c.edge || Infinity);
     for (let i = 0; i < c.layers.length; i++) { const s = (e.subs || [])[i]; if (s == null || !c.layers[i].length) continue; const m = 1 << no(s); grams[s] += q * c.grams[i + 1]; if (c.soft[i]) soft |= m; if (m !== b) for (const k of c.layers[i]) if (k < L) ON[k] |= m; }

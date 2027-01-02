@@ -757,7 +757,7 @@ function applyFit() {
     : `${{ inlay: 'The lock symbols print in a second color.', engraved: 'The lock symbols are cut into the surface.', none: 'No lock symbols.' }[value('lock_marks')]} ${levers}`;
   const fin = Fit.feetIn(bed, value);
   const pf = $('p-feet_style');
-  if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !fin; o.textContent = o.dataset.t + (fin ? '' : ` (${feetWhy()})`); }
+  if (pf) for (const o of pf.options) if (o.value === 'printed') { o.dataset.t = o.dataset.t || o.textContent; o.disabled = !fin; o.textContent = o.dataset.t + (!fin ? ` (${feetWhy()})` : bed.late ? `. About ${bed.late} longer on the ${Rules.nameOf(state.bed)} than pushed in` : ''); }
   $('use').value = state.use; bedOption(state.bed); $('xbed').value = state.chosen ? state.bed : ''; if (window.PrinterPick) PrinterPick.show(); $('load').value = state.load;
   const small = state.use === 'carry' && (value('grid_width') < 3 ? 'The lock needs a width of 3 or more, the handle 4, so they are off.' : value('grid_width') < 4 ? 'The handle needs a width of 4 or more, so it is off.' : value('grid_depth') < 4 ? 'The handle needs a depth of 4 or more, so it is off.' : '');
   $('usenote').textContent = value('only_bins') ? 'Bins that fit the drawer you have. No cabinet.' : Fit.USES[state.use].note + (small ? ' ' + small : '');
