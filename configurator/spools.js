@@ -103,5 +103,5 @@ let text = null, now = null;
 const read = () => { let t = null; try { t = localStorage.getItem(STORE); } catch (_) { /* as if there were none */ } if (now && (t === null || t === text)) return now; text = t; try { now = clean(JSON.parse(t || 'null')); } catch (_) { now = null; } return now || (now = empty()); };
 root.Spools = { ...api, get there() { try { return localStorage.getItem(STORE) !== null; } catch (_) { return false; } }, get now() { return read(); },
   change(f) { const S = read(), r = f(S); const t = JSON.stringify(now = S); if (root.gfd.store(STORE, t)) text = t; return r; },
-  set(S) { now = S; root.Spools.change(() => {}); } };
+  set(S) { read(); now = S; root.Spools.change(() => {}); } };
 })(typeof self !== 'undefined' ? self : this);

@@ -66,6 +66,11 @@ for (let n = 0; n < COUNT; n++) {
     const end = log.filter(l => l.end <= now + 1 && !l.lost), run = log.filter(l => l.end > now + 1 && !l.lost); R = plan(now + 1, end.flatMap(l => l.x.for.flatMap(f => f.parts.map(e => ({ ...e, step: f.step, at: l.end })))), run.map(l => ({ ...l.x, id: l.rec, state: 'started', counted: true })), R);
   }
 }
+// in the page: what is put in is there, also right after the page was loaded, when nobody has looked at the spools yet (a phone that reads a new code of the computer)
+{
+  const kept = {}, page = () => { const w = { localStorage: { getItem: k => k in kept ? kept[k] : null }, gfd: { store: (k, v) => { kept[k] = v; return true; } } }; w.self = w; require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'spools.js'), 'utf8'), w); return w.Spools; }, S = g => Spools.clean({ v: 1, list: [{ id: 1, c: BLACK, g, p: '1-1', k: 1 }], empty: {} }), g = P => J(P.now.list.map(s => s.g));
+  page().set(S(100)); ok('kept over a reload', g(page()) === '[100]'); const P = page(); P.set(S(300)); ok('the list of the computer is there at once', g(P) === '[300]', g(P)); ok('and after a reload', g(page()) === '[300]', g(page()));
+}
 // a plate that is printing takes nearly the whole spool: what comes after it has a spool all the same, and it is said
 {
   const body = BLACK, big = part('BIG', 200, 190, 60, body), small = part('SMALL', 60, 60, 20, body), I = { now: 1100000, when: 'any', goal: 'steps', parts: [big, small], steps: [{ key: 'a', title: 'a', kind: 'drawer', parts: [{ id: big.id, qty: 1 }, { id: small.id, qty: 2 }] }], printers: [{ id: 'p0', name: 'One', bed: 'p1s', places: 4, off: false, loaded: [body, null, null, null] }], spools: { [body]: 1 }, look: {} };
