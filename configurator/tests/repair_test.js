@@ -2,7 +2,7 @@
 // what comes off comes back; a tool is announced; the page itself can be used.      node tests/repair_test.js [name ...]
 // (Whether the parts really move like this, past each other and through nothing: checks/check_steps.py)
 'use strict';
-const path = require('path'), { open } = require('./chrome.js'), DESIGNS = require('./instructions_cases.js'), only = process.argv.slice(2);
+const path = require('path'), { open } = require('./chrome.js'), DESIGNS = require('./instructions_cases.js'), { IN_PAGE } = require('./no_words.js'), only = process.argv.slice(2);
 const inPage = async (bed, use, params) => {
   const G = gfd, I = Instructions, wrong = []; G.open({ v: 2, defaults: ShareCode.DEFAULTS.length - 1, use, load: 'medium', bed, chosen: true, params }, '');
   const d = I.design(G), kit = await I.build(d), l = Repair.list(d, kit), Q = I.pieces(d, kit), L = d.list, seen = new Set(l.tiles.flatMap(t => t.plan)); let n = 0;
@@ -12,8 +12,8 @@ const inPage = async (bed, use, params) => {
   const look = (id, k, tile) => {
     let p; const what = id + (k === undefined ? '' : ` of drawer ${k}`); try { p = Repair.path(d, kit, id, k); } catch (e) { wrong.push(`${what}: ${e.message}`); return; } n += p.steps.length;
     if (!p.steps.length || p.steps.some((s, i) => s.no !== i + 1 || !s.title)) wrong.push(`${what}: steps without a number or words`);
-    const off = new Set(), words = p.steps.map(s => s.title + '. ' + s.note).join(' ');
-    for (const s of p.steps) {
+    const off = new Set(), words = p.steps.map(s => s.title + '.').join(' ');
+    for (const s of p.steps) { for (const t of noWords.step(s, d, kit)) wrong.push(`${what}, ${s.id}: it says “${t}”`);
       const all = [...s.done, ...s.still, ...s.move.flatMap(m => m.pieces)]; for (const q of all) if (!q || !kit.mesh.has(q.mesh)) wrong.push(`${what}, ${s.id}: a piece that is not there`);
       // nothing stands in a picture twice, or while it lies on the table
       const at = all.map(q => q.mesh + q.at.map(v => v.toFixed(2))); if (new Set(at).size !== at.length) wrong.push(`${what}, ${s.id}: ${at.find((x, i) => at.indexOf(x) !== i)} twice`);
@@ -75,7 +75,7 @@ const SAME = { 'the same drawer, alike': { num_drawers: 3, label_texts: ['Low', 
   const web = await open({ dir: path.join(__dirname, '..') }), { send, run, until, errors } = web.first; let bad = 0, n = 0, paths = 0;
   try {
     await send('Runtime.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: "try { localStorage.setItem('gfd-intro-seen', '1') } catch (_) {}" }); await send('Page.navigate', { url: web.url });
-    if (!await until("window.gfd && gfd.state && window.Repair && window.InstructionsView && gfd.engine !== 'loading'", 90)) throw new Error('the page did not load');
+    if (!await until("window.gfd && gfd.state && window.Repair && window.InstructionsView && gfd.engine !== 'loading'", 90)) throw new Error('the page did not load'); await run(IN_PAGE);
     const all = [...Object.entries(DESIGNS).map(([name, d]) => [name, `(${inPage})(...${JSON.stringify(d.slice(0, 3))})`]), ['by hand', `(${byHand})()`], ...Object.entries(SAME).map(([name, p]) => [name, `(${sameDrawer})(${JSON.stringify(p)})`])];
     for (const [name, code] of all) { if (only.length && !only.some(o => name.startsWith(o))) continue; const r = await run(code), w = r && r.wrong ? r.wrong : ['no answer']; for (const e of errors.splice(0)) w.push(e.slice(0, 300)); for (const x of w) console.log(`WRONG ${name}: ${x}`); bad += w.length; n += r && r.n || 0; paths += r && r.paths || 0; }
   } catch (e) { bad++; console.log('WRONG', e.message); } finally { await web.close(); }

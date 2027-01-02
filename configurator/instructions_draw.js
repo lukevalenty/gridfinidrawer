@@ -157,7 +157,7 @@ function arrows(step, kit) {
     }
     number();
   }
-  return o;
+  return [...o, ...(step.extra || [])];
 }
 // all arrows of a step in a view that stands at x, y; where some come first, they carry a small number
 function allArrows(p, pic, step, v, x, y, w, alpha = 1) {
@@ -175,7 +175,13 @@ function arrow(p, pts, w, alpha = 1) {
   p.line(shaft, { stroke: PAPER, lw: w * 1.75, alpha }); p.poly(tip, { fill: PAPER, stroke: PAPER, lw: w * 0.75, alpha }); p.line(shaft, { stroke: INK, lw: w, alpha }); p.poly(tip, { fill: INK, alpha });
 }
 
-// ---------------------------------------------------------------- small signs, drawn in a square of side s at x, y
+// ---------------------------------------------------------------- small signs, drawn in a square of side s at x, y. No letters and no words in any of them
+const GREY = '#dfe2e6';
+// a square of 100 by 100 to draw in
+function grid(p, x, y, s) { const c = s / 100, T = l => l.map(q => [x + q[0] * c, y + q[1] * c]); return { line: (l, w, stroke = INK, cap) => p.line(T(l), { stroke, lw: w * c, cap }), poly: (l, fill, w) => p.poly(T(l), { fill, ...(w ? { stroke: INK, lw: w * c } : {}) }), rect: (a, b, w, h, fill, lw) => p.rect(x + a * c, y + b * c, w * c, h * c, { r: 3 * c, fill, ...(lw ? { stroke: INK, lw: lw * c } : {}) }), arrow: (l, w) => arrow(p, T(l), w * c) }; }
+// a finger whose tip is at t; a: the way it points, in degrees
+function finger(q, t, a) { const c = Math.cos(a * RAD), s = Math.sin(a * RAD), T = l => l.map(([u, v]) => [t[0] + u * c - v * s, t[1] + u * s + v * c]), round = (u, r, k) => { const o = []; for (let b = -90; b <= 90; b += 15) o.push([u + Math.cos(b * RAD) * k, Math.sin(b * RAD) * r]); return o; }, o = [[-34, -13], ...round(-12, 13, 12), [-34, 13]]; q.poly(T(o), PAPER); q.line(T(o), 4.5); q.poly(T([[-17, -7], ...round(-10, 7, 6), [-17, 7]]), GREY, 2.5); }
+function phone(q) { q.rect(20, 4, 60, 92, INK); q.rect(26, 14, 48, 70, PAPER); }
 const SIGN = {
   over(p, x, y, s) {                    // turn it over: a plate, and an arrow round it
     const w = s * 0.055, c = [x + s / 2, y + s * 0.62], arc = []; for (let a = 200; a <= 335; a += 15) arc.push([c[0] + Math.cos(a * RAD) * s * 0.4, c[1] + Math.sin(a * RAD) * s * 0.46]);
@@ -193,11 +199,35 @@ const SIGN = {
   apart(p, x, y, s) {                   // taking apart: two halves, each with an arrow away from the other
     const w = s * 0.055; for (const v of [-1, 1]) { const c = x + s / 2; p.rect(v < 0 ? c - s * 0.24 : c + s * 0.04, y + s * 0.14, s * 0.2, s * 0.42, { r: s * 0.03, fill: '#dfe2e6', stroke: INK, lw: w * 0.8 }); arrow(p, [[c + v * s * 0.06, y + s * 0.8], [c + v * s * 0.5, y + s * 0.8]], w * 1.3); }
   },
-  rocks(p, x, y, s) {                   // only if it rocks: a plate that stands crooked, and a question mark
-    const w = s * 0.055, a = -9 * RAD, c = [x + s * 0.5, y + s * 0.74], T = (u, v) => [c[0] + u * s * Math.cos(a) - v * s * Math.sin(a), c[1] + u * s * Math.sin(a) + v * s * Math.cos(a)];
-    p.line([[x + s * 0.06, y + s * 0.93], [x + s * 0.94, y + s * 0.93]], { stroke: INK, lw: w }); p.poly([T(-0.36, -0.08), T(0.36, -0.08), T(0.36, 0.13), T(0.27, 0.13), T(0.27, 0.03), T(-0.27, 0.03), T(-0.27, 0.13), T(-0.36, 0.13)], { fill: '#dfe2e6', stroke: INK, lw: w * 0.8 });
-    p.text('?', x + s * 0.5, y + s * 0.5, { size: s * 0.56, bold: true, align: 'center' });
+  // it rocks: a plate that stands crooked, and an arrow up and one down beside it
+  rocks(p, x, y, s) { const q = grid(p, x, y, s), a = -9 * RAD, T = (u, v) => [50 + u * Math.cos(a) - v * Math.sin(a), 68 + u * Math.sin(a) + v * Math.cos(a)]; q.line([[6, 90], [94, 90]], 5.5); q.poly([T(-36, -8), T(36, -8), T(36, 14), T(27, 14), T(27, 3), T(-27, 3), T(-27, 14), T(-36, 14)], GREY, 4.5); q.arrow([[14, 48], [14, 14]], 6); q.arrow([[86, 10], [86, 44]], 6); },
+  // it stands firmly: the same plate, level
+  stands(p, x, y, s) { const q = grid(p, x, y, s); q.line([[6, 90], [94, 90]], 5.5); q.poly([[14, 62], [86, 62], [86, 87], [77, 87], [77, 73], [23, 73], [23, 87], [14, 87]], GREY, 4.5); right(p, x + s * 0.5, y + s * 0.3, s * 0.2); },
+  // it snaps in: the barb of one part behind the shoulders of the other, and short rays round the joint
+  click(p, x, y, s) {
+    const q = grid(p, x, y, s); q.poly([[4, 30], [54, 30], [54, 43], [41, 43], [41, 36], [18, 36], [18, 68], [41, 68], [41, 61], [54, 61], [54, 74], [4, 74]], GREY, 4.5); q.poly([[22, 52], [37, 40], [37, 47], [60, 47], [60, 30], [96, 30], [96, 74], [60, 74], [60, 57], [37, 57], [37, 64]], INK);
+    for (const v of [-1, 1]) for (const a of [-34, 0, 34]) { const c = [57, v < 0 ? 31 : 73], d = [Math.sin(a * RAD), v * Math.cos(a * RAD)]; q.line([[c[0] + d[0] * 9, c[1] + d[1] * 9], [c[0] + d[0] * 25, c[1] + d[1] * 25]], 5.5, INK, 'round'); }
   },
+  // a handle that stands out comes down: seen from the side, and an arrow along its way
+  fold(p, x, y, s) { const q = grid(p, x, y, s), arc = []; for (let a = 8; a <= 74; a += 6) arc.push([34 + Math.cos(a * RAD) * 54, 24 + Math.sin(a * RAD) * 54]); q.rect(8, 6, 15, 88, GREY, 4.5); q.line([[34, 24], [90, 24]], 10, '#aeb3bb', 'round'); q.line([[34, 24], [34, 84]], 11, INK, 'round'); q.line([[23, 24], [34, 24]], 8); q.arrow(arc, 6); },
+  // a piece is bent until it breaks off
+  snap(p, x, y, s) { const q = grid(p, x, y, s), arc = []; for (let a = -62; a <= 18; a += 8) arc.push([46 + Math.cos(a * RAD) * 47, 50 + Math.sin(a * RAD) * 47]); q.poly([[4, 34], [52, 34], [45, 42], [54, 49], [46, 58], [4, 58]], GREY, 4.5); q.poly([[61, 45], [90, 76], [74, 92], [45, 64], [56, 62], [53, 53]], INK); q.arrow(arc, 6); },
+  // two fingers at once: from both sides, or down on both sides
+  squeeze(p, x, y, s) { const q = grid(p, x, y, s); q.rect(37, 14, 26, 74, GREY, 4.5); finger(q, [35, 51], 0); finger(q, [65, 51], 180); },
+  press(p, x, y, s) { const q = grid(p, x, y, s); q.rect(36, 26, 28, 66, GREY, 4.5); for (const X of [4, 64]) q.rect(X, 62, 32, 11, INK); finger(q, [18, 61], 90); finger(q, [82, 61], 90); },
+  // a springy part that hangs down, and one that is level
+  hangs(p, x, y, s) { const q = grid(p, x, y, s); q.rect(2, 26, 26, 13, GREY, 4.5); q.rect(76, 26, 22, 13, GREY, 4.5); q.poly([[28, 26], [74, 49], [69, 61], [28, 40]], INK); wrong(p, x + s * 0.34, y + s * 0.76, s * 0.19); },
+  level(p, x, y, s) { const q = grid(p, x, y, s); q.rect(2, 26, 26, 13, GREY, 4.5); q.rect(76, 26, 22, 13, GREY, 4.5); q.poly([[28, 26], [72, 26], [72, 39], [28, 39]], INK); right(p, x + s * 0.5, y + s * 0.72, s * 0.19); },
+  // the same springy part, pushed down
+  drop(p, x, y, s) { const q = grid(p, x, y, s); q.rect(2, 26, 26, 13, GREY, 4.5); q.rect(76, 26, 22, 13, GREY, 4.5); q.poly([[28, 26], [74, 49], [69, 61], [28, 40]], INK); q.arrow([[58, 2], [58, 34]], 7); },
+  // the two arms of a handle are spread apart
+  spread(p, x, y, s) { const q = grid(p, x, y, s); q.line([[32, 18], [32, 82], [68, 82], [68, 18]], 11, INK, 'round'); q.arrow([[22, 24], [0, 24]], 7); q.arrow([[78, 24], [100, 24]], 7); },
+  // tools, where a repair needs one: pliers that break a bar, a screwdriver that lifts a key out
+  pliers(p, x, y, s) { const q = grid(p, x, y, s); for (const v of [-1, 1]) { const X = a => 50 + v * a; q.line([[X(-7), 8], [X(-15), 26], [X(0), 46], [X(20), 96]], 12, INK, 'round'); } q.rect(6, 12, 34, 11, GREY, 4); q.rect(60, 12, 34, 11, GREY, 4); },
+  driver(p, x, y, s) { const q = grid(p, x, y, s); q.poly([[4, 62], [40, 62], [40, 74], [52, 74], [52, 94], [4, 94]], GREY, 4.5); q.line([[46, 68], [72, 38]], 7); q.line([[74, 36], [92, 15]], 19, INK, 'round'); q.arrow([[22, 52], [22, 16]], 7); },
+  // a telephone that shows how it goes, and one that helps when a part is broken
+  film(p, x, y, s) { const q = grid(p, x, y, s); phone(q); q.poly([[41, 34], [41, 62], [64, 48]], INK); },
+  broke(p, x, y, s) { const q = grid(p, x, y, s); phone(q); q.poly([[32, 38], [48, 34], [44, 44], [51, 50], [46, 60], [32, 64]], GREY, 3.5); q.poly([[56, 31], [69, 28], [69, 54], [54, 58], [59, 48], [52, 42]], GREY, 3.5); },
   pair(p, x, y, s) { for (const i of [0, 1]) { const q = x + s * (0.06 + 0.45 * i); p.rect(q, y + s * 0.25, s * 0.43, s * 0.55, { r: s * 0.03, fill: '#dfe2e6', stroke: INK, lw: s * 0.05 }); for (const j of [1, 2]) p.line([[q, y + s * (0.25 + 0.183 * j)], [q + s * 0.43, y + s * (0.25 + 0.183 * j)]], { stroke: INK, lw: s * 0.035 }); } },
 };
 // no tools: a screwdriver and a hammer, crossed out
@@ -227,14 +257,17 @@ function layout(p, step, w, h, o) {
   L.cells = a.cells; L.head = Math.max(a.bottom, m + no, step.marks.length || step.times ? m + L.sign * 1.15 : 0) + 4 * u;
   const z = o.zoom ? step.zoom.length : 0; let main = { x: m, y: L.head, w: w - 2 * m, h: h - L.head - m * 0.6 };
   if (wide) { const x = Math.max(...L.cells.map(c => c.x + c.w)) + 16 * u; main = { x, y: m, w: (step.marks.length || step.times ? right : w - m) - x, h: h - 1.6 * m }; }      // a low, wide screen: the parts stand to the left of the picture
-  // the sentence stands under the picture, in as many lines as it needs
-  if (step.note) { const size = t * 1.45, l = ['']; for (const word of step.note.split(' ')) { const a = l[l.length - 1], b = a ? a + ' ' + word : word; if (a && p.measure(b, size, true) > main.w) l.push(word); else l[l.length - 1] = b; }
-    const high = l.length * size * 1.25 + size * 0.45; L.note = { x: main.x + main.w / 2, y: main.y + main.h - high + size * 1.3, size, lines: l }; main = { ...main, h: main.h - high }; }
+  // what tells that the step is done stands under the picture, as a row of signs (until, in instructions.js)
+  const signs2 = () => { if (!(step.until || []).length) return;
+    const size = t * 1.75; let S = Math.max(38, 50 * u); const row = S => { let x = 0; const l = step.until.map((q, i) => { const [k, n] = [].concat(q), arrow = i > 0 && k !== 'level' ? S * 0.85 : i ? S * 0.25 : 0, tw = n ? p.measure(`${n}×`, size, true) + S * 0.12 : 0, no = typeof k === 'number', o = { k, n, no, arrow, from: x, x: x + arrow + tw, tx: x + arrow }; x = o.x + (no ? p.measure(String(k), S * 0.8, true) : S); return o; }); return { l, w: x }; };
+    let r = row(S); if (r.w > main.w) { S *= main.w / r.w; r = row(S); } const high = S + 8 * u; L.until = { ...r, S, size, x: main.x + (main.w - r.w) / 2, y: main.y + main.h - S }; main = { ...main, h: main.h - high };
+  };
   L.zooms = [];
   if (z) {
-    if (main.w > main.h * 1.05) { const s = Math.min(main.w * 0.32, (main.h - 6 * u * (z - 1)) / z, main.h * 0.72); main.w -= s + 8 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + main.w + 8 * u, y: main.y + (main.h - z * s - (z - 1) * 6 * u) / 2 + i * (s + 6 * u), s }); }
-    else { const s = Math.min(main.h * 0.3, (main.w - 8 * u * (z - 1)) / z, main.w * 0.5); main.h -= s + 6 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + (main.w - z * s - (z - 1) * 8 * u) / 2 + i * (s + 8 * u), y: main.y + main.h + 6 * u, s }); }
-  }
+    if (main.w > main.h * 1.05) {      // (beside the picture, as high as there is room; the signs stand under the picture alone)
+      const s = Math.min(main.w * 0.32, (main.h - 6 * u * (z - 1)) / z, main.h * 0.72); main.w -= s + 8 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + main.w + 8 * u, y: main.y + (main.h - z * s - (z - 1) * 6 * u) / 2 + i * (s + 6 * u), s }); signs2(); }
+    else { signs2(); const s = Math.min(main.h * 0.3, (main.w - 8 * u * (z - 1)) / z, main.w * 0.5); main.h -= s + 6 * u; for (let i = 0; i < z; i++) L.zooms.push({ x: main.x + (main.w - z * s - (z - 1) * 8 * u) / 2 + i * (s + 8 * u), y: main.y + main.h + 6 * u, s }); }
+  } else signs2();
   if (step.frame && main.h > main.w * 0.95) { const f = main.w * 0.95; main = { ...main, y: main.y + (main.h - f) * 0.35, h: f }; }
   L.main = main; return L;
 }
@@ -243,7 +276,10 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
   const { u, t } = L;
   if (step.no) p.text(String(step.no), x + L.m, y + L.m + L.no * 0.76, { size: L.no, bold: true });
   if (L.times) times(p, x + L.times.x, y + L.times.y, L.times.s, step.times);
-  if (L.note) L.note.lines.forEach((l, i) => p.text(l, x + L.note.x, y + L.note.y + i * L.note.size * 1.25, { size: L.note.size, bold: true, align: 'center' }));
+  if (L.until) { const { S, size, l } = L.until, X = x + L.until.x, Y = y + L.until.y; for (const q of l) {
+    if (q.arrow > S * 0.5) arrow(p, [[X + q.from + S * 0.14, Y + S * 0.5], [X + q.from + q.arrow - S * 0.14, Y + S * 0.5]], S * 0.075);
+    if (q.n) p.text(`${q.n}×`, X + q.tx, Y + S * 0.5 + size * 0.36, { size, bold: true }); if (q.no) p.text(String(q.k), X + q.x, Y + S * 0.79, { size: S * 0.8, bold: true }); else SIGN[q.k](p, X + q.x, Y, S);
+  } }
   for (const s of L.signs) SIGN[s.k](p, x + s.x, y + s.y, L.sign);
   for (const c of L.cells) {
     const im = stamps(c.q, c.w, c.th, step); p.image(im, x + c.x, y + c.y, c.w, c.th);
@@ -252,21 +288,30 @@ function furniture(p, pic, step, L, x, y, dpr, stamps) {
 }
 function zooms(p, pic, step, L, x, y, dpr, line, atTime) {
   L.zooms.forEach((z, i) => {
-    const q = step.zoom[i], v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(step, q.t === undefined ? atTime : q.t); for (const m of pic.movers) m.g.visible = !q.hide;      // (hide: without what moves)
+    const q = step.zoom[i], own = q.step ? { done: [], still: [], move: [], show: 0, turned: step.turned, ...q.step } : step; if (own !== pic.step) pic.load(own);      // (step: another picture than that of the step, such as the wrong way)
+    const v = pic.look(q.at, q.span, q.cam, z.s, z.s); pic.set(own, q.t === undefined ? atTime : q.t); for (const m of pic.movers) m.g.visible = !q.hide;      // (hide: without what moves)
     const c = pic.still(v, dpr, line), g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.beginPath(); g.arc(c.width / 2, c.height / 2, c.width / 2 - 1, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
     p.image(c, x + z.x, y + z.y, z.s, z.s); p.circle(x + z.x + z.s / 2, y + z.y + z.s / 2, z.s / 2 - 0.6, { stroke: INK, lw: Math.max(1.2, 1.6 * L.u) }); for (const m of pic.movers) m.g.visible = true;
-    if (q.arrow) { const pts = [q.arrow.from, q.arrow.to].map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), k = Math.max(3, 4.6 * L.u); arrow(p, pts, k); if (q.arrow.n) number(p, pts, k, q.arrow.n); }
+    if (q.arrow) { const pts = (q.arrow.pts || [q.arrow.from, q.arrow.to]).map(a => { const s = pic.spot(a, v); return [x + z.x + s[0], y + z.y + s[1]]; }), k = Math.max(3, 4.6 * L.u); arrow(p, pts, k); if (q.arrow.n) number(p, pts, k, q.arrow.n); }
     if (q.size) {                         // how far something stands out: a line between two marks, and the measure
       const [a, b] = [q.size.from, q.size.to].map(e => { const s = pic.spot(e, v); return [x + z.x + s[0], y + z.y + s[1]]; }), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], sg = n[1] < 0 ? -1 : 1, g = z.s * 0.05, c = [(a[0] + b[0]) / 2 + n[0] * sg * z.s * 0.1, (a[1] + b[1]) / 2 + n[1] * sg * z.s * 0.1], f = z.s * 0.095, lw = Math.max(1.4, z.s * 0.014);
       for (const [k, col] of [[2.6, PAPER], [1, INK]]) { p.line([a, b], { stroke: col, lw: lw * k }); for (const e of [a, b]) p.line([[e[0] - n[0] * g, e[1] - n[1] * g], [e[0] + n[0] * g, e[1] + n[1] * g]], { stroke: col, lw: lw * k }); }
       const tw = p.measure(q.size.text, f, true); p.rect(c[0] - tw / 2 - f * 0.25, c[1] - f * 0.55, tw + f * 0.5, f * 1.25, { r: f * 0.25, fill: PAPER }); p.text(q.size.text, c[0], c[1] + f * 0.42, { size: f, bold: true, align: 'center' });
     }
-    if (q.ok) right(p, x + z.x + z.s * 0.84, y + z.y + z.s * 0.84, Math.max(9, z.s * 0.115));
+    if (q.ok || q.bad) (q.ok ? right : wrong)(p, x + z.x + z.s * 0.84, y + z.y + z.s * 0.84, Math.max(9, z.s * 0.115));
   });
+  if (pic.step !== step) pic.load(step);
 }
+// so it is wrong: a cross
+function wrong(p, x, y, r) { const k = r * 0.38; p.circle(x, y, r, { fill: '#c62828', stroke: PAPER, lw: r * 0.2 }); for (const v of [-1, 1]) p.line([[x - k, y - k * v], [x + k, y + k * v]], { stroke: PAPER, lw: r * 0.28, cap: 'round' }); }
 // so it is right: a tick, black and white on paper too
 function right(p, x, y, r) { p.circle(x, y, r, { fill: '#1f7a45', stroke: PAPER, lw: r * 0.2 }); p.line([[x - r * 0.45, y + r * 0.04], [x - r * 0.1, y + r * 0.4], [x + r * 0.5, y - r * 0.36]], { stroke: PAPER, lw: r * 0.26, cap: 'round' }); }
-function view(pic, step, w, h) { const A = arrows(step, pic.kit); return step.frame ? { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) } : pic.fit(pic.corners(step, step.zoom.length && !step.move.some(m => m.pts) ? [] : A.flatMap(a => a.pts)), step.cam[0], step.cam[1], w, h); }
+function view(pic, step, w, h) {
+  const A = arrows(step, pic.kit); if (step.frame) return { ...pic.look(step.frame.at, step.frame.span * Math.max(1, Math.min(w, h) / w), step.frame.cam, w, h), px: Math.min(w / step.frame.span, h / (step.frame.span * 0.62)) };
+  const see = l => pic.fit(pic.corners(step, l), step.cam[0], step.cam[1], w, h), all = A.filter(a => a.n || !step.zoom.length || step.move.some(m => m.pts)), v = see(all.flatMap(a => a.pts));
+  // (the number stands before the start of its arrow: that has to be in the picture too)
+  return !all.some(a => a.n) ? v : see(all.flatMap(a => { if (!a.n) return a.pts; const [q, r] = a.pts, l = Math.hypot(...q.map((x, i) => x - r[i])) || 1, k = Math.min(w, h) * 0.085 / v.px / l; return [...a.pts, q.map((x, i) => x + (x - r[i]) * k)]; }));
+}
 // a whole step, still, as on paper
 function card(p, pic, step, x, y, w, h, o) {
   const L = layout(p, step, w, h, o); furniture(p, pic, step, L, x, y, o.dpr, o.stamps); pic.load(step);
@@ -286,5 +331,5 @@ function canvasPainter(g) {
     image: (c, x, y, w, h) => g.drawImage(c, x, y, w, h), measure: (t, s, b) => { g.font = font(s, b); return g.measureText(t).width; },
     text: (t, x, y, o) => { g.font = font(o.size, o.bold); g.fillStyle = o.color || INK; g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y); } };
 }
-root.InstructionsDraw = { Pictures, layout, furniture, zooms, view, arrows, arrow, allArrows, card, stamper, canvasPainter, noTools, SIGN, INK, PAPER, FONT };
+root.InstructionsDraw = { Pictures, layout, furniture, zooms, view, arrows, arrow, allArrows, card, stamper, canvasPainter, noTools, SIGN, right, wrong, INK, PAPER, FONT };
 })(window);

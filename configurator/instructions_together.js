@@ -67,7 +67,7 @@ function turned(m, turn) {
 function steps({ C, bits, base, parts, kit, plan }) {
   // own: the plugs in the bottom of a cabinet. They go where it goes
   const S = [], cols = Math.max(...C.map(c => c.c)) + 1, floor = C.filter(c => !c.r), W = Math.max(...C.map(c => c.x1 - c.x0)), H = Math.min(...C.map(c => c.high - c.low)), up = Math.max(50, Math.min(110, H * 0.5)), out = Math.max(26, Math.min(40, W * 0.16)), own = new Map(C.map(c => [c, []])), body = c => [...c.pieces, ...own.get(c)], all = l => l.flatMap(body), under = c => base && !c.r ? [...c.base, ...c.feet] : [];
-  const add = s => S.push({ kind: 'build', times: 0, done: [], still: [], move: [], zoom: [], marks: [], cam: [30, 24], show: 0, turned: '', ...s, parts: s.parts || [] }), go = (pieces, t, more) => ({ pieces, path: [{ t }, { t: [0, 0, 0] }], turn: 0, ...more });
+  const add = s => S.push({ until: [], kind: 'build', times: 0, done: [], still: [], move: [], zoom: [], marks: [], cam: [30, 24], show: 0, turned: '', ...s, parts: s.parts || [] }), go = (pieces, t, more) => ({ pieces, path: [{ t }, { t: [0, 0, 0] }], turn: 0, ...more });
   const entry = (key, name) => { let i = plan.findIndex(e => e.key === key); if (i < 0) i = plan.push({ key, part: key, name }) - 1; return i; };
   // a part of the list: small ones by kind, cabinets by name. One cabinet is one picture of all its pieces, seen as it stands
   const small = (kind, n, show = parts[kind]) => ({ i: entry(kind, NAMES[kind]), n, show, name: NAMES[kind] }), whole = l => many(l, c => c.look).map(k => { const c = l.find(c => c.look === k); return { i: -1, n: l.filter(c => c.look === k).length, show: { mesh: c.pieces[0].mesh, all: c.pieces, inks: [], paint: 'cab ' + k, at: [0, 0, 0] }, name: c.name }; });
@@ -80,6 +80,10 @@ function steps({ C, bits, base, parts, kit, plan }) {
   // the cabinets of a row come down from the left to the right when keys lie between them: each one onto the half of the key that is there
   const order = (l, keys) => { const s = [...l].sort((a, b) => a.c - b.c); let n = 0; return s.map((c, i) => { if (i && keys.some(k => k.cells.includes(c) && k.cells.includes(s[i - 1]))) n++; return [c, n]; }); }, down = (l, keys) => order(l, keys).map(([c, turn]) => ({ ...go([...body(c), ...keys.filter(k => k.cells[0] === c).map(k => k.piece)], [0, 0, up]), turn }));
 
+  // cabinets on their backs, seen from the side: fronts level, with something under the one that is less deep, and a cross for lying there without it
+  const even = (l, short, prop, far) => { const low = new Set(short), z = Math.min(...l.map(c => c.low)), zs = Math.max(...l.map(c => c.high)), x0 = Math.min(...l.map(c => c.x0)), x1 = Math.max(...l.map(c => c.x1)), y0 = Math.min(...l.map(c => c.y0)), q = { at: [(x0 + x1) / 2, (y0 + far) / 2, z], span: Math.hypot(x1 - x0, far - y0) * 1.12, cam: [0, 8] };
+    const lie = drop => ({ still: [...l.flatMap(c => body(c).map(p => drop && low.has(c) ? { ...p, at: add3(p.at, [0, far - c.y1, 0]) } : p)), ...(drop ? [] : prop)] }); return [{ ...q, step: lie(false), ok: true }, { ...q, step: lie(true), bad: true }]; };
+
   // plugs in the bottoms: before anything stands. The rows are drawn apart and seen from below
   const low = take(x => x.kind === 'sbs_plug' && !x.top);
   if (low.length) { const lift = c => [0, 0, c.r * out * 2.6], l = low.map(x => ({ ...x, piece: { ...x.piece, at: add3(x.piece.at, lift(x.cells[0])) } })); add({ id: 'plugs', title: 'Push the plugs into these pockets in the bottoms of the cabinets', done: C.flatMap(c => c.pieces.map(q => ({ ...q, at: add3(q.at, lift(c)) }))), move: [inn(l, 1)], parts: count(l), zoom: close(l, 1, [32, -30]), cam: [28, -24] }); for (const x of low) own.get(x.cells[0]).push(x.piece); }
@@ -88,9 +92,9 @@ function steps({ C, bits, base, parts, kit, plan }) {
   if (base) {
     const f = floor[0], ring = f.base, F = f.feet, m = mid(F[0]), z = Math.min(...ring.map(q => kit.mesh.get(q.mesh).box[0][2] + q.at[2])), lift = Math.max(26, Math.min(40, W * 0.16)), zoom = [{ at: [m[0], m[1], z - lift / 2], span: lift + 44, cam: [32, 30], arrow: { from: [m[0], m[1], z - lift + 9], to: [m[0], m[1], z - 1] } }], n = floor.length;
     const same = many(floor, c => c.look), rings = same.map(k => { const c = floor.find(c => c.look === k); return { i: entry('floor_base', NAMES.floor_base), n: floor.filter(c => c.look === k).length, show: { ...c.base[0] }, name: NAMES.floor_base }; });
-    add({ id: 'base_feet', title: `Turn ${n > 1 ? 'each' : 'the'} floor base over and push its feet in until they click`, turned: 'over', times: n > 1 ? n : 0, still: ring, move: [{ ...go(F, [0, 0, -lift]), each: true }], marks: ['over'], parts: [...rings, small('base_foot', floor.reduce((a, c) => a + c.feet.length, 0), F[0])], cam: [32, 38], zoom });
+    add({ id: 'base_feet', title: `Turn ${n > 1 ? 'each' : 'the'} floor base over and push its feet in until they click`, turned: 'over', times: n > 1 ? n : 0, still: ring, move: [{ ...go(F, [0, 0, -lift]), each: true }], marks: ['over'], until: [['click', F.length]], parts: [...rings, small('base_foot', floor.reduce((a, c) => a + c.feet.length, 0), F[0])], cam: [32, 38], zoom });
     if (n > 1) add({ id: 'bases', title: 'Stand the bases side by side where the cabinets will stand, word “front” to the front', move: floor.map((c, i) => ({ ...go(under(c), [(i - (n - 1) / 2) * 60, 0, 0]) })), cam: [28, 34] });
-    add({ id: 'base_shims', title: 'Only if a base rocks: pull that foot out, put a shim over it, and push it back in', note: 'Only if it rocks', turned: 'over', done: [...ring, ...F.slice(1)], move: [{ ...go([f.shim], [0, 0, -lift * 0.6]) }, { ...go([F[0]], [0, 0, -lift * 1.5]), turn: 1 }], marks: ['over'], parts: [small('base_shim', 4 * n, f.shim)], cam: [32, 38], zoom });
+    add({ id: 'base_shims', title: 'Only if a base rocks: pull that foot out, put a shim over it, and push it back in', until: ['stands', 'next'], turned: 'over', done: [...ring, ...F.slice(1)], move: [{ ...go([f.shim], [0, 0, -lift * 0.6]) }, { ...go([F[0]], [0, 0, -lift * 1.5]), turn: 1 }], marks: ['rocks', 'over'], parts: [small('base_shim', 4 * n, f.shim)], cam: [32, 38], zoom });
     if (keys.length) add({ id: 'half_keys', title: 'Push each key halfway into the bottom of the cabinet on its left. The other half stays outside', turned: 'back', done: all(row.filter(c => keys.some(k => k.cells[0] === c))), move: [inn(keys, 1)], parts: count(keys), zoom: close(keys, 1, [24, 34]), cam: [24, 34] });
     held.push(...keys); there = row;
     add({ id: 'base', title: `Set the ${n > 1 ? 'cabinets on their bases' : 'cabinet on its base'}${keys.length ? ', from left to right: each one goes down onto the keys of the one before' : ''}`, done: floor.flatMap(under), move: down(row, keys), parts: whole(row), cam: [30, 20] });
@@ -99,7 +103,7 @@ function steps({ C, bits, base, parts, kit, plan }) {
     if (keys.length) {
       // laid on their backs, fronts level: what is less deep needs something under it
       const l = row.filter(c => keys.some(k => k.cells.includes(c))), far = Math.max(...l.map(c => c.y1)), short = l.filter(c => far - c.y1 > 3), prop = short.map(c => { const id = `prop ${c.c}`; kit.mesh.set(id, block([c.x0 + 14, c.y1, c.low + 8], [c.x1 - 14, far, Math.min(c.high - 8, c.low + 170)])); return { mesh: id, inks: [], paint: '', hex: '#d9c7a3', at: [0, 0, 0] }; });
-      add({ id: 'keys_bottom', title: `Lay the ${l.length > 2 ? 'lowest cabinets' : 'two cabinets'} on their backs, side by side, fronts level${short.length ? ' (put something under the one that is less deep)' : ''}, and push the keys into their bottoms`, ...(short.length ? { note: 'Fronts level' } : {}), turned: 'back', done: [...all(l), ...prop], move: [inn(keys, 1)], parts: [...whole(l), ...count(keys)], zoom: close(keys, 1, [24, 34]), cam: [24, 34], marks: ['pair'] });
+      add({ id: 'keys_bottom', title: `Lay the ${l.length > 2 ? 'lowest cabinets' : 'two cabinets'} on their backs, side by side, fronts level${short.length ? ' (put something under the one that is less deep)' : ''}, and push the keys into their bottoms`, turned: 'back', done: [...all(l), ...prop], move: [inn(keys, 1)], parts: [...whole(l), ...count(keys)], zoom: [...close(keys, 1, [24, 34]), ...(short.length ? even(l, short, prop, far) : [])], cam: [24, 34], marks: ['pair'] });
       held.push(...keys); there = l; shown = true;
       const c = [0, far, Math.min(...l.map(c => c.low))], r = [1, 0, 0, -90]; add({ id: 'stand', title: 'Stand them up together', move: [{ pieces: [...all(l), ...keys.map(x => x.piece)], path: [{ t: [0, 0, 0], r, c }, { t: [0, 0, 0] }], turn: 0 }], cam: [30, 22], marks: ['pair'] });
     }
@@ -116,7 +120,7 @@ function steps({ C, bits, base, parts, kit, plan }) {
     shown = true; held.push(...k); there = [...there, ...l];
   }
   tops(null);
-  S.forEach((s, i) => { s.no = i + 1; }); const whole1 = [...C.flatMap(c => [...under(c), ...c.pieces]), ...bits.map(x => x.piece)], inv = [];
+  I.numbered(S); const whole1 = [...C.flatMap(c => [...under(c), ...c.pieces]), ...bits.map(x => x.piece)], inv = [];
   for (const s of S) for (const q of s.parts) { const e = inv.find(x => x.name === q.name && x.i === q.i && x.show.paint === q.show.paint && (q.i < 0 || x.show.mesh === q.show.mesh)); if (e) e.n += q.n; else inv.push({ ...q }); }
   inv.sort((a, b) => (a.i < 0 ? 0 : 1) - (b.i < 0 ? 0 : 1));
   return { steps: S, whole: whole1, pieces: { printed: false, feet: [] }, inventory: inv, tools: false };

@@ -1,7 +1,7 @@
 // The steps against the print plan, in the page: every part that is printed comes in a step, as often as it is printed and by the same name, also what joins several cabinets. Bins show which drawer they are for.
 //   node configurator/tests/project_steps_test.js        (run build.sh first; needs Chrome, see chrome.js)
 'use strict';
-const path = require('path'), { open, wait } = require('./chrome.js'); let bad = 0, n = 0; const ok = (name, v, more = '') => { n++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } };
+const path = require('path'), { open, wait } = require('./chrome.js'), { IN_PAGE } = require('./no_words.js'); let bad = 0, n = 0; const ok = (name, v, more = '') => { n++; if (!v) { bad++; console.error(`BAD  ${name}  ${more}`); } };
 const LINKS = {
   floor: 'name=Floor&printer=H3C&stands=floor&width=4&depth=4&feet=rubber&cabinet=Low&drawers=6&cabinet=High&drawers=4&floor_base=low&stacks=Low,High;Low,High',
   carry: 'name=Carry&printer=H2D&use=carry&width=4&depth=4&cabinet=Under&drawers=6&cabinet=Over&drawers=4&stacks=Under,Over',
@@ -11,8 +11,8 @@ const LINKS = {
   own: 'printer=H2D&own_drawer=200x260x60mm&bins=2*bin+2x2=Clips,fill',
 };
 // in the page: what the steps say (made: their parts), and what the plan says
-const ASK = `window.ask = async all => { const V = InstructionsView, r = all ? await InstructionsTogether.make() : await (async () => { const d = Instructions.design(V.asItStands()), kit = await Instructions.build(d); return { d, kit, plan: Instructions.steps(d, kit) }; })(), P = r.plan;
-  return { steps: P.steps.map(s => ({ id: s.id, title: s.title, times: s.times, parts: s.parts.map(p => [p.n, p.name]), moves: s.move.length, lost: s.move.some(m => m.pieces.some(p => !r.kit.mesh.has(p.mesh))) })), inv: P.inventory.map(p => [p.i, p.n, p.name]), plan: all ? [] : r.d.plan.map(e => [e.part, Instructions.plain(e.name), e.qty]) }; }; 1`;
+const ASK = `${IN_PAGE}; window.ask = async all => { const V = InstructionsView, r = all ? await InstructionsTogether.make() : await (async () => { const d = Instructions.design(V.asItStands()), kit = await Instructions.build(d); return { d, kit, plan: Instructions.steps(d, kit) }; })(), P = r.plan;
+  return { steps: P.steps.map(s => ({ id: s.id, title: s.title, times: s.times, parts: s.parts.map(p => [p.n, p.name]), moves: s.move.length, says: noWords.step(s, all ? null : r.d, r.kit), lost: s.move.some(m => m.pieces.some(p => !r.kit.mesh.has(p.mesh))) })), inv: P.inventory.map(p => [p.i, p.n, p.name]), plan: all ? [] : r.d.plan.map(e => [e.part, Instructions.plain(e.name), e.qty]) }; }; 1`;
 (async () => {
   const web = await open({ dir: path.join(__dirname, '..') });
   try {
@@ -30,6 +30,7 @@ const ASK = `window.ask = async all => { const V = InstructionsView, r = all ? a
         for (const [p, q] of job) want[NAME[p]] = (want[NAME[p]] || 0) + q; for (const [i, q, t] of got[name].all.inv) if (i >= 0) have[t] = (have[t] || 0) + q; const same = o => JSON.stringify(Object.entries(o).sort()); ok(`${name}: what joins the cabinets is in the steps`, same(want) === same(have), `${same(have)} WANTED ${same(want)}`); ok(`${name}: nothing is missing in those pictures`, !got[name].all.steps.some(s => s.lost || !s.title));
       }
     }
+    for (const [name, g] of Object.entries(got)) for (const r of [...g.lists, g.all].filter(Boolean)) for (const s of r.steps) ok(`${name}, ${s.id}: no words but names of parts`, !s.says.length, s.says.join(' | '));
     const ids = r => r.steps.map(s => s.id.replace(/@\d+$/, '')).join(' '), of = (n, i = 0) => got[n].lists[i];
     ok('two stacks on the floor', ids(got.floor.all) === 'base_feet bases base_shims half_keys base tops set tops', ids(got.floor.all)); ok('no cabinet of a project has the base in its own steps', got.floor.lists.every(r => !/base/.test(ids(r)))); ok('a carry handle is folded first', /^Fold the carry handle down/.test(got.carry.all.steps[0].title), got.carry.all.steps[0].title);
     ok('another depth: fronts level', /fronts level \(put something under/.test(got.depths.all.steps[0].title), got.depths.all.steps[0].title); ok('each drawer has its bins, and they their labels first', /drawers bin_labels bins bins/.test(ids(of('bins'))), ids(of('bins'))); ok('they are the bins of that drawer', JSON.stringify(of('bins').steps.filter(s => /^bins/.test(s.id)).map(s => s.parts.map(p => p[0]))) === '[[2],[1,1,1]]', JSON.stringify(of('bins').steps.filter(s => /^bins/.test(s.id))));

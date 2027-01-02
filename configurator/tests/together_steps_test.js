@@ -1,7 +1,7 @@
 // How the cabinets of a project go together (instructions_together.js): every cabinet, key, plug and base comes exactly once, and in an order that can be done.   node tests/together_steps_test.js
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), T = require('../together.js'), { defs } = require('./designs.js'), g = { console, performance }; g.window = g; vm.createContext(g);
-g.Instructions = {}; vm.runInContext(fs.readFileSync(path.join(__dirname, '../instructions_together.js'), 'utf8'), g, { filename: 'instructions_together.js' });
+for (const f of ['instructions.js', 'instructions_together.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), g, { filename: f });
 const I = g.InstructionsTogether, base = Object.fromEntries(defs.params.map(p => [p.name, p.value])), W = o => { const s = { ...base, grid_width: 4, grid_depth: 4, num_drawers: 2, feet_style: 'solid', foot_shape: 'L', ...o }; return k => s[k]; }, near = (a, b) => Math.abs(a - b) < 0.5;
 let bad = 0, checks = 0, seed = 11; const ok = (c, t) => { checks++; if (!c) { bad++; if (bad < 30) console.log('WRONG', t); } }, r = () => (seed = seed * 48271 % 2147483647) / 2147483647, pick = a => a[Math.floor(r() * a.length)];
 // boxes for the pictures: every cabinet has one piece, named after its place
