@@ -30,7 +30,7 @@ if (what === 'pairs') {
       const f = T.board([[look(A), look(B)]]).issues.filter(q => q.level === 'bad' && q.fixes.length); if (!f.length) { i--; continue; }
       const c = pick(pick(f).fixes).changes, on = k => Object.assign({}, ...c.filter(q => q.cells.some(p => p[1] === k)).map(q => q.params)); A = { ...A, ...on(0) }; B = { ...B, ...on(1) };
     }
-    const G = { A: look(A), B: look(B) }, S = k => { const s = T.shape(G[k]); return { box: [s.x0, s.y0, s.z0, s.x1, s.y1, s.z1], keys: s.lines && (G[k]('sbs_enable') ? s.keyY : []), pads: s.pads.flat(), depth: s.keyDepth }; };
+    const G = { A: look(A), B: look(B) }, S = k => { const s = T.shape(G[k]); return { box: [s.x0, s.y0, s.z0, s.x1, s.y1, s.z1], keys: s.lines && (G[k]('sbs_enable') ? s.keyY : []), pads: s.pads.flat(), open: s.open, depth: s.keyDepth, refused: s.refused }; };
     const b = (kind, cols) => ({ kind, cols, board: T.board(cols.map(c => c.map(q => G[q])), true) });
     out.push({ A: js(A), B: js(B), shape: { A: S('A'), B: S('B') }, solid: { A: A.feet_style === 'solid' && A.feet !== false, B: B.feet_style === 'solid' && B.feet !== false }, boards: [b('on', [['A', 'B']]), b('on', [['B', 'A']]), b('by', [['A', 'A'], ['B', 'B']])] });
   }

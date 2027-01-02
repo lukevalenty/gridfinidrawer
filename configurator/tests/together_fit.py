@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Is together.js right?  Builds the real parts of random pairs of cabinets, puts them on and beside each other where together.js says, and compares.
 
-  python3 tests/together_fit.py [PAIRS] [SEED] [mode]      needs node, OpenSCAD (OPENSCAD=...), numpy and manifold3d. JOBS=3: three at a time. About 10 s a pair on one processor
+  python3 tests/together_fit.py [PAIRS] [SEED] [mode]              needs node, OpenSCAD (OPENSCAD=...), numpy and manifold3d. JOBS=3: three at a time. About 10 s a pair on one processor
+  python3 tests/together_fit.py [PAIRS] [SEED] [mode] numbers      the short run, in tests/run.js: builds nothing and needs only node and OpenSCAD. Where the feet, the hollows, the handle's opening and the
+                                                                   key pockets of every cabinet are, by together.js and by the model: both have the same sums, and nobody may change one alone
 
 mode: near (default: two cabinets of one size that differ in a few settings), wild (any two designs of one size), old (ordinary settings only),
       spring (the lock with a spring, 3 to 7 wide),
@@ -10,7 +12,8 @@ Reports for every pair: a miss (together.js says it fits, the parts do not), a f
 """
 import json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
-import numpy as np, manifold3d as m3
+NUMBERS = sys.argv[4:5] == ['numbers']; del sys.argv[4:]
+if not NUMBERS: import numpy as np, manifold3d as m3
 HERE = os.path.dirname(os.path.abspath(__file__)); N, SEED, MODE = (sys.argv[1:] + ['20', '1', 'near'][len(sys.argv) - 1:])[:3]
 MODEL = os.environ.get('MODEL', os.path.normpath(os.path.join(HERE, '../../model/gridfinidrawer.scad'))); SCAD = os.environ.get('OPENSCAD', '/opt/homebrew/bin/openscad'); CELL = 1000
 PARTS = ['part_asm("cabinet_bottom");', 'part_asm("cabinet_top");', 'feet_assembly();', 'if(lk_on()&&lock_type=="spring"){sl_bar(0);sl_bar(sl_S);sl_frame();translate([0,0,sl_up(sl_S)])sl_frame();sl_cover();}else if(lk_on()){lb_bar(0);lb_bar(lb_S);lp_portal();translate([0,0,lb_L])lp_portal();}', 'if(carry_handle)ch_place(false)carry_handle();',
@@ -19,7 +22,7 @@ NAMES = 'bottom top feet lock handle drawer key tall'.split()
 def man(v):
     u, i = np.unique(np.round(v.reshape(-1, 3), 4), axis=0, return_inverse=True); i = i.reshape(-1, 3); i = i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]
     m = m3.Manifold(m3.Mesh64(u, i.astype(np.uint64))); return m
-NUM = 'echo(str("NUM",[panel_x0,panel_y0,cab_z0-panel_t,panel_x1,panel_y1,cab_z1+panel_t],"|",sbs_enable?sbs_key_y():[],"|",ft_big()?[for(p=ft_pads())for(c=p[0])[c[0],c[1],c[2],c[3],c[4]]]:[for(f=ft_feet())[f[0]-foot_d/2,f[0]+foot_d/2,f[1]-foot_d/2,f[1]+foot_d/2]]));'
+NUM = 'echo(str("NUM",[panel_x0,panel_y0,cab_z0-panel_t,panel_x1,panel_y1,cab_z1+panel_t],"|",sbs_enable?sbs_key_y():[],"|",ft_big()?[for(p=ft_pads())for(c=p[0])[c[0],c[1],c[2],c[3],c[4]]]:[for(f=ft_feet())[f[0]-foot_d/2,f[0]+foot_d/2,f[1]-foot_d/2,f[1]+foot_d/2]],"|",ch_slot?ch_open_rect:[],"|",sbs_depth));'
 def build(s):
     code = 'zz=1;' + NUM + ''.join(f'translate([{i * CELL},0,0]){{{c}}}' for i, c in enumerate(PARTS))
     with tempfile.TemporaryDirectory() as t:
@@ -34,6 +37,21 @@ def build(s):
         if len(t): M[n] = man(t - np.array([i * CELL, 0, 0]))
         if n in M and M[n].status() != m3.Error.NoError: raise RuntimeError(f'{n}: {M[n].status()}')
     M['num'] = [json.loads(x) for x in re.search(r'NUM(.*?)"?\n', r.stderr)[1].split('|')]; return M
+def numbers(s, a):      # the model's numbers for cabinet s, without building it, beside those of together.js: what is different
+    with tempfile.TemporaryDirectory() as t:
+        for _ in range(4):      # (on a busy computer OpenSCAD now and then ends without an answer: ask again)
+            r = subprocess.run([SCAD, '--backend=manifold', *[x for k, v in s.items() for x in ('-D', f'{k}={json.dumps(v)}')], '-D', 'part="none"', '-D', 'zz=1;' + NUM, '--export-format', 'echo', '-o', f'{t}/a.echo', MODEL], capture_output=True, text=True)
+            if os.path.exists(f'{t}/a.echo'): break
+        else: return [f'OpenSCAD gave no answer: {r.stderr[-300:]}']
+        said = open(f'{t}/a.echo').read() + r.stderr
+    m = re.search(r'NUM(.*?)"?\n', said)
+    # (these designs did not go through the page's rules, so the model does not take every one. What it says about feet and handle together.js has to know: refused)
+    no = re.search(r'ERROR.*', said); known = bool(no and re.search('"(feet|carry handle):', no[0]))
+    if no and (a['refused'] or not known): return None
+    if no or not m or a['refused']: return [f'together.js says the model {"refuses" if a["refused"] else "takes"} it; the model: {(no or [said[-300:] if not m else "takes it"])[0][:300]}']
+    box, keys, feet, room, depth = [json.loads(x) for x in m[1].split('|')]; flat = lambda l: [q for p in l for q in p] if l and isinstance(l[0], list) else l; same = lambda x, y: len(flat(x)) == len(flat(y)) and all(abs(p - q) < .02 for p, q in zip(flat(x), flat(y)))
+    both = [('outside', a['box'], box), ('key pockets at', a['keys'], keys), ('feet at', sorted([round(v, 2) for v in p[:4]] for p in a['pads']), sorted([round(v, 2) for v in p[:4]] for p in feet)), ('opening for the handle', a['open'] or [], room), ('pockets this deep', [a['depth']], [depth])]
+    return [f'{what}: {x} in together.js, {y} in the model' for what, x, y in both if not same(x, y)]
 def vol(a, b): return max(0, (a ^ b).volume()) if a and b else 0
 def stack(U, L, p, q, solid):      # (it finds its place: up to 0.3 to the front or the back)
     a = stack_at(U, L, p, q, solid)
@@ -104,6 +122,11 @@ def check(P):
     return P, out
 if __name__ == '__main__':
     pairs = json.loads(subprocess.run(['node', os.path.join(HERE, 'together_test.js'), 'pairs', N, SEED, MODE], capture_output=True, text=True, check=True).stdout); count = {}
+    if NUMBERS:
+        cabs = [(P[k], P['shape'][k]) for P in pairs for k in 'AB']
+        with ThreadPoolExecutor(int(os.environ.get('JOBS', '4'))) as ex: said = list(ex.map(lambda c: numbers(*c), cabs)); bad = [(c, w) for (c, _), w in zip(cabs, said) if w]; out = said.count(None)
+        for c, w in bad[:5]: print('WRONG', '\n      '.join(w), '\n     ', json.dumps(c))
+        print(f'together.js and the model: {len(cabs)} cabinets, {sum(len(a["pads"]) for _, a in cabs)} pieces of feet, {sum(bool(a["open"]) for _, a in cabs)} with an opening for a handle, {out} that the model does not take, {len(bad)} with other numbers'); sys.exit(bool(bad) or out > len(cabs) / 10)
     with ThreadPoolExecutor(int(os.environ.get('JOBS', '1'))) as ex:
         for i, (P, out) in enumerate(ex.map(check, pairs)):
             for k, t in out:

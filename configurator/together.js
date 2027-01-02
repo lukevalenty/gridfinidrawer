@@ -37,13 +37,13 @@ function shape(get) {
   const hy0 = Math.min(yp - R - e - 0.5, yp - Rp - 6), open = [cx - hw - 1.5, cx + hw + 1.5, hy0 - 1.5, yp + yo + 2.1], slot = !!g('carry_handle') || !!g('carry_handle_stack_slot') || any && D >= 4;
 
   // ---- feet: where they stand (ft_ys)
-  const edge = Math.max(pe, g('panel_edge_chamfer')) + 0.5, fb = [y0 + edge, gu / 2 - 12.45], bb = [(D - 0.5) * gu + 12.45, y1 - Math.max(edge, 3.5)], r = Math.max(fd / 2, fd / 2 - snap + 0.8) + 0.8;
+  const edge = Math.max(pe, g('panel_edge_chamfer')) + 0.5, fb = [y0 + edge, gu / 2 - 12.45], bb = [(D - 0.5) * gu + 12.45, back - 1.5], r = Math.max(fd / 2, fd / 2 - snap + 0.8) + 0.8;
   const front = shy && D >= 2 ? gu : Math.min(fb[1] - r, Math.max(fb[0] + r, fd / 2 - 2)), rear = Math.max(bb[0] + r, Math.min(bb[1] - r, cy1)), base = D >= 6 ? [front, Math.floor(D / 2) * gu, rear] : [front, rear];
   const hinge = (g('carry_handle') || g('carry_handle_stack_slot')) && open[1] + 1 > m.x1 - wt + 0.3 - fd / 2, free = y => !hinge || y < open[2] - fd / 2 - 1 || y > open[3] + fd / 2 + 1, ys = base.filter(free);
   const spots = [...[fb, bb].filter(b => b[1] - b[0] >= fd).map(b => (b[0] + b[1]) / 2), ...Array.from({ length: D - 1 }, (_, k) => (k + 1) * gu)], ok0 = [...ys];
   for (const y of base) if (!free(y)) { const c = spots.filter(q => free(q) && !ok0.some(t => Math.abs(t - q) < fd)); if (c.length) ys.push(c.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a)); }
   // ---- large feet, on the left wall (the right ones are their mirror image). u runs inward from the wall's inner face
-  const K = Math.max(0, 0.8 - snap) + 0.8, M = K + 0.5, sf = g('socket_fit') / 2, xw = m.x0 + wt, umax = 10 - M, us = sf + M, uo0 = -(wt + m.over) + edge + K;
+  const K = Math.max(0, 0.8 - snap) + 0.8, M = K + 0.5, sf = g('socket_fit') / 2, xw = m.x0 + wt, umax = 10 - M, us = sf + M + 1.8, uo0 = -(wt + m.over) + edge + K;
   const obst = [];
   if (big) {
     for (let k = 0; k < D; k++) obst.push([m.x0 - sf, xw + sf, (k + 0.5) * gu - 11.95, (k + 0.5) * gu + 11.95]);

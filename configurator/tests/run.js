@@ -40,6 +40,8 @@ const TESTS = [
   { name: 'clearance', cmd: ['python3', '-I', 'configurator/tests/clearance_test.py'], also: ['model', 'configurator/tests/clearance_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // the squeeze pads of drawers without sliders have room, whatever is in the drawer
   { name: 'squeeze', cmd: ['python3', '-I', 'configurator/tests/squeeze_test.py'], also: ['model', 'configurator/tests/squeeze_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
+  // together.js has the model's sums for feet, hollows, pockets and the handle's opening: the same numbers. (Whoever changed them in the model alone once let the page put cabinets on each other that do not fit)
+  { name: 'together_model', cmd: ['python3', '-I', 'configurator/tests/together_fit.py', '150', '7', 'wild', 'numbers'], also: ['model', 'configurator/tests/together_fit.py', 'configurator/together.js'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // drawers without sliders stop also when pulled at an angle, and the lock catches a drawer that is not quite in
   { name: 'hold', cmd: ['python3', '-I', 'configurator/tests/hold_test.py'], also: ['model', 'configurator/tests/hold_test.py'], needs: process.env.OPENSCAD || '/opt/homebrew/bin/openscad' },
   // a closed floor is as thick as it should be; which handle a drawer gets, by the page and by the model
